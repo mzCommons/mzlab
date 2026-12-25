@@ -25,6 +25,9 @@ try:
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.add_init_script("try{localStorage.setItem('mzlab.dev.flow','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+        # the lists of the known background ions asked after `__bgHold` wait for `__bgGo()`: their verdict comes after the table, as on a slow computer
+        pg.add_init_script("""(() => { const go = new Promise(ok => { window.__bgGo = ok; }), real = window.fetch;
+            window.fetch = async (u, o) => { if (window.__bgHold && /contaminanti\\.json/.test(String((u && u.url) || u))) await go; return real(u, o); }; })()""")
         pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
         pg.set_input_files("#pick", [str(f) for f in FILES]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=2")
         pg.click("#opbtn"); ready(pg)
@@ -54,6 +57,7 @@ try:
         step("a typed value is marked typed and goes back to the default when cleared", typed)
         def run_it():
             wait_for_js(pg, "(async () => { const d = await navigator.storage.getDirectory(); try { const i = await (await d.getDirectoryHandle('mzlab')).getDirectoryHandle('idx'); let n = 0; for await (const k of i.keys()) if (/\\.mzidx$/.test(k) && !/\\.cen\\.mzidx$/.test(k)) n++; return n >= 2; } catch (e) { return false; } })()")
+            pg.evaluate("window.__bgHold = true")
             pg.evaluate("document.querySelector('.pnl.map [data-ft=run]').click()")
             wait_for_js(pg, "/^Done/.test((document.querySelector('.pnl.map .mzft-s')||{}).textContent||'') || /stopped/.test((document.querySelector('.pnl.map .mzft-s')||{}).textContent||'')")
             assert txt(".mzft-s").startswith("Done"), txt(".mzft-s")
@@ -64,6 +68,19 @@ try:
             assert pg.evaluate("[...document.querySelectorAll('.pnl.map .mzft-l li')].every(l => !/waiting/.test(l.textContent))"), txt(".mzft-l")
         step("Run: the table is under the map and the markers are on", run_it)
         CHARTS = "document.querySelectorAll('.pnl.map #tp-det .tpr-ov .tpr-ch svg').length"
+        def late_verdict():
+            # the first row is a background ion here: open when the verdict comes, it stays with its charts; closed and with the chip pressed twice, it is hidden
+            first = pg.evaluate("document.querySelector('.pnl.map #ft-t tbody tr.clk').dataset.id")
+            row = f"document.querySelector('.pnl.map #ft-t tbody tr.clk[data-id=\"{first}\"]')"
+            assert pg.evaluate("document.querySelector('.pnl.map [data-kbg]').getAttribute('aria-disabled')") == "true", "the verdict is not here yet"
+            pg.evaluate(row + ".querySelector('[data-tg]').click()"); wait_for_js(pg, CHARTS + " >= 2")
+            pg.evaluate("__bgGo()"); wait_for_js(pg, "document.querySelector('.pnl.map [data-kbg]').getAttribute('aria-disabled') === 'false'"); frames(pg, 2)
+            assert "hidden as known background" in txt("#ft-n"), txt("#ft-n")
+            assert pg.evaluate(f"!!{row} && {row}.classList.contains('sel') && {CHARTS} >= 2"), "the open row stays"
+            pg.evaluate(row + ".querySelector('[data-tg]').click()")
+            for _ in range(2): pg.evaluate("document.querySelector('.pnl.map [data-kbg]').click()"); frames(pg, 2)
+            assert pg.evaluate("!" + row), "closed, the background row is hidden"
+        step("A row that is open when the background verdict comes stays open", late_verdict)
         def open_rows():
             # the table takes the width of the panel; an open row draws the XIC and the spectrum of that row, not a failure of the engine
             w = pg.evaluate("(() => { const p = document.querySelector('.pnl.map .mzft'), h = p.querySelector('#ft-host'); return [h.getBoundingClientRect().width, p.getBoundingClientRect().width]; })()")
