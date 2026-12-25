@@ -1,6 +1,7 @@
 {
   "ROLE-BOTH-PARTS": {
     "branch": "claude/role-both-parts",
+    "checkout": "9c7c64e7afaa4b0a95d757065109f2ab",
     "created": 1798235312,
     "expires": 1798246112,
     "lease": 10800,
