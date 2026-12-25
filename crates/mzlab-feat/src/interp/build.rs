@@ -103,9 +103,11 @@ fn limits(t: &Aligned, row: usize, k: usize) -> (f64, f64) {
 }
 
 fn best_file(t: &Aligned, row: usize) -> usize {
+    // a peak with no usable area comes after every measured one
+    let area = |k: usize| t.measured(row, k).unwrap_or(0.0);
     (0..t.n_files)
-        .filter(|&k| !no_peak(t.state[row * t.n_files + k]))
-        .max_by(|&a, &b| t.area[row * t.n_files + a].total_cmp(&t.area[row * t.n_files + b]))
+        .filter(|&k| !no_peak(t.state[t.cell(row, k)]))
+        .max_by(|&a, &b| area(a).total_cmp(&area(b)))
         .unwrap_or(0)
 }
 

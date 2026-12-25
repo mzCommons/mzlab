@@ -11,7 +11,7 @@
 use mzlab_core::elements::{self, mass_of};
 
 use super::*;
-use crate::aligned::{Aligned, CELL_ABSENT};
+use crate::aligned::Aligned;
 use crate::evid::{match_hypotheses, match_hypotheses_for};
 use crate::hypo::{counts_of, HypoParams, Hypothesis, Registry, Rules, SRC_NETWORK};
 use crate::trace_base::filled;
@@ -62,15 +62,8 @@ fn delta_mass(r: &crate::hypo::Rule) -> f64 {
 
 /// Areas of a row at the treated times, in time order (None where it has no peak).
 fn series(inp: &TpInputs, files: &[usize], row: usize) -> Vec<Option<f64>> {
-    let t = inp.aligned;
-    files
-        .iter()
-        .map(|&k| {
-            let c = row * t.n_files + k;
-            (t.state[c] != CELL_ABSENT && t.area[c].is_finite() && t.area[c] > 0.0)
-                .then_some(t.area[c])
-        })
-        .collect()
+    let area = |&k: &usize| inp.aligned.measured(row, k);
+    files.iter().map(area).collect()
 }
 
 /// Pearson correlation over the times with both measured; None when there are fewer than `points` or a row is flat.
