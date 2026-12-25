@@ -2,9 +2,10 @@
 //! scratch vectors, so a library scan scores every spectrum without allocating; `scores::pair_scores` and `scores::entropy_from_pairs` are the
 //! one-shot forms of the same code (same arithmetic, same order: the numbers are identical bit for bit).
 
-use crate::clean::{entropy_of, weighted, weighted_into};
+use crate::clean::{weighted, weighted_into};
 use crate::frag_tol::FragTol;
 use crate::scores::{cosine_from_pairs, match_peaks_into, MatchScratch, PairScores, Spec};
+use mzlab_core::entropy::entropy;
 
 /// The buffers of the entropy of the pairs.
 #[derive(Default)]
@@ -18,7 +19,7 @@ struct EntropyScratch {
 /// Entropy similarity for given pairs: `1 - (2 S_AB - S_A - S_B) / ln 4`, clipped to [0, 1]; 0 when a spectrum has no intensity.
 pub fn entropy_from_pairs(a_it: &[f64], b_it: &[f64], pairs: &[(usize, usize)]) -> f64 {
     let pa = weighted(a_it);
-    let ha = entropy_of(&pa);
+    let ha = entropy(&pa);
     entropy_with_query(&pa, ha, b_it, pairs, &mut EntropyScratch::default())
 }
 
@@ -81,7 +82,7 @@ fn entropy_with_query(
             .filter(|(j, _)| !s.ib[*j])
             .map(|(_, v)| v / 2.0),
     );
-    (1.0 - (2.0 * entropy_of(&s.m) - ha - entropy_of(pb)) / libm::log(4f64)).clamp(0.0, 1.0)
+    (1.0 - (2.0 * entropy(&s.m) - ha - entropy(pb)) / libm::log(4f64)).clamp(0.0, 1.0)
 }
 
 /// Scores one query `a` against many library spectra.
@@ -96,7 +97,7 @@ pub struct Scorer {
 impl Scorer {
     pub fn new(a: &Spec) -> Scorer {
         let pa = weighted(&a.it);
-        let ha = entropy_of(&pa);
+        let ha = entropy(&pa);
         Scorer {
             pa,
             ha,

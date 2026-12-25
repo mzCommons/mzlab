@@ -6,58 +6,13 @@
 #![forbid(unsafe_code)]
 use std::cell::RefCell;
 
-use js_sys::{Function, Uint8Array};
-use mzlab_core::idxread::ReadAt;
+use js_sys::Function;
+use mzlab_bridge::{error_json, JsReader};
 use mzlab_core::routes::{Query, Routes};
 use mzlab_core::routes_held::Held;
 use wasm_bindgen::prelude::*;
 
-/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "raw/2";
-
-fn error_json(e: &mzlab_core::Error) -> JsValue {
-    JsValue::from_str(&e.to_json())
-}
-
-#[wasm_bindgen]
-pub fn version() -> String {
-    BRIDGE.to_string()
-}
-
-/// The message of a panic goes to a global of the worker (`__mzlabPanic`) before the abort, as in the engine.
-#[wasm_bindgen(start)]
-pub fn start() {
-    std::panic::set_hook(Box::new(|info| {
-        let _ = js_sys::Reflect::set(
-            &js_sys::global(),
-            &"__mzlabPanic".into(),
-            &info.to_string().into(),
-        );
-    }));
-}
-
-/// Bytes of an index file asked to JS: `read(offset, length) -> Uint8Array` (as the engine's reader).
-struct JsReader(Function);
-
-impl ReadAt for JsReader {
-    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> mzlab_core::Result<()> {
-        let bad = || mzlab_core::idxread::read_error(off, buf.len());
-        let v = self
-            .0
-            .call2(
-                &JsValue::NULL,
-                &(off as f64).into(),
-                &(buf.len() as f64).into(),
-            )
-            .map_err(|_| bad())?;
-        let a: Uint8Array = v.dyn_into().map_err(|_| bad())?;
-        if a.length() as usize != buf.len() {
-            return Err(bad());
-        }
-        a.copy_to(buf);
-        Ok(())
-    }
-}
+mzlab_bridge::bridge!("raw/2");
 
 thread_local! {
     /// The index of the last request, kept open for the next request on the same file (`mzlab_core::routes_held`).

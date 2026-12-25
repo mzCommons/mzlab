@@ -20,6 +20,10 @@ the larger local archive on the owner's computer: section "Real vendor files for
 - A transfer cut halfway leaves a `starter` asset under the part's name: `add` deletes it and tries again (3 times), and checks every
   part is `uploaded` with its size at the end. `verify --remote` lists incomplete items and stray assets without downloading;
   `remove ID|ASSET` deletes an incomplete item or a stray asset (`--force` for a complete one; only where the release is writable).
+- GitHub allows 1000 assets per release (an item takes at least two): when `library` has no room, `add` opens `library-2`, then `library-3`.
+  Every command reads all of them; nothing to do by hand.
+- `add --link URL` keeps no copy: only the record goes up (path, size, SHA-256, source, licence, URL), for a public file whose licence does not
+  let us copy it. `fetch` takes it from its source and refuses it when the hash differs.
 - Cache: `~/.cache/mzlab-library` or `MZLAB_LIBRARY_CACHE`; repo and tag: `MZLAB_LIBRARY_REPO`, `MZLAB_LIBRARY_TAG`.
 - Cloud sessions can download assets (about 25 MB/s) but cannot create releases or upload: `add` runs on the owner's Mac (a Remote
   Control session) or in a workflow. `gh` porcelain needs GraphQL (refused in cloud sessions): the tool uses `gh api` REST only.

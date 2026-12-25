@@ -39,7 +39,7 @@
 .tp .tpr-leg i{display:inline-block;width:16px;height:0;border-top:3px solid currentColor}.tp .tpr-leg i.d{border-top-style:dashed}.tp .tpr-leg i.g{width:48px;height:3px;border:0;background:linear-gradient(90deg,var(--tpr-v0),var(--tpr-v1),var(--tpr-v2),var(--tpr-v3),var(--tpr-v4))}
 .tp .tpr-none{margin:4px 0;font-size:12px;color:var(--muted)}
 .tp .tpr-head{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.tp .tpr-words{flex:1 1 20em;font-size:12px}
-.tp .tpr-sums{display:inline-flex;flex-wrap:wrap;gap:2px 14px;align-items:center;flex:1 1 16em;min-width:0;font-size:12px}.tp .tpr-sum{display:inline-flex;gap:4px;align-items:baseline;min-height:24px;align-items:center}.tp .tpr-sum .k{color:var(--muted)}
+.tp .tpr-sums{display:inline-flex;flex-wrap:wrap;gap:2px 14px;align-items:center;flex:1 1 16em;min-width:0;font-size:12px}.tp .tpr-sum{display:inline-flex;gap:4px;min-height:24px;align-items:center}.tp .tpr-sum .k{color:var(--muted)}
 .tp .tpr-act{box-sizing:border-box;cursor:pointer;min-height:24px;min-width:24px;padding:0 10px;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink)}
 .tp .tpr-act:hover{background:var(--sel)}.tp .tpr-act:focus-visible,.tp .tpr-more:focus-visible,.tp .tpr-ch svg:focus-visible,.tp .tpr-cell:focus-visible,.tp .tpr-grp b:focus-visible,.tp .tpr-mxleg [tabindex]:focus-visible,.tp .tpr-mx:focus-visible,.tp .tpr-sum:focus-visible,.tp .tpr-pk:focus-visible,.tp .tpr-tw th span:focus-visible,.tp details.tpr-det>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media(pointer:coarse){.tp .tpr-act,.tp .tpr-more,.tp details.tpr-det>summary,.tp .tpr-chh{min-height:40px}}
@@ -359,7 +359,7 @@
     const q = m.quality;
     if (!q) { none(panel, "Quality", m.missing && m.missing.quality); return; }
     const flags = (q.flags || []).map(f => FLAG[f] || f), dt = (/** @type {string} */ t, /** @type {string} */ v, /** @type {string} */ k) => `<dt${k ? tt(k) + (G.TPHELP ? ` tabindex="0"` : "") : ""}>${t}</dt><dd>${v}</dd>`;
-    panel.insertAdjacentHTML("beforeend", `<dl class="tpr-q">${dt("Shape", esc(q.shape == null ? "–" : fin(q.shape) ? fix(q.shape, 2) : q.shape), "")}${dt("S/N", fin(q.snr) ? sci(/** @type {number} */ (q.snr)) : "–", "")}${dt("FWHM", fin(q.fwhm) ? esc(String(q.fwhm)) : "–", "")}`
+    panel.insertAdjacentHTML("beforeend", `<dl class="tpr-q">${dt("Shape", esc(q.shape == null ? "–" : fin(q.shape) ? fix(q.shape, 2) : q.shape), "")}${dt("S/N", fin(q.snr) ? sci(/** @type {number} */ (q.snr)) : "–", "")}${dt("FWHM", fin(q.fwhm) ? fix(/** @type {number} */ (q.fwhm), 1) + " scans" : "–", "")}`
       + dt("Warnings", flags.length ? esc(flags.join(", ")) : "none", "ft.q.flags") + dt("M+1/M", q.isoM1 == null ? "–" : esc(fin(q.isoM1) ? fix(q.isoM1, 2) : q.isoM1), "") + dt("In the blank", esc(presence(q.blank)), "") + dt("In t0", esc(presence(q.t0)), "")
       + dt("Left out of the view by", (q.rejected || []).length ? esc((q.rejected || []).join(", ")) : "nothing", "") + `</dl>`);
   }

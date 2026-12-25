@@ -342,6 +342,7 @@ impl Reader for AndiReader {
                 id: id.into(),
                 tipo: kind,
                 unita: UNITS.into(),
+                terms: Default::default(),
             })
             .collect())
     }

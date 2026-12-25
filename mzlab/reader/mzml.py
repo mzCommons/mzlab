@@ -701,7 +701,7 @@ class Run:
             g = re.search(r'<referenceableParamGroup\s+id="%s"(.*?)</referenceableParamGroup>' % re.escape(ref), head, re.S)
             if g:
                 pool += names(g.group(1))
-        pool = [n for n in pool if n != "instrument serial number"]
+        pool = [n for n in pool if n not in ("instrument serial number", "instrument model")]  # the bare term says only that the file names no instrument
         src = re.findall(r'<sourceFile id="[^"]*" name="([^"]*)"', head)
         soft = re.findall(r'<software id="[^"]*" version="([^"]*)">\s*<cvParam [^>]*name="([^"]*)"(.*?)</software>', head, re.S)
         soft = [(v, (re.search(r'<userParam\s+name="software"\s+value="([^"]*)"', r) or [0, n])[1] or n) for v, n, r in soft]  # a generic term is followed by the real name in a userParam (mzLab's conversions)
@@ -711,7 +711,7 @@ class Run:
                 for blk in re.findall(r"<%s .*?</%s>" % (kind, kind), ic.group(0), re.S):
                     comp.extend(names(blk))
         model = pool[0] if pool else ""
-        model = up.group(1) if (up := re.search(r'<userParam\s+name="instrument model"\s+value="([^"]+)"', own)) and model.endswith("instrument model") else model
+        model = up.group(1) if (up := re.search(r'<userParam\s+name="instrument model"\s+value="([^"]+)"', own)) and (not model or model.endswith("instrument model")) else model
         return {"instrument": model, "serial": ser.group(1) if ser else "", "components": comp, "analyzers": sorted(set(self._ic.values())),
                 "source_files": src, "software": [f"{n} {v}".strip() for v, n in soft]}
 

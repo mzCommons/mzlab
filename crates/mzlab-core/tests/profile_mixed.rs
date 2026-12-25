@@ -1,12 +1,16 @@
 //! `/api/spectrum` and `/api/spectra` on the profile files that gave no spectrum (#6399): a level with profile and centroid scans, points closer than
 //! 1e-4 Da, a file of both polarities read one polarity at a time. Synthetic data only.
 
+#[path = "shared/nums.rs"]
+mod nums;
+
 use mzlab_core::idxread::Index;
 use mzlab_core::mzidx::build_mzml_to_vec;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};
 use mzlab_core::routes::{Query, Routes};
 use mzlab_core::upload::prepare;
+use nums::nums;
 use serde_json::Value;
 
 const LOW: &str = "ITMS + p ESI Full ms [100.00-500.00]";
@@ -69,14 +73,6 @@ fn hump(at: f64, h: f64, step: f64) -> Vec<(f64, f32)> {
                 (h * (-0.5 * (f64::from(k) / 4.0).powi(2)).exp()) as f32,
             )
         })
-        .collect()
-}
-
-fn nums(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
         .collect()
 }
 

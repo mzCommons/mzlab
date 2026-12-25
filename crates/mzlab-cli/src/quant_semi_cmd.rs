@@ -1,9 +1,9 @@
 //! `mzlab-cli quant semi`: a semi-quantitative concentration with an interval for every feature of a table, anchored on the standards the user measured
 //! (`mzlab_feat::flow_semi`, the same bytes as the step `quant.semi_estimate` and the site's `.wasm`). The estimate is never a calibrated value.
 
-use mzlab_core::error::Error;
 use mzlab_feat::flow_semi;
 
+use crate::emit::usage;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli quant semi: a semi-quantitative concentration with a 90 % interval for every feature, from the standards you measured.
@@ -22,10 +22,6 @@ prediction interval (Student t; the factor of the interval is conc_estimate_fact
 range of the standards. Standards rows get no estimate (their model is `standard`). No data of other people is inside: the model learns only from your file.
 Output: CSV id,mz,rt_min,area,conc_estimate,conc_estimate_low,conc_estimate_high,conc_estimate_factor,conc_estimate_model,conc_estimate_domain,conc_estimate_unit.
 Warnings go to stderr as `warning: KEY`. Exit codes: 0 ok; 2 usage; 3 a table or standards file that cannot be used; 4 a file missing; 6 --out cannot be written.";
-
-fn usage(msg: &str) -> Outcome {
-    Outcome::fail_error(&Error::new("err.cli.usage").with("message", msg))
-}
 
 fn read(path: &str) -> Result<Vec<u8>, Outcome> {
     std::fs::read(path).map_err(|e| Outcome::fail_error(&crate::error_text::unread(path, &e)))

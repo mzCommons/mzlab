@@ -2,16 +2,12 @@
 //! the bytes of `tests/dati/structure_proposal.json`, which tests/test_molkit_wasm.py checks against the molkit `.wasm` and `mzlab-cli llm context`,
 //! whether the request comes as an object (re-serialised with sorted keys) or as text.
 
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::State;
 use serde_json::json;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 #[test]
 fn structure_routes_give_the_bytes_of_the_fixture() {

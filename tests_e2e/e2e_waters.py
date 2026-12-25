@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 import waters_sintetico
+from cli_cmd import cli_command
 
 steps = []
 def step(name, fn):
@@ -25,6 +26,7 @@ if not reuse:
     shutil.copytree(src, site / "static" / "wasm-lettori", dirs_exist_ok=True)
 N = 40
 top = tmp / "serie"; waters_sintetico.write(top, "uno.raw", N)
+uvd = tmp / "diodes"; waters_sintetico.write_uv(uvd)
 
 PORT = lib.free_port()
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -94,6 +96,13 @@ try:
             fams = {u.split("wasm-lettori/")[1].split("/")[0] for u in asked}
             assert "waters" in fams and fams <= {"waters", "manifest.json"}, asked
         step("only the module of the family (waters) is downloaded", one_module)
+        def uv():
+            pg.set_input_files("#pickdir", str(uvd)); pg.wait_for_function("ST.files.some(f => f.name === 'uv.mzML')", timeout=120000)
+            got = pg.evaluate("async () => { CONV.uvSpectra = true; return await (await CONV.make('uv.mzML')).text(); }").encode()
+            r = subprocess.run([*cli_command(), "file", "convert", str(uvd / "uv.raw"), "--out", str(tmp / "cli"), "--workers", "1", "--set", "conv.dad=true"], capture_output=True, text=True, timeout=600)
+            assert r.returncode == 0, r.stderr[-400:]
+            assert got.count(b'"MS:1000804"') >= 10 and got == (tmp / "cli" / "uv.mzML").read_bytes(), (len(got), got.count(b'"MS:1000804"'))
+        step("«Include DAD spectra» of a run with a diode array: the bytes of `--set conv.dad=true`", uv)
         b.close()
 finally:
     srv.terminate()

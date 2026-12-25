@@ -237,6 +237,28 @@ fn a_data_ms_alone_is_an_ei_run_with_its_date() {
     assert!(!String::from_utf8_lossy(&out).contains("startTimeStamp"));
 }
 
+/// A `data.ms` copied out of its folder under any name is the same run; a text with that extension is no run.
+#[test]
+fn a_ms_file_with_another_name_opens_alone() {
+    use mzlab_core::readers::{self, FileSet, Limits, Member};
+    let set = |name: &str, b: &[u8]| FileSet {
+        members: vec![Member {
+            name: name.into(),
+            dim: b.len() as u64,
+            data: Box::new(b.to_vec()),
+            sha1: None,
+        }],
+    };
+    let b = encode_data_ms(&[(60000, vec![(2000, 10)]), (60600, vec![(2040, 12)])]);
+    for name in ["data.ms", "BLANK7.MS", "run 3.D_data.ms"] {
+        let mut l = readers::open(set(name, &b), &Limits::sito()).unwrap();
+        assert_eq!(l.index(0).unwrap().len(), 2, "{name}");
+    }
+    let text = set("caffeine.ms", b">compound caffeine\n>parentmass 195.1\n");
+    let refused = readers::open(text, &Limits::sito()).err().unwrap();
+    assert_eq!(refused.key, "err.file.notAccepted");
+}
+
 /// An LC/MSD folder: two signals in turn, and the method that says the first is APCI+ and the second ESI-.
 fn two_signals(second: Vec<u8>) -> mzlab_core::readers::FileSet {
     beside(second, vec![("dad1.uv", vec![3, 0x31])])

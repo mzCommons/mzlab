@@ -3,6 +3,7 @@
 //! (correlation at the lag and at zero, the search range, the window used) are returned so the user can accept or reject it; nothing is applied silently.
 
 use super::dad::DadData;
+use super::dad_ops::num;
 use std::fmt::Write;
 
 /// The largest shift searched, in minutes (either sign): the drift between two runs of one method, not a different method.
@@ -243,15 +244,6 @@ pub fn dad_align(a: &DadData, b: &DadData, focus: Option<(f64, f64)>) -> Align {
         points: t.len(),
         step_min: step,
         warnings,
-    }
-}
-
-fn num(x: f64) -> String {
-    let r = (x * 1e6).round() / 1e6;
-    if r.is_finite() {
-        format!("{r}")
-    } else {
-        "null".into()
     }
 }
 

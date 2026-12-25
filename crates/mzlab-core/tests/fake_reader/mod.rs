@@ -378,6 +378,7 @@ impl Reader for Finto {
                 id: t.id.clone(),
                 tipo: t.kind,
                 unita: String::new(),
+                terms: Default::default(),
             })
             .collect())
     }

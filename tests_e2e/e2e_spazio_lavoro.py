@@ -1,4 +1,4 @@
-"""Work area vertical spacing on one scale (--s1, 4 px): toolbar row -> panel bar (or first card) -> first card -> next card, each 4 px apart; the card header keeps its 24 px targets."""
+"""Work area vertical spacing on one scale (--sp-2, 4 px): toolbar row -> panel bar (or first card) -> first card -> next card, each 4 px apart; the card header keeps its 24 px targets."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []

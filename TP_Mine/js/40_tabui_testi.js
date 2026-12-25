@@ -13,7 +13,7 @@
     "ft.col.identity": "What it might be: formula and transformation from the parent, or «m/z … (unexpected)» for a new ion.",
     "ft.col.mz": "Measured m/z (apex).",
     "ft.col.rt": "Retention time of the apex, in minutes.",
-    "ft.col.trend": "Area in the treated samples in time order; the symbols below tell how each area was obtained.",
+    "ft.col.trend": "Area in the treated samples in time order, one line per series; the symbols below tell how each area was obtained.",
     "ft.col.conds": "One dot per condition: ● the ion is present in that condition, ○ absent. A suggestion from the comparison of conditions; the filter above the table lists «Only in…» and «In all».",
     "ft.col.cells": "One symbol per sample: how the area was obtained. Open the row, Samples tab, for the numbers.",
     "ft.col.coel": "An unexpected ion that elutes within half the RT tolerance of a heavier strong or possible row: the row it may be an in-source fragment of, with the m/z and RT differences.",

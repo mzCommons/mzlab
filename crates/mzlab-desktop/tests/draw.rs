@@ -3,16 +3,13 @@
 //! same bytes as the molkit `.wasm` and the CLI, for the molfile, the scene, the SVG and the PNG (length and CRC-32), and the picture requests with
 //! options of its `images`.
 
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::json;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 fn bytes(a: Answer) -> Vec<u8> {
     match a {

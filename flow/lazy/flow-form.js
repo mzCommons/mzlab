@@ -88,15 +88,15 @@
     const step = inst.step.startsWith("features.detect@") && byId.get("features.detect");
     return step && { ...F.defaults(inst, step), ...inst.params }.axis === "Da";
   });
-  /** the parameters of a form, the main ones and those under «More». In Da a tolerance in ppm is shown only when it was written, so that it can be taken away. @param {any} inst @param {any} step @param {any} algorithm @param {boolean} da */
-  const split = (inst, step, algorithm, da) => {
-    const ppm = da && PPM[step.id] || [], all = F.declared(step, algorithm).filter((/** @type {any} */ [name]) => !ppm.includes(name) || inst.params?.[name] != null);
+  /** the parameters of a form, the main ones and those under «More». In Da a tolerance in ppm is shown only when it was written, so that it can be taken away. @param {any} inst @param {any} step @param {any} algorithm @param {boolean} da @param {(name: string) => boolean} [hides] */
+  const split = (inst, step, algorithm, da, hides = (/** @type {string} */ _) => false) => {
+    const ppm = da && PPM[step.id] || [], all = F.declared(step, algorithm).filter((/** @type {any} */ [name]) => !hides(name) && (!ppm.includes(name) || inst.params?.[name] != null));
     const later = (/** @type {any} */ [name, p]) => p["x-advanced"] && !(da && name === "tol_da");
     return { main: all.filter((/** @type {any} */ x) => !later(x)), more: all.filter(later) };
   };
 
   /** the form of an instance: algorithm, preset, parameters (the advanced ones under «More») @param {any} inst @param {any} step @param {() => void} done called after each change
-   * @param {{ edited: (name: string) => boolean, reset: (name: string) => void }} [own] for a plan the engine wrote, where a written value is not always an edit of the user
+   * @param {{ edited: (name: string) => boolean, reset: (name: string) => void, hides?: (name: string) => boolean }} [own] for a plan the engine wrote, where a written value is not always an edit of the user; `hides`: the page asks for it elsewhere
    * @param {boolean} [da] the plan reads the m/z in Da (F.inDa) */
   F.form = (inst, step, done, own, da = false) => {
     const { el } = F, e = F.effective(inst, step), box = el("div", { class: "fl-form" });
@@ -121,7 +121,7 @@
       box.append(el("label", { for: id, text: "Preset" }), el("select", { id, "data-fk": id, onchange: (/** @type {any} */ ev) => { F.setPreset(inst, ev.target.value || null); done(); } },
         el("option", { value: "", text: "none" }), ...presets.map((/** @type {any} */ p) => el("option", { value: p.id, selected: !!e.preset && p.id === e.preset.id, text: p.title }))));
     }
-    const { main, more } = split(inst, step, e.algorithm, da);
+    const { main, more } = split(inst, step, e.algorithm, da, own?.hides);
     box.append(...fields(inst, step, main, done, "p", own));
     if (more.length) {
       const adv = el("div", { class: "fl-form" });

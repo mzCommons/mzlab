@@ -49,7 +49,7 @@ function cartFailed(/** @type {string} */ name, /** @type {string} */ message) {
 }
 
 const CartCarica = (() => {
-  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata|mzmlb|mz5|mzpeak|cdf|nc|lcd|qgd|uimf|dam|exp|lcm|raw|wiff|wiff\.scan|zip)$/i;      // a .zip goes on as when it is given alone (zip-open.js)
+  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata|mzmlb|mz5|mzpeak|cdf|nc|lcd|qgd|ms|uimf|dam|exp|lcm|raw|wiff|wiff\.scan|zip)$/i;      // a .zip goes on as when it is given alone (zip-open.js)
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
   // by-products of the tools (msconvert logs, notes, temp files): skipped silently, never counted or reported
   const BYPRODUCT = /\.(log|txt|tmp|bak|ini|lnk)$|^(thumbs\.db|desktop\.ini)$/i;
@@ -64,9 +64,9 @@ const CartCarica = (() => {
   const pairKey = (f, stem) => dir(f) + "\u0000" + stem.toLowerCase(), hiddenIn = f => dir(f).split("/").some(s => s && HIDDEN(s)) || HIDDEN(f.name);
 
   // compatible files go on, the others are counted
-  function split(files) {
+  function split(files, foreign = new Set()) {
     const ok = [], ignored = [];
-    for (const f of files) if (!BYPRODUCT.test(f.name)) (OK.test(f.name) && !hiddenIn(f) ? ok : ignored).push(f);
+    for (const f of files) if (!BYPRODUCT.test(f.name)) (OK.test(f.name) && !hiddenIn(f) && !foreign.has(f) ? ok : ignored).push(f);
     return { ok, ignored };
   }
 
@@ -96,7 +96,7 @@ const CartCarica = (() => {
   // ---- page part (only where there is a DOM)
   function note(text) { const n = document.getElementById("cartinfo"); if (!n) return; n.textContent = text; n.hidden = !text; }
   async function load(files, name) {
-    const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest), { ok, ignored } = split(mm.rest);     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
+    const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest), foreign = await Promise.all(mm.rest.map(AgilentD.foreignMs)), { ok, ignored } = split(mm.rest, new Set(mm.rest.filter((_, i) => foreign[i])));     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
     const kept = mm.methods.filter(m => m.files.length), meth = kept.map(m => m.name); AgilentD.held.push(...kept);
     const ig = (ignored.length ? " " + T(ignored.length === 1 ? "cart.ignored.one" : "cart.ignored", { n: ignored.length }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "");
     const n = ok.length + ag.runs.length + wr.runs.length; if (!n) { note(meth.length ? ig.trim() : T("cart.none", { name }) + ig); return; }

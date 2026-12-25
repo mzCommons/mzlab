@@ -3,6 +3,7 @@
 
 use mzlab_core::error::{Error, Result};
 
+use crate::argv::split;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli file sequence: the rows of a Thermo Xcalibur sequence file (.sld): vial, injection volume, sample id, comment, methods, raw file and data folder, with the header, as JSON (sequence/1).
@@ -29,27 +30,16 @@ fn document(path: &std::path::Path) -> Result<String> {
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut file, mut out) = (None, None);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--json" => {}
-            "--out" => match it.next() {
-                Some(p) => out = Some(std::path::PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            // a name that starts with a dash is an option, never the input: the overwrite guard of --out skips such arguments (pass ./-name)
-            o if o.starts_with('-') => return Outcome::fail(&format!("unknown option {o}")),
-            _ if file.is_none() => file = Some(std::path::PathBuf::from(a)),
-            _ => return Outcome::fail("file sequence takes one file"),
-        }
-    }
-    let Some(file) = file else {
-        return Outcome::fail("file sequence needs a file");
+    let a = match split(args, HELP, &[("--json", "")]) {
+        Ok(a) => a,
+        Err(o) => return o,
+    };
+    let file = match a.file("file sequence", "a file") {
+        Ok(f) => f,
+        Err(o) => return o,
     };
     match document(&file) {
-        Ok(t) => crate::emit(t + "\n", &out),
+        Ok(t) => crate::emit(t + "\n", &a.out),
         Err(e) => Outcome::fail_error(&e),
     }
 }

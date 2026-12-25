@@ -1,9 +1,12 @@
 //! The op `pfas` of the desktop engine (Statistics, high resolution: the PFAS panel) gives the bytes of `mzlab-cli table pfas --json` on the same invented feature table and the
 //! same invented negative-ion MS2 (the site leg is `tests/test_pfas_wasm.py`). The file is registered and indexed as the page does; the panel names a file by its slot, so the
 //! mzML is called `0.mzML` and the CLI prints the same `file` as the app.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 
@@ -49,13 +52,6 @@ fn mzml() -> Vec<u8> {
     w.spectrum(&spec(2, 2, 5.10, &rich)).unwrap();
     w.close_spectra().unwrap();
     w.finish().unwrap()
-}
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
 }
 
 #[test]

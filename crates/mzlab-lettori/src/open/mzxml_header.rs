@@ -20,6 +20,8 @@ pub(super) struct Cabin {
     pub(super) ionizzazione: Option<String>,
     pub(super) analizzatore: Option<String>,
     pub(super) detector: Option<String>,
+    /// The `msInstrument` elements: the id a scan names (`msInstrumentID`), and the parts. The fields above are those of the first.
+    pub(super) instruments: Vec<(String, Vec<Part>)>,
     /// (name, version) of the programs that acquired and processed the data.
     pub(super) software: Vec<(String, String)>,
     /// (name, SHA-1) of the `parentFile` elements.
@@ -66,16 +68,48 @@ fn fields_of(o: &str, n: &str, g: Tag, dest: &mut Vec<Field>) {
     });
 }
 
+/// A component of an instrument configuration: kind, accession, name.
+type Part = (String, String, String);
+
+/// The component the element `n` names, when it is one.
+fn part(n: &str, value: &str) -> Option<Part> {
+    let (kind, acc, term) = match n {
+        "msIonisation" => ("source", "MS:1000008", "ionization type"),
+        "msMassAnalyzer" => ("analyzer", "MS:1000443", "mass analyzer type"),
+        "msDetector" => ("detector", "MS:1000026", "detector type"),
+        _ => return None,
+    };
+    Some((kind.into(), acc.into(), format!("{term}: {value}")))
+}
+
 fn annotate(c: &mut Cabin, n: &str, g: Tag) {
     // attribute values are XML text: `&lt;` is `<` (the mzML writer escapes them again)
     let v =
         |k: &str| Some(super::mzml_header::unescape(attr(g, k).trim())).filter(|v| !v.is_empty());
     match n {
-        "msManufacturer" => c.maker = v("value"),
-        "msModel" => c.model = v("value"),
-        "msIonisation" => c.ionizzazione = v("value"),
-        "msMassAnalyzer" => c.analizzatore = v("value"),
-        "msDetector" => c.detector = v("value"),
+        "msInstrument" => {
+            let id = v("msInstrumentID").unwrap_or_default();
+            c.instruments.push((id, Vec::new()));
+        }
+        "msManufacturer" | "msModel" | "msIonisation" | "msMassAnalyzer" | "msDetector" => {
+            let value = v("value");
+            if let (Some(p), Some((_, parts))) = (
+                value.as_deref().and_then(|t| part(n, t)),
+                c.instruments.last_mut(),
+            ) {
+                parts.push(p);
+            }
+            if c.instruments.len() > 1 {
+                return;
+            }
+            match n {
+                "msManufacturer" => c.maker = value,
+                "msModel" => c.model = value,
+                "msIonisation" => c.ionizzazione = value,
+                "msMassAnalyzer" => c.analizzatore = value,
+                _ => c.detector = value,
+            }
+        }
         "software" => {
             if let Some(n) = v("name") {
                 c.software.push((n, v("version").unwrap_or_default()));
@@ -176,20 +210,16 @@ pub(super) fn header(c: &Cabin, name: &str, sha1: Option<String>, doc: String) -
         instrument: c.model.clone().map(|m| ("MS:1000031".to_string(), m)),
         ..Header::default()
     };
-    for (k, value, acc, cv_name) in [
-        ("source", &c.ionizzazione, "MS:1000008", "ionization type"),
-        (
-            "analyzer",
-            &c.analizzatore,
-            "MS:1000443",
-            "mass analyzer type",
-        ),
-        ("detector", &c.detector, "MS:1000026", "detector type"),
+    for (n, value) in [
+        ("msIonisation", &c.ionizzazione),
+        ("msMassAnalyzer", &c.analizzatore),
+        ("msDetector", &c.detector),
     ] {
-        if let Some(v) = value {
-            h.components
-                .push((k.to_string(), acc.to_string(), format!("{cv_name}: {v}")));
-        }
+        h.components
+            .extend(value.as_deref().and_then(|v| part(n, v)));
+    }
+    if c.instruments.len() > 1 {
+        h.configs = c.instruments.iter().map(|i| i.1.clone()).collect();
     }
     for (n, sha) in &c.file {
         h.sources.push(last_one(n).to_string());

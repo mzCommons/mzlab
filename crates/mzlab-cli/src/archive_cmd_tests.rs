@@ -68,6 +68,10 @@ fn files(v: &Value) -> Vec<(String, String, Option<String>)> {
 fn the_same_run_folder_gives_the_same_archive() {
     let d = made("same");
     let (run, data, zip) = (d.join("run"), d.join("data"), d.join("a.zip"));
+    // the ions to look for of a study of products: a table without data files, so without areas to export
+    let ions = r#"{"format":"hypotheses/3","polarity":1,"hypotheses":[{"id":1,"mz":301.1,"mass":300.0927,"adduct":"[M+H]+","label":"A","sources":["rule"]}]}"#;
+    let ions = mzlab_feat::flow_suspects::suspects_table(&[], ions.as_bytes()).unwrap();
+    std::fs::write(run.join("tps.mzfeat"), ions).unwrap();
     let o = archive(&[p(&run), "--in", p(&data), "--out", p(&zip), "--json"]);
     assert_eq!(o.code, 0, "{}", o.stderr);
     let first = std::fs::read(&zip).unwrap();
@@ -93,6 +97,12 @@ fn the_same_run_folder_gives_the_same_archive() {
         Some("indexed mzML, kept as it is".to_string()),
     ));
     assert_eq!(note("inputs/s_t000.mzML"), kept);
+    let ions = Some((
+        "run".to_string(),
+        Some("a list of ions to look for, without areas".to_string()),
+    ));
+    assert_eq!(note("run/tps.mzfeat"), ions);
+    assert_eq!(note("tables/tps.csv"), None);
     let given = Some((
         "input".to_string(),
         Some("index added by mzLab, the mzML element unchanged".to_string()),

@@ -2,7 +2,10 @@
 
 use mzlab_core::Error;
 use std::io::Read;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+
+use crate::Outcome;
 
 /// Set once by `mzlab-cli mcp`: the standard input carries the requests of the client, so no command may read it.
 static CHANNEL: AtomicBool = AtomicBool::new(false);
@@ -43,6 +46,82 @@ pub(crate) fn after_dashes(args: &[String]) -> Vec<String> {
         .cloned()
         .chain(tail.map(|a| if file(a) { format!("./{a}") } else { a.clone() }))
         .collect()
+}
+
+/// The arguments of a small command, split: its words, `--out`, and the options of its own with what they were given, in order.
+#[derive(Default)]
+pub(crate) struct Split {
+    pub pos: Vec<String>,
+    pub out: Option<PathBuf>,
+    given: Vec<(&'static str, String)>,
+}
+
+/// Splits `args`. `own` lists the options the command has besides `--help` and `--out`, each with what it needs (`("--mass", "an m/z")`; `""` for a flag
+/// without a value). `Err` is the answer to give at once: the help, or the usage error.
+pub(crate) fn split(
+    args: Vec<String>,
+    help: &str,
+    own: &[(&'static str, &str)],
+) -> Result<Split, Outcome> {
+    let mut s = Split::default();
+    let mut it = args.into_iter();
+    while let Some(a) = it.next() {
+        if a == "--help" || a == "-h" {
+            return Err(Outcome::ok(format!("{help}\n").into_bytes()));
+        } else if a == "--out" {
+            match it.next() {
+                Some(p) => s.out = Some(PathBuf::from(p)),
+                None => return Err(Outcome::fail("--out needs a path")),
+            }
+        } else if let Some((name, needs)) = own.iter().find(|(n, _)| *n == a) {
+            let v = match needs.is_empty() {
+                true => Some(String::new()),
+                false => it.next(),
+            };
+            let v = v.ok_or_else(|| Outcome::fail(&format!("{name} needs {needs}")))?;
+            s.given.push((name, v));
+        } else if a.starts_with("--") {
+            return Err(Outcome::fail(&format!("unknown option {a}")));
+        } else {
+            s.pos.push(a);
+        }
+    }
+    Ok(s)
+}
+
+impl Split {
+    /// Everything `option` was given, in order.
+    pub(crate) fn all<'a>(&'a self, option: &'a str) -> impl Iterator<Item = &'a str> {
+        let own = self.given.iter().filter(move |(n, _)| *n == option);
+        own.map(|(_, v)| v.as_str())
+    }
+
+    /// The last value of `option`; `Some("")` for a flag that was written.
+    pub(crate) fn last(&self, option: &str) -> Option<&str> {
+        let mut own = self.given.iter().rev().filter(|(n, _)| *n == option);
+        own.next().map(|(_, v)| v.as_str())
+    }
+
+    /// The `NAME=VALUE` pairs of `--set`.
+    pub(crate) fn sets(&self) -> Result<Vec<(String, String)>, Outcome> {
+        self.all("--set")
+            .map(|kv| kv.split_once('=').map(|(k, v)| (k.into(), v.into())))
+            .collect::<Option<_>>()
+            .ok_or_else(|| Outcome::fail("--set needs NAME=VALUE"))
+    }
+
+    /// The one file of the command `what`; without one, `what` needs `needs`. A name that starts with a dash is an option, never the input: the
+    /// overwrite guard of `--out` skips such arguments (pass `./-name`).
+    pub(crate) fn file(&self, what: &str, needs: &str) -> Result<PathBuf, Outcome> {
+        if let Some(o) = self.pos.iter().find(|a| a.starts_with('-')) {
+            return Err(Outcome::fail(&format!("unknown option {o}")));
+        }
+        match self.pos.as_slice() {
+            [f] => Ok(PathBuf::from(f)),
+            [] => Err(Outcome::fail(&format!("{what} needs {needs}"))),
+            _ => Err(Outcome::fail(&format!("{what} takes one file"))),
+        }
+    }
 }
 
 /// `args` unchanged when none is an unknown option (a bare `-` is stdin and stays); otherwise `err.cli.usage` naming the first.

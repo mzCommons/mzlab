@@ -67,6 +67,15 @@ fn list_is_recursive_skips_hidden_and_enters_no_bundle() {
     assert_eq!((gc.members, gc.size, gc.dir.as_str()), (Some(3), 6, "gc/"));
 }
 
+/// A ChemStation run whose folder lost its `.D`, and its file copied out under another name; the text SIRIUS reads has the same extension.
+#[test]
+fn a_chemstation_file_is_told_from_a_text_of_its_extension() {
+    let d = tree(&["QC/DATA.MS", "QC/acqmeth.txt", "sirius.ms", "blank.MS"]);
+    std::fs::write(d.path().join("blank.MS"), [1, 0x32, 0, 0]).unwrap();
+    std::fs::write(d.path().join("sirius.ms"), ">compound x").unwrap();
+    assert_eq!(rows(d.path()), ["QC:data:d", "blank.MS:data:-"]);
+}
+
 #[test]
 fn the_command_prints_folder_1_and_has_exit_codes() {
     let d = tree(&["a.mzML", "r.D/data.ms"]);

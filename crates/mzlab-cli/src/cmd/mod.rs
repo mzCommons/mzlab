@@ -1,6 +1,5 @@
 //! The table of commands: each family file lists its commands as `Entry` values; `find` looks a command up and `help` prints `--help` from the same rows.
 //! A command with an empty `help` is listed on the line of another one.
-
 mod campaign;
 mod completions;
 mod db;

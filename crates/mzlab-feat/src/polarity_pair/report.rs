@@ -5,31 +5,14 @@ use super::pairs::Matched;
 use super::params::Params;
 use super::table::Row;
 use super::warp::Map;
+use mzlab_core::csv_out::csv_cell;
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{text, write, Obj};
+use mzlab_core::specwrite::rounded;
 
 fn round(v: f64, d: i32) -> f64 {
     let f = 10f64.powi(d);
     (v * f).round() / f
-}
-
-fn fix(v: f64, d: usize) -> String {
-    let s = format!("{v:.d$}");
-    if s.contains('.') {
-        s.trim_end_matches('0').trim_end_matches('.').to_string()
-    } else {
-        s
-    }
-}
-
-/// A CSV cell, quoted when it holds a comma, a quote or a line break (a lone `\r` ends a record for RFC 4180 readers too).
-pub(super) fn cell(s: &str) -> String {
-    let s = &*mzlab_core::csv_safe::safe_cell(s);
-    if s.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
 }
 
 fn row_value(r: &Row) -> Value {
@@ -66,7 +49,7 @@ fn choice(what: &str, detail: Vec<(&str, Value)>) -> Value {
 fn tail(map: Option<&Map>, rt: Option<f64>) -> String {
     match (map, rt) {
         (None, _) => String::new(),
-        (Some(_), Some(t)) => format!(",{}", fix(t, 4)),
+        (Some(_), Some(t)) => format!(",{}", rounded(t, 4)),
         (Some(_), None) => ",".to_string(),
     }
 }
@@ -78,16 +61,16 @@ fn free_lines(pos: &[Row], neg: &[Row], m: &Matched, map: Option<&Map>) -> Strin
     for &i in &m.pos_free {
         csv += &format!(
             "{},,unmatched,,,,{},,,{}\n",
-            cell(&pos[i].id),
-            fix(pos[i].rt, 4),
+            csv_cell(&pos[i].id, ','),
+            rounded(pos[i].rt, 4),
             p_end(None)
         );
     }
     for &i in &m.neg_free {
         csv += &format!(
             ",{},unmatched,,,,,{},,{}\n",
-            cell(&neg[i].id),
-            fix(neg[i].rt, 4),
+            csv_cell(&neg[i].id, ','),
+            rounded(neg[i].rt, 4),
             p_end(map.map(|w| w.rt[i]))
         );
     }
@@ -119,15 +102,15 @@ fn lines(
         let (a, b) = (&pos[x.pos], &neg[x.neg]);
         csv += &format!(
             "{},{},{},{},{},{},{},{},{},{}{}\n",
-            cell(&a.id),
-            cell(&b.id),
-            cell(&rule),
-            fix(x.neutral(), 5),
-            fix(x.err_da(), 5),
-            fix(x.err_ppm(), 2),
-            fix(a.rt, 4),
-            fix(b.rt, 4),
-            fix(x.drt, 4),
+            csv_cell(&a.id, ','),
+            csv_cell(&b.id, ','),
+            csv_cell(&rule, ','),
+            rounded(x.neutral(), 5),
+            rounded(x.err_da(), 5),
+            rounded(x.err_ppm(), 2),
+            rounded(a.rt, 4),
+            rounded(b.rt, 4),
+            rounded(x.drt, 4),
             x.mutual,
             p_end(Some(a.rt + x.drt))
         );

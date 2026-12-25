@@ -1,12 +1,6 @@
 //! Text helpers: a string quoted for the log lines of the agent (`agent`) and the numbers of a sentence (`reading`).
 
-use mzlab_core::json::Out;
-
-pub fn quoted(s: &str) -> String {
-    let mut o = Out::default();
-    o.str(s);
-    o.0
-}
+pub use mzlab_core::json::quoted;
 
 /// The numbers of a text as canonical strings (`0,95` and `0.95` meet); digits glued to a letter (`C18`, `H2O`) are part of a name and are skipped, and so
 /// is the list marker at the start of a line.

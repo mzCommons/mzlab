@@ -4,6 +4,7 @@
 //! `kind`, `injection_order`, `note`, `compound`), any other name goes to a free column. Each value comes with the part of the name that gave it,
 //! in characters of the whole name, end excluded, as in `propose_explained`. Times stay unconfirmed; a name the model does not match is left as it was.
 
+use super::csv::num;
 use super::json::role_alias;
 use super::regex::Regex;
 use super::{
@@ -76,14 +77,6 @@ fn compile(model: &str) -> Result<Regex> {
     } else {
         Regex::new(&from_template(model))
     }
-}
-
-fn num(v: &str) -> Option<f64> {
-    v.trim()
-        .replace(',', ".")
-        .parse::<f64>()
-        .ok()
-        .filter(|x| x.is_finite())
 }
 
 fn polarity(v: &str) -> Option<i8> {

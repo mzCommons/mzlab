@@ -37,12 +37,12 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
 
 ## Agilent `.D`
 - Sample type (`sequence.xml`), full GC method (`acqmeth.txt`, `7890Method.bin`), actual values (`GC.ini`), quantification method, audit trail.
-- LC/MS (module `agilent`, `agilent-lcms.md`): the spectra of the diode array (`AcqData/DAD1.sd/.sp`), a `.cd`/`.cg` pair laid out in a way not seen yet, per-scan actual values (`MSActual.bin`) and the binary files that are not decoded (`MSMassCal.bin` is read, the rest not) are named in `fields` with size and SHA-1 (if under 4 MiB) and in `warnings` (`meta.notDecoded`); `detectors` comes from the method, not from the data. ChemStation `.ch`/`.uv` files do not exist in real runs.
+- LC/MS (module `agilent`, `agilent-lcms.md`): a `.cd`/`.cg` or `DAD1.sd`/`.sp` pair laid out in a way not seen yet, per-scan actual values (`MSActual.bin`) and the binary files that are not decoded (`MSMassCal.bin` is read, the rest not) are named in `fields` with size and SHA-1 (if under 4 MiB) and in `warnings` (`meta.notDecoded`); `detectors` comes from the method, not from the data. ChemStation `.ch`/`.uv` files do not exist in real runs.
 
 ## Bruker timsTOF `.d` (module "bruker")
 - Not read (found with `byte_use.py`): the `*.m` folder of the run, `hystar.method` (gradient, flow and temperature of the LC) and `microTOFQImpacTemAcquisition.method` (settings of the spectrometer). About a quarter of `analysis.tdf_bin` has no effect on the spectra: the weak points that the sum over the mobility leaves out.
 - Inverse mobility 1/K0: written for every point (`bruker.md`). Not computed for a `TimsCalibration` that is missing or not `ModelType` 2; the scan range per spectrum and the calibration table are kept as name/value.
-- TSF/MALDI: image point positions, regions and other tables beyond `Frames`/`GlobalMetadata`; profiles with zero samples. Neighbouring files: `chromatography-data.sqlite`, `.mcf`, `.baf`.
+- TSF/MALDI: image point positions, regions and other tables beyond `Frames`/`GlobalMetadata`; profiles with zero samples. Neighbouring files: `.mcf`, `.baf`, `.u2`.
 
 ## mzML with numpress (module "aperti")
 - In the rewritten spectrum, cvParams that the mzML writer does not know pass as userParam "ACC name" (not as cvParam); `dataProcessing`, `referenceableParamGroup` and `scanSettings` of the original file are not carried.

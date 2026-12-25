@@ -21,7 +21,7 @@ const PANELKIND = (() => {
       : to === "map" ? { ...keep, k, zoom: r ? [r[0], r[1]] : null, tab: "full" }
       : { ...keep, kind: "tic", ks: [k], zoom: r };
     const q = addPanel(to, o);
-    q.x = p.x; q.y = p.y - 0.5; q.w = p.w; q.h = p.h;      // ahead of the panels that move up into its place (relayout sorts by y)
+    q.x = p.x; q.y = p.y - 0.5; q.w = p.w; q.h = panelRec(p).h;      // ahead of the panels that move up into its place (relayout sorts by y)
     return q;
   }
   /** @param {Pannello} p @param {string} to */

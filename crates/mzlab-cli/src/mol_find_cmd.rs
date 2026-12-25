@@ -2,12 +2,11 @@
 //! name, a synonym, a formula or a mass; the `hits` are the JSON of the route `api/molecules/search` (`molecules::route`), byte for byte what the `.wasm` and the app give.
 //! Without `--db` the built-in environmental catalogue is searched (the file the pages load, compiled in).
 
-use std::borrow::Cow;
-use std::path::PathBuf;
-
 use mzlab_core::json::Out;
 use mzlab_core::molecules::{from_csv, from_json, route, to_json, RowError};
+use std::borrow::Cow;
 
+use crate::argv::split;
 use crate::Outcome;
 
 /// The contaminant lists of the pages (`contaminanti.json`), searched together with the catalogue by `--set names=1`.
@@ -101,13 +100,13 @@ pub(crate) fn read_names(typed: &str) -> mzlab_core::error::Result<String> {
 
 /// One `--set NAME=VALUE`: limit, ppm or wide.
 fn setting(
-    kv: Option<&str>,
+    kv: &str,
     limit: &mut u32,
     ppm: &mut String,
     wide: &mut bool,
     names: &mut bool,
 ) -> Result<(), String> {
-    match kv.and_then(|kv| kv.split_once('=')) {
+    match kv.split_once('=') {
         Some(("limit", v)) => *limit = number(v, "limit", 1, 1000)?,
         Some(("ppm", v)) => match v.parse::<f64>() {
             Ok(x) if x.is_finite() && x > 0.0 => *ppm = v.to_string(),
@@ -150,46 +149,31 @@ fn bodies(
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out, mut db, mut user) = (Vec::new(), None, None, None);
+    let a = match split(
+        args,
+        HELP,
+        &[
+            ("--db", "a path (or - for the standard input)"),
+            ("--user", "a path"),
+            ("--set", "NAME=VALUE"),
+        ],
+    ) {
+        Ok(a) => a,
+        Err(o) => return o,
+    };
     let (mut limit, mut ppm, mut wide, mut names) = (8u32, "10".to_string(), false, false);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--db" => match it.next() {
-                Some(p) => db = Some(p),
-                None => return Outcome::fail("--db needs a path (or - for the standard input)"),
-            },
-            "--user" => match it.next() {
-                Some(p) => user = Some(p),
-                None => return Outcome::fail("--user needs a path"),
-            },
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            "--set" => {
-                if let Err(e) = setting(
-                    it.next().as_deref(),
-                    &mut limit,
-                    &mut ppm,
-                    &mut wide,
-                    &mut names,
-                ) {
-                    return Outcome::fail(&e);
-                }
-            }
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
+    for kv in a.all("--set") {
+        if let Err(e) = setting(kv, &mut limit, &mut ppm, &mut wide, &mut names) {
+            return Outcome::fail(&e);
         }
     }
-    let [query] = pos.as_slice() else {
+    let [query] = a.pos.as_slice() else {
         return Outcome::fail("mol find needs one query (a name, a formula or a mass)");
     };
     let (load, ask) = match bodies(
         query,
-        db.as_deref(),
-        user.as_deref(),
+        a.last("--db"),
+        a.last("--user"),
         (limit, &ppm, wide, names),
     ) {
         Ok(b) => b,
@@ -206,7 +190,7 @@ pub fn run(args: Vec<String>) -> Outcome {
             doc.raw("{\"schema\":\"mol-find/1\",\"query\":")
                 .str(query)
                 .raw(&format!(",\"hits\":{j}}}\n"));
-            crate::emit(doc.0, &out)
+            crate::emit(doc.0, &a.out)
         }
         Err(e) => Outcome::fail_error(&e),
     }

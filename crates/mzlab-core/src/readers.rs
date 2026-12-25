@@ -6,6 +6,7 @@
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::mzml::{ChromKind, Chromatogram, Spectrum};
+use crate::mzmlsrm::ChromTerms;
 use crate::mzmlwrite::{Header, SpectrumExtra};
 
 /// Version of this contract; a `ReaderEntry` states the one it was written for.
@@ -226,6 +227,8 @@ pub struct ChromatogramEntry {
     pub id: String,
     pub tipo: ChromKind,
     pub unita: String,
+    /// Polarity, collision energy, dwell and window offsets, for a reader whose ids do not spell them.
+    pub terms: ChromTerms,
 }
 
 pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};

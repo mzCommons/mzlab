@@ -7,6 +7,7 @@ mod iso;
 mod net;
 pub(crate) mod pairs;
 
+use crate::companions::num;
 use crate::store::{origin_from_meta, read_table};
 use crate::table::Aligned;
 use mzlab_core::budget::MemBudget;
@@ -140,14 +141,6 @@ fn group_within(t: &Aligned, p: &Params, cap: usize) -> std::result::Result<Grou
     })
 }
 
-fn num(params: &[(String, Value)], k: &str, d: f64) -> f64 {
-    params
-        .iter()
-        .find(|(n, _)| n == k)
-        .and_then(|(_, v)| v.f64())
-        .unwrap_or(d)
-}
-
 fn text<'a>(params: &'a [(String, Value)], k: &str) -> Option<&'a str> {
     params
         .iter()
@@ -207,14 +200,6 @@ pub fn group_text(params: &[(String, Value)], table: &[u8], budget: &MemBudget) 
     })
 }
 
-fn opt_num(o: &mut Out, v: f64, nd: usize) {
-    if v.is_finite() {
-        o.num(mzlab_core::json::round(v, nd));
-    } else {
-        o.raw("null");
-    }
-}
-
 /// `ionnet/1`: columns of one value per row (row `id` of the table), then the edges with the column names of the GNPS supplementary pairs.
 pub fn to_json(t: &Aligned, p: &Params, positive: bool, g: &Grouping) -> String {
     let n = t.len();
@@ -262,18 +247,18 @@ pub fn to_json(t: &Aligned, p: &Params, positive: bool, g: &Grouping) -> String 
     o.raw("],\"neutral\":[");
     for (k, &m) in g.neutral.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" });
-        opt_num(&mut o, m, 6);
+        o.rounded_or_null(m, 6);
     }
     // a later step can number the rows again: the m/z and the RT still say which row is meant
     o.raw("],\"mz\":[");
     for r in 0..n {
         o.raw(if r > 0 { "," } else { "" });
-        opt_num(&mut o, t.mz[r], 5);
+        o.rounded_or_null(t.mz[r], 5);
     }
     o.raw("],\"rt\":[");
     for r in 0..n {
         o.raw(if r > 0 { "," } else { "" });
-        opt_num(&mut o, t.rt[r], 3);
+        o.rounded_or_null(t.rt[r], 3);
     }
     o.raw("],\"edges\":[");
     for (k, e) in g.edges.iter().enumerate() {
@@ -285,7 +270,7 @@ pub fn to_json(t: &Aligned, p: &Params, positive: bool, g: &Grouping) -> String 
             .raw(",\"EdgeType\":")
             .str(e.kind.gnps());
         o.raw(",\"Score\":");
-        opt_num(&mut o, e.score, 4);
+        o.rounded_or_null(e.score, 4);
         o.raw(",\"Annotation\":").str(&e.note).raw("}");
     }
     o.raw("]}");

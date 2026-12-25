@@ -1,5 +1,6 @@
 //! `peak table --auto --with-table`: the engine's windows and the table measured from them in one answer, plus the CSV-to-JSON shape of the table.
 
+use mzlab_core::csv_out::csv_cells;
 use mzlab_core::error::Result;
 use mzlab_core::json::Out;
 
@@ -33,29 +34,10 @@ pub(super) fn with_table(files: &str, auto: &str, columns: &[String]) -> Result<
     ))
 }
 
-/// The cells of one CSV line (a quoted cell may hold commas and doubled quotes).
-fn cells_of(line: &str) -> Vec<String> {
-    let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
-    let mut ch = line.chars().peekable();
-    while let Some(c) = ch.next() {
-        match c {
-            '"' if quoted && ch.peek() == Some(&'"') => {
-                cur.push('"');
-                ch.next();
-            }
-            '"' => quoted = !quoted,
-            ',' if !quoted => out.push(std::mem::take(&mut cur)),
-            c => cur.push(c),
-        }
-    }
-    out.push(cur);
-    out
-}
-
 /// The table as `{"columns": [..], "rows": [{column: text}]}`: the keys are the header's names, in order; each cell keeps the text of the CSV.
 pub(super) fn csv_to_json(csv: &str) -> String {
     let mut lines = csv.lines();
-    let head = cells_of(lines.next().unwrap_or(""));
+    let head = csv_cells(lines.next().unwrap_or(""));
     let mut o = Out::default();
     o.raw("{\"columns\":[");
     for (i, h) in head.iter().enumerate() {
@@ -70,7 +52,7 @@ pub(super) fn csv_to_json(csv: &str) -> String {
             o.raw(",");
         }
         o.raw("{");
-        for (i, c) in cells_of(line).iter().enumerate() {
+        for (i, c) in csv_cells(line).iter().enumerate() {
             if i > 0 {
                 o.raw(",");
             }

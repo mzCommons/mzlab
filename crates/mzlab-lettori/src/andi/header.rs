@@ -11,6 +11,8 @@ use mzlab_core::readers::Limits;
 
 /// The most fields kept from a file.
 const FIELDS_MAX: usize = 2000;
+/// What an `instrument_name` says when it is not a name: the kind of machine (MassLynx, ChemStation), or the "LCQ" Xcalibur writes for every instrument.
+const NO_NAMES: [&str; 3] = ["Mass spectrometer", "Gas Chromatograph", "LCQ"];
 
 impl AndiHeader {
     /// The attributes and the instrument variables of `cdf`.
@@ -37,6 +39,7 @@ impl AndiHeader {
         t.user = cdf.text("operator_name").map(str::to_string);
         t.ionizzazione = cdf.text("test_ionization_mode").map(str::to_string);
         t.detector = cdf.text("test_detector_type").map(str::to_string);
+        let mut name = None;
         for v in cdf.var.iter().filter(|v| v.name.starts_with("instrument_")) {
             let s = single(cdf.strings(data, limits, v)?).unwrap_or_default();
             if s.is_empty() || t.fields.len() >= FIELDS_MAX {
@@ -46,6 +49,7 @@ impl AndiHeader {
             t.fields.push(if identity(&v.name) { c.id() } else { c });
             let ch = Some(s);
             match v.name.as_str() {
+                "instrument_name" => name = ch,
                 "instrument_mfr" => t.maker = ch,
                 "instrument_model" => t.model = ch,
                 "instrument_serial_no" => t.series = ch,
@@ -54,6 +58,11 @@ impl AndiHeader {
                 _ => {}
             }
         }
+        // Bruker and Shimadzu put the model there
+        t.model = t
+            .model
+            .take()
+            .or(name.filter(|n| !NO_NAMES.contains(&n.as_str())));
         mzlab_core::sortc::slice_by(&mut t.fields, |a, b| {
             (&a.origine, &a.key).cmp(&(&b.origine, &b.key))
         });

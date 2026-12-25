@@ -8,6 +8,7 @@ use crate::idxread::ReadAt;
 use crate::json::round;
 use crate::massdiff::{self, Ions, Rel};
 use crate::mzcal::{Offset, Spec};
+use crate::rawxic::query::Checked;
 use crate::rawxic::{self, PROBE};
 use crate::routes::{Query, Routes};
 use crate::scanturn::Turn;
@@ -21,6 +22,9 @@ pub use crate::spillrule::ISO_MIN_CORR;
 pub const MAX_BINS: usize = 1500;
 /// Rows of a result by default (`limit=0`: every row); the summary always counts them all.
 pub const LIMIT: usize = 50;
+
+/// The error key of a parameter outside its range.
+const PARAM: &str = "err.raw.companions.param";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Params {
@@ -43,74 +47,19 @@ impl Default for Params {
     }
 }
 
-fn bad(name: &str, v: &str) -> Error {
-    Error::new("err.raw.companions.param")
-        .with("name", name.to_string())
-        .with("value", v.to_string())
-}
-
-fn num(q: &Query, k: &str) -> Result<Option<f64>> {
-    match q.some(k) {
-        None => Ok(None),
-        Some(v) => v
-            .trim()
-            .parse::<f64>()
-            .ok()
-            .filter(|x| x.is_finite())
-            .map(Some)
-            .ok_or_else(|| bad(k, v)),
-    }
-}
-
-fn range(q: &Query, k: &str, d: f64, lo: f64, hi: f64) -> Result<f64> {
-    match num(q, k)? {
-        None => Ok(d),
-        Some(x) if (lo..=hi).contains(&x) => Ok(x),
-        Some(x) => Err(bad(k, &x.to_string())),
-    }
-}
-
-fn whole(q: &Query, k: &str, d: usize, lo: f64) -> Result<usize> {
-    match num(q, k)? {
-        None => Ok(d),
-        Some(x) if (lo..=1e6).contains(&x) && x.fract() == 0.0 => Ok(x as usize),
-        Some(x) => Err(bad(k, &x.to_string())),
-    }
-}
-
-/// `A,B`: two numbers, the first under the second.
-fn pair(q: &Query, k: &str) -> Result<Option<(f64, f64)>> {
-    let Some(t) = q.some(k) else { return Ok(None) };
-    let w: Vec<f64> = t
-        .split(',')
-        .filter_map(|s| s.trim().parse::<f64>().ok().filter(|x| x.is_finite()))
-        .collect();
-    match w[..] {
-        [a, b] if a < b && t.split(',').count() == 2 => Ok(Some((a, b))),
-        _ => Err(bad(k, t)),
-    }
-}
-
-fn params_of(q: &Query) -> Result<Params> {
+fn params_of(c: &Checked) -> Result<Params> {
     let d = Params::default();
-    let r = |k: &str, d: f64, lo: f64, hi: f64| range(q, k, d, lo, hi);
+    let r = |k: &str, d: f64, lo: f64, hi: f64| c.range(k, d, lo, hi);
     let p = Params {
         min_r: r("min_r", d.min_r, -1.0, 1.0)?,
         weak_r: r("weak_r", d.weak_r, -1.0, 1.0)?,
-        max_shift: whole(q, "max_shift_scans", d.max_shift, 0.0)?,
+        max_shift: c.whole("max_shift_scans", d.max_shift, 0.0)?,
         iso_min_corr: r("iso_min_corr", d.iso_min_corr, -1.0, 1.0)?,
-        x: rawxic::Thresholds {
-            min_sn: r("min_sn", d.x.min_sn, 0.0, 1e6)?,
-            min_points: whole(q, "min_points", d.x.min_points, 1.0)?,
-            alpha: r("alpha", d.x.alpha, 1e-6, 0.5)?,
-            side_min: r("side_min", d.x.side_min, 0.0, 1e4)?,
-            gates: d.x.gates,
-            gap_min: r("gap_min", d.x.gap_min, 0.0, 1e4)?,
-        },
+        x: c.thresholds(d.x)?,
     };
     // a weak row is a near miss of a companion: its floor cannot be above the companion's
     if p.weak_r > p.min_r {
-        return Err(bad("weak_r", &p.weak_r.to_string()));
+        return Err(c.bad("weak_r", &p.weak_r.to_string()));
     }
     Ok(p)
 }
@@ -138,13 +87,11 @@ impl Ask {
     /// `mz=M&rt=A,B[&mz_range=LO,HI][&ms_level=N][&mz_offset=TEXT][&rel=NAME:DA,...][&limit=N][&min_r=..&weak_r=..&max_shift_scans=..&iso_min_corr=..&min_sn=..
     /// &min_points=..&alpha=..&side_min=..&gap_min=..]`; a value out of its range is refused, so is a range of more than `MAX_BINS` whole masses.
     pub fn of(q: &Query) -> Result<Ask> {
-        let mz = match num(q, "mz")? {
-            Some(x) if x >= 1.0 => x,
-            _ => return Err(bad("mz", q.some("mz").unwrap_or(""))),
-        };
-        let rt = pair(q, "rt")?.ok_or_else(|| bad("rt", ""))?;
+        let c = Checked { q, err: PARAM };
+        let mz = c.mz()?;
+        let rt = c.pair("rt")?.ok_or_else(|| c.bad("rt", ""))?;
         let m = mz.round();
-        let given = pair(q, "mz_range")?;
+        let given = c.pair("mz_range")?;
         let low = (m - 100.0).max(1.0);
         // the default question is never refused: a heavy ion is asked over as many masses as there may be
         let high = (2.0 * m + 50.0).min(low + MAX_BINS as f64 - 1.0);
@@ -156,10 +103,10 @@ impl Ask {
                 .with("hi", hi)
                 .with("max", MAX_BINS as i64));
         }
-        let level = match num(q, "ms_level")? {
+        let level = match c.num("ms_level")? {
             None => 1,
             Some(x) if (1.0..=10.0).contains(&x) && x.fract() == 0.0 => x as u8,
-            Some(x) => return Err(bad("ms_level", &x.to_string())),
+            Some(x) => return Err(c.bad("ms_level", &x.to_string())),
         };
         Ok(Ask {
             mz,
@@ -170,8 +117,8 @@ impl Ask {
             level,
             offset: q.some("mz_offset").map(Spec::parse).transpose()?,
             rel: q.some("rel").map(massdiff::parse_rel).transpose()?,
-            limit: whole(q, "limit", LIMIT, 0.0)?,
-            p: params_of(q)?,
+            limit: c.whole("limit", LIMIT, 0.0)?,
+            p: params_of(&c)?,
         })
     }
 

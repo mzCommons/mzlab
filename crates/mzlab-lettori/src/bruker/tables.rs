@@ -2,7 +2,7 @@
 //! Every table is optional (a file lacks what its acquisition mode does not use); every count is checked against `Limiti`. A damaged side table (metadata,
 //! TIMS calibration, method properties) keeps the rows read before the damage and is named in `Data::damaged`; the run is read.
 
-use super::calib::MzCal;
+use super::calib::{MzCal, Residual};
 use super::mobility::TimsCal;
 
 use super::sqlite_min::{Sqlite, Val};
@@ -143,15 +143,36 @@ impl Data {
             "T2",
             "dC1",
             "dC2",
+            // a model 2: the m/z of the first and of the last calibrant, how many coefficients, the coefficients
+            "C5",
+            "C6",
+            "C7",
+            "C8",
+            "C9",
+            "C10",
+            "C11",
+            "C12",
+            "C13",
+            "C14",
+            "C15",
+            "C16",
+            "C17",
+            "C18",
         ];
         rows(db, limits, "MzCalibration", &c, |r| {
+            let model = i(&r[1]);
             let m = MzCal {
-                model: i(&r[1]),
+                model,
                 timebase: n(&r[2]),
                 delay: n(&r[3]),
                 c: [n(&r[4]), n(&r[5]), n(&r[6]), n(&r[7]), n(&r[8])],
                 temp: [n(&r[9]), n(&r[10])],
                 coef: [n(&r[11]), n(&r[12])],
+                residual: if model == 2 {
+                    Residual::of_row(&r[13..])
+                } else {
+                    Residual::default()
+                },
             };
             cal.insert(i(&r[0]), m);
         })?;
@@ -273,7 +294,8 @@ impl Data {
                     mz: n(&r[1]),
                     larghezza: n(&r[2]),
                     charge: r[3].i64(),
-                    ce: n(&r[4]),
+                    // negative in a negative run: the sign is the one of the voltage
+                    ce: n(&r[4]).abs(),
                 },
             );
         })?;
@@ -488,6 +510,6 @@ fn window(r: &[Val]) -> Window {
         scan: (scan(&r[0]), scan(&r[1])),
         mz: n(&r[2]),
         width: n(&r[3]),
-        ce: n(&r[4]),
+        ce: n(&r[4]).abs(),
     }
 }
