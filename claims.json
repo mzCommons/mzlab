@@ -17,6 +17,7 @@
   },
   "NUMPRESS-SHORT-FIRST": {
     "branch": "claude/numpress-short-first-179816732629727",
+    "checkout": "38545d6ba43e449393115a28bcb8fb9b",
     "created": 1798203098,
     "expires": 1798213898,
     "lease": 10800,
