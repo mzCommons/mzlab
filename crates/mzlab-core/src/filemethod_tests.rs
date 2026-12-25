@@ -22,6 +22,39 @@ fn a_product_ion_segment_lists_its_parameters_and_the_missing_ones_say_why() {
 }
 
 #[test]
+fn a_segment_has_the_q1_resolution_of_its_experiment_and_a_cut_header_is_damaged() {
+    let of = |method: &str| parse(document(Some(1), Some(method), ITEMS).unwrap().as_bytes());
+    let with = WIFF.replace(
+        r#""scan_type":"PI","#,
+        r#""scan_type":"PI","q1_resolution":"low","#,
+    );
+    let d = of(&with).unwrap();
+    let s = d.get("segments").unwrap().at(0).unwrap();
+    assert_eq!(s.get("q1_resolution").unwrap().str(), Some("low"));
+    let shown = s.get("shown").unwrap().get("q1_resolution").unwrap();
+    assert_eq!(shown.str(), Some("low"));
+    assert!(d.get("unavailable").unwrap().get("q1_resolution").is_none());
+
+    // each transition of an MRM experiment has the setting of the experiment
+    let mrm = r#"{"schema":"method/1","origin":{"format":"sciex-wiff"},"ms":{"periods":[{"experiments":[{"index":0,"q1_resolution":"unit","transitions":[{"q1":301.2,"q3":150.1},{"q1":402.3,"q3":77.0}]}]}]}}"#;
+    let d = of(mrm).unwrap();
+    for s in d.get("segments").unwrap().arr() {
+        assert_eq!(s.get("q1_resolution").unwrap().str(), Some("unit"));
+    }
+
+    // the header holds the setting: a damaged mass table does not explain its absence
+    for (part, why) in [("experiment_header", "damaged"), ("mass_range", "unknown")] {
+        let cut = WIFF.replace(
+            r#""scan_type":"PI","#,
+            &format!(r#""scan_type":"PI","damaged":["{part}"],"#),
+        );
+        let d = of(&cut).unwrap();
+        let u = d.get("unavailable").unwrap().get("q1_resolution").unwrap();
+        assert_eq!(u.str(), Some(why), "{part}");
+    }
+}
+
+#[test]
 fn a_name_mass_that_differs_from_the_precursor_is_a_warning_with_the_numbers() {
     let d = parse(document(Some(1), Some(WIFF), ITEMS).unwrap().as_bytes()).unwrap();
     let w = d.get("warnings").unwrap().at(0).unwrap();

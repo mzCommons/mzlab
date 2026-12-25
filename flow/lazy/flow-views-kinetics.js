@@ -5,7 +5,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (globalThis);
-  const NS = "http://www.w3.org/2000/svg";
+  const { svgEl: sv, ticks } = F;
   const T = (/** @type {string} */ k, /** @type {any} */ p) => { const I = G.I18N; return I ? I.t(k, p) : k; };
   const fx = (/** @type {any} */ n, /** @type {number} */ d) => (n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? "–" : Number(n).toFixed(d));
   const sig = (/** @type {any} */ n) => (n === null || n === undefined || !Number.isFinite(Number(n)) ? "–" : Number(Number(n).toPrecision(4)).toString());
@@ -63,17 +63,6 @@
     return Number.isFinite(f.A) && Number.isFinite(f.k) ? f.A * Math.exp(-(kk ?? f.k) * t) : null;
   };
 
-  const sv = (/** @type {string} */ tag, /** @type {Record<string, any>} */ attrs, /** @type {string} */ title = "") => {
-    const e = document.createElementNS(NS, tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
-    if (title) { const t = document.createElementNS(NS, "title"); t.textContent = title; e.append(t); }
-    return e;
-  };
-  const ticks = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ n) => {
-    const raw = (b - a) / Math.max(1, n), mag = 10 ** Math.floor(Math.log10(raw || 1)), step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw) || mag, out = [];
-    for (let v = Math.ceil(a / step) * step; v <= b + step * 1e-9; v += step) out.push(Math.round(v / step) * step);
-    return out;
-  };
 
   /** the line of the curve (or of one end of the band) through 80 times @param {any} f @param {(t: number) => number} x @param {(v: number) => number} y @param {number} hi @param {number} [kk] */
   const path = (f, x, y, hi, kk) => {

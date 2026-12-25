@@ -114,4 +114,23 @@ impl Parent {
     pub fn ion_formula(&self) -> String {
         fmt(&self.ion)
     }
+    /// The ion formula of a product from its neutral formula: its ion carries what the ion of the parent carries, so a negative series gives [M-H]-.
+    pub fn ion_formula_of(&self, neutral: &Formula) -> String {
+        let count = |f: &Formula, e: &str| -> i64 {
+            let own = f.iter().filter(|(x, _)| x == e);
+            own.map(|(_, n)| *n as i64).sum()
+        };
+        let mut ion = neutral.clone();
+        for (e, _) in self.ion.iter().chain(&self.neutral) {
+            if !ion.iter().any(|(x, _)| x == e) {
+                ion.push((e.clone(), 0));
+            }
+        }
+        for (e, n) in &mut ion {
+            let k = *n as i64 + count(&self.ion, e) - count(&self.neutral, e);
+            *n = k.max(0) as u64;
+        }
+        ion.retain(|(_, n)| *n > 0);
+        fmt(&ion)
+    }
 }

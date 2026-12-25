@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
-from e2e_smoke import write_lr  # noqa: E402
+from e2e_smoke import launch, write_lr  # noqa: E402
 from store_msix import sdk_tool  # noqa: E402
 
 NS = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10}"
@@ -44,9 +44,7 @@ def check(alias: Path, tmp: Path, timeout: float) -> list[str]:
     lr, report = tmp / "Full scan 1.mzML", tmp / "report.json"
     write_lr(lr)
     env = dict(os.environ, MZLAB_SMOKE=str(report), MZLAB_SMOKE_TIMEOUT=str(int(timeout)), MZLAB_SMOKE_FILES="1")
-    try:
-        subprocess.run([str(alias), str(lr)], env=env, capture_output=True, timeout=timeout + 60)
-    except subprocess.TimeoutExpired:
+    if launch(alias, [lr], env, timeout + 60)[0] is None:
         return fails + ["the program of the package did not quit"]
     if not report.exists():
         return fails + ["no report from the window of the package"]

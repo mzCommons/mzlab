@@ -204,8 +204,9 @@ fn a_m_folder_is_checked_against_a_d_run_where_the_names_allow() {
             o.stderr,
             String::from_utf8_lossy(&o.stdout)
         );
+        let status = v.get("status").and_then(Value::str).unwrap().to_string();
         (
-            o.code,
+            (o.code, status),
             v.get("checks").unwrap().arr()[0]
                 .get("rows")
                 .unwrap()
@@ -220,11 +221,17 @@ fn a_m_folder_is_checked_against_a_d_run_where_the_names_allow() {
                 .collect::<Vec<_>>(),
         )
     };
-    assert_eq!(rows("other.D"), (0, vec!["na".to_string()]));
+    assert_eq!(
+        rows("other.D"),
+        ((0, "not_compared".into()), vec!["na".to_string()])
+    );
     // composto-a: 108.1 and 135.1 (135.1 is not in the SIM list), composto-b: 111
     assert_eq!(
         rows("same.D"),
-        (1, ["ok", "diff", "ok"].map(String::from).to_vec())
+        (
+            (1, "differs".into()),
+            ["ok", "diff", "ok"].map(String::from).to_vec()
+        )
     );
 }
 

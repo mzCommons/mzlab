@@ -28,6 +28,7 @@ use std::path::PathBuf;
 use mzlab_core::error::Error;
 
 use crate::Outcome;
+pub(crate) use config::quote;
 pub use config::via_app;
 
 pub(crate) const HELP: &str = "mzlab-cli mcp: an MCP server for desktop assistants

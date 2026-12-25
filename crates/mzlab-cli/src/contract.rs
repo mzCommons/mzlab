@@ -17,7 +17,14 @@ fn failure_of(o: &mut Outcome, message: &str) -> Failure {
 
 /// The text of the failure: stderr without the `error: ` prefix, the `hint:` line and the closing `(mzlab-cli ... --help)` pointer.
 fn message_of(stderr: &str) -> (String, String) {
-    let body = stderr.strip_prefix("error: ").unwrap_or(stderr);
+    // a command that reports its progress says its failure after those lines
+    let body = match (
+        stderr.strip_prefix("error: "),
+        stderr.split_once("\nerror: "),
+    ) {
+        (Some(b), _) | (None, Some((_, b))) => b,
+        (None, None) => stderr,
+    };
     let (msg, hint) = match body.split_once("\nhint: ") {
         Some((m, h)) => (m, h.lines().next().unwrap_or("")),
         None => (body, ""),

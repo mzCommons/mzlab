@@ -118,3 +118,15 @@ fn the_exit_codes_are_pinned() {
     assert_eq!(help.0, 0);
     assert!(help.1.contains("--series ID"));
 }
+
+/// An open format has no instrument log: the message names the command that reads its chromatograms, with the path ready for a shell.
+#[test]
+fn an_open_format_is_sent_to_trace_chrom() {
+    let d = tempfile::tempdir().unwrap();
+    let f = d.path().join("my run.mzML");
+    std::fs::write(&f, "<mzML/>").unwrap();
+    let (code, _, err) = run(&["raw", "log", f.to_str().unwrap(), "--series", "TIC"]);
+    assert_eq!(code, 2, "{err}");
+    let want = format!("mzlab-cli trace chrom '{}' --id tic", f.display());
+    assert!(err.contains(&want), "{err}");
+}

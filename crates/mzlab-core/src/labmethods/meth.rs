@@ -101,6 +101,7 @@ pub fn from_doc(name: &str, doc: &Value) -> Result<Method> {
             kind,
             damaged: vec![],
             fill: None,
+            q1_resolution: None,
         });
     }
     let polarity = polarities(periods);
