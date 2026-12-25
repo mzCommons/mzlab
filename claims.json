@@ -71,5 +71,23 @@
       "vendor/opentfraw/src/scan_data.rs"
     ],
     "seen": 1798223722
+  },
+  "SCIEX-WASM-ROOM": {
+    "branch": "claude/sciex-module-weight-1798222256",
+    "created": 1798224026,
+    "expires": 1798234826,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method.rs",
+      "crates/mzlab-core/src/method_wiff.rs",
+      "crates/mzlab-core/src/method_wiff/model.rs",
+      "crates/mzlab-core/src/methodinfo.rs",
+      "crates/mzlab-core/src/methodinfo/lc.rs",
+      "crates/mzlab-core/src/methodinfo/periods.rs",
+      "crates/mzlab-core/src/methodview.rs",
+      "docs/agenti/wasm-caps-log.md"
+    ],
+    "seen": 1798224026
   }
 }
