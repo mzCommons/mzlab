@@ -1,4 +1,4 @@
-//! A recalibration made after the run: `calibration.sqlite`, written by DataAnalysis, MetaboScape or TASQ beside a timsTOF run (docs/agenti/bruker.md,
+//! A recalibration made after the run: `calibration.sqlite`, written by DataAnalysis, MetaboScape or TASQ beside a timsTOF or a BAF run (docs/agenti/bruker.md,
 //! "Recalibration"). Each state holds a mass law for every frame, the temperature already inside, and the law of the mobility. The last state is the one the
 //! Bruker programs use, so it takes the place of the laws of the acquisition. A file that cannot be used changes nothing, and is said (`Recal::told`).
 use super::calib::{MzCal, Residual};
@@ -18,11 +18,11 @@ pub struct Recal {
     file: Option<(String, u64)>,
     db: Option<Sqlite>,
     /// The file is there and its last state cannot be used.
-    lost: bool,
+    pub lost: bool,
 }
 
 /// The laws of one state.
-struct State {
+pub struct State {
     /// `(column, value)` of its row, for the document.
     about: Vec<(String, String)>,
     masses: HashMap<i64, MzCal>,
@@ -34,8 +34,15 @@ struct State {
 impl Recal {
     /// Takes the file out of `fs` and puts its last state in `data`.
     pub fn take(fs: &mut FileSet, limits: &Limits, data: &mut Data) -> Recal {
+        let (mut r, state) = Recal::open(fs, limits);
+        r.lost |= state.is_some_and(|s| !s.replaces(data));
+        r
+    }
+
+    /// Takes the file out of `fs`: with its last state, for the reader to use.
+    pub fn open(fs: &mut FileSet, limits: &Limits) -> (Recal, Option<State>) {
         let Some(i) = fs.find(FILE) else {
-            return Recal::default();
+            return Default::default();
         };
         let m = fs.members.remove(i);
         let mut r = Recal {
@@ -45,16 +52,13 @@ impl Recal {
         let opened = (limits.fits(m.dim)).and_then(|()| Sqlite::open(m.data, m.dim, None, limits));
         let Ok(mut db) = opened else {
             r.lost = true;
-            return r;
+            return (r, None);
         };
-        r.lost = match State::last(&mut db, limits) {
-            Ok(Some(s)) => !s.replaces(data),
-            // a file that no program has written a state in
-            Ok(None) => false,
-            Err(_) => true,
-        };
+        // no state: a file that no program has written one in
+        let state = State::last(&mut db, limits);
+        r.lost = state.is_err();
         r.db = Some(db);
-        r
+        (r, state.ok().flatten())
     }
 
     pub fn told(&self, l: Losses) -> Losses {
@@ -146,6 +150,19 @@ impl State {
             }
         })?;
         Ok(Some(s))
+    }
+
+    /// The mass law of each of the `n` spectra of a BAF run, by number from 1; `None` when one has no usable law.
+    pub fn each(&self, n: usize) -> Option<Vec<MzCal>> {
+        let law = |id: i64| self.masses.get(&self.frames.get(&id)?.0);
+        (1..=n as i64)
+            .map(|id| law(id).filter(|c| c.validate()).cloned())
+            .collect()
+    }
+
+    /// The date and the program, as `(column, value)`.
+    pub fn about(&self) -> &[(String, String)] {
+        &self.about
     }
 
     /// Puts the laws in `data`; `false`, with `data` as it was, when a frame has no usable mass law here.

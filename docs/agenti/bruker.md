@@ -74,7 +74,7 @@ DataAnalysis, MetaboScape and TASQ write `calibration.sqlite` beside the run. Ea
 - `FrameMzCalibrationMapping` names the row of `FrameMzCalibration` of each frame: `ModelType` and `C0`.. as in `MzCalibration`, with the temperature already inside (no `T1`, `dC1`). `DigitizerConstants` has the time base of the state. `TimsCalibrationMapping` and `TimsCalibration` do the same for 1/K0.
 - `method/1` says the state (`bruker:CalibrationState`: date and program) and the constants in use. The file is among the sources of the mzML.
 - A file that does not open, or a state without a usable mass law for a frame, changes nothing: the masses are those of the acquisition and the run says `warn.bruker.recalibration`, as for a `Calibrator.ami`. A file with no state says nothing.
-- A BAF run has the same file, but its recalibration is read from `Calibrator.ami` (`bruker-baf.md`).
+- A BAF run has the same file, with a law for each spectrum number: `bruker-baf.md`.
 
 ## The LC (`lc.rs`, for `bruker-baf` too)
 HyStar 4 and later writes what the LC measured in `chromatography-data.sqlite`, beside the mass data.

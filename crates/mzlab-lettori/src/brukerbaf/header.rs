@@ -113,11 +113,17 @@ impl BafHeader {
         }
         push(&mut fields, a, first, "bruker:baf:first spectrum");
         let calibration = match (masses.recalibrated(), masses.each.is_empty()) {
+            _ if !masses.states.is_empty() => "calibration.sqlite, one for each spectrum",
             (true, false) => "Calibrator.ami, one for each spectrum",
             (true, true) => "Calibrator.ami",
             _ => "acquisition",
         };
         fields.insert(0, Field::new("bruker:baf", "m/z calibration", calibration));
+        if !masses.states.is_empty() {
+            let state =
+                (masses.about.iter()).map(|(k, v)| Field::new("bruker:CalibrationState", k, v));
+            fields.splice(1..1, state);
+        }
         fields.truncate(FIELDS_MAX);
         // the kind of ion source, where the instrument has a number for it
         let kind = ["Source_Type", "API_SourceType", "SourceType"]

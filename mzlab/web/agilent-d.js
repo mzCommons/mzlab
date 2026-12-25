@@ -11,8 +11,8 @@ const BrukerD = {
   /** the members of the kinds no reader reads (as `bruker::tdf_helpers::legacy_key`): they only name the notice */
   LEGACY: ["ser", "fid"],
   is: (/** @type {any} */ r) => !!(r.files.tdf || r.files.tsf || r.files.tdfbin || r.files.tsfbin || r.files.baf || r.files.yep || BrukerD.LEGACY.some(k => r.files[k])),
-  /** the members of each kind of run: the timsTOF files (`cal`: a recalibration made after the run) and `analysis.baf` with its recalibration, both with what the LC measured, `analysis.yep` */
-  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal", "cal", "lc"], baf: ["baf", "ami", "lc"], yep: ["yep"] }),
+  /** the members of each kind of run: the timsTOF files and `analysis.baf`, both with their recalibration (`cal`, `ami`) and with what the LC measured, `analysis.yep` */
+  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal", "cal", "lc"], baf: ["baf", "ami", "cal", "lc"], yep: ["yep"] }),
   /** the members the module takes (a BAF beside timsTOF files is not the run) */
   taken: (/** @type {any} */ r) => BrukerD.MEMBERS[BrukerD.kind(r)].filter(k => r.files[k]),
   kind: (/** @type {any} */ r) => r.flex ? "flex" : r.files.tdf || r.files.tsf ? "tims" : r.files.yep && !r.files.baf ? "yep" : "baf",

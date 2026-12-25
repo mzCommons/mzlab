@@ -1,4 +1,4 @@
-//! The recalibration beside a timsTOF run (`calibration.sqlite`), with invented values.
+//! The recalibration beside a timsTOF or a BAF run (`calibration.sqlite`), with invented values.
 use super::{db_rows, V};
 
 const STATES: &str = "CREATE TABLE CalibrationState (Id INTEGER PRIMARY KEY, Key TEXT, DateTime DATETIME, Source TEXT, HasFrameCalibrators INTEGER)";
@@ -11,6 +11,15 @@ const RAMP_OF: &str = "CREATE TABLE TimsCalibrationMapping (CalibrationState INT
 /// A state for each of `shifts`: the masses of the run of `pasef.rs` less `shift` in the frames `1..=frames`, two frames to a law, and its mobility constants
 /// with `C6` greater by `shift`.
 pub fn file(shifts: &[f64], frames: i64) -> Vec<u8> {
+    file_of(
+        [18502.75, 0.125, 280.6435408329972, 150581.44261048065],
+        shifts,
+        frames,
+    )
+}
+
+/// The same over another law: the delay, the step, `C0` and `C1`.
+pub fn file_of([delay, step, c0, c1]: [f64; 4], shifts: &[f64], frames: i64) -> Vec<u8> {
     let mut t: [Vec<Vec<V>>; 6] = Default::default();
     for (id, &shift) in (1i64..).zip(shifts) {
         let (i, r) = (V::I, V::R);
@@ -21,8 +30,7 @@ pub fn file(shifts: &[f64], frames: i64) -> Vec<u8> {
             V::T("Invented"),
             i(1),
         ]);
-        t[1].push(vec![i(id), r(0.125), r(18502.75)]);
-        let (c0, c1) = (280.6435408329972, 150581.44261048065);
+        t[1].push(vec![i(id), r(step), r(delay)]);
         for f in 1..=frames {
             if f % 2 == 1 {
                 let law = [c0, c1, 0.0, c0, 0.0, 1.0, 1e5];

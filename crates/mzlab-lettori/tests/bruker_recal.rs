@@ -4,6 +4,7 @@
 
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
 
+mod common_baf;
 mod common_sqlite;
 use common_sqlite::{pasef, recal};
 
@@ -13,6 +14,10 @@ fn open(recal: Option<Vec<u8>>) -> Box<dyn Reader> {
     let (tdf, bin) = pasef::folder_mobility(1, 400, 200, 2);
     let mut files = vec![("analysis.tdf", tdf), ("analysis.tdf_bin", bin)];
     files.extend(recal.map(|b| ("calibration.sqlite", b)));
+    folder(files)
+}
+
+fn folder(files: Vec<(&str, Vec<u8>)>) -> Box<dyn Reader> {
     let members = files.into_iter().map(|(n, b)| Member {
         name: format!("x.d/{n}"),
         dim: b.len() as u64,
@@ -78,4 +83,38 @@ fn a_recalibration_that_cannot_be_used_leaves_the_masses_of_the_run() {
     let mut r = open(Some(recal::file(&[], FRAMES)));
     assert_eq!(read(&mut *r).0, before);
     assert!(!r.losses(0).unwrap().partial());
+}
+
+/// A Q-TOF run (`analysis.baf`): the state comes before `Calibrator.ami`, as in the Bruker programs.
+#[test]
+fn the_last_state_gives_the_masses_of_a_baf_run_too() {
+    let baf = common_baf::every_kind().bytes();
+    let [delay, step, t0, k, ..] = common_baf::EASY;
+    let mut other = common_baf::EASY;
+    other[3] *= 1.0 + 20e-6;
+    let ami = common_baf::ami(&common_baf::tof10(other, 0.0, None));
+    let n = folder(vec![("analysis.baf", baf.clone())])
+        .index(0)
+        .unwrap()
+        .len() as i64;
+    let read = |frames: i64, ami: Option<&Vec<u8>>| {
+        let state = recal::file_of([delay, step, t0, k], &[0.5, 0.25], frames);
+        let mut files = vec![("analysis.baf", baf.clone()), ("calibration.sqlite", state)];
+        files.extend(ami.map(|b| ("Calibrator.ami", b.clone())));
+        let mut r = folder(files);
+        let partial = r.losses(0).unwrap().partial();
+        let (mz, text) = self::read(r.as_mut());
+        (mz[0][10], text, partial)
+    };
+    for ami in [None, Some(&ami)] {
+        let (mz, text, partial) = read(n, ami);
+        assert!((mz - 143.75).abs() < 1e-9 && !partial, "{mz}");
+        assert!(
+            text.contains("calibration.sqlite, one for each spectrum")
+                && text.contains("2026-02-03")
+        );
+    }
+    // a state that leaves a spectrum out is not used
+    let (mz, _, partial) = read(n - 2, None);
+    assert!((mz - 144.0).abs() < 1e-9 && partial, "{mz}");
 }
