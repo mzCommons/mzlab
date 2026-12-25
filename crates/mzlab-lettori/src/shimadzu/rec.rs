@@ -148,6 +148,7 @@ pub(super) fn lc_profile(r: &[u8], npk: usize) -> Option<Shape> {
         w: 2,
         npk,
         mrm: false,
+        sim: false,
         ev: u16_at(r, 8)?,
     })
 }
