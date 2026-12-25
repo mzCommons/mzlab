@@ -42,31 +42,6 @@
     ],
     "seen": 1798210457
   },
-  "PKG-XZ-2": {
-    "branch": "claude/cli-tar-xz",
-    "checkout": "22f6646d374045c5a8f0d552feb7f19e",
-    "created": 1798210277,
-    "expires": 1798213877,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "DOWNLOAD.md",
-      "crates/mzlab-desktop/tests/e2e_window_reopen.py",
-      "crates/mzlab-desktop/windows/associations.nsh",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/release.md",
-      "tests/test_install_sh.py",
-      "tests/test_note_release.py",
-      "tests/test_package_indexes.py",
-      "tests/test_public_site.py",
-      "tools/build_public.py",
-      "tools/deb_xz.py",
-      "tools/install.sh",
-      "tools/note_release.py",
-      "tools/package_indexes.py"
-    ],
-    "seen": 1798210277
-  },
   "TEXT-MODE-COPY": {
     "branch": "claude/text-mode-copy-179819165121028",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
