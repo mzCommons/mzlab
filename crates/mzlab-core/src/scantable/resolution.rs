@@ -63,6 +63,8 @@ struct Look {
     gaps: usize,
     close: usize,
     near: usize,
+    /// The m/z of the lowest and the highest near gap.
+    near_mz: Option<(f64, f64)>,
     /// The sum of the gaps.
     span: f64,
     /// m/z over width at half height of the profile peaks.
@@ -72,6 +74,7 @@ struct Look {
 impl Look {
     fn add(&mut self, s: &Spectrum) {
         let (mut n, mut close, mut near, mut span) = (0, 0, 0, 0.0);
+        let mut at = self.near_mz;
         for w in s.mz.windows(2) {
             if let [a, b] = w
                 && *b <= TOP_MZ
@@ -79,8 +82,11 @@ impl Look {
             {
                 n += 1;
                 close += usize::from(b - a < CLOSE);
-                near += usize::from(b - a < NEAR);
                 span += b - a;
+                if b - a < NEAR {
+                    near += 1;
+                    at = Some(at.map_or((*b, *b), |(lo, hi)| (b.min(lo), b.max(hi))));
+                }
             }
         }
         // nearly every gap that small is the step of a profile
@@ -92,6 +98,7 @@ impl Look {
             self.gaps += n;
             self.close += close;
             self.near += near;
+            self.near_mz = at;
             self.span += span;
         }
     }
@@ -144,7 +151,9 @@ impl Look {
 
     fn high(mut self) -> bool {
         let share = |n: usize| n as f64 / self.gaps.max(1) as f64;
-        let near = self.near >= MIN_NEAR && share(self.near) >= NEAR_SHARE && {
+        // one pair of ions that every scan repeats is one coincidence
+        let places = self.near_mz.is_some_and(|(lo, hi)| hi - lo > 1.0);
+        let near = places && self.near >= MIN_NEAR && share(self.near) >= NEAR_SHARE && {
             // the near gaps of as many points at random, and how far chance takes them from it
             let expected = NEAR * (self.gaps * self.gaps) as f64 / self.span.max(NEAR);
             let near = self.near as f64;

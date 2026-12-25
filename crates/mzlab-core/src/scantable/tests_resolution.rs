@@ -164,6 +164,16 @@ fn a_few_near_centroids_say_high_resolution() {
     assert!(!high(60, 6, 0.06), "too few points");
 }
 
+/// One ion written twice in every scan is one coincidence, however many scans repeat it.
+#[test]
+fn one_pair_in_every_scan_does_not_say_high_resolution() {
+    let mut look = Look::default();
+    for _ in 0..12 {
+        look.add(&sparse(33, 1, 0.004));
+    }
+    assert!(look.near == 12 && !look.high());
+}
+
 /// Noise points thrown at random leave near pairs too, as many as their mean gap says.
 #[test]
 fn points_at_random_do_not_say_high_resolution() {
@@ -197,13 +207,15 @@ fn a_sparse_run_is_looked_at_for_longer() {
         let mut w =
             MzmlWriter::with_options(Vec::new(), &Header::default(), Options::default()).unwrap();
         for k in 0..100 {
-            let s = Spectrum {
+            let mut s = Spectrum {
                 index: k,
                 id: format!("scan={}", k + 1),
                 level: 1,
                 rt: 0.01 * k as f64,
                 ..sparse(5, 1, apart)
             };
+            // other ions in other scans
+            s.mz.iter_mut().for_each(|m| *m += (k % 7) as f64);
             w.spectrum(&s).unwrap();
         }
         let mut data = w.finish().unwrap();

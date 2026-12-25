@@ -260,7 +260,9 @@ fn a_shimadzu_lcm_is_checked_like_a_dam_and_what_is_not_read_is_exit_4() {
         tool("lcm_sintetico.py", &dir),
         "lcm_sintetico.py wrote no file"
     );
-    let o = check(&dir, "product.lcm", &wiff);
+    // a run that names its instrument: the maker of the method is compared with it
+    let named = wiff.with_file_name("epi3200.wiff");
+    let o = check(&dir, "product.lcm", &named);
     assert_eq!(o.code, 1, "{}", o.stderr);
     let text = String::from_utf8_lossy(&o.stdout).into_owned();
     assert_eq!(
