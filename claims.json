@@ -1,6 +1,7 @@
 {
   "MS1-SCAN-NUMBER": {
     "branch": "claude/export-real-files",
+    "checkout": "22fa040a3a064f86a6e2eccb08b288b6",
     "created": 1798217481,
     "expires": 1798228281,
     "lease": 10800,
