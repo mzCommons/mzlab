@@ -15,12 +15,7 @@ ds.full_scan(D / "src.mzML", 5, np.random.default_rng(2))
 PATHS = []
 for n in NAMES:
     q = D / f"{n}.mzML"; shutil.copyfile(D / "src.mzML", q); PATHS.append(str(q))
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_groups_for.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 LABELS = "Object.fromEntries(E.files.filter(f => !f.gone).map(f => [fileBase(f.file).replace(/\\.mzML$/, ''), f.ugrp || null]))"
 COUNT = "(l) => E.files.filter(f => f.ugrp === l).length"
 ITEM = "document.querySelectorAll('.gby-menu [role=menuitemradio]')"

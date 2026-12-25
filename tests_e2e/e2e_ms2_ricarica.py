@@ -2,10 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 def specs(pg): return "E.panels.filter(p => p.tab === 'ms2' && p.type === 'spec')"
 r = Run(port=8898, wd="/tmp/wd_ms2ric")
 try:

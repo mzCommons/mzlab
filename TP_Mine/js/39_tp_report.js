@@ -79,7 +79,7 @@
     if (drawn.length) h += `<h3>Time courses</h3><p>Area of the treated samples against time, one chart per product with its data. ${timed.length > drawn.length ? `The first ${MAX_DRAWN} by kinship are drawn; the others are in the CSV.` : ""}</p>`
       + drawn.map((/** @type {any} */ r) => {
         const label = `ID ${r.id}, m/z ${num(r.mz)}, RT ${num(r.rt, 2)} min`;
-        return `<figure><figcaption>${esc(label)}</figcaption>${svg(d.times, r.series, "Time course of " + label)}<table><caption>Data of the chart: ${esc(label)}</caption>${th(["Time (min)", "Area"])}${d.times.map((/** @type {number} */ t, /** @type {number} */ i) => tr([num(t, 2), sci(r.series[i])])).join("")}</table></figure>`;
+        return `<figure><figcaption>${esc(label)}</figcaption>${svg(d.times, r.series, "Time course of " + label)}<table><caption>Data of the chart: ${esc(label)}</caption>${th(["Time (min)", "Area"])}${d.times.map((/** @type {number} */ t, /** @type {number} */ i) => tr([num(t, 2), r.series[i] == null ? "not measured" : sci(r.series[i])])).join("")}</table></figure>`;
       }).join("");
     return h;
   }

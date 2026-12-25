@@ -4,12 +4,7 @@ a file with no data stays in the table unopened and the others go on. The append
 # covers: mzlab/web/open-now.js, mzlab/web/upload-rows.js
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_progressivo.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 FILES = [mz("B_FullMass-t0"), mz("B_FullMass-t15"), mz("B_FullMass-t60")]
 BAD = os.path.join(tempfile.mkdtemp(prefix="progr_"), "rotto.mzML"); open(BAD, "w").write("<?xml version='1.0'?><mzML><run><spectrumList count='1'><spectrum>")
 r = Run(port=8931, wd="/tmp/wdprogressivo")

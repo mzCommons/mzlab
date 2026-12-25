@@ -9,10 +9,7 @@ sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
 D = pathlib.Path(__file__).resolve().parent / "shots" / "vuoto_tmp"; D.mkdir(parents=True, exist_ok=True)
 ds.full_scan(D / "B_FullMass-t5.mzML", 5, np.random.default_rng(2)); ds.full_scan(D / "B_FullMass-t15.mzML", 15, np.random.default_rng(3))
 r = Run(port=8910, wd="/tmp/wd_vuoto_csv")
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 try:
     with sync_playwright() as p:
         pg = r.page(p)

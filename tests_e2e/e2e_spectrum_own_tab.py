@@ -4,10 +4,7 @@ kind of the chromatogram it comes from, not the one the page is on."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split())[:400]))
+step = steps = Steps()
 TIC = lambda tab: f"E.panels.find(q => q.type === 'chrom' && q.tab === '{tab}')"
 def opened(pg, tab, page):
     """The spectrum a double click in the TIC of `tab` opens while the page is on `page`: [the file it names, the file of its data, level]."""

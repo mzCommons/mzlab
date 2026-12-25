@@ -3,10 +3,7 @@
 # (one MS2 trace per panel, no overlay control at level 2) and Full scan and MS2 never share a panel.
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 FILES = ["B_FullMass-t0", "B_FullMass-t15", "B_MS2-t15", "B_MS2-t45"]
 r = Run(port=8879, wd="/tmp/wd_ms2tit")
 try:

@@ -7,10 +7,7 @@ import os, re, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import mzml_msconvert_synthetic as gen
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split())[:500]))
+step = steps = Steps()
 N = 5
 K = int(re.search(r"^const COPIES = (\d+);", (ROOT / "mzlab" / "web" / "lr.js").read_text(encoding="utf-8"), re.M).group(1))      # the default of the switch
 d = tempfile.mkdtemp(prefix="copie_"); fs = []

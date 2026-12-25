@@ -94,11 +94,12 @@ fn via_of(bits: u8) -> String {
     out
 }
 
-/// A `yes`/`no` of a boolean of the record, empty when the record has none.
+/// A `yes`/`no` of a boolean of the record; `null` = no control file measured the row; empty when the record has none.
 fn flag(v: &Value, key: &str) -> Cell {
-    match v.get(key).and_then(Value::bool) {
-        Some(b) => word(if b { "yes" } else { "no" }),
-        None => Cell::Empty,
+    match v.get(key) {
+        Some(Value::Bool(b)) => word(if *b { "yes" } else { "no" }),
+        Some(Value::Null) => word("not measured"),
+        _ => Cell::Empty,
     }
 }
 
@@ -167,7 +168,8 @@ fn time_heads(doc: &Value, t0: usize) -> Vec<String> {
         .collect()
 }
 
-/// The areas of every row in the files at time 0 and in every treated file of the run: one column per file, in the order of the record.
+/// The areas of every row in the files at time 0 and in every treated file of the run: one column per file, in the order of the record. A file that
+/// did not measure the row leaves its cell empty: a chart of the sheet draws a gap there, where a word would count as 0.
 fn kinetic_rows(doc: &Value, rows: &[Value]) -> Vec<Vec<Cell>> {
     let mut head = vec![word("feature"), word("change")];
     let areas = |row: &Value, key: &str| row.get(key).map(|v| v.arr().to_vec()).unwrap_or_default();

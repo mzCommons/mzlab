@@ -11,10 +11,7 @@ for i in range(11):
     p = tmp / f"P_{i:02d}.mzML"; ds.ms2(p, np.random.default_rng(i), 15); FILES.append(str(p))
 POS = "() => ({ y: Math.round(scrollY), max: Math.round(document.documentElement.scrollHeight - innerHeight) })"
 TOP = "() => Math.round(document.querySelector('#wtable').getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom)"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + " | ".join(str(e).split("\n")[:6])[:600]))
+step = steps = Steps()
 def settle(pg):
     """the smooth scroll ends: scrollY is the same on three reads in a row"""
     last, n = None, 0

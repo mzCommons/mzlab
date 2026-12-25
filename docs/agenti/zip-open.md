@@ -5,7 +5,7 @@ A `.zip` opens like the files inside it, on the site, in the app and on the comm
 ## What is kept
 - Files the readers know: `.mzML`, `.mzXML` (also `.gz`), `.raw`, `.wiff` + `.wiff.scan`, `.cdf`/`.nc`, `.lcd`/`.qgd`, `.dam`; and EVERY file inside a folder named `*.d` or `*.raw` (kept together); and the `fid` and `acqus` of a Bruker flex sample (`flexname.rs`). Everything else is left out and counted (`ignored`). `__MACOSX/` and `._*` are never kept.
 - Name shown (`display_name`): a file of a `.d`/`.raw`/flex sample folder keeps its path from that folder (`S1.d/AcqData/MSScan.bin`, like a picked folder); any other file is its own name. Two kept files with one name (case ignored) are `err.zip.duplicate`.
-- An archive of the content of a vendor folder (`AcqData/…` or `_FUNC001.DAT` at the root), or of a folder without its suffix, gets the `.d` or `.raw` folder back before the plan (`zipread/bare.rs`): at the root it takes the name of the archive. So `unzip` takes that name.
+- An archive of the content of a vendor folder (`AcqData/…` or `_FUNCnnn.DAT` at the root), or of a folder without its suffix, gets the `.d` or `.raw` folder back before the plan (`zipread/bare.rs`): at the root it takes the name of the archive. So `unzip` takes that name.
 - No known file: `err.zip.noKnown` ("This .zip holds no mass-spectrometry file we know: a.txt, b.csv, c.pdf").
 
 ## Checks (all before or while writing; a file is kept only when whole)

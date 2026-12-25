@@ -8,10 +8,7 @@ two decimals. Screenshots (deviceScaleFactor 2) go to MZLAB_SHOTS (default: the 
 import os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 
 if not (ROOT / "site" / "index.html").exists() or not (ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js").exists():
     print("FAIL site/ (with static/wasm) not built: python tools/build_site.py"); sys.exit(1)

@@ -5,13 +5,11 @@ start of the engine's module graph (preload of browser.js); once released, the e
 from pathlib import Path
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from lib import ROOT, free_port, hold
+from lib import ROOT, free_port, hold, Steps
 
 PORT = free_port()
 errs, page_errs = [], []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:300])); errs.append(name)
+step = Steps(show=True, failed=errs)
 
 # the state of the document when the page asks for the .wasm (the fetch of the page goes through this wrapper: browser.js keeps it as its real fetch)
 WATCH = """(() => {

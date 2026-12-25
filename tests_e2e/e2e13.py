@@ -4,15 +4,13 @@ Build first: python tools/build_site.py"""
 import subprocess, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, mz, SH, open_kind, open_xic
+from lib import ROOT, mz, SH, open_kind, open_xic, Steps
 
 import os
 BASE = os.environ.get("QQQ_BASE", "")          # e.g. QqQ-lab: GitHub Pages serves a project site under /<repo>/
 from lib import free_port; PORT = free_port()
 errs = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:300]))
+step = Steps(show=True)
 
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site") if not BASE else "/tmp/qq_pages"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)

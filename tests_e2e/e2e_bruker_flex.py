@@ -4,10 +4,7 @@ Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/agilent-d.js, mzlab/web/zip-open, mzlab/web/lettore-esterno.js, crates/mzlab-lettori/src/brukerflex
 import os, shutil, struct, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 
 
 def spectrum(folder, second, peak):

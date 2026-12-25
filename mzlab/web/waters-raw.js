@@ -1,10 +1,11 @@
 // @ts-strict
 "use strict";
-// Waters MassLynx .raw folders (docs/agenti/waters.md): a folder loaded with «Load a folder» (cartella-carica.js) that holds _FUNC001.DAT is one run, also when it lost its .raw. The engine reads it as it is
+// Waters MassLynx .raw folders (docs/agenti/waters.md): a folder loaded with «Load a folder» (cartella-carica.js) that holds a _FUNCnnn.DAT is one run, also when it lost its .raw. The engine reads it as it is
 // through the readers module `waters` (lettore-esterno.js, docs/agenti/native-reading.md): one native sample per run, no mzML in OPFS. A Thermo .raw is a FILE and never matches.
 // The pure parts (locate, group, mzmlName) have no DOM and are tested in node (tests/test_waters_raw.py).
 
 const WatersRaw = (() => {
+  const DATA = /^_func\d+\.dat$/i;      // `runfolder::waters_data`: a shared copy may have lost the first function
   const dirOf = (/** @type {File} */ f) => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : ((/** @type {any} */ (f)).webkitRelativePath || "").replace(/[^/]*$/, ""));
 
   // where a file lies in a MassLynx folder: { root: "a/x.raw/", name: "x.raw", rel: "_FUNC001.DAT" } for a file directly inside a folder called *.raw or one of the folders `bare`, else null
@@ -14,9 +15,9 @@ const WatersRaw = (() => {
     return i >= 0 && /\.raw$/i.test(parts[i]) && parts[i].length > 4 ? { root: parts.slice(0, i + 1).join("/") + "/", name: parts[i], rel: parts[i + 1] } : null;
   }
 
-  // the runs among the files (the *.raw folders with a _FUNC001.DAT: { name, root, files: [{ rel, file }] }, hidden files left out) and the other files; the files of a *.raw folder without _FUNC001.DAT pass
+  // the runs among the files (the *.raw folders with a _FUNCnnn.DAT, any function: { name, root, files: [{ rel, file }] }, hidden files left out) and the other files; the files of a *.raw folder without one pass
   function group(/** @type {File[]} */ files) {
-    const found = new Map(), rest = /** @type {File[]} */ ([]), bare = new Set(files.filter(f => /^_func001\.dat$/i.test(f.name)).map(dirOf));
+    const found = new Map(), rest = /** @type {File[]} */ ([]), bare = new Set(files.filter(f => DATA.test(f.name)).map(dirOf));
     for (const f of files) {
       const loc = locate(f, bare);
       if (!loc) { rest.push(f); continue; }
@@ -26,7 +27,7 @@ const WatersRaw = (() => {
     }
     const runs = [];
     for (const w of found.values()) {
-      if (w.files.some((/** @type {{ rel: string }} */ x) => x.rel.toLowerCase() === "_func001.dat")) runs.push({ ...w, files: w.files.filter((/** @type {{ rel: string }} */ x) => x.rel[0] !== ".") });
+      if (w.files.some((/** @type {{ rel: string }} */ x) => DATA.test(x.rel))) runs.push({ ...w, files: w.files.filter((/** @type {{ rel: string }} */ x) => x.rel[0] !== ".") });
       else rest.push(...w.files.map((/** @type {{ file: File }} */ x) => x.file));
     }
     return { runs, rest };

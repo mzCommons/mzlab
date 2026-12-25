@@ -1,9 +1,10 @@
 # Package indexes after a release (tools/package_indexes.py, docs/agenti/packaging.md): writes the MCP registry entry, the Homebrew formula and the winget
 # manifests from SHA256SUMS of the published release and keeps them as an artifact. Each index is published only when the owner turned it on:
 # repository variable MCP_REGISTRY_PUBLISH=true (GitHub OIDC, no secret), secret HOMEBREW_TAP_TOKEN (push to mzCommons/homebrew-tap).
-# winget stays an artifact: the owner opens the first pull request to microsoft/winget-pkgs by hand. It never fails the release.
+# winget: the owner opens the first pull request to microsoft/winget-pkgs by hand; later versions go out by themselves with the secret WINGET_TOKEN of the
+# environment `stores`. It never fails the release: what did not go out is written in an issue (tools/publish_channels.py).
 # The job `winget manifests` checks the files with `winget validate` and installs and removes the app with them, without questions, as the reviewers of
-# winget do. It runs also on a pull request that changes how they are made. It sends nothing.
+# winget do. It runs also on a pull request that changes how they are made, and then nothing is sent.
 name: packaging
 
 on:
@@ -54,7 +55,9 @@ jobs:
     if: ${{ !cancelled() && (github.event_name == 'pull_request' || needs.manifests.result == 'success') }}
     runs-on: windows-latest
     timeout-minutes: 15
-    continue-on-error: ${{ github.event_name != 'pull_request' }}      # a published release stays green: the owner reads the result before the submission
+    continue-on-error: ${{ github.event_name != 'pull_request' }}      # a published release stays green, and winget-update sends nothing without `passed`
+    outputs:
+      passed: ${{ steps.end.outputs.passed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -131,6 +134,38 @@ jobs:
           for ($i = 0; $i -lt 30 -and (Entry); $i++) { Start-Sleep -Seconds 1 }
           if (Entry) { Write-Output "::error::mzLab is still listed after its removal"; exit 1 }
           exit 0
+      - name: All checks passed
+        id: end
+        shell: bash
+        run: echo "passed=true" >> "$GITHUB_OUTPUT"
+
+  # after the check above, and never on a pull request
+  winget-update:
+    name: winget update
+    needs: [manifests, winget]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.manifests.result == 'success' && needs.winget.outputs.passed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    environment: stores               # holds WINGET_TOKEN: only main, release/* and v* tags may read it (Settings > Environments)
+    outputs:
+      result: ${{ steps.send.outputs.result }}
+      text: ${{ steps.send.outputs.text }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/publish_channels.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packaging-${{ needs.manifests.outputs.tag }}
+          path: out
+      - id: send
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          TAG: ${{ needs.manifests.outputs.tag }}
+        run: python3 tools/publish_channels.py winget --version "${TAG#v}" --manifests "out/winget/manifests/m/mzCommons/mzLab/${TAG#v}"
 
   mcp-registry:
     name: MCP registry
@@ -171,21 +206,56 @@ jobs:
     needs: manifests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    continue-on-error: true           # an expired token is a line in the issue, not a red release
+    outputs:
+      result: ${{ steps.push.outputs.result }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: packaging-${{ needs.manifests.outputs.tag }}
           path: out
-      - name: Push the formula to mzCommons/homebrew-tap (only with HOMEBREW_TAP_TOKEN)
+      - id: push
+        name: Push the formula to mzCommons/homebrew-tap (only with HOMEBREW_TAP_TOKEN)
         env:
           TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           TAG: ${{ needs.manifests.outputs.tag }}
         run: |
-          if [ -z "$TOKEN" ]; then echo "no HOMEBREW_TAP_TOKEN: the formula stays in the artifact"; exit 0; fi
+          if [ -z "$TOKEN" ]; then echo "no HOMEBREW_TAP_TOKEN: the formula stays in the artifact"; echo "result=first" >> "$GITHUB_OUTPUT"; exit 0; fi
           git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/mzCommons/homebrew-tap.git" tap
           mkdir -p tap/Formula && cp out/Formula/mzlab-cli.rb tap/Formula/
           cd tap
           git config user.name "mzLab release" && git config user.email "actions@users.noreply.github.com"
           git add Formula/mzlab-cli.rb
-          git diff --cached --quiet && { echo "formula unchanged"; exit 0; }
-          git commit -m "mzlab-cli ${TAG#v}" && git push origin HEAD
+          git diff --cached --quiet && { echo "formula unchanged"; echo "result=already" >> "$GITHUB_OUTPUT"; exit 0; }
+          git commit -m "mzlab-cli ${TAG#v}"
+          git push origin HEAD
+          echo "result=sent" >> "$GITHUB_OUTPUT"
+
+  # apart from the jobs with the keys: this one may write issues and sees no secret
+  notice:
+    name: Say what did not go out
+    needs: [manifests, winget, winget-update, homebrew]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.manifests.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/publish_channels.py
+          sparse-checkout-cone-mode: false
+      - name: Open, update or close the issue of each channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.manifests.outputs.tag }}
+          WINGET: ${{ needs.winget-update.outputs.result || 'failed' }}
+          WINGET_TEXT: ${{ needs.winget-update.outputs.text || (needs.winget.outputs.passed != 'true' && 'The check of the winget files did not pass (job winget manifests), so nothing was sent.') || '' }}
+          BREW: ${{ needs.homebrew.outputs.result || 'failed' }}
+          BREW_TEXT: ${{ needs.homebrew.outputs.result == '' && 'The push to mzCommons/homebrew-tap failed. HOMEBREW_TAP_TOKEN has probably expired. Make a new one and replace it.' || '' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 tools/publish_channels.py notice --channel winget --version "${TAG#v}" --result "$WINGET" --text "$WINGET_TEXT" --run "$RUN"
+          python3 tools/publish_channels.py notice --channel Homebrew --version "${TAG#v}" --result "$BREW" --text "$BREW_TEXT" --run "$RUN"

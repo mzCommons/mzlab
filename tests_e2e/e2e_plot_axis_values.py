@@ -10,10 +10,7 @@ import numpy as np
 import dati_sintetici as ds
 
 RT, MZ = 5.0, 300.1234
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 
 tmp = Path(tempfile.mkdtemp(prefix="plotnum_")); rng = np.random.default_rng(5)
 ds.hr_series(tmp / "LONG.mzML", rng, [(MZ, RT, .05, 1.2e7), (450.2345, 7.0, .06, 3e6)])

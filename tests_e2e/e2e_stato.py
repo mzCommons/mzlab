@@ -1,10 +1,7 @@
 # e2e_stato: the page state changes only through the transitions of stato.js (event "stato:cambiato") and its invariants hold after each step
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8839, wd="/tmp/wd_stato")
 try:
     with sync_playwright() as p:

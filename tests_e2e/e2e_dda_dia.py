@@ -9,12 +9,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from synthetic_data_series import dia
 from dati_sintetici import _chrom, _scan_ions, _spec, _write
 import numpy as np
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_dda_dia.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 d = HERE / "shots" / "ddadia_tmp"; d.mkdir(parents=True, exist_ok=True)
 dia(d / "D_DIA-t0.mzML", np.random.default_rng(67))
 def mse(path, rng):

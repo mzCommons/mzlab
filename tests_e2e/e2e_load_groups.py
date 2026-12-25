@@ -3,10 +3,7 @@ a DDA/IDA file is never grouped with the plain MS2 files. A loading that went we
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds, numpy as np
 D = pathlib.Path(__file__).resolve().parent / "shots" / "gruppi_tmp"; D.mkdir(parents=True, exist_ok=True)
 ds.mixed_ida(D / "C_IDA-t0.mzML", np.random.default_rng(1)); ds.mixed_mrm_epi(D / "C_MRM-EPI-t0.mzML", np.random.default_rng(2))

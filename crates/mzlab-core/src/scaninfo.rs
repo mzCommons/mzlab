@@ -7,6 +7,11 @@ use crate::json::{round, Out};
 use crate::readers::Field;
 use crate::source::Scansioni;
 
+/// The field a reader gives the resolution of each peak in (`m/z:resolution` joined by `;`): `scaninfo` writes it as numbers, apart from the header pairs.
+pub const PEAK_RESOLUTION: &str = "thermo:peak_resolution";
+/// How `scaninfo` opens the resolutions, its last member: who does not want them cuts the document here.
+pub const RESOLUTION_KEY: &str = ",\"peak_resolution\":";
+
 const MARK: &[u8] = b"<binaryDataArrayList";
 
 /// Header of a spectrum, read in small steps until the arrays begin.
@@ -99,7 +104,7 @@ pub(crate) fn campi(head: &str) -> Vec<Field> {
 /// retention times (`Index::no_times`).
 pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], timed: bool, sid: usize, mzml: &mut M) -> Result<String> {
     let sc = scans.get(sid).ok_or_else(|| Error::new("err.scan.outside"))?;
-    let fields = mzml.scan_header(sc)?;
+    let (peaks, fields): (Vec<_>, Vec<_>) = mzml.scan_header(sc)?.into_iter().partition(|f| f.name == PEAK_RESOLUTION);
     let mut o = Out::default();
     o.raw("{\"sid\":").int(sid as i64).raw(",\"no\":").int(sc.number(sid)).raw(",\"filter\":").str(&sc.filter);
     o.raw(",\"rt\":").opt(timed.then(|| round(sc.rt, 4))).raw(",\"level\":").int(sc.level as i64);
@@ -135,8 +140,19 @@ pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], timed: bool, sid: usize, 
         let unit = f.unita.as_deref().unwrap_or("");
         o.raw(if i > 0 { "," } else { "" }).raw("{\"name\":").str(&f.name).raw(",\"value\":").str(&f.valore).raw(",\"unit\":").str(unit).raw("}");
     }
-    o.raw("]}");
+    o.raw("]");
+    if let Some(f) = peaks.first() {
+        resolutions(&mut o, &f.valore);
+    }
+    o.raw("}");
     Ok(o.0)
+}
+
+/// `,"peak_resolution":{"mz":[..],"resolution":[..]}` of a `PEAK_RESOLUTION` field.
+fn resolutions(o: &mut Out, text: &str) {
+    let pair = |p: &str| p.split_once(':').and_then(|(m, r)| Some((m.parse::<f64>().ok()?, r.parse::<f64>().ok()?)));
+    let (mz, res): (Vec<_>, Vec<_>) = text.split(';').filter_map(pair).unzip();
+    o.raw(RESOLUTION_KEY).raw("{\"mz\":").floats(&mz).raw(",\"resolution\":").floats(&res).raw("}");
 }
 
 #[cfg(test)]
@@ -155,6 +171,13 @@ mod tests {
         let h = r#"<spectrum><cvParam name="spectrum title" value="s.1. File:&quot;a.wiff&quot;, it&apos;s &lt;x&gt; &amp;amp"/></spectrum>"#;
         let p: Vec<_> = campi(h).into_iter().map(|c| c.valore).collect();
         assert_eq!(p, vec!["s.1. File:\"a.wiff\", it's <x> &amp".to_string()]);
+    }
+
+    #[test]
+    fn the_resolutions_of_the_peaks_are_numbers() {
+        let mut o = Out::default();
+        resolutions(&mut o, "150.00012:60000;250.5:47100");
+        assert_eq!(o.0, r#","peak_resolution":{"mz":[150.00012,250.5],"resolution":[60000,47100]}"#);
     }
 
     #[test]

@@ -5,12 +5,7 @@ a synthetic 210 MB file made of pieces (never held in the test), the OPFS folder
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import hashlib
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_esporta_pezzi.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 UNIT = "riga é€ 😀 x;"                       # 2-, 3- and 4-byte characters (the emoji is a surrogate pair)
 CUT = 1000003                               # a piece length that cuts a surrogate pair somewhere
 L16 = 13                                    # UTF-16 length of UNIT: the sizes below are multiples of it, so the text ends between characters

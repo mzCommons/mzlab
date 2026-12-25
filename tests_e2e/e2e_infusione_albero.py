@@ -6,12 +6,7 @@ from lib import *
 from lib_hr import synth, load
 from lib_albero import big_nodes
 from TP_Mine.tests.msn_synth import write_msn
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_infusione_albero.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = synth("infalb")
 NODES = len(big_nodes()) - 1
 F = write_msn(D / "MSn_synth_t02.mzML", big_nodes(), n_scans=int(os.environ.get("ALBERO_SCANS", "800")))

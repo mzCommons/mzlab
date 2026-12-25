@@ -1,10 +1,7 @@
 # e2e_carica_scheda: files opened one by one (a list) never leave the view on the tab of the last file; a file added later does open its tab
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 def scenario(seq):
     r = Run(port=8839, wd="/tmp/wd_carica_scheda")
     try:

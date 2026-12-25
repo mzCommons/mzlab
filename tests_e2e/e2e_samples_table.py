@@ -3,10 +3,7 @@
 # «Remove all files» with a confirmation, and «Back to work!» right under the toolbar of the work area (no blank band, desktop and narrow)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 NAMES = ["CBZ_t%d_MS2_180_251.mzML" % t for t in (0, 10, 15)]
 r = Run(port=8872, wd="/tmp/wd_tabcamp")
 try:

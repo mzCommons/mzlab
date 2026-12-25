@@ -1,10 +1,8 @@
 study docs/studies/COMPETITORS_2026_12.md
-study docs/studies/RAW_ACCESS_STUDY.md
 study docs/studies/RAW_ACCESS_STUDY_2.md
 study docs/studies/ROSINA.md
 study docs/studies/SEMIQUANT_STUDY.md
 study docs/studies/TABUI_MS2_LR.md
-study docs/studies/TOLERANT_READERS_STUDY.md
 study docs/studies/TP_SCREENING_RULES.md
 study docs/studies/TRANSFORMATION_RECORD.md
 study docs/studies/rosina/SHEETS.md

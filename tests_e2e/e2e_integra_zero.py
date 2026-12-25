@@ -7,12 +7,7 @@ from lib import *
 from lib_hr import load
 import numpy as np
 import dati_sintetici as ds
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_integra_zero.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = HERE / "shots" / "integra_zero_tmp"; D.mkdir(parents=True, exist_ok=True)
 OUT = Path(os.environ.get("ZERO_SHOTS", str(D))); OUT.mkdir(parents=True, exist_ok=True)
 LRF = D / "B_FullMass-t30.mzML"

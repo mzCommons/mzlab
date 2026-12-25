@@ -13,10 +13,8 @@ from flock_util import lock_exclusive  # noqa: E402
 WATER = "w\n  x\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.1193 O   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000   -0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  1  3  1  0\nM  END\n"
 FLAT = WATER.replace("0.1193", "0.0000").replace("-0.4770", " 0.0000")
 MODS = {"molkit": ("mzlab-mol-wasm", "mzlab_mol_wasm"), "chem": ("mzlab-chem-wasm", "mzlab_chem_wasm")}
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+from lib import Steps  # noqa: E402
+step = steps = Steps()
 
 tmp = Path(tempfile.mkdtemp(prefix="reactivity_worker_"))
 feat = tmp / "wasm-feat"; feat.mkdir()

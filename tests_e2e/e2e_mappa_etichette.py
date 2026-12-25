@@ -5,11 +5,8 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 M = "E.panels.find(q=>q.type==='map')"
-steps = []
+step = steps = Steps()
 r = Run(port=8901, wd="/tmp/wd_mapetich_e2e")
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:900]))
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); r.b = b

@@ -9,12 +9,7 @@ from lib import *
 from lib_hr import synth, load
 sys.path.insert(0, str(ROOT))
 from TP_Mine.tests.msn_synth import write_msn, caffeine_nodes
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_infusione_grafo.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 FX = json.loads((Path(__file__).parent / "fixtures" / "msngrafo_esempio.json").read_text())
 MF = ROOT / "site" / "static" / "wasm-feat" / "manifest.json"
 FEAT = json.loads(MF.read_text()) if MF.exists() else {}               # the lazy .wasm modules of the site (verifica.py builds only `rotte`)

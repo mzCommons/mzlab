@@ -3,10 +3,7 @@ renderer produces for the same state (renderFileList.now): after a load of 30 fi
 import sys, os, importlib.util; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 _s = importlib.util.spec_from_file_location("misura_lista_molti", str(Path(__file__).with_name("misura_lista_molti.py"))); _m = importlib.util.module_from_spec(_s); _s.loader.exec_module(_m)
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 N = 30
 # the tooltip layer moves title to data-tip on hover and keeps its text as aria-description (tooltip.js): the same attribute under other names, not a different list
 SAME = "() => { const h = () => document.querySelector('#flst').innerHTML.replace(/ data-tip=/g, ' title=').replace(/ aria-description=\"[^\"]*\"/g, ''); const a = h(); renderFileList.now(); return a === h(); }"
