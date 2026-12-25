@@ -53,6 +53,7 @@
   },
   "MAP-HEIGHT-RELOAD": {
     "branch": "claude/map-height-reload",
+    "checkout": "355ef8a0637342a2bf7e1b1dbfe0421f",
     "created": 1798170103,
     "expires": 1798198903,
     "lease": 28800,
