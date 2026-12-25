@@ -17,8 +17,8 @@ export async function functionsSet(name, set, { rpc, files, items, take }) {
   const list = items() || [], own = list.filter(it => it.file.split("#")[0] === name), one = own[0];
   // the slots of the session were closed: they open again also when the file is not in it
   if (!one) { if (list.length) take(list); return { status: 200, text }; }
-  const { type, time, conc, cunit, rep } = one;
-  const made = JSON.parse((await rpc({ op: "lr_items", name, sample: { label: own.length > 1 ? null : one.label, type, time, conc, cunit, rep } })).info).map((/** @type {any} */ it) => {
+  const { type, time, conc, cunit, rep, sha256 } = one;
+  const made = JSON.parse((await rpc({ op: "lr_items", name, sample: { label: own.length > 1 ? null : one.label, type, time, conc, cunit, rep, sha256 } })).info).map((/** @type {any} */ it) => {
     const was = own.find(o => o.file === it.info.file) || one;
     return { ...it.info, ...Object.fromEntries(["role", "sub", "tconf"].filter(k => k in was).map(k => [k, was[k]])) };
   });

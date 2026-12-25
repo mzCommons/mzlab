@@ -36,14 +36,29 @@ pub(super) fn reference(targets: &[Target], pol: Option<i8>) -> Option<&Target> 
         .or_else(|| refs().find(|t| t.polarity.is_none()))
 }
 
+/// `groups` as one file reads them: with `both` (its scans change polarity in turns) the targets that name none are read in each polarity.
+pub(super) fn groups_in(targets: &[Target], both: bool) -> Vec<Option<i8>> {
+    let mut g = groups(targets);
+    if both {
+        g.retain(Option::is_some);
+        for p in [Some(1), Some(-1)] {
+            if !g.contains(&p) {
+                g.push(p);
+            }
+        }
+    }
+    g
+}
+
 /// The offset of each polarity group of one file, measured before the sweep takes the index.
 pub(super) fn offsets<R: ReadAt>(
     idx: &mut Index<R>,
     targets: &[Target],
+    groups: Vec<Option<i8>>,
     p: &Params,
 ) -> Result<Vec<GroupOffset>> {
     let mut out = Vec::new();
-    for pol in groups(targets) {
+    for pol in groups {
         let (offset, reference) = match p.offset {
             OffsetMode::Fixed(da) => (Offset::fixed(da), None),
             OffsetMode::Ion(s) => (s.resolve(idx, pol)?, None),

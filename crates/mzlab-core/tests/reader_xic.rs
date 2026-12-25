@@ -176,13 +176,26 @@ fn many_readers_give_the_trace_of_one() {
 }
 
 /// `raw xic` with no index (`rawxic::reader::direct`) gives the members and rows of the index route, byte for byte; a question that needs the
-/// index is handed back, and so is a run where full and SIM scans take turns (each mass is read in one type, `scanturn`).
+/// index is handed back, and so is a run where full and SIM scans, or positive and negative ones, take turns (each mass is read in one type or in one
+/// polarity, `scanturn` and `polturn`).
 #[test]
 fn raw_xic_without_an_index_is_the_route_of_the_index() {
     use mzlab_core::rawxic::{reader::direct, Ask as Question};
     use mzlab_core::routes::Query;
-    let make = |hr: bool| {
+    // the positive scans before the negative ones, so that a question with no polarity reads the whole level
+    let vario = || {
         let mut l = Finto::vario(500, 90, 31337);
+        for (k, c) in l.cards.iter_mut().enumerate() {
+            let p = &mut c.spettro.polarity;
+            *p = p.abs() * if k < 250 { 1 } else { -1 };
+            // the terms that give a sign to a scan that has none (read with the feature `cv-extra`)
+            c.extra.cv_params.clear();
+            c.extra.params.retain(|p| p.0 != "cv:MS:1000130");
+        }
+        l
+    };
+    let make = |hr: bool| {
+        let mut l = vario();
         for c in &mut l.cards {
             c.extra.sim = false;
             if !hr {
@@ -226,13 +239,16 @@ fn raw_xic_without_an_index_is_the_route_of_the_index() {
         }
     }
     assert!(compared >= 80, "{compared}");
-    let mixed =
-        || -> mzlab_core::Result<Box<dyn Reader>> { Ok(Box::new(Finto::vario(500, 90, 31337))) };
-    let mut r = routes(&mut Finto::vario(500, 90, 31337));
+    let mixed = || -> mzlab_core::Result<Box<dyn Reader>> { Ok(Box::new(vario())) };
+    let mut r = routes(&mut vario());
     let survey = Question::of(&Query::parse("mz=110.5&rt=0.5,1.5")).unwrap();
     assert!(direct(&mixed, 0, &survey, None, 2, None).unwrap().is_none());
     assert!(!r.raw_xic(&survey).unwrap().rows.is_empty());
     let ms2 = Question::of(&Query::parse("mz=110.5&rt=1,2&ms_level=2")).unwrap();
     let got = direct(&mixed, 0, &ms2, None, 2, None).unwrap().unwrap();
     assert_eq!(got.rows, r.raw_xic(&ms2).unwrap().rows);
+    let switching =
+        || -> mzlab_core::Result<Box<dyn Reader>> { Ok(Box::new(Finto::vario(500, 90, 31337))) };
+    let direct_of = |pol| direct(&switching, 0, &ms2, pol, 2, None).unwrap();
+    assert!(direct_of(None).is_none() && direct_of(Some(1)).is_some());
 }

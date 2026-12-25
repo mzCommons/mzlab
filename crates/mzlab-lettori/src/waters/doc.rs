@@ -221,9 +221,51 @@ fn lc(l: &WatersReader) -> Option<V> {
         ("gradient", Some(V::Arr(rows.collect()))),
         ("flow_mL_min", num(first.and_then(|g| g.flow))),
         ("B_start_pct", num(first.and_then(|g| g.pct[1]))),
+        (
+            "solvents",
+            Some(V::Arr(
+                i.solvents
+                    .iter()
+                    .filter_map(|(c, n)| obj(vec![("channel", text(c)), ("name", text(n))]))
+                    .collect(),
+            )),
+        ),
         ("oven_C", num(i.oven_c)),
         ("duration_min", num(i.duration_min)),
+        (
+            "sources",
+            obj(vec![
+                (
+                    "gradient",
+                    read(first.is_some(), "_INLET.INF (Gradient Table)"),
+                ),
+                (
+                    "flow",
+                    read(
+                        first.is_some_and(|g| g.flow.is_some()),
+                        "_INLET.INF (Gradient Table, first row)",
+                    ),
+                ),
+                (
+                    "solvents",
+                    read(!i.solvents.is_empty(), "_INLET.INF (Solvent Name)"),
+                ),
+                (
+                    "oven",
+                    read(i.oven_c.is_some(), "_INLET.INF (Target Column Temperature)"),
+                ),
+                (
+                    "run_time",
+                    read(i.duration_min.is_some(), "_INLET.INF (Run Time)"),
+                ),
+            ]),
+        ),
     ])
+}
+
+/// Where a value of the LC program was read, for the view of the method.
+fn read(there: bool, at: &str) -> Option<V> {
+    there.then(|| obj(vec![("kind", text("read")), ("at", text(at))]))?
 }
 
 /// A value that names the acquisition computer or one of its folders.

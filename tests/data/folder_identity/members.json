@@ -1,0 +1,11 @@
+[
+  {"folder": "agilent_tof.D", "listed": ["AcqData/MSTS.xml", "AcqData/MSScan.bin", "AcqData/invented.m/acqmeth.txt", "AcqData/invented.m/rc.log", "AcqData/MSPeak.bin", "AcqData/DAD1.sd", "Results/report.txt", ".DS_Store", "AcqData/.hidden", "checksum.xml", "notes.txt"],
+   "run": ["AcqData/DAD1.sd", "AcqData/MSPeak.bin", "AcqData/MSScan.bin", "AcqData/MSTS.xml", "checksum.xml"]},
+  {"folder": "chemstation.D", "listed": ["runstart.txt", "ACQ.M/OTHER.TXT", "data.ms", "DAD1.UV", "ACQ.M/ACQ.MS", "acqmeth.txt", "RESULTS.CSV", "DAD1A.ch"],
+   "run": ["ACQ.M/ACQ.MS", "DAD1.UV", "DAD1A.ch", "acqmeth.txt", "data.ms", "runstart.txt"]},
+  {"folder": "waters.raw", "listed": ["_HEADER.TXT", "_FUNC001.DAT", "sub/copy.txt", ".DS_Store", "_FUNC001.IDX", "_extern.inf"],
+   "run": ["_FUNC001.DAT", "_FUNC001.IDX", "_HEADER.TXT", "_extern.inf"]},
+  {"folder": "tims.d", "listed": ["analysis.tdf_bin", "123.m/microTOFQImpacTemAcquisition.method", "SampleInfo.xml", "analysis.tdf"],
+   "run": ["analysis.tdf", "analysis.tdf_bin"]},
+  {"folder": "baf.d", "listed": ["Calibrator.ami", "analysis.baf", "analysis.baf_idx"], "run": ["analysis.baf", "Calibrator.ami"]}
+]

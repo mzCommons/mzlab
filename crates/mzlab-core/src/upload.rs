@@ -3,7 +3,6 @@
 //! `prepare_lettore` the same for a sample of a vendor file set (`mzidx_lettore`).
 
 use sha1::{Digest as _, Sha1};
-use sha2::Sha256;
 
 use crate::budget::MemBudget;
 use crate::error::{Error, Result};
@@ -16,6 +15,7 @@ use crate::scantable::{Counted, Table};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::{scantable, window::Windowed};
 mod double;
+pub mod identity;
 mod late;
 mod not_mzml;
 mod one_pass;
@@ -23,6 +23,7 @@ mod prints;
 #[cfg(test)]
 mod tests;
 pub use double::index_reader_twice;
+use identity::set_print;
 pub use late::prepare_counted;
 #[cfg(not(target_arch = "wasm32"))]
 pub use late::{prepare_late, prepare_late_counted};
@@ -223,25 +224,9 @@ pub fn known_fingerprints(
     )
 }
 
-/// `sha256` and `probe` of a set: those of its member when it has one; otherwise SHA-256 (SHA-1 for the probe) of the members' values, each
-/// followed by a newline, then the id of the sample (a `.wiff` gives one index per sample).
 /// The SHA-256 the index of sample `sample` of a set with these fingerprints records as its source (`raw xic` with no index names the same).
 pub fn set_sha256(members: &[Fingerprint], sample: u32) -> String {
     set_print(members, sample).0
-}
-
-fn set_print(members: &[Fingerprint], sample: u32) -> (String, String) {
-    if let [m] = members {
-        return (m.sha256.clone(), m.probe.clone());
-    }
-    let (mut sha, mut p) = (Sha256::new(), Sha1::new());
-    for m in members {
-        sha.update(format!("{}\n", m.sha256).as_bytes());
-        p.update(format!("{}\n", m.probe).as_bytes());
-    }
-    sha.update(sample.to_string().as_bytes());
-    p.update(sample.to_string().as_bytes());
-    (hex(&sha.finalize()), hex(&p.finalize()))
 }
 
 /// The same for sample `c` of a vendor file set (`.mzidx` version 2, `mzidx_lettore`): `members` are the fingerprints of the set (`impronte`),
