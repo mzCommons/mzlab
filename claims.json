@@ -37,6 +37,7 @@
   },
   "RAW-SRM-WIDE-Q3": {
     "branch": "claude/raw-srm-wide-q3",
+    "checkout": "2a67b3ec809240a09985b35296c4423d",
     "created": 1798223722,
     "expires": 1798245322,
     "lease": 21600,
