@@ -5,7 +5,7 @@ senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 700416
-misura = 665416
+misura = 679374
 nota = "the mzML validator and the mzPeak writer: both need the PSI-MS table; no reader"
 
 [exception]
