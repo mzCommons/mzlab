@@ -1,6 +1,7 @@
 {
   "APP-CACHE-CAP": {
     "branch": "claude/project-thread-cfid6f",
+    "checkout": "812b73c9aed14786b6839a195ac299f3",
     "created": 1798158736,
     "expires": 1798187536,
     "lease": 28800,
