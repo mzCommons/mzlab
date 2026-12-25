@@ -2,7 +2,6 @@
  "doc_kb": {},
  "doc_righe": {},
  "file": {
-  "crates/mzlab-core/src/mzidx.rs": 930,
   "crates/mzlab-core/src/mzmlhead.rs": 539,
   "crates/mzlab-core/src/scantable/rows.rs": 536,
   "crates/mzlab-desktop/src/update.rs": 687,
@@ -34,7 +33,6 @@
   "TP_Mine/files/feat-worker.js::createFeatPool": 117,
   "TP_Mine/js/42_tp_table.js::mount": 283,
   "crates/mzlab-core/examples/raw_times.rs::phases": 85,
-  "crates/mzlab-core/src/mzidx.rs::build_after": 226,
   "crates/mzlab-core/src/mzmlhead.rs::metadata": 117,
   "crates/mzlab-core/tests/chemistry_parity.rs::chemistry_like_python": 81,
   "crates/mzlab-core/tests/composition_parity.rs::composition_like_python": 150,
