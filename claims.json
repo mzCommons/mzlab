@@ -519,5 +519,26 @@
       "docs/agenti/cli-convert.md"
     ],
     "seen": 1798204004
+  },
+  "STORE-LISTING": {
+    "branch": "claude/store-listing",
+    "created": 1798204453,
+    "expires": 1798233253,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/store.yml",
+      "CHANGELOG.md",
+      "crates/mzlab-desktop/icons/icon.ico",
+      "crates/mzlab-desktop/tests/store_check.py",
+      "docs/agenti/INDICE.md",
+      "docs/agenti/microsoft-store.md",
+      "docs/release/microsoft-store-listing.md",
+      "docs/users/privacy.md",
+      "tests/test_store_msix.py",
+      "tools/store_msix.py",
+      "tools/store_shots.py"
+    ],
+    "seen": 1798204453
   }
 }
