@@ -121,6 +121,7 @@
   },
   "MZTAB-SERIES": {
     "branch": "claude/mztab-series",
+    "checkout": "dd58cc1b202e421fb4eeced305ffee78",
     "created": 1798163472,
     "expires": 1798192272,
     "lease": 28800,
