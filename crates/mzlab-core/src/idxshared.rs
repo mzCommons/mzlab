@@ -1,7 +1,6 @@
 //! The sections that read their peaks from the table of another one (docs/agenti/mzidx-shared.md): in a file with both polarities a section of one polarity is
 //! the table of all the scans without the others. Its m/z, intensities and positions have a place past the end of the file, and `Index::bytes`, which every
-//! read of the index goes through, makes the bytes asked for there from the table: whoever reads the section finds the arrays it would have had. A walk over
-//! many peaks (`idxwalk`) reads the table itself.
+//! read of the index goes through, makes the bytes asked for there from the table: whoever reads the section finds the arrays it would have had.
 
 use std::sync::Arc;
 
@@ -112,14 +111,6 @@ impl Shared {
     pub(crate) fn lut(&self, lut: &[u32]) -> Vec<u32> {
         let of = |k: &u32| lut.get(*k as usize).copied().unwrap_or(OUT);
         self.place.iter().map(of).collect()
-    }
-
-    /// The blocks of the table that hold the peaks `a..b` of the section, and how many of its peaks come before `a` in them.
-    pub(crate) fn stretch(&self, a: u64, b: u64) -> (u64, u64, u64) {
-        let first = self.before.partition_point(|&n| n <= a).saturating_sub(1);
-        let end = self.before.partition_point(|&n| n < b) as u64;
-        let skip = a - self.before[first];
-        (first as u64 * BLOCK, (end * BLOCK).min(self.peaks), skip)
     }
 }
 
