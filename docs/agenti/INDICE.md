@@ -228,7 +228,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | chemical background of the TIC/BPC (persistent background ions, per-ion baseline, quiet window, blank, excluded m/z windows: `ticbg.rs`, `api/tic_background`, `mzlab-cli trace background`) | `docs/agenti/tic-background.md` |
 | provisional TIC: the chromatogram panel drawn from the early TIC while the index is being built, taken over by the first layout | `docs/agenti/tic-provisional.md` |
 | SIM/MRM transition table of a triple quadrupole (`chrom.transitions`, `transitions/`, per-sample integration, RT candidates, example presets) | `docs/agenti/transitions.md` |
-| daily triage of `bug` and `suggestion` issues (`triage.yml`, `tools/triage_queue.py`, the «Triage queue» issue, verdicts, issue tracking) | `docs/agenti/triage.md` |
+| daily triage of `bug` and `suggestion` issues (`triage.yml`, `tools/triage_queue.py`, verdicts, issue tracking) | `docs/agenti/triage.md` |
 | value states of quantities (AU-3): vocabulary (detected, forced, filled, below_loq, absent, na), `state` + S/N in concentrations, Dig, `peak`, `chrom.transitions`, `raw xic`, audit of surfaces, `quant.targets` shape gates `min_half`, `max_fwhm`, `max_asym` | `docs/agenti/value-states.md` |
 | log of the `.wasm` cap changes of November 2026 (23-30 Nov, moved out of the main log unchanged) | `docs/agenti/wasm-caps-log-2026-11.md` |
 | log of the `.wasm` cap changes of 2-5 December 2026 (moved out of the main log unchanged) | `docs/agenti/wasm-caps-log-2026-12a.md` |
