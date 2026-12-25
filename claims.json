@@ -1,18 +1,4 @@
 {
-  "MAIN-RED-SAMPLE-CONDITION": {
-    "branch": "claude/main-red-sample-condition",
-    "checkout": "0ce03e6b6f414d668243ca91f3aaa810",
-    "created": 1798192527,
-    "expires": 1798199727,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite/tests_xsd.rs",
-      "crates/mzlab-feat/src/tp/table_groups_tests.rs",
-      "tests_e2e/e2e_tabelle_dati.py"
-    ],
-    "seen": 1798192527
-  },
   "WIFF-SMRM-7500": {
     "branch": "claude/srm-wrong-traces-1798189800",
     "checkout": "32796c934a484fb0a18c103649dafc81",
