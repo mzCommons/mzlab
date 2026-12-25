@@ -113,9 +113,6 @@ fn check_flags(op: &str, p: &Parsed) -> std::result::Result<(), String> {
             }
         }
     }
-    if op == "xic" && p.get("--rt").is_none() {
-        return Err("raw ms2 xic needs --rt A,B".into());
-    }
     Ok(())
 }
 
@@ -462,6 +459,10 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
     }
     let a = match ask_of(op, &p) {
         Ok(a) => a,
+        // the key is the one the site gives for the same question
+        Err(e) if op == "xic" && p.get("--rt").is_none() => {
+            return Outcome::fail_error(&e).with_hint("raw ms2 xic needs --rt A,B")
+        }
         Err(e) => return Outcome::fail_error(&e),
     };
     if let Some(e) = missing(&a.files) {

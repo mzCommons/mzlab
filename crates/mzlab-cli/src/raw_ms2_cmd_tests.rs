@@ -375,6 +375,9 @@ fn a_flag_of_another_operation_is_refused_and_a_trace_needs_its_window() {
         let o = run(&a);
         assert_eq!(o.code, 2, "{args:?}");
         assert!(o.stderr.contains(said), "{args:?}: {}", o.stderr);
+        // the site refuses the same question with this key
+        let window = said.contains("needs --rt");
+        assert_eq!(o.stderr.contains("err.raw.xic.param"), window, "{args:?}");
     }
     let _ = std::fs::remove_dir_all(&d);
 }
