@@ -9,7 +9,7 @@ from cargo_util import CI, build, cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
-HR = ("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "detect,proofs,finder,finder_edge,finder_msn,flow_ms2")
+HR = ("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "detect,proofs,finder_edge,flow_ms2")
 
 
 def samples_json(idx):
