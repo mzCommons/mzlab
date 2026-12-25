@@ -4,7 +4,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
-  const fx = (/** @type {any} */ n, d = 4) => n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? "" : String(Math.round(Number(n) * 10 ** d) / 10 ** d);
+  const { rounded: fx } = F;
   /** the bits of the «notes» byte (crates/mzlab-feat/src/tp/mod.rs) */
   const NOTES = /** @type {[number, string][]} */ ([[1, "in time 0"], [2, "in-source fragment coelutes"], [4, "in-source fragment of a product"], [8, "mixed MS2"], [16, "taken out by the blank"], [32, "taken out by time 0"], [64, "forms in the dark too"], [128, "no time 0"]]);
   const SHOWN = 3;
