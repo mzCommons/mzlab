@@ -6,7 +6,7 @@ Writes OUT/pairs.wiff(.scan): a 4000 QTRAP that describes itself only as a mass 
 enhanced resolution scan (ER, windows that overlap and measure one m/z two or three times) and a product-ion scan (EPI, Q1 at low resolution) of an
 ion of charge 2. A scan block has no head: an f32 m/z and an f32 cps per point. The
 second cycle takes no EPI: its row has no bytes, no ion current and a 1 where a point count goes, as SCIEX OS writes it. OUT/broken.wiff(.scan) is the
-same pair with one intensity of the first survey changed and no IDA streams. The numbers are invented, no laboratory data is used.
+same pair with one intensity of the first survey changed. The numbers are invented, no laboratory data is used.
 """
 import struct
 import sys
@@ -40,9 +40,6 @@ def main():
         idx[32 + k * 54 + 26:32 + k * 54 + 34] = struct.pack("<d", top)
     w.streams["SampleSubtree/Sample1/Idx"] = bytes(idx)
     w.save(out, "pairs")
-    # no IDA streams: an IDA row states no point count, and the check of a block that does not add up needs one
-    for name in ("DDERealTimeData", "DDERealTimeDataEx"):
-        del w.streams[f"SampleSubtree/Sample1/{name}"]
     at = w.table[0][1] + 24 + 4  # the intensity of the first point
     w.scan[at:at + 4] = struct.pack("<f", 5000.0)
     w.save(out, "broken")

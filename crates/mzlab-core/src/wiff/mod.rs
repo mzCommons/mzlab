@@ -197,9 +197,15 @@ impl Record {
     /// The index row says the block holds points (+26 > 0) and it has no scan head (`head` false): left out, counted (`warn.wiff.damaged`). The value
     /// at +26 is not compared with the head's point count: on sparse product-ion scans it is not one; `scan::read_scan_block` checks the block's bytes.
     /// A row with no bytes and no ion current is an experiment the cycle did not acquire (scheduled TOF MRM-HR, a dependent scan with no trigger):
-    /// SCIEX OS writes 1 at +26 there and the vendor library gives no spectrum, so nothing is lost.
+    /// SCIEX OS writes 1 at +26 there and the vendor library gives no spectrum, so nothing is lost. A row of an IDA sample holds no count (NaN): there a
+    /// row that says scan, with bytes and an ion current, held points.
     pub fn damaged(&self, head: bool) -> bool {
-        !head && self.points > 0.0 && !(self.size == 0 && self.tic == 0.0)
+        let points = if self.points.is_nan() {
+            self.scan && self.size > 0 && self.tic > 0.0
+        } else {
+            self.points > 0.0
+        };
+        !head && points && !(self.size == 0 && self.tic == 0.0)
     }
     /// Where the block's bytes end: its own length when the index row gives one, else the start of the next block.
     pub fn data_end(&self) -> u64 {
