@@ -896,6 +896,19 @@
     ],
     "seen": 1798212078
   },
+  "SWEEP-CLOSE-ISSUES": {
+    "branch": "claude/sweep-close-issues-179821205329617",
+    "created": 1798213557,
+    "expires": 1798227957,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/auto-merge-sweep.yml",
+      "docs/agenti/issue-workflow.md",
+      "tests/test_sweep_dispatch.py"
+    ],
+    "seen": 1798213557
+  },
   "TEXT-MODE-COPY": {
     "branch": "claude/text-mode-copy-179819165121028",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
