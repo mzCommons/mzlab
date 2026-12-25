@@ -97,43 +97,5 @@
       "tools/moduli/hr.toml"
     ],
     "seen": 1798191271
-  },
-  "IDX-POLARITY-TWICE": {
-    "branch": "claude/idx-polarity-once",
-    "checkout": "53648d77e41240a09aea49bb3cd51627",
-    "created": 1798191407,
-    "expires": 1798205807,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/idx_newer.rs",
-      "crates/mzlab-core/src/idxread.rs",
-      "crates/mzlab-core/src/idxrows.rs",
-      "crates/mzlab-core/src/idxsearch.rs",
-      "crates/mzlab-core/src/idxshared.rs",
-      "crates/mzlab-core/src/idxshared_tests.rs",
-      "crates/mzlab-core/src/idxwalk.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/mzidx.rs",
-      "crates/mzlab-core/src/mzidx/crc.rs",
-      "crates/mzlab-core/src/mzidx/rounds.rs",
-      "crates/mzlab-core/src/mzidx/sections.rs",
-      "crates/mzlab-core/src/mzidx/share.rs",
-      "crates/mzlab-core/tests/idx_chromatograms.rs",
-      "crates/mzlab-core/tests/mzidx_rounds.rs",
-      "crates/mzlab-core/tests/newer_format.rs",
-      "docs/agenti/index/mzidx-shared.md",
-      "docs/agenti/mzidx-shared.md",
-      "docs/agenti/mzidx.md",
-      "docs/agenti/new-format.md",
-      "docs/agenti/wasm-caps-log.md",
-      "mzlab/web/manifesto.js",
-      "tests/test_manifesto.py",
-      "tests_e2e/e2e_formato_nuovo.py",
-      "tools/dati_sintetici.py",
-      "tools/moduli/table.toml",
-      "tools/mzidx_reference.py"
-    ],
-    "seen": 1798191407
   }
 }
