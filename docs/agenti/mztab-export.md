@@ -2,7 +2,7 @@
 
 Step `export.mztab` (`steps/table.rs`), site = app = CLI.
 
-- **The file** (`export_mztab.rs::mztab`, `kind` `mztab` of `export_table` in the `table` `.wasm`): MTD (one run and one assay per file, one study variable per group), SML and SMF for each row of the view (areas per file, mean and variation per group, `NaN` where the file has no peak, RT in seconds).
+- **The file** (`export_mztab.rs::mztab`, `kind` `mztab` of `export_table` in the `table` `.wasm`): MTD (one run and one assay per file, one study variable per condition: role unless sample, `group` or else series, concentration, time, `UV, 15 min`; `all` for a file with none), SML and SMF for each row of the view (areas per file, mean and variation per study variable, `NaN` where the file has no peak, RT in seconds).
 - Opt-in `cell_state` (default off; `kind` `mztab_state` in the `.wasm`, `mztab_with` in Rust): after the abundances each assay gets `opt_assay[n]_cell_state` in SML and SMF, with the words of `value_state::cell_state`. Off: the bytes are unchanged (`tests/export_mztab.rs`, `flow_export_tests.rs`, `test_feat_table_wasm.py`).
 - The file opens with a `COM` line in English: it carries only the quantification, the identification columns have no score.
 - Alone, every row has reliability 4 (default scheme 1-4, "unknown compound"): the export adds no identity and raises no level (a row with a hypothesis carries only the adduct). Written from the public specification; proof: `tests/export_mztab.rs` (reader in the test). The check with the official validator is done by hand (`measurements.md`).
