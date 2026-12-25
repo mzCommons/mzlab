@@ -32,26 +32,6 @@
     ],
     "seen": 1798160778
   },
-  "CENTROID-HR-FALLBACK": {
-    "branch": "claude/centroid-hr-fallback-179815997930336",
-    "checkout": "637bcf6b98594ec5b22263d445976e88",
-    "created": 1798160078,
-    "expires": 1798188878,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/centroids/convert.rs",
-      "crates/mzlab-core/src/centroids/mod.rs",
-      "crates/mzlab-core/src/centroids/params.rs",
-      "crates/mzlab-core/src/centroids/tests_high.rs",
-      "crates/mzlab-core/src/readers_centroids.rs",
-      "crates/mzlab-core/src/scantable.rs",
-      "crates/mzlab-core/src/scantable/resolution.rs",
-      "docs/agenti/cli-passi.md",
-      "mzlab/web/lang/en/errors-a-m.js"
-    ],
-    "seen": 1798160078
-  },
   "IDX-HELPERS-RAW": {
     "branch": "claude/project-thread-4r5ovh",
     "checkout": "c51a95759ad244a1af2b9190433c1b65",
