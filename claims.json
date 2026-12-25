@@ -109,6 +109,7 @@
   },
   "QUANT-CSV-COMMA": {
     "branch": "claude/quant-csv-comma",
+    "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
     "created": 1798167758,
     "expires": 1798196558,
     "lease": 28800,
