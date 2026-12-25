@@ -1,36 +1,4 @@
 {
-  "CI-RANDOM-1225": {
-    "branch": "claude/ci-random-reds",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798198505,
-    "expires": 1798202105,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/test.yml",
-      "tests/test_mzml_official_wasm.py",
-      "tests_e2e/e2e_identita.py",
-      "tests_e2e/e2e_rete.py",
-      "tests_e2e/e2e_specchio.py",
-      "tests_e2e/e2e_struct_ai.py",
-      "tests_e2e/e2e_tabui_background.py",
-      "tests_e2e/e2e_tabui_cinetiche_condizioni.py",
-      "tests_e2e/e2e_tabui_diff.py",
-      "tests_e2e/e2e_tabui_extra.py",
-      "tests_e2e/e2e_tabui_groups_view.py",
-      "tests_e2e/e2e_tabui_mobility.py",
-      "tests_e2e/e2e_tabui_plausible.py",
-      "tests_e2e/e2e_tabui_rapporto.py",
-      "tests_e2e/e2e_tabui_slots.py",
-      "tests_e2e/e2e_tabui_struttura.py",
-      "tests_e2e/e2e_tabui_tags.py",
-      "tests_e2e/e2e_tabui_tp_disegno.py",
-      "tests_e2e/e2e_tabui_tptab.py",
-      "tests_e2e/e2e_untarget.py",
-      "tests_e2e/lib.py"
-    ],
-    "seen": 1798198505
-  },
   "FLOW-WHY-MISSING": {
     "branch": "claude/project-thread-bq98rd",
     "checkout": "ffc61bb0c82a46faa6a000ba9016a152",
