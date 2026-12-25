@@ -14,6 +14,7 @@
   },
   "MZML-NUMPRESS-SHORT-FIRST": {
     "branch": "claude/numpress-short-first-179816732629727",
+    "checkout": "38545d6ba43e449393115a28bcb8fb9b",
     "created": 1798168175,
     "expires": 1798196975,
     "lease": 28800,
