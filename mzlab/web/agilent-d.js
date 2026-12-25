@@ -72,6 +72,14 @@ const agSizeText = /** @type {(n: number) => string} */ n => n < 1024 ? n + " B"
 const agFoundText = /** @type {(r: { found: string[] }) => string} */ r => r.found.length ? r.found.slice(0, 30).join(", ") + (r.found.length > 30 ? ", ..." : "") : "-";
 // the outer x.D of x.D/x.D is no run, whatever small file lies in it
 const agOuter = /** @type {(r: { root: string, missing: string[] }, list: { root: string }[]) => boolean} */ (r, list) => r.missing.length > 0 && list.some(q => q !== r && q.root.startsWith(r.root));
+// a folder of any name with the DATA.MS (or MSD1.MS) of a ChemStation run is a run too: { root, name: "x.D", rel } of the file `path` under one of the folders `bare`, else null
+const AG_MS = /^(data|msd1)\.ms$/i;
+const agBare = /** @type {(path: string, bare: Set<string>) => { root: string, name: string, rel: string } | null} */ (path, bare) => {
+  const root = [...bare].find(d => path.startsWith(d));
+  return root ? { root, name: root.split("/").slice(-2)[0] + ".D", rel: path.slice(root.length) } : null;
+};
+// a `.ms` file that is not of ChemStation (01 32 at the start), such as the text SIRIUS reads; a file of the disk in the desktop app has no bytes here: its name tells
+const agForeignMs = async (/** @type {File} */ f) => { if (!/\.ms$/i.test(f.name)) return false; const b = new Uint8Array(await f.slice(0, 2).arrayBuffer()); return b.length < 2 ? !/(data|msd[1-4])\.ms$/i.test(f.name) : b[0] !== 1 || b[1] !== 0x32; };
 
 const AgilentD = (() => {
   // the files of a run that the engine takes, by the name of its argument; scan and peak are required unless there is a ChemStation file (data.ms, or MSD1.MS of an LC/MSD)
@@ -89,9 +97,9 @@ const AgilentD = (() => {
 
   // the runs among the files, and the files that are not part of any .D folder. A run: { name, root, files: { scan, peak, ... }, missing: [names of required files not found; none when there is a data.ms or MSD1.MS] }
   function group(files) {
-    const runs = new Map(), rest = [];
+    const runs = new Map(), rest = [], bare = new Set(files.filter(f => AG_MS.test(f.name) && dirOf(f) && !locate(f)).map(dirOf));
     for (const f of files) {
-      const loc = locate(f);
+      const loc = locate(f) || agBare(dirOf(f) + f.name, bare);
       if (!loc) { rest.push(f); continue; }
       const r = runs.get(loc.root) || { name: loc.name, root: loc.root, files: {}, seen: new Set(), found: [] };
       runs.set(loc.root, r);
@@ -154,6 +162,6 @@ const AgilentD = (() => {
     return [...out.files, ...out.errs.map(([msg, nm]) => CartCarica.failed(nm, msg))];
   }
 
-  return { NEED, BrukerD, BrukerFlex, locate, group, groupMethods, held, lackKey, mzmlName, toMzml };
+  return { NEED, foreignMs: agForeignMs, BrukerD, BrukerFlex, locate, group, groupMethods, held, lackKey, mzmlName, toMzml };
 })();
 if (typeof module !== "undefined") module.exports = AgilentD;

@@ -164,6 +164,8 @@ const CONTENTS: &str = "AcqData/Contents.xml";
 const TREE: &str = "AcqData/MSTree2.bin";
 const ACQMETH: &str = "acqmeth.txt";
 const DATA_MS: &str = "data.ms";
+/// The extension of a ChemStation file on its own.
+const LOOSE: &str = ".ms";
 /// The SIM half of a ChemStation Scan/SIM run.
 const DATA_SIM: &str = "dataSim.ms";
 /// The members read whole as the run, before `OTHERS`.
@@ -207,7 +209,14 @@ fn find(fs: &FileSet, name: &str) -> Option<usize> {
     let path = |n: &str| format!("/{}", n.to_lowercase().replace('\\', "/"));
     let all = fs.members.iter().map(|m| path(&m.name)).enumerate();
     let named = all.filter(|(_, n)| n.ends_with(&tail));
-    Some(named.min_by_key(|(_, n)| n.matches('/').count())?.0)
+    let best = named.min_by_key(|(_, n)| n.matches('/').count());
+    best.map(|(i, _)| i)
+        .or_else(|| (name == DATA_MS && alone(fs)).then_some(0))
+}
+
+/// One `.ms` file with any name and nothing beside it: a `data.ms` copied out of its folder.
+fn alone(fs: &FileSet) -> bool {
+    matches!(&fs.members[..], [m] if m.name.to_lowercase().ends_with(LOOSE) && !MSD.iter().any(|n| m.name.to_uppercase().ends_with(n)))
 }
 
 /// The name of the `.D` folder as the members say it (`run.D/AcqData/…`), else a neutral one.
@@ -335,7 +344,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "agilent-d",
     contratto: CONTRATTO,
-    estensioni: &[".d"],
+    estensioni: &[".d", LOOSE],
     riconosci,
     open,
 };

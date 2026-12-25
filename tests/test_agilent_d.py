@@ -97,3 +97,15 @@ def test_the_notice_of_a_folder_that_is_not_whole_names_the_one_missing_file():
       return [k(['MSPeak.bin','MSProfile.bin']),k(['MSScan.bin']),k(['Contents.xml']),k(['MSScan.bin','MSProfile.bin'])]})()"""
     # with a profile file the engine tells what is missing: it knows which scans need MSPeak.bin
     assert run(code) == ["err.file.agilentNoScan", "err.file.agilentNoPeaks", "err.file.notAgilentDList", ""]
+
+
+def test_a_chemstation_file_outside_a_d_folder():
+    """A folder of any name with DATA.MS is a run; a .ms file is told by its first bytes from the text SIRIUS reads."""
+    code = """(async()=>{const g=a.group([F('DATA.MS','t/QC/'),F('acqmeth.txt','t/QC/'),F('BLANK.MS','t/'),F('data.ms','')]);
+      const b=(n,x)=>a.foreignMs(new File([new Uint8Array(x)],n));
+      return [g.rest.map(f=>f.name),g.runs.map(r=>[r.name,r.root,Object.keys(r.files).sort(),r.missing]),
+        await Promise.all([b('BLANK.MS',[1,0x32,0]),b('x.ms',[62,99]),b('x.ms',[]),b('a_data.ms',[]),b('x.txt',[0])])]})()"""
+    rest, runs, foreign = run(code)
+    assert rest == ["BLANK.MS", "data.ms"]
+    assert runs == [["QC.D", "t/QC/", ["acqmeth", "datams"], []]]
+    assert foreign == [False, True, True, False, False]
