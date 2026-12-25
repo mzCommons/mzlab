@@ -50,5 +50,17 @@
       "docs/agenti/cli-convert.md"
     ],
     "seen": 1798170313
+  },
+  "SPECTRUM-OWN-KIND": {
+    "branch": "claude/spectrum-own-tab",
+    "created": 1798170856,
+    "expires": 1798199656,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "tests_e2e/e2e_spectrum_own_tab.py"
+    ],
+    "seen": 1798170856
   }
 }
