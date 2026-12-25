@@ -3,7 +3,6 @@
 //! injection (1, 2, ...). A measure only: no row is removed or changed. The area table is the CSV of `quant targets` (`file,id,area,state`) or of the
 //! manual integrations (`sample`/`file`, `channel` and `label`, `area`); the CLI (`quant carryover`), the app and the site run this one function.
 
-use super::csv::detect;
 use super::csv_fields::records;
 use super::injections::{ambiguous_shortcut, injection, match_injections};
 use super::{from_value, Sample};
@@ -82,7 +81,8 @@ fn manual_total(sample: &str, file: &str, bounds: [&str; 2], manual: bool) -> bo
 
 /// Reads the area table (`,`, `;` or tab).
 fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
-    let recs = records(text, detect(text))?;
+    let text = crate::csv_safe::sheet(text);
+    let recs = records(&text, ',')?;
     let mut it = recs
         .iter()
         .filter(|r| r.iter().any(|(c, _)| !c.trim().is_empty()));
