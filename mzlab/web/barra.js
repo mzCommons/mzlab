@@ -1079,7 +1079,7 @@ const BARRA = (() => {
     notInBar: () => CMD.filter(c => c.run && visible(c) && _dropped.has(c.item || c.id)),
     late: lateCmds,
     setTab: show, show, toggle, close, toggleDrawer,
-    setSide, setWidth, dockCalc,
+    setSide, setWidth, dockCalc, announce,
     syncMode, syncHR: syncMode, fit,
     get labelLevel() { return _lvl; },
     get fitStats() { return _fitStats; },

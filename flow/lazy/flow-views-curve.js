@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (globalThis);
-  const NS = "http://www.w3.org/2000/svg";
+  const { svgEl: sv, ticks } = F;
   const T = (/** @type {string} */ k, /** @type {any} */ p) => { const I = G.I18N; return I ? I.t(k, p) : k; };
   const no = (/** @type {any} */ n) => n === null || n === undefined || n === "" || !Number.isFinite(Number(n));
   const fx = (/** @type {any} */ n, /** @type {number} */ d) => (no(n) ? "–" : Number(n).toFixed(d));
@@ -144,17 +144,6 @@
     return T("flow.cal.fit", { who, eq, r2: fx(c.r2, 4), n: c.n, total, syx: p4(c.s_yx), lo: p4(r[0]), hi: p4(r[1]), unit: c.unit, lod: limits(c.lod, c.unit), loq: limits(c.loq, c.unit) });
   };
 
-  const sv = (/** @type {string} */ tag, /** @type {Record<string, any>} */ attrs, /** @type {string} */ title = "") => {
-    const e = document.createElementNS(NS, tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
-    if (title) { const t = document.createElementNS(NS, "title"); t.textContent = title; e.append(t); }
-    return e;
-  };
-  const ticks = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ n) => {
-    const raw = (b - a) / Math.max(1, n), mag = 10 ** Math.floor(Math.log10(raw || 1)), step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw) || mag, out = [];
-    for (let v = Math.ceil(a / step) * step; v <= b + step * 1e-9; v += step) out.push(Math.round(v / step) * step);
-    return out;
-  };
   const text = (/** @type {SVGElement} */ svg, /** @type {Record<string, any>} */ at, /** @type {string} */ s) => { const e = sv("text", { class: "flx-tick", ...at }); e.textContent = s; svg.append(e); };
 
   /** the hover text of a standard @param {any} p @param {string} unit */
