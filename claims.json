@@ -51,6 +51,20 @@
     ],
     "seen": 1798170039
   },
+  "MAP-HEIGHT-RELOAD": {
+    "branch": "claude/map-height-reload",
+    "created": 1798170103,
+    "expires": 1798198903,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/mappa.js",
+      "mzlab/web/panel-kind.js",
+      "tests_e2e/e2e_map_height.py"
+    ],
+    "seen": 1798170103
+  },
   "NAME-SERIES-CONC": {
     "branch": "claude/quant-name-index",
     "checkout": "73138d0a05bf473889230b0a62acf1ad",
