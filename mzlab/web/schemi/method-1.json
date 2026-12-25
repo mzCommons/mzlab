@@ -198,6 +198,9 @@
                         "type": "number"
                       }
                     },
+                    "q1_resolution": {
+                      "enum": ["low", "unit", "high", "open"]
+                    },
                     "dp_V": {
                       "type": "array",
                       "items": {

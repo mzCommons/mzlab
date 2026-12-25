@@ -171,11 +171,14 @@
             }
           },
           "q1_resolution": {
-            "type": [
-              "number",
-              "null"
+            "enum": [
+              "low",
+              "unit",
+              "high",
+              "open",
+              null
             ],
-            "description": "Q1 resolution setting."
+            "description": "Resolution set on Q1, as the SCIEX method names it; null when the scan does not select ions with Q1."
           }
         }
       }

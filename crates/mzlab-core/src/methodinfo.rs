@@ -69,6 +69,8 @@ pub struct Experiment {
     pub damaged: Vec<&'static str>,
     /// How the linear ion trap is filled, for a scan of the trap (EMS, EPI) whose method says it.
     pub fill: Option<fill::Fill>,
+    /// The resolution set on Q1 (`low`, `unit`, `high`, `open`), for a scan where Q1 selects ions.
+    pub q1_resolution: Option<&'static str>,
 }
 
 pub const DAMAGED_HEADER: &str = "experiment_header";
@@ -313,6 +315,7 @@ fn experiments(ole: &Ole, base: &str) -> Vec<Experiment> {
             kind,
             damaged,
             fill: fill::read(ole, base, i, scan_code(ole, base, i)),
+            q1_resolution: q1::read(ole, base, i, scan_code(ole, base, i)),
         });
     }
     older::drop_placeholders(ole, base, &mut out);
@@ -386,6 +389,8 @@ pub mod mass_range;
 
 #[path = "methodinfo/fill.rs"]
 pub mod fill;
+#[path = "methodinfo/q1.rs"]
+pub(crate) mod q1;
 
 #[path = "methodinfo/older.rs"]
 mod older;

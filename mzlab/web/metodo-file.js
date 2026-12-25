@@ -4,16 +4,18 @@
 // every value says where it comes from (`sources`: read from a stream and field of the file, or inferred) on hover and in a collapsed list. Nothing is filled in: an eluent
 // composition appears only when the file names it. Lazy module (loadScript("m:metodo-file.js")); every text from a file goes through EH().
 
-/** @typedef {{ experiment: number | null, scan: string | null, ms_level: number | null, name: string | null, precursor_mz: number | null, q3_mz: number | null, mz_range: number[] | null, ce_eV: number | null, ce_list_eV: number[], ces_eV: number | null, dp_V: number | null, dwell_ms: number | null, fill_time_ms: number | null, q1_resolution: number | null, shown?: Record<string, string> }} Segment */
+/** @typedef {{ experiment: number | null, scan: string | null, ms_level: number | null, name: string | null, precursor_mz: number | null, q3_mz: number | null, mz_range: number[] | null, ce_eV: number | null, ce_list_eV: number[], ces_eV: number | null, dp_V: number | null, dwell_ms: number | null, fill_time_ms: number | null, q1_resolution: string | null, shown?: Record<string, string> }} Segment */
 /** @typedef {{ kind: string, at: string } | null | undefined} Src */
 
 /** @param {string} k @param {any} [p] */
 const t = (k, p) => I18N.t(k, p);
 const num = (/** @type {string} */ s) => `<td class="num">${s}</td>`;
 const NUMERIC = ["ce_eV", "ces_eV", "dp_V", "fill_time_ms", "q1_resolution"];
+// the Q1 resolution settings of a SCIEX method
+const Q1 = /** @type {Record<string, () => string>} */ ({ low: () => t("method.file.q1.low"), unit: () => t("method.file.q1.unit"), high: () => t("method.file.q1.high"), open: () => t("method.file.q1.open") });
 // a value with its unit, as one catalogue text each ("{v} eV"): the unit is part of the wording
 const WITH_UNIT = /** @type {Record<string, (v: string) => string>} */ ({ ce_eV: v => t("method.file.val.eV", { v }), ces_eV: v => t("method.file.val.eV", { v }),
-  dp_V: v => t("method.file.val.V", { v }), fill_time_ms: v => t("method.file.val.ms", { v }), q1_resolution: v => v });
+  dp_V: v => t("method.file.val.V", { v }), fill_time_ms: v => t("method.file.val.ms", { v }), q1_resolution: v => (Q1[v] ? Q1[v]() : v) });
 
 // the reasons of `unavailable` (file_method/1): a short code in the cell, the whole sentence as its tooltip and aria-label, one literal key each
 const NA = { code: () => t("method.file.code.na"), legend: () => t("method.file.code.na.legend") }, NR = { code: () => t("method.file.code.nr"), legend: () => t("method.file.code.nr.legend") };

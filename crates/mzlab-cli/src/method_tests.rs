@@ -61,12 +61,11 @@ fn a_product_ion_experiment_gives_its_parameters_and_the_missing_ones_say_why() 
         (f("precursor_mz"), f("ce_eV"), f("ces_eV"), f("dp_V")),
         (Some(253.1), Some(35.0), Some(15.0), Some(60.0))
     );
-    assert!(
-        seg.get("fill_time_ms").unwrap().is_null() && seg.get("q1_resolution").unwrap().is_null()
-    );
+    assert!(seg.get("fill_time_ms").unwrap().is_null());
+    assert_eq!(seg.get("q1_resolution").unwrap().str(), Some("unit"));
     let u = v.get("unavailable").unwrap();
     assert_eq!(u.get("fill_time_ms").unwrap().str(), Some("unknown"));
-    assert_eq!(u.get("q1_resolution").unwrap().str(), Some("unknown"));
+    assert!(u.get("q1_resolution").is_none());
     assert!(u.get("ces_eV").is_none());
 }
 
