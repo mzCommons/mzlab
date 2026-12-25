@@ -14,10 +14,10 @@ interface StorageManager { persist(): Promise<boolean> }
 type SwGet = (req: Request, want: string) => Promise<{ res: Response, ok: boolean }>;
 type SwKit = {
   NC: RequestInit, dirDe(p: string): string, shaDe(r: Response): Promise<string>, traer: SwGet, traerFill: SwGet, guardar(c: Cache, req: Request, res: Response): Promise<void>,
-  guardarFill(c: Cache, p: string, res: Response): Promise<void>, manifestoSw(): Promise<Record<string, string> | null>, previas(): Promise<string[]>, quieto(): Promise<void>,
+  guardarFill(c: Cache, p: string, res: Response): Promise<void>, manifestoSw(): Promise<Record<string, string> | null>, previas(): Promise<string[]>, heredado(req: Request, want: string | undefined): Promise<Response | null>, quieto(): Promise<void>,
   packs(): boolean, stop(): boolean,
 };
-type SwPacks = { llenarPacks(c: Cache, man: Record<string, string>, have: Set<string>): Promise<void>, delDraw(c: Cache, req: Request): Promise<Response | undefined> };
+type SwPacks = { llenarPacks(c: Cache, man: Record<string, string>, have: Set<string>, todo: string[]): Promise<void>, delDraw(c: Cache, req: Request): Promise<Response | undefined> };
 
 // libreria-worker.js: peaks, indexes and results. A message of the page and a result of the wasm engine (parsed JSON) have no fixed shape here, hence the index signatures.
 type LibSpec = { mz: Float32Array, it: Float32Array };

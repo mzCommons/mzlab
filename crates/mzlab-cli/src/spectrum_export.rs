@@ -338,6 +338,10 @@ pub fn export(args: Vec<String>) -> Outcome {
     let mut o = crate::emit(body, &p.out());
     if o.code == 0 {
         o.stderr = stderr;
+        if let (None, [file]) = (p.get("--sample"), p.pos.as_slice()) {
+            let file = std::path::Path::new(file);
+            o.stderr += &crate::sample_select::members::first_hint(file, "spectrum export");
+        }
     }
     o
 }
