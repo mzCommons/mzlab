@@ -10,6 +10,7 @@ use crate::project::{guess_conc, guess_type, unit_not_known};
 use crate::readers::label::without_tie;
 use crate::samples::standards::guess_sample;
 use crate::sniff::sniff;
+use crate::upload::identity::is_same;
 
 fn base_name(name: &str) -> &str {
     name.rsplit(['/', '\\']).next().unwrap_or(name)
@@ -79,6 +80,8 @@ pub struct Sample {
     pub conc: Option<f64>,
     pub cunit: Option<String>,
     pub rep: Option<String>,
+    /// The SHA-256 a saved work knows the file by.
+    pub sha256: Option<String>,
 }
 
 /// An item of the session: the JSON of `Item.info()` and whether its file is high resolution.
@@ -110,12 +113,12 @@ pub fn open_items<R: ReadAt, M: ReadAt>(
         .unwrap_or(0.0) as i64;
     let scans_end = idx.scans.last().map_or(0, |x| x.end);
     let facts = idx.layout.clone().facts(m, scans_end, n_chrom, true)?;
-    let sha = idx
-        .source
-        .get("sha256")
-        .and_then(Value::str)
-        .unwrap_or("")
-        .to_string();
+    // the file keeps the identity its saved work knows it by: the areas and the corrections in the work name it
+    let known = s.sha256.clone().filter(|h| is_same(&idx.source, h));
+    let sha = known.unwrap_or_else(|| {
+        let own = idx.source.get("sha256").and_then(Value::str);
+        own.unwrap_or("").to_string()
+    });
     let whole = Whole::of(&idx.scans, &facts, name);
     let mut parts = file_parts(&idx.scans, facts.srm > 0);
     let one = |idx: &mut Index<R>,
