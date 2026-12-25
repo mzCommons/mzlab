@@ -193,9 +193,10 @@ pub fn reference_and_blank(inp: &CmpIn, o: &CmpOpts) -> R<(Vec<usize>, bool)> {
     Ok((p.reference, !p.blank.is_empty()))
 }
 
-/// `statref::reference_difference` on the roles of the plan (reference = "dark", blank = "blank", the rest "sample"): its report, the pseudocount and where it came from.
+/// `statref::reference_difference` on the roles of the plan (reference = "dark", blank = "blank", treated = "sample", the rest "qc"): its report, the pseudocount and where it came from.
 fn reference(inp: &CmpIn, o: &CmpOpts, p: &Plan) -> R<(Value, f64, String)> {
-    let mut roles = vec![String::new(); inp.names.len()];
+    // a column that is none of the three (a standard, a quality control) counts nowhere
+    let mut roles = vec!["qc".to_string(); inp.names.len()];
     // the reference columns are never a blank and never treated; the pseudocount reads the blanks
     p.reference.iter().for_each(|&i| roles[i] = "dark".into());
     p.blank.iter().for_each(|&i| roles[i] = "blank".into());

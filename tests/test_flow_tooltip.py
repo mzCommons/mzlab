@@ -71,6 +71,8 @@ REWORDED = {
     "quant.targets.step_da": "Step of a q1, ems or epi scan (ions on); 0 = not given",
     "quant.targets.mass_lo": "Lowest mass of a q1, ems or epi scan (ions on); 0 = not given",
     "quant.targets.mass_hi": "Highest mass of a q1, ems or epi scan (ions on); 0 = not given",
+    # the t0 of a series no longer enters the other series (QUANT-T0-SERIES)
+    "quant.kinetics.use_t0": "A t0 file starts its own series, or every series when it has none, at its time (0 if unknown).",
     # the adduct is now applied to a neutral formula too, not only to the formula of a molecule of the list (MSN-ROOT-ADDUCT)
     "spectra.msn_graph.formula": 'A neutral formula (C13H24N4O3S) takes `adduct`; an ion (C13H25N4O3S+, C13H24N4O3S+H or "C13H24N4O3S [M+H]+") is used as written; empty = masses only, no sub-formulas',
     "spectra.msn_graph.adduct": 'Adduct written after a neutral `formula` or the formula of `molecule`, e.g. [M+H]+ or [M-H]-; an ion keeps its own; empty = `formula` is the ion as written. One the graph cannot read gives the warning `warn.msngrafo.badFormula`',

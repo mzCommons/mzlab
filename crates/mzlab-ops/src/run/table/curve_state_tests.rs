@@ -84,6 +84,39 @@ fn a_window_without_a_peak_gives_no_amount_and_no_internal_standard() {
     assert_eq!(note_of(line(&csv, "A,s2,")), "ok");
 }
 
+/// The table of `quant targets` (`file`, `id`, `sn`, `state`) is read as it is: a peak under the thresholds is not a response unless the user accepts it,
+/// and its row says `forced`.
+#[test]
+fn the_table_of_the_targets_is_read_with_its_states() {
+    let table = "file,id,area,height,sn,rt,flag,state\n\
+        s1,A,100,10,50,2,ok,detected\ns2,A,200,20,60,2,ok,detected\ns3,A,400,40,70,2,ok,detected\n\
+        s4,A,9000,40,1.5,2,below_threshold,forced\nu,A,300,30,65,2,ok,detected\ne,A,,,,,no_peak,absent\n";
+    let stds = "sample;concentration;unit;role\ns1;1;mg/L;std\ns2;2;mg/L;std\ns3;4;mg/L;std\ns4;8;mg/L;std\n";
+    let (doc, csv, _) = run(&[], table, stds);
+    let u: Vec<&str> = line(&csv, "A,u,").split(',').collect();
+    assert!((u[7].parse::<f64>().unwrap() - 3.0).abs() < 1e-9, "{csv}");
+    let s4 = line(&csv, "A,s4,");
+    assert_eq!(
+        (note_of(s4), state_sn(s4)),
+        ("no_response", ("forced", "1.5"))
+    );
+    assert_eq!(state_sn(line(&csv, "A,e,")).0, "absent");
+    let log = |d: &Value| {
+        let l = d.get("log").unwrap().arr();
+        let r = l
+            .iter()
+            .find(|r| r.get("sample").and_then(Value::str) == Some("s4"));
+        r.and_then(|r| r.get("choice"))
+            .and_then(Value::str)
+            .map(String::from)
+    };
+    assert_eq!(log(&doc).as_deref(), Some("treated_as_no_response"));
+    let (doc, csv, _) = run(&[("states", "detected,forced")], table, stds);
+    assert_eq!(state_sn(line(&csv, "A,s4,")).0, "forced");
+    assert_eq!(line(&csv, "A,s4,").split(',').nth(4), Some("9000"));
+    assert_eq!(log(&doc).as_deref(), Some("kept"));
+}
+
 /// Isotope dilution: every analyte over its own labelled standard, an analyte without one over none, whatever the standard of the others is.
 #[test]
 fn each_analyte_is_divided_by_its_own_internal_standard() {
