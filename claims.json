@@ -143,26 +143,5 @@
       "tools/verifica_needs.py"
     ],
     "seen": 1798160063
-  },
-  "SESSION-REMOVED-RELOAD": {
-    "branch": "claude/project-thread-078h95",
-    "checkout": "786a9bdca1d1488da5a04aedaf4ba7db",
-    "created": 1798161722,
-    "expires": 1798190522,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/history-removed.md",
-      "mzlab/web/explore.js",
-      "mzlab/web/history.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/lr-sessione.js",
-      "mzlab/web/lr.js",
-      "tests/lr_sessione_node.mjs",
-      "tests/test_rimozione_blocco.py",
-      "tests_e2e/e2e_removed_reload.py",
-      "tests_e2e/e2e_tolto_annulla.py"
-    ],
-    "seen": 1798161722
   }
 }
