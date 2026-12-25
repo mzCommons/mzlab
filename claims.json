@@ -13,6 +13,7 @@
   },
   "SITE-WIFF-MODULE-SAMPLES": {
     "branch": "claude/wiff-samples-parity",
+    "checkout": "d8347dc97d8f41ff95f570859aa10d1a",
     "created": 1798210115,
     "expires": 1798238915,
     "lease": 28800,
