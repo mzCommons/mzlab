@@ -1,6 +1,7 @@
 {
   "AGILENT-D-IN-D": {
     "branch": "claude/nested-d-folder-179819867531884",
+    "checkout": "32796c934a484fb0a18c103649dafc81",
     "created": 1798203863,
     "expires": 1798214663,
     "lease": 10800,
