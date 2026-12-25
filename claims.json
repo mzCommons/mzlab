@@ -84,6 +84,7 @@
   },
   "QUANT-POLARITY-TURNS": {
     "branch": "claude/quant-polarity-turns",
+    "checkout": "73138d0a05bf473889230b0a62acf1ad",
     "created": 1798213790,
     "expires": 1798220990,
     "lease": 7200,
