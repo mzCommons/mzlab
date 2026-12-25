@@ -1,0 +1,41 @@
+# Diagnosis only, never merged: starts the published app and the app of today many times on Windows and counts the starts whose page stays dead.
+name: diag dead page
+on:
+  push:
+    branches: [claude/diag-dead-page-1798227000]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  loop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, windows-latest]
+        which: [old, new]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install numpy websocket-client
+      - name: The installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir pkg; arm=${{ matrix.os == 'windows-11-arm' && '-ARM64' || '' }}
+          if [ "${{ matrix.which }}" = old ]; then curl -fsSL -o pkg/setup.exe "https://github.com/mzCommons/mzlab/releases/download/v1.2.0/mzLab-1.2.0-Windows$arm.exe"
+          else
+            id=${{ matrix.os == 'windows-11-arm' && '17863817497' || '17864160169' }}
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > a.zip; python -m zipfile -e a.zip a; find a -name '*setup.exe' -exec cp {} pkg/setup.exe \;
+          fi
+          ls -l pkg
+      - run: python tools/diag_dead_page.py pkg/setup.exe 40
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: "!cancelled()"
+        with:
+          name: diag-${{ matrix.os }}-${{ matrix.which }}
+          path: diag.jsonl
