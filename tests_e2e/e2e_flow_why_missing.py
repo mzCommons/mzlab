@@ -11,11 +11,12 @@ export function table_find_mass(read, size, mz, ppm, rt) {
 }
 """
 # the pool of the browser runner: what the page sends to the engine is kept for the test
-POOL = """runners:{web:{available:()=>true,kit:{getPool:()=>({rowWhy:async a=>{
-  window.why = {request:JSON.parse(a.request), paths:a.paths, dets:a.dets.length};
+POOL = """runners:{web:{available:()=>true,kit:{getPool:()=>({ident:async (module, op, a)=>{
+  window.why = {module, op, request:JSON.parse(a.request), paths:a.paths, dets:a.dets.length};
   const mz = JSON.parse(a.request).mz;
   if (mz === 999) throw Error("no engine");
-  return JSON.stringify({schema:"why-missing/1",case:mz === 250 ? "not_a_peak" : "no_signal",row:mz === 250 ? 17 : null,
+  if (mz === 260) return JSON.stringify({schema:"why-missing/1",case:"below_floor",row:null,setting:{step:"det",param:"floor"},message:"The signal at m/z 260.0000 is there but small: 9 under the noise floor 70."});
+  return JSON.stringify({schema:"why-missing/1",case:mz === 250 ? "not_a_peak" : "no_signal",row:mz === 250 ? 17 : null,setting:null,
     message:mz === 250 ? "A trace at m/z 250.0000 is there but it is not a peak: it is row 17 of Alpha." : "Nothing at m/z " + mz + " in the 2 files."});
 }})}},"""
 
@@ -49,6 +50,7 @@ def check(browser):
     expect(dialog).not_to_contain_text("No matching ions")
     sent = page.evaluate("window.why")
     assert sent["request"]["mz"] == 250 and sent["request"]["ppm"] == 5 and len(sent["request"]["estimates"]) == 2, sent
+    assert sent["module"] == "feat" and sent["op"] == "flow_why", sent
     assert sent["paths"] == ["mzlab/idx/dark.mzidx", "mzlab/idx/light.mzidx"] and sent["dets"] == 2, sent
     expect(rows).to_have_count(0)
     # the button shows the row the sentence names
@@ -64,6 +66,14 @@ def check(browser):
     mz.fill("999")
     mz.press("Enter")
     expect(dialog).to_contain_text("No matching ions")
+    # a setting that decided: the button opens Advanced
+    page.evaluate("""() => { const b = document.getElementById("flow-advanced") || document.body.appendChild(Object.assign(document.createElement("button"), { id: "flow-advanced" })); b.addEventListener("click", () => { window.advanced = true; }); }""")
+    mz.fill("260")
+    mz.press("Enter")
+    expect(dialog).to_contain_text("under the noise floor 70")
+    dialog.get_by_role("button", name="Change det.floor").click()
+    assert page.evaluate("window.advanced") is True
+    expect(dialog.get_by_role("button", name="Show row 17")).to_have_count(0)
     assert not errors and not unexpected, (errors, unexpected)
     page.close()
 

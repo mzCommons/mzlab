@@ -161,6 +161,23 @@ fn docs_of(v: &Value, n_files: usize) -> Result<Docs> {
     Ok(d)
 }
 
+/// `route` over a `.mzfeat` read by offsets and the `samples/1` text, put in the order of the files of the table: the one call of the browser, the app and the CLI.
+pub fn route_table<R: mzlab_core::idxread::ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    request: &str,
+    kept: &mut dyn Kept,
+) -> Result<String> {
+    let (t, meta) = crate::store::read_table_from(r, size)?;
+    let text = mzlab_core::samples::order_like(samples_json, &crate::store::input_names(&meta))?;
+    let s = crate::samples::from_json(text.as_bytes())?;
+    if s.len() != t.n_files {
+        return Err(Error::new("error.badView"));
+    }
+    route(&t, &s, request, kept)
+}
+
 /// The `why-missing/1` of a request `{mz | formula, adduct, ppm, rt, estimates: [text|null], filter, hypotheses, parent: text|null}`.
 pub fn route(
     t: &Aligned,

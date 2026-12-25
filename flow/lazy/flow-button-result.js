@@ -62,7 +62,7 @@
     const paths = await Promise.all(stems.map(n => F.indexPaths([n]).then((/** @type {string[]} */ p) => p[0], () => "")));
     const request = JSON.stringify({ ...query, estimates, filter: await text("flt.json"), hypotheses: await text("tpg.json"), parent: await text("parent.json") });
     const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {BufferSource} */ (data)))].map(x => x.toString(16).padStart(2, "0")).join("");
-    return JSON.parse(await pool.rowWhy({ table: data, samples, sha, request, paths, dets }));
+    return JSON.parse(G.MZLAB_DESKTOP ? await pool.rowWhy({ table: data, samples, sha, request, paths, dets }) : await pool.ident("feat", "flow_why", { table: data, samples, request, paths, dets }));
   }
   // Keep the engine's row IDs and order. Only the current group's annot.level output applies.
   /** @param {any[]} files */
@@ -187,6 +187,9 @@
         // the sentence names a row of the table: one click shows it
         const at = doc.rows.find((/** @type {any} */ r) => result.why?.row != null && r.id === result.why.row);
         if (!rows.length && at) note.append(" ", button(I18N.t("flow.why.row", { id: at.id }), () => { hits.set(String(at.id), []); draw([at]); }));
+        // the sentence names the setting that decided: Advanced opens the plan, where the step is
+        const set = result.why?.setting;
+        if (!rows.length && set) note.append(" ", button(I18N.t("flow.why.setting", { name: set.step + "." + set.param }), () => /** @type {HTMLElement | null} */ (document.getElementById("flow-advanced"))?.click()));
       } catch (_) {
         if (generation === run) { hits.clear(); draw([]); note.textContent = I18N.t("flow.mass.failed"); }
       }

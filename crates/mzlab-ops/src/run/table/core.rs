@@ -28,8 +28,7 @@ pub fn why_json<R: ReadAt>(
     request: &str,
     kept: &mut dyn mzlab_feat::why::Kept,
 ) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
-    mzlab_feat::why::route(&t, &s, request, kept)
+    mzlab_feat::why::route_table(r, size, samples_json, request, kept)
 }
 
 /// The table and the samples, put in the order of its files by name; the samples must be one per file.

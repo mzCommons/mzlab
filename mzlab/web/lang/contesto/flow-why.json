@@ -1,3 +1,4 @@
 {
-  "flow.why.row": "Button after the answer of the search of an ion in the results of Flow; {id} = the number of the row the answer is about."
+  "flow.why.row": "Button after the answer of the search of an ion in the results of Flow; {id} = the number of the row the answer is about.",
+  "flow.why.setting": "Button after the answer of the search of an ion in the results of Flow; opens the plan in Advanced; {name} = the setting that decided, as step.parameter."
 }
