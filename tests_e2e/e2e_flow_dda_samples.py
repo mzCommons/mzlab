@@ -5,10 +5,7 @@ import sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from lib import *
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 
 NAMES = ["HRMS-0min.mzML", "HRMS-10min.mzML"]
 # the template «Blank-corrected table» (it ends with «Keep reliable rows», blank ratio 3), and its sample list added by the button of the canvas («Add sample list from Data»)

@@ -8,10 +8,7 @@ sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds, numpy as n
 EX = ROOT / "mzlab" / "web" / "esempi"
 D = pathlib.Path(__file__).resolve().parent / "shots" / "elenco_tmp"; D.mkdir(parents=True, exist_ok=True)
 ds.full_scan(D / "B_FullMass-t5.mzML", 5, np.random.default_rng(2)); ds.hr_dda(D / "HR_DDA-Exploris-t0.mzML", np.random.default_rng(3))
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 LIVE = "E.files.filter(f => !f.gone).length"
 def drop(pg, paths):
     """Fire the drag events of a real drop on the side panel with the files given."""

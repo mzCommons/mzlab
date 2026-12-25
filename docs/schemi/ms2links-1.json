@@ -26,7 +26,7 @@
     "required": ["file", "sha256", "kind", "ms2_scans", "linked_scans", "tol", "tol_unit"],
     "properties": {
      "file": {"type": "string"},
-     "sha256": {"type": "string", "description": "SHA-256 of the scan index (.mzidx) of the file"},
+     "sha256": {"type": "string", "description": "SHA-256 of the source of the file, as in the table (of its scan index up to 1.2)"},
      "kind": {"enum": ["dda", "ms2"]},
      "ms2_scans": {"type": "integer"},
      "linked_scans": {"type": "integer"},

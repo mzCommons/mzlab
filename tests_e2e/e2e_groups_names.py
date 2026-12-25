@@ -3,10 +3,7 @@ a file dragged (real mouse) into a user group, out onto its own type header, and
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 def lab(pg, stem): return pg.evaluate("(s) => E.files.find(f => fileBase(f.file).startsWith(s))?.ugrp || null", stem)
 def note(pg): return pg.evaluate("(() => { const n = document.getElementById('fl-note'); return n && !n.hidden ? n.textContent : '' })()")
 def centre(loc):

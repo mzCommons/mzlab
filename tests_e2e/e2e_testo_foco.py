@@ -4,10 +4,7 @@ a visible control. Run from the repo root: python3 tests_e2e/e2e_testo_foco.py""
 # covers: mzlab/web/app.css, mzlab/web/pannelli.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 EX = str(ROOT / "mzlab" / "web" / "esempi" / "FullScan-0min.mzML")
 r = Run(port=8899, wd="/tmp/wd_testo_foco")
 try:

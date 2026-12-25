@@ -2,10 +2,7 @@
 Desktop and tablet widths (820 and 1180 px)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 # painted box = the ::before box when the checkbox is custom drawn, else the element itself
 BOX = """() => [...document.querySelectorAll('#v-draw input[type=checkbox]')].filter(e => e.offsetParent).map(e => {
   const r = e.getBoundingClientRect(), b = getComputedStyle(e, '::before'), custom = getComputedStyle(e).appearance === 'none';

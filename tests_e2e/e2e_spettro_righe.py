@@ -6,10 +6,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = HERE / "shots" / "righe_tmp"; D.mkdir(parents=True, exist_ok=True)
 MS2F, FULL = D / "Stepped_t15.mzML", D / "Full_t0.mzML"
 ds.ms2(MS2F, np.random.default_rng(5), 15); ds.full_scan(FULL, 0, np.random.default_rng(6))

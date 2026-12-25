@@ -5,10 +5,7 @@ the card keep their boxes through it all; with the toggle off the table behaves 
 # covers: mzlab/web/tavola-periodica.js, mzlab/web/tables.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 BOXES = """()=>{const q=s=>{const e=document.querySelector('#refbody '+s);const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*10)/10)};
  return {pt:q('.pt'),info:q('.pt-info'),bar:q('.pt-fx'),first:q('.pt-c'),last:q('.pt-c:last-of-type')}}"""
 ROWS = "[...document.querySelectorAll('#pt-info .pt-pat tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent))"

@@ -14,6 +14,7 @@
   "err.file.functionsCut": "Waters .raw folder whose function list is truncated (interrupted copy). {name} = folder name; {listed} = functions the list contains.",
   "err.file.indexCut": "Waters .raw folder with a truncated or damaged function index (interrupted copy). {name} = folder name; {file} = index file (_FUNCnnn.IDX).",
   "err.file.folderIncomplete": "Waters .raw folder without _FUNCTNS.INF (incomplete copy). {name} = folder name; {file} = missing file.",
+  "err.file.folderOfRuns": "Only the CLI and the app: a folder given as one dataset that holds several runs. {name} = folder name; {first} and {second} = the names of its first two runs.",
   "err.file.folderDamaged": "No placeholder in the text. The error carries {detail} (which record word or which range does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not. It can arrive when opening or reading a scan.",
   "err.file.folderFileCut": "Waters .raw folder with _FUNCTNS.INF cut in the middle of a record. {name} = folder name; {file} = truncated file.",
   "err.file.functionsEmpty": "Waters .raw folder with an empty _FUNCTNS.INF (interrupted copy). {name} = folder name.",

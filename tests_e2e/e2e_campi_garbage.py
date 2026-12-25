@@ -6,12 +6,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
 from lib_campi import sweep, typed
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_campi_garbage.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = synth("campi_garbage")
 r = Run(port=8912, wd="/tmp/wd_campi_garbage")
 SPEC = "E.panels.find(q => q.type === 'spec' && q.tab === E.tab)"

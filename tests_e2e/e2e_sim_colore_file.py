@@ -9,10 +9,7 @@ from lib import *
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+step = steps = Steps()
 
 D = Path(tempfile.mkdtemp(prefix="sim_colore_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_sim.py"), str(D / "plain")], check=True, capture_output=True)

@@ -160,13 +160,14 @@ fn channels_of_the_function_table_and_of_the_index_are_cross_checked() {
 
 #[test]
 fn a_missing_member_of_a_function_is_named() {
-    for gone in ["_FUNC002.DAT", "_FUNC002.IDX"] {
+    // the first function too: a shared copy may keep only the functions of a study
+    for gone in ["_FUNC001.DAT", "_FUNC002.DAT", "_FUNC002.IDX"] {
         let f: Vec<_> = folder_file().into_iter().filter(|x| x.0 != gone).collect();
         let mut l = open(f);
         let n = notices(&mut l);
         assert!(
             n.iter()
-                .any(|x| x.contains(&format!("function 2: {gone} missing"))),
+                .any(|x| x.contains(&format!("function {}: {gone} missing", &gone[7..8]))),
             "{gone}: {n:?}"
         );
     }

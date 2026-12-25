@@ -13,6 +13,8 @@ use crate::peaks::savgol;
 #[path = "peakq_lrauto_json.rs"]
 mod json;
 use json::clamp;
+#[path = "peakq_lrauto_cut.rs"]
+mod cut;
 #[path = "peakq_lrauto_noise.rs"]
 mod noise;
 pub use json::{lr_auto_json, lr_auto_json_gated, Clamp};
@@ -420,6 +422,43 @@ fn drop_lines(t: &Trace, ends: &[Ends], base: &mut [Base]) {
     }
 }
 
+/// The peak at `apex` between its ends, against the line between its base levels; the S/N is the caller's.
+fn measure(
+    (rt, y): (&[f64], &[f64]),
+    (lo, end_lo, hi, end_hi): Ends,
+    ((base_lo, clamp_lo), (base_hi, clamp_hi)): Base,
+    apex: usize,
+) -> LrAutoPeak {
+    let w = rt[hi] - rt[lo];
+    let line = |x: f64| {
+        if w > 0.0 {
+            base_lo + (base_hi - base_lo) * (x - rt[lo]) / w
+        } else {
+            base_lo
+        }
+    };
+    let r = integrate(rt, y, lo, hi, line);
+    let z = integrate(rt, y, lo, hi, |_| 0.0);
+    // the signed integral minus the part under the line: only where the trace is above it, so never negative
+    let above = |i: crate::baseline::Integral| (i.area + i.below).max(0.0);
+    LrAutoPeak {
+        lo,
+        hi,
+        apex,
+        base_lo,
+        base_hi,
+        area: above(r),
+        below: r.below,
+        area_zero: above(z),
+        height: r.height,
+        sn: 0.0,
+        end_lo,
+        end_hi,
+        clamp_lo,
+        clamp_hi,
+    }
+}
+
 fn peaks_of(t: &Trace, apex: &[usize], p: LrAutoParams) -> Vec<LrAutoPeak> {
     let ends = edges(t, apex);
     // the baseline of every end: a drop line takes, at each cut, the straight line under the whole group of touching peaks (clamped as any end)
@@ -434,37 +473,7 @@ fn peaks_of(t: &Trace, apex: &[usize], p: LrAutoParams) -> Vec<LrAutoPeak> {
         .zip(&base)
         .zip(apex)
         .filter(|(((lo, _, hi, _), _), _)| hi + 1 >= lo + p.min_pts.max(2))
-        .map(|(((lo, el, hi, eh), &((b0, c0), (b1, c1))), &a)| {
-            let (lo, hi) = (*lo, *hi);
-            let w = t.rt[hi] - t.rt[lo];
-            let line = |x: f64| {
-                if w > 0.0 {
-                    b0 + (b1 - b0) * (x - t.rt[lo]) / w
-                } else {
-                    b0
-                }
-            };
-            let r = integrate(t.rt, t.y, lo, hi, line);
-            let z = integrate(t.rt, t.y, lo, hi, |_| 0.0);
-            // the signed integral minus the part under the line: only where the trace is above it, so never negative
-            let above = |i: crate::baseline::Integral| (i.area + i.below).max(0.0);
-            LrAutoPeak {
-                lo,
-                hi,
-                apex: a,
-                base_lo: b0,
-                base_hi: b1,
-                area: above(r),
-                below: r.below,
-                area_zero: above(z),
-                height: r.height,
-                sn: 0.0,
-                end_lo: *el,
-                end_hi: *eh,
-                clamp_lo: c0,
-                clamp_hi: c1,
-            }
-        })
+        .map(|((ends, base), &a)| measure((t.rt, t.y), *ends, *base, a))
         .collect()
 }
 

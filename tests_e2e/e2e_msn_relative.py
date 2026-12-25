@@ -3,12 +3,7 @@ to the other scale keeps it across redraws, zoom and a change of level."""
 # covers: mzlab/web/spettro.js, mzlab/web/pannelli.js, mzlab/web/picchi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_msn_relative.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 S1 = "E.panels.find(p=>p.type==='spec'&&p.tab==='full')"
 S2 = "E.panels.find(p=>p.type==='spec'&&p.tab==='ms2')"
 def rel_btn(pg, S):

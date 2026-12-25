@@ -9,10 +9,7 @@ EX = ROOT / "mzlab" / "web" / "esempi"
 MRM = ["MRM-Sample-0min.mzML", "MRM-Sample-5min.mzML", "MRM-Sample-15min.mzML"]
 FULL = ["FullScan-0min.mzML", "FullScan-15min.mzML"]
 HR = ["HRMS-0min.mzML", "HRMS-10min.mzML"]
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
+step = steps = Steps()
 # every integration as [its file when it was drawn, the file it is on now, the file its trace key names, area], in the order of the files it was drawn on
 INTS = """E.panels.flatMap(p => p.ints || []).map(i => [i.file, E.files[i.k]?.label, E.files[+i.key.split('|')[1]]?.label, i.area == null ? null : +i.area.toFixed(3)]).sort()"""
 # the highest point the engine gives for the file at each place

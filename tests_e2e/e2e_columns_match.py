@@ -7,12 +7,7 @@ import lib
 lib.AUTO_TIMES = False
 from lib import *
 import synth
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_columns_match.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 NAMES = ["QC_01", "QC_02", "QC_03", "QC_04", "Blank_01"]
 tmp = Path(tempfile.mkdtemp(prefix="cm_"))
 paths = []

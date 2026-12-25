@@ -4,12 +4,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_zoom_un_disegno.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = synth("zoom_un_disegno")
 r = Run(port=8865, wd="/tmp/wd_zoom_un_disegno")
 # counts every draw() of every panel: the page calls the global one, so the wrapper sees them all

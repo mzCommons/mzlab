@@ -7,11 +7,8 @@ from lib import *
 from lib_add import click_add
 EX = ROOT / "mzlab" / "web" / "esempi"
 M = "E.panels.find(q=>q.type==='map')"
-steps = []
+step = steps = Steps()
 r = Run(port=8938, wd="/tmp/wd_mappa_cursore_fino_e2e")
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:900]))
 def lum(c):
     f = lambda v: (v / 255 / 12.92) if v / 255 <= .03928 else (((v / 255 + .055) / 1.055) ** 2.4)
     return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2])

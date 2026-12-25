@@ -2,10 +2,7 @@
 progress panel show a turning ring (still with reduced motion) and the finished panel a check mark."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 HINTS = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1')}catch(_){}"
 r = Run(port=8972, wd="/tmp/wd_ci")
 def opened(b, motion):

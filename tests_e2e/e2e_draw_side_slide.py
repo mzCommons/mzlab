@@ -4,10 +4,7 @@ middle of a slide ends on the right layout, and with reduced motion nothing move
 # covers: mzlab/web/disegno-pannelli.js, mzlab/web/transizioni.js, mzlab/web/draw.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 # where things are in the page: middle of the structure, left and right toolbars, cards column, how much the page or the editor overflow
 SEE = """window.__see = () => { const f = document.querySelector('#kframe'), d = f.contentDocument, w = d.defaultView, o = f.getBoundingClientRect().left, r = w.ketcher.editor.render;
   const bar = s => { const e = [...d.querySelectorAll(s)].find(x => x.getClientRects().length); return o + e.getBoundingClientRect().left; };

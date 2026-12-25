@@ -1,10 +1,7 @@
 """Disegno: when the browser refuses the clipboard, the copy actions say «Copy failed» (never «Copied») and raise no error box; when it accepts, they say «Copied»."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+step = steps = Steps()
 r = Run(port=8994, wd="/tmp/wd_disegno_copia")
 try:
     with sync_playwright() as p:

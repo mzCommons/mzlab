@@ -7,12 +7,7 @@ from lib import *
 from lib_hr import synth
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_iso_overlay.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = synth("isoover")
 ds.full_scan_profile(D / "P_FullMass-t15.mzML", 15, np.random.default_rng(5))
 LR = "C20H13NO6"                       # invented: its [M+H]+ falls on the 364 cluster of the synthetic Full Scan (which sits about 0.3 Da high)

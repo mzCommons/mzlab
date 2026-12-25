@@ -10,10 +10,7 @@ MF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "sta
 if not os.path.exists(MF) or "molkit" not in json.load(open(MF, encoding="utf-8")):
     print("SKIP no molkit in site/static/wasm-feat (tools/build_feat_wasm.sh site/static)"); sys.exit(0)
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8996, wd="/tmp/wd_disegno_evidenza")
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 FX = json.load(open(os.path.join(HERE, "..", "tests", "dati", "hilite_disegno.json"), encoding="utf-8"))

@@ -22,6 +22,8 @@ assert.strictEqual(F.formulaGroups({ times: [0, 30], formula_groups: [{ id: 1, f
 const fg = F.formulaGroups({ times: [0, 30], rows: [{ id: 7, series: [0, 4e5] }, { id: 9, series: [0, 5e5] }, { id: 5, series: [0, 1] }], formula_groups: [{ id: 1, formula: "C8H10N4O4", rows: [5] }, { id: 2, formula: "C7H8N4O2", rows: [7, 9], rt: [3.1, 4.8] }] });
 assert.strictEqual(fg.length, 1);
 assert.deepStrictEqual([fg[0].id, fg[0].rows, fg[0].times, fg[0].series], [2, [7, 9], [0, 30], [0, 9e5]]);
+// a member that a file did not measure leaves the sum unknown at that time
+assert.deepStrictEqual([...F.formulaGroups({ times: [0, 30], rows: [{ id: 7, series: [0, 4e5], t0_areas: [null] }, { id: 9, series: [1e4, null], t0_areas: [0] }], formula_groups: [{ id: 2, formula: "C7H8N4O2", rows: [7, 9], rt: [3.1, 4.8] }] })[0].series], [null, 1e4, null]);
 const fcell = F.formulaHooks().extraCols[0];
 assert.strictEqual(fcell.text({ fgrp: null }), "");
 assert.strictEqual(fcell.text({ fgrp: 2, fhead: false }), "↳ F2");

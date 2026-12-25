@@ -1,10 +1,7 @@
 # e2e_panel_shift: a side panel opens whole in one paint: no layout shift, nothing arrives later and moves the calculator or the tabs
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 # frames after the opening: the top of the elements that must not move, and whether the panel was painted
 WATCH = """(id) => new Promise(done => {
   const sel = {addloss: ['#calcin', '#al-tabs', '#sb-panel-adducts'], lists: ['#lst-q', '#lst-ctl'], qaqc: ['#sb-panel-qaqc > *'], stat: ['#sb-panel-stat > *']}[id];

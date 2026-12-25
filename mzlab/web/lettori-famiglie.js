@@ -17,7 +17,7 @@ const LETTORI_FAM = {
   bruker: { ext: [".uimf"], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep", "/acqu"], errori: [], soloModulo: [".uimf"] },
   agilent: { ext: [".d", ".ms"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [".ms"] },
   sciex: { ext: [".wiff", ".wiff.scan"], membri: [], errori: ["err.file.wiff", "err.file.wiffScanType"], soloModulo: [], sonda: true },
-  waters: { ext: [".raw"], membri: ["_func001.dat"], errori: [], soloModulo: [] },
+  waters: { ext: [".raw"], membri: ["/_func0"], errori: [], soloModulo: [] },
   shimadzu: { ext: [".qgd", ".lcd"], membri: [], errori: ["err.file.shimadzu"], soloModulo: [".qgd", ".lcd"] },
 };
 /** @type {any} */ (window).LETTORI_FAM = LETTORI_FAM;

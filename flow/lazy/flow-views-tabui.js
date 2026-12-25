@@ -28,12 +28,15 @@
   };
   const timed = (/** @type {any} */ j) => (j.rows || []).some((/** @type {any} */ r) => r.tmax_over_half_life);
 
+  /** whether a control shows the row; null = the control files end before it, so nobody knows @param {boolean | null} there @param {number} ratio */
+  const control = (there, ratio) => (there === null ? "not measured" : there ? `yes (×${fx(ratio, 2)})` : "no");
+
   /** tptab/1 → products table; the modification only for a table whose rows were interpreted, the maximum over the half-life only when the parent has one @param {any} j @returns {{head: string[], rows: string[][], ids: any[]}} */
   F.readTptab = j => ({
     head: ["Row", "ID", "m/z", "RT", "Status", "Kinship", "Explained by", ...(read(j) ? ["Modification"] : []), "Files detected", "Largest area", "Time of maximum", ...(timed(j) ? ["Maximum (parent half-lives)"] : []), "In time 0", "In blank or dark"],
     rows: (j.rows || []).map((/** @type {any} */ r) => [txt(r.row), txt(r.id), fx(r.mz, 4), fx(r.rt, 2), word(STATUS, r.status), word(KIN, r.kinship),
       r.via ? VIA.filter(([b]) => r.via & b).map(x => x[1]).join(", ") : "", ...(read(j) ? [change(r)] : []), txt(r.n_det), fx(r.max_area, 0), fx(r.tmax, 1), ...(timed(j) ? [F.halfLives(r.tmax_over_half_life)] : []),
-      r.in_t0 ? `yes (×${fx(r.t0_ratio, 2)})` : "no", r.in_blank ? `yes (×${fx(r.blank_ratio, 2)})` : "no"]),
+      control(r.in_t0, r.t0_ratio), control(r.in_blank, r.blank_ratio)]),
     ids: (j.rows || []).map((/** @type {any} */ r) => r.row),
   });
 

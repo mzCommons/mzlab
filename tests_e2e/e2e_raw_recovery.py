@@ -6,10 +6,7 @@
 import os, sys, tempfile, shutil, subprocess; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split())[:700]))
+step = steps = Steps()
 D = Path(tempfile.mkdtemp(prefix="rawrec_"))
 def synth(name, seed):
     subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", str(D / name), "--scans", "4000", "--peaks", "600",

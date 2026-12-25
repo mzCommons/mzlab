@@ -5,12 +5,7 @@ display options, grouped, with aria-labels), «remove contaminants» (Keller lis
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_spettro_hr.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = synth("spettrohr")
 r = Run(port=8863, wd="/tmp/wd_spettrohr")
 S1 = "(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='full');return E.panels.find(p=>p.type==='spec'&&p.link===c.id)})()"

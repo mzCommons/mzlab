@@ -23,10 +23,7 @@ CHECK = """() => { const d = document.documentElement, W = d.clientWidth, out = 
   const m = document.querySelector('#tools #np-method, #tools [data-i18n="bar.method"], #tools .ib[id*=ethod]'); return out; }"""
 METHOD = """() => { const b = [...document.querySelectorAll('#tools button')].find(x => /method/i.test(x.id + x.textContent)); if (!b) return 'no Method button';
   const r = b.getBoundingClientRect(); return r.right <= document.documentElement.clientWidth + 0.5 && r.left >= 0 ? '' : 'Method outside the window: ' + Math.round(r.left) + '-' + Math.round(r.right); }"""
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).replace("\n", " ")[:900]))
+step = steps = Steps()
 r = Run(port=8893, wd="/tmp/wd_app_narrow")
 try:
     with sync_playwright() as p:

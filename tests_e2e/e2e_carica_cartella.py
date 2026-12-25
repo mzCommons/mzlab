@@ -4,10 +4,7 @@ import sys, os, base64, tempfile; sys.path.insert(0, os.path.dirname(os.path.abs
 from pathlib import Path
 from lib import *
 import synth
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = Path(tempfile.mkdtemp(prefix="cartgo_e2e_")); synth.write_full(D / "a.mzML", 5, seed=1); synth.write_full(D / "b.mzML", 15, seed=3)
 A = base64.b64encode((D / "a.mzML").read_bytes()).decode(); B = base64.b64encode((D / "b.mzML").read_bytes()).decode()
 # Both custom browser contexts need the same first-visit guard as Run.page:

@@ -179,6 +179,7 @@ I18N.add("en", {
   "canali.manint.auto.few": "Show at least two files with the same ions to integrate them together",
   "canali.manint.log.h": "Peaks found per file",
   "canali.manint.log.line": "{f} · {c}: {n} at {rt} min",
+  "canali.manint.log.split": "; split at {rt} min as in the other files",
   "canali.manint.log.none": "{f} · {c}: no peak",
   "canali.manint.applied": "Integration applied to {n} files",
   "canali.manint.nm.tip": "Enter: name the group; Alt+Enter: this file only",

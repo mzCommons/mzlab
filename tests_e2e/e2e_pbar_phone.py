@@ -9,10 +9,7 @@ EX = ROOT / "mzlab" / "web" / "esempi"
 AXE = axe_path()
 if not AXE:
     print("FAIL axe-core not available (pip install axe-playwright-python)"); sys.exit(1)
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=9152, wd="/tmp/wd_pbar_phone")
 ORD = "tabPanels().filter(q=>q.el).sort(LAYOUT.ordine)"
 RUN = """() => axe.run(document.querySelector('#pbar'), {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})

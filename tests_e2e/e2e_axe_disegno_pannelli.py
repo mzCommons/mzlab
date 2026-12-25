@@ -6,10 +6,7 @@ from lib import *
 AXE = axe_path()
 if not AXE:
     print("SKIP axe-core not available (pip install axe-playwright-python)"); sys.exit(0)
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
+step = steps = Steps()
 r = Run(port=8933, wd="/tmp/wd_axe_dpan")
 CC = "axe.run('#sb-toggle', {runOnly: {type: 'rule', values: ['color-contrast']}}).then(r => r.violations.map(v => v.nodes.map(n => (n.any[0] || {}).message)))"
 try:

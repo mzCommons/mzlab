@@ -4,10 +4,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 A, B, C = "FullScan-5min.mzML", "FullScan-0min.mzML", "FullScan-30min.mzML"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split())[:400]))
+step = steps = Steps()
 TIC = "E.panels.find(q => q.type === 'chrom' && q.kind === 'tic')"
 SEEN = f"(() => {{ const p = {TIC}, s = p?._a?.sr?.[0]; return p ? [!!p.ticbg?.on, E.files[parseInt(p.ticbg?.blank)]?.file ?? null, p.ints[0]?.area ?? null, s ? Math.max(...s.y) : null] : null; }})()"
 def until(pg, want, what):

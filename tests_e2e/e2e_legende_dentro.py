@@ -2,10 +2,7 @@
 # covers: mzlab/web/legende.js, mzlab/web/grafici.js
 import os, shutil, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 BOX = """() => { const q = stackOrder().find(x => x.type === 'chrom'); if (!q) return null; const c = q.cv.getBoundingClientRect(), g = 1;
   const plot = { l: c.left + M.l - g, r: c.right - M.r + g, t: c.top + M.t - g, b: c.bottom - M.b + g };
   const hd = q.el.querySelector('.hd').getBoundingClientRect();

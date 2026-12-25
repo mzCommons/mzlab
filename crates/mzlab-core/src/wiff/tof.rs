@@ -117,6 +117,7 @@ pub(super) fn read_block(
 }
 
 /// The SWATH windows of method `method`, `(lower, upper)` m/z in the order of the TOF MS/MS experiments (see `windows_of`).
+#[cfg(feature = "estesi")]
 pub(super) fn swath_windows(ole: &Ole, method: u32) -> Vec<(f64, f64)> {
     ole.read(&format!(
         "MethodSubtree/Method{method}/DeviceMethod0/SWATHMethod"
@@ -127,6 +128,7 @@ pub(super) fn swath_windows(ole: &Ole, method: u32) -> Vec<(f64, f64)> {
 
 /// The `SWATHMethod` stream of a device method: a u16 count at +38 and, from +40, one 20-byte entry per window (lower f64, upper f64, an f32).
 /// A method with no windows (every DDA method) gives none; an entry that is not a window is left out.
+#[cfg(any(test, feature = "estesi"))]
 fn windows_of(d: &[u8]) -> Vec<(f64, f64)> {
     let n = d
         .get(38..40)

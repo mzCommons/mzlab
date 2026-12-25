@@ -1,6 +1,6 @@
 """Two DDA files on screen: a scan chosen in a list of one file is opened from that file, also when the Full Scan shows the other one or the file is not ticked.
 The scan numbers of two files are alike, so a wrong file gives a scan, not an error. Invented data (tools/dati_sintetici.py)."""
-# covers: mzlab/web/dda.js, mzlab/web/msn-elenco.js
+# covers: mzlab/web/lista-file.js, mzlab/web/lista-file-menu.js, mzlab/web/dda-marcatori.js, mzlab/web/dda.js, mzlab/web/msn-elenco.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
@@ -23,6 +23,24 @@ try:
     with sync_playwright() as p:
         pg = r.page(p); load(pg, [D / A, D / B], 6000, 2)
         pg.evaluate("setVisOf(E.files, true)"); wait_for_js(pg, "E.panels.some(q => q.type === 'spec' && q.duo != null && q._a)", 60000); ready(pg)
+        def alone():
+            # each file shown alone fills the MS2 panel by itself, as the first one does: the scan of its tallest ion fragmented nearby
+            for name in (A, B, A):
+                pg.evaluate("n => soloFile(E.files.find(f => f.file === n + '#MS1'))", name); ready(pg)
+                try: wait_for_js(pg, f"(n => {{ const [a, b, sid] = ({SEEN})(); return a === n && b === n && sid != null; }})('{name}')", 15000)
+                except Exception: raise AssertionError(f"{name}: {pg.evaluate(SEEN)}")
+        step("a file shown alone opens an MS2 of its own", alone)
+        def whole():
+            # both parts of a file are shown or hidden together, by the arrows of the bar and by the chooser of a graph header. Of two files on screen only one, the last ticked, keeps its MS2 part (esperimenti.js `unici`)
+            vis = "E.files.filter(f => f.vis).map(f => f.file)"; both = lambda *n: [x + part for x in n for part in ("#MS1", "#MS2")]
+            pg.evaluate("n => soloFile(E.files.find(f => f.file === n + '#MS1'))", A); ready(pg); assert pg.evaluate(vis) == both(A)
+            for button, name in (("#fnext", B), ("#fprev", A)): pg.click(button); ready(pg); assert pg.evaluate(vis) == both(name), (button, pg.evaluate(vis))
+            pg.evaluate("fileMenu(E.panels[0].el.querySelector('.hd button'))"); names = pg.locator("#fpop .fn"); boxes = pg.locator("#fpop input"); assert names.count() == 2
+            for act, want in ((lambda: names.nth(1).click(), both(B)), (lambda: boxes.nth(0).check(), both(A) + [B + "#MS1"]), (lambda: boxes.nth(1).uncheck(), both(A)),
+                              (lambda: pg.click("#fpop [data-all='0']"), []), (lambda: pg.click("#fpop [data-all='1']"), both(A) + [B + "#MS1"])):
+                act(); ready(pg); assert pg.evaluate(vis) == want, (pg.evaluate(vis), want)
+            pg.keyboard.press("Escape"); pg.evaluate("setVisOf(E.files, true)"); ready(pg)
+        step("the two parts of a file are shown and hidden together", whole)
         def precursors():
             full_on(pg, B); pg.evaluate("DDA.openList()"); wait_for_js(pg, "!!document.querySelector('#ddatb tr[data-r]')")
             named = pg.evaluate("n => document.querySelector('#bigdlg').innerText.includes(n.replace('.mzML', ''))", A)

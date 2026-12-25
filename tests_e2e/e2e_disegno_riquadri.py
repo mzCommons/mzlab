@@ -4,10 +4,7 @@ Folds survive reload, including <details>. Check tooltips and hidden description
 hiding the sidebar, and restoring the labels card after the Draw tour."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 STATE = """[...document.querySelectorAll('#v-draw aside .card:not([hidden]):not(#quick-card)')].map(c => [c.id, c.tagName === 'DETAILS' ? c.open
   : c.querySelector('.rq-tg').getAttribute('aria-expanded') === 'true', c.getBoundingClientRect().height])"""

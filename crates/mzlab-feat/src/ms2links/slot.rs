@@ -1,5 +1,5 @@
 //! The MS2 of one row as the feature view shows it: `feature-slots/1` (`slots`) and `row/2` (`row`) read an `ms2links/1` given beside the table and list,
-//! per link, the file and the SHA-256 of its index, CE, polarity, precursor, apex RT, scan count, the N-rule parity and who made it (auto or user).
+//! per link, the file and the SHA-256 of its source, CE, polarity, precursor, apex RT, scan count, the N-rule parity and who made it (auto or user).
 //! Without that input the bytes are those of before. A links file of another table (a row id it lacks, another m/z) is `err.ms2links.table`, never ignored.
 
 use mzlab_core::error::{Error, Result};

@@ -294,8 +294,9 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     box.innerHTML = `<p class="sm muted">${I18N.t("lib.reading")}</p>`;
     try {
       const cat = T() ? await call("catalog", { cat: (await nativeJson("lib_catalog")).catalog }) : await call("catalog");
+      const news = JSON.stringify(cat.cat) !== JSON.stringify(avail?.cat);
       avail = { ...cat, cfg: T() ? await T().invoke("lib_get_config") : null };      // set in one step: a refresh in between must not copy a missing cfg
-      renderAvail();
+      renderAvail(); if (news) refresh();      // the rows of the installed packages say what the catalogue says, and the list may have come before it
     } catch (e_) {
       const e = /** @type {Lanciato} */ (e_); 
       await loadLinks([]); const links = webLinks.map(linkRow);

@@ -8,10 +8,7 @@ Run from the repo root: python3 tests_e2e/e2e_tablet_controls.py"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
+step = steps = Steps()
 SKIP_TOUR = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');sessionStorage.setItem('mzlab.coiReload','1');}catch(_){}"
 # visible text fields and lists whose text is under 16 px: [name, size]
 SMALL = """() => [...document.querySelectorAll('input,select,textarea')].filter(e => !/^(checkbox|radio|range|color|file|button|submit|reset|image|hidden)$/.test(e.type)
