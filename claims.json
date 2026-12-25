@@ -44,6 +44,7 @@
   },
   "QUANTIFIER-NAME": {
     "branch": "claude/quantifier-name",
+    "checkout": "7bb35b732b5946edbb901197f20d9099",
     "created": 1798214459,
     "expires": 1798221659,
     "lease": 7200,
