@@ -11,5 +11,27 @@
       "tools/library.py"
     ],
     "seen": 1798223143
+  },
+  "OPEN-BY-CONTENT": {
+    "branch": "claude/open-by-content-1798221959",
+    "created": 1798223607,
+    "expires": 1798238007,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/e2e_shim.py",
+      "crates/mzlab-lettori/src/lib.rs",
+      "crates/mzlab-lettori/src/renamed.rs",
+      "crates/mzlab-lettori/tests/text_copy.rs",
+      "docs/agenti/extending.md",
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/upload-helpers.js",
+      "tests/test_clash_rename.py",
+      "tests_e2e/e2e_lettori_modulo.py",
+      "tools/tipi/manuale.d.ts"
+    ],
+    "seen": 1798223607
   }
 }
