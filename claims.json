@@ -134,6 +134,7 @@
   },
   "NAME-SERIES-CONC": {
     "branch": "claude/quant-name-index",
+    "checkout": "73138d0a05bf473889230b0a62acf1ad",
     "created": 1798172097,
     "expires": 1798200897,
     "lease": 28800,
