@@ -1,4 +1,16 @@
 {
+  "DRAW-PASTE-PENDING": {
+    "branch": "claude/draw-paste-pending",
+    "created": 1798225811,
+    "expires": 1798229411,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/disegno-appunti.js",
+      "tests_e2e/e2e_disegno_taglia_incolla.py"
+    ],
+    "seen": 1798225811
+  },
   "FLOW-SIZE-ONCE": {
     "branch": "claude/container-size-once",
     "checkout": "941a0406585f456cb5fa1948b6fab83d",
