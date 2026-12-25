@@ -296,3 +296,16 @@ fn a_name_that_starts_like_a_formula_is_found_in_the_table() {
     assert_eq!(a.csv(), b.csv());
     assert_eq!(b.rows[0].previous.as_deref(), Some("-S1.mzML"));
 }
+
+/// A spreadsheet of many countries saves `;` between the cells and a comma in the areas.
+#[test]
+fn areas_with_a_decimal_comma_are_read() {
+    let s = from_json(read("samples.json").as_bytes()).unwrap();
+    let plain = read("areas.csv").replacen("3000", "3000.5", 1);
+    assert!(plain.contains("3000.5"));
+    let saved = plain.replace(',', ";").replace("3000.5", "3000,5");
+    assert_eq!(
+        carryover(&s, &plain, None).unwrap().csv(),
+        carryover(&s, &saved, None).unwrap().csv()
+    );
+}

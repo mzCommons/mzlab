@@ -310,3 +310,27 @@ fn the_msn_json_outputs_hold_no_italian_word() {
     assert_english("msn rules sum", &sum.stdout);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// A file whose scans carry no path of precursors has no graph: the error says it, the library stays without an entry of nothing.
+#[test]
+fn a_file_without_the_path_of_its_scans_is_an_error_not_an_empty_graph() {
+    let dir = std::env::temp_dir().join(format!("mzlab_cli_msn_nopath_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let text = std::fs::read_to_string(msn()).unwrap();
+    let (file, lib) = (dir.join("plain.mzML"), dir.join("lib.json"));
+    // the same length: the offsets of the index stay
+    std::fs::write(&file, text.replace("@cid", "#cid").replace("@hcd", "#hcd")).unwrap();
+    let (f, l) = (file.display().to_string(), lib.display().to_string());
+    let ion = "C14H15N3O5+";
+    for a in [
+        &["msn", "graph", &f][..],
+        &["msn", "graph", &f, "--summary"],
+        &["msn", "lib", "add", &l, &f, "--id", "x", "--formula", ion],
+    ] {
+        let o = run(a);
+        assert_eq!(o.code, 1, "{a:?}: {}", o.stderr);
+        assert!(o.stderr.contains("err.tree.noPath"), "{a:?}: {}", o.stderr);
+    }
+    assert!(!lib.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}

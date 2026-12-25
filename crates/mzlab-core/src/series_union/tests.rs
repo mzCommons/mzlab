@@ -293,3 +293,16 @@ fn origin_cells_with_a_comma_are_quoted_and_a_bad_value_is_refused() {
     let e = super::route(&request(&t, r#"{"origin":"maybe"}"#)).unwrap_err();
     assert_eq!(e.key, "err.union.param");
 }
+
+#[test]
+fn a_table_with_decimal_commas_gives_the_same_union() {
+    let saved = |t: String| t.replace(',', ";").replace('.', ",") + ";;;;;;\n";
+    let made = |f: &dyn Fn(String) -> String| {
+        let t = [
+            ("a", f(table(3, 1, 500.25, 0.0))),
+            ("b", f(table(3, 1, 700.75, 0.05))),
+        ];
+        crate::jsonb::write(&run(&t, "{}"))
+    };
+    assert_eq!(made(&|t| t), made(&saved));
+}

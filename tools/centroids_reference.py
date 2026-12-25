@@ -134,7 +134,7 @@ def estimate(scans, fallback_w):
     p = P(mode, unit, step, max(fallback_w, 3.0 * step), 3.0, vmax, True)
     widths = widths_at(scans, p)
     if len(widths) < 32 and mode == CONTINUOUS:
-        wanted = 8 if len(widths) < 8 else 8 * len(widths)
+        wanted = 8 if len(widths) < 8 else 4 * len(widths)
         for points in (8.0, 24.0, 64.0):
             q = P(mode, unit, step, points * step, 3.0, vmax, True)
             if q.w >= p.w:
@@ -148,7 +148,7 @@ def estimate(scans, fallback_w):
     peaks = len(widths) if len(widths) >= 8 else 0
     if peaks:
         p.w = max(median_w(widths), 3.0 * step)
-    p.area = not p.hr()
+    p.area = mode == COUNTS or (p.w > 0.25 and not p.hr())
     if peaks and p.hr():
         p.wm = width_model(widths)
     return p, reg, peaks
