@@ -1,6 +1,7 @@
 {
   "TRACE-DAMAGE-TOLD": {
     "branch": "claude/damaged-traces-told",
+    "checkout": "a1d722e9c5984fd2aa946db73cb786dc",
     "created": 1798192759,
     "expires": 1798207159,
     "lease": 14400,
