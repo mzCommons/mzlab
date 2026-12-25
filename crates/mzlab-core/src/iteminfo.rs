@@ -6,50 +6,15 @@ use crate::error::Result;
 use crate::idxread::{Index, ReadAt, Scan};
 use crate::json::{round, Out};
 
+mod facts;
 mod parts;
 mod whole;
-pub(crate) use parts::{label_of, shift_of};
-pub(crate) use whole::Whole;
+pub(crate) use facts::{add_mrm, facts_with};
+pub use facts::{facts_from, Analog, Facts};
 use parts::shifts;
 pub use parts::{file_parts, matches, part_label, Part};
-
-/// What only the mzML header / chromatogram list say.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Facts {
-    pub instrument: String,
-    pub n_chromatograms: i64,
-    pub srm: usize,
-    pub pda: bool,
-    /// (first, last time, points) of the PDA trace; `None` without a PDA.
-    pub pda_rt: Option<(f64, f64, i64)>,
-    /// "positive" | "negative" | "mixed" | "unknown", read from the header (used when a file has no scans).
-    pub header_polarity: String,
-    /// (min, max) retention time over the SRM chromatograms.
-    pub srm_rt: Option<(f64, f64)>,
-    /// The same of each SRM chromatogram, in the order of the file (a scheduled transition covers only its window); `None` for an empty one.
-    pub srm_windows: Vec<Option<(f64, f64)>>,
-    /// The non-MS traces that are not the PDA (pressure, flow...): chromatogram index, kind, id, unit, first and last time, points.
-    pub analog: Vec<Analog>,
-    /// Number of non-MS / additional PDA channels dropped because decoding failed.
-    pub analog_skipped: usize,
-    /// The `.raw` method the file carries (`method/1` in the `<run>` of a converted `.raw`) has an LC part (`None`: no `.raw` method).
-    pub lc: Option<bool>,
-    /// The unit (`k0`, `ms` or ``) of the ion mobility arrays of the first spectrum, when it has any (`Mzml::mobility_kind`).
-    pub ims: Option<&'static str>,
-    /// The header names an electron ionisation source (`ei.rs`).
-    pub ei: bool,
-}
-
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Analog {
-    pub i: i64,
-    pub kind: String,
-    pub id: String,
-    pub unit: String,
-    pub t0: f64,
-    pub t1: f64,
-    pub n: i64,
-}
+pub(crate) use parts::{label_of, shift_of};
+pub(crate) use whole::Whole;
 
 /// The sample-table fields of an item (they come from the session, not from the file).
 #[derive(Debug, Clone, Default)]
@@ -167,13 +132,13 @@ fn mass_profile(scans: &[&Scan]) -> Profile {
     low(an)
 }
 
-/// True when the scans of the survey (`survey`) or of the product ions are read as high resolution (`Item.profile(level)["hr"]`).
 /// The analyzer `Item.profile(level)["an"]` of the survey or of the product-ion scans (the most frequent one, `?` when unknown).
 pub fn group_an(scans: &[Scan], survey: bool) -> String {
     let g: Vec<&Scan> = scans.iter().filter(|s| (s.level == 1) == survey).collect();
     mass_profile(&g).an
 }
 
+/// True when the scans of the survey (`survey`) or of the product ions are read as high resolution (`Item.profile(level)["hr"]`).
 pub fn group_is_hr(scans: &[Scan], survey: bool) -> bool {
     let g: Vec<&Scan> = scans.iter().filter(|s| (s.level == 1) == survey).collect();
     mass_profile(&g).hr
@@ -333,14 +298,21 @@ type Ranges = (Option<u8>, Option<(f64, f64)>, Option<(f64, f64)>);
 fn ranges<R: ReadAt>(idx: &mut Index<R>, part: Option<&Part>) -> Result<Ranges> {
     let has1 = idx.scans.iter().any(|s| matches(s, part) && s.level == 1);
     // the MSn level the page shows: MS2 when the file has it, else the first deeper level (an MS3-only file has no MS2 scans)
-    let msn_level = idx.scans.iter().filter(|s| matches(s, part) && s.level >= 2).map(|s| s.level).min();
+    let msn_level = idx
+        .scans
+        .iter()
+        .filter(|s| matches(s, part) && s.level >= 2)
+        .map(|s| s.level)
+        .min();
     let pol = part.and_then(|p| p.pol).filter(|p| *p == 1 || *p == -1);
     let mut ranges = [None, None];
-    for (i, (level, present)) in [(1u8, has1), (msn_level.unwrap_or(2), msn_level.is_some())].into_iter().enumerate() {
-        if present
-            && let Some(si) = idx.section_of(level, pol) {
-                ranges[i] = idx.mz_range(si)?;
-            }
+    for (i, (level, present)) in [(1u8, has1), (msn_level.unwrap_or(2), msn_level.is_some())]
+        .into_iter()
+        .enumerate()
+    {
+        if present && let Some(si) = idx.section_of(level, pol) {
+            ranges[i] = idx.mz_range(si)?;
+        }
     }
     Ok((msn_level, ranges[0], ranges[1]))
 }
@@ -362,10 +334,17 @@ fn write_events(o: &mut Out, ms2: &[&Scan], untimed: bool) {
 /// The first and last time of the scans of an item and their polarity; without scans, those of its chromatograms.
 fn span(sc: &[&Scan], facts: &Facts) -> (f64, f64, String) {
     if sc.is_empty() {
-        let (a, b) = facts.srm_rt.or_else(|| crate::itemroutes::chrom_rt(facts)).unwrap_or((0.0, 0.0));
+        let (a, b) = facts
+            .srm_rt
+            .or_else(|| crate::itemroutes::chrom_rt(facts))
+            .unwrap_or((0.0, 0.0));
         return (a, b, facts.header_polarity.clone());
     }
-    let (rt_min, rt_max) = sc.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), s| (a.min(s.rt), b.max(s.rt)));
+    let (rt_min, rt_max) = sc
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), s| {
+            (a.min(s.rt), b.max(s.rt))
+        });
     let mut pols: Vec<i8> = sc.iter().map(|s| s.polarity).filter(|p| *p != 0).collect();
     crate::sortc::slice_ord(&mut pols);
     pols.dedup();
@@ -402,7 +381,12 @@ fn signal(sc: &[&Scan]) -> &'static str {
 /// The maker's names of the experiment (EMS, Q1 MS, Full ms2...): of the level the kind is about, none for MRM.
 fn write_names(o: &mut Out, kind: &str, sc: &[&Scan]) {
     let surveys_only = sc.iter().all(|s| s.level == 1);
-    let (lo, hi) = match kind { "full" => (1, 1), "infusion" if surveys_only => (1, 1), "mrm" | "pda" | "analog" | "empty" => (1, 0), _ => (2, u8::MAX) };
+    let (lo, hi) = match kind {
+        "full" => (1, 1),
+        "infusion" if surveys_only => (1, 1),
+        "mrm" | "pda" | "analog" | "empty" => (1, 0),
+        _ => (2, u8::MAX),
+    };
     let named = crate::scanname::names(sc.iter().copied().filter(|s| (lo..=hi).contains(&s.level)));
     for (i, n) in named.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(n);
@@ -420,6 +404,22 @@ pub fn item_info<R: ReadAt>(
     item_of(idx, facts, meta, part, &whole)
 }
 
+/// The retention times and the m/z ranges of the survey (`r1`) and of the product ions (`r2`).
+fn write_axes(o: &mut Out, rt: (f64, f64), r1: Option<(f64, f64)>, r2: Option<(f64, f64)>) {
+    o.raw(",\"rt_min\":")
+        .num(rt.0)
+        .raw(",\"rt_max\":")
+        .num(rt.1);
+    o.raw(",\"mz_min\":")
+        .opt(r1.map(|r| r.0))
+        .raw(",\"mz_max\":")
+        .opt(r1.map(|r| r.1))
+        .raw(",\"mz2_min\":")
+        .opt(r2.map(|r| r.0))
+        .raw(",\"mz2_max\":")
+        .opt(r2.map(|r| r.1));
+}
+
 /// `item_info` of a file whose `Whole` is known: the parts of a mixed file share one.
 pub(crate) fn item_of<R: ReadAt>(
     idx: &mut Index<R>,
@@ -433,7 +433,9 @@ pub(crate) fn item_of<R: ReadAt>(
     let ms2: Vec<&Scan> = sc.iter().copied().filter(|s| s.level >= 2).collect();
     let (mut rt_min, mut rt_max, polarity) = span(&sc, facts);
     let precs = crate::acquisition::distinct(
-        ms2.iter().filter_map(|s| s.precursor.filter(|p| *p != 0.0)).map(|p| round(p, 1)),
+        ms2.iter()
+            .filter_map(|s| s.precursor.filter(|p| *p != 0.0))
+            .map(|p| round(p, 1)),
     );
     let kind = match part {
         Some(p) => match p.mode {
@@ -456,18 +458,7 @@ pub(crate) fn item_of<R: ReadAt>(
         o.raw(",\"no_times\":true");
         (rt_min, rt_max) = (f64::NAN, f64::NAN);
     }
-    o.raw(",\"rt_min\":")
-        .num(rt_min)
-        .raw(",\"rt_max\":")
-        .num(rt_max);
-    o.raw(",\"mz_min\":")
-        .opt(r1.map(|r| r.0))
-        .raw(",\"mz_max\":")
-        .opt(r1.map(|r| r.1))
-        .raw(",\"mz2_min\":")
-        .opt(r2.map(|r| r.0))
-        .raw(",\"mz2_max\":")
-        .opt(r2.map(|r| r.1));
+    write_axes(&mut o, (rt_min, rt_max), r1, r2);
     write_polarity(&mut o, &polarity, &sc);
     o.raw(",\"precursors\":")
         .floats(&precs)
@@ -501,119 +492,6 @@ pub(crate) fn item_of<R: ReadAt>(
     }
     o.raw("}");
     Ok(o.0)
-}
-
-/// The `Facts` of a file, read from its mzML: instrument, chromatograms (SRM, PDA, analog traces). `need_mrm` also reads what a file without
-/// scans needs (the polarity of the header and the retention-time range of the SRM chromatograms): it can mean reading a whole small file.
-pub fn facts_from<M: ReadAt>(
-    m: &mut crate::mzmlhead::Mzml<M>,
-    scans_end: u64,
-    n_chromatograms: i64,
-    need_mrm: bool,
-) -> Result<Facts> {
-    let chroms = m.chromatograms(scans_end)?;
-    facts_with(m, &chroms, scans_end, n_chromatograms, need_mrm)
-}
-
-/// `facts_from` over the chromatogram list already read.
-pub(crate) fn facts_with<M: ReadAt>(
-    m: &mut crate::mzmlhead::Mzml<M>,
-    chroms: &[crate::mzmlhead::Chrom],
-    scans_end: u64,
-    n_chromatograms: i64,
-    need_mrm: bool,
-) -> Result<Facts> {
-    use crate::json::round;
-    let head = m.metadata()?;
-    let mut f = Facts {
-        ei: crate::ei::in_components(&head.components),
-        instrument: head.instrument,
-        n_chromatograms,
-        srm: chroms.iter().filter(|c| c.kind == "srm").count(),
-        pda: chroms.iter().any(|c| c.kind == "pda"),
-        ..Default::default()
-    };
-    if let Some(c) = chroms.iter().find(|c| c.kind == "pda") {
-        let mut t = Vec::new();
-        m.chromatograms_times(&[c], |x| t = x)?;
-        if let Some((a, b)) = crate::itemroutes::rt_bounds(&t) {
-            f.pda_rt = Some((round(a, 4), round(b, 4), t.len() as i64));
-        }
-    }
-    let first_pda = chroms.iter().find(|c| c.kind == "pda").map(|c| c.index);
-    for c in chroms
-        .iter()
-        .filter(|c| matches!(c.kind.as_str(), "pressure" | "analog") || (c.kind == "pda" && Some(c.index) != first_pda))
-    {
-        let (t, _) = match m.chromatogram(c) {
-            Ok(p) => p,
-            Err(e) if crate::readers::damages_one(&e) => {
-                f.analog_skipped += 1;
-                continue;
-            }
-            Err(e) => return Err(e),
-        };
-        if let Some((a, b)) = crate::itemroutes::rt_bounds(&t) {
-            f.analog.push(Analog {
-                i: c.index as i64,
-                kind: c.kind.clone(),
-                id: c.id.clone(),
-                unit: m.chromatogram_unit(c)?,
-                t0: round(a, 4),
-                t1: round(b, 4),
-                n: t.len() as i64,
-            });
-        }
-    }
-    f.lc = crate::infusion::raw_lc(m)?;
-    f.ims = crate::mzmlhead::mobility_kind(m)?;
-    // a file read as it is has no mzML text for its arrays: its first scan says it
-    #[cfg(feature = "mobility")]
-    if let Some((l, c)) = m.r.reader()
-        && matches!(l.format().id(), "mzpeak" | "mzml-numpress" | "mzmlb" | "bruker-tdf" | "agilent-d" | "uimf")
-    {
-        f.ims = crate::source::point_mobility(l, c).unwrap_or(None);
-    }
-    if need_mrm {
-        add_mrm(m, chroms, scans_end, &mut f)?;
-    }
-    Ok(f)
-}
-
-/// The part of `facts_from` that `need_mrm` asks for.
-pub(crate) fn add_mrm<M: ReadAt>(
-    m: &mut crate::mzmlhead::Mzml<M>,
-    chroms: &[crate::mzmlhead::Chrom],
-    scans_end: u64,
-    f: &mut Facts,
-) -> Result<()> {
-    // The header polarity and the RT range of the SRM traces matter only for a file without scans or with SRM parts: reading a whole file (up to 256 MB) for them is
-    // refused as `error.memoryBudget` for a big profile file (HRMS), and a file with scans and no SRM never shows them.
-    if scans_end == 0 || f.srm > 0 {
-        f.header_polarity = m.header_polarity()?;
-        let (mut lo, mut hi): (Option<f64>, Option<f64>) = (None, None);
-        let srm: Vec<_> = chroms.iter().filter(|c| c.kind == "srm").collect();
-        m.chromatograms_times(&srm, |t| {
-            if t.is_empty() {
-                f.srm_windows.push(None);
-            } else {
-                // Ascending times (the norm) make the ends the extremes; anything else (descending, NaN) keeps the fold.
-                let (a, b) = if t.windows(2).all(|w| w[0] <= w[1]) {
-                    (t[0], t[t.len() - 1])
-                } else {
-                    (
-                        t.iter().copied().fold(f64::INFINITY, f64::min),
-                        t.iter().copied().fold(f64::NEG_INFINITY, f64::max),
-                    )
-                };
-                f.srm_windows.push(Some((a, b)));
-                lo = Some(lo.map_or(a, |x| x.min(a)));
-                hi = Some(hi.map_or(b, |x| x.max(b)));
-            }
-        })?;
-        f.srm_rt = lo.zip(hi);
-    }
-    Ok(())
 }
 
 #[cfg(test)]
