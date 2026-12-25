@@ -6,4 +6,4 @@ wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 405504
 misura = 396021
-nota = "with the IT-TOF reader 396,021 B locally; the profile scans of a single quadrupole (#6423, 24 Dec 2026) 398,989 -> 404,799 B locally, cap 385,024 -> 405,504"
+nota = "with the IT-TOF reader 396,021 B locally; the profile scans of a single quadrupole (#6423, 24 Dec 2026) 398,989 -> 404,677 B locally, cap 385,024 -> 405,504; ranks by bisection, a std sort of u64 costs 3,991 B more"
