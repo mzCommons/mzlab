@@ -38,6 +38,7 @@
   },
   "CLEANUP-TESTS-DOUBLE": {
     "branch": "claude/project-thread-05bikr",
+    "checkout": "87f82165f41e4f1ba9ff465e3d1e0e9d",
     "created": 1798201787,
     "expires": 1798230587,
     "lease": 28800,
