@@ -410,6 +410,7 @@
   },
   "TP-FORMULA-VIEW": {
     "branch": "claude/flow-tp-group-view",
+    "checkout": "710fb81eeff04b6db943fbe870af0770",
     "created": 1798191431,
     "expires": 1798213031,
     "lease": 21600,
