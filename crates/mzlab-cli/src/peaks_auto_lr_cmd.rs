@@ -5,7 +5,7 @@ use mzlab_core::area_unit::{lr_auto_json_gated_in, AreaUnit};
 use mzlab_core::peakq_lrauto::{lr_auto_integrate, LrAutoParams, Split};
 use mzlab_core::shape_gates::ShapeGates;
 
-use crate::peaks_edges_cmd::trace;
+use crate::peaks_edges_cmd::trace_table::{finite, trace};
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli peak auto-lr: every peak of a low-resolution trace (SIM, MRM), found on a smoothed copy and integrated on the raw points, as JSON.
@@ -43,7 +43,7 @@ fn set(
         Some(false) => return Err(format!("err.peak.shapeGate name={name} value={v}")),
         None => {}
     }
-    let n: f64 = v.parse().map_err(|_| format!("{name} needs a number"))?;
+    let n = finite(v).ok_or_else(|| format!("{name} needs a number"))?;
     if n.is_nan() || n < 0.0 {
         return Err(format!("{name} must not be negative"));
     }
@@ -74,7 +74,7 @@ fn set(
 }
 
 fn num(v: Option<String>, flag: &str) -> Result<f64, String> {
-    v.and_then(|s| s.parse::<f64>().ok())
+    v.and_then(|s| finite(&s))
         .ok_or_else(|| format!("{flag} needs a number"))
 }
 

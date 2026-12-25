@@ -109,8 +109,11 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
 }
 
 fn read(path: &std::path::Path) -> Result<Vec<u8>> {
-    std::fs::read(path)
-        .map_err(|e| Error::new("err.flow.io").with("detail", format!("{}: {e}", path.display())))
+    std::fs::read(path).map_err(|e| unread(path, &e))
+}
+
+fn unread(path: &std::path::Path, e: &std::io::Error) -> Error {
+    Error::new("err.flow.io").with("detail", format!("{}: {e}", path.display()))
 }
 
 const COLUMNS: [&str; 17] = [
@@ -170,6 +173,10 @@ fn to_csv(doc: &str) -> Result<String> {
 fn answer(j: &Job) -> Result<String> {
     let bytes = read(&j.table)?;
     let samples = j.samples.as_deref().map(read).transpose()?;
+    // an index is read only where the noise of a row is needed: a missing one is said also where it is not
+    for path in &j.index {
+        std::fs::File::open(path).map_err(|e| unread(path, &e))?;
+    }
     let name = j
         .table
         .file_name()
@@ -181,9 +188,7 @@ fn answer(j: &Job) -> Result<String> {
         .map(|x| x.to_string_lossy().into_owned())
         .collect();
     let mut open = |k: usize| -> Result<(Box<dyn mzlab_core::idxread::ReadAt>, u64)> {
-        let f = std::fs::File::open(&j.index[k]).map_err(|e| {
-            Error::new("err.flow.io").with("detail", format!("{}: {e}", j.index[k].display()))
-        })?;
+        let f = std::fs::File::open(&j.index[k]).map_err(|e| unread(&j.index[k], &e))?;
         let size = f
             .metadata()
             .map_err(|e| Error::new("error.io").with("detail", e.to_string()))?

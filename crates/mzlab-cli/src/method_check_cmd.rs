@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Out};
 use mzlab_core::labmethods::Lab;
-use mzlab_core::methodcheck::{check_against, write_rows};
+use mzlab_core::methodcheck::{check_against, write_rows, Row};
 
 use crate::Outcome;
 
@@ -21,10 +21,25 @@ usage: mzlab-cli method check METHOD FILE [--sample ID] [--json] [--out PATH]
   --out PATH  write there instead of the standard output
 
 checks[]: one per item of the file ({item, kind, differences, rows[]}); a row is {what, method, data, status} with status ok, diff or na (not comparable);
-what, method and data are plain text or a message {key, params}. status: match (no row differs), differs (at least one does).
+what, method and data are plain text or a message {key, params}. status: match (rows were compared and none differs), differs (at least one does),
+not_compared (no row has both sides: every row is na, or there is none).
 A .m folder holds no acquisition settings, so the rows are its name against the method file the run records and, when they are the same name, each compound's ions against the SIM ions or the mass range of the run; with another name one row says `na`.
 A difference is not an error: the rows are written (with --json and exit 1 they are the `report` of an error/1) and the exit code is 1. A method that cannot be read stops with exit 4.
-exit codes: 0 match, 1 differs, 2 usage, 4 method or file unreadable, 5 a sample id the file does not have, 6 output not written";
+exit codes: 0 match or not_compared, 1 differs, 2 usage, 4 method or file unreadable, 5 a sample id the file does not have, 6 output not written";
+
+/// Whether the row compares something: both sides have a value.
+fn compared(r: &Row) -> bool {
+    r.status != "na"
+}
+
+/// The `status` of the document: `n` rows differ, `any` row was compared. No row to compare is never a match.
+fn verdict(n: usize, any: bool) -> &'static str {
+    match (n, any) {
+        (0, false) => "not_compared",
+        (0, true) => "match",
+        _ => "differs",
+    }
+}
 
 type Parsed = (PathBuf, PathBuf, Option<u32>, Option<PathBuf>);
 
@@ -112,7 +127,7 @@ fn check_folder(
     o.raw("}],\"differences\":")
         .int(n as i64)
         .raw(",\"status\":")
-        .str(if n == 0 { "match" } else { "differs" })
+        .str(verdict(n, rows.iter().any(compared)))
         .raw("}");
     Ok((o.0, n))
 }
@@ -142,7 +157,7 @@ fn check(method: &Path, file: &Path, sample: Option<u32>, tmp: &Path) -> Result<
         .raw(",\"file\":")
         .str(&s.name)
         .raw(",\"checks\":[");
-    let mut total = 0;
+    let (mut total, mut any) = (0, false);
     for (i, it) in items.iter().enumerate() {
         let name = json::parse(it.info.as_bytes())?
             .get("file")
@@ -154,6 +169,7 @@ fn check(method: &Path, file: &Path, sample: Option<u32>, tmp: &Path) -> Result<
         let rows = check_against(&v, m);
         let n = rows.iter().filter(|r| r.status == "diff").count();
         total += n;
+        any |= rows.iter().any(compared);
         o.raw(if i > 0 { "," } else { "" })
             .raw("{\"item\":")
             .str(&name)
@@ -168,7 +184,7 @@ fn check(method: &Path, file: &Path, sample: Option<u32>, tmp: &Path) -> Result<
     o.raw("],\"differences\":")
         .int(total as i64)
         .raw(",\"status\":")
-        .str(if total == 0 { "match" } else { "differs" })
+        .str(verdict(total, any))
         .raw("}");
     Ok((o.0, total))
 }

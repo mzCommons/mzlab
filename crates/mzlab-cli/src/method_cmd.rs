@@ -51,7 +51,7 @@ fn read(c: &Request, id: Option<u32>, tmp: &std::path::Path) -> Result<(String, 
 
 /// The stderr line that points `file items` and `sample list` at `file method` (the parameters of the tandem segments are not in their documents).
 pub(crate) fn hint_line(file: &str, more: &str) -> String {
-    format!("hint: precursor, collision energy (CE, CES), declustering potential and fill time of each segment: mzlab-cli file method {file}{more}\n")
+    format!("hint: precursor, collision energy (CE, CES), declustering potential and fill time of each segment: mzlab-cli file method {}{more}\n", crate::cmd::mcp::quote(file))
 }
 
 /// The warnings of a document as terminal lines (catalogue text with the numbers).

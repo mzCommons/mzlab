@@ -74,6 +74,51 @@ fn usage(key: &'static str) -> Error {
     Error::new(key)
 }
 
+/// The flags of each operation besides the common ones.
+fn own_flags(op: &str) -> &'static [&'static str] {
+    match op {
+        "list" => &["--rt", "--tol", "--ppm"],
+        "spectrum" => &[
+            "--precursor",
+            "--rt",
+            "--ce",
+            "--top",
+            "--bin",
+            "--tol",
+            "--ppm",
+        ],
+        "xic" => &[
+            "--precursor",
+            "--product",
+            "--rt",
+            "--da",
+            "--ion",
+            "--points",
+            "--set",
+            "--tol",
+            "--ppm",
+        ],
+        "checks" => &["--precursor", "--rt", "--formula", "--tol", "--ppm"],
+        _ => &["--product", "--loss", "--set", "--rt", "--tol", "--ppm"],
+    }
+}
+
+/// A flag that belongs to another operation is refused: it would change nothing.
+fn check_flags(op: &str, p: &Parsed) -> std::result::Result<(), String> {
+    let own = own_flags(op);
+    for op2 in ["spectrum", "xic", "checks", "find"] {
+        for f in own_flags(op2).iter().filter(|f| !own.contains(f)) {
+            if p.get(f).is_some() || p.flag(f) {
+                return Err(format!("{f} is for raw ms2 {op2}, not {op}"));
+            }
+        }
+    }
+    if op == "xic" && p.get("--rt").is_none() {
+        return Err("raw ms2 xic needs --rt A,B".into());
+    }
+    Ok(())
+}
+
 fn ask_of(op: &str, p: &Parsed) -> std::result::Result<Ms2Ask, Error> {
     let files: Vec<PathBuf> = p.pos.iter().map(PathBuf::from).collect();
     if files.is_empty() || (files.len() > 1 && op != "find") {
@@ -412,6 +457,9 @@ fn run_op(op: &str, args: Vec<String>) -> Outcome {
         Ok(None) => return Outcome::ok(format!("{MS2_HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
+    if let Err(e) = check_flags(op, &p) {
+        return Outcome::fail(&e);
+    }
     let a = match ask_of(op, &p) {
         Ok(a) => a,
         Err(e) => return Outcome::fail_error(&e),

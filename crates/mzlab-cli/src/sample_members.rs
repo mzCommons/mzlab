@@ -187,7 +187,7 @@ pub(crate) fn first_hint(f: &Path, command: &str) -> String {
             key: "note.sample.firstChoose",
             params: vec![
                 ("command", command.to_string()),
-                ("file", f.display().to_string()),
+                ("file", crate::cmd::mcp::quote(&f.display().to_string())),
                 ("count", count.to_string()),
             ],
         })

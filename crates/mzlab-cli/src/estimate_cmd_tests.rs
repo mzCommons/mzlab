@@ -283,6 +283,20 @@ fn usage_errors_carry_their_keys() {
         assert_eq!(o.code, 2);
         assert!(o.stderr.contains(key), "{key}: {}", o.stderr);
     }
+    // the settings of the search do nothing without it
+    for (flag, value) in [
+        ("--files", "2"),
+        ("--budget", "20s"),
+        ("--weights", "iso=2"),
+    ] {
+        let o = run(&[files[0].as_str(), flag, value]);
+        assert_eq!(o.code, 2);
+        assert!(
+            o.stderr.contains(&format!("{flag} goes with --optimize")),
+            "{}",
+            o.stderr
+        );
+    }
     let _ = std::fs::remove_dir_all(&d);
 }
 

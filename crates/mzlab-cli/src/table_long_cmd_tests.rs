@@ -36,3 +36,19 @@ fn the_command_writes_the_bytes_of_the_engine() {
     assert_eq!(run(&[doc]).0, 2);
     assert_eq!(run(&["/no/a.json", "--kind", "areas"]).0, 4);
 }
+
+#[test]
+fn a_file_that_is_not_an_attribution_is_named_with_the_way_to_make_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let f = dir.path().join("areas.csv");
+    std::fs::write(&f, "id,mz\n1,200.5\n").unwrap();
+    let args = ["table", "long", f.to_str().unwrap(), "--kind", "areas"];
+    let o = execute(&args.map(String::from));
+    assert_eq!(o.code, 3);
+    assert!(o.stderr.contains("areas.csv is not"), "{}", o.stderr);
+    assert!(
+        o.stderr.contains("hint: make it with `table attrib"),
+        "{}",
+        o.stderr
+    );
+}

@@ -1,11 +1,27 @@
 //! Look up an observed ion without changing the family or its quantitation.
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
-use mzlab_core::json::Out;
-use mzlab_feat::{famrecord::role_name, store::read_table_from, table::Aligned};
+use mzlab_core::json::{Out, Value};
+use mzlab_feat::famrecord::role_name;
+use mzlab_feat::recipe::is_unit_text;
+use mzlab_feat::store::read_table_from;
+use mzlab_feat::table::Aligned;
 
 const RT_WINDOW: f64 = 0.1;
 pub const DEFAULT_PPM: f64 = 5.0;
+/// The half window on a table of unit-resolution data, the one the Flow page searches with.
+const UNIT_DA: f64 = 0.5;
+
+/// The window (ppm of `mz`) of a search that names none: 5 ppm, or 0.5 Da on a table of unit-resolution data (its recipe says so).
+pub fn default_ppm<R: ReadAt>(reader: &mut R, size: u64, mz: f64) -> f64 {
+    let unit = read_table_from(reader, size)
+        .is_ok_and(|(_, meta)| (meta.get("recipe").and_then(Value::str)).is_some_and(is_unit_text));
+    if unit && mz > 0.0 {
+        UNIT_DA / mz * 1e6
+    } else {
+        DEFAULT_PPM
+    }
+}
 
 #[derive(Clone, Copy)]
 pub struct Query {

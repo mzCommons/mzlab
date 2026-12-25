@@ -31,7 +31,7 @@ fn arguments(via_app: bool, root: &str, share: &str) -> Vec<String> {
 }
 
 /// One shell word: as it is when it has only safe characters, else in single quotes (POSIX shells and PowerShell).
-pub(super) fn quote(s: &str) -> String {
+pub(crate) fn quote(s: &str) -> String {
     let safe = |c: char| c.is_ascii_alphanumeric() || "_./:=@%+-".contains(c);
     if !s.is_empty() && s.chars().all(safe) {
         s.to_string()
