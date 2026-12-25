@@ -17,14 +17,6 @@ const EXTS: [&str; 11] = [
     ".mzml", ".mzxml", ".wiff", ".scan", ".raw", ".dam", ".d", ".cdf", ".xml", ".txt", ".csv",
 ];
 
-/// Concentration units found in names -> `true` when known (the factor to mg/L lives in the page).
-fn known_unit(u: &str) -> bool {
-    matches!(
-        u,
-        "mgl" | "ppm" | "gl" | "ugl" | "ppb" | "ngml" | "ngl" | "ppt"
-    )
-}
-
 /// File name without a REAL extension: 'std_0.5ppm' keeps its decimals.
 fn stem(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
@@ -79,53 +71,64 @@ fn number_ends(s: &[char], i: usize, frac: &[char]) -> impl Iterator<Item = usiz
         .filter(|f| *f > d + 1);
     [with_fraction, (d > i).then_some(d)].into_iter().flatten()
 }
+/// The first of `number_ends`: the end of the longest number at `i`.
+#[inline(never)]
+fn number_end(s: &[char], i: usize) -> Option<usize> {
+    number_ends(s, i, &['.', ',', 'p']).next()
+}
+/// The number written in `s`: `p`, `,` and `_` (between two digits) are the decimal point.
+#[inline(never)]
 fn num(s: &[char]) -> f64 {
+    let dot = |c: &char| matches!(c, 'p' | ',' | '_');
     s.iter()
-        .map(|c| if *c == 'p' || *c == ',' { '.' } else { *c })
+        .map(|c| if dot(c) { '.' } else { *c })
         .collect::<String>()
         .parse()
         .unwrap_or(0.0)
 }
 
-/// `(ppm|ppb|ppt|[mun]?g[/_.\- ]?(?:m?l)(?:-1)?)` followed by `(?![a-z])`: the end of the first candidate that passes, with the text
-/// as `re.sub(r"[/_.\- ]|-1$", "", ...)` leaves it (the `-` always wins over `-1$`, so a unit written "mg/l-1" ends in "1" and is unknown).
-fn unit_at(s: &[char], i: usize) -> Option<(usize, String)> {
-    let clean = |a: usize, b: usize| {
-        s[a..b]
-            .iter()
-            .filter(|c| !matches!(**c, '/' | '_' | '.' | '-' | ' '))
-            .collect::<String>()
-    };
+/// `(ppm|ppb|ppt|[munp]?g[/_.\- ]?[mu]?l(?:-1)?)` followed by `(?![a-z])`: the end and the key, without separators and the final `-1`
+/// (`ngml`, `ugl`: a key of `UNITS_MGL` in `mzlab/project.py`; the factor to mg/L lives in the page, `ordine.js`).
+#[inline(never)]
+pub(crate) fn unit_at(s: &[char], i: usize) -> Option<(usize, String)> {
     for w in ["ppm", "ppb", "ppt"] {
         if starts(s, i, w) && not_lower(s, i + 3) {
             return Some((i + 3, w.to_string()));
         }
     }
-    let mut j = i;
-    if j < s.len() && matches!(s[j], 'm' | 'u' | 'n') {
-        j += 1;
-    }
-    if !(j < s.len() && s[j] == 'g') {
+    let at = |j: usize, set: &[char]| j < s.len() && set.contains(&s[j]);
+    let mut j = i + usize::from(at(i, &['m', 'u', 'n', 'p']));
+    if !at(j, &['g']) {
         return None;
     }
     j += 1;
-    if j < s.len() && matches!(s[j], '/' | '_' | '.' | '-' | ' ') {
+    let mut key: String = s[i..j].iter().collect();
+    j += usize::from(at(j, &['/', '_', '.', '-', ' ']));
+    if at(j, &['m', 'u']) {
+        key.push(s[j]);
         j += 1;
     }
-    if j < s.len() && s[j] == 'm' {
-        j += 1;
-    }
-    if !(j < s.len() && s[j] == 'l') {
+    if !at(j, &['l']) {
         return None;
     }
+    key.push('l');
     j += 1;
     if starts(s, j, "-1") && not_lower(s, j + 2) {
-        return Some((j + 2, clean(i, j + 2)));
+        return Some((j + 2, key));
     }
-    if not_lower(s, j) {
-        return Some((j, clean(i, j)));
+    not_lower(s, j).then_some((j, key))
+}
+
+/// `(?:ppq|%|[munpf]g|[munpf]?mol|[munpf]m(?![a-z]))`: a unit that is not converted to mg/L (`nM`, `ppq`, `mg/kg`, a mass alone).
+fn foreign_unit_at(s: &[char], i: usize) -> bool {
+    if ["ppq", "%", "mol"].iter().any(|w| starts(s, i, w)) {
+        return true;
     }
-    None
+    i < s.len()
+        && matches!(s[i], 'm' | 'u' | 'n' | 'p' | 'f')
+        && (starts(s, i + 1, "g")
+            || starts(s, i + 1, "mol")
+            || (starts(s, i + 1, "m") && not_lower(s, i + 2)))
 }
 
 /// `(^|[_\-\s])(word)(?=[_\-\s\d]|$)`: position right after the word of the first match from `from`, or None.
@@ -153,20 +156,31 @@ fn has_std(s: &[char]) -> bool {
     after_prefix(s).any(|p| std_word_at(s, p).is_some())
 }
 
+/// Lower case stem with the micro signs as `u`.
+fn folded(name: &str) -> Vec<char> {
+    let fold = |c: char| match c {
+        '\u{b5}' | '\u{3bc}' => 'u',
+        c => c,
+    };
+    stem(name).to_lowercase().chars().map(fold).collect()
+}
+
 /// Concentration read from a file name (`guess_conc`): value and unit key (None when only a number follows a standard word).
 pub fn guess_conc(name: &str) -> Option<(f64, Option<String>)> {
-    let low: Vec<char> = stem(name)
-        .to_lowercase()
-        .chars()
-        .map(|c| {
-            if c == '\u{b5}' || c == '\u{3bc}' {
-                'u'
-            } else {
-                c
-            }
-        })
-        .collect();
-    let s = &low[..];
+    let low = folded(name);
+    conc_with_unit(&low)
+        .map(|(v, u)| (v, Some(u)))
+        .or_else(|| std_number(&low)?.map(|v| (v, None)))
+}
+
+/// The number after the standard word has a unit that is not converted (`std_10nM`, `cal1_5ppq`): the name gives no concentration, and
+/// the page says why (`unit_not_known` of `mzlab/project.py`).
+pub fn unit_not_known(name: &str) -> bool {
+    let low = folded(name);
+    conc_with_unit(&low).is_none() && std_number(&low) == Some(None)
+}
+
+fn conc_with_unit(s: &[char]) -> Option<(f64, String)> {
     // laboratory style: '7_2ppm' = 7.2 ppm (only when a unit follows at once)
     for i in (0..s.len()).filter(|&i| lookbehind_ok(s, i)) {
         let a = digits(s, i);
@@ -178,17 +192,7 @@ pub fn guess_conc(name: &str) -> Option<(f64, Option<String>)> {
             continue;
         }
         if let Some((_, u)) = unit_at(s, skip_ws(s, b)) {
-            if known_unit(&u) {
-                let v: f64 = format!(
-                    "{}.{}",
-                    s[i..a].iter().collect::<String>(),
-                    s[a + 1..b].iter().collect::<String>()
-                )
-                .parse()
-                .unwrap_or(0.0);
-                return Some((v, Some(u)));
-            }
-            break;
+            return Some((num(&s[i..b]), u));
         }
     }
     for i in (0..s.len()).filter(|&i| lookbehind_ok(s, i)) {
@@ -197,30 +201,31 @@ pub fn guess_conc(name: &str) -> Option<(f64, Option<String>)> {
             if j < s.len() && (s[j] == '_' || s[j] == '-') {
                 j += 1;
             }
-            j = skip_ws(s, j);
-            if let Some((_, u)) = unit_at(s, j) {
-                if known_unit(&u) {
-                    return Some((num(&s[i..e]), Some(u)));
-                }
-                // the engine stops at the first match even if its unit is unknown
-                return guess_conc_std(s);
+            if let Some((_, u)) = unit_at(s, skip_ws(s, j)) {
+                return Some((num(&s[i..e]), u));
             }
         }
     }
-    guess_conc_std(s)
+    None
 }
 
-fn guess_conc_std(s: &[char]) -> Option<(f64, Option<String>)> {
-    for p in after_prefix(s) {
-        if let Some(e) = std_word_at(s, p) {
-            let mut j = e;
-            while j < s.len() && is_sep(s[j]) {
-                j += 1;
-            }
-            if let Some(n) = number_ends(s, j, &['.', ',', 'p']).next() {
-                return Some((num(&s[j..n]), None));
-            }
+/// The number after the first standard word that has one: `Some(None)` when a unit that is not converted follows it, or follows the number
+/// after it (`std_1_10nM`).
+fn std_number(s: &[char]) -> Option<Option<f64>> {
+    let skip_seps = |mut j: usize| {
+        while j < s.len() && is_sep(s[j]) {
+            j += 1;
         }
+        j
+    };
+    for p in after_prefix(s) {
+        let Some(e) = std_word_at(s, p) else { continue };
+        let j = skip_seps(e);
+        let Some(n) = number_end(s, j) else { continue };
+        let next = skip_seps(n);
+        let foreign = foreign_unit_at(s, next)
+            || number_end(s, next).is_some_and(|m| foreign_unit_at(s, skip_seps(m)));
+        return Some((!foreign).then(|| num(&s[j..n])));
     }
     None
 }
@@ -245,12 +250,7 @@ pub fn guess_sample(name: &str) -> (String, Option<f64>, &'static str) {
                 if m.is_empty() && i == p {
                     break;
                 }
-                let v: f64 = s[i..e]
-                    .iter()
-                    .map(|c| if *c == ',' || *c == 'p' { '.' } else { *c })
-                    .collect::<String>()
-                    .parse()
-                    .unwrap_or(0.0);
+                let v = num(&s[i..e]);
                 last = Some(match m.as_str() {
                     "h" | "ore" => v * 60.0,
                     "d" | "day" | "days" | "gg" | "giorni" | "giorno" => v * 1440.0,

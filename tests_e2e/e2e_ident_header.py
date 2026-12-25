@@ -6,6 +6,8 @@ from lib import Run, free_port, ready, sync_playwright, wait_for_js
 from lib_hr import load, synth
 
 BTN = ".pnl.spec .hd [data-a=libid]:not([hidden])"
+# how many px the controls of the header go past the panel
+OVER = "(() => { const e = Math.floor(_ms2.el.getBoundingClientRect().right); return Math.max(...[..._ms2.el.querySelectorAll('.hd button')].filter(b => b.offsetParent).map(b => Math.round(b.getBoundingClientRect().right))) - e; })()"
 
 
 def open_ms2(page):
@@ -40,6 +42,7 @@ def no_library(page):
 def first_answer(page):
     asked = []
     page.on("request", lambda q: asked.append(q.url) if "contaminanti" in q.url else None)
+    page.set_viewport_size({"width": 1440, "height": 900}); page.mouse.move(5, 5); ready(page)      # a pointer on the button would hold its title as an open tooltip
     # a library made of this very spectrum: the best candidate must be it, with an entropy score near 1
     page.evaluate("""async () => {
         const p = _ms2, d = p._a.data[0].d, y = d.y0 || d.y, prec = LIB.queryOf(p).prec;
@@ -49,6 +52,8 @@ def first_answer(page):
         await LIB.call('add', {file: new File([t], 'self.msp')});
     }""")
     wait_for_js(page, "!!_ms2.el.querySelector('.hd [data-a=libid] .libid-name')")
+    # the answer is longer than the button was: the header is fitted again and its last control stays inside the panel
+    wait_for_js(page, OVER + " <= 0", timeout=5000)
     t = page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').textContent").strip()
     assert t.startswith("Identify in library") and "Self hit" in t and float(t.split()[-1]) >= 0.99, t
     assert page.evaluate("_ms2.el.querySelector('.hd [data-a=libid]').getAttribute('aria-disabled')") in (None, "false")

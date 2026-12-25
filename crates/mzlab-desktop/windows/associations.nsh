@@ -79,6 +79,11 @@
 !macro NSIS_HOOK_POSTINSTALL
   !insertmacro MZLAB_EACH MZLAB_AFTER
   !insertmacro MZLAB_TELL_SHELL
+  ; The template leaves out the command that removes the app without questions: winget and the tools of a company opened the window of the uninstaller
+  ; and said "removed". Its publisher is the second word of the identifier ("github"); set here and not in tauri.conf.json, where it would also move the
+  ; key that remembers the install folder
+  WriteRegStr SHCTX "${UNINSTKEY}" "QuietUninstallString" "$\"$INSTDIR\uninstall.exe$\" /S"
+  WriteRegStr SHCTX "${UNINSTKEY}" "Publisher" "mzCommons"
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL

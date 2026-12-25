@@ -78,6 +78,7 @@ impl Rows {
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
         self.timed += usize::from(!extra.untimed);
+        self.from_zero |= self.rows.is_empty() && extra.untimed;
         self.rows.push(row);
         true
     }

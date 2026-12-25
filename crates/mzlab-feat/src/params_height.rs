@@ -189,6 +189,26 @@ pub fn unit_levels<R: ReadAt>(
     }))
 }
 
+/// `noise` with the floor the detection takes from it (`unit_levels`, `high_levels`) in place of mode + 3 sigma: on a wide lump that one passes the minimum
+/// height, and proposing it would cut the features the minimum height keeps.
+pub fn with_detection_floor<R: ReadAt>(
+    index: &Index<R>,
+    si: usize,
+    unit: bool,
+    noise: Noise,
+) -> Noise {
+    // the share of profile scans the recipe reads (`recipe_lr.rs`), on the same first scans
+    let level = index.sections[si].level;
+    let first = index.scans.iter().filter(|s| s.level == level).take(50);
+    let (profile, scans) = first.fold((0, 0), |(p, n), s| (p + usize::from(s.profile), n + 1));
+    let floor = if unit && crate::lrscreen::is_profile(profile, scans) {
+        noise.mode
+    } else {
+        floor_from_noise(&noise).0
+    };
+    Noise { floor, ..noise }
+}
+
 /// The levels of the MS1 section `si` of a high-resolution file; `None` when the histogram has no noise lump (the constants then stay).
 pub fn high_levels<R: ReadAt>(index: &mut Index<R>, si: usize) -> Result<Option<UnitLevels>> {
     Ok(section_noise(index, si)?.map(|noise| {

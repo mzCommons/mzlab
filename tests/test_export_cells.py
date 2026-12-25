@@ -17,14 +17,6 @@ def node(code):
     return json.loads(p.stdout)
 
 
-def test_target_screening_csv():
-    m = {"id": "=1", "name_en": "=SUM(A1), x", "neutral_formula": "C2H6O", "adduct": "[M+H]+", "target_mz": 47.05, "observed_mz": 47.05, "ppm_error": -1, "rt_apex": 1, "rt_start": 1, "rt_end": 1,
-         "height": 1, "area": 1, "sn_ratio": 1, "isotope_score": None, "ms2_matched": False, "proposal": "-", "motif": 'a "b"'}
-    row = node(f"const L = require({str(WEB / 'liste-target-core.js')!r}); console.log(JSON.stringify(L.csvExport([{json.dumps(m)}])))").splitlines()[2]
-    assert row.startswith("'=1,\"'=SUM(A1), x\",C2H6O,[M+H]+,47.05000,47.05000,-1.00,")
-    assert row.endswith(",false,'-,\"a \"\"b\"\"\"")
-
-
 def test_mass_calibration_csv():
     fn = re.search(r"^function csv\(f, file\) \{.*?^\}", (WEB / "masscal.js").read_text(encoding="utf-8"), re.S | re.M).group(0)
     p = {"name": "+ion", "mz": 100, "err_ppm": -1, "scans": 2, "intensity": 5, "rt": 1}

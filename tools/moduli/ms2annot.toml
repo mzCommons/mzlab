@@ -1,6 +1,6 @@
 uscita = "wasm-feat/ms2annot"
 pacchetto = "mzlab-ms2annot-wasm"
-chiavi = { ms2annot = 40 }
+chiavi = { ms2annot = 6 }
 wasm_opt = "@motore"
 parte = "a"
 tetto = 176128

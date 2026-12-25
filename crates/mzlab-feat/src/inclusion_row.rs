@@ -1,5 +1,5 @@
 //! The row and the header of the inclusion list of mzFinder (m/z, charge, RT window, note), with the numbers printed as `str(float)` of Python.
-//! Written by the list of the Dig (`legacy::out`), by the step `export.inclusion` (`export_inclusion`) and by the follow-up report (`flow_reports::follow_list`).
+//! Written by the step `export.inclusion` (`export_inclusion`) and by the follow-up report (`flow_reports::follow_list`).
 
 use mzlab_core::csv_safe::text_cell;
 use mzlab_core::json::round;

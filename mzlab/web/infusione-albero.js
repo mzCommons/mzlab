@@ -106,7 +106,7 @@
     const t = target(p), f = p && p.stand ? E.files[p.k] : E.files[(t && t.k) ?? E.cur] || E.files.find(INF.hasTree);   // stand: the file Flow's Explore names
     if (!f || !INF.hasTree(f)) return void (b.innerHTML = h`<div class="muted">${I18N.t("inf.none")}</div>`);
     const j = await INF.tree(f.k);
-    if (tok !== (window.BANCO && BANCO.token())) return;
+    if (tok !== (window.BANCO && BANCO.token(b))) return;
     const lv = INF.O.lv, cur = t && t.filt, ckey = j.levels.join() + (INF.single() ? "g" : "");
     // the controls stay in place (focus and open lists survive a change of option); the table is rebuilt only when its rows change
     if (!b.querySelector(".inf-ctl") || b.dataset.infLv !== ckey) {
@@ -137,7 +137,7 @@
   /** Redraws the table of the open tab now (an option changed): no frame of waiting, no «…» in between. */
   function refresh() {
     if (!view || !view.b.isConnected || !view.b.querySelector(".inf-ctl") || !window.BANCO) return false;
-    void render(view.b, view.p, BANCO.token());
+    void render(view.b, view.p, BANCO.token(view.b));
     return true;
   }
   /** Computes the trees of the other groupings in advance (when the list of tolerances or energies is opened): the choice then shows at once. */

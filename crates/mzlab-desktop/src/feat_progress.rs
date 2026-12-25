@@ -49,7 +49,7 @@ impl State {
     }
 }
 
-/// `{}` -> the step of the Dig (`finder_progress` of the `.wasm`: label, `done`, `total`, fraction) of the alignment running, or of the last one.
+/// `{}` -> the step (label, `done`, `total`, fraction) of the alignment running, or of the last one.
 pub(crate) fn route(at: &Mutex<(usize, usize)>) -> Result<Answer> {
     let (done, total) = *at.lock().unwrap_or_else(|e| e.into_inner());
     text(progress::json("hr", "align", done as u32, total as u32))

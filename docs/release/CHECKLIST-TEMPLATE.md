@@ -23,4 +23,4 @@ Copy to `CHECKLIST-vX.Y.Z.md` (same folder), tick every box with `[x]`: `tools/g
 
 ## Release notes (checked by the gate)
 - [ ] `CHANGELOG.md` has the section `## [X.Y.Z]` in English, with no leftover «Unreleased»
-- [ ] `python3 tools/versione.py --note vX.Y.Z` prints the notes
+- [ ] `python3 tools/versione.py --note vX.Y.Z` prints the notes (many PRs: write the short text for users in `docs/release/NOTES-v<X.Y.Z>.md`)
