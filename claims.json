@@ -48,20 +48,6 @@
     ],
     "seen": 1798204947
   },
-  "MAIN-RED-METHODINFO-SIZE": {
-    "branch": "claude/split-methodinfo",
-    "checkout": "2a67b3ec809240a09985b35296c4423d",
-    "created": 1798204612,
-    "expires": 1798211812,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/index/method-agilent-m.md",
-      "docs/agenti/method-agilent-m.md",
-      "docs/agenti/method.md"
-    ],
-    "seen": 1798204612
-  },
   "TEXT-MODE-COPY": {
     "branch": "claude/text-mode-copy-179819165121028",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
