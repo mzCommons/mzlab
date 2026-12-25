@@ -132,6 +132,25 @@
     ],
     "seen": 1798201902
   },
+  "CURVE-UNIT-CONVERT": {
+    "branch": "claude/curve-unit-convert",
+    "created": 1798202314,
+    "expires": 1798209514,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/mod.rs",
+      "crates/mzlab-core/src/samples/variable_classes.rs",
+      "crates/mzlab-ops/src/run/table/curve.rs",
+      "crates/mzlab-ops/src/run/table/curve_tests.rs",
+      "docs/agenti/calibration.md",
+      "flow/lazy/flow-views-curve.js",
+      "mzlab/web/lang/en/errors-flow.js",
+      "mzlab/web/lang/en/flow-cal.js",
+      "tests/test_curve_log_words.py"
+    ],
+    "seen": 1798202314
+  },
   "FORMULA-TAB-SERIES": {
     "branch": "claude/formula-tab-series",
     "checkout": "9c9c98af9a054f8c856b07a4d0979426",
