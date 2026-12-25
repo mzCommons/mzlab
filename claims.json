@@ -69,6 +69,7 @@
   },
   "PKG-XZ-2": {
     "branch": "claude/cli-tar-xz",
+    "checkout": "22f6646d374045c5a8f0d552feb7f19e",
     "created": 1798201414,
     "expires": 1798215814,
     "lease": 14400,
