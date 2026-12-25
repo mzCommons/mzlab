@@ -94,21 +94,6 @@
     ],
     "seen": 1798164963
   },
-  "RAW-ROW-EXTRA": {
-    "branch": "claude/raw-row-extra",
-    "checkout": "58de0f5567484ab5a469d75785a73199",
-    "created": 1798165926,
-    "expires": 1798180326,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/rawreader.rs",
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-core/tests/raw_equivalence.rs",
-      "docs/agenti/measurements-speed-raw.md"
-    ],
-    "seen": 1798165926
-  },
   "TABLE-SERIES-MIX": {
     "branch": "claude/table-series-mix",
     "checkout": "d17ca1cb136241faa3d83527dfa88f27",
