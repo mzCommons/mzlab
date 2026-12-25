@@ -9,13 +9,20 @@
   /** the words of the engine for where a value comes from @type {Record<string, string>} */
   const SOURCES = { "changed by you": "you", "set by the plan": "plan", "estimated from the data": "estimated", default: "default", "not the default": "other", "no default": "none" };
 
-  /** The workbook (`sheet`) or the seven sheets (`tables`) of a run, from the engine: `{ bytes }` or `{ text }`.
-   * @param {"sheet" | "tables"} op @param {any[]} steps the step/1 descriptors @param {any} group @returns {Promise<any>} */
-  async function ask(op, steps, group) {
-    await G.TPLAZY.load("flow-button-package.js");
+  /** The table with the products of a run: the one its first `tp.link` left, in the saved result or in the folder of the run. @param {any} F @param {any} group @param {string} run its folder @returns {Promise<Uint8Array | null | undefined>} */
+  async function products(F, group, run) {
+    const linked = JSON.parse(group.record.run_report).steps.find((/** @type {any} */ s) => String(s.step).split("@")[0] === "tp.link");
+    if (!linked) return null;
+    const name = linked.instance + ".mzfeat";
+    return group.bytes ? (await U.package.members(group.bytes)).files.get("tables/" + name)?.slice() : F.batch.read(run + "/" + name).catch(() => null);
+  }
+
+  /** The workbook (`sheet`) or its sheets on the methods (`tables`), from the engine: `{ bytes }` or `{ text }`.
+   * @param {"sheet" | "tables"} op @param {any[]} steps the step/1 descriptors @param {any} group @param {Uint8Array | null} [table] with the products of the run @returns {Promise<any>} */
+  async function ask(op, steps, group, table) {
     const run = enc.encode(group.record.run_report), samples = enc.encode(group.samples || "");
-    const body = U.package.pack([["report.json", run], ...(samples.length ? [["samples.json", samples]] : [])]);
-    return U.package.ask({ op, body, run, samples, registry: enc.encode(JSON.stringify(steps)) });
+    const body = U.package.pack([["report.json", run], ...(samples.length ? [["samples.json", samples]] : []), ...(table ? [["table.mzfeat", table]] : [])]);
+    return U.package.ask({ op, body, run, samples, table, registry: enc.encode(JSON.stringify(steps)) });
   }
 
   /** a value of the sheet in words: a range as two numbers, a list with commas, a proof by what it was measured on @param {any} v */
@@ -78,7 +85,7 @@
     return box;
   }
 
-  /** The parameters of one group in the Export panel, and its workbook in the list of the files. @param {HTMLElement} host @param {HTMLElement} list of the files to save @param {any} F @param {any} group @param {{ label: string, name: string }} o `label`: the name of the group when the run has more
+  /** The parameters of one group in the Export panel, and its workbook in the list of the files. @param {HTMLElement} host @param {HTMLElement} list of the files to save @param {any} F @param {any} group @param {{ label: string, name: string, run: string }} o `label`: the name of the group when the run has more; `run`: its folder
    * @returns {() => Promise<void>} draws the table: called when the panel opens */
   function mount(host, list, F, group, o) {
     const box = node("section"), said = node("p"), press = node("span"), told = node("span"), title = t("title") + (o.label ? ": " + o.label : ""), has = !!group?.record?.run_report;
@@ -93,7 +100,10 @@
     };
     const file = button(t("save"), async () => {
       file.disabled = true;
-      await work(told, async steps => save(o.name, (await ask("sheet", steps, group)).bytes));
+      await work(told, async steps => {
+        await G.TPLAZY.load("flow-button-package.js");
+        save(o.name, (await ask("sheet", steps, group, await products(F, group, o.run))).bytes);
+      });
       file.disabled = false;
     });
     file.disabled = !has;
@@ -107,6 +117,7 @@
     return async () => {
       if (!has) return;
       await work(said, async steps => {
+        await G.TPLAZY.load("flow-button-package.js");
         const { sheets } = JSON.parse((await ask("tables", steps, group)).text), [sheet] = sheets;
         box.append(sheet.rows.length > 1 ? table(F, new Map(steps.map(s => [s.id, s])), sheet.rows, title) : node("p", t("empty")));
       });
