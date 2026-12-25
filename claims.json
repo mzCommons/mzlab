@@ -1,19 +1,4 @@
 {
-  "AREAS-LOST-OTHER-REMOVED": {
-    "branch": "claude/area-kept-on-removal",
-    "checkout": "4c49f7b0232e4f018db4725d047ca7d1",
-    "created": 1798228374,
-    "expires": 1798235574,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/history-removed.md",
-      "mzlab/web/hidden-panels.js",
-      "mzlab/web/lista-file.js",
-      "tests_e2e/e2e_hide_group.py"
-    ],
-    "seen": 1798228374
-  },
   "UV-PEAK-END": {
     "branch": "claude/uv-peak-end",
     "checkout": "db6295f319c54cebb168c7abbba81566",
