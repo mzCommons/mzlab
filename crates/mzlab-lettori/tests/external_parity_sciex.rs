@@ -31,6 +31,8 @@ impl Module for ViaSession {
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<String> { self.s.chromatogram(self.h, c, id) }
     fn method(&mut self, c: usize) -> Result<String> { self.s.method(self.h, c) }
     fn file_header(&mut self, c: usize) -> Result<String> { self.s.file_header(self.h, c) }
+    fn missing(&mut self, c: usize) -> Result<u32> { Ok(u32::try_from(self.s.missing(self.h, c)?).unwrap_or(u32::MAX)) }
+    fn cause(&mut self, c: usize) -> Result<String> { self.s.cause(self.h, c) }
     fn dad_map(&mut self, c: usize) -> Result<Option<String>> { self.s.dad_map(self.h, c) }
     fn dad_spectrum(&mut self, c: usize, a: f64, b: f64) -> Result<Option<String>> { self.s.dad_spectrum(self.h, c, a, b) }
     fn dad_wavelength(&mut self, c: usize, a: f64, b: f64) -> Result<Option<String>> { self.s.dad_wavelength(self.h, c, a, b) }
