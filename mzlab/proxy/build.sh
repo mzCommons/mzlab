@@ -4,7 +4,7 @@
 # wasm32 target, wasm-bindgen (version of Cargo.lock) and node.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-root=$(cd "$here/.." && pwd)
+root=$(cd "$here/../.." && pwd)
 cd "$root"
 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-llm-wasm
 rm -rf "$here/wasm"

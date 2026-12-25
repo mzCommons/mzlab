@@ -53,6 +53,7 @@ JS = """window.T = {
 
 def describe(libs):
     libs[2].update(profile="single", energies={"one": 3, "several": 0, "unstated": 0}, replicates="kept")
+    libs[5].update(optional=True, caution="wrong_names", description="More libraries, with more wrong best candidates.")
     libs[1].update(energies={"one": 1, "several": 1, "unstated": 1}, replicates="merged", repeats_left_out=4)
 
 
@@ -66,6 +67,14 @@ def content(pg):
 def content_installed(pg):
     row = pg.locator("#lib-list tr", has_text="Test mzlab-neg"); row.hover(); tip = row.locator(".lib-tip"); tip.wait_for(state="visible", timeout=5000)
     assert "1 at several energies" in tip.inner_text() and pg.locator("#lib-list tr:has([title='own.msp']) .lib-tip").count() == 0
+
+
+def caution(pg):
+    row = pg.locator("#lib-avail-list tr", has_text="Test mzlab-gnps-pos"); badge = row.locator(".sbadge")
+    assert badge.inner_text() == "More wrong names" and "Check each name" in badge.get_attribute("title") and pg.locator("#lib-avail-list .sbadge").count() == 1
+    assert "mzlab-gnps" not in pg.inner_text("#lib-ff") and pg.locator("#lib-ff-go[title*='gnps']").count() == 0
+    row.locator("[data-one]").click(); mine = pg.locator("#lib-list tr", has_text="Test mzlab-gnps-pos"); mine.wait_for(timeout=30000)
+    assert "More wrong names" in mine.inner_text() and pg.locator("#lib-list", has_text="More wrong names").count() == 1
 
 
 def main(b, srv):
@@ -99,7 +108,7 @@ def main(b, srv):
         pg.click("#lib-coverage .go"); pg.wait_for_function("n => document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: ' + n)", arg=n, timeout=30000)
 
     boot(); fresh(); shutil.rmtree(OUT, ignore_errors=True)
-    libs = [package("mzlab-pos", 1), package("mzlab-neg", -1), package("extra-pos", 1, "experimental"), package("pred-pos", 1, "predicted"), package("mzlab-ei", 1, "ei")]
+    libs = [package("mzlab-pos", 1), package("mzlab-neg", -1), package("extra-pos", 1, "experimental"), package("pred-pos", 1, "predicted"), package("mzlab-ei", 1, "ei"), package("mzlab-gnps-pos", 1)]
     describe(libs)
     (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": libs, "external": []}), encoding="utf-8")
     size = {x["id"]: x["size"] for x in libs}
@@ -107,7 +116,7 @@ def main(b, srv):
     def offered():
         fresh(); pg.evaluate("T.add", ["own.msp", msp("own", 1)]); open_choice()
         assert ticked() == ["mzlab-pos", "mzlab-neg", "extra-pos"], ticked()
-        rows = pg.inner_text("#lib-coverage"); assert "Source of extra-pos" in rows and "ESI−" in rows and "pred-pos" not in rows and "mzlab-ei" not in rows, rows
+        rows = pg.inner_text("#lib-coverage"); assert "Source of extra-pos" in rows and "ESI−" in rows and "pred-pos" not in rows and "mzlab-ei" not in rows and "mzlab-gnps" not in rows, rows
         content(pg)
         for pol, want in (("ESI+", ["mzlab-pos", "extra-pos"]), ("ESI−", ["mzlab-neg"]), ("All", ["mzlab-pos", "mzlab-neg", "extra-pos"])):
             pg.click(f"#lib-coverage button:text-is('{pol}')"); assert ticked() == want, (pol, ticked())
@@ -131,12 +140,12 @@ def main(b, srv):
         go(1); srv.offline = True; boot()
         assert pg.evaluate("T.names()") == ["extra-pos.mzlib", "mzlab-neg.mzlib", "own.msp"]
         assert pg.evaluate("T.search", 1) == ["extra-pos-0", "own-0"]
-        srv.offline = False
-        pg.evaluate("T.add", ["copy.msp", msp("extra-pos", 1)])      # the same spectra from two sources: one compound, each spectrum with its library
+        srv.offline = False; pg.evaluate("T.add", ["copy.msp", msp("extra-pos", 1)])      # the same spectra from two sources: one compound, each spectrum with its library
         r = json.loads(pg.evaluate("T.match", 1)["text"]); same = [c for c in r["compounds"] if c["name"] == "extra-pos-0"]
         where = [x["library"] for c in same for x in c["spectra"]]; assert len(same) == 1 and where == [2, 3], where
     step("a single package by hand; after a reload without the server's packages everything is still searched; a spectrum in two libraries is one compound that shows both", single)
 
+    step("an optional package with a caution is only in the list, never in a choice made for the user; its badge is there before the download and after the install", lambda: (open_choice(), caution(pg)))
     def limit():
         fresh()
         for i in range(15):

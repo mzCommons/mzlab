@@ -101,6 +101,7 @@ fn groups_one_by_one() {
         ("C1CCNCC1", "ring_hetero_saturated"),
         ("c1ccncc1", "heteroaromatic"),
         ("CCOCC", "alpha_ch_hetero"),
+        ("c1ccc2c(c1)OCO2", "methylenedioxy"),
     ] {
         assert!(
             has(s, g),
@@ -115,6 +116,9 @@ fn groups_one_by_one() {
         ("c1ccncc1", "ring_hetero_saturated"),
         ("c1ccccc1", "alpha_ch_hetero"),
         ("CC(=O)O", "alcohol"),
+        // one plain ether, and an acetal with a carbon of its own: neither is the -O-CH2-O- of a methylenedioxy ring
+        ("CCOCC", "methylenedioxy"),
+        ("CC(OC)OC", "methylenedioxy"),
     ] {
         assert!(!has(s, g), "{s} should not have {g}");
     }

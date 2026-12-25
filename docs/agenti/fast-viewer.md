@@ -19,7 +19,9 @@
 - **Peaks** (`hrpeaks.rs`; Python `peaks.hr_peaks`, `hr_zeros`): every resolved ion is a peak, as high as the line.
   A gap is judged on the spacing of the points around it, because it grows with m/z on a TOF, Orbitrap or FT-ICR: no zero is drawn inside a peak.
   A valley under half of the lower top splits two peaks, unless it is within three sigma of the noise of the counts (whole numbers).
-  In a mean of scans, valleys narrower than the tolerance of the file do not count. `spectrum ions` uses the same rule, and a background (`specdiff.rs`) is taken off these peaks, matched in ppm. Unit resolution keeps `profile_peaks`.
+  In a mean of scans, valleys narrower than the tolerance of the file do not count. The points of an FT or Orbitrap scan move a little from those of the next one, so the
+  step is read from the scans of the mean (`hrstep.rs`, `Own`): a low point between two others nearer than that step is a tooth, left out of the peaks and of the line.
+  `spectrum ions` uses the same rule, and a background (`specdiff.rs`) is taken off these peaks, matched in ppm. Unit resolution keeps `profile_peaks`.
 - **Open gap**: `api/scanbin` of profile scans has no Rust route (it ends in `MZLAB_LR_MISS`); `scroll.js` falls back to the window request, so the next-scan key is slower on profile files.
 - **G7 on the site**: a multi-GB mzML may not enter the file list in reasonable time; a case that does not open is a gap of the viewer.
 

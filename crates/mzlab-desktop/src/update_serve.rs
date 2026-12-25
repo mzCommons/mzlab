@@ -45,10 +45,10 @@ pub fn serve_override(web: &Path, req_path: &str) -> Option<(Vec<u8>, &'static s
 #[path = "update_serve_tests.rs"]
 mod tests;
 
-/// The drawing editor (Ketcher, in an iframe of the page) needs `unsafe-eval`, which the page CSP does not allow. The site has no CSP header, so the
-/// frame is free there; the window answers every HTML file with the CSP of `tauri.conf.json`, which left the editor on «Loading the editor…» for ever.
-/// Only the frame's own document gets this CSP (same sources as the page, plus `unsafe-eval`; nothing leaves the app).
-const FRAME_CSP: &str = "default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'";
+/// The drawing editor (Ketcher, in an iframe of the page) builds its worker from a `blob:` when its origin is opaque and reads `data:` and `blob:` URLs, which
+/// the page CSP does not allow. The window answers every HTML file with the CSP of `tauri.conf.json`: only the frame's own document gets this one, the
+/// same as its `<meta>`. No `unsafe-eval` and no `blob:` script: text from a drawing file never becomes a script (SEC-DRAW-FRAME-ORIGIN).
+const FRAME_CSP: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'";
 
 /// The CSP of the document at `req_path` when it is the editor frame, else `None` (the CSP of the window stays).
 pub(super) fn frame_csp(req_path: &str) -> Option<&'static str> {

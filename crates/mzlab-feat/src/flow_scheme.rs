@@ -12,7 +12,7 @@ use crate::flow_compare::param;
 use crate::flow_scheme_react::Reactions;
 use crate::flow_scheme_tree::place;
 use crate::hypo::{Counts, Rules};
-use crate::interp_read::{read_meta, read_row};
+use crate::interp_read::Rows;
 use crate::netarcs::{counts, delta_label, neutral_mass};
 use crate::product_names::{product_names, Named};
 use crate::sortc::SortC;
@@ -165,12 +165,13 @@ fn add_network(
 }
 
 /// The rows `tp.link` calls products, each with the change the interpretation gives it.
-fn changes(tp: &[u8], t: &Aligned) -> Result<Vec<(usize, Option<Value>)>> {
+fn changes(tp: &[u8], interp: &Rows, t: &Aligned) -> Result<Vec<(usize, Option<Value>)>> {
     let mut rows = Vec::new();
     for r in (0..t.len())
         .filter(|&r| r != t.tp.parent_row as usize && t.tp.status.get(r) == Some(&ST_TP))
     {
-        let v = read_row(&mut Slice(tp), tp.len() as u64, t.id(r))?
+        let v = interp
+            .text(&mut Slice(tp), tp.len() as u64, t.id(r))?
             .map(|s| json::parse(s.as_bytes()))
             .transpose()?;
         // a row the interpretation hid (its mass error) is not a product of the run
@@ -239,9 +240,8 @@ pub fn scheme(
     if t.tp.is_empty() || t.tp.parent_row == NO_PARENT {
         return Err(Error::new("error.tpNoBlock"));
     }
-    let size = tp.len() as u64;
-    let (meta, _) =
-        read_meta(&mut Slice(tp), size)?.ok_or_else(|| Error::new("error.rete.noInterp"))?;
+    let interp = Rows::open(&mut Slice(tp), tp.len() as u64)?
+        .ok_or_else(|| Error::new("error.rete.noInterp"))?;
     let rules = Rules::parse(rules)?;
     let react = Reactions::new(&rules);
     let levels: HashMap<String, String> = levels
@@ -253,8 +253,11 @@ pub fn scheme(
     let level = |id: u32| levels.get(&id.to_string()).cloned().unwrap_or_default();
 
     let pr = t.tp.parent_row as usize;
-    let rows = changes(tp, &t)?;
-    let ion = meta.get("parent").map_or("", |p| text(p, "ion_formula"));
+    let rows = changes(tp, &interp, &t)?;
+    let ion = interp
+        .meta()
+        .get("parent")
+        .map_or("", |p| text(p, "ion_formula"));
     let mut products = vec![Product {
         id: t.id(pr),
         name: "Parent".into(),

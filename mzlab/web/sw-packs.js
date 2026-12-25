@@ -13,39 +13,80 @@
     const imp = {};
     for (const i of WebAssembly.Module.imports(mod)) (imp[i.module] = imp[i.module] || {})[i.name] = () => undefined;     // only the text of an error uses them
     const x = /** @type {any} */ ((await WebAssembly.instantiate(mod, imp)).exports);
-    return (/** @type {Uint8Array} */ z, /** @type {number} */ size) => {
-      const at = x.__wbindgen_malloc(z.length, 1) >>> 0;
-      new Uint8Array(x.memory.buffer).set(z, at);
-      const [ptr, n, , bad] = x.zstd_decode(at, z.length, size);
-      if (bad || n !== size) throw new Error("pack");
-      return { out: new Uint8Array(x.memory.buffer, ptr >>> 0, n), libre: () => x.__wbindgen_free(ptr, n, 1) };
+    return (/** @type {Uint8Array} */ z, /** @type {number} */ size, /** @type {Uint8Array[]} */ prefix = []) => {
+      const parts = prefix.length ? [z.subarray(0, HEAD), ...prefix.flatMap(stored), z.subarray(HEAD)] : [z];
+      const before = prefix.reduce((s, b) => s + b.length, 0), len = parts.reduce((s, b) => s + b.length, 0);
+      let at = x.__wbindgen_malloc(len, 1) >>> 0;
+      const from = at, mem = new Uint8Array(x.memory.buffer);
+      for (const b of parts) { mem.set(b, at); at += b.length; }
+      const [ptr, n, , bad] = x.zstd_decode(from, len, before + size);
+      if (bad || n !== before + size) throw new Error("pack");
+      return { out: new Uint8Array(x.memory.buffer, (ptr >>> 0) + before, size), libre: () => x.__wbindgen_free(ptr, n, 1) };
     };
+  };
+  // A pack with a `prefix` holds the frame header and only the blocks that come after those files (tools/site_packs.py): they go in between as stored blocks.
+  const HEAD = 6, BLOCK = 1 << 17;
+  /** `b` in stored zstd blocks. @returns {Uint8Array[]} */
+  const stored = (/** @type {Uint8Array} */ b) => {
+    const out = [];
+    for (let i = 0; i < b.length; i += BLOCK) {
+      const part = b.subarray(i, i + BLOCK), h = part.length << 3;
+      out.push(new Uint8Array([h & 255, h >> 8 & 255, h >> 16]), part);
+    }
+    return out;
   };
   /** The decoder, from the module `zstd` of the manifest; null when it cannot be had. */
   const decodificadorDe = async (/** @type {Record<string, string>} */ man) => {
     const m = await kit.traerFill(new Request(kit.dirDe(ZSTD)), man[ZSTD]);
     return m.ok ? decodificador(await m.res.arrayBuffer()) : null;
   };
-  /** Fills from the packs what is not in `have` (and adds it there). A pack is at most 6 MB unpacked: the decoder holds the worker, and with it the
+  /** The scripts the page ran from the start-up packs (tools/startup_packs.py), stored as the files they are too: they are in the cache already. */
+  const llenarInicio = async (/** @type {Cache} */ cache, /** @type {Record<string, string>} */ man, /** @type {Set<string>} */ have) => {
+    for (const p of Object.keys(man)) {
+      const hit = p.startsWith("static/startup-pack-") && have.has(kit.dirDe(p)) && await cache.match(new Request(kit.dirDe(p)));
+      if (!hit) continue;
+      for (const [name, text] of /** @type {[string, string][]} */ (await hit.json())) {
+        const q = "static/" + name, f = new Response(text.replace(/\n\/\/# sourceURL=[^\n]*\n$/, ""), { headers: { "Content-Type": MIME.js } });
+        if (kit.stop()) return;
+        if (have.has(kit.dirDe(q)) || await kit.shaDe(f) !== man[q]) continue;
+        await kit.guardarFill(cache, q, f);
+        have.add(kit.dirDe(q));
+      }
+    }
+  };
+  /** The bytes of a file the pack starts from: from the cache, else from the network (it belongs in the cache anyway). */
+  const deCache = async (/** @type {Cache} */ cache, /** @type {string} */ p, /** @type {Record<string, string>} */ man, /** @type {Set<string>} */ have) => {
+    const req = new Request(kit.dirDe(p)), hit = await cache.match(req);
+    if (hit) return new Uint8Array(await hit.arrayBuffer());
+    const { res, ok } = await kit.traerFill(req, man[p]);
+    if (!ok) return null;
+    await kit.guardarFill(cache, p, res.clone());
+    have.add(req.url);
+    return new Uint8Array(await res.arrayBuffer());
+  };
+  /** Fills from the packs what is not in `have` (and adds it there). A pack is at most 4 MB unpacked: the decoder holds the worker, and with it the
    * requests of the page, for about 0.05 s a MB on a slow PC, so it runs only when the page is quiet. */
   const llenarPacks = async (/** @type {Cache} */ cache, /** @type {Record<string, string>} */ man, /** @type {Set<string>} */ have) => {
     if (!kit.packs() || (await kit.previas()).length) return;                    // after a deploy most files are copied from the earlier cache
     await kit.quieto();
+    await llenarInicio(cache, man, have);
     const r = await fetch(kit.dirDe("static/packs/index.json"), kit.NC);
     if (!r.ok) return;
     /** @type {Awaited<ReturnType<typeof decodificador>> | null} */
     let dec = null;
-    for (const pk of /** @type {{ file: string, sha256: string, files: [string, number][] }[]} */ (await r.json())) {
+    for (const pk of /** @type {{ file: string, sha256: string, files: [string, number][], prefix?: [string, number][] }[]} */ (await r.json())) {
       const size = pk.files.reduce((s, f) => s + f[1], 0);
       if (pk.files.reduce((s, f) => s + (have.has(kit.dirDe(f[0])) ? 0 : f[1]), 0) * 2 < size) continue;     // mostly here already: one by one is less
       const { res, ok } = await kit.traerFill(new Request(kit.dirDe(pk.file)), pk.sha256);
       if (!ok) continue;
       dec = dec || await decodificadorDe(man);
       if (!dec) return;
-      const z = new Uint8Array(await res.arrayBuffer());
+      const z = new Uint8Array(await res.arrayBuffer()), prefix = [];
+      for (const [p] of pk.prefix || []) prefix.push(await deCache(cache, p, man, have));
       await kit.quieto();
       if (kit.stop()) return;
-      const { out, libre } = dec(z, size);
+      if (prefix.includes(null)) continue;
+      const { out, libre } = dec(z, size, /** @type {Uint8Array[]} */ (prefix));
       let at = 0;
       for (const [p, n] of pk.files) {
         const body = out.slice(at, at += n), type = MIME[p.slice(p.lastIndexOf(".") + 1)];

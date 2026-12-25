@@ -1,5 +1,6 @@
 //! Flight time to m/z of one spectrum. The time of sample `i` is `DELAY + i * DW` ns.
 //! - TOF: `ML1`..`ML3` of the parameter file, `ML3 x^2 + sqrt(1e12 / ML1) x + ML2 = t` with `x = sqrt(m/z)`.
+//! - TOF with a cubic term (calibrator 12): `d y^3 + a y^2 + b y + t0 = t` with `y = sqrt(m/z + shift)`. `ML1`..`ML3` repeat `b`, `t0` and `a` alone.
 //! - High precision (`HPClUse`): a polynomial of m/z taken from the result inside its range; outside, it fades as `exp(-d^2)` with `d` the distance in m/z from the range.
 //! - LIFT (MS/MS, `ML1` = 0): `t - t0 = P(x)` with the polynomial of the run's own precursor in `NTBCal`; outside its range, the tangent at the edge.
 
@@ -20,7 +21,15 @@ struct Lift {
     range: (f64, f64),
 }
 
+/// Calibrator 12: the constants of `Rule::Tof` with a cubic term, and what is added to m/z.
+struct Cubic {
+    /// The time in ns as a polynomial of `sqrt(m/z + shift)`.
+    poly: [f64; 4],
+    shift: f64,
+}
+
 enum Rule {
+    Cubic(Cubic),
     /// `a x^2 + b x + t0 = t`.
     Tof {
         a: f64,
@@ -101,6 +110,36 @@ impl Fine {
     }
 }
 
+impl Cubic {
+    /// `V1.0CTOF2CalibrationConstants delay step t0 ML1 ML3 cubic shift`; a second set, all zeros, follows.
+    fn read(p: &Params) -> Option<Cubic> {
+        let w = Words(p.text("NTBCal")?.split_whitespace().collect());
+        if *w.0.get(1)? != "12" {
+            return None;
+        }
+        let at = w.after(0, "V1.0CTOF2CalibrationConstants")?;
+        let n = |i| w.number(at + i);
+        let ml1 = n(3).filter(|v| *v > 0.0)?;
+        Some(Cubic {
+            poly: [n(2)?, (1e12 / ml1).sqrt(), n(4)?, n(5)?],
+            shift: n(6)?,
+        })
+    }
+
+    /// The m/z at time `t`, by Newton steps from the line through `t0` (the other two terms are small); `None` when they do not settle.
+    fn mz(&self, t: f64) -> Option<f64> {
+        let mut y = (t - self.poly[0]) / self.poly[1];
+        for _ in 0..50 {
+            let next = y - (value(&self.poly, y) - t) / slope(&self.poly, y);
+            if (next - y).abs() <= 1e-14 * y.abs() {
+                return (next > 0.0).then_some(next * next - self.shift);
+            }
+            y = next;
+        }
+        None
+    }
+}
+
 impl Lift {
     /// The polynomials of the reference precursors come first; the run's own follows a vector that is not in a polynomial and `0 0 t0 t0 precursor`.
     fn read(p: &Params) -> Option<Lift> {
@@ -168,6 +207,8 @@ impl Calibration {
         let ml = |n| p.number(n).unwrap_or(0.0);
         let rule = if let Some(l) = Lift::read(p) {
             Rule::Lift(l)
+        } else if let Some(c) = Cubic::read(p) {
+            Rule::Cubic(c)
         } else if ml("ML1") > 0.0 {
             Rule::Tof {
                 a: ml("ML3"),
@@ -181,6 +222,7 @@ impl Calibration {
         };
         let known = match rule {
             Rule::Tof { .. } => "1",
+            Rule::Cubic(_) => "12",
             Rule::Lift(_) => "10",
         };
         Ok(Calibration {
@@ -200,6 +242,7 @@ impl Calibration {
         match &self.rule {
             Rule::Tof { fine: Some(_), .. } => "TOF with the high-precision correction",
             Rule::Tof { .. } => "TOF",
+            Rule::Cubic(_) => "TOF with a cubic term",
             Rule::Lift(_) => "LIFT",
         }
     }
@@ -208,6 +251,7 @@ impl Calibration {
     pub fn mz(&self, i: usize) -> Option<f64> {
         let t = self.delay + self.step * i as f64;
         let (x, fine) = match &self.rule {
+            Rule::Cubic(c) => return c.mz(t).filter(|m| *m > 0.0),
             Rule::Lift(l) => (l.root(t), None),
             Rule::Tof { a, b, t0, fine } if *a == 0.0 => ((t - t0) / b, fine.as_ref()),
             Rule::Tof { a, b, t0, fine } => {

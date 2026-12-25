@@ -17,10 +17,9 @@ use mzlab_feat::tp::TpRoles;
 use mzlab_ops::run::feat::run_tp::{link_evidence, LinkParent, Series as LinkSeries};
 
 use crate::flow::{all_inputs, read_all, read_one, FileRunner, Lineage, Made};
-use crate::flow_base::{open, rebuild, rebuild_fixed, Files};
-use crate::flow_nature::of_files;
+use crate::flow_base::{rebuild, rebuild_fixed, Files, Indexes};
 use mzlab_core::step::DataType;
-use mzlab_feat::nature::{open_polarity, polarity_estimate};
+use mzlab_feat::nature::{of_indexes, open_polarity, polarity_estimate};
 
 const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
 
@@ -43,20 +42,20 @@ fn given_polarity(job: &Job) -> Option<f64> {
     param(job, "polarity").filter(|_| given)
 }
 
-/// What `link` needs of the job, read from the files.
-pub struct Series {
-    pub lineage: Lineage,
-    pub indexes: Vec<PathBuf>,
+/// What `link` needs of the job, read from the files: every index is opened once, here, for the whole step.
+struct Series {
+    lineage: Lineage,
+    indexes: Indexes,
 }
 
-fn check_series(series_of: &Series) -> Result<()> {
-    let lin = &series_of.lineage;
-    if lin.peaks.is_empty() || lin.peaks.len() != series_of.indexes.len() {
+fn series_of(lineage: Lineage, indexes: &[PathBuf]) -> Result<Series> {
+    if lineage.peaks.is_empty() || lineage.peaks.len() != indexes.len() {
         return Err(Error::new("err.flow.link.series")
-            .with("peaks", lin.peaks.len())
-            .with("index", series_of.indexes.len()));
+            .with("peaks", lineage.peaks.len())
+            .with("index", indexes.len()));
     }
-    Ok(())
+    let indexes = Indexes::open(indexes)?;
+    Ok(Series { lineage, indexes })
 }
 
 /// Seconds of each phase of `link_bytes` on stderr when `MZLAB_PHASES` is set (for profiling real runs).
@@ -74,28 +73,25 @@ fn report_phases(hypo: Duration, evidence: Duration, total: Duration) {
 /// The `.mzfeat` with `tp/2` and `interp/1` of the table `table` of the series `series` (the files of `lin`), for the parent file `parent` and the
 /// `samples/1` `samples`; `hypotheses` is the `hypotheses/3` of `tp.generate`, which has to be the one of this parent. `rules` is the rule file the
 /// registry was made with (the `rules` port), else the bundled one.
-pub fn link_bytes(
+fn link_bytes(
     r: &FileRunner,
     job: &Job,
-    series_of: &Series,
+    series: &Series,
     files: [&[u8]; 4],
     rules: Option<&[u8]>,
 ) -> Result<Vec<u8>> {
     let [table, samples, parent, hypotheses] = files;
-    let lin = &series_of.lineage;
-    check_series(series_of)?;
-    let mut recipe = rebuild_fixed(lin)?;
+    let (lin, ixs) = (&series.lineage, &series.indexes);
+    let mut recipe = rebuild_fixed(lin, ixs)?;
     let p = parent_of(parent)?;
     let roles = TpRoles::for_table(&String::from_utf8_lossy(samples), table)?;
-    let mut ix = series_of
-        .indexes
-        .iter()
-        .map(open)
+    let mut ix = (0..ixs.all().len())
+        .map(|k| ixs.get(k))
         .collect::<Result<Vec<_>>>()?;
     let polarity = given_polarity(job);
     let clock = Instant::now();
     let (mut stored, mut again) = (Files(lin.peaks.clone()), Files(lin.peaks.clone()));
-    let mut reopen = |k: usize| open(&series_of.indexes[k]);
+    let mut reopen = |k: usize| ixs.get(k);
     let mut laps = Vec::new();
     let made = link_evidence(
         rules.unwrap_or(RULES),
@@ -120,10 +116,7 @@ pub fn link_bytes(
         &MemBudget::mb(r.budget.job_mb()),
         &mut |_| laps.push(clock.elapsed()),
     )?;
-    let mut infusion = made
-        .infusion
-        .map(|k| open(&series_of.indexes[k]))
-        .transpose()?;
+    let mut infusion = made.infusion.map(|k| ixs.get(k)).transpose()?;
     let mut out = Vec::new();
     run_to_with(
         &mut Slice(&made.with_tp),
@@ -151,11 +144,10 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
         .and_then(|a| r.lineage(a))
         .filter(|l| !l.peaks.is_empty())
         .ok_or_else(|| Error::new("err.flow.lineage").with("step", job.step.id))?;
-    let indexes = all_inputs(r, job, "index");
     let (table, samples) = (read_one(r, job, "table")?, read_one(r, job, "samples")?);
     let (parent, hypotheses) = (read_one(r, job, "parent")?, read_one(r, job, "hypotheses")?);
     let rules = read_all(r, job, "rules")?;
-    let series = Series { lineage, indexes };
+    let series = series_of(lineage, &all_inputs(r, job, "index"))?;
     let files = [
         &table.1[..],
         &samples.1[..],
@@ -179,9 +171,10 @@ pub(crate) fn link_job(r: &FileRunner, job: &Job) -> Result<Made> {
     crate::flow_out::lock::put(&notes, mzlab_core::samples::pairing_doc(&roles.notes))?;
     made.extra = Some(("pairing", r.keep(notes, DataType::Report)?));
     if given_polarity(job).is_none() {
-        let detect = rebuild(&series.lineage)?.detect.polarity;
+        let detect = rebuild(&series.lineage, &series.indexes)?.detect.polarity;
+        let nature = of_indexes(series.indexes.all());
         made.estimates
-            .extend(open_polarity(detect, &of_files(&series.indexes)).map(polarity_estimate));
+            .extend(open_polarity(detect, &nature).map(polarity_estimate));
     }
     if no_t0(&roles) {
         made.warnings.push(WARN_NO_T0.into());

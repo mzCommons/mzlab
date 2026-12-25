@@ -5,6 +5,7 @@ default XIC window of web/pannelli.js `xicWin` is the cell of the peak (tests/te
 """
 from __future__ import annotations
 
+import bisect
 import math
 
 import numpy as np
@@ -66,23 +67,90 @@ def profile_peaks(mz, y, min_rel: float = 0.002):
     return sm / np.maximum(sw, np.finfo(float).tiny), s[j]
 
 
-def _gaps(mz, step: float, ppm: float):
-    """For each pair of points (i - 1, i), i from 1: the local step and whether they follow each other. The spacing of a TOF, Orbitrap or FT-ICR grows with
-    m/z, so the step is the shortest of the three spacings before and after (of points within 2 % of m/z, at most 1e-4 of m/z)."""
-    n, out = len(mz), []
-    for i in range(1, n):
-        near = [mz[j] - mz[j - 1] for j in range(max(i - 3, 1), min(i + 3, n - 1) + 1)
-                if j != i and mz[j] - mz[i] <= 0.02 * mz[i] and mz[i - 1] - mz[j - 1] <= 0.02 * mz[i]]
-        s = max(min([*near, 1e-4 * mz[i]]), step)
+class Own:
+    """The step of the points of ONE scan, by m/z, for a sum of scans: the points of an FT or Orbitrap scan move a little from those of the next one, so the
+    spacing of the sum says nothing. For each stretch of 2 % of m/z: the lower quartile of the spacings (as a share of m/z) of its first 400 pairs of points, with
+    those of the three stretches on each side. A few pairs may be nearer than a step, where two pieces of a scan meet."""
+
+    def __init__(self, mz, scan):
+        mz, scan = np.asarray(mz, dtype=float), np.asarray(scan)
+        mz, scan = mz[mz > 0], scan[mz > 0]
+        o = np.lexsort((mz, scan))
+        d, to, of = np.diff(mz[o]), mz[o][1:], scan[o][1:]
+        ok = (np.diff(scan[o]) == 0) & (d > 1e-4) & (d <= 1e-4 * to)
+        d, to, of = d[ok], to[ok], of[ok]
+        o = np.lexsort((of, to))
+        self.first = float(mz.min()) if len(mz) else 1.0
+        k = np.floor(np.log(to[o] / self.first) / math.log(1.02))
+        pairs = {int(q): (d[o] / to[o])[k == q][:400].tolist() for q in np.unique(k)}
+        self.keys = sorted(pairs)
+        self.share = []
+        for q in self.keys:
+            near = sorted(v for p in self.keys if abs(p - q) <= 3 for v in pairs[p])
+            self.share.append(near[len(near) // 4])
+
+    def _stretch(self, m: float) -> int:
+        return math.floor(math.log(m / self.first) / math.log(1.02))
+
+    def at(self, m: float) -> float | None:
+        """The step at m, None where the points of a scan are far apart: there the points around say more."""
+        k = self._stretch(m)
+        q = bisect.bisect_left(self.keys, k)
+        q = min(range(max(q - 1, 0), min(q + 1, len(self.keys))), key=lambda q: (abs(self.keys[q] - k), q), default=None)
+        return None if q is None or abs(self.keys[q] - k) > 3 else m * self.share[q]
+
+
+def _step(mz, i: int, step: float) -> float:
+    """The step around the points i - 1 and i of one scan. The spacing of a TOF, Orbitrap or FT-ICR grows with m/z, so it is the shortest of the three
+    spacings before and after (of points within 2 % of m/z, at most 1e-4 of m/z)."""
+    near = [mz[j] - mz[j - 1] for j in range(max(i - 3, 1), min(i + 3, len(mz) - 1) + 1)
+            if j != i and mz[j] - mz[i] <= 0.02 * mz[i] and mz[i - 1] - mz[j - 1] <= 0.02 * mz[i]]
+    return max(min([*near, 1e-4 * mz[i]]), step)
+
+
+def _gaps(mz, step: float, ppm: float, own: Own | None):
+    """For each pair of points (i - 1, i), i from 1: the local step and whether they follow each other."""
+    out = []
+    for i in range(1, len(mz)):
+        s = own.at(mz[i]) if own else None
+        s = _step(mz, i, step) if s is None else max(s, step)
         out.append((s, bool(mz[i] - mz[i - 1] <= max(1.5 * s, 1e-6 * ppm * mz[i]))))
     return out
 
 
-def hr_peaks(mz, y, step: float, ppm: float = 0.0, scans: int = 1, min_rel: float = 0.002):
+def _closed(mz, y, own: Own | None) -> list:
+    """Each intensity with the teeth of a sum of scans filled: a point between two others that are no farther from each other than two points of one scan
+    takes the lower of the two, when it is higher. On a common grid nothing lies between two such points."""
+    if not own:
+        return list(y)
+    out = []
+    for i, m in enumerate(mz):
+        reach, tops = 1.2 * (own.at(m) or 0.0), []
+        while i + len(tops) + 1 < len(mz) and mz[i + len(tops) + 1] - m <= reach:
+            tops.append(max(y[i + len(tops) + 1], tops[-1] if tops else 0.0))
+        n, best, a = len(tops), y[i], i - 1
+        while a >= 0 and m - mz[a] <= reach:
+            while n and mz[i + n] - mz[a] > reach:
+                n -= 1
+            if not n:
+                break
+            best, a = max(best, min(y[a], tops[n - 1])), a - 1
+        out.append(best)
+    return out
+
+
+def _kept(mz, y, own: Own | None) -> tuple:
+    """The points that count: all of them, or in a sum of scans those that are no teeth (under half of the points of the others beside them)."""
+    mz, y = [float(v) for v in mz], [float(v) for v in y]
+    whole = [i for i, c in enumerate(_closed(mz, y, own)) if y[i] >= 0.5 * c]
+    return [mz[i] for i in whole], [y[i] for i in whole]
+
+
+def hr_peaks(mz, y, step: float, ppm: float = 0.0, scans: int = 1, min_rel: float = 0.002, own: Own | None = None):
     """Peaks of a high-resolution profile: (m/z, height). A peak ends at a gap, or at a valley under half of the lower of the two tops beside it (in a sum of
     scans, valleys narrower than `ppm` are teeth; in detector counts, a valley no deeper than three sigma of its noise is none).
     `scans`: how many this mean is made of. m/z = weighted mean of the points above half height, height = the highest point."""
-    mz, y = [float(v) for v in mz], [float(v) for v in y]
+    mz, y = _kept(mz, y, own)
     n = len(mz)
     if n == 0:
         return np.zeros(0), np.zeros(0)
@@ -95,6 +163,7 @@ def hr_peaks(mz, y, step: float, ppm: float = 0.0, scans: int = 1, min_rel: floa
         while b + 1 < n and mz[b + 1] - mz[i] <= half:
             b += 1
         e.append(max(y[a:b + 1]))
+    e = [max(v) for v in zip(e, _closed(mz, y, own))]
     out = []
     counts = all(abs(v * scans - round(v * scans)) <= 1e-6 * max(v * scans, 1.0) for v in y)
 
@@ -112,7 +181,7 @@ def hr_peaks(mz, y, step: float, ppm: float = 0.0, scans: int = 1, min_rel: floa
         out.append((m / s, y[top]))
 
     a = top = low = 0
-    for i, (_, joined) in enumerate(_gaps(mz, step, ppm), 1):
+    for i, (_, joined) in enumerate(_gaps(mz, step, ppm, own), 1):
         if not joined:
             close(a, i, top)
             a = top = low = i
@@ -129,12 +198,12 @@ def hr_peaks(mz, y, step: float, ppm: float = 0.0, scans: int = 1, min_rel: floa
     return np.array([p[0] for p in out]), np.array([p[1] for p in out])
 
 
-def hr_zeros(mz, y, step: float, ppm: float = 0.0):
+def hr_zeros(mz, y, step: float, ppm: float = 0.0, own: Own | None = None):
     """`pad_zeros` of a high-resolution profile: each gap is judged on the step around it."""
-    mz, y = np.asarray(mz, dtype=float), np.asarray(y, dtype=float)
+    mz, y = (np.asarray(v) for v in _kept(mz, y, own))
     if len(mz) < 2:
         return pad_zeros(mz, y, step)
-    zeros = [z for i, (s, joined) in enumerate(_gaps(mz.tolist(), step, ppm), 1) if not joined for z in (mz[i - 1] + s, mz[i] - s)]
+    zeros = [z for i, (s, joined) in enumerate(_gaps(mz.tolist(), step, ppm, own), 1) if not joined for z in (mz[i - 1] + s, mz[i] - s)]
     out_m, out_y = np.r_[mz, zeros], np.r_[y, np.zeros(len(zeros))]
     o = np.argsort(out_m, kind="stable")
     return out_m[o], out_y[o]

@@ -74,6 +74,18 @@ def test_the_download_page_links_straight_to_the_release_files():
     assert "Replace VERSION" not in text
 
 
+def test_the_compressed_cli_is_linked_only_when_the_release_has_it():
+    base = build_public.REPO + "/releases/latest/download/mzlab-cli-"
+    for text in (build_public.download(), build_public.download(ASSETS)):
+        assert f'href="{base}linux-x86_64"' in text and f'href="{base}windows-x86_64.exe"' in text
+        assert "gunzip" not in text and ".gz" not in text and f"{base}windows-x86_64.zip" not in text
+    text = build_public.download([*ASSETS, "mzlab-cli-linux-x86_64.gz", "mzlab-cli-windows-x86_64.zip"])
+    assert f'href="{base}linux-x86_64.gz"' in text and f'href="{base}windows-x86_64.zip"' in text and "gunzip" in text
+    assert f'href="{base}linux-x86_64"' not in text and f'href="{base}windows-x86_64.exe"' not in text
+    # a system whose compressed copy is missing keeps the plain file
+    assert f'href="{base}macos-aarch64"' in text and f'href="{base}windows-aarch64.exe"' in text
+
+
 def test_the_download_page_without_a_file_list_keeps_the_release_links():
     text = build_public.download()
     assert text == build_public.download(None) and "Replace VERSION" in text and "/releases/latest/download/mzLab-" not in text

@@ -17,7 +17,6 @@ LABELS = {
     "new-instrument": ("1d76db", "A file from an instrument or format mzLab has not read before"),
     "reader-wrong": ("b60205", "mzLab opens the file but a value differs from the instrument software"),
     "from-form": ("c5def5", "Sent from the no-account report form of the site or app"),
-    "triage": ("fbca04", "The daily list of issues waiting for triage (tools/triage_queue.py)"),
     "triaged": ("0e8a16", "Examined: verdict comment written, queue row if needed (docs/agenti/triage.md)"),
 }
 

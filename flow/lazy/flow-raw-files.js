@@ -50,16 +50,18 @@
     saveBlob(blob, `${stem}.mzML`, 60000);
   };
 
+  /** the exploration on screen: the panel is drawn again when a file ends loading or the plan changes, and the file being looked at stays open (the same element, also while it still waits for its values) @type {{ name: string, k: number, ex: HTMLElement } | null} */
+  let shown = null;
   /** the table of the files with their buttons */
   F.rawFiles = () => {
     const { el } = F;
     if (!document.getElementById("fl-rf-css")) { const s = el("style", { id: "fl-rf-css", text: CSS }); document.head.append(s); }
-    const rows = rowsOf(), box = el("div", { class: "fl-rf" }), say = el("span", { class: "fl-note", role: "status" }), ex = el("div", { class: "fl-rf-ex", hidden: true });
+    const rows = rowsOf(), box = el("div", { class: "fl-rf" }), say = el("span", { class: "fl-note", role: "status" }), kept = shown && shown.ex.isConnected && rows.some(r => r.name === shown?.name && r.k === shown.k) ? shown : null, ex = kept ? kept.ex : el("div", { class: "fl-rf-ex", hidden: true });
     if (!rows.length) return el("p", { class: "fl-note fl-data" }, el("span", { text: "No file loaded. " }), F.btn("import", "Go to Data tab to open files", () => { const b = document.querySelector('#nav [data-v="data"]'); if (b) /** @type {HTMLElement} */ (b).click(); }, "Open Data"));
-    let open = "";
-    const tbody = el("tbody");
+    let open = kept ? kept.name : "";
+    const tbody = el("tbody"), mark = (/** @type {any} */ tr) => { if (tr.dataset.name === open) tr.setAttribute("aria-current", "true"); else tr.removeAttribute("aria-current"); };
     const explore = (/** @type {any} */ r, /** @type {string} */ tab) => {
-      open = r.name; ex.hidden = false; ex.replaceChildren();
+      open = r.name; shown = { name: r.name, k: r.k, ex }; ex.hidden = false; ex.replaceChildren();
       const has = TABS.filter(([id]) => id !== "alb" || r.parts.some((/** @type {any} */ f) => f.kind === "infusion"));
       const body = el("div", { class: "fl-rf-body", role: "tabpanel", tabindex: "0" }), tabs = el("div", { class: "fl-rf-tabs", role: "tablist", "aria-label": `Explore ${r.name}` });
       const pick = (/** @type {string} */ id) => {
@@ -69,13 +71,14 @@
       };
       for (const [id, name] of has) tabs.append(el("button", { type: "button", role: "tab", class: "fl-b", "data-tab": id, "aria-selected": "false", onclick: () => pick(id) }, el("span", { text: name })));
       ex.append(tabs, body); pick(has.some(([id]) => id === tab) ? tab : "fil");
-      for (const tr of tbody.children) tr.toggleAttribute("aria-current", tr.dataset.name === open);
+      for (const tr of tbody.children) mark(tr);
     };
     for (const r of rows) {
       const tr = el("tr", { "data-name": r.name }, el("th", { scope: "row", text: r.name }), el("td", { text: uniq(r.parts.map(typeOf)).join(" + ") }), el("td", { text: levels(r.parts) }), el("td", { text: uniq(r.parts.map((/** @type {any} */ f) => f.polarity)).join(", ") }),
         el("td", { text: uniq(r.parts.map((/** @type {any} */ f) => f.instrument)).join(", ") }), el("td", { text: sizeOf(r.name) }),
-        el("td", {}, F.btn("search", `Explore ${r.name}`, () => { if (open === r.name) { open = ""; ex.hidden = true; ex.replaceChildren(); tr.removeAttribute("aria-current"); } else explore(r, "fil"); }, "Explore"),
+        el("td", {}, F.btn("search", `Explore ${r.name}`, () => { if (open === r.name) { open = ""; shown = null; ex.hidden = true; ex.replaceChildren(); mark(tr); } else explore(r, "fil"); }, "Explore"),
           F.btn("export", `Export ${r.name} as mzML`, () => { exportMzml(r.name, t => { say.textContent = t; }); }, "Export mzML")));
+      mark(tr);
       tbody.append(tr);
     }
     const head = ["File", "Type", "MS levels", "Polarity", "Instrument", "Size"].map(h => el("th", { scope: "col", text: h })), act = el("th", { scope: "col" }, el("span", { class: "sr-only", text: "Actions" }));

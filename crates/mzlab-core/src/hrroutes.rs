@@ -95,7 +95,7 @@ impl<R: ReadAt> Routes<R> {
         // `min(mz.len, intensity.len)` of the same parse, so "the index has a peak of this scan" is implied by a non-empty `spettro`; the opposite
         // case (peaks in the index, none read) answers the same empty arrays. The index pass is not needed to decide.
         let (mz, y) = mzml.spettro(sc)?;
-        let m = Binned { mz, y, n: sl.n, sel: sl.sel, in_win: sl.in_win, scan_ids: sl.scan_ids };
+        let m = Binned { mz, y, n: sl.n, sel: sl.sel, in_win: sl.in_win, scan_ids: sl.scan_ids, own: None };
         let mut json = binned_json(m, hr.dec + 1, false, false);
         // `profile=1`: the profile points a reader keeps apart from the centroids above, as `pmz` and `py` (a file without them answers as before)
         let apart = if q.get("profile") == Some("1") { mzml.profile_points(sc)? } else { None };
