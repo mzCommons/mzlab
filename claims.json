@@ -12,5 +12,16 @@
       "tests_e2e/e2e_hide_group.py"
     ],
     "seen": 1798240332
+  },
+  "STUDENTS-REAL-TEST": {
+    "branch": "claude/students-real-test",
+    "created": 1798240506,
+    "expires": 1798244106,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_studenti.py"
+    ],
+    "seen": 1798240506
   }
 }
