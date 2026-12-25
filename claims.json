@@ -89,5 +89,19 @@
       "mzlab/web/lang/en/errors-n-w.js"
     ],
     "seen": 1798208501
+  },
+  "SMALL-LATE-FIXES": {
+    "branch": "claude/small-late-fixes",
+    "created": 1798208543,
+    "expires": 1798215743,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/grafici.js",
+      "mzlab/web/scroll.js",
+      "mzlab/web/xic-lente.js",
+      "tests_e2e/e2e_late_answer.py"
+    ],
+    "seen": 1798208543
   }
 }
