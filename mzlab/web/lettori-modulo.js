@@ -134,9 +134,9 @@ async function written(/** @type {any} */ msg, /** @type {((p: any) => void) | u
   try { return await ask(msg, onProgress, id); } finally { if (signal) signal.removeEventListener("abort", onAbort); }
 }
 
-/** the cause key of a read report whose archive has members missing or damaged (`Losses::members`), "" for any other */
+/** the cause key of a read report whose archive has members missing or damaged (`Losses::members`) or whose file was copied in text mode, "" for any other */
 function archiveCause(/** @type {string} */ report) {
-  try { const l = report ? JSON.parse(report).losses : null; return l && l.members ? String(l.cause || "") : ""; } catch (_) { return ""; }
+  try { const l = report ? JSON.parse(report).losses : null; return l && (l.members || l.cause === "warn.file.textCopy") ? String(l.cause || "") : ""; } catch (_) { return ""; }
 }
 
 /** what the conversion `r` lost, on the blob it made: the page keeps it with `noteLoss` once the blob has its name in the list */

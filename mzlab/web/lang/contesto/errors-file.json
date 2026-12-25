@@ -65,6 +65,7 @@
   "warn.file.noTimes": "Notice of the read report (site, app, CLI): no scan of the file carries a retention time, which mzML does not require. Nothing is lost or damaged. Do not say that the time is zero.",
   "warn.file.brukerCutBin": "Calm partial-read warning (conversion/1.loss, CLI) for a .d folder: the *_bin file is cut off, the spectra of the frames beyond the end are missing.",
   "warn.file.memberMissing": "Calm partial-read warning (conversion/1.loss, CLI): a member of a folder or archive is missing (Waters _FUNCnnn.DAT, a table of an mzPeak), what it holds is missing.",
+  "warn.file.textCopy": "Notice (read_report, flow): a binary vendor file that was copied in text mode is read whole, as its original.",
   "warn.file.checksum": "Partial-read warning (conversion/1.loss, CLI): a member of an archive (mzPeak) does not match the CRC-32 of the ZIP; the file is opened, some values may be wrong.",
   "warn.file.recordWidth": "Calm partial-read warning (conversion/1.loss, CLI): record of an undecoded size, the scans of that function are missing.",
   "err.file.uimfDamaged": "No placeholder in the text. The error carries {detail} (the table, the page of the SQLite database or the scan that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",

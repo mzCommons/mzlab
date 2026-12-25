@@ -14,7 +14,7 @@ use mzlab_core::readers::{
     BRUKER_RECALIBRATION, CHECKSUM, EVENTS_REFUSED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED,
     SPECTRUM_DAMAGED, TRUNCATED,
 };
-use mzlab_core::readers::{DETECTOR_LOST, TRACES_ONLY, WIFF_NO_MASSES};
+use mzlab_core::readers::{DETECTOR_LOST, TEXT_COPY, TRACES_ONLY, WIFF_NO_MASSES};
 use mzlab_core::transport::{decode_dad, decode_extra, decode_index, decode_scansione, PROTOCOLLO};
 
 /// The session interface of a module, as the engine uses it: JSON texts, and the index and the scans as bytes. An error is the `Error` of the module (same key).
@@ -436,6 +436,7 @@ impl<M: Module> Reader for ExternalReader<M> {
             EVENTS_REFUSED => Losses::of(n, n.saturating_sub(lacking), EVENTS_REFUSED),
             RAW_DAMAGED => Losses::of(n, n.saturating_sub(lacking), RAW_DAMAGED),
             HEADER_REBUILT => Losses::complete(n).with_rebuilt_header(true),
+            TEXT_COPY => Losses::complete(n).with_text_copy(true),
             DETECTOR_LOST => Losses::complete(n).with_detectors(lacking),
             BRUKER_RECALIBRATION => Losses::complete(n).with_lost_recalibration(true),
             SPECTRUM_DAMAGED => Losses::of(n, n.saturating_sub(lacking), SPECTRUM_DAMAGED),

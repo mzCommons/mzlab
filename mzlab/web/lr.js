@@ -81,8 +81,8 @@ function convertedCause(/** @type {string} */ name) {
     return l?.traces && l.read === l.declared && l.cause === "warn.file.damaged" ? "warn.file.damagedTrace" : l?.cause || "";
   } catch (_) { return ""; }
 }
-/** The causes that count although every scan was read: an archive with a member missing or damaged. */
-const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing"]);
+/** The causes the file list says although every scan was read: an archive with a member missing or damaged, a file copied in text mode. */
+const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing", "warn.file.textCopy"]);
 /** cause of a loss (`Losses::cause`) -> text of the row of the file; one cause a line, by format @type {Record<string, string>} */
 const NOTE_KEYS = {
   "warn.raw.eventsRefused": "conv.row.noEvent",
@@ -96,6 +96,7 @@ const NOTE_KEYS = {
   "warn.raw.detectorLost": "conv.row.detectorLost",
   "warn.file.memberMissing": "conv.row.memberMissing",
   "warn.file.checksum": "conv.row.checksum",
+  "warn.file.textCopy": "conv.row.textCopy",
   "warn.agilent.damaged": "conv.row.leftOut",
   "warn.agilent.noPeaks": "conv.row.noPeaks",
   "warn.agilent.noProfile": "conv.row.noProfile",

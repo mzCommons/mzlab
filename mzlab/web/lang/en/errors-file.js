@@ -121,6 +121,7 @@ I18N.add("en", {
   "warn.file.noTimes": "The file states no retention time: its spectra are read, and no time is shown for them.",
   "warn.file.brukerCutBin": "The analysis.tdf_bin (or analysis.tsf_bin) file of this .d folder ends before some of the frames analysis.tdf lists: the spectra of the whole frames are read and written, those of the frames past its end are missing. Copy the whole .d folder again.",
   "warn.file.memberMissing": "A data file of the folder or archive is missing (for example _FUNC002.DAT or spectra_metadata.parquet): what it holds is not read, the rest is read and written. Check the copy of the file or folder.",
+  "warn.file.textCopy": "The file was copied in text mode (FTP in ASCII mode, or a tool that converts line ends), which adds a byte before every line feed. It is read as the original, without those bytes: nothing is lost. The file on the disk does not change.",
   "warn.file.checksum": "Some parts of the archive do not match their checksum: the file changed after it was written. It is opened with what can be read, but some values may be wrong. Copy the file again from its source.",
   "warn.file.recordWidth": "A function of the folder stores its points in a record size mzLab does not decode: its scans are not read, the rest is read and written.",
   "warn.file.nameMz": "The name {name} carries the mass {name_mz}, but the nearest precursor of the file is {precursor} (difference {delta} m/z). A name is free text and nothing is blocked: check that the name belongs to this file."

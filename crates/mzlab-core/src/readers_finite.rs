@@ -375,7 +375,8 @@ impl Reader for Finished {
             l.cause = SPECTRUM_DAMAGED;
         }
         l.read = l.read.saturating_sub(bad);
-        Ok(l.with_traces(self.bad_traces.iter().filter(|b| b.0 == c).count()))
+        let l = l.with_traces(self.bad_traces.iter().filter(|b| b.0 == c).count());
+        Ok(l.with_text_copy(self.text_copy.is_some()))
     }
     #[cfg(feature = "sciex")]
     fn variant(&mut self, c: usize) -> bool {

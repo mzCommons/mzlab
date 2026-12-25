@@ -48,7 +48,8 @@ fn a_copy_in_text_mode_reads_as_its_original() {
         doc.contains(r#"{"key":"meta.textCopy","place":"run.qgd"}"#),
         "{doc}"
     );
-    assert!(!b.losses(0).unwrap().partial());
+    let l = b.losses(0).unwrap();
+    assert!(!l.partial() && l.shown_cause() == mzlab_core::readers::TEXT_COPY);
     let head = b.mzml_header(0).unwrap().unwrap();
     assert!(head
         .run_params

@@ -479,7 +479,7 @@ function lossChip(/** @type {string} */ file) {
   const lr = /** @type {any} */ (window).MZLAB_LR, n = lr?.missing?.get(file) || 0;
   if (!n && !lr?.broken?.(file)) return "";
   const row = lr.files.get(file) || {}, read = row.n_spectra || row.scans || 0, note = lr.noteKey(file), fix = (/** @type {number} */ x) => I18N.fix(x, 0);
-  const txt = note === "conv.row.checksum" ? I18N.t("files.row.damaged") : note || !read ? I18N.t("files.row.partial") : I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(read * 1000 / (read + n)) / 10, 1) });
+  const txt = note === "conv.row.checksum" ? I18N.t("files.row.damaged") : note === "conv.row.textCopy" ? I18N.t("files.row.repaired") : note || !read ? I18N.t("files.row.partial") : I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(read * 1000 / (read + n)) / 10, 1) });
   const tip = EH(I18N.t(note || "conv.row.missing", { read: fix(read), declared: fix(read + n), n: fix(n) }) + (note ? "" : "\n" + I18N.t("warn.file.truncated")));
   return `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${tip}" aria-label="${txt}. ${tip}">${txt}</abbr>`;
 }
