@@ -171,6 +171,7 @@ fn samples_and_keys_of(list: &Value) -> Result<(Vec<Sample>, Vec<Channel>)> {
             ),
         ));
     }
+    trace::split_polarities(&mut samples);
     let mut keys: Vec<Channel> = Vec::new();
     for (_, trs, _, _, _) in &samples {
         for tr in trs {

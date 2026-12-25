@@ -4,18 +4,17 @@
 
 #![cfg(feature = "sciex")]
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::wiff::{container, samples, Wiff};
 
-/// The chromatograms of the fixture `name`, whose scheduled experiment has the window `window` (s). Each call has a folder of its own: the tests run in
-/// parallel and must not rewrite each other's files.
-fn chromatograms(name: &str, window: u32) -> Option<Vec<Chromatogram>> {
+/// The fixtures, in a folder of this call only: the tests run in parallel and must not rewrite each other's files.
+fn fixtures(tag: &str) -> Option<PathBuf> {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let k = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let out = std::env::temp_dir().join(format!("mzlab_wiff_{name}_{}_{k}", std::process::id()));
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_{tag}_{}_{k}", std::process::id()));
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_riferimento.py");
     let ok = Command::new("python3")
         .arg(script)
@@ -31,6 +30,12 @@ fn chromatograms(name: &str, window: u32) -> Option<Vec<Chromatogram>> {
         eprintln!("SKIP wiff_scheduled: python3 not available");
         return None;
     }
+    Some(out)
+}
+
+/// The chromatograms of the fixture `name`, whose scheduled experiment has the window `window` (s).
+fn chromatograms(name: &str, window: u32) -> Option<Vec<Chromatogram>> {
+    let out = fixtures(name)?;
     let ole = container(
         std::fs::read(out.join(format!("{name}.wiff"))).unwrap(),
         name,
@@ -145,5 +150,37 @@ fn the_times_the_instrument_kept_replace_the_window_of_the_method() {
     assert_eq!(
         points(&c, "experiment=2 transition=2"),
         [(2.0, 50.0), (3.0, 60.0)]
+    );
+}
+
+#[test]
+fn a_scheduled_transition_has_the_dwell_the_acquisition_computed() {
+    let Some(out) = fixtures("dwells") else {
+        return;
+    };
+    let document = |name: &str| {
+        let ole = container(
+            std::fs::read(out.join(format!("{name}.wiff"))).unwrap(),
+            name,
+        );
+        let source = mzlab_core::method::Source::default();
+        mzlab_core::method_wiff::from_wiff(&ole.unwrap(), 1, &source)
+    };
+    let doc = document("programmati_prolungati");
+    let count = |d: &str, what: &str| d.matches(what).count();
+    assert_eq!(count(&doc, "\"rt_min\":"), 3, "{doc}");
+    for ms in ["4.25", "3", "12.346"] {
+        assert_eq!(
+            count(&doc, &format!("\"dwell_ms\":{ms}}}")),
+            1,
+            "{ms}: {doc}"
+        );
+    }
+    // without the stream a scheduled transition has a target, and no dwell is made up: the two are those of the other experiment
+    let doc = document("programmati_finestre");
+    assert_eq!(
+        (count(&doc, "\"rt_min\":"), count(&doc, "\"dwell_ms\":")),
+        (3, 2),
+        "{doc}"
     );
 }

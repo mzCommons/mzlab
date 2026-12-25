@@ -1,7 +1,8 @@
 # Keeps green PRs from waiting: every 15 minutes (and after each test run) it turns on squash auto-merge
 # for each open PR that has it off, and lists the PRs it cannot help (conflict, draft) in the job summary.
 # Merge only through GitHub's own auto-merge, so the required checks and main's rules still decide.
-# A merge made in the name of GITHUB_TOKEN starts no `push` run, so the last step starts pages, test and rust itself (SWEEP-NO-PUSH-RUNS).
+# A merge made in the name of GITHUB_TOKEN starts no `push` run, so a step starts pages, test and rust itself (SWEEP-NO-PUSH-RUNS).
+# Nor does it close the issues named with "Closes #N", so the last step closes them (SWEEP-CLOSE-ISSUES).
 name: auto-merge sweep
 on:
   schedule:
@@ -14,6 +15,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write  # to close the issues a bot merge leaves open
   actions: write  # to start the runs a bot merge does not start
 
 concurrency:
@@ -61,4 +63,19 @@ jobs:
               gh api -X POST "repos/$GH_REPO/actions/workflows/$wf/dispatches" -f ref=main
               echo "- $wf started on main ${head:0:8}" >> "$GITHUB_STEP_SUMMARY"
             fi
+          done
+      - name: Close the issues a bot merge left open
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          # Only merges of the last two hours, and never an issue that a person opened again after the merge
+          gh pr list --state merged --base main --search "sort:updated-desc" --limit 100 --json number,mergedAt,closingIssuesReferences \
+            --jq '.[] | select(now - (.mergedAt | fromdate) < 7200) | .number as $pr | .mergedAt as $at | .closingIssuesReferences[] | select(.url | contains("/" + env.GH_REPO + "/issues/")) | [.number, $pr, $at] | @tsv' |
+          while IFS=$'\t' read -r issue pr at; do
+            state=$(gh api "repos/$GH_REPO/issues/$issue" --jq .state)
+            if [ "$state" != open ]; then continue; fi
+            reopened=$(gh api --paginate "repos/$GH_REPO/issues/$issue/events?per_page=100" --jq ".[] | select(.event == \"reopened\" and .created_at > \"$at\") | .id")
+            if [ -n "$reopened" ]; then continue; fi
+            gh issue close "$issue" --reason completed --comment "Closed by #$pr, which is on \`main\`."
+            echo "- issue #$issue closed: #$pr is merged" >> "$GITHUB_STEP_SUMMARY"
           done

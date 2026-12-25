@@ -136,10 +136,28 @@ fn field_mut<'a>(v: &'a mut V, key: &str) -> Option<&'a mut V> {
     }
 }
 
+/// The dwell (ms) that the acquisition computed for each of the `n` transitions of a scheduled experiment, whose method has none: `sMRM_CalcDwells` of
+/// the sample, a 32-byte head, then one f64 each. Nothing when the stream does not hold exactly `n` dwells.
+fn calculated_dwells(ole: &Ole, sample: &str, index: usize, n: usize) -> Vec<f64> {
+    let path = format!("{sample}SampleDAMEx/sMRM{}/sMRM_CalcDwells", index + 1);
+    let stream = ole.read(&path).unwrap_or_default();
+    let (rows, rest) = stream.get(32..).unwrap_or_default().as_chunks::<8>();
+    let out: Vec<f64> = rows
+        .iter()
+        .map(|b| (f64::from_le_bytes(*b) * 1e3).round() / 1e3)
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .collect();
+    if rest.is_empty() && rows.len() == n && out.len() == n {
+        out
+    } else {
+        Vec::new()
+    }
+}
+
 /// The experiments of the `ms` section, with `programmato` / `finestra_s` for the scheduled ones. In a scheduled experiment the number the method
 /// keeps in the dwell field of a transition is its target retention time (min): the field is renamed `rt_min`. A transition whose window is not the one
-/// of the experiment has its own `window_s`.
-fn mark_scheduled(doc: &mut V, ole: &Ole, no: u32) {
+/// of the experiment has its own `window_s`. `dwell_ms` is then the dwell that the acquisition computed.
+fn mark_scheduled(doc: &mut V, ole: &Ole, no: u32, sample: &str) {
     let Some(V::Arr(periods)) = field_mut(doc, "ms").and_then(|m| field_mut(m, "periods")) else {
         return;
     };
@@ -160,7 +178,8 @@ fn mark_scheduled(doc: &mut V, ole: &Ole, no: u32) {
                 if let Some((_, V::Arr(t))) = f.iter_mut().find(|(k, _)| *k == "transitions") {
                     let base = format!("MethodSubtree/Method{no}/");
                     let own = mass_range::windows(ole, &base, i as usize, t.len());
-                    for (tr, w) in t.iter_mut().zip(own.unwrap_or_default()) {
+                    let dwells = calculated_dwells(ole, sample, i as usize, t.len());
+                    for (k, (tr, w)) in t.iter_mut().zip(own.unwrap_or_default()).enumerate() {
                         if let V::Obj(tf) = tr {
                             if w != f64::from(window) {
                                 tf.push(("window_s", V::Num(w)));
@@ -168,6 +187,9 @@ fn mark_scheduled(doc: &mut V, ole: &Ole, no: u32) {
                             tf.iter_mut()
                                 .filter(|(k, _)| *k == "dwell_ms")
                                 .for_each(|(k, _)| *k = "rt_min");
+                            if let Some(ms) = dwells.get(k) {
+                                tf.push(("dwell_ms", V::Num(*ms)));
+                            }
                         }
                     }
                 }
@@ -180,7 +202,7 @@ fn mark_scheduled(doc: &mut V, ole: &Ole, no: u32) {
 pub(super) fn extend(doc: Option<V>, ole: &Ole, n: u32, sample: &str) -> Option<V> {
     let mut doc = doc?;
     let no = crate::wiff::extended::method_no(ole, n);
-    mark_scheduled(&mut doc, ole, no);
+    mark_scheduled(&mut doc, ole, no, sample);
     let strings = |path: &str| -> Vec<Field> {
         ole.read(path)
             .map(|b| counted_strings(&b))
