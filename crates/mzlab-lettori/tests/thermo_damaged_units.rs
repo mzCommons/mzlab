@@ -5,6 +5,7 @@
 mod common;
 
 use common::thermo::Raw;
+use mzlab_core::mzml::ChromKind;
 use mzlab_core::readers::{FileSet, Limits, Losses, Member, Reader, RAW_DAMAGED, TRUNCATED};
 use mzlab_core::readers_mzml::Conversion;
 
@@ -150,6 +151,7 @@ fn an_unreadable_analog_controller_leaves_the_other_channels() {
         .unwrap()
         .into_iter()
         .map(|c| c.id)
+        .filter(|id| !id.starts_with("SRM"))
         .collect();
     assert_eq!(ids, ["TIC", "Analog 0", "Analog 2"]);
     let c = l.chromatogram(0, "Analog 2").unwrap();
@@ -178,5 +180,6 @@ fn every_defect_at_once_still_loads_the_rest() {
         // the two unreadable controllers share one address: one block of the file is lost
         Losses::of(SCANS as usize, SCANS as usize - 2, RAW_DAMAGED).with_detectors(1)
     );
-    assert_eq!(l.chromatograms(0).unwrap().len(), 2);
+    let all = l.chromatograms(0).unwrap();
+    assert_eq!(all.iter().filter(|c| c.tipo != ChromKind::Srm).count(), 2);
 }

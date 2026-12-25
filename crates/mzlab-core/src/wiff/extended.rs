@@ -246,7 +246,7 @@ impl Wiff {
         let mut h = self.header(name, scan_sha1, false);
         let key = self.model.as_deref().map(|m| {
             m.chars()
-                .filter(|c| !c.is_whitespace())
+                .filter(|c| !c.is_whitespace() && *c != '\u{2122}')
                 .collect::<String>()
                 .to_lowercase()
         });
@@ -296,6 +296,11 @@ mod tests {
             // as SCIEX OS writes them
             ("SCIEX QTRAP 5500", "MS:1000931", "QTRAP 5500"),
             ("ZenoTOF 7600 System", "MS:1003293", "ZenoTOF 7600"),
+            (
+                "SCIEX Triple Quad\u{2122} 7500",
+                "MS:1003144",
+                "Triple Quad 7500",
+            ),
         ] {
             let h = header_of(log);
             assert_eq!(h.instrument, Some((acc.into(), name.into())), "{log}");

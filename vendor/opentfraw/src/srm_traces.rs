@@ -27,7 +27,7 @@ impl SrmTrace {
 
 impl RawFileReader {
     /// The SRM traces of the file from each scan's own event, one per (Q1, product range), in order of first appearance; empty when the events do not
-    /// carry Q1 and ranges (the older TSQ layouts name their transitions only through `srm_q1_by_event`). A scan whose peak is missing for a range adds no point to it.
+    /// carry Q1 and ranges (the older TSQ layouts name their transitions only through `srm_q1_by_event`). A scan with no peak in a range counts zero there.
     pub fn srm_traces<R: Read + Seek>(&self, source: &mut R) -> Vec<SrmTrace> {
         let mut out: Vec<SrmTrace> = Vec::new();
         let mut at: HashMap<(u64, usize), usize> = HashMap::new();
@@ -48,9 +48,7 @@ impl RawFileReader {
             for (j, w) in event.fraction_collectors.iter().enumerate() {
                 let half = (w.high_mz - w.low_mz) / 2.0;
                 let mid = w.low_mz + half;
-                let Some(p) = peaks.iter().find(|p| (p.mz - mid).abs() <= half + 0.01) else {
-                    continue;
-                };
+                let p = peaks.iter().find(|p| (p.mz - mid).abs() <= half + 0.01);
                 let k = *at.entry((rx.precursor_mz.to_bits(), j)).or_insert_with(|| {
                     out.push(SrmTrace {
                         q1: rx.precursor_mz,
@@ -62,7 +60,7 @@ impl RawFileReader {
                     out.len() - 1
                 });
                 out[k].time_min.push(entry.start_time);
-                out[k].intensity.push(p.abundance);
+                out[k].intensity.push(p.map_or(0.0, |p| p.abundance));
             }
         }
         out
