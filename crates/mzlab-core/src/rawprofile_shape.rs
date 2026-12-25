@@ -42,18 +42,6 @@ pub fn spearman(y: &[f64]) -> Option<f64> {
     (sbb > 0.0).then(|| sab / (saa * sbb).sqrt())
 }
 
-fn median(mut v: Vec<f64>) -> Option<f64> {
-    crate::sortc::slice_by(&mut v, f64::total_cmp);
-    let n = v.len();
-    (n > 0).then(|| {
-        if n % 2 == 1 {
-            v[n / 2]
-        } else {
-            (v[n / 2 - 1] + v[n / 2]) / 2.0
-        }
-    })
-}
-
 /// The class of one series, with the evidence and the rule.
 pub struct Class {
     pub shape: &'static str,
@@ -177,11 +165,11 @@ pub fn classify(l: &Levels, all: bool, s: &Shape) -> Class {
             ),
         )
     } else if c.rho.is_some_and(|r| r <= -s.rho_min) && first >= end {
-        let folds = (1..n)
+        let mut folds: Vec<f64> = (1..n)
             .filter(|&i| y[i] > 0.0 && y[i - 1] > 0.0)
             .map(|i| y[i - 1] / y[i])
             .collect();
-        c.fold_per_step = median(folds).map(r4);
+        c.fold_per_step = crate::signal::median_opt(&mut folds).map(r4);
         ("decay", format!("{head}; rho {rho} <= -rho_min -{}; first {first} of max >= 1 - end_frac {end} -> decay", s.rho_min))
     } else if at > 0 && at + 1 < n && first < s.inner_frac && last < s.inner_frac {
         ("rise_fall", format!("{head}; max at inner point {}; first {first} and last {last} of max < inner_frac {} -> rise_fall", at + 1, s.inner_frac))

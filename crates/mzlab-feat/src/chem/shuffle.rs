@@ -2,29 +2,13 @@
 //! the order and the number of bonds of every atom, with a fixed seed. Used by `mzlab-cli msn rules`; a decoy is not a molecule anyone drew.
 
 use super::graph::{Bond, Mol};
-
-/// SplitMix64: a few lines, the same sequence on every platform.
-struct Seme(u64);
-
-impl Seme {
-    fn prossimo(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
-    }
-
-    fn below(&mut self, n: usize) -> usize {
-        (self.prossimo() % n as u64) as usize
-    }
-}
+use mzlab_core::rng::SplitMix64;
 
 impl Mol {
     /// The same atoms, hydrogens and charges with the bonds rewired (`(a,b),(c,d)` become `(a,d),(c,b)` between bonds of equal order): the formula is
     /// the same, the groups are not. Deterministic for a `seme`.
     pub fn rimescola(&self, seme: u64) -> Mol {
-        let mut s = Seme(seme);
+        let mut s = SplitMix64(seme);
         let mut bonds: Vec<Bond> = self.bonds.clone();
         let n = bonds.len();
         if n >= 2 {

@@ -3,6 +3,7 @@
 //! place of the same trace, so the hand's change is measured. The manual area stays the result; nothing saved changes. Plus the summary of the table.
 
 use super::*;
+use crate::csv_out::csv_cells;
 use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams};
 use crate::value_word::{ABSENT, DETECTED, NA};
 
@@ -51,7 +52,7 @@ pub(super) fn params_of(doc: &Value) -> Result<LrAutoParams> {
 /// without a peak; the two percentages are `null` when nothing was compared. `null` alone when the table has no `auto` group.
 pub fn auto_summary(csv: &str) -> String {
     let mut lines = csv.lines();
-    let head = cells_of(lines.next().unwrap_or(""));
+    let head = csv_cells(lines.next().unwrap_or(""));
     let at = |n: &str| head.iter().position(|h| h == n);
     let (Some(id), Some(is), Some(isa)) = (at("auto_diff_pct"), at("auto_state"), at("sample"))
     else {
@@ -59,7 +60,7 @@ pub fn auto_summary(csv: &str) -> String {
     };
     let (mut rows, mut absent, mut d) = (0usize, 0usize, Vec::new());
     for l in lines {
-        let c = cells_of(l);
+        let c = csv_cells(l);
         let cell = |i: usize| c.get(i).map_or("", String::as_str);
         if cell(isa) == "sum" {
             continue;
@@ -83,25 +84,6 @@ pub fn auto_summary(csv: &str) -> String {
         pct(median),
         pct(d.last().copied())
     )
-}
-
-/// The cells of one CSV line (`field` quotes a cell with a comma or a quote, doubling the quotes).
-fn cells_of(line: &str) -> Vec<String> {
-    let (mut out, mut cur, mut quoted) = (Vec::new(), String::new(), false);
-    let mut ch = line.chars().peekable();
-    while let Some(c) = ch.next() {
-        match c {
-            '"' if quoted && ch.peek() == Some(&'"') => {
-                cur.push('"');
-                ch.next();
-            }
-            '"' => quoted = !quoted,
-            ',' if !quoted => out.push(std::mem::take(&mut cur)),
-            c => cur.push(c),
-        }
-    }
-    out.push(cur);
-    out
 }
 
 #[cfg(test)]

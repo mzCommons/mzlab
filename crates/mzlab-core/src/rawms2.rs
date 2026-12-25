@@ -336,7 +336,7 @@ impl<R: ReadAt> Routes<R> {
                 let mut pos: Vec<usize> = part.iter().map(|x| x.1).collect();
                 crate::sortc::slice_ord(&mut pos);
                 g.v.push(Group {
-                    mz: crate::rawinfo::median(&mut mz).unwrap_or(f64::NAN),
+                    mz: crate::signal::median_opt(&mut mz).unwrap_or(f64::NAN),
                     lo: part[0].0,
                     hi: part[part.len() - 1].0,
                     pos,
@@ -502,7 +502,7 @@ fn list_row(
         .raw(",\"rt_max\":")
         .num(round(t1, 4));
     o.raw(",\"tic_median\":")
-        .opt(crate::rawinfo::median(&mut tic).map(crate::smallint::rounded_one))
+        .opt(crate::signal::median_opt(&mut tic).map(crate::smallint::rounded_one))
         .raw("}");
     o.0
 }

@@ -1,10 +1,14 @@
 //! The in-source-fragment verdict of the low-resolution rows (`legacy/lrisf/`) against the frozen answers of the former Python engine:
 //! the inputs are the reports of `origin_report`, numbers within 1e-9, labels, `doubtful` and texts exactly equal.
 
+#[path = "shared/nums.rs"]
+mod nums;
+
 use mzlab_core::json::{parse, Value as V};
 use mzlab_feat::legacy::lrisf::{classify_report, Ramp};
 #[cfg(feature = "chem")]
 use mzlab_feat::legacy::lrisf::{compare_lr, lr_tree, resolve_smiles, ParentMs2};
+use nums::nums;
 use serde_json::Value;
 
 fn golden() -> Value {
@@ -41,14 +45,6 @@ fn same(a: &Value, b: &Value, what: &str) {
     }
 }
 
-fn floats(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
-
 #[test]
 fn verdict_matches_python() {
     let g = golden();
@@ -60,7 +56,7 @@ fn verdict_matches_python() {
         let formula = c["formula_p"].as_str();
         let ramp = c["ramp"]
             .as_object()
-            .map(|r| (floats(&r["dp"]), floats(&r["f"]), floats(&r["p"])));
+            .map(|r| (nums(&r["dp"]), nums(&r["f"]), nums(&r["p"])));
         let ramp = ramp.as_ref().map(|(dp, f, p)| Ramp { dp, f, p });
         let got = classify_report(&rep, formula, ramp.as_ref());
         match (&got, &c["expect"]) {
@@ -97,7 +93,7 @@ fn supposed_tree_matches_python() {
     let mut with_smiles = 0;
     for c in cases {
         let (name, i) = (c["name"].as_str().unwrap(), &c["in"]);
-        let (mz, rel) = (floats(&i["mz"]), floats(&i["rel"]));
+        let (mz, rel) = (nums(&i["mz"]), nums(&i["rel"]));
         let ms2 = ParentMs2 {
             mz: &mz,
             rel: &rel,
@@ -152,7 +148,7 @@ fn comparison_matches_python() {
     for c in cases {
         let name = c["name"].as_str().unwrap();
         let tree = parse(c["tree"].to_string().as_bytes()).unwrap();
-        let got = compare_lr(&tree, &floats(&c["tp_mz"]), c["dm"].as_f64());
+        let got = compare_lr(&tree, &nums(&c["tp_mz"]), c["dm"].as_f64());
         let got: Value = serde_json::from_str(&got).unwrap();
         same(&got, &c["out"], name);
     }

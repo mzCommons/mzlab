@@ -1,8 +1,9 @@
 //! `mzlab-cli table diff`: what changed between two feature tables of the same files (`tablediff/1` or its CSV). One engine,
 //! `mzlab_feat::tablediff::table_diff`: the same bytes as the export `table_diff` of the `table` `.wasm` and the app route `feat/table (kind=diff)`.
 
-use mzlab_core::error::Error;
+use mzlab_core::json::quoted;
 
+use crate::emit::{over_input, usage};
 use crate::samples_import::say;
 use crate::Outcome;
 
@@ -23,16 +24,6 @@ one. Rows are linked when m/z and RT agree; a group is never cut by picking one 
 differ are listed. Stderr: the counts and the tolerances used.
 Exit codes: 0 ok; 1 the tables are not of the same files; 2 usage (bad option, --set or format); 4 a table or the samples missing or unreadable; 6 --out cannot be written.";
 
-fn usage(msg: &str) -> Outcome {
-    Outcome::fail_error(&Error::new("err.cli.usage").with("message", msg))
-}
-
-fn quote(s: &str) -> String {
-    let mut o = mzlab_core::json::Out::default();
-    o.str(s);
-    o.0
-}
-
 /// The `--set` values as the JSON object the engine reads: a number stays a number, anything else is a string the engine checks.
 fn params(sets: &[&str]) -> Result<String, Outcome> {
     let mut out = Vec::new();
@@ -43,9 +34,9 @@ fn params(sets: &[&str]) -> Result<String, Outcome> {
         let v = v.trim();
         let val = match v.parse::<f64>() {
             Ok(x) if x.is_finite() => x.to_string(),
-            _ => quote(v),
+            _ => quoted(v),
         };
-        out.push(format!("{}:{val}", quote(k.trim())));
+        out.push(format!("{}:{val}", quoted(k.trim())));
     }
     Ok(if out.is_empty() {
         String::new()
@@ -82,12 +73,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         .map(String::as_str)
         .chain(p.get("--samples"))
         .collect();
-    if let Some(o) = out.as_ref().map(|o| o.to_string_lossy().into_owned())
-        && ins.iter().any(|i| crate::samples_import::same_file(i, &o))
-    {
-        return usage(&format!(
-            "--out {o} is also an input: an input is never overwritten"
-        ));
+    if let Some(o) = over_input(&out, ins) {
+        return o;
     }
     let read = |path: &str| {
         std::fs::read(path)

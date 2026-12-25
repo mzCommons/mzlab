@@ -7,23 +7,21 @@ html.i18n-wait header:not(:has(>.hq)) :is(#np-set,#fs-btn){visibility:hidden}
 header .ib .ic{min-width:16px;min-height:16px}
 /* toolbar of the header */
 #stbar{flex:1 1 0;min-width:0;height:30px;min-height:30px;display:flex;align-items:center;justify-content:flex-end;gap:3px;overflow:hidden;white-space:nowrap}
-@media (max-width:760px){header{flex-wrap:wrap}#nav{flex-wrap:wrap;min-width:0}#stbar{flex:1 1 100%;order:20;justify-content:flex-start}}
-#stbar .tb{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;min-height:30px;flex:none;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);cursor:pointer;font-size:calc(13px*var(--tz,1))}
+@media (max-width:760px){header{flex-wrap:wrap}#nav{flex-wrap:wrap}#stbar{flex:1 1 100%;order:20;justify-content:flex-start}}
+#stbar .tb{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;min-height:30px;flex:none;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);cursor:pointer;font-size:calc(13px*var(--tz,1));justify-content:center}
 /* a small laptop screen: tighter buttons, so every one keeps its word also with a wide system font */
 @media (min-width:1280px) and (max-width:1439px){#stbar{gap:1px}#stbar .tb{padding-inline:5px}}
 #stbar .tb:hover{background:var(--soft)}
 header #newrun{border-color:transparent;border-radius:var(--r-ctl)}
 header #newrun:hover{background:var(--soft)}
-#stbar .tb{justify-content:center}
 #stbar .tb[aria-expanded=true]{background:var(--tint);color:var(--accent)}
 #stbar .tb .ti{display:inline-flex;color:var(--accent)}
 #stbar .tb .tl{display:none}
 /* label levels, chosen by barra.js from the measured space: lab-all (words on every button), lab-main (only on the main tools), none */
 #stbar.lab-all .tb .tl,#stbar.lab-main .tb[data-main] .tl{display:inline}
 #stbar.lab-all .tb.on,#stbar.lab-all .tb[aria-pressed=true],#stbar.lab-main .tb.on[data-main],#stbar.lab-main .tb[data-main][aria-pressed=true]{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
-#stbar .tb.on,#stbar .tb[aria-pressed=true]{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent)}
+#stbar .tb.on,#stbar .tb[aria-pressed=true],#stbar .tb-split.on .tb-car,#stbar.lab-all .tb-split.on .tb-car,#stbar.lab-main .tb-split.on .tb-main[data-main]+.tb-car{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent)}
 /* an active split button is one control: the caret takes the state of the main part */
-#stbar .tb-split.on .tb-car,#stbar.lab-all .tb-split.on .tb-car,#stbar.lab-main .tb-split.on .tb-main[data-main]+.tb-car{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent)}
 /* header buttons: one focus ring, only from the keyboard, drawn INSIDE the button (#stbar clips what falls outside) and never the browser's double ring */
 header button:focus:not(:focus-visible),header a:focus:not(:focus-visible){outline:none}
 header button:focus-visible,header a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
@@ -59,13 +57,13 @@ header .hq:focus-visible{outline-offset:1px}header .hq[data-help=header]{border-
 #stmenu button[aria-checked=true]::after{content:"";margin-left:auto;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 #stmenu .mh{font-size:calc(11px*var(--tz,1));font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 10px 2px}
 #stmenu hr{border:0;border-top:1px solid var(--line);margin:3px 0}
-@media (pointer:coarse){#stbar{height:40px;min-height:40px}#stbar .tb{min-height:40px;min-width:40px;justify-content:center}#stmenu button{min-height:40px}#sb-header button{min-width:40px;min-height:40px}}
-#sb-header{display:flex;align-items:center;gap:6px;padding:calc(var(--sp-2) - 1px) 8px;border-bottom:1px solid var(--line);flex:none;margin:0}   /* 31 px with the line: it ends where the 32 px file bar beside it ends (the pane border takes the first pixel) */
+@media (pointer:coarse){#stbar{height:40px;min-height:40px}#stbar .tb{min-height:40px;min-width:40px}#stmenu button{min-height:40px}}
+#sb-header{display:flex;align-items:center;padding:calc(var(--sp-2) - 1px) 8px;border-bottom:1px solid var(--line);flex:none;margin:0}   /* 31 px with the line: it ends where the 32 px file bar beside it ends (the pane border takes the first pixel) */
 #sb-title{font-size:calc(12px*var(--tz,1));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-dock-btn{background:transparent;border:0;padding:2px 4px;min-width:24px;min-height:24px;cursor:pointer;color:var(--muted);border-radius:var(--r-ctl);display:inline-flex;align-items:center;justify-content:center}
 .sb-dock-btn:hover{color:var(--ink);background:var(--soft)}#sb-by:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #sb-panels{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 6px}
 #sb-panels [role="tabpanel"][hidden]{display:none!important}
-#sidebar-resize-handle{position:absolute;right:-3px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:60;touch-action:none}
+#sidebar-resize-handle{position:absolute;right:-3px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:60}
 #sidebar-resize-handle:hover,body.sb-resizing #sidebar-resize-handle{background:var(--accent);opacity:0.6}
-@media (pointer:coarse){#sidebar-resize-handle{width:24px;right:-12px;padding:0 8px;background-clip:content-box}#v-data.sb-right #sidebar-resize-handle{left:-12px;right:auto}}   /* a finger needs 24 px; the bar it paints stays 8 px */
+@media (pointer:coarse){#sidebar-resize-handle{width:24px;right:-12px;padding:0 8px;background-clip:content-box}#v-data.sb-right #sidebar-resize-handle{left:-12px}}   /* a finger needs 24 px; the bar it paints stays 8 px */

@@ -1,14 +1,14 @@
 /* spacing scale (owner, Dec 2026): 4 px inside a group, 8 px between groups and as padding, 12 px only around a divider; bars share one control height, so neighbours line up */
-:root{--s1:4px;--s2:8px;--bar-h:32px}
-#tools{gap:var(--s1) var(--s2);margin-bottom:var(--s1)}#tools .tbx{gap:var(--s1)}#tools .tbx+.tbx{padding-left:var(--s2)}
+:root{--bar-h:32px}
+#tools{gap:var(--sp-2) var(--sp-4);margin-bottom:var(--sp-2)}#tools .tbx{gap:var(--sp-2)}#tools .tbx+.tbx{padding-left:var(--sp-4)}
 @media (pointer:fine){#tools button,#tools select{box-sizing:border-box;height:var(--bar-h);min-height:0;padding-top:0;padding-bottom:0}#tools button:has(>svg:only-child){min-width:var(--bar-h)}}
-#pbar{margin-bottom:var(--s1);gap:var(--s2);padding:0 var(--s2)}
-#pbar:not(.phone):not([data-more]) .pbtools{gap:0}#pbar:not(.phone):not([data-more]) .tbg{gap:var(--s1);padding:0 var(--s2)}#pbar:not(.phone):not([data-more]) .tbg:first-child{padding-left:0}
-#pbar .pbread{padding:0 var(--s2)}#pbar:not([data-more]) .pbchip+.pbtools{margin-left:calc(28ch + 2 * var(--s2) + 1px + var(--s2))}
+#pbar{margin-bottom:var(--sp-2);gap:var(--sp-4);padding:0 var(--sp-4)}
+#pbar:not(.phone):not([data-more]) .pbtools{gap:0}#pbar:not(.phone):not([data-more]) .tbg{gap:var(--sp-2);padding:0 var(--sp-4)}#pbar:not(.phone):not([data-more]) .tbg:first-child{padding-left:0}
+#pbar .pbread{padding:0 var(--sp-4)}#pbar:not([data-more]) .pbchip+.pbtools{margin-left:calc(28ch + 2 * var(--sp-4) + 1px + var(--sp-4))}
 @media (pointer:fine){#pbar:not(.phone) .bt{box-sizing:border-box;height:var(--ctl-size);min-height:0;min-width:var(--ctl-size)}}
-.pnl .hd{gap:var(--s2)}.pnl.map .ctl,.pnl.chrom .ctl,.pnl.xic .ctl,.pnl.mrm .ctl,.pnl .cpar{gap:var(--s1) var(--s2)}.tbs{gap:var(--s1)}.pnl .hd .ppair{margin-right:0}.pnl .hd .x{margin-left:0}#sb-header{gap:var(--s2)}
+.pnl .hd{gap:var(--sp-4)}.pnl.map .ctl,.pnl.chrom .ctl,.pnl.xic .ctl,.pnl.mrm .ctl,.pnl .cpar{gap:var(--sp-2) var(--sp-4)}.tbs{gap:var(--sp-2)}.pnl .hd .ppair{margin-right:0}.pnl .hd .x{margin-left:0}#sb-header{gap:var(--sp-4)}
 /* header: the panels button and the tabs are one height and sit on the same centre line; the icon is 24 px */
-@media(min-width:900px){html:not(.phone) header{gap:var(--s2)}html:not(.phone) header #sb-toggle{box-sizing:border-box;width:var(--hdr-h);height:var(--hdr-h);padding:0}html:not(.phone) #nav{box-sizing:border-box;height:var(--hdr-h);margin-left:0}}
+@media(min-width:900px){html:not(.phone) header{gap:var(--sp-4)}html:not(.phone) header #sb-toggle{box-sizing:border-box;width:var(--hdr-h);height:var(--hdr-h);padding:0}html:not(.phone) #nav{box-sizing:border-box;height:var(--hdr-h);margin-left:0}}
 #sb-toggle .ti svg{width:24px;height:24px}
 /* Header controls share the tab height. Keep the outline for focus and the tint for selection. */
 :root{--hdr-h:34px}@media (pointer:coarse){:root{--hdr-h:40px}}   /* a finger needs 40 px (iPad): the header follows the tabs at that height */
@@ -32,7 +32,7 @@ header #nav ~ :is(#session-btn-wrap,#stbar) :is(#newrun,#np-addloss,#np-liste) s
 /* The square backing seals the antialiased pixels of the rounded face. Keep
    the 1px frame in the padding and leave the next panel's 2px gap clear. */
 header.scrolled ~ #v-data #pbar{
- border:0;border-radius:0;padding:1px calc(var(--s2) + 1px);background:var(--bg);
+ border:0;border-radius:0;padding:1px calc(var(--sp-4) + 1px);background:var(--bg);
  box-shadow:0 -1px var(--bg),0 2px var(--bg)
 }
 header.scrolled ~ #v-data #pbar::before{

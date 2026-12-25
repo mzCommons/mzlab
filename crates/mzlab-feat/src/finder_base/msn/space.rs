@@ -64,17 +64,7 @@ impl Calibration {
 
 /// `np.median`.
 fn median(v: &[f64]) -> f64 {
-    let mut s = v.to_vec();
-    s.sortc_by(f64::total_cmp);
-    let n = s.len();
-    if n == 0 {
-        return f64::NAN;
-    }
-    if n % 2 == 1 {
-        s[n / 2]
-    } else {
-        (s[n / 2 - 1] + s[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or(v, f64::NAN)
 }
 
 /// `np.linalg.lstsq` of y = c0 + c1 x on the points kept.

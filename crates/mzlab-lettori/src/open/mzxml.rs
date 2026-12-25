@@ -283,6 +283,7 @@ impl Reader for MzxmlReader {
                 id: id.into(),
                 tipo: kind,
                 unita: UNITS.into(),
+                terms: Default::default(),
             })
             .collect())
     }

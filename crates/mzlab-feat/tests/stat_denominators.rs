@@ -1,22 +1,11 @@
 //! A comparison row says how many files each condition has and how many gave an area, and its fold change on the detected areas only; the heat map
 //! says how its orders were made. All numbers are invented.
 
-use mzlab_feat::stat::{compare, Layout, StatsOpts};
+#[path = "shared/layout.rs"]
+mod layout;
 
-fn layout(sizes: &[usize]) -> Layout {
-    let group_of: Vec<Option<usize>> = sizes
-        .iter()
-        .enumerate()
-        .flat_map(|(g, &n)| std::iter::repeat_n(Some(g), n))
-        .collect();
-    Layout {
-        names: (0..sizes.len()).map(|g| format!("g{g}")).collect(),
-        blank: vec![false; group_of.len()],
-        group_of,
-        reference: Some(0),
-        left_out: Vec::new(),
-    }
-}
+use layout::layout;
+use mzlab_feat::stat::{compare, StatsOpts};
 
 fn given(p: f64) -> StatsOpts {
     StatsOpts {

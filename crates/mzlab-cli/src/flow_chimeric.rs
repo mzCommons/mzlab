@@ -74,11 +74,6 @@ fn block(lines: Vec<&str>) -> Block<'_> {
 /// Purity under which a spectrum is in the `low` band, whatever the chimeric limit.
 const LOW_PURITY: f64 = 0.5;
 
-fn param(job: &Job, name: &str) -> Option<f64> {
-    let found = job.resolved.params.iter().find(|(k, _)| k == name);
-    found.and_then(|(_, v)| v.f64())
-}
-
 /// What the MS1 around every block says: the purity of its precursor (`None` where no index file has the scan or no MS1 lies around it) and, with
 /// `chim_rel` (the `ms1_window` algorithm), the ions co-isolated in its window.
 /// The same two lists, borrowed.
@@ -136,7 +131,10 @@ fn purities(r: &FileRunner, job: &Job, blocks: &[Block], chim_rel: Option<f64>) 
                 continue;
             }
             let link = LinkParams {
-                purity_min: param(job, "purity_min").unwrap_or(PURITY_MIN),
+                purity_min: job
+                    .param("purity_min")
+                    .and_then(|v| v.f64())
+                    .unwrap_or(PURITY_MIN),
                 ..LinkParams::default()
             };
             fill_purity_with(file, polarity, &mut scans, &link)?;
@@ -239,8 +237,8 @@ pub(crate) fn chimeric_text(
 /// a non-negative mix of its peaks. Empty for a block without precursor or peaks.
 fn deconvolutions(job: &Job, library: Named, text: &str, window: f64) -> Result<Vec<String>> {
     let lib = library_spectra(library)?;
-    let tol = param(job, "tol_da").unwrap_or(0.02);
-    let min_share = param(job, "min_share").unwrap_or(0.05);
+    let tol = job.param("tol_da").and_then(|v| v.f64()).unwrap_or(0.02);
+    let min_share = job.param("min_share").and_then(|v| v.f64()).unwrap_or(0.05);
     let (_, blocks) = parse(text);
     let mut out = Vec::with_capacity(blocks.len());
     for b in &blocks {
@@ -317,7 +315,7 @@ fn chimeric_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let text = String::from_utf8_lossy(&spectra.1);
     let (_, blocks) = parse(&text);
     let ms1_mode = job.instance.algorithm.as_deref() == Some("ms1_window");
-    let chim_rel = ms1_mode.then(|| param(job, "chim_rel").unwrap_or(0.10));
+    let chim_rel = ms1_mode.then(|| job.param("chim_rel").and_then(|v| v.f64()).unwrap_or(0.10));
     let (pure, ms1) = purities(r, job, &blocks, chim_rel)?;
     let has_table = job.inputs.iter().any(|(p, _)| p == "features");
     let all = if has_table {
@@ -326,8 +324,10 @@ fn chimeric_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         None
     };
     let tol = (
-        param(job, "window").unwrap_or_else(|| default_window("")),
-        param(job, "rt_tol").unwrap_or(0.1),
+        job.param("window")
+            .and_then(|v| v.f64())
+            .unwrap_or_else(|| default_window("")),
+        job.param("rt_tol").and_then(|v| v.f64()).unwrap_or(0.1),
     );
     let extra = if job.instance.algorithm.as_deref() == Some("library_deconvolution") {
         if !job.inputs.iter().any(|(p, _)| p == "library") {
@@ -342,7 +342,7 @@ fn chimeric_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
         tol,
         &spectra.1,
         (&pure, &ms1),
-        param(job, "chim_cap").unwrap_or(0.50),
+        job.param("chim_cap").and_then(|v| v.f64()).unwrap_or(0.50),
         &extra,
         all.as_deref(),
     );

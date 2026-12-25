@@ -1,29 +1,14 @@
 //! CONT-MS2-TAG: a compound whose InChIKey14 is in the request's `contaminants` carries a flag with its classes; nothing is removed or reordered, and a request
 //! without the key gives the same document as before.
+#[path = "shared/spectra.rs"]
+mod spectra;
+
 use mzlab_lib::build::{build_in_memory, BuildOpts};
 use mzlab_lib::libmatch_req::match_text;
 use mzlab_lib::libset::LibSet;
 use mzlab_lib::read::{Library, CACHE_BYTES};
-use mzlab_lib::spec::{Meta, Spectrum};
 use serde_json::{json, Value};
-
-fn sp(name: &str, key: &str, mz: &[f64]) -> Spectrum {
-    Spectrum {
-        prec: 200.1,
-        pol: 1,
-        mz: mz.to_vec(),
-        it: vec![100.0; mz.len()],
-        meta: Meta {
-            name: name.into(),
-            inchikey: key.into(),
-            accession: format!("ACC-{name}"),
-            ..Meta::default()
-        },
-        rt: None,
-        ri: None,
-        ei: false,
-    }
-}
+use spectra::sp;
 
 fn run(extra: Value) -> Value {
     let spectra = [

@@ -1,11 +1,9 @@
 //! What `features` chose by itself for the first file, from the one engine note (`mzlab_ops::run::feat::lr_note`, the function behind the notices of
 //! `estimates/1`): said on stderr and kept as `features-notes/1`, which `--notes` (or `--out`, beside the table) keeps. stdout (the CSV) is untouched.
 
-use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use mzlab_core::flow::value_text;
-use mzlab_core::idxread::Index;
 use mzlab_core::json::{Out, Value};
 use mzlab_feat::recipe::Recipe;
 use mzlab_ops::run::feat::lr_note::{note_of, notices_text, Note};

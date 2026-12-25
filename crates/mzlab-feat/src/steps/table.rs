@@ -6,7 +6,7 @@ use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 use super::{FEAT_CEILING, FEAT_WASM};
 
 /// The steps that run in the `feat (detect)` module.
-fn feat_runs_in() -> RunsIn {
+pub(super) fn feat_runs_in() -> RunsIn {
     RunsIn {
         wasm: Some(FEAT_WASM),
         wasm_ceiling_bytes: Some(FEAT_CEILING),

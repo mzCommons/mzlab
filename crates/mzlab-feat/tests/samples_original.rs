@@ -1,6 +1,9 @@
 //! A table made from the copies `spectra.centroid` writes keeps the SHA-256 of the files before them (`Origin::originals`, #7113): the samples of those files
 //! match by it, a file that was replaced under the same name is still named, and a table with no copy keeps its bytes. Every value is invented.
-use mzlab_core::design::{self, Condition, Design, DesignComparison};
+#[path = "shared/ab_design.rs"]
+mod ab_design;
+
+use ab_design::design_json;
 use mzlab_core::json::Value;
 use mzlab_core::samples::{to_json, Sample};
 use mzlab_feat::blank_fold::{by_name, roles};
@@ -84,22 +87,6 @@ fn table(originals: Vec<String>) -> Vec<u8> {
 
 fn of_copies() -> Vec<u8> {
     table((0..KINDS.len()).map(original).collect())
-}
-
-fn design_json() -> Vec<u8> {
-    let c = |n: &str| Condition {
-        name: n.into(),
-        replicates: 3,
-        levels: Vec::new(),
-    };
-    design::to_json(&Design {
-        conditions: vec![c("A"), c("B")],
-        reference: Some("A".into()),
-        comparisons: vec![DesignComparison::VsReference],
-        factors: Vec::new(),
-        batches: Vec::new(),
-    })
-    .into_bytes()
 }
 
 /// The text of every step that says when it took a file by name.

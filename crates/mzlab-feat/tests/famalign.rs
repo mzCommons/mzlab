@@ -3,6 +3,10 @@
 //! join two compounds, the table has the same bytes in two runs and matches the frozen answer in `tests/golden/feat/famalign_sintetico.json`
 //! (rewrite it with `MZLAB_UPDATE_GOLDEN=1`).
 
+#[path = "shared/lcg.rs"]
+mod lcg;
+
+use lcg::Lcg;
 use std::path::Path;
 
 use mzlab_feat::align::{align, AlignParams};
@@ -15,18 +19,6 @@ use sha2::{Digest, Sha256};
 
 const FILES: usize = 6;
 const COMPOUNDS: usize = 120;
-
-struct Lcg(u64);
-
-impl Lcg {
-    fn next(&mut self) -> f64 {
-        self.0 = self
-            .0
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        (self.0 >> 11) as f64 / (1u64 << 53) as f64
-    }
-}
 
 /// An ion of a file before sorting: (m/z, RT, area, role, family key, charge).
 type Ion = (f64, f32, f64, u8, usize, i8);

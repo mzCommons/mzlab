@@ -38,19 +38,11 @@ fn evidences(o: &mut Out, v: &[Evidence]) {
             .raw(",\"frag_formula\":")
             .str(&e.formula)
             .raw(",\"side_atoms\":");
-        ints(o, &e.atoms);
+        o.indices(&e.atoms);
         if let Some(m) = e.iso_mz {
             o.raw(",\"iso_mz\":").num(round(m, 4));
         }
         o.raw("}");
-    }
-    o.raw("]");
-}
-
-fn ints(o: &mut Out, v: &[usize]) {
-    o.raw("[");
-    for (i, a) in v.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).int(*a as i64);
     }
     o.raw("]");
 }
@@ -99,7 +91,7 @@ fn write(r: &Report, smiles: &str, transform: &str, prior: Option<&[Prior]>) -> 
             .raw("{\"id\":")
             .int(c.id as i64)
             .raw(",\"atoms\":");
-        ints(&mut o, &c.atoms);
+        o.indices(&c.atoms);
         o.raw(",\"kind\":")
             .str(&c.kind)
             .raw(",\"status\":")

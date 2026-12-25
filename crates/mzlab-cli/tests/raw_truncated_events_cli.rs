@@ -2,8 +2,10 @@
 //! must report the kept scans with their exact MS1/MS2 levels, filters, precursors, and high-resolution analyzer instead of scrambling `ScanEvents`.
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 
-use std::path::Path;
-use std::process::{Command, Output};
+#[path = "shared/cli_at.rs"]
+mod cli_at;
+
+use cli_at::cli;
 
 use mzlab_rawsynth::{
     Checksum, Event, FtPacket, IndexRow, Instrument, MsTail, RawWriter, PAST_THE_END,
@@ -68,14 +70,6 @@ fn build_v66_raw(keep: usize) -> Vec<u8> {
     };
     ms.finish(&tail, event, |_| Vec::new()).unwrap();
     f.bytes_with(None, Checksum::Right)
-}
-
-fn cli(args: &[&str], at: &Path) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
-        .args(args)
-        .current_dir(at)
-        .output()
-        .unwrap()
 }
 
 #[test]

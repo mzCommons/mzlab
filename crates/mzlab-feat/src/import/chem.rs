@@ -2,7 +2,7 @@
 //! and the names of the library entries are cleaned with the profile «attributio» of `levels/1` (`cleanName`).
 
 use super::delim::{jstrim, txt};
-use mzlab_core::elements::{mass_of, ELECTRON};
+use mzlab_core::elements::mass_of;
 use mzlab_core::formula_any::parse_formula_lenient;
 use mzlab_core::json::{self, Value};
 use std::sync::OnceLock;
@@ -42,10 +42,6 @@ pub fn formula_mass(f: &str) -> Option<f64> {
         m += mono(&el)? * n as f64;
     }
     Some(m)
-}
-
-fn proton() -> f64 {
-    mass_of("H").unwrap() - ELECTRON
 }
 
 /// m/z of the ion = M + delta (single charge), for the adducts the check knows: the shift comes from the adduct catalogue (`adduct_table`).
@@ -284,6 +280,11 @@ pub fn clean_name(name: &str) -> String {
 #[cfg(test)]
 mod adduct_tests {
     use super::*;
+    use mzlab_core::elements::ELECTRON;
+
+    fn proton() -> f64 {
+        mass_of("H").unwrap() - ELECTRON
+    }
 
     /// The shifts the check wrote by hand before it read the catalogue: the catalogue must give the same ones.
     #[test]

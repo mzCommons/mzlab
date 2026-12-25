@@ -7,7 +7,7 @@ use mzlab_core::json::Value;
 use mzlab_core::jsonb::{floats, int, opt, text, Obj};
 
 use crate::flow_kinetic_class_cells::Cell;
-use crate::hypo::{Counts, Dir, Rules};
+use crate::hypo::{join_dir, Counts, Dir, Rules};
 
 pub(crate) const SUPPORTS: &str = "supports";
 pub(crate) const AGAINST: &str = "against";
@@ -97,16 +97,6 @@ fn sum(a: &Counts, b: &Counts) -> Counts {
     d
 }
 
-/// Two directions as one: a free one gives way to the other, two that disagree are free (`join_dir` of `hypo::sources`).
-fn join(a: Dir, b: Dir) -> Dir {
-    match (a, b) {
-        (x, y) if x == y => x,
-        (Dir::Free, y) => y,
-        (x, Dir::Free) => x,
-        _ => Dir::Free,
-    }
-}
-
 /// The rules (one, or two in a row) whose change of formula is `delta`, and the direction they give together (`join`): `Free` when all are free or
 /// two disagree.
 fn expected(rules: &Rules, delta: &Counts) -> (Vec<String>, Option<Dir>) {
@@ -114,7 +104,7 @@ fn expected(rules: &Rules, delta: &Counts) -> (Vec<String>, Option<Dir>) {
     let mut dir: Option<Dir> = None;
     let mut take = |id: String, d: Dir| {
         ids.push(id);
-        dir = Some(dir.map_or(d, |x| join(x, d)));
+        dir = Some(dir.map_or(d, |x| join_dir(x, d)));
     };
     let rs = &rules.rules;
     for r in rs.iter().filter(|r| &r.delta == delta) {
@@ -122,7 +112,7 @@ fn expected(rules: &Rules, delta: &Counts) -> (Vec<String>, Option<Dir>) {
     }
     for (i, a) in rs.iter().enumerate() {
         for b in rs[i..].iter().filter(|b| &sum(&a.delta, &b.delta) == delta) {
-            let d = join(a.dir, b.dir);
+            let d = join_dir(a.dir, b.dir);
             take(format!("{}+{}", a.id, b.id), d);
         }
     }

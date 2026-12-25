@@ -73,17 +73,20 @@ pub(super) fn list(l: &mut RawReader) -> Vec<ChromatogramEntry> {
             id: "TIC".into(),
             tipo: ChromKind::Tic,
             unita: "number of detector counts".into(),
+            terms: Default::default(),
         });
     }
     v.extend(pda::field(l).map(|_| ChromatogramEntry {
         id: pda::TWC.into(),
         tipo: ChromKind::Pda,
         unita: "mAU".into(),
+        terms: Default::default(),
     }));
     v.extend(analogiche(l).iter().map(|(id, tipo, t)| ChromatogramEntry {
         id: id.clone(),
         tipo: *tipo,
         unita: t.unit.clone(),
+        terms: Default::default(),
     }));
     v
 }

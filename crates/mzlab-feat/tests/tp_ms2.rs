@@ -2,21 +2,17 @@
 //! the similarity (equal, shifted, common losses) of `legacy::similarity::pair_components`, with their counts and typed pairs, numbers within 1e-9.
 //! The network of mass differences on the same file is checked inside the crate (`legacy/network/golden.rs`).
 
+#[path = "shared/nums.rs"]
+mod nums;
+
 use mzlab_feat::legacy::similarity;
+use nums::nums;
 use serde_json::Value;
 
 fn golden() -> Value {
     let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/golden/feat/tp_ms2.json");
     serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap()
-}
-
-fn floats(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
 }
 
 fn close(a: f64, b: f64, what: &str) {
@@ -35,8 +31,8 @@ fn components_match_the_frozen_answers() {
     for (i, c) in cases.iter().enumerate() {
         let (a, b) = (&c["a"], &c["b"]);
         let (pa, pb) = (a[2].as_f64().unwrap(), b[2].as_f64().unwrap());
-        let sa = similarity::prepare(&floats(&a[0]), &floats(&a[1]), pa);
-        let sb = similarity::prepare(&floats(&b[0]), &floats(&b[1]), pb);
+        let sa = similarity::prepare(&nums(&a[0]), &nums(&a[1]), pa);
+        let sb = similarity::prepare(&nums(&b[0]), &nums(&b[1]), pb);
         let r = similarity::pair_components(&sa, pa, &sb, pb);
         close(
             r.delta,

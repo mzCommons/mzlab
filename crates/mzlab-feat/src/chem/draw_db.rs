@@ -5,6 +5,7 @@
 use crate::sortc::SortC;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::molecules;
+use mzlab_core::molecules::search::text_score;
 
 use super::draw::{from_smiles, note, Drawn};
 
@@ -64,24 +65,6 @@ fn entries(csv: &str) -> Result<Vec<Entry>> {
         .collect())
 }
 
-/// Text score of `w` (lower case) in one lower-case name: 0 equal, 1 starts with, 2 starts a word, 3 contains (the ranking of the molecule box).
-fn score(name: &str, w: &str) -> Option<u8> {
-    let i = name.find(w)?;
-    Some(if name == w {
-        0
-    } else if i == 0 {
-        1
-    } else if name[..i]
-        .chars()
-        .next_back()
-        .is_some_and(|c| c.is_whitespace() || "-(,".contains(c))
-    {
-        2
-    } else {
-        3
-    })
-}
-
 /// True when `a` and `b` differ by at most one inserted, deleted or replaced character.
 fn within_one(a: &[char], b: &[char]) -> bool {
     let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
@@ -138,7 +121,7 @@ fn find(es: &[Entry], kind: &str, w: &str, key: &str) -> Vec<(usize, u8)> {
             es[k]
                 .names
                 .iter()
-                .filter_map(|n| score(n, w))
+                .filter_map(|n| text_score(n, w))
                 .min()
                 .map(|s| (k, s))
         })

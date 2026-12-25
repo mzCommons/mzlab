@@ -1,7 +1,10 @@
 //! `spectrum residual` in the app (`rpc.rs` op `specresidual`), in the CLI and in the site: the page asks the engine for the `rebin=nominal` spectrum of each side and
 //! hands the two answers to the function; the app's rpc, `mzlab_lib::specresid` (what the library `.wasm` exports) and the bytes of `mzlab-cli spectrum residual` give
 //! the same text on three synthetic cases, and the `.wasm` too when `MZLAB_SPECRESID_WASM_PKG` names its package (`tests/test_spectrum_residual_wasm.py`).
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::State;
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -66,13 +69,6 @@ fn setup(sides: [Side; 2]) -> Setup {
         files,
         precs,
         st,
-    }
-}
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
     }
 }
 

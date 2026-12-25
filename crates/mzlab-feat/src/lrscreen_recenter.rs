@@ -15,12 +15,7 @@ pub const MIN_SHIFT_DA: f64 = 0.05;
 pub const MIN_ANCHORS: usize = 5;
 
 fn median(v: &mut [f64]) -> f64 {
-    mzlab_core::sortc::by(v, f64::total_cmp);
-    match v.len() {
-        0 => 0.0,
-        n if n % 2 == 1 => v[n / 2],
-        n => (v[n / 2 - 1] + v[n / 2]) / 2.0,
-    }
+    mzlab_core::signal::median_or_in(v, 0.0)
 }
 
 /// The groups of the preliminary alignment that every file sees at most once, seen by at least half of the files and in the top half by height: the

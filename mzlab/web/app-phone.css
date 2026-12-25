@@ -25,11 +25,10 @@ html.phone-device:has(#rotate-phone[open]){overflow:hidden}
 }
 
 /* Forced card (?telefono=1): only the header with logo and info, and the card with the open-anyway button; nothing else is built or downloaded */
-#phone{max-width:560px;margin:0 auto}#phone h1{font-size:1.5rem;margin:0}#phone h2{font-size:1.125rem;margin:0 0 6px}#phone p{line-height:1.55;margin:0}
-#phone{display:flex;flex-direction:column;align-items:stretch;gap:14px;min-height:calc(100dvh - 70px);justify-content:center;padding:24px max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#phone{max-width:560px;margin:0 auto;display:flex;flex-direction:column;align-items:stretch;gap:14px;min-height:calc(100dvh - 70px);justify-content:center;padding:24px max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}#phone h1{font-size:1.5rem;margin:0}#phone h2{font-size:1.125rem;margin:0 0 6px}#phone p{line-height:1.55;margin:0}
 #phone[hidden]{display:none}
-#phone .phw{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:5px solid transparent;border-radius:6px;padding:14px 16px;font-size:1.0625rem;line-height:1.5}
-#phone .pho{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;padding:10px 14px;font-size:1.125rem;font-weight:650;text-decoration:none;text-align:center}
+#phone .phw{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:5px solid transparent;padding:14px 16px;font-size:1.0625rem;line-height:1.5}
+#phone .pho{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;padding:10px 14px;text-decoration:none;text-align:center}
 #phone .pho{background:none;border:1px solid var(--line);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 #phone .pho:focus-visible,#phinfo:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #phinfo{display:none}
@@ -56,29 +55,28 @@ html.phone body>:not(header):not(#phone):not(script):not(style){display:none!imp
 @media (max-width:600px){
 html:not(.phone) header{gap:4px;column-gap:4px;row-gap:2px}
 
-html:not(.phone) header .hq{order:1;margin-left:auto;min-width:28px;min-height:28px;display:inline-flex;align-items:center;justify-content:center}
-html:not(.phone) header #fs-btn{order:5;min-width:30px;min-height:28px}
-html:not(.phone) #stbar{order:6;flex:1 1 150px;min-width:0}
+html:not(.phone) header .hq{margin-left:auto;min-width:28px;min-height:28px;display:inline-flex;align-items:center;justify-content:center}
+html:not(.phone) header #fs-btn{min-width:30px;min-height:28px}
+html:not(.phone) #stbar{order:6;flex:1 1 150px}
 html:not(.phone) #session-btn-wrap{order:7}
 html:not(.phone) header #newrun[hidden]{display:none!important}
 html:not(.phone) header #np-set,html:not(.phone) header #newrun{min-height:28px}
 html:not(.phone) #avvio-copia,html:not(.phone) #avvio-reset,html:not(.phone) #demobtn,html:not(.phone) #errcopy,html:not(.phone) #errx{min-height:28px;min-width:28px}
 }
 
-.hrmix{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;border:1px solid var(--accent);border-left-width:4px;border-radius:6px;background:var(--soft);font-size:calc(14px*var(--tz,1))}.hrmix-ic{flex:none;color:var(--accent)}.hrmix button{min-height:24px}@media (pointer:coarse){.hrmix button{min-height:40px}}
+.hrmix{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;border:1px solid var(--accent);border-left-width:4px;background:var(--soft);font-size:calc(14px*var(--tz,1))}.hrmix-ic{flex:none;color:var(--accent)}.hrmix button{min-height:24px}@media (pointer:coarse){.hrmix button{min-height:40px}}
 #fl-note{margin:6px 8px;transition:opacity .5s}@media (prefers-reduced-motion:reduce){#fl-note{transition:none}}
 .lst-onelist .lst-src-col{display:none}
 #tour-later{position:fixed;z-index:7000;max-width:240px;padding:8px 12px;border-radius:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:calc(13px*var(--tz,1));line-height:1.4;opacity:0;transition:opacity .3s ease}
 #tour-later.on{opacity:1}
 #tour-later::before{content:"";position:absolute;top:-6px;right:var(--tip,16px);width:10px;height:10px;background:var(--panel);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
 @media (prefers-reduced-motion:reduce){#tour-later{transition:none}}
-.xbb{min-width:24px;min-height:24px}.xbl{min-height:24px;font-variant-numeric:tabular-nums;white-space:nowrap}.xbl[hidden]{display:none}.xbb.on,.xbp.on{background:var(--tint);color:var(--accent)}.xbp{min-width:24px;min-height:24px}.xbp svg{display:block}
+.xbb,.xbp{min-width:24px;min-height:24px}.xbl{min-height:24px;font-variant-numeric:tabular-nums;white-space:nowrap}.xbl[hidden]{display:none}.xbb.on,.xbp.on{background:var(--tint);color:var(--accent)}.xbp svg{display:block}
 .xb-pop{display:flex;flex-direction:column;gap:6px;padding:8px 10px}.xb-pop label{display:flex;gap:6px;align-items:center;justify-content:space-between}.xb-pop input{width:9em;min-height:24px}.xb-pop input[aria-invalid="true"]{border-color:var(--bad);outline:1px solid var(--bad)}.xb-pop .xb-err{min-height:1em;color:var(--bad)}.xb-pop .xb-row{display:flex;gap:6px;justify-content:flex-end}
 .pnl .xb-info{position:absolute;left:78px;bottom:38px;z-index:2;max-width:55%;padding:2px 8px;font-size:calc(11px*var(--tz,1));font-variant-numeric:tabular-nums;color:var(--muted);background:color-mix(in srgb,var(--panel) 86%,transparent);border:1px solid var(--line);border-radius:6px;pointer-events:none}.pnl .xb-info:empty{display:none}
 .pnl .xl{position:absolute;z-index:4;box-sizing:border-box;width:232px;height:132px;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.18);cursor:pointer}.pnl .xl[hidden]{display:none}.pnl .xl:focus-visible{outline:2px solid var(--ink);outline-offset:1px}.pnl .xl canvas{display:block;flex:none;min-height:0;border-top:0;cursor:pointer}
 .pnl .xl-z{position:absolute;top:3px;right:3px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer}.pnl .xl-z[hidden]{display:none}
-@media (pointer:coarse){.pnl .xl{width:232px;min-height:40px}}
-@media (pointer:coarse){.xbb,.xbp,.xbl,.xb-pop .bt,.xb-pop input{min-height:40px;min-width:40px}}
+@media (pointer:coarse){.pnl .xl{width:232px;min-height:40px}.xbb,.xbp,.xbl,.xb-pop .bt,.xb-pop input{min-height:40px;min-width:40px}}
 
 
 /* Guided Flow uses the Slate palette of the open workspace. */
@@ -94,20 +92,19 @@ html.flow-canvas #v-data{display:block;padding:0}
 #flow-review .flow-file>label{flex:1 1 16rem;min-width:0}
 #flow-review .flow-file select,#flow-review .flow-file input[type=text]{min-height:28px}
 #flow-review .flow-file input[type=text]{width:4rem;text-align:end}
-#flow-review .flow-need{border-inline-start:4px solid var(--warn,var(--accent));padding:.25rem .75rem;margin-block:.75rem}
+#flow-review .flow-need{border-inline-start:4px solid var(--warn);padding:.25rem .75rem;margin-block:.75rem}
 #flow-review .flow-need label{display:inline-flex;align-items:center;gap:8px;margin-inline-end:8px}
 @media(pointer:coarse){#flow-review .flow-files :is(label,summary,select,input[type=text]){min-height:44px}}
 #flow-review .flow-rows>div:not([role]){display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .5rem}
 #flow-review .flow-rows label{flex:1 1 16rem}
 #flow-review .flow-rows span{flex:1 1 12rem;color:var(--muted)}
 #flow-review .flow-rows input[type=number]{width:5rem}
-#flow-review .flow-lists{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
+#flow-review .flow-lists,#flow-review .flow-saves>li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
 #flow-review .flow-saves{list-style:none;margin:0;padding:0}
-#flow-review .flow-saves>li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
 #flow-review .flow-saves button{min-width:17rem;margin-inline:0;text-align:start}
 #flow-review .flow-saves [role=status]{margin:0}
 #flow-review .flow-saves small{flex:1 1 16rem;margin:0}
-#flow-page{padding:var(--sp-4,16px);box-sizing:border-box;overflow-wrap:anywhere}
+#flow-page{padding:var(--sp-4);box-sizing:border-box;overflow-wrap:anywhere}
 #flow-page :is(.fp-hd,.fp-bar){display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 #flow-page>.fp-hd{margin-bottom:.75rem}
 #flow-page h1{margin:0;font-size:calc(20px*var(--tz,1))}
@@ -117,7 +114,7 @@ html.flow-canvas #v-data{display:block;padding:0}
 /* The canvas takes the whole window. The header keeps only the way back: it is also what moves the window of the desktop app. */
 .flow-canvas header>:not(#flow-back,#flow-group:not([hidden]),#fs-btn,#win-ctl){display:none!important}
 .flow-canvas #flow-back:not(:has(+#flow-group:not([hidden]))),.flow-canvas #flow-group{margin-inline-end:auto}
-#flow-canvas{padding:var(--sp-2,8px)}
+#flow-canvas{padding:var(--sp-2)}
 @media(min-width:901px){.flow-canvas .flx :is(.fl-cv){height:max(26rem,calc(100dvh - 7.5rem));max-height:none}}
 #flow-review .primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 #flow-review .primary:disabled{opacity:var(--off)}
@@ -169,7 +166,6 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-mass button{margin:0 0 .75rem}
 #flow-review .flow-mass>span{padding-bottom:1.1rem}
 #flow-review small{margin-inline-start:.6rem;color:var(--muted)}
-#flow-review #flow-tp-reason{display:block;margin-inline-start:0}
 #flow-review :is(input,select,textarea){max-width:100%;box-sizing:border-box}
 #flow-review button,#flow-running button{min-height:36px;margin:.25rem}
 #flow-review button[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent)}

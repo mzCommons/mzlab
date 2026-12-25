@@ -394,6 +394,7 @@ impl Reader for SrmFromScans {
             id: t.id.clone(),
             tipo: t.kind,
             unita: t.unit.clone(),
+            terms: Default::default(),
         }));
         Ok(v)
     }
@@ -421,6 +422,9 @@ impl Reader for SrmFromScans {
         feature = "sciex",
         feature = "thermo",
         feature = "waters",
+        feature = "shimadzu",
+        feature = "bruker",
+        feature = "brukerbaf",
         feature = "aperti",
         feature = "hdf5",
         feature = "mzpeak"

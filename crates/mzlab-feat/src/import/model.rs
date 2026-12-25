@@ -242,14 +242,6 @@ impl Table {
     }
 }
 
-fn strs(o: &mut Out, a: &[String]) {
-    o.raw("[");
-    for (i, s) in a.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(s);
-    }
-    o.raw("]");
-}
-
 fn val(o: &mut Out, v: &V) {
     match v {
         V::Null => o.raw("null"),
@@ -257,7 +249,7 @@ fn val(o: &mut Out, v: &V) {
         V::Str(s) => o.str(s),
         V::Bool(b) => o.raw(if *b { "true" } else { "false" }),
         V::List(l) => {
-            strs(o, l);
+            o.strs(l);
             o
         }
     };
@@ -289,11 +281,9 @@ fn feature(o: &mut Out, f: &Feature) {
     }
     o.raw("},\"detected\":");
     match &f.detected {
-        Some(d) => strs(o, d),
-        None => {
-            o.raw("null");
-        }
-    }
+        Some(d) => o.strs(d),
+        None => o.raw("null"),
+    };
     o.raw(",\"ms2\":");
     match &f.ms2 {
         Some(m) => {
@@ -356,7 +346,7 @@ pub fn table_json(t: &Table) -> String {
         feature(&mut o, f);
     }
     o.raw("],\"samples\":");
-    strs(&mut o, &t.samples);
+    o.strs(&t.samples);
     o.raw(",\"edges\":[");
     for (i, e) in t.edges.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
@@ -373,15 +363,15 @@ pub fn table_json(t: &Table) -> String {
             .raw("}");
     }
     o.raw("],\"warnings\":");
-    strs(&mut o, &t.warnings);
+    o.strs(&t.warnings);
     o.raw(",\"stats\":{");
     for (i, (k, v)) in t.stats.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(k).raw(":").num(*v);
     }
     o.raw("},\"used\":");
-    strs(&mut o, &t.used);
+    o.strs(&t.used);
     o.raw(",\"ignored\":");
-    strs(&mut o, &t.ignored);
+    o.strs(&t.ignored);
     o.raw("}");
     o.0
 }

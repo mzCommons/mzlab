@@ -25,7 +25,7 @@
 .impset .imp-ib{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}   /* an icon-only button (the update arrow) */
 .impset .imp-fld select,.impset .imp-fld input[type=number]{font:inherit;min-height:32px}
 @media (pointer:coarse){.impset .imp-fld :is(select,input[type=number],button),#uip-reset{min-height:40px}}   /* 40 px for a finger */
-.impset .opts{display:grid;gap:6px}.impset .seg3{grid-template-columns:repeat(3,1fr)}.impset .f3{grid-template-columns:repeat(3,1fr)}.impset .f4{grid-template-columns:repeat(4,1fr)}:root[data-a11y-font=dyslexic] .impset :is(.f3,.f4){grid-template-columns:repeat(2,1fr)}:root[data-a11y-font=dyslexic][data-a11y-size=xl] .impset .f3:has([name=uip-font]){grid-template-columns:1fr}   /* OpenDyslexic is the one font whose names do not fit three in a row */
+.impset .opts{display:grid;gap:6px}.impset .seg3,.impset .f3{grid-template-columns:repeat(3,1fr)}.impset .f4{grid-template-columns:repeat(4,1fr)}:root[data-a11y-font=dyslexic] .impset :is(.f3,.f4){grid-template-columns:repeat(2,1fr)}:root[data-a11y-font=dyslexic][data-a11y-size=xl] .impset .f3:has([name=uip-font]){grid-template-columns:1fr}   /* OpenDyslexic is the one font whose names do not fit three in a row */
 .impset .opt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:calc(13px*var(--tz,1));line-height:1.2;text-align:center;cursor:pointer}
 .impset .opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .impset .opt>:not(input){pointer-events:none}
@@ -41,12 +41,11 @@
 .impset .chip.tone{background:var(--c)}.impset .chip.tone[data-v=day]{--c:#1f5f6d}.impset .chip[data-v=paper]{--c:#5c4a3d}.impset .chip[data-v=sage]{--c:#3d6b5c}.impset .chip[data-v=lavender]{--c:#5a5294}.impset .chip[data-v=slate]{--c:#2f4b7c}.impset .chip[data-v=graphite]{--c:#262b35}.impset .chip[data-v=sky]{--c:#1a5f94}.impset .chip[data-v=hc]{background:linear-gradient(135deg,#fff 50%,#000 50%)}
 
 .impset .opt:has(input:checked) .chip{border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
-.impset .chip.tone,.impset .opt:has(input:checked) .chip.tone{border:1px solid rgba(0,0,0,.18);box-shadow:none}   /* one thin edge, the same chosen or not (no ring, no tick) */
 .impset .opt.tone:has(input:checked){border-color:var(--line);box-shadow:none;background:var(--tint);font-weight:600}   /* the chosen tint: a soft fill and bold name, no extra border */
 .impset .opt:has(input:checked) .chip .tick{background:var(--accent);border-radius:50%;padding:3px;width:18px;height:18px}
 /* tints: a thin border on the choice and a plain check on the dot, no ring and no tinted box */
-.impset .chip.tone,.impset .opt:has(input:checked) .chip.tone{border:0}.impset .opt:has(.chip.tone){border-color:transparent}.impset .opt:has(.chip.tone):hover,.impset .opt:has(.chip.tone):has(input:checked){border-color:var(--accent)}
-.impset .opt:has(.chip.tone):has(input:checked){box-shadow:none;background:var(--bg)}.impset .opt:has(input:checked) .chip.tone{box-shadow:none;border-color:var(--muted);color:#fff}.impset .opt:has(input:checked) .chip.tone .tick{background:none;padding:0;width:16px;height:16px}
+.impset .chip.tone,.impset .opt:has(input:checked) .chip.tone{box-shadow:none;border:0}.impset .opt:has(.chip.tone){border-color:transparent}.impset .opt:has(.chip.tone):hover,.impset .opt:has(.chip.tone):has(input:checked){border-color:var(--accent)}
+.impset .opt:has(.chip.tone):has(input:checked){box-shadow:none;background:var(--bg)}.impset .opt:has(input:checked) .chip.tone{border-color:var(--muted);color:#fff}.impset .opt:has(input:checked) .chip.tone .tick{background:none;padding:0;width:16px;height:16px}
 .impset .swrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:2px 0;cursor:pointer}
 .impset input[type=checkbox][role=switch]{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:13px;border:2px solid var(--muted);background:var(--bg);cursor:pointer}
 .impset input[role=switch]::before{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:transform .15s}

@@ -99,6 +99,7 @@ I18N.add("en", {
   "err.flow.lineage": "The step asked for is not in this run.",
   "err.flow.link.hypotheses": "The hypotheses were made for another parent compound than {parent}: search them again.",
   "err.flow.link.noTreated": "Every file is a blank, a control or a time zero, so there are no products to look for. Give the role Sample to the treated files.",
+  "err.why.request": "The search for a missing ion cannot be read: {detail}.",
   "err.flow.link.noControl": "To find the products, Flow compares the treated files with an untreated one, and none of these files is marked as untreated. Give one file the role Time zero (t0), Blank or Dark.",
   "err.flow.link.parent": "No feature of the table matches the parent compound m/z {mz}: check the m/z and the polarity.",
   "err.flow.massacc.mrm": "The mass accuracy check does not apply to MRM data.",

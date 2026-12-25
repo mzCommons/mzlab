@@ -10,7 +10,7 @@ pub(super) fn pick(mut v: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
     let y = |i: usize| v.get(i).map_or(0.0, |p| p.1);
     // spacing under which two points are neighbours: a scan written without its zeros has a gap between two peaks
     let mut gaps: Vec<f64> = v.windows(2).map(|w| w[1].0 - w[0].0).collect();
-    let step = 3.0 * crate::rawinfo::median(&mut gaps).unwrap_or(0.0);
+    let step = 3.0 * crate::signal::median_opt(&mut gaps).unwrap_or(0.0);
     // the top of each peak and the lowest point since it
     let mut tops: Vec<usize> = Vec::new();
     let mut low = f64::INFINITY;

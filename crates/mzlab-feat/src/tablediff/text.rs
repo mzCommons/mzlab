@@ -5,7 +5,6 @@ use mzlab_core::json::{self, Out};
 
 use super::match_rows::{Class, Group, CLASSES};
 use super::{recipe_diff, Params, Side};
-use crate::sortc::SortC;
 
 /// How the comparison was made: the parameter names written, whether both tables are of the same files, whether the blank class was looked at.
 pub struct How<'a> {
@@ -27,18 +26,6 @@ fn ids(o: &mut Out, t: &crate::aligned::Aligned, rows: &[usize]) {
         o.raw(if k > 0 { "," } else { "" }).num(f64::from(t.id(r)));
     }
     o.raw("]");
-}
-
-fn median(mut v: Vec<f64>) -> Option<f64> {
-    v.sortc_by(f64::total_cmp);
-    let n = v.len();
-    (n > 0).then(|| {
-        if n % 2 == 1 {
-            v[n / 2]
-        } else {
-            (v[n / 2 - 1] + v[n / 2]) / 2.0
-        }
-    })
 }
 
 fn counts(o: &mut Out, groups: &[Group], of: impl Fn(&Group) -> usize) {
@@ -67,7 +54,7 @@ pub fn write(a: &Side, b: &Side, p: &Params, how: &How, groups: &[Group]) -> Str
     counts(&mut o, groups, |g| g.a.len());
     o.raw(",\"b\":");
     counts(&mut o, groups, |g| g.b.len());
-    let kept: Vec<f64> = groups
+    let mut kept: Vec<f64> = groups
         .iter()
         .filter(|g| matches!(g.class, Class::Kept | Class::BlankChanged))
         .filter_map(|g| g.area_pct)
@@ -75,7 +62,7 @@ pub fn write(a: &Side, b: &Side, p: &Params, how: &How, groups: &[Group]) -> Str
     o.raw("},\"area_change\":{\"pairs\":")
         .num(kept.len() as f64)
         .raw(",\"median_pct\":");
-    opt(&mut o, median(kept), 2);
+    opt(&mut o, mzlab_core::signal::median_opt(&mut kept), 2);
     o.raw("},\"recipe_diff\":[");
     recipe(&mut o, a, b);
     o.raw("],\"groups\":[");

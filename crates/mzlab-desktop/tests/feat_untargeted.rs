@@ -1,11 +1,14 @@
 //! The routes `feat/untargeted/*` of the app give the same bytes as the steps of the `.wasm` `untargeted` (`mzlab_ops::run::feat::untargeted`) run directly on the same
 //! `.mzidx`: the `.mzfeatf` of every file and the `.mzfeat` of the series, on the high-resolution examples.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use std::fs::File;
 use std::path::Path;
 
 use mzlab_core::budget::MemBudget;
 use mzlab_core::idxread::Index;
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use mzlab_feat::untargeted::pipeline::UntParams;
 use mzlab_ops::run::feat::untargeted;
@@ -17,13 +20,6 @@ const NAMES: [&str; 2] = ["HRMS-0min.mzML", "HRMS-10min.mzML"];
 const PARAMS: &str = r#"{"engine":"untargeted","adap":{"noise":1000,"min_group_intensity":1000,"min_highest":3000},"resolve":{"min_abs_height":3000}}"#;
 /// The same with the opt-in correlation of the identity links (`ident.min_corr`).
 const PARAMS_CORR: &str = r#"{"engine":"untargeted","adap":{"noise":1000,"min_group_intensity":1000,"min_highest":3000},"resolve":{"min_abs_height":3000},"ident":{"min_corr":0.8}}"#;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 fn sha(b: &[u8]) -> String {
     Sha256::digest(b)

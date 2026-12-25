@@ -200,6 +200,8 @@ const KNOWN: &[&str] = &[
     ".dam",
     ".exp",
     ".lcm",
+    "data.ms",
+    "msd1.ms",
 ];
 
 /// An entry kept: a file the readers open, any file inside a `.d` or `.raw` folder (kept together), or a spectrum of a Bruker flex sample with its parameters.
@@ -224,14 +226,17 @@ fn flex_sample(path: &str) -> Option<usize> {
 }
 
 /// The name the page and the app show for a kept entry: a file inside a `.d`, `.raw` or flex sample folder keeps its path from that folder (`S1.d/AcqData/MSScan.bin`, as
-/// `webkitRelativePath` of a picked folder); any other file is its own name, whatever folders the archive put it in.
+/// `webkitRelativePath` of a picked folder), and so does the `DATA.MS` of a ChemStation run in a folder of any name; any other file is its own name, whatever folders the archive put it in.
 pub fn display_name(path: &str) -> String {
     let c: Vec<&str> = path.split('/').collect();
     let at = c[..c.len() - 1].iter().position(|d| {
         let l = d.to_ascii_lowercase();
         l.ends_with(".d") || l.ends_with(".raw")
     });
-    let at = at.or_else(|| flex_sample(path));
+    let at = at.or_else(|| flex_sample(path)).or_else(|| {
+        let file = c.last()?.to_ascii_lowercase();
+        (matches!(&*file, "data.ms" | "msd1.ms") && c.len() > 1).then(|| c.len() - 2)
+    });
     c[at.unwrap_or(c.len() - 1)..].join("/")
 }
 

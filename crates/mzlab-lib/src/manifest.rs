@@ -149,7 +149,7 @@ fn write_diff(o: &mut Out, here: &[Item], there: &[Item]) {
     }
     o.raw("],\"only_there\":[");
     let mut first = true;
-    for (k, t) in there.iter().enumerate().filter(|(k, _)| !taken[*k]) {
+    for (_, t) in there.iter().enumerate().filter(|(k, _)| !taken[*k]) {
         o.raw(if std::mem::take(&mut first) { "" } else { "," });
         short(o, &t.name, &t.source, &t.version);
     }

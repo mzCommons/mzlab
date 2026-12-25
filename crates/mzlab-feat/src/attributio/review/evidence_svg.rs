@@ -5,6 +5,7 @@
 
 use super::proposal::PeakView;
 use crate::sortc::SortC;
+use mzlab_core::xmltree::markup as esc;
 
 const EXP: &str = "#1f4e79";
 const REF: &str = "#c55a11";
@@ -57,13 +58,6 @@ pub fn reference_rel(mz: &[f64], it: &[f64], prec: f64) -> Vec<f64> {
             }
         })
         .collect()
-}
-
-fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
 }
 
 fn nice_step(range: f64) -> f64 {

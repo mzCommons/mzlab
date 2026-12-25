@@ -232,17 +232,6 @@ fn role_str(r: Role) -> &'static str {
     }
 }
 
-fn strs(o: &mut Out, a: &[String]) {
-    o.raw("[");
-    for (i, s) in a.iter().enumerate() {
-        if i > 0 {
-            o.raw(",");
-        }
-        o.str(s);
-    }
-    o.raw("]");
-}
-
 /// The `classi/1` answer. Numbers are rounded to 4 decimals (m/z, Δm), 2 (ppm) and 3 (score, relative intensity).
 pub fn to_json(r: &Report) -> String {
     use mzlab_core::json::round;
@@ -273,7 +262,7 @@ pub fn to_json(r: &Report) -> String {
         o.raw(",\"level\":")
             .str(c.level)
             .raw(",\"ambiguous_with\":");
-        strs(&mut o, &c.ambiguous_with);
+        o.strs(&c.ambiguous_with);
         o.raw(",\"evidence\":[");
         for (j, e) in c.evidence.iter().enumerate() {
             if j > 0 {
@@ -298,7 +287,7 @@ pub fn to_json(r: &Report) -> String {
                 .raw(",\"rel_intensity\":")
                 .num(round(e.rel_intensity, 3));
             o.raw(",\"why\":").str(&e.why).raw(",\"also\":");
-            strs(&mut o, &e.also);
+            o.strs(&e.also);
             o.raw("}");
         }
         o.raw("],\"unmet\":[");

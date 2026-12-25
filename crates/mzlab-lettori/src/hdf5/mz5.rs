@@ -1,6 +1,7 @@
 //! mz5 (ProteoWizard's HDF5 layout of mzML): the tables of `File` (compound rows with variable-length strings and lists) become an mzML text, and the arrays of
 //! `SpectrumMZ`/`SpectrumIntensity` (and the chromatogram twins) are named in it as external datasets, exactly as in an mzMLb: `mzmlb::Fill` reads them back one
 //! spectrum at a time. The m/z values stored as differences (`FileInformation.deltaMZ`) are summed back there. Tables, parameters and run: this file; spectra: `mz5_run.rs`.
+pub(super) use mzlab_core::xmltree::markup as esc;
 use std::fmt::Write;
 
 use mzlab_core::error::Result;
@@ -172,13 +173,6 @@ impl Tables {
 pub(super) fn part<'a>(rows: &'a [Val], p: &Val, a: &str, b: &str) -> &'a [Val] {
     let end = (p.num(b) as usize).min(rows.len());
     rows.get(p.num(a) as usize..end).unwrap_or_default()
-}
-
-pub(super) fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
 }
 
 impl Tables {

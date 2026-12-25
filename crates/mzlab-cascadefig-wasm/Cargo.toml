@@ -9,6 +9,6 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-js-sys = "0.3.106"
+mzlab-bridge = { path = "../mzlab-bridge" }
 mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "isotopi-tutti", "cascade-figure"] }
 wasm-bindgen = "0.2"
