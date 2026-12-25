@@ -115,44 +115,7 @@ fn median(mut v: Vec<f64>) -> f64 {
     mzlab_core::signal::median_or_in(&mut v, f64::NAN)
 }
 
-impl Drift {
-    /// The curve of one row, for the chart: one point per file with its batch, injection position, QC flag, measured area, curve and factor (`null` where there is none).
-    pub fn curve_json(&self, t: &Aligned, samples: &[Sample], row: usize) -> String {
-        let n = self.n_files;
-        let mut o = Out::default();
-        o.raw("{\"schema\":\"deriva_curva/1\",\"row\":")
-            .int(row as i64)
-            .raw(",\"reference\":")
-            .num(round(self.reference[row], 6));
-        o.raw(",\"cv_before\":")
-            .num(round(self.cv_before[row], 4))
-            .raw(",\"cv_after\":")
-            .num(round(self.cv_after[row], 4))
-            .raw(",\"points\":[");
-        for (k, (batch, sample)) in self.batch.iter().zip(samples).enumerate() {
-            if k > 0 {
-                o.raw(",");
-            }
-            o.raw("{\"file\":")
-                .int(k as i64)
-                .raw(",\"batch\":")
-                .str(batch)
-                .raw(",\"order\":")
-                .int(i64::from(sample.order));
-            o.raw(",\"qc\":")
-                .raw(if sample.kind == "qc" { "true" } else { "false" });
-            o.raw(",\"area\":")
-                .opt(measured(t, row, k))
-                .raw(",\"curve\":")
-                .num(self.curve[row * n + k])
-                .raw(",\"factor\":")
-                .num(self.factor[row * n + k])
-                .raw("}");
-        }
-        o.raw("]}");
-        o.0
-    }
-}
+impl Drift {}
 
 /// CV (%) of the values (sample standard deviation over the mean), NaN with fewer than 3 or a mean that is not positive.
 fn cv(v: &[f64]) -> f64 {

@@ -49,21 +49,10 @@ fn groups(nom: &[i64]) -> (Vec<usize>, Vec<usize>) {
 
 const TIE_REL: f64 = 1e-12;
 
-/// Peaks of a profile spectrum: (m/z, height), one per nominal mass (smoothed, highest real top, centroid above half height).
-pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>) {
-    let n = mz.len();
-    if n == 0 {
-        return (vec![], vec![]);
-    }
-    if n < 5 {
-        let keep: Vec<usize> = (0..n).filter(|&i| y[i] > 0.0).collect();
-        return (
-            keep.iter().map(|&i| mz[i]).collect(),
-            keep.iter().map(|&i| y[i]).collect(),
-        );
-    }
-    // np.convolve(y, kernel, "same") with a symmetric kernel: terms added by growing index of y
-    let s: Vec<f64> = (0..n)
+/// The Savitzky-Golay smoothing of `y`, never below zero: np.convolve(y, kernel, "same") with a symmetric kernel, terms added by growing index of y.
+fn smooth(y: &[f64]) -> Vec<f64> {
+    let n = y.len();
+    (0..n)
         .map(|i| {
             let mut a = 0.0;
             for m in i.saturating_sub(2)..(i + 3).min(n) {
@@ -71,14 +60,12 @@ pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>
             }
             a.max(0.0)
         })
-        .collect();
-    // Ties: smoothed values equal in exact arithmetic can differ in the last bits with the summation order, so two values closer than
-    // TIE_REL x the highest smoothed value are equal (the same rule as mzlab/peaks.py; the result never depends on the order of the sums).
-    let smax = s.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let tie = TIE_REL * smax;
-    let nom: Vec<i64> = mz.iter().map(|&m| nominal(m)).collect();
-    let (starts, g) = groups(&nom);
-    let ng = starts.len();
+        .collect()
+}
+
+/// The highest top of each group of points of one nominal mass: (its index, the group), in the order of the points.
+fn group_tops(s: &[f64], g: &[usize], ng: usize, tie: f64) -> Vec<(usize, usize)> {
+    let n = s.len();
     let top: Vec<f64> = (0..n)
         .map(|i| {
             let left = if i > 0 { s[i - 1] } else { f64::NEG_INFINITY };
@@ -100,7 +87,7 @@ pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>
             gmax[g[i]] = top[i];
         }
     }
-    let mut jg: Vec<(usize, usize)> = vec![]; // (index of the highest top, group)
+    let mut jg: Vec<(usize, usize)> = vec![];
     let mut seen = vec![false; ng];
     for i in 0..n {
         if top[i] > 0.0 && top[i] >= gmax[g[i]] - tie && !seen[g[i]] {
@@ -108,13 +95,20 @@ pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>
             jg.push((i, g[i]));
         }
     }
-    let thr = min_rel * smax;
-    jg.retain(|&(j, _)| s[j] >= thr);
-    if jg.is_empty() {
-        return (vec![], vec![]);
-    }
+    jg
+}
+
+/// The centroid of the run of points at half height around the top of each group.
+fn half_height_centroids(
+    mz: &[f64],
+    s: &[f64],
+    g: &[usize],
+    ng: usize,
+    jg: &[(usize, usize)],
+) -> Vec<f64> {
+    let n = s.len();
     let mut half = vec![f64::INFINITY; ng];
-    for &(j, gj) in &jg {
+    for &(j, gj) in jg {
         half[gj] = 0.5 * s[j];
     }
     let m: Vec<bool> = (0..n).map(|i| s[i] >= half[g[i]]).collect();
@@ -127,7 +121,7 @@ pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>
         };
     }
     let mut rj = vec![usize::MAX; ng];
-    for &(j, gj) in &jg {
+    for &(j, gj) in jg {
         rj[gj] = rid[j];
     }
     let mut sw = vec![0.0f64; ng];
@@ -138,10 +132,38 @@ pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>
             sm[g[i]] += s[i] * mz[i];
         }
     }
+    jg.iter().map(|&(_, gj)| sm[gj] / sw[gj]).collect()
+}
+
+/// Peaks of a profile spectrum: (m/z, height), one per nominal mass (smoothed, highest real top, centroid above half height).
+pub fn profile_peaks(mz: &[f64], y: &[f64], min_rel: f64) -> (Vec<f64>, Vec<f64>) {
+    let n = mz.len();
+    if n == 0 {
+        return (vec![], vec![]);
+    }
+    if n < 5 {
+        let keep: Vec<usize> = (0..n).filter(|&i| y[i] > 0.0).collect();
+        return (
+            keep.iter().map(|&i| mz[i]).collect(),
+            keep.iter().map(|&i| y[i]).collect(),
+        );
+    }
+    let s = smooth(y);
+    // Ties: smoothed values equal in exact arithmetic can differ in the last bits with the summation order, so two values closer than
+    // TIE_REL x the highest smoothed value are equal (the same rule as mzlab/peaks.py; the result never depends on the order of the sums).
+    let smax = s.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let tie = TIE_REL * smax;
+    let nom: Vec<i64> = mz.iter().map(|&m| nominal(m)).collect();
+    let (starts, g) = groups(&nom);
+    let ng = starts.len();
+    let mut jg = group_tops(&s, &g, ng, tie);
+    let thr = min_rel * smax;
+    jg.retain(|&(j, _)| s[j] >= thr);
+    if jg.is_empty() {
+        return (vec![], vec![]);
+    }
     (
-        jg.iter()
-            .map(|&(_, gj)| sm[gj] / sw[gj])
-            .collect(),
+        half_height_centroids(mz, &s, &g, ng, &jg),
         jg.iter().map(|&(j, _)| s[j]).collect(),
     )
 }
