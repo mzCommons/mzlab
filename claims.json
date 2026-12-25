@@ -522,6 +522,7 @@
   },
   "STORE-LISTING": {
     "branch": "claude/store-listing",
+    "checkout": "4965f31fc434419592e633015a244a87",
     "created": 1798204453,
     "expires": 1798233253,
     "lease": 28800,
