@@ -71,9 +71,17 @@ fn number_ends(s: &[char], i: usize, frac: &[char]) -> impl Iterator<Item = usiz
         .filter(|f| *f > d + 1);
     [with_fraction, (d > i).then_some(d)].into_iter().flatten()
 }
+/// The first of `number_ends`: the end of the longest number at `i`.
+#[inline(never)]
+fn number_end(s: &[char], i: usize) -> Option<usize> {
+    number_ends(s, i, &['.', ',', 'p']).next()
+}
+/// The number written in `s`: `p`, `,` and `_` (between two digits) are the decimal point.
+#[inline(never)]
 fn num(s: &[char]) -> f64 {
+    let dot = |c: &char| matches!(c, 'p' | ',' | '_');
     s.iter()
-        .map(|c| if *c == 'p' || *c == ',' { '.' } else { *c })
+        .map(|c| if dot(c) { '.' } else { *c })
         .collect::<String>()
         .parse()
         .unwrap_or(0.0)
@@ -81,6 +89,7 @@ fn num(s: &[char]) -> f64 {
 
 /// `(ppm|ppb|ppt|[munp]?g[/_.\- ]?[mu]?l(?:-1)?)` followed by `(?![a-z])`: the end and the key, without separators and the final `-1`
 /// (`ngml`, `ugl`: a key of `UNITS_MGL` in `mzlab/project.py`; the factor to mg/L lives in the page, `ordine.js`).
+#[inline(never)]
 pub(crate) fn unit_at(s: &[char], i: usize) -> Option<(usize, String)> {
     for w in ["ppm", "ppb", "ppt"] {
         if starts(s, i, w) && not_lower(s, i + 3) {
@@ -183,12 +192,7 @@ fn conc_with_unit(s: &[char]) -> Option<(f64, String)> {
             continue;
         }
         if let Some((_, u)) = unit_at(s, skip_ws(s, b)) {
-            let v = format!(
-                "{}.{}",
-                s[i..a].iter().collect::<String>(),
-                s[a + 1..b].iter().collect::<String>()
-            );
-            return Some((v.parse().unwrap_or(0.0), u));
+            return Some((num(&s[i..b]), u));
         }
     }
     for i in (0..s.len()).filter(|&i| lookbehind_ok(s, i)) {
@@ -217,13 +221,11 @@ fn std_number(s: &[char]) -> Option<Option<f64>> {
     for p in after_prefix(s) {
         let Some(e) = std_word_at(s, p) else { continue };
         let j = skip_seps(e);
-        if let Some(n) = number_ends(s, j, &['.', ',', 'p']).next() {
-            let next = skip_seps(n);
-            let second = number_ends(s, next, &['.', ',', 'p']).next();
-            let foreign = foreign_unit_at(s, next)
-                || second.is_some_and(|m| foreign_unit_at(s, skip_seps(m)));
-            return Some((!foreign).then(|| num(&s[j..n])));
-        }
+        let Some(n) = number_end(s, j) else { continue };
+        let next = skip_seps(n);
+        let foreign = foreign_unit_at(s, next)
+            || number_end(s, next).is_some_and(|m| foreign_unit_at(s, skip_seps(m)));
+        return Some((!foreign).then(|| num(&s[j..n])));
     }
     None
 }
@@ -248,12 +250,7 @@ pub fn guess_sample(name: &str) -> (String, Option<f64>, &'static str) {
                 if m.is_empty() && i == p {
                     break;
                 }
-                let v: f64 = s[i..e]
-                    .iter()
-                    .map(|c| if *c == ',' || *c == 'p' { '.' } else { *c })
-                    .collect::<String>()
-                    .parse()
-                    .unwrap_or(0.0);
+                let v = num(&s[i..e]);
                 last = Some(match m.as_str() {
                     "h" | "ore" => v * 60.0,
                     "d" | "day" | "days" | "gg" | "giorni" | "giorno" => v * 1440.0,
