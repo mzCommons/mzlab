@@ -1,6 +1,7 @@
 {
   "APP-PAGE-PACK": {
     "branch": "claude/app-page-pack",
+    "checkout": "caae6c88476f4e288ce033398c513890",
     "created": 1798162418,
     "expires": 1798176818,
     "lease": 14400,
