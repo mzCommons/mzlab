@@ -239,6 +239,7 @@
     "../../mzlab/web/rust-nativo-pagina.js",
     "../../mzlab/web/lettori-famiglie.js",
     "../../mzlab/web/lettori-modulo.js",
+    "../../mzlab/web/save-mzpeak.js",
     "../../mzlab/web/valida-mzml.js",
     "../../mzlab/web/barra-spettro.js",
     "../../mzlab/web/spettro-righe.js",

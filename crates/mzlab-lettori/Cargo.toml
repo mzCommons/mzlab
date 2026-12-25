@@ -18,6 +18,8 @@ andi = []
 hdf5 = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility"]
 # mzPeak (HUPO-PSI draft 0.9, read only): a ZIP of Parquet files on the minimal Parquet reader `mzlab-parquet`; it reuses the mzML reader of `open`
 mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility", "dep:mzlab-parquet"]
+# writes an mzML as mzPeak (`mzpeak_write`): the module `valida` of the page, the app and the CLI
+mzpeak-write = ["mzlab-core/valida", "dep:mzlab-parquet", "mzlab-parquet?/write", "dep:quick-xml", "dep:sha1", "dep:sha2"]
 # the points of an ion mobility frame with the mobility of each one (`SpectrumExtra::frame`)
 mobility = ["mzlab-core/mobility"]
 # with the UV spectra and the detector delay in the mzML it writes (`uv-out`, `dad-delay`)
@@ -39,7 +41,7 @@ uimf = ["mzlab-core/precursori", "mzlab-core/mobility"]
 brukeryep = ["mzlab-core/precursori"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
-tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped"]
+tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped", "mzpeak-write"]
 # `cargo test -p mzlab-lettori` (the CI) runs the tests of every family; the .wasm modules take this crate with `default-features = false` and one family
 default = ["tutte"]
 
@@ -49,6 +51,11 @@ mzlab-core = { path = "../mzlab-core", default-features = false, features = ["es
 
 # the Parquet reader of the mzPeak family: gzip pages on; zstd pages by ruzstd with the feature `zstd` (the app, the CLI), else by the module `zstd` of the page (`zstd_hook`)
 mzlab-parquet = { path = "../mzlab-parquet", optional = true, default-features = false, features = ["gzip"] }
+
+# the XML of the mzML, its SHA-1 and the SHA-512 of the members of an mzPeak to write, versions as in mzlab-core
+quick-xml = { version = "0.42", optional = true }
+sha1 = { version = "0.11", optional = true, default-features = false }
+sha2 = { version = "0.11", optional = true, default-features = false }
 
 # the decoders of the peaks of an mzXML (base64 and zlib), versions as in mzlab-core
 base64 = "0.23"
@@ -74,6 +81,7 @@ mzlab-core = { path = "../mzlab-core", default-features = false, features = ["es
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
 # the scandump example (tools of the Thermo oracle bench, docs/agenti/scandump.md) reads the file with the same functions as the `thermo` module; never part of a .wasm
 opentfraw = { path = "../../vendor/opentfraw" }
+sha1 = { version = "0.11", default-features = false }
 sha2 = { version = "0.11", default-features = false }
 # tests/external_parity.rs: the engine's external reader over the session of the `thermo` module against the linked reader, on synthetic files (runs in CI)
 mzlab-wasm = { path = "../mzlab-wasm", default-features = false }

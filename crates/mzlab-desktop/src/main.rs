@@ -66,10 +66,12 @@ async fn save_mzml(
     id: u32,
     name: String,
 ) -> Result<Option<String>, String> {
+    // the same dialog saves an mzPeak archive (`rpc_mzpeak.rs`)
+    let kind = if name.ends_with(".mzpeak") { ("mzPeak", "mzpeak") } else { ("mzML", "mzML") };
     let dlg = app
         .dialog()
         .file()
-        .add_filter("mzML", &["mzML"])
+        .add_filter(kind.0, &[kind.1])
         .set_file_name(name);
     let picked = tauri::async_runtime::spawn_blocking(move || dlg.blocking_save_file())
         .await
