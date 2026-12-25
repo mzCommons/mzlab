@@ -1,4 +1,29 @@
 {
+  "FOLDER-ONE-MEMBER": {
+    "branch": "claude/one-member-identity",
+    "created": 1798224456,
+    "expires": 1798253256,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_set_tests.rs",
+      "crates/mzlab-core/src/upload/identity.rs",
+      "crates/mzlab-core/src/upload/identity_tests.rs",
+      "docs/agenti/release.md",
+      "mzlab/web/explore.js",
+      "mzlab/web/file-index.js",
+      "mzlab/web/samples-doc.js",
+      "mzlab/web/samples.js",
+      "tests/data/folder_identity/members.json",
+      "tests/data/saved_work/1.2.0.zip",
+      "tests/data/saved_work/files.zip",
+      "tests/test_folder_identity.py",
+      "tests_e2e/e2e_saved_work.py",
+      "tools/saved_work.py",
+      "tools/verifica_needs.py"
+    ],
+    "seen": 1798224456
+  },
   "HR-NEAR-CHANCE": {
     "branch": "claude/near-chance-1798223394",
     "checkout": "2d6c2dc640d642e6ae6da7191df87f84",
