@@ -293,3 +293,28 @@ pub(crate) fn one_error(o: &Outcome, code: u8, what: &str) -> serde_json::Value 
     );
     v
 }
+
+/// The message of `error/1` is the failure, not the progress lines printed before it.
+#[test]
+fn the_progress_before_a_failure_is_not_its_message() {
+    let d = tempfile::tempdir().unwrap();
+    let f = d.path().join("x.mzML");
+    std::fs::write(&f, "<mzML/>").unwrap();
+    let f = f.to_str().unwrap();
+    let out = d.path().join("out");
+    for (a, key) in [
+        (vec!["sample", "list", f], "err.file.alreadyMzml"),
+        (
+            vec!["file", "unzip", f, "--out", out.to_str().unwrap(), "--json"],
+            "err.zip.bad",
+        ),
+    ] {
+        let v: serde_json::Value = serde_json::from_str(&text(&run(&a))).unwrap();
+        assert_eq!(v["error_key"], key, "{v}");
+        let said = v["message"].as_str().unwrap();
+        assert!(
+            said.ends_with(&format!("({key})")) && !said.contains('\n'),
+            "{said}"
+        );
+    }
+}

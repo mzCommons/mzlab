@@ -31,7 +31,11 @@ pub(crate) fn from_entries<T: Traces + ?Sized>(t: &mut T) -> Result<Vec<Trace>> 
         if v.tipo != ChromKind::Srm {
             continue;
         }
-        let c = t.chromatogram(&v.id)?;
+        // one whose data do not decode is left out, as from an mzML
+        let c = match t.chromatogram(&v.id) {
+            Err(e) if crate::readers::damages_one(&e) => continue,
+            c => c?,
+        };
         let (_, _, ce, name) = srm_id(&c.id);
         let (Some(q1), Some(q3)) = (c.q1, c.q3) else {
             continue;

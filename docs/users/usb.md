@@ -5,6 +5,8 @@ Portable mode keeps the settings, the recent files list and the cache on the sti
 ## How it works
 Put an empty file named `portable` next to the program. Start the program. mzLab makes a folder `data` next to it and uses it for everything it saves. Your data files stay where they are.
 
+Format the stick as exFAT. All three systems read and write it, and it holds files larger than 4 GB, which FAT32 does not. Close mzLab and eject the stick before you pull it out.
+
 You can also set `MZLAB_PORTABLE=1` for one run. `MZLAB_PORTABLE=0` turns portable mode off, even with the file present.
 
 The portable app updates itself like the installed one: the new program takes the place of the old one on the stick and the `data` folder stays. Keep the stick plugged in until the app has opened again. A stick locked against writing cannot be updated: the app says so and gives the link to the download.
@@ -14,11 +16,11 @@ If the stick is read-only, mzLab uses the normal folders of the PC.
 ## Linux
 1. Copy the `.AppImage` from the [Releases](https://github.com/mzCommons/mzlab/releases) page to the stick.
 2. Make an empty file `portable` in the same folder.
-3. Run the AppImage. It needs a recent system (glibc 2.35, WebKitGTK 4.1); see the [requirements](../agenti/requirements.md).
+3. Run the AppImage. If Linux says "permission denied", the stick does not allow programs to start: this happens with FAT32, and on some computers with every stick. Use exFAT, or copy the AppImage and the file `portable` to a folder of the computer. It needs a recent system (glibc 2.35, WebKitGTK 4.1); see the [requirements](../agenti/requirements.md).
 
 ## macOS
 1. Copy `mzLab.app` to the stick.
-2. Make an empty file `portable` in the same folder as the `.app`, not inside it.
+2. Make an empty file `portable` in the same folder as the `.app`, not inside it. The app finds it also when macOS opens a freshly downloaded app from a hidden folder.
 3. Open the app. If the Mac blocks it, follow the [steps for the Mac](../../DOWNLOAD.md#open-the-app-on-a-mac-unsigned).
 
 ## Windows

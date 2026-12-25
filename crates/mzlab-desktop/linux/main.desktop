@@ -1,5 +1,5 @@
 [Desktop Entry]
-Categories={{categories}}
+Categories={{categories}}Science;Chemistry;
 {{#if comment}}
 Comment={{comment}}
 {{/if}}

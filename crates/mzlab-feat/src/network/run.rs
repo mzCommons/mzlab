@@ -11,6 +11,7 @@ use mzlab_core::json::{self, Value};
 use super::{build, NetworkParams, NetworkRow};
 use crate::hypo::Rules;
 use crate::interp::{comparison::moved, store};
+use crate::netarcs::parent_neutral;
 use crate::store_read::read_table_from;
 use crate::table::Aligned;
 use crate::tp::{measured, TpRoles, NO_PARENT};
@@ -42,7 +43,7 @@ fn floats(v: Option<&Value>) -> Vec<f64> {
         .unwrap_or_default()
 }
 
-/// The neutral formula of a protonated ion formula (the polarity of the series is positive in HR).
+/// The neutral formula of a protonated ion formula, for a parent without products.
 fn neutral_of(ion: &str) -> String {
     let mut f = parse_formula(ion).unwrap_or_default();
     if let Some(h) = f.iter_mut().find(|(e, _)| e == "H") {
@@ -101,7 +102,6 @@ pub fn network_text<T: ReadAt, P: ReadAt>(
         .and_then(Value::str)
         .unwrap_or_default()
         .to_string();
-    parent.neutral_formula = neutral_of(&parent.ion_formula);
     let mut rows = Vec::new();
     for &id in &interp.ids {
         let (Some(&row), Some(text)) = (by_id.get(&id), interp.text(tp_file.0, tp_file.1, id)?)
@@ -130,6 +130,14 @@ pub fn network_text<T: ReadAt, P: ReadAt>(
             &floats(vs.and_then(|s| s.get("losses"))),
         );
         rows.push(r);
+    }
+    parent.neutral_formula = parent_neutral(
+        &parent.ion_formula,
+        rows.iter()
+            .map(|r| (r.neutral_formula.as_str(), r.ion_formula.as_str())),
+    );
+    if parent.neutral_formula.is_empty() {
+        parent.neutral_formula = neutral_of(&parent.ion_formula);
     }
     let net = build(&aligned.tp, &parent, &rows, &rules, params).to_json();
     Ok(mzlab_core::samples::with_pairing(&net, &notes))

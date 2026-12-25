@@ -421,7 +421,9 @@ impl Reader for AgilentReader {
         let n = self.index(c)?.len();
         self.srm()?; // the MRM visits whose points do not decode are counted there
         let lost = self.d.losses(c, n);
-        Ok(mobility::losses(&self.ims, lost).with_detectors(self.d.detectors_lost))
+        Ok(mobility::losses(&self.ims, lost)
+            .with_detectors(self.d.detectors_lost)
+            .with_traces(self.d.traces_damaged))
     }
     fn chromatograms(&mut self, c: usize) -> Result<Vec<ChromatogramEntry>> {
         self.one(c)?;

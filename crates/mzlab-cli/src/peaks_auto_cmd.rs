@@ -7,7 +7,7 @@ use mzlab_core::peakq_auto::{auto_integrate, AutoParams, AutoPeak};
 use mzlab_core::peakq_auto_click::hr_click;
 use mzlab_core::peakq_click::ClickGuard;
 
-use crate::peaks_edges_cmd::trace;
+use crate::peaks_edges_cmd::trace_table::{finite, trace};
 use crate::plain::peak_area_cmd::{baseline_of, is_base};
 use crate::Outcome;
 
@@ -33,7 +33,7 @@ Many traces or files: `features FILE...` (or the Flow step features.detect) find
 `peak table --auto` is the low-resolution engine (peak auto-lr), not this one; never one call per trace.";
 
 fn set(p: &mut AutoParams, c: &mut (bool, ClickGuard), name: &str, v: &str) -> Result<(), String> {
-    let n: f64 = v.parse().map_err(|_| format!("{name} needs a number"))?;
+    let n = finite(v).ok_or_else(|| format!("{name} needs a number"))?;
     if n < 0.0 {
         return Err(format!("{name} must not be negative"));
     }
@@ -54,7 +54,7 @@ fn set(p: &mut AutoParams, c: &mut (bool, ClickGuard), name: &str, v: &str) -> R
 }
 
 fn num(v: Option<String>, flag: &str) -> Result<f64, String> {
-    v.and_then(|s| s.parse::<f64>().ok())
+    v.and_then(|s| finite(&s))
         .ok_or_else(|| format!("{flag} needs a number"))
 }
 

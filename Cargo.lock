@@ -2583,6 +2583,7 @@ dependencies = [
  "tempfile",
  "ureq",
  "webkit2gtk",
+ "webview2-com",
  "windows",
 ]
 

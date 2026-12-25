@@ -96,16 +96,16 @@ def test_without_a_record_restore_changes_nothing(tmp_path):
 
 
 def test_a_record_of_another_job_is_not_trusted(tmp_path):
-    # the det job compiled mzlab-core for its own variant; the misc-b variant in the same target/ may be stale
+    # the misc-a job compiled mzlab-core for its own variant; the misc-b variant in the same target/ may be stale
     repo = make_repo(tmp_path)
-    run(repo, "restore", "rust-det")
+    run(repo, "restore", "rust-misc-a")
     compile_crate(repo, "mzlab-core")
-    run(repo, "record", "rust-det")
+    run(repo, "record", "rust-misc-a")
     os.utime(repo / "crates/mzlab-core/src/lib.rs", None)
     run(repo, "restore", "rust-misc-b")
     assert mtime(repo, "crates/mzlab-core/src/lib.rs") != OLD
     # the same job reuses its own record
-    run(repo, "restore", "rust-det")
+    run(repo, "restore", "rust-misc-a")
     assert mtime(repo, "crates/mzlab-core/src/lib.rs") == OLD
 
 

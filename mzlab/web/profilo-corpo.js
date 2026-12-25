@@ -21,12 +21,6 @@ const PROFILO_CORPO = (() => {
   const series = () => (window.SAMPLES ? SAMPLES.files() : []).filter(f => f.kind !== "mrm");
   const fmt = (v, d = 2) => I18N.sci(v, d);
 
-  async function resolveMz(text) {
-    const s = String(text || "").trim().replace(",", ".");
-    if (/^\d+(\.\d+)?$/.test(s)) return { mz: parseFloat(s), formula: null };
-    const j = await getFormula(s, defAdduct(series()));
-    return { mz: isHr() ? j.mz5 : j.mz, formula: j.formula };
-  }
   // height and area of the peak of the ion at `rt` (minutes) in one file, as the integration of the XIC panel does; null where there is no peak
   async function measure(f, mz, rt) {
     const [c, w] = window.HR ? HR.xicArgs(f, { mz, ion: true, obs: false }, { tol: 0.5 }) : (() => { const x = xicWin(mz, false); return [(x[0] + x[1]) / 2, (x[1] - x[0]) / 2]; })();
@@ -42,7 +36,7 @@ const PROFILO_CORPO = (() => {
   const rowOf = (f, m) => ({ file: f.file, label: f.label || f.file, time: f.time ?? null, role: window.QAQC ? QAQC.roleOf(f) : f.type, rt: m ? m.rt : null, area: m ? m.area : null, height: m ? m.height : null });
 
   async function run(text, rtText) {
-    const r = await resolveMz(text), x = numIt(rtText);
+    const r = await typedIon(text, series()), x = numIt(rtText);
     if (!(r.mz > 0) || !(x >= 0)) throw new Error(t("prof.err.input"));
     const fs = series();
     if (!fs.length) throw new Error(t("qaqc.err.nofiles"));

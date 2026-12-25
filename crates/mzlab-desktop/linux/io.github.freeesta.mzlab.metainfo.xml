@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What the software centres of Linux show about the .deb: without it the app has no page there -->
+<component type="desktop-application">
+  <id>io.github.freeesta.mzlab</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>mzLab</name>
+  <summary>Analysis of mass spectrometry data</summary>
+  <developer id="io.github.mzcommons">
+    <name>mzCommons</name>
+  </developer>
+  <description>
+    <p>mzLab opens LC-MS and GC-MS files of many instrument makers, and the open formats such as mzML. It draws chromatograms, spectra and maps, finds features and writes reports that can be repeated.</p>
+    <p>The files never leave your computer.</p>
+  </description>
+  <launchable type="desktop-id">mzLab.desktop</launchable>
+  <icon type="stock">mzlab</icon>
+  <url type="homepage">https://mzcommons.github.io/mzlab/</url>
+  <url type="bugtracker">https://github.com/mzCommons/mzlab/issues</url>
+  <url type="vcs-browser">https://github.com/mzCommons/mzlab</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/mzCommons/mzlab/main/docs/manual/img/data-overview.png</image>
+      <caption>A chromatogram and the spectrum of its peak</caption>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Education</category>
+    <category>Science</category>
+    <category>Chemistry</category>
+  </categories>
+  <provides>
+    <binary>mzlab</binary>
+    <binary>mzlab-cli</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

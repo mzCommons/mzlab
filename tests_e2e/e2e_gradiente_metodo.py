@@ -49,6 +49,15 @@ try:
             ln = pg.query_selector("#bigdlg [data-mlc=start]")
             assert float(ln.get_attribute("x1")) < float(ln.get_attribute("x2")) and ln.get_attribute("y1") == ln.get_attribute("y2"), ln.evaluate("e => e.outerHTML")
         step("a program whose first point is after 0 min starts with a dashed initial hold from 0", initial_hold)
+        def four_solvents():
+            pg.keyboard.press("Escape")
+            pg.evaluate("""(() => { const l = window.__gf.lc, add = (q, c, d) => { const a = 100 - q.B_pct - c - d; Object.assign(q, { A_pct: a, C_pct: c, D_pct: d });
+              Object.assign(q.shown, { a: a.toFixed(2), c: c.toFixed(2), d: d.toFixed(2) }); }; l.gradient.forEach((q, i) => add(q, 6 - 3 * i, 4)); add(l.hold, 0, 4); })()""")
+            pg.click("#np-method"); pg.wait_for_selector("#bigdlg [data-mlc=solvent]", state="attached")
+            assert pg.eval_on_selector_all("#bigdlg [data-mlc=solvent]", "e => e.map(x => x.textContent)") == ["A", "B", "C", "D"]
+            rows = pg.eval_on_selector_all("#bigdlg [data-mlc=table] tr", "e => e.map(r => [...r.children].map(c => c.textContent))")
+            assert rows[0][1:5] == ["% A", "% B", "% C", "% D"] and all(abs(sum(map(float, r[1:5])) - 100) < 0.01 for r in rows[1:]), rows
+        step("a pump with four solvents: one line and one column for each, that add up to 100 %", four_solvents)
         def readonly():
             for i in ("grad-new", "grad-edit", "grad-rm", "grad-raw", "grad-csv", "grad-course", "grad-last", "grad-ed"): assert not pg.query_selector("#" + i), i
             assert not pg.query_selector("#grad-sec button")

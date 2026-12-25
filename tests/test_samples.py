@@ -57,6 +57,8 @@ def test_parse_converts_units_and_reports_unknowns():
     assert r[2]["time"] is None
     assert len(p["warnings"]) == 2
     assert js("console.log(JSON.stringify(C.parseTsv('a\\tb\\n1\\t2')))")["rows"] == []        # no filename column
+    sep = js("console.log(JSON.stringify(C.parseTsv('sep=;\\r\\nfilename;concentration\\r\\na.mzML;1,5\\r\\n;\\r\\n')))")      # as some spreadsheets write it
+    assert [(r["filename"], r["conc"]) for r in sep["rows"]] == [("a.mzML", 1.5)] and not sep["warnings"]
 
 
 @needs_node
