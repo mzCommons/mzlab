@@ -305,7 +305,7 @@ def test_shared_files_never_block_another_reservation_or_check():
 def test_the_wildcard_matches_only_files_of_the_manual_directory():
     import pr_queue
     assert pr_queue.shared("docs/manual/cli/ref-file.md") and pr_queue.shared("crates/mzlab-cli/src/contract_tests.rs")
-    assert all(pr_queue.shared(f) for f in ("tools/tipi/pagina.json", "tools/tipi/moduli.json", "tools/tipi/worker.json", "crates/mzlab-core/src/lib.rs"))
+    assert all(pr_queue.shared(f) for f in ("tools/tipi/pagina.json", "tools/tipi/moduli.json", "tools/tipi/worker.json", "crates/mzlab-core/src/lib.rs", "CHANGELOG.md", "docs/agenti/wasm-caps-log.md"))
     assert not pr_queue.shared("crates/mzlab-feat/src/lib.rs") and not pr_queue.shared("tools/tipi/base_errori.json")
     assert not pr_queue.shared("docs/manual/cli/ref-x/notes.md") and not pr_queue.shared("docs/manual/ref-file.md") and not pr_queue.shared("docs/manual/cli/glossary.md")
 
