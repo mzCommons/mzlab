@@ -16,6 +16,7 @@
   },
   "CLEANUP-LONG-FUNCTIONS": {
     "branch": "claude/cleanup-long-rust",
+    "checkout": "050643f8812d42e59885b3f4cbfb5df3",
     "created": 1798200109,
     "expires": 1798228909,
     "lease": 28800,
