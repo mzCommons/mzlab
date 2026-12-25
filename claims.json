@@ -1,4 +1,28 @@
 {
+  "CSV-SPREADSHEET-FORMS": {
+    "branch": "claude/csv-spreadsheet-tables",
+    "created": 1798172216,
+    "expires": 1798201016,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/ion_read_rows.rs",
+      "crates/mzlab-cli/src/ion_read_tests.rs",
+      "crates/mzlab-core/src/csv_safe.rs",
+      "crates/mzlab-core/src/csv_safe/sheet.rs",
+      "crates/mzlab-core/src/csv_safe/sheet_tests.rs",
+      "crates/mzlab-core/src/samples/carryover.rs",
+      "crates/mzlab-core/src/samples/carryover_tests.rs",
+      "crates/mzlab-core/src/series_union/read.rs",
+      "crates/mzlab-core/src/series_union/tests.rs",
+      "crates/mzlab-feat/src/flow_compare.rs",
+      "crates/mzlab-feat/src/flow_ms2.rs",
+      "crates/mzlab-feat/src/flow_ms2_tests.rs",
+      "crates/mzlab-feat/src/polarity_pair/table.rs",
+      "crates/mzlab-feat/src/polarity_pair/tests.rs"
+    ],
+    "seen": 1798172216
+  },
   "FLOW-MRM-SMALL": {
     "branch": "claude/mrm-small-intensity",
     "checkout": "9c9e7cdadd6848a5a9682f68f6134ec3",
