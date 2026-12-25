@@ -1,4 +1,23 @@
 {
+  "CENTROID-HR-FALLBACK": {
+    "branch": "claude/centroid-hr-fallback-179815997930336",
+    "created": 1798160078,
+    "expires": 1798188878,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/centroids/convert.rs",
+      "crates/mzlab-core/src/centroids/mod.rs",
+      "crates/mzlab-core/src/centroids/params.rs",
+      "crates/mzlab-core/src/centroids/tests_high.rs",
+      "crates/mzlab-core/src/readers_centroids.rs",
+      "crates/mzlab-core/src/scantable.rs",
+      "crates/mzlab-core/src/scantable/resolution.rs",
+      "docs/agenti/cli-passi.md",
+      "mzlab/web/lang/en/errors-a-m.js"
+    ],
+    "seen": 1798160078
+  },
   "FLOW-WHY-MISSING": {
     "branch": "claude/project-thread-bq98rd",
     "checkout": "ffc61bb0c82a46faa6a000ba9016a152",
