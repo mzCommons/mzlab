@@ -17,7 +17,7 @@ pub fn kinetics_step() -> Step {
     Step {
         ins: vec![
             Port::new("areas", DataType::Report, "Areas per file and ion as CSV: file (or sample), id (or analyte, name), area; optional state (the table of quant.targets)"),
-            Port::new("samples", DataType::Samples, "Roles, times and series of the files (a samples/1 document); t0 files join every series"),
+            Port::new("samples", DataType::Samples, "Roles, times and series of the files (a samples/1 document); a t0 file stays in its series, one of no series joins them all"),
             Port { optional: true, ..Port::new("uv", DataType::Peaks, "UV peaks of the files (chrom.uv_peaks): the peak of the reference, one per file, is the injection check") },
         ],
         outs: vec![Port::new("kinetics", DataType::Report, "Normalisation factor per file, the points, the first-order fit of every ion and series with its interval, the choices and the warnings (kinetics-series/1)")
@@ -28,7 +28,7 @@ pub fn kinetics_step() -> Step {
                 .doc("Ids of the areas table separated by semicolons; empty = every id."),
             Param::boolean("use_t0", "Start every series at t0")
                 .default_bool(true)
-                .doc("The files with role t0 join every series at their time (0 when the samples give none; logged)."),
+                .doc("The files with role t0 start their own series, or every series when they have none, at their time (0 when the samples give none; logged)."),
             Param::choice("missing", "A file with no peak", &["skip", "zero"])
                 .default_str("skip")
                 .doc("Skip leaves the point out and counts it; zero gives it an area of 0."),

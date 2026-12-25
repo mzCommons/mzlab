@@ -299,3 +299,11 @@ fn a_qc_with_a_concentration_is_a_qc() {
         assert!(c.conc.is_some(), "{name}");
     }
 }
+
+/// 1 ppb and 1 ppm are two levels of a line, not two replicates of one.
+#[test]
+fn the_replicates_of_a_level_share_its_unit() {
+    let s = table(&["std_1ppb.mzML", "std_1ppm.mzML", "std_1ppm_b.mzML"]);
+    let n: Vec<u32> = s.iter().map(|c| c.replicate).collect();
+    assert_eq!(n, [1, 1, 2], "{s:?}");
+}

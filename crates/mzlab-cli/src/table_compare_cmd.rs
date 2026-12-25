@@ -17,7 +17,7 @@ usage: mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.j
 
   TABLE         the `features` CSV (mzmine full table, areas) or a .mzfeat
   --ref SEL     the reference columns (default: the time-0 columns, role t0 or time 0); --blank SEL the blank columns (optional: none means no blank rule). SEL: comma list of case-insensitive globs over the column names (t0*, MQ*,blank*),
-                or role:blank, role:reference (kind:, type: alike), time:0 (these need --samples). Every other column is treated. A column in both lists is exit 2
+                or role:blank, role:reference (kind:, type: alike), time:0 (these need --samples). Every other column is treated, except the blanks, dark controls, infusions, standards and QCs of --samples. A column in both lists is exit 2
   --samples F   a samples/1 document (`sample table`): the roles and times; without it the times are parsed from the column names
   --quantity Q  area (default) or height (.mzfeat only)
   --factor F    ratio a feature needs against the reference and the blank (default 3)

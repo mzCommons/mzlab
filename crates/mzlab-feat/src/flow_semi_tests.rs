@@ -74,6 +74,18 @@ fn a_noise_free_line_gives_the_true_concentration() {
     assert!(!m.warnings.contains(&WARN_FEW));
 }
 
+/// With 5 standards the estimates come from a line, so the check holds each one out of a line too: on a noise-free line it finds no error.
+#[test]
+fn the_check_of_five_standards_uses_the_line_of_the_estimates() {
+    let s = "id,conc\n1,10\n2,10\n3,10\n4,10\n5,10\n";
+    let m = estimate(&table(&rows(&[1.0; 6])), s.as_bytes(), "").unwrap();
+    let v = json::parse(m.model.as_bytes()).unwrap();
+    assert_eq!(v.get("model").and_then(Value::str), Some("rt-line"));
+    let loo = v.get("leave_one_out").unwrap();
+    let fold = loo.get("median_fold_error").and_then(Value::f64).unwrap();
+    assert!((fold - 1.0).abs() < 1e-9, "{fold}");
+}
+
 #[test]
 fn few_standards_use_the_median_and_a_wide_interval() {
     let w = [1.0, 1.3, 0.8, 1.0, 1.0, 1.0];

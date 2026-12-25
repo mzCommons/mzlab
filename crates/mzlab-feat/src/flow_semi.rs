@@ -26,7 +26,7 @@ pub const WARN_FEW: &str = "warn.flow.semi.few";
 /// Warning: features with no peak in any file got no estimate.
 pub const WARN_NO_AREA: &str = "warn.flow.semi.noArea";
 
-/// Standards needed to fit a line against the retention time (leave-one-out then still fits one with 4).
+/// Standards needed to fit a line against the retention time (the leave-one-out check of 5 fits the line on 4).
 const MIN_LINE: usize = 5;
 /// Two-sided 90 % quantile of Student's t for 1..=30 degrees of freedom; beyond it `t90` has a series.
 const T90: [f64; 30] = [
@@ -75,12 +75,13 @@ struct Fit {
     line: bool,
 }
 
-fn fit(s: &[Std]) -> Fit {
+/// The line for `min_line` standards or more at different times, else the median.
+fn fit(s: &[Std], min_line: usize) -> Fit {
     let n = s.len();
     let nf = n as f64;
     let mean_rt = s.iter().map(|p| p.rt).sum::<f64>() / nf;
     let sxx: f64 = s.iter().map(|p| (p.rt - mean_rt).powi(2)).sum();
-    if n >= MIN_LINE && sxx > 0.0 {
+    if n >= min_line && sxx > 0.0 {
         let mean_y = s.iter().map(|p| p.ln_rf).sum::<f64>() / nf;
         let sxy: f64 = s
             .iter()
@@ -185,7 +186,7 @@ fn unit_of(params: &str) -> Result<String> {
     }
 }
 
-/// Leave-one-out over the standards: median fold error and the share of true values inside their interval.
+/// Leave-one-out over the standards, each held out from the same model as the one of the estimates: median fold error and the share of true values inside their interval.
 fn leave_one_out(s: &[Std]) -> Option<(usize, f64, f64)> {
     if s.len() < 3 {
         return None;
@@ -197,7 +198,7 @@ fn leave_one_out(s: &[Std]) -> Option<(usize, f64, f64)> {
             .enumerate()
             .filter_map(|(i, p)| (i != k).then_some(*p))
             .collect();
-        let f = fit(&rest);
+        let f = fit(&rest, MIN_LINE - 1);
         // the area of the held-out standard is conc * exp(ln_rf)
         let area = s[k].conc * libm::exp(s[k].ln_rf);
         let (est, hw) = predict(&f, area, s[k].rt);
@@ -334,7 +335,7 @@ pub fn estimate(table: &[u8], standards: &[u8], params: &str) -> Result<Made> {
     if std.len() < 2 {
         return Err(Error::new(ERR_STANDARDS));
     }
-    let f = fit(&std);
+    let f = fit(&std, MIN_LINE);
     let (rt_lo, rt_hi) = std.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| {
         (lo.min(p.rt), hi.max(p.rt))
     });
