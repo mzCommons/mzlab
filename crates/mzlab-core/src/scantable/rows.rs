@@ -520,7 +520,10 @@ impl Rows {
         }
         if m.path.is_none() && level > 2 {
             // an MS2 has its path in its precursor (`Scan::stages`): the table of a long run does not repeat it
-            let apart = sh.terms.user(crate::wiff::modes::PARENT_PARAM).and_then(float);
+            let apart = sh
+                .terms
+                .user(crate::wiff::modes::PARENT_PARAM)
+                .and_then(float);
             m.path = stages::listed(&m.precs, apart, level, &self.level_of);
         }
         if let Some(r) = parent_ref(&m.precs, immediate_ref, level) {
