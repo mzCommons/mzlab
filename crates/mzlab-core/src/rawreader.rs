@@ -81,8 +81,8 @@ pub struct RawReader {
     profile_err: BTreeSet<usize>,
     /// The metadata and trailer of the scan decoded last (`raw::Kept`): its extra fields, asked next by a scan table, read them instead of decoding again.
     kept: Option<(usize, crate::raw::Kept)>,
-    /// The points of the survey scan the last MS2 named as parent (row, m/z, intensity), for `MS:1000042`.
-    parent_points: Option<(usize, Vec<f64>, Vec<f32>)>,
+    /// The points of the last survey scans the MS2 name as parent (row, m/z, intensity), for `MS:1000042` (`extra::keep_parent`).
+    parent_points: extra::Parents,
     /// The analyzer terms of the run in the order of its instrument configurations (`header::analyzer_order`), built the first time a scan asks.
     ic_order: Option<Vec<&'static str>>,
 }
@@ -154,7 +154,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         headers,
         profile_err: BTreeSet::new(),
         kept: None,
-        parent_points: None,
+        parent_points: extra::Parents::new(),
     }))
 }
 
@@ -268,6 +268,11 @@ impl Reader for RawReader {
             }
             (Vec::new(), Vec::new(), None)
         });
+        // a survey scan with an MS2 after it: the rows of its MS2 ask for these points (`extra::precursor_intensity`)
+        let level = |k: usize| self.indice.get(k).map(|v| v.livello);
+        if level(k) == Some(1) && level(k + 1) == Some(2) {
+            extra::keep_parent(&mut self.parent_points, k, mz.clone(), intensity.clone());
+        }
         let v = self
             .indice
             .get(k)

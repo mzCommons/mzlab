@@ -278,13 +278,14 @@ pub(super) fn two(
         Err(e) => return Outcome::fail(&e),
     };
     let run = |tmp: &std::path::Path| -> Result<(String, String)> {
-        let mut sides = Vec::new();
-        for pk in [&a, &b] {
+        let (mut sides, mut n) = (Vec::new(), String::new());
+        for (pk, option) in [(&a, "--a-sample"), (&b, "--b-sample")] {
             let mut s = extract::open_sample(&pk.file, pk.sample, tmp)?;
+            n += &s.note.replace("--sample", option);
             sides.push(side(&mut s, pk, level)?);
         }
         let text = engine(&set, &format!("{{\"a\":{},\"b\":{}}}", sides[0], sides[1]))?;
-        let n = note(&text);
+        n += &note(&text);
         Ok((text, n))
     };
     match extract::with_tmp(&format!("spectrum-{name}"), run) {

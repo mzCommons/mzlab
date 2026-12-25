@@ -130,8 +130,8 @@ fn own_levels<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Option<UnitLe
     mzlab_feat::params_height::high_levels(index, si).ok()?
 }
 
-/// The notice `LEVELS_HIGH` of a high-resolution file, when it holds. A profile file is judged on the centroids it is detected on, whose heights are areas
-/// several times the points of the profile; they are made only when the points call for the notice.
+/// The notice `LEVELS_HIGH` of a high-resolution file, when it holds. A profile file is judged on the centroids it is detected on, whose
+/// values are higher than most points of the profile; they are made only when the points call for the notice.
 fn levels_high<R: ReadAt>(recipe: &Recipe, index: &mut Index<R>) -> Option<(Notice, (f64, f64))> {
     let d = &recipe.detect;
     let high = |own: &UnitLevels| d.min_height >= LEVELS_RATIO * own.min_height;

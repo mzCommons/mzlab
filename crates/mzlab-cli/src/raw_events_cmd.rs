@@ -80,7 +80,13 @@ pub fn run(args: Vec<String>) -> Outcome {
         return sample_select::fail(&e);
     }
     match answer(&r) {
-        Ok(json) => crate::emit(json, &r.out),
+        Ok(json) => {
+            let mut o = crate::emit(json, &r.out);
+            if r.sample.is_none() {
+                o.stderr += &sample_select::members::first_hint(&r.file, "raw events");
+            }
+            o
+        }
         Err(e) => sample_select::fail(&e),
     }
 }
