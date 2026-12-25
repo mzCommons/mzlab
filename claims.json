@@ -1,6 +1,7 @@
 {
   "CI-RANDOM-1225": {
     "branch": "claude/ci-random-reds",
+    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
     "created": 1798198637,
     "expires": 1798202237,
     "lease": 3600,
