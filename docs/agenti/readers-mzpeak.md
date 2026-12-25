@@ -1,6 +1,6 @@
 # mzPeak (HUPO-PSI draft 0.9) on a minimal Parquet reader
 
-Feature `mzpeak` of `crates/mzlab-lettori` (`src/mzpeak/`); the site has it in the module `aperti`, with every open format (`wasm-join.md`). App and CLI carry it through `tutte`. Reader contract and loading: `readers-module.md`. Read only: the writer waits until the specification is final (`docs/studies/RAW_ACCESS_STUDY.md`).
+Feature `mzpeak` of `crates/mzlab-lettori` (`src/mzpeak/`); the site has it in the module `aperti`, with every open format (`wasm-join.md`). App and CLI carry it through `tutte`. Reader contract and loading: `readers-module.md`. The writer is feature `mzpeak-write` (`src/mzpeak_write/`): the section "The writer" below.
 
 ## The draft is pinned
 - The version this reader is written for is `DRAFT = "0.9"` in `mzpeak/mod.rs` (the specification pages and the example files of HUPO-PSI/mzPeak of December 2026). The UI says it where it lists the formats (`err.file.notAccepted`, the file association of the app).
@@ -33,6 +33,19 @@ Feature `mzpeak` of `crates/mzlab-lettori` (`src/mzpeak/`); the site has it in t
 - An auxiliary array that cannot stand beside the points (another length, not numbers, an unknown compression, a second array of one kind, any array of an optical spectrum) is named in the `mzPeak note`, with the reason.
 - The entries of a Parquet list are `item` (Arrow, the specification) or `element` (pyarrow today): `Table::load` takes both.
 - Profile or centroid per spectrum comes from `spectrum_representation`; the mzML written keeps it.
+
+## The writer (`mzpeak_write/`, `mzpeak-write/1`)
+- `write(src, size, name, out, step)` turns an mzML into an archive that says version 0.9.0 (`VERSION`). One function for all: `mzlab-cli file mzpeak` (`mzpeak_cmd.rs`), the app (`rpc_mzpeak.rs`) and the site (`write_mzpeak` of the module `valida`, `crates/mzlab-lettori-wasm/src/mzpeak_out.rs`), with the same bytes.
+- The input is always an mzML. A vendor file becomes an mzML first (`convert::run` in a work folder; the page and the app take the mzML of the download). It needs the PSI-MS table for the names of the terms, so it is in `valida` and not in `aperti`.
+- One pass over the XML (`dom.rs`) makes the metadata tables, in memory and compressed, and keeps where each binary array is. The signal members are written after it from those places, one spectrum at a time: 32 MB of memory for a run of 540 MB, about 30 MB of mzML a second.
+- Layout: point layout; centroid spectra in `spectra_peaks`, profile ones in `spectra_data`, UV spectra and traces in their own tables. BYTE_STREAM_SPLIT for the numbers, DELTA_BINARY_PACKED for the integers, GZIP pages, statistics and the page index (`crates/mzlab-parquet/src/write/`), stored ZIP members. The number type of each array is kept.
+- The index has the SHA-512 of each member as `checksum`, mzLab as the last program of `software_list` and the mzML, with its SHA-1, as the last of `source_files`.
+- An MS3 or higher has the precursors of its parents in its own rows, up to MS1 (`stages.rs`, which reads the parents again from the mzML), with the MS level each comes from. The reader puts the stages in the order of an mzML, the last one at the end (`Precursors::in_order`).
+- What the format wants and an mzML may leave out gets the general term, never a guess: `data processing action` for a step, `custom unreleased software tool` with the id for a program, `instrument model` and the types of source, analyzer and detector, `ion current chromatogram` for a trace; the contents of the file are the types of spectra and traces met. A repeated id gets a `_`. A `startTimeStamp` without its offset from UTC is a parameter of the run, because `start_time` must have the offset; the reader gives it back.
+- What changes on the way: an array beside the main two goes to the auxiliary arrays, with its own parameters; points that are not in order of m/z are sorted; times are in minutes; instrument ids are numbers and steps are numbered from 1; a term takes the name the PSI-MS vocabulary gives it. `spotID` and the `sourceFileRef` of a spectrum are not kept. UV spectra have a table of their own, so their place among the scans is known by time only.
+- Refused, with nothing left on the disk: an mzML of a draft before 1.0 (`err.file.mzpeakDraft`), an array that does not decode or whose length is wrong, Numpress followed by zstd (`err.file.mzmlCompression`).
+- Tests: `crates/mzlab-lettori/tests/mzpeak_write.rs` (round trip through the reader, any compression, precursors, transitions, UV, mobility, the official `small.mzML` point by point), `crates/mzlab-parquet/tests/write.rs`, `crates/mzlab-cli/src/mzpeak_cmd_tests.rs`, `crates/mzlab-desktop/tests/parity_mzpeak.rs`, `tests/test_mzpeak_write_wasm.py`, `tests_e2e/e2e_mzpeak_save.py`, `crates/mzlab-lettori/tests/mzpeak_write_rules.rs` (the rules above).
+- The validator of the format (`okohlbacher/mzPeakValidator`, MIT, the engine of www.mzpeak.org/validator; the commit is in `tools/mzpeak_out_validate.py`) runs every week in `mzml-validate.yml` on the archives of every synthetic reader family and of the examples of the page: an error is red, a warning is listed. The tool takes files too: `python3 tools/mzpeak_out_validate.py FILE...`. An mzML without any spectrum or trace still gives one error: there is no content to name.
 
 ## Limits
 - An extra array of a frame that has equal m/z is left out of the mzML: it has one value per m/z, not per point.

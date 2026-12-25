@@ -413,7 +413,8 @@
    * A table that is not this plan's alignment, or without samples, stays with the computer @param {any} x @param {any} spec @param {any} inst */
   const tableFilter = async (x, spec, inst) => {
     const j = job(spec), p = await kit().getPool(), key = await sha(spec.key), hit = await recall(p, key, inst.id);
-    if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
+    const note = (/** @type {string[]} */ w) => { if (w.length) x.notes.set(inst.id, w.map(k => F.message({ key: k, params: {} })).join(" ")); else x.notes.delete(inst.id); };
+    if (hit) { x.files.set(inst.id, { id: inst.id, name: hit.name, text: hit.text }); note(hit.warnings || []); await F.webMsn.keep(hit.name, hit.text); await x.call("cached", { job: j }); return {}; }
     const on = tableOn(x, inst);
     const sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, ""), samples = x.S.samplesJson && x.S.samplesJson[sref];
     if (!on.file || !samples || !await has(p, DIR + on.file)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
@@ -421,9 +422,11 @@
     const t0 = performance.now(), params = JSON.stringify({ ...F.defaults(inst, F.stepOf(x.S.reg, inst)), ...(inst.params || {}) });
     return detached(x, spec, inst, async () => {
       const r = { name: inst.id + ".json", text: await p.tableView({ table: (await wholeRead(x, spec, p, [DIR + on.file]))[0], samples, params }) };
-      await F.webMsn.keep(r.name, r.text); await remember(p, key, r);
+      // a standard that is only gap filled: the keys `flow run` records (`norm::filled::warnings`)
+      const warnings = JSON.parse(await p.ident("table", "table_view_warnings", { text: r.text }));
+      await F.webMsn.keep(r.name, r.text); await remember(p, key, { ...r, warnings }); note(warnings);
       x.files.set(inst.id, { id: inst.id, ...r });
-      await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
+      await x.call("finished", { job: j, result: { ms: performance.now() - t0, ...(warnings.length ? { warnings } : {}) } });
     });
   };
 

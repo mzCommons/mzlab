@@ -18,6 +18,15 @@ mzlab-cli file convert run.raw --out converted
 
 `--report` writes what was converted and what was skipped; `--dry-run` checks the input without writing anything (it still needs `--out`). See [mzlab-cli](../cli/index.md).
 
+## Save as mzPeak
+
+mzPeak is the new open format of HUPO-PSI, made for large files that a program reads in parts. It is still a draft: mzLab writes version 0.9, and a later version may not open the same way. Keep the original file.
+
+- In the site and the app: "mzPeak" in the download menu of a converted file, or "Save as mzPeak" in the menu of an mzML file in Data (right click).
+- From the command line: `mzlab-cli file mzpeak run.mzML --out folder`. It takes mzML and instrument files.
+
+The three write the same bytes. Every m/z, time and intensity keeps its value and its number type. mzLab opens an `.mzpeak` like any other file, and `mzlab-cli file convert` turns it back into mzML.
+
 ## Validate an mzML
 
 "Validate mzML" (and `mzlab-cli file validate FILE.mzML`) checks the structure, the PSI-MS vocabulary terms and units and, for indexed files, the offsets and the SHA-1 checksum. Each problem is one line with its place in the file; warnings do not stop the file from opening.

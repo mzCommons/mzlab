@@ -3,6 +3,7 @@ zip and the Mac disk image, whose app goes to the Applications folder; and the u
 import hashlib
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -94,7 +95,8 @@ class DiskImage(Mac):
     installs = True
 
     def __init__(self, package: Path, tmp: Path):
-        self.package = next(package.parents[1].glob("macos/*.app.tar.gz"))      # what the updater downloads
+        arch = {"arm64": "aarch64"}.get(platform.machine(), platform.machine())
+        self.package = next(package.parents[1].glob(f"macos/*-{arch}.app.tar.gz"))      # what the updater downloads: the image holds both processors
         self.volume = tmp / "volume"
         self.volume.mkdir()
         subprocess.run(["hdiutil", "attach", str(package), "-mountpoint", str(self.volume), "-nobrowse", "-quiet"], check=True)

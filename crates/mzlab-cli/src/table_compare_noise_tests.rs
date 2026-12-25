@@ -338,10 +338,10 @@ fn kinetic_class_takes_the_same_rule_through_the_index_port() {
             .unwrap()
             .to_string()
     };
-    assert_eq!(
+    assert_ne!(
         class(&plain, 3),
         "background",
-        "the median of the time-0 values buries the product"
+        "a detected peak is not noise: the product is not buried"
     );
     assert_ne!(
         class(&noisy, 3),
@@ -363,4 +363,39 @@ fn kinetic_class_takes_the_same_rule_through_the_index_port() {
     };
     assert!(why(&plain).contains("--index"), "{}", why(&plain));
     assert!(why(&noisy).contains("rows change class"), "{}", why(&noisy));
+}
+
+#[test]
+fn trend_does_not_flatten_a_product_absent_at_time_zero() {
+    let (d, _, _) = files("trend");
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"feats.mzfeat","type":"table"}],"steps":[
+        {"id":"k","step":"table.trend@1","in":{"table":"file:feats.mzfeat"},"params":{}}]}"#;
+    let w = d.join("wt");
+    std::fs::create_dir_all(&w).unwrap();
+    crate::flow::run_plan(plan.as_bytes(), &d, &w, 2, None)
+        .unwrap_or_else(|e| panic!("{} {:?}", e.key, e.params));
+    let out = std::fs::read_dir(&w)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .find(|e| {
+            let n = e.file_name().to_string_lossy().to_string();
+            n.starts_with("k.") && n.ends_with(".json")
+        })
+        .expect("trend report");
+    let doc = parse(&std::fs::read(out.path()).unwrap()).unwrap();
+    let params = doc.get("params").unwrap();
+    assert_eq!(
+        params.get("pseudocount_origin").unwrap().str(),
+        Some("detected")
+    );
+    assert_eq!(params.get("pseudocount").unwrap().f64(), Some(5e3));
+    let dir = |r: usize| {
+        doc.get("rows").unwrap().arr()[r]
+            .get("direction")
+            .unwrap()
+            .str()
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!((dir(3), dir(4)), ("rising".into(), "rising".into()));
 }

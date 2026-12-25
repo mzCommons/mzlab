@@ -150,14 +150,14 @@ const CONV = {
   // all of them, one after the other (a pause between browser downloads, a dialog each in the desktop app)
   // the icon of the download buttons (the label is the aria-label)
   ICON: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>',
-  // the small menu of the download icons: the two formats the program writes (plain mzML, mzML with MS-Numpress); the compression of the advanced options follows the pick. `name` null = all the files
+  // the small menu of the download icons: the formats the program writes (plain mzML, mzML with MS-Numpress, mzPeak); the compression of the advanced options follows an mzML pick. `name` null = all the files
   menu(/** @type {HTMLElement} */ anchor, /** @type {string | null} */ name) {
     document.querySelector(".dlmenu")?.remove();
     const m = document.createElement("div"); m.className = "dlmenu"; m.setAttribute("role", "menu"); m.setAttribute("aria-label", I18N.t(name == null ? "conv.dlall" : "conv.dl"));
     const close = (/** @type {boolean} */ back) => { m.remove(); document.removeEventListener("pointerdown", away, true); anchor.setAttribute("aria-expanded", "false"); if (back) anchor.focus(); };
     const away = (/** @type {Event} */ e) => { if (!m.contains(/** @type {Node} */ (e.target)) && !anchor.contains(/** @type {Node} */ (e.target))) close(false); };
-    for (const [k, key] of [["standard", "conv.fmt.mzml"], ["smallest", "conv.fmt.numpress"]]) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "sec sm"; b.dataset.dlfmt = k; b.setAttribute("role", "menuitem"); b.textContent = I18N.t(key);
+    for (const [k, key] of [["standard", "conv.fmt.mzml"], ["smallest", "conv.fmt.numpress"], ["mzpeak", "conv.fmt.mzpeak"]]) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "sec sm"; b.dataset.dlfmt = k; b.setAttribute("role", "menuitem"); b.textContent = I18N.t(key); if (k === "mzpeak") b.title = I18N.t("conv.fmt.mzpeak.title");
       b.onclick = () => { close(true); this.saveAs(k, name); }; m.append(b);
     }
     m.onkeydown = (/** @type {KeyboardEvent} */ e) => {
@@ -171,6 +171,7 @@ const CONV = {
   },
   // saves in the format picked in the menu (the advanced select and the estimate follow)
   async saveAs(/** @type {string} */ fmt, /** @type {string | null} */ name) {
+    if (fmt === "mzpeak") { await loadScript("m:save-mzpeak.js"); return /** @type {any} */ (window).MZPEAK.save(name == null ? this.listed() : [name]); }
     this.compression = fmt; const s = /** @type {HTMLSelectElement | null} */ (document.getElementById("cvcomp")); if (s) s.value = fmt;
     this.paintSizes(); const e = document.getElementById("cvest"); if (e) e.textContent = this.estimate();
     if (name == null) await this.downloadAll(); else await this.download(name);
@@ -438,13 +439,14 @@ function convPhase(/** @type {Bag | null | undefined} */ p) {
 function convFraction(/** @type {Bag | null | undefined} */ p) {
   if (!p) return 0;
   if (p.copied != null) return 1;
+  if (p.pc != null) return p.pc / 100;
   return p.scansTotal ? Math.max(0, Math.min(1, p.scans / p.scansTotal)) : 0;
 }
 // whole percent 0..100 of the phase "converting" (scans converted / scans; bytes handed over while the desktop app passes the mzML); null while reading
 function convPercent(/** @type {Bag | null | undefined} */ p) {
   if (!p) return null;
   if (p.copied != null) return p.size ? Math.min(100, Math.floor(100 * p.copied / p.size)) : null;
-  return p.scansTotal ? Math.floor(100 * convFraction(p)) : null;
+  return p.scansTotal || p.pc != null ? Math.floor(100 * convFraction(p)) : null;
 }
 // whole percent 0..100 of all the .raw files: the ones done count for their size, the one running for its fraction; `sizes` are the bytes of the .raw files
 function convTotalPercent(/** @type {number[]} */ sizes, /** @type {number} */ i, /** @type {number} */ frac) {

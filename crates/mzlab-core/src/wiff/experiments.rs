@@ -3,15 +3,34 @@
 use super::{modes, tof, Experiment, SAMPLES};
 use crate::methodinfo::{self, Method};
 use crate::ole::Ole;
-use modes::CODE_PRODUCT;
+use modes::{CODE_PRODUCT, CODE_PRODUCT_ION, CODE_TOF_MSMS};
 
-/// Offsets inside `ExperimentHeader`: the precursor m/z (f64), the scan-type code (u32) and the polarity (u32).
+/// Offsets inside `ExperimentHeader`: the precursor m/z (f64), the Q1 resolution (u16), the scan-type code (u32) and the polarity (u32).
 pub(super) const HEADER_PRECURSOR: usize = 42;
+const HEADER_Q1: usize = 58;
 const HEADER_CODE: usize = 122;
 const HEADER_POLARITY: usize = 86;
 
-/// Half of the 0.7 m/z (FWHM) that Q1 transmits at unit resolution, the only setting the method is assumed to hold (the resolution is not read per experiment).
+/// Half of the 0.7 m/z (FWHM) that Q1 transmits at unit resolution: the window of a quadrupole or trap scan (a TOF scan has `tof::HALF_WIDTH`).
 const UNIT_HALF_WIDTH: f64 = 0.35;
+
+/// Half of the isolation window (m/z) of a product-ion experiment, from the resolution its header gives to Q1: 0 low, 1 unit, 2 high, 3 open. Except at
+/// unit resolution, where each kind of scan keeps its own value, these are the windows msconvert writes; another code has none. A header with no code is unit.
+fn half_width(e: &Experiment) -> Option<f64> {
+    let unit = match e.code {
+        Some(CODE_TOF_MSMS) => tof::HALF_WIDTH,
+        Some(CODE_PRODUCT | CODE_PRODUCT_ION) => UNIT_HALF_WIDTH,
+        // Q1 does not isolate the ion of the other scans (precursor ion, neutral loss, MS3)
+        _ => return Some(UNIT_HALF_WIDTH),
+    };
+    match e.q1 {
+        None | Some(1) => Some(unit),
+        Some(0) => Some(1.0),
+        Some(2) => Some(0.25),
+        Some(3) => Some(2.0),
+        Some(_) => None,
+    }
+}
 
 pub(super) fn experiments(ole: &Ole, sample: u32) -> Vec<Experiment> {
     let mut out = Vec::new();
@@ -37,6 +56,10 @@ pub(super) fn experiments(ole: &Ole, sample: u32) -> Vec<Experiment> {
             ce: None,
             ces: None,
             dp: None,
+            q1: d
+                .get(HEADER_Q1..HEADER_Q1 + 2)
+                .and_then(|b| b.try_into().ok())
+                .map(u16::from_le_bytes),
             iso_half: None,
             range: None,
             window_s: None,
@@ -78,13 +101,9 @@ pub(super) fn activation(experiments: &mut [Experiment], method: &Option<Method>
         _ => None,
     };
     for (i, e) in experiments.iter_mut().enumerate() {
-        // a SWATH window is the method's (7.5 to 16 m/z, set by `extended::refine`); any other TOF MS/MS has ProteoWizard's half width
-        match (e.code, e.level >= 2) {
-            (Some(modes::CODE_TOF_MSMS), _) => {
-                e.iso_half.get_or_insert(tof::HALF_WIDTH);
-            }
-            (_, true) => e.iso_half = Some(UNIT_HALF_WIDTH),
-            _ => {}
+        // a SWATH window is the method's (7.5 to 16 m/z, set by `extended::refine`)
+        if e.iso_half.is_none() && (e.level >= 2 || e.code == Some(CODE_TOF_MSMS)) {
+            e.iso_half = half_width(e);
         }
         let Some(x) = m.experiments.iter().find(|x| x.index == i) else {
             continue;
@@ -106,35 +125,5 @@ pub(super) fn activation(experiments: &mut [Experiment], method: &Option<Method>
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_scan_experiment_takes_the_range_of_its_method_and_an_mrm_one_none() {
-        let experiment = |index, kind| methodinfo::Experiment {
-            index,
-            kind,
-            damaged: Vec::new(),
-            fill: None,
-        };
-        let scan = methodinfo::Kind::Scan {
-            range: Some([110.0, 640.5]),
-            ce: vec![25.0],
-            ces: Vec::new(),
-            dp: Vec::new(),
-            precursor: None,
-            code: None,
-        };
-        let method = Method {
-            experiments: vec![
-                experiment(0, scan),
-                experiment(1, methodinfo::Kind::Mrm(Vec::new())),
-            ],
-            ..Method::default()
-        };
-        let mut all = vec![Experiment::default(); 2];
-        activation(&mut all, &Some(method));
-        let ranges: Vec<_> = all.iter().map(|e| e.range).collect();
-        assert_eq!(ranges, [Some([110.0, 640.5]), None]);
-    }
-}
+#[path = "experiments_tests.rs"]
+mod tests;

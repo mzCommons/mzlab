@@ -20,7 +20,7 @@
     },
     "roles": {
       "type": "object",
-      "description": "The columns of each role: the reference and blank selectors as given and what they matched; every other column is treated.",
+      "description": "The columns of each role: the reference and blank selectors as given and what they matched; every other column is treated, except the blanks, dark controls, infusions, standards and quality controls of the samples document (named in the choice `not_treated`).",
       "required": ["reference", "blank", "treated"],
       "properties": {
         "reference": {"$ref": "#/$defs/selected"},

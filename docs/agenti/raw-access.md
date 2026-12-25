@@ -1,6 +1,6 @@
 # `raw info`, `raw cache`, `raw xic`, `raw scan`, `raw isotopes`, `raw companions`: what a raw file holds, whether a peak is there, what is in a window, whether M+1 and M+2 fit a formula, which masses follow M, for an agent (`raw-info/1`, `raw-cache/1`, `raw-xic/1`, `raw-scan/1`, `raw-isotopes/1`, `raw-companions/1`)
 
-The first slice of the raw access study (`docs/studies/RAW_ACCESS_STUDY.md`, `RAW_ACCESS_STUDY_2.md` §1-2). Code: `crates/mzlab-core/src/rawinfo.rs` (all logic,
+The first slice of the raw access study (part 1 private; part 2: `docs/studies/RAW_ACCESS_STUDY_2.md` §1-2). Code: `crates/mzlab-core/src/rawinfo.rs` (all logic,
 route `/api/rawinfo`), `rawxic.rs`, `rawxic_judge.rs`, `rawxic_json.rs` (route `/api/rawxic`), `crates/mzlab-raw-wasm`, `crates/mzlab-cli/src/raw_cmd.rs`, `raw_cache_cmd.rs`, `raw_xic_cmd.rs`, `idx_cache.rs` (`peek`). Tests: `rawinfo_tests.rs`,
 `rawxic_tests.rs`, `raw_cmd_tests.rs`, `raw_xic_cmd_tests.rs`, `crates/mzlab-cli/tests/raw_xic_cli.rs` (equal to `quant targets`), `tests/test_raw_info_wasm.py`, `tests/test_raw_xic_wasm.py` (the `raw` `.wasm` vs the CLI, byte for byte),
   `crates/mzlab-desktop/tests/parity_routes.rs` and `parity_routes/raw_pol.rs` (app vs `.wasm`: the shared example is positive-only, `raw_pol.rs` is a file of alternating polarity read on every section, `+` and `-`; `--sample` on the app leg: each sample is its own native index, pinned app vs CLI in `parity_raw_sample.rs`; the wasm row also equals `quant targets` and `trace xic | peak auto-lr`).

@@ -63,5 +63,7 @@
   "conv.sum.cached": "Count in the summary: {n} = files taken from the browser cache without reading them again.",
   "conv.sum.missing": "Count in the summary: {n} = files loaded with a partial read (truncated file, or .raw with scans lacking their event): do not say that the file ends.",
   "conv.fmt.mzml": "Item of the download menu: the converted file as plain mzML (the format name, not translated).",
-  "conv.fmt.numpress": "Item of the download menu: the converted file as mzML with MS-Numpress compression (the format name, not translated)."
+  "conv.fmt.numpress": "Item of the download menu: the converted file as mzML with MS-Numpress compression (the format name, not translated).",
+  "conv.fmt.mzpeak": "Item of the download menu: the file as mzPeak (the format name, not translated).",
+  "conv.fmt.mzpeak.title": "Tooltip of the mzPeak items (download menu, menu of an mzML file): the format is a draft, so the original file must be kept."
 }

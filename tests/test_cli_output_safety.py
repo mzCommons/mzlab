@@ -96,6 +96,7 @@ FOLDERS = {
     "flow open": "RUN/../saved.mzflow",
     "layout render": "layout.json msn.mzML",
     "file pack": "msn.mzML",
+    "file mzpeak": "msn.mzML",
     "file unpack": "RUN/../pack/p.pack.json",
     "file unzip": "msn.zip",
 }

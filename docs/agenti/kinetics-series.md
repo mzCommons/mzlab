@@ -3,7 +3,7 @@ Files: `crates/mzlab-ops/src/run/table/kinetics.rs` (joins, UV factors, fits, ch
 
 ## What it does
 One step for the three manual jobs of a kinetic campaign: the areas of fixed RT windows for an ion list, the injection check on a UV reference peak, and k with its uncertainty.
-- **areas** (CSV; `file` or `sample`, `id` or `analyte`/`label`/`name`, `area`, optional `state`; `absent` = no peak): the table of `quant.targets` (fixed RT windows per ion) or any table of that shape.
+- **areas** (CSV; `file` or `sample`, `id` or `analyte`/`label`/`name`, `area`, optional `state`; `absent`, or `origin` = `no_peak`, is no peak): the table of `quant.targets` (fixed RT windows per ion) or any table of that shape.
 - **samples** (`samples/1`): role in `kind` (`sample` or `t0`), series in `group`, time in `time_min`. A `t0` file joins every series at its time (0 when it has none, logged); `use_t0=false` turns that off.
 - **uv** (optional, `chrom.uv_peaks`): the UV peak of a reference, one per file. Factor of a file = its UV area / the median UV area; `uv_mode=normalise` divides the areas by it, `check` reports the factors and leaves the areas alone. No `uv` wired = no division.
 - **UV caveat**: the reference must not react. In a photolysis series the parent decays, so its UV peak is not an injection check; use an internal reference or the parent of a dark control (`uv_rt` picks the apex). A reference that itself trends (|Spearman rho| of its UV area against time >= 0.8, reported as `uv.time_spearman`) gives `warn.flow.kinetics.uvTrend`.
