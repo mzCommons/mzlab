@@ -145,6 +145,27 @@
     ],
     "seen": 1798158861
   },
+  "NIGHT-2250-REDS": {
+    "branch": "claude/night-2350-reds",
+    "created": 1798159593,
+    "expires": 1798166793,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-raw-files.js",
+      "flow/lazy/flow-shell.js",
+      "mzlab/web/archivio.js",
+      "mzlab/web/banco.js",
+      "mzlab/web/infusione-albero.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/upload-helpers.js",
+      "tests/test_archivio.py",
+      "tests_e2e/e2e_carica_subito.py",
+      "tests_e2e/e2e_flow_rawfiles.py",
+      "tests_e2e/e2e_groups_drag.py"
+    ],
+    "seen": 1798159593
+  },
   "TP-FORMULA-GROUP": {
     "branch": "claude/flow-tp-group",
     "checkout": "710fb81eeff04b6db943fbe870af0770",
