@@ -3,7 +3,7 @@
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
-use mzlab_core::json::{round, Value};
+use mzlab_core::json::Value;
 use mzlab_core::quant_ions::FileScale;
 use mzlab_core::rawxic::tallest;
 use mzlab_core::routes::Routes;
@@ -17,6 +17,7 @@ use super::ratio::{self, Pairs};
 use super::rtref::{hints, measure, rt_choices, rt_reference, RtShift};
 use super::targets::{parse, Target};
 use super::text;
+use super::trace::Trace;
 
 /// The most files a caller reads at once: past a few, one disk only seeks between the files, and the memory budget is shared by them.
 pub const MAX_WORKERS: usize = 8;
@@ -85,8 +86,8 @@ pub(crate) struct Choice {
     pub reason: String,
 }
 
-/// The tallest peak of a trace between `x0` and `x1` and how many the window holds (`rawxic::tallest`, which `raw xic` calls too). The one call
-/// of the module: the table and the reference row both go through it.
+/// The tallest peak of a trace between `x0` and `x1` and how many the window holds (`rawxic::tallest`, which `raw xic` calls too): the reference
+/// row. The rows of the table ask `Trace::tallest`, the same function on peaks already found.
 #[inline(never)]
 pub(super) fn peak_in(
     rt: &[f64],
@@ -95,16 +96,6 @@ pub(super) fn peak_in(
     p: &Params,
 ) -> (Option<Hit>, usize, usize, bool) {
     tallest(rt, y, a, b, p.smooth_half, p.valley_pct)
-}
-
-fn integrate(
-    rt: &[f64],
-    y: &[f64],
-    t: &Target,
-    p: &Params,
-    shift: f64,
-) -> (Option<Hit>, usize, usize, bool) {
-    peak_in(rt, y, ((t.rt_min + shift).max(0.0), t.rt_max + shift), p)
 }
 
 /// Whether the file measured the window `[a, b]`: a scan inside it, and its centre (where the peak is expected, as in `gapfill`) between the first
@@ -146,10 +137,9 @@ fn row_of(
     p: &Params,
     (offset, rt_shift): (f64, f64),
     scale: Option<&FileScale>,
-    rt: &[f64],
-    col: Option<&[f64]>,
+    trace: Option<&Trace>,
 ) -> Row {
-    let Some(col) = col else {
+    let Some(trace) = trace else {
         return Row {
             file: k,
             target: i,
@@ -162,15 +152,15 @@ fn row_of(
             ions: scale.map(|s| ions::of_hit(s, None, &[], &[])),
         };
     };
-    let y = mzlab_core::smallint::rounded(col);
-    let (hit, peaks, half, edge) = integrate(rt, &y, target, p, rt_shift);
+    let (rt, y) = (&trace.rt[..], &trace.y[..]);
     let window = (target.rt_min + rt_shift, target.rt_max + rt_shift);
+    let (hit, peaks, half, edge) = trace.tallest((window.0.max(0.0), window.1));
     let flags = if hit.is_none() && !measured(rt, window) {
         vec!["no_scans"]
     } else {
         flags(&hit, edge, p)
     };
-    let ions = scale.map(|s| ions::of_hit(s, hit.as_ref(), rt, &y));
+    let ions = scale.map(|s| ions::of_hit(s, hit.as_ref(), rt, y));
     Row {
         file: k,
         target: i,
@@ -224,10 +214,16 @@ fn one_file<R: ReadAt>(
             // the memo of the previous chunk is dropped first, so one matrix at a time is held
             routes.forget_sweep();
             let m = routes.sweep_by_type(&centres, &vec![p.da; centres.len()], p.ms_level, None)?;
-            for (c, &i) in chunk.iter().enumerate() {
+            // in the order of the m/z: the same trace comes in a row
+            let mut by_mz: Vec<usize> = (0..chunk.len()).collect();
+            crate::sortc::by(&mut by_mz, |&a, &b| {
+                centres[a].total_cmp(&centres[b]).then(a.cmp(&b))
+            });
+            let mut last: Option<Trace> = None;
+            for c in by_mz {
+                let i = chunk[c];
                 let (rt, y) = m.column(c);
-                let rt: Vec<f64> = rt.iter().map(|&x| round(x, 4)).collect();
-                let col = (!m.is_empty()).then_some(&y[..]);
+                let trace = (!m.is_empty()).then(|| Trace::of(&mut last, &rt, &y, p));
                 let row = row_of(
                     k,
                     i,
@@ -235,8 +231,7 @@ fn one_file<R: ReadAt>(
                     p,
                     (g.offset.da, shift),
                     scale.as_ref(),
-                    &rt,
-                    col,
+                    trace,
                 );
                 rows[i] = Some(row);
             }
