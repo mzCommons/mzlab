@@ -1,6 +1,7 @@
 {
   "CLEANUP-MZIDX-SPLIT": {
     "branch": "claude/mzidx-split",
+    "checkout": "b4eae73d8eb04cf4a269b59c28ae58f1",
     "created": 1798212161,
     "expires": 1798222961,
     "lease": 10800,
