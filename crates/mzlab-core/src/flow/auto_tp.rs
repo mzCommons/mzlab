@@ -208,7 +208,7 @@ pub fn chain_of(
 fn roles_note(list: &[crate::samples::Sample], missing: &str) -> Option<String> {
     let needs = match missing {
         "treated" => "a treated file (role sample)",
-        "control" => "a file to compare with (role t0, blank or dark)",
+        "control" => "a file to compare it with (role t0, blank or dark)",
         _ => {
             return crate::samples::per_tp(list).treated.is_empty().then(|| {
                 "the treated files have no time: the products are judged against the controls only, without kinetics".to_string()
@@ -216,7 +216,7 @@ fn roles_note(list: &[crate::samples::Sample], missing: &str) -> Option<String> 
         }
     };
     Some(format!(
-        "tp.link needs {needs} and the group has none: set it in the sample list"
+        "the search for products needs {needs} and the group has none: set the role in the sample list"
     ))
 }
 
@@ -354,7 +354,7 @@ fn notes_of(
 ) -> Vec<String> {
     let mut notes = vec![format!("TP search: one generation, at most {cap} formulas; expected m/z {mz:.4} as {adduct}; the search runs even if the parent is absent from the files")];
     if hr {
-        notes.push("tp.link needs a row of the parent: without one the products are searched in the files but not linked, and the group ends partial with its table".into());
+        notes.push("the products are tied to the signal of the parent: if no file has it, they are searched all the same but not tied to it, and only the table of the signals is complete".into());
     }
     if matches!(parent, Parent::Formula(_)) {
         notes.push("the parent is a formula only: rules that need a structure are not used".into());
