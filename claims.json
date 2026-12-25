@@ -24,6 +24,7 @@
   },
   "UNSAVED-LOST-ON-ADD": {
     "branch": "claude/unsaved-kept-on-add",
+    "checkout": "dd854daf2a59426eaba5e57e5d89ffca",
     "created": 1798230647,
     "expires": 1798237847,
     "lease": 7200,
