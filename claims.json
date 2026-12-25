@@ -23,6 +23,20 @@
     ],
     "seen": 1798161635
   },
+  "CENTROID-STRAY-STEP": {
+    "branch": "claude/centroid-step-179816123813707",
+    "created": 1798161660,
+    "expires": 1798190460,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/centroids/mod.rs",
+      "crates/mzlab-core/src/centroids/params.rs",
+      "crates/mzlab-core/src/centroids/tests_step.rs",
+      "tools/centroids_reference.py"
+    ],
+    "seen": 1798161660
+  },
   "FLOW-CANVAS-INVENTORY": {
     "branch": "claude/project-thread-i11c6q",
     "checkout": "d6f1706f165349ca9b3f631478add8d5",
