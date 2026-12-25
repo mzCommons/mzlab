@@ -10,6 +10,7 @@ use mzlab_core::json::{Out, Value};
 use crate::aligned::{Aligned, CELL_ABSENT};
 use crate::samples::Sample;
 
+pub mod filled;
 mod pqn;
 
 /// The internal standard: a row by its `id`, or the row nearest to an ion.

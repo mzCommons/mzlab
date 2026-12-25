@@ -318,3 +318,12 @@ def test_the_mztab_of_the_import_module_is_the_file_of_the_cli(built, _import_pk
         text = made.decode()
         assert ("opt_assay[1]_cell_state" in text) == state
         assert "MTD\tstudy_variable[1]\tUV, 0 min\n" in text and "MTD\tstudy_variable[2]\tCu, 0 min\n" in text
+
+
+def test_the_browser_gives_the_warning_of_a_gap_filled_standard(built):
+    # a view without the list has none; one that lists such a file gives the key that `flow run` records
+    pkg = built[2]
+    js = "const w = require(process.argv[1]); process.stdout.write(w.table_view_warnings(process.argv[2]))"
+    says = lambda counts: json.loads(run("node", "-e", js, str(pkg / "mzlab_feat_table_wasm.js"), json.dumps({"schema": "view/1", "counts": counts})))  # noqa: E731
+    assert says({"rows": 2, "kept": 2, "discarded": []}) == []
+    assert says({"rows": 2, "kept": 2, "discarded": [], "istd_filled": {"total": 1, "files": [{"id": 1, "file": "a.mzML", "ratio": 0.001}]}}) == ["warn.flow.filter.istdFilled"]
