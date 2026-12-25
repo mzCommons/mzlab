@@ -1,6 +1,7 @@
 {
   "BAF-GOLOMB-WHOLE": {
     "branch": "claude/baf-golomb-whole-1798219665",
+    "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
     "created": 1798221793,
     "expires": 1798232593,
     "lease": 10800,
