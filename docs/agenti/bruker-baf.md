@@ -1,6 +1,6 @@
 # Bruker BAF reader (`.d` with `analysis.baf`)
 
-`crates/mzlab-lettori/src/brukerbaf/` (feature `brukerbaf`; the site has it in the module `bruker`). Registry entry `bruker-baf`: Q-TOF instruments before the timsTOF (micrOTOF, maXis, impact, compact) and FT-ICR (apex, solariX). It reads `analysis.baf` and, beside it, `calibration.sqlite` or `Calibrator.ami`, and what the LC measured (`chromatography-data.sqlite`: `bruker.md`, "The LC"); nothing else in the folder is opened. A folder that also has `analysis.tdf` or `analysis.tsf` belongs to `bruker` (`bruker.md`).
+`crates/mzlab-lettori/src/brukerbaf/` (feature `brukerbaf`; the site has it in the module `bruker`). Registry entry `bruker-baf`: Q-TOF instruments before the timsTOF (micrOTOF, maXis, impact, compact) and FT-ICR (apex, solariX, scimaX). It reads `analysis.baf` and, beside it, `calibration.sqlite` or `Calibrator.ami`, and what the LC measured (`chromatography-data.sqlite`: `bruker.md`, "The LC"); nothing else in the folder is opened. A folder that also has `analysis.tdf` or `analysis.tsf` belongs to `bruker` (`bruker.md`).
 
 The layout and the calibration rules follow an open description (OpenReadout, corrected in rawbridge; `LICENSE-OPENREADOUT`). Do not take code from `rtms` (GPL-3) or from readers without a license.
 
@@ -15,7 +15,7 @@ The layout and the calibration rules follow an open description (OpenReadout, co
 - Zero samples between two zeros are left out (`without_gaps`): a Q-TOF spectrum is up to a million samples, nearly all zero, and writing them made a 3 MB run a mzML of gigabytes. msconvert writes them: the number of points differs, the samples above zero do not.
 
 ## m/z (`calib.rs`)
-- Kinds 3 (residual polynomial; the first programs wrote a record of 56 bytes without it) and 10 are times of flight, solved for √(m/z); mode 4 is FT-ICR. Any other kind is `err.file.brukerDamaged`: no mass is guessed.
+- Kinds 3 (residual polynomial; the first programs wrote a record of 56 bytes without it) and 10 are times of flight, solved for √(m/z); modes 4 and 5 are FT-ICR (5, seen on a scimaX, has a term in 1/m² and the shift with the other sign). Any other kind is `err.file.brukerDamaged`: no mass is guessed.
 - Temperature: `TOF_SwitchTempCompensation` says if the constants move with the two detector temperatures; the reference with the same `t0` in the header gives the drift. A file that does not say it is read without compensation and carries a warning (`meta.missing`).
 - `calibration.sqlite` (DataAnalysis 5 and later; `bruker.md`, "Recalibration") comes first: its last state has a law for each spectrum number, temperature inside. msconvert uses it also beside a `Calibrator.ami` with other constants (tried on a copy with the two made different). A state that leaves a spectrum out, or a damaged file, is not used and is said as below.
 - Without it `Calibrator.ami` replaces the constants of the acquisition when it holds one of the same kind, delay and step. When it holds a row of as many calibrations as spectra (a lock mass), each spectrum takes its own (`one_each`). Its container is not decoded: calibrations are found by their constants.
