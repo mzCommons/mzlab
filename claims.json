@@ -1,4 +1,21 @@
 {
+  "MZML-WIDE-RULE": {
+    "branch": "claude/one-wide-rule",
+    "created": 1798164878,
+    "expires": 1798186478,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzml.rs",
+      "crates/mzlab-core/src/readers_finite.rs",
+      "crates/mzlab-core/src/transport.rs",
+      "crates/mzlab-lettori/tests/common_sqlite/pasef.rs",
+      "crates/mzlab-lettori/tests/external_parity_open.rs",
+      "crates/mzlab-lettori/tests/open_zstd.rs",
+      "docs/agenti/cli-convert.md"
+    ],
+    "seen": 1798164878
+  },
   "SHARED-APPEND-LISTS": {
     "branch": "claude/shared-append-lists",
     "checkout": "8c1d9951d103412b93943db06515c1a3",
