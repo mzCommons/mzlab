@@ -170,7 +170,7 @@ pub fn table_check(
     .map_err(js_err)
 }
 
-/// A table file written to `write(offset, bytes)` in pieces: `kind` is `full`, `full_mzmine`, `full_na`, `full_mzmine_na`, `quant`, `csv_semicolon`, `xlsx_rows`, `xlsx_rows_qc`, `mztab` or `mztab_state` (see `core::table_file_to`); answers `{"bytes","sha256"}`.
+/// A table file written to `write(offset, bytes)` in pieces: `kind` is `full`, `full_mzmine`, `full_na`, `full_mzmine_na`, `quant`, `csv_semicolon`, `xlsx_rows` or `xlsx_rows_qc` (see `core::table_file_to`); answers `{"bytes","sha256"}`.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
 pub fn export_table(

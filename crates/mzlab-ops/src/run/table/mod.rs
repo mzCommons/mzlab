@@ -1,5 +1,6 @@
 //! Views, report and exports of the feature table, moved from `mzlab-feat-table-wasm` with their bodies unchanged.
 
+mod condition;
 pub mod core;
 pub mod curve;
 mod curve_params;
