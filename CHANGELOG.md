@@ -9,6 +9,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [1.3.0] - 2026-12-25
 
 ### Added
+- SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
 - The record of a Flow run (`prov.json`, `report.json`) says for each parameter who gave its value: you (`--set` or a change in the page), the automatic plan, the preset or the default of the step. The plan file keeps the names of your values (`user`). The methods workbook writes «changed by you» only for your values.
 - **When a transformation product peaks, in half-lives of the parent**: the table of the products, the report and the kinetics of Flow show the time of the maximum divided by the half-life of the parent, with median and range over the series. A product still rising at the last time is shown as a minimum (≥). New command `table products`.
 - **Agilent ChemStation `.D`**: the UV spectra of the diode array (`dad1.uv`) and the traces of the detectors (`.ch`: DAD, FID) now open with the MS data, on the site, in the app and in the CLI, and go into the mzML. A cut detector file leaves the scans as they are, with a notice.
