@@ -135,7 +135,7 @@ fn cli_spectrum_header_writes_the_peak_resolution_only_on_request() {
         assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
         serde_json::from_slice::<serde_json::Value>(&o.stdout).unwrap()
     };
-    let (plain, full) = (ask(&[]), ask(&["--peak-resolution"]));
+    let (plain, full) = (ask(&[]), ask(&["--resolutions"]));
     assert!(plain.get("peak_resolution").is_none(), "{plain}");
     assert_eq!(plain["pairs"], full["pairs"]);
     let r = &full["peak_resolution"];

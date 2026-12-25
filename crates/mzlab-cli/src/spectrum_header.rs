@@ -12,14 +12,14 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum header: header metadata and parameters of one mass spectrum (scaninfo/1), read from the reader or mzML header without decoding peaks.
 
-usage: mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--peak-resolution] [--out PATH]
+usage: mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]
 
   --scan NO     scan number (`spectrum list` prints scan_no)
   --rt MIN      scan nearest to MIN (minutes) at the level; ranges (--rt A,B) are refused
   --ms-level N  MS level for --rt (default: the file's only level, else 1)
   --id CHANNEL  restrict --rt lookup to an ms:<key> or dd:<level> channel
   --sample ID   sample id of a multi-sample file (.wiff); default first
-  --peak-resolution  add `peak_resolution` {mz, resolution}: what the instrument gave each centroid (Thermo Orbitrap .raw; absent when the scan has none)
+  --resolutions  add `peak_resolution` {mz, resolution}: what the instrument gave each centroid (Thermo Orbitrap .raw; absent when the scan has none)
   --out PATH    write there instead of stdout
 exit codes: 0 ok, 2 usage, 4 input missing or unreadable, 5 scan, sample or channel not found, 6 --out not writable";
 
@@ -32,7 +32,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
 const VALUES: &[&str] = &["--scan", "--rt", "--ms-level", "--id", "--sample", "--out"];
 
 /// The resolutions are thousands of numbers a header rarely needs: written only on request.
-const PEAKS: &str = "--peak-resolution";
+const PEAKS: &str = "--resolutions";
 
 fn at_of(p: &Parsed) -> std::result::Result<At, String> {
     match (p.get("--rt"), p.get("--scan")) {
