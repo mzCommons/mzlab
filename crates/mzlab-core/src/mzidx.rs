@@ -10,7 +10,7 @@ use std::io::{Cursor, Seek, SeekFrom, Write};
 
 use crate::error::{Error, Result};
 use crate::mzidx_order::sort_buckets;
-use crate::mzidx_spill::{align, read_parts, Parts, Run, Spill};
+use crate::mzidx_spill::{align, Parts, Run, Spill};
 use crate::mzml::Spectrum;
 mod crc;
 mod late;
@@ -87,6 +87,8 @@ pub(crate) trait Num: Copy + Default + Send {
     fn to64(self) -> f64;
     /// The little-endian bytes into `out`, which is `SIZE` long.
     fn le(self, out: &mut [u8]);
+    /// The value `le` wrote.
+    fn of_le(b: &[u8]) -> Self;
 }
 fn get0<T: Copy + Default>(v: &[T], i: usize) -> T {
     v.get(i).copied().unwrap_or_default()
@@ -105,6 +107,9 @@ impl Num for f32 {
     fn le(self, out: &mut [u8]) {
         out.copy_from_slice(&self.to_le_bytes());
     }
+    fn of_le(b: &[u8]) -> Self {
+        b.try_into().map_or(0.0, Self::from_le_bytes)
+    }
 }
 impl Num for f64 {
     const SIZE: usize = 8;
@@ -117,6 +122,9 @@ impl Num for f64 {
     }
     fn le(self, out: &mut [u8]) {
         out.copy_from_slice(&self.to_le_bytes());
+    }
+    fn of_le(b: &[u8]) -> Self {
+        b.try_into().map_or(0.0, Self::from_le_bytes)
     }
 }
 
@@ -189,7 +197,7 @@ impl Totals {
     }
 }
 
-trait Sect {
+trait Sect: rounds::Lent {
     /// Adds what pass 1 counted for a group of scans of this section.
     fn assorbi(&mut self, g: &Group);
     /// Takes the kept peaks of the groups of this section (`rank`: the number of each scan of the file in this section) into the buckets of a round
@@ -552,6 +560,8 @@ impl<'a> First<'a> {
     }
 }
 
+mod rounds;
+pub use rounds::round_job;
 mod runs;
 mod start;
 use start::start;
@@ -810,6 +820,9 @@ pub(crate) fn build_after(
             + n_scans * (18 + MEMBER_BYTES)
             + infos.iter().map(|s| s.ids.len() * 33).sum::<usize>();
         let round_cap = round_cap(budget, fixed, parts.is_some());
+        let mut away = rounds::Away::new(spill.as_deref_mut().and_then(|s| s.rounds()));
+        let round_cap = away.cap(round_cap);
+        let place = rounds::Place { infos: &infos, member: &member };
         let mut lo = 0usize;
         while lo < NB {
             let (mut hi, mut used) = (lo, 0usize);
@@ -821,18 +834,16 @@ pub(crate) fn build_after(
                 return Err(slice_refusal(cost(lo), budget));
             }
             (hi, used) = align(parts.as_ref(), lo, hi, used, &cost);
-            if used > 0 {
+            let lent = (away.window > 0 && used > 0).then_some(()).and(parts.as_ref());
+            if let (Some(p), Some(sp)) = (lent, spill.as_deref_mut()) {
+                away.give((p, sp), (lo, hi), &place, (&mut secs, out))?;
+            } else if used > 0 {
                 for sec in secs.iter_mut() {
                     sec.begin_round(lo, hi)?;
                 }
                 let mut seen = 0usize;
                 if let (Some(p), Some(sp)) = (parts.as_ref(), spill.as_deref_mut()) {
-                    // the peaks are in the scratch file: no decoding
-                    secs.iter_mut().for_each(|s| s.per_scan());
-                    read_parts(p, sp, lo, hi, &mut |run| {
-                        let of = &member[run.pos as usize];
-                        of.iter().for_each(|&(si, q)| secs[si].fill_run(run, q));
-                    })?;
+                    place.fill((p, sp), (lo, hi), &mut secs)?;
                 } else {
                     let mut on = |sp: Spectrum| {
                         if seen >= n_scans {
@@ -851,6 +862,9 @@ pub(crate) fn build_after(
                 }
             }
             lo = hi;
+        }
+        if let (Some(p), Some(sp)) = (parts.as_ref(), spill.as_deref_mut()) {
+            away.finish((p, sp), &place, (&mut secs, out))?;
         }
     }
     for (s, sec) in infos.iter().zip(secs.iter_mut()) {

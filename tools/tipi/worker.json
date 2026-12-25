@@ -13,6 +13,7 @@
     "../../mzlab/web/idx-worker.js",
     "../../mzlab/web/idx-spill.js",
     "../../mzlab/web/idx-aiuti.js",
+    "../../mzlab/web/idx-scansioni.js",
     "../../mzlab/web/idx-aiuto.js",
     "../../mzlab/web/impronta-worker.js",
     "../../mzlab/web/lettori-worker.js",
