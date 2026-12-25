@@ -448,6 +448,7 @@
   },
   "PIPE-RESET-ICON": {
     "branch": "claude/tp-window-names",
+    "checkout": "b0469f8710a54c5f8cde6275db8a378b",
     "created": 1798242098,
     "expires": 1798249298,
     "lease": 7200,
