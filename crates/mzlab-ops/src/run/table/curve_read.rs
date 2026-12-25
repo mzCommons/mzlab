@@ -20,7 +20,8 @@ pub(super) struct Csv {
 
 impl Csv {
     pub(super) fn read(bytes: &[u8], bad: impl Fn(String) -> Error) -> Result<Csv> {
-        let text = String::from_utf8_lossy(bytes);
+        let text = mzlab_core::csv_safe::decoded(bytes);
+        let text = mzlab_core::csv_safe::table_rows(&text);
         let mut lines = text.split_inclusive('\n').enumerate();
         let (_, head) = lines
             .by_ref()
@@ -281,7 +282,7 @@ fn role_of(s: &str) -> Option<&'static str> {
 /// The standards: the CSV, or a `samples/1` document (the sample table of the Data view) written as that CSV for the samples of the responses,
 /// in their order (`mzlab_core::samples::standards`).
 pub(super) fn standards_of(bytes: &[u8], resp: &[Resp]) -> Result<(Vec<Std>, Vec<String>)> {
-    let text = String::from_utf8_lossy(bytes);
+    let text = mzlab_core::csv_safe::decoded(bytes);
     let text = text.trim_start_matches('\u{feff}');
     if !text.trim_start().starts_with('{') {
         return Ok((parse_standards(bytes)?, Vec::new()));

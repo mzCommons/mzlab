@@ -136,7 +136,8 @@ fn curve_row(f: &[String], d: char, n: usize, c: &Cols) -> Result<Curve> {
 /// The curves of the CSV; the delimiter is the one of the header (`;` and tab read a decimal comma, as a spreadsheet writes it). The columns come in any order;
 /// `range_min`, `range_max`, `dilution` and `unit` may be empty.
 fn parse_curves(bytes: &[u8]) -> Result<Vec<Curve>> {
-    let text = String::from_utf8_lossy(bytes);
+    let text = mzlab_core::csv_safe::decoded(bytes);
+    let text = mzlab_core::csv_safe::table_rows(&text);
     let mut lines = text
         .lines()
         .enumerate()
@@ -365,3 +366,7 @@ pub fn quant_text(
     warnings.extend(warn_keys([no_row, shared, range, negative]));
     Ok((out, warnings))
 }
+
+#[cfg(test)]
+#[path = "sheet_forms_tests.rs"]
+mod sheet_forms_tests;
