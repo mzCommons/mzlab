@@ -25,6 +25,7 @@
   },
   "CENTROID-STRAY-STEP": {
     "branch": "claude/centroid-step-179816123813707",
+    "checkout": "637bcf6b98594ec5b22263d445976e88",
     "created": 1798161660,
     "expires": 1798190460,
     "lease": 28800,
