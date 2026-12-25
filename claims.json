@@ -195,6 +195,7 @@
   },
   "LIB-TAB-LIVE": {
     "branch": "claude/project-thread-5kzltk",
+    "checkout": "318ebe38519b4d2d84ae4b9e9b3cad7a",
     "created": 1798162438,
     "expires": 1798176838,
     "lease": 14400,
