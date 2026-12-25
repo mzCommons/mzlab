@@ -431,31 +431,5 @@
       "tests_e2e/e2e_zoom_y_denso.py"
     ],
     "seen": 1798237680
-  },
-  "WIFF-SAMPLE-TIME": {
-    "branch": "claude/wiff-sample-time-179823610613861",
-    "checkout": "32796c934a484fb0a18c103649dafc81",
-    "created": 1798236938,
-    "expires": 1798247738,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method.rs",
-      "crates/mzlab-core/src/method_wiff.rs",
-      "crates/mzlab-core/src/method_wiff/filetime.rs",
-      "crates/mzlab-core/src/method_wiff/sample_time.rs",
-      "crates/mzlab-core/src/method_wiff/sample_time_tests.rs",
-      "crates/mzlab-core/src/method_wiff/tests.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/src/wiff/unindexed.rs",
-      "crates/mzlab-core/tests/wiff_sample_time.rs",
-      "crates/mzlab-llm/src/inspect.rs",
-      "docs/agenti/method.md",
-      "docs/agenti/raw-not-extracted.md",
-      "docs/agenti/wiff-full-spec.md",
-      "docs/agenti/wiff-sample-choice.md",
-      "docs/agenti/wiff.md"
-    ],
-    "seen": 1798236938
   }
 }
