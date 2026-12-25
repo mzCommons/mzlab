@@ -11,5 +11,18 @@
       "README.md"
     ],
     "seen": 1798240196
+  },
+  "SPECTRUM-NOT-BACK": {
+    "branch": "claude/spectrum-back-with-file",
+    "created": 1798240332,
+    "expires": 1798247532,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/hidden-panels.js",
+      "tests_e2e/e2e_dda_two_files.py",
+      "tests_e2e/e2e_hide_group.py"
+    ],
+    "seen": 1798240332
   }
 }
