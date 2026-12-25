@@ -161,13 +161,31 @@ impl<'a> Batch<'a> {
             .collect()
     }
 
-    fn std_levels(&self) -> Vec<f64> {
-        distinct(
-            self.present(&["std", "calibration"])
-                .iter()
-                .filter_map(|c| c.conc)
-                .collect(),
-        )
+    /// The distinct levels of the standards and, when they have several units that can be converted (500 ppb, 5 ppm), the one unit the levels are in.
+    /// Units that cannot be converted keep their numbers: 10 ppb and 10 nM are two levels.
+    fn std_levels(&self) -> (Vec<f64>, Option<&'a str>) {
+        let std: Vec<(f64, &str)> = self
+            .present(&["std", "calibration"])
+            .iter()
+            .filter_map(|c| Some((c.conc?, c.unit.as_deref().unwrap_or(""))))
+            .collect();
+        let mut units: Vec<&str> = std.iter().map(|s| s.1).filter(|u| !u.is_empty()).collect();
+        units.sortc(); // a tie does not depend on the order of the table
+        let main = samples::main_unit(&units);
+        // a level without a unit has the one of the others
+        let own = |u: &'a str| if u.is_empty() { main } else { u };
+        let same: Option<Vec<f64>> = std
+            .iter()
+            .map(|(x, u)| samples::conc_in(*x, own(u), main))
+            .collect();
+        if let Some(levels) = same {
+            let mixed = units.iter().any(|u| *u != main);
+            return (distinct(levels), mixed.then_some(main));
+        }
+        let mut all: Vec<(f64, &str)> = std.iter().map(|(x, u)| (*x, own(u))).collect();
+        all.sortc_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(b.1)));
+        all.dedup();
+        (all.into_iter().map(|l| l.0).collect(), None)
     }
 }
 
@@ -199,7 +217,7 @@ fn batch_warnings(batch: &Batch, lim: &Limits) -> Vec<Warning> {
     if lim.blank_per_batch && batch.present(&["blank"]).is_empty() {
         out.push(warn(NO_BLANK, None, batch.all_files()));
     }
-    let levels = batch.std_levels().len() as u32;
+    let levels = batch.std_levels().0.len() as u32;
     if levels < lim.std_levels_min {
         let std = batch.present(&["std", "calibration"]);
         out.push(warn(
@@ -259,10 +277,15 @@ fn write_batch(batch: &Batch, o: &mut Out) {
         &blanks.iter().map(|c| c.file.clone()).collect::<Vec<_>>(),
     );
     o.raw(",\"std_levels\":[");
-    for (k, level) in batch.std_levels().iter().enumerate() {
+    let (levels, unit) = batch.std_levels();
+    for (k, level) in levels.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" }).num(*level);
     }
-    o.raw("]}");
+    o.raw("]");
+    if let Some(u) = unit {
+        o.raw(",\"std_unit\":").str(u);
+    }
+    o.raw("}");
 }
 
 /// The warnings about the injection order of the whole table: files without an order, and orders shared by several files.

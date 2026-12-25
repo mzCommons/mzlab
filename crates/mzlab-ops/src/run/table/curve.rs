@@ -10,7 +10,7 @@ pub(super) mod ratio;
 use mzlab_core::calib::{fit, Fit, Model};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{Out, Value};
-use mzlab_core::samples::conc_in;
+use mzlab_core::samples::{conc_in, main_unit};
 use mzlab_feat::value_state::under_loq;
 
 use super::curve_params::{bad_param, settings, Settings};
@@ -224,13 +224,7 @@ impl<'a> Run<'a> {
             .filter(|t| t.role == "standard")
             .map(|t| t.unit.as_str())
             .collect();
-        let count = |u: &str| units.iter().filter(|x| **x == u).count();
-        let mut unit = units.first().copied().unwrap_or("");
-        for &u in &units {
-            if count(u) > count(unit) {
-                unit = u;
-            }
-        }
+        let unit = main_unit(&units);
         if units.iter().any(|u| conc_in(1.0, u, unit).is_none()) {
             return Err(Error::new("err.flow.curve.unit").with("analyte", a));
         }

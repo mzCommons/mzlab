@@ -316,3 +316,31 @@ fn files_without_an_injection_order_still_count_for_the_roles_of_their_batch() {
     assert_eq!(keys(&text), ["warn.qc.runorder.order_missing:"]);
     assert!(text.contains("\"std_levels\":[1,2]"), "{text}");
 }
+
+#[test]
+fn the_levels_of_standards_in_several_units_are_counted_in_one_unit() {
+    let with = |units: &[&str], levels: &[f64]| {
+        let mut cs = batch("A", 1, 10, 5, true, levels);
+        for (c, u) in cs[1..].iter_mut().zip(units) {
+            c.unit = Some(u.to_string());
+        }
+        runorder_text(&[], &v2(&cs), None).unwrap()
+    };
+    // 1 ppb and 1 ppm are two levels, 1000 ppb and 1 ppm are one
+    let two = with(&["ppb", "ppm"], &[1.0, 1.0]);
+    assert!(
+        two.contains("\"std_levels\":[1,1000],\"std_unit\":\"ppb\"}"),
+        "{two}"
+    );
+    assert!(keys(&two).is_empty(), "{two}");
+    let one = with(&["ppb", "ppm"], &[1000.0, 1.0]);
+    assert!(
+        one.contains("\"std_levels\":[1000],\"std_unit\":\"ppb\"}"),
+        "{one}"
+    );
+    assert_eq!(keys(&one), ["warn.qc.runorder.std_levels:A"]);
+    // units that cannot be converted keep their numbers; one unit writes the bytes of before
+    let odd = with(&["ppb", "nM"], &[10.0, 10.0]);
+    assert!(odd.contains("\"std_levels\":[10,10]}"), "{odd}");
+    assert!(with(&["ppb", "ppb"], &[1.0, 2.0]).contains("\"std_levels\":[1,2]}"));
+}
