@@ -121,7 +121,7 @@ jobs:
           $version = Split-Path $dir -Leaf
           Write-Output "installed: $($app.DisplayName) $($app.DisplayVersion), key $($app.PSChildName), publisher $($app.Publisher)"
           if ($app.DisplayVersion -ne $version) { Write-Output "::error::Windows lists version $($app.DisplayVersion), the manifest says $version"; exit 1 }
-          if ([version]$version -le [version]"1.2.0" -and -not $app.PSObject.Properties["QuietUninstallString"]) {
+          if ([version]$version -lt [version]"1.3" -and -not $app.PSObject.Properties["QuietUninstallString"]) {
             # these installers do not say how to remove the app without questions: written here as the newer ones do (windows/associations.nsh)
             Set-ItemProperty -Path $app.PSPath -Name QuietUninstallString -Value "$($app.UninstallString) /S"
           }
