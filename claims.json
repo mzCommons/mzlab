@@ -53,6 +53,7 @@
   },
   "TIMS-CALIB-MODEL2": {
     "branch": "claude/tims-calibration-179820550029322",
+    "checkout": "13b019beb1db427ea3312fb44a8118ee",
     "created": 1798208929,
     "expires": 1798219729,
     "lease": 10800,
