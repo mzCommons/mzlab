@@ -324,6 +324,7 @@ fn products(t: &Aligned, sink: &[u8], rows: &[usize], ids: &[u32]) -> Value {
             order: 1,
             istd: false,
             note: String::new(),
+            condition: String::new(),
             reinjection: false,
             sample_id: String::new(),
         };

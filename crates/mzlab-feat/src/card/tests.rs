@@ -39,6 +39,7 @@ fn sample(file: &str, kind: &str) -> Sample {
         order: 1,
         istd: false,
         note: String::new(),
+        condition: String::new(),
         reinjection: false,
         sample_id: String::new(),
     }
