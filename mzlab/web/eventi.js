@@ -241,7 +241,7 @@ async function nearScan(k, x, p = /** @type {any} */ (null)) {
 }
 const NEAR = 1e-4;                                      // half width (min) of the window around the RT of one exact scan
 /** The mean time between two scans of file k; without k, of the first file of the tab. @param {number | null} [k] */
-const scanStep = k => { const own = k == null ? null : E.files[k], f = own && scanFiles([own]).length ? own : scanFiles(tabFiles())[0]; return f ? Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005) : 0.02; };
+const scanStep = k => { const own = scanFiles(k != null && E.files[k] ? [E.files[k]] : [])[0]; const f = own || scanFiles(tabFiles())[0]; return f ? Math.max((f.rt_max - f.rt_min) / Math.max(f.ms1 + f.ms2 - 1, 1), 0.005) : 0.02; };
 /** @param {Pannello} p @param {number} x */
 function nearestFile(p, x) {
   const a = p._a; if (a && a.map) return a.f.k; if (!a || !a.sr) return scanFiles(shownFor(p))[0]?.k ?? 0;
