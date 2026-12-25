@@ -1,6 +1,7 @@
 {
   "CLEANUP-RUST-LONG": {
     "branch": "claude/cleanup-rust-long",
+    "checkout": "3a4111224e8b47e0bc46576836d12da9",
     "created": 1798236665,
     "expires": 1798240265,
     "lease": 3600,
