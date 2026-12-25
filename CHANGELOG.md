@@ -11,6 +11,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.
 - **Both polarities in Flow**: when a series has accurate-mass files in positive and in negative, the two tables are paired by neutral mass and retention time. A signal says that the other polarity shows it too, and the pairs are a CSV in Export (`flow batch` writes them in `pairs/`).
 
+### Fixed
+- Windows: the icon of the program is sharper in the taskbar, at the display scales where Windows had to resize it.
+
 ## [1.3.0] - on hold, not published
 
 ### Added
@@ -34,7 +37,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - each release ships MCP bundles of the command-line server, ready for MCP clients.
 - SCIEX TOF `.wiff` files (TripleTOF, ZenoTOF, X500) now open: TOF MS and TOF MS/MS scans.
 - SCIEX TOF `.wiff` files give a TIC and a BPC chromatogram.
-- the libraries you have are updated by themselves once a week, with a switch to turn it off.
+- the libraries you have are updated by themselves once a week.
 - SCIEX TripleTOF and ZenoTOF SWATH MS/MS scans carry their precursor window.
 - `mzlab-cli mol fukui` gives Fukui indices of a 3D structure.
 - SCIEX ZenoTOF targeted (MRM-HR) MS/MS scans carry their selected ion, and TOF MS/MS scans carry an isolation window.

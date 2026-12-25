@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Microsoft Store package of the desktop app: lays out `mzlab.exe` with AppxManifest.xml and the Store tiles, then (on Windows) packs
-them with makeappx.exe of the Windows SDK into an unsigned .msix; Microsoft signs it when the Store certifies it.
+"""Microsoft Store package of the desktop app: lays out `mzlab.exe` with AppxManifest.xml, the Store tiles and the taskbar icons, then (on Windows)
+indexes them with makepri.exe and packs them with makeappx.exe of the Windows SDK into an unsigned .msix; Microsoft signs it when the Store certifies it.
 The exe is the one of the NSIS installer, unchanged: it sees its package identity at run time (crates/mzlab-desktop/src/msstore.rs).
 Identity values come from Partner Center (Product identity page); placeholders only check that the manifest packs. Doc: docs/agenti/microsoft-store.md.
 """
@@ -13,14 +13,17 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 ROOT = Path(__file__).resolve().parent.parent
 CONF = ROOT / "crates" / "mzlab-desktop" / "tauri.conf.json"
 TILES = ROOT / "crates" / "mzlab-desktop" / "icons" / "store"
+ICO = ROOT / "crates" / "mzlab-desktop" / "icons" / "icon.ico"
 PLACEHOLDER_NAME = "mzLab.StorePackageCheck"
 PLACEHOLDER_PUBLISHER = "CN=00000000-0000-0000-0000-000000000000"
 DESCRIPTION = "Free, open-source software for LC-MS and GC-MS data: mzML and vendor raw files, MRM quantitation, high-resolution screening"
@@ -101,6 +104,26 @@ def manifest(conf: dict, version: str, name: str, publisher: str, publisher_name
 """
 
 
+def ico_frames(ico: Path) -> dict[int, bytes]:
+    """The PNG pictures of the program's own icon, by size in pixels."""
+    d = ico.read_bytes()
+    out = {}
+    for i in range(struct.unpack_from("<H", d, 4)[0]):
+        width, *_, size, offset = struct.unpack_from("<BBBBHHII", d, 6 + 16 * i)
+        png = d[offset : offset + size]
+        if not png.startswith(b"\x89PNG"):
+            raise ValueError(f"{ico}: the picture of {width or 256} px is not a PNG")
+        out[width or 256] = png
+    return out
+
+
+def write_taskbar_icons(assets: Path) -> None:
+    """The icon for the taskbar, Start and Alt+Tab, one file per size and theme. Without the two `unplated` names Windows shrinks the icon and puts a plate behind it."""
+    for px, png in ico_frames(ICO).items():
+        for form in ("", "_altform-unplated", "_altform-lightunplated"):
+            (assets / f"Square44x44Logo.targetsize-{px}{form}.png").write_bytes(png)
+
+
 def layout(exe: Path, out: Path, text: str) -> Path:
     """out/layout: mzlab.exe, AppxManifest.xml, Assets/*.png (a fresh folder each time)."""
     lay = out / "layout"
@@ -110,20 +133,32 @@ def layout(exe: Path, out: Path, text: str) -> Path:
     shutil.copyfile(exe, lay / "mzlab.exe")
     for png in sorted(TILES.glob("*.png")):
         shutil.copyfile(png, lay / "Assets" / png.name)
+    write_taskbar_icons(lay / "Assets")
     (lay / "AppxManifest.xml").write_text(text, encoding="utf-8", newline="\r\n")
     return lay
 
 
-def makeappx() -> str:
-    """makeappx.exe of the newest Windows SDK on the machine (the GitHub Windows runners have one)."""
-    found = shutil.which("makeappx")
+def sdk_tool(name: str) -> str:
+    """A program of the newest Windows SDK on the machine (the GitHub Windows runners have one)."""
+    found = shutil.which(name)
     if found:
         return found
     kits = os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")
-    hits = sorted(glob.glob(os.path.join(kits, "Windows Kits", "10", "bin", "10.*", "x64", "makeappx.exe")))
+    hits = sorted(glob.glob(os.path.join(kits, "Windows Kits", "10", "bin", "10.*", "x64", f"{name}.exe")))
     if not hits:
-        raise SystemExit("makeappx.exe not found: install the Windows SDK")
+        raise SystemExit(f"{name}.exe not found: install the Windows SDK")
     return hits[-1]
+
+
+def index_icons(lay: Path) -> None:
+    """layout/resources.pri: Windows finds the icons with a size in their name only through this index."""
+    pri = sdk_tool("makepri")
+    with tempfile.TemporaryDirectory() as t:
+        conf = Path(t) / "priconfig.xml"
+        subprocess.run([pri, "createconfig", "/cf", str(conf), "/dq", "en-US", "/o"], check=True)
+        # one index for everything: the default configuration also makes packages per scale and language, which a single .msix cannot carry
+        conf.write_text(re.sub(r"<packaging>.*?</packaging>", "", conf.read_text(encoding="utf-8-sig"), flags=re.S), encoding="utf-8")
+        subprocess.run([pri, "new", "/pr", str(lay), "/cf", str(conf), "/mn", str(lay / "AppxManifest.xml"), "/of", str(lay / "resources.pri"), "/o"], check=True)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -146,7 +181,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.no_pack:
         return 0
     msix = a.out / f"mzLab-{version}-x64.msix"
-    subprocess.run([makeappx(), "pack", "/o", "/d", str(lay), "/p", str(msix)], check=True)
+    index_icons(lay)
+    subprocess.run([sdk_tool("makeappx"), "pack", "/o", "/d", str(lay), "/p", str(msix)], check=True)
     print(msix)
     return 0
 
