@@ -1,1 +1,14 @@
-{}
+{
+  "PROVENANCE-OWN-FILES": {
+    "branch": "claude/provenance-own-files",
+    "created": 1798171671,
+    "expires": 1798200471,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/provenienza.js",
+      "tests_e2e/e2e_provenienza.py"
+    ],
+    "seen": 1798171671
+  }
+}
