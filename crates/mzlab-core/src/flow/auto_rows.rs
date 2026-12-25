@@ -20,7 +20,7 @@ pub(super) fn asked(sets: &[String], id: &str) -> bool {
         .any(|s| s.split_once('.').is_some_and(|(i, _)| i == id))
 }
 
-/// A reference of the preset: `@files`, `@samples`, `@libraries`, `@suspects`, `inst.port`, or `flt.table|inst.port` (the filter when the edits ask for it).
+/// A reference of the preset: `@files`, `@samples`, `@libraries`, `@suspects`, `@lists` (the regulatory package), `@lists+` (the lists after it), `inst.port`, or `flt.table|inst.port` (the filter when the edits ask for it).
 pub(super) fn refs(r: &str, members: &[&Facts], opts: &Options) -> Vec<String> {
     let names = |l: &[Library]| l.iter().map(|l| format!("file:{}", l.name)).collect();
     match r {
@@ -28,6 +28,8 @@ pub(super) fn refs(r: &str, members: &[&Facts], opts: &Options) -> Vec<String> {
         "@samples" => vec!["file:samples.json".into()],
         "@libraries" => names(&opts.libraries),
         "@suspects" => names(&opts.suspects),
+        "@lists" => names(&opts.lists[..opts.lists.len().min(1)]),
+        "@lists+" => names(opts.lists.get(1..).unwrap_or_default()),
         other => match other.split_once('|') {
             Some((first, _)) if asked(&opts.sets, ID) => vec![first.into()],
             Some((_, plain)) => vec![plain.into()],
@@ -36,15 +38,17 @@ pub(super) fn refs(r: &str, members: &[&Facts], opts: &Options) -> Vec<String> {
     }
 }
 
-/// The reference of an input the step can do without (`?inst.port`): none when the plan did not make that step.
+/// The reference of an input the step can do without (`?inst.port`, or `?a.port|b.port`: the first one made): none when the plan did not make that step.
 pub(super) fn given<'a>(r: &'a str, made: &[&str]) -> Option<&'a str> {
     match r.strip_prefix('?') {
-        Some(r) => made.contains(&r.split('.').next()?).then_some(r),
+        Some(r) => r
+            .split('|')
+            .find(|r| made.contains(&r.split('.').next().unwrap_or(""))),
         None => Some(r),
     }
 }
 
-/// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`, `suspects` = a list was given, `identified` = a library, a list
+/// Does the step of the preset belong to this group (`when`: `ms2`, `ms2+library`, `lists` = a library and a regulatory list, `suspects` = a list was given, `identified` = a library, a list
 /// or the formulas say something of the rows, `set` = an edit names it)?
 pub(super) fn wanted(when: Option<&str>, acq: &str, opts: &Options, set: bool) -> bool {
     let ms2 = matches!(acq, "dda" | "ms2-targeted" | "epi" | "dia");
@@ -53,6 +57,7 @@ pub(super) fn wanted(when: Option<&str>, acq: &str, opts: &Options, set: bool) -
         None => true,
         Some("ms2") => ms2,
         Some("ms2+library") => library,
+        Some("lists") => library && !opts.lists.is_empty(),
         Some("suspects") => suspects,
         Some("identified") => library || suspects || asked(&opts.sets, "frm"),
         Some("set") => set,
