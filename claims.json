@@ -1,6 +1,7 @@
 {
   "DRAW-PASTE-PENDING": {
     "branch": "claude/draw-paste-pending",
+    "checkout": "bc9a787dcb64485e803fd10325efea7e",
     "created": 1798225811,
     "expires": 1798229411,
     "lease": 3600,
