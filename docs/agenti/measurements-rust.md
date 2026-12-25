@@ -178,6 +178,8 @@ The app's `feat/table` `export` (EXPORT-STREAM-APP, `cargo test -p mzlab-desktop
 |---|---|---|
 | `msn graph`, synthetic infusion of 27 MB (`synthetic_data_msn.msn_infusion`, 3000 rounds) | 3.44 s | 0.86 s |
 
+The quantitation steps (QUANT-STEPS-ONCE), 10 HR DDA files and tens of thousands of targets, `cli` profile, 4 vCPU, each step alone: `quant.targets` 26 → 11.5 s (targets with the same trace share its peaks, no sort to refuse the quantum), `quant.kinetics` 5.4 → 3.2 s (point rows written without a tree). Same bytes. Tried without gain: `solve_band` with rolling rows (its time is the divisions).
+
 ## Checksums of the index cache (INDEX-SUM-FAST)
 `file index FILE --cache DIR`, private library files, `cli` profile, 4 vCPU **without SHA instructions** (a processor with them gains less), best of 3 alternated runs; the first build is one run. Before = `main` c2f29198e; the entry checksum in pieces on several threads (`idx_sum.rs`), the SHA-1 of the source on its own thread (`hashio.rs`). Same `.mzidx` bytes (the Waters one checked against `main` a5a8cef77, whose reader changed in between).
 
