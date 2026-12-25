@@ -430,27 +430,6 @@
     ],
     "seen": 1798234824
   },
-  "PUBLISH-AUTO": {
-    "branch": "claude/publish-auto",
-    "checkout": "4965f31fc434419592e633015a244a87",
-    "created": 1798234808,
-    "expires": 1798263608,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/packaging.yml",
-      ".github/workflows/release.yml",
-      ".github/workflows/store.yml",
-      "docs/agenti/microsoft-store.md",
-      "docs/agenti/packaging.md",
-      "docs/agenti/release.md",
-      "tests/test_package_indexes.py",
-      "tests/test_publish_channels.py",
-      "tests/test_store_msix.py",
-      "tools/publish_channels.py"
-    ],
-    "seen": 1798234808
-  },
   "RAW-FOLDER-SET": {
     "branch": "claude/raw-folder-of-runs-17982331235807",
     "checkout": "13b019beb1db427ea3312fb44a8118ee",
