@@ -14,6 +14,18 @@
     ],
     "seen": 1798228374
   },
+  "UV-PEAK-END": {
+    "branch": "claude/uv-peak-end",
+    "created": 1798228685,
+    "expires": 1798235885,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/uv_bands.rs",
+      "crates/mzlab-feat/tests/uv_bands.rs"
+    ],
+    "seen": 1798228685
+  },
   "WIFF-TARGETED-REPEATS": {
     "branch": "claude/wiff-targeted-repeats",
     "checkout": "2a67b3ec809240a09985b35296c4423d",
