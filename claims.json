@@ -46,5 +46,20 @@
       "tests/test_csv_writers_guard.py"
     ],
     "seen": 1798172423
+  },
+  "FLOW-MRM-SMALL": {
+    "branch": "claude/mrm-small-intensity",
+    "created": 1798172566,
+    "expires": 1798201366,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/mrm.rs",
+      "crates/mzlab-feat/src/mrm/step_tests.rs",
+      "crates/mzlab-feat/src/steps/mrm.rs",
+      "docs/agenti/mzfeat-lr.md",
+      "docs/schemi/steps-cli-1.json"
+    ],
+    "seen": 1798172566
   }
 }
