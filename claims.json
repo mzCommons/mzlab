@@ -154,6 +154,34 @@
     ],
     "seen": 1798206730
   },
+  "QUANT-WHOLE-RUN-ABSENT": {
+    "branch": "claude/exports-third-round",
+    "created": 1798208151,
+    "expires": 1798218951,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/table_card_cmd.rs",
+      "crates/mzlab-cli/src/table_spectra_cmd.rs",
+      "crates/mzlab-feat/src/flow_export_annot.rs",
+      "crates/mzlab-feat/src/flow_export_annot_tests.rs",
+      "crates/mzlab-feat/src/methods/results.rs",
+      "crates/mzlab-feat/src/methods/results_tests.rs",
+      "crates/mzlab-feat/src/quant_targets/mod.rs",
+      "crates/mzlab-feat/src/quant_targets/reach.rs",
+      "crates/mzlab-feat/src/quant_targets/run.rs",
+      "crates/mzlab-feat/src/tp/table.rs",
+      "crates/mzlab-feat/tests/golden/export_annotations.csv",
+      "crates/mzlab-feat/tests/quant_targets.rs",
+      "crates/mzlab-feat/tests/tp_groups.rs",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/agenti/quant-targets.md",
+      "docs/schemi/tptab-1.json",
+      "flow/lazy/flow-views-tabui.js",
+      "tests/test_flow_methods_wasm.py"
+    ],
+    "seen": 1798208151
+  },
   "STD-LEVEL-UNITS": {
     "branch": "claude/level-units",
     "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
