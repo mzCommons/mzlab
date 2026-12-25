@@ -44,6 +44,7 @@
   },
   "MAIN-RED-CHROM-TERMS": {
     "branch": "claude/main-red-chrom-terms",
+    "checkout": "a2d9d5e7b7924d2fb541d8b002c41c48",
     "created": 1798210906,
     "expires": 1798225306,
     "lease": 14400,
