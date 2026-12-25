@@ -1,4 +1,17 @@
 {
+  "BAF-FT-MODE5": {
+    "branch": "claude/scimax-calibration-17982269342940",
+    "created": 1798227408,
+    "expires": 1798241808,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/brukerbaf/calib.rs",
+      "crates/mzlab-lettori/src/brukerbaf/calib_tests.rs",
+      "docs/agenti/bruker-baf.md"
+    ],
+    "seen": 1798227408
+  },
   "RUN-NAME-EXT": {
     "branch": "claude/run-name-extensions-179821657931480",
     "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
