@@ -96,3 +96,28 @@ def test_json_keys_and_exit_codes(tmp_path):
     r, _ = _run(empty, {"tag": {"name": "v1.0.0", "date": "d"}, "pulls": []}, "--dry-run")
     assert r.returncode == 3
     assert subprocess.run([sys.executable, str(TOOL), "--bogus"], capture_output=True).returncode == 2
+
+
+def test_a_release_branch_takes_its_own_prs_and_the_next_version_takes_the_rest(monkeypatch):
+    """main: 1, 2 | cut | 3, 4, 5. The branch picks 4 after the cut; its tag comes later than 3 and 5, which wait for the next version."""
+    def commit(sha, hour, title="x"):
+        return {"sha": sha, "commit": {"message": title + "\n\nbody (#99)", "committer": {"date": f"2026-12-08T{hour:02}:00:00Z"}}}
+    pulls = [pr(n, f"Fixed: {n}") | {"merged_at": f"2026-12-08T{n:02}:00:01Z", "merge_commit_sha": f"c{n}"} for n in (1, 2, 3, 4, 5)]
+    away = {"merge_base_commit": commit("c2", 2), "ahead_by": 2, "commits": [commit("p4", 6, "Fix four (#4)"), commit("v", 7, "Release 1.3.0")]}
+    on_main = {"merge_base_commit": commit("c0", 0), "ahead_by": 0, "commits": []}
+    tags = ["v1.2.0"]
+
+    def api(path):
+        if "/tags" in path:
+            return [{"name": t} for t in tags]
+        if "/pulls" in path:
+            return [p | {"updated_at": p["merged_at"]} for p in reversed(pulls)]
+        return on_main if "main...v1.2.0" in path else away
+    monkeypatch.setattr(changelog_prs, "api", api)
+
+    def numbers(**kw):
+        return sorted(p["number"] for p in changelog_prs.fetch(**kw)["pulls"])
+    assert numbers() == [1, 2, 3, 4, 5]
+    assert numbers(branch="release/1.3") == [1, 2, 4]  # 2 is the commit of the cut: its merge time is one second after the commit
+    tags.append("v1.3.0")
+    assert numbers() == [3, 5]
