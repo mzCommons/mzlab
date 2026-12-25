@@ -1,6 +1,7 @@
 {
   "LIB-TAR-REPEAT": {
     "branch": "claude/library-tar-repeat-1798223050",
+    "checkout": "a41acf59d0a041b6acac478b28deb963",
     "created": 1798223143,
     "expires": 1798237543,
     "lease": 14400,
