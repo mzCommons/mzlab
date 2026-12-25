@@ -23,6 +23,24 @@
     ],
     "seen": 1798213518
   },
+  "FLOW-TP-PARENT-EARLY-END": {
+    "branch": "claude/project-thread-4x0zju",
+    "created": 1798213980,
+    "expires": 1798224780,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/aligned.rs",
+      "crates/mzlab-feat/src/aligned_ops_tests.rs",
+      "crates/mzlab-feat/src/evid/graph.rs",
+      "crates/mzlab-feat/src/evid/rowfacts.rs",
+      "crates/mzlab-feat/src/norm.rs",
+      "crates/mzlab-feat/src/tp/gates.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp.rs",
+      "crates/mzlab-ops/src/run/feat/run_tp_tests.rs"
+    ],
+    "seen": 1798213980
+  },
   "MANINT-CHANNELS": {
     "branch": "claude/manint-channels",
     "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
