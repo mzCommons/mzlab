@@ -57,11 +57,9 @@ pub fn header_count(header: &[u8]) -> Option<u32> {
 
 /// The entries `ExperimentHeader` +176 announces for experiment `i` (`None` when the header is missing or says 0: no count to read by).
 pub(super) fn announced(ole: &Ole, base: &str, i: usize) -> Option<u32> {
-    ole.read(&format!(
-        "{base}DeviceMethod0/Period0/Experiment{i}/ExperimentHeader"
-    ))
-    .and_then(|h| header_count(&h))
-    .filter(|n| *n > 0)
+    super::header(ole, base, i)
+        .and_then(|h| header_count(&h))
+        .filter(|n| *n > 0)
 }
 
 /// A mass the method stores as an f32, at the precision the file holds: the shortest decimal that reads back as the same f32 (364.125 stays
@@ -79,7 +77,7 @@ pub(super) fn mass(x: f64) -> f64 {
 /// The detection window (s) of experiment `i` when its `sMRM` stream says it is scheduled (u32 flag at +36, u32 window at +40). When every
 /// transition has a window of its own (u32 flag at +36 of `sMRMEX`), the default of those windows (`sMRMEX` +40): the one of `sMRM` is not used.
 pub(crate) fn window_s(ole: &Ole, base: &str, i: usize) -> Option<u32> {
-    let exp = format!("{base}DeviceMethod0/Period0/Experiment{i}/");
+    let exp = super::periods::folder(ole, base, i);
     let b = ole.read(&format!("{exp}sMRM"))?;
     let common = (u32_at(&b, 36)? == 1).then(|| u32_at(&b, 40)).flatten()?;
     Some(own_window(ole, &exp).unwrap_or(common))
@@ -94,7 +92,7 @@ fn own_window(ole: &Ole, exp: &str) -> Option<u32> {
 /// The detection window (s) of each of the `n` transitions of experiment `i`: its own, else the one of the experiment. `None` when not scheduled.
 pub(crate) fn windows(ole: &Ole, base: &str, i: usize, n: usize) -> Option<Vec<f64>> {
     let common = f64::from(window_s(ole, base, i)?);
-    let exp = format!("{base}DeviceMethod0/Period0/Experiment{i}/");
+    let exp = super::periods::folder(ole, base, i);
     let mut out = own_windows(ole, &exp, n).unwrap_or_else(|| vec![common; n]);
     for w in out.iter_mut().filter(|w| !(w.is_finite() && **w > 0.0)) {
         *w = common;
@@ -147,7 +145,8 @@ pub(super) fn no_table(is_mrm: bool) -> Kind {
 /// Whether experiment `i`, which has no table, is a gap of the method: its header is there, and an experiment after it (their headers follow each other) has a table.
 pub(super) fn table_after(ole: &Ole, base: &str, i: usize) -> bool {
     let at = |k: usize, name: &str| {
-        ole.has(&format!("{base}DeviceMethod0/Period0/Experiment{k}/{name}"))
+        let exp = super::periods::folder(ole, base, k);
+        ole.has(&format!("{exp}{name}"))
     };
     (i..)
         .take_while(|&k| at(k, "ExperimentHeader"))
