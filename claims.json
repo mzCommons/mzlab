@@ -1,6 +1,7 @@
 {
   "CDF-ACQUIRED-ISO": {
     "branch": "claude/cdf-acquired-iso-179824076025663",
+    "checkout": "32796c934a484fb0a18c103649dafc81",
     "created": 1798241155,
     "expires": 1798251955,
     "lease": 10800,
