@@ -3,6 +3,7 @@ parts and comes back with every byte and hash unchanged, several files travel as
 import hashlib
 import json
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -170,3 +171,39 @@ def test_a_cut_upload_is_retried_and_an_incomplete_item_is_found_and_removed(lib
     code, out, _ = lib("remove", iid)
     assert code == 0 and json.loads(out)["removed"] == [f"{iid}.json"]
     assert lib("verify", "--remote")[0] == 0
+
+
+def test_a_full_release_opens_the_next_and_both_are_read(lib, tmp_path, monkeypatch):
+    monkeypatch.setenv("MZLAB_LIBRARY_SHELF", "4")   # two items of two assets fill a release
+    meta = ("--access", "public", "--vendor", "Thermo", "--source", "invented", "--license", "CC0")
+    for n in range(3):
+        f = tmp_path / f"run{n}.raw"
+        f.write_bytes(os.urandom(100))
+        code, _, err = lib("add", str(f), *meta)
+        assert code == 0, err
+    assert list(json.loads((lib.store / "state.json").read_text())["releases"]) == ["library-test", "library-test-2"]
+    code, out, _ = lib("list", "--json")
+    assert code == 0 and len(json.loads(out)) == 3
+    code, out, err = lib("fetch", "run2.raw")
+    assert code == 0 and Path(out.strip()).read_bytes() == (tmp_path / "run2.raw").read_bytes(), err
+    monkeypatch.setenv("MZLAB_LIBRARY_SHELF", "2")   # now the last one is full too: an item already there opens nothing and is not sent again
+    code, _, err = lib("add", str(tmp_path / "run0.raw"), *meta)
+    state = json.loads((lib.store / "state.json").read_text())
+    assert code == 0 and "already in the release" in err and len(state["assets"]) == 6 and len(state["releases"]) == 2
+
+
+def test_a_linked_file_keeps_only_its_record_and_is_checked_when_fetched(lib, tmp_path):
+    f = tmp_path / "source" / "run a.raw"
+    f.parent.mkdir()
+    f.write_bytes(os.urandom(500))
+    meta = ("--access", "public", "--vendor", "Waters", "--source", "invented", "--license", "none stated")
+    code, _, err = lib("add", str(f), *meta, "--link", f.as_uri())
+    assert code == 0, err
+    assert [a["name"][-5:] for a in json.loads((lib.store / "state.json").read_text())["assets"]] == [".json"]
+    code, out, err = lib("fetch", "run a.raw")
+    assert code == 0 and Path(out.strip()).read_bytes() == f.read_bytes(), err
+    assert lib("verify", "--remote")[0] == 0
+    f.write_bytes(os.urandom(500))   # the source changed the file
+    shutil.rmtree(lib.cache / "items")
+    code, _, err = lib("fetch", "run a.raw")
+    assert code == 1 and "differ from the catalog" in err
