@@ -147,6 +147,7 @@
   },
   "STD-LEVEL-UNITS": {
     "branch": "claude/level-units",
+    "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
     "created": 1798207921,
     "expires": 1798215121,
     "lease": 7200,
