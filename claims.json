@@ -1,4 +1,16 @@
 {
+  "CLOSED-PANEL-RETURNS": {
+    "branch": "claude/closed-panel-stays-closed",
+    "created": 1798168016,
+    "expires": 1798196816,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/pannelli.js",
+      "tests_e2e/e2e_hide_group.py"
+    ],
+    "seen": 1798168016
+  },
   "MZML-WIDE-RULE": {
     "branch": "claude/one-wide-rule",
     "checkout": "cd04ecf8ed20485480fb56dcfdeb3349",
