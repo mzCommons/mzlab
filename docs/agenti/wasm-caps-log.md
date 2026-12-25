@@ -50,3 +50,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-shimadzu` 385,024 -> 409,600 B (#6423): its toml.
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
 - `lettori-bruker` 827,392 -> 868,352 B (#8297): its toml.
+- `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.
