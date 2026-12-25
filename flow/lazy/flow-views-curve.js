@@ -15,7 +15,9 @@
   const WHY = /** @type {Record<string, string>} */ ({ excluded_by_user: "flow.cal.why.byUser", no_response: "flow.cal.why.noResponse", no_istd: "flow.cal.why.noIstd", weight_undefined: "flow.cal.why.weightUndefined",
     sum_row: "flow.cal.why.sumRow", no_sample: "flow.cal.why.noSample", peak_at_window_edge: "flow.cal.why.edge", peak_status: "flow.cal.why.peakStatus", snr_not_positive: "flow.cal.why.snrNotPositive",
     response_not_positive: "flow.cal.why.notPositive", not_in_standards: "flow.cal.why.notInStandards", unit_differs: "flow.cal.why.unitDiffers", internal_standard: "flow.cal.why.istd",
-    lowest_nonzero_standard: "flow.cal.why.lowest", no_degrees_of_freedom: "flow.cal.why.noDof", slope_not_positive: "flow.cal.why.slopeNotPositive" });
+    lowest_nonzero_standard: "flow.cal.why.lowest", no_degrees_of_freedom: "flow.cal.why.noDof", slope_not_positive: "flow.cal.why.slopeNotPositive",
+    unmatched_peak: "flow.cal.why.unmatchedPeak", several_peaks: "flow.cal.why.severalPeaks", dilution: "flow.cal.why.dilution", missing_concentration: "flow.cal.why.missingConcentration",
+    ambiguous_root: "flow.cal.why.ambiguousRoot", unit_converted: "flow.cal.why.unitConverted" });
   const METHOD = /** @type {Record<string, string>} */ ({ "ich_3.3_s_yx_over_slope": "flow.cal.method.ich33", ich_10_s_yx_over_slope: "flow.cal.method.ich10",
     sn_3_lowest_standard: "flow.cal.method.sn3", sn_10_lowest_standard: "flow.cal.method.sn10" });
   const MARK = /** @type {Record<string, string>} */ ({ used: "flow.cal.mark.used", excluded: "flow.cal.mark.excluded", absent: "flow.cal.mark.absent" });
