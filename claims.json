@@ -143,22 +143,6 @@
     ],
     "seen": 1798164878
   },
-  "TRACE-LATE-ANSWER": {
-    "branch": "claude/trace-late-answer",
-    "checkout": "a28f674166ae4fb287c6cf41a6268587",
-    "created": 1798165347,
-    "expires": 1798194147,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/grafici.js",
-      "mzlab/web/mappa-estrai.js",
-      "mzlab/web/mappa-tabella.js",
-      "mzlab/web/mappa.js",
-      "tests_e2e/e2e_late_answer.py"
-    ],
-    "seen": 1798165347
-  },
   "WIN-QUIET-REMOVE": {
     "branch": "claude/project-thread-o4ktfx",
     "checkout": "292e4aa6416841bfb0461456f823b0cc",
