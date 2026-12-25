@@ -319,7 +319,11 @@ fn derived_exits(name: &str, c: &serde_json::Value, types: &serde_json::Value) -
     {
         v.push(5);
     }
-    if has("--out") {
+    if has("--out")
+        || ["mol ", "msn ", "table "]
+            .iter()
+            .any(|g| name.starts_with(g))
+    {
         v.push(6);
     }
     v
