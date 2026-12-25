@@ -24,25 +24,6 @@
     ],
     "seen": 1798210277
   },
-  "SITE-WIFF-MODULE-SAMPLES": {
-    "branch": "claude/wiff-samples-parity",
-    "checkout": "d8347dc97d8f41ff95f570859aa10d1a",
-    "created": 1798210115,
-    "expires": 1798238915,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/wiff-sample-choice.md",
-      "mzlab/web/chrom-primo.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/shell.js",
-      "mzlab/web/tic-provvisorio.js",
-      "tests/test_early_child_view.py",
-      "tests_e2e/e2e_opening_as_app.py",
-      "tools/wiff_same_names.py"
-    ],
-    "seen": 1798210115
-  },
   "TEXT-MODE-COPY": {
     "branch": "claude/text-mode-copy-179819165121028",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
