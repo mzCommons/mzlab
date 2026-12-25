@@ -498,17 +498,7 @@ pub fn evidence_to<R: ReadAt, W: WriteAt>(
 
 pub use super::run_evid::{evidence_roles_to, evidence_sources_to, Ranking, RowSources};
 
-/// Preview of one file (see `mzlab_feat::params`): the floor of the recipe is used if it was given, else the one estimated from the intensities.
-pub fn preview<R: ReadAt>(index: &mut Index<R>, r: &Recipe, floor_given: bool) -> Result<String> {
-    let mut p = r.detect.clone();
-    if !floor_given
-        && let Some(si) = index.survey_of(p.polarity)
-        && let Some(n) = mzlab_feat::params_height::section_noise(index, si)?
-    {
-        p.floor = n.floor;
-    }
-    mzlab_feat::params::preview(index, &p)
-}
+pub use super::run_preview::preview;
 
 /// True if the recipe text names a `floor` (else the preview estimates it).
 pub fn floor_given(text: &str) -> bool {

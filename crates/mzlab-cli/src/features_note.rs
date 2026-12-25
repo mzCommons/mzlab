@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 use mzlab_core::flow::value_text;
 use mzlab_core::idxread::Index;
 use mzlab_core::json::{Out, Value};
-use mzlab_feat::params_height::high_levels;
 use mzlab_feat::recipe::Recipe;
 use mzlab_ops::run::feat::lr_note::{note_of, notices_text, Note};
 
@@ -70,29 +69,20 @@ pub(crate) fn blank_hint(names: &[String]) -> Option<String> {
     ))
 }
 
-/// How far above the level measured on a file the minimum height must sit before `features` says it.
-const FAR: f64 = 10.0;
-
 /// The stderr line for a high-resolution file read with the constant levels (those of an Orbitrap) when its own noise asks for far lower ones, as on a
 /// time-of-flight file: most of its ions are then under the minimum height. The table is untouched: a Flow run measures the levels, `features` does not.
-/// None when the levels were given or the file has no noise lump.
-fn level_hint(recipe: &Recipe, name: &str, n: &Note, index: &mut Index<File>) -> Option<String> {
+/// None when the levels were given or the engine has no notice about them (`Note::own`).
+fn level_hint(recipe: &Recipe, name: &str, n: &Note) -> Option<String> {
     let (d, given) = (&recipe.detect, Recipe::default().detect);
     if n.unit || d.min_height != given.min_height || d.floor != given.floor {
         return None;
     }
-    let si = index.survey_of(d.polarity)?;
-    let l = high_levels(index, si).ok()??;
-    (l.min_height * FAR <= d.min_height).then(|| {
-        format!(
-            "hint: {name}: minimum height {} counts is {:.0} times the one its noise asks for ({}), so weak ions are left out. To keep them: --params with {{\"floor\":{},\"min_height\":{}}} (mzlab-cli estimate measures them), or mzlab-cli flow run",
-            d.min_height,
-            d.min_height / l.min_height,
-            l.min_height,
-            l.floor,
-            l.min_height
-        )
-    })
+    let (floor, min_height) = n.own?;
+    Some(format!(
+        "hint: {name}: minimum height {} counts is {:.0} times the one its noise asks for ({min_height}), so weak ions are left out. To keep them: --params with {{\"floor\":{floor},\"min_height\":{min_height}}} (mzlab-cli estimate measures them), or mzlab-cli flow run",
+        d.min_height,
+        d.min_height / min_height,
+    ))
 }
 
 /// The `features-notes/1` text: one entry per file of the series, in the order given: its name, the axis of the recipe (one for the series), its
@@ -139,7 +129,7 @@ pub(crate) fn report(recipe: &Recipe, idxs: &[PathBuf], files: &[PathBuf], label
         for l in lines(&name, &note) {
             crate::said::say(&l);
         }
-        if let Some(h) = level_hint(recipe, &name, &note, &mut index) {
+        if let Some(h) = level_hint(recipe, &name, &note) {
             crate::said::say(&h);
         }
         notes.push((name, note));

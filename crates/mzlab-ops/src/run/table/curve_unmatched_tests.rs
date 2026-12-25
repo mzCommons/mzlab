@@ -64,6 +64,16 @@ fn a_total_or_a_row_without_a_sample_does_not_drop_the_lone_peaks() {
     }
 }
 
+/// A quoted name of the header may hold a `;`: the file is still cut at its commas.
+#[test]
+fn a_quoted_semicolon_in_the_header_is_no_delimiter() {
+    let stds = "sample,concentration,role,\"note; free text\"\ns1,1,standard,\ns2,2,standard,\ns3,4,standard,x\n";
+    let resp = "sample,name,area,\"id;\t\"\ns1,A,100,\ns2,A,200,\ns3,A,400,1\n";
+    let (doc, _, _) = run(&[("weight", "1")], resp, stds);
+    let c = doc.get("curves").unwrap().at(0).unwrap();
+    assert_eq!(c.get("n").and_then(Value::f64), Some(3.0));
+}
+
 #[test]
 fn a_dilution_is_in_the_log() {
     let stds = "sample,concentration,role,dilution\ns1,1,standard,\ns2,2,standard,1\ns3,4,standard,\nb,,blank,\nu,,sample,10\n";

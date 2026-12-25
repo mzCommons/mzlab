@@ -356,10 +356,32 @@ fn overwrites(a: &Args, entries: &[Entry], (out, work): (&Path, &Path)) -> Optio
     })
 }
 
+/// The folders of a run: dropped, the work folder goes when it is still empty (a run refused before its first conversion), and so does an output
+/// folder that this run made. `remove_dir` never takes a folder that holds something.
+struct Folders {
+    work: PathBuf,
+    made_out: Option<PathBuf>,
+}
+
+impl Drop for Folders {
+    fn drop(&mut self) {
+        if std::fs::remove_dir(&self.work).is_ok()
+            && let Some(out) = &self.made_out
+        {
+            let _ = std::fs::remove_dir(out);
+        }
+    }
+}
+
 /// The work folder `work` (inside `out`), or the usage failure that says `out` cannot be written.
-fn make_work(work: &Path, out: &Path) -> Result<(), Outcome> {
+fn make_work(work: &Path, out: &Path) -> Result<Folders, Outcome> {
+    let made_out = (!out.exists()).then(|| out.to_path_buf());
     std::fs::create_dir_all(work)
-        .map_err(|e| Outcome::fail_error(&crate::emit::output_error(out, e)))
+        .map_err(|e| Outcome::fail_error(&crate::emit::output_error(out, e)))?;
+    Ok(Folders {
+        work: work.to_path_buf(),
+        made_out,
+    })
 }
 
 /// `mzlab-cli file convert ARGS...` (the arguments after `convert`).
@@ -404,11 +426,10 @@ pub fn run(args: Vec<String>) -> Outcome {
     }
     let work = out.join(".convert");
     // a dry run writes nothing: not even the work folder
-    if !a.dry_run
-        && let Err(o) = make_work(&work, &out)
-    {
-        return o;
-    }
+    let _folders = match (!a.dry_run).then(|| make_work(&work, &out)).transpose() {
+        Ok(f) => f,
+        Err(o) => return o,
+    };
     // a dry run creates nothing, so `canonicalize` fails on a new folder: its paths take the absolute form of the real run's
     let out = out
         .canonicalize()

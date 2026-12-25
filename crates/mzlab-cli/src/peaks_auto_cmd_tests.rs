@@ -26,7 +26,7 @@ fn trace() -> (Vec<f64>, Vec<f64>) {
 #[test]
 fn peaks_are_the_core_result_and_set_names_are_accepted() {
     let (rt, y) = trace();
-    let f = std::env::temp_dir().join("mzlab_peaks_auto_trace.csv");
+    let f = std::env::temp_dir().join(format!("mzlab_peaks_auto_trace_{}.csv", std::process::id()));
     let body: Vec<String> = rt.iter().zip(&y).map(|(a, b)| format!("{a},{b}")).collect();
     std::fs::write(&f, format!("rt,y\n{}", body.join("\n"))).unwrap();
     let p = f.to_str().unwrap();
@@ -115,7 +115,10 @@ fn the_dialog_sn_leaves_out_a_weak_peak() {
 fn the_baseline_mode_applies_to_every_peak() {
     use mzlab_core::baseline::integrate;
     let (rt, y) = trace();
-    let f = std::env::temp_dir().join("mzlab_peaks_auto_trace_base.csv");
+    let f = std::env::temp_dir().join(format!(
+        "mzlab_peaks_auto_trace_base_{}.csv",
+        std::process::id()
+    ));
     let body: Vec<String> = rt.iter().zip(&y).map(|(a, b)| format!("{a},{b}")).collect();
     std::fs::write(&f, body.join("\n")).unwrap();
     let p = f.to_str().unwrap();
@@ -182,7 +185,7 @@ fn the_baseline_mode_applies_to_every_peak() {
 #[test]
 fn area_unit_min_keeps_the_old_counts_x_min() {
     let (rt, y) = trace();
-    let f = std::env::temp_dir().join("mzlab_peaks_auto_unit.csv");
+    let f = std::env::temp_dir().join(format!("mzlab_peaks_auto_unit_{}.csv", std::process::id()));
     let body: Vec<String> = rt.iter().zip(&y).map(|(a, b)| format!("{a},{b}")).collect();
     std::fs::write(&f, format!("rt,y\n{}", body.join("\n"))).unwrap();
     let p = f.to_str().unwrap();
@@ -210,7 +213,10 @@ fn the_output_keys_are_the_schemas() {
             .collect()
     };
     let (rt, y) = trace();
-    let f = std::env::temp_dir().join("mzlab_peaks_auto_schema.csv");
+    let f = std::env::temp_dir().join(format!(
+        "mzlab_peaks_auto_schema_{}.csv",
+        std::process::id()
+    ));
     let body: Vec<String> = rt.iter().zip(&y).map(|(a, b)| format!("{a},{b}")).collect();
     std::fs::write(&f, body.join("\n")).unwrap();
     let p = f.to_str().unwrap();
