@@ -308,6 +308,31 @@ fn every_identity_has_its_table_and_the_reasons_of_its_decisions() {
 }
 
 #[test]
+fn a_file_that_ends_before_a_product_says_nothing_of_its_kinetics() {
+    let t = PointsTable::bundled().unwrap();
+    let kinetics = |w: &World| -> Vec<Evidence> {
+        let ids = graph(w, &t);
+        let rows = by_row(&ids, 1).breakdown.rows.clone();
+        rows.into_iter()
+            .filter(|e| matches!(e.kind, Kind::Kinetics | Kind::Controls))
+            .collect()
+    };
+    let number = |e: &Evidence, name: &str| e.params.iter().find(|p| p.0 == name).unwrap().1;
+    let whole = kinetics(&world());
+    let mut w = world();
+    let c = w.aligned.cell(1, TIMES.len() - 1);
+    w.aligned.state[c] = CELL_NA;
+    w.aligned.area[c] = f64::NAN;
+    let short = kinetics(&w);
+    assert_eq!(number(&short[0], "n_points"), TIMES.len() as f64 - 1.0);
+    for name in ["shape", "coupling", "controls"] {
+        assert_eq!(number(&short[0], name), number(&whole[0], name), "{name}");
+    }
+    assert_eq!(short[0].sign, whole[0].sign);
+    assert_eq!(short[1].sign, whole[1].sign);
+}
+
+#[test]
 fn a_false_in_source_fragment_is_not_told_from_the_other_reading() {
     let t = PointsTable::bundled().unwrap();
     let ids = graph(&world(), &t);

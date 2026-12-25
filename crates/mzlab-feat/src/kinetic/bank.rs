@@ -57,6 +57,11 @@ pub fn aicc(sse: f64, n: usize, k: usize) -> f64 {
     n * libm::log(sse.max(1e-300) / n) + 2.0 * k + 2.0 * k * (k + 1.0) / (n - k - 1.0).max(1.0)
 }
 
+/// The columns of `y` that are points of the course. A NaN is a file that says nothing of the peak (it ends before it): no point, and never an area of 0.
+pub fn known(y: &[f64]) -> Vec<usize> {
+    (0..y.len()).filter(|&j| !y[j].is_nan()).collect()
+}
+
 /// One parameter set: `group` is the model it belongs to, `p` the first `np` rate constants.
 #[derive(Clone, Copy, Debug)]
 pub struct Row {

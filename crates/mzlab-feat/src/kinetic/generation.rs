@@ -1,7 +1,7 @@
 //! First or second generation: `AICc` of A -> B -> against A -> I -> B -> (the intermediate is unseen). A hint with an interval, never a
 //! verdict: with a parent that cannot be followed and a dozen points the two are often not separable ("undecidable").
 
-use super::bank::{aicc, grid, Bank, Row};
+use super::bank::{aicc, grid, known, Bank, Row};
 use super::expm::chain3;
 use super::forms::FormBank;
 
@@ -70,12 +70,12 @@ pub fn generation(
     y: &[f64],
     margin: f64,
 ) -> Option<Generation> {
-    let m = y.len();
-    if m < 4 || m != forms.n_times() || m != chain.bank.n_times() {
+    let cols = known(y);
+    let m = cols.len();
+    if m < 4 || y.len() != forms.n_times() || y.len() != chain.bank.n_times() {
         return None;
     }
     let first = forms.best_bateman(y)?;
-    let cols: Vec<usize> = (0..m).collect();
     let (yt, _) = Bank::normalise(y, &cols);
     let h = chain.bank.fit_groups(&cols, &yt, 1)[0]?;
     let aicc_second = aicc(h.sse, m, 4);
