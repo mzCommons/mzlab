@@ -38,7 +38,7 @@ What this check corrected (23 December 2026):
 
 | Collection | Terms | Spectra read | New structures | Verdict |
 |---|---|---|---|---|
-| 60 more libraries deposited in GNPS (drugs, natural products, lichens, food toxicants, pesticides, bile acids, lipids) | CC0 by default for what is deposited in GNPS; no record states other terms | 207,000 | 23,914 | could be an opt-in package, see below |
+| 60 more libraries deposited in GNPS (drugs, natural products, lichens, food toxicants, pesticides, bile acids, lipids) | CC0 by default for what is deposited in GNPS; no record states other terms | 207,000 | 23,914 | 47 of them in two optional packages, see below |
 | MultiMS2 (Zenodo 17250693 raw CC0, 17417089 MGF under MIT) | free | 43,728 | 1,797, of which 112 are not in GNPS either | link; little is new after GNPS |
 | MS-DIAL LC ESI+ and ESI− (Zenodo 10951913) | no record states a licence; it holds MassBank, GNPS, RIKEN, Fiehn and others together | 368,860 | 4,410 and 2,176 | stays external |
 | BMDMS-NP (natural products, in the MS-DIAL kit; an import in GNPS) | none found | 227,307 | 1,172 | stays external |
@@ -62,7 +62,9 @@ Effect on the search. Held out: Athens Univ., LCSB, RIKEN and BGC Munich (9,188 
 | With all 60 | 6,688 / 2,384 | 5,136 / 1,865 | 453 / 157 | 2.5 / 1.3 |
 
 - More compounds are found, but in ESI+ the wrong best candidates almost double. These libraries do not belong in the default packages.
-- The decision on an optional package is in #7390.
+- The owner chose optional packages (#7390): `mzlab-gnps-pos` (55,522 spectra, 11.9 MB) and `mzlab-gnps-neg` (16,655 spectra, 3.2 MB), built by `tools/librerie_gnps.py` from its pinned list of 47 libraries, 30 peaks per spectrum. Mixtures, pseudo-MS2, names without structure and NIST stay out.
+- They are `optional`, so no default pick, no «Choose experimental MS² packages» and no «Install from file…» takes them. `caution: "wrong_names"` in the catalogue puts the badge «More wrong names» on the row, before the download and as long as the package is installed. `LICENSE.txt` names every library with the SHA-256 of its file.
+- A library that does not download leaves both packages out of that build; the next build tries again. The default packages do not depend on them.
 
 ## NIST DIMSpec, EMBL-MCF and NIST glycans, measured on 24 December 2026 (#7415)
 Method and held-out laboratories of the section above. Structures and spectra by polarity ("new" as above; no new structure of DIMSpec or of the glycans is in the MoNA package either):

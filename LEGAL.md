@@ -5,7 +5,7 @@ What mzLab is for, what it sends over the network, and the terms for the files y
 ## Intended use and no warranty
 - mzLab is research and teaching software. It is not a medical device and is not meant for diagnostic, clinical or forensic decisions, nor as the sole basis of a regulatory or legal compliance decision.
 - It is provided "as is", without warranty of any kind, as the MIT license states. Check important results against the instrument software or another validated method; which readers have been compared with an independent converter is in [`docs/reader-coverage.md`](docs/reader-coverage.md).
-- The regulatory lists in `normative/` are copies of public texts for convenience: only the official publications are authoritative.
+- The regulatory lists in `data/regulatory/` are copies of public texts for convenience: only the official publications are authoritative.
 
 ## Independence and trademarks
 mzLab is an independent project. It is not affiliated with, endorsed by or sponsored by any instrument maker, software company or data provider named in the program or in this repository.

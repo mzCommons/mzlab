@@ -244,8 +244,6 @@ fn variants_file() -> SetFile {
         high: first.high,
         centroids: first.centroids,
         windows: vec![window(500.0, 3), window(700.0, 1)],
-        resolutions: vec![70_000.0; 6],
-        noise: noise(),
         ..FtPacket::default()
     };
     let wide = FtPacket {

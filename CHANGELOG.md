@@ -7,6 +7,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
+- Bruker flex (MALDI-TOF) spectra calibrated with a cubic term have the right m/z. Before, they could be off by almost one percent, with a warning.
+- mzXML and numpress mzML files written by MSConvert: a scan without peaks is an empty scan. Before, it was called damaged and the file was said to be read only in part.
 - **Areas change** in the feature tables (Flow, the table under the 2D map, `features`). An area is now the peak above the background beside it. Before, it counted everything down to zero, so a weak peak on a high background was mostly background, and a filled value more than a measured one. Measured rows, cut rows and filled values follow the same rule. In Flow `area_base=zero` gives the former areas, and a plan saved before keeps them.
 - **Unit-resolution Dig**: its areas are above the background too, and rows under 3 sigma of the background are left out. The test against chance now moves the masses by even and odd numbers of Da. Before, it used odd ones only, so with a clean table a molecule that is not in the files could get products. The same test runs in Flow.
 - Flow reports: the blank report no longer stops on a series of 100 files and 1,000 signals. Its memory estimate was about five times too high. A report that cannot run now says why in words. Occurrence and Mixtures have their own tables, with the reason of each sample that does not count, and an injection opens its trace.
