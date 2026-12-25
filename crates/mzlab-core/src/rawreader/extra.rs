@@ -5,9 +5,9 @@ use opentfraw::mzml::scan_metadata_with;
 use opentfraw::{Activation, ExtraFields, ScanParams};
 
 use super::damage::{damaged_known, empty_fields, screen, DAMAGED_HEADER};
-use super::{header_fields, raw_error, Field, RawReader, Stream};
+use super::{header_fields, raw_error, Field, RawReader};
 use crate::error::Result;
-use crate::mzml::{Extra, Spectrum};
+use crate::mzml::Spectrum;
 use crate::mzmlwrite::{CvPar, Precursore, SpectrumExtra};
 use crate::readers::ScanEntry;
 use opentfraw::RawFileReader;
@@ -417,7 +417,8 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
     }
     e.params = user_params(&l.raw, params, &m, row);
     if !row && !s.profile {
-        e.arrays.extend(charges(l, first + idx, s.mz.len()));
+        e.arrays
+            .extend(super::labels::charges(l, first + idx, s.mz.len()));
     }
     if e.params.iter().any(|(n, _)| n == DAMAGED_HEADER) {
         l.headers.insert(k);
@@ -425,59 +426,7 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
     Some(e)
 }
 
-/// The charge the instrument gave each of the `n` centroids of a scan (`MS:1000516`, 0 where it gave none); `None` when no peak has one.
-fn charges(l: &mut RawReader, scan: u32, n: usize) -> Option<Extra> {
-    let z = l.raw.read_scan_labels(&mut l.src, scan).ok()?.charges;
-    (z.len() == n && z.iter().any(|z| *z > 0.0)).then(|| Extra {
-        index: 0,
-        cv: "MS:1000516".to_string(),
-        name: "charge array".to_string(),
-        values: z.into_iter().map(f64::from).collect(),
-    })
-}
-
-fn median(mut v: Vec<f32>) -> f32 {
-    // hot path: per-point/per-peak sort, std is ~2x faster than sortc (docs/agenti/wasm-caps.md, «Ordinamenti std nei percorsi caldi»)
-    #[allow(clippy::disallowed_methods)]
-    v.sort_by(f32::total_cmp);
-    v[v.len() / 2]
-}
-
-/// The noise and the baseline an FT scan carries (a piecewise-linear function of m/z, a few dozen nodes): `thermo:noise_function` holds every node as
-/// `m/z,noise,baseline` joined by `;` (nothing is lost: the value at a peak is the interpolation), `thermo:noise` and `thermo:baseline` the median of the nodes
-/// for a quick read. A scan without them (ion trap, SRM) gives nothing. The peaks are not touched.
-pub(super) fn noise_fields(raw: &RawFileReader, src: &mut Stream, idx: u32) -> Vec<Field> {
-    let scan = raw.run_header.sample_info.first_scan_number + idx;
-    let Ok(p) = raw.read_scan_labels(src, scan) else {
-        return Vec::new();
-    };
-    let nodes = &p.noise_nodes;
-    if nodes.is_empty() {
-        return Vec::new();
-    }
-    let function = nodes
-        .iter()
-        .map(|n| format!("{},{},{}", n.mz, n.noise, n.baseline))
-        .collect::<Vec<_>>()
-        .join(";");
-    vec![
-        field(
-            "thermo:noise",
-            median(nodes.iter().map(|n| n.noise).collect()),
-            None,
-            None,
-        ),
-        field(
-            "thermo:baseline",
-            median(nodes.iter().map(|n| n.baseline).collect()),
-            None,
-            None,
-        ),
-        field("thermo:noise_function", function, None, None),
-    ]
-}
-
-/// `Lettore::scan_header` of the `.raw`: the header fields of scan `k` and its noise nodes.
+/// `Lettore::scan_header` of the `.raw`: the header fields of scan `k`, its noise nodes and the resolution of its peaks.
 pub(super) fn scan_header(l: &mut RawReader, c: usize, k: usize) -> Result<Vec<Field>> {
     l.one(c)?;
     let idx = l.row(k)?;
@@ -486,7 +435,7 @@ pub(super) fn scan_header(l: &mut RawReader, c: usize, k: usize) -> Result<Vec<F
     let m = scan_metadata_with(&l.raw, idx, params.as_ref().map(|p| p.borrowed()))
         .ok_or_else(|| raw_error("scan metadata"))?;
     let mut out = header_fields(&l.raw, params, &m);
-    out.extend(noise_fields(&l.raw, &mut l.src, idx));
+    out.extend(super::labels::fields(l, first + idx));
     Ok(out)
 }
 
