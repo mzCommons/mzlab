@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli_bin, wasm_leg
+from cargo_util import build, cli_bin, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "crates/mzlab-feat/tests/data/official"
@@ -33,9 +33,9 @@ def run(*a, check=True):
 def built(tmp_path_factory):
     root = tmp_path_factory.mktemp("impwasm")
     build("-p", "mzlab-cli", runner=run)
-    build("--target", "wasm32-unknown-unknown", "-p", "mzlab-attributio-wasm", "--features", "all", runner=run)
+    wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-attributio-wasm", "--features", "all", runner=run)
     pkg = root / "pkg"
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), "target/wasm32-unknown-unknown/release/mzlab_attributio_wasm.wasm")
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(pkg), str(wasm))
     (root / "run.js").write_text(NODE)
     return root, pkg / "mzlab_attributio_wasm.js"
 
