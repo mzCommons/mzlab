@@ -239,6 +239,7 @@ fn heads_of(head: &Cells) -> Result<Vec<std::result::Result<&'static str, String
 
 /// Reads `text`; `sep` None = detected; `declared` gives the type of the free columns it names (the others are inferred).
 pub fn read(text: &str, sep: Option<char>, declared: &[Column]) -> Result<Table> {
+    let text = crate::csv_safe::past_sep(text);
     read_recs(
         &records(text, sep.unwrap_or_else(|| detect(text)))?,
         declared,

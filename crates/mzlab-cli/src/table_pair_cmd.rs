@@ -51,7 +51,7 @@ fn read(path: &str) -> Result<(String, String), Outcome> {
             o
         })?
     } else {
-        String::from_utf8_lossy(&bytes).into_owned()
+        mzlab_core::csv_safe::decoded(&bytes).into_owned()
     };
     Ok((name, text))
 }
