@@ -6,11 +6,9 @@
 #[path = "untargeted_common/mzmine.rs"]
 mod mzmine;
 
-use mzmine::{chromatograms, need_gold, num, Record};
-use std::collections::BTreeMap;
-use std::path::PathBuf;
+use mzmine::{chromatograms, csv, need_gold, num, Record};
 
-use mzlab_feat::untargeted::resolve::{resolve, Chrom, Feature, MinParams};
+use mzlab_feat::untargeted::resolve::{resolve, Feature, MinParams};
 
 /// RT axis as mzmine holds it: a float (32 bit), so the comparisons with the search range see the same numbers.
 fn axis() -> Vec<f64> {

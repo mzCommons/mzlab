@@ -185,6 +185,22 @@ fn close_target(s: &Scan, close: &[f64]) -> Option<String> {
     (nominal(close[at]) == nominal(m)).then(|| crate::specwrite::rounded(close[at], 3))
 }
 
+/// The group of the channel of `s`, before any scan is counted.
+fn no_scans(id: String, s: &Scan, path: Vec<i64>, etichetta: String, group: String) -> Group {
+    Group {
+        id,
+        level: s.level,
+        n: 0,
+        rt: (f64::INFINITY, f64::NEG_INFINITY),
+        pol: s.polarity,
+        path,
+        tag: code_of(s),
+        etichetta,
+        group,
+        twin: false,
+    }
+}
+
 /// The group a first scan opens; `ce_int` is the energy its label and its group name, `target` its precursor when the nominal mass is not enough.
 fn new_group(
     id: String,
@@ -196,18 +212,9 @@ fn new_group(
     let act = activation_of(s).0;
     let sigla = code_of(s);
     if id == wiff::ID_IDA {
-        return Group {
-            id,
-            level: s.level,
-            n: 0,
-            rt: (f64::INFINITY, f64::NEG_INFINITY),
-            pol: s.polarity,
-            path,
-            tag: sigla,
-            etichetta: format!("{} IDA", apex(s.level)),
-            group: format!("dd|{}|{}", s.level, sigla.unwrap_or_default()),
-            twin: false,
-        };
+        let label = format!("{} IDA", apex(s.level));
+        let group = format!("dd|{}|{}", s.level, sigla.unwrap_or_default());
+        return no_scans(id, s, path, label, group);
     }
     let masses = |sep: &str| match target {
         Some(t) => t.to_string(),
@@ -254,18 +261,7 @@ fn new_group(
         + &function
             .map(|n| format!("|function {n}"))
             .unwrap_or_default();
-    Group {
-        id,
-        level: s.level,
-        n: 0,
-        rt: (f64::INFINITY, f64::NEG_INFINITY),
-        pol: s.polarity,
-        path,
-        tag: sigla,
-        etichetta: label,
-        group,
-        twin: false,
-    }
+    no_scans(id, s, path, label, group)
 }
 
 /// Groups the scans by channel id and polarity; `di[i]` is the group of scan `i`.
