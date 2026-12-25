@@ -1,1 +1,19 @@
-{}
+{
+  "DAMAGED-COPIES-TOLD": {
+    "branch": "claude/damaged-copies-told",
+    "created": 1798185221,
+    "expires": 1798199621,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/module_traces.rs",
+      "crates/mzlab-core/tests/agilent_module_traces.rs",
+      "crates/mzlab-lettori/src/shimadzu/reader.rs",
+      "crates/mzlab-lettori/src/shimadzu/rec.rs",
+      "crates/mzlab-lettori/tests/shimadzu_scan_sim.rs",
+      "docs/agenti/agilent-lcms.md",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798185221
+  }
+}
