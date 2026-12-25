@@ -11,16 +11,23 @@
 |---|---|---|
 | MCP registry | repository variable `MCP_REGISTRY_PUBLISH` = `true` | `mcp-publisher` (pinned, Sigstore-verified) logs in with GitHub OIDC and publishes `io.github.mzCommons/mzlab` |
 | Homebrew | secret `HOMEBREW_TAP_TOKEN` (write access to `mzCommons/homebrew-tap`) | the formula is pushed to the tap: `brew install mzcommons/tap/mzlab-cli` |
-| winget | none | the manifests stay in the artifact; the first pull request to `microsoft/winget-pkgs` is opened by the owner |
+| winget | secret `WINGET_TOKEN` in the environment `stores` | each version after the first goes to `microsoft/winget-pkgs` from the fork of the token's account. The first pull request is opened by the owner |
 
 Without a switch the job only writes the files. A refusal of an index is a warning, never a failed release.
+
+What did not go out is in one open issue per channel («winget: a release did not go out by itself»), written by the job `notice` with `tools/publish_channels.py`. The next version that goes out closes it. A channel that the owner has not started yet (no first version in winget, no `HOMEBREW_TAP_TOKEN`) opens none.
+
+## The key of winget
+GitHub lets a fine-grained token write only where its account is a member, so it cannot open a pull request on `microsoft/winget-pkgs`. Two ways, same secret:
+- **Fork only** (least rights): fine-grained token, repository `winget-pkgs` of the account, Contents read and write. The workflow puts the files on the fork and the issue carries the link that opens the pull request: one click for each version.
+- **No click**: a classic token with the scope `public_repo`. It can write to every public repository of its account, so use a second GitHub account that has only the fork, never the owner's. That account accepts Microsoft's contributor agreement on its first pull request.
 
 ## winget check
 The job `winget manifests` runs `winget validate` on Windows. A warning also counts as a refusal. It then checks that a broken copy is refused.
 Then it installs the app from the same files without questions, checks that Windows lists mzLab with the version of the manifest, removes it and checks that it is gone.
 - On a release it reads the artifact `packaging-<tag>`, the files that the owner would submit. A refusal does not turn the release red: read the job before you submit.
 - On a pull request that changes `tools/package_indexes.py` or the workflow, it writes the files of the latest release with `--only winget`. A refusal is red.
-- It sends nothing to Microsoft.
+- It sends nothing to Microsoft. The job `winget update` does, on a release, and only if this one passed.
 - winget removes the app with `QuietUninstallString`, written by `windows/associations.nsh` since 1.3.0. For 1.2.0 the check writes it by itself.
 - `ProductCode` in the manifest is the name of the installer's key in Windows (`productName`): without it winget does not find the app that it installed.
 

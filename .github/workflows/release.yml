@@ -540,7 +540,7 @@ jobs:
     environment: release          # the owner can require an approval here (Settings > Environments); secrets for signing live only there
     permissions:
       contents: write
-      actions: write        # only to start pages.yml after the release is published
+      actions: write        # only to start pages.yml and store.yml after the release is published
       id-token: write       # with attestations: signs the build provenance of the release files (Sigstore, no key of ours)
       attestations: write
     steps:
@@ -647,6 +647,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+      # A release published with the workflow token starts no other workflow by itself. On the tag, so the package is made with the tools of this version;
+      # as a run of its own, so the Store cannot turn the release red (without the owner's keys it makes the package and sends nothing)
+      - name: Start the Microsoft Store update
+        if: github.event_name == 'workflow_dispatch' && inputs.pubblica
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.controllo.outputs.tag }}
+        run: gh workflow run store.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f versione="${TAG#v}" || echo "::warning::store.yml did not start, run it by hand with version ${TAG#v}"
 
   # Package indexes (MCP registry, Homebrew, winget; packaging.yml): only when this run published the draft. A release published by hand is
   # caught by packaging.yml itself (event `release: published`); each index stays off until the owner turns it on.
@@ -660,6 +669,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      issues: write        # the notice of a channel that did not update
 
   # Software Heritage archive (SWHID beside the Zenodo DOI): a real request only when this run published the draft; otherwise a dry run that
   # shows the request. A release published by hand is caught by swh.yml itself (event `release: published`). It never fails the release.
