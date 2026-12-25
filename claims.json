@@ -1,17 +1,4 @@
 {
-  "README-SHORT": {
-    "branch": "claude/readme-short",
-    "checkout": "64feeb84fa3b42708f4c87e587e52cc2",
-    "created": 1798240196,
-    "expires": 1798247396,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      ".github/CONTRIBUTING.md",
-      "README.md"
-    ],
-    "seen": 1798240196
-  },
   "SPECTRUM-NOT-BACK": {
     "branch": "claude/spectrum-back-with-file",
     "checkout": "69f48e51f92f429780123c61d44df95f",
