@@ -14,7 +14,6 @@ use super::tdf_helpers::{
 use super::tsf;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
-use mzlab_core::method::SrcFile;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader, ReaderEntry,
@@ -267,34 +266,6 @@ impl BrukerReader {
         }
         let p = self.peaks(d.frame).ok()?;
         Some(sum_scan(p, &d.scan))
-    }
-
-    fn file(&mut self) -> (Vec<SrcFile>, Vec<(String, Option<String>)>) {
-        if self.sha1.is_none() {
-            self.sha1 = Some(self.db.sha1());
-        }
-        let sha = self.sha1.clone().flatten();
-        let lc = self.lc.file();
-        let hash = lc.iter().map(|f| (f.name.clone(), f.sha1.clone()));
-        let hashes = vec![
-            (self.name.clone(), sha.clone()),
-            (self.bin_name.clone(), None),
-        ];
-        let hashes = hashes.into_iter().chain(hash).collect();
-        let mut files = vec![
-            SrcFile {
-                name: self.name.clone(),
-                sha1: sha,
-                bytes: self.dim_db,
-            },
-            SrcFile {
-                name: self.bin_name.clone(),
-                sha1: None,
-                bytes: self.dim_bin,
-            },
-        ];
-        files.extend(lc);
-        (files, hashes)
     }
 }
 

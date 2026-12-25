@@ -87,6 +87,13 @@ fn recalibration(fs: &mut FileSet, limits: &Limits) -> Result<(bool, Option<Name
     Ok((given, ami.filter(|(_, b)| calib::whole(b))))
 }
 
+/// The segments at the offsets `at`.
+fn segments(src: &mut Source, at: &[u64], limits: &Limits) -> Result<Vec<rec::Segment>> {
+    at.iter()
+        .map(|&at| rec::segment(&src.record(at, rec::SEGMENT, limits)?))
+        .collect()
+}
+
 /// The `.d` folder of a member (`\` in a folder picked on Windows).
 fn folder(name: &str) -> &str {
     name.rsplit_once(['/', '\\']).map_or(name, |x| x.0)
@@ -131,10 +138,7 @@ impl BafReader {
             .record(summary_at, rec::SUMMARY, limits)
             .map(|r| rec::summary(&r))
             .unwrap_or_default();
-        let mut segments = Vec::new();
-        for &at in &offsets.segments {
-            segments.push(rec::segment(&src.record(at, rec::SEGMENT, limits)?)?);
-        }
+        let segments = segments(&mut src, &offsets.segments, limits)?;
         let Listing {
             mut list,
             first,
