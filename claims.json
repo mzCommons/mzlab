@@ -285,6 +285,23 @@
     ],
     "seen": 1798157708
   },
+  "SEC-DRAW-FRAME-ORIGIN": {
+    "branch": "claude/draw-frame-policy-4860",
+    "created": 1798158239,
+    "expires": 1798165439,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/update_serve.rs",
+      "crates/mzlab-desktop/src/update_serve_tests.rs",
+      "docs/agenti/drawing.md",
+      "docs/agenti/study-security.md",
+      "mzlab/web/vendor/ketcher/index.html",
+      "tests/test_ketcher_frame_csp.py",
+      "tests_e2e/e2e_draw_frame_policy.py"
+    ],
+    "seen": 1798158239
+  },
   "TP-FORMULA-VIEW": {
     "branch": "claude/flow-tp-group-view",
     "checkout": "710fb81eeff04b6db943fbe870af0770",
