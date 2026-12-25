@@ -51,6 +51,7 @@
   },
   "SAMPLE-LIST-BYTES-ZERO": {
     "branch": "claude/sample-list-bytes",
+    "checkout": "ea0acf1225894d17a784f8c187dacf57",
     "created": 1798172739,
     "expires": 1798201539,
     "lease": 28800,
