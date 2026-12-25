@@ -31,6 +31,8 @@ STUB = """(withGroups) => {
     row: async () => ({ rt: 5.0, rt_lo: 4.9, rt_hi: 5.1, cells: [{ type: "sample", state: "detected", area: 1000, time: 0, apex_rt: 5.0 }], quality: null, ms2: null }),
     traces: async () => ({ xic: [], ms1: null, ms2: null }),
   };
+  // the start-up notice of a site built without its .wasm files covers the page: hide it, whenever it comes
+  const hide = document.createElement("style"); hide.textContent = "#avvio-errore{display:none!important}"; document.head.appendChild(hide);
   const host = document.createElement("div"); host.id = "ex-host"; host.style.cssText = "position:fixed;left:0;top:0;width:100%;max-width:900px;height:100%;overflow:auto;background:var(--panel)"; document.body.appendChild(host);
   const T = { "flow.fgrp.chip": "One row per formula", "flow.fgrp.chip.title": "One row for the peaks of a formula", "flow.fgrp.count": "{n} formula groups ({m} peaks)" };
   const o = { session, names: ["a"], gate: { ok: true, table: true }, say: e => String(e && e.message || e), cs: null, ppm: () => 10, pol: () => 1, formula: "", levels: null, identsOf: () => [],
