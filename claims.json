@@ -41,20 +41,5 @@
       "mzlab/web/lang/en/errors-a-m.js"
     ],
     "seen": 1798173506
-  },
-  "MSN-GRAPH-EMPTY-SILENT": {
-    "branch": "claude/msn-graph-empty",
-    "checkout": "68045b2b7aa04e20818944050def96b9",
-    "created": 1798173371,
-    "expires": 1798202171,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/exit.rs",
-      "crates/mzlab-cli/src/msn_graph.rs",
-      "crates/mzlab-cli/src/msn_graph_tests.rs",
-      "crates/mzlab-cli/src/msn_lib.rs"
-    ],
-    "seen": 1798173371
   }
 }
