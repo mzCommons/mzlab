@@ -76,14 +76,16 @@ export function guardPaste(doc, note) {
     const el = /** @type {any} */ (e.target), data = e.clipboardData;                              // the iframe has its own Element: no instanceof
     if (passed.has(e) || !data) return;
     if (el && el.matches && !el.matches(".cliparea,[data-cliparea]") && (["INPUT", "TEXTAREA", "SELECT"].includes(el.nodeName) || el.isContentEditable)) return;
-    const text = data.getData("text/plain"), t = text.trim();
-    if (hasFormat(t) || [...data.types].some(x => !x.startsWith("text/"))) return;                      // a drawing copied with its own format beside the text is Ketcher's
+    let t = data.getData("text/plain").trim();
+    const rows = t.split(/\s*[\r\n]+\s*/), list = rows.length > 1 && rows.length <= 50 && !/^(?:\{|VmpDRD|<)/.test(t) && rows.every(r => /^\S+$/.test(r));   // one structure a line, as from a column of a table
+    if (hasFormat(t) && !list || [...data.types].some(x => !x.startsWith("text/"))) return;                      // a drawing copied with its own format beside the text is Ketcher's
     e.preventDefault(); e.stopImmediatePropagation();
-    if (await isNameLine(t)) { note(); return; }
+    if (list) { const read = await Promise.all(rows.map(r => structureIn(r))); if (read.includes(null)) { note(); return; } if (read.every(r => r?.kind === "smiles" && !r.reaction)) t = rows.join("."); }
+    else if (await isNameLine(t)) { note(); return; }
     const w = /** @type {any} */ (doc.defaultView), dt = new w.DataTransfer();
-    dt.setData("text/plain", text);
+    dt.setData("text/plain", t);   // Ketcher does not read a structure with a space in front
     const again = new w.ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true });
-    if (again.clipboardData?.getData("text/plain") !== text) Object.defineProperty(again, "clipboardData", { value: dt });   // Firefox leaves out the `clipboardData` given to the constructor
+    if (again.clipboardData?.getData("text/plain") !== t) Object.defineProperty(again, "clipboardData", { value: dt });   // Firefox leaves out the `clipboardData` given to the constructor
     passed.add(again);
     handBack(doc, el, again);
   }, true);
@@ -129,6 +131,7 @@ export function beside(st) {
  * would undo the step before it: the whole drawing. @param {any} K @param {string} text @param {any} at the answer of `beside` */
 export async function addUndoable(K, text, at) {
   const ed = K.editor;
+  if (!at) { await K.addFragment(text); return; }   // an empty canvas: Ketcher writes the step itself, and its centring would become a second one
   /** @this {any} @param {any[]} a */ ed.structToAddFragment = function (...a) {
     this.update = (/** @type {any} */ action) => Object.getPrototypeOf(this).update.call(this, action);
     try { return Object.getPrototypeOf(this).structToAddFragment.apply(this, a); } finally { delete this.update; }

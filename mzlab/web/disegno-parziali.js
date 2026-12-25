@@ -129,7 +129,7 @@ export function multiMolfile(/** @type {any} */ K, /** @type {number[]} */ ids, 
   if (atoms.some((/** @type {any} */ a) => !/^[A-Z][a-z]?$/.test(a.label))) return null;
   const f = (/** @type {number} */ v) => v.toFixed(4), A = /** @type {string[]} */ ([]), B = /** @type {string[]} */ ([]), drop = new Set(ms.map(m => m.bond));
   atoms.forEach((/** @type {any} */ a, /** @type {number} */ k) => A.push(`M  V30 ${k + 1} ${a.label} ${f(a.pp.x)} ${f(-a.pp.y)} 0 0${a.charge ? " CHG=" + a.charge : ""}${a.radical ? " RAD=" + a.radical : ""}${a.isotope ? " MASS=" + a.isotope : ""}`));
-  st.bonds.forEach((/** @type {any} */ b, /** @type {number} */ k) => { if (set.has(b.begin) && set.has(b.end) && !drop.has(k)) { const t = b.type >= 1 && b.type <= 4 ? b.type : 1, cfg = t === 1 ? { 1: 1, 4: 2, 6: 3 }[/** @type {number} */ (b.stereo)] : t === 2 && b.stereo === 3 ? 2 : 0; B.push(`${t} ${idx.get(b.begin)} ${idx.get(b.end)}${cfg ? " CFG=" + cfg : ""}`); } });   // wedge, either and hash marks travel as CFG
+  st.bonds.forEach((/** @type {any} */ b, /** @type {number} */ k) => { if (set.has(b.begin) && set.has(b.end) && !drop.has(k)) { const t = b.type || 1, cfg = t === 1 ? { 1: 1, 4: 2, 6: 3 }[/** @type {number} */ (b.stereo)] : t === 2 && b.stereo === 3 ? 2 : 0; B.push(`${t} ${idx.get(b.begin)} ${idx.get(b.end)}${cfg ? " CFG=" + cfg : ""}`); } });   // wedge, either and hash marks travel as CFG
   for (const m0 of ms.filter(q => set.has(q.sub))) {
     const m = { ...m0, ends: look(st, m0, ms).ends.filter(i => set.has(i)) }, pts = m.ends.map(i => st.atoms.get(i).pp), n = A.length + 1;   // only the atoms that can still take it
     if (!pts.length) return null;
@@ -194,6 +194,7 @@ export function drawPartials(/** @type {any} */ K, /** @type {SVGSVGElement} */ 
   g.textContent = "";
   const st = K.editor.struct(), ps = partials(K), ms = multis(K), anyDat = [...st.sgroups.values()].some((/** @type {any} */ sg) => sg.type === "DAT" && sg.data && sg.data.fieldName === KEY_M);
   const texts = new Set([...ps.flatMap(p => [p.delta, tagged(p.delta, p.shape)]), ...(anyDat ? [ANY] : [])]);   // «ANY» also of a variable bond whose substituent was deleted
+  st.sgroups.forEach((/** @type {any} */ sg) => { if (sg.type === "DAT" && /^MZLAB_(MECH|LP)$/.test(sg.data?.fieldName)) texts.add(String(sg.data.fieldValue || "").trim()); });   // the arrows and lone pairs of disegno-meccanismo.js
   const at = (/** @type {number} */ i) => { const a = st.atoms.get(i); return { x: a.pp.x * sc, y: a.pp.y * sc }; };
   if (picked && !ps.some(p => keyOf(p.atoms) === picked)) picked = "";
   for (const p of ps) { const ids = p.atoms.filter(i => st.atoms.has(i)), b = drawBrackets(g, ids.map(at), { text: p.delta, pad: sc * 0.45, shape: p.shape, extent: drawnBox(K, svg, ids) }); if (b && keyOf(p.atoms) === picked) { b.setAttribute("stroke-width", "2.8"); b.classList.add("mz-scelta"); } }
@@ -309,7 +310,7 @@ export function ketWithoutPartials(/** @type {string} */ ket, /** @type {any} */
 
 /**
  * Draws the brackets, the delta and the dashed attachment of the partial structures in an exported SVG (same drawing as `drawPartials`, 40 px per unit) and
- * grows the picture to hold them. `off` is the shift of the structures in the picture (`exportOffset` of draw.js). Returns the text unchanged with nothing to draw.
+ * grows the picture to hold them. `off` is the shift of the structures in the picture (`offsetByMark`). Returns the text unchanged with nothing to draw.
  */
 export function addExportPartials(/** @type {any} */ K, /** @type {string} */ svgText, /** @type {{ ox: number, oy: number }} */ off, sc = 40) {
   const st = K.editor.struct(), ps = partials(K), ms = multis(K);
@@ -336,6 +337,26 @@ export function addExportPartials(/** @type {any} */ K, /** @type {string} */ sv
   }
   root.appendChild(g);
   return new XMLSerializer().serializeToString(doc);
+}
+
+/**
+ * Shift and scale of the structures in Ketcher's picture of `ket`: the picture is drawn once more with a line across the atoms, whose ends are known. The bond ends
+ * alone (`exportOffset` of draw.js) are too few in ethanol or a lone atom, and Ketcher scales the picture by the mean bond.
+ * @param {(ket: string) => Promise<Blob>} gen @param {string} ket @returns {Promise<{ ox: number, oy: number, sc: number } | null>}
+ */
+export async function offsetByMark(gen, ket) {
+  const j = JSON.parse(ket), at = Object.values(j).flatMap(m => (m && m.type === "molecule" && m.atoms) || []).map(a => a.location).filter(Boolean);
+  if (!at.length) return null;
+  const xs = at.map(p => p[0]), ys = at.map(p => p[1]), a = { x: Math.min(...xs), y: Math.min(...ys), z: 0 }, b = { x: Math.max(...xs, a.x + 0.2), y: Math.max(...ys), z: 0 }, len = Math.hypot(b.x - a.x, b.y - a.y);
+  j.root.nodes.push({ type: "simpleObject", data: { mode: "line", pos: [a, b] } });
+  const doc = new DOMParser().parseFromString(await (await gen(JSON.stringify(j))).text(), "image/svg+xml");
+  for (const p of [...doc.querySelectorAll("path")].reverse()) {   // the last: other lines are the drawing's own
+    const [x, y, u, v, x2, y2, ...more] = ((p.getAttribute("d") || "").match(/-?\d+(?:\.\d+)?/g) || []).map(Number), m = (p.getAttribute("transform") || "").match(/matrix\(([^)]*)\)/);
+    if (!m || y2 === undefined || more.length || x !== x2 || y !== y2 || Math.abs((u - x) * (a.y - b.y) - (v - y) * (b.x - a.x)) > 0.01 * len) continue;   // Ketcher's line goes there and back
+    const [k, , , , e, f] = m[1].split(/[\s,]+/).map(Number), sc = k * Math.hypot(u - x, v - y) / len;
+    return { ox: x * k + e - a.x * sc, oy: y * k + f + a.y * sc, sc };
+  }
+  return null;
 }
 
 /**
