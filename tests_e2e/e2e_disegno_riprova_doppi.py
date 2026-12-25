@@ -19,7 +19,8 @@ FRAME_INIT = """(() => { if (window.top === window) return; const add = EventTar
   EventTarget.prototype.addEventListener = function (t, ...r) { try { if (t === 'dragover' && this === document.body && top.sessionStorage.getItem('tp.failImport')) { top.sessionStorage.removeItem('tp.failImport'); throw new Error('test: the import did not mount'); } } catch (e) { if (/test:/.test(e.message)) throw e; } return add.call(this, t, ...r); }; })()"""
 # a copy inside the editor fills the internal clipboard of disegno-appunti.js, then the paste is armed: its chip shows
 ARM = """() => { const w = document.getElementById('kframe').contentWindow, dt = new w.DataTransfer(); dt.setData('text/plain', 'CCO');
-  w.document.dispatchEvent(new w.ClipboardEvent('copy', { clipboardData: dt, bubbles: true })); const ap = w.__tpAppunti; return JSON.stringify([!!ap, ap && ap.has(), ap && ap.arm()]); }"""
+  const e = new w.ClipboardEvent('copy', { bubbles: true }); Object.defineProperty(e, 'clipboardData', { value: dt });      // Firefox ignores it in the constructor
+  w.document.dispatchEvent(e); const ap = w.__tpAppunti; return JSON.stringify([!!ap, ap && ap.has(), ap && ap.arm()]); }"""
 # the evidence colours start to listen to the editor of the page (as after a first highlight): how many subscriptions the first and a second call made
 WATCH = """async () => { const ev = await import('/static/disegno-evidenza.js'), K = document.getElementById('kframe').contentWindow.ketcher, ed = K.editor, sub = ed.subscribe; let c = 0;
   ed.subscribe = (...a) => { c++; return sub.apply(ed, a); }; ev.watchEdits(K); const first = c; ev.watchEdits(K); return [first, c]; }"""
