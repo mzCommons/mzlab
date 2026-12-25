@@ -11,13 +11,10 @@ use mzml_text::index_of;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mzlab_core::idxread::Index;
 use mzlab_core::iteminfo::{facts_from, item_info, Meta};
-use mzlab_core::mzidx::build_mzml_to_vec;
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::readers::{self, FileSet, Limits, Member};
 use mzlab_core::routes::{Query, Routes};
-use mzlab_core::upload::prepare;
 use serde_json::Value;
 
 /// The mzML of the MS3 sample, written by the reader the site and the app share.

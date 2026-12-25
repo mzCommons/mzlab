@@ -7,17 +7,11 @@
 mod mzmine;
 
 use mzmine::{check_cells, csv, index_of, num, rows_of, Record};
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;
 
-use mzlab_core::idxread::Index;
-use mzlab_core::mzidx::build_mzml_to_vec;
-use mzlab_core::upload::prepare;
 use mzlab_feat::untargeted::gapfill::{fill, GapParams};
-use mzlab_feat::untargeted::join::{Row, Rows};
 use mzlab_feat::untargeted::table::to_aligned;
-use mzlab_feat::untargeted::Feature;
 
 #[test]
 fn fills_the_cells_like_mzmine() {

@@ -7,9 +7,7 @@ mod mzmine;
 
 use mzmine::{aligned, csv, expected, num, Record};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
-use mzlab_feat::table::{Aligned, CELL_DETECTED};
 use mzlab_feat::untargeted::isotopes::{group, group_items, IsoParams, Item, Representative};
 
 #[test]

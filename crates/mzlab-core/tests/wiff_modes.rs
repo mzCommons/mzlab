@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use wiff_pair::{detail, set};
 
-use mzlab_core::readers::{self, FileSet, Limits, Member};
+use mzlab_core::readers::{self, Limits};
 use mzlab_core::wiff::{container, Wiff};
 use serde_json::Value;
 

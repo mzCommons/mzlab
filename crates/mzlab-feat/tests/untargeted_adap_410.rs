@@ -7,8 +7,7 @@
 mod mzmine;
 
 use mzmine::{generate, need_gold};
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 
 use mzlab_feat::untargeted::adap::{build, AdapParams};
 

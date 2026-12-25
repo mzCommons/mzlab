@@ -17,7 +17,7 @@ const MSCONVERT: &str =
     "_oracoli/msconvert_windows/centroidi/thermo/raw/PXD043691_mrm/201208_15.mzML";
 
 fn data(rel: &str) -> Option<PathBuf> {
-    let mut roots: Vec<PathBuf> = std::env::var_os("MZLAB_ROSINA_DATI")
+    let roots: Vec<PathBuf> = std::env::var_os("MZLAB_ROSINA_DATI")
         .map(PathBuf::from)
         .into_iter()
         .collect();

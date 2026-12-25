@@ -7,7 +7,6 @@ mod mzmine;
 
 use mzmine::{csv, num};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 use mzlab_feat::untargeted::join::{align, JoinParams};
 use mzlab_feat::untargeted::Feature;

@@ -7,8 +7,7 @@
 mod mzmine;
 
 use mzmine::generate;
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 
 use mzlab_feat::untargeted::adap::AdapParams;
 use mzlab_feat::untargeted::isofinder::select::detect;
