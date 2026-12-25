@@ -54,9 +54,16 @@ pub fn rounded_one(v: f64) -> f64 {
     round(v, shown_decimals(&[v]))
 }
 
+/// Decimals of the values of one table: three, or those that keep its `tallest` value to six figures when they are more. The small rows of a table have
+/// the decimals of the tall ones, so that the rounding of a difference does not show as a value.
+#[inline(never)]
+pub fn table_decimals(tallest: f64) -> usize {
+    shown_decimals(&[tallest]).max(3)
+}
+
 /// One mean intensity: three decimals, or those of `rounded_one` when they are more.
 pub fn rounded_mean(v: f64) -> f64 {
-    round(v, shown_decimals(&[v]).max(3))
+    round(v, table_decimals(v))
 }
 
 /// The noise of a trace that shows none: one count, or a hundredth of its highest point when that is less.
