@@ -1,6 +1,7 @@
 {
   "RAW-PINS-VERSION": {
     "branch": "claude/raw-pins-version",
+    "checkout": "44f77095f6084b3ab61710a89c5dab2c",
     "created": 1798192146,
     "expires": 1798206546,
     "lease": 14400,
