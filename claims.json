@@ -146,6 +146,7 @@
   },
   "INSTALLER-CHECK-HANG": {
     "branch": "claude/installer-check-limit",
+    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
     "created": 1798200161,
     "expires": 1798203761,
     "lease": 3600,
