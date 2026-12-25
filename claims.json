@@ -112,5 +112,17 @@
       "tests/test_no_scan_times_parity.py"
     ],
     "seen": 1798166734
+  },
+  "TP-SCHEME-GROUPS": {
+    "branch": "claude/tp-scheme-groups-1798200000",
+    "created": 1798166861,
+    "expires": 1798177661,
+    "lease": 10800,
+    "owner": "claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "tests_e2e/e2e_flow_tp_post.py"
+    ],
+    "seen": 1798166861
   }
 }
