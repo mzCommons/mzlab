@@ -101,6 +101,7 @@ HyStar 4 and later writes what the LC measured in `chromatography-data.sqlite`, 
 - Ion mobility: other `ModelType` values of `TimsCalibration` (none seen), and any correction by `Frames.Pressure`, which is not applied.
 - BAF is not read (it needs the Bruker SDK).
 - TIC of the index: the factor `AccumulationTime/100` assumes `SummedIntensities` is normalized to 100 ms in every schema version; it is not verified on all versions (no synthetic file or document decides it), so the rule stays this one.
+- A folder of any name with `analysis.tdf`/`.tsf`/`.baf`/`.yep` is a run too, called `NAME.D`: `runfolder::RUN_FILES`, `folder::holds_run` and `lost_suffix` (app, CLI), `agMain` (site).
 - Site: a `.d` folder with `analysis.tdf`/`.tsf` is a native sample (`BrukerD.toModulo` in `agilent-d.js`, `famigliaEsterna` names `bruker`).
   Its members are copied into OPFS as they are and the engine reads them through the module: no mzML in OPFS, it is written on "Download .mzML". Without the engine the module converts as before.
   Parity: `external_parity_bruker.rs` (mzML, index rows, chromatograms through the session = linked reader, synthetic PASEF folder).

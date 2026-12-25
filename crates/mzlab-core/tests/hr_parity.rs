@@ -29,7 +29,7 @@ fn ask(r: &mut Routes<std::fs::File>, mzml: &Path, path: &str, query: &str) -> m
     }
 }
 
-/// The block of `/api/scanbin` as the reference writes it: the header and, per scan, the m/z (float64) and the intensities (float32).
+/// The block of `/api/scanbin` as the reference writes it: the header and, per scan, the m/z (float64) and the intensities (int32 of the last decimal, or float64).
 fn decode_bin(b: &[u8]) -> String {
     let hl = u32::from_le_bytes(b[..4].try_into().unwrap()) as usize;
     let head: Value = serde_json::from_slice(&b[4..4 + hl]).unwrap();
@@ -42,8 +42,12 @@ fn decode_bin(b: &[u8]) -> String {
             let n = m["n"].as_u64().unwrap() as usize;
             let mz: Vec<f64> = (0..n).map(|i| f64::from_le_bytes(b[off + 8 * i..off + 8 * i + 8].try_into().unwrap())).collect();
             off += 8 * n;
-            let y: Vec<f64> = (0..n).map(|i| f32::from_le_bytes(b[off + 4 * i..off + 4 * i + 4].try_into().unwrap()) as f64).collect();
-            off += 4 * n;
+            let (w, ten) = (m["w"].as_u64().unwrap() as usize, 10f64.powi(m["dec"].as_i64().unwrap() as i32));
+            let y: Vec<f64> = b[off..off + w * n]
+                .chunks_exact(w)
+                .map(|c| if w == 4 { i32::from_le_bytes(c.try_into().unwrap()) as f64 / ten } else { f64::from_le_bytes(c.try_into().unwrap()) })
+                .collect();
+            off += w * n;
             serde_json::json!({"mz": mz, "y": y})
         })
         .collect();
