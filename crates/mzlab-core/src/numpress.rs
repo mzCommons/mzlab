@@ -85,6 +85,10 @@ pub fn max_bytes(n: usize) -> usize {
 /// never ends a value). A lone 0x8 is the head of a zero (a zero difference at the very end, as in a perfectly linear axis) and the reference reads it as the last value;
 /// files mzLab wrote before it matched pad with 0x8 instead, so a lone 0x8 is padding only when the declared length is already reached.
 pub fn decode(np: Np, data: &[u8], expected: usize) -> Result<Vec<f64>> {
+    // MSConvert writes an array of no values as a fixed point of 0 and nothing after it
+    if expected == 0 && np != Np::Pic && data == [0; 8] {
+        return Ok(Vec::new());
+    }
     let max = if expected == 0 { 8 << 20 } else { expected };
     match np {
         Np::Linear => linear(data, max, expected),

@@ -222,6 +222,25 @@ fn broken_base64_unknown_precision_and_truncated_data_are_keyed_errors() {
     assert!(r == "ok" || r.starts_with("err."), "{r}");
 }
 
+/// MSConvert writes a scan with no peaks as one empty tag that still says `zlib`: a sound scan, unlike a text that is gone from a scan with peaks.
+#[test]
+fn an_empty_tag_is_a_scan_without_peaks_and_an_error_where_peaks_are_declared() {
+    let mut scans = run();
+    scans[2].mz.clear();
+    scans[2].it.clear();
+    let whole = String::from_utf8(mzxml(&scans, FLAT)).unwrap();
+    let with_empty_tag = |k: usize| {
+        let at = whole.match_indices("<peaks ").nth(k).unwrap().0;
+        let end = at + whole[at..].find("</peaks>").unwrap() + "</peaks>".len();
+        let tag = "<peaks xsi:nil=\"true\" compressionType=\"zlib\" compressedLen=\"0\" precision=\"64\" byteOrder=\"network\" contentType=\"m/z-int\" />";
+        format!("{}{tag}{}", &whole[..at], &whole[end..]).into_bytes()
+    };
+    let mut l = open_mzxml(with_empty_tag(2));
+    assert_eq!(l.scan(0, 2).unwrap().mz.len(), 0);
+    assert!(!l.losses(0).unwrap().partial());
+    assert!(open_mzxml(with_empty_tag(1)).scan(0, 1).is_err());
+}
+
 #[test]
 fn deep_nesting_is_a_keyed_error() {
     let mut b = String::from(HEADER);
