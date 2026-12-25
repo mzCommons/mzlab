@@ -79,6 +79,7 @@
   },
   "ISTD-FILLED": {
     "branch": "claude/istd-filled",
+    "checkout": "73138d0a05bf473889230b0a62acf1ad",
     "created": 1798197255,
     "expires": 1798204455,
     "lease": 7200,
