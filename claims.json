@@ -60,6 +60,7 @@
   },
   "DRAW-FAILED-START-ONCE": {
     "branch": "claude/draw-failed-start-once",
+    "checkout": "a5e8b522b47441639198d3a51ac7adb3",
     "created": 1798162899,
     "expires": 1798177299,
     "lease": 14400,
