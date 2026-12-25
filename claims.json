@@ -38,5 +38,17 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1798190067
+  },
+  "REF-INTENSITY-NONFINITE": {
+    "branch": "claude/ref-nonfinite",
+    "created": 1798190307,
+    "expires": 1798219107,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_riferimento_esterno.py",
+      "tools/external_reference.py"
+    ],
+    "seen": 1798190307
   }
 }
