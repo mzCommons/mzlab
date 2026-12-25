@@ -21,22 +21,5 @@
       "docs/agenti/measurements-rust.md"
     ],
     "seen": 1798157483
-  },
-  "TP-FORMULA-GROUP": {
-    "branch": "claude/flow-tp-group",
-    "checkout": "710fb81eeff04b6db943fbe870af0770",
-    "created": 1798156209,
-    "expires": 1798170609,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/tp/mod.rs",
-      "crates/mzlab-feat/src/tp/table.rs",
-      "crates/mzlab-feat/src/tp/table_groups.rs",
-      "crates/mzlab-feat/src/tp/table_groups_tests.rs",
-      "docs/agenti/mzfeat-tp.md",
-      "docs/schemi/tptab-1.json"
-    ],
-    "seen": 1798156209
   }
 }
