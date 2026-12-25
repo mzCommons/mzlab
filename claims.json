@@ -1,4 +1,25 @@
 {
+  "CENTROID-HR-UNIT": {
+    "branch": "claude/centroid-heights-17981635388405",
+    "created": 1798172238,
+    "expires": 1798186638,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/features_note_levels_tests.rs",
+      "crates/mzlab-core/src/centroids/emit.rs",
+      "crates/mzlab-core/src/centroids/mod.rs",
+      "crates/mzlab-core/src/centroids/params.rs",
+      "crates/mzlab-core/src/centroids/tests_height.rs",
+      "crates/mzlab-core/src/centroids/tests_step.rs",
+      "crates/mzlab-core/tests/wiff_same_mzml.rs",
+      "crates/mzlab-ops/src/run/feat/lr_note.rs",
+      "docs/agenti/cli-passi-centroid.md",
+      "tools/centroids_core.py",
+      "tools/centroids_reference.py"
+    ],
+    "seen": 1798172238
+  },
   "CSV-SPREADSHEET-FORMS": {
     "branch": "claude/csv-spreadsheet-tables",
     "checkout": "ea0acf1225894d17a784f8c187dacf57",
