@@ -1,1 +1,19 @@
-{}
+{
+  "CHANNELS-BUILT-ONCE": {
+    "branch": "claude/hash-read-ahead",
+    "created": 1798180157,
+    "expires": 1798194557,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/channels/routes.rs",
+      "crates/mzlab-core/src/channels/tests_routes.rs",
+      "crates/mzlab-core/src/iteminfo.rs",
+      "crates/mzlab-core/src/mzmlhead.rs",
+      "docs/agenti/native-reading.md",
+      "mzlab/web/impronta-worker.js",
+      "tests_e2e/e2e_impronta_file.py"
+    ],
+    "seen": 1798180157
+  }
+}
