@@ -220,7 +220,7 @@ fn tune(text: &str, origin: &str, out: &mut Vec<Item>) {
 pub fn collect(files: &[(&str, &[u8])]) -> Vec<Item> {
     let mut out = Vec::new();
     for (name, bytes) in files {
-        let lower = name.to_lowercase();
+        let lower = name.to_ascii_lowercase();
         let before = out.len();
         if lower.ends_with(".xml") {
             if let Some(t) = tree(&text_of(bytes)) {

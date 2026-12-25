@@ -28,4 +28,6 @@ case " $* " in *" -p mzlab-chem-wasm "*|*" -p mzlab-flowplan-wasm "*|*" -p mzlab
 # "s" for modules that were over their cap: Thermo (section 17), `lettori-agilent` (20), `lettori-waters`, `formula`, `hr` and `mobility` (21); 3 to 8 % smaller. "z" saves more but the
 # method of a Thermo file and the formulas take 40 % longer. Not `lettori-sciex`: its scans take 87 % longer. The space after a feature ends its name.
 case " $* " in *" -p mzlab-lettori-wasm "*"--features thermo"*|*" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features waters "*|*" -p mzlab-feat-wasm "*"--features flow_formula "*|*" -p mzlab-feat-wasm "*"--features detect,proofs,"*|*" -p mzlab-mobility-wasm "*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
+# `lettori-agilent` reads only small metadata texts with quick-xml: "s" makes it smaller than "z" (wasm-caps-log.md).
+case " $* " in *" -p mzlab-lettori-wasm "*"--features agilent"*) set -- --config 'profile.release.package.quick-xml.opt-level="s"' "$@" ;; esac
 RUSTC_BOOTSTRAP=1 exec cargo --config 'target.wasm32-unknown-unknown.rustflags=["-Zlocation-detail=none"]' "$@"
