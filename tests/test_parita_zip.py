@@ -1,4 +1,4 @@
-"""file unzip answers the same on the site's .wasm (mzlab-zip-wasm, through Node) and in the app (mzlab-cli): the same unzip-run/1 document and the same files byte for byte,
+"""file unzip answers the same on the site's .wasm (mzlab-pack-wasm, through Node) and in the app (mzlab-cli): the same unzip-run/1 document and the same files byte for byte,
 on synthetic archives made with Python's zipfile: stored and deflate entries, a .d folder kept together, loose files, a zip with only text, a zip bomb, a bad CRC, an unsafe name.
 Skipped without cargo, wasm-bindgen or node."""
 import json
@@ -36,8 +36,8 @@ def cli(*a, code=0):
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
     out = tmp_path_factory.mktemp("pkg")
-    build("--target", "wasm32-unknown-unknown", "-p", "mzlab-zip-wasm")
-    subprocess.run(["wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), str(ROOT / "target/wasm32-unknown-unknown/release/mzlab_zip_wasm.wasm")], check=True, capture_output=True)
+    build("--target", "wasm32-unknown-unknown", "-p", "mzlab-pack-wasm")
+    subprocess.run(["wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), str(ROOT / "target/wasm32-unknown-unknown/release/mzlab_pack_wasm.wasm")], check=True, capture_output=True)
     build("-p", "mzlab-cli")
     return out
 

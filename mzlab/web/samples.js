@@ -50,7 +50,8 @@ function sampleEditTargets(open, entries) {
 // saved entries already named in a notice: a file that comes back later does not repeat it
 const samplesTold = new WeakSet();
 /** The saved entry of each open file, by the rule of the engine (samples/relink.rs): the content first (the same name preferred among copies), then the name, only when it is
- *  unique and one side has no SHA-256. Two known hashes that differ are a replaced file. The parts of a file ("x.mzML#MS1") have its hash: the part counts too.
+ *  unique and one side has no SHA-256. Two known hashes that differ are a replaced file, but for a maker's file in a work of 1.2
+ *  (`oldId`): that version hashed what it had converted or the folder as the disk listed it, so its hash cannot be made again, and the name decides as it did there. The parts of a file ("x.mzML#MS1") have its hash: the part counts too.
  * @param {any[]} open @param {any[]} saved @returns {{ pairs: Map<any, any>, refused: any[] }} */
 function matchSavedSamples(open, saved) {
   const hash = (/** @type {any} */ f) => String(f.sha256 || "").toLowerCase();
@@ -68,9 +69,10 @@ function matchSavedSamples(open, saved) {
   for (const f of free()) take(f, by.get(same(f))?.find((/** @type {any} */ e) => left.has(e)));
   by = group(named);
   const twins = new Map(); for (const f of free()) twins.set(f.file, (twins.get(f.file) || 0) + 1);
+  const maker = (/** @type {any} */ f) => !!(/** @type {any} */ (globalThis).MZLAB_LR?.sourceOf?.(f.file));
   for (const f of free()) {
     const rows = by.get(f.file);
-    if (rows?.length === 1 && twins.get(f.file) === 1 && !(hash(f) && hash(rows[0]))) take(f, rows[0]);
+    if (rows?.length === 1 && twins.get(f.file) === 1 && (!(hash(f) && hash(rows[0])) || rows[0].oldId && maker(f))) take(f, rows[0]);
   }
   // left without its file although the name is open: the name belongs to another content, or to two files
   const names = new Set(open.map(named));
@@ -93,13 +95,14 @@ function savedRow(row, x) {
 /** Role, subtype, confirmation and the fields the table does not edit; a file the engine opened as a new one (its name was another) also takes type, time and
  *  concentration, and the engine is told. Returns the entries that found their file. @param {any[]} open @param {any[]} saved @returns {Set<any>} */
 function restoreSamples(open, saved) {
-  const { pairs, refused } = matchSavedSamples(open, saved), moved = [];
+  const { pairs, refused } = matchSavedSamples(open, saved), moved = [], rowOf = (/** @type {any} */ f) => typeof ST === "undefined" ? null : ST.files.find((/** @type {any} */ r) => r.name === f.file.split("#")[0]);
+  const chosen = new Set([...pairs.keys()].map(rowOf).filter(r => r?.ed));      // the person chose in the loading table before the file opened
   for (const [f, e] of pairs) {
-    const x = SAMPLES_DOC.fields(e), row = typeof ST === "undefined" ? null : ST.files.find((/** @type {any} */ r) => r.name === f.file.split("#")[0]);
-    if (row?.ed) continue;      // the person chose in the loading table before the file opened
+    const x = SAMPLES_DOC.fields(e), row = rowOf(f);
+    if (chosen.has(row)) continue;
     const stale = f.type !== x.type || (f.conc ?? null) !== x.conc || (f.time ?? null) !== x.time;
     if (row) savedRow(row, x);
-    f.role = x.role; f.time = x.time; f.tconf = x.tconf; f.cx = x.cx; if (x.rep) f.rep = x.rep;
+    f.role = x.role; f.time = x.time; f.tconf = x.tconf; f.cx = x.cx; f.oldId = e.oldId && f.sha256 === e.sha256 ? 1 : undefined; if (x.rep) f.rep = x.rep;
     if (stale) { f.type = x.type; f.conc = x.conc; f.cunit = x.cunit; f.rep = x.rep; moved.push(f); }
   }
   if (moved.length) sendSamples(moved);
@@ -157,7 +160,7 @@ const SAMPLES = (() => {
     return { rows, cols: head, warnings: warn };
   }
   // name of a file without folder and extension, lower case: how the table and the files are matched
-  const baseName = n => (String(n || "").split(/[\\/]/).pop() || "").replace(/#.*$/, "").replace(/\.(mzml|mzxml|raw|wiff|d|dam)$/i, "").toLowerCase();
+  const baseName = runLabel;
   // replicate group of a file: the one typed, else files of the same type, time and concentration (a file with neither is alone)
   function repKey(f, role) {
     if (f.rep) return String(f.rep);
@@ -286,7 +289,7 @@ const SAMPLES = (() => {
   /** the fields of the entries of NB.session set on the files just built (first loading); returns the entries that found their file */
   const restore = list => restoreSamples(files(), Array.isArray(list) ? list : []);
   /** what a file keeps when the list is rebuilt (a file added later) */
-  const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx, ugrp: old.ugrp, place: old.place, ...(old.colorSet ? { color: old.color, colorSet: true } : {}) } : {});
+  const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx, oldId: old.oldId, ugrp: old.ugrp, place: old.place, ...(old.colorSet ? { color: old.color, colorSet: true } : {}) } : {});
 
   return { TYPES, COLS, KIND, toTsv, parseTsv, baseName, repKey, groups, timeFrac, files, roleOf, kindOf, roleName, repOf, rows, apply, importTsv, gradientLegend, selVal, shownRep, exportState, importState, docNow, importDoc, restore, keep };
 })();

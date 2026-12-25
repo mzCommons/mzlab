@@ -3,6 +3,7 @@
 //! (from 0). Which scans belong to each period is in the sample, not here (`wiff::periods`; docs/agenti/wiff.md, "Periods").
 use crate::ole::Ole;
 
+#[inline(never)]
 fn has_header(ole: &Ole, base: &str, period: usize, experiment: usize) -> bool {
     ole.has(&format!(
         "{base}DeviceMethod0/Period{period}/Experiment{experiment}/ExperimentHeader"
@@ -24,6 +25,7 @@ pub(crate) fn place(ole: &Ole, base: &str, i: usize) -> (usize, usize) {
 }
 
 /// The folder of the experiment `i` of the method, with the `/` at its end.
+#[inline(never)]
 pub(crate) fn folder(ole: &Ole, base: &str, i: usize) -> String {
     let (period, experiment) = place(ole, base, i);
     format!("{base}DeviceMethod0/Period{period}/Experiment{experiment}/")

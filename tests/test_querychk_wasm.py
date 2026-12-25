@@ -1,4 +1,4 @@
-"""The formulas of library query checks in the site: the lazy .wasm `querychk` (crates/mzlab-querychk-wasm, `query_checks`, the call rust-querychk.js makes for
+"""The formulas of library query checks in the site: the lazy .wasm `querychk` (crates/mzlab-spectrum-wasm, `query_checks`, the call rust-querychk.js makes for
 `api/querychk`) answers tests/dati/query_checks.json byte for byte, the file that the app and the core are held to (crates/mzlab-desktop/tests/parity_querychk.rs)
 and that `mzlab-cli ms2 checks --request` reproduces. The wasm leg must fail, not skip, in CI when its tools are missing (the canary below)."""
 import json
@@ -16,7 +16,7 @@ FIXTURE = ROOT / "tests" / "dati" / "query_checks.json"
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
     d = tmp_path_factory.mktemp("querychk")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-querychk-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-spectrum-wasm")))
     return d / "pkg"
 
 

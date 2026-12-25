@@ -44,6 +44,7 @@ fn base_window(app: &App) -> WebviewWindowBuilder<'_, tauri::Wry, App> {
         None => win,
     };
     win.title("mzlab")
+        .initialization_script(include_str!("../shim/start-again.js"))
         .on_navigation(|url| leave(url.as_str()))
         .on_new_window(|url, _features| {
             leave(url.as_str());
@@ -112,6 +113,11 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     }
     win = win.on_web_resource_request(move |request, response| {
         let path = request.uri().path();
+        if smoke::lose(path) {
+            *response.status_mut() = StatusCode::INTERNAL_SERVER_ERROR;
+            *response.body_mut() = Cow::Borrowed(b"");
+            return;
+        }
         if let Some(csp) = update::frame_csp(path) {
             if let Ok(v) = header::HeaderValue::from_str(csp) {
                 response

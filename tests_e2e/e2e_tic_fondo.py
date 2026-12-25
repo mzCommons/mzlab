@@ -1,6 +1,6 @@
 # covers: mzlab/web/tic-fondo-ui.js, mzlab/web/rust-ticfondo.js
 """The TIC without the chemical background (api/tic_background, docs/agenti/tic-background.md) on the built site: the module `ticfondo`
-(crates/mzlab-ticfondo-wasm) is fetched on the first request, never at start-up; the answer finds the six background lines of the synthetic run
+(crates/mzlab-raw-wasm) is fetched on the first request, never at start-up; the answer finds the six background lines of the synthetic run
 (tools/tic_fondo_sintetico.py) and equals `mzlab-cli trace background` byte for byte, alone and with a blank sample (mode=blank).
 The button of the TIC/BPC panel (tic-fondo-ui.js): one click draws the cleaned trace (the same bytes as the CLI), a second the raw one; right click
 or ↓ opens the options (no text on screen), a blank sample there gives the CLI answer with --blank, Esc closes them, the ions table opens. Needs the built site (tools/prepara_sito.py) and cargo. Run from the repo root."""
@@ -23,7 +23,7 @@ try:
         asked = []
         pg.on("request", lambda q: asked.append(q.url))
         pg.wait_for_selector("#drop", timeout=120000)
-        mod = lambda: [u for u in asked if "/wasm-feat/ticfondo/" in u and u.endswith("_bg.wasm")]
+        mod = lambda: [u for u in asked if "/wasm-feat/raw/" in u and u.endswith("_bg.wasm")]
         pg.set_input_files("#pick", [str(RUN), str(BLANK)])
         pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 2", timeout=120000)
         pg.click("#opbtn")

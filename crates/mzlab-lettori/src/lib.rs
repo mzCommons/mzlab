@@ -47,6 +47,8 @@ pub mod open;
 ))]
 pub mod order;
 pub mod pair;
+#[cfg(feature = "tutte")]
+mod renamed;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
 pub mod shimadzu;
 pub mod srm;
@@ -251,7 +253,12 @@ fn open_as(
         .unwrap_or_default();
     let bytes = fs.members.iter().map(|m| m.dim).sum();
     let copied = textcopy::undo(&mut fs);
-    let Some(v) = riconosci(&mut fs) else {
+    #[cfg(feature = "tutte")]
+    let known = riconosci(&mut fs).or_else(|| renamed::by_content(&mut fs));
+    // the page looks at the content itself, before it chooses the module (`upload-helpers.js`)
+    #[cfg(not(feature = "tutte"))]
+    let known = riconosci(&mut fs);
+    let Some(v) = known else {
         return Err(refusal(&mut fs, name));
     };
     // only a build with the SCIEX reader names it: the other families must not pull it in
@@ -319,7 +326,7 @@ fn open_kind(head: &[u8]) -> Option<&'static str> {
 }
 
 /// Why no reader takes `fs`: a member named like a format of the registry that is empty (`err.file.empty`), or whose start is not that of its format
-/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is a whole mzML, mzXML or CDF); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
+/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is an mzML, mzXML or CDF this build does not read); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
 fn refusal(fs: &mut FileSet, name: String) -> Error {
     let short = |n: &str| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string();
     for i in 0..fs.members.len() {

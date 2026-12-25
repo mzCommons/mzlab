@@ -1,9 +1,9 @@
 uscita = "wasm-feat/attributio-all"
 pacchetto = "mzlab-attributio-wasm"
 feature = "all"
-chiavi = { attributio = 23, attributio_rev = 24, attributio_export = 25, attributio_ms2 = 26 }
+chiavi = { attributio = 23, attributio_rev = 24, attributio_export = 25, attributio_ms2 = 26, normative = 21 }
 wasm_opt = "@motore"
 parte = "b"
-tetto = 1536000
-misura = 1523881
-nota = "table, review (Banco 2b), exports and MS2 engine in ONE .wasm; measured 1395661 (+10 %); the only cap of the group; 1,523,881 B, cap unchanged, on 23 Dec 2026 with `flow_screen_suspects` (WASM-TABLE-ROOM): formula maps filled by `explain::gather`, each `collect` held its own copy of the sort (-27.6 kB)"
+tetto = 1622016
+misura = 1539818
+nota = "table, review (Banco 2b), exports and MS2 engine in ONE .wasm; measured 1395661 (+10 %); the only cap of the group; 1,523,881 B, cap unchanged, on 23 Dec 2026 with `flow_screen_suspects` (WASM-TABLE-ROOM): formula maps filled by `explain::gather`, each `collect` held its own copy of the sort (-27.6 kB); WASM-JOIN-2: with `normative` (1,489,092 and 202,682 B apart), 1,539,818 B, cap 1,536,000 -> 1,622,016 (x 1.05, 4 KiB)"

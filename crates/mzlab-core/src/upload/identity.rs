@@ -20,15 +20,33 @@ const TIMS: [&str; 6] = [
 const BAF: [&str; 2] = ["analysis.baf", "calibrator.ami"];
 const YEP: [&str; 1] = ["analysis.yep"];
 
-/// What an Agilent run has beside the files of `AcqData` (`NEED` and `OTHER` of agilent-d.js).
-const AGILENT: [&str; 15] = [
+/// The files of an Agilent run the page sends under a spelling of its own, whatever the one on the disk (`NEED` of agilent-d.js): the spelling that puts
+/// them in order.
+const NAMED: [&str; 20] = [
+    "AcqData/MSScan.bin",
+    "AcqData/MSPeak.bin",
+    "AcqData/MSScan.xsd",
+    "AcqData/MSTS.xml",
+    "AcqData/Devices.xml",
+    "AcqData/Contents.xml",
+    "AcqData/MSTree2.bin",
     "acqmeth.txt",
     "data.ms",
-    "datasim.ms",
-    "msd1.ms",
-    "msd2.ms",
-    "msd3.ms",
-    "msd4.ms",
+    "dataSim.ms",
+    "MSD1.MS",
+    "MSD2.MS",
+    "MSD3.MS",
+    "MSD4.MS",
+    "AcqData/MSProfile.bin",
+    "AcqData/MSMassCal.bin",
+    "AcqData/DefaultMassCal.xml",
+    "AcqData/AcqMethod.xml",
+    "AcqData/sample_info.xml",
+    "AcqData/sequence.xml",
+];
+
+/// What else it has beside the files of `AcqData` (`OTHER` of agilent-d.js), in lower case.
+const BESIDE: [&str; 8] = [
     "acqdata-cumulativeaudittrail.xml",
     "checksum.xml",
     "gc.ini",
@@ -38,6 +56,11 @@ const AGILENT: [&str; 15] = [
     "acq.m/acq.ms",
     "msacqinf.reg",
 ];
+
+/// `path` (in lower case) as the page spells it.
+fn named(path: &str) -> Option<&'static str> {
+    NAMED.into_iter().find(|n| n.eq_ignore_ascii_case(path))
+}
 
 /// A member as a path inside its folder, in lower case; `None` for a file that is in no folder.
 fn inside(name: &str) -> Option<String> {
@@ -75,7 +98,8 @@ fn members_of(names: &[&str]) -> Vec<usize> {
         } else {
             let (dir, file) = p.rsplit_once('/').unwrap_or(("", p));
             dir == "acqdata"
-                || AGILENT.contains(&p)
+                || named(p).is_some()
+                || BESIDE.contains(&p)
                 || (dir.is_empty() && (file.ends_with(".uv") || file.ends_with(".ch")))
         }
     };
@@ -85,7 +109,10 @@ fn members_of(names: &[&str]) -> Vec<usize> {
     }
     // a Bruker run in the order of its list, any other folder walked name by name: the orders the app has always had
     let place = |i: usize| bruker.and_then(|run| run.iter().position(|n| *n == paths[i]));
-    let parts = |i: usize| names[i].split(['/', '\\']);
+    let agilent = top.ends_with(".d") && bruker.is_none();
+    let own = |i: usize| names[i].split_once(['/', '\\']).map_or("", |(_, p)| p);
+    let spelt = |i: usize| named(&paths[i]).filter(|_| agilent).unwrap_or(own(i));
+    let parts = |i: usize| spelt(i).split(['/', '\\']);
     crate::sortc::slice_by(&mut kept, |&a, &b| {
         place(a).cmp(&place(b)).then(parts(a).cmp(parts(b)))
     });
@@ -104,21 +131,38 @@ fn digest<'a>(prints: impl Iterator<Item = (&'a str, &'a str)>, sample: u32) -> 
     (hex(&sha.finalize()), hex(&probe.finalize()))
 }
 
-/// `sha256` and `probe` of sample `sample` of a set: those of its member when it has one, otherwise `digest` of the members that make the run.
+/// `sha256` and `probe` of sample `sample` of a set: those of its member when one makes the run (`analysis.yep`: the page sends it alone, the CLI with
+/// the rest of the folder), otherwise `digest` of the members that make it.
 pub(super) fn set_print(members: &[Fingerprint], sample: u32) -> (String, String) {
-    if let [m] = members {
-        return (m.sha256.clone(), m.probe.clone());
-    }
     let names: Vec<&str> = members.iter().map(|m| m.name.as_str()).collect();
     let kept = members_of(&names);
+    if let [one] = kept[..] {
+        return (members[one].sha256.clone(), members[one].probe.clone());
+    }
     let prints = kept
         .iter()
         .map(|&i| (members[i].sha256.as_str(), members[i].probe.as_str()));
     digest(prints, sample)
 }
 
+/// Did the page of 1.2 send the member `name`? Of an Agilent run it left the small files beside `AcqData`, of a Bruker one the recalibration and the LC.
+fn sent_by_1_2(name: &str) -> bool {
+    let top = name.split(['/', '\\']).next().unwrap_or("");
+    let Some(p) = inside(name).filter(|_| top.to_lowercase().ends_with(".d")) else {
+        return true;
+    };
+    let agilent = ["acqmeth.txt", "data.ms", "datasim.ms", "msd1.ms"];
+    p.strip_prefix("acqdata/")
+        .is_some_and(|f| !f.contains('/') && !f.starts_with('.'))
+        || agilent.contains(&p.as_str())
+        || TIMS.contains(&p.as_str())
+        || p == BAF[0]
+        || p == YEP[0]
+}
+
 /// Is `sha256`, kept by a saved work, the file whose index has this `source`? The one it records, or the one its members give now or gave up to 1.2,
-/// when they counted in the order they came: a work saved in the app is then known by the site, and one saved before by a new index.
+/// when they counted in the order they came and the page sent fewer of them: a work saved in the app is then known by the site, and one saved before by
+/// a new index.
 pub fn is_same(source: &Value, sha256: &str) -> bool {
     let text = |v: &'_ Value, k: &str| v.get(k).and_then(Value::str).map(String::from);
     if sha256.is_empty() || text(source, "sha256").as_deref() == Some(sha256) {
@@ -141,9 +185,16 @@ pub fn is_same(source: &Value, sha256: &str) -> bool {
             })
         })
         .collect();
-    let Some(read) = read else { return false };
-    let came = read.iter().map(|m| (m.sha256.as_str(), ""));
-    set_print(&read, id as u32).0 == sha256 || digest(came, id as u32).0 == sha256
+    let Some(mut read) = read else { return false };
+    let known = |m: &[Fingerprint]| {
+        let came = m.iter().map(|m| (m.sha256.as_str(), ""));
+        set_print(m, id as u32).0 == sha256 || digest(came, id as u32).0 == sha256
+    };
+    if known(&read) {
+        return true;
+    }
+    read.retain(|m| sent_by_1_2(&m.name));
+    !read.is_empty() && known(&read)
 }
 
 #[cfg(test)]

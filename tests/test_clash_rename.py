@@ -17,7 +17,7 @@ def run_node(code: str):
     global.window = {{}};
     global.ST = {{ files: [{{ name: 'Q.mzML' }}, {{ name: 'q_2.mzML' }}] }};
     const f = (n, extra) => Object.assign(new File([], n, {{}}), extra || {{}});
-    eval(fs.readFileSync({src}, 'utf8') + '; global.clashRename = clashRename; global.dropDups = dropDups; global.givenRows = givenRows;');
+    eval(fs.readFileSync({src}, 'utf8') + '; global.clashRename = clashRename; global.dropDups = dropDups; global.givenRows = givenRows; global.openFormats = openFormats;');
     {code}
     """
     r = subprocess.run(["node", "-e", prog], capture_output=True, text=True, encoding="utf-8")
@@ -91,3 +91,14 @@ def test_a_renamed_file_of_the_desktop_app_keeps_its_number_and_its_size():
       const [b] = clashRename([a], { notes: [] });
       console.log(JSON.stringify([b.name, b.type, b.size]));""")
     assert got == ["Q_3.mzML", "mzlab/7", 4096]
+
+
+def test_an_open_format_under_the_name_of_a_vendor_takes_the_name_of_what_it_holds():
+    """The CLI and the app read such a file by its content (`renamed.rs` of mzlab-lettori, tests/text_copy.rs): the same new name, so the same mzML."""
+    got = run_node("""
+      const g = (n, t) => new File([t], n);
+      openFormats([g('a.raw', '<?xml version="1.0"?>\\n<mzXML>'), g('b.lcd', '<indexedmzML>'), g('c.raw', 'CDF\\x01'), g('d', '<mzML>'), g('e.nc', 'CDF\\x02'),
+        g('f.mzXML', '<mzXML>'), g('g.raw', 'Finnigan'), g('h.cdf', '<mzXML>'), g('i.mzML', '<mzXML>'), g('j.k.d', 'CDF\\x02')]).then(out =>
+        console.log(JSON.stringify(out.map(x => [x.name, x.mzlabFrom || '']))));""")
+    assert got == [["a.mzXML", "a.raw"], ["b.mzML", "b.lcd"], ["c.CDF", "c.raw"], ["d.mzML", "d"], ["e.nc", ""],
+                   ["f.mzXML", ""], ["g.raw", ""], ["h.mzXML", "h.cdf"], ["i.mzML", ""], ["j.k.CDF", "j.k.d"]]

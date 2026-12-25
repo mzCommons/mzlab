@@ -137,6 +137,17 @@ try:
                 }
             }""")
         step("late trace bodies cannot overwrite a newer table or revive deleted windows", late_body)
+        def places():
+            # The list changes place while one file is hidden: its rows are measured again on the same trace, not on the provisional TIC of the loading.
+            pg.evaluate("setVisOf(E.files, true)"); ready(pg); wait_for_js(pg, f"{TP}._a.sr.length === 2")
+            pg.evaluate(f"(()=>{{const p={TP};E.panels.forEach(q=>{{q.ints=[]}});setActive(p);p._a.sr.forEach(s=>{{const k=s.y.indexOf(Math.max(...s.y));addInt(p,s,s.x[k]-.4,s.x[k]+.4,true,true);addInt(p,s,3,4,true,true)}})}})()"); ready(pg)
+            ROWS = """async () => { for (let i = 0; i < 40 && await MANTR.sync() !== false; i++); const [h, ...b] = MANINT.rows(MANTR.csv()), c = ['file', 'start_min', 'end_min', 'area', 'height', 'snr'].map(n => h.indexOf(n));
+              return [b.map(r => c.map(i => r[i]).join(' ')).sort(), E.panels.flatMap(p => p.ints.map(i => [i.file, i.a, i.b, i.area, i.height].join(' '))).sort()]; }"""
+            want = pg.evaluate(ROWS); assert len(want[0]) == 4 and len(want[1]) == 4, want
+            pg.evaluate("soloFile(E.files[0])"); ready(pg); assert pg.evaluate(ROWS) == want, "one file shown"
+            pg.evaluate("reorderFiles(1, 0, true)"); ready(pg); got = pg.evaluate(ROWS); assert got == want, (want, got)
+            pg.evaluate("setVisOf(E.files, true)"); ready(pg); got = pg.evaluate(ROWS); assert got == want, (want, got)
+        step("the areas stay the same when the files change place", places)
         bad = [e for e in errs if e[0] in ("pageerror", "console.error")]
         step("no page errors", lambda: (_ for _ in ()).throw(AssertionError(bad[:3])) if bad else None)
 finally:

@@ -51,7 +51,7 @@ const I18N = {fix: (v, n) => (+v).toFixed(n), t: (k, v = {}) => [k, ...Object.va
 const HR = {prof: () => ({dec: 2})}, noExt = x => x.replace(/\.raw$/, ""), fileBase = x => x.split("#")[0];
 const nearIdx = (a, v) => a.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(a[b] - v) ? i : b), 0);
 const CONVROWS = {rows: [], rank: n => CONVROWS.rows.findIndex(r => r.name === n)}, OPENNOW = {busy: () => 1}, UPBUSY = 1;
-const FILEIDX = {forget: nop}, FRAME = {next: f => f()}, pnlGap = () => 6, hostWidth = () => 640;
+const FILEMEM = {forget: nop}, FRAME = {next: f => f()}, pnlGap = () => 6, hostWidth = () => 640;
 const syncWork = nop, fitWidth = nop, relayout = nop, fitHost = nop, apply = nop, ctl = nop, uiSave = nop, stackAfter = nop;
 const draw = p => { drawn.push(p.id); }, tabFiles = t => E.files.filter(f => f.kind === t);
 window.ticSpecHeights = trio => trio ? [100, 110] : [120, 140];

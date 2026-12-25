@@ -65,6 +65,7 @@ impl V {
 }
 
 /// An object from `(name, value)` pairs, leaving out the absent ones and the empty lists/objects (an empty section does not exist).
+#[inline(never)]
 pub fn obj(items: Vec<(&'static str, Option<V>)>) -> Option<V> {
     let f: Vec<(&'static str, V)> = items
         .into_iter()
@@ -80,6 +81,7 @@ pub fn num(x: Option<f64>) -> Option<V> {
     x.filter(|v| v.is_finite()).map(V::Num)
 }
 
+#[inline(never)]
 pub fn text(t: &str) -> Option<V> {
     let t = t.trim();
     (!t.is_empty()).then(|| V::s(t))

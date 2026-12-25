@@ -3,7 +3,7 @@
 //! Every line of the text files goes to `fields` with the section it comes from; what the reader does not decode is named in `warnings`.
 
 use super::folder::{base, read_error};
-use super::inf::Entry;
+use super::inf::{Entry, Mode};
 use super::reader::{Fun, WatersReader};
 use mzlab_core::error::Result;
 use mzlab_core::method::{self, num, obj, sha1_hex, text, Source, SrcFile, V};
@@ -72,7 +72,7 @@ fn kind(f: &Fun) -> &'static str {
         "DAD"
     } else if f.f.riferimento() {
         "lock mass"
-    } else if f.livello == 2 && f.ext.rampa.is_some() {
+    } else if f.livello == 2 && f.ext.rampa.is_some() && f.ext.mode != Mode::Msms {
         "MSe"
     } else if f.livello == 2 {
         "MS2"

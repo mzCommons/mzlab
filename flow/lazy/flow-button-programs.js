@@ -47,7 +47,7 @@
   async function indexes(F, files) {
     const { files: all } = await F.batch.tables(), paths = [], away = [], stem = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
     for (const name of files) {
-      const idx = all.find((/** @type {any} */ f) => f.name === name + ".mzidx") || all.find((/** @type {any} */ f) => f.name === stem(name) + ".mzidx");
+      const own = F.inData(name), idx = all.find((/** @type {any} */ f) => f.name === own + ".mzidx") || all.find((/** @type {any} */ f) => f.name === stem(name) + ".mzidx");
       if (idx) paths.push(idx.path); else away.push(name);
     }
     return { paths, away };

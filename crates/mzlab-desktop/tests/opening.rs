@@ -76,6 +76,14 @@ fn pending_queue_keeps_order_and_is_emptied_once() {
     q.push(["/x/a.mzML".into()]);
     assert_eq!(q.take().len(), 2);
     assert!(q.take().is_empty());
+    // a page that did not finish its start gives back what it took, once, beside what came meanwhile
+    q.push(["/x/c.mzML".into()]);
+    q.put_back();
+    assert_eq!(q.len(), 3);
+    assert_eq!(q.take().len(), 3);
+    q.put_back();
+    q.put_back();
+    assert_eq!(q.take().len(), 3);
 }
 
 #[test]

@@ -121,8 +121,8 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
 
 /// The selected ion and isolation window of the TOF MS/MS experiments of method `m`. The header mass is not the isolated m/z of a SWATH window (its centre
 /// differs), so a SWATH method gives each experiment its own window, when it lists one for each of them. Otherwise a targeted method (MRM-HR) gives every
-/// experiment a mass of its own in the header, the selected ion as ProteoWizard states it; equal masses are a placeholder (IDA, DDA: the survey picks the
-/// precursor, `precursor_of`) and are left out.
+/// experiment its mass in the header, the selected ion as ProteoWizard states it, and may take one mass in several experiments; masses that are all equal are
+/// a placeholder (IDA, DDA: the survey picks the precursor, `precursor_of`) and are left out.
 fn tof_msms(ole: &Ole, m: u32, ex: &mut [Experiment]) {
     let which: Vec<usize> = (0..ex.len())
         .filter(|&i| {
@@ -143,7 +143,7 @@ fn tof_msms(ole: &Ole, m: u32, ex: &mut [Experiment]) {
         return;
     }
     let masses: Vec<Option<f64>> = which.iter().map(|&i| header_mass(ole, m, i)).collect();
-    if !masses.is_empty() && all_distinct(&masses) {
+    if targeted(&masses) {
         for (&i, &mass) in which.iter().zip(&masses) {
             if let Some(e) = ex.get_mut(i) {
                 e.precursor = mass;
@@ -152,13 +152,10 @@ fn tof_msms(ole: &Ole, m: u32, ex: &mut [Experiment]) {
     }
 }
 
-/// True when every experiment has a mass and no two are equal (a targeted method); equal masses are a placeholder.
-fn all_distinct(masses: &[Option<f64>]) -> bool {
+/// True when every experiment has a mass and they are not all equal, or there is one experiment (a targeted method); equal masses are a placeholder.
+fn targeted(masses: &[Option<f64>]) -> bool {
     masses.iter().all(Option::is_some)
-        && masses
-            .iter()
-            .enumerate()
-            .all(|(k, a)| masses.iter().skip(k + 1).all(|b| a != b))
+        && (masses.len() == 1 || masses.iter().any(|m| Some(m) != masses.first()))
 }
 
 /// The mass of the header of experiment `i` of method `m`, when it is a plausible m/z.
@@ -354,13 +351,16 @@ mod tests {
 
 #[cfg(test)]
 mod tof_mass_tests {
-    use super::all_distinct;
+    use super::targeted;
 
     #[test]
-    fn a_targeted_method_has_a_mass_for_each_experiment_and_a_placeholder_one_mass_for_all() {
-        assert!(all_distinct(&[Some(75.0), Some(76.0), Some(174.1)]));
-        assert!(!all_distinct(&[Some(829.5), Some(829.5), Some(829.5)]));
-        assert!(!all_distinct(&[Some(75.0), None]));
-        assert!(all_distinct(&[]));
+    fn a_targeted_method_has_its_masses_and_a_placeholder_one_mass_for_all() {
+        assert!(targeted(&[Some(75.0), Some(76.0), Some(174.1)]));
+        // one precursor in two experiments, for two product ranges
+        assert!(targeted(&[Some(75.0), Some(174.1), Some(75.0)]));
+        assert!(targeted(&[Some(75.0)]));
+        assert!(!targeted(&[Some(829.5), Some(829.5), Some(829.5)]));
+        assert!(!targeted(&[Some(75.0), None]));
+        assert!(!targeted(&[]));
     }
 }

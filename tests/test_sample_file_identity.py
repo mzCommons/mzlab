@@ -102,7 +102,7 @@ def test_saved_names_follow_content():
     const a = "a".repeat(64), b = "b".repeat(64), c = "c".repeat(64), X = "x.mzML", Y = "y.mzML";
     const book = (h1, h2) => ({
       session: [{file:X,sha256:h1,kind:"blank"},{file:Y,sha256:h2,kind:"qc"}], sampleEx: {[X]:{n:1},[Y]:{n:2}}, mappaPunti: {[X+"|"+Y+"|1"]:[{rt:1}]},
-      ui: { files:[{file:X,label:X,color:"#111111"},{file:Y,label:"why",color:"#222222"}], ref:{k:X}, rowOrder:[X,Y], hidden:[{k:Y}],
+      ui: { fileIds:1, files:[{file:X,label:X,color:"#111111"},{file:Y,label:"why",color:"#222222"}], ref:{k:X}, rowOrder:[X,Y], hidden:[{k:Y}],
         panels:[{k:X,ks:[Y,X],bg:Y,note:X,ints:[{key:"m|0|1",k:0}],away:[{file:X,k:0,int:{}}]}] } });
     const files = [{file:X,sha256:a},{file:Y,sha256:b}];
     global.NB = book(a, b); SAVEDNAMES.load(files); assert.deepEqual(NB, book(a, b));
@@ -120,6 +120,11 @@ def test_saved_names_follow_content():
     assert.equal(SAVEDNAMES.shown(Y), Y); assert.notEqual(SAVEDNAMES.shown(waits), waits);
     // its content comes back under another name
     SAVEDNAMES.load([...files,{file:"x_2.mzML",sha256:c}]); assert.equal(NB.ui.panels[0].k, "x_2.mzML"); assert.equal(NB.session[0].file, "x_2.mzML");
+    // a work of 1.2 (no `fileIds`): a maker's file goes by its name and gives the work the hash of now, an mzML with another content still waits
+    global.MZLAB_LR = {sourceOf: n => n === X ? "x.lcd" : ""}; global.NB = book(c, a); delete NB.ui.fileIds; NB.ui.panels[0].ints[0].source = c;
+    SAVEDNAMES.load([{file:X,sha256:b},{file:Y,sha256:"d".repeat(64)}]);
+    assert.deepEqual([NB.session[0].file,NB.session[0].sha256,NB.session[0].oldId,NB.ui.panels[0].k,NB.ui.panels[0].ints[0].source], [X,b,undefined,X,b]);
+    assert.ok(NB.session[1].file.startsWith(Y + "?") && NB.session[1].oldId === 1); delete global.MZLAB_LR;
     // one hash missing: the name, as before
     global.NB = book(undefined, b); SAVEDNAMES.load(files); assert.equal(NB.ui.panels[0].k, X);
     // a role typed in the loading table before the file opened wins over the saved one

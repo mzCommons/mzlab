@@ -132,8 +132,20 @@ impl ReadAt for Original {
     }
 }
 
+/// Does this build read one of `BINARY`? The SCIEX, Agilent and Waters modules of the site do not, and leave this code out.
+const READS_ONE: bool = cfg!(any(
+    feature = "thermo",
+    feature = "shimadzu",
+    feature = "uimf",
+    feature = "andi",
+    feature = "mzpeak"
+));
+
 /// Gives the members of `fs` that are copies in text mode their original bytes; the name of the first one, if any.
 pub fn undo(fs: &mut FileSet) -> Option<String> {
+    if !READS_ONE {
+        return None;
+    }
     let mut first = None;
     for i in 0..fs.members.len() {
         let n = fs.members[i].name.to_ascii_lowercase();

@@ -803,7 +803,8 @@ pub fn freq_to_mz(freq: f64, coefficients: &[f64]) -> f64 {
 /// the data stream. Peaks are stored as contiguous (f32 mz, f32 intensity) pairs at the
 /// end of each record, followed by `peak_count` flag bytes (1 byte per peak).
 ///
-/// `peak_count` is typically `data_size - 1`.
+/// The footer that follows the record states `peak_count` (`footer_count`); without one it is `data_size - 1`, one peak per product window. A window 1 m/z
+/// wide holds two peaks in some scans and none in others.
 pub fn read_flat_peaks<R: Read + Seek>(
     source: &mut R,
     data_addr: u64,
@@ -811,6 +812,11 @@ pub fn read_flat_peaks<R: Read + Seek>(
     data_size: u32,
 ) -> Result<Vec<Peak>> {
     if data_size <= 1 {
+        return Ok(Vec::new());
+    }
+
+    let data_size = footer_count(source, data_addr, cum_end)?.map_or(data_size, |n| n + 1);
+    if data_size == 1 {
         return Ok(Vec::new());
     }
 
@@ -856,6 +862,19 @@ pub fn read_flat_peaks<R: Read + Seek>(
         offset: data_addr.saturating_add(cum_end),
         needed: 0,
     })
+}
+
+/// The peaks of the flat record that ends at `end`, from the footer after it: the start of the record (u32 at byte 20, from `data_addr`) and the bytes of its
+/// `(m/z, intensity)` pairs (u32 at byte 48). `None` when the two do not fill the record, 9 bytes a peak.
+fn footer_count<R: Read + Seek>(source: &mut R, data_addr: u64, end: u64) -> Result<Option<u32>> {
+    source.seek(SeekFrom::Start(data_addr.saturating_add(end)))?;
+    let Ok(footer) = BinaryReader::new(source).read_bytes(52) else {
+        return Ok(None);
+    };
+    let (start, bytes) = (read_u32_le(&footer, 20)?, read_u32_le(&footer, 48)?);
+    let n = bytes / 8;
+    let whole = bytes % 8 == 0 && u64::from(start) + u64::from(n) * 9 == end;
+    Ok(whole.then_some(n))
 }
 
 /// Read a flat-peak scan in v66 (TSQ Quantiva / TSQ Altis) SRM format.
@@ -1407,6 +1426,30 @@ mod tests {
         assert_eq!(peaks[0].mz, 500.0);
         assert_eq!(peaks[0].abundance, 10.0);
         let _ = peak_start; // silence unused-var warning if layout changes
+    }
+
+    #[test]
+    fn read_flat_peaks_takes_the_count_of_the_footer() {
+        // three records of one product window: two peaks, none, one
+        let read = |peaks: &[(f32, f32)]| {
+            let mut b = vec![0u8; 12];
+            for v in peaks.iter().flat_map(|p| [p.0, p.1]) {
+                b.extend(v.to_le_bytes());
+            }
+            b.extend(vec![6u8; peaks.len()]);
+            let end = b.len() as u64;
+            let mut f = vec![0u8; 56];
+            f[20..24].copy_from_slice(&12u32.to_le_bytes());
+            f[48..52].copy_from_slice(&((peaks.len() * 8) as u32).to_le_bytes());
+            b.extend(f);
+            let got = read_flat_peaks(&mut Cursor::new(b), 0, end, 2).unwrap();
+            got.iter()
+                .map(|p| (p.mz as f32, p.abundance))
+                .collect::<Vec<_>>()
+        };
+        for peaks in [&[(99.625, 10.0), (100.25, 0.5)][..], &[], &[(99.75, 3.0)]] {
+            assert_eq!(read(peaks), peaks);
+        }
     }
 
     #[test]

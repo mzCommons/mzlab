@@ -199,7 +199,7 @@ async function render(/** @type {HTMLElement} */ b, /** @type {any} */ p, /** @t
   zoomBar(/** @type {HTMLElement} */ (b.querySelector("#ig-bar")), /** @type {HTMLElement} */ (b.querySelector("#ig-wrap")), () => drawBody(b, file, false));
   viewBar(/** @type {HTMLElement} */ (b.querySelector("#ig-bar2")), () => drawBody(b, file, false));
   wireStage(b, true);
-  if (G.j && G.k === file.k) { const msg = /** @type {HTMLElement} */ (b.querySelector("#ig-msg")); msg.innerHTML = summary() + warnLines(); drawBody(b, file, !!focusId); return; }
+  if (G.j && G.f === file) { const msg = /** @type {HTMLElement} */ (b.querySelector("#ig-msg")); msg.innerHTML = summary() + warnLines(); drawBody(b, file, !!focusId); return; }
   await run(b, file);
   void tok; void p;
 }
