@@ -1,4 +1,33 @@
 {
+  "EXAMPLES-TOUR": {
+    "branch": "claude/project-thread-h843es",
+    "created": 1798161429,
+    "expires": 1798168629,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-bar.md",
+      "docs/agenti/drawing.md",
+      "docs/agenti/index/tour.md",
+      "docs/agenti/tour.md",
+      "docs/manual/start/open.md",
+      "mzlab/web/app-examples.css",
+      "mzlab/web/help-about.js",
+      "mzlab/web/index.html",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/lang/en/tour.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/tour-dopo.js",
+      "mzlab/web/tour-draw.js",
+      "mzlab/web/tour-story.js",
+      "mzlab/web/tour.js",
+      "tests/test_perf_web10.py",
+      "tests/test_tour.py",
+      "tests_e2e/e2e_tour_story.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1798161429
+  },
   "FLOW-CANVAS-INVENTORY": {
     "branch": "claude/project-thread-i11c6q",
     "checkout": "d6f1706f165349ca9b3f631478add8d5",
