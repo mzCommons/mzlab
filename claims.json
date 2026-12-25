@@ -342,6 +342,7 @@
   },
   "RELEASE-BRANCH": {
     "branch": "claude/release-branch",
+    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
     "created": 1798191199,
     "expires": 1798198399,
     "lease": 7200,
