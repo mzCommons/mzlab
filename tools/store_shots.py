@@ -7,7 +7,7 @@
 
 The page (dist/), the shim and the native engine are the app's own, in Chromium with the stand-in of Tauri of the desktop tests. The three signs of the window
 buttons come from a font of Windows, so they are drawn here with the same shapes. PNG, 2880 x 1620: the Store wants at least 1366 x 768, at most 3840 x 2160.
-Take them again for every submission: the Store refuses pictures of another version. Texts and captions: docs/release/microsoft-store-listing.md.
+Take them again for every submission: the pictures must show the version that is sent. Texts and captions: docs/release/microsoft-store-listing.md.
 A picture that fails is reported and the others still run (exit 1 at the end).
 """
 from __future__ import annotations
