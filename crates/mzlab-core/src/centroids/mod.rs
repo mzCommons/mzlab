@@ -26,6 +26,8 @@ mod tests_fast;
 #[cfg(test)]
 mod tests_grid_sat;
 #[cfg(test)]
+mod tests_height;
+#[cfg(test)]
 mod tests_high;
 #[cfg(test)]
 mod tests_hr;
@@ -77,9 +79,9 @@ pub struct Params {
     pub w: f64,
     /// Threshold in sigma (Poisson Z in counts mode).
     pub k: f64,
-    /// Highest intensity of the file (saturation); 0 = not known.
+    /// Highest intensity of the scans of the estimate (saturation); 0 = not known. A scan may pass it: see `emit::ceiling`.
     pub vmax: f64,
-    /// The value written for a centroid: the area (counts, low resolution) or the height (high resolution).
+    /// The value written for a centroid: the area (counts, unit resolution with few points per peak) or the height (high resolution).
     pub area: bool,
     /// FWHM against m/z, `a * m^b`, measured on the isolated peaks of a high-resolution file (`None`: one width `w` for every m/z).
     pub wm: Option<(f64, f64)>,

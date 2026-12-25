@@ -6,6 +6,9 @@ use super::{smooth, Buf, Mode, Params};
 /// A width measured at the fallback on fewer peaks than this is checked against a search on the scale of the point spacing.
 const FEW_PEAKS: usize = 32;
 
+/// Continuous peaks wider than this (FWHM, Da) are of unit resolution.
+const UNIT_WIDTH: f64 = 0.25;
+
 /// The parameters and what they rest on.
 #[derive(Clone, Debug)]
 pub struct Estimate {
@@ -228,7 +231,7 @@ pub fn estimate(scans: &[(&[f64], &[f64])], fallback_w: f64) -> Estimate {
         let wanted = if widths.len() < 8 {
             8
         } else {
-            8 * widths.len()
+            4 * widths.len()
         };
         for points in [8.0, 24.0, 64.0] {
             let q = Params {
@@ -254,7 +257,9 @@ pub fn estimate(scans: &[(&[f64], &[f64])], fallback_w: f64) -> Estimate {
     if peaks > 0 {
         p.w = median_w(&widths).max(3.0 * step);
     }
-    p.area = !p.hr();
+    // narrow peaks give heights, never mind the points per FWHM: the files of a series fall on both sides of any limit on those, and an area is several
+    // times a height. At unit resolution the points still decide: the constant floors of its recipes are made for the values they give
+    p.area = mode == Mode::Counts || (p.w > UNIT_WIDTH && !p.hr());
     if peaks > 0 && p.hr() {
         p.wm = width_model(&widths);
     }

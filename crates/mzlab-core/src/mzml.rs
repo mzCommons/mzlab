@@ -76,6 +76,19 @@ pub(crate) fn mobility_of_array(acc: &str, unit: &str) -> Option<&'static str> {
 }
 
 impl Spectrum {
+    /// Drops the 64-bit intensities when the 32-bit ones hold every one of them. One rule for all the formats (`readers_finite`) and for what a module
+    /// of the site sends (`transport`), so the site, the app and the CLI write the same bytes.
+    pub fn narrow(&mut self) {
+        let same = |w: &Vec<f64>| {
+            let (n, m) = (w.len(), self.intensity.len());
+            let alike = |(&a, &b): (&f64, &f32)| a == f64::from(b) || (a.is_nan() && b.is_nan());
+            n == m && w.iter().zip(&self.intensity).all(alike)
+        };
+        if self.wide.as_ref().is_some_and(same) {
+            self.wide = None;
+        }
+    }
+
     /// Intensity of peak `i` as the file wrote it.
     pub fn intensity_f64(&self, i: usize) -> f64 {
         match &self.wide {

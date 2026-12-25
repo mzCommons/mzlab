@@ -48,11 +48,11 @@ def test_uncited_area_file_fails(tmp_path):
 
 def test_open_box_or_missing_checklist_fails(tmp_path):
     root = tree(tmp_path)
-    (root / "Cargo.toml").write_text('[workspace.package]\nversion = "1.3.0"\n')
-    (root / "docs/release/CHECKLIST-v1.3.0.md").write_text("- [x] a\n- [ ] b\n")
+    (root / "Cargo.toml").write_text('[workspace.package]\nversion = "9.3.0"\n')
+    (root / "docs/release/CHECKLIST-v9.3.0.md").write_text("- [x] a\n- [ ] b\n")
     rc, out = run(root)
-    assert rc == 1 and "CHECKLIST-v1.3.0.md:2" in out
-    (root / "docs/release/CHECKLIST-v1.3.0.md").unlink()
+    assert rc == 1 and "CHECKLIST-v9.3.0.md:2" in out
+    (root / "docs/release/CHECKLIST-v9.3.0.md").unlink()
     assert run(root)[0] == 1
 
 
@@ -112,9 +112,9 @@ def test_patch_release_needs_no_checklist(tmp_path):
 
 def test_minor_release_without_checklist_fails(tmp_path):
     root = tree(tmp_path)
-    (root / "Cargo.toml").write_text('[workspace.package]\nversion = "1.3.0"\n')
+    (root / "Cargo.toml").write_text('[workspace.package]\nversion = "9.3.0"\n')
     rc, out = run(root)
-    assert rc == 1 and "CHECKLIST-v1.3.0.md:1: missing" in out
+    assert rc == 1 and "CHECKLIST-v9.3.0.md:1: missing" in out
 
 
 def test_changelog_section_and_unreleased(tmp_path):

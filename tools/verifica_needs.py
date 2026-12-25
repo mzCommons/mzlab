@@ -145,6 +145,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_radicali": {"wasm"},
     "e2e_radicali_ms": {"wasm"},
     "e2e_raw_charge": {"sito"},
+    "e2e_raw_index_helpers": {"sito"},
     "e2e_raw_recovery": {"sito"},
     "e2e_raw_riaggiunto": {"sito"},
     "e2e_reactivity_worker": {"wasm"},  # the Fukui worker loads molkit and chem from static/wasm-feat, built only by the CI jobs

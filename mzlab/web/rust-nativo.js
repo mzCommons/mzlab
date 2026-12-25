@@ -67,7 +67,7 @@ function waitLate(/** @type {SharedArrayBuffer} */ sab) {
   return Atomics.load(i, 0) === 1 ? JSON.parse(new TextDecoder().decode(new Uint8Array(sab, 8, i[1]).slice())) : null;
 }
 
-export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void> }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array, share: () => number } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0) {
+export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void>, decoded: Function }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array, share: () => number } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0, /** @type {Promise<any> | undefined} */ helpers = undefined) {
   // fingerprints that come later (`late`) are not needed by the table: a word in place of the SHA-1, or the module would read the whole member to take it
   await ext.prepara(j.st.members.map(x => x.name), j.late ? j.st.members.map(x => ({ ...x, sha1: x.sha1 || "late" })) : j.st.members, j.st.mod);
   const sizes = j.files.map(f => f.size), all = sizes.reduce((a, b) => a + b, 0) || 1, high = sizes.map(() => 0);
@@ -88,6 +88,11 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
   // the members are read from their copies in OPFS through read-only handles (a Blob where there is none), closed when the build ends
   const fonti = await Promise.all(j.files.map((f, i) => openSource("files", j.st.members[i].store, f)));
   const rd = reader(j.files, (i, end) => { if (end > high[i]) high[i] = end; tell(false); }, fonti);
+  // the helpers of a big file (idxpool.js) order the rounds of the index; those of a single `.raw` decode its scans too, once the builder has its handles
+  const help = await helpers, one = help?.workers.length && !writeCen && j.files.length === 1 && /\.raw$/i.test(j.st.members[0].name);
+  // two of the cores hash the member meanwhile: the scans get the helpers left, never fewer than one
+  const runs = one ? (await import("./idx-scansioni.js")).ahead(help.workers.slice(0, Math.max(1, help.workers.length - 2)), { members: j.st.members, mod: j.st.mod, files: j.files, c: j.st.c }) : null;
+  if (runs) ext.decoded(runs);
   try {
     // Phase zero supplies a snapshot of the already open reader. Hold it until
     // scans begin: the page clears old previews on every "open" event.
@@ -97,6 +102,7 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
     const enter = (/** @type {number} */ p, /** @type {Float64Array} */ rt, /** @type {Float64Array} */ tic) => {
       if (p === 0) { if (!j.st.rt && rt && tic) trace = { rt, tic, y: tic }; return; }
       phase = PHASES[p] || phase; high.fill(0); from = done;
+      if (phase === "chrom") runs?.stop();      // the helpers go on to the rounds
       if (p === 2 && trace && !sent) {
         postMessage({ op: "progress", frac: base(), phase: SHOWN[phase], done: 0, total, early_tic: trace });
         sent = true;
@@ -112,9 +118,9 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
           trace = undefined;
           postMessage({ op: "progress", frac: Math.min(0.999, base() + w[phase] * within()), phase: SHOWN[phase], done: done - from, total, early_tic }, { transfer: [buf] });
         } else tell(false);
-      }, cap);
+      }, cap, help?.rounds);
     lostOf(fonti, j.st.members.map(x => x.name)); return stats;
-  } catch (e) { lostOf(fonti, j.st.members.map(x => x.name)); throw e; } finally { fonti.forEach(f => f.close()); }
+  } catch (e) { lostOf(fonti, j.st.members.map(x => x.name)); throw e; } finally { runs?.stop(); fonti.forEach(f => f.close()); }
 }
 /** the SRM traces of a sample (`srm::impacchetta` bytes; mzFinder integrates the MRM files from them, no mzML is written): `native_srm` gives the bytes once to its sink @param {Stub} st @param {(st: Stub) => Promise<Blob[]>} memberFiles @param {Function} native_srm @param {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void> }} ext */
 async function srmDi(st, memberFiles, native_srm, ext) {

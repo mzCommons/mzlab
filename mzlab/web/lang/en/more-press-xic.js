@@ -12,7 +12,6 @@ I18N.add("en", {
   "unit.t.d": "d",
   "unit.t.s": "s",
   "files.time.zero": "t0",
-  "files.time.title": "Time point: {t}",
   "unopen.known.no": "{n} {label} files: recognized, not supported yet",
   "unopen.known.no.one": "{label} file: recognized, not supported yet",
   "unopen.known.conv": "{n} {label} files: recognized, can't be opened in the browser: convert them to mzML",
