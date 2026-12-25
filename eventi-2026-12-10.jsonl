@@ -24609,3 +24609,5 @@
 {"v":1,"ts_utc":"2026-12-25T21:47:25Z","azione":"aperta","tipo":"pr","pr":8461,"sha":"105829501ede995853055c17802830506281c489"}
 {"v":1,"ts_utc":"2026-12-25T21:57:19Z","tipo":"conflitto","pr":8398,"sha":"12adccbeaed232793a70a84d0b6e0d5c9e6521b5","pr_unita":8457,"file_comuni":[],"n_file_comuni":0,"file_conflitto":["crates/mzlab-cli/src/raw_xic_direct.rs"]}
 {"v":1,"ts_utc":"2026-12-25T21:58:42Z","tipo":"coda","k":"2026-12-25T21:58:42Z","aperte":7,"indietro":0,"sporche":1,"verdi_in_attesa":1,"piu_vecchia_aperta_s":33086,"piu_vecchia_verde_s":1113}
+{"v":1,"ts_utc":"2026-12-25T21:57:22Z","tipo":"conflitto","pr":8398,"sha":"4a076d888aba538ca3fb897495f9c85e1f24e0af","pr_unita":8452,"file_comuni":[],"n_file_comuni":0,"file_conflitto":["crates/mzlab-cli/src/raw_xic_direct.rs"]}
+{"v":1,"ts_utc":"2026-12-25T21:58:47Z","tipo":"coda","k":"2026-12-25T21:58:47Z","aperte":7,"indietro":0,"sporche":1,"verdi_in_attesa":1,"piu_vecchia_aperta_s":33091,"piu_vecchia_verde_s":1118}
