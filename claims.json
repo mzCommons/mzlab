@@ -48,18 +48,5 @@
       "tools/moduli/hr.toml"
     ],
     "seen": 1798169116
-  },
-  "MAP-TWO-TABLES": {
-    "branch": "claude/map-points-two-maps",
-    "checkout": "794264912f3e451380f3bf4c04ab5266",
-    "created": 1798169170,
-    "expires": 1798197970,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/mappa-tabella.js",
-      "tests_e2e/e2e_map_two_tables.py"
-    ],
-    "seen": 1798169170
   }
 }
