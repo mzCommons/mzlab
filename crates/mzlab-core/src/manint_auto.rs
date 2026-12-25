@@ -130,6 +130,23 @@ struct Run<'a> {
     split: Vec<f64>,
 }
 
+impl Run<'_> {
+    /// The entry of the log: the apexes, and the times where the other files cut a peak.
+    fn log(&self) -> String {
+        let times = |v: &[f64]| (v.iter().map(f64::to_string).collect::<Vec<_>>()).join(",");
+        let peaks: Vec<f64> = (self.r.peaks.iter()).map(|p| self.tr.t[p.apex]).collect();
+        let cut = match self.split.len() {
+            0 => String::new(),
+            _ => format!(",\"split\":[{}]", times(&self.split)),
+        };
+        let (file, tr) = (self.file, self.tr.pos);
+        format!(
+            "{{\"file\":{file},\"tr\":{tr},\"peaks\":[{}]{cut}}}",
+            times(&peaks)
+        )
+    }
+}
+
 /// The files that hold one channel split two touching peaks at the same valley (`samevalley`): each peak is compared with the peak of every other file
 /// whose apex is the nearest to its own within `tol`, and cut where it goes past the common valley.
 fn same_split(runs: &mut [&mut Run], tol: f64) {
@@ -220,19 +237,9 @@ pub fn auto_text(files: &str, params: &str) -> Result<String> {
     }
     let mut found: Vec<Found> = Vec::new();
     let mut log: Vec<String> = Vec::new();
-    for Run { file, tr, r, split } in &runs {
-        let times = |v: &mut dyn Iterator<Item = f64>| {
-            v.map(|t| t.to_string()).collect::<Vec<_>>().join(",")
-        };
-        let cut = match split.len() {
-            0 => String::new(),
-            _ => format!(",\"split\":[{}]", times(&mut split.iter().copied())),
-        };
-        log.push(format!(
-            "{{\"file\":{file},\"tr\":{},\"peaks\":[{}]{cut}}}",
-            tr.pos,
-            times(&mut r.peaks.iter().map(|p| tr.t[p.apex]))
-        ));
+    for run in &runs {
+        log.push(run.log());
+        let Run { file, tr, r, .. } = run;
         let checks = gates.lr_checks(&tr.t, &tr.y, r);
         for (p, checks) in r.peaks.iter().zip(checks) {
             found.push(Found {
