@@ -75,6 +75,37 @@
     ],
     "seen": 1798194815
   },
+  "KINETIC-REF-LEVEL": {
+    "branch": "claude/kinetic-ref-level",
+    "created": 1798195372,
+    "expires": 1798202572,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/table_compare_cmd.rs",
+      "crates/mzlab-cli/src/table_compare_noise_tests.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/statcmp.rs",
+      "crates/mzlab-core/src/statcmp_detected_test.rs",
+      "crates/mzlab-core/src/statref.rs",
+      "crates/mzlab-feat/src/flow_compare.rs",
+      "crates/mzlab-feat/src/flow_kinetic_class.rs",
+      "crates/mzlab-feat/src/flow_pillars.rs",
+      "crates/mzlab-feat/src/flow_trend.rs",
+      "crates/mzlab-feat/src/flow_trend_json.rs",
+      "crates/mzlab-feat/tests/pillars.rs",
+      "docs/agenti/high-resolution-statistics.md",
+      "docs/schemi/compare-1.json",
+      "docs/schemi/kinetic-class-1.json",
+      "docs/schemi/trend-1.json",
+      "flow/lazy/flow-kinclass-card.js",
+      "mzlab/web/lang/contesto/errors-a-m.json",
+      "mzlab/web/lang/contesto/flow-card.json",
+      "mzlab/web/lang/en/errors-a-m.js",
+      "mzlab/web/lang/en/flow-card.js"
+    ],
+    "seen": 1798195372
+  },
   "LONG-SESSION-PANELS": {
     "branch": "claude/long-session-panels",
     "checkout": "53b89f26ac4543b19ceb1d7426a8e467",
