@@ -67,7 +67,7 @@ try:
             pg.locator(f"{HEAD} .tg-name").first.dblclick(); editing(); pg.keyboard.press("Control+a"); pg.keyboard.type("Kb"); pg.evaluate("renderFiles()"); pg.keyboard.type("d2"); pg.keyboard.press("Enter")
             pg.focus("#colsplus")      # the user moves on at once
             wait_for_js(pg, "ST.files.some(f => f.ugrp === 'Kbd2') && " + NAMES + "[0] === 'Kbd2'", 5000)
-            pg.wait_for_timeout(200); pg.evaluate("renderFiles()")
+            pg.evaluate("new Promise(ok => setTimeout(ok, 120))"); pg.evaluate("renderFiles()")      # a page timer set after the 80 ms one of the rename also ends after it
             assert pg.evaluate("document.activeElement.id") == "colsplus", pg.evaluate("document.activeElement.outerHTML.slice(0, 200)")
             pg.locator(f"{HEAD} .tg-name").first.focus(); pg.evaluate("renderFiles()"); assert pg.evaluate("document.activeElement.dataset.gn") == "Kbd2"
         step("a repaint of the table keeps the name being typed and the focus", redraw)
