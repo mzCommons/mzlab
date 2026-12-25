@@ -165,6 +165,7 @@ pub mod msnroute;
 pub mod msntree;
 pub mod filemethod;
 pub mod flexname;
+pub mod runname;
 pub mod methodcheck;
 pub mod methodinfo;
 pub mod namemz;

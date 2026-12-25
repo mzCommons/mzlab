@@ -4,31 +4,15 @@
 use super::json::bad;
 use crate::error::Result;
 use crate::json::{parse, write_value, Out, Value};
+pub(super) use crate::runname::stem;
 
 /// The name of a file without its folders (`/` or `\`).
 pub(super) fn base(path: &str) -> &str {
     path.rsplit(['/', '\\']).next().unwrap_or(path)
 }
 
-/// The extensions of the files a series is read from (raw, converted, indexed): `T5`, `T5.mzML` and `T5.mzML.mzidx` name one file.
-const EXT: [&str; 15] = [
-    "mzidx", "mzml", "mzxml", "mzdata", "mgf", "raw", "wiff", "wiff2", "d", "cdf", "dam", "gz",
-    "mzfeatf", "mzpeak", "uimf",
-];
-
-pub(super) fn stem(name: &str) -> &str {
-    let mut s = base(name);
-    while let Some((head, ext)) = s.rsplit_once('.') {
-        if head.is_empty() || !EXT.iter().any(|e| e.eq_ignore_ascii_case(ext)) {
-            break;
-        }
-        s = head;
-    }
-    s
-}
-
 /// Which sample (by index of `files`) each table name takes (`usize::MAX` = none) and which samples were taken: the exact names first, so that `S1` never
-/// takes the place of `S1.5`, then the names without the extensions of `EXT`.
+/// takes the place of `S1.5`, then the names without the extensions of `runname::EXT`.
 pub(super) fn pair(files: &[String], names: &[String]) -> (Vec<usize>, Vec<bool>) {
     let mut used = vec![false; files.len()];
     let mut pick = vec![usize::MAX; names.len()];
@@ -55,7 +39,7 @@ pub(super) fn pair(files: &[String], names: &[String]) -> (Vec<usize>, Vec<bool>
     (pick, used)
 }
 
-/// `text` with its files in the order of `names` (the files of the table, with or without folders and the extensions of `EXT`); the other fields are kept.
+/// `text` with its files in the order of `names` (the files of the table, with or without folders and the extensions of `runname::EXT`); the other fields are kept.
 /// The same text when the order is already that one, or when `names` is empty or has an empty name (a table that does not record its files).
 /// A name with no sample, or a sample naming no file of the table, is `error.badSamples` with the name in `file`.
 pub fn order_like(text: &str, names: &[String]) -> Result<String> {

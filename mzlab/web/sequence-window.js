@@ -11,7 +11,7 @@ const MAX_ROWS = 2000;
 const t = (/** @type {string} */ k, /** @type {any} */ p = {}) => I18N.t(k, p);
 const cell = (/** @type {any} */ v) => (v == null || v === "" ? "" : EH(String(v)));
 /** the name of a run without its folder and its extension, lower case: `C:\data\Std_1.raw` and `std_1` match */
-const stem = (/** @type {string} */ n) => String(n).split(/[\\/]/).pop().replace(/\.(raw|mzml|wiff|d)$/i, "").toLowerCase();
+const stem = runLabel;
 
 /** the bytes of a file as base64, in pieces (a long argument list breaks fromCharCode) */
 async function base64(/** @type {File} */ f) {

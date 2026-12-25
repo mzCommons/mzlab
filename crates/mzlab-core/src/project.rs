@@ -13,23 +13,18 @@ const STD_WORDS: [&str; 10] = [
     "taratura",
     "curva",
 ];
-const EXTS: [&str; 11] = [
-    ".mzml", ".mzxml", ".wiff", ".scan", ".raw", ".dam", ".d", ".cdf", ".xml", ".txt", ".csv",
-];
+/// Extensions of the other files a sample name is read from.
+const OTHER: [&str; 4] = [".scan", ".xml", ".txt", ".csv"];
 
 /// File name without a REAL extension: 'std_0.5ppm' keeps its decimals.
 fn stem(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
-    if let Some(i) = base.rfind('.')
-        && i > 0
-        && i + 1 < base.len()
-    {
-        let suf = base[i..].to_lowercase();
-        if EXTS.contains(&suf.as_str()) {
-            return base[..i].to_string();
-        }
+    let low = base.to_ascii_lowercase();
+    let other = OTHER.iter().find_map(|e| low.strip_suffix(e));
+    match other.filter(|head| !head.is_empty()) {
+        Some(head) => base[..head.len()].to_string(),
+        None => crate::runname::label(base).to_string(),
     }
-    base.to_string()
 }
 
 fn is_sep(c: char) -> bool {
