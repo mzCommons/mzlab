@@ -3,7 +3,8 @@
 // The story of the example files (chapter 5 of tour.js): one irradiation seen in Full Scan, identified by MS², quantified by MRM and confirmed at high resolution.
 // Each step opens the example group it talks about (DEMO_SETS, the same path as the example chips, each file once) and points at the control that shows it.
 // Texts: lang/en/tour.js, keys tour.<id>.title|text|try. Classic script, loaded on first use.
-const TOURSTORY = (() => {
+// The example files in the session: which are there, opening and showing a group, taking them out.
+const STORYFILES = (() => {
   const nameOf = (/** @type {any} */ f) => (f.file || "").split("#")[0];
   const mine = new Set(["full", "ms2", "mrm", "hrms"].flatMap(s => DEMO_SETS[s]));
   const live = () => E.files.filter(f => !f.gone);
@@ -42,6 +43,19 @@ const TOURSTORY = (() => {
       renderFileList.now(); renderNav(); redrawAll(); uiSave();
     }
   }
+  /** Takes the example files out of the session and frees them, open or set aside, at once as the end of the other tours does; a file of the student's stays. */
+  async function remove() {
+    const rs = setAside().filter((/** @type {any} */ r) => mine.has(r.name)).map(rowRemoval).concat(live().filter(f => mine.has(nameOf(f))).map(fileRemoval));
+    rs.forEach((r, i) => r.take(i < rs.length - 1));
+    for (const r of rs) await r.free(true).catch(() => { /* not in the browser store (desktop): nothing to free */ });
+    renderFiles();
+    await reindexAfterFree();
+    uiSave();
+  }
+  return { own, names, isOpen, open, chosen, shown, show, remove };
+})();
+const TOURSTORY = (() => {
+  const { own, names, isOpen, open, chosen, shown, show } = STORYFILES;
   const panel = (/** @type {string} */ sel) => () => /** @type {HTMLElement | null} */ (document.querySelector(sel));
   const chrom = panel(".pnl.chrom canvas");
   const seen = (/** @type {HTMLElement | null} */ el) => !!el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
@@ -95,22 +109,12 @@ const TOURSTORY = (() => {
     on("hrms", { id: "st_hrproducts", target: panel(".pnl.chrom") }),
     { id: "st_end", target: panel("button.hq[data-help=header]") }
   ];
-
-  /** Takes the example files out of the session and frees them, open or set aside, at once as the end of the other tours does; a file of the student's stays. */
-  async function remove() {
-    left(0);
-    const rs = setAside().filter((/** @type {any} */ r) => mine.has(r.name)).map(rowRemoval).concat(live().filter(f => mine.has(nameOf(f))).map(fileRemoval));
-    rs.forEach((r, i) => r.take(i < rs.length - 1));
-    for (const r of rs) await r.free(true).catch(() => { /* not in the browser store (desktop): nothing to free */ });
-    renderFiles();
-    await reindexAfterFree();
-    uiSave();
-  }
   // the step where the story was left: it goes on from there
   let at = 0;
   const left = (/** @type {number} */ step) => { at = step; };
   /** starts the story, or goes on with it; it opens and hides files, so not with a file of the student's own in the session */
   const start = () => { if (own()) window.toast(I18N.t("tour.story.own")); else TOUR.inizia(5, at); };
+  const remove = () => { left(0); return STORYFILES.remove(); };
   return { steps, names, remove, start, left, get at() { return at; } };
 })();
 window.TOURSTORY = TOURSTORY;
