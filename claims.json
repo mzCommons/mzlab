@@ -57,6 +57,7 @@
   },
   "STORE-IDENTITY": {
     "branch": "claude/store-name",
+    "checkout": "4965f31fc434419592e633015a244a87",
     "created": 1798218328,
     "expires": 1798247128,
     "lease": 28800,
