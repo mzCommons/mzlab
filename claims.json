@@ -16,6 +16,7 @@
   },
   "CLEANUP-E2E-STEPS": {
     "branch": "claude/cleanup-e2e-2",
+    "checkout": "242dcd39f6134edda1ee250c3965d405",
     "created": 1798242048,
     "expires": 1798245648,
     "lease": 3600,
