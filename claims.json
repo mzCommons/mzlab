@@ -58,6 +58,18 @@
     ],
     "seen": 1798162327
   },
+  "DRAW-FAILED-START-ONCE": {
+    "branch": "claude/draw-failed-start-once",
+    "created": 1798162899,
+    "expires": 1798177299,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/draw.js",
+      "tests_e2e/e2e_disegno_avvio_fallito.py"
+    ],
+    "seen": 1798162899
+  },
   "FLOW-WHY-MISSING": {
     "branch": "claude/project-thread-bq98rd",
     "checkout": "ffc61bb0c82a46faa6a000ba9016a152",
