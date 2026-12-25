@@ -3,7 +3,7 @@ The scan numbers of two files are alike, so a wrong file gives a scan, not an er
 # covers: mzlab/web/lista-file.js, mzlab/web/lista-file-menu.js, mzlab/web/dda-marcatori.js, mzlab/web/dda.js, mzlab/web/msn-elenco.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-from lib_hr import synth, load
+from lib_hr import synth, load, hr_variants
 step = steps = Steps()
 D = synth("ddatwo"); A, B = "HR_DDA-Exploris-t30.mzML", "HR_DDA-Fusion-t30.mzML"
 r = Run(port=9296, wd="/tmp/wd_dda_two")
@@ -51,6 +51,24 @@ try:
             pg.evaluate("([k, m, t]) => DDA.openEntry(E.files[k], m, [t - 0.001, t + 0.001])", q[:3]); ready(pg); until(pg, [A, A, q[3]])
             assert pg.evaluate("n => E.files.find(f => f.file === n + '#MS1').vis", A), "the file of the scan is not ticked"
         step("an entry of the inclusion list opens the scan of its file, ticked again when it was not", hidden)
+        def after():
+            # the shown file unticked, then the other one ticked: both spectra move to it, the MS2 with a scan of its own
+            pg.evaluate("n => setVisOf(E.files.filter(f => f.file.startsWith(n)), false)", B); ready(pg)
+            for off, on in ((A, B), (B, A)):
+                for name, tick in ((off, False), (on, True)): pg.evaluate("([n, on]) => setVisOf(E.files.filter(f => f.file.startsWith(n)), on)", [name, tick]); ready(pg)
+                assert pg.evaluate("E.panels.filter(q => q.type === 'spec').length") == 2, pg.evaluate("E.panels.map(q => q.type)")
+                wait_for_js(pg, f"(n => {{ const [a, b, sid] = ({SEEN})(); return a === n && b === n && sid != null; }})('{on}')", 15000)
+        step("the spectra of a file open after the shown one is unticked", after)
+        def without():
+            # a file with Full Scans only: the MS2 panel goes on waiting, and comes back with a file that has one
+            C = Path(hr_variants(D / A, D)[0]); pg.set_input_files("#pick", str(C)); wait_for_js(pg, f"E.files.some(f => f.file === {C.name!r})"); ready(pg)
+            show = "([n, on]) => setVisOf(E.files.filter(f => f.file.startsWith(n)), on)"
+            for n in (A, B, C.name): pg.evaluate(show, [n, n == A]); ready(pg)
+            pg.evaluate(show, [A, False]); ready(pg); pg.evaluate(show, [C.name, True]); ready(pg)
+            assert pg.evaluate("E.panels.filter(q => q.type === 'spec').map(q => E.files[q.k].file)") == [C.name], "only the Full Scan spectrum, on the shown file"
+            pg.evaluate(show, [C.name, False]); ready(pg); pg.evaluate(show, [A, True]); ready(pg)
+            wait_for_js(pg, f"(n => {{ const [a, b, sid] = ({SEEN})(); return a === n && b === n && sid != null; }})('{A}')", 15000)
+        step("a file without MS2 opens its spectrum alone", without)
 finally: r.close()
 r.report(); print("\nSTEPS"); [print(" ", s) for s in steps]
 if any(s[1] != "ok" for s in steps): sys.exit(1)

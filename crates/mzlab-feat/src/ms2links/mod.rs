@@ -1,5 +1,5 @@
 //! `features.ms2_link@1`: the MS2 scans of DDA files and of dedicated MS2 files linked to the rows of a feature table by precursor m/z and RT (between the edges of the peak, else inside a window around its apex, both in the times of the file when the table was made from it), one link
-//! per (row, file, collision energy), each with its provenance (file, SHA-256 of its index, scan numbers, CE, apex RT, scan count) and the nitrogen-rule
+//! per (row, file, collision energy), each with its provenance (file, SHA-256 of its source, scan numbers, CE, apex RT, scan count) and the nitrogen-rule
 //! parity of the precursor. Manual links and unlinks (`decisions`, actor user) are applied after the automatic pass and reported, never silently.
 //! `flow run` (`mzlab-cli`) and the browser (`mzlab-feat-wasm`) call `link_text`, so the `ms2links/1` text is the same bytes.
 
@@ -95,7 +95,7 @@ pub(crate) struct Ms2 {
     pub tic: f64,
 }
 
-/// A file of the step: name, SHA-256 of its index, whether it has survey scans (DDA) and its MS2 scans; `tol` is its m/z window as (value, unit word).
+/// A file of the step: name, SHA-256 of its source (of the index when it names none), whether it has survey scans (DDA) and its MS2 scans; `tol` is its m/z window as (value, unit word).
 pub(crate) struct File {
     pub name: String,
     pub sha256: String,
@@ -174,8 +174,7 @@ pub(crate) struct Run {
 }
 
 fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<File> {
-    let sha256 = mzlab_core::budget::sha256_hex_at(&mut r, size)?;
-    let ix = Index::open(r, size)?;
+    let ix = Index::open(&mut r, size)?;
     let dda = ix.scans.iter().any(|s| s.level == 1);
     let tol = match p.tol_da {
         Some(d) => (d, "Da"),
@@ -201,13 +200,18 @@ fn file_of<R: ReadAt>(name: &str, mut r: R, size: u64, p: &Params) -> Result<Fil
             })
         })
         .collect();
+    let source = crate::series::source_sha256(&ix);
+    let sha256 = match source.is_empty() {
+        false => source.clone(),
+        true => mzlab_core::budget::sha256_hex_at(&mut r, size)?,
+    };
     Ok(File {
         name: name.to_string(),
         sha256,
         dda,
         tol,
         scans,
-        source: crate::series::source_sha256(&ix),
+        source,
         moved: Vec::new(),
     })
 }

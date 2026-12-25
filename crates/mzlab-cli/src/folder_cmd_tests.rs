@@ -138,3 +138,15 @@ fn a_folder_that_cannot_be_read_is_an_error() {
     }
     fs::set_permissions(&shut, fs::Permissions::from_mode(0o755)).unwrap();
 }
+
+#[test]
+fn a_path_without_a_name_gets_the_one_of_its_run() {
+    let d = tree(&["Blank 1.d/AcqData/a.bin"]);
+    let from = |p: &str| named_run(d.path().join(p).to_str().unwrap());
+    let got = from("Blank 1.d/AcqData/..").unwrap();
+    assert!(Path::new(&got).ends_with("Blank 1.d"), "{got}");
+    // a folder that is no run, a path that has its name, nothing at all
+    assert_eq!(from("Blank 1.d/.."), None);
+    assert_eq!(from("Blank 1.d"), None);
+    assert_eq!(named_run(""), None);
+}

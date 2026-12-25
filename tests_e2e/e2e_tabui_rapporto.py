@@ -104,6 +104,7 @@ try:
             svgs = len(re.findall(r"<svg\b", html)); assert svgs == 2, svgs
             assert len(re.findall(r"</svg><table>", html)) == svgs, "every svg is followed by its table"
             assert "1.00e+5" in html and "Time (min)" in html
+            assert html.count("<td>not measured</td>") == 1, "a file that did not measure the product says so"
             # product 3 has no value at the second time: its line starts again at the third (the lone first point is a dot)
             lines = re.findall(r'<polyline points="([^"]+)"', html); assert [len(x.split()) for x in lines] == [5, 3], lines
         step("each chart is an SVG followed by its data table", charts)

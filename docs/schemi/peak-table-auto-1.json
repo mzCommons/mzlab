@@ -153,6 +153,13 @@
             "items": {
               "type": "number"
             }
+          },
+          "split": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Only when a peak of this trace was cut: the times (min) where at least half of the samples have a valley between two touching peaks, so this sample ends the peak there too."
           }
         }
       }

@@ -137,10 +137,18 @@
       "description": "absent when the parent has no half-life in any series; null for the parent and for a row absent from the series"
      },
      "in_t0": {
-      "type": "boolean"
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "whether a file of time 0 shows the row; null = such files exist and none of them measured it"
      },
      "in_blank": {
-      "type": "boolean"
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "whether a file of the blank shows the row; null = such files exist and none of them measured it"
      },
      "t0_ratio": {
       "type": [
@@ -171,16 +179,22 @@
      "series": {
       "type": "array",
       "items": {
-       "type": "number"
+       "type": [
+        "number",
+        "null"
+       ]
       },
-      "description": "areas along `times`, one per treated file of any series; 0 = no peak in the file"
+      "description": "areas along `times`, one per treated file of any series; 0 = the file covers the row and has no peak, null = not measured (the file ends before the row, or its peak has no usable area)"
      },
      "t0_areas": {
       "type": "array",
       "items": {
-       "type": "number"
+       "type": [
+        "number",
+        "null"
+       ]
       },
-      "description": "areas in the files at time 0, in the order of the table; 0 = no peak in the file; absent without such files"
+      "description": "areas in the files at time 0, in the order of the table; 0 = the file covers the row and has no peak, null = not measured (the file ends before the row, or its peak has no usable area); absent without such files"
      },
      "fit_candidates": {
       "type": "array",

@@ -98,3 +98,58 @@ fn one_sharp_step_does_not_leave_the_other_peaks_in_pieces() {
         assert!((0.9..1.1).contains(&ratio), "{c} min: {ratio}");
     }
 }
+
+#[test]
+fn a_noisy_peak_keeps_its_area_at_every_density() {
+    // 20 minutes, 9 equal peaks, S/N 30: at 6,000 points the ripple used to stop the borders on the flank
+    for (n, sigma) in [1_200, 2_400, 3_600, 6_000, 7_400, 12_000]
+        .into_iter()
+        .flat_map(|n| [(n, 3.6), (n, 8.0)])
+    {
+        let peaks: Vec<(f64, f64, f64)> = (1..=9).map(|k| (k as f64 * 2.0, sigma, 100.0)).collect();
+        // a uniform noise of +-r has a standard deviation of r / sqrt(3)
+        let (t, y) = trace(n, 20.0, &peaks, 100.0 / 30.0 * 3f64.sqrt());
+        let d = detect_full(&t, &y, Params::default());
+        let areas: Vec<f64> = peaks
+            .iter()
+            .map(|&(c, s, h)| {
+                let hit = at(&d.peaks, &t, c);
+                assert_eq!(
+                    hit.len(),
+                    1,
+                    "{n} points, sigma {sigma}: {c} min in one piece"
+                );
+                hit[0].area * 60.0 / (h * s * std::f64::consts::TAU.sqrt())
+            })
+            .collect();
+        let mean = areas.iter().sum::<f64>() / areas.len() as f64;
+        assert!(
+            (0.95..1.05).contains(&mean),
+            "{n} points, sigma {sigma}: mean {mean}"
+        );
+        for a in areas {
+            assert!((0.85..1.15).contains(&a), "{n} points, sigma {sigma}: {a}");
+        }
+    }
+}
+
+#[test]
+fn a_run_full_of_peaks_is_not_left_empty() {
+    // 6,000 points, a peak of 12 points of sigma every 120: the means of 4 points leave no flat part to read the noise on
+    let peaks: Vec<(f64, f64, f64)> = (0..50)
+        .map(|k| {
+            (
+                k as f64 + 0.5,
+                6.0,
+                1_000.0 + 100.0 * (k as f64 * 7.3).sin(),
+            )
+        })
+        .collect();
+    let (t, y) = trace(6_000, 50.0, &peaks, 5.0);
+    let d = detect_full(&t, &y, Params::default());
+    let found = peaks
+        .iter()
+        .filter(|(c, ..)| !at(&d.peaks, &t, *c).is_empty())
+        .count();
+    assert!(found > 30, "{found} of 50 peaks");
+}

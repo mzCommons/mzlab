@@ -332,7 +332,8 @@ pub struct WatersReader {
     pub(super) uv: Option<Option<DadData>>,
 }
 
-fn level_of(funs: &[Fun], i: usize) -> u8 {
+/// The MS level of function `i`; `lone`: the instrument has no quadrupole before its flight tube (`flight_alone`), so no function is an MS2.
+fn level_of(funs: &[Fun], i: usize, lone: bool) -> u8 {
     let (f, x) = (&funs[i].f, &funs[i].ext);
     if f.riferimento() {
         return 1;
@@ -354,8 +355,15 @@ fn level_of(funs: &[Fun], i: usize) -> u8 {
                 1
             }
         }
-        _ if f.indice == 1 || funs.iter().filter(|g| g.f.scanning()).count() == 1 => 1,
-        _ => 2,
+        _ if lone || f.indice == 1 || funs.iter().filter(|g| g.f.scanning()).count() == 1 => 1,
+        // no title says what the function is: the first one of the other polarity is the survey scan of a run that switches, not a high-energy scan
+        _ => {
+            1 + u8::from(
+                funs[..i].iter().any(|g| {
+                    g.f.scanning() && !g.f.riferimento() && g.polarita == funs[i].polarita
+                }),
+            )
+        }
     }
 }
 
@@ -450,8 +458,11 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         }
         funs.push(fun);
     }
+    let lone = testata
+        .get("Instrument")
+        .is_some_and(super::doc::flight_alone);
     for i in 0..funs.len() {
-        funs[i].livello = level_of(&funs, i);
+        funs[i].livello = level_of(&funs, i, lone);
     }
     warnings.extend(super::counts::notes(&c.name, &funs, &ext, has_header));
     let (analogiche, a) = super::analog::analog(&mut c);

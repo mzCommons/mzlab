@@ -253,6 +253,13 @@ fn network_json(o: &mut Out, conds: &[CondCx]) {
     o.raw("]}");
 }
 
+/// The largest area of the row in the control files (time 0, blank), 0 when they show no peak or there are none; `None` when there are and not one
+/// measured the row, so nobody knows whether it is there.
+fn control(t: &Aligned, row: usize, files: &[usize]) -> Option<f64> {
+    let known = |&k: &usize| !t.point(row, k).is_nan();
+    (files.is_empty() || files.iter().any(known)).then(|| largest(t, row, files))
+}
+
 /// What every row of the table shares: the block flag, the treated files in time order, and the t0 / blank files.
 struct Cx<'a> {
     has_block: bool,
@@ -285,7 +292,7 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         fgroup,
     } = *cx;
     let areas = |files: &[usize]| -> Vec<f64> {
-        let area = |&k: &usize| rounded_one(measured(t, r, k));
+        let area = |&k: &usize| rounded_one(t.point(r, k));
         files.iter().map(area).collect()
     };
     let series = areas(tr_files);
@@ -297,7 +304,7 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         }
     }
     let max_h = max_height(t, r, own);
-    let (m_t0, m_bl) = (largest(t, r, t0), largest(t, r, blank));
+    let (m_t0, m_bl) = (control(t, r, t0), control(t, r, blank));
     let n_det = (0..t.n_files).filter(|&k| measured(t, r, k) > 0.0).count();
     o.raw(if first { "{" } else { ",{" });
     o.raw("\"row\":")
@@ -326,13 +333,12 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
     o.raw(",\"tmax\":").opt(tmax);
     super::tmax::row_json(o, t, r, courses);
     o.raw(",\"in_t0\":")
-        .raw(if m_t0 > 0.0 { "true" } else { "false" });
+        .raw(m_t0.map_or("null", |a| if a > 0.0 { "true" } else { "false" }));
     o.raw(",\"in_blank\":")
-        .raw(if m_bl > 0.0 { "true" } else { "false" });
-    o.raw(",\"t0_ratio\":")
-        .opt((max_a > 0.0).then(|| round(m_t0 / max_a, 4)));
-    o.raw(",\"blank_ratio\":")
-        .opt((max_a > 0.0).then(|| round(m_bl / max_a, 4)));
+        .raw(m_bl.map_or("null", |a| if a > 0.0 { "true" } else { "false" }));
+    let ratio = |m: Option<f64>| m.filter(|_| max_a > 0.0).map(|a| round(a / max_a, 4));
+    o.raw(",\"t0_ratio\":").opt(ratio(m_t0));
+    o.raw(",\"blank_ratio\":").opt(ratio(m_bl));
     if let Some((_, c)) = changes.iter().find(|x| x.0 == t.id(r)) {
         o.raw(c);
     }

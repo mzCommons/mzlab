@@ -69,6 +69,8 @@ try:
             pg.focus(".can-pop [role=treeitem][aria-selected=true]")
             pg.keyboard.press("ArrowDown"); pg.keyboard.press(" "); ready(pg)
             c = pg.evaluate("E.panels.find(p => p.type==='chrom').channels"); assert c and len(c) >= 2, c
+            tip = "!document.querySelector('#qtip').hidden"
+            if pg.evaluate(tip): pg.keyboard.press("Escape"); assert not pg.evaluate(tip)      # a row in focus for 0.85 s shows its tooltip, and that takes the first Esc
             pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('.can-pop').hidden")
         step("keyboard: arrows, space, Escape", keys)
         def size():

@@ -1,5 +1,5 @@
 """Student-facing improvements found by trying the program on a 1280x720 laptop with the real series B:
-sorted load table with values read from the names (B-1 3 4 5), both graphs in the window (B-6), y x10 (B-7), new panels in view (B-8), pass-over text (B-9),
+sorted sample table with values read from the names (B-1 3 4 5), both graphs in the window (B-6), y x10 (B-7), new panels in view (B-8), pass-over text (B-9),
 right click on empty space (B-10), one RT in the title (B-11), XIC legend (B-13), MRM first view (B-15), empty calibration window (B-17), calculator in the header (B-18),
 back to Data where one was (B-19), smoothing does not change the areas (B-14), colours of the standards (B-16), last XIC ion remembered, file change keeps the zoom."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,27 +15,26 @@ try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 1280, "height": 720}); pg.wait_for_timeout(500)
         pg.set_input_files("#pick", [mz(f) for f in SET]); pg.wait_for_timeout(2500)
-        def table():
-            rows = pg.evaluate(r"[...document.querySelectorAll('#flist tr')].map(tr=>tr.classList.contains('grp')?'GRP '+tr.textContent.trim():tr.children[1].textContent.replace(/\s*[+−±?]$/, '').trim())")
-            gi = [i for i, t in enumerate(rows) if t.startswith("GRP")]; assert len(gi) == 3 and "Full Scan" in rows[gi[0]] and "MS2" in rows[gi[1]] and "MRM" in rows[gi[2]], rows
-            full = rows[gi[0] + 1:gi[1]]; assert [x.replace(".mzML", "").split("-t")[-1] for x in full] == ["0", "5", "10", "15", "30 (2)", "45", "60"], full
-            mrm = rows[gi[2] + 1:]; assert mrm == ["B_MRM-STD_0_6ppm.mzML", "B_MRM-STD_7_2ppm.mzML", "B_MRM-STD_18ppm.mzML", "B_MRM-t0.mzML", "B_MRM-t15.mzML", "B_MRM-t60.mzML"], mrm
-        step("B-3 load table: experiment groups, standards by concentration, samples by time", table)
+        pg.click("text=Load data"); ready(pg); show_table(pg)
+        conc_cells = "[...document.querySelectorAll('#flist [data-k=conc]')]"
+        n_guess = lambda: pg.evaluate("document.querySelectorAll('#flist .guess').length")
         def conc():
-            v = pg.evaluate("[...document.querySelectorAll('#flist [data-k=conc]')].map(x=>x.value)"); assert v == ["0.6", "7.2", "18"], v
-            assert pg.evaluate("[...document.querySelectorAll('#flist [data-k=conc]')].every(x=>x.classList.contains('guess')&&x.title.includes('please check'))")
-            u = pg.inner_text("#flist"); assert "mg/L" in u
-            assert pg.evaluate("document.querySelector('#cunit').title").find("1 ppm = 1 mg/L") >= 0
-        step("B-1/B-4/B-5 concentrations 0.6, 7.2, 18 read from the names, yellow, with the unit", conc)
+            v = pg.evaluate(conc_cells + ".map(x=>x.value)"); assert v == ["0.6", "7.2", "18"], v
+            assert pg.evaluate(conc_cells + ".every(x=>x.classList.contains('guess')&&(x.title||x.dataset.tip).includes('please check'))")
+            assert pg.input_value("#cunit") == "mgl"
+        step("B-1/B-4/B-5 concentrations 0.6, 7.2, 18 read from the names, marked, with the unit", conc)
         def guess():
-            assert pg.locator("#guessnote").count() == 0, "the sentence about the yellow cells is gone (the yellow cells and their hover label stay)"
-            n0 = pg.evaluate("document.querySelectorAll('#flist .guess').length"); assert n0 >= 9, n0
-            pg.fill("#flist [data-k=conc] >> nth=0", "0.5"); pg.press("#flist [data-k=conc] >> nth=0", "Enter"); pg.wait_for_timeout(300)
-            assert pg.evaluate("document.querySelectorAll('#flist .guess').length") == n0 - 1
-            assert pg.evaluate("document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k") == "conc", "focus kept after the table is sorted again"
-            pg.fill("#flist [data-k=conc] >> nth=0", "0.6"); pg.press("#flist [data-k=conc] >> nth=0", "Enter"); pg.wait_for_timeout(200)
-        step("B-4 yellow cells go back to normal when edited; focus stays in the field", guess)
-        pg.click("text=Load data"); ready(pg)
+            n0 = n_guess(); assert n0 >= 9, n0
+            q = "#flist [data-k=conc] >> nth=0"
+            pg.fill(q, "0.5"); pg.press(q, "Enter"); wait_for_js(pg, f"document.querySelectorAll('#flist .guess').length === {n0 - 1}")
+            assert pg.evaluate("document.activeElement?.dataset?.k") == "conc", "focus kept after the table is sorted again"
+            pg.fill(q, "0.6"); pg.press(q, "Enter"); wait_for_js(pg, conc_cells + "[0].value === '0.6'")
+        step("B-4 marked cells go back to normal when edited; focus stays in the field", guess)
+        def table():      # an edited value ends the order of arrival: the table takes the order of the rule (ordine.js)
+            rows = pg.evaluate(r"[...document.querySelectorAll('#flist tr')].slice(1).map(tr=>tr.children[1].textContent.replace(/\s*[+−±?]$/, '').trim())")
+            assert rows == [f"B_FullMass-t{t}" for t in ("0", "5", "10", "15", "30 (2)", "45", "60")] + ["B_MS2-t15"] + [f"B_MRM-{t}" for t in ("STD_0_6ppm", "STD_7_2ppm", "STD_18ppm", "t0", "t15", "t60")], rows
+        step("B-3 sample table: experiment types together, standards by concentration, samples by time", table)
+        pg.click("text=Back to work"); ready(pg)
         def fit720():
             c = pg.evaluate("(()=>{const f=[...document.querySelectorAll('#dpanels .pnl')].filter(e=>e.style.display!=='none').map(e=>e.getBoundingClientRect());return f.map(r=>[Math.round(r.top),Math.round(r.bottom)])})()")
             print("   panel rects at 1280x720:", c, "scrollY", pg.evaluate("scrollY"), "innerHeight", pg.evaluate("innerHeight"))
@@ -61,7 +60,7 @@ try:
             assert pg.evaluate("E.panels.find(p=>p.type==='chrom'&&p.tab==='full').rd.textContent") == "", "pass-over text goes away"
             pg.mouse.click(c["l"] + c["w"] * 0.62, c["t"] + c["h"] / 2); pg.wait_for_timeout(700); pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(500)
             pg.mouse.move(c["l"] + c["w"] / 2, c["t"] + 40); pg.mouse.move(c["l"] + c["w"] / 2, c["t"] - 120); pg.wait_for_timeout(200)
-            assert "scansione" in pg.evaluate("E.panels.find(p=>p.type==='chrom'&&p.tab==='full').rd.textContent"), "the scan message stays"
+            assert "scan " in pg.evaluate("E.panels.find(p=>p.type==='chrom'&&p.tab==='full').rd.textContent"), "the scan message stays"
         step("B-9 pass-over text disappears, the scan message stays", hover)
         def emptyclick():
             d = pg.evaluate(f"(()=>{{const s={SPEC},a=s._a,r=s.cv.getBoundingClientRect(),d=a.data[0].d;let best=null;for(let px=a.X(a.x0)+40;px<a.W-M.r-40;px+=5){{const m=d.mz.some((v,j)=>d.y[j]>0&&Math.abs(a.X(v)-px)<30);if(!m){{best=px;break}}}}return best&&{{x:r.left+best,y:r.top+a.H/2}}}})()")
@@ -74,7 +73,7 @@ try:
         def frozen():
             c = chrom(pg); pg.mouse.dblclick(c["l"] + c["w"] * 0.3, c["t"] + c["h"] / 2); pg.wait_for_timeout(1500)
             ts = pg.evaluate("E.panels.filter(p=>p.type==='spec').map(p=>p.el.querySelector('.ttl').textContent+'|'+p.el.querySelector('.rtl').textContent)"); print("   spectrum titles:", ts)
-            assert len(ts) >= 2 and all(not __import__("re").search(r"Mass spectrum at ", t.split("|")[0]) and t.split("|")[0].strip().startswith("Mass spectrum") and "RT" in t.split("|")[1] for t in ts), ts
+            assert len(ts) >= 2 and all(t.split("|")[0].strip() == "Spectrum" and t.split("|")[1].count(" min") == 1 for t in ts), ts
         step("B-11 frozen spectra: title once, RT once", frozen)
         def newpanel():
             pg.evaluate("scrollTo(0,0)"); n0 = pg.evaluate("E.panels.length"); pg.click("#np-spec"); pg.wait_for_timeout(250)
@@ -87,7 +86,7 @@ try:
             pg.evaluate("E.browse=false;redrawAll()"); 
         step("B-12 note on the spectrum row (checked in the unit below)", note12)
         def xicleg():
-            pg.evaluate("E.files.forEach(f=>f.vis=true); redrawAll()")
+            pg.evaluate("E.files.forEach(f=>{f.vis=f.kind==='full'}); redrawAll()")
             pg.evaluate("openXic(null,{formula:'C14H13F4N3O2S',adduct:'[M+H]+'})"); pg.wait_for_timeout(700); pg.click("#xic-go"); ready(pg)
             t = pg.evaluate("E.panels.filter(p=>p.type==='xic').pop().el.querySelector('.ttl').textContent"); assert t.startswith("XIC · C14H13F4N3O2S") and "m/z 363.8\u2013364.8" in t, t
             assert pg.evaluate("E.panels.filter(p=>p.type==='xic').pop().leg.querySelectorAll('b[data-t]').length") == 0
@@ -121,10 +120,8 @@ try:
             assert vis[0] is True and not any(vis[1:]), vis
             pg.screenshot(path=SH + "studenti_mrm.png")
             c = pg.evaluate("E.files.filter(f=>f.kind==='mrm').map(f=>[f.label,f.type,f.conc,f.color])"); print("   MRM colours:", c)
-            std = sorted([x for x in c if x[1] == "standard"], key=lambda x: x[2]); smp = [x for x in c if x[1] == "sample"]
-            L = lambda h: sum(int(h[i:i + 2], 16) * w for i, w in zip((1, 3, 5), (.3, .59, .11)))
-            assert [L(x[3]) for x in std] == sorted([L(x[3]) for x in std], reverse=True), std; assert not {x[3] for x in std} & {x[3] for x in smp}
-        step("B-15 MRM first view without auto-zoom; B-16 standards light to dark, not like the samples", mrm)
+            assert len(c) == 6 and len({x[3] for x in c}) == 6, c      # every file has its own colour, standards too (sfumature.js)
+        step("B-15 MRM first view without auto-zoom; B-16 each standard and sample has its own colour", mrm)
         def smoothing():
             P = "E.panels.find(p=>p.tab==='mrm')"
             c = pg.evaluate(f"(()=>{{const p={P},r=p.cv.getBoundingClientRect(),a=p._a,s=a.sr[0],j=s.y.indexOf(Math.max(...s.y));return {{l:r.left,t:r.top,x:r.left+a.X(s.x[j]-0.3),x2:r.left+a.X(s.x[j]+0.3),y:r.top+60}}}})()")

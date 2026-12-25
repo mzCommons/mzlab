@@ -2,7 +2,7 @@
 
 use mzlab_core::json::parse;
 use mzlab_feat::samples::{propose, Sample};
-use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_NA};
 use mzlab_feat::tp::*;
 
 const MINUTES: [f64; 5] = [f64::NAN, 0.0, 5.0, 10.0, 20.0];
@@ -105,6 +105,42 @@ fn rows_numbers_and_controls() {
     let q = by(4.0).expect("product also in t0");
     assert_eq!(q.get("in_t0").and_then(|x| x.bool()), Some(true));
     assert_eq!(q.get("in_blank").and_then(|x| x.bool()), Some(false));
+}
+
+/// The row of the product 316 when the files in `short` end before its RT.
+fn with_short_files(short: &[usize]) -> (mzlab_core::json::Value, String) {
+    let mut t = with_block();
+    for &k in short {
+        let c = t.cell(1, k);
+        t.state[c] = CELL_NA;
+        t.area[c] = f64::NAN;
+        t.height[c] = f32::NAN;
+        t.apex_rt[c] = f32::NAN;
+    }
+    let text = table_json(&t, &samples(), Some(&[1])).unwrap();
+    let row = parse(text.as_bytes()).unwrap().get("rows").unwrap().arr()[0].clone();
+    (row, text)
+}
+
+#[test]
+fn a_file_that_ends_early_has_no_area_not_a_zero() {
+    // the last file ends before the product: nobody knows its area there, and the maximum is the largest one that was seen
+    let (row, text) = with_short_files(&[4]);
+    assert!(text.contains("\"series\":[100000,400000,null]"), "{text}");
+    assert!(text.contains("\"t0_areas\":[0]"), "{text}");
+    assert_eq!(row.get("tmax").and_then(|x| x.f64()), Some(10.0));
+    assert_eq!(row.get("in_t0").and_then(|x| x.bool()), Some(false));
+}
+
+#[test]
+fn controls_that_did_not_measure_the_row_say_nothing_of_it() {
+    // neither the blank nor the time 0 reaches the product: "not in the t0" would be an invention
+    let (_, text) = with_short_files(&[0, 1]);
+    for key in ["in_t0", "in_blank", "t0_ratio", "blank_ratio"] {
+        assert!(text.contains(&format!("\"{key}\":null")), "{key}: {text}");
+    }
+    assert!(text.contains("\"t0_areas\":[null]"), "{text}");
+    assert!(text.contains("\"series\":[100000,400000,900000]"), "{text}");
 }
 
 #[test]

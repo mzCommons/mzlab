@@ -358,6 +358,75 @@ fn propose_input(
     }
 }
 
+/// The library references of the spectrum `(m/z, intensity, precursor)`; none without a spectrum.
+fn refs_of<R: RawSource, S: Structures>(
+    env: &Env<R, S>,
+    pol: &str,
+    (mz, it, prec): (&[f64], &[f64], f64),
+    ex: &Explanation,
+    low: Option<f64>,
+    ik1: &Option<String>,
+) -> Vec<RefIn> {
+    if mz.is_empty() {
+        return Vec::new();
+    }
+    let fadd = ex.fits(env.s).then(|| ex.adduct.clone()).flatten();
+    let spectrum = Ms2 {
+        mz: mz.to_vec(),
+        it: it.to_vec(),
+        prec,
+    };
+    library_refs(env, pol, &spectrum, low, fadd.as_deref(), ik1)
+}
+
+/// The structure the proposal stands on.
+fn best_of(prim: &Cand, ik1: Option<String>) -> Best {
+    let ex = &prim.ex;
+    Best {
+        structure_from: prim.label.to_string(),
+        formula: prim.fd.as_ref().map(fmt_formula),
+        smiles: prim.smiles.clone(),
+        ik1,
+        adduct: ex.adduct.clone(),
+        ion_formula: ex.ion_formula.clone(),
+        ion_ppm: Some(ex.ion_ppm)
+            .filter(|p| p.is_finite())
+            .map(|p| round_to(p, 2)),
+    }
+}
+
+/// What the proposal shows: the counts of the spectrum `exp`, its explanation, the raw scan, the references and the purity.
+#[allow(clippy::too_many_arguments)]
+fn evidence_of(
+    s: &ReviewSettings,
+    f: &Feature,
+    inp: &Inputs,
+    (e_mz, e_it): (&[f64], &[f64]),
+    (ex, exp_q, low): (&Explanation, &Ms2, Option<f64>),
+    raw: Option<(RawEvidence, Option<ScanInfo>)>,
+    scored: Vec<Scored>,
+    purity: Option<PurityEvidence>,
+) -> Evidence {
+    let pim = inp
+        .mgf
+        .map(|b| super::propose::precursor_in_ms2(&b.mz, &b.it, exp_q.prec, 10.0, 0.01));
+    Evidence {
+        n_peaks: e_mz.len(),
+        n_raw_peaks: inp.mgf.map_or(0, |b| b.mz.len()),
+        n_explained: ex.n_expl,
+        frac_explained: round_to(ex.frac_expl, 3),
+        decoy_frac: round_to(ex.decoy_frac, 3),
+        precursor_present: pim.as_ref().is_some_and(|p| p.present),
+        precursor_rel: pim.and_then(|p| p.prec_rel),
+        raw: raw.map(|r| r.0),
+        view: Some(super::view::build(
+            e_mz, e_it, ex, exp_q, &scored, low, s, &f.pol,
+        )),
+        references: scored.into_iter().map(|x| x.r).collect(),
+        purity,
+    }
+}
+
 /// The proposal of the review for one feature.
 pub fn review_feature<R: RawSource, S: Structures>(
     env: &Env<R, S>,
@@ -393,22 +462,7 @@ pub fn review_feature<R: RawSource, S: Structures>(
         prec,
     };
     let explained = ex.explained_mask();
-    let mut refs: Vec<RefIn> = Vec::new();
-    if !e_mz.is_empty() {
-        let fadd = ex.fits(s).then(|| ex.adduct.clone()).flatten();
-        refs = library_refs(
-            env,
-            &f.pol,
-            &Ms2 {
-                mz: e_mz.clone(),
-                it: e_it.clone(),
-                prec,
-            },
-            low,
-            fadd.as_deref(),
-            &my_ik,
-        );
-    }
+    let mut refs = refs_of(env, &f.pol, (&e_mz, &e_it, prec), ex, low, &my_ik);
     add_tool_refs(env.lib, &mut refs, tool_hits(f, inp, prec, s));
     let scored = finish_refs(env, refs, &exp_q, low, &my_ik, &explained);
     let imposs = match inp.mgf {
@@ -429,42 +483,23 @@ pub fn review_feature<R: RawSource, S: Structures>(
     );
     let pi = propose_input(f, ex, e_mz.len(), raw.as_ref().map(|r| &r.0), &scored);
     let t = propose(&pi, s);
-    let n_raw = inp.mgf.map_or(0, |b| b.mz.len());
-    let pim = inp
-        .mgf
-        .map(|b| super::propose::precursor_in_ms2(&b.mz, &b.it, prec, 10.0, 0.01));
     Proposal {
         pol: f.pol.clone(),
         id: f.id,
         class: t.tier.to_string(),
         proposed: t.proposed.to_string(),
         reasons: t.reasons,
-        best: Best {
-            structure_from: prim.label.to_string(),
-            formula: prim.fd.as_ref().map(fmt_formula),
-            smiles: prim.smiles.clone(),
-            ik1: my_ik,
-            adduct: ex.adduct.clone(),
-            ion_formula: ex.ion_formula.clone(),
-            ion_ppm: Some(ex.ion_ppm)
-                .filter(|p| p.is_finite())
-                .map(|p| round_to(p, 2)),
-        },
+        best: best_of(&prim, my_ik),
         alternatives: alternatives(&cands, env.st),
-        evidence: Evidence {
-            n_peaks: e_mz.len(),
-            n_raw_peaks: n_raw,
-            n_explained: ex.n_expl,
-            frac_explained: round_to(ex.frac_expl, 3),
-            decoy_frac: round_to(ex.decoy_frac, 3),
-            precursor_present: pim.as_ref().is_some_and(|p| p.present),
-            precursor_rel: pim.and_then(|p| p.prec_rel),
-            raw: raw.map(|r| r.0),
-            view: Some(super::view::build(
-                &e_mz, &e_it, ex, &exp_q, &scored, low, env.s, &f.pol,
-            )),
-            references: scored.into_iter().map(|x| x.r).collect(),
+        evidence: evidence_of(
+            env.s,
+            f,
+            inp,
+            (&e_mz, &e_it),
+            (ex, &exp_q, low),
+            raw,
+            scored,
             purity,
-        },
+        ),
     }
 }

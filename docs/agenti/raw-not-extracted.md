@@ -32,7 +32,7 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
   - Extracts a 2D time × wavelength matrix in mAU (row-major `f32`), pre-summed TWC and single-wavelength chromatograms (`ChromKind::Pda`, `"mAU"`). 2D map, UV spectra and per-λ traces are reachable both natively and from the site via `itemroutes::pda_map/pda_spectrum/pda_wavelength`. Status: decoded, not validated against Analyst (no numeric comparison with Analyst exports; no `meta.notDecoded` warning).
 - Device traces (`Devices/Device_N/DevData`: pressure in pascal, flow, temperature): chromatograms of the reader (`wiff/devices.rs`, `wiff-variants.md`).
 - Not decoded: `DDERealTimeData` (IDA), the isolation window and collision energy of TOF MS/MS scans without a survey (SWATH, targeted MRM-HR), the TOF chromatograms (TIC, BPC), binaries `MSConfigInfo*`, `MassSpecMethod*`, `ExperimentHeader*Ex`, `PeriodStream*`, `CycleDepParam`.
-- Mass calibration and resolution (`GLPTables`) and strings of `DabsInfo`/`SampleTable`: in `method/1.fields` from the `sciex` module; status of the Log at start and end of run, CFR audit, acquisition time per sample: not extracted.
+- Mass calibration and resolution (`GLPTables`) and strings of `DabsInfo`/`SampleTable`: in `method/1.fields` from the `sciex` module; status of the Log at start and end of run, CFR audit: not extracted. The start time of each sample is `method/1.origin.acquired`.
 - User, computer, institution and paths are in the OLE properties and in `CFR_INFO`: identity, not copied into the mzML.
 
 ## Agilent `.D`

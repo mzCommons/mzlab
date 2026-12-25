@@ -14,7 +14,7 @@ usage: mzlab-cli table slots TABLE.mzfeat --id N [--samples FILE.json] [--links 
   TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
-  --links F     the ms2links/1 of features.ms2_link (`flow run`) for this table: the ms2 slot lists the links of the row (file, index SHA-256, CE, apex RT, scans, N-rule parity, auto/user)
+  --links F     the ms2links/1 of features.ms2_link (`flow run`) for this table: the ms2 slot lists the links of the row (file, SHA-256, CE, apex RT, scans, N-rule parity, auto/user)
   --pillars F   the pillars/1 of tp.pillars (`flow run`) for this table: the link slot shows the row's three pillars of the link to its parent (MS2, RT shift, kinetics: sign, reason, numbers)
   --estimates F the CSV of quant.semi_estimate (`quant semi`) for this table: the semi slot shows the estimate of the row with its 90 % interval, never calibrated; without it the slot is empty (no standards)
   --json        accepted: the answer is always JSON

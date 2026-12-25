@@ -229,9 +229,11 @@ export async function runFiles(p, extra = {}) {
   const {add, skip, note} = eligible(p, staged);
   if (!add.length) return;
   pushIh(p); p.ints.push(...add);
-  const log = /** @type {Bag[]} */ (r.log).map(l => ({ s: trace(l.file, l.tr), peaks: l.peaks })).filter(l => l.s).map(l => {
+  const log = /** @type {Bag[]} */ (r.log).map(l => ({ s: trace(l.file, l.tr), peaks: l.peaks, split: l.split || [] })).filter(l => l.s).map(l => {
     const f = E.files[l.s.k], c = l.s.name;
-    return l.peaks.length ? T("canali.manint.log.line", { f: f.label, c, n: l.peaks.length, rt: l.peaks.map((/** @type {number} */ v) => +v.toFixed(2)).join(", ") }) : T("canali.manint.log.none", { f: f.label, c }); });
+    const min = (/** @type {number[]} */ v) => v.map(x => +x.toFixed(2)).join(", ");
+    return !l.peaks.length ? T("canali.manint.log.none", { f: f.label, c })
+      : T("canali.manint.log.line", { f: f.label, c, n: l.peaks.length, rt: min(l.peaks) }) + (l.split.length ? T("canali.manint.log.split", { rt: min(l.split) }) : ""); });
   const grp = new Set(add.map(it => it.key.replace(/^m\|\d+\|/, "") + "|" + it.grp)).size, un = add.filter(it => it.org === "unmatched").length;
   let msg = T("canali.manint.auto.done", { n: add.length, f: ks.length, g: grp, u: un, tol: I18N.num(r.tol, 2), v: pk.lrValley, sn: pk.lrSn,
     sm: pk.lrHalf ? T("canali.manint.auto.sm", { w: 2 * pk.lrHalf + 1 }) : T("int.lrAll.auto").replace(/^ \(|\)$/g, ""), split: T(pk.lrSplit ? "pk.split.1" : "pk.split.0") }) + (skip ? ". " + T("canali.manint.auto.skip", { n: skip }) : "")
