@@ -398,7 +398,8 @@ impl Job {
         let mut warnings = self.warnings.clone();
         let mut rows: Vec<Row> = Vec::new();
         let mut files: Vec<FileLog> = Vec::new();
-        let taken = polarity::choose(&self.targets, &self.blank, passes.iter().map(|f| &f.rows));
+        let voices = polarity::voices(&self.names, &self.blank, &self.standard);
+        let taken = polarity::choose(&self.targets, &voices, passes.iter().map(|f| &f.rows));
         let mut choices: Vec<Choice> = self.choices.clone();
         if let Some(t) = &taken {
             warn("warn.quant.targets.bothPolarities", &mut warnings);

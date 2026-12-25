@@ -29,7 +29,7 @@ Tests: `crates/mzlab-feat/tests/quant_targets.rs`, `crates/mzlab-cli/tests/quant
 
 ## Polarity switching
 - A trace of positive and negative scans in turn is zero in every second point, and a peak ends at its first scan (`mzlab_core::polturn`, `Index::switches`: runs of up to 10 scans, or scans of the other polarity along the run; segments one after the other are not turns).
-- In such a file a target that names no polarity is read in each (`polarity.rs`, `Sides`). `finish` keeps one polarity per target for the whole run: the larger sum of the heights of its detected peaks over the files that are not blanks (any peak when none is detected; positive when equal), so the areas compare file by file.
+- In such a file a target that names no polarity is read in each (`polarity.rs`, `Sides`). `finish` keeps one polarity per target for the whole run: the larger sum of the heights of its detected peaks in the standards (`standards`, else the roles the names tell), or in the samples for a target no standard holds; then any peak; positive when equal. Blanks never decide.
 - Log: choices `polarity.+` and `polarity.-` with the ids; warning `warn.quant.targets.bothPolarities`. The offset, the RT reference and the ion factor are those of the polarity taken. A target with a polarity and a file that does not switch keep their bytes.
 - `raw xic` and `peak qc` take, per file and mass, the polarity where the ion is taller in the window (`polarity` of the row); name `--polarity` to compare files where it may be absent. `trace xic` writes every point: a warning and `both_polarities`. Tests: `quant_targets_polarity.rs`, `polarity_turns.rs`.
 

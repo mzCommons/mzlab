@@ -28,7 +28,8 @@ usage: mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [
                                [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N] [--cache DIR]
 
   --targets FILE   (- reads the standard input) CSV (id,mz,rt_min,rt_max[,polarity][,role][,compound]) or JSON ([{...}] or {\"targets\":[...]}); polarity + or - (empty: every scan; in files
-                   that switch polarity, the one with the larger peaks over the files, in the log),
+                   that switch polarity, the one with the larger peaks in the standards, else in the samples: one per target for all
+                   the files, in the log),
                    role target, standard or parent (where --offset auto measures the offset), or quantifier and qualifier: the ions of one compound
                    (same name in the compound column; a compound needs one quantifier), for SIM ions or ions of a full scan. The table then ends with
                    ion_ratio (qualifier area over quantifier area, both detected, apexes within 0.25 min), ion_ratio_ref, ion_ratio_tol, ion_ratio_eu and

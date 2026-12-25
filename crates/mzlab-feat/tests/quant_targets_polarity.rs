@@ -146,6 +146,37 @@ fn the_run_keeps_one_polarity_for_a_target() {
 }
 
 #[test]
+fn the_standards_decide_the_polarity_and_a_louder_sample_does_not() {
+    // positive in the standards; the matrix of the samples has a peak 90 times larger at the same m/z and time in negative
+    let std = |k: f64| {
+        vec![
+            (true, Ion(301.0, 10.0, 1e5 * k, 0.3)),
+            (false, Ion(301.0, 10.4, 9e2, 0.3)),
+        ]
+    };
+    let mut dirty = std(0.2);
+    dirty.push((false, Ion(301.0, 10.4, 9e6, 0.3)));
+    let run = |ions: &[(bool, Ion)]| file(&turns(&[1, -1]), ions);
+    let named = "id,mz,rt_min,rt_max,polarity\na,301,8,12,+\nb,205,4,8,-\n";
+    // the names tell the standards, or the parameter does
+    for (first, p) in [
+        ("STD_1ppm.mzML", &[][..]),
+        ("mix1.mzML", &[("standards", "mix*")]),
+    ] {
+        let mut low = std(1.0);
+        low.push((false, Ion(205.0, 6.0, 0.0, 0.3)));
+        let mut sample = dirty.clone();
+        sample.push((false, Ion(205.0, 6.0, 4e4, 0.3)));
+        let files = [(first, run(&low)), ("w1.mzML", run(&sample))];
+        let o = go(&files, FREE, p);
+        assert_eq!(numbers(&o), numbers(&go(&files, named, p)));
+        // `b` is in no standard: the samples decide
+        let said = [("polarity.+", "a"), ("polarity.-", "b")];
+        assert_eq!(choices(&o), said.map(|(k, v)| (k.into(), v.into())));
+    }
+}
+
+#[test]
 fn the_references_are_measured_in_their_own_polarity() {
     let list = |pol: &str| {
         format!("id,mz,rt_min,rt_max,polarity,role\nis,301,8,12,{pol},standard\na,301,8.5,11.5,{pol},\n")
