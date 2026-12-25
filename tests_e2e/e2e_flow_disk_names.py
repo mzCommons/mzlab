@@ -43,6 +43,17 @@ try:
         for name in ("batch", "plan", "samples"): assert doc[name] and "river_0min.D" in doc[name] and "river_0min.mzML" not in doc[name], (name, doc[name][:600], doc["errors"])
         assert [i["name"] for i in json.loads(doc["plan"])["inputs"] if i["type"] in ("raw", "mzml")] == DISK and doc["state"] == ["complete"], (doc["plan"][:600], doc["errors"])
         print("  the plan, the samples and the report of a run name them so: ok")
+
+        # a .wiff whose first sample has its name is that file; a sample with another name keeps it, as the name tells the samples apart
+        wiff = Path(tempfile.mkdtemp(prefix="flow_wiff_"))
+        subprocess.run([sys.executable, str(ROOT / "tools/wiff_grande.py"), str(wiff), "--name", "lake", "--samples", "2", "--scans", "60", "--points", "60", "--names", "lake,pond"], check=True, stdout=subprocess.DEVNULL)
+        pg = b.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce").new_page(); pg.set_default_timeout(120000); pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(URL); pg.wait_for_selector("#drop", state="attached"); pg.set_input_files("#pick", [str(wiff / "lake.wiff"), str(wiff / "lake.wiff.scan")])
+        pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length === 2 && !E.files.some(f => f._pre)")
+        pg.evaluate("async () => { await QTOOLS.ensure(); const { F } = await QTOOLS.flowBoot(QTOOLS.ctx); F.goLate(); await F.whenLate; }")
+        names = pg.evaluate("async () => [E.files.map(f => f.file), await FLOW.batch.fromData().then(q => q.files.map(f => [f.name, f.kind])), FLOW.inData('lake.wiff'), FLOW.inData('lake.mzML')]")
+        assert names == [["lake.mzML", "pond.mzML"], [["lake.wiff", "raw"], ["pond.mzML", "mzml"]], "lake.mzML", "lake.mzML"], names
+        print("  the first sample of a .wiff with its name is the .wiff: ok")
         assert not errs, errs
 finally:
     srv.terminate()
