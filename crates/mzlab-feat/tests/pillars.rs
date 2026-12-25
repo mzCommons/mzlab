@@ -259,11 +259,7 @@ fn without_a_blank_level_the_pseudocount_is_the_smallest_detected_value() {
         .unwrap()
         .get("pseudocount")
         .and_then(Value::f64);
-    assert_eq!(
-        pc,
-        Some(1e5),
-        "the smallest detected value of the series"
-    );
+    assert_eq!(pc, Some(1e5), "the smallest detected value of the series");
     assert_eq!(
         signs(&none, 2)[2],
         pair("supports", "rises_as_parent_decays")
