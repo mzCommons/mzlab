@@ -110,20 +110,6 @@
     ],
     "seen": 1798163829
   },
-  "TRACE-LATE-ANSWER": {
-    "branch": "claude/trace-late-answer",
-    "checkout": "a28f674166ae4fb287c6cf41a6268587",
-    "created": 1798163849,
-    "expires": 1798192649,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/grafici.js",
-      "mzlab/web/mappa-estrai.js",
-      "tests_e2e/e2e_late_answer.py"
-    ],
-    "seen": 1798163849
-  },
   "WINGET-FIRST-PR": {
     "branch": "claude/project-thread-o4ktfx",
     "checkout": "292e4aa6416841bfb0461456f823b0cc",
