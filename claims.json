@@ -537,6 +537,7 @@
   },
   "MAIN-RED-METHODINFO-SIZE": {
     "branch": "claude/split-methodinfo",
+    "checkout": "2a67b3ec809240a09985b35296c4423d",
     "created": 1798204612,
     "expires": 1798211812,
     "lease": 7200,
