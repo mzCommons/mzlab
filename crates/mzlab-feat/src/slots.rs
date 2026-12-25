@@ -6,9 +6,7 @@
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{Out, Value};
 
-use crate::aligned::{
-    no_peak, Aligned, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED, NO_FILE,
-};
+use crate::aligned::{Aligned, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED, NO_FILE};
 use crate::ms2links::slot::{evidence, row_of};
 use crate::norm::measured;
 use crate::rowident::adduct_names;
@@ -217,9 +215,7 @@ fn kinetics<'a>(t: &Aligned, s: &'a [Sample], r: usize) -> Slot<'a> {
     let (mut seen, mut files) = (Vec::new(), Vec::new());
     for (k, x) in s.iter().enumerate() {
         let m = x.time_min.filter(|m| m.is_finite());
-        if let Some(m) =
-            m.filter(|_| measured(t, r, k).is_some() && !no_peak(t.state[t.cell(r, k)]))
-        {
+        if let Some(m) = m.filter(|_| measured(t, r, k).is_some()) {
             add_time(&mut seen, m);
             files.push(x);
         }
