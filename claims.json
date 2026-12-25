@@ -189,5 +189,31 @@
       "tools/wasm_lanes.py"
     ],
     "seen": 1798209812
+  },
+  "WIFF-PERIODS": {
+    "branch": "claude/wiff-periods",
+    "created": 1798209913,
+    "expires": 1798231513,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/convert_tests.rs",
+      "crates/mzlab-core/src/labmethods",
+      "crates/mzlab-core/src/method.rs",
+      "crates/mzlab-core/src/methodcheck.rs",
+      "crates/mzlab-core/src/methodinfo",
+      "crates/mzlab-core/src/methodinfo.rs",
+      "crates/mzlab-core/src/wiff",
+      "crates/mzlab-core/tests/wiff_periods.rs",
+      "docs/agenti/data-channels.md",
+      "docs/agenti/method.md",
+      "docs/agenti/wiff-variants.md",
+      "docs/agenti/wiff.md",
+      "mzlab/reader/methodinfo.py",
+      "tools/wiff_dump.py",
+      "tools/wiff_periods.py"
+    ],
+    "seen": 1798209913
   }
 }
