@@ -1,19 +1,4 @@
 {
-  "AGILENT-GC-QTOF": {
-    "branch": "claude/agilent-gc-qtof-179824089531147",
-    "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
-    "created": 1798241807,
-    "expires": 1798252607,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/lcms.rs",
-      "crates/mzlab-core/src/agilent/run.rs",
-      "crates/mzlab-core/tests/agilent_gc_qtof.rs",
-      "docs/agenti/agilent-lcms.md"
-    ],
-    "seen": 1798241807
-  },
   "CLEANUP-E2E-STEPS": {
     "branch": "claude/cleanup-e2e-2",
     "checkout": "242dcd39f6134edda1ee250c3965d405",
