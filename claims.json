@@ -40,6 +40,7 @@
   },
   "TP-LINK-ONE-OPEN": {
     "branch": "claude/tp-link-one-open",
+    "checkout": "7b9210769b9c4a2fb9f32078e4b2177f",
     "created": 1798157291,
     "expires": 1798186091,
     "lease": 28800,
