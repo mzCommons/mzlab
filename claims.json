@@ -1,6 +1,7 @@
 {
   "CLEANUP-CSS-REPEATS": {
     "branch": "claude/clean-css",
+    "checkout": "123ca0e1b7dd4d3a846e3dcdc38cc84b",
     "created": 1798200996,
     "expires": 1798222596,
     "lease": 21600,
