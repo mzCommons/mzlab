@@ -112,22 +112,21 @@ fn mtime_ms(m: &fs::Metadata) -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
-/// The directory-based format a folder is, by its name (as `AgilentD.locate` and `WatersRaw.locate` read the drop): `.d` of any case; `.raw` only with `_FUNC001.DAT` inside; any name with the
-/// `DATA.MS` of a ChemStation run inside; a Bruker flex sample by its spots.
+/// The directory-based format a folder is, by its name (as `AgilentD.locate` and `WatersRaw.locate` read the drop): `.d` of any case; `_FUNC001.DAT` inside (Waters); any name with the
+/// main file of a run inside (`folder::holds_run`); a Bruker flex sample by its spots.
 fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
     let n = name.to_lowercase();
     if n.ends_with(".d") && n.len() > 2 {
         return Some("d");
     }
-    let has = |names: &[&str]| {
-        let files = fs::read_dir(dir).into_iter().flatten().flatten();
-        let mut found = files.map(|e| e.file_name().to_string_lossy().into_owned());
-        found.any(|f| names.iter().any(|n| f.eq_ignore_ascii_case(n)))
-    };
-    if n.ends_with(".raw") && n.len() > 4 {
-        return has(&["_func001.dat"]).then_some("waters-raw");
+    let mut files = fs::read_dir(dir).into_iter().flatten().flatten();
+    if files.any(|e| e.file_name().eq_ignore_ascii_case("_func001.dat")) {
+        return Some("waters-raw");
     }
-    if has(&["data.ms", "msd1.ms"]) {
+    if n.ends_with(".raw") {
+        return None;
+    }
+    if mzlab_lettori::folder::holds_run(dir) {
         return Some("d");
     }
     mzlab_lettori::folder::has_spots(dir).then_some("bruker-flex")

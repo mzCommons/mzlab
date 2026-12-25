@@ -317,7 +317,8 @@ export function openSpectrumFigure(p, saveBlob, step) {
   if (traces.length === 1) {
     const d = traces[0].d, i = p.si ?? d.i0;
     const scan = d.scans === 1 ? d.scan : null;
-    const no = scan?.no ?? (Number.isInteger(scan?.sid) ? scan.sid + 1 : null);
+    const own = d.scans === 1 && Number.isInteger(i) && d.no !== i + 1 ? d.no : null;      // an MS1 scan: the number the MS2 beside it calls its parent
+    const no = scan?.no ?? (Number.isInteger(scan?.sid) ? scan.sid + 1 : own);
     if (Number.isInteger(no)) {
       parts.push(I18N.t("dda.scanNo", { n: no }));
     } else if (d.scans === 1 && Number.isInteger(i)) {

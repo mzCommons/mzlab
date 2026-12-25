@@ -4,6 +4,7 @@
 //! of order) is the file's own and goes through. A scan whose data do not decode, or decode to an implausible array (`readers::plausible`), is noted
 //! and counted in `losses` (`readers::Skips` leaves it out), and so is a chromatogram (`readers_mzml::chromatograms` leaves it out).
 use crate::error::{Error, Result};
+use crate::json::{self, Value};
 use crate::mzml::{Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
 use crate::readers::{
@@ -23,6 +24,8 @@ pub struct Finished {
     fixed: Vec<Option<Vec<ScanEntry>>>,
     /// (sample, row, what, value) of those rows: the scan of such a row is not read (`err.file.nonFinite`), so it counts as damaged like any other.
     bad_rows: Vec<(usize, usize, &'static str, f64)>,
+    /// The file that was copied in text mode and is read as its original (`meta.textCopy` in the warnings of the method document).
+    pub text_copy: Option<String>,
     /// Bytes of the files the dataset was opened from (0: not said): the size in the listing of a reader that does not measure it itself.
     bytes: u64,
 }
@@ -36,8 +39,38 @@ impl Finished {
             bad_traces: Vec::new(),
             fixed: Vec::new(),
             bad_rows: Vec::new(),
+            text_copy: None,
             bytes: 0,
         }
+    }
+    /// The method document `doc` with the note of a copy in text mode, when the file is one. The note is put in the text: `doc` is what a reader just wrote,
+    /// one object without spaces whose only "warnings" is its own list.
+    fn noted(&self, mut doc: String) -> String {
+        let Some(file) = &self.text_copy else {
+            return doc;
+        };
+        let mut note = json::Out::default();
+        let of = [("key", "meta.textCopy"), ("place", file.as_str())];
+        let of = of.map(|(k, v)| (k.to_string(), Value::Str(v.to_string())));
+        json::write_value(&mut note, &Value::Obj(of.to_vec()));
+        const LIST: &str = "\"warnings\":[";
+        if let Some(at) = doc.find(LIST).map(|k| k + LIST.len()) {
+            if !doc[at..].starts_with(']') {
+                note.0.push(',');
+            }
+            doc.insert_str(at, &note.0);
+        } else if doc.ends_with('}') {
+            doc.insert_str(doc.len() - 1, &(",".to_string() + LIST + &note.0 + "]"));
+        }
+        doc
+    }
+    fn noted_header(&self, mut h: Option<Header>) -> Option<Header> {
+        for p in h.iter_mut().flat_map(|h| &mut h.run_params) {
+            if p.0 == crate::method::USERPARAM {
+                p.1 = self.noted(std::mem::take(&mut p.1));
+            }
+        }
+        h
     }
     pub fn of_size(self, bytes: u64) -> Self {
         Finished { bytes, ..self }
@@ -297,13 +330,16 @@ impl Reader for Finished {
         self.inner.dad_data(c)
     }
     fn method(&mut self, c: usize) -> Result<String> {
-        self.inner.method(c)
+        let doc = self.inner.method(c)?;
+        Ok(self.noted(doc))
     }
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
-        self.inner.mzml_header(c)
+        let h = self.inner.mzml_header(c)?;
+        Ok(self.noted_header(h))
     }
     fn table_header(&mut self, c: usize) -> Result<Option<Header>> {
-        self.inner.table_header(c)
+        let h = self.inner.table_header(c)?;
+        Ok(self.noted_header(h))
     }
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {
         self.inner.extra_mzml(s)
@@ -339,7 +375,8 @@ impl Reader for Finished {
             l.cause = SPECTRUM_DAMAGED;
         }
         l.read = l.read.saturating_sub(bad);
-        Ok(l.with_traces(self.bad_traces.iter().filter(|b| b.0 == c).count()))
+        let l = l.with_traces(self.bad_traces.iter().filter(|b| b.0 == c).count());
+        Ok(l.with_text_copy(self.text_copy.is_some()))
     }
     #[cfg(feature = "sciex")]
     fn variant(&mut self, c: usize) -> bool {

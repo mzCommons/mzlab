@@ -77,7 +77,7 @@ pub(crate) fn write<R: ReadAt, M: ReadAt>(idx: &Index<R>, mzml: &mut M, instrume
             a
         };
         let nce = idx.run.get("nce").and_then(|v| v.bool()).unwrap_or(false);
-        let ces = sorted_set(sc2.iter().filter_map(|s| s.collision_energy));
+        let ces = crate::cespread::energies(sc2.iter().filter_map(|s| s.collision_energy));
         let iso: Vec<f64> = sorted_set(sc2.iter().filter_map(|s| s.iso).map(|(a, b)| round((b - a) / 2.0, 3))).into_iter().take(4).collect();
         let lo2 = vals(sc2.get(..sc2.len().min(50)).unwrap_or_default(), "MS:1000501", mzml, &mut heads)?;
         o.raw("{\"n\":").int(sc2.len() as i64).raw(",\"per_cycle\":").num(round(sc2.len() as f64 / sc1.len() as f64, 2)).raw(",\"act\":[");

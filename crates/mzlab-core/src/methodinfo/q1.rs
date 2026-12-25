@@ -29,9 +29,7 @@ fn name(code: Option<u32>, set: u16) -> Option<&'static str> {
 
 /// The Q1 resolution of experiment `i` of the method at `base`, whose scan-type code is `code` (`name`); `None` also when the header is cut.
 pub(super) fn read(ole: &Ole, base: &str, i: usize, code: Option<u32>) -> Option<&'static str> {
-    let d = ole.read(&format!(
-        "{base}DeviceMethod0/Period0/Experiment{i}/ExperimentHeader"
-    ))?;
+    let d = super::header(ole, base, i)?;
     name(
         code,
         u16::from_le_bytes(d.get(OFFSET..OFFSET + 2)?.try_into().ok()?),

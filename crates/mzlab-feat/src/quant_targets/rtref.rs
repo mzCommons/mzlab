@@ -5,6 +5,7 @@ use mzlab_core::error::Result;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::round;
 use mzlab_core::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak, Split};
+use mzlab_core::polturn::taller;
 use mzlab_core::routes::Routes;
 
 use super::offsets::GroupOffset;
@@ -153,11 +154,19 @@ pub(super) fn measure<R: ReadAt>(
         return Ok(out);
     }
     let search = out.search;
-    routes.pol = t.polarity;
-    routes.mz_off = offs
-        .iter()
-        .find(|g| g.polarity == t.polarity)
-        .map_or(0.0, |g| g.offset.da);
+    let offset =
+        |pol| (offs.iter().find(|g| g.polarity == pol)).map_or(0.0, |g: &GroupOffset| g.offset.da);
+    let mut pol = t.polarity;
+    if pol.is_none() && routes.mixes_polarities(p.ms_level)? {
+        // the file is read one polarity at a time: the reference is followed where it is taller
+        let mut top = |side| {
+            routes.mz_off = offset(Some(side));
+            routes.in_polarity(side, |r| r.top_in(t.mz, p.da, p.ms_level, search))
+        };
+        pol = Some(taller(top(1)?, top(-1)?));
+    }
+    routes.pol = pol;
+    routes.mz_off = offset(pol);
     routes.forget_sweep();
     let m = routes.sweep_by_type(&[t.mz], &[p.da], p.ms_level, None)?;
     if !m.is_empty() {

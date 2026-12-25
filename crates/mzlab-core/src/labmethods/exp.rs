@@ -152,6 +152,7 @@ pub fn read(name: &str, data: &[u8]) -> Result<Method> {
         };
         experiments.push(Experiment {
             index: i,
+            period: 0,
             kind,
             damaged: vec![],
             fill: None,

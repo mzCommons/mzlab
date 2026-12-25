@@ -55,10 +55,15 @@ The photodiode array of a single-quadrupole, triple-quadrupole or Q-TOF `.lcd`. 
 - The `File Property` of a `.qgd` has fixed offsets (`prop.rs::qgd`): version at 4, generatedBy at 20, date at 52, modifiedBy at 60, date at 92, software version at 148, sample name at 204, id at 236, operator at 300, acquisition date at 508, data file at 580, method file at 836, tune file at 1092, batch file at 1604. In the `.lcd` the properties are XML (`@StoX@`/`@FtoX@` for encoded values).
 
 ## Not decoded (entries of `warnings`, `meta.notDecoded`)
-`GC-2010/GC17A Instrument Parameters` (oven and injector program), `GCMS Configuration`, `LSS Raw Data` (UV of single wavelengths), `GUMM_Information`, `<storage>/Status`, `MS Status Data`, `Mass Parameters`, `Status Curve`, the embedded `.qgm` method, the records of type 0x0e of a FIA `.lcd` and the records of `kind` 101 of a `.qgd` that do not respect the length formula. Non-ASCII text (CP932) becomes `?`.
+`GC-2010/GC17A Instrument Parameters` (oven and injector program), `GCMS Configuration`, `LSS Raw Data` (UV of single wavelengths), `GUMM_Information` beyond the LC program, `<storage>/Status`, `MS Status Data`, `Mass Parameters`, `Status Curve`, the embedded `.qgm` method, the records of type 0x0e of a FIA `.lcd` and the records of `kind` 101 of a `.qgd` that do not respect the length formula. Non-ASCII text (CP932) becomes `?`.
 
 ## Tests
 `cargo test -p mzlab-lettori --features shimadzu`: module unit tests; `tests/shimadzu_synthetic.rs` (containers built in `tests/common/ole.rs` and `common/shimadzu.rs`, invented numbers); `tests/shimadzu_pda.rs` (the UV matrix, whole and damaged); `tests/robustness_shimadzu.rs` (truncations, bytes and words at 0xFFFFFFFF, `Limiti` caps); `tests/shimadzu_data.rs` (real files, skipped without `MZLAB_DATI`). Page: `tests_e2e/e2e_shimadzu.py` with `tools/shimadzu_sintetico.py`.
 **Not verified (no real file with a reference)**: m/z and intensities of `.qgd` against msconvert or `.cdf`; the SIM heuristic; the 9030 (refused).
 
 Site: a `.qgd`/`.lcd` is a native sample read through this module with no mzML in OPFS (`native-reading.md`); `tests/external_parity_shimadzu.rs` checks mzML, index rows and traces against the linked reader.
+
+## LC program (`lc_program.rs`)
+- `GUMM_Information/ShimadzuLC.N/GUC.N.METHOD`: UTF-16 XML. A number is an `f32` written as eight hexadecimal digits, low byte first.
+- `<UP Name="PUMP">`: the pump in use has `PUMPpumpMode` 1 (binary gradient) with its flow and %B at the start in `BGE$tflow` and `BGE$bconc`; an idle second pump has mode 0. `<UP Name="OVEN">`: `OVEN$ovent`, when `OVEN$use` is 1.
+- `<TP … PgN="SCL$TIMEPROG">`: time, code and value of each event. Known codes: 4 total flow, 5 %B, 97 stop. Another code (87 is seen, a valve by its values) goes to `fields` as `event CODE at TIME min`, its meaning is not guessed.

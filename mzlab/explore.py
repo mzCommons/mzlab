@@ -14,7 +14,7 @@ import numpy as np
 from .bigfiles import hr_profile
 from .differenza import subtract_mean, whole_ions
 from .i18n import UserError
-from .peaks import Own, join_lines, levels, means, precursor_tol, shown
+from .peaks import CE_STEP, Own, ce_cell, energies, join_lines, levels, means, one_energy, precursor_tol, shown
 from .project import guess_sample
 from .reader.mzml import Run
 from .reader.profile import LOW, is_ei, mass_profile, over_the_run
@@ -335,7 +335,7 @@ class Item:
             ms2 = None
             if sc2:
                 ms2 = {"n": len(sc2), "per_cycle": round(len(sc2) / len(sc1), 2), "act": sorted({x.act for x in sc2 if x.act}), "nce": bool(r.nce),
-                       "ce": sorted({x.collision_energy for x in sc2 if x.collision_energy is not None}),
+                       "ce": energies(x.collision_energy for x in sc2),
                        "iso": sorted({round((x.iso[1] - x.iso[0]) / 2, 3) for x in sc2 if x.iso})[:4], "res": med([x.res for x in sc2 if x.res]),
                        "inject": med(vals(sc2, "MS:1000927")), "an": self.profile(2)["an"]}
                 lo2 = vals(sc2[:50], "MS:1000501")
@@ -375,9 +375,10 @@ class Item:
         A data-dependent file (IDA/DDA) has a different precursor at every cycle: precursors closer than 0.5 are one group
         (at most 1 m/z wide), named by their most frequent value.
         """
-        cnt: dict = {}
+        cnt: dict = {}; first: dict = {}                   # the energy of the first scan stands for its cell
         for s in ms2:
-            k = (round(s.precursor, 1) if s.precursor else None, s.collision_energy)
+            k = (round(s.precursor, 1) if s.precursor else None, ce_cell(s.collision_energy))
+            k = (k[0], first.setdefault(k, s.collision_energy))
             cnt[k] = cnt.get(k, 0) + 1
         rows = sorted(cnt.items(), key=lambda kv: (kv[0][0] or 0, kv[0][1] or 0))
         if len({k[0] for k in cnt}) <= 8:
@@ -385,7 +386,7 @@ class Item:
         groups: list[dict] = []
         for (pr, ce), n in rows:
             g = groups[-1] if groups else None
-            if pr is not None and g and g["lo"] is not None and pr - g["lo"] <= 0.5 and g["ce"] == ce:
+            if pr is not None and g and g["lo"] is not None and pr - g["lo"] <= 0.5 and one_energy(g["ce"], ce):
                 g["n"] += n; g["votes"][pr] = g["votes"].get(pr, 0) + n
             else:
                 groups.append({"lo": pr, "ce": ce, "n": n, "votes": {pr: n}})
@@ -398,7 +399,7 @@ class Item:
         for r in rows:
             ces = [x["ce"] for x in rows if x["prec"] == r["prec"] and x["ce"] is not None]
             lo, hi = (min(ces), max(ces)) if ces else (0, 0)
-            mid, spread = ((lo + hi) / 2, (hi - lo) / 2) if hi > lo else (None, None)
+            mid, spread = ((lo + hi) / 2, (hi - lo) / 2) if hi - lo >= CE_STEP else (None, None)      # closer than that is a ramp, not a step
             out.append({"prec": r["prec"], "ce": r["ce"], "ce_mid": mid, "ce_spread": spread, "n": r["n"]})   # same key order as the engine
         return out
 
@@ -460,7 +461,7 @@ class Item:
                "pda": self.has_pda(), "cycle_s": cycle, "scan_window": list(win) if win else None,
                "filters": sorted({s.filter for s in self.sc if s.filter})[:6],
                "precursors": sorted({round(s.precursor, 2) for s in ms2 if s.precursor}),
-               "ce": sorted({s.collision_energy for s in ms2 if s.collision_energy is not None}),
+               "ce": energies(s.collision_energy for s in ms2),
                "transitions": [{"q1": c.get("q1"), "q3": c.get("q3"), "ce": c.get("ce"), "name": c.get("name", ""), "dwell": c.get("dwell")}
                                for c in r.chromatograms() if c["kind"] == "srm"]}
         sp = self.scan_params()
@@ -876,7 +877,7 @@ class Item:
         ok = np.where((rt >= min(rt0, rt1)) & (rt <= max(rt0, rt1)))[0]
         out = {"i0": int(ok[0]) if len(ok) else None, "i1": int(ok[-1]) if len(ok) else None, "n": int(len(ids))}
         if len(ok) == 1:                                   # a window holding one scan: which one (index in the file), for the DDA panels
-            out["sid"] = int(ids[ok[0]])
+            out["sid"] = int(ids[ok[0]]); out["no"] = self._no(self.run.scans[out["sid"]])      # and the number the instrument gave it
         return out
 
     def scans(self, i0: int, i1: int, level: int = 1, precursor: float | None = None, prec_tol: float = 0.6, bin_da: float = 0.1, hr: bool = False,

@@ -59,7 +59,8 @@
               "drt": {"type": "number", "description": "RT minus the expected RT, min."},
               "rel": {"type": ["number", "null"], "description": "Area over `median_area`."},
               "limits": {"enum": ["peak", "window"], "description": "`peak`: the area is that between the limits of the peak. `window`: no peak with limits was found there (few scans, a signal near the noise), so the whole RT window was measured."},
-              "line": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "[t0, y0, t1, y1]: the two limits (min) and the baseline there (counts)."}
+              "line": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "[t0, y0, t1, y1]: the two limits (min) and the baseline there (counts)."},
+              "polarity": {"enum": ["+", "-"], "description": "Only in a run that switches polarity: the scans the ion was read in, where it is taller in the window."}
             }
           }
         ]

@@ -4,6 +4,8 @@
 // File names and metadata of the images / Excel files a panel saves, split from pannelli.js (classic script, shared globals).
 // ---- names and metadata of the saved images / Excel files
 const fname = (/** @type {unknown} */ t) => String(t).replace(/[^\w.+\-]+/g, "_").replace(/^_+|_+$/g, "");
+/** The name of a sample inside the name of a file: whole, a long one without its middle. The runs of a series differ at the end. @param {string} t */
+const shortName = t => (t.length > 40 ? t.slice(0, 20) + "__" + t.slice(-18) : t);
 /** @param {Pannello} p @returns {MzFile[]} */
 function plotFiles(p) {
   const a = p._a, seen = /** @type {Map<number, MzFile>} */ (new Map());
@@ -17,7 +19,7 @@ function imageFiles(p) {
 }
 function plotName(/** @type {Pannello} */ p) {
   const fs = imageFiles(p), a = p._a;
-  const ft = fs.length === 1 ? (fs[0].type === "sample" && fs[0].time != null ? "t" + fs[0].time : fname(fs[0].label).slice(0, 18)) : fs.length ? I18N.t("export.file.files", { n: fs.length }) : "";
+  const ft = fs.length === 1 ? (fs[0].type === "sample" && fs[0].time != null ? "t" + fs[0].time : shortName(fname(fs[0].label))) : fs.length ? I18N.t("export.file.files", { n: fs.length }) : "";
   const mzs = a && a.sr ? [...new Set(a.sr.map((/** @type {Bag} */ s) => s.mz).filter((/** @type {number} */ v) => v != null))] : [];
   const trs = a && a.sr && p.type === "mrm" ? [...new Set(a.sr.map((/** @type {Bag} */ s) => s.ion))] : [];
   const lst = (/** @type {any[]} */ arr, /** @type {(v: any) => any} */ f) => arr.length <= 3 ? arr.map(f).join("+") : I18N.t("export.file.ions", { n: arr.length });
@@ -30,7 +32,7 @@ function plotName(/** @type {Pannello} */ p) {
   else if (p.type === "spec") parts = [p.uv ? "UV" : p.level > 1 ? I18N.t("export.file.spectrumMsn", { n: p.level }) : I18N.t("export.file.spectrum"), fs.length > 1 ? I18N.t("export.file.overlaid") + "_" + ft : ft, p.level > 1 ? pr : "", rtm];
   else parts = [I18N.t("export.file.map"), ft];
   if (p.title && p.title[0] !== "@") parts = [p.title, ft];  // a title typed by the student names the file; the default titles are codes
-  return fname(parts.filter(Boolean).join("_")).slice(0, 60) || I18N.t("export.file.chart");
+  return fname(parts.filter(Boolean).join("_")).slice(0, 90) || I18N.t("export.file.chart");
 }
 /** What was done to the measured signal, for the caption and the metadata of an image. @param {Pannello} p @returns {string[]} */
 function plotCorr(p) {

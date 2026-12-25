@@ -98,6 +98,7 @@ pub fn from_doc(name: &str, doc: &Value) -> Result<Method> {
         };
         experiments.push(Experiment {
             index: experiments.len(),
+            period: 0,
             kind,
             damaged: vec![],
             fill: None,

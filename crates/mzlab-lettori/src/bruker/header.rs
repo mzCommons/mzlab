@@ -56,6 +56,9 @@ impl BrukerHeader {
         for (k, v) in &d.tims {
             add(Field::new("bruker:TimsCalibration", k, v), false);
         }
+        for (k, v) in &d.recalibration {
+            add(Field::new("bruker:CalibrationState", k, v), false);
+        }
         if let Some(c) = d.frames.first().and_then(|f| d.cal.get(&f.cal)) {
             add(
                 Field::new("bruker:MzCalibration", "ModelType", c.model),
@@ -127,6 +130,12 @@ impl BrukerHeader {
                 ]),
             ),
             ("operator", obj(vec![("user", s(&self.user))])),
+            (
+                "lc",
+                self.program
+                    .as_ref()
+                    .and_then(|(at, p)| super::hystar::section(at, p)),
+            ),
             (
                 "fields",
                 Some(V::Arr(self.fields.iter().filter_map(Field::json).collect())),
@@ -218,6 +227,8 @@ impl BrukerHeader {
 #[derive(Default)]
 pub struct BrukerHeader {
     pub fields: Vec<Field>,
+    /// The LC program and the member it was read from (`hystar.rs`).
+    pub(super) program: Option<(String, super::hystar::Program)>,
     pub model: Option<String>,
     pub series: Option<String>,
     pub maker: Option<String>,

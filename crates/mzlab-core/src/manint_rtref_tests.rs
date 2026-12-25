@@ -135,3 +135,34 @@ fn a_follow_window_reaches_each_sample_moved_by_the_difference_of_their_shifts()
     let r1: Vec<&str> = plain.lines().nth(2).unwrap().split(',').collect();
     assert_eq!((r1[6], r1[13]), ("2.8", "too_far"));
 }
+
+#[test]
+fn of_two_channels_at_one_m_z_the_one_measured_at_the_expected_time_is_the_reference() {
+    // two isomers in scheduled windows, 1-4 and 6-10 min; the second runs 0.2 min late
+    let tr = |a: usize, b: usize, apex: f64| {
+        let t: Vec<f64> = (a * 100..b * 100).map(|i| i as f64 / 100.0).collect();
+        let y: Vec<String> = t
+            .iter()
+            .map(|x| format!("{}", 1e5 * (-((x - apex) / 0.05).powi(2) / 2.0).exp()))
+            .collect();
+        let rt: Vec<String> = t.iter().map(|x| format!("{x}")).collect();
+        format!(
+            r#"{{"q1":301.1,"q3":120,"rt":[{}],"y":[{}]}}"#,
+            rt.join(","),
+            y.join(",")
+        )
+    };
+    let f = format!(
+        r#"[{{"name":"a.mzML","transitions":[{},{}]}}]"#,
+        tr(1, 4, 2.5),
+        tr(6, 10, 8.2)
+    );
+    let shift = |spec: &str| {
+        let r = measure_all(&f, Spec::parse(spec).unwrap()).unwrap();
+        (r[0].shift.status, r[0].shift.shift)
+    };
+    assert_eq!(shift("301.1@8"), ("ok", 0.2));
+    assert_eq!(shift("301.1@2.5"), ("ok", 0.0));
+    // no channel at that time: the first one says so, as before
+    assert_eq!(shift("301.1@5"), ("not_found", 0.0));
+}
