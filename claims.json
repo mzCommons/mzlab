@@ -65,6 +65,7 @@
   },
   "MZML-WIDE-RULE": {
     "branch": "claude/one-wide-rule",
+    "checkout": "cd04ecf8ed20485480fb56dcfdeb3349",
     "created": 1798167407,
     "expires": 1798181807,
     "lease": 14400,
