@@ -142,11 +142,20 @@ pub fn propose(r: &ProposeInput, s: &ReviewSettings) -> Tier {
     if r.level == 3 && r.level_sub != "b" {
         return level3(
             r,
-            s,
             why,
             (fm && expl_ok, iso_bad, isomers, chim_cap, amb, comp, ref_ok),
         );
     }
+    level2(r, s, why, (fm, expl_ok, iso_bad, chim_cap))
+}
+
+/// The Level 2a branch: (formula fits, fragments explained, isotopes bad, chimera cap).
+fn level2(
+    r: &ProposeInput,
+    s: &ReviewSettings,
+    mut why: Vec<String>,
+    (fm, expl_ok, iso_bad, chim_cap): (bool, bool, bool, bool),
+) -> Tier {
     let ref_present = r.ref_cos_vis.is_some();
     let (cos, matched) = (
         r.ref_cos_vis.unwrap_or(f64::NAN),
@@ -194,7 +203,6 @@ pub fn propose(r: &ProposeInput, s: &ReviewSettings) -> Tier {
 /// The Level 3 branch: (formula fits and fragments explained, isotopes bad, isomers, chimera cap, ambiguous, competing structure, reference ok).
 fn level3(
     r: &ProposeInput,
-    _s: &ReviewSettings,
     mut why: Vec<String>,
     f: (bool, bool, bool, bool, bool, bool, bool),
 ) -> Tier {
