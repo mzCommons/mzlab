@@ -13,12 +13,14 @@ pub struct Src {
 }
 
 impl Src {
+    #[inline(never)]
     pub fn read(at: &str) -> Self {
         Src {
             kind: "read",
             at: at.into(),
         }
     }
+    #[inline(never)]
     pub fn inferred(at: &str) -> Self {
         Src {
             kind: "inferred",
@@ -35,6 +37,24 @@ pub fn shown(v: f64) -> String {
     } else {
         s
     }
+}
+
+/// A flow in mL/min for display: two decimals, and below 0.1 as many as two significant digits take (0.0003 is a nano-LC pump, not a pump that is off).
+fn shown_flow(v: f64) -> String {
+    if v.abs() >= 0.1 || v == 0.0 {
+        return shown(v);
+    }
+    let places = (1 - libm::log10(v.abs()).floor() as i32).clamp(2, 7) as usize;
+    let s = format!("{v:.places$}");
+    let kept = s.trim_end_matches('0').len();
+    s[..kept.max(s.find('.').map_or(kept, |d| d + 3))].to_string()
+}
+
+fn flow_or_null(o: &mut Out, v: Option<f64>) {
+    match v.filter(|x| x.is_finite()) {
+        Some(x) => o.str(&shown_flow(x)),
+        None => o.raw("null"),
+    };
 }
 
 /// A count (points, channels) for display: an integer.
@@ -156,7 +176,7 @@ fn write_hold(o: &mut Out, last: Option<&Point>, run: Option<f64>, more: bool) {
                 write_more_shown(o, p);
             }
             if let Some(f) = p.flow.filter(|x| x.is_finite()) {
-                o.raw(",\"flow\":").str(&shown(f));
+                o.raw(",\"flow\":").str(&shown_flow(f));
             }
             o.raw("}}");
         }
@@ -201,7 +221,7 @@ pub fn write_lc(o: &mut Out, doc: Option<&Value>) {
             write_more_shown(o, p);
         }
         o.raw(",\"flow\":");
-        shown_or_null(o, p.flow);
+        flow_or_null(o, p.flow);
         o.raw("}}");
     }
     o.raw("],\"hold\":");
@@ -209,7 +229,7 @@ pub fn write_lc(o: &mut Out, doc: Option<&Value>) {
     o.raw(",\"flow_mL_min\":");
     num_or_null(o, flow);
     o.raw(",\"flow_shown\":");
-    shown_or_null(o, flow);
+    flow_or_null(o, flow);
     o.raw(",\"oven_C\":");
     num_or_null(o, oven);
     o.raw(",\"oven_shown\":");

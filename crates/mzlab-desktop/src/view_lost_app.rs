@@ -37,9 +37,20 @@ fn lost(app: &AppHandle, why: &str) -> Act {
 }
 
 fn give_up(app: &AppHandle) {
+    close(app, "The window stopped working several times in a row, so mzLab closes. Your data files are safe. Open mzLab again and use «Reopen last session».");
+}
+
+/// Asked by `shim/start-again.js`: a file of the page (`what`) did not come at any of its starts.
+#[tauri::command]
+pub fn page_missing(app: AppHandle, what: String) {
+    mzlab_cli::stderr::put(format_args!("mzlab: the page did not get {what}\n"));
+    close(&app, "mzLab could not load its own window, so it closes. Your data files are safe. Open mzLab again. If it happens again, install mzLab again.");
+}
+
+fn close(app: &AppHandle, why: &str) {
     let end = app.clone();
     app.dialog()
-        .message("The window stopped working several times in a row, so mzLab closes. Your data files are safe. Open mzLab again and use «Reopen last session».")
+        .message(why)
         .title("mzLab")
         .kind(MessageDialogKind::Error)
         .show(move |_| end.exit(1));

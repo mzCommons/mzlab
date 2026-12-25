@@ -1,9 +1,0 @@
-uscita = "wasm-lettori/wiffwrite"
-pacchetto = "mzlab-lettori-wasm"
-feature = "wiffwrite"
-senza_default = true
-wasm_opt = "@estesi"
-parte = "lettori"
-tetto = 253952
-misura = 250592
-nota = "new module, own cap: measured plus margin, rounded to 1 KiB; the read-only .wiff inventory and verify (mzlab-cli file inventory|verify), its own module, loaded only on use; the honest Method view (`lc.sources`, display text of the LC program; CI size step) 247,324 -> 250,592 B (+1.32 %), cap 249,856 -> 253,952"

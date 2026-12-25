@@ -73,11 +73,12 @@ pub(super) fn count_after(scan: &mut dyn ReadAt, scan_len: u64, from: u64, above
     }
 }
 
-/// The block size of the indexed sample `w` when its layout lets a later section be read: one fixed size (a multiple of 4: f32 per transition), MRM only.
+/// The block size of the indexed sample `w` when its layout lets a later section be read: one fixed size (a multiple of 4: f32 per transition), MRM only, one period.
 fn block_size(w: &Wiff) -> Option<u64> {
     let size = u64::from(w.records.first()?.size);
     let mrm = !w.experiments.is_empty() && (0..w.experiments.len()).all(|e| !w.scan_experiment(e));
-    (mrm && size >= 4
+    (mrm && w.layout.one()
+        && size >= 4
         && size.is_multiple_of(4)
         && size <= CHUNK
         && w.records.iter().all(|r| u64::from(r.size) == size))
@@ -242,6 +243,7 @@ fn rebuild(donor: &Wiff, id: u32, first: u64, rows: u64, size: u32) -> Option<Wi
         inferred_from: Some(donor.sample),
         scan_len: donor.scan_len,
         unplaced: 0,
+        layout: donor.layout.clone(),
         failure: None,
     })
 }

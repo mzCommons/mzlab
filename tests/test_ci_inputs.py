@@ -157,6 +157,13 @@ def path_deps() -> dict[str, set[str]]:
     return {c: d & set(out) for c, d in out.items()}   # vendor/ packages are build inputs of every job
 
 
+def workspace_crates() -> set[str]:
+    """The members of the root manifest: the graph above must read every one of them."""
+    import tomllib
+    members = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]["members"]
+    return {Path(m).name for m in members if m.startswith("crates/")}
+
+
 def closure(crate: str) -> set[str]:
     deps, seen, todo = path_deps(), set(), [crate]
     while todo:
@@ -170,7 +177,7 @@ def closure(crate: str) -> set[str]:
 def test_the_crate_lists_of_the_narrowed_jobs_are_cargos_graph():
     """`rust` builds mzlab-feat: a crate it depends on that is missing from the list would skip the job on its change."""
     assert set(ci.FEAT_CRATES) == closure("mzlab-feat")
-    assert len(path_deps()) > 40 and "mzlab-core" in closure("mzlab-desktop")
+    assert set(path_deps()) == workspace_crates() and "mzlab-core" in closure("mzlab-desktop")
 
 
 def test_no_crate_depends_on_the_desktop_app():

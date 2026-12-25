@@ -97,8 +97,13 @@ impl BrukerReader {
             self.sha1 = Some(self.db.sha1());
         }
         let sha = self.sha1.clone().flatten();
-        let lc = self.lc.file();
-        let hash = lc.iter().map(|f| (f.name.clone(), f.sha1.clone()));
+        let beside: Vec<_> = self
+            .recal
+            .file()
+            .into_iter()
+            .chain(self.lc.file())
+            .collect();
+        let hash = beside.iter().map(|f| (f.name.clone(), f.sha1.clone()));
         let hashes = vec![
             (self.name.clone(), sha.clone()),
             (self.bin_name.clone(), None),
@@ -116,7 +121,7 @@ impl BrukerReader {
                 bytes: self.dim_bin,
             },
         ];
-        files.extend(lc);
+        files.extend(beside);
         (files, hashes)
     }
 }

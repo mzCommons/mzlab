@@ -197,6 +197,22 @@ fn names_follow_the_folder_rule_and_clashes_are_refused() {
     assert_eq!(display_name(fid), "mix/0_B1/1/1SRef/fid");
     assert!(known(fid) && known("mix/0_B1/1/650.5.LIFT/1SRef/acqus"));
     assert!(!known("mix/0_B1/1/1SRef/pdata/1/procs") && !known("nmr/1/fid"));
+    // a run whose folder lost its `.d`: its files stay together under the name of the folder
+    for f in [
+        "S 1/analysis.baf",
+        "S 1/Calibrator.ami",
+        "S 1/analysis.tdf_bin",
+        "S 1/AcqData/MSScan.bin",
+        "S 1/AcqData/x.m/acqmeth.xml",
+        "S 1/DATA.MS",
+        "S 1/_FUNC001.DAT",
+        "S 1/_extern.inf",
+    ] {
+        let path = format!("study/raw/{f}");
+        assert!(known(&path), "{f}");
+        assert_eq!(display_name(&path), f);
+    }
+    assert!(!known("S 1/SampleInfo.xml") && !known("analysis.tdf_bin") && !known("S 1/_notes.txt"));
     let (mut m, l) = open(zip(&[("a/run.mzML", 0, b"x"), ("b/RUN.mzml", 0, b"y")], 0));
     assert_eq!(
         plan(&list(&mut m, l).unwrap(), l, Limit::Usual(1 << 20))

@@ -28,7 +28,7 @@ VERDICT = {
     "TP_Mine/js/50_attributio.js": ("native", "the campaign table comes from the native routes", "MZLAB_DESKTOP"),
     "flow/lazy/flow-web-run.js": ("worker", "the runner of the browser: `available` asks for !MZLAB_DESKTOP"),
     "flow/lazy/flow-web-tp.js": ("worker", "the TP steps of that runner; in the app the engine of `mzlab-cli flow batch` runs them"),
-    "flow/lazy/flowplan-wasm.js": ("package", ["flowplan", "flowtp"]),
+    "flow/lazy/flowplan-wasm.js": ("package", ["flowplan"]),
     "flow/lazy/flow-button-result.js": ("native", "the table of the result is held in the app and read over `feat/table`", "MZLAB_DESKTOP"),
     "flow/lazy/worker-flow-wasm.js": ("worker", "the modules of the reports in the browser; in the app every caller of this worker takes a native route"),
     "mzlab/web/disegno-frammenti.js": ("native", "nativo() on the first cut", "MZLAB_DESKTOP"),

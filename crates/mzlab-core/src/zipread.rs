@@ -11,6 +11,7 @@ use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::json::Out;
 use crate::pack_read::FileSink;
+use crate::runfolder::run_folder;
 use crate::zip::Crc32;
 
 mod bare;
@@ -206,7 +207,8 @@ const KNOWN: &[&str] = &[
     "msd1.ms",
 ];
 
-/// An entry kept: a file the readers open, any file inside a `.d` or `.raw` folder (kept together), or a spectrum of a Bruker flex sample with its parameters.
+/// An entry kept: a file the readers open, any file inside a `.d` or `.raw` folder (kept together), the files of a run whose folder has another name
+/// (`runfolder.rs`), or a spectrum of a Bruker flex sample with its parameters.
 /// Mac resource forks are never kept.
 pub fn known(name: &str) -> bool {
     let l = name.to_ascii_lowercase();
@@ -218,6 +220,7 @@ pub fn known(name: &str) -> bool {
     dirs.iter()
         .any(|d| d.ends_with(".d") || d.ends_with(".raw"))
         || KNOWN.iter().any(|k| last.ends_with(k))
+        || run_folder(&c).is_some()
         || (matches!(*last, "fid" | "acqus" | "acqu") && flex_sample(name).is_some())
 }
 
@@ -228,17 +231,16 @@ fn flex_sample(path: &str) -> Option<usize> {
 }
 
 /// The name the page and the app show for a kept entry: a file inside a `.d`, `.raw` or flex sample folder keeps its path from that folder (`S1.d/AcqData/MSScan.bin`, as
-/// `webkitRelativePath` of a picked folder), and so does the `DATA.MS` of a ChemStation run in a folder of any name; any other file is its own name, whatever folders the archive put it in.
+/// `webkitRelativePath` of a picked folder), and so do the files of a run in a folder of any name (`runfolder.rs`); any other file is its own name, whatever folders the archive put it in.
 pub fn display_name(path: &str) -> String {
     let c: Vec<&str> = path.split('/').collect();
     let at = c[..c.len() - 1].iter().position(|d| {
         let l = d.to_ascii_lowercase();
         l.ends_with(".d") || l.ends_with(".raw")
     });
-    let at = at.or_else(|| flex_sample(path)).or_else(|| {
-        let file = c.last()?.to_ascii_lowercase();
-        (matches!(&*file, "data.ms" | "msd1.ms") && c.len() > 1).then(|| c.len() - 2)
-    });
+    let l: Vec<String> = c.iter().map(|p| p.to_ascii_lowercase()).collect();
+    let l: Vec<&str> = l.iter().map(String::as_str).collect();
+    let at = at.or_else(|| flex_sample(path)).or_else(|| run_folder(&l));
     c[at.unwrap_or(c.len() - 1)..].join("/")
 }
 

@@ -35,7 +35,7 @@
     return { free, all: free.length === v.length };
   }
   /** the scan an MS2 spectrum shows, as a key: its channel is looked up once @param {any} p */
-  const scanKey = p => `${specFile(p).k}|${scanRt(p)}|${specScans(p)}`;
+  const scanKey = p => `${FILEMEM.id(specFile(p))}|${scanRt(p)}|${specScans(p)}`;
   /** the channel without precursor that holds the scans of this spectrum; null: the scans have a precursor, or belong to several channels @param {any} p */
   function openChannel(p) {
     if (p.level !== 2 || !specFile(p) || p._a.data.length !== 1 || prec(p)) return null;

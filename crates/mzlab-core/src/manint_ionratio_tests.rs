@@ -145,6 +145,20 @@ fn two_compounds_of_one_precursor_are_not_a_quantifier_and_its_qualifier() {
 }
 
 #[test]
+fn the_quantifier_is_the_transition_whose_name_says_so() {
+    let with = |a: &str, b: &str| -> Vec<String> {
+        let r = ratios(&[(100.1, a, ""), (200.1, b, "")]).into_iter();
+        r.filter(|(_, ratio)| !ratio.is_empty())
+            .map(|(k, _)| k)
+            .collect()
+    };
+    assert_eq!(with("Alpha qualifier", "Alpha quantifier"), ["300.1>100.1"]);
+    assert_eq!(with("Alpha_qual", "Alpha_quant"), ["300.1>100.1"]);
+    assert_eq!(with("Alpha confirm", "Alpha"), ["300.1>100.1"]);
+    assert_eq!(with("Alpha 1", "Alpha 2"), ["300.1>200.1"]);
+}
+
+#[test]
 fn a_positive_and_a_negative_transition_of_one_mass_have_no_ratio() {
     let of = |pol| ratios(&[(100.1, "", "positive"), (200.1, "", pol)]);
     assert!(of("negative").iter().all(|(_, ratio)| ratio.is_empty()));

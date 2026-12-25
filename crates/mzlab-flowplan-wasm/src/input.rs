@@ -2,9 +2,7 @@
 //! The page's side of `flow auto`: the same mapping as `facts_of` of mzlab-cli (tests/test_flowplan_wasm.py compares the bytes of both).
 use mzlab_core::error::Result;
 use mzlab_core::flow::auto::{compile, Facts, Options};
-#[cfg(feature = "tp")]
-pub use mzlab_core::flow::auto_input::tp_request;
-pub use mzlab_core::flow::auto_input::{facts_list, options};
+pub use mzlab_core::flow::auto_input::{facts_list, options, tp_request};
 use mzlab_core::flow::auto_json;
 pub use mzlab_core::flow::facts_of_info;
 use mzlab_core::json;

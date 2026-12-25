@@ -42,7 +42,7 @@ export function ms(p, pt, K) {
   const tr = p.msTrace || "tic", mz = tr === "xic" ? +p.msMz : NaN, w = eic(f, mz);
   const trace = tr === "xic" ? (isFinite(mz) && mz > 0 ? getXic(f.k, mz, w.tol, XIC_LEVEL) : Promise.resolve(fail("mappa.ms.noMz"))) : getChrom(f.k, tr, 1);
   if (tr === "xic" && isFinite(mz) && mz > 0 && p._xicLog !== mz) { p._xicLog = mz; (p._msLog || (p._msLog = [])).push(T("ctl.map.ms.xic.log", { mz: w.mz, tol: w.txt, lv: XIC_LEVEL })); }
-  const key = tr === "xic" ? `${f.k}xic|${mz}|${w.tol}|${XIC_LEVEL}` : f.k + tr;
+  const key = tr === "xic" ? `${FILEMEM.id(f)}xic|${mz}|${w.tol}|${XIC_LEVEL}` : FILEMEM.id(f) + tr;
   if (s.msCh?.key !== key) s.msCh = null;
   Promise.all([scan(K, f, rt).catch(() => fail("mappa.ms.fail")), trace.catch(() => fail("mappa.ms.fail"))]).then(([sp, ch]) => {
     // Even at the same RT, another ion, trace or UV strip may have replaced this request.

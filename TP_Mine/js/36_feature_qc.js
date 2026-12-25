@@ -17,16 +17,17 @@
   };
   const hex = (/** @type {ArrayBuffer} */ b) => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
   /** @type {Record<string, any>} */ const mods = {};
-  /** a .wasm of wasm-feat/manifest.json (`table`, or `slots` for the Slots tab), verified against its SHA-256 and loaded once */
+  /** a .wasm of wasm-feat/manifest.json (`table`, `slots`, `msngrafo`, `molkit`), verified against its SHA-256 and loaded once, also when two keys name the same file */
   async function engine(/** @type {string} */ base, /** @type {string} */ key = "table") {
     if (mods[key]) return mods[key];
     const u = (/** @type {string} */ p) => new URL("wasm-feat/" + p, base).href, man = await (await fetch(u("manifest.json"))).json(), t = man[key];
     if (!t) throw Object.assign(new Error("error.featFailed"), { key: "error.featFailed" });
+    if (mods[t.js]) return (mods[key] = mods[t.js]);
     const bytes = await (await fetch(u(t.wasm))).arrayBuffer();
     if (t.sha256 && hex(await crypto.subtle.digest("SHA-256", bytes)) !== t.sha256) throw Object.assign(new Error("error.featWasmHash"), { key: "error.featWasmHash" });
     const m = await import(u(t.js));
     await m.default({ module_or_path: bytes });
-    return (mods[key] = m);
+    return (mods[key] = mods[t.js] = m);
   }
   /** an error of the engine is a JSON text `{error_key, params}`: becomes an Error with `key` and `params` */
   const fail = (/** @type {any} */ e) => {
@@ -121,7 +122,7 @@
       rows: async (/** @type {string} */ spec) => JSON.parse(await sinkBlob(w => m.export_table(read, size, samples, spec, sha, a.pol, "xlsx_rows_qc", w)).text()).hojas[0].filas,
       report: (/** @type {string} */ spec) => JSON.parse(run(() => m.table_report(read, size, samples, spec, sha))),
       row: (/** @type {number} */ id) => JSON.parse(run(() => m.table_row(read, size, samples, id, a.links || ""))),
-      slots: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_slots(read, size, samples, id, a.output || "", a.links || "", a.pillars || "", a.semi || ""))); },   // its own .wasm, fetched at the first Slots tab
+      slots: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_slots(read, size, samples, id, a.output || "", a.links || "", a.pillars || "", a.semi || ""))); },
       kinetics: async (/** @type {number} */ id) => { const sl = await engine(a.base, "slots"); return JSON.parse(run(() => sl.table_kinetics(read, size, samples, id, a.output || ""))); },
       // the user tags of the rows (`tags/1`): the text after one edit; `request` is {doc, op, id, word, actor} (the bytes of the app and of `mzlab-cli table tag`)
       tags: (/** @type {string} */ request) => run(() => m.table_tags(read, size, samples, request)),

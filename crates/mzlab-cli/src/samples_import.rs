@@ -28,9 +28,6 @@ Stderr: one line per finding (`unmatched row`, `unmatched file`, `duplicate`, `u
 duplicate rows, a role or name changed, with the value before and after). Nothing is refused for a finding: the user edits the CSV or the samples/1 and runs it again.
 Exit codes: 0 every row matched and every file has one; 1 findings (the documents are still written); 2 usage (also --out naming an input); 3 the CSV or the samples file is not valid; 4 a file missing or unreadable; 6 --out cannot be written.";
 
-/// The kinds of data file a DIR contributes (a `.d` or `.raw` may be a folder).
-const DATA: [&str; 8] = ["mzml", "mzxml", "wiff", "raw", "d", "cdf", "mgf", "mzdata"];
-
 fn text(path: &str) -> Result<String, Outcome> {
     table_text::read_text(path).map_err(|e| {
         if e.kind() == std::io::ErrorKind::InvalidData {
@@ -53,8 +50,8 @@ fn files(paths: &[String]) -> Result<Vec<(String, String)>, Outcome> {
     for p in paths {
         let path = PathBuf::from(p);
         let is_data = |q: &Path| {
-            q.extension()
-                .is_some_and(|e| DATA.contains(&e.to_string_lossy().to_lowercase().as_str()))
+            q.file_name()
+                .is_some_and(|n| mzlab_core::runname::is_run(&n.to_string_lossy()))
         };
         if path.is_dir() && !is_data(&path) {
             let mut found: Vec<PathBuf> = std::fs::read_dir(&path)

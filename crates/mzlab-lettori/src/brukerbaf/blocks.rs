@@ -192,7 +192,13 @@ fn classes(b: &[u8], n: usize) -> Result<Vec<f64>> {
     Ok(out)
 }
 
-/// Deltas in an exponential Golomb code of order 5: q zeros, a one, 5 + q bits. The first byte is the first sample.
+/// Zeros that come before a sample written whole, where its delta is too large for the code.
+const WHOLE: u32 = 7;
+/// Zeros of the mark that closes the block.
+const END: u32 = 15;
+
+/// Deltas in an exponential Golomb code of order 5: q zeros, a one, 5 + q bits. Seven zeros and a one come before a sample of 32 bits, not a delta: a step
+/// over 2032 counts is written so. The first byte is the first sample.
 fn golomb(b: &[u8], n: usize) -> Result<Vec<f64>> {
     let s = b.get(12..).unwrap_or(&[]);
     if u32_at(b, 8) != Some(1) || s.first() != Some(&0) {
@@ -205,10 +211,17 @@ fn golomb(b: &[u8], n: usize) -> Result<Vec<f64>> {
         out.push(0.0);
     }
     while out.len() < n {
-        let w = 5 + r.zeros(27)?;
-        let code = (1u64 << w) - 32 + r.take(w)?;
-        cur = moved(cur, code, 0);
+        let q = r.zeros(WHOLE)?;
+        cur = if q == WHOLE {
+            r.take(32)? as i64
+        } else {
+            moved(cur, (32u64 << q) - 32 + r.take(5 + q)?, 0)
+        };
         out.push(cur as f64);
+    }
+    // the mark in its place says that every code was read as it was written
+    if r.zeros(END)? != END {
+        return Err(broken("the end of a packed profile"));
     }
     Ok(out)
 }

@@ -40,12 +40,45 @@ fn the_three_kinds_give_their_masses() {
     assert!(c.is_ft());
 }
 
+/// Mode 5 of an FT-ICR: `f − c2 = c3 / m + c1 / m²`.
+#[test]
+fn a_second_order_term_of_an_ft_icr() {
+    let mut p = ft(-20.0, 2e8, 1000, 1e6);
+    p[4] = 5;
+    // without the term it is the law of mode 4 with the other sign of the shift
+    close(parse(&p).unwrap().mz(500.0), 2e8 / 500_020.0);
+    p[8..16].copy_from_slice(&(-1e5f64).to_le_bytes());
+    let c = parse(&p).unwrap();
+    assert!(c.is_ft());
+    for i in [0.0, 250.0, 500.0, 900.0] {
+        let (m, f) = (c.mz(i), 1e6 * (1.0 - i / 1000.0));
+        close(2e8 / m - 1e5 / (m * m), f + 20.0);
+    }
+    // no real mass, and a mode no file showed
+    p[8..16].copy_from_slice(&(-1e12f64).to_le_bytes());
+    assert_eq!(parse(&p), None);
+    p[4] = 6;
+    assert_eq!(parse(&p), None);
+}
+
 #[test]
 fn a_quadratic_term_solves_the_time_of_flight() {
     // t = t0 + k1·x + q·x²
     let c = parse(&tof10([0.0, 1.0, 5.0, 1e6, 2.0], 0.0, None)).unwrap();
     let x = 12.0f64;
     close(c.mz(5.0 + 1000.0 * x + 2.0 * x * x), x * x);
+}
+
+/// The first programs wrote kind 3 without a polynomial: 56 bytes, the last 12 a count and a temperature. A long record cut anywhere else is no calibration.
+#[test]
+fn a_short_record_is_the_law_without_a_polynomial() {
+    let long = tof3(EASY, (110.0, 150.0), &[0.25, 0.001], (30.0, 25.0));
+    let c = parse(&long[..56]).unwrap();
+    close(c.mz(0.0), 100.0);
+    close(c.mz(2000.0), 144.0);
+    for n in [40, 60, 72, 90, 96, 104] {
+        assert_eq!(parse(&long[..n]), None, "{n}");
+    }
 }
 
 #[test]

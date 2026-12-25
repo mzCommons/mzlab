@@ -13,12 +13,13 @@ const baseOf = it => it.bm === "line" && it.bl ? { baseline: "line", line: it.bl
 const noiseOf = (p, it) => { const z = it.nz && it.nz.z ? it.nz.z : typeof noiseZone === "function" ? noiseZone(p, it) : null; return z ? { noise: [Math.min(z[0], z[1]), Math.max(z[0], z[1])] } : {}; };
 const sampleOf = n => n.replace(/\.mzml$/i, "");
 
-/** The last trace seen for each window's trace (`panel id|key`): a file no longer shown (another one chosen in the bar) keeps its rows, measured on it. */
-const SEEN = new Map();
+/** The last trace seen for each window's trace (`panel id|key`): a file no longer shown (another one chosen in the bar) keeps its rows, measured on it.
+ * FILEMEM.map: another file can come with the name and the place of a removed one. */
+const TRACES = {}, seen = () => FILEMEM.map(TRACES);
 /** The files (the samples of the windows with the traces they need) and the windows of the panels, with the record of each window; `miss` = the windows of a
  * file not shown whose trace is missing or belongs to older signal settings: sync asks the panel's series for that file alone. */
 function build() {
-  const files = new Map(), wins = [], recs = [], miss = [], signals = [];
+  const files = new Map(), wins = [], recs = [], miss = [], signals = [], SEEN = seen();
   for (const p of E.panels) {
     if (!isXr(p)) continue;
     const ref = G.SUBREF?.eff(p);
@@ -45,12 +46,14 @@ function build() {
 const seriesFor = (p, k) => { const q = Object.create(p); q._only = k; return seriesOf(q); };
 /** Cache only usable traces. Multiple windows can share a source, but a failed read must be retried on the next refresh. */
 async function fetchMissing(miss) {
-  const tried = new Set();
+  const tried = new Set(), SEEN = seen();      // taken before the wait: an answer of the old places is not kept
   for (const m of miss) {
     if (tried.has(m.id)) continue;
     tried.add(m.id);
     try {
-      const s = (await seriesFor(m.p, m.k)).find(q => q.key === m.key);
+      let all = await seriesFor(m.p, m.k);
+      if (CHROM1.late()) { await CHROM1.late(); all = await seriesFor(m.p, m.k); }      // a provisional TIC is never measured
+      const s = all.find(q => q.key === m.key);
       if (s && s.x?.length >= 2 && s.y?.length === s.x.length) SEEN.set(m.id, { signal: m.signal, file: m.file, s });
     } catch (_) { /* build() below checks which sources are still required */ }
   }

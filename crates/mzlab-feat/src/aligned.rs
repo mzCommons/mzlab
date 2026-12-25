@@ -38,6 +38,24 @@ pub fn evidence_word(state: u8, rejected: bool) -> &'static str {
     }
 }
 
+/// What the table knows of a row in a file. The number and its state come together, so a reader cannot take one and forget the other: each case has its
+/// name and a `match` must say what it does with all of them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Cell {
+    /// The area of a peak the detection found.
+    Detected(f64),
+    /// The area of the targeted pass.
+    Targeted(f64),
+    /// The area integrated where the detection found nothing.
+    Filled(f64),
+    /// A peak with no usable area: the file has no normalisation factor, or the area is not above zero.
+    NoArea,
+    /// The file covers the row and has no peak.
+    Absent,
+    /// The file ends before the row or starts after it.
+    NotMeasured,
+}
+
 /// Features of a series aligned across files: one row per group, cells are `row * n_files + file`.
 /// `apex_rt`/`width` are NaN where the file has no detected peak; `width` = right - left (minutes).
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -118,6 +136,35 @@ impl Aligned {
     /// Index of the cell of `row` in `file`.
     pub fn cell(&self, row: usize, file: usize) -> usize {
         row * self.n_files + file
+    }
+
+    /// The area of `row` in `file` with what it stands for.
+    pub fn look(&self, row: usize, file: usize) -> Cell {
+        let c = self.cell(row, file);
+        let a = self.area[c];
+        let usable = a.is_finite() && a > 0.0;
+        match self.state[c] {
+            CELL_NA => Cell::NotMeasured,
+            CELL_ABSENT => Cell::Absent,
+            _ if !usable => Cell::NoArea,
+            CELL_DETECTED => Cell::Detected(a),
+            CELL_TARGETED => Cell::Targeted(a),
+            _ => Cell::Filled(a),
+        }
+    }
+
+    /// The area of `row` in `file` when it is a usable number, gap filling included.
+    pub fn measured(&self, row: usize, file: usize) -> Option<f64> {
+        match self.look(row, file) {
+            Cell::Detected(a) | Cell::Targeted(a) | Cell::Filled(a) => Some(a),
+            Cell::NoArea | Cell::Absent | Cell::NotMeasured => None,
+        }
+    }
+
+    /// The largest usable area of `row` over `files`, 0 when none has one.
+    pub fn largest(&self, row: usize, files: impl IntoIterator<Item = usize>) -> f64 {
+        let areas = files.into_iter().filter_map(|k| self.measured(row, k));
+        areas.fold(0.0, f64::max)
     }
 
     /// How far the peak of `row` in `file` is from the RT of the row (min): the row is in the common frame of the series, a file keeps its own times.

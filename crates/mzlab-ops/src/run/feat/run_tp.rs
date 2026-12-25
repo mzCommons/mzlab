@@ -258,11 +258,7 @@ fn parent_rt(table: &[u8], mz: f64, t0: &[usize]) -> Result<f64> {
         .and_then(Value::str)
         .is_some_and(mzlab_feat::recipe::is_unit_text);
     let tol = if unit { OFFSET_MAX } else { mz * 5e-6 };
-    let total = |r: usize| {
-        t.area[r * t.n_files..(r + 1) * t.n_files]
-            .iter()
-            .sum::<f64>()
-    };
+    let total = |r: usize| -> f64 { (0..t.n_files).filter_map(|k| t.measured(r, k)).sum() };
     let best = places(&t, mz, tol, None, t0)
         .into_iter()
         .max_by(|a, b| total(a.row).total_cmp(&total(b.row)));

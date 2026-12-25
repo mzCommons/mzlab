@@ -1,8 +1,0 @@
-uscita = "wasm-feat/dad"
-pacchetto = "mzlab-dad-wasm"
-chiavi = { dad = 36 }
-wasm_opt = "@motore"
-parte = "a"
-tetto = 151552
-misura = 140527
-nota = "DAD analysis (`/api/uvpurity`, `/api/pdasub`, the UV-Vis slot of a feature); rare, so lazy: loaded at the first UV analysis of a file with an optical matrix; the engine hands the matrix over as bytes (`item_pda_matrix`); local build, the CI size step is authoritative; cap = the 4 KiB step above the measure plus 5 %"

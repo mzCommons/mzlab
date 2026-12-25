@@ -191,7 +191,7 @@ fn acqu_alone_and_a_folder_without_a_spot() {
 
 #[test]
 fn the_folders_on_the_disk() {
-    use mzlab_lettori::folder::{flex_takes, is_flex, is_run};
+    use mzlab_lettori::folder::{flex_takes, holds_run, is_flex, is_run, lost_suffix};
     let root = std::env::temp_dir().join(format!("mzlab-flex-{}", std::process::id()));
     let mut all = sample("plate/mix", &plate());
     all.push(("nmr/1/fid".into(), vec![0; 8]));
@@ -213,6 +213,24 @@ fn the_folders_on_the_disk() {
         assert_eq!(is_flex(&root.join(dir)), yes, "{dir}");
         assert_eq!(is_run(&root.join(dir)), yes, "{dir}");
     }
+    // the main file of a run makes its folder one, whatever the name; a folder that holds runs is looked through
+    for (n, yes) in [
+        ("lost/qc/analysis.baf", true),
+        ("lost/ch/DATA.MS", true),
+        ("lost/mh/AcqData/MSScan.bin", true),
+        ("lost/wa/_FUNC001.DAT", true),
+        ("lost/no/AcqData/other.bin", false),
+        ("lost/wrong/analysis.txt", false),
+    ] {
+        let p = root.join(n);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, b"x").unwrap();
+        let dir = root.join(n.split('/').take(2).collect::<Vec<_>>().join("/"));
+        assert_eq!((holds_run(&dir), is_run(&dir)), (yes, yes), "{n}");
+        let end = if n.contains("FUNC") { ".raw" } else { ".D" };
+        assert_eq!(lost_suffix(&dir), yes.then_some(end), "{n}");
+    }
+    assert!(!is_run(&root.join("lost")));
     assert!(flex_takes("mix/0_B1/1/1SRef/ACQUS") && !flex_takes("mix/0_B1/1/1SRef/pdata/1/1r"));
     std::fs::remove_dir_all(&root).unwrap();
 }

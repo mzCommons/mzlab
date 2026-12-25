@@ -24,7 +24,7 @@ const annot = JSON.stringify({format:"annot/1",step:"annot.level@1",rows:[
  ...["no_spectrum","no_library","no_candidate","search_failed","unrated"].map((state,i)=>({id:String(i+1),level:"0",state}))
 ]});
 const F = {
- registry:()=>({steps:[{id:"features.detect",params:{properties:{floor:{default:5}}}}]}), goLate(){},
+ inData:name=>name,registry:()=>({steps:[{id:"features.detect",params:{properties:{floor:{default:5}}}}]}), goLate(){},
  nameOf:id=>[id], effective:()=>({}), declared:step=>Object.entries(step.params.properties), defaults:()=>({floor:5}), inDa:()=>false,
  form:(inst,step,done,own)=>{
   const box=document.createElement("div");
@@ -64,7 +64,7 @@ const F = {
    ...(asked.tp?[{id:"tpl",step:"tp.link@2"}]:[])]}}),free(){}})},
  tpCtx:async()=>QTOOLS.ctx
 };
-window.FLOW=Object.assign(window.FLOW||{},{stageOf:id=>id.startsWith("features.detect")?"find":"identify"});      // flow-names.js
+window.FLOW=Object.assign(window.FLOW||{},{stageOf:id=>id.startsWith("features.detect")?"find":"identify",inData:name=>name});      // flow-names.js, flow-fix.js
 QTOOLS.flowBoot=async()=>({F,lists:[]});
 """
 # The search box and the archive of the molecules (molecules-field.js has its own tests).

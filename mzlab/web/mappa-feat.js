@@ -14,7 +14,7 @@ const T = (k, o) => I18N.t(k, o);
 const CAP = 1500;                                       // markers drawn at most (the rest is counted, never silently dropped)
 const HIT = 9;                                          // px around a marker that count as a click on it
 /** @type {Set<any>} */ const panels = new Set();
-const base = (/** @type {string} */ s) => String(s || "").replace(/\.(mzml|mzidx|raw|d|wiff2?)$/i, "").toLowerCase();
+const base = (/** @type {string} */ s) => String(s || "").replace(RUN_END, "$1").toLowerCase();
 /** the marker of a class against time 0 (table.kinetic_class): up = more than the reference, down = less, bg = background, plain = no class */
 const KIND = /** @type {Record<string, string>} */ ({ rising: "up", bell: "up", decreasing: "down", background: "bg" });
 /** the filters of the options (remembered): absent at time 0, hide background, in a blank, in the dark control */
