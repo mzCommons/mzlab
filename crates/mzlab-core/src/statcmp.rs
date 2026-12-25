@@ -362,8 +362,16 @@ fn against_median(inp: &CmpIn, o: &CmpOpts, rows: &[Value]) -> (usize, f64) {
 /// The warning of a table with cell states whose reference files hold no detected value: every row is absent there, and the level comes from the table.
 fn no_detected_reference(inp: &CmpIn, o: &CmpOpts, p: &Plan, origin: &str) -> Option<Value> {
     let from_cells = matches!(origin, "detected" | "floor");
-    let any = p.reference.iter().any(|&c| inp.matrix.iter().any(|r| r[c] > 0.0));
-    (o.detected && from_cells && !any).then(|| msg("warn.noDetectedReference", &[("files", names_of(inp, &p.reference))]))
+    let any = p
+        .reference
+        .iter()
+        .any(|&c| inp.matrix.iter().any(|r| r[c] > 0.0));
+    (o.detected && from_cells && !any).then(|| {
+        msg(
+            "warn.noDetectedReference",
+            &[("files", names_of(inp, &p.reference))],
+        )
+    })
 }
 
 /// `compare/1` of `inp` under `o`; the rows keep the order of the table, so the bytes are stable.

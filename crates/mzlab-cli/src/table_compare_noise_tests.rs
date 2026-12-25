@@ -154,9 +154,20 @@ fn without_a_blank_the_noise_of_the_row_window_judges_presence() {
     assert_eq!(&classes(&plain)[3..5], ["candidate", "candidate"]);
     let (pc1, why1) = pseudocount_choice(&plain);
     assert_eq!(pc1, 5e3, "{why1}");
-    assert!(why1.contains("smallest detected") && why1.contains("--index"), "{why1}");
+    assert!(
+        why1.contains("smallest detected") && why1.contains("--index"),
+        "{why1}"
+    );
     // the time-0 median rule on request buries them, and the choice says how to pass the indexes
-    let (code, median0, _) = run(&["table", "compare", &t, "--ref", "s_t0", "--pseudocount", "median"]);
+    let (code, median0, _) = run(&[
+        "table",
+        "compare",
+        &t,
+        "--ref",
+        "s_t0",
+        "--pseudocount",
+        "median",
+    ]);
     assert_eq!(code, 0);
     assert_eq!(classes(&median0)[3], "no_signal");
     let (pc0, why0) = pseudocount_choice(&median0);
