@@ -28,6 +28,13 @@ impl JsCorriere {
     }
 }
 
+impl JsCorriere {
+    /// The `rounds` of the helpers `o` (idx-aiuti.js): they order the rounds of the index too.
+    pub(crate) fn rounds(o: &JsValue) -> Self {
+        Self::new(&js_sys::Reflect::get(o, &"rounds".into()).unwrap_or(JsValue::UNDEFINED))
+    }
+}
+
 impl Corriere for JsCorriere {
     fn window(&self) -> usize {
         if self.send.is_some() && self.take.is_some() {
@@ -37,11 +44,13 @@ impl Corriere for JsCorriere {
         }
     }
     fn send(&mut self, seq: u64, job: &[u8], bound: usize) -> bool {
-        let Some(f) = &self.send else { return false };
+        let (Some(f), Some(job)) = (&self.send, crate::natives::lent(job)) else {
+            return false;
+        };
         f.call3(
             &JsValue::NULL,
             &(seq as f64).into(),
-            &Uint8Array::from(job),
+            &job,
             &(bound as f64).into(),
         )
         .is_ok_and(|v| v.is_truthy())
@@ -54,6 +63,18 @@ impl Corriere for JsCorriere {
             .ok()?;
         v.dyn_ref::<Uint8Array>().map(Uint8Array::to_vec)
     }
+}
+
+/// A helper's job: one round of the index ordered (`mzidx::round_job`), written in `out`. Its length, or `undefined` when it cannot or does not fit (the builder does it then).
+#[wasm_bindgen]
+pub fn round_job(job: &[u8], out: &Uint8Array) -> Option<u32> {
+    let cols = mzlab_core::mzidx::round_job(job)?;
+    let n = u32::try_from(cols.len())
+        .ok()
+        .filter(|&n| n <= out.length())?;
+    let cols = crate::natives::lent(&cols)?;
+    out.set(&cols, 0);
+    Some(n)
 }
 
 thread_local! {

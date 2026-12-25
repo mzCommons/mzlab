@@ -223,16 +223,22 @@ impl Passata {
 /// Made with the safe `wasm_bindgen::memory()` (the crate forbids `unsafe`); `data` outlives the call, and the callbacks never call the engine, so nothing moves meanwhile.
 fn lend(f: &Function, offset: u64, data: &[u8], what: &str) -> mzlab_core::Result<()> {
     let bad = || mzlab_core::Error::new("err.file.index").with("detail", what);
-    let mem: js_sys::WebAssembly::Memory = wasm_bindgen::memory().unchecked_into();
-    let (at, n) = (data.as_ptr() as usize, data.len());
-    let (at, n) = u32::try_from(at)
-        .ok()
-        .zip(u32::try_from(n).ok())
-        .ok_or_else(bad)?;
-    let v = Uint8Array::new_with_byte_offset_and_length(&mem.buffer(), at, n);
+    let v = lent(data).ok_or_else(bad)?;
     f.call2(&JsValue::NULL, &(offset as f64).into(), &v)
         .map(|_| ())
         .map_err(|_| bad())
+}
+
+/// The view of `data` that `lend` hands over.
+pub(crate) fn lent(data: &[u8]) -> Option<Uint8Array> {
+    let mem: js_sys::WebAssembly::Memory = wasm_bindgen::memory().unchecked_into();
+    let (at, n) = (data.as_ptr() as usize, data.len());
+    let (at, n) = u32::try_from(at).ok().zip(u32::try_from(n).ok())?;
+    Some(Uint8Array::new_with_byte_offset_and_length(
+        &mem.buffer(),
+        at,
+        n,
+    ))
 }
 
 /// Writes to JS at offsets: `write(offset, Uint8Array)` (the worker puts them in a file of OPFS), the bytes lent (`lend`).
@@ -250,6 +256,8 @@ impl mzlab_core::mzidx::Output for JsOutput {
 pub(crate) struct JsSpill {
     pub(crate) put: Function,
     pub(crate) get: Function,
+    /// The helpers that order the rounds (`rounds` of idx-aiuti.js).
+    pub(crate) rounds: crate::courier::JsCorriere,
 }
 
 impl Spill for JsSpill {
@@ -272,6 +280,9 @@ impl Spill for JsSpill {
         }
         a.copy_to(buf);
         Ok(())
+    }
+    fn rounds(&mut self) -> Option<&mut dyn mzlab_core::mzml::Corriere> {
+        Some(&mut self.rounds)
     }
 }
 
@@ -298,6 +309,7 @@ pub fn build_mzidx_native(
     write_cen: Option<Function>,
     step: Option<Function>,
     cap_mb: Option<f64>,
+    rounds: JsValue,
 ) -> Result<String, JsValue> {
     let tell = |n: u32| drop(phase.call1(&JsValue::NULL, &n.into()));
     let m = Members::new(names, sizes, read)?;
@@ -308,9 +320,13 @@ pub fn build_mzidx_native(
     let mut l = crate::counted::open(fs, &m, &tell, c)?;
     let mut out = Accorpa::flussi(JsOutput { write });
     // peaks that do not fit in the budget go to the scratch file (a second file of OPFS) instead of being decoded again by every round; OPFS writes in 1 MiB blocks (`accorpa`)
-    let mut spill = spill_put
-        .zip(spill_get)
-        .map(|(put, get)| Accorpa::new(JsSpill { put, get }));
+    let mut spill = spill_put.zip(spill_get).map(|(put, get)| {
+        Accorpa::new(JsSpill {
+            put,
+            get,
+            rounds: crate::courier::JsCorriere::new(&rounds),
+        })
+    });
     let spill = spill.as_mut().map(|s| s as &mut dyn Spill);
     // a profile sample that the page also wants as centroids: both indexes from one decoding of the scans
     let both = write_cen.filter(|_| !centroid && first_ms1_is_profile(&mut *l, c));
