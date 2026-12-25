@@ -191,10 +191,9 @@ fn build(
                     .collect()
             };
             let (mut per_scan, np) = peaks(&mut c, if ms1 { n1 } else { n2 }, &fin);
-            if let Some((y, p)) = strong.zip(per_scan.iter_mut().flatten().next()) {
-                if id == 1 {
-                    p.1 = y;
-                }
+            let first = per_scan.iter_mut().flatten().next();
+            if let Some((y, p)) = strong.filter(|_| id == 1).zip(first) {
+                p.1 = y;
             }
             let summed: u64 = per_scan.iter().flatten().map(|x| u64::from(x.1)).sum();
             let pos = bin.len() as i64;
