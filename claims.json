@@ -56,6 +56,7 @@
   },
   "FLOW-WHY-REAL": {
     "branch": "claude/project-thread-i11c6q",
+    "checkout": "d6f1706f165349ca9b3f631478add8d5",
     "created": 1798216196,
     "expires": 1798244996,
     "lease": 28800,
