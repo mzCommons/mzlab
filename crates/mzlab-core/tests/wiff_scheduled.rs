@@ -10,9 +10,12 @@ use std::process::Command;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::wiff::{container, samples, Wiff};
 
-/// The chromatograms of the fixture `name`, whose scheduled experiment has the window `window` (s).
+/// The chromatograms of the fixture `name`, whose scheduled experiment has the window `window` (s). Each call has a folder of its own: the tests run in
+/// parallel and must not rewrite each other's files.
 fn chromatograms(name: &str, window: u32) -> Option<Vec<Chromatogram>> {
-    let out = std::env::temp_dir().join(format!("mzlab_wiff_{name}_{}", std::process::id()));
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let k = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_{name}_{}_{k}", std::process::id()));
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_riferimento.py");
     let ok = Command::new("python3")
         .arg(script)
