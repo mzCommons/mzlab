@@ -21,6 +21,31 @@
     ],
     "seen": 1798172238
   },
+  "CSV-SPREADSHEET-FORMS": {
+    "branch": "claude/csv-spreadsheet-tables",
+    "created": 1798172423,
+    "expires": 1798201223,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/ion_read_rows.rs",
+      "crates/mzlab-cli/src/ion_read_tests.rs",
+      "crates/mzlab-core/src/csv_safe.rs",
+      "crates/mzlab-core/src/csv_safe/sheet.rs",
+      "crates/mzlab-core/src/csv_safe/sheet_tests.rs",
+      "crates/mzlab-core/src/samples/carryover.rs",
+      "crates/mzlab-core/src/samples/carryover_tests.rs",
+      "crates/mzlab-core/src/series_union/read.rs",
+      "crates/mzlab-core/src/series_union/tests.rs",
+      "crates/mzlab-feat/src/flow_compare.rs",
+      "crates/mzlab-feat/src/flow_ms2.rs",
+      "crates/mzlab-feat/src/flow_ms2_tests.rs",
+      "crates/mzlab-feat/src/polarity_pair/table.rs",
+      "crates/mzlab-feat/src/polarity_pair/tests.rs",
+      "tests/test_csv_writers_guard.py"
+    ],
+    "seen": 1798172423
+  },
   "SCAN-STEP-OWN-FILE": {
     "branch": "claude/scan-step-own-file",
     "checkout": "28ae4903319a4a509beed8d47472dbc8",
