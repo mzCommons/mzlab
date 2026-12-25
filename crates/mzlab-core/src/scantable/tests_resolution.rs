@@ -185,7 +185,8 @@ fn points_at_random_do_not_say_high_resolution() {
                 ..Spectrum::default()
             });
         }
-        assert!(look.near >= 10 && !look.high(), "{n}: {}", look.near);
+        let near = look.near;
+        assert!(near >= 10 && !look.high(), "{n}: {near}");
     }
 }
 
