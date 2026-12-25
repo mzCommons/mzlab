@@ -92,22 +92,5 @@
       "mzlab/web/lang/en/flow-card.js"
     ],
     "seen": 1798195372
-  },
-  "NIGHT-1225-REDS": {
-    "branch": "claude/tip-resting-pointer",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798195180,
-    "expires": 1798198780,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/groups-name.js",
-      "mzlab/web/groups-tab.js",
-      "mzlab/web/tooltip.js",
-      "tests/test_libreria_rete.py",
-      "tests_e2e/e2e_groups_name_table.py",
-      "tests_e2e/e2e_tip_tastiera.py"
-    ],
-    "seen": 1798195180
   }
 }
