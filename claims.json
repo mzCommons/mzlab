@@ -208,19 +208,5 @@
       "tools/wasm_lanes.py"
     ],
     "seen": 1798228709
-  },
-  "WIFF-TARGETED-REPEATS": {
-    "branch": "claude/wiff-targeted-repeats",
-    "checkout": "2a67b3ec809240a09985b35296c4423d",
-    "created": 1798228354,
-    "expires": 1798242754,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/wiff/extended.rs",
-      "docs/agenti/wiff-tof-check.md"
-    ],
-    "seen": 1798228354
   }
 }
