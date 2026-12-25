@@ -1,9 +1,10 @@
 # Microsoft Store: when a release vX.Y.Z is published, packs the Windows mzlab.exe of that release (artifact mzlab-store-exe-X.Y.Z of the release.yml
 # run of the same commit) as an MSIX with the Partner Center identity (tools/store_msix.py) and submits it with the Microsoft Store CLI (msstore).
 # Microsoft certifies and signs it (1-3 days); the Store then updates every installed copy. The NSIS installer of the release is unchanged.
+# release.yml starts it on the new tag, as a run of its own: nothing that happens here touches the release. A release published by hand starts it too.
 # The package is always made and tested. It is sent only with the secrets AZURE_AD_TENANT_ID, AZURE_AD_APPLICATION_CLIENT_ID, AZURE_AD_APPLICATION_SECRET
-# and SELLER_ID, and never with `rehearse`. Without them the job says so and ends green: the first submission is made by hand in Partner Center with the
-# package of this run, because the CLI can only update an app that is already in the Store.
+# and SELLER_ID of the environment `stores`, never with `rehearse`, and only when the app is live and no submission is open (tools/publish_channels.py).
+# Whatever keeps a version out of the Store is written in an issue, with what to do. The first submission is made by hand in Partner Center.
 # Steps: docs/agenti/microsoft-store.md.
 name: store
 
@@ -35,6 +36,12 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (!github.event.release.prerelease && startsWith(github.event.release.tag_name, 'v'))
     runs-on: windows-latest
     timeout-minutes: 60
+    # holds the four secrets: only main, release/* and v* tags may read them (Settings > Environments). A rehearsal reads none and runs from any branch
+    environment: ${{ !inputs.rehearse && 'stores' || '' }}
+    outputs:
+      version: ${{ steps.exe.outputs.version }}
+      result: ${{ steps.publish.outputs.result || steps.state.outputs.result || steps.gate.outputs.result }}
+      text: ${{ steps.publish.outputs.text || steps.state.outputs.text || steps.gate.outputs.text }}
     env:
       PRODUCT_ID: 9N5GLLT5P24C                # the Store ID, public: apps.microsoft.com/detail/9N5GLLT5P24C
       REHEARSE: ${{ inputs.rehearse || false }}
@@ -46,7 +53,10 @@ jobs:
         run: |
           submit=true
           if [ "$REHEARSE" = true ]; then submit=false; echo "::notice::Rehearsal: the package is made and tested, not sent"
-          elif [ "$HAS_SECRETS" != true ]; then submit=false; echo "::notice::Nothing is sent to the Microsoft Store, missing secrets: AZURE_AD_TENANT_ID, AZURE_AD_APPLICATION_CLIENT_ID, AZURE_AD_APPLICATION_SECRET, SELLER_ID (docs/agenti/microsoft-store.md)"; fi
+          elif [ "$HAS_SECRETS" != true ]; then submit=false; echo "::notice::Nothing is sent to the Microsoft Store, missing secrets: AZURE_AD_TENANT_ID, AZURE_AD_APPLICATION_CLIENT_ID, AZURE_AD_APPLICATION_SECRET, SELLER_ID (docs/agenti/microsoft-store.md)"
+            echo "result=by_hand" >> "$GITHUB_OUTPUT"
+            echo "text=The package is ready in the run below (artifact mzlab-store-msix). Upload it in https://partner.microsoft.com/dashboard and press Submit: the keys for the automatic submission are not set." >> "$GITHUB_OUTPUT"
+          fi
           echo "submit=$submit" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -54,6 +64,7 @@ jobs:
           python-version: "3.13"
       # the exe of the run that built this release: same name (version) and same commit as the tag
       - name: The release's mzlab.exe
+        id: exe
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,6 +74,7 @@ jobs:
           set -euo pipefail
           ver="${INPUT:-${TAG#v}}"
           [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version '$ver' is not X.Y.Z"; exit 1; }
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
           sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$ver" --jq .sha)
           id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=mzlab-store-exe-$ver&per_page=100" \
             --jq "[.artifacts[] | select(.expired | not) | select(.workflow_run.head_sha == \"$sha\")][0].id // empty")
@@ -92,27 +104,62 @@ jobs:
           path: store-report/
           if-no-files-found: warn
           retention-days: 30
+      # `msstore publish` deletes an open submission: a version in certification or a draft of the owner is found here first, and nothing is sent
+      - name: Can the Store take a new version now?
+        id: state
+        if: steps.gate.outputs.submit == 'true'
+        shell: bash
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: python tools/publish_channels.py store --product "$PRODUCT_ID"
       - uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
-        if: steps.gate.outputs.submit == 'true'
-      # One submission at a time: while the last one is still in certification (1-3 days, and a release comes out every night) the Store
-      # refuses a new one. That is expected, so a refused publish is a warning with Microsoft's message, not a red run: the next published
-      # release sends its own, newer package. Bad credentials fail the run (reconfigure).
+        if: steps.state.outputs.result == 'ready'
       - name: Submit to the Microsoft Store
-        if: steps.gate.outputs.submit == 'true'
+        id: publish
+        if: steps.state.outputs.result == 'ready'
         shell: pwsh
         env:
-          TENANT: ${{ secrets.AZURE_AD_TENANT_ID }}
-          SELLER: ${{ secrets.SELLER_ID }}
-          CLIENT: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
-          SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
         run: |
-          msstore reconfigure --tenantId $env:TENANT --sellerId $env:SELLER --clientId $env:CLIENT --clientSecret $env:SECRET
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $msix = Get-ChildItem store-out -Filter *.msix | Select-Object -First 1
-          msstore publish $msix.FullName -id $env:PRODUCT_ID
+          msstore reconfigure --tenantId $env:AZURE_AD_TENANT_ID --sellerId $env:SELLER_ID --clientId $env:AZURE_AD_APPLICATION_CLIENT_ID --clientSecret $env:AZURE_AD_APPLICATION_SECRET
+          if ($LASTEXITCODE -eq 0) {
+            $msix = Get-ChildItem store-out -Filter *.msix | Select-Object -First 1
+            msstore publish $msix.FullName -id $env:PRODUCT_ID
+          }
           if ($LASTEXITCODE -ne 0) {
-            "::warning::mzLab $env:VERSION NOT sent to the Microsoft Store (exit $LASTEXITCODE; usually the previous submission is still in certification): see the log above"
-            "mzLab $env:VERSION was NOT sent to the Microsoft Store (exit $LASTEXITCODE): see the log of this step." >> $env:GITHUB_STEP_SUMMARY
+            "::warning::mzLab $env:VERSION NOT sent to the Microsoft Store (exit $LASTEXITCODE): see the log above"
+            "result=refused" >> $env:GITHUB_OUTPUT
+            "text=The Microsoft Store command refused the package (exit $LASTEXITCODE). The reason is in the log of the step Submit to the Microsoft Store." >> $env:GITHUB_OUTPUT
             exit 0
           }
-          "Sent mzLab $env:VERSION to the Microsoft Store (product $env:PRODUCT_ID): certification takes 1-3 days." >> $env:GITHUB_STEP_SUMMARY
+          python tools/publish_channels.py store --product $env:PRODUCT_ID --sent
+          exit $LASTEXITCODE
+
+  # apart from the job with the keys: this one may write issues and sees no secret
+  notice:
+    name: Say what did not go out
+    needs: submit
+    if: ${{ !cancelled() && needs.submit.result != 'skipped' && !inputs.rehearse }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/publish_channels.py
+          sparse-checkout-cone-mode: false
+      - name: Open, update or close the issue of the Store
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.submit.outputs.version }}
+          RESULT: ${{ needs.submit.result == 'success' && needs.submit.outputs.result || 'failed' }}
+          TEXT: ${{ needs.submit.result == 'success' && needs.submit.outputs.text || '' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 tools/publish_channels.py notice --channel "Microsoft Store" --version "$VERSION" --result "$RESULT" --text "$TEXT" --run "$RUN" | tee -a "$GITHUB_STEP_SUMMARY"
