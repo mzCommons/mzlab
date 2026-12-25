@@ -108,7 +108,7 @@ pub(super) fn scan_warnings(n: &crate::raw::ScanNotes) -> Vec<Option<V>> {
             (
                 "place",
                 Some(V::s(format!(
-                    "SRM Q1 and collision energy of {} of {} scans (the transition table; the scans have no scan event)",
+                    "SRM Q1 and collision energy of {} of {} scans (the transition table or the method; the scans have no scan event)",
                     n.srm_from_table, n.scans
                 ))),
             ),
