@@ -70,6 +70,8 @@ const BrukerFlex = {
 const agSizeText = /** @type {(n: number) => string} */ n => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " kB" : (n / 1048576).toFixed(1) + " MB";
 // what the browser gave for a folder, as the notice lists it (the first 30 entries), so «incomplete copy» can be told from a bug
 const agFoundText = /** @type {(r: { found: string[] }) => string} */ r => r.found.length ? r.found.slice(0, 30).join(", ") + (r.found.length > 30 ? ", ..." : "") : "-";
+// the outer x.D of x.D/x.D is no run, whatever small file lies in it
+const agOuter = /** @type {(r: { root: string, missing: string[] }, list: { root: string }[]) => boolean} */ (r, list) => r.missing.length > 0 && list.some(q => q !== r && q.root.startsWith(r.root));
 
 const AgilentD = (() => {
   // the files of a run that the engine takes, by the name of its argument; scan and peak are required unless there is a ChemStation file (data.ms, or MSD1.MS of an LC/MSD)
@@ -77,8 +79,7 @@ const AgilentD = (() => {
   // the small files beside AcqData that the reader keeps in the metadata (`OTHERS` of agilent/reader.rs), and the detector files of a ChemStation run
   const OTHER = /^(AcqData\/[^/]+|AcqData-CumulativeAuditTrail\.xml|checksum\.xml|GC\.ini|PRE_POST\.INI|runstart\.txt|IndexedDataConverter\.log|ACQ\.M\/ACQ\.MS|MSACQINF\.REG|[^/]+\.(uv|ch))$/i, relOf = /** @type {(k: string) => string} */ k => /** @type {any} */ (NEED)[k] || k.slice(2), dirOf = f => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : (f.webkitRelativePath || "").replace(/[^/]*$/, ""));
 
-  // where a file lies in a .D folder: { root: "a/b/x.D/", name: "x.D", rel: "AcqData/MSScan.bin" }, or null when no folder above it is called *.D. The innermost one is the run:
-  // an archive x.D.zip extracted into a folder of its name gives x.D/x.D
+  // where a file lies in a .D folder: { root: "a/b/x.D/", name: "x.D", rel: "AcqData/MSScan.bin" }, or null when no folder above it is called *.D. The innermost one is the run (x.D.zip extracted into a folder of its name)
   function locate(f) {
     const parts = (dirOf(f) + f.name).split("/");
     const i = parts.findLastIndex((p, k) => k < parts.length - 1 && /\.d$/i.test(p) && p.length > 2);
@@ -98,10 +99,8 @@ const AgilentD = (() => {
       const hit = Object.entries({ ...NEED, ...BrukerD.BRUKER }).find(([, rel]) => rel.toLowerCase() === loc.rel.toLowerCase()); if (hit) r.files[hit[0]] = f; else if (OTHER.test(loc.rel) && f.name[0] !== ".") r.files["x:" + loc.rel] = f;
     }
     const list = [...runs.values()].map(r => ({ name: r.name, root: r.root, files: r.files, found: r.found, bruker: BrukerD.is(r), missing: BrukerD.is(r) ? BrukerD.missing(r) : r.files.datams || Object.keys(r.files).some(k => /^msd/.test(k)) ? [] : ["scan", "peak"].filter(k => !r.files[k] && !(k === "peak" && r.files.profile)).map(k => NEED[k]) }));
-    // the outer x.D of x.D/x.D is no run, whatever small file lies in it
-    const outer = (/** @type {{ root: string, missing: string[] }} */ r) => r.missing.length > 0 && list.some(q => q !== r && q.root.startsWith(r.root));
     const flex = BrukerFlex.group(rest, dirOf);
-    return { runs: [...list.filter(r => !outer(r)), ...flex.runs], rest: flex.rest };
+    return { runs: [...list.filter(r => !agOuter(r, list)), ...flex.runs], rest: flex.rest };
   }
 
   // method folders *.m outside any .D run (the acquisition method of a GC/MS, e.g. «Geosmin and MIB method for scan.m»): their files are not data and not «ignored»; they are held
