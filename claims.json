@@ -16,6 +16,7 @@
   },
   "UV-PEAK-END": {
     "branch": "claude/uv-peak-end",
+    "checkout": "db6295f319c54cebb168c7abbba81566",
     "created": 1798228685,
     "expires": 1798235885,
     "lease": 7200,
