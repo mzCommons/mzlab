@@ -13,7 +13,7 @@ The method of ONE sample (instrument, source, experiments, LC, detectors, log) a
 ## Adapters
 - `.dam`: `from_dam` (experiment method; LC and detectors from the XML of the LC method).
   TOF and QSTAR methods (`methodinfo/older.rs`): the range of a TOF experiment is `ExperimentHeaderEx` +66/+74 (f64), its range table holds Q1 steps. The header mass is no precursor when it is below 50, repeated over experiments (IDA) or in a SWATH method. Analyst QS has no `MassRangeEx`: energies come from `MassRange{k}/CompoundDepParams`; its MRM table is unknown (no file), so it is reported as `damaged` and `na` in the check.
-- `.wiff`: `from_wiff(&Ole, sample, &Source)`. From `SampleSubtree/SampleN/{Log, SampleDABE/DATA, SampleDABE/CFR_INFO}` and from `SummaryInformation` (property 12 = creation, FILETIME).
+- `.wiff`: `from_wiff(&Ole, sample, &Source)`. From `SampleSubtree/SampleN/{Log, SampleDABE/DATA, SampleDABE/CFR_INFO}` and from `SummaryInformation` (property 12 = creation, FILETIME, UTC); `origin.acquired` is the start of the sample (`SampleSubtree/SampleTable`, local time), `file_created` ends in `Z`.
   The source type (`ms.source.type`, e.g. "Turbo Spray") is the "Source Type" of the `.wiff` Log (a `.dam` alone does not say it). Instrument manufacturer and model are read from the Log ("Config Table", keys in any case: Analyst writes `Component ID:`, SCIEX OS `Component Id:`), never from a value written in the code.
   The software is "SCIEX OS" if a Log line names it, otherwise "Analyst". The method experiments are all those the file contains.
   Measured on the 3200 files: model and serial ("Config Table" record of the Log), user and computer (`driver:User=` record), pumps and sampler (driver entries), run start/end.

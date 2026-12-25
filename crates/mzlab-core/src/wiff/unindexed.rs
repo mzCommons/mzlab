@@ -238,7 +238,7 @@ fn rebuild(donor: &Wiff, id: u32, first: u64, rows: u64, size: u32) -> Option<Wi
         model: donor.model.clone(),
         serial: donor.serial.clone(),
         source_type: donor.source_type.clone(),
-        created: donor.created.clone(),
+        created: None, // the start time of the donor is not that of this section
         wiff_sha1: donor.wiff_sha1.clone(),
         inferred_from: Some(donor.sample),
         scan_len: donor.scan_len,

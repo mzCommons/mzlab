@@ -227,11 +227,15 @@ fn file(
     (Value::Obj(o.0), Some(facts))
 }
 
-/// The injection rank of each file from the date the method says (`origine.file_creato`), when the sample table does not say: 1 for the earliest.
+/// The injection rank of each file from the start time the method says (`origin.acquired`, else `origin.file_created`), when the sample table does not say: 1 for the earliest.
 fn ranks(files: &[Value]) -> Vec<Option<usize>> {
     let dates: Vec<Option<&str>> = files
         .iter()
-        .map(|f| path(f, &["method", "origin", "file_created"]).and_then(Value::str))
+        .map(|f| {
+            ["acquired", "file_created"]
+                .iter()
+                .find_map(|k| path(f, &["method", "origin", k]).and_then(Value::str))
+        })
         .collect();
     dates
         .iter()
