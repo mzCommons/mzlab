@@ -19,6 +19,7 @@
   },
   "MANINT-AUTO-SAME-SPLIT": {
     "branch": "claude/manint-auto-same-split",
+    "checkout": "64789338338b4fa4893d33d594fd5902",
     "created": 1798220476,
     "expires": 1798227676,
     "lease": 7200,
