@@ -206,8 +206,8 @@ const OTHERS: [&str; 10] = [
 /// The index of the member named `name` (a path inside the folder, any case, with or without a folder in front). Of two with that name the one nearest to the
 /// root: `AcqData/X.M/acqmeth.txt` is the saved method, `acqmeth.txt` beside it the one of the run (#7519).
 fn find(fs: &FileSet, name: &str) -> Option<usize> {
-    let tail = format!("/{}", name.to_lowercase());
-    let path = |n: &str| format!("/{}", n.to_lowercase().replace('\\', "/"));
+    let tail = format!("/{}", name.to_ascii_lowercase());
+    let path = |n: &str| format!("/{}", n.to_ascii_lowercase().replace('\\', "/"));
     let all = fs.members.iter().map(|m| path(&m.name)).enumerate();
     let named = all.filter(|(_, n)| n.ends_with(&tail));
     let best = named.min_by_key(|(_, n)| n.matches('/').count());
@@ -217,7 +217,7 @@ fn find(fs: &FileSet, name: &str) -> Option<usize> {
 
 /// One `.ms` file with any name and nothing beside it: a `data.ms` copied out of its folder.
 fn alone(fs: &FileSet) -> bool {
-    matches!(&fs.members[..], [m] if m.name.to_lowercase().ends_with(LOOSE) && !MSD.iter().any(|n| m.name.to_uppercase().ends_with(n)))
+    matches!(&fs.members[..], [m] if m.name.to_ascii_lowercase().ends_with(LOOSE) && !MSD.iter().any(|n| m.name.to_ascii_uppercase().ends_with(n)))
 }
 
 /// The name of the `.D` folder as the members say it (`run.D/AcqData/…`), else a neutral one.
@@ -225,7 +225,7 @@ fn folder_name(fs: &FileSet) -> String {
     fs.members
         .iter()
         .flat_map(|m| m.name.split(['/', '\\']))
-        .find(|p| p.to_lowercase().ends_with(".d") && p.len() > 2)
+        .find(|p| p.to_ascii_lowercase().ends_with(".d") && p.len() > 2)
         .unwrap_or("run.D")
         .to_string()
 }
