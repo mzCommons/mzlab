@@ -253,3 +253,17 @@ pub fn estimate(scans: &[(&[f64], &[f64])], fallback_w: f64) -> Estimate {
         saturated: 0,
     }
 }
+
+/// `estimate` of a run read scan by scan. When too few isolated peaks give a width and the run is high resolution (`high`, asked only then: the answer of
+/// `Index::hr1`), it is estimated again from the fallback of such a file, as `centroid_index` does: 0.7 Da would melt every ion of a Da into one centroid.
+/// Every other run keeps the bits of `estimate`.
+pub(crate) fn estimate_run(
+    scans: &[(&[f64], &[f64])],
+    high: impl FnOnce() -> crate::error::Result<bool>,
+) -> crate::error::Result<Estimate> {
+    let e = estimate(scans, 0.7);
+    if e.peaks == 0 && high()? {
+        return Ok(estimate(scans, super::HR_FALLBACK_FWHM));
+    }
+    Ok(e)
+}
