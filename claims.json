@@ -1,4 +1,18 @@
 {
+  "AREAS-LOST-OTHER-REMOVED": {
+    "branch": "claude/area-kept-on-removal",
+    "created": 1798228374,
+    "expires": 1798235574,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/history-removed.md",
+      "mzlab/web/hidden-panels.js",
+      "mzlab/web/lista-file.js",
+      "tests_e2e/e2e_hide_group.py"
+    ],
+    "seen": 1798228374
+  },
   "WIFF-TARGETED-REPEATS": {
     "branch": "claude/wiff-targeted-repeats",
     "checkout": "2a67b3ec809240a09985b35296c4423d",
