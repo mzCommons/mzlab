@@ -257,9 +257,9 @@ pub fn estimate(scans: &[(&[f64], &[f64])], fallback_w: f64) -> Estimate {
     if peaks > 0 {
         p.w = median_w(&widths).max(3.0 * step);
     }
-    // the resolution decides, never the points per FWHM: the files of a series fall on both sides of any limit on those, and an area is several times a
-    // height. Unit resolution keeps the area, which the constant floors of its recipes are made for
-    p.area = mode == Mode::Counts || p.w > UNIT_WIDTH;
+    // narrow peaks give heights, never mind the points per FWHM: the files of a series fall on both sides of any limit on those, and an area is several
+    // times a height. At unit resolution the points still decide: the constant floors of its recipes are made for the values they give
+    p.area = mode == Mode::Counts || (p.w > UNIT_WIDTH && !p.hr());
     if peaks > 0 && p.hr() {
         p.wm = width_model(&widths);
     }

@@ -81,7 +81,7 @@ pub struct Params {
     pub k: f64,
     /// Highest intensity of the scans of the estimate (saturation); 0 = not known. A scan may pass it: see `emit::ceiling`.
     pub vmax: f64,
-    /// The value written for a centroid: the area (counts, unit resolution) or the height (high resolution).
+    /// The value written for a centroid: the area (counts, unit resolution with few points per peak) or the height (high resolution).
     pub area: bool,
     /// FWHM against m/z, `a * m^b`, measured on the isolated peaks of a high-resolution file (`None`: one width `w` for every m/z).
     pub wm: Option<(f64, f64)>,

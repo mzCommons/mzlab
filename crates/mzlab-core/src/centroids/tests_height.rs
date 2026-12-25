@@ -88,11 +88,11 @@ fn a_centroid_is_a_height_whatever_the_points_per_width() {
 }
 
 #[test]
-fn a_centroid_of_unit_resolution_is_an_area_whatever_the_points_per_width() {
-    for ppf in [3.5, 6.0, 7.5, 12.0] {
+fn unit_resolution_keeps_the_values_its_floors_are_made_for() {
+    for (ppf, area) in [(3.5, true), (5.0, true), (9.0, false), (12.0, false)] {
         let (e, cs) = measured(0.7, ppf);
-        assert!(e.peaks >= 8 && e.params.area, "{ppf}: {e:?}");
+        assert!(e.peaks >= 8 && e.params.area == area, "{ppf}: {e:?}");
         assert_eq!(cs.len(), 30, "{ppf}");
-        assert!(cs.iter().all(|c| c.value == c.area), "{ppf}: {cs:?}");
+        assert!(cs.iter().all(|c| (c.value == c.area) == area), "{ppf}");
     }
 }

@@ -148,7 +148,7 @@ def estimate(scans, fallback_w):
     peaks = len(widths) if len(widths) >= 8 else 0
     if peaks:
         p.w = max(median_w(widths), 3.0 * step)
-    p.area = mode == COUNTS or p.w > 0.25
+    p.area = mode == COUNTS or (p.w > 0.25 and not p.hr())
     if peaks and p.hr():
         p.wm = width_model(widths)
     return p, reg, peaks
