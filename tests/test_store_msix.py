@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -90,7 +91,12 @@ def test_the_switch_of_the_workflow(tmp_path, secrets, rehearse, submit):
     gate = next(s for s in job["steps"] if s.get("id") == "gate")
     out = tmp_path / "out"
     env = {"PATH": os.environ["PATH"], "GITHUB_OUTPUT": str(out), "HAS_SECRETS": secrets, "REHEARSE": rehearse}
-    subprocess.run(["bash", "-euo", "pipefail", "-c", gate["run"]], env=env, check=True, capture_output=True)
+    bash = "bash"
+    if os.name == "nt":  # a bare `bash` there is the WSL launcher of System32
+        git = next(d for d in Path(shutil.which("git")).resolve().parents if (d / "usr/bin/bash.exe").is_file())
+        bash = str(git / "usr/bin/bash.exe")
+        env |= {"GITHUB_OUTPUT": out.as_posix(), "SYSTEMROOT": os.environ["SYSTEMROOT"]}
+    subprocess.run([bash, "-euo", "pipefail", "-c", gate["run"]], env=env, check=True, capture_output=True)
     assert out.read_text(encoding="utf-8").splitlines() == [f"submit={submit}"]
     # only the switch `submit` opens the steps that talk to the Store
     for step in job["steps"]:

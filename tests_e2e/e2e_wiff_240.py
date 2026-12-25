@@ -86,8 +86,9 @@ try:
         step("the list is in the order of the rule, not of the arrival", order)
         def again():
             some = [f for f in FILES if any(f.startswith(str(D / n)) for n in NAMES[:24])]          # 24 of the pairs again (all 240 take 70 s from the cache)
+            pg.evaluate("CONVROWS.rows.forEach(r => { r.first = true; })")      # the 240 rows of the first drop stay until the second one starts
             drop(pg, some)
-            t0 = time.time(); pg.wait_for_function("UPBUSY === 0 && CONVROWS.rows.length > 0", timeout=300000)
+            t0 = time.time(); pg.wait_for_function("UPBUSY === 0 && CONVROWS.rows.length > 0 && !CONVROWS.rows.some(r => r.first)", timeout=300000)
             assert len([n for n in pg.evaluate("ST.files.map(f => f.name)") if n in set(SAMPLES)]) == len(SAMPLES), "duplicates or losses"
             print(f"   measure: second drop {time.time() - t0:.1f} s")
             assert pg.locator("#flist .cvsum").count() == 0 and pg.evaluate("CONVROWS.rows.filter(r => r.state === 'done').length") == 24 * (len(SAMPLES) // len(NAMES)), "not all from the cache"
