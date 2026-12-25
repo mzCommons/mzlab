@@ -26,6 +26,8 @@ mod tests_fast;
 #[cfg(test)]
 mod tests_grid_sat;
 #[cfg(test)]
+mod tests_high;
+#[cfg(test)]
 mod tests_hr;
 #[cfg(test)]
 mod tests_index;
@@ -44,6 +46,7 @@ pub(crate) use bins_index::Joined;
 pub use convert::{mzml_to_centroids, mzml_to_centroids_with, Over};
 pub use index::{centroid_index, profile_share, Centroided, HR_FALLBACK_FWHM};
 pub use note::Note;
+pub(crate) use params::estimate_run;
 pub use params::{estimate, Estimate};
 
 /// How the intensities of the file are made: whole multiples of one unit (detector counts) or continuous values.
