@@ -3,7 +3,6 @@
 //! blocks of the FBMN MGF with their source scans.
 
 use super::isotopes::round_to;
-use super::matching::delta_formulas;
 use super::settings::ReviewSettings;
 use std::collections::{BTreeMap, HashMap};
 
