@@ -1,6 +1,7 @@
 {
   "QUANT-SECOND-HUNT": {
     "branch": "claude/quant-second-hunt",
+    "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
     "created": 1798180760,
     "expires": 1798209560,
     "lease": 28800,
