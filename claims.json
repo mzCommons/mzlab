@@ -430,19 +430,6 @@
     ],
     "seen": 1798234824
   },
-  "LIB-LIST-BEFORE-CATALOG": {
-    "branch": "claude/library-list-catalog-179823413812642",
-    "checkout": "463e02303f674bda97aca5823a6c220b",
-    "created": 1798234522,
-    "expires": 1798245322,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_libreria_scarica.py"
-    ],
-    "seen": 1798234522
-  },
   "PUBLISH-AUTO": {
     "branch": "claude/publish-auto",
     "checkout": "4965f31fc434419592e633015a244a87",
