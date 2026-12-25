@@ -363,6 +363,11 @@ impl Reader for SrmFromScans {
         self.inner.join_moving_windows(c)
     }
     // The account `conversion/1` gives of the mzML is the reader's own: the wrapper adds traces, not gaps.
+    fn leave_profiles(&mut self) -> usize {
+        // the numbers of the scans change with it
+        self.cache.clear();
+        self.inner.leave_profiles()
+    }
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         self.inner.not_carried()
     }
