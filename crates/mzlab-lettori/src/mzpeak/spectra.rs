@@ -183,7 +183,9 @@ pub fn build(i: &Inputs, aux: &mut Aux, xml: &mut String) -> Vec<Vec<f64>> {
     let own = mapped_rows(m, &i.meta_cols);
     let extra = m.params("parameters");
     let scans = i.scans.map(|s| Scans::new(s, mapped_rows(s, &i.scan_cols)));
-    let precursors = i.prec.map(|p| Precursors::new(p, i.ions));
+    let precursors = i
+        .prec
+        .map(|p| Precursors::new(p, i.ions).in_order(&m.ints("ms_level")));
     let products = i.products.map(Products::new);
     let how = m.texts("spectra_combination");
     let start = xml.len();

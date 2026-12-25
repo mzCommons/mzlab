@@ -295,6 +295,8 @@ impl Windows {
 pub struct Precursors {
     rows: HashMap<i64, Vec<usize>>,
     index: Vec<Option<i64>>,
+    /// The MS level of the spectrum it comes from.
+    level: Vec<Option<i64>>,
     id: Vec<Option<String>>,
     windows: Windows,
     method: Vec<Option<String>>,
@@ -308,6 +310,7 @@ impl Precursors {
         Precursors {
             rows: by_source(&t.ints("source_index")),
             index: t.ints("precursor_index"),
+            level: t.ints("ms_level"),
             id: t.texts("precursor_id"),
             windows: Windows::new(t),
             method: t.texts("activation.dissociation_method"),
@@ -315,6 +318,19 @@ impl Precursors {
             activation_params: t.params("activation.parameters"),
             ions: ions.map(Ions::new),
         }
+    }
+
+    /// Puts the stages of each spectrum above MS2 in the order of an mzML, the last one at the end; `levels` are those of the spectra.
+    pub fn in_order(mut self, levels: &[Option<i64>]) -> Precursors {
+        let of = |i: &i64| levels.get(usize::try_from(*i).ok()?).copied().flatten();
+        for (k, rows) in &mut self.rows {
+            let level = |r: &usize| self.level[*r].or_else(|| of(self.index[*r].as_ref()?));
+            let last = of(k).filter(|l| *l > 2).map(|l| l - 1);
+            if last.is_some() && rows.iter().any(|r| level(r) == last) {
+                rows.sort_by_key(level);
+            }
+        }
+        self
     }
 
     /// The `<precursorList>` of spectrum `k`.

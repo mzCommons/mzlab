@@ -21,7 +21,7 @@ use decode::Decoder;
 use dom::{walk, El, Part};
 use head::Head;
 use param::params;
-use rows::{File, Rows, Signals};
+use rows::{File, Rows, Signals, Source};
 use zip_out::Archive;
 
 pub use head::VERSION;
@@ -70,7 +70,7 @@ impl Parts {
         list: &El,
         head: &Head,
         f: &mut File,
-        src: &mut dyn ReadAt,
+        mzml: Source,
         dec: &mut Decoder,
     ) -> Result<()> {
         let id = e.attr("id").unwrap_or_default();
@@ -95,7 +95,7 @@ impl Parts {
             (_, _, true) => (&mut self.peaks, &mut self.spectra),
             _ => (&mut self.profile, &mut self.spectra),
         };
-        let (n, aux) = signal.add(rows.next(), id, arrays, src, dec)?;
+        let (n, aux) = signal.add(rows.next(), id, arrays, mzml.src, dec)?;
         let peaks = signal.kind == "peaks";
         let s = Signals {
             points: (!peaks).then_some(n),
@@ -105,7 +105,7 @@ impl Parts {
         if signal.entity == "spectrum" {
             f.spectra.insert(id.into(), rows.next() as i64);
         }
-        rows.add(e, p, s, dp, f)
+        rows.add(e, p, s, dp, f, mzml)
     }
 }
 
@@ -146,15 +146,18 @@ pub fn write(
 ) -> Result<Summary> {
     let (mut parts, mut dec) = (Parts::new(), Decoder::default());
     let (mut head, mut f) = (Head::default(), File::default());
-    walk(src, size, &mut |part, at, src| {
+    let sha = walk(src, size, &mut |part, at, src| {
         step(at as f64 / size.max(1) as f64 / 2.0);
         match part {
             Part::Head(e) => head = Head::new(e, name, &mut f),
             Part::Run(r, list) => head.run(r, list, &mut f),
-            Part::Item(e, list) => parts.add(e, list, &head, &mut f, src, &mut dec)?,
+            Part::Item(e, list) => {
+                parts.add(e, list, &head, &mut f, Source { src, size }, &mut dec)?
+            }
         }
         Ok(())
     })?;
+    head.described(&sha, &mut f);
     let failed = |e: std::io::Error| Error::io("err.file.mzpeakWrite", e);
     let mut sum = Summary {
         spectra: parts.spectra.next(),

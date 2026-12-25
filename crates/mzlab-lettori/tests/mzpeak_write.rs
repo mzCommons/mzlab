@@ -11,6 +11,7 @@ use mzlab_core::error::Result;
 use mzlab_core::numpress::Np;
 use mzlab_core::readers::{Limits, Reader};
 use mzlab_lettori::mzpeak_write::{write, Summary, VERSION};
+use sha1::Sha1;
 use sha2::{Digest, Sha512};
 
 fn packed(xml: &[u8]) -> Result<(Vec<u8>, Summary)> {
@@ -120,7 +121,7 @@ fn every_scan_comes_back_and_the_compression_of_the_mzml_changes_nothing() {
     let want = scans();
     let (first, sum) = packed(&mzml_di(&want, Cod::Piano, None)).unwrap();
     assert_eq!((sum.spectra, sum.chromatograms), (6, 1));
-    let mut l = open(first.clone());
+    let mut l = open(first);
     assert_eq!(l.samples()[0].scansioni, want.len());
     for (k, w) in want.iter().enumerate() {
         let s = l.scan(0, k).unwrap();
@@ -131,10 +132,24 @@ fn every_scan_comes_back_and_the_compression_of_the_mzml_changes_nothing() {
     }
     let tic = l.chromatogram(0, "TIC").unwrap();
     assert_eq!(tic.time, want.iter().map(|w| w.rt_min).collect::<Vec<_>>());
-    // the same values give the same archive
-    for cod in [Cod::Piano, Cod::Nudo, Cod::Zstd] {
-        assert!(packed(&mzml_di(&want, cod, None)).unwrap().0 == first);
-    }
+    // the same values give the same tables: only the SHA-1 of the mzML is another
+    let tables = |cod| {
+        let xml = mzml_di(&want, cod, None);
+        let sha: String = Sha1::digest(&xml)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let mut list = members(&packed(&xml).unwrap().0);
+        assert_eq!(list.pop().unwrap().0, "mzpeak_index.json");
+        for (_, b) in &mut list {
+            while let Some(i) = b.windows(40).position(|w| w == sha.as_bytes()) {
+                b[i..i + 40].fill(b'0');
+            }
+        }
+        list
+    };
+    let same = tables(Cod::Piano);
+    assert!(tables(Cod::Nudo) == same && tables(Cod::Zstd) == same);
     let np = Cod::Np {
         intensities: Np::Slof,
         zlib: true,
@@ -217,7 +232,7 @@ fn the_index_names_every_member_with_its_hash_and_says_the_version() {
     let steps = at(&v, "/metadata/data_processing_method_list/0/methods");
     let last = steps.as_array().unwrap().last().unwrap();
     assert_eq!(last["order"], steps.as_array().unwrap().len());
-    assert_eq!(last["parameters"][0]["name"], "conversion to mzPeak");
+    assert_eq!(last["parameters"][1]["name"], "conversion to mzPeak");
     // the terms have the names of the vocabulary, not those of the file
     let text = String::from_utf8_lossy(index);
     assert!(text.contains("Thermo RAW format") && !text.contains("centroid mass spectrum"));

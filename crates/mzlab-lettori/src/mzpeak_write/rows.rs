@@ -1,15 +1,19 @@
 //! The metadata tables of one kind of entity (spectra, wavelength spectra, chromatograms): a row for each one, and rows for its scans, precursors, selected ions and products.
 //! They are compressed in memory as they grow and go to the archive at the end.
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::mzml_validate::{is_term, Class};
 use mzlab_parquet::write::{Kind, Node, TableWriter, Val};
 
 use super::arrays::aux_node;
-use super::columns::{self, dissociation, marker, mobility, Cols, Mapping};
+use super::columns::{self, marker, mobility, Cols, Mapping};
 use super::dom::{El, Groups};
 use super::param::{list, list_node, params, text, Param, Seen};
+
+#[path = "stages.rs"]
+mod stages;
+pub use stages::Source;
 
 /// What a row needs to know of the rest of the file.
 #[derive(Default)]
@@ -21,6 +25,10 @@ pub struct File {
     pub default_instrument: i64,
     /// The index of each spectrum by its id.
     pub spectra: HashMap<String, i64>,
+    /// The MS level of each spectrum, and where it starts in the file when it has precursors.
+    pub spots: Vec<(Option<i64>, Option<u64>)>,
+    /// The types of the spectra and of the chromatograms.
+    pub kinds: BTreeSet<String>,
 }
 
 /// A finished member: its name, what it is, its bytes and its column mapping.
@@ -93,8 +101,8 @@ fn int(name: &str) -> Node {
 fn word(name: &str) -> Node {
     Node::leaf(name, Kind::Text)
 }
-fn count(n: Option<u64>) -> Val {
-    n.map_or(Val::Null, |n| Val::Int(n as i64))
+fn whole(n: Option<i64>) -> Val {
+    n.map_or(Val::Null, Val::Int)
 }
 
 fn isolation_node(c: &Cols) -> Node {
@@ -165,13 +173,15 @@ impl Rows {
         let mut activation = vec![word("dissociation_method")];
         activation.extend(t.activation.nodes());
         activation.push(list_node());
-        let precursor = vec![
+        let mut precursor = vec![
             int("source_index"),
             int("precursor_index"),
             word("precursor_id"),
             isolation_node(&t.isolation),
             Node::group("activation", activation),
         ];
+        // the level of the precursor: only a spectrum has one
+        precursor.extend((entity == "spectrum").then(|| Node::leaf("ms_level", Kind::U8)));
         let mut ion = vec![
             int("source_index"),
             int("precursor_index"),
@@ -212,8 +222,11 @@ impl Rows {
         s: Signals,
         dp: &str,
         f: &mut File,
+        mzml: Source,
     ) -> Result<()> {
         let k = self.meta.rows;
+        let level = p.iter().find(|p| p.acc == "MS:1000511");
+        let level = level.and_then(|p| p.value.trim().parse().ok());
         let mut combination = None;
         let mut first = Val::Null;
         if let Some(l) = e.kid("scanList") {
@@ -227,25 +240,12 @@ impl Rows {
                 }
             }
         }
-        self.meta_row(e, p, s, dp, combination, first)?;
-        // a chromatogram has its precursor and its product without a list
-        let one = |name: &'static str| e.kids.iter().filter(move |x| x.name == name);
-        let mut parents = Vec::new();
-        for x in e.items("precursorList").iter().chain(one("precursor")) {
-            parents.push(self.precursor(k, x, f)?);
-        }
-        for x in e.items("productList").iter().chain(one("product")) {
-            // the product of a reaction belongs to its one precursor
-            let parent = if let [one] = &parents[..] {
-                one.clone()
-            } else {
-                Val::Null
-            };
-            self.product(k, x, parent, f)?;
-        }
-        Ok(())
+        let kind = self.meta_row(e, p, s, dp, combination, first)?;
+        f.kinds.extend(kind);
+        self.stages(k, e, level, f, mzml)
     }
 
+    /// Gives the type of the entity.
     fn meta_row(
         &mut self,
         e: &El,
@@ -254,20 +254,28 @@ impl Rows {
         dp: &str,
         combination: Option<String>,
         time: Val,
-    ) -> Result<()> {
+    ) -> Result<Option<String>> {
         let id = text(e.attr("id").unwrap_or_default());
         let polarity = match marker(&mut p, |a| a == "MS:1000130" || a == "MS:1000129") {
             Some(a) => Val::Int(if a == "MS:1000130" { 1 } else { -1 }),
             None => Val::Null,
         };
         let mut v = vec![Val::Int(self.meta.rows), id];
+        // the names of the kinds of type say no type
+        p.retain(|p| p.acc != CHROM_TYPE && p.acc != SPECTRUM_TYPE);
+        let told;
         if self.entity == "chromatogram" {
-            let kind = marker(&mut p, |a| is_term(a, Class::ChromType));
-            v.extend([polarity, kind.map_or(Val::Null, Val::Text)]);
+            let kind = marker(&mut p, |a| is_term(a, Class::ChromType) && a != CHROM_TYPE);
+            // the format wants a type: without one, the general one
+            let kind = kind.unwrap_or_else(|| "MS:1000810".into());
+            told = Some(kind.clone());
+            v.extend([polarity, Val::Text(kind)]);
         } else {
             let shape = marker(&mut p, |a| a == "MS:1000127" || a == "MS:1000128");
             let shape = shape.unwrap_or_else(|| "MS:1000128".into());
-            let kind = marker(&mut p, |a| is_term(a, Class::SpectrumType));
+            let kind = marker(&mut p, |a| {
+                is_term(a, Class::SpectrumType) && a != SPECTRUM_TYPE
+            });
             // the format wants a type: without one, what the level says
             let kind = kind.unwrap_or_else(|| {
                 let level = p
@@ -280,18 +288,20 @@ impl Rows {
                     _ => "MS:1000294".into(),
                 }
             });
+            told = Some(kind.clone());
             let combination = combination.unwrap_or_else(|| "MS:1000795".into());
             v.extend([time, polarity]);
             v.extend([shape, kind, combination].map(Val::Text));
         }
         v.extend(self.terms.meta.take(&mut p));
-        v.push(count(s.points));
+        v.push(whole(s.points.map(|n| n as i64)));
         if self.entity == "spectrum" {
-            v.push(count(s.peaks));
+            v.push(whole(s.peaks.map(|n| n as i64)));
         }
         let aux = Val::Int(s.aux.len() as i64);
         v.extend([text(dp), list(&p), Val::List(s.aux), aux]);
-        self.meta.row(&v)
+        self.meta.row(&v)?;
+        Ok(told)
     }
 
     /// Gives the start time of the scan.
@@ -317,46 +327,6 @@ impl Rows {
         v.push(Val::List(windows));
         self.scans.row(&v)?;
         Ok(time)
-    }
-
-    /// Gives the index of the parent spectrum, when it is in the file.
-    fn precursor(&mut self, k: i64, e: &El, f: &mut File) -> Result<Val> {
-        let id = e.attr("spectrumRef").or(e.attr("externalSpectrumID"));
-        let parent = e.attr("spectrumRef").and_then(|r| f.spectra.get(r));
-        let parent = parent.map_or(Val::Null, |i| Val::Int(*i));
-        let window = window(e, &mut self.terms.isolation, f);
-        let mut p = e
-            .kid("activation")
-            .map_or(Vec::new(), |a| params(a, &f.groups, &mut f.seen));
-        let method = marker(&mut p, dissociation).unwrap_or_default();
-        let mut act = vec![text(&method)];
-        act.extend(self.terms.activation.take(&mut p));
-        act.push(list(&p));
-        let row = [
-            Val::Int(k),
-            parent.clone(),
-            text(id.unwrap_or_default()),
-            window,
-            Val::Group(act),
-        ];
-        self.precursors.row(&row)?;
-
-        for i in e.items("selectedIonList") {
-            let mut p = params(i, &f.groups, &mut f.seen);
-            let mut v = vec![Val::Int(k), parent.clone(), Val::Int(self.ions.rows)];
-            v.extend(self.terms.ion.take(&mut p));
-            v.extend(mobility(&mut p));
-            v.push(list(&p));
-            self.ions.row(&v)?;
-        }
-        Ok(parent)
-    }
-
-    fn product(&mut self, k: i64, e: &El, parent: Val, f: &mut File) -> Result<()> {
-        let window = window(e, &mut self.terms.product, f);
-        let n = Val::Int(self.products.rows);
-        self.products
-            .row(&[Val::Int(k), parent, n, window, Val::List(Vec::new())])
     }
 
     /// The members of the tables that have rows, with the same key-value `kv` in each.
@@ -396,6 +366,9 @@ impl Rows {
                         true,
                     );
                     t.activation.mapping(&mut m);
+                    if self.entity == "spectrum" {
+                        m.add("ms level", "ms_level", "MS:1000511", "", false);
+                    }
                 }
                 "selected_ions" => t.ion.mapping(&mut m),
                 _ => t.product.mapping(&mut m),
@@ -417,6 +390,9 @@ impl Rows {
         Ok(out)
     }
 }
+
+const CHROM_TYPE: &str = "MS:1000626";
+const SPECTRUM_TYPE: &str = "MS:1000559";
 
 fn combines(acc: &str) -> bool {
     ["MS:1000571", "MS:1000573", "MS:1000575", "MS:1000795"].contains(&acc)
@@ -460,15 +436,4 @@ fn meta_mapping(entity: &str, m: &mut Mapping) {
             false,
         );
     }
-}
-
-/// The `isolation_window` group of a precursor or of a product.
-fn window(e: &El, cols: &mut Cols, f: &mut File) -> Val {
-    let Some(w) = e.kid("isolationWindow") else {
-        return Val::Null;
-    };
-    let mut p = params(w, &f.groups, &mut f.seen);
-    let mut v = cols.take(&mut p);
-    v.push(list(&p));
-    Val::Group(v)
 }

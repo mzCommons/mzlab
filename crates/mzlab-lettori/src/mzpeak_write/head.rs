@@ -1,6 +1,9 @@
 //! The file-level metadata of the archive (`metadata` of `mzpeak_index.json`) from the head of the mzML and its run.
 use mzlab_core::json::Out;
 
+use mzlab_core::mzml_validate::{is_term, term_name, Class};
+
+use super::columns::transformation;
 use super::dom::El;
 use super::param::{json_list, opt, params, Param, Seen};
 use super::rows::File;
@@ -23,11 +26,40 @@ const CVS: [[&str; 4]; 2] = [
     ],
 ];
 
+/// The parameter of the run with a start time whose offset from UTC is not known: the attribute of the mzML.
+pub const LOCAL_START: &str = "startTimeStamp";
+
+/// Whether `t` is a date and a time with their offset from UTC (RFC 3339).
+fn zoned(t: &str) -> bool {
+    let fits = |t: &str, form: &str| {
+        t.len() == form.len()
+            && t.bytes().zip(form.bytes()).all(|(c, f)| match f {
+                b'0' => c.is_ascii_digit(),
+                f => c == f,
+            })
+    };
+    let Some((day, rest)) = t.split_at_checked(19) else {
+        return false;
+    };
+    let rest = match rest.strip_prefix('.') {
+        Some(r) => r.trim_start_matches(|c: char| c.is_ascii_digit()),
+        None => rest,
+    };
+    fits(day, "0000-00-00T00:00:00")
+        && (rest == "Z" || fits(rest, "+00:00") || fits(rest, "-00:00"))
+}
+
 /// The parts of the metadata as JSON texts, by key.
 #[derive(Default)]
 pub struct Head {
     pub parts: Vec<(&'static str, String)>,
     cvs: Vec<[String; 4]>,
+    contents: Vec<Param>,
+    /// The other parts of the file description, up to its source files (left open) and after them.
+    sources: String,
+    contacts: String,
+    /// The id and the name of the mzML itself.
+    mzml: [String; 2],
     /// What the run refers to when it names nothing.
     source: String,
     processing: String,
@@ -75,10 +107,22 @@ fn refs(e: &El, list: &str) -> String {
 /// The programs of the file, then mzLab (`own`) and, when a step names none, one that is not known (`lost`).
 fn programs(software: &[El], own: &str, lost: Option<&String>, f: &mut File) -> String {
     f.seen.term("MS:");
-    let custom = Param::new("MS:1000799", "custom unreleased software tool", "mzLab");
+    let custom = |name: &str| Param::new("MS:1000799", "custom unreleased software tool", name);
     text_of(|o| {
         array(o, software, |o, s| {
-            object(o, s, f);
+            let id = attr(s, "id");
+            let mut p = params(s, &f.groups, &mut f.seen);
+            // the format wants a term, and the name of a program that has none of its own
+            if !p.iter().any(|p| p.acc.starts_with("MS:")) {
+                p.push(custom(id));
+            }
+            for q in &mut p {
+                if q.acc == "MS:1000799" && q.value.is_empty() {
+                    q.value = id.into();
+                }
+            }
+            o.raw("{\"id\":").str(id).raw(",\"parameters\":");
+            json_list(o, &p);
             o.raw(",\"version\":").str(attr(s, "version")).raw("}");
         });
         o.0.pop();
@@ -93,9 +137,9 @@ fn programs(software: &[El], own: &str, lost: Option<&String>, f: &mut File) -> 
             json_list(o, p);
             o.raw("}");
         };
-        add(own, env!("CARGO_PKG_VERSION"), &[custom]);
+        add(own, env!("CARGO_PKG_VERSION"), &[custom("mzLab")]);
         if let Some(lost) = lost {
-            add(lost, "", &[]);
+            add(lost, "", &[custom("unknown")]);
         }
         o.raw("]");
     })
@@ -104,14 +148,15 @@ fn programs(software: &[El], own: &str, lost: Option<&String>, f: &mut File) -> 
 impl Head {
     /// Reads `<mzML>` before its run. `name` is the name of the file.
     pub fn new(e: &El, name: &str, f: &mut File) -> Head {
-        let mut h = Head::default();
+        let mut e = e.clone();
+        e.unique_ids();
+        let (e, mut h) = (&e, Head::default());
         for g in e.items("referenceableParamGroupList") {
             f.groups.insert(attr(g, "id").into(), g.kids.clone());
         }
         let cv = |c: &El| ["id", "fullName", "URI", "version"].map(|k| attr(c, k).to_string());
         h.cvs = e.items("cvList").iter().map(cv).collect();
-        let description = h.description(e, name, f);
-        h.parts.push(("file_description", description));
+        h.description(e, name, f);
         let software = e.items("softwareList");
         let own = free(software, "mzLab");
         let lost = free(software, "unknown");
@@ -127,7 +172,7 @@ impl Head {
                 |o, (i, c)| {
                     f.instruments.insert(attr(c, "id").into(), i as i64);
                     o.raw("{\"id\":").int(i as i64).raw(",\"parameters\":");
-                    json_list(o, &params(c, &f.groups, &mut f.seen));
+                    json_list(o, &known(c, "MS:1000031", "instrument model", f));
                     o.raw(",\"components\":");
                     let list = c.items("componentList").iter().zip(1..);
                     array(o, list, |o, (k, order)| component(o, k, order, f));
@@ -174,38 +219,65 @@ impl Head {
         self.parts.push(("scan_settings_list", settings));
     }
 
-    fn description(&mut self, e: &El, name: &str, f: &mut File) -> String {
+    fn description(&mut self, e: &El, name: &str, f: &mut File) {
         let none = El::default();
         let d = e.kid("fileDescription").unwrap_or(&none);
         let files = d.items("sourceFileList");
-        self.source = files.first().map_or("mzML", |s| attr(s, "id")).into();
-        text_of(|o| {
-            o.raw("{\"contents\":");
-            let c = d.kid("fileContent").unwrap_or(&none);
-            json_list(o, &params(c, &f.groups, &mut f.seen));
-            o.raw(",\"source_files\":");
-            if files.is_empty() {
-                // the format wants a source: the mzML itself
-                o.raw("[{\"id\":\"mzML\",\"name\":").str(name);
-                o.raw(",\"location\":\"\",\"parameters\":");
-                json_list(o, &[Param::new("MS:1000584", "mzML format", "")]);
-                o.raw("}]");
-            } else {
-                array(o, files, |o, s| {
-                    object(o, s, f);
-                    o.raw(",\"name\":").str(attr(s, "name"));
-                    o.raw(",\"location\":").str(attr(s, "location")).raw("}");
-                });
-            }
-            let contacts: Vec<&El> = d.kids.iter().filter(|k| k.name == "contact").collect();
-            o.raw(",\"contacts\":");
+        self.mzml = [free(files, "mzML"), name.into()];
+        self.source = files
+            .first()
+            .map_or(&*self.mzml[0], |s| attr(s, "id"))
+            .into();
+        self.contents = d
+            .kid("fileContent")
+            .map_or(Vec::new(), |c| params(c, &f.groups, &mut f.seen));
+        self.sources = text_of(|o| {
+            array(o, files, |o, s| {
+                object(o, s, f);
+                o.raw(",\"name\":").str(attr(s, "name"));
+                o.raw(",\"location\":").str(attr(s, "location")).raw("}");
+            });
+            o.0.pop();
+        });
+        let contacts: Vec<&El> = d.kids.iter().filter(|k| k.name == "contact").collect();
+        self.contacts = text_of(|o| {
             array(o, contacts, |o, c| {
                 o.raw("{\"parameters\":");
                 json_list(o, &params(c, &f.groups, &mut f.seen));
                 o.raw("}");
             });
-            o.raw("}");
-        })
+        });
+    }
+
+    /// The description of the file, once it was read: `kinds` are the types of its spectra and chromatograms and `sha` is its SHA-1.
+    pub fn described(&mut self, sha: &str, f: &mut File) {
+        let mut contents = std::mem::take(&mut self.contents);
+        let told =
+            |p: &Param| is_term(&p.acc, Class::SpectrumType) || is_term(&p.acc, Class::ChromType);
+        if !contents.iter().any(told) {
+            // the format wants what the file holds: when the mzML does not say it, the types met
+            let met = f
+                .kinds
+                .iter()
+                .filter_map(|k| Some(Param::new(k, term_name(k)?, "")));
+            contents.extend(met);
+        }
+        let text = text_of(|o| {
+            o.raw("{\"contents\":");
+            json_list(o, &contents);
+            o.raw(",\"source_files\":").raw(&self.sources);
+            // a derived file is one of the sources: the mzML comes after those it names
+            o.raw(if self.sources.len() > 1 { "," } else { "" });
+            o.raw("{\"id\":").str(&self.mzml[0]);
+            o.raw(",\"parameters\":");
+            let format = Param::new("MS:1000584", "mzML format", "");
+            json_list(o, &[format, Param::new("MS:1000569", "SHA-1", sha)]);
+            o.raw(",\"name\":").str(&self.mzml[1]);
+            o.raw(",\"location\":\"\"}],\"contacts\":")
+                .raw(&self.contacts)
+                .raw("}");
+        });
+        self.parts.insert(0, ("file_description", text));
     }
 
     /// The data processing lists, each one with this conversion as its last step.
@@ -222,7 +294,8 @@ impl Head {
                 .raw(",\"software_id\":")
                 .str(own);
             o.raw(",\"parameters\":");
-            json_list(o, &[Param::new("", "conversion to mzPeak", "")]);
+            let did = Param::new("MS:1000530", "file format conversion", "");
+            json_list(o, &[did, Param::new("", "conversion to mzPeak", "")]);
             o.raw("}");
         };
         let lists = e.items("dataProcessingList");
@@ -244,7 +317,12 @@ impl Head {
                     o.raw("{\"order\":").int(k as i64 + 1);
                     o.raw(",\"software_id\":").str(&used(m.attr("softwareRef")));
                     o.raw(",\"parameters\":");
-                    json_list(o, &params(m, &f.groups, &mut f.seen));
+                    let mut p = params(m, &f.groups, &mut f.seen);
+                    if !p.iter().any(|p| transformation(&p.acc)) {
+                        // the format wants what a step did: this term says nothing more than the file
+                        p.push(Param::new("MS:1000543", "data processing action", ""));
+                    }
+                    json_list(o, &p);
                     o.raw("},");
                 }
                 step(o, steps.len() + 1);
@@ -263,15 +341,22 @@ impl Head {
             self.processing = p.into();
         }
         let source = r.attr("defaultSourceFileRef").unwrap_or(&self.source);
+        let start = attr(r, "startTimeStamp");
+        let mut p = params(r, &f.groups, &mut f.seen);
+        if !start.is_empty() && !zoned(start) {
+            // the format wants the offset from UTC: without it the time stays as the file gives it
+            p.push(Param::new("", LOCAL_START, start));
+        }
         let run = text_of(|o| {
-            object(o, r, f);
+            o.raw("{\"id\":").str(attr(r, "id")).raw(",\"parameters\":");
+            json_list(o, &p);
             o.raw(",\"default_instrument_configuration_id\":")
                 .int(f.default_instrument);
             o.raw(",\"default_data_processing_id\":")
                 .str(&self.processing);
             o.raw(",\"default_source_file_id\":").str(source);
             o.raw(",\"start_time\":");
-            opt(o, attr(r, "startTimeStamp"));
+            opt(o, if zoned(start) { start } else { "" });
             o.raw("}");
         });
         self.parts.push(("run", run));
@@ -309,15 +394,24 @@ impl Head {
 }
 
 fn component(o: &mut Out, k: &El, order: i64, f: &mut File) {
-    let kind = match k.name.as_str() {
-        "source" => "ionsource",
-        "analyzer" => "analyzer",
-        _ => "detector",
+    let (kind, acc, name) = match k.name.as_str() {
+        "source" => ("ionsource", "MS:1000008", "ionization type"),
+        "analyzer" => ("analyzer", "MS:1000443", "mass analyzer type"),
+        _ => ("detector", "MS:1000026", "detector type"),
     };
     o.raw("{\"component_type\":\"")
         .raw(kind)
         .raw("\",\"order\":");
     o.int(order).raw(",\"parameters\":");
-    json_list(o, &params(k, &f.groups, &mut f.seen));
+    json_list(o, &known(k, acc, name, f));
     o.raw("}");
+}
+
+/// The parameters of a part of the instrument; without a term it gets `acc`, which says that the type is not known.
+fn known(e: &El, acc: &str, name: &str, f: &mut File) -> Vec<Param> {
+    let mut p = params(e, &f.groups, &mut f.seen);
+    if !p.iter().any(|p| p.acc.starts_with("MS:")) {
+        p.push(Param::new(acc, name, ""));
+    }
+    p
 }
