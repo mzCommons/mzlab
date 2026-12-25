@@ -93,6 +93,7 @@
   },
   "RELEASE-1.3.0-HOLD": {
     "branch": "claude/pause-1.3.0",
+    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
     "created": 1798190545,
     "expires": 1798197745,
     "lease": 7200,
