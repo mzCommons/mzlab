@@ -40,29 +40,6 @@
     ],
     "seen": 1798224055
   },
-  "OPEN-BY-CONTENT": {
-    "branch": "claude/open-by-content-1798221959",
-    "checkout": "76da08f8a2a94ec68f2596a2f40a57dc",
-    "created": 1798223607,
-    "expires": 1798238007,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tests/e2e_shim.py",
-      "crates/mzlab-lettori/src/lib.rs",
-      "crates/mzlab-lettori/src/renamed.rs",
-      "crates/mzlab-lettori/tests/text_copy.rs",
-      "docs/agenti/extending.md",
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/shell.js",
-      "mzlab/web/upload-helpers.js",
-      "tests/test_clash_rename.py",
-      "tests_e2e/e2e_lettori_modulo.py",
-      "tools/tipi/manuale.d.ts"
-    ],
-    "seen": 1798223607
-  },
   "RAW-SRM-WIDE-Q3": {
     "branch": "claude/raw-srm-wide-q3",
     "checkout": "2a67b3ec809240a09985b35296c4423d",
