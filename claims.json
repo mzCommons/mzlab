@@ -151,18 +151,5 @@
       "tests/test_curve_log_words.py"
     ],
     "seen": 1798202314
-  },
-  "FORMULA-TAB-SERIES": {
-    "branch": "claude/formula-tab-series",
-    "checkout": "9c9c98af9a054f8c856b07a4d0979426",
-    "created": 1798202151,
-    "expires": 1798230951,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-groups.js",
-      "tests_e2e/e2e_flow_formula_rows.py"
-    ],
-    "seen": 1798202151
   }
 }
