@@ -298,36 +298,6 @@
     ],
     "seen": 1798194815
   },
-  "LONG-SESSION-RESULTS": {
-    "branch": "claude/long-session-results",
-    "checkout": "e303234f3db741c0acf1266db2e3b4ba",
-    "created": 1798194755,
-    "expires": 1798205555,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/commands.js",
-      "mzlab/web/dda.js",
-      "mzlab/web/eventi.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/file-index.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/mappa-estrai.js",
-      "mzlab/web/mappa.js",
-      "mzlab/web/mappa3d.js",
-      "mzlab/web/metodo-registro.js",
-      "mzlab/web/msn-elenco.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/provenienza.js",
-      "mzlab/web/ricerca.js",
-      "tests_e2e/e2e_dda_two_files.py",
-      "tests_e2e/e2e_provenienza.py",
-      "tests_e2e/e2e_scan_step_own_file.py",
-      "tests_e2e/e2e_spectrum_own_tab.py",
-      "tests_e2e/e2e_tic_background_saved.py"
-    ],
-    "seen": 1798194755
-  },
   "QUANT-SECOND-HUNT": {
     "branch": "claude/quant-second-hunt",
     "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
