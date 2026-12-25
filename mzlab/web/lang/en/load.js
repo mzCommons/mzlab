@@ -104,7 +104,7 @@ I18N.add("en", {
   "load.guess.title": "Read from the file name: please check",
   "load.unit.ask": "unit?",
   "load.unit.none": "mzLab does not convert the concentration unit in these file names. Type the concentration of: {list}.",
-  "load.unit.title": "The file name gives the concentration in a unit mzLab does not convert. Type it here in the unit of the column.",
+  "load.unit.title": "mzLab does not convert the unit in the file name: type the concentration",
   "load.role.sample": "Sample",
   "load.role.t0": "Time zero",
   "load.role.blank": "Blank",
