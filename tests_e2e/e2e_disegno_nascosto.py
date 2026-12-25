@@ -43,6 +43,11 @@ try:
             pg.evaluate("document.getElementById('kframe').contentWindow.ketcher.editor.render.update(true)"); frames(pg, 6)
             pg.click("#nav [data-v=draw]"); wait_for_js(pg, off + " < 1", timeout=5000)
         step("3 a drawing laid out while Draw was hidden has its letters on the atoms when Draw is shown again", letters)
+        def load_again():
+            pg.evaluate("window.__p = TPDraw.load('CCCO'); 0")
+            got = pg.evaluate("Promise.race([window.__p.then(() => 'loaded'), new Promise(r => setTimeout(() => r('asked about unsaved work'), 8000))])")
+            assert got == "loaded", got
+        step("4 a second load after the hidden start asks nothing: Ketcher moved the drawing, nobody edited it", load_again)
 finally:
     r.close()
 for s in steps: print(" ", s)

@@ -133,6 +133,28 @@ fn a_cut_pair_is_told_and_what_is_there_is_read() {
     );
 }
 
+/// Junk in a `.cg` that is a number only until it is turned into pascal: the point is left out and told, the run and its other traces are read.
+#[test]
+fn a_damaged_point_of_a_trace_does_not_refuse_the_run() {
+    let mut signals = pump();
+    signals[0].5[1] = 1.0e305;
+    signals[1].5[0] = f64::NAN;
+    let (cd, cg) = pair(1, &signals);
+    let mut l = open(&[("BinPump1.cd", &cd), ("BinPump1.cg", &cg)]);
+    let p = l.chromatogram(0, "BinPump1 A: Pressure").unwrap();
+    assert_eq!(
+        (p.time, p.intensity),
+        (vec![0.25, 1.25], vec![1.0e7, 9.9e6])
+    );
+    let f = l.chromatogram(0, "BinPump1 B: Flow").unwrap();
+    assert_eq!((f.time, f.intensity), (vec![1.0], vec![0.4]));
+    let doc = l.method(0).unwrap();
+    assert!(
+        doc.contains("AcqData/BinPump1.cg: 3 of 5 points of its traces read"),
+        "{doc}"
+    );
+}
+
 #[test]
 fn a_pair_that_is_not_understood_stays_among_the_files_not_decoded() {
     let (cd, cg) = pair(2, &pump());

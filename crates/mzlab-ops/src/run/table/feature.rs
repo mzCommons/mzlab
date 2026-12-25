@@ -44,7 +44,8 @@ pub fn kinetics_json<R: ReadAt>(
     id: u32,
     output: &str,
 ) -> Result<String> {
-    let (t, s) = load(r, size, samples_json)?;
+    let (t, mut s) = load(r, size, samples_json)?;
+    super::condition::name(&mut s, samples_json)?;
     mzlab_feat::kin_series::kin_series(&t, &s, id, output)
 }
 
@@ -61,11 +62,14 @@ pub fn card_docs<R: ReadAt>(
     let (t, s, recipe) = load_with_recipe(r, size, samples_json)?;
     let slots = mzlab_feat::slots::slots_with(&t, &s, id, output, &recipe, links, "")?;
     let change = mzlab_feat::interp_read::changes(r, size, &[id])?;
+    let row = row::row_with(&t, &s, id, links)?;
+    let mut by = s.clone();
+    super::condition::name(&mut by, samples_json)?;
     Ok(mzlab_feat::card::docs(
         &slots,
         change.first().map_or("", |c| c.1.as_str()),
-        &row::row_with(&t, &s, id, links)?,
-        &mzlab_feat::kin_series::kin_series(&t, &s, id, output)?,
+        &row,
+        &mzlab_feat::kin_series::kin_series(&t, &by, id, output)?,
         &recipe,
         &s,
     ))

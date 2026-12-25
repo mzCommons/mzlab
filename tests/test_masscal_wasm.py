@@ -14,7 +14,7 @@ from cargo_util import cli, run, wasm_leg, wasm_module
 
 ROOT = Path(__file__).resolve().parents[1]
 LIST = ROOT / "mzlab" / "web" / "contaminanti.json"
-HR = "detect,proofs,finder,finder_edge,finder_msn,flow_ms2"
+HR = "detect,proofs,finder_edge,flow_ms2"
 PAGE = {"search_ppm": 20, "min_intensity": 10000, "min_refs": 3, "model": "linear_mz_rt"}
 # an invented lock mass, under the keys the Thermo and Waters readers write (`ms.calibration.lock_mass`)
 LOCK = {"mz": [321.0987], "tolerance_ppm": 5}

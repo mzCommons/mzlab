@@ -127,9 +127,10 @@ fn broken(location: &str, who: &str, what: &str, v: f64) -> Error {
         .with("value", v)
 }
 
+/// The checks of a scan, whose intensities stay 64-bit only when they need it (`Spectrum::narrow`).
 /// `open`: a format whose arrays the file names and counts (`Finished::open_arrays`).
 fn spectrum(s: Result<Spectrum>, k: usize, open: bool) -> Result<Spectrum> {
-    let s = s?;
+    let mut s = s?;
     let who = || {
         if s.id.is_empty() {
             (k + 1).to_string()
@@ -156,6 +157,7 @@ fn spectrum(s: Result<Spectrum>, k: usize, open: bool) -> Result<Spectrum> {
             .with("scan", who())
             .with("check", check));
     }
+    s.narrow();
     Ok(s)
 }
 

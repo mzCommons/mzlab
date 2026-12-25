@@ -16,6 +16,7 @@ mod meta;
 mod network;
 mod score;
 mod table;
+mod table_groups;
 mod tmax;
 
 /// The old path of the block and its codes, which live in `tp_block` so that the aligned table does not depend on `tp`.
