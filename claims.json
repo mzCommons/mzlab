@@ -1,14 +1,1 @@
-{
-  "MAIN-RED-SAMPLE-CONDITION": {
-    "branch": "claude/main-red-sample-condition",
-    "checkout": "0ce03e6b6f414d668243ca91f3aaa810",
-    "created": 1798191701,
-    "expires": 1798198901,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/tp/table_groups_tests.rs"
-    ],
-    "seen": 1798191701
-  }
-}
+{}
