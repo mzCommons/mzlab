@@ -16,5 +16,36 @@
       "docs/agenti/bruker-baf.md"
     ],
     "seen": 1798220388
+  },
+  "MANINT-AUTO-SAME-SPLIT": {
+    "branch": "claude/manint-auto-same-split",
+    "created": 1798220476,
+    "expires": 1798227676,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/manint_auto.rs",
+      "crates/mzlab-core/src/manint_auto_tests.rs",
+      "crates/mzlab-core/src/peak1d.rs",
+      "crates/mzlab-core/src/peak1d_whole.rs",
+      "crates/mzlab-core/src/peakq_lrauto.rs",
+      "crates/mzlab-core/src/peakq_lrauto_cut.rs",
+      "crates/mzlab-core/src/samevalley.rs",
+      "crates/mzlab-feat/src/transitions/agree.rs",
+      "crates/mzlab-feat/src/transitions/agree_tests.rs",
+      "crates/mzlab-feat/src/transitions/mod.rs",
+      "crates/mzlab-feat/src/transitions/tests.rs",
+      "crates/mzlab-feat/src/transitions/text.rs",
+      "crates/mzlab-feat/src/transitions/whole.rs",
+      "crates/mzlab-feat/src/transitions/whole_tests.rs",
+      "docs/agenti/transitions.md",
+      "docs/schemi/peak-table-auto-1.json",
+      "docs/schemi/peak-windows-1.json",
+      "mzlab/web/integra-tutti.js",
+      "mzlab/web/lang/contesto/channels.json",
+      "mzlab/web/lang/en/channels.js"
+    ],
+    "seen": 1798220476
   }
 }
