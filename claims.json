@@ -19,6 +19,7 @@
   },
   "SHARED-APPEND-LISTS": {
     "branch": "claude/shared-append-lists",
+    "checkout": "8c1d9951d103412b93943db06515c1a3",
     "created": 1798163957,
     "expires": 1798178357,
     "lease": 14400,
