@@ -21,7 +21,7 @@ usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [-
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
   --links F     the ms2links/1 of features.ms2_link for this table: `ms2` of row/2 also lists the links of the row (file, index SHA-256, CE, apex RT, scans, N-rule parity, auto/user)
   --traces      also row_traces/2, from the `.mzidx` of every file: the XIC of each file, the MS1 at the apex of the file with the largest area and the MS2 of the row
-  --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`)
+  --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`), or the --out folder of `flow run`
   --ppm P       with --traces: the XIC window around the m/z of the row, ppm or minus Da (-0.35 = 0.35 Da); default: the window of the table (its Da on a unit-resolution table, 5 ppm on the other); row_traces/2 names it in `window`
   --iso         with --traces: print only the spectra of an isotope batch, {\"spectra\":[..]}: the MS1 at the apex of each row in each file with a peak, labeled
                 `ID · FILE`; pipe it to `mzlab-cli ion fit - --set 'formula=F,adduct=[M+H]+'` (iso-fit-batch/1, `format=csv|xlsx`)
@@ -199,18 +199,18 @@ pub(crate) fn samples_of(given: Option<&std::path::Path>, table: &[u8]) -> Resul
     ))
 }
 
-/// The `.mzidx` of the file `name`: `STEM.mzidx` (the extension of the file replaced), else `NAME.mzidx`, in `dir`.
+/// The `.mzidx` of the file `name` in `dir`: `STEM.mzidx` (the extension of the file replaced), else `idx-STEM.mzidx` as the automatic plans of
+/// `flow run` name it, else `NAME.mzidx`.
 pub(super) fn index_path(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
     let base = std::path::Path::new(name)
         .file_name()
         .map_or(name.to_string(), |n| n.to_string_lossy().into_owned());
     let stem = base.rsplit_once('.').map_or(base.as_str(), |(s, _)| s);
-    let first = dir.join(format!("{stem}.mzidx"));
-    if first.exists() {
-        first
-    } else {
-        dir.join(format!("{base}.mzidx"))
-    }
+    [format!("{stem}.mzidx"), format!("idx-{stem}.mzidx")]
+        .map(|n| dir.join(n))
+        .into_iter()
+        .find(|p| p.exists())
+        .unwrap_or_else(|| dir.join(format!("{base}.mzidx")))
 }
 
 /// The names of the files of the series, in the order of the table: those it records, else those of the samples.

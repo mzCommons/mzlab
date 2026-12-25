@@ -406,3 +406,17 @@ fn the_header_keys_are_those_of_the_schema() {
     );
     let _ = std::fs::remove_dir_all(&c.dir);
 }
+
+#[test]
+fn the_index_of_a_run_folder_is_found_by_its_name_there() {
+    let dir = std::env::temp_dir().join(format!("mzlab_cli_row_runidx_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let find = |n: &str| super::index_path(&dir, n).file_name().unwrap().to_owned();
+    assert_eq!(find("a.mzML"), "a.mzML.mzidx");
+    std::fs::write(dir.join("idx-a.mzidx"), b"x").unwrap();
+    assert_eq!(find("a.mzML"), "idx-a.mzidx");
+    // an index named after the file wins
+    std::fs::write(dir.join("a.mzidx"), b"x").unwrap();
+    assert_eq!(find("a.mzML"), "a.mzidx");
+    let _ = std::fs::remove_dir_all(&dir);
+}
