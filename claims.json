@@ -1,6 +1,7 @@
 {
   "FLOW-INPUT-NAME": {
     "branch": "claude/flow-input-name",
+    "checkout": "4fbd5e794b574aab9590d49b632cf386",
     "created": 1798236229,
     "expires": 1798265029,
     "lease": 28800,
