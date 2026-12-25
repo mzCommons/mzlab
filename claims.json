@@ -1,24 +1,4 @@
 {
-  "QUANTIFIER-NAME": {
-    "branch": "claude/quantifier-name",
-    "checkout": "7bb35b732b5946edbb901197f20d9099",
-    "created": 1798214459,
-    "expires": 1798221659,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/quant_ion_ratio_cmd.rs",
-      "crates/mzlab-core/src/compound.rs",
-      "crates/mzlab-core/src/manint.rs",
-      "crates/mzlab-core/src/manint_ionratio.rs",
-      "crates/mzlab-core/src/manint_ionratio_tests.rs",
-      "crates/mzlab-feat/src/legacy/lr/mrm.rs",
-      "crates/mzlab-feat/tests/lr_mrm.rs",
-      "docs/agenti/mzfinder-lr.md",
-      "mzlab/web/sim-ui.js"
-    ],
-    "seen": 1798214459
-  },
   "TEXT-MODE-COPY": {
     "branch": "claude/text-mode-copy-179819165121028",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
