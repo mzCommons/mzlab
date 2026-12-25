@@ -53,7 +53,7 @@ fn lc_extras(fs: &FileSet) -> Vec<(usize, String)> {
             let rest = &parts[at + 1..];
             let file = *rest.first().filter(|_| rest.len() == 1)?;
             let rel = format!("AcqData/{file}");
-            let ext = file.rsplit_once('.')?.1.to_lowercase();
+            let ext = file.rsplit_once('.')?.1.to_ascii_lowercase();
             let wanted = matches!(
                 ext.as_str(),
                 "xml" | "ini" | "cd" | "cg" | "sd" | "sp" | "ch" | "uv" | "pdf" | "bin"

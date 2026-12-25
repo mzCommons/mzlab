@@ -319,7 +319,7 @@ pub(super) fn signal(name: &str, b: &[u8]) -> Result<(Chromatogram, Option<Strin
         Some((head, rest)) if head.len() <= 5 => rest.trim(),
         _ => says.as_str(),
     };
-    let mut id = stem.to_uppercase();
+    let mut id = stem.to_ascii_uppercase();
     if !says.is_empty() {
         id = format!("{id}: {says}");
     }
