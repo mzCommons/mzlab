@@ -462,8 +462,6 @@ const LISTE = (() => {
   // the short LR table names a list without its reference: "(Keller et al.)", "(… 2008)"
   let short = false;
   const noRef = (/** @type {unknown} */ n) => String(n).replace(short ? /\s*\([^)]*(?:\d{4}|et al\.?)[^)]*\)\s*$/ : /\s*\([^)]*\d{4}\)\s*$/, "");
-  // the dormant HRMS Target Screening tab: shown only behind FEATURES.targetScreening («?targetscreening=1» or localStorage «qqq.dev.targetscreening» = «1», features.js)
-  const targetOn = () => typeof FEATURES !== "undefined" && !!FEATURES.targetScreening;
   // a list is named in its data, without the trailing reference: «Known contaminants (Keller et al.)»
   const grpName = (/** @type {Bag} */ L) => noRef(L.name_en || L.name || L.id);
   const srcName = (/** @type {string} */ id, /** @type {string} */ fallback) => { const L = [...ST.lists, ...ST.userLists].find(x => x.id === id); return L ? grpName(L) : noRef(fallback); };
@@ -471,12 +469,6 @@ const LISTE = (() => {
     const compact = state.mode === "da";                      // unit resolution: the short table
     return `
       <div class="liste-panel" style="display:flex;flex-direction:column;gap:6px;padding:6px 8px;height:100%;box-sizing:border-box;overflow:auto">
-        ${targetOn() ? `<div style="display:${compact ? "none" : "flex"};align-items:center;gap:6px;border-bottom:1px solid var(--line,#cbd5e1);padding-bottom:4px;margin-bottom:2px">
-          <span class="seg" id="lst-view-seg">
-            <button type="button" data-v="ref" class="on">${I18N.t("lst.title")}</button>
-            <button type="button" data-v="target">${I18N.t("lst.view.target")}</button>
-          </span>
-        </div>` : ""}
         <div id="lst-ref-box" style="display:flex;flex-direction:column;gap:6px;flex:1">
         <div class="liste-bar">
           <div class="lb-row">
@@ -530,37 +522,8 @@ const LISTE = (() => {
           </table>
         </div>
         </div>
-        <div id="lst-target-box" style="display:none;flex-direction:column;flex:1;overflow:auto"></div>
       </div>
   `;
-  }
-
-  function setupViewSwitcher(/** @type {HTMLElement} */ container, /** @type {Bag} */ opt = {}) {
-    const elViewSeg = container.querySelector("#lst-view-seg");
-    const elRefBox = container.querySelector("#lst-ref-box");
-    const elTargetBox = container.querySelector("#lst-target-box");
-    async function switchToView(/** @type {string | undefined} */ viewName) {
-      const isTarget = viewName === "target";
-      if (elViewSeg) {
-        elViewSeg.querySelectorAll("button").forEach((/** @type {HTMLElement} */ b) => b.classList.toggle("on", (b.dataset.v === "target") === isTarget));
-      }
-      if (elRefBox) elRefBox.style.display = isTarget ? "none" : "flex";
-      if (elTargetBox) {
-        elTargetBox.style.display = isTarget ? "flex" : "none";
-        if (isTarget && !elTargetBox.dataset.mounted) {
-          elTargetBox.dataset.mounted = "1";
-          try {
-            await import("./liste-target-core.js"); if (!window.LISTE_TARGET) await import("./liste-target.js");
-            const mod = window.LISTE_TARGET;      // liste-target.js is a classic script: importing it only sets window.LISTE_TARGET (the namespace has no mount)
-            if (mod && typeof mod.mount === "function") mod.mount(elTargetBox);
-          } catch (_) {}
-        }
-      }
-    }
-    if (elViewSeg) {
-      elViewSeg.querySelectorAll("button").forEach((/** @type {HTMLElement} */ b) => { b.onclick = () => switchToView(b.dataset.v); });
-    }
-    if (opt.targetScreening && elViewSeg) switchToView("target");       // without the flag there is no tab bar: the lists stay
   }
 
   // a CSV from the file picker or a drop: read in Rust; rows with errors are listed with their line, never skipped silently
@@ -617,7 +580,6 @@ const LISTE = (() => {
 
     short = state.mode === "da";
     container.innerHTML = panelHtml(state);
-    setupViewSwitcher(container, opt);
 
     const elQ = container.querySelector("#lst-q");
     // the tolerance (number + Da/ppm) is the one of the Adducts & losses panel: same component, same remembered choice (calc-qui-ui.js, controls only)
@@ -844,9 +806,7 @@ const LISTE = (() => {
     labRows,
     mount,
     open,
-    openSearch: open,
-    openTargetScreening: (/** @type {Bag} */ opt = {}) => open({ ...opt, targetScreening: true }),
-    target: () => (typeof window !== "undefined" && window.LISTE_TARGET) || (typeof globalThis !== "undefined" && /** @type {Bag} */ (globalThis)["require"] ? /** @type {Bag} */ (globalThis)["require"]("./liste-target.js") : null)
+    openSearch: open
   };
 })();
 

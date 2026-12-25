@@ -80,7 +80,7 @@ fn index_of(t: Option<f64>, seed: u64) -> Vec<u8> {
     build_mzml_to_vec(&p.table, &mzml, 64 << 20).unwrap().0
 }
 
-/// The Dig as the page runs it: detection, alignment, hypotheses searched in `polarity` (what `finder-lr.js` passes from the adduct), then the Dig.
+/// The Dig as the page runs it: detection, alignment, hypotheses searched in `polarity` (what the caller takes from the adduct), then the Dig.
 fn dig(adduct: &str, polarity: &str) -> (lr::LrDig, Value) {
     let (mut files, mut idxs) = (Vec::new(), Vec::new());
     for (i, t) in TIMES.iter().enumerate() {

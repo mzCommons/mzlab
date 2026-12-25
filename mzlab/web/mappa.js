@@ -1072,6 +1072,5 @@ if (window.BARRA && BARRA.late) BARRA.late();
     addEventListener("resize", () => FRAME.next(clamp));
     FRAME.ro(h, () => FRAME.next(clamp));
   }
-  window.MAPPA_PNL = { clamp, setH };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
