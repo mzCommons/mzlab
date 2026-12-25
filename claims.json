@@ -41,6 +41,7 @@
   },
   "REF-INTENSITY-NONFINITE": {
     "branch": "claude/ref-nonfinite",
+    "checkout": "68045b2b7aa04e20818944050def96b9",
     "created": 1798190307,
     "expires": 1798219107,
     "lease": 28800,
