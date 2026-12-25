@@ -20,6 +20,8 @@ struct Sheet<'a> {
     lines: Vec<&'a str>,
     head: Vec<String>,
     rows: Vec<Vec<String>>,
+    /// Another character cuts the cells, so a comma in a number is its decimal mark.
+    comma: bool,
 }
 
 /// The cells of one line (a quoted cell may hold the separator and doubled quotes).
@@ -45,7 +47,11 @@ fn sheet(csv: &str) -> Option<Sheet<'_>> {
     let mut lines = csv
         .trim_start_matches('\u{feff}')
         .lines()
-        .filter(|l| !l.trim().is_empty());
+        .filter(|l| {
+            !l.trim_matches(|c: char| c.is_whitespace() || ",;".contains(c))
+                .is_empty()
+        })
+        .skip_while(|l| l.trim_start().starts_with("sep="));
     let first = lines.next()?;
     let count = |c: char| first.matches(c).count();
     let sep = if count('\t') > 0 {
@@ -66,14 +72,19 @@ fn sheet(csv: &str) -> Option<Sheet<'_>> {
         lines: all,
         head,
         rows,
+        comma: sep != ',',
     })
 }
 
-fn value(cell: &str) -> Option<f64> {
-    cell.trim().parse::<f64>().ok().filter(|v| v.is_finite())
-}
-
 impl Sheet<'_> {
+    fn value(&self, cell: &str) -> Option<f64> {
+        let cell = cell.trim();
+        let v = match cell.parse::<f64>() {
+            Err(_) if self.comma => cell.replacen(',', ".", 1).parse(),
+            v => v,
+        };
+        v.ok().filter(|v| v.is_finite())
+    }
     fn cell(&self, row: &[String], k: usize) -> String {
         row.get(k).map_or(String::new(), |c| c.trim().to_string())
     }
@@ -98,7 +109,7 @@ impl Sheet<'_> {
         let filled = self.rows.iter().map(|r| self.cell(r, k));
         let mut seen = false;
         for c in filled.filter(|c| !c.is_empty()) {
-            if value(&c).is_none() {
+            if self.value(&c).is_none() {
                 return false;
             }
             seen = true;
@@ -128,7 +139,7 @@ fn request(typed: &str, s: &Sheet, mz: Option<&str>, rt: Option<&str>) -> Result
         let col = s
             .rows
             .iter()
-            .map(|r| value(&s.cell(r, *k)).map_or(Value::Null, num));
+            .map(|r| s.value(&s.cell(r, *k)).map_or(Value::Null, num));
         cols.set(name, Value::Arr(col.collect()));
     }
     let words = s.rows.iter().map(|r| {

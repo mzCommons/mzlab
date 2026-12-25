@@ -109,6 +109,7 @@ fn run(params: &[(String, Value)], net: Option<&str>, levels: Option<&str>) -> M
         net.map(str::as_bytes),
         levels.map(str::as_bytes),
         RULES,
+        None,
     )
     .unwrap()
 }
@@ -197,7 +198,7 @@ fn the_figure_draws_the_boxes_and_dashes_what_only_the_network_has() {
 #[test]
 fn a_file_without_the_blocks_or_a_wrong_network_is_refused() {
     let err = |tp: &[u8], net: Option<&[u8]>, params: &[(String, Value)]| {
-        scheme_texts(params, tp, net, None, RULES)
+        scheme_texts(params, tp, net, None, RULES, None)
             .err()
             .unwrap()
             .key

@@ -7,6 +7,9 @@ use crate::error::{Error, Result};
 /// The largest round when the peaks are in a scratch file (the round of the default budget, `DEFAULT_BUDGET / 2`).
 const ROUND_MAX: usize = DEFAULT_BUDGET / 2;
 
+/// The largest round given to a helper (`rounds.rs`): several are out at once, each with its peaks and its answer.
+pub(super) const ROUND_LENT: usize = ROUND_MAX / 2;
+
 /// How often (in scans) pass 1 checks that no 1-Da bucket has outgrown what a round may hold.
 const DENSE_EVERY: usize = 256;
 

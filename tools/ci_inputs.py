@@ -18,7 +18,7 @@ from pathlib import Path
 import ci_pytest_aree as aree
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE_CRATES = ("mzlab-core", "mzlab-lettori", "mzlab-lib", "mzlab-mol", "mzlab-target", "mzlab-rawsynth")
+CORE_CRATES = ("mzlab-core", "mzlab-lettori", "mzlab-lib", "mzlab-mol", "mzlab-rawsynth")
 BUILD_INPUTS = r"Cargo\.|rust-toolchain\.toml$|vendor/|\.cargo/"
 RUST_STATIC = re.compile(
     r"(crates/|" + BUILD_INPUTS + r"|\.github/workflows/rust\.yml$|deny\.toml$"

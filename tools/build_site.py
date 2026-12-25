@@ -3,8 +3,7 @@
     python tools/build_site.py
 
 site/index.html + site/static/ (the web folder as is). The engine of the program, mzFinder included, is Rust (static/wasm/, static/wasm-feat/,
-built by the workflow): the site downloads nothing from the net and carries no Python. `--pyodide-dir DIR` and `--no-pyodide` are still
-accepted and do nothing (the workflows pass them). GitHub Pages serves the site as it is (.github/workflows/pages.yml).
+built by the workflow): the site downloads nothing from the net and carries no Python. GitHub Pages serves the site as it is (.github/workflows/pages.yml).
 """
 from __future__ import annotations
 
@@ -234,11 +233,11 @@ LANG_SOURCES = ("static/lang/en/", "static/lang/contesto/")
 ON_REQUEST = ("static/esempi/", "static/insilico/", "static/mzfinder/sospetti/")
 
 
-def seal_sw(out: Path, packs: bool = False) -> None:
+def seal_sw(out: Path, packs: bool = False, old: Path | None = None) -> None:
     """Names the service worker's cache after the site as it will be published: writes `static/sw-manifest.json` ({app, commit, files: path -> SHA-256,
     nofill: the big ones and the packages a user downloads on request, fetched only when used} of every file the worker may cache) and puts `app`, a hash of those paths and hashes, into sw.js. Runs again after the parts (.wasm,
     packages) are in place (`--build-json`), so a change in any of them is a new cache and a cached file is always the right version.
-    `packs`: also writes the packs an empty cache is filled from (tools/site_packs.py)."""
+    `packs`: also writes the packs an empty cache is filled from, and the differences from the modules in `old` (tools/site_packs.py)."""
     # .nojekyll: GitHub Pages answers 404 for it, so a manifest listing it left the background fill failing for ever (no `.fill-done`, old caches kept)
     skip = ("sw.js", ".nojekyll", "static/manifest.json", "static/build.json", "static/sw-manifest.json")
     found = {p: h for p, h in file_hashes(out).items() if p not in skip and not p.startswith(("static/vendor/", "static/librerie/"))}
@@ -248,7 +247,7 @@ def seal_sw(out: Path, packs: bool = False) -> None:
     commit = re.search(r'MZLAB_COMMIT = "([^"]*)"', (out / "static" / "version.js").read_text(encoding="utf-8")) if (out / "static" / "version.js").is_file() else None
     doc = {"app": app, "commit": commit.group(1) if commit else "", "files": files, "nofill": nofill}      # commit: what an open page knows of its own version
     fill = {p: h["size"] for p, h in found.items() if p not in set(nofill)}
-    if packs and site_packs.build(out, fill):
+    if packs and site_packs.build(out, fill, old):
         doc["packs"] = True
     (out / "static" / "sw-manifest.json").write_text(json.dumps(doc, indent=0, sort_keys=True), encoding="utf-8")
     text = (out / "sw.js").read_text(encoding="utf-8")
@@ -327,18 +326,17 @@ def write_version_js(static: Path, release: bool) -> tuple[str, str]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pyodide-dir", type=Path, help="accepted, no effect (the site carries no Python)")
-    ap.add_argument("--no-pyodide", action="store_true", help="accepted, no effect (the site carries no Python)")
     ap.add_argument("--out", type=Path, default=ROOT / "site")
     ap.add_argument("--release", action="store_true", help="a release build: MZLAB_BUILD is the plain version, else version+commit (X.Y.Z+abc1234, as the CLI and the app print it)")
     ap.add_argument("--build-json", action="store_true", help="only write static/build.json, seal the service worker and write the manifest again, once the .wasm files are in the site")
     ap.add_argument("--packs", action="store_true", help="with --build-json: also write the packs of the offline copy (tools/site_packs.py), for the published site")
+    ap.add_argument("--old-modules", type=Path, help="with --packs: the .wasm modules of earlier versions, a folder each (tools/ci_old_modules.py), for the differences")
     a = ap.parse_args()
     out = a.out
     if a.build_json:
         ver = json.loads((out / "static" / "build.json").read_text(encoding="utf-8"))["version"]
         write_build_json(out, ver)
-        seal_sw(out, a.packs)
+        seal_sw(out, a.packs, a.old_modules)
         # LAST: the manifest hashes build.json and the .wasm files that were not there when the first one was written
         write_manifest(out, json.loads((out / "static" / "build.json").read_text(encoding="utf-8"))["commit"])
         return

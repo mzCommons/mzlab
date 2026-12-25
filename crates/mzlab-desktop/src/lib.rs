@@ -39,7 +39,6 @@ mod feat_fukui_sites;
 mod feat_graph;
 mod feat_held;
 mod feat_import;
-mod feat_msn;
 mod feat_progress;
 mod feat_row;
 mod feat_untargeted;
@@ -119,6 +118,7 @@ pub mod web_file;
 pub mod window_look;
 pub mod window_state;
 mod zip_pick;
+mod zlib_six;
 pub mod zoom_level;
 
 pub use engine::State;

@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PENDING = set()
-# Writers of a file that is not a spreadsheet (none now).
-EXEMPT = set()
+# Not writers of a file: `sheet.rs` rewrites the text of a table being read, in memory, and a guard there would change the names it reads.
+EXEMPT = {"crates/mzlab-core/src/csv_safe/sheet.rs"}
 
 
 def quoting_files():

@@ -51,7 +51,7 @@ pub(crate) fn network_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     write_made(r, job, text, DataType::Transform)
 }
 
-/// `tp.scheme`: the arcs of the scheme as CSV and its figure as SVG, from the `.mzfeat` of a `tp.link`, the network and the levels when wired.
+/// `tp.scheme`: the arcs of the scheme as CSV and its figure as SVG, from the `.mzfeat` of a `tp.link`, the network, the levels and the parent file when wired.
 pub(crate) fn scheme_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let tp = read_one(r, job, "tp")?;
     let optional = |port: &str| -> Result<Option<Vec<u8>>> {
@@ -62,12 +62,18 @@ pub(crate) fn scheme_job(r: &FileRunner, job: &Job) -> Result<Made> {
             .map(|f| f.1))
     };
     let (network, levels) = (optional("network")?, optional("levels")?);
+    // the structure of the parent, when the plan wires its parent file: the groups it has decide the reactions of the arcs from the parent
+    let structure = optional("parent")?
+        .map(|p| mzlab_feat::parent::parent_of(&p).map(|p| p.structure))
+        .transpose()?
+        .filter(|s| !s.is_empty());
     let made = mzlab_feat::flow_scheme::scheme_texts(
         &job.resolved.params,
         &tp.1,
         network.as_deref(),
         levels.as_deref(),
         RULES,
+        structure.as_deref().map(str::as_bytes),
     )?;
     let keep = |end: &str, text: String| {
         let out = r.work.join(format!("{}.{end}", job.instance.id));

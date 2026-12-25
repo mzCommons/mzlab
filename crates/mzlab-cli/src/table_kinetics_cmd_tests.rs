@@ -173,3 +173,42 @@ fn the_task_words_find_the_command() {
         assert!(top.contains(&"table kinetics"), "{q:?}: {top:?}");
     }
 }
+
+/// Two series measured at one time are two conditions, never two replicates of one: in the kinetics of a row and in the CV of the replicates.
+#[test]
+fn two_series_are_never_averaged_together() {
+    let c = case("series");
+    let id = first_id(&c);
+    let with = |series: [&str; 2]| {
+        let mut list = mzlab_core::samples::from_json(c.samples.as_bytes()).unwrap();
+        for (s, name) in list.iter_mut().zip(series) {
+            s.kind = "sample".into();
+            s.series = name.into();
+            s.set_time(Some(10.0), "min");
+        }
+        let text = mzlab_core::samples::to_json(&list);
+        let (r, size) = (&mut Slice(&c.table), c.table.len() as u64);
+        let kin = core::kinetics_json(r, size, &text, id, "").unwrap();
+        let qc = core::qc_json(r, size, &text, "").unwrap();
+        let doc = |t: &str| mzlab_core::json::parse(t.as_bytes()).unwrap();
+        let conditions: Vec<(String, usize)> = doc(&kin)
+            .get("conditions")
+            .unwrap()
+            .arr()
+            .iter()
+            .map(|x| {
+                let points = x.get("points").unwrap().arr();
+                let name = x.get("condition").unwrap().str().unwrap();
+                (
+                    name.to_string(),
+                    points[0].get("replicates").unwrap().arr().len(),
+                )
+            })
+            .collect();
+        (conditions, doc(&qc).get("groups").unwrap().arr().len())
+    };
+    let one = |name: &str, n| (name.to_string(), n);
+    assert_eq!(with(["", ""]), (vec![one("sample", 2)], 1));
+    assert_eq!(with(["UV", "UV"]), (vec![one("UV", 2)], 1));
+    assert_eq!(with(["UV", "Cu"]), (vec![one("UV", 1), one("Cu", 1)], 0));
+}

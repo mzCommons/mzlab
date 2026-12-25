@@ -112,7 +112,7 @@ fn explain(a: &mut Arc, p: &[Product], react: &Reactions, first: &str) {
     }
     a.delta = delta_label(&f, &t);
     a.delta_mass = neutral_mass(&t) - neutral_mass(&f);
-    let r = react.of(&f, &t, first);
+    let r = react.of(&f, &t, first, a.from == 0);
     a.reactions = r.names;
     a.steps = r.steps;
     a.scope = r.scope.to_string();
@@ -229,12 +229,25 @@ fn name_products(products: &mut [Product]) {
     }
 }
 
+/// The functional groups of a structure of the parent (`grafo/1`, the text `parent::parent_of` and the page build from its SMILES).
+fn groups_of(structure: &[u8]) -> Result<Vec<String>> {
+    let v = json::parse(structure).map_err(|_| {
+        Error::new("err.compare.input").with("detail", "parent: not a structure (grafo/1)")
+    })?;
+    Ok(v.get("groups")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .filter_map(|g| g.str().map(str::to_string))
+        .collect())
+}
+
 /// The products and the arcs of `tp` (a `.mzfeat` written by `tp.link`), with the `rete/1` of `tp.network` and the `annot/1` levels when given.
 pub fn scheme(
     tp: &[u8],
     network: Option<&[u8]>,
     levels: Option<&[u8]>,
     rules: &[u8],
+    structure: Option<&[u8]>,
 ) -> Result<Scheme> {
     let (t, _) = read_table(tp)?;
     if t.tp.is_empty() || t.tp.parent_row == NO_PARENT {
@@ -243,7 +256,7 @@ pub fn scheme(
     let interp = Rows::open(&mut Slice(tp), tp.len() as u64)?
         .ok_or_else(|| Error::new("error.rete.noInterp"))?;
     let rules = Rules::parse(rules)?;
-    let react = Reactions::new(&rules);
+    let react = Reactions::new(&rules, structure.map(groups_of).transpose()?);
     let levels: HashMap<String, String> = levels
         .map(crate::flow_trend::levels_of)
         .transpose()?
@@ -377,6 +390,7 @@ pub fn scheme_texts(
     network: Option<&[u8]>,
     levels: Option<&[u8]>,
     rules: &[u8],
+    structure: Option<&[u8]>,
 ) -> Result<Made> {
     let all = match param(params, "arcs").and_then(Value::str).unwrap_or("main") {
         "main" => false,
@@ -385,7 +399,7 @@ pub fn scheme_texts(
             return Err(Error::new("err.compare.param").with("detail", "arcs must be main or all"));
         }
     };
-    let s = scheme(tp, network, levels, rules)?;
+    let s = scheme(tp, network, levels, rules, structure)?;
     Ok(Made {
         csv: csv(&s),
         svg: crate::flow_scheme_svg::svg(&s, all),
