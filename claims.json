@@ -62,6 +62,7 @@
   },
   "FLOW-WHY-MISSING": {
     "branch": "claude/project-thread-bq98rd",
+    "checkout": "ffc61bb0c82a46faa6a000ba9016a152",
     "created": 1798161882,
     "expires": 1798190682,
     "lease": 28800,
