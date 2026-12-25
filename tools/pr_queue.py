@@ -47,6 +47,8 @@ SHARED = (
     "tools/tipi/pagina.json",                              # the type projects: one `include` line per script, added by every new script
     "tools/tipi/moduli.json",
     "tools/tipi/worker.json",
+    "CHANGELOG.md",                                        # one line per change under «Unreleased»
+    "docs/agenti/wasm-caps-log.md",                        # one entry per cap change
     "crates/mzlab-core/src/lib.rs",                        # the `pub mod` list of the core crate (the few other lines are rarely touched)
 )
 

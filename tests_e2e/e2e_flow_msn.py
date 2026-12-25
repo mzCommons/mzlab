@@ -27,14 +27,14 @@ def cli_text():
     if _cli.returncode: raise AssertionError("msn graph reference failed (exit %d): %s" % (_cli.returncode, err[-3000:]))
     return out
 mask = lambda t: re.sub(r'"sha256_idx":"[0-9a-f]*"', '"sha256_idx":""', t)
-# the live session may still report the last steps of the default plan (index, centroid) while the template replaces it: the runner keeps only the steps of the plan too
+# the live session may still report the last steps of the default plan (index, centroid) while the template replaces it: the runner keeps only the steps of the plan too.
+# The events come from the run (`onEvent`: the report of what happened since the last run, then the news). A listener on the document also hears the live session, which
+# starts the template by itself: a step it is already running would say «running» before the report says «waiting»
 RUN = """async (patch) => {
-  const S = document.querySelector('.flx-list').__flow, ev = [], ids = new Set(S.plan.steps.map(i => i.id)), on = e => { if (ids.has(e.detail.passo)) ev.push(e.detail); };
+  const S = document.querySelector('.flx-list').__flow, ev = [], ids = new Set(S.plan.steps.map(i => i.id)), onEvent = e => { if (ids.has(e.passo)) ev.push(e); };
   for (const inst of S.plan.steps) if (inst.step.startsWith('spectra.msn_graph')) inst.params = Object.assign({}, inst.params, patch);
-  document.addEventListener('flow:web-step', on);
   let err = null, res = null;
-  try { res = await FLOW.runners.web.run(S); } catch (e) { err = { key: e.key, params: e.params }; }
-  document.removeEventListener('flow:web-step', on);
+  try { res = await FLOW.runners.web.run(S, { onEvent }); } catch (e) { err = { key: e.key, params: e.params }; }
   return { ev, err, files: res && res.files };
 }"""
 REF = """async (patch) => {

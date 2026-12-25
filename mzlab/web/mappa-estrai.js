@@ -107,8 +107,8 @@ async function load(/** @type {PannelloMappa} */ p) {
   s.k = f.k;
   try {
     const [xj, sj] = await Promise.all([J(`api/xic?k=${f.k}&mz=${c}&tol=${tol}&level=${lv}`), J(`api/spectrum?k=${f.k}&rt0=${b.rt0}&rt1=${b.rt1}&level=${lv}&precursor=&bin=0.1`)]);
-    // the box has moved again: the newest answer is on its way
-    if (ex(p) !== s || gen !== s.gen) return;
+    // the box has moved again, or the panel shows another file: the newest answer is on its way
+    if (ex(p) !== s || gen !== s.gen || s.k !== f.k) return;
     const tr = (xj.traces || [])[0];
     s.xic = tr ? { rt: tr.rt, y: tr.y, c, tol } : null;
     const m = MAPPA.st(p);

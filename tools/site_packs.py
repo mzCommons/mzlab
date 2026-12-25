@@ -102,10 +102,10 @@ def zstd(raw: bytes, prefix: bytes = b"") -> bytes:
     args = ["zstd", "-q", "-c", "-19", f"--zstd=wlog={WINDOW if prefix else 23}", "--no-check", "--single-thread", f"--stream-size={len(raw)}"]
     if not prefix:
         return subprocess.run(args, input=raw, stdout=subprocess.PIPE, check=True).stdout
-    with tempfile.NamedTemporaryFile() as f:
-        f.write(prefix)
-        f.flush()
-        z = subprocess.run([*args, "--ultra", f"--patch-from={f.name}"], input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True).stdout      # stderr: its tuning notes
+    with tempfile.TemporaryDirectory() as d:      # a closed file: Windows lets no other program read an open temporary one
+        f = Path(d) / "prefix"
+        f.write_bytes(prefix)
+        z = subprocess.run([*args, "--ultra", f"--patch-from={f}"], input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True).stdout      # stderr: its tuning notes
     flags = z[4]
     single, has_id, size = flags >> 5 & 1, flags & 3, flags >> 6
     head = 5 + (not single) + (0, 1, 2, 4)[has_id] + ((1 if single else 0), 2, 4, 8)[size]

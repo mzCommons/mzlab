@@ -62,6 +62,19 @@ try:
             pg.click(".fl-rf-tabs button:has-text('Precursor tree')"); wait_for_js(pg, "document.querySelector('.fl-rf-body #inf-tree tbody tr')", 30000)
             assert pg.locator("#hri-list").count() == 0 or pg.locator("[id=hri-list]").count() <= 1
         step("Explore shows the File and instrument, Scans and Precursor tree tabs of the file", explore)
+        def stays():
+            """The panel drawn again (a file that ends loading, a late module) and the side panel of Data asking its own file tab: neither closes nor stops the view being read."""
+            pg.click("button[aria-label='Explore MSn_synth_t01.mzML']"); assert pg.locator(".fl-rf-body").count() == 0
+            pg.evaluate("""() => { const real = window.fetch; let free; window.__free = () => { window.fetch = real; free(); }; const gate = new Promise(ok => { free = ok; });
+              window.fetch = async (u, o) => { if (String(u).includes('api/fileinfo') && !window.__asked) { window.__asked = 1; await gate; } return real(u, o); }; FILEIDX.forget(); }""")
+            pg.click("button[aria-label='Explore MSn_synth_t01.mzML']"); wait_for_js(pg, "window.__asked === 1")
+            pg.evaluate("() => { const o = document.createElement('div'); void BANCO.fileView(o, 0, 'lst'); document.querySelector('.flx-list').__flow.refresh(null); window.__free(); }")
+            wait_for_js(pg, "document.querySelectorAll('.fl-rf-body').length === 1 && document.querySelector('.fl-rf-body .fi-kv')", 30000)
+            assert pg.locator(".fl-rf tr[aria-current=true]").get_attribute("data-name") == "MSn_synth_t01.mzML"
+            pg.click(".fl-rf-tabs button:has-text('Scans')"); wait_for_js(pg, "document.querySelector('.fl-rf-body .hri-list .r')", 30000)
+            pg.evaluate("document.querySelector('.flx-list').__flow.refresh(null)")
+            assert pg.locator(".fl-rf-tabs [aria-selected=true]").inner_text().strip() == "Scans" and pg.locator(".fl-rf-body .hri-list .r").count(), "the panel drawn again lost the open tab"
+        step("a file being explored stays open and is drawn when the panel is drawn again and Data asks its own file tab", stays)
         def one_at_a_time():
             pg.click(f"button[aria-label='Explore {LC.name}']")
             wait_for_js(pg, "document.querySelector('.fl-rf-body .fi-kv')", 30000)
