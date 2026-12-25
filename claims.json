@@ -1,4 +1,15 @@
 {
+  "DEB-TEST-CLOCK": {
+    "branch": "claude/deb-test-clock",
+    "created": 1798210051,
+    "expires": 1798213651,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_deb_xz.py"
+    ],
+    "seen": 1798210051
+  },
   "TEXT-MODE-COPY": {
     "branch": "claude/text-mode-copy-179819165121028",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
