@@ -34,6 +34,7 @@ pub fn facts_list(facts_json: &str) -> Result<Vec<Facts>> {
             windows_ok: v.get("windows_ok").and_then(Value::bool).unwrap_or(false),
             samples: n("samples").map_or(1, |n| n as u32),
             sample: s("sample"),
+            container: s("container"),
             functions: s("functions"),
             role,
             time_min: v.get("time_min").map(|t| t.f64().filter(|t| *t >= 0.0)),
