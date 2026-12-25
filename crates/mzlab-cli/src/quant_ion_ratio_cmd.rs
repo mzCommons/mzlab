@@ -22,7 +22,7 @@ pub const HELP: &str = "mzlab-cli quant ion-ratio: the ion-ratio check of MRM fi
 usage: mzlab-cli quant ion-ratio FILE... --standards NAME[,NAME...] [--rt-tol MIN | --targets LIST|-] [--json] [--out PATH]
 
   FILE...          MRM files: mzML, or the file or folder of a maker with one sample (convert a .wiff of several first). The quantifier of a compound
-                   is the transition named quant..., else the first by Q1 and Q3; two compounds of one precursor, told by name or polarity, stay apart
+                   is the transition whose name says quant (Alphazine quantifier), else the first by Q1 and Q3 whose name does not say qual or confirm; two compounds of one precursor, told by name or polarity, stay apart
   --standards      the files that are standards, by file name (comma-separated), or by path when two files share a name; the reference ratio is the median of their ratios
   --rt-tol MIN     half-window around the quantifier's time, minutes (default 0.25)
   --targets LIST   SIM or full-scan files (GC-MS): the target list of quant targets (CSV or JSON: id,mz,rt_min,rt_max,role,compound; - reads the standard

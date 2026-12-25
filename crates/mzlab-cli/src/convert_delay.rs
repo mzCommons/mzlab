@@ -1,11 +1,13 @@
 //! The detector delay of `file convert` (`--dad-delay auto|MIN`, the short form of `--set conv.dad_delay=VALUE`): the value checked before the run
 //! (exit 2), the delay applied read back from the record of the run (`dad_delay` of `convert/1`, one stderr line per file), and the hint of a
 //! conversion that left the UV trace on its own clock while it disagrees with the MS (`dad_delay::decide` with `auto`, told, never applied).
+//! The same hint says that the UV spectra stay out of the file when `conv.dad` is off.
 
 use std::path::Path;
 
 use mzlab_core::dad_delay::{self, DadDelay};
-use mzlab_core::readers::Reader;
+use mzlab_core::mzml::ChromKind;
+use mzlab_core::readers::{ChromatogramEntry, Reader};
 use mzlab_core::readers_mzml::Conversion;
 
 use crate::convert_report::Item;
@@ -85,7 +87,28 @@ pub(crate) fn decide(
     {
         crate::said::say(&t);
     }
+    if !conv.opz.dad
+        && let Some(t) = uv_left_out(path, l, c)
+    {
+        crate::said::say(&t);
+    }
     Ok(())
+}
+
+/// The note of a conversion that leaves the UV spectra out (`conv.dad` off): how many there are and the option that writes them; nothing when the
+/// sample has no UV trace or no matrix behind it. Their total stays in the file as a chromatogram.
+pub(crate) fn uv_left_out(path: &Path, l: &mut dyn Reader, c: usize) -> Option<String> {
+    let traced = |e: &ChromatogramEntry| e.tipo == ChromKind::Pda;
+    if !l.chromatograms(c).ok()?.iter().any(traced) {
+        return None;
+    }
+    let n = l.dad_data(c).ok()??.time_min.len();
+    (n > 0).then(|| {
+        format!(
+            "note: {}: {n} UV (DAD) spectra not written: --set conv.dad=true adds them",
+            path.display()
+        )
+    })
 }
 
 /// The hint of a conversion without `--dad-delay`: when the sample has a UV trace and a UV peak matches the TIC at a delay other than 0, a note that

@@ -28,9 +28,8 @@ pub(super) fn read(ole: &Ole, base: &str, i: usize, code: Option<u32>) -> Option
     if !matches!(code, Some(CODE_FULL | CODE_PRODUCT)) {
         return None;
     }
-    let d = ole.read(&format!(
-        "{base}DeviceMethod0/Period0/Experiment{i}/ExperimentHeaderQTrapEX"
-    ))?;
+    let at = super::periods::folder(ole, base, i);
+    let d = ole.read(&format!("{at}ExperimentHeaderQTrapEX"))?;
     let number = |at: usize| {
         let v = f64::from_le_bytes(d.get(at..at + 8)?.try_into().ok()?);
         (v.is_finite() && v > 0.0).then_some(v)

@@ -1197,7 +1197,8 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
   --max-shift MIN  a followed window never moves more than MIN minutes (0 = rigid: windows never move): when the apex found in another sample is farther
               from the source's apex, the window stays where it was, its origin is too_far, and shift_min holds the shift that was refused; MIN is in
               retention time units (min); without it a window follows its apex wherever it is
-  --rt-ref MZ@RT[:S]  an internal RT reference: in each sample the channel nearest m/z MZ (within 0.5 Da: a SIM ion, a transition by its Q1, an XIC of --traces)
+  --rt-ref MZ@RT[:S]  an internal RT reference: in each sample the channel nearest m/z MZ (within 0.5 Da: a SIM ion, a transition by its Q1, an XIC of --traces;
+              of several at one Q1 the first recorded at RT)
               gives the shift = its tallest apex within RT +- S (0.6) minus RT, and every window of that sample moves by it (edges, line, noise, splits; a follow
               window reaches each other sample moved by the two shifts' difference, so shift_min is only the rest). weak, edge, ambiguous or
               not_found move nothing (warning). Last column rt_shift_min; --json adds

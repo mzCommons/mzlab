@@ -443,6 +443,7 @@ impl AgilentD {
             detectors_lost: 0,
             traces_damaged: 0,
             rules: Vec::new(),
+            profiles: Vec::new(),
         })
     }
 }

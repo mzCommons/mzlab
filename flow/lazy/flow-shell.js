@@ -97,6 +97,21 @@
       inspHost.replaceChildren(F.inspector(S, node, { done: (/** @type {string | undefined} */ f) => S.refresh(f), select: cvUi.select, remove: cvUi.remove, model: m }));
       for (const [n, y, x] of places) if (n.isConnected) { n.scrollTop = y; n.scrollLeft = x; }
       if (at && inside && at.isConnected && document.activeElement !== at) at.focus({ preventScroll: true });
+      else if (at && inside && !at.isConnected && at.dataset.fk) field(at.dataset.fk)?.focus({ preventScroll: true });
+    };
+    /** a field of the settings by its id (or the first box of a pair), with «More» open when it is there @param {string} id @returns {HTMLElement | null} */
+    const field = id => {
+      const at = inspHost.querySelector(`[data-fk="${CSS.escape(id)}"], [data-fk="${CSS.escape(id)}0"]`), more = at?.closest("details");
+      if (more) more.open = true;
+      return /** @type {HTMLElement | null} */ (at);
+    };
+    /** selects the step of an instance and puts the focus on one of its settings, or on the card when it has no such field @param {string} id @param {string} param */
+    S.reveal = (id, param) => {
+      const node = nodeOfStep(id);
+      if (!node) return;
+      setTab("canvas"); shows(node.key);
+      const at = field(`fl-p-${id}-${param}`) || field(`fl-m-${id}-${param}`) || el0(node.key);
+      if (at) { at.scrollIntoView({ block: "nearest" }); at.focus({ preventScroll: true }); }
     };
     function redraw() {
       const m = model();

@@ -4,6 +4,7 @@ use super::block::{decode, read_block, Peaks};
 use super::guess;
 use super::header::BrukerHeader;
 use super::lc::Lc;
+use super::recal::Recal;
 use super::spectra::{build, summed, Desc};
 use super::sqlite_min::Sqlite;
 use super::tables::Data;
@@ -68,11 +69,11 @@ impl BrukerReader {
         let lc = Lc::take(&mut fs, limits);
         let bin_m = take(&mut fs, &bin).ok_or_else(|| absent(&db_m.name, &bin))?;
         let wal = take(&mut fs, &format!("{base}-wal")).map(|m| (m.data, m.dim));
-        let db = Sqlite::open(db_m.data, db_m.dim, wal, limits);
-        let mut db = db?;
+        let mut db = Sqlite::open(db_m.data, db_m.dim, wal, limits)?;
         // a damaged page or record of a table is left out and counted (`Sqlite::left_out`), the rest of the run is read
         db.tolerant = true;
-        let data = Data::read(&mut db, limits)?;
+        let mut data = Data::read(&mut db, limits)?;
+        let recal = Recal::take(&mut fs, limits, &mut data);
         let mut desc = build(&data);
         limits.ok_entries(desc.len() as u64)?;
         // a copy of `*_bin` cut short: the spectra of the frames past its end leave the index and are counted, the rest reads
@@ -94,6 +95,7 @@ impl BrukerReader {
             false => guess::compression(&data, &mut *bin, bin_m.dim, &cut, limits)?,
         };
         let newer = (!tsf).then(|| guess::schema(&data)).flatten();
+        header.program = super::hystar::read(&mut fs.members);
         header.guesses = newer.into_iter().chain(guessed).collect();
         // how the database of an unverified version is made, for the user who wants to share it
         for g in &mut header.guesses {
@@ -129,6 +131,7 @@ impl BrukerReader {
             uncalibrated,
             unlisted,
             lc,
+            recal,
         };
         l.build_index();
         Ok(l)
@@ -302,7 +305,8 @@ impl Reader for BrukerReader {
             SPECTRUM_DAMAGED
         };
         let l = Losses::of(n + self.missing(c), n, cause);
-        Ok(self.lc.told(l))
+        // the masses first, as in a BAF run
+        Ok(self.lc.told(self.recal.told(l)))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
@@ -506,4 +510,5 @@ pub struct BrukerReader {
     unlisted: usize,
     /// The traces and the diode array of the LC.
     lc: Lc,
+    recal: Recal,
 }

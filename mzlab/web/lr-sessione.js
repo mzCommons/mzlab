@@ -27,11 +27,11 @@ export async function endRemovals(nb, names, free) {
   return out;
 }
 
-/** The items the engine makes of a file. `sha256`: the content a saved work knew; when another file has the name now, what the work says is not about it and the file is read as a new one.
+/** The items the engine makes of a file. `sha256`: the content a saved work knew (the engine answers with it when it is this file, also for a folder listed in another order); when another file has the name now, what the work says is not about it and the file is read as a new one.
  *  @param {(m: any) => Promise<any>} rpc @param {any} r @returns {Promise<any[]>} */
 export async function itemsOf(rpc, { file, sha256, ...sample }) {
   const made = async (/** @type {any} */ x) => JSON.parse((await rpc({ op: "lr_items", name: file, sample: x })).info);
-  const out = await made(sample), now = out[0]?.info.sha256;
+  const out = await made({ ...sample, sha256 }), now = out[0]?.info.sha256;
   return now && sha256 && now !== sha256 ? made({}) : out;
 }
 

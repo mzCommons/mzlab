@@ -28,6 +28,7 @@ usage: mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--p
   --da D      half the window, Da; default 0.5, or 10 ppm when the analyzer of the scans is high resolution (`tolerance` of the sample says so), never
               narrower than the digits given: 429.2 takes at least +-0.05
   --rt A,B    the retention-time window, min; the sides of it (the background) are read from the same trace
+  --polarity  + or -; without it every scan, and in a file that switches polarity the one where the mass is taller in the window (`polarity` of the row)
   --set       min_sn=3 (S/N on the one-ion floor), min_points=3 (scans in a row with an ion), alpha=0.05 (error of the Currie levels),
               side_min=0.3 (shortest side window, min), gap_min=0.05 (gap to a side, min); every value used is in `provenance.params`
   --set       shape gates, all 0 = off: min_half (scans at or over half height), max_fwhm (s), max_asym (at 10 % of the height; 0 or >= 1); a `peak` that misses one is a `trace` (forced, flag `bad_shape`), its numbers and `shape_checks` kept
@@ -162,6 +163,13 @@ fn answer_of(
         a.ask.ions.is_some(),
     );
     choices.extend(extra);
+    if a.pol.is_none() && out.rows.iter().any(|r| r.contains(",\"polarity\":")) {
+        choices.push(choice(
+            &format!("polarity {}", o.name),
+            &jstr("per mass"),
+            "positive and negative scans take turns: each mass is read in the polarity where it is taller in the window (polarity of its row; --polarity names one)",
+        ));
+    }
     let prov = prov_file(&o.name, &o.sha, size, o.sample);
     (
         Answer {

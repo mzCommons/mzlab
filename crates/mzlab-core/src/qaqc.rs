@@ -10,6 +10,7 @@ use crate::jsonb::{int, num, opt, text, write, Obj};
 use crate::manint::edges_measure;
 use crate::peakq_auto::{auto_integrate, AutoParams};
 use crate::peakq_lrauto::{lr_auto_integrate, LrAutoParams};
+use crate::polturn::sign;
 use crate::routes::{Query, Routes};
 use crate::stats::psum;
 
@@ -116,6 +117,8 @@ pub struct Row {
     /// The baseline under the area and whether its ends are the limits of the peak (`Peak`).
     pub line: [f64; 4],
     pub own_limits: bool,
+    /// The polarity of the scans it was read in, when the file switches and the question names none.
+    pub pol: Option<i8>,
 }
 
 fn live(role: &str) -> bool {
@@ -123,9 +126,13 @@ fn live(role: &str) -> bool {
 }
 
 fn row_value(r: &Row, expected: f64, med: Option<f64>) -> Value {
-    Obj::new().i("k", r.k as i64).n("rt", r.rt).n("area", r.area).n("height", r.height).put("mz_obs", opt(r.mz_obs)).put("dppm", opt(r.dppm))
+    let row = Obj::new().i("k", r.k as i64).n("rt", r.rt).n("area", r.area).n("height", r.height).put("mz_obs", opt(r.mz_obs)).put("dppm", opt(r.dppm))
         .n("drt", r.rt - expected).put("rel", opt(med.map(|m| r.area / m)))
-        .put("limits", text(if r.own_limits { "peak" } else { "window" })).put("line", Value::Arr(r.line.iter().map(|&v| num(v)).collect())).done()
+        .put("limits", text(if r.own_limits { "peak" } else { "window" })).put("line", Value::Arr(r.line.iter().map(|&v| num(v)).collect()));
+    match r.pol {
+        Some(p) => row.put("polarity", text(sign(p))).done(),
+        None => row.done(),
+    }
 }
 
 /// `summarize` (+ the `mass_accuracy` of the rows). Without the limits of a peak the RT and the m/z of a row are those of the highest noise: the RT
@@ -206,6 +213,16 @@ impl Plan {
             return Ok(None);
         }
         let tol = if self.unit == "da" { self.tol } else { self.mz * self.tol * 1e-6 };
+        match r.polarity_of(self.mz, tol, self.level, (self.rt - self.win, self.rt + self.win))? {
+            None => self.measure_typed(k, r, tol),
+            Some(p) => {
+                let row = r.in_polarity(p, |r| self.measure_typed(k, r, tol))?;
+                Ok(row.map(|r| r.map(|r| Row { pol: Some(p), ..r })))
+            }
+        }
+    }
+
+    fn measure_typed<R: ReadAt>(&self, k: u32, r: &mut Routes<R>, tol: f64) -> Result<Option<Option<Row>>> {
         let keep = r.type_at(self.mz, tol, self.level)?;
         // the trace and its peaks are read in the same scans, so the places of one are those of the other
         r.in_type(self.level, keep, |r| self.measure_in(k, r, tol))
@@ -228,7 +245,7 @@ impl Plan {
         let total = psum(&weights);
         let mz_obs = if total > 0.0 { Some(psum(&weighted) / total) } else { None };
         let dppm = mz_obs.filter(|_| self.unit != "da").map(|mo| round((mo - self.mz) / self.mz * 1e6, 3));
-        Ok(Some(Some(Row { k, rt: round(pk.apex, 4), area: pk.area, height: pk.height, mz_obs: mz_obs.map(|m| round(m, 5)), dppm, line: pk.line, own_limits: pk.own_limits })))
+        Ok(Some(Some(Row { k, rt: round(pk.apex, 4), area: pk.area, height: pk.height, mz_obs: mz_obs.map(|m| round(m, 5)), dppm, line: pk.line, own_limits: pk.own_limits, pol: None })))
     }
 
     /// The JSON of the answer from the rows of the files in the order of the request.

@@ -58,3 +58,11 @@ fn the_high_energy_function_of_a_sonar_pair_is_sonar_too() {
     assert_eq!(of(&text), [true, true, false]);
     assert_eq!(of(&text.replace("TRUE", "FALSE")), [false; 3]);
 }
+
+#[test]
+fn the_solvents_are_those_of_the_first_pump_that_names_them() {
+    let text = "-- PUMP --\n Solvent A Name: Water 0.1% FA \n Solvent B Name:  \n Solvent D Name: Methanol: 5 mM \n Solvent Selection A: A1 \n Solvent A Name: Wash \n";
+    let named = super::inlet(text).solvents;
+    let want = [("A", "Water 0.1% FA"), ("D", "Methanol: 5 mM")];
+    assert_eq!(named, want.map(|(c, n)| (c.to_string(), n.to_string())));
+}

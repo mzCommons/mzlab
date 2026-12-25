@@ -113,6 +113,7 @@ impl<R: ReadAt> Routes<R> {
             sel: all.sel,
             in_win: all.in_win,
             scan_ids: all.scan_ids,
+            no: all.no,
             own: None,
         };
         let mut json = match rebin {

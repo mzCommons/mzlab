@@ -10,6 +10,7 @@ mod datams;
 mod detector;
 mod doc;
 mod ims;
+mod inflate;
 pub mod info;
 mod lccal;
 mod lcdoc;
@@ -153,6 +154,8 @@ pub struct AgilentD {
     pub(crate) all_ions: Option<(f64, f64)>,
     /// The run has its profile scans in a second file (`Files::ms_profile_len`).
     pub(crate) two_files: bool,
+    /// Where the profile of each record lies when the record is the peak list of the maker (`scan::profiles_of`); empty for a run of one kind of spectrum.
+    pub(crate) profiles: Vec<Option<scan::ProfileAt>>,
     /// Parts of the folder left out because they could not be read or decode (a side member, damaged MRM visits): `meta.damaged` in `warnings`.
     pub(crate) notes: Vec<String>,
     /// The traces of the LC modules (`module_traces`): pressure, flow, temperatures, wavelengths.
@@ -203,6 +206,13 @@ impl AgilentD {
         };
         let (records, missing, damaged) = scan::parse(f.ms_scan, &layout, data_len, announced)?;
         let mut notes = layout.skipped.clone();
+        let (profiles, cut) = scan::profiles_of(f.ms_scan, &layout, &records, f.ms_profile_len);
+        if cut > 0 {
+            notes.push(format!(
+                "{}: the profile of {cut} scans lies past its end, their peak list is read",
+                reader::PROFILE
+            ));
+        }
         let mut no_file = None;
         for (n, file, cause) in [
             (no_profile.get(), reader::PROFILE, AGILENT_NO_PROFILE),
@@ -226,6 +236,7 @@ impl AgilentD {
         let layout = (layout.extra_names(), notes);
         let mut d = Self::of(name, f, (records, missing, damaged), layout);
         d.no_file = no_file;
+        d.profiles = profiles;
         Ok(d.find_all_ions())
     }
 
@@ -265,6 +276,7 @@ impl AgilentD {
             detectors_lost: 0,
             traces_damaged: 0,
             rules: Vec::new(),
+            profiles: Vec::new(),
         }
     }
 

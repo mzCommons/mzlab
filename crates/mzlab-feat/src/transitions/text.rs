@@ -12,8 +12,9 @@ use mzlab_core::mzml_estimate;
 
 use super::table::{parse, Row};
 use super::traces::{channels_of, Channel};
+use super::whole::once;
 use crate::sortc::SortC;
-use mzlab_core::peak1d::{find_peak_basis, Found, SnrBasis};
+use mzlab_core::peak1d::{self, find_peak_basis, Found, SnrBasis};
 use mzlab_core::shape_gates::{Check, ShapeGates};
 
 /// What the step writes.
@@ -140,8 +141,43 @@ impl Cell {
     }
 }
 
-fn integrate(row: &Row, c: Option<&Channel>, s: &Settings) -> Cell {
-    let (Some(c), Some(rt)) = (c, row.rt) else {
+/// The peak of a row in its channel with the limits this sample alone gives it; `None` without a channel or an RT.
+fn search(row: &Row, c: Option<&Channel>, s: &Settings) -> Option<Found> {
+    let (c, rt) = (c?, row.rt?);
+    let w = row.rt_window.unwrap_or(s.rt_window);
+    let mut f = find_peak_basis(&c.t, &c.y, Some(rt), w, s.smooth, s.min_points, s.snr_basis)?;
+    let all = peak1d::auto(&c.t, &c.y);
+    peak1d::whole(&c.t, &c.y, &all, (rt - w, rt + w), (w, s.smooth), &mut f);
+    Some(f)
+}
+
+/// The cells of one row, one for each sample: the peaks are searched one by one, then the samples agree on the valleys between touching peaks.
+fn row_of(row: &Row, chans: &[Option<&Channel>], s: &Settings) -> Vec<Cell> {
+    let mut found: Vec<Option<Found>> = chans.iter().map(|c| search(row, *c, s)).collect();
+    let mut peaks: Vec<(&Channel, &mut Found)> = (chans.iter().zip(&mut found))
+        .filter_map(|(c, f)| Some(((*c)?, f.as_mut()?)))
+        .filter(|(c, f)| f.ok && f.snr >= s.snr_min && !at_edge(row, c, f, s))
+        .collect();
+    let w = row.rt_window.unwrap_or(s.rt_window);
+    super::agree::agree(&mut peaks, (w, s.smooth));
+    (chans.iter().zip(found))
+        .map(|(c, f)| cell(row, *c, f, s))
+        .collect()
+}
+
+/// Whether the apex is the first or the last point of the window of the row: the flank of a peak outside it.
+fn at_edge(row: &Row, c: &Channel, f: &Found, s: &Settings) -> bool {
+    let (Some(rt), w) = (row.rt, row.rt_window.unwrap_or(s.rt_window)) else {
+        return false;
+    };
+    // the same comparison as the search of the apex: |t - rt| <= w rounds the ends another way
+    let mut inside = (c.t.iter()).filter(|t| **t >= rt - w && **t <= rt + w);
+    let ends = [inside.clone().next(), inside.clone().next_back()];
+    inside.nth(2).is_some() && ends.contains(&Some(&f.apex_rt))
+}
+
+fn cell(row: &Row, c: Option<&Channel>, mut found: Option<Found>, s: &Settings) -> Cell {
+    let Some(c) = c.filter(|_| row.rt.is_some()) else {
         let flag = if c.is_none() { "no_trace" } else { "no_rt" };
         return Cell {
             found: None,
@@ -150,8 +186,6 @@ fn integrate(row: &Row, c: Option<&Channel>, s: &Settings) -> Cell {
             checks: Vec::new(),
         };
     };
-    let w = row.rt_window.unwrap_or(s.rt_window);
-    let mut found = find_peak_basis(&c.t, &c.y, Some(rt), w, s.smooth, s.min_points, s.snr_basis);
     let below = found.as_mut().and_then(|f| measured(c, f, s.baseline));
     let checks = found
         .as_ref()
@@ -160,17 +194,9 @@ fn integrate(row: &Row, c: Option<&Channel>, s: &Settings) -> Cell {
         None => "no_peak",
         Some(f) if !f.ok || f.snr < s.snr_min => "no_peak",
         Some(f) => {
-            let inside: Vec<f64> =
-                c.t.iter()
-                    .copied()
-                    // the same comparison as the search of the apex: |t - rt| <= w rounds the ends another way
-                    .filter(|t| *t >= rt - w && *t <= rt + w)
-                    .collect();
-            let edge = inside.len() > 2
-                && (inside.first() == Some(&f.apex_rt) || inside.last() == Some(&f.apex_rt));
             if checks.iter().any(|c| !c.pass) {
                 "bad_shape"
-            } else if edge {
+            } else if at_edge(row, c, f, s) {
                 "edge"
             } else {
                 "ok"
@@ -187,26 +213,32 @@ fn integrate(row: &Row, c: Option<&Channel>, s: &Settings) -> Cell {
 
 /// A peak's area measured against `base` in place of the one `find_peak` gives; the part under the line, `None` for `Edges`.
 fn measured(c: &Channel, f: &mut Found, base: Baseline) -> Option<f64> {
-    let (area, below) = mzlab_core::peak1d::area_against(&c.t, &c.y, f, base)?;
+    let (area, below) = peak1d::area_against(&c.t, &c.y, f, base)?;
     f.area = area;
     Some(below)
 }
 
-/// Up to `s.max_candidates` peaks of a channel, highest first (`peak1d::peaks`).
+/// The parts of one jagged peak that `peak1d::peaks` may give for each candidate asked, before `whole::once` joins them.
+const PARTS: usize = 10;
+
+/// Up to `s.max_candidates` peaks of a channel, highest first (`peak1d::peaks`), each one whole and once.
 fn candidates(c: &Channel, s: &Settings) -> Vec<Found> {
-    let mut v = mzlab_core::peak1d::peaks_basis(
+    let mut v = peak1d::peaks_basis(
         &c.t,
         &c.y,
         s.smooth,
         s.min_points,
         s.snr_min,
-        s.max_candidates,
+        s.max_candidates.saturating_mul(PARTS),
         s.snr_basis,
     );
+    let auto = peak1d::auto(&c.t, &c.y);
+    let all = (f64::NEG_INFINITY, f64::INFINITY);
     v.iter_mut().for_each(|f| {
+        peak1d::whole(&c.t, &c.y, &auto, all, (s.rt_window, s.smooth), f);
         measured(c, f, s.baseline);
     });
-    v
+    once(v, s.max_candidates)
 }
 
 /// The trailing column that states the baseline of the areas, in every output and for every mode, so a result always says what it was measured from.
@@ -415,16 +447,18 @@ pub fn channels_text(
     if s.output == Output::Candidates {
         return Ok(candidates_text(&rows, samples, &s));
     }
-    let cells: Vec<(String, Vec<Cell>)> = samples
+    let mut cells: Vec<(String, Vec<Cell>)> = samples
         .iter()
-        .map(|(n, ch)| {
-            let v = rows
-                .iter()
-                .map(|r| integrate(r, channel_of(r, ch, s.mz_tol), &s))
-                .collect();
-            (n.clone(), v)
-        })
+        .map(|(n, _)| (n.clone(), Vec::new()))
         .collect();
+    for r in &rows {
+        let chans: Vec<_> = (samples.iter())
+            .map(|(_, ch)| channel_of(r, ch, s.mz_tol))
+            .collect();
+        for (cell, (_, v)) in row_of(r, &chans, &s).into_iter().zip(&mut cells) {
+            v.push(cell);
+        }
+    }
     Ok(match s.output {
         Output::Table => table_text(&rows, &cells, &s),
         _ => peaks_text(&rows, &cells, &s),

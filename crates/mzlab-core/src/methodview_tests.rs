@@ -270,3 +270,18 @@ fn a_program_of_four_solvents_shows_each_share_and_never_the_rest_as_percent_a()
         .unwrap();
     assert!(p.get("A_pct").is_none() && p.get("C_pct").is_none());
 }
+
+#[test]
+fn a_nano_flow_is_not_shown_as_zero() {
+    for (v, want) in [
+        (0.4, "0.40"),
+        (0.125, "0.12"),
+        (0.05, "0.05"),
+        (0.015, "0.015"),
+        (0.0003, "0.0003"),
+        (0.00025, "0.00025"),
+        (0.0, "0.00"),
+    ] {
+        assert_eq!(shown_flow(v), want, "{v}");
+    }
+}

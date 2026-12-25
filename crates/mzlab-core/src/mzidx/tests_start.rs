@@ -6,6 +6,7 @@
     clippy::cast_possible_truncation
 )]
 use super::*;
+use crate::mzidx_spill::Parts;
 
 /// `avvia` one peak at a time: the reference of the run-wise merge.
 fn per_peak(groups: &mut [Group], sp: &mut dyn Spill) -> Result<Parts> {

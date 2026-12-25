@@ -1,4 +1,4 @@
-//! Profile decoding of the LC/MS blocks (run-length and LZF streams), see `lcms.rs`.
+//! Profile decoding of the LC/MS blocks (run-length, LZF and DEFLATE streams), see `lcms.rs`.
 
 use crate::error::{Error, Result};
 
@@ -87,6 +87,12 @@ pub(super) fn lzf(s: &[u8], size: usize) -> Result<Vec<u8>> {
         )));
     }
     Ok(out)
+}
+
+/// The `size` bytes of a packed profile block: LZF, or the raw DEFLATE stream of the first MassHunter programs. No field of the record tells the two apart, so
+/// a block that is neither says why it is not LZF.
+pub(super) fn unpack(s: &[u8], size: usize) -> Result<Vec<u8>> {
+    lzf(s, size).or_else(|e| super::inflate::inflate(s, size).ok_or(e))
 }
 
 pub(super) fn f64_at(b: &[u8], at: usize) -> f64 {

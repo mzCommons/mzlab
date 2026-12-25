@@ -171,6 +171,7 @@ fn samples_and_keys_of(list: &Value) -> Result<(Vec<Sample>, Vec<Channel>)> {
             ),
         ));
     }
+    trace::split_polarities(&mut samples);
     let mut keys: Vec<Channel> = Vec::new();
     for (_, trs, _, _, _) in &samples {
         for tr in trs {
@@ -436,7 +437,7 @@ mod fig;
 mod ionratio;
 #[path = "manint_simratio.rs"]
 mod simratio;
-pub use compound::same_compound;
+pub use compound::{role_rank, same_compound};
 use fig::Cols;
 pub use ionratio::{eu_tol, IONRATIO_HEAD, TOL_2021_808};
 #[path = "manint_follow.rs"]
