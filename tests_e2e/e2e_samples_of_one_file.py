@@ -22,8 +22,8 @@ try:
         step("four samples of one file: its size once", size)
         def workflow():
             asked = pg.evaluate("""async () => { const f = E.files[0], out = []; window.yesno = async m => { out.push(m); return true; };
-              for (const version of ['1.2.0', '1.3.0']) { out.push(version); await WORKFLOW.applyWorkflow({ format: 'mzflow/1', program: { version }, files: [{ name: f.file, sha256: 'f'.repeat(64) }], parameters: {}, operations: [] }); } return out; }""")
-            assert asked[:2] == ["1.2.0", "1.3.0"] and len(asked) == 3, asked
+              for (const version of ['1.1.0', '9.0.0']) { out.push(version); await WORKFLOW.applyWorkflow({ format: 'mzflow/1', program: { version }, files: [{ name: f.file, sha256: 'f'.repeat(64) }], parameters: {}, operations: [] }); } return out; }""")
+            assert asked[:2] == ["1.1.0", "9.0.0"] and len(asked) == 3, asked
         step("a workflow of 1.2 does not say that the file differs, a later one does", workflow)
 finally: r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
