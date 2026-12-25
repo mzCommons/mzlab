@@ -46,18 +46,18 @@ def _conc_with_unit(low: str) -> tuple[float, str] | None:
 
 
 def _number_pair(low: str) -> tuple[str, str, str, str] | None:
-    """What stands before the first number of 'cal1_10ppb', its two numbers as written and the unit."""
+    """What stands before the first number of 'cal1_10ppb', its two numbers and the unit as written."""
     m = re.search(r"(?<![\d.])(\d+)_(\d+)\s*" + _UNIT + r"(?![a-z])", low)
-    return (low[:m.start()], m.group(1), m.group(2), re.sub(r"-1$|[/_.\- ]", "", m.group(3))) if m else None
+    return (low[:m.start()], m.group(1), m.group(2), low[m.end(2):m.end()]) if m else None
 
 
-def series_conc(names: list[str]) -> list[tuple[float, str] | None]:
+def series_conc(names: list[str]) -> list[float | None]:
     """The concentrations of the names whose first number counts the files: 'Cal1_10ppb', 'Cal2_50ppb', 'Cal3_100ppb' are 10, 50
-    and 100 ppb, while one name alone ('STD_7_2ppm') is 7.2 ppm. A series is 3 or more names with the same text before the numbers
+    and 100 (in the unit of the name), while one name alone ('STD_7_2ppm') is 7.2 ppm. A series is 3 or more names with the same text before the numbers
     and the same unit, first numbers that follow each other, second numbers without a leading zero that only rise or only fall and
     cover 4 times or more."""
     pairs = [_number_pair(_folded(n)) for n in names]
-    out: list[tuple[float, str] | None] = [None] * len(names)
+    out: list[float | None] = [None] * len(names)
     for key in {(p[0], p[3]) for p in pairs if p}:
         mine = [i for i, p in enumerate(pairs) if p and (p[0], p[3]) == key]
         v = sorted({(float(pairs[i][1]), float(pairs[i][2])) for i in mine})
@@ -66,7 +66,7 @@ def series_conc(names: list[str]) -> list[tuple[float, str] | None]:
         if (len(v) >= 3 and all(b[0] == a[0] + 1 for a, b in step) and (all(b[1] > a[1] for a, b in step) or all(b[1] < a[1] for a, b in step))
                 and max(second) >= 4 * min(second) and not any(len(pairs[i][2]) > 1 and pairs[i][2][0] == "0" for i in mine)):
             for i in mine:
-                out[i] = float(pairs[i][2]), key[1]
+                out[i] = float(pairs[i][2])
     return out
 
 

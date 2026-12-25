@@ -35,7 +35,7 @@ fn names_like_python() {
     let mut bad = vec![];
     for r in &rows {
         if let Some(names) = r["names"].as_array() {
-            let names: Vec<&str> = names.iter().map(|n| n.as_str().unwrap()).collect();
+            let names: Vec<String> = names.iter().map(|n| n.as_str().unwrap().into()).collect();
             let got = serde_json::json!(series_conc(&names));
             if got != r["series"] {
                 bad.push(format!("{names:?}: {got} against {}", r["series"]));

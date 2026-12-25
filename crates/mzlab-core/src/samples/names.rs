@@ -317,15 +317,13 @@ pub fn role_and_minutes(name: &str) -> (&'static str, Option<f64>) {
 
 /// The metadata proposed for `files` (`(name, SHA-256, kind of the file)`, in the order of injection; kind `msn` = an infusion); an infusion and a QC have no time.
 pub fn propose(files: &[(String, String, String)]) -> Vec<Sample> {
-    propose_explained(files)
-        .into_iter()
-        .map(|p| p.sample)
-        .collect()
+    explained(files, |_| None).0
 }
 
 /// The same as `propose`, each file with the parts of its name that decided its fields (`positions.rs`); the values are the ones of `propose`.
 pub fn propose_explained(files: &[(String, String, String)]) -> Vec<Proposal> {
-    explained(files, |_| None).0
+    let (samples, reads, _) = explained(files, |_| None);
+    with_positions(samples, reads)
 }
 
 /// `propose_explained` with the role words of a lab (`role_words.rs`): a word wins over the built-in role, its span is the `kind` position and
@@ -334,7 +332,8 @@ pub fn propose_explained_with_words(
     files: &[(String, String, String)],
     words: &RoleWords,
 ) -> (Vec<Proposal>, Vec<RoleWordUse>) {
-    explained(files, |n| words.find(n))
+    let (samples, reads, uses) = explained(files, |n| words.find(n));
+    (with_positions(samples, reads), uses)
 }
 
 /// `propose` with the role words, and their uses.
@@ -342,8 +341,8 @@ pub fn propose_with_words(
     files: &[(String, String, String)],
     words: &RoleWords,
 ) -> (Vec<Sample>, Vec<RoleWordUse>) {
-    let (p, uses) = propose_explained_with_words(files, words);
-    (p.into_iter().map(|p| p.sample).collect(), uses)
+    let (samples, _, uses) = explained(files, |n| words.find(n));
+    (samples, uses)
 }
 
 /// Takes away what the name says against a role that comes from the user, not from a word of the name (the empty span of its `Hit`).
@@ -377,7 +376,8 @@ pub fn propose_with_roles(files: &[(String, String, String)], roles: &[&str]) ->
             end: 0,
         })
     };
-    explained(files, given).0
+    let (samples, reads, _) = explained(files, given);
+    with_positions(samples, reads)
 }
 
 /// The names (lower case, without extension) that say no time and no role of their own; None for the others.
@@ -392,15 +392,24 @@ fn plain_names(files: &[(String, String, String)]) -> Vec<Option<Vec<char>>> {
     files.iter().map(of).collect()
 }
 
-/// Each sample with the places of its fields in the name; `written` is the replicate of the name.
-fn with_positions(
-    samples: Vec<Sample>,
-    spans: Vec<positions::Spans>,
-    written: Vec<Option<(usize, usize, u32)>>,
-) -> Vec<Proposal> {
+/// What decided the fields of one name, kept for the places of its fields: only the proposals that show them pay for `positions.rs`.
+struct Read {
+    stem: String,
+    /// The spans of the time and of the written replicate in the stem, and the one of the role word in the whole name.
+    time: Option<(usize, usize)>,
+    replicate: Option<(usize, usize, u32)>,
+    word: Option<(usize, usize)>,
+}
+
+/// Each sample with the places of its fields in the name.
+fn with_positions(samples: Vec<Sample>, reads: Vec<Read>) -> Vec<Proposal> {
     let mut out = Vec::with_capacity(samples.len());
-    for ((sample, sp), w) in samples.into_iter().zip(spans).zip(written) {
-        let positions = sp.finish(&sample, w.map(|(a, b, _)| (a, b)));
+    for (sample, r) in samples.into_iter().zip(reads) {
+        let mut sp = positions::of_file(&sample.file, &sample, &r.stem, r.time);
+        if let Some((a, b)) = r.word {
+            sp.set_kind(a, b);
+        }
+        let positions = sp.finish(&sample, r.replicate.map(|(a, b, _)| (a, b)));
         out.push(Proposal { sample, positions });
     }
     out
@@ -410,17 +419,16 @@ fn with_positions(
 fn explained<F: Fn(&str) -> Option<Hit>>(
     files: &[(String, String, String)],
     word: F,
-) -> (Vec<Proposal>, Vec<RoleWordUse>) {
+) -> (Vec<Sample>, Vec<Read>, Vec<RoleWordUse>) {
     let mut uses = Vec::new();
     let mut out = Vec::with_capacity(files.len());
     let mut prefixes = Vec::with_capacity(files.len());
-    let mut written = Vec::with_capacity(files.len());
-    let mut spans = Vec::with_capacity(files.len());
+    let mut reads = Vec::with_capacity(files.len());
     let mut letters = letter_times(&plain_names(files));
     let bare: Vec<_> = files.iter().map(|f| without_tie(&f.0)).collect();
-    let mut in_series = series_conc(&bare.iter().map(|n| &**n).collect::<Vec<_>>());
+    let in_series = series_conc(&bare);
     for (i, (name, sha, file_kind)) in files.iter().enumerate() {
-        let bare = without_tie(name);
+        let bare = &bare[i];
         let (stem, _, guess) = guess_sample(name);
         let lowc: Vec<char> = stem.to_lowercase().chars().collect();
         let low = bare.to_lowercase();
@@ -460,30 +468,27 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
         if hit.as_ref().is_some_and(|h| h.end == 0) {
             settle(&mut c);
         }
-        let counted = in_series.get_mut(i).and_then(Option::take);
-        let conc = counted
-            .map(|(v, u)| (v, Some(u)))
-            .or_else(|| guess_conc(&bare));
-        if let (Some((v, u)), "standard") = (conc, guess) {
-            c.conc = Some(v);
+        if let (Some((v, u)), "standard") = (guess_conc(bare), guess) {
+            c.conc = Some(in_series[i].unwrap_or(v));
             c.unit = u;
         }
-        let mut sp = positions::of_file(name, &c, &stem, time.as_ref().map(|t| (t.start, t.end)));
-        if let Some(h) = hit {
-            sp.set_kind(h.start, h.end);
-        }
-        spans.push(sp);
+        let at = time.as_ref().map(|t| (t.start, t.end));
         prefixes.push(time.map(|t| letter.unwrap_or_else(|| prefix_of(&stem, &lowc, t.start))));
-        written.push(written_replicate_at(&stem.chars().collect::<Vec<_>>()));
+        reads.push(Read {
+            replicate: written_replicate_at(&stem.chars().collect::<Vec<_>>()),
+            stem,
+            time: at,
+            word: hit.map(|h| (h.start, h.end)),
+        });
         out.push(c);
     }
     assign_series(&mut out, &prefixes);
     assign_matrix(&mut out);
     number_replicates(&mut out);
-    for (c, w) in out.iter_mut().zip(&written) {
-        if let Some((_, _, n)) = w {
-            c.replicate = *n;
+    for (c, r) in out.iter_mut().zip(&reads) {
+        if let Some((_, _, n)) = r.replicate {
+            c.replicate = n;
         }
     }
-    (with_positions(out, spans, written), uses)
+    (out, reads, uses)
 }
