@@ -28,6 +28,7 @@
   },
   "PUBLISH-AUTO": {
     "branch": "claude/publish-auto",
+    "checkout": "4965f31fc434419592e633015a244a87",
     "created": 1798221825,
     "expires": 1798250625,
     "lease": 28800,
