@@ -1,27 +1,4 @@
 {
-  "APP-START-AGAIN": {
-    "branch": "claude/start-again",
-    "checkout": "4965f31fc434419592e633015a244a87",
-    "created": 1798230347,
-    "expires": 1798259147,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/shim/start-again.js",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/open.rs",
-      "crates/mzlab-desktop/src/opening.rs",
-      "crates/mzlab-desktop/src/smoke.rs",
-      "crates/mzlab-desktop/src/startup.rs",
-      "crates/mzlab-desktop/src/view_lost_app.rs",
-      "crates/mzlab-desktop/tests/e2e_smoke.py",
-      "crates/mzlab-desktop/tests/opening.rs",
-      "docs/agenti/rust-desktop.md",
-      "tests/start_again_node.mjs",
-      "tests/test_start_again.py"
-    ],
-    "seen": 1798230347
-  },
   "PROVISIONAL-TIC-MEASURED": {
     "branch": "claude/early-tic-not-measured",
     "checkout": "4c49f7b0232e4f018db4725d047ca7d1",
