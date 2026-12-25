@@ -3,9 +3,6 @@
 
 use std::fmt::{self, Write};
 
-/// Rows written before the size of the whole output is estimated from them (`reserve_rest`).
-pub const SAMPLE_ROWS: usize = 64;
-
 /// A fixed buffer on the stack: the intermediate text of `sig8` (at most 15 bytes) never touches the heap.
 struct Stack {
     buf: [u8; 40],
@@ -76,16 +73,6 @@ pub fn write_quoted(out: &mut String, s: &str, sep: char) {
     } else {
         out.push_str(s);
     }
-}
-
-/// Reserves the rest of the output once, from the `done` rows written since `from`: their mean length plus 12.5 %, so a table of rows alike
-/// grows the buffer one time instead of doubling it.
-pub fn reserve_rest(out: &mut String, from: usize, done: usize, total: usize) {
-    if done == 0 || total <= done {
-        return;
-    }
-    let rest = (out.len() - from) / done * (total - done) + 1;
-    out.reserve_exact(rest + rest / 8);
 }
 
 /// Pieces of this size go to the sink of an export, so no whole file is held in memory.

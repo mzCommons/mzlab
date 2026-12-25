@@ -32,6 +32,7 @@ fn samples_of(cs: &[samples::Sample]) -> Vec<Sample> {
             order: c.order,
             istd: false,
             note: String::new(),
+            condition: String::new(),
             reinjection: false,
             sample_id: String::new(),
         })

@@ -17,6 +17,20 @@ function sampleFileWarning(key, names) {
   box.append(text); host.appendChild(box); window.avvisoAuto(box);
 }
 
+const unitAsked = /** @type {Set<string>} */ (new Set()); let unitTimer = 0;
+/** One notice, once the files are open, for the standards whose name gives a concentration in a unit the program does not convert and that still have none. @param {any[]} rows new rows of the loading table */
+function askUnits(rows) {
+  rows.forEach(f => { if (f.cunit === "?") unitAsked.add(f.name); });
+  if (!unitAsked.size) return;
+  clearTimeout(unitTimer);
+  unitTimer = window.setTimeout(() => {
+    if (UPBUSY > 0 || OPENNOW.busy() > 0) return askUnits([]);
+    const left = ST.files.filter((/** @type {any} */ f) => unitAsked.has(f.name) && isCal(f) && f.conc == null).map((/** @type {any} */ f) => f.name);
+    unitAsked.clear();
+    if (left.length) sampleFileWarning("load.unit.none", left);
+  }, 800);
+}
+
 /** Resolve every edit before writing any. The name of a container gives its first part, as in the load table; only files with the same full name cannot be told apart.
  * @param {any[]} open @param {any[]} entries */
 function sampleEditTargets(open, entries) {
@@ -73,8 +87,7 @@ function sendSamples(files) {
 
 /** The row of the loading table says the saved values: OPENNOW writes the row on a file it has just opened. @param {any} row @param {any} x the fields of the saved entry */
 function savedRow(row, x) {
-  const unit = Object.values(CU).find(u => u[0] === x.cunit) || CU.mgl;
-  Object.assign(row, { role: x.role, type: x.type, time: x.time, conc: x.conc == null ? null : roundc(x.conc * unit[1] / CU[ST.unit][1]), ed: 1, gR: false, gT: false, gC: false });
+  Object.assign(row, { role: x.role, type: x.type, time: x.time, conc: x.conc == null ? null : inTableUnit(x.conc, x.cunit || "mg/L"), ed: 1, gR: false, gT: false, gC: false });
 }
 
 /** Role, subtype, confirmation and the fields the table does not edit; a file the engine opened as a new one (its name was another) also takes type, time and
@@ -104,7 +117,6 @@ const SAMPLES = (() => {
   const WORD = { std: "standard", calibration: "standard" };
   // an old export has a «blank_type» column too: ignored
   const COLS = ["filename", "sample_type", "time", "time_unit", "concentration", "concentration_unit", "replicate", "time_confirmed"];
-  const C_UNITS = ["mg/L", "µg/L", "ng/L", "g/L"];
 
   // ---------------------------------------------------------------- pure functions
   // text of the table, tab separated; `rows`: [{filename, type, time (in `tunit`), conc, cunit, rep}]
@@ -114,7 +126,7 @@ const SAMPLES = (() => {
     rows.forEach(r => out.push([r.filename, r.type, r.time ?? "", r.time == null ? "" : tunit, r.conc ?? "", r.conc == null ? "" : (r.cunit || ""), r.rep || "", r.time == null || r.tconf == null ? "" : r.tconf ? "yes" : "no"].map(clean).join("\t")));
     return out.join("\n") + "\n";
   }
-  // TSV (or CSV with ; or ,) -> {rows: [{filename, type, time (minutes), conc, cunit, rep}], cols: [names in the header], warnings: [text]}
+  // TSV (or CSV with ; or ,) -> {rows: [{filename, type, time (minutes), conc, cunit, bad (its unit is not known), rep}], cols: [names in the header], warnings: [text]}
   function parseTsv(text) {
     // «# mzLab ...» = provenance line of our own exports
     const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim() !== "" && !l.startsWith("#"));
@@ -137,9 +149,10 @@ const SAMPLES = (() => {
       let time = num(g("time"), type === "dark");
       if (ty === "t0" && time == null) time = 0;
       if (time != null) { if (TIME_UNITS[tu]) time = timeStored(time, tu); else { warn.push(`${g("filename")}: ${tu}`); time = null; } }
-      const cu = C_UNITS.find(u => u.toLowerCase() === g("concentration_unit").toLowerCase()) || (g("concentration_unit") ? null : undefined);
+      const cu = g("concentration_unit"), cc = concRead(num(g("concentration")), cu), bad = cc.conc != null && cu && concFactor(cu) == null;
+      if (bad) warn.push(`${g("filename")}: ${cc.conc} ${cu}`);
       const tc = g("time_confirmed").toLowerCase();
-      rows.push({ filename: raw[col("filename")], type, time, conc: num(g("concentration")), cunit: cu === undefined ? null : cu, rep: g("replicate") || null, tconf: ["yes", "no"].includes(tc) ? tc === "yes" : null, line: i + 2 });
+      rows.push({ filename: raw[col("filename")], type, time, conc: bad ? null : cc.conc, cunit: bad ? null : cc.cunit, bad: !!bad, rep: g("replicate") || null, tconf: ["yes", "no"].includes(tc) ? tc === "yes" : null, line: i + 2 });
     });
     return { rows, cols: head, warnings: warn };
   }
@@ -221,26 +234,26 @@ const SAMPLES = (() => {
     const u = tunitGet();
     return files().map(f => { const k = kindOf(f); return { filename: f.file, type: Object.hasOwn(WORD, k) ? WORD[k] : k, time: timeShown(f.time, u), conc: f.conc ?? null, cunit: f.cunit || (f.conc != null ? "mg/L" : ""), rep: f.rep || "", tconf: f.time == null ? null : f.tconf !== false }; });
   }
-  // table imported from TSV -> the open files; returns {changed, unknown: [filenames without a file], warnings}. An empty cell empties its field, a column the table does not have leaves it alone
+  // table imported from TSV -> the open files; returns {changed, unknown: [filenames without a file], warnings, bare: [units given to numbers without one]}. A concentration with a unit the program does not know is left out. An empty cell empties its field, a column the table does not have leaves it alone
   function importTsv(text) {
     const p = parseTsv(text);
     const open = files();
     const { matches, ambiguous } = matchTableFiles(open.map(f => f.file), p.rows.map(r => r.filename));
     if (ambiguous.length) return { changed: 0, unknown: [], warnings: p.warnings, ambiguous };
-    const entries = [], unknown = [];
+    const entries = [], unknown = [], bare = new Set();
     p.rows.forEach((r, i) => {
       const f = open[matches[i]];
       if (!f) { unknown.push(r.filename); return; }
       const e = { file: f.file };
       if (p.cols.includes("time") || r.time != null) e.time = r.time;      // «t0» has a time without the column
-      if (p.cols.includes("concentration")) e.conc = r.conc;
+      if (p.cols.includes("concentration") && !r.bad) e.conc = r.conc;
       if (p.cols.includes("replicate")) e.rep = r.rep;
       if (r.type) e.role = r.type;
       if (r.time != null && r.tconf === false) e.tconf = false;
-      if (r.conc != null) e.cunit = r.cunit || f.cunit || "mg/L";
+      if (r.conc != null) { e.cunit = r.cunit || f.cunit || "mg/L"; if (!r.cunit) bare.add(e.cunit); }
       entries.push(e);
     });
-    return { changed: apply(entries), unknown, warnings: p.warnings };
+    return { changed: apply(entries), unknown, warnings: p.warnings, bare: [...bare] };
   }
 
   // ---------------------------------------------------------------- the legend of the time gradient (also used by the other sections)
@@ -260,7 +273,7 @@ const SAMPLES = (() => {
   function importState(list) {
     if (!Array.isArray(list)) return 0;
     const ent = [];
-    list.forEach(x => { if (x && x.name) { const e = { file: x.name }; const r = Object.hasOwn(KIND, x.role) ? KIND[x.role] : x.role; if (SAMPLES_DOC.known(r)) e.role = r; if ("concentration" in x) { e.conc = Number.isFinite(x.concentration) ? x.concentration : null; e.cunit = C_UNITS.includes(x.conc_unit) ? x.conc_unit : null; } if ("replicate" in x) e.rep = x.replicate || ""; ent.push(e); } });
+    list.forEach(x => { if (x && x.name) { const e = { file: x.name }; const r = Object.hasOwn(KIND, x.role) ? KIND[x.role] : x.role; if (SAMPLES_DOC.known(r)) e.role = r; if ("concentration" in x) Object.assign(e, concRead(Number.isFinite(x.concentration) ? x.concentration : null, x.conc_unit)); if ("replicate" in x) e.rep = x.replicate || ""; ent.push(e); } });
     return apply(ent);
   }
   /** the document samples/1 of the open files (entries of NB.session plus `rep`, the keys of the schema in the order of the Rust) */

@@ -254,7 +254,7 @@ pub fn export_table_auto(
     .map_err(js_err)
 }
 
-/// The `view/1` of the whole table under the rules a `table.filter` step spells in `params_json` (`filterspec::spec_from_json`), the one `flow run` writes; `samples_json` may be `samples/1`.
+/// The `view/1` of the whole table under the rules a `table.filter` step spells in `params_json` (`filterspec::spec_from_json_with_samples`), the one `flow run` writes; `samples_json` may be `samples/1`.
 #[wasm_bindgen]
 pub fn table_view_auto(
     table_read: Function,

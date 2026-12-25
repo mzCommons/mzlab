@@ -160,10 +160,6 @@ function previewOps(submit, call, opts, hold) {
     family(file, recipe) { return submit(async (slot, load) => { await load("feat"); return JSON.parse((await call(slot, { op: "family", path: file.path, name: file.name, recipe })).json); }, undefined, file.path); },
   };
 }
-/** drift of the RT of the parent along a series (JSON of mzlab_feat::params_drift): `stored` = the .mzfeatf of its files, `baseRtTol` = the tolerance from the peak width (NaN = none) */
-function driftOps(submit, call, copy) {
-  return { drift: ({ stored, parentMz, baseRtTol }) => submit(async (slot, load) => { await load("feat"); return JSON.parse((await call(slot, { op: "drift", files: copy(stored), parentMz, baseRtTol })).json); }) };
-}
 function proofOps(submit, call, copy, opts, budget) {
   return {
     // L7 (hypotheses of the parent searched in every file) and L8-L9 (graph of the proofs on the table) in two workers of their own: the hypotheses worker is closed
@@ -283,7 +279,6 @@ export function createFeatPool(opts) {
     },
     ...exportOps(submit, call),
     ...previewOps(submit, call, opts, hold),
-    ...driftOps(submit, call, copy),
     ...proofOps(submit, call, copy, opts, budget),
     ...rowOps(submit, call),
     // L4-L6: alignment and gap filling of the series in one worker. `stored`: .mzfeatf bytes in the order of `paths`. Resolves with the .mzfeat bytes.
@@ -336,7 +331,6 @@ export function createFeatPool(opts) {
 }
 
 // ---------------------------------------------------------------- worker side
-const WASM_KEYS = ["error.featState"];                  // keys that only the .wasm returns (the page translates them)
 const mods = {}, mems = {}, known = knownHere(() => Object.values(mods));                              // { feat, proofs, untargeted, ... }: the wasm-bindgen modules
 let hypo = null, scratch = new Uint8Array(1 << 16); const blobReader = blobs => { const rd = new FileReaderSync(); return (k, off, len) => new Uint8Array(rd.readAsArrayBuffer(blobs[k].slice(off, off + len))); };   // read(k, offset, length) over Blobs that stay where they are: whole-file Flow steps read their mzML by blocks after the estimate (no copy in JS or in the .wasm)   // Hypotheses of the last run_hypotheses (kept in the memory of this worker for evidence); buffer reused by the reads of the .mzidx
 async function dirOf(parts, create) {
@@ -429,9 +423,6 @@ const OPS = {
     try { return { json: mods.feat.preview_file(f.read, f.sizes[0], m.recipe || "") }; } finally { f.close(); }
   },
   async family(m) { const f = await openAll([m.path]); try { return { json: mods.feat.family_record(f.read, f.sizes[0], m.name, m.recipe || "") }; } finally { f.close(); } },
-  async drift(m) {
-    return { json: mods.feat.drift_series(arrays(m.files), m.parentMz, m.baseRtTol) };
-  },
   async align(m) {
     const f = await openAll(m.paths), out = memSink();
     try { mods.feat.align_series_to(arrays(m.files), f.read, f.sizes, m.recipe, out.write, m.budgetMb || 0, m.samples || undefined, m.weak ? m.weak.map(w => (w ? u8(w) : null)) : undefined, (d, t) => self.postMessage({ id: m.id, progress: [d, t] })); return { bytes: out.bytes() }; } finally { f.close(); }

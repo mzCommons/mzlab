@@ -79,7 +79,7 @@ pub(crate) fn written_polarity(params: &[(String, Value)], or: Option<i8>) -> Re
     Ok(r.detect.polarity)
 }
 
-/// `recipe_for` with the minimum height estimated from the noise of the file (`Recipe::for_index_estimated`): the recipe of the Flow steps.
+/// `recipe_for` with the minimum height estimated from the noise of the file (`Recipe::for_index_estimated_in`): the recipe of the Flow steps.
 pub fn recipe_for_estimated<R: ReadAt>(text: &str, index: &mut Index<R>) -> Result<Recipe> {
     let pol = Recipe::default().detect.polarity;
     recipe_on(text, estimated_base(index, pol, true)?)

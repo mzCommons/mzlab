@@ -127,8 +127,8 @@ impl Items<'_> {
         }
         self.read += 1;
         let (id, level) = (h.id.clone(), h.level());
-        // a damaged header is counted once, by the marker of its spectrum
-        let gap = h.lacks_time() && !h.odd() && !broken;
+        // a damaged header is counted once, by the marker of its spectrum. MSConvert states no time for a SCIEX scan at 0: the first one, a whole scan
+        let gap = self.spec > 0 && h.lacks_time() && !h.odd() && !broken;
         let timed = h.states_time();
         let extra = self.whole.then(|| Box::new(scan_extra::of(&h)));
         if let Some(mut s) = build::spectrum(h, self.spec, &self.levels)? {
@@ -204,7 +204,7 @@ impl Items<'_> {
             self.out
                 .item(Item::Damaged { chromatogram: true }, self.f)?;
         }
-        // a time that only some spectra lack is a gap: those are damaged, as in the scan table (`scantable::rows`). A file with no time at all is whole
+        // a time that only some spectra lack (the first apart) is a gap: those are damaged, as in the scan table (`scantable::rows`). A file with no time at all is whole
         if self.timed {
             for _ in 0..self.gaps {
                 self.out.item(

@@ -24,6 +24,8 @@ pub struct Sample {
     /// 1-based among the files with the same type, time and concentration.
     pub replicate: u32,
     pub group: String,
+    /// The group the user gave the file, else its series: with the role, the concentration and the time, the condition whose files are replicates.
+    pub condition: String,
     pub conc: Option<f64>,
     pub unit: Option<String>,
     /// 1-based position of the injection.
@@ -68,6 +70,7 @@ pub fn propose(files: &[(String, String)]) -> Vec<Sample> {
             time_min,
             replicate,
             group: group.to_string(),
+            condition: String::new(),
             conc: c.conc,
             unit: c.unit,
             order: c.order,
@@ -161,6 +164,11 @@ pub fn from_json(bytes: &[u8]) -> Result<Vec<Sample>> {
             time_min: c.time_min,
             replicate: c.replicate,
             group,
+            condition: if c.group.is_empty() {
+                c.series
+            } else {
+                c.group
+            },
             conc: c.conc,
             unit: c.unit,
             order: c.order,
@@ -180,6 +188,7 @@ pub fn samples_of(bytes: &[u8]) -> Result<Vec<Sample>> {
         .map(|c| Sample {
             kind: c.role().to_string(),
             group: c.series.clone(),
+            condition: String::new(),
             file: c.file,
             sha256: c.sha256,
             time_min: c.time_min,
@@ -328,6 +337,7 @@ pub fn columns(inputs: &[(String, String)], all: &[Sample]) -> Result<Vec<Sample
         time_min: None,
         replicate: 1,
         group: String::new(),
+        condition: String::new(),
         conc: None,
         unit: None,
         order: 1,

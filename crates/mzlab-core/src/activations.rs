@@ -32,24 +32,3 @@ pub fn from_name(name: &str) -> Option<(&'static str, &'static str)> {
         .find(|a| a.0.eq_ignore_ascii_case(n))
         .map(|a| (a.1, a.2))
 }
-
-/// The name of the first method of the table that the element (the text of a `<precursor>`) has as `accession="..."`.
-pub fn name_in(e: &str) -> Option<&'static str> {
-    ACTIVATIONS
-        .iter()
-        .find(|a| ha_accession(e, a.1))
-        .map(|a| a.0)
-}
-
-/// Whether `e` has `accession="<acc>"` (no allocation: the terms are looked up for every precursor).
-fn ha_accession(e: &str, acc: &str) -> bool {
-    let mut from = 0;
-    while let Some(i) = e[from..].find(acc) {
-        let at = from + i;
-        if e[..at].ends_with("accession=\"") && e[at + acc.len()..].starts_with('"') {
-            return true;
-        }
-        from = at + 1;
-    }
-    false
-}
