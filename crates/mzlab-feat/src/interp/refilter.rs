@@ -88,7 +88,7 @@ pub fn refilter<R: ReadAt>(
     if t.tp.is_empty() {
         return Err(Error::new("error.interp.noTp").with("detail", "empty"));
     }
-    let (meta, ids) = store::read_meta(r, size)?
+    let rows = store::Rows::open(r, size)?
         .ok_or_else(|| Error::new("error.interp.noTp").with("detail", "meta"))?;
     let mut facts = filters::row_facts(&t);
     let mut reg = Registry::default();
@@ -97,12 +97,11 @@ pub fn refilter<R: ReadAt>(
             Some(i) if status != ST_PARENT => reg.hidden[i].push(t.id(row)),
             None if status == ST_TP || status == ST_UNEXPLAINED => {
                 let id = t.id(row);
-                if ids.binary_search(&id).is_err() {
+                let Some(text) = rows.text(r, size, id)? else {
                     continue;
-                }
-                let text = store::read_row(r, size, id)?.ok_or_else(bad)?;
+                };
                 let doc = parse(text.as_bytes()).map_err(|_| bad())?;
-                if mass_error(&doc, t.mz[row], hyps, &meta, p) {
+                if mass_error(&doc, t.mz[row], hyps, rows.meta(), p) {
                     fact.mass_error = true;
                     reg.hidden[4].push(id);
                 }
