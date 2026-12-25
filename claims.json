@@ -147,6 +147,7 @@
   },
   "NIGHT-2250-REDS": {
     "branch": "claude/night-2350-reds",
+    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
     "created": 1798159593,
     "expires": 1798166793,
     "lease": 7200,
