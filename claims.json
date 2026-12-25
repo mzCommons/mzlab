@@ -1,6 +1,7 @@
 {
   "LONG-SESSION-RESULTS": {
     "branch": "claude/long-session-results",
+    "checkout": "e303234f3db741c0acf1266db2e3b4ba",
     "created": 1798194755,
     "expires": 1798205555,
     "lease": 10800,
