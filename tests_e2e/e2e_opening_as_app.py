@@ -43,7 +43,7 @@ try:
         step("samples of one name in a .wiff of another model all open, each with its engine name", lambda: samples(False))
         step("the Centroid box holds for them too", lambda: samples(True))
         def apex():
-            pg = page(); pg.set_input_files("#pick", str(D / "HR_DDA-t0.mzML")); pg.wait_for_function("E.files.length > 0 && E.panels.some(p => p.type === 'spec' && p.level === 1 && p.r0 != null)")
+            pg = page(); pg.set_input_files("#pick", str(D / "HR_DDA-t0.mzML")); pg.wait_for_function("E.files.length > 0 && !E.files.some(f => f._pre) && E.panels.some(p => p.type === 'spec' && p.level === 1 && p.r0 != null)")
             got = pg.evaluate("""async () => { const c = E.panels.find(p => p.type === 'chrom'), s = E.panels.find(p => p.type === 'spec' && p.level === 1); await apexSpectrum(c, s);
               const t = (await rawSeries(c)).find(q => q.k === s.k), i = t.y.indexOf(Math.max(...t.y)), j = await nearScan(s.k, t.x[i]);
               return { half: (s.r1 - s.r0) / 2, off: Math.abs((s.r0 + s.r1) / 2 - j.rt), cur: Math.abs(c.cur - j.rt) }; }""")
