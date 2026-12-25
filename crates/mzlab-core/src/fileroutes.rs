@@ -2,9 +2,9 @@
 //! `app.fileinfo` / `Item.file_info` of `mzlab/app.py` and `mzlab/explore.py`.
 
 use crate::error::Result;
-use crate::idxread::ReadAt;
+use crate::idxread::{ReadAt, Scan};
 use crate::json::{round, Out};
-use crate::mzmlhead::{chromid, Chrom, Mzml};
+use crate::mzmlhead::{chromid, Chrom, Metadata, Mzml};
 use crate::routes::Routes;
 
 /// The SRM transitions of one file: `[{id, q1, q3, ce, name, dwell, polarity?, intensity_unit?, rt, y}]` (rt rounded to 4 decimals, intensity to 1).
@@ -86,6 +86,69 @@ fn tag_attrs(head: &str, tag: &str, attr: &str) -> Vec<String> {
     out
 }
 
+/// The ids of the `<dataProcessing>` elements, in file order.
+fn processing_ids(head: &str) -> Vec<String> {
+    let mut v = vec![];
+    let mut rest = head;
+    while let Some(p) = rest.find("<dataProcessing id=\"") {
+        let t = &rest[p + 20..];
+        if let Some(e) = t.find('"') {
+            v.push(t[..e].to_string());
+        }
+        rest = t;
+    }
+    v
+}
+
+/// How many scans each MS level has.
+fn level_counts(scans: &[Scan]) -> Vec<(u8, usize)> {
+    let mut levels: Vec<(u8, usize)> = vec![];
+    for s in scans.iter() {
+        match levels.iter_mut().find(|(l, _)| *l == s.level) {
+            Some(x) => x.1 += 1,
+            None => levels.push((s.level, 1)),
+        }
+    }
+    crate::sortc::slice_ord(&mut levels);
+    levels
+}
+
+/// Opens the answer with what the head of the file says: instrument, components, programs, source files.
+fn write_head(o: &mut Out, file: &str, md: &Metadata, conv: &[String], proc: &[String]) {
+    o.raw("{\"file\":")
+        .str(file)
+        .raw(",\"instrument\":")
+        .str(&md.instrument)
+        .raw(",\"serial\":")
+        .str(&md.serial)
+        .raw(",\"components\":");
+    o.strs(&md.components);
+    o.raw(",\"analyzers\":");
+    o.strs(&md.analyzers);
+    o.raw(",\"software\":");
+    o.strs(&md.software);
+    o.raw(",\"source_files\":");
+    o.strs(&md.source_files);
+    o.raw(",\"conversion\":");
+    o.strs(conv);
+    o.raw(",\"processing\":");
+    o.strs(proc);
+}
+
+fn write_ranges(o: &mut Out, ranges: &[(u8, f64, f64)]) {
+    o.raw(",\"mz_range\":{");
+    for (i, (l, a, b)) in ranges.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .str(&l.to_string())
+            .raw(":[")
+            .num(*a)
+            .raw(",")
+            .num(*b)
+            .raw("]");
+    }
+    o.raw("}");
+}
+
 /// `/api/fileinfo`: what the mzML says about the file and the instrument, the scan types and the m/z range of the survey and product ions.
 /// `head` is the start of the file up to `<run ` plus 3000 bytes.
 pub fn fileinfo<R: ReadAt, M: ReadAt>(
@@ -96,18 +159,7 @@ pub fn fileinfo<R: ReadAt, M: ReadAt>(
 ) -> Result<String> {
     let md = m.metadata()?;
     let ts = tag_attrs(head, "<run", "startTimeStamp").into_iter().next();
-    let proc: Vec<String> = {
-        let mut v = vec![];
-        let mut rest = head;
-        while let Some(p) = rest.find("<dataProcessing id=\"") {
-            let t = &rest[p + 20..];
-            if let Some(e) = t.find('"') {
-                v.push(t[..e].to_string());
-            }
-            rest = t;
-        }
-        v
-    };
+    let proc = processing_ids(head);
     let mut conv = tag_attrs(head, "<processingMethod", "softwareRef");
     crate::sortc::slice_ord(&mut conv);
     conv.dedup();
@@ -123,14 +175,7 @@ pub fn fileinfo<R: ReadAt, M: ReadAt>(
         round(routes.idx.stated(rt(f64::min, f64::INFINITY)), 3),
         round(routes.idx.stated(rt(f64::max, f64::NEG_INFINITY)), 3),
     );
-    let mut levels: Vec<(u8, usize)> = vec![];
-    for s in scans.iter() {
-        match levels.iter_mut().find(|(l, _)| *l == s.level) {
-            Some(x) => x.1 += 1,
-            None => levels.push((s.level, 1)),
-        }
-    }
-    crate::sortc::slice_ord(&mut levels);
+    let levels = level_counts(scans);
     let n = scans.len();
     let ei_filter = scans.iter().any(|s| crate::ei::in_filter(&s.filter));
     let filters = routes.filters()?;
@@ -148,24 +193,7 @@ pub fn fileinfo<R: ReadAt, M: ReadAt>(
         }
     }
     let mut o = Out::default();
-    o.raw("{\"file\":")
-        .str(file)
-        .raw(",\"instrument\":")
-        .str(&md.instrument)
-        .raw(",\"serial\":")
-        .str(&md.serial)
-        .raw(",\"components\":");
-    o.strs(&md.components);
-    o.raw(",\"analyzers\":");
-    o.strs(&md.analyzers);
-    o.raw(",\"software\":");
-    o.strs(&md.software);
-    o.raw(",\"source_files\":");
-    o.strs(&md.source_files);
-    o.raw(",\"conversion\":");
-    o.strs(&conv);
-    o.raw(",\"processing\":");
-    o.strs(&proc);
+    write_head(&mut o, file, &md, &conv, &proc);
     o.raw(",\"start\":")
         .str(&ts.unwrap_or_default())
         .raw(",\"scans\":")
@@ -183,17 +211,7 @@ pub fn fileinfo<R: ReadAt, M: ReadAt>(
     }
     o.raw("},\"filters\":").raw(&filters);
     if !ranges.is_empty() {
-        o.raw(",\"mz_range\":{");
-        for (i, (l, a, b)) in ranges.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" })
-                .str(&l.to_string())
-                .raw(":[")
-                .num(*a)
-                .raw(",")
-                .num(*b)
-                .raw("]");
-        }
-        o.raw("}");
+        write_ranges(&mut o, &ranges);
     }
     if ei_filter || crate::ei::in_components(&md.components) {
         o.raw(",\"ei\":true");

@@ -14,9 +14,7 @@ use mzlab_feat::attributio::annotate::{gnps_comparer, load_annotations, BasicCur
 use mzlab_feat::attributio::campaign::{Campaign, Env};
 use mzlab_feat::attributio::checks::*;
 use mzlab_feat::attributio::io::{Entry, Io};
-use mzlab_feat::attributio::rt_logp::{
-    build_batch_fit, isotonic_fit, rt_vs_batch, FitInput, Z_FLAG,
-};
+use mzlab_feat::attributio::rt_logp::{build_batch_fit, isotonic_fit, FitInput, Z_FLAG};
 use mzlab_feat::attributio::sources::load_sources;
 use std::path::{Path, PathBuf};
 
@@ -68,54 +66,6 @@ fn ctx() -> Context {
     c.compounds.insert("RYYVLZVUVIJVGH".into(), caffeine());
     c.campaigns = vec!["A".into()];
     c
-}
-
-#[test]
-fn coverage_flags_identities_without_structure_and_structures_outside_the_registry() {
-    let mut c = ctx();
-    c.members = vec![
-        member("A", "Caffeine", Some("RYYVLZVUVIJVGH")),
-        member("A", "Unknown", None),
-        member("A", "Other", Some("AAAAAAAAAAAAAA")),
-    ];
-    let f = check_coverage(&c);
-    assert_eq!(f.len(), 2);
-    assert_eq!((f[0].severity, f[0].identity.as_str()), (INFO, "Unknown"));
-    assert_eq!(
-        (f[1].severity, f[1].inchikey_first_block.as_str()),
-        (WARNING, "AAAAAAAAAAAAAA")
-    );
-}
-
-#[test]
-fn mass_accepts_the_reported_adduct_and_names_the_closest_one_when_it_is_wrong() {
-    let mut c = ctx();
-    c.evidence = vec![
-        evidence("A", 1, 195.087652, Some("[M+H]+")),
-        evidence("A", 2, 217.069596, Some("[M+H]+")),
-        evidence("A", 3, 217.069596, None),
-        evidence("A", 4, 400.0, None),
-    ];
-    let f = check_mass(&c);
-    assert_eq!(f.len(), 2, "{f:#?}");
-    assert!(
-        f[0].detail
-            .starts_with("POS 2 m/z 217.0696: [M+H]+ of C8H10N4O2 expected 195.0877"),
-        "{}",
-        f[0].detail
-    );
-    assert!(
-        f[0].detail.contains("; explained instead as [M+Na]+ ("),
-        "{}",
-        f[0].detail
-    );
-    assert!(matches!(f[0].value, Value::Num(v) if v > 100000.0));
-    assert!(
-        f[1].detail
-            .starts_with("POS 4 m/z 400.0000: adduct not reported; the closest for C8H10N4O2 is"),
-        "{}",
-        f[1].detail
-    );
 }
 
 #[test]
@@ -217,7 +167,7 @@ fn the_isotonic_fit_is_monotone_and_a_late_peak_is_an_outlier() {
     let fit = isotonic_fit(&x, &y);
     assert!(fit.windows(2).all(|w| w[0] <= w[1]));
     assert_eq!(fit[1], 1.75);
-    let rows: Vec<FitInput> = (0..30)
+    let mut rows: Vec<FitInput> = (0..30)
         .map(|i| FitInput {
             pol: "POS".into(),
             id: i,
@@ -227,27 +177,15 @@ fn the_isotonic_fit_is_monotone_and_a_late_peak_is_an_outlier() {
             ),
         })
         .collect();
-    let fitted = build_batch_fit(&rows);
-    let (pred, z) = rt_vs_batch(&fitted, "POS", 2.0, Some(12.0));
-    assert!(pred.is_some() && z.expect("z").abs() > Z_FLAG);
-    assert_eq!(rt_vs_batch(&fitted, "NEG", 2.0, Some(4.0)), (None, None));
-    let mut c = ctx();
-    c.fits.insert("A".into(), fitted);
-    c.evidence = vec![Evidence {
+    rows.push(FitInput {
+        pol: "POS".into(),
+        id: 30,
+        xlogp: Some(2.0),
         rt: Some(12.0),
-        ..evidence("A", 1, 195.0877, None)
-    }];
-    c.compounds
-        .get_mut("RYYVLZVUVIJVGH")
-        .expect("caffeine")
-        .xlogp = Some(2.0);
-    let f = check_xlogp_rt(&c);
-    assert_eq!(f.len(), 1);
-    assert!(
-        f[0].detail.starts_with("POS 1: RT 12.00 min, expected ~"),
-        "{}",
-        f[0].detail
-    );
+    });
+    let fitted = build_batch_fit(&rows);
+    let late = fitted.iter().find(|f| f.id == 30).expect("the late peak");
+    assert!(late.outlier && late.z.expect("z").abs() > Z_FLAG);
 }
 
 // ------------------------------------------------------------------------------------------------------------------ real data

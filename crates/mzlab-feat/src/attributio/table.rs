@@ -220,26 +220,6 @@ fn num_text(v: Option<f64>) -> String {
         .map_or(String::new(), |v| v.to_string())
 }
 
-impl Run {
-    /// The audit log as text with `;`: one row per change of the chemist over what the programme chose (`auto` is the automatic value, `chosen` the final one).
-    pub fn audit_csv_to(&self, emit: &mut dyn FnMut(&str)) {
-        emit("pol;id;field;auto;chosen;reason\n");
-        for f in &self.features {
-            for e in &f.audit {
-                let cells = [
-                    f.pol.as_str(),
-                    &f.id.to_string(),
-                    e.field,
-                    &e.auto,
-                    &e.chosen,
-                    &e.reason,
-                ]
-                .map(|c| csv_cell(c, ';'));
-                emit(&format!("{}\n", cells.join(";")));
-            }
-        }
-    }
-}
 
 #[cfg(test)]
 mod tests {

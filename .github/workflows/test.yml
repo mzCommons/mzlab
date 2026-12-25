@@ -168,11 +168,11 @@ jobs:
           BASE=$(python3 tools/ci_base.py "$BASE")
           if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE"; fi
           python3 tools/ci_solo_doc.py "$BASE"   # documents only: appends solo=true and kind=doc
-      # slow test files that rust.yml runs on main (rust-det, rust-wasm-guardie) are left out here, except the test of a .wasm the diff can change (tools/ci_pytest_doppi.py); a push to main has no base here and keeps every test (rust.yml diffs against its last green run, so only that run knows what it covers)
+      # pull request only: the slowest tests of a Rust change (memory guards, determinism) are left to main, except the test of a .wasm the diff can change (tools/ci_pytest_doppi.py); push and merge_group have no base here and keep every test
       - id: doppi
         if: steps.solo.outputs.solo != 'true' && matrix.python == '3.11'
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           BASE=$(python3 tools/ci_base.py "$BASE")
           if [ -n "$BASE" ]; then git fetch --no-tags --depth=1 origin "$BASE" || BASE=; fi
@@ -265,7 +265,7 @@ jobs:
           skip=(); alvo=(tests)
           ign=" ${{ steps.doppi.outputs.ignore }} ${{ steps.aree.outputs.ignore }} "
           if [ "${{ matrix.parte }}" = solo311 ]; then
-            # --ignore does not drop a file named on the command line, so the files rust-wasm already runs are left out of the list here
+            # --ignore does not drop a file named on the command line, so the files left to main are taken off the list here
             alvo=()
             while read -r t; do case "$ign" in *" --ignore=${t%%::*} "*) ;; *) alvo+=("$t") ;; esac; done < tools/pytest_solo_311.txt
             if [ ${#alvo[@]} -eq 0 ]; then echo "no solo311 test is left for this diff"; exit 0; fi

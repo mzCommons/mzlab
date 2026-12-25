@@ -205,7 +205,7 @@ fn a_known_drift_is_removed_from_the_qc() {
             d.area(&t, r, k),
             Some(t.area[r * t.n_files + k] * d.factor[r * t.n_files + k])
         );
-        // the summary and the curve are JSON
+        // the summary is JSON
         let sum = parse(d.summary_json(&s).as_bytes()).unwrap();
         assert_eq!(sum.get("schema").unwrap().str(), Some("deriva/1"));
         assert_eq!(sum.get("batches").unwrap().arr().len(), 3);
@@ -213,8 +213,6 @@ fn a_known_drift_is_removed_from_the_qc() {
             sum.get("median_cv_after").unwrap().f64().unwrap()
                 < sum.get("median_cv_before").unwrap().f64().unwrap()
         );
-        let curve = parse(d.curve_json(&t, &s, 1).as_bytes()).unwrap();
-        assert_eq!(curve.get("points").unwrap().arr().len(), files.len());
     }
 }
 

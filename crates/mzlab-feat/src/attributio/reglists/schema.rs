@@ -8,7 +8,7 @@ use crate::attributio::tox::snapshot::MembershipRow;
 use crate::attributio::tox::vocab::canon;
 use crate::sortc::SortC;
 use mzlab_core::csv_out::csv_cell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// Columns of a list file (schema A1), in order.
 pub const SCHEMA: [&str; 20] = [
@@ -130,46 +130,6 @@ pub fn write_list(rows: &[ListRow]) -> String {
     csv_text(&SCHEMA, n.iter().map(|r| r.0.to_vec()))
 }
 
-fn join_unique<'a>(vals: impl Iterator<Item = &'a str>) -> String {
-    let mut seen: Vec<&str> = Vec::new();
-    for v in vals {
-        if !seen.contains(&v) {
-            seen.push(v);
-        }
-    }
-    seen.into_iter()
-        .filter(|v| !v.is_empty() && *v != "nan")
-        .collect::<Vec<_>>()
-        .join(" ; ")
-}
-
-/// One row per first block inside a list: entries that collapse (a salt and its free acid, enantiomers) are merged, names, CAS, attributes and
-/// resolution kinds joined by « ; ».
-pub fn collapse_by_skeleton(rows: &[ListRow]) -> Vec<ListRow> {
-    let n = normalise(rows);
-    let mut order: Vec<&str> = Vec::new();
-    let mut groups: BTreeMap<&str, Vec<&ListRow>> = BTreeMap::new();
-    for r in &n {
-        let k = r.get("inchikey_skeleton");
-        if !groups.contains_key(k) {
-            order.push(k);
-        }
-        groups.entry(k).or_default().push(r);
-    }
-    let merged: Vec<ListRow> = order
-        .iter()
-        .map(|k| {
-            let g = &groups[k];
-            let mut o = g[0].clone();
-            for c in ["name", "cas", "list_attribute", "resolved_by"] {
-                o.set(c, join_unique(g.iter().map(|r| r.get(c))));
-            }
-            o
-        })
-        .collect();
-    normalise(&merged)
-}
-
 /// The long join table from `(list_id, rows)` pairs: rows whose first block is not 14 characters are dropped, `groups` gives the group of each list; sorted by
 /// first block then list.
 pub fn membership(
@@ -208,35 +168,6 @@ pub fn membership(
     out
 }
 
-/// The text of the membership table, columns as in `MEMBERSHIP_COLUMNS`.
-pub fn write_membership(rows: &[MembershipRow]) -> String {
-    csv_text(
-        &crate::attributio::tox::snapshot::MEMBERSHIP_COLUMNS,
-        rows.iter().map(|m| {
-            vec![
-                m.first_block.clone(),
-                m.list_id.clone(),
-                m.name.clone(),
-                m.list_attribute.clone(),
-                m.is_tp.clone(),
-                m.parent.clone(),
-                m.lc_esi_amenable.clone(),
-                m.amenability_rule.clone(),
-                m.formula.clone(),
-                m.mono_mass.clone(),
-                m.smiles.clone(),
-                m.inchikey.clone(),
-                m.list_group.clone(),
-                m.cas.clone(),
-                m.pubchem_cid.clone(),
-                m.xlogp.clone(),
-                m.list_version.clone(),
-                m.resolved_by.clone(),
-            ]
-        }),
-    )
-}
-
 /// One row of the wide table: a 0/1 flag per list (`flags`, in the order of `Wide::lists`), the number of lists and the first entry's identity columns.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WideRow {
@@ -254,43 +185,4 @@ pub struct WideRow {
 pub struct Wide {
     pub lists: Vec<String>,
     pub rows: Vec<WideRow>,
-}
-
-/// One row per first block, one 0/1 column per list, `n_lists`; sorted by `n_lists` descending then name.
-pub fn membership_wide(long: &[MembershipRow], order: &[&str]) -> Wide {
-    let present: BTreeSet<&str> = long.iter().map(|m| m.list_id.as_str()).collect();
-    let mut lists: Vec<String> = order
-        .iter()
-        .filter(|l| present.contains(**l))
-        .map(|l| l.to_string())
-        .collect();
-    let rest: BTreeSet<&str> = present
-        .iter()
-        .copied()
-        .filter(|l| !order.contains(l))
-        .collect();
-    lists.extend(rest.into_iter().map(String::from));
-    let blocks: BTreeSet<&str> = long.iter().map(|m| m.first_block.as_str()).collect();
-    let mut rows: Vec<WideRow> = blocks
-        .into_iter()
-        .map(|b| {
-            let mine: Vec<&MembershipRow> = long.iter().filter(|m| m.first_block == b).collect();
-            let flags: Vec<u8> = lists
-                .iter()
-                .map(|l| u8::from(mine.iter().any(|m| &m.list_id == l)))
-                .collect();
-            let first = mine[0];
-            WideRow {
-                first_block: b.to_string(),
-                n_lists: flags.iter().map(|f| *f as usize).sum(),
-                flags,
-                name: first.name.clone(),
-                formula: first.formula.clone(),
-                mono_mass: first.mono_mass.clone(),
-                lc_esi_amenable: first.lc_esi_amenable.clone(),
-            }
-        })
-        .collect();
-    rows.sortc_by(|a, b| b.n_lists.cmp(&a.n_lists).then_with(|| a.name.cmp(&b.name)));
-    Wide { lists, rows }
 }
