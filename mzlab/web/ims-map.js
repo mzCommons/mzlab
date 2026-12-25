@@ -49,8 +49,8 @@ export function open(p) {
 export async function sync(p) {
   const s = p._ims; if (!s) return;
   if (p.r0 == null || p.level !== 1) { close(p); return; }
-  const q = enc(view(p)); if (s.key === q) return;
-  s.key = q; const n = ++s.seq; s.ion = null; say(p, T("ims.wait"));
+  const q = enc(view(p)), key = FILEMEM.id(p._a?.data?.[0]?.f ?? E.files[p.k]) + q; if (s.key === key) return;
+  s.key = key; const n = ++s.seq; s.ion = null; say(p, T("ims.wait"));
   try {
     const j = await memo("ims|" + q, () => J("api/mobility?" + q));
     if (p._ims !== s || n !== s.seq) return;
