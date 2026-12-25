@@ -200,5 +200,46 @@
       "tools/verifica_needs.py"
     ],
     "seen": 1798190414
+  },
+  "WIFF-SMRM-7500": {
+    "branch": "claude/srm-wrong-traces-1798189800",
+    "created": 1798190478,
+    "expires": 1798219278,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_wiff.rs",
+      "crates/mzlab-core/src/method_wiff/model.rs",
+      "crates/mzlab-core/src/method_wiff/tests.rs",
+      "crates/mzlab-core/src/wiff/chromatograms.rs",
+      "crates/mzlab-core/src/wiff/extended.rs",
+      "crates/mzlab-core/src/wiff/scan.rs",
+      "crates/mzlab-core/src/wiff/scan_extended.rs",
+      "crates/mzlab-core/src/wiff/scan_extended_tests.rs",
+      "crates/mzlab-core/tests/raw_early_tic.rs",
+      "crates/mzlab-lettori/src/srm.rs",
+      "crates/mzlab-lettori/src/srm_tests.rs",
+      "crates/mzlab-lettori/src/waters/dat.rs",
+      "crates/mzlab-lettori/src/waters/dat_tests.rs",
+      "crates/mzlab-lettori/tests/robustness_thermo_openings.rs",
+      "crates/mzlab-lettori/tests/thermo_damaged_units.rs",
+      "crates/mzlab-lettori/tests/waters_six_bytes.rs",
+      "docs/agenti/reader-coverage.md",
+      "docs/agenti/waters.md",
+      "docs/agenti/wiff-variants.md",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/device.rs",
+      "vendor/opentfraw/src/mzml.rs",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/reader/head.rs",
+      "vendor/opentfraw/src/reader/templates.rs",
+      "vendor/opentfraw/src/scan_event.rs",
+      "vendor/opentfraw/src/scan_filter.rs",
+      "vendor/opentfraw/src/scan_format.rs",
+      "vendor/opentfraw/src/scan_index.rs",
+      "vendor/opentfraw/src/scan_legacy.rs",
+      "vendor/opentfraw/src/srm_traces.rs"
+    ],
+    "seen": 1798190478
   }
 }
