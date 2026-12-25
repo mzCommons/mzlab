@@ -53,9 +53,11 @@ def step_and_grid(scans):
     d = sorted(mz[i + 1] - mz[i] for mz, _ in scans for i in range(len(mz) - 1) if mz[i + 1] - mz[i] > 0.0)
     if not d:
         return 1.0, False
-    mn = d[0]
-    reg = all(abs(x / mn - rnd(x / mn)) <= 0.01 * max(rnd(x / mn), 1.0) for x in d)
-    return (mn if reg else d[(len(d) - 1) // 2]), reg
+    mn, median = d[0], d[(len(d) - 1) // 2]
+    # a few near-duplicate points are not the step of a grid
+    stray = mn < median / 20.0 and sum(1 for x in d if x <= 1.5 * mn) * 100 < len(d)
+    reg = not stray and all(abs(x / mn - rnd(x / mn)) <= 0.01 * max(rnd(x / mn), 1.0) for x in d)
+    return (mn if reg else median), reg
 
 
 def fwhms(buf, p, sigma, out):
@@ -208,6 +210,11 @@ def orbitrap(rng, rows, est, steep=False):
         scans.append((mz, y))
     p, reg, peaks = estimate(scans, 0.7)
     est.append({"scans": [{"mz": a, "y": b} for a, b in scans], "params": [p.mode, p.unit, p.step, p.w, p.k, p.vmax, p.area, p.wm], "regular": reg, "peaks": peaks})
+    # two points a ten-millionth of a Da apart in one scan: the step stays the one of the file
+    slipped = [(a + [a[-1] + 1e-7], b + [0.0]) if i == 1 else (a, b) for i, (a, b) in enumerate(scans)]
+    p, reg, peaks = estimate(slipped, 0.7)
+    est.append({"scans": [{"mz": a, "y": b} for a, b in slipped], "params": [p.mode, p.unit, p.step, p.w, p.k, p.vmax, p.area, p.wm], "regular": reg, "peaks": peaks})
+    p, reg, peaks = estimate(scans, 0.7)
     # the same file centroided with its model: singles, 1:1 doublets 0.5 and 1.2 FWHM apart and 1:0.3 shoulders 1 FWHM away, each at the width of its m/z
     mz, y = [], []
     for j in range(12):

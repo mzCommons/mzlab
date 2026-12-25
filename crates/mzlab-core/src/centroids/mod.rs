@@ -37,6 +37,8 @@ mod tests_meta;
 mod tests_model;
 #[cfg(test)]
 mod tests_pin;
+#[cfg(test)]
+mod tests_step;
 
 pub use bins::bin_of;
 pub use bins_index::joined;

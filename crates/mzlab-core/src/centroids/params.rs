@@ -71,7 +71,9 @@ fn unit_and_mode(scans: &[(&[f64], &[f64])]) -> (f64, Mode) {
 }
 
 /// Step: the smallest distance between two points; regular when every distance is a whole multiple of it (within 1 %). Irregular: the median distance.
-fn step_and_grid(scans: &[(&[f64], &[f64])]) -> (f64, bool) {
+/// Orbitrap profiles hold a few points a ten-millionth of a Da apart where two pieces of a scan meet. Any distance is a multiple of one that small, and
+/// a peak would seem thousands of points wide: a smallest distance far under the median and hardly ever repeated is not the step of a grid.
+pub(super) fn step_and_grid(scans: &[(&[f64], &[f64])]) -> (f64, bool) {
     let mut d: Vec<f64> = scans
         .iter()
         .flat_map(|(mz, _)| mz.windows(2).map(|w| w[1] - w[0]))
@@ -81,12 +83,14 @@ fn step_and_grid(scans: &[(&[f64], &[f64])]) -> (f64, bool) {
         return (1.0, false);
     }
     crate::sortc::by(&mut d, f64::total_cmp);
-    let min = d[0];
-    let regular = d.iter().all(|&x| {
-        let q = x / min;
-        (q - q.round()).abs() <= 0.01 * q.round().max(1.0)
-    });
-    (if regular { min } else { d[(d.len() - 1) / 2] }, regular)
+    let (min, median) = (d[0], d[(d.len() - 1) / 2]);
+    let stray = min < median / 20.0 && d.partition_point(|&x| x <= 1.5 * min) * 100 < d.len();
+    let regular = !stray
+        && d.iter().all(|&x| {
+            let q = x / min;
+            (q - q.round()).abs() <= 0.01 * q.round().max(1.0)
+        });
+    (if regular { min } else { median }, regular)
 }
 
 /// FWHM of the isolated peaks of a smoothed scan, by linear interpolation at half height.
