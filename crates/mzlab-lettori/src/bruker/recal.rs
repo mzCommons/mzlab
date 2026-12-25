@@ -143,10 +143,10 @@ impl State {
         })?;
         let c = ["CalibrationState", "FrameId", "TimsCalibrationId"];
         rows(db, limits, "TimsCalibrationMapping", &c, |r| {
-            if let (true, Some(f)) = (r[0].i64() == Some(id), r[1].i64()) {
-                if let Some(x) = s.frames.get_mut(&f) {
-                    x.1 = r[2].i64();
-                }
+            if r[0].i64() == Some(id)
+                && let Some(x) = r[1].i64().and_then(|f| s.frames.get_mut(&f))
+            {
+                x.1 = r[2].i64();
             }
         })?;
         Ok(Some(s))
