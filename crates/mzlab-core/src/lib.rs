@@ -84,6 +84,7 @@ pub mod idxcache;
 pub mod idx_newer;
 pub mod blocks;
 mod idxcheck;
+mod idxshared;
 pub mod idxread;
 mod idxrows;
 mod idxsample;
