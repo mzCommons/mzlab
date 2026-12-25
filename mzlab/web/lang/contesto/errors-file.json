@@ -79,6 +79,7 @@
   "err.file.mzmlPrecision": "mzML engine error message; {scan} = id or number of the scan or chromatogram.",
   "err.file.mzmlCompression": "{term} = accession of the array compression term of the mzML (for example MS:1003781).",
   "err.file.mzmlLengths": "mzML engine error message; {scan} = id or number; {a} and {b} = lengths of the two arrays (m/z and intensity, or time and intensity).",
+  "err.file.mzxmlNoScans": "Error for an mzXML that ends well and lists no scan, usually an MRM run converted to mzXML. No placeholder.",
   "err.file.mzmlNoItems": "mzML engine error message; {count} = spectra and chromatograms declared by the file's lists.",
   "err.file.gzHuge": "Error shown when a .gz unpacks to far more than its size can hold (a damaged file or one made to fill the disk); {gb} = the limit in GB.",
   "err.file.zlib": "Engine error message; {detail} = technical detail.",

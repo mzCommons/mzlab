@@ -467,6 +467,10 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         indexed: indicizzate,
     } = mzxml_index::rows(&mut data, dim, limits)?;
     if righe.is_empty() {
+        // whole and with nothing refused: a run of MRM or SIM traces, which mzXML cannot hold
+        if !cut && discarded == 0 && indicizzate == 0 {
+            return Err(Error::new("err.file.mzxmlNoScans"));
+        }
         return Err(Error::new("err.file.xml").with("detail", "no scans"));
     }
     let mut l = MzxmlReader {
