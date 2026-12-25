@@ -173,7 +173,8 @@ pub fn srm_id(id: &str) -> (Option<f64>, Option<f64>, Option<f64>, String) {
         .find("name=")
         .map(|p| id[p + 5..].lines().next().unwrap_or("").trim().to_string())
         .unwrap_or_default();
-    (after(id, "Q1="), after(id, "Q3="), after(id, "ce="), name)
+    let ce = after(id, "ce=").or_else(|| after(id, "ce=-").map(|v| -v));
+    (after(id, "Q1="), after(id, "Q3="), ce, name)
 }
 
 pub struct Mzml<R: ReadAt> {

@@ -44,6 +44,11 @@ function ask(/** @type {any} */ msg, /** @type {((p: any) => void) | undefined} 
 }
 /** the engine's budget in MB (rust-bridge.js), the cap of a conversion held in memory when there is no OPFS; 0 = not known yet */
 const engineMb = () => { const b = /** @type {any} */ (window).MZLAB_RUST; return (b && (b.budgetMb || (b.choice && b.choice.mb))) || 0; };
+/** true when the text holds the whole of a spectrum of `LONG` points or more, or of one that does not say how many */
+const longSpectrum = (/** @type {string} */ text) => text.split("</spectrum>").slice(0, -1).some(s => {
+  const m = /defaultArrayLength="(\d+)"/.exec(s.slice(Math.max(0, s.lastIndexOf("<spectrum"))));
+  return !m || +m[1] >= LONG;
+});
 const cancelled = () => Object.assign(new Error("cancelled"), { cancelled: true });
 
 const LETTORI_MOD = {
@@ -51,18 +56,13 @@ const LETTORI_MOD = {
   missing: /** @type {Map<string, number>} */ (new Map()),
   report: /** @type {Map<string, string>} */ (new Map()),   // name -> the `read-report/1` text of a file that lacks some scans
   read: /** @type {Map<string, number>} */ (new Map()),   // name -> the scans read of a file that lacks some (the other half of `missing`)
-  note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole (`archiveCause`), also when every scan was read
+  longSpectrum, note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole (`archiveCause`), also when every scan was read
   /** true once the worker has been started (a probe is asked only then, or when it is needed) */
   get loaded() { return !!worker; },
   /** the extensions only the modules read (every family's `soloModulo`) */
   extensions: () => Object.values(FAM).flatMap(f => f.soloModulo),
   /** the family whose module takes an error of the engine (`err.file.agilent` -> "agilent"), or "" */
   retriable: (/** @type {string | undefined} */ key) => Object.keys(FAM).find(k => FAM[k].errori.includes(String(key))) || "",
-  /** true when the text holds the whole of a spectrum of `LONG` points or more, or of one that does not say how many */
-  longSpectrum: (/** @type {string} */ text) => text.split("</spectrum>").slice(0, -1).some(s => {
-    const m = /defaultArrayLength="(\d+)"/.exec(s.slice(Math.max(0, s.lastIndexOf("<spectrum"))));
-    return !m || +m[1] >= LONG;
-  }),
   /** the family whose module takes an mzML the engine cannot decode ("aperti" for a numpress array before the end of the first long spectrum), or "" */
   async variante(/** @type {Blob & { name?: string }} */ f) {
     if (!/\.mzml$/i.test(f.name || "")) return "";
@@ -75,7 +75,7 @@ const LETTORI_MOD = {
       for (let n = HEAD; ; n = Math.min(n * 2, HEAD_MAX)) {
         const text = await f.slice(0, n).text();
         if (NUMPRESS.test(text)) return text.includes("<mzML") ? "aperti" : "";
-        if (!text.includes("<mzML") || LETTORI_MOD.longSpectrum(text) || n >= f.size || n >= HEAD_MAX) return "";
+        if (!text.includes("<mzML") || longSpectrum(text) || n >= f.size || n >= HEAD_MAX) return "";
       }
     } catch (_) { return ""; }
   },

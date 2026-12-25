@@ -128,7 +128,9 @@ impl NumpressReader {
         if self.traces.is_none() {
             let fine = self.rows.last().map_or(0, |r| r.end);
             let mut m = Mzml::new(Loan(&mut *self.data), self.dim);
-            self.traces = Some(m.chromatograms(fine)?);
+            let mut all = m.chromatograms(fine)?;
+            all.iter_mut().for_each(super::trace_id::spell);
+            self.traces = Some(all);
         }
         Ok(self.traces.as_deref().unwrap_or_default())
     }
