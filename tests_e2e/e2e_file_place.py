@@ -66,17 +66,34 @@ try:
         def remove():
             pg.evaluate("n => removeAllFiles(E.files.filter(f => f.file.startsWith(n)), n)", "one"); wait_for_js(pg, "E.files.every(f => !f.file.startsWith('one'))", 20000)
             ready(pg); assert order() == ["three", "two"], order(); all_right()
+        def replace(n):
+            """The last file, «two», leaves the list for good; another file with its name comes to its place."""
+            for tab in ("ms2", "full"): pg.evaluate(SHOW, ["three", 3, tab]); ready(pg)      # the panels stay on a file that stays
+            pg.evaluate("removeAllFiles(E.files.filter(f => f.file.startsWith('two')), 'two')"); wait_for_js(pg, "E.files.every(f => !f.file.startsWith('two'))", 20000)
+            FILES["two"] = n; write("two", n); pg.set_input_files("#pick", [str(D / "two.mzML")])
+            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.some(f => f.file === 'two.mzML#MS2')", 60000); ready(pg)
         def same_name():
             # the engine answers with a gradient that says which of the two files it is of
             pg.evaluate("""() => { const real = window.fetch; window.__b = 20; GRADIENTE.forget(); window.fetch = async (u, o) => String(u?.url || u).includes('api/gradient')
                 ? new Response(JSON.stringify({ gradient: { points: [{ t: 0, b: __b }, { t: 5, b: __b }] } })) : real(u, o); }""")
             grad = lambda: pg.evaluate("async () => (await GRADIENTE.get(E.files.find(f => f.file.startsWith('two')))).points[0].b")
             assert grad() == 20
-            for tab in ("ms2", "full"): pg.evaluate(SHOW, ["three", 3, tab]); ready(pg)      # the panels stay on a file that stays
-            pg.evaluate("removeAllFiles(E.files.filter(f => f.file.startsWith('two')), 'two')"); wait_for_js(pg, "E.files.every(f => !f.file.startsWith('two'))", 20000); pg.evaluate("__b = 40")
-            FILES["two"] = 4; write("two", 4); pg.set_input_files("#pick", [str(D / "two.mzML")])
-            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.some(f => f.file === 'two.mzML#MS2')", 60000); ready(pg)
+            pg.evaluate("__b = 40"); replace(4)
             assert order() == ["three", "two"], order(); all_right(); assert grad() == 40
+        def same_name_area():
+            """The window of a file that is not shown: its row is measured on the trace of that file, not on the one of the file that had its name."""
+            XP = "E.panels.find(p => p.type === 'xic')"
+            solo = lambda n: (pg.evaluate("n => { setTab('full'); soloFile(E.files.find(f => f.file === n + '.mzML#MS1')); E.panels.filter(p => p.tab === 'full').forEach(p => { ctl(p); draw(p); }); }", n), ready(pg))
+            def apex():
+                got = pg.evaluate("async () => { while (await MANTR.sync() !== false); const [h, r] = MANTR.csv().trim().split('\\n').map(l => l.split(',')); return +r[h.indexOf('apex_rt_min')]; }"); return got
+            pg.evaluate("(() => { setTab('full'); const p = addPanel('xic', {}); p.mz0 = p.mz1 = 150.1; p.traces = [{ mz: 150.1 }]; })()"); solo("two")
+            put = f"n => {{ const p = {XP}, s = p._a.sr[0]; p.ints = [intRec(p, s, 1, 4.9, null, false)]; draw(p); return JSON.parse(JSON.stringify(p.ints[0])); }}"
+            rec = pg.evaluate(put); ready(pg); wait_for_js(pg, "!!window.MANTR", 20000); assert apex() == FILES["two"], apex()
+            solo("three"); assert apex() == FILES["two"], apex()
+            replace(3)
+            pg.evaluate(f"rec => {{ const p = {XP}; p.ints = [{{ ...rec, k: E.files.findIndex(f => f.file === 'two.mzML#MS1') }}]; draw(p); }}", rec); ready(pg)
+            assert pg.evaluate(f"{XP}.ints[0].key.split('|')[1] == {XP}.ints[0].k"), "the new file is not at the place of the old one"
+            assert apex() == 3, apex()
         def two_panels():
             pg.evaluate(SHOW, ["one", 1, "ms2"]); ready(pg)
             # the answer with the window waits until both panels are drawn
@@ -93,6 +110,7 @@ try:
         step("the last file moved to the top of the list", move)
         step("a file removed from the list", remove)
         step("another file with the name of a removed one", same_name)
+        step("the area of a file not shown, with the name of a removed one", same_name_area)
 finally: r.close()
 r.report(); print("\nSTEPS"); [print(" ", s) for s in steps]
 if any(s[1] != "ok" for s in steps): sys.exit(1)
