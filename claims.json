@@ -1,17 +1,4 @@
 {
-  "MAIN-RED-METHODINFO-SIZE": {
-    "branch": "claude/split-methodinfo",
-    "checkout": "2a67b3ec809240a09985b35296c4423d",
-    "created": 1798203262,
-    "expires": 1798206862,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/methodinfo.rs",
-      "crates/mzlab-core/src/methodinfo/guessed.rs"
-    ],
-    "seen": 1798203262
-  },
   "PROPOSED-SERIES": {
     "branch": "claude/table-series-kinetics",
     "checkout": "e01fdb8b22c64b77b391ca0d345485a4",
