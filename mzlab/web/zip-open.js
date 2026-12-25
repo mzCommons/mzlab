@@ -26,7 +26,7 @@ function open(zip) {
     const w = new Worker(new URL("zip-worker.js", import.meta.url), { type: "module" });
     w.onmessage = e => { w.terminate(); e.data.error ? no(e.data.error) : ok(e.data); };
     w.onerror = e => { w.terminate(); no({ error_key: "err.run.input", params: { detail: e.message || "the zip worker failed" } }); };
-    w.postMessage({ id: 1, blob: zip, tag: `${SID}~${++n}`, max: await room() });
+    w.postMessage({ id: 1, blob: zip, name: zip.name, tag: `${SID}~${++n}`, max: await room() });
   });
 }
 

@@ -176,6 +176,7 @@ impl Lc {
             id: c.id.clone(),
             tipo: c.kind,
             unita: c.unit.clone(),
+            terms: Default::default(),
         };
         let total = self.dad.as_ref().map(|d| one(&d.twc_chromatogram(0)));
         self.traces.iter().map(one).chain(total)

@@ -132,3 +132,30 @@ fn a_run_without_a_usable_law_is_written_as_before_and_says_so() {
     let known = open(pasef::folder_mobility(1, 200, 100, 2)).method(0);
     assert!(!known.unwrap().contains("meta.notDecoded"));
 }
+
+#[test]
+fn a_negative_run_of_a_new_control_software_opens_whole() {
+    let mut plus = open(pasef::folder_mobility(1, 4000, 1200, 2));
+    let mut minus = open(pasef::folder_negative(1, 4000, 1200));
+    let (_, a) = written(&mut *plus);
+    let (text, b) = written(&mut *minus);
+    assert_eq!((a.len(), b.len()), (121, 121));
+    let ((lo, hi), [c0, c1, c2]) = pasef::MODEL_2;
+    let mut inside = 0;
+    for ((s, m), (t, w)) in a.iter().zip(&b) {
+        assert_eq!(t.polarity, -1, "{}", t.id);
+        // the same scans have the same 1/K0
+        let of = |m: &Option<Mobility>| m.as_ref().and_then(|m| m.values.clone());
+        assert!(of(m).is_some() && of(m) == of(w), "{}", t.id);
+        for (x, y) in s.mz.iter().zip(&t.mz) {
+            if (lo..hi).contains(x) {
+                let want = x - (c0 + c1 * x + c2 * x * x);
+                assert!((y - want).abs() < 1e-9, "{}: {y} {want}", t.id);
+                inside += 1;
+            }
+        }
+    }
+    assert!(inside > 1000);
+    assert!(text.contains("name=\"collision energy\" value=\"30\""));
+    assert!(text.contains("@30\"") && !text.contains("@-30"));
+}

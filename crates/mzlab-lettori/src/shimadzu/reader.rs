@@ -161,6 +161,7 @@ impl Reader for ShimadzuReader {
                 id: h.id.clone(),
                 tipo: h.kind,
                 unita: h.unit.clone(),
+                terms: Default::default(),
             })
             .collect())
     }

@@ -269,6 +269,8 @@ fn lc(ole: &Ole, m: &mut Meta) {
             m.fields.push(Field::new(&o, "generatedTime", d));
         }
     }
+    // 2020/2050, 80xx and 90xx are instruments; the name of an older family (3030 for an 8040) is only kept as a field
+    let own = |n: &String| n.chars().nth(5).is_some_and(|c| "289".contains(c));
     for p in ole
         .paths_list()
         .filter(|p| p.starts_with("GUMM_Information/Shimadzu") && p.ends_with("/GUM.CONFIG"))
@@ -277,16 +279,25 @@ fn lc(ole: &Ole, m: &mut Meta) {
         if let Some(n) = t.iter().find_map(|t| model_name(t, "LCMS-")) {
             m.fields
                 .push(Field::new(&format!("shimadzu:{p}"), "model", &n));
-            // 2020/2050, 80xx and 90xx are instruments; the name of an older family (3030 for an 8040) is only kept as a field
-            if m.model.is_none()
-                && n.chars()
-                    .nth(5)
-                    .is_some_and(|c| matches!(c, '2' | '8' | '9'))
-            {
+            if m.model.is_none() && own(&n) {
                 m.model = Some(n);
             }
         }
     }
+    if m.model.is_none() {
+        m.model = connected(ole).filter(own);
+    }
+}
+
+/// The product name of the instrument on the USB port (an 8030 or 8040, whose configuration names the family only). `IN` next to it is the name the
+/// laboratory gave.
+fn connected(ole: &Ole) -> Option<String> {
+    let t = texts(&ole.read("GUMM_Information/GUMMSubStg/SystemInformation")?);
+    let of = |t: &str| {
+        t.split("USBPN&gt;")
+            .find_map(|v| v.starts_with("LCMS-").then(|| model_name(v, "LCMS-"))?)
+    };
+    t.iter().find_map(|t| of(t))
 }
 
 fn event_kind(filter: &str) -> &'static str {

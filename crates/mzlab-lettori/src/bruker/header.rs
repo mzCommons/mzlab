@@ -69,7 +69,13 @@ impl BrukerHeader {
                 Field::new("bruker:MzCalibration", "DigitizerDelay", c.delay),
                 false,
             );
-            for (i, x) in c.c.iter().enumerate() {
+            let model_2 = [
+                c.residual.range.0,
+                c.residual.range.1,
+                c.residual.poly.len() as f64,
+            ];
+            let more = model_2.iter().chain(&c.residual.poly);
+            for (i, x) in c.c.iter().chain(more.filter(|_| c.model == 2)).enumerate() {
                 add(
                     Field::new("bruker:MzCalibration", &format!("C{i}"), x),
                     false,

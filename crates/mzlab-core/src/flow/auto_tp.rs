@@ -4,6 +4,7 @@
 //! are the method's). Pure, no network: the caller reads the catalogue and gives the candidates it found for the name.
 
 use super::auto::Facts;
+use super::auto_tp_judge::{course, evidence, kinetics};
 use super::auto_tp_text::{drawn, formula_of};
 use crate::elements::{self, PROTON};
 use crate::json::Out;
@@ -157,7 +158,13 @@ pub struct Chain {
     pub notes: Vec<String>,
 }
 
-fn step(o: &mut Out, id: &str, name: &str, ins: &[(&str, &str)], params: &[(&str, String)]) {
+pub(super) fn step(
+    o: &mut Out,
+    id: &str,
+    name: &str,
+    ins: &[(&str, &str)],
+    params: &[(&str, String)],
+) {
     o.raw(",{\"id\":")
         .str(id)
         .raw(",\"step\":")
@@ -196,7 +203,8 @@ pub fn chain_of(
         .iter()
         .filter_map(|s| s.time_min.map(f64::to_bits))
         .collect();
-    let mut c = chain(req, parent, f, pol, &sha, times.len() > 1);
+    let treated = !crate::samples::per_tp(list).treated.is_empty();
+    let mut c = chain(req, parent, f, pol, &sha, (times.len() > 1, treated));
     if c.info.status == "planned" {
         c.info.missing = crate::samples::missing_role(list);
         c.notes.extend(roles_note(list, c.info.missing));
@@ -248,7 +256,7 @@ fn hr_steps(
     polarity: &str,
     adduct: &str,
     cap: u32,
-    (time_known, structure): (bool, bool),
+    (time_known, treated, structure): (bool, bool, bool),
 ) -> Vec<String> {
     let (parent_ref, table, idx) = ("file:parent.json", "gap.table", "idx.index");
     let params = generate_params(polarity, adduct, cap);
@@ -312,36 +320,13 @@ fn hr_steps(
         .map(String::from)
         .to_vec();
     if req.roles_confirmed && time_known {
-        step(
-            o,
-            "tpk",
-            "quant.kinetics@1",
-            &[("areas", "tpq.table"), ("samples", "file:samples.json")],
-            &[],
-        );
-        ids.push("tpk".into());
+        kinetics(o, &mut ids);
     }
     evidence(o, structure, &mut ids);
+    if req.roles_confirmed && time_known && treated {
+        course(o, &mut ids);
+    }
     ids
-}
-
-/// What the MS2 and the masses say about the products `tp.link` found: which rule joins one to another, and, with a structure, which zone of the parent changed.
-fn evidence(o: &mut Out, structure: bool, ids: &mut Vec<String>) {
-    let tp = "tpl.tp";
-    let ins = [("tp", tp), ("table", tp), ("samples", "file:samples.json")];
-    step(o, "tpn", "tp.network@1", &ins, &[]);
-    ids.push("tpn".into());
-    let mut ins = vec![("tp", tp), ("network", "tpn.network")];
-    if structure {
-        ins.push(("parent", "file:parent.json"));
-    }
-    step(o, "tpd", "tp.scheme@1", &ins, &[]);
-    ids.push("tpd".into());
-    if structure {
-        let ins = [("tp", tp), ("parent", "file:parent.json")];
-        step(o, "tpp", "tp.position@1", &ins, &[]);
-        ids.push("tpp".into());
-    }
 }
 
 fn notes_of(
@@ -400,7 +385,7 @@ pub fn chain(
     f: &Facts,
     pol: i8,
     parent_sha: &str,
-    time_known: bool,
+    (time_known, treated): (bool, bool),
 ) -> Chain {
     let none = without;
     let Some(formula) = parent.formula() else {
@@ -434,7 +419,8 @@ pub fn chain(
     let ids = if hr {
         let polarity = if pol < 0 { "-1" } else { "1" };
         let structure = matches!(parent, Parent::Found(c) if !c.smiles.is_empty());
-        hr_steps(&mut o, req, polarity, &adduct, cap, (time_known, structure))
+        let series = (time_known, treated, structure);
+        hr_steps(&mut o, req, polarity, &adduct, cap, series)
     } else {
         lr_steps(&mut o)
     };

@@ -65,6 +65,8 @@ pub mod run_ms2;
 mod run_read;
 #[cfg(feature = "flow_ms2")]
 mod run_noise;
+#[cfg(feature = "flow_ms2")]
+mod run_why;
 #[cfg(feature = "flow_tab")] pub mod run_tab;
 #[cfg(feature = "flow_tab")] pub mod run_reports;
 #[cfg(feature = "flow_tab")] pub mod run_mrm;

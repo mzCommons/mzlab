@@ -20,6 +20,17 @@ pub use super::feature::{
 };
 pub use super::products::{tp_table_cond_json, tp_table_json};
 
+/// The `why-missing/1` of an ion the table does not show (`mzlab_feat::why`): the table, and what the run kept of each file through `kept`.
+pub fn why_json<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    request: &str,
+    kept: &mut dyn mzlab_feat::why::Kept,
+) -> Result<String> {
+    mzlab_feat::why::route_table(r, size, samples_json, request, kept)
+}
+
 /// The table and the samples, put in the order of its files by name; the samples must be one per file.
 pub(crate) fn load<R: ReadAt>(
     r: &mut R,
@@ -156,7 +167,7 @@ pub fn report_json<R: ReadAt>(
     Ok(report::to_json(&t, &s, v.as_ref(), table_sha256))
 }
 
-/// The `samples/1` that `propose` makes from the names of the files: `{"files":[{"name":..,"sha256":..}, ...]}` (type, time, replicate and group are read from the names).
+/// The `samples/1` that `propose` makes from the names of the files: `{"files":[{"name":..,"sha256":..}, ...]}` (type, time, replicate, group and, with two or more, series are read from the names).
 pub fn samples_json(files_json: &str) -> Result<String> {
     let v = mzlab_core::json::parse(files_json.as_bytes())?;
     let files: Vec<(String, String)> = v
@@ -177,7 +188,7 @@ pub fn samples_json(files_json: &str) -> Result<String> {
             )
         })
         .collect();
-    Ok(samples::to_json(&samples::propose(&files)))
+    Ok(samples::propose_json(&files))
 }
 
 /// The `qc/2` of a table under the view `spec` (empty = the whole table): per file the cells and the total, per condition the agreement of the replicates, the standard.

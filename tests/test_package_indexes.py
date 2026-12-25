@@ -1,9 +1,9 @@
 """tools/package_indexes.py: MCP bundles hold a runnable binary and a valid manifest; the registry entry, the Homebrew formula and the winget
 manifests take every checksum from SHA256SUMS and refuse a release that lacks a file."""
-import gzip
 import json
 import stat
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -55,7 +55,9 @@ def test_each_cli_binary_gets_a_compressed_copy_with_the_same_content(tmp_path):
         (tmp_path / c).write_bytes(c.encode() * 50)
     first = {p.name: p.read_bytes() for p in pk.pack_cli(tmp_path)}
     assert {p.name: p.read_bytes() for p in pk.pack_cli(tmp_path)} == first and set(first) == {pk.packed_name(c) for c in pk.CLI}
-    assert gzip.decompress(first["mzlab-cli-linux-x86_64.gz"]) == (tmp_path / "mzlab-cli-linux-x86_64").read_bytes()
+    with tarfile.open(tmp_path / "mzlab-cli-linux-x86_64.tar.xz") as t:
+        m, = t.getmembers()
+        assert (m.name, m.mode, t.extractfile(m).read()) == ("mzlab-cli", 0o755, (tmp_path / "mzlab-cli-linux-x86_64").read_bytes())
     with zipfile.ZipFile(tmp_path / "mzlab-cli-windows-aarch64.zip") as z:
         assert z.namelist() == ["mzlab-cli-windows-aarch64.exe"] and z.read(z.namelist()[0]) == b"mzlab-cli-windows-aarch64.exe" * 50
 
@@ -65,7 +67,7 @@ def test_the_formula_takes_the_compressed_binary_when_the_release_has_it():
     old = pk.formula(V, pk.parse_sums(fake_sums(names)))
     sums = pk.parse_sums(fake_sums(names + [pk.packed_name(c) for c in pk.CLI]))
     new = pk.formula(V, sums)
-    assert ".gz" not in old and new.count('.gz"\n') == 4 and sums["mzlab-cli-macos-aarch64.gz"] in new
+    assert ".tar.xz" not in old and new.count('.tar.xz"\n') == 4 and sums["mzlab-cli-macos-aarch64.tar.xz"] in new
 
 
 def test_the_release_packs_before_the_checksums():

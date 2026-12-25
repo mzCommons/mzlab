@@ -11,7 +11,7 @@ mod conv_help;
 use agilent_synth::*;
 
 /// Hash of the mzML of `agilent_synth::sample()` written with `keep_flags`; both builds must give exactly this.
-const SAME: &str = "9864aa52550124f6593a409473e35bf6382ad386bb70acf652140b4b8fb92531";
+const SAME: &str = "9c283f7e492d9024a735aacedf2c7014f76389175288f1ca98f5c2f52266b71a";
 
 #[test]
 fn synthetic_d_gives_the_same_mzml_in_both_builds() {

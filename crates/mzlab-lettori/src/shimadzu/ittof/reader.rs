@@ -125,11 +125,13 @@ impl Reader for IttofReader {
             id: c.id,
             tipo: c.kind,
             unita: c.unit,
+            terms: Default::default(),
         };
         let tic = ChromatogramEntry {
             id: "TIC".into(),
             tipo: ChromKind::Tic,
             unita: UNITS.into(),
+            terms: Default::default(),
         };
         let uv = self.uv.as_ref().map(|p| entry(p.trace(1)));
         Ok([Some(tic), uv].into_iter().flatten().collect())

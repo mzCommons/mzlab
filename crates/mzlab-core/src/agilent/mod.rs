@@ -5,6 +5,7 @@
 
 mod allions;
 mod audit;
+mod dad_spectra;
 mod datams;
 mod detector;
 mod doc;

@@ -113,6 +113,11 @@ pub fn build_filter_with(
     }
     // else: the event of the first LCQ files has no analyzer byte, that of a GC trap or quadrupole says there is none, and Xcalibur writes none
 
+    // The segment and the number of the event, when it carries them (an ISQ, the first Exactive)
+    if let Some((segment, number)) = p.method_place() {
+        let _ = write!(out, "{{{segment},{number}}} ");
+    }
+
     // Polarity
     if let Some(pol) = p.polarity() {
         out.push(pol.symbol());
@@ -390,6 +395,7 @@ mod tests {
         bytes[6] = ms_power;
         bytes[7] = scan_type;
         bytes[11] = 5; // NSI
+        bytes[28..32].fill(0xFF); // no segment and event
         bytes[40] = 4; // FTMS
                        // source fragmentation, turbo scan and compensation voltage off, as a real event without them has
         (bytes[8], bytes[9], bytes[122]) = (1, 1, 1);
@@ -460,6 +466,31 @@ mod tests {
             high_mz: high,
             offset: 0,
         }
+    }
+
+    #[test]
+    fn the_segment_and_the_number_of_the_event_follow_the_analyzer() {
+        let mut preamble = make_preamble(1, 1, 1, 0);
+        preamble.bytes[28..32].copy_from_slice(&[1, 0, 2, 0]);
+        let mut event = ScanEvent {
+            preamble,
+            reactions: vec![],
+            fraction_collectors: vec![FractionCollector {
+                low_mz: 150.0,
+                high_mz: 900.0,
+            }],
+            coefficients: vec![],
+            voltages: vec![],
+        };
+        let entry = make_index(150.0, 900.0);
+        let filter = |e: &ScanEvent| build_filter_with(e, &entry, None, None, None, 2);
+        assert_eq!(filter(&event), "FTMS {1,2} + p NSI Full ms [150.00-900.00]");
+        event.preamble.bytes[40] = NO_ANALYZER;
+        assert_eq!(filter(&event), "{1,2} + p NSI Full ms [150.00-900.00]");
+        // the 41 bytes of the first LCQ files say something else there
+        event.preamble.bytes.truncate(41);
+        event.preamble.bytes[40] = 4;
+        assert_eq!(filter(&event), "FTMS + p NSI Full ms [150.00-900.00]");
     }
 
     #[test]

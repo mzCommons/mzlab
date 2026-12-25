@@ -149,7 +149,7 @@
       const S = await canvas(F, up), g = groups.find(x => x.id === id);
       if (!S || !g || (first && !canvasUse.none()) || (shown && shown.id === id && same(essence(F, g.plan)) === same(shown.plan))) return;
       fill(S, g);
-      S.refresh(null);
+      S.refresh(null); F.planSafe(S);
       shown = { id, plan: essence(F, S.plan), texts: same(held(S)) };
     }
     /** takes back what the user changed on the canvas @returns {boolean} whether something changed */
@@ -160,11 +160,13 @@
       if (same(now) === same(shown.plan) && same(texts) === shown.texts) return false;
       const k = at(g.plan), next = k < 0 && same(texts) === shown.texts ? lines(F, steps, shown.plan, now, sets) : null;
       if (next) settle(next); else if (now.steps.length) put(g.plan, now, texts);
-      shown = null;
+      shown = null; S.kept = true; F.unsaved(S);
       return true;
     }
     /** gives a group its own plan @param {any} was the plan of the group @param {any} plan @param {any} texts */
     const put = (was, plan, texts) => { const k = at(was); own.splice(k < 0 ? own.length : k, k < 0 ? 0 : 1, { plan, texts }); };
+    /** nothing changed by hand is left: there is no work to lose */
+    const automatic = () => { if (F.current) { F.current.kept = false; F.planSafe(F.current); } };
     const settle = (/** @type {Map<string, string>} */ next) => { sets.clear(); for (const [name, v] of next) sets.set(name, v); };
     const file = planFile(F, steps, ends.signal, {
       groups: () => groups, reads, sets, settle, changed,
@@ -181,7 +183,7 @@
 
     return {
       plans: () => own.length ? [...own] : undefined,
-      clear() { own.length = 0; shown = null; file.told = ""; },
+      clear() { own.length = 0; shown = null; file.told = ""; automatic(); },
       end: () => ends.abort(),
       /** after each check of the plan @param {any[]} plans @param {any} doc @param {any[]} libraries */
       update(plans, doc, libraries) {
@@ -196,7 +198,7 @@
         notice.replaceChildren(...doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => {
           const line = node("p", I18N.t("flow.canvas.own", { group: title(g) }));
           if (g.problem) { const why = node("strong", U.reason({ key: g.problem.error_key, params: g.problem.params })); why.className = "flow-problem"; line.append(" ", why); }
-          line.append(" ", button(I18N.t("flow.canvas.auto"), () => { const p = plans.find(x => x.id === g.group), k = p ? at(p.plan) : -1; if (k >= 0) own.splice(k, 1); shown = null; changed(); }));
+          line.append(" ", button(I18N.t("flow.canvas.auto"), () => { const p = plans.find(x => x.id === g.group), k = p ? at(p.plan) : -1; if (k >= 0) own.splice(k, 1); shown = null; if (!own.length && !sets.size) automatic(); changed(); }));
           return line;
         }));
         if (file.told) notice.prepend(node("p", file.told));

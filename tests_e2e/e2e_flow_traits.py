@@ -45,15 +45,15 @@ try:
             review.get_by_role("tab", name=re.compile("^Identify")).click(); box = review.get_by_role("group", name="Also look for")
             return pg, review, box, review.get_by_role("tab", name=re.compile("^Identify"))
         def unit():
-            pg, _, box, _ = visit(["FullScan-0min.mzML"]); expect(box.get_by_role("button", name="Select all")).to_be_disabled()
-            for tick in box.get_by_role("checkbox").all(): expect(tick).to_be_disabled()
+            pg, _, box, _ = visit(["FullScan-0min.mzML"])
+            for tick in box.get_by_role("checkbox").all()[:3]: expect(tick).to_be_disabled()
             pg.close()
         step("unit-resolution files cannot have them", unit)
         pg, review, box, card = visit(["HRMS-0min.mzML", "HRMS-10min.mzML"]); start = review.get_by_role("button", name="Start", exact=True)
         rows = review.locator(".flow-table tbody tr")
         read = lambda page, name: page.evaluate("n => FLOW.batch.read('g1/run/' + n).then(t => typeof t === 'string' ? t : new TextDecoder().decode(t))", name)
         def ticks():
-            box.get_by_role("button", name="Select all").click(); expect(box.get_by_role("checkbox", checked=True)).to_have_count(3); expect(card).to_contain_text("possible formulas, contaminants, Cl and Br")
+            box.get_by_role("button", name="Select all").click(); expect(box.get_by_role("checkbox", checked=True)).to_have_count(5); expect(card).to_contain_text("possible formulas, contaminants, Cl and Br, trend, values to check")
             box.get_by_role("button", name="Clear all").click(); expect(box.get_by_role("checkbox", checked=True)).to_have_count(0); expect(card).not_to_contain_text("contaminants")
             box.get_by_role("checkbox", name="Known contaminants").check(); box.get_by_role("checkbox", name=re.compile("^Chlorine")).check(); expect(card).to_contain_text("contaminants, Cl and Br"); expect(start).to_be_enabled()
         step("Select all ticks every search, Clear all takes them away, each one has its tick", ticks)

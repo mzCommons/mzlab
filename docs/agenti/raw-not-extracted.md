@@ -37,7 +37,7 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
 
 ## Agilent `.D`
 - Sample type (`sequence.xml`), full GC method (`acqmeth.txt`, `7890Method.bin`), actual values (`GC.ini`), quantification method, audit trail.
-- LC/MS (module `agilent`, `agilent-lcms.md`): the spectra of the diode array (`AcqData/DAD1.sd/.sp`), a `.cd`/`.cg` pair laid out in a way not seen yet, per-scan actual values (`MSActual.bin`) and the binary files that are not decoded (`MSMassCal.bin` is read, the rest not) are named in `fields` with size and SHA-1 (if under 4 MiB) and in `warnings` (`meta.notDecoded`); `detectors` comes from the method, not from the data. ChemStation `.ch`/`.uv` files do not exist in real runs.
+- LC/MS (module `agilent`, `agilent-lcms.md`): a `.cd`/`.cg` or `DAD1.sd`/`.sp` pair laid out in a way not seen yet, per-scan actual values (`MSActual.bin`) and the binary files that are not decoded (`MSMassCal.bin` is read, the rest not) are named in `fields` with size and SHA-1 (if under 4 MiB) and in `warnings` (`meta.notDecoded`); `detectors` comes from the method, not from the data. ChemStation `.ch`/`.uv` files do not exist in real runs.
 
 ## Bruker timsTOF `.d` (module "bruker")
 - Not read (found with `byte_use.py`): `microTOFQImpacTemAcquisition.method` of the `*.m` folder (settings of the spectrometer); of `hystar.method` only the gradient and the oven of a nanoElute are read. About a quarter of `analysis.tdf_bin` has no effect on the spectra: the weak points that the sum over the mobility leaves out.
