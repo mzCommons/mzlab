@@ -1,27 +1,4 @@
 {
-  "PROPOSED-SERIES": {
-    "branch": "claude/table-series-kinetics",
-    "checkout": "e01fdb8b22c64b77b391ca0d345485a4",
-    "created": 1798209087,
-    "expires": 1798219887,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/36_feature_qc.js",
-      "TP_Mine/js/37_feature_table.js",
-      "TP_Mine/js/44_tp_riga.js",
-      "crates/mzlab-cli/src/archive_cmd_tests.rs",
-      "crates/mzlab-cli/src/archive_gather.rs",
-      "crates/mzlab-cli/src/archive_text.rs",
-      "crates/mzlab-feat/src/card/section.rs",
-      "crates/mzlab-feat/src/samples.rs",
-      "crates/mzlab-feat/tests/samples.rs",
-      "crates/mzlab-ops/src/run/table/core.rs",
-      "docs/agenti/archive.md",
-      "tests/test_table_samples_series.py"
-    ],
-    "seen": 1798209087
-  },
   "TIMS-CALIB-MODEL2": {
     "branch": "claude/tims-calibration-179820550029322",
     "checkout": "13b019beb1db427ea3312fb44a8118ee",
