@@ -27,6 +27,8 @@ use super::np_rewrite::{self, root_tag};
 #[path = "np_recognize.rs"]
 mod np_recognize;
 use np_recognize::recognize;
+#[path = "srm_spectra.rs"]
+mod srm_spectra;
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "mzml-numpress",
@@ -463,6 +465,7 @@ pub(crate) fn open_data(
             }),
         });
     }
+    srm_spectra::name_them(&mut *data, dim, &mut index)?;
     let stem = name
         .rsplit_once('.')
         .map_or(name.as_str(), |(s, _)| s)

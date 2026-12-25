@@ -16,7 +16,7 @@ pub const Q1_TOLERANCE: f64 = 0.005;
 const SAME_ROW: f64 = 2e-4;
 const UNITS: &str = "number of detector counts";
 
-fn srm_filter(f: &str) -> bool {
+pub(crate) fn srm_filter(f: &str) -> bool {
     let f = f.to_ascii_lowercase();
     f.contains("srm") || f.contains("mrm") || f.contains("crm")
 }

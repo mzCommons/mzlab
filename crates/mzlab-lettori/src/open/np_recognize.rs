@@ -1,4 +1,5 @@
-//! Tells an mzML with numpress or zstd arrays, which the engine refuses, from any other (`mzml_numpress::ENTRY`).
+//! Tells an mzML with numpress or zstd arrays, which the engine refuses, or with SRM scans alone, whose traces it does not build, from any other (`mzml_numpress::ENTRY`).
+use super::srm_spectra;
 use mzlab_core::numarray::ZSTD_ACCESSIONS;
 use mzlab_core::numpress::ACCESSIONS;
 use mzlab_core::readers::{Fiducia, FileSet};
@@ -26,6 +27,9 @@ pub(super) fn recognize(fs: &mut FileSet) -> Fiducia {
             } else {
                 Fiducia::No
             };
+        }
+        if n == HEAD && text.contains("<mzML") && srm_spectra::alone(fs, i, &text) {
+            return Fiducia::Si;
         }
         if !text.contains("<mzML") || long_spectrum(&text) || (n as u64) >= dim || n >= MAX_HEAD {
             return Fiducia::No;

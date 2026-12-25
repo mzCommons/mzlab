@@ -49,6 +49,12 @@ const longSpectrum = (/** @type {string} */ text) => text.split("</spectrum>").s
   const m = /defaultArrayLength="(\d+)"/.exec(s.slice(Math.max(0, s.lastIndexOf("<spectrum"))));
   return !m || +m[1] >= LONG;
 });
+/** an MRM run stored as spectra (MS:1000583) with no SRM chromatogram in the end of the file: the module builds its transitions (the twin of srm_spectra.rs) */
+async function srmAlone(/** @type {Blob} */ f, /** @type {string} */ text) {
+  const at = text.indexOf("<spectrum ");
+  if (at < 0 || !text.includes('accession="MS:1000583"', at)) return false;
+  return !/SRM SIC |accession="MS:1001473"/.test(await f.slice(Math.max(at, f.size - HEAD)).text());
+}
 const cancelled = () => Object.assign(new Error("cancelled"), { cancelled: true });
 
 const LETTORI_MOD = {
@@ -63,7 +69,7 @@ const LETTORI_MOD = {
   extensions: () => Object.values(FAM).flatMap(f => f.soloModulo),
   /** the family whose module takes an error of the engine (`err.file.agilent` -> "agilent"), or "" */
   retriable: (/** @type {string | undefined} */ key) => Object.keys(FAM).find(k => FAM[k].errori.includes(String(key))) || "",
-  /** the family whose module takes an mzML the engine cannot decode ("aperti" for a numpress array before the end of the first long spectrum), or "" */
+  /** the family whose module takes an mzML the engine cannot decode ("aperti" for a numpress array before the end of the first long spectrum, or for SRM scans without their traces), or "" */
   async variante(/** @type {Blob & { name?: string }} */ f) {
     if (!/\.mzml$/i.test(f.name || "")) return "";
     try {
@@ -75,6 +81,7 @@ const LETTORI_MOD = {
       for (let n = HEAD; ; n = Math.min(n * 2, HEAD_MAX)) {
         const text = await f.slice(0, n).text();
         if (NUMPRESS.test(text)) return text.includes("<mzML") ? "aperti" : "";
+        if (n === HEAD && text.includes("<mzML") && await srmAlone(f, text)) return "aperti";
         if (!text.includes("<mzML") || longSpectrum(text) || n >= f.size || n >= HEAD_MAX) return "";
       }
     } catch (_) { return ""; }
