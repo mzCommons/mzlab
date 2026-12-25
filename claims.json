@@ -27,24 +27,5 @@
       "tests/test_caricamento_pagina.py"
     ],
     "seen": 1798168175
-  },
-  "QUANT-STATE-INPUT": {
-    "branch": "claude/quant-peak-states",
-    "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
-    "created": 1798168151,
-    "expires": 1798196951,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-ops/src/run/table/curve.rs",
-      "crates/mzlab-ops/src/run/table/curve_limits.rs",
-      "crates/mzlab-ops/src/run/table/curve_read.rs",
-      "crates/mzlab-ops/src/run/table/curve_state_tests.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_read.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_tests.rs",
-      "docs/agenti/calibration.md",
-      "docs/agenti/kinetics-series.md"
-    ],
-    "seen": 1798168151
   }
 }
