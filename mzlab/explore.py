@@ -551,7 +551,6 @@ class Item:
         u, inv = np.unique(key, axis=0, return_inverse=True)
         inv = inv.ravel()
         tot = np.bincount(inv, weights=inten[ok])
-        nsc = np.bincount(inv)
         out = []
         for q1 in np.unique(u[:, 0]):
             ix = np.flatnonzero(u[:, 0] == q1)

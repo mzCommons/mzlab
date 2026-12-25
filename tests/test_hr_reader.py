@@ -89,7 +89,6 @@ def test_broken_file_still_gets_a_parent_and_a_window(d):
 
 def test_precursor_cvparams_do_not_leak_into_the_scan(tmp_path):
     """A 'ms level' or 'mass resolving power' written inside the <precursor> is the parent's, not the scan's."""
-    r = Run(tmp_path.parent / "x.mzML") if False else None
     ds.hr_dda(tmp_path / "x.mzML", np.random.default_rng(1), "exploris")
     txt = (tmp_path / "x.mzML").read_text()
     txt = txt.replace('<isolationWindow>', '<isolationWindow><cvParam cvRef="MS" accession="MS:1000511" name="ms level" value="1"/><cvParam cvRef="MS" accession="MS:1000800" name="mass resolving power" value="999"/>', 1)

@@ -252,7 +252,7 @@ try:
             assert chroma == 0, ("the lens draws coloured pixels beyond the trace", chroma)
             # the apex label is neutral ink, so pixels cannot tell it apart: the lens must ask the drawing for no label and no candidate marks, with a supported candidate in the trace
             assert c["candidates"], "the test trace has no supported candidate"
-            asked = pg.evaluate("(()=>{const d=XICDRAW.draw,r=[];XICDRAW.draw=function(g,w,h,t,o){r.push([o.label,o.cands]);return d.apply(this,arguments)};window.__xld=r;return 1})()")
+            pg.evaluate("(()=>{const d=XICDRAW.draw,r=[];XICDRAW.draw=function(g,w,h,t,o){r.push([o.label,o.cands]);return d.apply(this,arguments)};window.__xld=r;return 1})()")
             n1 = pg.evaluate("__xlc"); pg.keyboard.press("Escape"); frames(pg, 2)
             for _ in range(3):
                 pg.mouse.move(2, 2); frames(pg, 2); pg.mouse.move(t["x"], t["y"], steps=4); pg.wait_for_selector(LENS, timeout=10000); frames(pg, 3)

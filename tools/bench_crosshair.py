@@ -40,7 +40,6 @@ def run(kind, moves=120, url_extra="?perf", site=False):
             srv = subprocess.Popen([sys.executable, "-m", "http.server", "8898", "--bind", "127.0.0.1", "-d", str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         r = _S()
     else: r = Run(port=8897, wd="/tmp/wd_mirino")
-    out = {}
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(); r.b = b

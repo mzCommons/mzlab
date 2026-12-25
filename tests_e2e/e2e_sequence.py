@@ -1,6 +1,6 @@
 # e2e_sequence: a Thermo sequence file (.sld) dropped on the page opens the Sequence window with its rows (from the lazy .wasm `sequence`), makes no sample row, loads only
 # the module `sequence` of the wasm families, misses no engine route, and a file that is not a sequence says so in the window. Needs the site: tools/prepara_sito.py
-import base64, os, re, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import base64, os, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
 def step(name, fn):

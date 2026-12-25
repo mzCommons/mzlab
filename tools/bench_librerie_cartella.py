@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Measures «Load folder…» of the HR identification panel on a folder (tools/librerie_cartella_sintetica.py) in Chromium: wall time of every LIB add, of the
 following list, and the long tasks (> 50 ms) of the main thread. Needs the site (tools/build_site.py + site/static/wasm-lib). Usage: python3 tools/bench_librerie_cartella.py DIR [--runs 5]"""
-import argparse, json, os, re, statistics, subprocess, sys, tempfile, time
+import argparse, json, os, statistics, subprocess, sys, tempfile, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-READABLE = re.compile(r"\.(msp|mgf|json|jsonl|ndjson|mzlib)$", re.I)
 JS = """async () => {
   const files = [...document.getElementById('benchdir').files].filter(f => /\\.(msp|mgf|json|jsonl|ndjson|mzlib)$/i.test(f.name));
   const lt = []; new PerformanceObserver(l => { for (const e of l.getEntries()) lt.push(Math.round(e.duration)); }).observe({ entryTypes: ['longtask'] });

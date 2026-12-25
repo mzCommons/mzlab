@@ -28,7 +28,7 @@ def arr(acc, name, data, f4):
 
 
 def spec(i, scan_ms1, rt, mz, it, level, prec=None):
-    p, ref = "", ""
+    p = ""
     if prec is not None:
         p = ('<precursorList count="1"><precursor spectrumRef="controllerType=0 controllerNumber=1 scan=%d"><isolationWindow>'
              '<cvParam cvRef="MS" accession="MS:1000827" name="isolation window target m/z" value="%.5f"/>'
@@ -77,7 +77,6 @@ def write_file(path, f, n_files, a, rng, scans, noise, top):
     crt = rt + drift
     o = np.argsort(crt[ck]); ck, imz, irel = ck[o], imz[o], irel[o]
     lo_rt = crt[ck] - 5 * sig[ck]
-    order = np.argsort(lo_rt)
     cyc = 15.0 / scans
     excl = np.full(len(m), -1e9)
     out, i, s1 = [], 0, 0

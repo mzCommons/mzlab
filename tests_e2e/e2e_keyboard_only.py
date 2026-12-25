@@ -68,7 +68,7 @@ try:
             pg.evaluate(f"(() => {{ const p = {CHROM}, a = p._a; p.cur = (a.x0 + a.x1) / 2; draw(p); p.cv.focus(); p.cv.dataset.ptr = ''; }})()"); cur = lambda: pg.evaluate(CHROM + ".cur")
             t = cur(); key("ArrowRight"); wait_for_js(pg, f"{CHROM}.cur !== {t}")
             for bar in ("#stbar", "#pbar"):
-                focus(bar + " button:not([hidden]):not([disabled])[tabindex='0']"); frames(pg); t = cur(); at = pg.evaluate("(window.__at = document.activeElement, 1)")
+                focus(bar + " button:not([hidden]):not([disabled])[tabindex='0']"); frames(pg); t = cur(); pg.evaluate("(window.__at = document.activeElement, 1)")
                 key("ArrowRight"); frames(pg, 4); assert pg.evaluate("document.activeElement !== window.__at"), (bar, "the focus did not move")
                 assert cur() == t, (bar, "the cursor moved", t, cur()); key("ArrowLeft"); frames(pg, 4); assert cur() == t, (bar, t, cur())
         step("the arrows in a toolbar never move the cursor of the chart", arrows)

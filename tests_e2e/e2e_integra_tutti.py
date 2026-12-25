@@ -331,7 +331,6 @@ try:
             whole = pg.evaluate(f"{M}.ints.length"); first = pg.evaluate(f"{M}.ints.map(i=>[Math.min(i.a,i.b),Math.max(i.a,i.b)]).sort((u,v)=>u[0]-v[0])[0]")
             pg.evaluate(f"{M}.ints=[]; {M}.zoom=[{first[0]}-0.05,{first[1]}+0.05]"); pg.evaluate(f"draw({M}).then(()=>1)")
             pg.evaluate(f"INTTUTTI.run({M}).then(()=>1)"); view = pg.evaluate(f"{M}.ints.length")
-            note = pg.evaluate("document.querySelector('#qnote').textContent")
             assert 0 < view < whole, (view, whole)
             pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M},undefined,'run').then(()=>1)")
             assert pg.evaluate(f"{M}.ints.length") == whole                                    # the zoom does not narrow the run

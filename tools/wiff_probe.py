@@ -8,7 +8,6 @@ For each sample: the block versions, the point tokens (1..7 count, 0 long count,
 the ratio of the sum of the decoded intensities to the TIC of the index row (+18) as quantiles: a ratio far below 1 means the decoder drops most of the signal.
 """
 import argparse
-import re
 import struct
 import sys
 from collections import Counter

@@ -22,7 +22,6 @@ VALLEY_MAX = 0.50               # two isomers are two rows when the valley betwe
 CELL_DETECTED, CELL_TARGETED, CELL_FILLED, CELL_ABSENT = 0, 1, 2, 3
 ID_MRM = ("lr_mrm_rilevate_livelli", "lr_mrm_area_cresce", "lr_mrm_stati_coerenti")
 ID_FULLSCAN = ("lr_ioni_python_in_tabella", "lr_candidati_con_prove", "lr_isomeri_due_righe")
-ID_LR = ID_MRM + ID_FULLSCAN + ("lr_determinismo",)
 
 
 @dataclass

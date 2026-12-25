@@ -125,7 +125,7 @@ try:
             ctx(); assert "Isotope comparison (CSV)" not in pg.evaluate("AZIONI.downloads(__c).map(d=>d.label)")
         step("Esc closes the table alone; removing the pattern closes it too", goes)
         def hr():
-            open_file(ds.HR_NAMES["exploris"], 2); put(ds.HR_PARENT); show(); f = rows_match(True)
+            open_file(ds.HR_NAMES["exploris"], 2); put(ds.HR_PARENT); show(); rows_match(True)
             pg.click(f"{POP} tbody tr:nth-child(1)"); ready(pg); z = pg.evaluate(SPEC + ".zoom"); assert 0.1 < z[1] - z[0] < 0.3, z
         step("high resolution: ppm column, four decimals, narrow zoom on a row", hr)
     r.close()

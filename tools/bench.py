@@ -9,7 +9,7 @@ Usage: python3 tools/bench.py [--files N] [--json]
 by tools/dati_percorsi.py), imported and searched through LIB in Chromium with the WebAssembly engine
 (site/static/wasm-lib), and the native builder (cargo example `build`); --gb adds an MGF of about 1 GB. Measure only, no interpretation.
 Files: MZLAB_MZML or the usual data folders (tests_e2e/lib.py); Chromium: MZLAB_CHROMIUM = path of an executable, if needed."""
-import argparse, json, os, subprocess, sys, tempfile, time
+import argparse, json, os, subprocess, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,7 +20,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 from md_sezione import replace_section  # noqa: E402
 
 MZS = [200, 250, 300, 364, 400]
-GETB = """async u => { const t = performance.now(); const r = await fetch(u); if (!r.ok) throw new Error(u + " " + r.status); await r.arrayBuffer(); return performance.now() - t; }"""
 GET = """async u => { const t = performance.now(); const r = await fetch(u); await r.json(); return performance.now() - t; }"""
 
 

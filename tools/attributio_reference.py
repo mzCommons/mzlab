@@ -151,7 +151,6 @@ NAME_FORMULAS = [None, "C6H14O4"]
 
 
 def stage_names():
-    import re
     import attributio.curation as cu
     from attributio import names
     saved = (cu.CEC_MAP, cu.NONCEC_OVERRIDE)
@@ -285,7 +284,6 @@ def _matching_pairs(R):
 
 
 def _matching_libraries(L):
-    import numpy as np
     files = {}
     for p in sorted(list(LIBRARIES.iterdir()) + [CAMPAIGN / "library/ms2_pos.json"]):
         fmt = L.sniff(p)

@@ -9,7 +9,6 @@ every output is the same. Exit 1 when a median is slower than --max-slowdown per
 """
 import argparse
 import json
-import os
 import statistics
 import subprocess
 import sys

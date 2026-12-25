@@ -28,7 +28,7 @@ try:
             assert all(dis(".pnl:not(.map) [data-o=k]")) and all(dis("[data-o=all]")), (dis("[data-o=k]"), dis("[data-o=all]"))       # the map keeps its chooser open (it only follows)
             pg.click("#fnext"); ready(pg)
             wait_for_js(pg, "[...document.querySelectorAll('.pnl [data-o=k]')].every(s=>+s.value===E.cur)")
-            cur = pg.evaluate("E.cur"); assert pg.evaluate("[...document.querySelectorAll('.pnl [data-o=k]')].every(s=>+s.value===E.cur)")
+            assert pg.evaluate("[...document.querySelectorAll('.pnl [data-o=k]')].every(s=>+s.value===E.cur)")
         step("one file ticked: arrows on, per-panel file choosers follow and are off", selmode)
         def norm():
             assert all(dis("[data-o=norm]"))
