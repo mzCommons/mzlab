@@ -1,20 +1,4 @@
 {
-  "FORMULA-TAB-SERIES": {
-    "branch": "claude/formula-tab-series",
-    "checkout": "9c9c98af9a054f8c856b07a4d0979426",
-    "created": 1798202859,
-    "expires": 1798231659,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/37_feature_table.js",
-      "TP_Mine/js/40_tabui_testi.js",
-      "TP_Mine/js/41_tp_table_marks.js",
-      "flow/lazy/flow-groups.js",
-      "tests_e2e/e2e_flow_two_series.py"
-    ],
-    "seen": 1798202859
-  },
   "NUMPRESS-SHORT-FIRST": {
     "branch": "claude/numpress-short-first-179816732629727",
     "checkout": "38545d6ba43e449393115a28bcb8fb9b",
