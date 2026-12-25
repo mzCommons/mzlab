@@ -252,7 +252,7 @@ def test_waters_uv_function_is_not_mass_spectra_in_both_faces(tools):
     ds = waters_sintetico.write_uv(tools["tmp"] / "in_waters_uv")
     cli = da_cli(tools, "waters_uv", ds, "--set", "conv.dad=true")
     wasm = da_wasm(tools, "waters", ds)
-    uv = cli.count(b"MS:1000804")
+    uv = cli.count(b"MS:1000804") - 1  # one is the content of the file
     assert uv and cli.count(b"<spectrum ") == 12 + uv
     assert b'id="DAD TWC"' in cli
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
@@ -265,7 +265,7 @@ def test_shimadzu_diode_array_equals_the_cli(tools):
     ds = base / "synthetic/shimadzu_pda"
     cli = da_cli(tools, "shimadzu_pda", ds, "--set", "conv.dad=true")
     wasm = da_wasm(tools, "shimadzu", ds)
-    assert cli.count(b"MS:1000804") >= 5
+    assert cli.count(b"MS:1000804") == 1 + 5  # one is the content of the file
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
