@@ -48,5 +48,18 @@
       "crates/mzlab-desktop/tests/installer_check.py"
     ],
     "seen": 1798172655
+  },
+  "SAMPLE-LIST-BYTES-ZERO": {
+    "branch": "claude/sample-list-bytes",
+    "created": 1798172739,
+    "expires": 1798201539,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/samples_cmd_tests.rs",
+      "crates/mzlab-core/src/readers_finite.rs",
+      "crates/mzlab-lettori/src/lib.rs"
+    ],
+    "seen": 1798172739
   }
 }
