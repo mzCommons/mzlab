@@ -1,6 +1,7 @@
 {
   "AGILENT-DUAL-PROFILE": {
     "branch": "claude/agilent-dual-profile-17982102534943",
+    "checkout": "463e02303f674bda97aca5823a6c220b",
     "created": 1798213518,
     "expires": 1798220718,
     "lease": 7200,
