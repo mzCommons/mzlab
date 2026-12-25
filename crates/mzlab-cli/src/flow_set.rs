@@ -70,7 +70,8 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()
     Ok(())
 }
 
-/// The members of the dataset at `path` that its reader takes, as (logical name, file): the folder name leads the names of a folder, a `.wiff` brings the `.wiff.scan` beside it.
+/// The members of the dataset at `path` that its reader takes, as (logical name, file): the folder name leads the names of a folder (with
+/// the `.D` or `.raw` it lost: `lost_suffix`), a `.wiff` brings the `.wiff.scan` beside it.
 pub(crate) fn members(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     use mzlab_lettori::folder;
     let mut out = originals(path)?;
@@ -80,6 +81,13 @@ pub(crate) fn members(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     if folder::is_flex(path) {
         folder::allow_open_files();
         out.retain(|(n, _)| folder::flex_takes(n));
+    }
+    if let Some(end) = folder::lost_suffix(path) {
+        for (n, _) in &mut out {
+            if let Some(i) = n.find('/') {
+                n.insert_str(i, end);
+            }
+        }
     }
     Ok(out)
 }
