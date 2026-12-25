@@ -23,18 +23,11 @@ html{background:var(--bg);accent-color:var(--accent);font-variant-numeric:tabula
 :root[data-tone=sky][data-theme=light]:not([data-a11y-bg=hc]){--bg:#f0f6fb;--panel:#ffffff;--line:#d3e3ef;--ink:#10181f;--muted:#434f5b;--accent:#1a5f94;--sel:#e2eef8;--soft:#ecf3f9;--tint:#d6e9f6}@media (prefers-color-scheme:light){:root[data-tone=sky]:not([data-theme]):not([data-a11y-bg=hc]){--bg:#f0f6fb;--panel:#ffffff;--line:#d3e3ef;--ink:#10181f;--muted:#434f5b;--accent:#1a5f94;--sel:#e2eef8;--soft:#ecf3f9;--tint:#d6e9f6}}
 :root[data-a11y-bg=hc][data-theme=light],:root[data-a11y-bg=hc]:not([data-theme=dark]){--bg:#fff;--panel:#fff;--ink:#000;--muted:#1a1a1a;--line:#000;--sel:#e6e6e6;--tint:#e6e6e6;--accent:#000000;--accent2:#7a2800;--ok:#00522f;--bad:#8c0000;--warn:#5c2a00}
 :root[data-a11y-bg=hc][data-theme=dark]{--bg:#000;--panel:#000;--ink:#fff;--muted:#ececec;--line:#fff;--sel:#262626;--tint:#262626;--accent:#ffffff;--accent2:#ffb36b;--ok:#6ee7a8;--bad:#ff9a9a;--warn:#ffd36b}
-section[id^="v-"]:not([hidden]){animation:tabFade 160ms ease-out}
-@keyframes tabFade{from{opacity:0}to{opacity:1}}
-.pnl{animation:pnlOpen 160ms ease-out}
-@keyframes pnlOpen{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 canvas{animation:none!important;transition:none!important}
-@media (prefers-reduced-motion:reduce){section[id^="v-"],.pnl:not(.flash):not(.pn-hit){animation:none!important}}
-:root[data-a11y-reduce] section[id^="v-"],:root[data-a11y-reduce] .pnl:not(.flash):not(.pn-hit){animation:none!important}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:calc(13px*var(--tz,1))/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
-sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline;font-family:inherit;font-weight:inherit}
+sub,sup{font-family:inherit;font-weight:inherit}
 sub{bottom:-0.22em}
-sup{top:-0.45em}
-html{scroll-padding-top:calc(var(--hh,40px) + 6px)}:root{--fs-top:0px}:root:fullscreen,:fullscreen{--fs-top:14px}      /* full screen: a safety margin above the controls, so the pointer need not touch the top edge (macOS shows the menu bar there; a page cannot stop it) */
+:root{--fs-top:0px}:root:fullscreen,:fullscreen{--fs-top:14px}      /* full screen: a safety margin above the controls, so the pointer need not touch the top edge (macOS shows the menu bar there; a page cannot stop it) */
 header{position:sticky;top:0;z-index:6000;display:flex;gap:10px;align-items:center;padding:calc(4px + var(--fs-top)) 12px 4px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:nowrap;transition:box-shadow var(--t-fast)}header.scrolled{box-shadow:0 2px 8px rgba(60,45,10,.18)}
 header #fs-btn{justify-content:center}header b{font-size:calc(14px*var(--tz,1))}header .ib{display:inline-flex;align-items:center;gap:5px}header .ib .ic{display:inline-flex;color:var(--accent)}header .sb{display:none}@media (max-width:1400px){header{gap:5px}header .lb{display:none}header .sb{display:inline}header button{padding-left:6px;padding-right:6px}}.sp{flex:1}
 /* desktop app on a Mac (class set in index.html): room for the three traffic lights of the overlay title bar; the full-screen rule gives it back (desktop-titlebar.css does the same for the app's own files) */
@@ -50,6 +43,6 @@ td{padding:var(--row-py) 6px;border-bottom:1px solid var(--line);vertical-align:
 canvas{display:block;width:100%}
 .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}.chips span{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}.chips i:empty{width:10px;height:10px;border-radius:2px;display:inline-block}
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.bar label{display:flex;gap:4px;align-items:center;color:var(--muted)}
-#err{color:var(--bad);padding:6px 14px}#err:empty{display:none}#avvio-errore{position:sticky;top:0;z-index:9000;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px;background:var(--panel,#fff);color:var(--bad);border-bottom:2px solid var(--bad);font-size:calc(14px*var(--tz,1))}#avvio-errore-msg{flex:1 1 280px}#avvio-fase{padding:6px 14px;color:var(--muted);font-size:calc(13px*var(--tz,1));display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}#opening.restoring{min-height:360px}#tbl{max-height:62vh;overflow:auto}
+#err{color:var(--bad);padding:6px 14px}#err:empty{display:none}#avvio-errore{position:sticky;top:0;z-index:9000;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);color:var(--bad);border-bottom:2px solid var(--bad);font-size:calc(14px*var(--tz,1))}#avvio-errore-msg{flex:1 1 280px}#avvio-fase{padding:6px 14px;color:var(--muted);font-size:calc(13px*var(--tz,1));display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}#opening.restoring{min-height:360px}#tbl{max-height:62vh;overflow:auto}
 .alt{color:var(--muted);font-size:calc(12px*var(--tz,1))}
 
