@@ -32,10 +32,10 @@ impl TimsCal {
     }
 
     /// 1/K0 (V·s/cm²) at position `n` of the ramp, 0-based: the voltage falls by `(C3 - C2) / C1` a scan from `C2` at scan `C0 + C4`, and
-    /// `K0 = C6 + C7 / V`. `None` where the constants give no positive number.
+    /// `K0 = C6 + C7 / |V|`: a negative run has negative voltages. `None` where the constants give no positive number, and past the point where the voltage changes its sign.
     pub fn k0(&self, n: f64) -> Option<f64> {
         let [c0, c1, c2, c3, c4, _, c6, c7, _, _] = self.c;
-        let v = c2 + (c3 - c2) / c1 * (n - c0 - c4);
+        let v = (c2 + (c3 - c2) / c1 * (n - c0 - c4)) * c2.signum();
         let k = 1.0 / (c6 + c7 / v);
         (self.model == 2 && v > 0.0 && k.is_finite() && k > 0.0).then_some(k)
     }

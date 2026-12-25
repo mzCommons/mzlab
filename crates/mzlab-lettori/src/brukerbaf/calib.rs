@@ -107,19 +107,23 @@ impl Tof {
         if self.kind == 10 {
             return m - self.shift;
         }
-        if self.poly.is_empty() {
-            return m;
-        }
-        let (lo, hi) = (
-            self.range.0.min(self.range.1),
-            self.range.0.max(self.range.1),
-        );
-        let inside = m.clamp(lo, hi);
-        let c = self.poly.iter().rev().fold(0.0, |c, p| c * inside + p);
-        // outside its range the correction fades
-        let far = m - inside;
-        m - c * libm::exp(-far * far)
+        residual(m, &self.poly, self.range)
     }
+}
+
+/// `m` without what the polynomial `poly` (the constant first) says between the calibrants of `range`; also the model 2 of a timsTOF run (`bruker/calib.rs`).
+pub(crate) fn residual(m: f64, poly: &[f64], range: (f64, f64)) -> f64 {
+    if poly.is_empty() {
+        return m;
+    }
+    let inside = m.clamp(range.0.min(range.1), range.0.max(range.1));
+    let c = poly.iter().rev().fold(0.0, |c, p| c * inside + p);
+    // outside its range the correction fades
+    let far = m - inside;
+    if far == 0.0 {
+        return m - c;
+    }
+    m - c * libm::exp(-far * far)
 }
 
 /// A reference calibration of the acquisition header: the constants at the reference temperatures and how they drift (ppm per degree).

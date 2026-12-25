@@ -73,7 +73,7 @@ impl BrukerReader {
         let p = self.peaks(d.frame).ok()?;
         let ramp = law.ramp(p.start.len().saturating_sub(1))?;
         let factor = cal.factor(f.t1, f.t2);
-        Some(points(p, &d.scan, &ramp, |t| cal.mz(f64::from(t)) * factor))
+        Some(points(p, &d.scan, &ramp, |t| cal.mz(f64::from(t), factor)))
     }
 
     /// The law of 1/K0 of the frame of `d`.

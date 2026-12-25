@@ -35,6 +35,10 @@
 ## m/z (`MzCalibration`, `ModelType` 1)
 `t = DigitizerDelay + DigitizerTimebase·tof`. With `k = 1e6/√C1`, `u = t − C0 + C2·C4`, `s = 2u / (k + √(k² + 4·C2·u))`, `m/z = s² − C4`. No centering shift. Per-frame temperature correction: `m/z · (1 − 1e-6·(dC1·(T1frame − T1cal) + dC2·(T2frame − T2cal)))`. Non-finite constants or `C1 ≤ 0` give an error with a key, not numbers.
 
+`ModelType` 2 (otofControl 6 and later, #8328): the same law without the shift `C4` (`C3` and `C4` repeat `C0` and `C2`), then the temperature factor, then `m/z − P(m/z)`.
+`C5` and `C6` are the m/z of the first and of the last calibrant, `C7` the number of coefficients of `P`, `C8` and the next ones the coefficients, the constant first. Past an edge of the range the
+correction is `P(edge)·exp(−d²)`, `d` the distance in m/z: the residual of a BAF run (`brukerbaf/calib.rs`, `residual`). Checked on two public runs: every m/z of msconvert within 1e-7 ppm.
+
 ## Intensity
 They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity` of the `Frames` table are normalized to 100 ms: the TIC of the index is `SummedIntensities·AccumulationTime/100`. Equal TOF indices in the same spectrum are summed (msconvert leaves them as separate points: same sums).
 - Chromatograms: TIC (MS1 from `Frames`, MS2 summed from the points at the first call of `indice`; probe, mzML, `conversion/1` and the SRM test ask for `index_without_tic`, without decoding frames: `crates/mzlab-lettori/tests/bruker_without_tic.rs`) and BPC, the maximum of the 32-bit intensities of every survey spectrum; the reader keeps the maximum of every spectrum already decoded (`maxima`, `traces.rs`), so the BPC after a full round (`.mzidx` index, mzML) decodes no frame again. Test: `bpc_equal_before_and_after_the_round_trip` (`tests/robustness_bruker.rs`).
@@ -56,7 +60,7 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
 - The mobility of each point does not enter the engine: only the mzML has it (see Ion mobility). In `fields` of every spectrum are the TIMS scan range and its 1/K0 range.
 
 ## Ion mobility (`TimsCalibration`, `ModelType` 2)
-`V = C2 + (C3 − C2)/C1·(n − C0 − C4)` and `1/K0 = 1/(C6 + C7/V)` (V·s/cm²), with `n` the 0-based scan of the ramp (`mobility.rs`). `Frames.TimsCalibration` names the row of each frame.
+`V = C2 + (C3 − C2)/C1·(n − C0 − C4)` and `1/K0 = 1/(C6 + C7/V)` (V·s/cm²), with `n` the 0-based scan of the ramp (`mobility.rs`). In negative mode `C2` and `C3` are negative and `V` is taken without its sign (#8329); `CollisionEnergy` is negative too, and is read as a size. `Frames.TimsCalibration` names the row of each frame.
 - Leaving out `C0` (1 in every file seen) moves every value by one scan. Check the offset with `Precursors.ScanNumber` and combined spectra; some old public per-scan mzML files are one scan off.
 - `SpectrumExtra::frame` (`mzmlwrite/frame.rs`) carries the points before the sum, one per TOF index and scan, sorted by m/z, with the 1/K0 of each. The mzML holds them with the array `MS:1003008`, 32-bit floats (short logged floats with `--numpress`, error under 1e-4). The engine, TIC, BPC and XIC of the `.d` use the sum. A frame that does not add up to the spectrum given (filtered points, centroids) is ignored.
 - A spectrum cut from a frame has `MS:1002815` in its `<scan>`: at `Precursors.ScanNumber` for DDA-PASEF, else at the middle of its scan range.
