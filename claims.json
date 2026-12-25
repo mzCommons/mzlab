@@ -871,5 +871,38 @@
       "docs/agenti/transitions.md"
     ],
     "seen": 1798212078
+  },
+  "TEXT-MODE-COPY": {
+    "branch": "claude/text-mode-copy-179819165121028",
+    "created": 1798213281,
+    "expires": 1798220481,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/readers.rs",
+      "crates/mzlab-core/src/readers/report.rs",
+      "crates/mzlab-core/src/readers/shown.rs",
+      "crates/mzlab-core/src/readers_finite.rs",
+      "crates/mzlab-lettori/src/lib.rs",
+      "crates/mzlab-lettori/src/textcopy.rs",
+      "crates/mzlab-lettori/tests/text_copy.rs",
+      "crates/mzlab-wasm/src/external.rs",
+      "docs/agenti/extending.md",
+      "docs/agenti/wasm-caps-log.md",
+      "mzlab/web/conversione.js",
+      "mzlab/web/lang/contesto/conv.json",
+      "mzlab/web/lang/contesto/errors-a-m.json",
+      "mzlab/web/lang/contesto/errors-file.json",
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lang/en/errors-a-m.js",
+      "mzlab/web/lang/en/errors-file.js",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/lettori-modulo.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/lr.js",
+      "mzlab/web/metodo-doc.js"
+    ],
+    "seen": 1798213281
   }
 }
