@@ -53,7 +53,8 @@ export function wireStrip(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLEl
   const show = (/** @type {{ up: boolean, i: number } | null} */ p, /** @type {boolean} */ fixed) => {
     const g = geo();
     if (tag) tag.hidden = true;
-    if (!p || !g) { box.textContent = ""; pin.hidden = true; return; }   // how to use the plot is in its aria-label and its tooltip, not on screen
+    if (!p || !g) { box.textContent = ""; box.dataset.k = ""; pin.hidden = true; return; }   // no key: the formulas still on their way for the old peak are dropped
+    // how to use the plot is in its aria-label and its tooltip, not on screen
     const s = p.up ? g.q : g.r, prec = (p.up ? g.q.prec : g.r.prec) ?? null;
     const full = (fixed ? t("lw.strip.pinned") + " · " : "") + stripText(p.up, s.mz[p.i], s.it[p.i], prec, pairOf(p.up, p.i));
     const vis = s.mz[p.i] >= g.lo && s.mz[p.i] <= g.hi;   // zoomed in, the pinned peak can fall outside the view
