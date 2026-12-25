@@ -17,7 +17,7 @@ def run_node(code: str):
     global.window = {{}};
     global.ST = {{ files: [{{ name: 'Q.mzML' }}, {{ name: 'q_2.mzML' }}] }};
     const f = (n, extra) => Object.assign(new File([], n, {{}}), extra || {{}});
-    eval(fs.readFileSync({src}, 'utf8') + '; global.clashRename = clashRename; global.dropDups = dropDups; global.givenRows = givenRows;');
+    eval(fs.readFileSync({src}, 'utf8') + '; global.clashRename = clashRename; global.dropDups = dropDups; global.givenRows = givenRows; global.openFormats = openFormats;');
     {code}
     """
     r = subprocess.run(["node", "-e", prog], capture_output=True, text=True, encoding="utf-8")
@@ -91,3 +91,25 @@ def test_a_renamed_file_of_the_desktop_app_keeps_its_number_and_its_size():
       const [b] = clashRename([a], { notes: [] });
       console.log(JSON.stringify([b.name, b.type, b.size]));""")
     assert got == ["Q_3.mzML", "mzlab/7", 4096]
+
+
+def test_an_open_format_under_the_name_of_a_vendor_takes_the_name_of_what_it_holds():
+    """The CLI and the app read such a file by its content (`renamed.rs` of mzlab-lettori, tests/text_copy.rs): the same new name, so the same mzML."""
+    got = run_node("""
+      const g = (n, t) => new File([t], n);
+      openFormats([g('a.raw', '<?xml version="1.0"?>\\n<mzXML>'), g('b.lcd', '<indexedmzML>'), g('c.raw', 'CDF\\x01'), g('d', '<mzML>'), g('e.nc', 'CDF\\x02'),
+        g('f.mzXML', '<mzXML>'), g('g.raw', 'Finnigan'), g('h.cdf', '<mzXML>'), g('i.mzML', '<mzXML>'), g('j.k.d', 'CDF\\x02')]).then(out =>
+        console.log(JSON.stringify(out.map(x => [x.name, x.mzlabFrom || '']))));""")
+    assert got == [["a.mzXML", "a.raw"], ["b.mzML", "b.lcd"], ["c.CDF", "c.raw"], ["d.mzML", "d"], ["e.nc", ""],
+                   ["f.mzXML", ""], ["g.raw", ""], ["h.mzXML", "h.cdf"], ["i.mzML", ""], ["j.k.CDF", "j.k.d"]]
+
+
+def test_the_data_file_of_a_bruker_run_alone_is_the_run_with_its_name():
+    """Its first bytes decide, as in `renamed.rs`; a file of the disk in the app has none here, so there the extension does and the native side checks."""
+    got = run_node("""
+      const g = (n, b, o) => new File([new Uint8Array(b)], n, o), yep = [89, 101, 108, 108, 111, 112, 49], baf = [0, 0, 0, 0, 9, 0, 160, 191, 1];
+      global.AgilentD = { toMzml: async runs => runs.map(r => ({ name: r.name, root: r.root, of: Object.keys(r.files) + ":" + Object.values(r.files)[0].name })) };
+      const c = CartCarica.setDir(g('S.3.baf', baf), 'lab/');
+      openFormats([g('S1.yep', yep), g('S2.BAF', baf), c, g('no.yep', baf), g('app.yep', [], { type: 'application/x-mzlab-file;id=4' })]).then(out =>
+        console.log(JSON.stringify(out.map(x => [x.name, x.root || '', x.of || '']))));""")
+    assert got == [["S1.d", "S1.d/", "yep:S1.yep"], ["S2.d", "S2.d/", "baf:S2.BAF"], ["S.3.d", "lab/S.3.d/", "baf:S.3.baf"], ["no.yep", "", ""], ["app.d", "app.d/", "yep:app.yep"]]

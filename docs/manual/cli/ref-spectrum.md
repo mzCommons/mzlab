@@ -232,7 +232,7 @@ See also: [`spectrum get`](#spectrum-get), `ion match`, `features`.
 One scan's header.
 
 ```
-mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--out PATH]
+mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -246,6 +246,7 @@ mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANN
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--resolutions` | bool | resolution of each centroid |
 | `--out` | path | output file |
 
 Output: JSON, schema `scaninfo/1`.

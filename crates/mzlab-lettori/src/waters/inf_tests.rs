@@ -58,3 +58,21 @@ fn the_high_energy_function_of_a_sonar_pair_is_sonar_too() {
     assert_eq!(of(&text), [true, true, false]);
     assert_eq!(of(&text.replace("TRUE", "FALSE")), [false; 3]);
 }
+
+#[test]
+fn the_solvents_are_those_of_the_first_pump_that_names_them() {
+    let text = "-- PUMP --\n Solvent A Name: Water 0.1% FA \n Solvent B Name:  \n Solvent D Name: Methanol: 5 mM \n Solvent Selection A: A1 \n Solvent A Name: Wash \n";
+    let named = super::inlet(text).solvents;
+    let want = [("A", "Water 0.1% FA"), ("D", "Methanol: 5 mM")];
+    assert_eq!(named, want.map(|(c, n)| (c.to_string(), n.to_string())));
+}
+
+#[test]
+fn the_energies_of_a_negative_run_lose_their_sign() {
+    let e = extern_inf(
+        "Function Parameters - Function 2 - TOF MSMS FUNCTION\r\nUsing Auto Trap MS Collision Energy (eV)\t\t-7.0000\r\n\
+         Using Auto Transfer MS Collision Energy (eV)\t\t-20.0000 (Ramping to -40.0000)\r\n",
+    );
+    let f = &e.funzioni[&2];
+    assert_eq!((f.ce, f.rampa), (Some(7.0), Some((20.0, 40.0))));
+}

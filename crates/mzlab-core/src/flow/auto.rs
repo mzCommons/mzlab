@@ -40,6 +40,8 @@ pub struct Facts {
     pub samples: u32,
     /// The name of the sample these facts are of, when `name` is `FILE@ID` (one sample of a container with several); else empty.
     pub sample: String,
+    /// The file of the maker it is a sample of, as the page names it (the CLI leaves it empty: there the samples of a file have its SHA-256).
+    pub container: String,
     /// The readings of its Waters functions the user set (`2=ms2`, `functions::text`); empty: the automatic ones.
     pub functions: String,
     /// The role the user gave the file (`sample`, `t0`, `blank`, `qc`, ...; `samples::known_role`); empty: the file name decides.
@@ -444,10 +446,7 @@ pub fn compile(files: &[Facts], opts: &Options, reg: &[Step]) -> Result<Auto> {
         }
     }
     fold_blanks(&mut keyed);
-    #[cfg(feature = "flow-tp")]
     let tp = opts.tp.as_ref().map(auto_tp::resolve);
-    #[cfg(not(feature = "flow-tp"))]
-    let tp: Option<auto_tp::Parent> = None;
     let mut groups: Vec<Group> = Vec::new();
     for members in keyed.values() {
         let first = lead(members);

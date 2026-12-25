@@ -1,6 +1,6 @@
 # covers: mzlab/web/ims-map.js, mzlab/web/rust-mobility.js
 """The ion mobility of a spectrum (api/mobility, docs/agenti/mobility-map.md) on the built site, with an invented run where two ions of one m/z have two
-mobilities: the module `mobility` (crates/mzlab-mobility-wasm) is fetched on the first request, never at start-up; the map and the mobilogram are the bytes
+mobilities: the module `mobility` (crates/mzlab-raw-wasm) is fetched on the first request, never at start-up; the map and the mobilogram are the bytes
 of `mzlab-cli trace mobility`. The box of the spectrum panel (ims-map.js) shows the map of its window, follows it, gives the mobilogram of a typed or clicked
 m/z and closes with Esc; a file without mobility keeps the button, grey with the reason. Needs the built site (tools/prepara_sito.py) and cargo."""
 import base64, gzip, json, math, os, struct, subprocess, sys, tempfile
@@ -46,7 +46,7 @@ try:
         asked = []
         pg.on("request", lambda q: asked.append(q.url))
         pg.wait_for_selector("#drop", timeout=120000)
-        mod = lambda: [u for u in asked if "/wasm-feat/mobility/" in u and u.endswith("_bg.wasm")]
+        mod = lambda: [u for u in asked if "/wasm-feat/raw/" in u and u.endswith("_bg.wasm")]
         pg.set_input_files("#pick", [str(RUN), str(PLAIN)])
         pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 2", timeout=120000)
         pg.click("#opbtn")

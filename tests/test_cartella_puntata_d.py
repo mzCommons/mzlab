@@ -40,8 +40,8 @@ def node(code):
 def tree(tmp_path_factory):
     need_tools()
     r = tmp_path_factory.mktemp("lab")
-    for f in ["a.mzML", "notes.txt", "sub/w.wiff", "sub/w.wiff.scan", "sub/.hid/x.mzML", "lc/k.d/analysis.tdf", "lc/k.d/analysis.tdf_bin",
-              "wat/z.raw/_FUNC001.DAT", "wat/z.raw/_extern.inf", "other/q.raw/readme.csv", "a/b/c/d/deep.mzML",
+    for f in ["a.mzML", "notes.txt", "sub/w.wiff", "sub/w.wiff.scan", "sub/.hid/x.mzML", "lc/k.d/analysis.tdf", "lc/k.d/analysis.tdf_bin", "lost/one 1/analysis.baf", "lost/one 1/Calibrator.ami", "lost/two/AcqData/MSScan.bin", "lost/three/_FUNC001.DAT",
+              "wat/z.raw/_FUNC001.DAT", "wat/z.raw/_extern.inf", "wat/set.raw/s1.raw/_FUNC005.DAT", "wat/set.raw/s2.raw/_FUNC001.DAT", "gc/set.D/s1.D/data.ms", "gc/set.D/s2.D/data.ms", "wat/exp.raw/a01.mzML", "wat/exp.raw/a02.mzML", "other/q.raw/readme.csv", "a/b/c/d/deep.mzML",
               "maldi/mix/0_B1/1/1SRef/fid", "maldi/mix/0_B2/1/650.5.LIFT/1SRef/fid", "0_C1/1/1SLin/fid", "maldi/none/0_B1/notes.csv", "nmr/1/fid"]:
         p = r / f
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -66,7 +66,8 @@ def test_site_list_equals_cli_list_on_one_tree(tree):
     assert sorted(map(tuple, page)) == sorted(cli)
     names = [p for p, _, _ in cli]
     assert {"gc/s1.D", "lc/k.d", "empty.D", "wat/z.raw"} <= set(names)       # folder datasets are rows
-    assert "other/q.raw/readme.csv" in names and "other/q.raw" not in names   # a .raw folder without _FUNC001.DAT is only a folder
+    assert "other/q.raw/readme.csv" in names and "other/q.raw" not in names   # a .raw folder without _FUNCnnn.DAT is only a folder
+    assert {"wat/set.raw/s1.raw", "wat/set.raw/s2.raw", "gc/set.D/s1.D", "gc/set.D/s2.D", "wat/exp.raw/a01.mzML", "wat/exp.raw/a02.mzML"} <= set(names)     # a folder of runs under the name of a run is looked through
     assert not any(n.startswith("gc/s1.D/") for n in names)                 # a folder dataset is not entered
     bundles = dict((p, b) for p, _, b in cli)
     assert bundles["wat/z.raw"] == "waters-raw"

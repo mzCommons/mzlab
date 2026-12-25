@@ -105,6 +105,8 @@ pub(super) struct FunctionExt {
     pub(super) sonar: bool,
     pub(super) polarita: Option<i8>,
     pub(super) set_mass: Option<f64>,
+    /// Its own lines say `MSMSMode MSMS`.
+    pub(super) msms: bool,
     /// Collision energy ramp (start, end) in eV.
     pub(super) rampa: Option<(f64, f64)>,
     pub(super) ce: Option<f64>,
@@ -179,11 +181,13 @@ fn energy(e: &mut Extern, ramps: &mut Ramps, n: u32, b: &str, v: &str) {
     } else if b.ends_with("Collision Energy Ramp End") || b.ends_with("Collision Energy High") {
         ramps.entry(n).or_default().1 = number(v);
     } else if let Some((a, z)) = v.split_once("(Ramping to") {
-        ramps.insert(n, (number(a), number(z.trim_end_matches(')'))));
+        // a Cyclic IMS in negative mode writes the voltages with their sign
+        let of = |t: &str| number(t).map(f64::abs);
+        ramps.insert(n, (of(a), of(z.trim_end_matches(')'))));
     } else if !b.contains("Use ") && !b.contains("Manual") && !b.contains("Ramp ") {
         // the other lines of a ramp are its masses (Da) and its ends at those masses; a zero is a field the method left empty
         let f = e.funzioni.entry(n).or_default();
-        let ce = number(v).filter(|&x| x > 0.0);
+        let ce = number(v).map(f64::abs).filter(|&x| x > 0.0);
         f.ce = f.ce.or(ce);
         if b == "MSMS Mode Collision Energy" {
             f.ce_msms = ce;
@@ -199,6 +203,12 @@ fn settle(e: &mut Extern, ramps: Ramps) {
             && z <= ENERGY_MAX
         {
             f.rampa = Some((a, z));
+        }
+    }
+    // a "TOF MS" function can isolate a mass too: its own line says so. The survey of a Cyclic IMS says it and has no mass
+    for f in e.funzioni.values_mut() {
+        if f.mode == Mode::Ms && f.msms && f.set_mass.is_some() {
+            f.mode = Mode::Msms;
         }
     }
     // only the first function of the low and high energy pair says SONAR: the other moves the quadrupole with it
@@ -247,12 +257,8 @@ pub(super) fn extern_inf(t: &str) -> Extern {
                     None => e.polarita = e.polarita.or(p),
                 }
             }
-            // a "TOF MS" function can isolate a mass too: its own line says so
             ("MSMSMode", Some(n)) if v.trim().eq_ignore_ascii_case("MSMS") => {
-                let f = e.funzioni.entry(n).or_default();
-                if f.mode == Mode::Ms {
-                    f.mode = Mode::Msms;
-                }
+                e.funzioni.entry(n).or_default().msms = true;
             }
             // the title of an HDMSe function does not name the mobility
             ("Maintain Mobility Separation", Some(n)) if yes(&v) => {
@@ -293,6 +299,8 @@ pub(super) struct Inlet {
     pub(super) entries: Vec<Entry>,
     /// The rows of the first gradient table.
     pub(super) gradiente: Vec<GradientRow>,
+    /// The name of each solvent the pump gives: channel, name.
+    pub(super) solvents: Vec<(String, String)>,
     pub(super) duration_min: Option<f64>,
     pub(super) oven_c: Option<f64>,
 }
@@ -362,6 +370,14 @@ pub(super) fn inlet(t: &str) -> Inlet {
             "Run Time" if l.duration_min.is_none() => l.duration_min = number(v),
             "Target Column Temperature" if l.oven_c.is_none() => l.oven_c = number(v),
             _ => {}
+        }
+        // `Solvent A Name: …` of the first pump that names its solvents
+        let channel = k
+            .strip_prefix("Solvent ")
+            .and_then(|c| c.strip_suffix(" Name"));
+        let given = channel.filter(|c| !v.is_empty() && matches!(*c, "A" | "B" | "C" | "D"));
+        if let Some(c) = given.filter(|c| l.solvents.iter().all(|s| s.0 != *c)) {
+            l.solvents.push((c.to_string(), v.to_string()));
         }
         if l.entries.len() < ENTRIES_MAX {
             l.entries.push(Entry {

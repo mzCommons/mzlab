@@ -67,7 +67,7 @@ try:
             r = pg.evaluate("""async u => { const r = await fetch(u); const b = new Uint8Array(await r.arrayBuffer()); const hl = new DataView(b.buffer).getUint32(0, true);
                 return { status: r.status, eng: r.headers.get("X-Engine"), head: JSON.parse(new TextDecoder().decode(b.slice(4, 4 + hl))), size: b.length - 4 - hl }; }""", "api/scanbin?k=0&level=1&i0=0&i1=3")
             n = sum(m["n"] for m in r["head"]["scans"])
-            assert r["status"] == 200 and r["eng"] == "rust" and len(r["head"]["scans"]) == 4 and n > 100 and r["size"] == 12 * n, (r["status"], r["eng"], r["size"], n)
+            assert r["status"] == 200 and r["eng"] == "rust" and len(r["head"]["scans"]) == 4 and n > 100 and r["size"] == sum(m["n"] * (8 + m["w"]) for m in r["head"]["scans"]), (r["status"], r["eng"], r["size"], n)
             assert not missed(pg), missed(pg)
         step("api/scanbin (binary block) comes from the Rust engine, without a request left to Python", binary)
         def background():

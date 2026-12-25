@@ -1,5 +1,5 @@
 """Hiding a group of files and showing it again gives back its panels with their integrations, zoom and links (hidden-panels.js, #6963); so do undo, redo and a reload while the group is hidden.
-A file that is removed, not hidden, still closes its panels."""
+A file that is removed, not hidden, still closes its panels; what they hold of a file that stays in the list waits for it."""
 # covers: mzlab/web/hidden-panels.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -64,6 +64,27 @@ try:
             pg.evaluate("E.files.filter(f => f.kind === 'mrm').forEach(f => removeFile(f))"); ready(pg)
             assert tabs() == ["full"], "a removed file closes its panels"; assert pg.evaluate("HIDDEN.save()") is None, "nothing waits for a removed file"
         step("a removed file still closes its panels", removed)
+        # an area on each Full Scan, then only the second file is shown and the second file is removed
+        AREAS = "E.panels.filter(q => q.tab === 'full').flatMap(q => (q.ints || []).map(i => E.files[i.k].file.slice(0, 14))).sort()"
+        CHROMS = "E.panels.filter(q => q.tab === 'full' && q.type === 'chrom').length"
+        def other():
+            pg.evaluate("(() => { E.panels.slice().forEach(q => closePanel(q)); fileTicks(() => E.files.forEach(f => { f.vis = f.kind === 'full' && !f.gone; })); ensureLayout(); renderFileList(); redrawAll(); })()"); ready(pg)
+            wait_for_js(pg, "E.panels.find(q => q.type === 'chrom')?._a?.sr.length === 2"); assert pg.evaluate(CHROMS) == 1
+            pg.evaluate("(() => { const c = E.panels.find(q => q.type === 'chrom'); c._a.sr.forEach(s => addInt(c, s, 3, 4, true, true)); uiSave(); })()"); ready(pg)
+            want = pg.evaluate(AREAS); assert want == ["FullScan-0min.", "FullScan-30min"], want
+            solo = "n => soloFile(E.files.find(f => f.file.startsWith(n)))"
+            def out():
+                pg.evaluate(solo, "FullScan-30min"); ready(pg); pg.evaluate("removeRow(E.files.find(f => f.file.startsWith('FullScan-30min')))"); ready(pg)
+                assert pg.evaluate("E.panels.length") == 0, "no file is shown"
+            out(); pg.evaluate("HISTORY.undo()"); ready(pg); assert pg.evaluate(AREAS) == want and pg.evaluate(CHROMS) == 1, "undo of the removal"
+            out(); pg.evaluate(solo, "FullScan-0min"); ready(pg); assert "FullScan-0min." in pg.evaluate(AREAS), "the area of the file that stays"
+            pg.evaluate("HISTORY.undo()"); ready(pg); pg.evaluate("HISTORY.undo()"); ready(pg); assert pg.evaluate(AREAS) == want and pg.evaluate(CHROMS) == 1, ("undo after the other file was shown", pg.evaluate(AREAS), pg.evaluate(CHROMS))
+            out(); wait_for_js(pg, "!E.files.some(f => f.file.startsWith('FullScan-30min'))", timeout=20000); ready(pg)
+            wait_for_js(pg, "NB.ui.hidden.flatMap(h => h.ints).length === 1 && JSON.stringify(NB) === nbLast")      # saved without the area of the removed file
+            pg.set_input_files("#pick", str(EX / "FullScan-30min.mzML")); wait_for_js(pg, "E.files.some(f => f.file.startsWith('FullScan-30min'))"); ready(pg)
+            pg.evaluate("setVisOf(E.files.filter(f => f.kind === 'full'), true)"); ready(pg)
+            assert pg.evaluate(AREAS) == ["FullScan-0min."], ("removed for good: its area goes, the other stays", pg.evaluate(AREAS))
+        step("the areas of a hidden file stay when the last shown file is removed", other)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]

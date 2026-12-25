@@ -12,7 +12,7 @@ use mzlab_core::flow::Plan;
 use mzlab_core::hashio::hash_read_with;
 use mzlab_core::readers::{FileSet, Member};
 use mzlab_core::upload::{known_fingerprints, probe, Fingerprint};
-use mzlab_core::Result;
+use mzlab_core::{error::Error, Result};
 
 use crate::flow::io;
 
@@ -70,9 +70,22 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()
     Ok(())
 }
 
-/// The members of the dataset at `path` that its reader takes, as (logical name, file): the folder name leads the names of a folder, a `.wiff` brings the `.wiff.scan` beside it.
+/// The members of the dataset at `path` that its reader takes, as (logical name, file): the folder name leads the names of a folder (with
+/// the `.D` or `.raw` it lost: `lost_suffix`), a `.wiff` brings the `.wiff.scan` beside it.
 pub(crate) fn members(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     use mzlab_lettori::folder;
+    if let Some(runs) = folder::runs_of(path) {
+        let name = |p: &Path| {
+            p.file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned()
+        };
+        return Err(Error::new("err.file.folderOfRuns")
+            .with("name", name(path))
+            .with("first", name(&runs[0]))
+            .with("second", name(&runs[1])));
+    }
     let mut out = originals(path)?;
     if path.is_dir() {
         out.retain(|(n, _)| !mzlab_core::readers::is_mac_companion(n));
@@ -80,6 +93,13 @@ pub(crate) fn members(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     if folder::is_flex(path) {
         folder::allow_open_files();
         out.retain(|(n, _)| folder::flex_takes(n));
+    }
+    if let Some(end) = folder::lost_suffix(path) {
+        for (n, _) in &mut out {
+            if let Some(i) = n.find('/') {
+                n.insert_str(i, end);
+            }
+        }
     }
     Ok(out)
 }
@@ -365,12 +385,39 @@ fn complete_library(path: &Path) -> Option<(u64, String)> {
     Some((full.len() as u64, sha256_hex(&full)))
 }
 
-/// Is `named`, the SHA-256 a plan gives, the one of `path`? `sha` is what `digest_for` answered; a plan made before 1.3 names a slim library by its own bytes.
-pub(crate) fn is_named(path: &Path, named: &str, sha: &str) -> bool {
-    named.is_empty()
-        || named == sha
-        || (complete_library(path).is_some()
-            && hash_file(path, false).is_ok_and(|(_, own)| own == named))
+/// The SHA-256 the run keeps for the input `label` of a plan, that is `path` and that the plan names by `named`; `None` when it is another file. `sha` is
+/// what `digest_for` answered. A plan made before 1.3 names a slim library by its own bytes. The site names a dataset of several files by its identity
+/// (`file info`): that name stays, as the samples and the annotations saved with the plan lean on it.
+pub(crate) fn kept_sha(path: &Path, label: &str, named: &str, sha: &str) -> Option<String> {
+    let slim = || {
+        complete_library(path).is_some()
+            && hash_file(path, false).is_ok_and(|(_, own)| own == named)
+    };
+    if named.is_empty() || named == sha || slim() {
+        return Some(sha.to_string());
+    }
+    is_identity(path, label, named).then(|| named.to_string())
+}
+
+/// Is `named` the identity of the sample `label` names in the dataset of several files at `path`? The members are not read again when `hash_file` has
+/// just read them.
+fn is_identity(path: &Path, label: &str, named: &str) -> bool {
+    let several = path.is_dir() || members(path).is_ok_and(|m| m.len() > 1);
+    let sample = || match split_sample(label).1 {
+        Some(id) => Some(id),
+        None => crate::sample_select::named(path).ok()?.first().map(|s| s.0),
+    };
+    several && sample().is_some_and(|id| identity(path, id).is_ok_and(|own| own == named))
+}
+
+/// The SHA-256 that names sample `sample` of the dataset at `path` in its index, in `file info` and in the site, from the fingerprints already taken or
+/// else one read of every member.
+pub(crate) fn identity(path: &Path, sample: u32) -> Result<String> {
+    let prints = match known_prints(path)? {
+        Some(p) => p,
+        None => mzlab_core::upload::impronte(&mut file_set(path)?)?,
+    };
+    Ok(mzlab_core::upload::set_sha256(&prints, sample))
 }
 
 /// The sample a plan input names: `NAME@ID` is the sample `ID` of the dataset `NAME`, a name without that ending is the first sample.

@@ -38,13 +38,20 @@ def strings(b: bytes, cap: int | None) -> list[str]:
 
 
 def experiments(ole: Ole, n: int) -> list[str]:
-    out = []
-    while (p := f"MethodSubtree/Method{n}/DeviceMethod0/Period0/Experiment{len(out)}/ExperimentHeader") in ole.streams:
+    out: list[str] = []
+    period = first = 0
+    while True:
+        p = f"MethodSubtree/Method{n}/DeviceMethod0/Period{period}/Experiment{len(out) - first}/ExperimentHeader"
+        if p not in ole.streams:
+            if len(out) == first:
+                break
+            period, first = period + 1, len(out)
+            continue
         d = ole.read(p)
         code = struct.unpack_from("<I", d, HEADER_CODE)[0] if len(d) >= HEADER_CODE + 4 else None
         prec = struct.unpack_from("<d", d, HEADER_PRECURSOR)[0] if len(d) >= HEADER_PRECURSOR + 8 else 0.0
         t = TYPES.get(code, f"code {code}")
-        out.append(f"{t} {prec:.2f}" if code == 11 and prec > 0 else t)
+        out.append((f"period {period + 1}: " if period else "") + (f"{t} {prec:.2f}" if code == 11 and prec > 0 else t))
     return out
 
 

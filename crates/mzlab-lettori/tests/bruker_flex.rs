@@ -191,7 +191,7 @@ fn acqu_alone_and_a_folder_without_a_spot() {
 
 #[test]
 fn the_folders_on_the_disk() {
-    use mzlab_lettori::folder::{flex_takes, is_flex, is_run};
+    use mzlab_lettori::folder::{flex_takes, holds_run, is_flex, is_run, lost_suffix};
     let root = std::env::temp_dir().join(format!("mzlab-flex-{}", std::process::id()));
     let mut all = sample("plate/mix", &plate());
     all.push(("nmr/1/fid".into(), vec![0; 8]));
@@ -211,6 +211,51 @@ fn the_folders_on_the_disk() {
         ("nothing", false),
     ] {
         assert_eq!(is_flex(&root.join(dir)), yes, "{dir}");
+        assert_eq!(is_run(&root.join(dir)), yes, "{dir}");
+    }
+    // the main file of a run makes its folder one, whatever the name; a folder that holds runs is looked through
+    for (n, yes) in [
+        ("lost/qc/analysis.baf", true),
+        ("lost/ch/DATA.MS", true),
+        ("lost/mh/AcqData/MSScan.bin", true),
+        ("lost/wa/_FUNC001.DAT", true),
+        ("lost/no/AcqData/other.bin", false),
+        ("lost/wrong/analysis.txt", false),
+    ] {
+        let p = root.join(n);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, b"x").unwrap();
+        let dir = root.join(n.split('/').take(2).collect::<Vec<_>>().join("/"));
+        assert_eq!((holds_run(&dir), is_run(&dir)), (yes, yes), "{n}");
+        let end = if n.contains("FUNC") { ".raw" } else { ".D" };
+        assert_eq!(lost_suffix(&dir), yes.then_some(end), "{n}");
+    }
+    assert!(!is_run(&root.join("lost")));
+    // the name of a run on a folder of runs: each run on its own, never one run mixed from their files (RAW-FOLDER-SET)
+    for (n, yes) in [
+        ("batch.raw/S1.raw/_FUNC001.DAT", true),
+        ("batch.raw/S2.raw/_FUNC005.DAT", true),
+        ("batch.D/S1.D/data.ms", true),
+        ("batch.D/S2.D/data.ms", true),
+        ("own.D/data.ms", false),
+        ("own.D/old1.D/data.ms", true),
+        ("own.D/old2.D/data.ms", true),
+        ("one.D/one.D/data.ms", true),
+        ("cdf.raw/S101.CDF", false),
+        ("cdf.raw/S102.CDF", false),
+    ] {
+        let p = root.join(n);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, b"x").unwrap();
+        assert!(!yes || is_run(p.parent().unwrap()), "{n}");
+    }
+    for (dir, yes) in [
+        ("batch.raw", false),
+        ("batch.D", false),
+        ("cdf.raw", false),
+        ("own.D", true),
+        ("one.D", true),
+    ] {
         assert_eq!(is_run(&root.join(dir)), yes, "{dir}");
     }
     assert!(flex_takes("mix/0_B1/1/1SRef/ACQUS") && !flex_takes("mix/0_B1/1/1SRef/pdata/1/1r"));

@@ -1,0 +1,58 @@
+//! The files that make their folder one run whatever its name: a run whose `.d` or `.raw` was lost when the folder was renamed or packed. One list for the entries of
+//! an archive (`zipread.rs`) and the folders on the disk (`folder.rs` of mzlab-lettori); the page has its own in `agilent-d.js` and `waters-raw.js`.
+
+/// The main file of a ChemStation or Bruker run. A MassHunter run is known by its `AcqData`, a Waters one by the data of any of its functions (`waters_data`).
+const RUN_FILES: [&str; 6] = [
+    "data.ms",
+    "msd1.ms",
+    "analysis.tdf",
+    "analysis.tsf",
+    "analysis.baf",
+    "analysis.yep",
+];
+
+/// The other files of a Bruker run that its readers take.
+const COMPANIONS: [&str; 7] = [
+    "analysis.tdf_bin",
+    "analysis.tdf-wal",
+    "analysis.tsf_bin",
+    "analysis.tsf-wal",
+    "calibrator.ami",
+    "calibration.sqlite",
+    "chromatography-data.sqlite",
+];
+
+/// How the names of the files of a Waters run start.
+const WATERS: [&str; 6] = [
+    "_func",
+    "_chro",
+    "_extern.inf",
+    "_header.txt",
+    "_inlet.inf",
+    "_history.inf",
+];
+
+/// `_FUNCnnn.DAT` of a MassLynx folder, whatever the function: a shared copy may have lost the first one.
+pub fn waters_data(name: &str) -> bool {
+    let l = name.to_ascii_lowercase();
+    let number = l.strip_prefix("_func").and_then(|n| n.strip_suffix(".dat"));
+    number.is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// The main file of a run, by its name in any case.
+pub fn main_file(name: &str) -> bool {
+    RUN_FILES.iter().any(|f| name.eq_ignore_ascii_case(f)) || waters_data(name)
+}
+
+/// Where in the path of a file (its `parts`, in lower case) the folder of its run is, when the name of the folder does not say it: the one that holds `AcqData`, or
+/// the one a file of a Bruker, Waters or ChemStation run lies in.
+pub fn run_folder(parts: &[&str]) -> Option<usize> {
+    let (file, dirs) = parts.split_last()?;
+    let of_a_run = RUN_FILES.contains(file)
+        || COMPANIONS.contains(file)
+        || WATERS.iter().any(|w| file.starts_with(w));
+    let holds = dirs.iter().position(|d| *d == "acqdata");
+    holds
+        .or(of_a_run.then_some(dirs.len()))
+        .and_then(|i| i.checked_sub(1))
+}

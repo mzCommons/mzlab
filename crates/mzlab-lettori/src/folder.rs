@@ -1,8 +1,9 @@
-//! Which folders on the disk are one run: a name that ends in `.d` (Agilent, Bruker) or `.raw` (Waters), or a Bruker flex sample, whose name says nothing
-//! (docs/agenti/bruker-flex.md). One rule for the CLI (also built for WASI) and the app; the page has no folders to read and its own rule in `agilent-d.js` (`BrukerFlex`).
+//! Which folders on the disk are one run: a name that ends in `.d` (Agilent, Bruker) or `.raw` (Waters), the main file of a run inside (`holds_run`), or a Bruker flex
+//! sample, whose name says nothing (docs/agenti/bruker-flex.md). One rule for the CLI (also built for WASI) and the app; the page has no folders to read and its own rule in `agilent-d.js` (`BrukerFlex`).
 #![cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 
 use mzlab_core::flexname::is_spot;
+use mzlab_core::runfolder::{main_file, waters_data};
 use std::path::{Path, PathBuf};
 
 /// The files of a flex spectrum that the reader takes; the others (`pdata`, methods) are results of the maker.
@@ -15,7 +16,67 @@ fn lower(p: &Path) -> String {
 
 /// Is `dir` one run and not a folder to look through?
 pub fn is_run(dir: &Path) -> bool {
-    dir.is_dir() && (maker_name(dir) || is_flex(dir))
+    dir.is_dir() && ((maker_name(dir) && !holds_runs(dir)) || holds_run(dir) || is_flex(dir))
+}
+
+/// The ends of a name that is a run of its own, a file or a folder.
+const RUN_ENDS: [&str; 7] = [".d", ".raw", ".cdf", ".mzml", ".mzxml", ".wiff", ".lcd"];
+
+fn named_as_run(p: &Path) -> bool {
+    let n = lower(p);
+    !n.starts_with('.') && RUN_ENDS.iter().any(|x| n.ends_with(x))
+}
+
+/// A folder of runs under the name of a run (`batch.raw/S1.raw` and `batch.raw/S2.raw`, or the netCDF files MassLynx exports, one for each function): read as one it
+/// would mix the files of its samples, or show the first and pass over the others.
+pub fn holds_runs(dir: &Path) -> bool {
+    let list = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    let runs = list.filter(|e| named_as_run(&e.path()));
+    runs.take(2).count() == 2 && !holds_run(dir)
+}
+
+/// The first two runs of a folder that is no run itself, looked for a few folders deep; `None` when the folder can be read as one dataset.
+pub fn runs_of(dir: &Path) -> Option<[PathBuf; 2]> {
+    fn look(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+        let list = std::fs::read_dir(dir).into_iter().flatten().flatten();
+        let mut list: Vec<PathBuf> = list.map(|e| e.path()).collect();
+        list.sort();
+        for p in list {
+            if out.len() == 2 {
+                return;
+            } else if named_as_run(&p) || (p.is_dir() && holds_run(&p)) {
+                out.push(p);
+            } else if p.is_dir() && depth > 0 && lower(&p) != "__macosx" {
+                look(&p, depth - 1, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    if dir.is_dir() && !is_run(dir) {
+        look(dir, 3, &mut out);
+    }
+    out.try_into().ok()
+}
+
+/// A folder with the main file of a run (`runfolder::main_file`, or the index of a MassHunter one): the run, whatever the name. A folder of runs holds none itself.
+pub fn holds_run(dir: &Path) -> bool {
+    let list = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    list.into_iter().any(|e| {
+        let (p, n) = (e.path(), e.file_name());
+        let n = n.to_string_lossy();
+        (main_file(&n) && p.is_file())
+            || (n.eq_ignore_ascii_case("acqdata") && file_in(&p, "msscan.bin").is_some())
+    })
+}
+
+/// What the name of the run in `dir` lost, as the page gives it back (`agBare` of `agilent-d.js`, `WatersRaw.locate`): the readers and the mzML take the name of a run from it.
+pub fn lost_suffix(dir: &Path) -> Option<&'static str> {
+    if maker_name(dir) || !holds_run(dir) {
+        return None;
+    }
+    let mut files = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    let waters = files.any(|e| waters_data(&e.file_name().to_string_lossy()));
+    Some(if waters { ".raw" } else { ".D" })
 }
 
 /// A folder of spots, one spot, or the folder of one spectrum.

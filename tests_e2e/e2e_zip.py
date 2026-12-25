@@ -2,7 +2,7 @@
 # A zip with an mzML, a .d folder and a text file gives the mzML row (the .d files reach the page, the text file does not); a zip with a complete .D run gives one row for the run; a zip of text files only gives the notice
 # «holds no mass-spectrometry file»; afterwards no conv/gz~*.zip is left in the browser storage. Synthetic files only (mzml_grande.py).
 # Needs the built site: python3 tools/prepara_sito.py
-# covers: mzlab/web/zip-open, mzlab/web/zip-worker, mzlab/web/shell.js, crates/mzlab-zip-wasm, crates/mzlab-core/src/zipread
+# covers: mzlab/web/zip-open, mzlab/web/zip-worker, mzlab/web/shell.js, crates/mzlab-pack-wasm, crates/mzlab-core/src/zipread
 import os, shutil, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mzml_grande   # before lib: lib puts tools/ first on the path, where a script of the same name lives
 from lib import *

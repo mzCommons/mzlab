@@ -178,7 +178,11 @@ try:
             cell.wait_for(state="visible")
             assert pg.locator("#lib-avail-list [data-one]").count() == 0
             pol = cell.locator("xpath=..").locator("td").nth(3); assert pol.inner_text().startswith("ESI+"), pol.inner_text()
-            as_ei("gc_ei"); pg.evaluate("LIB.open(); 0")
+            # the catalogue comes after the list of the packages: its words are in the rows all the same (LIB-LIST-BEFORE-CATALOG)
+            as_ei("gc_ei"); plan["catalogo.json"] = lambda n: "hold"; pg.evaluate("LIB.open(); 0")
+            pg.evaluate("LIB.call('list').then(() => 0)"); frames(pg, 10)
+            assert pol.inner_text().startswith("ESI+"), pol.inner_text()
+            plan.clear(); srv.release()
             pg.wait_for_function("[...document.querySelectorAll('#lib-list tr')].some(r => r.cells[3].innerText === 'EI')", timeout=20000)      # electron ionisation has no ESI polarity
             as_ei(None); pg.evaluate("LIB.open(); 0")
             try:

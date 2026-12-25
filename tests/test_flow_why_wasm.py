@@ -43,8 +43,8 @@ def built(tmp_path_factory):
     return root, idx, folder
 
 
-def wasm(root, idx, request):
-    return run("node", str(ROOT / "tests/flow_why_node.js"), str(root / "pkg"), str(root / "series/series.mzfeat"), str(root / "samples.json"), json.dumps(request), *idx).stdout
+def wasm(root, idx, request, dets=()):
+    return run("node", str(ROOT / "tests/flow_why_node.js"), str(root / "pkg"), str(root / "series/series.mzfeat"), str(root / "samples.json"), json.dumps(request), *idx, "--", *dets).stdout
 
 
 def test_an_ion_with_no_signal_is_the_same_text_from_the_wasm_and_the_cli(built):
@@ -64,3 +64,18 @@ def test_a_table_row_is_found_by_the_wasm_and_the_cli_alike(built):
     out = cli("flow", "missing", str(folder), "--mz", repr(mz), "--samples", str(root / "samples.json"), "--json").stdout
     assert out.strip() == got
     assert json.loads(got)["row"] is not None
+
+
+def test_the_detections_of_the_files_decide_alike_in_the_wasm_and_the_cli(built):
+    """The isotope of row 1 is weak: only the detections say the floor they ran with."""
+    root, idx, folder = built
+    dets = []
+    for f in idx:
+        dets.append(str(folder / (Path(f).stem + ".mzfeatf")))
+        Path(dets[-1]).write_bytes((root / "series" / (Path(f).name + ".mzfeatf")).read_bytes())
+    row = json.loads(cli("table", "row", str(folder / "series.mzfeat"), "--id", "1", "--samples", str(root / "samples.json")).stdout)
+    mz = row["mz"] + 1.00336
+    got = wasm(root, idx, {"mz": mz}, dets)
+    out = cli("flow", "missing", str(folder), "--mz", repr(mz), "--samples", str(root / "samples.json"), "--json").stdout
+    assert out.strip() == got
+    assert json.loads(got)["case"] == "below_floor" and json.loads(wasm(root, idx, {"mz": mz}))["case"] == "undecided"

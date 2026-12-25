@@ -119,6 +119,50 @@ fn a_library_without_its_index_is_the_complete_library_to_a_plan() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// The site names a run folder by its identity (`file info`), the CLI by the list of its members: a plan of either runs, and the name it has stays.
+#[test]
+fn a_run_folder_is_known_by_its_identity_and_by_its_list() {
+    let d = files("identity", 0);
+    let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/data/bruker_sweep/moving.d");
+    let run = d.join("run.d");
+    std::fs::create_dir_all(&run).unwrap();
+    for e in std::fs::read_dir(from).unwrap().flatten() {
+        std::fs::copy(e.path(), run.join(e.file_name())).unwrap();
+    }
+    let info = crate::execute(&[
+        "file".into(),
+        "info".into(),
+        run.display().to_string(),
+        "--json".into(),
+    ]);
+    let list = crate::flow_set::digest_for(&run, false).unwrap().1;
+    let own = crate::flow_set::identity(&run, 0).unwrap();
+    let info = String::from_utf8(info.stdout).unwrap();
+    assert!(info.contains(&own));
+    assert_ne!(own, list);
+    let filled = |name: &str, named: &str| {
+        let mut p = plan(&[name]);
+        p.inputs[0].sha256 = named.into();
+        fill_inputs(&mut p, |_| run.clone()).map(|()| p.inputs[0].sha256.clone())
+    };
+    assert_eq!(filled("run.d", &own).unwrap(), own);
+    assert_eq!(filled("run.d@0", &own).unwrap(), own);
+    assert_eq!(filled("run.d", &list).unwrap(), list);
+    assert_eq!(filled("run.d", "").unwrap(), list);
+    // another sample, another folder
+    let other = crate::flow_set::identity(&run, 1).unwrap();
+    for (name, named) in [
+        ("run.d", other),
+        ("run.d@1", own),
+        ("run.d", "0".repeat(64)),
+    ] {
+        let e = filled(name, &named).unwrap_err();
+        assert_eq!(e.key, "err.flow.input.sha");
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 fn one_step(names: &[&str], step: &str) -> Plan {
     let mut p = plan(names);
     p.steps = vec![mzlab_core::flow::Instance {

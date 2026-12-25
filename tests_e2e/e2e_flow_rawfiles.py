@@ -62,7 +62,7 @@ try:
             """The panel drawn again (a file that ends loading, a late module) and the side panel of Data asking its own file tab: neither closes nor stops the view being read."""
             pg.click("button[aria-label='Explore MSn_synth_t01.mzML']"); assert pg.locator(".fl-rf-body").count() == 0
             pg.evaluate("""() => { const real = window.fetch; let free; window.__free = () => { window.fetch = real; free(); }; const gate = new Promise(ok => { free = ok; });
-              window.fetch = async (u, o) => { if (String(u).includes('api/fileinfo') && !window.__asked) { window.__asked = 1; await gate; } return real(u, o); }; FILEIDX.forget(); }""")
+              window.fetch = async (u, o) => { if (String(u).includes('api/fileinfo') && !window.__asked) { window.__asked = 1; await gate; } return real(u, o); }; FILEMEM.forget(); }""")
             pg.click("button[aria-label='Explore MSn_synth_t01.mzML']"); wait_for_js(pg, "window.__asked === 1")
             pg.evaluate("() => { const o = document.createElement('div'); void BANCO.fileView(o, 0, 'lst'); document.querySelector('.flx-list').__flow.refresh(null); window.__free(); }")
             wait_for_js(pg, "document.querySelectorAll('.fl-rf-body').length === 1 && document.querySelector('.fl-rf-body .fi-kv')", 30000)

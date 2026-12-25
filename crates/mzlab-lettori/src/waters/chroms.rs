@@ -1,5 +1,5 @@
 //! The chromatograms of a folder: the TIC of all the functions (the TICs of the index, merged in the order of time), one SRM (or SIC) per channel of each SIR/MRM function, the TIC of
-//! the lock mass function, and the analog traces of the LC (`analog.rs`).
+//! the lock mass function, the place of the stage in an imaging run, and the analog traces of the LC (`analog.rs`).
 
 use super::idx;
 use super::mrm;
@@ -148,6 +148,35 @@ fn tic(
     })
 }
 
+/// Where the stage was at each scan of an imaging run (DESI): the columns `Aim X Position` and `Aim Y Position` of the `.STS`, in mm, as two traces of the function.
+/// Every `.STS` has the columns; one that is 0 in both says there is no stage.
+fn stage(f: &Fun) -> Vec<Chromatogram> {
+    let along = |name: &str| {
+        let at = |(k, r): (usize, &idx::Row)| {
+            let v = f.sts.as_ref()?.value(name, k)?;
+            v.is_finite().then(|| (f64::from(r.rt), v))
+        };
+        let (time, intensity) = f.righe.iter().enumerate().filter_map(at).unzip();
+        Chromatogram {
+            index: 0,
+            id: format!("{name} function={}", f.f.indice),
+            kind: ChromKind::Analog,
+            q1: None,
+            q3: None,
+            unit: "mm".into(),
+            time,
+            intensity,
+        }
+    };
+    let xy = vec![along("Aim X Position"), along("Aim Y Position")];
+    let moved = xy.iter().any(|t| t.intensity.iter().any(|v| *v != 0.0));
+    if moved {
+        xy
+    } else {
+        Vec::new()
+    }
+}
+
 pub(super) fn all_of_them(l: &mut WatersReader) -> Result<Vec<Chromatogram>> {
     let mut out: Vec<Chromatogram> = Vec::new();
     out.extend(tic(
@@ -186,6 +215,9 @@ pub(super) fn all_of_them(l: &mut WatersReader) -> Result<Vec<Chromatogram>> {
                 l.warnings.push(("meta.notDecoded".into(), a));
             }
         }
+    }
+    for f in l.funs.iter().filter(|f| !f.f.optical()) {
+        out.extend(stage(f));
     }
     // before the bands of `_CHROMS.INF`: the first UV trace of a file is its total one
     if let Some(i) = super::uv::detector(&l.funs) {

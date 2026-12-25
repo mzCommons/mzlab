@@ -1,10 +1,18 @@
 """A Bruker timsTOF `.d` folder (synthetic DDA-PASEF, written by the Rust test helper `common_sqlite::pasef`, committed in tests_e2e/fixtures/bruker_pasef; external_parity_bruker.rs keeps it from drifting) loaded with «Load a folder»: agilent-d.js makes
 it a native sample, its members are copied into OPFS as they are and the engine reads them through the module `bruker` (lettore-esterno.js), with no mzML in OPFS; only the module `bruker` is downloaded and
 nothing misses the engine. Needs the site and the modules: tools/prepara_sito.py."""
-import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import os, shutil, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
-TOP = str(ROOT / "tests_e2e" / "fixtures" / "bruker_pasef")
+TOP = "/tmp/wd_bruker_src"
+shutil.rmtree(TOP, ignore_errors=True)
+shutil.copytree(ROOT / "tests_e2e" / "fixtures" / "bruker_pasef", TOP)
+# the LC program of the run (invented), in its method folder as HyStar leaves it
+item = "<GradientItem><Time>{}</Time><Flow>0.3</Flow><Mix>{}</Mix></GradientItem>"
+lc = "<Gradient>" + item.format(0, 0.05) + item.format(600, 0.4) + "</Gradient><OvenTemperature>45</OvenTemperature>"
+os.makedirs(TOP + "/x.d/7.m")
+with open(TOP + "/x.d/7.m/hystar.method", "w", encoding="utf-8") as f:
+    f.write("<root><ModuleMethodData>" + lc.replace("<", "&lt;").replace(">", "&gt;") + "</ModuleMethodData></root>")
 WALK = """async () => { const out = {}; const walk = async (h, p) => { for await (const [n, c] of h.entries()) { if (c.kind === 'file') out[p + n] = (await c.getFile()).size; else await walk(c, p + n + '/'); } };
   await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'), ''); return out; }"""
 r = Run(port=8849, wd="/tmp/wd_bruker")
@@ -27,6 +35,12 @@ try:
             tic = pg.evaluate("(async () => (await (await fetch('api/chrom?k=0&level=1')).json()))()")
             assert tic.get("y") and len(tic["y"]) == len(tic["rt"]) >= 1 and max(tic["y"]) > 0, list(tic)
         step("it is a native sample with a TIC", native)
+        def program():
+            got = pg.evaluate("(async () => (await (await fetch('api/filemethod?k=0')).json()).lc)()")
+            assert got, "no LC program"
+            assert [(g["t_min"], g["B_pct"], g["shown"]["flow"]) for g in got["gradient"]] == [(0, 5, "0.0003"), (10, 40, "0.0003")], got["gradient"]
+            assert got["oven_C"] == 45 and got["sources"]["gradient"]["at"].startswith("7.m/hystar.method"), got
+        step("the gradient of HyStar is in the method of the file", program)
         def no_mzml():
             o = pg.evaluate(WALK)
             print("   OPFS:", sum(o.values()), "B in", len(o), "files")

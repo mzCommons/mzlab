@@ -40,6 +40,8 @@ for nm, flag in (("npa", True), ("npb", False)):   # two folders of one mzML eac
 PEAK = bytearray((Path(__file__).resolve().parents[1] / "crates/mzlab-lettori/tests/data/mzpeak/synth_chunked.mzpeak").read_bytes())
 (tmp / "pk" / "k.mzpeak").write_bytes(bytes(PEAK)); PEAK[17547] = 31; (tmp / "pkbad" / "k.mzpeak").write_bytes(bytes(PEAK))
 (tmp / "cdf").mkdir(); CTIC = cdf_file(tmp / "cdf" / "c.cdf")
+for d, src in (("xmlraw", "xml/x.mzXML"), ("cdfraw", "cdf/c.cdf"), ("mzmlraw", "npb/np.mzML")):   # the same three under the name of a maker's file
+    (tmp / d).mkdir(); shutil.copy(tmp / src, tmp / d / "w.raw")
 
 PORT = lib.free_port()
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -228,6 +230,20 @@ try:
             assert r["miss"] == 0, r["miss"]
             ks = [k for k in r["sp"] if isinstance(r["sp"][k], list) and len(r["sp"][k]) > 5]; assert ks and all(len(r["sp"][k]) == 30 for k in ks), list(r["sp"])
         step("an ANDI-MS .cdf opens in the Data view (through the «aperti» module) with its TIC and a spectrum", cdf_opens)
+        def wrong_names():
+            for d, right in (("xmlraw", "xml"), ("cdfraw", "cdf"), ("mzmlraw", "npb")):
+                r, t = one(d), one(right)
+                assert r["files"] == ["w.mzML"] and r["miss"] == 0, (d, r["files"], r["miss"])
+                assert r["tic"]["y"] == t["tic"]["y"] and r["sp"] == t["sp"], d
+            pg = page(b, ""); pg.set_input_files("#pick", str(tmp / "xmlraw" / "w.raw"))
+            wait_for_js(pg, "() => /w\\.raw opened as w\\.mzXML/.test(document.body.innerText)", timeout=60000)
+            pg.context.close(); pg = page(b, "")      # an mzML given again under its wrong name is the row it already has
+            for n in (1, 2):
+                pg.set_input_files("#pick", str(tmp / "mzmlraw" / "w.raw"))
+                wait_for_js(pg, "() => ST.files.length && UPBUSY === 0 && !OPENNOW.busy()" if n == 1 else "() => /already loaded/.test(document.querySelector('#cartinfo').textContent)", timeout=60000)
+            assert pg.evaluate("ST.files.map(x => x.name)") == ["w.mzML"], pg.evaluate("ST.files.map(x => x.name)")
+            pg.context.close()
+        step("an mzXML, a CDF and an mzML called .raw open as what they are, and the notice says so", wrong_names)
         def open_formats_as_they_are():
             data = ROOT / "crates" / "mzlab-lettori" / "tests" / "data" / "mzpeak"
             # read through the module with no mzML in between; the mzPeak with UV spectra alone is converted, so its spectrum of the detector stays
@@ -243,7 +259,7 @@ try:
         def given_again():
             data = ROOT / "crates" / "mzlab-lettori" / "tests" / "data" / "mzpeak"
             names = "ST.files.map(x => x.name)"; calm = "UPBUSY === 0 && !OPENNOW.busy()"
-            for pick, path, native in (("#pick", tmp / "xml" / "x.mzXML", True), ("#pick", tmp / "cdf" / "c.cdf", True), ("#pick", data / "synth_uv.mzpeak", False), ("#pickdir", top, True)):
+            for pick, path, native in (("#pick", tmp / "xml" / "x.mzXML", True), ("#pick", tmp / "xmlraw" / "w.raw", True), ("#pick", tmp / "cdf" / "c.cdf", True), ("#pick", data / "synth_uv.mzpeak", False), ("#pickdir", top, True)):
                 pg = page(b, ""); pg.set_input_files(pick, str(path))
                 pg.wait_for_function(f"ST.files.length === 1 && E.files.length >= 1 && {calm}", timeout=120000)
                 first = pg.evaluate(names)

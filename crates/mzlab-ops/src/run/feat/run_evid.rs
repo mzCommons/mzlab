@@ -273,12 +273,7 @@ fn parent_series(
 ) -> Vec<f64> {
     parent
         .and_then(|p| parent_near(aligned, p, t0))
-        .map(|row| {
-            treated
-                .iter()
-                .map(|&k| aligned.area[row * aligned.n_files + k])
-                .collect()
-        })
+        .map(|row| treated.iter().map(|&k| aligned.point(row, k)).collect())
         .unwrap_or_else(|| vec![1.0; treated.len()])
 }
 

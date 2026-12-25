@@ -44,8 +44,8 @@ LANES = {
             "build -p mzlab-feat-table-wasm --example table",
         ],
         [
-            "build -p mzlab-feat-slots-wasm --example slots",
-            "build -p mzlab-feat-slots-wasm --example kinetics",
+            "build -p mzlab-feat-table-wasm --example slots",
+            "build -p mzlab-feat-table-wasm --example kinetics",
         ],
         # mzidx and the library examples share one mzlab-core
         [
@@ -58,20 +58,19 @@ LANES = {
     ],
     "wasm-a": [
         # the engine and the small route modules (one mzlab-core)
-        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-ticfondo-wasm", "mzlab-mobility-wasm", "mzlab-dad-wasm", "mzlab-isofit-wasm", "mzlab-raw-wasm",
-              "mzlab-filemethod-wasm", "mzlab-figure-wasm", "mzlab-ms2annot-wasm", "mzlab-querychk-wasm",
-              "mzlab-search-wasm", "mzlab-specdeconv-wasm", "mzlab-pack-wasm"),
+        _wasm("mzlab-wasm", "mzlab-rotte-wasm", "mzlab-raw-wasm",
+              "mzlab-filemethod-wasm", "mzlab-spectrum-wasm",
+              "mzlab-search-wasm", "mzlab-pack-wasm"),
         # mzFinder: the default module and the modules on the same mzlab-feat variants
-        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowplan-wasm", "mzlab-flowplan-wasm --features tp", "mzlab-feat-slots-wasm",
-              "mzlab-feat-import-wasm", *_finder("interp", "flow_tab", "finder_edge")),
+        _wasm("mzlab-feat-wasm", "mzlab-feat-wasm --features untargeted", "mzlab-llm-wasm", "mzlab-feat-table-wasm", "mzlab-flowcal-wasm", "mzlab-flowplan-wasm",
+              *_finder("interp", "flow_tab", "finder_edge")),
         # the modules on mzlab-core with every isotope, the MSn graph, then variants no other lane has: the cascade figure, the libraries (mzlab-core without features)
-        _wasm("mzlab-mol-wasm", "mzlab-msngrafo-wasm", "mzlab-cascadefig-wasm", "mzlab-lib-wasm"),
-        # Attributio and the regulatory lists, then the package module (a variant no other lane has)
-        _wasm("mzlab-normative-wasm", "mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula"),
-              "mzlab-zip-wasm"),
+        _wasm("mzlab-mol-wasm", "mzlab-msngrafo-wasm", "mzlab-figure-wasm", "mzlab-lib-wasm"),
+        # Attributio and the regulatory lists
+        _wasm("mzlab-attributio-wasm --features rev", "mzlab-attributio-wasm --features all", *_finder("detect", "flow_formula")),
     ],
     # the reader families: six variants of mzlab-core (one per vendor feature, shared by the open formats and Bruker, and by Agilent, Waters and Shimadzu), two per lane
-    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida"), ("agilent", "waters", "shimadzu", "wiffwrite"), ("sciex", "thermo"))],
+    "wasm-b": [[f"build --target {WASM} {BASE} {f}" for f in fs] for fs in (("aperti", "zstd", "bruker", "valida"), ("agilent", "waters", "shimadzu"), ("sciex", "thermo"))],
 }
 # a native build asked for without features -> the same program as a lane builds it (the default features of mzlab-lettori are `tutte`; thermo_synthetic only writes a .raw)
 SAME = {

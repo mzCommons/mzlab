@@ -1,5 +1,6 @@
 """Draw, the keyboard clipboard with real keys in every engine: Ctrl+C then Ctrl+V doubles the structure, Ctrl+X takes it out and Ctrl+V brings it back, and the internal
 clipboard (right click, Paste) has it too. A SMILES or an InChI copied from a text box is drawn by Ctrl+V on the canvas. Firefox refuses the custom types Ketcher copies: nothing was copied, and a cut lost the structure (disegno-appunti.js plainItems).
+A Ctrl+V pressed while the system clipboard is still writing the copy pastes that copy.
 Run from the repo root: python3 tests_e2e/e2e_disegno_taglia_incolla.py"""
 # covers: mzlab/web/disegno-appunti.js, mzlab/web/disegno-cerca.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,6 +14,8 @@ try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 900})
         if BROWSER == "chromium": pg.context.grant_permissions(["clipboard-read", "clipboard-write"])      # headless Chromium refuses the clipboard without a prompt
+        # `slowClip` ms before the system clipboard takes a copy, as on a busy computer
+        pg.add_init_script("if (window.Clipboard && Clipboard.prototype.write) { const write = Clipboard.prototype.write; Clipboard.prototype.write = function (items) { return window.slowClip ? new Promise(r => setTimeout(r, window.slowClip)).then(() => write.call(this, items)) : write.call(this, items); }; }")
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
         pg.evaluate(f"{W}.ketcher.addFragment('CCO')"); wait_for_js(pg, f"{ATOMS} === 3")
@@ -37,6 +40,13 @@ try:
             # the counts line of the molfile on the system clipboard; WebKit lets only a user action read it
             take(MOD + "+c", 4, f"{SEL} === 0" if BROWSER == "webkit" else f"{W}.navigator.clipboard.readText().then(t => /\\n +4 +2 /.test(t))"); drop(8, -150)
         step("Ctrl+C puts a molfile on the clipboard, Ctrl+V adds the copy", copy)
+        def busy():
+            pg.evaluate(f"{W}.ketcher.editor.clear()"); wait_for_js(pg, f"{ATOMS} === 0")
+            pg.evaluate(f"{W}.ketcher.addFragment('CCCCC')"); wait_for_js(pg, f"{ATOMS} === 5")
+            pg.evaluate(f"{W}.slowClip = 800")          # the clipboard still holds the 4 atoms copied above
+            try: take(MOD + "+x", 5, f"{W}.__tpAppunti.has() && {ATOMS} === 0"); drop(5, 150)
+            finally: pg.evaluate(f"{W}.slowClip = 0")
+        if BROWSER == "chromium": step("Ctrl+V pressed before the system clipboard has the cut brings that cut back", busy)      # WebKit refuses a write made later than the key
         def types():
             # in Firefox the molfile is there at once and the other types a moment later, when they have been read: a loaded machine takes longer than the steps above
             try: wait_for_js(pg, f"Object.keys({W}.__tpAppunti.types()).some(k => k.includes('ket'))", timeout=10000)

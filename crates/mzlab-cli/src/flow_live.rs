@@ -476,10 +476,9 @@ fn ready_plan(text: &[u8], dir: &Path, known: &[FileInput], reg: &[Step]) -> Res
         };
         let (bytes, sha) = dig.map_err(|e| e.with("input", &f.name))?;
         let path = path.as_deref().unwrap_or(dir);
-        if !crate::flow_set::is_named(path, &f.sha256, &sha) {
-            return Err(Error::new("err.flow.input.sha").with("input", &f.name));
-        }
-        (f.sha256, f.bytes) = (sha, Some(bytes));
+        f.sha256 = crate::flow_set::kept_sha(path, &f.name, &f.sha256, &sha)
+            .ok_or_else(|| Error::new("err.flow.input.sha").with("input", &f.name))?;
+        f.bytes = Some(bytes);
     }
     let check = |problems: Vec<mzlab_core::flow::Problem>| {
         let list: Vec<String> = problems.iter().map(crate::flow_run::problem_text).collect();

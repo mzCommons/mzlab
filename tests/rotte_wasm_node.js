@@ -7,18 +7,14 @@ const wasm = require(path.join(process.argv[2], "mzlab_wasm.js"));
 const { Engine } = wasm;
 // the statistics, samples and Flow command routes live in the lazy module `rotte` (crates/mzlab-rotte-wasm), built into the same folder; loaded on first use
 let rotteMod; const rotte = () => rotteMod || (rotteMod = require(path.join(process.argv[2], "mzlab_rotte_wasm.js")));
-// api/tic_background lives in the lazy module `ticfondo` (crates/mzlab-ticfondo-wasm), which opens the index itself
-let ticMod; const tic = () => ticMod || (ticMod = require(path.join(process.argv[2], "mzlab_ticfondo_wasm.js")));
-// api/mobility lives in the lazy module `mobility` (crates/mzlab-mobility-wasm), which opens the index and the mzML itself
-let mobMod; const mob = () => mobMod || (mobMod = require(path.join(process.argv[2], "mzlab_mobility_wasm.js")));
-// the reads of a raw file (api/rawinfo, api/rawxic, ... api/specions) live in the lazy module `raw` (crates/mzlab-raw-wasm), which opens the index itself: rust-raw.js sends each route
+// the reads of a raw file (api/rawinfo, api/rawxic, ... api/specions, api/tic_background, api/mobility) live in the lazy module `raw` (crates/mzlab-raw-wasm), which opens the index itself: rust-raw.js sends each route
 // to its function, so does this runner
 let rawMod; const raw = () => rawMod || (rawMod = require(path.join(process.argv[2], "mzlab_raw_wasm.js")));
 const RAW = { "/api/rawinfo": "raw_info", "/api/rawxic": "raw_xic", "/api/xicions": "xic_ions", "/api/mdf": "mdf_trace", "/api/rawscan": "raw_scan", "/api/rawms2": "raw_ms2", "/api/rawiso": "raw_isotopes",
   "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions" };
 // the routes that read a short text (search/1, mz-match/1, cmd-fuzzy/1, reflist/1) live in the lazy module `search` (crates/mzlab-search-wasm)
 let searchMod; const search = () => searchMod || (searchMod = require(path.join(process.argv[2], "mzlab_search_wasm.js")));
-let figMod; const cascadefig = () => figMod || (figMod = require(path.join(process.argv[2], "mzlab_cascadefig_wasm.js")));   // the cascade figure (crates/mzlab-cascadefig-wasm)
+let figMod; const cascadefig = () => figMod || (figMod = require(path.join(process.argv[2], "mzlab_figure_wasm.js")));   // the cascade figure (crates/mzlab-figure-wasm)
 let estMod; const estimate = () => estMod || (estMod = require(path.join(process.argv[2], "mzlab_filemethod_wasm.js")));   // estimate/1 of several files (crates/mzlab-filemethod-wasm)
 let slotPol = 0;
 // as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `raw`; "" = a channel with no scans
@@ -49,8 +45,8 @@ const run = s => {
     case "mzmlroute": return { s: e.mzml_route(s.slot, s.path, s.query || "", rdMzml) };
     case "scanbin": return { b: Buffer.from(e.scanbin(s.slot, s.query || "", rdMzml)).toString("hex") };
     case "specexact": return { s: e.spectrum_exact(s.slot, s.query || "", rdMzml) };
-    case "ticbg": return { s: tic().tic_background(idx.length, rdIdx, 0, idx.length, s.blank >= 0 ? rdIdx : null, 0, s.query || "") };   // every slot holds the same index
-    case "mobility": return { s: mob().mobility(idx.length, rdIdx, slotPol, rdMzml, false, s.query || "") };
+    case "ticbg": return { s: raw().tic_background(idx.length, rdIdx, 0, idx.length, s.blank >= 0 ? rdIdx : null, 0, s.query || "") };   // every slot holds the same index
+    case "mobility": return { s: raw().mobility(idx.length, rdIdx, slotPol, rdMzml, false, s.query || "") };
     case "map": return { s: e.map_route(s.path, s.items, s.query || "") };
     case "origin": return { s: e.origin(s.items, s.k, s.query || "") };
     case "qaqc": return { s: e.qaqc_ion(s.query) };

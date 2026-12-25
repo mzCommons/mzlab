@@ -226,7 +226,7 @@ def _r_spectra(app, q):    # single scans i0..i1 (at most 60), for scan-by-scan 
 
 
 @_get("/api/scanbin", fail=(ValueError, KeyError))
-def _r_scanbin(app, q):    # the same scans as /api/spectra, as a binary block (no JSON, no decimals): see App.scanbin
+def _r_scanbin(app, q):    # the same scans as /api/spectra, as a binary block (no JSON): see App.scanbin
     pr = q.get("prec", q.get("precursor"))
     body = app.scanbin(int(q["k"]), int(q["i0"]), int(q["i1"]), int(q.get("level", 1)), float(pr) if pr not in (None, "") else None,
                        q.get("filt") or q.get("filter") or None, q.get("hr") != "0", _MERGE.get(q.get("merge")))

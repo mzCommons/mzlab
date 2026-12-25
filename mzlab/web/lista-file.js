@@ -34,8 +34,10 @@ const fileViewNow = fn => { const had = E.files.filter(f => f.vis); HIDDEN.keep(
 const fileViewDo = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => fileViewNow(fn));   // the panels follow the ticks in the same undo step; two files of a never-overlaid type (MS2) are never ticked together
 /** The boxes of the list: a ticked file is never left with an empty page. When no panel is open (all closed by hand, or gone with the file just unticked) the starting layout opens, in the same undo step. @param {() => void} fn */
 const fileTicks = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => { fileViewNow(fn); if (E.panels.length || !E.files.some(f => f.vis && !f.gone)) return; ensureLayout(); E.panels.forEach(q => { /** @type {any} */ (q)._fill = true; }); });
+/** These entries and the other parts of their files: a file with MS1 and MS2 is shown or hidden whole. @param {any[]} fs @returns {any[]} */
+const withParts = fs => { const names = new Set(fs.map(f => fileBase(f.file))); return E.files.filter(f => names.has(fileBase(f.file))); };
 const setVisOf = (/** @type {any[]} */ fs, /** @type {boolean} */ on) => {
-  fileTicks(() => fs.forEach(f => sibsOf(f).forEach(g => { g.vis = on; })));
+  fileTicks(() => withParts(fs).forEach(g => { g.vis = on; }));
   if (!on) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
   renderFileList.now(); renderNav(); redrawAll(); uiSave();
 };
@@ -98,8 +100,8 @@ function fileRemoval(/** @type {any} */ f) {
   };
   let panels = /** @type {ReturnType<typeof filePanelUndo> | null} */ (null), held = () => {};
   // quiet: one of a batch (removeAllFiles) whose last step repaints; every repaint draws the whole list, so one per file made a batch quadratic
-  const take = (quiet = false, batch = /** @type {{panels?:ReturnType<typeof filePanelUndo>}} */ ({})) => {
-    panels = batch.panels ??= filePanelUndo();
+  const take = (quiet = false, batch = /** @type {{panels?:ReturnType<typeof filePanelUndo>, open?:ReturnType<typeof HIDDEN.snap>}} */ ({})) => {
+    panels = batch.panels ??= filePanelUndo(); const open = batch.open ??= HIDDEN.snap();
     held(); held = undoHeld(src(f));
     f.gone = true; f.out = me; f.vis = false; if (window.MAPPA) MAPPA.dropFile(f.k);
     CONVROWS.dropEnded(src(f)); syncRow(quiet);
@@ -108,7 +110,7 @@ function fileRemoval(/** @type {any} */ f) {
     // a panel left with no file of its tab closes (the undo opens it again)
     cleanupOrphanPanels();
     panels.removed();
-    if (!quiet) panels.refill();
+    if (!quiet) { HIDDEN.wait(open); panels.refill(); }
     if (!quiet) show();
   };
   const back = (quiet = false) => {
@@ -139,7 +141,7 @@ function reindexAfterFree() {
     if (files.length === E.files.length && files.every((/** @type {any} */ g, /** @type {number} */ k) => g.k === k)) return;
     files.forEach((/** @type {any} */ g, /** @type {number} */ k) => { g.k = k; });
     S.sess = sess; E.files = files; E.key = JSON.stringify(sess.map((/** @type {any} */ s) => s.file));
-    FILEIDX.forget(); FILEIDX.follow(oldNames, files);
+    FILEMEM.forget(); FILEIDX.follow(oldNames, files); HIDDEN.freed(new Set(oldNames.filter((/** @type {string} */ n) => !files.some((/** @type {any} */ g) => g.file === n))));
     paintFiles(); renderFileList.now(); renderNav();
     // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
     toolbar(); E.panels.forEach(ctl); redrawAll(); uiSave();
@@ -301,7 +303,7 @@ function pickTrace(/** @type {Pannello} */ p, /** @type {number} */ x, /** @type
 function activeFile(k) {
   const f = E.files[k]; if (!f) return;
   const was = E.cur; if (was !== k) E.panels.forEach(q => { if (q.ints && q.ints.length && !ESP.mrm(q)) q._carry = { from: was, to: k }; });      // the integrations follow to the new file (INTBASE.carry)
-  const alone = E.browse; if (alone) tabFiles(f.kind).forEach(g => { g.vis = false; });
+  const alone = E.browse; if (alone) withParts(tabFiles(f.kind)).forEach(g => { g.vis = false; });
   sibsOf(f).forEach(g => { g.vis = true; }); STATO.file(f.k, "file"); syncWork();
   followSpectra(f);
   if (f.kind !== E.tab) setTab(f.kind, false, "file");
@@ -387,7 +389,7 @@ function firstOpenK(/** @type {any[]} */ session) {
   return i < 0 ? 0 : i;
 }
 // a DDA file is named after the file only: its engine label ends with «· Full Scan»
-const noExt = (/** @type {string} */ s) => String(s).replace(/\.(mzml|mzxml|wiff2?|raw|d|dam|cdf)(?= · |$)/i, "");
+const noExt = (/** @type {string} */ s) => String(s).replace(new RegExp(`\\.(${RUN_EXT})(\\.gz)?(?= · |$)`, "i"), "");
 // labels without extension and unique: the later twins get « (2)»…
 const uniqueLabels = (/** @type {{ label: string }[]} */ fs) => { const n = /** @type {Record<string, number>} */ ({}); fs.forEach(f => { n[f.label] = (n[f.label] || 0) + 1; if (n[f.label] > 1) f.label += " (" + n[f.label] + ")"; }); };
 const noFullScan = (/** @type {string} */ label, /** @type {any} */ dda) => dda ? String(label).replace(/ · Full Scan(?=[+−-]?$)/, "") : label;
@@ -466,7 +468,7 @@ function lossChip(/** @type {string} */ file) {
   const lr = /** @type {any} */ (window).MZLAB_LR, n = lr?.missing?.get(file) || 0;
   if (!n && !lr?.broken?.(file)) return "";
   const row = lr.files.get(file) || {}, read = row.n_spectra || row.scans || 0, note = lr.noteKey(file), fix = (/** @type {number} */ x) => I18N.fix(x, 0);
-  const txt = note === "conv.row.checksum" ? I18N.t("files.row.damaged") : note || !read ? I18N.t("files.row.partial") : I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(read * 1000 / (read + n)) / 10, 1) });
+  const txt = note === "conv.row.checksum" ? I18N.t("files.row.damaged") : note === "conv.row.textCopy" ? I18N.t("files.row.repaired") : note || !read ? I18N.t("files.row.partial") : I18N.t("conv.row.readpct", { percent: I18N.fix(Math.round(read * 1000 / (read + n)) / 10, 1) });
   const tip = EH(I18N.t(note || "conv.row.missing", { read: fix(read), declared: fix(read + n), n: fix(n) }) + (note ? "" : "\n" + I18N.t("warn.file.truncated")));
   return `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${tip}" aria-label="${txt}. ${tip}">${txt}</abbr>`;
 }

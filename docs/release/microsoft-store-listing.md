@@ -56,8 +56,10 @@ Upload `mzLab-X.Y.Z-x64.msix` from the artifact `mzlab-store-msix-X.Y.Z` of the 
 
 ### Product name
 
+The name reserved in Partner Center: `mzLab` alone was taken. The package carries the same name (`STORE_NAME` in `tools/store_msix.py`). In the Start menu the app is called mzLab.
+
 ```text
-mzLab
+mzLab Mass Spec
 ```
 
 ### Short description
@@ -84,7 +86,7 @@ SCREEN HIGH-RESOLUTION DATA
 From Orbitrap and Q-TOF files it builds a table of features across the samples, removes what is also in the blank and proposes formulas from exact mass and isotopes. MS/MS spectra are searched in free public libraries or in your own.
 
 RUN A WHOLE ANALYSIS
-In the Flow page you join the steps of an analysis and run them on all your files. A saved plan gives the same result when you run it again.
+In the Flow page you join the steps of an analysis and run them on all your files. A saved plan gives the same result when you run it again. With the structure of a compound, Flow looks for its transformation products and draws how each one can form.
 
 DRAW
 A chemical editor draws molecules and transformation pathways, with formula and mass under each structure.
@@ -209,7 +211,7 @@ mzLab is a desktop program (Win32, built with Tauri). It needs full trust to rea
 ```text
 No account, key or instrument is needed to test the app.
 
-1. Start mzLab. In the empty window choose "Try example files", then "Follow the story". The example files are inside the package, so this works without internet. The story opens chromatograms, spectra, an MRM quantitation and a high-resolution run.
+1. Start the app: in the Start menu its name is mzLab. In the empty window choose "Try example files", then "Follow the story". The example files are inside the package, so this works without internet. The story opens chromatograms, spectra, an MRM quantitation and a high-resolution run.
 2. Click a peak in a chromatogram: its spectrum appears below. Right click a peak for the other commands.
 3. Click "Drawing" at the top for the chemical editor and "Flow" for the analysis plans.
 4. Optional: in a terminal, "mzlab cli --help" runs the command line of the same program.

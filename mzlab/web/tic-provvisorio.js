@@ -197,7 +197,7 @@ const untouched = () => pre.h === heights[0] && (!sp || sp.h === heights[1]) && 
 /** reads the scan at the apex (or at the time chosen on an earlier panel of this file) and its MS², then makes the panels */
 async function begin() {
   const mine = ++turn, name = shownKey, t = trace();
-  FILEIDX.forget();      // the answers are kept by file number: those of the file shown before are not of this one
+  FILEMEM.forget();      // the answers are kept by file number: those of the file shown before are not of this one
   if (handed && handed.name !== name) handed = null;
   const at = handed ? t.rt[nearIdx(t.rt, handed.rt)] : apex();
   if (at != null) {
@@ -250,7 +250,7 @@ function drop() {
   lock(panels(), false);      // an infusion gets new panels: their bar must not stay locked
   XP.drop(); forget();
   ps.forEach(p => { if (p && E.panels.includes(p)) closePanel(p); });
-  if (E.files.some((/** @type {any} */ f) => f._pre)) { E.files = E.files.filter((/** @type {any} */ f) => !f._pre); FILEIDX.forget(); }
+  if (E.files.some((/** @type {any} */ f) => f._pre)) { E.files = E.files.filter((/** @type {any} */ f) => !f._pre); FILEMEM.forget(); }
   syncWork();
 }
 function sync() {
@@ -302,7 +302,7 @@ function onIndex(/** @type {any} */ d) {
   sync();
   // a reader can publish the trace before its first pass reaches the scan at the apex
   const rt = d.name === shownKey && !S.sess && missing.size ? W.MZLAB_LR?.earlyTic?.(shownKey)?.apex?.rt : null;
-  if (rt != null && missing.delete(rt) && sp) { FILEIDX.forget(); draw(sp); }
+  if (rt != null && missing.delete(rt) && sp) { FILEMEM.forget(); draw(sp); }
 }
 // A physical reader number and an mzML native id are different namespaces.
 // An old route returning only a nearby time is not evidence of identity.
@@ -341,7 +341,7 @@ async function resolveSurvey(/** @type {any} */ c, /** @type {any} */ sp, /** @t
   const [ms2, table] = await Promise.all([indexedScan(h.product, f, 2), W.DDA.get(k)]);
   if (!ms2 || table.parent[table.idx.get(ms2.sid)] !== hit.sid || !live() || !E.panels.includes(product) || sp.duo !== product.id ||
       product.dda !== sp.id || sp.si !== hit.si || c.cur !== hit.rt || product.ion != null || product.avg || (product.sid !== early && product.sid != null && !product.auto)) return;
-  sp._auto = hit.sid; delete product._keep;
+  sp._auto = hit.sid; sp._autoOf = FILEMEM.id(f); delete product._keep;
   await W.DDA.selectMs2(product, ms2.sid, { parent: false, zoom: false, auto: !h.product.manual });
 }
 /** the first layout shows in its linked spectrum `sp` the scan shown before the index (once); false: nothing was shown, the layout takes the apex */

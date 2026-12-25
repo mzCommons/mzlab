@@ -2,7 +2,7 @@
 A second table (from the alignment, before the gaps are filled) added there makes a custom plan: the page says so, its cards do too, the run gives the bytes of `mzlab-cli flow batch --plan`, a new visit still has it, and one button goes back to the automatic plan. With two groups each has its own.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_one_plan.py"""
 # covers: flow/lazy/flow-button-canvas.js, flow/lazy/flow-button-dialog.js, flow/lazy/flow-button-steps.js, flow/lazy/flow-web-batch.js
-import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+import json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -111,6 +111,22 @@ try:
             back(); expect(find).to_contain_text("1 setting changed")
             review.get_by_role("button", name="Reset").click(); expect(find).to_contain_text("Automatic"); ready()
         step("a value changed on the canvas is a setting of the page, and Reset takes it away", value)
+
+        def aimed():
+            """A search that finds no row says why; the button of the setting that decided opens the next run in Advanced, on that field, by mouse and by keyboard. The value typed there is the one of the next answer."""
+            review.get_by_label("All signals").check(); ready()
+            for limit, press in ((None, "click"), ("2000000", "Enter")):
+                start.click(); expect(review.locator("tbody tr").first).to_be_visible(timeout=240000)
+                review.get_by_text(re.compile(r"^All \(")).click(); mz = review.get_by_label("Ion m/z")
+                mz.fill("365.106"); mz.press("Enter")      # in the example files, under the minimum height
+                change = review.get_by_role("button", name="Change det.min_height"); expect(change).to_be_enabled()
+                if limit: expect(review).to_contain_text("under the minimum height " + limit)
+                change.click() if press == "click" else change.press(press)
+                field = pg.locator(".flx-insp #fl-p-det-min_height"); expect(field).to_be_focused(timeout=60000)
+                assert pg.evaluate("FLOW.current.plan.inputs.some(i => i.name === 'HRMS-0min.mzML')"), "the plan of the run"
+                field.fill("2000000"); field.press("Tab"); back(); expect(find).to_contain_text("1 setting changed")
+            review.get_by_role("button", name="Reset").click(); expect(find).to_contain_text("Automatic"); ready()
+        step("the setting named by a search that finds nothing opens Advanced on its field", aimed)
 
         def own():
             review.get_by_label("All signals").check(); ready()   # the example files propose their molecule; the `flow batch --plan` below has none

@@ -108,8 +108,10 @@ const expCell=(/** @type {FileRiga} */ f)=>expWhy(f,expCell0(f));
 // the loading table follows the Files panel (rename, delete, group, role, experiment), repainted unless the student is typing in it; roles, times and concentrations of the open files go into the rows first: one source of truth
 /** The table in another concentration unit. */
 function unitTo(/** @type {string} */ k){const r=CU[ST.unit][1]/CU[k][1];ST.files.forEach((/** @type {FileRiga} */ f)=>{if(f.conc!=null)f.conc=roundc(f.conc*r)});ST.unit=k}
+/** The open file of each row, by the name of the row: the first part of a file with several ("x.mzML#MS1"). */
+const openRows=()=>new Map(SAMPLES.files().reverse().map((/** @type {any} */ g)=>[g.file.split("#")[0],g]));
 // the open files with one unit give it to the table (a saved session, an undone change)
-function pullOpen(){const open=new Map(SAMPLES.files().map((/** @type {any} */ g)=>[g.file,g])),us=new Set([...open.values()].filter(g=>g.conc!=null).map(g=>g.cunit)),uk=Object.keys(CU).find(k=>us.size===1&&us.has(CU[k][0]));if(uk&&uk!==ST.unit)unitTo(uk);for(const f of ST.files){const g=open.get(f.name);if(!g)continue;RUOLI.setRole(f,SAMPLES.kindOf(g));if(RUOLI.timed(f))f.time=g.time??null;
+function pullOpen(){const open=openRows(),us=new Set([...open.values()].filter(g=>g.conc!=null).map(g=>g.cunit)),uk=Object.keys(CU).find(k=>us.size===1&&us.has(CU[k][0]));if(uk&&uk!==ST.unit)unitTo(uk);for(const f of ST.files){const g=open.get(f.name);if(!g)continue;RUOLI.setRole(f,SAMPLES.kindOf(g));if(RUOLI.timed(f))f.time=g.time??null;
     if(isCal(f)&&g.conc!=null)f.conc=inTableUnit(g.conc,g.cunit)}}
 document.addEventListener("filelist",()=>{const el=$("#flist");if(!el||el.contains(document.activeElement))return;pullOpen();if(UPBUSY>0||OPENNOW.busy()>0)FILETAB.soon();else renderFiles()});      // while files arrive the table keeps the pace of FILETAB
 function expSet(/** @type {string[]} */ names,/** @type {string | null | undefined} */ kind){names.forEach(n=>TIPOF.set(n,kind||null));ST.files.forEach((/** @type {FileRiga} */ f)=>{if(names.includes(f.name))Object.assign(f,TIPOF.apply(f,f.name))});TIPOF.viewer(names);CONVROWS.thaw();sortFiles();renderFiles()}
@@ -385,7 +387,7 @@ async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
   // a row of the wait whose file entered under another name (converted) or not at all goes with the batch, also when the saved session brought every file back meanwhile
   const rowsOut=()=>pre.forEach(n=>{const i=PRE.indexOf(n);if(i>=0)PRE.splice(i,1);const r=CONVROWS.find(n);if(r&&r.state==="wait")CONVROWS.drop(n)});
   const box=$("#up");fail();await filesFreed();
-  if(demo){if(demo.filter(n=>OPENNOW.regive(n)).length)renderFiles();demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return rowsOut();files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=dropDups(files,await givenRows(files));if(!files.length)return rowsOut();files.forEach(f=>INFLIGHT.add(fkey(f)))}
+  if(demo){if(demo.filter(n=>OPENNOW.regive(n)).length)renderFiles();demo=demo.filter(n=>!ST.files.some((/** @type {FileRiga} */ g)=>g.name===n)&&!INFLIGHT.has(n));if(!demo.length)return rowsOut();files=[];demo.forEach(n=>INFLIGHT.add(n))}else{files=await openFormats(files);files=dropDups(files,await givenRows(files));if(!files.length)return rowsOut();files.forEach(f=>INFLIGHT.add(fkey(f)))}
   OPENNOW.given(demo||files.map(f=>f.name));if(!UPBUSY)CONVROWS.clearDone();if(typeof S!=="undefined"&&S.adding)STATO.aggiunta(false,"upload");UPBUSY++;syncWork();let mine=files;const ctl=new AbortController();LOADS.add(ctl);CONVROWS.onCancel=cancelLoads;if(demo)demo.forEach(n=>{CONVROWS.add(n,"wait");CONVROWS.base(n,0)});
   // for the diagnosis of the loading
   try{navigator.storage.estimate().then(e=>{window.MZLAB_STIMA=`${Math.round((e.usage||0)/1e6)} of ${Math.round((e.quota||0)/1e6)} MB`}).catch(()=>{})}catch(_){}
@@ -402,7 +404,8 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   const rep=/** @type {CaricaRep} */ ({unopen:[],other:[],errs:{},methods:[],notes:[]}),rejected=/** @type {FileCarica[]} */ ([]);
   // by-products chosen on their own (not beside data files, not in a folder) are told as ignored: a choice with no answer looks broken
   const alone=files.every(f=>CartCarica.byproduct(f.name)&&!CartCarica.dir(f));
-  files=await zipToFiles(files,rep);
+  files=await openFormats(await zipToFiles(files,rep));
+  for(const f of files)if(f.mzlabFrom)rep.notes.push(I18N.t("load.note.openFormat",{from:f.mzlabFrom,to:f.name}));
   files=signRename(clashRename(files,rep),rep);
   if(files.some(makerFile))loadScript("m:new-file-watch.js").catch(()=>{});      // a maker's file: its version may be new
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js); not in the app, which reads the files where they are
@@ -464,7 +467,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   FILETAB.flush();await loneWiffs(wr,rep);if(panel)panel.end();reportLoad(rep)}
 // a reloaded session: its files are already open, but the rows of the sample table (ST.files) are rebuilt from the engine's state, as for a first load;
 // they take the roles and times of the open files and ask no proposal from the names, which OPENNOW.sync would write over the saved ones
-function restoreRows(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ d){mergeFiles(d.files||[],true);const open=new Map(SAMPLES.files().map((/** @type {any} */ g)=>[g.file,g]));for(const f of ST.files){f.prop=1;const g=open.get(f.name);if(g){RUOLI.setRole(f,SAMPLES.kindOf(g));if(RUOLI.timed(f))f.time=g.time??null}}
+function restoreRows(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ d){mergeFiles(d.files||[],true);const open=openRows();for(const f of ST.files){f.prop=1;const g=open.get(f.name);if(g){RUOLI.setRole(f,SAMPLES.kindOf(g));if(RUOLI.timed(f))f.time=g.time??null}}
   // a file the notebook does not name was still loading when the page went away: it opens as on a first load (more than 50: a large folder, unticked as after «Choose»); one the student removed stays unticked
   const late=ST.files.filter((/** @type {FileRiga} */ f)=>f.kind in GORD&&!OPENNOW.isOpen(f.name));late.forEach((/** @type {FileRiga} */ f)=>{if(nbNamed.has(f.name))f.use=false});
   const back=late.filter((/** @type {FileRiga} */ f)=>!nbNamed.has(f.name));if(back.length>50)back.forEach((/** @type {FileRiga} */ f)=>{f.use=false});else back.forEach((/** @type {FileRiga} */ f)=>OPENNOW.add(f.name));

@@ -23,14 +23,6 @@ def pkg(tmp_path_factory):
     return d
 
 
-@pytest.fixture(scope="module")
-def pkg_tp(tmp_path_factory):
-    """The module `flowtp`: the same package built with the feature `tp` (the transformation-product chain of the core)."""
-    d = tmp_path_factory.mktemp("flowtp")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-flowplan-wasm", "--features", "tp")))
-    return d
-
-
 def lenient(*a):
     """`flow auto` exits 1 or 3 when nothing is planned or a plan fails the check: the bytes are still the answer."""
     return subprocess.run(a, cwd=ROOT, capture_output=True, encoding="utf-8")
@@ -113,13 +105,13 @@ def candidates_of(query):
 
 
 @pytest.mark.parametrize("query,adduct,limit,confirmed", [("C10H12N2O2", "", 0, False), ("caffeine", "[M+Na]+", 30, True), ("caffeine", "", 0, False), ("nosuchmolecule", "", 0, False)])
-def test_the_tp_module_and_the_cli_give_the_same_bytes(pkg, pkg_tp, tmp_path, query, adduct, limit, confirmed):
+def test_the_tp_module_and_the_cli_give_the_same_bytes(pkg, tmp_path, query, adduct, limit, confirmed):
     names = FULL
     args = ["flow", "auto", "--json", "--dry-run", "--tp", query, *(["--tp-adduct", adduct] if adduct else []), *(["--tp-max", str(limit)] if limit else []), *(["--tp-confirmed"] if confirmed else []), *[str(EX / n) for n in names]]
     want = cli(*args, runner=lenient).stdout
     job = tmp_path / "job.json"
     job.write_text(json.dumps({"files": infos(tmp_path, names), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": {"query": query, "candidates": candidates_of(query), "adduct": adduct, "max": limit, "confirmed": confirmed}}), encoding="utf-8")
-    got = run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg_tp / "pkg"), str(job)).stdout
+    got = run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout
     if want.startswith('{"schema":"error/1"'):          # an unknown or ambiguous molecule: exit 5, the document of the plan is the `report` of the error
         assert json.loads(got) == json.loads(want)["report"]
     else:
@@ -199,7 +191,7 @@ def test_a_lost_file_runs_the_others_again_and_a_step_left_to_a_computer_keeps_t
 
 
 @pytest.mark.parametrize("query,adduct,limit,confirmed", [("C10H12N2O2", "", 0, False), ("caffeine", "[M+Na]+", 30, True), ("nosuchmolecule", "", 0, False)])
-def test_the_tp_batch_of_the_page_is_the_tp_batch_of_the_cli(pkg, pkg_tp, tmp_path, query, adduct, limit, confirmed):
+def test_the_tp_batch_of_the_page_is_the_tp_batch_of_the_cli(pkg, tmp_path, query, adduct, limit, confirmed):
     tp = ["--tp", query, *(["--tp-adduct", adduct] if adduct else []), *(["--tp-max", str(limit)] if limit else []), *(["--tp-confirmed"] if confirmed else [])]
     want = cli_batch(FULL, "--dry-run", *tp)
     job = {"files": infos(tmp_path, FULL), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": {"query": query, "candidates": candidates_of(query), "adduct": adduct, "max": limit, "confirmed": confirmed}}
@@ -207,7 +199,7 @@ def test_the_tp_batch_of_the_page_is_the_tp_batch_of_the_cli(pkg, pkg_tp, tmp_pa
     def page(show):
         f = tmp_path / f"batch-{show or 'doc'}.json"
         f.write_text(json.dumps({**job, "batch": {**ROOM, "passes": None, **({"show": show} if show else {})}}), encoding="utf-8")
-        return run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg_tp / "pkg"), str(f)).stdout
+        return run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(f)).stdout
 
     doc = json.loads(want)
     if doc["schema"] == "error/1":          # an unknown molecule: exit 5, the document of the batch is the `report` of the error
@@ -225,7 +217,7 @@ def test_the_tp_batch_of_the_page_is_the_tp_batch_of_the_cli(pkg, pkg_tp, tmp_pa
         assert g.get("parent") == ((mine / "parent.json").read_text(encoding="utf-8") if (mine / "parent.json").exists() else None)
 
 
-def test_the_set_of_reactions_of_the_page_is_the_flag_of_the_cli(pkg, pkg_tp, tmp_path):
+def test_the_set_of_reactions_of_the_page_is_the_flag_of_the_cli(pkg, tmp_path):
     query, profile = "C10H12N2O2", "metabolism_I_II"
     want = cli_batch(FULL, "--dry-run", "--tp", query, "--tp-profile", profile)
     job = {"files": infos(tmp_path, FULL), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": {"query": query, "candidates": [], "adduct": "", "max": 0, "confirmed": False, "profile": profile}}
@@ -233,7 +225,7 @@ def test_the_set_of_reactions_of_the_page_is_the_flag_of_the_cli(pkg, pkg_tp, tm
     def page(show):
         f = tmp_path / f"batch-{show or 'doc'}.json"
         f.write_text(json.dumps({**job, "batch": {**ROOM, "passes": None, **({"show": show} if show else {})}}), encoding="utf-8")
-        return run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg_tp / "pkg"), str(f)).stdout
+        return run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(f)).stdout
 
     assert page(None) == want
     out = tmp_path / "plans"
@@ -243,7 +235,7 @@ def test_the_set_of_reactions_of_the_page_is_the_flag_of_the_cli(pkg, pkg_tp, tm
         assert g["parent"] == text and json.loads(text)["profile"] == profile
 
 
-def test_a_molecule_absent_from_the_files_keeps_the_table_with_the_bytes_of_the_cli(pkg, pkg_tp, tmp_path):
+def test_a_molecule_absent_from_the_files_keeps_the_table_with_the_bytes_of_the_cli(pkg, tmp_path):
     names, query, out = ["HRMS-0min.mzML", "HRMS-10min.mzML"], "C10H12N2O2", tmp_path / "out"
     doc = json.loads(cli_batch(names, "--out", str(out), "--tp", query))["report"]
     (group,) = doc["groups"]
@@ -261,5 +253,5 @@ def test_a_molecule_absent_from_the_files_keeps_the_table_with_the_bytes_of_the_
     job = tmp_path / "job.json"
     tp = {"query": query, "candidates": candidates_of(query), "adduct": "", "max": 0, "confirmed": False}
     job.write_text(json.dumps({"files": infos(tmp_path, names), "preset": "auto", "steps": str(pkg / "steps.json"), "tp": tp, "batch": {**ROOM, "passes": [passed], "written": written}}), encoding="utf-8")
-    got = run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg_tp / "pkg"), str(job)).stdout
+    got = run("node", str(ROOT / "tests" / "flowplan_node.js"), str(pkg / "pkg"), str(job)).stdout
     assert got == (out / "batch.json").read_text(encoding="utf-8")

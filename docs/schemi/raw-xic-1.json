@@ -275,6 +275,13 @@
             ],
             "description": "only in a run that takes full and SIM scans in turn: the scans the mass was read in"
           },
+          "polarity": {
+            "enum": [
+              "+",
+              "-"
+            ],
+            "description": "only with no polarity in the query, in a run that switches polarity: the scans the mass was read in, where it is taller in the window"
+          },
           "verdict": {
             "enum": [
               "peak",

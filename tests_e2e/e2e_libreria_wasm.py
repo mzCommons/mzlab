@@ -167,6 +167,7 @@ try:
             e = q.evaluate("LIB.engine.info()"); assert e["wasm"] is False and e["error"], e
             add = """async () => LIB.call("add", { file: new File([%s], "x.msp", { type: "text/plain" }) }).then(r => "ok", e => e.key)""" % json.dumps(MSP)
             got = q.evaluate(add); assert got == "lib.err.engineStopped", got
+            said = q.locator("#toast-container .toast-msg").all_inner_texts(); assert any("stopped again" in t for t in said) and not any("{" in t for t in said), said      # the notice names the cause
             assert q.evaluate("LIB.call('search', { peaks: [[100, 1]], prec: 300.1, pol: 1, tol: { v: 10, unit: 'ppm' }, frag: 0.01 }).then(r => r.results.length)") == 0, "empty search"      # no library: nothing to start
             c2.unroute("**/wasm-lib/**")
             got = q.evaluate(add); assert got == "ok", got                                                  # the next action retries the engine: that is the retry

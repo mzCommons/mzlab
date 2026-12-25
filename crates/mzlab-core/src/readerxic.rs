@@ -335,6 +335,11 @@ impl Trace {
             .flatten()
     }
 
+    /// Whether the scans of the trace change polarity in turns (`polturn`).
+    pub(crate) fn switches(&self) -> bool {
+        crate::polturn::takes_turns(self.points().kinds.iter().map(|k| k.1))
+    }
+
     /// The cycles of the scans of the trace, when it joins them (`Index::trace_joins`).
     fn joins(&self) -> Option<Cycles> {
         let of: Vec<(&str, i8)> = (self.points().kinds.iter())

@@ -35,7 +35,7 @@ pub(super) fn table(ole: &Ole, folder: &str) -> Vec<Param> {
 
 /// Experiment `i` in the older layout, a scan with the distinct energies of its ranges; `None` when it has no `MassRange0` either.
 pub(super) fn experiment(ole: &Ole, base: &str, i: usize) -> Option<Kind> {
-    let at = format!("{base}DeviceMethod0/Period0/Experiment{i}/MassRange");
+    let at = format!("{}MassRange", super::periods::folder(ole, base, i));
     let all: Vec<Param> = (0..)
         .take_while(|k| ole.has(&format!("{at}{k}/MassRange")))
         .flat_map(|k| table(ole, &format!("{at}{k}/CompoundDepParams/")))
@@ -66,9 +66,8 @@ pub(super) fn experiment(ole: &Ole, base: &str, i: usize) -> Option<Kind> {
 /// The scan range of a TOF experiment: two f64 at +66 and +74 of `ExperimentHeaderEx`, the scan window msconvert writes. The masses of the
 /// range table of such an experiment are steps of Q1, not the range.
 pub(super) fn tof_range(ole: &Ole, base: &str, i: usize) -> Option<[f64; 2]> {
-    let d = ole.read(&format!(
-        "{base}DeviceMethod0/Period0/Experiment{i}/ExperimentHeaderEx"
-    ))?;
+    let exp = super::periods::folder(ole, base, i);
+    let d = ole.read(&format!("{exp}ExperimentHeaderEx"))?;
     let at = |k: usize| Some(f64::from_le_bytes(d.get(k..k + 8)?.try_into().ok()?));
     let (a, b) = (at(66)?, at(74)?);
     (0.0 < a && a < b && b <= 1e5).then(|| [round(a, 2), round(b, 2)])

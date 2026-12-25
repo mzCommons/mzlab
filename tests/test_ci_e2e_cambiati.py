@@ -225,7 +225,7 @@ def test_reuse_proof_requires_every_selected_result_to_be_ok(tmp_path, monkeypat
 
 def test_an_e2e_that_runs_a_module_the_site_does_not_build_is_marked_wasm():
     """prepara_sito.py builds the engine and a few lazy modules only (ROUTES); a test that drives the others without building them itself fails in `e2e-cambiati`
-    unless NEEDS has "wasm" for it. Known triggers: the PFAS run (wasm-feat/formula)."""
+    unless NEEDS has "wasm" for it. Known triggers: the PFAS run (wasm-feat/hr)."""
     triggers = {"formula": "#pfas-go"}
     for key, token in triggers.items():
         for p in sorted((ROOT / "tests_e2e").glob("e2e*.py")):

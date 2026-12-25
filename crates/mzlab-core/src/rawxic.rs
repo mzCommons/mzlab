@@ -9,6 +9,7 @@ use crate::ionfill::Fills;
 use crate::ionscale::{self, Facts, ScanKind};
 use crate::json::round;
 use crate::mzcal::Spec;
+use crate::polturn::{sign, taller};
 use crate::rawxic_json::{ions_row_json, members_json, row_json};
 use crate::routes::{Query, Routes};
 use crate::scanturn::Turn;
@@ -244,6 +245,35 @@ fn no_level(level: u8) -> Judged {
     }
 }
 
+/// The rows of `ask` asked in two parts, the masses of each part being those of its key in `of` (one per mass): a row says its key under `name`. The members
+/// are those of the first part that has a mass, or of the first one with no mass at all.
+fn by_part<K: Copy + PartialEq>(
+    ask: &Ask,
+    of: &[K],
+    keys: [K; 2],
+    (name, word): (&str, fn(K) -> &'static str),
+    mut run: impl FnMut(&Ask, K) -> Result<XicOut>,
+) -> Result<XicOut> {
+    let mut rows = vec![String::new(); of.len()];
+    let mut members = None;
+    for key in keys {
+        let mine: Vec<usize> = (0..of.len()).filter(|&i| of[i] == key).collect();
+        if mine.is_empty() && !(of.is_empty() && key == keys[0]) {
+            continue;
+        }
+        let out = run(&ask.part(&mine), key)?;
+        for (i, mut row) in mine.into_iter().zip(out.rows) {
+            row.pop();
+            rows[i] = format!("{row},\"{name}\":\"{}\"}}", word(key));
+        }
+        members.get_or_insert(out.members);
+    }
+    Ok(XicOut {
+        members: members.unwrap_or_default(),
+        rows,
+    })
+}
+
 /// What one sample answered: the members that are not rows (no braces) and the rows, each a JSON object.
 pub struct XicOut {
     pub members: String,
@@ -265,13 +295,39 @@ impl<R: ReadAt> Routes<R> {
     pub fn raw_xic(&mut self, ask: &Ask) -> Result<XicOut> {
         let ask = &ask.for_analyzer(self.level_analyzer(ask.level)?);
         let keep = self.mz_off;
-        let r = match self.turns(ask.level) {
-            Ok(Some(_)) => self.raw_xic_by_type(ask),
-            Ok(None) => self.raw_xic_at(ask),
+        let r = match self.mixes_polarities(ask.level) {
+            Ok(true) => self.raw_xic_by_polarity(ask),
+            Ok(false) => self.raw_xic_typed(ask),
             Err(e) => Err(e),
         };
         self.mz_off = keep;
         r
+    }
+
+    fn raw_xic_typed(&mut self, ask: &Ask) -> Result<XicOut> {
+        match self.turns(ask.level)? {
+            Some(_) => self.raw_xic_by_type(ask),
+            None => self.raw_xic_at(ask),
+        }
+    }
+
+    /// A run with polarity switching and no polarity in the question: each mass in the polarity where it is taller in the window (`polarity` of its row),
+    /// as when the question names it.
+    fn raw_xic_by_polarity(&mut self, ask: &Ask) -> Result<XicOut> {
+        let mut tops = |p| {
+            self.in_polarity(p, |r| {
+                r.shift(ask)?;
+                (ask.mz.iter().enumerate())
+                    .map(|(i, &m)| r.top_in(m, ask.half(i), ask.level, ask.rt))
+                    .collect::<Result<Vec<f64>>>()
+            })
+        };
+        let of: Vec<i8> = (tops(1)?.iter().zip(tops(-1)?))
+            .map(|(p, n)| taller(*p, n))
+            .collect();
+        by_part(ask, &of, [1, -1], ("polarity", sign), |part, pol| {
+            self.in_polarity(pol, |r| r.raw_xic_typed(part))
+        })
     }
 
     /// `raw_xic_at` in a run that takes turns: each mass in the scans of the type that answers for it (`scan_type` of its row), as in a run of that type
@@ -281,25 +337,9 @@ impl<R: ReadAt> Routes<R> {
         let of: Vec<Turn> = (ask.mz.iter().enumerate())
             .map(|(i, &m)| self.type_at(m, ask.half(i), ask.level))
             .collect::<Result<_>>()?;
-        let mut rows = vec![String::new(); ask.mz.len()];
-        let mut members = None;
-        for keep in [Turn::Full, Turn::Sim] {
-            let mine: Vec<usize> = (0..of.len()).filter(|&i| of[i] == keep).collect();
-            // no mass at all: the members of the full scans
-            if mine.is_empty() && !(of.is_empty() && keep == Turn::Full) {
-                continue;
-            }
-            let part = ask.part(&mine);
-            let out = self.in_type(ask.level, keep, |r| r.raw_xic_at(&part))?;
-            for (i, mut row) in mine.into_iter().zip(out.rows) {
-                row.pop();
-                rows[i] = format!("{row},\"scan_type\":\"{}\"}}", keep.name());
-            }
-            members.get_or_insert(out.members);
-        }
-        Ok(XicOut {
-            members: members.unwrap_or_default(),
-            rows,
+        let kinds = [Turn::Full, Turn::Sim];
+        by_part(ask, &of, kinds, ("scan_type", Turn::name), |part, keep| {
+            self.in_type(ask.level, keep, |r| r.raw_xic_at(part))
         })
     }
 

@@ -1,7 +1,7 @@
 //! The four shapes a product can follow over the treatment time, fitted with `bank::Bank`: formation `1 - exp(-k t)`, rise and fall
 //! (Bateman A -> B -> C), flat and decay `exp(-k t)`. The shape is chosen by `AICc`; the report is the shape and the gap to the second best.
 
-use super::bank::{aicc, grid, grid_for, Bank, Hit, Row};
+use super::bank::{aicc, grid, grid_for, known, Bank, Hit, Row};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Form {
@@ -151,7 +151,7 @@ impl FormBank {
 
     /// The best `AICc` of the two-rate curves of `grid()`, those that do not fall included (the first-generation model of `generation`) and its rates.
     pub fn best_bateman(&self, y: &[f64]) -> Option<FormFit> {
-        let cols: Vec<usize> = (0..y.len()).collect();
+        let cols = known(y);
         if cols.len() < 3 {
             return None;
         }
@@ -161,10 +161,9 @@ impl FormBank {
         Some(self.make(Form::Bateman, hit, ymax, cols.len()))
     }
 
-    /// All the shapes on all the points.
+    /// All the shapes on all the known points.
     pub fn fit(&self, y: &[f64]) -> Vec<FormFit> {
-        let cols: Vec<usize> = (0..y.len()).collect();
-        self.fit_cols(y, &cols)
+        self.fit_cols(y, &known(y))
     }
 }
 

@@ -11,6 +11,9 @@ fn is_mark(w: &str) -> bool {
             .any(|m| w.starts_with(m))
 }
 
+/// What may stand between the words of a transition's name.
+const GAPS: [char; 11] = [' ', '.', '_', '-', '/', '@', '#', ':', '(', ')', '\t'];
+
 /// `name` in lower case without the marks at its end; the first word always stays.
 fn stem(name: &str) -> String {
     let mut s = name.trim().to_lowercase();
@@ -18,7 +21,7 @@ fn stem(name: &str) -> String {
     if let Some(head) = s.strip_suffix("confirm").filter(|h| !h.is_empty()) {
         s.truncate(head.len());
     }
-    while let Some((head, w)) = s.rsplit_once([' ', '.', '_', '-', '/', '@', '#', ':', '(', ')']) {
+    while let Some((head, w)) = s.rsplit_once(GAPS) {
         if head.is_empty() || !is_mark(w) {
             break;
         }
@@ -39,6 +42,28 @@ pub(super) fn unsaid(name: &str) -> bool {
         || ["t", "q", "tr", "ch", "ion", "mrm", "srm", "transition"].contains(&word)
 }
 
+/// The place of a transition among those of its compound for the choice of the quantifier: 0 when its name says `quant` (`Quant`, `Alphazine quantifier`,
+/// `Alphazine_quant_1`), 2 when it says that it is not (`qual`, `confirm`), 1 when it says neither. The marks at the end decide before the first word.
+pub fn role_rank(name: &str) -> u8 {
+    let s = name.trim().to_lowercase();
+    let said = |w: &str| {
+        if w.starts_with("quant") {
+            Some(0)
+        } else if w.starts_with("qual") || w.starts_with("conf") || w.ends_with("confirm") {
+            Some(2)
+        } else {
+            None
+        }
+    };
+    let words = s.rsplit(GAPS);
+    let marks = words.take_while(|w| is_mark(w) || w.ends_with("confirm"));
+    marks
+        .filter_map(said)
+        .next()
+        .or_else(|| said(&s))
+        .unwrap_or(1)
+}
+
 /// Whether two transitions of one Q1 can be of one compound: `true` unless both names say a compound and the two differ. The names decide only when they
 /// are clear; a doubt keeps the pair.
 pub fn same_compound(a: &str, b: &str) -> bool {
@@ -47,7 +72,28 @@ pub fn same_compound(a: &str, b: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::same_compound;
+    use super::{role_rank, same_compound};
+
+    #[test]
+    fn the_name_says_the_quantifier_wherever_the_word_stands() {
+        for (name, rank) in [
+            ("Quant", 0),
+            ("quant 1", 0),
+            ("Alphazine quantifier", 0),
+            ("Alphazine_Quant_1", 0),
+            ("Alphazine (quant)", 0),
+            ("Alphazine", 1),
+            ("", 1),
+            ("Alphazine 174.1", 1),
+            ("253>180", 1),
+            ("Qual", 2),
+            ("Alphazine qualifier 2", 2),
+            ("Alphazine acid d7confirm", 2),
+            ("Alphazine confirm", 2),
+        ] {
+            assert_eq!(role_rank(name), rank, "{name}");
+        }
+    }
 
     #[test]
     fn marks_of_a_transition_do_not_make_a_second_compound() {

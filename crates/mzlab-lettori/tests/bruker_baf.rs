@@ -207,6 +207,17 @@ fn a_spectrum_whose_data_are_damaged_is_an_error_not_an_empty_one() {
 }
 
 #[test]
+fn a_run_of_the_first_programs_opens() {
+    let mut s = Spec::new(POSITIVE_MS1, 1000);
+    s.calibration = tof3(EASY, (0.0, 0.0), &[], (30.0, 25.0));
+    s.calibration.truncate(56);
+    s.lines = Some(vec![(2000.0, 1.0)]);
+    let mut l = open(&folder(Run::new(vec![s]).bytes()));
+    assert!((l.scan(0, 0).unwrap().mz[0] - 144.0).abs() < 1e-11);
+    assert!(!l.losses(0).unwrap().partial());
+}
+
+#[test]
 fn a_calibration_of_an_unknown_kind_is_said() {
     let mut s = Spec::new(POSITIVE_MS1, 1000);
     s.calibration[0] = 99;

@@ -45,6 +45,40 @@ fn flow_run_takes_the_run_folder_the_plan_was_made_from() {
 }
 
 #[test]
+fn a_folder_of_runs_is_never_read_as_one_run() {
+    let dir = std::env::temp_dir().join(format!("mzlab_folder_of_runs_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let put = |to: &str| {
+        std::fs::create_dir_all(dir.join(to)).unwrap();
+        for e in std::fs::read_dir(run_folder()).unwrap().flatten() {
+            std::fs::copy(e.path(), dir.join(to).join(e.file_name())).unwrap();
+        }
+    };
+    let info = |of: &str| text(&["file", "info", p(&dir.join(of))]);
+    // one run a folder deep is still that run, also beside the companions of macOS
+    put("one/x.d");
+    std::fs::create_dir_all(dir.join("one/__MACOSX/x.d")).unwrap();
+    assert_eq!(info("one").code, 0, "{}", info("one").stderr);
+    // two runs in a plain folder, and in one with the name of a run (RAW-FOLDER-SET)
+    for set in ["day", "day.d"] {
+        put(&format!("{set}/a.d"));
+        put(&format!("{set}/b.d"));
+        let o = info(set);
+        assert_eq!(o.code, 4, "{set}: {}", o.stderr);
+        assert!(
+            o.stderr.contains("(a.d, b.d)") && o.stderr.contains("err.file.folderOfRuns"),
+            "{}",
+            o.stderr
+        );
+        let out = dir.join(format!("out_{set}"));
+        let o = text(&["file", "convert", p(&dir.join(set)), "--out", p(&out)]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        assert!(out.join("a.mzML").is_file() && out.join("b.mzML").is_file());
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn the_companions_of_macos_do_not_change_a_run() {
     let dir = std::env::temp_dir().join(format!("mzlab_mac_companions_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -63,4 +97,39 @@ fn the_companions_of_macos_do_not_change_a_run() {
     };
     assert!(mzml(&run_folder(), "clean") == mzml(&copy, "copied"));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Every kind of run folder of `tests/data/folder_identity/members.json` on the disk, whole, against what the page sends of it: one SHA-256. The site and
+/// the app send the same files (`tests/test_folder_identity.py`); the content of a file is its name in lower case.
+#[test]
+fn a_run_folder_has_the_identity_the_page_gives_it() {
+    use mzlab_core::json::{self, Value};
+    use mzlab_core::upload::{impronte, set_sha256, Fingerprint};
+    let list =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/data/folder_identity/members.json");
+    let doc = json::parse(&std::fs::read(list).unwrap()).unwrap();
+    let dir = std::env::temp_dir().join(format!("mzlab_folder_identity_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    for c in doc.arr() {
+        let folder = c.get("folder").and_then(Value::str).unwrap();
+        let names = |k: &str| c.get(k).map(|v| v.arr().iter().filter_map(Value::str));
+        for n in names("listed").unwrap() {
+            let at = dir.join(folder).join(n);
+            std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+            std::fs::write(at, n.to_lowercase()).unwrap();
+        }
+        let sent = names("sent").or_else(|| names("run")).unwrap();
+        let page: Vec<Fingerprint> = sent
+            .map(|n| Fingerprint {
+                name: format!("{folder}/{n}"),
+                dim: n.len() as u64,
+                sha256: mzlab_core::budget::sha256_hex(n.to_lowercase().as_bytes()),
+                sha1: String::new(),
+                probe: String::new(),
+            })
+            .collect();
+        let whole = impronte(&mut super::file_set(&dir.join(folder)).unwrap()).unwrap();
+        assert_eq!(set_sha256(&whole, 1), set_sha256(&page, 1), "{folder}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
 }

@@ -29,7 +29,7 @@ try:
                                    ("api/scan?k=0&sid=99999", "err.scan.outside", {}), ("api/scanavg?k=0&sids=99999", "err.scan.noneValid", {}),
                                    ("api/scaninfo?k=0&sid=99999", "err.scan.outside", {}), (f"api/scanbin?k=0&level=1&i0={n}&i1={n}", "err.scan.outsideN", {"n": str(n)})):
                 st, text = A.evaluate(ASK, q)
-                assert st == 400 and json.loads(text) == {"error_key": key, "params": params}, (q, st, text)
+                assert st == 400 and json.loads(text) == {"error": key, "error_key": key, "params": params}, (q, st, text)
         step("a scan outside the file is refused with its reason (400, its key)", refused)
         step("no request went unanswered", lambda: (lambda m: m and (_ for _ in ()).throw(AssertionError(m)))(A.evaluate("window.MZLAB_LR_MISS || []")))
         def inside():

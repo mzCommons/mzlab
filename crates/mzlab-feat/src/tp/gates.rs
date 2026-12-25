@@ -3,7 +3,6 @@
 use mzlab_core::error::{Error, Result};
 
 use super::*;
-use crate::aligned::no_peak;
 use crate::evid::match_hypotheses_for;
 use crate::evid::parent_at::{places, t0_files, Place};
 use crate::hypo::{SRC_CLEAVAGE, SRC_IMPORTED, SRC_NETWORK, SRC_RULE};
@@ -29,18 +28,9 @@ pub(super) fn parent_place(inp: &TpInputs) -> Option<Place> {
         .min_by(|a, b| off(a).total_cmp(&off(b)))
 }
 
-/// The area of the cell when the file has a peak there (not absent, finite, above zero).
-fn measured(t: &Aligned, row: usize, file: usize) -> Option<f64> {
-    let c = row * t.n_files + file;
-    (!no_peak(t.state[c]) && t.area[c].is_finite() && t.area[c] > 0.0).then_some(t.area[c])
-}
-
 /// Largest area of a row over some files (0 where none has a peak).
 fn peak(t: &Aligned, row: usize, files: &[usize]) -> f64 {
-    files
-        .iter()
-        .filter_map(|&k| measured(t, row, k))
-        .fold(0.0, f64::max)
+    t.largest(row, files.iter().copied())
 }
 
 /// Gate 1: the treated samples beat the controls by `ratio`. A row that is already in the t0 and passes anyway is a product that also forms: it stays, noted.
@@ -140,7 +130,7 @@ fn ratios(inp: &TpInputs, a: usize, p: usize) -> Vec<f64> {
     });
     files
         .into_iter()
-        .filter_map(|k| Some(measured(inp.aligned, a, k)? / measured(inp.aligned, p, k)?))
+        .filter_map(|k| Some(inp.aligned.measured(a, k)? / inp.aligned.measured(p, k)?))
         .collect()
 }
 

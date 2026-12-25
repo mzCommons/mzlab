@@ -108,20 +108,7 @@ pub(super) struct Area {
 
 /// The name of a file without folders and without the extension of a raw or mzML file: how the areas and the samples name the same file.
 pub(super) fn stem(name: &str) -> String {
-    let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
-    let low = base.to_lowercase();
-    for e in [
-        ".mzml", ".mzxml", ".cdf", ".raw", ".wiff2", ".wiff", ".d", ".mzidx", ".mgf",
-    ] {
-        if let Some(s) = low
-            .ends_with(e)
-            .then(|| base.get(..base.len().saturating_sub(e.len())))
-            .flatten()
-        {
-            return s.to_string();
-        }
-    }
-    base.to_string()
+    mzlab_core::runname::label(name).to_string()
 }
 
 fn first(csv: &Csv, names: &[&str]) -> Option<usize> {

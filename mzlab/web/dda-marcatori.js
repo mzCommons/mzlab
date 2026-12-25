@@ -96,20 +96,22 @@ function tipHide() {
   t.hidden = true;
 }
 /** The isolation window of the MS2 shown as a band over the Full Scan. Unresolved (under THIN px wide, as at the full m/z range) it is one thin guide at its centre, not a smear of
- * two dashed lines over the peaks; zoomed in, the true edges come back, each only while it is inside the plot. The precursor line stays where the precursor is.
+ * two dashed lines over the peaks; zoomed in, the true edges come back, each only while it is inside the plot. The precursor line stays where the precursor is, dashed
+ * as in the MS2 below: a solid one as tall as the plot looks like the largest peak.
  * @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {number} W @param {number} lo @param {number} hi @param {number | null} t */
 function isoBand(p, g, X, W, lo, hi, t) {
   const ac = css("--accent"), l = M.l, r = W - M.r, x0 = X(lo), x1 = X(hi), a = Math.max(l, x0), b = Math.min(r, x1), top = M.t, bot = p._a.H - M.b;
   if (!(b >= a) || x1 < l || x0 > r) return;
   g.save(); g.strokeStyle = ac; g.fillStyle = ac; g.lineWidth = 1;
   p._a.iso = x1 - x0 < THIN ? "guide" : "band";                // the tests read it
-  if (x1 - x0 < THIN) { const c = (x0 + x1) / 2; g.globalAlpha = 0.45; g.beginPath(); g.moveTo(c, top); g.lineTo(c, bot); g.stroke(); }
+  const own = t != null && X(t) >= l && X(t) <= r;             // the precursor has its own line: unresolved, one line is enough
+  if (x1 - x0 < THIN) { if (!own) { const c = (x0 + x1) / 2; g.setLineDash([4, 3]); g.globalAlpha = 0.45; g.beginPath(); g.moveTo(c, top); g.lineTo(c, bot); g.stroke(); } }
   else {
     g.globalAlpha = 0.10; g.fillRect(a, top, b - a, bot - top); g.globalAlpha = 1; g.setLineDash([4, 3]); g.beginPath();
     for (const x of [x0, x1]) if (x >= l && x <= r) { g.moveTo(x, top); g.lineTo(x, bot); }
     g.stroke();
   }
-  if (t != null && X(t) >= l && X(t) <= r) { g.globalAlpha = 1; g.setLineDash([]); g.beginPath(); g.moveTo(X(t), top); g.lineTo(X(t), bot); g.stroke(); }
+  if (own) { g.globalAlpha = 1; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(X(t), top); g.lineTo(X(t), bot); g.stroke(); }
   g.restore();
 }
 /** The Full Scan: a flag over every peak that started an MS2 (only when the panel shows ONE scan), the isolation band of the chosen MS2.
@@ -190,8 +192,10 @@ export function full(I, p, g, X, Y, W, c) {
  * an automatic panel, so it says why instead of keeping the MS2 of another scan. Only the scan the file opens on takes, with no MS2 of its own, that of its tallest ion fragmented nearby (the ▽), the nearest in time.
  * @param {Bag} I @param {Bag} p @param {Bag} s2 @param {Bag} d0 @param {number[]} kids @param {Map<number, number[]>} near */
 function autoPick(I, p, s2, d0, kids, near) {
-  if (p._auto === d0.sid) return;
-  const opening = p._auto == null; p._auto = d0.sid;
+  // the files of a series often have the same scan numbers: another file in the panel is a new opening
+  const file = FILEMEM.id(E.files[p.k]), opening = p._autoOf !== file;
+  if (!opening && p._auto === d0.sid) return;
+  p._autoOf = file; p._auto = d0.sid;
   const empty = s2.sid == null && !(s2.avg && s2.avg.length);
   if (s2.ion != null || !(empty || s2.auto)) return;
   const D = I.ready(p.k); if (!D) return;
