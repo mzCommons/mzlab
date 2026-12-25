@@ -83,6 +83,23 @@
     ],
     "seen": 1798160063
   },
+  "RELEASE-NOTES-LENGTH": {
+    "branch": "claude/release-notes-short",
+    "created": 1798160612,
+    "expires": 1798182212,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/release.md",
+      "docs/release/CHECKLIST-TEMPLATE.md",
+      "docs/release/NOTES-v1.3.0.md",
+      "tests/test_changelog_prs.py",
+      "tests/test_versione.py",
+      "tools/changelog_prs.py",
+      "tools/versione.py"
+    ],
+    "seen": 1798160612
+  },
   "TP-FORMULA-GROUP": {
     "branch": "claude/flow-tp-group",
     "checkout": "710fb81eeff04b6db943fbe870af0770",
