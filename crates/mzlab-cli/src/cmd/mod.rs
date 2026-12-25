@@ -1,6 +1,5 @@
 //! The table of commands: each family file lists its commands as `Entry` values; `find` looks a command up and `help` prints `--help` from the same rows.
 //! A command with an empty `help` is listed on the line of another one.
-
 mod campaign;
 mod completions;
 mod db;
@@ -50,7 +49,8 @@ const JSON_FLAG: &[&str] = &[
     "flow recipe",
     "flow steps",
     "flow defaults",
-    "flow tables", "flow missing",
+    "flow tables",
+    "flow missing",
     "flow signals",
     "table card",
     "table compare",
