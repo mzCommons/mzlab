@@ -91,19 +91,6 @@
     ],
     "seen": 1798190369
   },
-  "REF-INTENSITY-NONFINITE": {
-    "branch": "claude/ref-nonfinite",
-    "checkout": "68045b2b7aa04e20818944050def96b9",
-    "created": 1798190307,
-    "expires": 1798219107,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_riferimento_esterno.py",
-      "tools/external_reference.py"
-    ],
-    "seen": 1798190307
-  },
   "SPEED-REOPEN": {
     "branch": "claude/speed-trial",
     "checkout": "3a08db0ffae745968d1d61f2c42db101",
