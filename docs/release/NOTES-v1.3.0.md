@@ -53,6 +53,11 @@ A damaged or incomplete file opens with what can be read, and a notice says what
 - «Reopen last session» brings back the integrations, the notes, the panels and the drawing, also after a crash.
 - After you say yes, mzLab becomes the program that opens `.mzML`, Thermo `.raw` and `.wiff` files with a double click.
 
+## Known limits
+
+- **Two series with the same times.** If the sample list holds two or more series that share their times, three results average them as replicates of one: `table kinetics`, the kinetics chart on the card of a feature, and the replicate CV of the quality report ([#8129](https://github.com/mzCommons/mzlab/issues/8129)). Version 1.2.0 does the same, and the correction comes right after 1.3.0. Until then use the product table of Flow or the `table.stats` step, which keep the series apart.
+- **«Possible co-isolation» on a clean peak.** For ions with sulfur, the share of the precursor can be too low when the instrument also fragmented the M+2 peak ([#8131](https://github.com/mzCommons/mzlab/issues/8131)).
+
 ## No longer in mzLab
 
 - The aquatic hazard step of Flow and its toxicity readers.
