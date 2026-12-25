@@ -45,5 +45,20 @@
       "tests_e2e/e2e_tolto_annulla.py"
     ],
     "seen": 1798198724
+  },
+  "RELEASE-BRANCH": {
+    "branch": "claude/release-branch",
+    "created": 1798198894,
+    "expires": 1798202494,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/release-start.yml",
+      ".github/workflows/release.yml",
+      "CHANGELOG.md",
+      "docs/agenti/release.md",
+      "tests/test_release_start.py"
+    ],
+    "seen": 1798198894
   }
 }
