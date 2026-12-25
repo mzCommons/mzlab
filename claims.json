@@ -1,4 +1,28 @@
 {
+  "CLI-RAW-PARTIAL": {
+    "branch": "claude/cli-raw-partial",
+    "created": 1798164079,
+    "expires": 1798192879,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/partial_read.rs",
+      "crates/mzlab-cli/src/partial_read_tests.rs",
+      "crates/mzlab-cli/src/raw_cache_cmd.rs",
+      "crates/mzlab-cli/src/raw_cmd.rs",
+      "crates/mzlab-cli/src/raw_comp_cmd.rs",
+      "crates/mzlab-cli/src/raw_iso_cmd.rs",
+      "crates/mzlab-cli/src/raw_mdf_cmd.rs",
+      "crates/mzlab-cli/src/raw_ms2_cmd.rs",
+      "crates/mzlab-cli/src/raw_scan_cmd.rs",
+      "crates/mzlab-cli/src/raw_where_cmd.rs",
+      "crates/mzlab-cli/src/raw_xic_cmd.rs",
+      "crates/mzlab-core/src/rawxic_reader.rs",
+      "crates/mzlab-core/src/readerxic_par.rs",
+      "docs/agenti/xic-before-index.md"
+    ],
+    "seen": 1798164079
+  },
   "FLOW-WHY-MISSING": {
     "branch": "claude/project-thread-bq98rd",
     "checkout": "ffc61bb0c82a46faa6a000ba9016a152",
