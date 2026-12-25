@@ -236,13 +236,9 @@ fn in_span(obs: &[(f64, f64)], first: Option<&Peak>, span: f64) -> Vec<(f64, f64
     obs.iter().filter(near).copied().collect()
 }
 
-/// Score of the isotope pattern of `counts` against the observed peaks (m/z, intensity).
-pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -> Result<IsoScore> {
-    let th: Vec<Peak> = merge_res(fine_pattern(counts, z, 0.001)?, o.r200)
-        .into_iter()
-        .filter(|p| p.rel >= o.min_rel)
-        .collect();
-    let blank = |p: &Peak| PeakScore {
+/// A theoretical peak with nothing found for it.
+fn blank(p: &Peak) -> PeakScore {
+    PeakScore {
         mz: p.mz,
         rel: p.rel,
         obs_mz: None,
@@ -252,28 +248,15 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
         t_int: 0.0,
         t: 0.0,
         w: 0.0,
-    };
-    let zf = (z.abs()) as f64;
-    let span = pattern_span(counts);
-    let mut ob = in_span(obs, th.first(), span / zf);
-    if th.is_empty() || ob.is_empty() {
-        return Ok(IsoScore {
-            score: 0.0,
-            peaks: th.iter().map(blank).collect(),
-            extra: vec![],
-            n_missing: th.len(),
-        });
     }
-    sort_pairs(&mut ob);
-    let omax = ob.iter().map(|x| x.1).fold(f64::MIN, f64::max);
-    let ob: Vec<(f64, f64)> = ob
-        .into_iter()
-        .filter(|x| x.1 >= omax * o.noise_rel / 100.0)
-        .collect();
+}
+
+/// The observed peak each theoretical one takes, and which observed peaks are taken.
+fn assign(th: &[Peak], ob: &[(f64, f64)], sigma_ppm: f64) -> (Vec<Option<usize>>, Vec<bool>) {
     let mut used = vec![false; ob.len()];
     let mut matched: Vec<Option<usize>> = vec![];
-    for p in &th {
-        let win = p.mz * (3.0 * o.sigma_ppm).max(1e-9) * 1e-6 + 0.0005;
+    for p in th {
+        let win = p.mz * (3.0 * sigma_ppm).max(1e-9) * 1e-6 + 0.0005;
         // the closest free peak in m/z (the more intense on a tie): with the fine structure resolved, 15N or 33S sits a few mDa from 13C
         // and the most intense peak of the window would be the wrong isotopologue
         let mut best: Option<usize> = None;
@@ -294,29 +277,34 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
         }
         matched.push(best);
     }
+    (matched, used)
+}
+
+/// The observed intensity of a theoretical peak of 1: least squares over the matched peaks, or by the peak or the sum that `norm` names.
+fn scale_of(th: &[Peak], ob: &[(f64, f64)], matched: &[Option<usize>], norm: &str) -> Option<f64> {
     let num = pysum(
         th.iter()
-            .zip(&matched)
+            .zip(matched)
             .filter_map(|(p, m)| m.map(|j| p.rel * ob[j].1)),
     );
     let den = pysum(
         th.iter()
-            .zip(&matched)
+            .zip(matched)
             .filter_map(|(p, m)| m.map(|_| p.rel * p.rel)),
     );
     let mut scale = if den > 0.0 { Some(num / den) } else { None };
-    if matches!(o.norm, "mono" | "max" | "sum") {
+    if matches!(norm, "mono" | "max" | "sum") {
         let mt: Vec<(&Peak, usize)> = th
             .iter()
-            .zip(&matched)
+            .zip(matched)
             .filter_map(|(p, m)| m.map(|j| (p, j)))
             .collect();
-        if o.norm == "sum" && !mt.is_empty() {
+        if norm == "sum" && !mt.is_empty() {
             scale = Some(
                 pysum(mt.iter().map(|(_, j)| ob[*j].1)) / pysum(mt.iter().map(|(p, _)| p.rel)),
             );
         } else {
-            let ai = if o.norm == "mono" {
+            let ai = if norm == "mono" {
                 0
             } else {
                 let mut b = 0;
@@ -332,6 +320,52 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
             }
         }
     }
+    scale
+}
+
+/// Writes into `row` the observed peak `(mz, intensity)` of `p` and how close it is in mass and in relative intensity.
+fn judge(row: &mut PeakScore, p: &Peak, (mm, i): (f64, f64), sc: f64, o: &IsoOpts) {
+    let d = (mm - p.mz) / p.mz * 1e6;
+    let r = i / sc;
+    let tm = libm::exp(-0.5 * (d / o.sigma_ppm).powi(2));
+    let ti = if r > 0.0 {
+        libm::exp(-0.5 * (libm::log(r / p.rel) / o.sigma_int).powi(2))
+    } else {
+        0.0
+    };
+    row.obs_mz = Some(mm);
+    row.obs_rel = Some(r);
+    row.d_ppm = Some(d);
+    row.t_mass = tm;
+    row.t_int = ti;
+    row.t = tm * ti;
+}
+
+/// Score of the isotope pattern of `counts` against the observed peaks (m/z, intensity).
+pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -> Result<IsoScore> {
+    let th: Vec<Peak> = merge_res(fine_pattern(counts, z, 0.001)?, o.r200)
+        .into_iter()
+        .filter(|p| p.rel >= o.min_rel)
+        .collect();
+    let zf = (z.abs()) as f64;
+    let span = pattern_span(counts);
+    let mut ob = in_span(obs, th.first(), span / zf);
+    if th.is_empty() || ob.is_empty() {
+        return Ok(IsoScore {
+            score: 0.0,
+            peaks: th.iter().map(blank).collect(),
+            extra: vec![],
+            n_missing: th.len(),
+        });
+    }
+    sort_pairs(&mut ob);
+    let omax = ob.iter().map(|x| x.1).fold(f64::MIN, f64::max);
+    let ob: Vec<(f64, f64)> = ob
+        .into_iter()
+        .filter(|x| x.1 >= omax * o.noise_rel / 100.0)
+        .collect();
+    let (matched, used) = assign(&th, &ob, o.sigma_ppm);
+    let scale = scale_of(&th, &ob, &matched, o.norm);
     let mut extra: Vec<Extra> = vec![];
     if let Some(sc) = scale.filter(|s| *s != 0.0) {
         for (j, (m, i)) in ob.iter().enumerate() {
@@ -355,21 +389,7 @@ pub fn isotope_score(counts: &Counts, z: i32, obs: &[(f64, f64)], o: &IsoOpts) -
         let w = if tot_w != 0.0 { 1.0 / tot_w } else { 0.0 };
         let mut row = PeakScore { w, ..blank(p) };
         if let (Some(j), Some(sc)) = (m, scale.filter(|s| *s != 0.0)) {
-            let (mm, i) = ob[*j];
-            let d = (mm - p.mz) / p.mz * 1e6;
-            let r = i / sc;
-            let tm = libm::exp(-0.5 * (d / o.sigma_ppm).powi(2));
-            let ti = if r > 0.0 {
-                libm::exp(-0.5 * (libm::log(r / p.rel) / o.sigma_int).powi(2))
-            } else {
-                0.0
-            };
-            row.obs_mz = Some(mm);
-            row.obs_rel = Some(r);
-            row.d_ppm = Some(d);
-            row.t_mass = tm;
-            row.t_int = ti;
-            row.t = tm * ti;
+            judge(&mut row, p, ob[*j], sc, o);
         }
         s += w * row.t;
         peaks.push(row);

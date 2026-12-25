@@ -18,7 +18,7 @@ const SAME: &[(&str, usize, bool, &str)] = &[
         "fill_time",
         0,
         false,
-        "bdf67a24f352b00de35e12ae79766c57ab94b709ec7367571c622dbd4eb38ce2",
+        "06d644e8e291933fa03d3d39d340f0cbcdad026d80c92b9f2becd02add17b4d6",
     ),
     (
         "one",
@@ -36,7 +36,7 @@ const SAME: &[(&str, usize, bool, &str)] = &[
         "energia",
         0,
         false,
-        "7d81e603f48c8323a2200801f7b20c3e12c84d9f7b58d7b74eb9a00b9ba6030b",
+        "602fcd1e0c3558c3bc8c7d3cef8887bb0b4c456ea9882f1f1a716f5c10ce8d81",
     ),
     (
         "serie",

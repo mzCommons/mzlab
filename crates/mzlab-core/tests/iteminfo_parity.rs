@@ -166,6 +166,7 @@ fn item_info_like_python() {
                 kind: None,
                 level: p.get("level").and_then(Value::as_u64).map(|l| l as u8),
                 shift: None,
+                profile: None,
             });
             let got = item_info(&mut idx, &facts, &meta, part.as_ref())
                 .unwrap_or_else(|e| panic!("{stem}: {e}"));

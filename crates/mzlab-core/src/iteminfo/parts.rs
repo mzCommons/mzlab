@@ -16,6 +16,8 @@ pub struct Part {
     pub level: Option<u8>,
     /// The fixed loss or gain (Da, one decimal) of a neutral-loss or gain part, when all its scans share one.
     pub shift: Option<f64>,
+    /// The kind of the MS1 scans of this part, when the file has both kinds in events of their own (`both_kinds`), `None` otherwise.
+    pub profile: Option<bool>,
 }
 
 /// More fixed losses than this in one file are not experiments of their own.
@@ -60,6 +62,13 @@ fn kind_name(k: &str) -> &'static str {
         .iter()
         .find(|(c, _)| *c == k)
         .map_or("MS2", |(_, n)| n)
+}
+
+/// A Shimadzu single quadrupole can measure the same ions twice per cycle, in a centroid and in a profile event (`shimadzu::load` writes the event in the filter).
+/// Their counts are on two scales: one trace of both goes up and down at every scan, so they are two experiments.
+fn both_kinds(sel: &[&Scan]) -> bool {
+    let first = sel.first().is_some_and(|s| s.profile);
+    sel.iter().any(|s| s.profile != first) && sel.iter().all(|s| s.filter.starts_with("Q1 event "))
 }
 
 /// The polarities a group of scans is split in: one `None` when the file has a single polarity, else the ones present (positive first).
@@ -168,14 +177,25 @@ pub fn file_parts(scans: &[Scan], has_srm: bool) -> Vec<Part> {
                     .filter(|s| s.kind_name() == kind)
                     .collect();
                 let name = kind.or(lname.as_deref()).unwrap_or(name);
-                push_kind(&mut parts, &sel, split, name, |tag, pol, shift| Part {
-                    mode,
-                    pol,
-                    tag,
-                    kind,
-                    level,
-                    shift,
-                });
+                let mut add = |sel: &[&Scan], name: &str, profile: Option<bool>| {
+                    push_kind(&mut parts, sel, split, name, |tag, pol, shift| Part {
+                        mode,
+                        pol,
+                        tag,
+                        kind,
+                        level,
+                        shift,
+                        profile,
+                    });
+                };
+                if level2 || !both_kinds(&sel) {
+                    add(&sel, name, None);
+                    continue;
+                }
+                let (samples, lines): (Vec<&Scan>, Vec<&Scan>) =
+                    sel.iter().copied().partition(|s| s.profile);
+                add(&lines, name, Some(false));
+                add(&samples, &format!("{name} profile"), Some(true));
             }
         }
     }
@@ -187,6 +207,7 @@ pub fn file_parts(scans: &[Scan], has_srm: bool) -> Vec<Part> {
             kind: None,
             level: None,
             shift: None,
+            profile: None,
         });
     }
     if parts.len() > 1 {
@@ -237,7 +258,7 @@ pub fn matches(s: &Scan, part: Option<&Part>) -> bool {
         return false;
     }
     if p.mode == "ms1" {
-        s.level == 1
+        s.level == 1 && p.profile.is_none_or(|k| s.profile == k)
     } else {
         s.level >= 2
             && s.kind_name() == p.kind

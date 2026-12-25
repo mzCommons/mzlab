@@ -15,7 +15,7 @@
     return main.length ? { main, more } : { main: more, more: [] };
   };
 
-  const hex = async (/** @type {Uint8Array} */ b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {BufferSource} */ (b)))].map(x => x.toString(16).padStart(2, "0")).join("");
+  const hex = F.sha256;
   const b64 = (/** @type {Uint8Array} */ b) => "b64:" + btoa(Array.from(b, c => String.fromCharCode(c)).join(""));
   /** a file as the plan keeps it: a text as it is, anything else in base64 @param {File} f */
   const keepFile = async f => {

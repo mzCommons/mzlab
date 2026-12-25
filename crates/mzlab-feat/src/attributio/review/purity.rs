@@ -53,6 +53,29 @@ pub fn sig4(x: f64) -> f64 {
     format!("{:.3e}", x).parse().unwrap_or(x)
 }
 
+/// What a peak co-isolated with the precursor is: another adduct of the same molecule, a lighter isotopologue, or a contaminant.
+fn kind_of(m: f64, prec: f64, pol: &str, ppm: f64) -> String {
+    let steps: &[(&str, f64)] = match pol {
+        "POS" => &POS_STEPS,
+        "NEG" => &NEG_STEPS,
+        _ => &[],
+    };
+    let mut kind = "contaminant".to_string();
+    for (lab, d) in steps {
+        if (m - (prec + d)).abs() <= tol_of(m, ppm) {
+            kind = format!("adduct:{lab}");
+        }
+    }
+    if kind == "contaminant"
+        && [1.0, 2.0]
+            .iter()
+            .any(|k| (m - (prec - k * C13)).abs() <= tol_of(m, ppm))
+    {
+        kind = "isotope (M-1/M-2: the precursor is itself an isotopologue?)".into();
+    }
+    kind
+}
+
 /// Precursor-ion fraction of the isolation window `[target - lo, target + hi]` in an MS1 scan. The precursor's own isotopologues are those of
 /// `iso_sticks` (the theoretical pattern) or, without a formula, the 13C spacing. The other ions >= `rel_list` of the precursor are classified.
 #[allow(clippy::too_many_arguments)]
@@ -99,11 +122,6 @@ pub fn isolation_purity(
         .filter(|&i| win[i] && own[i])
         .map(|i| it[i])
         .sum();
-    let steps: &[(&str, f64)] = match pol {
-        "POS" => &POS_STEPS,
-        "NEG" => &NEG_STEPS,
-        _ => &[],
-    };
     let mut co: Vec<CoIon> = Vec::new();
     for i in (0..mz.len()).filter(|&i| win[i] && !own[i]) {
         let m = mz[i];
@@ -111,23 +129,10 @@ pub fn isolation_purity(
         if rel < rel_list {
             continue;
         }
-        let mut kind = "contaminant".to_string();
-        for (lab, d) in steps {
-            if (m - (prec + d)).abs() <= tol_of(m, ppm) {
-                kind = format!("adduct:{lab}");
-            }
-        }
-        if kind == "contaminant"
-            && [1.0, 2.0]
-                .iter()
-                .any(|k| (m - (prec - k * C13)).abs() <= tol_of(m, ppm))
-        {
-            kind = "isotope (M-1/M-2: the precursor is itself an isotopologue?)".into();
-        }
         co.push(CoIon {
             mz: round_to(m, 5),
             rel: round_to(rel, 3),
-            kind,
+            kind: kind_of(m, prec, pol, ppm),
         });
     }
     co.sortc_by(|a, b| {

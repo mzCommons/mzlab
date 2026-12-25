@@ -236,8 +236,9 @@ pub use outcome::{
     EVENTS_REFUSED, HEADER_DAMAGED, HEADER_REBUILT, MEMBER_MISSING, NO_TIMES, RAW_DAMAGED,
     RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
 };
-pub use outcome::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, SHIMADZU_PROFILE};
+pub use outcome::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, NO_ROOM, SHIMADZU_PROFILE};
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
+pub use shown::TRACES_ONLY;
 pub use sim::filter_with_ions;
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 
@@ -253,6 +254,7 @@ pub trait Reader {
     #[rustfmt::skip]    fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> { self.index(c) }
     /// Joins the MS2 spectra of an isolation window that moves at every ion mobility scan (synchro-PASEF), asked before the index: the spectra before and after, `None` when no window moves.
     #[rustfmt::skip]    fn join_moving_windows(&mut self, _c: usize) -> Result<Option<(usize, usize)>> { Ok(None) }
+    #[rustfmt::skip]    fn leave_profiles(&mut self) -> usize { 0 } // leaves the profile scans out of the index, where the sample has centroid scans too, and counts them as lost (`NO_ROOM`); asked before the index by the site, when the browser has no room for them. How many
     /// Scan `k` of the index of sample `c`.
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum>;
     #[rustfmt::skip]    fn worker_cache_bytes(&self) -> usize { 0 }
@@ -428,6 +430,7 @@ pub mod plausible;
 pub mod ranges;
 pub mod report;
 pub mod selection;
+mod shown;
 pub(crate) mod sim;
 mod skips;
 

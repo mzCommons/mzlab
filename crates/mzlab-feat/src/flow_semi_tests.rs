@@ -258,4 +258,7 @@ fn a_standards_file_saved_by_a_spreadsheet_is_read() {
     let plain = estimate(&t, STDS.as_bytes(), "").unwrap();
     let bom = estimate(&t, format!("\u{feff}{STDS}").as_bytes(), "").unwrap();
     assert_eq!(plain.csv, bom.csv);
+    let semi = STDS.replace(',', ";").replace('.', ",");
+    let sep = estimate(&t, format!("sep=;\r\n{semi};;\n").as_bytes(), "").unwrap();
+    assert_eq!(plain.csv, sep.csv);
 }

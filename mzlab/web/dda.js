@@ -188,7 +188,6 @@ const DDA = (() => {
       const D = await get(f.k), i = D.idx.get(sid); if (i == null) return false; own(s2, f);
       /** @type {Bag} */ (s2).diaPeak = dia(f) && o.ms1Mz != null && holds(D, i, o.ms1Mz) ? { sid, mz: o.ms1Mz } : null;
       s2.sid = sid; s2.avg = null; s2.auto = !!o.auto; s2.r0 = D.rt[i] - 1e-4; s2.r1 = D.rt[i] + 1e-4;
-      s1.ddaSel = { sid, i };
       const dec = HR.prof(E.files[/** @type {number} */ (s2.k)], 2).dec;
       s2.title = D.prec[i] != null ? I18N.t("dda.ms2Title", { mz: D.prec[i].toFixed(dec) }) : "MS2"; ctl(s2);
       if (c && D.parent[i] != null && o.parent !== false) {            // the cursor goes to the parent Full Scan, which s1 shows exactly
@@ -311,12 +310,11 @@ const DDA = (() => {
     if (h.near) { s2.ion = D.prec[h.j]; s2._mixed = null; nearMsg(I18N.t("dda.peak.near", { d: Math.abs(D.rt[h.j] - h.rt).toFixed(2) })); }
     selectMs2(s2, D.sid[h.j], { ms1Mz: b.m, ...(dia(E.files[p.k]) ? { zoomMz: b.m } : {}), ...(h.keep ? { parent: false, zoom: false } : h.near ? { parent: false } : {}) }).then(() => reveal(s2)); return true;
   }
-  function lowerBound(/** @type {number[]} */ a, /** @type {number} */ v) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; }
-  function nearest(/** @type {number[]} */ a, /** @type {number} */ v) { if (!a.length) return -1; const i = lowerBound(a, v); if (i <= 0) return 0; if (i >= a.length) return a.length - 1; return Math.abs(a[i] - v) < Math.abs(a[i - 1] - v) ? i : i - 1; }
+  function nearest(/** @type {number[]} */ a, /** @type {number} */ v) { if (!a.length) return -1; const i = lowerIdx(a, v); if (i <= 0) return 0; if (i >= a.length) return a.length - 1; return Math.abs(a[i] - v) < Math.abs(a[i - 1] - v) ? i : i - 1; }
   // the MS2 of an ion around a retention time: within +-NEAR_MIN min, the NEAR_MAX closest in time, in order of acquisition
   function around(/** @type {Bag} */ D, /** @type {FileAperto} */ f, /** @type {number} */ ion, /** @type {number} */ rt) {
     const t = tolOf(f, ion), l = [];
-    for (let i = lowerBound(D.rt, rt - NEAR_MIN); i < D.sid.length && D.rt[i] <= rt + NEAR_MIN + 1e-9; i++) if (D.prec[i] != null && Math.abs(D.prec[i] - ion) <= t) l.push(i);
+    for (let i = lowerIdx(D.rt, rt - NEAR_MIN); i < D.sid.length && D.rt[i] <= rt + NEAR_MIN + 1e-9; i++) if (D.prec[i] != null && Math.abs(D.prec[i] - ion) <= t) l.push(i);
     return l.sort((u, v) => Math.abs(D.rt[u] - rt) - Math.abs(D.rt[v] - rt)).slice(0, NEAR_MAX).sort((u, v) => u - v);
   }
   async function average(/** @type {Bag} */ s1, /** @type {number} */ ion, /** @type {number} */ rt) {
@@ -489,7 +487,7 @@ const DDA = (() => {
   }
   // the MS2 started from the survey scans of [r0, r1] min, grouped by precursor (Rust: /api/dda_window)
   const win = (/** @type {number} */ k, /** @type {number} */ r0, /** @type {number} */ r1) => memo(`ddw|${keyOf(k)}|${r0}|${r1}|${HR.q()}`, () => J(`api/dda_window?k=${k}&r0=${r0}&r1=${r1}` + HR.q()));
-  const _in = { allIons, byId, ready, preload, tolOf, nearest, lowerBound, fmt1, NEAR_MIN, win, target, selectMs2 };
+  const _in = { allIons, byId, ready, preload, tolOf, nearest, fmt1, NEAR_MIN, win, target, selectMs2 };
   return { NEAR_MIN, NEAR_MAX, trio, _in, addMs2, docked, joined, sync, make, ensure, restored, onClose, waiting, selectMs2, nearest, step, key, onTri, events, scanData: dataOf, caption, decorate, click, menu, ms2For, openMs2, menuShow, openEntry, showMs2, onFile: ddaFile, listMode, listBlock, openList, follow, average, dots, around, get, ready, preload, ms2Item, list };
 })();
 window.DDA = DDA;

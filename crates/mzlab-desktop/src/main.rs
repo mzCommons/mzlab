@@ -34,6 +34,7 @@ mod smoke_flow;
 mod smoke_quit;
 mod startup;
 mod update_watch;
+mod view_lost_app;
 mod web_file_app;
 mod zoom_app;
 #[cfg(target_os = "linux")]
@@ -406,6 +407,8 @@ fn main() {
         // SAFETY: the program is still single-threaded here, nothing else reads the environment yet
         unsafe { std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", d) };
     }
+    #[cfg(target_os = "linux")]
+    webkit_features::before_window();
     // an app started from the Finder may hold 256 files: a Flow run needs one per sample
     mzlab_lettori::folder::allow_open_files();
     let state = Arc::new(State::for_app());
@@ -415,6 +418,8 @@ fn main() {
     let builder = tauri::Builder::default()
         .plugin(open::single_instance())
         .plugin(tauri_plugin_dialog::init());
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_web_content_process_terminate(view_lost_app::on_mac);
     let app = selfupdate_app::register(builder, &mut ctx)
         .manage(state.clone())
         .manage(Pending::default())
@@ -453,7 +458,7 @@ fn main() {
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, smoke::smoke_caption, smoke_quit::smoke_quit, caption_cmd::caption_place, caption_cmd::caption_menu, zoom_app::ui_zoom, startup::export_saved_app::export_reveal
+            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, smoke::smoke_caption, smoke_quit::smoke_quit, caption_cmd::caption_place, caption_cmd::caption_menu, zoom_app::ui_zoom, startup::export_saved_app::export_reveal, view_lost_app::view_back
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {

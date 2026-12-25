@@ -4,9 +4,9 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
+  const { fixed: fx } = F;
   const MAX_ROWS = 500;
   const T = (/** @type {string} */ k, /** @type {any} */ p) => { const I = /** @type {any} */ (globalThis).I18N; return I ? I.t(k, p) : k; };
-  const fx = (/** @type {any} */ n, /** @type {number} */ d) => (n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? "" : Number(n).toFixed(d));
   /** @type {{ key: string, label: string, text: (p: any) => string, num: boolean, sort?: (p: any) => number }[]} */
   const COLS = [
     { key: "pos", label: "flow.pair.col.pos", text: p => String(p.pos), num: false },

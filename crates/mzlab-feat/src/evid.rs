@@ -6,11 +6,10 @@
 
 mod arcs;
 mod graph;
-pub mod parent_at;
-pub mod msntree;
-mod out;
-pub mod points;
 mod identities;
+mod out;
+pub mod parent_at;
+pub mod points;
 mod prepared;
 pub mod producers;
 mod proofs;
@@ -19,8 +18,8 @@ pub mod rowproofs;
 
 pub use arcs::{arcs_from_families, FileFamilies, RowArc};
 pub use graph::{
-    build_graph, match_hypotheses, match_hypotheses_in, sort_graph, Edge, EdgeKind,
-    ExternalHit, Facts, Identity, Inputs, Kinetics, LibHit, Member, Node, HYPOTHESIS_PPM,
+    build_graph, match_hypotheses, match_hypotheses_in, sort_graph, Edge, EdgeKind, ExternalHit,
+    Facts, Identity, Inputs, Kinetics, LibHit, Member, Node, HYPOTHESIS_PPM,
 };
 pub use identities::identities;
 pub use out::{graph_json, GraphStream, HeldGraph, EVID_GRAPH_FORMAT};
@@ -213,24 +212,6 @@ pub fn one_over_n(n: usize) -> f64 {
 pub struct Candidate {
     pub mass: f64,
     pub ms2: Option<f64>,
-}
-
-/// N of candidate `i`: the candidates (itself included) within the mass tolerance that the MS2 does not separate (a score missing on either side, or
-/// scores closer than the margin of the table).
-pub fn indistinguishable(table: &PointsTable, cands: &[Candidate], i: usize) -> usize {
-    let me = cands[i];
-    cands
-        .iter()
-        .enumerate()
-        .filter(|&(j, c)| {
-            j == i
-                || (((c.mass - me.mass) / me.mass).abs() * 1e6 <= table.mass_ppm
-                    && match (me.ms2, c.ms2) {
-                        (Some(a), Some(b)) => (a - b).abs() < table.ms2_margin,
-                        _ => true,
-                    })
-        })
-        .count()
 }
 
 fn param(e: &Evidence, name: &str) -> Option<f64> {

@@ -6,11 +6,12 @@ with the same start check as the installer (e2e_smoke.py) and report what the ru
 --own-webview puts a fixed WebView2 runtime in `mzLab/webview2/` first (two pinned NuGet packages, SHA-256 checked, used only here and never shipped) and
 gates that the window was drawn by it: the profile in `data/webview` names the version of the web view that made it.
 
-Gates: the zip holds `mzLab/mzlab.exe` and the `portable` marker, and the program started from the unzipped folder passes the start check.
+Gates: the zip holds `mzLab/mzlab.exe` and the `portable` marker, the program takes the libraries it imports from System32 only, and the program started from the unzipped folder passes the start check.
 Reported only, never a gate: whether the runner has a system WebView2 (a hosted runner has one, so the "PC without WebView2" case is NOT proved here)
 and the files the run wrote in `data/`. Exit 0 ok, 1 failed, 2 missing zip."""
 import argparse
 import hashlib
+import struct
 import subprocess
 import sys
 import tempfile
@@ -37,6 +38,18 @@ WEBVIEW2_KEYS = (
 def missing(names) -> list:
     """Entries the zip must hold and does not."""
     return [n for n in NEEDED if n not in set(names)]
+
+
+def load_flags(exe: bytes) -> int:
+    """DependentLoadFlags of a 64-bit Windows program (load configuration directory of its header); 0 when it sets none."""
+    pe = struct.unpack_from("<I", exe, 0x3C)[0]
+    count, optional = struct.unpack_from("<H", exe, pe + 6)[0], struct.unpack_from("<H", exe, pe + 20)[0]
+    rva = struct.unpack_from("<I", exe, pe + 24 + 112 + 10 * 8)[0]
+    for i in range(count if rva else 0):
+        size, at, raw_size, raw = struct.unpack_from("<4I", exe, pe + 24 + optional + i * 40 + 8)
+        if at <= rva < at + max(size, raw_size):
+            return struct.unpack_from("<H", exe, raw + rva - at + 78)[0]
+    return 0
 
 
 def system_webview2() -> str:
@@ -95,6 +108,9 @@ def main() -> int:
         lost = missing(zf.namelist())
         if lost:
             print(f"zip lacks {lost}", file=sys.stderr)
+            return 1
+        if load_flags(zf.read(NEEDED[0])) != 0x800:
+            print("the program takes its libraries from its own folder too (build.rs: DEPENDENTLOADFLAG)", file=sys.stderr)
             return 1
         # the program's WebView2 helper processes can still hold files of data/webview when the folder is removed (WinError 32 on 20 Dec):
         # the check is already decided by then, so a folder that cannot be deleted is left in the runner's temp, never a failure
