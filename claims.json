@@ -138,6 +138,7 @@
   },
   "WASM-JOIN-2": {
     "branch": "claude/project-thread-tgsexq",
+    "checkout": "e933595fbaff432fa3893527436708b2",
     "created": 1798218488,
     "expires": 1798247288,
     "lease": 28800,
