@@ -488,6 +488,7 @@
   },
   "FLOW-NEG-SCHEME": {
     "branch": "claude/flow-neg-scheme",
+    "checkout": "7859f000d5524852bcbf633bcaff21e0",
     "created": 1798199629,
     "expires": 1798228429,
     "lease": 28800,
