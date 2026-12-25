@@ -95,6 +95,7 @@
   },
   "MSN-PATH-NO-FILTER": {
     "branch": "claude/cli-msn-reads",
+    "checkout": "ea0acf1225894d17a784f8c187dacf57",
     "created": 1798195577,
     "expires": 1798224377,
     "lease": 28800,
