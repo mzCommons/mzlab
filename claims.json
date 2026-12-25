@@ -1,28 +1,4 @@
 {
-  "AGILENT-DUAL-PROFILE": {
-    "branch": "claude/agilent-dual-profile-17982102534943",
-    "checkout": "463e02303f674bda97aca5823a6c220b",
-    "created": 1798213518,
-    "expires": 1798220718,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/datams.rs",
-      "crates/mzlab-core/src/agilent/doc.rs",
-      "crates/mzlab-core/src/agilent/lcms.rs",
-      "crates/mzlab-core/src/agilent/lcms_tests.rs",
-      "crates/mzlab-core/src/agilent/lcprofile.rs",
-      "crates/mzlab-core/src/agilent/mod.rs",
-      "crates/mzlab-core/src/agilent/points_check.rs",
-      "crates/mzlab-core/src/agilent/reader.rs",
-      "crates/mzlab-core/src/agilent/scan.rs",
-      "crates/mzlab-core/src/agilent/scan_spectra.rs",
-      "crates/mzlab-core/tests/agilent_damaged_points.rs",
-      "crates/mzlab-core/tests/agilent_dual_spectra.rs",
-      "docs/agenti/agilent-lcms.md"
-    ],
-    "seen": 1798213518
-  },
   "FLOW-TP-PARENT-EARLY-END": {
     "branch": "claude/project-thread-4x0zju",
     "checkout": "f496aa96d17e44b7bcab3b369c693943",
