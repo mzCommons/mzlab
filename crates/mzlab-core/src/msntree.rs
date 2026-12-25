@@ -6,7 +6,7 @@ use crate::composition::{compose, Opts, Ranges};
 use crate::elements::MASS;
 use crate::error::{Error, Result};
 use crate::json::{self, fmt_g, round, Out, Value};
-use crate::msntree_build::{consensus, tree_of, Grouping};
+use crate::msntree_build::{consensus, tree_of, Grouping, Node as TreeNode};
 
 const MAX_SCANS: usize = 60;
 const MAX_PEAKS: usize = 120;
@@ -230,6 +230,66 @@ fn known_formula(f: &str) -> bool {
     valid(f) && parse(f).iter().all(|(e, _)| known(e))
 }
 
+/// The node of the tree step `tn`: its precursor read in the consensus of the generation before, its formula inside the parent's, its annotated peaks.
+fn node_of(
+    search: &Search,
+    tn: &TreeNode,
+    path: &[(f64, String, f64)],
+    c: &Consensus,
+    source: Option<&Consensus>,
+    parent: Option<&Node>,
+) -> Node {
+    let prec = source.and_then(|c| exact_precursor(c, tn.key.last().unwrap().0));
+    let (form, form_ppm) = prec
+        .filter(|p| *p != 0.0)
+        .and_then(|p| search.node_formula(p, parent))
+        .unzip();
+    let peaks = search.peaks(c, prec, form.as_deref());
+    let real = peaks
+        .iter()
+        .filter(|p| p.2.is_some() && p.1 >= 5.0 && prec.is_none_or(|pr| p.0 < pr - 0.5))
+        .count();
+    let label = path
+        .iter()
+        .map(|(m, a, ce)| format!("{}@{}{}", fmt_g(*m), a.to_lowercase(), fmt_g(*ce)))
+        .collect::<Vec<_>>()
+        .join(" > ");
+    Node {
+        parent: tn.parent,
+        path: path.to_vec(),
+        label,
+        level: tn.key.len() + 1,
+        scans: tn.scans.len(),
+        prec: prec.map(|p| round(p, 5)),
+        formula: form,
+        ppm: form_ppm,
+        n_peaks: c.mz.len(),
+        empty: real < 2,
+        peaks,
+    }
+}
+
+fn write_tree(ion: &str, nodes: &[Node], given: bool, cands: &[String]) -> String {
+    let mut o = Out::default();
+    o.raw("{\"ion\":")
+        .str(ion)
+        .raw(",\"n_nodes\":")
+        .int(nodes.len() as i64)
+        .raw(",\"nodes\":[");
+    for (i, n) in nodes.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" });
+        write_node(&mut o, i, n);
+    }
+    o.raw("],\"formula_given\":")
+        .raw(if given { "true" } else { "false" })
+        .raw(",\"root_candidates\":[");
+    for (i, c) in cands.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).str(c);
+    }
+    o.raw("]}");
+    o.0
+}
+
 /// The tree as the JSON of `/api/msntree`. `scans` are all the scans of the file; `read(i)` gives the m/z and intensities of scan `i`.
 pub fn msn_tree<F: FnMut(usize) -> Result<(Vec<f64>, Vec<f64>)>>(
     scans: &[TreeScan],
@@ -289,59 +349,16 @@ pub fn msn_tree<F: FnMut(usize) -> Result<(Vec<f64>, Vec<f64>)>>(
     };
     let mut nodes: Vec<Node> = vec![];
     for (tn, c) in tree.nodes.iter().zip(&cons) {
-        let path = &scans[tn.scans[0]].path;
         let source = match tn.parent {
             Some(q) => Some(&cons[q]),
             None => ms1c.as_ref(),
         };
-        let prec = source.and_then(|c| exact_precursor(c, tn.key.last().unwrap().0));
-        let (form, form_ppm) = prec
-            .filter(|p| *p != 0.0)
-            .and_then(|p| search.node_formula(p, tn.parent.map(|q| &nodes[q])))
-            .unzip();
-        let peaks = search.peaks(c, prec, form.as_deref());
-        let real = peaks
-            .iter()
-            .filter(|p| p.2.is_some() && p.1 >= 5.0 && prec.is_none_or(|pr| p.0 < pr - 0.5))
-            .count();
-        let label = path
-            .iter()
-            .map(|(m, a, ce)| format!("{}@{}{}", fmt_g(*m), a.to_lowercase(), fmt_g(*ce)))
-            .collect::<Vec<_>>()
-            .join(" > ");
-        nodes.push(Node {
-            parent: tn.parent,
-            path: path.clone(),
-            label,
-            level: tn.key.len() + 1,
-            scans: tn.scans.len(),
-            prec: prec.map(|p| round(p, 5)),
-            formula: form,
-            ppm: form_ppm,
-            n_peaks: c.mz.len(),
-            empty: real < 2,
-            peaks,
-        });
+        let parent = tn.parent.map(|q| &nodes[q]);
+        let path = &scans[tn.scans[0]].path;
+        nodes.push(node_of(&search, tn, path, c, source, parent));
     }
     let cands = search.root_candidates(nodes.first().and_then(|n| n.prec));
-    let mut o = Out::default();
-    o.raw("{\"ion\":")
-        .str(search.ion)
-        .raw(",\"n_nodes\":")
-        .int(nodes.len() as i64)
-        .raw(",\"nodes\":[");
-    for (i, n) in nodes.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" });
-        write_node(&mut o, i, n);
-    }
-    o.raw("],\"formula_given\":")
-        .raw(if formula.is_some() { "true" } else { "false" })
-        .raw(",\"root_candidates\":[");
-    for (i, c) in cands.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(c);
-    }
-    o.raw("]}");
-    Ok(o.0)
+    Ok(write_tree(search.ion, &nodes, formula.is_some(), &cands))
 }
 
 fn write_node(o: &mut Out, i: usize, n: &Node) {
