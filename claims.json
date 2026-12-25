@@ -40,5 +40,32 @@
       "mzlab/web/lang/en/channels.js"
     ],
     "seen": 1798221094
+  },
+  "PUBLISH-AUTO": {
+    "branch": "claude/publish-auto",
+    "created": 1798221117,
+    "expires": 1798249917,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      ".github/workflows/packaging.yml",
+      ".github/workflows/release.yml",
+      ".github/workflows/store.yml",
+      "CHANGELOG.md",
+      "docs/agenti/microsoft-store.md",
+      "docs/agenti/packaging.md",
+      "docs/agenti/release.md",
+      "docs/release/microsoft-store-listing.md",
+      "mzlab/web/libreria-corpo.js",
+      "tests/test_package_indexes.py",
+      "tests/test_publish_channels.py",
+      "tests/test_store_msix.py",
+      "tests_e2e/e2e_libreria_wasm.py",
+      "tools/publish_channels.py",
+      "tools/store_msix.py",
+      "tools/store_shots.py"
+    ],
+    "seen": 1798221117
   }
 }
