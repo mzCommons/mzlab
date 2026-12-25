@@ -1,6 +1,7 @@
 # Starts `release` without a click: a push to main that changes docs/release/RELEASE runs it (that file is merged through a normal PR, so the merge is the approval).
 # The file holds `X.Y.Z` (builds the draft) or `X.Y.Z publish` (builds it and publishes it once every job is green). It only calls `release.yml` as a
 # workflow_dispatch on main, the same path as the manual start; all checks (version, checklist, existing release) stay in release.yml.
+# A last word `release/X.Y` builds from that branch. The request itself is always read on main, where a PR is required: a push to the branch releases nothing.
 name: release-start
 
 on:
@@ -26,9 +27,12 @@ jobs:
           set -euo pipefail
           # the file at the pushed commit, not a later one
           req=$(gh api "repos/$GITHUB_REPOSITORY/contents/docs/release/RELEASE?ref=$GITHUB_SHA" --jq .content | base64 -d | tr -s ' \t\r\n' ' ' | sed 's/^ //; s/ $//')
-          ver=${req%% *}; opt=""; [ "$req" != "$ver" ] && opt=${req#* }
+          read -r ver opt from extra <<< "$req" || true
           [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::notice::docs/release/RELEASE holds no version: nothing started"; exit 0; }
+          case "$opt" in release/*) extra="$from$extra"; from=$opt; opt="";; esac
           case "$opt" in ""|publish) ;; *) echo "::error::unknown option '$opt'"; exit 1;; esac
+          case "$from" in "") from=main;; "release/${ver%.*}") ;; *) echo "::error::'$from' is not the branch of $ver"; exit 1;; esac
+          [ -z "$extra" ] || { echo "::error::unknown option '$extra'"; exit 1; }
           pub=false; [ "$opt" = publish ] && pub=true
-          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f versione="$ver" -f conferma="$ver" -f pubblica="$pub"
-          echo "started release $ver (publish=$pub)"
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$from" -f versione="$ver" -f conferma="$ver" -f pubblica="$pub"
+          echo "started release $ver from $from (publish=$pub)"
