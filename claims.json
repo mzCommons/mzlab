@@ -115,19 +115,5 @@
       "tests_e2e/e2e_tolto_annulla.py"
     ],
     "seen": 1798161722
-  },
-  "XLSX-CELL-TEXT": {
-    "branch": "claude/xlsx-cell-text",
-    "checkout": "b99ca95bcd214ff5898c3c99516bf5bd",
-    "created": 1798161599,
-    "expires": 1798190399,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/xlsx.rs",
-      "mzlab/web/xlsx.js",
-      "tests/test_xlsx.py"
-    ],
-    "seen": 1798161599
   }
 }
