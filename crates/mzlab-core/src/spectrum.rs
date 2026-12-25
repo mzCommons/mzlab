@@ -101,7 +101,7 @@ pub(crate) const EMPTY: &str = "{\"mode\":\"centroid\",\"mz\":[],\"y\":[],\"scan
 impl Binned {
     /// A window with no scan of the level: no points.
     pub(crate) fn none() -> Binned {
-        Binned { mz: vec![], y: vec![], n: 0, sel: vec![], in_win: vec![], scan_ids: vec![], own: None }
+        Binned { mz: vec![], y: vec![], n: 0, sel: vec![], in_win: vec![], scan_ids: vec![], no: None, own: None }
     }
 }
 
@@ -156,7 +156,11 @@ impl<R: ReadAt> Routes<R> {
             .filter(|&(_, &j)| in_window(j))
             .map(|(i, _)| i)
             .collect();
-        Ok(Some(Selection { si, ok, n, sel, in_win, scan_ids: ar.scan_ids }))
+        let no = match in_win[..] {
+            [one] => usize::try_from(ar.scan_ids[sel[one]]).ok().and_then(|id| Some(self.idx.scans.get(id)?.number(id))),
+            _ => None,
+        };
+        Ok(Some(Selection { si, ok, n, sel, in_win, scan_ids: ar.scan_ids, no }))
     }
 
     /// The mean spectrum of a window with the peaks summed per cell `cell(m/z)` (cells come in order because the peaks do).
@@ -166,7 +170,7 @@ impl<R: ReadAt> Routes<R> {
 
     /// `binned_cells`; with `ppm` (high resolution) the cells that hold the pieces of one ion are joined (`linejoin.rs`).
     pub(crate) fn binned_lines(&mut self, level: u8, (lo, hi): (f64, f64), prec: (Option<f64>, f64), filt: Option<&str>, cell_of: impl Fn(f64) -> i64, ppm: Option<f64>) -> Result<Option<Binned>> {
-        let Some(Selection { si, ok, n, sel, in_win, scan_ids }) = self.select_scans(level, lo, hi, prec, filt)? else {
+        let Some(Selection { si, ok, n, sel, in_win, scan_ids, no }) = self.select_scans(level, lo, hi, prec, filt)? else {
             return Ok(None);
         };
         let (mut mz, mut y) = (vec![], vec![]);
@@ -212,7 +216,7 @@ impl<R: ReadAt> Routes<R> {
             };
             y.iter_mut().for_each(|v| *v /= div);
         }
-        Ok(Some(Binned { mz, y, n, sel, in_win, scan_ids, own: own.map(crate::hrstep::OwnRead::done) }))
+        Ok(Some(Binned { mz, y, n, sel, in_win, scan_ids, no, own: own.map(crate::hrstep::OwnRead::done) }))
     }
 }
 
@@ -224,6 +228,8 @@ pub(crate) struct Selection {
     pub sel: Vec<usize>,
     pub in_win: Vec<usize>,
     pub scan_ids: Vec<i64>,
+    /// The number the instrument gave the scan (`Scan::number`), when the window holds one.
+    pub no: Option<i64>,
 }
 
 /// The mean spectrum of a window, peaks merged within `bin` (`Item._binned`), not rounded.
@@ -236,6 +242,8 @@ pub(crate) struct Binned {
     pub sel: Vec<usize>,
     pub in_win: Vec<usize>,
     pub scan_ids: Vec<i64>,
+    /// The number the instrument gave the scan (`Scan::number`), when the window holds one.
+    pub no: Option<i64>,
     /// The step between the points of one scan, for a mean of profile scans.
     pub own: Option<crate::hrstep::Own>,
 }
@@ -244,7 +252,7 @@ pub(crate) struct Binned {
 /// `auto`: the merge was the engine's own choice (the request did not say), which the answer states.
 pub(crate) fn binned_json(m: Binned, nd: usize, merge: bool, auto: bool) -> String {
     let mut o = Out::default();
-    let Binned { mut mz, mut y, n, sel, in_win, scan_ids, .. } = m;
+    let Binned { mut mz, mut y, n, sel, in_win, scan_ids, no, .. } = m;
     if merge {
         let (a, b) = merge_unit(&mz, &y);
         mz = a;
@@ -268,6 +276,9 @@ pub(crate) fn binned_json(m: Binned, nd: usize, merge: bool, auto: bool) -> Stri
     o.raw(",\"n\":").int(sel.len() as i64);
     if in_win.len() == 1 {
         o.raw(",\"sid\":").int(scan_ids[sel[in_win[0]]]);
+        if let Some(no) = no {
+            o.raw(",\"no\":").int(no);
+        }
     }
     if merge && auto {
         o.raw(",\"auto_merge\":true");
@@ -281,7 +292,7 @@ mod tests {
     use super::*;
 
     fn two_centroids() -> Binned {
-        Binned { mz: vec![364.0, 364.4], y: vec![1.0, 2.0], n: 1, sel: vec![0], in_win: vec![0], scan_ids: vec![0], own: None }
+        Binned { mz: vec![364.0, 364.4], y: vec![1.0, 2.0], n: 1, sel: vec![0], in_win: vec![0], scan_ids: vec![0], no: Some(1), own: None }
     }
 
     #[test]

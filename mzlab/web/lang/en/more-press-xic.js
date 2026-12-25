@@ -163,7 +163,7 @@ I18N.add("en", {
   "spec.par.count": "{shown} of {total} labels shown",
   "spec.par.reset.title": "Back to the default values",
   "spec.par.reset": "Reset to defaults",
-  "spec.scanLine.one": "scan {i}{of}",
+  "spec.scanLine.one": "scan {i}{of}", "spec.scanLine.no": "scan {no} ({i}{of})",
   "spec.scanLine.avg": "average of {n} scans",
   "spec.scanLine.ce": "CE {ce} eV", "spec.scanLine.win": "isolation {lo}–{hi}", "spec.scanLine.prod": "product {lo}–{hi}", "spec.scanLine.prod1": "product {prec}",
   "touch.grip.title": "Drag to change the height of the chart",

@@ -26,13 +26,16 @@
     return { box, press };
   }
 
+  /** The name a group is saved under. A result opened from a file has the name of that file, prefix included. @param {string} group */
+  const named = group => (/^(partial-)?flow-/.test(group) ? group.replace(/^partial-/, "") : "flow-" + group);
+
   /** The files of one group.
    * @param {any} F @param {any} g @param {any} group @param {any[]} steps of the plan @param {string} prefix @param {() => Promise<Uint8Array>} packed the group as one file */
   function files(F, g, group, steps, prefix, packed) {
     const list = node("ul"), all = group?.files || [], record = group?.record;
     list.className = "flow-saves";
     if (record) {
-      const { box, press } = maker(I18N.t("flow.package.save"), I18N.t("flow.package.saving"), async () => save(prefix + "flow-" + g.group + ".flowpkg", await packed()));
+      const { box, press } = maker(I18N.t("flow.package.save"), I18N.t("flow.package.saving"), async () => save(prefix + named(g.group) + ".flowpkg", await packed()));
       press.className = "primary";
       press.title = I18N.t("flow.package.save.tip");
       list.append(line(box, I18N.t("flow.export.package")));
@@ -65,5 +68,5 @@
     row.append(node("small", I18N.t("flow.export.mztab.why")));
     return row;
   }
-  U.saves = { line, files, mztab };
+  U.saves = { line, files, mztab, named };
 })();

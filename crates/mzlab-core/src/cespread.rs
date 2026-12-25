@@ -6,8 +6,32 @@ use crate::iteminfo::{ms2_exps, shift_of};
 use crate::json::Out;
 use std::collections::BTreeMap;
 
+/// The cell of 0.01 eV of a collision energy. An instrument that ramps it with the m/z writes 30.12340 in one scan and 30.12342 in the next: one energy.
+pub(crate) fn cell(ce: f64) -> f64 {
+    (ce * 100.0).round_ties_even()
+}
+
+/// The distinct energies of some scans, ascending: the lowest of each cell.
+pub(crate) fn energies(v: impl Iterator<Item = f64>) -> Vec<f64> {
+    let mut v: Vec<f64> = v.collect();
+    crate::sortc::by(&mut v, f64::total_cmp);
+    v.dedup_by_key(|ce| cell(*ce));
+    v
+}
+
+/// Least distance between two steps of a stepped energy (eV): a ramp over one group of precursors stays under it.
+const STEP: f64 = 0.1;
+
+/// Whether two precursors of one group were broken with one energy: closer than a step, or none written for either.
+pub(crate) fn one_energy(a: Option<f64>, b: Option<f64>) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => (a - b).abs() < STEP,
+        (a, b) => a.is_none() && b.is_none(),
+    }
+}
+
 /// Stepped collision energy of one precursor: the centre and half width (`35 ± 15` for 20/35/50) of the distinct CEs its experiments carry;
-/// `(None, None)` with fewer than two of them (the page then shows the plain CE).
+/// `(None, None)` with fewer than two of them, or closer than `STEP` (the page then shows the plain CE).
 pub(crate) fn ce_spread(
     exps: &[(Option<f64>, Option<f64>, usize)],
     prec: Option<f64>,
@@ -20,7 +44,7 @@ pub(crate) fn ce_spread(
     let (lo, hi) = ces.fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), c| {
         (l.min(c), h.max(c))
     });
-    if hi > lo {
+    if hi - lo >= STEP {
         (Some((lo + hi) / 2.0), Some((hi - lo) / 2.0))
     } else {
         (None, None)
@@ -78,5 +102,18 @@ mod tests {
             "one CE: no spread"
         );
         assert_eq!(ce_spread(&e, Some(310.0)), (None, None), "no CE at all");
+    }
+
+    #[test]
+    fn a_ramped_collision_energy_is_one_energy() {
+        let ramp = [31.20471, 31.2048, 31.20466, 28.0];
+        assert_eq!(energies(ramp.into_iter()), [28.0, 31.20466]);
+        let e = [
+            (Some(253.1), Some(31.20466), 3),
+            (Some(253.1), Some(31.26), 1),
+        ];
+        assert_eq!(ce_spread(&e, Some(253.1)), (None, None), "a ramp, no step");
+        assert!(one_energy(Some(31.2049), Some(31.2051)) && one_energy(None, None));
+        assert!(!one_energy(Some(31.0), Some(32.0)) && !one_energy(Some(31.0), None));
     }
 }
