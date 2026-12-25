@@ -60,16 +60,26 @@ pub fn evidence_text(files: &str, spec: &str) -> Result<String> {
     Ok(evidence_json(&measure_all(files, Spec::parse(spec)?)?))
 }
 
-/// The channel nearest the reference m/z within `MATCH_DA` (the first on a tie) and what its trace says.
+/// The channel nearest the reference m/z within `MATCH_DA` and what its trace says. Of channels at one m/z (isomers in scheduled windows, a quantifier and
+/// its qualifier) the first that was measured at the expected RT, else the first.
 fn sample_shift(f: &Value, spec: Spec) -> (Option<f64>, Shift) {
     let trs = f.get("transitions").map_or(&[][..], Value::arr);
+    let there = |t: &Value| {
+        let rt = t.get("rt").map_or(&[][..], Value::arr);
+        let end = |v: Option<&Value>| v.and_then(Value::f64);
+        end(rt.first()).is_some_and(|x| x <= spec.rt)
+            && end(rt.last()).is_some_and(|x| x >= spec.rt)
+    };
     let mut best: Option<(f64, &Value)> = None;
     for t in trs {
         let Some(q1) = t.get("q1").and_then(Value::f64) else {
             continue;
         };
         let d = (q1 - spec.mz).abs();
-        if d <= MATCH_DA && best.is_none_or(|(b, _)| d < (b - spec.mz).abs()) {
+        let nearer = |(b, held): (f64, &Value)| {
+            d < (b - spec.mz).abs() || q1 == b && !there(held) && there(t)
+        };
+        if d <= MATCH_DA && best.is_none_or(nearer) {
             best = Some((q1, t));
         }
     }
