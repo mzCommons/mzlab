@@ -22,7 +22,7 @@ globalThis.panelRec = q => q; globalThis.reopenAs = () => {}; globalThis.placesN
 globalThis.STATO = { file(k) { E.cur = k; } }; globalThis.BARRA = null;
 globalThis.tabFiles = () => E.files.filter(f => !f.gone);
 globalThis.post = async (_u, b) => { N.posts.push(b.name); return { files: [] }; };
-globalThis.HISTORY = { removed(o) { globalThis.ENTRY = o; } };
+globalThis.HISTORY = { removed(o) { globalThis.ENTRY = o; } }; globalThis.undoHeld = () => () => {};      // the lock of the undo (history.js): one tab here
 globalThis.CONVROWS = { dropEnded() {}, clearDone() {} };      // the summary of the loading (conversione.js): nothing ended to drop here
 globalThis.OPENNOW = { isOpen: n => E.files.some(f => !f.gone && f.file === n), held: () => false, hold() {}, release: () => false, tick() {}, idle: async () => {} };
 const n = 200;

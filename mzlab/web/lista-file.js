@@ -111,10 +111,11 @@ function fileRemoval(/** @type {any} */ f) {
     const r = ST.files.find((/** @type {any} */ x) => x.name === src(f));
     if (r) { r.use = E.files.some(g => !g.gone && src(g) === src(f)); if (!quiet) renderFiles(); }
   };
-  let panels = /** @type {ReturnType<typeof filePanelUndo> | null} */ (null);
+  let panels = /** @type {ReturnType<typeof filePanelUndo> | null} */ (null), held = () => {};
   // quiet: one of a batch (removeAllFiles) whose last step repaints; every repaint draws the whole list, so one per file made a batch quadratic
   const take = (quiet = false, batch = /** @type {{panels?:ReturnType<typeof filePanelUndo>}} */ ({})) => {
     panels = batch.panels ??= filePanelUndo();
+    held(); held = undoHeld(src(f));
     f.gone = true; f.out = me; f.vis = false; if (window.MAPPA) MAPPA.dropFile(f.k);
     CONVROWS.dropEnded(src(f)); syncRow(quiet);
     E.panels.filter(q => q.k === f.k && q.type !== "xic").forEach(q => { const o = tabFiles(q.tab).find(x => x.k !== f.k); if (o) q.k = o.k; });
@@ -125,16 +126,16 @@ function fileRemoval(/** @type {any} */ f) {
     if (!quiet) show();
   };
   const back = (quiet = false) => {
-    f.gone = false; f.vis = was.vis; was.ps.forEach(q => { if (E.panels.includes(q)) q.k = f.k; });
+    held(); f.gone = false; f.vis = was.vis; was.ps.forEach(q => { if (E.panels.includes(q)) q.k = f.k; });
     syncRow(quiet);
     if (was.cur) STATO.file(f.k, "file-restored");
     panels?.restore(); panels = null;
     if (!quiet) show();
   };
   const free = (quiet = false) => {
-    if (!(window.MZLAB_BROWSER && f.gone && f.out === me && !E.files.some(g => g !== f && !g.gone && src(g) === src(f)))) return Promise.resolve();
+    if (!(window.MZLAB_BROWSER && f.gone && f.out === me && !E.files.some(g => g !== f && !g.gone && src(g) === src(f)))) { held(); return Promise.resolve(); }
     f.freeing = true;
-    return post("api/remove", { name: src(f) }).then((/** @type {any} */ j) => { mergeFiles(j.files || []); if (!quiet) renderFiles(); }).catch(() => { f.freeing = false; /* not in the browser store: nothing to free */ });
+    return post("api/remove", { name: src(f) }).then((/** @type {any} */ j) => { mergeFiles(j.files || []); if (!quiet) renderFiles(); }).catch(() => { f.freeing = false; /* not in the browser store: nothing to free */ }).finally(held);
   };
   return { take, back, free };
 }
