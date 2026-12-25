@@ -145,6 +145,7 @@
   },
   "TRACE-LATE-ANSWER": {
     "branch": "claude/trace-late-answer",
+    "checkout": "a28f674166ae4fb287c6cf41a6268587",
     "created": 1798165347,
     "expires": 1798194147,
     "lease": 28800,
