@@ -1,7 +1,6 @@
 //! The JSON of `trend/1` (`flow_trend`): the cells, the rows, the report and the choices it prints.
 
 use super::{Built, Cell, FULL_FOLD, MIN_FIT, MIN_FOLD, WEIGHTS};
-use crate::flow_kinetic_class::choice;
 use crate::import::strip_mzml;
 use mzlab_core::budget::sha256_hex;
 use mzlab_core::json::Value;
@@ -26,6 +25,14 @@ fn fit_json(f: Option<(f64, f64)>) -> Value {
     f.map_or(Value::Null, |(s, r2)| {
         Obj::new().n("slope_log2_per_min", s).n("r2", r2).done()
     })
+}
+
+fn choice(key: &str, value: Value, reason: &str) -> Value {
+    Obj::new()
+        .put("key", text(key))
+        .put("value", value)
+        .put("reason", text(reason))
+        .done()
 }
 
 pub(super) fn row_json(b: &Built, f: usize, s: (usize, f64, [f64; 3]), rank: i64) -> Value {

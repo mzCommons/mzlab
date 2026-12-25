@@ -103,8 +103,7 @@ fn condition_json(l: &Loaded, c: &Cond, counts: [i64; 5]) -> Value {
         .done()
 }
 
-/// One line of `choices`: what was chosen for `key` and why.
-pub(crate) fn choice(key: &str, value: Value, reason: &str) -> Value {
+fn choice(key: &str, value: Value, reason: &str) -> Value {
     Obj::new()
         .put("key", text(key))
         .put("value", value)
