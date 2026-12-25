@@ -7,7 +7,7 @@
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
   const LEVELS = ["1", "2a", "2b", "3a", "3b", "4", "5", "0"], NOTE_MAX = 200, EMPTY = { schema: "tpdec/2", rows: {} };
   const BY = /** @type {Record<string, string>} */ ({ user: "You", auto: "Programme", agent: "Assistant or agent" });
-  const txt = (/** @type {any} */ v) => v === null || v === undefined ? "" : String(v);
+  const txt = F.plain;
 
   /** the rows of a tpdec/2 (or tpdec/1) text, as { key: [{l, n, a}] }; throws a message for a text that is not that @param {string} text */
   const parse = text => {

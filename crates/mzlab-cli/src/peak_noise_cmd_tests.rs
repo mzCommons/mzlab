@@ -91,6 +91,9 @@ fn usage_data_and_input_errors_have_their_codes() {
     let f = write("codes", &rt, &y);
     let p = f.to_str().unwrap();
     assert_eq!(run(args(&[p, "--set", "one_ion=-3"])).code, 2);
+    for v in ["min_sn=nan", "min_sn=inf"] {
+        assert_eq!(run(args(&[p, "--set", v])).code, 2, "{v}");
+    }
     assert_eq!(run(args(&[p, "--set", "noise=3"])).code, 2);
     assert_eq!(run(args(&[p, "--rt", "2"])).code, 2);
     assert_eq!(run(args(&[p, "--rt", "3,2"])).code, 2);

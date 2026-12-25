@@ -2583,6 +2583,7 @@ dependencies = [
  "tempfile",
  "ureq",
  "webkit2gtk",
+ "webview2-com",
  "windows",
 ]
 
@@ -2714,8 +2715,10 @@ dependencies = [
  "mzlab-rawsynth",
  "mzlab-wasm",
  "opentfraw",
+ "quick-xml",
  "ruzstd",
  "serde_json",
+ "sha1",
  "sha2 0.11.3",
 ]
 

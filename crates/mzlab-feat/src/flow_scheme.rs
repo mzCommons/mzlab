@@ -13,7 +13,7 @@ use crate::flow_scheme_react::Reactions;
 use crate::flow_scheme_tree::place;
 use crate::hypo::{Counts, Rules};
 use crate::interp_read::Rows;
-use crate::netarcs::{counts, delta_label, neutral_mass};
+use crate::netarcs::{counts, delta_label, neutral_mass, parent_neutral};
 use crate::product_names::{product_names, Named};
 use crate::sortc::SortC;
 use crate::store::{read_table, Slice};
@@ -75,32 +75,6 @@ fn text<'a>(v: &'a Value, k: &str) -> &'a str {
 
 fn whole(v: &Value, k: &str) -> Option<u32> {
     v.get(k).and_then(Value::f64).map(|x| x as u32)
-}
-
-/// The formula of the parent: the ion of the parent changed as one product goes from its ion to its neutral, so the polarity is the one of the run.
-fn parent_formula(ion: &str, rows: &[(usize, Option<Value>)]) -> String {
-    let p = counts(ion);
-    let shift = rows.iter().filter_map(|(_, c)| c.as_ref()).find_map(|c| {
-        let (n, i) = (
-            counts(text(c, "neutral_formula")),
-            counts(text(c, "ion_formula")),
-        );
-        (c.get("on").is_none() && !n.is_empty() && !i.is_empty()).then_some((n, i))
-    });
-    let Some((neutral, own)) = shift else {
-        return String::new();
-    };
-    let get = |c: &Counts, e: &str| c.get(e).copied().unwrap_or(0);
-    let f: Vec<(String, u64)> = p
-        .keys()
-        .chain(neutral.keys())
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .map(|e| (e.clone(), get(&p, e) + get(&neutral, e) - get(&own, e)))
-        .filter(|(_, n)| *n > 0)
-        .map(|(e, n)| (e, n as u64))
-        .collect();
-    mzlab_core::elements::fmt(&f)
 }
 
 /// The change of formula of an arc: its words, its mass and the reactions that give it. `first` is the rule the network names.
@@ -276,7 +250,13 @@ pub fn scheme(
         name: "Parent".into(),
         mz: t.tp.parent_ion_mz(&t),
         rt: t.rt[pr],
-        formula: parent_formula(ion, &rows),
+        formula: parent_neutral(
+            ion,
+            rows.iter()
+                .filter_map(|(_, c)| c.as_ref())
+                .filter(|c| c.get("on").is_none())
+                .map(|c| (text(c, "neutral_formula"), text(c, "ion_formula"))),
+        ),
         level: level(t.id(pr)),
         generation: Some(0),
     }];

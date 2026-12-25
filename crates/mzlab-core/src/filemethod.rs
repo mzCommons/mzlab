@@ -32,6 +32,8 @@ struct Segment {
     fill: Option<f64>,
     /// The instrument sets the fill time of every scan: the method has no one value.
     fill_dynamic: bool,
+    /// `low`, `unit`, `high` or `open`.
+    q1_resolution: Option<String>,
 }
 
 fn nums(v: Option<&Value>) -> Vec<f64> {
@@ -103,6 +105,10 @@ fn segments(doc: &Value) -> Vec<Segment> {
         .flat_map(|p| p.get("experiments").map(Value::arr).unwrap_or_default())
     {
         let index = e.get("index").and_then(Value::f64).map(|x| x as i64);
+        let q1_resolution = e
+            .get("q1_resolution")
+            .and_then(Value::str)
+            .map(String::from);
         let transitions = e.get("transitions").map(Value::arr).unwrap_or_default();
         for t in transitions {
             out.push(Segment {
@@ -115,6 +121,7 @@ fn segments(doc: &Value) -> Vec<Segment> {
                 ce: t.get("ce_eV").and_then(Value::f64).into_iter().collect(),
                 dp: t.get("dp_V").and_then(Value::f64),
                 dwell: t.get("dwell_ms").and_then(Value::f64),
+                q1_resolution: q1_resolution.clone(),
                 ..Default::default()
             });
         }
@@ -140,6 +147,7 @@ fn segments(doc: &Value) -> Vec<Segment> {
             fill: e.get("fill_time_ms").and_then(Value::f64),
             fill_dynamic: e.get("fill_time_mode").and_then(Value::str) == Some("dynamic"),
             scan,
+            q1_resolution,
             ..Default::default()
         };
         if from_mzml {
@@ -194,7 +202,9 @@ fn write_segment(o: &mut Out, s: &Segment) {
         .opt(s.dwell)
         .raw(",\"fill_time_ms\":")
         .opt(s.fill)
-        .raw(",\"q1_resolution\":null,\"shown\":{");
+        .raw(",\"q1_resolution\":");
+    nullable(o, s.q1_resolution.as_deref().unwrap_or(""));
+    o.raw(",\"shown\":{");
     write_shown(o, s);
     o.raw("}}");
 }
@@ -227,6 +237,9 @@ fn write_shown(o: &mut Out, s: &Segment) {
             parts.push((k, shown(v)));
         }
     }
+    if let Some(q) = &s.q1_resolution {
+        parts.push(("q1_resolution", q.clone()));
+    }
     for (i, (k, v)) in parts.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" }).str(k).raw(":").str(v);
     }
@@ -238,6 +251,7 @@ fn present(s: &Segment, key: &str) -> bool {
         "ces_eV" => s.ces.is_some(),
         "dp_V" => s.dp.is_some(),
         "fill_time_ms" => s.fill.is_some(),
+        "q1_resolution" => s.q1_resolution.is_some(),
         _ => false,
     }
 }
@@ -247,7 +261,7 @@ fn present(s: &Segment, key: &str) -> bool {
 fn reason(format: &str, key: &str, damaged: bool) -> &'static str {
     match (format, key) {
         (_, "ce_eV" | "ces_eV" | "dp_V") if damaged => "damaged",
-        ("sciex-wiff", "q1_resolution") => "unknown",
+        ("sciex-wiff" | "sciex-dam", "q1_resolution") => "unknown",
         ("sciex-wiff", _) => "not_in_method",
         _ => "not_in_file",
     }
@@ -370,14 +384,19 @@ fn write_acquired(o: &mut Out, items: &Value) {
 }
 
 /// The parameters no tandem segment holds, each with the reason.
-fn write_unavailable(o: &mut Out, segs: &[Segment], format: &str, damaged: bool) {
+fn write_unavailable(o: &mut Out, segs: &[Segment], format: &str, bad: &[(i64, String)]) {
+    let header = bad
+        .iter()
+        .any(|(_, part)| part == crate::methodinfo::DAMAGED_HEADER);
     let tandem: Vec<&Segment> = segs.iter().filter(|s| s.ms_level != Some(1)).collect();
     let mut sep = "";
     for key in KEYS {
         if !tandem.iter().any(|s| present(s, key)) {
             o.raw(sep).str(key).raw(":").str(match (format, key) {
                 ("sciex-wiff", "fill_time_ms") => fill_reason(&tandem),
-                _ => reason(format, key, damaged),
+                // the setting is in the header: a damaged mass table says nothing of it
+                (_, "q1_resolution") if header => "damaged",
+                _ => reason(format, key, !bad.is_empty()),
             });
             sep = ",";
         }
@@ -466,7 +485,7 @@ fn document_head(sample: Option<u32>, method: Option<&str>, items: &str) -> Resu
         o.raw(",\"part\":").str(part).raw("}");
     }
     o.raw("],\"unavailable\":{");
-    write_unavailable(&mut o, &segs, format, !bad.is_empty());
+    write_unavailable(&mut o, &segs, format, &bad);
     let precs = name_precursors(&segs, &items);
     o.raw("},\"warnings\":[")
         .raw(&name_warnings(&[file, sample_name], &precs).join(","))

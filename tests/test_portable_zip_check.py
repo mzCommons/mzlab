@@ -1,6 +1,7 @@
 """The portable zip check (tools/portable_zip_check.py) and its place in desktop.yml: what it can prove without Windows."""
 import hashlib
 import re
+import struct
 import subprocess
 import sys
 import zipfile
@@ -74,3 +75,21 @@ def test_used_version_is_the_one_of_the_profile(tmp_path):
 def test_own_webview_runs_at_night_and_never_in_a_release():
     step = WF[WF.index("- name: Portable zip with its own web view"):].split("- name:")[1]
     assert "schedule" in step and "!inputs.published" in step and "--own-webview" in step
+
+
+def program(flags: int) -> bytes:
+    """The header of a 64-bit Windows program with one section, which holds the load configuration."""
+    b = bytearray(0x400)
+    struct.pack_into("<I", b, 0x3C, 0x80)
+    b[0x80:0x84] = b"PE\0\0"
+    struct.pack_into("<H", b, 0x80 + 6, 1)                       # sections
+    struct.pack_into("<H", b, 0x80 + 20, 240)                    # size of the optional header
+    struct.pack_into("<II", b, 0x80 + 24 + 112 + 80, 0x1010, 0x140)
+    struct.pack_into("<4I", b, 0x80 + 24 + 240 + 8, 0x200, 0x1000, 0x200, 0x200)
+    struct.pack_into("<H", b, 0x210 + 78, flags)
+    return bytes(b)
+
+
+def test_the_flag_that_keeps_the_libraries_to_the_system_is_read():
+    assert pz.load_flags(program(0x800)) == 0x800
+    assert pz.load_flags(program(0)) == 0

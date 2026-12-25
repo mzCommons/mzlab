@@ -35,6 +35,7 @@ I18N.add("en", {
   "files.ctx.color": "Change color…",
   "files.ctx.resetColors": "Restore automatic colors",
   "files.ctx.validate": "Validate mzML",
+  "files.ctx.mzpeak": "Save as mzPeak",
   "files.fun.menu": "Scan functions",
   "files.fun.ms2": "MS2",
   "files.fun.ms1": "MS1",

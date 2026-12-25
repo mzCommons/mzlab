@@ -149,7 +149,7 @@ fn columns_and_json_are_the_engine_table_in_two_shapes() {
     ]);
     assert_eq!(bad.code, 2);
     // --json with --auto is accepted: the answer is JSON already
-    let auto = go(&["--auto", "--json"]);
+    let auto = run(&["--traces", &tp.display().to_string(), "--auto", "--json"]);
     assert_eq!(auto.code, 0, "{}", auto.stderr);
     assert!(String::from_utf8(auto.stdout)
         .unwrap()

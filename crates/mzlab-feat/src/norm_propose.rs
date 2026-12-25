@@ -4,7 +4,7 @@
 use crate::sortc::SortC;
 use mzlab_core::json::Out;
 
-use crate::aligned::Aligned;
+use crate::aligned::{Aligned, CELL_DETECTED};
 use crate::filters_blank::covers;
 use crate::norm::{decides, measured};
 use crate::samples::Sample;
@@ -20,7 +20,7 @@ pub struct Candidate {
     pub qc_cv: Option<f64>,
 }
 
-/// The detection rate is over the files that measured the row (a run that ended before it is left out).
+/// The detection rate counts the peaks the detection found (a gap-filled cell is not one) over the files that measured the row (a run that ended before it is left out).
 /// The rows with a detection rate of at least `min_rate`, best first (rate down, CV up, row up), at most `limit`.
 pub fn propose(t: &Aligned, samples: &[Sample], min_rate: f64, limit: usize) -> Vec<Candidate> {
     let files: Vec<usize> = (0..t.n_files).filter(|&k| decides(&samples[k])).collect();
@@ -31,7 +31,7 @@ pub fn propose(t: &Aligned, samples: &[Sample], min_rate: f64, limit: usize) -> 
         .filter_map(|row| {
             let hit = files
                 .iter()
-                .filter(|&&k| measured(t, row, k).is_some())
+                .filter(|&&k| t.state[t.cell(row, k)] == CELL_DETECTED)
                 .count();
             let covering = files.iter().filter(|&&k| covers(t, row, k)).count();
             let rate = hit as f64 / covering.max(1) as f64;

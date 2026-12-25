@@ -415,7 +415,7 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
     };
     for g in &batch.auto.groups {
         if let Some(line) = crate::flow_run::link_warning(&g.plan, &g.samples_json) {
-            eprintln!("warning: {}: {line}", g.id);
+            crate::said::say(&format!("warning: {}: {line}", g.id));
         }
     }
     for k in 0..batch.auto.groups.len() {

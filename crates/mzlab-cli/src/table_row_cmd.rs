@@ -14,15 +14,15 @@ pub const HELP: &str = "mzlab-cli table row: everything one row of a feature tab
 usage: mzlab-cli table row TABLE.mzfeat --id N|LIST|all [--samples FILE.json] [--links MS2LINKS.json] [--traces --index DIR [--ppm P] [--dry-run] [--iso]] [--json] [--out PATH]
        mzlab-cli table row TABLE.mzfeat --mz VALUE [--ppm N] [--rt MIN] [--json] [--out PATH]
 
-  --mz VALUE    search main and member ions (row-mass/1). Default 5 ppm. Optional --rt selects ions within 0.1 min.
+  --mz VALUE    search main and member ions (row-mass/1). Default 5 ppm, or 0.5 Da on a unit-resolution table. Optional --rt selects ions within 0.1 min.
                 Each matching family appears once. Signed ppm is relative to VALUE. CSV exports lack the member data.
   TABLE.mzfeat  a feature table (`features`, `flow run`, `quant`): the `id` of the first column of its CSV is --id
   --id N        the row; an id the table does not have is exit 5. `3,5,9` or `all` (with --traces) is a set of rows: the file a phone reads, see below; `3,` is a set of one
   --samples F   a samples/1 document (`sample table`): types and times of the files; without it they are proposed from the file names (noted on stderr)
   --links F     the ms2links/1 of features.ms2_link for this table: `ms2` of row/2 also lists the links of the row (file, index SHA-256, CE, apex RT, scans, N-rule parity, auto/user)
   --traces      also row_traces/2, from the `.mzidx` of every file: the XIC of each file, the MS1 at the apex of the file with the largest area and the MS2 of the row
-  --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`), or the --out folder of `flow run`
-  --ppm P       with --traces: the XIC window around the m/z of the row, ppm or minus Da (-0.35 = 0.35 Da); default: the window of the table (its Da on a unit-resolution table, 5 ppm on the other); row_traces/2 names it in `window`
+  --index DIR   with --traces: the folder with the `.mzidx` of each file, named after it (`a.mzML` -> `a.mzidx`; build them with `file index`), or the folder of a `flow run` (`idx-a.mzidx`)
+  --ppm P       with --traces: the XIC window around the m/z of the row, ppm or minus Da (-0.35 = 0.35 Da); default: the window of the table (its Da on a unit-resolution table, 15 ppm on the other); row_traces/2 names it in `window`
   --iso         with --traces: print only the spectra of an isotope batch, {\"spectra\":[..]}: the MS1 at the apex of each row in each file with a peak, labeled
                 `ID · FILE`; pipe it to `mzlab-cli ion fit - --set 'formula=F,adduct=[M+H]+'` (iso-fit-batch/1, `format=csv|xlsx`)
   --dry-run     with --traces: print row_traces_plan/1 (the ids, the `.mzidx` of every file and its bytes, `missing`, `est_bytes` of the traces) and read no trace; write nothing
@@ -87,7 +87,7 @@ fn job(args: Vec<String>) -> std::result::Result<std::result::Result<Job, &'stat
         _ => return Err("table row takes one table".into()),
     };
     let rows = rows_of(p.get("--id").ok_or("table row needs --id")?)?;
-    // 0 asks for the window of the table (`row::look`): its Da on a unit-resolution table, 5 ppm on the other
+    // 0 asks for the window of the table (`row::look`): its Da on a unit-resolution table, 15 ppm on the other
     let ppm = p.num("--ppm")?.unwrap_or(0.0);
     let traces = p.flag("--traces");
     if traces && p.get("--index").is_none() {
@@ -199,16 +199,15 @@ pub(crate) fn samples_of(given: Option<&std::path::Path>, table: &[u8]) -> Resul
     ))
 }
 
-/// The `.mzidx` of the file `name` in `dir`: `STEM.mzidx` (the extension of the file replaced), else `idx-STEM.mzidx` as the automatic plans of
-/// `flow run` name it, else `NAME.mzidx`.
+/// The `.mzidx` of the file `name` in `dir`: `STEM.mzidx` (the extension of the file replaced), `idx-STEM.mzidx` (the folder of a `flow run`), else `NAME.mzidx`.
 pub(super) fn index_path(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
     let base = std::path::Path::new(name)
         .file_name()
         .map_or(name.to_string(), |n| n.to_string_lossy().into_owned());
     let stem = base.rsplit_once('.').map_or(base.as_str(), |(s, _)| s);
     [format!("{stem}.mzidx"), format!("idx-{stem}.mzidx")]
+        .iter()
         .map(|n| dir.join(n))
-        .into_iter()
         .find(|p| p.exists())
         .unwrap_or_else(|| dir.join(format!("{base}.mzidx")))
 }
@@ -336,7 +335,7 @@ fn answer(j: &Job) -> Result<(String, bool)> {
 }
 
 fn mass(args: Vec<String>) -> std::result::Result<Outcome, String> {
-    use mzlab_ops::run::table::find_mass::{search, Query, DEFAULT_PPM};
+    use mzlab_ops::run::table::find_mass::{default_ppm, search, Query};
     let keys = ["--mz", "--ppm", "--rt", "--out"];
     let Some(p) = extract::parse(args, &keys, &[])? else {
         return Ok(Outcome::ok(format!("{HELP}\n").into_bytes()));
@@ -347,22 +346,26 @@ fn mass(args: Vec<String>) -> std::result::Result<Outcome, String> {
     if keys.iter().any(|k| p.all(k).len() > 1) {
         return Err("give each option only once".into());
     }
-    let q = Query {
+    let given = p.num("--ppm")?;
+    let mut q = Query {
         mz: p.num("--mz")?.ok_or("--mz needs a mass")?,
-        ppm: p.num("--ppm")?.unwrap_or(DEFAULT_PPM),
+        ppm: given.unwrap_or(1.0),
         rt: p.num("--rt")?,
     };
     if !q.valid() {
         return Err("use positive --mz and --ppm and non-negative --rt".into());
     }
-    Ok(
-        match read(std::path::Path::new(table))
-            .and_then(|bytes| search(&mut mzlab_feat::store::Slice(&bytes), bytes.len() as u64, q))
-        {
-            Ok(t) => crate::emit(t, &p.out()),
-            Err(e) => Outcome::fail_error(&e),
-        },
-    )
+    let found = read(std::path::Path::new(table)).and_then(|bytes| {
+        let (mut at, size) = (mzlab_feat::store::Slice(&bytes), bytes.len() as u64);
+        if given.is_none() {
+            q.ppm = default_ppm(&mut at, size, q.mz);
+        }
+        search(&mut at, size, q)
+    });
+    Ok(match found {
+        Ok(t) => crate::emit(t, &p.out()),
+        Err(e) => Outcome::fail_error(&e),
+    })
 }
 
 pub fn run(args: Vec<String>) -> Outcome {

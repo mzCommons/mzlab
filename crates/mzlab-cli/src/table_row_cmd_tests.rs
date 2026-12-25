@@ -407,16 +407,18 @@ fn the_header_keys_are_those_of_the_schema() {
     let _ = std::fs::remove_dir_all(&c.dir);
 }
 
+/// The folder of a `flow run` names its indexes `idx-STEM.mzidx`: `--index` takes it as it is.
 #[test]
-fn the_index_of_a_run_folder_is_found_by_its_name_there() {
-    let dir = std::env::temp_dir().join(format!("mzlab_cli_row_runidx_{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let find = |n: &str| super::index_path(&dir, n).file_name().unwrap().to_owned();
-    assert_eq!(find("a.mzML"), "a.mzML.mzidx");
-    std::fs::write(dir.join("idx-a.mzidx"), b"x").unwrap();
-    assert_eq!(find("a.mzML"), "idx-a.mzidx");
-    // an index named after the file wins
-    std::fs::write(dir.join("a.mzidx"), b"x").unwrap();
-    assert_eq!(find("a.mzML"), "a.mzidx");
-    let _ = std::fs::remove_dir_all(&dir);
+fn the_folder_of_a_flow_run_is_an_index_folder() {
+    let c = case("flowidx");
+    let (t, idx, id) = (p(&c, "t.mzfeat"), p(&c, "idx"), first_id(&c).to_string());
+    let args = a(&[&t, "--id", &id, "--traces", "--index", &idx]);
+    let want = run(&args);
+    assert_eq!(want.0, 0, "{}", want.2);
+    for n in ["s_t0", "s_t10"] {
+        let at = |pre: &str| c.dir.join("idx").join(format!("{pre}{n}.mzidx"));
+        std::fs::rename(at(""), at("idx-")).unwrap();
+    }
+    assert_eq!(run(&args), want);
+    let _ = std::fs::remove_dir_all(&c.dir);
 }

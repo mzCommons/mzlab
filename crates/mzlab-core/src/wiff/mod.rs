@@ -148,6 +148,8 @@ pub struct Experiment {
     /// Collision energy spread (eV) and declustering potential (V) of the experiment, when the method gives one value for it.
     pub ces: Option<f64>,
     pub dp: Option<f64>,
+    /// Code of the Q1 resolution in the header (`experiments::half_width`).
+    pub q1: Option<u16>,
     /// Half-width (m/z) of the isolation window of a product-ion experiment.
     pub iso_half: Option<f64>,
     /// First and last m/z the experiment scans, as the method gives them.
@@ -195,9 +197,15 @@ impl Record {
     /// The index row says the block holds points (+26 > 0) and it has no scan head (`head` false): left out, counted (`warn.wiff.damaged`). The value
     /// at +26 is not compared with the head's point count: on sparse product-ion scans it is not one; `scan::read_scan_block` checks the block's bytes.
     /// A row with no bytes and no ion current is an experiment the cycle did not acquire (scheduled TOF MRM-HR, a dependent scan with no trigger):
-    /// SCIEX OS writes 1 at +26 there and the vendor library gives no spectrum, so nothing is lost.
-    pub fn damaged(&self, head: bool) -> bool {
-        !head && self.points > 0.0 && !(self.size == 0 && self.tic == 0.0)
+    /// SCIEX OS writes 1 at +26 there and the vendor library gives no spectrum, so nothing is lost. A row of an IDA sample holds no count (NaN): there a
+    /// row that says scan, with bytes and an ion current, held points when the method says its experiment acquires scans (`scans`).
+    pub fn damaged(&self, head: bool, scans: bool) -> bool {
+        let points = if self.points.is_nan() {
+            scans && self.scan && self.size > 0 && self.tic > 0.0
+        } else {
+            self.points > 0.0
+        };
+        !head && points && !(self.size == 0 && self.tic == 0.0)
     }
     /// Where the block's bytes end: its own length when the index row gives one, else the start of the next block.
     pub fn data_end(&self) -> u64 {
@@ -335,8 +343,8 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
         sample
     };
     mass_check::check(ole, no, &experiments)?;
-    let method = methodinfo::method_of_sample(ole, method_no(ole, sample));
-    let method = method.or_else(|| methodinfo::method_of_sample(ole, sample));
+    let method = methodinfo::spectrometer_of_sample(ole, method_no(ole, sample));
+    let method = method.or_else(|| methodinfo::spectrometer_of_sample(ole, sample));
     activation(&mut experiments, &method);
     let dad = if with_dad { dad::DadData::read(ole, sample) } else { None };
     let dde = if ida { dad::dde_records(ole, sample, n_exp) } else { Vec::new() };

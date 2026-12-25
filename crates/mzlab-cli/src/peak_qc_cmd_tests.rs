@@ -19,7 +19,11 @@ fn run(args: &[&str]) -> (u8, String, String) {
 
 /// A run of 200 scans with a peak of `height` at `apex` min, `ppm` away from `MZ` (no peak when `height` is 0).
 fn mzml(path: &std::path::Path, apex: f64, height: f64, ppm: f64) {
-    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    mzml_of(path, apex, height, ppm, &Header::default());
+}
+
+fn mzml_of(path: &std::path::Path, apex: f64, height: f64, ppm: f64, header: &Header) {
+    let mut w = MzmlWriter::new(Vec::new(), header).unwrap();
     w.open_spectra(200).unwrap();
     for i in 0..200 {
         let rt = 4.0 + i as f64 * 0.01;
@@ -202,4 +206,44 @@ fn a_question_that_cannot_be_read_is_a_usage_error_before_any_file_is_opened() {
         2,
         "an mzML has no samples"
     );
+}
+
+/// Without --ppm and --da the analyzer of the scans gives the window, and stderr says which one.
+#[test]
+fn the_analyzer_gives_the_window_when_none_is_named() {
+    let d = tempfile::tempdir().unwrap();
+    for (name, accession, ppm, same_as, said) in [
+        (
+            "orbitrap",
+            "MS:1000484",
+            1.0,
+            ["--ppm", "5"],
+            "window 5 ppm",
+        ),
+        (
+            "quadrupole",
+            "MS:1000081",
+            900.0,
+            ["--da", "0.5"],
+            "window 0.5 Da",
+        ),
+    ] {
+        let part = |kind: &str, acc: &str, name: &str| (kind.into(), acc.into(), name.into());
+        let header = Header {
+            components: vec![
+                part("source", "MS:1000073", "electrospray ionization"),
+                part("analyzer", accession, name),
+                part("detector", "MS:1000253", "electron multiplier"),
+            ],
+            ..Header::default()
+        };
+        let f = d.path().join(format!("{name}.mzML"));
+        mzml_of(&f, 5.0, 1000.0, ppm, &header);
+        let files = [f.display().to_string()];
+        let (code, out, err) = ask(&files, &[]);
+        assert_eq!(code, 0, "{err}");
+        assert!(err.contains(said), "{name}: {err}");
+        assert!(!out.contains("\"rows\":[null]"), "{name}: {out}");
+        assert_eq!((0, out, String::new()), ask(&files, &same_as), "{name}");
+    }
 }

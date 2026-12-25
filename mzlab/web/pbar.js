@@ -1,6 +1,6 @@
 // @ts-strict
 "use strict";
-// Shared panel bar #pbar (study docs/studies/PANEL_TOOLBAR_STUDY.md §3), lazy, always on (settings.js loads it at start).
+// Shared panel bar #pbar, lazy, always on (settings.js loads it at start).
 // One row under the header: a chip with the number, kind and (with several files loaded) file of the selected panel (E.active) and the tools of that panel, drawn by AZIONI.bar (azioni-barra.js) in the groups View, Analyse, Extract, Output.
 // A group shows only when the kind has an action in it, and an action that is not available for the panel is hidden, never greyed (the rule of AZIONI.clean for the menus).
 // The bar holds the only tool buttons; AZIONI.refresh writes the state of the selected panel (kept in `p`) into them.
@@ -33,11 +33,7 @@
     // With one file loaded the chip leaves the name out (the panel has no other file to be told from); the accessible name keeps it.
     return { n: String(p.num || ""), kind: ptitleP(p), file, shown: fs.length > 1 || E.files.filter((/** @type {{ gone?: boolean }} */ f) => !f.gone).length > 1 ? file : "" };
   };
-  const live = (/** @type {string} */ msg) => {
-    let a = document.getElementById("sb-live");
-    if (!a) { a = document.createElement("div"); a.id = "sb-live"; a.setAttribute("role", "status"); a.setAttribute("aria-live", "polite"); a.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"; document.body.appendChild(a); }
-    a.textContent = ""; setTimeout(() => { if (a) a.textContent = msg; }, 30);
-  };
+  const live = (/** @type {string} */ m) => { if (window.BARRA) BARRA.announce(m); };
   /** a group with no visible tool is not drawn; the phone row and sheet follow @param {Pannello} p */
   function paint(p) {
     const b = host(); if (!b) return;

@@ -237,3 +237,15 @@ fn a_pair_that_grows_while_it_is_opened_ends_with_exit_7() {
     assert_eq!(done.code, 0, "{}", done.stderr);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn auto_refuses_a_windows_file_and_columns_without_the_table() {
+    for (more, said) in [
+        (["--windows", "w.json"], "leave out --windows"),
+        (["--columns", "sn"], "needs --with-table"),
+    ] {
+        let o = run(&["a.mzML", "--auto", more[0], more[1]]);
+        assert_eq!(o.code, 2);
+        assert!(o.stderr.contains(said), "{}", o.stderr);
+    }
+}

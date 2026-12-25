@@ -19,7 +19,7 @@
   const params = doc => {
     const p = doc.params || {}, taken = new Set((doc.choices || []).filter((/** @type {any} */ c) => /^default/.test(String(c.reason))).map((/** @type {any} */ c) => c.key));
     const dflt = (/** @type {string} */ key, /** @type {string} */ what) => (taken.has(key) ? I.t("flow.card.kc.default", { what }) : what);
-    const origin = { given: I.t("flow.card.kc.origin.given"), blanks: I.t("flow.card.kc.origin.blanks"), reference: I.t("flow.card.kc.origin.reference"), floor: I.t("flow.card.kc.origin.floor") };
+    const origin = { given: I.t("flow.card.kc.origin.given"), blanks: I.t("flow.card.kc.origin.blanks"), reference: I.t("flow.card.kc.origin.reference"), detected: I.t("flow.card.kc.origin.detected"), floor: I.t("flow.card.kc.origin.floor") };
     const how = /** @type {Record<string, string>} */ (origin)[p.pseudocount_origin] || String(p.pseudocount_origin);
     return [dflt("factor", I.t("flow.card.kc.factor", { value: p.factor })), dflt("drop", I.t("flow.card.kc.drop", { value: p.drop })),
       I.t("flow.card.kc.origin", { what: I.t("flow.card.kc.pseudocount", { value: I.sciE ? I.sciE(p.pseudocount) : p.pseudocount }), origin: how })];

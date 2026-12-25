@@ -76,4 +76,12 @@
   /** the parameters an instance can be given: those of the step and those of its algorithm, as [name, schema]
    * @param {any} step @param {any} algorithm @returns {[string, any][]} */
   F.declared = (step, algorithm) => [...Object.entries(step.params.properties || {}), ...Object.entries(algorithm && algorithm.params ? algorithm.params.properties || {} : {})];
+
+  // a value of a result as the tables show it: "" for what is missing or is no number
+  /** at most `d` decimals @param {any} n @param {number} [d] */
+  F.rounded = (n, d = 4) => n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? "" : String(Math.round(Number(n) * 10 ** d) / 10 ** d);
+  /** exactly `d` decimals @param {any} n @param {number} d */
+  F.fixed = (n, d) => n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? "" : Number(n).toFixed(d);
+  /** @param {any} v */
+  F.plain = v => v === null || v === undefined ? "" : String(v);
 })();
