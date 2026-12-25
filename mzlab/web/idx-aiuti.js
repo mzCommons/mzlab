@@ -1,5 +1,6 @@
 // @ts-check
-// The helper workers of one index build (idx-worker.js): they decode the arrays of the spectra (base64 + zlib) while the builder reads the file.
+// The helper workers of one index build (idx-worker.js): they decode the arrays of the spectra (base64 + zlib) while the builder reads the file, then put in order
+// the rounds of peaks of the index (`rounds`: mzidx/rounds.rs).
 // The builder's courier (crates/mzlab-wasm/src/courier.rs) calls send(seq, job, bound) and take(seq) synchronously; each job has a slot, a
 // SharedArrayBuffer [state, job bytes, answer bytes, -, data...] shared with the helper, which answers in place and wakes the builder with
 // Atomics.notify. Only with cross-origin isolation (capacita.js «indiceParallelo»); without it the builder decodes alone, with the same bytes.
@@ -30,37 +31,49 @@ export async function creaAiuti(n, module) {
     } catch (_) { break; }
   }
   const workers = /** @type {Worker[]} */ ((await Promise.all(starting)).filter(Boolean));
-  // four jobs out per helper keep them busy while the builder waits for the oldest
-  const window = 4 * workers.length;
-  /** @type {Array<{ sab: SharedArrayBuffer, i32: Int32Array, u8: Uint8Array } | undefined>} */ const slots = [];
-  let dead = workers.length === 0;
+  let dead = workers.length === 0, rounds = 0;
+  /** the two calls of the builder for the jobs `op`, at most `window` of them out @param {string} op @param {number} window */
+  const line = (op, window) => {
+    /** @type {Array<{ sab: SharedArrayBuffer, i32: Int32Array, u8: Uint8Array } | undefined>} */ const slots = [];
+    return {
+      window,
+      /** @type {(seq: number, job: Uint8Array, bound: number) => boolean} */
+      send(seq, job, bound) {
+        if (dead) return false;
+        const i = seq % window, need = HEAD + Math.max(job.length, bound);
+        let s = slots[i];
+        if (!s || s.sab.byteLength < need) {
+          const sab = new SharedArrayBuffer(Math.ceil(need * 1.25 / 4096) * 4096);
+          s = slots[i] = { sab, i32: new Int32Array(sab, 0, 4), u8: new Uint8Array(sab) };
+        }
+        s.u8.set(job, HEAD);
+        Atomics.store(s.i32, 1, job.length);
+        Atomics.store(s.i32, 0, 0);
+        workers[seq % workers.length].postMessage({ op, sab: s.sab });
+        return true;
+      },
+      /** @type {(seq: number) => Uint8Array | undefined} */
+      take(seq) {
+        const s = slots[seq % window];
+        if (!s) return undefined;
+        while (Atomics.load(s.i32, 0) === 0) {
+          if (dead || Atomics.wait(s.i32, 0, 0, WAIT_MS) === "timed-out") { dead = true; return undefined; }
+        }
+        if (Atomics.load(s.i32, 0) !== 1) return undefined;
+        if (op === "round") rounds++;
+        return new Uint8Array(s.sab, HEAD, Atomics.load(s.i32, 2));
+      },
+    };
+  };
   return {
-    window,
-    /** @type {(seq: number, job: Uint8Array, bound: number) => boolean} */
-    send(seq, job, bound) {
-      if (dead) return false;
-      const i = seq % window, need = HEAD + Math.max(job.length, bound);
-      let s = slots[i];
-      if (!s || s.sab.byteLength < need) {
-        const sab = new SharedArrayBuffer(Math.ceil(need * 1.25 / 4096) * 4096);
-        s = slots[i] = { sab, i32: new Int32Array(sab, 0, 4), u8: new Uint8Array(sab) };
-      }
-      s.u8.set(job, HEAD);
-      Atomics.store(s.i32, 1, job.length);
-      Atomics.store(s.i32, 0, 0);
-      workers[seq % workers.length].postMessage({ op: "job", sab: s.sab });
-      return true;
-    },
-    /** @type {(seq: number) => Uint8Array | undefined} */
-    take(seq) {
-      const s = slots[seq % window];
-      if (!s) return undefined;
-      while (Atomics.load(s.i32, 0) === 0) {
-        if (dead || Atomics.wait(s.i32, 0, 0, WAIT_MS) === "timed-out") { dead = true; return undefined; }
-      }
-      return Atomics.load(s.i32, 0) === 1 ? new Uint8Array(s.sab, HEAD, Atomics.load(s.i32, 2)) : undefined;
-    },
-    chiudi() { dead = true; for (const w of workers) w.terminate(); },
+    // four jobs out per helper keep them busy while the builder waits for the oldest
+    ...line("job", 4 * workers.length),
+    // the rounds of the index, tens of MB each: one for each helper
+    rounds: line("round", workers.length),
+    // the helpers themselves, for the scans decoded ahead (idx-scansioni.js)
+    workers,
+    /** ends the helpers; returns the rounds they ordered */
+    chiudi() { dead = true; for (const w of workers) w.terminate(); return rounds; },
   };
 }
 
