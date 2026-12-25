@@ -141,25 +141,5 @@
       "tools/verifica_needs.py"
     ],
     "seen": 1798160063
-  },
-  "SMALL-INTENSITY-REPORTS": {
-    "branch": "claude/small-intensity-reports",
-    "checkout": "e5904a9c87af41629c25719af6e356a4",
-    "created": 1798162478,
-    "expires": 1798191278,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/raw_xic_cmd.rs",
-      "crates/mzlab-core/src/rawcomp_json.rs",
-      "crates/mzlab-core/src/rawiso_json.rs",
-      "crates/mzlab-core/src/rawscan.rs",
-      "crates/mzlab-core/src/rawscan_tests.rs",
-      "crates/mzlab-core/src/smallint.rs",
-      "crates/mzlab-feat/src/export_inclusion.rs",
-      "crates/mzlab-feat/src/signals.rs",
-      "crates/mzlab-feat/src/signals_tests.rs"
-    ],
-    "seen": 1798162478
   }
 }
