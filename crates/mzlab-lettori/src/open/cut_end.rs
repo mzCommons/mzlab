@@ -7,28 +7,35 @@ use mzlab_core::idxread::ReadAt;
 const START: u64 = 4096;
 const END: u64 = 1 << 16;
 
-/// Whether the file opens the element `root` and ends without closing it.
-pub(super) fn unclosed(data: &mut dyn ReadAt, dim: u64, root: &str) -> Result<bool> {
-    // `tag` with a `>` after it
-    let mut holds = |from: u64, n: u64, tag: String| -> Result<bool> {
-        // at most `END`
-        let mut b = vec![0u8; n as usize];
-        data.read_at(from, &mut b)?;
-        let at = b.windows(tag.len()).position(|w| w == tag.as_bytes());
-        Ok(at.is_some_and(|i| b[i..].contains(&b'>')))
-    };
-    Ok(holds(0, dim.min(START), format!("<{root}"))?
-        && !holds(dim.saturating_sub(END), dim.min(END), format!("</{root}"))?)
+/// Whether the `n` bytes at `from` (at most `END`) hold `tag` with a `>` after it.
+fn holds(data: &mut dyn ReadAt, from: u64, n: u64, tag: &str) -> Result<bool> {
+    let mut b = vec![0u8; n as usize];
+    data.read_at(from, &mut b)?;
+    let at = b.windows(tag.len()).position(|w| w == tag.as_bytes());
+    Ok(at.is_some_and(|i| b[i..].contains(&b'>')))
 }
 
-/// `unclosed` of an mzML, inside its index or not.
+/// Whether the file opens the element `root`.
+fn opens(data: &mut dyn ReadAt, dim: u64, root: &str) -> Result<bool> {
+    holds(data, 0, dim.min(START), &format!("<{root}"))
+}
+
+/// Whether the file opens the element `root` and ends without closing it.
+pub(super) fn unclosed(data: &mut dyn ReadAt, dim: u64, root: &str) -> Result<bool> {
+    let from = dim.saturating_sub(END);
+    Ok(opens(data, dim, root)? && !holds(data, from, dim.min(END), &format!("</{root}"))?)
+}
+
+/// `unclosed` of an mzML. The outer root alone tells: in an indexed file the index stands between `</mzML>` and the end, and that of a long run is
+/// longer than `END`.
 pub(super) fn cut_mzml(data: &mut dyn ReadAt, dim: u64) -> Result<bool> {
-    Ok(unclosed(data, dim, "indexedmzML")? || unclosed(data, dim, "mzML")?)
+    let indexed = opens(data, dim, "indexedmzML")?;
+    unclosed(data, dim, if indexed { "indexedmzML" } else { "mzML" })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::unclosed;
+    use super::{cut_mzml, unclosed};
 
     fn cut(text: &str) -> bool {
         let mut b = text.as_bytes().to_vec();
@@ -48,5 +55,22 @@ mod tests {
         assert!(cut(&format!("<mzData>{}", " ".repeat(9000))));
         assert!(!cut("<other>"));
         assert!(!cut(""));
+    }
+
+    #[test]
+    fn an_index_longer_than_the_end_read_is_not_a_cut() {
+        let cut = |text: String| {
+            let mut b = text.into_bytes();
+            let n = b.len() as u64;
+            cut_mzml(&mut b, n).unwrap()
+        };
+        let index = "<offset idRef=\"scan=1\">100</offset>".repeat(4000);
+        let run = format!("<indexedmzML><mzML></mzML><indexList>{index}</indexList>");
+        assert!(run.len() as u64 > super::END);
+        assert!(!cut(format!("{run}</indexedmzML>\n")));
+        assert!(cut(run));
+        assert!(cut("<indexedmzML><mzML><run>".into()));
+        assert!(cut("<mzML><run>".into()));
+        assert!(!cut("<mzML></mzML>".into()));
     }
 }

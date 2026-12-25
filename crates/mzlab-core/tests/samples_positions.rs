@@ -111,6 +111,18 @@ fn spans_say_which_part_of_the_name_decided() {
 }
 
 #[test]
+fn a_unit_per_ml_has_its_place_in_the_name() {
+    let v = [("std_5ng_mL_1".to_string(), "ab".to_string(), String::new())];
+    let e = &samples::propose_explained(&v)[0];
+    let at = e.positions.iter().find(|p| p.field == "concentration");
+    assert_eq!(at.map(|p| (p.start, p.end)), Some((4, 10)));
+    assert_eq!(
+        (e.sample.conc, e.sample.unit.as_deref()),
+        (Some(5.0), Some("ngml"))
+    );
+}
+
+#[test]
 fn spans_never_change_the_values_and_stay_inside_the_name() {
     let names = generated();
     assert!(names.len() > 30000);

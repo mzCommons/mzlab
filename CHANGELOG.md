@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
+- Windows: the app can be removed without questions (`winget uninstall`, the tools of a company). Before, the window of the uninstaller opened and winget said the app was gone. The list of installed programs now shows mzCommons as its publisher.
 - Bruker flex (MALDI-TOF) spectra calibrated with a cubic term have the right m/z. Before, they could be off by almost one percent, with a warning.
 - mzXML and numpress mzML files written by MSConvert: a scan without peaks is an empty scan. Before, it was called damaged and the file was said to be read only in part.
 - **Areas change** in the feature tables (Flow, the table under the 2D map, `features`). An area is now the peak above the background beside it. Before, it counted everything down to zero, so a weak peak on a high background was mostly background, and a filled value more than a measured one. Measured rows, cut rows and filled values follow the same rule. In Flow `area_base=zero` gives the former areas, and a plan saved before keeps them.

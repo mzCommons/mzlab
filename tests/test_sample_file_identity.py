@@ -124,6 +124,7 @@ def test_saved_names_follow_content():
     global.NB = book(undefined, b); SAVEDNAMES.load(files); assert.equal(NB.ui.panels[0].k, X);
     // a role typed in the loading table before the file opened wins over the saved one
     global.ST = { files: [{name:X,ed:1},{name:Y}], unit:"mgl" }; global.CU = {mgl:["mg/L",1],ugl:["ug/L",1e-3]}; global.roundc = v => v;
+    load(read("shell").match(/^const inTableUnit=.*$/m)[0]);
     E.files = files.map(f => ({...f,type:"sample"})); samples.restore([{file:X,sha256:a,kind:"blank"},{file:Y,sha256:b,kind:"std",concentration:3,concentration_unit:"ug/L"}]);
     assert.deepEqual(E.files.map(f => [f.role,f.conc]), [[undefined,undefined],["std",3]]);
     assert.deepEqual([ST.files[1].role,ST.files[1].conc,ST.files[1].ed], ["std",0.003,1]); global.ST = { files: [] };
@@ -171,4 +172,22 @@ def test_a_saved_role_finds_its_file_under_another_name():
     open([["y.mzML",a],["x.mzML",a]]); samples.restore(saved()); assert.deepEqual(roles(), [undefined,"blank"]);
     open([["x.mzML#MRM",a],["x.mzML#MS1",a]]);
     samples.restore([{file:"x.mzML#MS1",sha256:a,kind:"blank"}]); assert.deepEqual(roles(), [undefined,"blank"]);
+    """)
+
+
+def test_a_unit_that_is_not_known_never_becomes_mg_per_l():
+    run(r"""
+    const at = i => [E.files[i].conc ?? null, E.files[i].cunit ?? null];
+    E.files = ["a.mzML","b.mzML","c.mzML","d.mzML"].map(file => ({file, type:"standard"}));
+    Object.assign(E.files[1], {conc:7, cunit:"µg/L"});
+    const r = samples.importTsv("filename\tconcentration\tconcentration_unit\na\t10\tng/mL\nb\t10\tnM\nc\t10\t\nd\t\tnM\n");
+    assert.deepEqual([at(0), at(1), at(2), at(3)], [[10,"µg/L"], [7,"µg/L"], [10,"mg/L"], [null,null]]);
+    assert.deepEqual([...r.warnings], ["b.mzML: 10 nM".replace(".mzML","")]);
+    assert.deepEqual([...r.bare], ["mg/L"]);
+    // a saved table: the units of the engine in the units of the menu, one that is not known as written
+    const saved = u => { const x = SAMPLES_DOC.fields({kind:"std", concentration:10, concentration_unit:u}); return [x.conc, x.cunit]; };
+    assert.deepEqual([saved("ngml"), saved("nM"), saved("µg/L"), saved(null)], [[10,"µg/L"], [10,"nM"], [10,"µg/L"], [10,null]]);
+    samples.importState([{name:"a.mzML", role:"std", concentration:3, conc_unit:"nM"}]);
+    assert.deepEqual(at(0), [3,"nM"]);
+    assert.equal(SAMPLES_DOC.entry(E.files[0], 0).concentration_unit, "nM");
     """)

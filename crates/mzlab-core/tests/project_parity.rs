@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use mzlab_core::project::{guess_conc, guess_sample};
+use mzlab_core::project::{guess_conc, guess_sample, unit_not_known};
 use serde_json::Value;
 
 fn root() -> PathBuf {
@@ -43,6 +43,7 @@ fn names_like_python() {
             typ.to_string(),
             c.as_ref().map(|c| c.0),
             c.and_then(|c| c.1),
+            unit_not_known(name),
         );
         let want = (
             r["label"].as_str().unwrap().to_string(),
@@ -50,6 +51,7 @@ fn names_like_python() {
             r["type"].as_str().unwrap().to_string(),
             r["conc"].as_f64(),
             r["cunit"].as_str().map(String::from),
+            r["unknown"].as_bool().unwrap(),
         );
         if got != want {
             bad.push(format!("{name:?}: {got:?} against {want:?}"));
