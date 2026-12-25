@@ -299,6 +299,9 @@ fn with_inputs<T>(
         rho_min: number(params, "rho_min"),
         response_band: number(params, "response_band"),
         row_noise: None,
+        // a table with cell states knows a detected peak from none; `median` asks for the time-0 median rule of a table of windows
+        detected: table.starts_with(b"MZFEAT")
+            && param(params, "pseudocount_rule").and_then(Value::str) != Some("median"),
     };
     opts.row_noise = crate::presence_noise::from_params(params)?.filter(|_| opts.pseudo.is_none());
     let states = area_states(params).map_err(|w| {
