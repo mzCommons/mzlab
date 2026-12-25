@@ -1,1 +1,16 @@
-{}
+{
+  "NIGHT-0518-REDS": {
+    "branch": "claude/open-row-background",
+    "created": 1798179848,
+    "expires": 1798187048,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/js/37_feature_bg.js",
+      "TP_Mine/js/37_feature_table.js",
+      "tests_e2e/e2e_mappa_tabella.py",
+      "tools/site_packs.py"
+    ],
+    "seen": 1798179848
+  }
+}
