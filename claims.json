@@ -1,4 +1,22 @@
 {
+  "AGILENT-WASM-ROOM": {
+    "branch": "claude/agilent-module-weight-1798220419",
+    "created": 1798221234,
+    "expires": 1798232034,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/detector.rs",
+      "crates/mzlab-core/src/agilent/doc.rs",
+      "crates/mzlab-core/src/agilent/meta.rs",
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/reader_lc.rs",
+      "crates/mzlab-core/src/agilent/run.rs",
+      "docs/agenti/wasm-caps-log.md",
+      "tools/cargo_wasm.sh"
+    ],
+    "seen": 1798221234
+  },
   "BAF-GOLOMB-WHOLE": {
     "branch": "claude/baf-golomb-whole-1798219665",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
