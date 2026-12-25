@@ -25,5 +25,25 @@
       "tools/cargo_wasm.sh"
     ],
     "seen": 1798221793
+  },
+  "PUBLISH-AUTO": {
+    "branch": "claude/publish-auto",
+    "created": 1798221825,
+    "expires": 1798250625,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/packaging.yml",
+      ".github/workflows/release.yml",
+      ".github/workflows/store.yml",
+      "docs/agenti/microsoft-store.md",
+      "docs/agenti/packaging.md",
+      "docs/agenti/release.md",
+      "tests/test_package_indexes.py",
+      "tests/test_publish_channels.py",
+      "tests/test_store_msix.py",
+      "tools/publish_channels.py"
+    ],
+    "seen": 1798221825
   }
 }
