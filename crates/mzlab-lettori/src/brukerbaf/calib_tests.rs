@@ -48,6 +48,18 @@ fn a_quadratic_term_solves_the_time_of_flight() {
     close(c.mz(5.0 + 1000.0 * x + 2.0 * x * x), x * x);
 }
 
+/// The first programs wrote kind 3 without a polynomial: 56 bytes, the last 12 a count and a temperature. A long record cut anywhere else is no calibration.
+#[test]
+fn a_short_record_is_the_law_without_a_polynomial() {
+    let long = tof3(EASY, (110.0, 150.0), &[0.25, 0.001], (30.0, 25.0));
+    let c = parse(&long[..56]).unwrap();
+    close(c.mz(0.0), 100.0);
+    close(c.mz(2000.0), 144.0);
+    for n in [40, 60, 72, 90, 96, 104] {
+        assert_eq!(parse(&long[..n]), None, "{n}");
+    }
+}
+
 #[test]
 fn an_unknown_kind_or_a_cut_record_is_no_calibration() {
     assert_eq!(parse(&[7, 0, 0, 0, 1, 0, 0, 0]), None);

@@ -217,9 +217,15 @@ fn golomb(y: &[u32]) -> Vec<u8> {
         let step = i64::from(w[1]) - i64::from(w[0]);
         let code = (step.unsigned_abs() << 1 | u64::from(step < 0)) + 32;
         let bits = 63 - code.leading_zeros() as usize;
-        s.put(1, bits - 5 + 1);
-        s.put(code - (1 << bits), bits);
+        if bits < 12 {
+            s.put(1, bits - 5 + 1);
+            s.put(code - (1 << bits), bits);
+        } else {
+            s.put(1, 8);
+            s.put(u64::from(w[1]), 32);
+        }
     }
+    s.put(1, 16);
     let mut b = Vec::new();
     u(&mut b, 0, 0xBCA2);
     u(&mut b, 4, y.len() as u32);
