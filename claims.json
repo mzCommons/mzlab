@@ -1,4 +1,21 @@
 {
+  "CLEANUP-MZIDX-SPLIT": {
+    "branch": "claude/mzidx-split",
+    "created": 1798212161,
+    "expires": 1798222961,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzidx.rs",
+      "crates/mzlab-core/src/mzidx/after.rs",
+      "crates/mzlab-core/src/mzidx/first.rs",
+      "crates/mzlab-core/src/mzidx/num.rs",
+      "crates/mzlab-core/src/mzidx/peaks.rs",
+      "crates/mzlab-core/src/mzidx/tests_start.rs",
+      "tools/soglie_base.json"
+    ],
+    "seen": 1798212161
+  },
   "MANINT-CHANNELS": {
     "branch": "claude/manint-channels",
     "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
