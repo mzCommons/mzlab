@@ -1,37 +1,4 @@
 {
-  "EVID-KIN-UNMEASURED": {
-    "branch": "claude/project-thread-4x0zju",
-    "checkout": "f496aa96d17e44b7bcab3b369c693943",
-    "created": 1798216980,
-    "expires": 1798227780,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_compare_feats.rs",
-      "crates/mzlab-feat/src/aligned.rs",
-      "crates/mzlab-feat/src/aligned_ops_tests.rs",
-      "crates/mzlab-feat/src/evid/proofs.rs",
-      "crates/mzlab-feat/src/groups/mod.rs",
-      "crates/mzlab-feat/src/groups/presence.rs",
-      "crates/mzlab-feat/src/interp/build.rs",
-      "crates/mzlab-feat/src/kinetic.rs",
-      "crates/mzlab-feat/src/kinetic/bank.rs",
-      "crates/mzlab-feat/src/kinetic/evidence.rs",
-      "crates/mzlab-feat/src/kinetic/forms.rs",
-      "crates/mzlab-feat/src/kinetic/generation.rs",
-      "crates/mzlab-feat/src/kinetic/resample.rs",
-      "crates/mzlab-feat/src/slots.rs",
-      "crates/mzlab-feat/src/tp/network.rs",
-      "crates/mzlab-feat/src/tp/table.rs",
-      "crates/mzlab-feat/src/tp/tmax.rs",
-      "crates/mzlab-feat/tests/evid_graph.rs",
-      "crates/mzlab-feat/tests/kinetic_unmeasured.rs",
-      "crates/mzlab-feat/tests/tp_groups.rs",
-      "crates/mzlab-ops/src/run/feat/run_evid.rs",
-      "docs/agenti/mzfeat-broad.md"
-    ],
-    "seen": 1798216980
-  },
   "THERMO-PEAK-RESOLUTION": {
     "branch": "claude/project-thread-085eih",
     "checkout": "a057479eb20c40bfbf655fe61f60aad1",
