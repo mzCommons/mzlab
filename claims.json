@@ -145,42 +145,5 @@
       "docs/agenti/cli-convert.md"
     ],
     "seen": 1798200571
-  },
-  "QUANT-SHEET-FORMS": {
-    "branch": "claude/quant-sheet-forms",
-    "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
-    "created": 1798200370,
-    "expires": 1798207570,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/table_pair_cmd.rs",
-      "crates/mzlab-cli/src/table_text.rs",
-      "crates/mzlab-core/src/csv_safe.rs",
-      "crates/mzlab-core/src/csv_safe/sheet.rs",
-      "crates/mzlab-core/src/csv_safe/sheet_tests.rs",
-      "crates/mzlab-core/src/samples/csv.rs",
-      "crates/mzlab-core/src/samples/csv_over.rs",
-      "crates/mzlab-core/src/samples/import.rs",
-      "crates/mzlab-core/tests/samples3/import_edges.rs",
-      "crates/mzlab-feat/src/flow_semi.rs",
-      "crates/mzlab-feat/src/flow_semi_tests.rs",
-      "crates/mzlab-feat/src/quant_targets/targets.rs",
-      "crates/mzlab-feat/src/quant_targets/tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_read.rs",
-      "crates/mzlab-ops/src/run/table/quant.rs",
-      "crates/mzlab-ops/src/run/table/sheet_forms_tests.rs",
-      "docs/agenti/calibration.md",
-      "flow/lazy/flow-import.js",
-      "flow/lazy/flow-liste.js",
-      "flow/lazy/flow-meta-grid.js",
-      "mzlab/web/file-sicuri.js",
-      "mzlab/web/samples.js",
-      "mzlab/web/tabella.js",
-      "tests/test_read_text_bom.py",
-      "tests/test_samples.py",
-      "tests_e2e/e2e_statistica.py"
-    ],
-    "seen": 1798200370
   }
 }
