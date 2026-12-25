@@ -1,1 +1,26 @@
-{}
+{
+  "PKG-XZ-2": {
+    "branch": "claude/cli-tar-xz",
+    "created": 1798205852,
+    "expires": 1798213052,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "DOWNLOAD.md",
+      "crates/mzlab-desktop/tests/e2e_window_reopen.py",
+      "crates/mzlab-desktop/windows/associations.nsh",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/release.md",
+      "tests/test_install_sh.py",
+      "tests/test_note_release.py",
+      "tests/test_package_indexes.py",
+      "tests/test_public_site.py",
+      "tools/build_public.py",
+      "tools/deb_xz.py",
+      "tools/install.sh",
+      "tools/note_release.py",
+      "tools/package_indexes.py"
+    ],
+    "seen": 1798205852
+  }
+}
