@@ -21,22 +21,6 @@
     ],
     "seen": 1798172238
   },
-  "FLOW-MRM-SMALL": {
-    "branch": "claude/mrm-small-intensity",
-    "checkout": "9c9e7cdadd6848a5a9682f68f6134ec3",
-    "created": 1798172566,
-    "expires": 1798201366,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/mrm.rs",
-      "crates/mzlab-feat/src/mrm/step_tests.rs",
-      "crates/mzlab-feat/src/steps/mrm.rs",
-      "docs/agenti/mzfeat-lr.md",
-      "docs/schemi/steps-cli-1.json"
-    ],
-    "seen": 1798172566
-  },
   "INSTALLER-FOLDER-LEFT": {
     "branch": "claude/project-thread-o4ktfx",
     "checkout": "292e4aa6416841bfb0461456f823b0cc",
