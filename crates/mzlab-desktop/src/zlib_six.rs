@@ -130,6 +130,37 @@ impl Heap {
         }
         self.at[k] = v;
     }
+
+    /// The two rarest become one node until one is left: the nodes from the root down, and the parent of each.
+    fn join(&mut self, n: usize) -> (Vec<usize>, Vec<usize>) {
+        let (mut order, mut up) = (Vec::with_capacity(2 * n), vec![0usize; 2 * n + 1]);
+        while self.at.len() > 2 {
+            let a = self.at.swap_remove(1);
+            self.down(1);
+            let (b, node) = (self.at[1], self.freq.len());
+            order.extend([a, b]);
+            self.freq.push(self.freq[a] + self.freq[b]);
+            self.depth.push(self.depth[a].max(self.depth[b]) + 1);
+            up[a] = node;
+            up[b] = node;
+            self.at[1] = node;
+            self.down(1);
+        }
+        order.push(self.at[1]);
+        order.reverse();
+        (order, up)
+    }
+}
+
+/// Moves the codes over the limit back under it.
+fn shorten(count: &mut [i32; 16], mut over: i32, max: usize) {
+    while over > 0 {
+        let b = (1..max).rev().find(|b| count[*b] > 0).unwrap_or(1);
+        count[b] -= 1;
+        count[b + 1] += 2;
+        count[max] -= 1;
+        over -= 2;
+    }
 }
 
 /// `build_tree` of zlib: `extra` = extra bits of the symbols from `base`, `fixed` = lengths of the fixed code (none for the tree of the lengths).
@@ -146,7 +177,6 @@ fn tree(
         freq: counts.to_vec(),
         depth: vec![0; n],
     };
-    let mut up = vec![0usize; 2 * n + 1];
     let (mut cost, mut fixed_cost) = (0i64, 0i64);
     h.at.extend((0..n).filter(|s| counts[*s] > 0));
     let mut last = h.at.last().copied().filter(|_| h.at.len() > 1);
@@ -167,22 +197,8 @@ fn tree(
     for k in (1..=(h.at.len() - 1) / 2).rev() {
         h.down(k);
     }
-    let mut order = Vec::with_capacity(2 * n);
-    while h.at.len() > 2 {
-        let a = h.at.swap_remove(1);
-        h.down(1);
-        let (b, node) = (h.at[1], h.freq.len());
-        order.extend([a, b]);
-        h.freq.push(h.freq[a] + h.freq[b]);
-        h.depth.push(h.depth[a].max(h.depth[b]) + 1);
-        up[a] = node;
-        up[b] = node;
-        h.at[1] = node;
-        h.down(1);
-    }
-    let (at, freq) = (h.at, h.freq);
-    order.push(at[1]);
-    order.reverse();
+    let (order, up) = h.join(n);
+    let freq = h.freq;
     // gen_bitlen: from the root down, then the lengths over the limit are brought back
     let mut len = vec![0u8; 2 * n + 1];
     let mut count = [0i32; 16];
@@ -207,13 +223,7 @@ fn tree(
         fixed_cost += i64::from(freq[s]) * fixed.map_or(0, |f| f(s) + x);
     }
     if over > 0 {
-        while over > 0 {
-            let b = (1..max).rev().find(|b| count[*b] > 0).unwrap_or(1);
-            count[b] -= 1;
-            count[b + 1] += 2;
-            count[max] -= 1;
-            over -= 2;
-        }
+        shorten(&mut count, over, max);
         let mut leaves = order.iter().rev().filter(|s| **s <= last);
         for b in (1..=max).rev() {
             for &s in leaves.by_ref().take(count[b] as usize) {
