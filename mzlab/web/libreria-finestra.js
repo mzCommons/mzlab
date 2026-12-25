@@ -5,7 +5,7 @@
 import { candidateFields, copyCss } from "./libreria-copia.js";
 import { mount, selected, explain } from "./libreria-revisione.js";
 import { reviewButton } from "./libreria-review.js";
-import { wireStrip, lossCands } from "./libreria-fascia.js";
+import { wireStrip, lossCands } from "./libreria-fascia.js"; import { wireZoom } from "./libreria-zoom.js";
 import { smilesSvg } from "./mol-svg.js";
 import { CSS } from "./libreria-finestra-css.js";
 import { whyBelow, noneAbove, tabLabel, rowWhy, detailNote } from "./libreria-sotto-soglia.js";
@@ -208,14 +208,14 @@ function renderList(/** @type {View} */ V) {
       <tbody>${raw(st.groups.map((g, gi) => g.map((r, k) => idRow(st, r, gi, k, g.length, [...new Set(g.map(x => String(x.lib)))])).join("")).join(""))}</tbody></table>`;
     box.querySelectorAll("[data-grp]").forEach((/** @type {HTMLElement} */ b) => b.onclick = e => { e.stopPropagation(); const g = Number(b.dataset.grp); if (st.open.has(g)) st.open.delete(g); else st.open.add(g); showList(V); const n = box.querySelector(`[data-grp="${g}"]`); if (n) n.focus(); });
     sortBind(box, so, () => showList(V));
-    if (R.massOnly) note.textContent = t("lib.massOnly", { n: R.massOnly });
+    $("#lw-tab-id").title = R.massOnly ? t("lib.massOnly", { n: R.massOnly }) : "";
   } else {
     if (!A) { box.innerHTML = h`<p class="muted" style="padding:8px">${raw(t("lib.an.searching"))}</p>`; return; }
     if (!A.results.length) { box.innerHTML = h`<p style="padding:8px">${raw(t("lib.an.none"))}</p>`; return; }
     const so = st.sortAn, idx = A.results.map((/** @type {any} */ _, /** @type {number} */ i) => i).sort((/** @type {number} */ a, /** @type {number} */ b) => so.dir * cmp(A.results[a][so.key], A.results[b][so.key]));
     box.innerHTML = h`<table><colgroup><col><col style="width:7em"><col style="width:8em"><col style="width:6em"><col style="width:5em"><col style="width:5em"></colgroup><thead><tr>${raw(thSort("name", t("lib.an.name"), so) + thSort("delta", "&Delta;m (Da)", so, "num"))}<th scope="col">${raw(t("lib.an.interp"))}</th>${raw(thSort("mcos", t("lib.an.mcos"), so, "num") + thSort("matched", t("lib.an.matched"), so, "num") + thSort("shifted", t("lw.view.shifted"), so, "num"))}</tr></thead>
       <tbody>${raw(idx.map((/** @type {number} */ i) => anRow(st, A.results[i], i)).join(""))}</tbody></table>`;
-    note.textContent = t("lib.an.note");
+    $("#lw-tab-an").title = t("lib.an.note");
     A.results.forEach(async (/** @type {any} */ r, /** @type {number} */ i) => { if (!deltaKnown(r.delta)) { const x = await deltaFormula(r.delta), c = box.querySelector(`[data-dm="${i}"]`); if (c && A === st.an) { c.textContent = x || ""; c.title = c.textContent; } } });
     sortBind(box, so, () => showList(V));
   }
@@ -233,23 +233,22 @@ function showDetail(/** @type {View} */ V) {
   if (!box) return;   // a resize after the dialog moved to another view (the «All MS²» list) has no detail pane to draw
   if (!r) { box.innerHTML = ""; return; }
   const q2 = an ? { mz: r.qa.mz, it: r.qa.it } : { mz: st.res.query.mz, it: st.res.query.it }, lib = an ? r.la : r;
-  const facts = an ? `<div>&Delta;m ${sgn(r.delta)} Da · <span data-dmd>${EHt(deltaKnown(r.delta) || "")}</span></div><div>${t("lib.an.mcos")} ${r.mcos.toFixed(2)} · ${t("lib.an.matched")} ${r.matched}</div>`
-    : `<div>${t("lib.col.entropy")} ${r.ent.toFixed(3)} · ${t("lib.col.cosine")} ${r.cos.toFixed(3)} · ${t("lib.col.shared")} ${r.shared} · ${t("lw.col.dppm")} ${dp(r)}</div>`;
   box.innerHTML = h`<div class="lw-id"><div class="lw-mol" id="lw-mol" role="img" aria-label="${t("lw.mol.aria", { name: r.name || "" })}"><span class="sm muted">…</span></div>
-    <div class="lw-meta"><h4>${r.name || ""}</h4>${raw(facts)}<div class="muted lw-source">${r.lib || ""}</div>${raw(!an && whyBelow(r) ? h`<div class="lw-below" role="note">${detailNote(r, st.lv && st.lv.proposed)}</div>` : "")}</div></div>
-    <div class="lw-plot"><canvas id="lw-cv" aria-label="${t("lw.strip.aria")}"></canvas><div class="lw-tip" hidden></div><div class="lw-pin" hidden></div></div><div class="lw-strip sm" id="lw-strip" role="status"></div><div class="sm muted">${raw(t("lib.what.legend"))}</div>
+    <div class="lw-meta"><h4>${r.name || ""}</h4><div class="muted lw-source">${r.lib || ""}</div>${raw(!an && whyBelow(r) ? h`<div class="lw-below" role="note">${detailNote(r, st.lv && st.lv.proposed)}</div>` : "")}</div></div>
+    <div class="lw-plot"><canvas id="lw-cv" aria-label="${t("lw.strip.aria")}"></canvas><div class="lw-tip" hidden></div><div class="lw-pin" hidden></div><div class="lw-pinbox sm" id="lw-pinbox" role="status" hidden></div></div><div class="lw-strip sm" id="lw-strip"></div><div class="sm muted lw-legend"><button type="button" class="sm" id="lw-zreset" hidden>${t("lw.zoom.reset")}</button>${raw(t("lib.what.legend"))}</div>
     <details class="lw-more" id="lw-more"${raw(st.more ? " open" : "")}><summary class="sm">${raw(t("lw.details"))}</summary><div class="sm" id="lw-more-in"></div></details>`;
   candidateFields($(".lw-meta"), r, () => V.d.open && selOf(st) === r);
   reviewButton($(".lw-meta"), V, r);
   if (V.q.isolation?.acquisition === "DIA") LIB().libraryWindow.fragmentTrace(box, V.q, st.frag);
   $("#lw-more").ontoggle = () => { st.more = $("#lw-more").open; };
   const cv = $("#lw-cv");
-  L.mirror(cv, { ...q2, hr: true, prec: st.prec, frag: st.frag }, an ? { mz: r.la.mz, it: r.la.it, prec: r.prec, name: r.name, shared: r.matched, pairs: r.pairs } : r);
+  const draw = () => L.mirror(cv, { ...q2, hr: true, prec: st.prec, frag: st.frag }, an ? { mz: r.la.mz, it: r.la.it, prec: r.prec, name: r.name, shared: r.matched, pairs: r.pairs } : r); draw();
   hover(cv, $(".lw-tip"));
-  wireStrip(cv, $("#lw-strip"), $(".lw-pin"), (up, i) => {
+  const strip = wireStrip(cv, $("#lw-strip"), $(".lw-pin"), (up, i) => {
     const g = cv._mg, pr = (g?.r.pairs || []).find((/** @type {number[]} */ p) => p[up ? 0 : 1] === i);
     return pr ? t("lw.hover.pair", { mz: (up ? g.r : g.q).mz[pr[up ? 1 : 0]].toFixed(4), d: sgn((up ? g.r : g.q).mz[pr[up ? 1 : 0]] - (up ? g.q : g.r).mz[i]) }) : null;
-  }, lossCands);
+  }, lossCands, $("#lw-pinbox"));
+  const zb = $("#lw-zreset"), zoom = wireZoom(cv, () => { draw(); strip.refresh(); }, on => { zb.hidden = !on; }); zb.onclick = () => { zoom.reset(); cv.focus(); };
   if (an && !deltaKnown(r.delta)) deltaFormula(r.delta).then(x => { const c = box.querySelector("[data-dmd]"); if (c && tok === st.tok) c.textContent = x || t("lib.an.noFormula"); });
   // behind «Details»: the rare fields, the shared neutral losses, the attribution and the peak pairs
   /** @type {number[]} */ const nls = [];
@@ -366,7 +365,7 @@ function showQuery(q, ctx) {
     st.prec = num("#lw-prec"); st.v = num("#lw-tol"); st.frag = num("#lw-frag");
     if (!(st.prec > 0) || !(st.v > 0) || !(st.frag > 0)) return msg(t("lib.checkTol"));
     const id = ++search, detail = $("#lw-detail"); if (!whole) import("./libreria-isolamento.js").then(m => m.mountIsolation(V)).catch(() => {});   // the isolation chip, lazy; it only reads
-    msg(t("lib.searching")); const t0 = performance.now(); st.an = null; st.res = null; st.groups = null; st.open.clear(); st.compare = null; st.sel = { k: "id", i: 0 }; st.tab = "id";
+    msg(t("lib.searching")); st.an = null; st.res = null; st.groups = null; st.open.clear(); st.compare = null; st.sel = { k: "id", i: 0 }; st.tab = "id";
     showVerdict(V); showList(V); showDetail(V);
     try {
       const dda = q.sid != null && q.f?.k != null ? W_.DDA?.ready?.(q.f.k) : null;
@@ -374,7 +373,7 @@ function showQuery(q, ctx) {
       const [a, b] = await Promise.all([L.call("search", { charge, peaks: q.peaks, prec: st.prec, pol: q.pol, tol: whole ? { v: (q.isolation.hi - q.isolation.lo) / 2, unit: "da" } : { v: st.v, unit: "ppm" }, frag: st.frag }), whole ? { results: [] } : L.call("analogs", { peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);
       if (whole) a.results.forEach((/** @type {any} */ r) => { r.dprec = null; });     // the centre of the window is no precursor: no mass error, no shift
       if (id !== search || !detail.isConnected) return;
-      st.res = a; st.an = b; msg(a.libs ? `${t("lw.result.spectra")} ${a.results.length} · ${t("lib.what.sheetAn")} ${b.results.length} · ${Math.round(performance.now() - t0)} ms` : "");
+      st.res = a; st.an = b; msg("");   // the counts are on the tabs: one datum, one place
       // no identity candidate: the analogs open first
       if (a.libs && (!a.results.length || st.tab === "an") && b && b.results.length) { st.tab = "an"; st.sel = { k: "an", i: 0 }; }
     } catch (e) { if (id !== search || !detail.isConnected) return; st.res = null; msg(t("lib.error", { message: /** @type {Error} */ (e).message })); }

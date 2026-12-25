@@ -76,15 +76,15 @@ const MAPTAB = (/** @type {MappaCtx} */ c, /** @type {Pick<ReturnType<typeof MAP
     clearTimeout(tT); tT = setTimeout(() => tableNow(p), 30);
   }
   async function tableNow(/** @type {Pannello} */ p) {
-    const s = st(p), a = p._a; if (!a || !s.grid) return;
+    const s = st(p), a = p._a, ticket = s.tableCall = {}; if (!a || !s.grid) return;
     s.ft?.checkMarks?.();
     let box = s.tab;
     const list = is2d(p) ? pts(p) : [];
     if (!list.length) { if (box) { box.remove(); s.tab = null; grow(p, "tab", 0); } return; }
     if (!box) { box = s.tab = document.createElement("div"); box.className = "mztab"; s.grid.after(box); }
-    const f = a.f, ref = a.ref, mzq = list.map((/** @type {MappaPunto} */ q) => `${(+q.rt).toFixed(4)},${(+q.mz).toFixed(5)}`).join(";");
-    let rows = [];
+    const f = a.f, ref = a.ref, mzq = list.map((/** @type {MappaPunto} */ q) => `${(+q.rt).toFixed(4)},${(+q.mz).toFixed(5)}`).join(";"); let rows = [];
     try { rows = (await J(`api/mappunti?k=${f.k}&level=${f.lv || 1}${ref ? "&ref=" + ref.k : ""}&ppm=${ppmOf(f)}&grp=${grpTol()}&pts=${mzq}`)).rows; } catch (e) { rows = list.map((/** @type {MappaPunto} */ q) => ({ rt: q.rt, mz: q.mz })); }
+    if (s.tableCall !== ticket) return;                           // asked again meanwhile, perhaps for another file: only the newest answer is written
     rows = rows.map((/** @type {MappaRiga} */ r, /** @type {number} */ i) => ({ ...r, n: i + 1, note: list[i] ? list[i].note || "" : "" }));
     if (PREF.align && !s.aligning) {                              // «align»: every point of a group takes the RT of its first marked point, so they stand on one vertical line (measures are asked again there)
       const first = new Map(); let moved = false;

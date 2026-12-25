@@ -35,6 +35,19 @@ try:
             assert got["zoom"] == direct["zoom"], ("zoom differs after the hidden start", got, direct)
             assert pg.evaluate("document.getElementById('v-draw').classList.contains('kpre')") is False, "the off-screen layout stays on"
         step("2 Draw opened after the hidden start has all its bars and the same zoom as when it is opened first", then_open)
+        def letters():
+            # Ketcher measures a letter as 0 while its page is hidden: a drawing made there had its letters far from their atoms
+            off = "(() => { const t = [...document.getElementById('kframe').contentDocument.querySelectorAll('svg text[y]')].map(e => [e.getBBox(), +e.getAttribute('y')]).filter(q => q[0].height); return t.length ? Math.max(...t.map(q => Math.abs(q[0].y + q[0].height / 2 - q[1]) / q[0].height)) : 9; })()"
+            wait_for_js(pg, off + " < 1", timeout=5000)
+            pg.click("#nav [data-v=data]"); frames(pg, 6)
+            pg.evaluate("document.getElementById('kframe').contentWindow.ketcher.editor.render.update(true)"); frames(pg, 6)
+            pg.click("#nav [data-v=draw]"); wait_for_js(pg, off + " < 1", timeout=5000)
+        step("3 a drawing laid out while Draw was hidden has its letters on the atoms when Draw is shown again", letters)
+        def load_again():
+            pg.evaluate("window.__p = TPDraw.load('CCCO'); 0")
+            got = pg.evaluate("Promise.race([window.__p.then(() => 'loaded'), new Promise(r => setTimeout(() => r('asked about unsaved work'), 8000))])")
+            assert got == "loaded", got
+        step("4 a second load after the hidden start asks nothing: Ketcher moved the drawing, nobody edited it", load_again)
 finally:
     r.close()
 for s in steps: print(" ", s)

@@ -94,11 +94,11 @@ pub fn reposition<R: ReadAt>(
     pol: Pol,
     p: &SiteParams,
 ) -> Result<Vec<Positioned>> {
-    let (_, ids) = store::read_meta(r, size)?
+    let rows = store::Rows::open(r, size)?
         .ok_or_else(|| Error::new("error.interp.noTp").with("detail", "meta"))?;
-    let mut out = Vec::with_capacity(ids.len());
-    for id in ids {
-        let text = store::read_row(r, size, id)?.ok_or_else(bad)?;
+    let mut out = Vec::with_capacity(rows.ids.len());
+    for &id in &rows.ids {
+        let text = rows.text(r, size, id)?.ok_or_else(bad)?;
         let kept = stored_site(&text).ok_or_else(bad)?.to_string();
         let doc = parse(text.as_bytes()).map_err(|_| bad())?;
         let by_tree = doc

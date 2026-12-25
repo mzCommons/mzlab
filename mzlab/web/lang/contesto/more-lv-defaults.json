@@ -71,6 +71,8 @@
   "lv.refuse.2b": "Message when the chemist tries to write 2b where it is not allowed; {lv} = proposed level.",
   "meta.grad.aria": "Accessible label of the time color bar. {a} = first time, {b} = last time (with unit).",
   "meta.imported": "Message after importing the metadata table. {n} = files updated.",
+  "meta.imported.bare": "Added to the message after importing the metadata table when some concentrations had no unit. {unit} = the unit mzLab gave them, for example mg/L.",
+  "meta.imported.skip": "Added to the message after importing the metadata table. {list} = file name and the value that was not understood, for example \"std1.mzML: 10 nM\"; that value did not change the file.",
   "meta.words.done": "Message after applying the role words. {n} = files whose role a word set.",
   "meta.words.of": "Accessible label of the field with the role words of one role. {role} = role name (Sample, Dark...).",
   "meta.words.use": "One line of the evidence of the role words, after the file name with the word marked. {role} = new role, {before} = role before.",

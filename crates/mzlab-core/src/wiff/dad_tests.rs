@@ -4,6 +4,7 @@
     clippy::indexing_slicing,
     clippy::cast_possible_truncation
 )]
+use super::super::tof_tokens::count_tof_block;
 use super::*;
 
 fn dad(wl: &[f64], step: f64) -> DadData {
@@ -117,9 +118,26 @@ fn every_tdc_token_moves_the_bin_and_keeps_its_count() {
         decode_tof_block(&b, 6).unwrap(),
         vec![(6, 1), (30, 2), (132, 70_000), (138, 300), (168, 3)]
     );
+    assert_eq!(count_tof_block(&b, false).unwrap(), 5);
     // a token outside the table and a count cut by the end of the block are errors
     assert!(decode_tof_block(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0x80], 4).is_err());
     assert!(decode_tof_block(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0x7e, 1], 4).is_err());
+    assert!(count_tof_block(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0x80], false).is_err());
+    assert!(count_tof_block(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0x7e, 1], false).is_err());
+}
+
+#[test]
+fn an_old_tdc_block_is_counted_as_it_is_decoded() {
+    // no marker and no first bin; zeros fill the last bytes
+    let b = [0x01, 0xfc, 3, 0x02, 0x83, 0x03, 0, 0];
+    assert_eq!(
+        decode_old_tof_block(&b, 4).unwrap(),
+        vec![(0, 1), (16, 2), (32, 3)]
+    );
+    assert_eq!(count_tof_block(&b, true).unwrap(), 3);
+    // bytes after the filling are an error for both
+    let bad = [0x01, 0, 0x02];
+    assert!(decode_old_tof_block(&bad, 4).is_err() && count_tof_block(&bad, true).is_err());
 }
 
 #[test]

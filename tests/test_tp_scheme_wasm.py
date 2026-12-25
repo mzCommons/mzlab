@@ -17,9 +17,12 @@ pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 NAMES = ["SIN_blank", "SIN_dark", "SIN_t0", "SIN_t05min", "SIN_t10min", "SIN_t20min"]
 PARENT = {"formula": "C22H31N3O4S", "rt": 1.0}
 RULES = ROOT / "TP_Mine" / "data" / "regole_tp_3.json"
+# an amide with no sulfur: the groups of its structure (`grafo/1`, what `parent_of` builds from the SMILES and the page from `molkit.analyse`) decide the reactions from the parent
+SMILES = "CCN(CC)C(=O)c1ccc(OC)cc1"
+STRUCTURE = {"format": "grafo/1", "groups": ["alpha_ch_hetero", "amide", "aromatic_ring", "ether", "n_alkyl", "o_alkyl"]}
 NODE = """const w = require(process.argv[1] + '/mzlab_feat_wasm.js'), fs = require('fs');
-const [dir, params, tp, network, levels, rules] = process.argv.slice(1), read = f => f ? fs.readFileSync(f) : new Uint8Array(0);
-try { process.stdout.write(w.flow_tp_scheme(params, read(tp), read(network), read(levels), read(rules))); }
+const [dir, params, tp, network, levels, rules, structure] = process.argv.slice(1), read = f => f ? fs.readFileSync(f) : new Uint8Array(0);
+try { process.stdout.write(w.flow_tp_scheme(params, read(tp), read(network), read(levels), read(rules), read(structure))); }
 catch (e) { process.stdout.write('ERROR ' + String(e)); }"""
 
 
@@ -29,8 +32,8 @@ def sample(n, i):
             "time_confirmed": False, "time_min": t, "kind": kind, "blank_kind": None, "concentration_unit": None, "time_unit": "min"}
 
 
-def plan(params=None):
-    return {"format": "mzflow/2", "inputs": [{"name": n + ".mzML", "type": "raw"} for n in NAMES] + [{"name": "samples.json", "type": "samples"}, {"name": "parent.json", "type": "structure"}],
+def plan(params=None, parent=False):
+    return {"format": "mzflow/2", "inputs": [{"name": n + ".mzML", "type": "raw"} for n in NAMES] + [{"name": "samples.json", "type": "samples"}, {"name": "parent.json", "type": "structure"}, {"name": "parent_s.json", "type": "structure"}],
             "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n + ".mzML" for n in NAMES]}},
                       {"id": "det", "step": "features.detect@1", "in": {"index": ["idx.index"]}},
                       {"id": "ali", "step": "features.align@1", "in": {"peaks": ["det.peaks"]}},
@@ -38,7 +41,7 @@ def plan(params=None):
                       {"id": "gen", "step": "tp.generate@1", "in": {"parent": "file:parent.json"}},
                       {"id": "lnk", "step": "tp.link@2", "in": {"table": "gap.table", "samples": "file:samples.json", "parent": "file:parent.json", "index": ["idx.index"], "hypotheses": "gen.hypotheses"}, "params": {"min_score": -3}},
                       {"id": "net", "step": "tp.network@1", "in": {"tp": "lnk.tp", "table": "lnk.tp", "samples": "file:samples.json"}},
-                      {"id": "sch", "step": "tp.scheme@1", "in": {"tp": "lnk.tp", "network": "net.network"}, **({"params": params} if params else {})}]}
+                      {"id": "sch", "step": "tp.scheme@1", "in": {"tp": "lnk.tp", "network": "net.network", **({"parent": "file:parent_s.json"} if parent else {})}, **({"params": params} if params else {})}]}
 
 
 @pytest.fixture(scope="module")
@@ -55,6 +58,8 @@ def work(tmp_path_factory):
         shutil.copy2(d / "ser" / "identita" / (n + ".mzML"), d / (n + ".mzML"))
     (d / "samples.json").write_text(json.dumps({"samples": [sample(n, i) for i, n in enumerate(NAMES)], "schema": "samples/1"}), encoding="utf-8")
     (d / "parent.json").write_text(json.dumps(PARENT), encoding="utf-8")
+    (d / "parent_s.json").write_text(json.dumps({"smiles": SMILES}), encoding="utf-8")
+    (d / "structure.json").write_text(json.dumps(STRUCTURE), encoding="utf-8")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-feat-wasm", "--no-default-features", "--features", "flow_tab")))
     build("-p", "mzlab-cli")
     (d / "plan.json").write_text(json.dumps(plan()), encoding="utf-8")
@@ -62,8 +67,8 @@ def work(tmp_path_factory):
     return d
 
 
-def wasm(work, params=None, network=True):
-    out = run("node", "-e", NODE, str(work / "pkg"), json.dumps(params or {}), str(work / "run" / "lnk.mzfeat"), str(work / "run" / "net.json") if network else "", "", str(RULES)).stdout
+def wasm(work, params=None, network=True, structure=False):
+    out = run("node", "-e", NODE, str(work / "pkg"), json.dumps(params or {}), str(work / "run" / "lnk.mzfeat"), str(work / "run" / "net.json") if network else "", "", str(RULES), str(work / "structure.json") if structure else "").stdout
     assert not out.startswith("ERROR"), out
     return json.loads(out)
 
@@ -86,6 +91,15 @@ def test_every_arc_drawn_gives_the_same_bytes_in_the_flow_and_the_wasm(work):
     (work / "plan_all.json").write_text(json.dumps(plan({"arcs": "all"})), encoding="utf-8")
     cli("flow", "run", str(work / "plan_all.json"), "--in", str(work), "--out", str(work / "run_all"))
     assert wasm(work, {"arcs": "all"}) == native(work / "run_all")
+
+
+def test_the_structure_of_the_parent_gives_the_same_bytes_in_the_flow_and_the_wasm(work):
+    (work / "plan_s.json").write_text(json.dumps(plan(parent=True)), encoding="utf-8")
+    cli("flow", "run", str(work / "plan_s.json"), "--in", str(work), "--out", str(work / "run_s"))
+    got = wasm(work, structure=True)
+    assert got == native(work / "run_s")
+    # an amide has no sulfur: no S-oxidation is named from the parent, whatever the structure says about the other rules
+    assert "S-oxidation" not in "".join(r["reaction"] for r in csv.DictReader(io.StringIO(got["csv"])) if r["from"] == "Parent")
 
 
 def test_without_the_network_no_arc_comes_from_it(work):

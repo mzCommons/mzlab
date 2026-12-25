@@ -102,6 +102,9 @@ fn unit_after(s: &[char], mut j: usize) -> (usize, String) {
     while j < s.len() && (s[j].is_whitespace() || s[j] == '_' || s[j] == '-') {
         j += 1;
     }
+    if let Some(u) = crate::project::unit_at(s, j) {
+        return u;
+    }
     let mut key = String::new();
     let mut e = j;
     while e < s.len() && (s[e].is_ascii_alphabetic() || matches!(s[e], '/' | 'µ' | 'μ')) {

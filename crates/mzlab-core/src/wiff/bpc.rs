@@ -7,6 +7,19 @@ use crate::error::Result;
 use crate::mzml::{ChromKind, Chromatogram, Spectrum};
 use crate::readers::{ChromatogramEntry, Reader};
 
+/// The largest of `v`, never below `zero` (a NaN counts for nothing). In rows of eight, which the compiler turns into vector instructions.
+fn highest<T: Copy + PartialOrd>(v: &[T], zero: T) -> T {
+    let up = |m: T, x: T| if x > m { x } else { m };
+    let (rows, rest) = v.as_chunks::<8>();
+    let mut top = [zero; 8];
+    for r in rows {
+        for (t, x) in top.iter_mut().zip(r) {
+            *t = up(*t, *x);
+        }
+    }
+    top.iter().chain(rest).fold(zero, |m, x| up(m, *x))
+}
+
 impl WiffReader {
     /// Notes the base peak of scan `k` of injection `c` (the mzML writer reads every scan once, in order; the BPC comes from these).
     pub(super) fn watch(&mut self, c: usize, k: usize, s: &Spectrum) {
@@ -18,9 +31,11 @@ impl WiffReader {
         }
         let Some(slot) = p.bpc.get_mut(k) else { return };
         p.bpc_seen += slot.is_nan() as usize;
-        *slot = (0..s.mz.len())
-            .map(|i| s.intensity_f64(i))
-            .fold(0.0, f64::max);
+        // a spectrum of this reader has an intensity for every point
+        *slot = match &s.wide {
+            Some(w) => highest(w, 0.0),
+            None => f64::from(highest(&s.intensity, 0.0)),
+        };
     }
 
     /// The BPC of injection `c` when the chromatogram list leaves it out (`RowBase::later`): a point for each point of the TIC, the base peak the list knew

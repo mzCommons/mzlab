@@ -15,7 +15,8 @@ const { files, apply, kindOf, shownRep, importTsv, gradientLegend, toTsv, rows }
 const t = (k, p) => I18N.t(k, p);
 const eh = s => EH(s == null ? "" : s);
 const T_UNITS = ["min", "h", "d"];
-const C_UNITS = ["mg/L", "µg/L", "ng/L", "g/L"];
+// a unit the program does not know (a saved table) is shown as it is, never as the first of the menu
+const unitsOf = u => (u && !CONC_UNITS.includes(u) ? [u, ...CONC_UNITS] : CONC_UNITS);
 // only a dark takes a signed time
 const isDark = name => files().some(f => f.file === name && kindOf(f) === "dark");
 
@@ -29,7 +30,7 @@ function paint(box) {
     return `<tr><td><span class="qq-n">${k + 1}</span> ${eh(f.label || f.file)}${f.ugrp ? ` <span class="ftag">${eh(f.ugrp)}</span>` : ""}</td>
 <td><select ${id} data-m="type" aria-label="${eh(lab)} · ${eh(t("qaqc.col.type"))}">${RUOLI.MENU.map(x => `<option value="${x}"${x === r ? " selected" : ""}>${eh(RUOLI.label(x))}</option>`).join("")}</select></td>
 <td class="num"><input ${id} data-m="time" inputmode="decimal" size="5" value="${eh(timeShown(f.time, u) ?? "")}" aria-label="${eh(lab)} · ${eh(t("meta.time"))}"></td>
-<td class="num"><input ${id} data-m="conc" inputmode="decimal" size="6" value="${eh(f.conc ?? "")}" aria-label="${eh(lab)} · ${eh(t("meta.conc"))}"><select ${id} data-m="cunit" aria-label="${eh(lab)} · ${eh(t("meta.cunit"))}">${C_UNITS.map(x => `<option${x === (f.cunit || "mg/L") ? " selected" : ""}>${x}</option>`).join("")}</select></td>
+<td class="num"><input ${id} data-m="conc" inputmode="decimal" size="6" value="${eh(f.conc ?? "")}" aria-label="${eh(lab)} · ${eh(t("meta.conc"))}"><select ${id} data-m="cunit" aria-label="${eh(lab)} · ${eh(t("meta.cunit"))}">${unitsOf(f.cunit).map(x => `<option${x === (f.cunit || "mg/L") ? " selected" : ""}>${eh(x)}</option>`).join("")}</select></td>
 <td><input ${id} data-m="rep" size="8" value="${eh(f.rep || "")}" placeholder="${eh(shownRep(f))}" aria-label="${eh(lab)} · ${eh(t("meta.rep"))}"></td></tr>`;
   }).join("");
   const html = `<p class="sm">${t("meta.intro")}</p>
@@ -55,7 +56,8 @@ function mount(box) {
         const r = COMMANDS.run("samples.meta", COMMANDS.GLOBAL, () => importTsv(tx));
         paint(box);
         if (r.ambiguous) return msg(box, t("err.file.ambiguousTable", { list: r.ambiguous.join(", ") }), true);
-        msg(box, r.changed ? t("meta.imported", { n: r.changed }) + (r.unknown.length ? " " + t("meta.unknown", { list: r.unknown.join(", ") }) : "") : t("meta.imported.none"), !r.changed);
+        const more = [r.unknown.length && t("meta.unknown", { list: r.unknown.join(", ") }), r.warnings.length && t("meta.imported.skip", { list: r.warnings.join(", ") }), r.bare.length && t("meta.imported.bare", { unit: r.bare.join(", ") })];
+        msg(box, r.changed ? [t("meta.imported", { n: r.changed }), ...more].filter(Boolean).join(" ") : t("meta.imported.none"), !r.changed || r.warnings.length > 0);
       }, x => msg(box, I18N.t(x.key || "workflow.err.invalidFormat", x.params), true));
       return;
     }

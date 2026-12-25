@@ -12,7 +12,7 @@ use crate::flow_compare::param;
 use crate::flow_scheme_react::Reactions;
 use crate::flow_scheme_tree::place;
 use crate::hypo::{Counts, Rules};
-use crate::interp_read::{read_meta, read_row};
+use crate::interp_read::Rows;
 use crate::netarcs::{counts, delta_label, neutral_mass};
 use crate::product_names::{product_names, Named};
 use crate::sortc::SortC;
@@ -112,7 +112,7 @@ fn explain(a: &mut Arc, p: &[Product], react: &Reactions, first: &str) {
     }
     a.delta = delta_label(&f, &t);
     a.delta_mass = neutral_mass(&t) - neutral_mass(&f);
-    let r = react.of(&f, &t, first);
+    let r = react.of(&f, &t, first, a.from == 0);
     a.reactions = r.names;
     a.steps = r.steps;
     a.scope = r.scope.to_string();
@@ -165,12 +165,13 @@ fn add_network(
 }
 
 /// The rows `tp.link` calls products, each with the change the interpretation gives it.
-fn changes(tp: &[u8], t: &Aligned) -> Result<Vec<(usize, Option<Value>)>> {
+fn changes(tp: &[u8], interp: &Rows, t: &Aligned) -> Result<Vec<(usize, Option<Value>)>> {
     let mut rows = Vec::new();
     for r in (0..t.len())
         .filter(|&r| r != t.tp.parent_row as usize && t.tp.status.get(r) == Some(&ST_TP))
     {
-        let v = read_row(&mut Slice(tp), tp.len() as u64, t.id(r))?
+        let v = interp
+            .text(&mut Slice(tp), tp.len() as u64, t.id(r))?
             .map(|s| json::parse(s.as_bytes()))
             .transpose()?;
         // a row the interpretation hid (its mass error) is not a product of the run
@@ -228,22 +229,34 @@ fn name_products(products: &mut [Product]) {
     }
 }
 
+/// The functional groups of a structure of the parent (`grafo/1`, the text `parent::parent_of` and the page build from its SMILES).
+fn groups_of(structure: &[u8]) -> Result<Vec<String>> {
+    let v = json::parse(structure).map_err(|_| {
+        Error::new("err.compare.input").with("detail", "parent: not a structure (grafo/1)")
+    })?;
+    Ok(v.get("groups")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .filter_map(|g| g.str().map(str::to_string))
+        .collect())
+}
+
 /// The products and the arcs of `tp` (a `.mzfeat` written by `tp.link`), with the `rete/1` of `tp.network` and the `annot/1` levels when given.
 pub fn scheme(
     tp: &[u8],
     network: Option<&[u8]>,
     levels: Option<&[u8]>,
     rules: &[u8],
+    structure: Option<&[u8]>,
 ) -> Result<Scheme> {
     let (t, _) = read_table(tp)?;
     if t.tp.is_empty() || t.tp.parent_row == NO_PARENT {
         return Err(Error::new("error.tpNoBlock"));
     }
-    let size = tp.len() as u64;
-    let (meta, _) =
-        read_meta(&mut Slice(tp), size)?.ok_or_else(|| Error::new("error.rete.noInterp"))?;
+    let interp = Rows::open(&mut Slice(tp), tp.len() as u64)?
+        .ok_or_else(|| Error::new("error.rete.noInterp"))?;
     let rules = Rules::parse(rules)?;
-    let react = Reactions::new(&rules);
+    let react = Reactions::new(&rules, structure.map(groups_of).transpose()?);
     let levels: HashMap<String, String> = levels
         .map(crate::flow_trend::levels_of)
         .transpose()?
@@ -253,8 +266,11 @@ pub fn scheme(
     let level = |id: u32| levels.get(&id.to_string()).cloned().unwrap_or_default();
 
     let pr = t.tp.parent_row as usize;
-    let rows = changes(tp, &t)?;
-    let ion = meta.get("parent").map_or("", |p| text(p, "ion_formula"));
+    let rows = changes(tp, &interp, &t)?;
+    let ion = interp
+        .meta()
+        .get("parent")
+        .map_or("", |p| text(p, "ion_formula"));
     let mut products = vec![Product {
         id: t.id(pr),
         name: "Parent".into(),
@@ -374,6 +390,7 @@ pub fn scheme_texts(
     network: Option<&[u8]>,
     levels: Option<&[u8]>,
     rules: &[u8],
+    structure: Option<&[u8]>,
 ) -> Result<Made> {
     let all = match param(params, "arcs").and_then(Value::str).unwrap_or("main") {
         "main" => false,
@@ -382,7 +399,7 @@ pub fn scheme_texts(
             return Err(Error::new("err.compare.param").with("detail", "arcs must be main or all"));
         }
     };
-    let s = scheme(tp, network, levels, rules)?;
+    let s = scheme(tp, network, levels, rules, structure)?;
     Ok(Made {
         csv: csv(&s),
         svg: crate::flow_scheme_svg::svg(&s, all),

@@ -79,10 +79,9 @@ function createEarly(loaded) {
 /** @param {Function} native_external the one of the .wasm of this worker @param {boolean} [table] the index builder: of the header it reads only what the scan table needs, so the module gives that alone (`table_header`: a `.raw` reads neither its method nor its trailers) */
 export function createEsterno(native_external, table = false) {
   /** @type {Map<string, any>} the modules loaded, by family */
-  const loaded = new Map(), early = createEarly(loaded), told = createTold(table); let registered = false;
+  const loaded = new Map(), early = createEarly(loaded), told = createTold(table); let registered = false, runs = /** @type {any} */ (null);
   /** @type {Map<string, string>} the SHA-1 of the members the page took while it copied them, by name and size (`prepara`) */
-  const known = new Map();
-  const takes = (/** @type {string} */ fam) => !!fam;
+  const known = new Map(), takes = (/** @type {string} */ fam) => !!fam;
   // `part` (natives/open.rs of the engine): -1 the whole dataset, -2 the listing of a SCIEX pair, c >= 0 the blocks of its injection c alone (the module's `open_part`)
   const open = (/** @type {string[]} */ names, /** @type {Float64Array} */ sizes, /** @type {Function} */ read, /** @type {string[] | undefined} */ sha1, /** @type {number | undefined} */ part) => {
     const fam = famigliaEsterna(Array.from(names));
@@ -102,11 +101,11 @@ export function createEsterno(native_external, table = false) {
       index: (/** @type {number} */ c) => w.index(h, c),
       scan: (/** @type {number} */ c, /** @type {number} */ k) => w.scan(h, c, k),
       // the scan as its head and views of the module's columns, copied by the engine in one piece each (a module of an older build has only `scan`)
-      ...(w.scan_parts ? { scan_parts: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_parts(h, c, k) } : {}),
+      ...(w.scan_parts ? { scan_parts: (/** @type {number} */ c, /** @type {number} */ k) => runs?.parts(c, k) || w.scan_parts(h, c, k) } : {}),
       // one Uint8Array: what the mzML says of the scan besides its points (precursors, activation, the maker's totals)
       scan_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_extra(h, c, k),
       // the same, less what no row of the index reads (the trailer userParams): the index is built from it (a module of an older build has only `scan_extra`)
-      ...(w.row_extra ? { row_extra: (/** @type {number} */ c, /** @type {number} */ k) => w.row_extra(h, c, k) } : {}),
+      ...(w.row_extra ? { row_extra: (/** @type {number} */ c, /** @type {number} */ k) => runs?.extra(c, k) || w.row_extra(h, c, k) } : {}),
       ...(w.scan_profile ? { scan_profile: (/** @type {number} */ c, /** @type {number} */ k) => w.scan_profile(h, c, k) } : {}),   // the profile a `.raw` keeps beside its centroids, else undefined
       // the points of a scan with their ion mobility, for the `mobility` module (rust-mobility.js); the families with an ion mobility have it
       ...(w.frame ? { frame: (/** @type {number} */ c, /** @type {number} */ k) => w.frame(h, c, k) } : {}),
@@ -133,6 +132,7 @@ export function createEsterno(native_external, table = false) {
     });
   };
   return {
+    /** the scans decoded ahead by the helpers of the index build (idx-scansioni.js) */ decoded: (/** @type {any} */ r = undefined) => (runs = r || runs),
     /** loads the module of the family that reads the dataset with these members (nothing for the others) and registers `open` on the engine; rejects with the JSON `err.file.moduleLoad` */
     async prepara(/** @type {string[]} */ names, /** @type {{ name: string, size: number, sha1?: string }[] | undefined} */ members, /** @type {string | undefined} */ mod = undefined) {
       // a member without a SHA-1 must not inherit the one of an earlier member with the same name and size

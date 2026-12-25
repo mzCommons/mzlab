@@ -9,6 +9,7 @@ use mzlab_core::sortc::SortC;
 use sci_form_core::graph::{
     Atom, Bond, BondOrder, BondStereo, ChiralType, Hybridization, Molecule,
 };
+use sci_form_ff::forcefield::DETERMINISTIC_TERM_CHUNK;
 
 /// Conformers computed by default; the number is a parameter of `embed`.
 pub const DEFAULT_CONFORMERS: usize = 4;
@@ -153,7 +154,15 @@ const ANCHOR_K: f64 = 1.0;
 fn rank_energy(sf: &Molecule, flat: &[f64]) -> f64 {
     let ff = sci_form_ff::forcefield::builder::build_uff_force_field(sf);
     let mut grad = vec![0.0; flat.len()];
-    ff.compute_system_energy_and_gradients(flat, &mut grad)
+    // the sums of `compute_system_energy_and_gradients`, chunk by chunk for the same bits, without the thread pool it links (one thread in the .wasm)
+    ff.iter_terms
+        .chunks(DETERMINISTIC_TERM_CHUNK)
+        .map(|chunk| {
+            chunk.iter().fold(0.0, |e, t| {
+                e + t.evaluate_energy_and_inject_gradient(flat, &mut grad)
+            })
+        })
+        .fold(0.0, |e, chunk| e + chunk)
 }
 
 /// The sci-form molecule of the same atoms and bonds (explicit hydrogens as atoms, aromatic bonds as such).

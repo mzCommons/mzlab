@@ -1,10 +1,10 @@
-"""Write normative/entries/MZLAB_PEST.csv, the entries file (`voci` reader) of the built-in pesticide list, from mzlab/chem/pesticides.csv.
+"""Write data/regulatory/entries/MZLAB_PEST.csv, the entries file (`voci` reader) of the built-in pesticide list, from mzlab/chem/pesticides.csv.
 
 The list is not a law: it is mzLab's own list of pesticides and environmental contaminants, offered next to the regulatory lists (status "reference").
 Each row gives its structure (InChIKey, SMILES, PubChem CID); the builder computes formula and mass from the SMILES.
 
     python3 tools/generate_normative_pesticides.py
-Then pin it: update the sha256 of MZLAB_PEST in normative/sources.json and rebuild the list (docs/agenti/pesticides.md).
+Then pin it: update the sha256 of MZLAB_PEST in data/regulatory/sources.json and rebuild the list (docs/agenti/pesticides.md).
 """
 import csv
 import hashlib
@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "mzlab" / "chem" / "pesticides.csv"
-OUT = ROOT / "normative" / "entries" / "MZLAB_PEST.csv"
+OUT = ROOT / "data" / "regulatory" / "entries" / "MZLAB_PEST.csv"
 ACT = "mzLab pesticide list"
 HEAD = ["entry_ref", "name", "cas", "ec", "attr", "kind", "group_entry", "act", "inchikey", "smiles", "formula", "cid"]
 

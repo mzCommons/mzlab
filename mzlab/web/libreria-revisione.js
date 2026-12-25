@@ -297,11 +297,11 @@ export function reason(lv, analogs, limits) {
   const leading = analogs.reduce((value, row) => Math.max(value, row.mcos), -Infinity);
   const gates = lv.gates || [];
   const checks = gates.filter((/** @type {any} */ g) => !g.ok);
-  const show = checks.length ? checks : gates.filter((/** @type {any} */ g) => Number.isFinite(g.value) && ["score", "shared", "distinct"].includes(g.id));
+  const show = checks.length ? checks : [];   // a check that passed repeats a column of the table: only a failed one explains the level
   const evidence = show.map((/** @type {any} */ g) => g.txt).join(" · ");
   if (!best && lv.why === "empty" && Number.isFinite(leading) && Number.isFinite(limits.analog_mcos_min) && leading < limits.analog_mcos_min)
     return t("lw.view.limit", { score: leading.toFixed(3), limit: limits.analog_mcos_min });
-  if (lv.why === "none" && best && evidence) return (best.name || "–") + " · " + evidence;
+  if (lv.why === "none" && best && evidence) return evidence;   // the name is in the box above and in the card
   if (lv.why === "2a" && evidence) return evidence;
   if (lv.why === "few_peaks" && best && Number.isFinite(best.explained))
     return t("lw.view.short", { n: best.shared, total: best.nlib, pct: Math.round(100 * best.explained) }) + " · " + evidence;

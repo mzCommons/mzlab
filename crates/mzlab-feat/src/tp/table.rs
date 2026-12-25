@@ -7,6 +7,7 @@
 use crate::sortc::SortC;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, Out};
+use mzlab_core::smallint::rounded_one;
 
 use super::*;
 use crate::aligned::no_peak;
@@ -87,16 +88,17 @@ fn default_rows(t: &Aligned) -> Vec<usize> {
 /// The conditions of a table: the files each one uses and the controls that apply to it.
 struct CondCx {
     id: String,
-    /// The treated files of the condition, per file of the table.
-    keep: Vec<bool>,
+    /// The treated files of the condition.
+    own: Vec<usize>,
     t0: Vec<usize>,
     blank: Vec<usize>,
 }
 
 /// `table_json` with the metadata `samples/1` of the files and what the caller knows of the best hypothesis of each row. With two or more conditions
-/// `times` stays the time axis of all the treated files; a row's `series`, `in_t0` and `in_blank` are the ones of the condition where the row is strongest
-/// (the files of the others count 0 in `series`, ties go to the first condition), and `groups` (`groups/1`) holds the detail of every condition together
-/// with `network` (the times of each condition and whether the network read it). With fewer than two conditions the text is the one of `table_json`.
+/// `times` stays the time axis of all the treated files, `series` the areas of the row in every one of them and `time_series` the condition of each; a row's
+/// `max_*`, `tmax`, `in_t0` and `in_blank` are the ones of the condition where the row is strongest (ties go to the first condition), and `groups` (`groups/1`)
+/// holds the detail of every condition together with `network` (the times of each condition and whether the network read it). With fewer than two conditions
+/// the text is the one of `table_json`.
 pub fn table_json_cond(
     t: &Aligned,
     s: &[Sample],
@@ -158,13 +160,13 @@ pub fn table_json_with(
             tr_files: &tr_files,
             t0: &t0,
             blank: &blank,
-            keep: None,
+            own: &tr_files,
             changes,
             courses: &courses,
             fgroup: super::table_groups::group_of(&fgroups, r),
         };
         if let Some(c) = strongest(t, r, &conds) {
-            (cx.keep, cx.t0, cx.blank) = (Some(c.keep.as_slice()), &c.t0, &c.blank);
+            (cx.own, cx.t0, cx.blank) = (&c.own, &c.t0, &c.blank);
         }
         row_json(&mut o, t, r, &cx, first);
         first = false;
@@ -176,7 +178,8 @@ pub fn table_json_with(
     if let Some((cs, infos)) = cond.filter(|_| !conds.is_empty()) {
         let g = super::groups_json(t, cs, list, infos)?;
         o.raw(",\"groups\":").raw(g.as_deref().unwrap_or("null"));
-        network_json(&mut o, &conds, &treated);
+        time_series_json(&mut o, &conds, &treated);
+        network_json(&mut o, &conds);
     }
     o.raw("}");
     Ok(o.0)
@@ -186,11 +189,8 @@ pub fn table_json_with(
 fn cond_cx(cs: &[mzlab_core::samples::Sample], roles: &[Role]) -> Vec<CondCx> {
     super::group_conditions(cs)
         .into_iter()
-        .map(|c| {
-            let mut keep = vec![false; roles.len()];
-            for &f in &c.files {
-                keep[f] = matches!(roles[f], Role::Treated(_));
-            }
+        .map(|mut c| {
+            c.files.retain(|&f| matches!(roles[f], Role::Treated(_)));
             let mut blank: Vec<usize> = c
                 .controls
                 .blank
@@ -201,7 +201,7 @@ fn cond_cx(cs: &[mzlab_core::samples::Sample], roles: &[Role]) -> Vec<CondCx> {
             blank.sortc();
             CondCx {
                 id: c.id,
-                keep,
+                own: c.files,
                 t0: c.controls.t0,
                 blank,
             }
@@ -211,14 +211,9 @@ fn cond_cx(cs: &[mzlab_core::samples::Sample], roles: &[Role]) -> Vec<CondCx> {
 
 /// The condition where the row has its largest area (the first on a tie), `None` without conditions.
 fn strongest<'a>(t: &Aligned, row: usize, conds: &'a [CondCx]) -> Option<&'a CondCx> {
-    let best = |c: &CondCx| {
-        (0..c.keep.len())
-            .filter(|&k| c.keep[k])
-            .fold(0.0, |m, k| f64::max(m, measured(t, row, k)))
-    };
     let mut top: Option<(&CondCx, f64)> = None;
     for c in conds {
-        let a = best(c);
+        let a = largest(t, row, &c.own);
         if top.is_none_or(|(_, m)| a > m) {
             top = Some((c, a));
         }
@@ -226,14 +221,27 @@ fn strongest<'a>(t: &Aligned, row: usize, conds: &'a [CondCx]) -> Option<&'a Con
     top.map(|x| x.0)
 }
 
+/// `"time_series"`: the condition of each entry of `times` (empty for a treated file in none).
+fn time_series_json(o: &mut Out, conds: &[CondCx], treated: &[(f64, usize)]) {
+    for (i, &(_, k)) in treated.iter().enumerate() {
+        let id = conds
+            .iter()
+            .find(|c| c.own.contains(&k))
+            .map_or("", |c| &c.id);
+        o.raw(if i > 0 { "," } else { ",\"time_series\":[" })
+            .str(id);
+    }
+    o.raw(if treated.is_empty() { "" } else { "]" });
+}
+
 /// `"network"`: the number of treated times of each condition and whether the network read its correlations (it needs at least `NetParams::points`).
-fn network_json(o: &mut Out, conds: &[CondCx], treated: &[(f64, usize)]) {
+fn network_json(o: &mut Out, conds: &[CondCx]) {
     let need = super::NetParams::default().points.max(2);
     o.raw(",\"network\":{\"min_times\":")
         .int(need as i64)
         .raw(",\"conditions\":[");
     for (i, c) in conds.iter().enumerate() {
-        let n = treated.iter().filter(|x| c.keep[x.1]).count();
+        let n = c.own.len();
         o.raw(if i > 0 { ",{\"id\":" } else { "{\"id\":" })
             .str(&c.id);
         o.raw(",\"times\":")
@@ -251,8 +259,8 @@ struct Cx<'a> {
     tr_files: &'a [usize],
     t0: &'a [usize],
     blank: &'a [usize],
-    /// With conditions: the treated files of the condition the row is read in (the others count 0).
-    keep: Option<&'a [bool]>,
+    /// The treated files the row is read in: all of them, or those of its condition (the others are only in `series`).
+    own: &'a [usize],
     changes: &'a [(u32, String)],
     /// The series where the parent has a half-life; empty = the rows have no `tmax_over_half_life`.
     courses: &'a [super::tmax::Course],
@@ -267,30 +275,23 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         tr_files,
         t0,
         blank,
-        keep,
+        own,
         changes,
         courses,
         fgroup,
     } = *cx;
-    let kept = |k: usize| keep.is_none_or(|v| v[k]);
     let series: Vec<f64> = tr_files
         .iter()
-        .map(|&k| {
-            if kept(k) {
-                round(measured(t, r, k), 1)
-            } else {
-                0.0
-            }
-        })
+        .map(|&k| rounded_one(measured(t, r, k)))
         .collect();
     let (mut max_a, mut tmax) = (0.0, None);
     for (i, &a) in series.iter().enumerate() {
-        if a > max_a {
+        if a > max_a && own.contains(&treated[i].1) {
             max_a = a;
             tmax = Some(treated[i].0);
         }
     }
-    let max_h = max_height(t, r, tr_files, &kept);
+    let max_h = max_height(t, r, own);
     let (m_t0, m_bl) = (largest(t, r, t0), largest(t, r, blank));
     let n_det = (0..t.n_files).filter(|&k| measured(t, r, k) > 0.0).count();
     o.raw(if first { "{" } else { ",{" });
@@ -316,7 +317,7 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
         .raw(",\"max_area\":")
         .num(max_a)
         .raw(",\"max_height\":")
-        .num(round(max_h, 1));
+        .num(rounded_one(max_h));
     o.raw(",\"tmax\":").opt(tmax);
     super::tmax::row_json(o, t, r, courses);
     o.raw(",\"in_t0\":")
@@ -340,10 +341,10 @@ fn row_json(o: &mut Out, t: &Aligned, r: usize, cx: &Cx, first: bool) {
 }
 
 /// The largest height of the row among the treated files that count.
-fn max_height(t: &Aligned, r: usize, tr_files: &[usize], kept: &dyn Fn(usize) -> bool) -> f64 {
-    tr_files.iter().fold(0.0f64, |m, &k| {
+fn max_height(t: &Aligned, r: usize, files: &[usize]) -> f64 {
+    files.iter().fold(0.0f64, |m, &k| {
         let c = t.cell(r, k);
-        if no_peak(t.state[c]) || !kept(k) {
+        if no_peak(t.state[c]) {
             m
         } else {
             m.max(f64::from(t.height[c]))

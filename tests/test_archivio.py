@@ -286,6 +286,23 @@ def test_a_write_that_fails_leaves_the_file_of_before():
         assert len(got) == 14 and all(v == ["error.quotaWrite", "1111", []] for v in got.values()), (quota, over, got)
 
 
+def test_a_file_read_by_another_tab_is_replaced_when_the_reader_lets_it_go():
+    """The other tab reads its index through a handle, which it closes when idle: the replacement waits for it, with move() and without; a reader that never ends is an error with a key."""
+    got = run(OVERWRITE + """
+  let busy = 0; const timer = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => timer(f, ms > 100 ? 1 : ms, ...a);
+  const taken = n => { if (n === "t" && busy > 0) { busy--; throw Object.assign(new Error("in use"), { name: "NoModificationAllowedError" }); } };
+  const open = FileSystemFileHandle.prototype.createSyncAccessHandle; FileSystemFileHandle.prototype.createSyncAccessHandle = async function () { taken(this.name); return open.call(this); };
+  const move = async function (d, n) { taken(n); return MOVES.move.call(this, d, n); };
+  await out(async () => { const res = {};
+    for (const [m, fn] of [["move", move], ["none", undefined]]) for (const times of [0, 3, Infinity]) {
+      files.clear(); files.set("t", old); files.set("s.part", neu); FileSystemFileHandle.prototype.move = fn; busy = times;
+      const err = await OPS.promote().then(() => null, e => JSON.parse(e)); res[m + " " + times] = [err && [err.error_key, err.params.file], files.get("t").join("")];
+    }
+    return res; });""")
+    ok, held = [None, "2" * 9], [["error.fileInUse", "t"], "1111"]
+    assert got == {f"{m} {n}": held if n == "Infinity" else ok for m in ("move", "none") for n in ("0", "3", "Infinity")}, got
+
+
 def test_promote_waits_for_the_writer_of_the_same_file():
     got = run(FAKE_OPFS + """
   const keys = []; navigator.locks = { request: (key, o, fn) => { keys.push(key); return Promise.resolve(fn()); } };

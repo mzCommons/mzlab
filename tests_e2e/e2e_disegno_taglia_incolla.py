@@ -1,7 +1,7 @@
 """Draw, the keyboard clipboard with real keys in every engine: Ctrl+C then Ctrl+V doubles the structure, Ctrl+X takes it out and Ctrl+V brings it back, and the internal
-clipboard (right click, Paste) has it too. Firefox refuses the custom types Ketcher copies: nothing was copied, and a cut lost the structure (disegno-appunti.js plainItems).
+clipboard (right click, Paste) has it too. A SMILES or an InChI copied from a text box is drawn by Ctrl+V on the canvas. Firefox refuses the custom types Ketcher copies: nothing was copied, and a cut lost the structure (disegno-appunti.js plainItems).
 Run from the repo root: python3 tests_e2e/e2e_disegno_taglia_incolla.py"""
-# covers: mzlab/web/disegno-appunti.js
+# covers: mzlab/web/disegno-appunti.js, mzlab/web/disegno-cerca.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -46,6 +46,12 @@ try:
             except TimeoutError: pass
             t = pg.evaluate(f"{W}.__tpAppunti.types()"); assert "text/plain" in t and any("ket" in k for k in t), t
         step("the internal clipboard keeps every type, the KET included", types)
+        def text():
+            for t, n in (("c1ccccc1O", 7), ("InChI=1S/CH4O/c1-2/h2H,1H3", 2)):
+                pg.evaluate(f"{W}.ketcher.editor.clear()"); wait_for_js(pg, f"{ATOMS} === 0")
+                pg.fill("#ex-smi", t); pg.focus("#ex-smi"); pg.keyboard.press(MOD + "+a"); pg.keyboard.press(MOD + "+x")      # a real copy, as from another program
+                pg.mouse.click(x - 250, y + 200); drop(n, 0)
+        step("a SMILES and an InChI copied as text are drawn by Ctrl+V on the canvas", text)
 finally:
     r.close()
 for s in steps: print(" ", s)
