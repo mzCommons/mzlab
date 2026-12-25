@@ -56,6 +56,7 @@
   },
   "DATA-BY-FILE": {
     "branch": "claude/data-by-file",
+    "checkout": "cc54b21db2a949d08405b07ef00d4f5e",
     "created": 1798216398,
     "expires": 1798219998,
     "lease": 3600,
