@@ -1,6 +1,7 @@
 {
   "MRM-TICK-LOADING": {
     "branch": "claude/mrm-tick-while-loading",
+    "checkout": "b9ba1948a8aa40e190ecef389c0cf09c",
     "created": 1798168535,
     "expires": 1798197335,
     "lease": 28800,
