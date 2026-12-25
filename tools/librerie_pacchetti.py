@@ -8,7 +8,7 @@
 2. Only the ESI-MS2 records whose licence is CC0, CC BY, CC BY-SA or the German "Data licence Germany - attribution - Version 2.0" (BfG records; it asks for the
    provider, the licence name and link, the record link and a note that the data were changed) are kept (never NC, never GNPS / MoNA / HMDB / NIST:
    those only come from the user). The 61 records of the lab standards (tests/golden/librerie/massbank_unito, CC BY) are a package of their own.
-3. One package per polarity ("mzLab ESI+", "mzLab ESI−", ids `mzlab-pos` and `mzlab-neg`) holds the lab standards, MassBank, MSnLib and GNPS (GNPS cut to its
+3. One package per polarity ("mzLab ESI+", "mzLab ESI−", ids `mzlab-pos` and `mzlab-neg`) holds the lab standards, MassBank, MSnLib, GNPS and NIST DIMSpec (tools/librerie_dimspec.py; GNPS cut to its
    30 highest peaks per spectrum; its records with only a SMILES get their InChIKey from tools/library_smiles_keys.py). The Rust builder (crates/mzlab-lib, example `build`) leaves out repeats (same compound and spectrum, then near-repeats of one
    compound and precursor) and writes a SLIM file: no Flash index (two thirds of the old bytes). The reader adds the index after the download
    (`complete_index`, example `complete`); the catalog gives the size and SHA-256 of that complete file in `full`, so the result is checked.
@@ -36,6 +36,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import librerie_dimspec as dimspec
 import librerie_ei as ei
 import librerie_extra as extra
 import librerie_gnps as deposited
@@ -294,7 +295,7 @@ def merged_entry(lib_id: str, name: str, pol: int, version: str, parts: list[dic
         note += "repeats of one compound and spectrum were left out" + (" and GNPS spectra were cut to their " + str(GNPS_TOP_PEAKS) + " highest peaks." if any(p["source"] == "GNPS" for p in parts) else ".")
     extra.license_file(out_dir / lib_id / "LICENSE.txt", name, sources, version, terms, h["spectra"], attribution + note)
     return {"id": lib_id, "name": name, "version": version, "source": ", ".join(p["source"] for p in parts), "source_url": "https://github.com/mzCommons/mzlab",
-            "license": terms if only_msn or only_gnps else "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", "licenses": rep["licenses"],
+            "license": terms if only_msn or only_gnps else "Per record: CC0, CC BY, CC BY-SA 4.0" + (f", {dimspec.LICENCE}" if any(p["source"] == dimspec.SOURCE for p in parts) else "") + " or " + DLDE + "; the package as a whole: CC BY-SA 4.0", "licenses": rep["licenses"],
             "contributors": {p["source"]: p["kept"] for p in parts}, "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"],
             "size": slim.stat().st_size, "sha256": sha256_file(slim), "index": "rebuild", "full": {"size": full.stat().st_size, "sha256": sha256_file(full)},
             "repeats_left_out": rep["merged"], "replicates": "kept" if profile else "merged",
@@ -438,6 +439,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             local = None if extra_sources is None else {k: extra_sources.get(k, []) for k in ("msdial", "mona")}
             prov["packages"].update(ei.prepare(extra_cache, extra.fetch, local))
             prov["packages"].update(ei.prepare_lc(extra_cache, extra.fetch, None if extra_sources is None else extra_sources.get("mona_lc", [])))
+        pfas = dimspec.prepare(extra_cache, work, download, extra_sources)
         n_lab = merged_records(work)
         make_key = smiles_keys.maker()
         if out_dir.exists():
@@ -456,6 +458,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
                 parts.append({"source": "MassBank Europe", "records": stats[pol]["n"], "attribution": ATTRIBUTION + (" " + DLDE_ATTRIBUTION if stats[pol]["licenses"].get(DLDE) else "")})
             add_extra(pol, extra_cache, prov["packages"], work, make_key, inputs, parts)
             recovery.add(inputs, parts, completed.get(pol))
+            recovery.add(inputs, parts, pfas.get(pol))
             if not inputs:
                 continue
             lib_id = f"mzlab-{pol}"
@@ -471,18 +474,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
                 f.unlink()
             if expanded:
                 build_expanded(pol, sign, label, inputs, parts, extra_cache, prov, builder, completer, work, version, out_dir, transport, libs)
-        p = prov["packages"].get("mona-lc")
-        if p and p["records"]:                                  # LC-MS/MS records of MoNA: optional, both polarities, never in the default pick
-            print(f"mzLab MoNA LC-MS/MS: {p['records']} records")
-            part = {"source": "MoNA", "records": p["records"], "attribution": extra.MONA_LC_ATTRIBUTION}
-            slim, full, rep = build_package(builder, completer, [(extra_cache / p["file"], None)], work, "mzlab-mona")
-            part["kept"] = rep["inputs"][0]["kept"]
-            digest = hashlib.sha256(" ".join([ei.pin_lc(), sha256_file(extra_cache / p["file"])]).encode()).hexdigest()[:8]
-            libs.append(merged_entry("mzlab-mona", "mzLab MoNA LC-MS/MS", 0, f"{version}+{digest}", [part], slim, full, rep, out_dir))
-            if transport:
-                wire.attach(libs[-1], slim, work, out_dir, example, split, sha256_file)
-            for f in (slim, full):
-                f.unlink()
+        ei.build_lc(prov["packages"].get("mona-lc"), extra_cache, builder, completer, work, version, out_dir, transport, libs)
         deposited.build(extra_cache, None if extra_sources is None else extra_sources.get("gnps_deposited", []), make_key, builder, completer, work, version, out_dir, transport, libs)
         sources = load_sources()
         wire.expanded_sources(sources, libs)
