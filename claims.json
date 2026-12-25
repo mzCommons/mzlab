@@ -53,5 +53,39 @@
       "tests/test_waters_raw.py"
     ],
     "seen": 1798215823
+  },
+  "FLOW-WHY-REAL": {
+    "branch": "claude/project-thread-i11c6q",
+    "created": 1798216196,
+    "expires": 1798244996,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/flow_why.rs",
+      "crates/mzlab-desktop/tests/parity_flow_batch.rs",
+      "crates/mzlab-feat/src/why/files.rs",
+      "crates/mzlab-feat/src/why/mod.rs",
+      "crates/mzlab-feat/src/why/probe.rs",
+      "crates/mzlab-feat/src/why/rows.rs",
+      "crates/mzlab-feat/src/why/say.rs",
+      "crates/mzlab-feat/tests/why.rs",
+      "crates/mzlab-feat/tests/why_common/mod.rs",
+      "crates/mzlab-feat/tests/why_run.rs",
+      "docs/agenti/why-missing.md",
+      "docs/schemi/why-missing-1.json",
+      "flow/lazy/flow-batch-desktop.js",
+      "flow/lazy/flow-button-canvas.js",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-shell.js",
+      "flow/lazy/flow-web-batch.js",
+      "mzlab/web/lang/contesto/flow-why.json",
+      "mzlab/web/lang/en/flow-why.js",
+      "tests/flow_why_node.js",
+      "tests/test_flow_why_wasm.py",
+      "tests_e2e/e2e_flow_one_plan.py",
+      "tests_e2e/e2e_flow_why_missing.py"
+    ],
+    "seen": 1798216196
   }
 }
