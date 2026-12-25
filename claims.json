@@ -22,21 +22,6 @@
     ],
     "seen": 1798230418
   },
-  "PROVISIONAL-TIC-MEASURED": {
-    "branch": "claude/early-tic-not-measured",
-    "checkout": "4c49f7b0232e4f018db4725d047ca7d1",
-    "created": 1798228993,
-    "expires": 1798236193,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/integrazioni-tracce.js",
-      "tests/test_manint_trace_retry.py",
-      "tests_e2e/e2e_manint_tracce.py"
-    ],
-    "seen": 1798228993
-  },
   "UV-FLOW-DENSE": {
     "branch": "claude/uv-flow-dense",
     "checkout": "db6295f319c54cebb168c7abbba81566",
