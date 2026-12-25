@@ -1,7 +1,8 @@
 """Quality gates of `mzlab-cli mol draw` on the committed synthetic sets (tools/draw_quality.py): set A (200 molecules, 9 families) at least 90 % clean and
 no family below RDKit's own count (tests/dati/draw_reference.json), set B (100 E/Z double bonds) none drawn the wrong way, fragments at least 1.5 bonds apart,
-at most 9 atoms on a bond, no two atom or CIP labels of the SVG overlapping and every label inside the image (set A, `draw-image/1`), the molfile of every drawing read back as the same `mol/1` core (cargo test, crates/mzlab-mol/tests/layout.rs), and the native
-release p95 of one layout (measured and printed; the limit is 1 ms, asserted with a x3 margin because CI machines are shared)."""
+at most 9 atoms on a bond, no two atom or CIP labels of the SVG overlapping and every label inside the image (set A, `draw-image/1`), and the native
+release p95 of one layout (measured and printed; the limit is 1 ms, asserted with a x3 margin because CI machines are shared).
+The molfile of every drawing read back as the same `mol/1` core is `crates/mzlab-mol/tests/layout.rs`, run by rust.yml (`rust-core`)."""
 import json
 import shutil
 import struct
@@ -114,10 +115,6 @@ def test_the_png_is_read_back_by_an_independent_decoder(cli_built):
     assert all(raw[y * (3 * w + 1)] == 0 for y in range(h))
     pixels = b"".join(raw[y * (3 * w + 1) + 1:(y + 1) * (3 * w + 1)] for y in range(h))
     assert any(v != 255 for v in pixels) and pixels[:3] == b"\xff\xff\xff", "ink on a white margin"
-
-
-def test_the_molfile_of_every_drawing_reads_back_as_the_same_record():
-    run("cargo", "test", "--release", "--locked", "-q", "-p", "mzlab-mol", "--test", "layout")
 
 
 def test_native_p95_of_one_layout_is_under_a_millisecond():

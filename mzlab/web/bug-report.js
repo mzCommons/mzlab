@@ -25,7 +25,6 @@ const CSS = `#feedback-preview{max-height:40vh;overflow:auto;white-space:pre-wra
 #helppop .bg-f{display:flex;gap:6px;align-items:center;font-size:.8125rem;min-height:24px}
 #helppop .bg-f input{margin:0}
 #helppop .bg-f.off+pre{opacity:.45;text-decoration:line-through}
-#helppop .bg-box label.bg-l{font-size:.8125rem;color:var(--muted)}
 @media (pointer:coarse){#helppop .bg-act>*{min-height:40px}}`;
 
 

@@ -24,7 +24,7 @@ if not reuse:
     src = ROOT / "site" / "static" / "wasm-lettori"
     assert (src / "manifest.json").exists(), "build it: tools/build_lettori_wasm.sh site/static"
     shutil.copytree(src, site / "static" / "wasm-lettori", dirs_exist_ok=True)
-N = 12
+N = 12; CYCLES = 600
 qgd, qtic = sz.qgd(N); lcd, ltic = sz.lcd(N); tof, ttic = sz.qtof(N); trap, itic = sz.ittof(N)
 files = {"gc.qgd": qgd, "lc.lcd": lcd, "tof.lcd": tof}
 for nm, b in files.items(): (tmp / nm).write_bytes(b)
@@ -98,6 +98,27 @@ try:
             assert r["miss"] == 0, r["miss"]
         step("a Q-TOF .lcd alone opens as high resolution with the sum of the profile points of each scan", lambda: high("tof.lcd", ttic))
         step("an LCMS-IT-TOF .lcd alone opens as high resolution with the total the file keeps for each scan", lambda: high("trap.lcd", itic))
+        def no_room():
+            """An .lcd whose profile scans do not fit in the browser opens without them and says so; with room it has them all."""
+            (tmp / "p.lcd").write_bytes(sz.lcd_profiles(CYCLES)); pg4 = page(b)
+            def load():
+                pg4.set_input_files("#pick", [str(tmp / "p.lcd")])
+                pg4.wait_for_function("ST.files.length === 1 && ST.files[0].kind && UPBUSY === 0", timeout=120000)
+                return pg4.evaluate("[ST.files[0].scans, document.querySelector('#flst').innerHTML, Object.keys(window.qqFailed || {}).length]")
+            whole = load(); idx = max(v for k, v in pg4.evaluate(WALK).items() if k.startswith("idx/"))
+            assert idx > 10 << 20 and "profile scans" not in whole[1], (idx, whole)
+            pg4.evaluate("removeAllFiles()"); pg4.wait_for_function("ST.files.length === 0 && UPBUSY === 0", timeout=30000)
+            pg4.wait_for_function("window.__left === 0 || (" + WALK + ")().then(o => { window.__left = Object.keys(o).filter(k => /^(files|idx)\\//.test(k)).length; }) && false", timeout=30000)
+            use = pg4.evaluate("navigator.storage.estimate().then(e => e.usage)")
+            pg4.context.new_cdp_session(pg4).send("Storage.overrideQuotaForOrigin", {"origin": f"http://127.0.0.1:{PORT}", "quotaSize": use + (8 << 20)})
+            less = load(); o = pg4.evaluate(WALK)
+            assert f"the browser has no room for the {CYCLES} profile scans" in less[1] and f"{CYCLES} of {2 * CYCLES}" in less[1], less
+            assert max(v for k, v in o.items() if k.startswith("idx/")) < 4 << 20 and not [k for k in o if k.endswith(".part")], o
+            pg4.click("#opbtn"); pg4.wait_for_selector(".pnl.chrom canvas", timeout=120000)
+            pg4.wait_for_function("E.files.length === 1 && E.pending.length === 0", timeout=120000)
+            r = pg4.evaluate(TIC, 0); assert len(r["y"]) == CYCLES and r["miss"] == 0, (len(r["y"]), r["miss"])
+            assert pg4.evaluate(MZML, "p.mzML")["head"].startswith("<?xml")
+        step("an .lcd whose profile scans do not fit in the browser opens without them, and its row says so", no_room)
         def lcdx():
             pg2 = page(b); pg2.set_input_files("#pick", [str(tmp / "x.lcdx")])
             pg2.wait_for_function("document.querySelector('#unopen') && !document.querySelector('#unopen').hidden", timeout=15000)

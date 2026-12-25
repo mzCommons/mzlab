@@ -58,12 +58,6 @@ const QAQC_CORPO = (() => {
   const isHr = () => !!(window.HR && typeof BANCO !== "undefined" && BANCO.on());
 
   // ---------------------------------------------------------------- ions: m/z or formula, RT expected
-  async function resolveMz(text) {
-    const s = String(text || "").trim().replace(",", ".");
-    if (/^\d+(\.\d+)?$/.test(s)) return { mz: parseFloat(s), formula: null };
-    const j = await getFormula(s, defAdduct(series()));         // [M-H]- when the series is all negative, as in the XIC form
-    return { mz: isHr() ? j.mz5 : j.mz, formula: j.formula };
-  }
   function window_(mz) {                                        // [center, half width, unit] of the extraction window
     if (isHr()) return [mz, (typeof UIP !== "undefined" && UIP.hrPpm) || 5, "ppm"];
     const w = xicWin(mz, false);
@@ -78,7 +72,7 @@ const QAQC_CORPO = (() => {
   }
 
   async function addIon(text, rt, label, kind) {
-    const r = await resolveMz(text);
+    const r = await typedIon(text, series());
     const x = numIt(rt);
     if (!(r.mz > 0) || !(x >= 0)) throw new Error(t("qaqc.err.input"));
     QAQC.state.ions.push({ id: QAQC.state.seq++, kind: kind === "known" && isHr() ? "known" : "is", text: String(text).trim(), mz: r.mz, rt: x, label: label || r.formula || String(r.mz) });
@@ -104,7 +98,7 @@ const QAQC_CORPO = (() => {
   // the ion of the last «Calculate», not what is being typed in the form
   async function runRatio() {
     const { text, rt } = QAQC.state.ratio, current = ticket("ratio");
-    const r = await resolveMz(text), x = numIt(rt);
+    const r = await typedIon(text, series()), x = numIt(rt);
     if (!(r.mz > 0) || !(x >= 0)) throw new Error(t("qaqc.err.input"));
     const q = await query(r.mz, x, true);
     const out = { text, mz: r.mz, rt: x, thr: q.r.ratio.threshold, files: q.files.map(f => f.file), roles: q.roles, r: q.r };

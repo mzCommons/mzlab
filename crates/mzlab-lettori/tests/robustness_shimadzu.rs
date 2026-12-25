@@ -7,6 +7,7 @@ mod common;
 use common::shimadzu::*;
 use common::shimadzu_ittof::lcd_ittof;
 use common::shimadzu_pda::pda;
+use common::shimadzu_profile::lcd2020_profiles;
 use common::shimadzu_qtof::*;
 use mzlab_core::readers::{FileSet, Limits, Member};
 #[path = "../../../tools/dati_percorsi.rs"]
@@ -57,6 +58,7 @@ fn seeds() -> Vec<Vec<u8>> {
         qgd(6),
         qgd_mrm(4),
         lcd2020(3),
+        lcd2020_profiles(5, 0.0),
         lcd2020_with(2, pda(4)),
         lcd_tlm(4),
         lcd_qtof_run(Run {

@@ -219,6 +219,12 @@ impl Request {
                 "peak table needs at least one file, or --traces PATH... (not both)".into(),
             );
         }
+        if auto && !self.windows.as_os_str().is_empty() {
+            return Err("--auto finds the windows itself: leave out --windows".into());
+        }
+        if auto && !self.columns.is_empty() && !self.with_table {
+            return Err("--columns with --auto needs --with-table".into());
+        }
         if self.max_shift.is_some() && auto {
             return Err(
                 "--max-shift goes with --windows (a window with follow), not --auto".into(),

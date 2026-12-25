@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (globalThis);
-  const NS = "http://www.w3.org/2000/svg";
+  const { svgEl: sv, ticks } = F;
   const T = (/** @type {string} */ k, /** @type {any} */ p) => { const I = G.I18N; return I ? I.t(k, p) : k; };
   const no = (/** @type {any} */ n) => n === null || n === undefined || n === "" || !Number.isFinite(Number(n));
   const fx = (/** @type {any} */ n, /** @type {number} */ d) => (no(n) ? "–" : Number(n).toFixed(d));
@@ -15,7 +15,9 @@
   const WHY = /** @type {Record<string, string>} */ ({ excluded_by_user: "flow.cal.why.byUser", no_response: "flow.cal.why.noResponse", no_istd: "flow.cal.why.noIstd", weight_undefined: "flow.cal.why.weightUndefined",
     sum_row: "flow.cal.why.sumRow", no_sample: "flow.cal.why.noSample", peak_at_window_edge: "flow.cal.why.edge", peak_status: "flow.cal.why.peakStatus", snr_not_positive: "flow.cal.why.snrNotPositive",
     response_not_positive: "flow.cal.why.notPositive", not_in_standards: "flow.cal.why.notInStandards", unit_differs: "flow.cal.why.unitDiffers", internal_standard: "flow.cal.why.istd",
-    lowest_nonzero_standard: "flow.cal.why.lowest", no_degrees_of_freedom: "flow.cal.why.noDof", slope_not_positive: "flow.cal.why.slopeNotPositive" });
+    lowest_nonzero_standard: "flow.cal.why.lowest", no_degrees_of_freedom: "flow.cal.why.noDof", slope_not_positive: "flow.cal.why.slopeNotPositive",
+    unmatched_peak: "flow.cal.why.unmatchedPeak", several_peaks: "flow.cal.why.severalPeaks", dilution: "flow.cal.why.dilution", missing_concentration: "flow.cal.why.missingConcentration",
+    ambiguous_root: "flow.cal.why.ambiguousRoot", unit_converted: "flow.cal.why.unitConverted" });
   const METHOD = /** @type {Record<string, string>} */ ({ "ich_3.3_s_yx_over_slope": "flow.cal.method.ich33", ich_10_s_yx_over_slope: "flow.cal.method.ich10",
     sn_3_lowest_standard: "flow.cal.method.sn3", sn_10_lowest_standard: "flow.cal.method.sn10" });
   const MARK = /** @type {Record<string, string>} */ ({ used: "flow.cal.mark.used", excluded: "flow.cal.mark.excluded", absent: "flow.cal.mark.absent" });
@@ -144,17 +146,6 @@
     return T("flow.cal.fit", { who, eq, r2: fx(c.r2, 4), n: c.n, total, syx: p4(c.s_yx), lo: p4(r[0]), hi: p4(r[1]), unit: c.unit, lod: limits(c.lod, c.unit), loq: limits(c.loq, c.unit) });
   };
 
-  const sv = (/** @type {string} */ tag, /** @type {Record<string, any>} */ attrs, /** @type {string} */ title = "") => {
-    const e = document.createElementNS(NS, tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
-    if (title) { const t = document.createElementNS(NS, "title"); t.textContent = title; e.append(t); }
-    return e;
-  };
-  const ticks = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ n) => {
-    const raw = (b - a) / Math.max(1, n), mag = 10 ** Math.floor(Math.log10(raw || 1)), step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw) || mag, out = [];
-    for (let v = Math.ceil(a / step) * step; v <= b + step * 1e-9; v += step) out.push(Math.round(v / step) * step);
-    return out;
-  };
   const text = (/** @type {SVGElement} */ svg, /** @type {Record<string, any>} */ at, /** @type {string} */ s) => { const e = sv("text", { class: "flx-tick", ...at }); e.textContent = s; svg.append(e); };
 
   /** the hover text of a standard @param {any} p @param {string} unit */

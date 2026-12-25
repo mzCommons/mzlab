@@ -7,7 +7,6 @@
   "crates/mzlab-core/src/mapcells.rs::clippy::type_complexity": 1,
   "crates/mzlab-core/src/msntree.rs::clippy::type_complexity": 1,
   "crates/mzlab-core/src/pca.rs::clippy::neg_cmp_op_on_partial_ord": 1,
-  "crates/mzlab-core/src/peakq.rs::clippy::needless_range_loop": 2,
   "crates/mzlab-core/src/profspec.rs::clippy::neg_cmp_op_on_partial_ord": 1,
   "crates/mzlab-core/src/specdiff.rs::clippy::neg_cmp_op_on_partial_ord": 1,
   "crates/mzlab-core/src/spectrum.rs::clippy::neg_cmp_op_on_partial_ord": 1,

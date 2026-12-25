@@ -113,6 +113,7 @@ fn quoted(items: &[String]) -> String {
 
 /// Reads the rows and logs the columns that are not used.
 fn read_rows(text: &str, sep: Option<char>, log: &mut Vec<String>) -> Result<Vec<Row>> {
+    let text = crate::csv_safe::past_sep(text);
     let recs = read_fields(text, sep.unwrap_or_else(|| detect(text)), false)?;
     let head = recs.first().ok_or_else(|| super::csv::bad(1, "file"))?;
     let fields: Vec<Option<&str>> = head.iter().map(|(h, _)| field_of(h)).collect();
