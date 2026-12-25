@@ -10,7 +10,7 @@ use super::offsets::Offsets;
 use super::records::{self as rec, Acquisition, Source};
 use super::row::Row;
 use crate::bruker::lc::Lc;
-use crate::bruker::recal::Recal;
+use crate::bruker::recal::{Recal, State};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::SrcFile;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
@@ -95,6 +95,25 @@ fn segments(src: &mut Source, at: &[u64], limits: &Limits) -> Result<Vec<rec::Se
         .collect()
 }
 
+/// Gives `masses` the last state of `calibration.sqlite`, which the maker's programs use also beside a `Calibrator.ami` (`given`). Whether a recalibration is there
+/// and cannot be used.
+fn lost(
+    masses: &mut Masses,
+    recal: &mut Recal,
+    state: Option<State>,
+    spectra: usize,
+    given: bool,
+    ft: bool,
+) -> bool {
+    if let Some(s) = state {
+        masses.states = s.each(spectra).filter(|_| !ft).unwrap_or_default();
+        recal.lost = masses.states.is_empty();
+        masses.about = s.about().to_vec();
+    }
+    let used = ft || masses.recalibrated() || masses.unchanged() || !masses.states.is_empty();
+    recal.lost || (given && !used)
+}
+
 /// The `.d` folder of a member (`\` in a folder picked on Windows).
 fn folder(name: &str) -> &str {
     name.rsplit_once(['/', '\\']).map_or(name, |x| x.0)
@@ -171,14 +190,7 @@ impl BafReader {
             last,
         );
         let ft = first.0.is_some_and(|c| c.is_ft());
-        if let Some(s) = &state {
-            // the maker's programs use the last state, also beside a `Calibrator.ami`
-            masses.states = s.each(last).filter(|_| !ft).unwrap_or_default();
-            recal.lost = masses.states.is_empty();
-            masses.about = s.about().to_vec();
-        }
-        let ami_lost = given && !ft && !masses.recalibrated() && !masses.unchanged();
-        let not_recalibrated = recal.lost || (ami_lost && masses.states.is_empty());
+        let not_recalibrated = lost(&mut masses, &mut recal, state, last, given, ft);
         let header = BafHeader::new(
             &acquisition,
             &segments,

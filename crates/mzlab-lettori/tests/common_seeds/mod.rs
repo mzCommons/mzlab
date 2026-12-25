@@ -311,6 +311,10 @@ fn baf() -> Named {
             "x.d/chromatography-data.sqlite".into(),
             common_sqlite::lc::file(),
         ),
+        (
+            "x.d/calibration.sqlite".into(),
+            common_sqlite::recal::file_of([10_000.0, 1.0, 0.0, 1e6], &[0.5], 40),
+        ),
     ];
     vec![("kinds", pack(BRUKER_BAF, &files))]
 }
