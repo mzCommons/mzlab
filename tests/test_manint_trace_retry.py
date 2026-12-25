@@ -10,9 +10,9 @@ import { readFileSync } from "node:fs";
 const trace = key => ({key, x: [1, 2], y: [3, 4]});
 const panel = {id: 1, title: "XIC", _a: {sr: [trace("a")]}, ints: [{k: 0, key: "a", a: 1, b: 2}]};
 let attempts = 0;
-const sizes = [];
+const sizes = [], kept = new Map();
 Object.assign(globalThis, {
-  window: globalThis, ESP: {mrm: () => false}, CANALI: {areaUnitOf: () => "counts x s"}, SAMPLES: {kindOf: () => "sample"}, ptitle: t => t,
+  window: globalThis, FILEMEM: {map: () => kept}, ESP: {mrm: () => false}, CANALI: {areaUnitOf: () => "counts x s"}, SAMPLES: {kindOf: () => "sample"}, ptitle: t => t,
   E: {panels: [panel], files: [{file: "a"}, {file: "b"}]}, MANINT: {opts: () => "", wrap: w => w},
   seriesOf: async p => {
     assert.equal(p._only, 1);

@@ -164,6 +164,7 @@ fn find(d: &[u8], from: usize, to: usize, pat: &[u8]) -> Option<usize> {
 }
 
 /// The `ExperimentHeader` of experiment `i`, counted through the periods of the method.
+#[inline(never)]
 pub(crate) fn header(ole: &Ole, base: &str, i: usize) -> Option<Vec<u8>> {
     ole.read(&format!(
         "{}ExperimentHeader",
@@ -172,6 +173,7 @@ pub(crate) fn header(ole: &Ole, base: &str, i: usize) -> Option<Vec<u8>> {
 }
 
 /// The scan-type code of experiment `i` (`ExperimentHeader` +122).
+#[inline(never)]
 fn scan_code(ole: &Ole, base: &str, i: usize) -> Option<u32> {
     header(ole, base, i).and_then(|h| {
         h.get(122..126)

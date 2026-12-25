@@ -15,7 +15,9 @@ const A = require(process.argv[1] + "/agilent-d.js"), W = require(process.argv[1
 for (const c of JSON.parse(process.argv[2])) {
   const files = c.listed.map(n => { const p = c.folder + "/" + n, f = new File(["x"], n.split("/").pop()); Object.defineProperty(f, "webkitRelativePath", { value: p }); return f; });
   const w = W.group(files).runs[0], r = w || A.group(files).runs[0], within = f => f.webkitRelativePath.slice(c.folder.length + 1);
-  out.push(w ? w.files.map(x => within(x.file)) : r.bruker ? A.BrukerD.taken(r).map(k => within(r.files[k])) : Object.values(r.files).map(within));
+  // [the file on the disk, the name it is sent with]
+  out.push(w ? w.files.map(x => [within(x.file), x.rel]) : r.bruker ? A.BrukerD.taken(r).map(k => [within(r.files[k]), k === "hystar" ? r.hystar : A.BrukerD.BRUKER[k]])
+    : Object.entries(r.files).map(([k, f]) => [within(f), A.NEED[k] || k.slice(2)]));
 }
 console.log(JSON.stringify(out));
 """
@@ -26,7 +28,9 @@ def test_the_page_takes_the_files_that_name_the_folder():
     text = DATA.read_text(encoding="utf-8")
     got = json.loads(subprocess.run(["node", "-e", CODE, str(WEB), text], check=True, capture_output=True, encoding="utf-8").stdout)
     for case, taken in zip(json.loads(text), got, strict=True):
-        assert sorted(taken) == sorted(case["run"]), case["folder"]
+        assert sorted(name for _, name in taken) == sorted(case.get("sent", case["run"])), case["folder"]
+        assert set(case["run"]) <= {file for file, _ in taken}, case["folder"]
+        assert all(file.lower() == name.lower() for file, name in taken), case["folder"]
 
 
 SESSION = """

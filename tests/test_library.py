@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "tools" / "library.py"
 
 FAKE_GH = r'''#!/usr/bin/env python3
-import json, os, re, shutil, sys
+import hashlib, json, os, re, shutil, sys
 from pathlib import Path
 d = Path(os.environ["FAKE_GH_DIR"]); state = d / "state.json"
 s = json.loads(state.read_text()) if state.exists() else {"releases": {}, "assets": []}
@@ -45,7 +45,7 @@ elif m := re.fullmatch(r"https://uploads.github.com/repos/[^/]+/[^/]+/releases/(
     if left:
         cuts.write_text(str(left - 1)); data = data[: len(data) // 2]
     (d / str(i)).write_bytes(data)
-    s["assets"].append({"id": i, "rel": int(m[1]), "name": m[2], "size": len(data), "state": "starter" if left else "uploaded"}); save()
+    s["assets"].append({"id": i, "rel": int(m[1]), "name": m[2], "size": len(data), "state": "starter" if left else "uploaded", "digest": "sha256:" + hashlib.sha256(data).hexdigest()}); save()
     if left:
         print("gh: connection reset", file=sys.stderr); sys.exit(1)
     print(json.dumps(s["assets"][-1]))
@@ -113,6 +113,28 @@ def test_several_files_travel_as_a_tar_with_their_tree(lib, tmp_path):
     assert code == 0, err
     root = Path(json.loads(out)[0]["dir"])
     assert (root / "sample.d" / "analysis.tdf").read_bytes() == (d / "analysis.tdf").read_bytes()
+
+
+def test_a_folder_added_again_from_another_copy_still_comes_back(lib, tmp_path):
+    """The same run unpacked again has other dates: its tar must be the same, and a record that names the hash of another tar must not lock the item."""
+    items = []
+    for n, date in (("one", 1_000_000_000), ("two", 1_100_000_000)):
+        d = tmp_path / n / "sample.d"
+        d.mkdir(parents=True)
+        for f in ("analysis.baf", "x.bin"):
+            (d / f).write_bytes(f.encode() * 50)
+            os.utime(d / f, (date, date))
+        code, out, err = lib("add", str(d), "--access", "private", "--vendor", "Bruker", "--source", "invented", "--license", "none", "--notes", n)
+        assert code == 0, err
+        items.append(json.loads(out)["item"])
+    assert items[0]["id"] == items[1]["id"] and items[0]["parts"] == items[1]["parts"]
+    iid = items[0]["id"]
+    state = json.loads((lib.store / "state.json").read_text())
+    record = next(x for x in state["assets"] if x["name"] == f"{iid}.json")
+    f = lib.store / str(record["id"])
+    f.write_text(f.read_text().replace(items[0]["parts"][0]["sha256"], "0" * 64))
+    code, _, err = lib("fetch", iid)
+    assert code == 0, err
 
 
 def test_a_conversion_is_linked_to_its_original(lib, tmp_path):

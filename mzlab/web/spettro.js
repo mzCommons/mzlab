@@ -209,21 +209,22 @@ function toggleTl(p) {
 // ---------------------------------------------------------------- the isolation window of the MS2 shown
 // One MS2 scan: a light band over its isolation window and a dashed line on its precursor, read from `/api/scan` (the engine's answer, cached by
 // file and scan). More than one scan (an average): no band, the windows may differ.
-const WIN_CACHE = /** @type {Map<string, Bag | null>} */ (new Map());
+// While the answer is on its way the map holds the set of the panels that wait for it.
+const WIN_CACHE = /** @type {Map<string, Bag | Set<Bag>>} */ (new Map());
 /** @param {Bag} p @param {CanvasRenderingContext2D} g @param {(v: number) => number} X @param {Bag} d0 @param {Bag} f @param {number} H */
 function drawWindow(p, g, X, d0, f, H) {
   p._win = null; p._prec = null;
   if (!(p.level > 1) || d0.scans !== 1 || d0.sid == null || !f) return;
-  const key = f.k + "|" + d0.sid;
-  let j = d0.scan || WIN_CACHE.get(key);
-  if (j === undefined) {
-    WIN_CACHE.set(key, null);
-    J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); draw(p); }, () => {});
+  const key = FILEMEM.id(f) + "|" + d0.sid, j = d0.scan || WIN_CACHE.get(key);
+  if (!j) {
+    const wait = new Set([p]); WIN_CACHE.set(key, wait);
+    J(`api/scan?k=${f.k}&sid=${d0.sid}` + (window.HR ? HR.q() : "")).then((/** @type {Bag} */ r) => { WIN_CACHE.set(key, r); wait.forEach(q => draw(q)); }, () => WIN_CACHE.delete(key));
     return;
   }
+  if (j instanceof Set) { j.add(p); return; }
   const product = window.TITOLI?.fixedScan(f) === "PREC";          // the file states the fixed product where a product-ion scan has its precursor
-  if (j && j.prec > 0 && !product) p._prec = j.ion ?? j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
-  if (!j || j.lo == null || j.hi == null) return;
+  if (j.prec > 0 && !product) p._prec = j.ion ?? j.prec;          // the library search needs it (LIB.queryOf) when neither the scan nor the panel names a precursor
+  if (j.lo == null || j.hi == null) return;
   p._win = j;
   if (product) return;
   const a = p._a, x0 = Math.max(j.lo, a.x0), x1 = Math.min(j.hi, a.x1);

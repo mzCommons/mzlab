@@ -79,11 +79,11 @@ try:
         def traces():
             u = hover(1.0); mz = u["mz"][max(range(len(u["y"])), key=lambda i: u["y"][i])]
             pg.evaluate(f"(() => {{ const p = {M}; p.msTrace = 'bpc'; ctl(p); draw(p); }})()")
-            wait_for_js(pg, f"{M}._mz.msCh && {M}._mz.msCh.key === {M}._mz.shown.ms.k + 'bpc'")
+            wait_for_js(pg, f"{M}._mz.msCh && {M}._mz.msCh.key === FILEMEM.id(E.files[{M}._mz.shown.ms.k]) + 'bpc'")
             pg.evaluate(f"(() => {{ const p = {M}; p.msTrace = 'xic'; p.msMz = ''; ctl(p); draw(p); }})()")
             wait_for_js(pg, f"{M}._mz.errCh === 'mappa.ms.noMz'")                 # no m/z typed: the reason is shown, not an endless wait
             pg.evaluate(f"(() => {{ const p = {M}; p.msMz = {mz}; ctl(p); draw(p); }})()")
-            wait_for_js(pg, f"{M}._mz.errCh === null && {M}._mz.msCh && {M}._mz.msCh.key === {M}._mz.shown.ms.k + 'xic|' + Number({mz}) + '|0.5|1'")
+            wait_for_js(pg, f"{M}._mz.errCh === null && {M}._mz.msCh && {M}._mz.msCh.key === FILEMEM.id(E.files[{M}._mz.shown.ms.k]) + 'xic|' + Number({mz}) + '|0.5|1'")
             assert pg.evaluate(f"{M}._msLog.some(l => l.includes('MS level 1'))"), "the EIC window is logged"
             # Hold a scan read so an old EIC completes after the new one at exactly the same RT.
             result = pg.evaluate("""async () => {
