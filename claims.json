@@ -16,6 +16,7 @@
   },
   "SCAN-REFUSAL-TEST": {
     "branch": "claude/scan-refusal-test",
+    "checkout": "cfa50197a57e499ebb45176e8671c902",
     "created": 1798220006,
     "expires": 1798223606,
     "lease": 3600,
