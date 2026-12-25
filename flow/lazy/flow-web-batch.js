@@ -10,7 +10,7 @@
 //   F.batch.cancel()             no job starts any more, the running ones stop and their workers are closed; start() then resolves with the groups `stopped`
 //   F.batch.signals(group, files, most)   while it runs: the strongest signals of the files already read
 //   F.batch.running()
-// request = { files, unreadable?, preset?, libraries?: [{ name, sha256, bytes, text }], sets?: ["INSTANCE.NAME=VALUE"], plans?: [{ plan, texts }] }
+// request = { files, unreadable?, preset?, libraries?: [{ name, sha256, bytes, text, kind? }] (`kind`: `suspects` or `lists`), sets?: ["INSTANCE.NAME=VALUE"], plans?: [{ plan, texts }] }
 // `plans` are the plans changed on the canvas (`flow batch --plan`): each runs as it is for the group that has its files; `texts` are its other inputs by name (sample list, molecule, libraries)
 (() => {
   "use strict";
@@ -237,6 +237,26 @@
     }
   };
 
+  /** the tables of both polarities joined, where the batch has them (`pairs` of flowbatch/1); the paths written. A pairing that fails leaves the groups as they are @param {any} b @param {any} p the pool @param {any} me */
+  const pair = async (b, p, me) => {
+    const out = [];
+    for (const t of JSON.parse(b.twins())) {
+      if (me.cancelled) break;
+      try {
+        const [pos, neg] = await Promise.all([t.pos, t.neg].map(async path => (await p.fs.read(OUT + path)).slice()));
+        const doc = await p.ident("flowtab", "flow_pair", { params: JSON.stringify(t.params), posName: t.pos, negName: t.neg, pos, neg });
+        await p.fs.write(OUT + t.csv, enc(JSON.parse(doc).csv));
+        await p.fs.write(OUT + t.doc, enc(doc));
+        out.push(t.csv, t.doc);
+      } catch (e) {
+        let key = "";
+        try { key = JSON.parse(String(e)).error_key; } catch (_) { /* not an error of the engine */ }
+        b.twins_failed(t.csv, key || /** @type {any} */ (e)?.key || "err.flow.run");
+      }
+    }
+    return out;
+  };
+
   /** @param {any} q @param {{ onEvent?: (e: any) => void, askMore?: (i: any) => Promise<boolean> }} [o] */
   const start = async (q, o = {}) => {
     if (now) throw oops("err.cli.run.busy", { path: OUT });
@@ -255,6 +275,7 @@
           written.push(...made.paths);
           groups.push({ group: id, files: made.files, samples: made.samples, record: made.record });
         }
+        written.push(...await pair(b, p, me));
         const a = await answer(b, written);
         await p.fs.write(OUT + "batch.json", enc(a.json));
         return { ...a, groups };

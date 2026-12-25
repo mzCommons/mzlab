@@ -68,6 +68,30 @@ pub fn here() -> Result<Place, No> {
         .clone()
 }
 
+/// The entry of `latest.json` for an Intel program on Apple silicon, as in an app that came with the files of an older Mac: an update holds one processor
+/// (`tools/mac_update_arch.py`), so this one brings the right program.
+#[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+pub fn native() -> Option<String> {
+    let (mut on, mut size) = (0i32, std::mem::size_of::<i32>());
+    // SAFETY: the name ends with a zero, and `on` has the `size` bytes the system may write; a Mac with no Rosetta does not know the name and writes nothing
+    let r = unsafe {
+        libc::sysctlbyname(
+            c"sysctl.proc_translated".as_ptr(),
+            (&raw mut on).cast(),
+            &raw mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    (r == 0 && on == 1).then(|| "darwin-aarch64".to_string())
+}
+
+/// Every other program runs on the processor it was built for.
+#[cfg(not(all(target_os = "macos", target_arch = "x86_64")))]
+pub fn native() -> Option<String> {
+    None
+}
+
 /// The app that macOS moved to a read-only place or that runs from a disk image carries the mark of a download: without this the copy could not start.
 pub fn unquarantine(p: &Path) {
     if cfg!(target_os = "macos") {

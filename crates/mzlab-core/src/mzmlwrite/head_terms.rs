@@ -203,9 +203,11 @@ fn plain_stage(p: Option<f64>, extra: &SpectrumExtra) -> Stage {
     } else {
         window(p, extra.iso_half, extra.iso_half)
     };
+    let charge = p.and(extra.charge);
     let ion = p
         .map(|p| term("MS:1000744", "selected ion m/z", p, Some(MZ)))
         .into_iter()
+        .chain(charge.map(|z| term("MS:1000041", "charge state", z, None)))
         .collect();
     let (acc, name) = super::head::plain_activation(extra);
     let mut activation = vec![term(acc, name, "", None)];

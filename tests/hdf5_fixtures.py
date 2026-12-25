@@ -94,7 +94,6 @@ def mz5(path, counts, delta=True):
     """A small mz5 file: the tables the reader needs with strings of variable length. h5py cannot write lists of records, so the lists of a spectrum (scans, precursors) are left out."""
     vs = h5py.string_dtype()
     span = np.dtype([(k, "<u4") for k in ("cvstart", "cvend", "usrstart", "usrend", "refstart", "refend")])
-    none = np.zeros((), dtype=span)
 
     def params(cv=(0, 0)):
         p = np.zeros((), dtype=span)

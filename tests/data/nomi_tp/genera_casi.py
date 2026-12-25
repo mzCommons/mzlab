@@ -12,7 +12,6 @@ from __future__ import annotations
 import csv
 import importlib.metadata
 import io
-import os
 import sys
 from collections import defaultdict
 from pathlib import Path

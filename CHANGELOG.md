@@ -6,6 +6,10 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Added
+- **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.
+- **Both polarities in Flow**: when a series has accurate-mass files in positive and in negative, the two tables are paired by neutral mass and retention time. A signal says that the other polarity shows it too, and the pairs are a CSV in Export (`flow batch` writes them in `pairs/`).
+
 ## [1.3.0] - 2026-12-25
 
 ### Added
@@ -219,6 +223,10 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Studies with thousands of targets are integrated about twice as fast.
 
 ### Fixed
+- SCIEX `.wiff`: an enhanced resolution or product-ion scan whose mass windows overlap (4000 QTRAP, Analyst 1.4) no longer lists the same m/z two or three times. It has one point there with the mean, as MSConvert writes it.
+- SCIEX `.wiff`: the isolation window of a product-ion scan follows the Q1 resolution of the method: ±1.0 at low, ±0.25 at high, ±2.0 at open, as in MSConvert. Before, every scan had the window of unit resolution, which does not change (±0.5 on a TOF, ±0.35 on a QTRAP).
+- SCIEX `.wiff`: a dependent scan of a QTRAP has the charge of its precursor when an enhanced resolution scan of the run found it, as MSConvert writes it.
+- SCIEX `.wiff`: a damaged scan of an IDA run without scan heads (4000 QTRAP, Analyst 1.4) is counted in the warning of the file. Before, it was left out without a word.
 - Windows: the app can be removed without questions (`winget uninstall`, the tools of a company). Before, the window of the uninstaller opened and winget said the app was gone. The list of installed programs now shows mzCommons as its publisher.
 - Bruker flex (MALDI-TOF) spectra calibrated with a cubic term have the right m/z. Before, they could be off by almost one percent, with a warning.
 - mzXML and numpress mzML files written by MSConvert: a scan without peaks is an empty scan. Before, it was called damaged and the file was said to be read only in part.

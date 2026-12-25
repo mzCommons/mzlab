@@ -48,7 +48,7 @@ pub(crate) fn scan_of_row(r: &Value, nativo: bool) -> Option<Scan> {
                 (
                     x.at(0).and_then(Value::f64).unwrap_or(0.0),
                     x.at(1).and_then(Value::str).unwrap_or("").to_string(),
-                    x.at(2).and_then(Value::f64).unwrap_or(0.0),
+                    x.at(2).and_then(Value::f64).unwrap_or(f64::NAN), // null: not stated
                 )
             })
             .collect()

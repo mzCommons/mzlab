@@ -1,7 +1,6 @@
 """tools/librerie_pacchetti.py: which MassBank records go into the public packages, the pieces and the catalog (with a stand-in for the Rust builder)."""
 import hashlib
 import json
-import struct
 import sys
 import zipfile
 from pathlib import Path

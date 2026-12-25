@@ -489,7 +489,7 @@ async function identifyAll(/** @type {number} */ k) {
         if (!qq) return;
         const back = () => { shell(); if (show) show(); const x = /** @type {HTMLElement | null} */ (d.querySelector(`#li-list tr.row[data-i="${sel}"]`)); if (x) x.focus(); };
         DK.mark(null);
-        showQuery({ isolation: qq.isolation, peaks: qq.peaks, sid: qq.key, no: qq.no, prec: qq.prec, pol: qq.pol, f, rt: qq.rt, title: `${f.label || ""} · RT ${Number(qq.rt).toFixed(2)} min` }, { k: k2, charge: qq.z, nScans: g.n, back, show: () => gotoScan(b.key, d) });
+        showQuery({ isolation: qq.isolation, peaks: qq.peaks, sid: qq.key, no: qq.no, prec: qq.prec, pol: qq.pol, f, rt: qq.rt, title: `${f.label || ""} · RT ${Number(qq.rt).toFixed(2)} min` }, { k: k2, charge: qq.z, nScans: g.n, back, show: () => gotoScan(b.key, d, f.k) });
       };
       // docked: a click (or ↑/↓) shows the row's scan in the DDA trio and keeps the table; Enter or a double click opens its candidates
       const choose = async (/** @type {HTMLElement} */ tr) => {
@@ -511,12 +511,12 @@ async function identifyAll(/** @type {number} */ k) {
     show();
   } catch (e) { if (live()) $("#li-st").innerHTML = h`<span class="err">${/** @type {Error} */ (e).message}</span>`; }
 }
-function gotoScan(/** @type {string | number} */ sid, /** @type {HTMLDialogElement} */ d) {   // the MS2 panel of the DDA trio shows that scan
+function gotoScan(/** @type {string | number} */ sid, /** @type {HTMLDialogElement} */ d, /** @type {number} */ k) {   // the MS2 panel of the DDA trio shows that scan of the file searched
   try {
     const s1 = E.panels.find((/** @type {any} */ q) => q.type === "spec" && q.duo != null && q.el), s2 = s1 && E.panels.find((/** @type {any} */ q) => q.id === s1.duo && q.el);
     if (!s2 || !W_.DDA) return toast(t("lib.all.needDda"));
     if (!(W_.LIBALL && W_.LIBALL.is(d))) d.close();       // docked, the table stays beside the panels
-    W_.DDA.selectMs2(s2, sid); s2.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
+    W_.DDA.onFile(s1, k); W_.DDA.selectMs2(s2, sid); s2.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
   } catch (_) { toast(t("lib.all.cantOpen")); }
 }
 

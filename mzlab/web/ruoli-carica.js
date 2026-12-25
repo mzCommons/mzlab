@@ -63,6 +63,7 @@ const RUOLI = /** @type {any} */ ((() => {
     let changed = false;
     for (const c of (doc && doc.samples) || []) {
       const f = get().find(x => x.name === c.file);
+      if (f && byName(f, c, fresh.has(f.name))) changed = true;
       if (!f || f.ed) continue;
       // the whole list is asked, because a series is read from all its names: an older row only takes a time it did not have
       if (!fresh.has(f.name) && (f.time != null || (/** @type {any} */ (f)).tc || roleOf(f) !== "sample" || c.time_min == null || !["sample", "t0"].includes(c.kind))) continue;
@@ -71,7 +72,32 @@ const RUOLI = /** @type {any} */ ((() => {
       if (TIMED.has(r) && c.time_min != null) { f.time = r === "dark" ? darkTime(c.time_min) : c.time_min; f.gT = true; }
       changed = true;
     }
+    if (moved.size) OPENNOW.idle().then(() => toOpen(get()));
     return changed;
+  }
+  // A concentration read from one name follows its series, known once all its names are here (Cal1_10ppb, Cal2_50ppb: 10 and 50, not 1.1 and 2.5). Only a
+  // value nobody edited moves: `read` = the mg/L last written from the name; `moved` = what the open files still have to take ({ was, now } in mg/L).
+  const read = /** @type {Map<string, number>} */ (new Map()), moved = /** @type {Map<string, { was: number, now: number }>} */ (new Map());
+  const near = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(a - b) <= 1e-5 * Math.abs(b);
+  const mgL = (/** @type {any} */ v, /** @type {any} */ unit) => v == null ? NaN : v * (concFactor(unit) ?? NaN);
+  function byName(/** @type {any} */ f, /** @type {any} */ c, /** @type {boolean} */ first) {
+    if (!f.gC || c.concentration == null) return false;
+    const cur = mgL(f.conc, CU[ST.unit][0]), now = c.concentration_unit ? mgL(c.concentration, c.concentration_unit) : cur;
+    if (first) read.set(f.name, cur);
+    const was = read.get(f.name);
+    if (was == null || !(now >= 0) || !near(cur, was) || near(now, was)) return false;
+    read.set(f.name, now); moved.set(f.name, { was, now }); f.conc = inTableUnit(now, "mg/L");
+    return true;
+  }
+  /** once the files are open, the ones that still hold the value of the name alone take the one of the series */
+  function toOpen(/** @type {any[]} */ rows) {
+    const open = SAMPLES.files().filter((/** @type {any} */ g) => { const m = moved.get(g.file); return m && near(mgL(g.conc, g.cunit), m.was); });
+    const es = open.map((/** @type {any} */ g) => ({ file: g.file, conc: inTableUnit(moved.get(g.file)?.now ?? 0, "mg/L"), cunit: CU[ST.unit][0] }));
+    moved.clear();
+    if (!es.length) return;
+    SAMPLES.apply(es);
+    for (const e of es) { const f = rows.find(x => x.name === e.file); if (f) f.conc = e.conc; }
+    sortFiles(); renderFiles();
   }
   /** the roles and times of the table go to the files just opened (SAMPLES.apply is the only writer) */
   function commit(/** @type {Voce[]} */ F) {

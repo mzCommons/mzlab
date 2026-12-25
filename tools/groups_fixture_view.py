@@ -3,7 +3,7 @@
 TP_Mine/tests/groups_fixture.json is the expected output of the Rust module, copied from crates/mzlab-feat/tests/data/groups_fixture.json). Test data only: every number is made up here and follows the contract of
 docs/agenti/groups.md (presence, ratio to the reference, sets, shape, prev), so the view has something to draw
 before the Rust module is wired in. Run: python3 tools/groups_fixture_view.py"""
-import json, itertools
+import json
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "TP_Mine" / "tests"
@@ -78,7 +78,6 @@ def kinetic():
     times = {c: ts for c in conds}
     reps = {c: 2 for c in conds}
     parents = {"Sun": {"k": 0.03, "half_life": 23.1, "remaining": 0.03}, "Lamp": {"k": 0.012, "half_life": 57.8, "remaining": 0.24}, "Dark": {"k": None, "half_life": None, "remaining": 0.97}}
-    nz = lambda v: [x if x else None for x in v]
     def A(sun, lamp, dark): return {"Sun": sun, "Lamp": lamp, "Dark": dark}
     rows = [
         dict(name="TP 305", mz=305.3, rt=7.1, t0="pass", blank="pass", std="no", ms2="linked", a=A([1e4, 9e5, 2.4e6, 4.5e6, 6.0e6], [1e4, 3e5, 8e5, 1.6e6, 3.0e6], [0, 0, 0, 0, 0])),

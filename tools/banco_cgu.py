@@ -10,7 +10,7 @@ import moduli  # noqa: E402
 
 
 def build(name: str, units: int, tmp: Path) -> tuple[int, int]:
-    uscita, pacchetto, flags, _tetto, opt = subprocess.run([sys.executable, "tools/moduli.py", "--row", name], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip().split("|")
+    _uscita, pacchetto, flags, _tetto, opt = subprocess.run([sys.executable, "tools/moduli.py", "--row", name], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip().split("|")
     target = Path(os.environ.get("CGU_TARGET", "/tmp/cgu")) / str(units)
     env = {**os.environ, "CARGO_TARGET_DIR": str(target), "MZLAB_WASM_CDYLIB": "1", "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": str(units)}
     subprocess.run(["bash", "tools/cargo_wasm.sh", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", pacchetto, *shlex.split(flags)], cwd=ROOT, env=env, check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

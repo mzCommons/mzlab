@@ -2,7 +2,7 @@
 list and the keyboard, one slip of a letter forgiven); a formula or an m/z is asked what it is, the neutral molecule M (the default) or an ion of the adduct table, and what the plan keeps is
 the NEUTRAL molecule with the choice written in it (S.parents, S.samplesJson, SHA-256 of the input). The catalogue of the site is public; no lab data. Builds the site and the engine .wasm.
 Run from the repo root: python3 tests_e2e/e2e_flow_parent.py"""
-import json, shutil, subprocess, sys, tempfile
+import shutil, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent

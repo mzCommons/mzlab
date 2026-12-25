@@ -36,6 +36,8 @@ pub struct Request {
     pub libs: Vec<PathBuf>,
     /// The suspect lists, as the libraries.
     pub suspects: Vec<PathBuf>,
+    /// The regulatory lists, as the libraries: the package first.
+    pub lists: Vec<PathBuf>,
     /// The group and the file of each plan the user made (`--plan`).
     pub plans: Vec<(String, PathBuf)>,
     pub out: PathBuf,
@@ -67,7 +69,9 @@ pub fn run(mut q: Request, host: Host) -> Result<String> {
     // `run_with` reads the libraries again from their files
     q.opts.libraries.clear();
     q.opts.suspects.clear();
-    (a.opts, a.libs, a.suspects, a.plans) = (q.opts, q.libs, q.suspects, q.plans);
+    q.opts.lists.clear();
+    (a.opts, a.plans) = (q.opts, q.plans);
+    (a.libs, a.suspects, a.lists) = (q.libs, q.suspects, q.lists);
     (a.json, a.host) = (true, Some(host));
     let o = super::run_with(a, q.files, q.unreadable);
     if let Some(f) = o.error.filter(|_| o.stdout.is_empty()) {

@@ -1,5 +1,4 @@
 """Window sizes: phone, tablet, laptop, large screen, and live resizing. No horizontal page scroll, panels follow the window, nothing unreadable."""
-import sys
 from playwright.sync_api import sync_playwright
 from lib import Run, mz, SH, drawer, stage, ready, wait_for_js, frames, close_side
 

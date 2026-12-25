@@ -414,6 +414,69 @@ fn kind_and_type_are_aliases_of_role_and_a_miss_names_the_roles() {
     );
 }
 
+/// A standard, a quality control or a blank of the samples file is not a treated sample, so its area is not the maximum of a feature, and a blank at time 0
+/// is not the default reference.
+#[test]
+fn the_controls_of_the_samples_file_are_neither_treated_nor_the_default_reference() {
+    let names: Vec<String> = ["s0", "s1", "s2", "mq0", "mq60", "cal", "check"]
+        .map(String::from)
+        .to_vec();
+    let known = [
+        ("t0", Some(0.0)),
+        ("sample", Some(30.0)),
+        ("sample", Some(60.0)),
+        ("blank", Some(0.0)),
+        ("blank", Some(60.0)),
+        ("std", None),
+        ("qc", None),
+    ];
+    let meta: Vec<Option<CmpCol>> = known
+        .iter()
+        .map(|(r, t)| {
+            Some(CmpCol {
+                name: String::new(),
+                role: Some(r.to_string()),
+                time: *t,
+            })
+        })
+        .collect();
+    let ids = vec!["parent".to_string()];
+    let m = vec![vec![1e6, 5e5, 1e5, 0.0, 0.0, 9e7, 8e7]];
+    let inp = CmpIn {
+        path: "t.csv",
+        sha256: "00",
+        ids: &ids,
+        mz: &[1.0],
+        rt: &[1.0],
+        matrix: &m,
+        names: &names,
+        meta: Some(&meta),
+    };
+    for (blank, left) in [("role:blank", 2), ("", 4)] {
+        let o = CmpOpts {
+            blank_sel: blank.into(),
+            ..CmpOpts::default()
+        };
+        let doc = compare(&inp, &o).ok().unwrap();
+        let cols = |k: &str| {
+            let r = doc.get("roles").unwrap().get(k).unwrap();
+            r.get("columns").unwrap().arr().len()
+        };
+        assert_eq!((cols("reference"), cols("treated")), (1, 2), "{blank}");
+        let r = row(&doc, "parent");
+        assert_eq!(r.get("max_treated").unwrap().f64(), Some(5e5));
+        assert_eq!(r.get("max_file").unwrap().str(), Some("s1"));
+        assert_ne!(r.get("class").unwrap().str(), Some("candidate"));
+        let said = doc
+            .get("choices")
+            .unwrap()
+            .arr()
+            .iter()
+            .find(|c| c.get("key").and_then(Value::str) == Some("not_treated"));
+        assert_eq!(said.unwrap().get("value").unwrap().arr().len(), left);
+    }
+}
+
 #[test]
 fn missing_roles_do_not_become_absence_or_zero() {
     let mut data = rows();

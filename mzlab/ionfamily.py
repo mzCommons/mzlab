@@ -831,15 +831,6 @@ def ratio_constancy(ratios, ses=None, labels=None) -> dict:
     return out
 
 
-# ----------------------------------------------------------------------------------------------------------------------
-# 5. kinetics between samples
-# ----------------------------------------------------------------------------------------------------------------------
-def peak_area(rt, y, i0: int, i1: int) -> float:
-    """Baseline-corrected trapezoid area (intensity x minute) of y over the index range [i0, i1]."""
-    yc, _, _ = _prep(rt, y)
-    return float(_trapz(yc[i0:i1 + 1], rt[i0:i1 + 1]))
-
-
 def _rate_grid(t, n: int):
     """n constants from 1e-3/span to 50/span, continued with the same ratio up to 5 over the shortest interval between two times:
     with uneven times (minutes, then one day) a constant read from the first points is far above 50/span."""
@@ -1144,68 +1135,6 @@ def isotope_check(w: Window, mz: float, i0: int, i1: int, formula: str | None = 
         pat = isotope_pattern(formula)
         out.update(exp_m1=float(pat[1] / pat[0]), exp_m2=float(pat[2] / pat[0]))
     return out
-
-
-def _pairwise_windowed_corr(Y: np.ndarray, thr: float = 0.05, min_overlap: int = 4, chunk: int = 16) -> np.ndarray:
-    """Pearson correlation of every pair of traces (rows of Y, each normalised to its maximum) over the scans where at least one of
-    the two is above `thr` (the shared peak region), never over the zeros. NaN where the region has fewer than min_overlap scans."""
-    m, n = Y.shape
-    Rm = np.full((m, m), np.nan)
-    A = Y / np.maximum(Y.max(1, keepdims=True), 1e-300)
-    for a in range(0, m, chunk):
-        b = min(a + chunk, m)
-        Ma = (A[a:b, None, :] >= thr) | (A[None, :, :] >= thr)           # (c, m, n)
-        cnt = Ma.sum(2).astype(float)
-        x = A[a:b, None, :]
-        y = A[None, :, :]
-        sx = (Ma * x).sum(2)
-        sy = (Ma * y).sum(2)
-        sxx = (Ma * x * x).sum(2)
-        syy = (Ma * y * y).sum(2)
-        sxy = (Ma * x * y).sum(2)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            cov = sxy - sx * sy / cnt
-            vx = sxx - sx * sx / cnt
-            vy = syy - sy * sy / cnt
-            prod = vx * vy
-            r = cov / np.sqrt(prod)
-        # a flat trace has no correlation: a rounded variance <= 0 (even a tiny negative one) or a non-finite product gives NaN
-        r[(cnt < min_overlap) | ~np.isfinite(r) | (vx <= 0) | (vy <= 0) | (prod <= 0) | ~np.isfinite(prod)] = np.nan
-        Rm[a:b] = r
-    return Rm
-
-
-def _average_linkage(D: np.ndarray, cut: float):
-    """Agglomerative clustering with average linkage on a distance matrix until the closest pair is above `cut`. Returns the
-    labels (0..k-1) and the merge heights."""
-    m = len(D)
-    D = D.astype(float).copy()
-    np.fill_diagonal(D, np.inf)
-    members = {i: [i] for i in range(m)}
-    active = list(range(m))
-    heights = []
-    while len(active) > 1:
-        sub = D[np.ix_(active, active)]
-        k = int(np.argmin(sub))
-        i, j = divmod(k, len(active))
-        d = sub[i, j]
-        if not np.isfinite(d) or d > cut:
-            break
-        a, b = active[i], active[j]
-        na, nb = len(members[a]), len(members[b])
-        newrow = (D[a] * na + D[b] * nb) / (na + nb)
-        D[a, :] = newrow
-        D[:, a] = newrow
-        D[a, a] = np.inf
-        D[b, :] = np.inf
-        D[:, b] = np.inf
-        members[a] += members.pop(b)
-        active.remove(b)
-        heights.append(float(d))
-    labels = np.empty(m, dtype=int)
-    for c, a in enumerate(active):
-        labels[members[a]] = c
-    return labels, heights
 
 
 # ----------------------------------------------------------------------------------------------------------------------

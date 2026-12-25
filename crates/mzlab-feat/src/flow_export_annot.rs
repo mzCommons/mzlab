@@ -105,6 +105,22 @@ struct Row {
 struct Decision {
     level: String,
     why: String,
+    /// The InChIKey of the name and the regulatory lists that have it (`annot.regulatory`), empty without them.
+    entry: String,
+    listed: String,
+}
+
+/// The lists of the `regulatory` field of a row, each once.
+fn lists_of(row: &Value) -> String {
+    let all = row.get("regulatory").map_or(&[][..], Value::arr);
+    let mut out: Vec<String> = Vec::new();
+    for list in all.iter().filter_map(|m| m.get("membership")) {
+        let id = text(list, "list");
+        if !out.contains(&id) {
+            out.push(id);
+        }
+    }
+    out.join("|")
 }
 
 fn text(v: &Value, k: &str) -> String {
@@ -162,6 +178,8 @@ fn read_annot(file: Option<Named>, n: usize, rows: &mut Vec<Row>) -> Result<Vec<
         out[k - 1] = Some(Decision {
             level: text(r, "level"),
             why: text(r, "why"),
+            entry: text(r, "entry"),
+            listed: lists_of(r),
         });
         if let Some(s) = r.get("standard") {
             let gate = |g: &str| {
@@ -392,6 +410,15 @@ pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
     read_candidates(inp.candidates, n, &mut rows)?;
     read_screen(inp.screen, n, &mut rows)?;
     read_formulas(inp.formulas, n, &mut rows)?;
+    // the lists go to the rows of the name they were looked up for, a suspect already has its own
+    for r in rows.iter_mut().filter(|r| r.feature > 0 && r.method < 3) {
+        if let Some(d) = &decisions[r.feature - 1]
+            && !d.entry.is_empty()
+            && d.entry.eq_ignore_ascii_case(&r.inchikey)
+        {
+            r.listed_in.clone_from(&d.listed);
+        }
+    }
     // stable sort: feature, method, then the score; rank counts inside (feature, method)
     // sortc::by needs Copy data: sort the indices, then walk the rows in that order
     let key = |r: &Row| (r.feature.wrapping_sub(1), r.method);

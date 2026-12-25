@@ -1,5 +1,5 @@
 """/api/scanbin: the same scans as /api/spectra, as a binary block (header length + JSON header + float64 m/z and float32 intensities)."""
-import json, shutil, struct, sys
+import json, struct, sys
 from pathlib import Path
 import numpy as np
 import pytest

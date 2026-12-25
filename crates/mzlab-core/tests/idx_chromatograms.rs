@@ -115,7 +115,7 @@ fn an_index_of_an_older_version_or_without_the_list_is_refused_not_scanned() {
     );
     // a newer one is still `error.newerFormat`
     assert_eq!(
-        open(damaged(&idx, Some(6), None)),
+        open(damaged(&idx, Some(7), None)),
         Some("error.newerFormat")
     );
 }

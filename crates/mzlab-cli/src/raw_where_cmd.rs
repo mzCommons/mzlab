@@ -11,7 +11,9 @@ use mzlab_core::rawms2::Ask;
 use mzlab_core::routes::Query;
 
 use crate::extract::{self, jstr, Parsed};
-use crate::raw_cmd::{choice, error_entry, missing, prov_file, provenance, whole_run};
+use crate::raw_cmd::{
+    choice, error_entry, missing, partial_warnings, prov_file, provenance, whole_run,
+};
 use crate::raw_plan::plan_of;
 use crate::raw_xic_ask::enc;
 use crate::raw_xic_cmd::entry_json;
@@ -91,12 +93,14 @@ struct Answer {
     row: String,
     found: bool,
     prov: String,
+    warnings: Vec<String>,
     choices: Vec<String>,
     note: String,
 }
 
 fn one(f: &Path, sample: Option<u32>, a: &WhereAsk) -> Result<Answer> {
     extract::with_tmp("raw", |tmp| {
+        let seen = crate::partial_read::count();
         let mut s = extract::open_sample(f, sample, tmp)?;
         s.routes.pol = a.pol;
         let out = s.routes.raw_ms2(&a.ask)?;
@@ -159,6 +163,8 @@ fn one(f: &Path, sample: Option<u32>, a: &WhereAsk) -> Result<Answer> {
             &part("noise"),
             "the signal is above 3 x the median of the non-zero points of the trace at or under half of its top",
         ));
+        let mut warnings = Vec::new();
+        partial_warnings(seen, &s.name, s.sample, &mut warnings);
         Ok(Answer {
             entry,
             row: format!(
@@ -168,6 +174,7 @@ fn one(f: &Path, sample: Option<u32>, a: &WhereAsk) -> Result<Answer> {
             ),
             found,
             prov: prov_file(&s.name, &sha, size, s.sample),
+            warnings,
             choices,
             note: s.note,
         })
@@ -197,7 +204,8 @@ pub fn where_run(args: Vec<String>) -> Outcome {
     if p.flag("--dry-run") {
         return plan_of(&p, &a.files, "raw where", &params);
     }
-    let (mut entries, mut rows, mut provs, mut choices, mut notes) = (
+    let (mut entries, mut rows, mut provs, mut warnings, mut choices, mut notes) = (
+        Vec::new(),
         Vec::new(),
         Vec::new(),
         Vec::new(),
@@ -216,6 +224,7 @@ pub fn where_run(args: Vec<String>) -> Outcome {
                 entries.push(r.entry);
                 rows.push(r.row);
                 provs.push(r.prov);
+                warnings.extend(r.warnings);
                 choices.extend(r.choices);
                 notes += &r.note;
             }
@@ -227,11 +236,12 @@ pub fn where_run(args: Vec<String>) -> Outcome {
         }
     }
     let text = format!(
-        "{{\"schema\":\"raw-where/1\",\"query\":{params},\"files\":[{}],\"summary\":{{\"n_files\":{},\"n_found\":{n_found},\"found_anywhere\":{}}},\"rows\":[{}],\"warnings\":[],{}}}\n",
+        "{{\"schema\":\"raw-where/1\",\"query\":{params},\"files\":[{}],\"summary\":{{\"n_files\":{},\"n_found\":{n_found},\"found_anywhere\":{}}},\"rows\":[{}],\"warnings\":[{}],{}}}\n",
         entries.join(","),
         a.files.len(),
         n_found > 0,
         rows.join(","),
+        warnings.join(","),
         provenance(&command, &provs, &params, &choices)
     );
     let mut o = crate::emit(text, &p.out());

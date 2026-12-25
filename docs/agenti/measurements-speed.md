@@ -2,7 +2,7 @@
 
 One row per speed change (readers, Flow, engine), in the order they were made. Rule of 22/10: even gains of a few percent count (a new dependency from ≥ 3 % on its target). A gain counts only if it exceeds the measured noise (`noise` of the bench, `thermo-speed.md`); before and after with the same bench binary, the same machine, the fastest run (`best`) over ≥ 15 runs and the 40-character SHA of `main` for the "before" measurement.
 
-Targeted extraction over many files (per-call CLI route against one pass per file, baseline, roadmap SP1-SP16): `docs/studies/SPEED_STUDY.md` (`tools/bench/speed_study.py`).
+Targeted extraction over many files (per-call CLI route against one pass per file, baseline, roadmap SP1-SP16): study: targeted extraction over hundreds of files (private), run by `tools/bench/speed_study.py`.
 
 Abandoned or postponed routes (without gain) are in `optimizations-tried.md`: read it (and `measurements-one-pass.md`) before optimizing.
 

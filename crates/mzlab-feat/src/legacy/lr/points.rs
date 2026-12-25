@@ -7,6 +7,7 @@
 //! `checks` are the one-ion noise floor (R1, `floorchk`), evidence only.
 
 use mzlab_core::json::{round, Out};
+use mzlab_core::smallint::rounded_or;
 
 use super::super::series::FileIn;
 use super::rows::is_treated;
@@ -121,7 +122,7 @@ pub fn json(o: &mut Out, d: &LrDig, e: &Entry) {
             .raw(",\"time\":")
             .opt(f.time)
             .raw(",\"area\":")
-            .opt(t.area[c].is_finite().then(|| round(t.area[c], 1)))
+            .opt(t.area[c].is_finite().then(|| rounded_or(t.area[c], 1)))
             .raw(",\"snr\":")
             .opt(peakchk::snr(t, &d.checks, r, k).map(|x| round(x, 1)))
             .raw(",\"sn_floor\":")

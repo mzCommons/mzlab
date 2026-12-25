@@ -111,7 +111,6 @@ def main(b, srv):
     libs = [package("mzlab-pos", 1), package("mzlab-neg", -1), package("extra-pos", 1, "experimental"), package("pred-pos", 1, "predicted"), package("mzlab-ei", 1, "ei"), package("mzlab-gnps-pos", 1)]
     describe(libs)
     (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": libs, "external": []}), encoding="utf-8")
-    size = {x["id"]: x["size"] for x in libs}
 
     def offered():
         fresh(); pg.evaluate("T.add", ["own.msp", msp("own", 1)]); open_choice()

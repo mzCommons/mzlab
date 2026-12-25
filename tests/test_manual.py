@@ -1,6 +1,5 @@
 """The user documentation (docs/manual/, tools/build_manual.py): it builds with no problem, every page is reachable from the sidebar,
 the pages carry no inline script and no word the public documentation never uses, and the site links to it."""
-import json
 import re
 import sys
 import warnings

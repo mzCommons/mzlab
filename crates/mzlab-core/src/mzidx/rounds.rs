@@ -49,7 +49,8 @@ fn job(
         }
         let at = j.len();
         j.resize(at + bits(n_scans), 0);
-        for &i in &s.ids {
+        // a section that shares its peaks (`share`) has none of its own: no scan for it
+        for &i in s.ids.iter().filter(|_| s.table.is_none()) {
             if let Some(b) = j.get_mut(at + i / 8) {
                 *b |= 1 << (i % 8);
             }
@@ -332,10 +333,14 @@ impl<T: Num> Lent for Sec<T> {
             .step_by(size(super::BLOCK));
         self.fence.extend(starts.map(T::of_le));
         let cells = mz.chunks_exact(T::SIZE).zip(it.chunks_exact(T::SIZE));
+        let scan = |q: &[u8]| q.try_into().map_or(0, u32::from_le_bytes);
+        for s in &mut self.shared {
+            let peaks = mz.chunks_exact(T::SIZE).zip(pos.chunks_exact(4));
+            s.see(at, peaks.map(|(m, q)| (T::of_le(m), scan(q))));
+        }
         for ((m, i), q) in cells.zip(pos.chunks_exact(4)) {
-            let pos = q.try_into().map_or(0, u32::from_le_bytes);
             self.totals
-                .add(pos as usize, T::of_le(m).to64(), T::of_le(i).to64());
+                .add(scan(q) as usize, T::of_le(m).to64(), T::of_le(i).to64());
         }
         self.done += n as u64;
         Ok(())

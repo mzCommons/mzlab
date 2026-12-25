@@ -213,6 +213,9 @@ fn plain_precursor_into(s: &mut String, p: Option<f64>, extra: &SpectrumExtra) {
         }
         s.push_str("<selectedIonList count=\"1\"><selectedIon>");
         mz_cv_into(s, "MS:1000744", "selected ion m/z", p);
+        if let Some(z) = extra.charge {
+            cv_into(s, "MS:1000041", "charge state", z);
+        }
         s.push_str("</selectedIon></selectedIonList>");
     }
     s.push_str("<activation>");

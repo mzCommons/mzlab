@@ -16,4 +16,14 @@ const cell = F.groupHooks().extraCols[0];
 assert.strictEqual(cell.text({ grp: null }), "");
 assert.strictEqual(cell.text({ grp: 3, ghead: false }), "↳ G3");
 assert.ok(cell.sort({ grp: 2, ghead: true }) < cell.sort({ grp: 2, ghead: false }) && cell.sort({ grp: 2, ghead: false }) < cell.sort({ grp: 3, ghead: true }));
+// the formula groups of tptab/1: only groups of two or more rows, each with the times of the table; none without them
+assert.strictEqual(F.formulaGroups(null), null);
+assert.strictEqual(F.formulaGroups({ times: [0, 30], formula_groups: [{ id: 1, formula: "C8H10N4O4", rows: [5] }] }), null);
+const fg = F.formulaGroups({ times: [0, 30], rows: [{ id: 7, series: [0, 4e5] }, { id: 9, series: [0, 5e5] }, { id: 5, series: [0, 1] }], formula_groups: [{ id: 1, formula: "C8H10N4O4", rows: [5] }, { id: 2, formula: "C7H8N4O2", rows: [7, 9], rt: [3.1, 4.8] }] });
+assert.strictEqual(fg.length, 1);
+assert.deepStrictEqual([fg[0].id, fg[0].rows, fg[0].times, fg[0].series], [2, [7, 9], [0, 30], [0, 9e5]]);
+const fcell = F.formulaHooks().extraCols[0];
+assert.strictEqual(fcell.text({ fgrp: null }), "");
+assert.strictEqual(fcell.text({ fgrp: 2, fhead: false }), "↳ F2");
+assert.ok(fcell.sort({ fgrp: 2, fhead: true }) < fcell.sort({ fgrp: 2, fhead: false }) && fcell.sort({ fgrp: 2, fhead: false }) < fcell.sort({ fgrp: 3, fhead: true }));
 console.log("ok");

@@ -243,12 +243,12 @@ struct Answer {
     choices: Vec<String>,
 }
 
-fn partial_warnings(
+/// The reads of this thread after the first `seen` that left something out, as warnings of the answer (`partial_read::finish` says them on stderr).
+pub(crate) fn partial_warnings(
     seen: usize,
     file: &str,
     sample: Option<u32>,
     warnings: &mut Vec<String>,
-    note: &mut String,
 ) {
     // Keep the engine sample unchanged. A cached index can report the same loss as a fresh read.
     for lost in crate::partial_read::since(seen) {
@@ -260,9 +260,6 @@ fn partial_warnings(
             lost.declared,
             lost.read
         ));
-        if !lost.printed {
-            *note += &format!("warning: {}\n", lost.message);
-        }
     }
 }
 
@@ -327,8 +324,8 @@ fn one(f: &Path, sample: Option<u32>, a: &Ask) -> Result<(Answer, String)> {
             ));
         }
         let prov = prov_file(&s.name, &sha, size, s.sample);
-        let mut note = s.note.clone() + &offset_note(&s.name, &members, a.offset);
-        partial_warnings(seen, &s.name, s.sample, &mut warnings, &mut note);
+        let note = s.note.clone() + &offset_note(&s.name, &members, a.offset);
+        partial_warnings(seen, &s.name, s.sample, &mut warnings);
         Ok((
             Answer {
                 entry: o.0,

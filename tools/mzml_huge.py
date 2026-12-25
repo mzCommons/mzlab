@@ -10,7 +10,6 @@ variants encoded once, only the header (scan number, RT, precursor) changes. Ind
 import argparse
 import base64
 import hashlib
-import struct
 import sys
 import zlib
 from pathlib import Path
