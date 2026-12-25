@@ -854,6 +854,7 @@
   },
   "MANINT-CHANNELS": {
     "branch": "claude/manint-channels",
+    "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
     "created": 1798212078,
     "expires": 1798219278,
     "lease": 7200,
