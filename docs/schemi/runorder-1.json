@@ -32,7 +32,8 @@
      "last": {"type": ["integer", "null"]},
      "qc_gap_max": {"type": ["integer", "null"], "description": "null with fewer than two QC files in the batch"},
      "blanks": {"type": "array", "items": {"type": "string"}},
-     "std_levels": {"type": "array", "items": {"type": "number"}}
+     "std_levels": {"type": "array", "items": {"type": "number"}},
+     "std_unit": {"type": "string", "description": "the unit std_levels are converted to; only when the standards of the batch have several units"}
     }
    }
   },
