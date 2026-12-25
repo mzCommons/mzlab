@@ -6,7 +6,7 @@ Run from the repo root: python3 tests_e2e/e2e_untarget.py"""
 import os, random, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import open_mzfinder, ROOT
+from lib import open_mzfinder, one_load, ROOT
 from lib_copie import copy_site_file, list_scripts
 
 from lib import free_port; PORT = free_port()
@@ -44,7 +44,7 @@ try:
         pg.on("response", lambda r: errs.append(("http%d" % r.status, r.url)) if r.status >= 400 and "logo.svg" not in r.url and "/contaminanti/chiavi.json" not in r.url and "/vendor/" not in r.url else None)
         def boot():
             pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');}catch(_){}")      # Tabui exists only in the administrator mode
-            pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.LIB !== undefined && LIB.engine !== undefined", timeout=60000)
+            one_load(pg); pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.LIB !== undefined && LIB.engine !== undefined", timeout=60000)
             open_mzfinder(pg)
         step("mzFinder is on and the feature-table button exists", boot)
         def lib():

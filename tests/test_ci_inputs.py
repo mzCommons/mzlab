@@ -103,7 +103,7 @@ def test_an_empty_diff_and_a_git_failure_are_handled(capsys):
     assert "rust=true" in capsys.readouterr().out  # an unknown commit runs every Rust job
     assert ci.main(["site", "nope", "nope"]) == 0
     assert "run=true" in capsys.readouterr().out
-    for kind, line in (("jobs", "feat=true\ndet=true"), ("shim", "shim=true")):
+    for kind, line in (("jobs", "feat=true"), ("shim", "shim=true")):
         assert ci.main([kind, "nope", "nope"]) == 0 and line in capsys.readouterr().out
     assert ci.main(["bogus"]) == 2
 
@@ -182,15 +182,15 @@ def test_no_crate_depends_on_the_desktop_app():
         assert not ci.DESKTOP_NATIVE.match(f), f
 
 
-def test_feat_follows_the_crates_of_its_job_and_det_runs_on_main_only():
+def test_feat_follows_the_crates_of_its_job():
     def flags(f):
         return ci.job_flags([f], True)
     for f in ("crates/mzlab-desktop/src/main.rs", "crates/mzlab-wasm/src/lib.rs", "crates/mzlab-cli/src/main.rs", "tools/controlla_rust.py"):
-        assert flags(f) == {"feat": "false", "det": "false"}, f
+        assert flags(f) == {"feat": "false"}, f
     for f in ("crates/mzlab-feat/src/lib.rs", "crates/mzlab-core/src/lib.rs", "tests/golden/feat/cinetica_v1.json", "Cargo.lock", "rust-toolchain.toml", "vendor/x/lib.rs",
               ".github/workflows/rust.yml", "tools/ci_inputs.py", "tools/ci_binari_test.py"):
-        assert flags(f) == {"feat": "true", "det": "false"}, f   # rust-det: never on a pull request
-    assert ci.job_flags(["crates/mzlab-desktop/src/main.rs"], False) == {"feat": "true", "det": "true"}  # main runs both
+        assert flags(f) == {"feat": "true"}, f
+    assert ci.job_flags(["crates/mzlab-desktop/src/main.rs"], False) == {"feat": "true"}  # main always runs it
 
 
 def test_the_native_sources_of_the_app_run_the_site_checks_on_main_only():
@@ -239,8 +239,8 @@ def test_the_shim_runs_on_a_pull_request_for_the_app_and_the_scripts_its_tests_r
 
 def test_rust_ok_accepts_a_skipped_job_only_when_its_flag_is_false():
     rs = (WORKFLOWS / "rust.yml").read_text(encoding="utf-8")
-    assert 'python3 tools/ci_inputs.py jobs "$BASE" "$GITHUB_SHA"' in rs and 'echo "feat=true" >> "$GITHUB_OUTPUT"; echo "det=true" >> "$GITHUB_OUTPUT"' in rs
-    assert "if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.feat == 'true'" in rs and "if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.det == 'true'" in rs
-    for flag, job in (("FEAT", "rust"), ("DET", "rust-det")):
+    assert 'python3 tools/ci_inputs.py jobs "$BASE" "$GITHUB_SHA"' in rs and 'echo "feat=true" >> "$GITHUB_OUTPUT"' in rs
+    assert "if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.feat == 'true'" in rs
+    for flag, job in (("FEAT", "rust"), ("WASM", "rust-wasm")):
         assert f'if [ "${flag}_DIFF" = "true" ]; then [ "${flag}" = "success" ] || exit 1; else [ "${flag}" = "skipped" ] || exit 1; fi' in rs
         assert f"{flag}: ${{{{ needs.{job}.result }}}}" in rs

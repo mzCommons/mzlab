@@ -307,6 +307,7 @@ async function lrIndexOwn(m) {
     await ARCH.remove("idx", part);
     let key = ""; try { key = JSON.parse(res.text).error_key || ""; } catch (_) { /* not JSON */ }
     const own = /^error\.quota/.test(key) && await sul.again(m.name); if (own) { lrFile.set(m.name, own); return { ...await lrIndexOwn(m), files: [[m.name, own]] }; }      // the copy left no room for the index: read in place
+    if (/^error\.quota/.test(key) && await nativo.lean(m.name, res.text)) return lrIndexOwn(m);      // read again without its profile scans
     nativo.early.drop(m.name); if (key) throw res.text; throw JSON.stringify({ error_key: res.reason === "crash" ? "err.engine.indexCrash" : "err.engine.indexWhy", params: { detail: String(res.text || res.reason).slice(0, 200) } });
   }
   await ARCH.promote("idx", part, m.name + ".mzidx"); const done = await lrIndexOpened(m, { ...res.stats, told: res.told }, t0); unread?.(true); return done;

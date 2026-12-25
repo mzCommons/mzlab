@@ -11,11 +11,7 @@ const ASSE = (() => {
   /** @param {{ ctrlKey?: boolean, metaKey?: boolean, shiftKey?: boolean } | null | undefined} e @param {boolean} [pan] a pan (Shift + drag) needs Ctrl/Cmd on top */
   const held = (e, pan) => !!(e && (pan ? e.ctrlKey || e.metaKey : e.shiftKey));
   /** @param {string} m */
-  const say = m => {
-    let a = document.getElementById("sb-live");
-    if (!a) { a = document.createElement("div"); a.id = "sb-live"; a.setAttribute("role", "status"); a.setAttribute("aria-live", "polite"); a.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"; document.body.appendChild(a); }
-    a.textContent = ""; setTimeout(() => { /** @type {HTMLElement} */ (a).textContent = m; }, 30);
-  };
+  const say = m => { if (window.BARRA) BARRA.announce(m); };
   /** The state of one gesture: the axis chosen so far. @param {boolean} [pan] */
   const gest = pan => ({ pan: !!pan, ax: /** @type {"x" | "y" | null} */ (null) });
   /** Constrains a movement (dx, dy in px since the start of the gesture or since the last step): returns what the gesture may use.

@@ -4,7 +4,7 @@ use super::{f32_at, find, round, GPoint, Lc, Pda, Src};
 use crate::ole::Ole;
 use crate::xmltree::{self, El};
 
-fn num(x: &str) -> Option<f64> {
+pub(super) fn num(x: &str) -> Option<f64> {
     x.trim().parse().ok()
 }
 
@@ -153,10 +153,10 @@ fn binary_pump_steps(ole: &Ole, base: &str) -> Option<Lc> {
     })
 }
 
-/// LC method (pump gradient, flow, PDA, oven) from `DeviceMethod1/VendorAppMethod` (Shimadzu or Waters Acquity XML) or binary `LCPumpStep`.
+/// LC method (pump gradient, flow, PDA, oven) from `DeviceMethod1/VendorAppMethod` (Shimadzu or Waters Acquity XML), Analyst's own Shimadzu driver, or binary `LCPumpStep`.
 pub(super) fn lc(ole: &Ole, base: &str) -> Option<Lc> {
     let Some(raw) = ole.read(&format!("{base}DeviceMethod1/VendorAppMethod")) else {
-        return binary_pump_steps(ole, base);
+        return super::shimadzu_driver::read(ole, base).or_else(|| binary_pump_steps(ole, base));
     };
     let a = find(&raw, 0, raw.len(), b"<SCIEX_ANALYST_ACQUISITION_METHOD")?;
     let end = b"</SCIEX_ANALYST_ACQUISITION_METHOD>";
@@ -167,7 +167,7 @@ pub(super) fn lc(ole: &Ole, base: &str) -> Option<Lc> {
 }
 
 /// The pump program of a Shimadzu Time Program: the point at 0 min from the Pumps category, then one point per B.Conc / T.Flow event (events at the same time merge), and the Stop event.
-fn pump_program(
+pub(super) fn pump_program(
     events: Vec<(f64, String, Option<f64>)>,
     flow0: Option<f64>,
     b0: Option<f64>,

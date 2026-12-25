@@ -6,9 +6,9 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW, G = /** @type {any} */ (window);
+  const { fixed: fx } = F;
   const MAX_ROWS = 500, BASE = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/" : "mzlab://localhost/";
   const T = (/** @type {string} */ k, /** @type {any} */ p) => { const I = G.I18N; return I ? I.t(k, p) : k; };
-  const fx = (/** @type {any} */ n, /** @type {number} */ d) => (n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? "" : Number(n).toFixed(d));
   const enc = (/** @type {string} */ s) => new TextEncoder().encode(s);
   const base = (/** @type {any} */ inst) => String(inst.step).split("@")[0];
   /** an error of a .wasm or of the app ({error_key, params} as text) as {key, params} @param {any} e */

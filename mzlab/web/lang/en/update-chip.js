@@ -1,5 +1,6 @@
 I18N.add("en", {
   "selfupdate.chip": "New version available",
+  "selfupdate.news": "What's new",
   "selfupdate.chip.aria": "New version available: open the update box",
   "selfupdate.ready.close": "Version {version} is ready: it installs when you close mzLab, or now.",
   "selfupdate.hint.password": "Your computer will ask for your password.",
@@ -17,6 +18,7 @@ I18N.add("en", {
   "quit.jobs.text": "Still running: {what}. Quit now and lose the work in progress?",
   "quit.jobs.keep": "Keep working",
   "quit.jobs.quit": "Quit",
+  "view.back": "The window stopped working and was loaded again. A drawing that was not saved may be lost.",
   "win.group": "Window",
   "win.min": "Minimize",
   "win.max": "Maximize",

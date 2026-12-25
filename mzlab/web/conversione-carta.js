@@ -24,7 +24,7 @@ function group(/** @type {HTMLElement} */ box, /** @type {number[]} */ sizes, /*
   const idxMean = () => nIdx ? [...indexed.values()].reduce((a, b) => a + b, 0) / (100 * nIdx) : 0;
   const show = () => {
     const now = Date.now(), elapsed = convElapsed(now - t0), conv = stage === "indexing" ? 100 : convTotalPercent(sizes, Math.max(0, cur), convFraction(last));
-    const known = last && (last.copied != null || last.scansTotal); let pc = (conv == null || !known && cur <= 0) && stage === "converting" ? null : Math.min(100, Math.floor(CONV_W * (conv || 0) + (1 - CONV_W) * 100 * idxMean()));
+    const known = last && (last.copied != null || last.scansTotal || last.pc != null); let pc = (conv == null || !known && cur <= 0) && stage === "converting" ? null : Math.min(100, Math.floor(CONV_W * (conv || 0) + (1 - CONV_W) * 100 * idxMean()));
     // forward only and never 100 % before `end()`: the same rules as PROGRESSO
     if (pc != null) { maxPc = Math.max(maxPc, Math.min(99, pc)); pc = maxPc; }
     const lab = T(stage === "indexing" ? "conv.phase.indexing" : "conv.phase.converting");
@@ -34,6 +34,7 @@ function group(/** @type {HTMLElement} */ box, /** @type {number[]} */ sizes, /*
     // one count and one clock for the whole loading: the same line as the group over the table
     if (stage === "indexing") d = CONVROWS.rows.length ? T("conv.detail.elapsed", { elapsed }) : T("conv.detail.indexed", { done: [...indexed.values()].filter(v => v >= 100).length, total: nIdx, elapsed });
     else if (last && last.copied != null) d = T("conv.detail.handover", { done: convMB(last.copied), total: convMB(last.size), elapsed });
+    else if (last && last.pc != null) d = [last.pc + "%", T("conv.detail.elapsed", { elapsed })].join(" · ");      // the writing of an mzPeak: a percent alone
     else if (last && last.scansTotal) {
       const w = String(Math.round(last.scansTotal)).length, fp = convPercent(last);
       const parts = [convPad(fp, 3) + "%", ...(last.several ? [] : [T("conv.detail.scans", { done: convPad(I18N.fix(last.scans, 0), w + Math.floor((w - 1) / 3)), total: I18N.fix(last.scansTotal, 0) })]),
@@ -59,7 +60,7 @@ function group(/** @type {HTMLElement} */ box, /** @type {number[]} */ sizes, /*
       ctl.signal.addEventListener("abort", () => c.abort()); stops.set(name, c);
       return {
         signal: c.signal,
-        update(/** @type {Bag} */ p) { touch([p.scans, p.read, p.written, p.copied].join(",")); last = p; show(); },
+        update(/** @type {Bag} */ p) { touch([p.scans, p.read, p.written, p.copied, p.pc].join(",")); last = p; show(); },
         // replaces "File i of n: name" (conversions running together: "Samples converted: 3 of 23")
         title(/** @type {string} */ text) { q("file").textContent = text; },
         done() { off(); doneFrac = (cur + 1) / n; },

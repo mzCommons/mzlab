@@ -4,8 +4,7 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
-  const txt = (/** @type {any} */ v) => v === null || v === undefined ? "" : String(v);
-  const fx = (/** @type {any} */ n, d = 4) => n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? "" : String(Math.round(Number(n) * 10 ** d) / 10 ** d);
+  const { rounded: fx, plain: txt } = F;
   const STATUS = ["Product", "Control", "In-source fragment", "Formed, not explained", "Parent"], KIN = ["None", "Doubtful", "Possible", "Probable", "Certain"];
   /** the bits of the «via» byte: rule 1, cleavage 2, imported 4, MS2 8, network 16 */
   const VIA = /** @type {[number, string][]} */ ([[1, "rule"], [2, "cleavage"], [4, "imported"], [8, "MS2"], [16, "network"]]);

@@ -448,6 +448,13 @@ const polMixed = () => new Set(shown().map((/** @type {FileAperto} */ f) => f.po
 // the legend shows the sign only when positive and negative files are drawn together
 const legPol = (/** @type {FileAperto | null | undefined} */ f) => polMixed() && f ? " " + polSign(f, shown()) : "";
 /** @param {FileAperto[]} [fs] */ const defAdduct = fs => { const l = fs || (shown().length ? shown() : E.files.filter((/** @type {FileAperto} */ f) => f.vis)); return l.some((/** @type {FileAperto} */ f) => f.polarity === "negative") && !l.some((/** @type {FileAperto} */ f) => f.polarity === "positive") ? "[M-H]-" : "[M+H]+"; };
+/** The ion typed in a field: an m/z as it is, a formula with the default adduct of `fs` ([M-H]- when they are all negative). @param {unknown} text @param {FileAperto[]} fs */
+const typedIon = async (text, fs) => {
+  const s = String(text || "").trim().replace(",", ".");
+  if (/^\d+(\.\d+)?$/.test(s)) return { mz: parseFloat(s), formula: null };
+  const j = await getFormula(s, defAdduct(fs));
+  return { mz: window.HR && typeof BANCO !== "undefined" && BANCO.on() ? j.mz5 : j.mz, formula: j.formula };
+};
 const getMrm = (/** @type {string | number} */ k) => memo(`m${k}`, () => J(`api/mrm?k=${k}`).then(j => SIMUI.numbered(j.files[0].transitions)));
 
 // a method (.dam) of another experiment type than the open files (MRM against Full Scan...): a visible notice above the panels, not a toast
@@ -484,7 +491,7 @@ async function bootSession0() {
   const j = await J("api/session"); if (!window.INF && j.session) await TIPOF.infusione(j.session);      // an infusion file brings its tools before any cell reads INF
   S.sess = j.session;
   if (typeof AVVIO !== "undefined" && AVVIO.segnaSessione) AVVIO.segnaSessione(!!j.session);
-  if (!j.session) { E.files = E.files.filter((/** @type {FileAperto} */ f) => f._pre); E.ugBy = E.ugOrder = E.ugNone = undefined; E.key = ""; E.pending = []; E._seq = false; E._mem = null; E.progTok = null; if (j.ended) await nbEnsure();
+  if (!j.session) { E.files = E.files.filter((/** @type {FileAperto} */ f) => f._pre); E.ugBy = E.ugOrder = E.ugNone = undefined; E.key = ""; E.pending = []; E._seq = false; E._mem = null; if (j.ended) await nbEnsure();
     if (NB.ui?.files?.some((/** @type {Bag} */ f) => f.gone)) { NB.ui = { ...NB.ui, files: NB.ui.files.filter((/** @type {Bag} */ f) => !f.gone) }; nbSave(); }      // freed: a file of the same name that is added now is another one (lr-sessione.js endRemovals)
     return; }
   const key = JSON.stringify(j.session.map((/** @type {Bag} */ s) => s.file));
@@ -638,7 +645,7 @@ function goToFileTab(/** @type {FileAperto} */ f, stay = false) {
 }
 const flCompact = () => !!(/** @type {any} */ (window).matchMedia && matchMedia("(pointer:coarse), (max-width:1100px)").matches);
 function flGrpGet() { return lsObj(NOMI.KEY("flgrp")); }
-function flGrpSet(/** @type {Bag} */ m) { E._flgrp = m; try { localStorage.setItem(NOMI.KEY("flgrp"), JSON.stringify(m)); } catch (_) { /* no storage */ } }
+function flGrpSet(/** @type {Bag} */ m) { try { localStorage.setItem(NOMI.KEY("flgrp"), JSON.stringify(m)); } catch (_) { /* no storage */ } }
 // the rows of the list: a click selects the file (the active one), a double click on the name shows only that file (rename: right click), on the colour square it opens the colour picker (called by renderFileList)
 function bindFileRows() {
   bindListaFile();
