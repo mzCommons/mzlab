@@ -1,8 +1,8 @@
-//! The page read from `web.pack` when the program was compiled without one (macOS, `tauri.macos.conf.json`): `web_file.rs` behind the `Assets` of Tauri.
+//! The page of the window: `web.pack` (`web_file.rs`) behind the `Assets` of Tauri, which has no page of its own (`frontendDist` is null).
 
 use std::borrow::Cow;
 
-use mzlab_desktop::web_file::{self, WebFile};
+use mzlab_desktop::web_file::WebFile;
 use tauri::utils::assets::{AssetKey, AssetsIter, CspHash};
 use tauri::{Assets, Context, Runtime};
 
@@ -27,15 +27,23 @@ impl<R: Runtime> Assets<R> for Page {
     }
 }
 
+/// The file of the bundle: the two programs of a Mac app share it.
+#[cfg(target_os = "macos")]
+fn page() -> std::io::Result<WebFile> {
+    let exe = std::env::current_exe()?.canonicalize()?;
+    WebFile::open(&mzlab_desktop::web_file::beside(&exe).unwrap_or_default())
+}
+
+/// Compiled in: the program is one file (portable zip, Microsoft Store). `build.rs` puts it there; empty when `prepare.py` was not run.
+#[cfg(not(target_os = "macos"))]
+fn page() -> std::io::Result<WebFile> {
+    static PACK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/web.pack"));
+    WebFile::read(Box::new(PACK))
+}
+
 /// Without a page there is no window to show: the program says why and ends (exit 1).
 pub fn attach<R: Runtime>(ctx: &mut Context<R>) {
-    if ctx.assets().iter().next().is_some() {
-        return;
-    }
-    let page = std::env::current_exe()
-        .and_then(|e| e.canonicalize())
-        .and_then(|e| WebFile::open(&web_file::beside(&e).unwrap_or_default()));
-    match page {
+    match page() {
         Ok(p) => drop(ctx.set_assets(Box::new(Page(p)))),
         Err(e) => {
             eprintln!("mzLab: the page of the app cannot be read ({e}). Install mzLab again.");

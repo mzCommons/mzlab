@@ -63,6 +63,8 @@ I18N.add("en", {
   "load.backwork": "Back to work!",
   "load.demo.title": "Load example files",
   "load.demo.button": "Try example files",
+  "load.demo.story": "Follow the story",
+  "load.demo.story.tip": "A guided tour through these files, from the parent to its products",
   "load.demo.full.desc": "5 full scan files: 0, 5, 10, 15 and 30 minutes of irradiation. The parent peak falls, three products rise and fall.",
   "load.demo.full.info": "About the Full Scan example",
   "load.demo.full.size": "5 files · 28 MB",

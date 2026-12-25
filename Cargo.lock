@@ -2551,9 +2551,11 @@ name = "mzlab-desktop"
 version = "1.3.0"
 dependencies = [
  "base64 0.23.1",
+ "brotli-decompressor",
  "flate2",
  "libc",
  "libm",
+ "memchr",
  "memmap2",
  "minisign-verify",
  "mzlab-chem",
@@ -2569,7 +2571,6 @@ dependencies = [
  "objc2-app-kit",
  "objc2-foundation",
  "rayon",
- "ruzstd",
  "serde",
  "serde_json",
  "sha2 0.11.3",

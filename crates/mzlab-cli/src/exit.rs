@@ -140,6 +140,7 @@ const INTEGRITY_PREFIXES: &[&str] = &[
 ];
 const DATA_KEYS: &[&str] = &[
     "error.tpNoBlock",
+    "err.tree.noPath",
     "err.pda.none",
     "err.mobility.none",
     "err.tablems2.none",

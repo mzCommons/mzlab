@@ -102,7 +102,8 @@ pub fn cosine_from_pairs(a_it: &[f64], b_it: &[f64], pairs: &[(usize, usize)]) -
     let (na, nb): (f64, f64) = (a_it.iter().sum(), b_it.iter().sum());
     let dot: f64 = pairs.iter().map(|&(i, j)| (a_it[i] * b_it[j]).sqrt()).sum();
     if na > 0.0 && nb > 0.0 {
-        dot / (na * nb).sqrt()
+        // the sum of no pair is -0.0: a cosine of nothing is written 0
+        dot / (na * nb).sqrt() + 0.0
     } else {
         0.0
     }
