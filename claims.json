@@ -109,30 +109,5 @@
       "tools/verifica_needs.py"
     ],
     "seen": 1798164963
-  },
-  "TABLE-SERIES-MIX": {
-    "branch": "claude/table-series-mix",
-    "checkout": "d17ca1cb136241faa3d83527dfa88f27",
-    "created": 1798166466,
-    "expires": 1798195266,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-worker.js",
-      "crates/mzlab-cli/src/table_kinetics_cmd_tests.rs",
-      "crates/mzlab-feat-table-wasm/examples/table.rs",
-      "crates/mzlab-feat-table-wasm/src/lib.rs",
-      "crates/mzlab-ops/src/run/table/condition.rs",
-      "crates/mzlab-ops/src/run/table/core.rs",
-      "crates/mzlab-ops/src/run/table/feature.rs",
-      "crates/mzlab-ops/src/run/table/mod.rs",
-      "docs/agenti/mzfeat-table.md",
-      "docs/agenti/mzfeat-wasm.md",
-      "docs/agenti/mztab-export.md",
-      "tests/feat_table_node.js",
-      "tests/mztab_node.js",
-      "tests/test_feat_table_wasm.py"
-    ],
-    "seen": 1798166466
   }
 }
