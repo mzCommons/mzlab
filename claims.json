@@ -12,6 +12,21 @@
     ],
     "seen": 1798168016
   },
+  "MZML-NUMPRESS-SHORT-FIRST": {
+    "branch": "claude/numpress-short-first-179816732629727",
+    "created": 1798168175,
+    "expires": 1798196975,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/open/np_recognize.rs",
+      "crates/mzlab-lettori/src/open/np_recognize_tests.rs",
+      "mzlab/web/gz-flusso.js",
+      "mzlab/web/lettori-modulo.js",
+      "tests/test_caricamento_pagina.py"
+    ],
+    "seen": 1798168175
+  },
   "QUANT-STATE-INPUT": {
     "branch": "claude/quant-peak-states",
     "checkout": "6f6c39c22f7943eeb1254d6725e8de66",
