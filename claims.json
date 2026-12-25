@@ -1,1 +1,41 @@
-{}
+{
+  "APP-CARE": {
+    "branch": "claude/app-care",
+    "created": 1798190067,
+    "expires": 1798218867,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "DOWNLOAD.md",
+      "crates/mzlab-desktop/Cargo.toml",
+      "crates/mzlab-desktop/Info.plist",
+      "crates/mzlab-desktop/build.rs",
+      "crates/mzlab-desktop/icons/icon.icns",
+      "crates/mzlab-desktop/linux/io.github.freeesta.mzlab.metainfo.xml",
+      "crates/mzlab-desktop/linux/main.desktop",
+      "crates/mzlab-desktop/shim/desktop-shim.js",
+      "crates/mzlab-desktop/src/assoc.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/smoke_quit.rs",
+      "crates/mzlab-desktop/src/startup.rs",
+      "crates/mzlab-desktop/src/view_lost.rs",
+      "crates/mzlab-desktop/src/view_lost_app.rs",
+      "crates/mzlab-desktop/src/view_lost_tests.rs",
+      "crates/mzlab-desktop/src/webkit_features.rs",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "crates/mzlab-desktop/tests/assoc.rs",
+      "crates/mzlab-desktop/tests/e2e_quit.py",
+      "docs/agenti/rust-desktop.md",
+      "docs/users/usb.md",
+      "mzlab/web/lang/contesto/update-chip.json",
+      "mzlab/web/lang/en/update-chip.js",
+      "mzlab/web/view-back.js",
+      "tests/test_portable_zip_check.py",
+      "tools/portable_zip_check.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1798190067
+  }
+}
