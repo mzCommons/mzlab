@@ -9,6 +9,11 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ### Added
 - **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.
 - **Both polarities in Flow**: when a series has accurate-mass files in positive and in negative, the two tables are paired by neutral mass and retention time. A signal says that the other polarity shows it too, and the pairs are a CSV in Export (`flow batch` writes them in `pairs/`).
+- **Course and evidence in the results of Flow**: with a molecule and confirmed times, the table says for each signal whether it rises, falls or does both, and what supports each product (MS², retention time, kinetics) or speaks against it. Identify has two more boxes, for the rising and falling signals and for the values to check (`flow batch --set trd.min_fold=2 --set pls.width_max=30`).
+- **One m/z tolerance in Flow**: a single field for finding the signals, aligning them and filling the gaps. A value set for one step in Advanced stays.
+
+### Fixed
+- The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
 
 ## [1.3.0] - on hold, not published
 
