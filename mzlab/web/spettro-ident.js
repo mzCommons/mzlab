@@ -42,7 +42,7 @@ function paint(p) {
     tbs.insertBefore(b, tbs.querySelector('[data-a="more"]'));
   }
   const html = btn(p), t = tip(p);
-  if (b._h !== html) { b._h = html; b.innerHTML = html; }
+  if (b._h !== html) { b._h = html; b.innerHTML = html; if (typeof fitHdSoon === "function") fitHdSoon(p); }      // the name of the answer is wider than the icon: without a new fit it pushed the X out of the panel
   b.setAttribute("aria-disabled", String(!!reason(p)));
   if (b.title !== t) { b.title = t; b.setAttribute("aria-label", t); }
 }

@@ -7,7 +7,7 @@
 // OpenChemLib (1.1 MB) is fetched only when the first properties are computed (Disegno open, something drawn), not at page load
 import { mountMolecule } from "./disegno-scheda.js"; import { ask as askRust } from "./disegno-verifica.js";
 import { shownPiece, mountSummary } from "./disegno-riepilogo.js";
-import { applyFont, mountFont } from "./disegno-font.js";
+import { applyFont, mountFont, redrawHidden } from "./disegno-font.js";
 import { sideAutoHide, sideSlide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js"; import { mountVariable, variablesOf } from "./disegno-variabile.js";
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
 import { initCerca, nameToSmiles, laidOut, beside, addUndoable, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
@@ -24,7 +24,7 @@ let K = /** @type {DrawKet} */ (null), starting = /** @type {Promise<DrawKet> | 
 let onReady = () => {}; const everReady = /** @type {Promise<void>} */ (new Promise(r => { onReady = r; }));   // the first good start, whatever attempt it was
 
 let fitOnShow = false;                                     // Ketcher started while Draw was hidden: its zoom is fitted once more when the page is shown
-new MutationObserver(() => { const v = Q("#v-draw"); if (v.hidden) return; const zoom = fitOnShow; fitOnShow = false; if (K) setTimeout(() => { try { kFit(); if (zoom) fitZoom(K, Q("#kframe")); } catch (_) { /* cosmetic */ } }, 100); }).observe(Q("#v-draw"), { attributes: true, attributeFilter: ["hidden"] });
+new MutationObserver(() => { const v = Q("#v-draw"); if (v.hidden) return; const zoom = fitOnShow; fitOnShow = false; if (K) setTimeout(() => { try { kFit(); if (zoom) fitZoom(K, Q("#kframe")); if (redrawHidden(K, Q("#kframe").contentDocument)) drawLabels(); } catch (_) { /* cosmetic */ } }, 100); }).observe(Q("#v-draw"), { attributes: true, attributeFilter: ["hidden"] });
 let kldTimer = /** @type {number | undefined} */ (undefined), kldN = 0, retried = false;
 function start() {
   if (starting) return starting;
@@ -72,7 +72,7 @@ function start() {
     if (doc && doc.body) mountImport(doc, k, { t: (key, p) => I18N.t(key, p), note: dnote, told: window.sayLoading, isName: isNameLine, done: () => { fitZoom(k, fr); if (window.toast) toast(I18N.t("draw.import.done")); dnote(""); } });
     onReady(); return k; });
   // a failure before or after Ketcher is ready: the next start() is a new attempt on a frame loaded anew, so «Try again» always does something
-  whole.catch(e => { console.error(e); if (me !== attempt) return; K = null; starting = null; reload = true; const km = Q("#kfail span"); if (km) km.textContent = I18N.t(navigator.onLine === false ? "draw.error.ketcherOffline" : "draw.error.ketcherNotStarted"); Q("#kfail").hidden = false; if (retried) { const rb = Q("#kfail-retry"); rb.focus(); FRAME.next(() => FRAME.next(() => { if (!Q("#kfail").hidden && document.activeElement === document.body) rb.focus(); })); } retried = false; });   // never Ketcher's raw English: the cause stays in the console; the frame stays hidden under the notice
+  whole.catch(e => { console.error(e); if (me !== attempt) return; K = null; starting = null; reload = true; const km = Q("#kfail span"); if (km) km.textContent = I18N.t(navigator.onLine === false ? "draw.error.ketcherOffline" : "draw.error.ketcherNotStarted"); Q("#kload").hidden = true; Q("#kfail").hidden = false; if (retried) { const rb = Q("#kfail-retry"); rb.focus(); FRAME.next(() => FRAME.next(() => { if (!Q("#kfail").hidden && document.activeElement === document.body) rb.focus(); })); } retried = false; });   // never Ketcher's raw English: the cause stays in the console; the frame stays hidden under the notice
   whole.then(() => FRAME.next(() => FRAME.next(() => fr.classList.remove("kwait"))), () => {});
   whole.finally(() => FRAME.next(() => FRAME.next(() => { if (me === attempt) { Q("#kload").hidden = true; Q("#v-draw").classList.remove("kpre"); } }))).catch(() => {});
   return whole;

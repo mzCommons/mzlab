@@ -173,7 +173,7 @@ class Watch:
             t.join()
 
 
-READY = "location.search.includes('riparti') && typeof E !== 'undefined' && typeof window.upload === 'function' && window.MZLAB_RUST && document.querySelector('#drop')"
+READY = "typeof E !== 'undefined' && typeof window.upload === 'function' && window.MZLAB_RUST && document.querySelector('#drop')"
 OPEN = """const done = arguments[arguments.length - 1];
 window.__TAURI__.core.invoke('register_paths', { paths: arguments[0] }).then(r => { window.upload(r.map(window.MZLAB_TOFILE), 'data'); done(r.length); }, e => done('ERR ' + e));"""
 # one row per file in the side list (plus the group's box), no row still loading or indexing; E.files counts MS1 and MS2 of a file apart

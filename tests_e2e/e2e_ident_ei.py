@@ -31,6 +31,15 @@ try:
             t = " ".join(pg.inner_text("#hri-body").split()); assert "EI · RT" in t and "m/z" not in t.split("Search")[0], t
             assert pg.locator("#idn-chrom").count() == 0 and not pg.is_visible(".idn-mode")
         step("a GC-EI scan is accepted: EI line, retention index in place of the chromatography, no analog mode", no_library)
+        def library_arrives():
+            # the tab is open when the library comes (the window of the libraries): it lists it with no click and no new draw asked by the test
+            assert pg.get_attribute("#idn-go", "aria-disabled") == "true"
+            pg.evaluate(ADD % json.dumps([ei("Early one", [(43.1, 999.0), (57.1, 800.0), (71.1, 500.0), (85.1, 300.0)], 1000), "early.msp"]))
+            pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
+            pg.wait_for_function("document.querySelector('#idn-go').getAttribute('aria-disabled') === 'false'", timeout=5000)
+            pg.evaluate("(async () => { for (const l of (await LIB.call('list')).libs) await LIB.call('remove', {id: l.id}); })()")
+            pg.wait_for_function("!document.querySelector('#hri-body input[data-id]') && document.querySelector('#idn-go').getAttribute('aria-disabled') === 'true'", timeout=15000)
+        step("a library that arrives while the tab is open can be searched at once, and one removed leaves the list", library_arrives)
         def search():
             pk = pg.evaluate("LIB.queryOf(E.panels.find(p => p.type === 'spec')).peaks"); assert len(pk) > 3, pk
             top = max(i for _, i in pk); near = [(m, i / top * 999) for m, i in pk]
@@ -62,6 +71,13 @@ try:
             assert pg.get_attribute("#idn-skip", "role") == "status" and rows() == ["✓ Right one", "Wrong one"], rows()      # one assigned: entries with no accession are told apart by name
             pg.evaluate("window.__skip = null"); pg.click("#idn-go"); pg.wait_for_function("!document.querySelector('#idn-skip') && document.querySelector('#idn-res tbody tr')", timeout=15000)
         step("a damaged library is named above the candidates of the others; no line when nothing was skipped", skipped)
+        def follows():
+            # a click on the chromatogram moves the spectrum: the tab goes with it, so Search never reads the scan before
+            old = pg.inner_text("#hri-body .idn-row")
+            box = pg.evaluate("(() => { const q = E.panels.find(p => p.type !== 'spec' && p.el.offsetParent).el.querySelector('canvas').getBoundingClientRect(); return [q.x + q.width * .8, q.y + q.height * .5]; })()")
+            pg.mouse.click(*box)
+            pg.wait_for_function(f"document.querySelector('#hri-body .idn-row')?.innerText !== {json.dumps(old)}", timeout=15000)
+        step("the tab follows a click on another point of the chromatogram", follows)
         def lc_scan():
             load(pg, [D / "B_FullMass-t0.mzML"], 3000, 2); pg.evaluate("soloFile(E.files.find(f => /FullMass/.test(f.file)))")
             pg.wait_for_function("E.panels.some(p => p.type === 'spec' && p._a && p._a.data && p._a.data[0] && /FullMass/.test(p._a.data[0].f.file))", timeout=30000)
@@ -88,4 +104,4 @@ try:
 finally:
     r.close()
 for n, s in steps: print(("ok   " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else ": " + s))
-sys.exit(0 if len(steps) == 9 and all(s == "ok" for _, s in steps) else 1)
+sys.exit(0 if len(steps) == 11 and all(s == "ok" for _, s in steps) else 1)
