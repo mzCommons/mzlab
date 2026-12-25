@@ -48,6 +48,7 @@ fn the_traces_of_the_lc_follow_those_of_the_mass_spectrometer() {
                 ("Flow", ChromKind::Analog, "µL/min"),
                 ("Oven", ChromKind::Analog, "°C"),
                 ("Cut", ChromKind::Analog, "%"),
+                ("DAD: Signal A, 250 nm", ChromKind::Pda, ""),
                 ("DAD TWC", ChromKind::Pda, "mAU"),
             ]
         );
@@ -58,6 +59,7 @@ fn the_traces_of_the_lc_follow_those_of_the_mass_spectrometer() {
         assert_eq!(uv.intensity, [1.0, 2.0, 3.0, 4.0]);
         let second = r.chromatogram(0, "Pressure #4").unwrap();
         assert_eq!(second.intensity, [300_000.0, 400_000.0]);
+        assert_eq!(r.chromatogram(0, "Flow").unwrap().time, [0.0, 0.5]);
         assert!(r.chromatogram(0, "BPC,+MS").is_err());
         // the cut chunk and the short spectrum are told, each of them once
         let l = r.losses(0).unwrap();

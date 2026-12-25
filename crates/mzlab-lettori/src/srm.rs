@@ -421,6 +421,9 @@ impl Reader for SrmFromScans {
         feature = "sciex",
         feature = "thermo",
         feature = "waters",
+        feature = "shimadzu",
+        feature = "bruker",
+        feature = "brukerbaf",
         feature = "aperti",
         feature = "hdf5",
         feature = "mzpeak"

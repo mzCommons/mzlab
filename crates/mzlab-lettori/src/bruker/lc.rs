@@ -12,6 +12,8 @@ use mzlab_core::wiff::dad::DadData;
 const FILE: &str = "chromatography-data.sqlite";
 /// `TraceSources.Type` of a mass chromatogram (`BPC,+MS`): the mass data give it already.
 const MASS: i64 = 1;
+/// And of the signal of an optical detector, whose unit some drivers leave out.
+const OPTICAL: i64 = 3;
 /// `YAxisUnit` of a matrix in mAU.
 const MAU: i64 = 9;
 /// The wavelengths a detector can have (nm): an axis outside them is no UV/Vis spectrum.
@@ -73,12 +75,11 @@ impl Lc {
             |[id, description, kind, unit, device]| {
                 let mass = kind.i64() == Some(MASS);
                 if let (Some(id), Some(text), false) = (id.i64(), description.text(), mass) {
-                    list.push(Trace::new(
-                        id,
-                        text,
-                        unit.i64(),
-                        device.text().unwrap_or(""),
-                    ));
+                    let mut t = Trace::new(id, text, unit.i64(), device.text().unwrap_or(""));
+                    if kind.i64() == Some(OPTICAL) {
+                        t.out.kind = ChromKind::Pda;
+                    }
+                    list.push(t);
                 }
             },
         )?;
@@ -300,20 +301,22 @@ fn numbers<T, const N: usize>(b: &[u8], of: fn([u8; N]) -> T) -> Option<Vec<T>> 
         .then(|| whole.iter().map(|x| of(*x)).collect())
 }
 
-/// Puts the points of `c` in the order of their times (chunks written out of turn).
+/// Puts the points of `c` in the order of their times, each once: a chunk can be out of turn, and one pump driver writes every point three times.
 fn in_order(c: &mut Chromatogram) {
-    if c.time.is_sorted() {
+    if c.time.is_sorted_by(|a, b| a < b) {
         return;
     }
     let pairs = c.time.iter().copied().zip(c.intensity.iter().copied());
     let mut pairs: Vec<(f64, f64)> = pairs.collect();
     pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
+    pairs.dedup();
     (c.time, c.intensity) = pairs.into_iter().unzip();
 }
 
 /// The matrix of the spectra `rows` (time in seconds, values at the wavelengths `nm`).
 fn matrix(nm: Vec<f64>, mut rows: Vec<(f64, Vec<f32>)>) -> DadData {
     rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+    rows.dedup();
     let (start, stop) = (nm[0], nm[nm.len() - 1]);
     let time_min: Vec<f64> = rows.iter().map(|r| r.0 / 60.0).collect();
     let sum = |r: &(f64, Vec<f32>)| r.1.iter().map(|&y| f64::from(y)).sum();

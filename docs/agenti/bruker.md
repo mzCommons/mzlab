@@ -67,12 +67,12 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
 
 ## The LC (`lc.rs`, for `bruker-baf` too)
 HyStar 4 and later writes what the LC measured in `chromatography-data.sqlite`, beside the mass data.
-- `TraceSources` names each trace (`Pressure - [bar]`: name and unit; `Unit` is a code: 2 µL/min, 3 bar, 4 %, 5 °C, 9 mAU, used only when the name has no unit). `TraceChunks` holds the points in blocks: `Times` in seconds (64 bit) and `Intensities` (32 bit), little-endian. A trace with no block is not listed. `Type` 1 is a mass chromatogram, which the mass data give already: left out.
+- `TraceSources` names each trace (`Pressure - [bar]`: name and unit; `Unit` is a code: 2 µL/min, 3 bar, 4 %, 5 °C, 9 mAU, used only when the name has no unit). `TraceChunks` holds the points in blocks: `Times` in seconds (64 bit) and `Intensities` (32 bit), little-endian. A trace with no block is not listed. `Type` 1 is a mass chromatogram, which the mass data give already: left out. `Type` 3 is an optical signal, also when it has no unit (Agilent driver). One Thermo driver writes every point three times: equal points count once.
 - `SpectrumSources` is the diode array (`XAxis` in nm, 64 bit) and `Spectra` its rows (`Time` in seconds, 32-bit values in mAU): `Reader::dad_data`, `DAD TWC` and the routes of `dad.md`. With two detectors that have spectra the first is read and the other is counted.
 - The traces follow TIC and BPC. A pressure goes to pascal; two devices with the same trace name get `#` and the number of the trace.
 - `TimeOffset` was 0 in every file seen and is not applied; msconvert does not apply it either.
 - What does not decode (a block of odd length, a spectrum of another length, a damaged page, a file that is no database) is counted as a detector not read whole (`Losses::with_detectors`, `warn.raw.detectorLost`): the scans are always read. A `-wal` of this file is not read.
-- Checked on two public Q-TOF runs: every trace equal to msconvert, point by point; msconvert does not write the UV spectra. The older `.u2` files hold the same data and are not decoded.
+- Checked on two public Q-TOF runs: every trace equal to msconvert, point by point; msconvert does not write the UV spectra. The layout is the same in the files of 14 public studies (HyStar 4.1 to 6.3; Elute, Agilent, Dionex, Thermo and Waters pumps). The older `.u2` files hold the same data and are not decoded.
 
 ## Method and header
 `method/1` from `GlobalMetadata`, `Properties` and the calibrations (`MzCalibration`, `TimsCalibration`); `mzml_header` with `Header::run_params` = `("mzLab method/1", document)`, instrument, serial, software, `startTimeStamp` and SHA-1 of `analysis.tdf` (TDF only); components quadrupole + time-of-flight + microchannel-plate detector (the file does not name them), from which the scan table reads high resolution (`hr1`, test `a_timstof_is_high_resolution`).

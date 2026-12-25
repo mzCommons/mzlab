@@ -49,6 +49,7 @@ pub fn file() -> Vec<u8> {
                 source(6, "Oven", "Oven", 7, 5),
                 source(7, "Never written - [%]", "Pump 1", 5, 4),
                 source(8, "Cut - [%]", "Pump 1", 5, 4),
+                source(9, "DAD: Signal A, 250 nm", "Detector", 3, 6),
             ],
         ),
         (
@@ -60,10 +61,13 @@ pub fn file() -> Vec<u8> {
                 vec![V::I(2), V::B(&early), V::B(&low)],
                 vec![V::I(3), V::B(&early), V::B(&low)],
                 vec![V::I(4), V::B(&early), V::B(&high)],
+                // the driver that writes its points again
+                vec![V::I(5), V::B(&early), V::B(&low)],
                 vec![V::I(5), V::B(&early), V::B(&low)],
                 vec![V::I(6), V::B(&early), V::B(&low)],
                 vec![V::I(8), V::B(&early), V::B(&low)],
                 vec![V::I(8), V::B(&late), V::B(&cut)],
+                vec![V::I(9), V::B(&early), V::B(&low)],
             ],
         ),
         (
