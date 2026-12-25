@@ -146,9 +146,9 @@ fn a_qqq_profile_whose_axis_is_not_the_stated_one_is_refused() {
     assert_eq!(l.scan(0, 0).unwrap().mz, [200.5, 201.0, 201.5, 202.0]);
 }
 
-/// A run of QqQ profiles of 3000 points, three in four of them zero; the records state `tic` times the sum. The scans refused after `damage` on the
+/// A run of QqQ profiles of 3000 points, three in four of them zero; the records state `tic(scan, sum)`. The scans refused after `damage` on the
 /// intensities of scan `HIT`.
-fn qqq_profiles(tic: f64, damage: impl Fn(&mut [i32])) -> Vec<usize> {
+fn qqq_profiles(tic: impl Fn(usize, f64) -> f64, damage: impl Fn(&mut [i32])) -> Vec<usize> {
     let (mut data, mut records) = (Vec::new(), Vec::new());
     for k in 0..SCANS {
         let at = data.len() as i64;
@@ -163,7 +163,7 @@ fn qqq_profiles(tic: f64, damage: impl Fn(&mut [i32])) -> Vec<usize> {
         data.extend(0.125f32.to_le_bytes());
         y.iter().for_each(|v| data.extend(v.to_le_bytes()));
         let r = lc::record(k as i32 + 1, 1, 2, at, 12_008, 3000, 12_008);
-        records.push(stated(r, sum * tic, (200.0, 200.0 + 2999.0 * 0.125)));
+        records.push(stated(r, tic(k, sum), (200.0, 200.0 + 2999.0 * 0.125)));
     }
     refused(&mut *open(lc::index(&records), "MSProfile.bin", data))
 }
@@ -171,19 +171,45 @@ fn qqq_profiles(tic: f64, damage: impl Fn(&mut [i32])) -> Vec<usize> {
 /// Sixteen bytes of junk are four points of a profile: a few counts in thousands of points, far less than a count for each of them.
 #[test]
 fn a_few_counts_lost_in_a_profile_of_thousands_of_points_refuse_the_scan() {
-    assert!(qqq_profiles(1.0, |_| ()).is_empty());
+    assert!(qqq_profiles(|_, sum| sum, |_| ()).is_empty());
     for junk in [0, -1] {
-        assert_eq!(qqq_profiles(1.0, |y| y[1000..1004].fill(junk)), [HIT]);
-        assert_eq!(qqq_profiles(1.0, |y| y[1000..1128].fill(junk)), [HIT]);
+        assert_eq!(
+            qqq_profiles(|_, sum| sum, |y| y[1000..1004].fill(junk)),
+            [HIT]
+        );
+        assert_eq!(
+            qqq_profiles(|_, sum| sum, |y| y[1000..1128].fill(junk)),
+            [HIT]
+        );
     }
 }
 
 /// Profiles whose records state a rounded total are held to it with the slack of a count for each point, as before.
 #[test]
 fn a_profile_whose_records_round_the_total_keeps_its_slack() {
-    assert!(qqq_profiles(1.001, |_| ()).is_empty());
-    assert!(qqq_profiles(1.001, |y| y[1000..1004].fill(0)).is_empty());
-    assert_eq!(qqq_profiles(1.001, |y| y[1000] = 90_000), [HIT]);
+    assert!(qqq_profiles(|_, sum| sum * 1.001, |_| ()).is_empty());
+    assert!(qqq_profiles(|_, sum| sum * 1.001, |y| y[1000..1004].fill(0)).is_empty());
+    assert_eq!(
+        qqq_profiles(|_, sum| sum * 1.001, |y| y[1000] = 90_000),
+        [HIT]
+    );
+}
+
+/// The first MassHunter programs state a total a few counts above the sum in some scans and the sum itself in the others: no scan is lost, whichever kind has the
+/// majority among the scans read to learn.
+#[test]
+fn a_profile_whose_records_are_a_few_counts_off_in_some_scans_is_read_in_full() {
+    for off in [2, 3] {
+        let tic = |k: usize, sum: f64| {
+            sum + if (k / 2).is_multiple_of(off) {
+                9.0
+            } else {
+                0.0
+            }
+        };
+        assert!(qqq_profiles(tic, |_| ()).is_empty(), "{off}");
+        assert_eq!(qqq_profiles(tic, |y| y[1000] = 90_000), [HIT], "{off}");
+    }
 }
 
 type Peaks = Vec<(u16, u16)>;

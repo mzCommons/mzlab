@@ -552,8 +552,9 @@ class App:
 
     def scanbin(self, k: int, i0: int, i1: int, level: int = 1, precursor=None, filt: str | None = None, hr: bool = True, merge: bool | None = None) -> bytes:
         """Single scans i0..i1 (at most 60) as one binary block, for navigation: 4 bytes (little endian) = length of the JSON header, the JSON header
-        {n, scans: [{i, sid, rt, no, filter, mode, n, np, nl, tic}]}, then for every scan its peaks (m/z float64, intensity float32; n values each) and,
-        for a profile scan, its profile line (pmz float64, py float32; np values each). nl = highest intensity, tic = sum of the intensities."""
+        {n, scans: [{i, sid, rt, no, filter, mode, n, np, dec, w, nl, tic}]}, then for every scan its peaks (m/z float64 and intensity; n values each) and,
+        for a profile scan, its profile line (pmz and py; np values each), all with the decimals of `spectra`. Intensities: w = 4, int32 of the last
+        decimal (dec decimals); w = 8, one is too tall for that and all are float64. nl = highest intensity, tic = sum of the intensities."""
         item = self._item(k)
         if item.kind() == "mrm":
             raise UserError("err.scan.mrm", text="this file is MRM: it contains only transition chromatograms")
@@ -578,12 +579,18 @@ class App:
         for r in rows:
             sc = item.run.scans[r["sid"]]
             a = self._spec_arrays(item, level, r["mz"], r["y"], merge, hr)
+            prof = item.profile(level, hr); nd = prof["dec"] + 1 if prof["hr"] else 3
+            line = a.get("py", []); dec = [decimals(a["y"]), decimals(line)]
+            whole = [np.array([round(round(float(v), d) * 10 ** d) for v in y], float) for y, d in zip((a["y"], line), dec)]
+            w = 4 if all(np.abs(u).max(initial=0) <= 2 ** 31 - 1 for u in whole) else 8
+            mzs = lambda v: np.array([round(float(x), nd) for x in v], "<f8").tobytes()
+            ys = lambda u, d: u.astype("<i4").tobytes() if w == 4 else (u / 10 ** d).astype("<f8").tobytes()
             npk = len(a["mz"]); npr = len(a["pmz"]) if "pmz" in a else 0
             head.append({"i": r["i"], "sid": r["sid"], "rt": round(r["rt"], 4), "no": item._no(sc), "filter": sc.filter, "mode": a["mode"], "n": npk, "np": npr,
-                         "nl": float(a["y"].max()) if npk else 0.0, "tic": float(a["y"].sum()) if npk else 0.0})
-            body.append(a["mz"].astype("<f8").tobytes()); body.append(a["y"].astype("<f4").tobytes())
+                         "dec": dec[0], "w": w, **({"pdec": dec[1]} if npr else {}), "nl": float(a["y"].max()) if npk else 0.0, "tic": float(a["y"].sum()) if npk else 0.0})
+            body.append(mzs(a["mz"])); body.append(ys(whole[0], dec[0]))
             if npr:
-                body.append(a["pmz"].astype("<f8").tobytes()); body.append(a["py"].astype("<f4").tobytes())
+                body.append(mzs(a["pmz"])); body.append(ys(whole[1], dec[1]))
         hb = json.dumps({"n": n, "scans": head}).encode("utf-8")
         return len(hb).to_bytes(4, "little") + hb + b"".join(body)
 

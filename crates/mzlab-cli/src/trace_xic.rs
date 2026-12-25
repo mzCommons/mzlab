@@ -329,6 +329,14 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
     s.note += &crate::mz_offset::lines(&s.name, &off);
     s.routes.mz_off = off.da;
     let shift = rtref::measure(&mut s, j.rt_ref.map(|r| (r, j.tol(r.mz))), j.level, j.pol)?;
+    s.routes.pol = j.pol;
+    let both = j.id.is_none() && s.routes.mixes_polarities(j.level)?;
+    if both {
+        s.note += &format!(
+            "warning: {}: positive and negative scans take turns, and each trace has the points of both: add --polarity + or -\n",
+            s.name
+        );
+    }
     let mut answers = Vec::new();
     let tols: Vec<f64> = j.mz.iter().map(|&m| j.tol(m)).collect();
     // `--sweep` is one call for the whole matrix (`Routes::xic_sweep`); a list is one extraction per ion, as the page asks them (the sweep is not
@@ -360,6 +368,9 @@ fn run(j: &Job, tmp: &std::path::Path) -> Result<(String, String)> {
         let id = format!("xic:{}", extract::jnum(mz));
         let a = found.next().ok_or(Error::new("error.badIndex"))?;
         let mut a = rtref::apply(shift.as_ref(), a);
+        if both {
+            a.evidence += ",\"both_polarities\":true";
+        }
         if let Some(p) = j.ppm {
             a.evidence += &format!(",\"tolerance_ppm\":{}", extract::jnum(p));
         }

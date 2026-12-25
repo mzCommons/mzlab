@@ -8,13 +8,15 @@ use mzlab_core::quant_ions::FileScale;
 use mzlab_core::rawxic::tallest;
 use mzlab_core::routes::Routes;
 
+use super::filelog::FileLog;
 use super::gates;
 use super::ions::{self, RowIons};
-use super::offsets::{groups, offsets, reference, GroupOffset};
+use super::offsets::{groups, groups_in, offsets, reference, GroupOffset};
 use super::outcome::Outcome;
 use super::params::{OffsetMode, Params, RtRef};
+use super::polarity::{self, Sides};
 use super::ratio::{self, Pairs};
-use super::reach::{longest_run, measured, whole_run, NO_SCANS};
+use super::reach::{longest_run, measured, whole_run};
 use super::rtref::{hints, measure, rt_choices, rt_reference, RtShift};
 use super::targets::{parse, Target};
 use super::text;
@@ -67,22 +69,8 @@ impl Row {
     }
 }
 
-pub(crate) struct FileLog {
-    pub name: String,
-    pub blank: bool,
-    pub offsets: Vec<GroupOffset>,
-    pub detected: usize,
-    /// Rows with a peak that missed a check (state `forced`): their evidence is in the log `decisions`.
-    pub forced: usize,
-    /// The weakest detected rows of the file (target id and value): how close the accepted peaks are to the thresholds.
-    pub min_sn: Option<(String, f64)>,
-    pub min_half: Option<(String, usize)>,
-    pub rt: Option<RtShift>,
-    /// The ion-scale factor of each polarity group of the file with the log of its choice (`ions` on; empty otherwise).
-    pub scales: Vec<(Option<i8>, FileScale)>,
-}
-
 /// An automatic choice of the run: what, the value taken, why.
+#[derive(Clone)]
 pub(crate) struct Choice {
     pub key: &'static str,
     pub value: String,
@@ -120,7 +108,7 @@ fn flags(hit: &Option<Hit>, edge: bool, p: &Params) -> Vec<&'static str> {
 }
 
 /// The rows of one file, the measure of its RT reference (`rt_ref` on) and the ion factor of each polarity group (`ions` on).
-type OneFile = (Vec<Row>, Option<RtShift>, Vec<(Option<i8>, FileScale)>);
+type OneFile = (Sides, Option<RtShift>, Vec<(Option<i8>, FileScale)>);
 
 /// The row of target `i` in file `k` from its column of the sweep (`None`: the file has no scans at the level).
 #[allow(clippy::too_many_arguments)]
@@ -178,10 +166,10 @@ fn one_file<R: ReadAt>(
     p: &Params,
     offs: &[GroupOffset],
     workers: usize,
-    rt_ref: Option<(usize, f64, bool)>,
+    (rt_ref, both): (Option<(usize, f64, bool)>, bool),
 ) -> Result<OneFile> {
     let mut routes = Routes::new(idx);
-    let mut rows: Vec<Option<Row>> = vec![None; targets.len()];
+    let mut sides = Sides::new(targets, both);
     let rt_log = match rt_ref {
         Some((i, expected, blank)) => {
             Some(measure(&mut routes, &targets[i], expected, offs, p, blank)?)
@@ -199,7 +187,7 @@ fn one_file<R: ReadAt>(
             scales.push((g.polarity, s.clone()));
         }
         let members: Vec<usize> = (0..targets.len())
-            .filter(|&i| targets[i].polarity == g.polarity)
+            .filter(|&i| targets[i].polarity == g.polarity || both && targets[i].polarity.is_none())
             .collect();
         let n = routes.xic_len(p.ms_level);
         // the columns a sweep may hold within half the budget shared by the files read at once (`sweep_matrix` refuses more than half of
@@ -229,13 +217,13 @@ fn one_file<R: ReadAt>(
                     scale.as_ref(),
                     trace,
                 );
-                rows[i] = Some(row);
+                sides.put(i, targets[i].polarity.is_none(), g.polarity, row);
             }
             drop(m);
             routes.forget_sweep();
         }
     }
-    Ok((rows.into_iter().flatten().collect(), rt_log, scales))
+    Ok((sides, rt_log, scales))
 }
 
 /// A run checked and ready: parameters, targets, file names with their blank flag, and the choices and warnings known before any file is read.
@@ -256,11 +244,10 @@ pub struct Job {
     rt_ref: Option<(usize, f64)>,
 }
 
-/// The rows, the log entry and the warning keys of one file.
+/// The rows and the log entry of one file.
 pub struct FilePass {
-    rows: Vec<Row>,
+    rows: Sides,
     log: FileLog,
-    warnings: Vec<&'static str>,
 }
 
 pub(super) fn warn(w: &str, list: &mut Vec<String>) {
@@ -375,9 +362,10 @@ impl Job {
 
     /// The pass over file `k` (its index `idx`): the offset of every polarity group, then one sweep per group.
     pub fn file<R: ReadAt>(&self, k: usize, mut idx: Index<R>) -> Result<FilePass> {
-        let offs = offsets(&mut idx, &self.targets, &self.p)?;
-        let mut warnings: Vec<&'static str> =
-            offs.iter().filter_map(|g| g.offset.warning()).collect();
+        let both =
+            self.targets.iter().any(|t| t.polarity.is_none()) && idx.switches(self.p.ms_level)?;
+        let groups = groups_in(&self.targets, both);
+        let offs = offsets(&mut idx, &self.targets, groups, &self.p)?;
         let (rows, rt, scales) = one_file(
             idx,
             k,
@@ -385,37 +373,20 @@ impl Job {
             &self.p,
             &offs,
             self.workers,
-            self.rt_ref.map(|(i, e)| (i, e, self.blank[k])),
+            (self.rt_ref.map(|(i, e)| (i, e, self.blank[k])), both),
         )?;
-        match rt.as_ref().map(|r| r.status) {
-            Some("weak" | "not_found") => warnings.push("warn.quant.targets.rtRefNotFound"),
-            Some("edge") => warnings.push("warn.quant.targets.rtRefEdge"),
-            Some("ambiguous") => warnings.push("warn.quant.targets.rtRefAmbiguous"),
-            _ => {}
-        }
-        if rows.iter().any(|x| x.flags.contains(&"no_scans")) {
-            warnings.push(NO_SCANS);
-        }
-        if scales.iter().any(|(_, s)| s.factor.is_none()) {
-            warnings.push("warn.quant.targets.noIonScale");
-        }
         let log = FileLog {
             name: self.names[k].clone(),
             blank: self.blank[k],
             offsets: offs,
-            detected: rows.iter().filter(|x| x.detected()).count(),
-            forced: rows.iter().filter(|x| x.state() == "forced").count(),
-            min_sn: gates::weakest(&rows, &self.targets, |h| h.sn),
-            min_half: gates::weakest(&rows, &self.targets, |h| h.half_pts as f64)
-                .map(|(id, v)| (id, v as usize)),
+            detected: 0,
+            forced: 0,
+            min_sn: None,
+            min_half: None,
             rt,
             scales,
         };
-        Ok(FilePass {
-            rows,
-            log,
-            warnings,
-        })
+        Ok(FilePass { rows, log })
     }
 
     /// The passes of every file, in file order, joined: the blank flags, the table and the log.
@@ -423,14 +394,28 @@ impl Job {
         let mut warnings = self.warnings.clone();
         let mut rows: Vec<Row> = Vec::new();
         let mut files: Vec<FileLog> = Vec::new();
-        let longest = longest_run(passes.iter().flat_map(|f| &f.rows));
+        let voices = polarity::voices(&self.names, &self.blank, &self.standard);
+        let taken = polarity::choose(&self.targets, &voices, passes.iter().map(|f| &f.rows));
+        let longest = longest_run(passes.iter().flat_map(|f| f.rows.all()));
+        let mut choices: Vec<Choice> = self.choices.clone();
+        if let Some(t) = &taken {
+            warn("warn.quant.targets.bothPolarities", &mut warnings);
+            choices.extend(polarity::choices(&self.targets, t));
+        }
         for mut f in passes {
-            whole_run(&mut f.rows, &self.targets, longest);
-            let unread = f.rows.iter().any(|r| r.flags.contains(&"no_scans"));
-            for w in f.warnings.iter().filter(|w| unread || **w != NO_SCANS) {
+            if let (Some(t), true) = (&taken, f.rows.both()) {
+                let read = |g: Option<i8>| {
+                    (self.targets.iter().zip(t)).any(|(x, side)| x.polarity.or(Some(*side)) == g)
+                };
+                f.log.offsets.retain(|g| read(g.polarity));
+                f.log.scales.retain(|s| read(s.0));
+            }
+            let mut own = f.rows.take(taken.as_deref());
+            whole_run(&mut own, &self.targets, longest);
+            for w in f.log.close(&own, &self.targets) {
                 warn(w, &mut warnings);
             }
-            rows.append(&mut f.rows);
+            rows.append(&mut own);
             files.push(f.log);
         }
         let blank = &self.blank;
@@ -465,7 +450,7 @@ impl Job {
             log: text::log(
                 &self.p,
                 &files,
-                &self.choices,
+                &choices,
                 &warnings,
                 &rows,
                 &self.names,

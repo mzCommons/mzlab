@@ -269,6 +269,10 @@ fn shimadzu_lc(cats: &[Cat]) -> Option<Lc> {
         })
         .unwrap_or_default();
     let run_pda = num(pv("Run Time"));
+    // the frame alone: Analyst writes it also for the modules whose method it does not hold
+    if cats.is_empty() {
+        return None;
+    }
     let oven = num(par("Oven", "Temperature"));
     let pda_start = num(pv("Start WL"));
     let src = shimadzu_sources(

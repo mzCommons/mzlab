@@ -161,6 +161,7 @@ impl State {
                     conc: v.get("conc").and_then(J::f64),
                     cunit: st("cunit"),
                     rep: st("rep"),
+                    sha256: st("sha256"),
                 };
                 let r = eng.idx.get_mut(&slot).ok_or_else(bad_index)?;
                 let items = mzlab_core::lr::open_items(&mut r.idx, &mut m, name, &sample)?;

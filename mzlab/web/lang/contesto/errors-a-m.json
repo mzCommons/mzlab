@@ -102,6 +102,7 @@
   "err.cli.line": "Engine error message; {message} = message.",
   "err.cli.set": "Engine error message; {message} = message, {set} = setting.",
   "meta.missing": "Entry of method/1.warnings: an expected part that the file does not have (log, method). {place} = the part.",
+  "meta.textCopy": "Warning of the method/1 document: a binary vendor file copied in text mode is read as its original; {place} = the file. Nothing is lost.",
   "meta.damaged": "Warning of the method/1 document: an auxiliary table (metadata, TIMS calibration, method properties) is damaged; {place} = file and table. The scans are read.",
   "meta.ionDiscarded": "Entry of method/1.warnings of the .raw: the monoisotopic ion of the trailer falls outside the isolation window and the target is used. {place} = count of the scans, text from the reader.",
   "meta.fromTable": "Entry of method/1.warnings of the .raw: a value taken from the method (SRM transitions table) and not from the individual scan. {place} = what and how many scans, text from the reader.",

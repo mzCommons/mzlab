@@ -74,6 +74,7 @@ I18N.add("en", {
   "conv.row.profileNoRoom": "partial read: {read} of {declared} scans, the browser has no room for the {n} profile scans (the file is whole): open it again in a normal window with more free space, or in the desktop app",
   "conv.row.noProfile": "partial read: {read} of {declared} scans, AcqData/MSProfile.bin is missing from the folder: its {n} profile scans are not read",
   "conv.row.noCalibration": "partial read: {read} of {declared} scans, {n} without a usable m/z calibration left out",
+  "conv.row.textCopy": "the copy is damaged: it was made in text mode, which adds a byte before every line feed. mzLab takes those bytes away while it reads, so all the values are the original ones. The file on the disk does not change: copy it again in binary mode to use it in other programs",
   "conv.row.recalibration": "Calibrator.ami cannot be used: the m/z are those of the acquisition calibration, without the recalibration; all the scans are read",
   "conv.sum.head": "{n, plural, one {1 file} other {# files}}: {parts} · {time}",
   "conv.sum.full": "{n} full scan",

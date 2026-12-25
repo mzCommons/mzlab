@@ -94,6 +94,7 @@ impl BrukerReader {
             false => guess::compression(&data, &mut *bin, bin_m.dim, &cut, limits)?,
         };
         let newer = (!tsf).then(|| guess::schema(&data)).flatten();
+        header.program = super::hystar::read(&mut fs.members);
         header.guesses = newer.into_iter().chain(guessed).collect();
         // how the database of an unverified version is made, for the user who wants to share it
         for g in &mut header.guesses {
