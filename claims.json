@@ -13,5 +13,16 @@
       "docs/agenti/bruker-baf.md"
     ],
     "seen": 1798219679
+  },
+  "SCAN-REFUSAL-TEST": {
+    "branch": "claude/scan-refusal-test",
+    "created": 1798220006,
+    "expires": 1798223606,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_scansione_fuori.py"
+    ],
+    "seen": 1798220006
   }
 }
