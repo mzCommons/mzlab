@@ -1,6 +1,7 @@
 {
   "CLI-MCP-BUGS-DEC25": {
     "branch": "claude/cli-mcp-bugs-dec25",
+    "checkout": "68045b2b7aa04e20818944050def96b9",
     "created": 1798174626,
     "expires": 1798203426,
     "lease": 28800,
