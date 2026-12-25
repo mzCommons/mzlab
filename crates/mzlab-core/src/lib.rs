@@ -21,7 +21,6 @@ pub mod centroids;
 pub mod adduct_table;
 pub mod analysis;
 pub mod axisroutes;
-pub mod components;
 pub mod comprep;
 pub mod comproute;
 pub mod composition;
@@ -304,7 +303,6 @@ pub mod rng;
 pub mod sequence;
 pub mod viewlayout;
 pub mod rois;
-pub mod roi_cluster;
 pub mod roles;
 pub mod reflist;
 pub mod search;
@@ -388,7 +386,6 @@ pub mod samples;
 pub mod series_union;
 pub mod molecules;
 pub mod design;
-pub mod tpmine_irls;
 
 pub use error::{Error, Result};
 

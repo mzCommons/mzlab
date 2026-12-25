@@ -139,12 +139,7 @@ fn spec_labelled(job: &[(String, Value)], labels: &Labels) -> String {
     )
 }
 
-/// The same from a JSON object of parameters (the defaults of the descriptor under the ones the plan writes), as the browser holds them.
-pub fn spec_from_json(params_json: &str) -> Result<String> {
-    Ok(spec_text(parse(params_json.as_bytes())?.entries()))
-}
-
-/// `spec_from_json` with the labels of the files read from the samples document.
+/// The rules a `table.filter` step spells in `params_json`, with the labels of the files read from the samples document.
 pub fn spec_from_json_with_samples(params_json: &str, samples: &[u8]) -> Result<String> {
     Ok(spec_with_samples(
         parse(params_json.as_bytes())?.entries(),

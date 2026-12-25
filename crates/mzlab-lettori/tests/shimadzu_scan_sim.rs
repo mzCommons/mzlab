@@ -1,5 +1,6 @@
 #![cfg(feature = "shimadzu")]
 //! A Shimadzu `.qgd` where every record says its own layout (invented numbers): full scans and SIM in turn, and the 4-byte intensities of an MRM record.
+//! Zeros in a SIM record are unused channels; in a full scan they are damage.
 mod common;
 
 use common::shimadzu::*;
@@ -36,6 +37,22 @@ fn a_scan_sim_file_keeps_its_scans_and_its_sim() {
         assert_eq!(s.mz, mz, "record {k}: the unused SIM channel is no point");
         assert_eq!(s.intensity.iter().sum::<f32>() as f64, tic, "record {k}");
     }
+}
+
+/// Zeros written over the points of a full scan are damage, not unused channels: the scan is told as damaged, never read with fewer points and a lower sum.
+#[test]
+fn zeros_over_a_full_scan_are_told_as_damage() {
+    let mut b = lcd2020(3);
+    // the points of the second scan: (m/z x 20, counts) from (2100, 21), 6 bytes each
+    let point: Vec<u8> = [&2100u16.to_le_bytes()[..], &21u32.to_le_bytes()].concat();
+    let at = b.windows(6).position(|w| w == point).unwrap();
+    b[at..at + 5 * 6].fill(0);
+    let mut l = open(b);
+    assert_eq!(l.index(0).unwrap().len(), 6);
+    assert_eq!(l.scan(0, 0).unwrap().mz.len(), 8);
+    assert_eq!(l.scan(0, 1).unwrap_err().key, "err.file.scanImplausible");
+    let lost = l.losses(0).unwrap();
+    assert_eq!((lost.read, lost.declared), (5, 6));
 }
 
 /// The width code 1 is 4 bytes, and the top bit of the intensity is not counts.
