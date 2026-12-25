@@ -383,48 +383,5 @@
       "tests_e2e/e2e_tip_tastiera.py"
     ],
     "seen": 1798195180
-  },
-  "TRACE-DAMAGE-TOLD": {
-    "branch": "claude/damaged-traces-told",
-    "checkout": "a1d722e9c5984fd2aa946db73cb786dc",
-    "created": 1798194735,
-    "expires": 1798209135,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-cli/src/partial_read.rs",
-      "crates/mzlab-cli/src/partial_read_tests.rs",
-      "crates/mzlab-core/src/agilent/datams.rs",
-      "crates/mzlab-core/src/agilent/lcdoc.rs",
-      "crates/mzlab-core/src/agilent/mod.rs",
-      "crates/mzlab-core/src/agilent/module_traces.rs",
-      "crates/mzlab-core/src/agilent/points_check.rs",
-      "crates/mzlab-core/src/agilent/reader.rs",
-      "crates/mzlab-core/src/dad_delay.rs",
-      "crates/mzlab-core/src/mzidx_reader.rs",
-      "crates/mzlab-core/src/readers.rs",
-      "crates/mzlab-core/src/readers/outcome.rs",
-      "crates/mzlab-core/src/readers/report.rs",
-      "crates/mzlab-core/src/readers/shown.rs",
-      "crates/mzlab-core/src/readers_finite.rs",
-      "crates/mzlab-core/src/readers_finite_tests.rs",
-      "crates/mzlab-core/src/readers_mzml.rs",
-      "crates/mzlab-core/src/srm.rs",
-      "crates/mzlab-core/tests/agilent_damaged_points.rs",
-      "crates/mzlab-core/tests/agilent_module_traces.rs",
-      "crates/mzlab-desktop/src/idxbuild_nat.rs",
-      "crates/mzlab-lettori-wasm/src/reading/session.rs",
-      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
-      "crates/mzlab-lettori/tests/damaged_trace.rs",
-      "crates/mzlab-wasm/src/external.rs",
-      "crates/mzlab-wasm/src/external_tests.rs",
-      "crates/mzlab-wasm/src/natives.rs",
-      "docs/agenti/agilent-lcms.md",
-      "docs/agenti/extending.md",
-      "mzlab/web/lr.js",
-      "tools/controlla_i18n.py"
-    ],
-    "seen": 1798194735
   }
 }
