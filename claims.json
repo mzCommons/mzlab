@@ -53,6 +53,7 @@
   },
   "SPECTRUM-OWN-KIND": {
     "branch": "claude/spectrum-own-tab",
+    "checkout": "111e601c78d044acb174872dc3f0b1c8",
     "created": 1798170856,
     "expires": 1798199656,
     "lease": 28800,
