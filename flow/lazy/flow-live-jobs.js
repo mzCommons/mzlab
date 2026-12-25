@@ -81,17 +81,17 @@
     const it = x.item(spec.item), j = job(spec);
     if (!it || !it.idx) { await x.call("block", { job: j, by: "input.missing" }); x.waitingInput.add(x.jk(spec)); return {}; }
     if (!x.profile(it)) { await x.call("cached", { job: j }); return {}; }
-    const rb = await G.MZLAB_RUST_READY, native = !!(rb && rb.isNative && rb.isNative(it.input));
+    const rb = await G.MZLAB_RUST_READY, native = !!(rb && rb.isNative && rb.isNative(it.file));
     const given = inst.params || {}, custom = given.fwhm != null || given.threshold != null;
     if (it.cen && !custom) { await x.call("cached", { job: j }); return {}; }      // the centroid index Data keeps (the card says «centroided earlier»): the same answer in the browser and in the app
     if (custom || (native ? !rb.nativeCentroidIndex : !rb || !rb.flowCentroid)) { await x.call("block", { job: j, by: "platform.computer" }); return {}; }
     // a profile file whose mzML is not in the session (only its index is) waits for the file; the other files go on
-    if (!native && rb.flowCentroid.can && (c => !c.source && !c.have)(await rb.flowCentroid.can(it.input))) { await x.call("block", { job: j, by: "input.missing" }); x.waitingSource.add(x.jk(spec)); return {}; }
+    if (!native && rb.flowCentroid.can && (c => !c.source && !c.have)(await rb.flowCentroid.can(it.file))) { await x.call("block", { job: j, by: "input.missing" }); x.waitingSource.add(x.jk(spec)); return {}; }
     await x.call("started", { job: j });
     const t0 = performance.now();
     return detached(x, spec, inst, async () => {
-      if (native) await rb.nativeCentroidIndex(it.input);
-      else await rb.flowCentroid(it.input, it.size || 0, "");
+      if (native) await rb.nativeCentroidIndex(it.file);
+      else await rb.flowCentroid(it.file, it.size || 0, "");
       // detection starts as soon as this job ends and must find the new index: without the Flow page (the map's «Feature table») `F.live.change` does not read the files again
       const made = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name), now = x.item(spec.item);
       if (made && now) { now.cen = made.cen; x.made.set(now.stem, made.cen); }      // `made`: for a list of the files being read right now
@@ -106,8 +106,8 @@
     // the plan reads a function of this file as the user said (lock mass or MS2): the index of Data takes that reading, once for a run
     if (named && !(x.read ||= new Set()).has(it.input)) {
       x.read.add(it.input);
-      try { if ((await (await fetch("api/functions?name=" + encodeURIComponent(it.input))).json()).functions.some((/** @type {any} */ f) => `,${named},`.includes(`,${f.function}=${f.read === "lock" ? "ms2" : "lock"},`))) {
-        const r = await (await fetch("api/functions", { method: "POST", body: JSON.stringify({ name: it.input, set: named }) })).json(); if (r.error_key) throw Object.assign(new Error(r.error), { key: r.error_key, params: r.params });
+      try { if ((await (await fetch("api/functions?name=" + encodeURIComponent(it.file))).json()).functions.some((/** @type {any} */ f) => `,${named},`.includes(`,${f.function}=${f.read === "lock" ? "ms2" : "lock"},`))) {
+        const r = await (await fetch("api/functions", { method: "POST", body: JSON.stringify({ name: it.file, set: named }) })).json(); if (r.error_key) throw Object.assign(new Error(r.error), { key: r.error_key, params: r.params });
         E.key = ""; await bootSession(); const now = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name); if (now) it.idx = now; F.live.change();      // the index is another one: the steps after it take new keys
       } } catch (e) { await x.call("started", { job: j }); await fail(x, spec, inst, e); return {}; }
     }

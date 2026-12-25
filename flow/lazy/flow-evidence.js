@@ -24,6 +24,7 @@
    *  its evidence is in the MS1 part, of the polarity of the adduct when the file has both. @param {string} name @param {string | null} [adduct] */
   function find(name, adduct) {
     const open = app().files.filter((/** @type {any} */ f) => !f.gone);
+    name = /** @type {any} */ (globalThis).FLOW.inData(name);
     let hits = open.filter((/** @type {any} */ f) => f.file === name);
     if (!hits.length) {
       const parts = open.filter((/** @type {any} */ f) => String(f.file).split("#")[0] === name), full = parts.filter((/** @type {any} */ f) => f.kind === "full");

@@ -26,7 +26,7 @@ The `flow batch` command of `crates/mzlab-cli` (next to `flow auto` and `flow ru
 Which files go on after a failure and the bytes of `flowbatch/1` are `mzlab_core::flow::batch` (`batch.rs`, `batch_json.rs`). The CLI runs the steps with `flow run`; the page runs them in the live session of the Flow page and reports each run to `FlowBatch` of the `flowplan` `.wasm`; with the TP option it is `FlowBatch.with_tp(..., tp_json)` of the `flowtp` module, whose `group(k)` also gives `parent` (the text of `parent.json`, written next to `samples.json`).
 
 `flow/lazy/flow-web-batch.js` gives the Flow button (#6269) functions and no UI:
-- `FLOW.batch.fromData(names?)`: the files open in Data with their facts, `{ files, unreadable }`. The name, SHA-256 and size come from the index in OPFS.
+- `FLOW.batch.fromData(names?)`: the files open in Data with their facts, `{ files, unreadable }`. The SHA-256 and size come from the index in OPFS. The name is the one on the disk (`F.diskOf`: `RUN.raw`, `RUN.d`), not the `RUN.mzML` Data lists a maker's run under; `F.inData` goes back, and accepts both. A `.wiff` sample keeps its name in Data.
 - `FLOW.batch.preflight(request)`: the `flowbatch/1` of `--dry-run` (`doc`, `json`) and one row per group: `input_mb`, `budget_mb`, `workers`, `detect` (the file whose detection asks for the most memory) and `high_mb`. `align` stays null until the detections exist, as in the CLI.
   When `detect.mb` is over `high_mb` (the most the browser can give), the Flow page names the file and both numbers and points to the desktop app. Start stays on.
 - `plans` of a request: `[{ plan, texts }]`, the plans changed on the canvas; `FLOW.batch.own(batch, request)` gives them to the groups that read their files (`FlowBatch.use_plan`).
