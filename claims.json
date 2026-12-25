@@ -42,6 +42,17 @@
     ],
     "seen": 1798210457
   },
+  "MAIN-RED-CHROM-TERMS": {
+    "branch": "claude/main-red-chrom-terms",
+    "created": 1798210906,
+    "expires": 1798225306,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/bruker/lc.rs"
+    ],
+    "seen": 1798210906
+  },
   "WASM-JOIN-2": {
     "branch": "claude/project-thread-tgsexq",
     "checkout": "e933595fbaff432fa3893527436708b2",
