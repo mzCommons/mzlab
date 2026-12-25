@@ -58,3 +58,24 @@ fn only_a_file_without_srm_chromatograms_is_taken() {
         Fiducia::No
     );
 }
+
+/// The site opens a file with `open_bare`, the app and the CLI with `open`: the transitions are the same.
+#[test]
+fn the_site_gives_the_same_traces() {
+    let set = || FileSet {
+        members: vec![Member {
+            name: "a.mzML".into(),
+            dim: run("").len() as u64,
+            sha1: None,
+            data: Box::new(run("").into_bytes()),
+        }],
+    };
+    let ids = |r: mzlab_core::error::Result<Box<dyn Reader>>| -> Vec<String> {
+        let traces = r.unwrap().chromatograms(0).unwrap();
+        traces.into_iter().map(|c| c.id).collect()
+    };
+    let l = Limits::default();
+    let site = ids(crate::open_bare(set(), &l));
+    assert_eq!(site.iter().filter(|i| i.starts_with("SRM")).count(), 2);
+    assert_eq!(site, ids(crate::open(set(), &l)));
+}

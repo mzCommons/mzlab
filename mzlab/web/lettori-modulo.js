@@ -80,8 +80,7 @@ const LETTORI_MOD = {
       if (enc && !/^(utf-?8|us-ascii|ascii)$/i.test(enc[1])) return "aperti";
       for (let n = HEAD; ; n = Math.min(n * 2, HEAD_MAX)) {
         const text = await f.slice(0, n).text();
-        if (NUMPRESS.test(text)) return text.includes("<mzML") ? "aperti" : "";
-        if (n === HEAD && text.includes("<mzML") && await srmAlone(f, text)) return "aperti";
+        if (NUMPRESS.test(text) || (n === HEAD && await srmAlone(f, text))) return text.includes("<mzML") ? "aperti" : "";
         if (!text.includes("<mzML") || longSpectrum(text) || n >= f.size || n >= HEAD_MAX) return "";
       }
     } catch (_) { return ""; }
