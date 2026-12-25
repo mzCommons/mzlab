@@ -105,6 +105,7 @@
   },
   "TICBG-SAVED": {
     "branch": "claude/ticbg-saved",
+    "checkout": "95009f7cff934850a9a892b1bd6d959b",
     "created": 1798170495,
     "expires": 1798199295,
     "lease": 28800,
