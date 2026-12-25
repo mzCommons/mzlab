@@ -1,35 +1,4 @@
 {
-  "AGILENT-D-IN-D": {
-    "branch": "claude/nested-d-folder-179819867531884",
-    "checkout": "32796c934a484fb0a18c103649dafc81",
-    "created": 1798201135,
-    "expires": 1798219135,
-    "lease": 18000,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/folder_cmd.rs",
-      "crates/mzlab-cli/src/folder_cmd_tests.rs",
-      "crates/mzlab-core/src/agilent/reader.rs",
-      "crates/mzlab-core/src/channels.rs",
-      "crates/mzlab-core/src/channels/target_tests.rs",
-      "crates/mzlab-core/src/zipread.rs",
-      "crates/mzlab-core/tests/agilent_datams.rs",
-      "docs/agenti/agilent.md",
-      "mzlab/web/agilent-d.js",
-      "mzlab/web/cartella-carica.js",
-      "mzlab/web/cartella-puntata.js",
-      "mzlab/web/lang/en/errors-file.js",
-      "mzlab/web/lettore-esterno.js",
-      "mzlab/web/lettori-famiglie.js",
-      "mzlab/web/metodo-finestra.js",
-      "mzlab/web/shell.js",
-      "tests/test_agilent_d.py",
-      "tests/test_cartella_carica.py",
-      "tests_e2e/e2e_agilent_gc_datams.py",
-      "tests_e2e/e2e_metodo.py"
-    ],
-    "seen": 1798201135
-  },
   "CLEANUP-CSS-REPEATS": {
     "branch": "claude/clean-css",
     "checkout": "123ca0e1b7dd4d3a846e3dcdc38cc84b",
