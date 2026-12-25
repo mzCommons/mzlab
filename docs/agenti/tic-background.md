@@ -1,5 +1,5 @@
 # TIC/BPC without the chemical background (`api/tic_background`)
-Engine: `crates/mzlab-core/src/ticbg.rs` (algorithm, pure), `ticbg_base.rs` (rolling baseline, buffers shared by the ions of a run), `ticbg_route.rs` (route, parameters, JSON), `ticbg_synth.rs` (synthetic run of the tests). Same function in the site (lazy `.wasm` `ticfondo`, crate `mzlab-ticfondo-wasm`, `tic_background`, which opens the `.mzidx` of the file and of its blank itself; worker op `ticbg` through `rust-ticfondo.js`; `lr-map.js`), the app (`rpc.rs` op `ticbg`) and the CLI (`mzlab-cli trace background`).
+Engine: `crates/mzlab-core/src/ticbg.rs` (algorithm, pure), `ticbg_base.rs` (rolling baseline, buffers shared by the ions of a run), `ticbg_route.rs` (route, parameters, JSON), `ticbg_synth.rs` (synthetic run of the tests). Same function in the site (manifest key `ticfondo` of the lazy `.wasm` `raw`, `crates/mzlab-raw-wasm/src/ticfondo.rs`, `tic_background`, which opens the `.mzidx` of the file and of its blank itself; worker op `ticbg` through `rust-ticfondo.js`; `lr-map.js`), the app (`rpc.rs` op `ticbg`) and the CLI (`mzlab-cli trace background`).
 
 ## Algorithm
 - Bins: unit resolution 1 Da (`bin`, nearest multiple); high resolution (`res=hr`, or the file's `hr1`) `ppm` (10) of the lower power of two of the m/z: width 10-20 ppm, no logarithm, same bits in the `.wasm` and natively.

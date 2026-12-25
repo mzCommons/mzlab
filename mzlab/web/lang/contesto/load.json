@@ -52,6 +52,7 @@
   "load.note.nameClash": "Note of the single notice: a loose file whose name is already in the list (another size) enters under a free name; {from} = name given, {to} = name in the list.",
   "load.note.partAgain": "Note of the single notice: an mzML given again whose row was read only in part (cut, or still being copied then) is read again under a free name; {from} = name given, {to} = name in the list.",
   "load.note.signRenamed": "Note of the single notice: a file with a sign the list cannot hold in its name enters with _ in its place; {from} = name given, {to} = name in the list.",
+  "load.note.openFormat": "Note of the single notice: an mzXML, mzML or CDF whose name is of another format (an mzXML called .raw) enters under the name of what it holds; {from} = name given, {to} = name in the list.",
   "load.note.wiffMethod": "Notice after loading: a .wiff file without .wiff.scan was the source of the mzML files already open (same SHA-1), so only its method was read; {name} = the .wiff, {n} = how many files, {files} = their names.",
   "load.note.gzMemory": "Notice after loading: a .mzML.gz opens the old way (everything decompressed in memory) because the browser has no piecewise OPFS space; {name} = the file, {mb} = MB of the compressed file.",
   "load.method.chip": "Label of the loaded method (chip with ×); {name} = file name.",

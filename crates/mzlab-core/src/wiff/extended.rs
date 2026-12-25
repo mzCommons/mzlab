@@ -1,11 +1,12 @@
 //! What the readers module (feature `estesi`) adds to the `.wiff` reader: the scan types of the other QTRAPs and the check that nothing
 //! the reader does not know is read as a full scan. Known: Q1 full scan (0), MRM (4), precursor-ion scan (5), product-ion scan (6), neutral-loss scan (7), product-ion / EPI (11) and
-//! survey / full scan (15). The TOF codes and any other code are `err.file.wiffScanType`, a method of several periods `err.file.wiffPeriods`, a lone `.wiff` of SCIEX OS `err.file.wiffNeeds2`.
+//! survey / full scan (15). The TOF codes and any other code are `err.file.wiffScanType`, a lone `.wiff` of SCIEX OS `err.file.wiffNeeds2`.
 
 use super::experiments::{self, HEADER_PRECURSOR};
 use super::{bad, modes, Experiment, Wiff};
 
-use crate::error::{Error, Result};
+use crate::error::Result;
+use crate::methodinfo::{header, periods};
 use crate::mzmlwrite::Header;
 use crate::ole::Ole;
 
@@ -26,9 +27,11 @@ fn f64_at(ole: &Ole, stream: &str, at: usize) -> Option<f64> {
 /// The detection window of each scheduled MRM experiment (`Experiment::window_s`), and when each of its transitions was acquired in this sample.
 pub(crate) fn mark_windows(ole: &Ole, sample: u32, experiments: &mut [super::Experiment]) {
     let no = method_no(ole, sample);
+    // no file shows how these streams number the experiments of a second period: the windows are then those of the method
+    let one = super::period_count(ole, no) <= 1;
     for (i, e) in experiments.iter_mut().enumerate() {
         e.window_s = crate::method_wiff::scheduled(ole, no, i);
-        if e.window_s.is_some() {
+        if e.window_s.is_some() && one {
             e.acquired = acquired(ole, sample, i).unwrap_or_default();
         }
     }
@@ -62,12 +65,7 @@ pub(crate) fn fallback_method(ole: &Ole, sample: u32) -> Option<crate::methodinf
     crate::methodinfo::method_of_sample(ole, method_no(ole, sample))
 }
 
-/// The number of periods of the method of `sample` (the `PeriodN` storages of its first device method).
-fn periods(ole: &Ole, sample: u32) -> usize {
-    super::period_count(ole, method_no(ole, sample))
-}
-
-/// The experiments of `sample` checked: a method of several periods or a scan type this reader does not know is an error. The precursor-ion,
+/// The experiments of `sample` checked: a scan type this reader does not know is an error. The precursor-ion,
 /// product-ion (6) and neutral-loss scans are MS2. The mass of the header is the selected ion of a product-ion scan, the product Q3
 /// stays on of a precursor-ion scan (written in its `<productList>`) and the loss in Da of a neutral-loss scan (`fixed`; the scan has no precursor and no isolation window).
 pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<Vec<Experiment>> {
@@ -75,16 +73,12 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
     if ex.is_empty() && m != sample {
         ex = experiments::experiments(ole, m);
     }
-    let p = periods(ole, sample);
-    if p > 1 {
-        return Err(Error::new("err.file.wiffPeriods").with("periods", p));
-    }
-    let base = format!("MethodSubtree/Method{m}/DeviceMethod0/Period0/Experiment");
+    let base = format!("MethodSubtree/Method{m}/");
     for (i, e) in ex.iter_mut().enumerate() {
         match e.code {
             Some(c) if super::modes::nativo(Some(c)) => {}
             Some(c @ (CODE_PRECURSOR_ION | CODE_PRODUCT_ION | CODE_NEUTRAL_LOSS)) => {
-                let header = ole.read(&format!("MethodSubtree/Method{m}/DeviceMethod0/Period0/Experiment{i}/ExperimentHeader")).unwrap_or_default();
+                let header = header(ole, &base, i).unwrap_or_default();
                 e.level = 2;
                 let mass = header
                     .get(HEADER_PRECURSOR..HEADER_PRECURSOR + 8)
@@ -100,14 +94,11 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
             // a TOF MS/MS scan: its precursor and window come from `tof_msms`
             Some(modes::CODE_TOF_MSMS) => e.level = 2,
             Some(CODE_MS3) => {
-                let first = f64_at(
-                    ole,
-                    &format!("{base}{i}/ExperimentHeader"),
-                    HEADER_PRECURSOR,
-                );
+                let exp = periods::folder(ole, &base, i);
+                let first = f64_at(ole, &format!("{exp}ExperimentHeader"), HEADER_PRECURSOR);
                 let second = f64_at(
                     ole,
-                    &format!("{base}{i}/ExperimentHeaderQTrapEX"),
+                    &format!("{exp}ExperimentHeaderQTrapEX"),
                     QTRAP_PRECURSOR2,
                 );
                 // a header that holds one mass only is read as an MS2 of it rather than refused
@@ -130,8 +121,8 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
 
 /// The selected ion and isolation window of the TOF MS/MS experiments of method `m`. The header mass is not the isolated m/z of a SWATH window (its centre
 /// differs), so a SWATH method gives each experiment its own window, when it lists one for each of them. Otherwise a targeted method (MRM-HR) gives every
-/// experiment a mass of its own in the header, the selected ion as ProteoWizard states it; equal masses are a placeholder (IDA, DDA: the survey picks the
-/// precursor, `precursor_of`) and are left out.
+/// experiment its mass in the header, the selected ion as ProteoWizard states it, and may take one mass in several experiments; masses that are all equal are
+/// a placeholder (IDA, DDA: the survey picks the precursor, `precursor_of`) and are left out.
 fn tof_msms(ole: &Ole, m: u32, ex: &mut [Experiment]) {
     let which: Vec<usize> = (0..ex.len())
         .filter(|&i| {
@@ -152,7 +143,7 @@ fn tof_msms(ole: &Ole, m: u32, ex: &mut [Experiment]) {
         return;
     }
     let masses: Vec<Option<f64>> = which.iter().map(|&i| header_mass(ole, m, i)).collect();
-    if !masses.is_empty() && all_distinct(&masses) {
+    if targeted(&masses) {
         for (&i, &mass) in which.iter().zip(&masses) {
             if let Some(e) = ex.get_mut(i) {
                 e.precursor = mass;
@@ -161,23 +152,17 @@ fn tof_msms(ole: &Ole, m: u32, ex: &mut [Experiment]) {
     }
 }
 
-/// True when every experiment has a mass and no two are equal (a targeted method); equal masses are a placeholder.
-fn all_distinct(masses: &[Option<f64>]) -> bool {
+/// True when every experiment has a mass and they are not all equal, or there is one experiment (a targeted method); equal masses are a placeholder.
+fn targeted(masses: &[Option<f64>]) -> bool {
     masses.iter().all(Option::is_some)
-        && masses
-            .iter()
-            .enumerate()
-            .all(|(k, a)| masses.iter().skip(k + 1).all(|b| a != b))
+        && (masses.len() == 1 || masses.iter().any(|m| Some(m) != masses.first()))
 }
 
 /// The mass of the header of experiment `i` of method `m`, when it is a plausible m/z.
 fn header_mass(ole: &Ole, m: u32, i: usize) -> Option<f64> {
-    f64_at(
-        ole,
-        &format!("MethodSubtree/Method{m}/DeviceMethod0/Period0/Experiment{i}/ExperimentHeader"),
-        HEADER_PRECURSOR,
-    )
-    .filter(|v| v.is_finite() && *v > 0.0)
+    let exp = periods::folder(ole, &format!("MethodSubtree/Method{m}/"), i);
+    f64_at(ole, &format!("{exp}ExperimentHeader"), HEADER_PRECURSOR)
+        .filter(|v| v.is_finite() && *v > 0.0)
 }
 
 impl Wiff {
@@ -366,13 +351,16 @@ mod tests {
 
 #[cfg(test)]
 mod tof_mass_tests {
-    use super::all_distinct;
+    use super::targeted;
 
     #[test]
-    fn a_targeted_method_has_a_mass_for_each_experiment_and_a_placeholder_one_mass_for_all() {
-        assert!(all_distinct(&[Some(75.0), Some(76.0), Some(174.1)]));
-        assert!(!all_distinct(&[Some(829.5), Some(829.5), Some(829.5)]));
-        assert!(!all_distinct(&[Some(75.0), None]));
-        assert!(all_distinct(&[]));
+    fn a_targeted_method_has_its_masses_and_a_placeholder_one_mass_for_all() {
+        assert!(targeted(&[Some(75.0), Some(76.0), Some(174.1)]));
+        // one precursor in two experiments, for two product ranges
+        assert!(targeted(&[Some(75.0), Some(174.1), Some(75.0)]));
+        assert!(targeted(&[Some(75.0)]));
+        assert!(!targeted(&[Some(829.5), Some(829.5), Some(829.5)]));
+        assert!(!targeted(&[Some(75.0), None]));
+        assert!(!targeted(&[]));
     }
 }

@@ -222,7 +222,16 @@ impl<W: Read + Write + Seek> RawWriter<W> {
 
     /// Writes the A/D converter of the mass spectrometer: `points` are a time and the volts of each input.
     pub fn analog_inputs(&mut self, points: &[(f64, Vec<f64>)]) -> std::io::Result<u64> {
-        self.channel(&analog_inputs(points))
+        self.channel(&analog_inputs(points, None))
+    }
+
+    /// Writes a pump with the layout of [`Self::analog_inputs`], whose value axis has the title `axis` (`Pressure (bar)`).
+    pub fn pump_inputs(
+        &mut self,
+        points: &[(f64, Vec<f64>)],
+        axis: &'static str,
+    ) -> std::io::Result<u64> {
+        self.channel(&analog_inputs(points, Some(axis)))
     }
 
     fn channel(&mut self, c: &Channel<'_>) -> std::io::Result<u64> {

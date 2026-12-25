@@ -36,16 +36,6 @@ fn is_called(stem: &str, path: &Path, (id, name): &(u32, String), k: usize, n: u
         || (n > 1 && stem == format!("{own}_s{}", k + 1))
 }
 
-/// The SHA-256 that names sample `sample` of the dataset at `path` (`file info`, the index, a plan of the page), from the fingerprints already taken or
-/// else one read of every member.
-pub(crate) fn identity(path: &Path, sample: u32) -> Result<String> {
-    let prints = match flow_set::known_prints(path)? {
-        Some(p) => p,
-        None => mzlab_core::upload::impronte(&mut flow_set::file_set(path)?)?,
-    };
-    Ok(mzlab_core::upload::set_sha256(&prints, sample))
-}
-
 /// A dataset with the id and name of its samples.
 pub(crate) type Dataset = (PathBuf, Vec<(u32, String)>);
 
@@ -93,7 +83,7 @@ pub(crate) fn origins(near: &[Dataset], name: &str, sha256: &str) -> Vec<Origin>
             }
         }
     }
-    let same = |o: &&Origin| identity(&o.path, o.sample).is_ok_and(|s| s == sha256);
+    let same = |o: &&Origin| flow_set::identity(&o.path, o.sample).is_ok_and(|s| s == sha256);
     let known: Vec<Origin> = called.iter().filter(same).cloned().collect();
     if known.is_empty() {
         called
@@ -163,7 +153,7 @@ pub(crate) fn settle(
     let mut out = Vec::new();
     for (name, origin) in from {
         let at = make(origin, name, dir)?;
-        let same = identity(&origin.path, origin.sample)?;
+        let same = flow_set::identity(&origin.path, origin.sample)?;
         for f in plan.inputs.iter_mut().filter(|f| f.name == *name) {
             if f.sha256 == same {
                 f.sha256.clear();

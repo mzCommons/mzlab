@@ -49,7 +49,7 @@ pub(super) fn read(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<Option<(
     };
     let threads = std::thread::available_parallelism().map_or(1, |w| w.get());
     let (sha, out) = std::thread::scope(|s| {
-        let sha = s.spawn(|| crate::flow_run::made_from::identity(f, id));
+        let sha = s.spawn(|| flow_set::identity(f, id));
         let out = reader::direct(&open, k, &a.ask, a.pol, threads, Some(&warm));
         (
             sha.join().unwrap_or_else(|_| {

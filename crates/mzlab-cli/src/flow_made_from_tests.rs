@@ -71,8 +71,11 @@ fn a_plan_of_the_page_runs_on_the_makers_file_it_stands_for() {
         |f: &str| mzlab_core::budget::sha256_hex(&std::fs::read(dir.join("mz").join(f)).unwrap());
 
     // the site names the input by the identity `file info` gives, the app by the mzML, an open plan by nothing
-    let site = super::identity(&wiff, 2).unwrap();
-    assert!(info.contains(&super::identity(&wiff, 1).unwrap()), "{info}");
+    let site = crate::flow_set::identity(&wiff, 2).unwrap();
+    assert!(
+        info.contains(&crate::flow_set::identity(&wiff, 1).unwrap()),
+        "{info}"
+    );
     let mut plans = Vec::new();
     for (k, sha) in [site.as_str(), &own("b-2.mzML"), ""].iter().enumerate() {
         let out = format!("out{k}");

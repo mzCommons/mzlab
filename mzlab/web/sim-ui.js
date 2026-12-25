@@ -59,9 +59,9 @@
     (panelTr(p) ? filesOf(p) : !tabTr(p) ? [] : E.files.filter((/** @type {any} */ f) => isTr(f) && f.vis && !f.gone)).forEach((/** @type {any} */ f) => (LIST.get(f) || []).forEach(x => { if (!m.has(x.key)) m.set(x.key, x); }));
     return sortIons([...m.values()]);
   }
-  /** transitions of one precursor keep the order they come in but the quantifier comes first (its name, from the method, starts with «Quant»); the order of the list AND the place of an ion in the palette @param {Ione[]} l */
+  /** transitions of one precursor keep the order they come in but the quantifier comes first (its name, from the method, says «quant»: `role_rank` of compound.rs); the order of the list AND the place of an ion in the palette @param {Ione[]} l */
   function sortIons(l) {
-    const rank = (/** @type {Ione} */ x) => /^quant/i.test(x.name) ? 0 : 1, q1 = (/** @type {Ione} */ x) => x.key.split(">")[0], first = new Map(/** @type {[string, number][]} */ (l.map((x, i) => [q1(x), i])).reverse());
+    const rank = (/** @type {Ione} */ x) => /(^|[ ._\-/@#:(])quant/i.test(x.name) ? 0 : 1, q1 = (/** @type {Ione} */ x) => x.key.split(">")[0], first = new Map(/** @type {[string, number][]} */ (l.map((x, i) => [q1(x), i])).reverse());
     return l.map((x, i) => ({ x, i })).sort((a, b) => (first.get(q1(a.x)) ?? 0) - (first.get(q1(b.x)) ?? 0) || rank(a.x) - rank(b.x) || a.i - b.i).map(o => o.x);
   }
   /** the place of a file among the files of transitions of the session, by its key (never by the order of the file list, so moving a file does not change its line) @param {any} f */

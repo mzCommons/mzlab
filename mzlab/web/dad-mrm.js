@@ -11,9 +11,9 @@ const hereAxis = c => here(c) || ((c.p.type === "chrom" || c.p.type === "xic") &
 /** «Allinea DAD e massa»: the DAD sees a compound earlier by the delay of the detectors in series @param {any} p */
 const shift = p => (g.DISP ? DISP.pdaShift(p) : 0);
 const fz1 = () => (typeof fz === "function" ? fz() : 1);
-/** the TWC of each file, read once: k|file -> {rt, y} | null while it is read @type {Map<string, any>} */
+/** the TWC of each file, read once: FILEMEM.id -> {rt, y} | null while it is read @type {Map<string, any>} */
 const TWC = new Map();
-const keyOf = (/** @type {any} */ f) => `${f.k}|${f.file}`;
+const keyOf = (/** @type {any} */ f) => String(FILEMEM.id(f));
 
 /** the line of the TWC curve of a file: the drawing and its legend key (TWCKEY.html) both read it, so they cannot differ @param {any} f */
 const lineOf = f => ({ c: f.color, d: [], w: 0.65 });

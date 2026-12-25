@@ -12,7 +12,6 @@ use mzlab_core::stats::rankdata;
 use mzlab_core::step::DataType;
 use mzlab_feat::recipe::is_unit_text;
 use mzlab_feat::store::{origin_from_meta, read_file, read_table};
-use mzlab_feat::table::no_peak;
 
 use crate::flow::{all_inputs, io, read_all, write_made, FileRunner};
 use crate::flow_read::{load, Loaded};
@@ -96,16 +95,7 @@ fn is_unit(meta: &Value) -> bool {
 fn load_table(bytes: &[u8]) -> Result<Feats> {
     let (t, meta) = read_table(bytes)?;
     let area = (0..t.len())
-        .map(|r| {
-            (0..t.n_files)
-                .filter_map(|f| {
-                    let c = t.cell(r, f);
-                    let ok = t.state.get(c).is_none_or(|&s| !no_peak(s));
-                    let a = t.area.get(c).copied().unwrap_or(0.0);
-                    (ok && a.is_finite() && a > 0.0).then_some(a)
-                })
-                .sum()
-        })
+        .map(|r| (0..t.n_files).filter_map(|f| t.measured(r, f)).sum())
         .collect();
     Ok(Feats {
         mz: t.mz,

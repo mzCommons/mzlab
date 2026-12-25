@@ -274,6 +274,67 @@ fn a_recent_run_with_both_files_gives_its_peak_list() {
     assert_eq!((s.mz, s.intensity), (vec![103.0], vec![50.0]));
 }
 
+/// The scan is the peak list; its profile, in the other file, is there for who asks: the same points as in a run of profiles alone, and no note on a healthy file.
+#[test]
+fn a_recent_run_with_both_files_gives_its_profile_on_request() {
+    let mut l = readers::open(recent(true, [0.0; 3]), &Limits::desktop()).unwrap();
+    let mut alone = readers::open(recent(false, [0.0; 3]), &Limits::desktop()).unwrap();
+    for k in 0..3 {
+        let p = l.scan_profile(0, k).unwrap().expect("a profile");
+        let q = alone.scan(0, k).unwrap();
+        assert!(p.profile && !l.scan(0, k).unwrap().profile, "{k}");
+        assert_eq!((&p.mz, &p.intensity), (&q.mz, &q.intensity), "{k}");
+        assert_eq!((p.id, p.rt, p.level), (q.id, q.rt, q.level), "{k}");
+        assert!(alone.scan_profile(0, k).unwrap().is_none(), "{k}");
+    }
+    let doc = l.method(0).unwrap();
+    for note in ["each record holds", "meta.damaged"] {
+        assert!(!doc.contains(note), "{note}: {doc}");
+    }
+    let mut out = Vec::new();
+    let conv = mzlab_core::readers_mzml::Conversion {
+        peaks: mzlab_core::readers_mzml::Peaks::Profilo,
+        ..Default::default()
+    };
+    conv.write(&mut *l, 0, &mut out, &mut |_, _| {}).unwrap();
+    let x = String::from_utf8(out).unwrap();
+    assert_eq!(
+        x.matches("MS:1000128").count(),
+        4,
+        "three scans and fileContent"
+    );
+}
+
+/// Without `MSProfile.bin` the run opens as before and says that the profiles are not decoded, not that the file is damaged; a cut one loses the last profile only.
+#[test]
+fn a_profile_file_that_is_missing_or_cut_costs_no_scan() {
+    let mut fs = recent(true, [0.0; 3]);
+    fs.members.retain(|m| !m.name.ends_with("MSProfile.bin"));
+    let mut l = readers::open(fs, &Limits::desktop()).unwrap();
+    assert_eq!(l.scan(0, 2).unwrap().mz, [103.0]);
+    assert!(l.scan_profile(0, 2).unwrap().is_none());
+    let doc = l.method(0).unwrap();
+    assert!(doc.contains("meta.notDecoded") && !doc.contains("meta.damaged"));
+
+    let mut fs = recent(true, [0.0; 3]);
+    let i = fs
+        .members
+        .iter()
+        .position(|m| m.name.ends_with("MSProfile.bin"))
+        .unwrap();
+    let n = fs.members[i].dim as usize - 1;
+    let mut b = vec![0; n];
+    fs.members[i].data.read_at(0, &mut b).unwrap();
+    fs.members[i].dim = n as u64;
+    fs.members[i].data = Box::new(b);
+    let mut l = readers::open(fs, &Limits::desktop()).unwrap();
+    assert_eq!(l.index(0).unwrap().len(), 3);
+    let there = [0, 1, 2].map(|k| l.scan_profile(0, k).unwrap().is_some());
+    assert_eq!(there, [true, true, false]);
+    let doc = l.method(0).unwrap();
+    assert!(doc.contains("MSProfile.bin: the profile of 1 scans"));
+}
+
 #[test]
 fn a_run_length_profile_that_states_no_unpacked_size_is_read() {
     let mut l = readers::open(recent(false, [0.0; 3]), &Limits::desktop()).unwrap();

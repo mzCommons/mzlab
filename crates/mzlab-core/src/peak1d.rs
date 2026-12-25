@@ -3,6 +3,10 @@
 
 use crate::peakq_lr::near_idx;
 
+#[path = "peak1d_whole.rs"]
+mod whole;
+pub use whole::{auto, cut, whole};
+
 /// The peak of a trace.
 #[derive(Debug, Clone, Copy)]
 pub struct Found {
@@ -142,6 +146,31 @@ fn edges(ys: &[f64], ia: usize, thr: f64, top: f64, noise: f64) -> (usize, usize
     (l, r)
 }
 
+/// How the edges of a peak are walked: `edges` or `valleys`.
+type Walk = fn(&[f64], usize, f64, f64, f64) -> (usize, usize);
+
+/// A climb over the lowest point is a valley from this many times the noise.
+const CLIMB: f64 = 4.0;
+
+/// `edges` for a trace with hundreds of points per peak (UV): each point is measured against the lowest one so far, not against the one before. Else a slow
+/// climb, small at every point, takes the walk over the next peak, and one step of noise stops it on the flank.
+pub(crate) fn valleys(ys: &[f64], ia: usize, thr: f64, top: f64, noise: f64) -> (usize, usize) {
+    let walk = |next: &dyn Fn(usize) -> Option<usize>| {
+        let (mut i, mut low) = (ia, ia);
+        while let Some(j) = next(i).filter(|&j| ys.get(j).is_some_and(|v| *v > thr)) {
+            if ys[i] <= top && ys[j] > ys[low] * 1.05 + CLIMB * noise {
+                return low;
+            }
+            i = j;
+            if ys[i] <= ys[low] {
+                low = i;
+            }
+        }
+        i
+    };
+    (walk(&|i| i.checked_sub(1)), walk(&|i| Some(i + 1)))
+}
+
 /// Contiguous raw scans around the apex above `lim`.
 fn points_across(y: &[f64], ia: usize, lim: f64) -> usize {
     let lo = ia.saturating_sub(1);
@@ -203,6 +232,17 @@ fn crossing(rt: &[f64], ys: &[f64], i: usize, o: usize, half: f64) -> f64 {
     }
 }
 
+/// FWHM (s) of `ys` between the points `l` and `r`: its first and last crossing of `half`, 0 with fewer than two points over it.
+fn width(rt: &[f64], ys: &[f64], (l, r): (usize, usize), half: f64) -> f64 {
+    let above: Vec<usize> = (l..=r).filter(|&i| ys[i] >= half).collect();
+    match (above.first(), above.last()) {
+        (Some(&a), Some(&b)) if above.len() >= 2 => {
+            (crossing(rt, ys, b, b + 1, half) - crossing(rt, ys, a, a.wrapping_sub(1), half)) * 60.0
+        }
+        _ => 0.0,
+    }
+}
+
 /// `find_peak(rt, y, rt_center, rt_tol, smooth_k, min_points)`; `None` for an empty trace or no point in the window. S/N on the raw trace.
 pub fn find_peak(
     rt: &[f64],
@@ -229,65 +269,15 @@ pub fn find_peak_basis(
         return None;
     };
     let span = center.map_or((a, b), |c| (c - rt_tol, c + rt_tol));
-    find_in(rt, y, span, rt_tol, smooth_k, min_points, basis)
-}
-
-/// `find_peak_basis` with the apex searched among the points of `lo..=hi`, both ends included as given: `c - tol` rounded above `lo` for a
-/// fifth of the spans `peaks_counted` asked as a centre and a tolerance, so the first or last point of the run was left out and the falling
-/// flank of a peak cut off by the run's start was reported as a peak of its own.
-fn find_in(
-    rt: &[f64],
-    y: &[f64],
-    (lo, hi): (f64, f64),
-    rt_tol: f64,
-    smooth_k: usize,
-    min_points: usize,
-    basis: SnrBasis,
-) -> Option<Found> {
-    let ymax = y.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    if rt.len() < 3 || rt.len() != y.len() || ymax <= 0.0 {
-        return None;
-    }
-    let ys = smooth(y, smooth_k);
-    let ia = (0..rt.len()).filter(|&i| rt[i] >= lo && rt[i] <= hi).fold(
-        None::<usize>,
-        |b, i| match b {
-            Some(j) if ys[j] >= ys[i] => Some(j),
-            _ => Some(i),
-        },
-    )?;
-    if ys[ia] <= 0.0 {
-        return None;
-    }
-    let (base, noise) = noise_of(rt, &ys, y, ia, rt_tol);
-    let height = ys[ia] - base;
-    let sn_noise = match basis {
-        SnrBasis::Raw => noise_of(rt, y, y, ia, rt_tol).1,
-        SnrBasis::Smoothed => noise,
+    let one = Search {
+        t: rt,
+        y,
+        smooth_k,
+        min_points,
+        basis,
+        walk: edges,
     };
-    let thr = base + (0.01 * height).max(noise);
-    let (l, r) = edges(&ys, ia, thr, base + 0.5 * height, noise);
-    let points = points_across(y, ia, base + 0.05 * height);
-    let half = base + height / 2.0;
-    let above: Vec<usize> = (l..=r).filter(|&i| ys[i] >= half).collect();
-    let fwhm = match (above.first(), above.last()) {
-        (Some(&a), Some(&b)) if above.len() >= 2 => {
-            (crossing(rt, &ys, b, b + 1, half) - crossing(rt, &ys, a, a.wrapping_sub(1), half))
-                * 60.0
-        }
-        _ => 0.0,
-    };
-    Some(Found {
-        apex_rt: rt[ia],
-        height,
-        area: area_of(rt, y, l, r),
-        fwhm,
-        snr: height / sn_noise,
-        points,
-        left: rt[l],
-        right: rt[r],
-        ok: points >= min_points,
-    })
+    one.find_in(span, rt_tol)
 }
 
 /// Up to `max` peaks of a trace, highest first: the highest of the trace, then the highest of what is left on each side of it; a peak counts with
@@ -316,30 +306,66 @@ pub fn peaks_basis(
     peaks_counted(t, y, smooth_k, min_points, snr_min, max, basis).0
 }
 
-/// The settings of one `peaks_counted` search over a trace.
-struct Search<'a> {
-    t: &'a [f64],
-    y: &'a [f64],
-    smooth_k: usize,
-    min_points: usize,
-    basis: SnrBasis,
+/// The settings of one search over a trace.
+pub(crate) struct Search<'a> {
+    pub t: &'a [f64],
+    pub y: &'a [f64],
+    pub smooth_k: usize,
+    pub min_points: usize,
+    pub basis: SnrBasis,
+    pub walk: Walk,
 }
 
 impl Search<'_> {
+    /// `find_peak_basis` with the apex searched among the points of `lo..=hi`, both ends included as given: `c - tol` rounded above `lo` for a
+    /// fifth of the spans `peaks_counted` asked as a centre and a tolerance, so the first or last point of the run was left out and the falling
+    /// flank of a peak cut off by the run's start was reported as a peak of its own.
+    fn find_in(&self, (lo, hi): (f64, f64), rt_tol: f64) -> Option<Found> {
+        let (rt, y) = (self.t, self.y);
+        let ymax = y.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        if rt.len() < 3 || rt.len() != y.len() || ymax <= 0.0 {
+            return None;
+        }
+        let ys = smooth(y, self.smooth_k);
+        let ia =
+            (0..rt.len())
+                .filter(|&i| rt[i] >= lo && rt[i] <= hi)
+                .fold(None::<usize>, |b, i| match b {
+                    Some(j) if ys[j] >= ys[i] => Some(j),
+                    _ => Some(i),
+                })?;
+        if ys[ia] <= 0.0 {
+            return None;
+        }
+        let (base, noise) = noise_of(rt, &ys, y, ia, rt_tol);
+        let height = ys[ia] - base;
+        let sn_noise = match self.basis {
+            SnrBasis::Raw => noise_of(rt, y, y, ia, rt_tol).1,
+            SnrBasis::Smoothed => noise,
+        };
+        let thr = base + (0.01 * height).max(noise);
+        let (l, r) = (self.walk)(&ys, ia, thr, base + 0.5 * height, noise);
+        let points = points_across(y, ia, base + 0.05 * height);
+        let half = base + height / 2.0;
+        let fwhm = width(rt, &ys, (l, r), half);
+        Some(Found {
+            apex_rt: rt[ia],
+            height,
+            area: area_of(rt, y, l, r),
+            fwhm,
+            snr: height / sn_noise,
+            points,
+            left: rt[l],
+            right: rt[r],
+            ok: points >= self.min_points,
+        })
+    }
+
     /// The best candidate inside the span `lo..hi` with the span (`None`: nothing there). It depends on the span alone, so it is read once per span;
     /// out of line so the `.wasm` carries one copy of `find_in` for the three places that ask.
     #[inline(never)]
     fn candidate(&self, lo: f64, hi: f64) -> Option<(f64, f64, Found)> {
-        find_in(
-            self.t,
-            self.y,
-            (lo, hi),
-            (hi - lo) / 2.0,
-            self.smooth_k,
-            self.min_points,
-            self.basis,
-        )
-        .map(|f| (lo, hi, f))
+        self.find_in((lo, hi), (hi - lo) / 2.0).map(|f| (lo, hi, f))
     }
 }
 
@@ -356,15 +382,22 @@ pub fn peaks_counted(
     max: usize,
     basis: SnrBasis,
 ) -> (Vec<Found>, usize) {
-    let (Some(&a), Some(&b)) = (t.first(), t.last()) else {
-        return (Vec::new(), 0);
-    };
     let one = Search {
         t,
         y,
         smooth_k,
         min_points,
         basis,
+        walk: edges,
+    };
+    counted(&one, snr_min, max)
+}
+
+/// `peaks_counted` with the settings of `one`.
+pub(crate) fn counted(one: &Search, snr_min: f64, max: usize) -> (Vec<Found>, usize) {
+    let t = one.t;
+    let (Some(&a), Some(&b)) = (t.first(), t.last()) else {
+        return (Vec::new(), 0);
     };
     let candidate = |lo: f64, hi: f64| one.candidate(lo, hi);
     let (mut spans, mut out, mut skipped) = (Vec::from_iter(candidate(a, b)), Vec::new(), 0);

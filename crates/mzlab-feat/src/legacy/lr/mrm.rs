@@ -5,7 +5,7 @@
 use crate::sortc::SortC;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::{round, Out};
-use mzlab_core::manint::{same_compound, TOL_2021_808};
+use mzlab_core::manint::{role_rank, same_compound, TOL_2021_808};
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::peakq_lr::near_idx;
 use mzlab_core::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak};
@@ -224,7 +224,7 @@ fn one_compound(a: &Trace, b: &Trace) -> bool {
 /// The transitions, the quantifier index of each one and the reference time of that quantifier.
 type Plan = (Vec<Trace>, Vec<usize>, Vec<Option<f64>>);
 
-/// The transitions (quantifier first: those named `quant...`, then by Q1 and Q3), the quantifier index of each one (the first transition of its compound:
+/// The transitions (quantifier first: those whose name says `quant`, `qual` and `confirm` last, then by Q1 and Q3), the quantifier index of each one (the first transition of its compound:
 /// same Q1, names that do not say two compounds, no opposite polarity, time windows that meet) and the reference time of that quantifier.
 fn plan(files: &[MrmFile], rt_tol: f64) -> Option<Plan> {
     let mut head: Vec<Trace> = Vec::new();
@@ -252,10 +252,9 @@ fn plan(files: &[MrmFile], rt_tol: f64) -> Option<Plan> {
     if head.is_empty() {
         return None;
     }
-    let quant = |t: &Trace| t.name.trim().to_lowercase().starts_with("quant");
     head.sortc_by(|a, b| {
-        (!quant(a), a.q1, a.q3)
-            .partial_cmp(&(!quant(b), b.q1, b.q3))
+        (role_rank(&a.name), a.q1, a.q3)
+            .partial_cmp(&(role_rank(&b.name), b.q1, b.q3))
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     let qidx: Vec<usize> = head

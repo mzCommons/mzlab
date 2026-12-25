@@ -1,6 +1,6 @@
 //! The `ionratio` columns of `manint::table_text`: for each qualifier window, its area over the area of the quantifier window of the same file and
 //! precursor, the median of that ratio in the standards, the historic band of Commission Decision 2002/657/EC (not the +-40 % of Regulation (EU) 2021/808) and the verdict. The quantifier of a
-//! precursor is the channel named `quant...`, else the one with the lowest Q3, among the channels of the same compound (`compound.rs`). A pass over the whole table, since the reference needs the standards.
+//! precursor is the channel whose name says `quant`, else the one with the lowest Q3 (those named `qual` or `confirm` last), among the channels of the same compound (`compound.rs`). A pass over the whole table, since the reference needs the standards.
 
 use super::{key_of, Channel, Row, Sample};
 pub use crate::ion_judge::{eu_tol, IONRATIO_HEAD, TOL_2021_808};
@@ -17,7 +17,7 @@ fn together(keys: &[Channel], pol: &[i8], a: usize, b: usize) -> bool {
         && super::same_compound(&keys[a].2, &keys[b].2)
 }
 
-/// The channel (index in `keys`) that is the quantifier of each channel: `quant...` by name, else the lowest Q3, among the channels `together` with it.
+/// The channel (index in `keys`) that is the quantifier of each channel: by name (`role_rank`), then the lowest Q3, among the channels `together` with it.
 /// Channels the page supplied itself (`key.0` = `i64::MIN`) have no precursor and no quantifier.
 fn quantifiers(keys: &[Channel], pol: &[i8]) -> Vec<Option<usize>> {
     (0..keys.len())
@@ -26,10 +26,7 @@ fn quantifiers(keys: &[Channel], pol: &[i8]) -> Vec<Option<usize>> {
                 return None;
             }
             let mine = (0..keys.len()).filter(|&o| together(keys, pol, o, c));
-            let named = mine
-                .clone()
-                .find(|&o| keys[o].2.trim().to_lowercase().starts_with("quant"));
-            named.or_else(|| mine.min_by_key(|&o| keys[o].0 .1))
+            mine.min_by_key(|&o| (super::role_rank(&keys[o].2), keys[o].0 .1))
         })
         .collect()
 }

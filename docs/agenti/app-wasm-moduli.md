@@ -7,7 +7,7 @@ it needs is fetched from the published site. `update.rs` never downloads `static
 ## Which modules travel in the package
 A few modules have no native route, and the page of the app loads them itself. They carry
 `app = true` in `tools/moduli/<name>.toml` (`python3 tools/moduli.py --list-app`): today
-`flowplan` and `flowtp`, the plan compiler of the Flow button, 716 kB together.
+`flowplan`, the plan compiler of the Flow button.
 
 - `tools/build_app_wasm.sh site/static` builds them as `pages.yml` does (never committed) and
   writes a `manifest.json` that holds those alone (`tools/moduli.py --manifest … --only NAMES`).

@@ -10,9 +10,9 @@ import { readFileSync } from "node:fs";
 const trace = key => ({key, x: [1, 2], y: [3, 4]});
 const panel = {id: 1, title: "XIC", _a: {sr: [trace("a")]}, ints: [{k: 0, key: "a", a: 1, b: 2}]};
 let attempts = 0;
-const sizes = [];
+const sizes = [], kept = new Map();
 Object.assign(globalThis, {
-  window: globalThis, ESP: {mrm: () => false}, CANALI: {areaUnitOf: () => "counts x s"}, SAMPLES: {kindOf: () => "sample"}, ptitle: t => t,
+  window: globalThis, CHROM1: {late: () => null}, FILEMEM: {map: () => kept}, ESP: {mrm: () => false}, CANALI: {areaUnitOf: () => "counts x s"}, SAMPLES: {kindOf: () => "sample"}, ptitle: t => t,
   E: {panels: [panel], files: [{file: "a"}, {file: "b"}]}, MANINT: {opts: () => "", wrap: w => w},
   seriesOf: async p => {
     assert.equal(p._only, 1);
@@ -47,6 +47,12 @@ globalThis.fetch = async (url, opts) => {
 };
 assert.equal(await MANTR.sync(), true);
 assert.equal(MANTR.csv(), "updated");
+assert.equal(await MANTR.sync(), false);
+// The places changed: the hidden file answers with its provisional TIC first, and only the real one is measured.
+kept.clear();
+let real = false;
+CHROM1.late = () => real ? null : Promise.resolve().then(() => { real = true; });
+globalThis.seriesOf = async () => [{...trace("b"), y: real ? [6, 1] : [9, 9]}];
 assert.equal(await MANTR.sync(), false);
 """
     subprocess.run(["node", "--input-type=module", "-e", code], cwd=Path(__file__).resolve().parents[1] / "mzlab/web", check=True)

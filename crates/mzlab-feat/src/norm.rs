@@ -7,7 +7,9 @@
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{Out, Value};
 
-use crate::aligned::{Aligned, CELL_ABSENT};
+use crate::aligned::Aligned;
+#[cfg(test)]
+use crate::aligned::CELL_ABSENT;
 use crate::samples::Sample;
 
 pub mod filled;
@@ -96,9 +98,7 @@ pub(crate) fn decides(s: &Sample) -> bool {
 
 /// The area of the cell when the file has a peak there.
 pub fn measured(t: &Aligned, row: usize, file: usize) -> Option<f64> {
-    let c = row * t.n_files + file;
-    let a = t.area[c];
-    (t.state[c] != CELL_ABSENT && a.is_finite() && a > 0.0).then_some(a)
+    t.measured(row, file)
 }
 
 /// Median by selection: the same one or two middle values as a full sort in `total_cmp` order.

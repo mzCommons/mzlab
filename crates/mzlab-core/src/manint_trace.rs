@@ -14,6 +14,8 @@ pub(super) struct Trace {
     pub(super) name: String,
     /// +1 or -1, 0 when the file does not say.
     pub(super) pol: i8,
+    /// `pol` when the files hold this channel in both polarities (`split_polarities`), else 0.
+    pub(super) side: i8,
     /// Set by a page-supplied trace: the panel, the channel's own label, the unit of its area, the concentration of the sample and its unit.
     pub(super) panel: Option<String>,
     pub(super) label: Option<String>,
@@ -26,8 +28,8 @@ pub(super) struct Trace {
     pub(super) drift: OnceCell<Drifting>,
 }
 
-/// The group of a channel across files: Q1 and Q3 at 0.01 (or the place in the list without Q1), the name the method gives it and `Trace::dup`.
-pub(super) type Key = (i64, i64, String, usize);
+/// The group of a channel across files: Q1 and Q3 at 0.01 (or the place in the list without Q1), the name the method gives it, `Trace::dup` and `Trace::side`.
+pub(super) type Key = (i64, i64, String, usize, i8);
 
 pub(super) fn nums(v: Option<&Value>) -> Vec<f64> {
     v.map_or(Vec::new(), |a| {
@@ -51,6 +53,7 @@ pub(super) fn traces(list: &Value, conc: Option<f64>, conc_unit: &str) -> Vec<Tr
                 Some("negative") => -1,
                 _ => 0,
             },
+            side: 0,
             panel: t.get("panel").and_then(Value::str).map(str::to_string),
             label: t.get("label").and_then(Value::str).map(str::to_string),
             unit: t.get("unit").and_then(Value::str).unwrap_or("").to_string(),
@@ -75,6 +78,7 @@ pub(super) fn key_of(tr: &Trace) -> Key {
             0,
             format!("{}\u{1}{l}", tr.panel.as_deref().unwrap_or("")),
             tr.dup,
+            0,
         );
     }
     (
@@ -82,17 +86,59 @@ pub(super) fn key_of(tr: &Trace) -> Key {
         tr.q3.map_or(-1, c),
         tr.name.clone(),
         tr.dup,
+        tr.side,
     )
 }
 
-/// The channel as the page names it: the m/z of a SIM ion, «q1>q3» of a transition, `ion N` without Q1.
+/// One m/z (or transition) of the same name measured in positive and in negative, in one file or in two, is two channels: another ion, another response.
+/// Files of one polarity keep their keys, and so does a trace that does not say its polarity.
+pub(super) fn split_polarities(files: &mut [super::Sample]) {
+    let bare = |t: &Trace| {
+        let mut k = key_of(t);
+        k.3 = 0;
+        k
+    };
+    // each channel with the polarities it was seen in: 1 positive, 2 negative
+    let mut seen: Vec<(Key, u8)> = Vec::new();
+    for t in files.iter().flat_map(|f| &f.1) {
+        if t.pol == 0 || t.q1.is_none() || t.label.is_some() {
+            continue;
+        }
+        let (k, bit) = (bare(t), if t.pol > 0 { 1 } else { 2 });
+        match seen.iter_mut().find(|x| x.0 == k) {
+            Some(x) => x.1 |= bit,
+            None => seen.push((k, bit)),
+        }
+    }
+    seen.retain(|x| x.1 == 3);
+    if seen.is_empty() {
+        return;
+    }
+    for (_, trs, ..) in files {
+        for i in 0..trs.len() {
+            let k = bare(&trs[i]);
+            if seen.iter().any(|x| x.0 == k) {
+                trs[i].side = trs[i].pol;
+                let k = bare(&trs[i]);
+                trs[i].dup = trs[..i].iter().filter(|o| bare(o) == k).count();
+            }
+        }
+    }
+}
+
+/// The channel as the page names it: the m/z of a SIM ion, «q1>q3» of a transition, `ion N` without Q1; ` (+)` or ` (-)` after it when the files hold it in both.
 pub(super) fn label_of(tr: &Trace) -> String {
     if let Some(l) = &tr.label {
         return l.clone();
     }
+    let side = match tr.side {
+        1 => " (+)",
+        -1 => " (-)",
+        _ => "",
+    };
     match (tr.q1, tr.q3) {
-        (Some(q1), Some(q3)) => format!("{q1}>{q3}"),
-        (Some(q1), None) => format!("{q1}"),
+        (Some(q1), Some(q3)) => format!("{q1}>{q3}{side}"),
+        (Some(q1), None) => format!("{q1}{side}"),
         _ => format!("ion {}", tr.pos + 1),
     }
 }

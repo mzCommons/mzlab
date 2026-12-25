@@ -73,7 +73,7 @@ pub(super) fn place(
     entries: &[Entry],
     section: Option<u64>,
     scan_len: u64,
-    n_exp: usize,
+    layout: &super::periods::Layout,
     ida: bool,
 ) -> (Vec<super::Record>, usize) {
     let Some(section) = section else {
@@ -89,14 +89,15 @@ pub(super) fn place(
         if let Some(last) = records.last_mut() {
             last.end = start(e);
         }
+        let (cycle, experiment) = layout.at(k);
         records.push(super::Record {
             at: start(e),
             end: scan_len,
             size: e.size,
             time_min: e.time_ms / 60000.0,
             tic: e.tic,
-            cycle: k / n_exp,
-            experiment: k % n_exp,
+            cycle,
+            experiment,
             points: if ida { f64::NAN } else { e.points },
             scan: e.scan,
             tof: None,

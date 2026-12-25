@@ -70,6 +70,13 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
 - Read back (`mzml/peaks_mobility.rs`, any mzML with a mobility array and ascending m/z): points of equal m/z are added, so XIC, BPC and features equal those of the `.d`. `Mobility::apart` keeps the points of the file.
 - Not done: maps, CCS.
 
+## Recalibration (`recal.rs`, #8330)
+DataAnalysis, MetaboScape and TASQ write `calibration.sqlite` beside the run. Each row of `CalibrationState` is a state; the last `Id` is the one the Bruker programs and msconvert use, and the reader too.
+- `FrameMzCalibrationMapping` names the row of `FrameMzCalibration` of each frame: `ModelType` and `C0`.. as in `MzCalibration`, with the temperature already inside (no `T1`, `dC1`). `DigitizerConstants` has the time base of the state. `TimsCalibrationMapping` and `TimsCalibration` do the same for 1/K0.
+- `method/1` says the state (`bruker:CalibrationState`: date and program) and the constants in use. The file is among the sources of the mzML.
+- A file that does not open, or a state without a usable mass law for a frame, changes nothing: the masses are those of the acquisition and the run says `warn.bruker.recalibration`, as for a `Calibrator.ami`. A file with no state says nothing.
+- A BAF run has the same file, with a law for each spectrum number: `bruker-baf.md`.
+
 ## The LC (`lc.rs`, for `bruker-baf` too)
 HyStar 4 and later writes what the LC measured in `chromatography-data.sqlite`, beside the mass data.
 - `TraceSources` names each trace (`Pressure - [bar]`: name and unit; `Unit` is a code: 2 µL/min, 3 bar, 4 %, 5 °C, 9 mAU, used only when the name has no unit). `TraceChunks` holds the points in blocks: `Times` in seconds (64 bit) and `Intensities` (32 bit), little-endian. A trace with no block is not listed. `Type` 1 is a mass chromatogram, which the mass data give already: left out. `Type` 3 is an optical signal, also when it has no unit (Agilent driver). One Thermo driver writes every point three times: equal points count once.
@@ -94,6 +101,7 @@ HyStar 4 and later writes what the LC measured in `chromatography-data.sqlite`, 
 - Ion mobility: other `ModelType` values of `TimsCalibration` (none seen), and any correction by `Frames.Pressure`, which is not applied.
 - BAF is not read (it needs the Bruker SDK).
 - TIC of the index: the factor `AccumulationTime/100` assumes `SummedIntensities` is normalized to 100 ms in every schema version; it is not verified on all versions (no synthetic file or document decides it), so the rule stays this one.
+- A folder of any name with `analysis.tdf`/`.tsf`/`.baf`/`.yep` is a run too, called `NAME.D`: `runfolder::RUN_FILES`, `folder::holds_run` and `lost_suffix` (app, CLI), `agMain` (site).
 - Site: a `.d` folder with `analysis.tdf`/`.tsf` is a native sample (`BrukerD.toModulo` in `agilent-d.js`, `famigliaEsterna` names `bruker`).
   Its members are copied into OPFS as they are and the engine reads them through the module: no mzML in OPFS, it is written on "Download .mzML". Without the engine the module converts as before.
   Parity: `external_parity_bruker.rs` (mzML, index rows, chromatograms through the session = linked reader, synthetic PASEF folder).

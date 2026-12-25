@@ -1,6 +1,6 @@
 [package]
 name = "mzlab-figure-wasm"
-description = "wasm-bindgen bridge of the figure files PDF, SVG and TIFF (`mzlab-cli figure`); a .wasm of its own, loaded by the export worker of a figure"
+description = "wasm-bindgen bridge of the figure files PDF, SVG and TIFF (`mzlab-cli figure`) and of the cascade figure; a .wasm of its own, loaded when a figure is saved"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,5 +12,5 @@ crate-type = ["cdylib", "rlib"]
 js-sys = "0.3.106"
 mzlab-bridge = { path = "../mzlab-bridge" }
 # the same features as the other lazy modules, so a build of all in one cargo run unifies nothing new
-mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "isotopi-tutti"] }
+mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "isotopi-tutti", "cascade-figure"] }
 wasm-bindgen = "0.2"

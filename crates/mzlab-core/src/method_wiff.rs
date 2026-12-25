@@ -68,26 +68,8 @@ pub fn log_records(b: &[u8]) -> Vec<String> {
     recs
 }
 
-/// The first offset where `needle` occurs in `hay`, ASCII case folded (no allocation).
-fn find_ci(hay: &[u8], needle: &[u8]) -> Option<usize> {
-    let mut i = 0;
-    while i + needle.len() <= hay.len() {
-        if hay[i..i + needle.len()].eq_ignore_ascii_case(needle) {
-            return Some(i);
-        }
-        i += 1;
-    }
-    None
-}
-
-/// The value after `key` up to the next comma; the key matches in any ASCII case (Analyst writes `Component ID:`, SCIEX OS `Component Id:`).
-fn field<'a>(rec: &'a str, key: &str) -> Option<&'a str> {
-    let p = find_ci(rec.as_bytes(), key.as_bytes())?;
-    let v = rec[p + key.len()..].split(',').next()?.trim();
-    (!v.is_empty()).then_some(v)
-}
-
 /// `"0.25 mL/min"` -> (0.25, "mL/min"); a text without a number leading it -> None.
+#[inline(never)]
 fn value_unit(s: &str) -> Option<(f64, String)> {
     let s = s.trim();
     let n = s.find(|c: char| c.is_whitespace()).unwrap_or(s.len());
@@ -482,7 +464,7 @@ mod filetime;
 mod log;
 mod model;
 use filetime::filetime;
-use model::model_of;
+use model::{field, find_ci, model_of};
 
 #[cfg(test)]
 mod tests;

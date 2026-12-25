@@ -4,7 +4,7 @@
 
 Writes OUT/mrmedges.wiff(.scan): one MRM experiment of three transitions over four rows: a block, an empty row (size 0, a cycle that acquired
 nothing), a dense block whose first cps is negative noise (not the `-(N + 0.01)` head of a sparse block), and a block. Also OUT/mrmperiods.wiff and
-OUT/fullperiods.wiff: an MRM and a full scan method with a second period, both refused with `err.file.wiffPeriods` (never folded into Period0).
+OUT/fullperiods.wiff: an MRM and a full scan method with a second period and no `Rsrc` to count the rows of each, both refused with `err.file.wiffPeriods` (never folded into Period0).
 Built with the Writer of wiff_riferimento.py; the numbers are invented, no laboratory data is used.
 """
 import sys

@@ -4,7 +4,7 @@ use mzlab_core::json::{parse, Value};
 use mzlab_core::samples::{self, number_replicates};
 use mzlab_feat::hypo::Rules;
 use mzlab_feat::samples::Sample;
-use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_NA};
 use mzlab_feat::tp::*;
 
 const O: f64 = 15.994915;
@@ -392,6 +392,55 @@ fn the_time_of_the_maximum_over_the_half_life_of_each_series_agrees_with_the_gro
     assert_eq!(rising, [Some(true), Some(false)]);
     assert_eq!((n(r, "n"), n(r, "n_still_rising")), (2.0, 1.0));
     assert_eq!(texts(r, "at_least"), ["median", "max"]);
+}
+
+#[test]
+fn a_file_that_ends_early_is_no_time_of_its_condition() {
+    let n = |v: &Value, k: &str| v.get(k).unwrap().f64();
+    let read = |t: &Aligned| -> (Value, Value, Value) {
+        let (_, cs, s) = with_parent();
+        let text = table_json_cond(t, &s, None, Some((&cs, &[]))).unwrap();
+        let v = parse(text.as_bytes()).unwrap();
+        let groups = v.get("groups").unwrap();
+        let cond = groups.get("conditions").unwrap().arr()[0]
+            .get("parent")
+            .unwrap()
+            .clone();
+        let cell = groups.get("rows").unwrap().arr()[1]
+            .get("cond")
+            .unwrap()
+            .arr()[0]
+            .clone();
+        let r = v.get("rows").unwrap().arr()[1]
+            .get("tmax_over_half_life")
+            .unwrap();
+        (cond, cell, r.get("series").unwrap().arr()[0].clone())
+    };
+    let (mut t, ..) = with_parent();
+    let whole = read(&t);
+    // the last file of A (80 min) ends before the parent and the product
+    for row in 0..2 {
+        let c = t.cell(row, 6);
+        t.area[c] = f64::NAN;
+        t.state[c] = CELL_NA;
+    }
+    let (parent, cell, ratio) = read(&t);
+    // the fraction of the parent left is the one of the last time somebody measured (40 min), not zero
+    let left = t.area[5] / t.area[1];
+    assert!((n(&parent, "remaining").unwrap() - left).abs() < 1e-6);
+    // the product still rises: its last measured time is the highest one
+    assert_eq!(
+        cell.get("shape").unwrap().str(),
+        whole.1.get("shape").unwrap().str()
+    );
+    assert_eq!(n(&cell, "t_max"), Some(40.0));
+    assert_eq!(
+        (
+            n(&ratio, "t_max"),
+            ratio.get("still_rising").unwrap().bool()
+        ),
+        (Some(40.0), Some(true))
+    );
 }
 
 #[test]

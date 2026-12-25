@@ -143,12 +143,13 @@
   /** Computes the trees of the other groupings in advance (when the list of tolerances or energies is opened): the choice then shows at once. */
   const warm = (/** @type {number} */ k) => { for (const tol of ["nom", "0.01", "10ppm"]) for (const ce of [true, false]) INF.treeFor(k, tol, ce).catch(() => {}); };
   /** Spectra already computed, by Mean (false) and Sum (true): a switch back and forth does not ask the engine again. */
-  const spectra = { false: new Map(), true: new Map() };
+  const SPECTRA = { false: {}, true: {} };      // FILEMEM.map: keyed by place as CACHE, they end with it
   const isSpectrumKey = (/** @type {string} */ k) => /^(s\d|dav\|)/.test(k);
   function swapSpectra(/** @type {boolean} */ was) {
-    for (const [k, v] of [...CACHE]) if (isSpectrumKey(k)) { spectra[was ? "true" : "false"].set(k, v); CACHE.delete(k); }
-    spectra[INF.O.sum ? "true" : "false"].forEach((v, k) => CACHE.set(k, v));
-    spectra[INF.O.sum ? "true" : "false"].clear();
+    const of = (/** @type {boolean} */ sum) => FILEMEM.map(SPECTRA[sum ? "true" : "false"]), now = of(INF.O.sum);
+    for (const [k, v] of [...CACHE]) if (isSpectrumKey(k)) { of(was).set(k, v); CACHE.delete(k); }
+    now.forEach((v, k) => CACHE.set(k, v));
+    now.clear();
   }
   /** Redraws the table of the tree panel in the same turn (the panel in place, else the usual deferred render). */
   const redraw = () => { if (!(refresh()) && window.BANCO) BANCO.renderInfo(); };

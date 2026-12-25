@@ -3,7 +3,7 @@
 use mzlab_core::json::Out;
 
 use super::{Docs, Peak, Query, Signal, Verdict};
-use crate::aligned::Aligned;
+use crate::aligned::{Aligned, CELL_DETECTED};
 use crate::filters::Rule;
 use crate::filters_blank::{self as fb, BlankOpts};
 use crate::norm::{decides, measured};
@@ -11,7 +11,51 @@ use crate::qc_rsd::{cv_percent, qc_files};
 use crate::samples::Sample;
 
 fn at(q: &Query) -> String {
-    format!("m/z {:.4} (±{} ppm)", q.mz, q.ppm)
+    match q.da {
+        Some(da) => format!("m/z {:.2} (±{da} Da)", q.mz),
+        None => format!("m/z {:.4} (±{} ppm)", q.mz, q.ppm),
+    }
+}
+
+fn files_of(n: usize) -> String {
+    format!("{n} file{}", if n == 1 { "" } else { "s" })
+}
+
+/// What the run did not keep. A run of transitions (SRM) has no index and no detection: it measured only its precursors.
+pub(super) fn undecided(q: &Query, missing: Vec<&'static str>, transitions: bool) -> Verdict {
+    let message = if transitions {
+        format!(
+            "The run reads transitions, and none has its precursor at {}.",
+            at(q)
+        )
+    } else {
+        let what = if missing.len() > 1 {
+            "the index and the detections"
+        } else if missing == ["index"] {
+            "the index"
+        } else {
+            "the detections"
+        };
+        format!(
+            "No row at {}. The run did not keep {what} of its files, so the reason is not known.",
+            at(q)
+        )
+    };
+    Verdict {
+        case: "undecided",
+        message,
+        missing,
+        ..Verdict::default()
+    }
+}
+
+/// An intensity: whole counts, and three digits for the instruments that write small numbers.
+fn counts(x: f64) -> String {
+    if x >= 100.0 || x <= 0.0 {
+        return format!("{x:.0}");
+    }
+    let digits = (2.0 - libm::log10(x).floor()).max(0.0) as usize;
+    format!("{x:.digits$}")
 }
 
 pub(super) fn no_signal(q: &Query, files: usize) -> Verdict {
@@ -38,8 +82,11 @@ pub(super) fn below(
     Verdict {
         case: "below_floor",
         message: format!(
-            "The signal at {} is there but small: {:.0} at {:.2} min in {file}, under the {what} {:.0}.",
-            at(q), s.height, s.rt, limit
+            "The signal at {} is there but small: {} at {:.2} min in {file}, under the {what} {}.",
+            at(q),
+            counts(s.height),
+            s.rt,
+            counts(limit)
         ),
         file: Some(file.into()),
         value: Some(s.height),
@@ -53,8 +100,8 @@ pub(super) fn not_a_peak(q: &Query, file: &str, s: Signal) -> Verdict {
     Verdict {
         case: "not_a_peak",
         message: format!(
-            "The signal at {} reaches {:.0} at {:.2} min in {file}, but the detection did not take it for a peak.",
-            at(q), s.height, s.rt
+            "The signal at {} reaches {} at {:.2} min in {file}, but the detection did not take it for a peak.",
+            at(q), counts(s.height), s.rt
         ),
         file: Some(file.into()),
         value: Some(s.height),
@@ -62,20 +109,36 @@ pub(super) fn not_a_peak(q: &Query, file: &str, s: Signal) -> Verdict {
     }
 }
 
-pub(super) fn not_aligned(q: &Query, file: &str, p: Peak, files: usize) -> Verdict {
-    let in_files = if files == 1 {
-        "1 file".to_string()
-    } else {
-        format!("{files} files")
+/// `row`: the id, m/z and time of the nearest row of the table.
+pub(super) fn not_aligned(
+    q: &Query,
+    file: &str,
+    p: Peak,
+    files: usize,
+    row: Option<(u32, f64, f64)>,
+) -> Verdict {
+    let in_files = files_of(files);
+    let why = match row {
+        _ if p.lobe => {
+            ": it is a side lobe of a much stronger ion, and the alignment leaves those out"
+                .to_string()
+        }
+        Some((id, mz, rt)) if q.da.is_some() => {
+            format!(". The nearest row is row {id} (m/z {mz:.2}, {rt:.2} min)")
+        }
+        Some((id, mz, rt)) => format!(". The nearest row is row {id} (m/z {mz:.4}, {rt:.2} min)"),
+        None => String::new(),
     };
     Verdict {
         case: "not_aligned",
         message: format!(
-            "The detection found a peak at {} in {in_files} ({:.0} at {:.2} min in {file}), but the table has no row for it.",
-            at(q), p.height, p.rt
+            "The detection found a peak at {} in {in_files} ({} at {:.2} min in {file}), but the table has no row for it{why}.",
+            at(q), counts(p.height), p.rt
         ),
+        row: row.filter(|_| !p.lobe).map(|r| r.0),
         file: Some(file.into()),
         value: Some(p.height),
+        setting: p.lobe.then_some(("ali", "drop_artefacts")),
         ..Verdict::default()
     }
 }
@@ -130,9 +193,13 @@ pub(super) fn filtered_unknown(id: u32) -> Verdict {
     )
 }
 
-pub(super) fn control(id: u32, ratio: f64) -> Verdict {
-    let what = format!("it is nearly as strong in the control files as in the treated files (the products need {ratio}:1)");
-    hidden(id, what, None, Some(ratio), None)
+/// `found`: the reference and how many times its area the treated files have; `None` when no reference is named.
+pub(super) fn control(id: u32, ratio: f64, found: Option<(&str, f64)>) -> Verdict {
+    let what = match found {
+        Some((name, x)) => format!("its largest area in the treated files is {x:.1} times {name}, and the products need {ratio} times"),
+        None => format!("the treated files do not have {ratio} times the area of the controls, as the products need"),
+    };
+    hidden(id, what, found.map(|f| f.1), Some(ratio), None)
 }
 
 pub(super) fn fragment(id: u32) -> Verdict {
@@ -145,9 +212,10 @@ pub(super) fn fragment(id: u32) -> Verdict {
     )
 }
 
-/// Whether the plan has a hypothesis at this m/z (`None`: the run has no hypotheses).
-pub(super) fn planned(docs: &Docs, mz: f64) -> Option<bool> {
-    let near = |m: f64| (m - mz).abs() <= mz * 5e-6;
+/// Whether the plan has a hypothesis at this m/z, within 5 ppm or the Da of the query (`None`: the run has no hypotheses).
+pub(super) fn planned(docs: &Docs, mz: f64, q: &Query) -> Option<bool> {
+    let tol = q.da.unwrap_or(mz * 5e-6);
+    let near = |m: f64| (m - mz).abs() <= tol;
     if docs.parent_mz.is_some_and(near) {
         return Some(true);
     }
@@ -185,9 +253,9 @@ pub(super) fn unexplained(
 }
 
 /// The plan did not look for the mass either: said after the first step where the signal stops.
-pub(super) fn plan_note(v: &mut Verdict, docs: &Docs, mz: f64) {
+pub(super) fn plan_note(v: &mut Verdict, docs: &Docs, q: &Query) {
     let early = ["no_signal", "below_floor", "not_a_peak", "not_aligned"];
-    if early.contains(&v.case) && planned(docs, mz) == Some(false) {
+    if early.contains(&v.case) && planned(docs, q.mz, q) == Some(false) {
         v.message
             .push_str(" The plan did not look for this mass either.");
     }
@@ -247,15 +315,37 @@ fn qc_text(
     }
 }
 
+/// The files where the detection found the row, against the `n` the rule needs. A row of the blanks alone is in the table with no file that counts.
+fn detected_text(t: &Aligned, samples: &[Sample], r: usize, n: usize) -> (String, f64) {
+    let found = |count: bool| {
+        (0..t.n_files)
+            .filter(|&k| decides(&samples[k]) == count)
+            .filter(|&k| t.state[r * t.n_files + k] == CELL_DETECTED)
+            .count()
+    };
+    let (seen, aside) = (found(true), found(false));
+    let aside = match aside {
+        0 => String::new(),
+        a => format!(" (and in {a} blank or dark, not counted)"),
+    };
+    let files = files_of(seen);
+    (
+        format!("the detection found it in {files}{aside} and the rule needs {n}"),
+        seen as f64,
+    )
+}
+
+/// The highest value of a row over the files that count in a rule.
+fn highest(samples: &[Sample], of: impl Fn(usize) -> Option<f64>) -> f64 {
+    (0..samples.len())
+        .filter(|&k| decides(&samples[k]))
+        .filter_map(of)
+        .fold(0.0, f64::max)
+}
+
 /// The sentence of the rule that rejects a row, with its value and its limit.
 pub(super) fn rule(t: &Aligned, samples: &[Sample], r: usize, id: u32, rule: &Rule) -> Verdict {
     let st = |p| Some(("flt", p));
-    let top = || {
-        (0..t.n_files)
-            .filter(|&k| decides(&samples[k]))
-            .filter_map(|k| measured(t, r, k))
-            .fold(0.0, f64::max)
-    };
     let (what, value, limit, setting) = match rule {
         Rule::Blank(f) => {
             let (w, v) = blank_text(t, samples, r, *f, &BlankOpts::default());
@@ -270,28 +360,22 @@ pub(super) fn rule(t: &Aligned, samples: &[Sample], r: usize, id: u32, rule: &Ru
             (w, v, Some(*m), st("qc_cv_max"))
         }
         Rule::MinDetected(n) => {
-            let seen = (0..t.n_files)
-                .filter(|&k| decides(&samples[k]) && measured(t, r, k).is_some())
-                .count() as f64;
-            (
-                format!("it has a peak in {seen} files and the rule needs {n}"),
-                Some(seen),
-                Some(*n as f64),
-                st("min_detected"),
-            )
+            let (w, v) = detected_text(t, samples, r, *n);
+            (w, Some(v), Some(*n as f64), st("min_detected"))
         }
-        Rule::MinArea(x) => (
-            format!("its largest area is {:.0}, under the minimum {x:.0}", top()),
-            Some(top()),
-            Some(*x),
-            st("min_area"),
-        ),
-        Rule::MinHeight(x) => (
-            format!("its peak is lower than the minimum height {x:.0}"),
-            None,
-            Some(*x),
-            st("min_height"),
-        ),
+        Rule::MinArea(x) => {
+            let top = highest(samples, |k| measured(t, r, k));
+            let (a, b) = (counts(top), counts(*x));
+            let w = format!("its largest area is {a}, under the minimum {b}");
+            (w, Some(top), Some(*x), st("min_area"))
+        }
+        Rule::MinHeight(x) => {
+            let height = |k: usize| f64::from(t.height[r * t.n_files + k]);
+            let top = highest(samples, |k| measured(t, r, k).map(|_| height(k)));
+            let (a, b) = (counts(top), counts(*x));
+            let w = format!("its height is {a}, under the minimum {b}");
+            (w, Some(top), Some(*x), st("min_height"))
+        }
         Rule::Mz(a, b) => (
             format!("its m/z {:.4} is outside {a}-{b}", t.mz[r]),
             Some(t.mz[r]),
@@ -343,7 +427,9 @@ pub(super) fn json(q: &Query, files: usize, docs: &Docs, v: &Verdict) -> String 
         .raw("\",\"query\":{\"mz\":")
         .num(q.mz)
         .raw(",\"ppm\":")
-        .num(q.ppm);
+        .num(q.ppm)
+        .raw(",\"da\":")
+        .opt(q.da);
     o.raw(",\"rt\":")
         .opt(q.rt)
         .raw("},\"files\":")
@@ -374,7 +460,7 @@ pub(super) fn json(q: &Query, files: usize, docs: &Docs, v: &Verdict) -> String 
         None => o.raw("null"),
     };
     o.raw(",\"planned\":");
-    match planned(docs, q.mz) {
+    match planned(docs, q.mz, q) {
         Some(b) => o.raw(if b { "true" } else { "false" }),
         None => o.raw("null"),
     };

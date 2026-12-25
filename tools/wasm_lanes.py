@@ -15,22 +15,21 @@ import moduli  # noqa: E402
 LANES = {
     "a": (
         # mzlab-feat with the chemistry
-        "chem flowcal querychk slots table normative",
-        # mzlab-feat without it; ms2annot is a variant of its own
-        "flowtab import llm ms2annot flowplan",
+        "chem flowcal table",
+        # mzlab-feat without it
+        "flowtab llm flowplan",
         # the viewer's modules (one variant of mzlab-core) at one and at two codegen units
-        "figure filemethod isofit rotte search "
-        "specdeconv ticfondo mobility raw dad",
-        "formula msngrafo flowtp cascadefig",
+        "filemethod rotte search raw",
+        "msngrafo figure spectrum",
     ),
     "b": (
         "hr interp",
         "attributio-all finder-lr",
         "molkit",
-        "untargeted pack zip",
+        "pack",
     ),
     "lettori": (
-        "lettori-shimadzu lettori-waters lettori-zstd lettori-wiffwrite",
+        "lettori-shimadzu lettori-waters lettori-zstd",
         "lettori-aperti lettori-bruker lettori-valida",
         "lettori-thermo lettori-agilent",
         "lettori-sciex",

@@ -1,6 +1,6 @@
 //! wasm-bindgen bridge of `file pack` / `file unpack` / `file check-pack` (`mzlab_core::pack`, `pack_read`, docs/agenti/file-pack.md). The page gives
 //! callbacks that read and write its OPFS files; the parts, the manifest and the JSON documents are the command line's, byte for byte. A `.wasm` of its own,
-//! fetched on the first use (`mzlab/web/rust-pack.js`). Errors are JSON `{"error_key", "params"}` strings, as in the engine.
+//! fetched on the first use (`mzlab/web/rust-pack.js`), with `file unzip` (`zip`). Errors are JSON `{"error_key", "params"}` strings, as in the engine.
 #![forbid(unsafe_code)]
 use std::io::{self, Read};
 
@@ -10,6 +10,8 @@ use mzlab_core::pack::{self, Manifest, Options, PartSink};
 use mzlab_core::pack_read::{self, FileSink, PartSource, PartState};
 use mzlab_core::{zipstream, Error, Result};
 use wasm_bindgen::prelude::*;
+
+mod zip;
 
 mzlab_bridge::bridge!("pack/1");
 

@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -74,16 +75,30 @@ def test_seal_sw_names_the_cache_after_the_site_and_stays_out_of_the_desktop_man
 
 
 def test_the_packages_with_their_own_download_are_not_fetched_ahead(tmp_path):
-    """The in-silico pieces and the suspect index are downloaded on request (docs/agenti/insilico.md, suspects.md): the first visit must not fetch them."""
+    """The in-silico pieces, the suspect index and the regulatory lists are downloaded on request (docs/agenti/insilico.md, suspects.md, normative.md): the first visit must not fetch them."""
     out = fake_site(tmp_path)
     (out / "sw.js").write_text('const APPV = "__APP__";', encoding="utf-8")
-    for rel in ("insilico/000.bin", "insilico/catalogo.json", "mzfinder/sospetti/000.bin", "mzfinder/sospetti/cas/000.bin", "insilico-scarica.js"):
+    for rel in ("insilico/000.bin", "insilico/catalogo.json", "mzfinder/sospetti/000.bin", "mzfinder/sospetti/cas/000.bin", "normative/000.bin", "insilico-scarica.js"):
         (out / "static" / rel).parent.mkdir(parents=True, exist_ok=True)
         (out / "static" / rel).write_bytes(b"x")
     bs.seal_sw(out)
     m = json.loads((out / "static" / "sw-manifest.json").read_text(encoding="utf-8"))
-    assert m["nofill"] == ["static/insilico/000.bin", "static/insilico/catalogo.json", "static/mzfinder/sospetti/000.bin", "static/mzfinder/sospetti/cas/000.bin"]
+    assert m["nofill"] == ["static/insilico/000.bin", "static/insilico/catalogo.json", "static/mzfinder/sospetti/000.bin", "static/mzfinder/sospetti/cas/000.bin", "static/normative/000.bin"]
     assert set(m["nofill"]) < set(m["files"]) and "static/insilico-scarica.js" in m["files"]
+
+
+def test_the_regulatory_lists_are_served_once_as_pieces(tmp_path, monkeypatch):
+    """`mzlab-cli db normative pack` writes the whole file beside its pieces; the page and the app read only the pieces."""
+    out = fake_site(tmp_path)
+    (out / "sw.js").write_text('const APPV = "__APP__";', encoding="utf-8")
+    (out / "static" / "build.json").write_text('{"version": "1.0.0"}', encoding="utf-8")
+    (out / "static" / "normative").mkdir()
+    for name in ("000.bin", "catalogo.json", "normative.mzsus"):
+        (out / "static" / "normative" / name).write_bytes(b"x")
+    monkeypatch.setattr(sys, "argv", ["build_site.py", "--out", str(out), "--build-json"])
+    bs.main()
+    assert sorted(f.name for f in (out / "static" / "normative").iterdir()) == ["000.bin", "catalogo.json"]
+    assert "static/normative/normative.mzsus" not in check_manifest_matches_disk(out)["files"]
 
 
 def check_manifest_matches_disk(out):

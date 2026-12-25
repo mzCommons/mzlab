@@ -121,6 +121,27 @@
     };
   }
 
+  /** the list of the groups in the bar of the canvas, for one visit @param {AbortSignal} ends */
+  function groupList(ends) {
+    const pick = document.createElement("select");
+    pick.id = "flow-group";
+    pick.setAttribute("aria-label", I18N.t("flow.canvas.group"));
+    document.getElementById("flow-back")?.after(pick);
+    ends.addEventListener("abort", () => pick.remove());
+    return pick;
+  }
+  /** the setting an answer of the results named (`U.goal`), until the canvas shows it @param {any} F */
+  function target(F) {
+    /** @type {{ group: string, step: string, param: string } | null} */ let goal = U.goal || null;
+    U.goal = null;
+    const drop = () => { goal = null; };
+    return { drop, group: () => goal?.group, reach() { if (goal) F.current?.reveal?.(goal.step, goal.param); drop(); } };
+  }
+
+  /** nothing changed by hand is left: there is no work to lose @param {any} F */
+  const automatic = F => { if (F.current) { F.current.kept = false; F.planSafe(F.current); } };
+  /** the texts of the inputs of the canvas, by name */
+  const held = (/** @type {any} */ S) => Object.fromEntries(S.plan.inputs.filter((/** @type {any} */ i) => typeof S.samplesJson?.[i.name] === "string").map((/** @type {any} */ i) => [i.name, S.samplesJson[i.name]]));
   /** The link for one visit of the settings.
    * @param {any} F @param {any[]} steps @param {Map<string, string>} sets the lines of the page @param {any[]} kept the plans of an earlier visit
    * @param {() => void} changed @param {HTMLElement} notice where the page says which group runs its own plan */
@@ -133,16 +154,11 @@
     /** Advanced is open and the page has no plan yet: the canvas takes it as soon as it is made */
     let waiting = up() && !F.current?.history?.length;
     const canvasUse = use(F);
-    const pick = document.createElement("select");
-    pick.id = "flow-group";
-    pick.setAttribute("aria-label", I18N.t("flow.canvas.group"));
-    document.getElementById("flow-back")?.after(pick);
-    ends.signal.addEventListener("abort", () => pick.remove());
+    const pick = groupList(ends.signal);
 
     /** whether two plans are for the same group: a file of data in both, and the same polarity @param {any} mine @param {any} plan */
     const reads = (mine, plan) => mine.inputs.some((/** @type {any} */ i) => i.type !== "samples" && plan.inputs.some((/** @type {any} */ j) => j.name === i.name && j.type === i.type && !/library|structure/.test(j.type))) && F.batch.sameSide(mine, plan);
     const at = (/** @type {any} */ plan) => own.findIndex(o => reads(o.plan, plan));
-    const held = (/** @type {any} */ S) => Object.fromEntries(S.plan.inputs.filter((/** @type {any} */ i) => typeof S.samplesJson?.[i.name] === "string").map((/** @type {any} */ i) => [i.name, S.samplesJson[i.name]]));
 
     /** puts the plan of a group on the canvas; Undo there gives back what it had @param {string} id @param {boolean} [first] only on a canvas nobody used yet */
     async function show(id, first) {
@@ -165,8 +181,6 @@
     }
     /** gives a group its own plan @param {any} was the plan of the group @param {any} plan @param {any} texts */
     const put = (was, plan, texts) => { const k = at(was); own.splice(k < 0 ? own.length : k, k < 0 ? 0 : 1, { plan, texts }); };
-    /** nothing changed by hand is left: there is no work to lose */
-    const automatic = () => { if (F.current) { F.current.kept = false; F.planSafe(F.current); } };
     const settle = (/** @type {Map<string, string>} */ next) => { sets.clear(); for (const [name, v] of next) sets.set(name, v); };
     const file = planFile(F, steps, ends.signal, {
       groups: () => groups, reads, sets, settle, changed,
@@ -177,13 +191,16 @@
         return !!next;
       },
     });
+    const goal = target(F);
     on("flow-advanced", () => { waiting = !groups.length; show(pick.value, canvasUse.open()); });
-    on("flow-back", () => { waiting = false; if (take()) changed(); });
+    on("flow-back", () => { waiting = false; goal.drop(); if (take()) changed(); });
+    // «Change» of the results ended them: these are the settings of the next run, and Advanced opens on the setting by itself
+    if (goal.group()) document.getElementById("flow-advanced")?.click();
     pick.onchange = () => { const id = pick.value; if (take()) changed(); show(id); };
 
     return {
       plans: () => own.length ? [...own] : undefined,
-      clear() { own.length = 0; shown = null; file.told = ""; automatic(); },
+      clear() { own.length = 0; shown = null; file.told = ""; automatic(F); },
       end: () => ends.abort(),
       /** after each check of the plan @param {any[]} plans @param {any} doc @param {any[]} libraries */
       update(plans, doc, libraries) {
@@ -194,11 +211,15 @@
         pick.replaceChildren(...groups.map(g => { const o = node("option", title(doc.groups.find((/** @type {any} */ x) => x.group === g.id))); o.value = g.id; return o; }));
         if (groups.some(g => g.id === was)) pick.value = was;
         pick.hidden = groups.length < 2;
-        if (waiting) { waiting = false; show(pick.value, true); }
+        if (waiting) {
+          waiting = false;
+          if (groups.some(g => g.id === goal.group())) pick.value = goal.group();
+          show(pick.value, true).then(goal.reach);
+        }
         notice.replaceChildren(...doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => {
           const line = node("p", I18N.t("flow.canvas.own", { group: title(g) }));
           if (g.problem) { const why = node("strong", U.reason({ key: g.problem.error_key, params: g.problem.params })); why.className = "flow-problem"; line.append(" ", why); }
-          line.append(" ", button(I18N.t("flow.canvas.auto"), () => { const p = plans.find(x => x.id === g.group), k = p ? at(p.plan) : -1; if (k >= 0) own.splice(k, 1); shown = null; if (!own.length && !sets.size) automatic(); changed(); }));
+          line.append(" ", button(I18N.t("flow.canvas.auto"), () => { const p = plans.find(x => x.id === g.group), k = p ? at(p.plan) : -1; if (k >= 0) own.splice(k, 1); shown = null; if (!own.length && !sets.size) automatic(F); changed(); }));
           return line;
         }));
         if (file.told) notice.prepend(node("p", file.told));

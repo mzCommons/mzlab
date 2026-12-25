@@ -161,10 +161,9 @@ impl FlowBatch {
     }
 }
 
-#[cfg(feature = "tp")]
 #[wasm_bindgen]
 impl FlowBatch {
-    /// As the constructor, with the TP option (`tp_json` as in `flow_auto_tp`). Only in the module `flowtp`.
+    /// As the constructor, with the TP option (`tp_json` as in `flow_auto_tp`).
     pub fn with_tp(
         facts_json: &str,
         preset: &str,

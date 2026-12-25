@@ -10,7 +10,7 @@
   /** @typedef {{ schema: string, kind: { proposed: string, reason: string }, channels: Canale[] }} Canali */
   /** @type {Map<string, Canali>} */ const DONE = new Map();
   /** @type {Map<string, Promise<Canali>>} */ const WAIT = new Map();
-  const keyOf = (/** @type {number} */ k) => `${k}|${E.files[k] ? E.files[k].file : ""}`;
+  const keyOf = (/** @type {number} */ k) => String(FILEMEM.id(E.files[k]));
 
   /** the channels of file k, asked once @param {number} k @returns {Promise<Canali>} */
   function canali(k) {

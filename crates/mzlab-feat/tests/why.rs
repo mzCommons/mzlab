@@ -1,91 +1,12 @@
 //! `why-missing/1` on invented tables and files: one test for each of the cases, and the answer when the run kept too little. Synthetic values only.
 
-use mzlab_core::error::Result;
-use mzlab_core::json::{parse, Value};
-use mzlab_feat::samples::{propose, Sample};
-use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, ROLE_ADDUCT, ROLE_M};
+use mzlab_core::json::Value;
+use mzlab_feat::table::{Aligned, ROLE_ADDUCT, ROLE_M};
 use mzlab_feat::tp::{ST_TP, ST_UNEXPLAINED};
-use mzlab_feat::why::{route, Kept, Peak, Signal};
+use mzlab_feat::why::{route, Peak, Signal};
 
-/// The files of a run: what each answers, or `None` for a file the run did not keep.
-struct Fake {
-    signal: Option<Signal>,
-    peaks: Option<Vec<Peak>>,
-}
-
-impl Kept for Fake {
-    fn signal(
-        &mut self,
-        _: usize,
-        _: f64,
-        _: f64,
-        _: Option<(f64, f64)>,
-        _: i8,
-    ) -> Result<Option<Signal>> {
-        Ok(self.signal)
-    }
-    fn peaks(&mut self, _: usize, _: f64, _: f64) -> Result<Option<Vec<Peak>>> {
-        Ok(self.peaks.clone())
-    }
-}
-
-fn samples(names: &[&str]) -> Vec<Sample> {
-    let f: Vec<(String, String)> = names
-        .iter()
-        .map(|n| (n.to_string(), format!("hash-{n}")))
-        .collect();
-    propose(&f)
-}
-
-/// Rows `(mz, rt, areas)`, one area per file; an area of 0 is a file with no peak.
-fn table(rows: &[(f64, f64, &[f64])]) -> Aligned {
-    let mut t = Aligned::with_capacity(rows[0].2.len(), rows.len());
-    for (mz, rt, areas) in rows {
-        t.mz.push(*mz);
-        t.rt.push(*rt);
-        for a in *areas {
-            t.area.push(*a);
-            t.height.push(1e4);
-            t.apex_rt.push(*rt as f32);
-            t.width.push(0.1);
-            t.state
-                .push(if *a > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
-        }
-    }
-    t
-}
-
-fn ask(t: &Aligned, names: &[&str], request: &str, kept: &mut Fake) -> Value {
-    let text = route(t, &samples(names), request, kept).unwrap();
-    parse(text.as_bytes()).unwrap()
-}
-
-fn case(v: &Value) -> &str {
-    v.get("case").and_then(Value::str).unwrap()
-}
-
-fn say(v: &Value) -> &str {
-    v.get("message").and_then(Value::str).unwrap()
-}
-
-const NAMES: [&str; 2] = ["a.mzML", "b.mzML"];
-const ONE_ROW: &[(f64, f64, &[f64])] = &[(200.1, 5.0, &[1e6, 2e6])];
-
-fn estimates(floor: f64, min_height: f64) -> String {
-    format!(
-        "{{\"noise\":{{\"floor\":{floor}}},\"min_height\":{{\"value\":{min_height}}},\"polarity\":1}}"
-    )
-}
-
-/// A JSON text as the string of another JSON document.
-fn esc(s: &str) -> String {
-    s.replace('\\', "\\\\").replace('"', "\\\"")
-}
-
-fn request(extra: &str) -> String {
-    let est = esc(&estimates(1000.0, 5000.0));
-    format!("{{\"mz\":300.3,\"ppm\":5,\"estimates\":[\"{est}\",\"{est}\"]{extra}}}")
-}
+mod why_common;
+use why_common::*;
 
 #[test]
 fn no_signal_in_the_files() {
@@ -96,6 +17,7 @@ fn no_signal_in_the_files() {
             rt: f64::NAN,
         }),
         peaks: Some(vec![]),
+        ..Fake::default()
     };
     let v = ask(&t, &NAMES, &request(""), &mut k);
     assert_eq!(case(&v), "no_signal");
@@ -115,6 +37,7 @@ fn a_signal_under_the_floor_or_the_minimum_height() {
             rt: 4.2,
         }),
         peaks: Some(vec![]),
+        ..Fake::default()
     };
     let v = ask(&t, &NAMES, &request(""), &mut k);
     assert_eq!(case(&v), "below_floor");
@@ -152,6 +75,7 @@ fn a_strong_trace_that_is_not_a_peak() {
             rt: 4.2,
         }),
         peaks: Some(vec![]),
+        ..Fake::default()
     };
     assert_eq!(case(&ask(&t, &NAMES, &request(""), &mut k)), "not_a_peak");
 }
@@ -163,10 +87,12 @@ fn a_peak_that_alignment_did_not_keep() {
         mz: 300.3001,
         rt: 7.5,
         height: 4e4,
+        lobe: false,
     };
     let mut k = Fake {
         signal: None,
         peaks: Some(vec![p]),
+        ..Fake::default()
     };
     let v = ask(&t, &NAMES, &request(""), &mut k);
     assert_eq!(case(&v), "not_aligned");
@@ -184,6 +110,7 @@ fn an_ion_of_another_group() {
     let mut k = Fake {
         signal: None,
         peaks: None,
+        ..Fake::default()
     };
     let v = ask(&t, &NAMES, &request(""), &mut k);
     assert_eq!(case(&v), "other_group");
@@ -208,6 +135,7 @@ fn a_row_the_blank_rule_took_out() {
     let mut k = Fake {
         signal: None,
         peaks: None,
+        ..Fake::default()
     };
     let v = ask(&t, &["s1.mzML", "s2.mzML", "blank.mzML"], &req, &mut k);
     assert_eq!(case(&v), "filtered", "{}", say(&v));
@@ -233,6 +161,7 @@ fn a_row_that_is_not_a_candidate_product() {
     let mut k = Fake {
         signal: None,
         peaks: None,
+        ..Fake::default()
     };
     let hyp = esc("{\"hypotheses\":[{\"mz\":150.0,\"formula\":\"C2H6\"}]}");
     let v = ask(
@@ -257,6 +186,7 @@ fn a_row_nothing_hides() {
     let mut k = Fake {
         signal: None,
         peaks: None,
+        ..Fake::default()
     };
     let v = ask(&t, &NAMES, &request(""), &mut k);
     assert_eq!(case(&v), "present");
@@ -269,6 +199,7 @@ fn what_the_run_did_not_keep_is_said() {
     let mut k = Fake {
         signal: None,
         peaks: None,
+        ..Fake::default()
     };
     let v = ask(&t, &NAMES, &request(""), &mut k);
     assert_eq!(case(&v), "undecided");
@@ -302,6 +233,7 @@ fn the_ion_is_given_as_a_formula() {
             rt: f64::NAN,
         }),
         peaks: Some(vec![]),
+        ..Fake::default()
     };
     let v = ask(
         &t,
@@ -324,6 +256,7 @@ fn a_request_without_an_ion_is_refused() {
     let mut k = Fake {
         signal: None,
         peaks: None,
+        ..Fake::default()
     };
     assert!(route(&t, &samples(&NAMES), "{\"ppm\":5}", &mut k).is_err());
     assert!(route(&t, &samples(&NAMES), "{\"mz\":-1}", &mut k).is_err());

@@ -222,8 +222,9 @@ pub fn scan_metadata_with(
     let final_reaction =
         event.and_then(|e| e.reactions.iter().rev().find(|r| r.precursor_mz > 0.0));
     // the Q1 and energy of an SRM scan are its event's own reaction; the transition table is the source only for a run without events
-    let srm_from_table =
-        is_srm && final_reaction.is_none() && raw.srm_q1_by_event.contains_key(&entry.scan_event);
+    let srm_from_table = is_srm
+        && (raw.method_events
+            || final_reaction.is_none() && raw.srm_q1_by_event.contains_key(&entry.scan_event));
     let (srm_q1, srm_ce) = if is_srm {
         srm_transition(
             final_reaction,

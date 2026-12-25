@@ -1,7 +1,8 @@
 """tools/store_msix.py: the Store manifest is valid XML with the right identity, an X.Y.Z.0 version, the full-trust entry, the `mzlab`
-command alias and every file type of tauri.conf.json; the layout holds the exe, the three tiles and the taskbar icons. The two switches of store.yml, the
+command alias and every file type of tauri.conf.json; the layout holds the exe, the three tiles and the taskbar icons. The switch of store.yml, the
 report of the certification kit and the limits Microsoft sets for the fields of docs/release/microsoft-store-listing.md."""
 
+import hashlib
 import json
 import os
 import re
@@ -35,12 +36,18 @@ def test_version_is_store_shaped():
 
 
 def test_manifest_identity_entry_alias_and_file_types():
-    text = store_msix.manifest(CONF, "3.4.5", "Pub.mzLab", "CN=ABC-123", "Some Lab & Co", "mzLab")
+    text = store_msix.manifest(CONF, "3.4.5")
     root = ET.fromstring(text)
     ident = root.find("m:Identity", NS)
-    assert ident.get("Name") == "Pub.mzLab" and ident.get("Publisher") == "CN=ABC-123"
+    # Partner Center gives the package family name: a wrong letter in the publisher changes the hash at its end
+    digest = int.from_bytes(hashlib.sha256(ident.get("Publisher").encode("utf-16-le")).digest()[:8], "big") << 1
+    family = "".join("0123456789abcdefghjkmnpqrstvwxyz"[digest >> 5 * i & 31] for i in reversed(range(13)))
+    assert f"{ident.get('Name')}_{family}" == "Freesta.mzLabMassSpec_m1e9haqwzq49e"
     assert ident.get("Version") == "3.4.5.0" and ident.get("ProcessorArchitecture") == "x64"
-    assert root.find("m:Properties/m:PublisherDisplayName", NS).text == "Some Lab & Co"
+    assert root.find("m:Properties/m:PublisherDisplayName", NS).text == "Freesta"
+    # the package has the name reserved in the Store, the icon the short one
+    assert root.find("m:Properties/m:DisplayName", NS).text == listing()["Product name"] == "mzLab Mass Spec"
+    assert root.find(".//uap:VisualElements", NS).get("DisplayName") == "mzLab"
     app = root.find("m:Applications/m:Application", NS)
     assert app.get("Executable") == "mzlab.exe" and app.get("EntryPoint") == "Windows.FullTrustApplication"
     assert root.find("m:Capabilities/rescap:Capability", NS).get("Name") == "runFullTrust"
@@ -69,34 +76,22 @@ def test_layout_has_exe_manifest_and_tiles(tmp_path):
             png = (lay / "Assets" / f"Square44x44Logo.targetsize-{px}{form}.png").read_bytes()
             assert png[:4] == b"\x89PNG" and int.from_bytes(png[16:20], "big") == int.from_bytes(png[20:24], "big") == px
     root = ET.fromstring((lay / "AppxManifest.xml").read_bytes())
-    assert root.find("m:Identity", NS).get("Name") == store_msix.PLACEHOLDER_NAME
     assert root.find("m:Properties/m:Logo", NS).text == "Assets\\StoreLogo.png"
 
 
-IDENTITY = {"MSSTORE_IDENTITY_NAME": "Pub.mzLab", "MSSTORE_PUBLISHER": "CN=ABC-123", "MSSTORE_PUBLISHER_NAME": "Some Lab"}
-ACCOUNT = {"PRODUCT_ID": "ABCDEFGHIJKL", "HAS_SECRETS": "true"}
-
-
 @pytest.mark.parametrize(
-    ("given", "pack", "submit"),
-    [
-        ({}, "false", "false"),
-        (IDENTITY, "true", "false"),  # the first submission, by hand
-        (ACCOUNT, "false", "false"),
-        ({**IDENTITY, **ACCOUNT}, "true", "true"),
-        ({"REHEARSE": "true"}, "true", "false"),
-        ({**IDENTITY, **ACCOUNT, "REHEARSE": "true"}, "true", "false"),
-    ],
+    ("secrets", "rehearse", "submit"),
+    [("false", "false", "false"), ("true", "false", "true"), ("true", "true", "false"), ("false", "true", "false")],
 )
-def test_the_two_switches_of_the_workflow(tmp_path, given, pack, submit):
+def test_the_switch_of_the_workflow(tmp_path, secrets, rehearse, submit):
     import yaml
 
     job = yaml.safe_load((ROOT / ".github" / "workflows" / "store.yml").read_text(encoding="utf-8"))["jobs"]["submit"]
     gate = next(s for s in job["steps"] if s.get("id") == "gate")
     out = tmp_path / "out"
-    env = {"PATH": os.environ["PATH"], "GITHUB_OUTPUT": str(out), "HAS_SECRETS": "false", "REHEARSE": "false", **dict.fromkeys([*IDENTITY, "PRODUCT_ID"], ""), **given}
+    env = {"PATH": os.environ["PATH"], "GITHUB_OUTPUT": str(out), "HAS_SECRETS": secrets, "REHEARSE": rehearse}
     subprocess.run(["bash", "-euo", "pipefail", "-c", gate["run"]], env=env, check=True, capture_output=True)
-    assert out.read_text(encoding="utf-8").splitlines() == [f"pack={pack}", f"submit={submit}"]
+    assert out.read_text(encoding="utf-8").splitlines() == [f"submit={submit}"]
     # only the switch `submit` opens the steps that talk to the Store
     for step in job["steps"]:
         if "apppublisher" in step.get("uses", "") or "msstore" in step.get("run", ""):

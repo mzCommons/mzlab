@@ -10,8 +10,9 @@ const CHIP = "tp-paste-chip";
 /** @type {((e: KeyboardEvent) => void) | null} the page-level Esc of the latest mount: the next mount replaces it, never adds to it */
 let docEsc = null;
 
-/** state shared by the pieces below: the internal clipboard, a counter of the copies kept, one of the copies begun, the paste-feed flag, the click-swallow deadline
- * @typedef {{ clip: Record<string, string> | null, stamp: number, begun: number, lastWrite: number, feeding: boolean, holdClick: number }} AppState */
+/** state shared by the pieces below: the internal clipboard, a counter of the copies kept, one of the copies begun, the write the system clipboard has not finished yet,
+ * the paste-feed flag, the click-swallow deadline
+ * @typedef {{ clip: Record<string, string> | null, stamp: number, begun: number, lastWrite: number, writing: Promise<void> | null, feeding: boolean, holdClick: number }} AppState */
 /** Ketcher hands every type of a copy ("web chemical/...") to the constructor of the clipboard item, and may then write the molfile alone: it does so in every browser with a
  * `presentationStyle`. So the types are read here and `keep` gets all of them for the internal clipboard. An older Firefox refuses the custom types (the constructor throws, so
  * nothing was copied and a cut lost the structure): there the item is made of the types the browser takes. Firefox 153 takes them here and refuses them in `write`.
@@ -49,15 +50,25 @@ export function capture(w, S) {
   });
   if (cb) {
     const ow = cb.write && cb.write.bind(cb), ot = cb.writeText && cb.writeText.bind(cb);
-    if (ow) cb.write = async (/** @type {any[]} */ items) => {
+    const write = async (/** @type {any[]} */ items) => {
       const mine = latest();
       try { const t = /** @type {Record<string, string>} */ ({}); for (const it of items) for (const ty of it.types) t[ty] = await (await it.getType(ty)).text(); if (mine()) { S.lastWrite = Date.now(); if (!items.some(it => whole.has(it))) remember(t); } } catch (_) { /* the system clipboard still gets it */ }
       return ow(items);
     };
-    // Ketcher's paste reads the clipboard through the async API (a `paste` event alone is not enough): while a paste of ours runs, it is given the internal clipboard
+    if (ow) cb.write = (/** @type {any[]} */ items) => {
+      const done = write(items), mine = done.then(() => {}, () => {}).then(() => { if (S.writing === mine) S.writing = null; });
+      S.writing = mine;
+      return done;
+    };
+    // Ketcher's paste reads the clipboard through the async API (a `paste` event alone is not enough): while a paste of ours runs, it is given the internal clipboard.
+    // So is a Ctrl+V pressed before the copy just made has reached the system clipboard: read there, it was empty (nothing pasted, a cut lost) or still held an older copy
     const or = cb.read && cb.read.bind(cb), ort = cb.readText && cb.readText.bind(cb);
-    if (or) cb.read = (/** @type {any[]} */ ...a) => (S.feeding && S.clip ? Promise.resolve([new w.ClipboardItem(Object.fromEntries(Object.entries(S.clip).map(([k, v]) => [k, new Blob([v], { type: k.replace(/^web /, "") })])))]) : or(...a));
-    if (ort) cb.readText = (/** @type {any[]} */ ...a) => (S.feeding && S.clip ? Promise.resolve(S.clip["text/plain"] || "") : ort(...a));
+    const own = () => {
+      const was = S.feeding; S.feeding = true;          // an item made here is not a copy
+      try { return [new w.ClipboardItem(Object.fromEntries(Object.entries(S.clip || {}).map(([k, v]) => [k, new Blob([v], { type: k.replace(/^web /, "") })])))]; } finally { S.feeding = was; }
+    };
+    if (or) cb.read = async (/** @type {any[]} */ ...a) => { if (S.feeding && S.clip) return own(); if (!S.writing) return or(...a); await S.writing; return S.clip ? own() : or(...a); };
+    if (ort) cb.readText = async (/** @type {any[]} */ ...a) => { if (S.feeding && S.clip) return S.clip["text/plain"] || ""; if (!S.writing) return ort(...a); await S.writing; return S.clip ? S.clip["text/plain"] || "" : ort(...a); };
     if (ot) cb.writeText = async (/** @type {string} */ s) => { if (Date.now() - S.lastWrite > 500) remember({ "text/plain": s }); return ot(s); };   // a plain copy right after a typed one never downgrades it
   }
   for (const t of ["copy", "cut"]) w.addEventListener(t, (/** @type {ClipboardEvent} */ e) => {
@@ -139,7 +150,7 @@ function moleculeAt(K, ev) {
 export function initAppunti(d, K, fr, deps = {}) {
   const w = /** @type {any} */ (d.defaultView);
   if (w.__tpAppunti) return w.__tpAppunti;
-  /** @type {AppState} */ const S = { clip: null, stamp: 0, begun: 0, lastWrite: 0, feeding: false, holdClick: 0 };
+  /** @type {AppState} */ const S = { clip: null, stamp: 0, begun: 0, lastWrite: 0, writing: null, feeding: false, holdClick: 0 };
   capture(w, S);
   const remember = (/** @type {Record<string, string>} */ t) => { S.clip = t; S.stamp++; };
   const selection = () => (K.editor.selection() || {});

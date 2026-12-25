@@ -5,7 +5,7 @@
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::json::Out;
-use crate::methodinfo::{Kind, Lc, Method, Param};
+use crate::methodinfo::{Experiment, Kind, Lc, Method, Param};
 use sha1::{Digest as _, Sha1};
 
 pub const SCHEMA: &str = "method/1";
@@ -65,6 +65,7 @@ impl V {
 }
 
 /// An object from `(name, value)` pairs, leaving out the absent ones and the empty lists/objects (an empty section does not exist).
+#[inline(never)]
 pub fn obj(items: Vec<(&'static str, Option<V>)>) -> Option<V> {
     let f: Vec<(&'static str, V)> = items
         .into_iter()
@@ -80,6 +81,7 @@ pub fn num(x: Option<f64>) -> Option<V> {
     x.filter(|v| v.is_finite()).map(V::Num)
 }
 
+#[inline(never)]
 pub fn text(t: &str) -> Option<V> {
     let t = t.trim();
     (!t.is_empty()).then(|| V::s(t))
@@ -180,64 +182,68 @@ fn transitions_json(tr: &[crate::methodinfo::Transition]) -> V {
     )
 }
 
-/// `ms`: the source and the experiments of a method (one period: the file does not say where a period ends). `source_type`: the kind of
+/// An experiment of the method `m` as `ms.periods[].experiments[]` gives it.
+fn experiment_json(m: &Method, e: &Experiment) -> Option<V> {
+    let (mz, transitions) = match &e.kind {
+        Kind::Mrm(tr) => (None, transitions_json(tr)),
+        Kind::Scan { range, .. } => (
+            range.map(|r| V::Arr(vec![V::Num(r[0]), V::Num(r[1])])),
+            V::Arr(vec![]),
+        ),
+    };
+    let list = |v: &[f64]| (!v.is_empty()).then(|| V::Arr(v.iter().map(|&c| V::Num(c)).collect()));
+    let (ce, ces, dp, precursor, code) = match &e.kind {
+        Kind::Scan {
+            ce,
+            ces,
+            dp,
+            precursor,
+            code,
+            ..
+        } => (list(ce), list(ces), list(dp), num(*precursor), *code),
+        Kind::Mrm(_) => (None, None, None, None, None),
+    };
+    let scan_type = crate::wiff::modes::tag(code).map(V::s);
+    obj(vec![
+        ("index", Some(V::Num(e.index as f64))),
+        ("type", experiment_type(e).map(V::s)),
+        ("mz", mz),
+        ("scan_type", scan_type),
+        ("precursor_mz", precursor),
+        ("ce_eV", ce),
+        ("ces_eV", ces),
+        ("dp_V", dp),
+        (
+            "fill_time_ms",
+            num(e.fill.filter(|f| !f.dynamic).map(|f| f.ms)),
+        ),
+        (
+            "fill_time_mode",
+            e.fill
+                .map(|f| V::s(if f.dynamic { "dynamic" } else { "fixed" })),
+        ),
+        ("scan_rate_Da_s", num(e.fill.map(|f| f.rate))),
+        ("q1_resolution", e.q1_resolution.map(V::s)),
+        // damaged streams of the experiment (counted here, never dropped silently)
+        (
+            "damaged",
+            (!e.damaged.is_empty()).then(|| V::Arr(e.damaged.iter().map(|d| V::s(*d)).collect())),
+        ),
+        ("parameters", Some(params(&m.compound))),
+        ("transitions", Some(transitions)),
+    ])
+}
+
+/// `ms`: the source and the experiments of a method, by period. `source_type`: the kind of
 /// source as the instrument reported it (the log of a `.wiff`: «Turbo Spray»); a method alone does not say, so it is absent then.
 pub fn ms_section(m: &Method, source_type: Option<&str>) -> Option<V> {
-    let exps: Vec<V> = m
-        .experiments
-        .iter()
-        .filter_map(|e| {
-            let (mz, transitions) = match &e.kind {
-                Kind::Mrm(tr) => (None, transitions_json(tr)),
-                Kind::Scan { range, .. } => (
-                    range.map(|r| V::Arr(vec![V::Num(r[0]), V::Num(r[1])])),
-                    V::Arr(vec![]),
-                ),
-            };
-            let list =
-                |v: &[f64]| (!v.is_empty()).then(|| V::Arr(v.iter().map(|&c| V::Num(c)).collect()));
-            let (ce, ces, dp, precursor, code) = match &e.kind {
-                Kind::Scan {
-                    ce,
-                    ces,
-                    dp,
-                    precursor,
-                    code,
-                    ..
-                } => (list(ce), list(ces), list(dp), num(*precursor), *code),
-                Kind::Mrm(_) => (None, None, None, None, None),
-            };
-            let scan_type = crate::wiff::modes::tag(code).map(V::s);
-            obj(vec![
-                ("index", Some(V::Num(e.index as f64))),
-                ("type", experiment_type(e).map(V::s)),
-                ("mz", mz),
-                ("scan_type", scan_type),
-                ("precursor_mz", precursor),
-                ("ce_eV", ce),
-                ("ces_eV", ces),
-                ("dp_V", dp),
-                (
-                    "fill_time_ms",
-                    num(e.fill.filter(|f| !f.dynamic).map(|f| f.ms)),
-                ),
-                (
-                    "fill_time_mode",
-                    e.fill
-                        .map(|f| V::s(if f.dynamic { "dynamic" } else { "fixed" })),
-                ),
-                ("scan_rate_Da_s", num(e.fill.map(|f| f.rate))),
-                ("q1_resolution", e.q1_resolution.map(V::s)),
-                // damaged streams of the experiment (counted here, never dropped silently)
-                (
-                    "damaged",
-                    (!e.damaged.is_empty())
-                        .then(|| V::Arr(e.damaged.iter().map(|d| V::s(*d)).collect())),
-                ),
-                ("parameters", Some(params(&m.compound))),
-                ("transitions", Some(transitions)),
-            ])
-        })
+    let of_period = |p: usize| {
+        let exps = m.experiments.iter().filter(|e| e.period == p);
+        V::Arr(exps.filter_map(|e| experiment_json(m, e)).collect())
+    };
+    let last = m.experiments.iter().map(|e| e.period).max().unwrap_or(0);
+    let periods: Vec<V> = (0..=last)
+        .filter_map(|p| obj(vec![("experiments", Some(of_period(p)))]))
         .collect();
     obj(vec![
         (
@@ -247,10 +253,7 @@ pub fn ms_section(m: &Method, source_type: Option<&str>) -> Option<V> {
                 ("parameters", Some(params(&m.source))),
             ]),
         ),
-        (
-            "periods",
-            obj(vec![("experiments", Some(V::Arr(exps)))]).map(|p| V::Arr(vec![p])),
-        ),
+        ("periods", (!periods.is_empty()).then_some(V::Arr(periods))),
     ])
 }
 
