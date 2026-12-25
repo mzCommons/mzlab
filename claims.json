@@ -922,5 +922,19 @@
       "crates/mzlab-ops/src/run/feat/run_tp_tests.rs"
     ],
     "seen": 1798206110
+  },
+  "WIFF-QSTAR-FIRST-TOKEN": {
+    "branch": "claude/qstar-first-token",
+    "created": 1798206432,
+    "expires": 1798235232,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/dad_tests.rs",
+      "crates/mzlab-core/src/wiff/tof_tokens.rs",
+      "docs/agenti/wiff-full-spec.md",
+      "docs/agenti/wiff-tof-check.md"
+    ],
+    "seen": 1798206432
   }
 }
