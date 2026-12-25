@@ -1,6 +1,7 @@
 {
   "FLOW-DISK-NAMES": {
     "branch": "claude/flow-disk-names",
+    "checkout": "74f595e993b24a639993b537ec84bb77",
     "created": 1798226560,
     "expires": 1798237360,
     "lease": 10800,
