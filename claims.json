@@ -405,6 +405,22 @@
     ],
     "seen": 1798194976
   },
+  "NIGHT-1225-REDS": {
+    "branch": "claude/tip-resting-pointer",
+    "created": 1798195180,
+    "expires": 1798198780,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/groups-name.js",
+      "mzlab/web/groups-tab.js",
+      "mzlab/web/tooltip.js",
+      "tests/test_libreria_rete.py",
+      "tests_e2e/e2e_groups_name_table.py",
+      "tests_e2e/e2e_tip_tastiera.py"
+    ],
+    "seen": 1798195180
+  },
   "TRACE-DAMAGE-TOLD": {
     "branch": "claude/damaged-traces-told",
     "checkout": "a1d722e9c5984fd2aa946db73cb786dc",
