@@ -1,10 +1,7 @@
 # e2e_pulsante_fermo: the side-panel toggle (#sb-toggle) and the tabs after it stay where they are when the view goes from Data to Drawing and back
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 BOX = "() => ['#sb-toggle', '#nav button[data-v=data]', '#nav button[data-v=draw]'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x, r.y, r.width].map(v => Math.round(v * 2) / 2); })"
 r = Run(port=8885, wd="/tmp/wd_pulsante_fermo")
 try:

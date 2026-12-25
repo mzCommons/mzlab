@@ -6,10 +6,7 @@ import lib
 lib.AUTO_TIMES = False
 from lib import *
 import synth
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 NAMES = ["X_t000min", "X_t005min"]
 tmp = Path(tempfile.mkdtemp(prefix="cols_"))
 paths = []

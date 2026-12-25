@@ -12,12 +12,7 @@ def add_panel(pg, button, cmd):
     else:
         pg.click("#" + button)
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_pannelli2.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 CH = "E.panels.find(p=>p.type==='chrom'&&p.tab==='full')"
 SPEC = "E.panels.find(p=>p.type==='spec'&&p.tab==='full')"
 r = Run(port=8957, wd="/tmp/wd_pan2")

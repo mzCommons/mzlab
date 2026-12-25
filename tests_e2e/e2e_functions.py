@@ -7,12 +7,7 @@ import pathlib
 D = pathlib.Path(__file__).resolve().parent / "shots" / "functions_tmp"; shutil.rmtree(D, ignore_errors=True); D.mkdir(parents=True)
 for name, flags in (("lock.mzML", ["--reference"]), ("mse.mzML", []), ("ms1.mzML", ["--ms1"])): subprocess.run([sys.executable, str(ROOT / "tools" / "waters_mzml.py"), str(D / name), *flags], check=True)
 SHOTS = os.environ.get("MZLAB_FUNCTIONS_SHOTS")
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_functions.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 PARTS = "E.files.filter(f => !f.gone).map(f => f.file).sort()"
 ROWS = "[...document.querySelectorAll('#ctx .ctxsub [role=menuitemcheckbox]')].map(r => [r.getAttribute('aria-label'), r.getAttribute('aria-checked')])"
 HASH = "async n => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('idx'); const b = await (await (await d.getFileHandle(n + '.mzidx')).getFile()).arrayBuffer(); return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join(''); }"

@@ -3,12 +3,7 @@ the same number; the bar handles are 44 px targets that a finger/pen drags (and 
 # covers: mzlab/web/integra-zero.js, mzlab/web/integra-estremi.js, mzlab/web/barre-maniglie.js, mzlab/web/picchi.js
 import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_integra_barre.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 XP = "E.panels.find(p=>p.type==='xic')"
 r = Run(port=8886, wd="/tmp/wd86")
 try:

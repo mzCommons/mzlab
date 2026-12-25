@@ -6,10 +6,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 A, B = "FullScan-0min", "FullScan-5min"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 OPEN = "E.files.filter(f => !f.gone).map(f => f.file.split('#')[0]).sort()"
 def reopen_all():
     r = Run(port=8855, wd="/tmp/wd_chiusura_rapida")

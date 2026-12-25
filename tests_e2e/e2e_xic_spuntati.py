@@ -5,10 +5,7 @@ says what it counts. Synthetic low-resolution files only."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds, numpy as np
 D = pathlib.Path(__file__).resolve().parent / "shots" / "xic_spuntati_tmp"; D.mkdir(parents=True, exist_ok=True)
 FILES = [D / f"FS_{c}-t{t}.mzML" for c, t in (("A", 0), ("B", 10), ("C", 20))]

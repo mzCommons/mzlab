@@ -4,12 +4,7 @@ m/z, ppm and search in compact rows, the view switch of the reference lists as a
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_hr_pannelli.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 TABS = ("lists", "hdr", "lst", "cmp", "iso", "idn")
 # text clipped by its own box (overflow hidden or ellipsis) or sticking out of the drawer, outside the containers that scroll on purpose
 CLIP = """() => { const root = document.querySelector('#dfiles'), R = root.getBoundingClientRect(), out = [];

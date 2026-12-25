@@ -5,10 +5,7 @@ import os, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abs
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import mzml_msconvert_synthetic as gen
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 # «Cancel» clicked as soon as one file is open (not the entry shown while it is read, `_pre`) and a builder is indexing another one (its row reads the scans)
 ARM = """() => { window.__at = null; const t = setInterval(() => { const b = document.querySelector('[data-up-all]'), open = typeof E !== 'undefined' && E.files ? E.files.filter(f => !f.gone && !f._pre).length : 0;
   if (b && open >= 1 && CONVROWS.running().some(r => r.state === 'nscan' || r.state === 'idx')) { window.__at = CONVROWS.rows.map(r => r.name + ':' + r.state); b.click(); clearInterval(t); } }, 20); }"""

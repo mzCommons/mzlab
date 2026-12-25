@@ -4,10 +4,7 @@ the «Fragments» rows of a bond mark with • the side that keeps a drawn radic
 # covers: mzlab/web/disegno-frammenti.js, mzlab/web/disegno-taglio.js, mzlab/web/disegno-etichette.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 LABELS = "[...document.querySelector('#kframe').contentDocument.querySelectorAll('svg g[id$=labels] text')].map(t=>t.textContent).join(' | ')"
 def mol(atoms, bonds, props):                                             # V2000 molfile: atoms on a line, bonds 1-based, property lines

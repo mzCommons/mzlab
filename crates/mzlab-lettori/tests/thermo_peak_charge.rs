@@ -138,3 +138,25 @@ fn the_mzml_carries_the_charges() {
         [(0, "MS:1000516".to_string(), vec![1.0, 2.0, 2.0, 0.0])]
     );
 }
+
+#[test]
+fn the_header_of_a_scan_has_the_resolution_of_each_peak() {
+    // stored out of order, as above: each resolution follows its peak; a scan without them says nothing
+    let falling = [PEAKS[0], PEAKS[2], PEAKS[1], PEAKS[3]];
+    let mut with = packet(&falling, Vec::new());
+    with.resolutions = vec![50_000.0, 41_000.4, 42_000.0, 35_000.0];
+    let mut without = packet(&PEAKS, Vec::new());
+    without.resolutions.clear();
+    let mut l = open(&[with, without]);
+    let mut given = |k| {
+        let all = l.scan_header(0, k).expect("header");
+        let own = |f: &&mzlab_core::readers::Field| f.name == "thermo:peak_resolution";
+        all.iter().find(own).map(|f| f.valore.clone())
+    };
+    let want = "200.00000:50000;300.00000:42000;300.50000:41000;400.00000:35000";
+    assert_eq!(given(0).as_deref(), Some(want));
+    assert_eq!(given(1), None);
+    let s = l.scan(0, 0).expect("reads");
+    let names = l.scan_extra(0, 0, &s).arrays;
+    assert!(names.is_empty(), "the mzML gains no array");
+}

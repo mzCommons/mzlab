@@ -8,12 +8,7 @@ from lib import *
 from lib_hr import load
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(ROOT / "tests"))
 from synthetic_data_jagged import jagged_file
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_integra_tablet.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = HERE / "shots" / "integra_tablet_tmp"; D.mkdir(parents=True, exist_ok=True)
 F = D / "J_MRM-jagged.mzML"
 TRUTH = jagged_file(F)

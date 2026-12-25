@@ -5,12 +5,7 @@ from lib import *
 from lib_hr import synth, load
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_hr_dda.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = synth("hrdda")
 r = Run(port=8895, wd="/tmp/wdhr6")
 TRIO = "(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='full'),s1=E.panels.find(p=>p.type==='spec'&&p.link===c.id),s2=E.panels.find(p=>p.dda!=null);return {c,s1,s2}})()"

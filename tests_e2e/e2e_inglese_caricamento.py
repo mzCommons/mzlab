@@ -4,12 +4,7 @@ import sys, os, re, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(_
 from lib import *
 import synth
 import controlla_i18n as ci
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_inglese_caricamento.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 # words that are Italian AND English-looking are not in the list; the few that the English texts really use are removed here
 WORDS = ci.ITALIAN_WORDS - {"come", "dati", "file-non", "ora", "sia", "tra", "fra", "anche", "solo", "poi"}
 def italian_on_screen(pg):

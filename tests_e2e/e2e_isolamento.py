@@ -4,7 +4,7 @@ WebKit is never isolated (NOMI.ISOLATES) and never reloads by itself: there a lo
 from pathlib import Path
 import subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from lib import BROWSER, ROOT, free_port, ready, stage, wait_for_js
+from lib import BROWSER, ROOT, free_port, ready, stage, wait_for_js, Steps
 
 
 def calm(pg, ms):
@@ -18,9 +18,7 @@ for _ in range(200000):         # connect until the server listens (refused conn
     try: socket.create_connection(("127.0.0.1", PORT), timeout=1).close(); break
     except OSError: pass
 URL = f"http://127.0.0.1:{PORT}/"
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:300])); errs.append(name)
+step = Steps(show=True, failed=errs)
 SKIP_TOUR = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"
 try:
     with sync_playwright() as p:

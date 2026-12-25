@@ -5,12 +5,7 @@ from lib import *
 from dati_percorsi import percorso  # noqa: E402  (tools/ is on sys.path through lib)
 from lib_hr import load
 import glob
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_hr_msntree.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 HRMS = percorso("dati/HRMS")    # None without the private data repository: the test is skipped
 F = next(iter(glob.glob(f"{HRMS}/*/*direct-infusion_MSn.mzML")), None) if HRMS else None
 if not F:

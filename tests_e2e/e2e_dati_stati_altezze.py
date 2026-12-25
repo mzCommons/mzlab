@@ -8,10 +8,7 @@ FILES = sorted(str(f) for f in EX.glob("FullScan*.mzML"))[:5]
 WORK = "document.getElementById('v-workspace').dataset.work"
 TOP = "(q => { const e = document.querySelector(q); return e && !e.hidden ? Math.round(e.getBoundingClientRect().top * 10) / 10 : null; })"
 OBS = """() => { window.__ls = []; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__ls.push(e.value); }).observe({type: 'layout-shift'}); }"""
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split())[:500]))
+step = steps = Steps()
 r = Run(port=8968, wd="/tmp/wd_dati_stati")
 try:
     with sync_playwright() as p:

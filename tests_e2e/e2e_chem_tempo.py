@@ -11,10 +11,8 @@ sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402  (patches wait_for_
 from flock_util import lock_exclusive  # noqa: E402
 
 MOLS = [("carbamazepine", "NC(=O)N1c2ccccc2C=Cc2ccccc21", 30, 5.0), ("valsartan", "CCCCC(=O)N(Cc1ccc(cc1)-c1ccccc1-c1nnn[nH]1)C(C(C)C)C(O)=O", 61, 15.0)]
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+from lib import Steps  # noqa: E402
+step = steps = Steps()
 
 tmp = Path(tempfile.mkdtemp(prefix="chem_tempo_"))
 out = tmp / "chem"

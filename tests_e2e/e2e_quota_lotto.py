@@ -7,12 +7,7 @@ import sys, os, re, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mzml_grande   # before lib: lib puts tools/ first on the path
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_quota_lotto.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split())[:400]))
+step = steps = Steps()
 N, FREE, SLACK = 6, 100 * 2**20, 200 * 2**20       # six files of ~22 MB, ~1.8x each while loading: the page sees room for two; the real quota adds room for the scratch file of the index
 r = Run(port=8975, wd="/tmp/wd_quota_lotto")
 d = tempfile.mkdtemp(prefix="quota_"); names = []

@@ -4,12 +4,7 @@ LR and HR files, full view and three partial zooms, TIC and XIC."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_decima.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = synth("decima")
 r = Run(port=8866, wd="/tmp/wd_decima")
 # one panel: the picture with decima.js, then with the point-by-point scans (the old loop), at the full view and at three zooms

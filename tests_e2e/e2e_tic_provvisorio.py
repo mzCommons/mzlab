@@ -7,10 +7,7 @@ import os, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abs
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import mzml_msconvert_synthetic as gen
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 # at the first draw of the provisional panel: its state, a Ctrl+wheel zoom on it, and the early TIC as the event brought it; `cancel` clicks «Cancel» of the loading then
 WATCH = """(cancel) => { window.__tp = null; window.__early = null;
   addEventListener('mzlab-index', e => { const d = e.detail; if (d && d.early_tic && !window.__early) window.__early = { rt: Array.from(d.early_tic.rt), y: Array.from(d.early_tic.y || d.early_tic.tic) }; });

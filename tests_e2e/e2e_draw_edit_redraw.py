@@ -3,10 +3,7 @@ shows what a full redraw shows (change to Ketcher in tools/ketcher_fast_edit.py)
 # covers: mzlab/web/vendor/ketcher/assets/index-CVWz0NsB.js, mzlab/web/draw.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 # four stereo centres in three groups (&1, or2, abs) and a long chain without any
 MOLECULE = "C[C@H](N)C(=O)N[C@@H](C)C(=O)N[C@@H](CO)C(=O)N[C@@H](CC)C(=O)OCCCCCCCCCCCCCCCCCCCC |&1:1,o2:6,a:11,&1:17|"

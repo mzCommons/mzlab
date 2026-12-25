@@ -4,12 +4,7 @@ import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__fil
 from lib import *
 import synth
 TZ = 1.12; NORMAL = 13 * TZ      # the site factor of «Normal» (settings.js a11yApply)
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_dimensione_testo.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8885, wd="/tmp/wd_dim_testo")
 try:
     with sync_playwright() as p:

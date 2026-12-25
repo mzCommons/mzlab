@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from lib import ROOT, Run, stage, wait_for_js  # noqa: E402
+from lib import ROOT, Run, stage, wait_for_js, Steps  # noqa: E402
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 DEMO = ROOT / "mzlab/web/esempi"
@@ -171,16 +171,7 @@ def check_transition(pg, area):
     expect(third).to_contain_text("Not shown")      # no channel has these masses
 
 
-steps = []
-
-
-def step(name, fn):
-    try:
-        fn()
-        steps.append((name, "ok"))
-    except Exception as e:
-        steps.append((name, "FAIL " + str(e)[:1500]))
-
+step = steps = Steps()
 
 R = Run(port=8897, wd="/tmp/wd_flow_report_live")
 with sync_playwright() as p:

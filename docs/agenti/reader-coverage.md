@@ -90,7 +90,7 @@ The trailer's `MS2 Isolation Width` is the first step's. Its charge is the final
 ## Tolerance (files read only in part)
 - `python3 tools/tolerance_sweep.py run` (tests in `tests/test_tolerance_sweep.py`) copies library items, changes one thing per case (a version number, a schema type, junk bytes at a fraction of a file, an unknown mzML term), converts each copy and compares it item by item with the clean file; `table --write` regenerates `docs/reader-tolerance.md`. `silent` (data changed, exit 0, no warning) is the outcome to fix.
 - The guard every reader goes through (`readers_finite.rs`) leaves out and counts a scan whose arrays no instrument writes (`readers::plausible`: negative m/z, m/z going back down, one m/z repeated more than four times: `err.file.scanImplausible`).
-- The mzML parser does the same for an array whose decoded count differs from `defaultArrayLength`: that spectrum is left with no points and counted (`warn.file.damaged`). Study: `docs/studies/TOLERANT_READERS_STUDY.md`.
+- The mzML parser does the same for an array whose decoded count differs from `defaultArrayLength`: that spectrum is left with no points and counted (`warn.file.damaged`).
 
 ## mzML corpus (public files from other projects)
 `python3 tools/mzml_corpus.py fetch|run|table` clones public repos at pinned commits (HUPO-PSI examples, OpenMS, pymzML, pyteomics, ms_deisotope, psims, MZmine; plain `git`, files over 120 MB skipped), reads every `.mzML` and `.mzML.gz` with `mzlab-cli file info` and with pyteomics (needs `psims`), and writes `docs/mzml-corpus.md` and `tools/mzml_corpus_expected.json`. `table` exits 1 if a file that was read now fails.

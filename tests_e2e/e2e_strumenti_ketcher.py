@@ -3,10 +3,7 @@ above 100 %, no tooltip on the canvas, and the «Strumenti dell'editor» card sh
 # covers: mzlab/web/disegno-font.js, mzlab/web/disegno-barra.js, mzlab/web/draw.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+step = steps = Steps()
 VIS = """id => [...document.querySelector('#kframe').contentDocument.querySelectorAll('[data-testid="' + id + '"]')].some(x => x.getBoundingClientRect().width > 0)"""
 def ready(pg):
     pg.click("#nav [data-v=draw]")

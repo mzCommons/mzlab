@@ -4,12 +4,11 @@ format is neither used nor touched; the folder is trimmed to its cap (oldest fir
 import os, shutil, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from lib import Steps
 from feat_site import sh, build_wasm, serve
 
 errs = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600])); errs.append(name)
+step = Steps(show=True, failed=errs)
 
 if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
     print("  ", ("wasm", "SKIP cargo and wasm-bindgen are needed to build crates/mzlab-feat-wasm")); sys.exit(0)

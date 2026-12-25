@@ -90,6 +90,16 @@
           "unit": { "type": "string" }
         }
       }
+    },
+    "peak_resolution": {
+      "type": "object",
+      "description": "Resolution the instrument gave each centroid (Thermo FT scans), aligned with `mz`. `spectrum header` writes it only with `--resolutions`.",
+      "required": ["mz", "resolution"],
+      "additionalProperties": false,
+      "properties": {
+        "mz": { "type": "array", "items": { "type": "number" } },
+        "resolution": { "type": "array", "items": { "type": "number" } }
+      }
     }
   }
 }

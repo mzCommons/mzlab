@@ -5,10 +5,7 @@ the RT x m/z map has View (fit, zoom in and out, gestures), Extract (XIC) and Ou
 import json, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=9151, wd="/tmp/wd_pbar_gruppi")
 GROUPS = "[...document.querySelectorAll('#pbar .pbtools .tbg')].filter(g=>!g.hidden).map(g=>g.dataset.pg+':'+g.getAttribute('aria-label'))"
 IDS = "(g=>[...document.querySelectorAll('#pbar .pbtools .tbg[data-pg='+g+'] [data-a]')].filter(b=>!b.hidden).map(b=>b.dataset.a))"

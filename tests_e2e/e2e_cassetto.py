@@ -3,10 +3,7 @@ also with saved sidebar states (side right, open) and a stale width. Visible = n
 # covers: mzlab/web/transizioni, mzlab/web/barra.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 CHECK = """() => { const e = document.getElementById('dfiles'), b = e.getBoundingClientRect(), t = document.getElementById('flst');
   const x = Math.min(innerWidth - 2, Math.max(1, b.x + b.width / 2)), y = Math.min(innerHeight - 2, Math.max(1, b.y + 120)), top = document.elementFromPoint(x, y);
   return {w: b.width, h: b.height, x: b.x, r: b.right, vw: innerWidth, vh: innerHeight, cls: document.getElementById('v-data').className, shown: !!(top && e.contains(top)), vis: getComputedStyle(e).visibility}; }"""

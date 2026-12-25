@@ -6,12 +6,7 @@ SHA-1 those of crypto.subtle, and the bytes told with `onRead` the size of the m
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_impronta_file.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split())[:400]))
+step = steps = Steps()
 # cores: navigator.hardwareConcurrency as createImpronte reads it (4 = two workers, 2 = one); each member a File of bytes from a fixed LCG
 HASH = """async ([cores, sizes]) => {
   Object.defineProperty(navigator, 'hardwareConcurrency', { value: cores, configurable: true });

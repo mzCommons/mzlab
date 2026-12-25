@@ -3,10 +3,7 @@
 # covers: mzlab/web/settings.js, mzlab/web/impostazioni-comp.js, mzlab/web/app.css, mzlab/web/index.html
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + repr(e)[:300]))
+step = steps = Steps()
 BG = "getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()"
 r = Run(port=8897, wd="/tmp/wd_tinte")
 try:

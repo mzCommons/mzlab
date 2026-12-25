@@ -341,7 +341,7 @@ async function resolveSurvey(/** @type {any} */ c, /** @type {any} */ sp, /** @t
   const [ms2, table] = await Promise.all([indexedScan(h.product, f, 2), W.DDA.get(k)]);
   if (!ms2 || table.parent[table.idx.get(ms2.sid)] !== hit.sid || !live() || !E.panels.includes(product) || sp.duo !== product.id ||
       product.dda !== sp.id || sp.si !== hit.si || c.cur !== hit.rt || product.ion != null || product.avg || (product.sid !== early && product.sid != null && !product.auto)) return;
-  sp._auto = hit.sid; delete product._keep;
+  sp._auto = hit.sid; sp._autoOf = FILEMEM.id(f); delete product._keep;
   await W.DDA.selectMs2(product, ms2.sid, { parent: false, zoom: false, auto: !h.product.manual });
 }
 /** the first layout shows in its linked spectrum `sp` the scan shown before the index (once); false: nothing was shown, the layout takes the apex */

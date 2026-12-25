@@ -91,11 +91,14 @@ def test_the_switch_of_the_workflow(tmp_path, secrets, rehearse, submit):
     out = tmp_path / "out"
     env = {"PATH": os.environ["PATH"], "GITHUB_OUTPUT": str(out), "HAS_SECRETS": secrets, "REHEARSE": rehearse}
     subprocess.run(["bash", "-euo", "pipefail", "-c", gate["run"]], env=env, check=True, capture_output=True)
-    assert out.read_text(encoding="utf-8").splitlines() == [f"submit={submit}"]
-    # only the switch `submit` opens the steps that talk to the Store
+    lines = out.read_text(encoding="utf-8").splitlines()
+    assert lines[-1] == f"submit={submit}" and ("result=by_hand" in lines) == (secrets == rehearse == "false")
+    # only the switch `submit` opens the question to the Store, and only the answer `ready` opens the steps that send
     for step in job["steps"]:
-        if "apppublisher" in step.get("uses", "") or "msstore" in step.get("run", ""):
-            assert step is gate or step["if"] == "steps.gate.outputs.submit == 'true'", step
+        if "apppublisher" in step.get("uses", "") or "msstore publish" in step.get("run", ""):
+            assert step["if"] == "steps.state.outputs.result == 'ready'", step
+        elif "secrets." in str(step):
+            assert step["if"] == "steps.gate.outputs.submit == 'true'", step
 
 
 def test_the_report_of_the_certification_kit():

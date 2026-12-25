@@ -1,10 +1,7 @@
 """On the loading screen (cold start, no file open) Adducts & losses opens with the calculator docked on top: visible, and closes again."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8885, wd="/tmp/wd85")
 try:
     with sync_playwright() as p:

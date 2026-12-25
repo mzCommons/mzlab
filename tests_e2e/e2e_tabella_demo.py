@@ -3,10 +3,7 @@
 # covers: mzlab/web/shell.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 NAMES = ["FullScan-%dmin" % t for t in (0, 5, 10, 15, 30)]
 TIMES = [0, 5, 10, 15, 30]
 r = Run(port=8893, wd="/tmp/wd_tabdemo")

@@ -4,10 +4,7 @@ Run from the repo root: python3 tests_e2e/e2e_impostazioni_profilo.py"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8896, wd="/tmp/wd_impost_prof")
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 try:
     with sync_playwright() as p:
         pg = r.page(p)

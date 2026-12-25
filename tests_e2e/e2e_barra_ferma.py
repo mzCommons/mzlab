@@ -2,10 +2,7 @@
 # covers: mzlab/web/pbar.js, mzlab/web/app.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:200]))
+step = steps = Steps()
 POS = "[...document.querySelectorAll('#pbar .pbtools [data-a]')].filter(b=>b.offsetParent).map(b=>Math.round(b.getBoundingClientRect().left*10)/10)"
 HD = "(()=>{const h=E.panels.find(p=>p.type==='spec').el.querySelector('.hd');return [...h.querySelectorAll('.corrb,.ci,.bt,.x')].filter(b=>b.offsetParent).map(b=>Math.round(b.getBoundingClientRect().left))})()"
 r = Run(port=8884, wd="/tmp/wd84")

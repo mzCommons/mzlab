@@ -27,7 +27,7 @@ const CartPP = (() => {
     for (const [t, re] of TIPI) if (re.test(name)) return t;
     return null;
   };
-  // folder datasets (the same the drop path reads, and `mzlab-cli file list`): any *.d folder (Agilent .D, Bruker .d: the loader says what is missing), a folder that holds _FUNC001.DAT (Waters),
+  // folder datasets (the same the drop path reads, and `mzlab-cli file list`): any *.d folder (Agilent .D, Bruker .d: the loader says what is missing) unless it is a folder of runs (two inside and no main file of its own, `folder::holds_runs`), a folder that holds a _FUNCnnn.DAT (Waters),
   // a Bruker flex sample (a folder of spots such as `0_B1`, or one spot: `mzlab_lettori::folder::has_spots`)
   const subs = async h => { const out = []; for await (const [n, e] of h.entries()) out.push({ n, e, dir: e.kind === "directory" }); return out; };
   const hasFid = async (h, depth) => { const l = await subs(h); if (l.some(x => !x.dir && x.n === "fid")) return true; for (const x of l) if (x.dir && depth && await hasFid(x.e, depth - 1)) return true; return false; };
@@ -38,12 +38,12 @@ const CartPP = (() => {
     return null;
   }
   async function bundleOf(name, h) {
-    if (/\.d$/i.test(name) && name.length > 2) return "d";
     const l = await subs(h), has = (list, re) => list.some(x => !x.dir && re.test(x.n)), acq = l.find(x => x.dir && /^acqdata$/i.test(x.n));
-    if (has(l, /^_func001\.dat$/i)) return "waters-raw";
+    const own = has(l, /^((data|msd1)\.ms|analysis\.(tdf|tsf|baf|yep)|_func\d+\.dat)$/i) || (acq && has(await subs(acq.e), /^msscan\.bin$/i));
+    if (/\.d$/i.test(name) && name.length > 2 && (own || l.filter(x => /^[^.].*\.(d|raw|cdf|mzx?ml|wiff|lcd)$/i.test(x.n)).length < 2)) return "d";
+    if (has(l, /^_func\d+\.dat$/i)) return "waters-raw";
     if (/\.raw$/i.test(name)) return null;
-    // the main file of a run in a folder of any name (`folder::holds_run`)
-    if (has(l, /^((data|msd1)\.ms|analysis\.(tdf|tsf|baf|yep))$/i) || (acq && has(await subs(acq.e), /^msscan\.bin$/i))) return "d";
+    if (own) return "d";
     return flexOf(name, h);
   }
   // the name a loaded run has in the list (x.D -> x.mzML as AgilentD.mzmlName / WatersRaw.mzmlName)

@@ -6,10 +6,7 @@ import json, subprocess
 from lib import *
 from cli_cmd import cli_command
 from lib_hr import ds, load, np
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:600]))
+step = steps = Steps()
 D = HERE / "shots" / "ddaprof_tmp"; D.mkdir(parents=True, exist_ok=True)
 f = D / "HR_DDA-Profile-t30.mzML"; ds.hr_dda(f, np.random.default_rng(31), "exploris", profile="all")
 PANEL = "E.panels.find(p=>p.type==='spec'&&p.dda!=null&&p.level===2)"

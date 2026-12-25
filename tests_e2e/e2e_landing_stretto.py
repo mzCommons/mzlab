@@ -7,10 +7,7 @@ lib.AUTO_TIMES = False
 from lib import *
 import e2e_landing as L
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 
 STATE = """() => { const v = document.querySelector('#v-data'), tg = document.querySelector('#sb-toggle'), w = document.querySelector('#flist .ldwrap'), q = s => { const e = document.querySelector(s); if (!e || e.hidden) return false; const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
   return {sb_open: v.classList.contains('sb-open'), sheet: v.classList.contains('sb-sheet'), toggle: tg ? tg.innerText.trim() : null, toggle_aria: tg ? tg.getAttribute('aria-label') : null,

@@ -8,12 +8,7 @@ from lib_hr import synth, hr_variants
 import numpy as np
 sys.path.insert(0, str(ROOT))
 from mzlab import demo
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_mappa_intervallo.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 M = "E.panels.find(q=>q.type==='map')"
 def write(path, t0, t1):
     rng = np.random.default_rng(4); specs = []

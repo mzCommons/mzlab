@@ -7,12 +7,7 @@ import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__f
 from lib import *
 from pathlib import Path
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici_uv as du
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_uv_overlay.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = Path(tempfile.mkdtemp(prefix="uv_overlay_"))
 FILES = [D / f"DAD_s{i}.mzML" for i in (1, 2)]
 for i, f in enumerate(FILES): du.write(f, n_uv=240, n_wl=121, n_scans=120, n_peaks=40, seed=i + 1, minutes=20.0)     # 190-310 nm

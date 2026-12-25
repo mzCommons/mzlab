@@ -6,12 +6,7 @@ amplification» clears it. Synthetic files only."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_amplifica.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = synth("amplifica")
 SPEC = "E.panels.find(p=>p.type==='spec'&&p._a)"
 SHOTS = os.environ.get("MZLAB_SHOTS")              # a folder: the before/after pictures of the PR
