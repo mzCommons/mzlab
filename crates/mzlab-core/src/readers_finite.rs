@@ -4,6 +4,7 @@
 //! of order) is the file's own and goes through. A scan whose data do not decode, or decode to an implausible array (`readers::plausible`), is noted
 //! and counted in `losses` (`readers::Skips` leaves it out).
 use crate::error::{Error, Result};
+use crate::json::{self, Value};
 use crate::mzml::{Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
 use crate::readers::{
@@ -21,6 +22,8 @@ pub struct Finished {
     fixed: Vec<Option<Vec<ScanEntry>>>,
     /// (sample, row, what, value) of those rows: the scan of such a row is not read (`err.file.nonFinite`), so it counts as damaged like any other.
     bad_rows: Vec<(usize, usize, &'static str, f64)>,
+    /// The file that was copied in text mode and is read as its original (`meta.textCopy` in the warnings of the method document).
+    pub text_copy: Option<String>,
 }
 
 impl Finished {
@@ -31,6 +34,7 @@ impl Finished {
             damaged: Vec::new(),
             fixed: Vec::new(),
             bad_rows: Vec::new(),
+            text_copy: None,
         }
     }
     /// Checks the rows of the index of sample `c` (`full`: with the TIC). A row with a non-finite RT or TIC stays in place, with the RT of the row before
@@ -274,7 +278,24 @@ impl Reader for Finished {
         self.inner.dad_data(c)
     }
     fn method(&mut self, c: usize) -> Result<String> {
-        self.inner.method(c)
+        let doc = self.inner.method(c)?;
+        let Some(file) = &self.text_copy else {
+            return Ok(doc);
+        };
+        let note = [("key", "meta.textCopy"), ("place", file.as_str())];
+        let note = note.map(|(k, v)| (k.to_string(), Value::Str(v.to_string())));
+        let mut v = json::parse(doc.as_bytes())?;
+        if let Value::Obj(o) = &mut v {
+            if !o.iter().any(|x| x.0 == "warnings") {
+                o.push(("warnings".into(), Value::Arr(Vec::new())));
+            }
+            if let Some((_, Value::Arr(w))) = o.iter_mut().find(|x| x.0 == "warnings") {
+                w.insert(0, Value::Obj(note.to_vec()));
+            }
+        }
+        let mut out = json::Out::default();
+        json::write_value(&mut out, &v);
+        Ok(out.0)
     }
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         self.inner.mzml_header(c)

@@ -55,6 +55,7 @@ I18N.add("en", {
   "err.file.brukerFlex": "This Bruker folder (fid with acqus) is not from a MALDI-TOF instrument of the flex series: an NMR experiment has the same file names. It holds no mass spectrum this program can read.",
   "err.file.brukerNoBin": "The folder {name} does not contain {file}: the whole Bruker .d folder is needed.",
   "err.file.empty": "The file {name} is empty (0 bytes): the copy did not finish. Copy the whole file again.",
+  "err.file.renamed": "{name} is a {kind} file with the name of another format. Change the end of its name to .{kind} and open it again.",
   "err.file.notThisFormat": "The start of {name} ({size} bytes) is not that of a {ext} file: the copy is probably cut short or damaged. Copy the whole file again, or export it again from the instrument software.",
   "err.file.notAccepted": "File type not accepted: {name}. Accepted: .mzML (also as .mzML.gz), .mzXML, .mzData, .mzMLb, .mz5, .mzpeak (mzPeak draft 0.9), .xml files that hold mzML or mzData, .cdf, .wiff together with its .wiff.scan, .raw, .lcd, .qgd, .uimf, .d folders and .dam methods. Anything else: convert it to mzML with MSConvert first.",
   "err.file.alreadyMzml": "{name} is already an mzML file: there is nothing to convert or to list by sample, use it as it is.",

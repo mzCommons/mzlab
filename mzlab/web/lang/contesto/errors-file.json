@@ -36,6 +36,7 @@
   "err.store.damaged": "{name} = file of the app's data folder that is not valid JSON; {kept} = the name it was moved to in the same folder (name.bad, name.bad.1 when one is there already).",
   "err.file.raw": "{detail} = technical reason (English text from the library).",
   "err.file.empty": "A file with the extension of a known format but 0 bytes long; {name} = file name.",
+  "err.file.renamed": "A whole mzML or mzXML named as another format (an mzXML called .raw); {name} = file name, {kind} = mzML or mzXML, a format name that stays as it is.",
   "err.file.notThisFormat": "A file with the extension of a format that no reader recognizes from the start (truncated or damaged copy); {name} = file name, {size} = file size in bytes, {ext} = extension (.mzxml, .cdf, .qgd, ...).",
   "err.file.rawTruncated": "{stage} = structure of the Thermo .raw that the file does not contain in full; {size} = file size in bytes; {needed} = bytes up to which the file is needed; {readable} = whole scans that can be read; {declared} = scans declared.",
   "err.file.rawDamaged": "No placeholder in the text. The error carries {detail} (the reader's error, in English) and, when known, {stage} (the file structure that does not add up): the CLI writes them in parentheses after the key, the page does not.",
