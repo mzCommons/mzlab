@@ -3,6 +3,7 @@
 use super::block::{decode, read_block, Peaks};
 use super::guess;
 use super::header::BrukerHeader;
+use super::lc::Lc;
 use super::spectra::{build, summed, Desc};
 use super::sqlite_min::Sqlite;
 use super::tables::Data;
@@ -21,6 +22,7 @@ use mzlab_core::readers::{
 };
 
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
+use mzlab_core::wiff::dad::DadData;
 use traces::maximum;
 
 /// Cause of the spectra whose frames lie past the end of a `*_bin` cut short (`Reader::losses`).
@@ -64,6 +66,7 @@ impl BrukerReader {
                 None => legacy_key(&fs).map_or_else(|| fs.not_accepted(), Error::new),
             });
         };
+        let lc = Lc::take(&mut fs, limits);
         let bin_m = take(&mut fs, &bin).ok_or_else(|| absent(&db_m.name, &bin))?;
         let wal = take(&mut fs, &format!("{base}-wal")).map(|m| (m.data, m.dim));
         let db = Sqlite::open(db_m.data, db_m.dim, wal, limits);
@@ -126,6 +129,7 @@ impl BrukerReader {
             missing_ones,
             uncalibrated,
             unlisted,
+            lc,
         };
         l.build_index();
         Ok(l)
@@ -270,21 +274,27 @@ impl BrukerReader {
             self.sha1 = Some(self.db.sha1());
         }
         let sha = self.sha1.clone().flatten();
-        (
-            vec![
-                SrcFile {
-                    name: self.name.clone(),
-                    sha1: sha.clone(),
-                    bytes: self.dim_db,
-                },
-                SrcFile {
-                    name: self.bin_name.clone(),
-                    sha1: None,
-                    bytes: self.dim_bin,
-                },
-            ],
-            vec![(self.name.clone(), sha), (self.bin_name.clone(), None)],
-        )
+        let lc = self.lc.file();
+        let hash = lc.iter().map(|f| (f.name.clone(), f.sha1.clone()));
+        let hashes = vec![
+            (self.name.clone(), sha.clone()),
+            (self.bin_name.clone(), None),
+        ];
+        let hashes = hashes.into_iter().chain(hash).collect();
+        let mut files = vec![
+            SrcFile {
+                name: self.name.clone(),
+                sha1: sha,
+                bytes: self.dim_db,
+            },
+            SrcFile {
+                name: self.bin_name.clone(),
+                sha1: None,
+                bytes: self.dim_bin,
+            },
+        ];
+        files.extend(lc);
+        (files, hashes)
     }
 }
 
@@ -320,7 +330,8 @@ impl Reader for BrukerReader {
         } else {
             SPECTRUM_DAMAGED
         };
-        Ok(Losses::of(n + self.missing(c), n, cause))
+        let l = Losses::of(n + self.missing(c), n, cause);
+        Ok(self.lc.told(l))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
@@ -429,12 +440,18 @@ impl Reader for BrukerReader {
                 tipo: kind,
                 unita: UNITS.into(),
             })
+            .chain(self.lc.entries())
             .collect())
     }
 
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
         self.one(c)?;
         self.trace(id)
+    }
+
+    fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
+        self.one(c)?;
+        Ok(self.lc.dad())
     }
 
     fn method(&mut self, c: usize) -> Result<String> {
@@ -515,4 +532,6 @@ pub struct BrukerReader {
     uncalibrated: usize,
     /// Spectra lost with a damaged page or record of a table that lists them (`tables::unlisted`), at least.
     unlisted: usize,
+    /// The traces and the diode array of the LC.
+    lc: Lc,
 }

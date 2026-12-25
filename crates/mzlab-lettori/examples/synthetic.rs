@@ -125,6 +125,15 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
         );
         w(&format!("{folder}/Calibrator.ami"), ami);
     }
+    // a run with what the LC measured beside it
+    w(
+        "bruker_lc/lc.d/analysis.baf",
+        common_baf::every_kind().bytes(),
+    );
+    w(
+        "bruker_lc/lc.d/chromatography-data.sqlite",
+        common_sqlite::lc::file(),
+    );
     // an ion-mobility run in both layouts of the parameters
     for (name, old) in [("rows", false), ("columns", true)] {
         let run = common_uimf::Run {

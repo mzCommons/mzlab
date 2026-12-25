@@ -20,7 +20,7 @@ agilent = ["lettura", "mzlab-lettori/agilent", "mzlab-core/mappa-dad"]
 waters = ["lettura", "mzlab-lettori/waters", "mzlab-core/mappa-dad"]
 shimadzu = ["lettura", "mzlab-lettori/shimadzu", "mzlab-core/mappa-dad"]
 # every run of the maker in one module, with `.uimf` (PNNL), on the same SQLite reader
-bruker = ["lettura", "mzlab-lettori/bruker"]
+bruker = ["lettura", "mzlab-lettori/bruker", "mzlab-core/mappa-dad"]
 # the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); it calls it through `globalThis.mzlabZstd`
 zstd = ["mzlab-lettori/zstd"]
 # the readers code of the families (probe, to_mzml, the sessions); the `valida` module has none of it

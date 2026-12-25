@@ -40,7 +40,7 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
 
 ## Bruker timsTOF `.d` (module "bruker")
 - Inverse mobility 1/K0: written for every point (`bruker.md`). Not computed for a `TimsCalibration` that is missing or not `ModelType` 2; the scan range per spectrum and the calibration table are kept as name/value.
-- TSF/MALDI: image point positions, regions and other tables beyond `Frames`/`GlobalMetadata`; profiles with zero samples. Neighbouring files: `chromatography-data.sqlite`, `.mcf`, `.baf`.
+- TSF/MALDI: image point positions, regions and other tables beyond `Frames`/`GlobalMetadata`; profiles with zero samples. Neighbouring files: `.mcf`, `.baf`, `.u2`.
 
 ## mzML with numpress (module "aperti")
 - In the rewritten spectrum, cvParams that the mzML writer does not know pass as userParam "ACC name" (not as cvParam); `dataProcessing`, `referenceableParamGroup` and `scanSettings` of the original file are not carried.

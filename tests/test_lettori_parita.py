@@ -246,12 +246,14 @@ def test_waters_index_marks_equal_the_cli(tools):
 
 
 def test_waters_uv_function_is_not_mass_spectra_in_both_faces(tools):
-    """An MSe folder with a diode array: the 12 mass scans only, every UV scan left out of the spectra, and the total UV trace among the chromatograms, byte for byte."""
+    """An MSe folder with a diode array: the 12 mass scans with an MS level, the UV scans as optical spectra (SITE-UV-DOWNLOAD: the page always asks for them, the CLI
+    with `conv.dad=true`), and the total UV trace among the chromatograms, byte for byte."""
     import waters_sintetico
     ds = waters_sintetico.write_uv(tools["tmp"] / "in_waters_uv")
-    cli = da_cli(tools, "waters_uv", ds)
+    cli = da_cli(tools, "waters_uv", ds, "--set", "conv.dad=true")
     wasm = da_wasm(tools, "waters", ds)
-    assert cli.count(b"<spectrum ") == 12
+    uv = cli.count(b"MS:1000804")
+    assert uv and cli.count(b"<spectrum ") == 12 + uv
     assert b'id="DAD TWC"' in cli
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
