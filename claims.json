@@ -1,18 +1,1 @@
-{
-  "WATERS-LCT-LEVELS": {
-    "branch": "claude/waters-lct-levels-179823845228696",
-    "checkout": "463e02303f674bda97aca5823a6c220b",
-    "created": 1798239197,
-    "expires": 1798249997,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/doc.rs",
-      "crates/mzlab-lettori/src/waters/functions.rs",
-      "crates/mzlab-lettori/src/waters/reader.rs",
-      "crates/mzlab-lettori/tests/waters_quadrupole.rs",
-      "docs/agenti/waters.md"
-    ],
-    "seen": 1798239197
-  }
-}
+{}
