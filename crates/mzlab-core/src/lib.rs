@@ -325,6 +325,7 @@ pub mod routes_sweep;
 pub mod routes_xicbin;
 pub mod scaninfo;
 pub mod scanname;
+pub mod polturn;
 pub mod scanturn;
 pub mod scanstats;
 pub(crate) mod scanrow;

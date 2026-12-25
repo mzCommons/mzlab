@@ -320,6 +320,7 @@ I18N.add("en", {
   "note.quant.targets.ionScaleNone": "Ion scale, {file} ({polarity}): no factor, so its ion columns are empty.",
   "note.sample.firstChoose": "{file} holds {count} samples and {command} reads only the first one: choose another with --sample ID (the ids come from mzlab-cli sample list {file}).",
   "note.sample.onlyFirst": "{file} holds {count} samples and {command} reads only the first one: for another, write each sample as an mzML (mzlab-cli file convert {file} --out DIR).",
+  "warn.quant.targets.bothPolarities": "Some files switch between positive and negative scans and some targets name no polarity: each of these was measured in the polarity with the larger peaks over the files (the log lists them). Write + or - in the polarity column to choose.",
   "warn.quant.targets.noScans": "Some files have no scan of that MS level and polarity (for example SIM or SRM stored only as chromatograms): their rows are flagged no_scans. For SRM/MRM traces use `peak table` or `trace chrom` + `peak auto-lr`.",
   "err.raw.probe": "The probe takes a whole number of scans from 1 to {max}.",
   "err.raw.isotopes.adductNeedsFormula": "An adduct needs a formula: give --formula (or formula=) with it, or leave the adduct out to count M, M+1 and M+2 alone.",

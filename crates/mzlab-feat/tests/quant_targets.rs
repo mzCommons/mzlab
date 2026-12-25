@@ -315,7 +315,7 @@ fn switching() -> Vec<u8> {
 
 #[test]
 fn polarity_groups_read_only_their_own_scans_and_share_an_m_z() {
-    // the same m/z three times: `+` sees the positive ion, `-` the negative one, an empty polarity every scan (the taller negative ion)
+    // the same m/z three times: `+` sees the positive ion, `-` the negative one, an empty polarity the taller of the two
     let t = "id,mz,rt_min,rt_max,polarity\npos,200,2,6,+\nneg,200,2,6,-\nany,200,2,6,\n";
     let o = run_table(&[("sw.mzML", switching())], t, &[("da", "0.2")]);
     let r = rows(&o.csv);
@@ -331,7 +331,9 @@ fn polarity_groups_read_only_their_own_scans_and_share_an_m_z() {
             o.csv
         );
     }
-    assert!(o.warnings.is_empty(), "{:?}", o.warnings);
+    // the row of no polarity is the negative one to the last digit, and the run says that it chose
+    assert_eq!(get(&r, "sw.mzML|any")[2..], get(&r, "sw.mzML|neg")[2..]);
+    assert_eq!(o.warnings, ["warn.quant.targets.bothPolarities"]);
 }
 
 #[test]

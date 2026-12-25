@@ -4,12 +4,13 @@
 use mzlab_core::ion_judge::{Judged, IONRATIO_HEAD};
 use mzlab_core::json::Out;
 
+use super::filelog::FileLog;
 use super::gates;
 use super::ions::HEADER_IONS;
 use super::params::{Params, RtRef};
 use super::ratio;
 use super::rtref::RtShift;
-use super::run::{Choice, FileLog, Row};
+use super::run::{Choice, Row};
 use super::targets::{Ion, Role, Target};
 
 pub const HEADER: &str = "file,id,area,height,sn,rt,flag,state,points,shape,start_rt,end_rt,peaks_in_window,smooth_half,mz_offset_da";

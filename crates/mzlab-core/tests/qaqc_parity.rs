@@ -172,7 +172,7 @@ fn a_small_peak_is_found_beside_a_giant_and_a_window_without_a_peak_says_so() {
 #[test]
 fn a_file_without_the_ion_has_no_ratio_when_the_blank_has_none_either() {
     let query = Query::parse("k=0,1,2&roles=blank,sample,sample&mz=300.1&rt=5&ratio=1");
-    let peak = Row { k: 1, rt: 5.0, area: 2e4, height: 1e3, mz_obs: None, dppm: None, line: [4.9, 0.0, 5.1, 0.0], own_limits: true };
+    let peak = Row { k: 1, rt: 5.0, area: 2e4, height: 1e3, mz_obs: None, dppm: None, line: [4.9, 0.0, 5.1, 0.0], own_limits: true, pol: None };
     let answer = plan(&query).unwrap().unwrap().finish(&[None, Some(peak), None]);
     let rows = serde_json::from_str::<Value>(&answer).unwrap()["ratio"]["rows"].clone();
     assert_eq!(rows[1]["absent_in_blank"], true);
@@ -181,7 +181,7 @@ fn a_file_without_the_ion_has_no_ratio_when_the_blank_has_none_either() {
 
 #[test]
 fn a_file_without_a_peak_moves_neither_the_rt_drift_nor_the_mass_accuracy() {
-    let row = |k: u32, rt: f64, dppm: f64, own_limits: bool| Some(Row { k, rt, area: 2e4, height: 1e3, mz_obs: Some(300.1), dppm: Some(dppm), line: [4.5, 0.0, 5.5, 0.0], own_limits });
+    let row = |k: u32, rt: f64, dppm: f64, own_limits: bool| Some(Row { k, rt, area: 2e4, height: 1e3, mz_obs: Some(300.1), dppm: Some(dppm), line: [4.5, 0.0, 5.5, 0.0], own_limits, pol: None });
     let answer = |roles: &str, rows: &[Option<Row>]| {
         let ks = (0..rows.len()).map(|k| k.to_string()).collect::<Vec<_>>().join(",");
         let query = format!("k={ks}&roles={roles}&mz=300.1&rt=5&tol=5&unit=ppm");
