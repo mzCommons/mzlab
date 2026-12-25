@@ -128,18 +128,11 @@ pub(crate) fn parse_args(args: Vec<String>) -> Result<Option<Args>, String> {
 }
 
 /// The inputs that are there, and the ones to make from a maker's file (`flow_made_from.rs`).
-type Located = (
-    HashMap<String, PathBuf>,
-    Vec<(String, made_from::Origin)>,
-);
+type Located = (HashMap<String, PathBuf>, Vec<(String, made_from::Origin)>);
 
 /// Where each input of `plan` is: a `--in` file or run folder (`.d`, `.raw`) of that name, else a `--in` folder that has it, else the folder of the plan;
 /// an mzML that is in none of them can be a sample of a maker's file there.
-fn locate(
-    plan: &Plan,
-    ins: &[PathBuf],
-    plan_dir: &Path,
-) -> Result<Located, (Error, String)> {
+fn locate(plan: &Plan, ins: &[PathBuf], plan_dir: &Path) -> Result<Located, (Error, String)> {
     let (mut found, mut made, mut near) = (HashMap::new(), Vec::new(), None);
     let apart = |name: &str| -> Vec<PathBuf> {
         let found = ins.iter().map(|p| crate::flow_set::given_apart(p, name));
@@ -274,10 +267,10 @@ pub fn prov_text(text: &[u8], run: &Run) -> String {
     crate::citation::after(&prov, "{\"schema\":\"prov/1\",", "")
 }
 
-#[path = "flow_made_from.rs"]
-pub(crate) mod made_from;
 #[path = "flow_run_lines.rs"]
 mod lines;
+#[path = "flow_made_from.rs"]
+pub(crate) mod made_from;
 #[cfg(test)]
 pub(crate) use lines::{lobes_line, rt_warp_line};
 pub(crate) use lines::{memory_advice, progress_line};
