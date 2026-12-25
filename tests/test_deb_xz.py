@@ -30,7 +30,7 @@ def tar(files: dict[str, tuple[bytes, int]]) -> bytes:
 def package(data: bytes) -> bytes:
     control = tar({"./control": (b"Package: demo\nVersion: 1\nArchitecture: amd64\nMaintainer: demo\nDescription: demo\n", 0o644)})
     out = b"!<arch>\n"
-    for name, body in ((b"debian-binary", b"2.0\n"), (b"control.tar.gz", gzip.compress(control)), (b"data.tar.gz", gzip.compress(data))):
+    for name, body in ((b"debian-binary", b"2.0\n"), (b"control.tar.gz", gzip.compress(control, mtime=0)), (b"data.tar.gz", gzip.compress(data, mtime=0))):
         out += name.ljust(16) + b"0".ljust(12) + b"0".ljust(6) * 2 + b"100644".ljust(8) + str(len(body)).encode().ljust(10) + b"`\n" + body + b"\n" * (len(body) % 2)
     return out
 

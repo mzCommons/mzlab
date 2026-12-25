@@ -12,6 +12,8 @@ const CHROM1 = (() => {
     sent(r) { open(); return r; },
     /** `make()` sends the real request that replaces a provisional TIC, once per key until it ends */
     once(/** @type {string} */ key, /** @type {() => Promise<any>} */ make) { if (!asked.has(key)) asked.set(key, make().finally(() => asked.delete(key))); open(); },
+    /** the real chromatograms still on their way have come (or failed); null when no provisional TIC is on screen */
+    late: () => asked.size ? Promise.allSettled(asked.values()) : null,
     clear() { asked.clear(); },
   };
 })();

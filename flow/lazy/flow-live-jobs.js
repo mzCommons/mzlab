@@ -357,10 +357,11 @@
     // table.kinetic_class (columns on): the table with the class columns under the key of its job (flow-web-stat.js)
     if (up0 && base(up0) === "table.kinetic_class") { const k = (x.files.get(up0.id + ".features") || {}).key; return k && await has(p, DIR + k + ".mzfeat") ? { key: k, read: () => p.fs.read(DIR + k + ".mzfeat"), name: up0.id + ".features.mzfeat" } : null; }
     if (up0 && base(up0) === "table.filter") { const f = x.files.get(up0.id); if (!f) return null; view = f.text; up0 = x.inst(String(F.refs(up0, "table")[0] || "").split(".")[0]); }
-    const isTable = !!up0 && TABLES.includes(base(up0));
-    const alKey = isTable ? x.tableKey(up0) : null;
-    if (!alKey || !await has(p, DIR + alKey + ".mzfeat")) return null;
-    const read = async () => { const t = await p.fs.read(DIR + alKey + ".mzfeat"); return view ? (await p.ident("table", "flow_table_of_view", { table: t, view }, true)).bytes : t; };
+    // tp.link: its table is the one of the series with the products it adds
+    const link = !!up0 && base(up0) === "tp.link", isTable = !!up0 && TABLES.includes(base(up0));
+    const alKey = link ? x.keys.get(x.jk({ instance: up0.id, item: null })) : isTable ? x.tableKey(up0) : null, path = DIR + alKey + (link ? ".tp.mzfeat" : ".mzfeat");
+    if (!alKey || !await has(p, path)) return null;
+    const read = async () => { const t = await p.fs.read(path); return view ? (await p.ident("table", "flow_table_of_view", { table: t, view }, true)).bytes : t; };
     // `name`: the file the native run reads for this table (`view-<16 hex of the view's SHA-256>.mzfeat`, or `<id>.mzfeat` of the alignment), the `table.path` of compare/1
     return { key: view ? alKey + "\n" + await sha(view) : alKey, read, name: view ? "view-" + (await sha(view)).slice(0, 16) + ".mzfeat" : up0.id + ".mzfeat" };
   };

@@ -10,8 +10,8 @@ const FAM = /** @type {any} */ (window).LETTORI_FAM;
 
 /** the arrays of an mzML that only the module decodes: MS-Numpress alone (MS:1002312/13/14) and followed by zlib (MS:1002746/47/48) */
 const NUMPRESS = /accession="MS:(1002312|1002313|1002314|1002746|1002747|1002748)"/;
-/** the head `variante` reads first, and the most it reads on (doubling) looking for the end of the first spectrum: the twin of `TESTA`/`TESTA_MAX` in mzml_numpress.rs */
-const HEAD = 65536, HEAD_MAX = 16 << 20;
+/** the head `variante` reads first, and the most it reads on (doubling) looking for the end of the first spectrum of `LONG` points (a shorter one never has numpress arrays): the twin of np_recognize.rs */
+const HEAD = 65536, HEAD_MAX = 16 << 20, LONG = 3;
 /** @type {Worker | null} */ let worker = null;
 let seq = 0;
 /** @type {Map<number, { ok: (r: any) => void, no: (e: any) => void, tell?: (p: any) => void, msg: any }>} */
@@ -44,6 +44,17 @@ function ask(/** @type {any} */ msg, /** @type {((p: any) => void) | undefined} 
 }
 /** the engine's budget in MB (rust-bridge.js), the cap of a conversion held in memory when there is no OPFS; 0 = not known yet */
 const engineMb = () => { const b = /** @type {any} */ (window).MZLAB_RUST; return (b && (b.budgetMb || (b.choice && b.choice.mb))) || 0; };
+/** true when the text holds the whole of a spectrum of `LONG` points or more, or of one that does not say how many */
+const longSpectrum = (/** @type {string} */ text) => text.split("</spectrum>").slice(0, -1).some(s => {
+  const m = /defaultArrayLength="(\d+)"/.exec(s.slice(Math.max(0, s.lastIndexOf("<spectrum"))));
+  return !m || +m[1] >= LONG;
+});
+/** an MRM run stored as spectra (MS:1000583) with no SRM chromatogram in the end of the file: the module builds its transitions (the twin of srm_spectra.rs) */
+async function srmAlone(/** @type {Blob} */ f, /** @type {string} */ text) {
+  const at = text.indexOf("<spectrum ");
+  if (at < 0 || !text.includes('accession="MS:1000583"', at) || text.includes("<spectrumDescription")) return false;      // a draft before mzML 1.0 stays with the engine
+  return !/SRM SIC |accession="MS:1001473"/.test(await f.slice(Math.max(at, f.size - HEAD)).text());
+}
 const cancelled = () => Object.assign(new Error("cancelled"), { cancelled: true });
 
 const LETTORI_MOD = {
@@ -51,14 +62,14 @@ const LETTORI_MOD = {
   missing: /** @type {Map<string, number>} */ (new Map()),
   report: /** @type {Map<string, string>} */ (new Map()),   // name -> the `read-report/1` text of a file that lacks some scans
   read: /** @type {Map<string, number>} */ (new Map()),   // name -> the scans read of a file that lacks some (the other half of `missing`)
-  note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole (`archiveCause`), also when every scan was read
+  longSpectrum, note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole (`archiveCause`), also when every scan was read
   /** true once the worker has been started (a probe is asked only then, or when it is needed) */
   get loaded() { return !!worker; },
   /** the extensions only the modules read (every family's `soloModulo`) */
   extensions: () => Object.values(FAM).flatMap(f => f.soloModulo),
   /** the family whose module takes an error of the engine (`err.file.agilent` -> "agilent"), or "" */
   retriable: (/** @type {string | undefined} */ key) => Object.keys(FAM).find(k => FAM[k].errori.includes(String(key))) || "",
-  /** the family whose module takes an mzML the engine cannot decode ("aperti" for a numpress array before the end of the first spectrum), or "" */
+  /** the family whose module takes an mzML the engine cannot decode ("aperti" for a numpress array before the end of the first long spectrum, or for SRM scans without their traces), or "" */
   async variante(/** @type {Blob & { name?: string }} */ f) {
     if (!/\.mzml$/i.test(f.name || "")) return "";
     try {
@@ -69,8 +80,8 @@ const LETTORI_MOD = {
       if (enc && !/^(utf-?8|us-ascii|ascii)$/i.test(enc[1])) return "aperti";
       for (let n = HEAD; ; n = Math.min(n * 2, HEAD_MAX)) {
         const text = await f.slice(0, n).text();
-        if (NUMPRESS.test(text)) return text.includes("<mzML") ? "aperti" : "";
-        if (!text.includes("<mzML") || text.includes("</spectrum>") || n >= f.size || n >= HEAD_MAX) return "";
+        if (NUMPRESS.test(text) || (n === HEAD && await srmAlone(f, text))) return text.includes("<mzML") ? "aperti" : "";
+        if (!text.includes("<mzML") || longSpectrum(text) || n >= f.size || n >= HEAD_MAX) return "";
       }
     } catch (_) { return ""; }
   },

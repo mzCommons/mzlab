@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
+use mzlab_core::mzmlsrm::ChromTerms;
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
     cause_key, ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry,
@@ -236,7 +237,7 @@ impl ScanReplies {
             .collect())
     }
 
-    /// `[{id, kind, unit}]` (`kind` is the name of the `ChromKind`).
+    /// `[{id, kind, unit}]`, with `terms` where the file has some (`kind` is the name of the `ChromKind`).
     pub(crate) fn chromatograms(t: &str) -> Result<Vec<ChromatogramEntry>> {
         Ok(doc(t)?
             .arr()
@@ -245,6 +246,7 @@ impl ScanReplies {
                 id: text(x.get("id")),
                 tipo: kind_of(&text(x.get("kind"))),
                 unita: text(x.get("unit")),
+                terms: ChromTerms::from_json(x.get("terms")),
             })
             .collect())
     }

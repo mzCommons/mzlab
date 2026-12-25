@@ -5,13 +5,15 @@ On Windows the script runs through Git's bash.exe: the sandbox bin holds one-lin
 no DLL next to a copied .exe) and every path handed to the script is the POSIX form Git Bash reads (`/c/...`)."""
 from __future__ import annotations
 
-import gzip
 import hashlib
 import http.server
+import io
+import lzma
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import threading
 from pathlib import Path
 
@@ -23,7 +25,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import note_release  # noqa: E402
 
 CLI = [note_release.nomi("1.0.0")[k] for k in ("cli_x86_64", "cli_aarch64", "cli_mac", "cli_mac_intel", "cli_win")]
-TOOLS = ["sh", "awk", "chmod", "cp", "head", "mkdir", "mktemp", "mv", "rm", "sha256sum", "tr", "cat", "gzip"]
+TOOLS = ["sh", "awk", "chmod", "cp", "head", "mkdir", "mktemp", "mv", "rm", "sha256sum", "tr", "cat", "tar"]
 WINDOWS = os.name == "nt"
 
 
@@ -77,8 +79,26 @@ def link_tool(real: str, dest: Path) -> None:
         shutil.copy2(real, dest)
 
 
+def by_python(code: str) -> str:
+    """A tool in Python, for what a computer may lack: xz on Windows and on a Mac, a tar that reads .xz alone on Linux."""
+    return f"exec '{px(sys.executable)}' -c '{code}' \"$@\""
+
+
+XZCAT = by_python("import lzma, sys; sys.stdout.buffer.write(lzma.decompress(sys.stdin.buffer.read()))")
+MAC_TAR = by_python("import sys, tarfile; tarfile.open(sys.argv[2]).extract(sys.argv[3])")
+
+
 def fake_binary(name: str) -> bytes:
     return f"#!/bin/sh\necho 'mzlab-cli 9.9.9 ({name})'\n".encode()
+
+
+def packed_binary(name: str) -> bytes:
+    """As tools/package_indexes.py pack: one member, `mzlab-cli`."""
+    info, tar = tarfile.TarInfo("mzlab-cli"), io.BytesIO()
+    info.size, info.mode = len(fake_binary(name)), 0o755
+    with tarfile.open(fileobj=tar, mode="w", format=tarfile.USTAR_FORMAT) as t:
+        t.addfile(info, io.BytesIO(fake_binary(name)))
+    return lzma.compress(tar.getvalue())
 
 
 class Server:
@@ -106,10 +126,10 @@ class Server:
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
     def release(self, sums: dict[str, str] | None = None, drop: tuple[str, ...] = (), packed: bool = False):
-        """`packed`: the release also has the NAME.gz files (older ones do not)."""
+        """`packed`: the release also has the NAME.tar.xz files (older ones do not)."""
         body = {n: fake_binary(n) for n in CLI}
         if packed:
-            body |= {f"{n}.gz": gzip.compress(fake_binary(n), mtime=0) for n in CLI if not n.endswith(".exe")}
+            body |= {f"{n}.tar.xz": packed_binary(n) for n in CLI if not n.endswith(".exe")}
         self.files = {f"latest/download/{n}": b for n, b in body.items() if n not in drop}
         lines = sums if sums is not None else {n: hashlib.sha256(b).hexdigest() for n, b in body.items()}
         self.files["latest/download/SHA256SUMS"] = "".join(f"{h}  {n}\n" for n, h in lines.items()).encode()
@@ -129,7 +149,7 @@ def sandbox(tmp: Path, system: str, machine: str, downloader: str | None, sysctl
     b.mkdir()
     for t in [t for t in TOOLS if t not in drop] + ([downloader] if downloader else []):
         link_tool(tool(t), b / t)
-    for name, body in (fakes or {}).items():
+    for name, body in (({} if "xzcat" in drop else {"xzcat": XZCAT}) | (fakes or {})).items():
         write_script(b / name, body)
     write_script(b / "uname", f'case "$1" in -s) echo {system};; -m) echo {machine};; esac')
     if sysctl is not None:
@@ -172,7 +192,7 @@ def test_installs_the_verified_binary_of_the_platform(tmp_path, server, download
     assert dest.read_bytes() == fake_binary(asset) and os.access(dest, os.X_OK)
     assert r.stdout.splitlines() == [px(dest), f"mzlab-cli 9.9.9 ({asset})"]
     assert "matches SHA256SUMS" in r.stderr and "not in PATH" in r.stderr
-    assert server.requests == ["/latest/download/SHA256SUMS", f"/latest/download/{asset}" + (".gz" if packed else "")]
+    assert server.requests == ["/latest/download/SHA256SUMS", f"/latest/download/{asset}" + (".tar.xz" if packed else "")]
     assert [p.name for p in dest.parent.iterdir()] == ["mzlab-cli"]
 
 
@@ -204,29 +224,37 @@ def test_checksum_differs_exits_7_and_keeps_the_installed_binary(tmp_path, serve
     assert old.read_bytes() == b"old" and [p.name for p in old.parent.iterdir()] == ["mzlab-cli"]
 
 
-def test_without_gzip_the_plain_binary_is_installed(tmp_path, server):
+@pytest.mark.parametrize("drop", [("xzcat",), ("tar",)])
+def test_without_xz_or_tar_the_plain_binary_is_installed(tmp_path, server, drop):
     server.release(packed=True)
-    r = run(tmp_path, server, drop=("gzip",))
+    r = run(tmp_path, server, drop=drop)
     assert r.returncode == 0, r.stderr
     assert server.requests[-1] == "/latest/download/mzlab-cli-linux-x86_64"
 
 
-@pytest.mark.parametrize("wrong", ["mzlab-cli-linux-x86_64.gz", "mzlab-cli-linux-x86_64"])
+@pytest.mark.parametrize("wrong", ["mzlab-cli-linux-x86_64.tar.xz", "mzlab-cli-linux-x86_64"])
 def test_packed_binary_is_checked_before_and_after_unpacking(tmp_path, server, wrong):
     n = "mzlab-cli-linux-x86_64"
-    right = {n: fake_binary(n), f"{n}.gz": gzip.compress(fake_binary(n), mtime=0)}
+    right = {n: fake_binary(n), f"{n}.tar.xz": packed_binary(n)}
     server.release(packed=True, sums={k: "0" * 64 if k == wrong else hashlib.sha256(b).hexdigest() for k, b in right.items()})
     r = run(tmp_path, server)
     assert r.returncode == 7 and f"checksum differs for {wrong}:" in r.stderr
     assert not (tmp_path / "home" / ".local").exists()
 
 
+def test_the_tar_of_a_mac_reads_the_packed_file_alone(tmp_path, server):
+    server.release(packed=True)
+    r = run(tmp_path, server, system="Darwin", machine="arm64", drop=("xzcat", "tar"), fakes={"tar": MAC_TAR})
+    assert r.returncode == 0, r.stderr
+    assert server.requests[-1] == "/latest/download/mzlab-cli-macos-aarch64.tar.xz"
+
+
 def test_packed_file_that_does_not_unpack_exits_8(tmp_path, server):
     n = "mzlab-cli-linux-x86_64"
-    server.release(packed=True, sums={n: "0" * 64, f"{n}.gz": hashlib.sha256(b"not gzip").hexdigest()})
-    server.files[f"latest/download/{n}.gz"] = b"not gzip"
+    server.release(packed=True, sums={n: "0" * 64, f"{n}.tar.xz": hashlib.sha256(b"not xz").hexdigest()})
+    server.files[f"latest/download/{n}.tar.xz"] = b"not xz"
     r = run(tmp_path, server)
-    assert r.returncode == 8 and f"cannot unpack {n}.gz" in r.stderr
+    assert r.returncode == 8 and f"cannot unpack {n}.tar.xz" in r.stderr
     assert not (tmp_path / "home" / ".local").exists()
 
 

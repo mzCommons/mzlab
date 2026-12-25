@@ -83,6 +83,7 @@ I18N.add("en", {
   "err.file.scanImplausible": "The file is damaged: scan {scan} decodes to values no instrument writes ({check}).",
   "err.file.mzmlPrecision": "The file is damaged: an array of scan {scan} does not say whether its numbers are 32-bit or 64-bit, so its values cannot be read. Convert the file to mzML again with the instrument software.",
   "err.file.mzmlLengths": "The file is damaged: the two arrays of {scan} have different lengths ({a} and {b}). Copy the file again or export it again from the instrument software.",
+  "err.file.mzxmlNoScans": "This mzXML file is whole but holds no scans: mzXML cannot store MRM or SIM chromatograms. Convert the original file to mzML, which keeps them.",
   "err.file.mzmlNoItems": "The file declares {count} spectra or chromatograms but none could be read: its markup is not the mzML this program reads. Convert the file to mzML again with the instrument software.",
   "err.file.zlib": "The file is damaged: a compressed peak array cannot be unpacked ({detail}). Copy the file again or export it again from the instrument software.",
   "err.file.diskFull": "There is not enough free disk space to unpack this .gz file ({detail}). Free some space, or unpack the file first and open the .mzML or .mzXML.",

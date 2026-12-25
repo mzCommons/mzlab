@@ -258,7 +258,13 @@ fn deep_nesting_is_a_keyed_error() {
 #[test]
 fn without_scans_or_with_another_xml_does_not_open() {
     let empty = format!("{}</msRun></mzXML>", HEAD_WITHOUT_SCAN());
-    assert_eq!(mzxml_error(empty.into_bytes()), "err.file.xml");
+    // whole with nothing in it: an MRM run, not a copy to make again; the same file cut is one
+    assert_eq!(
+        mzxml_error(empty.clone().into_bytes()),
+        "err.file.mzxmlNoScans"
+    );
+    let cut = empty.replace("</mzXML>", "");
+    assert_eq!(mzxml_error(cut.into_bytes()), "err.file.xml");
     // named .mzXML but not one: a cut or damaged copy, said with its name and size; an empty one is told apart
     let r = mzlab_lettori::open(file_set("x.mzXML", b"<altro/>".to_vec()), &Limits::sito());
     let e = r.err().unwrap();

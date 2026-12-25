@@ -1,6 +1,6 @@
 // @ts-check
 // The switches of a step of the plan that is there only when the user asks. Align: leave out what the blank also shows, keep what repeats in the QC files. Identify: the formulas that fit
-// each signal, the known contaminants, the isotopes of chlorine and bromine with the series. Each one is a `--set` line of the step (`flt`, `frm`, `bkg`, `hal`, flow/auto_rows.rs), so the engine applies it or says why a group cannot use it. After the run: the rows the
+// each signal, the known contaminants, the isotopes of chlorine and bromine with the series, the trend and the values to check. Each one is a `--set` line of the step (`flt`, `frm`, `bkg`, `hal`, `trd`, `pls`, flow/auto_rows.rs), so the engine applies it or says why a group cannot use it. After the run: the rows the
 // filter kept (flt.json), the formulas of a row (frm.json), and what the search for products says of it.
 (() => {
   "use strict";
@@ -15,10 +15,14 @@
     { key: "flt.blank_ratio", start: 3, text: "flow.rows.blank", unit: "flow.rows.blank.unit", why: "flow.rows.blank.none", able: (/** @type {any} */ doc) => most(doc, "blank") > 0 },
     { key: "flt.qc_cv_max", start: 30, text: "flow.rows.qc", unit: "flow.rows.qc.unit", why: "flow.rows.qc.none", able: (/** @type {any} */ doc) => most(doc, "qc") > 2 },
   ];
-  const IDENTIFY = [["frm.tol_ppm", "flow.formulas.list"], ["bkg.ppm", "flow.traits.background"], ["hal.ppm", "flow.traits.halogen"]].map(([key, text]) =>
-    ({ key, step: key.slice(0, 4), start: 5, text, unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some(accurate) }));
+  const IDENTIFY = [...[["frm.tol_ppm", "flow.formulas.list"], ["bkg.ppm", "flow.traits.background"], ["hal.ppm", "flow.traits.halogen"]].map(([key, text]) =>
+    ({ key, step: key.slice(0, 4), start: 5, text, unit: "flow.formulas.unit", why: "flow.formulas.none", able: (/** @type {any} */ doc) => doc.groups.some(accurate) })),
+    { key: "trd.min_fold", step: "trd.", start: 2, text: "flow.course.trend", unit: "flow.course.trend.unit", why: "flow.course.trend.none", able: (/** @type {any} */ _, /** @type {any[]} */ plans) => plans.some(timed) },
+    { key: "pls.width_max", step: "pls.", start: 30, text: "flow.course.odd", unit: "flow.course.odd.unit", why: "flow.start.choose.a.file", able: (/** @type {any} */ doc) => doc.groups.length > 0 }];
+  /** A group with samples at two times or more. @param {any} p */
+  const timed = p => new Set(U.times(p.samples).of.values()).size > 1;
   /** The note of the engine on a rule it left out of a group. @param {string} note */
-  const skipped = note => /^the (blank|QC) rule is left out/.test(note);
+  const skipped = note => /^the (blank rule|QC rule|trend) is left out/.test(note);
 
   /** @param {string} title @param {any[]} rules @param {Map<string, string>} sets @param {() => void} changed */
   function switches(title, rules, sets, changed) {
@@ -66,10 +70,10 @@
     box.oninput = e => e.stopPropagation();      // `edit` asks for the plan, once the value is whole
     return {
       box,
-      /** The values of the plan, and which rules these files can have. @param {any} doc flowbatch/1 */
-      show(doc) {
+      /** The values of the plan, and which rules these files can have. @param {any} doc flowbatch/1 @param {any[]} plans */
+      show(doc, plans) {
         for (const { rule, line, tick, value } of rows) {
-          const set = sets.get(rule.key), able = rule.able(doc);
+          const set = sets.get(rule.key), able = rule.able(doc, plans);
           tick.checked = set != null;
           tick.disabled = !able && set == null;
           value.disabled = set == null;
@@ -79,7 +83,7 @@
         all.disabled = rows.every(r => r.tick.disabled);
         all.title = all.disabled ? I18N.t(rules[0].why) : "";
         all.textContent = I18N.t(!all.disabled && rows.every(r => r.tick.disabled || r.tick.checked) ? "flow.rows.none" : "flow.rows.all");
-        said.replaceChildren(...doc.groups.flatMap((/** @type {any} */ g) => (g.notes || []).filter(skipped).map((/** @type {string} */ n) => node("p", (doc.groups.length > 1 ? U.words.group(g, doc.groups) + ": " : "") + n))));
+        said.replaceChildren(...doc.groups.flatMap((/** @type {any} */ g) => (g.notes || []).filter((/** @type {string} */ n) => skipped(n) && rules.some(r => r.key.startsWith(/trend/.test(n) ? "trd." : "flt."))).map((/** @type {string} */ n) => node("p", (doc.groups.length > 1 ? U.words.group(g, doc.groups) + ": " : "") + n))));
       },
     };
   }

@@ -40,6 +40,7 @@ impl Reader for Fake {
             id: t.0.into(),
             tipo: ChromKind::Tic,
             unita: "u".into(),
+            terms: Default::default(),
         };
         Ok(self.2.iter().map(entry).collect())
     }

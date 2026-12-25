@@ -67,12 +67,15 @@
   /** What stands under the name. @param {any} r @param {any} d @param {any} m measured */
   function facts(r, d, m) {
     const p = r.proposal || {}, product = r.tp !== "parent" && (!!p.net || r.tp === "tp"), over = d.info.decision?.decided || d.info.level;
-    const traits = d.traits(r), shift = p.dm ?? (d.parent && r.mz != null ? r.mz - d.parent.mz : null);
+    const traits = d.traits(r), course = d.course(r), shift = p.dm ?? (d.parent && r.mz != null ? r.mz - d.parent.mz : null);
     return el("dl", "flow-facts",
       r.mz != null && fact("m/z", [d.mass(r) + (r.adduct && d.digits > 1 ? NB : ""), r.adduct && d.digits > 1 ? chem(node("span"), r.adduct, { ions: [r.adduct] }) : null, copy(t("copy", { what: "m/z" }), () => ({ "text/plain": d.mass(r) }))]),
       r.rt != null && fact("RT", [r.rt.toFixed(2) + NB + "min"]),
       product && (p.net || shift != null) && fact(t("change"), [p.net && chem(node("span"), p.net, { formulas: p.net.split(/(?=[+\u2212])/).map((/** @type {string} */ x) => x.slice(1).trim()) }), shift != null && (p.net ? ", " : "") + signed(shift, d.digits) + NB + "Da"]),
       product && p.change && fact(t("reaction"), [p.change]),
+      course.link.length && fact(I18N.t("flow.course.link"), [U.course.words(course)]),
+      course.half != null && fact(I18N.t("flow.course.half"), [course.half.toPrecision(3) + NB + "min"]),
+      course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),
       traits.background && fact(I18N.t(U.traits.sure(traits.background) ? "flow.traits.contaminant" : "flow.traits.possible"), [U.traits.nameOf(traits.background)]),
       traits.halogen && fact(I18N.t("flow.traits.pattern"), [formula(traits.halogen.call)]),
       r.blank_ratio != null && fact(t("blank"), [Number(r.blank_ratio).toPrecision(3) + "×"]),
@@ -257,7 +260,7 @@
     const where = zone(r, d), area = areas(m, shares), rest = el("div", "flow-more"), curve = points.length > 1 && top;
     rest.hidden = true;
     const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit));
-    const time = drawn && part([t("overTime"), course(points)].filter(Boolean).join(": "), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
+    const time = drawn && part([t("overTime"), d.course(r).course ? I18N.t("flow.course." + d.course(r).course) : course(points)].filter(Boolean).join(": "), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
     box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name) }), t("copyAll")), !d.imported && at.data),
       facts(r, d, m),
       el("div", "flow-cols", el("div", "", at.signal, at.fragments, at.library, el("div", "flow-pair", area, at.isotopes)), el("div", "", where, time, rest)));

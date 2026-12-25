@@ -206,7 +206,7 @@ pub(super) fn kinetic_class() -> Step {
     ];
     Step {
         ins: vec![
-            Port::new("table", DataType::Table, "Feature table"),
+            Port::new("table", DataType::Table, "Feature table").accepts(&[DataType::Tp]),
             Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles, times and series of the files") },
             Port { optional: true, ..Port::new("index", DataType::Mzidx, "Scan index of the T0 files (noise of each row)").many() },
         ],
@@ -241,7 +241,7 @@ pub(super) fn trend() -> Step {
     ];
     Step {
         ins: vec![
-            Port::new("table", DataType::Table, "Feature table"),
+            Port::new("table", DataType::Table, "Feature table").accepts(&[DataType::Tp]),
             Port { optional: true, ..Port::new("samples", DataType::Samples, "Roles, times and series of the files") },
             Port { optional: true, ..Port::new("levels", DataType::Annot, "Identification levels by row id (annot/1)") },
         ],
@@ -273,7 +273,7 @@ pub(super) fn plausible() -> Step {
             .doc("0.1 Da or more is unit resolution and the ppm error is not read; without a value the recipe stored in the table decides"),
     ];
     Step {
-        ins: vec![Port::new("table", DataType::Table, "Feature table")],
+        ins: vec![Port::new("table", DataType::Table, "Feature table").accepts(&[DataType::Tp])],
         outs: vec![Port::new("report", DataType::Report, "Plausibility of the values (plausible/1)").format("plausible/1")],
         params,
         runs_in: RunsIn {

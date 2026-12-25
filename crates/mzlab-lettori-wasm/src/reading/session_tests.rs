@@ -2,6 +2,7 @@
 use super::*;
 use crate::session::hard::{Hard, ODD_CHARS};
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
+use mzlab_core::mzmlsrm::ChromTerms;
 use mzlab_core::readers::{ChromatogramEntry, Field, Format, Sample, ScanEntry};
 use serde_json::Value;
 
@@ -56,6 +57,12 @@ impl Reader for Fake {
             id: "TIC".into(),
             tipo: ChromKind::Tic,
             unita: "u".into(),
+            terms: ChromTerms {
+                polarity: -1,
+                ce: Some(25.0),
+                q1: [Some(0.35), None],
+                ..Default::default()
+            },
         }])
     }
     fn chromatogram(&mut self, _: usize, id: &str) -> Result<Chromatogram> {
@@ -111,6 +118,8 @@ fn the_session_answers_and_closes() {
     assert_eq!(c["not_carried"], serde_json::json!([]));
     assert!(s.scan_header(h, 0, 0).unwrap().contains("MS:1"));
     assert!(s.chromatograms(h, 0).unwrap().contains("Tic"));
+    let terms = "\"terms\":[-1,25,null,0.35,null,null,null]}";
+    assert!(s.chromatograms(h, 0).unwrap().contains(terms));
     let x: serde_json::Value = serde_json::from_str(&s.chromatogram(h, 0, "TIC").unwrap()).unwrap();
     assert_eq!(
         x["intensity"]

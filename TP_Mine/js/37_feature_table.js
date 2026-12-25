@@ -203,7 +203,7 @@
     }
     function lineOf(/** @type {any} */ w) {
       const p = [`RT ${f2(w.rt, 2)} min${w.rt_lo != null && w.rt_hi != null ? ` (${f2(w.rt_lo, 2)}-${f2(w.rt_hi, 2)})` : ""}`];
-      if (w.quality && w.quality.fwhm != null) p.push(`FWHM ${f2(w.quality.fwhm, 2)} min`);
+      if (w.quality && w.quality.fwhm != null) p.push(`FWHM ${f2(w.quality.fwhm, 1)} scans`);
       if (w.charge != null) p.push(`charge ${w.charge}`);
       if (w.ms2) p.push(`MS2 from ${w.ms2.file}${w.ms2.purity != null ? ` (purity ${f2(w.ms2.purity, 2)})` : ""}`);
       return p.join(" · ");
