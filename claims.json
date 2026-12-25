@@ -17,18 +17,6 @@
     ],
     "seen": 1798163803
   },
-  "E2E-MSN-LIVE-EVENTS": {
-    "branch": "claude/e2e-msn-events-179816259611427",
-    "checkout": "637bcf6b98594ec5b22263d445976e88",
-    "created": 1798163159,
-    "expires": 1798191959,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_msn.py"
-    ],
-    "seen": 1798163159
-  },
   "FLOW-WHY-MISSING": {
     "branch": "claude/project-thread-bq98rd",
     "checkout": "ffc61bb0c82a46faa6a000ba9016a152",
