@@ -34,6 +34,13 @@ def test_runs_are_grouped_and_the_other_files_pass():
     assert runs[2] == ["c.D", ["datams"], []]
 
 
+def test_a_folder_inside_one_of_its_name_is_the_run():
+    """An archive x.D.zip extracted into a folder of its name gives x.D/x.D, with a small file of the system in the outer one."""
+    code = """(()=>{const g=a.group([F('MSScan.bin','x.D/x.D/AcqData/'),F('MSPeak.bin','x.D/x.D/AcqData/'),F('desktop.ini','x.D/'),F('analysis.tdf','y.d/y.d/'),F('analysis.tdf_bin','y.d/y.d/')]);
+      return [g.rest.map(f=>f.name),g.runs.map(r=>[r.root,Object.keys(r.files).sort(),r.missing])]})()"""
+    assert run(code) == [[], [["x.D/x.D/", ["peak", "scan"], []], ["y.d/y.d/", ["tdf", "tdfbin"], []]]]
+
+
 def test_a_gc_run_with_data_ms_on_top_and_only_contents_in_acqdata_is_a_run():
     # synthetic shape of a GC/MS .D copied without MSScan.bin: data.ms at the top, AcqData holds Contents.xml only
     code = """(()=>{const fs=[F('data.ms','x/s1.D/'),F('Contents.xml','x/s1.D/AcqData/'),F('acqmeth.txt','x/s1.D/'),F('checksum.xml','x/s1.D/'),F('GC.ini','x/s1.D/')];

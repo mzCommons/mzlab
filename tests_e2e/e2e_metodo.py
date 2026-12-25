@@ -68,6 +68,7 @@ try:
             pg.wait_for_function("document.querySelector('#bigdlg').innerText.includes('Method stored in the file')", timeout=60000)
             t = pg.inner_text("#bigdlg")
             assert "sciex-wiff" in t and "SHA-1 " + sha in t, t
+            assert "()" not in t, t      # a file that names no serial number has no empty brackets
             pg.keyboard.press("Escape")
         step("the Method window shows the method stored in the file (method/1)", window)
         def lone_unnamed():
