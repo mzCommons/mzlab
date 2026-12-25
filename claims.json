@@ -1,1 +1,25 @@
-{}
+{
+  "MANINT-AUTO-SAME-SPLIT": {
+    "branch": "claude/manint-auto-same-split",
+    "created": 1798235635,
+    "expires": 1798242835,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/manint_auto.rs",
+      "crates/mzlab-core/src/manint_auto_tests.rs",
+      "crates/mzlab-core/src/peakq_lrauto.rs",
+      "crates/mzlab-core/src/peakq_lrauto_cut.rs",
+      "crates/mzlab-core/src/samevalley.rs",
+      "crates/mzlab-feat/src/transitions/agree.rs",
+      "docs/agenti/transitions.md",
+      "docs/schemi/peak-table-auto-1.json",
+      "docs/schemi/peak-windows-1.json",
+      "mzlab/web/integra-tutti.js",
+      "mzlab/web/lang/contesto/channels.json",
+      "mzlab/web/lang/en/channels.js"
+    ],
+    "seen": 1798235635
+  }
+}
