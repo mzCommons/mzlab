@@ -1,6 +1,7 @@
 {
   "FOLDER-ONE-IDENTITY": {
     "branch": "claude/one-file-identity",
+    "checkout": "32d023e7048844ada963d3a467aefbd0",
     "created": 1798214785,
     "expires": 1798243585,
     "lease": 28800,
