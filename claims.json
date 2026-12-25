@@ -25,6 +25,7 @@
   },
   "TPTAB-NA-POINT": {
     "branch": "claude/project-thread-4x0zju",
+    "checkout": "f496aa96d17e44b7bcab3b369c693943",
     "created": 1798235795,
     "expires": 1798250195,
     "lease": 14400,
