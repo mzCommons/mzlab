@@ -1,4 +1,16 @@
 {
+  "GCMS-SEARCH-BUTTON": {
+    "branch": "claude/gcms-search-button",
+    "created": 1798171156,
+    "expires": 1798199956,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "tests_e2e/e2e_gcms_search_button.py"
+    ],
+    "seen": 1798171156
+  },
   "IDX-POLARITY-TWICE": {
     "branch": "claude/idx-polarity-once",
     "checkout": "53648d77e41240a09aea49bb3cd51627",
