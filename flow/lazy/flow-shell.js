@@ -91,9 +91,9 @@
       late = key === shown && inUse();
       if (late) return;
       shown = key;
-      // an editor that comes back as it was (F.metaGrid) keeps its place and the focus
+      // an editor or a file explored that comes back as it was (F.metaGrid, F.rawFiles) keeps its place and the focus
       const at = /** @type {HTMLElement | null} */ (document.activeElement), inside = !!at && inspHost.contains(at);
-      const places = [...inspHost.querySelectorAll(".mg-sc")].map(n => /** @type {[Element, number, number]} */ ([n, n.scrollTop, n.scrollLeft]));
+      const places = [...inspHost.querySelectorAll(".mg-sc,.fl-rf-body")].map(n => /** @type {[Element, number, number]} */ ([n, n.scrollTop, n.scrollLeft]));
       inspHost.replaceChildren(F.inspector(S, node, { done: (/** @type {string | undefined} */ f) => S.refresh(f), select: cvUi.select, remove: cvUi.remove, model: m }));
       for (const [n, y, x] of places) if (n.isConnected) { n.scrollTop = y; n.scrollLeft = x; }
       if (at && inside && at.isConnected && document.activeElement !== at) at.focus({ preventScroll: true });
