@@ -1,16 +1,4 @@
 {
-  "DEB-TEST-CLOCK": {
-    "branch": "claude/deb-test-clock",
-    "checkout": "d43e7f6d661e42f89f02769c3a76dd5b",
-    "created": 1798210051,
-    "expires": 1798213651,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_deb_xz.py"
-    ],
-    "seen": 1798210051
-  },
   "SITE-WIFF-MODULE-SAMPLES": {
     "branch": "claude/wiff-samples-parity",
     "checkout": "d8347dc97d8f41ff95f570859aa10d1a",
