@@ -16,6 +16,8 @@ use mzlab_ops::run::feat::run::{self, HypoRun};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+#[path = "feat_why.rs"]
+mod why;
 use crate::engine::State;
 use crate::rpc::{map_file, text, Answer, MapAt};
 
@@ -278,7 +280,7 @@ impl State {
             }
             "row" | "find_mass" | "slots" | "tags" | "mobility" | "attrib" | "kinetics"
             | "uv_query" | "card" | "card_docs" => super::feat_row::text(kind, &mut at, size, p)?,
-            "why" => super::feat_why::text(&mut at, size, p, |n| self.open_idx(n))?,
+            "why" => why::text(&mut at, size, p, |n| self.open_idx(n))?,
             "row_traces" | "row_traces_set" | "row_iso_spectra" => {
                 let ns = names(p);
                 super::feat_row::traces(kind, &mut at, size, p, |k| {
