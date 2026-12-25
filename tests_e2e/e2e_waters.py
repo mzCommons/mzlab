@@ -9,8 +9,10 @@ HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 import waters_sintetico
 
-from lib import Steps  # noqa: E402
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
 
 tmp = Path(tempfile.mkdtemp(prefix="waters_"))
 reuse = os.environ.get("MZLAB_PIPE_SITE")
