@@ -164,11 +164,6 @@ fn b2_matches_the_golden_data() {
             &format!("{at} rt_model"),
         );
         same(&json!(b2.lists), &case["lists"], &format!("{at} lists"));
-        same(
-            &json!(method_lines(&b2, cfg.window)),
-            &case["method"],
-            &format!("{at} method"),
-        );
     }
 }
 

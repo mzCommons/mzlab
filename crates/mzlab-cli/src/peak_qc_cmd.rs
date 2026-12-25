@@ -4,8 +4,9 @@
 use std::path::PathBuf;
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::ReadAt;
 use mzlab_core::qaqc::{self, Plan};
-use mzlab_core::routes::Query;
+use mzlab_core::routes::{Query, Routes};
 use mzlab_core::samples::role_and_minutes;
 
 use crate::extract::{self, jstr, Parsed};
@@ -24,8 +25,9 @@ usage: mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] 
   FILE        an mzML, or any file the app reads; the order given is the order of the series
   --mz M      the m/z of the ion (of a formula: `mzlab-cli ion mz`)
   --rt MIN    the expected retention time, min; the highest point within --win of it is the peak (default 0.5)
-  --ppm P     half width of the extraction window in ppm, for high resolution (default 5; the errors in ppm are given)
+  --ppm P     half width of the extraction window in ppm, for high resolution (the errors in ppm are given)
   --da D      half width in Da instead, for unit resolution (no error in ppm)
+              without --ppm and --da the analyzer of the scans decides (the first file that has them): 5 ppm at high resolution, else 0.5 Da; stderr says which
   --roles     one per file: sample, blank, qc, standard or dark; default what the file name says; `files` shows the roles used
   --ratio     area of each file over the mean area of the blanks, compared with --thr (default 3)
   --ms-level  default 1
@@ -87,7 +89,7 @@ fn roles_of(p: &Parsed, series: &[Picked]) -> std::result::Result<Vec<String>, S
 }
 
 /// The question of the panel, written as the query of `api/qaqc`.
-fn query_of(p: &Parsed, roles: &[String]) -> std::result::Result<String, String> {
+fn query_of(p: &Parsed, roles: &[String], hr: bool) -> std::result::Result<String, String> {
     let above = |k: &str| match p.num(k)? {
         Some(x) if x <= 0.0 => Err(format!("{k} needs a number above 0")),
         x => Ok(x),
@@ -100,7 +102,9 @@ fn query_of(p: &Parsed, roles: &[String]) -> std::result::Result<String, String>
     let (tol, unit) = match (above("--ppm")?, above("--da")?) {
         (Some(_), Some(_)) => return Err("--ppm and --da exclude each other".into()),
         (None, Some(d)) => (d, "da"),
-        (ppm, None) => (ppm.unwrap_or(5.0), "ppm"),
+        (Some(ppm), None) => (ppm, "ppm"),
+        (None, None) if hr => (5.0, "ppm"),
+        (None, None) => (0.5, "da"),
     };
     if p.get("--thr").is_some() && !p.flag("--ratio") {
         return Err("--thr goes with --ratio".into());
@@ -122,12 +126,57 @@ fn query_of(p: &Parsed, roles: &[String]) -> std::result::Result<String, String>
     Ok(q)
 }
 
+/// The question at high and at unit resolution: one and the same with `--ppm` or `--da`, else the analyzer of the first file with scans picks (`hr`).
+struct Asked {
+    high: Plan,
+    unit: Plan,
+    level: u8,
+    hr: Option<bool>,
+}
+
+impl Asked {
+    fn of(p: &Parsed, roles: &[String]) -> std::result::Result<Asked, String> {
+        let plan = |hr: bool| match qaqc::plan(&Query::parse(&query_of(p, roles, hr)?)) {
+            Some(Ok(plan)) => Ok(plan),
+            _ => Err("peak qc: the question cannot be read (see --help)".to_string()),
+        };
+        let given = p.get("--ppm").is_some() || p.get("--da").is_some();
+        Ok(Asked {
+            high: plan(true)?,
+            unit: plan(false)?,
+            level: p.level()?,
+            hr: given.then_some(true),
+        })
+    }
+
+    /// Picks the window from the scans just opened, once; what stderr says about it.
+    fn look<R: ReadAt>(&mut self, routes: &mut Routes<R>) -> Result<&'static str> {
+        if self.hr.is_some() {
+            return Ok("");
+        }
+        self.hr = routes.level_is_hr(self.level)?;
+        Ok(match self.hr {
+            Some(true) => "note: high-resolution scans: window 5 ppm (--ppm or --da change it)\n",
+            Some(false) => "note: unit-resolution scans: window 0.5 Da (--da or --ppm change it)\n",
+            None => "",
+        })
+    }
+
+    fn plan(&self) -> &Plan {
+        match self.hr {
+            Some(false) => &self.unit,
+            _ => &self.high,
+        }
+    }
+}
+
 /// The row of one entry (`None`: the ion is not there) and what stderr says about it.
-fn measure(plan: &Plan, k: usize, m: &Picked) -> Result<(Option<qaqc::Row>, String)> {
+fn measure(asked: &mut Asked, k: usize, m: &Picked) -> Result<(Option<qaqc::Row>, String)> {
     extract::with_tmp("qc", |tmp| {
         let mut s = extract::open_sample(&m.path, m.id, tmp)?;
         let mut note = s.note.clone();
-        let row = plan.measure(k as u32, &mut s.routes)?;
+        note.push_str(asked.look(&mut s.routes)?);
+        let row = asked.plan().measure(k as u32, &mut s.routes)?;
         if row.is_none() {
             note.push_str(&format!(
                 "note: {} has no spectra: its row is null\n",
@@ -179,22 +228,17 @@ fn answer(p: &Parsed) -> std::result::Result<Outcome, Outcome> {
         return Err(usage("peak qc needs a file (see --help)".into()));
     }
     // the numbers are read before any file is opened
-    query_of(p, &[]).map_err(usage)?;
+    query_of(p, &[], true).map_err(usage)?;
     if let Some(e) = missing(&files) {
         return Err(failed(e));
     }
     let series = series(files, p.get("--sample")).map_err(failed)?;
     let roles = roles_of(p, &series).map_err(usage)?;
-    let query = query_of(p, &roles).map_err(usage)?;
-    let Some(Ok(plan)) = qaqc::plan(&Query::parse(&query)) else {
-        return Err(usage(
-            "peak qc: the question cannot be read (see --help)".into(),
-        ));
-    };
+    let mut asked = Asked::of(p, &roles).map_err(usage)?;
     let (mut rows, mut notes) = (Vec::new(), String::new());
     for (k, m) in series.iter().enumerate() {
         let (row, note) =
-            measure(&plan, k, m).map_err(|e| failed(e.with("file", name_of(&m.path))))?;
+            measure(&mut asked, k, m).map_err(|e| failed(e.with("file", name_of(&m.path))))?;
         rows.push(row);
         notes.push_str(&note);
     }
@@ -204,7 +248,7 @@ fn answer(p: &Parsed) -> std::result::Result<Outcome, Outcome> {
         .map(|(m, r)| entry(m, r))
         .collect();
     // the measures follow as the core writes them, the bytes of `api/qaqc`
-    let measures = plan.finish(&rows);
+    let measures = asked.plan().finish(&rows);
     let json = format!(
         "{{\"schema\":\"qaqc/1\",\"files\":[{}],{}\n",
         head.join(","),

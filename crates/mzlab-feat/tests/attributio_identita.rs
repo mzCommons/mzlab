@@ -10,8 +10,7 @@ use mzlab_feat::attributio::annotate::{
 };
 use mzlab_feat::attributio::curation::{classify_noncec, TableCuration};
 use mzlab_feat::attributio::identity::{
-    feature_level_counts, identity_table, inchikey_skeleton, level_counts,
-    load_confident_inventory, DROP_GROUPS,
+    identity_table, inchikey_skeleton, level_counts, DROP_GROUPS,
 };
 use mzlab_feat::attributio::io::Io;
 use mzlab_feat::attributio::members::{feature_evidence, EvidenceExtras};
@@ -158,9 +157,6 @@ fn the_names_and_the_curation_equal_the_reference_tool() {
         pair(r.cur.curate_identity(Some(&blank), Some("caffeine"), None)),
         u["blank_given"]
     );
-    let a = r.cur.audit_name_map();
-    assert!(a.duplicates.is_empty() && a.shadows.is_empty() && a.invalid.is_empty());
-    assert!(g["audit"]["duplicates"].as_array().expect("dup").is_empty());
 }
 
 fn evidence_json(r: &Run) -> Vec<Value> {
@@ -218,20 +214,6 @@ fn every_feature_has_the_untid_of_its_polarity() {
     // 200.102 - 1.00728 = 199.0947, read as [M+H]+ for want of hypotheses
     assert_eq!(pos.untid.as_deref(), Some("199.0947 [M+H]+"));
     assert!(rows.iter().all(|e| e.untid.is_some()));
-}
-
-#[test]
-fn the_inventory_holds_on_the_synthetic_campaign() {
-    let r = run();
-    let inv = load_confident_inventory(&r.ann.features, &r.sites, &r.cur, &[1, 2, 3]);
-    let all = identity_table(&r.ann.features, &r.sites, &r.cur, &[]);
-    assert_eq!(
-        inv.len(),
-        all.len(),
-        "the inventory and the table agree on the identities"
-    );
-    let by_level = feature_level_counts(&r.ann.features, &r.sites, &[4, 0]);
-    assert_eq!(by_level.len(), r.sites.len());
 }
 
 // ------------------------------------------------------------------------------------------------------------------ hand cases

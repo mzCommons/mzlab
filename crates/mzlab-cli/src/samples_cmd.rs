@@ -343,6 +343,7 @@ fn list_run(args: Vec<String>) -> Outcome {
     }
     let (mut docs, mut table, mut err, mut code) =
         (Vec::<String>::new(), String::new(), String::new(), 0u8);
+    let mut refused = None;
     for f in &files {
         err += &format!("listing {}\n", f.display());
         match list_one(f, probe) {
@@ -381,6 +382,7 @@ fn list_run(args: Vec<String>) -> Outcome {
                     "check the path and that the whole pair was copied"
                 };
                 docs.push(crate::contract::error_line(c, &e, hint, "sample list"));
+                refused = refused.or(Outcome::fail_error(&e).with_hint(hint).error);
                 code = code.max(c);
             }
             Err((_, e)) => {
@@ -398,9 +400,10 @@ fn list_run(args: Vec<String>) -> Outcome {
     }
     Outcome {
         code,
+        // with no listing to print the first refused file is the failure
+        error: refused.filter(|_| !json && table.is_empty()),
         stdout: if json { list_document(&docs) } else { table }.into_bytes(),
         stderr: err,
-        error: None,
     }
 }
 

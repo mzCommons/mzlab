@@ -29,20 +29,20 @@ try:
             r = pg.evaluate(JSON, "api/filemethod?k=0")
             assert r["status"] == 200 and r["j"]["schema"] == "file_method/1", r
             s = next(x for x in r["j"]["segments"] if x["ms_level"] == 2)
-            assert (s["precursor_mz"], s["ce_eV"], s["ces_eV"], s["dp_V"]) == (253.1, 35, 15, 60), s
-            assert r["j"]["unavailable"] == {"fill_time_ms": "unknown", "q1_resolution": "unknown"}, r["j"]["unavailable"]
+            assert (s["precursor_mz"], s["ce_eV"], s["ces_eV"], s["dp_V"], s["q1_resolution"]) == (253.1, 35, 15, 60, "unit"), s
+            assert r["j"]["unavailable"] == {"fill_time_ms": "unknown"}, r["j"]["unavailable"]
         step("/api/filemethod gives file_method/1 of the .wiff sample", route)
         def window():
             pg.click("#np-method")
             pg.wait_for_selector("#bigdlg [data-mfile=segments]", timeout=60000)
             t = pg.inner_text("#bigdlg [data-mfile=segments]")
-            for want in ("253.10", "35.00 eV", "15.00 eV", "60.00 V", "n/r"):
+            for want in ("253.10", "35.00 eV", "15.00 eV", "60.00 V", "unit", "n/r"):
                 assert want in t, (want, t)
             assert "not read for this format" not in t, t
             assert "n/r = not read by mzLab for this format" in pg.inner_text("#bigdlg [data-mfile=legend]")
             long = pg.get_attribute("#bigdlg [data-mfile=segments] td[aria-label]:has-text('n/r')", "aria-label")
             assert long and "not read" in long.lower(), long
-        step("the Method window lists precursor, CE, CES, DP and the reason fill time and Q1 resolution are missing", window)
+        step("the Method window lists precursor, CE, CES, DP and Q1 resolution, and the reason the fill time is missing", window)
         def warning():
             t = pg.inner_text("#bigdlg [data-mfile=notes]")
             assert "237.10" in t and "253.10" in t and "16.00" in t, t

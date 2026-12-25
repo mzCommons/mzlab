@@ -129,7 +129,7 @@ const SAMPLES = (() => {
   // TSV (or CSV with ; or ,) -> {rows: [{filename, type, time (minutes), conc, cunit, bad (its unit is not known), rep}], cols: [names in the header], warnings: [text]}
   function parseTsv(text) {
     // «# mzLab ...» = provenance line of our own exports
-    const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim() !== "" && !l.startsWith("#"));
+    const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim() !== "" && !l.startsWith("#") && !/^sep=[,;\t]\s*$/.test(l));      // «sep=;» = a line some spreadsheets write
     const warn = [];
     if (!lines.length) return { rows: [], cols: [], warnings: ["empty"] };
     const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
