@@ -13,6 +13,20 @@
     ],
     "seen": 1798167012
   },
+  "ION-RATIO-NO-PEAK": {
+    "branch": "claude/ion-ratio-no-peak",
+    "created": 1798167214,
+    "expires": 1798196014,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/manint.rs",
+      "crates/mzlab-core/src/manint_ionratio.rs",
+      "crates/mzlab-core/src/manint_ionratio_tests.rs",
+      "crates/mzlab-core/src/manint_simratio.rs"
+    ],
+    "seen": 1798167214
+  },
   "MZML-FIRST-SCAN-ZERO": {
     "branch": "claude/mzml-first-scan-zero-179816615624841",
     "checkout": "637bcf6b98594ec5b22263d445976e88",
