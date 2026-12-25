@@ -8,7 +8,7 @@
 .can-detail{margin-inline-start:auto;color:var(--muted);overflow-wrap:anywhere;white-space:normal;text-align:end}
 .can-hd{color:var(--muted);font-size:calc(11px*var(--tz,1));border-bottom:1px solid var(--line);padding:0 4px 3px}
 .can-row{min-height:28px;padding:2px 4px;border-radius:5px;cursor:pointer;font-size:calc(12px*var(--tz,1))}
-.can-row:hover{background:var(--hover,var(--line))}
+.can-row:hover{background:var(--line)}
 .can-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .can-row[aria-selected=true]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .can-in{display:flex;align-items:center;gap:6px;min-width:0}

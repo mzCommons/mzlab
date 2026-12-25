@@ -45,13 +45,7 @@ pub struct Pool {
 }
 
 fn median(v: &mut [f64]) -> f64 {
-    small(v, |a, b| a.total_cmp(b));
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or_in(v, f64::NAN)
 }
 
 /// One (weighted m/z, mean intensity per scan) per bin.

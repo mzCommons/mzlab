@@ -50,6 +50,12 @@ fn main() {
         "bruker_events/events.d/analysis.tdf_bin",
         common_sqlite::block2(),
     );
+    // a run with the optical matrix of its diode array
+    let pda = common::shimadzu_pda::pda(5);
+    w(
+        "shimadzu_pda/pda.lcd",
+        common::shimadzu::lcd2020_with(2, pda),
+    );
     w("bruker/synt.d/analysis.tdf", common_sqlite::minimal_tdf(3));
     w("bruker/synt.d/analysis.tdf_bin", common_sqlite::block2());
     // a PASEF cycle with the constants of the mobility ramp
@@ -125,6 +131,15 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
         );
         w(&format!("{folder}/Calibrator.ami"), ami);
     }
+    // a run with what the LC measured beside it
+    w(
+        "bruker_lc/lc.d/analysis.baf",
+        common_baf::every_kind().bytes(),
+    );
+    w(
+        "bruker_lc/lc.d/chromatography-data.sqlite",
+        common_sqlite::lc::file(),
+    );
     // an ion-mobility run in both layouts of the parameters
     for (name, old) in [("rows", false), ("columns", true)] {
         let run = common_uimf::Run {

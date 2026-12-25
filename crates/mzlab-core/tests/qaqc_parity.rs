@@ -3,6 +3,10 @@
 
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
 
+#[path = "shared/json_same.rs"]
+mod json_same;
+
+use json_same::same_in;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -10,29 +14,6 @@ use mzlab_core::idxread::Index;
 use mzlab_core::qaqc::{peak_near, plan, Row};
 use mzlab_core::routes::{Query, Routes};
 use serde_json::Value;
-
-fn close(a: f64, b: f64) -> bool {
-    a == b || (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0)
-}
-
-fn same(path: &str, got: &Value, want: &Value, what: &str) {
-    match (got, want) {
-        (Value::Number(a), Value::Number(b)) => assert!(close(a.as_f64().unwrap(), b.as_f64().unwrap()), "{what} {path}: {a} against {b}"),
-        (Value::Array(a), Value::Array(b)) => {
-            assert_eq!(a.len(), b.len(), "{what} {path}: length");
-            for (i, (x, y)) in a.iter().zip(b).enumerate() {
-                same(&format!("{path}[{i}]"), x, y, what);
-            }
-        }
-        (Value::Object(a), Value::Object(b)) => {
-            assert_eq!(a.keys().collect::<Vec<_>>(), b.keys().collect::<Vec<_>>(), "{what} {path}: keys");
-            for (k, y) in b {
-                same(&format!("{path}.{k}"), &a[k], y, what);
-            }
-        }
-        (a, b) => assert_eq!(a, b, "{what} {path}"),
-    }
-}
 
 fn enc(s: &str) -> String {
     s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-._~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
@@ -106,12 +87,12 @@ fn qaqc_matches_python() {
             }
             Some(Err(e)) => {
                 assert_eq!(status, 400, "{qs}");
-                same("", e, &r["body"], qs);
+                same_in("", e, &r["body"], qs);
                 failed += 1;
             }
             Some(Ok(j)) => {
                 assert_eq!(status, 200, "{qs}: Rust answers, Python fails");
-                same("", j, &r["body"], qs);
+                same_in("", j, &r["body"], qs);
                 compared += 1;
             }
         }

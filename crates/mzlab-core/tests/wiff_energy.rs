@@ -1,10 +1,14 @@
 //! The collision energy and the isolation window of the product-ion experiments of a `.wiff` reach the spectra, the mzML and the scan table of the index
 //! (`energia` of `tools/wiff_riferimento.py`). Skipped without python3 (`MZLAB_GOLDEN_STRICT=1` fails instead).
 
+#[path = "shared/wiff_pair.rs"]
+mod wiff_pair;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use wiff_pair::set;
 
-use mzlab_core::readers::{self, FileSet, Limits, Member};
+use mzlab_core::readers::{self, Limits};
 use mzlab_core::wiff::{container, samples, Wiff};
 use serde_json::Value;
 
@@ -28,24 +32,6 @@ fn reference() -> Option<(PathBuf, Value)> {
     let json =
         serde_json::from_slice(&std::fs::read(out.join("riferimento.json")).unwrap()).unwrap();
     Some((out, json))
-}
-
-fn pair(dir: &Path, name: &str) -> FileSet {
-    let member = |file: String| {
-        let bytes = std::fs::read(dir.join(&file)).unwrap();
-        Member {
-            name: file,
-            dim: bytes.len() as u64,
-            data: Box::new(bytes),
-            sha1: None,
-        }
-    };
-    FileSet {
-        members: vec![
-            member(format!("{name}.wiff")),
-            member(format!("{name}.wiff.scan")),
-        ],
-    }
 }
 
 #[test]
@@ -74,7 +60,7 @@ fn the_collision_energy_of_each_experiment_is_read_and_written() {
         .all(|e| e.iso_half.is_some() == (e.level == 2)));
 
     // the mzML: one activation per product-ion spectrum, with its energy and the offsets of the isolation window
-    let mut l = readers::open(pair(&dir, "energia"), &Limits::sito()).unwrap();
+    let mut l = readers::open(set(&dir, "energia"), &Limits::sito()).unwrap();
     let mzml = String::from_utf8(
         mzlab_core::readers_mzml::write(&mut *l, 0, Vec::new(), &mut |_, _| {}).unwrap(),
     )

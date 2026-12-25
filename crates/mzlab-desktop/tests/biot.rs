@@ -2,16 +2,12 @@
 //! plain SMILES text) and the `imported/1` list of an output file. The same fixture is checked against `mzlab-cli mol biot` (crates/mzlab-cli/src/mol_biot_cmd_tests.rs)
 //! and the hr `.wasm` (tests/test_biot_wasm.py).
 
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::State;
 use serde_json::json;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 #[test]
 fn biot_route_gives_the_bytes_of_the_fixture() {

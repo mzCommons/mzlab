@@ -5,7 +5,7 @@
 //! "before": an explicit pair ID and group make it a member of its pair.
 //! Two-sided exact sign test (ties omitted), BH across all requested rows,
 //! counting untestable rows in family size. SE refers to the mean difference.
-use super::bad;
+use super::{array, bad};
 use mzlab_core::{
     json::Value,
     jsonb::{num, opt, text, Obj},
@@ -15,12 +15,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 fn tag<'a>(v: &'a Value, k: &str) -> &'a str {
     v.get(k).and_then(Value::str).unwrap_or("").trim()
-}
-fn list<'a>(v: &'a Value, k: &str) -> Result<&'a [Value]> {
-    match v.get(k) {
-        Some(Value::Arr(a)) => Ok(a),
-        _ => Err(bad()),
-    }
 }
 type Pairs<'a> = BTreeMap<&'a str, [Vec<&'a str>; 2]>;
 fn layout<'a>(files: &'a [Value], groups: [&str; 2]) -> Result<(Pairs<'a>, Vec<Value>)> {
@@ -159,7 +153,7 @@ fn row(
     s: &Value,
 ) -> Result<(Obj, Option<f64>)> {
     let mut cells = BTreeMap::new();
-    for c in list(r, "cells")? {
+    for c in array(r, "cells")? {
         let id = tag(c, "file_uid");
         let quantity = quant.and_then(|q| q.get(id));
         let response = value(r, files.get(id).copied(), c, quantity, s);
@@ -243,14 +237,14 @@ pub(super) fn evaluate(inputs: &Value, settings: &Value) -> Result<Value> {
         }
         _ => return Err(bad()),
     };
-    let files = with_time_zero(list(inputs, "files")?, groups);
+    let files = with_time_zero(array(inputs, "files")?, groups);
     let (pairs, skipped) = layout(&files, groups)?;
     let mut by_id = BTreeMap::new();
     by_id.extend(files.iter().map(|f| (tag(f, "file_uid"), f)));
     let mut rows = vec![];
     let mut tests = vec![];
     let mut family = BTreeSet::new();
-    for r in list(inputs, "rows")? {
+    for r in array(inputs, "rows")? {
         let id = tag(r, "row_uid");
         if id.is_empty() || !family.insert(id) {
             return Err(bad());
@@ -340,7 +334,7 @@ fn fixture(censor: bool) -> Value {
     }
     let settings = super::parse(br#"{"reference":"before","treatment":"after"}"#).unwrap();
     let report = evaluate(&inputs.done(), &settings).unwrap();
-    list(&report, "rows").unwrap()[0].clone()
+    array(&report, "rows").unwrap()[0].clone()
 }
 #[test]
 fn shuffled_and_unpaired() {
@@ -350,7 +344,7 @@ fn shuffled_and_unpaired() {
     assert_eq!(r.get("mean_difference"), Some(&num(1.)));
     assert_eq!(r.get("se"), Some(&num(3.)));
     assert_eq!(r.get("q"), Some(&num(1.)));
-    let pairs = list(&r, "pairs").unwrap();
+    let pairs = array(&r, "pairs").unwrap();
     assert_eq!(pairs[0].get("ratio"), Some(&Value::Null));
     assert_eq!(pairs[1].get("ratio"), Some(&num(0.6)));
     assert_eq!(tag(&pairs[2], "exclusion"), "missing_member");
@@ -378,10 +372,10 @@ fn paired_quantities_are_on_the_sample_scale() {
       .replace("Q",r#""kind":"calibrated","validity":"valid","approved":true,"limit_source":"lab","censor":"none","unit":"ng/L","method_version":"v1","lod":0.1,"loq":1,"cal_min":1,"cal_max":100"#);
     let run = |src: &str| {
         let report = evaluate(&super::parse(src.as_bytes()).unwrap(), &settings).unwrap();
-        list(&report, "rows").unwrap()[0].clone()
+        array(&report, "rows").unwrap()[0].clone()
     };
     let r = run(&input);
-    let p = &list(&r, "pairs").unwrap()[0];
+    let p = &array(&r, "pairs").unwrap()[0];
     for (key, x) in [
         ("reference", 10.),
         ("treatment", 15.),
@@ -441,13 +435,13 @@ fn a_time_zero_is_the_before_of_its_pair() {
         cells.join(",")
     );
     let report = evaluate(&super::parse(src.as_bytes()).unwrap(), &settings).unwrap();
-    let r = &list(&report, "rows").unwrap()[0];
+    let r = &array(&report, "rows").unwrap()[0];
     // pair 1: area 2 after, area 3 of the earliest time zero before
     assert_eq!(r.get("n"), Some(&num(1.)));
     assert_eq!(r.get("mean_difference"), Some(&num(-1.)));
-    let pairs = list(r, "pairs").unwrap();
+    let pairs = array(r, "pairs").unwrap();
     assert_eq!(tag(&pairs[1], "exclusion"), "missing_member");
-    let out: Vec<_> = list(&report, "excluded_files")
+    let out: Vec<_> = array(&report, "excluded_files")
         .unwrap()
         .iter()
         .filter_map(Value::str)

@@ -1,9 +1,12 @@
 //! The spectrum of sparse product-ion scans of a 3200 QTRAP `.wiff` (`tools/wiff_prodotto_rado.py --spaced` and `--single`: no two neighbouring bins,
 //! one bin a scan): the app, the routes the CLI opens on the same `.mzidx` and the engine `.wasm` (`tests/rotte_wasm_node.js`, `MZLAB_WASM_PKG`, run
 //! by `tests/test_parita_rotte_app.py`) give the same text, and it is a profile line (the index alone answers). Skipped without python3.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_core::idxread::Index;
 use mzlab_core::routes::{Query, Routes};
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -30,13 +33,6 @@ fn pair(dir: &Path, flag: &str) -> Option<PathBuf> {
         "singolo"
     };
     ok.then(|| dir.join(format!("{name}.wiff")))
-}
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
 }
 
 /// The pair put and indexed in the app (sample 0, as the page sends a native sample), open in slot 0; returns its name and its `.mzidx`.

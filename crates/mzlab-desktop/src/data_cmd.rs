@@ -1,6 +1,7 @@
 //! Commands of the folder of the data the user pointed at (`cartella-puntata-desktop.js`): choose it, name it, list it, open one row, forget it. The page only sees names and
 //! paths relative to the folder; `folder.rs` lists and resolves them.
 
+use mzlab_desktop::session_last::last_name;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -18,13 +19,6 @@ fn data_root(app: &AppHandle) -> Option<PathBuf> {
     p.is_dir().then_some(p)
 }
 
-fn folder_name(p: &Path) -> String {
-    p.file_name().map_or_else(
-        || p.to_string_lossy().into_owned(),
-        |n| n.to_string_lossy().into_owned(),
-    )
-}
-
 /// System dialog to point at the folder of the data; its name, None if the user cancels. The path stays in this side: the page only sees the name.
 #[tauri::command]
 pub(crate) async fn data_choose_dir(app: AppHandle) -> Result<Option<String>, String> {
@@ -35,7 +29,7 @@ pub(crate) async fn data_choose_dir(app: AppHandle) -> Result<Option<String>, St
     let Some(path) = picked.and_then(|f| f.into_path().ok()) else {
         return Ok(None);
     };
-    let name = folder_name(&path);
+    let name = last_name(&path);
     save_config(&app, |c| c.data = Some(path.to_string_lossy().into_owned()))?;
     Ok(Some(name))
 }
@@ -43,7 +37,7 @@ pub(crate) async fn data_choose_dir(app: AppHandle) -> Result<Option<String>, St
 /// Name of the remembered folder (None if there is none or it is gone).
 #[tauri::command]
 pub(crate) fn data_get_dir(app: AppHandle) -> Option<String> {
-    data_root(&app).map(|p| folder_name(&p))
+    data_root(&app).map(|p| last_name(&p))
 }
 
 /// The compatible files of the remembered folder (`folder.rs`).

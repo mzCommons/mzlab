@@ -1,8 +1,7 @@
 //! `mzlab-cli ion mz TEXT [--adduct A] [--out PATH]`: the JSON of `api/formula` (`mzlab_core::elements::formula_mz`), byte for byte what the dialog «Extract ions»
 //! of the page and the app shows: a formula or an m/z, an adduct and a signed shift of the m/z (`288.2+16`, `C9H8O4-18`).
 
-use std::path::PathBuf;
-
+use crate::argv::split;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli ion mz: the m/z of an ion text, with an optional signed shift, as JSON.
@@ -19,35 +18,15 @@ The answer is {\"formula\", \"neutral\", \"adducts\", \"adduct\", \"mz\", \"mz5\
 The m/z is a candidate to extract, never an identification.";
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out, mut adduct) = (Vec::new(), None, String::new());
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            "--adduct" => match it.next() {
-                Some(v) => adduct = v,
-                None => return Outcome::fail("--adduct needs a value"),
-            },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
-        }
-    }
-    let [text] = pos.as_slice() else {
+    let a = match split(args, HELP, &[("--adduct", "a value")]) {
+        Ok(a) => a,
+        Err(o) => return o,
+    };
+    let [text] = a.pos.as_slice() else {
         return Outcome::fail("ion mz needs one text");
     };
-    match mzlab_core::elements::formula_mz_ext(
-        text,
-        if adduct.is_empty() {
-            None
-        } else {
-            Some(&adduct)
-        },
-    ) {
-        Ok(j) => crate::emit(format!("{j}\n"), &out),
+    match mzlab_core::elements::formula_mz_ext(text, a.last("--adduct").filter(|a| !a.is_empty())) {
+        Ok(j) => crate::emit(format!("{j}\n"), &a.out),
         Err(e) => Outcome::fail_error(&e),
     }
 }

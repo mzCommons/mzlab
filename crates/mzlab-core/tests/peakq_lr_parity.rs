@@ -1,15 +1,11 @@
 //! `peakq_lr` against the values the page's JS (`autoEdges`, `sgFilter`, `noiseSD` of the former page JS) gave on synthetic traces before it
 //! moved to Rust (tests/golden/picchi_lr.json: 672 edge cases over 6 traces, 7 parameter sets, MRM or not, with and without a reference width).
-use mzlab_core::peakq_lr::{lr_edges, noise_sd, sg_filter, LrParams};
-use serde_json::Value;
+#[path = "shared/nums.rs"]
+mod nums;
 
-fn nums(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
+use mzlab_core::peakq_lr::{lr_edges, noise_sd, sg_filter, LrParams};
+use nums::nums;
+use serde_json::Value;
 
 fn golden() -> Value {
     serde_json::from_str(include_str!("golden/picchi_lr.json")).unwrap()

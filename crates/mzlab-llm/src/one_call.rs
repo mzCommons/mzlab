@@ -3,13 +3,14 @@
 //! answer) and, for tests, the answer of a recording `llmreg/1`. One request per call of `request`; nothing is sent here. Used by the `.wasm` class `OneCall`.
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::json::{Out, Value};
+use mzlab_core::json::Value;
 
 use crate::assist::{roles_for, Prompts, Role};
 use crate::event::Event;
 use crate::fake::{request_sha256, Replay};
 use crate::log::Log;
 use crate::provider::{Provider, Request};
+use crate::text::quoted;
 
 /// The role, its prompt, the log and the recording of the calls a page makes one click at a time.
 pub struct OneCall {
@@ -21,12 +22,6 @@ pub struct OneCall {
     turn: u32,
     replay: Option<Replay>,
     last: Option<Request>,
-}
-
-fn quoted(s: &str) -> String {
-    let mut o = Out::default();
-    o.str(s);
-    o.0
 }
 
 impl OneCall {

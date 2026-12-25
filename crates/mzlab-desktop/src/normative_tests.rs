@@ -26,7 +26,7 @@ impl Site {
             pieces.push(Piece {
                 file: f.clone(),
                 size: b.len() as u64,
-                sha256: hex(b),
+                sha256: sha256_hex(b),
             });
             m.insert(format!("{PIECES}{f}"), b.to_vec());
         }
@@ -34,7 +34,7 @@ impl Site {
             format: FORMAT.into(),
             size: raw.len() as u64,
             size_compressed: z.len() as u64,
-            sha256: hex(raw),
+            sha256: sha256_hex(raw),
             rows: 4,
             pieces,
         };
@@ -150,12 +150,12 @@ fn cas_site() -> Site {
         format: CAS_FORMAT.into(),
         size: raw.len() as u64,
         size_compressed: z.len() as u64,
-        sha256: hex(raw),
+        sha256: sha256_hex(raw),
         rows: 2,
         pieces: vec![Piece {
             file: "000.bin".into(),
             size: z.len() as u64,
-            sha256: hex(&z),
+            sha256: sha256_hex(&z),
         }],
     };
     let mut m = HashMap::new();

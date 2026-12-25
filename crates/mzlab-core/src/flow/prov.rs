@@ -107,14 +107,6 @@ pub struct Activity {
     pub references: Vec<String>,
 }
 
-fn strs(o: &mut Out, a: &[String]) {
-    o.raw("[");
-    for (k, s) in a.iter().enumerate() {
-        o.raw(if k > 0 { "," } else { "" }).str(s);
-    }
-    o.raw("]");
-}
-
 fn object(o: &mut Out, kv: &[(String, Value)]) {
     let mut kv: Vec<&(String, Value)> = kv.iter().collect();
     crate::sortc::slice_by(&mut kv, |a, b| a.0.cmp(&b.0));
@@ -201,9 +193,9 @@ fn activity(o: &mut Out, a: &Activity) {
         states_member(o, a.states);
     }
     o.raw(",\"used\":");
-    strs(o, &a.used);
+    o.strs(&a.used);
     o.raw(",\"generated\":");
-    strs(o, &a.generated);
+    o.strs(&a.generated);
     o.raw(",\"ms\":").num((a.ms * 10.0).round() / 10.0);
     if let Some(h) = a.heap_peak_bytes {
         o.raw(",\"heap_peak_bytes\":").int(h as i64);
@@ -216,7 +208,7 @@ fn activity(o: &mut Out, a: &Activity) {
     }
     if !a.warnings.is_empty() {
         o.raw(",\"warnings\":");
-        strs(o, &a.warnings);
+        o.strs(&a.warnings);
     }
     if let Some(e) = &a.error {
         o.raw(",\"error\":{\"error_key\":")
@@ -235,7 +227,7 @@ fn activity(o: &mut Out, a: &Activity) {
     }
     if !a.references.is_empty() {
         o.raw(",\"references\":");
-        strs(o, &a.references);
+        o.strs(&a.references);
     }
     o.raw("}");
 }

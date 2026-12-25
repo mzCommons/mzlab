@@ -2,11 +2,12 @@
 //! (`mzlab_feat::union::union_text`, the function the `flowtab` `.wasm` calls in the browser). This file only reads and writes the files.
 //! Called by `flow.rs`.
 
-use crate::flow::{all_inputs, io, read_one, Exec, FileRunner};
-use crate::flow_made::Made;
 use mzlab_core::error::Result;
 use mzlab_core::flow::Job;
 use mzlab_core::step::DataType;
+
+use crate::flow::{all_inputs, io, read_one, Exec, FileRunner};
+use crate::flow_made::Made;
 
 /// The steps of this file (and `features.pair`, whose code is `flow_pair.rs`), chained by `flow::all_executors`.
 pub(crate) const EXECUTORS: &[(&str, Exec)] = &[
@@ -34,14 +35,7 @@ fn union_job(r: &FileRunner, job: &Job) -> Result<Made> {
     let has = |port: &str| job.inputs.iter().any(|(n, v)| n == port && !v.is_empty());
     let list = if has("blanks") || has("samples") {
         let (t, s) = (read_one(r, job, "blanks")?, read_one(r, job, "samples")?);
-        let num = |k: &str, d: f64| {
-            job.resolved
-                .params
-                .iter()
-                .find(|(n, _)| n == k)
-                .and_then(|(_, v)| v.f64())
-                .unwrap_or(d)
-        };
+        let num = |k: &str, d: f64| job.param(k).and_then(|v| v.f64()).unwrap_or(d);
         let fold = num("blank_fold", mzlab_feat::contaminant::DEFAULT_FOLD);
         mzlab_feat::contaminant::flag_list(&u.csv, &t.1, &s.1, fold, num("blank_tol", 0.0))?
     } else {

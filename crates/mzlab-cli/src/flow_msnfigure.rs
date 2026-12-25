@@ -5,7 +5,6 @@
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job};
-use mzlab_core::json::Value;
 use mzlab_core::step::{DataType, Param, Port, RunsIn, Step};
 
 use crate::flow::{read_one, Exec, FileRunner};
@@ -42,19 +41,11 @@ pub fn figure_step() -> Step {
     }
 }
 
-fn param<'a>(job: &'a Job, name: &str) -> Option<&'a str> {
-    job.resolved
-        .params
-        .iter()
-        .find(|(k, _)| k == name)
-        .and_then(|(_, v): &(String, Value)| v.str())
-}
-
 fn figure_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let graph = read_one(r, job, "graph")?.1;
     let (format, view) = (
-        param(job, "format").unwrap_or("svg"),
-        param(job, "view").unwrap_or("tree"),
+        job.param("format").and_then(|v| v.str()).unwrap_or("svg"),
+        job.param("view").and_then(|v| v.str()).unwrap_or("tree"),
     );
     // png is rasterized here (resvg, feature `png`); svg and html are the text the `.wasm` `msngrafo` writes too
     let bytes = if format == "png" {

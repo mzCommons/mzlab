@@ -1,11 +1,14 @@
 //! A `.mzML.gz` in the app and on the site. The app reads it through the readers of the registry (`open/mzml_gz.rs`: inflated into memory); the site inflates it piece by
 //! piece into OPFS with `mzlab_core::gunzip` (the `Gunzip` of the engine `.wasm`, fed by `rust-carica.js` `putGz`) and opens the mzML it wrote as a plain upload. The mzML of the
 //! site must be the original byte for byte, and its TIC, BPC, XIC, spectra and scans the app's answers for the `.gz`, exactly. Synthetic run, two gzip members.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::{Header, MzmlWriter};
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::io::Write;
@@ -54,13 +57,6 @@ fn two_members(b: &[u8]) -> Vec<u8> {
         out.extend(e.finish().unwrap());
     }
     out
-}
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
 }
 
 /// The answers of a file: a plain mzML as a picked file (what the site's upload of the inflated mzML is), or, with `native`, a dataset of the registry of readers.

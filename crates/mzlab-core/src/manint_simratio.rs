@@ -3,7 +3,8 @@
 //! of the transitions (`ion_judge.rs`).
 
 use super::{compound::unsaid, Channel, Row, Sample};
-use crate::ion_judge::{median, Judged, APEX_TOL};
+use crate::ion_judge::{Judged, APEX_TOL};
+use crate::signal::median_opt as median;
 use std::collections::BTreeMap;
 
 /// One window of a named SIM ion: its row, the ion (Q1 at 0.01) with its polarity and whether its name says that it is the quantifier.

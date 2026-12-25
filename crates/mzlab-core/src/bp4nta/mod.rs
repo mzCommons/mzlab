@@ -7,6 +7,7 @@ mod fields;
 mod pfas_level;
 mod table;
 
+use crate::csv_out::csv_text;
 use crate::error::{Error, Result};
 use crate::json::{parse, Value};
 use crate::jsonb::{int, text, write, Obj};
@@ -162,24 +163,15 @@ pub fn sheet_text(i: &Inputs) -> Result<String> {
     Ok(write(&doc))
 }
 
-fn cell(s: &str) -> String {
-    let s = &*crate::csv_safe::text_cell(s);
-    if s.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
-}
-
 /// The sheet as CSV, one row per field (`section,category,subcategory,id,status,value,note`), then, with a `pfas/1`, one row per feature
 /// (`feature,id,mz,rt,formula,pfas_level,schymanski,reasons`).
 pub fn sheet_csv(i: &Inputs) -> Result<String> {
     let v = parse(sheet_text(i)?.as_bytes())?;
     let g = |r: &Value, k: &str| -> String {
         match r.get(k) {
-            Some(Value::Str(s)) => cell(s),
+            Some(Value::Str(s)) => csv_text(s, ','),
             None | Some(Value::Null) => String::new(),
-            Some(o) => cell(&write(o)),
+            Some(o) => csv_text(&write(o), ','),
         }
     };
     let mut out = String::from("section,category,subcategory,id,status,value,note\n");
@@ -211,7 +203,11 @@ pub fn sheet_csv(i: &Inputs) -> Result<String> {
                 .iter()
                 .map(|k| g(r, k))
                 .collect();
-            out += &format!("feature,{},{}\n", c.join(","), cell(&reasons.join("; ")));
+            out += &format!(
+                "feature,{},{}\n",
+                c.join(","),
+                csv_text(&reasons.join("; "), ',')
+            );
         }
     }
     Ok(out)

@@ -2,20 +2,21 @@
 //! index, the binary route, the sweep and the scans read before the index exists; a channel filter still picks its own scans.
 #![allow(clippy::indexing_slicing)]
 
+#[path = "fake_reader/routes.rs"]
+mod routes;
+
 #[path = "fake_reader/mod.rs"]
 mod finto;
 
-use std::io::Cursor;
+use routes::routes;
 
 use finto::{Card, Finto};
-use mzlab_core::idxread::Index;
 use mzlab_core::json::{self, Value};
 use mzlab_core::mzml::Spectrum;
 use mzlab_core::mzmlwrite::SpectrumExtra;
 use mzlab_core::readers::Reader;
 use mzlab_core::readerxic::{piece, Ask, Trace};
 use mzlab_core::routes::{Query, Routes};
-use mzlab_core::{mzidx, upload};
 
 /// How the scans of a run say that they are SIM scans: in the filter text, or only with the mark a reader gives (`MS:1000582` in an mzML).
 const SAID: [bool; 2] = [true, false];
@@ -57,15 +58,6 @@ fn run(named: bool) -> Finto {
         }
     });
     Finto::from_sheets(cards.collect())
-}
-
-fn routes(l: &mut Finto) -> Routes<Vec<u8>> {
-    let p = upload::prepare_reader(l, 0, &[], "x.raw").unwrap();
-    let mut out = Cursor::new(Vec::new());
-    mzidx::build_reader(&p.table, l, 0, &mut out, mzidx::DEFAULT_BUDGET).unwrap();
-    let b = out.into_inner();
-    let size = b.len() as u64;
-    Routes::new(Index::open(b, size).unwrap())
 }
 
 fn ask(r: &mut Routes<Vec<u8>>, path: &str, q: &str) -> (Vec<f64>, Vec<f64>) {

@@ -8,13 +8,6 @@ fn bool_(o: &mut Out, b: bool) {
     o.raw(if b { "true" } else { "false" });
 }
 
-fn opt_str(o: &mut Out, s: Option<&str>) {
-    match s {
-        Some(s) => o.str(s),
-        None => o.raw("null"),
-    };
-}
-
 fn opt_num(o: &mut Out, v: Option<f64>, digits: usize) {
     match v {
         Some(x) => o.num(round(x, digits)),
@@ -41,14 +34,11 @@ fn options(o: &mut Out, op: &Options) {
         .raw(",\"isotopes\":");
     bool_(o, op.isotopi);
     o.raw(",\"activation\":");
-    opt_str(
-        o,
-        op.activation.as_ref().map(|a| a.to_lowercase()).as_deref(),
-    );
+    o.opt_str(op.activation.as_ref().map(|a| a.to_lowercase()).as_deref());
     o.raw(",\"formula\":");
-    opt_str(o, op.formula.as_deref());
+    o.opt_str(op.formula.as_deref());
     o.raw(",\"smiles\":");
-    opt_str(o, op.smiles.as_deref());
+    o.opt_str(op.smiles.as_deref());
     // only when given: a graph without a molfile keeps its bytes
     if let Some(m) = &op.molfile {
         o.raw(",\"molfile\":").str(m);
@@ -241,9 +231,9 @@ fn formula(o: &mut Out, f: &NodeFormula) {
         candidate(o, c);
     }
     o.raw("],\"choice\":");
-    opt_str(o, f.choice.as_deref());
+    o.opt_str(f.choice.as_deref());
     o.raw(",\"source\":");
-    opt_str(o, f.provenance);
+    o.opt_str(f.provenance);
     o.raw("}");
 }
 
@@ -255,7 +245,7 @@ fn edge(o: &mut Out, a: &Edge) {
     o.raw(",\"loss\":{\"da_mass\":")
         .num(round(a.perdita, 5))
         .raw(",\"formula\":");
-    opt_str(o, a.formula.as_ref().map(|f| f.0.as_str()));
+    o.opt_str(a.formula.as_ref().map(|f| f.0.as_str()));
     o.raw(",\"ppm\":");
     match &a.formula {
         Some((_, p)) => o.num(round(*p, 2)),

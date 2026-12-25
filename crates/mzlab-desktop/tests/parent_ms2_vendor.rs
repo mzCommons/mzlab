@@ -3,6 +3,10 @@
 //! `prodotto.wiff` (`tools/wiff_riferimento.py`) and the Agilent `synt.D` (`tools/agilent_sintetico.py`). The site leg is
 //! `tests/test_parent_ms2_vendor_wasm.py` (`.wasm` = CLI). The same members given as files of the disk by number (`fid`: the `.wiff` pair registered as
 //! the file dialog does, the `.D` as the folder dialog does, `State::pick_folder`) give the same bytes. Needs python3: skipped locally without it, fails in CI.
+#[path = "shared/b64.rs"]
+mod b64;
+
+use b64::b64;
 use mzlab_core::readers::{FileSet, Limits, Member};
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
@@ -53,25 +57,6 @@ fn members(p: &Path) -> Vec<(String, PathBuf)> {
         }
     }
     out
-}
-
-fn b64(bytes: &[u8]) -> String {
-    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut s = String::new();
-    for c in bytes.chunks(3) {
-        let n = c
-            .iter()
-            .enumerate()
-            .fold(0u32, |n, (i, b)| n | u32::from(*b) << (16 - 8 * i));
-        for k in 0..4 {
-            s.push(if k <= c.len() {
-                A[(n >> (18 - 6 * k) & 63) as usize] as char
-            } else {
-                '='
-            });
-        }
-    }
-    s
 }
 
 fn want(ds: &Path, sample: Option<u32>, scan: i64, card: Option<&str>) -> String {

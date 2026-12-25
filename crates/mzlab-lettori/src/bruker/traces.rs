@@ -1,7 +1,7 @@
 //! The TIC and BPC of a timsTOF run (docs/agenti/bruker.md): the TIC of a survey scan from `Frames`, of the other spectra from their points;
 //! the BPC from the maxima the reader keeps of the spectra already decoded, decoding only the frames not read yet.
 use super::{bad_index, BrukerReader, UNITS};
-use mzlab_core::error::{Error, Result};
+use mzlab_core::error::Result;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::readers::damages_one;
 
@@ -10,7 +10,7 @@ impl BrukerReader {
         let (tic, kind, index) = match id {
             "TIC" => (true, ChromKind::Tic, 0),
             "BPC" => (false, ChromKind::Bpc, 1),
-            _ => return Err(Error::new("err.channel.unknown").with("id", id)),
+            _ => return self.lc.trace(id, 2),
         };
         // the trace follows the survey scans; a run with none (MRM, PRM) is traced over all
         let ms1 = self.desc.iter().any(|d| d.livello == 1);

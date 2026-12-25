@@ -2,32 +2,11 @@
 //! first UV analysis; the engine keeps the views of the optical matrix and hands over the matrix as bytes (`item_pda_matrix`, `transport::encode_dad`), so the answers are
 //! those of the app and the CLI, which run the same functions. Errors are JSON `{"error_key", "params"}` strings, as in the engine.
 #![forbid(unsafe_code)]
+use mzlab_bridge::error_json;
 use mzlab_core::transport::decode_dad;
 use wasm_bindgen::prelude::*;
 
-/// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
-const BRIDGE: &str = "dad/1";
-
-fn error_json(e: &mzlab_core::Error) -> JsValue {
-    JsValue::from_str(&e.to_json())
-}
-
-#[wasm_bindgen]
-pub fn version() -> String {
-    BRIDGE.to_string()
-}
-
-/// The message of a panic goes to a global of the worker (`__mzlabPanic`) before the abort, as in the engine.
-#[wasm_bindgen(start)]
-pub fn start() {
-    std::panic::set_hook(Box::new(|info| {
-        let _ = js_sys::Reflect::set(
-            &js_sys::global(),
-            &"__mzlabPanic".into(),
-            &info.to_string().into(),
-        );
-    }));
-}
+mzlab_bridge::bridge!("dad/1");
 
 /// `/api/uvpurity` (`dad-purity/1`): the purity of `rt0`..`rt1` over `nm0`..`nm1` (whole range when not finite) in the matrix `dad`, the `--set` parameters as JSON `set`.
 #[wasm_bindgen]

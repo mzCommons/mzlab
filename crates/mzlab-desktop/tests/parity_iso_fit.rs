@@ -1,18 +1,14 @@
 //! `ion fit` in the app (`rpc.rs` op `isofit`), in the CLI and in the site: the app's rpc, `mzlab_core::isofit::fit_text` (what the library `.wasm` exports as
 //! `iso_fit`) and the bytes of `mzlab-cli ion fit` give the same `iso-fit/1` text and the same CSV table (`format` `csv`), and the `.wasm` too when `MZLAB_ISOFIT_WASM_PKG` names its package
 //! (`tests/test_iso_fit_wasm.py`). A request the function refuses has the same error key everywhere. Formulas and points are invented.
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::State;
 use serde_json::json;
 use std::path::Path;
 use std::process::Command;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 /// Formula, adduct, points, extra request members, the same as `--set` values.
 type Case = (

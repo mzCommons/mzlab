@@ -1,17 +1,13 @@
 //! `peak table --columns noise`: what the noise region of a window holds, as the engine says it (the page, the app and the CLI read the same table). The
 //! group adds three cells, leaves every area as it is, and says why an S/N is undefined.
 
-use std::process::{Command, Output};
+#[path = "shared/cli.rs"]
+mod cli;
+
+use cli::cli;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 static N: AtomicUsize = AtomicUsize::new(0);
-
-fn cli(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
-        .args(args)
-        .output()
-        .unwrap()
-}
 
 /// A Gaussian on a wavy base, 0.01 min step, one sample file.
 fn files() -> String {

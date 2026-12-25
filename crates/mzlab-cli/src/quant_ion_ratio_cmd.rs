@@ -5,11 +5,11 @@
 use std::fs::File;
 use std::path::Path;
 
+use mzlab_core::csv_out::csv_cell;
 use mzlab_core::error::Error;
 use mzlab_core::json::{Out, Value};
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::readers::Limits;
-use mzlab_feat::attributio::frame::csv_field;
 use mzlab_feat::legacy::lr::{mrm, plan::FileLr};
 
 use crate::Outcome;
@@ -71,9 +71,9 @@ fn csv(doc: &Value) -> String {
             let n = |x: Option<f64>| x.map_or(String::new(), |x| format!("{x}"));
             s += &format!(
                 "{},{},{},{},{},{},{},{},{}\n",
-                csv_field(name, ','),
+                csv_cell(name, ','),
                 r.get("type").and_then(Value::str).unwrap_or(""),
-                csv_field(q, ','),
+                csv_cell(q, ','),
                 n(ratio),
                 n(reference),
                 n(t),

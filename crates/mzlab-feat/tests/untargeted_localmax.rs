@@ -1,16 +1,12 @@
 //! Local-maximum mass detector: parity with the independent numpy reference (`tools/localmax_reference.py`) and small hand cases.
 
+#[path = "shared/nums.rs"]
+mod nums;
+
 use mzlab_feat::untargeted::localmax::{detect, max_mz_gap, Params};
 use mzlab_feat::untargeted::smooth::Method;
+use nums::nums;
 use serde_json::Value;
-
-fn vec_of(v: &Value) -> Vec<f64> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap())
-        .collect()
-}
 
 #[test]
 fn matches_the_numpy_reference() {
@@ -33,8 +29,8 @@ fn matches_the_numpy_reference() {
             window: c["window"].as_u64().unwrap() as usize,
             ..Params::default()
         };
-        let (mz, y) = detect(&vec_of(&c["mz"]), &vec_of(&c["y"]), &p);
-        let (want_mz, want_y) = (vec_of(&c["peak_mz"]), vec_of(&c["peak_y"]));
+        let (mz, y) = detect(&nums(&c["mz"]), &nums(&c["y"]), &p);
+        let (want_mz, want_y) = (nums(&c["peak_mz"]), nums(&c["peak_y"]));
         assert_eq!(mz.len(), want_mz.len(), "{name}: number of peaks");
         for i in 0..mz.len() {
             assert!(

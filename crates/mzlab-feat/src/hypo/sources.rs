@@ -74,7 +74,8 @@ struct Path {
     alts: Vec<String>,
 }
 
-fn join_dir(a: Dir, b: Dir) -> Dir {
+/// Two directions as one: a free one gives way to the other, two that disagree are free.
+pub(crate) fn join_dir(a: Dir, b: Dir) -> Dir {
     match (a, b) {
         (x, y) if x == y => x,
         (Dir::Free, y) => y,

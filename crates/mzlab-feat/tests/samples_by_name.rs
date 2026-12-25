@@ -1,6 +1,9 @@
 //! A file that takes its role by name against its SHA-256 (a converted copy, or a file that was replaced) is named by every step that reads the roles
 //! (#6748), and the numbers stay the same. Every value is invented.
-use mzlab_core::design::{self, Condition, Design, DesignComparison};
+#[path = "shared/ab_design.rs"]
+mod ab_design;
+
+use ab_design::design_json;
 use mzlab_core::samples::{to_json, Sample};
 use mzlab_feat::flow_drift::drift_text;
 use mzlab_feat::flow_kinetic_class::kinetic_class_text;
@@ -73,22 +76,6 @@ fn table() -> Vec<u8> {
         ..Origin::default()
     };
     write_table(&t, &Recipe::default(), &origin)
-}
-
-fn design_json() -> Vec<u8> {
-    let c = |n: &str| Condition {
-        name: n.into(),
-        replicates: 3,
-        levels: Vec::new(),
-    };
-    design::to_json(&Design {
-        conditions: vec![c("A"), c("B")],
-        reference: Some("A".into()),
-        comparisons: vec![DesignComparison::VsReference],
-        factors: Vec::new(),
-        batches: Vec::new(),
-    })
-    .into_bytes()
 }
 
 /// The text of a step for the samples as they are and with one other SHA-256.

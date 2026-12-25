@@ -9,6 +9,7 @@ use super::listing::{Leading, Listing};
 use super::offsets::Offsets;
 use super::records::{self as rec, Acquisition, Source};
 use super::row::Row;
+use crate::bruker::lc::Lc;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::SrcFile;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
@@ -17,6 +18,8 @@ use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Member, Reader,
     ReaderEntry, Sample, ScanEntry, CONTRATTO, SPECTRUM_DAMAGED, TRUNCATED,
 };
+
+use mzlab_core::wiff::dad::DadData;
 
 const UNITS: &str = "Arbitrary Intensity Units";
 /// The `id` of `ENTRY`.
@@ -84,6 +87,13 @@ fn recalibration(fs: &mut FileSet, limits: &Limits) -> Result<(bool, Option<Name
     Ok((given, ami.filter(|(_, b)| calib::whole(b))))
 }
 
+/// The segments at the offsets `at`.
+fn segments(src: &mut Source, at: &[u64], limits: &Limits) -> Result<Vec<rec::Segment>> {
+    at.iter()
+        .map(|&at| rec::segment(&src.record(at, rec::SEGMENT, limits)?))
+        .collect()
+}
+
 /// The `.d` folder of a member (`\` in a folder picked on Windows).
 fn folder(name: &str) -> &str {
     name.rsplit_once(['/', '\\']).map_or(name, |x| x.0)
@@ -105,6 +115,7 @@ struct BafReader {
     /// `Calibrator.ami` is there and cannot be used: the m/z are those of the acquisition.
     not_recalibrated: bool,
     cause: &'static str,
+    lc: Lc,
     sha1: Option<Option<String>>,
 }
 
@@ -112,6 +123,7 @@ impl BafReader {
     fn open(mut fs: FileSet, limits: &Limits) -> Result<BafReader> {
         let baf = take(&mut fs, "analysis.baf").ok_or_else(|| fs.not_accepted())?;
         let (given, ami) = recalibration(&mut fs, limits)?;
+        let lc = Lc::take(&mut fs, limits);
         let mut src = Source::new(baf.data, baf.dim);
         let first = src.record(0, rec::POINTERS, limits)?;
         let (summary_at, trailer_at) = rec::pointers(&first);
@@ -126,10 +138,7 @@ impl BafReader {
             .record(summary_at, rec::SUMMARY, limits)
             .map(|r| rec::summary(&r))
             .unwrap_or_default();
-        let mut segments = Vec::new();
-        for &at in &offsets.segments {
-            segments.push(rec::segment(&src.record(at, rec::SEGMENT, limits)?)?);
-        }
+        let segments = segments(&mut src, &offsets.segments, limits)?;
         let Listing {
             mut list,
             first,
@@ -189,6 +198,7 @@ impl BafReader {
             missing,
             not_recalibrated,
             cause: if cut { TRUNCATED } else { SPECTRUM_DAMAGED },
+            lc,
             sha1: baf.sha1.map(Some),
         })
     }
@@ -249,6 +259,7 @@ impl BafReader {
                 bytes: n,
             });
         }
+        out.extend(self.lc.file());
         out
     }
 }
@@ -273,8 +284,11 @@ impl Reader for BafReader {
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         let n = self.rows.len();
-        Ok(Losses::of(n + self.missing, n, self.cause)
-            .with_lost_recalibration(self.not_recalibrated))
+        let l = Losses::of(n + self.missing, n, self.cause);
+        // the masses first: a recalibration that is lost changes every m/z
+        Ok(self
+            .lc
+            .told(l.with_lost_recalibration(self.not_recalibrated)))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
@@ -328,16 +342,18 @@ impl Reader for BafReader {
         };
         Ok([("TIC", ChromKind::Tic), ("BPC", ChromKind::Bpc)]
             .map(one)
-            .into())
+            .into_iter()
+            .chain(self.lc.entries())
+            .collect())
     }
 
-    /// TIC and BPC of the survey scans (of every scan in a run with none), from the sums of the file.
+    /// TIC and BPC of the survey scans (of every scan in a run with none), from the sums of the file, or a trace of the LC.
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
         self.one(c)?;
         let (index, kind) = match id {
             "TIC" => (0, ChromKind::Tic),
             "BPC" => (1, ChromKind::Bpc),
-            _ => return Err(Error::new("err.channel.unknown").with("id", id)),
+            _ => return self.lc.trace(id, 2),
         };
         let ms1 = self.index.iter().any(|e| e.livello == 1);
         let rows = || self.index.iter().filter(|e| !ms1 || e.livello == 1);
@@ -358,6 +374,11 @@ impl Reader for BafReader {
             time: rows().map(|e| e.rt).collect(),
             intensity: rows().map(y).collect(),
         })
+    }
+
+    fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
+        self.one(c)?;
+        Ok(self.lc.dad())
     }
 
     fn method(&mut self, c: usize) -> Result<String> {

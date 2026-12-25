@@ -3,7 +3,8 @@
 //! A fixed grammar, offline: a text that matches no form is left to the other readers. Needs scan files (a spectrum, a map).
 
 use super::calc::{tokens, Tok};
-use super::row::{fixed, jn, short};
+use super::jn;
+use super::row::{fixed, short};
 use super::{Answer, Req, Row};
 
 fn is(w: &str, x: &str) -> bool {

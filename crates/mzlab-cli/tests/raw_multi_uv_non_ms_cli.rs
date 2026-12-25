@@ -2,20 +2,15 @@
 //! and 0-MS UV-only Thermo `.raw` files across `file channels`, `file items`, `trace chrom`, and `file convert` (`#4932`).
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 
-use std::path::Path;
-use std::process::{Command, Output};
+#[path = "shared/cli_at.rs"]
+mod cli_at;
+
+use cli_at::cli;
+use std::process::Output;
 
 #[path = "../../mzlab-lettori/tests/common_thermo_multi_uv/mod.rs"]
 mod raw_fixture;
 use raw_fixture::{build_raw, AnalogSpec};
-
-fn cli(args: &[&str], at: &Path) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
-        .args(args)
-        .current_dir(at)
-        .output()
-        .unwrap()
-}
 
 fn json(o: &Output) -> serde_json::Value {
     assert_eq!(

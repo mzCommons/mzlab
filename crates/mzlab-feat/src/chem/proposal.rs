@@ -252,14 +252,6 @@ fn check_molfile(m: &mzlab_mol::Mol) -> Check {
     }
 }
 
-fn strings(o: &mut Out, v: &[String]) {
-    o.raw("[");
-    for (i, s) in v.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(s);
-    }
-    o.raw("]");
-}
-
 /// The sentences of `key` of a proposal, each cleaned and cut at 200 bytes, at most 5; what is cut is listed in `choices`.
 fn sentences(p: &Value, key: &str, n: usize, choices: &mut Vec<String>) -> Vec<String> {
     let all: Vec<&str> = p
@@ -346,11 +338,11 @@ fn proposal(o: &mut Out, p: &Value, n: usize, mz: f64, choices: &mut Vec<String>
         None => o.raw("null"),
     };
     o.raw(",\"warnings\":");
-    strings(o, &c.warnings);
+    o.strs(&c.warnings);
     o.raw("},\"pros\":");
-    strings(o, &pros);
+    o.strs(&pros);
     o.raw(",\"cons\":");
-    strings(o, &cons);
+    o.strs(&cons);
     o.raw(",\"state\":\"proposed\"}");
 }
 
@@ -409,7 +401,7 @@ pub fn proposals_json(request: &str) -> Result<String> {
         .int(id as i64);
     o.raw(",\"mz\":").num(mz).raw(",\"card_sha256\":").str(sha);
     o.raw(",\"proposals\":[").raw(&body.0).raw("],\"choices\":");
-    strings(&mut o, &choices);
+    o.strs(&choices);
     o.raw("}");
     Ok(o.0)
 }
