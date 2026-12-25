@@ -1,18 +1,4 @@
 {
-  "IDX-READY-BEFORE-HASH": {
-    "branch": "claude/hash-read-ahead",
-    "checkout": "a8c0e1ba3252457c9faef84c0fe07d6c",
-    "created": 1798166889,
-    "expires": 1798181289,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/native-reading.md",
-      "mzlab/web/impronta-worker.js",
-      "tests_e2e/e2e_impronta_file.py"
-    ],
-    "seen": 1798166889
-  },
   "MZML-FIRST-SCAN-ZERO": {
     "branch": "claude/mzml-first-scan-zero-179816615624841",
     "checkout": "637bcf6b98594ec5b22263d445976e88",
