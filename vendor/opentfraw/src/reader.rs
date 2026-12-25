@@ -22,6 +22,7 @@ mod guess;
 mod head;
 mod pda;
 mod run_check;
+mod templates;
 mod tune;
 pub use device_log::{DeviceLog, DeviceLogs};
 pub use head::ScanHead;
@@ -402,6 +403,10 @@ pub struct RawFileReader {
     pub declared_scans: u32,
     /// Number of scan events declared before a partial or skipped ScanEvents table.
     pub declared_events: u32,
+    /// The scan events are those of the method, one per kind of scan: the file writes none per scan (TSQ from the Quantum XLS on, ISQ, DSQ, ITQ).
+    pub method_events: bool,
+    /// One of these events measures a transition: they say it, not the transition table (`srm_run`).
+    method_srm: bool,
     /// Data stream base address (for computing absolute scan offsets).
     pub data_addr: u64,
     /// True if scan data uses flat-peak format (TSQ/SRM) instead of PacketHeader.
@@ -558,6 +563,7 @@ impl RawFileReader {
             scan_format,
             scan_events,
             declared_events,
+            method_events,
             end_pos: _,
         } = head;
         let version = header.version;
@@ -825,6 +831,13 @@ impl RawFileReader {
             }
         };
 
+        let method_srm = method_events
+            && (0..scan_events.len()).any(|k| {
+                scan_events.get(k).is_some_and(|e| {
+                    e.preamble.scan_type() == Some(crate::ScanType::Srm)
+                        && e.reactions.iter().any(|r| r.precursor_mz > 0.0)
+                })
+            });
         let mut reader = Self {
             header,
             seq_row,
@@ -847,6 +860,8 @@ impl RawFileReader {
             num_scans,
             declared_scans,
             declared_events,
+            method_events,
+            method_srm,
             data_addr,
             flat_peaks,
             scan_format,
@@ -1313,7 +1328,7 @@ impl RawFileReader {
         ScanDataPacket::read_skip_profile(&mut r)
     }
 
-    /// The peaks of a scan of the first LCQ layout (format version 50, [`crate::scan_legacy`]): centroids only.
+    /// The peaks of a scan of the LCQ layout ([`crate::scan_legacy`]): centroids only.
     pub fn read_scan_fixed_point<R: Read + Seek>(
         &self,
         source: &mut R,
@@ -1325,6 +1340,7 @@ impl RawFileReader {
             self.data_addr,
             entry.offset,
             entry.data_size,
+            entry.packet_type,
         )
     }
 
@@ -1578,7 +1594,9 @@ impl RawFileReader {
     /// does an older one that says it scans: its method text holds one full scan, or its instrument is a single quadrupole. An older TSQ run without
     /// a readable transition table stays SRM.
     pub fn srm_run(&self) -> bool {
-        if self.version >= 66 {
+        if self.method_events {
+            self.method_srm
+        } else if self.version >= 66 {
             !self.srm_q1_by_event.is_empty()
         } else {
             self.method_scan.is_none()
@@ -1648,14 +1666,27 @@ impl RawFileReader {
         .0;
         let supplemental = params.and_then(|p| p.supplemental_activation_energy());
         let mz_decimals = self.device_family.filter_decimals();
-        Some(crate::scan_filter::build_filter_with(
+        // the index row of such a run ends at the last peak: the range asked for is in the event
+        let mut asked = None;
+        if let ([w], true) = (&event.fraction_collectors[..], self.method_events) {
+            let mut e = entry.clone();
+            (e.low_mz, e.high_mz) = (w.low_mz, w.high_mz);
+            asked = Some(e);
+        }
+        let text = crate::scan_filter::build_filter_with(
             event,
-            entry,
+            asked.as_ref().unwrap_or(entry),
             precursor,
             energy,
             supplemental,
             mz_decimals,
-        ))
+        );
+        Some(match event.preamble.method_place() {
+            Some((segment, number)) if self.method_events => {
+                format!("{{{segment},{number}}} {text}")
+            }
+            _ => text,
+        })
     }
 
     /// Return all scan retention times (minutes) in scan order (1-based scan numbers).

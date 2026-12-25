@@ -23,6 +23,8 @@ pub struct ScanHead {
     pub(super) scan_format: crate::scan_format::ScanDataFormat,
     pub(super) scan_events: ScanEventTable,
     pub(super) declared_events: u32,
+    /// The events are the ones of the method (`templates`), not written scan by scan.
+    pub(super) method_events: bool,
     /// Where the reading stopped: [`RawFileReader::from_head`] goes on from there, as `open` does.
     pub(super) end_pos: u64,
 }
@@ -268,6 +270,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             scan_format: crate::scan_format::ScanDataFormat::PacketHeader,
             scan_events: ScanEventTable::with_capacity(0),
             declared_events: 0,
+            method_events: false,
             end_pos: run_header_end,
         });
     }
@@ -458,7 +461,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             0
         }
     };
-    let declared_events = n_events;
+    let mut declared_events = n_events;
     // For v66, compute per-event body sizes from the stream's address range.
     // The scan event stream spans [scan_trailer_addr+4 .. scan_params_addr).
     // Each event = preamble (136 bytes) + body.
@@ -516,9 +519,22 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         }
         Err(e) => skipped(&mut warnings, "ScanEvents", r.position(), &e),
     }
+    let judged = |t: &ScanEventTable| t.implausible(robust::FIRST_EVENT_LAYOUT, events_version);
+    let mut bad_events = judged(&scan_events);
+    // an ion trap or a quadrupole can write no event per scan, or only blank ones: each scan takes the one of the method its index row names
+    let mut method_events = false;
+    if (n_events == 0 || peak_list) && !lcq && bad_events.len() == scan_events.len() {
+        let end = r.position();
+        if let Some(events) = super::templates::events(r, version, &run_header, &scan_index) {
+            scan_events = events;
+            declared_events = declared_scans;
+            bad_events = Vec::new();
+            method_events = true;
+        }
+        r.seek_to(end)?;
+    }
     // A scan whose own event holds what no instrument writes keeps its row of the index and reads no points: it is counted, never believed (its level,
     // polarity, filter and precursor come from that event).
-    let bad_events = scan_events.implausible(robust::FIRST_EVENT_LAYOUT, events_version);
     if !bad_events.is_empty() {
         let mut bad = vec![false; scan_events.len()];
         for &i in &bad_events {
@@ -568,6 +584,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         scan_format,
         scan_events,
         declared_events,
+        method_events,
         end_pos: r.position(),
     })
 }
