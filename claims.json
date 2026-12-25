@@ -13,26 +13,6 @@
     ],
     "seen": 1798167012
   },
-  "MZML-FIRST-SCAN-ZERO": {
-    "branch": "claude/mzml-first-scan-zero-179816615624841",
-    "checkout": "637bcf6b98594ec5b22263d445976e88",
-    "created": 1798167314,
-    "expires": 1798196114,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzml/events.rs",
-      "crates/mzlab-core/src/scantable/direct.rs",
-      "crates/mzlab-core/src/scantable/rows.rs",
-      "crates/mzlab-core/src/scantable/tests_variants.rs",
-      "crates/mzlab-core/src/specions.rs",
-      "crates/mzlab-core/src/specions_tests.rs",
-      "crates/mzlab-lettori/src/open/cut_end.rs",
-      "docs/agenti/mzml-matrix.md",
-      "tests/test_no_scan_times_parity.py"
-    ],
-    "seen": 1798167314
-  },
   "MZML-WIDE-RULE": {
     "branch": "claude/one-wide-rule",
     "checkout": "cd04ecf8ed20485480fb56dcfdeb3349",
