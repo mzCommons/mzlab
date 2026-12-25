@@ -315,7 +315,8 @@ impl Rows {
                     p = last[sign(s.polarity)].or(last[1]);
                 }
                 parents[i] = p;
-            } else if let Some(pa) = &s.d().path {
+            } else if let Some(pa) = s.d().path.as_ref().filter(|_| s.filter.contains('@')) {
+                // a path of the precursor list has its links there too
                 parents[i] = last_path
                     .get(&(s.level - 1, path_key(&pa[..pa.len() - 1])))
                     .copied();
@@ -517,6 +518,14 @@ impl Rows {
                 None => activation_in_filter(filt),
             };
         }
+        if m.path.is_none() && level > 2 {
+            // an MS2 has its path in its precursor (`Scan::stages`): the table of a long run does not repeat it
+            let apart = sh
+                .terms
+                .user(crate::wiff::modes::PARENT_PARAM)
+                .and_then(float);
+            m.path = stages::listed(&m.precs, apart, level, &self.level_of);
+        }
         if let Some(r) = parent_ref(&m.precs, immediate_ref, level) {
             self.refs.push((self.rows.len(), r));
         }
@@ -551,7 +560,10 @@ impl Rows {
 
 #[path = "direct.rs"]
 mod direct;
+mod stages;
 pub(super) use direct::table_filter;
 mod surveys;
+#[cfg(test)]
+mod tests_stages;
 #[cfg(test)]
 mod tests_surveys;

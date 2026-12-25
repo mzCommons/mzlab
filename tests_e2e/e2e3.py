@@ -1,4 +1,4 @@
-import sys, json, re; import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, re; import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 def pt(pg, idx, x=None, y=None):
     """page coords of canvas point in panel idx at data x (and fractional y 0..1 of plot height)."""
@@ -48,7 +48,6 @@ try:
         pg.screenshot(path=SH + "12_xic.png")
         def add_ion():
             xi = pg.evaluate("E.panels.findIndex(p=>p.type==='xic')")
-            el = pg.locator(".pnl.xic").first
             pg.evaluate("openXic(E.panels.find(p=>p.type==='xic'))"); pg.fill("#xic-mz", "200"); pg.click("#xic-go"); ready(pg)
             assert pg.evaluate(f"E.panels[{xi}].traces.length") == 2
         step("add second ion", add_ion)
@@ -86,7 +85,7 @@ try:
         step("method popup (full + mrm)", method)
         def nav():
             pg.evaluate("E.browse=true;renderNav();redrawAll()"); wait_for_js(pg, "!document.querySelector('#fnext').disabled")      # the file arrows work with "Selected file only" (with "All overlaid" they are disabled)
-            pg.click("#fnext"); ready(pg); c1 = pg.evaluate("E.cur"); pg.click("#fnext"); ready(pg)
+            pg.click("#fnext"); ready(pg); pg.click("#fnext"); ready(pg)
             pg.keyboard.press("ArrowLeft"); ready(pg); frames(pg, 2)
             assert pg.evaluate("E.panels.some(p=>p.type==='xic'&&p.traces.length>=1)")
         step("file arrows keep XIC", nav)

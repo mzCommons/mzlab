@@ -79,10 +79,25 @@ fn counts_above_sixteen_bits_are_read() {
     }
 }
 
+/// The counts of a single quadrupole at the top of a strong peak: the last peak of scan 2 is 4^6 times higher, a power of 9.
+#[test]
+fn the_strongest_scan_is_read() {
+    let mut f = folder(5);
+    let last = 2 * 24 + 18;
+    assert_eq!(f[1].1[last + 2] & 0x0F, 3);
+    f[1].1[last + 2] += 6;
+    let strong = 1_280_000.0 * 4096.0;
+    let tic: f32 = 42.0 + 32_000.0 + 80_008.0 + strong;
+    f[2].1[2 * 22 + 8..2 * 22 + 12].copy_from_slice(&tic.to_le_bytes());
+    let (scans, lost) = read(f);
+    assert_eq!((scans.len(), lost.lost()), (5, 0));
+    assert_eq!(scans[2][3].1, strong);
+}
+
 #[test]
 fn a_scan_whose_counts_are_not_its_tic_is_left_out() {
-    // the power of the third peak of scan 2 goes from 1 to 0, then to one no count needs
-    for power in [0u8, 9] {
+    // the power of the third peak of scan 2 goes from 1 to 0, then to larger ones and to one no count needs
+    for power in [0u8, 9, 13, 14] {
         let mut f = folder(5);
         f[1].1[2 * 24 + 14] = 8 << 4 | power;
         let (scans, lost) = read(f);

@@ -404,7 +404,7 @@ function whiteCanvas(/** @type {HTMLCanvasElement} */ cv, /** @type {{ height: n
 function specCaption(p) {
   const d = p._a?.data || [], out = [I18N.t("export.desc.spec", { ms: "MS" + (p.level || 1) })];
   if (p.level > 1 && p.prec != null && p.prec !== "") out.push(I18N.t("dda.kid.prec", { prec: p.prec }));
-  if (p.r0 != null && p.r1 != null) out.push(I18N.t("hov.rt", { v: p.r1 - p.r0 > 1.6 * scanStep() ? `${p.r0.toFixed(2)}–${p.r1.toFixed(2)}` : ((p.r0 + p.r1) / 2).toFixed(2) }));
+  if (p.r0 != null && p.r1 != null) out.push(I18N.t("hov.rt", { v: p.r1 - p.r0 > 1.6 * scanStep(p.k) ? `${p.r0.toFixed(2)}–${p.r1.toFixed(2)}` : ((p.r0 + p.r1) / 2).toFixed(2) }));
   return d.length > 1 ? out : [...out, p.leg.textContent.trim()];          // the scan number belongs to one file
 }
 /** One line that says what the plot shows: files, kind of plot, range, corrections. @param {Pannello} p */
@@ -447,7 +447,7 @@ function ms2Near(/** @type {Pannello} */ p, /** @type {number} */ x, /** @type {
   }
   if (!best) return null;
   const xs = best.s.x, i = best.i, gaps = [xs[i] - xs[i - 1], xs[i + 1] - xs[i]].filter(v => v > 0);
-  return { ...best, g: (gaps.length ? minOf(gaps) : scanStep()) * 0.9 };
+  return { ...best, g: (gaps.length ? minOf(gaps) : scanStep(best.s.k)) * 0.9 };
 }
 // One step along the scans of the active chromatogram (d = +-1, or +-5 with Maiusc). The cursor line moves by itself (no redraw of the whole chromatogram
 // unless the view or the selection changes) and the linked spectra are asked to redraw once per frame. Returns false at the first/last scan.
@@ -472,7 +472,7 @@ function stepScan(/** @type {Pannello} */ p, /** @type {number} */ d, /** @type 
     }
     if (i === i0) { stepMsg(p, I18N.t(sg > 0 ? "ctl.lastScan" : "ctl.firstScan")); return false; }
     rt = s.x[i]; k = s.k; tot = s.x.length;
-    const dt = Math.abs(s.x[Math.min(i + 1, s.x.length - 1)] - s.x[Math.max(i - 1, 0)]) / 2 || scanStep();
+    const dt = Math.abs(s.x[Math.min(i + 1, s.x.length - 1)] - s.x[Math.max(i - 1, 0)]) / 2 || scanStep(k);
     lo = rt - dt / 2; hi = rt + dt / 2;
   }
   const a = p._a; let full = false;
@@ -505,7 +505,7 @@ function placeLeg(/** @type {Pannello} */ p) {
 }
 function rtLabel(/** @type {Pannello} */ p) {
   const rl = p.el.querySelector(".rtl");
-  if (rl) { if (p.r0 == null || p.k != null && E.files[p.k]?.no_times) rl.textContent = ""; else { const m = (p.r0 + p.r1) / 2, wide = p.r1 - p.r0 > 1.6 * scanStep(); const rt = wide ? `${p.r0.toFixed(2)}-${p.r1.toFixed(2)} min` : `${m.toFixed(2)} min`; rl.textContent = p.src != null && !p.link && p.type === "spec" ? I18N.t("panel.rt.held", { rt }) : rt; } }
+  if (rl) { if (p.r0 == null || p.k != null && E.files[p.k]?.no_times) rl.textContent = ""; else { const m = (p.r0 + p.r1) / 2, wide = p.r1 - p.r0 > 1.6 * scanStep(p.k); const rt = wide ? `${p.r0.toFixed(2)}-${p.r1.toFixed(2)} min` : `${m.toFixed(2)} min`; rl.textContent = p.src != null && !p.link && p.type === "spec" ? I18N.t("panel.rt.held", { rt }) : rt; } }
 }
 // "zoom bar" in the top margin: where the visible window sits in the whole axis (its range in words in an overlay with role=img); "Whole view" button
 /** the overlay of the zoom bar: carries the visible range for hover and assistive tech @param {Pannello} p @returns {HTMLElement} */
@@ -659,7 +659,7 @@ function dlMenu(/** @type {Pannello} */ p, /** @type {MouseEvent} */ e) {
           if (dark) { EXPORTING = true; paintFiles(); await draw(p); }          // not p._exp: the vector layer declines it
           if ("openChromFigure" in M) return M.openChromFigure(p, p._a, saveBlob);
           if (p.type !== "spec" || !p._a?.data?.length) return info(I18N.t("panel.dl.nodata"));
-          M.openSpectrumFigure(p, saveBlob, scanStep());
+          M.openSpectrumFigure(p, saveBlob, scanStep(p.k));
         } catch (error) { info(error instanceof Error ? error.message : I18N.t("figure.error")); }
         finally { if (dark) { EXPORTING = false; paintFiles(); draw(p); } }
       }

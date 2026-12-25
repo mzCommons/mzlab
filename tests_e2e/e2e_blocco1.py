@@ -58,7 +58,7 @@ try:
             assert pg.evaluate("E.panels.filter(p=>p.type==='xic').pop().traces.length") == 2
         step("1.4: 'Overlay on XIC of m/z … (panel n)' adds a trace", overlay)
         def live():
-            c = pg.evaluate(f"(()=>{{const p={CH},q=p.cv.getBoundingClientRect();p.el.scrollIntoView({{block:'center'}});return q}})()")
+            pg.evaluate(f"(()=>{{const p={CH},q=p.cv.getBoundingClientRect();p.el.scrollIntoView({{block:'center'}});return q}})()")
             for fr in (0.4, 0.6):
                 b = pg.evaluate(f"(()=>{{const p={CH},q=p.cv.getBoundingClientRect();return [q.left+p._a.X(p._a.full[0]+(p._a.full[1]-p._a.full[0])*{fr}),q.top+q.height*0.4]}})()")
                 pg.mouse.dblclick(b[0], b[1]); frames(pg, 2)

@@ -1,7 +1,7 @@
 """Panel «MS2 engine» of the administrator mode (TP_Mine/js/54_attributio_ms2.js, the .wasm `attributio_ms2`): the library run answers with a table, the co-isolated features and the fragment
 attribution answer, the controls are at least 24 x 24 px, axe finds nothing serious and MZLAB_LR_MISS stays empty. Builds the site and the .wasm (SKIP without cargo and wasm-bindgen);
 MZLAB_PIPE_SITE=<built site with static/wasm-feat> reuses a site. Run from the repo root: python3 tests_e2e/e2e_attributio_ms2.py"""
-import csv, io, json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request, zipfile
+import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent

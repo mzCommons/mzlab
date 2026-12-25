@@ -24,7 +24,7 @@ export function about() {
     `<a class="ir" href="${href}"${tip ? ` title="${C.esc(tip)}"` : ""} ${icon === "mail" ? "" : 'target="_blank" rel="noopener"'} ${icon === "book" ? "data-docs" : ""}>${ico(icon)}<span>${label}</span>${ico("go")}</a>`;
   const build = I18N.t("help.header.build", { version: window.MZLAB_VERSION || "?", date: window.MZLAB_DATE || "?" });
   const commit = I18N.t("help.header.build.tip", { commit: (window.MZLAB_COMMIT || "dev").slice(0, 7) });
-  const tour = I18N.t(typeof E !== "undefined" && E.files?.length ? "tour.settings.redo" : "tour.settings.example");
+  const tour = I18N.t(window.TOURSTORY?.at ? "tour.story.resume" : typeof E !== "undefined" && E.files?.length ? "tour.settings.redo" : "tour.settings.example");
   return `<div class="identity">
     <span class="hp-logo"><img class="logo" src="static/logo-64.png" width="43" height="43" alt="${name}" title="${name}" tabindex="0" role="button"></span>
     <div><strong>${name}</strong><div class="hp-motto">${I18N.t("help.header.motto")}</div><small title="${commit}">${build}</small></div></div>
@@ -84,6 +84,7 @@ export function bind(pop, close) {
     if (window.TOUR && typeof S !== "undefined" && S.view === "draw") { TOUR.disegno(); return; }
     const go = () => {
       if (!window.TOUR) return;
+      if (window.TOURSTORY?.at) { TOUR.story(); return; }
       if (hrTour) TOUR.hr();
       else if (files.length) TOUR.inizia(1, 0);
       else TOUR.caricaEsempio();

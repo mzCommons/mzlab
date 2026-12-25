@@ -59,7 +59,7 @@ def clip_mz(sp, mz0, mz1):
     if mz is None:
         return sp
     keep = [i for i, v in enumerate(mz[1]) if mz0 <= v <= mz1]
-    out, last = [], 0
+    out = []
     ints = None
     for m, (kind, vals, f64) in arrays:
         new = [vals[i] for i in keep]

@@ -6,6 +6,10 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Added
+- **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.
+- **Both polarities in Flow**: when a series has accurate-mass files in positive and in negative, the two tables are paired by neutral mass and retention time. A signal says that the other polarity shows it too, and the pairs are a CSV in Export (`flow batch` writes them in `pairs/`).
+
 ## [1.3.0] - 2026-12-25
 
 ### Added

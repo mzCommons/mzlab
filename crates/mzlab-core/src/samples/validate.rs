@@ -74,7 +74,8 @@ fn series_checks(out: &mut Vec<Warning>, cs: &[Sample], series: &str) {
             push(out, "noDark", "info", None, series);
         }
     }
-    let same = |a: &Sample, b: &Sample| a.time_min == b.time_min && a.conc == b.conc;
+    let level = |s: &Sample| (s.time_min, s.conc, s.conc_unit().map(String::from));
+    let same = |a: &Sample, b: &Sample| level(a) == level(b);
     if treated
         .iter()
         .enumerate()

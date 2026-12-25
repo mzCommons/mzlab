@@ -9,7 +9,9 @@ use mzlab_core::json::Out;
 use mzlab_core::routes::Query;
 
 use crate::extract::{self, jstr, Parsed};
-use crate::raw_cmd::{choice, error_entry, missing, prov_file, provenance, whole_run};
+use crate::raw_cmd::{
+    choice, error_entry, missing, partial_warnings, prov_file, provenance, whole_run,
+};
 use crate::raw_plan::plan_of;
 use crate::raw_xic_ask::enc;
 use crate::raw_xic_cmd::entry_json;
@@ -81,12 +83,14 @@ struct Answer {
     entry: String,
     row: String,
     prov: String,
+    warnings: Vec<String>,
     choices: Vec<String>,
     note: String,
 }
 
 fn one(f: &Path, sample: Option<u32>, a: &MdfAsk) -> Result<Answer> {
     extract::with_tmp("raw", |tmp| {
+        let seen = crate::partial_read::count();
         let mut s = extract::open_sample(f, sample, tmp)?;
         s.routes.pol = a.pol;
         let text = s
@@ -128,6 +132,8 @@ fn one(f: &Path, sample: Option<u32>, a: &MdfAsk) -> Result<Answer> {
                 "the first sample of the file (--sample picks another)",
             ));
         }
+        let mut warnings = Vec::new();
+        partial_warnings(seen, &s.name, s.sample, &mut warnings);
         Ok(Answer {
             entry,
             row: format!(
@@ -136,6 +142,7 @@ fn one(f: &Path, sample: Option<u32>, a: &MdfAsk) -> Result<Answer> {
                 &text[1..]
             ),
             prov: prov_file(&s.name, &sha, size, s.sample),
+            warnings,
             choices,
             note: s.note,
         })
@@ -148,6 +155,7 @@ struct Run {
     entries: Vec<String>,
     rows: Vec<String>,
     provs: Vec<String>,
+    warnings: Vec<String>,
     choices: Vec<String>,
     notes: String,
     bad: bool,
@@ -158,6 +166,7 @@ fn run_files(p: &Parsed, a: &MdfAsk) -> std::result::Result<Run, Outcome> {
         entries: Vec::new(),
         rows: Vec::new(),
         provs: Vec::new(),
+        warnings: Vec::new(),
         choices: Vec::new(),
         notes: String::new(),
         bad: false,
@@ -169,6 +178,7 @@ fn run_files(p: &Parsed, a: &MdfAsk) -> std::result::Result<Run, Outcome> {
                 r.entries.push(x.entry);
                 r.rows.push(x.row);
                 r.provs.push(x.prov);
+                r.warnings.extend(x.warnings);
                 r.choices.extend(x.choices);
                 r.notes += &x.note;
             }
@@ -221,10 +231,11 @@ pub fn mdf_run(args: Vec<String>) -> Outcome {
         Err(o) => return o,
     };
     let text = format!(
-        "{{\"schema\":\"raw-mdf/1\",\"query\":{params},\"files\":[{}],\"summary\":{{\"n_files\":{}}},\"rows\":[{}],\"warnings\":[],{}}}\n",
+        "{{\"schema\":\"raw-mdf/1\",\"query\":{params},\"files\":[{}],\"summary\":{{\"n_files\":{}}},\"rows\":[{}],\"warnings\":[{}],{}}}\n",
         r.entries.join(","),
         a.files.len(),
         r.rows.join(","),
+        r.warnings.join(","),
         provenance(&command, &r.provs, &params, &r.choices)
     );
     let mut o = crate::emit(text, &p.out());

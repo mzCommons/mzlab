@@ -2,7 +2,7 @@
 When the trailer's «selected ion» is an isotope away (monoisotopic m/z guessed 2 Da lower than the isolated peak), the mark still follows the window,
 and the caption names the instrument ion as lying outside it."""
 # covers: mzlab/web/dda-marcatori.js, mzlab/web/dda.js, mzlab/web/spettro.js
-import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
 steps = []

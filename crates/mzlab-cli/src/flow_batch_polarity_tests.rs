@@ -52,6 +52,11 @@ fn alone(file: usize, polarity: i8) -> String {
 
 /// The command on the series that `text` writes.
 fn run(root: &Path, out: &str, text: &dyn Fn(usize) -> String) -> Value {
+    coded(root, out, text, 0)
+}
+
+/// The same, with the exit code it must have.
+fn coded(root: &Path, out: &str, text: &dyn Fn(usize) -> String, code: u8) -> Value {
     let data = root.join(format!("in_{out}"));
     std::fs::create_dir_all(&data).unwrap();
     let mut args = Vec::new();
@@ -63,7 +68,7 @@ fn run(root: &Path, out: &str, text: &dyn Fn(usize) -> String) -> Value {
     let to = root.join(out).display().to_string();
     args.extend(["--tp", FORMULA, "--out", &to].map(String::from));
     let o = super::super::run(args);
-    assert_eq!(o.code, 0);
+    assert_eq!(o.code, code);
     json::parse(&std::fs::read(root.join(out).join("batch.json")).unwrap()).unwrap()
 }
 
@@ -95,7 +100,47 @@ fn files_of_both_polarities_give_the_tables_of_the_files_of_one() {
         let (a, b) = (tables(&d, g), tables(&d, &format!("{out}/g1")));
         assert!(a[0].lines().count() > 3);
         assert_eq!(a, b, "{out}");
+        assert!(doc.get("pairs").is_none() && !d.join(out).join("pairs").exists());
     }
+    // the tables of the two groups, paired as `table pair` does
+    let word = |v: &Value, k: &str| v.get(k).and_then(Value::str).unwrap().to_string();
+    let said = &both.get("pairs").unwrap().arr()[0];
+    let sides = [word(said, "positive"), word(said, "negative")];
+    assert_eq!(sides, ["g1", "g2"]);
+    let read = |p: &str| std::fs::read(d.join("both").join(p)).unwrap();
+    let pairs = json::parse(&read(&word(said, "pair"))).unwrap();
+    let csv = String::from_utf8(read(&word(said, "csv"))).unwrap();
+    assert_eq!(word(&pairs, "csv"), csv);
+    // the parent and its products are in both polarities, the background ion is not
+    let mass = |p: &Value| p.get("neutral_mass").and_then(Value::f64).unwrap();
+    let masses: Vec<f64> = pairs.get("pairs").unwrap().arr().iter().map(mass).collect();
+    for m in [240.0568, 256.0517, 198.0098] {
+        let near = masses.iter().filter(|x| (**x - m).abs() < 0.001).count();
+        assert_eq!(near, 1, "{m} in {masses:?}");
+    }
+    let gap = |side: &str, name: &str| {
+        let t = read(&format!("{side}/run/gap.mzfeat"));
+        (format!("{name}/run/gap.mzfeat"), t)
+    };
+    let (pos, neg) = (gap("g1", "g1"), gap("g2", "g2"));
+    let made = mzlab_feat::pair::pair_text(&[], (&pos.0, &pos.1), (&neg.0, &neg.1)).unwrap();
+    assert_eq!(made.csv, csv);
+}
+
+/// Only the answer of the batch says what went wrong with the pairs: the two groups keep their tables.
+#[test]
+fn pairs_that_cannot_be_written_leave_the_groups_complete() {
+    let d = dir("nopairs");
+    std::fs::create_dir_all(d.join("out")).unwrap();
+    std::fs::write(d.join("out/pairs"), "a file in the place of the folder").unwrap();
+    let doc = coded(&d, "out", &|k| switching(k, usize::MAX), 1);
+    let state = |g: &Value| g.get("state").and_then(Value::str).unwrap().to_string();
+    let states: Vec<String> = groups(&doc).iter().map(state).collect();
+    assert_eq!(states, ["complete", "complete"]);
+    let said = &doc.get("pairs").unwrap().arr()[0];
+    let key = said.get("error_key").and_then(Value::str);
+    assert_eq!(key, Some("err.cli.out"));
+    assert!(matches!(said.get("csv"), Some(Value::Null)));
 }
 
 #[test]

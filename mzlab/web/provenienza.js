@@ -40,7 +40,8 @@ const PROV = (() => {
   /** @param {any} [over] fields to set (or {p: panel}); the page state fills the rest @returns {Record<string, string>} */
   function ctx(over) {
     const { p, ...mine } = over || {}, panel = p || (E.active && E.panels.includes(E.active) ? E.active : null);
-    const names = (E.files || []).filter(/** @param {any} f */ f => !f.gone && f.kind === E.tab).map(/** @param {any} f */ f => f.label || f.file);
+    const drawn = p ? imageFiles(p) : [];      // the table of a panel comes from the files it draws, not from every file of the tab
+    const names = (drawn.length ? drawn : (E.files || []).filter(/** @param {any} f */ f => !f.gone && f.kind === E.tab)).map(/** @param {any} f */ f => f.label || f.file);
     /** @type {Record<string, string>} */
     const o = { file: names.length > 3 ? names.slice(0, 3).join(", ") + ` (+${names.length - 3})` : names.join(", "), ...ofPanel(panel), date: new Date().toISOString().slice(0, 19) + "Z" };
     if (typeof UIP !== "undefined" && UIP.hrPpm != null && E.tab === "hr") o.tolerance = `${UIP.hrPpm} ppm`;

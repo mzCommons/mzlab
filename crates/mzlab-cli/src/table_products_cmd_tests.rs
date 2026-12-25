@@ -97,19 +97,9 @@ fn the_products_are_the_bytes_of_the_engine_with_the_maximum_over_the_half_life(
         core::tp_table_cond_json(&mut Slice(&t), t.len() as u64, &s, "", &s, "").unwrap() + "\n";
     let (code, out, err) = run(&[&p("t.mzfeat"), "--samples", &p("samples.json"), "--json"]);
     assert_eq!((code, out.as_str(), err.as_str()), (0, want.as_str(), ""));
-    // the route of the browser, which has no conditions to show, reads the maximum in each series too
-    let plain = parse(
-        core::tp_table_json(&mut Slice(&t), t.len() as u64, &s, "")
-            .unwrap()
-            .as_bytes(),
-    )
-    .unwrap();
-    let ratio = |v: &Value| {
-        v.get("rows").unwrap().arr()[1]
-            .get("tmax_over_half_life")
-            .cloned()
-    };
-    assert_eq!(ratio(&plain), ratio(&parse(want.as_bytes()).unwrap()));
+    // the route of the browser gives the same text
+    let page = core::tp_table_json(&mut Slice(&t), t.len() as u64, &s, "").unwrap();
+    assert_eq!(page + "\n", want);
     // the times and the series of the names give the same table, and say so
     let (code, same, err) = run(&[&p("t.mzfeat")]);
     assert_eq!((code, same.as_str()), (0, want.as_str()));

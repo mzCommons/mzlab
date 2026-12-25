@@ -34,8 +34,10 @@
       const key = f.reason === "preset_mismatch" && preset === "auto" ? "flow.left.preset.none" : LEFT[f.reason];
       return I18N.t("flow.left.out", { file: f.file, why: key ? I18N.t(key, { other: f.detail || "?" }) : f.reason });
     },
+    /** Two groups that differ only by the polarity take it in their name. @param {any} doc flowbatch/1 */
+    signs(doc) { for (const p of doc.pairs || []) for (const g of doc.groups) if (g.group === p.positive || g.group === p.negative) g.sign = g.group === p.positive ? "positive" : "negative"; },
     /** The name of a group: its preset, after its number if the run has more. @param {any} g @param {any[]} all */
-    group: (g, all) => (all.length > 1 ? I18N.t("flow.group", { n: String(g.group).replace(/^g(?=\d+$)/, "") }) + " " : "") + (g.preset ? say.preset(g.preset) : ""),
+    group: (g, all) => (all.length > 1 ? I18N.t("flow.group", { n: String(g.group).replace(/^g(?=\d+$)/, "") }) + " " : "") + [g.preset && say.preset(g.preset), g.sign && I18N.t("flow.file." + g.sign)].filter(Boolean).join(", "),
     /** The engine says why it chose the preset. The files say the same, except for a DIA file read as MS1. @param {any} g */
     reason: g => /^\S+ at \S+ resolution$|^preset \S+ chosen$/.test(g.reason || "") ? "" : g.reason || "",
   };
@@ -224,7 +226,7 @@
       view.say(id, !mine.length ? I18N.t(absent(id, all)[0]) : n ? count("flow.step.changed.one", "flow.step.changed", n) : I18N.t("flow.step.auto"), some);
     }
     view.say("identify", libraries ? count("flow.step.libraries.one", "flow.step.libraries", libraries) : I18N.t("flow.step.no.library"),
-      [molecule, all.some(s => s.step.startsWith("formula.ms1@")) && I18N.t("flow.formulas.card"), all.some(s => s.step.startsWith("table.background@")) && I18N.t("flow.traits.card.background"), all.some(s => s.step.startsWith("table.halogen@")) && I18N.t("flow.traits.card.halogen"), all.some(s => s.step.startsWith("screen.suspects@")) && I18N.t("flow.suspects.card")].filter(Boolean).join(", "));
+      [molecule, all.some(s => s.step.startsWith("formula.ms1@")) && I18N.t("flow.formulas.card"), all.some(s => s.step.startsWith("table.background@")) && I18N.t("flow.traits.card.background"), all.some(s => s.step.startsWith("table.halogen@")) && I18N.t("flow.traits.card.halogen"), all.some(s => s.step.startsWith("screen.suspects@")) && I18N.t("flow.suspects.card"), all.some(s => s.step.startsWith(U.lists.STEP)) && I18N.t("flow.lists.card")].filter(Boolean).join(", "));
     view.say("export", I18N.t("flow.step.export.now"));
   }
 

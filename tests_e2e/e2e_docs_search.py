@@ -2,7 +2,7 @@
 keyboard use ("/", arrows, Enter, Esc), nothing is fetched outside the docs folder, no script error, axe (WCAG 2.2 AA) clean, time to the first result at 4x CPU slowdown.
 Builds the docs by itself into a temporary folder: no site build needed."""
 # covers: docs/manual/search.js, docs/manual/manual.css, tools/manual_search.py, tools/build_manual.py
-import functools, http.server, sys, os, tempfile, threading, time
+import functools, http.server, sys, os, tempfile, threading
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = Path(__file__).resolve().parent.parent
