@@ -430,23 +430,8 @@ fn dir_peaks(dir: &Path) -> Result<Vec<Loaded>> {
 }
 
 pub(super) fn compare_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
-    let text_of = |k: &str| {
-        job.resolved
-            .params
-            .iter()
-            .find(|(n, _)| n == k)
-            .and_then(|(_, v)| v.str())
-            .unwrap_or("")
-            .to_string()
-    };
-    let num_of = |k: &str, d: f64| {
-        job.resolved
-            .params
-            .iter()
-            .find(|(n, _)| n == k)
-            .and_then(|(_, v)| v.f64())
-            .unwrap_or(d)
-    };
+    let text_of = |k: &str| job.param(k).and_then(|v| v.str()).unwrap_or("").to_string();
+    let num_of = |k: &str, d: f64| job.param(k).and_then(|v| v.f64()).unwrap_or(d);
     let (step, labels_str) = (text_of("step"), text_of("labels"));
     let labels: Vec<&str> = labels_str.split(',').collect();
     let tol = Tol {

@@ -1,5 +1,6 @@
 //! The drawing half of the static figure: the molecule of the root, the arcs and the boxes as SVG elements. Child of `msnfigura`, which gives it the layout.
 
+pub(crate) use mzlab_core::xmltree::markup as esc;
 use std::collections::HashSet;
 
 use crate::sortc::SortC;
@@ -70,13 +71,6 @@ pub(super) fn molecule(molfile: &str) -> Option<String> {
 }
 
 // ---- drawing ----------------------------------------------------------------------------------------------------------
-
-pub(crate) fn esc(t: &str) -> String {
-    t.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-}
 
 pub(super) fn num(v: f64) -> String {
     mzlab_core::specwrite::rounded(v, 2)

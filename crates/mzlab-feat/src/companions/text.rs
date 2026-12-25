@@ -4,7 +4,7 @@
 use super::iso::IsoFound;
 use super::{Edge, Found, Kind, Params};
 use crate::table::Aligned;
-use mzlab_core::json::{round, Out};
+use mzlab_core::json::Out;
 
 /// Weak candidates listed at most, the strongest first; `weak_dropped` counts the others.
 pub const WEAK_CAP: usize = 200;
@@ -14,14 +14,6 @@ pub const PAIR_CAP: usize = 5000;
 const C13: f64 = 0.0108;
 /// M+2/M above which Cl, Br or S is a reading to look at.
 const HEAVY_M2: f64 = 0.25;
-
-fn opt(o: &mut Out, v: f64, nd: usize) {
-    if v.is_finite() {
-        o.num(round(v, nd));
-    } else {
-        o.raw("null");
-    }
-}
 
 fn list(o: &mut Out, key: &str, v: impl Iterator<Item = f64>) {
     o.raw(",\"").raw(key).raw("\":[");
@@ -42,25 +34,25 @@ fn edge(o: &mut Out, t: &Aligned, t_e: &Edge) {
         o.raw(if k > 0 { "," } else { "" }).str(r);
     }
     o.raw("],\"delta_da\":");
-    opt(o, t.mz[e.b] - t.mz[e.a], 3);
+    o.rounded_or_null(t.mz[e.b] - t.mz[e.a], 3);
     o.raw(",\"parent\":");
     match e.parent {
         Some(p) => o.int(i64::from(t.id(p))).raw(",\"rule\":").str(e.rule),
         None => o.raw("null,\"rule\":null"),
     };
     o.raw(",\"r\":");
-    opt(o, e.ev.r, 4);
+    o.rounded_or_null(e.ev.r, 4);
     o.raw(",\"n_files\":").int(e.ev.n as i64);
     o.raw(",\"rt_offset\":");
-    opt(o, e.ev.rt_offset, 4);
+    o.rounded_or_null(e.ev.rt_offset, 4);
     o.raw(",\"apex_shift\":");
-    opt(o, e.ev.apex_shift, 4);
+    o.rounded_or_null(e.ev.apex_shift, 4);
     o.raw(",\"ratio\":{\"median\":");
-    opt(o, e.ev.ratio_med, 4);
+    o.rounded_or_null(e.ev.ratio_med, 4);
     o.raw(",\"lo\":");
-    opt(o, e.ev.ratio_lo, 4);
+    o.rounded_or_null(e.ev.ratio_lo, 4);
     o.raw(",\"hi\":");
-    opt(o, e.ev.ratio_hi, 4);
+    o.rounded_or_null(e.ev.ratio_hi, 4);
     o.raw("},\"carbons\":");
     let c = e.kind == Kind::Isotope && e.relations[0] == "isotope_p1" && e.ev.ratio_lo.is_finite();
     if c {
@@ -199,16 +191,16 @@ fn isotopes(o: &mut Out, t: &Aligned, p: &Params, f: &IsoFound) {
         o.raw(",\"step\":").int(i64::from(e.step));
         o.raw(",\"verdict\":").str(e.verdict.name());
         o.raw(",\"r\":");
-        opt(o, e.ev.r, 4);
+        o.rounded_or_null(e.ev.r, 4);
         o.raw(",\"n_files\":").int(e.ev.n as i64);
         o.raw(",\"rt_offset\":");
-        opt(o, e.ev.rt_offset, 4);
+        o.rounded_or_null(e.ev.rt_offset, 4);
         o.raw(",\"ratio\":{\"median\":");
-        opt(o, e.ev.ratio_med, 4);
+        o.rounded_or_null(e.ev.ratio_med, 4);
         o.raw(",\"lo\":");
-        opt(o, e.ev.ratio_lo, 4);
+        o.rounded_or_null(e.ev.ratio_lo, 4);
         o.raw(",\"hi\":");
-        opt(o, e.ev.ratio_hi, 4);
+        o.rounded_or_null(e.ev.ratio_hi, 4);
         o.raw("}}");
     }
     o.raw("],\"pairs_dropped\":")

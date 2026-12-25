@@ -5,13 +5,14 @@
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
 use crate::libraries::Folder;
-use crate::update::Source;
+pub use crate::normative::Check;
+use crate::normative::{catalog_bytes, piece, NormError};
+use crate::update::{sha256_hex, Source};
 
 const SITE: &str = "static/insilico/";
 pub const FORMAT: &str = "insilico/1";
@@ -20,28 +21,6 @@ pub const DIR: &str = "insilico";
 pub const CATALOG: &str = "catalogo.json";
 /// A piece inflated above this many bytes is refused.
 const MAX_RAW: u64 = 64 << 20;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct InsilicoError {
-    pub key: &'static str,
-    pub detail: String,
-}
-
-impl InsilicoError {
-    fn new(key: &'static str, detail: impl Into<String>) -> Self {
-        InsilicoError {
-            key,
-            detail: detail.into(),
-        }
-    }
-    fn io(e: impl std::fmt::Display) -> Self {
-        InsilicoError::new("normative.dl.err.io", e.to_string())
-    }
-    pub fn to_json(&self) -> String {
-        serde_json::json!({"status": "error", "error_key": self.key, "detail": self.detail})
-            .to_string()
-    }
-}
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 pub struct Piece {
@@ -71,23 +50,8 @@ pub struct Status {
     pub size_compressed: u64,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum Check {
-    None,
-    Current,
-    Update,
-}
-
-fn hex(b: &[u8]) -> String {
-    Sha256::digest(b)
-        .iter()
-        .map(|x| format!("{x:02x}"))
-        .collect()
-}
-
-pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, InsilicoError> {
-    let bad = |d: &str| InsilicoError::new("normative.dl.err.catalog", d);
+pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, NormError> {
+    let bad = |d: &str| NormError::new("normative.dl.err.catalog", d);
     let c: Catalog = serde_json::from_slice(bytes).map_err(|e| bad(&e.to_string()))?;
     let plain =
         |f: &str| f.len() == 7 && f.ends_with(".bin") && f[..3].bytes().all(|b| b.is_ascii_digit());
@@ -106,17 +70,8 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, InsilicoError> {
     Ok(c)
 }
 
-fn fetch_catalog(src: &dyn Source) -> Result<(Catalog, Vec<u8>), InsilicoError> {
-    let b = src.get(&format!("{SITE}catalogo.json")).map_err(|e| {
-        InsilicoError::new(
-            if e.key == "update.error.offline" {
-                "normative.dl.err.offline"
-            } else {
-                "normative.dl.err.http"
-            },
-            e.detail,
-        )
-    })?;
+fn fetch_catalog(src: &dyn Source) -> Result<(Catalog, Vec<u8>), NormError> {
+    let b = catalog_bytes(src, &format!("{SITE}catalogo.json"))?;
     Ok((parse_catalog(&b)?, b))
 }
 
@@ -126,14 +81,14 @@ pub fn dir(folder: &Folder) -> PathBuf {
 }
 
 /// A file of the package written whole: to `name.part` first, then renamed over the old one.
-fn put(folder: &Folder, name: &str, bytes: &[u8]) -> Result<(), InsilicoError> {
+fn put(folder: &Folder, name: &str, bytes: &[u8]) -> Result<(), NormError> {
     let d = dir(folder);
-    std::fs::create_dir_all(&d).map_err(InsilicoError::io)?;
+    std::fs::create_dir_all(&d).map_err(NormError::io)?;
     let part = d.join(format!("{name}.part"));
     std::fs::File::create(&part)
         .and_then(|mut f| f.write_all(bytes))
-        .map_err(InsilicoError::io)?;
-    std::fs::rename(&part, d.join(name)).map_err(InsilicoError::io)
+        .map_err(NormError::io)?;
+    std::fs::rename(&part, d.join(name)).map_err(NormError::io)
 }
 
 /// What is installed, read from the catalogue stored in the folder.
@@ -159,7 +114,7 @@ pub fn status(folder: &Folder) -> Status {
 }
 
 /// «Check for updates»: the catalogue of the site against the installed one; nothing is downloaded.
-pub fn check(folder: &Folder, src: &dyn Source) -> Result<Check, InsilicoError> {
+pub fn check(folder: &Folder, src: &dyn Source) -> Result<Check, NormError> {
     let (live, _) = fetch_catalog(src)?;
     Ok(match installed(folder) {
         None => Check::None,
@@ -169,9 +124,9 @@ pub fn check(folder: &Folder, src: &dyn Source) -> Result<Check, InsilicoError> 
 }
 
 /// A piece as it came, checked: compressed size and SHA-256, then the inflated rows (size and SHA-256).
-fn check_piece(p: &Piece, z: &[u8]) -> Result<(), InsilicoError> {
-    let bad = || InsilicoError::new("normative.dl.err.hash", p.file.clone());
-    if z.len() as u64 != p.size || hex(z) != p.sha256 {
+fn check_piece(p: &Piece, z: &[u8]) -> Result<(), NormError> {
+    let bad = || NormError::new("normative.dl.err.hash", p.file.clone());
+    if z.len() as u64 != p.size || sha256_hex(z) != p.sha256 {
         return Err(bad());
     }
     let mut raw = Vec::new();
@@ -179,7 +134,7 @@ fn check_piece(p: &Piece, z: &[u8]) -> Result<(), InsilicoError> {
         .take(MAX_RAW + 1)
         .read_to_end(&mut raw)
         .map_err(|_| bad())?;
-    if raw.len() as u64 != p.size_raw || hex(&raw) != p.sha256_raw {
+    if raw.len() as u64 != p.size_raw || sha256_hex(&raw) != p.sha256_raw {
         return Err(bad());
     }
     Ok(())
@@ -192,24 +147,11 @@ pub fn install(
     src: &dyn Source,
     cancel: &AtomicBool,
     progress: &mut dyn FnMut(usize, usize),
-) -> Result<Status, InsilicoError> {
+) -> Result<Status, NormError> {
     let (cat, text) = fetch_catalog(src)?;
     let before = installed(folder);
     for (i, p) in cat.pieces.iter().enumerate() {
-        if cancel.load(Ordering::Relaxed) {
-            return Err(InsilicoError::new("normative.dl.err.cancelled", ""));
-        }
-        let mut got = None;
-        for _ in 0..2 {
-            let b = src
-                .get(&format!("{SITE}{}", p.file))
-                .map_err(|e| InsilicoError::new("normative.dl.err.offline", e.detail))?;
-            if check_piece(p, &b).is_ok() {
-                got = Some(b);
-                break;
-            }
-        }
-        let b = got.ok_or_else(|| InsilicoError::new("normative.dl.err.hash", p.file.clone()))?;
+        let b = piece(src, SITE, &p.file, cancel, &|b| check_piece(p, b).is_ok())?;
         put(folder, &p.file, &b)?;
         progress(i + 1, cat.pieces.len());
     }

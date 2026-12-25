@@ -290,7 +290,8 @@ pub fn dad_subtract(a: &DadData, b: &DadData, o: &SubOpts) -> Result<(DadData, S
     Ok((out, rep))
 }
 
-fn num(x: f64) -> String {
+/// `x` with six decimals at most, `null` when it is not finite.
+pub(super) fn num(x: f64) -> String {
     let r = (x * 1e6).round() / 1e6;
     if r.is_finite() {
         format!("{r}")

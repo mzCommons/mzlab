@@ -17,13 +17,7 @@ pub(crate) fn inclusion_text(products: &[u8], adducts: &str, half_window: f64) -
 
 /// The executor: the adducts and the half window come from the parameters, the products from the port `tp`.
 pub(crate) fn inclusion_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
-    let find = |name: &str| {
-        job.resolved
-            .params
-            .iter()
-            .find(|(k, _)| k == name)
-            .map(|(_, v)| v)
-    };
+    let find = |name: &str| job.param(name).map(|v| v);
     let adducts = find("adducts")
         .and_then(|v| v.str())
         .unwrap_or_default()

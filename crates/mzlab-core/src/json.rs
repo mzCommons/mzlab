@@ -2,6 +2,7 @@
 
 #[path = "json_lists.rs"]
 mod lists;
+pub use lists::{number, quoted};
 
 use std::fmt::Write as _;
 

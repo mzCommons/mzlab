@@ -1,18 +1,12 @@
 //! The file-level metadata of `mzpeak_index.json` (`metadata`) as the head of an mzML: cvList, fileDescription, sampleList, softwareList,
 //! scanSettingsList, instrumentConfigurationList, dataProcessingList and the opening of the run.
+pub use mzlab_core::xmltree::markup as esc;
 use std::fmt::Write;
 
 use mzlab_core::json::Value;
 
 use super::names;
 use super::table::{PVal, Param};
-
-pub fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-}
 
 /// A JSON scalar as the text of an attribute (`1`, not `1.0`).
 pub fn scalar(v: &Value) -> String {

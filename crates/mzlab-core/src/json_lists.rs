@@ -28,4 +28,28 @@ impl Out {
             None => self.raw("null"),
         }
     }
+
+    /// `v` rounded to `nd` decimals, `null` when it is not finite.
+    pub fn rounded_or_null(&mut self, v: f64, nd: usize) -> &mut Self {
+        if v.is_finite() {
+            self.num(super::round(v, nd))
+        } else {
+            self.raw("null")
+        }
+    }
+}
+
+/// `s` as a JSON string.
+pub fn quoted(s: &str) -> String {
+    let mut o = Out::default();
+    o.str(s);
+    o.0
+}
+
+/// `v` as a JSON number (null when not finite).
+#[inline(never)]
+pub fn number(v: f64) -> String {
+    let mut o = Out::default();
+    o.num(v);
+    o.0
 }

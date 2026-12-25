@@ -1,6 +1,7 @@
 //! The rows of the scan table, one spectrum header at a time: from the headers of an mzML (`read`) or the headers `mzmlwrite` would write
 //! for the scans of a `Lettore` (`mzidx_lettore`).
 
+use crate::xmltree::markup as esc;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -436,14 +437,6 @@ impl Rows {
         self.from_zero |= self.rows.is_empty() && sh.lacks_time() && !sh.odd();
         self.rows.push(row);
     }
-}
-
-/// `&`, `<`, `>` and `"` as the writer escapes them.
-fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
 }
 
 /// What the precursor elements of an MSn header say of the immediate precursor.

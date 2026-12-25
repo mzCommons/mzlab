@@ -4,9 +4,9 @@
 
 use std::path::PathBuf;
 
-use mzlab_core::error::Error;
 use mzlab_core::json::{parse, Out, Value};
 
+use crate::emit::{over_input, usage};
 use crate::samples_import::say;
 use crate::Outcome;
 
@@ -56,10 +56,6 @@ const PARAMS: [(&str, &str); 9] = [
     ("--origin", "origin"),
     ("--states", "states"),
 ];
-
-fn usage(msg: &str) -> Outcome {
-    Outcome::fail_error(&Error::new("err.cli.usage").with("message", msg))
-}
 
 fn read(path: &str) -> Result<String, Outcome> {
     crate::samples_import::table_text::read_text(path)
@@ -228,14 +224,8 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         params.push((k.trim().to_string(), v.to_string()));
     }
     let out: Option<PathBuf> = p.out();
-    if let Some(o) = out.as_ref().map(|o| o.to_string_lossy().into_owned())
-        && p.pos
-            .iter()
-            .any(|i| crate::samples_import::same_file(i, &o))
-    {
-        return usage(&format!(
-            "--out {o} is also an input: an input is never overwritten"
-        ));
+    if let Some(o) = over_input(&out, p.pos.iter().map(String::as_str)) {
+        return o;
     }
     let blanks = match blank_check(&p, &mut params) {
         Ok(b) => b,

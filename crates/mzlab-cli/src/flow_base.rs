@@ -324,8 +324,7 @@ pub(crate) fn convert_file(instance: &str, root: &str) -> String {
 
 /// A parameter of the job as a number, `default` when the plan does not carry it.
 fn number(job: &Job, name: &str, default: f64) -> f64 {
-    let found = job.resolved.params.iter().find(|(k, _)| k == name);
-    found.and_then(|(_, v)| v.f64()).unwrap_or(default)
+    job.param(name).and_then(|v| v.f64()).unwrap_or(default)
 }
 
 /// `convert.mzml`: one sample of a dataset of the registry (a file, a `.wiff` with its `.wiff.scan`, a `.D`/`.d`/`.raw` folder) written as indexed mzML;
