@@ -29,6 +29,7 @@
   },
   "HR-NEAR-CHANCE": {
     "branch": "claude/near-chance-1798223394",
+    "checkout": "2d6c2dc640d642e6ae6da7191df87f84",
     "created": 1798224055,
     "expires": 1798234855,
     "lease": 10800,
