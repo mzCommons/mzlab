@@ -1,32 +1,4 @@
 {
-  "FOLDER-ONE-MEMBER": {
-    "branch": "claude/one-member-identity",
-    "checkout": "07abffc2dd6d49b7b4ff3ac5ae9b809b",
-    "created": 1798224660,
-    "expires": 1798253460,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_set_tests.rs",
-      "crates/mzlab-core/src/upload/identity.rs",
-      "crates/mzlab-core/src/upload/identity_tests.rs",
-      "docs/agenti/release.md",
-      "mzlab/web/explore.js",
-      "mzlab/web/file-index.js",
-      "mzlab/web/samples-doc.js",
-      "mzlab/web/samples.js",
-      "tests/data/folder_identity/members.json",
-      "tests/data/saved_work/1.2.0.zip",
-      "tests/data/saved_work/files.zip",
-      "tests/test_bump_rehearsal.py",
-      "tests/test_folder_identity.py",
-      "tests/test_sample_file_identity.py",
-      "tests_e2e/e2e_saved_work.py",
-      "tools/saved_work.py",
-      "tools/verifica_needs.py"
-    ],
-    "seen": 1798224660
-  },
   "RAW-SRM-WIDE-Q3": {
     "branch": "claude/raw-srm-wide-q3",
     "checkout": "2a67b3ec809240a09985b35296c4423d",
