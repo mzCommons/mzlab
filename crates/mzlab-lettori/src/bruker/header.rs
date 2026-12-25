@@ -128,6 +128,12 @@ impl BrukerHeader {
             ),
             ("operator", obj(vec![("user", s(&self.user))])),
             (
+                "lc",
+                self.program
+                    .as_ref()
+                    .and_then(|(at, p)| super::hystar::section(at, p)),
+            ),
+            (
                 "fields",
                 Some(V::Arr(self.fields.iter().filter_map(Field::json).collect())),
             ),
@@ -218,6 +224,8 @@ impl BrukerHeader {
 #[derive(Default)]
 pub struct BrukerHeader {
     pub fields: Vec<Field>,
+    /// The LC program and the member it was read from (`hystar.rs`).
+    pub(super) program: Option<(String, super::hystar::Program)>,
     pub model: Option<String>,
     pub series: Option<String>,
     pub maker: Option<String>,
