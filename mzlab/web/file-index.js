@@ -127,7 +127,10 @@ const SAVEDNAMES = (() => {
     const { pairs, refused } = matchSavedSamples(files, session), to = new Map();
     const put = (/** @type {string} */ from, /** @type {string} */ now) => { to.set(from, now); to.set(base(from), base(now)); };
     for (const e of refused) if (e.sha256 && !e.file.includes("?")) { const [n, part] = e.file.split("#"); put(e.file, `${n}?${e.sha256.slice(0, 16)}${part ? "#" + part : ""}`); }
-    for (const [f, e] of pairs) put(e.file, f.file);
+    for (const [f, e] of pairs) {
+      put(e.file, f.file);
+      if (e.oldId && f.sha256 && e.sha256 !== f.sha256) { to.set(e.sha256, f.sha256); delete e.oldId; }      // its integrations name the content too
+    }
     for (const [a, b] of to) if (a === b) to.delete(a);
     return to;
   }
@@ -145,9 +148,12 @@ const SAVEDNAMES = (() => {
     const to = moves(files, session); if (!to.size) return;
     for (const p of [session, ...parts, NB.sampleEx, NB.mappaPunti]) rename(p, to);
   }
-  /** The notebook just read. One without `ui` has only roles, which SAMPLES.restore places and names. @param {any[]} files */
+  /** The notebook just read. One without `ui` has only roles, which SAMPLES.restore places and names. A work of 1.2 has no `fileIds`: its entries are marked `oldId` until their file has
+   * the hash of now (matchSavedSamples), also through the saves of this version. @param {any[]} files */
   function load(files) {
-    const u = NB.ui, session = [...(NB.session || []), ...(u?.away?.session || [])]; if (!u || !session.length) return;
+    const u = NB.ui, session = [...(NB.session || []), ...(u?.away?.session || [])];
+    if (!u?.fileIds) { for (const e of session) if (e?.sha256) e.oldId = 1; if (u) u.fileIds = 1; }
+    if (!u || !session.length) return;
     const live = new Set(session.map(e => e.file)); follow(files, session, [u]);
     // the record of a removed file does not take the name a file has now
     if (u.files) { const now = new Set(session.map(e => e.file)); u.files = u.files.map((/** @type {any} */ f) => f.gone && now.has(f.file) && !live.has(f.file) ? { ...f, file: f.file + "?gone" } : f); }
