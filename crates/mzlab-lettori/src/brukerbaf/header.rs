@@ -64,6 +64,21 @@ pub struct BafHeader {
     uncompensated: bool,
 }
 
+/// Which calibration gives the m/z.
+fn calibration(masses: &Masses) -> Vec<Field> {
+    let states = !masses.states.is_empty();
+    let used = match (masses.recalibrated(), masses.each.is_empty()) {
+        _ if states => "calibration.sqlite, one for each spectrum",
+        (true, false) => "Calibrator.ami, one for each spectrum",
+        (true, true) => "Calibrator.ami",
+        _ => "acquisition",
+    };
+    let state = masses.about.iter().filter(|_| states);
+    let state = state.map(|(k, v)| Field::new("bruker:CalibrationState", k, v));
+    let used = Field::new("bruker:baf", "m/z calibration", used);
+    [used].into_iter().chain(state).collect()
+}
+
 impl BafHeader {
     /// `first`: the variables of the first spectrum; `ids`: the writer of the file and the serial number.
     pub fn new(
@@ -112,12 +127,7 @@ impl BafHeader {
             push(&mut fields, a, values, &origin);
         }
         push(&mut fields, a, first, "bruker:baf:first spectrum");
-        let calibration = match (masses.recalibrated(), masses.each.is_empty()) {
-            (true, false) => "Calibrator.ami, one for each spectrum",
-            (true, true) => "Calibrator.ami",
-            _ => "acquisition",
-        };
-        fields.insert(0, Field::new("bruker:baf", "m/z calibration", calibration));
+        fields.splice(0..0, calibration(masses));
         fields.truncate(FIELDS_MAX);
         // the kind of ion source, where the instrument has a number for it
         let kind = ["Source_Type", "API_SourceType", "SourceType"]

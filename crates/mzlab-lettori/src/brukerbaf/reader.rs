@@ -10,6 +10,7 @@ use super::offsets::Offsets;
 use super::records::{self as rec, Acquisition, Source};
 use super::row::Row;
 use crate::bruker::lc::Lc;
+use crate::bruker::recal::{Recal, State};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::SrcFile;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
@@ -94,6 +95,25 @@ fn segments(src: &mut Source, at: &[u64], limits: &Limits) -> Result<Vec<rec::Se
         .collect()
 }
 
+/// Gives `masses` the last state of `calibration.sqlite`, which the maker's programs use also beside a `Calibrator.ami` (`given`). Whether a recalibration is there
+/// and cannot be used.
+fn lost(
+    masses: &mut Masses,
+    recal: &mut Recal,
+    state: Option<State>,
+    spectra: usize,
+    given: bool,
+    ft: bool,
+) -> bool {
+    if let Some(s) = state {
+        masses.states = s.each(spectra).filter(|_| !ft).unwrap_or_default();
+        recal.lost = masses.states.is_empty();
+        masses.about = s.about().to_vec();
+    }
+    let used = ft || masses.recalibrated() || masses.unchanged() || !masses.states.is_empty();
+    recal.lost || (given && !used)
+}
+
 /// The `.d` folder of a member (`\` in a folder picked on Windows).
 fn folder(name: &str) -> &str {
     name.rsplit_once(['/', '\\']).map_or(name, |x| x.0)
@@ -114,6 +134,7 @@ struct BafReader {
     missing: usize,
     /// `Calibrator.ami` is there and cannot be used: the m/z are those of the acquisition.
     not_recalibrated: bool,
+    recal: Recal,
     cause: &'static str,
     lc: Lc,
     sha1: Option<Option<String>>,
@@ -123,6 +144,7 @@ impl BafReader {
     fn open(mut fs: FileSet, limits: &Limits) -> Result<BafReader> {
         let baf = take(&mut fs, "analysis.baf").ok_or_else(|| fs.not_accepted())?;
         let (given, ami) = recalibration(&mut fs, limits)?;
+        let (mut recal, state) = Recal::open(&mut fs, limits);
         let lc = Lc::take(&mut fs, limits);
         let mut src = Source::new(baf.data, baf.dim);
         let first = src.record(0, rec::POINTERS, limits)?;
@@ -160,7 +182,7 @@ impl BafReader {
         let last = list
             .iter()
             .fold(sums.len(), |n, (_, r, _)| n.max(r.id as usize));
-        let masses = Masses::new(
+        let mut masses = Masses::new(
             &acquisition,
             &segments,
             first.0.as_ref(),
@@ -168,7 +190,7 @@ impl BafReader {
             last,
         );
         let ft = first.0.is_some_and(|c| c.is_ft());
-        let not_recalibrated = given && !ft && !masses.recalibrated() && !masses.unchanged();
+        let not_recalibrated = lost(&mut masses, &mut recal, state, last, given, ft);
         let header = BafHeader::new(
             &acquisition,
             &segments,
@@ -197,6 +219,7 @@ impl BafReader {
             index,
             missing,
             not_recalibrated,
+            recal,
             cause: if cut { TRUNCATED } else { SPECTRUM_DAMAGED },
             lc,
             sha1: baf.sha1.map(Some),
@@ -259,6 +282,7 @@ impl BafReader {
                 bytes: n,
             });
         }
+        out.extend(self.recal.file());
         out.extend(self.lc.file());
         out
     }

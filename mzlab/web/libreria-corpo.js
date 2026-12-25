@@ -8,7 +8,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   // Supervisor: if the worker dies (a trap of the WebAssembly engine, a lost memory) or the engine does not start, the worker is replaced and the request is tried once more.
   // If that fails too, the call ends with an error that names the cause (the next action starts a new worker: that is the retry). There is no second, JavaScript engine.
   let /** @type {Worker | null} */ worker = null, seq = 0, /** @type {number[]} */ restarts = []; const pend = new Map();
-  const say = (/** @type {string} */ key) => { try { if (typeof toast === "function") toast(I18N.t(key)); } catch (e) { /* no page */ } };
+  const say = (/** @type {string} */ key, /** @type {Bag} */ params = {}) => { try { if (typeof toast === "function") toast(I18N.t(key, params)); } catch (e) { /* no page */ } };
   function w() {
     if (worker) return worker;
     const me = worker = new Worker("static/libreria-worker.js");
@@ -49,7 +49,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
         if (worker) { try { worker.terminate(); } catch (e3) { /* gone */ } worker = null; }
         const detail = String(e2.params && e2.params.detail || e2.message || "");
         try { console.error("library engine:", typeof DIAG !== "undefined" ? DIAG.pulisci(detail, 200) : detail); } catch (e3) { /* no console */ }
-        say("lib.err.engineStopped");
+        say("lib.err.engineStopped", { detail });
         throw Object.assign(new Error(I18N.t("lib.err.engineStopped", { detail })), { key: "lib.err.engineStopped", params: { detail } });
       }
     }
