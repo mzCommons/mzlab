@@ -12,7 +12,7 @@ use mzlab_core::flow::Plan;
 use mzlab_core::hashio::hash_read_with;
 use mzlab_core::readers::{FileSet, Member};
 use mzlab_core::upload::{known_fingerprints, probe, Fingerprint};
-use mzlab_core::Result;
+use mzlab_core::{error::Error, Result};
 
 use crate::flow::io;
 
@@ -74,6 +74,18 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()
 /// the `.D` or `.raw` it lost: `lost_suffix`), a `.wiff` brings the `.wiff.scan` beside it.
 pub(crate) fn members(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     use mzlab_lettori::folder;
+    if let Some(runs) = folder::runs_of(path) {
+        let name = |p: &Path| {
+            p.file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned()
+        };
+        return Err(Error::new("err.file.folderOfRuns")
+            .with("name", name(path))
+            .with("first", name(&runs[0]))
+            .with("second", name(&runs[1])));
+    }
     let mut out = originals(path)?;
     if path.is_dir() {
         out.retain(|(n, _)| !mzlab_core::readers::is_mac_companion(n));

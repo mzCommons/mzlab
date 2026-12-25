@@ -39,6 +39,11 @@ def test_a_run_in_a_folder_that_lost_its_raw():
     assert run(code) == [["_FUNC001.DAT", "x.mzML"], [["QC 1.raw", "t/QC 1/", ["_FUNC001.DAT", "_extern.inf"]]]]
 
 
+def test_a_folder_of_runs_and_a_run_without_its_first_function():
+    code = "a.group([F('_FUNC005.DAT','set.raw/S1.raw/'),F('_FUNC001.DAT','set.raw/S2.raw/'),F('_FUNCTNS.INF','set.raw/S2.raw/')]).runs.map(r=>[r.name,r.root,r.files.map(x=>x.rel)])"
+    assert run(code) == [["S1.raw", "set.raw/S1.raw/", ["_FUNC005.DAT"]], ["S2.raw", "set.raw/S2.raw/", ["_FUNC001.DAT", "_FUNCTNS.INF"]]]
+
+
 def test_the_name_of_the_mzml():
     r = run("[a.mzmlName({name:'x.raw',root:'t/x.raw/'},[]), a.mzmlName({name:'x.raw',root:'t/s2/x.raw/'},['x.mzML']), a.mzmlName({name:'x.raw',root:'x.raw/'},['X.mzML'])]")
     assert r == ["x.mzML", "x (s2).mzML", "x (1).mzML"]
