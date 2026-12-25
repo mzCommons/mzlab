@@ -1,1 +1,26 @@
-{}
+{
+  "RELEASE-1.3.0": {
+    "branch": "release/1.3",
+    "created": 1798234418,
+    "expires": 1798238018,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "CITATION.cff",
+      "Cargo.lock",
+      "Cargo.toml",
+      "codemeta.json",
+      "crates/mzlab-bridge/README.md",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "docs/biotools.json",
+      "docs/release/CHECKLIST-v1.3.0.md",
+      "docs/release/NOTES-v1.3.0.md",
+      "mzlab/__init__.py",
+      "mzlab/web/lr.js",
+      "mzlab/web/version.js",
+      "pyproject.toml"
+    ],
+    "seen": 1798234418
+  }
+}
