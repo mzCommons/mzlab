@@ -49,6 +49,7 @@
   "err.flow.level.standards": "Engine error message; {column} = column name.",
   "err.flow.link.hypotheses": "Engine error message; {parent} = precursor.",
   "err.flow.link.noTreated": "Engine error message; the role names are the ones of the sample list.",
+  "err.why.request": "Engine error message; {detail} = what is wrong with the request of the search for a missing ion.",
   "err.flow.link.noControl": "Engine error message; the role names are the ones of the sample list.",
   "err.flow.link.parent": "Engine error message; {mz} = m/z.",
   "err.flow.massacc.references": "Engine error message; {line} = line number, {message} = message.",
