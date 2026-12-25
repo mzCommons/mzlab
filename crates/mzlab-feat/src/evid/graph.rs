@@ -245,11 +245,7 @@ fn separated(table: &PointsTable, a: Candidate, b: Candidate) -> bool {
 }
 
 fn area_max(t: &Aligned, row: usize) -> f64 {
-    t.area[row * t.n_files..(row + 1) * t.n_files]
-        .iter()
-        .copied()
-        .filter(|a| a.is_finite())
-        .fold(0.0, f64::max)
+    t.largest(row, 0..t.n_files)
 }
 
 fn members_of(t: &Aligned, row: usize) -> Vec<Member> {
