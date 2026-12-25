@@ -173,6 +173,20 @@ def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeo
     return []
 
 
+def check_start_again(app: Path, lr: Path, env: dict, report: Path, timeout: float) -> list[str]:
+    """A start whose page does not get one of its first scripts, twice: the page starts again by itself (shim/start-again.js) and opens the file."""
+    report.unlink()
+    env = {k: v for k, v in env.items() if k not in ("MZLAB_OPEN_LOG", "MZLAB_SMOKE_FLOW")} | {"MZLAB_SMOKE_FILES": "1", "MZLAB_SMOKE_LOSE": "2:/static/i18n.js"}
+    code, tail = launch(app, [lr], env, timeout + 60)
+    if not report.exists():
+        return [f"no report from the start without a script (exit code {code}); stderr tail:\n{tail}"]
+    r = json.loads(report.read_text(encoding="utf-8"))
+    print(f"start without a script: {json.dumps(r)}", file=sys.stderr)
+    if code != 0 or not r["ok"] or r["state"].get("lost") != 2:
+        return [f"the page did not start again after it lost a script: exit code {code}, {json.dumps(r)}; stderr tail:\n{tail}"]
+    return []
+
+
 def check_recent(data: Path, files: list[Path]) -> list[str]:
     """The files given from outside the window are the first entry of the Recent list (`recent.json` of the app's data folder)."""
     f = data / "recent.json"
@@ -285,6 +299,8 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
             fails += check_recent(data_folder(app, home), lrs)
         if sys.platform == "darwin" or (sys.platform == "win32" and os.environ.get("GITHUB_ACTIONS")):
             fails += check_window(app, lrs[0], env, home, report, timeout)
+        if not site:
+            fails += check_start_again(app, lrs[0], env, report, timeout)
         return fails
 
 
