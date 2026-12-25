@@ -9,6 +9,7 @@ use mzlab_core::manint::{same_compound, TOL_2021_808};
 use mzlab_core::mzmlhead::Mzml;
 use mzlab_core::peakq_lr::near_idx;
 use mzlab_core::peakq_lrauto::{lr_auto_integrate, LrAutoParams, LrAutoPeak};
+use mzlab_core::smallint::rounded_or;
 use mzlab_core::source::MzmlTraces;
 use mzlab_core::srm;
 use mzlab_core::Result;
@@ -292,9 +293,9 @@ fn median(v: &mut [f64]) -> Option<f64> {
 
 fn ion_json(o: &mut Out, i: &Ion) {
     o.raw("{\"area\":")
-        .num(round(i.area, 4))
+        .num(rounded_or(i.area, 4))
         .raw(",\"height\":")
-        .num(round(i.height, 4));
+        .num(rounded_or(i.height, 4));
     o.raw(",\"rt\":")
         .opt(i.rt.map(|v| round(v, 4)))
         .raw(",\"snr\":")

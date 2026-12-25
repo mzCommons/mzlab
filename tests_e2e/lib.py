@@ -10,8 +10,7 @@ def _wff(self, expression, arg=None, polling=None, timeout=30000):
         try:
             v = self.evaluate("(() => { return (" + expression + "); })()") if arg is None and isinstance(expression, str) and not expression.strip().startswith(("()", "function")) else self.evaluate(expression, arg)
             if v: return v
-        except Exception as e:
-            if "Execution context was destroyed" not in str(e) and "Target" not in str(e): last = e
+        except Exception: pass   # the page is moving to another address: asked again below
         if (time.time() - t0) * 1000 > timeout: raise TimeoutError("wait_for_function: " + str(expression)[:120])
         self.wait_for_timeout(100)
 from playwright.sync_api import Page as _Page
@@ -116,15 +115,7 @@ def show_table(pg):
     open_first(pg)
     if pg.is_hidden("#wtable"): _real_click(pg, "#samptab")
     pg.wait_for_selector("#wtable", state="visible", timeout=10000)
-def open_mzfinder(pg, host="tp-right", timeout=120000, page=False):
-    """Loads the mzFinder package of the page (what Flow and the shared views use) and adds an empty #<host> div where a test mounts a component by hand."""
-    pg.wait_for_function("!!window.QTOOLS && typeof window.QTOOLS.ensure === 'function'", timeout=timeout)
-    pg.evaluate("() => window.QTOOLS.ensure()")
-    pg.wait_for_function("!!window.TPTAB && !!window.TPLAZY", timeout=timeout)
-    # the Data view stays visible now and its one-shot decorative leaf (9 s) would keep `getAnimations()` busy: reduced motion, as the a11y setting does
-    pg.evaluate("() => document.documentElement.setAttribute('data-a11y-reduce', '1')")
-    # page=True: the host is a full-screen scrolling page of its own (the table tests measure rows against the viewport)
-    pg.evaluate("([h, page]) => { if (document.getElementById(h)) return; const o = document.createElement('div'); o.className = 'tp'; o.style.display = 'block'; if (page) o.style.cssText += ';position:fixed;inset:0;overflow:auto;z-index:2147483000;background:var(--bg,#fff)'; const d = document.createElement('div'); d.id = h; o.appendChild(d); document.body.appendChild(o); if (window.TPHELP) window.TPHELP.attach(o); }", [host, page])
+from lib_mzfinder import one_load, open_mzfinder      # noqa: E402,F401
 _real_click = _Page.click
 def _click(self, selector, *a, **k):
     # «Load data» is gone: the files are open already, the click is the first click on a file
@@ -151,7 +142,7 @@ _Page.set_input_files = _sif
 def hold(pg, ms):
     """A pause that is really `ms` long (something that only time can bring, with nothing in the page to wait for)."""
     _real_wft(pg, ms)
-from playwright.sync_api import Browser as _Br, BrowserContext as _Ctx
+from playwright.sync_api import Browser as _Br
 _np, _nc = _Br.new_page, _Br.new_context
 # The public site hides the desktop-app download (sito.js); the tests run with it on, as the code still offers it.
 # MZLAB_SITO_PRODUZIONE=1 (e2e_sito_pubblico) leaves the production values.
@@ -442,7 +433,7 @@ class Run:
     def page(s, p, tour=False, qaqc=False, motion=False, draw_cards=False, touch=False, **ctx):
         s.b = p.chromium.launch()
         pg = s.b.new_page(**{"viewport": {"width": 1500, "height": 2200}, "reduced_motion": "no-preference" if motion else "reduce", "draw_cards": draw_cards, **({"has_touch": True} if touch else {}), **ctx})
-        pg.add_init_script("try{sessionStorage.setItem('mzlab.coiReload',new URLSearchParams(location.search).get('ripn')||'1');}catch(_){}")          # the one reload of the first visit (browser.js isolateOnce) would cut a test short: e2e_isolamento is the one that wants it
+        one_load(pg)          # the one reload of the first visit (browser.js isolateOnce) would cut a test short: e2e_isolamento is the one that wants it
         if not tour:
             pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         else:          # the tour tests want the invitation of the tour, but not the hint of the side-by-side panels: it shows up after a few seconds (later under load) over the spectrum and takes the clicks of the test
@@ -474,7 +465,7 @@ class Run:
 # ---- .xlsx reading without libraries (zip + XML), plus openpyxl as a second opinion when it is installed
 def xlsx_rows(path, n=1):
     """Rows of worksheet n as lists of ('n', float) | ('s', text) | None, read straight from xl/worksheets/sheetN.xml."""
-    import zipfile, re
+    import zipfile
     import xml.etree.ElementTree as ET
     ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
     z = zipfile.ZipFile(path); assert z.testzip() is None
@@ -490,7 +481,7 @@ def xlsx_rows(path, n=1):
         rows.append([row.get(i) for i in range(max(row) + 1)] if row else [])
     return rows
 def xlsx_sheets(path):
-    import zipfile, re
+    import zipfile
     z = zipfile.ZipFile(path); return re.findall(r'<sheet name="([^"]*)"', z.read("xl/workbook.xml").decode("utf-8"))
 def xlsx_openpyxl(path):
     try: import openpyxl

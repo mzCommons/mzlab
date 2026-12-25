@@ -71,8 +71,9 @@ pub(crate) fn members_json(
     o.0
 }
 
-fn ion_json(o: &mut Out, i: &Ion) {
-    let r3 = |v: f64| round(v, 3);
+/// `d`: the decimals of the intensities.
+fn ion_json(o: &mut Out, i: &Ion, d: usize) {
+    let r3 = |v: f64| round(v, d);
     o.raw("{\"offset\":")
         .int(i64::from(i.off))
         .raw(",\"mz_bin\":")
@@ -249,9 +250,15 @@ pub(crate) fn result_json(ask: &Ask, f: &Found) -> String {
         .raw("},\"region\":");
     region_json(&mut o, &f.region);
     o.raw(",\"ions\":[");
+    // ions with a quantum, else intensity units
+    let d = if f.flags.contains(&"no_quantum") {
+        crate::smallint::table_decimals(f.ions.iter().fold(0.0, |m, i| i.gross.max(m)))
+    } else {
+        3
+    };
     for (i, x) in f.ions.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" });
-        ion_json(&mut o, x);
+        ion_json(&mut o, x, d);
     }
     o.raw("],\"observed\":");
     observed_json(&mut o, f);

@@ -2,6 +2,7 @@
 //! the RT of a query from the MGF, and the Flow parameters that replace the profile thresholds of the same gates. Used by `flow_level` only.
 
 use super::{gate, key, threshold, Assessment, Cand, Evidence};
+use crate::lists::csv::{delimiter, split};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 
@@ -96,7 +97,7 @@ pub struct Standard {
     pub adduct: String,
 }
 
-/// The standards CSV: a header with `name`, `inchikey`, `rt` (min) and optionally `mz` (precursor) and `adduct`; `,`, `;` or tab separated; rows without a key or an RT are skipped.
+/// The standards CSV: a header with `name`, `inchikey`, `rt` (min) and optionally `mz` (precursor) and `adduct`; `,`, `;` or tab separated (a decimal comma is read with the last two); rows without a key or an RT are skipped.
 pub fn read_standards(bytes: &[u8]) -> Result<Vec<Standard>> {
     let text = String::from_utf8_lossy(bytes);
     let mut lines = text
@@ -104,14 +105,15 @@ pub fn read_standards(bytes: &[u8]) -> Result<Vec<Standard>> {
         .lines()
         .filter(|l| !l.trim().is_empty());
     let head = lines.next().unwrap_or("");
-    let sep = [';', '\t', ',']
-        .into_iter()
-        .find(|c| head.contains(*c))
-        .unwrap_or(',');
-    let cols: Vec<String> = head
-        .split(sep)
-        .map(|h| h.trim().trim_matches('"').to_ascii_lowercase())
+    let sep = delimiter(head);
+    let cols: Vec<String> = split(head, sep)
+        .iter()
+        .map(|h| h.to_ascii_lowercase())
         .collect();
+    let num = |t: &str| match sep {
+        ',' => t.parse::<f64>().ok(),
+        _ => t.replace(',', ".").parse().ok(),
+    };
     let at = |names: &[&str]| cols.iter().position(|c| names.contains(&c.as_str()));
     let need = |names: &[&str], what: &str| {
         at(names).ok_or_else(|| Error::new("err.flow.level.standards").with("column", what))
@@ -127,13 +129,10 @@ pub fn read_standards(bytes: &[u8]) -> Result<Vec<Standard>> {
     );
     let mut out = Vec::new();
     for line in lines {
-        let f: Vec<&str> = line
-            .split(sep)
-            .map(|c| c.trim().trim_matches('"'))
-            .collect();
-        let cell = |i: usize| f.get(i).copied().unwrap_or("");
+        let f = split(line, sep);
+        let cell = |i: usize| f.get(i).map_or("", String::as_str);
         let key: String = cell(k).chars().take(14).collect::<String>().to_uppercase();
-        let Some(rt) = cell(r).parse::<f64>().ok().filter(|v| v.is_finite()) else {
+        let Some(rt) = num(cell(r)).filter(|v| v.is_finite()) else {
             continue;
         };
         if key.len() != 14 {
@@ -143,7 +142,7 @@ pub fn read_standards(bytes: &[u8]) -> Result<Vec<Standard>> {
             name: cell(n).to_string(),
             key,
             rt,
-            mz: m.and_then(|i| cell(i).parse().ok()),
+            mz: m.and_then(|i| num(cell(i))),
             adduct: a.map(|i| cell(i).to_string()).unwrap_or_default(),
         });
     }
@@ -324,12 +323,16 @@ mod tests {
 
     #[test]
     fn the_standards_file_reads_a_bom_and_semicolons_and_refuses_a_missing_column() {
-        let list = read_standards("\u{feff}Name;InChIKey;RT;Adduct\r\nA;RYYVLZVUVIJVGH-UHFFFAOYSA-N;1,5;x\r\nB;short;2\r\n".replace("1,5", "1.5").as_bytes()).unwrap();
+        let list = read_standards("\u{feff}Name;InChIKey;RT;Adduct\r\nA;RYYVLZVUVIJVGH-UHFFFAOYSA-N;1,5;x\r\nB;short;2\r\n".as_bytes()).unwrap();
         assert_eq!(list.len(), 1);
         assert_eq!(
             (list[0].key.as_str(), list[0].rt, list[0].adduct.as_str()),
             ("RYYVLZVUVIJVGH", 1.5, "x")
         );
+        // a name with the separator in quotes does not move the columns after it
+        let list = read_standards(b"name,inchikey,rt\n\"2,4-X\",RYYVLZVUVIJVGH-UHFFFAOYSA-N,1.5\n")
+            .unwrap();
+        assert_eq!((list[0].name.as_str(), list[0].rt), ("2,4-X", 1.5));
         assert!(read_standards(b"name,inchikey\nA,RYYVLZVUVIJVGH-UHFFFAOYSA-N\n").is_err());
     }
 }

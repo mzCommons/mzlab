@@ -80,7 +80,7 @@ def summary(s):
 
 def one(b, base, scen, browser_name):
     prof = {"cpu4": "cpu4", "cpu4warm": "cpu4", "fast4g": "fast4g"}.get(scen, "none")
-    thr = Throttle(b, prof, 150 if prof == "fast4g" else 0) if browser_name == "chromium" else None
+    Throttle(b, prof, 150 if prof == "fast4g" else 0) if browser_name == "chromium" else None
     kw = {"viewport": {"width": 1400, "height": 900}}
     if scen == "ipad":
         kw = {"viewport": {"width": 1024, "height": 1366}, "is_mobile": True, "has_touch": True, "device_scale_factor": 2,

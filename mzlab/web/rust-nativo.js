@@ -20,7 +20,7 @@ const PHASES = { 1: "sha", 4: "open", 2: "scans", 3: "chrom" };        // the ph
 const SHOWN = { sha: "read", open: "open", scans: "scans", chrom: "chrom" };  // the name of the phase the page shows
 
 /** @typedef {{ name: string, store: string, size: number, mtime?: number, sha256?: string, sha1?: string, probe?: string, gz?: { name: string, size: number, mtime: number } }} StubMember (`gz`: the .gz the user gave, inflated into the store; `mtime`: lastModified of the file given; the fingerprints taken during the copy; a stub without them gets them from the engine as before) */
-/** @typedef {{ mzlab: string, ds: string, c: number, id: number, centroid: boolean, members: StubMember[], size: number, dim?: number | null, sul?: boolean, mod?: string, rt?: ArrayLike<number> }} Stub (`mod`: the readers module the engine reads the dataset through, a SCIEX variant) */
+/** @typedef {{ mzlab: string, ds: string, c: number, id: number, centroid: boolean, members: StubMember[], size: number, dim?: number | null, sul?: boolean, lean?: string, mod?: string, rt?: ArrayLike<number> }} Stub (`lean`: the error of the index that did not fit with the profile scans, the sample is read without them; `mod`: the readers module the engine reads the dataset through, a SCIEX variant) */
 
 /** the stub in a File of the archive, or null when it is an ordinary file (an mzML, a member) */
 export async function readStub(/** @type {Blob} */ f) {
@@ -48,7 +48,7 @@ export function reader(/** @type {Blob[]} */ files, /** @type {((i: number, end:
 /** runs `fn(read)` with the members of `st` read through read-only handles of their OPFS copies, closed when it ends (a reader kept longer goes on through the Blobs) @template T @param {Stub} st @param {Blob[]} files @param {(read: ReturnType<typeof reader>) => T} fn @returns {Promise<T>} */
 async function viaHandles(st, files, fn) {
   const fonti = await Promise.all(files.map((f, i) => openSource("files", st.members[i].store, f)));
-  try { return fn(reader(files, undefined, fonti)); } finally { fonti.forEach(f => f.close()); }
+  try { return fn(Object.assign(reader(files, undefined, fonti), { lean: st.lean })); } finally { fonti.forEach(f => f.close()); }
 }
 
 /** runs in the index builder (idx-worker.js): builds the .mzidx of the sample with `build_mzidx_native` of the .wasm (given, so this module has no import of it); `write(offset, bytes)` writes it (`bytes`, and those of `spill.put` and `writeCen`, are views of the engine's memory valid during the call only: written at once, never kept, no call to the engine meanwhile); `progress({frac, phase, done, total})` is told the overall fraction 0..1 and, in the phases that read the scans, how many of the sample's scans are done; `cap`: the budget of the instance in MB (an index that would not fit ends in error.memoryBudget before a scan is decoded; 0 the default) */
@@ -67,7 +67,7 @@ function waitLate(/** @type {SharedArrayBuffer} */ sab) {
   return Atomics.load(i, 0) === 1 ? JSON.parse(new TextDecoder().decode(new Uint8Array(sab, 8, i[1]).slice())) : null;
 }
 
-export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void> }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array, share: () => number } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0) {
+export async function buildNative(/** @type {Function} */ build_mzidx_native, /** @type {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void>, decoded: Function }} */ ext, /** @type {{ st: Stub, files: Blob[], late?: SharedArrayBuffer }} */ j, /** @type {string} */ name, /** @type {(o: number, d: Uint8Array) => void} */ write, /** @type {(p: { frac: number, phase: string, done: number, total: number }) => void} */ progress, /** @type {number} */ budget, /** @type {{ put: (o: number, d: Uint8Array) => void, get: (o: number, n: number) => Uint8Array, share: () => number } | null} */ spill = null, /** @type {((o: number, d: Uint8Array) => void) | undefined} */ writeCen = undefined, /** @type {number} */ cap = 0, /** @type {Promise<any> | undefined} */ helpers = undefined) {
   // fingerprints that come later (`late`) are not needed by the table: a word in place of the SHA-1, or the module would read the whole member to take it
   await ext.prepara(j.st.members.map(x => x.name), j.late ? j.st.members.map(x => ({ ...x, sha1: x.sha1 || "late" })) : j.st.members, j.st.mod);
   const sizes = j.files.map(f => f.size), all = sizes.reduce((a, b) => a + b, 0) || 1, high = sizes.map(() => 0);
@@ -88,6 +88,12 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
   // the members are read from their copies in OPFS through read-only handles (a Blob where there is none), closed when the build ends
   const fonti = await Promise.all(j.files.map((f, i) => openSource("files", j.st.members[i].store, f)));
   const rd = reader(j.files, (i, end) => { if (end > high[i]) high[i] = end; tell(false); }, fonti);
+  if (j.st.lean) Object.assign(rd, { lean: j.st.lean });
+  // the helpers of a big file (idxpool.js) order the rounds of the index; those of a single `.raw` decode its scans too, once the builder has its handles
+  const help = await helpers, one = help?.workers.length && !writeCen && j.files.length === 1 && /\.raw$/i.test(j.st.members[0].name);
+  // two of the cores hash the member meanwhile: the scans get the helpers left, never fewer than one
+  const runs = one ? (await import("./idx-scansioni.js")).ahead(help.workers.slice(0, Math.max(1, help.workers.length - 2)), { members: j.st.members, mod: j.st.mod, files: j.files, c: j.st.c }) : null;
+  if (runs) ext.decoded(runs);
   try {
     // Phase zero supplies a snapshot of the already open reader. Hold it until
     // scans begin: the page clears old previews on every "open" event.
@@ -97,6 +103,7 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
     const enter = (/** @type {number} */ p, /** @type {Float64Array} */ rt, /** @type {Float64Array} */ tic) => {
       if (p === 0) { if (!j.st.rt && rt && tic) trace = { rt, tic, y: tic }; return; }
       phase = PHASES[p] || phase; high.fill(0); from = done;
+      if (phase === "chrom") runs?.stop();      // the helpers go on to the rounds
       if (p === 2 && trace && !sent) {
         postMessage({ op: "progress", frac: base(), phase: SHOWN[phase], done: 0, total, early_tic: trace });
         sent = true;
@@ -112,9 +119,9 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
           trace = undefined;
           postMessage({ op: "progress", frac: Math.min(0.999, base() + w[phase] * within()), phase: SHOWN[phase], done: done - from, total, early_tic }, { transfer: [buf] });
         } else tell(false);
-      }, cap);
+      }, cap, help?.rounds);
     lostOf(fonti, j.st.members.map(x => x.name)); return stats;
-  } catch (e) { lostOf(fonti, j.st.members.map(x => x.name)); throw e; } finally { fonti.forEach(f => f.close()); }
+  } catch (e) { lostOf(fonti, j.st.members.map(x => x.name)); throw e; } finally { runs?.stop(); fonti.forEach(f => f.close()); }
 }
 /** the SRM traces of a sample (`srm::impacchetta` bytes; mzFinder integrates the MRM files from them, no mzML is written): `native_srm` gives the bytes once to its sink @param {Stub} st @param {(st: Stub) => Promise<Blob[]>} memberFiles @param {Function} native_srm @param {{ prepara: (names: string[], known?: StubMember[], mod?: string) => Promise<void> }} ext */
 async function srmDi(st, memberFiles, native_srm, ext) {
@@ -296,7 +303,7 @@ async function lateJobDi(/** @type {Map<string, Promise<string[] | null>>} */ ha
  *  The others (a SCIEX pair, the folders, a `.lcd`) are opened while the index is written: before, a click on the first trace would wait for it.
  *  Returns null when it is not the time, else what ends it: `keep` (the index is there) only opens nothing more, without it the session goes too */
 function openAheadDi(/** @type {ReturnType<typeof createEsterno>} */ ext, /** @type {Map<string, any>} */ hashing, /** @type {Map<string, string[]>} */ taken, /** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {string} */ phase) {
-  const st = job && job.st; if (phase !== "chrom" && !(phase === "scans" && st && /\.raw$/i.test(st.members[0].name) && st.members.length === 1)) return null;
+  const st = job && job.st; if (st?.lean || phase !== "chrom" && !(phase === "scans" && st && /\.raw$/i.test(st.members[0].name) && st.members.length === 1)) return null;
   let close = () => {}, stop = false;
   if (job && st && st.members.reduce((a, m) => a + m.size, 0) >= BIG) (async () => {
     const names = st.members.map(m => m.name), sums = await Promise.all(st.members.map(async m => m.sha1 || taken.get(m.store)?.[1] || await hashing.get(m.store)?.sha1));
@@ -306,6 +313,14 @@ function openAheadDi(/** @type {ReturnType<typeof createEsterno>} */ ext, /** @t
   })().catch(() => {});
   return (/** @type {boolean} */ keep = false) => { stop = true; if (!keep) close(); };
 }
+
+/** an index that ended with no room (`why`, the error): a Shimadzu `.lcd` is read once more without its profile scans, which are most of its points (lettore-esterno.js `leave`). True when it is worth another try */
+const leanDi = (/** @type {any} */ ARCH, /** @type {(n: string) => Promise<any>} */ stubOf) => async (/** @type {string} */ name, /** @type {string} */ why) => {
+  const st = await stubOf(name);
+  if (!st || st.lean || !/\.lcd$/i.test(st.members[0].name)) return false;
+  st.lean = why; await ARCH.put("files", name, new TextEncoder().encode(JSON.stringify(st)));
+  return true;
+};
 
 /** @param {{ ARCH: any, readerFor: (b: Blob) => (o: number, n: number) => Uint8Array, fileOf: (n: string) => Promise<File>, jerr: (k: string) => never, native_samples: Function, sample_ranges: Function, native_to_mzml: Function, native_srm: Function, native_external: Function, parent_ms2_native?: Function, impronte?: { start: (size: number) => import("./impronta.js").Presa, free?: (size: number, source: Blob) => import("./impronta.js").Libera | null, file?: (file: Blob, onRead?: (n: number) => void) => { sha1: Promise<string | null>, all: Promise<string[] | null> } | null } }} h */
 /** which of `names` are samples of the same files as `members` ([{ name, size, mtime }]: same names, sizes and lastModified, and in OPFS or read in place in this tab, `posto`): the same pair given again */
@@ -432,7 +447,7 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
     const files = await memberFiles(st);      // the engine keeps ONE open reader per dataset key: samples copied apart (other byte ranges, other stores) need a key of their own, so it names the stores too
     await ext.prepara(st.members.map(m => m.name), st.members, st.mod);
     await Promise.all(st.members.filter(m => !posto.has(m.store)).map(m => ARCH.lease("files", m.store)));      // the reads after the index go through the read leases of the copies (parked between requests, woken by `stores`); a member read in place has none: its File answers
-    engine.native_attach(slot, st.ds + "|" + st.members.map(m => m.store).join(","), st.members.map(m => m.name), Float64Array.from(files.map(f => f.size)), Object.assign(reader(files, undefined, files.map((f, i) => leaseSource(ARCH, "files", st.members[i].store, f))), { told: toldKey(st) }), st.c, st.centroid);
+    engine.native_attach(slot, st.ds + "|" + st.members.map(m => m.store).join(","), st.members.map(m => m.name), Float64Array.from(files.map(f => f.size)), Object.assign(reader(files, undefined, files.map((f, i) => leaseSource(ARCH, "files", st.members[i].store, f))), { told: toldKey(st), lean: st.lean }), st.c, st.centroid);
   }
 
   /** the members of an upload copied to OPFS (once per store name), then the stub, under the dataset lock (`put`: another tab's boot leaves them alone); `tell(frac)` 0..1 of the copy */
@@ -493,5 +508,5 @@ export function createNativo({ ARCH, readerFor, fileOf, jerr, native_samples, sa
 
   const samples = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {boolean | undefined} */ listing) => samplesDi(native_samples, ext, members, listing), plan = (/** @type {{ name: string, blob: Blob }[]} */ members, /** @type {string} */ text) => planDi(sample_ranges, ext, members, text);
   const log = registroDi(stubOf, memberFiles, ext, jerr);
-  return { stubOf, settle, attach, attachStub, framesOf: log.framesOf, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ given, /** @type {(f: number) => void} */ tell, /** @type {Gunzip | undefined} */ gunzipTo = undefined) => { let m = given; if (!isGz(m.nat)) early.start(m); return held(m.nat.key, async () => { if (isGz(m.nat)) early.start(m = await inflated(m, tell, gunzipTo)); return putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); }); }).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns, posto), indexJob, openAhead: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {string} */ phase) => openAheadDi(ext, hashing, taken, job, phase), lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep: () => sweepDi(ARCH, stubOf, async (/** @type {string} */ n) => readStub(await fileOf(n)), pre), orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { const st = stubs.get(n); if (st) ext.told.give(toldKey(st), st.c, null); log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); ext.told.clear(); log.forgetAll(); }, registro: log.registro };
+  return { stubOf, settle, lean: leanDi(ARCH, stubOf), attach, attachStub, framesOf: log.framesOf, stores: (/** @type {string[]} */ names) => names.flatMap(n => (stubs.get(n)?.members || []).map(m => m.store)), pre: pre.op, adopt: async (/** @type {string} */ name) => { const st = await stubOf(name); return st ? pre.ahead.adopt(name, st) : null; }, ahead: pre.ahead.stats, put: (/** @type {any} */ given, /** @type {(f: number) => void} */ tell, /** @type {Gunzip | undefined} */ gunzipTo = undefined) => { let m = given; if (!isGz(m.nat)) early.start(m); return held(m.nat.key, async () => { if (isGz(m.nat)) early.start(m = await inflated(m, tell, gunzipTo)); return putHeld(m, f => { early.tell(m.name, m.id, { frac: f, phase: "read" }); tell(f); }); }).catch((/** @type {unknown} */ e) => { pre.landed(m.nat.members.map((/** @type {any} */ x) => ({ store: storeOf(m.nat, x) }))); throw e; }); }, early, counts, ready: (/** @type {any} */ nat) => nat.members.every((/** @type {any} */ x) => isReady(storeOf(nat, x), x.blob)), same: (/** @type {{ name: string, size: number, mtime: number }[]} */ ms, /** @type {string[]} */ ns) => sameDi(stubOf, ARCH, ms, ns, posto), indexJob, openAhead: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {string} */ phase) => openAheadDi(ext, hashing, taken, job, phase), lateJob: (/** @type {{ st: Stub, files: Blob[] } | null} */ job, /** @type {boolean} */ isolated) => lateJobDi(hashing, taken, job, isolated), toMzml, samples, plan, parentMs2: (/** @type {any} */ m) => parentMs2Di(parent_ms2_native || (() => jerr("err.parent.ms2")), ext, m), sweep: () => sweepDi(ARCH, stubOf, async (/** @type {string} */ n) => readStub(await fileOf(n)), pre), orphans: () => { pre.unready(null); return orphansDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, lost: () => { pre.unready(null); return lostDi(ARCH, (/** @type {string} */ n) => { stubs.delete(n); return stubOf(n); }); }, srm: async (/** @type {string} */ name) => srmDi(await stubOf(name) || jerr("err.session.fileNotFound"), memberFiles, native_srm, ext), forget: (/** @type {string} */ n) => { const st = stubs.get(n); if (st) ext.told.give(toldKey(st), st.c, null); log.forget(n); stubs.delete(n); early.drop(n); }, forgetAll: () => { pre.unready(null); stubs.clear(); posto.clear(); ext.told.clear(); log.forgetAll(); }, registro: log.registro };
 }

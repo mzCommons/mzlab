@@ -223,6 +223,19 @@ fn derived_exits(e: &Entry, u: &Usage) -> Vec<u8> {
     v
 }
 
+/// The exit codes `exit_codes_note` gives a command of the compact listing: the derived ones, and 6 for the groups whose commands nearly all write a file
+/// with a flag that their short usage line does not show.
+fn noted_exits(e: &Entry, u: &Usage) -> Vec<u8> {
+    let mut v = derived_exits(e, u);
+    let writes = ["mol ", "msn ", "table "]
+        .iter()
+        .any(|g| e.name.starts_with(g));
+    if writes && !v.contains(&exit::OUTPUT) {
+        v.push(exit::OUTPUT);
+    }
+    v
+}
+
 /// The usage line without its optional parts: a command line that runs as it stands once the names are replaced.
 pub(super) fn skeleton(u: &Usage) -> String {
     let toks = tokens(&u.synopsis);
@@ -331,9 +344,10 @@ fn command_json(
     if !(compact && path_in_synopsis(&u.synopsis) == e.name) {
         o = o.put("path", text(e.name));
     }
-    let mut o = o
-        .put("synopsis", text(&u.synopsis))
-        .put("summary", text(&u.summary));
+    let mut o = o.put("synopsis", text(&u.synopsis)).put(
+        "summary",
+        text(&super::find::summary_of(e, u.summary.clone())),
+    );
     let flags = flags_json(e, &u, compact, help, types);
     // the whole listing leaves the arguments to the synopsis: its operand words, the kind from the name (`flag_help_note`)
     if !compact {
@@ -349,7 +363,7 @@ fn command_json(
     if u.stdin && !compact {
         o = o.b("stdin", true);
     }
-    if !compact || exits != derived_exits(e, &u) {
+    if !compact || exits != noted_exits(e, &u) {
         // the compact listing writes the codes as one string of digits (`exit_codes_note`): every code is 0-9
         let v = if compact {
             text(&exits.iter().map(|c| c.to_string()).collect::<String>())
@@ -459,7 +473,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                     .done(),
             )
             .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help, else the name; type: flag_type, else value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; unit: flag_unit; args: synopsis operands, optional in [] (), repeat with ..., path if the name has FILE PATH DIR TRACE RECORD PLAN GRAPH MOLFILE REQUEST CSV INPUT OUT RUNDIR TABLE REG CASES LINES .json .csv .mzML .wiff, else value, ... rest; stdin: NAME|-; bare flags in synopsis"))
-            .put("exit_codes_note", text("digits; default 012 +3 flow, VERDICT or a partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
+            .put("exit_codes_note", text("digits; default 012 +3 flow, VERDICT or a partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out/mol/msn/table"))
             .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
             .put("stdout_note", text("words: format, schema (has /), --json (flag read); no format: json, text with --json; absent: json, no schema"));
     }

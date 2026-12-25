@@ -8,7 +8,7 @@ use crate::json::{self, Value};
 
 /// The groups of terms the validator asks "is this term a ...?" about (the roots are in the generator).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum Class {
+pub enum Class {
     SpectrumType = 1,
     SpectrumRepr = 2,
     ArrayType = 4,

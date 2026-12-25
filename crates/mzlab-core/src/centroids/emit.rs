@@ -120,13 +120,23 @@ fn gaussian(buf: &Buf, sigma: f64, apex: usize) -> Option<f64> {
     )
 }
 
-/// True when three or more consecutive raw bins of the region are within 1 % of the highest intensity of the file and span at least 0.15 FWHM: the top
+/// The highest intensity a flat top of this scan can have: the one of the scans of the estimate (at most 64), or the one of the scan when it is higher. A
+/// scan that was not sampled can pass the others, and its points over their maximum are the top of a peak, not a flat one. 0 = not known.
+fn ceiling(buf: &Buf, p: &Params) -> f64 {
+    if p.vmax > 0.0 {
+        buf.v.iter().copied().fold(p.vmax, f64::max)
+    } else {
+        0.0
+    }
+}
+
+/// True when three or more consecutive raw bins of the region are within 1 % of the `ceiling` and span at least 0.15 FWHM: the top
 /// of an unsaturated Gaussian within 1 % of its maximum spans at most 0.12 FWHM, so the tallest peak of a densely sampled file is not taken for a flat top.
-fn saturated(buf: &Buf, p: &Params, g: &Group) -> bool {
-    if p.vmax <= 0.0 {
+fn saturated(buf: &Buf, p: &Params, ceiling: f64, g: &Group) -> bool {
+    if ceiling <= 0.0 {
         return false;
     }
-    let t = 0.99 * p.vmax;
+    let t = 0.99 * ceiling;
     let mut start = None;
     for j in g.lo..=g.hi {
         if buf.v[j] < t {
@@ -167,13 +177,13 @@ pub(super) fn half_width(buf: &Buf, g: &Group) -> Option<f64> {
 }
 
 /// Adjacent regions that share one flat top at the saturation level are one peak: smoothing a plateau leaves a maximum at each of its edges.
-fn merge_plateaus(buf: &Buf, p: &Params, groups: &[Group]) -> Vec<Group> {
-    let t = 0.99 * p.vmax;
+fn merge_plateaus(buf: &Buf, ceiling: f64, groups: &[Group]) -> Vec<Group> {
+    let t = 0.99 * ceiling;
     let mut out: Vec<Group> = Vec::with_capacity(groups.len());
     for g in groups {
         if let Some(last) = out.last_mut() {
             let (a, b) = (last.apex.min(g.apex), last.apex.max(g.apex));
-            if p.vmax > 0.0
+            if ceiling > 0.0
                 && g.lo <= last.hi + 1
                 && b > a + 1
                 && buf.v[a + 1..b].iter().all(|&v| v >= t)
@@ -199,8 +209,8 @@ fn merge_plateaus(buf: &Buf, p: &Params, groups: &[Group]) -> Vec<Group> {
 
 /// Centre of a saturated peak: the middle of the flat top, then the weighted centroid of the unsaturated bins in a window as wide as the flat top plus w
 /// (symmetric around the centre, repeated twice).
-fn saturated_centre(buf: &Buf, p: &Params, g: &Group) -> Option<f64> {
-    let t = 0.99 * p.vmax;
+fn saturated_centre(buf: &Buf, p: &Params, ceiling: f64, g: &Group) -> Option<f64> {
+    let t = 0.99 * ceiling;
     let top: Vec<usize> = (g.lo..=g.hi).filter(|&j| buf.v[j] >= t).collect();
     let (a, b) = (*top.first()?, *top.last()?);
     let half = 0.5 * (buf.x[b] - buf.x[a]) + 0.5 * p.w_at(buf.x[a]);
@@ -211,7 +221,7 @@ fn saturated_centre(buf: &Buf, p: &Params, g: &Group) -> Option<f64> {
     Some(c)
 }
 
-fn one(buf: &Buf, p: &Params, sigma: f64, g: &Group, out: &mut Vec<Centroid>) {
+fn one(buf: &Buf, p: &Params, (sigma, ceiling): (f64, f64), g: &Group, out: &mut Vec<Centroid>) {
     if !passes(buf, p, sigma, g) {
         return;
     }
@@ -221,12 +231,12 @@ fn one(buf: &Buf, p: &Params, sigma: f64, g: &Group, out: &mut Vec<Centroid>) {
         return;
     }
     let mut flags = if truncated { TRUNCATED } else { 0 };
-    let sat = saturated(buf, p, g);
+    let sat = saturated(buf, p, ceiling, g);
     let x0 = apex_x(buf, g.apex);
     let w = p.w_at(x0);
     let mz = if sat {
         flags |= SATURATED;
-        saturated_centre(buf, p, g).unwrap_or(x0)
+        saturated_centre(buf, p, ceiling, g).unwrap_or(x0)
     } else if p.hr() {
         gaussian(buf, sigma, g.apex)
             .or_else(|| centroid_at(buf, p, x0, None, 0.5 * w))
@@ -265,8 +275,9 @@ fn one(buf: &Buf, p: &Params, sigma: f64, g: &Group, out: &mut Vec<Centroid>) {
 
 pub(super) fn emit(buf: &Buf, p: &Params, sigma: f64, groups: &[Group]) -> Vec<Centroid> {
     let mut out = Vec::new();
-    for g in &merge_plateaus(buf, p, groups) {
-        one(buf, p, sigma, g, &mut out);
+    let ceiling = ceiling(buf, p);
+    for g in &merge_plateaus(buf, ceiling, groups) {
+        one(buf, p, (sigma, ceiling), g, &mut out);
     }
     out
 }

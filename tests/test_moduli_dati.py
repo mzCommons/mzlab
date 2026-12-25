@@ -31,8 +31,8 @@ def test_every_module_is_built_by_a_script():
         if r["parte"] != "core":
             assert (ROOT / "crates" / r["pacchetto"] / "Cargo.toml").is_file(), n
     chiavi = [k for r in mod.values() for k in r.get("chiavi", {})]
-    assert len(chiavi) == len(set(chiavi)) == 40
-    assert sorted(p for r in mod.values() for p in r.get("chiavi", {}).values()) == list(range(1, 41))
+    assert len(chiavi) == len(set(chiavi)) == 38
+    assert sorted(p for r in mod.values() for p in r.get("chiavi", {}).values()) == list(range(1, 39))
 
 
 def test_workflow_caps_come_from_the_data():
@@ -118,7 +118,7 @@ def test_measure_does_not_write_if_missing_or_over(tmp_path, monkeypatch):
     next(static.rglob("*.wasm")).unlink()
     assert moduli.misure(moduli.load_manifests(), static)
     assert {f.name: f.read_text() for f in dati.glob("*.toml")} == prima       # nothing half-written
-    dati2, static2 = _finto(tmp_path / "b", monkeypatch, 10 ** 8)
+    _, static2 = _finto(tmp_path / "b", monkeypatch, 10 ** 8)
     assert any("more than 5 % over the cap" in e for e in moduli.misure(moduli.load_manifests(), static2))
 
 

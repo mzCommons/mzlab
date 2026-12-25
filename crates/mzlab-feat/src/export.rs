@@ -122,17 +122,12 @@ pub fn csv_full(c: &Ctx, mzmine_states: bool) -> String {
     collect(|e| csv_full_to(c, mzmine_states, e))
 }
 
-/// `csv_full` with `na_state`: a cell the file did not measure (`CELL_NA`) is written `NA` instead of `UNKNOWN`.
-pub fn csv_full_na(c: &Ctx, mzmine_states: bool) -> String {
-    collect(|e| csv_full_na_to(c, mzmine_states, e))
-}
-
 /// `csv_full` in pieces through `emit`.
 pub fn csv_full_to(c: &Ctx, mzmine_states: bool, emit: &mut dyn FnMut(&str)) {
     csv_rows(c, mzmine_states, false, false, false, emit);
 }
 
-/// `csv_full_na` in pieces through `emit`.
+/// `csv_full_to` with a cell the file did not measure (`CELL_NA`) written `NA` instead of `UNKNOWN`.
 pub fn csv_full_na_to(c: &Ctx, mzmine_states: bool, emit: &mut dyn FnMut(&str)) {
     csv_rows(c, mzmine_states, true, false, false, emit);
 }

@@ -48,7 +48,7 @@ export function measure(/** @type {MapXic | null} */ xic, /** @type {MapSpec | n
 function defaultBox(/** @type {PannelloMappa} */ p, /** @type {{ rt: number, mz: number, w?: number } | null} */ at = null) {
   const a = p._a, f = a.f, q = at || MAPPA.point(p) || { rt: (a.x0 + a.x1) / 2, mz: (a.y0 + a.y1) / 2 };
   const hr = window.HR && HR.isHr(f, f.lv || 1), half = hr ? HR.tolDa(f, q.mz, f.lv || 1) : 0, win = hr ? [q.mz - half, q.mz + half] : xicWin(q.mz, true);
-  const w = at && at.w ? Math.max(at.w, 4 * scanStep()) : Math.max(4 * scanStep(), (a.x1 - a.x0) / 20);
+  const w = at && at.w ? Math.max(at.w, 4 * scanStep(f.k)) : Math.max(4 * scanStep(f.k), (a.x1 - a.x0) / 20);
   return { rt0: q.rt - w / 2, rt1: q.rt + w / 2, mz0: win[0], mz1: win[1] };
 }
 function clampBox(/** @type {PannelloMappa} */ p, /** @type {MapBox} */ b) {
@@ -92,7 +92,7 @@ export function hover(/** @type {PannelloMappa} */ p, /** @type {number} */ x, /
 // arrows move the box by one scan / one bin, Alt + arrows resize it
 export function key(/** @type {PannelloMappa} */ p, /** @type {KeyboardEvent} */ e) {
   const s = ex(p), a = p._a; if (!s || !a || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return false;
-  const MIN_MZ = minMz(p), b = s.box, dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : -1, dt = scanStep(), dm = Math.max(MIN_MZ, (b.mz1 - b.mz0) / 4), horiz = e.key === "ArrowLeft" || e.key === "ArrowRight";
+  const MIN_MZ = minMz(p), b = s.box, dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : -1, dt = scanStep(a.f.k), dm = Math.max(MIN_MZ, (b.mz1 - b.mz0) / 4), horiz = e.key === "ArrowLeft" || e.key === "ArrowRight";
   if (e.altKey) { if (horiz) { b.rt0 -= dir * dt / 2; b.rt1 += dir * dt / 2; } else { b.mz0 -= dir * dm / 2; b.mz1 += dir * dm / 2; } }
   else if (horiz) { b.rt0 += dir * dt; b.rt1 += dir * dt; } else { b.mz0 += dir * dm; b.mz1 += dir * dm; }
   if (b.rt1 - b.rt0 < MIN_RT) { b.rt0 += (b.rt1 - b.rt0 - MIN_RT) / 2; b.rt1 = b.rt0 + MIN_RT; }
@@ -107,8 +107,8 @@ async function load(/** @type {PannelloMappa} */ p) {
   s.k = f.k;
   try {
     const [xj, sj] = await Promise.all([J(`api/xic?k=${f.k}&mz=${c}&tol=${tol}&level=${lv}`), J(`api/spectrum?k=${f.k}&rt0=${b.rt0}&rt1=${b.rt1}&level=${lv}&precursor=&bin=0.1`)]);
-    // the box has moved again: the newest answer is on its way
-    if (ex(p) !== s || gen !== s.gen) return;
+    // the box has moved again, or the panel shows another file: the newest answer is on its way
+    if (ex(p) !== s || gen !== s.gen || s.k !== f.k) return;
     const tr = (xj.traces || [])[0];
     s.xic = tr ? { rt: tr.rt, y: tr.y, c, tol } : null;
     const m = MAPPA.st(p);

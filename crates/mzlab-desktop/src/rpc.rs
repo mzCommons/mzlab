@@ -399,7 +399,7 @@ impl State {
             "natsamples" => return self.nat_samples(p),                                     // reading a container takes its time: it does not hold the engine either
             "natdefault" | "natlabels" => return crate::rpc_nat::nat_choose(op, p),                    // the sample chooser's engine answers (`readers::selection`), no file read
             "natsame" => return self.nat_same(p),                                           // the same dataset given again; below: an XIC from the scans while the index is built (`nat_xic.rs`), off the engine too
-            "natxic" | "natxicstop" => return if op == "natxic" { self.nat_xic(p) } else { self.nat_xic_stop(p) }, "nat2mzml" => return self.nat_to_mzml(p),
+            "natxic" | "natxicstop" => return if op == "natxic" { self.nat_xic(p) } else { self.nat_xic_stop(p) }, "nat2mzml" => return self.nat_to_mzml(p), "mzpeak" => return self.write_mzpeak(p),
             "natregistro" => return self.nat_registry(p),                                   // one series of the instrument log of a .raw, read on request
             "natsrm" => return self.nat_srm(p),                                             // the traces of a sample for mzFinder (no mzML)
             "mzml2cen" => return self.mzml_to_cen(p),                                       // a centroid copy of a profile mzML: long, it does not hold the engine
@@ -436,7 +436,7 @@ impl State {
         for t in tries {
             match t(self, eng, op, p) {
                 Err(e) if e.key == "rpc.unknown" => {}
-                r => return r,
+                r => { crate::engine_cache::trim(eng); return r; }
             }
         }
         Err(Error::new("err.file.raw").with("detail", format!("unknown operation {op}")))
@@ -515,4 +515,6 @@ pub struct Eng {
     pub(crate) nat: Nativi,
     /// slot -> the picked file its index was found to be of, with the size and date it had then (`rpc_source.rs`)
     pub(crate) sources: HashMap<u32, (u32, (u64, u64))>,
+    /// ceiling of the cache of `idx` in bytes, set by the tests; None = the one of this computer (`engine_cache.rs`)
+    pub(crate) cache_cap: Option<usize>,
 }

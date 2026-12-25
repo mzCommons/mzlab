@@ -6,7 +6,7 @@ use crate::idxread::{Index, ReadAt};
 use crate::iteminfo::{file_parts, item_of, Meta, Whole};
 use crate::json::{Out, Value};
 use crate::mzmlhead::Mzml;
-use crate::project::{guess_conc, guess_type};
+use crate::project::{guess_conc, guess_type, unit_not_known};
 use crate::readers::label::without_tie;
 use crate::samples::standards::guess_sample;
 use crate::sniff::sniff;
@@ -23,10 +23,11 @@ pub fn file_entry<R: ReadAt, M: ReadAt>(
     size: u64,
 ) -> Result<String> {
     let (_, t, typ) = guess_sample(name);
-    let c = if typ == "standard" {
-        guess_conc(&without_tie(name))
+    let own = without_tie(name);
+    let (c, unknown) = if typ == "standard" {
+        (guess_conc(&own), unit_not_known(&own))
     } else {
-        None
+        (None, false)
     };
     let n_chrom = idx
         .run
@@ -61,6 +62,8 @@ pub fn file_entry<R: ReadAt, M: ReadAt>(
         .raw(",\"cunit\":");
     match c.and_then(|c| c.1) {
         Some(u) => o.str(&u),
+        // the name gives a concentration in a unit that is not converted: the page says it and leaves the cell empty
+        None if unknown => o.str("?"),
         None => o.raw("null"),
     };
     o.raw(",").raw(sniffed.trim_start_matches('{'));

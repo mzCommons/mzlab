@@ -1,9 +1,8 @@
-import numpy as np
 import pytest
 
 from mzlab.chem import elements as E
 from mzlab.demo import make_demo
-from mzlab.project import guess_conc, guess_sample
+from mzlab.project import UNITS_MGL, guess_conc, guess_sample, unit_not_known
 
 
 def test_formula_and_mass():
@@ -20,6 +19,16 @@ def test_guess_conc_underscore_decimals():
                        ("STD10mgL", (10.0, "mgl")), ("std_5", (5.0, None)), ("STD_2_4mgL.mzML", (2.4, "mgl"))]:
         assert guess_conc(name) == want, name
     assert guess_conc("B_FullMass-t30 (2)") is None
+
+
+def test_units_in_names_are_read_or_refused():
+    """A unit per mL or per µL is read; one that is not converted gives no concentration, never a number without a unit."""
+    for name, want in [("std_5pg_mL", (5.0, "pgml")), ("std_10ug_mL", (10.0, "ugml")), ("std_2_5 ng_µL", (2.5, "ngul")), ("std_3ugL-1", (3.0, "ugl")), ("cal 4 mg mL-1", (4.0, "mgml")),
+                       ("std_10mgmL.mzML", (10.0, "mgml")), ("std_5_a", (5.0, None)), ("std_5x", (5.0, None)), ("std_5_2", (5.0, None))]:
+        assert guess_conc(name) == want and not unit_not_known(name), name
+        assert name.endswith(("_a", "x", "_2")) or want[1] in UNITS_MGL
+    for name in ("std_10nM", "std_1_10nM", "std_5ppq", "cal_2_mg_kg", "std_50fg_uL", "std_3 umol_L", "std_0.5%"):
+        assert guess_conc(name) is None and unit_not_known(name) and guess_sample(name)[2] == "standard", name
 
 
 def test_guess_sample_decimal_time():
@@ -64,7 +73,6 @@ def test_explore_session(demo):
 
 def test_upload_and_open(tmp_path, demo):
     import io
-    import shutil
 
     from mzlab.app import App
     app = App(tmp_path / "w")

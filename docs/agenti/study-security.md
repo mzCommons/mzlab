@@ -17,7 +17,7 @@ What protects the user from a crafted file or from hostile page content, and the
 
 ## Page and app
 - **CSP** of the site (`mzlab/web/index.html`) and the app (`tauri.conf.json`): `default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`; scripts by hash plus `wasm-unsafe-eval`, no inline, no `blob:`.
-- **Draw frame**: `mzlab/web/vendor/ketcher/index.html` and `FRAME_CSP` (`update_serve.rs`) carry the same policy; `tests/test_ketcher_frame_csp.py` keeps them equal. Isolation from the window: issue #4860.
+- **Draw frame**: `mzlab/web/vendor/ketcher/index.html` and `FRAME_CSP` (`update_serve.rs`) carry the same policy, with no inline script, no `eval`, no `blob:` script and no other host; `tests/test_ketcher_frame_csp.py` keeps them equal and `e2e_draw_frame_policy` tries ten ways to start a script from inside the frame. Isolation from the window: issue #4860.
 - **App origin** (`links.rs`, `main.rs`): a `mzlab://` request from a foreign or `null` origin gets a 403 before the route runs.
 - **Assistant requests** (`crates/mzlab-llm/src/provider/pin.rs`): URL, headers and key slot are rebuilt from the provider; only the body is the page's. The key is stored `0600` and never returned to the page.
 - **Messages**: the window listeners and `BroadcastChannel("mzlab")` check source and type.

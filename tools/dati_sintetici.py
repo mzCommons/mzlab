@@ -221,6 +221,14 @@ def mixed_polarity(path: Path, rng) -> None:
     _write(path, specs, [])
 
 
+def long_polarity(path: Path, rng, every: int = 2) -> None:
+    """Full scans with one negative scan in `every`, 500 points each: enough for a section of one polarity that reads its peaks from the table of both."""
+    grid = np.round(np.arange(100.0, 600.0, 1.0), 2)
+    specs = [_spec(i, 0.5 + i * 0.05, grid + np.round(rng.integers(0, 5, grid.size) * 0.1, 1), np.round(rng.lognormal(6, 1, grid.size), 1), neg=i % every == 1)
+             for i in range(240)]
+    _write(path, specs, [])
+
+
 def full_scan_profile(path: Path, t: float, rng) -> None:
     """The same kind of Full Scan as `full_scan`, but as PROFILE: points every 0.06 Da, peaks about 0.7 Da wide (FWHM) and one ion (305)
     with a flat top that a centroiding algorithm would split in two. Zeros are left out, as MSConvert does."""

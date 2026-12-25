@@ -21,7 +21,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TAG = "app-prebuilt"
-TITLE = "mzLab app built from main (NOT a release)"
 
 # (artifact of desktop.yml, glob inside it, name attached to the pre-release); fixed names without a version, so a link never changes
 FILES = [
@@ -33,13 +32,15 @@ FILES = [
 ]
 # Read only by the app that installs a build by itself (selfupdate_channel.rs), with UPDATE_ASSET as their list: not in the table of the notes
 UPDATE_FILES = [
-    ("mzlab-desktop-macOS", "*.app.tar.gz", "mzLab-latest-Mac.app.tar.gz"),
+    ("mzlab-desktop-macOS", "*-aarch64.app.tar.gz", "mzLab-latest-Mac-aarch64.app.tar.gz"),
+    ("mzlab-desktop-macOS", "*-x86_64.app.tar.gz", "mzLab-latest-Mac-x86_64.app.tar.gz"),
     ("mzlab-desktop-Windows", "mzlab-portable.zip", "mzLab-latest-Windows-portable.zip"),
 ]
 UPDATE_ASSET = "mzLab-latest-update.json"
 # key of tools/updater_manifest.py -> file of the pre-release
 UPDATE_NAMES = {
-    "mac_update": UPDATE_FILES[0][2], "windows": FILES[1][2], "windows_arm": FILES[2][2], "appimage": FILES[3][2], "deb": FILES[4][2], "windows_portable": UPDATE_FILES[1][2],
+    "mac_update_arm": UPDATE_FILES[0][2], "mac_update_intel": UPDATE_FILES[1][2], "windows": FILES[1][2], "windows_arm": FILES[2][2], "appimage": FILES[3][2],
+    "deb": FILES[4][2], "windows_portable": UPDATE_FILES[2][2],
 }
 CONF = "crates/mzlab-desktop/tauri.conf.json"
 

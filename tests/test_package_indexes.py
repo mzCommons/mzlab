@@ -47,7 +47,7 @@ def test_manifests_take_their_checksums_from_sha256sums(tmp_path):
     rb = (tmp_path / "Formula" / "mzlab-cli.rb").read_text()
     assert sums["mzlab-cli-macos-aarch64"] in rb and sums["mzlab-cli-linux-x86_64"] in rb and f'version "{V}"' in rb
     inst = (tmp_path / "winget" / "manifests" / "m" / "mzCommons" / "mzLab" / V / "mzCommons.mzLab.installer.yaml").read_text()
-    assert sums[f"mzLab-{V}-Windows-ARM64.exe"].upper() in inst and "InstallerType: nullsoft" in inst
+    assert sums[f"mzLab-{V}-Windows-ARM64.exe"].upper() in inst and "InstallerType: nullsoft" in inst and "ProductCode: mzLab" in inst      # productName of tauri.conf.json
 
 
 def test_each_cli_binary_gets_a_compressed_copy_with_the_same_content(tmp_path):

@@ -64,6 +64,13 @@ struct Row {
     cut: Option<f64>,
 }
 
+impl Row {
+    /// Whether the row can be an ion of a ratio: a window without a peak (`no_peak`) holds only background, and `quant targets` judges none either.
+    fn has_peak(&self) -> bool {
+        self.area > 0.0 && self.origin != "no_peak"
+    }
+}
+
 /// A sample: its name without `.mzML`, its channels, its time point in minutes, the file name as given (the `file` column) and its role (`kind` of the
 /// file, else the one its name carries: `samples::table_kind_of_name`).
 type Sample = (String, Vec<Trace>, Option<f64>, String, String);

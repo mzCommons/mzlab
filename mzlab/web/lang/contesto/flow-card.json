@@ -13,6 +13,7 @@
   "flow.card.kc.origin": "A parameter value with where it comes from; {what} = the parameter with its value, {origin} = the origin.",
   "flow.card.kc.origin.given": "Origin of the pseudocount: the user set it.",
   "flow.card.kc.origin.blanks": "Origin of the pseudocount: three times the median of the blank values.",
+  "flow.card.kc.origin.detected": "Origin of the pseudocount: the smallest detected value of the T0 and treated columns (no blank value, a table with cell states).",
   "flow.card.kc.origin.reference": "Origin of the pseudocount: three times the median of the T0 values (no blank value).",
   "flow.card.kc.origin.floor": "Origin of the pseudocount: the smallest allowed value (no blank or T0 value).",
   "flow.card.kc.params": "Line listing the parameters the kinetic class step used; {list} = the parameters.",

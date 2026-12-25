@@ -16,6 +16,7 @@
 
 ## m/z (`calib.rs`)
 - MS: `A = ML3`, `B = sqrt(1e12 / ML1)`, `C = ML2 - T`; sqrt(m/z) solves `A x^2 + B x + C = 0`.
+- Calibrator 12 (`V1.0CTOF2CalibrationConstants` in `NTBCal`): `T = t0 + B y + A y^2 + D y^3` with `y = sqrt(m/z + E)`; `D` and `E` are the two constants after `ML3`. Found from the m/z the maker's library gives (equal to the last bits of the time, on one public ultrafleXtreme spectrum); without them the m/z were off by up to 0.8%. What the number after them (2) says is not known.
 - High precision (`HPClUse` yes, coefficients in `NTBCal`): `m - w * poly(m)`, with `w` = 1 inside the range and `exp(-d^2)` outside, `d` in m/z from the edge. The fade is a guess that fits: within 1 m/z below the range the only reference differs by up to 0.4 ppm.
 - LIFT (`SPType` 2, `ML1..3` zero): a polynomial of sqrt(m/z) in `NTBCal` gives the time after `T0`; it is solved by bisection inside its range and goes on along the tangent outside.
 - An unknown calibrator or `SPType` is read with the constants of the file and carries a warning (`meta.missing`).

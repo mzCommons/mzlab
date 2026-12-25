@@ -9,7 +9,6 @@ every output is the same. Exit 1 when a median is slower than --max-slowdown per
 """
 import argparse
 import json
-import os
 import statistics
 import subprocess
 import sys
@@ -17,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FEATURES = "detect,proofs,finder,finder_edge,finder_msn,flow_ms2"
+FEATURES = "detect,proofs,finder_edge,flow_ms2"
 
 
 def run(*a, **k):

@@ -116,9 +116,32 @@ fn select(sel: &str, names: &[String], cols: &[Col], has_meta: bool) -> R<Vec<us
     Ok(found)
 }
 
+/// The roles of the samples document that are never a treated sample: a blank, a control in the dark, an infusion, a standard, a quality control.
+const NOT_TREATED: [&str; 7] = [
+    "blank",
+    "dark",
+    "infusion",
+    "std",
+    "calibration",
+    "qc",
+    "pool",
+];
+
+fn is_control(c: &Col) -> bool {
+    c.role.as_deref().is_some_and(|r| NOT_TREATED.contains(&r))
+}
+
 /// The reference when `--ref` is not given: the columns with the role `t0`, else those at time 0 (the samples document, else the time parsed from the name).
-fn default_reference(names: &[String], cols: &[Col]) -> R<Vec<usize>> {
-    let pick = |f: &dyn Fn(usize) -> bool| (0..names.len()).filter(|&i| f(i)).collect::<Vec<_>>();
+/// A column of `blank`, a blank by role, a standard or a quality control is never one, even at time 0 (a blank can have its own course); a dark control at time 0 is.
+fn default_reference(names: &[String], cols: &[Col], blank: &[usize]) -> R<Vec<usize>> {
+    let pick = |f: &dyn Fn(usize) -> bool| {
+        (0..names.len())
+            .filter(|&i| {
+                let control = is_control(&cols[i]) && cols[i].role.as_deref() != Some("dark");
+                f(i) && !blank.contains(&i) && !control
+            })
+            .collect::<Vec<_>>()
+    };
     let mut found = pick(&|i| cols[i].role.as_deref() == Some("t0") || cols[i].time == Some(0.0));
     if found.is_empty() {
         found = pick(&|i| crate::samples::role_and_minutes(&names[i]).1 == Some(0.0));
@@ -280,7 +303,12 @@ pub(crate) fn plan_of(inp: &CmpIn, o: &CmpOpts) -> R<Plan> {
     let cols = columns(inp);
     let has_meta = inp.meta.is_some();
     let reference = if o.ref_sel.trim().is_empty() {
-        let found = default_reference(inp.names, &cols)?;
+        let blank = if o.blank_sel.trim().is_empty() {
+            Vec::new()
+        } else {
+            select(&o.blank_sel, inp.names, &cols, has_meta)?
+        };
+        let found = default_reference(inp.names, &cols, &blank)?;
         let why = "default; the columns with the role t0, else at time 0 (samples file, else the file names)";
         choices.push(choice("reference", names_of(inp, &found), why));
         found
@@ -298,14 +326,18 @@ pub(crate) fn plan_of(inp: &CmpIn, o: &CmpOpts) -> R<Plan> {
         let text = format!("the column '{}' is in both --ref and --blank", inp.names[i]);
         return user("err.compare.overlap", &text);
     }
-    let treated: Vec<usize> = (0..inp.names.len())
+    let (controls, treated): (Vec<usize>, Vec<usize>) = (0..inp.names.len())
         .filter(|i| !reference.contains(i) && !blank.contains(i))
-        .collect();
+        .partition(|&i| is_control(&cols[i]));
     if treated.is_empty() {
         return user(
             "err.stat.ref.notreated",
             "no treated column besides the reference and the blank",
         );
+    }
+    if !controls.is_empty() {
+        let why = "the samples file says that these columns are a blank, a dark control, an infusion, a standard or a quality control: they are not treated samples";
+        choices.push(choice("not_treated", names_of(inp, &controls), why));
     }
     for (i, c) in cols.iter().enumerate() {
         choices.push(choice(

@@ -44,7 +44,7 @@ const finto = () => {
     } } }) } };
 };
 
-async function riempi({ net }, { packs = true, seen = [], earlier = false, light = false, wait = () => null, give = "" } = {}) {
+async function riempi({ net }, { packs = true, seen = [], earlier = null, light = false, near = {}, wait = () => null, give = "" } = {}) {
   const listeners = {}, stores = new Map(), st = { fetches: [], clock: 0 }, dec = finto();
   const url = r => new URL(typeof r === "string" ? r : r.url).href;
   const open = async name => {
@@ -59,8 +59,9 @@ async function riempi({ net }, { packs = true, seen = [], earlier = false, light
     NOMI: { CACHE_APP: "mzlab-app-", CACHE_BIG: "mzlab-big-", CACHE_PREFIX: "mzlab-", ISOLATES: true }, WebAssembly: real ? WebAssembly : dec.WebAssembly,
     Date: class extends Date { static now() { return 1e12 + st.clock; } }, setTimeout: (f, ms = 0) => setTimeout(() => { st.clock += ms; f(); }, 0),
     caches: { open, keys: async () => [...stores.keys()], delete: async n => stores.delete(n), match: async (r, o) => (stores.has(o.cacheName) ? (await open(o.cacheName)).match(r) : undefined) },
-    fetch: async r => {
+    fetch: async (r, o) => {
       const p = new URL(typeof r === "string" ? r : r.url).pathname.slice(1);
+      if (o?.cache === "only-if-cached") return near[p] === undefined ? new Response("", { status: 504 }) : new Response(near[p]);
       st.fetches.push(p);
       await wait(p);
       if (p === "static/sw-manifest.json") return new Response(man);
@@ -70,7 +71,7 @@ async function riempi({ net }, { packs = true, seen = [], earlier = false, light
   vm.runInContext(src, scope);
   const app = await open("mzlab-app-abc");
   for (const p of seen) await app.put(O + p, new Response(FILES[p]));
-  if (earlier) await (await open("mzlab-app-old")).put(O + "static/a.js", new Response(FILES["static/a.js"]));
+  for (const [p, body] of Object.entries(earlier || {})) await (await open("mzlab-app-old")).put(O + p, new Response(body));
   if (light) await (await open("mzlab-opz")).put(O + ".light", new Response("1"));
   listeners.install({ waitUntil() {} });
   const end = Date.now() + 5000;
@@ -166,11 +167,48 @@ const uno = ["index.html", "static/a.js", "static/b.js", "static/c.wasm", "stati
   intera(w, "mostly there");
   assert.equal(w.got(s.index[1].file), 0);
   assert.equal(w.got("index.html"), 1);
-  const v = await riempi(sito(), { earlier: true });
+  const all = Object.fromEntries(Object.entries(FILES).filter(([p]) => p !== "static/e.png"));
+  const v = await riempi(sito(), { earlier: all });
   intera(v, "after a deploy");
-  assert.ok(!v.fetches.some(f => f.startsWith("static/packs/")));
-  assert.equal(v.got("static/a.js"), 0);
+  assert.ok(!v.fetches.some(f => f.startsWith("static/packs/")), "one image changed: neither packs nor differences");
+  assert.deepEqual([...uno, "static/e.png"].map(v.got), [0, 0, 0, 0, 0, 1]);
   assert.ok(!(await riempi(sito(), { light: true })).fetches.some(f => f.startsWith("static/packs/")));
+}
+{ // after a deploy: a module that changed comes as its difference from the earlier copy, and in every other case from the pack or on its own
+  const OLD = "old wasm ".repeat(20000), C = "static/c.wasm", BIG = "static/big.wasm";
+  /** The site with a difference of c.wasm and of the engine from OLD, and a browser that has OLD for both; `change` spoils one of the two. */
+  const torna = async (change = () => {}, earlier = {}, near = {}) => {
+    const s = sito([[C], ["index.html", "static/a.js", "static/b.js", "static/d.json"]]), delta = {};
+    for (const p of [C, "static/d.json"]) {
+      const z = pack(FILES[p], true), file = `static/packs/${sha(z).slice(0, 16)}.zst`;
+      s.net[file] = z;
+      delta[p] = { size: Buffer.byteLength(FILES[p]), from: { [sha(OLD)]: [file, sha(z)] } };
+    }
+    change(s.net, delta, delta[C].from[sha(OLD)]);
+    if (s.net["static/packs/delta.json"] === undefined) s.net["static/packs/delta.json"] = JSON.stringify(delta);
+    const w = await riempi(s, { near, earlier: { "static/a.js": FILES["static/a.js"], [ZSTD]: FILES[ZSTD], [C]: OLD, [BIG]: OLD, ...earlier } });
+    return { w, file: delta[C]?.from[sha(OLD)]?.[0], pack: s.index[0].file };
+  };
+  const { w, file, pack: whole } = await torna();
+  intera(w, "difference");
+  assert.deepEqual([file, whole, C, BIG, "static/a.js", ZSTD].map(w.got), [1, 0, 0, 1, 0, 0], "only the difference travels; the module with none comes whole");
+  assert.equal(w.cached[C][1], "application/wasm");
+  const now = (await torna(undefined, {}, { [C]: FILES[C] })).w, stale = (await torna(undefined, {}, { [C]: OLD })).w;
+  intera(now, "in the HTTP cache");
+  assert.deepEqual([now.got(file), stale.got(file), stale.got(C)], [0, 1, 0], "what the page has just taken does not travel again; an older one there is not used");
+  for (const [what, change, got, earlier] of [
+    ["no delta.json", net => { net["static/packs/delta.json"] = null; }, 0],
+    ["delta.json is not JSON", net => { net["static/packs/delta.json"] = "<html>"; }, 0],
+    ["a difference changed on the way", (net, d, [f]) => { net[f] = Buffer.from("x"); }, 2],
+    ["a difference that is not there", (net, d, [f]) => { net[f] = null; }, 2],
+    ["a difference of another file", (net, d, way) => { const z = pack("wasm x", true); way[1] = sha(z); net[way[0]] = z; }, 1],
+    ["a wrong size", (net, d) => { d[C].size++; }, 1],
+    ["an earlier copy with other bytes", () => {}, 0, { [C]: "older still" }],
+  ]) {
+    const t = await torna(change, earlier);
+    intera(t.w, what);
+    assert.deepEqual([t.w.got(t.file), t.w.got(t.pack), t.w.got(C)], [got, 1, 0], `${what}: the pack gives the module`);
+  }
 }
 // The drawing editor (static/packs/draw.json): the page's warm-up reads its index.html as data, Draw opens it in a frame.
 const K = "static/vendor/ketcher/", KET = { [K + "index.html"]: "<ketcher>", [K + "assets/i.js"]: "k()", [K + "assets/w.wasm"]: "wasm w" };

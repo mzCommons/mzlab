@@ -89,9 +89,6 @@ def test_wasm_and_native_write_the_same_files(built, spec):
     assert rows_qc[0][-1] == "qc_n" and len(rows_qc) == len(plain_rows)
     k = len(plain_rows[0])
     assert all(a == b[:k] for a, b in zip(plain_rows, rows_qc))
-    # the opt-in state columns: the default file has none, the other one only appends them
-    assert "opt_assay" not in (nat / "export.mzTab").read_text()
-    assert "opt_assay[1]_cell_state" in (nat / "export_state.mzTab").read_text()
     view = json.loads((nat / "view.json").read_text()) if spec != "-" else None
     if view:
         assert view["counts"]["kept"] == len(view["rows"]) == len(full) - 1
@@ -300,3 +297,33 @@ def test_the_row_lists_the_ms2_links_with_the_same_bytes_in_the_wasm_and_the_cli
     assert json.loads(node(str(other))["e"])["error_key"] == "err.ms2links.table"
     bad = subprocess.run([*cli_argv("table", "row", str(table), "--id", "3", "--links", str(other))], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert bad.returncode == 3 and json.loads(bad.stdout)["error_key"] == "err.ms2links.table"
+
+
+def test_the_mztab_of_the_import_module_is_the_file_of_the_cli(built, _import_pkg, tmp_path):
+    """The page writes the mzTab-M with the `import` .wasm: the bytes of `flow run`, with one study variable for each series and time and the state columns only on request."""
+    root, idx, _, table = built
+    doc = json.loads((root / "samples.json").read_text())
+    for k, s in enumerate(doc["samples"]):
+        s.update(series=("UV", "Cu")[k % 2], time=5.0 * (k // 2), time_min=5.0 * (k // 2), time_confirmed=True)
+    samples = tmp_path / "samples.json"
+    samples.write_text(json.dumps(doc))
+    for state in (False, True):
+        plan, out, wasm = tmp_path / "plan.json", tmp_path / f"cli-{state}", tmp_path / f"wasm-{state}"
+        plan.write_text(json.dumps({"format": "mzflow/2", "inputs": [{"name": "series.mzfeat", "type": "table"}, {"name": "samples.json", "type": "samples"}],
+                                    "steps": [{"id": "mz", "step": "export.mztab@1", "in": {"table": "file:series.mzfeat", "samples": "file:samples.json"}, "params": {"cell_state": state}}]}))
+        cli("flow", "run", str(plan), "--in", str(table), str(samples), "--out", str(out))
+        run("node", str(ROOT / "tests/mztab_node.js"), str(_import_pkg), str(wasm), str(table), str(samples), "mztab_state" if state else "mztab", *idx)
+        made = (out / "mz.mzTab").read_bytes()
+        assert wasm.read_bytes() == made
+        text = made.decode()
+        assert ("opt_assay[1]_cell_state" in text) == state
+        assert "MTD\tstudy_variable[1]\tUV, 0 min\n" in text and "MTD\tstudy_variable[2]\tCu, 0 min\n" in text
+
+
+def test_the_browser_gives_the_warning_of_a_gap_filled_standard(built):
+    # a view without the list has none; one that lists such a file gives the key that `flow run` records
+    pkg = built[2]
+    js = "const w = require(process.argv[1]); process.stdout.write(w.table_view_warnings(process.argv[2]))"
+    says = lambda counts: json.loads(run("node", "-e", js, str(pkg / "mzlab_feat_table_wasm.js"), json.dumps({"schema": "view/1", "counts": counts})))  # noqa: E731
+    assert says({"rows": 2, "kept": 2, "discarded": []}) == []
+    assert says({"rows": 2, "kept": 2, "discarded": [], "istd_filled": {"total": 1, "files": [{"id": 1, "file": "a.mzML", "ratio": 0.001}]}}) == ["warn.flow.filter.istdFilled"]

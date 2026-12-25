@@ -7,7 +7,7 @@ from __future__ import annotations
 import statistics
 import time
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 NOT_REAL = ("annullato", "aggregato")      # failed-job categories that are not a real red: superseded by a push / the gate repeating another red
 COO_COLUMNS = ["date", "merged", "median_open_to_merge_min", "max_open_to_merge_min", "open_prs_end", "chats_running", "note"]

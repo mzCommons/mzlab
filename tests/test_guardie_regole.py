@@ -16,7 +16,6 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lang_catalog  # noqa: E402
-MZLAB = ROOT / "mzlab"
 TP_MINE = ROOT / "TP_Mine"
 
 # Closed whitelist of allowed reference Python files in mzlab/ (parity reference models).
@@ -221,7 +220,7 @@ MATH_STD = re.compile(r"\.(exp|ln|log10|log2|powf|sin|cos|tan|asin|acos|atan|ata
 
 def test_guard_engine_math_from_libm():
     found = []
-    for crate in ("mzlab-core", "mzlab-picchi", "mzlab-feat", "mzlab-lib", "mzlab-chem", "mzlab-target"):
+    for crate in ("mzlab-core", "mzlab-picchi", "mzlab-feat", "mzlab-lib", "mzlab-chem"):
         for f in sorted((ROOT / "crates" / crate / "src").rglob("*.rs")):
             if "test" in f.stem or f.parent.name == "tests":
                 continue

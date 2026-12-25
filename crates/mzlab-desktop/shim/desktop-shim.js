@@ -56,6 +56,7 @@
   }
 
   import("./export-saved.js").then(m => m.mount(T)).catch(() => { /* exports still save: only the line is lost */ }); import("./drop-hint.js").then(m => m.mount(T)).catch(() => { /* only the drag overlay is lost */ });          // every export says where the file went
+  import("./view-back.js").then(m => m.mount(T)).catch(() => { /* only the notice is lost */ });
   import("./quit-jobs.js").then(m => m.mount(T)).catch(() => { /* the app still quits: only the question is lost */ });       // quitting with a job running asks first
 
   // A file of the disk as the page's File: an empty stub that carries its number in `type` (the native engine reads the file from the disk, the page never
@@ -114,7 +115,6 @@
 
   // «Scarica mzML»: the native save dialog for a converted mzML (by its number on the disk); resolves to the chosen path or null
   window.MZLAB_SAVE_MZML = (id, name) => T.core.invoke("save_mzml", { id, name });
-  window.QQQ_SAVE_MZML = window.MZLAB_SAVE_MZML;
   // «Save the mzML files…»: the system folder dialog, then every mzML the background queue has ready is put there; resolves to how many, null if the user cancelled
   window.MZLAB_SAVE_MZML_DIR = (names) => T.core.invoke("save_mzml_folder", { names: names || {} });
 

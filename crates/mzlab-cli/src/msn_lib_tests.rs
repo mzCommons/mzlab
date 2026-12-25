@@ -273,6 +273,12 @@ fn search_finds_the_entry_of_the_same_infusion_and_its_options_and_errors_work()
         .contains("\"candidates\":[]"));
     assert_eq!(run(&["msn", "lib", "search", l]).code, 2);
     assert_eq!(run(&["msn", "lib", "search", l, gp, "--ppm", "x"]).code, 2);
+    // a window that matches nothing is refused, never an empty answer
+    for bad in ["nan", "inf", "-5"] {
+        let o = run(&["msn", "lib", "search", l, gp, "--ppm", bad]);
+        assert_eq!(o.code, 2, "{bad}");
+        assert!(o.stderr.contains("--ppm needs a number"), "{}", o.stderr);
+    }
     assert_eq!(run(&["msn", "lib", "search", l, gp, "--nope"]).code, 2);
     let _ = std::fs::remove_dir_all(&d);
 }

@@ -123,6 +123,7 @@ fn scan(r: &mut Case, plain: bool) -> (Spectrum, SpectrumExtra) {
     e.beam = r.one_in(2);
     e.tic = r.maybe();
     e.preset = r.one_in(2).then(|| r.next() as u32);
+    e.charge = r.one_in(2).then(|| r.next() as i32);
     e.declustering = r.maybe();
     e.fill_ms = r.maybe();
     for _ in 0..r.next() % 4 {

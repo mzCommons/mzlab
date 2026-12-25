@@ -146,14 +146,47 @@ fn pseudocount_choice(j: &str) -> (f64, String) {
 }
 
 #[test]
-fn without_a_blank_the_noise_of_the_row_window_judges_presence() {
-    let (_d, t, i) = files("cli");
-    // no index: the time-0 median rule (3 x the median of the positive time-0 values) buries the products, and the choice says how to pass the indexes
+fn without_a_blank_and_indexes_a_detected_peak_is_not_noise() {
+    let (_d, t, _i) = files("detected");
+    // no index: a detected peak is not noise, so the level is the smallest detected value and the products are found (the issue of the time-0 median)
     let (code, plain, _) = run(&["table", "compare", &t, "--ref", "s_t0"]);
     assert_eq!(code, 0);
-    assert_eq!(classes(&plain)[3], "no_signal");
-    let (pc0, why0) = pseudocount_choice(&plain);
+    assert_eq!(&classes(&plain)[3..5], ["candidate", "candidate"]);
+    let (pc1, why1) = pseudocount_choice(&plain);
+    assert_eq!(pc1, 5e3, "{why1}");
+    assert!(
+        why1.contains("smallest detected") && why1.contains("--index"),
+        "{why1}"
+    );
+    // the time-0 median rule on request buries them, and the choice says how to pass the indexes
+    let (code, median0, _) = run(&[
+        "table",
+        "compare",
+        &t,
+        "--ref",
+        "s_t0",
+        "--pseudocount",
+        "median",
+    ]);
+    assert_eq!(code, 0);
+    assert_eq!(classes(&median0)[3], "no_signal");
+    let (pc0, why0) = pseudocount_choice(&median0);
     assert!(pc0 > 1e6 && why0.contains("--index"), "{pc0} {why0}");
+}
+
+#[test]
+fn without_a_blank_the_noise_of_the_row_window_judges_presence() {
+    let (_d, t, i) = files("cli");
+    let median_args = [
+        "table",
+        "compare",
+        &t,
+        "--ref",
+        "s_t0",
+        "--pseudocount",
+        "median",
+    ];
+    let (_, median0, _) = run(&median_args);
     // with the index: each row is judged against the noise of its own window
     let (code, noisy, err) = run(&["table", "compare", &t, "--ref", "s_t0", "--index", &i]);
     assert_eq!(code, 0, "{err}");
@@ -181,7 +214,7 @@ fn without_a_blank_the_noise_of_the_row_window_judges_presence() {
             .str(),
         Some("noise")
     );
-    // the median rule on request gives the bytes of a call without indexes; a number wins over both
+    // the median rule on request gives the bytes of a call without indexes and with the median rule; a number wins over both
     let (_, med, _) = run(&[
         "table",
         "compare",
@@ -193,7 +226,7 @@ fn without_a_blank_the_noise_of_the_row_window_judges_presence() {
         "--pseudocount",
         "median",
     ]);
-    assert_eq!(med, plain);
+    assert_eq!(med, median0);
     let (_, given, _) = run(&[
         "table",
         "compare",
@@ -319,10 +352,10 @@ fn kinetic_class_takes_the_same_rule_through_the_index_port() {
             .unwrap()
             .to_string()
     };
-    assert_eq!(
+    assert_ne!(
         class(&plain, 3),
         "background",
-        "the median of the time-0 values buries the product"
+        "a detected peak is not noise: the product is not buried"
     );
     assert_ne!(
         class(&noisy, 3),
@@ -344,4 +377,39 @@ fn kinetic_class_takes_the_same_rule_through_the_index_port() {
     };
     assert!(why(&plain).contains("--index"), "{}", why(&plain));
     assert!(why(&noisy).contains("rows change class"), "{}", why(&noisy));
+}
+
+#[test]
+fn trend_does_not_flatten_a_product_absent_at_time_zero() {
+    let (d, _, _) = files("trend");
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"feats.mzfeat","type":"table"}],"steps":[
+        {"id":"k","step":"table.trend@1","in":{"table":"file:feats.mzfeat"},"params":{}}]}"#;
+    let w = d.join("wt");
+    std::fs::create_dir_all(&w).unwrap();
+    crate::flow::run_plan(plan.as_bytes(), &d, &w, 2, None)
+        .unwrap_or_else(|e| panic!("{} {:?}", e.key, e.params));
+    let out = std::fs::read_dir(&w)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .find(|e| {
+            let n = e.file_name().to_string_lossy().to_string();
+            n.starts_with("k.") && n.ends_with(".json")
+        })
+        .expect("trend report");
+    let doc = parse(&std::fs::read(out.path()).unwrap()).unwrap();
+    let params = doc.get("params").unwrap();
+    assert_eq!(
+        params.get("pseudocount_origin").unwrap().str(),
+        Some("detected")
+    );
+    assert_eq!(params.get("pseudocount").unwrap().f64(), Some(5e3));
+    let dir = |r: usize| {
+        doc.get("rows").unwrap().arr()[r]
+            .get("direction")
+            .unwrap()
+            .str()
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!((dir(3), dir(4)), ("rising".into(), "rising".into()));
 }

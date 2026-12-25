@@ -4,7 +4,6 @@ format is neither used nor touched; the folder is trimmed to its cap (oldest fir
 import os, shutil, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT
 from feat_site import sh, build_wasm, serve
 
 errs = []

@@ -1,0 +1,8 @@
+{
+  "flow.lists.tip": "Tooltip of the tick Regulatory lists in the step Identify.",
+  "flow.lists.choose": "Button beside the tick: it opens the Libraries window, where the lists are ticked.",
+  "flow.lists.none": "Tooltip of the grey tick when no library is chosen.",
+  "flow.lists.card": "Card of the step Identify before the run: the run also looks the names up in the regulatory lists.",
+  "flow.lists.tab": "Tab of the results: the compounds that are on a regulatory list.",
+  "flow.lists.on": "Under the name of a row of the results; {n} = how many regulatory lists hold the compound."
+}

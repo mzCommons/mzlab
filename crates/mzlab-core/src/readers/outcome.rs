@@ -457,11 +457,15 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         BRUKER_NO_CALIBRATION,
         BRUKER_RECALIBRATION,
         SHIMADZU_PROFILE,
+        NO_ROOM,
         super::SPECTRUM_DAMAGED,
     ]
     .into_iter()
     .find(|k| *k == s)
 }
+
+/// Cause of the profile scans left out because the browser has no room for them (`Reader::leave_profiles`): whole in the file.
+pub const NO_ROOM: &str = "warn.profile.noRoom";
 
 /// `Reader::losses` of a reader that does not override it: the rows of `index_without_tic` plus the scans `missing` counts.
 pub(super) fn default_losses<R: Reader + ?Sized>(r: &mut R, c: usize) -> Result<Losses> {

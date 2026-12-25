@@ -17,7 +17,9 @@ import { ask as askChecks, idOf, itemOf, purityHtml, isoHtml } from "./ident-con
 import { EI_FRAG, eiQuery, eiFields, eiHeads, eiHint, eiLine, hasEi, riFor, riOf, riRow, wireRi } from "./ident-ei.js";
 
 /** What the tab remembers between two draws: the user's switches, the last table, the chosen candidate, whether the list is folded, whether a new spectrum must be searched by itself. */
-const S = /** @type {{ ticks: Map<string, boolean>, res: any, pick: number, openG: Set<string>, fold: boolean, pop: boolean, cat?: boolean, key: string, auto: boolean, msg: string, busy: boolean, seq: number, wait: (() => void) | null, ign: Ign | null, open: boolean, chrom: string, loss: boolean }} */ ({ ticks: new Map(), res: null, pick: 0, openG: new Set(), fold: false, pop: false, key: "", auto: false, msg: "", busy: false, seq: 0, wait: null, ign: null, open: false, chrom: "", loss: false });
+const S = /** @type {{ ticks: Map<string, boolean>, res: any, pick: number, openG: Set<string>, fold: boolean, pop: boolean, cat?: boolean, key: string, auto: boolean, msg: string, busy: boolean, seq: number, wait: (() => void) | null, ign: Ign | null, open: boolean, chrom: string, loss: boolean, libs?: () => Promise<void> }} */ ({ ticks: new Map(), res: null, pick: 0, openG: new Set(), fold: false, pop: false, key: "", auto: false, msg: "", busy: false, seq: 0, wait: null, ign: null, open: false, chrom: "", loss: false });
+// a library downloaded, opened or removed elsewhere (the window of the libraries): the open tab lists it at once
+addEventListener("mzlab-libs", () => S.libs?.());
 /** The search mode of the tab: `exact` (identity, ranked by entropy) or `analog` (shifted spectra, ranked by the modified cosine, the shift named). */
 const MODE = { v: /** @type {"exact" | "analog"} */ ("exact") };
 /** The engine's checks of the spectrum (purity chip, as HTML) and of the candidates' formulas (the row and the items asked), set after the answers arrive. */
@@ -256,7 +258,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   const prof = q && q.ei ? { hr: false, v: EI_FRAG, unit: "Da" } : q ? (q.prof || LIBS.profOf(q.f)) : { hr: false, v: 0.5, unit: "Da" };
   let libs = [];
   try { libs = (await LIBS.call("list")).libs || []; } catch (e) { libs = []; }
-  if (stale()) return;
+  if (stale()) return; Object.assign(b, { _idnP: sp, _idnD: sp?._a?.data?.[0]?.d });      // the spectrum of this search: banco.js draws the tab again when it shows another scan
   const key = keyOfQ(q);
   const ids = () => libs.filter((/** @type {any} */ l) => q && isOn(l, q)).map((/** @type {any} */ l) => l.id);
   const draw = () => {
@@ -331,6 +333,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   // the newest render owns the queue: when the busy search ends it searches its scan, or only redraws; an obsolete render does nothing
   const again = () => { if (!stale()) (key !== S.key ? run(false) : Promise.resolve()).then(() => { if (!stale() && b.querySelector("#idn-res")?.getAttribute("aria-busy") === "true") draw(); }); };
   if (q && S.auto) { if (S.busy) S.wait = again; else if (key !== S.key) run(false); }
+  S.libs = async () => { let l = null; try { l = (await LIBS.call("list")).libs || []; } catch (e) { return; } if (!stale()) { libs = l; draw(); } };
 }
 /** The tab for a feature of a campaign (opened from the Bench 2b): its MS2 is the query and «Assign» saves into the campaign. `rev` is the review of the feature, `camp` the campaign (ident-campagna.js). */
 const renderFeature = (/** @type {HTMLElement} */ b, /** @type {any} */ rev, /** @type {any} */ camp, /** @type {() => boolean} */ stale) => render(b, featureSpectrum(rev), stale, camp);

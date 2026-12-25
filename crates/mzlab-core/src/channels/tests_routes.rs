@@ -216,6 +216,32 @@ fn tic_channel_joins_the_levels_in_time_order() {
 }
 
 #[test]
+fn the_channels_are_built_again_only_when_the_file_says_something_new() {
+    let mut r = index(3, &[(1, FULL, None)]);
+    let chroms = vec![srm(0, 230.0, 162.0, 25.0, "")];
+    r.pon_cromatogrammi("c.mzML", &chroms, &Facts::default());
+    let first = r.canali();
+    r.pon_cromatogrammi("c.mzML", &chroms, &Facts::default());
+    assert!(std::sync::Arc::ptr_eq(&first, &r.canali()));
+    // another name, another transition, another fact: each is a new list
+    let lc = Facts {
+        lc: Some(true),
+        ..Facts::default()
+    };
+    let other = vec![srm(0, 231.0, 162.0, 25.0, "")];
+    for (name, chroms, facts) in [
+        ("d.mzML", &chroms, Facts::default()),
+        ("d.mzML", &other, Facts::default()),
+        ("d.mzML", &other, lc),
+    ] {
+        let before = r.canali();
+        r.pon_cromatogrammi(name, chroms, &facts);
+        assert!(!std::sync::Arc::ptr_eq(&before, &r.canali()));
+    }
+    assert!(r.canali().find("srm:231>162@25").is_some());
+}
+
+#[test]
 fn a_transition_is_not_a_scan_route() {
     let mut r = index(3, &[(1, FULL, None)]);
     let chroms = vec![srm(0, 230.0, 162.0, 25.0, "")];

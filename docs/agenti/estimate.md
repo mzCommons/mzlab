@@ -6,6 +6,8 @@
 ## What it does
 `estimate/1` (this command, singular: many files put together) is not `estimates/1` (plural: one file, the output of the Flow step `features.estimate`, which the files of `estimate/1` carry).
 - Each file is measured by the per-file engine of `features.estimate@1` (`run_estimate::estimate_of`, the same function `flow run` and the site call): `estimates/1`.
+  It measures what the detection reads: a profile file the recipe centroids (`lrscreen::centroids_of`) is measured on its centroids, and so is the parameter panel (`run_preview::preview`).
+  The proposed `noise.floor` is the floor the detection takes from the same noise (`params_height::with_detection_floor`: at most 3 times the mode, or the mode on unit-resolution profile scans), so it never passes `min_height`.
 - The aggregate gives, per value (`noise_floor`, `min_height`, `ppm`, `da`, `fwhm`, `cycle`, `rt_tol`, `dead`, `defect`), the median over the files with min, max, points and the per-file figures.
 - The plan parameters those values would set (`params`): `INSTANCE.NAME=VALUE` for `--set`, the value now in the plan (`current`), the measure (`from`), the rule and the evidence. Nothing is written to a plan.
   Without a plan the instance is the last part of the step id (`detect`, `align`, `gapfill`); with `--emit-set PLAN.json` it is the id of each instance of the step in that plan, and the output is the `--set` lines with the evidence as a comment.

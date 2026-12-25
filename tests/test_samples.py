@@ -154,3 +154,19 @@ def test_a_saved_entry_written_twice_is_not_a_lost_role():
              f'const m = ctx.matchSavedSamples(open, [{one}, {one}, {{file: "b.mzML", kind: "qc", sha256: "cc"}}]);'
              'console.log(JSON.stringify([m.pairs.size, m.refused.map(e => e.file)]))')
     assert got == [1, ["b.mzML"]]
+
+
+@needs_node
+def test_concentration_units_of_a_table_are_never_guessed():
+    """Every way to write a unit the engine knows gives the same concentration; another unit is left out and named, never read as mg/L."""
+    from mzlab.project import UNITS_MGL
+    keys = js("vm.runInContext('this.K=CONC_MGL',ctx);console.log(JSON.stringify(ctx.K))")
+    assert keys == UNITS_MGL, "the page and the engine know the same units"
+    seen = [("10 ng/mL", 10, "µg/L"), ("10 ppb", 10, "µg/L"), ("10 ug/L", 10, "µg/L"), ("10 \u03bcg/L", 10, "µg/L"), ("10 \u00b5g L-1", 10, "µg/L"), ("10 MG/L", 10, "mg/L"),
+            ("10 ug/mL", 10, "mg/L"), ("10 mcg/mL", 10, "mg/L"), ("10 pg/mL", 10, "ng/L"), ("10 mg/mL", 10, "g/L"), ("10 pg/L", 0.01, "ng/L"), ("0,5 ng/µL", 0.5, "mg/L")]
+    lost = ["10 nM", "10 ppq", "10 mg/kg", "10 xyz"]
+    text = "filename;concentration;concentration_unit\n" + "".join(f"f{i}.mzML;{c.replace(' ', ';', 1)}\n" for i, c in enumerate([c for c, *_ in seen] + lost))
+    p = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
+    assert [(r["conc"], r["cunit"]) for r in p["rows"][:len(seen)]] == [(v, u) for _, v, u in seen]
+    assert all(r["conc"] is None and r["bad"] for r in p["rows"][len(seen):])
+    assert p["warnings"] == [f"f{len(seen) + i}.mzML: {c}" for i, c in enumerate(lost)]

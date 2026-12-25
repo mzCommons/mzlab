@@ -176,7 +176,7 @@ def check_mrm(folder, run):
         expected = cells(run_cli(folder, files, windows))
         assert any(c[2] for c in expected) and any(c[2] == "" and c[0] for c in expected), expected      # a flagged and a clean region
         same_cells(cells(state["csv"]), expected)
-        cells_page = check_facts(page, MRM_ARR, expected)
+        check_facts(page, MRM_ARR, expected)
         # a region that two traces share is one band on the chart, not one per trace
         bands = page.evaluate(f"""() => {{
             const p = {MRM}, a = p._a, noop = () => {{}}, boxes = [], texts = [];

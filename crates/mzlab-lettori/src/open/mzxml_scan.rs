@@ -282,7 +282,8 @@ fn raw_values(text: &str, zlib: bool, limit: usize, declared: Option<usize>) -> 
             base64.decode(text.bytes().filter(solid).collect::<Vec<u8>>())
         })
         .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
-    if !zlib {
+    // MSConvert writes an empty scan as `<peaks xsi:nil="true" compressionType="zlib"/>`: no text at all, which is no zlib stream
+    if !zlib || (raw.is_empty() && declared == Some(0)) {
         return Ok(raw);
     }
     // a wrong count does not stop the values the bytes explain

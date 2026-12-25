@@ -16,14 +16,16 @@ def _dist(tmp: Path, which: list[str]) -> Path:
 
 def test_every_platform_points_at_its_release_file(tmp_path, capsys):
     v = "2.5.0"
-    names = [f"mzLab-{v}-Mac.app.tar.gz", f"mzLab-{v}-Windows.exe", f"mzLab-{v}-Linux.AppImage", f"mzLab-{v}-Windows-ARM64.exe", f"mzLab-{v}-Linux.deb",
-             f"mzLab-{v}-Windows-portable.zip"]
+    names = [f"mzLab-{v}-Mac-aarch64.app.tar.gz", f"mzLab-{v}-Windows.exe", f"mzLab-{v}-Linux.AppImage", f"mzLab-{v}-Windows-ARM64.exe", f"mzLab-{v}-Linux.deb",
+             f"mzLab-{v}-Windows-portable.zip", f"mzLab-{v}-Mac-x86_64.app.tar.gz"]
     _dist(tmp_path, names)
     assert um.main(["--tag", "v2.5.0", "--repo", "o/r", "--dist", str(tmp_path)]) == 0
     m = json.loads(capsys.readouterr().out)
     assert m["version"] == v and m["pub_date"].endswith("Z")
     base = "https://github.com/o/r/releases/download/v2.5.0/"
-    assert m["platforms"]["darwin-aarch64"] == m["platforms"]["darwin-x86_64"] == {"url": base + names[0], "signature": f"sig-of-{names[0]}"}
+    # a Mac takes the program of its processor only
+    assert m["platforms"]["darwin-aarch64"] == {"url": base + names[0], "signature": f"sig-of-{names[0]}"}
+    assert m["platforms"]["darwin-x86_64"] == {"url": base + names[6], "signature": f"sig-of-{names[6]}"}
     assert m["platforms"]["windows-x86_64"]["url"] == base + names[1]
     assert m["platforms"]["linux-x86_64"]["signature"] == f"sig-of-{names[2]}"
     assert m["platforms"]["windows-aarch64"]["url"] == base + names[3]
@@ -49,7 +51,7 @@ def test_a_build_of_main_has_its_own_list_with_the_fixed_names(tmp_path, capsys)
     base = "https://github.com/o/r/releases/download/app-prebuilt/"
     assert {p["url"] for p in m["platforms"].values()} == {base + x for x in names}
     assert all(p["signature"] == "sig-of-" + p["url"].removeprefix(base) for p in m["platforms"].values())
-    assert m["platforms"]["linux-x86_64-deb"]["url"].endswith(".deb") and m["platforms"]["darwin-aarch64"]["url"].endswith("Mac.app.tar.gz")
+    assert m["platforms"]["linux-x86_64-deb"]["url"].endswith(".deb") and m["platforms"]["darwin-aarch64"]["url"].endswith("Mac-aarch64.app.tar.gz")
     # every one of them is a file that app-main.yml uploads
     assert names <= {f[2] for f in n.FILES + n.UPDATE_FILES}
 

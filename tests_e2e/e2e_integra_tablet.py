@@ -125,7 +125,6 @@ try:
             def tail():
                 wait_for_js(pg, "typeof MANINT !== 'undefined'", timeout=30000)   # the module loads in the background
                 pg.evaluate(f"(()=>{{const p={M};p.ints[0].auto={{...(p.ints[0].auto||{{}}),tail:true}};redrawAll();MANINT.now()}})()")
-                tag = pg.evaluate("I18N.t('int.tail.tag')")
                 wait_for_js(pg, f"{M}._a.lbls.some(b=>b.int===({M}).ints[0]&&b.text.endsWith(' · '+I18N.t('int.tail.tag')))", timeout=10000)
                 assert pg.evaluate(f"{M}._a.lbls.filter(b=>b.int&&!b.int.auto?.tail&&b.text.includes(I18N.t('int.tail.tag'))).length") == 0
                 wait_for_js(pg, "!!document.querySelector('#manint-b tr[data-tail]')", timeout=10000)

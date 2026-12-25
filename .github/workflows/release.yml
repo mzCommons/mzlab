@@ -146,7 +146,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/librerie
-          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_gnps.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
+          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_dimspec.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_gnps.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
       # A bundle saved while a source failed is dropped here and rebuilt (LIB-PACK-PARTIAL).
       - name: Validate the restored library files
         id: cached
@@ -228,7 +228,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/librerie
-          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_gnps.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
+          key: librerie-${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_recupero.py', 'tools/librerie_dimspec.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_gnps.py', 'tools/library_smiles_keys.py', 'tools/requirements-libraries.txt', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/src/**', 'tests/golden/librerie/massbank_unito/**') }}
       - name: Restore the suspect index from the cache (pinned CC BY sources, never committed)
         id: suscache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -591,10 +591,10 @@ jobs:
           # The self-update (docs/agenti/rust-desktop-selfupdate.md): the signatures made with the owner's updater key and latest.json, which the
           # app reads at releases/latest/download/ once this draft is published. Without the key no .sig exists: no latest.json, the app keeps the notice.
           if find pezzi/mzlab-desktop-* -name '*.sig' | grep -q .; then
-            # the .app archive carries no version in its name (mzLab.app.tar.gz): exactly one is enough
-            for x in .app.tar.gz .app.tar.gz.sig; do
-              f=$(find pezzi/mzlab-desktop-macOS -type f -name "*$x")
-              [ "$(printf '%s\n' "$f" | grep -c .)" = 1 ] || { echo "::error::expected exactly one *$x; found: $f"; exit 1; }
+            # the .app archives carry no version in their name: exactly one of each (mzLab.app.tar.gz holds both processors, the other two are the updates)
+            for x in {,-aarch64,-x86_64}.app.tar.gz{,.sig}; do
+              f=$(find pezzi/mzlab-desktop-macOS -type f -name "mzLab$x")
+              [ "$(printf '%s\n' "$f" | grep -c .)" = 1 ] || { echo "::error::expected exactly one mzLab$x; found: $f"; exit 1; }
               cp "$f" "dist/${p}Mac$x"
             done
             one mzlab-desktop-Windows '*.exe.sig' "${p}Windows.exe.sig"

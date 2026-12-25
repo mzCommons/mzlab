@@ -96,6 +96,8 @@ pub struct Batch {
     pub(super) facts: Vec<Facts>,
     pub(super) reg: Vec<Step>,
     pub(super) walks: Vec<Walk>,
+    /// The pairs of polarities that could not be made (`batch_pairs.rs`).
+    pub(super) unpaired: Vec<super::batch_pairs::Failed>,
     opts: Options,
 }
 
@@ -137,6 +139,7 @@ impl Batch {
             facts,
             reg,
             walks,
+            unpaired: Vec::new(),
             opts,
         })
     }
@@ -260,7 +263,7 @@ impl Batch {
             () if self.walks.is_empty() => 1,
             () if any("invalid") => 3,
             () if any("stopped") => 9,
-            () if any("failed") || any("partial") || unread => 1,
+            () if any("failed") || any("partial") || unread || !self.unpaired.is_empty() => 1,
             () if matches!(&self.auto.tp, Some(p) if !matches!(p, Parent::Found(_) | Parent::Formula(_))) => {
                 5
             }

@@ -67,10 +67,6 @@ def write_msn(path, nodes: dict, ppm_offset: float = -3.0, n_scans: int = 12, se
     return p
 
 
-CAFFEINE_SMILES = "CN1C=NC2=C1C(=O)N(C)C(=O)N2C"            # C8H10N4O2, [M+H]+ = C8H11N4O2
-CAFFEINE_ION = "C8H11N4O2"
-
-
 def caffeine_nodes() -> dict:
     """An MSn experiment on caffeine-like ions (formulas chosen as sub-formulas of C8H11N4O2)."""
     ms2 = [("C8H11N4O2", 100), ("C6H8N3O", 55), ("C5H8N3", 12), ("C6H10N3O2", 1.5), ("C5H6N3O", 8)]

@@ -3,7 +3,7 @@
 table is the CSV of the modifications, each step reports its events and keeps its text in OPFS; without the infusion open the run says so, a refusal of the memory says to use the desktop app,
 a plan with a molecule name and no ion asks for the ion. The file is the synthetic one of TP_Mine/tests/msn_synth.py. Needs the site (python3 tools/prepara_sito.py) with the .wasm msngrafo.
 Run from the repo root: python3 tests_e2e/e2e_flow_msn.py"""
-import json, re, shutil, subprocess, sys
+import json, re, subprocess, sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from lib import *
 from lib_flow import template
@@ -27,14 +27,14 @@ def cli_text():
     if _cli.returncode: raise AssertionError("msn graph reference failed (exit %d): %s" % (_cli.returncode, err[-3000:]))
     return out
 mask = lambda t: re.sub(r'"sha256_idx":"[0-9a-f]*"', '"sha256_idx":""', t)
-# the live session may still report the last steps of the default plan (index, centroid) while the template replaces it: the runner keeps only the steps of the plan too
+# the live session may still report the last steps of the default plan (index, centroid) while the template replaces it: the runner keeps only the steps of the plan too.
+# The events come from the run (`onEvent`: the report of what happened since the last run, then the news). A listener on the document also hears the live session, which
+# starts the template by itself: a step it is already running would say «running» before the report says «waiting»
 RUN = """async (patch) => {
-  const S = document.querySelector('.flx-list').__flow, ev = [], ids = new Set(S.plan.steps.map(i => i.id)), on = e => { if (ids.has(e.detail.passo)) ev.push(e.detail); };
+  const S = document.querySelector('.flx-list').__flow, ev = [], ids = new Set(S.plan.steps.map(i => i.id)), onEvent = e => { if (ids.has(e.passo)) ev.push(e); };
   for (const inst of S.plan.steps) if (inst.step.startsWith('spectra.msn_graph')) inst.params = Object.assign({}, inst.params, patch);
-  document.addEventListener('flow:web-step', on);
   let err = null, res = null;
-  try { res = await FLOW.runners.web.run(S); } catch (e) { err = { key: e.key, params: e.params }; }
-  document.removeEventListener('flow:web-step', on);
+  try { res = await FLOW.runners.web.run(S, { onEvent }); } catch (e) { err = { key: e.key, params: e.params }; }
   return { ev, err, files: res && res.files };
 }"""
 REF = """async (patch) => {

@@ -170,7 +170,7 @@ pub fn table_check(
     .map_err(js_err)
 }
 
-/// A table file written to `write(offset, bytes)` in pieces: `kind` is `full`, `full_mzmine`, `full_na`, `full_mzmine_na`, `quant`, `csv_semicolon`, `xlsx_rows`, `xlsx_rows_qc`, `mztab` or `mztab_state` (see `core::table_file_to`); answers `{"bytes","sha256"}`.
+/// A table file written to `write(offset, bytes)` in pieces: `kind` is `full`, `full_mzmine`, `full_na`, `full_mzmine_na`, `quant`, `csv_semicolon`, `xlsx_rows` or `xlsx_rows_qc` (see `core::table_file_to`); answers `{"bytes","sha256"}`.
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)]
 pub fn export_table(
@@ -254,7 +254,7 @@ pub fn export_table_auto(
     .map_err(js_err)
 }
 
-/// The `view/1` of the whole table under the rules a `table.filter` step spells in `params_json` (`filterspec::spec_from_json`), the one `flow run` writes; `samples_json` may be `samples/1`.
+/// The `view/1` of the whole table under the rules a `table.filter` step spells in `params_json` (`filterspec::spec_from_json_with_samples`), the one `flow run` writes; `samples_json` may be `samples/1`.
 #[wasm_bindgen]
 pub fn table_view_auto(
     table_read: Function,
@@ -277,6 +277,18 @@ pub fn table_view_auto(
         &spec,
     )
     .map_err(js_err)
+}
+
+/// The `warn.*` keys of a `view/1` text of `table_view_auto` (a JSON array), the ones `flow run` records for it.
+#[wasm_bindgen]
+pub fn table_view_warnings(text: &str) -> String {
+    let mut o = mzlab_core::json::Out::default();
+    o.raw("[");
+    for (k, w) in mzlab_feat::norm::filled::warnings(text).iter().enumerate() {
+        o.raw(if k > 0 { "," } else { "" }).str(w);
+    }
+    o.raw("]");
+    o.0
 }
 
 /// The `.mzfeat` a `table.filter` view stands for (`mzlab_feat::view_table::table_of_view`, what `flow run` gives a step that reads a table from a view), made from the

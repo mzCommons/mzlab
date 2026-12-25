@@ -148,6 +148,9 @@ impl<S: Spill> Spill for Accorpa<S> {
         self.send(put::<S>)?;
         self.dest.get(offset, buf)
     }
+    fn rounds(&mut self) -> Option<&mut dyn crate::mzml::Corriere> {
+        self.dest.rounds()
+    }
 }
 
 #[cfg(test)]

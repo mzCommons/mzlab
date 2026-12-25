@@ -3,8 +3,8 @@
 Copies site/ (the page as published) to crates/mzlab-desktop/dist/ and changes only a few things there: the CSP of index.html allows the
 mzlab:// protocol, static/rust-worker.js is the native one and static/desktop-shim.js is loaded before browser.js, desktop-titlebar.css after app.css; the start-up packs are left out.
 With --require-modules (the packages of a release) every module of `tools/moduli.py --list-app` must be in the folder: the page of the app calls those itself, and the
-app must work on a computer with no internet. On a Mac (or with --web-file) the folder is also packed in web.pack, which that app reads in place of a page compiled into
-the program (web_file.py). Nothing of mzlab/web or tools/ is touched. Stdlib only."""
+app must work on a computer with no internet. The folder is also packed in web.pack, the page the app reads (web_file.py), unless --folder-only: the checks in Chromium
+read the folder. Nothing of mzlab/web or tools/ is touched. Stdlib only."""
 import argparse
 import json
 import re
@@ -89,8 +89,8 @@ def prepare(site: Path = SITE, dist: Path = DIST, require_modules: bool = False)
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--require-modules", action="store_true", help="stop when a module of `tools/moduli.py --list-app` is not in the built site")
-    ap.add_argument("--web-file", action="store_true", default=sys.platform == "darwin", help="also write web.pack (always on a Mac)")
+    ap.add_argument("--folder-only", action="store_true", help="do not write web.pack (half a minute): the app cannot be built from this folder")
     args = ap.parse_args()
     prepare(require_modules=args.require_modules)
-    if args.web_file:
+    if not args.folder_only:
         web_file.build(DIST, HERE / web_file.NAME)

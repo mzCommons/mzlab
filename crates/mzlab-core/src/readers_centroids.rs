@@ -7,6 +7,7 @@ use crate::error::{Error, Result};
 use crate::mzml::{Chromatogram, Spectrum};
 use crate::mzmlwrite::{Header, SpectrumExtra};
 use crate::readers::{damages_one, ChromatogramEntry, Field, Format, Reader, Sample, ScanEntry};
+use crate::scantable::Sharp;
 
 pub struct Centroidato {
     l: Box<dyn Reader>,
@@ -90,6 +91,7 @@ impl Centroidato {
 #[derive(Default)]
 struct Probe {
     scans: Vec<(Vec<f64>, Vec<f64>)>,
+    sharp: Sharp,
     any_ok: bool,
     first_err: Option<Error>,
 }
@@ -98,6 +100,7 @@ fn probe_scan(l: &mut dyn Reader, c: usize, k: usize, st: &mut Probe) -> Result<
     match crate::readers_mzml::profile_of(l, c, k) {
         Ok(Some(s)) => {
             st.any_ok = true;
+            st.sharp.add(&s);
             let y = s
                 .wide
                 .unwrap_or_else(|| s.intensity.iter().map(|&v| f64::from(v)).collect());
@@ -154,7 +157,8 @@ pub(crate) fn stima_profile(l: &mut dyn Reader, c: usize) -> Result<Option<centr
         .iter()
         .map(|(a, b)| (a.as_slice(), b.as_slice()))
         .collect();
-    Ok(Some(centroids::estimate(&refs, 0.7)))
+    let high = || Ok(st.sharp.high(&crate::readers_mzml::table_header(l, c)?));
+    centroids::estimate_run(&refs, high).map(Some)
 }
 
 /// The estimate of the peak picking of sample `c` on at most 64 equally spaced profile scans of its index (`peaks` 0: the width is the fallback).
@@ -192,6 +196,12 @@ fn narrow(x: f64) -> f32 {
 impl Reader for Centroidato {
     fn worker_cache_bytes(&self) -> usize {
         self.l.worker_cache_bytes()
+    }
+    fn leave_profiles(&mut self) -> usize {
+        // the scans have other numbers from here on
+        self.last = None;
+        self.counted.fill(0);
+        self.l.leave_profiles()
     }
     fn format(&self) -> Format {
         self.l.format()

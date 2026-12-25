@@ -380,6 +380,12 @@ pub fn chromatogram(h: u32, c: u32, id: &str) -> Result<String, JsValue> {
 pub fn method(h: u32, c: u32) -> Result<String, JsValue> {
     with_sessions(|s| s.method(h, c as usize))
 }
+/// Leaves the profile scans out of the sample just opened (`Reader::leave_profiles`); how many.
+#[cfg(feature = "shimadzu")]
+#[wasm_bindgen]
+pub fn leave_profiles(h: u32) -> Result<u32, JsValue> {
+    with_sessions(|s| Ok(s.reader(h)?.leave_profiles() as u32))
+}
 /// The spectra of the sample that a truncated file declares but does not hold.
 #[wasm_bindgen]
 pub fn missing(h: u32, c: u32) -> Result<u32, JsValue> {

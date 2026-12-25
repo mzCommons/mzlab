@@ -59,7 +59,7 @@ fn a_high_resolution_group_searches_the_list_and_the_others_say_that_they_do_not
 }
 
 /// `flow batch` on the two high-resolution example files.
-fn examples(root: &Path, out: &str, extra: &[&str]) -> (u8, Value) {
+pub(super) fn examples(root: &Path, out: &str, extra: &[&str]) -> (u8, Value) {
     let files = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mzlab/web/esempi");
     let path = |n: &str| files.join(n).display().to_string();
     let mut all = vec![path("HRMS-0min.mzML"), path("HRMS-10min.mzML")];

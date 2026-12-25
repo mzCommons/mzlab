@@ -21,6 +21,8 @@ pub struct Finished {
     fixed: Vec<Option<Vec<ScanEntry>>>,
     /// (sample, row, what, value) of those rows: the scan of such a row is not read (`err.file.nonFinite`), so it counts as damaged like any other.
     bad_rows: Vec<(usize, usize, &'static str, f64)>,
+    /// Bytes of the files the dataset was opened from (0: not said): the size in the listing of a reader that does not measure it itself.
+    bytes: u64,
 }
 
 impl Finished {
@@ -31,7 +33,11 @@ impl Finished {
             damaged: Vec::new(),
             fixed: Vec::new(),
             bad_rows: Vec::new(),
+            bytes: 0,
         }
+    }
+    pub fn of_size(self, bytes: u64) -> Self {
+        Finished { bytes, ..self }
     }
     /// Checks the rows of the index of sample `c` (`full`: with the TIC). A row with a non-finite RT or TIC stays in place, with the RT of the row before
     /// (0 for the first) and no TIC, and counts as a damaged scan; the file is refused (`err.file.nonFinite`) only when no row is usable.
@@ -127,9 +133,10 @@ fn broken(location: &str, who: &str, what: &str, v: f64) -> Error {
         .with("value", v)
 }
 
+/// The checks of a scan, whose intensities stay 64-bit only when they need it (`Spectrum::narrow`).
 /// `open`: a format whose arrays the file names and counts (`Finished::open_arrays`).
 fn spectrum(s: Result<Spectrum>, k: usize, open: bool) -> Result<Spectrum> {
-    let s = s?;
+    let mut s = s?;
     let who = || {
         if s.id.is_empty() {
             (k + 1).to_string()
@@ -156,6 +163,7 @@ fn spectrum(s: Result<Spectrum>, k: usize, open: bool) -> Result<Spectrum> {
             .with("scan", who())
             .with("check", check));
     }
+    s.narrow();
     Ok(s)
 }
 
@@ -199,6 +207,11 @@ impl Reader for Finished {
             self.damaged.clear();
         }
         Ok(joined)
+    }
+    fn leave_profiles(&mut self) -> usize {
+        self.seen.clear();
+        self.fixed.clear();
+        self.inner.leave_profiles()
     }
     fn worker_cache_bytes(&self) -> usize {
         self.inner.worker_cache_bytes()
@@ -293,7 +306,13 @@ impl Reader for Finished {
         self.inner.not_carried()
     }
     #[rustfmt::skip]    fn unindexed(&self) -> (usize, usize) { self.inner.unindexed() }
-    #[rustfmt::skip]    fn listing(&mut self) -> crate::readers::Listing { self.inner.listing() }
+    fn listing(&mut self) -> crate::readers::Listing {
+        let mut l = self.inner.listing();
+        if l.bytes == 0 {
+            l.bytes = self.bytes;
+        }
+        l
+    }
     fn missing(&mut self, c: usize) -> usize {
         self.inner.missing(c)
     }

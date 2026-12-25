@@ -4,10 +4,11 @@
 use std::io::{Read, Write};
 
 use super::head::{head_text, header_of};
-use super::{centroids, estimate, Buf, Estimate, Params, MERGED, SATURATED};
+use super::{centroids, estimate_run, Buf, Estimate, Params, MERGED, SATURATED};
 use crate::error::Result;
 use crate::mzml::{self, Item};
-use crate::mzmlwrite::{MzmlWriter, Options, SpectrumExtra};
+use crate::mzmlwrite::{Header, MzmlWriter, Options, SpectrumExtra};
+use crate::scantable::Sharp;
 
 /// The f32 copy of a value written as f64 (`Spectrum::intensity` next to `wide`).
 #[allow(clippy::cast_possible_truncation)]
@@ -20,11 +21,13 @@ struct Sample {
     scans: Vec<(Vec<f64>, Vec<f64>)>,
     every: usize,
     seen: usize,
+    sharp: Sharp,
 }
 
 impl Sample {
     fn push(&mut self, s: &mzml::Spectrum) {
         if self.seen.is_multiple_of(self.every) && !s.mz.is_empty() {
+            self.sharp.add(s);
             self.scans.push((
                 s.mz.clone(),
                 (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect(),
@@ -38,12 +41,13 @@ impl Sample {
     }
 }
 
-/// The estimate of the centroids from the profile scans of a stream (`None`: there is no profile scan) and the number of spectra.
-fn params_of<R: Read>(reader: R) -> Result<(Option<Estimate>, usize)> {
+/// The estimate of the centroids from the profile scans of a stream with the header `h` (`None`: there is no profile scan) and the number of spectra.
+fn params_of<R: Read>(reader: R, h: &Header) -> Result<(Option<Estimate>, usize)> {
     let mut sample = Sample {
         scans: Vec::new(),
         every: 1,
         seen: 0,
+        sharp: Sharp::default(),
     };
     let mut count = 0;
     mzml::parse(reader, |item| {
@@ -62,7 +66,10 @@ fn params_of<R: Read>(reader: R) -> Result<(Option<Estimate>, usize)> {
         .map(|i| &sample.scans[i * sample.scans.len() / n])
         .map(|(a, b)| (a.as_slice(), b.as_slice()))
         .collect();
-    Ok((Some(estimate(&refs, 0.7)), count))
+    Ok((
+        Some(estimate_run(&refs, || Ok(sample.sharp.high(h)))?),
+        count,
+    ))
 }
 
 /// Values that replace what the estimate finds from the file; `None` keeps the estimate (the `spectra.centroid` step of the Flow).
@@ -86,7 +93,7 @@ impl Over {
     }
 }
 
-/// Writes `name` as a centroid mzML. `open()` gives the file from its start (called three times: parameters and count, the header, the spectra); `progress(done, total)` after every few spectra, `total` = spectra of the file.
+/// Writes `name` as a centroid mzML. `open()` gives the file from its start (called three times: the header, parameters and count, the spectra); `progress(done, total)` after every few spectra, `total` = spectra of the file.
 /// Returns false when the file has no profile spectrum (nothing was written).
 pub fn mzml_to_centroids<R: Read, W: Write>(
     open: impl FnMut() -> Result<R>,
@@ -106,14 +113,14 @@ pub fn mzml_to_centroids_with<R: Read, W: Write>(
     over: Over,
     progress: &mut dyn FnMut(usize, usize),
 ) -> Result<Option<Estimate>> {
-    let (e, count) = params_of(open()?)?;
+    let original = header_of(&head_text(open()?)?, name);
+    let (e, count) = params_of(open()?, &original.header)?;
     let Some(mut e) = e else {
         return Ok(None);
     };
     over.apply(&mut e.params);
     let p = &e.params;
     let mut flagged = (0, 0);
-    let original = header_of(&head_text(open()?)?, name);
     // indexed, like every converted file: offsets of each spectrum and chromatogram and the SHA-1 of the file
     let mut w = MzmlWriter::indicizzato(out, &original.header, Options::default())?;
     let mut buf = Buf::default();
