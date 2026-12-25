@@ -1,18 +1,4 @@
 {
-  "CHANGELOG-BRANCH": {
-    "branch": "claude/changelog-branch",
-    "checkout": "69fece9cc9bb4d1ea8bdeb7c1c1cfee5",
-    "created": 1798216818,
-    "expires": 1798220418,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/release.md",
-      "tests/test_changelog_prs.py",
-      "tools/changelog_prs.py"
-    ],
-    "seen": 1798216818
-  },
   "CLEANUP-E2E-STEPS": {
     "branch": "claude/cleanup-e2e",
     "checkout": "242dcd39f6134edda1ee250c3965d405",
