@@ -361,7 +361,7 @@ fn ready(a: &Args, reg: &[Step]) -> Result<Ready, Outcome> {
     let plan_dir = plan_path
         .parent()
         .map_or(PathBuf::from("."), Path::to_path_buf);
-    let (mut found, made) = locate(&plan, &a.ins, &plan_dir).map_err(|(err, msg)| {
+    let (mut found, from) = locate(&plan, &a.ins, &plan_dir).map_err(|(err, msg)| {
         jfail(
             &err,
             &msg,
@@ -374,11 +374,15 @@ fn ready(a: &Args, reg: &[Step]) -> Result<Ready, Outcome> {
         Some(out) if !a.dry => out.join("inputs"),
         _ => scratch.0.clone(),
     };
-    let made = made_from::settle(&mut plan, &made, &dir)
+    let made = made_from::settle(&mut plan, &from, &dir)
         .map_err(|e| jfail(&e, &e.to_string(), "try `mzlab-cli file convert` on it"))?;
     found.extend(made);
     let hint = "the file differs from the one the plan names (sha256); remove the sha256 from the plan to accept it";
     fill_inputs(&mut plan, |n| found[n].clone()).map_err(|e| jfail(&e, &e.to_string(), hint))?;
+    if a.dry {
+        // the mzML goes with the scratch folder: the file to look at is the one it was made from
+        found.extend(from.into_iter().map(|(name, o)| (name, o.path)));
+    }
     match prepare(plan.clone(), reg) {
         Ok(Ok(r)) => Ok((plan, r, found)),
         Ok(Err(problems)) => Err(invalid(&problems)),

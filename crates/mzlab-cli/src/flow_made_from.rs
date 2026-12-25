@@ -109,7 +109,9 @@ fn make(from: &Origin, name: &str, dir: &Path) -> Result<PathBuf> {
     if sample_select::several(&from.path).is_some() {
         args.extend(["--sample".into(), from.sample.to_string()]);
     }
-    args.extend(["--out".into(), dir.display().to_string()]);
+    // `file convert` keeps a copy beside what it writes: the folder of the run takes the mzML alone
+    let bench = Scratch(dir.join(".making"));
+    args.extend(["--out".into(), bench.0.display().to_string()]);
     args.extend(["--fresh".into(), "--json".into()]);
     let done = crate::execute(&args);
     let text = mzlab_core::json::parse(&done.stdout).ok();
@@ -133,7 +135,7 @@ fn make(from: &Origin, name: &str, dir: &Path) -> Result<PathBuf> {
     }
 }
 
-/// A folder for the files of a dry run, removed with its value.
+/// A folder for passing files, removed with its value.
 pub(crate) struct Scratch(pub PathBuf);
 
 impl Scratch {

@@ -84,9 +84,29 @@ fn a_plan_of_the_page_runs_on_the_makers_file_it_stands_for() {
                 &std::fs::read(dir.join(&out).join("inputs/Std 0.5.mzML")).unwrap()
             )
         );
+        // the mzML alone, with no copy of the conversion beside it
+        let kept = std::fs::read_dir(dir.join(&out).join("inputs")).unwrap();
+        assert_eq!(kept.count(), 1);
         plans.push(std::fs::read(dir.join(&out).join("plan.json")).unwrap());
     }
     assert!(plans.iter().all(|x| *x == plans[0]));
+
+    // a dry run shows the maker's file: its own mzML is gone when the text is read
+    let plan = dir.join("dry.json");
+    std::fs::write(&plan, &plans[0]).unwrap();
+    let o = cli(&[
+        "flow",
+        "run",
+        p(&plan),
+        "--in",
+        p(&wiff),
+        "--dry-run",
+        "--json",
+    ]);
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(text.contains("b.wiff\""), "{text}");
+    assert!(!text.contains("mzlab_made"), "{text}");
 
     // the file itself instead of its folder, and the other sample
     let o = run(&dir, "Blank_1.mzML", "", &wiff, "out3");
