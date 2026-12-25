@@ -32,5 +32,21 @@
       "mzlab/web/metodo-doc.js"
     ],
     "seen": 1798214231
+  },
+  "TRANSITIONS-WHOLE-PEAK": {
+    "branch": "claude/transitions-whole-peak",
+    "created": 1798214738,
+    "expires": 1798221938,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/transitions/mod.rs",
+      "crates/mzlab-feat/src/transitions/tests.rs",
+      "crates/mzlab-feat/src/transitions/text.rs",
+      "crates/mzlab-feat/src/transitions/whole.rs",
+      "crates/mzlab-feat/src/transitions/whole_tests.rs",
+      "docs/agenti/transitions.md"
+    ],
+    "seen": 1798214738
   }
 }
