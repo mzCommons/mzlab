@@ -87,6 +87,7 @@
   },
   "WINGET-FIRST-PR": {
     "branch": "claude/project-thread-o4ktfx",
+    "checkout": "292e4aa6416841bfb0461456f823b0cc",
     "created": 1798160844,
     "expires": 1798175244,
     "lease": 14400,
