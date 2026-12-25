@@ -76,6 +76,22 @@
     ],
     "seen": 1798214231
   },
+  "UNION-CHECK": {
+    "branch": "claude/union-check",
+    "created": 1798214383,
+    "expires": 1798217983,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/union.yml",
+      "docs/agenti/agent-workflow.md",
+      "tests/test_ci_union.py",
+      "tests/test_controlla_rust_fmt.py",
+      "tools/ci_union.py",
+      "tools/controlla_rust.py"
+    ],
+    "seen": 1798214383
+  },
   "WASM-JOIN-2": {
     "branch": "claude/project-thread-tgsexq",
     "checkout": "e933595fbaff432fa3893527436708b2",
