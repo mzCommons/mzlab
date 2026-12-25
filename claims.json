@@ -33,6 +33,7 @@
   },
   "CLEANUP-DUPLICATES": {
     "branch": "claude/project-thread-q360zf",
+    "checkout": "f913042b16b547df9675612ab273d183",
     "created": 1798204079,
     "expires": 1798232879,
     "lease": 28800,
