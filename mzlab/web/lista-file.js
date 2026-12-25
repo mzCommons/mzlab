@@ -7,7 +7,7 @@ const fcOn = (/** @type {string} */ c) => { const m = /^#([0-9a-f]{6})$/i.exec(c
 COMMANDS.handler("files.view", {
   // the panels are part of the snapshot: hiding a file closes the panels that only showed it, and the undo opens them again
   read: () => JSON.stringify({ f: E.files.map((/** @type {any} */ f) => [f.file, !!f.vis, f.label, f.color, !!f.colorSet, f.ugrp ?? null]), u: [E.ugBy ?? null, E.ugOrder ?? null, window.GROUPS?.stg() ?? null, E.ugNone ?? null, ST.order ?? null],
-    p: E.panels.map((/** @type {any} */ q) => [q.id, panelRec(q), { link: q.link, src: q.src, dda: q.dda, dock: q.dock, duo: q.duo }]) }),
+    p: E.panels.map((/** @type {any} */ q) => [q.id, panelRec(q), { link: q.link, src: q.src, dda: q.dda, dock: q.dock, duo: q.duo, fill: q._fill }]) }),
   apply: (_p, snap) => {
     const { f: rows, p: panels, u } = JSON.parse(snap); [E.ugBy, E.ugOrder] = u || []; E.ugNone = u?.[3] ?? undefined; window.GROUPS?.stg(u?.[2] ?? null); if (JSON.stringify(u?.[4] ?? null) !== JSON.stringify(ST.order ?? null)) { ST.order = u?.[4] ?? undefined; sortFiles(); renderFiles(); }
     rows.forEach((/** @type {any[]} */ [file, vis, label, color, colorSet, ugrp]) => { const f = E.files.find((/** @type {any} */ x) => x.file === file); if (f) Object.assign(f, { vis, label, color, colorSet, ugrp: ugrp || undefined }); });
@@ -16,12 +16,14 @@ COMMANDS.handler("files.view", {
     });
     HIDDEN.keep(cleanupOrphanPanels);
     const id = (/** @type {number} */ was) => HISTORY ? HISTORY.idNow(was) : was;      // closed and opened again since this step: the panel of now, not a second copy
+    const kept = new Set(panels.map((/** @type {any[]} */ [was]) => id(was))); E.panels.filter((/** @type {any} */ q) => q._fill && !kept.has(q.id)).forEach((/** @type {any} */ q) => closePanel(q));      // the layout that filled the empty page (fileTicks)
     let made = false;
     panels.forEach((/** @type {any[]} */ [was, rec]) => {
       const live = E.panels.find((/** @type {any} */ q) => q.id === id(was));
       if (!live) { reopenAs(was, rec); made = true; return; }
       const k = E.files.findIndex((/** @type {any} */ f) => f.file === rec.k); if (rec.k && k >= 0 && live.k !== k) live.k = k;      // a spectrum that moved to another file comes back
     });
+    panels.forEach((/** @type {any[]} */ [was, , rel]) => { const q = rel.fill && E.panels.find((/** @type {any} */ x) => x.id === id(was)); if (q) q._fill = true; });
     if (made) placesBack(panels.map((/** @type {any[]} */ [was, rec, rel]) => [was, rec.y, rec.riga, rec.quota, PANEL_REL.map(k => rel[k] ?? null)]));      // the others moved up meanwhile
     relayout(); fitHost(); renderFileList(); renderNav(); redrawAll();
   },
@@ -30,8 +32,10 @@ COMMANDS.handler("files.view", {
 const fileViewNow = fn => { const had = E.files.filter(f => f.vis); HIDDEN.keep(() => { fn(); ESP.unici(new Set(had.map(f => f.k))); cleanupOrphanPanels(); }); HIDDEN.back(); };
 /** @param {() => void} fn */
 const fileViewDo = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => fileViewNow(fn));   // the panels follow the ticks in the same undo step; two files of a never-overlaid type (MS2) are never ticked together
+/** The boxes of the list: a ticked file is never left with an empty page. When no panel is open (all closed by hand, or gone with the file just unticked) the starting layout opens, in the same undo step. @param {() => void} fn */
+const fileTicks = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => { fileViewNow(fn); if (E.panels.length || !E.files.some(f => f.vis && !f.gone)) return; ensureLayout(); E.panels.forEach(q => { /** @type {any} */ (q)._fill = true; }); });
 const setVisOf = (/** @type {any[]} */ fs, /** @type {boolean} */ on) => {
-  fileViewDo(() => fs.forEach(f => sibsOf(f).forEach(g => { g.vis = on; })));
+  fileTicks(() => fs.forEach(f => sibsOf(f).forEach(g => { g.vis = on; })));
   if (!on) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
   renderFileList.now(); renderNav(); redrawAll(); uiSave();
 };
@@ -41,7 +45,7 @@ const groupBox = x => { x.indeterminate = !x.checked && E.files.some(f => !f.gon
 function toggleFileBox(x) {
   const f0 = E.files[+x.dataset.k]; if (!f0) return;
   const sibs = sibsOf(f0), sibSet = new Set(sibs), prev = E.files.map(f => !!f.vis), prevP = E.panels.length;
-  fileViewDo(() => sibs.forEach(f => { f.vis = x.checked; }));
+  fileTicks(() => sibs.forEach(f => { f.vis = x.checked; }));
   if (!x.checked) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
   syncBrowse();      // first of all: the active file may be another one now, and the picker and its row say it
   if (E.files.some((f, i) => !sibSet.has(f) && !!f.vis !== prev[i]) || sibs.some(f => f.precursors?.length) || (lrTog() && E.panels.length !== prevP)) { renderFileList.now(); renderNav(); redrawAll(); uiSave(); return; }
@@ -75,32 +79,13 @@ function soloNow(/** @type {any} */ f0) {
   STATO.file(f0.k, "file"); if (f0.kind !== E.tab) setTab(f0.kind, false, "file");
   cleanupOrphanPanels(); ensureLayout(); ms2Follow(f0); renderFileList.now(); renderNav(); redrawAll(); uiSave(); scrollToBlock(f0.kind);
 }
-// Keep one snapshot per removal, including a batch: after its first file leaves,
-// a spectrum can temporarily move to a different file before it closes.
-function filePanelUndo() {
-  const before = E.panels.map(q => ({id:q.id, rec:panelRec(q)})), places = placesNow();
-  const live = new Set(before.map(row => row.id));
-  let pending = 0;
-  return {
-    removed() {
-      pending++;
-      const current = new Set(E.panels.map(q => q.id));
-      for (const id of live) if (!current.has(id)) live.delete(id);
-    },
-    restore() {
-      if (--pending || live.size === before.length) return;
-      for (const {id, rec} of before) if (!live.has(id)) reopenAs(id, rec);
-      placesBack(places);
-      relayout(); fitHost();
-    }
-  };
-}
 // The three steps of taking one file out: take (hide it), back (undo) and free (release its copy in OPFS and its indexes, only in the browser, when the notice closes without an undo).
 function fileRemoval(/** @type {any} */ f) {
   const me = {};      // the removal the file is out for (f.out): the timer of an older one, ended by adding the file back, must not free it
   // the panels and the current file are kept as objects, not indexes: a file freed meanwhile shifts the indexes (reindexAfterFree)
   const was = { vis: f.vis, cur: E.cur === f.k, ps: E.panels.filter(q => q.k === f.k && q.type !== "xic") };
   const src = (/** @type {any} */ g) => (g.file || "").split("#")[0];
+  const next = (/** @type {any[]} */ l) => { const o = l.filter(x => x.k !== f.k); return o.find(x => x.vis) || o[0]; };      // the file that takes the place: a shown one, a hidden one would close the panel
   const show = () => {
     paintFiles(); renderFileList.now(); renderNav();
     // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
@@ -117,11 +102,12 @@ function fileRemoval(/** @type {any} */ f) {
     panels = batch.panels ??= filePanelUndo();
     f.gone = true; f.out = me; f.vis = false; if (window.MAPPA) MAPPA.dropFile(f.k);
     CONVROWS.dropEnded(src(f)); syncRow(quiet);
-    E.panels.filter(q => q.k === f.k && q.type !== "xic").forEach(q => { const o = tabFiles(q.tab).find(x => x.k !== f.k); if (o) q.k = o.k; });
-    if (E.cur === f.k) STATO.file((tabFiles()[0] || { k: 0 }).k, "file-removed");
+    E.panels.filter(q => q.k === f.k && q.type !== "xic").forEach(q => { const o = next(tabFiles(q.tab)); if (o) q.k = o.k; });
+    if (E.cur === f.k) STATO.file((next(tabFiles()) || { k: 0 }).k, "file-removed");
     // a panel left with no file of its tab closes (the undo opens it again)
     cleanupOrphanPanels();
     panels.removed();
+    if (!quiet) panels.refill();
     if (!quiet) show();
   };
   const back = (quiet = false) => {

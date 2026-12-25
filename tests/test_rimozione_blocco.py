@@ -20,7 +20,7 @@ for (const k of ["renderFiles", "renderFileList", "renderNav", "paintFiles", "re
 globalThis.toolbar = () => {}; globalThis.ctl = () => {}; globalThis.uiSave = () => {}; globalThis.cleanupOrphanPanels = () => {}; globalThis.relayout = () => {}; globalThis.fitHost = () => {};
 globalThis.panelRec = q => q; globalThis.reopenAs = () => {}; globalThis.placesNow = () => []; globalThis.placesBack = () => {}; globalThis.mergeFiles = () => {}; globalThis.J = async () => ({ session: E.files.map(f => ({ file: f.file })) });
 globalThis.STATO = { file(k) { E.cur = k; } }; globalThis.BARRA = null;
-globalThis.tabFiles = () => E.files.filter(f => !f.gone);
+globalThis.tabFiles = () => E.files.filter(f => !f.gone); globalThis.ensureLayout = () => {};
 globalThis.post = async (_u, b) => { N.posts.push(b.name); return { files: [] }; };
 globalThis.HISTORY = { removed(o) { globalThis.ENTRY = o; } };
 globalThis.CONVROWS = { dropEnded() {}, clearDone() {} };      // the summary of the loading (conversione.js): nothing ended to drop here
@@ -32,7 +32,7 @@ globalThis.ST = { files: E.files.map(f => ({ name: f.file, use: true })) };
 
 
 def run(code):
-    lf = (WEB / "lista-file.js").read_text(encoding="utf-8")
+    lf = "\n".join((WEB / n).read_text(encoding="utf-8") for n in ("lista-file.js", "hidden-panels.js"))      # filePanelUndo is in the second
     js = STUBS + f"""
 const vm = require("vm"); globalThis.loadScript = async () => {{}};
 vm.runInThisContext({json.dumps(lf)});
