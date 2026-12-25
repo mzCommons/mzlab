@@ -36,7 +36,7 @@ function hiddenFollow(open, list) {
     if (come.has(s.id) || hiddenOwner(s) !== h.id) continue;
     const { tab, names, prec, dda } = s.rec, own = E.files.find((/** @type {any} */ f) => f.file === h.rec.k);
     const to = dda != null ? own && window.DDA?.ms2Item(own)
-      : E.files.find((/** @type {any} */ f) => f.kind === tab && names.includes(f.file) && f.vis && !f.gone && (tab !== ESP.ms2 || prec == null || ms2Holds(f, prec)));
+      : E.files.find((/** @type {any} */ f) => f.kind === tab && f.vis && !f.gone && (tab !== ESP.ms2 || names.includes(f.file) && (prec == null || ms2Holds(f, prec))));
     if (!to || to.gone) { apart.add(s.id); continue; }
     hiddenMove(s, to.file); come.set(s.id, s); open.push(s);
   }
@@ -63,12 +63,12 @@ const HIDDEN = (() => {
     for (const x of p._a?.sr || []) if (want.includes(x.ion) && E.files[x.k]) s.add(E.files[x.k].file);
     return s.size ? [...s] : undefined;
   };
-  /** Its files are on the page again: the one it draws, or for a chromatogram one of the files that were open with it. */
-  const ready = (/** @type {HiddenPanel} */ h) => {
-    const { type, tab, k, names, prec } = h.rec, ms2 = tab === ESP.ms2;
+  /** Its files are on the page again: the one it draws, or for a chromatogram any file of its type, also one added meanwhile: on the page it draws them all, and a second one would open for the new file. */
+  const ready = (/** @type {HiddenPanel} */ h, /** @type {string[]} */ keys = []) => {
+    const { type, tab, k, names, prec } = h.rec, ms2 = tab === ESP.ms2, channels = h.drew && [h.rec.tr].flat().some((/** @type {string} */ t) => keys.includes(t));
     // the MS2 pairs follow the shown file by themselves: theirs come back only to an empty tab, over a file that holds the precursor
     if (ms2 && E.panels.some((/** @type {any} */ p) => p.tab === tab)) return false;
-    const any = E.files.some((/** @type {any} */ f) => f.kind === tab && (h.drew || names).includes(f.file) && shown(f.file) && (!ms2 || prec == null || ms2Holds(f, prec)));
+    const any = E.files.some((/** @type {any} */ f) => f.kind === tab && (channels || (h.drew || (ms2 ? names : [f.file])).includes(f.file)) && shown(f.file) && (!ms2 || prec == null || ms2Holds(f, prec)));
     return type === "spec" || type === "map" ? any && shown(k) : any;
   };
   /** Panels an undo opened meanwhile do not wait any more. */
@@ -85,10 +85,10 @@ const HIDDEN = (() => {
   function keep(fn) { const before = snap(); fn(); wait(before); }
   /** Files removed for good. @param {Set<string>} out */
   const freed = out => { list = list.filter(h => hiddenWithout(h, out)); };
-  /** Opens again the waiting panels whose files are shown. */
-  function back() {
+  /** Opens again the waiting panels whose files are shown. @param {string[]} [keys] the channels of the MRM and SIM samples shown, once they are read: another sample with those of a panel opens it too */
+  function back(keys) {
     prune();
-    let open = list.filter(ready); const waits = new Set(list.map(h => h.id));
+    let open = list.filter(h => ready(h, keys)); const waits = new Set(list.map(h => h.id));
     const apart = hiddenFollow(open, list);
     // a panel tied to one that still waits comes back with it
     for (let n = -1; n !== open.length;) { n = open.length; const ids = new Set(open.map(h => h.id)); open = open.filter(h => relOf(h).every(id => id == null || !waits.has(id) || ids.has(id) || apart.has(id))); }
