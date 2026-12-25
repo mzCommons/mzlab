@@ -63,6 +63,7 @@
   },
   "LIB-SHELVES": {
     "branch": "claude/project-thread-bud4yb",
+    "checkout": "906db0df7c41484c8682b88b7bbab937",
     "created": 1798206730,
     "expires": 1798221130,
     "lease": 14400,
