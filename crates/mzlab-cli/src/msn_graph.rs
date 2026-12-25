@@ -258,6 +258,15 @@ pub fn graph(file: &Path, o: &Options, tmp: &Path) -> Result<(Graph, String)> {
     graph_json(&scans, &mut m, (&name, &sha), (o, &Grouping::default()))
 }
 
+/// `graph`, refused when the file has no MSn scan with its path: the graph and the library entry of nothing would look like an answer.
+pub fn graph_of_tree(file: &Path, o: &Options, tmp: &Path) -> Result<(Graph, String)> {
+    let (g, json) = graph(file, o, tmp)?;
+    if g.nodes.is_empty() && g.spettri.is_empty() {
+        return Err(Error::new("err.tree.noPath"));
+    }
+    Ok((g, json))
+}
+
 /// The nominal path of a node of the tree (`317@cid35>261@cid35` → [317, 261]).
 fn file_path(id: &str) -> Vec<i64> {
     id.split('>')
@@ -420,7 +429,7 @@ pub fn with_keys(a: &Args, g: &Graph, mut j: String) -> Result<String> {
 
 /// The text the command prints: the graph, or the line of numbers.
 pub fn execute(a: &Args, tmp: &Path) -> Result<String> {
-    let (g, j) = graph(&a.file, &a.o, tmp)?;
+    let (g, j) = graph_of_tree(&a.file, &a.o, tmp)?;
     let j = with_keys(a, &g, j)?;
     if let Some((f, pulito, node)) = &a.export {
         return Ok(esporta(&g, *f, *pulito, node.as_deref()));
@@ -481,12 +490,14 @@ pub(crate) fn cmd(args: impl Iterator<Item = String>) -> Outcome {
         .map_err(crate::io)
         .and_then(|_| execute(&a, &tmp));
     let _ = std::fs::remove_dir_all(&tmp);
-    let r = r
-        .map_err(|e| e.to_string())
-        .and_then(|t| figure_files(&a, &t).map(|f| (t, f)));
-    match r {
+    // an engine error keeps its key, which gives the exit code: only the command line is a usage error
+    let t = match r {
+        Ok(t) => t,
+        Err(e) => return Outcome::fail_error(&e),
+    };
+    match figure_files(&a, &t) {
         Err(e) => Outcome::fail(&e),
-        Ok((t, files)) => {
+        Ok(files) => {
             let mut o = crate::emit(t, &a.out);
             o.stdout.extend(files.into_bytes());
             o
