@@ -193,6 +193,25 @@
     ],
     "seen": 1798160063
   },
+  "LIB-TAB-LIVE": {
+    "branch": "claude/project-thread-5kzltk",
+    "created": 1798162438,
+    "expires": 1798176838,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/banco.js",
+      "mzlab/web/disegno-font.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/spettro-ident.js",
+      "tests_e2e/e2e_disegno_nascosto.py",
+      "tests_e2e/e2e_ident_ei.py",
+      "tests_e2e/e2e_ident_header.py"
+    ],
+    "seen": 1798162438
+  },
   "WIFF-ER-REPEATS": {
     "branch": "claude/project-thread-i9urtb",
     "checkout": "e9be4ffbea684ff7a7f294b70d23d596",
