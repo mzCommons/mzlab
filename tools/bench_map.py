@@ -8,7 +8,7 @@ CASES (default `lr,hrc`): `lr` = 3200-like Full Scan (1500 scans x 500 centroids
 `build_site.py` and the engine .wasm (cargo + wasm-bindgen, as pages.yml). Prints one table per case: time of the first
 drawing, wheel zoom, pan, zoom on RT only (the whole m/z band is read), deep zoom, change of file, sight sweep, frame times, memory.
 Every number is measured in the page (performance.now()); nothing of the product is changed: the hooks wrap global functions."""
-import argparse, base64, json, os, shutil, statistics, subprocess, sys, tempfile, time
+import argparse, base64, json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 import numpy as np
@@ -138,7 +138,7 @@ class Case:
         for tag, seed in list(zip("ABCDEF", range(11, 17)))[:nfiles]:
             f = wd / f"bench_{name}_{nscan}x{npk}_{tag}-t{'AB'.find(tag) * 10 if tag in 'AB' else ord(tag) - 65}.mzML"
             if not f.exists():
-                t = time.time(); write_file(f, kind, nscan + "ABCDEF".index(tag), npk, seed)     # B one scan longer: never taken for a copy of A; print(f"  file {f.name}: {f.stat().st_size / 1e6:.0f} MB in {time.time() - t:.0f} s", file=sys.stderr, flush=True)
+                write_file(f, kind, nscan + "ABCDEF".index(tag), npk, seed)     # B one scan longer: never taken for a copy of A; print(f"  file {f.name}: {f.stat().st_size / 1e6:.0f} MB in {time.time() - t:.0f} s", file=sys.stderr, flush=True)
             files.append(f)
         s.out.update({"case": name, "scans": nscan, "points_per_scan": npk, "points_total_M": round(nscan * npk / 1e6, 1), "mzML_MB": round(files[0].stat().st_size / 1e6)})
         pg = s.pg; pg.goto(f"http://127.0.0.1:{port}/?riparti=1"); pg.wait_for_selector("#drop", timeout=120000)
@@ -252,7 +252,7 @@ class Journeys(Case):
         s.out["xic4"] = r = s.ev("""(async () => { const ks = E.files.filter(f => !f.gone).map(f => f.k), mzs = [180.1, 250.2, 320.3, 390.4, 460.5, 530.6], rounds = [], bytes = []; let bad = 0;
           for (let r = 0; r < 10; r++) { const ms = []; for (const k of ks) { const t = performance.now(); const x = await (await fetch(`api/xic?k=${k}&mz=${mzs[r % 6]}&tol=0.01&level=1`)).text(); ms.push(+(performance.now() - t).toFixed(1)); bytes.push(x.length); if (x.includes('error')) bad++; } rounds.push(ms); }
           return { files: ks.length, bytes_p50: bytes.sort((a, b) => a - b)[bytes.length >> 1], errors: bad, rounds, heap_MB: Math.round((performance.memory || {}).usedJSHeapSize / 1048576) }; })()""")
-        flat = [v for rd in r["rounds"] for v in rd]; r["first_round_ms_p50"] = pct(r["rounds"][0], .5); r["later_ms_p50"] = pct([v for rd in r["rounds"][1:] for v in rd], .5)
+        r["first_round_ms_p50"] = pct(r["rounds"][0], .5); r["later_ms_p50"] = pct([v for rd in r["rounds"][1:] for v in rd], .5)
         r["later_ms_p95"] = pct([v for rd in r["rounds"][1:] for v in rd], .95); r["wasm_peak_MB"] = s.ev("Math.round(__B.wmem/1048576)"); r["chromium_rss_MB"] = rss_mb()
 
     def tiny(s):

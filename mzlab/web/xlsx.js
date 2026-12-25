@@ -47,7 +47,8 @@ function _cell(v, ref, bold) {
   const st = bold ? ' s="1"' : "";
   if (typeof v === "number") return Number.isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : "";
   if (v == null || v === "") return "";
-  const t = String(v);
+  let t = String(v);
+  if (t.length > 32767) t = t.slice(0, 32758).replace(/[\uD800-\uDBFF]$/, "") + "... (cut)";       // one more and Excel calls the whole file damaged (as crates/mzlab-core/src/xlsx.rs)
   return `<c r="${ref}"${st} t="inlineStr"><is><t${/^\s|\s$|\n/.test(t) ? ' xml:space="preserve"' : ""}>${_xe(t)}</t></is></c>`;
 }
 function _sheetXml(sh) {

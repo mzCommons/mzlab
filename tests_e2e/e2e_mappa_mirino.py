@@ -55,7 +55,6 @@ def case(pg, label):
         assert "nearest_scan" not in rq and "spectrum" not in rq, rq                          # the scan is found in the page, one scan by position
         assert n <= 70 + 8, n                                                                 # at most about one request per event, never a queue per pixel
         assert pg.evaluate("window.__flMax") <= 2, pg.evaluate("window.__flMax")              # spectrum + XIC of one point; the newest wins
-        ax = pg.evaluate("fetch('api/scan_axis?k=' + " + M + ".a_k).then(r=>r.json())") if False else None
         k = pg.evaluate(M + "._a.f.k"); lv = pg.evaluate(M + "._a.f.lv||1")
         axis = pg.evaluate(f"fetch('api/scan_axis?k={k}&level={lv}').then(r=>r.json())")
         near = lambda rt: min(range(len(axis["rt"])), key=lambda i: abs(axis["rt"][i] - rt))

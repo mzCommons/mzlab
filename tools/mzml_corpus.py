@@ -13,7 +13,6 @@ generated `docs/mzml-corpus.md` (items summed over their parts: MS1 positive and
 `tools/mzml_corpus_expected.json` (`reads`, `damaged`, or `refused` with its key): exit 1 when a file moves from read to refused or its counts differ from the
 reference. Without network or pyteomics: «SKIPPED», exit 0. A dev tool, not part of the program."""
 import argparse
-import gzip
 import json
 import os
 import re

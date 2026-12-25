@@ -26,6 +26,7 @@ Exit codes: 2 a bad option, number or request; 4 a file that cannot be read; 6 -
 fn number(name: &str, v: &str) -> Result<f64, Outcome> {
     v.parse::<f64>()
         .ok()
+        .filter(|n| n.is_finite())
         .ok_or_else(|| Outcome::fail(&format!("{name} needs a number")))
 }
 

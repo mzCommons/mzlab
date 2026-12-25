@@ -10,10 +10,12 @@ use std::io::{Cursor, Seek, SeekFrom, Write};
 
 use crate::error::{Error, Result};
 use crate::mzidx_order::sort_buckets;
-use crate::mzidx_spill::{align, read_parts, Parts, Run, Spill};
+use crate::mzidx_spill::{align, Parts, Run, Spill};
 use crate::mzml::Spectrum;
 mod crc;
 mod late;
+mod sections;
+mod share;
 mod streamed;
 pub use late::{build_mzml_corriere, build_mzml_late};
 pub use streamed::build_mzml_streamed;
@@ -87,6 +89,8 @@ pub(crate) trait Num: Copy + Default + Send {
     fn to64(self) -> f64;
     /// The little-endian bytes into `out`, which is `SIZE` long.
     fn le(self, out: &mut [u8]);
+    /// The value `le` wrote.
+    fn of_le(b: &[u8]) -> Self;
 }
 fn get0<T: Copy + Default>(v: &[T], i: usize) -> T {
     v.get(i).copied().unwrap_or_default()
@@ -105,6 +109,9 @@ impl Num for f32 {
     fn le(self, out: &mut [u8]) {
         out.copy_from_slice(&self.to_le_bytes());
     }
+    fn of_le(b: &[u8]) -> Self {
+        b.try_into().map_or(0.0, Self::from_le_bytes)
+    }
 }
 impl Num for f64 {
     const SIZE: usize = 8;
@@ -117,6 +124,9 @@ impl Num for f64 {
     }
     fn le(self, out: &mut [u8]) {
         out.copy_from_slice(&self.to_le_bytes());
+    }
+    fn of_le(b: &[u8]) -> Self {
+        b.try_into().map_or(0.0, Self::from_le_bytes)
     }
 }
 
@@ -189,13 +199,12 @@ impl Totals {
     }
 }
 
-trait Sect {
+trait Sect: rounds::Lent {
     /// Adds what pass 1 counted for a group of scans of this section.
     fn assorbi(&mut self, g: &Group);
     /// Takes the kept peaks of the groups of this section (`rank`: the number of each scan of the file in this section) into the buckets of a round
     /// that spans all of them, ready for `flush`.
     fn load(&mut self, da: &[&Group], rank: &[u32]) -> Result<()>;
-    fn n_peaks(&self) -> u64;
     /// Bytes per peak while a round holds it.
     fn cost(&self, b: usize) -> usize;
     fn begin_round(&mut self, lo: usize, hi: usize) -> Result<()>;
@@ -208,6 +217,8 @@ trait Sect {
     /// Sorts what the section holds (the round `[lo, hi)`) and writes it.
     fn flush(&mut self, out: &mut dyn Output, off: &Offsets) -> Result<()>;
     fn finish(&mut self, out: &mut dyn Output, off: &Offsets) -> Result<()>;
+    /// The section of the scans `own` takes its peaks from this one, of the scans `all`: `finish` writes what it needs for that (`share`).
+    fn share(&mut self, all: &[usize], own: &[usize], off: Offsets);
 }
 
 #[derive(Clone, Default)]
@@ -222,12 +233,13 @@ struct Offsets {
     mz: u64,
     inten: u64,
     pos: u64,
+    /// Of a section that shares its peaks (`share`).
+    before: u64,
 }
 
 struct Sec<T: Num> {
     counts: Vec<u32>,
     before: Vec<u64>,
-    n: u64,
     /// Equal m/z are ordered by scan: the round holds peaks of more than one group (`carica`) or comes from the scratch file (`per_scansione`).
     per_scansione: bool,
     // round state
@@ -240,6 +252,7 @@ struct Sec<T: Num> {
     totals: Totals,
     fence: Vec<T>,
     bytes: Vec<u8>,
+    shared: Vec<share::Shared<T>>,
 }
 
 impl<T: Num> Sec<T> {
@@ -247,7 +260,6 @@ impl<T: Num> Sec<T> {
         Sec {
             counts: vec![0; NB],
             before: Vec::new(),
-            n: 0,
             per_scansione: false,
             lo: 0,
             hi: 0,
@@ -258,6 +270,7 @@ impl<T: Num> Sec<T> {
             totals: Totals::new(n_scans),
             fence: Vec::new(),
             bytes: Vec::new(),
+            shared: Vec::new(),
         }
     }
 
@@ -289,6 +302,9 @@ impl<T: Num> Sec<T> {
                 self.totals.add(p.pos as usize, p.mz.to64(), p.it.to64());
             }
             out.write_at(off.pos + at * 4, b)?;
+            for s in &mut self.shared {
+                s.see(at, chunk.iter().map(|p| (p.mz, p.pos)));
+            }
             self.done += chunk.len() as u64;
         }
         Ok(())
@@ -301,7 +317,6 @@ impl<T: Num> Sect for Sec<T> {
         for (c, x) in self.counts.iter_mut().zip(counts) {
             *c += x;
         }
-        self.n += g.n;
     }
 
     #[allow(clippy::indexing_slicing, clippy::cast_possible_truncation)] // the indexes come from the table, checked against `n_scans`
@@ -324,10 +339,6 @@ impl<T: Num> Sect for Sec<T> {
         }
         self.per_scansione = da.len() > 1;
         Ok(())
-    }
-
-    fn n_peaks(&self) -> u64 {
-        self.n
     }
 
     fn cost(&self, b: usize) -> usize {
@@ -401,7 +412,11 @@ impl<T: Num> Sect for Sec<T> {
             }
             out.write_at(at, &bytes)?;
         }
-        Ok(())
+        (self.shared.iter()).try_for_each(|s| s.finish(out, &self.totals))
+    }
+
+    fn share(&mut self, all: &[usize], own: &[usize], off: Offsets) {
+        self.shared.push(share::Shared::new(all, own, off));
     }
 }
 
@@ -413,6 +428,8 @@ struct Info {
     f32: bool,
     n_peaks: u64,
     off: Offsets,
+    /// The section whose table has the peaks of this one (`share`).
+    table: Option<usize>,
 }
 
 /// Whether the scans of polarity `pol` belong to a section made by key `kind`.
@@ -552,6 +569,8 @@ impl<'a> First<'a> {
     }
 }
 
+mod rounds;
+pub use rounds::round_job;
 mod runs;
 mod start;
 use start::start;
@@ -561,10 +580,6 @@ mod tests_start;
 mod dense;
 use dense::{round_cap, slice_refusal};
 
-fn pad(n: u64) -> u64 {
-    (ALIGN - n % ALIGN) % ALIGN
-}
-
 fn f64_bytes(v: &[f64]) -> Vec<u8> {
     v.iter().flat_map(|x| x.to_le_bytes()).collect()
 }
@@ -573,7 +588,7 @@ fn f64_bytes(v: &[f64]) -> Vec<u8> {
 pub type Pass<'a> = dyn FnMut(&mut dyn FnMut(Spectrum)) -> Result<()> + 'a;
 
 /// Builds the index. `pass` decodes the whole stream once per call (it must start from the beginning every time).
-/// `nativo`: the rows locate the scans in a vendor file set (`idxread::READER_FLAG`), otherwise in an mzML; both are version 5 (the rows have the fill-time column 23 and the end-time column 24).
+/// `nativo`: the rows locate the scans in a vendor file set (`idxread::READER_FLAG`), otherwise in an mzML; both are version 5 (the rows have the fill-time column 23 and the end-time column 24), or 6 when a section shares its peaks (`share`).
 #[allow(clippy::indexing_slicing, clippy::cast_possible_truncation)] // the indexes come from the table, checked against `n_scans`
 pub fn build(
     table: &ScanTable,
@@ -648,10 +663,10 @@ pub(crate) fn build_after(
     late_source: Option<&mut dyn FnMut() -> Result<String>>,
     rows: Option<RowsTo<'_>>,
 ) -> Result<Stats> {
-    let (version, flags) = if nativo {
-        (5u32, crate::idxread::READER_FLAG)
+    let flags = if nativo {
+        crate::idxread::READER_FLAG
     } else {
-        (5, 0)
+        0
     };
     let n_scans = table.level.len();
     if table.polarity.len() != n_scans || table.rt.len() != n_scans || table.tic.len() != n_scans {
@@ -672,46 +687,10 @@ pub(crate) fn build_after(
     }
     let keep = before.keep;
     let mut passes = 1usize;
-    // -- the groups of scans (level x polarity), those with the same members share a section
-    // the levels present, ascending: a presence table instead of sorting a copy of the level of every scan (no sort routine for bytes in the module)
-    let mut seen = [false; 256];
-    table
-        .level
-        .iter()
-        .for_each(|&l| seen[usize::from(l)] = true);
-    let levels: Vec<u8> = (0..=u8::MAX).filter(|&l| seen[usize::from(l)]).collect();
-    let mut infos: Vec<Info> = Vec::new();
-    let mut keys: Vec<(String, usize)> = Vec::new();
-    for &level in &levels {
-        for (kind, (pol, name)) in [(None, "all"), (Some(1i8), "+"), (Some(-1i8), "-")]
-            .into_iter()
-            .enumerate()
-        {
-            let ids: Vec<usize> = (0..n_scans)
-                .filter(|&i| {
-                    table.level[i] == level
-                        && pol.is_none_or(|p| table.polarity[i] == p || table.polarity[i] == 0)
-                })
-                .collect();
-            let si = match infos.iter().position(|s| s.level == level && s.ids == ids) {
-                Some(si) => si,
-                None => {
-                    infos.push(Info {
-                        level,
-                        kind: kind as u8,
-                        ids,
-                        f32: level == 1 && table.hr1,
-                        n_peaks: 0,
-                        off: Offsets::default(),
-                    });
-                    infos.len() - 1
-                }
-            };
-            keys.push((format!("{level}/{name}"), si));
-        }
-    }
+    let (mut infos, keys) = sections::sections(table, &before.groups);
     let mut member: Vec<Vec<(usize, u32)>> = vec![Vec::new(); n_scans];
-    for (si, s) in infos.iter().enumerate() {
+    let own_table = |s: &Info| s.table.is_none();
+    for (si, s) in infos.iter().enumerate().filter(|x| own_table(x.1)) {
         for (p, &i) in s.ids.iter().enumerate() {
             member[i].push((si, p as u32));
         }
@@ -727,7 +706,7 @@ pub(crate) fn build_after(
             for g in before
                 .groups
                 .iter()
-                .filter(|g| g.level == s.level && ammette(s.kind, g.polarity))
+                .filter(|g| own_table(s) && g.level == s.level && ammette(s.kind, g.polarity))
             {
                 sec.assorbi(g);
             }
@@ -735,33 +714,14 @@ pub(crate) fn build_after(
         })
         .collect();
 
-    // -- layout (as the Python builder)
-    let mut pos = HEADER as u64;
-    for (s, sec) in infos.iter_mut().zip(&secs) {
-        let n = s.ids.len() as u64;
-        s.n_peaks = sec.n_peaks();
-        let isz = if s.f32 { 4 } else { 8 };
-        let nf = s.n_peaks.div_ceil(BLOCK);
-        let mut at = |size: u64| {
-            pos += pad(pos);
-            let o = pos;
-            pos += size;
-            o
-        };
-        s.off = Offsets {
-            rt: at(8 * n),
-            tic: at(8 * n),
-            scan_ids: at(8 * n),
-            sumint: at(8 * n),
-            bp_mz: at(8 * n),
-            bp_inten: at(8 * n),
-            fence: at(isz * nf),
-            mz: at(isz * s.n_peaks),
-            inten: at(isz * s.n_peaks),
-            pos: at(4 * s.n_peaks),
-        };
+    let pos = sections::layout(&mut infos);
+    for s in &infos {
+        if let Some(t) = s.table {
+            secs[t].share(&infos[t].ids, &s.ids, s.off.clone());
+        }
     }
-    pos += pad(pos);
+    // only a file with such a section needs a reader that knows of them
+    let version: u32 = if infos.iter().all(own_table) { 5 } else { 6 };
     let out = &mut crc::Summed::new(out, &infos);
 
     // -- the arrays of the scans
@@ -783,7 +743,7 @@ pub(crate) fn build_after(
 
     // -- the peaks, in rounds of buckets
     if keep {
-        for (s, sec) in infos.iter().zip(secs.iter_mut()) {
+        for (s, sec) in (infos.iter().zip(secs.iter_mut())).filter(|x| own_table(x.0)) {
             let da: Vec<&Group> = before
                 .groups
                 .iter()
@@ -810,6 +770,12 @@ pub(crate) fn build_after(
             + n_scans * (18 + MEMBER_BYTES)
             + infos.iter().map(|s| s.ids.len() * 33).sum::<usize>();
         let round_cap = round_cap(budget, fixed, parts.is_some());
+        let mut away = rounds::Away::new(spill.as_deref_mut().and_then(|s| s.rounds()));
+        let round_cap = away.cap(round_cap);
+        let place = rounds::Place {
+            infos: &infos,
+            member: &member,
+        };
         let mut lo = 0usize;
         while lo < NB {
             let (mut hi, mut used) = (lo, 0usize);
@@ -821,18 +787,18 @@ pub(crate) fn build_after(
                 return Err(slice_refusal(cost(lo), budget));
             }
             (hi, used) = align(parts.as_ref(), lo, hi, used, &cost);
-            if used > 0 {
+            let lent = (away.window > 0 && used > 0)
+                .then_some(())
+                .and(parts.as_ref());
+            if let (Some(p), Some(sp)) = (lent, spill.as_deref_mut()) {
+                away.give((p, sp), (lo, hi), &place, (&mut secs, out))?;
+            } else if used > 0 {
                 for sec in secs.iter_mut() {
                     sec.begin_round(lo, hi)?;
                 }
                 let mut seen = 0usize;
                 if let (Some(p), Some(sp)) = (parts.as_ref(), spill.as_deref_mut()) {
-                    // the peaks are in the scratch file: no decoding
-                    secs.iter_mut().for_each(|s| s.per_scan());
-                    read_parts(p, sp, lo, hi, &mut |run| {
-                        let of = &member[run.pos as usize];
-                        of.iter().for_each(|&(si, q)| secs[si].fill_run(run, q));
-                    })?;
+                    place.fill((p, sp), (lo, hi), &mut secs)?;
                 } else {
                     let mut on = |sp: Spectrum| {
                         if seen >= n_scans {
@@ -852,8 +818,11 @@ pub(crate) fn build_after(
             }
             lo = hi;
         }
+        if let (Some(p), Some(sp)) = (parts.as_ref(), spill) {
+            away.finish((p, sp), &place, (&mut secs, out))?;
+        }
     }
-    for (s, sec) in infos.iter().zip(secs.iter_mut()) {
+    for (s, sec) in (infos.iter().zip(secs.iter_mut())).filter(|x| own_table(x.0)) {
         sec.finish(out, &s.off)?;
     }
 

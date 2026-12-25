@@ -27,6 +27,12 @@ export function aiutiPer(size, used, isolated) {
   return n >= 2 ? n : 0;
 }
 
+// The helpers of a job (`n` of the free places); those of a maker's file (`nat`) only for a big one, where starting them costs less than they give, and not on iPad/phone (a pool of 2),
+// where each would hold the reader and its buffers beside the engine (idx-scansioni.js).
+const NAT_BIG = 64 << 20;
+export const aiutiNat = (/** @type {{ files?: Blob[] } | undefined} */ nat, /** @type {number} */ size, /** @type {number} */ n) =>
+  !nat || size > 2 && (nat.files || []).reduce((a, f) => a + f.size, 0) >= NAT_BIG ? n : 0;
+
 // The workers of calculation of ALL the pools of one engine (index builders, .wiff conversions) count against one gate: at most `size` run together
 // (2 on iPad/phone), and a pool that frees a place wakes the others that wait for it.
 export function makeGate(size) {
@@ -99,7 +105,7 @@ export function createPool({ workerUrl, size, budget = 64, isolated = false, aiu
       wake();
     };
     const noStart = (/** @type {string} */ text) => { end(); if (!job.started) { job.started = true; queue.unshift(job); } else { off = true; offAt = performance.now(); finish(job, { ok: false, reason: "unavailable", text }); } wake(); };      // a worker that does not start (module or .wasm not loaded): one more try on a fresh worker, then the pool is off for offMs
-    const send = () => w.postMessage(job.msg || { blob: job.blob, inputs: job.inputs, prep: job.prep, part: job.part, partCen: job.partCen, budget: job.budget || budget, cap: job.cap, nat: job.nat, name: job.name, copied: job.copied, aiuti: job.nat ? 0 : aiuti ?? aiutiPer(limit, gate ? gate.used : active, isolated) }, job.transfer || []);      // aiuti: the helpers of an mzML builder (aiutiPer)
+    const send = () => w.postMessage(job.msg || { blob: job.blob, inputs: job.inputs, prep: job.prep, part: job.part, partCen: job.partCen, budget: job.budget || budget, cap: job.cap, nat: job.nat, name: job.name, copied: job.copied, aiuti: aiutiNat(job.nat, limit, aiuti ?? aiutiPer(limit, gate ? gate.used : active, isolated)) }, job.transfer || []);      // aiuti: the helpers of the builder (aiutiPer, aiutiNat)
     if (!old) try { w = new WorkerClass(workerUrl, { type: "module" }); } catch (e) { end(); off = true; offAt = performance.now(); finish(job, { ok: false, reason: "unavailable", text: String(e) }); return wake(); }
     running.set(job, w); const started = (/** @type {number} */ frac) => { if (job.stages && job.onProgress && !job.done && !ended) job.onProgress({ op: "progress", phase: "start", frac }); }; started(old ? 1 : 0);      // a job with `stages` hears its worker start: spawned 0, .wasm handed over 0.5, ready 1
     if (!old) (moduleUrl || module ? getModule() : Promise.resolve(null)).then(module => { if (!job.done) { try { w.postMessage({ op: "module", module }); started(0.5); } catch (_) { /* gone */ } } });

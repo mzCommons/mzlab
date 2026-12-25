@@ -1,7 +1,7 @@
 """Separate addresses: #/data, #/flow and #/draw open the right view from cold (title per view, Back/Forward walk the views); the retired Teoria addresses
 (#/theory, #/practice, #/teoria) open the start view."""
 # covers: mzlab/web/telefono-scheda.js, mzlab/web/stato.js, mzlab/web/tpmine-loader.js
-import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
 def step(name, fn):

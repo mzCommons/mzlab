@@ -6,6 +6,8 @@ use crate::isoscore::fine_pattern;
 use crate::json::{parse, Value};
 use crate::mzml::Spectrum;
 use crate::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
+use crate::rawms2::TOL_DA;
+use crate::rawms2_checks::{is_own, PURITY_PPM};
 use crate::routes::{Query, Routes};
 
 const ION: &str = "C10H15N2O";
@@ -149,6 +151,19 @@ fn a_wide_window_that_takes_in_the_isotopes_of_the_target_stays_pure() {
     // a real co-isolated ion in the same window still counts against it
     let c = route_iso(true, Some(1.5), "ppm=5");
     assert!(row(&c).get("purity").unwrap().f64().unwrap() < 0.6);
+}
+
+/// Data-dependent runs isolate the M+1 and M+2 peaks of an ion too, and the file still names the ion itself. A 34S peak read a few ppm low is the ion's own.
+#[test]
+fn a_34s_peak_with_a_mass_error_is_the_target_itself() {
+    let (prec, s34) = (400.2, 1.995_796);
+    let half = prec * PURITY_PPM * 1e-6;
+    for ppm in [-4.0, 0.0, 4.0] {
+        assert!(is_own(s34 + prec * ppm * 1e-6, half, 1, true), "{ppm} ppm");
+    }
+    // what is no isotope stays foreign, at unit resolution too
+    assert!(!is_own(1.98, half, 1, true));
+    assert!(!is_own(1.5, TOL_DA, 1, false));
 }
 
 #[test]

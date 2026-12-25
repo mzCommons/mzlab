@@ -53,6 +53,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_draw_summary": {"wasm"},  # the summary of a molecule uses the drawing engine molkit
     "e2e_drop_libreria": {"sito"},
     "e2e_early_files": {"sito"},
+    "e2e_feat_cache": {"wasm"},  # builds the feature module itself with wasm-bindgen
     "e2e_feat_na": {"wasm"},
     "e2e_feat_run": {"wasm"},
     "e2e_feat_worker": {"wasm"},
@@ -64,6 +65,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_flow_ms2links_ui": {"wasm"},
     "e2e_flow_msn": {"wasm"},
     "e2e_flow_neg_lr": {"wasm"},
+    "e2e_flow_parent": {"wasm"},  # builds the engine itself with wasm-bindgen
     "e2e_flow_parent_card": {"wasm"},
     "e2e_flow_report_live": {"sito"},
     "e2e_flow_transitions": {"sito"},
@@ -126,6 +128,9 @@ NEEDS: dict[str, set[str]] = {
     "e2e_ms2_annotations": {"wasm"},  # the MS² annotation worker loads the standalone ms2annot module
     "e2e_ms2links_slot_page": {"wasm"},
     "e2e_msn_un_clic": {"wasm"},
+    "e2e_msngrafo": {"wasm"},  # lib_msngrafo builds its module with wasm-bindgen
+    "e2e_msngrafo_apri": {"wasm"},  # lib_msngrafo builds its module with wasm-bindgen
+    "e2e_msngrafo_nativo": {"wasm"},  # lib_msngrafo builds its module with wasm-bindgen
     "e2e_mzidx": {"sito"},
     "e2e_name_by": {"sito"},
     "e2e_nat_sul_posto": {"sito"},
@@ -145,6 +150,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_radicali": {"wasm"},
     "e2e_radicali_ms": {"wasm"},
     "e2e_raw_charge": {"sito"},
+    "e2e_raw_index_helpers": {"sito"},
     "e2e_raw_recovery": {"sito"},
     "e2e_raw_riaggiunto": {"sito"},
     "e2e_reactivity_worker": {"wasm"},  # the Fukui worker loads molkit and chem from static/wasm-feat, built only by the CI jobs

@@ -36,11 +36,12 @@ The answer is `ms2-annot/1`: {tag, key, precursor, ref, settings, counts, peaks:
 err_ppm, err_mda, dbe, ee, loss}]}]}. A peak that no sub-formula inside the limits explains is `unassigned` and has no formula. Exit codes: 2 a bad option,
 number or request; 4 a file that cannot be read; 6 --out.";
 
-/// A number option: `name` needs a number.
+/// A number option: the refusal names it, where the one of the request reader cannot.
 fn number(name: &str, v: String) -> Result<f64, Outcome> {
     v.parse::<f64>()
         .ok()
-        .ok_or_else(|| Outcome::fail(&format!("{name} needs a number")))
+        .filter(|n| n.is_finite() && *n >= 0.0)
+        .ok_or_else(|| Outcome::fail(&format!("{name} needs a number from 0 up")))
 }
 
 fn reference(v: &str) -> Result<Reference, Outcome> {
@@ -163,71 +164,5 @@ pub fn run_cmd(args: Vec<String>) -> Outcome {
 }
 
 #[cfg(test)]
-mod tests {
-    use crate::execute;
-
-    fn run(a: &[&str]) -> crate::Outcome {
-        execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
-    }
-
-    #[test]
-    fn the_command_prints_the_engine_document_and_exits_are_pinned() {
-        let d = std::env::temp_dir().join(format!("ms2annot-{}", std::process::id()));
-        std::fs::create_dir_all(&d).unwrap();
-        let spec = d.join("s.txt");
-        std::fs::write(
-            &spec,
-            "# invented peaks\n166.0863 100\n120.0808\t900\n91.5,5\n",
-        )
-        .unwrap();
-        let s = spec.to_str().unwrap();
-        let o = run(&[
-            "ms2",
-            "annotate",
-            "C9H11NO2",
-            "--spectrum",
-            s,
-            "--ref",
-            "index=1",
-            "--sn",
-            "0.2",
-        ]);
-        assert_eq!(o.code, 0);
-        let want = mzlab_core::composition::annot_route::route(
-            r#"{"formula":"C9H11NO2","peaks":[[166.0863,100],[120.0808,900],[91.5,5]],"ref":{"index":1},"sn":0.2}"#,
-        )
-        .unwrap();
-        assert_eq!(String::from_utf8(o.stdout).unwrap(), format!("{want}\n"));
-        assert_eq!(run(&["ms2", "annotate", "--help"]).code, 0);
-        for bad in [
-            vec!["ms2", "annotate"],
-            vec!["ms2", "annotate", "C9H11NO2"],
-            vec!["ms2", "annotate", "C9H11NO2", "--spectrum", s, "--nope"],
-            vec!["ms2", "annotate", "C9H11NO2", "--spectrum", s, "--ee", "x"],
-            vec![
-                "ms2",
-                "annotate",
-                "C9H11NO2",
-                "--spectrum",
-                s,
-                "--ref",
-                "index=9",
-            ],
-            vec!["ms2", "annotate", "Xx9", "--spectrum", s],
-        ] {
-            assert_eq!(run(&bad).code, 2, "{bad:?}");
-        }
-        assert_eq!(
-            run(&[
-                "ms2",
-                "annotate",
-                "C9H11NO2",
-                "--spectrum",
-                "/nonexistent/s.txt"
-            ])
-            .code,
-            4
-        );
-        std::fs::remove_dir_all(&d).ok();
-    }
-}
+#[path = "ms2_annotate_cmd_tests.rs"]
+mod tests;

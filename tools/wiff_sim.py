@@ -13,7 +13,6 @@ Invented numbers, no laboratory data.
 """
 import json
 import math
-import struct
 import sys
 from pathlib import Path
 

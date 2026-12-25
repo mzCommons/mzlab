@@ -9,6 +9,8 @@ import sys
 import zlib
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("external_reference", ROOT / "tools" / "external_reference.py")
 re_ = importlib.util.module_from_spec(spec)
@@ -439,3 +441,48 @@ def test_two_traces_with_the_same_values_at_other_times_are_two_traces():
     early, late = _ch(t, [4.0, 0.0, 0.0]), _ch(t, [0.0, 0.0, 4.0])
     assert not _pair([late, early], [early, late]).failed()       # each finds the one with its data at its times
     assert _pair([early], [early, late]).failed() == {"chrom_count", "chrom_paired"}  # the second is not a repeat
+
+
+# --- values that are no number (#8223) ---------------------------------------------------------------------------------
+
+NAN, INF = float("nan"), float("inf")
+
+
+def _spectra(mine: dict, ref: dict):
+    res = re_.Result()
+    re_.compare_spectra([_sp(**mine)], [_sp(**ref)], TOL, res, arrays=True)
+    return res
+
+
+@pytest.mark.parametrize("key", ["mz", "intensity"])
+@pytest.mark.parametrize("mine,ref,side", [(NAN, 1.0, "mzLab"), (1.0, NAN, "reference"), (INF, 1.0, "mzLab"), (1.0, INF, "reference"),
+                                           (1.0, -INF, "reference"), (NAN, NAN, "mzLab"), (INF, INF, "reference")])
+def test_a_value_that_is_no_number_is_never_agreement(key, mine, ref, side):
+    res = _spectra({key: [mine, 20.0]}, {key: [ref, 20.0]})
+    assert res.failed() == {"finite"} and "mz" not in res.n and "intensity" not in res.n  # invalid data, not a disagreement
+    name = "m/z" if key == "mz" else key
+    assert f"{side} {name}: 1 of 2, point 0 is " in res.ex["finite"][0]
+
+
+def test_finite_arrays_are_compared_as_before():
+    res = _spectra({}, {})
+    assert not res.failed() and res.n["finite"] == res.n["mz"] == res.n["intensity"] == 1
+    assert _spectra({"intensity": [0.0, 20.0]}, {}).failed() == {"intensity"}
+    assert _spectra({"mz": [1.1, 2.0]}, {}).failed() == {"mz"}
+
+
+def test_a_nan_decoded_from_the_file_is_found(tmp_path):
+    a, b = _mzml(tmp_path, "a.mzML", mz=(100.0, NAN)), _mzml(tmp_path, "b.mzML")
+    res = _cmp(a, b)
+    assert res.failed() == {"finite"} and res.bad["finite"] == 2 and "mzLab m/z: 1 of 2, point 1 is nan" in res.ex["finite"][0]
+
+
+@pytest.mark.parametrize("mine,ref", [(NAN, 5.0), (5.0, NAN), (INF, 5.0), (5.0, INF), (INF, INF), (NAN, NAN)])
+def test_a_trace_value_that_is_no_number_is_never_agreement(mine, ref):
+    t = [0.0, 1.0]
+    res = _pair([_ch(t, [mine, 7.0])], [_ch(t, [ref, 7.0])])
+    odd = [side for side, v in (("mzLab", mine), ("reference", ref)) if v != 5.0]
+    assert res.bad["chrom_finite"] == len(odd) and all(any(f"{s} intensity: 1 of 2" in x for x in res.ex["chrom_finite"]) for s in odd)
+    assert res.failed() & {"chrom_paired", "chrom_intensity"}
+    diff, _ = re_.compare_points(_ch(t, [mine, 7.0]), _ch(t, [ref, 7.0]), TOL)
+    assert diff  # also when the two traces are given as a pair

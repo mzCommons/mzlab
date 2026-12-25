@@ -79,7 +79,6 @@ def test_switch_off_is_todays_behaviour(app_hr):
     k = k_of(app_hr, "e.mzML#MS1")
     rt, sid = rt_at(app_hr, k, 16.0)
     s = get(app_hr, "/api/spectrum", k=k, rt0=rt - 1e-4, rt1=rt + 1e-4, level=1, hr=0)[1]
-    mz = np.array(s["mz"])
     hrs = get(app_hr, "/api/spectrum", k=k, rt0=rt - 1e-4, rt1=rt + 1e-4, level=1)[1]
     assert len(s["mz"]) < len(hrs["mz"])                                                         # the high-resolution scan has more peaks than bins
     assert max(len(str(v).split(".")[1]) for v in s["mz"]) <= 3

@@ -19,7 +19,7 @@ from collections import Counter
 import numpy as np
 
 from mzlab.chem import elements as E
-from valida.sintetici_identita import EXTENDED, LOSSES, Ion, curve, fragments_of, model, formula_sum, validate_formula
+from valida.sintetici_identita import EXTENDED, LOSSES, Ion, fragments_of, model, formula_sum, validate_formula
 
 REGOLE = [("idrossilazione", {"O": 1}), ("idrossilazione", {"O": 2}), ("idrossilazione", {"O": 3}), ("ossidazione_carbonile", {"H": -2, "O": 1}),
           ("deidrogenazione", {"H": -2}), ("idratazione", {"H": 2, "O": 1}), ("dealchilazione", {"C": -1, "H": -2}), ("dealchilazione", {"C": -2, "H": -4}),
@@ -100,20 +100,6 @@ def estendi_tassi(rng, ks, e, lim, gap, tm_prec):
         if tm_prec + gap <= t <= lim:
             return k, t
     return None
-
-
-def tassi(rng, k0: float, n: int, P: dict):
-    """Rates [k0 (decay of the progenitor), k1..kn] whose maxima are increasing, at least `gap_tmax` apart and inside the series."""
-    for _ in range(200):
-        ks, tm = [k0], [0.0]
-        for _ in range(n):
-            r = estendi_tassi(rng, ks, P["escala_k"], P["t_limite"], P["gap_tmax"], tm[-1])
-            if r is None:
-                break
-            ks.append(r[0]); tm.append(r[1])
-        else:
-            return ks, tm[1:]
-    raise RuntimeError("no chain rates found")
 
 
 def ampiezza(c, ks, scala: float, bersaglio: float | None = None) -> np.ndarray:

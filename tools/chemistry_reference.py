@@ -8,7 +8,6 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from mzlab.chem.elements import formula_mz, normalize_formula  # noqa: E402
@@ -35,7 +34,6 @@ def main() -> None:
         out.append({"kind": "norm", "f": f, "norm": normalize_formula(f)})
         for a in ADDUCTS:
             out.append({"kind": "formula", "f": f, "adduct": a, **run(lambda: formula_mz(f, a))})
-    rng = np.random.default_rng(5)
     for f in ["C6H12O6", "C9H10Cl2N2O", "C12H10ClNO2S", "CH4", "C2H5NO2", "C8H9NO", "Br2H", "C3H8N3O2PS", "C20H40", "C30H60O10"]:
         for z in (1, 2, -1, 0):
             for mn in (0.0, 50.0, 120.5):

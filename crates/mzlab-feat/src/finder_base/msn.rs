@@ -378,7 +378,7 @@ pub fn scans_of<R: ReadAt>(ix: &mut Index<R>) -> Res<Vec<MsnScan>> {
         .iter()
         .map(|s| MsnScan {
             level: s.level,
-            path: s.path.clone(),
+            path: s.stages().map(|p| p.into_owned()),
             ..MsnScan::default()
         })
         .collect();

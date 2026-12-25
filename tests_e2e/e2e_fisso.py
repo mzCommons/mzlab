@@ -38,7 +38,7 @@ try:
             for v in ("draw", "data"):
                 pg.click(f"#nav [data-v={v}]"); ready(pg)
             assert pg.evaluate("scrollY") == 0 and top() == 0 and pg.evaluate("window.__sc") == 0, (pg.evaluate("scrollY"), pg.evaluate("window.__sc"))
-            pg.evaluate("window.scrollTo(0, 500)"); pg.evaluate("window.__sc = 0"); wait_for_js(pg, "scrollY > 0"); y0 = pg.evaluate("scrollY")
+            pg.evaluate("window.scrollTo(0, 500)"); pg.evaluate("window.__sc = 0"); wait_for_js(pg, "scrollY > 0")
             pg.click("#nav [data-v=draw]"); frames(pg, 3); pg.click("#nav [data-v=data]"); ready(pg)
             assert pg.evaluate("window.__sc") == 0 and top() == 0, pg.evaluate("window.__sc")
             pg.evaluate("setTab('ms2')"); ready(pg); pg.evaluate("setTab('full')"); ready(pg)

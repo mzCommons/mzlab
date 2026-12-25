@@ -64,10 +64,10 @@
     const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", /** @type {BufferSource} */ (data)))].map(x => x.toString(16).padStart(2, "0")).join("");
     return JSON.parse(G.MZLAB_DESKTOP ? await pool.rowWhy({ table: data, samples, sha, request, paths, dets }) : await pool.ident("feat", "flow_why", { table: data, samples, request, paths, dets }));
   }
-  // Keep the engine's row IDs and order. Only the current group's annot.level output applies.
+  // Keep the engine's row IDs and order. Only the current group's annot.level output applies: the regulatory step writes the same rows again, with their lists.
   /** @param {any[]} files */
   function annotation(files) {
-    const outputs = files.filter(f => /^\s*\{\s*"format"\s*:\s*"annot\/1"/.test(f.text));
+    const all = files.filter(f => /^\s*\{\s*"format"\s*:\s*"annot\/1"/.test(f.text)), plain = all.filter(f => !U.lists.listed(f)), outputs = plain.length ? plain : all;
     return outputs.length === 1 ? outputs[0].text : "";
   }
   /** @param {string} state */
@@ -301,6 +301,8 @@
           if (role(r)) name.append(node("small", role(r) + (far ? ", " + (far < 0 ? "\u2212" : "+") + Math.abs(far).toFixed(digits) + " Da" : "")));
           if (line) name.append(line);
           if (about.suspects(r).length) name.append(U.suspects.line(about.suspects(r)));
+          if (about.lists(r).length) name.append(U.lists.line(about.lists(r)));
+          if (about.others(r).length) name.append(U.pairs.line(about.others(r)));
           name.append(U.traits.line(about.traits(r)) || "");
           if (levels) tr.append(node("td", levelOf(r) ?? "—"));
           tr.append(...values(r, digits, largest(doc.files, measures.get(r.id))));
@@ -328,7 +330,7 @@
     tab(I18N.t("flow.start.named"), U.steps.named);
     if (decisions.size) tab(I18N.t("flow.start.decided"), r => decisions.has(r.id));
     if (other.size) tab(I18N.t("flow.programs.title"), r => other.has(String(r.id)));
-    if (doc.rows.some((/** @type {any} */ r) => about.suspects(r).length)) tab(I18N.t("flow.suspects.tab"), r => about.suspects(r).length > 0);
+    for (const [word, of] of [["flow.both.tab", about.others], ["flow.lists.tab", about.lists], ["flow.suspects.tab", about.suspects]]) if (doc.rows.some((/** @type {any} */ r) => of(r).length)) tab(I18N.t(word), r => of(r).length > 0);
     for (const [word, has] of U.traits.TABS) if (doc.rows.some((/** @type {any} */ r) => has(about.traits(r)))) tab(word, r => has(about.traits(r)));
     if (searched && !doc.rows.some(isTp)) tab(I18N.t("flow.start.tp"), isTp);
     filters.querySelector("button")?.click();
@@ -355,8 +357,8 @@
   }
   /** The table of a group and what SIRIUS and GNPS2 said of its rows. Their results stay beside the table: in the run folder, or in the package of a saved result (`group.bytes`).
    * @param {HTMLElement} host @param {HTMLElement} panel @param {any} F @param {any} g @param {any} group @param {any} plan @param {string} prefix @param {() => void} changed
-   * @param {any[]} [libraries] the library files of the run; a result that is opened again has none */
-  async function shown(host, panel, F, g, group, plan, prefix, changed, libraries) {
+   * @param {any} both what the run paired (flow-button-pairs.js) @param {any[]} [libraries] the library files of the run; a result that is opened again has none */
+  async function shown(host, panel, F, g, group, plan, prefix, changed, both, libraries) {
     const box = node("div"), annot = annotation(group?.files || []);
     const path = group?.attrib ? "" : await tableOf(F, g, plan), beside = path.replace(/\.mzfeat$/, ".hits.json");
     const bytes = async () => group?.table || await F.batch.read(path);
@@ -385,7 +387,7 @@
     let all = !doc.leftOut;
     const parent = doc.rows.find((/** @type {any} */ r) => r.tp === "parent"), json = (/** @type {string} */ sign) => JSON.parse((group?.files || []).find((/** @type {any} */ f) => /\.json$/.test(f.name) && f.text.includes(sign))?.text || "null");
     const schemeId = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.scheme@"))?.id, scheme = schemeId && (group?.files || []).find((/** @type {any} */ f) => f.name === schemeId + ".svg")?.text;
-    const about = { F, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
+    const about = { F, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
@@ -401,6 +403,7 @@
       draw();
       changed();
     }
+    both.shown(g.group, doc.rows);
     if (doc.leftOut) host.append(U.rows.hidden(doc.leftOut, (/** @type {boolean} */ show) => { all = show; draw(); }));
     host.append(box);
     draw();
@@ -415,7 +418,9 @@
   async function results(host, result, F, plans) {
     const view = U.steps.row(true), files = view.panel("files"), out = view.panel("export"), tables = [];
     host.append(view.box);
-    await G.TPLAZY.load("flow-button-programs.js", "flow-button-export.js", "flow-button-methods.js");
+    await G.TPLAZY.load("flow-button-programs.js", "flow-button-export.js", "flow-button-methods.js", "flow-button-pairs.js");
+    const both = await U.pairs.read(F, result.doc);
+    U.words.signs(result.doc);
     const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");
     if (partial) host.prepend(node("h3", I18N.t("flow.page.partial")));
     /** New run, with this part of the settings in view. @param {string} part */
@@ -425,7 +430,8 @@
     };
     U.steps.used(F, view, plans);
     if (result.doc.groups.some((/** @type {any} */ g) => g.notes?.some(U.steps.unsearched))) view.panel("identify").prepend(U.steps.noLibrary(() => newRun("identify")));
-    let outputs = result.json ? 1 : 0;
+    for (const why of both.failed) host.append(Object.assign(node("p", I18N.t("flow.both.tab") + ": " + why), { className: "flow-problem" }));
+    let outputs = (result.json ? 1 : 0) + both.files.length;
     for (const g of result.doc.groups) {
       const heading = [U.words.group(g, result.doc.groups), g.state === "complete" ? "" : U.words.state(g.state)].filter(Boolean).join(", ");
       files.append(node("p", heading));
@@ -454,7 +460,7 @@
       if (!group?.origin) view.whenOpen("export", U.methods.mount(out, saves[0], F, group, { label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", name: prefix + "flow-" + g.group + "-methods.xlsx" }));
       if (!g.table) continue;
       try {
-        const plan = plans.find(p => p.id === g.group), { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plan, prefix, found, result.libraries);
+        const plan = plans.find(p => p.id === g.group), { doc, samples, files: names, bytes } = await shown(host, view.panel("identify"), F, g, group, plan, prefix, found, both, result.libraries);
         if (!host.isConnected) return;
         tables.push(doc);
         if (!group?.origin) saves[0].append(U.saves.mztab(F, { name: g.group, label: result.doc.groups.length > 1 ? U.words.group(g, result.doc.groups) : "", files: names, samples, prefix, table: bytes, pol: polarityOf(plan) }));
@@ -465,7 +471,7 @@
       // one group: the last line of its list; more groups: a list of its own
       const lists = out.querySelectorAll(".flow-saves"), list = lists.length === 1 ? lists[0] : node("ul");
       list.className = "flow-saves";
-      list.append(U.saves.line(button(I18N.t("flow.start.save.batch.report"), () => save(partial ? "partial-batch.json" : "batch.json", result.json)), I18N.t("flow.export.batch")));
+      list.append(...U.pairs.lines(both, partial ? "partial-" : ""), U.saves.line(button(I18N.t("flow.start.save.batch.report"), () => save(partial ? "partial-batch.json" : "batch.json", result.json)), I18N.t("flow.export.batch")));
       if (lists.length !== 1) out.append(list);
     }
     found();

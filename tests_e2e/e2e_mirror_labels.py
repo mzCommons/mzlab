@@ -1,6 +1,5 @@
 """Library mirror labels: the base peak of each half keeps its m/z label next to the caption and the left edge; weaker labels are the ones hidden."""
 # covers: mzlab/web/libreria-ms1.js
-import json
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright

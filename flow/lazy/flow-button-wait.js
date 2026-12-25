@@ -6,7 +6,7 @@
   const U = /** @type {any} */ (window).QTOOLS.guided;
   const { node, button } = U;
   /** @type {Record<string, string>} */
-  const STATES = { none: "flow.step.none", waiting: "flow.step.waiting", running: "flow.step.running", done: "flow.step.done" };
+  const STATES = { waiting: "flow.step.waiting", running: "flow.step.running", done: "flow.step.done" };
   const ENDED = /^(done|reused|skipped|error|refused|cancelled)$/;
   /** The steps that take most of a run count for four of the others, so that the percentage follows the time better. */
   const LONG = /^(features\.(detect|mrm|table)|tp\.dig|(table|spectra)\.match)/;
@@ -33,6 +33,7 @@
     };
     return {
       card,
+      none: (/** @type {string} */ id) => U.steps.absent(id, all)[0],
       percent: () => percent,
       over: () => all.every(s => ENDED.test(s.state)),
       now: () => lead(all),
@@ -72,7 +73,7 @@
       for (const [id, card] of cards) {
         const c = run.card(id), [, value, note, strip] = card.children, busy = c.state === "running" && c.now;
         card.dataset.state = c.state;
-        value.textContent = I18N.t(STATES[c.state]);
+        value.textContent = I18N.t(STATES[c.state] || run.none(id));
         note.textContent = busy && c.now !== run.now() ? [F.nameOf(c.now.step)[0], counted(c.now)].filter(Boolean).join(", ") : "";
         strip.hidden = c.state !== "running";
         strip.classList.toggle("uncounted", !c.counted);

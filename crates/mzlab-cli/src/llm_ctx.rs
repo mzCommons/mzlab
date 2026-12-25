@@ -98,7 +98,13 @@ fn sources(dir: &Path, hide: bool) -> Value {
                         .map(|t| ("features_csv".to_string(), Value::Str(t))),
                 );
             }
-            ("json", Some("annot/1"), Some(v)) => o.push(("annot".into(), v)),
+            ("json", Some("annot/1"), Some(v)) => {
+                // the rows of `annot.regulatory` are those of `annot.level` with their lists
+                if v.get("regulatory").is_some() {
+                    o.retain(|(k, _)| k != "annot");
+                }
+                o.push(("annot".into(), v));
+            }
             ("json", Some("msn-graph/1"), Some(v)) => o.push(("msn".into(), v)),
             _ => {}
         }

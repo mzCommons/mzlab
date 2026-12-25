@@ -227,7 +227,7 @@ I18N.add("en", {
   "int.lrAll.skip": "{n} left out: they overlap an integration already there",
   "pk.default": "Reset to defaults", "pk.apply": "Apply",
   "pk.preview": "Preview on active trace", "pk.preview.hr": "Preview covers low-resolution traces only; use Integrate every peak", "pk.preview.none": "No trace to preview: open a chromatogram or XIC first", "pk.preview.out": "{n} peaks at {rts} min; noise {noise}. Nothing was stored.",
-  "ms2.nearestScan": "nearest scan with data · RT {rt} min",
+  "ms2.nearestScan": "Nearest scan: RT {rt} min",
   "ms2.scanStep": "scan {i}/{tot} · RT {rt} min",
   "pend.peak": "Click the second peak · Esc cancels",
   "pend.span": "Second stretch: select and right-click · Esc cancels",

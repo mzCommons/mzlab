@@ -19,7 +19,18 @@ fn hex(b: &[u8]) -> String {
         .collect()
 }
 
-/// `(mzidx, mzml, metodo, intestazioni)` hashes of the file.
+/// `text` without the version of mzLab, as a software of the mzML and in the method document (its quotes escaped inside the mzML): a new version alone
+/// changes no pin.
+fn unversioned(text: &str, version: &str) -> String {
+    ["version=\"", "\"version\":\"", "&quot;version&quot;:&quot;"]
+        .iter()
+        .fold(text.to_string(), |t, key| {
+            let end = if key.starts_with('&') { "&quot;" } else { "\"" };
+            t.replace(&format!("{key}{version}{end}"), &format!("{key}{end}"))
+        })
+}
+
+/// `(mzidx, mzml, metodo, intestazioni)` hashes of the file, the mzML and the method `unversioned`.
 fn hashes(path: &Path) -> (String, String, String, String) {
     let name = path.file_name().unwrap().to_string_lossy().into_owned();
     let dim = std::fs::metadata(path).unwrap().len();
@@ -38,9 +49,11 @@ fn hashes(path: &Path) -> (String, String, String, String) {
     let mut out = Cursor::new(Vec::new());
     mzidx::build_reader(&p.table, &mut *l, 0, &mut out, 192 << 20).expect("mzidx");
     let mzidx = hex(&out.into_inner());
-    let mut mz = Sha256Sink::default();
+    let version = env!("CARGO_PKG_VERSION");
+    let mut mz = Vec::new();
     readers_mzml::write(&mut *l, 0, &mut mz, &mut |_, _| {}).expect("mzML");
-    let metodo = hex(l.method(0).expect("metodo").as_bytes());
+    let mzml = hex(unversioned(&String::from_utf8(mz).expect("UTF-8"), version).as_bytes());
+    let metodo = hex(unversioned(&l.method(0).expect("metodo"), version).as_bytes());
     let n = l.index(0).unwrap().len();
     let mut h = Sha256::new();
     for k in (0..n).step_by((n / 200).max(1)) {
@@ -51,32 +64,21 @@ fn hashes(path: &Path) -> (String, String, String, String) {
             ));
         }
     }
-    (mzidx, hex(&mz.0.finalize()), metodo, hex(&h.finalize()))
-}
-
-#[derive(Default)]
-struct Sha256Sink(Sha256);
-impl std::io::Write for Sha256Sink {
-    fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
-        self.0.update(b);
-        Ok(b.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
+    (mzidx, mzml, metodo, hex(&h.finalize()))
 }
 
 /// (case, pinned hashes: mzidx, mzml, metodo, intestazioni); LAB-A and PXD077492 re-pinned on main after #6107 (Thermo mzML as msconvert writes it: per-scan terms,
 /// filter and MSn precursor text, collision energy, ion-trap widths); mzidx and mzML of PXD077492 again with #6705 (a precursor intensity of -0 is left out, nothing else); mzidx and mzML of both again
 /// with #6785 (precursor intensity around the isolation target), #6811 (what the report says of a PDA) and the SRM isolation widths added to the same report; mzML and method of both
-/// with the tune data in the method and the peak charge as an integer (#4774); BAF pinned on main after #3129 and not checked since: its file was not at hand.
+/// with the tune data in the method and the peak charge as an integer (#4774); mzML and method of all once more without the version of mzLab (#8234: the old pins
+/// of the first two still held with the version set back). BAF, not checked since #3129, pinned on main with #8234.
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
             "9e33c1d3123ee61e0b240ed46b49dc90c19fdbfa16f785dd88383f0d8a43ddab",
-            "59cb07a8241f721c188d668a6606be9d441134c7bff0a25a0e7a96fd4e93ccc2",
-            "8538f2bf868800bb8516fda305e8329ea473436aebb53c8a092f40c41abb2dde",
+            "0b653d306f43b474f8be4147ad7b5e2e5eafbada7924ec4b5e570e79ec0ba83d",
+            "a49fc4b8acdb168a154c885feb3113300090edbf6d68dc580391fd74e28be639",
             "0c0e07c1d71550d0ebd60383e6f93cb00f8d2b8f13b6857a2ab1433538ca9206",
         ],
     ),
@@ -84,17 +86,17 @@ const PINNED: &[(&str, [&str; 4])] = &[
         "PXD077492",
         [
             "453ad706968c35574c61e43d8cca7c956df8495fec7de7a01d2cdd430e0d893f",
-            "0d3393e865fd01d4eb7de318cb5d22c184a2bf3b22502e1a6ceea2315be67493",
-            "42f48b8a6c92964b76a100d8fd51ff26fa172522c6361de5a975e6c8e4ffdd10",
+            "838b18ec46491dc7ff6b555fc51de1f1e5a06dab252a7255f06aef5ce2c65119",
+            "5bb4b21b5916ad6129114c8b4f0619bea886317d0dde356f03d1d8708a6e6aac",
             "47c975f905e44a0122f444dfe1ae2aec2b3cc9d0095c316a39e8c63966d25d8d",
         ],
     ),
     (
         "BAF",
         [
-            "48d8960dd148675eee710f66997e66aa55459716f3884d128b7b0212ec6e7034",
-            "e5807b218ae0d75a72612a4269c972f0e3836da75ac7eb12ec23797d712b5b97",
-            "a92a6388f50c1fcf97600493d6448604bd49bcccc49658be671572e3c4a27535",
+            "7aff75c445c5ce8874109ba392ed406b51ad2f0cd10512a69404336992dc24e5",
+            "fa092663beb85507de67b4eb2479f0554ca6c7ad642bb1981e813a090aece099",
+            "b378d9597ca6890297093697bf8cbcac9cd4465d8d5caf5e738503c591df23ef",
             "9a567e42e206f912e48d7187963bea9ec45ba090038cbb3f82dbda69571dc2a4",
         ],
     ),
@@ -143,6 +145,19 @@ fn file(case: &str) -> Option<PathBuf> {
         },
     };
     p.is_file().then_some(p)
+}
+
+#[test]
+fn a_new_version_of_mzlab_changes_no_pin() {
+    let text = |v: &str| {
+        format!(
+            r#"<software id="mzlab" version="{v}"/><software id="Tune" version="2.7"/>{{"reader":"thermo-raw","version":"{v}","ms":1}}&quot;version&quot;:&quot;{v}&quot;"#
+        )
+    };
+    let old = unversioned(&text("1.9.0"), "1.9.0");
+    assert_eq!(old, unversioned(&text("1.10.0"), "1.10.0"));
+    // the version of the instrument's software and every other value stay in the hash
+    assert!(old.contains(r#"version="2.7""#) && old.contains(r#""ms":1"#));
 }
 
 #[test]
@@ -202,7 +217,14 @@ fn scan_data_and_transport_give_the_same_scan() {
         let step = (index.len() / 300).max(1);
         for k in (0..index.len()).step_by(step) {
             let a = l.scan(0, k).unwrap();
+            let after_scan = format!("{:?}", l.row_extra(0, k, &a));
             let b = l.scan_data(0, k).unwrap();
+            // the site asks for the text of a row after the points alone: a shorter way to the same answer
+            assert_eq!(
+                format!("{:?}", l.row_extra(0, k, &b)),
+                after_scan,
+                "{case}: row extra {k}"
+            );
             assert_eq!(
                 (
                     a.index,
