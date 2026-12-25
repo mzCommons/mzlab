@@ -194,15 +194,15 @@ def download(assets: list[str] | None = None) -> str:
         dl("dl-linux", "Linux", ["mzLab-VERSION-Linux.AppImage", "mzLab-VERSION-Linux.deb"],
            "For Intel and AMD (x86_64). On Linux ARM64 use the browser or the command line."),
     ])
-    # the compressed copy (less than half the size) only where the latest release lists it: a link to a missing file answers 404
-    systems = [("linux-x86_64", ".gz", "Linux, Intel and AMD"), ("linux-aarch64", ".gz", "Linux, ARM64"), ("macos-aarch64", ".gz", "Mac, Apple silicon"),
-               ("macos-x86_64", ".gz", "Mac, Intel"), ("windows-x86_64", ".zip", "Windows, Intel and AMD"), ("windows-aarch64", ".zip", "Windows, ARM64")]
+    # the compressed copy (a third of the size) only where the latest release lists it: a link to a missing file answers 404
+    systems = [("linux-x86_64", ".tar.xz", "Linux, Intel and AMD"), ("linux-aarch64", ".tar.xz", "Linux, ARM64"), ("macos-aarch64", ".tar.xz", "Mac, Apple silicon"),
+               ("macos-x86_64", ".tar.xz", "Mac, Intel"), ("windows-x86_64", ".zip", "Windows, Intel and AMD"), ("windows-aarch64", ".zip", "Windows, ARM64")]
     packed = [f"mzlab-cli-{s}{ext}" in (assets or []) for s, ext, _ in systems]
     cli = ""
     for (s, ext, title), small in zip(systems, packed):
         n = f"mzlab-cli-{s}" + (ext if small else ".exe" if ext == ".zip" else "")
         cli += f"<li>{link(f'{REPO}/releases/latest/download/{n}', f'<code>{n}</code>')}: {title}</li>"
-    unpack = "<p>Unpack the file: <code>gunzip FILE.gz</code>, then <code>chmod +x FILE</code> on Linux and Mac, «Extract all» on Windows.</p>\n" if any(packed) else ""
+    unpack = "<p>Unpack the file: <code>tar -xf FILE.tar.xz</code> on Linux and Mac, «Extract all» on Windows. You get one program, <code>mzlab-cli</code>.</p>\n" if any(packed) else ""
     return f"""<section>
 <h1>Download mzLab</h1>
 <p class="lead">You do not have to install anything: {link(SITE, "open mzLab in your browser")}. Install the desktop app to open large files faster and to work with no internet.</p>
