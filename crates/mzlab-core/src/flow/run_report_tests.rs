@@ -117,6 +117,22 @@ fn engine_copies_the_build_keys_of_the_agent() {
 }
 
 #[test]
+fn the_levels_that_come_back_with_their_lists_count_once() {
+    let prov = parse(PROV.as_bytes()).unwrap();
+    let listed = ANNOT.replacen("\"rows\"", "\"regulatory\":{\"lists\":[]},\"rows\"", 1);
+    let out = |name, text| Output { name, bytes: text };
+    let (lvl, reg) = (
+        out("lvl.json", ANNOT.as_bytes()),
+        out("reg.json", listed.as_bytes()),
+    );
+    let plain = build(&prov, std::slice::from_ref(&lvl)).unwrap().levels;
+    assert_eq!((plain.files, plain.rows), (1, 4));
+    assert_eq!(build(&prov, &[lvl, reg]).unwrap().levels, plain);
+    let alone = out("reg.json", listed.as_bytes());
+    assert_eq!(build(&prov, &[alone]).unwrap().levels, plain);
+}
+
+#[test]
 fn names_each_regulatory_list_once() {
     let prov = parse(PROV.as_bytes()).unwrap();
     let list = r#"{"id":"T_A","tags":{"status":"in_force","version_date":"2000-01-01"},"csv_sha256":"c1"}"#;

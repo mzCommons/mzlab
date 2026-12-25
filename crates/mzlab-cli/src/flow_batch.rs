@@ -1,4 +1,4 @@
-//! `mzlab-cli flow batch FILES [--preset P] [--lib F]... [--suspects F]... [--set I.N=V]... --out DIR`: the batch of the Flow button. It compiles the plans of `flow auto`, runs each
+//! `mzlab-cli flow batch FILES [--preset P] [--lib F]... [--suspects F]... [--lists F]... [--set I.N=V]... --out DIR`: the batch of the Flow button. It compiles the plans of `flow auto`, runs each
 //! group in `DIR/<group>/run` with the cache of `flow run`, and answers `flowbatch/1`. A file whose job fails is left out and named, the others go on to the table
 //! (the group is `partial`); the same command again redoes only the missing work and the alignment those files change. Nothing is decided without a record: every
 //! group, file and step has a state, and the document has no times, so the same files give the same bytes whatever the number of workers. Which files go on and what the
@@ -25,7 +25,7 @@ mod own;
 const HELP: &str = "mzlab-cli flow batch: runs the Flow button on many files, group by group (flowbatch/1).
 
 usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--polarity P] [--file-role FILE=ROLE]... [--file-time FILE=MIN]...
-                            [--lib FILE]... [--suspects FILE]... [--set INSTANCE.NAME=VALUE]... [--plan GROUP=FILE]... [--workers N] [--budget-mb N] [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed]] [--max-runtime TIME]
+                            [--lib FILE]... [--suspects FILE]... [--lists FILE]... [--set INSTANCE.NAME=VALUE]... [--plan GROUP=FILE]... [--workers N] [--budget-mb N] [--tp MOLECULE [--tp-adduct A] [--tp-max N] [--tp-profile P] [--tp-confirmed]] [--max-runtime TIME]
                             [--fresh] [--dry-run] [--json]
 
   FILE...          the files to process; they are split into groups as `flow auto` does (LC method, polarity, resolution, acquisition)
@@ -38,6 +38,7 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
   --file-time F=M  the sampling time of the sample F in minutes (repeatable), it wins over its name; 0 is the time zero, none takes the time away
   --lib FILE       a spectral library for the MS2 match (repeatable)
   --suspects FILE  a suspect list (.mzsus or CSV) to search by mass in the HR groups (repeatable)
+  --lists FILE     the regulatory lists (normative.mzsus, then the lists you imported) to look up the compounds --lib names, by InChIKey (repeatable)
   --set I.N=V      your value for a parameter of the plan; it wins over the preset and over the estimates
   --plan G=FILE    group G runs your plan (mzflow/2) as it is, not the automatic one; its other inputs (samples.json, parent.json, libraries, suspect lists) are read beside it,
                    as `flow auto --out DIR` writes them. --set does not change it. A file of the group that the plan does not read is left out
@@ -55,7 +56,8 @@ usage: mzlab-cli flow batch FILE... --out DIR [--sample LIST] [--preset P] [--po
 
 A file whose job fails (an unreadable or corrupt file) is named with its step and the key of the error, and the group goes on without it: state `partial`, with
 the table of the other files. It is `partial` too, with its table, when only the search of --tp fails (a molecule absent from the files). Run the same command again to retry: the finished work comes from the cache, only the missing files and the alignment they change
-are done again. A group with one file has no RT correction and nothing to fill; its table has the same columns. Cancel is --max-runtime or Ctrl-C: the jobs that
+are done again. A group with one file has no RT correction and nothing to fill; its table has the same columns.
+When two HR groups differ only by the polarity, DIR/pairs/<positive>_<negative>.csv lists the compounds seen in both (`table pair` at its defaults), `pairs` of the answer. Cancel is --max-runtime or Ctrl-C: the jobs that
 run finish, no new one starts, the memory is freed and the next run resumes.
 exit codes: 0 every group complete, 1 a file or a group failed (the rest is written), 2 usage, 3 a plan fails the check, 4 a file is unreadable, 5 --tp molecule not usable, 6 cannot write, 9 time limit";
 
@@ -67,6 +69,7 @@ struct Args {
     times: Vec<(String, Option<f64>)>,
     libs: Vec<PathBuf>,
     suspects: Vec<PathBuf>,
+    lists: Vec<PathBuf>,
     opts: Options,
     plans: Vec<own::Pick>,
     out: Option<PathBuf>,
@@ -83,6 +86,17 @@ struct Args {
     host: Option<page::Host>,
 }
 
+impl Args {
+    /// The files given with this option.
+    fn kind(&mut self, option: &str) -> &mut Vec<PathBuf> {
+        match option {
+            "--lib" => &mut self.libs,
+            "--suspects" => &mut self.suspects,
+            _ => &mut self.lists,
+        }
+    }
+}
+
 fn args_of(args: Vec<String>) -> Result<Args, String> {
     let clock = limit::wall();
     let mut a = Args {
@@ -93,6 +107,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
         times: vec![],
         libs: vec![],
         suspects: vec![],
+        lists: vec![],
         opts: Options {
             preset: "auto".into(),
             ..Options::default()
@@ -124,8 +139,7 @@ fn args_of(args: Vec<String>) -> Result<Args, String> {
             "--polarity" => a.polarity = Some(facts::polarity_word(&value("pos or neg")?)?),
             "--file-role" => a.roles.push(facts::role_word(&value("FILE=ROLE")?)?),
             "--file-time" => a.times.push(facts::time_word(&value("FILE=MINUTES")?)?),
-            "--lib" => a.libs.push(PathBuf::from(value("a file")?)),
-            "--suspects" => a.suspects.push(PathBuf::from(value("a file")?)),
+            f @ ("--lib" | "--suspects" | "--lists") => a.kind(f).push(value("a file")?.into()),
             "--set" => a.opts.sets.push(value("INSTANCE.NAME=VALUE")?),
             "--plan" => a.plans.push(own::pick(&value("GROUP=FILE")?)?),
             "--out" => a.out = Some(PathBuf::from(value("a folder")?)),
@@ -311,6 +325,32 @@ fn run_group(ctx: &Ctx, batch: &mut Batch, k: usize) {
     }
 }
 
+/// Pairs the tables of the groups that differ only by the polarity; a pairing that fails leaves the tables and is named in the answer.
+fn pair_polarities(ctx: &Ctx, batch: &mut Batch) {
+    for t in batch.twins() {
+        let side = |p: &str| std::fs::read(ctx.out.join(p)).map_err(|_| "err.pair.table");
+        let made = side(&t.pos).and_then(|pos| {
+            let neg = side(&t.neg)?;
+            let m = mzlab_feat::pair::pair_text(&t.params, (&t.pos, &pos), (&t.neg, &neg));
+            let m = m.map_err(|e| e.key)?;
+            let put = |path: &str, text: &str| {
+                crate::emit::write_whole(&ctx.out.join(path), text.as_bytes())
+            };
+            std::fs::create_dir_all(ctx.out.join("pairs"))
+                .and_then(|()| put(&t.csv, &m.csv))
+                .and_then(|()| put(&t.doc, &m.doc))
+                .map_err(|_| "err.cli.out")
+        });
+        if let Err(key) = made {
+            // what an earlier run left is not of these tables
+            for p in [&t.csv, &t.doc] {
+                let _ = std::fs::remove_file(ctx.out.join(p));
+            }
+            batch.twins_failed(&t.csv, key);
+        }
+    }
+}
+
 pub(super) fn run(args: Vec<String>) -> Outcome {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         return Outcome::ok(format!("{HELP}\n").into_bytes());
@@ -347,6 +387,7 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
     for (from, to) in [
         (&a.libs, &mut opts.libraries),
         (&a.suspects, &mut opts.suspects),
+        (&a.lists, &mut opts.lists),
     ] {
         for l in from {
             match facts::library_of(l) {
@@ -383,6 +424,9 @@ fn run_with(a: Args, facts: Vec<(PathBuf, Facts)>, unreadable: Vec<Skipped>) -> 
             () if ctx.over() => batch.unreached(k),
             () => run_group(&ctx, &mut batch, k),
         }
+    }
+    if !a.dry {
+        pair_polarities(&ctx, &mut batch);
     }
     answer(&ctx, &batch)
 }

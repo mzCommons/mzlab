@@ -101,6 +101,7 @@ html.flow-canvas #v-data{display:block;padding:0}
 #flow-review .flow-rows label{flex:1 1 16rem}
 #flow-review .flow-rows span{flex:1 1 12rem;color:var(--muted)}
 #flow-review .flow-rows input[type=number]{width:5rem}
+#flow-review .flow-lists{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
 #flow-review .flow-saves{list-style:none;margin:0;padding:0}
 #flow-review .flow-saves>li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
 #flow-review .flow-saves button{min-width:17rem;margin-inline:0;text-align:start}
