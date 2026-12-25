@@ -66,5 +66,28 @@
       "tests_e2e/e2e_spazio_lavoro.py"
     ],
     "seen": 1798200996
+  },
+  "PKG-XZ-2": {
+    "branch": "claude/cli-tar-xz",
+    "created": 1798201414,
+    "expires": 1798215814,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "DOWNLOAD.md",
+      "crates/mzlab-desktop/windows/associations.nsh",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/release.md",
+      "tests/test_install_sh.py",
+      "tests/test_note_release.py",
+      "tests/test_package_indexes.py",
+      "tests/test_public_site.py",
+      "tools/build_public.py",
+      "tools/deb_xz.py",
+      "tools/install.sh",
+      "tools/note_release.py",
+      "tools/package_indexes.py"
+    ],
+    "seen": 1798201414
   }
 }
