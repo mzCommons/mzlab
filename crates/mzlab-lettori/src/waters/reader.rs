@@ -16,10 +16,10 @@ use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader, ReaderEntry,
     Sample, ScanEntry, CONTRATTO,
 };
+use mzlab_core::runfolder::waters_data;
 use mzlab_core::wiff::dad::DadData;
 
 const FUNCTNS: &str = "_FUNCTNS.INF";
-const FIRST_DAT: &str = "_FUNC001.DAT";
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "waters-raw",
@@ -249,10 +249,16 @@ impl WatersReader {
     }
 }
 
-/// A folder with `_FUNC001.DAT` is a MassLynx folder; it is surer when `_FUNCTNS.INF` is there and has whole records.
+/// Is the data of a function among the members? The first one may be missing: the others are read.
+fn has_data(fs: &FileSet) -> bool {
+    let data = |m: &mzlab_core::readers::Member| waters_data(super::folder::base(&m.name));
+    fs.members.iter().any(data)
+}
+
+/// A folder with the data of a function (`_FUNCnnn.DAT`) is a MassLynx folder; it is surer when `_FUNCTNS.INF` is there and has whole records.
 fn recognize(fs: &mut FileSet) -> Fiducia {
     let base = |m: &mzlab_core::readers::Member| super::folder::base(&m.name).to_ascii_lowercase();
-    if !fs.members.iter().any(|m| base(m) == "_func001.dat") {
+    if !has_data(fs) {
         return Fiducia::No;
     }
     match fs.members.iter().find(|m| base(m) == "_functns.inf") {
@@ -326,7 +332,8 @@ pub struct WatersReader {
     pub(super) uv: Option<Option<DadData>>,
 }
 
-fn level_of(funs: &[Fun], i: usize) -> u8 {
+/// The MS level of function `i`; `lone`: the instrument has no quadrupole before its flight tube (`flight_alone`), so no function is an MS2.
+fn level_of(funs: &[Fun], i: usize, lone: bool) -> u8 {
     let (f, x) = (&funs[i].f, &funs[i].ext);
     if f.riferimento() {
         return 1;
@@ -348,8 +355,15 @@ fn level_of(funs: &[Fun], i: usize) -> u8 {
                 1
             }
         }
-        _ if f.indice == 1 || funs.iter().filter(|g| g.f.scanning()).count() == 1 => 1,
-        _ => 2,
+        _ if lone || f.indice == 1 || funs.iter().filter(|g| g.f.scanning()).count() == 1 => 1,
+        // no title says what the function is: the first one of the other polarity is the survey scan of a run that switches, not a high-energy scan
+        _ => {
+            1 + u8::from(
+                funs[..i].iter().any(|g| {
+                    g.f.scanning() && !g.f.riferimento() && g.polarita == funs[i].polarita
+                }),
+            )
+        }
     }
 }
 
@@ -383,8 +397,8 @@ fn listed(c: &mut Folder) -> Result<Vec<Function>> {
     let inf = c
         .read(FUNCTNS)?
         .ok_or_else(|| in_file(c, "err.file.folderIncomplete", FUNCTNS))?;
-    if c.search(FIRST_DAT).is_none() {
-        return Err(read_error("_FUNC001.DAT is missing"));
+    if !has_data(&c.fs) {
+        return Err(read_error("no _FUNCnnn.DAT"));
     }
     if inf.is_empty() {
         return Err(Error::new("err.file.functionsEmpty").with("name", &c.name));
@@ -444,8 +458,11 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         }
         funs.push(fun);
     }
+    let lone = testata
+        .get("Instrument")
+        .is_some_and(super::doc::flight_alone);
     for i in 0..funs.len() {
-        funs[i].livello = level_of(&funs, i);
+        funs[i].livello = level_of(&funs, i, lone);
     }
     warnings.extend(super::counts::notes(&c.name, &funs, &ext, has_header));
     let (analogiche, a) = super::analog::analog(&mut c);

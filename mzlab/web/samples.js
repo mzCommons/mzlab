@@ -81,6 +81,15 @@ function matchSavedSamples(open, saved) {
   return { pairs, refused: [...left].filter(e => names.has(e.file) && !twice.has(e.file + "|" + hash(e))) };
 }
 
+/** The table lists a file once: its MSn parts ("x.mzML#MS2") take what its first listed part says. @param {any} f @param {any[]} listed @returns {any[]} the parts changed */
+function partsFollow(f, listed) {
+  const src = (/** @type {any} */ x) => x.file.split("#")[0], all = typeof E === "undefined" ? [] : E.files;
+  if (listed.find(x => src(x) === src(f)) !== f) return [];
+  const parts = all.filter((/** @type {any} */ x) => !x.gone && (x.lv || 1) > 1 && src(x) === src(f));
+  for (const x of parts) for (const k of ["role", "type", "time", "tconf", "conc", "cunit", "rep", "kept"]) x[k] = f[k];
+  return parts;
+}
+
 /** The copy of the engine session (api/meta). @param {any[]} files */
 function sendSamples(files) {
   const rows = files.map(f => ({ file: f.file, type: f.type, role: SAMPLES_DOC.kindOf(f), tconf: f.tconf !== false, time: f.time ?? null, conc: f.conc ?? null, cunit: f.cunit ?? null, rep: f.rep || null }));
@@ -103,7 +112,8 @@ function restoreSamples(open, saved) {
     const stale = f.type !== x.type || (f.conc ?? null) !== x.conc || (f.time ?? null) !== x.time;
     if (row) savedRow(row, x);
     f.role = x.role; f.time = x.time; f.tconf = x.tconf; f.cx = x.cx; f.oldId = e.oldId && f.sha256 === e.sha256 ? 1 : undefined; if (x.rep) f.rep = x.rep;
-    if (stale) { f.type = x.type; f.conc = x.conc; f.cunit = x.cunit; f.rep = x.rep; moved.push(f); }
+    if (stale) { f.type = x.type; f.conc = x.conc; f.cunit = x.cunit; f.rep = x.rep; }
+    const parts = partsFollow(f, open); if (stale) moved.push(f, ...parts);
   }
   if (moved.length) sendSamples(moved);
   const fresh = refused.filter(e => !samplesTold.has(e)); fresh.forEach(e => samplesTold.add(e));
@@ -208,7 +218,7 @@ const SAMPLES = (() => {
   // apply the edits {file, role? (or type: the sample_type of the table), time? (minutes), tconf?, conc?, cunit?, rep?} to the open files and tell everyone
   // (`quiet`: the views are not redrawn, for the loading of files). The only writer of roles, subtypes, times and their confirmation.
   function apply(entries, quiet = false) {
-    const srv = [], targets = sampleEditTargets(files(), entries);
+    const srv = [], targets = sampleEditTargets(files(), entries); let n = 0;
     if (!targets) return 0;
     entries.forEach((e, i) => {
       const f = targets[i][0]; if (!f) return;
@@ -220,7 +230,7 @@ const SAMPLES = (() => {
       if ("conc" in e) { f.conc = e.conc; if (e.conc == null) f.cunit = null; }
       if ("cunit" in e) f.cunit = e.cunit;
       if ("rep" in e) f.rep = e.rep || undefined;
-      srv.push(f);
+      n++; srv.push(f, ...partsFollow(f, files()));
     });
     if (!srv.length) return 0;
     sendSamples(srv);
@@ -231,7 +241,7 @@ const SAMPLES = (() => {
     }
     if (typeof uiSave === "function") uiSave();
     document.dispatchEvent(new CustomEvent("samples"));
-    return srv.length;
+    return n;
   }
   function rows() {
     const u = tunitGet();

@@ -1,12 +1,7 @@
 """A method (.dam) that does not match the open data (MRM method with a Full Scan file) gives a visible notice, not a toast; a matching one gives none."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_dam_incoerente.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 DAMDIR = DAM.parent
 MRM_DAM = DAMDIR / "Lab_inq_MRM_Carba.dam"
 r = Run(port=8964, wd="/tmp/wd_dam")

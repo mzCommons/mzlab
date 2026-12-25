@@ -3,12 +3,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import json
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_libreria.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 DLG_LIST = "document.querySelector('#libdlg') && document.querySelector('#libdlg').open && document.querySelector('#lib-list').innerText.trim() !== ''"
 DLG_OPEN = "document.querySelector('#libdlg') && document.querySelector('#libdlg').open"
 DLG_CLOSED = "!document.querySelector('#libdlg').open"

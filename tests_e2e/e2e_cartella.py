@@ -6,10 +6,7 @@ import sys, os, base64, tempfile; sys.path.insert(0, os.path.dirname(os.path.abs
 from pathlib import Path
 from lib import *
 import synth
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = Path(tempfile.mkdtemp(prefix="cartella_e2e_")); top = D / "serie"
 for rel, seed in (("a.mzML", 1), ("sub/b.mzML", 2), ("sub/deeper/c.mzML", 3), ("altra/a.mzML", 4)):
     (top / rel).parent.mkdir(parents=True, exist_ok=True); synth.write_full(top / rel, 5 * seed, seed=seed)

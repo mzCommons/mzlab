@@ -4,10 +4,7 @@ file: it lists the strong m/z lowest first, the number of channels follows the f
 import base64, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8840, wd="/tmp/wd_mappa_cascade")
 BTN = ".pnl.map [data-o=cascade]"
 INK = "(()=>{const c=document.querySelector('dialog.casc canvas');const g=c.getContext('2d');const d=g.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n})()"

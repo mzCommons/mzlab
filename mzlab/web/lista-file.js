@@ -36,8 +36,10 @@ const fileViewNow = fn => { const had = E.files.filter(f => f.vis); HIDDEN.keep(
 const fileViewDo = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => fileViewNow(fn));   // the panels follow the ticks in the same undo step; two files of a never-overlaid type (MS2) are never ticked together
 /** The boxes of the list: a ticked file is never left with an empty page. When no panel is open (all closed by hand, or gone with the file just unticked) the starting layout opens, in the same undo step. @param {() => void} fn */
 const fileTicks = fn => COMMANDS.run("files.view", COMMANDS.GLOBAL, () => { fileViewNow(fn); if (E.panels.length || !E.files.some(f => f.vis && !f.gone)) return; ensureLayout(); E.panels.forEach(q => { /** @type {any} */ (q)._fill = true; }); });
+/** These entries and the other parts of their files: a file with MS1 and MS2 is shown or hidden whole. @param {any[]} fs @returns {any[]} */
+const withParts = fs => { const names = new Set(fs.map(f => fileBase(f.file))); return E.files.filter(f => names.has(fileBase(f.file))); };
 const setVisOf = (/** @type {any[]} */ fs, /** @type {boolean} */ on) => {
-  fileTicks(() => fs.forEach(f => sibsOf(f).forEach(g => { g.vis = on; })));
+  fileTicks(() => withParts(fs).forEach(g => { g.vis = on; }));
   if (!on) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
   renderFileList.now(); renderNav(); redrawAll(); uiSave();
 };
@@ -303,7 +305,7 @@ function pickTrace(/** @type {Pannello} */ p, /** @type {number} */ x, /** @type
 function activeFile(k) {
   const f = E.files[k]; if (!f) return;
   const was = E.cur; if (was !== k) E.panels.forEach(q => { if (q.ints && q.ints.length && !ESP.mrm(q)) q._carry = { from: was, to: k }; });      // the integrations follow to the new file (INTBASE.carry)
-  const alone = E.browse; if (alone) tabFiles(f.kind).forEach(g => { g.vis = false; });
+  const alone = E.browse; if (alone) withParts(tabFiles(f.kind)).forEach(g => { g.vis = false; });
   sibsOf(f).forEach(g => { g.vis = true; }); STATO.file(f.k, "file"); syncWork();
   followSpectra(f);
   if (f.kind !== E.tab) setTab(f.kind, false, "file");

@@ -3,10 +3,7 @@
 # covers: mzlab/web/app.css
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 WIDTHS = (900, 1200, 1600, 2200, 3000)
 LONG = "20240912_Lab_inquinanti_FullMass_positivo_flufenacet_campione_degradato_TiO2_replica_"
 # geometry of the toolbar: vertical centres of every visible control, the groups left to right, and the bottom edge of the row (= top of what follows)

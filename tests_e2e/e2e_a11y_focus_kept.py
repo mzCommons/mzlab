@@ -8,10 +8,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_flow import more, template
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).replace("\n", " ")[:500]))
+step = steps = Steps()
 ACTIVE = "(() => { const a = document.activeElement; return a === document.body ? 'BODY' : a.id || a.getAttribute('aria-label') || a.textContent.trim(); })()"
 IN_LIST = "!!document.activeElement.closest('.fl-chain, .fl-inputs')"
 # the visible part of every mass against its text: [cell, shown text, width of the text, room]

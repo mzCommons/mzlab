@@ -63,13 +63,14 @@ impl Function {
     }
 
     /// What the type says of a scan of a quadrupole when `_extern.inf` has no title for the function (a triple or single quadrupole writes none):
-    /// 0 is a full scan, 6 a product ion scan, whose precursor stands only in this record. The titles of a TOF run say more than its type.
+    /// 0 is a full scan and 11 a full scan of the second quadrupole («MS2 Scan»: the first one passes every ion, so it has no precursor), 6 a product ion
+    /// scan, whose precursor stands only in this record. The titles of a TOF run say more than its type.
     pub(super) fn complete(&self, x: &mut FunctionExt) {
         if !x.label.is_empty() || self.riferimento() {
             return;
         }
         match self.kind & 0x1F {
-            0 => x.mode = Mode::Ms,
+            0 | 11 => x.mode = Mode::Ms,
             6 => {
                 x.mode = Mode::Figlie;
                 let mass = Some(decimal(self.set_mass)).filter(|m| m.is_finite() && *m > 0.0);

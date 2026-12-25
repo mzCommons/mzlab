@@ -6,7 +6,7 @@ use super::{safe, Entry};
 #[path = "bare_tests.rs"]
 mod tests;
 
-/// The folder (as path parts) whose content a file tells, with its suffix: `AcqData/` is of an Agilent `.d`, `_FUNC001.DAT` of a Waters `.raw`.
+/// The folder (as path parts) whose content a file tells, with its suffix: `AcqData/` is of an Agilent `.d`, `_FUNCnnn.DAT` of a Waters `.raw`.
 fn told<'a>(parts: &'a [&'a str]) -> Option<(&'a [&'a str], &'static str)> {
     let (last, dirs) = parts.split_last()?;
     let has = |suffix: &str| {
@@ -19,9 +19,7 @@ fn told<'a>(parts: &'a [&'a str]) -> Option<(&'a [&'a str], &'static str)> {
     if let Some(i) = dirs.iter().position(|d| d.eq_ignore_ascii_case("AcqData")) {
         return Some((&dirs[..i], ".d"));
     }
-    let l = last.to_ascii_lowercase();
-    let number = l.strip_prefix("_func")?.strip_suffix(".dat")?;
-    (!number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())).then_some((dirs, ".raw"))
+    crate::runfolder::waters_data(last).then_some((dirs, ".raw"))
 }
 
 /// The name of the archive without `.zip` and its folders.

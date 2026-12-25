@@ -21,6 +21,9 @@ spec = importlib.util.spec_from_file_location("web_file", DESK / "web_file.py")
 web_file = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(web_file)
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+# zlib-ng (Python 3.14 on Windows) compresses to other bytes: there web_file.py keeps an mzML as it is, and only the numbers can be compared.
+# The programs we publish are built with Python 3.13
+CLASSIC = not hasattr(zlib, "ZLIBNG_VERSION")
 UNPACK = "const c=[];process.stdin.on('data',b=>c.push(b)).on('end',()=>process.stdout.write(require('zlib').brotliDecompressSync(Buffer.concat(c))))"
 
 
@@ -43,6 +46,11 @@ def restored(b: bytes, form: int) -> bytes:
     return parts[0] + b"".join(b"<binary>" + a + b"</binary>" + p for a, p in zip(arrays, parts[1:], strict=True))
 
 
+def numbers(b: bytes) -> bytes:
+    """An mzML with its arrays unpacked, the same whatever zlib wrote them."""
+    return re.sub(rb"<binary>([^<]+)</binary>", lambda m: b"<binary>" + zlib.decompress(base64.b64decode(m[1])).hex().encode() + b"</binary>", b)
+
+
 def read(raw: bytes) -> dict[str, tuple[bytes, int]]:
     n = len(web_file.MAGIC)
     assert raw[:n] == web_file.MAGIC
@@ -56,20 +64,24 @@ def read(raw: bytes) -> dict[str, tuple[bytes, int]]:
             part = subprocess.run(["node", "-e", UNPACK], input=part, stdout=subprocess.PIPE, check=True).stdout
         if form > 1:
             part = restored(part, form)
-        assert len(part) == size
+        assert len(part) == size or (form > 1 and not CLASSIC)
         out[path] = part, form
     assert body + end == len(raw)
     return out
 
 
-def streams() -> bytes:
-    """What zlib writes at level 6 for: nothing, one byte, ten, noise (stored blocks), text, a long run, numbers, small counts over two windows, far matches."""
+def bodies() -> list[bytes]:
+    """The data of zlib_six.bin: nothing, one byte, ten, noise (stored blocks), text, a long run, numbers, small counts over two windows, far matches."""
     r = random.Random(7)
     far = bytes(r.choice(b"acgt") for _ in range(32000))
-    data = [b"", b"a", b"abcabcabcd", r.randbytes(20000), b"".join(r.choice([b"mass ", b"peak ", b"scan "]) for _ in range(9000)), bytes(80000),
+    return [b"", b"a", b"abcabcabcd", r.randbytes(20000), b"".join(r.choice([b"mass ", b"peak ", b"scan "]) for _ in range(9000)), bytes(80000),
             struct.pack("<2000d", *(round(50 + i * 0.05 + r.random() / 9, 2) for i in range(2000))),
             bytes(min(9, int(r.expovariate(0.9))) for _ in range(120000)), far + bytes(500) + far + far[:9000]]
-    return b"".join(struct.pack("<I", len(z)) + z for z in map(zlib.compress, data))
+
+
+def streams() -> bytes:
+    """What zlib writes at level 6 for each of them."""
+    return b"".join(struct.pack("<I", len(z)) + z for z in map(zlib.compress, bodies()))
 
 
 @needs_node
@@ -79,8 +91,10 @@ def test_every_file_comes_back(tmp_path):
     got = read((tmp_path / web_file.NAME).read_bytes())
     assert {n: b for n, (b, _) in got.items()} == files and list(got) == sorted(files)
     # one of each form, and the file that the Rust test reads holds the same page
-    assert {n: f for n, (_, f) in got.items()} == {"/index.html": 1, "/static/dot.png": 0, "/static/empty.txt": 0, "/static/steps.mzML": 3, "/static/words.mzML": 2}
-    assert read((DATA / web_file.NAME).read_bytes()) == got
+    kept = read((DATA / web_file.NAME).read_bytes())
+    assert {n: f for n, (_, f) in kept.items()} == {"/index.html": 1, "/static/dot.png": 0, "/static/empty.txt": 0, "/static/steps.mzML": 3, "/static/words.mzML": 2}
+    assert {n: numbers(b) for n, (b, _) in kept.items()} == {n: numbers(b) for n, b in files.items()}
+    assert kept == got or not CLASSIC
 
 
 def test_the_example_files_are_packed_as_numbers():
@@ -93,11 +107,17 @@ def test_the_example_files_are_packed_as_numbers():
         if got and f.stat().st_size < 1_000_000:
             assert restored(got[0], 2) == raw and restored(got[1], 3) == raw
     # the arrays of this one were written by another library
-    assert [n for n, ok in whole.items() if not ok] == ["GC-EI.mzML"]
+    assert not whole["GC-EI.mzML"] and (all(ok for n, ok in whole.items() if n != "GC-EI.mzML") or not CLASSIC)
 
 
 def test_the_streams_of_the_rust_test_are_those_of_zlib():
-    assert (DATA / "zlib_six.bin").read_bytes() == streams()
+    raw, at, got = (DATA / "zlib_six.bin").read_bytes(), 0, []
+    while at < len(raw):
+        n = struct.unpack_from("<I", raw, at)[0]
+        got.append(zlib.decompress(raw[at + 4:at + 4 + n]))
+        at += 4 + n
+    assert got == bodies()
+    assert raw == streams() or not CLASSIC
 
 
 def test_no_page_is_left_to_tauri():

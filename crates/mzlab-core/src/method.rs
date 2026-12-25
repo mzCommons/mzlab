@@ -110,6 +110,16 @@ pub fn origin(src: &Source, created: Option<&str>) -> Option<V> {
 
 /// As `origin`, with `path` = the path the file had where it was acquired (`source_path`), when the file holds one.
 pub fn origin_at(src: &Source, created: Option<&str>, path: Option<&str>) -> Option<V> {
+    origin_of_sample(src, created, created, path)
+}
+
+/// As `origin_at`, for a file with several samples: `acquired` = when this one started, `created` = when the file was made.
+pub fn origin_of_sample(
+    src: &Source,
+    created: Option<&str>,
+    acquired: Option<&str>,
+    path: Option<&str>,
+) -> Option<V> {
     let files: Vec<V> = src
         .files
         .iter()
@@ -126,7 +136,7 @@ pub fn origin_at(src: &Source, created: Option<&str>, path: Option<&str>) -> Opt
         ("file", Some(V::Arr(files))),
         ("sample", src.sample.map(|n| V::Num(n as f64))),
         ("file_created", created.and_then(text)),
-        ("acquired", created.and_then(text)),
+        ("acquired", acquired.and_then(text)),
         ("source_path", path.and_then(text)),
         (
             "reader",

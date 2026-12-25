@@ -6,12 +6,7 @@ import sys, os, json, tempfile, shutil, threading; sys.path.insert(0, os.path.di
 from lib import *
 
 ROOT = Path(__file__).resolve().parents[1]
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_libreria_contaminanti.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:1500]))
+step = steps = Steps()
 
 tmp = Path(tempfile.mkdtemp(prefix="lc_"))
 shutil.copy(ROOT / "mzlab/web/libreria-contaminanti.js", tmp / "libreria-contaminanti.js"); shutil.copy(ROOT / "mzlab/web/contaminanti.json", tmp / "contaminanti.json")

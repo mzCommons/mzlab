@@ -3,10 +3,7 @@ many other files. Every readable library is imported, the damaged ones are count
 import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 from lib import *
 import subprocess
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = Path(tempfile.mkdtemp(prefix="mzlab-cart-"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "librerie_cartella_sintetica.py"), str(D), "--n", "4000", "--others", "60"], check=True, stdout=subprocess.DEVNULL)
 JS = """async () => {

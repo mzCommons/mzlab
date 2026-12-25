@@ -153,6 +153,6 @@ Four public Q-TOF folders, medians. Site: Chromium 153, 3-4 openings each; app: 
 ## Not verified
 - A layout the reader does not know (xsd with nested types, another spectrum format or number of bytes per point) gives `err.file.agilent` with the numbers found, never a guess.
 - One reader (`crates/mzlab-core/src/agilent/`) for the site (`agilent` module), the CLI and the app. Test: `crates/mzlab-core/tests/agilent_path.rs`, `tests/test_agilent_percorso.py`.
-- `data.ms` read alone: the date text (`12 Mar 19  02:40 pm`, `info::chemstation_date`) is `startTimeStamp`, without a zone; fixed positive polarity (`polarity: 0`) and EI source deduced from the GC type, not read from the file; the polarity byte in the record is not known.
+- `data.ms` read alone: the date text (`12 Mar 19  02:40 pm`, `info::chemstation_date`) is `startTimeStamp`, without the name of a zone; fixed positive polarity (`polarity: 0`) and EI source deduced from the GC type, not read from the file; the polarity byte in the record is not known.
 - The meanings of the `IonMode` codes are unknown.
 - `data.ms` is not an exact duplicate of `AcqData`: times, TIC and number of scans are equal, but the m/z are integers in twentieths (up to 0.05 from the calibrated values of `MSPeak.bin`) and the abundances have 14 mantissa bits; read alone (run without `AcqData`) it gives these values. The format was verified only with the three 5977 runs (type `01 32`); other variants (other file type, records of other length) give `err.file.agilent` with the numbers.

@@ -56,10 +56,10 @@ fn the_lc_record_gives_sections_and_values_with_units() {
 }
 
 #[test]
-fn the_creation_time_of_a_property_set_is_a_local_timestamp() {
+fn the_creation_time_of_a_property_set_is_in_utc() {
     // 2025-11-11 13:15:22 as a FILETIME
     let ft = (1_762_866_922u64 + 11_644_473_600) * 10_000_000;
-    assert_eq!(filetime(ft), "2025-11-11T13:15:22");
+    assert_eq!(filetime(ft), "2025-11-11T13:15:22Z");
     let mut b = vec![0u8; 0x30];
     b[0x2c..0x30].copy_from_slice(&0x30u32.to_le_bytes());
     b.extend([0u8; 4]);
@@ -70,7 +70,7 @@ fn the_creation_time_of_a_property_set_is_a_local_timestamp() {
     b.extend(ft.to_le_bytes());
     assert_eq!(
         properties(&b),
-        vec![(12, "2025-11-11T13:15:22".to_string())]
+        vec![(12, "2025-11-11T13:15:22Z".to_string())]
     );
 }
 

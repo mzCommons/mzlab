@@ -3,12 +3,7 @@ of the API; D reads the description through the polite live region; every chart 
 # covers: mzlab/web/tabella-picchi.js, mzlab/web/mappa-tabella.js, mzlab/web/integra-estremi.js, mzlab/web/tdati.js, mzlab/web/tdati-pannelli.js, mzlab/web/mappa.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_tabelle_dati.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 # a clipboard as strict as Safari's: write()/writeText() only while the click is being dispatched (the provenance line comes from the engine later)
 SAFARI_CLIP = """(() => { window.__clip = null; window.__clipNo = false; let live = false;
 addEventListener('click', () => { live = true; }, true); addEventListener('click', () => { live = false; });

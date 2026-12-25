@@ -5,10 +5,7 @@ gives it back to its toolbar button. Found by tools/fuzz_ui.py. Synthetic data."
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = synth("dlgfuoco")
 r = Run(port=free_port(), wd="/tmp/wd_dlgfuoco")
 FOCUS = "(() => { const a = document.activeElement; return a === document.body ? 'body' : (a.getAttribute('aria-label') || a.id || a.tagName) })()"

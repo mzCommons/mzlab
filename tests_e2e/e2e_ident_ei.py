@@ -3,12 +3,7 @@ the Stein composite score, with an optional retention index; an LC full scan sti
 import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_ident_ei.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).replace("\n", " | ")[:400]))
+step = steps = Steps()
 def check_errors(errs):
     bad = [e for e in errs if "sandbox" not in e[1]]; assert not bad, bad[:5]
 r = Run(port=8989, wd="/tmp/wd_identei")

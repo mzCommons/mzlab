@@ -7,12 +7,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
 import dati_sintetici as ds
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_hover_restyle.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 D = HERE / "shots" / "hover_restyle_tmp"; D.mkdir(parents=True, exist_ok=True)
 F = D / "B_FullMass-t30.mzML"
 ds.full_scan(F, 30, np.random.default_rng(2026))

@@ -28,6 +28,7 @@ mod extra;
 use extra::field;
 mod first;
 mod header;
+mod labels;
 #[cfg(not(target_arch = "wasm32"))]
 mod memory;
 mod pda;

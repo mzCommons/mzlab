@@ -9,27 +9,40 @@
   const NOTES = /** @type {[number, string][]} */ ([[1, "in time 0"], [2, "in-source fragment coelutes"], [4, "in-source fragment of a product"], [8, "mixed MS2"], [16, "taken out by the blank"], [32, "taken out by time 0"], [64, "forms in the dark too"], [128, "no time 0"]]);
   const SHOWN = 3;
 
+  /** an area of a course: a file that ends before the product (null) is "not measured", never 0 @param {number | null} a */
+  const areaText = a => (a == null ? "not measured" : fx(a, 0));
+
   /** tptab/1 → the detail table (one row per product) @param {any} j @returns {{head: string[], rows: string[][], ids: any[]}} */
   F.readTptabDetail = j => {
     const times = j.times || [], g = j.groups, cond = (/** @type {any} */ r) => g ? (g.rows || []).filter((/** @type {any} */ x) => x.row === r.row).flatMap((/** @type {any} */ x) => (x.cond || []).map((/** @type {any} */ c, /** @type {number} */ k) => c.present ? g.conditions[k].id : "").filter(Boolean)).join(", ") : "";
     return {
       head: ["Row", "Areas by time", "Notes", "Formula candidates", "Conditions"],
       rows: (j.rows || []).map((/** @type {any} */ r) => [String(r.row),
-        (r.series || []).map((/** @type {number} */ a, /** @type {number} */ i) => `${fx(times[i], 1)}: ${fx(a, 0)}`).join("; "),
+        (r.series || []).map((/** @type {number | null} */ a, /** @type {number} */ i) => `${fx(times[i], 1)}: ${areaText(a)}`).join("; "),
         r.notes ? NOTES.filter(([b]) => r.notes & b).map(x => x[1]).join(", ") : "",
         (r.fit_candidates || []).slice(0, SHOWN).map((/** @type {any} */ c) => `${c.neutral_formula} (${fx(c.ppm, 1)} ppm, ${fx(c.total, 2)})`).join("; "), cond(r)]),
       ids: (j.rows || []).map((/** @type {any} */ r) => r.row),
     };
   };
 
-  /** a line of area against time (one product) @param {number[]} xs @param {number[]} ys @param {string} label */
+  /** the points of a course in runs without a gap: a file that did not measure the product ends a run @param {number[]} xs @param {(number | null)[]} ys @returns {[number, number][][]} */
+  F.measuredRuns = (xs, ys) => {
+    const runs = /** @type {[number, number][][]} */ ([[]]);
+    xs.forEach((x, i) => { const y = ys[i]; if (y == null) runs.push([]); else runs[runs.length - 1].push([x, y]); });
+    return runs.filter(r => r.length);
+  };
+
+  /** a line of area against time (one product), with a gap where a file did not measure it @param {number[]} xs @param {(number | null)[]} ys @param {string} label */
   const line = (xs, ys, label) => {
     const ns = "http://www.w3.org/2000/svg", W = 480, H = 160, L = 10, B = 24, T = 8, svg = document.createElementNS(ns, "svg");
-    const top = Math.max(...ys, 0) || 1, x1 = Math.max(...xs, 0) || 1, at = (/** @type {number} */ x, /** @type {number} */ y) => `${L + (W - 2 * L) * x / x1},${H - B - (H - T - B) * y / top}`;
+    const top = Math.max(...ys.map(y => y ?? 0), 0) || 1, x1 = Math.max(...xs, 0) || 1, at = (/** @type {number} */ x, /** @type {number} */ y) => `${L + (W - 2 * L) * x / x1},${H - B - (H - T - B) * y / top}`;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "flx-sticks"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", label);
-    const path = document.createElementNS(ns, "polyline");
-    path.setAttribute("points", xs.map((x, i) => at(x, ys[i])).join(" ")); path.setAttribute("fill", "none"); path.setAttribute("style", "stroke:var(--gv1, var(--accent));stroke-width:2");
-    svg.append(path);
+    for (const run of F.measuredRuns(xs, ys)) {
+      // a point between two gaps is a short line to itself: the round ends make it a dot
+      const path = document.createElementNS(ns, "polyline"), points = run.map((/** @type {[number, number]} */ [x, y]) => at(x, y));
+      path.setAttribute("points", (points.length > 1 ? points : [points[0], points[0]]).join(" ")); path.setAttribute("fill", "none"); path.setAttribute("style", `stroke:var(--gv1, var(--accent));stroke-width:${points.length > 1 ? 2 : 6};stroke-linecap:round`);
+      svg.append(path);
+    }
     return svg;
   };
 
@@ -56,9 +69,9 @@
     const show = el("div", { class: "flx-one" }), pick = /** @type {HTMLSelectElement} */ (el("select", { "aria-label": "Product to draw", onchange: () => { draw(Number(pick.value)); F.select(String(rows[Number(pick.value)].row), "kinetics"); } }, ...rows.map((/** @type {any} */ r, /** @type {number} */ i) => el("option", { value: String(i), text: `${r.id} (m/z ${fx(r.mz, 4)})` }))));
     /** @param {number} i */
     const draw = i => {
-      const r = rows[i], ys = (r.series || []).map(Number);
+      const r = rows[i], ys = /** @type {(number | null)[]} */ (r.series || []);
       show.replaceChildren(line(times.map(Number), ys, `Area of ${r.id} along the treatment`));
-      F.drawTable(show, { caption: `Area of ${r.id}`, head: ["Time (min)", "Area"], rows: times.map((/** @type {number} */ t, /** @type {number} */ k) => [fx(t, 1), fx(ys[k], 0)]), label: `Area of ${r.id} by time` });
+      F.drawTable(show, { caption: `Area of ${r.id}`, head: ["Time (min)", "Area"], rows: times.map((/** @type {number} */ t, /** @type {number} */ k) => [fx(t, 1), areaText(ys[k])]), label: `Area of ${r.id} by time` });
     };
     host.append(el("label", { class: "fl-note" }, "Product ", pick), show); draw(0);
     const stop = F.onSelect((/** @type {string | null} */ id, /** @type {string} */ from) => {

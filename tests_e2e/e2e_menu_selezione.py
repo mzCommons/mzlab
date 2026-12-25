@@ -4,10 +4,7 @@ the TPDraw.menu registry (ordered, filtered by selection / whole drawing, one fa
 # covers: mzlab/web/disegno-menu.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+step = steps = Steps()
 r = Run(port=9139, wd="/tmp/wd_menu_selezione")
 try:
     with sync_playwright() as p:

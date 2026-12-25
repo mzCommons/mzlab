@@ -11,7 +11,7 @@ from urllib.parse import unquote, urlparse
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402
-from lib import free_port, wait_for_js  # noqa: E402
+from lib import free_port, wait_for_js, Steps  # noqa: E402
 
 SITE = Path(os.environ.get("MZLAB_PIPE_SITE") or ROOT / "site")
 BIG = "mzlab-big-" + re.search(r'CACHE_BIG : "mzlab-big-"\) \+ "([\w-]+)"', (SITE / "sw.js").read_text()).group(1)       # the worker keeps only its own big cache: the probe is named like it
@@ -43,9 +43,7 @@ class Srv(ThreadingHTTPServer):
 
 
 errs: list = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + repr(e)[-700:].replace("\\n", " "))); errs.append(name)
+step = Steps(show=True, failed=errs)
 
 
 if not (SITE / "static" / "wasm" / "mzlab_wasm_bg.wasm").is_file(): raise SystemExit("build the site with its engine first: python3 tools/prepara_sito.py")

@@ -1,10 +1,7 @@
 # e2e_mrm_layout: a file with only MRM opens only the MRM block (no empty graphs); one transitions list (no second selector, no extra integration dropdown); integrating in stacked or cascade returns to overlaid
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 VIS = "[...document.querySelectorAll('.pnl')].filter(e => e.offsetParent).map(e => [...e.classList].find(c => ['chrom','xic','spec','mrm','map'].includes(c)))"
 r = Run(port=8879, wd="/tmp/wd_mrm_layout")
 try:

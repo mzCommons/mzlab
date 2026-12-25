@@ -4,10 +4,7 @@ starts the tour in Dati also from Disegno, the storage section is gone (no reset
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8873, wd="/tmp/wd_impost")
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 try:
     with sync_playwright() as p:
         pg = r.page(p, tour=True)

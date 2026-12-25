@@ -6,14 +6,12 @@ Needs the site and the .wasm: python tools/build_site.py; the .wasm is built her
 import shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import diag, ROOT, PICK_AUTO
+from lib import diag, ROOT, PICK_AUTO, Steps
 
 from lib import free_port; PORT = free_port()
 PICK_ALL = PICK_AUTO.replace("b.dataset.auto='1';", "b.dataset.auto='1';document.querySelectorAll('#wiffchoose tbody input:not(:checked)').forEach(c=>c.click());")      # the empty and refused samples are unticked by default: these tests tick them, as a user who wants them would
 errs = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:1500]))
+step = Steps(show=True)
 
 wasm = ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js"
 if not (ROOT / "site" / "index.html").exists():

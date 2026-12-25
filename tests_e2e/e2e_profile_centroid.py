@@ -4,12 +4,7 @@ as sticks over it for "both". Desktop 1280 and 1440, tablet landscape and portra
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load, hr_variants
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_profile_centroid.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 SPEC = "E.panels.find(p => p.type === 'spec')"
 # the stand-in of the engine: a small bell of five points around every centroid (the first call can be switched to "no profile")
 STAND_IN = """(none) => { window.__pv = { calls: [], none }; const f = window.fetch;

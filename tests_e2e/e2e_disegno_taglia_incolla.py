@@ -5,10 +5,7 @@ Run from the repo root: python3 tests_e2e/e2e_disegno_taglia_incolla.py"""
 # covers: mzlab/web/disegno-appunti.js, mzlab/web/disegno-cerca.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+step = steps = Steps()
 r = Run(port=free_port(), wd="/tmp/wd_disegno_taglia")
 MOD = "ControlOrMeta"      # Ketcher takes Cmd on a Mac
 W = "document.querySelector('#kframe').contentWindow"

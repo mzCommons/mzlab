@@ -104,14 +104,18 @@ pub fn gc_file_type(t: &str) -> bool {
 }
 
 /// The date text of `data.ms` (`12 Mar 19  02:40 pm`, ` 1 May 2024 20:24`) as `2019-03-12T14:40:00`; a text that is not a date is `None`.
-/// The file has no zone, so none is written. A year of two digits is 19xx from 70 on (ChemStation is younger than that), else 20xx.
+/// Some PCs put their zone after `am` or `pm`: an offset (`-0300`) is written, a name (`FLE Sta`, cut at the width of the field) is not one and is left out. A year of two digits is 19xx from 70 on (ChemStation is younger than that), else 20xx.
 pub fn chemstation_date(t: &str) -> Option<String> {
     const MONTHS: &str = "janfebmaraprmayjunjulaugsepoctnovdec";
     let low = t.to_ascii_lowercase();
     let mut w = low.split_whitespace();
     let (day, month, year, time) = (w.next()?, w.next()?, w.next()?, w.next()?);
     let half = w.next();
-    if w.next().is_some() || month.len() != 3 {
+    let zone = match w.next() {
+        Some(z) => zone(z)?,
+        None => String::new(),
+    };
+    if month.len() != 3 {
         return None;
     }
     let number = |s: &str, most: usize| -> Option<u32> {
@@ -150,7 +154,16 @@ pub fn chemstation_date(t: &str) -> Option<String> {
     clock
         .next()
         .is_none()
-        .then(|| format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}"))
+        .then(|| format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}{zone}"))
+}
+
+/// The word after the time: `-0300` as `-03:00`, the name of a zone as nothing; `None` when it is neither.
+fn zone(w: &str) -> Option<String> {
+    let digits = w.strip_prefix(['+', '-']);
+    if let Some(d) = digits.filter(|d| d.len() == 4 && d.bytes().all(|b| b.is_ascii_digit())) {
+        return Some(format!("{}{}:{}", &w[..1], &d[..2], &d[2..]));
+    }
+    (w.len() > 1 && w.bytes().all(|b| b.is_ascii_alphabetic())).then(String::new)
 }
 
 /// Length-prefixed text (`u8` length, then the bytes) at `at`.
@@ -204,6 +217,8 @@ mod tests {
             ("30 Nov 98  12:05 am", "1998-11-30T00:05:00"),
             ("30 Nov 2003  12:05 PM", "2003-11-30T12:05:00"),
             ("29 Feb 2024 23:59:07", "2024-02-29T23:59:07"),
+            ("12 Mar 19   2:40 pm GMT Sta", "2019-03-12T14:40:00"),
+            ("12 Mar 19  02:40 pm -0300", "2019-03-12T14:40:00-03:00"),
         ] {
             assert_eq!(chemstation_date(t).as_deref(), Some(want), "{t}");
         }
@@ -222,6 +237,8 @@ mod tests {
             "12 Mar 19 02:60 pm",
             "12 Mar 190 02:40 pm",
             "12 Mar 19 02:40 pm x",
+            "12 Mar 19 02:40 pm +1",
+            "12 Mar 19 02:40 gmt",
             "1\u{e9} Mar 19 02:40",
         ] {
             assert_eq!(chemstation_date(t), None, "{t}");

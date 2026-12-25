@@ -5,10 +5,7 @@ baseline + narrow peak file draws its baseline just above the axis. Screenshots 
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from sintesi_margini import margins_mzml
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 M = "E.panels.find(q=>q.type==='map')"
 SHOTS = Path(get_env("SHOTS") or ROOT / "tests_e2e" / "shots"); SHOTS.mkdir(exist_ok=True)
 F = margins_mzml(Path(tempfile.mkdtemp()) / "B_Margini-t0.mzML")

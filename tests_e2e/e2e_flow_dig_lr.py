@@ -7,10 +7,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+step = steps = lib.Steps()
 
 if not (shutil.which("cargo") and shutil.which("wasm-bindgen")):
     # in CI the browser leg of the byte-for-byte parity must run: a missing tool is a failure there, a skip only on a developer machine

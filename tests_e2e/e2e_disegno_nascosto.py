@@ -4,10 +4,7 @@ and when Draw is opened afterwards its bars are all there and the zoom is the fi
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 r = Run(port=8959, wd="/tmp/wd_dnascosto")
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:400]))
+step = steps = Steps()
 SHOWN = "[...document.getElementById('kframe').contentDocument.querySelectorAll('button')].filter(b => b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility !== 'hidden').length"
 ZOOM = "(() => { const z = [...document.getElementById('kframe').contentDocument.querySelectorAll('[data-testid=zoom-selector]')].pop(); return z ? z.textContent.trim() : ''; })()"
 def ready(pg): wait_for_js(pg, "!!(window.TPDraw && TPDraw.ready()) && !document.getElementById('kframe').classList.contains('kwait')", timeout=90000)

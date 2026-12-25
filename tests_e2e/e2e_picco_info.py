@@ -7,12 +7,7 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
 from dati_sintetici_mzml import _write
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_picco_info.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).replace("\n"," | ")[:400]))
+step = steps = Steps()
 D = Path(tempfile.mkdtemp(prefix="picco_info_")); F = D / "S_MSn.mzML"
 # MS1 + MS2 of 283.1 (212.2, 265.3, 283.2 tall; four small peaks under the 5 % label threshold) + MS3 of 212.2
 MS2 = ([150.1, 190.0, 212.2, 230.4, 245.6, 265.3, 283.2], [0.02, 0.03, 1.0, 0.015, 0.025, 0.4, 0.7])

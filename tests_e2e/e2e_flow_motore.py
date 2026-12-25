@@ -8,7 +8,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
-from lib import free_port, wait_for_js
+from lib import free_port, wait_for_js, Steps
 from lib_flow import place_step
 
 site = ROOT / "site"
@@ -18,10 +18,7 @@ FOLDER = ROOT / "tests" / "data" / "attributio" / "campagna_sintetica"
 want = {}
 with open(FOLDER / "livelli_attesi.csv", newline="", encoding="utf-8") as f:
     for r in csv.DictReader(f, delimiter=";"): want[(r["_pol"], r["_id"])] = r["level"] + r["level_sub"]
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:1500]))
+step = steps = Steps()
 
 PORT = free_port()
 srv = subprocess.Popen([sys.executable, str(HERE / "servi.py"), str(PORT), str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

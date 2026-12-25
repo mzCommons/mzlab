@@ -153,3 +153,16 @@ fn the_time_0_of_each_series_comes_before_the_treated_times() {
     assert_eq!(line(1), ["90400", "90100", "80000", "60000"]);
     assert_eq!(s[1].rows[0].len(), 6);
 }
+
+#[test]
+fn a_file_that_did_not_measure_the_row_leaves_an_empty_cell() {
+    let doc = r#"{"schema":"tptab/1","parent":2,"times":[5,10],"controls":{"t0":1,"blank":1},
+      "rows":[{"row":0,"id":4,"mz":301.1234,"rt":9.5,"status":0,"max_area":700,"max_height":90,"in_t0":null,"in_blank":false,"series":[700,null],"t0_areas":[null]}]}"#;
+    let s = result_sheets(Some(doc.as_bytes())).unwrap();
+    let line: Vec<String> = (2..5).map(|c| cell(&s[1], 1, c)).collect();
+    assert_eq!(line, ["", "700", ""]);
+    assert_eq!(
+        [cell(&s[0], 1, 16), cell(&s[0], 1, 17)],
+        ["not measured", "no"]
+    );
+}

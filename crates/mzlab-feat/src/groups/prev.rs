@@ -1,7 +1,7 @@
 //! The suggestions "Prev." of a row in a condition, from the controls of that condition. A suggestion with its proof, never a confirmation and never
 //! a removal of the row: no Schymanski level is assigned here.
 
-use super::presence::{detected, CondModel};
+use super::presence::{any_measured, detected, CondModel};
 use super::{Ctx, Prev};
 
 /// Largest area of the detected cells of the control files.
@@ -14,9 +14,10 @@ fn ctrl_area(cx: &Ctx, r: usize, files: &[usize]) -> f64 {
         .fold(0.0, f64::max)
 }
 
-/// `pass` when the control has at most `ctrl_ratio` of the treated maximum, `fail` above, `na` without control files.
+/// `pass` when the control has at most `ctrl_ratio` of the treated maximum, `fail` above, `na` without a control file that measured the row.
 fn absent_in(cx: &Ctx, r: usize, files: &[usize], ymax: f64) -> &'static str {
-    if files.is_empty() {
+    let nf = cx.tb.n_files;
+    if !any_measured(&cx.tb.state[r * nf..(r + 1) * nf], files) {
         "na"
     } else if ctrl_area(cx, r, files) <= cx.opts.ctrl_ratio * ymax {
         "pass"

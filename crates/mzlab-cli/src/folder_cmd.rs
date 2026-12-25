@@ -1,12 +1,13 @@
 //! `mzlab-cli file list DIR --json`: what «Open folder» lists in a pointed folder (`folder/1`). ONE scan for the CLI and the desktop app (the site's twin is
 //! `CartPP.collect` in `mzlab/web/cartella-puntata.js`, proved equal on a synthetic tree by `tests/test_cartella_puntata.py`): the compatible files, plus the
-//! directory-based formats the drop path reads (`CartCarica.load`): Agilent `.D` / Bruker `.d` folders Waters `.raw` folders (with `_FUNC001.DAT`) and Bruker flex samples.
+//! directory-based formats the drop path reads (`CartCarica.load`): Agilent `.D` / Bruker `.d` folders Waters `.raw` folders (with a `_FUNCnnn.DAT`) and Bruker flex samples.
 
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use mzlab_core::json::Out;
+use mzlab_core::runfolder::waters_data;
 
 use crate::Outcome;
 
@@ -23,7 +24,7 @@ usage: mzlab-cli file list DIR [--json] [--out PATH]
 The answer is {\"schema\":\"folder/1\", \"root\", \"max_depth\", \"cap\", \"truncated\", \"items\": [{path, name, dir, kind, bundle, members, size, mtime}]},
 items in the order of their paths. kind: data (run files from the reader registry and the folders below), method (.dam .exp .lcm), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
 scan (a .wiff.scan, listed beside its .wiff). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
-loader says what is missing), \"waters-raw\" for a *.raw folder that holds _FUNC001.DAT, \"bruker-flex\" for a MALDI sample (a folder of spots such as 0_B1); members = files inside a bundle (null for a file); size = bytes of
+loader says what is missing), \"waters-raw\" for a *.raw folder that holds a _FUNCnnn.DAT, \"bruker-flex\" for a MALDI sample (a folder of spots such as 0_B1); members = files inside a bundle (null for a file); size = bytes of
 the file or of all the members; mtime in ms since 1970 (latest member). Hidden names are skipped; depth 3, at most 3000 items (truncated tells).
 A bundle is one row and is not entered. Exit codes: 0 done; 2 usage; 4 DIR missing or not a folder.";
 
@@ -112,15 +113,29 @@ fn mtime_ms(m: &fs::Metadata) -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
-/// The directory-based format a folder is, by its name (as `AgilentD.locate` and `WatersRaw.locate` read the drop): `.d` of any case; `_FUNC001.DAT` inside (Waters); any name with the
+/// The path with a name for an argument that stands in or under a run (`.`, `..`, `AcqData/..`): the readers know a folder of a maker by its name, and the
+/// output takes it. `None` for every other argument.
+pub(crate) fn named_run(arg: &str) -> Option<String> {
+    let p = Path::new(arg);
+    if arg.is_empty() || p.file_name().is_some() {
+        return None;
+    }
+    let full = crate::cmd::mcp::everyday(p.canonicalize().ok()?.to_str()?);
+    let dir = Path::new(&full);
+    bundle_of(dir.file_name()?.to_str()?, dir)?;
+    Some(full)
+}
+
+/// The directory-based format a folder is, by its name (as `AgilentD.locate` and `WatersRaw.locate` read the drop): `.d` of any case, unless it is a folder of runs
+/// (`folder::holds_runs`); `_FUNCnnn.DAT` inside (Waters); any name with the
 /// main file of a run inside (`folder::holds_run`); a Bruker flex sample by its spots.
 fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
     let n = name.to_lowercase();
-    if n.ends_with(".d") && n.len() > 2 {
+    if n.ends_with(".d") && n.len() > 2 && !mzlab_lettori::folder::holds_runs(dir) {
         return Some("d");
     }
     let mut files = fs::read_dir(dir).into_iter().flatten().flatten();
-    if files.any(|e| e.file_name().eq_ignore_ascii_case("_func001.dat")) {
+    if files.any(|e| waters_data(&e.file_name().to_string_lossy())) {
         return Some("waters-raw");
     }
     if n.ends_with(".raw") {

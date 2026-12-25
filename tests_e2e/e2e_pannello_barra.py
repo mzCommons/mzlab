@@ -7,10 +7,7 @@ from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import numpy as np
 import dati_sintetici as ds
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 ARC = """e=>{
  const a=getComputedStyle(e,'::after');
  const face=getComputedStyle(e,'::before');

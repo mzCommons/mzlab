@@ -192,8 +192,10 @@ export function full(I, p, g, X, Y, W, c) {
  * an automatic panel, so it says why instead of keeping the MS2 of another scan. Only the scan the file opens on takes, with no MS2 of its own, that of its tallest ion fragmented nearby (the ▽), the nearest in time.
  * @param {Bag} I @param {Bag} p @param {Bag} s2 @param {Bag} d0 @param {number[]} kids @param {Map<number, number[]>} near */
 function autoPick(I, p, s2, d0, kids, near) {
-  if (p._auto === d0.sid) return;
-  const opening = p._auto == null; p._auto = d0.sid;
+  // the files of a series often have the same scan numbers: another file in the panel is a new opening
+  const file = FILEMEM.id(E.files[p.k]), opening = p._autoOf !== file;
+  if (!opening && p._auto === d0.sid) return;
+  p._autoOf = file; p._auto = d0.sid;
   const empty = s2.sid == null && !(s2.avg && s2.avg.length);
   if (s2.ion != null || !(empty || s2.auto)) return;
   const D = I.ready(p.k); if (!D) return;

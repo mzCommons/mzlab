@@ -3,10 +3,7 @@ for the first and last element of every row, the ring (outline width + offset) s
 # covers: mzlab/web/tavola-periodica.js, mzlab/web/tables.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 # for each candidate: apply hover/focus, take the ring rect and the nearest ancestor that clips (overflow not visible); report the pixels outside
 SCAN = """(sel)=>{
  const out=[], rows=new Map();

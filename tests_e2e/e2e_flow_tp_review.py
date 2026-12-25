@@ -7,10 +7,7 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import lib  # noqa: F401  (patches wait_for_function for the CSP)
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+step = steps = lib.Steps()
 
 try: import numpy  # noqa: F401
 except ImportError: print("SKIP numpy is needed for the synthetic series"); sys.exit(0)
@@ -114,11 +111,12 @@ try:
         step("the editor lists the decisions with their labels", editor)
         def detail():
             html = pg.evaluate("""() => { const h = document.createElement('div'); document.body.append(h);
-              FLOW.openTabui(JSON.stringify({ schema: 'tptab/1', times: [5, 10, 20], rows: [{ row: 1, id: 7, mz: 200.1, rt: 2, status: 0, kinship: 3, via: 1, notes: 1, n_det: 3, max_area: 90, tmax: 20, in_t0: false, in_blank: false, series: [10, 40, 90],
+              FLOW.openTabui(JSON.stringify({ schema: 'tptab/1', times: [5, 10, 20, 30], rows: [{ row: 1, id: 7, mz: 200.1, rt: 2, status: 0, kinship: 3, via: 1, notes: 1, n_det: 3, max_area: 90, tmax: 20, in_t0: null, in_blank: false, series: [10, 40, 90, null],
                 fit_candidates: [{ neutral_formula: 'C8H9NO', ppm: 1.2, total: 0.9 }] }] }), 'tp.json', h);
-              const out = { svg: !!h.querySelector('svg[aria-label]'), tables: h.querySelectorAll('table').length, text: h.textContent }; h.remove(); return out; }""")
+              const out = { svg: !!h.querySelector('svg[aria-label]'), points: h.querySelector('svg polyline').getAttribute('points').split(' ').length, tables: h.querySelectorAll('table').length, text: h.textContent }; h.remove(); return out; }""")
             assert html["svg"] and html["tables"] == 3, html
-            assert "5: 10; 10: 40; 20: 90" in html["text"] and "C8H9NO" in html["text"] and "in time 0" in html["text"], html["text"][:600]
+            assert html["points"] == 3, html      # the file that ends before the product is a gap, not a point at 0
+            assert "5: 10; 10: 40; 20: 90; 30: not measured" in html["text"] and "C8H9NO" in html["text"] and "in time 0" in html["text"], html["text"][:600]
         step("the products view adds the kinetics, notes and formula candidates with the chart and its table", detail)
         b.close()
 finally:

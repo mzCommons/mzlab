@@ -5,10 +5,7 @@ from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import mzml_msconvert_synthetic as gen
 TIME = re.compile(r'\s*<cvParam[^>]*accession="MS:1000016"[^>]*/>')
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 def ask(pg, q): return json.loads(pg.evaluate("q => fetch(q).then(r => r.text())", q))
 def timeless(pg):
     said = pg.evaluate("I18N.t('msg.noTimes')")

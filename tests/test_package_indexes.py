@@ -96,5 +96,5 @@ def test_winget_files_can_be_written_alone_for_a_release_without_bundles(tmp_pat
 
 def test_the_winget_check_never_submits():
     yml = (ROOT / ".github" / "workflows" / "packaging.yml").read_text(encoding="utf-8")
-    job = yml[yml.index("\n  winget:"):yml.index("\n  mcp-registry:")]
+    job = yml[yml.index("\n  winget:"):yml.index("\n  winget-update:")]
     assert job.count("winget validate --manifest") == 2 and "secrets." not in job and "wingetcreate" not in yml

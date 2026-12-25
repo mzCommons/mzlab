@@ -3,12 +3,7 @@ One step per family: xlsx of a graph, TSV (metadata) and its re-import, CSV (dl)
 # covers: mzlab/web/xlsx.js, mzlab/web/provenienza.js, mzlab/web/export-pezzi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_provenienza.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici as ds

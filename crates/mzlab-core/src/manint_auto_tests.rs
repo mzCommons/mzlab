@@ -123,3 +123,106 @@ fn a_file_read_in_part_is_listed_and_a_whole_one_changes_nothing() {
         "{t}"
     );
 }
+
+/// Counting traces of the peaks `at` (RT, height in counts; sigma 0.08 min), one point every 0.5 s over 4 min, one trace for each file.
+fn counted(files: usize, at: impl Fn(usize) -> Vec<(f64, f64)>) -> String {
+    let mut seed = 11u64;
+    let mut uniform = move || {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        ((seed >> 33) as f64 + 0.5) / (1u64 << 31) as f64
+    };
+    let t: Vec<String> = (0..480)
+        .map(|i| format!("{:.5}", i as f64 / 120.0))
+        .collect();
+    let mut file = |n: usize| {
+        let y: Vec<String> = (0..480)
+            .map(|i| {
+                let top = |(c, h): &(f64, f64)| {
+                    h * (-0.5 * ((i as f64 / 120.0 - c) / 0.08).powi(2)).exp()
+                };
+                let mean = at(n).iter().map(top).sum::<f64>() + 0.3;
+                let (limit, mut k, mut p) = ((-mean).exp(), 0, uniform());
+                while p > limit {
+                    k += 1;
+                    p *= uniform();
+                }
+                k.to_string()
+            })
+            .collect();
+        format!(
+            "{{\"name\":\"s{n}.mzML\",\"transitions\":[{{\"q1\":300.1,\"q3\":150.1,\"rt\":[{}],\"y\":[{}]}}]}}",
+            t.join(","),
+            y.join(",")
+        )
+    };
+    let l: Vec<String> = (0..files).map(&mut file).collect();
+    format!("[{}]", l.join(","))
+}
+
+/// The areas of the windows of each file, in the order of the time.
+fn areas(files: &str, n: usize) -> Vec<Vec<f64>> {
+    let t = auto_text(files, "{}").unwrap();
+    let w = &t[t.find("\"windows\":").unwrap() + 10..t.find(",\"log\"").unwrap()];
+    let csv = table_text(files, w, false).unwrap();
+    let mut out = vec![Vec::new(); n];
+    for l in csv.lines().skip(1) {
+        let c: Vec<&str> = l.split(',').collect();
+        out[c[1][1..].parse::<usize>().unwrap()].push(c[5].parse().unwrap());
+    }
+    out
+}
+
+/// One file of the list `files`, alone.
+fn alone(files: &str, n: usize) -> Vec<Vec<f64>> {
+    let list = files
+        .trim_matches(['[', ']'])
+        .replace("},{\"name\"", "}\n{\"name\"");
+    (list.lines().enumerate())
+        .map(|(i, f)| {
+            let one = f.replacen(&format!("\"s{i}.mzML\""), "\"s0.mzML\"", 1);
+            areas(&format!("[{one}]"), 1).remove(0)
+        })
+        .take(n)
+        .collect()
+}
+
+/// height x sigma x sqrt(2 pi), in counts x s.
+fn truth(h: f64) -> f64 {
+    h * 0.08 * 60.0 * (2.0 * std::f64::consts::PI).sqrt()
+}
+
+#[test]
+fn two_touching_peaks_are_two_windows_in_every_file() {
+    let files = counted(20, |_| vec![(1.76, 100.0), (2.0, 200.0)]);
+    let one = alone(&files, 20);
+    let split = one.iter().filter(|a| a.len() == 2).count();
+    assert!(
+        (10..20).contains(&split),
+        "alone {split} files split the pair"
+    );
+    // the log says where a file was cut
+    let t = auto_text(&files, "{}").unwrap();
+    assert_eq!(t.matches("\"split\":[1.8").count(), 20 - split, "{t}");
+    for a in areas(&files, 20) {
+        assert_eq!(a.len(), 2, "{a:?}");
+        for (a, h) in a.iter().zip([100.0, 200.0]) {
+            assert!((a / truth(h) - 1.0).abs() < 0.2, "{a} against {}", truth(h));
+        }
+    }
+}
+
+#[test]
+fn a_file_gives_the_same_windows_alone_when_no_valley_is_shared() {
+    // single peaks of any height, and a pair that only two files of eight hold
+    for h in [10.0, 60.0, 900.0] {
+        let files = counted(8, |_| vec![(2.0, h)]);
+        assert_eq!(alone(&files, 8), areas(&files, 8), "{h}");
+    }
+    let files = counted(8, |n| {
+        let second = if n < 2 { 600.0 } else { 0.0 };
+        vec![(1.7, second), (2.0, 900.0)]
+    });
+    assert_eq!(alone(&files, 8), areas(&files, 8));
+}

@@ -7,10 +7,7 @@ from lib import *
 CONF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "mzlab-desktop", "tauri.conf.json")
 CSP = json.load(open(CONF))["app"]["security"]["csp"]
 r = Run(port=8961, wd="/tmp/wd_drawappcsp")
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:400]))
+step = steps = Steps()
 try:
     assert "'unsafe-eval'" not in CSP.split("script-src", 1)[1].split(";", 1)[0], "the app CSP allows eval: this test would prove nothing"
     with sync_playwright() as p:
