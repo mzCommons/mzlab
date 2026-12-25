@@ -190,6 +190,7 @@ fn bond_line(t: &[&str], l: &str, ids: &[usize]) -> Result<String> {
 }
 
 /// True when a V3000 file holds a variable attachment (`ENDPTS`): the substituent sits on one of several atoms, which one is not known.
+#[cfg(feature = "sel")]
 pub(super) fn position_unknown(mf: &str) -> bool {
     mf.lines().nth(3).is_some_and(|c| c.contains("V3000"))
         && mf

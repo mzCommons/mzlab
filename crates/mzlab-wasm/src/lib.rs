@@ -6,12 +6,10 @@
 #![forbid(unsafe_code)]
 mod xicbin; mod labels; mod background_cr; mod info; mod diff; mod items; mod method; mod budget_js;
 use js_sys::{Function, Uint8Array};
-use mzlab_core::idxread::ReadAt;
 use mzlab_core::routes::{Query, Routes};
-use mzlab_core::{analysis, budget::MemBudget, mzidx, mzml};
+use mzlab_core::{analysis, budget::MemBudget, mzml};
 pub(crate) use mzlab_core::coalesce::Accorpa;
 use std::collections::HashMap;
-use std::io::Write;
 use wasm_bindgen::prelude::*;
 mod scans;
 mod cache;
@@ -30,46 +28,20 @@ mod gunzip;
 mod peak_area;
 mod parent_ms2;
 mod first_mzml;
+mod index_js;
+mod io_js;
+mod kernels;
+pub(crate) use io_js::{BlockWriter, JsReader};
+pub(crate) use index_js::f64s;
+pub use index_js::{build_mzidx, prepare_upload};
+pub use kernels::{auto_integrate, detect_peaks, lr_edges, peak_quality, PEAK_FIELDS};
 pub use peak_area::{blank_ratio, noise_floor, peak_area, window_end};
-pub(crate) use blocks::{js_blocks, BLOCK};
+pub(crate) use blocks::{js_blocks};
 
 /// Version of the engine (core crate), for the page to show and to check the loaded .wasm.
 #[wasm_bindgen]
 pub fn version() -> String {
     mzlab_core::version().to_string()
-}
-
-/// Sends what is written to JS in blocks: `sink(Uint8Array)`; the page keeps the pieces as Blob parts (outside the WASM memory).
-pub(crate) struct BlockWriter {
-    pub(crate) sink: Function,
-    pub(crate) buf: Vec<u8>,
-}
-
-impl BlockWriter {
-    fn flush_block(&mut self) -> std::io::Result<()> {
-        if self.buf.is_empty() {
-            return Ok(());
-        }
-        let a = Uint8Array::from(&self.buf[..]);
-        self.sink
-            .call1(&JsValue::NULL, &a)
-            .map_err(|_| std::io::Error::other("sink failed"))?;
-        self.buf.clear();
-        Ok(())
-    }
-}
-
-impl Write for BlockWriter {
-    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
-        self.buf.extend_from_slice(data);
-        if self.buf.len() >= BLOCK {
-            self.flush_block()?;
-        }
-        Ok(data.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        self.flush_block()
-    }
 }
 
 /// The error as the JSON text the page parses.
@@ -102,33 +74,6 @@ pub struct Engine {
     pub(crate) cache_cap: usize, pub(crate) work_cap: usize,    // work_cap: what the files opened whole may hold together
     /// The slots read straight from the files of a maker (`natives.rs`).
     pub(crate) nat: natives::Natives,
-}
-
-/// Bytes of the index file asked to JS: `read(offset, length) -> Uint8Array`.
-pub(crate) struct JsReader {
-    pub(crate) read: Function,
-}
-
-impl ReadAt for JsReader {
-    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> mzlab_core::Result<()> {
-        // a read of the file the page holds: the index reads turn it into `error.badIndex` themselves (`idxread::index_bytes`)
-        let len = buf.len();
-        let bad = || mzlab_core::idxread::read_error(off, len);
-        let v = self
-            .read
-            .call2(
-                &JsValue::NULL,
-                &(off as f64).into(),
-                &(buf.len() as f64).into(),
-            )
-            .map_err(|_| bad())?;
-        let a: Uint8Array = v.dyn_into().map_err(|_| bad())?;
-        if a.length() as usize != buf.len() {
-            return Err(bad());
-        }
-        a.copy_to(buf);
-        Ok(())
-    }
 }
 
 #[wasm_bindgen]
@@ -424,12 +369,6 @@ impl Engine {
     }
 }
 
-fn f64s(b: &[u8]) -> Vec<f64> {
-    b.chunks_exact(8)
-        .map(|c| f64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]))
-        .collect()
-}
-
 /// The files of the session as the page describes them: `[{slot, label, time, full}]`, in session order.
 pub(crate) fn session_items(items: &str) -> Result<Vec<mzlab_core::originroute::ItemMeta>, JsValue> {
     mzlab_core::originroute::session_items(items).map_err(|e| error_json(&e))
@@ -463,61 +402,6 @@ impl Engine {
     }
 }
 
-/// Builds the `.mzidx` of an mzML of `size` bytes (read through `read(offset, length)`, decoded again for every pass) and writes it with
-/// `write(offset, bytes)`. The scan table (levels, polarities as signed bytes, RT and TIC as little-endian `f64`, the JSON rows,
-/// the `source` and `run` objects) comes from the Python reader. `budget_mb` bounds the peaks held in memory, `cap_mb` is the budget of the instance (0 = 192), checked before the copies of the table (`error.memoryBudget`, phase `index`); `aiuti` ({send, take, window} or undefined) gives the arrays to helper workers (`courier.rs`), same bytes. Returns the statistics as JSON;
-/// errors are JSON with a key (`error.memoryBudget` when memory cannot be reserved).
-#[wasm_bindgen]
-#[allow(clippy::too_many_arguments)]
-pub fn build_mzidx(
-    size: f64,
-    read: Function,
-    write: Function,
-    levels: &[u8],
-    polarities: &[u8],
-    rt: &[u8],
-    tic: &[u8],
-    scans_json: Vec<u8>,
-    source_json: String,
-    run_json: String,
-    hr1: bool,
-    budget_mb: u32,
-    spill_put: Option<Function>,
-    spill_get: Option<Function>,
-    cap_mb: f64,
-    aiuti: JsValue,
-) -> Result<String, JsValue> {
-    mzlab_core::estimate::check_index(&MemBudget::from_request(cap_mb), levels.len(), scans_json.len(), (budget_mb as usize) << 20).map_err(|e| error_json(&e))?;
-    let table = mzidx::ScanTable {
-        level: levels.to_vec(),
-        polarity: polarities.iter().map(|&b| b as i8).collect(),
-        rt: f64s(rt),
-        tic: f64s(tic),
-        scans_json,
-        source_json,
-        run_json,
-        hr1,
-        declared: 0,
-    };
-    // every call of `write` is an OPFS write and a read-back in the worker: contiguous writes go in blocks of 1 MiB (`accorpa`), same bytes
-    let mut out = Accorpa::flussi(natives::JsOutput { write });
-    // peaks that do not fit in the budget go to a scratch file (a second file of OPFS) instead of being decoded again by every round
-    let mut spill = spill_put.zip(spill_get).map(|(put, get)| Accorpa::new(natives::JsSpill { put, get, rounds: courier::JsCorriere::rounds(&aiuti) }));
-    let st = mzidx::build_mzml_corriere(
-        &table,
-        js_blocks(read, size as u64),
-        &mut out,
-        (budget_mb as usize) << 20,
-        spill.as_mut().map(|s| s as &mut dyn mzlab_core::mzidx_spill::Spill),
-        &mut courier::JsCorriere::new(&aiuti),
-    ).map_err(|e| error_json(&e))?;
-    out.fine().map_err(|e| error_json(&e))?;
-    Ok(format!(
-        "{{\"scans\":{},\"peaks\":{},\"sections\":{},\"passes\":{},\"bytes\":{},\"damaged\":{},\"damaged_traces\":{},\"rewidth\":{}}}",
-        st.scans, st.peaks, st.sections, st.passes, st.bytes, st.damaged, st.damaged_traces, st.rewidth
-    ))
-}
-
 /// `/api/provenance`: the first line and the rows of the provenance of an exported table (`mzlab-core::provenance`, schema `provenance/1`).
 #[wasm_bindgen]
 pub fn provenance(ctx: &str) -> String {
@@ -548,60 +432,6 @@ pub fn composition(query: &str) -> String {
     mzlab_core::comproute::composition_route(&Query::parse(query)).unwrap_or_default()
 }
 
-/// What the index builder and the loading table need of an uploaded mzML, without Python (`mzlab-core::upload`): the scan table as the eight inputs of
-/// `build_mzidx` (levels, polarities, rt, tic, rows, source, run, hr1) and, at the end, the SHA-256 of the file. `read(offset, length)` gives the bytes. `budget_mb` is the budget of the instance (0 or NaN = 192). `sha256` and `probe`, when both given, are the fingerprints taken during the copy: the file is not read again for them.
-#[wasm_bindgen]
-pub fn prepare_upload(size: f64, read: Function, name: &str, sha256: Option<String>, probe: Option<String>, budget_mb: f64) -> Result<js_sys::Array, JsValue> {
-    let mut r = JsReader { read };
-    let known = sha256.zip(probe);
-    // the scan table is estimated before it is kept: a file that does not fit is refused in order (`error.memoryBudget`, phase `table`)
-    let p = mzlab_core::upload::prepare_in(&mut r, size as u64, name, known, Some(&MemBudget::from_request(budget_mb))).map_err(|e| error_json(&e))?;
-    let t = &p.table;
-    // copied straight from the wasm memory into JS typed arrays, seen as bytes (little-endian, as wasm is): no byte copy in the wasm memory
-    let f8 = |v: &[f64]| Uint8Array::new(&js_sys::Float64Array::from(v).buffer());
-    let out = js_sys::Array::new();
-    out.push(&Uint8Array::from(&t.level[..]));
-    out.push(&Uint8Array::new(&js_sys::Int8Array::from(&t.polarity[..]).buffer()));
-    out.push(&f8(&t.rt));
-    out.push(&f8(&t.tic));
-    out.push(&Uint8Array::from(&t.scans_json[..]));
-    out.push(&JsValue::from_str(&t.source_json));
-    out.push(&JsValue::from_str(&t.run_json));
-    out.push(&JsValue::from_bool(t.hr1));
-    out.push(&JsValue::from_str(&p.sha256));
-    // the spectra the file declares: the page compares them with the ones the index holds (a truncated file lacks the rest)
-    out.push(&JsValue::from_f64(p.table.declared as f64));
-    Ok(out)
-}
-
-/// Numbers per peak written by `detect_peaks` (`mzlab_core::peakq::page_kernels`, one body with the app's `rpc` op `peaks`).
-pub use mzlab_core::peakq::page_kernels::PEAK_FIELDS;
-
-/// Peaks of a trace into `out` as records of `PEAK_FIELDS` numbers (`page_kernels::detect_peaks`); returns how many were written.
-#[wasm_bindgen]
-pub fn detect_peaks(rt: &[f64], y: &[f64], mode: u8, out: &mut [f64]) -> u32 {
-    mzlab_core::peakq::page_kernels::detect_peaks(rt, y, mode, out)
-}
-
-/// The one-click integration of high-resolution traces into `out` (`page_kernels::auto_integrate`); returns how many peaks were written.
-#[allow(clippy::too_many_arguments)]
-#[wasm_bindgen]
-pub fn auto_integrate(rt: &[f64], y: &[f64], x0: f64, x1: f64, smooth: u32, snr: f64, area_unit: f64, out: &mut [f64]) -> u32 {
-    mzlab_core::peakq::page_kernels::auto_integrate(rt, y, x0, x1, smooth, snr, area_unit, out)
-}
-
-/// Limits of the low-resolution peak at `at` into `out[0..2]` (`page_kernels::lr_edges`); 2, or 0.
-#[wasm_bindgen]
-pub fn lr_edges(rt: &[f64], y: &[f64], at: f64, mrm: bool, params: &[f64], out: &mut [f64]) -> u32 {
-    mzlab_core::peakq::page_kernels::lr_edges(rt, y, at, mrm, params, out)
-}
-
-/// Quality of the peak between `lo` and `hi` into `out[0..3]` (`page_kernels::peak_quality`); 3, or 0.
-#[wasm_bindgen]
-pub fn peak_quality(rt: &[f64], y: &[f64], lo: u32, hi: u32, out: &mut [f64]) -> u32 {
-    mzlab_core::peakq::page_kernels::peak_quality(rt, y, lo, hi, out)
-}
-
 fn write_trace(rt: &[f64], y: &[f64], px: u32, out: &mut [f64]) -> u32 {
     let keep = analysis::minmax_indices(rt, y, px as usize);
     let n = keep.len();
@@ -617,27 +447,6 @@ fn write_trace(rt: &[f64], y: &[f64], px: u32, out: &mut [f64]) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn auto_integrate_is_the_core_result() {
-        // three Gaussians on a flat baseline; the rows written are those of mzlab-core, and a short buffer keeps the first ones
-        use mzlab_core::peakq_auto::{auto_integrate, AutoParams};
-        let rt: Vec<f64> = (0..400).map(|i| f64::from(i) * 0.015).collect();
-        let g = |t: f64, c: f64, h: f64| h * (-((t - c) / 0.05).powi(2) / 2.0).exp();
-        let y: Vec<f64> = rt.iter().enumerate().map(|(i, &t)| g(t, 1.0, 8.0e4) + g(t, 2.5, 2.0e4) + g(t, 4.5, 1.0e5) + 500.0 + f64::from(i as u32 % 7) * 20.0).collect();
-        let core = auto_integrate(&rt, &y, 0.0, 6.0, AutoParams::default());
-        assert_eq!(core.len(), 3);
-        let row = |f: f64| move |k: &mzlab_core::peakq_auto::AutoPeak| vec![k.lo as f64, k.hi as f64, k.base_lo, k.base_hi, k.area * f];
-        let mut out = vec![0.0; 5 * 64];
-        // counts x s by default (area_unit 0), counts x min when asked (1)
-        let n = super::auto_integrate(&rt, &y, 0.0, 6.0, 5, 5.0, 0.0, &mut out) as usize;
-        assert_eq!(out[..5 * n].to_vec(), core.iter().flat_map(row(60.0)).collect::<Vec<f64>>());
-        let m = super::auto_integrate(&rt, &y, 0.0, 6.0, 5, 5.0, 1.0, &mut out) as usize;
-        assert_eq!(out[..5 * m].to_vec(), core.iter().flat_map(row(1.0)).collect::<Vec<f64>>());
-        let mut short = vec![0.0; 10];
-        assert_eq!(super::auto_integrate(&rt, &y, 0.0, 6.0, 5, 5.0, 0.0, &mut short), 2);
-        assert_eq!(short, core[..2].iter().flat_map(row(60.0)).collect::<Vec<f64>>());
-    }
-
     #[test]
     fn version_matches_core() {
         assert_eq!(super::version(), mzlab_core::version());
