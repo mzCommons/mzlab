@@ -105,12 +105,12 @@
          "description": "null where the row is not present and for the row marked is_parent",
          "required": ["absent_t0", "absent_blank", "in_parent_std", "above_min", "ms2", "verdict"],
          "properties": {
-          "absent_t0": {"enum": ["pass", "fail", "na"], "description": "the control has at most ctrl_ratio of the largest treated area"},
+          "absent_t0": {"enum": ["pass", "fail", "na"], "description": "the control has at most ctrl_ratio of the largest treated area; na when there is no such control or none of its files measured the row"},
           "absent_blank": {"enum": ["pass", "fail", "na"]},
           "in_parent_std": {"enum": ["yes", "no", "na"], "description": "detected in the standard of the parent with a ratio above ctrl_ratio: only a suggestion"},
           "above_min": {"enum": ["pass", "fail", "na"], "description": "na when min_area is 0"},
           "ms2": {"enum": ["linked", "none", "na"], "description": "na when no row of the table has a linked MS2"},
-          "verdict": {"enum": ["Prev. likely", "Prev. possible", "Prev. unlikely"], "description": "unlikely if the time zero or the blank has the ion; possible if the parent standard has it, a control is missing or the MS2 is not linked; else likely"}
+          "verdict": {"enum": ["Prev. likely", "Prev. possible", "Prev. unlikely"], "description": "unlikely if the time zero or the blank has the ion; possible if the parent standard has it, a control is missing or did not measure the row, or the MS2 is not linked; else likely"}
          }
         }
        }
