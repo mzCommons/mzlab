@@ -333,3 +333,31 @@ fn measure() {
         hwm()
     );
 }
+
+/// Every state of a cell has its own answer, and only a finite area above zero counts as measured.
+#[test]
+fn a_cell_says_what_its_number_stands_for() {
+    use crate::aligned::{Cell, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
+    let states = [
+        (7.0, CELL_DETECTED, Cell::Detected(7.0)),
+        (7.0, CELL_TARGETED, Cell::Targeted(7.0)),
+        (7.0, CELL_FILLED, Cell::Filled(7.0)),
+        (0.0, CELL_DETECTED, Cell::NoArea),
+        (f64::NAN, CELL_FILLED, Cell::NoArea),
+        (0.0, CELL_ABSENT, Cell::Absent),
+        (f64::NAN, CELL_NA, Cell::NotMeasured),
+    ];
+    let t = Aligned {
+        n_files: states.len(),
+        mz: vec![300.0],
+        rt: vec![5.0],
+        area: states.iter().map(|s| s.0).collect(),
+        state: states.iter().map(|s| s.1).collect(),
+        ..Aligned::default()
+    };
+    for (k, s) in states.iter().enumerate() {
+        assert_eq!(t.look(0, k), s.2);
+        assert_eq!(t.measured(0, k), (k < 3).then_some(7.0));
+    }
+    assert_eq!((t.largest(0, 0..7), t.largest(0, 3..7)), (7.0, 0.0));
+}
