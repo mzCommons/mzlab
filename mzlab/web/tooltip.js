@@ -62,7 +62,12 @@
     if (t.id === "drop" && !byKey) y = Math.max(m, Math.min(innerHeight - h - m, r.bottom - h - 14));   // the big drop zone: inside it, not over the buttons below
     tip.style.left = x + "px"; tip.style.top = y + "px";
   };
+  // a page that changes under a pointer nobody moves sends mouseover and mouseout too: they must not take the tooltip from the focused control
+  let px = NaN, py = NaN;
+  document.addEventListener("mousemove", e => { px = e.clientX; py = e.clientY; }, { capture: true, passive: true });
+  const still = (/** @type {MouseEvent} */ e) => byKey && cur && e.clientX === px && e.clientY === py;
   document.addEventListener("mouseover", e => {
+    if (still(e)) return;
     const el = /** @type {HTMLElement} */ (e.target), t = /** @type {HTMLElement | null} */ (el.closest && el.closest(SEL));
     if (t === cur) return;
     hide();
@@ -79,7 +84,7 @@
     cur = t; timer = setTimeout(() => show(t), 700);
   });
   document.addEventListener("qtip:hide", hide);   // the landing specimen leaves its place: a pending or visible name must go (leaf-names.js)
-  document.addEventListener("mouseout", e => { if (cur && !(e.relatedTarget && cur.contains(e.relatedTarget))) hide(); });
+  document.addEventListener("mouseout", e => { if (cur && !still(e) && !(e.relatedTarget && cur.contains(e.relatedTarget))) hide(); });
   // Esc with a tooltip up puts away only the tooltip (WCAG 1.4.13: dismissible without moving focus), never the panel under it
   addEventListener("keydown", e => { if (e.key === "Escape" && !tip.hidden) { hide(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   ["mousedown", "keydown", "wheel"].forEach(ev => document.addEventListener(ev, hide, true));
