@@ -5,7 +5,10 @@
 import os, subprocess, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
 from lib import *
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split())[:700]))
 FILE = Path(tempfile.mkdtemp(prefix="rawz_")) / "charges.raw"
 subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", str(FILE), "--scans", "40", "--peaks", "60",
                 "--ms2", "3", "--ms2-peaks", "24", "--dda", "--charges"], cwd=str(ROOT), check=True, capture_output=True)
