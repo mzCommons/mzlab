@@ -69,8 +69,9 @@ fn a_count_of_a_six_byte_record_has_a_power_of_four() {
     assert_eq!(read(20_000, 1), Some((200.5, 80_000.0)));
     assert_eq!(read(32_767, 6), Some((200.5, 32_767.0 * 4096.0)));
     assert_eq!(read(0, 3), None);
-    assert!(read(32_767, 8).is_some());
-    assert!(point(Encoding::A, &rec(20_000, 9)).is_err());
+    assert_eq!(read(20_000, 9), Some((200.5, 20_000.0 * 262_144.0)));
+    assert!(read(32_767, 13).is_some());
+    assert!(point(Encoding::A, &rec(20_000, 14)).is_err());
     let scan = [rec(20_000, 1), rec(5, 0), rec(0, 0)].concat();
     assert_eq!(sum_a(&scan), 80_005.0);
 }
