@@ -1,12 +1,14 @@
 #![cfg(feature = "waters")]
 //! The scans of a triple or single quadrupole: `_extern.inf` gives its functions no title, so the type of the `_FUNCTNS.INF` record says the level, the
-//! record holds the precursor of a product ion scan, and the mark of the index row tells peaks from a profile.
+//! record holds the precursor of a product ion scan, and the mark of the index row tells peaks from a profile. The same for the untitled functions of a
+//! time of flight.
 mod common_waters;
 use common_waters::*;
 use mzlab_core::readers::{Limits, Reader};
 
 const FULL: u8 = 0;
 const PRODUCT: u8 = 6;
+const SECOND: u8 = 11;
 /// The marks of an index row: a scan stored as peaks, a continuum scan.
 const PEAKS: u8 = 0x08;
 const CONTINUUM: u8 = 0x18;
@@ -83,6 +85,29 @@ fn full_scans_of_the_two_polarities_are_both_ms1() {
         (1, None, "function 2 MS".to_string(), -1),
     ];
     assert_eq!(first(l.as_mut()), want);
+    // «MS2 Scan»: the second quadrupole scans, the first one selects nothing
+    let mut l = open(folder(&[(SECOND, 50.0), (SECOND, 50.0)], PEAKS, ""));
+    assert_eq!(first(l.as_mut()), want);
+}
+
+/// The levels of the functions of a time of flight without titles, whose polarity alternates, on the instrument `model`.
+fn flight_levels(functions: usize, model: &str) -> Vec<u8> {
+    const TOF_MS: u8 = 18;
+    let mut files = folder(&vec![(TOF_MS, 0.0); functions], CONTINUUM, "");
+    let header = &mut files.iter_mut().find(|f| f.0 == "_HEADER.TXT").unwrap().1;
+    *header = format!("$$ Instrument: {model}\r\n").into_bytes();
+    first(open(files).as_mut()).iter().map(|s| s.0).collect()
+}
+
+#[test]
+fn the_first_untitled_function_of_each_polarity_is_ms1() {
+    assert_eq!(flight_levels(2, "Q-Tof Premier"), [1, 1]);
+    assert_eq!(flight_levels(4, "Q-Tof Premier"), [1, 1, 2, 2]);
+}
+
+#[test]
+fn an_lct_has_no_ms2() {
+    assert_eq!(flight_levels(4, "LCT Premier"), [1; 4]);
 }
 
 #[test]

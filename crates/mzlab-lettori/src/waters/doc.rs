@@ -397,6 +397,11 @@ pub(super) fn document(l: &mut WatersReader) -> Result<String> {
         .ok_or_else(|| read_error("empty method"))
 }
 
+/// Whether the model is an LCT, which has no quadrupole before its flight tube.
+pub(super) fn flight_alone(model: &str) -> bool {
+    model.trim_start().to_ascii_uppercase().starts_with("LCT")
+}
+
 /// Whether the spectra come from a time of flight: the label of a function of `_extern.inf`, the model or, in a run where neither does (an LCT, a UNIFI
 /// export), the type of a function says so. A tandem quadrupole (`TQ` in the model) is never one.
 fn tof(l: &WatersReader, model: Option<&str>) -> bool {
@@ -431,12 +436,11 @@ pub(super) fn file_header(l: &mut WatersReader) -> Result<Header> {
     };
     if tof(l, model.as_deref()) {
         // the folder names no analyzer, but its functions or its instrument are of a quadrupole-TOF: the scan table reads the resolution from these
-        let lone = model.is_some_and(|m| m.to_ascii_uppercase().starts_with("LCT"));
+        let lone = model.as_deref().is_some_and(flight_alone);
         let both = [
             ("MS:1000081", "quadrupole"),
             ("MS:1000084", "time-of-flight"),
         ];
-        // an LCT has no quadrupole before its flight tube
         for &(a, n) in &both[usize::from(lone)..] {
             h.components.push(("analyzer".into(), a.into(), n.into()));
         }
