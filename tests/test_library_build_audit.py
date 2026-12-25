@@ -47,6 +47,12 @@ def test_catalog_licence_classes():
     assert any("Rebuilt from the sources" in line for line in lines)
 
 
+def test_the_nist_terms_are_accepted_only_in_the_exact_words_of_the_builder():
+    lib = {"id": "mzlab-neg", "spectra": 3, "license_file": "x"}
+    assert au.audit_catalog({"libraries": [{**lib, "licenses": {"NIST open licence": 3}}]}, {})[1] == []
+    assert len(au.audit_catalog({"libraries": [{**lib, "licenses": {"NIST": 1, "NIST open licence, no changes": 2}}]}, {})[1]) == 2
+
+
 def test_repeated_accessions_are_only_a_note(tmp_path):
     cache = built(tmp_path)
     mgf = cache / "gnps-pos.mgf"

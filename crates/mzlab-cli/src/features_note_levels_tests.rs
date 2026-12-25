@@ -92,7 +92,7 @@ fn a_file_far_under_the_constant_levels_gets_the_levels_of_its_noise() {
     assert_eq!(of(5000.0, ""), (None, 1));
 }
 
-/// The same invented peaks as profile scans: a centroid is an area, higher than the points of its peak, so the levels said are those of the centroids. They
+/// The same invented peaks as profile scans: a centroid is the height of its peak, over most of its points, so the levels said are those of the centroids. They
 /// are the ones `estimate` proposes, and a file whose centroids are not far below the constants has no hint, whatever its points say.
 #[test]
 fn a_profile_file_is_judged_on_the_centroids_it_is_detected_on() {
@@ -122,9 +122,9 @@ fn a_profile_file_is_judged_on_the_centroids_it_is_detected_on() {
     let limit = Recipe::default().detect.min_height / 10.0;
     let (own, points, proposed) = of(300.0);
     assert_eq!(own.unwrap().1, proposed);
-    assert!(proposed > 1.5 * points, "{proposed} {points}");
+    assert!(proposed > 1.1 * points, "{proposed} {points}");
     // the points are still under the limit, the centroids above it
-    let (own, points, proposed) = of(1000.0);
+    let (own, points, proposed) = of(2300.0);
     assert!(points <= limit && proposed > limit, "{points} {proposed}");
     assert_eq!(own, None);
 }

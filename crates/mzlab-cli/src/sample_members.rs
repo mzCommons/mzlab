@@ -178,13 +178,22 @@ pub(crate) fn first_sample_note(f: &Path, key: &'static str) -> String {
 /// and `--sample ID`, which every such command takes (`note.sample.firstChoose`). Empty when the file has one sample (or is an mzML, an index, or cannot be
 /// listed): never an error.
 pub(crate) fn first_hint(f: &Path, command: &str) -> String {
+    hint_of(f, command, "note.sample.firstChoose")
+}
+
+/// The same for a command that has no `--sample`: the way to another sample is its own mzML (`note.sample.onlyFirst`).
+pub(crate) fn only_first_hint(f: &Path, command: &str) -> String {
+    hint_of(f, command, "note.sample.onlyFirst")
+}
+
+fn hint_of(f: &Path, command: &str, key: &'static str) -> String {
     let Some(count) = crate::sample_select::several(f) else {
         return String::new();
     };
     format!(
         "hint: {}\n",
         crate::error_text::warning(&crate::convert::Notice {
-            key: "note.sample.firstChoose",
+            key,
             params: vec![
                 ("command", command.to_string()),
                 ("file", f.display().to_string()),
