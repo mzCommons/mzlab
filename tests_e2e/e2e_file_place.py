@@ -32,9 +32,10 @@ try:
         pg.evaluate("""(async () => { UIP.xicLens = true; await loadScript('ricerca.js'); await loadScript('ricerca-dove.js'); window.UVSPEC ||= await import(new URL('static/uv-spettro.js', location.href)); setTab('full'); soloFile(E.files[0]);
             await UVSPEC.open(E.panels.find(p => p.type === 'chrom' && p.tab === 'full'), 0, 1, 1); addPanel('map', { k: 0 }); })()"""); ready(pg)
         # one panel of each kind goes from file to file: MS1 and MS2 together, then only the file of the tab is on
+        # (the wheel ends the scroll to the block of the file, which would keep the page busy for 3.5 s each time)
         SHOW = """([n, i, tab]) => { const of = t => E.files.find(f => f.file === `${n}.mzML#${t === 'ms2' ? 'MS2' : 'MS1'}`); setTab(tab);
             for (const p of E.panels) if (p.type !== 'chrom') { p.k = of(p.tab).k; if (p.type === 'spec') { p.r0 = p.r1 = p.uv || p.tab === 'ms2' ? 1 : i; p.si = null; } } else { p.overlay = 'press'; p.cur = 2; }
-            soloFile(of(tab)); E.panels.filter(p => p.tab === tab).forEach(p => { ctl(p); draw(p); }); }"""
+            soloFile(of(tab)); E.panels.filter(p => p.tab === tab).forEach(p => { ctl(p); draw(p); }); dispatchEvent(new Event('wheel')); }"""
         P = "const P = (t, uv) => E.panels.find(p => p.type === t && p.tab === 'full' && !!p.uv === !!uv), top = t => t.rt[t.y.indexOf(Math.max(...t.y))];"
         def shown(n):
             """What the panels show for a file; `right` is what they must show."""
@@ -83,7 +84,7 @@ try:
         def same_name_area():
             """The window of a file that is not shown: its row is measured on the trace of that file, not on the one of the file that had its name."""
             XP = "E.panels.find(p => p.type === 'xic')"
-            solo = lambda n: (pg.evaluate("n => { setTab('full'); soloFile(E.files.find(f => f.file === n + '.mzML#MS1')); E.panels.filter(p => p.tab === 'full').forEach(p => { ctl(p); draw(p); }); }", n), ready(pg))
+            solo = lambda n: (pg.evaluate("n => { setTab('full'); soloFile(E.files.find(f => f.file === n + '.mzML#MS1')); E.panels.filter(p => p.tab === 'full').forEach(p => { ctl(p); draw(p); }); dispatchEvent(new Event('wheel')); }", n), ready(pg))
             def apex():
                 got = pg.evaluate("async () => { while (await MANTR.sync() !== false); const [h, r] = MANTR.csv().trim().split('\\n').map(l => l.split(',')); return +r[h.indexOf('apex_rt_min')]; }"); return got
             pg.evaluate("(() => { setTab('full'); const p = addPanel('xic', {}); p.mz0 = p.mz1 = 150.1; p.traces = [{ mz: 150.1 }]; })()"); solo("two")
