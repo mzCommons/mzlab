@@ -57,6 +57,27 @@ fn only_a_file_without_srm_chromatograms_is_taken() {
         takes(run("").replace("MS:1000583", "MS:1000580")),
         Fiducia::No
     );
+    // a draft before mzML 1.0
+    let draft = run("").replace("<scanList ", "<spectrumDescription/><scanList ");
+    assert_eq!(takes(draft), Fiducia::No);
+}
+
+#[test]
+fn a_scan_with_damaged_arrays_is_left_out_of_its_trace() {
+    // the arrays of the first scan are no base64
+    let text = run("").replacen("<binary>", "<binary>##", 2);
+    let r = open_data(
+        "a.mzML".into(),
+        Box::new(text.clone().into_bytes()),
+        text.len() as u64,
+        &Limits::default(),
+        None,
+    );
+    let mut r = SrmFromScans::new(r.unwrap());
+    let ids = r.chromatograms(0).unwrap();
+    let id = ids.iter().find(|c| c.id.contains("Q1=300.1")).unwrap();
+    let t = r.chromatogram(0, &id.id).unwrap();
+    assert_eq!(t.intensity, vec![12.0, 14.0]);
 }
 
 /// The site opens a file with `open_bare`, the app and the CLI with `open`: the transitions are the same.

@@ -52,7 +52,7 @@ const longSpectrum = (/** @type {string} */ text) => text.split("</spectrum>").s
 /** an MRM run stored as spectra (MS:1000583) with no SRM chromatogram in the end of the file: the module builds its transitions (the twin of srm_spectra.rs) */
 async function srmAlone(/** @type {Blob} */ f, /** @type {string} */ text) {
   const at = text.indexOf("<spectrum ");
-  if (at < 0 || !text.includes('accession="MS:1000583"', at)) return false;
+  if (at < 0 || !text.includes('accession="MS:1000583"', at) || text.includes("<spectrumDescription")) return false;      // a draft before mzML 1.0 stays with the engine
   return !/SRM SIC |accession="MS:1001473"/.test(await f.slice(Math.max(at, f.size - HEAD)).text());
 }
 const cancelled = () => Object.assign(new Error("cancelled"), { cancelled: true });

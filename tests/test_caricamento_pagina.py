@@ -169,11 +169,12 @@ def test_numpress_variant_looks_to_the_end_of_the_first_spectrum(tmp_path):
         await M.variante(file(`<mzML>${short}${long("MS:1000574")}</mzML>`)),
         await M.variante(file(`<mzML>${cv("MS:1001473")}${srm}</mzML>`)),                         // SRM scans alone: the head of the file lists both kinds
         await M.variante(file(`<mzML>${srm}<chromatogram id="SRM SIC Q1=300.1 Q3=150.2"/></mzML>`)),
+        await M.variante(file(`<mzML><spectrum><spectrumDescription/></spectrum>${srm}</mzML>`)),             // a draft before mzML 1.0: the engine reads it
       ];
       console.log(JSON.stringify(out));
       process.exit(0);
     """)
-    assert r == ["aperti", "", "aperti", "", "", "aperti", "", "aperti", ""]
+    assert r == ["aperti", "", "aperti", "", "", "aperti", "", "aperti", "", ""]
 
 
 def test_the_family_of_the_engine_modules_follows_the_member_names(tmp_path):

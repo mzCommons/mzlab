@@ -7,16 +7,18 @@ use mzlab_core::readers::{FileSet, ScanEntry};
 use mzlab_core::window::Windowed;
 
 const TERM: &str = "accession=\"MS:1000583\"";
+/// An element of the drafts before mzML 1.0, which the engine reads by itself (their arrays are big-endian).
+const DRAFT: &str = "<spectrumDescription";
 /// The bytes of the end of the file that name its chromatograms (the index, or the last of them).
 const TAIL: u64 = 64 << 10;
 /// A header longer than this is not looked at past here: the term is among its first ones.
 const HEAD: usize = 2 << 10;
 
-/// Whether member `i`, whose first bytes are `head`, has SRM spectra and no SRM chromatogram. One with both (the mzML of a TSQ written by mzLab) needs no help.
+/// Whether member `i`, whose first bytes are `head`, has SRM spectra and no SRM chromatogram. One with both (the mzML of a TSQ written by mzLab) needs no help, a draft neither.
 pub(super) fn alone(fs: &mut FileSet, i: usize, head: &str) -> bool {
     let Some(first) = head
         .find("<spectrum ")
-        .filter(|a| head[*a..].contains(TERM))
+        .filter(|a| head[*a..].contains(TERM) && !head.contains(DRAFT))
     else {
         return false;
     };
