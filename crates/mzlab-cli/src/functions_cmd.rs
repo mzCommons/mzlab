@@ -1,11 +1,12 @@
 //! `mzlab-cli file functions FILE [--sample ID] [--json] [--out PATH]`: the functions of a Waters file that can be a lock mass and how each is read, as `functions/1`
 //! (`mzlab_core::functions`, the bytes the site and the app give). With the global `--function` the reading asked is beside the automatic one.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use mzlab_core::error::Result;
 use mzlab_core::functions;
 
+use crate::argv::split;
 use crate::items_cmd::{io, sample_id};
 use crate::Outcome;
 
@@ -39,27 +40,20 @@ fn document(file: &Path, id: Option<u32>, tmp: &Path) -> Result<String> {
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut file, mut out, mut id) = (None, None, None);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--json" => {}
-            "--sample" => match sample_id(it.next()) {
-                Ok(i) => id = Some(i),
-                Err(e) => return Outcome::fail(&e),
-            },
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            o if o.starts_with('-') => return Outcome::fail(&format!("unknown option {o}")),
-            _ if file.is_none() => file = Some(PathBuf::from(a)),
-            _ => return Outcome::fail("file functions takes one file"),
+    let a = match split(args, HELP, &[("--json", ""), ("--sample", "a sample id")]) {
+        Ok(a) => a,
+        Err(o) => return o,
+    };
+    let mut id = None;
+    for v in a.all("--sample") {
+        match sample_id(Some(v.to_string())) {
+            Ok(i) => id = Some(i),
+            Err(e) => return Outcome::fail(&e),
         }
     }
-    let Some(file) = file else {
-        return Outcome::fail("file functions needs a file");
+    let file = match a.file("file functions", "a file") {
+        Ok(f) => f,
+        Err(o) => return o,
     };
     if id.is_some() && crate::extract::is_mzml(&file) {
         return Outcome::fail("--sample is for a file of several samples, an mzML holds one");
@@ -72,7 +66,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         .and_then(|_| document(&file, id, &tmp));
     let _ = std::fs::remove_dir_all(&tmp);
     match r {
-        Ok(t) => crate::emit(t + "\n", &out),
+        Ok(t) => crate::emit(t + "\n", &a.out),
         Err(e) => crate::sample_select::fail(&e),
     }
 }

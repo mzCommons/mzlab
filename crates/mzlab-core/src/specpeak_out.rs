@@ -1,7 +1,8 @@
 //! The JSON of `/api/specpeak`: the head, the answers that make no spectrum, the answer that found a window, the background member and the lines.
 //! Split from `specpeak.rs` for size; the members and their order are the contract in `docs/agenti/data-channels.md`.
 
-use super::{ions_of, quote, rd, Cells, Geometry, Set, METHOD};
+use super::{ions_of, rd, Cells, Geometry, Set, METHOD};
+use crate::json::quoted;
 use crate::json::{round, Out};
 
 /// The start of every answer: the level, the parameters in force, the range searched and the chromatogram behind it.
@@ -133,7 +134,7 @@ pub(super) fn background_json(n_side: usize, total: f64) -> String {
     }
     format!(
         "{{\"applied\":\"sides\",\"method\":{},\"n_side_scans\":{n_side},\"per_scan_cps\":{}}}",
-        quote(METHOD),
+        quoted(METHOD),
         rd(total / n_side as f64)
     )
 }

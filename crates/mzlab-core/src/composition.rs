@@ -8,8 +8,7 @@
 
 use crate::elements::{mass_of, parse_formula, Formula, ELECTRON};
 use crate::error::{Error, Result};
-use crate::isoscore::{combined, fragment_constraint, isotope_score, Frag, IsoOpts, IsoScore};
-use crate::json::{round, Out};
+use crate::json::Out;
 
 #[cfg(feature = "ms2annot")]
 pub mod annot;
@@ -17,6 +16,9 @@ pub mod annot;
 pub mod annot_route;
 mod grid;
 mod ratios;
+mod score;
+mod search;
+mod write;
 
 pub use ratios::isotope_ratios;
 
@@ -345,99 +347,61 @@ impl Default for Opts<'_> {
     }
 }
 
-/// Counts by base element (isotopes folded in) into `out`, in the order of `bases`; `slot[i]` is the position in `bases` of the base of symbol `i`.
-fn fold_into(row: &[i64], slot: &[usize], out: &mut [i64]) {
-    out.fill(0);
-    for (v, &k) in row.iter().zip(slot) {
-        out[k] += *v;
+impl Opts<'_> {
+    /// Observed isotope or MS2 peaks were given: the results get the combined score.
+    fn scored(&self) -> bool {
+        !self.obs.is_empty() || !self.frags.is_empty()
     }
 }
 
-/// What `broken` needs about the base elements, looked up once instead of by name for every candidate.
-struct RuleCtx {
-    c: Option<usize>,
-    ratio_at: [Option<usize>; 8],
-    valence: Vec<i64>,
+/// The ion of a request: its charge, the atoms the adduct adds to M (times the charge), its mass and the tolerance in Da.
+struct Ion {
+    z: i32,
+    add: Vec<(&'static str, i64)>,
+    t: f64,
+    tol_da: f64,
 }
 
-impl RuleCtx {
-    fn new(bases: &[&str]) -> Self {
-        let pos = |s: &str| bases.iter().position(|b| *b == s);
-        let mut ratio_at = [None; 8];
-        for (slot, (_, sym, _, _)) in ratio_at.iter_mut().zip(&RATIO_RULES) {
-            *slot = pos(sym);
+impl Ion {
+    fn of(mz: f64, o: &Opts) -> Result<Ion> {
+        if mz.is_nan() || mz <= 0.0 {
+            return Err(Error::new("err.comp.mz"));
         }
-        RuleCtx {
-            c: pos("C"),
-            ratio_at,
-            valence: bases
-                .iter()
-                .map(|b| lookup(&VALENCE, b).unwrap_or(0))
-                .collect(),
-        }
-    }
-}
-
-/// Which rules a row BREAKS, in the order of `RULES`.
-fn broken(form: &[i64], ctx: &RuleCtx, r_db: f64, half_ok: bool) -> [bool; 10] {
-    let at = |i: Option<usize>| i.map_or(0, |i| form[i]);
-    let c = at(ctx.c);
-    let mut out = [false; 10];
-    for (i, (_, _, lo, hi)) in RATIO_RULES.iter().enumerate() {
-        let ratio = if c > 0 {
-            at(ctx.ratio_at[i]) as f64 / c as f64
-        } else {
-            0.0
+        let Some(&(_, add, ch)) = ADDUCT_ATOMS.iter().find(|(n, _, _)| *n == o.ion) else {
+            return Err(Error::new("err.comp.ion").with("ion", o.ion));
         };
-        out[i] = c > 0 && (ratio < lo - 1e-12 || ratio > hi + 1e-12);
+        let z = match o.z {
+            Some(z) if z != 0 => z.abs() * if ch > 0 { 1 } else { -1 },
+            _ => ch,
+        };
+        if (z > 0) != (ch > 0) {
+            return Err(Error::new("err.comp.charge"));
+        }
+        if o.unit != "ppm" && o.unit != "mda" {
+            return Err(Error::new("err.comp.unit"));
+        }
+        // a charge above 1 holds that many times the adduct: [M+H]+ at z 2 is [M+2H]2+
+        let add: Vec<(&'static str, i64)> = add
+            .iter()
+            .map(|&(e, n)| (e, n * i64::from(z.abs())))
+            .collect();
+        let zf = z as f64;
+        let tol = if o.unit == "ppm" {
+            mz * o.tol * 1e-6
+        } else {
+            o.tol / 1000.0
+        };
+        Ok(Ion {
+            z,
+            add,
+            t: mz * zf.abs() + zf * ELECTRON,
+            tol_da: tol * zf.abs(),
+        })
     }
-    let whole = (r_db - r_db.round_ties_even()).abs() < 1e-6
-        || (half_ok && (r_db - r_db.floor() - 0.5).abs() < 1e-6);
-    out[8] = r_db < 0.0 || !whole;
-    let tot: i64 = ctx.valence.iter().zip(form).map(|(v, n)| v * n).sum();
-    let n_atoms: i64 = form.iter().sum();
-    let vmax = ctx
-        .valence
-        .iter()
-        .zip(form)
-        .map(|(v, n)| if *n > 0 { *v } else { 0 })
-        .max()
-        .unwrap_or(0);
-    out[9] = n_atoms > 0 && !(tot % 2 == 0 && tot >= 2 * vmax && tot >= 2 * (n_atoms - 1));
-    out
 }
 
-/// A grid hit kept for the rule checks: its row in the flat `xs`, the mass error, the double-bond count and the rules it fails.
-struct Cand {
-    at: usize,
-    e: f64,
-    r_db: f64,
-    failed: [bool; 10],
-}
-
-/// Formulas of the ion at `mz`, as the JSON of `/api/composition` (without the isotope-peak and fragment scores).
-pub fn compose(mz: f64, o: &Opts) -> Result<String> {
-    if mz.is_nan() || mz <= 0.0 {
-        return Err(Error::new("err.comp.mz"));
-    }
-    let Some(&(_, add, ch)) = ADDUCT_ATOMS.iter().find(|(n, _, _)| *n == o.ion) else {
-        return Err(Error::new("err.comp.ion").with("ion", o.ion));
-    };
-    let z = match o.z {
-        Some(z) if z != 0 => z.abs() * if ch > 0 { 1 } else { -1 },
-        _ => ch,
-    };
-    if (z > 0) != (ch > 0) {
-        return Err(Error::new("err.comp.charge"));
-    }
-    if o.unit != "ppm" && o.unit != "mda" {
-        return Err(Error::new("err.comp.unit"));
-    }
-    // a charge above 1 holds that many times the adduct: [M+H]+ at z 2 is [M+2H]2+
-    let add: Vec<(&str, i64)> = add
-        .iter()
-        .map(|&(e, n)| (e, n * i64::from(z.abs())))
-        .collect();
+/// The element ranges of a request. An atom the ion lost gets a range too, or the neutral would miss it: O of [M+H-H2O]+ when the ranges have no O.
+fn ranges_of(o: &Opts, add: &[(&str, i64)]) -> Ranges {
     let mut els: Ranges = match &o.elements {
         Some(e) if !e.is_empty() => e.clone(),
         _ => DEFAULT_ELEMENTS
@@ -445,8 +409,7 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
             .map(|(s, a, b)| (s.to_string(), (*a, *b)))
             .collect(),
     };
-    // an atom the ion lost gets a range too, or the neutral would miss it: O of [M+H-H2O]+ when the ranges have no O
-    for &(sym, n) in &add {
+    for &(sym, n) in add {
         let n = n.max(0);
         match els.iter_mut().find(|(s, _)| s == sym) {
             Some(x) => x.1 = (x.1 .0.max(n), x.1 .1.max(n)),
@@ -454,426 +417,53 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
             None => {}
         }
     }
+    els
+}
+
+/// Formulas of the ion at `mz`, as the JSON of `/api/composition` (without the isotope-peak and fragment scores).
+pub fn compose(mz: f64, o: &Opts) -> Result<String> {
+    let ion = Ion::of(mz, o)?;
+    let mut els = ranges_of(o, &ion.add);
     let par: Option<Formula> = match o.parent {
         Some(p) if !p.is_empty() => Some(parse_formula(p)?),
         _ => None,
     };
-    let zf = z as f64;
-    let t = mz * zf.abs() + zf * ELECTRON;
-    let tol_da = (if o.unit == "ppm" {
-        mz * o.tol * 1e-6
-    } else {
-        o.tol / 1000.0
-    }) * zf.abs();
-    grid::narrow(&mut els, par.as_ref(), (!o.uncut).then_some(t + tol_da))?;
-    let get = |s: &str| els.iter().find(|(e, _)| e == s).map(|(_, r)| *r);
-    let mh = mass_of("H").unwrap();
-    let (cmin, cmax) = get("C").unwrap_or((0, (t / 12.0).floor() as i64));
-    let (hmin, hmax) = get("H").unwrap_or((0, (t / mh).floor() as i64 + 1));
-    let others: Vec<&(String, (i64, i64))> =
-        els.iter().filter(|(s, _)| s != "C" && s != "H").collect();
-    let mo: Vec<f64> = others.iter().map(|(s, _)| sym_mass(s)).collect();
-    let empty = |ion: &str| {
-        let mut e = Out::default();
-        e.raw("{\"schema\":\"composition/1\",\"mz\":")
-            .num(mz)
-            .raw(",\"charge\":")
-            .int(z as i64)
-            .raw(",\"tol\":")
-            .num(o.tol)
-            .raw(",\"unit\":")
-            .str(o.unit)
-            .raw(",\"ion\":")
-            .str(ion);
-        e.raw(",\"n_candidates\":0,\"results\":[]}");
-        e.0
-    };
-    // hits: (carbons, hydrogens, mass error); the grid row of hit k is rows[k * no..][..no]
-    let no = others.len();
-    let ranges: Vec<(i64, i64)> = others.iter().map(|(_, r)| *r).collect();
-    let (hits, rows) = grid::hits(
-        &grid::Walk {
-            t,
-            tol_da,
-            mh,
-            c: (cmin, cmax),
-            h: (hmin, hmax),
-            ranges: &ranges,
-            masses: &mo,
-        },
-        !o.uncut,
-    );
-    if hits.is_empty() {
-        return Ok(empty(o.ion));
+    grid::narrow(
+        &mut els,
+        par.as_ref(),
+        (!o.uncut).then_some(ion.t + ion.tol_da),
+    )?;
+    let found = search::find(o, &ion, &els, par.as_ref());
+    let n_candidates = found.cands.len();
+    let mut out = Out::default();
+    write::head(&mut out, mz, ion.z, o, n_candidates);
+    if n_candidates == 0 {
+        out.raw(",\"results\":[]}");
+        return Ok(out.0);
     }
-    let mut syms: Vec<String> = vec!["C".into(), "H".into()];
-    syms.extend(others.iter().map(|(s, _)| s.clone()));
-    let base: Vec<&str> = syms.iter().map(|s| base_of(s)).collect();
-    let mut bases: Vec<&str> = base.clone();
-    crate::sortc::ord(&mut bases);
-    bases.dedup();
-    let slot: Vec<usize> = base
-        .iter()
-        .map(|b| bases.iter().position(|x| x == b).unwrap())
-        .collect();
-    let a: Vec<i64> = syms
-        .iter()
-        .map(|k| add.iter().find(|(e, _)| e == k).map_or(0, |(_, n)| *n))
-        .collect();
-    let db: Vec<f64> = bases
-        .iter()
-        .map(|b| lookup(&DBEQ, b).unwrap_or(0.0))
-        .collect();
-    let atomic: Vec<i64> = bases
-        .iter()
-        .map(|b| lookup(&ATOMIC_NUMBER, b).unwrap_or(0))
-        .collect();
-    let par_max: Option<Vec<i64>> = par.as_ref().map(|p| {
-        bases
-            .iter()
-            .map(|bb| {
-                p.iter()
-                    .filter(|(e, _)| base_of(e) == *bb)
-                    .map(|(_, c)| *c as i64)
-                    .sum()
-            })
-            .collect()
-    });
-    let ctx = RuleCtx::new(&bases);
-    let half_ok = o.ion == "[M]+" || o.ion == "[M]-";
-    // a candidate is a row of `xs` (carbons, hydrogens, then the grid row), `ns` numbers wide
-    let ns = 2 + no;
-    let mut xs: Vec<i64> = vec![];
-    let mut cands: Vec<Cand> = vec![];
-    let (mut b, mut bn) = (vec![0i64; bases.len()], vec![0i64; bases.len()]);
-    let mut nn = vec![0i64; ns];
-    for (k, &(cm, h, e)) in hits.iter().enumerate() {
-        let x_at = xs.len();
-        xs.push(cm);
-        xs.push(h);
-        xs.extend_from_slice(&rows[k * no..(k + 1) * no]);
-        let x = &xs[x_at..];
-        let keep = (|| {
-            if x.iter().sum::<i64>() <= 0 {
-                return None;
-            }
-            fold_into(x, &slot, &mut b);
-            if let Some(pm) = &par_max
-                && b.iter().zip(pm).any(|(n, m)| n > m)
-            {
-                return None;
-            }
-            for ((v, d), out) in x.iter().zip(&a).zip(nn.iter_mut()) {
-                *out = v - d;
-            }
-            if nn.iter().any(|v| *v < 0) {
-                return None;
-            }
-            fold_into(&nn, &slot, &mut bn);
-            let form = if add.is_empty() { &b } else { &bn };
-            let mut r_db = 0.0;
-            for (d, n) in db.iter().zip(form.iter()) {
-                r_db += *n as f64 * *d;
-            }
-            let r_db = 1.0 + r_db;
-            if !(r_db >= o.rdb.0 && r_db <= o.rdb.1) {
-                return None;
-            }
-            if o.nitrogen != "none" {
-                let n_e: i64 = atomic.iter().zip(&b).map(|(a, n)| a * n).sum::<i64>() - z as i64;
-                let odd = n_e.rem_euclid(2) == 1;
-                if (o.nitrogen == "even") == odd {
-                    return None;
-                }
-            }
-            let failed = broken(form, &ctx, r_db, half_ok);
-            if o.rules.iter().any(|rn| {
-                RULES
-                    .iter()
-                    .position(|r| r == rn)
-                    .is_some_and(|i| failed[i])
-            }) {
-                return None;
-            }
-            Some((r_db, failed))
-        })();
-        match keep {
-            Some((r_db, failed)) => cands.push(Cand {
-                at: x_at,
-                e,
-                r_db,
-                failed,
-            }),
-            None => xs.truncate(x_at),
-        }
-    }
-    drop((hits, rows));
-    let row = |c: &Cand| -> &[i64] { &xs[c.at..c.at + ns] };
-    // np.unique(axis=0): rows in lexicographic order, the first of equal rows kept
-    crate::sortc::slice_by(&mut cands, |p, q| row(p).cmp(row(q)));
-    cands.dedup_by(|b, a| row(a) == row(b));
-    if cands.is_empty() {
-        return Ok(empty(o.ion));
-    }
-    let n_candidates = cands.len();
-    // np.lexsort((nfail, |E|)): by |E|, then by the rules broken; stable
-    crate::sortc::slice_by(&mut cands, |p, q| {
-        let nf = |c: &Cand| c.failed.iter().filter(|b| **b).count();
-        p.e.abs().total_cmp(&q.e.abs()).then(nf(p).cmp(&nf(q)))
-    });
-    struct Res {
-        formula: String,
-        neutral: Option<String>,
-        mz_calc: f64,
-        delta_mda: f64,
-        delta_ppm: f64,
-        rdb: f64,
-        bad: Vec<&'static str>,
-        t1: f64,
-        t2: f64,
-        errs: Option<(Option<f64>, Option<f64>, bool)>,
-        iso: Option<IsoScore>,
-        mass_t: f64,
-        iso_t: Option<f64>,
-        frag_t: Option<f64>,
-        total: f64,
-        frag: Option<Frag>,
-    }
-    let scored = !o.obs.is_empty() || !o.frags.is_empty();
+    let scored = o.scored();
     let take = if scored {
         o.max_results.max(o.pool)
     } else {
         o.max_results
     };
-    let mut res: Vec<Res> = vec![];
-    for c in cands.iter().take(take) {
-        let x = row(c);
-        let counts: Counts = syms
-            .iter()
-            .cloned()
-            .zip(x.iter().copied())
-            .filter(|(_, v)| *v != 0)
-            .collect();
-        let neutral: Counts = syms
-            .iter()
-            .cloned()
-            .zip(x.iter().zip(&a).map(|(v, d)| v - d))
-            .filter(|(_, v)| *v != 0)
-            .collect();
-        let calc = ion_mass(&counts, z);
-        // observed - theoretical, as everywhere (study item A3)
-        let d_da = mz - calc;
-        let bad: Vec<&'static str> = RULES
-            .iter()
-            .zip(&c.failed)
-            .filter(|(_, f)| **f)
-            .map(|(r, _)| *r)
-            .collect();
-        let (t1, t2) = isotope_ratios(&counts);
-        let errs = if o.m1.is_some() || o.m2.is_some() {
-            let e1 = o.m1.map(|m| (m - t1).abs() / t1.max(1e-9));
-            let e2 = o.m2.map(|m| (m - t2).abs() / t2.max(1e-9));
-            Some((
-                e1.map(|e| round(e, 3)),
-                e2.map(|e| round(e, 3)),
-                [e1, e2].iter().flatten().all(|e| *e <= o.iso_tol),
-            ))
-        } else {
-            None
-        };
-        let iso = if o.obs.is_empty() {
-            None
-        } else {
-            let io = IsoOpts {
-                r200: o.r200,
-                sigma_ppm: o.sigma_ppm,
-                sigma_int: o.sigma_int,
-                min_rel: o.iso_min_rel,
-                noise_rel: o.iso_noise_rel,
-                norm: o.norm,
-            };
-            Some(isotope_score(&counts, z, &o.obs, &io)?)
-        };
-        let delta_ppm = round(d_da / calc * 1e6, 3);
-        let iso_t = iso.as_ref().map(|s| round(s.score, 4));
-        let total = if scored {
-            round(
-                combined(mass_t_raw(delta_ppm, o.sigma_ppm), iso_t, None, o.weights),
-                4,
-            )
-        } else {
-            0.0
-        };
-        res.push(Res {
-            formula: format_formula(&counts),
-            neutral: if add.is_empty() {
-                None
-            } else {
-                Some(format_formula(&neutral))
-            },
-            mz_calc: round(calc, 5),
-            // + 0.0: an error that rounds to minus zero is written `0`
-            delta_mda: round(d_da * 1000.0, 3) + 0.0,
-            delta_ppm,
-            rdb: c.r_db,
-            bad,
-            t1,
-            t2,
-            errs,
-            iso,
-            mass_t: round(mass_t_raw(delta_ppm, o.sigma_ppm), 4),
-            iso_t,
-            frag_t: None,
-            total,
-            frag: None,
-        });
-    }
-    let mut dropped = 0;
-    if scored {
-        crate::sortc::slice_by(&mut res, |a, b| b.total.total_cmp(&a.total));
-        if !o.frags.is_empty() {
-            res.truncate(o.max_results.max(40));
-            let ppm = o
-                .frag_ppm
-                .filter(|p| *p != 0.0)
-                .unwrap_or(if o.unit == "ppm" {
-                    o.tol.max(5.0)
-                } else {
-                    10.0
-                });
-            for r in res.iter_mut() {
-                let f = fragment_constraint(&r.formula, z, &o.frags, ppm, 50.0)?;
-                r.frag_t = f.explained.map(|v| round(v, 4));
-                r.total = round(combined(r.mass_t, r.iso_t, f.explained, o.weights), 4);
-                r.frag = Some(f);
-            }
-            crate::sortc::slice_by(&mut res, |a, b| b.total.total_cmp(&a.total));
-        }
-        res.truncate(o.max_results);
-        let n = res.len();
-        res.retain(|r| r.total * 100.0 >= o.min_fit);
-        dropped = n - res.len();
-    }
-    let mut out = Out::default();
-    out.raw("{\"schema\":\"composition/1\",\"mz\":")
-        .num(mz)
-        .raw(",\"charge\":")
-        .int(z as i64)
-        .raw(",\"tol\":")
-        .num(o.tol)
-        .raw(",\"unit\":")
-        .str(o.unit)
-        .raw(",\"ion\":")
-        .str(o.ion);
-    out.raw(",\"n_candidates\":").int(n_candidates as i64);
+    let best = found.cands.iter().take(take);
+    let mut res = best
+        .map(|c| score::result(mz, o, &ion, &found, c))
+        .collect::<Result<Vec<_>>>()?;
+    let dropped = if scored {
+        score::rank(&mut res, o, ion.z)?
+    } else {
+        0
+    };
     // only the `take` closest masses get an isotope or fragment fit: say so when that left some out, never a silent cut
     if scored && n_candidates > take {
         out.raw(",\"scored\":").int(take as i64);
     }
     out.raw(",\"results\":[");
     for (i, r) in res.iter().enumerate() {
-        out.raw(if i > 0 { "," } else { "" })
-            .raw("{\"formula\":")
-            .str(&r.formula)
-            .raw(",\"neutral\":");
-        match &r.neutral {
-            Some(n) => out.str(n),
-            None => out.raw("null"),
-        };
-        out.raw(",\"mz_calc\":")
-            .num(r.mz_calc)
-            .raw(",\"delta_mda\":")
-            .num(r.delta_mda)
-            .raw(",\"delta_ppm\":")
-            .num(r.delta_ppm);
-        out.raw(",\"rdb\":").num(r.rdb).raw(",\"rules_failed\":[");
-        for (j, b) in r.bad.iter().enumerate() {
-            out.raw(if j > 0 { "," } else { "" }).str(b);
-        }
-        out.raw("],\"rules_ok\":")
-            .int((RULES.len() - r.bad.len()) as i64);
-        out.raw(",\"iso\":{\"m1\":")
-            .num(round(r.t1, 4))
-            .raw(",\"m2\":")
-            .num(round(r.t2, 4));
-        if let Some((e1, e2, ok)) = r.errs {
-            out.raw(",\"err1\":")
-                .opt(e1)
-                .raw(",\"err2\":")
-                .opt(e2)
-                .raw(",\"ok\":")
-                .raw(if ok { "true" } else { "false" });
-        }
-        if let Some(s) = &r.iso {
-            out.raw(",\"score\":")
-                .num(round(s.score, 4))
-                .raw(",\"peaks\":[");
-            for (j, p) in s.peaks.iter().enumerate() {
-                out.raw(if j > 0 { "," } else { "" })
-                    .raw("{\"mz\":")
-                    .num(p.mz)
-                    .raw(",\"rel\":")
-                    .num(p.rel)
-                    .raw(",\"obs_mz\":")
-                    .opt(p.obs_mz)
-                    .raw(",\"obs_rel\":")
-                    .opt(p.obs_rel);
-                out.raw(",\"d_ppm\":")
-                    .opt(p.d_ppm)
-                    .raw(",\"t_mass\":")
-                    .num(p.t_mass)
-                    .raw(",\"t_int\":")
-                    .num(p.t_int)
-                    .raw(",\"t\":")
-                    .num(p.t)
-                    .raw(",\"w\":")
-                    .num(p.w)
-                    .raw("}");
-            }
-            out.raw("],\"extra\":[");
-            for (j, e) in s.extra.iter().enumerate() {
-                out.raw(if j > 0 { "," } else { "" })
-                    .raw("{\"mz\":")
-                    .num(e.mz)
-                    .raw(",\"rel\":")
-                    .num(e.rel)
-                    .raw(",\"w\":")
-                    .num(e.w)
-                    .raw("}");
-            }
-            out.raw("],\"n_missing\":")
-                .int(s.n_missing as i64)
-                .raw(",\"n_extra\":")
-                .int(s.extra.len() as i64);
-        }
-        out.raw("}");
-        if scored {
-            out.raw(",\"score\":{\"mass\":")
-                .num(r.mass_t)
-                .raw(",\"iso\":")
-                .opt(r.iso_t)
-                .raw(",\"frag\":")
-                .opt(r.frag_t)
-                .raw(",\"total\":")
-                .num(r.total)
-                .raw("}");
-        }
-        if let Some(f) = &r.frag {
-            out.raw(",\"frag\":{\"explained\":")
-                .opt(f.explained)
-                .raw(",\"n_explained\":");
-            match f.n_explained {
-                Some(n) => out.int(n as i64),
-                None => out.raw("null"),
-            };
-            out.raw(",\"n_peaks\":");
-            match f.n_peaks {
-                Some(n) => out.int(n as i64),
-                None => out.raw("null"),
-            };
-            out.raw("}");
-        }
-        out.raw("}");
+        out.raw(if i > 0 { "," } else { "" });
+        write::result(&mut out, r, scored);
     }
     out.raw("]");
     if o.min_fit > 0.0 {
@@ -881,9 +471,4 @@ pub fn compose(mz: f64, o: &Opts) -> Result<String> {
     }
     out.raw("}");
     Ok(out.0)
-}
-
-/// The Gaussian mass term of the combined score, from the rounded error in ppm.
-fn mass_t_raw(delta_ppm: f64, sigma_ppm: f64) -> f64 {
-    libm::exp(-0.5 * (delta_ppm / sigma_ppm).powi(2))
 }

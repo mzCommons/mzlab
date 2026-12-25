@@ -74,13 +74,7 @@ impl Default for FillParams {
 
 /// `np.median` of values already sorted by the caller's `total_cmp` (mean of the two middle ones for an even count).
 fn median(mut v: Vec<f64>) -> f64 {
-    sortc::by(&mut v, f64::total_cmp);
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.0
-    }
+    mzlab_core::signal::median_or_in(&mut v, f64::NAN)
 }
 
 /// The same in `f32` (numpy keeps the dtype of the array).

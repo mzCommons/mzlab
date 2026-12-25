@@ -1,6 +1,9 @@
 //! `mzlab-cli layout check FILE.json [--json] [--out PATH]`: validation of a saved panel layout (`layout/1`) with `mzlab_core::viewlayout`, the same document the site gives.
 //! Unknown keys are listed, never fatal; a known key of the wrong type is a row of `problems[]` and exit 1.
 
+use std::path::{Path, PathBuf};
+
+use crate::argv::split;
 use mzlab_core::error::{Error, Result};
 
 use crate::Outcome;
@@ -26,7 +29,7 @@ pub(crate) fn unread(e: Error, file: &std::path::Path) -> Error {
     Error::new("err.cli.file").with("path", file.display())
 }
 
-fn document(path: &std::path::Path, data: &[std::path::PathBuf]) -> Result<(String, bool)> {
+fn document(path: &Path, data: &[PathBuf]) -> Result<(String, bool)> {
     let bytes =
         std::fs::read(path).map_err(|_| Error::new("err.cli.file").with("path", path.display()))?;
     let mut files = Vec::new();
@@ -43,31 +46,18 @@ fn document(path: &std::path::Path, data: &[std::path::PathBuf]) -> Result<(Stri
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut file, mut out, mut data) = (None, None, Vec::new());
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--json" => {}
-            "--out" => match it.next() {
-                Some(p) => out = Some(std::path::PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            "--data" => match it.next() {
-                Some(p) => data.push(std::path::PathBuf::from(p)),
-                None => return Outcome::fail("--data needs a file"),
-            },
-            o if o.starts_with('-') => return Outcome::fail(&format!("unknown option {o}")),
-            _ if file.is_none() => file = Some(std::path::PathBuf::from(a)),
-            _ => return Outcome::fail("layout check takes one file"),
-        }
-    }
-    let Some(file) = file else {
-        return Outcome::fail("layout check needs a layout file");
+    let a = match split(args, HELP, &[("--json", ""), ("--data", "a file")]) {
+        Ok(a) => a,
+        Err(o) => return o,
     };
+    let file = match a.file("layout check", "a layout file") {
+        Ok(f) => f,
+        Err(o) => return o,
+    };
+    let data: Vec<_> = a.all("--data").map(PathBuf::from).collect();
     match document(&file, &data) {
         Ok((t, ok)) => {
-            let mut o = crate::emit(t + "\n", &out);
+            let mut o = crate::emit(t + "\n", &a.out);
             if o.code == 0 && !ok {
                 o.code = crate::exit::DATA;
                 o.stderr = "the layout has problems: see problems[]\n".into();

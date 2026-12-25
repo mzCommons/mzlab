@@ -2,16 +2,12 @@
 //! text, gives the `parent/1` bytes of every case of `tests/dati/parent_file.json` (an SDF of two records, a UTF-16 molfile). The same fixture is
 //! checked against the molkit `.wasm` and `mzlab-cli mol parent FILE` in tests/test_parent_file_wasm.py.
 
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 #[test]
 fn open_then_parent_gives_the_bytes_of_the_file_fixture() {

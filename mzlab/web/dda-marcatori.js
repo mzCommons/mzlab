@@ -157,7 +157,7 @@ export function full(I, p, g, X, Y, W, c) {
   const own = kids.map((/** @type {number} */ j) => {                       // numbered flags first: they take the lowest row
     const m = D.tgt[j] ?? D.prec[j]; if (m == null || m < p._a.x0 || m > p._a.x1) return null;
     const tm = tol(m); let y0 = 0;
-    for (let i = I.lowerBound(d0.mz, m - tm * 1.001 - 1e-9); i < d0.mz.length && d0.mz[i] <= m + tm * 1.001 + 1e-9; i++) if (Math.abs(d0.mz[i] - m) <= tm && d0.y[i] > y0) y0 = d0.y[i];      // the peaks inside the tolerance (m/z is ascending), the exact test kept
+    for (let i = lowerIdx(d0.mz, m - tm * 1.001 - 1e-9); i < d0.mz.length && d0.mz[i] <= m + tm * 1.001 + 1e-9; i++) if (Math.abs(d0.mz[i] - m) <= tm && d0.y[i] > y0) y0 = d0.y[i];      // the peaks inside the tolerance (m/z is ascending), the exact test kept
     const base = anchor(y0); return { px0: X(m), base, at: spot(X(m), base) };
   });
   const win = lvl >= 2 ? NEAR_SHOWN : I.NEAR_MIN;                // state 2 shows only the ▽ of the scans this close in time; the hover still reaches the wider ±NEAR_MIN list
@@ -222,7 +222,7 @@ function averaged(I, p, g, X, Y, D, d0, f, s2) {
     const best = q.sid[q.pint.reduce((/** @type {number} */ b, /** @type {number | null} */ v, /** @type {number} */ i) => ((v ?? -1) > (q.pint[b] ?? -1) ? i : b), 0)], j = D.idx.get(best);
     if (j == null) return;
     const tm = I.tolOf(f, m); let y0 = 0;
-    for (let i = I.lowerBound(d0.mz, m - tm); i < d0.mz.length && d0.mz[i] <= m + tm; i++) if (d0.y[i] > y0) y0 = d0.y[i];
+    for (let i = lowerIdx(d0.mz, m - tm); i < d0.mz.length && d0.mz[i] <= m + tm; i++) if (d0.y[i] > y0) y0 = d0.y[i];
     const peakX = X(m), [px, py] = clear(p, peakX, Math.max(M.t + MARK + 10, Math.min(Y(Math.min(y0, p._a.ymax)), p._a.H - M.b)) - 4), chosen = q.sid.some((/** @type {number} */ x) => D.idx.get(x) === here);
     if (all || p._mk === j || chosen) { g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.fill(); g.fillText(String(n + 1), px, py - MARK - 6); }
     if (chosen) { g.strokeStyle = ac; g.lineWidth = 1.5; g.strokeRect(px - MARK - 2, py - MARK - 5, 2 * MARK + 4, MARK + 7); }
@@ -238,7 +238,7 @@ function nearby(I, p, D, d0, f, kids) {
   const rt0 = D.ms1.rt[D.ms1pos.get(d0.sid)], flagged = new Set(), near = new Map(), tol = (/** @type {number} */ mz) => I.tolOf(f, mz);
   kids.forEach((/** @type {number} */ j) => { const m = D.tgt[j] ?? D.prec[j]; if (m != null) { const jj = I.nearest(d0.mz, m); if (jj >= 0 && Math.abs(d0.mz[jj] - m) <= tol(m)) flagged.add(jj); } });
   if (rt0 == null) return near;
-  const a = I.lowerBound(D.rt, rt0 - I.NEAR_MIN), b = I.lowerBound(D.rt, rt0 + I.NEAR_MIN + 1e-9);
+  const a = lowerIdx(D.rt, rt0 - I.NEAR_MIN), b = lowerIdx(D.rt, rt0 + I.NEAR_MIN + 1e-9);
   for (let i = a; i < b; i++) {
     if (D.parent[i] === d0.sid) continue;
     const m = D.tgt[i] ?? D.prec[i]; if (m == null || m < p._a.x0 || m > p._a.x1) continue;
@@ -254,7 +254,7 @@ function why0(I, p, D, d0, f) {
   if (!D.sid.length) return T("dda.why.file");
   if (dia(f)) return T(D.sid.every((/** @type {unknown} */ _, /** @type {number} */ j) => I.allIons(D, j)) ? "dda.dia.all" : "dda.dia.why");
   if (d0.scans !== 1 || d0.sid == null) {                    // an average: how many MS2 started from the Full Scans of its window
-    const lo = I.lowerBound(D.ms1.rt, p.r0 - 1e-9), hi = I.lowerBound(D.ms1.rt, p.r1 + 1e-9); let m = 0;
+    const lo = lowerIdx(D.ms1.rt, p.r0 - 1e-9), hi = lowerIdx(D.ms1.rt, p.r1 + 1e-9); let m = 0;
     for (let i = lo; i < hi; i++) m += (D.byParent.get(D.ms1.sid[i]) || []).length;
     return T(m ? "dda.why.avg" : "dda.why.avg0", { n: d0.scans, m });
   }
@@ -304,7 +304,7 @@ export function peak(I, p, m) {
   let k = -1; for (const j of D.byParent.get(d0.sid) || []) if (off(j) <= t && (k < 0 || off(j) < off(k))) k = j;
   if (k >= 0) return { j: k, near: false, keep: false, rt: rt0 };
   if (rt0 == null) return null;
-  for (let i = I.lowerBound(D.rt, rt0 - I.NEAR_MIN); i < D.rt.length && D.rt[i] <= rt0 + I.NEAR_MIN; i++) if (off(i) <= t && (k < 0 || Math.abs(D.rt[i] - rt0) < Math.abs(D.rt[k] - rt0))) k = i;
+  for (let i = lowerIdx(D.rt, rt0 - I.NEAR_MIN); i < D.rt.length && D.rt[i] <= rt0 + I.NEAR_MIN; i++) if (off(i) <= t && (k < 0 || Math.abs(D.rt[i] - rt0) < Math.abs(D.rt[k] - rt0))) k = i;
   return k < 0 ? null : { j: k, near: true, keep: false, rt: rt0 };
 }
 /** The DIA window holding m/z `m`: of the scan shown, or on an average the window of the scans averaged, its most intense MS2 (the average stays).

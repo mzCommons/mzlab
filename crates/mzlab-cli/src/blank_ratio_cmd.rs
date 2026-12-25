@@ -4,7 +4,7 @@
 use mzlab_core::baseline::Baseline;
 use mzlab_core::blank_ratio::{blank_ratio_json, Named};
 
-use crate::peaks_edges_cmd::trace;
+use crate::peaks_edges_cmd::trace_table::trace;
 use crate::Outcome;
 
 /// A blank read from its file: the name and its trace (RT, intensity); empty when the file cannot be read.

@@ -12,6 +12,7 @@ use super::readers::feature_decisions::DecisionTable;
 use super::review::auto2b::with_auto;
 use super::sources::load_sources;
 use super::Campaign;
+use mzlab_core::csv_out::csv_cell;
 use mzlab_core::json::Out;
 use std::collections::BTreeMap;
 
@@ -88,11 +89,11 @@ fn row_json(o: &mut Out, f: &Feature) {
         .opt(f.rt);
     o.raw(",").int(f.level as i64).raw(",").str(&f.level_sub);
     o.raw(",").str(&f.level_basis).raw(",");
-    text_or_null(o, f.name());
+    o.opt_str(f.name());
     o.raw(",");
-    text_or_null(o, f.identity());
+    o.opt_str(f.identity());
     o.raw(",").str(&f.level_why).raw(",");
-    text_or_null(o, f.engine.name.as_deref());
+    o.opt_str(f.engine.name.as_deref());
     o.raw(",").opt(f.engine.score).raw(",");
     o.raw(agrees_word(f, ["true", "false", "null"])).raw(",");
     o.str(f.origin()).raw("]");
@@ -159,7 +160,7 @@ impl Run {
     pub fn csv_to(&self, emit: &mut dyn FnMut(&str)) {
         emit(&format!("{}\n", COLUMNS.join(";")));
         for f in &self.features {
-            let line: Vec<String> = csv_cells(f).iter().map(|c| quote(c)).collect();
+            let line: Vec<String> = csv_cells(f).iter().map(|c| csv_cell(c, ';')).collect();
             emit(&format!("{}\n", line.join(";")));
         }
     }
@@ -214,46 +215,9 @@ fn csv_cells(f: &Feature) -> [String; 14] {
     ]
 }
 
-fn text_or_null(o: &mut Out, v: Option<&str>) {
-    match v {
-        Some(s) => o.str(s),
-        None => o.raw("null"),
-    };
-}
-
 fn num_text(v: Option<f64>) -> String {
     v.filter(|v| v.is_finite())
         .map_or(String::new(), |v| v.to_string())
-}
-
-impl Run {
-    /// The audit log as text with `;`: one row per change of the chemist over what the programme chose (`auto` is the automatic value, `chosen` the final one).
-    pub fn audit_csv_to(&self, emit: &mut dyn FnMut(&str)) {
-        emit("pol;id;field;auto;chosen;reason\n");
-        for f in &self.features {
-            for e in &f.audit {
-                let cells = [
-                    f.pol.as_str(),
-                    &f.id.to_string(),
-                    e.field,
-                    &e.auto,
-                    &e.chosen,
-                    &e.reason,
-                ]
-                .map(quote);
-                emit(&format!("{}\n", cells.join(";")));
-            }
-        }
-    }
-}
-
-fn quote(s: &str) -> String {
-    let s = &*mzlab_core::csv_safe::safe_cell(s);
-    if s.contains([';', '"', '\r', '\n']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
-    }
 }
 
 #[cfg(test)]

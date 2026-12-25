@@ -2,7 +2,8 @@
 //! m/z, a number or a formula ion then also gets one row: the nearest peak within the window (ppm at high resolution, Da otherwise), its error and its
 //! share of the base peak, or «not in this spectrum». A peak is a local maximum, so profile data work as centroids do.
 
-use super::row::{fixed, jn, signed};
+use super::jn;
+use super::row::{fixed, signed};
 use super::{Answer, Req, Row};
 
 /// The peaks of the open spectrum: the local maxima above zero (a plateau counts for each of its points), `(m/z, intensity)`; the base peak is the highest.

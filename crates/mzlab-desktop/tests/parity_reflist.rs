@@ -1,7 +1,10 @@
 //! The CSV list reader (`api/reflist`, op `lr_reflist`) and the lookup of an m/z in a set of ions (`api/reflist_match`, op `lr_reflist_match`) in the app and in the site: the same bodies go to the app, to the core function the CLI uses
 //! and, when `MZLAB_WASM_PKG` names the built `.wasm` (see `parity_routes.rs`), to the module of the site; the answers must be the same bytes.
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/on_app.rs"]
+mod on_app;
+
 use mzlab_desktop::State;
+use on_app::on_app;
 use serde_json::{json, Value};
 use std::path::Path;
 use std::process::Command;
@@ -39,14 +42,6 @@ fn core(op: &str, body: &str) -> mzlab_core::error::Result<String> {
         mzlab_core::reflist::route(body)
     } else {
         mzlab_core::reflist::lookup::route(body)
-    }
-}
-
-fn on_app(st: &State, op: &str, body: &str) -> Result<String, String> {
-    match st.rpc(op, &json!({"body": body}), &[]) {
-        Ok(Answer::Text(t)) => Ok(t),
-        Ok(Answer::Bytes(_)) => panic!("bytes"),
-        Err(e) => Err(e.key.to_string()),
     }
 }
 

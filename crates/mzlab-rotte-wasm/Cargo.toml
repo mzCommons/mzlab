@@ -9,7 +9,7 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-js-sys = "0.3.106"
+mzlab-bridge = { path = "../mzlab-bridge" }
 # the same features the engine had when it carried these routes, so the answers stay byte for byte the same
 mzlab-core = { path = "../mzlab-core", default-features = false, features = ["mappa-dad", "isotopi-tutti"] }
 wasm-bindgen = "0.2"

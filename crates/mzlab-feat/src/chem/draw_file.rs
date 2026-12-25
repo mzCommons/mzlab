@@ -3,6 +3,7 @@
 //! every atom and bond, wedges from the stereo of the record, the title as a plain text label. Deterministic: integer-arithmetic numbers, no
 //! clock, so the bytes are equal in the app, the CLI and the molkit `.wasm`.
 
+use super::check::bond_sums;
 use super::draw::{coord, Drawn};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Out;
@@ -53,16 +54,6 @@ fn default_h(m: &Mol, sums: &[u32], i: usize) -> u32 {
         .saturating_sub(u32::from(a.rad))
 }
 
-/// Bond order sum per atom.
-fn sums(m: &Mol) -> Vec<u32> {
-    let mut s = vec![0u32; m.atoms.len()];
-    for b in &m.bonds {
-        s[b.a as usize] += u32::from(b.o);
-        s[b.b as usize] += u32::from(b.o);
-    }
-    s
-}
-
 /// The molfile codes of a radical, which KET and CDXML share: 2 one unpaired electron, 3 two.
 fn radical_code(rad: u8) -> i64 {
     if rad == 0 {
@@ -104,7 +95,7 @@ pub fn ket(d: &Drawn) -> Result<String> {
     let m = &d.mol;
     numbers(m)?;
     let (p, (x0, y0, _)) = positions(m);
-    let (sum, mut o) = (sums(m), Out::default());
+    let (sum, mut o) = (bond_sums(m), Out::default());
     let num = |o: &mut Out, key: &str, v: i64| {
         o.raw(",").str(key).raw(":").int(v);
     };
@@ -200,7 +191,7 @@ pub fn cdxml(d: &Drawn) -> Result<String> {
     let m = &d.mol;
     let zs = numbers(m)?;
     let (p, (x0, _, y1)) = positions(m);
-    let sum = sums(m);
+    let sum = bond_sums(m);
     let pt = |x: f64, y: f64| {
         let (u, v) = ((x - x0 + 1.0) * BOND_PT, (y1 - y + 1.0) * BOND_PT);
         format!("{} {}", fixed(u + 0.0, 2), fixed(v + 0.0, 2))

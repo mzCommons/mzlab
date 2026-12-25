@@ -1,8 +1,12 @@
 //! `quant targets` on a file that is cut: the rows read stay, a window past the cut is `na` and not `absent`, the answer names the file with the
 //! counts of `file info`, and the exit code is 3 for any number of workers. Whole files give the old answer.
 
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+#[path = "shared/cli_at.rs"]
+mod cli_at;
+
+use cli_at::cli;
+use std::path::PathBuf;
+use std::process::Output;
 
 use mzlab_core::json::{parse, Value};
 
@@ -13,14 +17,6 @@ use common_quant::{mzml, sample};
 
 /// The clean ion of `sample` at 5 min, and a window near the end of the 10 min run.
 const LIST: &str = "id,mz,rt_min,rt_max\nclean,200,4,6\nlate,200,9,9.8\n";
-
-fn cli(args: &[&str], at: &Path) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
-        .args(args)
-        .current_dir(at)
-        .output()
-        .unwrap()
-}
 
 /// A folder with the whole file, the same one cut after three quarters of its bytes, and the target list.
 fn dir(tag: &str) -> PathBuf {

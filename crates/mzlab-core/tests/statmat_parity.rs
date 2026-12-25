@@ -3,15 +3,15 @@
 
 #![allow(clippy::disallowed_methods)] // tests compare against the standard sorts
 
+#[path = "shared/nums.rs"]
+mod nums;
+
+use nums::nums;
 use std::path::Path;
 use std::process::Command;
 
 use mzlab_core::statmat::{eigh, svd};
 use serde_json::Value;
-
-fn nums(v: &Value) -> Vec<f64> {
-    v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect()
-}
 
 fn close(got: f64, want: f64, scale: f64) -> bool {
     (got - want).abs() <= 1e-12 * scale.max(1e-300)

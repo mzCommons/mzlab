@@ -200,21 +200,27 @@ fn source(l: &WatersReader) -> Option<String> {
 
 fn lc(l: &WatersReader) -> Option<V> {
     let i = l.inlet.as_ref()?;
-    let grad: Vec<V> = i
+    // %A is what the others leave: it is written, with %C and %D, only for a pump that mixes more than two solvents.
+    let more = i
         .gradiente
         .iter()
-        .filter_map(|&(t, stream, b)| {
-            obj(vec![
-                ("t_min", num(Some(t))),
-                ("B_pct", num(b)),
-                ("flow_mL_min", num(stream)),
-            ])
-        })
-        .collect();
+        .any(|g| g.pct[2..].iter().flatten().any(|v| *v > 0.0));
+    let rows = i.gradiente.iter().filter_map(|g| {
+        let of = |k: usize| num(g.pct[k]).filter(|_| more);
+        obj(vec![
+            ("t_min", num(Some(g.t))),
+            ("A_pct", of(0)),
+            ("B_pct", num(g.pct[1])),
+            ("C_pct", of(2)),
+            ("D_pct", of(3)),
+            ("flow_mL_min", num(g.flow)),
+        ])
+    });
+    let first = i.gradiente.first();
     obj(vec![
-        ("gradient", Some(V::Arr(grad))),
-        ("flow_mL_min", num(i.gradiente.first().and_then(|g| g.1))),
-        ("B_start_pct", num(i.gradiente.first().and_then(|g| g.2))),
+        ("gradient", Some(V::Arr(rows.collect()))),
+        ("flow_mL_min", num(first.and_then(|g| g.flow))),
+        ("B_start_pct", num(first.and_then(|g| g.pct[1]))),
         ("oven_C", num(i.oven_c)),
         ("duration_min", num(i.duration_min)),
     ])

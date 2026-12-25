@@ -1,9 +1,12 @@
 //! A plan with installed libraries in the app (FLOW-LIBSET-DESKTOP, #6284): the page sends `installed:ID`, the app reads the file of the Libraries folder. The candidates are
 //! the bytes of `flow run` on the same files, `prov/1` lists the libraries, and a changed or missing file is refused by its name. Every spectrum is invented here.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use std::path::Path;
 
 use mzlab_core::budget::sha256_hex;
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use mzlab_lib::build::{build_in_memory, BuildOpts};
 use mzlab_lib::spec::{Meta, Spectrum};
@@ -42,13 +45,6 @@ fn entry(name: &str, key: &str, prec: f64, peaks: &[(f64, f64)]) -> Spectrum {
 
 fn library(spectra: &[Spectrum]) -> Vec<u8> {
     build_in_memory(spectra, BuildOpts::default()).unwrap().0
-}
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
 }
 
 struct Bench {

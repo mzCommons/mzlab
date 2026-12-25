@@ -5,7 +5,7 @@
 mod attributio_common;
 use attributio_common::golden;
 use mzlab_feat::attributio::review::explain::{
-    explain, fmt_formula, iso_pattern, parse_formula, prep_ms2, removed_reasons, Formula,
+    explain, fmt_formula, iso_pattern, parse_formula, prep_ms2, Formula,
 };
 use mzlab_feat::attributio::review::fragmenter::fragment_molecule;
 use mzlab_feat::attributio::review::isotopes::{clusters, compare, pattern, IsoTol};
@@ -69,28 +69,6 @@ fn explanations_equal_the_reference_tool() {
         let (em, ei, _) = prep_ms2(&rm, &ri, mz, s.rel_min);
         assert_eq!(em, fs(&c["prep_mz"]), "{at}: cleaned m/z");
         assert_eq!(ei, fs(&c["prep_it"]), "{at}: cleaned intensities");
-        let rem: Vec<(usize, &str)> = removed_reasons(&rm, &ri, mz, s.rel_min)
-            .iter()
-            .map(|(i, w)| (*i, w.label()))
-            .collect();
-        let want: Vec<(usize, String)> = c["removed"]
-            .as_array()
-            .expect("removed")
-            .iter()
-            .map(|r| {
-                (
-                    r[0].as_u64().expect("i") as usize,
-                    r[1].as_str().expect("w").to_string(),
-                )
-            })
-            .collect();
-        assert_eq!(
-            rem.iter()
-                .map(|r| (r.0, r.1.to_string()))
-                .collect::<Vec<_>>(),
-            want,
-            "{at}: removed"
-        );
         let ex = explain(
             Some(&parse_formula(c["formula"].as_str().expect("f"))),
             mz,

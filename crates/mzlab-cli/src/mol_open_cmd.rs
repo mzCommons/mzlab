@@ -2,8 +2,7 @@
 //! decoded as its byte-order mark or XML declaration says, the empty attributes of CDXML tags dropped, binary CDX as base64. Byte for byte what the page and the app read.
 //! Its stdout is always the `open/1` document: `--json` is the default form, a failure is one `error/1`, and `--check` exit 1 is a verdict (`contract::VERDICT`).
 
-use std::path::PathBuf;
-
+use crate::argv::split;
 use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli mol open: the text the Drawing editor reads for a structure file (.cdxml, .cdx, .mol, ...), as JSON (open/1, always; --json only makes a failure an error/1).
@@ -52,21 +51,11 @@ fn read_input(src: &str) -> std::result::Result<Vec<u8>, Outcome> {
 }
 
 pub fn run(args: Vec<String>) -> Outcome {
-    let (mut pos, mut out, mut check) = (Vec::new(), None, false);
-    let mut it = args.into_iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--help" | "-h" => return Outcome::ok(format!("{HELP}\n").into_bytes()),
-            "--check" => check = true,
-            "--out" => match it.next() {
-                Some(p) => out = Some(PathBuf::from(p)),
-                None => return Outcome::fail("--out needs a path"),
-            },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
-            _ => pos.push(a),
-        }
-    }
-    let [src] = pos.as_slice() else {
+    let a = match split(args, HELP, &[("--check", "")]) {
+        Ok(a) => a,
+        Err(o) => return o,
+    };
+    let [src] = a.pos.as_slice() else {
         return Outcome::fail("mol open needs one file (or - for the standard input)");
     };
     let bytes = match read_input(src) {
@@ -77,8 +66,8 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok(o) => o,
         Err(e) => return Outcome::fail_error(&e),
     };
-    let mut o = crate::emit(format!("{}\n", opened.json()), &out);
-    if check && !opened.changes.is_empty() && o.code == 0 {
+    let mut o = crate::emit(format!("{}\n", opened.json()), &a.out);
+    if a.last("--check").is_some() && !opened.changes.is_empty() && o.code == 0 {
         o.code = crate::exit::DATA;
     }
     o

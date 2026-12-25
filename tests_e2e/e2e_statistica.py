@@ -107,6 +107,11 @@ try:
             m = load("S_t30.mzML;10;ng/mL\nS_t60.mzML;10;nM\n")
             assert pg.evaluate(got) == [[10, "µg/L"], [keep[1]["conc"], keep[1]["cunit"]]], pg.evaluate(got)
             assert "S_t60.mzML: 10 nM" in m and pg.is_visible("#cmp-msg.bad"), m
+            # the plain CSV of a spreadsheet on Windows (windows-1252, a «sep=;» line) keeps the µ
+            pg.set_input_files("#cmp-imp", {"name": "w.csv", "mimeType": "text/csv", "buffer": "sep=;\r\nfilename;concentration;concentration_unit\r\nS_t30.mzML;12;µg/L\r\n".encode("cp1252")})
+            pg.wait_for_function("E.files.find(f => f.file === 'S_t30.mzML').conc === 12")
+            assert pg.evaluate(got)[0] == [12, "µg/L"], pg.evaluate(got)
+            ready(pg)
             m = load("S_t60.mzML;4;\n")
             assert "without a unit read as mg/L" in m and pg.evaluate(got)[1] == [4, "mg/L"], m
             # a unit of a saved table that mzLab does not know is shown as it is

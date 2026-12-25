@@ -1,17 +1,13 @@
 //! `flow/run` of the app: a plan of the graphical Flow runs on the registered files with the engine of `mzlab-cli`, and a file that is not registered is refused.
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use std::path::Path;
 
 use mzlab_core::mzmlwrite::{Header, MzmlWriter, Options};
-use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"a.mzML","type":"raw"}],"steps":[
     {"id":"c","step":"convert.mzml@1","in":{"raw":"file:a.mzML"}}]}"#;

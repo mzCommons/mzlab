@@ -8,6 +8,7 @@ use mzlab_core::error::Error;
 use mzlab_core::json::{parse, Value};
 use mzlab_feat::polarity_pair::{run, Params};
 
+use crate::emit::{over_input, usage};
 use crate::samples_import::say;
 use crate::Outcome;
 
@@ -30,10 +31,6 @@ Every pair within both tolerances is listed, none is merged; `mutual` marks the 
 Stderr: a summary and the adducts and tolerances used. Nothing is refused for a finding; nothing is identified.
 Exit codes: 0 ok; 2 usage (bad option or parameter value); 3 a table that cannot be used (the row and the field are named); 4 a file missing or unreadable; 6 --out cannot be written.";
 
-fn usage(msg: &str) -> Outcome {
-    Outcome::fail_error(&Error::new("err.cli.usage").with("message", msg))
-}
-
 /// The CSV of one side: a `.mzfeat` (by its magic) is written as the CSV of `mzlab-cli features`, anything else is read as text.
 fn read(path: &str) -> Result<(String, String), Outcome> {
     let bytes = std::fs::read(path)
@@ -54,7 +51,7 @@ fn read(path: &str) -> Result<(String, String), Outcome> {
             o
         })?
     } else {
-        String::from_utf8_lossy(&bytes).into_owned()
+        mzlab_core::csv_safe::decoded(&bytes).into_owned()
     };
     Ok((name, text))
 }
@@ -146,14 +143,8 @@ pub(crate) fn run_cmd(args: Vec<String>) -> Outcome {
         params.push((k.trim().to_string(), Value::Str(v.to_string())));
     }
     let out: Option<PathBuf> = p.out();
-    if let Some(o) = out.as_ref().map(|o| o.to_string_lossy().into_owned())
-        && p.pos
-            .iter()
-            .any(|i| crate::samples_import::same_file(i, &o))
-    {
-        return usage(&format!(
-            "--out {o} is also an input: an input is never overwritten"
-        ));
+    if let Some(o) = over_input(&out, p.pos.iter().map(String::as_str)) {
+        return o;
     }
     let doc = match (read(&p.pos[0]), read(&p.pos[1])) {
         (Ok(a), Ok(b)) => {

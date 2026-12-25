@@ -191,16 +191,14 @@ fn params() -> Vec<Param> {
 }
 
 fn text(job: &Job, name: &str) -> Option<String> {
-    let found = job.resolved.params.iter().find(|(k, _)| k == name);
-    found
-        .and_then(|(_, v)| v.str())
+    job.param(name)
+        .and_then(|v| v.str())
         .filter(|s| !s.is_empty())
         .map(str::to_string)
 }
 
 fn number(job: &Job, name: &str, fallback: f64) -> f64 {
-    let found = job.resolved.params.iter().find(|(k, _)| k == name);
-    found.and_then(|(_, v)| v.f64()).unwrap_or(fallback)
+    job.param(name).and_then(|v| v.f64()).unwrap_or(fallback)
 }
 
 /// The molecule `name` of the CSV `list`: the one whose name, synonym or formula is the best match; two best matches are ambiguous and a name the list does

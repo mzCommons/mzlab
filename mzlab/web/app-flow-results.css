@@ -8,7 +8,7 @@
 #flow-review .flow-methods td>small{display:block;margin-inline-start:0}
 /* one compound: its page takes the place of the results. The figures lead, the facts are one row, the rest waits closed */
 #flow-review.flow-single>:not(.flow-one){display:none}
-.flow-one{--flow-moved:var(--warn-ink,#b45309);container-type:inline-size}
+.flow-one{--flow-moved:#b45309;container-type:inline-size}
 .flow-one :is(.flow-top,.flow-nav,.flow-part,.flow-copier){display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem}
 .flow-one .flow-cols>div>:empty{display:none}
 .flow-one h2{margin:0;font-size:calc(22px*var(--tz,1))}

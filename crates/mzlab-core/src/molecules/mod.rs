@@ -9,7 +9,7 @@ mod json;
 mod levels;
 mod names;
 mod routes;
-mod search;
+pub mod search;
 
 pub use csv::{delimiter, from_csv, table, to_csv};
 pub use fold::fold;

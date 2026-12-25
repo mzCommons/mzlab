@@ -1,20 +1,17 @@
 //! The ops `msngrafo`, `mzml2cen`, `lr_index_cen` and `natsrm` of the desktop engine give the bytes the site's `.wasm` gives: the graph and its exports are those of
 //! `mzlab-cli msn graph` (which `tests/test_msngrafo_wasm.py` holds equal to the `.wasm`), the centroid copy that of `mzlab_core::centroids` (what `mzml2cen` of
 //! `rust-worker.js` runs), the SRM bytes `srm::impacchetta` of the reader. Public synthetic files only.
+#[path = "shared/answer.rs"]
+mod answer;
+
 #[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
 mod agilent_synth;
 
+use answer::text;
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 fn state(dir: &Path) -> State {
     let st = State::new();

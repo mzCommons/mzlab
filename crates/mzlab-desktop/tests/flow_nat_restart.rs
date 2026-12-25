@@ -1,17 +1,13 @@
 //! A sample of a SCIEX `.wiff` the app holds (registered with its members, as the page does) runs in the live run even when the conversion
 //! queue knows nothing of it, as after a restart of the app: the sample is queued again and the run takes its mzML, not the bare `.wiff` without its `.wiff.scan`.
 //! Synthetic pair `daddelay` of `tools/wiff_dad_mrm.py`.
-use mzlab_desktop::rpc::Answer;
+#[path = "shared/answer.rs"]
+mod answer;
+
+use answer::text;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::Path;
-
-fn text(a: Answer) -> String {
-    match a {
-        Answer::Text(t) => t,
-        Answer::Bytes(_) => panic!("bytes"),
-    }
-}
 
 const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"daddelay.wiff","type":"raw"}],"steps":[
     {"id":"c","step":"convert.mzml@1","in":{"raw":"file:daddelay.wiff"}}]}"#;

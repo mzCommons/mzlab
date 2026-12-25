@@ -4,9 +4,8 @@
 (() => {
   "use strict";
   const F = /** @type {any} */ (globalThis).FLOW;
+  const { rounded: fx, plain: txt } = F;
   const isJson = (/** @type {any} */ item) => /\.json$/i.test(item.label);
-  const fx = (/** @type {any} */ n, d = 4) => n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? "" : String(Math.round(Number(n) * 10 ** d) / 10 ** d);
-  const txt = (/** @type {any} */ v) => v === null || v === undefined ? "" : String(v);
 
   /** candidates/1 → table @param {any} j @returns {{head: string[], rows: string[][]}} */
   F.readCandidates = j => ({

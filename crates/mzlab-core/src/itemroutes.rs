@@ -53,14 +53,6 @@ fn scan_window<R: ReadAt, M: ReadAt>(idx: &Index<R>, mzml: &mut M) -> Result<Opt
     Ok(win)
 }
 
-fn strings(o: &mut Out, v: &[String]) {
-    o.raw("[");
-    for (i, s) in v.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).str(s);
-    }
-    o.raw("]");
-}
-
 fn polarity_of(sc: &[&Scan]) -> &'static str {
     let mut pols: Vec<i8> = sc.iter().map(|s| s.polarity).filter(|p| *p != 0).collect();
     crate::sortc::slice_ord(&mut pols);
@@ -147,13 +139,13 @@ pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: 
     let mut o = Out::default();
     o.raw("{\"file\":").str(file).raw(",\"kind\":").str(kind).raw(",\"instrument\":").str(&md.instrument).raw(",\"serial\":").str(&md.serial);
     o.raw(",\"components\":");
-    strings(&mut o, &md.components);
+    o.strs(&md.components);
     o.raw(",\"analyzers\":");
-    strings(&mut o, &md.analyzers);
+    o.strs(&md.analyzers);
     o.raw(",\"source_files\":");
-    strings(&mut o, &md.source_files);
+    o.strs(&md.source_files);
     o.raw(",\"software\":");
-    strings(&mut o, &md.software);
+    o.strs(&md.software);
     let (rt_min, rt_max) = if !sc.is_empty() { (sc.iter().map(|s| s.rt).fold(f64::INFINITY, f64::min), sc.iter().map(|s| s.rt).fold(f64::NEG_INFINITY, f64::max)) } else if matches!(kind, "pda" | "analog") { empty_chrom_rt(m, &chroms)? } else { (0.0, 0.0) };
     o.raw(",\"polarity\":").str(&polarity).raw(",\"scans\":").int(sc.len() as i64);
     o.raw(",\"rt_min\":").num(idx.stated(rt_min)).raw(",\"rt_max\":").num(idx.stated(rt_max));
@@ -163,7 +155,7 @@ pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: 
         None => o.raw("null"),
     };
     o.raw(",\"filters\":");
-    strings(&mut o, &filters.iter().take(6).map(|s| s.to_string()).collect::<Vec<_>>());
+    o.strs(&filters.iter().take(6).map(|s| s.to_string()).collect::<Vec<_>>());
     o.raw(",\"precursors\":").floats(&precs).raw(",\"ce\":").floats(&ces).raw(",\"transitions\":[");
     for (i, c) in chroms.iter().filter(|c| c.kind == "srm").enumerate() {
         o.raw(if i > 0 { ",{\"q1\":" } else { "{\"q1\":" }).opt(c.q1).raw(",\"q3\":").opt(c.q3).raw(",\"ce\":").opt(c.ce).raw(",\"name\":").str(&c.name).raw(",\"dwell\":").opt(c.dwell).raw("}");

@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 from e2e_selfupdate import unsealed  # noqa: E402
-from e2e_smoke import IDENT, RESTORED, binary, check_recent, write_lr  # noqa: E402
+from e2e_smoke import IDENT, RESTORED, binary, check_recent, launch, write_lr  # noqa: E402
 from note_release import nomi  # noqa: E402
 
 REPO = "https://github.com/mzCommons/mzlab"
@@ -150,12 +150,12 @@ def verdict(what: str, report: Path) -> tuple[dict, list[str]]:
 
 def start(what: str, app: Path, lr: Path, home: Path, report: Path, timeout: float) -> tuple[dict, list[str]]:
     report.unlink(missing_ok=True)
-    try:
-        p = subprocess.run([str(app), str(lr)], env=environment(home, report, timeout), capture_output=True, timeout=timeout + 60)
-    except subprocess.TimeoutExpired:
+    print(f"{what}: starts", file=sys.stderr, flush=True)
+    code, tail = launch(app, [lr], environment(home, report, timeout), timeout + 60)
+    if code is None or not report.exists():
+        print(f"{what}: exit code {code}, report written: {report.exists()}, {tail[-1500:]}", file=sys.stderr, flush=True)
+    if code is None:
         return {}, [f"{what}: the program did not quit"]
-    if not report.exists():
-        print(f"{what}: exit code {p.returncode}, {p.stderr.decode(errors='replace')[-1500:]}", file=sys.stderr)
     return verdict(what, report)
 
 

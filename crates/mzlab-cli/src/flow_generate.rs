@@ -4,29 +4,21 @@
 //! The parent file is a formula, a SMILES (its groups and cleavage products select the rules) or a JSON `{"name","formula","smiles","profile"}`. A bare line is a
 //! formula only when it is written as `elements::fmt` writes it. `"profile"` names the set of reactions of the rule file (`metabolism_I_II` for metabolites).
 
-use crate::flow::{all_inputs, read_all, read_one, write_made, FileRunner, Made};
-use crate::flow_nature::{estimates, of_files, written, Nature};
 use mzlab_core::error::Result;
 use mzlab_core::flow::{Artifact, Job};
-use mzlab_core::json::Value;
 use mzlab_core::step::DataType;
 use mzlab_feat::chem::graph::analyse_json;
 use mzlab_feat::hypo::{biot, HypoParams};
 use mzlab_ops::run::feat::run_tp;
 
-const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
+use crate::flow::{all_inputs, read_all, read_one, write_made, FileRunner, Made};
+use crate::flow_nature::{estimates, of_files, written, Nature};
 
-fn param<'a>(job: &'a Job, name: &str) -> Option<&'a Value> {
-    job.resolved
-        .params
-        .iter()
-        .find(|(k, _)| k == name)
-        .map(|(_, v)| v)
-}
+const RULES: &[u8] = include_bytes!("../../../TP_Mine/data/regole_tp_3.json");
 
 /// The parameters of the step over `HypoParams::default()`; `nature` (the series connected to `index`) fills the polarity and the unit resolution the plan leaves out.
 pub fn hypo_params(job: &Job, nature: &Nature) -> HypoParams {
-    let mut p = run_tp::hypo_params(&|n| param(job, n).cloned());
+    let mut p = run_tp::hypo_params(&|n| job.param(n).cloned());
     if !written(job, "polarity") {
         p.polarity = nature.polarity.unwrap_or(p.polarity);
     }

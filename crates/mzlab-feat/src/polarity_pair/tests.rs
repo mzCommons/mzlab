@@ -234,8 +234,8 @@ fn a_bad_value_is_refused_with_its_name() {
 
 #[test]
 fn an_id_with_a_carriage_return_is_quoted_in_the_csv() {
-    assert_eq!(super::report::cell("a\rb"), "\"a\rb\"");
-    assert_eq!(super::report::cell("plain"), "plain");
+    assert_eq!(mzlab_core::csv_out::csv_cell("a\rb", ','), "\"a\rb\"");
+    assert_eq!(mzlab_core::csv_out::csv_cell("plain", ','), "plain");
 }
 
 /// The ids of a table that mzLab wrote: no `'` of the formula guard, quotes and line breaks kept.

@@ -5,7 +5,7 @@
 //! silent: two rows that both fit stay together as alternatives and the match is `ambiguous`.
 use super::emerging_isotopes as isotopes;
 use super::emerging_spectra as spectra;
-use super::{array, bad, field, key, Result, Value};
+use super::{array, bad, field, key, setting, Result, Value};
 use mzlab_core::json::{parse, write_value};
 use mzlab_core::jsonb::{num, opt, text, Obj};
 use mzlab_core::sortc;
@@ -34,29 +34,12 @@ struct Row<'a> {
     rt: f64,
 }
 
-fn number(s: &Value, k: &str, default: f64) -> Result<f64> {
-    match s.get(k) {
-        None | Some(Value::Null) => Ok(default),
-        Some(v) => v.f64().filter(|x| x.is_finite() && *x > 0.).ok_or_else(bad),
-    }
-}
-
 fn opts(s: &Value) -> Result<Opts> {
     Ok(Opts {
-        ppm: number(s, "mz_ppm", 5.)?,
-        rt: number(s, "rt_min", 0.3)?,
-        blank: number(s, "blank_ratio", 1. / 3.)?,
+        ppm: setting(s, "mz_ppm", 5.)?,
+        rt: setting(s, "rt_min", 0.3)?,
+        blank: setting(s, "blank_ratio", 1. / 3.)?,
     })
-}
-
-fn median(v: &mut [f64]) -> f64 {
-    sortc::slice_by(v, |a, b| a.total_cmp(b));
-    let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        (v[n / 2 - 1] + v[n / 2]) / 2.
-    }
 }
 
 /// Campaign position of each usable file (a sample that is not excluded): `files` is `inputs.files` of the readiness document.
@@ -152,7 +135,7 @@ fn shifts(rows: &[Row], n: usize) -> Vec<(f64, usize)> {
             if p == 0 || d.len() < 3 {
                 (0., d.len())
             } else {
-                (median(&mut d), d.len())
+                (mzlab_core::signal::median_or_in(&mut d, f64::NAN), d.len())
             }
         })
         .collect()

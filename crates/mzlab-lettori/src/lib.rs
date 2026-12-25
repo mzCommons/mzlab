@@ -6,7 +6,12 @@ use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
 
 #[cfg(any(feature = "andi", feature = "tutte"))]
 pub mod andi;
-#[cfg(any(feature = "bruker", feature = "uimf", feature = "tutte"))]
+#[cfg(any(
+    feature = "bruker",
+    feature = "brukerbaf",
+    feature = "uimf",
+    feature = "tutte"
+))]
 pub mod bruker;
 #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
 pub mod brukerbaf;

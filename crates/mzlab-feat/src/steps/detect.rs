@@ -1,21 +1,13 @@
 //! `features.estimate`, `features.detect` and `features.ms2_link`: the parameters of `trace::Params`, `params::estimate` and `ms2::Ms2Params`.
 
+use super::table::feat_runs_in;
 use mzlab_core::step::{
-    Algorithm, Applicability, DataType, Facets, Param, Port, Reference, RunsIn, Status, Step,
+    Algorithm, Applicability, DataType, Facets, Param, Port, Reference, Status, Step,
 };
 
 use mzlab_core::json::Value;
 
 use super::detect_presets::{grid_touch_param, presets};
-use super::{FEAT_CEILING, FEAT_WASM};
-
-fn feat_runs_in() -> RunsIn {
-    RunsIn {
-        wasm: Some(FEAT_WASM),
-        wasm_ceiling_bytes: Some(FEAT_CEILING),
-        native: true,
-    }
-}
 
 fn ms1() -> Facets {
     Facets {

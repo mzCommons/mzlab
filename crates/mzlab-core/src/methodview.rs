@@ -82,27 +82,80 @@ fn write_named(o: &mut Out, s: Option<(String, String)>) {
     }
 }
 
+/// A point of the pump program: minutes, the percentage of each channel, mL/min.
+struct Point {
+    t: f64,
+    a: Option<f64>,
+    b: Option<f64>,
+    c: Option<f64>,
+    d: Option<f64>,
+    flow: Option<f64>,
+}
+
+impl Point {
+    fn of(p: &Value) -> Option<Self> {
+        let n = |k: &str| p.get(k).and_then(Value::f64).filter(|v| v.is_finite());
+        let (b, c, d) = (n("B_pct"), n("C_pct"), n("D_pct"));
+        let left = b.map(|b| 100.0 - b - c.unwrap_or(0.0) - d.unwrap_or(0.0));
+        Some(Point {
+            t: n("t_min")?,
+            a: n("A_pct").or(left),
+            b,
+            c,
+            d,
+            flow: n("flow_mL_min"),
+        })
+    }
+    /// Does the program mix more than two solvents here?
+    fn more(&self) -> bool {
+        self.c.is_some() || self.d.is_some()
+    }
+}
+
+/// `,"A_pct":…,"C_pct":…,"D_pct":…` of a point (or `,"c":…,"d":…` of its text), the ones it has: only in a program of more than two solvents.
+fn write_more(o: &mut Out, p: &Point) {
+    for (k, v) in [("A_pct", p.a), ("C_pct", p.c), ("D_pct", p.d)] {
+        if let Some(v) = v {
+            o.raw(",\"").raw(k).raw("\":").num(v);
+        }
+    }
+}
+
+fn write_more_shown(o: &mut Out, p: &Point) {
+    for (k, v) in [("c", p.c), ("d", p.d)] {
+        if let Some(v) = v {
+            o.raw(",\"").raw(k).raw("\":").str(&shown(v));
+        }
+    }
+}
+
 /// The last %B held to the end of the run: drawn, never added to the points; `null` when the program already ends at the run time.
-fn write_hold(o: &mut Out, last: Option<&(f64, Option<f64>, Option<f64>)>, run: Option<f64>) {
-    match (last, run) {
-        (Some((t, Some(b), f)), Some(r)) if r > *t => {
+fn write_hold(o: &mut Out, last: Option<&Point>, run: Option<f64>, more: bool) {
+    match (last, last.and_then(|p| p.b), run) {
+        (Some(p), Some(b), Some(r)) if r > p.t => {
             o.raw("{\"from_min\":")
-                .num(*t)
+                .num(p.t)
                 .raw(",\"to_min\":")
                 .num(r)
                 .raw(",\"B_pct\":")
-                .num(*b)
-                .raw(",\"flow_mL_min\":");
-            num_or_null(o, *f);
+                .num(b);
+            if more {
+                write_more(o, p);
+            }
+            o.raw(",\"flow_mL_min\":");
+            num_or_null(o, p.flow);
             o.raw(",\"shown\":{\"from\":")
-                .str(&shown(*t))
+                .str(&shown(p.t))
                 .raw(",\"to\":")
                 .str(&shown(r))
                 .raw(",\"a\":")
-                .str(&shown(100.0 - *b))
+                .str(&shown(p.a.unwrap_or(100.0 - b)))
                 .raw(",\"b\":")
-                .str(&shown(*b));
-            if let Some(f) = f.filter(|x| x.is_finite()) {
+                .str(&shown(b));
+            if more {
+                write_more_shown(o, p);
+            }
+            if let Some(f) = p.flow.filter(|x| x.is_finite()) {
                 o.raw(",\"flow\":").str(&shown(f));
             }
             o.raw("}}");
@@ -119,19 +172,9 @@ pub fn write_lc(o: &mut Out, doc: Option<&Value>) {
         o.raw("null");
         return;
     };
-    let pts: Vec<(f64, Option<f64>, Option<f64>)> = lc
-        .get("gradient")
-        .map(Value::arr)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|p| {
-            Some((
-                p.get("t_min")?.f64()?,
-                p.get("B_pct").and_then(Value::f64),
-                p.get("flow_mL_min").and_then(Value::f64),
-            ))
-        })
-        .collect();
+    let rows = lc.get("gradient").map(Value::arr).unwrap_or_default();
+    let pts: Vec<Point> = rows.iter().filter_map(Point::of).collect();
+    let more = pts.iter().any(Point::more);
     let run = lc.get("duration_min").and_then(Value::f64);
     let oven = lc.get("oven_C").and_then(Value::f64);
     let flow = lc.get("flow_mL_min").and_then(Value::f64);
@@ -140,23 +183,29 @@ pub fn write_lc(o: &mut Out, doc: Option<&Value>) {
     o.raw(",\"run_time_shown\":");
     shown_or_null(o, run);
     o.raw(",\"gradient\":[");
-    for (i, (t, b, f)) in pts.iter().enumerate() {
+    for (i, p) in pts.iter().enumerate() {
         o.raw(if i > 0 { ",{\"t_min\":" } else { "{\"t_min\":" })
-            .num(*t);
+            .num(p.t);
         o.raw(",\"B_pct\":");
-        num_or_null(o, *b);
+        num_or_null(o, p.b);
+        if more {
+            write_more(o, p);
+        }
         o.raw(",\"flow_mL_min\":");
-        num_or_null(o, *f);
-        o.raw(",\"shown\":{\"t\":").str(&shown(*t)).raw(",\"a\":");
-        shown_or_null(o, b.map(|b| 100.0 - b));
+        num_or_null(o, p.flow);
+        o.raw(",\"shown\":{\"t\":").str(&shown(p.t)).raw(",\"a\":");
+        shown_or_null(o, p.a);
         o.raw(",\"b\":");
-        shown_or_null(o, *b);
+        shown_or_null(o, p.b);
+        if more {
+            write_more_shown(o, p);
+        }
         o.raw(",\"flow\":");
-        shown_or_null(o, *f);
+        shown_or_null(o, p.flow);
         o.raw("}}");
     }
     o.raw("],\"hold\":");
-    write_hold(o, pts.last(), run);
+    write_hold(o, pts.last(), run, more);
     o.raw(",\"flow_mL_min\":");
     num_or_null(o, flow);
     o.raw(",\"flow_shown\":");
@@ -165,12 +214,13 @@ pub fn write_lc(o: &mut Out, doc: Option<&Value>) {
     num_or_null(o, oven);
     o.raw(",\"oven_shown\":");
     shown_or_null(o, oven);
-    write_eluents_and_sources(o, lc);
+    let a_read = rows.iter().any(|p| p.get("A_pct").is_some());
+    write_eluents_and_sources(o, lc, more, a_read);
 }
 
-/// `"eluents":[…],"sources":{…}` of the LC view: the eluents exist only when the file names them (Thermo script); nothing is ever filled in.
-fn write_eluents_and_sources(o: &mut Out, lc: &Value) {
-    // the eluents exist only when the file names them (Thermo script); nothing is ever filled in
+/// `"eluents":[…],"sources":{…}` of the LC view: the eluents exist only when the file names them (Thermo script, Agilent pump); nothing is ever filled in.
+fn write_eluents_and_sources(o: &mut Out, lc: &Value, more: bool, a_read: bool) {
+    // the eluents exist only when the file names them (Thermo script, Agilent pump); nothing is ever filled in
     o.raw(",\"eluents\":[");
     for (i, s) in lc
         .get("solvents")
@@ -197,7 +247,11 @@ fn write_eluents_and_sources(o: &mut Out, lc: &Value) {
     o.raw(",\"oven\":");
     write_named(o, named(Some(lc), "oven"));
     o.raw(",\"a_pct\":");
-    src(o, "inferred", "100 - %B (a two-eluent program)");
+    match named(Some(lc), "gradient").filter(|_| a_read) {
+        Some((k, at)) => src(o, &k, &at),
+        None if more => src(o, "inferred", "100 - %B - %C - %D"),
+        None => src(o, "inferred", "100 - %B (a two-eluent program)"),
+    }
     o.raw(",\"hold\":");
     src(
         o,
@@ -292,7 +346,7 @@ pub fn write_dad(o: &mut Out, doc: Option<&Value>) {
         .map(Value::arr)
         .unwrap_or_default()
         .iter()
-        .find(|d| d.get("type").and_then(Value::str) == Some("PDA"));
+        .find(|d| matches!(d.get("type").and_then(Value::str), Some("PDA" | "DAD")));
     if let Some(d) = det {
         rows_of_detector(d, &mut rows, head.iter().any(|h| h.0 == "wl_min"));
     }
