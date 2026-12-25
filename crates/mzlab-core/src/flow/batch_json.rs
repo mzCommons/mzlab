@@ -28,7 +28,7 @@ fn sep(o: &mut Out, k: usize) {
     o.raw(if k > 0 { "," } else { "" });
 }
 
-fn table_done(w: &Walk) -> bool {
+pub(super) fn table_done(w: &Walk) -> bool {
     matches!(w.state, "complete" | "partial")
 }
 
@@ -60,7 +60,7 @@ impl Batch {
     }
 
     /// The path under the output folder of what the last instance of one of `steps` writes: `<group>/run/<instance>.<ext>`.
-    fn path_of(&self, k: usize, steps: &[&str], ext: &str) -> Option<String> {
+    pub(super) fn path_of(&self, k: usize, steps: &[&str], ext: &str) -> Option<String> {
         let g = &self.auto.groups[k];
         let mut back = g.plan.steps.iter().rev();
         let inst = back.find(|s| steps.contains(&s.step.as_str()))?;
@@ -82,7 +82,9 @@ impl Batch {
             sep(&mut o, k);
             self.group_json(&mut o, k, room, exists);
         }
-        o.raw("],\"left_out\":[");
+        o.raw("]");
+        self.pairs_json(&mut o, exists);
+        o.raw(",\"left_out\":[");
         for (k, s) in self.auto.skipped.iter().enumerate() {
             sep(&mut o, k);
             o.raw("{\"file\":").str(&s.file);
@@ -273,6 +275,7 @@ impl Batch {
                 t += &format!("  {what} {} {}\n", p.instance, p.error_key);
             }
         }
+        t += &self.pairs_text();
         for s in &self.auto.skipped {
             t += &format!("left out  {}  {} {}\n", s.file, s.reason, s.detail);
         }

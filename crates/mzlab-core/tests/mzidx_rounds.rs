@@ -71,15 +71,18 @@ fn rounds_ordered_elsewhere_give_the_same_index() {
         .unwrap()
         .table;
     let budget = 1 << 20;
-    // the survey scans as 32-bit and as 64-bit sections
-    for hr1 in [false, true] {
+    // the survey scans as 32-bit and as 64-bit sections; of both polarities, whose sections read the peaks of one table
+    for (hr1, both) in [(false, false), (true, false), (false, true), (true, true)] {
         table.hr1 = hr1;
+        let turn = |(i, p): (usize, &mut i8)| *p = if both && i % 4 < 2 { -1 } else { 1 };
+        table.polarity.iter_mut().enumerate().for_each(turn);
         let build = |sp: &mut dyn Spill| {
             let mut out = Cursor::new(Vec::new());
             mzidx::build_mzml_spill(&table, Cursor::new(&mz), &mut out, budget, Some(sp)).unwrap();
             out.into_inner()
         };
         let want = build(&mut Cursor::new(Vec::new()));
+        assert_eq!(want[8], if both { 6 } else { 5 }, "the version");
         for (window, refuse, lose, cut) in [
             (0, &[][..], &[][..], &[][..]),
             (1, &[], &[], &[]),

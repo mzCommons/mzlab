@@ -24,11 +24,6 @@ DEFAULT_SLOTS = 36  # active tasks; MZLAB_CLAIM_SLOTS overrides
 CODEX_RESERVED = 10  # of those, slots only Codex may take, so open PRs can always be refreshed
 
 
-def coordinator():
-    """The coordinator owner name. Default Claude; MZLAB_COORDINATOR overrides it."""
-    return os.environ.get("MZLAB_COORDINATOR", "Claude")
-
-
 def git(*args, data=None):
     # Bytes in: text mode would turn each newline into CRLF on Windows and break mktree.
     out = subprocess.check_output(["git", *args], cwd=ROOT, input=None if data is None else data.encode())

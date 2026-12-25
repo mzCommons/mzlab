@@ -69,9 +69,10 @@ Numbers stay numbers in the sheet; a cell the run has nothing for stays empty, n
   stays the number of the run: the workbook rounds for the eye (six decimals on an m/z, three on a time) and
   rounds nothing else.
 - The CLI finds the table of the products by the instance of the step `tp.link` in the record of the run
-  (`lnk.mzfeat` for the template of `flow recipe`); the page and the app are given the `tptab/1` they already
-  hold (`products.json` in the body of the route `flow/methods`, the fourth argument of the two `.wasm`
-  exports).
+  (`lnk.mzfeat` for the template of `flow recipe`). The page finds the same table in the folder of the run or
+  in the saved result and sends it only for the workbook: the app reads its products itself (`table.mzfeat` in
+  the body of the route `flow/methods`), the worker of the site asks the module `table` for the `tptab/1` and
+  gives it to `flowtab` (the fourth argument of the two `.wasm` exports).
 - The workbook is the same bytes wherever it is written: the sheets are built once in Rust and the parts are
   stored by `zip::zip_stored` with a fixed date.
 - Tests: `crates/mzlab-feat/src/methods/sheets_tests.rs` (where each value comes from, the join with the

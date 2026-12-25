@@ -6,7 +6,6 @@ caches of main; a restore whose path list differs from the save's never hits.
 import re
 from pathlib import Path
 
-import pytest
 import yaml
 
 WORKFLOWS = sorted((Path(__file__).resolve().parent.parent / ".github" / "workflows").glob("*.yml"))

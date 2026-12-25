@@ -22,11 +22,14 @@ pub struct RefOpts {
     pub drop: f64,
     /// The noise area of the window of each row (one per feature, NaN = not measured): the pseudocount of the row, never below `floor`, instead of one number.
     pub row_noise: Option<Vec<f64>>,
+    /// The table has cell states: a value above 0 is a detected peak, never noise. With no blank level, the pseudocount is the smallest detected value of the
+    /// reference and treated files (not below `floor`), and a row detected in the reference is never absent from it.
+    pub detected: bool,
 }
 
 impl Default for RefOpts {
     fn default() -> Self {
-        RefOpts { factor: 3.0, ref_stat: "max".into(), min_detect: 1, pseudo: None, floor: FLOOR, rho_min: 0.5, drop: 0.5, row_noise: None }
+        RefOpts { factor: 3.0, ref_stat: "max".into(), min_detect: 1, pseudo: None, floor: FLOOR, rho_min: 0.5, drop: 0.5, row_noise: None, detected: false }
     }
 }
 
@@ -49,6 +52,8 @@ struct Ctx<'a> {
     pseudo: f64,
     /// The pseudocount of every row when the rule is the noise of the row window.
     row_pc: Option<Vec<f64>>,
+    /// The pseudocount is the smallest detected value (`RefOpts::detected`): absent in the reference means no detected cell there.
+    by_cells: bool,
     bf: BlankOut,
     o: &'a RefOpts,
 }
@@ -149,6 +154,19 @@ pub fn noise_pseudocount(blank: Vec<f64>, reference: Vec<f64>, floor: f64) -> (f
     (floor, "floor")
 }
 
+/// The pseudocount of a table with cell states: 3 x the median of the positive blank values, else the smallest positive value of `cells` (the reference and the
+/// treated files, where a detected peak is never noise), not below `floor`, else the floor; and where it comes from.
+pub fn detected_pseudocount(blank: Vec<f64>, cells: Vec<f64>, floor: f64) -> (f64, &'static str) {
+    let pos: Vec<f64> = blank.into_iter().filter(|&v| v > 0.0).collect();
+    if !pos.is_empty() {
+        return (floor.max(NOISE_FACTOR * median(pos)), "blanks");
+    }
+    match cells.into_iter().filter(|&v| v > 0.0).reduce(f64::min) {
+        Some(m) => (floor.max(m), "detected"),
+        None => (floor, "floor"),
+    }
+}
+
 /// The pseudocount of each row from its noise area, `max(floor, noise)`, and the typical one (the median of the rows that have a measure), which a row
 /// with no measure (NaN) takes; `None` when no row has one.
 pub fn noise_rule(noise: &[f64], floor: f64) -> Option<(f64, Vec<f64>)> {
@@ -161,7 +179,7 @@ pub fn noise_rule(noise: &[f64], floor: f64) -> Option<(f64, Vec<f64>)> {
 }
 
 /// The pseudocount (area units) and where it comes from: given, the noise of the blanks, of the reference, or the floor.
-fn pseudocount(inp: &RefIn, ref_cols: &[usize], o: &RefOpts) -> (f64, &'static str) {
+fn pseudocount(inp: &RefIn, ref_cols: &[usize], tr: &[usize], o: &RefOpts) -> (f64, &'static str) {
     if let Some(p) = o.pseudo {
         return (p, "given");
     }
@@ -170,6 +188,10 @@ fn pseudocount(inp: &RefIn, ref_cols: &[usize], o: &RefOpts) -> (f64, &'static s
         bl = (0..inp.roles.len()).filter(|&i| inp.roles[i] == "blank").collect();
     }
     let values = |cols: &[usize]| inp.matrix.iter().flat_map(|r| cols.iter().map(move |&c| r[c])).collect::<Vec<f64>>();
+    if o.detected {
+        let cells: Vec<usize> = ref_cols.iter().chain(tr).copied().collect();
+        return detected_pseudocount(values(&bl), values(&cells), o.floor);
+    }
     noise_pseudocount(values(&bl), values(ref_cols), o.floor)
 }
 
@@ -179,7 +201,7 @@ fn setup<'a>(inp: &'a RefIn<'a>, o: &'a RefOpts, ref_cols: &[usize]) -> R<(Ctx<'
     if tr.is_empty() {
         return user("err.stat.ref.notreated", "no treated file besides the reference");
     }
-    let (mut pseudo, mut src) = pseudocount(inp, ref_cols, o);
+    let (mut pseudo, mut src) = pseudocount(inp, ref_cols, &tr, o);
     let mut row_pc = None;
     if let (None, Some(noise)) = (o.pseudo, o.row_noise.as_deref()) {
         if noise.len() != inp.matrix.len() {
@@ -205,7 +227,8 @@ fn setup<'a>(inp: &'a RefIn<'a>, o: &'a RefOpts, ref_cols: &[usize]) -> R<(Ctx<'
     ser.dedup();
     let cols_at = ser.iter().map(|&t| (0..n).filter(|&i| samples(i) && inp.times[i] == Some(t)).collect()).collect();
     let lab = inp.groups.map_or(vec![None; n], |g| g.iter().map(|x| x.clone().filter(|s| !s.is_empty())).collect());
-    Ok((Ctx { inp, tr, ser, cols_at, lab, pseudo, row_pc, bf, o }, src))
+    let by_cells = src == "detected";
+    Ok((Ctx { inp, tr, ser, cols_at, lab, pseudo, row_pc, by_cells, bf, o }, src))
 }
 
 impl Ctx<'_> {
@@ -233,7 +256,7 @@ impl Ctx<'_> {
         let rg = top_i.map(|i| finite(&self.replicates(i))).unwrap_or_default();
         let m = mean(&rg);
         let pc = self.row_pc.as_ref().map_or(self.pseudo, |v| v[f]);
-        let absent = q.blank <= pc;
+        let absent = if self.by_cells { q.blank <= 0.0 } else { q.blank <= pc };
         let kept = self.bf.kept.binary_search(&f).is_ok();
         let reason = if !q.blank.is_finite() { "missing_reference" } else if top_i.is_none() { "missing_treated" } else if kept {
             if absent { "absent_in_reference" } else { "above_threshold" }

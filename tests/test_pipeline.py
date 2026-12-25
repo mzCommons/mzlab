@@ -1,4 +1,3 @@
-import numpy as np
 import pytest
 
 from mzlab.chem import elements as E
@@ -74,7 +73,6 @@ def test_explore_session(demo):
 
 def test_upload_and_open(tmp_path, demo):
     import io
-    import shutil
 
     from mzlab.app import App
     app = App(tmp_path / "w")

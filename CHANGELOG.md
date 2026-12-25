@@ -6,10 +6,14 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Added
+- SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
+- **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.
+- **Both polarities in Flow**: when a series has accurate-mass files in positive and in negative, the two tables are paired by neutral mass and retention time. A signal says that the other polarity shows it too, and the pairs are a CSV in Export (`flow batch` writes them in `pairs/`).
+
 ## [1.3.0] - 2026-12-25
 
 ### Added
-- SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
 - The record of a Flow run (`prov.json`, `report.json`) says for each parameter who gave its value: you (`--set` or a change in the page), the automatic plan, the preset or the default of the step. The plan file keeps the names of your values (`user`). The methods workbook writes «changed by you» only for your values.
 - **When a transformation product peaks, in half-lives of the parent**: the table of the products, the report and the kinetics of Flow show the time of the maximum divided by the half-life of the parent, with median and range over the series. A product still rising at the last time is shown as a minimum (≥). New command `table products`.
 - **Agilent ChemStation `.D`**: the UV spectra of the diode array (`dad1.uv`) and the traces of the detectors (`.ch`: DAD, FID) now open with the MS data, on the site, in the app and in the CLI, and go into the mzML. A cut detector file leaves the scans as they are, with a notice.

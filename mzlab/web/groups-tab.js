@@ -11,14 +11,26 @@ window.GROUPSTAB = (() => {
   /** A row's HTML with its name, grip and «Move to group» button. @param {{ f: any }} x @param {string} h @param {boolean} shut */
   const deco = (x, h, shut) => h.replace("<tr ", () => `<tr data-nm="${EH(x.f.name)}"${shut ? " hidden" : ""} `).replace("<td>", () => `<td><span class="tg-grip" draggable="true" title="${EH(t("groups.tab.grip"))}" aria-hidden="true">⠿</span>`)
     .replace("<button data-rm=", () => `<button type="button" class="sec sm" data-mv="${EH(x.f.name)}" aria-label="${EH(t("groups.move.menu") + " " + x.f.name)}" title="${EH(t("groups.move.menu"))}">⇄</button> <button data-rm=`);
+  let held = false, back = "";      // a repaint that waits for the open rename; the control of the table that had the focus before a repaint
+  const FOCUS = /** @type {[string, string][]} */ ([["gn", ".tg-name"], ["fold", ".tg-fold"], ["mv", "[data-mv]"]]);
+  /** A selector that finds the focused control again once the table is drawn anew. */
+  const focused = () => {
+    const a = /** @type {HTMLElement | null} */ (document.activeElement); if (!a || !a.closest("#flist")) return "";
+    if (a.id) return "#" + CSS.escape(a.id);
+    const k = FOCUS.find(([d]) => a.dataset[d] != null); return k ? `${k[1]}[data-${k[0]}="${CSS.escape(/** @type {string} */ (a.dataset[k[0]]))}"]` : "";
+  };
   const api = {
-    /** Before renderFiles builds its rows: true = a drag holds the table (the repaint waits); dropped files take their label, a running «Group by» key reaches the new rows. */
+    /** Before renderFiles builds its rows: true = a drag or an open rename holds the table (the repaint waits); dropped files take their label, a running «Group by» key reaches the new rows. */
     pre() {
       if (window.GDND && GDND.busy()) { GDND.defer(); return true; }
+      if (document.querySelector("#flist .tg-edit")) { held = true; return true; }      // a repaint would throw away the name being typed
+      back = focused();
       window.GROUPS?.arrive();
       if (E.ugBy && E.ugBy.by !== "custom" && E.ugBy.by !== "flat") window.GROUPS?.follow();
       return false;
     },
+    /** The rename is closed: the repaint that waited for it runs. */
+    free() { if (held) { held = false; renderFiles(); } },
     /** The rows of the table body: `ents` = [{ f, i, h }] in table order (`h` = the row's HTML): every row of a table of two or more gets its grip and «Move» button, the headers come with the first label. @param {{ f: any, i: number, h: string }[]} ents @param {number} ncol */
     rows(ents, ncol) {
       const lab = (/** @type {{ f: any, h: string }} */ x) => x.h.replace('data-k="use"', () => `data-k="use" aria-label="${EH(x.f.name)}"`);
@@ -45,6 +57,8 @@ window.GROUPSTAB = (() => {
       }
       // files dragged in from the desktop onto a header (and the grips) need groups-dnd.js: it is there as soon as the table has headers
       if (el.querySelector(".tg-head")) loadScript("groups-dnd.js");
+      if (back && document.activeElement === document.body) /** @type {HTMLElement | null} */ (el.querySelector(back))?.focus();
+      back = "";
       if (el.dataset.tg) return; el.dataset.tg = "1";
       el.addEventListener("click", e => {
         const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest("[data-fold],[data-mv]"));

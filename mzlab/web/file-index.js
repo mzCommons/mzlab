@@ -56,6 +56,7 @@ const FILEIDX = (() => {
     if (e.kind === "int") return JSON.stringify(Array.isArray(v) ? ints(v) : { ...v, i: ints(v.i) });
     if (e.kind === "cmd" && e.cmd === "xic.traces") return JSON.stringify([v[0], v[1], ints(v[2] || [])]);
     if (e.kind === "cmd" && e.cmd === "series.visibility") return JSON.stringify([split({ hid: v[0] }, at, name).hid, v[1]]);
+    if (e.kind === "cmd" && e.cmd === "spec.display") return JSON.stringify(v.map((/** @type {any[]} */ [f, o]) => f === "ticbg" && o?.blank ? [f, { ...o, blank: at(+o.blank) < 0 ? "" : String(at(+o.blank)) }] : [f, o]));
     if (e.kind !== "fields") return st;
     for (const f of ["bk", "bg", "ref"]) if (v[f] != null && v[f] !== "" && !isNaN(+v[f])) { const i = at(+v[f]); v[f] = i < 0 ? "" : typeof v[f] === "string" ? String(i) : i; }
     return JSON.stringify(v);
@@ -77,7 +78,7 @@ const FILEIDX = (() => {
       if (p.ks) p.ks = p.ks.map(at).filter((/** @type {number} */ k) => k >= 0);
       if (!wait && p.intExclusions) p.intExclusions = savedExclusions(p.intExclusions);
       for (const t of p.traces || []) if (t.k != null && at(t.k) >= 0) t.k = at(t.k);
-      remap(p, "k", 0); remap(p, "ref", 0); remap(p, "bk", ""); if (p.bg !== "w" && p.bg !== "x") remap(p, "bg", "");
+      remap(p, "k", 0); remap(p, "ref", 0); remap(p, "bk", ""); if (p.bg !== "w" && p.bg !== "x") remap(p, "bg", ""); if (p.ticbg) remap(p.ticbg, "blank", "");
     }
     remap(E, "cur", 0); if (S.ref.k !== "auto") remap(S.ref, "k", 0);
     for (const t in E.curBy || {}) if (at(E.curBy[t]) >= 0) E.curBy[t] = at(E.curBy[t]);

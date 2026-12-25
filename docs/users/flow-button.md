@@ -14,6 +14,7 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
    To use a library of your own for this run only, select an MSP or MGF file. A plan can omit the match step for incompatible data.
    With accurate-mass files you can also check **Possible formulas**, **Known contaminants** and **Chlorine and bromine**, or **Select all**. The number is the largest distance in ppm from the measured mass. Contaminants and isotope patterns have a tab of their own in the results. After the run, the page of a compound lists the best five, each with its mass error and its share of the score. Several formulas often fit one mass, so a formula from this list never becomes the name of the signal.
    **Suspect lists** takes your own lists of compounds, as CSV or `.mzsus`. Flow looks for them by mass. After the run the tab **Suspects** has the signals that fit, and the page of a compound lists its suspects.
+   **Regulatory lists** looks up each compound that a library names. The tab **On lists** has the ones found. **Choose…** selects the lists.
    To look for transformation products (TP), write a molecule in **Molecule to study**: a name from the list or a formula. The page says how it read the molecule and from which m/z the search starts.
    Choose the ion if the automatic one is not right. If the roles and times of the files are right, check the box to add the kinetics.
 5. In **Export**, select Save plan for a group to keep its plan. Keep its inputs separately.
@@ -21,6 +22,7 @@ The page shows the run as five steps: Files, Find signals, Align, Identify and E
    After a partial run the page says **Partial results** and names each omitted file with the reason. Select **Retry with the same settings** to run it again.
    You can work in Data during the run. A message tells you when Flow has finished and opens the results.
 7. The same five steps now show the results: files done, signals found, signals in every file, signals with a name and files to save. The table is below.
+   With accurate-mass files in both polarities, the tab **Both polarities** has the compounds that both show, and **Export** has their pairs.
    Open **Export** to save the batch report and the outputs before you select New run. Each file has a line that says what it is for. The numbers in the first column of the CSV are the signal numbers of the page; with a molecule, its column `tp_status` says what each row is. The mzTab-M file has the areas and not the names. The files that each step wrote are under **Files of the single steps**. New run clears the results from the page and keeps your settings, libraries and molecule while the files are the same. Reset goes back to the automatic values.
    The signals found in two or more files come first, the strongest on top.
    **Trend** is a small curve of the areas over the time of the samples, in the unit of their names, from zero to the largest area of the row. A file without the signal is at zero. Samples without a time have a bar for each file. **Level** is there only when a row has a level.

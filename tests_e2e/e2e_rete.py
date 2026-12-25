@@ -77,7 +77,6 @@ try:
         step("the kinship is a shape (square, filled, half, dashed, empty) and a word in the label", shapes)
 
         def widths():
-            by = {(a["from"], a["to"]): a for a in FX["arcs"]}
             ws = pg.evaluate("() => [...document.querySelectorAll('#rv-host path.arc')].map(p => [parseFloat(p.getAttribute('stroke-width')), p.hasAttribute('stroke-dasharray')])")
             for a, (w, dashed) in zip(FX["arcs"], ws):
                 n = (a["ms2"]["n_equal"] + a["ms2"]["n_shifted"]) if a["ms2"] else 0

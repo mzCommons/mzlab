@@ -1,7 +1,6 @@
 """The app style sheet is split by area (`app-<area>.css`, then `app.css` last) so that two changes in different areas touch different files.
 The cascade is the link order in index.html: parts stay whole rules, are linked once and none grows past the cap (start a new part instead)."""
 import re
-from pathlib import Path
 
 from css_all import WEB, app_css_names
 

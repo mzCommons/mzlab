@@ -58,7 +58,7 @@ try:
             assert view(pg)["x"] == v0["x"]
         step("zoom out and pan stay within the data; 0 and Backspace come back to the whole view", zoom)
         def sight():
-            pg.keyboard.press("f"); pg.wait_for_timeout(900); ready(pg); v = view(pg)
+            pg.keyboard.press("f"); pg.wait_for_timeout(900); ready(pg); view(pg)
             box = pg.evaluate(f"(()=>{{const c={M}.cv.getBoundingClientRect();return [c.left,c.top,c.width,c.height]}})()")
             pg.mouse.move(box[0] + box[2] * .5, box[1] + box[3] * .5); pg.mouse.move(box[0] + box[2] * .52, box[1] + box[3] * .5)
             pg.wait_for_function(f"!!({M}._mz.spec && {M}._mz.xic)", timeout=15000); ready(pg)

@@ -11,6 +11,11 @@ use crate::mzmlwrite::{Header, MzmlWriter};
 /// 200 MS1 scans every 0.02 min from 1.0 min: an ion of 200 cps at m/z 150.3 in every scan (the background), three ions (600 cps) at 250.3 in the five
 /// scans from about 2.7 min, and a single ion at 320.0 in one scan of that burst.
 fn mzidx() -> Vec<u8> {
+    mzidx_times(1.0)
+}
+
+/// The same run with every intensity multiplied by `k`.
+fn mzidx_times(k: f32) -> Vec<u8> {
     let mut w = MzmlWriter::new(
         Vec::new(),
         &Header {
@@ -30,9 +35,9 @@ fn mzidx() -> Vec<u8> {
             polarity: 1,
             mz: vec![150.3, 250.3, 320.0],
             intensity: vec![
-                200.0,
-                if burst { 600.0 } else { 0.0 },
-                if i == 87 { 200.0 } else { 0.0 },
+                200.0 * k,
+                if burst { 600.0 * k } else { 0.0 },
+                if i == 87 { 200.0 * k } else { 0.0 },
             ],
             ..Default::default()
         };
@@ -48,7 +53,10 @@ fn mzidx() -> Vec<u8> {
 }
 
 fn route(query: &str) -> Result<Value> {
-    let idx = mzidx();
+    route_of(mzidx(), query)
+}
+
+fn route_of(idx: Vec<u8>, query: &str) -> Result<Value> {
     let n = idx.len() as u64;
     let mut r = Routes::new(Index::open(idx, n).unwrap());
     let t = crate::rawinfo::handle(&mut r, "/api/rawscan", &Query::parse(query))?.unwrap();
@@ -199,4 +207,35 @@ fn a_channel_selects_scans_and_bad_asks_are_refused_with_their_key() {
     ] {
         assert_eq!(route(bad).unwrap_err().key, "err.raw.scan.param", "{bad}");
     }
+}
+
+/// The same run in small units (2^-20 of the counts) has the values of the counts times the unit, not zeros.
+#[test]
+fn a_run_with_small_intensities_keeps_its_values() {
+    let unit = 0.5f64.powi(20);
+    let ask = "rt=2.7,2.8";
+    let counts = route(ask).unwrap();
+    let small = route_of(mzidx_times(unit as f32), ask).unwrap();
+    let near = |a: &Value, b: &Value, k: &str| {
+        let (a, b) = (
+            a.get(k).unwrap().f64().unwrap(),
+            b.get(k).unwrap().f64().unwrap(),
+        );
+        assert!(
+            (a * unit - b).abs() <= 1e-3 * a.abs() * unit,
+            "{k}: {a} {b}"
+        );
+    };
+    for centre in [150.0, 250.0] {
+        let (a, b) = (row(&counts, centre), row(&small, centre));
+        near(&a, &b, "mean");
+        near(&a, &b, "background");
+        near(&a, &b, "net");
+    }
+    let (a, b) = (
+        counts.get("summary").unwrap(),
+        small.get("summary").unwrap(),
+    );
+    near(a, b, "tic_mean");
+    near(a, b, "tic_side");
 }

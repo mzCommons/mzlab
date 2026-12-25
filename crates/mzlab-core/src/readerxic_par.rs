@@ -29,6 +29,8 @@ pub struct State {
     pub total: Option<usize>,
     pub error: Option<Error>,
     pub done: bool,
+    /// A reader left out something of the sample (`Reader::losses`): the file is cut or damaged.
+    pub lost: bool,
 }
 
 /// One question being answered.
@@ -95,6 +97,9 @@ impl Job {
                 s.trace.push(p);
             }
         }
+        // asked once its scans are decoded: a damaged packet is counted there
+        let lost = l.losses(c).map_or(true, |x| x.partial());
+        self.state.lock().unwrap_or_else(|p| p.into_inner()).lost |= lost;
         Ok(())
     }
 

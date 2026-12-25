@@ -14,7 +14,6 @@ from metrics_ci import REQUIRED
 
 MIN_PRS = 10        # fewer Copilot PRs than this: no verdict
 SMALL_FILES = 5     # the comparison group: chat PRs of at most this many files
-COPILOT_BOT = "copilot-swe-agent[bot]"
 REVIEW_BOT = "copilot-pull-request-reviewer"
 SENSITIVE = (".github/", "tools/", "Cargo.toml", "Cargo.lock", "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock",
              "pyproject.toml", "requirements.txt", "rust-toolchain.toml", "deny.toml")
