@@ -149,3 +149,20 @@ fn fractional_wavelengths_get_distinct_ids() {
     // an integer wavelength keeps its id
     assert_eq!(id(254.0), "DAD 254 nm");
 }
+
+#[test]
+fn the_charge_is_the_one_of_the_ion_the_slot_names() {
+    let slot = |mz: f64, n: u32| [&mz.to_le_bytes()[..], &n.to_le_bytes(), &[0; 20]].concat();
+    let ion = |n: u32, mz: f64, z: u16| {
+        let head = [&n.to_le_bytes()[..], &mz.to_le_bytes(), &[0; 4]].concat();
+        [&head[..], &z.to_le_bytes(), &[0; 58]].concat()
+    };
+    let ex = [vec![0; 32], ion(1, 300.5, 0), ion(2, 410.25, 3)].concat();
+    assert_eq!(candidate_charge(&slot(410.25, 2), 0, &ex), Some(3));
+    // not known, a slot that took no ion, one past the list, another m/z, a list cut short
+    assert_eq!(candidate_charge(&slot(300.5, 1), 0, &ex), None);
+    assert_eq!(candidate_charge(&slot(0.0, 0), 0, &ex), None);
+    assert_eq!(candidate_charge(&slot(410.25, u32::MAX), 0, &ex), None);
+    assert_eq!(candidate_charge(&slot(300.5, 2), 0, &ex), None);
+    assert_eq!(candidate_charge(&slot(410.25, 2), 0, &ex[..120]), None);
+}

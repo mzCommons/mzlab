@@ -1,6 +1,6 @@
 // @ts-strict
 "use strict";
-// Shared panel bar #pbar (study docs/studies/PANEL_TOOLBAR_STUDY.md §3), lazy, always on (settings.js loads it at start).
+// Shared panel bar #pbar, lazy, always on (settings.js loads it at start).
 // One row under the header: a chip with the number, kind and (with several files loaded) file of the selected panel (E.active) and the tools of that panel, drawn by AZIONI.bar (azioni-barra.js) in the groups View, Analyse, Extract, Output.
 // A group shows only when the kind has an action in it, and an action that is not available for the panel is hidden, never greyed (the rule of AZIONI.clean for the menus).
 // The bar holds the only tool buttons; AZIONI.refresh writes the state of the selected panel (kept in `p`) into them.

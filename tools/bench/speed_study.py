@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Speed study harness (docs/studies/SPEED_STUDY.md, synthetic data, not run in CI): N targets x M files through the per-call CLI route against one
+"""Speed study harness (synthetic data, not run in CI): N targets x M files through the per-call CLI route against one
 in-process pass, plus open/index, conversion and Dig; wall, CPU, peak RSS, bytes read and passes per file, outputs compared byte for byte.
     python3 tools/bench/speed_study.py WORK [--files 245] [--targets 275] [--calls 300] [--threads 4] [--hr-files 12] [--no-build] [--keep] [--before BIN]
 Per-call rows are sampled (`--calls`) and extrapolated to N x M. Results: WORK/speed_study.json and a Markdown table on stdout."""
