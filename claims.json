@@ -168,6 +168,7 @@
   },
   "XLSX-CELL-TEXT": {
     "branch": "claude/xlsx-cell-text",
+    "checkout": "b99ca95bcd214ff5898c3c99516bf5bd",
     "created": 1798161599,
     "expires": 1798190399,
     "lease": 28800,
