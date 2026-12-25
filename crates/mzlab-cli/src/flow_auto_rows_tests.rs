@@ -143,3 +143,42 @@ fn an_edit_of_identify_adds_its_step_to_the_accurate_mass_presets_only() {
         assert!(has("full", "lr", &[one]).is_err());
     }
 }
+
+#[test]
+fn the_trend_needs_two_times_and_the_check_of_the_values_needs_nothing() {
+    let ids = |names: &[&str], res: &str| {
+        let r = asked(
+            &series("full", res, 1, names),
+            &["trd.min_fold=2", "pls.width_max=30"],
+        );
+        let g = r.unwrap().groups.remove(0);
+        assert!(g.problems.is_empty(), "{:?}", g.problems);
+        let of = |id: &str| g.plan.steps.iter().any(|s| s.id == id);
+        let said = g
+            .notes
+            .iter()
+            .any(|n| n.starts_with("the trend is left out"));
+        (of("trd"), of("pls"), said)
+    };
+    for res in ["hr", "lr"] {
+        assert_eq!(
+            ids(&["s_t0.mzML", "s_30min.mzML"], res),
+            (true, true, false)
+        );
+        assert_eq!(
+            ids(&["s_5min.mzML", "s_30min.mzML"], res),
+            (true, true, false)
+        );
+        assert_eq!(
+            ids(&["s_30min.mzML", "blank_1.mzML"], res),
+            (false, true, true)
+        );
+    }
+    // no edit, no step
+    let r = asked(&series("full", "hr", 1, FULL), &[]).unwrap();
+    assert!(!r.groups[0]
+        .plan
+        .steps
+        .iter()
+        .any(|s| s.id == "trd" || s.id == "pls"));
+}

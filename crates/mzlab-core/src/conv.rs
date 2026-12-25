@@ -38,8 +38,9 @@ pub const AGILENT_EXT: &[(&str, &str)] = &[
         "sample type, GC method, effective values, quantification method and audit trail",
         NOT_DECODED,
     ),
+    ("UV spectra of a diode array", WITH_DAD),
     (
-        "DAD1 files, module traces (pressure, flow, temperature) and MSActual.bin",
+        "actual values of the modules at each scan (MSActual.bin)",
         IN_METHOD,
     ),
 ];
