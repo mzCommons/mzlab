@@ -1,10 +1,13 @@
 """The packs of the offline copy: tools/site_packs.py writes them, tools/build_site.py seals them, mzlab/web/sw-packs.js fills an empty cache from them (docs/agenti/service-worker.md)."""
 import hashlib
+import io
 import json
+import random
 import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -14,6 +17,7 @@ from test_lettori_parita import ROOT, package, tools  # noqa: E402,F401  (`tools
 
 sys.path.insert(0, str(ROOT / "tools"))
 import build_site  # noqa: E402
+import ci_old_modules  # noqa: E402
 import site_packs  # noqa: E402
 
 NODE = ["node", str(ROOT / "tests" / "sw_packs_node.mjs")]
@@ -93,6 +97,50 @@ def test_a_pack_with_a_prefix_is_the_rest_of_one_zstd_frame():
         at += len(b)
     assert subprocess.run(["zstd", "-dc"], input=z[:6] + blocks + z[6:], capture_output=True, check=True).stdout == prefix + raw
     assert len(z) < 200 < len(site_packs.zstd(raw))
+
+
+@pytest.mark.skipif(shutil.which("zstd") is None, reason="zstd is not installed")
+def test_a_module_has_a_difference_from_each_earlier_copy_that_makes_it_small(tmp_path):
+    out, old = site(tmp_path / "site"), tmp_path / "old"
+    rng = random.Random(1)
+    body = rng.randbytes(60_000)
+    files = {"static/wasm/x.wasm": body + b"new", "static/wasm/y.wasm": rng.randbytes(9000), "static/wasm/same.wasm": b"\0asm same"}
+    for root, change in ((out, {}), (old / "11", {"static/wasm/x.wasm": body}), (old / "12", {"static/wasm/x.wasm": b"older" + body, "static/wasm/y.wasm": rng.randbytes(9000), "static/wasm/gone.wasm": b"g"}), (old / "13", {"static/wasm/x.wasm": body})):
+        for rel, b in {**files, **change}.items():
+            f = root / (rel if root == out else rel.removeprefix("static/"))
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(b)
+    build_site.seal_sw(out, packs=True, old=old)
+    delta = json.loads((out / site_packs.DIR / "delta.json").read_text(encoding="utf-8"))
+    assert list(delta) == ["static/wasm/x.wasm"], "y.wasm has nothing in common with its earlier copy, same.wasm did not change"
+    way = delta["static/wasm/x.wasm"]
+    assert way["size"] == 60_003 and set(way["from"]) == {hashlib.sha256(b).hexdigest() for b in (body, b"older" + body)}
+    for before in (body, b"older" + body):
+        name, sha = way["from"][hashlib.sha256(before).hexdigest()]
+        z = (out / name).read_bytes()
+        assert hashlib.sha256(z).hexdigest() == sha and len(z) < 200
+        stored = z[:6] + (len(before) << 3).to_bytes(3, "little") + before + z[6:]
+        assert subprocess.run(["zstd", "-dc"], input=stored, capture_output=True, check=True).stdout == before + files["static/wasm/x.wasm"]
+    build_site.seal_sw(out, packs=True)
+    assert not (out / site_packs.DIR / "delta.json").exists(), "no earlier modules: the whole packs only"
+
+
+def test_the_modules_of_an_artifact_are_taken_only_with_the_digest_of_github(tmp_path):
+    raw = io.BytesIO()
+    with zipfile.ZipFile(raw, "w") as z:
+        for name in ("wasm/a.wasm", "../out.wasm", "readme.txt"):
+            z.writestr(name, name)
+    body = raw.getvalue()
+    assert ci_old_modules.unpack(body, "sha256:" + "0" * 64, tmp_path / "x" / "1") == 0 and not (tmp_path / "x").exists()
+    assert ci_old_modules.unpack(body, "sha256:" + hashlib.sha256(body).hexdigest(), tmp_path / "x" / "1") == 2
+    assert sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file()) == ["x/1/out.wasm", "x/1/wasm/a.wasm"], "nothing outside its folder"
+
+
+def test_the_publication_goes_on_without_the_earlier_modules():
+    flow = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    step = flow.split("ci_old_modules.py old-modules")[0].rsplit("- name:", 1)[1]
+    assert "continue-on-error: true" in step and "--packs --old-modules old-modules" in flow
+    assert f"name: {ci_old_modules.NAME}" in flow, "the artifact the next versions read"
 
 
 def test_the_worker_can_name_every_type_of_a_pack():
