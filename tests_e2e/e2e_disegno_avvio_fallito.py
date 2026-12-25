@@ -13,6 +13,10 @@ STATE = """() => { const f = document.getElementById('kfail'), l = document.getE
   return { fail: vis(f), text: f ? f.innerText.trim() : '', role: f ? f.getAttribute('role') : '', loading: vis(l), note: vis(w) ? w.innerText.trim() : '', frame: getComputedStyle(fr).visibility,
     button: bb ? [Math.round(bb.width), Math.round(bb.height)] : null, inView: bb ? bb.top >= 0 && bb.bottom <= innerHeight && bb.left >= 0 && bb.right <= innerWidth : false, ready: !!(window.TPDraw && TPDraw.ready()) }; }"""
 FAILED = "(() => { const f = document.getElementById('kfail'); return !!f && !f.hidden; })()"
+# what the editor area shows from the first notice on, one entry per change
+SHOWN = """addEventListener('DOMContentLoaded', () => { const f = document.getElementById('kfail'), l = document.getElementById('kload'), seen = window.__shown = [];
+  const look = () => { const s = [f.hidden ? '' : 'notice', l.hidden ? '' : 'loading'].filter(Boolean).join('+'); if ((seen.length || !f.hidden) && s !== seen.at(-1)) seen.push(s); };
+  const o = new MutationObserver(look); for (const e of [f, l]) o.observe(e, { attributes: true, attributeFilter: ['hidden'] }); });"""
 def failed_then_retry(pg, pattern):
     pg.route(pattern, lambda route: route.fulfill(status=404, body="not found"))
     pg.click("#nav [data-v=draw]")
@@ -33,9 +37,11 @@ try:
         step("1 Ketcher's page missing: the failure shows at once with «Try again», which loads the editor", lambda: failed_then_retry(pg, "**/vendor/ketcher/index.html"))
         def hidden_panels():
             pg.click("#sb-toggle"); frames(pg, 3)
+            pg.add_init_script(SHOWN)
             pg.route("**/vendor/ketcher/index.html", lambda route: route.fulfill(status=404, body="not found"))
             pg.reload(); wait_for_js(pg, FAILED, timeout=10000)        # the address is #/draw: the early start of first-paint.js meets the same failure
-            frames(pg, 3); s = pg.evaluate(STATE); assert s["fail"] and s["inView"] and not s["loading"], s
+            frames(pg, 40); s = pg.evaluate(STATE); assert s["fail"] and s["inView"] and not s["loading"], s
+            shown = pg.evaluate("window.__shown"); assert shown == ["notice"], ("one start and one notice, never beside the loading note", shown)
             pg.unroute("**/vendor/ketcher/index.html"); pg.click("#kfail-retry")
             wait_for_js(pg, "!!(window.TPDraw && TPDraw.ready())", timeout=60000); pg.click("#sb-toggle"); frames(pg, 3)
         step("2 panels hidden and a direct #/draw address: the failure is still on screen", hidden_panels)
