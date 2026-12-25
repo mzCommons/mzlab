@@ -38,6 +38,7 @@
   },
   "THERMO-PUMP-VOLTS": {
     "branch": "claude/thermo-pump-ad-17982254876186",
+    "checkout": "13b019beb1db427ea3312fb44a8118ee",
     "created": 1798225935,
     "expires": 1798247535,
     "lease": 21600,
