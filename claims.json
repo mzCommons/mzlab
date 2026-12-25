@@ -147,5 +147,17 @@
       "mzlab/reader/profile.py"
     ],
     "seen": 1798201696
+  },
+  "FORMULA-TAB-SERIES": {
+    "branch": "claude/formula-tab-series",
+    "created": 1798202151,
+    "expires": 1798230951,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-groups.js",
+      "tests_e2e/e2e_flow_formula_rows.py"
+    ],
+    "seen": 1798202151
   }
 }
