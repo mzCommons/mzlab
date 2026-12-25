@@ -24,6 +24,8 @@ from measure_old_pc_app import DRIVER_PORT, Driver  # noqa: E402
 SAMPLE = ROOT / "mzlab/web/esempi/FullScan-10min.mzML"
 WORK = """const c = E.panels.find(p => p.type === 'chrom'); c.note = 'kept';
 c.ints = [{ id: 900, k: 0, key: 'c|0|tic', a: 1, b: 2, ion: 'tic', file: E.files[0].label }]; uiSave(true);"""
+# the file is shown before its index is ready, on provisional panels that no save writes (tic-provvisorio.js)
+SETTLED = "nbEverLoaded && !E.files.some(f => f._pre) && !E.panels.some(p => p._pre)"
 SAVED = "!nbTimer || nbLast === JSON.stringify(NB)"
 GOT = "return (() => { const c = E.panels.find(p => p.type === 'chrom'); return [E.files.length, c?.note, c?.ints?.length]; })()"
 SHOWN = "(() => { const b = document.querySelector('%s'); return !!b && b.getClientRects().length > 0; })()"
@@ -87,10 +89,9 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
             files = env("files")
             a = App(app, driver, files, timeout)
             a.d.js_async(OPEN, [str(SAMPLE)], timeout=60)
-            a.d.wait(OPENED.format(n=1), 60)
+            a.d.wait(f"{OPENED.format(n=1)} && {SETTLED}", 60)
             a.d.js(WORK)
-            time.sleep(1)
-            a.d.wait(SAVED, 20)
+            a.d.wait(f"nbLast.includes('kept') && ({SAVED})", 20)
             a.kill()
             want = [1, "kept", 1]
             for turn in ("after the kill", "after a kill right after the reopen"):
