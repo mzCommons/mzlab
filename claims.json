@@ -96,6 +96,7 @@
   },
   "FLOW-SHEET-PRODUCTS": {
     "branch": "claude/flow-sheet-products",
+    "checkout": "4c9f116ed091410bacad8e9c0bf0125d",
     "created": 1798161080,
     "expires": 1798189880,
     "lease": 28800,
