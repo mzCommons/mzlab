@@ -1,16 +1,1 @@
-{
-  "DETECT-MID-DENSITY": {
-    "branch": "claude/peaks-mid-density",
-    "checkout": "db6295f319c54cebb168c7abbba81566",
-    "created": 1798238602,
-    "expires": 1798245802,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-picchi/src/peaks.rs",
-      "crates/mzlab-picchi/src/peaks_group.rs",
-      "crates/mzlab-picchi/tests/peaks_dense.rs"
-    ],
-    "seen": 1798238602
-  }
-}
+{}
