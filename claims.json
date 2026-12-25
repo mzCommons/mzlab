@@ -11,21 +11,5 @@
       "tests/test_cell_readers_guard.py"
     ],
     "seen": 1798238529
-  },
-  "RUN13-TEST-REDS": {
-    "branch": "claude/first-run-13-reds",
-    "checkout": "23a331d01e034f6b9c5a7bed0f6f53b2",
-    "created": 1798238355,
-    "expires": 1798241955,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_app_web_file.py",
-      "tests/test_store_msix.py",
-      "tests_e2e/e2e_canali.py",
-      "tests_e2e/e2e_uv_spettro.py",
-      "tests_e2e/e2e_wiff_240.py"
-    ],
-    "seen": 1798238355
   }
 }
