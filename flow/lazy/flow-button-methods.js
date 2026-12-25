@@ -9,12 +9,12 @@
   /** the words of the engine for where a value comes from @type {Record<string, string>} */
   const SOURCES = { "changed by you": "you", "set by the plan": "plan", "estimated from the data": "estimated", default: "default", "not the default": "other", "no default": "none" };
 
-  /** The table with the products of a run: the one its first `tp.link` left, in the saved result or in the folder of the run. @param {any} F @param {any} group @param {string} run its folder @returns {Promise<Uint8Array | null | undefined>} */
-  async function products(F, group, run) {
+  /** The table with the products of a run: the one its first `tp.link` left, in the saved result or in the folder of the run. @param {any} F @param {any} group @returns {Promise<Uint8Array | null | undefined>} */
+  async function products(F, group) {
     const linked = JSON.parse(group.record.run_report).steps.find((/** @type {any} */ s) => String(s.step).split("@")[0] === "tp.link");
     if (!linked) return null;
     const name = linked.instance + ".mzfeat";
-    return group.bytes ? (await U.package.members(group.bytes)).files.get("tables/" + name)?.slice() : F.batch.read(run + "/" + name).catch(() => null);
+    return group.bytes ? (await U.package.members(group.bytes)).files.get("tables/" + name)?.slice() : F.batch.read(group.group + "/run/" + name).catch(() => null);
   }
 
   /** The workbook (`sheet`) or its sheets on the methods (`tables`), from the engine: `{ bytes }` or `{ text }`.
@@ -85,7 +85,7 @@
     return box;
   }
 
-  /** The parameters of one group in the Export panel, and its workbook in the list of the files. @param {HTMLElement} host @param {HTMLElement} list of the files to save @param {any} F @param {any} group @param {{ label: string, name: string, run: string }} o `label`: the name of the group when the run has more; `run`: its folder
+  /** The parameters of one group in the Export panel, and its workbook in the list of the files. @param {HTMLElement} host @param {HTMLElement} list of the files to save @param {any} F @param {any} group @param {{ label: string, name: string }} o `label`: the name of the group when the run has more
    * @returns {() => Promise<void>} draws the table: called when the panel opens */
   function mount(host, list, F, group, o) {
     const box = node("section"), said = node("p"), press = node("span"), told = node("span"), title = t("title") + (o.label ? ": " + o.label : ""), has = !!group?.record?.run_report;
@@ -102,7 +102,7 @@
       file.disabled = true;
       await work(told, async steps => {
         await G.TPLAZY.load("flow-button-package.js");
-        save(o.name, (await ask("sheet", steps, group, await products(F, group, o.run))).bytes);
+        save(o.name, (await ask("sheet", steps, group, await products(F, group))).bytes);
       });
       file.disabled = false;
     });
