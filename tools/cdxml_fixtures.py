@@ -8,7 +8,6 @@ expected.json say which. Rewrite with `python3 tools/cdxml_fixtures.py` (prints 
 """
 import itertools, json, re, sys
 from pathlib import Path
-import xml.etree.ElementTree as ET
 from rdkit import Chem, rdBase
 from rdkit.Chem import AllChem
 

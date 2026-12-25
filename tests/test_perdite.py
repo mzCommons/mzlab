@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from mzlab.chem.elements import parse_formula, formula_mz
+from mzlab.chem.elements import formula_mz
 
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

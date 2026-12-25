@@ -20,7 +20,7 @@ impl<R: ReadAt> Routes<R> {
             .scans
             .iter()
             .enumerate()
-            .map(|(index, s)| TreeScan { index, level: s.level, polarity: s.polarity, path: s.path.clone().unwrap_or_default() })
+            .map(|(index, s)| TreeScan { index, level: s.level, polarity: s.polarity, path: s.stages().unwrap_or_default().into_owned() })
             .collect();
         let table = &self.idx.scans;
         msn_tree(&scans, |i| mzml.spettro(&table[i]), q.some("formula"), ppm.unwrap_or(5.0)).map(Some)

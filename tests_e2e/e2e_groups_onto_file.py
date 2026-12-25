@@ -1,7 +1,7 @@
 """Drop a file ONTO another file (middle third of its row, after a short rest) to make a group of the two, or join the target's group: in the loading table (grip) and in the side list (row),
 a drop on the outer thirds still reorders and a quick drop in the middle makes no group, «Group with…» of the row menu does the same from the keyboard, the new group's name opens in rename
 mode (Esc keeps it); every action is one undo step named after it and ten of them undo and redo one by one; a reload keeps the labels; CLS 0, same boxes, axe clean."""
-import sys, os, shutil, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import pathlib
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds, numpy as np

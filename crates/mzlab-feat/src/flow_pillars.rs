@@ -7,9 +7,9 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{self, Value};
 use mzlab_core::jsonb::{int, num, opt, text, write, Obj};
-use mzlab_core::statref::{noise_pseudocount, RefOpts, FLOOR};
+use mzlab_core::statref::{RefOpts, FLOOR};
 
-use crate::flow_compare::{load, number, param, Loaded};
+use crate::flow_compare::{level_pseudocount, load, number, param, Loaded};
 use crate::flow_kinetic_class::{opts_of, Opts};
 use crate::flow_kinetic_class_cells::{cell, columns, conditions, duplicate_names, Cell, Cond};
 use crate::flow_pillars_judge::{self as judge, sign_of, Limits, AGAINST, NO_DATA, SUPPORTS};
@@ -196,7 +196,7 @@ fn kinetic_inputs(
     };
     let pc = match o.pseudo {
         Some(p) => (p, "given"),
-        None => noise_pseudocount(of_role("blank"), of_role("t0"), o.floor),
+        None => level_pseudocount(tp, params, o.floor, &of_role),
     };
     Ok(Kin { l, cond, pc })
 }

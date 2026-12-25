@@ -44,7 +44,7 @@ The mzFinder core is in `mzfinder.md`. Tests: `tests/test_valida_tp.py`, `tests/
   - kinetics via the identity: shape ("flat" accepts unresolvable formation) and generation or undecidable; purity: median error ≤ 0.05.
 - **Determinism**: same SHA-256 of every `.mzfeat` and `.mzfeatf` in two native runs and between native and `.wasm` via Node (needs `wasm-bindgen` of the `Cargo.lock` version; without the tools the criterion stays not measured).
 - **mzmine** (optional): mzmine rows with area ≥ 10× the threshold, matching at ±5 ppm and ±0.1 min; recall ≥ 0.90, precision ≥ 0.80, Spearman of the log areas ≥ 0.9, median of |log2 ratio| ≤ 0.25 after a single scale factor.
-- **TP view gate** (`tools/valida/cancello_tp.py`, `rapporto.scrivi_cancello_tp`; tests `tests/test_cancello_tp.py`):
+- **TP view gate** (`tools/valida/cancello_tp.py`; tests `tests/test_cancello_tp.py`):
   `python3 tools/validate_feat.py --cancello-tp --series CARTELLA --truth VERITA.json [--dataset NOME] [--cancello-tp-json FILE] [--output DIR] [--workdir DIR] [--data AAAA-MM-GG]`
   writes `cancello_tp.json` in `TP_Mine/data/` (`cancello_tp/1`: `crate_version`, `data`, `dataset`, `vista_tp`, `criteri[] {id, valore, soglia, ok}`) and, in `--output`, `cancello_tp_rapporto.{json,md}`; G1 (`cancello.json`) stays as it is.
   - The truth is `verita_tp/1` or the historical keys (`tps[]`, `righe_isomeri[]`, `ereditati[]`); an entry of `tps` counts once (found if one of its RTs, or the m/z alone if it has none, has a row or an identity member).
@@ -62,7 +62,7 @@ The mzFinder core is in `mzfinder.md`. Tests: `tests/test_valida_tp.py`, `tests/
 - **Engine**: `nativo.esegui` (`mzlab-feat-wasm --example native`, recipe chosen on the first index as the site does) for the full scan, `--example native_mrm` for MRM (`lr_nativo.py`); times from the names `-t30`/`_t30` become `_t30min`.
 - **Full-scan reference**: the synthetic full scan is compared with the frozen ions of the Python reference engine (`tests/golden/finder_lr_riferimento.json`: `strong`/`possible` rows that are not the parent, extracted m/z): agreement within tolerances, never numerical parity.
   On the real series there is no public reference: the full-scan criteria stay not measured and only determinism is measured.
-- **MRM** (`lr_criteri.criteri_mrm`): `lr_mrm_rilevate_livelli` = 1 (every transition with at least one detection in the standards is DETECTED at all levels above the lowest), `lr_mrm_area_cresce` ≥ 0.90 (Spearman = 1 over the detected levels),
+- **MRM** (`lr_criteri.py`): `lr_mrm_rilevate_livelli` = 1 (every transition with at least one detection in the standards is DETECTED at all levels above the lowest), `lr_mrm_area_cresce` ≥ 0.90 (Spearman = 1 over the detected levels),
   `lr_mrm_stati_coerenti` = 1 in the `-t*` files (detected or filled = finite area > 0, absent = no area, no targeted cell, every row with a detection). The log-log R² is reported in the details, it is not a criterion.
 - **Full scan** (`criteria_fullscan`): `lr_ioni_python_in_tabella` ≥ 0.95 (every frozen ion has a row at ±0.35 Da and ±0.25 min), `lr_candidati_con_prove` = 1 (candidate = identity with formula; evidence = at least one "in favour" contribution, all with type, sign and source),
   `lr_isomeri_due_righe` = 1 (pairs with valley < 50 %: in the synthetics from the Gaussians, on real data not measured). `lr_determinismo` = 1: two runs, same SHA-256 of the containers.

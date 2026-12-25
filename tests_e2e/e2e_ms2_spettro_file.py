@@ -2,7 +2,7 @@
 when the file of the spectrum lacks its precursor (the pair is switching, or the student picked another precursor) the spectrum falls back to a loaded file
 whose precursors include it, not to a file without a precursor list (a Full Scan sample, answered «route unavailable»), also when that sample is the target. Also after quick file switches.
 Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_ms2_spettro_file.py"""
-import json, random, subprocess, sys, os, tempfile
+import random, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *

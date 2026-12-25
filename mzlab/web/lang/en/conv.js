@@ -90,6 +90,8 @@ I18N.add("en", {
   "conv.dlall": "Download all the mzML files",
   "conv.fmt.mzml": "mzML",
   "conv.fmt.numpress": "mzML + Numpress",
+  "conv.fmt.mzpeak": "mzPeak",
+  "conv.fmt.mzpeak.title": "New HUPO-PSI format, draft 0.9: keep the original file",
   "conv.q.done": "mzML ready ✓",
   "conv.q.run": "preparing the mzML…",
   "conv.q.wait": "mzML queued",

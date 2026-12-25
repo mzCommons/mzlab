@@ -24,6 +24,14 @@ fn csv_and_json_tables_give_the_same_targets() {
     );
 }
 
+/// The CSV of a spreadsheet in Italian or German: `;` between the cells and a decimal comma. The comma of a name stays.
+#[test]
+fn a_semicolon_list_with_a_decimal_comma_reads_like_the_plain_one() {
+    let a = parse(b"id,mz,rt_min,rt_max\n\"2,4-X\",200.5,1.25,2.5\n").unwrap();
+    let b = parse(b"id;mz;rt_min;rt_max\n2,4-X;200,5;1,25;2,5\n").unwrap();
+    assert_eq!(a, b);
+}
+
 #[test]
 fn wrong_rows_are_refused_with_line_and_reason() {
     let cases: [(&str, &str); 6] = [

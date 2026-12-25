@@ -167,8 +167,8 @@ impl<R: Read + Seek> Seek for Asked<R> {
     }
 }
 
-/// Asserts that every byte opentfraw asks of `bytes` to read the head lies in the file's head (before the scan data), a run header, the scan index or the
-/// scan event table, as the reader opened whole locates them.
+/// Asserts that every byte opentfraw asks of `bytes` to read the head lies in the file's head (before the scan data), a run header, the scan index, the
+/// scan event table or the events of the method, as the reader opened whole locates them.
 fn head_reads_inside(name: &str, bytes: &[u8]) {
     let Ok(raw) = opentfraw::RawFileReader::open(std::io::Cursor::new(bytes)) else {
         return;
@@ -199,6 +199,10 @@ fn head_reads_inside(name: &str, bytes: &[u8]) {
             rh.scan_params_addr.max(rh.scan_trailer_addr + 4),
         ),
     ];
+    // scans with no event of their own: the events of the method follow the error log
+    if raw.method_events || raw.scan_events.is_empty() {
+        allowed.push((rh.error_log_addr, rh.scan_index_addr));
+    }
     // a first record under 100 bytes: its first 40 are read to tell a sparse packet from a flat TSQ record
     if let Some(e) = raw.scan_index.first().filter(|e| e.data_size < 100) {
         let at = raw.data_addr + e.offset;

@@ -208,7 +208,7 @@ try:
                 try:
                     with pg.expect_file_chooser(timeout=6000): pg.keyboard.press("Control+o")
                     return
-                except Exception as e:
+                except Exception:
                     if tries == 3: raise
         step("Ctrl+O opens the file chooser", open_files)
         def palette_key():

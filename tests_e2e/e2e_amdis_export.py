@@ -1,10 +1,10 @@
 """«Export for AMDIS…» of the chromatogram menu: a synthetic GC/MS .D (EI) with one integrated peak writes the MSP library of the engine (same text as `spectrum export --format amdis`); a chart without an integrated peak is grey with the reason.
 Needs the site and the .wasm, as e2e_agilent.py."""
 # covers: mzlab/web/amdis-azione.js, mzlab/web/workflow.js, tools/agilent_sintetico.py
-import os, shutil, struct, subprocess, sys, tempfile, threading, urllib.request
+import os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, wait_for_js
+from lib import ROOT
 sys.path.insert(0, str(ROOT / "tools"))
 import agilent_sintetico
 sys.path.insert(0, str(ROOT / "tests_e2e"))

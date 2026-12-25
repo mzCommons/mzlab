@@ -1,5 +1,5 @@
 """Measurement (not a test): latency of scan-by-scan navigation with the arrow keys (local server)."""
-import sys, os, json; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests_e2e"))
+import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests_e2e"))
 from lib import *
 r = Run(port=int(os.environ.get("LAT_PORT", 8821)), wd=os.environ.get("LAT_WD", "/tmp/wd21"))
 try:
@@ -27,7 +27,6 @@ try:
         print("spec panels:", pg.evaluate("E.panels.filter(p=>p.type==='spec').map(p=>[p.link,p.k,p.r0])"), "active:", pg.evaluate("!!E.active&&E.active.cur"))
         def run(label, n, gap):
             pg.evaluate("()=>{LOG.draw=[];LOG.fetch=[];LOG.stale=0;LOG.blank=0;LOG.frames=0}")
-            t0 = pg.evaluate("performance.now()")
             for i in range(n):
                 pg.keyboard.down("ArrowRight"); pg.wait_for_timeout(gap)
             pg.keyboard.up("ArrowRight"); pg.wait_for_timeout(1500)

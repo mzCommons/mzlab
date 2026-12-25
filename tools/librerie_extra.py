@@ -58,7 +58,6 @@ Spectra: {spectra}
 This package was converted and merged by mzLab (https://github.com/mzCommons/mzlab, doi:10.5281/zenodo.24946752) from the source above.
 The original records, authors and accessions stay with the source; each spectrum keeps its accession and licence in its metadata.
 """
-LICENCE_NAMES = {"CC0-1.0": "CC0 1.0", "CC-BY-4.0": "CC BY 4.0", "CC-BY-SA-4.0": "CC BY-SA 4.0"}
 LICENCE_URLS = {"CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/", "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/",
                 "CC-BY-SA-4.0": "https://creativecommons.org/licenses/by-sa/4.0/"}
 

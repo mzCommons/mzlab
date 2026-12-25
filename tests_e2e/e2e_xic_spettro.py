@@ -63,7 +63,7 @@ try:
             assert pg.evaluate(f"{XP}.traces.length") == 2
         step("LR: the same panel is reused; Shift adds a trace", lr_replace)
         def lr_cursor():
-            ap = xic_panel(); assert pg.evaluate(f"{XP}.cur != null")
+            xic_panel(); assert pg.evaluate(f"{XP}.cur != null")
             rt0 = pg.evaluate(f"{XP}.cur")
             pg.evaluate(f"stepScan({SPEC}.link!=null?E.panels.find(q=>q.id=={SPEC}.link):E.panels[0],3)"); ready(pg); frames(pg, 8)
             rt1 = pg.evaluate(f"{XP}.cur"); assert rt1 != rt0, (rt0, rt1)
@@ -89,8 +89,6 @@ try:
             pg.focus("#pbar [data-a=xicb]"); pg.keyboard.press(" "); ready(pg)
             assert pg.evaluate("document.querySelector('.xb-info')") is not None
         step("keyboard only: , and . choose, Enter and Space on the button extract", keys)
-        def esc():
-            pg.evaluate(f"XICBTN.chosen({SPEC})"); pg.evaluate(f"(()=>{{const p={SPEC};}})()")
         def a11y():
             sz = pg.evaluate("(()=>{const b=document.querySelector('#pbar [data-a=xicb]').getBoundingClientRect();return [b.width,b.height]})()")
             assert sz[0] >= 24 and sz[1] >= 24, sz

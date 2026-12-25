@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from mzlab.chem.composition import compose, format_formula, ion_mass, isotope_ratios, parse_elements          # noqa: E402
+from mzlab.chem.composition import compose, format_formula, ion_mass, parse_elements          # noqa: E402
 from mzlab.chem.isoscore import fine_pattern, merge_res                                                       # noqa: E402
 from mzlab.chem.subformulas import subformulas                                                                # noqa: E402
 

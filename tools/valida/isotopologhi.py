@@ -38,15 +38,3 @@ def componenti(formula: str) -> tuple[list, list]:
         mz.append(top["mz"] if top else float("nan"))
         rel.append(top["rel"] if top else 0.0)
     return mz, rel
-
-
-def peaks_from_truth(ioni: list[dict]) -> list[Peak]:
-    """One Picco per (true ion, observed RT); ions without an observed RT or formula cannot be extracted and are left out."""
-    out = []
-    for ion in ioni:
-        if not ion.get("ion"):
-            continue
-        mz, rel = componenti(ion["ion"])
-        for rt in ion.get("rt_obs") or []:
-            out.append(Peak(ion_id=str(ion["id"]), rt_obs=float(rt), mz=mz, rel=rel))
-    return out

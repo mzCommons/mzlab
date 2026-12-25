@@ -90,13 +90,20 @@ def test_parent_is_the_scan_one_level_below_with_the_same_path(tmp_path):
     assert s[6].parent is None                      # another collision energy at the last stage... and no MS4 with 244@cid40 in the file
 
 
-def test_without_filter_path_the_reference_and_the_level_decide(tmp_path):
+def test_without_filter_path_the_precursors_listed_give_it(tmp_path):
     f = "FTMS + p ESI Full ms [50.0000-340.0000]"                               # a converter that drops the path
     s = [_spec(1, 1, 0.1, f), _spec(2, 2, 0.2, f, [_prec(317, "scan=1", 25)]),
          _spec(3, 3, 0.3, f, [_prec(317, None, 25), _prec(261, "scan=2", 30)])]       # the element that points to a level-2 scan is the immediate one
     r = Run(_write(tmp_path / "np.mzML", s)).scans
-    assert r[2].path is None and r[2].precursor == 261 and r[2].parent == 1
-    assert r[1].precursor == 317 and r[1].parent == 0
+    assert r[2].path == ((317, "CID", 25), (261, "CID", 30)) and r[2].precursor == 261 and r[2].parent == 1
+    assert r[1].precursor == 317 and r[1].parent == 0 and r[1].path is None        # an MS2: its precursor is its path
+
+
+def test_a_stage_that_the_file_does_not_list_is_not_guessed(tmp_path):
+    f = "FTMS + p ESI Full ms [50.0000-340.0000]"
+    s = [_spec(1, 3, 0.1, f, [_prec(261, None, 30)]), _spec(2, 4, 0.2, f, [_prec(317, None, 25), _prec(261, None, 30)])]
+    r = Run(_write(tmp_path / "gap.mzML", s)).scans
+    assert [x.path for x in r] == [None, None] and [x.precursor for x in r] == [261, 261]
 
 
 def test_dda_ms2_is_unchanged(tmp_path):
