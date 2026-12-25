@@ -485,5 +485,22 @@
       "mzlab/web/suggerimenti.js"
     ],
     "seen": 1798199214
+  },
+  "FLOW-NEG-SCHEME": {
+    "branch": "claude/flow-neg-scheme",
+    "created": 1798199629,
+    "expires": 1798228429,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/flow_scheme.rs",
+      "crates/mzlab-feat/src/interp/change.rs",
+      "crates/mzlab-feat/src/interp/edit.rs",
+      "crates/mzlab-feat/src/netarcs.rs",
+      "crates/mzlab-feat/src/network/run.rs",
+      "crates/mzlab-feat/src/series_parent.rs",
+      "crates/mzlab-feat/tests/interp.rs"
+    ],
+    "seen": 1798199629
   }
 }
