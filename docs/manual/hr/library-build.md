@@ -22,6 +22,8 @@ The numbers come from the packages on the site on 21 December 2026 (the file `st
 | GNPS extra ESI+ | 47 more libraries deposited in GNPS (24 December 2026) | 55,522 | CC0 1.0 |
 | GNPS extra ESI− | the same 47 libraries | 16,655 | CC0 1.0 |
 
+NIST DIMSpec (PFAS, NIST open licence) was added on 24 December 2026, after these counts: 16 spectra in ESI+ and 107 in ESI−.
+
 Totals: ESI+ 97,031 spectra (22.5 MB to download), ESI− 53,310 spectra (10.4 MB), GC-EI 11,983 spectra (3.0 MB), MoNA LC-MS/MS 17,242 spectra (2.5 MB), GNPS extra 55,522 spectra in ESI+ (11.9 MB) and 16,655 in ESI− (3.2 MB). The GC-MS records of MoNA are read too, but none is left in GC-EI after the repeats are removed. Many MoNA LC-MS/MS spectra are also in ESI+ and ESI−.
 
 Sources and their release or version:
@@ -29,6 +31,7 @@ Sources and their release or version:
 - MassBank Europe, release 2026.03, https://massbank.eu, doi:10.5281/zenodo.19590880.
 - MSnLib, Brungs C. et al., Nature Methods 2025, Zenodo doi:10.5281/zenodo.21105617 (v8).
 - GNPS, Wang M. et al., Nature Biotechnology 2016, https://external.gnps2.org/gnpslibrary.
+- NIST DIMSpec for PFAS, version 1.1.0, National Institute of Standards and Technology, doi:10.18434/mds2-2905. Its license (https://www.nist.gov/open/license) allows changed copies that name NIST and state the change.
 - MS-DIAL public library, Tsugawa H. et al., Nature Methods 2015, Zenodo doi:10.5281/zenodo.10951913.
 - MoNA, https://mona.fiehnlab.ucdavis.edu.
 
@@ -47,6 +50,7 @@ Other filters:
 - MassBank: ESI MS² records for ESI+ and ESI−. Positive EI records without a precursor go to GC-EI.
 - MSnLib: only the MS² spectra merged over all collision energies (one spectrum for each compound ion).
 - GNPS: only the libraries deposited in GNPS itself, library quality 1 to 3, known polarity. Libraries that other groups imported into GNPS are not used. GNPS spectra are cut to their 30 highest peaks.
+- NIST DIMSpec: only ESI peaks confirmed with a reference standard. DIMSpec keeps the scans of each chromatographic peak; mzLab joins the MS² scans of a peak into one spectrum and says so next to the authors.
 - MS-DIAL and MoNA (GC-EI): only records that carry their own free license, with no precursor and a positive ion mode, that say EI or give a retention index.
 
 ## Repeats
@@ -56,7 +60,7 @@ The same compound often appears in several sources. The builder leaves out:
 1. a spectrum that is identical to an earlier one (same compound, polarity, precursor and top peaks);
 2. a spectrum of the same compound ion and precursor whose entropy similarity to a kept spectrum is 0.9 or more (ESI packages).
 
-The source with more trust stays: lab standards first, then MassBank, MSnLib and GNPS. Repeats left out: 29,060 in ESI+, 10,276 in ESI−, 16,638 in GC-EI, 21,718 in MoNA LC-MS/MS. Many are MassBank records of the same compound at several collision energies; mzLab keeps one of them, so the other energies are not in the package.
+The source with more trust stays: lab standards first, then MassBank, MSnLib, GNPS and NIST DIMSpec. Repeats left out: 29,060 in ESI+, 10,276 in ESI−, 16,638 in GC-EI, 21,718 in MoNA LC-MS/MS. Many are MassBank records of the same compound at several collision energies; mzLab keeps one of them, so the other energies are not in the package.
 
 A compound is identified by the first block of its InChIKey. If a record has only an InChI, mzLab computes this block from it. If a record has only a SMILES, it has no key and is matched by name.
 
@@ -87,4 +91,4 @@ You need the mzLab source, Rust and Python.
 python tools/librerie_pacchetti.py --out OUT --extra CACHE
 ```
 
-The command downloads the pinned MassBank release (its SHA-256 is checked) and, into the folder CACHE, MSnLib, GNPS, MS-DIAL and MoNA, and filters them. Then it builds the four packages and writes `OUT/catalogo.json`. The CI of the site runs the same step at each release. `tools/library_build_audit.py` checks the license of every kept record. The version of each source is fixed in the tools, so a newer release of a source gives a new mzLab package only after a change in the repository.
+The command downloads the pinned MassBank release (its SHA-256 is checked) and, into the folder CACHE, MSnLib, GNPS, NIST DIMSpec, MS-DIAL and MoNA, and filters them. Then it builds the packages and writes `OUT/catalogo.json`. The CI of the site runs the same step at each release. `tools/library_build_audit.py` checks the license of every kept record. The version of each source is fixed in the tools, so a newer release of a source gives a new mzLab package only after a change in the repository.
