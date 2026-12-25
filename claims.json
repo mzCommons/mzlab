@@ -1,18 +1,1 @@
-{
-  "FOLDER-ONE-MEMBER": {
-    "branch": "claude/one-member-identity",
-    "checkout": "07abffc2dd6d49b7b4ff3ac5ae9b809b",
-    "created": 1798222041,
-    "expires": 1798250841,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_set_tests.rs",
-      "crates/mzlab-core/src/upload/identity.rs",
-      "crates/mzlab-core/src/upload/identity_tests.rs",
-      "tests/data/folder_identity/members.json",
-      "tests/test_folder_identity.py"
-    ],
-    "seen": 1798222041
-  }
-}
+{}
