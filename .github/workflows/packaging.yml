@@ -119,7 +119,7 @@ jobs:
           $app = Entry
           if (-not $app) { Write-Output "::error::winget says installed, Windows lists no mzLab"; exit 1 }
           $version = Split-Path $dir -Leaf
-          Write-Output "installed: $($app.DisplayName) $($app.DisplayVersion)"
+          Write-Output "installed: $($app.DisplayName) $($app.DisplayVersion), key $($app.PSChildName), publisher $($app.Publisher)"
           if ($app.DisplayVersion -ne $version) { Write-Output "::error::Windows lists version $($app.DisplayVersion), the manifest says $version"; exit 1 }
           winget uninstall --manifest $dir --silent --disable-interactivity
           if ($LASTEXITCODE -ne 0) { Write-Output "::error::the silent removal failed (exit code $LASTEXITCODE)"; exit 1 }
