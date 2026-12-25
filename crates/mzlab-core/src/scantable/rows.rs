@@ -74,17 +74,13 @@ impl Head {
         }
     }
 
-    /// What `parse` reads from the header `mzmlwrite` writes for `h`, without writing it: the one instrument configuration `IC1` (the analyzers are the
+    /// What `parse` reads from the header `mzmlwrite` writes for `h`, without writing it: the instrument configurations (the analyzers are the
     /// `analyzer` components) and `run.nce`. `None` when a name has a character that the text would break on (the caller then goes through the text).
     pub(super) fn da_testata(h: &Header) -> Option<Head> {
         let bad = |t: &str| t.contains(['"', '<', '>']);
-        let mut names: Vec<&str> = Vec::new();
         let mut accs: Vec<&str> = Vec::new();
         let mut free: Vec<&str> = Vec::new();
         for (kind, acc, name) in &h.components {
-            if kind == "analyzer" {
-                names.push(name);
-            }
             free.extend([kind.as_str(), name.as_str()]);
             accs.push(acc);
         }
@@ -110,11 +106,26 @@ impl Head {
             return None;
         }
         let has_nce = accs.contains(&"MS:1000768");
-        let names: Vec<String> = names.into_iter().map(String::from).collect();
+        let of = |parts: &[(String, String, String)]| {
+            let names = parts.iter().filter(|c| c.0 == "analyzer");
+            let names: Vec<String> = names.map(|c| c.2.clone()).collect();
+            analyzer_from_components(&names)
+        };
+        let mut ic = Vec::new();
+        // a run read by several analyzers: a scan names its configuration (`SpectrumExtra::ic`)
+        if h.configs.len() >= 2 {
+            if h.configs.iter().flatten().any(|c| bad(&c.2)) {
+                return None;
+            }
+            for (i, c) in h.configs.iter().enumerate() {
+                ic.push((format!("IC{}", i + 1), of(c)));
+            }
+        }
+        ic.push(("run".to_string(), of(&h.components)));
         Some(Head {
             nce: has_nce,
-            ic: vec![("IC1".to_string(), analyzer_from_components(&names))],
-            default_ic: Some("IC1".to_string()),
+            ic,
+            default_ic: Some("run".to_string()),
             declared: 0,
             groups: Groups::new(),
         })

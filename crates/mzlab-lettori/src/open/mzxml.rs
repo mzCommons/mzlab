@@ -113,7 +113,7 @@ impl MzxmlReader {
             mz: p.mz,
         };
         crate::order::sort_points(&mut s, &mut []);
-        Ok((s, extra_di(&t, (&self.indice, self.ascending))))
+        Ok((s, extra_di(&t, (&self.indice, self.ascending), &self.cabin)))
     }
 }
 
@@ -407,8 +407,14 @@ pub(super) fn number(t: Tag, n: &str) -> Option<f64> {
 }
 
 /// The `userParam`s, the window and the precursors of a scan for the mzML we write.
-fn extra_di(t: &Head, index: (&[ScanEntry], bool)) -> SpectrumExtra {
+fn extra_di(t: &Head, index: (&[ScanEntry], bool), cabin: &header::Cabin) -> SpectrumExtra {
+    let id = attr(t.scan, "msInstrumentID");
+    let ic = (cabin.instruments.len() > 1)
+        .then(|| cabin.instruments.iter().position(|i| i.0 == id))
+        .flatten()
+        .and_then(|i| u8::try_from(i + 1).ok());
     let mut e = SpectrumExtra {
+        ic: ic.unwrap_or(0),
         sim: attr(t.scan, "scanType").eq_ignore_ascii_case("SIM"),
         observed: number(t.scan, "lowMz").is_some() && number(t.scan, "highMz").is_some(),
         window: number(t.scan, "startMz").zip(number(t.scan, "endMz")),

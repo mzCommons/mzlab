@@ -246,6 +246,7 @@ pub(crate) fn spectrum_terms(index: usize, sp: &Spectrum, extra: &SpectrumExtra)
         index: Some(index),
         length: Some(super::head::points(sp, extra)),
         terms: crate::spechead::Terms(item_terms(sp, extra)),
+        ic_ref: (extra.ic > 0).then(|| format!("IC{}", extra.ic)),
         scans: 1 + usize::from(extra.rt_end.is_some() && extra.combination.is_some()),
         precursors,
         products: extra

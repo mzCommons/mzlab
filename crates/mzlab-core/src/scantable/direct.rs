@@ -45,6 +45,7 @@ impl Rows {
             .find(|(k, _)| k == "opentfraw.resolution")
             .and_then(|(_, v)| float(&esc(v)));
         let act = m.act.map(|a| self.intern(&a));
+        let ic = (extra.ic > 0).then(|| format!("IC{}", extra.ic));
         let mut detail = Detail {
             precursor: m.prec,
             ce: m.ce,
@@ -64,7 +65,7 @@ impl Rows {
             rt: if extra.untimed { f64::NAN } else { sp.rt },
             polarity,
             tic: Some(tic_read(tic)).filter(|v| *v != 0.0).unwrap_or(0.0),
-            an: self.head.analyzer(filt, None),
+            an: self.head.analyzer(filt, ic.as_deref()),
             kind: kind_at(level, |_| false, filt)
                 .or_else(|| crate::wiff::modes::scan_type_param(&extra.params)),
             filter: self.intern(filt),
