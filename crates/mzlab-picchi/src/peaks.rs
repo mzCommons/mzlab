@@ -390,87 +390,6 @@ pub fn width_scale(y: &[f64]) -> f64 {
     (sigma / 3.0).max(1.0)
 }
 
-/// Points a trace keeps at least when neighbours are averaged before the search.
-const DENSE: usize = 2_500;
-/// The fewest points worth averaging: under 3 the search at full density still follows the peaks.
-const PAYS: usize = 3;
-
-/// How many neighbouring points `detect_full` averages into one: a run read fast has hundreds of points per peak, and then the borders stop at the
-/// ripple of the noise, the baseline of a long trace climbs the peaks and the wavelets take a time that grows with the square of the points.
-/// The narrow peaks keep 3 points of sigma, so a long run of peaks of a few points is searched as it is (1). Two peaks narrower than all the others
-/// (a valve that turns, the injection) do not decide for the run: they keep at least one point across their half height.
-fn group_of(y: &[f64]) -> usize {
-    let most = y.len() / DENSE;
-    if most < PAYS {
-        return 1;
-    }
-    let sure = 20.0 * noise_level(y);
-    let mut widths: Vec<usize> = Vec::new();
-    // where peaks fill the run, or are all weak, none stands clear of the noise: the tallest speaks for them
-    let mut tallest = (0.0, 0);
-    for (k, part) in y.chunks(y.len().div_ceil(64)).enumerate() {
-        let low = part.iter().copied().fold(f64::INFINITY, f64::min);
-        let top = (0..part.len()).fold(0, |a, i| if part[i] > part[a] { i } else { a });
-        let height = part[top] - low;
-        if height <= sure && height <= tallest.0 {
-            continue;
-        }
-        let (half, at) = ((part[top] + low) / 2.0, k * y.len().div_ceil(64) + top);
-        let after = y[at..].iter().take_while(|&&v| v > half).count();
-        let before = y[..at].iter().rev().take_while(|&&v| v > half).count();
-        if height > tallest.0 {
-            tallest = (height, before + after);
-        }
-        // a spike of one or two points is not a peak
-        if height > sure && before + after >= 3 {
-            widths.push(before + after);
-        }
-    }
-    if widths.is_empty() {
-        widths.push(tallest.1);
-    }
-    crate::sortc::ord(&mut widths);
-    let usual = widths[if widths.len() < 8 { 0 } else { 2 }];
-    let g = ((usual as f64 / 2.355 / 3.0) as usize)
-        .min(widths[0])
-        .min(most);
-    if g < PAYS {
-        1
-    } else {
-        g
-    }
-}
-
-/// `detect_full` on the means of `g` neighbouring points, brought back to the points of the trace: heights and areas are those of the means.
-fn detect_grouped(rt: &[f64], y: &[f64], params: Params, g: usize) -> Detection {
-    let n = y.len();
-    let mean = |v: &[f64]| -> Vec<f64> {
-        v.chunks(g)
-            .map(|c| c.iter().sum::<f64>() / c.len() as f64)
-            .collect()
-    };
-    let (rg, yg) = (mean(rt), mean(y));
-    let mut d = detect_full(&rg, &yg, params);
-    if d.yc.is_empty() {
-        return d;
-    }
-    let base: Vec<f64> = yg.iter().zip(&d.yc).map(|(a, b)| a - b).collect();
-    d.yc = (0..n).map(|i| y[i] - interp(rt[i], &rg, &base)).collect();
-    d.ys = savgol(&d.yc, params.smooth, 2)
-        .into_iter()
-        .map(|v| v.max(0.0))
-        .collect();
-    d.noise = noise_level(&d.yc).max(1e-9);
-    for p in &mut d.peaks {
-        let first = p.apex_i * g;
-        p.apex_i =
-            (first..(first + g).min(n)).fold(first, |a, i| if d.ys[i] > d.ys[a] { i } else { a });
-        (p.lo, p.hi) = (p.lo * g, (p.hi * g + g - 1).min(n - 1));
-        p.n_scans = p.hi - p.lo + 1;
-    }
-    d
-}
-
 pub fn detect_full(rt: &[f64], y: &[f64], params: Params) -> Detection {
     let n = y.len();
     if n < 7 || !y.iter().any(|&v| v > 0.0) {
@@ -479,8 +398,21 @@ pub fn detect_full(rt: &[f64], y: &[f64], params: Params) -> Detection {
     if params.scale_to_width && rt.len() == n {
         let g = group_of(y);
         if g > 1 {
-            return detect_grouped(rt, y, params, g);
+            // where peaks fill the run their flanks pass for noise, more so with fewer points each: a search that finds none is done again on every point
+            let d = detect_grouped(rt, y, params, g);
+            if !d.peaks.is_empty() {
+                return d;
+            }
         }
+    }
+    search(rt, y, params)
+}
+
+/// The search on the points as they are.
+fn search(rt: &[f64], y: &[f64], params: Params) -> Detection {
+    let n = y.len();
+    if n < 7 || !y.iter().any(|&v| v > 0.0) {
+        return Detection::default();
     }
     let k = if params.scale_to_width {
         width_scale(y)
@@ -510,6 +442,11 @@ pub fn detect_full(rt: &[f64], y: &[f64], params: Params) -> Detection {
         peaks,
     }
 }
+
+/// The averaging of a dense trace before the search.
+#[path = "peaks_group.rs"]
+mod group;
+use group::{detect_grouped, group_of};
 
 #[cfg(test)]
 #[path = "peaks_tests.rs"]
