@@ -12,6 +12,24 @@
     ],
     "seen": 1798168016
   },
+  "QUANT-STATE-INPUT": {
+    "branch": "claude/quant-peak-states",
+    "created": 1798168151,
+    "expires": 1798196951,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-ops/src/run/table/curve.rs",
+      "crates/mzlab-ops/src/run/table/curve_limits.rs",
+      "crates/mzlab-ops/src/run/table/curve_read.rs",
+      "crates/mzlab-ops/src/run/table/curve_state_tests.rs",
+      "crates/mzlab-ops/src/run/table/kinetics_read.rs",
+      "crates/mzlab-ops/src/run/table/kinetics_tests.rs",
+      "docs/agenti/calibration.md",
+      "docs/agenti/kinetics-series.md"
+    ],
+    "seen": 1798168151
+  },
   "SHIMADZU-LC-PROFILE": {
     "branch": "claude/project-thread-s085gp",
     "checkout": "4a8f91cf277046ec9d6c41ba6c884d32",
