@@ -1,6 +1,7 @@
 //! The side tables of a function: `_FUNCnnn.EE` (cone voltage and collision energy of each channel of an MRM function), `_FUNCnnn.STS` (the housekeeping values of each scan: collision
 //! energy, set mass, lock mass correction...) and `_FUNCnnn.CMP` (the compound names of the channels). `EE` and `STS` share one layout: a 32-byte preamble (offset of the records `u16`,
-//! bytes per record `u16` at 4, number of descriptors `u16` at 6), 48-byte descriptors (sequence, type, offset, name of 42 bytes), then the records.
+//! bytes per record `u16` at 4, number of descriptors `u16` at 6), 48-byte descriptors (code, type, offset, name of 42 bytes), then the records. The programs of a SELECT SERIES
+//! instrument leave every name blank: the code says what the column is, the same in every version.
 
 use super::folder::{f32_at, u16_at, u32_at};
 use mzlab_core::readers::Limits;
@@ -9,6 +10,17 @@ const PREAMBLE: usize = 32;
 const DESCR: usize = 48;
 /// No Waters quadrupole or TOF goes past this collision energy (eV): a value beyond it is a damaged byte.
 const ENERGY_MAX: f64 = 300.0;
+
+/// The name MassLynx writes for each code this reader looks for.
+fn name_of(code: u16) -> &'static str {
+    match code {
+        0x09 => "Aim X Position",
+        0x0a => "Aim Y Position",
+        0x3e => "Collision Energy",
+        0x4d => "Set Mass",
+        _ => "",
+    }
+}
 
 #[derive(Debug, Clone)]
 pub(super) struct Channel {
@@ -41,8 +53,10 @@ impl Table {
             .map(|i| {
                 let d = &b[PREAMBLE + i * DESCR..PREAMBLE + (i + 1) * DESCR];
                 let name: Vec<u8> = d[6..].iter().copied().take_while(|&c| c != 0).collect();
+                let name = super::folder::text(&name);
+                let name = Some(name.trim()).filter(|n| !n.is_empty());
                 Channel {
-                    name: super::folder::text(&name).trim().to_string(),
+                    name: name.unwrap_or(name_of(u16_at(d, 0))).to_string(),
                     kind: u16_at(d, 2),
                     offset: u16_at(d, 4) as usize,
                 }
@@ -83,10 +97,11 @@ impl Table {
         self.value_of(c, k)
     }
 
-    /// The collision energy of record `k` (a channel of an `EE` table, a scan of an `STS` one); `None` when the table has no such column or holds a value no instrument sets.
+    /// The collision energy of record `k` (a channel of an `EE` table, a scan of an `STS` one), without the sign a Cyclic IMS gives it in negative mode; `None` when the table has no such column or holds a value no instrument sets.
     pub(super) fn energy(&self, k: usize) -> Option<f64> {
         self.value("Collision Energy", k)
-            .filter(|v| v.abs() <= ENERGY_MAX)
+            .map(f64::abs)
+            .filter(|v| *v <= ENERGY_MAX)
     }
 
     /// Every channel of record `k` as (name, value): what `campi` keeps of a scan.
