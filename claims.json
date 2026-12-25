@@ -1,4 +1,27 @@
 {
+  "APP-MAC-UPDATE-ARCH": {
+    "branch": "claude/mac-update-arch",
+    "created": 1798161635,
+    "expires": 1798190435,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      ".github/workflows/release.yml",
+      "crates/mzlab-desktop/src/selfupdate_app.rs",
+      "crates/mzlab-desktop/src/selfupdate_here.rs",
+      "crates/mzlab-desktop/tests/selfupdate_places.py",
+      "docs/agenti/release.md",
+      "docs/agenti/rust-desktop-selfupdate.md",
+      "tests/test_mac_update_arch.py",
+      "tests/test_updater_manifest.py",
+      "tools/mac_update_arch.py",
+      "tools/note_app_main.py",
+      "tools/note_release.py",
+      "tools/updater_manifest.py"
+    ],
+    "seen": 1798161635
+  },
   "EXAMPLES-TOUR": {
     "branch": "claude/project-thread-h843es",
     "checkout": "906410dc5c0f4a7c81e2ad93df5bd866",
