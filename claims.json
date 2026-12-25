@@ -37,5 +37,22 @@
       "docs/schemi/tptab-1.json"
     ],
     "seen": 1798156209
+  },
+  "TP-LINK-ONE-OPEN": {
+    "branch": "claude/tp-link-one-open",
+    "created": 1798157291,
+    "expires": 1798186091,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_base.rs",
+      "crates/mzlab-cli/src/flow_digl.rs",
+      "crates/mzlab-cli/src/flow_indexes.rs",
+      "crates/mzlab-cli/src/flow_indexes_tests.rs",
+      "crates/mzlab-cli/src/flow_link.rs",
+      "crates/mzlab-cli/src/flow_link_tests.rs",
+      "crates/mzlab-cli/src/flow_recipe.rs"
+    ],
+    "seen": 1798157291
   }
 }
