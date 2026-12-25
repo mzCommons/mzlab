@@ -100,8 +100,20 @@ jobs:
           }
           if (Entry) { Write-Output "::error::mzLab is already on this machine: the test proves nothing"; exit 1 }
           winget settings --enable LocalManifestFiles
-          winget install --manifest $dir --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
-          if ($LASTEXITCODE -ne 0) { Write-Output "::error::the silent install failed (exit code $LASTEXITCODE)"; exit 1 }
+          # with a local manifest winget leaves the "from the internet" mark on the download, and Windows asks about an unsigned program in a window that nobody
+          # sees here. The test script of Microsoft (SandboxTest.ps1 of microsoft/winget-pkgs) turns the question off in the same way
+          $policy = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Associations"
+          New-Item -Path $policy -Force | Out-Null
+          New-ItemProperty -Path $policy -Name ModRiskFileTypes -PropertyType String -Value ".exe" -Force | Out-Null
+          $install = Start-Process winget -PassThru -NoNewWindow -ArgumentList "install --manifest `"$dir`" --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"
+          $null = $install.Handle      # without it the exit code is lost
+          if (-not $install.WaitForExit(240000)) {
+            Write-Output "::error::the silent install did not end in 4 minutes; what was running and the windows open:"
+            Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match "winget|mzlab" } | Format-List ProcessId, ParentProcessId, Name, CommandLine
+            Get-Process | Where-Object MainWindowTitle | Format-Table Id, ProcessName, MainWindowTitle
+            exit 1
+          }
+          if ($install.ExitCode -ne 0) { Write-Output "::error::the silent install failed (exit code $($install.ExitCode))"; exit 1 }
           $app = Entry
           if (-not $app) { Write-Output "::error::winget says installed, Windows lists no mzLab"; exit 1 }
           $version = Split-Path $dir -Leaf
