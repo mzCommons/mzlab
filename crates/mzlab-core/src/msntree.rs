@@ -114,6 +114,9 @@ fn best(
     ))
 }
 
+/// A peak of a node: m/z, percent of the highest, its sub-formula with the error in ppm, and whether it cannot come from the precursor.
+type Peak = (f64, f64, Option<String>, Option<f64>, bool);
+
 struct Node {
     parent: Option<usize>,
     path: Vec<(f64, String, f64)>,
@@ -125,7 +128,106 @@ struct Node {
     ppm: Option<f64>,
     n_peaks: usize,
     empty: bool,
-    peaks: Vec<(f64, f64, Option<String>, Option<f64>, bool)>,
+    peaks: Vec<Peak>,
+}
+
+/// What the formulas of every node share: the ion, the formula the user gave and the tolerance.
+struct Search<'a> {
+    ion: &'static str,
+    formula: Option<&'a str>,
+    ppm: f64,
+    root_elements: Ranges,
+}
+
+impl Search<'_> {
+    /// The formula of a node at `prec`: a part of the formula of its parent (for a root, of the one given), or free within the root elements.
+    fn node_formula(&self, prec: f64, parent: Option<&Node>) -> Option<(String, f64)> {
+        let within = match parent {
+            Some(n) => n.formula.as_deref(),
+            None => self.formula,
+        };
+        match within {
+            Some(f) => best(prec, self.ion, within, &parse(f), self.ppm, &[]),
+            None => best(
+                prec,
+                self.ion,
+                None,
+                &self.root_elements,
+                self.ppm,
+                &ROOT_RULES,
+            ),
+        }
+    }
+
+    /// The `MAX_PEAKS` highest peaks of a consensus spectrum, by m/z, each with its sub-formula of `form`.
+    fn peaks(&self, c: &Consensus, prec: Option<f64>, form: Option<&str>) -> Vec<Peak> {
+        let mut top: Vec<usize> = (0..c.mz.len()).collect();
+        crate::sortc::slice_by(&mut top, |&a, &b| c.rel[b].total_cmp(&c.rel[a]));
+        top.truncate(MAX_PEAKS);
+        crate::sortc::slice_by(&mut top, |&a, &b| c.mz[a].total_cmp(&c.mz[b]));
+        let mx = if c.rel.is_empty() {
+            1.0
+        } else {
+            c.rel.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+        };
+        let peak = |j: usize| {
+            let cand = form
+                .filter(|_| c.rel[j] >= 0.02 * mx)
+                .and_then(|f| best(c.mz[j], self.ion, Some(f), &parse(f), self.ppm, &[]));
+            let heavy = prec.is_some_and(|p| c.mz[j] > p + 1.5);
+            let contam = heavy || (form.is_some() && c.rel[j] >= 0.05 * mx && cand.is_none());
+            let (formula, ppm) = cand.unzip();
+            (
+                round(c.mz[j], 5),
+                round(c.rel[j] / mx * 100.0, 1),
+                formula,
+                ppm,
+                contam,
+            )
+        };
+        top.into_iter().map(peak).collect()
+    }
+
+    /// The formulas the root could have, when the user gave none.
+    fn root_candidates(&self, prec: Option<f64>) -> Vec<String> {
+        let Some(p) = prec.filter(|p| *p != 0.0 && self.formula.is_none()) else {
+            return vec![];
+        };
+        let o = Opts {
+            elements: Some(self.root_elements.clone()),
+            ion: self.ion,
+            tol: self.ppm,
+            rdb: (-0.5, 100.0),
+            rules: ROOT_RULES.iter().map(|s| s.to_string()).collect(),
+            max_results: 8,
+            ..Default::default()
+        };
+        let found = compose(p, &o)
+            .ok()
+            .and_then(|s| json::parse(s.as_bytes()).ok());
+        let Some(v) = found else { return vec![] };
+        let results = v.get("results").map(Value::arr).unwrap_or(&[]);
+        results
+            .iter()
+            .filter_map(|r| r.get("formula")?.str().map(String::from))
+            .collect()
+    }
+}
+
+/// The exact precursor: the highest peak of the parent spectrum within 0.5 of the nominal m/z.
+fn exact_precursor(c: &Consensus, nominal: f64) -> Option<f64> {
+    let mut bi: Option<usize> = None;
+    for (i, m) in c.mz.iter().enumerate() {
+        if (m - nominal).abs() <= 0.5 && bi.is_none_or(|b| c.rel[i] > c.rel[b]) {
+            bi = Some(i);
+        }
+    }
+    bi.map(|i| c.mz[i])
+}
+
+fn known_formula(f: &str) -> bool {
+    let known = |e: &str| MASS.iter().any(|(m, _)| *m == e);
+    valid(f) && parse(f).iter().all(|(e, _)| known(e))
 }
 
 /// The tree as the JSON of `/api/msntree`. `scans` are all the scans of the file; `read(i)` gives the m/z and intensities of scan `i`.
@@ -136,12 +238,7 @@ pub fn msn_tree<F: FnMut(usize) -> Result<(Vec<f64>, Vec<f64>)>>(
     ppm: f64,
 ) -> Result<String> {
     let formula = formula.filter(|f| !f.is_empty());
-    if let Some(f) = formula
-        && (!valid(f)
-            || parse(f)
-                .iter()
-                .any(|(e, _)| !MASS.iter().any(|(m, _)| m == e)))
-    {
+    if let Some(f) = formula.filter(|f| !known_formula(f)) {
         return Err(Error::new("err.tree.formula").with("formula", f));
     }
     // nodes and parents from the one builder of the tree (`msntree_build`): a node without the generation before hangs from the nearest ancestor
@@ -152,7 +249,7 @@ pub fn msn_tree<F: FnMut(usize) -> Result<(Vec<f64>, Vec<f64>)>>(
     if tree.nodes.is_empty() {
         return Err(Error::new("err.tree.noPath"));
     }
-    if tree.nodes.iter().map(|n| n.key.len()).max().unwrap() < 2 {
+    if tree.nodes.iter().all(|n| n.key.len() < 2) {
         return Err(Error::new("err.tree.needStages"));
     }
     if tree.nodes.len() > 400 {
@@ -163,7 +260,15 @@ pub fn msn_tree<F: FnMut(usize) -> Result<(Vec<f64>, Vec<f64>)>>(
         .map(|s| s.polarity)
         .find(|p| *p != 0)
         .unwrap_or(1);
-    let ion1 = if pol >= 0 { "[M]+" } else { "[M]-" };
+    let search = Search {
+        ion: if pol >= 0 { "[M]+" } else { "[M]-" },
+        formula,
+        ppm,
+        root_elements: ROOT_ELEMENTS
+            .iter()
+            .map(|(s, a, b)| (s.to_string(), (*a, *b)))
+            .collect(),
+    };
     let mut cons_of = |idx: &[usize]| -> Result<Consensus> {
         let spectra = idx
             .iter()
@@ -182,83 +287,19 @@ pub fn msn_tree<F: FnMut(usize) -> Result<(Vec<f64>, Vec<f64>)>>(
     } else {
         Some(cons_of(&tree.ms1)?)
     };
-    let root_el: Ranges = ROOT_ELEMENTS
-        .iter()
-        .map(|(s, a, b)| (s.to_string(), (*a, *b)))
-        .collect();
     let mut nodes: Vec<Node> = vec![];
-    for (g, tn) in tree.nodes.iter().enumerate() {
-        let nom = tn.key.last().unwrap().0;
+    for (tn, c) in tree.nodes.iter().zip(&cons) {
         let path = &scans[tn.scans[0]].path;
-        let pk = tn.parent;
-        let src = match pk {
+        let source = match tn.parent {
             Some(q) => Some(&cons[q]),
             None => ms1c.as_ref(),
         };
-        let mut prec: Option<f64> = None;
-        if let Some(c) = src {
-            let mut bi: Option<usize> = None;
-            for (i, m) in c.mz.iter().enumerate() {
-                if (m - nom).abs() <= 0.5 && bi.is_none_or(|b| c.rel[i] > c.rel[b]) {
-                    bi = Some(i);
-                }
-            }
-            prec = bi.map(|i| c.mz[i]);
-        }
-        let pnode = pk.map(|q| &nodes[q]);
-        let ptxt: Option<String> = match pnode {
-            Some(n) => n.formula.clone(),
-            None => formula.map(String::from),
-        };
-        let els: Ranges = if ptxt.is_some() {
-            parse(ptxt.as_deref().unwrap())
-        } else {
-            root_el.clone()
-        };
-        let parent = if pnode.is_some() {
-            ptxt.as_deref()
-        } else {
-            formula
-        };
-        let bst = prec.filter(|p| *p != 0.0).and_then(|p| {
-            best(
-                p,
-                ion1,
-                parent,
-                &els,
-                ppm,
-                if ptxt.is_some() { &[] } else { &ROOT_RULES },
-            )
-        });
-        let form = bst.as_ref().map(|b| b.0.clone());
-        let c = &cons[g];
-        let mut top: Vec<usize> = (0..c.mz.len()).collect();
-        crate::sortc::slice_by(&mut top, |&a, &b| c.rel[b].total_cmp(&c.rel[a]));
-        top.truncate(MAX_PEAKS);
-        crate::sortc::slice_by(&mut top, |&a, &b| c.mz[a].total_cmp(&c.mz[b]));
-        let mx = if c.rel.is_empty() {
-            1.0
-        } else {
-            c.rel.iter().copied().fold(f64::NEG_INFINITY, f64::max)
-        };
-        let mut peaks = vec![];
-        for &j in &top {
-            let cand = match &form {
-                Some(f) if c.rel[j] >= 0.02 * mx => {
-                    best(c.mz[j], ion1, Some(f), &parse(f), ppm, &[])
-                }
-                _ => None,
-            };
-            let heavy = prec.is_some_and(|p| c.mz[j] > p + 1.5);
-            let contam = heavy || (form.is_some() && c.rel[j] >= 0.05 * mx && cand.is_none());
-            peaks.push((
-                round(c.mz[j], 5),
-                round(c.rel[j] / mx * 100.0, 1),
-                cand.as_ref().map(|x| x.0.clone()),
-                cand.as_ref().map(|x| x.1),
-                contam,
-            ));
-        }
+        let prec = source.and_then(|c| exact_precursor(c, tn.key.last().unwrap().0));
+        let (form, form_ppm) = prec
+            .filter(|p| *p != 0.0)
+            .and_then(|p| search.node_formula(p, tn.parent.map(|q| &nodes[q])))
+            .unzip();
+        let peaks = search.peaks(c, prec, form.as_deref());
         let real = peaks
             .iter()
             .filter(|p| p.2.is_some() && p.1 >= 5.0 && prec.is_none_or(|pr| p.0 < pr - 0.5))
@@ -269,108 +310,29 @@ pub fn msn_tree<F: FnMut(usize) -> Result<(Vec<f64>, Vec<f64>)>>(
             .collect::<Vec<_>>()
             .join(" > ");
         nodes.push(Node {
-            parent: pk,
+            parent: tn.parent,
             path: path.clone(),
             label,
             level: tn.key.len() + 1,
             scans: tn.scans.len(),
             prec: prec.map(|p| round(p, 5)),
             formula: form,
-            ppm: bst.as_ref().map(|b| b.1),
+            ppm: form_ppm,
             n_peaks: c.mz.len(),
             empty: real < 2,
             peaks,
         });
     }
-    let mut cands: Vec<String> = vec![];
-    if formula.is_none()
-        && let Some(p) = nodes.first().and_then(|n| n.prec).filter(|p| *p != 0.0)
-    {
-        let o = Opts {
-            elements: Some(root_el.clone()),
-            ion: ion1,
-            tol: ppm,
-            rdb: (-0.5, 100.0),
-            rules: ROOT_RULES.iter().map(|s| s.to_string()).collect(),
-            max_results: 8,
-            ..Default::default()
-        };
-        if let Ok(s) = compose(p, &o)
-            && let Ok(v) = json::parse(s.as_bytes())
-        {
-            cands = v
-                .get("results")
-                .map(Value::arr)
-                .unwrap_or(&[])
-                .iter()
-                .filter_map(|r| r.get("formula")?.str().map(String::from))
-                .collect();
-        }
-    }
+    let cands = search.root_candidates(nodes.first().and_then(|n| n.prec));
     let mut o = Out::default();
     o.raw("{\"ion\":")
-        .str(ion1)
+        .str(search.ion)
         .raw(",\"n_nodes\":")
         .int(nodes.len() as i64)
         .raw(",\"nodes\":[");
     for (i, n) in nodes.iter().enumerate() {
-        o.raw(if i > 0 { "," } else { "" })
-            .raw("{\"id\":")
-            .int(i as i64)
-            .raw(",\"parent\":");
-        match n.parent {
-            Some(p) => o.int(p as i64),
-            None => o.raw("null"),
-        };
-        o.raw(",\"path\":[");
-        for (j, (m, a, ce)) in n.path.iter().enumerate() {
-            o.raw(if j > 0 { "," } else { "" })
-                .raw("[")
-                .num(*m)
-                .raw(",")
-                .str(a)
-                .raw(",")
-                .num(*ce)
-                .raw("]");
-        }
-        o.raw("],\"label\":")
-            .str(&n.label)
-            .raw(",\"level\":")
-            .int(n.level as i64)
-            .raw(",\"scans\":")
-            .int(n.scans as i64)
-            .raw(",\"prec\":")
-            .opt(n.prec)
-            .raw(",\"formula\":");
-        match &n.formula {
-            Some(f) => o.str(f),
-            None => o.raw("null"),
-        };
-        o.raw(",\"ppm\":")
-            .opt(n.ppm)
-            .raw(",\"n_peaks\":")
-            .int(n.n_peaks as i64)
-            .raw(",\"empty\":")
-            .raw(if n.empty { "true" } else { "false" })
-            .raw(",\"peaks\":[");
-        for (j, (m, r, f, p, c)) in n.peaks.iter().enumerate() {
-            o.raw(if j > 0 { "," } else { "" })
-                .raw("{\"mz\":")
-                .num(*m)
-                .raw(",\"rel\":")
-                .num(*r)
-                .raw(",\"formula\":");
-            match f {
-                Some(f) => o.str(f),
-                None => o.raw("null"),
-            };
-            o.raw(",\"ppm\":")
-                .opt(*p)
-                .raw(",\"contam\":")
-                .raw(if *c { "true" } else { "false" })
-                .raw("}");
-        }
-        o.raw("]}");
+        o.raw(if i > 0 { "," } else { "" });
+        write_node(&mut o, i, n);
     }
     o.raw("],\"formula_given\":")
         .raw(if formula.is_some() { "true" } else { "false" })
@@ -380,6 +342,63 @@ pub fn msn_tree<F: FnMut(usize) -> Result<(Vec<f64>, Vec<f64>)>>(
     }
     o.raw("]}");
     Ok(o.0)
+}
+
+fn write_node(o: &mut Out, i: usize, n: &Node) {
+    o.raw("{\"id\":").int(i as i64).raw(",\"parent\":");
+    match n.parent {
+        Some(p) => o.int(p as i64),
+        None => o.raw("null"),
+    };
+    o.raw(",\"path\":[");
+    for (j, (m, a, ce)) in n.path.iter().enumerate() {
+        o.raw(if j > 0 { "," } else { "" })
+            .raw("[")
+            .num(*m)
+            .raw(",")
+            .str(a)
+            .raw(",")
+            .num(*ce)
+            .raw("]");
+    }
+    o.raw("],\"label\":")
+        .str(&n.label)
+        .raw(",\"level\":")
+        .int(n.level as i64)
+        .raw(",\"scans\":")
+        .int(n.scans as i64)
+        .raw(",\"prec\":")
+        .opt(n.prec)
+        .raw(",\"formula\":");
+    match &n.formula {
+        Some(f) => o.str(f),
+        None => o.raw("null"),
+    };
+    o.raw(",\"ppm\":")
+        .opt(n.ppm)
+        .raw(",\"n_peaks\":")
+        .int(n.n_peaks as i64)
+        .raw(",\"empty\":")
+        .raw(if n.empty { "true" } else { "false" })
+        .raw(",\"peaks\":[");
+    for (j, (m, r, f, p, c)) in n.peaks.iter().enumerate() {
+        o.raw(if j > 0 { "," } else { "" })
+            .raw("{\"mz\":")
+            .num(*m)
+            .raw(",\"rel\":")
+            .num(*r)
+            .raw(",\"formula\":");
+        match f {
+            Some(f) => o.str(f),
+            None => o.raw("null"),
+        };
+        o.raw(",\"ppm\":")
+            .opt(*p)
+            .raw(",\"contam\":")
+            .raw(if *c { "true" } else { "false" })
+            .raw("}");
+    }
+    o.raw("]}");
 }
 
 #[cfg(test)]
