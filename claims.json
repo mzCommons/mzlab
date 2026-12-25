@@ -1,6 +1,7 @@
 {
   "APP-MAC-UPDATE-ARCH": {
     "branch": "claude/mac-update-arch",
+    "checkout": "22f6646d374045c5a8f0d552feb7f19e",
     "created": 1798161635,
     "expires": 1798190435,
     "lease": 28800,
