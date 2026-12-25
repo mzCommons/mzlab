@@ -137,7 +137,7 @@ pub(super) fn inside(root: &Path, s: &str) -> Result<String, Error> {
 }
 
 /// `path` in the everyday form. On Windows `canonicalize` gives `\\?\C:\...`, where `/` is no separator: a command that adds `/prov.json` to it finds nothing.
-pub(super) fn everyday(path: &str) -> String {
+pub(crate) fn everyday(path: &str) -> String {
     match path.strip_prefix(r"\\?\") {
         Some(p) => match p.strip_prefix(r"UNC\") {
             Some(share) => format!(r"\\{share}"),

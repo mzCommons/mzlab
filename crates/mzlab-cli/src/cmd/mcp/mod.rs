@@ -5,6 +5,7 @@ mod config;
 mod log;
 mod notes;
 mod paths;
+pub(crate) use paths::everyday;
 mod plan;
 mod rpc;
 mod schema;
