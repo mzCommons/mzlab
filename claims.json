@@ -145,6 +145,37 @@
     ],
     "seen": 1798158861
   },
+  "SHIMADZU-LC-PROFILE": {
+    "branch": "claude/project-thread-s085gp",
+    "created": 1798159946,
+    "expires": 1798181546,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/iteminfo/parts.rs",
+      "crates/mzlab-core/src/iteminfo_tests.rs",
+      "crates/mzlab-core/tests/iteminfo_parity.rs",
+      "crates/mzlab-lettori/src/shimadzu/ittof/reader.rs",
+      "crates/mzlab-lettori/src/shimadzu/load.rs",
+      "crates/mzlab-lettori/src/shimadzu/mod.rs",
+      "crates/mzlab-lettori/src/shimadzu/profile.rs",
+      "crates/mzlab-lettori/src/shimadzu/profile_tests.rs",
+      "crates/mzlab-lettori/src/shimadzu/qtof/reader.rs",
+      "crates/mzlab-lettori/src/shimadzu/reader.rs",
+      "crates/mzlab-lettori/src/shimadzu/rec.rs",
+      "crates/mzlab-lettori/src/shimadzu/rec_tests.rs",
+      "crates/mzlab-lettori/tests/common/mod.rs",
+      "crates/mzlab-lettori/tests/common/shimadzu_profile.rs",
+      "crates/mzlab-lettori/tests/external_parity_shimadzu.rs",
+      "crates/mzlab-lettori/tests/robustness_shimadzu.rs",
+      "crates/mzlab-lettori/tests/shimadzu_synthetic.rs",
+      "docs/agenti/shimadzu.md",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "tools/moduli/lettori-shimadzu.toml"
+    ],
+    "seen": 1798159946
+  },
   "TP-FORMULA-GROUP": {
     "branch": "claude/flow-tp-group",
     "checkout": "710fb81eeff04b6db943fbe870af0770",
