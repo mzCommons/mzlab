@@ -7,7 +7,7 @@ use mzlab_core::jsonb::{num, opt, text, write, Obj};
 use mzlab_core::kinetics::tmax::{ratio, summary, Ratio};
 
 use super::*;
-use crate::groups::areas;
+use crate::groups::{any_measured, areas};
 use crate::kin_decay::{decay, Point};
 use crate::samples::Sample;
 
@@ -18,7 +18,7 @@ pub(super) struct Course {
     half_life: f64,
 }
 
-/// The mean area of a row at each time, and whether a replicate was detected there.
+/// The mean area of a row at each time where a file measured it, and whether a replicate was detected there.
 fn points(t: &Aligned, row: usize, times: &[(f64, Vec<usize>)]) -> Vec<(Point, bool)> {
     let cells = row * t.n_files..(row + 1) * t.n_files;
     let (area, state) = (&t.area[cells.clone()], &t.state[cells]);
@@ -32,7 +32,8 @@ fn points(t: &Aligned, row: usize, times: &[(f64, Vec<usize>)]) -> Vec<(Point, b
         };
         (p, n_det > 0)
     };
-    times.iter().map(at).collect()
+    let known = times.iter().filter(|x| any_measured(state, &x.1));
+    known.map(at).collect()
 }
 
 /// The series where the parent of the block has a half-life, in the order of the files; none for a table without the block or without the parent.
