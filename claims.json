@@ -1,6 +1,7 @@
 {
   "PROVENANCE-OWN-FILES": {
     "branch": "claude/provenance-own-files",
+    "checkout": "8b4ee6f8dc714057ae605eaf328775ea",
     "created": 1798171671,
     "expires": 1798200471,
     "lease": 28800,
