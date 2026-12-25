@@ -453,6 +453,7 @@
   },
   "RAW-FOLDER-SET": {
     "branch": "claude/raw-folder-of-runs-17982331235807",
+    "checkout": "13b019beb1db427ea3312fb44a8118ee",
     "created": 1798234906,
     "expires": 1798245706,
     "lease": 10800,
