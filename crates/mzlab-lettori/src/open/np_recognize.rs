@@ -3,11 +3,14 @@ use mzlab_core::numarray::ZSTD_ACCESSIONS;
 use mzlab_core::numpress::ACCESSIONS;
 use mzlab_core::readers::{Fiducia, FileSet};
 
-/// The bytes of the start of the file that `riconosci` looks at first; it reads on (doubling) up to the end of the first spectrum, never past `TESTA_MAX`.
+/// The bytes of the start of the file that `riconosci` looks at first; it reads on (doubling) up to the end of the first spectrum of `LONG`
+/// points, never past `MAX_HEAD`.
 const HEAD: usize = 64 << 10;
 const MAX_HEAD: usize = 16 << 20;
+/// Fewer points than these are not worth a numpress codec: mzLab writes them with zlib alone (`mzmlwrite/matrix.rs`), so they say nothing of the file.
+const LONG: usize = 3;
 
-/// Yes when a numpress accession shows up before the end of the first spectrum (the m/z array may be plain and hundreds of KB while only the intensities are numpress).
+/// Yes when a numpress accession shows up before the end of the first spectrum of `LONG` points (the m/z array may be plain and hundreds of KB while only the intensities are numpress).
 pub(super) fn recognize(fs: &mut FileSet) -> Fiducia {
     let Some(i) = fs.find(".mzml") else {
         return Fiducia::No;
@@ -24,11 +27,7 @@ pub(super) fn recognize(fs: &mut FileSet) -> Fiducia {
                 Fiducia::No
             };
         }
-        if !text.contains("<mzML")
-            || text.contains("</spectrum>")
-            || (n as u64) >= dim
-            || n >= MAX_HEAD
-        {
+        if !text.contains("<mzML") || long_spectrum(&text) || (n as u64) >= dim || n >= MAX_HEAD {
             return Fiducia::No;
         }
         n = (n * 2).min(MAX_HEAD);
@@ -42,3 +41,20 @@ fn ha_numpress(text: &str) -> bool {
         .chain(&ZSTD_ACCESSIONS)
         .any(|a| text.contains(&format!("accession=\"{a}\"")))
 }
+
+/// Whether the text holds the whole of a spectrum of `LONG` points or more, or of one that does not say how many.
+fn long_spectrum(text: &str) -> bool {
+    let Some((closed, _)) = text.rsplit_once("</spectrum>") else {
+        return false;
+    };
+    closed.split("</spectrum>").any(|s| {
+        let tag = s.rfind("<spectrum").map_or(s, |i| &s[i..]);
+        tag.split_once("defaultArrayLength=\"")
+            .and_then(|(_, r)| r.split('"').next()?.parse::<usize>().ok())
+            .is_none_or(|n| n >= LONG)
+    })
+}
+
+#[cfg(test)]
+#[path = "np_recognize_tests.rs"]
+mod tests;
