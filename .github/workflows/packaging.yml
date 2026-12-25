@@ -100,12 +100,14 @@ jobs:
           }
           if (Entry) { Write-Output "::error::mzLab is already on this machine: the test proves nothing"; exit 1 }
           winget settings --enable LocalManifestFiles
+          winget source remove msstore --disable-interactivity      # the Store has terms to accept, and mzLab does not come from there
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error::the msstore source is still there (exit code $LASTEXITCODE)"; exit 1 }
           # with a local manifest winget leaves the "from the internet" mark on the download, and Windows asks about an unsigned program in a window that nobody
           # sees here. The test script of Microsoft (SandboxTest.ps1 of microsoft/winget-pkgs) turns the question off in the same way
           $policy = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Associations"
           New-Item -Path $policy -Force | Out-Null
           New-ItemProperty -Path $policy -Name ModRiskFileTypes -PropertyType String -Value ".exe" -Force | Out-Null
-          $install = Start-Process winget -PassThru -NoNewWindow -ArgumentList "install --manifest `"$dir`" --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"
+          $install = Start-Process winget -PassThru -NoNewWindow -ArgumentList "install --manifest `"$dir`" --silent --disable-interactivity"
           $null = $install.Handle      # without it the exit code is lost
           if (-not $install.WaitForExit(240000)) {
             Write-Output "::error::the silent install did not end in 4 minutes; what was running and the windows open:"
