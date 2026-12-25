@@ -58,6 +58,20 @@
     ],
     "seen": 1798165653
   },
+  "DDA-ROW-OWN-FILE": {
+    "branch": "claude/precursor-own-file",
+    "created": 1798165960,
+    "expires": 1798194760,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda.js",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/msn-elenco.js",
+      "tests_e2e/e2e_dda_two_files.py"
+    ],
+    "seen": 1798165960
+  },
   "IDX-POLARITY-TWICE": {
     "branch": "claude/idx-polarity-once",
     "checkout": "53648d77e41240a09aea49bb3cd51627",
