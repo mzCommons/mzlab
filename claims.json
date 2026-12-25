@@ -469,29 +469,5 @@
       "mzlab/web/suggerimenti.js"
     ],
     "seen": 1798197704
-  },
-  "KINETIC-REF-LEVEL": {
-    "branch": "claude/kinetic-ref-level",
-    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
-    "created": 1798197532,
-    "expires": 1798204732,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/table_compare_noise_tests.rs",
-      "crates/mzlab-feat/src/flow_compare.rs",
-      "crates/mzlab-feat/src/flow_kinetic_class.rs",
-      "crates/mzlab-feat/src/flow_pillars.rs",
-      "crates/mzlab-feat/src/flow_trend.rs",
-      "crates/mzlab-feat/src/flow_trend_json.rs",
-      "crates/mzlab-feat/tests/pillars.rs",
-      "docs/agenti/high-resolution-statistics.md",
-      "docs/schemi/kinetic-class-1.json",
-      "docs/schemi/trend-1.json",
-      "flow/lazy/flow-kinclass-card.js",
-      "mzlab/web/lang/contesto/flow-card.json",
-      "mzlab/web/lang/en/flow-card.js"
-    ],
-    "seen": 1798197532
   }
 }
