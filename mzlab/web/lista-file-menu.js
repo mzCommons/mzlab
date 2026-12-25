@@ -46,9 +46,9 @@ function fileMenu(btn) {
     // @ts-ignore grpLabel is a top-level const of explore.js (classic script): the page project sees it, the strict project does not
     d.innerHTML = h`<div class="fpb"><button data-all="1">${raw(I18N.t("files.pop.all"))}</button><button data-all="0">${raw(I18N.t("files.pop.none"))}</button></div>` + gs.map(G => h`<div class="fgh"><span>${grpLabel(G.g, G.fs)}</span></div>${raw(G.fs.map(f => h`<label><input type="checkbox" data-k="${f.k}" ${raw(f.vis ? "checked" : "")}><i style="background:${f.color}"></i><span class="fn" data-k="${f.k}">${f.label}</span></label>`).join(""))}`).join("");
     const done = () => { renderFileList(); renderNav(); redrawAll(); uiSave(); };
-    d.querySelectorAll("[data-all]").forEach(b => b.onclick = () => { fileViewDo(() => tabFiles().forEach(f => f.vis = b.dataset.all === "1")); if (b.dataset.all === "0") cleanupOrphanPanels(); paint(); done(); });
-    d.querySelectorAll("input").forEach(i => i.onchange = () => { fileViewDo(() => { E.files[+i.dataset.k].vis = i.checked; }); if (!i.checked) cleanupOrphanPanels(); done(); });
-    d.querySelectorAll(".fn").forEach(n => n.onclick = e => { e.preventDefault(); fileViewDo(() => tabFiles().forEach(f => f.vis = f.k === +n.dataset.k)); cleanupOrphanPanels(); paint(); done(); });
+    d.querySelectorAll("[data-all]").forEach(b => b.onclick = () => { fileTicks(() => tabFiles().forEach(f => f.vis = b.dataset.all === "1")); if (b.dataset.all === "0") cleanupOrphanPanels(); paint(); done(); });
+    d.querySelectorAll("input").forEach(i => i.onchange = () => { fileTicks(() => { E.files[+i.dataset.k].vis = i.checked; }); if (!i.checked) cleanupOrphanPanels(); done(); });
+    d.querySelectorAll(".fn").forEach(n => n.onclick = e => { e.preventDefault(); fileTicks(() => tabFiles().forEach(f => f.vis = f.k === +n.dataset.k)); cleanupOrphanPanels(); paint(); done(); });
     if (d.isConnected) place();      // the list changed height (a group opened, a name went): keep it inside the viewport
   };
   // The list lives on <body> above every panel (panels stack at E.z, which only grows): it opens under the chip, or above it when there is more room there,

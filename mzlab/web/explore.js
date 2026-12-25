@@ -213,6 +213,7 @@ function nbClean(/** @type {Bag} */ j) {
   if (o.session) o.session = o.session.filter((/** @type {Bag} */ f) => nbPlain(f) && typeof f.file === "string");
   if (o.ui && !Array.isArray(o.ui.panels)) o.ui.panels = [];
   if (o.ui && !Array.isArray(o.ui.files)) o.ui.files = [];
+  if (o.ui && !Array.isArray(o.ui.aside)) delete o.ui.aside;
   if (o.ui) FILEIDX.markOld(o.ui);
   return o;
 }
@@ -259,7 +260,7 @@ function nbSave(now = false) {
   };
   if (now) return go(++nbGen); else nbTimer = setTimeout(() => { const gen = ++nbGen; nbQueue = nbQueue.then(() => go(gen)).catch(() => {}); }, 500);      // closing the page does not wait for the queue
 }
-let nbEverLoaded = false, nbNamed = /** @type {Set<string>} */ (new Set());      // nbNamed: the files the notebook names at load (open or removed), read by restoreRows (shell.js)
+let nbEverLoaded = false, nbNamed = /** @type {Set<string>} */ (new Set());      // nbNamed: the files the notebook names at load (open, removed or set aside), read by restoreRows (shell.js)
 const nbWrote = /** @type {Record<string, number>} */ ({});      // field -> date of the last write of this tab
 let nbHeld = false;        // another tab saved other work: ui and session are not written until the user chooses (nb-tabs.js)
 const nbOther = typeof BroadcastChannel === "function" ? new BroadcastChannel("mzlab-notebook") : null; if (nbOther) nbOther.onmessage = () => nbSync();
@@ -280,7 +281,7 @@ async function nbLoad() {
   // a field the page set while the notebook was still being read (a file opened at once) is in no store yet: it is not part of the baseline, and it is saved now
   const own = Object.keys(NB).filter(k => NB[k] != null && !(k in j)), snap = JSON.stringify(NB); nbBase = JSON.parse(again ? stored : snap); for (const k of own) delete nbBase[k];
   nbRemote = j; nbLast = own.length ? "" : snap;
-  nbEverLoaded = true; nbNamed = new Set([...(NB.session || []), ...((NB.ui && NB.ui.files) || [])].map((/** @type {Bag} */ f) => String(f.file).split("#")[0]));
+  nbEverLoaded = true; nbNamed = new Set([...(NB.session || []), ...((NB.ui && NB.ui.files) || [])].map((/** @type {Bag} */ f) => String(f.file).split("#")[0]).concat(NB.ui?.aside || []));
   if (again) { nbLast = ""; nbSave(true); } else if (own.length) nbSave();
   document.dispatchEvent(new Event("nbloaded"));
 }
@@ -311,7 +312,7 @@ function panelRec(p, notebook = false) {
     traces: (p.traces || []).map((/** @type {Bag} */ t) => ({ mz: t.mz, w: t.w, label: t.label, ion: t.ion || undefined, obs: t.obs || undefined, channel: t.channel || undefined })),
     channels: p.channels && p.channels.length ? p.channels : undefined,
     k: E.files[p.k]?.file ?? null, names: notebook ? undefined : E.files.map((/** @type {FileAperto} */ f) => f.file), away: p.away?.length ? p.away : undefined, r0: p.r0, r1: p.r1, level: p.level, prec: p.prec, ks: p.ks ? p.ks.map((/** @type {number} */ k) => E.files[k]?.file).filter(Boolean) : undefined, ptol: p.ptol ?? undefined, filt: p.filt || undefined, flv: p.flv ?? undefined, pin: p.pin || undefined, ranges: p.ranges || undefined, norm100: p.norm100 || undefined, all: p.all, zoom: p.zoom, anns: p.anns, note: p.note || undefined, ints: notebook && offlineBatch.has(p) ? [...ints, ...offlineBatch.get(p)] : ints, noise: p.noise || undefined, intExclusions: savedExclusions(p.intExclusions), tr: p.tr,
-    link: p.link ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.link) : -1, src: p.src ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.src) : -1,
+    link: p.link ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.link) : -1, src: p.src ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.src) : undefined,
     dda: p.dda != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.dda) : undefined, dock: p.dock != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.dock) : undefined, duo: p.duo != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.duo) : undefined, extra: p.extra || undefined, sid: p.sid ?? undefined, ion: p.ion ?? undefined, avg: p.avg || undefined, imode: p.imode || null, intf: p.intf || "",
     averageWindow: p.type === "spec" && !p.uv && p.r0 < p.r1 && p.averageWindow?.[0] === p.r0 && p.averageWindow?.[1] === p.r1 ? [p.r0, p.r1] : undefined,
     spectrumView: !notebook && p.type === "spec" && !p.uv ? p.spectrumView : undefined,
@@ -337,6 +338,8 @@ function savedExclusions(/** @type {unknown} */ entries) {
     return [{action:e.action, at:e.at, source:E.files[k].sha256, windows, details}];
   });
 }
+/** The rows of the sample table that are read but not ticked («Choose», the other resolution): a reload must not open them. */
+const asideRows = () => { const l = unopenedRows().filter((/** @type {FileRiga} */ f) => !f.use && f.kind in GORD).map((/** @type {FileRiga} */ f) => f.name); return l.length ? l : undefined; };
 let uiTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 function uiSave(now = false) {
   clearTimeout(/** @type {number} */ (uiTimer));
@@ -349,7 +352,7 @@ function uiSave(now = false) {
       contEx: window.LISTE ? LISTE.exclExport() : undefined,
       ref: { ...S.ref, k: S.ref.k === "auto" ? "auto" : E.files[S.ref.k]?.file ?? "auto" },
       tab: E.tab, cur: E.cur, msn: window.INF ? INF.state() : undefined, files: E.files.map((/** @type {FileAperto} */ f) => ({ file: f.file, label: f.label, vis: f.vis, color: f.colorSet ? f.color : undefined, place: f.place, gone: f.gone || undefined, ugrp: f.ugrp || undefined })), ugBy: E.ugBy, ugOrder: E.ugOrder, ugNone: E.ugNone, folders: FOLDERS.saved(), rowOrder: ST.order,
-      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), hidden: HIDDEN.save(), mrmIds: 1
+      panels: E.panels.filter((/** @type {Pannello} */ p) => !p._pre).map((/** @type {Pannello} */ p) => panelRec(p, true)), away: AWAY?.save(), hidden: HIDDEN.save(), aside: ST.files.length ? asideRows() : NB.ui?.aside, mrmIds: 1
     };
     nbSave(now);
   };
@@ -658,7 +661,7 @@ function bindFileRows() {
       if (f0 && f0.kind !== "mrm") { followSpectra(f0); ms2Follow(f0); }
       // high resolution: a click on a file of the list that is not open opens it (it joins the open ones)
       if (window.BANCO && BANCO.on() && f0 && !f0.vis && f0.kind !== "mrm") {
-        sibsOf(f0).forEach((/** @type {FileAperto} */ f) => { f.vis = true; }); STATO.file(f0.k, "file"); renderFileList(); renderNav(); redrawAll(); uiSave(); return;
+        sibsOf(f0).forEach((/** @type {FileAperto} */ f) => { f.vis = true; }); STATO.file(f0.k, "file"); if (!E.panels.length) ensureLayout(); renderFileList(); renderNav(); redrawAll(); uiSave(); return;
       }
       // a hidden file (or an empty work area): the file opens with the starting layout of its type (MRM: its chromatograms; Full Scan: TIC + spectrum...); panels left without a visible file are closed, none stays empty
       if (lrTog() && f0 && (!E.panels.length || !f0.vis)) {
@@ -784,7 +787,7 @@ function renderFileList() {
     const cv = el.querySelector(".chv"); if (cv) cv.onkeydown = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); flip(); } };
   });
   Q("#flst").querySelectorAll(".gall").forEach((/** @type {CampoDati} */ x) => groupBox(x) ?? (x.onchange = () => {
-    fileViewDo(() => side.filter((/** @type {FileAperto} */ f) => x.dataset.g === "__all" || grpOf(f) === x.dataset.g).forEach((/** @type {FileAperto} */ f) => f.vis = x.checked));
+    fileTicks(() => side.filter((/** @type {FileAperto} */ f) => x.dataset.g === "__all" || grpOf(f) === x.dataset.g).forEach((/** @type {FileAperto} */ f) => f.vis = x.checked));
     if (!x.checked) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
     renderFileList.now(); renderNav();
     redrawAll();

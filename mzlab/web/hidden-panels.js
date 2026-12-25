@@ -77,3 +77,26 @@ const HIDDEN = (() => {
   }
   return { keep, back, prune, save, load, all: () => list, clear: () => { list = []; } };
 })();
+// Keep one snapshot per removal, including a batch: after its first file leaves,
+// a spectrum can temporarily move to a different file before it closes.
+function filePanelUndo() {
+  const before = E.panels.map(q => ({id:q.id, rec:panelRec(q)})), places = placesNow();
+  const live = new Set(before.map(row => row.id));
+  let pending = 0, filled = false;
+  return {
+    /** Files are still shown but every panel closed with the one that left: their starting layout opens, never an empty page. */
+    refill() { if (!E.panels.length && tabFiles().some(g => g.vis)) { ensureLayout(); filled = true; } },
+    removed() {
+      pending++;
+      const current = new Set(E.panels.map(q => q.id));
+      for (const id of live) if (!current.has(id)) live.delete(id);
+    },
+    restore() {
+      if (--pending || live.size === before.length) return;
+      if (filled) E.panels.slice().forEach(q => closePanel(q));
+      for (const {id, rec} of before) if (!live.has(id)) reopenAs(id, rec);
+      placesBack(places);
+      relayout(); fitHost();
+    }
+  };
+}
