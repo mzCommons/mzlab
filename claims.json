@@ -1,4 +1,16 @@
 {
+  "MAIN-RED-METHODINFO-SIZE": {
+    "branch": "claude/split-methodinfo",
+    "created": 1798203262,
+    "expires": 1798206862,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/methodinfo.rs",
+      "crates/mzlab-core/src/methodinfo/guessed.rs"
+    ],
+    "seen": 1798203262
+  },
   "NUMPRESS-SHORT-FIRST": {
     "branch": "claude/numpress-short-first-179816732629727",
     "checkout": "38545d6ba43e449393115a28bcb8fb9b",
