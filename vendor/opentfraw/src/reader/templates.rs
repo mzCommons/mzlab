@@ -27,21 +27,20 @@ pub(super) fn events<R: Read + Seek>(
     if rh.sample_info.error_log_length == 0 {
         r.seek_to(rh.error_log_addr).ok()?;
     }
-    table(r, version, rh.nsegs, index)
+    table(r, version, index)
 }
 
-/// The table at the position of `r`, of a run with `nsegs` segments.
+/// The table at the position of `r`. Its number of segments is its own: a run whose head counts seven can hold one, with the events of all.
 fn table<R: Read + Seek>(
     r: &mut BinaryReader<R>,
     version: u32,
-    nsegs: u32,
     index: &[ScanIndexEntry],
 ) -> Option<ScanEventTable> {
     let mut segments = r.read_u32().ok()?;
     if segments == 0 {
         segments = r.read_u32().ok()?;
     }
-    if segments != nsegs || !(1..=MOST).contains(&segments) {
+    if !(1..=MOST).contains(&segments) {
         return None;
     }
     let sizes = if version >= 66 {
@@ -121,7 +120,7 @@ mod tests {
         for version in [57, 64, 66] {
             let index = [row(0, 0), row(1, 1), row(1, 0), row(1, 1)];
             let mut r = BinaryReader::new(Cursor::new(method(version)));
-            let t = table(&mut r, version, 2, &index).unwrap();
+            let t = table(&mut r, version, &index).unwrap();
             let q1: Vec<Option<f64>> = (0..t.len())
                 .map(|k| t.get(k).unwrap().reactions.first().map(|x| x.precursor_mz))
                 .collect();
@@ -131,19 +130,15 @@ mod tests {
 
     #[test]
     fn a_table_that_is_not_there_or_lacks_an_event_gives_none() {
-        let read = |b: Vec<u8>, nsegs, index: &[ScanIndexEntry]| {
-            table(&mut BinaryReader::new(Cursor::new(b)), 66, nsegs, index).is_some()
+        let read = |b: Vec<u8>, index: &[ScanIndexEntry]| {
+            table(&mut BinaryReader::new(Cursor::new(b)), 66, index).is_some()
         };
-        assert!(read(method(66), 2, &[row(1, 1)]));
-        assert!(!read(method(66), 2, &[row(1, 2)]), "no such event");
-        assert!(!read(method(66), 2, &[row(2, 0)]), "no such segment");
-        assert!(
-            !read(method(66), 1, &[row(0, 0)]),
-            "another number of segments"
-        );
-        assert!(!read(vec![7; 400], 1, &[row(0, 0)]), "no table");
+        assert!(read(method(66), &[row(1, 1)]));
+        assert!(!read(method(66), &[row(1, 2)]), "no such event");
+        assert!(!read(method(66), &[row(2, 0)]), "no such segment");
+        assert!(!read(vec![7; 400], &[row(0, 0)]), "no table");
         let mut cut = method(66);
         cut.truncate(cut.len() - 20);
-        assert!(!read(cut, 2, &[row(0, 0)]), "cut");
+        assert!(!read(cut, &[row(0, 0)]), "cut");
     }
 }
