@@ -31,6 +31,8 @@ mod common_sqlite;
 mod common_t2d;
 #[path = "../tests/common_thermo_multi_uv/mod.rs"]
 mod common_thermo_multi_uv;
+#[path = "../tests/common_traces/mod.rs"]
+mod common_traces;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
 #[path = "../tests/common_waters/mod.rs"]

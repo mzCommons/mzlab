@@ -1,6 +1,6 @@
 //! Which file is the companion of which in a run of two files: `X.wiff` goes with `X.wiff.scan` (SCIEX), `X.imzML` with `X.ibd` (imaging), same base name, case-insensitive.
 //! ONE rule for the app (`opening.rs`), the CLI (`pair`, `convert`, `channels`) and the site (`wiff-pair.js`, proved equal by `tests/test_wiff_pair.py`; `imzml-pair.js` for an imzML).
-//! A run of an Axima instrument (`X.run`, `X.raw`, `X.cal`) follows the same rule through `others_in_dir`.
+//! Two runs have more files and follow the same rule through `others_in_dir`: an Axima instrument (`X.run`, `X.raw`, `X.cal`) and an OpenLab `X.dx` with a mass spectrometer (`X.MSScan.bin`, `X.MSPeak.bin`, `X.MSProfile.bin`).
 //! The rule is on names only: nothing here reads a file, and the folder listing (`companion_in_dir`) reads names, never contents.
 
 /// A name that belongs to a pair, and which half it is.
@@ -109,10 +109,13 @@ fn beside(path: &std::path::Path, stem: &str, end: &str) -> Option<std::path::Pa
 /// Every other file of the run that `path` leads, or the other half of the pair it is in: what a program must take along with it.
 pub fn others_in_dir(path: &std::path::Path) -> Vec<std::path::PathBuf> {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    if ending(&name, &[RUN]).is_some() && path.is_file() {
-        let stem = &name[..name.len() - RUN.len()];
-        let parts = RUN_PARTS.iter();
-        return parts.filter_map(|end| beside(path, stem, end)).collect();
+    let leads: [(&str, &[&str]); 2] = [(RUN, &RUN_PARTS), (DX, &DX_PARTS)];
+    for (lead, parts) in leads {
+        if ending(&name, &[lead]).is_some() && path.is_file() {
+            let stem = &name[..name.len() - lead.len()];
+            let parts = parts.iter();
+            return parts.filter_map(|end| beside(path, stem, end)).collect();
+        }
     }
     companion_in_dir(path)
         .and_then(|c| c.found)
@@ -162,6 +165,19 @@ pub fn companion_in_dir(path: &std::path::Path) -> Option<Companion> {
     })
 }
 
+/// The end of the files that hold the mass spectra of an OpenLab `.dx`, after the name of the run.
+pub const DX_PARTS: [&str; 3] = [".msscan.bin", ".mspeak.bin", ".msprofile.bin"];
+const DX: &str = ".dx";
+
+/// Is `name` one of the files beside a `.dx`? It is never a run of its own, as a `.wiff.scan` is not.
+pub fn is_dx_part(name: &str) -> bool {
+    let low = name.to_ascii_lowercase();
+    let own = low.rsplit(['/', '\\']).next().unwrap_or(&low);
+    DX_PARTS
+        .iter()
+        .any(|e| own.len() > e.len() && own.ends_with(e))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -186,6 +202,20 @@ mod tests {
         assert_eq!(companion_name("T 1.imzML").as_deref(), Some("T 1.ibd"));
         assert_eq!(companion_name("T 1.ibd").as_deref(), Some("T 1.imzML"));
         assert_eq!(pick("T.ibd", ["T.imzml"]), Some("T.imzml"));
+    }
+
+    #[test]
+    fn the_spectra_of_a_dx_are_beside_it() {
+        assert!(is_dx_part("a/Run 1.MSScan.bin"));
+        assert!(!is_dx_part("AcqData/MSScan.bin"));
+        let dir = std::env::temp_dir().join(format!("dx_parts_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for n in ["r.dx", "R.mspeak.bin", "r.MSScan.bin", "other.MSScan.bin"] {
+            std::fs::write(dir.join(n), "").unwrap();
+        }
+        let found = others_in_dir(&dir.join("r.dx"));
+        assert_eq!(found, [dir.join("r.MSScan.bin"), dir.join("R.mspeak.bin")]);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

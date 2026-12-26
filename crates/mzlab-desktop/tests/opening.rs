@@ -205,6 +205,17 @@ fn wiff_alone_takes_its_scan_companion_along_once() {
     assert!(plan.refused.is_empty());
 }
 
+/// An injection of OpenLab with a mass spectrometer: the spectra lie beside the zip.
+#[test]
+fn a_dx_takes_its_spectra_along() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    touch(d, &["a.dx", "a.MSScan.bin", "a.MSPeak.bin", "b.MSScan.bin"]);
+    let plan = mzlab_desktop::opening::plan_from_paths([d.join("a.dx")]);
+    let all = ["a.dx", "a.MSScan.bin", "a.MSPeak.bin"].map(|n| d.join(n));
+    assert_eq!(plan.files, all);
+}
+
 #[test]
 fn scan_without_wiff_or_foreign_scan_is_refused_with_a_message() {
     let t = tempfile::tempdir().unwrap();

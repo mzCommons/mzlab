@@ -511,7 +511,7 @@ jobs:
           python tools/store_msix.py --exe target/desktop/mzlab.exe --out target/store
           echo "version=$(python -c 'import json; print(json.load(open("crates/mzlab-desktop/tauri.conf.json"))["version"])')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: runner.os == 'Windows' && inputs.store
+        if: matrix.name == 'Windows' && inputs.store     # x64 only: the ARM64 build must not keep a second program under the same name
         with:
           name: mzlab-store-exe-${{ steps.storepkg.outputs.version }}
           path: target/desktop/mzlab.exe

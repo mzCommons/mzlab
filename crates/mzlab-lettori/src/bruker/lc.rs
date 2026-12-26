@@ -1,9 +1,12 @@
-//! What the LC of a Bruker run measured: `chromatography-data.sqlite`, written by HyStar 4 beside the mass data (docs/agenti/bruker.md, "The LC").
+//! What the LC of a Bruker run measured (docs/agenti/bruker.md, "The LC"): `chromatography-data.sqlite`, written by HyStar 4 beside the mass data, or the
+//! `.unt` (`unt.rs`) and the `.u2` (`u2.rs`) of the HyStar before it. In the first
 //! `TraceSources` + `TraceChunks` hold the traces (UV signals, pressure, flow, composition, temperatures), `SpectrumSources` + `Spectra` the matrix of a
 //! diode array. The mass data never depend on it: what cannot be read is counted (`Lc::told`) and the run opens.
 use super::sqlite_min::{Sqlite, Val};
+use super::{u2, unt};
+use crate::traces::matrix;
 use mzlab_core::error::{Error, Result};
-use mzlab_core::method::SrcFile;
+use mzlab_core::method::{sha1_hex_bytes, SrcFile};
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::pressure_unit::pascal_per;
 use mzlab_core::readers::{ChromatogramEntry, FileSet, Limits, Losses};
@@ -19,11 +22,13 @@ const MAU: i64 = 9;
 /// The wavelengths a detector can have (nm): an axis outside them is no UV/Vis spectrum.
 const NM: std::ops::RangeInclusive<f64> = 100.0..=1200.0;
 
-/// The traces and the optical matrix of the LC; empty for a folder without the file.
+/// The traces and the optical matrix of the LC; empty for a folder without its files.
 #[derive(Default)]
 pub struct Lc {
     file: Option<(String, u64)>,
     db: Option<Sqlite>,
+    /// The files of HyStar 3, with their SHA-1.
+    older: Vec<SrcFile>,
     traces: Vec<Chromatogram>,
     dad: Option<DadData>,
     /// Traces and detectors not read whole (1 for a file that does not open).
@@ -39,10 +44,10 @@ struct Trace {
 }
 
 impl Lc {
-    /// Takes the file of the LC out of `fs` and reads it.
+    /// Takes the files of the LC out of `fs` and reads them.
     pub fn take(fs: &mut FileSet, limits: &Limits) -> Lc {
         let Some(i) = fs.find(FILE) else {
-            return Lc::default();
+            return Lc::older(fs, limits);
         };
         let m = fs.members.remove(i);
         let mut lc = Lc {
@@ -62,6 +67,47 @@ impl Lc {
             lc.lost = lc.lost.max(usize::from(pages + records > 0));
         }
         lc.db = Some(db);
+        lc
+    }
+
+    /// The `.unt` and the `.u2` of `fs`. The matrix is the one of the first detector with spectra: HyStar writes an empty `.u2` for a run without any.
+    fn older(fs: &mut FileSet, limits: &Limits) -> Lc {
+        let mut lc = Lc::default();
+        while let Some(i) = fs.members.iter().position(|m| is_older(&m.name)) {
+            let mut m = fs.members.remove(i);
+            let mut b = Vec::new();
+            let read = limits.fits(m.dim.saturating_mul(4)).and_then(|()| {
+                b.resize(m.dim as usize, 0);
+                m.data.read_at(0, &mut b)
+            });
+            if read.is_err() {
+                lc.lost += 1;
+                continue;
+            }
+            if u2::is_name(&m.name) {
+                let found = u2::read(&b);
+                lc.lost += found.lost;
+                match found.dad {
+                    Some(_) if lc.dad.is_some() => lc.lost += 1,
+                    Some(d) => lc.dad = Some(d),
+                    None => {}
+                }
+            } else {
+                let found = unt::read(&b);
+                lc.lost += found.lost;
+                lc.traces.extend(found.traces);
+            }
+            lc.older.push(SrcFile {
+                name: m.name,
+                sha1: Some(sha1_hex_bytes(&b)),
+                bytes: m.dim,
+            });
+        }
+        for k in 1..lc.traces.len() {
+            if lc.traces[..k].iter().any(|t| t.id == lc.traces[k].id) {
+                lc.traces[k].id = format!("{} #{}", lc.traces[k].id, k + 1);
+            }
+        }
         lc
     }
 
@@ -165,6 +211,7 @@ impl Lc {
                 odd += 1;
                 continue;
             }
+            let rows = rows.into_iter().map(|(t, y)| (t / 60.0, y)).collect();
             self.dad = Some(matrix(nm, rows));
         }
         Ok(odd.min(1))
@@ -212,14 +259,23 @@ impl Lc {
         l.with_detectors(self.lost)
     }
 
-    /// The file, for the sources of the document and of the mzML.
-    pub fn file(&mut self) -> Option<SrcFile> {
-        let (name, bytes) = self.file.clone()?;
-        Some(SrcFile {
+    /// The files, for the sources of the document and of the mzML.
+    pub fn files(&mut self) -> Vec<SrcFile> {
+        let one = self.file.clone().map(|(name, bytes)| SrcFile {
             name,
             sha1: self.db.as_mut().and_then(Sqlite::sha1),
             bytes,
-        })
+        });
+        one.into_iter().chain(self.older.iter().cloned()).collect()
+    }
+
+    /// The traces, the matrix and what was lost, for a run without mass spectra.
+    pub(super) fn into_run(self) -> crate::traces::Run {
+        crate::traces::Run {
+            traces: self.traces,
+            dad: self.dad,
+            lost: self.lost,
+        }
     }
 }
 
@@ -285,6 +341,11 @@ impl Trace {
     }
 }
 
+/// A `.unt` or a `.u2`.
+pub(super) fn is_older(name: &str) -> bool {
+    unt::is_name(name) || u2::is_name(name)
+}
+
 /// The rows of `table` as the values of `columns` (NULL for a column the table lacks); no row when the file has no such table.
 fn rows<const N: usize>(
     db: &mut Sqlite,
@@ -310,7 +371,7 @@ fn numbers<T, const N: usize>(b: &[u8], of: fn([u8; N]) -> T) -> Option<Vec<T>> 
 }
 
 /// Puts the points of `c` in the order of their times, each once: a chunk can be out of turn, and one pump driver writes every point three times.
-fn in_order(c: &mut Chromatogram) {
+pub(super) fn in_order(c: &mut Chromatogram) {
     if c.time.is_sorted_by(|a, b| a < b) {
         return;
     }
@@ -319,23 +380,4 @@ fn in_order(c: &mut Chromatogram) {
     pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
     pairs.dedup();
     (c.time, c.intensity) = pairs.into_iter().unzip();
-}
-
-/// The matrix of the spectra `rows` (time in seconds, values at the wavelengths `nm`).
-fn matrix(nm: Vec<f64>, mut rows: Vec<(f64, Vec<f32>)>) -> DadData {
-    rows.sort_by(|a, b| a.0.total_cmp(&b.0));
-    rows.dedup();
-    let (start, stop) = (nm[0], nm[nm.len() - 1]);
-    let time_min: Vec<f64> = rows.iter().map(|r| r.0 / 60.0).collect();
-    let sum = |r: &(f64, Vec<f32>)| r.1.iter().map(|&y| f64::from(y)).sum();
-    DadData {
-        twc_mau: rows.iter().map(sum).collect(),
-        wl_start_nm: start,
-        wl_stop_nm: stop,
-        wl_step_nm: (stop - start) / (nm.len() - 1) as f64,
-        duration_min: time_min.last().copied().unwrap_or(0.0),
-        wavelengths_nm: nm,
-        time_min,
-        matrix_mau: rows.into_iter().flat_map(|r| r.1).collect(),
-    }
 }

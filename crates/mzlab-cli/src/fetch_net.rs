@@ -27,15 +27,11 @@ pub struct Web(ureq::Agent);
 
 impl Default for Web {
     fn default() -> Web {
-        let mut b = ureq::AgentBuilder::new()
+        let b = crate::network::agent("https://")
             .redirects(0)
-            .try_proxy_from_env(true)
             .timeout_connect(Duration::from_secs(20))
             .timeout_read(Duration::from_secs(120))
             .user_agent("mzlab (+https://github.com/mzCommons/mzlab)");
-        if let Some(cfg) = crate::normative::fetch::tls_with_extra_roots() {
-            b = b.tls_config(cfg);
-        }
         Web(b.build())
     }
 }
