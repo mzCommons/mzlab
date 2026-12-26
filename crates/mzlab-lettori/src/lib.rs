@@ -22,6 +22,8 @@ pub mod brukeryep;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
+#[cfg(any(feature = "hdf5", feature = "tutte"))]
+pub mod mbi;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
 pub mod mzpeak;
 #[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
@@ -55,10 +57,14 @@ pub mod srm;
 #[cfg(any(feature = "t2d", feature = "tutte"))]
 pub mod t2d;
 mod textcopy;
+#[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
+mod tof_frames;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 pub mod waters;
+#[cfg(any(feature = "xms", feature = "tutte"))]
+pub mod xms;
 #[cfg(any(
     feature = "aperti",
     feature = "hdf5",
@@ -97,6 +103,8 @@ static ENTRY_IMZML: ReaderEntry = open::imzml::ENTRY;
 static ENTRY_MZMLB: ReaderEntry = hdf5::mzmlb::ENTRY;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 static ENTRY_MZ5: ReaderEntry = hdf5::mz5::ENTRY;
+#[cfg(any(feature = "hdf5", feature = "tutte"))]
+static ENTRY_MBI: ReaderEntry = mbi::reader::ENTRY;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
 static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
@@ -121,6 +129,8 @@ static ENTRY_BRUKER_BAF: ReaderEntry = brukerbaf::reader::ENTRY;
 static ENTRY_BRUKER_FLEX: ReaderEntry = brukerflex::reader::ENTRY;
 #[cfg(any(feature = "t2d", feature = "tutte"))]
 static ENTRY_T2D: ReaderEntry = t2d::reader::ENTRY;
+#[cfg(any(feature = "xms", feature = "tutte"))]
+static ENTRY_XMS: ReaderEntry = xms::reader::ENTRY;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 static ENTRY_UIMF: ReaderEntry = uimf::reader::ENTRY;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
@@ -192,6 +202,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZMLB),
         #[cfg(any(feature = "hdf5", feature = "tutte"))]
         Some(&ENTRY_MZ5),
+        #[cfg(any(feature = "hdf5", feature = "tutte"))]
+        Some(&ENTRY_MBI),
         #[cfg(any(feature = "mzpeak", feature = "tutte"))]
         Some(&ENTRY_MZPEAK),
         #[cfg(any(feature = "andi", feature = "tutte"))]
@@ -218,6 +230,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_UIMF),
         #[cfg(any(feature = "t2d", feature = "tutte"))]
         Some(&ENTRY_T2D),
+        #[cfg(any(feature = "xms", feature = "tutte"))]
+        Some(&ENTRY_XMS),
         #[cfg(any(feature = "brukeryep", feature = "tutte"))]
         Some(&ENTRY_BRUKER_YEP),
         #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -309,7 +323,7 @@ fn open_as(
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 11] = [
+const ONLY_HERE: [&str; 13] = [
     ".imzml",
     ".mzxml",
     ".mzxml.gz",
@@ -320,7 +334,9 @@ const ONLY_HERE: [&str; 11] = [
     ".raw",
     ".wiff.scan",
     ".uimf",
+    ".mbi",
     ".t2d",
+    ".xms",
 ];
 
 /// The open format a file is of whatever its name, from its start.

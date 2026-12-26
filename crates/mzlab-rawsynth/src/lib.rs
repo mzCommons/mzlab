@@ -12,6 +12,7 @@ mod index;
 mod logs;
 mod packet;
 pub mod set;
+mod trap;
 pub mod tsq;
 mod writer;
 
@@ -22,6 +23,7 @@ pub use event::{EVENT_LEN, PREAMBLE_V64};
 pub use head::{header, Device, HEADER_LEN};
 pub use index::FlatPeaks;
 pub use packet::{FtPacket, Orbitrap, Profile, ProfileChunk, Window, LAYOUT, WIDE_MZ};
+pub use trap::StepProfile;
 pub use writer::{Fields, IndexRow, Instrument, MsTail, MsWriter, RawWriter, NO_METHOD_EVENT};
 
 /// An index offset past the end of every synthetic file: an entry that points nowhere.

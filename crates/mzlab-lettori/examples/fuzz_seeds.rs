@@ -27,6 +27,8 @@ mod common_thermo_multi_uv;
 mod common_uimf;
 #[path = "../tests/common_waters/mod.rs"]
 mod common_waters;
+#[path = "../tests/common_xms/mod.rs"]
+mod common_xms;
 #[path = "../tests/common_yep/mod.rs"]
 mod common_yep;
 #[path = "../../../fuzz/ingressi_lettori.rs"]

@@ -54,6 +54,11 @@ try:
             assert len(t) == 2 and t[0]["ch"] is None, "the MS1 trace of the precursor comes first"
             assert abs(t[1]["mz"] - m) < 1e-3 and t[1]["ch"].startswith("ms2:") and ">" in t[1]["label"], t
         step("DDA: the trace of the fragment stands under the one of its precursor", first)
+        def rows():
+            v = pg.evaluate(f"(()=>{{const x={X},a=x._a;return {{stk:a.stk,top:a.sr.map(s=>a.U(s,Math.max(...s.ys))-s.off),box:!!x.el.querySelector('.xb-info')}}}})()"); print(v)
+            assert v["stk"] and all(abs(t - 0.92) < 1e-6 for t in v["top"]), "each trace fills its own row, however weak the fragment is"
+            assert not v["box"], "no box over the rows"
+        step("DDA: precursor and fragment have a row each, to their own maximum", rows)
         def second():
             fragment(pg, 1); t = pg.evaluate(TR)
             assert len(t) == 3 and t[1]["ch"] == t[2]["ch"] and pg.evaluate("E.panels.filter(p=>p.type==='xic').length") == 1, t

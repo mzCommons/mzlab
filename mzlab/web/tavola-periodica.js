@@ -156,7 +156,7 @@ ${classCss}
       if (!fb || building === on) return;
       building = on; fb.setAttribute("aria-pressed", String(on)); box.setAttribute("aria-label", t(on ? "tbl.pt.bar" : "tbl.pt.info"));
       root.querySelectorAll(".pt-c.pin").forEach(x => x.classList.remove("pin"));
-      if (on) draw(); else { ask++; shown = null; state(); tiles.forEach(c => c.classList.remove("in")); home(); }
+      if (on) draw(); else { clearTimeout(timer); ask++; shown = null; state(); tiles.forEach(c => c.classList.remove("in")); home(); }
     };
     if (sb && spec) { state(); sb.onclick = () => { if (shown && !spec.why()) spec.go(shown.d, shown.mol, shown.adduct); }; }
     if (fb) {

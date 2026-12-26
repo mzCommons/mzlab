@@ -37,9 +37,17 @@
     <comment>UIMF ion mobility mass spectrometry data</comment>
     <glob pattern="*.uimf"/>
   </mime-type>
+  <mime-type type="application/x-mbi">
+    <comment>MOBILion ion mobility mass spectrometry data</comment>
+    <glob pattern="*.mbi"/>
+  </mime-type>
   <mime-type type="application/x-sciex-t2d">
     <comment>SCIEX TOF/TOF spectrum</comment>
     <glob pattern="*.t2d"/>
+  </mime-type>
+  <mime-type type="application/x-varian-xms">
+    <comment>Varian / Bruker triple quadrupole mass spectrometry data</comment>
+    <glob pattern="*.xms"/>
   </mime-type>
   <mime-type type="application/x-thermo-raw">
     <comment>Thermo / Waters RAW mass spectrometry data</comment>
