@@ -259,6 +259,37 @@ fn a_ms_file_with_another_name_opens_alone() {
     assert_eq!(refused.key, "err.file.notAccepted");
 }
 
+/// A file given alone has its own name in the sample and in the mzML; one in its folder has the name of the folder.
+#[test]
+fn a_ms_file_alone_keeps_its_name() {
+    use mzlab_core::readers::{self, FileSet, Limits, Member};
+    let b = encode_data_ms(&[(60000, vec![(2000, 10)]), (60600, vec![(2040, 12)])]);
+    for (name, sample, run, source) in [
+        ("S1_data.ms", "S1_data", "S1_data", "S1_data.ms"),
+        ("BLANK7.MS", "BLANK7", "BLANK7", "BLANK7.MS"),
+        ("data.ms", "data", "data", "data.ms"),
+        ("S1.D/DATA.MS", "S1.D", "S1", "data.ms"),
+        ("S2/DATA.MS", "S2", "S2", "data.ms"),
+    ] {
+        let fs = FileSet {
+            members: vec![Member {
+                name: name.into(),
+                dim: b.len() as u64,
+                data: Box::new(b.clone()),
+                sha1: None,
+            }],
+        };
+        let mut l = readers::open(fs, &Limits::sito()).unwrap();
+        assert_eq!(l.samples()[0].name, sample);
+        let out =
+            mzlab_core::readers_mzml::write(l.as_mut(), 0, Vec::new(), &mut |_, _| {}).unwrap();
+        let out = String::from_utf8_lossy(&out);
+        for x in [format!("<run id=\"{run}\""), format!("name=\"{source}\"")] {
+            assert!(out.contains(&x), "{name}: {x}");
+        }
+    }
+}
+
 /// An LC/MSD folder: two signals in turn, and the method that says the first is APCI+ and the second ESI-.
 fn two_signals(second: Vec<u8>) -> mzlab_core::readers::FileSet {
     beside(second, vec![("dad1.uv", vec![3, 0x31])])
