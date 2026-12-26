@@ -4,6 +4,7 @@
 
 | Entry | Files | Instrument | A spectrum is | Layout learned from |
 |---|---|---|---|---|
+| `leap-rhit` | `.RHIT` | atom probes (CAMECA LEAP) | the mass spectrum of the run, one | the ROOT file format (CERN); `uproot` as a check |
 | `atomprobe` | `.epos`, `.pos` | atom probes (CAMECA LEAP) | the ions in groups: bins of 0.01 m/z | the published record |
 | `mibi` | `.bin` that starts with `ADQ V2` | IonPath MIBIscope | a row of the image | mibi-bin-tools |
 | `imc-mcd` | `.mcd` | Hyperion, imaging mass cytometry | a pixel, one point for each channel | readimc |
@@ -13,6 +14,7 @@
 | `shrimp` | `.op`, `.xml` with `<prawn_file` | SHRIMP ion microprobes | none: a sample for each spot, a trace for each mass and for its beam | Squid |
 
 ## Records
+- `.RHIT` is a ROOT file (`rare/root.rs`: keys, deflated objects). The spectrum is its histogram `pMass`, which the program of the instrument fills after its corrections for voltage and flight path. The single hits are in the tree `nth`, but the classes with the corrections (`CBowl`, `CVoltage`, `CCalibMass`) have no public description, so no m/z is computed from them. A file that was never closed is read record after record; one cut before `pMass` is refused.
 - Atom probe: big-endian `f32`, 4 (`.pos`) or 11 (`.epos`) for each ion; the fourth is m/z. An ion with mass 0 is in no spectrum. A spectrum has 10,000 ions, or a hundredth of a long run. No time and no charge are in the file.
 - MIBIscope: `ADQ V2`, six `u16` (rows, columns, triggers, frames, one unknown, length of the settings), the settings as JSON, a `u64` for each pixel with the place of its data. An extraction has 8 bytes (the last `u16` is the number of pulses) and 5 for each pulse: `u16` bin, width, height. A pulse counts one. √(m/z) = (bin · 0.5 ns - offset) / gain.
 - Hyperion: the data, then the description in XML as UTF-16, written again after each change: the last one counts. A pixel is `f32` for X, Y, Z and each channel, in the order of `OrderNumber`. The mass is in the name of the channel. Some versions list a region twice.
@@ -32,5 +34,5 @@ What is before the cut is read, and the spectra or traces that are not whole are
 
 ## Checks
 - `tests/rare.rs`, `reader_mutations.rs` and the fuzz target `lettori_rare` use the writers of `tests/common_rare` (invented numbers). `tests/test_lettori_parita_rare.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_rare.py`.
-- Public files read again by a separate program, with equal numbers: 1 `.epos`, 2 `.bin`, 1 `.mcd`, 2 `.im` (one for each byte order), 2 `.sac`, 3 lines of Nu images (34,160 spectra), 1 `.op` with 110 spots, 1 `.xml` with 47.
-- Not seen: `.pos` from an instrument, `.im` of an IMS 1280, other CAMECA files (`.is`, `.dp`), Quadstar files other than analog scans. The `.RHIT` and `.HITS` of an atom probe are not read: export `.epos`.
+- Public files read again by a separate program, with equal numbers: 1 `.epos`, 1 `.RHIT`, 2 `.bin`, 1 `.mcd`, 2 `.im` (one for each byte order), 2 `.sac`, 3 lines of Nu images (34,160 spectra), 1 `.op` with 110 spots, 1 `.xml` with 47.
+- Not seen: `.pos` from an instrument, `.im` of an IMS 1280, other CAMECA files (`.is`, `.dp`), Quadstar files other than analog scans. The `.HITS` of an atom probe is not read: it holds the raw words of the timing electronics, with no mass and no public description; export `.RHIT` or `.epos`.

@@ -30,6 +30,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
 | varian-xms | bruker | N | R | .xms run of a triple quadrupole. Transitions are chromatograms, not scans. | `xms.rs` |
 | iontof | misc | N | R | .itm, .ita, .itmx, .itax of SIMS instruments. One scan over the surface is one spectrum. | `iontof.rs` |
+| leap-rhit | misc | N | R | .RHIT hits of an atom probe: the mass spectrum its program left in the file. | `rare.rs` |
 | atomprobe | misc | N | R | .epos, .pos ions of an atom probe, no time. A spectrum is a histogram of a group of ions. | `rare.rs` |
 | mibi | misc | N | R | .bin of a MIBIscope. One row of the image is one spectrum. | `rare.rs` |
 | imc-mcd | misc | N | R | .mcd of an imaging mass cytometer. A region is a sample, a pixel a spectrum. | `rare.rs` |

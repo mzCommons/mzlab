@@ -8,6 +8,8 @@ pub mod mibi;
 pub mod nu;
 mod plain;
 pub mod quadstar;
+mod rhit;
+mod root;
 pub mod shrimp;
 
 use mzlab_core::error::Error;
@@ -15,8 +17,9 @@ use mzlab_core::json::Value;
 use mzlab_core::method_fields::Field;
 use mzlab_core::readers::ReaderEntry;
 
-pub static ENTRIES: [ReaderEntry; 7] = [
+pub static ENTRIES: [ReaderEntry; 8] = [
     atomprobe::ENTRY,
+    rhit::ENTRY,
     mibi::ENTRY,
     hyperion::ENTRY,
     nu::ENTRY,

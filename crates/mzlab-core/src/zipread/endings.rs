@@ -36,6 +36,7 @@ pub(super) const KNOWN: &[&str] = &[
     ".itax",
     ".epos",
     ".pos",
+    ".rhit",
     ".mcd",
     ".im",
     ".sac",

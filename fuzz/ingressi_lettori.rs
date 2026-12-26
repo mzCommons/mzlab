@@ -232,7 +232,7 @@ pub fn lettori_iontof(data: &[u8]) -> Found {
 /// The files of rare instruments, each told by its ending.
 pub fn lettori_rare(data: &[u8]) -> Found {
     [
-        "x.epos", "x.pos", "x.bin", "x.mcd", "x.im", "x.sac", "x.op", "x.xml",
+        "x.epos", "x.pos", "x.rhit", "x.bin", "x.mcd", "x.im", "x.sac", "x.op", "x.xml",
     ]
     .iter()
     .fold(None, |found, name| found.or(file(name, data)))

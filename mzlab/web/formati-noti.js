@@ -37,6 +37,7 @@ export const FORMATI = [
   { re: /\.itmx$/i, ext: ".itmx", vendors: ["IONTOF"], fmt: ".itmx", st: "read" },
   { re: /\.itax$/i, ext: ".itax", vendors: ["IONTOF"], fmt: ".itax", st: "read" },
   { re: /\.epos$/i, ext: ".epos", vendors: ["CAMECA"], fmt: ".epos", st: "read" },
+  { re: /\.rhit$/i, ext: ".rhit", vendors: ["CAMECA"], fmt: ".RHIT", st: "read" },
   { re: /\.pos$/i, ext: ".pos", vendors: ["CAMECA"], fmt: ".pos", st: "read" },
   { re: /\.mcd$/i, ext: ".mcd", vendors: ["Standard BioTools"], fmt: ".mcd", st: "read" },
   { re: /\.im$/i, ext: ".im", vendors: ["CAMECA"], fmt: ".im", st: "read" },

@@ -17,6 +17,102 @@ pub fn ions(record: usize) -> Vec<u8> {
     IONS.iter().enumerate().flat_map(one).collect()
 }
 
+/// A member of a ROOT object: its size, its version, its bytes.
+fn member(version: u16, body: &[u8]) -> Vec<u8> {
+    let mut b = (0x4000_0000 | (body.len() as u32 + 2))
+        .to_be_bytes()
+        .to_vec();
+    // the size counts the version too
+    b.extend(version.to_be_bytes());
+    b.extend(body);
+    b
+}
+
+/// The histogram `pMass`: 40 bins from 0 to 20 m/z, 3 ions in bin 27, 2 in bin 28, 7 above the axis.
+fn mass_histogram() -> Vec<u8> {
+    let mut axis = [member(1, b"\x05xaxis"), member(4, &[0; 8])].concat();
+    axis.extend(40u32.to_be_bytes());
+    axis.extend([0f64, 20.0].iter().flat_map(|v| v.to_be_bytes()));
+    let mut base = member(1, b"\x05pMass\x04mass");
+    for _ in 0..3 {
+        base.extend(member(2, &[0; 6]));
+    }
+    base.extend(42u32.to_be_bytes());
+    base.extend(member(9, &axis));
+    let mut counts = [0f32; 42];
+    (counts[28], counts[29], counts[41]) = (3.0, 2.0, 7.0);
+    let mut all = member(7, &base);
+    all.extend(42u32.to_be_bytes());
+    all.extend(counts.iter().flat_map(|v| v.to_be_bytes()));
+    member(2, &all)
+}
+
+/// A key of a ROOT file with its object, deflated when `pack`; `alone`: the copy in the list of the folder.
+fn root_key(class: &str, name: &str, at: u32, object: &[u8], pack: bool, alone: bool) -> Vec<u8> {
+    let mut body = object.to_vec();
+    if pack {
+        let z = zlib(object);
+        let size = |n: usize| (n as u32).to_le_bytes()[..3].to_vec();
+        body = [b"ZL\x08".to_vec(), size(z.len()), size(object.len()), z].concat();
+    }
+    let head = 26 + 3 + class.len() + name.len();
+    let mut b = ((head + body.len()) as u32).to_be_bytes().to_vec();
+    b.extend(4u16.to_be_bytes());
+    b.extend((object.len() as u32).to_be_bytes());
+    b.extend([0; 4]);
+    b.extend((head as u16).to_be_bytes());
+    b.extend(1u16.to_be_bytes());
+    b.extend(at.to_be_bytes());
+    b.extend(100u32.to_be_bytes());
+    for s in [class, name, ""] {
+        b.push(s.len() as u8);
+        b.extend(s.as_bytes());
+    }
+    if !alone {
+        b.extend(body);
+    }
+    b
+}
+
+fn zlib(b: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    z.write_all(b).unwrap();
+    z.finish().unwrap()
+}
+
+/// The hits of an atom probe in a ROOT file: an object of another kind, then the mass spectrum; `closed` with the list of its keys.
+pub fn rhit(closed: bool) -> Vec<u8> {
+    let mut b = b"root".to_vec();
+    let folder = root_key("TFile", "a", 100, &[0; 40], false, false);
+    let after = folder.len() as u32 - 40;
+    for v in [53401u32, 100, 0, 0, 0, 0, after] {
+        b.extend(v.to_be_bytes());
+    }
+    b.resize(100, 0);
+    b.extend(&folder);
+    b.extend(root_key(
+        "CRunHeader",
+        "CRunHeader",
+        b.len() as u32,
+        b"invented",
+        false,
+        false,
+    ));
+    let at = b.len() as u32;
+    let mass = mass_histogram();
+    b.extend(root_key("TH1F", "pMass", at, &mass, true, false));
+    if closed {
+        let list = b.len() as u32;
+        let one = root_key("TH1F", "pMass", at, &mass, true, true);
+        let keys = [1u32.to_be_bytes().to_vec(), one].concat();
+        b.extend(root_key("TFile", "a", list, &keys, false, false));
+        let place = (100 + after + 2 + 16 + 8) as usize;
+        b[place..place + 4].copy_from_slice(&list.to_be_bytes());
+    }
+    b
+}
+
 /// The pulses of each extraction of `mibi`: two rows of two pixels, one extraction for each.
 pub const PULSES: [&[u16]; 4] = [&[4000, 6000], &[4000], &[], &[8000, 4000, 4000]];
 
@@ -210,6 +306,7 @@ pub fn all() -> Vec<(&'static str, Vec<u8>)> {
     vec![
         ("ions.epos", ions(44)),
         ("ions.pos", ions(16)),
+        ("hits.rhit", rhit(true)),
         ("tissue.bin", mibi()),
         ("slide.mcd", mcd()),
         ("grain.im", im(false)),

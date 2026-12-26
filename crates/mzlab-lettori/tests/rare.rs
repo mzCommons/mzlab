@@ -73,6 +73,21 @@ fn the_ions_of_an_atom_probe_are_a_histogram() {
 }
 
 #[test]
+fn the_hits_of_an_atom_probe_give_the_mass_spectrum_of_their_file() {
+    for closed in [true, false] {
+        let mut l = read("a.RHIT", rare::rhit(closed)).unwrap();
+        assert_eq!(l.format().id(), "leap-rhit");
+        assert_eq!(peaks(&mut *l, 0), [(13.75, 3.0), (14.25, 2.0)]);
+    }
+    // cut before the end of the spectrum: there is nothing else to show
+    let whole = rare::rhit(false);
+    let e = read("a.rhit", whole[..whole.len() - 9].to_vec())
+        .err()
+        .unwrap();
+    assert_eq!(e.key, "err.file.exchangeDamaged");
+}
+
+#[test]
 fn a_mibi_row_is_a_spectrum_with_its_pixels() {
     let mut l = read("a.bin", rare::mibi()).unwrap();
     assert_eq!(l.format().id(), "mibi");
@@ -179,7 +194,7 @@ fn a_cut_shrimp_file_says_what_is_missing() {
 fn a_file_of_another_program_with_the_same_ending_is_not_taken() {
     let text = b"position list\n1 2 3\n".repeat(40);
     for name in [
-        "a.bin", "a.pos", "a.im", "a.sac", "a.op", "a.xml", "a.mcd", "a.epos",
+        "a.bin", "a.pos", "a.im", "a.sac", "a.op", "a.xml", "a.mcd", "a.epos", "a.rhit",
     ] {
         let e = read(name, text.clone()).err().unwrap();
         assert!(e.key.starts_with("err.file."), "{name}: {}", e.key);
