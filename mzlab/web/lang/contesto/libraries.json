@@ -80,7 +80,7 @@
   "lw.strip.pf": "Readout under the mirror: precursor m/z minus the fragment m/z, a plain difference and not an assigned loss; {d} = the value in Da.",
   "lw.strip.cands": "Readout under the mirror, shown after the precursor-minus-fragment difference: candidate formulas of that difference from the engine, each with its error in mDa; {list} = formulas with errors, separated by dots.",
   "lw.strip.nocands": "Readout under the mirror: the engine found no formula within 3 mDa for the precursor-minus-fragment difference.",
-  "lib.massOnly": "Note under the candidate table; {n} = number of library spectra that match the precursor mass but share no fragment peak with the query.",
+  "lib.weak": "Tooltip of the Candidates tab; {n} = number of library spectra that match the precursor mass but share no fragment peak with the query, or score below 0.10.",
   "lw.mol.aria": "Accessible label of the structure drawing; {name} = candidate name.",
   "lw.th.aria": "Accessible label of the button that enlarges the structure thumbnail of a row; {name} = candidate name.",
   "lw.th.bigAria": "Accessible label of the enlarged structure; {name} = candidate name.",
