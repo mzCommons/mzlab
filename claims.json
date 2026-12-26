@@ -36,6 +36,7 @@
   },
   "LIB-SCORE-FLOOR": {
     "branch": "claude/project-thread-jsq3ao",
+    "checkout": "6c020e7c2dce4955a050c067ea40d118",
     "created": 1798318724,
     "expires": 1798333124,
     "lease": 14400,
