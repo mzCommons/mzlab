@@ -11,7 +11,9 @@ For a PC that cannot run the app (Windows 7/8.1, old Linux). The page needs `.wa
 - Not tested on a real stick or a Windows PC (needs hardware); the test binds a real loopback port. Browser floor: page floor 111, see `compat-safari.md`.
 
 ## Windows 7 package (prototype)
-`tools/win7_package.py build`, then `zip EXE SITE OUT`: a portable zip with the CLI, the site and `mzLab.cmd`, which starts the server and opens the page in a browser placed in `browser/`, in Supermium, in Firefox, or in the default one.
-- Rust's normal Windows target starts at Windows 10: the prebuilt `.exe` imports `WaitOnAddress` and `ProcessPrng`, which Windows 7 lacks. The tier 3 target `x86_64-win7-windows-gnu` does not; it has no prebuilt std, hence `-Zbuild-std` with `RUSTC_BOOTSTRAP=1`. `check EXE` reads the import table and fails on a library or a known function newer than Windows 7.
+`tools/win7_package.py build`, then `zip EXE SITE OUT`: a portable zip with the CLI, the site, `mzLab.cmd` and `remove.cmd`. The person adds Mozilla's 32-bit installer of Firefox 115 ESR to the folder.
+- `mzLab.cmd` unpacks Firefox with its own `/ExtractDir` option: nothing is installed, no administrator, no Windows update needed. The option fails on a quoted folder, so the script gives it a relative one. It then starts the server and opens the page in a private profile (`data/`); when Firefox closes, the server stops. `report.txt` says how far it got.
+- Firefox still writes in `AppData`, `ProgramData` and the registry. The first start notes which of those places were new and `remove.cmd` deletes only them.
+- One 32-bit program for both kinds of Windows 7. Rust's normal Windows target starts at Windows 10: the prebuilt `.exe` imports `WaitOnAddress` and `ProcessPrng`, which Windows 7 lacks. The tier 3 target `i686-win7-windows-gnu` does not; it has no prebuilt std, hence `-Zbuild-std` with `RUSTC_BOOTSTRAP=1`. `check EXE` reads the import table and fails on a library or a known function newer than Windows 7.
 - The port is fixed (8757): the browser keeps settings and opened files by address, port included.
-- Tried in Wine set to Windows 7, which does not hide newer functions: `check` covers that part. A real Windows 7 PC is still needed.
+- Tried in Wine set to Windows 7 with the official Firefox 115.47.0 ESR and no network: first start, HRMS example, Drawing, close, `remove.cmd`. Wine does not hide newer functions: `check` covers that part. A real Windows 7 PC is still needed.
