@@ -224,6 +224,14 @@ pub fn lettori_jcamp(data: &[u8]) -> Found {
     a.or(b)
 }
 
+/// The small exchange formats: `.spc`, GAML, AnIML, `.mea`, mzDB. The bytes of one are nothing for the others.
+pub fn lettori_exchange(data: &[u8]) -> Found {
+    let names = ["x.spc", "x.gaml", "x.animl", "x.mea", "x.mzdb"];
+    names
+        .into_iter()
+        .fold(None, |found, n| file(n, data).or(found))
+}
+
 /// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion.
 pub fn lettori_hdf5(data: &[u8]) -> Found {
     let b = file("x.mzMLb", data);

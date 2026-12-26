@@ -7,6 +7,8 @@ use std::path::Path;
 mod common;
 #[path = "../tests/common_baf/mod.rs"]
 mod common_baf;
+#[path = "../tests/common_exchange/mod.rs"]
+mod common_exchange;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
 #[path = "../tests/common_ims/mod.rs"]
@@ -190,6 +192,13 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     w("jcamp/profile.jpf", common_jcamp::jpf());
     w("jcamp/library.jdx", common_jcamp::library());
     w("jcamp/series.jdx", common_jcamp::series());
+    // the other small formats: the same spectra, traces and diode array in each
+    w("exchange/run.spc", common_exchange::spc_run());
+    w("exchange/array.spc", common_exchange::spc_dad());
+    w("exchange/run.gaml", common_exchange::gaml());
+    w("exchange/run.animl", common_exchange::animl());
+    w("exchange/run.mea", common_exchange::mea());
+    w("exchange/run.mzDB", common_exchange::mzdb());
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");
     let plain: &[u8] = include_bytes!("../tests/data/hdf5/synth_plain.mbi");

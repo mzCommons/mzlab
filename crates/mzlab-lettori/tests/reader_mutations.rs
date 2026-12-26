@@ -4,6 +4,7 @@
 #![cfg(feature = "tutte")]
 
 mod common;
+mod common_exchange;
 mod common_imzml;
 mod common_jcamp;
 mod common_sqlite;
@@ -353,6 +354,12 @@ fn runs_of_one_file_mutated() {
         ("x.jpf", common_jcamp::jpf()),
         ("x.jdx", common_jcamp::library()),
         ("x.jdx", common_jcamp::series()),
+        ("x.spc", common_exchange::spc_run()),
+        ("x.spc", common_exchange::spc_dad()),
+        ("x.gaml", common_exchange::gaml()),
+        ("x.animl", common_exchange::animl()),
+        ("x.mea", common_exchange::mea()),
+        ("x.mzdb", common_exchange::mzdb()),
         ("x.mbi", mbi.to_vec()),
         ("x.mbi", plain.to_vec()),
     ] {

@@ -20,6 +20,11 @@ Counted from the rows below, so only from real public files. **equal**: the data
 | PNNL (UIMF) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | MOBILion | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | Any maker (JEOL .jpf, JCAMP-DX) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (GRAMS .spc) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (GAML) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (AnIML) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| G.A.S. | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (mzDB) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | Any maker (ANDI-MS export) | 3 read: 3 unchecked | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 
 15 more inputs (`.d`, `.raw`) were not read before their maker was known.

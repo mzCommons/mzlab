@@ -6,6 +6,10 @@
 | Mass spectrometry images | `.imzML` with its `.ibd` | choose or drop the two files together: one spectrum for each pixel |
 | Other open formats | `.mzXML`, `.mzData` (also named `.mzdata.xml`), netCDF `.cdf`, mzMLb, mz5, mzPeak | directly |
 | Spectra as labelled text | `.jpf` of JEOL MassCenter, JCAMP-DX `.jdx` and `.dx` with mass spectra, libraries included | directly |
+| GRAMS | `.spc` with mass spectra, a chromatogram or a diode array | directly |
+| GAML and AnIML | `.gaml`, `.animl` with mass spectra, chromatograms or a diode array | directly |
+| mzDB | `.mzdb` | directly |
+| G.A.S. GC-IMS | `.mea` of the FlavourSpec: chromatograms only, since the instrument measures no mass | directly |
 | Thermo | `.raw` | directly, in the site and in the app |
 | SCIEX | `.wiff` with its `.wiff.scan` | directly; drop both files. Old QSTAR files are a single `.wiff`: drop it alone |
 | SCIEX TOF/TOF | `.t2d` spectra of the 4700, 4800 and 5800 (MALDI) | reader module, fetched when needed |

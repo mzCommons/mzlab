@@ -9,6 +9,8 @@ mod agilent_synth;
 mod common;
 #[path = "../tests/common_baf/mod.rs"]
 mod common_baf;
+#[path = "../tests/common_exchange/mod.rs"]
+mod common_exchange;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
 #[path = "../tests/common_ims/mod.rs"]

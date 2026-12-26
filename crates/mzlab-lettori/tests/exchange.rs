@@ -139,7 +139,10 @@ fn a_mea_is_traces_over_the_retention_time() {
     let mut l = open("a.mea", mea()).unwrap();
     assert!(l.index(0).unwrap().is_empty());
     let (time, sum) = trace(&mut *l, "Sum over the drift time");
-    assert!(time.iter().enumerate().all(|(k, t)| (t - k as f64 * 0.05).abs() < 1e-12));
+    assert!(time
+        .iter()
+        .enumerate()
+        .all(|(k, t)| (t - k as f64 * 0.05).abs() < 1e-12));
     assert_eq!(sum, [109.0, 110.0, 190.0, 110.0, 110.0]);
     let top = trace(&mut *l, "Highest point of the drift time").1;
     assert_eq!(top, [100.0, 90.0, 120.0, 90.0, 100.0]);

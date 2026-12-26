@@ -6,6 +6,7 @@
 mod agilent_synth;
 mod common;
 mod common_baf;
+mod common_exchange;
 mod common_flex;
 mod common_ims;
 mod common_imzml;
@@ -58,6 +59,7 @@ fn entries() -> Vec<Entry> {
         ("t2d", ingressi_lettori::lettori_t2d),
         ("xms", ingressi_lettori::lettori_xms),
         ("jcamp", ingressi_lettori::lettori_jcamp),
+        ("exchange", ingressi_lettori::lettori_exchange),
         ("hdf5", ingressi_lettori::lettori_hdf5),
         ("mzpeak", ingressi_lettori::lettori_mzpeak),
     ]

@@ -35,7 +35,9 @@ pub fn absorbance(k: usize) -> Vec<f64> {
 }
 
 fn floats(v: impl IntoIterator<Item = f64>) -> Vec<u8> {
-    v.into_iter().flat_map(|v| (v as f32).to_le_bytes()).collect()
+    v.into_iter()
+        .flat_map(|v| (v as f32).to_le_bytes())
+        .collect()
 }
 
 fn put(b: &mut [u8], at: usize, v: &[u8]) {
@@ -81,7 +83,13 @@ pub fn spc_run() -> Vec<u8> {
 
 /// A diode array: evenly spaced wavelengths, the time in seconds.
 pub fn spc_dad() -> Vec<u8> {
-    let mut b = head(4, WAVES.len() as u32, (WAVES[0], WAVES[2]), DAD_ROWS as u32, [3, 2, 4]);
+    let mut b = head(
+        4,
+        WAVES.len() as u32,
+        (WAVES[0], WAVES[2]),
+        DAD_ROWS as u32,
+        [3, 2, 4],
+    );
     for k in 0..DAD_ROWS {
         b.extend(sub(k, 60.0 * minute(k), 0));
         b.extend(floats(absorbance(k)));
@@ -263,7 +271,10 @@ pub fn mzdb() -> Vec<u8> {
     let block = |ids: &[usize], range: std::ops::Range<f64>| {
         let mut b = Vec::new();
         for &k in ids {
-            let inside: Vec<_> = points(k).into_iter().filter(|p| range.contains(&p.0)).collect();
+            let inside: Vec<_> = points(k)
+                .into_iter()
+                .filter(|p| range.contains(&p.0))
+                .collect();
             b.extend((k as u32 + 1).to_le_bytes());
             b.extend((inside.len() as u32).to_le_bytes());
             for (x, y) in inside {

@@ -12,8 +12,9 @@ use crate::ingressi_lettori::{
     pack, AGILENT, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_YEP, IMZML, WATERS,
 };
 use crate::{
-    common_baf, common_flex, common_ims, common_imzml, common_jcamp, common_sqlite, common_t2d,
-    common_thermo_multi_uv as multi, common_uimf, common_waters, common_xms, common_yep,
+    common_baf, common_exchange, common_flex, common_ims, common_imzml, common_jcamp,
+    common_sqlite, common_t2d, common_thermo_multi_uv as multi, common_uimf, common_waters,
+    common_xms, common_yep,
 };
 use mzlab_core::numpress::Np;
 
@@ -39,6 +40,7 @@ pub fn all() -> Vec<Seed> {
         ("t2d", t2d()),
         ("xms", xms()),
         ("jcamp", jcamp()),
+        ("exchange", exchange()),
     ] {
         v.extend(seeds.into_iter().map(|(name, b)| (family, name, b)));
     }
@@ -374,6 +376,18 @@ fn xms() -> Named {
         ("mrm.xms", common_xms::mrm().bytes()),
         ("full.xms", common_xms::full().bytes()),
         ("kinds.xms", common_xms::kinds().bytes()),
+    ]
+}
+
+fn exchange() -> Named {
+    vec![
+        ("run.spc", common_exchange::spc_run()),
+        ("array.spc", common_exchange::spc_dad()),
+        ("old.spc", common_exchange::spc_old()),
+        ("run.gaml", common_exchange::gaml()),
+        ("run.animl", common_exchange::animl()),
+        ("run.mea", common_exchange::mea()),
+        ("run.mzdb", common_exchange::mzdb()),
     ]
 }
 

@@ -24,6 +24,8 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
 | JEOL | `.jpf`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV |
 | Open formats | JCAMP-DX `.jdx`, `.dx` with mass spectra | any maker |
+| Open formats | GAML `.gaml`, AnIML `.animl`, `.spc` of GRAMS, mzDB | converters of MassLynx and Xcalibur, AnIML 0.90, mzDB of a Q Exactive |
+| G.A.S. | `.mea` | FlavourSpec GC-IMS: chromatograms |
 
 For many of these models we have only one or two files, often with no independent check. A second file from the same model is useful too.
 
