@@ -126,6 +126,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link or code
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   high-resolution peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
@@ -334,6 +335,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link or code
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   high-resolution peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
@@ -542,6 +544,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link or code
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   high-resolution peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
