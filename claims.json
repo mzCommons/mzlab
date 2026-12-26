@@ -13,5 +13,19 @@
       "tests_e2e/e2e_hr_formule.py"
     ],
     "seen": 1798269900
+  },
+  "IMZML-OVERLAP": {
+    "branch": "claude/imzml-overlap",
+    "created": 1798270067,
+    "expires": 1798280867,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/open/imzml.rs",
+      "crates/mzlab-lettori/tests/common_imzml/mod.rs",
+      "crates/mzlab-lettori/tests/open_imzml.rs",
+      "docs/agenti/imzml.md"
+    ],
+    "seen": 1798270067
   }
 }
