@@ -283,10 +283,12 @@ impl crate::Outcome {
     /// An engine error as a failure: the code of its key (`exit::code_of`), its text rendered from the error itself (`human_error`)
     /// and its key and parameters for `error/1`.
     pub(crate) fn fail_error(e: &mzlab_core::Error) -> Self {
-        let zip = e.key == "err.file.notAccepted"
-            && e.params
-                .iter()
-                .any(|(k, v)| *k == "name" && v.to_ascii_lowercase().ends_with(".zip"));
+        let has = |key: &str, end: &str| {
+            let mut p = e.params.iter();
+            p.any(|(k, v)| *k == key && v.to_ascii_lowercase().ends_with(end))
+        };
+        let zip = e.key == "err.file.notAccepted" && has("name", ".zip")
+            || e.key == "err.file.renamed" && has("kind", "zip");
         let hint = match default_hint(e.key) {
             _ if zip => ZIP_HINT,
             OFFER_HINT if !may_be_ms_data(e) => "",

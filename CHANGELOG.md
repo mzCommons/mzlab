@@ -20,6 +20,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Desktop app: the restart after an update is automatic.** When the download ends the app restarts by itself and opens the same files, integrations and notes. It waits for running jobs and unsaved work, and "Not now" puts it off.
 
 ### Fixed
+- A `.zip` that carries the name of a run (`S1.raw`, `S1.d` or `S1.wiff`, as some public archives give it) opens like any `.zip` on the site and in the app, and the CLI says to unzip it. It was called a damaged file (ZIP-OTHER-NAME, #8759).
 - **Library search leaves out matches that say nothing**: a library spectrum that shares no peak with yours, or whose entropy and cosine are both below 0.10, is not listed any more. When nothing is left, the window says "No valid match". `spectrum match --set min_shared=0` still lists them all, and the analog search does not change (LIB-SCORE-FLOOR).
 - SCIEX `.wiff` files with MRM, `.cdf` files and Waters `.raw` folders that lost a part to a stopped download, where the file holds zeros: the cycles and spectra of that part are counted as damaged, with a notice. They were shown as a measured zero (BLANK-PARTS, #8720).
 - SCIEX QSTAR `.wiff` files of about 2003: a run whose method lists the pump first shows its spectra, where it showed an MRM run without masses, and a run of several periods opens. The start time and the name of the instrument are right too.
