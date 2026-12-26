@@ -1,6 +1,7 @@
 {
   "ROOT-FILES": {
     "branch": "claude/root-files",
+    "checkout": "7471f2ccc6d248138d1448642a238927",
     "created": 1798316330,
     "expires": 1798319930,
     "lease": 3600,
