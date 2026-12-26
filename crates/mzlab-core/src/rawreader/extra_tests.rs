@@ -68,6 +68,25 @@ fn an_msn_chain_gives_one_precursor_per_step_with_the_trailer_ion_on_the_first()
     assert_eq!((v[0].ms_level, v[1].ms_level), (Some(2), Some(1)));
 }
 
+#[test]
+fn ms3_does_not_copy_the_final_charge_to_an_unmeasured_parent() {
+    for parent_charge in [None, Some(3)] {
+        let mut first = rx(800.0, None, None, false);
+        first.charge = parent_charge;
+        let mut last = rx(500.0, None, None, false);
+        last.charge = Some(1);
+        let p = PrecursorInfo {
+            charge: last.charge,
+            reactions: vec![first, last],
+            ..Default::default()
+        };
+        let v = precursors(&p, None, None);
+        assert_eq!(v.len(), 2);
+        assert_eq!((v[0].ms_level, v[0].charge), (Some(2), Some(1)));
+        assert_eq!((v[1].ms_level, v[1].charge), (Some(1), parent_charge));
+    }
+}
+
 /// The layout msconvert gives an SPS-MS3: the SPS ions from the last of the list to the first, the final step, the MS2 precursor.
 #[test]
 fn the_sps_ions_the_final_step_and_the_ms2_precursor_are_written_in_that_order() {
