@@ -457,6 +457,10 @@ fn uv_spectra_without_a_total_trace_give_their_sum_in_the_app_and_the_cli() {
     assert_eq!(app, json!({"rt": [0.5, 1.5, 2.5], "y": [7, 8, 9]}));
     let args = ["trace", "chrom", &file.to_string_lossy(), "--id", "uv:twc"].map(String::from);
     let cli = mzlab_cli::execute(&args);
-    let cli: Value = serde_json::from_str(&cli.stdout).unwrap();
-    assert_eq!((&cli["rt"], &cli["y"]), (&app["rt"], &app["y"]), "{cli}");
+    let cli: Value = serde_json::from_slice(&cli.stdout).unwrap();
+    assert_eq!(
+        cli["points"],
+        json!([[0.5, 7], [1.5, 8], [2.5, 9]]),
+        "{cli}"
+    );
 }
