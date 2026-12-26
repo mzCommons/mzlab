@@ -46,7 +46,9 @@ class ProgressiveReaders(unittest.TestCase):
         self.assertTrue(direct)
         self.assertEqual({"mzlab_core::" + path for path in direct},
                          {path for path in bindings.values() if path.startswith("mzlab_core::")})
-        ids = [entry_id(bindings[name]) for name in names]
+        self.assertIn("chain(rare)", registry)
+        rare = read(READERS / "rare/mod.rs").split("pub static ENTRIES:", 1)[1].split("];", 1)[0]
+        ids = [entry_id(bindings[name]) for name in names] + [entry_id("rare::" + path) for path in re.findall(r"(\w+::ENTRY),", rare)]
         self.assertTrue(ids)
         self.assertEqual(len(ids), len(set(ids)))
         rows = [line.strip("|").split("|") for line in read(ROOT / "docs/progressive-readers.md").splitlines()
