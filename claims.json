@@ -1,4 +1,15 @@
 {
+  "AGILENT-SIM-REFERENCE": {
+    "branch": "codex/8824-agilent-sim",
+    "created": 1798326154,
+    "expires": 1798340554,
+    "lease": 14400,
+    "owner": "Codex-A",
+    "paths": [
+      "docs/agenti/agilent.md"
+    ],
+    "seen": 1798326154
+  },
   "IMS-MS2-MAP": {
     "branch": "codex/ims-ms2-map",
     "checkout": "1d07cee230c548f19662d45910e85687",
