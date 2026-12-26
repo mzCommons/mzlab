@@ -139,7 +139,7 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--contaminants` | path | the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered. `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level |
 | `--blank` | path | blank |
 | `--out` | path | output file |
-| `--spectrum` | path | spectrum |
+| `--spectrum` | path | peaks file |
 
 Output: JSON, schema `libmatch/1`.
 
@@ -168,7 +168,7 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 | `--adduct` | string | adduct or shift |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
-| `--spectrum` | path | spectrum |
+| `--spectrum` | path | peaks file |
 | `--options` | bool | the spectrum-export-options/1 document (always JSON): formats, adducts, and the MassBank instrument type the analyzers of FILE suggest |
 
 Output: Text. With `--json`: JSON.
@@ -292,8 +292,8 @@ mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--row` | string | row |
-| `--file` | string | file |
+| `--row` | string | row id |
+| `--file` | string | file name |
 | `--precursor` | string | m/z |
 | `--unlink` | bool | unlink |
 | `--ce` | string | CE, eV |

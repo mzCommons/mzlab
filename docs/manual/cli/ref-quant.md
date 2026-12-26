@@ -62,7 +62,7 @@ mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecew
 | `--rt-gap` | string | min |
 | `--min-series` | string | in >=N series |
 | `--pad` | string | widen, min |
-| `--polarity` | string | polarity |
+| `--polarity` | string | + or - |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 | `--origin` | on\|off | on adds an `origin` column (the series that hold the target, joined by `+`) to the list and `origin` and `origins` to --json (default off: the bytes of a run without it do not change) |

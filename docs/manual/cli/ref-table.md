@@ -21,7 +21,7 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | `--ref` | string | ref columns |
 | `--blank` | string | blank |
 | `--samples` | path | samples/1 file |
-| `--quantity` | area\|height | quantity |
+| `--quantity` | area\|height | area or height |
 | `--factor` | string | ratio threshold |
 | `--pseudocount` | string | rule or number |
 | `--index` | list | .mzidx folder |
@@ -80,7 +80,7 @@ mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--sa
 | `--rt` | string | min: A,B or A |
 | `--samples` | path | samples/1 file |
 | `--links` | string | ms2links/1 file |
-| `--traces` | bool | traces |
+| `--traces` | bool | JSON |
 | `--index` | path | .mzidx folder |
 | `--ppm` | string | ppm |
 | `--dry-run` | bool | check only |

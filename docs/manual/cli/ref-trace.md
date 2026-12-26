@@ -57,7 +57,7 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | `--rt` | string | min: A,B or A |
 | `--n` | string | points per extreme |
 | `--ms-level` | string | MS level (1) |
-| `--polarity` | string | polarity |
+| `--polarity` | string | + or - |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output file |
@@ -124,7 +124,7 @@ mzlab-cli trace mobility FILE ...
 | `--mz-range` | string | m/z range |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
-| `--polarity` | string | polarity |
+| `--polarity` | string | + or - |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output file |

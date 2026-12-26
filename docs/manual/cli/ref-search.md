@@ -20,8 +20,8 @@ mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]
 |---|---|---|
 | `--table` | path | table |
 | `--set` | set | NAME=VALUE |
-| `--spectrum` | path | spectrum |
-| `--file` | string | file |
+| `--spectrum` | path | peaks file |
+| `--file` | string | file name |
 | `--out` | path | output file |
 
 Output: JSON, schema `search/1`.
@@ -44,7 +44,7 @@ mzlab-cli search commands TEXT --items FILE|- [--recent IDS]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--items` | path | items |
+| `--items` | path | commands JSON |
 | `--recent` | string | ids, newest first |
 | `--out` | path | output file |
 

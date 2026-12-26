@@ -233,7 +233,7 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 | `--b` | string | end, min |
 | `--baseline` | zero\|edges\|line | baseline |
 | `--split` | string | split |
-| `--file` | string | file |
+| `--file` | string | file name |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
 | `--depth` | string | valley depth, fraction |
 | `--label` | string | the name of the window (column 4, label, of the table) |
@@ -257,9 +257,9 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--traces` | path | traces |
+| `--traces` | path | JSON |
 | `--auto` | bool | engine peaks |
-| `--windows` | path | windows |
+| `--windows` | path | JSON |
 | `--with-table` | bool | --auto: add table |
 | `--columns` | string | columns |
 | `--max-shift` | number | shift, min |
