@@ -402,7 +402,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     compare: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_compare(m.params, m.sides) }; },   // spectrum-compare/1, no JavaScript twin
     residual: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_residual(m.params, m.sides) }; },   // residual/1, no JavaScript twin
     find: async m => (await import("./libreria-find.js")).runFind(m, { selection, wasm, needWasm, wlib }), flow: m => import("./libreria-flow.js").then(f => f.run(m, { wasm, needWasm, everyLibrary, isW, mzlibBlob, wlib, sha256Of: CARTELLA.sha256Of })),   // lib-find/1 (mzlab_lib::find), no JavaScript twin
-    pick: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.lib_pick(m.catalog, m.counts) }; },   // lib-default/1 (mzlab_lib::pick), no JavaScript twin
+    mspedit: async m => (await import("./libreria-msp.js")).runEdit(m, { wasm, needWasm }), pick: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.lib_pick(m.catalog, m.counts) }; },   // msp-edit/1 (mzlab_lib::mspedit) and lib-default/1 (mzlab_lib::pick), no JavaScript twin
     isofit: async m => ({ text: (await isoMod()).iso_fit(m.request) }),   // iso-fit/1 (mzlab_core::isofit) of the `isofit` module, no JavaScript twin
     isofitBytes: async m => ({ bytes: (await isoMod()).iso_fit_bytes(m.request) }),   // the same request as bytes: the .xlsx workbook (mzlab_core::isofit_json::fit_bytes)
     specdeconv: async m => ({ text: (await lazyMod("specdeconv")).spec_deconv(m.request) }),   // spec-deconv/1 (mzlab_core::specdeconv) of the lazy `specdeconv` module

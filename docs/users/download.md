@@ -17,7 +17,7 @@ When a release includes a build attestation, you can also check its origin with 
 ## Command line
 On the same release page, look for `mzlab-cli-<system>-<chip>` on Linux and macOS, or `mzlab-cli-windows-<chip>.exe` on Windows. Choose `x86_64` for Intel or AMD and `aarch64` for ARM64. [Check the file](#check-the-download-optional) before running it. If the release lists a compressed copy, take that one, it is about a third of the size: `.tar.xz` on Linux and macOS (unpack it with `tar -xf FILE.tar.xz`), `.zip` on Windows.
 
-On Linux and macOS, download and review the [installer](tools/install.sh), then run `sh install.sh` from its folder. It checks `SHA256SUMS` and installs in `~/.local/bin`. The app also provides `mzlab cli`. The Linux `.deb` installs `mzlab-cli` for servers without a desktop. See [Use with Claude](docs/use-with-claude.md).
+On Linux and macOS, download and review the [installer](../../tools/install.sh), then run `sh install.sh` from its folder. It checks `SHA256SUMS` and installs in `~/.local/bin`. The app also provides `mzlab cli`. The Linux `.deb` installs `mzlab-cli` for servers without a desktop. See [Use with Claude](../use-with-claude.md).
 
 ## No internet on that computer
 
@@ -28,6 +28,9 @@ Download one file on a computer that is online, check it, and copy it to a USB s
 - **Linux**: the `.AppImage`. The `.deb` can need packages from the network. If the AppImage asks for FUSE, run it with `--appimage-extract-and-run`.
 
 For the spectral libraries, take `mzLab-libraries-<version>.zip` from the same release. In the app use **Libraries**, **Install from file…**.
+
+### Behind a proxy
+In many universities and companies the network goes through a proxy. After version 1.3.0 the app and the command line use the proxy of Windows or macOS, or the variables `HTTPS_PROXY` and `NO_PROXY`, and they trust the certificates installed on the computer. A proxy set by an automatic script (PAC) or with a separate login is not supported: ask your IT office for a direct address.
 
 ## Preview builds
 
@@ -81,4 +84,4 @@ Your data files are never touched.
 ## Source and license
 <https://github.com/mzCommons/mzlab>, MIT license. Cite mzLab with the DOI [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752).
 
-For third-party terms, see the [component licenses](THIRD-PARTY-LICENSES.md) and [generated notices](THIRD-PARTY-NOTICES.txt).
+For third-party terms, see the [component licenses](../licenses/THIRD-PARTY-LICENSES.md) and [generated notices](../licenses/THIRD-PARTY-NOTICES.txt).

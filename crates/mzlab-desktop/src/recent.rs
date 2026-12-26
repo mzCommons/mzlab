@@ -137,15 +137,6 @@ impl Recent {
         self.list.get(i).map(|e| e.paths.as_slice())
     }
 
-    pub fn remove(&mut self, i: usize) -> bool {
-        if i < self.list.len() {
-            self.list.remove(i);
-            true
-        } else {
-            false
-        }
-    }
-
     pub fn clear(&mut self) {
         self.list.clear();
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release notes of the GitHub release: a download table (one row per kind of computer) on top, then the CHANGELOG.md section.
+"""The short page of a GitHub release: what mzLab is, a download table (one row per kind of computer), the notes (tools/versione.py --note), the links to every change and to the DOI.
 Also the single place that names the release files, so release.yml and the table cannot drift apart. Used by release.yml (job `bozza`).
 
     python3 tools/note_release.py --tag v1.0.0 --repo mzCommons/mzlab --notes NOTE.md > RELEASE_NOTES.md
@@ -51,39 +51,32 @@ def nomi(version: str) -> dict[str, str]:
     }
 
 
-def testo(tag: str, repo: str, changelog: str) -> str:
+DOI = "10.5281/zenodo.24946752"  # every version: the DOI of one version is born after its page
+
+
+def testo(tag: str, repo: str, notes: str) -> str:
     n = nomi(tag.removeprefix("v"))
-    url = lambda k: f"https://github.com/{repo}/releases/download/{tag}/{n[k]}"  # noqa: E731
-    return (
-        "| Your computer | Download |\n"
-        "|---|---|\n"
-        f"| Windows 10 or 11, Intel or AMD (64-bit) | [Installer (.exe)]({url('windows')}) |\n"
-        f"| Windows 11 on ARM (Snapdragon) | [Installer ARM64 (.exe)]({url('windows_arm')}) |\n"
-        f"| Windows 10 or 11, Intel or AMD, PC with no internet | [Offline installer (.exe)]({url('windows_offline')}) |\n"
-        f"| Windows 10 or 11, from a USB stick, no installer | [Portable zip]({url('windows_portable')}) |\n"
-        f"| Mac, Apple silicon (M1 or later) and Intel | [Disk image (.dmg)]({url('mac')}) (one file for both) |\n"
-        f"| Linux, Intel or AMD (x86_64) | [AppImage]({url('appimage')}) · [.deb]({url('deb')}) |\n"
-        "| Linux, ARM64 | command line only (below) |\n\n"
-        f"Command line for AI agents and servers (static Linux binaries, any distro): [`{n['cli_x86_64_xz']}`]({url('cli_x86_64_xz')}) · "
-        f"[`{n['cli_aarch64_xz']}`]({url('cli_aarch64_xz')}); macOS (unsigned): [`{n['cli_mac_xz']}`]({url('cli_mac_xz')}) on Apple silicon · "
-        f"[`{n['cli_mac_intel_xz']}`]({url('cli_mac_intel_xz')}) on Intel (macOS 10.12 or later); Windows 10 or 11 (unsigned): "
-        f"[`{n['cli_win_zip']}`]({url('cli_win_zip')}) on Intel or AMD · [`{n['cli_win_arm_zip']}`]({url('cli_win_arm_zip')}) on ARM; "
-        "verify with `SHA256SUMS`, unpack with `tar -xf FILE.tar.xz`, or install with `tools/install.sh` (docs/agenti/cli-agenti.md).\n\n"
-        "The same programs not compressed, for scripts that already use these names: "
-        + " · ".join(f"[`{n[k]}`]({url(k)})" for k in ("cli_x86_64", "cli_aarch64", "cli_mac", "cli_mac_intel", "cli_win", "cli_win_arm")) + ".\n\n"
-        f"On a Mac, make the command line runnable once, in Terminal: `chmod +x {n['cli_mac']}` and "
-        f"`xattr -d com.apple.quarantine {n['cli_mac']}` (it is not inside the app; it is a separate file).\n\n"
-        f"`{n['sito']}` is a copy of the website to host yourself or open offline; `{n['sbom']}` holds the software bills of materials "
-        f"and `SHA256SUMS` the checksums of every file. `{n['librerie']}` holds the spectral libraries for a PC with no internet: "
-        "in the app, Libraries, \"Install from file…\".\n\n" + changelog.strip() + "\n"
-    )
+    link = lambda text, k: f"[{text}](https://github.com/{repo}/releases/download/{tag}/{n[k]})"  # noqa: E731
+    parts = [
+        "mzLab opens and compares LC-MS and GC-MS files. It is free, and your files stay on your computer. "
+        "You can also use it in the [browser](https://mzcommons.github.io/mzlab/), with nothing to install.",
+        "| System | Download |\n|---|---|\n"
+        f"| Windows (Intel, AMD) | {link('Installer', 'windows')} · {link('no internet', 'windows_offline')} · {link('portable', 'windows_portable')} |\n"
+        f"| Windows (ARM) | {link('Installer', 'windows_arm')} |\n"
+        f"| Mac (all) | {link('Disk image', 'mac')} |\n"
+        f"| Linux (Intel, AMD) | {link('AppImage', 'appimage')} · {link('.deb', 'deb')} |",
+        "The `mzlab-cli-…` files below are the command line, and `mzlab-mcp-…` are for AI assistants.",
+        notes.strip(),
+        f"[All changes](https://github.com/{repo}/blob/{tag}/CHANGELOG.md) · DOI [{DOI}](https://doi.org/{DOI})",
+    ]
+    return "\n\n".join(p for p in parts if p) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--tag", required=True, help="vX.Y.Z")
     ap.add_argument("--repo", required=True, help="owner/name")
-    ap.add_argument("--notes", required=True, type=Path, help="the CHANGELOG section (tools/versione.py --note)")
+    ap.add_argument("--notes", required=True, type=Path, help="the notes of the version (tools/versione.py --note), empty if it has none")
     a = ap.parse_args(argv)
     sys.stdout.write(testo(a.tag, a.repo, a.notes.read_text(encoding="utf-8")))
     return 0

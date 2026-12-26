@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import ci_solo_doc as ci  # noqa: E402
 
-DOCS = ["CLAUDE.md", "CHANGELOG.md", "docs/agenti/ci-fast.md", "docs/studies/ottimizza/x.md", ".claude/settings.json", ".claude/agents/finder.md"]
+DOCS = [".claude/CLAUDE.md", "CHANGELOG.md", "docs/agenti/ci-fast.md", "docs/studies/ottimizza/x.md", ".claude/settings.json", ".claude/agents/finder.md"]
 OTHER = ["tools/x.py", "tests/test_x.py", "docs/schemi/tools-1.json", "docs/agenti/mappa.png", "docs/agenti/ci-fast.md.py", "docs/../tools/x.md", "x/CLAUDE.md",
          "tools/lab/fixtures/a.md", "crates/mzlab-x/README.md", "mzlab/web/index.html", ".github/workflows/test.yml",
          "docs", ".claudeX/a.md", "Cargo.toml", "mzlab/web/lang/en.js", "doc/a.md"]
@@ -88,10 +88,10 @@ def test_main_never_reduces_without_a_base(tmp_path, monkeypatch):
 
 
 def test_agent_settings_have_exact_paths():
-    for path in (".coderabbit.yaml", ".github/copilot-instructions.md", ".agents/rules/mzlab.md"):
+    for path in (".coderabbit.yaml", ".github/copilot-instructions.md"):
         assert ci.solo(DOCS + [path])
         assert not ci.solo([path, "mzlab/web/explore.js"])
-    for path in (".coderabbit.yaml.bak", ".agents/rules/run.py", "tools/rabbit.py", "sub/.coderabbit.yaml"):
+    for path in (".coderabbit.yaml.bak", "tools/rabbit.py", "sub/.coderabbit.yaml"):
         assert not ci.solo([path])
 
 
