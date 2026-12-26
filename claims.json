@@ -1,18 +1,1 @@
-{
-  "FLOW-TIME-KEPT": {
-    "branch": "claude/flow-time-kept",
-    "checkout": "e653259a45d74f629ec7e80d8055937a",
-    "created": 1798259614,
-    "expires": 1798263214,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-button-roles.js",
-      "mzlab/web/tour.js",
-      "tests_e2e/e2e_avvio.py",
-      "tests_e2e/e2e_flow_roles.py",
-      "tests_e2e/e2e_tour_story.py"
-    ],
-    "seen": 1798259614
-  }
-}
+{}
