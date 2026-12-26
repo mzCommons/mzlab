@@ -72,3 +72,6 @@ The layout comes from the descriptions of PyCORN and from the files. Checked on 
 - Such an archive means something only whole: `file unzip`, the site and the app write it as `NAME.Result` (`zipread/result.rs`, `zip-open.md`), and this is the file the reader opens.
 
 Tests: `tests/traces_only.rs` (files built by `tests/common_traces/mod.rs`, invented values), `chromeleon/lzma2_tests.rs`, `reader_mutations.rs`, `tests/test_lettori_parita_traces.py` (site and CLI write the same bytes), `tests_e2e/e2e_traces.py`.
+
+## On the Data page
+A file with no scans has the engine kind `pda` or `analog`. The page shows both as the experiment type `trace` (`esperimenti.js`, `ESP.tipo`): read from the file, never picked by hand. It opens on one chromatogram with the first signal (`ESP.segnale`: diode array, first detector, pressure). When none of the files shown has the signal of the panel, the panel goes to the first signal of the first file (`rawSeries`). A diode array also has its map and, with a double click, its UV spectrum. The browser test is `tests_e2e/e2e_traces.py`.

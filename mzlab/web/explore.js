@@ -131,7 +131,7 @@ const fmtAdduct = (/** @type {string|undefined} */ a) => !a ? "" : fmtFormula(a)
 const subText = (/** @type {unknown} */ f) => String(f || "").replace(/\d/g, d => "₀₁₂₃₄₅₆₇₈₉"[+d]);
 window.fmtFormula = fmtFormula; window.fmtAdduct = fmtAdduct;
 const KIND = /** @type {Record<string, string>} */ ({ full: "Full Scan", ms2: "MS2 (Product Ion)", mrm: "MRM" });
-const kindOf = (/** @type {FileAperto} */ f) => window.SIMUI && SIMUI.n(f) > 0 ? I18N.t("canali.sim.kind") : f.kind === "empty" ? I18N.t("kind.empty") : KIND[f.kind] || f.kind;
+const kindOf = (/** @type {FileAperto} */ f) => window.SIMUI && SIMUI.n(f) > 0 ? I18N.t("canali.sim.kind") : f.kind === "empty" ? I18N.t("kind.empty") : f.kind === "trace" ? I18N.t(`files.mode.${modeOf(f)}`) : KIND[f.kind] || f.kind;
 // the experiment kinds (Full Scan, MS2, MRM) never share a graph: each has its block of panels; panels and files belong to one ("pre": the file still being indexed, tic-provvisorio.js)
 // f.gone = removed from the session (the file on disk is untouched)
 const tabFiles = (t = E.tab) => E.files.filter((/** @type {FileAperto} */ f) => (f._pre ? t === "pre" && f.kind !== "ms2" : f.kind === t) && !f.gone);
@@ -863,9 +863,9 @@ Q("#g-add").addEventListener("click", (/** @type {MouseEvent} */ e) => { if (e.t
 function toolbar() {
   if (window.BANCO) BANCO.bar();       // high-resolution bench: its toolbar (banco.js)
   // the buttons follow the experiment types the files have
-  const has = (/** @type {string} */ t) => tabFiles(t).length > 0, scan = hasScanData(), mrm = has("mrm"), empty = !scan && !mrm;
+  const has = (/** @type {string} */ t) => tabFiles(t).length > 0, scan = hasScanData(), mrm = has("mrm"), empty = !scan && !mrm && !has("trace");
   // a panel the open files cannot fill: its button stays, grey, the reason as its tooltip (AZIONI.lacks); area-lavoro.js keeps it off, the guard below eats the click
-  const adds = [["#np-chrom", "scans"], ["#np-spec", "scans"], ["#np-map", "full"], ["#np-mrm", "mrm"]].map(([q, n]) => {
+  const adds = [["#np-chrom", "chrom"], ["#np-spec", "scans"], ["#np-map", "full"], ["#np-mrm", "mrm"]].map(([q, n]) => {
     const b = Q(q), w = AZIONI.lacks(n);
     if (b.dataset.tip0 == null) b.dataset.tip0 = b.title;
     b.hidden = false; if (w) b.dataset.why = w; else delete b.dataset.why;

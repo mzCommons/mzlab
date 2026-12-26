@@ -326,7 +326,7 @@ function migrateBrowse(/** @type {any} */ u) {
 // user groups (both worlds): «Group files» puts the ticked files into a new «Group N» at once, renamed later from its header; a file is in one user group
 // at most and the group takes the place of its automatic header (Full Scan, MS2...). The group is the field `ugrp` of the files (session, undo of files.view).
 // the files of the side list: the bench lists only the experiments with spectra (its MRM files have their own list)
-const flSide = () => E.files.filter(x => !x.gone && (lrTog() || (ESP.voce(x.kind) || { spettri: true }).spettri));
+const flSide = () => E.files.filter(x => !x.gone && (lrTog() || ESP.voce(x.kind)?.spettri !== false));
 const ugFiles = (/** @type {string} */ n) => E.files.filter(x => !x.gone && x.ugrp === n);
 const ugSet = (/** @type {any[]} */ fs, /** @type {string} */ v) => { fileViewDo(() => { fs.forEach(x => { x.ugrp = v || undefined; }); E.ugBy = { by: "custom" }; }); renderFileList.now(); uiSave(); };
 // the physical files ticked in the list (a DDA file brings both its parts)

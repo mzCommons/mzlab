@@ -82,7 +82,7 @@ async function ms2trSeries(p) {
   return out.filter(s => s.x.length);
 }
 async function rawSeries(p) {
-  if (p.type === "chrom" && isAnalog(p.kind)) return analogSeries(p);
+  if (p.tab === "trace") ESP.segui(p); if (p.type === "chrom" && isAnalog(p.kind)) return analogSeries(p);
   if (p.type === "chrom" && p.ranges && p.ranges.length && window.BANCO) return BANCO.rangeSeries(p);       // stacked graphs of the bench (banco.js)
   if (window.CANALI && CANALI.on(p)) return CANALI.series(p, shownFor(p));        // the channels the student ticked (canali.js)
   if (p.type === "chrom" && (p.tab || E.tab) === "ms2" && !isAnalog(p.kind) && p.kind !== "pda") { const s = await ms2trSeries(p); if (s) return s; }
@@ -522,7 +522,7 @@ function pdaMapOk(f) {
     f._pdaMap = null;
     fetch(`api/map?k=${f.k}&kind=pda`).then(r => r.json()).then(j => !j.error, () => false).then(ok => {
       f._pdaMap = ok;
-      for (const q of E.panels) if (q.type === "map") { if (!ok && q.mapKind === "pda" && q.k === f.k) { q.mapKind = null; draw(q); } ctl(q); }
+      for (const q of E.panels) if (q.type === "map") { if (!ok && q.mapKind === "pda" && q.k === f.k) { q.mapKind = null; draw(q); } ctl(q); } if (ok && f.kind === "trace") /** @type {any} */ (window).toolbar();      // its map button is on now
     });
   }
   return f._pdaMap === true;

@@ -185,6 +185,9 @@ function defaultLayoutTab(/** @type {string} */ t) {
     FRAME.next(fix);
     // high-resolution bench: product ions that are not a DDA (infusion MSn, PRM) get their own cells under the survey
     if (window.BANCO) BANCO.afterLayout();
+  } else if (ESP.voce(t)?.vista === "trace") {
+    const f0 = tabFiles(t).find((/** @type {MzFile} */ f) => f.vis) || tabFiles(t)[0];
+    addPanel("chrom", { tab: t, kind: ESP.segnale(f0), x: 0, y: newTop(), w, h: 420, full: true });
   } else if (t === "ms2") {
     const exps = ms2Exps(), cur = E.files[E.cur], f0 = cur && cur.kind === t && cur.vis && !cur.gone ? cur : tabFiles("ms2").find((/** @type {MzFile} */ f) => f.vis) || tabFiles("ms2")[0]; let y = newTop();
     // ONE pair (chromatogram + spectrum) for the first precursor of a shown file (one of a hidden file draws nothing); the list on the left switches it

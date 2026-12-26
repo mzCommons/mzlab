@@ -100,7 +100,7 @@ d = Path(tempfile.mkdtemp(prefix="e2e_traces_"))
 (d / "photo.arw").write_bytes(b"II*\0" + bytes(500)); (d / "FID1A.ch").write_bytes(ch()); (d / "lc.unt").write_bytes(unt()); cmbx(d / "backup.cmbx")
 gc = d / "in" / "gc.D"; gc.mkdir(parents=True); (gc / "FID1A.ch").write_bytes(ch()); (gc / "ACQ.TXT").write_text("x")
 hy = d / "in" / "hy.d"; hy.mkdir(); (hy / "hy_1.unt").write_bytes(unt())
-LOOSE = {"trace.mzML": ["UV 280"], "matrix.mzML": [], "FID1A.mzML": ["FID1A"], "lc.mzML": ["UV 254 nm", "Pump pressure"], "Inj 1.mzML": ["UV_VIS_1"], "Inj 2.mzML": ["UV_VIS_1"]}
+LOOSE = {"trace.mzML": ["UV 280"], "matrix.mzML": ["pda"], "FID1A.mzML": ["FID1A"], "lc.mzML": ["pda", "Pump pressure"], "Inj 1.mzML": ["pda"], "Inj 2.mzML": ["pda"]}
 
 r = Run(port=free_port(), wd="/tmp/wd_traces")
 try:
@@ -115,10 +115,13 @@ try:
             assert sorted(f) == sorted([n, 0] for n in LOOSE), f
         step("each file is a sample without scans, a backup one for each injection", drop)
         def opens():
-            pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
+            pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
             pg.wait_for_function("E.files.length === 6 && E.pending.length === 0", timeout=120000)
-            got = pg.evaluate("Object.fromEntries(E.files.map(f => [f.file, (f.analog || []).map(a => a.id)]))")
+            got = pg.evaluate("Object.fromEntries(E.files.map(f => [f.file, (f.pda ? ['pda'] : []).concat((f.analog || []).map(a => a.id))]))")
             assert got == LOOSE, got
+            for name in LOOSE:      # each file, when it is the one shown, has its first trace drawn
+                pg.evaluate("n => soloFile(E.files.find(f => f.file === n))", name)
+                pg.wait_for_function("n => E.panels.some(p => p.type === 'chrom' && p._a?.sr?.length === 1 && E.files[p._a.sr[0].k].file === n && p._a.sr[0].x.length > 5)", arg=name, timeout=30000)
             assert pg.evaluate("(window.MZLAB_LR_MISS || []).length") == 0
         step("their traces are listed with their names", opens)
         def spectra():
@@ -126,6 +129,13 @@ try:
             v = pg.evaluate("k => fetch('api/uvspec?k=' + k + '&rt0=0&rt1=9').then(r => r.json())", k)
             assert v["nm"] == [210, 250, 300] and max(v["mau"]) == v["mau"][1], v
         step("the matrix of a diode array gives its UV spectra", spectra)
+        def dadmap():
+            pg.evaluate("activeFile(E.files.findIndex(f => f.file === 'matrix.mzML'))")
+            pg.wait_for_function("!document.querySelector('#np-map').dataset.why", timeout=30000)
+            assert pg.evaluate("!!document.querySelector('#np-spec').dataset.why")      # no scans, no mass spectrum
+            pg.click("#np-map"); pg.wait_for_function("E.panels.some(p => p.type === 'map' && p.mapKind === 'pda' && p._a)", timeout=30000)
+            pg.evaluate("closePanel(E.panels.find(p => p.type === 'map'))")
+        step("its map opens, a mass spectrum is not offered", dadmap)
         def folders():
             pg.set_input_files("#pickdir", str(d / "in"))
             pg.wait_for_function("UPBUSY === 0 && ST.files.length === 8", timeout=60000)
@@ -134,8 +144,7 @@ try:
         def cut():
             pg.set_input_files("#pick", str(d / "cut.arw"))
             pg.wait_for_function("UPBUSY === 0 && ST.files.length === 9", timeout=60000)
-            tips = pg.evaluate("[...document.querySelectorAll('[data-partial]')].map(e => e.title)")
-            assert any("1 detector of the file" in t for t in tips), tips
+            pg.wait_for_function("[...document.querySelectorAll('[data-partial]')].some(e => e.title.includes('1 detector of the file'))", timeout=30000)
         step("a cut file opens and its row says so", cut)
         def photo():
             pg.set_input_files("#pick", str(d / "photo.arw"))
@@ -146,10 +155,9 @@ try:
             n = len(pg.evaluate("ST.files"))
             pg.set_input_files("#pick", [str(d / f) for f in ("clarity.prm", "elite.dat.asc", "akta 7.zip")])
             pg.wait_for_function("n => UPBUSY === 0 && ST.files.length === n + 3", arg=n, timeout=120000)
-            pg.evaluate("document.querySelector('#opbtn').click()")
             pg.wait_for_function("n => E.files.length === n + 3 && E.pending.length === 0", arg=n, timeout=120000)
-            got = pg.evaluate("E.files.slice(-3).map(f => (f.analog || []).map(a => a.id))")
-            assert sorted(got) == [["Channel 1"], ["ELSD"], ["UV 1_280", "Volume"]], got
+            got = pg.evaluate("E.files.slice(-3).map(f => (f.pda ? ['pda'] : []).concat((f.analog || []).map(a => a.id)))")
+            assert sorted(got) == [["ELSD"], ["pda"], ["pda", "Volume"]], got
         step("Clarity, EZChrom and the zip of UNICORN open", later)
         def grid():
             n = len(pg.evaluate("ST.files")); pg.set_input_files("#pick", str(d / "grid.asc"))

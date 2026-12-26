@@ -484,7 +484,11 @@ Q("#np-spec").onclick = () => {
   const panel = openWithUndo(addPanel("spec", { k: f.k, level: f.lv || 1, tab: suTab(t) }));
   setActive(panel); reveal(panel);
 };
-Q("#np-map").onclick = () => { const f = scanFiles(tabFiles("full").filter(x => x.vis))[0] || scanFiles(tabFiles("full"))[0]; reveal(openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full" }))); };
+Q("#np-map").onclick = () => {
+  const dad = tabFiles("full").length ? [] : tabFiles("trace").filter(x => x._pdaMap), d = dad.find(x => x.vis) || dad[0];      // a run without scans: the map of its diode array
+  if (d) { reveal(openWithUndo(addPanel("map", { k: d.k, tab: suTab("trace"), mapKind: "pda" }))); return; }
+  const f = scanFiles(tabFiles("full").filter(x => x.vis))[0] || scanFiles(tabFiles("full"))[0]; reveal(openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full" })));
+};
 Q("#np-mrm").onclick = () => reveal(openWithUndo(addPanel("mrm", { imode: "man", intf: "all", intfFixed: true })));
 const closeAllBtn = Q("#np-closeall");
 if (closeAllBtn) closeAllBtn.onclick = () => closeAllPanels();

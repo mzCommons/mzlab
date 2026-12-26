@@ -58,7 +58,8 @@ const NEEDS = (() => {
   /** @type {Record<string, [string, (f?: MzFile, c?: Context, action?: Action) => boolean]>} */
   const T = {
     scans: ["why.scans", () => typeof G.hasScanData !== "function" || G.hasScanData()],      // full scan, MS2 or infusion: XIC, chromatogram, spectrum
-    full: ["why.full", () => files("full")],                                                 // RT x m/z map
+    chrom: ["why.scans", () => files("trace") || T.scans[1]()],                                // a chromatogram also draws the traces of a detector
+    full: ["why.full", () => files("full") || typeof tabFiles === "function" && tabFiles("trace").some(f => f.pda && pdaMapOk(f))],                                                 // RT x m/z map
     mrm: ["why.mrm", () => files("mrm")],                                                    // MRM / SIM transitions
     ms2lr: ["why.ms2", () => typeof G.ms2Exps !== "function" || G.ms2Exps().length > 0],     // product-ion spectra of a low-resolution file
     ims: ["why.ims", (f, c) => !!(f || panelFile(c))?.ims],                                  // a mobility for the scans or their points: the ion mobility map
