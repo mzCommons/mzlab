@@ -7,7 +7,10 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **Open public files from a link**: "Open link" on the start page takes the address of a record, a DOI, a code (PXD, MSV, MTBLS, ST) or a USI, lists the files mzLab opens and loads the ones you tick. The site reads Zenodo, PRIDE, MetaboLights and Metabolomics Workbench. The desktop app and `mzlab-cli file fetch` also read MassIVE and Figshare. Each file is checked against the size and the checksum the archive gives.
+- **A plot as a PowerPoint slide**: «Export figure» and `file figure --format pptx` write a chromatogram or an MS1 spectrum as one slide with lines and labels that can be edited, not a picture.
 - **In silico fragmentation in Flow ranks better**: each candidate structure is now broken up to twice, rings included, and a fragment that needs strong bonds to break counts less. The earlier score is still there: choose "Bond-wise fragmenter" in the algorithm of the step.
+- **Articles and patents beside in silico candidates**: when the candidate list counts them (PubChemLite does), Flow shows how many PubMed articles and patents name each compound. The counts never change the score or the order. A candidate package made before this version has no counts: download it again.
 
 ### Fixed
 - SCIEX QSTAR `.wiff` files of about 2003: a run whose method lists the pump first shows its spectra, where it showed an MRM run without masses, and a run of several periods opens. The start time and the name of the instrument are right too.
