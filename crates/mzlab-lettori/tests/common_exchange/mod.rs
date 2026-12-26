@@ -44,6 +44,7 @@ pub fn files() -> Vec<(&'static str, Vec<u8>)> {
         ("run.animl", animl()),
         ("run.mea", mea()),
         ("run.mzDB", mzdb()),
+        ("run.raw", totalchrom()),
     ]
 }
 
@@ -252,6 +253,74 @@ pub fn mea() -> Vec<u8> {
     b.push(0);
     b.extend(DRIFT.iter().flatten().flat_map(|v| v.to_le_bytes()));
     b
+}
+
+/// The points of `totalchrom`, 25 for each second.
+pub const FID: [i32; 6] = [1000, 1010, 5000, 9000, 1010, -20];
+
+/// `.raw` of TotalChrom: head, points, method; big-endian.
+pub fn totalchrom() -> Vec<u8> {
+    let zeros = |n: usize| vec![0; 4 * n];
+    let text = |t: &str| {
+        let mut b = (t.len() as u32).to_be_bytes().to_vec();
+        b.extend(t.bytes());
+        b.resize(4 + t.len().next_multiple_of(4), 0);
+        b
+    };
+    let count = (FID.len() as u32).to_be_bytes().to_vec();
+    // 2 January 2020, 03:04:05
+    let moment = vec![0, 0, 0, 0, 1, 0, 7, 228, 1, 5, 4, 3];
+    let user = [text("lab"), text("station 1"), moment.clone()].concat();
+    // the length of the run goes through 32 bits
+    let minutes = f64::from((FID.len() as f64 / 25.0 / 60.0) as f32);
+    let head = [
+        b"PENX".to_vec(),
+        zeros(6),
+        text("a1"),
+        text("b2"),
+        user.clone(),
+        user.clone(),
+        zeros(7),
+        moment,
+        zeros(1),
+        text("lab"),
+        text("C:\\runs\\day.seq"),
+        zeros(1),
+        text("BUILT-IN"),
+        zeros(3),
+        minutes.to_be_bytes().to_vec(),
+        zeros(1),
+        text("None"),
+        zeros(1),
+        1f64.to_be_bytes().to_vec(),
+        zeros(1),
+        count.clone(),
+        zeros(2),
+        text("A"),
+        zeros(5),
+        text("007"),
+        text("C:\\runs\\run.raw"),
+        text("C:\\runs\\run"),
+        zeros(2),
+        text("C:\\runs\\oven.mth").repeat(4),
+        text("Default").repeat(2),
+        zeros(20),
+        count,
+    ];
+    let method = [
+        user.repeat(2),
+        zeros(1),
+        text(""),
+        text("Mix 1 by FID"),
+        zeros(2),
+        text("Column 30 m"),
+        zeros(3),
+        zeros(6),
+        zeros(5),
+        text("GC 500"),
+    ];
+    let points = FID.iter().flat_map(|v| v.to_be_bytes()).collect();
+    [head.concat(), points, method.concat()].concat()
 }
 
 /// mzDB: MS1 spectra in two slices of m/z, the first two spectra in the same blocks; the last spectrum is MS2, in a block of its own.

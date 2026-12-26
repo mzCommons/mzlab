@@ -1,11 +1,9 @@
-"""Writes llms.txt (the llmstxt.org layout) from CITATION.cff, so the summary cannot drift from the citation file.
-`python3 tools/llms_txt.py` rewrites it, `--check` fails when the file on disk differs. build_site.py copies it to the site root."""
+"""The text of llms.txt (the llmstxt.org layout) from CITATION.cff, so the summary cannot drift from the citation file.
+build_site.py writes it in the site root; `python3 tools/llms_txt.py` prints it."""
 import re
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "llms.txt"
 BLOB = "https://github.com/mzCommons/mzlab/blob/main/"
 LINKS = [
     ("README", "README.md", "What mzLab does, how to open it, and what each tab is for."),
@@ -34,16 +32,5 @@ def render() -> str:
     return "\n".join(lines)
 
 
-def main(argv: list[str]) -> int:
-    text = render()
-    if "--check" in argv:
-        if not OUT.is_file() or OUT.read_text(encoding="utf-8") != text:
-            print("llms.txt is out of date: run python3 tools/llms_txt.py", file=sys.stderr)
-            return 1
-        return 0
-    OUT.write_text(text, encoding="utf-8")
-    return 0
-
-
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    print(render(), end="")

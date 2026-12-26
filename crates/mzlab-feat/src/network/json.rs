@@ -46,6 +46,9 @@ fn write_nodes(o: &mut Out, nodes: &[Node]) {
         o.raw(",\"net_change\":")
             .str(&net_change(&n.row.neutral_formula, from));
         o.raw(",\"kinship\":").int(i64::from(n.kinship));
+        if let Some(score) = n.score {
+            o.raw(",\"score\":").num(round(score, 2));
+        }
         o.raw(",\"step\":")
             .int(i64::from(n.step))
             .raw(",\"pos\":")

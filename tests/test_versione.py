@@ -41,15 +41,18 @@ def test_the_tag_must_match(tmp_path):
 
 def test_notes_come_from_the_section_of_the_version(tmp_path):
     root = _copy(tmp_path)
-    (root / "CHANGELOG.md").write_text("# C\n\n## [Non rilasciato]\n- x\n\n## [1.2.3] - 2026-01-01\n- a\n- b\n\n## [1.2.2] - 2025-12-01\n- old\n", encoding="utf-8")
-    assert versione.nota("v1.2.3", root) == "- a\n- b\n"
+    text = "# C\n\n## [Unreleased]\n- Known problem: next\n\n## [1.2.3] - 2026-01-01\n### Fixed\n- a\n- **Check again:** areas of\n  profile files\n### Changed\n- Known problem: b\n\n## [1.2.2] - 2025-12-01\n- Check again: old\n"
+    (root / "CHANGELOG.md").write_text(text, encoding="utf-8")
+    assert versione.nota("v1.2.3", root) == "**Check these results again:**\n- Areas of profile files\n\n**Known problems:**\n- B\n"
+    (root / "CHANGELOG.md").write_text("## [1.2.3] - 2026-01-01\n- a\n- b\n", encoding="utf-8")
+    assert versione.nota("v1.2.3", root) == ""      # no text by hand is ever needed
     with pytest.raises(SystemExit):
         versione.nota("v4.5.6", root)
 
 
 def test_the_text_for_users_wins_and_a_text_too_long_is_refused_early(tmp_path):
     root = _copy(tmp_path)
-    (root / "CHANGELOG.md").write_text("## [1.2.3] - 2026-12-01\n\n- " + "x" * versione.MAX_NOTE + "\n")
+    (root / "CHANGELOG.md").write_text("## [1.2.3] - 2026-12-01\n\n- Known problem: " + "x" * versione.MAX_NOTE + "\n")
     with pytest.raises(SystemExit, match="NOTES-v1.2.3.md"):
         versione.nota("v1.2.3", root)
     (root / "docs/release").mkdir(parents=True)

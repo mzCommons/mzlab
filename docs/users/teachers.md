@@ -24,4 +24,4 @@ The site is updated at every approved change. So that everyone sees the same pro
 Reloading the page (hard reload: Ctrl+Shift+R) fixes most "outdated site" cases. If it persists, switch to the desktop app or another browser, and report the problem with an [issue](https://github.com/mzCommons/mzlab/issues/new/choose) without attaching data. A reply can take a few weeks, so keep a fallback ready for important lessons (desktop app installed beforehand, example files).
 
 ## Citing and reusing
-The code is MIT-licensed. To cite the program use [`CITATION.cff`](../../CITATION.cff) (GitHub's "Cite this repository" button). Third-party material has the licenses listed in [`THIRD-PARTY-LICENSES.md`](../../THIRD-PARTY-LICENSES.md).
+The code is MIT-licensed. To cite the program use [`CITATION.cff`](../../CITATION.cff) (GitHub's "Cite this repository" button). Third-party material has the licenses listed in [`THIRD-PARTY-LICENSES.md`](../licenses/THIRD-PARTY-LICENSES.md).
