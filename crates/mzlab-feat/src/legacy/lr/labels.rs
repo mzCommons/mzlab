@@ -111,6 +111,23 @@ fn ratio_crit(name: &'static str, what: &str, refs: &[f64], amax: f64) -> Crit {
     )
 }
 
+/// The product is detected at every sample from its first peak to the last one: it appears and stays, which a noise ion that comes and goes does not.
+fn stays_up(a: &[f64]) -> bool {
+    a.iter()
+        .position(|&v| v > 0.0)
+        .is_some_and(|o| a[o..].iter().all(|&v| v > 0.0))
+}
+
+/// Spearman rho from the first detected sample to the maximum, for a product that rises from nothing: the zeros before its onset are
+/// ties that pull a late step down (five zeros then a peak give 0.65). A maximum at the onset itself counts as 1: the ion appears at it.
+fn rho_from_onset(t: &[f64], a: &[f64]) -> f64 {
+    let onset = a.iter().position(|&v| v > 0.0).unwrap_or(a.len());
+    if a.len() - onset < 2 {
+        return if onset < a.len() { 1.0 } else { 0.0 };
+    }
+    spearman(&t[onset..], &a[onset..]).unwrap_or(0.0)
+}
+
 /// `distinct` = how many different times the samples must span for growth to be judged (0 = the three samples of today, whatever their times).
 fn growth(files: &[FileIn], cells: &[Cell], distinct: usize) -> Option<Crit> {
     let mut timed: Vec<usize> = (0..files.len())
@@ -145,15 +162,22 @@ fn growth(files: &[FileIn], cells: &[Cell], distinct: usize) -> Option<Crit> {
     } else {
         f64::INFINITY
     };
-    let good = imax > 0 && rho.is_some_and(|r| r >= SPEARMAN_MIN) && rise >= RISE_MIN;
+    let late =
+        rise.is_infinite() && stays_up(&a) && rho_from_onset(&t_up, &a[..=imax]) >= SPEARMAN_MIN;
+    let good = imax > 0 && (rho.is_some_and(|r| r >= SPEARMAN_MIN) || late) && rise >= RISE_MIN;
     let rho_t = rho.map_or("n/a".to_string(), |r| format!("{r:.2}"));
     let rise_t = if rise.is_infinite() {
         "rise from nothing".to_string()
     } else {
         format!("rise x{rise:.1}")
     };
+    let onset = if late && !rho.is_some_and(|r| r >= SPEARMAN_MIN) {
+        "; judged from its first peak"
+    } else {
+        ""
+    };
     let text = format!(
-        "maximum at {} min; Spearman rho = {rho_t} up to it (minimum {}), {rise_t} (minimum x{})",
+        "maximum at {} min; Spearman rho = {rho_t} up to it (minimum {}), {rise_t} (minimum x{}){onset}",
         g(files[timed[imax]].t),
         g(SPEARMAN_MIN),
         g(RISE_MIN)
