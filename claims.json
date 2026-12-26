@@ -45,6 +45,7 @@
   },
   "OLE-CUT-MINI-STREAM": {
     "branch": "claude/ole-mini-holes",
+    "checkout": "463e02303f674bda97aca5823a6c220b",
     "created": 1798309386,
     "expires": 1798312986,
     "lease": 3600,
