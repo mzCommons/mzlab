@@ -1,19 +1,25 @@
-# Nightly release without a click (owner's yes, 11 Dec 2026): at 01:00 UTC (02:00 Rome in winter) tools/release_auto.py decides; when main and the last
-# night run are green, PRs were merged since the last tag and docs/release/AUTO (or the variable MZLAB_RELEASE_AUTO) does not pause it, it opens the bump PR
-# on the branch release/auto, runs test.yml and rust.yml on it by hand (a PR opened by GITHUB_TOKEN starts no CI by itself), merges it once the six required
-# checks are green and starts release.yml with publish. Anything else ends the night with the reason in the job summary; a red check leaves the PR open.
-# A minor X.Y.0 waits for the owner (its ticked CHECKLIST-vX.Y.0.md on main). Manual start: dry run unless "run" is ticked. Rules: docs/agenti/release.md.
+# Releases without hands (owner's yes, 11 and 26 Dec 2026). Every half hour, and when a night, app or release run ends, tools/release_auto.py looks at the repository and
+# takes the one next step: open the branch of a version and start its checks, publish it when they are all green, bring its changelog to main, or stop it in an issue
+# with the label `release-blocker`. Each run lasts a minute or two: nothing waits on a runner and main never stops. Switch: docs/release/AUTO or the variable
+# MZLAB_RELEASE_AUTO. By hand it only says the next step, unless another mode is chosen. Rules: docs/agenti/release.md, 3d.
 name: release-auto
 
 on:
   schedule:
-    - cron: "0 1 * * *"
+    - cron: "9,39 * * * *"
+  workflow_run:
+    workflows: [notte, desktop, release]
+    types: [completed]
   workflow_dispatch:
     inputs:
-      run:
-        description: "Really prepare and publish (off: only print the decision)"
-        type: boolean
-        default: false
+      mode:
+        description: "decide: only say the next step. run: take it. rehearse: the whole way on a throwaway branch, nothing is published. rehearse with builds: its checks and builds too"
+        type: choice
+        options: [decide, run, rehearse, rehearse with builds]
+        default: decide
+      commit:
+        description: "Rehearsal: the commit of main to take (empty: the head of main)"
+        default: ""
 
 concurrency:
   group: release-auto
@@ -22,87 +28,46 @@ concurrency:
 permissions: {}
 
 jobs:
-  notte:
-    name: nightly release
+  step:
+    name: next step
+    # the end of an app run of a pull request changes nothing here
+    if: github.repository == 'mzCommons/mzlab' && (github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 15
     permissions:
-      contents: write        # push the branch release/auto and merge its PR
-      pull-requests: write   # open the PR
-      actions: write         # start test.yml, rust.yml and release.yml
+      contents: write        # the branch release/X.Y.Z, the release, the merge
+      pull-requests: write   # the pull request that brings the version to main
+      actions: write         # start the checks, the build and what follows a release (a push of this token starts nothing)
+      issues: write          # the issue of a release that stopped
       checks: read
     env:
       GH_TOKEN: ${{ github.token }}
       MZLAB_RELEASE_AUTO: ${{ vars.MZLAB_RELEASE_AUTO }}
-      DRY: ${{ github.event_name == 'workflow_dispatch' && !inputs.run }}
+      MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'run' }}
+      COMMIT: ${{ inputs.commit }}
     steps:
+      # always the tree of main: its switch, its changelog, its tools. Only a rehearsal takes the tools of the branch it was started on
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ startsWith(inputs.mode, 'rehearse') && github.ref || 'main' }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - id: d
-        name: Decide
+      - name: The next step
         run: |
           set -uo pipefail
-          python3 tools/release_auto.py --json > verdict.json && rc=0 || rc=$?   # bash -e: a bare "; rc=$?" would stop the step on exit 3
-          cat verdict.json
-          [ "$rc" = 0 ] || [ "$rc" = 3 ] || exit "$rc"
-          python3 -c 'import json; v=json.load(open("verdict.json")); print("## Nightly release\n\n" + ("release " + v["version"] + ": " if v["release"] else "no release tonight: ") + v["reason"])' >> "$GITHUB_STEP_SUMMARY"
-          echo "release=$([ "$rc" = 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "version=$(python3 -c 'import json; print(json.load(open("verdict.json"))["version"] or "")')" >> "$GITHUB_OUTPUT"
-      - id: pr
-        name: Bump on release/auto and open the PR
-        if: steps.d.outputs.release == 'true' && env.DRY != 'true'
-        env:
-          V: ${{ steps.d.outputs.version }}
-        run: |
-          set -euo pipefail
-          python3 tools/release_auto.py --write
-          python3 tools/versione.py --tag "v$V"
-          python3 tools/gate_release.py
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # a leftover branch of a closed PR goes first (the open-PR case stopped in Decide)
-          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/release/auto" >/dev/null 2>&1 || true
-          git switch -c release/auto
-          git add -A -- . ':!verdict.json'
-          git commit -q -m "Release $V"
-          git push -q origin release/auto
-          python3 tools/versione.py --note "v$V" > note.md
-          printf '\n## Changelog\nNone\n\nOpened by release-auto.yml: merged by the same run once the required checks are green, then release.yml publishes v%s.\n' "$V" >> note.md
-          if ! n=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Release $V" -f head=release/auto -f base=main -F body=@note.md --jq .number); then
-            echo "::error::GitHub refused the PR: Settings > Actions > General > Workflow permissions > tick 'Allow GitHub Actions to create and approve pull requests'"; exit 1
-          fi
-          echo "number=$n" >> "$GITHUB_OUTPUT"; echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "PR #$n opened" >> "$GITHUB_STEP_SUMMARY"
-          gh workflow run test.yml --repo "$GITHUB_REPOSITORY" --ref release/auto
-          gh workflow run rust.yml --repo "$GITHUB_REPOSITORY" --ref release/auto
-          gh workflow run sito-rust.yml --repo "$GITHUB_REPOSITORY" --ref release/auto   # for the required `sito-wasm`
-      - name: Wait for the required checks, merge, start release.yml
-        if: steps.pr.outputs.number != ''
-        env:
-          V: ${{ steps.d.outputs.version }}
-          N: ${{ steps.pr.outputs.number }}
-          SHA: ${{ steps.pr.outputs.sha }}
-        run: |
-          set -euo pipefail
-          req='["browser (ubuntu-latest, chromium)","javascript","pytest (ubuntu-latest, 3.11)","pytest (ubuntu-latest, 3.14)","rust-ok","sito-wasm","tipi (tsc)"]'
-          for i in $(seq 1 170); do
-            sleep 60
-            st=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" --jq "[.check_runs[] | select(.name as \$n | $req | index(\$n))] | group_by(.name) | map(max_by(.started_at)) | map(.name + \"=\" + (.conclusion // .status)) | join(\" \")")
-            echo "$(date -u +%H:%M) $st"
-            n=$(echo "$st" | tr ' ' '\n' | grep -c '=success$' || true)
-            if echo "$st" | grep -qE '=(failure|cancelled|timed_out|action_required|startup_failure)'; then
-              echo "::error::a required check is red on PR #$N: the PR stays open, no release tonight"; echo "red check on PR #$N, no release" >> "$GITHUB_STEP_SUMMARY"; exit 1
-            fi
-            [ "$n" = 7 ] && break
-          done
-          [ "$n" = 7 ] || { echo "::error::the checks of PR #$N did not finish in time"; exit 1; }
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$N/merge" -f merge_method=squash -f sha="$SHA" -f commit_title="Release $V (#$N)" >/dev/null \
-            || { echo "::error::merge of PR #$N refused (main moved or a rule): the PR stays open; merging it by hand starts the release through release-start.yml"; exit 1; }
-          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/release/auto" >/dev/null 2>&1 || true
-          # a merge by GITHUB_TOKEN starts no push workflow, so release-start.yml does not see the marker: start release.yml here
-          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f versione="$V" -f conferma="$V" -f pubblica=true
-          echo "merged #$N, release.yml started for v$V (publish)" >> "$GITHUB_STEP_SUMMARY"
+          case "$MODE" in
+            decide) set -- ;;
+            run) set -- --act ;;
+            rehearse*)
+              if [ -z "$COMMIT" ]; then COMMIT=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha); fi
+              [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::the commit must have 40 hexadecimal digits"; exit 2; }
+              git fetch -q origin "$COMMIT" || exit 2
+              set -- --rehearse "$COMMIT"
+              if [ "$MODE" = "rehearse with builds" ]; then set -- "$@" --builds; fi ;;
+            *) echo "::error::unknown mode"; exit 2 ;;
+          esac
+          python3 tools/release_auto.py "$@" > said.txt && rc=0 || rc=$?   # bash -e: a bare "; rc=$?" would stop the step on exit 3
+          cat said.txt
+          { echo "## $MODE"; cat said.txt; } >> "$GITHUB_STEP_SUMMARY"
+          [ "$rc" = 3 ] || exit "$rc"

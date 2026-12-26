@@ -121,3 +121,9 @@ def test_a_release_branch_takes_its_own_prs_and_the_next_version_takes_the_rest(
     assert numbers(branch="release/1.3") == [1, 2, 4]  # 2 is the commit of the cut: its merge time is one second after the commit
     tags.append("v1.3.0")
     assert numbers() == [3, 5]
+
+
+def test_a_given_version_replaces_the_proposed_one(tmp_path):
+    r, cl = _run(tmp_path, recorded(), "--version", "7.8.9")
+    assert r.returncode == 0 and "## [7.8.9] - 2026-12-09" in cl.read_text(encoding="utf-8")
+    assert _run(tmp_path, recorded(), "--version", "7.8")[0].returncode == 2

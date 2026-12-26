@@ -1,6 +1,7 @@
 """Report when a pull request names no issue (PR-ISSUE-LINK, #6087).
 The body needs one line such as `Refs #123` (groups and partial work) or `Closes #123` (a whole single-task issue), per
 docs/agenti/issue-workflow.md. Exempt: Dependabot and other bots, and the label `no-issue`. Report mode: exit 0; `--strict` exits 1.
+It also says when the body has no `## Changelog` line: the release notes and the count that starts a release come from it (tools/changelog_prs.py).
     python3 tools/pr_issue_link.py --repo mzCommons/mzlab --pr 123      (needs an authenticated gh)
     python3 tools/pr_issue_link.py --body-file body.md [--author NAME] [--labels a,b]"""
 import argparse
@@ -8,6 +9,10 @@ import json
 import re
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import changelog_prs  # noqa: E402
 
 LABEL = "no-issue"
 LINK = re.compile(
@@ -48,6 +53,14 @@ def check(body, author, labels):
     )
 
 
+def changelog(body, author):
+    """A sentence when the body tells the release notes nothing, or ''."""
+    if (author or "").endswith("[bot]") or changelog_prs.changelog_lines(body) is not None:
+        return ""
+    return ("PR-CHANGELOG: the body has no `## Changelog` line. Add the heading and one line for the users, `Added: ...`, `Changed: ...`, `Fixed: ...` or `None`: "
+            "without it the release notes show the title and the change does not count towards the next release (docs/agenti/release.md, 3d).")
+
+
 def fetch(repo, number):
     out = subprocess.run(["gh", "api", f"repos/{repo}/pulls/{number}"], capture_output=True, text=True, check=True).stdout
     pr = json.loads(out)
@@ -74,6 +87,11 @@ def main(argv=None):
     print(msg)
     if not ok and a.annotate:
         print(f"::warning title=PR-ISSUE-LINK::{msg.replace('%', '%25').replace(chr(10), '%0A')}", file=sys.stderr)
+    note = changelog(body, author)
+    if note:
+        print(note)
+        if a.annotate:
+            print(f"::warning title=PR-CHANGELOG::{note}", file=sys.stderr)
     return 1 if (not ok and a.strict) else 0
 
 
