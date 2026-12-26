@@ -18,6 +18,7 @@
   },
   "MAP-REFIT-HEADER": {
     "branch": "claude/map-refit-header",
+    "checkout": "488e5fbc4b81432a9e9d9cfe071025cd",
     "created": 1798257737,
     "expires": 1798286537,
     "lease": 28800,
