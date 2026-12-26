@@ -25,6 +25,7 @@
   },
   "VARIAN-XMS": {
     "branch": "claude/varian-xms-reader",
+    "checkout": "463e02303f674bda97aca5823a6c220b",
     "created": 1798274649,
     "expires": 1798285449,
     "lease": 10800,
