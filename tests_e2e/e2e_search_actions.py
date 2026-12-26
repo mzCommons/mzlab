@@ -49,6 +49,27 @@ try:
             assert v[0] == "kind\tname\tformula\tadduct\tm/z\tdetail" and len(v) >= 2 and all(len(x.split("\t")) == 6 for x in v), v
             pg.keyboard.press("Escape")
         step("«Copy» on a group title gives the group as TSV with its header line", group_tsv)
+        def keyboard_pin():
+            opn(); typ("dark", "Theme: Dark")
+            focus = lambda: pg.evaluate("document.activeElement.id")
+            pg.keyboard.press("Shift+Tab")
+            assert focus() == "pal-pin"
+            pg.keyboard.press("Tab")
+            assert focus() == "pal-in"
+            pg.keyboard.press("ArrowDown")
+            pg.keyboard.press("Shift+Tab")
+            assert focus() == "pal-in"
+            for key, state in [("Enter", "true"), ("Space", "false")]:
+                pg.keyboard.press("Shift+Tab")
+                assert focus() == "pal-pin"
+                pg.keyboard.press(key)
+                assert pg.get_attribute("#pal-pin", "aria-pressed") == state
+                assert focus() == "pal-in" and pg.input_value("#pal-in") == "dark"
+            pg.keyboard.press("Escape")
+            opn()
+            assert pg.input_value("#pal-in") == "" and not pg.is_visible("#pal-pin")
+            pg.keyboard.press("Escape")
+        step("Shift+Tab from the first result reaches the star and the keyboard pins and unpins the query", keyboard_pin)
         def pins():
             opn(); typ("18", "H2O"); pg.click("#pal-pin"); assert pg.get_attribute("#pal-pin", "aria-pressed") == "true"
             pg.fill("#pal-in", "63.04"); wait_for_js(pg, "document.querySelector('#pal-pin').getAttribute('aria-pressed') === 'false'"); pg.click("#pal-pin")
