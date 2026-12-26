@@ -14,6 +14,8 @@ const STORAGE: &str = "PDA 3D Raw Data";
 /// The first bytes of a block, and the bytes of its head.
 const MARK: u32 = 0x4352;
 const HEAD: usize = 24;
+/// A byte among the coded values that is a mark of the detector, not a value: as a code it would be a step above 2^33 counts.
+const FLAG: u8 = 0x82;
 /// mAU of one count: the axis of `3D Data Item` counts in uAU.
 const MAU: f64 = 1e-3;
 /// Where `Status` names its unit.
@@ -22,7 +24,7 @@ const UNIT: usize = 36;
 const SUM: usize = 48;
 const SUM_LEN: usize = 56;
 
-fn u32_at(b: &[u8], a: usize) -> Option<u32> {
+pub(super) fn u32_at(b: &[u8], a: usize) -> Option<u32> {
     Some(u32::from_le_bytes(b.get(a..a + 4)?.try_into().ok()?))
 }
 
@@ -32,45 +34,60 @@ fn u16_at(b: &[u8], a: usize) -> Option<usize> {
 }
 
 /// The bytes of the block at `at` as its head declares them, inside the stream or not; `None` where no block starts.
-fn length(b: &[u8], at: usize) -> Option<usize> {
+pub(super) fn length(b: &[u8], at: usize) -> Option<usize> {
     let n = u32_at(b, at + 12)? as usize;
     (u32_at(b, at)? == MARK && n >= HEAD).then_some(n)
 }
 
 /// The values of the whole block `b` into `out`: runs between two equal lengths, each value a difference from the one before it in its run. The high
 /// half of its first byte says how many bytes it takes (`n / 2 + 1`) and, when odd, that it is negative; the rest is big-endian two's complement.
-fn values(b: &[u8], out: &mut Vec<i64>) -> Option<()> {
+/// A byte 0x82 is a mark of the detector, not a value. A damaged block leaves in `out` the runs before the damage.
+pub(super) fn values(b: &[u8], out: &mut Vec<i64>) -> Option<()> {
     out.clear();
     let n = u32_at(b, 8)? as usize;
     let mut at = HEAD;
     while at < b.len() {
         let len = u16_at(b, at)?;
-        let mut run = b.get(at + 2..at + 2 + len)?;
+        let run = b.get(at + 2..at + 2 + len)?;
         if u16_at(b, at + 2 + len)? != len {
             return None;
         }
         at += len + 4;
-        let mut v = 0i64;
-        while let Some(&first) = run.first() {
-            let code = first >> 4;
-            let (bytes, rest) = run.split_at_checked(usize::from(code / 2) + 1)?;
-            let low = bytes[1..]
-                .iter()
-                .fold(i64::from(first & 15), |a, &x| a << 8 | i64::from(x));
-            let span = 1i64 << (8 * bytes.len() - 4);
-            v = v.checked_add(if code % 2 == 1 { low - span } else { low })?;
-            if out.len() == n {
-                return None;
-            }
-            out.push(v);
-            run = rest;
+        let kept = out.len();
+        if run_of(run, n, out).is_none() {
+            out.truncate(kept);
+            return None;
         }
     }
     (out.len() == n).then_some(())
 }
 
+/// The values of a run, added to `out`, which holds `n` at most.
+fn run_of(mut run: &[u8], n: usize, out: &mut Vec<i64>) -> Option<()> {
+    let mut v = 0i64;
+    while let Some(&first) = run.first() {
+        if first == FLAG {
+            run = &run[1..];
+            continue;
+        }
+        let code = first >> 4;
+        let (bytes, rest) = run.split_at_checked(usize::from(code / 2) + 1)?;
+        let low = bytes[1..]
+            .iter()
+            .fold(i64::from(first & 15), |a, &x| a << 8 | i64::from(x));
+        let span = 1i64 << (8 * bytes.len() - 4);
+        v = v.checked_add(if code % 2 == 1 { low - span } else { low })?;
+        if out.len() == n {
+            return None;
+        }
+        out.push(v);
+        run = rest;
+    }
+    Some(())
+}
+
 /// The sum of the little-endian words of `b`, a last odd byte alone, in 16 bits.
-fn sum(b: &[u8]) -> u32 {
+pub(super) fn sum(b: &[u8]) -> u32 {
     let words = b.chunks(2).map(|c| match *c {
         [a, b] => u32::from(u16::from_le_bytes([a, b])),
         _ => u32::from(c[0]),

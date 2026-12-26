@@ -1,6 +1,15 @@
 //! Labelled text files with invented numbers (docs/agenti/jcamp.md).
 #![allow(dead_code)]
 
+/// Every file, under the name it opens with.
+pub fn files() -> Vec<(&'static str, Vec<u8>)> {
+    vec![
+        ("profile.jpf", jpf()),
+        ("library.jdx", library()),
+        ("series.jdx", series()),
+    ]
+}
+
 /// The points of the peak at `centre`: seven, 0.01 apart.
 fn peak(centre: f64, height: f64) -> Vec<(f64, f64)> {
     let shape = [0.0, 0.1, 0.6, 1.0, 0.6, 0.1, 0.0];
@@ -66,9 +75,4 @@ pub fn series() -> Vec<u8> {
         t += &format!("##SCAN NUMBER={}\n##RETENTION TIME={}\n##NPOINTS=2\n##XYDATA=(XY..XY)\n1000; {}\n{}; 5\n", k + 1, 30 * (k + 1), 100 + k, 2000 + k);
     }
     (t + "##END\n").into_bytes()
-}
-
-/// One file of each kind, with a name.
-pub fn all() -> Vec<(&'static str, Vec<u8>)> {
-    vec![("x.jpf", jpf()), ("x.jdx", library()), ("x.jdx", series())]
 }

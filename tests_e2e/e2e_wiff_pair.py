@@ -88,6 +88,12 @@ try:
             got = names(pg); assert any(x.startswith("inside") for x in got) and any(x.startswith("tof") for x in got), got
             assert pg.evaluate("document.getElementById('wiffpair').hidden"), pg.inner_text("#wiffpair")
         step("an old .wiff that holds its own spectra opens alone, no folder asked", whole)
+        def cut():
+            whole_file = (D / "inside.wiff").read_bytes(); (D / "cut.wiff").write_bytes(whole_file[: len(whole_file) // 3])
+            pg.set_input_files("#pick", [str(D / "cut.wiff")])
+            pg.wait_for_function("document.body.innerText.includes('cut.wiff is cut short')", timeout=60000)
+            assert pg.evaluate("document.getElementById('wiffpair').hidden"), pg.inner_text("#wiffpair")
+        step("a .wiff cut short says so and does not ask for a .wiff.scan", cut)
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(D, ignore_errors=True)

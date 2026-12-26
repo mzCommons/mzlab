@@ -25,7 +25,14 @@ pub fn insilico_text(
         let _ = dir;
         Err(mzlab_core::error::Error::new("err.flow.insilico.piece").with("file", file))
     };
-    mzlab_feat::flow_insilico::insilico_text(&job.resolved.params, spectra, suspects, &mut piece)
+    let alg = job.resolved.algorithm.as_ref().map_or("", |a| a.0.as_str());
+    mzlab_feat::flow_insilico::insilico_text(
+        alg,
+        &job.resolved.params,
+        spectra,
+        suspects,
+        &mut piece,
+    )
 }
 
 pub(crate) fn insilico_job(r: &FileRunner, job: &Job) -> Result<Artifact> {

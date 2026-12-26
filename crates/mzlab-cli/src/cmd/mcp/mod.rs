@@ -19,6 +19,8 @@ mod tests_args;
 #[cfg(test)]
 mod tests_guard;
 #[cfg(test)]
+mod tests_peaks;
+#[cfg(test)]
 mod tests_plan;
 #[cfg(test)]
 mod tests_schema;
@@ -36,20 +38,22 @@ pub(crate) const HELP: &str = "mzlab-cli mcp: an MCP server for desktop assistan
 
 It runs on stdio, so an assistant such as Claude Desktop or Cowork can use mzLab without a shell.
 
-usage: mzlab-cli mcp --root FOLDER [--share none|summary|tables]
-       mzlab-cli mcp --config desktop|code --root FOLDER [--share none|summary|tables] [--json]
-       mzlab-cli mcp --list-tools [--json]
+usage: mzlab-cli mcp --root FOLDER [--share none|summary|tables] [--peaks]
+       mzlab-cli mcp --config desktop|code --root FOLDER [--share none|summary|tables] [--peaks] [--json]
+       mzlab-cli mcp --list-tools [--peaks] [--json]
 
   --root FOLDER      every path a tool reads or writes stays inside it; the log is FOLDER/mcp-log.jsonl (created if missing)
   --share LEVEL      what a result may carry back to the assistant, fixed here and never changed by a tool: none (counts, sizes, hashes),
                      summary (default: small documents whole, else counts and the first rows), tables (derived tables up to 4 MB)
+  --peaks            also offer `spectrum get`, `spectrum ions` and `raw ms2`: the MS2 peaks of a file reach the assistant, at the --share level.
+                     Your consent, given here and never by a tool; without it no peak list leaves (needed for a model to read an MS2 spectrum)
   --config CLIENT    print, and start nothing, what registers this program as the mzlab server: desktop = the block for Claude Desktop's
                      claude_desktop_config.json, code = the `claude mcp add` line of Claude Code (--json: mcp-config/1)
   --list-tools       print the tools (the `tools` of `tools/list`) and exit; one tool per command, a new command appears by itself
   --json             accepted (the server output is always JSON); with --config it gives mcp-config/1
 
 Tools: every command except `flow run` (named by its path: flow_check), plan_propose, plan_review, plan_execute (runs only a reviewed plan
-whose inputs still have the SHA-256 of the review) and read_output. Raw spectra, mzML and vendor files are never returned; nothing deletes
+whose inputs still have the SHA-256 of the review) and read_output. Raw spectra, mzML and vendor files are never returned (with --peaks the peaks of `spectrum get`, `spectrum ions` and `raw ms2` are); nothing deletes
 files, writes outside the root or opens the network. Setup: docs/agenti/mcp.md. Exit codes: 0 the input closed, 2 usage, 6 the root cannot be made.
 ";
 
@@ -84,6 +88,8 @@ impl Share {
 pub(crate) struct Server {
     pub root: PathBuf,
     pub share: Share,
+    /// `--peaks`: the commands that print scan peaks are tools too.
+    pub peaks: bool,
     pub log: log::McpLog,
 }
 
@@ -93,13 +99,14 @@ fn usage(message: String) -> Outcome {
 
 /// `mcp`: the options, then `--list-tools` prints the generated catalog or the server reads requests from stdin until it closes.
 pub(crate) fn run(args: Vec<String>) -> Outcome {
-    let (mut root, mut share, mut list) = (None, Share::Summary, false);
+    let (mut root, mut share, mut list, mut peaks) = (None, Share::Summary, false, false);
     let (mut client, mut json) = (None, false);
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
             "--list-tools" => list = true,
             "--json" => json = true,
+            "--peaks" => peaks = true,
             "--config" => client = it.next(),
             "--root" => root = it.next(),
             "--share" => match it.next().as_deref().and_then(Share::parse) {
@@ -117,13 +124,13 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
                     .into(),
             );
         };
-        return match config::answer(&c, &r, share.name(), json) {
+        return match config::answer(&c, &r, share.name(), peaks, json) {
             Ok(t) => Outcome::ok(format!("{t}\n").into_bytes()),
             Err(e) => usage(e),
         };
     }
     if list {
-        return Outcome::ok(rpc::list_tools_text().into_bytes());
+        return Outcome::ok(rpc::list_tools_text_with(peaks).into_bytes());
     }
     let Some(root) = root else {
         return usage("mcp needs --root FOLDER (or --list-tools)".into());
@@ -148,6 +155,7 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         log: log::McpLog::new(&root),
         root,
         share,
+        peaks,
     };
     crate::argv::keep_stdin_for_requests();
     let (stdin, stdout) = (std::io::stdin(), std::io::stdout());

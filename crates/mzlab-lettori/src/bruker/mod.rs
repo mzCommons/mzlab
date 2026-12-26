@@ -10,13 +10,20 @@ pub mod guess;
 pub mod header;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 mod hystar;
-#[cfg(any(feature = "bruker", feature = "brukerbaf", feature = "tutte"))]
+#[cfg(any(
+    feature = "bruker",
+    feature = "brukerbaf",
+    feature = "brukerftms",
+    feature = "tutte"
+))]
 pub mod lc;
+#[cfg(any(feature = "brukerbaf", feature = "tutte"))]
+pub mod lc_only;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod mobility;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod recal;
-
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod spectra;
 pub mod sqlite_min;
 pub mod sqlite_schema;
@@ -31,3 +38,7 @@ pub mod tdf;
 mod tdf_helpers;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod tsf;
+#[cfg(any(feature = "brukerbaf", feature = "brukerftms", feature = "tutte"))]
+mod u2;
+#[cfg(any(feature = "brukerbaf", feature = "brukerftms", feature = "tutte"))]
+mod unt;

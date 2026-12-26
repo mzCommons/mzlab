@@ -4,6 +4,7 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 
 - 13 Dec 2026. The owner raised the warning margin from 1% to 5% inclusive for all modules. Nominal caps stay fixed.
 - Rule change (all modules), 9 Dec 2026, owner decision: up to 1 % over its cap (`cap + cap // 100` bytes) a module is only a warning in the log and the job summary (`tools/wasm_opt.sh`, `moduli.tollerato`); beyond, the gate fails as before. Caps are unchanged; a weekly optimisation thread brings the tolerated modules back under. Cause: `rawxic` at 1 B over its cap 241,664 B turned dozens of PRs red.
+- New module: `publink` (PUBLIC-LINK-OPEN, #8580, 26 Dec 2026): a link to a public record and its list of files. Joined to `pack` it added 76 kB (48 kB with mzlab-core at "s") for everyone who opens a `.zip`; alone, at "z", 122,565 B (local build), cap 139,264 (x 1.10, 4 KiB).
 - New module: `lettori-brukerbaf` (family `brukerbaf`, READ-BRUKER-BAF, #6777, 22 Dec 2026): runs of older instruments. Inside `bruker` 521,361 → 616,592 B (+18 %, over its cap, 532,480); alone 385,864 B (local build), cap 409,600 (x 1.05, 4 KiB). `bruker` unchanged. The CI size line is authoritative.
 - New modules (#6777, 22 Dec 2026, local builds), each loaded at its first file: `lettori-brukerflex` 336,555 B, cap 356,352; `lettori-uimf` 372,710 B, cap 393,216 (x 1.05, 4 KiB); `lettori-brukeryep`, cap 380,928.
 - Cap change: `motore` (engine) 2,475,000 → 2,380,000 B (+2.0 % over the measurement, WASM-ENGINE-COLD-READERS 2/4 = #5606, 16 Dec 2026): the Agilent `.D` reader left the engine (core feature `agilent-d` off, the `agilent` readers module opens a `.D`); CI line `engine .wasm (optimised): 2332418 bytes` of the `sito-wasm-core` job of that PR (2,436,918 → 2,332,127 B in the local same-main comparison, -4.3 %). `misura` 2,332,418. No `.wasm` byte changes.
@@ -51,6 +52,7 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-agilent` (AGILENT-WASM-ROOM, 25 Dec 2026): over its tolerance on `main` after #8372 and #8382; local builds 687,067 -> 663,426 B, cap unchanged. `quick-xml` at `s` for this module: it
   reads only small metadata texts. `to_ascii_lowercase` in place of `to_lowercase`, which brings the Unicode case code and tables: the names compared are ASCII. The view over a copy in text mode is left out of the modules that read none of its formats (`textcopy.rs`: SCIEX, Agilent, Waters).
 - `lettori-sciex` (SCIEX-WASM-ROOM, 25 Dec 2026): local builds 679,515 -> 664,519 B, cap unchanged. The small functions that read the method run once per file and were copied
+- `lettori-waters` 389,120 -> 413,696 B (WATERS-IDX-HOLE, #8667, 26 Dec 2026): the rows around a damaged block of an index; 409,455 B in a local build, 406,056 B published before.
   at every call: `#[inline(never)]` keeps one copy of each.
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
 - Modules joined (WASM-JOIN-2 = #8310, 25 Dec 2026), local builds, x 1.05 to 4 KiB, `[exception]` in the toml where the cap grows by more than 10 %; sizes and what was left apart: `wasm-join.md`.
@@ -61,7 +63,13 @@ Every cap change decided so far, per module: the cap step, the measurement and w
   readers, since any vendor file can be copied so. Every cap stays: the modules are under it or inside the tolerance.
 - `lettori-bruker` 827,392 -> 868,352 B (#8297): its toml.
 - `lettori-shimadzu` 409,600 -> 417,792 B (LC-PROGRAM-BRUKER-SHIMADZU, #8260, 25 Dec 2026): the LC program of a `.lcd` (gradient, flow, oven, run time); 416,173 B in a local build.
+- `lettori-shimadzu` 417,792 -> 430,080 B (#8661): its toml.
 - `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.
 - `lettori-bruker` 921,600 -> 991,232 B (#8506): its toml.
 - New module: `lettori-misc` (JEOL-JPF, #8618, 26 Dec 2026), 335,223 B, cap 352,256: JCAMP-DX and JEOL `.jpf`. Inside `aperti` 978,051 -> 1,001,508 B, over the tolerance. Later small formats of makers without a module go here too: its toml.
-- `lettori-misc`: 335,223 -> 399,056 B, cap 421,888 (ISODAT-DXF #8607 and ELEMENT-DAT #8608, 26 Dec 2026): the traces of the Thermo isotope-ratio and ICP sector field instruments. Inside `thermo` 876,892 -> 980,384 B, over its cap.
+- `lettori-misc` 352,256 -> 499,712 B (#8650, #8633, #8647, #8632, 26 Dec 2026): GRAMS `.spc`, GAML, AnIML, G.A.S. `.mea` and mzDB, 474,566 B: its toml.
+- `lettori-misc` 499,712 -> 593,920 B (#8619, #8620, 26 Dec 2026): Shimadzu Axima, and the FT-ICR runs of Bruker whose spectra are computed from the signal (transform, settings, what the LC measured), 563,139 B: its toml.
+- `lettori-thermo` 921,600 -> 950,272 B (#8603): its toml.
+- Traces without a mass spectrometer (26 Dec 2026, local builds), each in its toml: `lettori-agilent` 651,264 -> 716,288 B (#8609, #8625), the new module `lettori-traces`, 476,720 B, cap 503,808 (#8611, #8612, #8630, #8631; in `lettori-misc` they made it 704,504 B, over its cap), `lettori-bruker` 991,232 -> 1,064,960 B (#8613), `lettori-shimadzu` 417,792 -> 458,752 B (#8610), `lettori-thermo` 921,600 -> 995,328 B (#8628; its `[exception]` of 23 Dec goes, the rise is under 10 %). `lettori-agilent` stays 4.7 % over its new cap, inside the tolerance.
+- `figure` 131,072 -> 143,360 B (FIGURE-PPTX, 26 Dec 2026): the PowerPoint slide (`figure_pptx`); 143,198 B in a local build, 123,442 B before. Half is the fixed XML of the file.
+- `lettori-traces` 503,808 -> 552,960 B (#8607, 26 Dec 2026): the traces of the isotope-ratio instruments (Isodat), 526,467 B: its toml. `lettori-thermo` takes the ELEMENT `.dat` (#8608) under its cap, 987,645 B.

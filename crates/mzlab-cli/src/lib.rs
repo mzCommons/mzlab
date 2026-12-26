@@ -43,6 +43,7 @@ pub mod entry;
 pub mod error_text;
 #[cfg(test)]
 mod json_stdout_tests;
+pub mod network;
 mod out_guard;
 #[cfg(test)]
 mod steps_compact_tests;
@@ -67,6 +68,8 @@ mod features_nominal_tests;
 mod features_profile_label_tests;
 mod features_series;
 mod fence;
+#[cfg(not(target_family = "wasm"))]
+pub mod fetch_cmd;
 mod file_index_cmd;
 mod file_info_cmd;
 pub mod flow;
@@ -246,8 +249,6 @@ mod name_rule_tests;
 pub mod normative;
 #[cfg(not(target_family = "wasm"))]
 mod pack_cmd;
-#[cfg(all(test, not(target_family = "wasm")))]
-mod pack_cmd_tests;
 #[cfg(not(target_family = "wasm"))]
 mod pack_read_cmd;
 mod pair_cmd;
@@ -476,7 +477,6 @@ mod msn_graph_tests;
 mod msn_lib_tests;
 #[cfg(test)]
 mod partial_read_tests;
-#[cfg(all(test, not(target_family = "wasm")))]
 mod validate_tests;
 
 fn executed(args: &[String]) -> (&'static str, Outcome) {

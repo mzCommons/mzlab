@@ -24,6 +24,12 @@ pub const AGILENT: &[&str] = &[
     "x.D/dataSim.ms",
     "x.D/MSD1.MS",
 ];
+pub const AXIMA: &[&str] = &["x.run", "x.raw", "x.cal"];
+pub const BRUKER_FTMS: &[&str] = &[
+    "x.d/ser",
+    "x.d/scan.xml",
+    "x.d/Test.m/apexAcquisition.method",
+];
 pub const IMZML: &[&str] = &["x.imzML", "x.ibd"];
 pub const SCIEX: &[&str] = &["x.wiff", "x.wiff.scan"];
 pub const WATERS: &[&str] = &[
@@ -227,11 +233,39 @@ pub fn lettori_xms(data: &[u8]) -> Found {
     file("x.xms", data)
 }
 
+/// A file with the traces of an LC or a GC: Empower, Chromeleon, HyStar, ChemStation, LabSolutions, OpenLab, Clarity, EZChrom, UNICORN.
+pub fn lettori_traces(data: &[u8]) -> Found {
+    let names = [
+        "x.cmbx", "x.unt", "x.u2", "x.ch", "x.uv", "x.gcd", "x.dx", "x.prm", "x.dat", "x.asc",
+        "x.res", "x.result",
+    ];
+    let first = file("x.arw", data);
+    names.iter().fold(first, |found, n| found.or(file(n, data)))
+}
+
 /// Spectra as labelled text: `.jpf` of JEOL and JCAMP-DX.
 pub fn lettori_jcamp(data: &[u8]) -> Found {
     let a = file("x.jpf", data);
     let b = file("x.jdx", data);
     a.or(b)
+}
+
+/// The small exchange formats: `.spc`, GAML, AnIML, `.mea`, mzDB. The bytes of one are nothing for the others.
+pub fn lettori_exchange(data: &[u8]) -> Found {
+    let names = ["x.spc", "x.gaml", "x.animl", "x.mea", "x.mzdb"];
+    names
+        .into_iter()
+        .fold(None, |found, n| file(n, data).or(found))
+}
+
+/// A spectrum of an Axima: the three files, packed.
+pub fn lettori_axima(data: &[u8]) -> Found {
+    read(&unpack(AXIMA, data))
+}
+
+/// An FT-ICR run with its signal alone: the files of the folder, packed.
+pub fn lettori_brukerftms(data: &[u8]) -> Found {
+    read(&unpack(BRUKER_FTMS, data))
 }
 
 /// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion.

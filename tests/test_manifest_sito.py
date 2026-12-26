@@ -75,15 +75,17 @@ def test_seal_sw_names_the_cache_after_the_site_and_stays_out_of_the_desktop_man
 
 
 def test_the_packages_with_their_own_download_are_not_fetched_ahead(tmp_path):
-    """The in-silico pieces, the suspect index and the regulatory lists are downloaded on request (docs/agenti/insilico.md, suspects.md, normative.md): the first visit must not fetch them."""
+    """The in-silico pieces, the suspect index and the regulatory lists are downloaded on request (docs/agenti/insilico.md, suspects.md, normative.md), the optional font and the pictures no page shows when they are used: the first visit must not fetch them."""
     out = fake_site(tmp_path)
     (out / "sw.js").write_text('const APPV = "__APP__";', encoding="utf-8")
-    for rel in ("insilico/000.bin", "insilico/catalogo.json", "mzfinder/sospetti/000.bin", "mzfinder/sospetti/cas/000.bin", "normative/000.bin", "insilico-scarica.js"):
+    for rel in ("insilico/000.bin", "insilico/catalogo.json", "mzfinder/sospetti/000.bin", "mzfinder/sospetti/cas/000.bin", "normative/000.bin", "insilico-scarica.js",
+                "fonts/OpenDyslexic-Bold.woff2", "fonts/Other-Bold.woff2", "app-icon-192.png", "app-icon-512.png", "app-icon-maskable-512.png", "anteprima.png", "logo.png", "logo-64.png"):
         (out / "static" / rel).parent.mkdir(parents=True, exist_ok=True)
         (out / "static" / rel).write_bytes(b"x")
     bs.seal_sw(out)
     m = json.loads((out / "static" / "sw-manifest.json").read_text(encoding="utf-8"))
-    assert m["nofill"] == ["static/insilico/000.bin", "static/insilico/catalogo.json", "static/mzfinder/sospetti/000.bin", "static/mzfinder/sospetti/cas/000.bin", "static/normative/000.bin"]
+    assert m["nofill"] == ["static/anteprima.png", "static/app-icon-512.png", "static/app-icon-maskable-512.png", "static/fonts/OpenDyslexic-Bold.woff2", "static/insilico/000.bin", "static/insilico/catalogo.json",
+                           "static/logo.png", "static/mzfinder/sospetti/000.bin", "static/mzfinder/sospetti/cas/000.bin", "static/normative/000.bin"]
     assert set(m["nofill"]) < set(m["files"]) and "static/insilico-scarica.js" in m["files"]
 
 

@@ -221,7 +221,7 @@ impl State {
                 let end = r.idx.scans.last().map_or(0, |s| s.end);
                 let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
                 let mut m = Mzml::new(rd, size);
-                let chroms = m.chromatograms(end)?;
+                let chroms = r.idx.layout.chromatograms(&mut m, end)?;
                 text(mzlab_core::fileroutes::mrm_transitions(&mut m, &chroms)?)
             }
             "mrmchrom" => {
@@ -229,7 +229,7 @@ impl State {
                 let end = r.idx.scans.last().map_or(0, |s| s.end);
                 let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
                 let mut m = Mzml::new(rd, size);
-                let chroms = m.chromatograms(end)?;
+                let chroms = r.idx.layout.chromatograms(&mut m, end)?;
                 text(mzlab_core::itemroutes::mrm_chrom(&mut m, &chroms, if s("kind").is_empty() { "tic" } else { s("kind") })?)
             }
             "msngrafo" => self.op_msngraph(eng, p),
@@ -386,6 +386,7 @@ impl State {
         match op {
             // Frozen scenes need no file or engine lock. Keep the original JSON for strict core validation.
             "lr_figure_svg" => return Ok(Answer::Bytes(mzlab_core::figure_scene::input::encode_svg(p["body"].as_str().unwrap_or(""))?.bytes)),
+            "lr_figure_pptx" => return Ok(Answer::Bytes(mzlab_core::figure_scene::input::encode_pptx(p["body"].as_str().unwrap_or(""))?.bytes)),
             "lr_figure_pdf" => return Ok(Answer::Bytes(mzlab_core::figure_scene::input::encode_pdf(p["body"].as_str().unwrap_or(""))?.bytes)),
             "lr_cancel" => {
                 // «Cancel» of the loading: the index builds of these files stop now (`IdxBuilder::cancel`); it does not wait for the engine

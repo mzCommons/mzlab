@@ -25,7 +25,7 @@ pub const BRUKER_BAF: &[(&str, &str)] = &[
         OUT_OF_MODEL,
     ),
     (
-        ".u2 traces, analysis.baf_xtr, .mcf and result files next to the data",
+        "analysis.baf_xtr, .mcf and result files next to the data",
         OUT_OF_MODEL,
     ),
 ];
@@ -76,6 +76,62 @@ pub const JCAMP: &[(&str, &str)] = &[
         OUT_OF_MODEL,
     ),
     ("owner and origin", IDENTITY),
+];
+
+/// `.spc` files (docs/agenti/small-formats.md).
+pub const SPC: &[(&str, &str)] = &[
+    ("log of what the program did to the file", IDENTITY),
+    ("noise and peak point of each sub-file", OUT_OF_MODEL),
+];
+
+/// `.mea` files (docs/agenti/small-formats.md).
+pub const GAS_MEA: &[(&str, &str)] = &[(
+    "map of the signal over drift time and retention time",
+    OUT_OF_MODEL,
+)];
+
+/// `ser` and `fid` of the FT-ICR instruments (docs/agenti/bruker-ftms.md).
+pub const BRUKER_FTMS: &[(&str, &str)] = &[
+    (
+        "the signal itself: the spectrum computed from it is given",
+        OUT_OF_MODEL,
+    ),
+    (
+        "the ion chosen for each spectrum by a run that chooses them by itself (Auto MS/MS)",
+        OUT_OF_MODEL,
+    ),
+    (".mcf and result files next to the data", OUT_OF_MODEL),
+];
+
+/// `.run` files of the Axima instruments (docs/agenti/axima-run.md).
+pub const AXIMA_RUN: &[(&str, &str)] = &[
+    ("peaks and labels of the maker's program", OUT_OF_MODEL),
+    ("voltages and laser settings", NOT_DECODED),
+    ("points of the calibration", OUT_OF_MODEL),
+];
+
+/// `.mzDB` files (docs/agenti/small-formats.md).
+pub const MZDB: &[(&str, &str)] = &[
+    ("chromatograms of the file", NOT_DECODED),
+    ("half widths of the fitted peaks", OUT_OF_MODEL),
+    ("list of the programs that wrote the file", OUT_OF_MODEL),
+];
+
+/// `.gaml` files (docs/agenti/small-formats.md).
+pub const GAML: &[(&str, &str)] = &[
+    (
+        "table of the peaks found by the maker's program",
+        OUT_OF_MODEL,
+    ),
+    ("log of the state of the instrument", OUT_OF_MODEL),
+    ("traces and spectra of other techniques", OUT_OF_MODEL),
+];
+
+/// `.animl` files (docs/agenti/small-formats.md).
+pub const ANIML: &[(&str, &str)] = &[
+    ("tables of the method", OUT_OF_MODEL),
+    ("audit trail and signatures", IDENTITY),
+    ("results of other techniques", OUT_OF_MODEL),
 ];
 
 /// `.xms` files (docs/agenti/varian-xms.md).
@@ -170,7 +226,6 @@ pub const SHIMADZU_ITTOF: &[(&str, &str)] = &[
         "charge of the precursor, collision energy and isolation width, method, tuning, temperature and error logs",
         NOT_DECODED,
     ),
-    ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
     ("operator, computer, paths and file names", IDENTITY),
 ];
 
@@ -181,6 +236,5 @@ pub const SHIMADZU_QTOF: &[(&str, &str)] = &[
         "collision energy and isolation width of the dependent scans, method, Acquisition Status, temperature and vacuum logs",
         NOT_DECODED,
     ),
-    ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
     ("operator, computer, paths and file names", IDENTITY),
 ];

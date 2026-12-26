@@ -1,5 +1,5 @@
 """Archive of the browser (mzlab/web/archivio.js, pulizia.js) run by node with fake Web Locks and storage: one writer per file with a wait of 2 s that ends in an error with a key,
-room checked before a big write (error.quota), persist() asked once, the other tabs told through BroadcastChannel, the automatic cleaning."""
+room checked before a big write (error.quota), persist() asked once by the page (a worker has none), the other tabs told through BroadcastChannel, the automatic cleaning."""
 import json
 import subprocess
 from pathlib import Path
@@ -44,18 +44,39 @@ def test_the_wait_still_ends_in_the_error_key_where_abort_signal_timeout_is_miss
     assert got == {"error_key": "error.fileInUse", "params": {"file": "busy"}}
 
 
-def test_room_is_checked_before_a_big_write_and_persist_is_asked_once():
+def test_room_is_checked_before_a_big_write():
     got = run("""
-  let persist = 0;
-  nav({ storage: { estimate: async () => ({ usage: 900 << 20, quota: 1000 << 20 }), persisted: async () => false, persist: async () => { persist++; return true; } } });
+  nav({ storage: { estimate: async () => ({ usage: 900 << 20, quota: 1000 << 20 }) } });
   await out(async () => {
     await A.ensureRoom(10 << 20);                                  // small: not checked
     let err = null;
     try { await A.ensureRoom(100 << 20); } catch (e) { err = JSON.parse(e); }
-    await A.persistOnce(); await A.persistOnce(); await A.persistOnce();
-    return [err, persist];
+    return err;
   });""")
-    assert got == [{"error_key": "error.quota", "params": {"serve_mb": 180, "libero_mb": 100}}, 1]
+    assert got == {"error_key": "error.quota", "params": {"serve_mb": 180, "libero_mb": 100}}
+
+
+def test_the_page_asks_to_keep_the_storage_once_per_visit():
+    got = run("""
+  let asked = 0, answer;
+  nav({ storage: { persisted: async () => false, persist: () => { asked++; return new Promise(ok => { answer = ok; }); } } });
+  await out(async () => {
+    const first = A.persistOnce(), beside = A.persistOnce(true);                 // a big batch while the browser still asks: the same question
+    await new Promise(r => setTimeout(r, 20)); const open = asked;
+    answer(false); const said = [await first, await beside];
+    await A.persistOnce(); const refused = asked;                               // a refusal is not asked again
+    const more = A.persistOnce(true); await new Promise(r => setTimeout(r, 20)); answer(true);      // but a batch with no room for it asks
+    return [open, said, refused, await more, asked];
+  });""")
+    assert got == [1, [False, False], 1, True, 2]
+
+
+def test_a_worker_cannot_ask_and_does_not_try():
+    got = run("""
+  nav({ storage: { estimate: async () => ({}), persisted: async () => false } });      // StorageManager.persist() exists in windows only
+  await out(async () => A.persistOnce());""")
+    assert got is False
+    assert "persistOnce" not in (WEB / "rust-worker.js").read_text(encoding="utf-8")
 
 
 def test_the_other_tabs_hear_of_the_changes():

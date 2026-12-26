@@ -209,7 +209,7 @@ pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String,
         .to_string();
     let si = fs.find(SCAN);
     let mut ole = super::container::open_member(member(fs, wi)?, &name, limits).map_err(|e| {
-        if si.is_some() {
+        if si.is_some() || e.key == "err.file.wiffTruncated" {
             e
         } else {
             no_scan(&name, None)
@@ -227,7 +227,14 @@ pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String,
             fs.members.len() - 1
         }
         (None, Some(si)) => si,
-        (None, None) => return Err(no_scan(&name, Some(&ole))),
+        (None, None) => {
+            return Err(match ole.cut_short() {
+                Some(needed) if super::embedded::cut_early(&ole) => {
+                    super::container::truncated(&name, ole.byte_len(), needed)
+                }
+                _ => no_scan(&name, Some(&ole)),
+            });
+        }
     };
     // a copy cut so early that no sample is listed would read as an empty file: it is told as cut short, never opened with nothing
     if let Some(needed) = ole.cut_short().filter(|_| super::samples(&ole).is_empty()) {

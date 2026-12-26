@@ -5,6 +5,7 @@ use super::broken;
 use super::header::{Texts, YepHeader};
 use super::params::{self, Dictionary, Values};
 use super::spectrum;
+use crate::bruker::lc::Lc;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::{sha1_dyn, SrcFile};
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
@@ -13,6 +14,7 @@ use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader, ReaderEntry,
     Sample, ScanEntry, CONTRATTO, SPECTRUM_DAMAGED, TRUNCATED,
 };
+use mzlab_core::wiff::dad::DadData;
 use std::collections::BTreeMap;
 
 const UNITS: &str = "number of detector counts";
@@ -148,6 +150,7 @@ struct YepReader {
     missing: usize,
     cause: &'static str,
     sha1: Option<Option<String>>,
+    lc: Lc,
 }
 
 /// The blocks of the run by what they hold.
@@ -207,6 +210,8 @@ impl YepReader {
         if fs.testa(i, MAGIC.len()) != MAGIC {
             return Err(broken("the file does not start as a YEP"));
         }
+        let lc = Lc::take(&mut fs, limits);
+        let i = fs.find("analysis.yep").ok_or_else(|| fs.not_accepted())?;
         let m = fs.members.remove(i);
         let mut source = Source {
             data: m.data,
@@ -254,6 +259,7 @@ impl YepReader {
             missing: missing.max(usize::from(cut)),
             cause: if cut { TRUNCATED } else { SPECTRUM_DAMAGED },
             sha1: None,
+            lc,
         })
     }
 
@@ -277,11 +283,13 @@ impl YepReader {
         let sha1 = self
             .sha1
             .get_or_insert_with(|| sha1_dyn(&mut *src.data, src.dim).ok());
-        vec![SrcFile {
+        let mut out = vec![SrcFile {
             name: self.name.clone(),
             sha1: sha1.clone(),
             bytes: src.dim,
-        }]
+        }];
+        out.extend(self.lc.files());
+        out
     }
 }
 
@@ -310,7 +318,7 @@ impl Reader for YepReader {
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         let n = self.rows.len();
-        Ok(Losses::of(n + self.missing, n, self.cause))
+        Ok((self.lc).told(Losses::of(n + self.missing, n, self.cause)))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
@@ -360,8 +368,10 @@ impl Reader for YepReader {
             terms: Default::default(),
         };
         Ok([("TIC", ChromKind::Tic), ("BPC", ChromKind::Bpc)]
+            .into_iter()
             .map(one)
-            .into())
+            .chain(self.lc.entries())
+            .collect())
     }
 
     /// TIC and BPC of the MS scans (of every scan in a run with none).
@@ -370,7 +380,7 @@ impl Reader for YepReader {
         let (index, kind) = match id {
             "TIC" => (0, ChromKind::Tic),
             "BPC" => (1, ChromKind::Bpc),
-            _ => return Err(Error::new("err.channel.unknown").with("id", id)),
+            _ => return self.lc.trace(id, 2),
         };
         let ms1 = self.index.iter().any(|e| e.livello == 1);
         let rows = || self.index.iter().filter(|e| !ms1 || e.livello == 1);
@@ -388,6 +398,11 @@ impl Reader for YepReader {
             time: rows().map(|e| e.rt).collect(),
             intensity: rows().map(y).collect(),
         })
+    }
+
+    fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
+        self.one(c)?;
+        Ok(self.lc.dad())
     }
 
     fn method(&mut self, c: usize) -> Result<String> {

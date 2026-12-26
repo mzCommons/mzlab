@@ -9,12 +9,13 @@ use crate::common::shimadzu_pda::pda;
 use crate::common::shimadzu_qtof::{lcd_qtof_run, lcd_qtof_with, RUN};
 use crate::common::{b64, mzml_di, scans, thermo::Raw, Cod};
 use crate::ingressi_lettori::{
-    pack, AGILENT, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_YEP, IMZML, WATERS,
+    pack, AGILENT, AXIMA, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_FTMS, BRUKER_YEP, IMZML, WATERS,
 };
 use crate::{
-    common_baf, common_element, common_flex, common_ims, common_imzml, common_isodat, common_jcamp,
-    common_sqlite, common_t2d, common_thermo_multi_uv as multi, common_uimf, common_waters,
-    common_xms, common_yep,
+    common_axima, common_baf, common_element, common_exchange, common_flex, common_ftms,
+    common_ims, common_imzml, common_isodat, common_jcamp, common_sqlite, common_t2d,
+    common_thermo_multi_uv as multi, common_traces, common_uimf, common_waters, common_xms,
+    common_yep,
 };
 use mzlab_core::numpress::Np;
 
@@ -41,7 +42,17 @@ pub fn all() -> Vec<Seed> {
         ("isodat", isodat()),
         ("element", element()),
         ("xms", xms()),
-        ("jcamp", jcamp()),
+        ("traces", traces()),
+        ("jcamp", common_jcamp::files()),
+        (
+            "axima",
+            vec![("spot", pack(AXIMA, &common_axima::set("x")))],
+        ),
+        (
+            "brukerftms",
+            vec![("signal", pack(BRUKER_FTMS, &common_ftms::folder("x.d", 2)))],
+        ),
+        ("exchange", common_exchange::files()),
     ] {
         v.extend(seeds.into_iter().map(|(name, b)| (family, name, b)));
     }
@@ -191,22 +202,10 @@ fn agilent() -> Named {
 
 /// Two cycles of an MRM visit of two transitions in `MSPeak.bin` and a profile scan in `MSProfile.bin`, with the layout and a method.
 fn lcms() -> Vec<u8> {
-    let (mut records, mut peak, mut profile) = (Vec::new(), vec![0u8; 68], vec![0u8; 68]);
-    for k in 0..2 {
-        records.push(lc::record(2 * k + 1, 256, 3, peak.len() as i64, 16, 2, 16));
-        peak.extend([120.5f32, 180.25].iter().flat_map(|x| x.to_le_bytes()));
-        peak.extend([1000 + k, 40 + k].iter().flat_map(|x| x.to_le_bytes()));
-        records.push(lc::record(2 * k + 2, 1, 2, profile.len() as i64, 28, 5, 28));
-        profile.extend([200.0f32, 0.5].iter().flat_map(|x| x.to_le_bytes()));
-        profile.extend(
-            [1, 5, 100 + k, 5, 1]
-                .iter()
-                .flat_map(|x: &i32| x.to_le_bytes()),
-        );
-    }
+    let [scan, peak, profile] = lc::two_cycles();
     let method = "<Report><SCICDevicesXml>&lt;SectionInfo&gt;&lt;SectionType&gt;Parameter&lt;/SectionType&gt;&lt;Name&gt;MS Min Range (m/z)&lt;/Name&gt;&lt;Value&gt;100&lt;/Value&gt;&lt;/SectionInfo&gt;</SCICDevicesXml></Report>";
     acq_data(vec![
-        ("MSScan.bin", lc::index(&records)),
+        ("MSScan.bin", scan),
         ("MSScan.xsd", lc::xsd("DataDependentScanParamType")),
         ("MSPeak.bin", peak),
         ("MSProfile.bin", profile),
@@ -380,19 +379,17 @@ fn element() -> Named {
     vec![("run.dat", common_element::run().bytes())]
 }
 
+fn traces() -> Named {
+    let mut v = common_traces::files();
+    v.push(("fid.gcd", crate::common::shimadzu_lss::gcd()));
+    v
+}
+
 fn xms() -> Named {
     vec![
         ("mrm.xms", common_xms::mrm().bytes()),
         ("full.xms", common_xms::full().bytes()),
         ("kinds.xms", common_xms::kinds().bytes()),
-    ]
-}
-
-fn jcamp() -> Named {
-    vec![
-        ("profile.jpf", common_jcamp::jpf()),
-        ("library.jdx", common_jcamp::library()),
-        ("series.jdx", common_jcamp::series()),
     ]
 }
 

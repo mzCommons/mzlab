@@ -15,7 +15,7 @@ use mzlab_llm::assist::DEMO_PROVIDER;
 use mzlab_llm::conv::Conversation;
 use mzlab_llm::event::Event;
 use mzlab_llm::provider::{self, demo, Provider, Request, Stream, ToolMode};
-use mzlab_llm::tools::{catalog, demo_catalog, Tool, UI_TOOLS};
+use mzlab_llm::tools::{catalog, Tool, UI_TOOLS};
 use serde_json::{json, Value};
 
 use crate::engine::State;
@@ -225,14 +225,9 @@ fn find(id: &str) -> Result<Provider> {
         .ok_or_else(|| err("err.llm.conversation", "field", "provider"))
 }
 
-/// The catalog of a provider: the demo gets only `DEMO_TOOLS` (the proxy refuses any other catalog).
-fn tools(provider: &str) -> Vec<Tool> {
-    let make = if provider == DEMO_PROVIDER {
-        demo_catalog
-    } else {
-        catalog
-    };
-    make(
+/// The whole catalog, the same for every provider (the proxy of the demo allows it by its digest).
+fn tools() -> Vec<Tool> {
+    catalog(
         &mzlab_cli::flow::steps(),
         UI_TOOLS,
         &mzlab_cli::flow::executable,
@@ -242,7 +237,7 @@ fn tools(provider: &str) -> Vec<Tool> {
 fn build(conv: &str) -> Result<(Provider, Conversation, Request)> {
     let c = Conversation::parse(conv)?;
     let p = find(&c.provider)?;
-    let r = provider::request(&p, &c, &tools(&p.id))?;
+    let r = provider::request(&p, &c, &tools())?;
     Ok((p, c, r))
 }
 
@@ -325,7 +320,7 @@ fn run(
     abort: Arc<AtomicBool>,
 ) {
     // no redirect is followed: it would carry the key headers to another host
-    let agent = ureq::AgentBuilder::new()
+    let agent = mzlab_cli::network::agent(&req.url)
         .redirects(0)
         .timeout_connect(Duration::from_secs(15))
         .timeout_read(Duration::from_secs(120))

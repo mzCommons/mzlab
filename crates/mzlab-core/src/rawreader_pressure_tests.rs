@@ -90,3 +90,26 @@ fn the_picoamperes_of_a_charged_aerosol_detector_are_not_a_pressure() {
     assert_eq!((t.unit.as_str(), t.values[0]), ("pA", 12.5));
     assert_ne!(kind, analog_kind(&trace("Pa", 12.5)));
 }
+
+#[test]
+fn a_conductivity_channel_without_a_unit_is_in_microsiemens() {
+    let read = |name: &str, model: &str, unit: &str| {
+        let t = opentfraw::AnalogTrace {
+            name: name.into(),
+            model: model.into(),
+            ..trace(unit, 2.5)
+        };
+        let kind = analog_kind(&t);
+        assert_eq!(kind, ChromKind::Analog, "{name}");
+        let t = in_known_unit(kind, t);
+        assert_eq!(t.values[0], 2.5, "{name}: never scaled");
+        t.unit
+    };
+    // the ICS-6000 leaves the unit blank, Chromeleon 6 writes it
+    assert_eq!(read("CD_1", "CD-6000", ""), "µS");
+    assert_eq!(read("CD_1_Total", "CD-6000", ""), "µS");
+    assert_eq!(read("CD_1", "Master Device", "µS"), "µS");
+    // any other channel without a unit stays without one
+    assert_eq!(read("CD_1", "", ""), "");
+    assert_eq!(read("Channel_1", "CD-6000", ""), "");
+}

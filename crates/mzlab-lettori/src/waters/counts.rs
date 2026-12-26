@@ -14,10 +14,15 @@ pub(super) fn cut(funs: &[Fun]) -> usize {
     funs.iter().filter(|f| f.dat.is_some()).map(|f| f.cut).sum()
 }
 
+/// Scans of a damaged block of the index of function `f`.
+fn holes(f: &Fun) -> usize {
+    f.righe.iter().filter(|r| r.hole()).count()
+}
+
 /// The scans of sample `c` the index lists and the `n` read: past the end of a DAT cut short, of a function without its DAT, of one whose record
-/// width is not decoded, and the `damaged` ones (scans with a record no acquisition writes, functions past a cut `_FUNCTNS.INF`) with the rows of the
-/// functions left out whole and the damaged scans of the channels. The cause is the one of the most scans (the first of that order on a tie).
-/// The scans of a SIR/MRM function make chromatograms, not spectra: a folder with such functions only counts them as cycles, read ones included.
+/// width is not decoded, and the `damaged` ones (scans with a record no acquisition writes, functions past a cut `_FUNCTNS.INF`) with the rows of a
+/// damaged block of an index, of the functions left out whole and the damaged scans of the channels. The cause is the one of the most scans (the first of that order on a tie).
+/// The scans of a SIR/MRM function make chromatograms, not spectra: a folder without mass spectra counts them as cycles, read ones included.
 pub(super) fn losses(funs: &[Fun], c: usize, n: usize, damaged: usize) -> Losses {
     if c != 0 {
         return Losses::complete(n);
@@ -36,7 +41,7 @@ pub(super) fn losses(funs: &[Fun], c: usize, n: usize, damaged: usize) -> Losses
             damaged
                 + funs
                     .iter()
-                    .map(|f| f.left_out.unwrap_or(0) + f.bad_visits)
+                    .map(|f| f.left_out.unwrap_or(0) + f.bad_visits + holes(f))
                     .sum::<usize>(),
             WATERS_DAMAGED,
         ),
@@ -49,7 +54,7 @@ pub(super) fn losses(funs: &[Fun], c: usize, n: usize, damaged: usize) -> Losses
         .map_or(TRUNCATED, |p| p.1);
     let has_spectra = funs
         .iter()
-        .any(|f| !f.f.mirato() && (rows(f) > 0 || f.idx_cut || f.left_out.is_some()));
+        .any(|f| f.f.scanning() && (rows(f) > 0 || f.idx_cut || f.left_out.is_some()));
     if !has_spectra && lost > 0 && funs.iter().any(|f| f.f.mirato()) {
         let read: usize = funs
             .iter()
@@ -118,6 +123,15 @@ pub(super) fn notes(name: &str, funs: &[Fun], ext: &Extern, header: bool) -> Vec
                 )
             }),
     );
+    // a damaged block of the IDX: the rows around it are read
+    v.extend(funs.iter().filter(|f| holes(f) > 0).map(|f| {
+        let k = f.f.indice;
+        format!(
+            "function {k}: {} of {} scans damaged in _FUNC{k:03}.IDX, left out",
+            holes(f),
+            f.righe.len()
+        )
+    }));
     // an IDX cut short: its whole rows are read, the scans past them are not in the folder any more
     v.extend(funs.iter().filter(|f| f.idx_cut).map(|f| {
         let k = f.f.indice;

@@ -184,6 +184,34 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_traces"
+path = "fuzz_targets/lettori_traces.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lettori_axima"
+path = "fuzz_targets/lettori_axima.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lettori_brukerftms"
+path = "fuzz_targets/lettori_brukerftms.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lettori_exchange"
+path = "fuzz_targets/lettori_exchange.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_jcamp"
 path = "fuzz_targets/lettori_jcamp.rs"
 test = false

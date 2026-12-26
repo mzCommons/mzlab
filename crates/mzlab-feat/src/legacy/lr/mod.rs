@@ -179,7 +179,8 @@ fn evaluate_peak(e: &mut Entry, t: &Aligned, lc: &[FileIn], s: &Settings, c: &pe
 fn weak_unless_formed(e: &mut Entry) {
     let st = |n: &str| status(&e.criteria, n);
     let formed = !(st("absent at time zero") == "fail" && st(GROWS) == "fail");
-    if st(peakchk::PEAK) == "fail" || st(labels::PERSISTS) == "fail" || !formed {
+    let late = st(labels::LATE) == "fail";
+    if st(peakchk::PEAK) == "fail" || st(labels::PERSISTS) == "fail" || !formed || late {
         e.score = e.score.map(|x| x.min(40.0));
         e.label = "weak";
     }
@@ -249,7 +250,8 @@ fn keep_unexpected(entries: Vec<Entry>, max: usize) -> (Vec<Entry>, (usize, usiz
     let good: Vec<&Entry> = unexp
         .iter()
         .filter(|e| {
-            status(&e.criteria, GROWS) != "fail" && status(&e.criteria, rows::ISOTOPE) != "fail"
+            (status(&e.criteria, GROWS) != "fail" || status(&e.criteria, labels::LATE) == "fail")
+                && status(&e.criteria, rows::ISOTOPE) != "fail"
         })
         .collect();
     let mut ord: Vec<usize> = (0..good.len()).collect();
@@ -304,6 +306,11 @@ fn products<R: ReadAt>(
         peakchk::gate(t, chk, &urows, s, open)?;
         for e in un.iter_mut() {
             evaluate_peak(e, t, lc, s, chk);
+            if status(&e.criteria, GROWS) == "fail"
+                && let Some(c) = labels::late_step(lc, &e.cells)
+            {
+                e.criteria.push(c);
+            }
         }
         entries.extend(un);
     }

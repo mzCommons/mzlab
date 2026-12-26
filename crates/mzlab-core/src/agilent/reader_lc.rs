@@ -1,6 +1,7 @@
 //! The LC/MS part of the Agilent reader: members read besides the data, calibration, method report, and the `variante` probe.
 
 use super::super::dad_spectra::Spectra;
+use super::super::detector::is_detector;
 use super::*;
 
 /// The profile spectra of a Q-TOF run, where `MSPeak.bin` is empty or absent.
@@ -69,13 +70,9 @@ fn lc_extras(fs: &FileSet) -> Vec<(usize, String)> {
     extras
 }
 
-fn is_detector(name: &str) -> bool {
-    let ext = name.rsplit_once('.').map_or("", |(_, e)| e);
-    !name.starts_with('.') && (ext.eq_ignore_ascii_case("uv") || ext.eq_ignore_ascii_case("ch"))
-}
-
-/// The detector files beside the scans of the run (`dad1.uv`, `dad1A.ch`, `FID1A.ch`), by name: (index, name).
-fn detector_files(fs: &FileSet) -> Vec<(usize, String)> {
+/// The detector files beside the scans of the run (`dad1.uv`, `dad1A.ch`, `FID1A.ch`), by name: (index, name). In a run without mass spectra, the ones
+/// nearest to the root of the folder.
+pub(super) fn detector_files(fs: &FileSet) -> Vec<(usize, String)> {
     let paths: Vec<String> = (fs.members.iter())
         .map(|m| m.name.replace('\\', "/"))
         .collect();
@@ -83,11 +80,16 @@ fn detector_files(fs: &FileSet) -> Vec<(usize, String)> {
         .iter()
         .chain(&MSD)
         .find_map(|n| find(fs, n).map(|i| paths[i].len().saturating_sub(n.len())));
+    let own = |p: &String| p.rfind('/').map_or(0, |k| k + 1);
+    let near = || {
+        let all = paths.iter().filter(|p| is_detector(&p[own(p)..]));
+        all.min_by_key(|p| p.matches('/').count()).map(own)
+    };
+    let run = run.or_else(near);
     let mut found: Vec<(usize, String)> = Vec::new();
     for (i, p) in paths.iter().enumerate() {
-        let (at, name) = p
-            .rsplit_once('/')
-            .map_or((0, p.as_str()), |(d, n)| (d.len() + 1, n));
+        let at = own(p);
+        let name = &p[at..];
         if Some(at) == run && is_detector(name) {
             found.push((i, name.to_string()));
         }

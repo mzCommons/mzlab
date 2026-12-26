@@ -120,7 +120,7 @@ fn in_order(reads: &mut [Read]) {
     for r in reads.iter_mut() {
         r.tick = r.tick.wrapping_sub(start);
     }
-    reads.sort_by_key(|r| r.tick);
+    mzlab_core::sortc::slice_by_key(reads, |r| r.tick);
     if let Some(r) = reads.first_mut().filter(|r| !r.named) {
         r.standard = true;
     }

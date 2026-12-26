@@ -1,0 +1,94 @@
+//! Why no reader of this crate takes a file: empty, cut or damaged, named like another format, or of a kind nobody reads here.
+use crate::estensioni;
+use mzlab_core::error::Error;
+use mzlab_core::readers::FileSet;
+
+/// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
+/// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
+const ONLY_HERE: [&str; 24] = [
+    ".imzml",
+    ".mzxml",
+    ".mzxml.gz",
+    ".cdf",
+    ".nc",
+    ".qgd",
+    ".lcd",
+    ".raw",
+    ".wiff.scan",
+    ".uimf",
+    ".mbi",
+    ".t2d",
+    ".jpf",
+    ".jdx",
+    ".jcamp",
+    ".xms",
+    ".did",
+    ".caf",
+    ".gcd",
+    ".unt",
+    ".u2",
+    ".cmbx",
+    ".ch",
+    ".uv",
+];
+
+/// The open format a file is of whatever its name, from its start.
+pub(crate) fn open_kind(head: &[u8]) -> Option<&'static str> {
+    let has = |t: &str| head.windows(t.len()).any(|w| w == t.as_bytes());
+    if has("<mzXML") {
+        Some("mzXML")
+    } else if has("<mzML") || has("<indexedmzML") {
+        Some("mzML")
+    } else if head.starts_with(b"CDF\x01") || head.starts_with(b"CDF\x02") {
+        Some("CDF")
+    } else {
+        None
+    }
+}
+
+/// Why no reader takes `fs`: a member named like a format of the registry that is empty (`err.file.empty`), or whose start is not that of its format
+/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is an mzML, mzXML or CDF this build does not read); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
+pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
+    let short = |n: &str| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string();
+    for i in 0..fs.members.len() {
+        let kind = open_kind(&fs.testa(i, 4096));
+        #[cfg(any(feature = "thermo", feature = "tutte"))]
+        if let Some(e) = crate::axima_alone::refusal(&mut fs.members, i) {
+            return e;
+        }
+        let m = &fs.members[i];
+        let n = m.name.to_ascii_lowercase();
+        let all_of_them = estensioni();
+        let Some(e) = all_of_them
+            .iter()
+            .filter(|e| n.ends_with(**e))
+            .max_by_key(|e| e.len())
+        else {
+            continue;
+        };
+        if m.dim == 0 {
+            return Error::new("err.file.empty").with("name", short(&m.name));
+        }
+        if let Some(kind) = kind.filter(|k| !n.contains(&k.to_ascii_lowercase()) && *e != ".nc") {
+            return Error::new("err.file.renamed")
+                .with("name", short(&m.name))
+                .with("kind", kind);
+        }
+        if ONLY_HERE.contains(e) {
+            // a `.wiff.scan` has no signature of its own: its pair is refused for the `.wiff` beside it, which is the file to name (only a build with
+            // the SCIEX reader knows the extension, and only there is `FileSet::find`, with its Unicode tables, already in the module)
+            #[cfg(any(feature = "sciex", feature = "tutte"))]
+            let pair = fs.find(".wiff").filter(|_| *e == ".wiff.scan");
+            #[cfg(not(any(feature = "sciex", feature = "tutte")))]
+            let pair: Option<usize> = None;
+            let (m, e) = pair
+                .and_then(|i| fs.members.get(i))
+                .map_or((m, *e), |w| (w, ".wiff"));
+            return Error::new("err.file.notThisFormat")
+                .with("name", short(&m.name))
+                .with("ext", e)
+                .with("size", m.dim);
+        }
+    }
+    Error::new("err.file.notAccepted").with("name", name)
+}

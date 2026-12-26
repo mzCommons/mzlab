@@ -14,9 +14,9 @@ export const TIPI = {
   bug: { template: "bug.yml", label: "bug", prefix: "[Bug] ", field: "cosa", keys: null },
   suggestion: { template: "suggestion.yml", label: "suggestion", prefix: "Suggestion: ", field: "idea", keys: ["version", "view", "lang"] },
   // the error report the user chooses to send from the error box: version, system and the recent errors with their site stack frames; nothing about the files
-  crash: { template: "bug.yml", label: "bug", prefix: "[Bug] ", field: "cosa", keys: ["version", "ua", "mode", "engine", "errors"] },
+  crash: { template: "bug.yml", label: "bug", prefix: "[Bug] ", field: "cosa", keys: ["version", "ua", "mode", "engine", "crashes", "errors"] },
 };
-const FILE_LIKE = /[^\s"'<>()[\]{}|,;]*\.(?:mzml|mzmlb|mz5|imzml|ibd|mzpeak|mzxml|raw|meth|wiff2?|scan|d|qgd|lcdx?|baf|tdf|tsf|yep|uimf|mbi|t2d|xms|jpf|jdx|dx|jcamp|dxf|cf|did|caf|scn|dat|peg|smp|mzdata(?:\.xml)?|cdf|dam|exp|lcm|mzlib|mzidx|mzfeatf?|csv|tsv|xlsx|json|zip|txt)\b/gi;
+const FILE_LIKE = /[^\s"'<>()[\]{}|,;]*\.(?:mzml|mzmlb|mz5|imzml|ibd|mzpeak|mzxml|raw|meth|wiff2?|scan|d|qgd|lcdx?|baf|tdf|tsf|yep|uimf|mbi|t2d|xms|jpf|jdx|jcamp|spc|gaml|animl|mea|mzdb|run|cal|gcd|unt|u2|arw|cmbx|ch|uv|dx|prm|dat|asc|res|result|dxf|cf|did|caf|scn|peg|smp|mzdata(?:\.xml)?|cdf|dam|exp|lcm|mzlib|mzidx|mzfeatf?|csv|tsv|xlsx|json|zip|txt)\b/gi;
 /** an absolute path prefix with the folders up to the last separator of the line (spaces allowed): `/Users/…`, `/home/…`, `/Volumes/…`, `C:\\…`, `~/…`; what `FILE_LIKE` leaves of a path with spaces would keep the folder names */
 const FOLDERS = /(?:\b[A-Za-z]:[\\/]|\/(?:Users|home|Volumes|mnt|media)\/|~\/)(?:[^"'<>|\\/\r\n]+[\\/])*/g;
 
@@ -116,6 +116,7 @@ export function campiDiagnostica(d, nomi = [], pulisci = s => s, only = null) {
   const st = list(d.settings).map(x => a(x, 40)); if (d.settings) add("settings", "Changed settings", st, [`- Changed settings: ${st.join(", ") || "none"}`]);
   one("sw", "Service worker", d.sw);
   one("storage", "Stored state", d.storage);
+  const cr = list(d.crashes).map(x => a(x, 320)); if (cr.length) add("crashes", "Earlier crashes", cr, ["- Earlier crashes of the app:", ...cr.map(x => `  - ${x}`)]);
   if (d.errors) {
     const es = list(d.errors).map(e => ({ where: a(e.where || "", 20), message: a(e.message, 160), frames: telai(e.stack, 8, nomi).map(x => a(x, 120)) }));
     add("errors", "Recent errors", es, [es.length ? `- Recent errors (last ${es.length}):` : "- Recent errors: none", ...es.flatMap(e => [`  - ${e.where ? `[${e.where}] ` : ""}${e.message}`, ...e.frames.map(f => `    - ${f}`)])]);
@@ -132,7 +133,7 @@ export const DIAG_GROUPS = [
   { id: "app", keys: ["version", "date", "mode", "lang"] },
   { id: "system", keys: ["ua", "screen", "device"] },
   { id: "engine", keys: ["isolated", "opfs", "engine", "sw", "storage"] },
-  { id: "state", keys: ["view", "tool", "cards", "files", "settings", "actions", "errors"] },
+  { id: "state", keys: ["view", "tool", "cards", "files", "settings", "actions", "crashes", "errors"] },
 ];
 /** Lists of 3 fields or fewer (the suggestion) stay flat.
  * @param {ReturnType<typeof campiDiagnostica>} fields */

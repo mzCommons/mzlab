@@ -22,21 +22,37 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "d" if has("analysis.tdf") || has("analysis.tsf") => "Bruker timsTOF .d folder (Bruker)",
         "d" if has("analysis.baf") => "Bruker BAF .d folder (Bruker)",
         "d" if has("analysis.yep") || has("Analysis.yep") => "Bruker YEP .d folder (Bruker)",
+        "d" if has("ser") || has("fid") => "Bruker FT-ICR .d folder (Bruker)",
         "d" if has("Storage.mcf_idx") => "Bruker flexImaging .d folder (Bruker)",
         "d" => "Agilent MassHunter .d folder (Agilent Technologies)",
         "raw" if p.is_dir() => "Waters MassLynx .raw folder (Waters)",
         "raw" => "Thermo RAW (Thermo Fisher Scientific)",
         _ if mzlab_lettori::folder::is_flex(p) => "Bruker flex sample folder (Bruker)",
-        "lcd" | "qgd" => "Shimadzu LabSolutions (Shimadzu)",
+        "lcd" | "qgd" | "gcd" => "Shimadzu LabSolutions (Shimadzu)",
         "jpf" => "JEOL MassCenter spectrum (JEOL)",
-        "jdx" | "dx" | "jcamp" => "JCAMP-DX spectrum (IUPAC, open format)",
+        "jdx" | "jcamp" => "JCAMP-DX spectrum (IUPAC, open format)",
+        "spc" => "GRAMS spectrum (Thermo Galactic)",
+        "gaml" => "GAML run (Thermo, open format)",
+        "animl" => "AnIML run (ASTM, open format)",
+        "mea" => "GC-IMS run (G.A.S.)",
+        "mzdb" => "mzDB run (open format)",
+        "run" | "cal" => "Shimadzu Axima run (MALDI)",
         "t2d" => "SCIEX TOF/TOF T2D spectrum (SCIEX)",
         "uimf" => "UIMF ion mobility run (Pacific Northwest National Laboratory)",
+        "unt" | "u2" => "HyStar detector traces or diode array spectra (Bruker)",
+        "arw" => "Empower text export of a chromatogram (Waters)",
+        "dx" if text_of(p) => "JCAMP-DX spectrum (IUPAC, open format)",
+        "dx" => "OpenLab CDS injection (Agilent Technologies)",
+        "prm" => "Clarity chromatogram (DataApex)",
+        "dat" => "EZChrom Elite run (Agilent Technologies) or ELEMENT ICP-MS run (Thermo Fisher Scientific)",
+        "asc" => "EZChrom Elite run as text (Agilent Technologies)",
+        "res" | "result" => "UNICORN result of an ÄKTA system (Cytiva)",
+        "cmbx" => "Chromeleon sequence backup (Thermo Fisher Scientific)",
+        "ch" | "uv" => "ChemStation detector file (Agilent Technologies)",
         "xms" => "MS Workstation XMS run of a triple quadrupole (Varian, Bruker)",
         "dxf" | "cf" | "did" | "caf" | "scn" => {
             "Isodat run of an isotope-ratio mass spectrometer (Thermo Fisher Scientific)"
         }
-        "dat" => "ELEMENT run of a sector field ICP-MS (Thermo Fisher Scientific)",
         "mbi" => "MOBILion MBI ion mobility run (MOBILion Systems)",
         "cdf" | "nc" => "ANDI-MS netCDF (ASTM E2077, open standard)",
         "mzxml" | "gz" => "mzXML (open format, Institute for Systems Biology)",
@@ -114,4 +130,12 @@ impl Gather<'_> {
             });
         }
     }
+}
+
+/// A `.dx` of JCAMP-DX starts with a label, the one of OpenLab is a zip.
+fn text_of(p: &Path) -> bool {
+    let mut head = [0u8; 2];
+    let read =
+        std::fs::File::open(p).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut head));
+    read.is_ok() && head != *b"PK"
 }

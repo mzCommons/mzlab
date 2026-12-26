@@ -9,8 +9,16 @@ const ESP = (() => {
     { id: "mrm", ordine: 3, etichetta: "MRM", didattica: "mrm", spettri: false },
     // direct infusion: with MSn on fixed precursors the tree of infusione.js, with MS1 scans only the mean spectrum of the file
     { id: "infusion", ordine: 4, etichetta: I18N.t("inf.name"), didattica: "msn", spettri: true, vista: "tic-spettro", nodi: true },
+    // no scans: the traces of a UV detector, a diode array, an FID (the engine's kinds `pda` and `analog`). Read from the file, never picked by hand
+    { id: "trace", ordine: 5, etichetta: I18N.t("files.mode.analog"), vista: "trace", auto: true },
   ];
   const voce = id => voci.find(v => v.id === id);
+  /** a file with only the traces of a detector @param {any} f */
+  const traces = f => f?.kind === "trace";
+  /** the experiment type of a kind of the engine @param {string} k */
+  const tipo = k => k === "pda" || k === "analog" ? "trace" : k;
+  /** the signal the chromatogram of a file without scans starts on: the UV, else the first detector, else the first trace (a pressure, a temperature) @param {any} f */
+  const segnale = f => { const l = f?.analog || [], a = l.find(CANALI.signalTrace) || l[0]; return f?.pda ? "pda" : !a ? "tic" : a.kind === "pressure" ? "press" : "an:" + a.id; };
   // What an experiment type of api/channels (kind.proposed) starts on: the kind of channel of the first trace (canali.js picks the channel of the file) and
   // whether the XIC lens is proposed. A default, not a permission: a type never switches a tool off.
   const predefiniti = {
@@ -55,7 +63,10 @@ const ESP = (() => {
   return {
     formato: "esperimenti/1", voci, voce, predefiniti, predefinito, scegli, unico, soloUno, unici,
     mrm: /** @param {any} p */ p => p.type === "mrm",
-    ids: voci.map(v => v.id),
+    ids: voci.map(v => v.id), scelte: voci.filter(v => !v.auto).map(v => v.id),      // scelte: the types a person can pick
+    traces, tipo, segnale,
+    /** a file with mass scans to draw (an MRM file has transitions, not scans) @param {any} f */
+    scans: f => f?.kind !== "mrm" && !traces(f),
     // [id, label] in order: what the tab bar and the overview list
     coppie: voci.map(v => [v.id, v.etichetta]),
     etichetta: id => (voce(id) || { etichetta: id }).etichetta,

@@ -136,9 +136,7 @@ fn read(b: &[u8]) -> Result<TraceRun> {
     if lines.iter().all(|l| l.y.is_empty()) {
         return Err(broken("no scan with a mass"));
     }
-    lines.sort_by(|a, b| {
-        (a.resolution, a.place, a.detector).cmp(&(b.resolution, b.place, b.detector))
-    });
+    mzlab_core::sortc::slice_by_key(&mut lines, |l| (l.resolution, l.place, l.detector));
     let mut run = TraceRun {
         instrument: ("Thermo Fisher Scientific", None),
         term: Some(("MS:1000125", "Thermo Finnigan instrument model")),
