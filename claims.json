@@ -1,6 +1,7 @@
 {
   "INSILICO-TREE": {
     "branch": "claude/project-thread-6rw2pa",
+    "checkout": "573a48f64df842ee871f2daba3ccfcb5",
     "created": 1798309557,
     "expires": 1798323957,
     "lease": 14400,
