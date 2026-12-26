@@ -1,7 +1,7 @@
 #![cfg(feature = "thermo")]
 //! Guard against `RawReader::scan_profile` silently returning vendor centroids when a Thermo `.raw` scan has no profile data (`#4932`):
 //! centroid-only scans return `Ok(None)` natively (`open`) and in the browser reader (`open_bare`), so `Peaks::Profilo` (`err.conv.noProfile`)
-//! and `Peaks::Mzlab` (`err.conv.mzlabNoProfile`) refuse instead of mislabelling vendor centroids, while mixed runs preserve centroid MS2 and reduce profile MS1.
+//! and `Peaks::Mzlab` (`err.conv.mzlabNoProfile`) refuse instead of mislabelling vendor centroids, while mixed runs keep their centroid MS2 as they are.
 #![allow(clippy::indexing_slicing)]
 
 use mzlab_core::mzml::{self, Item};
@@ -137,13 +137,19 @@ fn mixed_profile_ms1_and_centroid_ms2_behaves_consistently_for_profile_and_mzlab
             assert!(bare.scan_profile(0, k).unwrap().is_none(), "bare MS2 {k}");
         }
     }
+    let out = convert(&mut *direct, Peaks::Profilo).unwrap();
+    assert_eq!(out, convert(&mut *bare, Peaks::Profilo).unwrap());
+    let mut kinds = Vec::new();
+    mzml::parse(out.as_slice(), |i| {
+        if let Item::Spectrum(s) = i {
+            kinds.push(s.profile);
+        }
+    })
+    .unwrap();
+    let want: Vec<bool> = (0..12).map(|k| k % 3 == 0).collect();
     assert_eq!(
-        convert(&mut *direct, Peaks::Profilo).unwrap_err().key,
-        "err.conv.noProfile"
-    );
-    assert_eq!(
-        convert(&mut *bare, Peaks::Profilo).unwrap_err().key,
-        "err.conv.noProfile"
+        kinds, want,
+        "the profile of the surveys, the MS2 as they are"
     );
 
     let out = convert(&mut *direct, Peaks::Mzlab).unwrap();
