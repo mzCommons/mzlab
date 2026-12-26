@@ -28,6 +28,7 @@
   },
   "FILE-LIST-LINE": {
     "branch": "claude/project-thread-seikc2",
+    "checkout": "cfc2cd95a3f244839bc46d65621d73a2",
     "created": 1798318790,
     "expires": 1798325990,
     "lease": 7200,
