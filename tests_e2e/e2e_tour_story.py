@@ -24,6 +24,8 @@ STORY = [
 ]
 SHOWN = "[...new Set(E.files.filter(f => f.vis && !f.gone).map(f => f.file.split('#')[0].replace('.mzML', '')))]"
 
+TRIO = "(([c, s, m, ...more]) => !more.length && c.type === 'chrom' && s.link === c.id && s.duo === m.id && m.dda === s.id)(E.panels)"
+
 
 def at(pg, i, timeout=45000):
     """Waits for step i (from 0), checks its place, its files and its target."""
@@ -104,6 +106,8 @@ try:
         pg.click("#tour-btn-next")
         for i in (7, 8, 9, 10):
             at(pg, i)
+            if i == 8:      # one panel of each kind, tied: neither those of the low-resolution files nor a loose spectrum in place of the MS2
+                assert pg.evaluate(TRIO), pg.evaluate("E.panels.map(p => [p.id, p.type, p.link, p.dda])")
             if i < 10:
                 pg.click("#tour-btn-next")
         assert len(asked) == len(set(asked)) == 18, sorted(asked)

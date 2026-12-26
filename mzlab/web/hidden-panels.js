@@ -68,6 +68,8 @@ const HIDDEN = (() => {
     const { type, tab, k, names, prec } = h.rec, ms2 = tab === ESP.ms2, channels = h.drew && [h.rec.tr].flat().some((/** @type {string} */ t) => keys.includes(t));
     // the MS2 pairs follow the shown file by themselves: theirs come back only to an empty tab, over a file that holds the precursor
     if (ms2 && E.panels.some((/** @type {any} */ p) => p.tab === tab)) return false;
+    // none of its files is in the list: they are set aside with the other resolution, and the files here get their own layout (a DDA run has its MS2 panel)
+    if (!names.some((/** @type {string} */ n) => E.files.some((/** @type {any} */ f) => f.file === n && !f.gone))) return false;
     const any = E.files.some((/** @type {any} */ f) => f.kind === tab && (channels || (h.drew || (ms2 ? names : [f.file])).includes(f.file)) && shown(f.file) && (!ms2 || prec == null || ms2Holds(f, prec)));
     return type === "spec" || type === "map" ? any && shown(k) : any;
   };
