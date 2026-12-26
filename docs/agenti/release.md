@@ -35,6 +35,7 @@
     Changelog there: `tools/changelog_prs.py --branch release/X.Y`. It takes the PRs up to the cut and the picked ones, known by the `(#N)` that ends their subject: keep it.
     The next version takes what is left.
     A fix goes to `main` first, then to the branch (`git cherry-pick -x`). To release, a PR on `main` writes `X.Y.Z publish release/X.Y` in `docs/release/RELEASE`; `release.yml` takes only the branch of that version.
+    Merge that PR with a user token, never through the auto-merge sweep: the sweep skips a PR that is already all green, and a merge made by a bot starts no `push` run, so `release-start.yml` would not start.
     No push to the branch until the release is out: GitHub refuses a release on a commit that changes a workflow, unless a branch or a tag points at it. Afterwards bring the version and the changelog section to `main` with a normal PR.
   3d) **nobody** (`release-auto.yml`, every half hour and at the end of a night, app or release run): `tools/release_auto.py` says the one next step and takes it. Each run is short; `main` never waits.
     When: 10 `Added`/`Changed`/`Fixed` lines since the last version, or 3 days with at least one; one version a day, started between 20:00 and 06:00 of Rome. A PR without a `## Changelog` line does not count (`pr_issue_link.py` warns).
