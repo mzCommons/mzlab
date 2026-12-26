@@ -1,6 +1,7 @@
 {
   "APP-FLOW-DISK-NAMES": {
     "branch": "claude/project-thread-kc2d0p",
+    "checkout": "32738c8f700540fe8089b83ba274c8cb",
     "created": 1798319449,
     "expires": 1798330249,
     "lease": 10800,
