@@ -48,13 +48,15 @@ try:
             wait_for_js(pg, f"E.panels.every(p=>!p.filt || p.filt==='msn:{now}')", 20000)
         step("arrows move the focus, Enter selects the row (visible focus)", keys)
         def controls():
-            m = pg.evaluate("""async () => { const ms = async (id, v) => { const s = document.getElementById(id), n0 = document.querySelectorAll('#inf-tree tbody tr').length, t0 = performance.now();
+            READ = """async () => { const ms = async (id, v) => { const s = document.getElementById(id), n0 = document.querySelectorAll('#inf-tree tbody tr').length, t0 = performance.now();
                 s.value = v; s.dispatchEvent(new Event('change')); await new Promise(r => requestAnimationFrame(r));
                 return [n0, document.querySelectorAll('#inf-tree tbody tr').length, performance.now() - t0, document.getElementById(id) === s]; };
-              return [await ms('inf-lv', '3'), await ms('inf-lv', '0'), await ms('inf-sum', '1'), await ms('inf-sum', '0')]; }""")
+              return [await ms('inf-lv', '3'), await ms('inf-lv', '0'), await ms('inf-sum', '1'), await ms('inf-sum', '0')]; }"""
+            rounds = [pg.evaluate(READ) for _ in range(3)]; m = rounds[0]
             assert all(x[3] for x in m), m              # the controls stay in place (focus and open lists survive)
             assert m[0][1] < m[0][0] and m[1][1] == m[1][0] + (m[0][0] - m[0][1]), m
-            assert all(x[2] < 50 for x in m), m
+            # the quickest of three rounds: a pause of a busy machine hits one of them, a slow redraw all
+            assert all(min(q[i][2] for q in rounds) < 50 for i in range(4)), rounds
             for sid, v in (("inf-ce", "0"), ("inf-ce", "1"), ("inf-tol", "0.01"), ("inf-tol", "nom")):
                 pg.select_option("#" + sid, v); wait_for_js(pg, "document.querySelectorAll('#inf-tree tbody tr').length > 1 && !document.querySelector('#hri-body > .muted')", 10000)
                 assert 1 < pg.locator("#inf-tree tbody tr").count() <= NODES + 1, sid

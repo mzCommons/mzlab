@@ -59,7 +59,7 @@ def wait(cond, timeout: float) -> bool:
 
 
 def case(app: str, broken: bool, timeout: float) -> list[str]:
-    with tempfile.TemporaryDirectory(prefix="mzlab-trial-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="mzlab-trial-", ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         env = dict(os.environ, HOME=str(tmp), XDG_DATA_HOME=str(tmp / "data"), XDG_CACHE_HOME=str(tmp / "cache"), XDG_CONFIG_HOME=str(tmp / "config"))
         data = tmp / "data" / IDENT

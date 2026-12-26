@@ -246,7 +246,8 @@ def serve(site: Path) -> tuple[http.server.ThreadingHTTPServer, str]:
 
 def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
     """The failures, empty when the window passed."""
-    with tempfile.TemporaryDirectory(prefix="mzlab-smoke-") as tmp:
+    # a web process that is still closing can write its shader cache while the folder goes away
+    with tempfile.TemporaryDirectory(prefix="mzlab-smoke-", ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         lrs = [tmp / f"FullScan-smoke-{i}.mzML" for i in range(FILES)]
         report, home = tmp / "report.json", tmp / "home"

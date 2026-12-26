@@ -38,7 +38,7 @@
       const raw = node.files.some((/** @type {any} */ f) => f.type === "raw"), more = raw ? F.addFilesBox : F.importBox;
       box.append(dataState(S, el, raw ? "raw" : ""), ...(more ? [more(S)] : []));
     }
-    if (node.kind === "input") { box.append(node.file && F.biotListBox && F.importedList(S.plan, node.file.name) ? F.biotListBox(S, node.file) : node.file && node.file.type === "samples" && F.samplesEditor ? F.samplesEditor(S, node.file) : node.file && node.file.type === "structure" && F.parentEditor ? F.parentEditor(S, node.file) : node.file && node.file.type === "transform" && F.decisionsEditor ? F.decisionsEditor(S, node.file) : F.addFilesBox ? el("div", {}, dataState(el, node.file && node.file.type), F.addFilesBox(S)) : dataState(el));
+    if (node.kind === "input") { box.append(node.file && F.biotListBox && F.importedList(S.plan, node.file.name) ? F.biotListBox(S, node.file) : node.file && node.file.type === "samples" && F.samplesEditor ? F.samplesEditor(S, node.file) : node.file && node.file.type === "structure" && F.parentEditor ? F.parentEditor(S, node.file) : node.file && node.file.type === "transform" && F.decisionsEditor ? F.decisionsEditor(S, node.file) : F.addFilesBox ? el("div", {}, dataState(S, el, node.file && node.file.type), F.addFilesBox(S)) : dataState(S, el));
       box.append(F.btn("x", `Remove ${node.title}`, () => c.remove(node), "Remove")); return box; }
     for (const id of node.ids) {
       const inst = F.instanceOf(S.plan, id), step = inst && (F.stepOf ? F.stepOf(S.reg, inst) : S.reg.byId.get(inst.step.split("@")[0]));
