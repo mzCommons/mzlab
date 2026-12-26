@@ -40,18 +40,6 @@ try:
         def op(btn): 
             def f(): closedlg(); pg.evaluate(f"document.querySelector('{btn}').click()")
             return f
-        def bars():
-            for w, h in ((1280, 800), (1440, 900), (1024, 768), (768, 1024)):
-                pg.set_viewport_size({"width": w, "height": h}); frames(pg, 2)
-                check_rings(pg.locator("#tools"), 3)
-                if pg.locator("#pbar").is_visible(): check_rings(pg.locator("#pbar"))
-        step("the bars of Data: the ring of every button is whole", bars)
-        def grip():
-            pg.set_viewport_size({"width": 1280, "height": 800}); g = pg.locator(".pnl .pgrip.b").first
-            bar = lambda: g.evaluate("e => { const s = getComputedStyle(e, '::after'); return [s.width, s.backgroundColor]; }")
-            g.evaluate("e => e.blur()"); off = bar(); g.evaluate("e => e.focus({focusVisible: true})"); on = bar()
-            assert on[0] == "68px" and on[1] != off[1], (off, on)
-        step("the grip of a panel shows the focus on its bar", grip)
         step("Tavola periodica: ring of the cells inside the container", lambda: run("pt", "#refbody .pt-c", op("#np-pt")))
         step("Perdite: ring of the focusable cells inside the container", lambda: run("nl", "#sb-panel-losses button, #sb-panel-losses input, #sb-panel-losses a, #sb-panel-losses tr[tabindex]", lambda: (closedlg(), pg.evaluate("BARRA.setTab('losses')"))))   # the neutral losses live in the Adducts & losses page of the side panel (QQQRef.open('ls') goes there)
         def pthover():
@@ -71,6 +59,20 @@ try:
             m = pg.evaluate("(()=>{const c=document.querySelector('#refbody .pt-c').getBoundingClientRect(),b=document.querySelector('#refbody');return {w:Math.round(c.width*10)/10,h:c.height,sh:b.scrollWidth-b.clientWidth}})()")
             assert m["sh"] <= 0, ("horizontal scrollbar", m); print("CELL", m)
         step("no horizontal scroll bar in the table", cellsize)
+        def bars():
+            closedlg(); pg.set_input_files("#pick", [os.path.join(ROOT, "mzlab/web/esempi", n) for n in ("HRMS-0min.mzML", "HRMS-10min.mzML")])
+            pg.locator(".pnl .pgrip.b").first.wait_for(state="attached")
+            for w, h in ((1280, 800), (1440, 900), (1024, 768), (768, 1024)):
+                pg.set_viewport_size({"width": w, "height": h}); frames(pg, 2)
+                check_rings(pg.locator("#tools"), 3)
+                if pg.locator("#pbar").is_visible(): check_rings(pg.locator("#pbar"))
+        step("the bars of Data: the ring of every button is whole", bars)
+        def grip():
+            pg.set_viewport_size({"width": 1280, "height": 800}); g = pg.locator(".pnl .pgrip.b").first
+            bar = lambda: g.evaluate("e => { const s = getComputedStyle(e, '::after'); return [s.width, s.backgroundColor]; }")
+            g.evaluate("e => e.blur()"); off = bar(); g.evaluate("e => e.focus({focusVisible: true})"); on = bar()
+            assert on[0] == "68px" and on[1] != off[1], (off, on)
+        step("the grip of a panel shows the focus on its bar", grip)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
