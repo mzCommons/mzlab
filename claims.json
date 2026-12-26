@@ -1,6 +1,7 @@
 {
   "IMS-FEATURE-SPLIT": {
     "branch": "claude/project-thread-icm6pc",
+    "checkout": "3bbe72633bd346a09055a8d3b67d8ef1",
     "created": 1798313849,
     "expires": 1798342649,
     "lease": 28800,
