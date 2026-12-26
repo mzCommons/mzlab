@@ -118,6 +118,8 @@ fn screen_candidates(v: &Value) -> Vec<Candidate> {
                 smiles: smiles.to_string(),
                 formula: formula.to_string(),
                 mass,
+                pubmed: None,
+                patents: None,
             });
         }
     }
@@ -270,6 +272,22 @@ fn package_candidates(
     Ok(per)
 }
 
+/// What the list says of a candidate, with the ion of the spectrum; the article and patent counts only when the list has them.
+fn write_candidate(s: &mut Out, c: &Candidate, ion: Option<&str>) {
+    s.raw(",\"id\":").str(&c.id);
+    s.raw(",\"name\":").str(&c.name);
+    if let Some(ion) = ion {
+        s.raw(",\"ion\":").str(ion);
+    }
+    s.raw(",\"inchikey\":\"\",\"smiles\":").str(&c.smiles);
+    s.raw(",\"formula\":").str(&c.formula);
+    for (key, n) in [("pubmed", c.pubmed), ("patents", c.patents)] {
+        if let Some(n) = n {
+            s.raw(",").str(key).raw(":").int(i64::from(n));
+        }
+    }
+}
+
 /// The text of the `candidates` file: queries in file order, each query's candidates best score first, at most `top` of them. `suspects` is a CSV, a `screen/1` text or
 /// the catalogue of a package, whose pieces `piece(file)` gives inflated. `algorithm` is the id of the plan ("" = the default of the step).
 pub fn insilico_text(
@@ -329,13 +347,7 @@ pub fn insilico_text(
             first = false;
             let c = &h.candidate;
             s.raw("{\"query\":").str(&q.0);
-            s.raw(",\"id\":").str(&c.id);
-            s.raw(",\"name\":").str(&c.name);
-            if let Some(i) = &q.4 {
-                s.raw(",\"ion\":").str(i.name);
-            }
-            s.raw(",\"inchikey\":\"\",\"smiles\":").str(&c.smiles);
-            s.raw(",\"formula\":").str(&c.formula);
+            write_candidate(&mut s, c, q.4.as_ref().map(|i| i.name));
             s.raw(",\"score\":").num(round(h.score, 6));
             if let Some(t) = &h.terms {
                 s.raw(",\"score_terms\":");

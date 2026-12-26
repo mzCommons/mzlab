@@ -141,3 +141,10 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .pnl .ovb{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;border:1px solid transparent;border-radius:4px;color:var(--muted);cursor:pointer}
 .pnl .ovb.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--tint)}
 .pnl .ovb.dis{opacity:var(--off);cursor:default}.pnl .ovb:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+/* «Open link» (public-link.js): the files of a public record */
+#publinkdlg{width:min(560px,94vw);max-width:94vw;box-sizing:border-box}#publinkdlg h1{margin:0 0 10px;font-size:calc(17px * var(--tz,1));font-weight:600}
+#pl-list{list-style:none;margin:0 0 8px;padding:2px;max-height:min(320px,42vh);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:6px}
+#pl-list li[hidden]{display:none}#pl-list label{display:flex;align-items:center;gap:4px;min-height:28px;padding:0 6px;border-radius:4px;cursor:pointer}#pl-list label:hover{background:var(--soft)}
+#pl-list span{flex:1;min-width:0;overflow-wrap:anywhere}#pl-list small{flex:none;color:var(--muted);font-variant-numeric:tabular-nums}
+#pl-title a{color:var(--accent)}#pl-title{margin:2px 0 6px;overflow-wrap:anywhere}#pl-msg{margin:0 0 8px;min-height:1.4em;color:var(--muted);overflow-wrap:anywhere}#pl-msg.bad{color:var(--bad,#b3261e)}#pl-bar{width:100%;margin:0 0 10px}
+@media (pointer:coarse){#publinkdlg button,#pl-list label{min-height:44px}}
