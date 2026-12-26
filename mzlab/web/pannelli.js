@@ -845,7 +845,7 @@ const xicTraceFor = (/** @type {number} */ mz, /** @type {Pannello | null | unde
 };
 // over: a trace already made by the caller (button «XIC» of the spectrum, xic-spettro.js), else the default one
 /** @param {number} mz @param {Pannello | null} [after] @param {Pannello | null} [panel] @param {Bag} [over] */
-function xicDirect(mz, after, panel, over) {
+function xicDirect(mz, after, panel, over, view = {}) {
   if (!over && after && after.type === "spec" && after.level > 1 && window.XICBTN) {      // a fragment: its trace is in the scans of its precursor
     if (!panel && XICBTN.fragPeak(after, mz)) return null;
     if (panel) over = XICBTN.fragOne(after, mz) || undefined;
@@ -854,7 +854,7 @@ function xicDirect(mz, after, panel, over) {
   const tr = over || xicTraceFor(mz, panel);
   if (!(panel && E.panels.includes(panel))) window.XICBTN?.prefetch(tr);
   if (panel && E.panels.includes(panel)) { COMMANDS.run("xic.traces", panel, () => panel.traces.push(...[].concat(tr))); ctl(panel); draw(panel); reveal(panel); return panel; }
-  const np = openWithUndo(addPanel("xic", { traces: [].concat(tr) }));
+  const np = openWithUndo(addPanel("xic", { traces: [].concat(tr), ...view }));
   if (after && E.panels.includes(after)) {
     np.el.classList.add("drag"); np.y = after.y + after.h; np.el.style.top = np.y + "px"; void np.el.offsetHeight; np.el.classList.remove("drag");
     stackAfter(np, after); relayout(); fitHost();
