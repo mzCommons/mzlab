@@ -20,27 +20,6 @@
     ],
     "seen": 1798309041
   },
-  "ROW-XIC": {
-    "branch": "claude/project-thread-ruj8pc",
-    "checkout": "24e369e1012c40b790f35072449f5fae",
-    "created": 1798308612,
-    "expires": 1798319412,
-    "lease": 10800,
-    "owner": "claude-ruj8pc",
-    "paths": [
-      "crates/mzlab-cli/src/llm_tools_tests.rs",
-      "crates/mzlab-llm/src/tools_assist.rs",
-      "docs/agenti/llm-subagents.md",
-      "docs/agenti/llm.md",
-      "docs/schemi/tools-1.json",
-      "flow/lazy/flow-llm-results.js",
-      "tests/llm_tool_handlers_node.js",
-      "tests/test_llm_tool_handlers.py",
-      "tests/test_tools_catalog.py",
-      "tests_e2e/e2e_llm_names.py"
-    ],
-    "seen": 1798308612
-  },
   "TRACES-WITHOUT-MS": {
     "branch": "claude/traces-without-ms",
     "checkout": "9dfac20db8394a83ab9e048439f7427c",
