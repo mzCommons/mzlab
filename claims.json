@@ -1,1 +1,21 @@
-{}
+{
+  "MAP-HUNT-DEC26": {
+    "branch": "claude/project-thread-ifnhl0",
+    "created": 1798255121,
+    "expires": 1798283921,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/commands.js",
+      "mzlab/web/file-index.js",
+      "mzlab/web/frame.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/history.js",
+      "mzlab/web/mappa-tabella.js",
+      "mzlab/web/mappa.js",
+      "mzlab/web/row-filter.js",
+      "tests_e2e/e2e_map_pair_changes.py"
+    ],
+    "seen": 1798255121
+  }
+}
