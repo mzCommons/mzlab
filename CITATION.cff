@@ -9,8 +9,8 @@ authors:
 repository-code: "https://github.com/mzCommons/mzlab"
 url: "https://mzcommons.github.io/mzlab/"
 license: MIT
-version: "1.2.0"
-date-released: "2026-12-16"
+version: "1.4.1"
+date-released: "2026-12-26"
 doi: "10.5281/zenodo.24946752"  # concept DOI (all versions); also in crates/mzlab-core/src/cite.rs
 keywords:
   - mass spectrometry

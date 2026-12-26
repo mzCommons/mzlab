@@ -6,6 +6,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-26
+
 ### Added
 - **Open public files from a link**: "Open link" on the start page takes the address of a record, a DOI, a code (PXD, MSV, MTBLS, ST) or a USI, lists the files mzLab opens and loads the ones you tick. The site reads Zenodo, PRIDE, MetaboLights and Metabolomics Workbench. The desktop app and `mzlab-cli file fetch` also read MassIVE and Figshare. Each file is checked against the size and the checksum the archive gives.
 - SCIEX `.wiff` files acquired with a method of several periods now open on the site, in the app and in the CLI: each period has its own transitions or scans, with the names and times MSConvert gives. An IDA run with several periods is still refused, with the reason, and so is a TOF run with a calibration for each scan.
@@ -18,6 +20,29 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **One m/z tolerance in Flow**: a single field for finding the signals, aligning them and filling the gaps. A value set for one step in Advanced stays.
 - **In silico fragmentation in Flow ranks better**: each candidate structure is now broken up to twice, rings included, and a fragment that needs strong bonds to break counts less. The earlier score is still there: choose "Bond-wise fragmenter" in the algorithm of the step.
 - **Articles and patents beside in silico candidates**: when the candidate list counts them (PubChemLite does), Flow shows how many PubMed articles and patents name each compound. The counts never change the score or the order. A candidate package made before this version has no counts: download it again.
+- MALDI images of Bruker flexImaging (`.d` folders with `.mcf` files) open with their spectra.
+- the `.t2d` spectra of the SCIEX TOF/TOF 4700, 4800 and 5800 (MALDI) open.
+- MOBILion `.mbi` ion mobility runs open on the site, in the app and from the command line.
+- `.xms` runs of Bruker and Varian triple quadrupoles open on the site, in the app and from the command line.
+- the box of a peak says when a Thermo Orbitrap flagged it (exception, reference, merged or split peak).
+- open JEOL .jpf, JCAMP-DX, GRAMS .spc, GAML, AnIML, G.A.S. .mea, mzDB, Shimadzu Axima and Bruker FT-ICR runs that hold only the raw signal.
+- an AI chatbot connected through MCP can read MS2 peaks when you start the server with `--peaks`, and the assistant in Flow can read the MS2 of one table row after you agree once.
+- low-resolution Dig lists ions that appear only in the last samples as weak rows.
+- articles and patents beside in silico candidates.
+- "Open link" opens public files from Zenodo, PRIDE, MetaboLights and Metabolomics Workbench; the desktop app and `mzlab-cli file fetch` also read MassIVE and Figshare.
+- a plot can be saved as a PowerPoint slide with lines and labels that can be edited.
+- if the desktop app closed by itself, "Report a bug" now says when and how. You see it before you send it.
+- the assistant in Flow can read the card and the XIC summary of one table row.
+
+### Changed
+- the first visit to the site is ready up to 40 % sooner
+- the first file opened right after a first visit to the site is ready sooner
+- Fragment traces of an MS² spectrum open in separate rows, each to its own maximum, so weak fragments stay readable under their precursor.
+- known transformation products that were hidden inside the row of another ion are now shown as rows of their own.
+- the desktop app opens the box of a new version once a week at most; in between it shows only the small notice in the bar.
+- exported tables and the Flow record name the exact build of the site.
+- in silico fragmentation in Flow ranks candidates with a fragment tree; the earlier score is still there as "Bond-wise fragmenter".
+- the first visit downloads about 0.8 MB less and Draw opens sooner; the 3D viewer, the monomer window and the OpenDyslexic font are downloaded on their first use.
 
 ### Fixed
 - SCIEX `.wiff` files with MRM, `.cdf` files and Waters `.raw` folders that lost a part to a stopped download, where the file holds zeros: the cycles and spectra of that part are counted as damaged, with a notice. They were shown as a measured zero (BLANK-PARTS, #8720).
@@ -29,12 +54,79 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A SCIEX `.wiff` that was copied only in part, opened without its `.wiff.scan`: the notice says that the file is cut short. It asked for the `.wiff.scan`, which the oldest files do not have.
 - SCIEX TOF `.wiff` files with a targeted method that takes one precursor in several experiments: every MS2 spectrum has its precursor m/z and isolation window.
 - The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
-
-### Fixed
 - mzML files that hold the UV spectra of a diode array and no total trace of them, as MSConvert writes them: the UV trace, the map and the UV spectra are there. A file with UV spectra only was shown as empty.
 - A run with no mass spectra (GC-FID, HPLC-UV) opens on the chromatogram of its detector. The site and the app listed it and showed nothing.
 - Libraries: when the search engine does not start, the notice says why. It showed the word `{detail}` in place of the cause.
 - Windows: the icon of the program is sharper in the taskbar, at the display scales where Windows had to resize it.
+- a file that ends early no longer counts as an area of zero in the kinetics of the products and in the means of the conditions.
+- a Flow plan saved from the site or the app runs in the CLI and through MCP directly on the maker's file it was made from.
+- a sample table without file extensions finds the runs of every format, and the labels no longer show `.lcd`, `.qgd`, `.uimf`, `.mzMLb` or `.mzML.gz`.
+- «Integrate peaks in all selected files» splits two touching peaks at the same valley in every file, and its log says where
+- UV peaks no longer take in the peak beside them, nor lose a part, on traces with many points
+- before a Flow run the size of a file with more samples counts once
+- `flow run` accepts a plan saved from the site on a run folder (`.d`, Waters `.raw`).
+- the UV peaks step of Flow no longer cuts a peak into pieces on traces with many points
+- a Bruker `.yep` or `.baf` file shared alone, under the name of its sample, opens as its run.
+- in the Libraries window the installed packages show what the current catalogue says of them, without opening the window again.
+- a folder of runs called `x.raw` or `x.d` is no longer read by the CLI as one mixed run, and a Waters folder without its first function opens.
+- the table, chart and report of transformation products say "not measured" for a file that ends before the product, not an area of 0; a control that did not measure the product no longer counts as clean.
+- each sample of a SCIEX .wiff has its own acquisition date and time; before, all the samples had the creation time of the file.
+- Flow on the site names a SCIEX `.wiff` by its own name in the plan, the record and the tables, when its sample has the same name.
+- an Agilent LC/MSD run has its acquisition date when the instrument PC wrote the time zone after it.
+- the automatic integration no longer cuts wide, noisy peaks in runs under 7,500 points
+- the full scans of a Waters LCT run that switches polarity, and the «MS2 Scan» functions of a Waters triple quadrupole, are read as MS1.
+- `mzlab-cli` accepts `.` inside the folder of a run.
+- the acquisition time of a `.cdf` file is shown and sorted like the one of every other format.
+- pictures and .sdf files of a drawing keep the Δ of its brackets, dative and hydrogen bonds are no longer saved as single bonds, and several files can be dropped on the drawing at once.
+- removing the file that a map or the session subtracts no longer makes another file take its place; quick undo keeps the marks of a map on their own file; a map is no longer stretched when its legend changes height.
+- a ChemStation `.ms` file opened without its folder keeps its name in the sample list and in the mzML.
+- the Libraries tab proposes the same confidence level as «What is it?», with the same sign of the mass error.
+- Bruker rapifleX images open, and a Bruker spectrum that starts with many counts is no longer lost.
+- files named .mzdata.xml open, a .zip can hold mzData, mzMLb, mz5 and mzPeak files, the app gives back the work done on a .zip at the next start, and Flow goes on when one of its files was moved.
+- an RT-m/z map is no longer stretched when the row of its controls folds.
+- panels shown again after the window changed size are as wide as the page, and panels put side by side stay so when a file of another type is added and after a reload.
+- Thermo LCQ runs of 2003 (format version 47) open with all their scans.
+- a run with profile surveys and centroid MS2 converts to a profile mzML.
+- transitions of Agilent GC triple quadrupoles (7000, 7010) have compound names and collision energies.
+- «Generate formula» finds ordinary drugs, halogens included, scores isotopes at the resolution of the file and offers doubly charged ions.
+- Thermo .raw files show the pressure and flow of Eksigent nanoLC pumps, open when the detector has no name, and give conductivity its unit.
+- the site opens Bruker flexImaging folders.
+- SCIEX QSTAR `.wiff` files of about 2003 show their spectra when the method lists the pump first or has several periods.
+- noise that comes in bursts over an almost constant floor no longer gets a huge S/N.
+- the site asks the browser to keep your samples and saved work, and a browser that is too old no longer offers to delete them.
+- the report inside an mzML written from a Thermo file no longer counts noise, baseline, resolutions and flags of the peaks as written, and says they are left out.
+- "What will be sent" in the assistant shows the whole request.
+- on Linux the computer no longer goes to sleep during a long calculation in the desktop app.
+
+### Other merged changes
+- Thermo: the resolution of each peak of a scan (THERMO-PEAK-RESOLUTION)
+- Store the last changes before a new file rebuilds the page (UNSAVED-LOST-ON-ADD)
+- A file with MS1 and MS2 is one file for its role, its MS2 panel and the arrows (ROLE-BOTH-PARTS)
+- Draw the icon of the Reset buttons in the Pipeline panel
+- No empty panels after an undo for a removed file; a removed part is not ticked (UNDO-NO-FILE, REMOVED-PART-TICKED)
+- Serve the legal notes as a page of the site and link the app and the CLI to it
+- An mzXML or mzData without retention times says so instead of 0 min (XML-NO-TIMES)
+- Read an imaging run, .imzML with its .ibd (IMZML-IBD)
+- imzML: an array declared longer than it is ends where the next one starts (IMZML-OVERLAP)
+- A chromatography .cdf shows its date and its sample name (CDF-CHROM-DATE)
+- Agilent MRM: a transition of two time segments with two energies is two chromatograms (AGILENT-MRM-SEGMENT)
+- Profile scans of a Thermo LCQ open with their points (THERMO-LCQ-PROFILE)
+- Runs of the first Thermo LTQs open with their points (THERMO-LTQ-LAYOUT-WORD)
+- e2e_flow_insilico: a stopped worker and Light mode do not hold the wait (E2E-QUIET-WORKER)
+- Site: a loaded folder opens its files by path, not in the order of the disk (FOLDER-NATURAL-ORDER)
+- Thermo .raw of format version 17 opens (THERMO-LCQ-V17)
+- A cut .qgd or .lcd opens with the scans it holds (OLE-CUT-SHIMADZU-PARTS)
+- Waters .raw: the rows around a damaged block of an index are read (WATERS-IDX-HOLE)
+- App and CLI: a run folder with a converted copy inside opens as the run (RUN-FOLDER-EXPORT-INSIDE)
+- Runs with only detector traces open on the Data page (TRACES-ONLY-OPEN)
+- An mzML with UV spectra and no total trace shows its UV (MZML-UV-SPECTRA-HIDDEN)
+- Test of the integration click: wait for the table that moves the page (E2E-INTCLICK-PAGE-MOVE)
+- Sweep: merge PRs that are already green, tell conflicts and a red main
+- Test that keeps ecotoxicity out, and a rule for fewer requests per chat
+- A .wiff copied in part says it is cut short, not that its .wiff.scan is missing
+- Read one band of ion mobility: the chromatogram or the spectrum of one of two isomers (IMS-BAND)
+- A SCIEX .wiff that lacks its last bytes opens with the tables it still holds (OLE-CUT-MINI-STREAM)
+- Count the parts of a file written over with zeros as damaged (BLANK-PARTS)
 
 ## [1.3.0] - on hold, not published
 
