@@ -113,7 +113,7 @@ fn ms_inner<T>(
     }
     // the reader stays behind the shell: the peaks of a scan of a vendor file come from it
     let (mut m, _) = crate::extract::open_mzml(file, l, &label, &ids)?;
-    let chroms = m.chromatograms(end)?;
+    let chroms = r.idx.layout.chromatograms(&mut m, end)?;
     body(&mut Side {
         r: &mut r,
         m: &mut m,
