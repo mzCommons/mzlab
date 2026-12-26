@@ -36,15 +36,18 @@ try:
         def blocked():
             holder.evaluate(HOLD)
             pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+            # the message stands for less than 4 seconds before the banner, and goto() can come back later than that: the page itself writes down what it shows with it
+            pg.add_init_script("""addEventListener("DOMContentLoaded", () => new MutationObserver(() => { if (/another [^ ]+ tab/.test(document.getElementById("avvio-fase")?.textContent || "")) {
+              const seen = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }; sessionStorage.setItem("blocked", JSON.stringify([seen("#avvio-fase"), seen("#loading"), seen("header")])); } }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true }))""")
             pg.goto(URL + "?ripresa=4000")
-            pg.wait_for_function("document.getElementById('avvio-fase') && /another [^ ]+ tab/.test(document.getElementById('avvio-fase').textContent)", timeout=90000)
-            assert pg.locator("#loading").is_hidden() and pg.locator("header").is_visible(), "no veil: the page stays visible"
+            pg.wait_for_function("sessionStorage.getItem('blocked')", timeout=90000)
+            assert pg.evaluate("JSON.parse(sessionStorage.getItem('blocked'))") == [True, False, True], "the message is on screen, no veil: the page stays visible"
             pg.wait_for_selector("#avvio-errore #avvio-reset", timeout=60000)
             assert pg.get_attribute("#avvio-errore", "role") == "alert"
             assert "is not answering" in pg.inner_text("#avvio-errore-msg") and "Delete everything" in pg.inner_text("#avvio-errore"), pg.inner_text("#avvio-errore")
             pg.click("#avvio-reset")
             pg.wait_for_selector("#drop", timeout=120000)
-            assert "riparti" not in pg.url, pg.url
+            pg.wait_for_function("!location.href.includes('riparti')", timeout=120000)      # the shell is drawn before the engine, which does the clean slate and then takes it from the address
             pg.close()
         step("upgrade blocked by another tab: message, then «start from scratch» works", blocked)
         def keeps_notebook():
