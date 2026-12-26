@@ -347,7 +347,8 @@ export function addExportPartials(/** @type {any} */ K, /** @type {string} */ sv
 export async function offsetByMark(gen, ket) {
   const j = JSON.parse(ket), at = Object.values(j).flatMap(m => (m && m.type === "molecule" && m.atoms) || []).map(a => a.location).filter(Boolean);
   if (!at.length) return null;
-  const xs = at.map(p => p[0]), ys = at.map(p => p[1]), a = { x: Math.min(...xs), y: Math.min(...ys), z: 0 }, b = { x: Math.max(...xs, a.x + 0.2), y: Math.max(...ys), z: 0 }, len = Math.hypot(b.x - a.x, b.y - a.y);
+  const lo = (/** @type {number} */ k) => at.reduce((m, p) => Math.min(m, p[k]), Infinity), hi = (/** @type {number} */ k) => at.reduce((m, p) => Math.max(m, p[k]), -Infinity);
+  const a = { x: lo(0), y: lo(1), z: 0 }, b = { x: Math.max(hi(0), a.x + 0.2), y: hi(1), z: 0 }, len = Math.hypot(b.x - a.x, b.y - a.y);
   j.root.nodes.push({ type: "simpleObject", data: { mode: "line", pos: [a, b] } });
   const doc = new DOMParser().parseFromString(await (await gen(JSON.stringify(j))).text(), "image/svg+xml");
   for (const p of [...doc.querySelectorAll("path")].reverse()) {   // the last: other lines are the drawing's own
