@@ -18,6 +18,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /(^|[/\\])analysis\.baf$/i.test(n))) return "bruker";   // Q-TOF before the timsTOF, and FT-ICR
   if (names.some(n => /(^|[/\\])analysis\.yep$/i.test(n))) return "bruker";   // ion traps
   if (names.some(n => /(^|[/\\])fid$/i.test(n)) && names.some(n => /(^|[/\\])acqus?$/i.test(n))) return "bruker";   // a MALDI sample of the flex series
+  if (names.some(n => /(^|[/\\])storage\.mcf_idx$/i.test(n))) return "bruker";   // an image of the flex series (agilent-d.js `BrukerFlex.containers`)
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd[1-4]\.ms)$/i.test(n))) return "agilent";
   if (names.length === 1 && /\.ms$/i.test(names[0])) return "agilent";      // the `data.ms` of a ChemStation run, copied out of its folder under any name
