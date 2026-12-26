@@ -1,6 +1,7 @@
 {
   "APP-NET-PROXY": {
     "branch": "claude/system-network",
+    "checkout": "0fbb95df7f1d482aa3aee8d72b9e0c7a",
     "created": 1798314399,
     "expires": 1798343199,
     "lease": 28800,
