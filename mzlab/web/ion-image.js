@@ -14,14 +14,14 @@ export function fileOf(p) {
 
 /** @param {Bag} p @param {boolean} [back] the focus returns to the button (Esc, the close button) */
 export function close(p, back = false) {
-  const s = p._img; if (!s) return;
-  s.stop(); s.pop.remove(); p._img = null;
+  const s = p._ionImg; if (!s) return;
+  s.stop(); s.pop.remove(); p._ionImg = null;
   AZIONI.expanded(p, "ionimg", false); if (back) AZIONI.btn(p, "ionimg")?.focus({ preventScroll: true });
 }
 
 /** The box under the header of the panel; a second click closes it. @param {Bag} p @param {boolean} [auto] opened by the panel itself: the focus stays */
 export function open(p, auto = false) {
-  if (p._img) { if (!auto) close(p, true); return; }
+  if (p._ionImg) { if (!auto) close(p, true); return; }
   const f = fileOf(p); if (!f) return;
   const mrm = onlyTraces(f), t = p.type === "xic" ? p.traces?.find((/** @type {Bag} */ x) => x.mz > 0 && !x.mdf) : null, hr = !!window.HR?.isHr(f, f.lv);
   const pop = document.createElement("div");
@@ -35,7 +35,7 @@ export function open(p, auto = false) {
   const hd = p.el.querySelector(".hd").getBoundingClientRect(), box = p.el.getBoundingClientRect(), top = Math.round(hd.bottom - box.top) + 4;
   pop.style.top = top + "px"; pop.style.height = `calc(100% - ${top + 8}px)`;
   const cv = /** @type {HTMLCanvasElement} */ (pop.querySelector("canvas"));
-  const s = /** @type {Bag} */ (p._img = { pop, cv, key: "", map: null, pic: null, ref: 0, sid: null, seq: 0, stop: FRAME.ro(cv, () => paint(p)) });
+  const s = /** @type {Bag} */ (p._ionImg = { pop, cv, key: "", map: null, pic: null, ref: 0, sid: null, seq: 0, stop: FRAME.ro(cv, () => paint(p)) });
   const field = (/** @type {string} */ n) => /** @type {HTMLInputElement} */ (pop.querySelector(`[data-f="${n}"]`));
   pop.addEventListener("change", () => sync(p));
   pop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(p, true); } });
@@ -57,8 +57,8 @@ const onlyTraces = f => ESP.voce(f.kind)?.spettri === false;
 const trName = (/** @type {Bag} */ t) => `${SIMUI.label(trKey(t))} ${t.name || ""}`.trim();
 /** The list of the transitions of `f`; at first the one the panel shows, when it shows one. @param {Bag} p @param {Bag} f */
 async function transitions(p, f) {
-  const s = p._img, el = s.pop.querySelector('[data-f="tr"]'), id = FILEMEM.id(f); if (s.trOf === id) return;
-  const l = await getMrm(f.k).catch(() => /** @type {Bag[]} */ ([])); if (p._img !== s) return;
+  const s = p._ionImg, el = s.pop.querySelector('[data-f="tr"]'), id = FILEMEM.id(f); if (s.trOf === id) return;
+  const l = await getMrm(f.k).catch(() => /** @type {Bag[]} */ ([])); if (p._ionImg !== s) return;
   const was = el.selectedIndex > 0 ? el.selectedOptions[0].textContent : null, one = ESP.mrm(p) && p._a?.sr?.length === 1 ? p._a.sr[0].ion : null;
   s.trOf = id; el.innerHTML = h`<option value="all">${T("img.tr.all")}</option>${raw(l.map((/** @type {Bag} */ t) => h`<option value="${t.id}">${trName(t)}</option>`).join(""))}`;
   const i = l.findIndex((/** @type {Bag} */ t) => was ? trName(t) === was : trKey(t) === one); el.selectedIndex = i + 1;
@@ -66,11 +66,11 @@ async function transitions(p, f) {
 
 /** The box follows the panel (its file, its level) and its own fields. @param {Bag} p */
 export async function sync(p) {
-  const s = p._img; if (!s) return;
+  const s = p._ionImg; if (!s) return;
   const f = fileOf(p); if (!f) { close(p); return; }
   if (onlyTraces(f) !== !s.pop.querySelector('[data-f="tr"]').closest("label").hidden) { close(p); open(p, true); return; }      // the other kind of run has other fields
   const val = (/** @type {string} */ n) => { const x = CAMPI.num(s.pop.querySelector(`[data-f="${n}"]`).value); return x != null && isFinite(x) && x > 0 ? x : null; };
-  const mrm = onlyTraces(f); if (mrm) { await transitions(p, f); if (p._img !== s) return; }
+  const mrm = onlyTraces(f); if (mrm) { await transitions(p, f); if (p._ionImg !== s) return; }
   const mz = mrm ? null : val("mz"), tol = val("ppm"), q = new URLSearchParams(mrm ? { k: String(f.k), tr: s.pop.querySelector('[data-f="tr"]').value } : { k: String(f.k), level: String(p.flv ?? f.lv ?? 1) });
   if (mz != null) { q.set("mz", String(mz)); if (tol != null) q.set(s.pop.querySelector('[data-f="unit"]').value, String(tol)); }
   if (p.prec != null && p.prec !== "" && f.kind === ESP.ms2) q.set("precursor", String(p.prec));
@@ -79,13 +79,13 @@ export async function sync(p) {
   s.key = key; const n = ++s.seq; say(p, T("img.wait"));
   try {
     const j = await memo("ionimage|" + key, () => J("api/ionimage?" + q).then((/** @type {Bag} */ r) => ({ ...r, data: b64F32(r.data, r.x.n * r.y.n), scan: b64F32(r.scan, r.x.n * r.y.n), rt: r.rt && b64F32(r.rt, r.x.n * r.y.n) })));
-    if (p._img !== s || n !== s.seq) return;
+    if (p._ionImg !== s || n !== s.seq) return;
     s.map = { ...j, k: f.k, name: f.label }; s.ref = MAPREND.ref(j.data.filter((/** @type {number} */ v) => v > 0)); s.pic = null;
     paint(p); say(p, summary(s.map));
-  } catch (e) { if (p._img === s && n === s.seq) { s.map = s.pic = null; paint(p); say(p, I18N.why(e)); } }
+  } catch (e) { if (p._ionImg === s && n === s.seq) { s.map = s.pic = null; paint(p); say(p, I18N.why(e)); } }
 }
 
-const say = (/** @type {Bag} */ p, /** @type {string} */ t) => { if (p._img) p._img.pop.querySelector(".im-st").textContent = t; };
+const say = (/** @type {Bag} */ p, /** @type {string} */ t) => { if (p._ionImg) p._ionImg.pop.querySelector(".im-st").textContent = t; };
 const what = (/** @type {Bag} */ j) => j.transition ? j.transition === "all" ? T("img.tr.all") : trName(j.transition) : j.mz == null ? T("img.tic") : `m/z ${j.mz} ± ${+j.tol.toPrecision(3)}`;
 const summary = (/** @type {Bag} */ j) => T("img.sum", { what: what(j), n: j.pixels, w: j.x.n, h: j.y.n }) + (j.max > 0 ? "" : " " + T("img.noIon"));
 const value = (/** @type {Bag} */ j, /** @type {number} */ v) => j.norm === "tic" ? I18N.sci(v, 2) : fmt(v);
@@ -95,22 +95,22 @@ const words = (/** @type {Bag} */ j, /** @type {number} */ c) => { const [x, y] 
 
 /** Shows the spectrum of the pixel `c`. @param {Bag} p @param {number} c */
 async function go(p, c) {
-  const s = p._img, j = s.map, sid = j.scan[c]; if (!(sid >= 0)) return;
+  const s = p._ionImg, j = s.map, sid = j.scan[c]; if (!(sid >= 0)) return;
   s.sid = sid; paint(p); say(p, words(j, c));
   if (j.rt) { p.cur = j.rt[c]; cursorLine(p); return; }      // a point of the traces: no spectrum, only its time
   if (E.files[j.k]?.no_times) { await loadScript("m:banco-scans.js"); /** @type {any} */ (window).BENCH_SCANS.open(p, sid, j.k); return; }
-  const r = await J(`api/scaninfo?k=${j.k}&sid=${sid}`).catch(() => null); if (r?.rt == null || p._img !== s || s.sid !== sid) return;
+  const r = await J(`api/scaninfo?k=${j.k}&sid=${sid}`).catch(() => null); if (r?.rt == null || p._ionImg !== s || s.sid !== sid) return;
   p.cur = r.rt; cursorLine(p); pushLinked(p, r.rt - NEAR, r.rt + NEAR, j.k, true, {}); uiSave();
 }
 
 /** The cell of the scan on screen; -1 when it is not in the image. @param {Bag} p */
 function current(p) {
-  const s = p._img, sid = (E.files[s.map.k]?.no_times ? /** @type {any} */ (window).BENCH_SCANS?.shown(p) : null) ?? s.sid;
+  const s = p._ionImg, sid = (E.files[s.map.k]?.no_times ? /** @type {any} */ (window).BENCH_SCANS?.shown(p) : null) ?? s.sid;
   return sid == null ? -1 : s.map.scan.indexOf(sid);
 }
 /** The next pixel that was acquired in the direction `d`; without one on screen, the first of the image. @param {Bag} p @param {number[]} d */
 function step(p, d) {
-  const j = p._img.map, c = current(p); if (c < 0) return j.scan.findIndex((/** @type {number} */ v) => v >= 0);
+  const j = p._ionImg.map, c = current(p); if (c < 0) return j.scan.findIndex((/** @type {number} */ v) => v >= 0);
   for (let x = c % j.x.n + d[0], y = Math.floor(c / j.x.n) + d[1]; x >= 0 && y >= 0 && x < j.x.n && y < j.y.n; x += d[0], y += d[1]) if (j.scan[y * j.x.n + x] >= 0) return y * j.x.n + x;
   return -1;
 }
@@ -124,19 +124,19 @@ function box(cv, j) {
 }
 /** The rectangle of the cell `c` on the canvas. @param {Bag} p @param {number} c */
 export function cellBox(p, c) {
-  const j = p._img.map, B = box(p._img.cv, j), w = B.w / j.x.n, hh = B.h / j.y.n;
+  const j = p._ionImg.map, B = box(p._ionImg.cv, j), w = B.w / j.x.n, hh = B.h / j.y.n;
   return { x: B.x + (c % j.x.n) * w, y: B.y + Math.floor(c / j.x.n) * hh, w, h: hh };
 }
 /** @param {Bag} p @param {number} x @param {number} y */
 function cellAt(p, x, y) {
-  const s = p._img, j = s?.map; if (!j) return -1;
+  const s = p._ionImg, j = s?.map; if (!j) return -1;
   const B = box(s.cv, j), i = Math.floor((x - B.x) / B.w * j.x.n), r = Math.floor((y - B.y) / B.h * j.y.n);
   return i >= 0 && r >= 0 && i < j.x.n && r < j.y.n && j.scan[r * j.x.n + i] >= 0 ? r * j.x.n + i : -1;
 }
 
 /** @param {Bag} p */
 function paint(p) {
-  const s = p._img; if (!s) return;
+  const s = p._ionImg; if (!s) return;
   const cv = s.cv, d = devicePixelRatio || 1, j = s.map;
   cv.width = Math.round(cv.clientWidth * d); cv.height = Math.round(cv.clientHeight * d);
   const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
@@ -177,7 +177,7 @@ function scale(/** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ j, 
 
 /** The pixels as a table. @param {Bag} p */
 function tableOf(p) {
-  const j = p._img?.map; if (!j) return null;
+  const j = p._ionImg?.map; if (!j) return null;
   const rows = []; for (let c = 0; c < j.data.length; c++) if (j.scan[c] >= 0) rows.push([...place(j, c), TDATI.num(j.data[c], j.norm === "tic" ? 6 : 1), String(j.scan[c] + 1)]);
   const u = j.unit === "mm" ? " (mm)" : "";
   return { title: `${T("img.title")}: ${what(j)}`, head: ["x" + u, "y" + u, T("tdati.col.int"), "N"], rows, note: `${j.name}. ${summary(j)}` };

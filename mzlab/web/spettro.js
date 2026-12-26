@@ -13,8 +13,8 @@ const imsMap = async () => /** @type {any} */ (window).IMSMAP ||= await import("
 const ionImage = async () => /** @type {any} */ (window).IONIMG ||= await import("./ion-image.js");
 /** The image follows its panel; an imaging file without times opens it once by itself, in place of a chart with nothing to draw. @param {Bag} p */
 const imageSync = p => {
-  if (p._img) /** @type {any} */ (window).IONIMG.sync(p);
-  else if (!p._imgSeen && !p._a && ["chrom", "xic"].includes(p.type) && tabFiles(p.tab || E.tab).some(f => f.vis && f.pixels && f.no_times)) { p._imgSeen = true; ionImage().then(m => m.open(p, true)); }
+  if (p._ionImg) /** @type {any} */ (window).IONIMG.sync(p);
+  else if (!p._ionSeen && !p._a && ["chrom", "xic"].includes(p.type) && tabFiles(p.tab || E.tab).some(f => f.vis && f.pixels && f.no_times)) { p._ionSeen = true; ionImage().then(m => m.open(p, true)); }
 };
 const IC_RULER = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="5" width="13" height="6" rx="1"/><path d="M4.5 5v2.4M7.5 5v3.2M10.5 5v2.4M13 5v1.6"/></svg>';
 // linked chromatograms: two traces crossed by one cursor line (same zoom and cursor)

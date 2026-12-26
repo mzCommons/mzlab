@@ -76,13 +76,13 @@ try:
 
         def press(page, x, y):
             """A click in the middle of the cell (x, y) of the raster."""
-            at = page.evaluate(f"async ([x, y]) => {{ const s = {CH}._img, m = (await import('./static/ion-image.js')).cellBox({CH}, y * {NX} + x), b = s.cv.getBoundingClientRect(); return [b.left + m.x + m.w / 2, b.top + m.y + m.h / 2]; }}", [x, y])
+            at = page.evaluate(f"async ([x, y]) => {{ const s = {CH}._ionImg, m = (await import('./static/ion-image.js')).cellBox({CH}, y * {NX} + x), b = s.cv.getBoundingClientRect(); return [b.left + m.x + m.w / 2, b.top + m.y + m.h / 2]; }}", [x, y])
             page.mouse.click(*at)
 
         def opens():
             load(pg, SLIDE, SLIDE.with_suffix(".ibd"))
-            pg.wait_for_function(f"{CH}._img && {CH}._img.map", timeout=60000)
-            j = pg.evaluate(f"(() => {{ const m = {CH}._img.map; return [m.mz, m.x, m.y, m.pixels, m.max, m.data.length]; }})()")
+            pg.wait_for_function(f"{CH}._ionImg && {CH}._ionImg.map", timeout=60000)
+            j = pg.evaluate(f"(() => {{ const m = {CH}._ionImg.map; return [m.mz, m.x, m.y, m.pixels, m.max, m.data.length]; }})()")
             assert j == [None, {"n": NX, "from": 11, "step": 1}, {"n": NY, "from": 1, "step": 1}, len(PIXELS), 640, NX * NY], j
         step("an image without times shows its total ion current by itself", opens)
 
@@ -95,11 +95,11 @@ try:
 
         def typed():
             pg.fill(".im-pop [data-f=mz]", "300.1"); pg.press(".im-pop [data-f=mz]", "Enter")
-            pg.wait_for_function(f"{CH}._img.map.mz === 300.1", timeout=60000)
-            v = pg.evaluate(f"[...{CH}._img.map.data].map(v => Number.isNaN(v) ? null : v)")
+            pg.wait_for_function(f"{CH}._ionImg.map.mz === 300.1", timeout=60000)
+            v = pg.evaluate(f"[...{CH}._ionImg.map.data].map(v => Number.isNaN(v) ? null : v)")
             assert v == [None if (x, y) == HOLE else 100.0 * (x + 1) for y in range(NY) for x in range(NX)], v
             assert f"{len(PIXELS)} pixels" in pg.inner_text(".im-st"), pg.inner_text(".im-st")
-            hole = pg.evaluate(f"""async () => {{ const s = {CH}._img, m = (await import('./static/ion-image.js')).cellBox, d = devicePixelRatio, g = s.cv.getContext('2d');
+            hole = pg.evaluate(f"""async () => {{ const s = {CH}._ionImg, m = (await import('./static/ion-image.js')).cellBox, d = devicePixelRatio, g = s.cv.getContext('2d');
               return [5, 4].map(i => {{ const b = m({CH}, i); return g.getImageData((b.x + b.w / 2) * d, (b.y + b.h / 2) * d, 1, 1).data[3]; }}); }}""")
             assert hole == [0, 255], ("the pixel not acquired has no colour, its neighbour has one", hole)
         step("a typed m/z draws that ion; a pixel not acquired has no colour", typed)
@@ -137,7 +137,7 @@ try:
             w = r.b.new_page(viewport={"width": 1440, "height": 900}); w.goto(pg.url); load(w, TIMED)
             w.wait_for_function(f"{CH}?._a", timeout=60000); assert not w.query_selector(".im-pop"), "a file with times keeps its chromatogram"
             w.evaluate(f"setActive({CH})"); w.wait_for_selector(BTN + ":not([aria-disabled=true])", timeout=60000); w.click(BTN)
-            w.wait_for_function(f"{CH}._img && {CH}._img.map", timeout=60000)
+            w.wait_for_function(f"{CH}._ionImg && {CH}._ionImg.map", timeout=60000)
             press(w, 3, 2); want = 0.05 * (PIXELS.index((3, 2)) + 1)
             w.wait_for_function(f"Math.abs({CH}.cur - {want}) < 1e-3 && Math.abs(({SP}.r0 + {SP}.r1) / 2 - {want}) < 0.03", timeout=60000)
             w.close()
@@ -146,16 +146,16 @@ try:
         def transitions():
             w = r.b.new_page(viewport={"width": 1440, "height": 900}); w.goto(pg.url); load(w, DESI); M = "E.panels.find(q => q.type === 'mrm')"
             w.wait_for_function(f"{M}?._a", timeout=60000); w.evaluate(f"setActive({M})"); w.wait_for_selector(BTN + ":not([aria-disabled=true])", timeout=60000); w.click(BTN)
-            w.wait_for_function(f"{M}._img?.map?.transition?.q1 === 300.1", timeout=60000)       # the one the panel shows
-            w.select_option(".im-pop [data-f=tr]", index=0); w.wait_for_function(f"{M}._img.map.transition === 'all'", timeout=60000)
+            w.wait_for_function(f"{M}._ionImg?.map?.transition?.q1 === 300.1", timeout=60000)       # the one the panel shows
+            w.select_option(".im-pop [data-f=tr]", index=0); w.wait_for_function(f"{M}._ionImg.map.transition === 'all'", timeout=60000)
             assert w.is_hidden(".im-pop [data-f=mz]") and w.evaluate("document.activeElement.dataset.f") == "tr"
             assert w.evaluate("[...document.querySelectorAll('.im-pop [data-f=tr] option')].length") == 3
-            w.select_option(".im-pop [data-f=tr]", index=2); w.wait_for_function(f"{M}._img.map.transition.q3 === 110.2", timeout=60000)
-            v = w.evaluate(f"[...{M}._img.map.data].map(v => Number.isNaN(v) ? null : v)"); assert v == [None if (x, y) == HOLE else y + 1 for y in range(NY) for x in range(NX)], v
+            w.select_option(".im-pop [data-f=tr]", index=2); w.wait_for_function(f"{M}._ionImg.map.transition.q3 === 110.2", timeout=60000)
+            v = w.evaluate(f"[...{M}._ionImg.map.data].map(v => Number.isNaN(v) ? null : v)"); assert v == [None if (x, y) == HOLE else y + 1 for y in range(NY) for x in range(NX)], v
             k = w.evaluate("E.files[0].k")
             for q, a in (("&tr=all", []), ("&tr=1", ["--id", "srm:310.1>110.2"]), ("&tr=0&norm=tic", ["--id", "srm:300.1>100.2", "--norm", "tic"])):
                 st, txt = w.evaluate(GET, f"api/ionimage?k={k}{q}"); assert st == 200 and txt == cli(DESI, *a), (q, st, txt[:300])
-            at = w.evaluate(f"async () => {{ const s = {M}._img, m = (await import('./static/ion-image.js')).cellBox({M}, 2 * {NX} + 3), b = s.cv.getBoundingClientRect(); return [b.left + m.x + m.w / 2, b.top + m.y + m.h / 2]; }}"); w.mouse.click(*at)
+            at = w.evaluate(f"async () => {{ const s = {M}._ionImg, m = (await import('./static/ion-image.js')).cellBox({M}, 2 * {NX} + 3), b = s.cv.getBoundingClientRect(); return [b.left + m.x + m.w / 2, b.top + m.y + m.h / 2]; }}"); w.mouse.click(*at)
             want = 0.05 * (PIXELS.index((3, 2)) + 1); w.wait_for_function(f"Math.abs({M}.cur - {want}) < 1e-3", timeout=60000)
             if SHOT: w.screenshot(path=os.path.join(SHOT, "ion-image-mrm.png"))
             w.close()
