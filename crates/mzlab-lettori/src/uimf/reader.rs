@@ -1,14 +1,15 @@
 //! A `.UIMF` file as a `Reader`: each frame is one spectrum, the counts of its scans added bin by bin; the conversion writes the drift time of every point.
 
 use super::header::UimfHeader;
-use super::points::{self, Point};
+use super::points;
 use super::tables::{Frame, Tables};
 use super::{broken, own};
 use crate::bruker::sqlite_min::{Sqlite, Val};
+use crate::tof_frames::{self, Point};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::SrcFile;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
-use mzlab_core::mzmlwrite::{self, Header, SpectrumExtra};
+use mzlab_core::mzmlwrite::{Frame as Points, Header, SpectrumExtra};
 use mzlab_core::readers::{
     damages_one, ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Reader,
     ReaderEntry, Sample, ScanEntry, BRUKER_NO_CALIBRATION, CONTRATTO, SPECTRUM_DAMAGED,
@@ -165,54 +166,25 @@ impl UimfReader {
                 });
                 read.map_err(own)?;
             }
-            out.sort_unstable_by_key(|p| (p.0, p.1));
-            let mut out = points::with_zeros(&out);
-            out.retain(|p| law.mz(p.0).is_some());
-            self.last = Some((k, out));
+            self.last = Some((k, tof_frames::finished(out, |b| law.mz(b))));
         }
         Ok(self.last.as_ref().map_or(&[], |l| &l.1))
     }
 
     /// The bins of frame `k` with the counts of all its scans.
     fn sum(&mut self, k: usize) -> Result<Vec<(u32, f64)>> {
-        let mut out: Vec<(u32, f64)> = Vec::new();
-        for &(bin, _, y) in self.points(k)? {
-            match out.last_mut().filter(|l| l.0 == bin) {
-                Some(l) => l.1 += f64::from(y),
-                None => out.push((bin, f64::from(y))),
-            }
-        }
-        let top = out.iter().fold(0.0, |m: f64, p| m.max(p.1));
-        self.tops[k] = Some(top);
+        let out = tof_frames::sum(self.points(k)?);
+        self.tops[k] = Some(tof_frames::top(&out));
         Ok(out)
     }
 
     /// The points of frame `k` with their drift time; `None` when the scans of the frame are not drift times.
-    fn drift(&mut self, k: usize) -> Result<Option<mzmlwrite::Frame>> {
+    fn drift(&mut self, k: usize) -> Result<Option<Points>> {
         let (law, Some(step)) = (self.frame(k)?.law, self.frame(k)?.step) else {
             return Ok(None);
         };
         let p = self.points(k)?;
-        let mut last = (0, 0.0);
-        Ok(Some(mzmlwrite::Frame {
-            // the scans of a bin follow each other: one m/z for all of them
-            mz: p
-                .iter()
-                .map(|p| {
-                    if last.0 != p.0 || last.1 == 0.0 {
-                        last = (p.0, law.mz(p.0).unwrap_or(0.0));
-                    }
-                    last.1
-                })
-                .collect(),
-            intensity: p.iter().map(|p| p.2 as f32).collect::<Vec<_>>().into(),
-            mobility: p
-                .iter()
-                .map(|p| (f64::from(p.1) * step) as f32)
-                .collect::<Vec<_>>()
-                .into(),
-            array: mzmlwrite::DRIFT_ARRAY,
-        }))
+        Ok(Some(tof_frames::drift(p, step, |b| law.mz(b))))
     }
 
     fn files(&mut self) -> Vec<SrcFile> {
@@ -261,21 +233,7 @@ impl Reader for UimfReader {
         self.one(c)?;
         let law = self.frame(k)?.law;
         let p = self.sum(k)?;
-        let y: Vec<f64> = p.iter().map(|p| p.1).collect();
-        let e = &self.index[k];
-        Ok(Spectrum {
-            index: k,
-            id: e.id.clone(),
-            level: e.livello,
-            rt: e.rt,
-            polarity: e.polarita,
-            profile: true,
-            filter: e.filtro.clone(),
-            precursor: None,
-            mz: p.iter().map(|p| law.mz(p.0).unwrap_or(0.0)).collect(),
-            intensity: y.iter().map(|&v| v as f32).collect(),
-            wide: y.iter().any(|&v| f64::from(v as f32) != v).then_some(y),
-        })
+        Ok(tof_frames::spectrum(k, &self.index[k], &p, |b| law.mz(b)))
     }
 
     /// The parameters of the frame, as the file names them.

@@ -32,6 +32,7 @@ def node(js: str):
     ("run.mzPeak", "PSI mzPeak", "read"),
     ("tissue.imzML", "Imaging imzML", "read"),
     ("run.UIMF", "PNNL UIMF", "read"),
+    ("run.mbi", "MOBILion MBI", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
 ])
 def test_classify_known(name, label, st):
