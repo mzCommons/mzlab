@@ -258,6 +258,13 @@ fn a_damaged_sweep_or_a_cut_file_keeps_the_others() {
     let lost = l.losses(0).unwrap();
     assert_eq!((lost.read, lost.declared), (5, 6));
 
+    // zeros over the last two sweeps, which a stopped download can leave
+    let mut run = Icp::new(&[&THREE], 6, None);
+    run.file("MSProfile.bin")[68 + 84 * 4..].fill(0);
+    let mut l = run.open();
+    assert_eq!(whole(&mut l), 4);
+    assert_eq!(l.losses(0).unwrap().lost(), 2);
+
     let mut run = Icp::new(&[&THREE], 6, None);
     let cut = run.file("MSProfile.bin").len() - 100;
     run.file("MSProfile.bin").truncate(cut);

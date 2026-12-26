@@ -187,7 +187,8 @@ fn sweep(profile: &[u8], r: &ScanRec) -> Option<Vec<(f64, f64)>> {
     pairs
         .map(|(m, c)| {
             let m = f64::from(f32::from_le_bytes(*m));
-            Some((good(m)?, good(f64::from_le_bytes(*c))?))
+            // no mass is 0: a block of zeros is a part a stopped download left blank
+            Some((good(m).filter(|m| *m > 0.0)?, good(f64::from_le_bytes(*c))?))
         })
         .collect()
 }
