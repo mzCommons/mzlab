@@ -59,7 +59,7 @@ export async function sync(p) {
   const val = (/** @type {string} */ n) => { const x = CAMPI.num(s.pop.querySelector(`[data-f="${n}"]`).value); return x != null && isFinite(x) && x > 0 ? x : null; };
   const mz = val("mz"), tol = val("ppm"), q = new URLSearchParams({ k: String(f.k), level: String(p.flv ?? f.lv ?? 1) });
   if (mz != null) { q.set("mz", String(mz)); if (tol != null) q.set(s.pop.querySelector('[data-f="unit"]').value, String(tol)); }
-  if (p.prec != null && p.prec !== "" && f.kind === "ms2") q.set("precursor", String(p.prec));
+  if (p.prec != null && p.prec !== "" && f.kind === ESP.ms2) q.set("precursor", String(p.prec));
   if (s.pop.querySelector('[data-f="norm"]').checked) q.set("norm", "tic");
   const key = FILEMEM.id(f) + "|" + q; if (s.key === key) { paint(p); return; }
   s.key = key; const n = ++s.seq; say(p, T("img.wait"));
