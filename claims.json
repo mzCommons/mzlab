@@ -26,6 +26,7 @@
   },
   "THERMO-ETHCD": {
     "branch": "claude/thermo-ethcd",
+    "checkout": "280392e4e581402d9914f4e853c22f46",
     "created": 1798325801,
     "expires": 1798336601,
     "lease": 10800,
