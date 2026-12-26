@@ -73,6 +73,10 @@
     <comment>Atom probe ions</comment>
     <glob pattern="*.epos"/>
   </mime-type>
+  <mime-type type="application/x-atom-probe-rhit">
+    <comment>Atom probe hits</comment>
+    <glob pattern="*.rhit"/>
+  </mime-type>
   <mime-type type="application/x-hyperion-mcd">
     <comment>Hyperion imaging mass cytometry data</comment>
     <glob pattern="*.mcd"/>
