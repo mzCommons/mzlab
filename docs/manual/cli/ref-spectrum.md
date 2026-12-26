@@ -19,11 +19,11 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | Flag | Type | Meaning |
 |---|---|---|
 | `--rt` | string | min: A,B or A |
-| `--scan` | string | scan number |
+| `--scan` | string | scan |
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--sum` | bool | sum scans |
+| `--sum` | bool | sum |
 | `--fill-ms` | string | fill time, ms |
 | `--minus` | path | blank file |
 | `--minus-sample` | string | blank sample |
@@ -129,7 +129,7 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | Flag | Type | Meaning |
 |---|---|---|
 | `--rt` | string | min: A,B or A |
-| `--scan` | string | scan number |
+| `--scan` | string | scan |
 | `--lib` | path | .mzlib or folder |
 | `--set` | set | NAME=VALUE |
 | `--precursor` | string | m/z |
@@ -162,7 +162,7 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 | `--format` | mgf\|msp\|massbank\|sirius | format |
 | `--rt` | string | min: A,B or A |
 | `--precursor` | string | m/z |
-| `--scan` | string | scan number |
+| `--scan` | string | scan |
 | `--ms-level` | string | MS level (1) |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--adduct` | string | adduct or shift |
@@ -241,7 +241,7 @@ mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANN
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--scan` | string | scan number |
+| `--scan` | string | scan |
 | `--rt` | string | min: A,B or A |
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
@@ -295,10 +295,10 @@ mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]
 | `--row` | string | row id |
 | `--file` | string | file name |
 | `--precursor` | string | m/z |
-| `--unlink` | bool | remove links |
+| `--unlink` | bool | unlink |
 | `--ce` | string | CE, eV |
 | `--rt` | string | min: A,B or A |
-| `--note` | string | text |
+| `--note` | string | note |
 | `--out` | path | output file |
 
 Output: JSON, schema `ms2links/1`.

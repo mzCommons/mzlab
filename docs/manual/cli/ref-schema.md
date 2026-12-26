@@ -18,7 +18,7 @@ mzlab-cli schema [--list | NAME]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--list` | bool | list names |
+| `--list` | bool | list |
 
 Output: JSON, schema `schemas/1`.
 

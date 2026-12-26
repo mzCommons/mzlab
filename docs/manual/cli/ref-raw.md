@@ -21,10 +21,10 @@ mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--t
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--probe` | string | scans read |
 | `--offset-ion` | string | ion |
-| `--tic` | bool | TIC |
+| `--tic` | bool | tic |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
-| `--scan` | string | scan number |
+| `--scan` | string | scan |
 
 Output: JSON, schema `raw-info/1`.
 
@@ -215,7 +215,7 @@ mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product 
 | `--precursor` | string | m/z |
 | `--product` | list | m/z list |
 | `--loss` | list | Da or formula |
-| `--formula` | list | ion formula |
+| `--formula` | list | formula |
 | `--rt` | string | min: A,B or A |
 | `--tol` | string | 10ppm or 0.2da |
 | `--ppm` | string | ppm |
@@ -310,7 +310,7 @@ mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set
 |---|---|---|
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
-| `--formula` | string | ion formula |
+| `--formula` | string | formula |
 | `--adduct` | string | adduct or shift |
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
@@ -345,7 +345,7 @@ mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
 | `--mz-range` | string | m/z range |
-| `--list` | path | list names |
+| `--list` | path | list |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |

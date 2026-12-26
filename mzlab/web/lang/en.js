@@ -47,6 +47,7 @@
     "flow-lists",
     "flow-methods",
     "flow-ms2links",
+    "flow-order",
     "flow-pair",
     "flow-plan",
     "flow-programs",
