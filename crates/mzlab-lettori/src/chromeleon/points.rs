@@ -96,7 +96,3 @@ fn steps(b: &[u8], out: &mut Vec<(f64, f64)>) -> Option<()> {
         k += 1;
     }
 }
-
-#[cfg(test)]
-#[path = "points_tests.rs"]
-mod tests;

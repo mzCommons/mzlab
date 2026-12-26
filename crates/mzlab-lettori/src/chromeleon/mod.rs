@@ -266,7 +266,3 @@ impl Source for Backup {
         about
     }
 }
-
-#[cfg(test)]
-#[path = "tests.rs"]
-mod tests;

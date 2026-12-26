@@ -1,0 +1,214 @@
+//! Files of chromatograms without mass spectra (Empower, Chromeleon, HyStar): the traces with their names and units, the matrix of a diode array, and what is
+//! left of a cut or damaged one. Every value is invented.
+#![cfg(feature = "tutte")]
+
+use common_traces::*;
+use mzlab_core::error::Result;
+use mzlab_core::mzml::ChromKind;
+use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+
+mod common_traces;
+
+fn open_all(files: &[(&str, &[u8])]) -> Result<Box<dyn Reader>> {
+    let member = |(name, b): &(&str, &[u8])| Member {
+        name: name.to_string(),
+        dim: b.len() as u64,
+        data: Box::new(b.to_vec()),
+        sha1: None,
+    };
+    let members = files.iter().map(member).collect();
+    mzlab_lettori::open(FileSet { members }, &Limits::sito())
+}
+
+fn open(name: &str, b: &[u8]) -> Result<Box<dyn Reader>> {
+    open_all(&[(name, b)])
+}
+
+/// The names, kinds and units of the traces.
+fn listed(r: &mut dyn Reader, c: usize) -> Vec<(String, ChromKind, String)> {
+    let all = r.chromatograms(c).unwrap().into_iter();
+    all.map(|t| (t.id, t.tipo, t.unita)).collect()
+}
+
+fn is(found: &[(String, ChromKind, String)], said: &[(&str, ChromKind, &str)]) {
+    let found: Vec<_> = (found.iter())
+        .map(|t| (t.0.as_str(), t.1, t.2.as_str()))
+        .collect();
+    assert_eq!(found, said);
+}
+
+fn points(r: &mut dyn Reader, c: usize, id: &str) -> (Vec<f64>, Vec<f64>) {
+    let t = r.chromatogram(c, id).unwrap();
+    (t.time, t.intensity)
+}
+
+fn lost(r: &mut dyn Reader, c: usize) -> usize {
+    r.losses(c).unwrap().detectors
+}
+
+#[test]
+fn the_trace_of_an_arw() {
+    let mut r = open("folder/run 1.arw", &arw()).unwrap();
+    assert_eq!(r.samples()[0].name, "run 1");
+    is(&listed(&mut *r, 0), &[("2998 Ch1 280nm@4.8nm", ChromKind::Analog, "")]);
+    let of = points(&mut *r, 0, "2998 Ch1 280nm@4.8nm");
+    assert_eq!(of, (vec![0.0, 0.5, 1.0], vec![0.001, 0.25, -0.002]));
+    assert_eq!((lost(&mut *r, 0), r.index(0).unwrap().len()), (0, 0));
+    let method = r.method(0).unwrap();
+    assert!(method.contains("Invented 1") && method.contains("Set A"), "{method}");
+    assert!(r.chromatogram(0, "another").is_err() && r.method(1).is_err());
+    assert!(r.scan(0, 0).is_err());
+}
+
+#[test]
+fn an_arw_of_another_shape_is_the_same_trace() {
+    let text = String::from_utf8(arw()).unwrap();
+    let whole = points(&mut *open("a.arw", &arw()).unwrap(), 0, "2998 Ch1 280nm@4.8nm");
+    // the lines of Windows, a decimal comma, the names one per line, no names
+    let rows = "0\t0.001\n0.5\t0.25\n1\t-0.002\n";
+    for (b, id) in [
+        (text.replace('\r', "\r\n"), "2998 Ch1 280nm@4.8nm"),
+        (rows.replace('.', ","), "Detector"),
+        (format!("\"SampleName\"\t\"a\"\n\"Channel\"\t\"UV\"\n{rows}"), "UV"),
+        (rows.to_string(), "Detector"),
+    ] {
+        let mut r = open("a.arw", b.as_bytes()).unwrap();
+        assert_eq!(points(&mut *r, 0, id), whole, "{b}");
+        assert_eq!(lost(&mut *r, 0), 0);
+    }
+}
+
+#[test]
+fn the_matrix_of_an_arw_is_in_mau() {
+    let mut r = open("a.arw", &arw_matrix()).unwrap();
+    is(&listed(&mut *r, 0), &[("DAD TWC", ChromKind::Pda, "mAU")]);
+    let d = r.dad_data(0).unwrap().unwrap();
+    assert_eq!(d.wavelengths_nm, [210.5, 250.0, 300.25]);
+    assert_eq!(d.time_min, [0.0, 0.5]);
+    assert_eq!(d.matrix_mau, [1.0, 2.0, 3.0, 500.0, 250.0, 125.0]);
+    assert!(r.method(0).unwrap().contains("Scale to µV"));
+}
+
+#[test]
+fn a_damaged_arw_keeps_the_lines_that_read() {
+    let (trace, matrix) = (arw(), arw_matrix());
+    // the last number may lack its digits
+    let mut r = open("a.arw", &trace[..trace.len() - 2]).unwrap();
+    assert_eq!(r.chromatogram(0, "2998 Ch1 280nm@4.8nm").unwrap().time, [0.0, 0.5]);
+    assert_eq!(lost(&mut *r, 0), 1);
+    let bad = String::from_utf8(trace).unwrap().replace("0.5\t0.25", "0.5\t#");
+    let mut r = open("a.arw", bad.as_bytes()).unwrap();
+    assert_eq!(r.chromatogram(0, "2998 Ch1 280nm@4.8nm").unwrap().time, [0.0, 1.0]);
+    assert_eq!(lost(&mut *r, 0), 1);
+    let mut r = open("a.arw", &matrix[..matrix.len() - 3]).unwrap();
+    assert_eq!(r.dad_data(0).unwrap().unwrap().time_min, [0.0]);
+    assert_eq!(lost(&mut *r, 0), 1);
+    // no trace at all; a photo, which has the same extension
+    assert_eq!(open("a.arw", b"some text\r").err().unwrap().key, "err.file.traces");
+    let photo = open("a.arw", b"II*\0\x08\0\0\0").err().unwrap();
+    assert_eq!(photo.key, "err.file.notAccepted");
+}
+
+#[test]
+fn each_injection_of_a_cmbx_is_a_sample() {
+    let mut r = open("a.cmbx", &cmbx()).unwrap();
+    let names: Vec<_> = r.samples().iter().map(|s| s.name.clone()).collect();
+    assert_eq!(names, ["Sample A", "Sample B"], "in the order of their times");
+    let pressure = ("Pump_Pressure", ChromKind::Pressure, "pascal");
+    let uv = ("UV_VIS_1", ChromKind::Pda, "mAU");
+    is(&listed(&mut *r, 0), &[uv, pressure]);
+    let of = points(&mut *r, 0, "UV_VIS_1");
+    assert_eq!(of, (vec![0.0, 0.5, 1.0], vec![0.5, 1.5, -0.25]));
+    let (time, bar) = points(&mut *r, 0, "Pump_Pressure");
+    assert_eq!(time, [0.0, 1.0 / 120.0, 2.0 / 120.0, 0.025]);
+    let bar: Vec<f64> = bar.iter().map(|p| (p / 1e3).round() / 100.0).collect();
+    assert_eq!(bar, [100.0, 100.5, 99.5, 99.5]);
+    assert_eq!(lost(&mut *r, 0), 0);
+    let method = r.method(0).unwrap();
+    for said in ["Invented sequence", "LC_1", "RA1", "Method A", "2024-01-02T11:00"] {
+        assert!(method.contains(said), "{said}: {method}");
+    }
+    // the name of the computer stays out; the field of spectra is told as not read
+    assert!(!method.contains("PC-NAME"));
+    is(&listed(&mut *r, 1), &[uv]);
+    assert_eq!(points(&mut *r, 1, "UV_VIS_1").1, [3.0, 4.0]);
+    assert_eq!(lost(&mut *r, 1), 1);
+    assert!(r.method(1).unwrap().contains("3DFIELD (SpectraField)"));
+    assert_eq!(points(&mut *r, 0, "UV_VIS_1"), of, "the first one again");
+}
+
+#[test]
+fn a_cut_cmbx_keeps_the_channels_before_the_cut() {
+    let b = cmbx();
+    let at = |name: &[u8]| b.windows(name.len()).position(|w| w == name).unwrap();
+    // without the list of the files; then inside the second section of the UV channel
+    let mut r = open("a.cmbx", &b[..at(b"PK\x01\x02")]).unwrap();
+    assert_eq!((listed(&mut *r, 0).len(), lost(&mut *r, 0)), (2, 0));
+    let next = at(b"3_101112003.raw") - 30;
+    let mut r = open("a.cmbx", &b[..next - 6]).unwrap();
+    assert_eq!(points(&mut *r, 0, "UV_VIS_1").0, [0.0, 0.5]);
+    assert_eq!((lost(&mut *r, 0), lost(&mut *r, 1)), (1, 2));
+    assert!(listed(&mut *r, 1).is_empty());
+    assert!(open("a.cmbx", &b[..40]).is_err() && open("a.cmbx", b"not a zip").is_err());
+}
+
+const LC: [(&str, ChromKind, &str); 5] = [
+    ("UV 254 nm", ChromKind::Pda, "mAU"),
+    ("Pump pressure", ChromKind::Pressure, "pascal"),
+    ("Flow", ChromKind::Analog, "mL/min"),
+    ("%A", ChromKind::Analog, "%"),
+    ("%B", ChromKind::Analog, "%"),
+];
+
+#[test]
+fn the_files_of_hystar_without_the_mass_data() {
+    let total = ("DAD TWC", ChromKind::Pda, "mAU");
+    let mut r = open_all(&[("a.d/a.unt", &unt(0.3)), ("a.d/a.u2", &u2())]).unwrap();
+    assert_eq!(r.samples()[0].name, "a");
+    let mut all = LC.to_vec();
+    all.push(total);
+    is(&listed(&mut *r, 0), &all);
+    let of = points(&mut *r, 0, "UV 254 nm");
+    assert_eq!(of, (vec![0.0, 0.5, 1.0], vec![1.5, 20.0, -2.5]));
+    let of = points(&mut *r, 0, "Pump pressure");
+    assert_eq!(of, (vec![0.25, 0.75], vec![1.0e7, 1.1e7]));
+    let d = r.dad_data(0).unwrap().unwrap();
+    assert_eq!(d.wavelengths_nm, U2_NM.map(f64::from));
+    assert_eq!(d.time_min, [1.0, 2.0, 3.0]);
+    assert_eq!(d.matrix_mau, U2_ROWS.concat());
+    assert_eq!(lost(&mut *r, 0), 0);
+    assert!(r.method(0).unwrap().contains("Invented detector"));
+    // each alone
+    is(&listed(&mut *open("b.unt", &unt(0.3)).unwrap(), 0), &LC);
+    is(&listed(&mut *open("b.u2", &u2()).unwrap(), 0), &[total]);
+}
+
+#[test]
+fn the_program_of_the_pump_says_the_unit_of_its_flow() {
+    for (flow, unit) in [(0.3, "mL/min"), (300.0, "µL/min"), (7.0, "")] {
+        let mut r = open("b.unt", &unt(flow)).unwrap();
+        assert_eq!(listed(&mut *r, 0)[2].2, unit, "{flow}");
+    }
+}
+
+#[test]
+fn cut_files_of_hystar_keep_what_they_have() {
+    let (b, m) = (unt(0.3), u2());
+    let mut r = open("b.unt", &b[..b.len() - 60]).unwrap();
+    is(&listed(&mut *r, 0), &LC[..4]);
+    assert_eq!(lost(&mut *r, 0), 1);
+    // bytes gone in the middle: the block they were in is lost, the others stay
+    let mut gone = b.clone();
+    let uv = UNT_HEAD + 2 * 48 + 52;
+    gone.drain(uv..uv + 4);
+    let mut r = open("b.unt", &gone).unwrap();
+    is(&listed(&mut *r, 0), &LC[1..]);
+    assert!(lost(&mut *r, 0) > 0);
+    let mut r = open("b.u2", &m[..m.len() - 1]).unwrap();
+    assert_eq!(r.dad_data(0).unwrap().unwrap().time_min, [1.0, 2.0]);
+    assert_eq!(lost(&mut *r, 0), 1);
+    // no point at all
+    for (name, b) in [("b.unt", unt_head()), ("b.u2", u2_empty())] {
+        assert_eq!(open(name, &b).err().unwrap().key, "err.file.brukerDamaged");
+    }
+}

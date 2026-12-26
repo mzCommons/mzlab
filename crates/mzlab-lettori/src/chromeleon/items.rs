@@ -195,7 +195,3 @@ fn injection(head: &[u8], body: &[u8]) -> Injection {
         ..Injection::default()
     }
 }
-
-#[cfg(test)]
-#[path = "items_tests.rs"]
-mod tests;

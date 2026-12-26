@@ -238,7 +238,3 @@ impl Source for Arw {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "empower_tests.rs"]
-mod tests;

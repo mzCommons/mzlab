@@ -209,7 +209,3 @@ fn flow_unit(b: &[u8], flow: &[f64]) -> &'static str {
         _ => "",
     }
 }
-
-#[cfg(test)]
-#[path = "unt_tests.rs"]
-mod tests;

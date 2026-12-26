@@ -29,8 +29,9 @@ fn chunks(b: &[u8], size: usize, out: &mut Vec<u8>) -> Option<()> {
             start = out.len();
         }
         if control < 0x80 {
-            out.extend(b.get(3..3 + len)?);
-            b = &b[3 + len..];
+            let there = &b[3..];
+            out.extend(&there[..len.min(there.len())]);
+            b = there.get(len..)?;
             continue;
         }
         let len = len + (usize::from(control & 0x1f) << 16);
@@ -44,7 +45,7 @@ fn chunks(b: &[u8], size: usize, out: &mut Vec<u8>) -> Option<()> {
         } else if reset == 1 {
             coder = coder.map(Coder::again);
         }
-        let (chunk, rest) = b.split_at_checked(packed)?;
+        let (chunk, rest) = b.split_at(packed.min(b.len()));
         coder.as_mut()?.chunk(chunk, len, start, out)?;
         b = rest;
     }

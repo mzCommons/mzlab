@@ -226,7 +226,3 @@ impl Lss {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "lss_tests.rs"]
-mod tests;

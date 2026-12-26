@@ -101,7 +101,3 @@ fn record(b: &[u8], n: usize) -> Option<(f64, Vec<f32>, &[u8])> {
     }
     Some((u32_at(b, 0) as f64, y, after))
 }
-
-#[cfg(test)]
-#[path = "u2_tests.rs"]
-mod tests;
