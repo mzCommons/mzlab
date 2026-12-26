@@ -39,7 +39,8 @@ Cloudflare Worker that forwards the site assistant's requests to the provider wi
 - Closed body: no server-side tools (`web_search`, `web_fetch`, `code_execution`, MCP), no `service_tier`, `temperature`, `top_p`, `top_k`, images or documents. The system prompt refuses what does not concern mzLab and open data: the proxy is not a free chatbot.
 - A non-browser client can lie about the `Origin`: the caps count, not CORS. Bots and rotating IPs cost at most the daily cap ($6).
 - Consent before the first call of every visit: what is sent (the reduced facts, with «What will be sent»), to whom (mzLab proxy on Cloudflare, then Anthropic), that mzLab stores nothing (no text, no files, no IP: only a daily counter on the mixed IP), that Anthropic processes the data under its commercial API terms and does not train, that raw files are not sent and that everything else works without consent.
-- Site/app parity: the app uses the same provider `mzlab-demo` of `fornitori-1.json` (proxy url, no key) and sends the same body byte for byte (`tools_demo.rs`, `provider/demo.rs`). In the demo the panel's cap is $1.5 and does not rise: the real one belongs to the proxy.
+- The demo sends the whole catalog, as the other providers. `tools-demo-1.json` (`llm tools --demo`) is no longer sent; its digests stay allowed until it is removed. Table rows (`table_rows`, `flow_read_result`: class `rows`) and the MS2 peaks of a row (`table_ms2`: class `peaks`) leave only after a consent of their own, asked at the first use and kept for the visit.
+- Site/app parity: the app uses the same provider `mzlab-demo` of `fornitori-1.json` (proxy url, no key) and sends the same body byte for byte (`provider/demo.rs`). In the demo the panel's cap is $1.5 and does not rise: the real one belongs to the proxy.
 - Proposal not implemented: Turnstile, only if bots exhaust the daily cap twice (adds a host to the CSP).
 
 ## Owner steps (no chat does them)
