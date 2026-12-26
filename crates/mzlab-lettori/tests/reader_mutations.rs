@@ -5,10 +5,10 @@
 
 mod common;
 mod common_imzml;
+mod common_leco;
 mod common_sqlite;
 mod common_t2d;
 mod common_waters;
-mod common_leco;
 mod common_xms;
 
 use common::andi::{andi_chromatogram, andi_ms, FLAT_RUN};

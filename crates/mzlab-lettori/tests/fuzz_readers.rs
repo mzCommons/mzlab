@@ -9,13 +9,13 @@ mod common_baf;
 mod common_flex;
 mod common_ims;
 mod common_imzml;
+mod common_leco;
 mod common_seeds;
 mod common_sqlite;
 mod common_t2d;
 mod common_thermo_multi_uv;
 mod common_uimf;
 mod common_waters;
-mod common_leco;
 mod common_xms;
 mod common_yep;
 #[path = "../../../fuzz/ingressi_lettori.rs"]

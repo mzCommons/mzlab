@@ -15,6 +15,8 @@ mod common_flex;
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
 mod common_imzml;
+#[path = "../tests/common_leco/mod.rs"]
+mod common_leco;
 #[path = "../tests/common_seeds/mod.rs"]
 mod common_seeds;
 #[path = "../tests/common_sqlite/mod.rs"]
@@ -27,8 +29,6 @@ mod common_thermo_multi_uv;
 mod common_uimf;
 #[path = "../tests/common_waters/mod.rs"]
 mod common_waters;
-#[path = "../tests/common_leco/mod.rs"]
-mod common_leco;
 #[path = "../tests/common_xms/mod.rs"]
 mod common_xms;
 #[path = "../tests/common_yep/mod.rs"]
