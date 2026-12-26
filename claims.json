@@ -1,6 +1,7 @@
 {
   "IONTOF-ITM": {
     "branch": "claude/project-thread-r5b88n",
+    "checkout": "4a0df81ab6e74baabad38b83043ef63b",
     "created": 1798291973,
     "expires": 1798320773,
     "lease": 28800,
