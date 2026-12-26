@@ -74,4 +74,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - The diode array of a Chromeleon backup (26 Dec 2026, #8763, local build): `lettori-traces` 476,720 -> 483,911 B, cap unchanged (503,808).
 - `figure` 131,072 -> 143,360 B (FIGURE-PPTX, 26 Dec 2026): the PowerPoint slide (`figure_pptx`); 143,198 B in a local build, 123,442 B before. Half is the fixed XML of the file.
 - `librerie` 724,992 -> 794,624 B (MSP-EDITOR, 26 Dec 2026): the MSP editor (`mspedit`); 790,375 B in a local build. It reads, scores and cleans spectra with the code of the module, so a module of its own would carry all of that twice.
-- `lettori-traces` 503,808 -> 561,152 B (#8607, 26 Dec 2026): the traces of the isotope-ratio instruments (Isodat), 533,344 B: its toml. `lettori-thermo` takes the ELEMENT `.dat` (#8608) under its cap, 988,007 B.
+- `lettori-traces` 503,808 -> 552,960 B (#8607, 26 Dec 2026): the traces of the isotope-ratio instruments (Isodat), 533,344 B: its toml. `lettori-thermo` takes the ELEMENT `.dat` (#8608) under its cap, 988,007 B.
