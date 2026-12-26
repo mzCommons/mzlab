@@ -76,7 +76,7 @@ try:
             # a peak to its piece, from the table and from the spectrum
             row = part.locator("tr[data-key^='0:']").first; row.locator("button").focus(); pg.keyboard.press("Enter"); x = lit(); assert x["peaks"] == x["rows"] == 1 and 0 < x["atoms"] < x["all"], x
             assert row.locator("button").get_attribute("aria-pressed") == "true"
-            pg.keyboard.press("Enter"); pg.locator("h2").first.hover(); assert lit()["atoms"] == 0
+            pg.keyboard.press("Enter"); one.get_by_role("heading", level=2).hover(); assert lit()["atoms"] == 0
             place = part.locator(".tp-peak.for[data-side='0'] circle").first.bounding_box(); pg.mouse.move(place["x"] + 3, place["y"] + 20); x = lit(); assert x["peaks"] == 1 and x["atoms"] > 0, x
             # an atom to its peaks, with the pointer and with the keys
             atoms = part.locator(".tp-atom"); atoms.nth(3).hover(); x = lit(); assert x["atoms"] == 1 and x["peaks"] == x["rows"] > 0, x

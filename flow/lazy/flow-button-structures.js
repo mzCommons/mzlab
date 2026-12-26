@@ -10,6 +10,8 @@
   const NS = "http://www.w3.org/2000/svg", STATES = ["for", "against", "fits", "none"];
   /** Log odds under this say nothing (`LEAST` of tp_structures.rs). */
   const LEAST = .1;
+  /** The atoms that changed and those of a fragment, on the white ground of a drawing in both themes (`key-change`, `key-zone`). */
+  const CHANGE = "#f5b26b", PIECE = "#a9c4f7";
   const signed = (/** @type {number} */ v, /** @type {number} */ digits) => (v < 0 ? "\u2212" : "+") + Math.abs(v).toFixed(digits);
   const percent = (/** @type {number} */ p) => p > .995 ? "> 99%" : p < .01 ? "< 1%" : Math.round(p * 100) + "%";
   /** @param {string} tag @param {Record<string, string | number>} at */
@@ -64,16 +66,16 @@
     const svg = /** @type {any} */ (document.importNode(new DOMParser().parseFromString(doc.svg, "image/svg+xml").documentElement, true)), unit = doc.px_per_angstrom, halo = el("g", {}), edit = el("g", {});
     const [x0, y0] = svg.getAttribute("viewBox").split(" ").map(Number), at = doc.atoms_px.map((/** @type {number[]} */ p) => [p[0] + x0, p[1] + y0]);      // the picture counts from its corner, the drawing from its own origin
     svg.style.setProperty("--wide", doc.width_px + "px");
-    /** @param {Element} to @param {number[]} atoms @param {number} wide in angstrom @param {string} cls */
-    const paint = (to, atoms, wide, cls) => {
+    /** @param {Element} to @param {number[]} atoms @param {number} wide in angstrom @param {string} colour @param {string} cls */
+    const paint = (to, atoms, wide, colour, cls) => {
       const on = new Set(atoms), bonds = doc.bonds.filter((/** @type {number[]} */ b) => on.has(b[0]) && on.has(b[1]));
-      to.replaceChildren(...bonds.map((/** @type {number[]} */ b) => el("line", { x1: at[b[0]][0], y1: at[b[0]][1], x2: at[b[1]][0], y2: at[b[1]][1], "stroke-width": wide * unit, class: cls })), ...atoms.map(i => el("circle", { cx: at[i][0], cy: at[i][1], r: wide * unit / 2, class: cls })));
+      to.replaceChildren(...bonds.map((/** @type {number[]} */ b) => el("line", { x1: at[b[0]][0], y1: at[b[0]][1], x2: at[b[1]][0], y2: at[b[1]][1], "stroke-width": wide * unit, stroke: colour, "stroke-linecap": "round", class: cls })), ...atoms.map(i => el("circle", { cx: at[i][0], cy: at[i][1], r: wide * unit / 2, fill: colour, class: cls })));
     };
-    paint(edit, change, .55, "tp-change");
+    paint(edit, change, .55, CHANGE, "tp-change");
     // under the bonds, over the white ground the engine draws first
     const ground = svg.querySelector("rect");
     if (ground && ground.parentNode === svg) ground.after(halo, edit); else svg.prepend(halo, edit);
-    return { svg, at, unit, light: (/** @type {number[]} */ atoms) => paint(halo, atoms, 1, "tp-piece") };
+    return { svg, at, unit, light: (/** @type {number[]} */ atoms) => paint(halo, atoms, 1, PIECE, "tp-piece") };
   }
 
   /** The table of the peaks, by what they say, and the buttons that name the marks of the figure and go to their peaks. @param {any[][]} sides @param {number} digits @param {string} charge @param {(key: string, keep: boolean) => void} light @param {number} unexplained */
@@ -114,6 +116,60 @@
     return { out, rows, keys };
   }
 
+  /** Puts on a drawing its atoms, to point at or to go along with the arrows. @param {{ svg: any, at: number[][], unit: number }} drawing @param {(atom: number) => any} ofAtom @param {(what: any, keep: boolean, scrolls?: boolean) => void} light */
+  function atomsOn({ svg, at, unit }, ofAtom, light) {
+    const dots = at.map((/** @type {number[]} */ p, /** @type {number} */ i) => {
+      const c = el("circle", { cx: p[0], cy: p[1], r: unit * .62, class: "tp-atom", role: "button", tabindex: i ? -1 : 0, "aria-label": t("atom", { n: i + 1, of: at.length, peaks: ofAtom(i).peaks.size }) });
+      c.addEventListener("pointerenter", e => { if (/** @type {PointerEvent} */ (e).pointerType === "mouse") light(ofAtom(i), false, true); });
+      c.addEventListener("pointerleave", e => { if (/** @type {PointerEvent} */ (e).pointerType === "mouse") light(null, false); });
+      c.addEventListener("click", () => light(ofAtom(i), true, true));
+      c.addEventListener("focus", () => { if (c.matches(":focus-visible")) light(ofAtom(i), false, true); });
+      c.addEventListener("keydown", e => {
+        const key = /** @type {KeyboardEvent} */ (e).key, by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[key];
+        if (key === "Enter" || key === " ") { e.preventDefault(); light(ofAtom(i), true, true); }
+        if (!by) return;
+        e.preventDefault();
+        const to = dots[(i + by + dots.length) % dots.length];
+        c.setAttribute("tabindex", "-1");
+        to.setAttribute("tabindex", "0");
+        to.focus();
+      });
+      return c;
+    });
+    svg.append(...dots);
+    svg.setAttribute("role", "group");
+    svg.setAttribute("aria-label", t("drawing"));
+  }
+
+  /** One button for each structure, in `list`. @param {HTMLElement} list @param {any[]} kept @param {(s: any) => void} choose */
+  function thumbs(list, kept, choose) {
+    for (const [i, s] of kept.entries()) {
+      const b = box("button", "", box("span", "tp-thumb"), box("span", "", percent(s.probability)));
+      b.type = "button";
+      b.setAttribute("aria-label", t("structure", { n: i + 1, p: percent(s.probability) }));
+      b.onclick = () => choose(s);
+      list.append(b);
+      picture(s.smiles, s.change, 10).then(p => {
+        const image = new Image();      // a picture, so the letters of its atoms are not words of the button
+        image.alt = "";
+        image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(p.svg));
+        b.firstElementChild?.append(image);
+      }, () => {});
+    }
+  }
+
+  /** Pointing at the figure of the spectra lights the nearest peak on the side of the pointer. @param {{ svg: any, places: any[], middle: number }} figure @param {boolean} two @param {(key: string, keep: boolean, scrolls?: boolean) => void} light */
+  function peaksOn({ svg, places, middle }, two, light) {
+    const near = (/** @type {MouseEvent} */ e) => {
+      const at = svg.getBoundingClientRect(), x = e.clientX - at.left, side = two && e.clientY - at.top > middle ? 1 : 0;
+      const p = places.filter((/** @type {any} */ q) => q.side === side).sort((/** @type {any} */ a, /** @type {any} */ b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+      return p && Math.abs(p.x - x) < 14 ? p.side + ":" + p.k : "";
+    };
+    svg.onpointermove = (/** @type {PointerEvent} */ e) => { if (e.pointerType === "mouse") { const key = near(e); light(key, false, !!key); } };
+    svg.onpointerleave = (/** @type {PointerEvent} */ e) => { if (e.pointerType === "mouse") light("", false); };
+    svg.onclick = (/** @type {MouseEvent} */ e) => { const key = near(e); light(key, true, true); };
+  }
+
   /** The part of the page. @param {any} found of `answer` @param {any} d @param {{ name: string, parent: string, contrary: boolean, tools: { copy: any, picture: any, legend: any } }} o */
   function part(found, d, o) {
     const { said, positive, raw } = found, charge = positive ? "+" : "\u2212", kept = said.structures.filter((/** @type {any} */ s) => s.explains), left = said.structures.length - said.structures.filter((/** @type {any} */ s) => s.kept).length;
@@ -150,23 +206,15 @@
       const first = scrolls && now && [...rows].find(([key]) => now.peaks.has(key))?.[1].tr;
       if (first) scroll.scrollTop = first.offsetTop - scroll.clientHeight / 2;
     };
-    const byKey = (/** @type {string} */ key, /** @type {boolean} */ keep) => light(key ? ofPeak(key) : null, keep);
+    /** A key of a peak, or "" for none, which with `keep` lets go of the one that is held. @param {string} key @param {boolean} keep @param {boolean} [scrolls] */
+    const byKey = (key, keep, scrolls = false) => { if (key || !keep) light(key ? ofPeak(key) : null, keep, scrolls); else { pinned = null; show(null); } };
 
     const spectrum = U.figures.fluid((/** @type {number} */ w) => {
       const used = [0, 1].filter(i => sides[i].length && raw[i]);
       figure = U.figures.annotated(w, used.length > 1 ? 380 : 260, used.map(i => ({ raw: raw[i], peaks: sides[i], title: i ? o.parent : o.name })), d.digits > 1 ? 4 : 1, charge);
-      const { svg, places, middle } = figure;
-      /** the nearest peak on the side of the pointer @param {MouseEvent} e */
-      const near = e => {
-        const at = svg.getBoundingClientRect(), x = e.clientX - at.left, side = used.length > 1 && e.clientY - at.top > middle ? 1 : 0;
-        const p = places.filter((/** @type {any} */ q) => q.side === side).sort((/** @type {any} */ a, /** @type {any} */ b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
-        return p && Math.abs(p.x - x) < 14 ? p.side + ":" + p.k : "";
-      };
-      svg.onpointermove = (/** @type {PointerEvent} */ e) => { if (e.pointerType === "mouse") { const key = near(e); light(key ? ofPeak(key) : null, false, !!key); } };
-      svg.onpointerleave = (/** @type {PointerEvent} */ e) => { if (e.pointerType === "mouse") light(null, false); };
-      svg.onclick = (/** @type {MouseEvent} */ e) => { const key = near(e); if (key) light(ofPeak(key), true, true); else { pinned = null; show(null); } };
+      peaksOn(figure, used.length > 1, byKey);
       show(pinned);
-      return svg;
+      return figure.svg;
     });
 
     /** @param {any} s the structure to look at */
@@ -184,39 +232,12 @@
       const next = await picture(s.smiles, s.change);
       if (mine !== turn) return;
       shown = next;
-      const { svg, at, unit } = next, dots = at.map((/** @type {number[]} */ p, /** @type {number} */ i) => {
-        const c = el("circle", { cx: p[0], cy: p[1], r: unit * .62, class: "tp-atom", role: "button", tabindex: i ? -1 : 0, "aria-label": t("atom", { n: i + 1, of: at.length, peaks: ofAtom(i).peaks.size }) });
-        c.addEventListener("pointerenter", e => { if (/** @type {PointerEvent} */ (e).pointerType === "mouse") light(ofAtom(i), false, true); });
-        c.addEventListener("pointerleave", e => { if (/** @type {PointerEvent} */ (e).pointerType === "mouse") light(null, false); });
-        c.addEventListener("click", () => light(ofAtom(i), true, true));
-        c.addEventListener("focus", () => { if (c.matches(":focus-visible")) light(ofAtom(i), false, true); });
-        c.addEventListener("keydown", e => {
-          const key = /** @type {KeyboardEvent} */ (e).key, by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[key];
-          if (key === "Enter" || key === " ") { e.preventDefault(); light(ofAtom(i), true, true); }
-          if (!by) return;
-          e.preventDefault();
-          const to = dots[(i + by + dots.length) % dots.length];
-          c.setAttribute("tabindex", "-1");
-          to.setAttribute("tabindex", "0");
-          to.focus();
-        });
-        return c;
-      });
-      svg.append(...dots);
-      svg.setAttribute("role", "group");
-      svg.setAttribute("aria-label", t("drawing"));
-      holder.replaceChildren(svg);
+      atomsOn(next, ofAtom, light);
+      holder.replaceChildren(next.svg);
       show(null);
     };
 
-    for (const [i, s] of kept.length > 1 ? kept.entries() : []) {
-      const b = box("button", "", box("span", "tp-thumb"), box("span", "", percent(s.probability)));
-      b.type = "button";
-      b.setAttribute("aria-label", t("structure", { n: i + 1, p: percent(s.probability) }));
-      b.onclick = () => choose(s);
-      list.append(b);
-      picture(s.smiles, s.change, 10).then(p => { p.svg.setAttribute("aria-hidden", "true"); b.firstElementChild?.append(p.svg); }, () => {});
-    }
+    if (kept.length > 1) thumbs(list, kept, choose);
     const { picture: figureCopy, legend } = o.tools;
     const whole = box("section", "flow-tps",
       box("div", "flow-part", node("h3", t("title")), verdict, figureCopy(spectrum)),

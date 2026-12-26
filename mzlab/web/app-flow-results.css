@@ -81,9 +81,6 @@
 .flow-one .tp-drawing>span{position:absolute;top:.2rem;inset-inline-end:.2rem}
 .flow-one .tp-molecule{min-height:12rem;display:grid;place-items:center}
 .flow-one .tp-molecule svg{display:block;width:min(100%,calc(var(--wide)*1.4));height:auto;max-height:22rem}
-.flow-one .tp-piece{fill:#a9c4f7;stroke:#a9c4f7;stroke-linecap:round}
-.flow-one circle.tp-piece,.flow-one circle.tp-change{stroke:none}
-.flow-one .tp-change{fill:#f5b26b;stroke:#f5b26b;stroke-linecap:round}
 .flow-one .tp-atom{fill:transparent;cursor:pointer;outline:none}
 .flow-one .tp-atom:is(.on,:focus-visible){stroke:#1d4ed8;stroke-width:2}
 .flow-one i.key-change{background:#f5b26b}
@@ -91,7 +88,7 @@
 .flow-one .tp-list:empty{display:none}
 #flow-review .flow-one .tp-list button{display:grid;gap:.2rem;justify-items:center;padding:.3rem;font-size:.8125rem;font-variant-numeric:tabular-nums}
 .flow-one .tp-thumb{display:grid;place-items:center;width:6.2rem;height:4rem;background:#fff;border-radius:4px}
-.flow-one .tp-thumb svg{max-width:100%;max-height:4rem}
+.flow-one .tp-thumb img{max-width:100%;max-height:4rem}
 .flow-one .tp-peak{stroke:var(--accent);fill:var(--accent)}
 .flow-one .tp-peak .peak{stroke-width:2}
 .flow-one .tp-peak.fits .peak{stroke-width:1.4}
