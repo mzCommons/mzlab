@@ -14,8 +14,8 @@ pub const VERIFIED_VERSIONS: [u32; 6] = [57, 60, 62, 63, 64, 66];
 pub const FIRST_EVENT_LAYOUT: u32 = 57;
 
 /// Versions a real file verified whose container is read with the layout of another one: (written, layout). Version 50 (LCQ) holds the layout of 57 in every
-/// structure up to the scan index; only its scan records differ (`scan_legacy`).
-pub const VERIFIED_AS: [(u32, u32); 1] = [(50, 57)];
+/// structure up to the scan index; only its scan records differ (`scan_legacy`). Version 61 (an LTQ Orbitrap of 2009) is read as 60.
+pub const VERIFIED_AS: [(u32, u32); 2] = [(50, 57), (61, 60)];
 
 /// The layout that reads a file which writes `found`: the number itself when a real file verified it, else the highest verified one below it (the lowest
 /// verified one for a smaller number, 66 for anything above). A number no Xcalibur ever wrote (0 or above 100) has no layout.
