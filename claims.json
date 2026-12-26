@@ -1,6 +1,7 @@
 {
   "E2E-READ-EARLY": {
     "branch": "claude/slow-runner-reads",
+    "checkout": "e653259a45d74f629ec7e80d8055937a",
     "created": 1798268092,
     "expires": 1798271692,
     "lease": 3600,
