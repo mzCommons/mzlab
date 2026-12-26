@@ -28,9 +28,6 @@ struct Cubic {
     shift: f64,
 }
 
-/// The constants of a calibration in a `.mcf` container: `TimeDelay`, `TimeBase`, `C0`, `C1`, `C2`, `C3` and `DM`, those of `Cubic` with the time of the first sample and the step.
-pub struct Law(pub [f64; 7]);
-
 enum Rule {
     Cubic(Cubic),
     /// `a x^2 + b x + t0 = t`.
@@ -144,7 +141,8 @@ impl Cubic {
 }
 
 impl Lift {
-    /// The polynomials of the reference precursors come first; the run's own follows a vector that is not in a polynomial and `0 0 t0 t0 precursor`.
+    /// The polynomials of the reference precursors come first; the run's own follows a vector that is not in a polynomial and `0 0 T t0 precursor`:
+    /// `T` is the time set in the method and `t0` the one that was calibrated, the same in a spectrum that was not.
     fn read(p: &Params) -> Option<Lift> {
         let w = Words(p.text("NTBCal")?.split_whitespace().collect());
         let mut at = w.after(0, "V1.0CLift2CalibrationConstants")?;
@@ -156,7 +154,7 @@ impl Lift {
             }
             at = v.1;
         };
-        let t0 = w.number(next + 2)?;
+        let t0 = w.number(next + 3)?;
         if *w.0.get(next + 5)? != "V1.0CCalibPolynomial" {
             return None;
         }
@@ -197,55 +195,25 @@ impl Lift {
     }
 }
 
-/// The time of the first sample. `DELAY` is rounded to whole ns; the constants of the calibration start with the exact one.
-fn start(p: &Params) -> Option<f64> {
-    let delay = p.number("DELAY")?;
+/// The time of the first sample and the step. `DELAY` is rounded to whole ns and `DW` to eight digits; the constants of the calibration start with the exact ones.
+fn clock(p: &Params) -> Option<(f64, f64)> {
+    let (delay, step) = (p.number("DELAY")?, p.number("DW")?);
     let exact = p.text("NTBCal").and_then(|t| {
         let w = Words(t.split_whitespace().collect());
         let named = [
             "V3.0CTOFCalibrationConstants",
             "V1.0CTOF2CalibrationConstants",
         ];
-        named.iter().find_map(|n| w.number(w.after(0, n)?))
+        let at = named.iter().find_map(|n| w.after(0, n))?;
+        Some((w.number(at)?, w.number(at + 1)?))
     });
-    let near = |v: &f64| (1e-6..1.0).contains(&(v - delay).abs());
-    Some(exact.filter(near).unwrap_or(delay))
+    let same = |v: &(f64, f64)| (v.0 - delay).abs() < 1.0 && (v.1 / step - 1.0).abs() < 1e-6;
+    Some(exact.filter(same).unwrap_or((delay, step))).filter(|c| c.1 > 0.0)
 }
 
 impl Calibration {
-    /// The calibration of a spectrum of a container; without its constants, `ML1`..`ML3` of its parameters, which repeat a part of them.
-    pub fn of_container(p: &Params, law: Option<Law>) -> Result<Calibration> {
-        let Some(Law([delay, step, t0, ml1, a, d, shift])) = law else {
-            let mut c = Calibration::new(p)?;
-            c.unknown_kind = Some("missing".into());
-            return Ok(c);
-        };
-        if ml1 <= 0.0 || step <= 0.0 {
-            return Err(broken("no m/z calibration (its constants are zero)"));
-        }
-        let b = (1e12 / ml1).sqrt();
-        let rule = match (d, shift) {
-            (0.0, 0.0) => Rule::Tof {
-                a,
-                b,
-                t0,
-                fine: None,
-            },
-            _ => Rule::Cubic(Cubic {
-                poly: [t0, b, a, d],
-                shift,
-            }),
-        };
-        Ok(Calibration {
-            delay,
-            step,
-            rule,
-            unknown_kind: None,
-        })
-    }
-
     pub fn new(p: &Params) -> Result<Calibration> {
-        let (Some(delay), Some(step)) = (start(p), p.number("DW").filter(|v| *v > 0.0)) else {
+        let Some((delay, step)) = clock(p) else {
             return Err(broken("no DELAY or DW in the parameters"));
         };
         let kind = p
@@ -309,6 +277,42 @@ impl Calibration {
         };
         let m = fine.map_or(x * x, |f| f.correct(x * x));
         (x > 0.0 && m > 0.0).then_some(m)
+    }
+}
+
+/// The constants of a calibration in a `.mcf` container: `TimeDelay`, `TimeBase`, `C0`, `C1`, `C2`, `C3` and `DM`, those of `Cubic` with the time of the first sample and the step.
+pub struct Law(pub [f64; 7]);
+
+impl Calibration {
+    /// The calibration of a spectrum of a container; without its constants, `ML1`..`ML3` of its parameters, which repeat a part of them.
+    pub fn of_container(p: &Params, law: Option<Law>) -> Result<Calibration> {
+        let Some(Law([delay, step, t0, ml1, a, d, shift])) = law else {
+            let mut c = Calibration::new(p)?;
+            c.unknown_kind = Some("missing".into());
+            return Ok(c);
+        };
+        if ml1 <= 0.0 || step <= 0.0 {
+            return Err(broken("no m/z calibration (its constants are zero)"));
+        }
+        let b = (1e12 / ml1).sqrt();
+        let rule = match (d, shift) {
+            (0.0, 0.0) => Rule::Tof {
+                a,
+                b,
+                t0,
+                fine: None,
+            },
+            _ => Rule::Cubic(Cubic {
+                poly: [t0, b, a, d],
+                shift,
+            }),
+        };
+        Ok(Calibration {
+            delay,
+            step,
+            rule,
+            unknown_kind: None,
+        })
     }
 }
 

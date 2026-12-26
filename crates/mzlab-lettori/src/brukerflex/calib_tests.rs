@@ -44,7 +44,7 @@ fn the_time_of_flight_with_a_cubic_term_and_a_shift() {
 }
 
 #[test]
-fn the_start_is_the_exact_one_of_the_constants() {
+fn the_start_and_the_step_are_the_exact_ones_of_the_constants() {
     // `DELAY` is a whole number: at 20 000.4 ns and 2 ns steps the time of sample 74 is 20 148.4
     let mut s = Shot::ms("0_B1/1/1SRef", 1);
     s.calibrator =
@@ -59,6 +59,13 @@ fn the_start_is_the_exact_one_of_the_constants() {
     close(
         of(&s).unwrap().mz(74).unwrap(),
         (20_048.0f64 / 500.0).powi(2),
+    );
+    // `DW` has eight digits
+    s.calibrator = s.calibrator.replace("20003", "20000.4");
+    s = s.with("DW", "2.0000001");
+    close(
+        of(&s).unwrap().mz(74).unwrap(),
+        (20_048.4f64 / 500.0).powi(2),
     );
 }
 
@@ -88,6 +95,7 @@ fn a_lift_spectrum_uses_the_polynomial_of_its_own_precursor() {
     let c = of(&Shot::lift("0_B1/1/650.5.LIFT/1SRef", 1, 650.5)).unwrap();
     assert!(c.is_lift());
     assert_eq!(c.name(), "LIFT");
+    // from the calibrated time (5000), not the one of the method (4984)
     // t - 5000 = 10 + 500 * 20 + 0.5 * 400
     let i = 5000 + 10 + 10_000 + 200 - 9000;
     close(c.mz(i).unwrap(), 400.0);

@@ -51,7 +51,7 @@ impl Shot {
             format!("V1.0CCalibPolynomial V1.0VectorDouble 3 {c}  {m} {lo} {hi} ")
         };
         let calibrator = format!(
-            "V3.0CCalibrator 10 1 0 0 -1 1  {} V1.0CLift2CalibrationConstants V3.0CTOFCalibrationConstants 9000 1 0 0 0 2 1 {}{}V1.0VectorDouble 3 0 -16 0.25  0 0 5000 5000 {parent} {}{} 0 0 1",
+            "V3.0CCalibrator 10 1 0 0 -1 1  {} V1.0CLift2CalibrationConstants V3.0CTOFCalibrationConstants 9000 1 0 0 0 2 1 {}{}V1.0VectorDouble 3 0 -16 0.25  0 0 4984 5000 {parent} {}{} 0 0 1",
             no_fine(),
             poly("0 400 0.25", 700.0, 8.0, 26.0),
             poly("0 1 0", 700.0, 50.0, 700.0),
