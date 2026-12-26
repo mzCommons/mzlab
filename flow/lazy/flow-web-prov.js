@@ -207,7 +207,7 @@
       const all = got.map(r => /** @type {PromiseFulfilledResult<any>} */ (r).value), reports = all.filter(r => r !== undefined);
       if (reports.includes(null)) return null;
       c.told.sort((/** @type {any} */ a, /** @type {any} */ b) => a.at - b.at);
-      const prov = await post("record_prov", { plan: c.text, registry: x.registry, jobs: reports });
+      const prov = await post("record_prov", { plan: c.text, registry: x.registry, jobs: reports, commit: G.MZLAB_COMMIT });
       const runReport = await post("record_run_report", { prov, outputs: c.told.map((/** @type {any} */ t) => ({ name: t.name, text: t.text })) }), written = await post("record_plan", { plan: c.text });
       await p.fs.write(OUT + "prov.json", enc(prov));
       await p.fs.write(OUT + "report.json", enc(runReport));
