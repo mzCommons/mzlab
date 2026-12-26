@@ -35,6 +35,11 @@ def node(js: str):
     ("run.mbi", "MOBILion MBI", "read"),
     ("acid.jpf", "JEOL .jpf", "read"),
     ("acid.JDX", "IUPAC JCAMP-DX", "read"),
+    ("run.spc", "GRAMS .spc", "read"),
+    ("run.gaml", "Thermo GAML", "read"),
+    ("run.AnIML", "ASTM AnIML", "read"),
+    ("run.mea", "G.A.S. .mea", "read"),
+    ("run.mzDB", "ProFI mzDB", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),
 ])

@@ -31,8 +31,8 @@ const TIME_WORDS: [(&str, &str); 22] = [
 /// Words that make a neighbouring duration something else than a sampling time: `30min_gradient`, `gradient_30min`, `rt_5min`.
 const NOT_SAMPLING: [&str; 6] = ["gradient", "grad", "method", "runtime", "rt", "retention"];
 /// Extensions of the files of the makers that stay in a sample name when two files of the folder share the rest of it.
-const MAKER_EXTENSIONS: [&str; 14] = [
-    "wiff", "wiff2", "raw", "d", "dam", "cdf", "lcd", "qgd", "uimf", "mbi", "t2d", "jpf", "jdx",
+const MAKER_EXTENSIONS: [&str; 19] = [
+    "wiff", "wiff2", "raw", "d", "dam", "cdf", "lcd", "qgd", "uimf", "mbi", "t2d", "jpf", "jdx", "spc", "gaml", "animl", "mea", "mzdb",
     "xms",
 ];
 /// Words that say the name holds a plate position, so `d1` is a well and not a day.
