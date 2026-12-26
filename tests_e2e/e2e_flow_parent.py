@@ -75,7 +75,8 @@ try:
             pg.fill(BOX, "C10H13N2O3S"); wait_for_js(pg, "!document.querySelector('.flx-parent-kind').hidden")
             assert pg.input_value(".flx-parent-adduct") == "neutral", "the default is the neutral molecule (M)"
             assert pg.locator(".flx-parent-adduct option").all_inner_texts()[:2] == ["the neutral molecule (M)", "an ion [M+H]+"]
-            pg.press(BOX, "Escape"); pg.press(BOX, "Enter")
+            # no molecule has it, so there is no list to close: an Esc after the answer of the search would clear the text
+            wait_for_js(pg, "document.querySelector('.flx-parent-box .molc-sr').textContent === 'No molecule found'"); pg.press(BOX, "Enter")
             wait_for_js(pg, "FLOW.parentText(FLOW.current, FLOW.current.plan.inputs.find(i => i.type === 'structure').name).includes('C10H13N2O3S')")
             assert pg.evaluate(SAVED)["typed"] == {"text": "C10H13N2O3S", "adduct": "neutral"}
             pg.select_option(".flx-parent-adduct", "[M+H]+")
