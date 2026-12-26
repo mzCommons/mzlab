@@ -160,6 +160,7 @@
       "docs/agenti/wasm-potential.md",
       "tests/test_banco_wasm.py",
       "tests/test_bump_rehearsal.py",
+      "tests/test_ci_pytest_aree.py",
       "tests/test_release_bump.py",
       "tools/banco_wasm/Cargo.lock",
       "tools/release_bump.py"
