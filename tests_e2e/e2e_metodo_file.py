@@ -5,9 +5,7 @@ import shutil, subprocess, sys, tempfile
 from pathlib import Path
 from lib import *
 errs = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600]))
+step = Steps(show=True)
 
 if not (ROOT / "site" / "index.html").exists() or not (ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js").exists():
     print("  ", ("site", "FAIL site/ (with static/wasm) not built: python tools/build_site.py")); sys.exit(0)

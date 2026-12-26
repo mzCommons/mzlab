@@ -11,10 +11,8 @@ sys.path.insert(0, str(ROOT / "tools")); sys.path.insert(0, str(HERE)); import l
 import agilent_sintetico
 from dati_percorsi import percorso
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+from lib import Steps  # noqa: E402
+step = steps = Steps()
 
 def find_raw():
     hrms = percorso("dati/HRMS")

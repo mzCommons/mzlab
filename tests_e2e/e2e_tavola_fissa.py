@@ -3,10 +3,7 @@
 # covers: mzlab/web/tavola-periodica.js, mzlab/web/tables.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 # boxes of the info area, the grid, the gap text and the first/last cell, rounded to 0.1 px
 BOXES = """()=>{const q=s=>{const e=document.querySelector('#refbody '+s);if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*10)/10)};
  return {pt:q('.pt'),info:q('.pt-info'),gap:q('.pt-gap'),first:q('.pt-c'),last:q('.pt-c:last-of-type'),body:q(''),inner:document.querySelector('#refbody .pt-info').clientWidth}}"""

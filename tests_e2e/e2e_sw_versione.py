@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 from playwright.sync_api import sync_playwright
-from lib import ROOT, wait_for_js, free_port
+from lib import ROOT, wait_for_js, free_port, Steps
 
 def serve(port: int, wd: Path):
     class Pages(BaseHTTPRequestHandler):
@@ -79,9 +79,7 @@ class Root:
 
 errs = []
 V0: list = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + repr(e)[-700:].replace("\\n", " "))); errs.append(name)
+step = Steps(show=True, failed=errs)
 
 
 def static_hits(): return {k: v for k, v in state["hits"].items() if k.startswith("/static/") and not k.endswith(("manifest.json", "build.json"))}

@@ -5,14 +5,12 @@ import shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 import numpy as np
 from playwright.sync_api import sync_playwright
-from lib import ROOT
+from lib import ROOT, Steps
 sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici as ds
 
 from lib import free_port; PORT = free_port()
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600]))
+step = Steps(show=True)
 
 if not (ROOT / "site" / "index.html").exists():
     print("  ", ("site", "FAIL site/ not built: python tools/build_site.py")); sys.exit(0)

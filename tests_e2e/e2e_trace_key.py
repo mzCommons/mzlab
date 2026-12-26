@@ -10,10 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from trace_tip import top_row, picker_fixture, picker_focus, expected_border, rgb_of
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
+step = steps = Steps()
 
 D = Path(tempfile.mkdtemp(prefix="trace_key_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_sim.py"), str(D)], check=True, capture_output=True)

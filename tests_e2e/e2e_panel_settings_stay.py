@@ -4,12 +4,7 @@ the MS2 panels of a file (‹ › to another file and back). After a click on a 
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_panel_settings_stay.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8968, wd="/tmp/wd_panel_settings_stay")
 def opened(p, names):
     pg = r.page(p); pg.set_viewport_size({"width": 1440, "height": 950})

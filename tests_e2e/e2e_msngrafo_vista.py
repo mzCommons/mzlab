@@ -7,12 +7,7 @@ from lib import *
 
 FX = json.loads((Path(__file__).parent / "fixtures" / "msngrafo_grande.json").read_text())
 AXE = axe_path()
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_msngrafo_vista.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:1500]))
+step = steps = Steps()
 
 def crossings(pos, arcs):
     """The measure of the engine (layout.rs `incroci`): pairs of arcs between the same two columns whose ends are in opposite order in both; arcs sharing an end never count."""

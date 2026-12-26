@@ -5,12 +5,7 @@ import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__fil
 import numpy as np
 from lib import *
 from lib_hr import ds, synth
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_xic_infusione.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = synth("xic_infusione")
 # the lens exists on high-resolution MS1 spectra only; the engine calls an infusion the file of survey scans whose name says so, never a DDA run
 rng = np.random.default_rng(3); ions = np.array([(180.1019, 2e5), (250.1734, 1e6), (301.1410, 4e5), (412.2050, 2e5)])

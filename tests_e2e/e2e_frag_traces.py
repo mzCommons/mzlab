@@ -9,12 +9,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from synthetic_data_series import dia
 import numpy as np
 import waters_mzml
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_frag_traces.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = synth("fragt"); DIA = D.parent / "fragdia_tmp"; DIA.mkdir(parents=True, exist_ok=True)
 dia(DIA / "D_DIA-t0.mzML", np.random.default_rng(67))
 def mse(path, acts):

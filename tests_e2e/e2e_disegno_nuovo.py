@@ -4,10 +4,7 @@ undo after the clear works as in Ketcher."""
 # covers: mzlab/web/disegno-nuovo.js, mzlab/web/memoria-avviso.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:260]))
+step = steps = Steps()
 def poll(cond, n=40):
     for _ in range(n):
         if cond(): return

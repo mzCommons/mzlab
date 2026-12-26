@@ -6,12 +6,7 @@ Run from the repo root: python3 tests_e2e/e2e_mappa_feature.py"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_mappa_feature.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8897, wd="/tmp/wd_mappa_feature")
 M = "E.panels.find(q=>q.type==='map')"
 # a stub of the table the Pipeline publishes: rows 1 and 2 sit on the map of the first file (1 detected, 2 filled), 3 is absent there, 4 is present only in the second file

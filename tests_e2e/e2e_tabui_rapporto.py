@@ -7,13 +7,10 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402  (patches wait_for_function for the CSP)
-from lib import open_mzfinder, one_load  # noqa: E402
+from lib import open_mzfinder, one_load, Steps  # noqa: E402
 from lib import axe_path  # noqa: E402
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + (str(e) or repr(e)).split("\n")[0][:900]))
+step = steps = Steps()
 
 tmp = Path(tempfile.mkdtemp(prefix="tabui_rapporto_"))
 reuse = os.environ.get("MZLAB_PIPE_SITE")

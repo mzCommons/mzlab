@@ -2,10 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 GEOM = """() => { const p = E.panels.find(q => q.type === 'chrom' && q._a); const a = p._a, cv = p.cv;
   const s0 = a.sr[0]; return { n: a.sr.length, x0: a.x0, x1: a.x1, ymax: a.ymax, px: a.X(14.3), left: a.X(a.x0), right: a.X(a.x1), W: a.W, H: a.H, ml: window.MARG_L, mr: window.MARG_R, k0: s0.k, nx: s0.x.length }; }"""
 r = Run(port=8887, wd="/tmp/wd87")

@@ -12,10 +12,7 @@ WANT = {"k-on": "pointer", "k-off": "default", "k-off-in": "default", "k-tab": "
         "k-tick": "pointer", "k-name": "pointer", "k-field": "text", "k-sum": "pointer",
         "k-tick-off": "default", "k-tick-off-in": "default", "k-radio": "pointer", "k-radio-off": "default", "k-radio-off-in": "default",
         "k-lab-aria": "default", "k-lab-aria-in": "default"}
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8830, wd="/tmp/wd_cursor")
 try:
     with sync_playwright() as p:

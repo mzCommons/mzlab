@@ -9,10 +9,7 @@ from lib import *
 
 AXE = axe_path()
 OPEN = "loadScript('m:molecules-ui.js').then(() => window.MOLDB.open())"   # the window opens from the «Manage» link of a search box; here directly
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 
 r = Run(port=8888, wd="/tmp/wd_molecules_ui")
 try:

@@ -1,9 +1,6 @@
 import sys; import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 def pt(pg, i, x=None, y=0.5, ymz=None):
     return pg.evaluate("""([i,x,fy,mz])=>{const p=E.panels[i],r=p.cv.getBoundingClientRect(),a=p._a;
       return {px:r.left+(x==null?(M.l+(a.W-M.r))/2:a.X(x)), py:r.top+(mz!=null?a.Y(mz):(r.height-60)*fy+10)}}""", [i, x, y, ymz])

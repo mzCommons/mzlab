@@ -2,10 +2,7 @@
 # covers: mzlab/web/grafici.js
 import os, shutil, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 N = 6
 OPEN = "(() => { const c = document.querySelector('.pnl.chrom .lgc'); return !!c && c.getAttribute('aria-expanded') === 'true' && document.querySelector('.pnl.chrom .lgl').offsetWidth > 0; })()"
 d = tempfile.mkdtemp(); r = Run(port=8879, wd="/tmp/wd_legenda_resta")

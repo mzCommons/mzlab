@@ -11,10 +11,7 @@ import lib
 from lib import *
 import synth
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 
 tmp = Path(tempfile.mkdtemp(prefix="backwork_"))
 FILES = []

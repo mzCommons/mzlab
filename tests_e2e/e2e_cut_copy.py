@@ -6,10 +6,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"
 WHOLE = ES / "FullScan-0min.mzML"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e)[:400].replace("\n", " / ")))
+step = steps = Steps()
 tmp = Path(tempfile.mkdtemp())
 data = WHOLE.read_bytes()
 def variant(name, content):

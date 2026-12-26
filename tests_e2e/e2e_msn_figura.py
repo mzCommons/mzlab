@@ -9,10 +9,7 @@ CLI = os.environ.get("MZLAB_CLI") or str(ROOT / "target" / "debug" / ("mzlab-cli
 if not Path(CLI).exists():          # the nightly run builds no binary beforehand
     subprocess.run(["cargo", "build", "--locked", "-q", "-p", "mzlab-cli"], cwd=ROOT, check=True)
 AXE = axe_path()
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
+step = steps = Steps()
 
 tmp = Path(tempfile.mkdtemp(prefix="msnfig"))
 subprocess.run([CLI, "msn", "figure", str(ROOT / "tests_e2e" / "fixtures" / "msngrafo_grande.json"), "--figure", "svg,html", "--out", str(tmp / "g")], check=True, capture_output=True)

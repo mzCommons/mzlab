@@ -2,10 +2,7 @@
 # covers: mzlab/web/barra.js, mzlab/web/toolbar-groups.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 WIDTHS = (320, 480, 500, 768, 820, 834, 1024, 1180, 1280, 1366, 1440, 1920)
 r = Run(port=8842, wd="/tmp/wd_barrafit")
 try:

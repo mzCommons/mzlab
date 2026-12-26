@@ -10,12 +10,7 @@ import lib
 from lib import *
 import synth
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds, numpy as np
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_apri_subito.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 tmp = Path(tempfile.mkdtemp(prefix="subito_"))
 LR = []
 for k, n in enumerate(["S_t000min", "S_t010min", "S_t030min"]):
