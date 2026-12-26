@@ -79,6 +79,7 @@
   },
   "SIRIUS-SEND": {
     "branch": "claude/sirius-send",
+    "checkout": "b53e50c14f4942f581ba81e851ba1927",
     "created": 1798316357,
     "expires": 1798330757,
     "lease": 14400,
