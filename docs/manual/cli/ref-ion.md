@@ -106,7 +106,7 @@ mzlab-cli ion formula MZ
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--spectrum` | path | peaks file |
+| `--spectrum` | path | spectrum |
 | `--ms2` | path | MS2 mzML |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
@@ -154,10 +154,10 @@ mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--tables` | string | JSON tables |
-| `--spectrum` | string | peaks file |
+| `--tables` | string | tables |
+| `--spectrum` | string | spectrum |
 | `--set` | set | NAME=VALUE |
-| `--traces` | path | JSON |
+| `--traces` | path | traces |
 | `--out` | path | output file |
 
 Output: JSON, schema `mz-match/1`.

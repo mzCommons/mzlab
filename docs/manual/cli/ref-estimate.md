@@ -19,7 +19,7 @@ mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.jso
 | Flag | Type | Meaning |
 |---|---|---|
 | `--axis` | da\|ppm | da\|ppm |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--emit-set` | path | plan instances |
 | `--out` | path | output file |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
@@ -29,7 +29,7 @@ mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.jso
 | `--search` | string | RT window of the anchor search (default 1) |
 | `--optimize` | bool | try a small grid of floor, min_height, tolerance and peak points around the measured values on a subset of the files; every trial is scored and printed (estimate-opt/1 with --json), the best as --set lines; nothing is applied |
 | `--files` | string | --optimize: files in the subset (default 4: the first blank, the first QC, the rest evenly spread) |
-| `--budget` | int | size budget |
+| `--budget` | int | budget |
 | `--weights` | set | --optimize: weights of the score components rows, shape, iso, blank, cv (default all 1; 0 leaves one out), as shape=2,blank=0.5 |
 
 Output: Text, schema `estimate/1`.

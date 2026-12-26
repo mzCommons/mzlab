@@ -21,7 +21,7 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | `--ref` | string | ref columns |
 | `--blank` | string | blank |
 | `--samples` | path | samples/1 file |
-| `--quantity` | area\|height | area or height |
+| `--quantity` | area\|height | quantity |
 | `--factor` | string | ratio threshold |
 | `--pseudocount` | string | rule or number |
 | `--index` | list | .mzidx folder |
@@ -80,7 +80,7 @@ mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--sa
 | `--rt` | string | min: A,B or A |
 | `--samples` | path | samples/1 file |
 | `--links` | string | ms2links/1 file |
-| `--traces` | bool | JSON |
+| `--traces` | bool | traces |
 | `--index` | path | .mzidx folder |
 | `--ppm` | string | ppm |
 | `--dry-run` | bool | check only |
@@ -165,9 +165,9 @@ mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] 
 |---|---|---|
 | `--id` | string | step or channel id |
 | `--add` | string | tag word |
-| `--remove` | string | tag word |
+| `--remove` | string | remove |
 | `--undo` | bool | last edit |
-| `--list` | bool | list names |
+| `--list` | bool | list |
 | `--dry-run` | bool | check only |
 | `--tags` | path | tags/1 file |
 | `--actor` | string | user, auto, agent |
@@ -281,7 +281,7 @@ mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--kind` | areas\|cells\|candidates\|decisions\|fbmn | which file |
-| `--table` | string | feature table |
+| `--table` | string | table |
 | `--tsv` | bool | tabs |
 | `--out` | path | output file |
 

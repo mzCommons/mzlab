@@ -18,7 +18,7 @@ mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--decision` | path | JSON |
+| `--decision` | path | decision |
 | `--dry-run` | bool | check only |
 
 Output: JSON, schema `decision-saved/1`.

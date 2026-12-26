@@ -17,7 +17,7 @@
   /** the slot in Data of each file of the table, by name; only the files with ion mobility @param {string[]} names @returns {Map<number, number>} */
   function slots(names) {
     /** @type {Map<number, number>} */ const m = new Map(), files = typeof E === "undefined" ? [] : /** @type {any[]} */ (E.files);
-    names.forEach((n, i) => { const f = files.find(x => x && !x.gone && x.ims && base(x.name) === base(n)); if (f) m.set(i, f.k); });
+    names.forEach((n, i) => { const f = files.find(x => x && !x.gone && x.ims && base(x.file) === base(n)); if (f) m.set(i, f.k); });
     return m;
   }
 

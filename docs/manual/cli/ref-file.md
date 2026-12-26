@@ -281,7 +281,7 @@ mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-ru
 | `--part-size` | string | e.g. 25MB |
 | `--name` | string | name; convert: file/sample |
 | `--dry-run` | bool | check only |
-| `--force` | bool | replace |
+| `--force` | bool | force |
 
 Output: Text, schema `pack-run/1`.
 
@@ -304,7 +304,7 @@ mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]
 | `--out` | path | output file |
 | `--parts` | path | folder |
 | `--dry-run` | bool | check only |
-| `--force` | bool | replace |
+| `--force` | bool | force |
 
 Output: Text, schema `unpack-run/1`.
 
@@ -353,7 +353,7 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 | `--numpress` | bool | MS-Numpress coding |
 | `--keep-origin` | bool | keep the folder, computer and user names of the file in the mzML; default: the file name only |
 | `--peaks` | string | the peaks written: file (those of the file, default; a profile file keeps its points and the run warns), profile (the points of the profile) or mzlab (centroids of mzLab) |
-| `--spectrum` | string | peaks file |
+| `--spectrum` | string | spectrum |
 | `--dad-delay` | string | moves the UV (DAD/PDA) traces onto the MS clock, MS time = UV time + D: auto (the `dad delay` estimate; 0 and a warning when no UV peak matches the TIC) or signed minutes. Off by default (times as acquired, same bytes). Logged on stderr, as `dad_delay` {min, source, peaks, corr, warnings} in the --report and in the run of the mzML (userParam `mzLab dad delay`) |
 | `--workers` | string | files at once |
 | `--report` | path | features-report/1 |
@@ -383,11 +383,11 @@ mzlab-cli file mzpeak INPUT... --out FOLDER [--force] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output file |
-| `--force` | bool | replace |
+| `--force` | bool | force |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--name` | file\|sample | name; convert: file/sample |
 | `--peaks` | string | the peaks written: file (default), profile or mzlab (centroids of mzLab) |
-| `--spectrum` | string | peaks file |
+| `--spectrum` | string | spectrum |
 | `--dad-delay` | string | moves the UV traces onto the MS clock: auto or signed minutes |
 | `--workers` | string | files at once |
 | `--keep-origin` | bool | keeps the folder, computer and user names of the file |
@@ -414,8 +414,8 @@ mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --d
 | Flag | Type | Meaning |
 |---|---|---|
 | `--format` | pdf\|svg\|pptx\|tiff | format |
-| `--width` | string | width, px |
-| `--height` | string | height, px |
+| `--width` | string | width |
+| `--height` | string | height |
 | `--dpi` | string | dpi |
 | `--out` | path | output file |
 
@@ -441,7 +441,7 @@ mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]
 |---|---|---|
 | `--out` | path | output file |
 | `--dry-run` | bool | check only |
-| `--force` | bool | replace |
+| `--force` | bool | force |
 | `--max-bytes` | string | the most the kept files may inflate to; default 64GiB; K, M, G (KB, MB, GB) are decimal, KiB, MiB, GiB binary. Without it, files that inflate to more than 4 GiB and 250 times their packed size are refused |
 
 Output: Text, schema `unzip-run/1`.
@@ -464,9 +464,9 @@ mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force
 |---|---|---|
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
-| `--file` | string | file name |
+| `--file` | string | file |
 | `--all` | bool | every MS level |
-| `--force` | bool | replace |
+| `--force` | bool | force |
 
 Output: Text, schema `public-files/1`.
 
