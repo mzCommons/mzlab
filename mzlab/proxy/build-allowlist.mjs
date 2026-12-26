@@ -13,6 +13,7 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const ASSIST = "crates/mzlab-llm/data/assist";
 // the tool catalog the demo sends (the subset `mzlab_llm::tools::DEMO_TOOLS`)
 export const CATALOGS = ["docs/schemi/tools-demo-1.json"];
+const WHOLE = "docs/schemi/tools-1.json";
 
 const read = (root, p) => readFileSync(join(root, p), "utf-8");
 
@@ -50,14 +51,15 @@ export async function buildAllowlist(rust, root = ROOT) {
   const schemas = [];
   for (const [, s] of rust.schemas()) schemas.push(await sha256hex(JSON.stringify(JSON.parse(s))));
   const tools = [];
-  for (const c of CATALOGS) {
+  const digest = async (c) => {
     const llm = new rust.Llm(read(root, c));
     const conv = { schema: "llm-conv/1", provider: "mzlab-demo", model: o.model, system: "x", max_output_tokens: 1, messages: [{ role: "user", parts: [{ text: "x" }] }] };
     const req = JSON.parse(llm.request(JSON.stringify(conv)));
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-    tools.push(await sha256hex(JSON.stringify(body.tools)));
     llm.free();
-  }
+    return sha256hex(JSON.stringify(body.tools));
+  };
+  for (const c of CATALOGS) tools.push(await digest(c));
   // Accept the previous demo catalogs while open pages still send them (the re-injection setting
   // added a value to table.pca and table.stats; the origin option `keep_origin` of convert.mzml). Limit compatibility to this exact chain, even if a future catalog changes again.
   // (the input port `snapshots` and the parameter `campaign` of annot.hazard)
@@ -73,6 +75,10 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `functions` of index.mzidx)
   // (the parameter `area_base` of features.detect)
   // (the parameter `min_score` of tp.link on top of the area from the foot of the peak)
+  // (the algorithm `fragment_tree` of spectra.insilico)
+  if (tools.includes("6975af4185ebeba1ade909a62421af741e9aefef4935b608ae9f0eb9482db5f1")) {
+    tools.push("4e856b18ea0bd33eac6979edd336be9ceea3a75b9cc1056bc2ae1c3ec541ddd5");
+  }
   // (the text of `use_t0` of quant.kinetics)
   if (tools.includes("4e856b18ea0bd33eac6979edd336be9ceea3a75b9cc1056bc2ae1c3ec541ddd5")) {
     tools.push("21eff777f24224198cb20c4bdc3cd457f8eadba41a1ab1c4d1497a94d9feff5f");
@@ -175,6 +181,8 @@ export async function buildAllowlist(rust, root = ROOT) {
   if (tools.includes("c72be960c254b917d51aff2d30bb855f3f1b3d8b9389141e135f68c25d630eff")) {
     tools.push("94d55dd5b4d11dd80436787d6eee9ff66082835f121817732e732b8a500214b2");
   }
+  // the whole catalog, with every tool: only the current one, so the proxy is deployed before the site that sends a new one
+  tools.push(await digest(WHOLE));
   return { schema: "proxy-allow/1", system, phase, schemas, tools };
 }
 

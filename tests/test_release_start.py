@@ -56,7 +56,7 @@ def test_request(tmp_path, request_text, ref, publish):
         assert f"--ref {ref} " in calls and f"pubblica={publish}" in calls
 
 
-@pytest.mark.parametrize("ref,ok", [("main", True), ("release/9.3", True), ("release/9.2", False), ("claude/x", False)])
+@pytest.mark.parametrize("ref,ok", [("main", True), ("release/9.3", True), ("release/9.3.0", True), ("release/9.3.1", False), ("release/9.2", False), ("claude/x", False)])
 def test_release_takes_main_or_the_branch_of_the_version(tmp_path, ref, ok):
     r = run(tmp_path, script("release.yml", "controllo"), "exit 1\n", GITHUB_EVENT_NAME="workflow_dispatch",
             GITHUB_REF=f"refs/heads/{ref}", VERSIONE="9.3.0", CONFERMA="9.3.0")

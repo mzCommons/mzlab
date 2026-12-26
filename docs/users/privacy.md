@@ -16,16 +16,19 @@
 ## Assistant of the desktop app (off until you turn it on)
 - The desktop app has an optional assistant for the Flow page. It uses generative AI. It is off by default, and nothing is sent until you turn it on in Settings and give your consent.
 - Where requests go: directly to the provider you choose (Anthropic, OpenAI or Google) with your own key, or to a model that runs on your computer (Ollama), and then nothing leaves it. mzLab has no server in between and receives nothing.
-- What is sent: your messages, the Flow plan, and summaries that mzLab computes from your open files. "What will be sent" shows the exact text first. "Hide file names" replaces the names with f1, f2 and so on. Raw files and whole spectra are never sent.
+- What is sent: your messages, the Flow plan, and summaries that mzLab computes from your open files. The MS2 peaks of a row (up to 50) are sent only after a consent of their own. "What will be sent" shows the exact text first. "Hide file names" replaces the names with f1, f2 and so on. Raw files and whole spectra are never sent.
 - The provider keeps and uses what it receives under its own terms and your contract with it.
 - Your key stays in a file of the app on your computer. "Forget key" deletes it. "Revoke consent and turn off" stops the assistant.
 - Answers can be wrong. To report a wrong or unsuitable answer, use "Report bug" (the "i" button, Help & contact).
 
 <!-- assistant-on: when the public assistant is switched on (proxy PHASE above "0" and its host added to the security policy), replace this comment with the section below, unchanged. tests/test_privacy_csp.py fails until then.
 ## The assistant (only if you turn it on)
-- The assistant is off by default. Nothing is sent until you turn it on and give consent; without consent everything else works.
-- What it sends: your messages, and a summary mzLab computes from your open files (instrument, acquisition, peak and parameter numbers; file names replaced by f1, f2…). Raw files never leave your computer.
-- To whom: mzLab's relay on Cloudflare, which passes the request to Anthropic's Claude. Anthropic processes it under its commercial API terms and does not train on it.
-- What is kept: nothing by mzLab. The relay writes no log; for its spending limits it keeps a counter on a scrambled IP (a hash with a salt that changes every day), deleted every 24 hours.
+- The assistant is an AI, not a person, and its answers can be wrong: check them against your data. It is off by default. Nothing is sent until you turn it on and give consent; without consent everything else works.
+- What it sends: your messages, the Flow plan, and a summary mzLab computes from your open files (instrument, acquisition, peak and parameter numbers; file names replaced by f1, f2…). It asks you again the first time it needs the rows of a table or the MS2 peaks of a row (m/z and relative intensity, up to 50 peaks). Raw files never leave your computer.
+- Do not use it on files or messages that hold personal data, patient identifiers or confidential results. It is for adults (18 or over).
+- To whom: mzLab's relay on Cloudflare, which passes the request to Anthropic's Claude. Both may process it outside the European Union, under the safeguards named in their data processing terms (standard contractual clauses, or the EU-US Data Privacy Framework). Anthropic processes it under its commercial API terms and does not train on it.
+- What is kept: nothing by mzLab. The relay writes no log and no text. For its spending limits it keeps a counter on a scrambled IP (a hash with a salt that changes every day), deleted at midnight UTC. It reads the country of the connection, because the service is not offered everywhere, and does not store it. Anthropic [deletes requests and answers within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), or keeps them up to 2 years if its safety systems flag them.
+- Who is responsible and on what basis: the maintainer of mzLab, reachable as written above. Your consent for what is sent, which you can withdraw at any time; the legitimate interest in preventing abuse for the counter. You can ask for access or deletion, and complain to your data protection authority. mzLab holds nothing that names you, so it may be unable to find a past request.
+- It is free within a daily and a monthly budget shared by everybody. When the budget is used up, the assistant stops and the rest of mzLab works as before.
 - To avoid it: do not turn the assistant on, or press "Revoke consent and turn off" in its settings.
 -->

@@ -52,6 +52,9 @@ pub struct Rank<'a> {
     pub spectra: &'a dyn Fn(usize) -> Option<&'a Peaks>,
     pub m1: &'a [Option<f64>],
     pub min_score: f64,
+    /// The rows that were members of the family of another row (`Aligned::append_family_ions`), by row; empty = none. They are products only from `min_score`
+    /// up: the best of the run is chosen among the other rows alone, so that they never take the place of one of them.
+    pub family: &'a [bool],
 }
 
 #[path = "score_groups.rs"]
@@ -422,7 +425,15 @@ impl TpBlock {
                 self.fit_candidates.push((r as u32, c));
             }
         }
-        let shown = shown_rows(&scores, inp.min_score);
+        let own = |r: usize| !inp.family.get(r).copied().unwrap_or(false);
+        let alone: Vec<(usize, f64)> = scores.iter().copied().filter(|x| own(x.0)).collect();
+        let mut shown = shown_rows(&alone, inp.min_score);
+        shown.extend(
+            scores
+                .iter()
+                .filter(|(r, s)| !own(*r) && *s >= inp.min_score)
+                .map(|(r, _)| *r),
+        );
         for r in 0..self.status.len() {
             if self.status[r] != ST_TP && self.status[r] != ST_UNEXPLAINED {
                 continue;
