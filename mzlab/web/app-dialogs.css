@@ -81,7 +81,7 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .cadt tr.hit{background:color-mix(in srgb,var(--accent) 14%,transparent)}.cadt tr.hit td,.cadt tr.hit th{font-weight:700}
 .cadt .cxic{min-width:28px;min-height:26px;padding:0 4px;font-size:calc(11px*var(--tz,1))}
 .cadd-more{background:none;border:0;padding:0 4px;min-height:28px;color:var(--accent);font:inherit;font-size:calc(12px*var(--tz,1));cursor:pointer;text-decoration:underline}
-.cadd-more:focus-visible,.cadd-diffs summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cadd-more:focus-visible,.cadd-diffs summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .cadd-match{margin:4px 0;font-weight:600}.cadd-match.muted{font-weight:400}
 .cadd-diffs{margin-top:12px}.cadd-diffs summary{cursor:pointer;min-height:28px;font-weight:600}
 /* «What can this number be?»: small, muted and scrollable under the calculator; the same groups in the Adducts and Neutral losses panels */
@@ -114,7 +114,7 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 #calcres-wrap #calcres{min-height:0}
 #calcres-wrap .calc-nl-btn{justify-content:center;box-sizing:border-box;margin:0;width:auto!important;flex:none;min-height:32px}
 #calcdlg.sb-docked #calcsum{min-height:0}
-#calcdlg.sb-docked .cpad{gap:4px;margin:4px 0}
+#calcdlg.sb-docked .cpad{gap:4px;margin:4px 0}#calcdlg.sb-docked button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#calcdlg.sb-docked .eq:focus-visible{outline-color:var(--on-accent)}
 #calcdlg.sb-docked .cpad button{min-height:34px;font-size:calc(17px*var(--z,1))}
 #calcdlg.sb-docked #calctape{max-height:5.5em;overflow:auto}
 #al-find{margin:2px 0 4px}#al-find .sb-search-box{flex:1}#al-find input{width:100%;box-sizing:border-box;min-height:28px}

@@ -1,8 +1,9 @@
 """Focus / hover rings of the cells in the reference lists (Tavola periodica, Addotti, Perdite) are never clipped by the scrolling container:
 for the first and last element of every row, the ring (outline width + offset) stays inside the nearest clipping ancestor. Light and dark, 1280 / 1440 / tablet."""
-# covers: mzlab/web/tavola-periodica.js, mzlab/web/tables.js
+# covers: mzlab/web/tavola-periodica.js, mzlab/web/tables.js, mzlab/web/app-pbar.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_ring import check_rings
 step = steps = Steps()
 # for each candidate: apply hover/focus, take the ring rect and the nearest ancestor that clips (overflow not visible); report the pixels outside
 SCAN = """(sel)=>{
@@ -39,6 +40,18 @@ try:
         def op(btn): 
             def f(): closedlg(); pg.evaluate(f"document.querySelector('{btn}').click()")
             return f
+        def bars():
+            for w, h in ((1280, 800), (1440, 900), (1024, 768), (768, 1024)):
+                pg.set_viewport_size({"width": w, "height": h}); frames(pg, 2)
+                check_rings(pg.locator("#tools"), 3)
+                if pg.locator("#pbar").is_visible(): check_rings(pg.locator("#pbar"))
+        step("the bars of Data: the ring of every button is whole", bars)
+        def grip():
+            pg.set_viewport_size({"width": 1280, "height": 800}); g = pg.locator(".pnl .pgrip.b").first
+            bar = lambda: g.evaluate("e => { const s = getComputedStyle(e, '::after'); return [s.width, s.backgroundColor]; }")
+            g.evaluate("e => e.blur()"); off = bar(); g.evaluate("e => e.focus({focusVisible: true})"); on = bar()
+            assert on[0] == "68px" and on[1] != off[1], (off, on)
+        step("the grip of a panel shows the focus on its bar", grip)
         step("Tavola periodica: ring of the cells inside the container", lambda: run("pt", "#refbody .pt-c", op("#np-pt")))
         step("Perdite: ring of the focusable cells inside the container", lambda: run("nl", "#sb-panel-losses button, #sb-panel-losses input, #sb-panel-losses a, #sb-panel-losses tr[tabindex]", lambda: (closedlg(), pg.evaluate("BARRA.setTab('losses')"))))   # the neutral losses live in the Adducts & losses page of the side panel (QQQRef.open('ls') goes there)
         def pthover():
