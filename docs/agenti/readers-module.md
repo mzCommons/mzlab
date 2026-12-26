@@ -1,6 +1,6 @@
 # Reader modules: one `.wasm` per vendor family
 
-One `.wasm` per family (`aperti`, `thermo`, `agilent`, `sciex`, `waters`, `shimadzu`, `bruker`, `misc`; all of them in `lettori-famiglie.js`), loaded only when a file of that family arrives: it opens the files the engine does not read and writes their mzML into OPFS; the engine then reads it like any mzML. The engine `.wasm` does not contain the module readers (`mzlab-wasm` uses `mzlab-core` without `thermo` or `estesi`; `tests/test_lettori_wasm.py`); it has only the external reader (`external.rs`) that reads a Thermo `.raw` or a Waters folder through its module, without mzML.
+One `.wasm` per family (`aperti`, `thermo`, `agilent`, `sciex`, `waters`, `shimadzu`, `bruker`, `misc`; all of them in `lettori-famiglie.js`), loaded only when a file of that family arrives: it opens the files the engine does not read and writes their mzML into OPFS for the engine. The engine `.wasm` does not contain the module readers (`mzlab-wasm` uses `mzlab-core` without `thermo` or `estesi`; `tests/test_lettori_wasm.py`); it has only the external reader (`external.rs`) that reads a Thermo `.raw` or a Waters folder through its module, without mzML.
 
 ## Crates
 - `crates/mzlab-core`, Cargo feature `thermo` (default; brings `opentfraw`, `raw`, `rawfilter`, `rawlettore`, `metodo_raw`; `method_fields.rs` holds the neutral types `Ident`/`Campo` that Agilent also uses) and `estesi` (empty): variants of the engine readers served only by the modules, behind `#[cfg(feature = "estesi")]`. `mzlab-wasm` does not turn it on (`cargo tree -e features -p mzlab-wasm`).
@@ -55,7 +55,7 @@ One `.wasm` per family (`aperti`, `thermo`, `agilent`, `sciex`, `waters`, `shima
   The module is loaded in advance (`prepara`, async) because the engine cannot wait for a download; load error: `err.file.moduleLoad` ("the reader of this format did not download", not "the engine did not load"), also from the modules worker (`lettori-worker.js`) and from `rust-nativo.js` for the `.wiff`.
 - The desktop (`mzlab-desktop`: `natives.rs`, `idxbuild_nat.rs`) uses `mzlab-lettori` with `tutte` and `mzlab_lettori::open`: no cap, no module to load.
 
-- **Misc** (features `jcamp`, `spc`, `markup`, `mea`, `mzdb`, `axima`, `brukerftms`): the small formats of makers without a module (`jcamp.md`, `small-formats.md`, `axima-run.md`, `bruker-ftms.md`); a new one goes here.
+- **Misc**: the small formats without a module of their own (`jcamp.md`, `small-formats.md`).
 - **Shimadzu** (`crates/mzlab-lettori/src/shimadzu/`, feature `shimadzu`): `.qgd` (scans, SIM, MRM) and `.lcd` (LCMS-2020 scans/SIM, triple quadrupole MRM as SRM chromatograms); and Q-TOF and IT-TOF scans (`shimadzu-qtof.md`, `shimadzu-ittof.md`); `riconosci` from the OLE storage names; `soloModulo` `.qgd` and `.lcd`. Format and limits: `docs/agenti/shimadzu.md`.
 
 ## Build and caps
@@ -64,7 +64,7 @@ Each family's cap after `wasm_opt -Oz` is the `tetto` of its `tools/moduli/letto
 `sciex` carries the text of the `.wiff` method document (`method`, `wiff_metodo`) and the conversion to mzML; no family has a second module.
 
 ## `valida` module: "Validate mzML" and "Save as mzPeak"
-- A separate `.wasm` (feature `valida` of `mzlab-lettori-wasm`, which brings `mzlab-core/valida`; the readers sit behind the `lettura` feature, which every family turns on, and are not in the `valida` module): two exports: `write_mzpeak(name, size, read, sink, tell)`, the archive of `mzlab-cli file mzpeak` (`readers-mzpeak.md`; page: `save-mzpeak.js`, `LETTORI_MOD.toMzpeak`), and `validate_mzml(name, size, read)`, the JSON text of `mzlab-cli file validate --json` for one file (`mzml_validate::json_un_file`). It sits outside `aperti` because the PSI-MS table (265 KB) would take it over the cap.
+- A separate `.wasm` (feature `valida` of `mzlab-lettori-wasm`, with `mzlab-core/valida`; without the readers, which are behind the feature `lettura` of every family), two exports: `write_mzpeak(name, size, read, sink, tell)`, the archive of `mzlab-cli file mzpeak` (`readers-mzpeak.md`; page: `save-mzpeak.js`, `LETTORI_MOD.toMzpeak`), and `validate_mzml(name, size, read)`, the JSON text of `mzlab-cli file validate --json` for one file (`mzml_validate::json_un_file`). Not in `aperti`: the PSI-MS table is 265 KB.
 - Page: "Validate mzML" entry in the menu of an `.mzML` file in Data (`lista-file-menu.js`), route `api/mzml_valida?name=` (`lr.js`) and a window with the table (severity, message, position) in `valida-mzml.js`; the module downloads only then (`LETTORI_MOD.valida`, op `valida` of `lettori-worker.js`, file read from OPFS). App: same route, rpc `lr_valida` (`rpc_lr.rs`) with the same core function. Tests: `tests/test_valida_wasm.py` (node = CLI, byte for byte), `crates/mzlab-desktop/tests/rpc.rs`, `tests_e2e/e2e_valida_mzml.py`.
 
 ## Page
