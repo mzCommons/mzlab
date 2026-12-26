@@ -1,6 +1,7 @@
 {
   "ION-IMAGE": {
     "branch": "claude/ion-image",
+    "checkout": "b488b986c05f4e56b76afbf3cd1b98c6",
     "created": 1798283645,
     "expires": 1798312445,
     "lease": 28800,
