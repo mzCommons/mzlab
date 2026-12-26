@@ -98,12 +98,12 @@ def test_an_open_format_under_the_name_of_a_vendor_takes_the_name_of_what_it_hol
     got = run_node("""
       const g = (n, t) => new File([t], n);
       openFormats([g('a.raw', '<?xml version="1.0"?>\\n<mzXML>'), g('b.lcd', '<indexedmzML>'), g('c.raw', 'CDF\\x01'), g('d', '<mzML>'), g('e.nc', 'CDF\\x02'),
-        g('f.mzXML', '<mzXML>'), g('g.raw', 'Finnigan'), g('h.cdf', '<mzXML>'), g('i.mzML', '<mzXML>'), g('j.k.d', 'CDF\\x02'),
-        g('l.raw', 'PK\\x03\\x04'), g('m.D', 'PK\\x03\\x04'), g('n.wiff', 'PK\\x03\\x04'), g('o.dx', 'PK\\x03\\x04'), g('p.mzpeak', 'PK\\x03\\x04')]).then(out =>
+        g('f.mzXML', '<mzXML>'), g('g.raw', 'Finnigan'), g('h.cdf', '<mzXML>'), g('i.mzML', '<mzXML>'), g('j.k.d', 'CDF\\x02'), g('l.RAW', 'PENX\\0'), g('m.txt', 'PENX\\0'),
+        g('n.raw', 'PK\\x03\\x04'), g('o.D', 'PK\\x03\\x04'), g('p.wiff', 'PK\\x03\\x04'), g('q.dx', 'PK\\x03\\x04'), g('r.mzpeak', 'PK\\x03\\x04')]).then(out =>
         console.log(JSON.stringify(out.map(x => [x.name, x.mzlabFrom || '']))));""")
     assert got == [["a.mzXML", "a.raw"], ["b.mzML", "b.lcd"], ["c.CDF", "c.raw"], ["d.mzML", "d"], ["e.nc", ""],
-                   ["f.mzXML", ""], ["g.raw", ""], ["h.mzXML", "h.cdf"], ["i.mzML", ""], ["j.k.CDF", "j.k.d"],
-                   ["l.zip", "l.raw"], ["m.zip", "m.D"], ["n.zip", "n.wiff"], ["o.dx", ""], ["p.mzpeak", ""]]   # an archive goes on as a .zip, unless its format is one
+                   ["f.mzXML", ""], ["g.raw", ""], ["h.mzXML", "h.cdf"], ["i.mzML", ""], ["j.k.CDF", "j.k.d"], ["l.penx", ""], ["m.txt", ""],
+                   ["n.zip", "n.raw"], ["o.zip", "o.D"], ["p.zip", "p.wiff"], ["q.dx", ""], ["r.mzpeak", ""]]   # an archive goes on as a .zip, unless its format is one
 
 
 def test_the_data_file_of_a_bruker_run_alone_is_the_run_with_its_name():

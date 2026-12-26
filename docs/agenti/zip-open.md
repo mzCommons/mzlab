@@ -7,6 +7,7 @@ A `.zip` opens like the files inside it, on the site, in the app and on the comm
 - Name shown (`display_name`): a file of a `.d`/`.raw`/flex sample folder keeps its path from that folder (`S1.d/AcqData/MSScan.bin`, like a picked folder); any other file is its own name. Two kept files with one name (case ignored) are `err.zip.duplicate`.
 - An archive of the content of a vendor folder (`AcqData/…` or `_FUNCnnn.DAT` at the root), or of a folder without its suffix, gets the `.d` or `.raw` folder back before the plan (`zipread/bare.rs`): at the root it takes the name of the archive. So `unzip` takes that name.
 - A `.zip` under the name of a run (`S1.raw`, `S1.d`, `S1.wiff`, told by its first bytes: `zipread::named_as_run`) opens the same way on the site (`openFormats`, `upload-helpers.js`) and in the app (`opening::is_zip`). The commands that read a file answer `err.file.renamed` with `file unzip` as the next step; `file unzip` takes it as it is.
+- The export of a UNICORN run has no known file in it: the archive itself is the run, written whole as `NAME.Result` (`zipread/result.rs`, `traces.md`).
 - No known file: `err.zip.noKnown` ("This .zip holds no mass-spectrometry file we know: a.txt, b.csv, c.pdf").
 
 ## Checks (all before or while writing; a file is kept only when whole)

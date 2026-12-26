@@ -11,10 +11,12 @@ use mzlab_core::error::Result;
 pub(super) struct Calibration {
     pub(super) coef: Vec<f64>,
     pub(super) root: bool,
+    /// The `Cal Modification` of the function: a second polynomial, of the calibrated m/z, that MassLynx writes when the calibration is changed after the run.
+    pub(super) later: Option<Box<Calibration>>,
 }
 
 impl Calibration {
-    /// The `c0,c1,...,ck,T1` of a `Cal Function` line; `None` when the text is not that.
+    /// The `c0,c1,...,ck,T1` of a `Cal Function` or `Cal Modification` line; `None` when the text is not that.
     pub(super) fn from_text(v: &str) -> Option<Calibration> {
         let mut parts: Vec<&str> = v.split(',').map(str::trim).collect();
         let kind = parts.pop()?;
@@ -25,6 +27,7 @@ impl Calibration {
         Some(Calibration {
             coef: coef?,
             root: kind == "T1",
+            later: None,
         })
     }
 
@@ -41,6 +44,8 @@ impl Calibration {
     pub(super) fn label(&self, stored: bool) -> &'static str {
         if stored {
             "as stored by the acquisition (bit 0x40 of the index mark, as in 0x4C: already calibrated)"
+        } else if self.gives() && self.later.as_ref().is_some_and(|l| l.gives()) {
+            "polynomial of _HEADER.TXT, then its Cal Modification line, applied by mzLab"
         } else if self.gives() {
             "polynomial of _HEADER.TXT applied by mzLab"
         } else {
@@ -59,11 +64,8 @@ impl Calibration {
         }
         let t = if self.root { mz.sqrt() } else { mz };
         let v = self.coef.iter().rev().fold(0.0, |acc, &c| acc * t + c);
-        if self.root {
-            v * v
-        } else {
-            v
-        }
+        let v = if self.root { v * v } else { v };
+        self.later.as_ref().map_or(v, |l| l.apply(v))
     }
 }
 

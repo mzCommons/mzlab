@@ -2,7 +2,7 @@
 TP_Mine/js/36_feature_qc.js makes) gives the same bytes as the native example `slots` (the app function) and as `mzlab-cli table slots`, on the synthetic series of
 tools/feat_mirato.py aligned by the native example `native`. An id the table does not have is exit 5. Skipped on a machine without cargo, wasm-bindgen, node or numpy; in CI
 (GITHUB_ACTIONS) those are required and a missing one fails. Run by the `rest` shards of test.yml."""
-import json
+import base64, json
 import subprocess
 from pathlib import Path
 
@@ -140,6 +140,15 @@ def test_the_user_tags_of_the_rows_are_the_same_bytes_in_the_wasm_the_app_functi
     assert bad.returncode == 5 and json.loads(bad.stdout)["error_key"] == "error.rowNotFound"
 
 
+def answers_of_one_top(tops):
+    out = []
+    for a in tops:
+        v = json.loads(a["answer"])
+        v["rows"] = [r[:4] + [[]] for r in v["rows"]]
+        out.append({"file": a["file"], "answer": json.dumps(v)})
+    return out
+
+
 def test_the_mobility_of_the_rows_is_the_same_bytes_in_the_wasm_and_the_app_function(built):
     """IMS-CCS-FEATURE: `table_mobility` of the .wasm and the native example (the app's `feat/table` `mobility`, the function of `mzlab-cli table mobility`) ask the same ions of the
     files and make the same `row-mobility/1` of the answers; the bridge of `api/mobility` itself is in `parity_mobility.rs`."""
@@ -158,6 +167,15 @@ def test_the_mobility_of_the_rows_is_the_same_bytes_in_the_wasm_and_the_app_func
     answers = [{"file": f["file"], "answer": json.dumps({"schema": "mobility-rows/1", "unit": "k0", "ppm": 20, "gas": 28.0134, "temp": 305, "rows": [[i[0], 1.0625, None, 210.123] for i in f["ions"]]})} for f in files]
     doc = both({"op": "join", "z": 1, "answers": answers})
     assert doc["schema"] == "row-mobility/1" and not doc["missing"] and len(doc["rows"]) == sum(len(f["ions"]) for f in files)
+    # IMS-FEATURE-SPLIT: the first row has two tops, a third and two thirds of the area in every file
+    first = files[0]["ions"][0][0]
+    tops = [{"file": f["file"], "answer": json.dumps({"schema": "mobility-rows/1", "unit": "k0", "ppm": 20, "gas": 28.0134, "temp": 305, "rows": [[i[0], 1.0625, None, 210.123, [1.1] if i[0] == first else []] for i in f["ions"]]})} for f in files]
+    asked = both({"op": "parts", "z": 1, "answers": tops})["files"]
+    share = {0: 3.0, 1: 1.0, 2: 2.0}
+    parts = [{"file": f["file"], "answer": json.dumps({"schema": "mobility-rows/1", "unit": "k0", "ppm": 20, "gas": 28.0134, "temp": 305, "rows": [[i[0], 1.0 + i[0] % 32 / 10, 0.02, None, share[i[0] % 32], share[i[0] % 32], 1.0] for i in f["ions"]]})} for f in asked]
+    made = both({"op": "split", "z": 1, "answers": tops, "parts": parts})
+    assert list(made["mobility"]["split"]) == [str(first)] and len(made["mobility"]["split"][str(first)]) == 2 and base64.b64decode(made["table"])[:8] == b"MZFEAT01"
+    assert both({"op": "split", "z": 1, "answers": answers_of_one_top(tops), "parts": []})["table"] is None
 
 
 def test_the_uv_slot_query_of_the_table_is_the_same_in_the_wasm_and_the_app_function(built):
