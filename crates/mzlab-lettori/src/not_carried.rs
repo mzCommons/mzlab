@@ -68,6 +68,72 @@ pub const MBI: &[(&str, &str)] = &[
     ),
 ];
 
+/// Labelled text files (docs/agenti/jcamp.md).
+pub const JCAMP: &[(&str, &str)] = &[
+    ("blocks that are not mass spectra", OUT_OF_MODEL),
+    (
+        "labels that only describe how the points are written",
+        OUT_OF_MODEL,
+    ),
+    ("owner and origin", IDENTITY),
+];
+
+/// `.spc` files (docs/agenti/small-formats.md).
+pub const SPC: &[(&str, &str)] = &[
+    ("log of what the program did to the file", IDENTITY),
+    ("noise and peak point of each sub-file", OUT_OF_MODEL),
+];
+
+/// `.mea` files (docs/agenti/small-formats.md).
+pub const GAS_MEA: &[(&str, &str)] = &[(
+    "map of the signal over drift time and retention time",
+    OUT_OF_MODEL,
+)];
+
+/// `ser` and `fid` of the FT-ICR instruments (docs/agenti/bruker-ftms.md).
+pub const BRUKER_FTMS: &[(&str, &str)] = &[
+    (
+        "the signal itself: the spectrum computed from it is given",
+        OUT_OF_MODEL,
+    ),
+    (
+        "the ion chosen for each spectrum by a run that chooses them by itself (Auto MS/MS)",
+        OUT_OF_MODEL,
+    ),
+    (".mcf and result files next to the data", OUT_OF_MODEL),
+];
+
+/// `.run` files of the Axima instruments (docs/agenti/axima-run.md).
+pub const AXIMA_RUN: &[(&str, &str)] = &[
+    ("peaks and labels of the maker's program", OUT_OF_MODEL),
+    ("voltages and laser settings", NOT_DECODED),
+    ("points of the calibration", OUT_OF_MODEL),
+];
+
+/// `.mzDB` files (docs/agenti/small-formats.md).
+pub const MZDB: &[(&str, &str)] = &[
+    ("chromatograms of the file", NOT_DECODED),
+    ("half widths of the fitted peaks", OUT_OF_MODEL),
+    ("list of the programs that wrote the file", OUT_OF_MODEL),
+];
+
+/// `.gaml` files (docs/agenti/small-formats.md).
+pub const GAML: &[(&str, &str)] = &[
+    (
+        "table of the peaks found by the maker's program",
+        OUT_OF_MODEL,
+    ),
+    ("log of the state of the instrument", OUT_OF_MODEL),
+    ("traces and spectra of other techniques", OUT_OF_MODEL),
+];
+
+/// `.animl` files (docs/agenti/small-formats.md).
+pub const ANIML: &[(&str, &str)] = &[
+    ("tables of the method", OUT_OF_MODEL),
+    ("audit trail and signatures", IDENTITY),
+    ("results of other techniques", OUT_OF_MODEL),
+];
+
 /// `.xms` files (docs/agenti/varian-xms.md).
 pub const VARIAN_XMS: &[(&str, &str)] = &[
     (

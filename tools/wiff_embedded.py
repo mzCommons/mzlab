@@ -6,6 +6,7 @@ pair.wiff + pair.wiff.scan  three samples, the second with no scan
 inside.wiff                 the same blocks in a stream `Scan` of each sample, no table of the sections
 long.wiff                   as inside.wiff, with 256 bytes of header on every stream of the samples and of the methods
 tof.wiff                    a TOF sample with long headers: tokens from the first byte, one calibration for the run, no tick stated
+tof_wide.wiff               the same with bins two ticks wide and the tick stated
 """
 import copy
 import struct
@@ -17,6 +18,7 @@ import cfb_write  # noqa: E402
 import wiff_riferimento as wr  # noqa: E402
 
 TOF = [bytes([0xFC, 200, 5, 0x82, 9]), bytes([0xFD, 0x10, 0x27, 0x7C, 200, 1]), b""]  # the tokens of three scans; the last one has no ion
+WIDE = [bytes([0xFC, 199, 5, 0x81, 9]), bytes([0xFD, 0x0F, 0x27, 0x7C, 200, 0x81, 1]), b""]  # the same with a point at every second tick at most
 
 
 def table_of_samples(version, head):
@@ -39,14 +41,14 @@ def inside(w):
     return s
 
 
-def tof():
-    blocks = [b.ljust(-(-len(b) // 4) * 4, b"\0") for b in TOF]
+def tof(tokens=TOF, step=1):
+    blocks = [b.ljust(-(-len(b) // 4) * 4, b"\0") for b in tokens]
     idx, off = bytearray(32), 0
     for k, b in enumerate(blocks):
         idx += wr.idx_row(off, len(b), 1000.0 * (k + 1), 10.0, 2)
         off += len(b)
     ex = bytearray(60)
-    struct.pack_into("<I", ex, 56, 1)
+    struct.pack_into("<I", ex, 56, step)
     return {
         "SampleSubtree/SampleTable": table_of_samples(1, 256),
         "SampleSubtree/Sample1/Idx": bytes(idx),
@@ -68,6 +70,8 @@ def main():
     cfb_write.write(ins, out / "inside.wiff")
     cfb_write.write(long_heads({**ins, "SampleSubtree/SampleTable": table_of_samples(0, 256)}), out / "long.wiff")
     cfb_write.write(long_heads(tof()), out / "tof.wiff")
+    tick = {"SampleSubtree/Sample1/TDCInfo": bytes(32) + struct.pack("<dd", 0.625, 0.0)}
+    cfb_write.write(long_heads({**tof(WIDE, 2), **tick}), out / "tof_wide.wiff")
 
 
 if __name__ == "__main__":
