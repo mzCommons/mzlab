@@ -34,7 +34,7 @@ TPTAB = {"schema": "tptab/1", "parent": 1, "times": TIMES, "controls": {"t0": 1,
     {"row": 4, "id": 5, "mz": 321.3, "rt": 7.0, "status": 0, "kinship": 4, "via": 2, "notes": 0, "n_det": 5, "max_area": 7e5, "max_height": 8e4, "tmax": 15, "in_t0": False, "in_blank": False, "series": [0, 3e5, 7e5, 5e5, 2e5]}]}
 BUILD = """([tp, times]) => {
   const rows = [["id", "mz", "rt"], [1], [2], [3], [4]];                      // the view keeps the ids 1-4: the row 5 is out
-  const session = { rows: async () => rows, tpTable: async () => tp, report: async () => ({}),
+  const session = { rows: async spec => (/"ms2"/.test(spec) ? [["id", "mz", "rt"], [3]] : rows), tpTable: async () => tp, report: async () => ({}),   // only the row 3 has an MS2
     interp: async id => ({ change: { neutral_formula: "C10H12N2O" + id, ion_formula: "C10H13N2O" + id } }) };
   return window.TPREPORT.collect({ session, spec: () => "", names: ["a", "b", "c", "d", "e"], tpInfo: id => ({ level: id === 2 ? "3" : null, pred: id === 2 ? 2 : null }) }).then(d => {
     const r = { crate: "9.9.9", table_sha256: "a".repeat(64), samples_sha256: "b".repeat(64), rows: 5, file: 5, cells: { detected: 1, targeted: 0, filled: 0, absent: 0 }, view: null,
@@ -67,6 +67,10 @@ try:
             assert re.search(r"<td>289\.1183</td>", html) and "<td>Prev. 2</td>" in html and "<td>L3</td>" in html, html[html.find("Products"):][:600]
             assert ">Ion formula</th>" in html and ">Prev. N</th>" in html
         step("the section Transformation products has the products and the formed-not-explained list", section)
+        def ms2_share():
+            assert "<p>1 of 2 products have an MS2 spectrum linked.</p>" in html, html[html.find("Transformation products"):][:500]     # the products 2 and 3 are in the view, only 3 has an MS2
+        step("the section says how many products have an MS2", ms2_share)
+
 
         def paper_fit():
             q = b.new_page(viewport={"width": 718, "height": 1000})      # the text width of an A4 sheet
