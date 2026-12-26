@@ -13,18 +13,6 @@
     ],
     "seen": 1798282718
   },
-  "E2E-QUIET-WORKER": {
-    "branch": "claude/quiet-worker",
-    "checkout": "e653259a45d74f629ec7e80d8055937a",
-    "created": 1798281513,
-    "expires": 1798285113,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_insilico.py"
-    ],
-    "seen": 1798281513
-  },
   "JEOL-JPF": {
     "branch": "claude/jeol-jpf",
     "checkout": "9acc01409e614d1d8065f29308741d6b",
