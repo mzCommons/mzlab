@@ -23,7 +23,7 @@ usage: mzlab-cli file list DIR [--json] [--out PATH]
 
 The answer is {\"schema\":\"folder/1\", \"root\", \"max_depth\", \"cap\", \"truncated\", \"items\": [{path, name, dir, kind, bundle, members, size, mtime}]},
 items in the order of their paths. kind: data (run files from the reader registry and the folders below), method (.dam .exp .lcm), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
-scan (a .wiff.scan, an .ibd or the .raw of an Axima, listed beside its .wiff, .imzML or .run). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
+scan (a .wiff.scan, an .ibd, the .MSScan.bin of a .dx or the .raw of an Axima, listed beside its .wiff, .imzML, .dx or .run). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
 loader says what is missing), \"waters-raw\" for a *.raw folder that holds a _FUNCnnn.DAT, \"bruker-flex\" for a MALDI sample (a folder of spots such as 0_B1); members = files inside a bundle (null for a file); size = bytes of
 the file or of all the members; mtime in ms since 1970 (latest member). Hidden names are skipped; depth 3, at most 3000 items (truncated tells).
 A bundle is one row and is not entered. Exit codes: 0 done; 2 usage; 4 DIR missing or not a folder.";
@@ -86,7 +86,7 @@ fn run_extensions() -> &'static [&'static str] {
 pub fn kind_of(name: &str) -> Option<&'static str> {
     let n = name.to_lowercase();
     let ends = |s: &[&str]| s.iter().any(|e| n.ends_with(e));
-    if ends(&[".wiff.scan", ".ibd"]) {
+    if ends(&[".wiff.scan", ".ibd"]) || mzlab_lettori::pair::is_dx_part(name) {
         Some("scan")
     } else if ends(run_extensions()) {
         Some("data")
@@ -147,12 +147,22 @@ fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
     mzlab_lettori::folder::has_spots(dir).then_some("bruker-flex")
 }
 
-/// A `.ms` file that is not of ChemStation (its first bytes are 01 32), such as the text SIRIUS reads.
-fn foreign_ms(name: &str, path: &Path) -> bool {
+/// A `.ms` file that is not of ChemStation (its first bytes are 01 32), such as the text SIRIUS reads, or a `.dx` that is neither of OpenLab (a zip) nor a JCAMP-DX text; the
+/// same for the endings of Clarity, EZChrom and UNICORN that other programs use. A `.dat` is not told here: the runs of one maker have no sign of their own.
+fn foreign(name: &str, path: &Path) -> bool {
     use std::io::Read;
+    let low = name.to_lowercase();
+    let signs: &[[u8; 2]] = match low.rsplit('.').next() {
+        Some("ms") => &[[0x01, 0x32]],
+        Some("dx") => &[*b"PK", *b"##"],
+        Some("prm") => &[[0x5a, 0xa5]],
+        Some("asc") => &[*b"Ve"],
+        Some("res" | "result") => &[[0x11, 0x47], *b"PK"],
+        _ => return false,
+    };
     let mut head = [0u8; 2];
     let read = |b: &mut [u8]| fs::File::open(path).and_then(|mut f| f.read_exact(b));
-    name.to_lowercase().ends_with(".ms") && (read(&mut head).is_err() || head != [0x01, 0x32])
+    read(&mut head).is_err() || !signs.contains(&head)
 }
 
 /// Number of files, bytes and latest date of everything inside a bundle (hidden names skipped, as the loader does).
@@ -209,7 +219,7 @@ fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
             } else if depth < MAX_DEPTH {
                 walk(root, &format!("{rel}{name}/"), depth + 1, out);
             }
-        } else if let Some(mut kind) = kind_of(&name).filter(|_| !foreign_ms(&name, &e.path())) {
+        } else if let Some(mut kind) = kind_of(&name).filter(|_| !foreign(&name, &e.path())) {
             if mzlab_lettori::pair::is_part_in_dir(&e.path()) {
                 kind = "scan";
             }

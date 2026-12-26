@@ -25,7 +25,7 @@ pub const BRUKER_BAF: &[(&str, &str)] = &[
         OUT_OF_MODEL,
     ),
     (
-        ".u2 traces, analysis.baf_xtr, .mcf and result files next to the data",
+        "analysis.baf_xtr, .mcf and result files next to the data",
         OUT_OF_MODEL,
     ),
 ];
@@ -202,7 +202,6 @@ pub const SHIMADZU_ITTOF: &[(&str, &str)] = &[
         "charge of the precursor, collision energy and isolation width, method, tuning, temperature and error logs",
         NOT_DECODED,
     ),
-    ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
     ("operator, computer, paths and file names", IDENTITY),
 ];
 
@@ -213,6 +212,5 @@ pub const SHIMADZU_QTOF: &[(&str, &str)] = &[
         "collision energy and isolation width of the dependent scans, method, Acquisition Status, temperature and vacuum logs",
         NOT_DECODED,
     ),
-    ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
     ("operator, computer, paths and file names", IDENTITY),
 ];

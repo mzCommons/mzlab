@@ -10,17 +10,21 @@
 const LETTORI_FAM = {
   // every open format: they share the mzML reader and writer, so they are one module; with them the MOBILion runs, on the HDF5 reader of mzMLb and mz5 (mobilion-mbi.md)
   aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc"] },
-  thermo: { ext: [".raw", ".meth"], membri: [], errori: [], soloModulo: [".meth"] },
+  // with the runs of EZChrom Elite: every reader of a `.dat` is in this module, which tells them by the content (traces.md)
+  thermo: { ext: [".raw", ".meth", ".dat", ".asc"], membri: [], errori: [], soloModulo: [".meth", ".dat", ".asc"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension
   // every Bruker run in one module: timsTOF, the older Q-TOF and FT-ICR (docs/agenti/bruker-baf.md), the ion traps (bruker-yep.md) and a sample of the flex series, a folder with any name told by the parameters beside each `fid`, or a `.d` with its containers (bruker-flex.md);
   // with them the ion-mobility runs of the PNNL instruments, one file read with the same SQLite reader (uimf.md), and the spectra of the SCIEX TOF/TOFs, which the SCIEX module could only read with 49 kB more (sciex-t2d.md); the triple quadrupoles, some sold by Varian before, one `.xms` file (varian-xms.md)
-  bruker: { ext: [".uimf", ".t2d", ".xms"], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep", "/acqu", "storage.mcf_idx"], errori: [], soloModulo: [".uimf", ".t2d", ".xms"] },
-  // the small formats rarely met, together: the spectra written as labelled text, JCAMP-DX and the `.jpf` of JEOL (jcamp.md), and others (small-formats.md); before agilent: the signal of an FT-ICR (bruker-ftms.md) is in a `.d` folder
-  misc: { ext: [".jpf", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run"], membri: ["/apexacquisition.method"], errori: [], soloModulo: [".jpf", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run"] },
-  agilent: { ext: [".d", ".ms"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [".ms"] },
+  bruker: { ext: [".uimf", ".t2d", ".xms", ".unt", ".u2"], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep", "/acqu", "storage.mcf_idx"], errori: [], soloModulo: [".uimf", ".t2d", ".xms", ".unt", ".u2"] },
+  // the small formats rarely met, together: the spectra written as labelled text, JCAMP-DX and the `.jpf` of JEOL (jcamp.md), and others (small-formats.md); before agilent: the signal of an FT-ICR
+  // (bruker-ftms.md) is in a `.d` folder. `ext` leaves out the `.dx`, which `agilent` reads whether it is of OpenLab or JCAMP-DX: the first family with the extension takes a file
+  misc: { ext: [".jpf", ".jdx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run"], membri: ["/apexacquisition.method"], errori: [], soloModulo: [".jpf", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run"] },
+  // the runs of an LC without mass spectra that Empower, Chromeleon, Clarity and UNICORN save (traces.md)
+  traces: { ext: [".arw", ".cmbx", ".prm", ".res", ".result"], membri: [], errori: [], soloModulo: [".arw", ".cmbx", ".prm", ".res", ".result"] },
+  agilent: { ext: [".d", ".ms", ".ch", ".uv", ".dx"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [".ms", ".ch", ".uv", ".dx"] },
   sciex: { ext: [".wiff", ".wiff.scan"], membri: [], errori: ["err.file.wiff", "err.file.wiffScanType"], soloModulo: [], sonda: true },
   waters: { ext: [".raw"], membri: ["/_func0"], errori: [], soloModulo: [] },
-  shimadzu: { ext: [".qgd", ".lcd"], membri: [], errori: ["err.file.shimadzu"], soloModulo: [".qgd", ".lcd"] },
+  shimadzu: { ext: [".qgd", ".lcd", ".gcd"], membri: [], errori: ["err.file.shimadzu"], soloModulo: [".qgd", ".lcd", ".gcd"] },
 };
 /** @type {any} */ (window).LETTORI_FAM = LETTORI_FAM;
 export default LETTORI_FAM;

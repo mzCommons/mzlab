@@ -1,14 +1,16 @@
-//! The optical (DAD / PDA) answers of the `agilent`, `sciex`, `shimadzu`, `waters` and `thermo` modules: the UV map, the spectrum in a window of time, the trace in a band of wavelengths, the proposed band, and the whole matrix
+//! The optical (DAD / PDA) answers of the `agilent`, `sciex`, `shimadzu`, `waters`, `thermo`, `bruker`, `misc` and `traces` modules: the UV map, the spectrum in a window of time, the trace in a band of wavelengths, the proposed band, and the whole matrix
 //! as bytes (`transport::encode_dad`). The engine's `ExternalReader` asks them; the module holds the matrix, the engine reads neither format. `null`: the sample has none.
 use super::session::Sessions;
 #[cfg(any(
     not(target_family = "wasm"),
     feature = "agilent",
     feature = "misc",
+    feature = "traces",
     feature = "sciex",
     feature = "shimadzu",
     feature = "waters",
-    feature = "thermo"
+    feature = "thermo",
+    feature = "bruker"
 ))]
 use mzlab_core::transport::encode_dad;
 use mzlab_core::Result;
@@ -36,24 +38,28 @@ impl Sessions {
         not(target_family = "wasm"),
         feature = "agilent",
         feature = "misc",
+        feature = "traces",
         feature = "sciex",
         feature = "shimadzu",
         feature = "waters",
-        feature = "thermo"
+        feature = "thermo",
+        feature = "bruker"
     ))]
     pub fn dad_data(&mut self, h: u32, c: usize) -> Result<Option<Vec<u8>>> {
         Ok(self.reader(h)?.dad_data(c)?.as_ref().map(encode_dad))
     }
 }
 
-/// The exports of the page: only the `agilent`, `sciex`, `shimadzu`, `waters` and `thermo` modules have a detector, the others keep them out.
+/// The exports of the page: only the `agilent`, `sciex`, `shimadzu`, `waters`, `thermo`, `bruker`, `misc` and `traces` modules have a detector, the others keep them out.
 #[cfg(any(
     feature = "agilent",
     feature = "misc",
+    feature = "traces",
     feature = "sciex",
     feature = "shimadzu",
     feature = "waters",
-    feature = "thermo"
+    feature = "thermo",
+    feature = "bruker"
 ))]
 mod exports {
     use wasm_bindgen::prelude::*;
@@ -85,9 +91,11 @@ mod exports {
 #[cfg(any(
     feature = "agilent",
     feature = "misc",
+    feature = "traces",
     feature = "sciex",
     feature = "shimadzu",
     feature = "waters",
-    feature = "thermo"
+    feature = "thermo",
+    feature = "bruker"
 ))]
 pub use exports::{dad_data, dad_map, dad_propose, dad_spectrum, dad_wavelength};

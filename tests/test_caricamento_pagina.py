@@ -46,7 +46,7 @@ def test_visible_matches_the_old_rule_and_is_fast(tmp_path):
       const old=(items,pair)=>items.filter(x=>x.kind!=="scan"||!items.some(w=>/\\.wiff$/i.test(w.name)&&pair(items,w)===x));
       const mk=n=>{const it=[];for(let i=0;i<n;i++){const d='d'+(i%7)+'/',nm='S'+i+'.wiff';it.push({path:d+nm,name:nm,dir:d,kind:'data'});if(i%3)it.push({path:d+nm+'.scan',name:nm+'.scan',dir:d,kind:'scan'});}
         it.push({path:'x/lone.wiff.scan',name:'lone.wiff.scan',dir:'x/',kind:'scan'},{path:'x/A.WIFF',name:'A.WIFF',dir:'x/',kind:'data'},{path:'x/a.wiff.SCAN',name:'a.wiff.SCAN',dir:'x/',kind:'scan'});return it};
-      const small=mk(60),same=JSON.stringify(c.visible(small).map(x=>x.path))===JSON.stringify(old(small,c.pairScan).map(x=>x.path));
+      const small=mk(60),same=JSON.stringify(c.visible(small).map(x=>x.path))===JSON.stringify(old(small,(i,w)=>c.pairScans(i,w)[0]).map(x=>x.path));
       const big=mk(1000),t=Date.now(),v=c.visible(big);return [same,v.length,Date.now()-t]})()""", tmp_path)
     assert r[0] is True
     assert r[1] > 1000
