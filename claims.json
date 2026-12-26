@@ -1,19 +1,4 @@
 {
-  "LIBRARY-LIST-ONCE": {
-    "branch": "claude/library-list-saved",
-    "checkout": "0b43d33d015945a1b7547fee2c5cbb5c",
-    "created": 1798302070,
-    "expires": 1798312870,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/reference-library.md",
-      "tests/test_library.py",
-      "tools/library.py",
-      "tools/library_pack.py"
-    ],
-    "seen": 1798302070
-  },
   "RELEASE-1.3.0": {
     "branch": "claude/release-1.3.0-main",
     "checkout": "e653259a45d74f629ec7e80d8055937a",
