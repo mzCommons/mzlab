@@ -24,6 +24,7 @@ SetCompressorDictSize 64
   !insertmacro ${DO} "itmx" "itmx"
   !insertmacro ${DO} "itax" "itax"
   !insertmacro ${DO} "epos" "epos"
+  !insertmacro ${DO} "rhit" "rhit"
   !insertmacro ${DO} "mcd" "mcd"
   !insertmacro ${DO} "sac" "sac"
   !insertmacro ${DO} "raw" "raw"
