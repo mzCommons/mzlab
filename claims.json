@@ -28,6 +28,7 @@
   },
   "MS2-ASSIST": {
     "branch": "claude/project-thread-ruj8pc",
+    "checkout": "24e369e1012c40b790f35072449f5fae",
     "created": 1798298651,
     "expires": 1798313051,
     "lease": 14400,
