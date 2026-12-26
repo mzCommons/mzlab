@@ -1,4 +1,17 @@
 {
+  "CONV-COUNT-RESOLUTION": {
+    "branch": "claude/conversion-count-resolution",
+    "created": 1798282718,
+    "expires": 1798297118,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/conv.rs",
+      "crates/mzlab-core/tests/raw_equivalence.rs",
+      "crates/mzlab-lettori/tests/thermo_peak_charge.rs"
+    ],
+    "seen": 1798282718
+  },
   "E2E-QUIET-WORKER": {
     "branch": "claude/quiet-worker",
     "checkout": "e653259a45d74f629ec7e80d8055937a",
