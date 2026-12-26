@@ -1,4 +1,21 @@
 {
+  "APP-TAURI-213": {
+    "branch": "claude/tauri-213",
+    "created": 1798324714,
+    "expires": 1798353514,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      ".github/workflows/pages.yml",
+      "Cargo.lock",
+      "crates/mzlab-desktop/Cargo.toml",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "docs/licenses/THIRD-PARTY-NOTICES.txt",
+      "tools/ci_tools.json"
+    ],
+    "seen": 1798324714
+  },
   "FOLDER-LIST-SIMPLE": {
     "branch": "claude/project-thread-w8wmfo",
     "checkout": "aa2fe0aecb20450fbb26a112e792262e",
