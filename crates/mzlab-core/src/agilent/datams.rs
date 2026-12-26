@@ -442,6 +442,8 @@ impl AgilentD {
             uv: None,
             detectors_lost: 0,
             traces_damaged: 0,
+            unit: super::COUNTS,
+            icp_quads: 0,
             rules: Vec::new(),
             profiles: Vec::new(),
         })

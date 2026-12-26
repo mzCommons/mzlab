@@ -472,7 +472,7 @@ impl AgilentD {
         listed.retain(|(n, b)| {
             !(n.ends_with(".xml") && !super::shallow(b) || found.files.iter().any(|f| f == n))
         });
-        self.traces = found.traces;
+        self.traces.extend(found.traces);
         self.notes.extend(found.notes);
         self.traces_damaged = found.damaged;
         self.metadata.extend(meta::collect(&listed));

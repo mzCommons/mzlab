@@ -202,6 +202,31 @@ def _packed(path: Path, start: int, at: int, of: str, fields: dict, rows: list) 
     path.with_suffix(".xsd").write_text(f'<xs:schema><xs:complexType name="{of}"><xs:sequence>{els}</xs:sequence></xs:complexType></xs:schema>', encoding="utf-8")
 
 
+def write_icp(root: Path, name: str = "icp.d", sweeps: int = 12, pairs: bool = False) -> Path:
+    """An ICP-MS run of invented counts: `sweeps` sweeps over three elements, 0.1 s on each; `pairs`: of a triple quadrupole, whose masses are in `MSTS_XAddition.xml`.
+    Layout: docs/agenti/agilent-icp.md."""
+    d = root / name
+    (d / "AcqData").mkdir(parents=True, exist_ok=True)
+    masses, q3 = [(44, "Ca"), (75, "As"), (202, "Hg")], [60, 91, 202]
+    scan, prof = bytearray(208), bytearray(68)
+    scan[88:92] = struct.pack("<i", 208)
+    for k in range(sweeps):
+        ys = [round(1000 * (m + 1) * math.exp(-(((k - sweeps / 2) / 2) ** 2))) / 1.0 for m in range(3)]
+        t, off, top = 0.01 * (k + 1), len(prof), max(range(3), key=ys.__getitem__)
+        prof += struct.pack("<3f", *((1, 2, 3) if pairs else (m for m, _ in masses))) + struct.pack("<9d", *ys, *ys, 5e3, 5e3, 5e3)
+        scan += struct.pack("<3idii3d3idiqii4dqi", k + 1, 1, 1, t, 2 if pairs else 1, 1, sum(ys), masses[top][0], ys[top], 2, 1024, 0, 0.05, 1, off, 84, 3, 44, 202, min(ys), max(ys), 72 + 36 * k, 36)
+    (d / "AcqData/MSScan.bin").write_bytes(bytes(scan))
+    (d / "AcqData/MSProfile.bin").write_bytes(bytes(prof))
+    (d / "AcqData/MSTS.xml").write_text(f'<TimeSegments><TimeSegment TimeSegmentID="1"><StartTime>0</StartTime><EndTime>1</EndTime><NumOfScans>{sweeps}</NumOfScans></TimeSegment></TimeSegments>', encoding="utf-8")
+    ions = "".join(f"<Masses><Mass>{k + 1 if pairs else m}</Mass><Name>{e}</Name><AccumulationTime>0.1</AccumulationTime></Masses>" for k, (m, e) in enumerate(masses))
+    (d / "AcqData/MSTS_XSpecific.xml").write_text(f'<IonRecords><IonRecord TimeSegmentID="1">{ions}</IonRecord></IonRecords>', encoding="utf-8")
+    (d / "AcqData/Devices.xml").write_text(f'<Devices><Device DeviceID="1"><Name>{"ICPQQQ" if pairs else "ICPMS"}</Name><ModelNumber>G0000A</ModelNumber><SerialNumber>SYNTH0003</SerialNumber></Device></Devices>', encoding="utf-8")
+    if pairs:
+        two = "".join(f"<MSTS_XAddition_IndexedMasses><Index>{k + 1}</Index><PrecursorIonMZ>{m}</PrecursorIonMZ><ProductIonMZ>{q3[k]}</ProductIonMZ></MSTS_XAddition_IndexedMasses>" for k, (m, _) in enumerate(masses))
+        (d / "MSTS_XAddition.xml").write_text(f'<ArrayOfMSTS_XAddition><MSTS_XAddition TimeSegmentID="1"><ScanType>MS_MS</ScanType><IndexedMasses>{two}</IndexedMasses></MSTS_XAddition></ArrayOfMSTS_XAddition>', encoding="utf-8")
+    return d
+
+
 def write_ims(root: Path, name: str = "ims.d", frames: int = 3) -> Path:
     """An ion-mobility run (docs/agenti/agilent-ims.md): `frames` frames of four drift bins of 0.25 ms, a peak of 60 + 100 + 40 counts in the bins 2 and 3 of each."""
     d = root / name / "AcqData"

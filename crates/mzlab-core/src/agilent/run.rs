@@ -57,6 +57,11 @@ impl AgilentD {
         }
     }
 
+    /// The points come from the data file of `AcqData` (else from `data.ms`).
+    pub(crate) fn of_data_file(&self) -> bool {
+        self.inline.is_none() || self.icp_quads > 0
+    }
+
     /// The spectrum number `n` (of the listed scans) from its record and its points.
     pub(crate) fn spectrum_of(
         &self,
@@ -132,7 +137,7 @@ impl AgilentD {
             kind,
             q1: None,
             q3: None,
-            unit: "number of detector counts".into(),
+            unit: self.unit.into(),
             time: survey.iter().map(|r| r.time_min).collect(),
             intensity: survey.iter().map(|r| f(r)).collect(),
         };
@@ -209,14 +214,21 @@ impl AgilentD {
         let tof = low.contains("tof") || low.contains("timeofflight");
         if tof {
             add("analyzer", "MS:1000084", "time-of-flight");
-        } else if low.contains("quad") || low.contains("qqq") {
+        } else if self.icp_quads == 0 && (low.contains("quad") || low.contains("qqq")) {
             add("analyzer", "MS:1000081", "quadrupole");
+        }
+        if self.icp_quads > 0 {
+            add("source", "MS:1000059", "inductively coupled plasma");
+            for _ in 0..self.icp_quads {
+                add("analyzer", "MS:1000081", "quadrupole");
+            }
+            add("detector", "MS:1000253", "electron multiplier");
         }
         if self.is_gc() && low.contains("quad") && !tof {
             add("detector", "MS:1000253", "electron multiplier");
         }
         let mut sources: Vec<(String, String)> = self.file_sha1.clone();
-        if self.inline.is_none() {
+        if self.of_data_file() {
             let member = self.data_file;
             let at = 1.min(sources.len());
             if self.two_files {

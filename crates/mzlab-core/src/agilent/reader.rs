@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use super::icp;
 use super::ims::Ims;
 use super::lcmsd::{self, FILES as MSD};
 use super::run::sha1_of;
@@ -192,7 +193,7 @@ const RUN: [&str; 16] = [
 ];
 /// The frames of an ion-mobility run (`ims.rs`).
 /// The other small files of the folder that the metadata keep (`AgilentD::metadata`).
-const OTHERS: [&str; 10] = [
+const OTHERS: [&str; 11] = [
     "AcqData/sample_info.xml",
     "AcqData/sequence.xml",
     "AcqData-CumulativeAuditTrail.xml",
@@ -203,6 +204,7 @@ const OTHERS: [&str; 10] = [
     "IndexedDataConverter.log",
     lcmsd::ACQ,
     lcmsd::INFO,
+    icp::PAIRS,
 ];
 
 /// The index of the member named `name` (a path inside the folder, any case, with or without a folder in front). Of two with that name the one nearest to the
@@ -284,6 +286,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .or(peak_at);
     let mut lc = lc::read_lc(&mut fs, &mut left, limits)?;
     lc.unread.splice(0..0, unread);
+    let icp = lc.icp(&mut fs, get(icp::PAIRS), get(DEVICES), (&mut left, limits))?;
     let data_file = match peak_at {
         Some(i) if find(&fs, PROFILE) == Some(i) => PROFILE,
         _ => PEAK,
@@ -305,6 +308,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         ms_empty: on_peak.is_some() && on_profile.is_some(),
         ms_ts: get(TS),
         devices: get(DEVICES),
+        icp: icp.is_some(),
         contents: get(CONTENTS),
         ms_tree: get(TREE),
         acqmeth: get(ACQMETH),
@@ -319,7 +323,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
             let (d, i) = mobility::open_run(&name, scan, &fs, get, &files)?;
             (d, Some(i))
         }
-        None => (AgilentD::open(&name, &files)?, None),
+        None => (icp::open(&name, &files, icp)?, None),
     };
     let mut d = lc.apply(d, get(DEVICES), data_file);
     name::own_source(&fs, &mut d.file_sha1);
@@ -472,11 +476,11 @@ impl Reader for AgilentReader {
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         self.one(c)?;
         self.srm()?;
-        let sha = match (&mut self.peak, self.d.inline.is_some()) {
-            (Some(_), false) if self.peak_sha1.is_some() => {
+        let sha = match (&mut self.peak, self.d.of_data_file()) {
+            (Some(_), true) if self.peak_sha1.is_some() => {
                 self.peak_sha1.clone().unwrap_or_default()
             }
-            (Some(p), false) => sha1_of(&mut Windowed::new(p, self.peak_len), self.peak_len)?,
+            (Some(p), true) => sha1_of(&mut Windowed::new(p, self.peak_len), self.peak_len)?,
             _ => String::new(),
         };
         let profile = match &mut self.profile {

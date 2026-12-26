@@ -106,6 +106,9 @@ pub fn variant(fs: &mut FileSet) -> bool {
     let Some(i) = find(fs, SCAN) else {
         return false;
     };
+    if find(fs, icp::TIMES).is_some() {
+        return true;
+    }
     let layout = match find(fs, XSD) {
         Some(x) if fs.members[x].dim <= (1 << 20) => {
             let xsd = fs.testa(x, fs.members[x].dim as usize);
@@ -296,6 +299,27 @@ fn spectra(fs: &mut FileSet, files: &[(String, Vec<u8>)]) -> Option<(Spectra, [S
 }
 
 impl LcRead {
+    /// The method and the counts of an ICP-MS run, `None` for any other.
+    pub(super) fn icp(
+        &self,
+        fs: &mut FileSet,
+        pairs: Option<&[u8]>,
+        devices: Option<&[u8]>,
+        (left, limits): (&mut u64, &Limits),
+    ) -> Result<Option<icp::Run>> {
+        let times = (self.files.iter()).find(|(n, _)| n.eq_ignore_ascii_case(icp::TIMES));
+        let method = icp::Method::read(times.map(|f| f.1.as_slice()), pairs, devices);
+        let peaks = find(fs, PEAK).is_some_and(|i| fs.members[i].dim > 0);
+        let Some(method) = method.filter(|_| !peaks) else {
+            return Ok(None);
+        };
+        let counts = match find(fs, PROFILE) {
+            Some(i) => read_all(fs, i, left, limits)?,
+            None => Vec::new(),
+        };
+        Ok(Some((method, counts)))
+    }
+
     /// The run with its calibration, method and LC files.
     pub(super) fn apply(
         &self,

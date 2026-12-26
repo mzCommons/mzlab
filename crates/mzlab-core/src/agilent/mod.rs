@@ -9,6 +9,7 @@ mod dad_spectra;
 mod datams;
 mod detector;
 mod doc;
+mod icp;
 mod ims;
 mod inflate;
 pub mod info;
@@ -43,6 +44,9 @@ use std::cell::Cell;
 pub const SCAN_FULL: i32 = 1;
 pub const SCAN_SIM: i32 = 2;
 
+/// The unit of the intensities, except in an ICP-MS run (`icp`).
+const COUNTS: &str = "number of detector counts";
+
 /// The files of the folder that are read whole (all small); `MSPeak.bin` is read by offset and only its size is needed here.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Files<'a> {
@@ -63,6 +67,8 @@ pub struct Files<'a> {
     pub ms_empty: bool,
     pub ms_ts: Option<&'a [u8]>,
     pub devices: Option<&'a [u8]>,
+    /// The run of an ICP-MS (`icp`): its records have a layout of their own.
+    pub icp: bool,
     pub contents: Option<&'a [u8]>,
     pub ms_tree: Option<&'a [u8]>,
     pub acqmeth: Option<&'a [u8]>,
@@ -168,6 +174,10 @@ pub struct AgilentD {
     pub(crate) traces_damaged: usize,
     /// What the records are seen to state about their points (`learn`).
     pub(crate) rules: Vec<points_check::Rule>,
+    /// The unit of the TIC and of the BPC.
+    pub(crate) unit: &'static str,
+    /// The quadrupoles of an ICP-MS, 0 for any other instrument. Its points are in `inline`, read from the data file.
+    pub(crate) icp_quads: usize,
 }
 
 impl AgilentD {
@@ -187,6 +197,7 @@ impl AgilentD {
             Some(x) => scan::Layout::from_xsd_ext_sized(&String::from_utf8_lossy(x), file_len)?
                 .fit(f.ms_scan)
                 .with_spectra(f.ms_scan, |r| f.spectrum_len(r), file_len),
+            None if f.icp => icp::layout(),
             None => scan::Layout::builtin(),
         };
         let all = scan::parse(f.ms_scan, &layout, |_| u64::MAX, announced)?.0;
@@ -277,6 +288,8 @@ impl AgilentD {
             traces_damaged: 0,
             rules: Vec::new(),
             profiles: Vec::new(),
+            unit: COUNTS,
+            icp_quads: 0,
         }
     }
 

@@ -51,6 +51,7 @@ pub(super) fn values(k: ChromKind, unit: &str) -> (&'static str, &'static str) {
             "AU" | "absorbance unit" => ("intensity", "au"),
             _ => ("intensity", "counts"),
         },
+        (_, "counts per second") => ("intensity", "cps"),
         _ => ("intensity", "counts"),
     }
 }
