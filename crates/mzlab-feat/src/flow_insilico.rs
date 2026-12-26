@@ -233,6 +233,7 @@ fn opts(params: &[(String, Value)]) -> InSilicoOpts {
         terms: params
             .iter()
             .any(|(k, v)| k == "score_terms" && v.bool() == Some(true)),
+        tree_depth: None,
     }
 }
 
