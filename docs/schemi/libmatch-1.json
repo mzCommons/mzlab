@@ -146,7 +146,7 @@
       "items": {
        "type": "object",
        "additionalProperties": false,
-       "required": ["library", "index", "accession", "inchikey", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "delta_formula", "adduct", "ce", "instrument", "licence", "libraries", "entropy", "cosine", "library_prec", "library_mz", "library_it", "drt", "pairs", "specific"],
+       "required": ["library", "index", "accession", "inchikey", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "delta_formula", "adduct", "ce", "instrument", "licence", "libraries", "entropy", "cosine", "entropy_denoised", "library_prec", "library_mz", "library_it", "drt", "pairs", "specific"],
        "properties": {
         "library": {"type": "integer", "minimum": 0},
         "index": {"type": "integer", "minimum": 0},
@@ -173,6 +173,7 @@
         "libraries": {"type": "integer", "minimum": 0, "maximum": 65535},
         "entropy": {"type": "number", "minimum": 0},
         "cosine": {"type": "number", "minimum": 0},
+        "entropy_denoised": {"type": ["number", "null"], "description": "The entropy without the query peaks under 10 % of its base peak that no library peak matches; evidence for the levels, never the order. Null for an analogue and in an EI search."},
         "library_prec": {"type": "number"},
         "library_mz": {"type": "array", "items": {"type": "number"}},
         "library_it": {"type": "array", "items": {"type": "number", "minimum": 0}},

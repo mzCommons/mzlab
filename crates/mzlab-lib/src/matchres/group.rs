@@ -94,8 +94,22 @@ pub(super) fn analog_hits<S: Source>(
     missing(set, all, per, p.top_compounds)
 }
 
+/// Fills the identity fields `c` lacks; a stated one never changes.
+fn complete(c: &mut Compound, key: &str, formula: &str, smiles: &str) {
+    for (have, new) in [
+        (&mut c.inchikey14, key),
+        (&mut c.formula, formula),
+        (&mut c.smiles, smiles),
+    ] {
+        if have.is_empty() {
+            new.clone_into(have);
+        }
+    }
+}
+
 /// Groups the spectra by compound and orders them: badge, then best score. A spectrum that is the same compound as members of two groups joins them
-/// (as `groupOf` of livelli.js does); the compound takes the name, key and formula of the first spectrum found.
+/// (as `groupOf` of livelli.js does); the compound takes the name, key and formula of the first spectrum found, and what that one
+/// does not state from the next (an own library without InChIKeys beside a package that has them).
 pub(super) fn group_by_compound<S: Source>(
     set: &LibSet<S>,
     found: Vec<(Badge, SpectrumMatch, Meta)>,
@@ -128,6 +142,7 @@ pub(super) fn group_by_compound<S: Source>(
         for &g in hit.iter().skip(1).rev() {
             let (c, keys) = groups.remove(g);
             let into = &mut groups[first];
+            complete(&mut into.0, &c.inchikey14, &c.formula, &c.smiles);
             into.0.badge = if c.badge.rank() < into.0.badge.rank() {
                 c.badge
             } else {
@@ -138,6 +153,7 @@ pub(super) fn group_by_compound<S: Source>(
             into.1.extend(keys);
         }
         let (c, keys) = &mut groups[first];
+        complete(c, &k.0, &meta.formula, &meta.smiles);
         if badge.rank() < c.badge.rank() {
             c.badge = badge;
         }

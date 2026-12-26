@@ -94,6 +94,8 @@ pub struct SpectrumMatch {
     /// Spectral entropy and cosine of the pair (identity); for an analogue the hybrid entropy and the modified cosine. The tab shows both side by side.
     pub entropy: f64,
     pub cosine: f64,
+    /// The entropy without the weak unmatched peaks of the query (`prep::entropy_denoised`), evidence for the levels; only in an identity search.
+    pub entropy_denoised: Option<f64>,
     /// Precursor and peaks of the library spectrum (intensities with maximum 1, as the query's): what the mirror plot draws.
     pub library_prec: f64,
     pub library_mz: Vec<f64>,
@@ -249,6 +251,7 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
         specific: None,
         entropy: 0.0,
         cosine: 0.0,
+        entropy_denoised: None,
         library_prec: 0.0,
         library_mz: Vec::new(),
         library_it: Vec::new(),
@@ -260,6 +263,7 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
 fn identity_match(q: &Query, h: &Hit, mut m: SpectrumMatch) -> SpectrumMatch {
     m.score = h.entropy;
     m.entropy = h.entropy;
+    m.entropy_denoised = Some(h.entropy_denoised);
     m.cosine = h.cosine;
     m.library_prec = h.prec;
     m.library_mz = h.spec.mz.clone();

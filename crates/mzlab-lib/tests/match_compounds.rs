@@ -42,8 +42,13 @@ fn ask(recs: &[Rec], prec: f64, extra: Value) -> Value {
     let mut text = String::new();
     for r in recs {
         let key = r.key.to_string().repeat(14);
+        // a blank key: a record that states no structure
+        let ids = match r.key {
+            ' ' => String::new(),
+            _ => format!("InChIKey: {key}-UHFFFAOYSA-N\nFormula: C12H12N2O\nSMILES: CC\n"),
+        };
         text += &format!(
-            "Name: {}\nPrecursorMZ: {}\nPrecursor_type: {}\nIon_mode: {}\nInChIKey: {key}-UHFFFAOYSA-N\nNum Peaks: 6\n",
+            "Name: {}\nPrecursorMZ: {}\nPrecursor_type: {}\nIon_mode: {}\n{ids}Num Peaks: 6\n",
             r.name, r.prec, r.adduct, r.mode
         );
         for (m, i) in r.peaks {
@@ -145,4 +150,19 @@ fn the_companions_of_an_ion_read_as_sodium_come_from_its_own_neutral_mass() {
     let items = v["flags"]["items"].as_array().unwrap();
     let labels: Vec<_> = items.iter().filter_map(|i| i["label"].as_str()).collect();
     assert_eq!(labels, ["[M+H]+"]);
+}
+
+#[test]
+fn a_compound_whose_best_spectrum_has_no_key_takes_it_from_the_next() {
+    let mut keyed = rec("Epsilon", 'E');
+    keyed.peaks[0].1 = 60.0;
+    let v = ask(&[rec("Epsilon", ' '), keyed], 201.1, json!({}));
+    assert_eq!(names(&v), ["Epsilon"]);
+    let c = &v["compounds"][0];
+    assert_eq!(c["spectra"][0]["inchikey"], "", "the best one states none");
+    assert_eq!(c["inchikey14"], "EEEEEEEEEEEEEE");
+    assert_eq!(
+        (&c["formula"], &c["smiles"]),
+        (&json!("C12H12N2O"), &json!("CC"))
+    );
 }
