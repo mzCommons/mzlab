@@ -3,7 +3,7 @@
 use super::Entry;
 use crate::Outcome;
 
-const HELP: &str = "mzlab-cli help-md: the command list in Markdown
+const HELP: &str = "mzlab-cli help-md: commands in Markdown
 
 usage: mzlab-cli help-md [json|exits|renames]
 
@@ -32,7 +32,7 @@ pub(crate) static TABLE: &[Entry] = &[
     .examples(&["mzlab-cli commands --find sim snr"]),
     Entry::new(
         "schema",
-        "mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list",
+        "mzlab-cli schema [--list | NAME]   JSON Schemas",
         crate::schema_cmd::run,
     )
     .schema("schemas/1")
