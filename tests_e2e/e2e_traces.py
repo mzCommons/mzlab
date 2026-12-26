@@ -166,7 +166,7 @@ try:
         step("a grid of the extension of EZChrom is refused", grid)
         def modules():
             fams = {u.split("wasm-lettori/")[1].split("/")[0].split(".")[0] for u in asked}
-            fams.discard("manifest"); assert fams == {"misc", "agilent", "bruker", "thermo"}, fams
+            fams.discard("manifest"); assert fams == {"traces", "agilent", "bruker", "thermo"}, fams
         step("only the modules of these files were downloaded", modules)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)

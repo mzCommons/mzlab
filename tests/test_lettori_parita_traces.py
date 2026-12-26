@@ -3,9 +3,9 @@ import pytest
 
 from test_lettori_parita import da_cli, da_wasm, first_diff, run, sha, synthetic, tools  # noqa: F401  (`tools` is the module fixture)
 
-RUNS = [("misc", "trace.arw", 1), ("misc", "matrix.arw", 1), ("bruker", "traces.unt", 5), ("bruker", "spectra.u2", 1), ("bruker", "lc.d", 6),
+RUNS = [("traces", "trace.arw", 1), ("traces", "matrix.arw", 1), ("bruker", "traces.unt", 5), ("bruker", "spectra.u2", 1), ("bruker", "lc.d", 6),
         ("agilent", "FID1A.ch", 1), ("agilent", "dad1.uv", 1), ("agilent", "gc.D", 2), ("shimadzu", "fid.gcd", 1), ("shimadzu", "detectors.lcd", 4),
-        ("agilent", "injection.dx", 5), ("misc", "clarity.prm", 4), ("thermo", "elite.dat", 2), ("thermo", "elite.dat.asc", 2), ("misc", "akta.res", 3), ("misc", "akta 7.Result", 3)]
+        ("agilent", "injection.dx", 5), ("traces", "clarity.prm", 4), ("thermo", "elite.dat", 2), ("thermo", "elite.dat.asc", 2), ("traces", "akta.res", 3), ("traces", "akta 7.Result", 3)]
 
 
 @pytest.mark.parametrize("module, name, traces", RUNS)
@@ -28,6 +28,6 @@ def test_the_first_injection_of_a_backup_equals_cli(tools):
     r = run([str(tools["cli"]), "file", "convert", str(ds), "--out", str(out), "--fresh", "--workers", "1"])
     files = sorted(out.glob("*.mzML"))
     assert len(files) == 2, r.stderr[-1500:]
-    first, wasm = next(b for f in files if b"UV_VIS_1" in (b := f.read_bytes()) and b"Pump_Pressure" in b), da_wasm(tools, "misc", ds)
+    first, wasm = next(b for f in files if b"UV_VIS_1" in (b := f.read_bytes()) and b"Pump_Pressure" in b), da_wasm(tools, "traces", ds)
     assert first.count(b"<chromatogram ") == 2
     assert sha(wasm) == sha(first), (len(wasm), len(first), first_diff(wasm, first))

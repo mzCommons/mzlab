@@ -1,14 +1,14 @@
 //! A file of chromatograms without mass spectra (HyStar, Empower, Chromeleon, Clarity, EZChrom, UNICORN) as a `Reader`: each injection is a sample without scans, with the traces of
 //! its detectors and the matrix of a diode array. A format gives a `Source`; the reader keeps the last injection read, since a sequence can hold hundreds.
-#[cfg(any(feature = "misc", feature = "tutte"))]
+#[cfg(any(feature = "traces", feature = "tutte"))]
 pub mod chromeleon;
-#[cfg(any(feature = "misc", feature = "tutte"))]
+#[cfg(any(feature = "traces", feature = "tutte"))]
 pub mod clarity;
-#[cfg(any(feature = "misc", feature = "tutte"))]
+#[cfg(any(feature = "traces", feature = "tutte"))]
 pub mod empower;
 #[cfg(any(feature = "thermo", feature = "tutte"))]
 pub mod ezchrom;
-#[cfg(any(feature = "misc", feature = "tutte"))]
+#[cfg(any(feature = "traces", feature = "tutte"))]
 pub mod unicorn;
 
 use mzlab_core::error::{Error, Result};
@@ -22,18 +22,18 @@ use mzlab_core::readers::{ChromatogramEntry, Field, Format, Losses, Reader, Samp
 use mzlab_core::wiff::dad::DadData;
 
 /// The readers of this folder, for the registry.
-#[cfg(any(feature = "misc", feature = "thermo", feature = "tutte"))]
+#[cfg(any(feature = "traces", feature = "thermo", feature = "tutte"))]
 pub fn entries() -> impl Iterator<Item = &'static mzlab_core::readers::ReaderEntry> {
     let all: &'static [&'static mzlab_core::readers::ReaderEntry] = &[
-        #[cfg(any(feature = "misc", feature = "tutte"))]
+        #[cfg(any(feature = "traces", feature = "tutte"))]
         &empower::ENTRY,
-        #[cfg(any(feature = "misc", feature = "tutte"))]
+        #[cfg(any(feature = "traces", feature = "tutte"))]
         &chromeleon::ENTRY,
-        #[cfg(any(feature = "misc", feature = "tutte"))]
+        #[cfg(any(feature = "traces", feature = "tutte"))]
         &clarity::ENTRY,
         #[cfg(any(feature = "thermo", feature = "tutte"))]
         &ezchrom::ENTRY,
-        #[cfg(any(feature = "misc", feature = "tutte"))]
+        #[cfg(any(feature = "traces", feature = "tutte"))]
         &unicorn::ENTRY,
     ];
     all.iter().copied()

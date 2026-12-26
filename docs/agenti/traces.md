@@ -4,11 +4,11 @@ A file with the traces of an LC or a GC and no mass spectra is a sample with zer
 
 | File | Program | Reader | `.wasm` module | Guide |
 |---|---|---|---|---|
-| `.arw` | Empower, Millennium (Waters) | `empower-arw`, `mzlab-lettori/src/traces/empower.rs` | `misc` | below |
-| `.cmbx` | Chromeleon 7 (Thermo Fisher, Dionex) | `chromeleon-cmbx`, `mzlab-lettori/src/traces/chromeleon/` | `misc` | below |
-| `.prm` | Clarity (DataApex) | `clarity-prm`, `mzlab-lettori/src/traces/clarity.rs` | `misc` | below |
+| `.arw` | Empower, Millennium (Waters) | `empower-arw`, `mzlab-lettori/src/traces/empower.rs` | `traces` | below |
+| `.cmbx` | Chromeleon 7 (Thermo Fisher, Dionex) | `chromeleon-cmbx`, `mzlab-lettori/src/traces/chromeleon/` | `traces` | below |
+| `.prm` | Clarity (DataApex) | `clarity-prm`, `mzlab-lettori/src/traces/clarity.rs` | `traces` | below |
 | `.dat`, `.dat.asc` | EZChrom Elite (Agilent, also sold by Hitachi and VWR) | `ezchrom`, `mzlab-lettori/src/traces/ezchrom.rs` | `thermo` | below |
-| `.res`, or the `.zip` of an export | UNICORN (Cytiva, GE Healthcare) | `unicorn`, `mzlab-lettori/src/traces/unicorn/` | `misc` | below |
+| `.res`, or the `.zip` of an export | UNICORN (Cytiva, GE Healthcare) | `unicorn`, `mzlab-lettori/src/traces/unicorn/` | `traces` | below |
 | `.unt`, `.u2` | HyStar 3 (Bruker) | `bruker-lc`, `mzlab-lettori/src/bruker/lc_only.rs` | `bruker` | `bruker.md`, "HyStar 3" |
 | `.ch`, `.uv`, or a `.D` folder of them | ChemStation (Agilent) | `agilent-d`, `mzlab-core/src/agilent/run.rs` | `agilent` | `agilent-detectors.md` |
 | `.dx`, also with its mass spectra beside it | OpenLab CDS 2 (Agilent) | `agilent-dx`, `mzlab-core/src/agilent/reader/dx.rs` | `agilent` | `agilent-detectors.md`, "OpenLab CDS 2" |

@@ -81,8 +81,9 @@ mod textcopy;
 #[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
 mod tof_frames;
 #[cfg(any(
-    feature = "misc",
+    feature = "traces",
     feature = "brukerbaf",
+    feature = "brukerftms",
     feature = "thermo",
     feature = "tutte"
 ))]
@@ -184,6 +185,8 @@ pub fn famiglia() -> &'static str {
         "aperti"
     } else if cfg!(feature = "misc") {
         "misc"
+    } else if cfg!(feature = "traces") {
+        "traces"
     } else if cfg!(feature = "mzxml") {
         "mzxml"
     } else if cfg!(feature = "andi") {
@@ -293,7 +296,7 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
     ];
     #[allow(unused_mut)]
     let mut all: Vec<_> = entries.iter().flatten().copied().collect();
-    #[cfg(any(feature = "misc", feature = "thermo", feature = "tutte"))]
+    #[cfg(any(feature = "traces", feature = "thermo", feature = "tutte"))]
     all.extend(traces::entries());
     all
 }
