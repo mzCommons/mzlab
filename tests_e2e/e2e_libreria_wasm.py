@@ -102,6 +102,10 @@ try:
             assert ["prova", "mzlib", 5] in l and ["analoghi", "mzlib", 2] in l, l
             r = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r["names"][0] == "Match", r
         step("after a reload the libraries are still there and searchable", reload_)
+        def replaced():
+            info = pg.evaluate(ADD, ["prova.msp", rec("Nuovo", 300.1, PEAKS)]); assert info["n"] == 1, info
+            r = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert "Nuovo" in r["names"] and not {"Match", "Parziale"} & set(r["names"]), r      # the engine still had the first file open
+        step("a file of the same name imported again after a search: only its spectra answer", replaced)
         def remove():
             for x in pg.evaluate("LIB.call('list').then(r => r.libs.map(x => x.id))"): pg.evaluate("id => LIB.call('remove', { id })", x)
             f = pg.evaluate(FILES); assert not any(n.endswith((".mzlib", ".info.json")) or (n.endswith(".tmp") and n != "probe.tmp") for n in f), f

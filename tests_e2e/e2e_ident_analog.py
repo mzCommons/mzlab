@@ -19,7 +19,7 @@ try:
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 4000, 2)
         body = lambda: pg.inner_text("#hri-body")
         def show(prec, peaks):
-            pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: %s, pol: 1, f: {k: 0, label: 'f'}, rt: 5.25})" % (json.dumps(peaks), prec))
+            pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: %s, pol: 1, f: E.files[E.cur], rt: 5.25})" % (json.dumps(peaks), prec))
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#hri-body input[data-id]", timeout=15000)
         def setup():
             pg.evaluate("BARRA.setTab('idn')"); pg.wait_for_selector("#idn-go", timeout=15000)
@@ -42,6 +42,9 @@ try:
         def mirror():
             lines = pg.evaluate("document.querySelector('#idn-mir').dataset.lines"); assert lines and lines != "[]", "the mirror is drawn"
         step("the mirror of the analogue is drawn", mirror)
+        def level():
+            assert pg.input_value("#idn-lvl") == "3b", "an analogue names a class, not a compound: " + pg.input_value("#idn-lvl")
+        step("Assign proposes the class level (L3b) for the best analogue, as «What is it?»", level)
         def back():
             pg.click("button[data-mode=exact]"); pg.wait_for_function("document.querySelector('#idn-res').getAttribute('aria-busy') === 'false' && !document.querySelector('#idn-res tbody tr')", timeout=20000)
             heads = pg.locator("#idn-res thead th").all_inner_texts(); assert "Δm/z" not in heads, heads
