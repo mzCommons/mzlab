@@ -61,6 +61,7 @@
   },
   "WIN7-LAB-PCS": {
     "branch": "claude/project-thread-m9v9cn",
+    "checkout": "5840caf12bce4d2697f7074af2eec43e",
     "created": 1798273258,
     "expires": 1798280458,
     "lease": 7200,
