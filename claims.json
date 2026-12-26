@@ -1,1 +1,17 @@
-{}
+{
+  "RUN-FOLDER-EXPORT-INSIDE": {
+    "branch": "claude/run-folder-export",
+    "created": 1798289104,
+    "expires": 1798299904,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/runfolder.rs",
+      "crates/mzlab-lettori/src/lib.rs",
+      "crates/mzlab-lettori/tests/run_folder_export.rs",
+      "docs/agenti/readers-module.md",
+      "docs/manual/files/formats.md"
+    ],
+    "seen": 1798289104
+  }
+}
