@@ -58,7 +58,7 @@ async function ask(p, s, key) {
     const n = ((await W.LIB.call("list")).libs || []).length;
     if (stale()) return;
     if (!n) { s.state = "nolib"; return refresh(p); }
-    const prof = W.LIB.profOf(q.f), r = await W.LIB.call("match", { peaks: q.peaks, prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, top: 1, rt: q.rt, noCont: true });
+    const prof = W.LIB.profOf(q.f), r = await W.LIB.call("match", { peaks: q.peaks, prec: q.prec, isolation: q.isolation, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, top: 1, rt: q.rt, noCont: true });
     if (stale()) return;
     if (!r.libs) { s.state = "nolib"; return refresh(p); }
     const doc = r.text ? JSON.parse(r.text) : { compounds: [], libraries: [] }, c = doc.compounds[0], sp = c && c.spectra[0];      // libmatch/1, best first: the document of `spectrum match`
@@ -74,7 +74,7 @@ function sync(p) {
   if (!W.LIB) return;
   const a = p._a, d = a && a.data && a.data.length === 1 ? a.data[0].d : null;
   if (!d || d.diff || !d.mz || !d.mz.length) return;
-  const s = st(p), y = d.y0 || d.y, key = JSON.stringify([p.sid, d.sid, p.si, p.avg, p.r0, p.r1, p.filt, p.prec, p._prec, d.prec, d.scan && d.scan.prec, d.mz.length, d.mz[0], y[0]]);
+  const s = st(p), y = d.y0 || d.y, key = JSON.stringify([p.sid, d.sid, p.si, p.avg, p.r0, p.r1, p.filt, p.prec, p._prec, p.diaPeak?.mz, d.prec, d.scan && d.scan.prec, d.mz.length, d.mz[0], y[0]]);
   if (key === s.key) return;
   s.key = key; s.hit = null; if (s.state !== "nolib" && s.state !== "noprec") s.state = "idle";
   clearTimeout(s.t); s.t = setTimeout(() => ask(p, s, key), WAIT);

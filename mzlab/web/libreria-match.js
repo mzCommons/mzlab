@@ -14,7 +14,10 @@ async function openSet(/** @type {any} */ h, /** @type {any} */ w, /** @type {st
 let keys = /** @type {Promise<any[] | null> | null} */ (null);
 const contaminants = () => keys || (keys = fetch(new URL("contaminanti/chiavi.json", import.meta.url)).then(r => (r.ok ? r.json() : null)).then(d => (d && d.format === "contaminants/1" && Array.isArray(d.entries) ? d.entries : null)).catch(() => null));
 
-/** @param {any} m the message (peaks, prec, pol, tol, frag, top, ids, rt, chrom, mode; ei, ri, riWindow for a spectrum with no precursor) @param {any} h the worker's helpers */
+/** A DIA scan without a chosen MS1 peak: its precursor can be anywhere in the isolation window, so the engine searches all of it, as `spectrum match` does. */
+const windowOf = (/** @type {any} */ m) => (m.isolation?.source === "window_center" ? { acquisition: "DIA", window_lo: m.isolation.lo, window_hi: m.isolation.hi } : {});
+
+/** @param {any} m the message (peaks, prec, pol, tol, frag, top, ids, rt, chrom, mode, isolation; ei, ri, riWindow for a spectrum with no precursor) @param {any} h the worker's helpers */
 export async function runMatch(m, h) {
   const { ids, wIds, pending, byId } = await h.selection(m);
   if (!wIds.length && !pending) return { text: "", libs: 0 };
@@ -22,7 +25,7 @@ export async function runMatch(m, h) {
   const cont = m.noCont || m.ei ? null : await contaminants();      // `noCont`: the quick first answer of the spectrum header flags nothing and fetches nothing
   const [mz, it] = h.arrays(m.peaks), one = async (/** @type {string[]} */ part) => {
     const set = await openSet(h, w, part);
-    try { return set.matchText(JSON.stringify({ ...(m.ei ? { ei: true, ri: m.ri ?? undefined, ri_window: m.riWindow ?? undefined } : { prec: m.prec }), pol: m.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.ei ? undefined : m.frag, top: m.top || 15, rt: typeof m.rt === "number" ? m.rt : null, chrom: m.chrom || "", mode: m.mode === "analog" ? "analog" : "exact", adduct: m.adduct || undefined, contaminants: cont || undefined, polymers: m.ei ? undefined : true, compare: Array.isArray(m.compare) ? m.compare : undefined, flags: m.fl ? true : undefined, ms1: m.fl ? m.fl.ms1 : undefined, blank: m.fl ? m.fl.blank : undefined, contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: part.map((/** @type {string} */ id) => byId.get(id).name) })); } finally { set.free(); }
+    try { return set.matchText(JSON.stringify({ ...(m.ei ? { ei: true, ri: m.ri ?? undefined, ri_window: m.riWindow ?? undefined } : { prec: m.prec }), ...windowOf(m), pol: m.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.ei ? undefined : m.frag, top: m.top || 15, rt: typeof m.rt === "number" ? m.rt : null, chrom: m.chrom || "", mode: m.mode === "analog" ? "analog" : "exact", adduct: m.adduct || undefined, contaminants: cont || undefined, polymers: m.ei ? undefined : true, compare: Array.isArray(m.compare) ? m.compare : undefined, flags: m.fl ? true : undefined, ms1: m.fl ? m.fl.ms1 : undefined, blank: m.fl ? m.fl.blank : undefined, contaminant_entropy_min: m.contEnt, contaminant_peaks_min: m.contPeaks, names: part.map((/** @type {string} */ id) => byId.get(id).name) })); } finally { set.free(); }
   };
   // the quick answer keeps one hit: over the limit of a set the libraries are asked in groups and the best first compound stays
   if (m.noCont && wIds.length > MAX_LIBS) {
