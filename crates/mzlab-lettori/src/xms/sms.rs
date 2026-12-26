@@ -50,7 +50,7 @@ fn narrow(b: &[u8]) -> String {
 /// say how many bytes follow it, the rest is the number, high byte first. `None` when a number is not whole.
 pub fn peaks(b: &[u8]) -> Option<Vec<(f64, f64)>> {
     let mut rest = b.iter();
-    let mut number = || {
+    let number = |rest: &mut std::slice::Iter<u8>| {
         let first = *rest.next()?;
         (0..first >> 6).try_fold(u32::from(first & 0x3F), |v, _| {
             Some(v << 8 | u32::from(*rest.next()?))
@@ -58,9 +58,10 @@ pub fn peaks(b: &[u8]) -> Option<Vec<(f64, f64)>> {
     };
     let (mut tenths, mut out) = (0u64, Vec::with_capacity(b.len() / 2));
     loop {
-        let (step, counts) = (number()?, number()?);
+        let (step, counts) = (number(&mut rest)?, number(&mut rest)?);
         if step == 0 && counts == 0 {
-            return Some(out);
+            // the pair of zeros is the end of the bytes: zeros before it are a part a stopped download left blank
+            return rest.as_slice().is_empty().then_some(out);
         }
         tenths += u64::from(step);
         out.push((tenths as f64 / 10.0, f64::from(counts)));
@@ -122,13 +123,22 @@ impl Run {
         let declared = limits.ok_entries(room.min(u32_at(&head, 0x1E).into()))?;
         let b = bytes(m, records, records + (declared * RECORD) as u64, limits)?;
         let held = end.min(m.dim);
-        let whole =
-            |s: &Scan| s.time.is_finite() && s.time >= 0.0 && s.at + u64::from(s.length) <= held;
+        let whole = |s: &Scan| {
+            let timed = s.time.is_finite() && s.time >= 0.0;
+            // the scans are numbered from 1: a record of zeros was left blank
+            timed && s.number > 0 && s.at + u64::from(s.length) <= held
+        };
         let kept = b
             .chunks_exact(RECORD)
             .map(|r| scan(r, data))
             .filter(whole)
             .collect::<Vec<_>>();
+        let mut scans = Scans {
+            lost: declared - kept.len(),
+            list: kept,
+            cut: m.dim < end,
+        };
+        scans.check(m, limits)?;
         let mut part = |name: &[u8]| match directory.find(|n| n.starts_with(name)) {
             Some((from, to)) => bytes(m, from, to, limits),
             None => Ok(Vec::new()),
@@ -146,11 +156,7 @@ impl Run {
             limits,
         )?;
         Ok(Run {
-            scans: Scans {
-                lost: declared - kept.len(),
-                list: kept,
-                cut: m.dim < end,
-            },
+            scans,
             started: u32_at(&head, 0x10),
             sample,
             log: Log {

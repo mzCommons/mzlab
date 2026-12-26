@@ -352,7 +352,10 @@ fn runs_of_one_file_mutated() {
         ("x.xms", common_xms::kinds().bytes()),
         ("x.sms", common_xms::sms::run()),
         ("x.mbi", include_bytes!("data/hdf5/synth.mbi").to_vec()),
-        ("x.mbi", include_bytes!("data/hdf5/synth_plain.mbi").to_vec()),
+        (
+            "x.mbi",
+            include_bytes!("data/hdf5/synth_plain.mbi").to_vec(),
+        ),
     ]);
     for (name, b) in files {
         require_none(explore(name, vec![(name.into(), b)], 0, false));

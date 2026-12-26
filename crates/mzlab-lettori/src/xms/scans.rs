@@ -8,6 +8,8 @@ use mzlab_core::error::Result;
 use mzlab_core::readers::{Limits, Member};
 
 const RECORD: usize = 282;
+/// Bytes read at a time by the check of the peaks.
+const BLOCK: u64 = 1 << 22;
 pub const PEAK: usize = 17;
 /// The events of a segment: how many, the first, and the bytes of one.
 const EVENT_COUNT: usize = 18;
@@ -138,12 +140,38 @@ impl Scans {
             let sound = [s.time, s.total, s.top]
                 .iter()
                 .all(|v| v.is_finite() && *v >= 0.0);
-            if whole && sound {
+            // the scans are numbered from 1: a record of zeros is a part a stopped download left blank
+            if whole && sound && s.number > 0 {
                 out.list.push(s);
             }
         }
         out.lost = declared - out.list.len();
+        out.check(m, limits)?;
         Ok(out)
+    }
+
+    /// Leaves out and counts the spectra whose peaks are damaged. The peaks follow one another: they are read many scans at a time.
+    pub fn check(&mut self, m: &mut Member, limits: &Limits) -> Result<()> {
+        let (mut block, mut from) = (Vec::new(), 0);
+        let mut sound = Vec::with_capacity(self.list.len());
+        for s in &self.list {
+            let (at, len) = (s.at, u64::from(s.length));
+            if s.single().is_some() {
+                sound.push(true);
+                continue;
+            }
+            if at < from || at + len > from + block.len() as u64 {
+                let size = len.max(BLOCK).min(m.dim - at);
+                (block, from) = (bytes(m, at, at + size, limits)?, at);
+            }
+            let first = (at - from) as usize;
+            sound.push(s.unpack(&block[first..first + len as usize]).is_ok());
+        }
+        let before = self.list.len();
+        let mut sound = sound.into_iter();
+        self.list.retain(|_| sound.next().unwrap_or(true));
+        self.lost += before - self.list.len();
+        Ok(())
     }
 }
 
@@ -151,8 +179,12 @@ impl Scan {
     /// The peaks, in the order of their mass.
     pub fn peaks(&self, m: &mut Member, limits: &Limits) -> Result<(Vec<f64>, Vec<f32>)> {
         let b = bytes(m, self.at, self.at + u64::from(self.length), limits)?;
+        self.unpack(&b)
+    }
+
+    fn unpack(&self, b: &[u8]) -> Result<(Vec<f64>, Vec<f32>)> {
         let mut v: Vec<(f64, f64)> = match self.trap {
-            Some(_) => sms::peaks(&b).unwrap_or_else(|| vec![(f64::NAN, 0.0)]),
+            Some(_) => sms::peaks(b).unwrap_or_else(|| vec![(f64::NAN, 0.0)]),
             None => b
                 .chunks_exact(PEAK)
                 .map(|p| (f64_at(p, 0), f64_at(p, 8)))

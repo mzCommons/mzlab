@@ -143,9 +143,20 @@ fn a_damaged_file_loses_the_scan_or_is_refused_with_its_key() {
             |j: usize| u32::from_le_bytes(good[RECORDS + RECORD * j..][..4].try_into().unwrap());
         first + (0..=k).map(|j| of(j) as usize).sum::<usize>()
     };
+    let blank = vec![0; end(6) - end(5)];
+    for (at, v) in [
+        (end(5) - 1, &[0xC0][..]),
+        (end(5), &blank),
+        (end(5) + 3, &[0; 2]),
+    ] {
+        let mut l = with(at, v).unwrap();
+        let lost = l.losses(0).unwrap();
+        assert_eq!((lost.declared, lost.read), (12, 11), "{at}");
+        assert_eq!(l.index(0).unwrap().len(), 11);
+    }
+    // the records of the last two scans left blank
+    let mut l = with(RECORDS + RECORD * 10, &[0; 2 * RECORD]).unwrap();
+    assert_eq!(l.losses(0).unwrap().read, 10);
     let mut l = with(end(5) - 1, &[0xC0]).unwrap();
-    assert!(l
-        .scan(0, 5)
-        .is_err_and(|e| e.to_string().contains("err.file.xmsDamaged")));
-    assert_eq!(points(&mut *l, 6), read(3));
+    assert_eq!(points(&mut *l, 5), read(3));
 }
