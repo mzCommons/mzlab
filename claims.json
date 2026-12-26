@@ -35,6 +35,7 @@
   },
   "MSP-EDITOR": {
     "branch": "claude/msp-editor",
+    "checkout": "f1fc955ff20c47048d660d747d8ee5b1",
     "created": 1798313040,
     "expires": 1798327440,
     "lease": 14400,
