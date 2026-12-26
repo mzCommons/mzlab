@@ -64,3 +64,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.
 - `lettori-bruker` 921,600 -> 991,232 B (#8506): its toml.
 - New module: `lettori-misc` (JEOL-JPF, #8618, 26 Dec 2026), 335,223 B, cap 352,256: JCAMP-DX and JEOL `.jpf`. Inside `aperti` 978,051 -> 1,001,508 B, over the tolerance. Later small formats of makers without a module go here too: its toml.
+- Traces without a mass spectrometer (26 Dec 2026, local builds), each in its toml: `lettori-agilent` 651,264 -> 716,288 B (#8609, #8625), `lettori-misc` 352,256 -> 532,480 B (#8611, #8612, #8630, #8631), `lettori-bruker` 991,232 -> 1,064,960 B (#8613), `lettori-shimadzu` 417,792 -> 458,752 B (#8610), `lettori-thermo` 921,600 -> 995,328 B (#8628; its `[exception]` of 23 Dec goes, the rise is under 10 %). `lettori-agilent` stays 4.7 % over its new cap, inside the tolerance.
