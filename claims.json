@@ -188,6 +188,7 @@
   },
   "MAIN-RED-LEGAL-VERSION": {
     "branch": "claude/legal-version-red",
+    "checkout": "5f09aa8527394474a18c0e8a4f43db1c",
     "created": 1798322117,
     "expires": 1798332917,
     "lease": 10800,
