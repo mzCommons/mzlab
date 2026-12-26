@@ -19,6 +19,7 @@
   },
   "FIRST-FILE-PACK": {
     "branch": "claude/first-file-pack-179824613722962",
+    "checkout": "ea9222105d9c4995bfefcaf6023a7713",
     "created": 1798246145,
     "expires": 1798274945,
     "lease": 28800,
