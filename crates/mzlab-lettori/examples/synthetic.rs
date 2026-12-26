@@ -11,12 +11,12 @@ mod common_baf;
 mod common_flex;
 #[path = "../tests/common_ims/mod.rs"]
 mod common_ims;
+#[path = "../tests/common_imzml/mod.rs"]
+mod common_imzml;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
-#[path = "../tests/common_imzml/mod.rs"]
-mod common_imzml;
 #[path = "../tests/common_t2d/mod.rs"]
 mod common_t2d;
 #[path = "../tests/common_uimf/mod.rs"]

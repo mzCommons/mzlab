@@ -42,7 +42,12 @@ pub fn run(args: Vec<String>) -> Outcome {
     for f in &files {
         match mzlab_lettori::pair::companion_in_dir(f) {
             Some(c) => rows.push((f.clone(), c)),
-            None => return Outcome::fail(&format!("{}: not a .wiff, .wiff.scan, .imzML or .ibd", f.display())),
+            None => {
+                return Outcome::fail(&format!(
+                    "{}: not a .wiff, .wiff.scan, .imzML or .ibd",
+                    f.display()
+                ))
+            }
         }
     }
     let ok = rows.iter().all(|(_, c)| c.found.is_some());
