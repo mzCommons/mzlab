@@ -1,1 +1,30 @@
-{}
+{
+  "RELEASE-1.3.0": {
+    "branch": "release/1.3",
+    "created": 1798269007,
+    "expires": 1798276207,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/e2e_smoke.py",
+      "crates/mzlab-desktop/tests/e2e_trial.py",
+      "crates/mzlab-desktop/tests/e2e_window.py",
+      "crates/mzlab-desktop/tests/e2e_window_state.py",
+      "flow/lazy/flow-inspect.js",
+      "mzlab/web/open-now-raro.js",
+      "mzlab/web/open-now.js",
+      "mzlab/web/session-away.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/upload-rows.js",
+      "tests/test_righe_carico.py",
+      "tests_e2e/e2e_addperd.py",
+      "tests_e2e/e2e_carico_lrhr.py",
+      "tests_e2e/e2e_hr_ui.py",
+      "tests_e2e/e2e_infusione_albero.py",
+      "tests_e2e/e2e_long_session.py",
+      "tests_e2e/e2e_mappa_pda_wiff.py",
+      "tests_e2e/e2e_wiff_carico.py"
+    ],
+    "seen": 1798269007
+  }
+}
