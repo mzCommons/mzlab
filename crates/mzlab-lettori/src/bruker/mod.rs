@@ -22,6 +22,8 @@ pub mod lc_only;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod mobility;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
+mod per_frame;
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod recal;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod spectra;

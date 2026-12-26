@@ -15,6 +15,7 @@ impl BrukerReader {
         let mut precursors = Vec::new();
         let mut scan_params = Vec::new();
         if let Some(d) = self.desc.get(s.index) {
+            params.extend(self.data.pixel_of(d.frame));
             if !self.tsf {
                 let r: Vec<String> = d.scan.iter().map(|x| format!("{}-{}", x.0, x.1)).collect();
                 params.push(("mzLab mobility scans".to_string(), r.join(",")));

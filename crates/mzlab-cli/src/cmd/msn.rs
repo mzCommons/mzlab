@@ -11,6 +11,6 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("msn lib build", "mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build a library", |a| crate::msn_lib::cmd(pre("build", a))).schema("msn-lib-op/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("msn lib export", "mzlab-cli msn lib export LIB.json   library spectra", |a| crate::msn_lib::cmd(pre("export", a))).schema("msn-lib-export/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("msn lib search", "mzlab-cli msn lib search ...   tree library search", |a| crate::msn_lib::cmd(pre("search", a))).schema("msn-search/1").exits(&[0, 1, 2, 4, 6]),
-    Entry::new("msn rules", "mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   fragment rules vs library", crate::msn_rules::run).schema("msn-rules/1").exits(&[0, 1, 2, 4, 6]),
+    Entry::new("msn rules", "mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]   rules vs library", crate::msn_rules::run).schema("msn-rules/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("msn rules sum", "mzlab-cli msn rules sum DOC...   sum of msn-rules/1", |a| crate::msn_rules::run(pre("sum", a))).schema("msn-rules-sum/1").exits(&[0, 1, 2, 4, 6]),
 ];

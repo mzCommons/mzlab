@@ -179,7 +179,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn rules`
 
-Fragment rules vs library.
+Rules vs library.
 
 ```
 mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]

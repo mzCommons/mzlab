@@ -21,6 +21,7 @@
   "err.attrib.read": "Error of the attribution table (attrib/1): the request, or the saved decisions text, is not valid JSON of the expected shape.",
   "err.attrib.return": "Error of the attribution table: a file given to read back SIRIUS or GNPS2 results is damaged or is none of the four tables the reader knows.",
   "err.attrib.level": "Error of the attribution table: a decision names a level that is not L1 to L5 or rejected; {level} = the level given.",
+  "err.image.none": "Error of the ion image (panel and trace image): no scan of the file has a position on the sample; no placeholders.",
   "err.iso.element": "{symbol} = element symbol.",
   "err.iso.mass": "Engine error of the isotope pattern with a total mass (`ion pattern --mass`, periodic table); {mass} = the text given as total m/z.",
   "err.iso.massLow": "Engine error of the isotope pattern with a total mass below the formula's own; {mz} = monoisotopic m/z of the formula alone (number, four decimals).",
