@@ -1,35 +1,4 @@
 {
-  "APP-SESSION-GONE-QUIET": {
-    "branch": "claude/project-thread-xyaroq",
-    "checkout": "ecda472e25c14dd6a37f6594234a83de",
-    "created": 1798317805,
-    "expires": 1798332205,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-desktop/shim/desktop-shim.js",
-      "crates/mzlab-desktop/shim/session-last.js",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/recent.rs",
-      "crates/mzlab-desktop/src/recent_cmd.rs",
-      "crates/mzlab-desktop/src/recent_tests.rs",
-      "crates/mzlab-desktop/tests/e2e_shim.py",
-      "crates/mzlab-desktop/tests/e2e_shim_recent.py",
-      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
-      "crates/mzlab-desktop/tests/e2e_shim_session.py",
-      "crates/mzlab-desktop/tests/fake_tauri.js",
-      "docs/agenti/reset.md",
-      "docs/agenti/rust-desktop-recent.md",
-      "docs/inventories/TOOLTIP-lists-2.md",
-      "mzlab/web/app-files-panel.css",
-      "mzlab/web/app.css",
-      "mzlab/web/lang/contesto/recent.json",
-      "mzlab/web/lang/en/recent.js",
-      "mzlab/web/recent-list.js"
-    ],
-    "seen": 1798317805
-  },
   "APP-UPDATE-RESTART": {
     "branch": "claude/update-auto-restart",
     "checkout": "f6a518e0464348a395bed746ff39c30a",
