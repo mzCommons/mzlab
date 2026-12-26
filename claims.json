@@ -1,17 +1,4 @@
 {
-  "BRUKER-FLEX-MCF-SITE": {
-    "branch": "claude/flex-image-site",
-    "checkout": "c1b93f59ee8a41c4ac4977363667d05b",
-    "created": 1798280631,
-    "expires": 1798309431,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lettore-esterno.js",
-      "tests/test_reader_family_routes.py"
-    ],
-    "seen": 1798280631
-  },
   "ION-IMAGE": {
     "branch": "claude/ion-image",
     "created": 1798280848,
