@@ -1,21 +1,4 @@
 {
-  "E2E-FIRST-DRAG": {
-    "branch": "claude/first-drag",
-    "checkout": "e653259a45d74f629ec7e80d8055937a",
-    "created": 1798284091,
-    "expires": 1798287691,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_groups_drag.py",
-      "tests_e2e/e2e_groups_names.py",
-      "tests_e2e/e2e_groups_onto_file.py",
-      "tests_e2e/e2e_load_groups_drag.py",
-      "tests_e2e/e2e_table_reorder.py",
-      "tests_e2e/lib_drag.py"
-    ],
-    "seen": 1798284091
-  },
   "ION-IMAGE": {
     "branch": "claude/ion-image",
     "checkout": "b488b986c05f4e56b76afbf3cd1b98c6",
