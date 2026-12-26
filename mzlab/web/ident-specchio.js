@@ -140,10 +140,10 @@ async function saveFigure(/** @type {HTMLCanvasElement} */ cv, /** @type {"png" 
   } finally { URL.revokeObjectURL(url); }
 }
 
-/** The chosen candidate as a header line and one row, tab separated (the shape every table of the program copies). */
+/** The chosen candidate as a header line and one row, tab separated (the shape every table of the program copies). Shared and searched peaks are two numbers: a spreadsheet reads «4/5» as a date. */
 function rowOf(/** @type {any} */ r, /** @type {number} */ nq, /** @type {string} */ unit, /** @type {string} */ bare) {
-  const head = [t("lib.col.name"), t("bn.idn.mx.formula"), t("lib.col.adduct"), t("lib.col.library"), t("lib.col.instrument"), "CE", t("lib.col.entropy"), t("lib.col.cosine"), t("lib.col.shared"), `${t("lib.col.dprec")} (${unit})`, t("bn.idn.mx.libPrec"), "InChIKey", ...(r.score != null ? [t("bn.idn.ei.score"), t("bn.idn.ei.rev")] : [])];
-  const row = [bare, r.formula, r.type, r.lib, r.inst, r.ce, r.ent != null ? +r.ent.toFixed(3) : "", r.cos != null ? +r.cos.toFixed(3) : "", `${r.shared}/${nq}`, r.dprec != null ? +r.dprec.toFixed(unit === "ppm" ? 2 : 4) : "", r.prec ? +Number(r.prec).toFixed(4) : "", r.ik, ...(r.score != null ? [+r.score.toFixed(3), +r.rev.toFixed(3)] : [])];
+  const head = [t("lib.col.name"), t("bn.idn.mx.formula"), t("lib.col.adduct"), t("lib.col.library"), t("lib.col.instrument"), "CE", t("lib.col.entropy"), t("lib.col.cosine"), t("lib.col.shared"), t("bn.idn.mx.queryPeaks"), `${t("lib.col.dprec")} (${unit})`, t("bn.idn.mx.libPrec"), "InChIKey", ...(r.score != null ? [t("bn.idn.ei.score"), t("bn.idn.ei.rev")] : [])];
+  const row = [bare, r.formula, r.type, r.lib, r.inst, r.ce, r.ent != null ? +r.ent.toFixed(3) : "", r.cos != null ? +r.cos.toFixed(3) : "", r.shared, nq, r.dprec != null ? +r.dprec.toFixed(unit === "ppm" ? 2 : 4) : "", r.prec ? +Number(r.prec).toFixed(4) : "", r.ik, ...(r.score != null ? [+r.score.toFixed(3), +r.rev.toFixed(3)] : [])];
   return `${head.join("\t")}\n${row.map(v => String(v ?? "").replace(/[\t\r\n]+/g, " ")).join("\t")}`;
 }
 

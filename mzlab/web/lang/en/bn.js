@@ -200,6 +200,7 @@ I18N.add("en", {
   "bn.idn.mx.prec": "Precursor m/z {mz}",
   "bn.idn.mx.formula": "Formula",
   "bn.idn.mx.libPrec": "Library precursor m/z",
+  "bn.idn.mx.queryPeaks": "Peaks searched",
   "bn.idn.mx.copied": "Row copied with its provenance line",
   "bn.idn.mx.copiedBare": "Row copied without its provenance line",
   "bn.idn.mx.noCopy": "The clipboard is not available",

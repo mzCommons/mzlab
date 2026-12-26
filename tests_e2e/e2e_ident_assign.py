@@ -45,6 +45,27 @@ try:
             pg.click("#idn-asg-clear"); pg.wait_for_function("!document.querySelector('#idn-asg-ok')", timeout=5000)
             assert not pg.inner_text("#idn-res tbody tr th").lstrip().startswith("✓") and pg.evaluate("NB.ops.filter(o => o.op.startsWith('library_assign')).pop().op") == "library_assign_clear"
         step("Clear removes the assignment and the ✓", clear)
+        def evidence():
+            """The tab gives the rules what «What is it?» gives them: the peaks of the entry, the entropy without weak noise, the charge; same level and same sign of the mass error."""
+            short = [(80.05, 30.0), (120.08, 100.0), (150.09, 60.0)]; six = short + [(200.1, 45.0), (210.12, 33.0), (230.13, 38.0)]
+            cases = {
+                "2a": (300.1, 0, 300.101, "[M+H]+", short, short + [(95.02, 8.0), (107.05, 9.0), (133.03, 7.0), (171.02, 6.0), (188.1, 8.0)]),      # an entry of 3 peaks, all found
+                "3a": (300.1, 0, 300.1, "[M+H]+", six, six + [(83.0 + 3.31 * i, 6.0) for i in range(48)]),      # weak noise lowers the entropy
+                "5": (300.1, 2, 300.1, "[M+H]+", six, six),      # the file says 2+, the entry 1+
+            }
+            for want, (prec, z, lib, adduct, entry, peaks) in cases.items():
+                pg.evaluate("async () => { for (const l of (await LIB.call('list')).libs) await LIB.call('remove', {id: l.id}); }")
+                text = f"Name: Case\nPrecursorMZ: {lib}\nIon_mode: Positive\nPrecursor_type: {adduct}\nNum Peaks: {len(entry)}\n" + "\n".join(f"{m:.4f}\t{i:.1f}" for m, i in entry) + "\n\n"
+                pg.evaluate("async t => { await LIB.call('add', {file: new File([t], 'case.msp')}); }", text)
+                pg.evaluate("([peaks, prec, charge]) => { LIB.queryOf = () => ({peaks, prec, charge, pol: 1, f: E.files[E.cur], rt: 5.25}); }", [peaks, prec, z])
+                pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.wait_for_selector("#idn-go[aria-disabled=false]", timeout=15000)
+                pg.click("#idn-go"); idle(); pg.wait_for_selector("#idn-lvl", timeout=15000)
+                win = pg.evaluate("""async ([peaks, prec, charge]) => { const r = (await LIB.call('search', {peaks, prec, charge, pol: 1, tol: {v: 10, unit: 'ppm'}, frag: 0.01})).results; r.forEach(x => { x.nlib ??= x.mz.length; });
+                    const a = LIB.assess(r.filter(x => x.charge_check !== 'mismatch')); return [a.proposed, a.why, r[0].dprec, r[0].ent]; }""", [peaks, prec, z])
+                row = pg.inner_text("#idn-res tbody tr")
+                assert win[0] == want and (pg.input_value("#idn-lvl") or "5") == want, (want, win, pg.input_value("#idn-lvl"))
+                assert f"Δ {win[2]:.1f} ppm" in row and ("Charge mismatch" in row) == (z == 2), (row, win)
+        step("the level and the mass error are those of «What is it?» for a short entry, weak noise and another charge", evidence)
         step("nothing left the site", lambda: external and (_ for _ in ()).throw(AssertionError(external[:3])))
     r.close()
 except Exception as e:

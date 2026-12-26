@@ -79,7 +79,7 @@ try:
             pg.evaluate("window.__cp = null")
             pg.click("#idn-row"); pg.wait_for_function("window.__cp", timeout=5000)
             rows = pg.evaluate("window.__cp").strip().split("\n"); cells = rows[-1].split("\t"); heads = rows[-2].split("\t")
-            assert heads[0] == "Name" and "Entropy" in heads and cells[0] == "Entry Pos" and cells[heads.index("Library")] == "pos" and cells[heads.index("Shared peaks")] == "4/4", (heads, cells)
+            assert heads[0] == "Name" and "Entropy" in heads and cells[0] == "Entry Pos" and cells[heads.index("Library")] == "pos" and (cells[heads.index("Shared peaks")], cells[heads.index("Peaks searched")]) == ("4", "4"), (heads, cells)
             pg.evaluate("(() => { window.__big = 0; LIB.whatIs = async p => { window.__big++; }; })()"); pg.click("#idn-big"); pg.wait_for_function("window.__big === 1", timeout=5000)
             pg.click("#idn-loss"); pg.wait_for_function("!document.querySelector('#idn-mir').dataset.loss", timeout=5000)
         step("mirror tools: loss labels on the matched peaks, PNG and SVG with the scores written on them, copy SVG, copy row, enlarge", mirror_tools)

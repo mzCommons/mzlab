@@ -19,9 +19,10 @@ export const isAssigned = (/** @type {string} */ key, /** @type {any} */ r) => {
 /** The level the rules propose for this search and whether it belongs to the chosen candidate (it belongs to the best one). `null` without a high-resolution spectrum. */
 function proposal(/** @type {any} */ res, /** @type {any} */ r) {
   if (!res.hr || res.whole || !LV()) return null;      // a whole DIA window gives a similarity, no level
-  const cands = res.results.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, ent: x.ent, entDn: x.entDn, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: x.nlib, explained: x.explained, lib: x.lib }));
+  const rows = res.results.filter((/** @type {any} */ x) => !x.zoff);      // a spectrum of another charge stays in the list and cannot win, as in «What is it?»
+  const cands = rows.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, ent: x.ent, entDn: x.entDn, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: x.nlib, explained: x.explained, lib: x.lib }));
   // the analogue mode compares a shifted precursor: the best one proposes a class (L3b), never its own identity
-  const an = res.mode === "analog" ? cands.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, mcos: x.cos, matched: x.shared, delta: res.results[i].dm })).sort((/** @type {any} */ x, /** @type {any} */ y) => y.mcos - x.mcos) : null;
+  const an = res.mode === "analog" ? cands.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, mcos: x.cos, matched: x.shared, delta: rows[i].dm })).sort((/** @type {any} */ x, /** @type {any} */ y) => y.mcos - x.mcos) : null;
   const a = LV().assess({ cands: an ? [] : cands, analogs: an || [], nScans: 1, std: null, formulaUnique: false }), best = an ? an[0] : a.best;
   const mine = !!(best && LV().same(best, { name: r.name, ik: r.ik }));
   return { proposed: mine ? String(a.proposed) : "", mine, res: { ...a, best } };
@@ -56,7 +57,7 @@ function recordAssignment(a, r, res, q, p, excluded, reviewerName) {
     file: q?.f?.file?.name ?? q?.f?.file ?? null, scan:q?.sid, rtMin:q?.rt,
     precursorMz:q?.prec, polarity:q?.pol, referenceMz:r.prec, library:r.lib, accession:r.accession,
     version:r.version, license:r.license, authors:r.authors, formula:a.formula, smiles:a.smiles,
-    inchiKey:a.ik, adduct:a.adduct, entropy:a.ent, cosine:a.cos, modifiedCosine:r.mcos, shared:a.shared,
+    inchiKey:a.ik, adduct:a.adduct, entropy:a.ent, cosine:res.mode === "analog" ? null : a.cos, modifiedCosine:res.mode === "analog" ? a.cos : null, shared:a.shared,
     rank:res.results.indexOf(r)+1, candidates:res.results.length, proposedLevel:a.proposed || null,
     decidedLevel:a.level || null, reviewer:reviewerName, checks:p?.res?.gates, warnings:res.flags,
     proposalSubject:p?.res?.best?.name,

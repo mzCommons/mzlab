@@ -218,6 +218,7 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
     int(o, "libraries", m.libs);
     flt(o, "entropy", m.entropy);
     flt(o, "cosine", m.cosine);
+    opt(o, "entropy_denoised", m.entropy_denoised);
     flt(o, "library_prec", m.library_prec);
     floats(o, "library_mz", &m.library_mz);
     floats(o, "library_it", &m.library_it);
