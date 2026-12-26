@@ -29,7 +29,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.length === 1 && /\.(qgd|lcd|gcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd`, GC `.gcd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
   if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5|mbi)$/i.test(names[0])) return "aperti";
-  if (names.length === 1 && /\.(jpf|jdx|jcamp|spc|gaml|animl|mea|mzdb)$/i.test(names[0])) return "misc";
+  if (names.length === 1 && /\.(jpf|jdx|jcamp|spc|gaml|animl|mea|mzdb|penx)$/i.test(names[0])) return "misc";
   if (names.length === 1 && /\.(arw|cmbx|prm|res|result)$/i.test(names[0])) return "traces";   // an LC without mass spectra (traces.md)
   if (names.some(n => /\.run$/i.test(n))) return "misc";   // an Axima spectrum: settings, counts and calibration (imzml-pair.js)
   if (names.length === 2 && names.some(n => /\.imzml$/i.test(n)) && names.some(n => /\.ibd$/i.test(n))) return "aperti";   // an image: the text and its data (imzml-pair.js)
