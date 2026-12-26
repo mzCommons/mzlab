@@ -1,6 +1,7 @@
 //! Check of the question about unsaved work, for CI on every system (tests/e2e_quit.py): with MZLAB_SMOKE_QUIT=<file> the page takes the state of a
 //! notebook that no store accepted, and each step goes to the file, one per line: `armed` (`back` on a page that says it was lost and loaded again), then `asked` for every question, which the page answers
 //! by itself: the first time «Cancel» (the app must stay), the second time «Don't save» (it must end). The quit itself comes from the driver.
+//! With MZLAB_SMOKE_PANIC too the engine fails at once with a made-up path in its message: the app must end and leave a note without it (`crash_note.rs`).
 //! Without the variable nothing here runs and `smoke_quit` does nothing.
 
 use std::io::Write;
@@ -31,7 +32,9 @@ fn file() -> Option<PathBuf> {
 }
 
 pub fn start(win: &WebviewWindow) {
-    if file().is_none() {
+    let Some(out) = file() else { return };
+    if std::env::var_os("MZLAB_SMOKE_PANIC").is_some() {
+        std::thread::spawn(move || panic!("forced by the check: {}", out.display()));
         return;
     }
     let win = win.clone();

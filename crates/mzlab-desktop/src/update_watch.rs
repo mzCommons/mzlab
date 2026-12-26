@@ -61,6 +61,7 @@ pub fn trial_report(app: AppHandle, ok: bool, detail: String) {
     } else {
         mzlab_cli::stderr::put(format_args!("mzlab: the updated web part did not start ({detail}): going back to the previous version\n"));
         if trial::roll_back(&data, "failed").is_some() {
+            mzlab_desktop::crash_note::closed();
             app.restart();
         }
     }
