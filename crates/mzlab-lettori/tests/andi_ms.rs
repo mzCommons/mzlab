@@ -174,7 +174,13 @@ fn an_andi_chromatogram_is_a_sample_with_an_analog_trace() {
     assert!((c.intensity[3] - (1000.0 + 21.0)).abs() < 1e-9);
     assert!(l.chromatogram(0, "altro").is_err());
     let out = readers_mzml::write(&mut *l, 0, Vec::new(), &mut |_, _| {}).unwrap();
-    assert!(String::from_utf8(out).unwrap().contains("FID1A"));
+    let out = String::from_utf8(out).unwrap();
+    assert!(out.contains("FID1A"));
+    // the names a chromatography file has for the time and the sample
+    assert!(out.contains("startTimeStamp=\"2021-03-04T05:06:07+01:00\""));
+    let m = l.method(0).unwrap();
+    assert!(m.contains(r#""acquired":"2021-03-04T05:06:07+01:00""#), "{m}");
+    assert!(m.contains(r#""sample":{"name":"blank"}"#), "{m}");
 }
 
 #[test]
