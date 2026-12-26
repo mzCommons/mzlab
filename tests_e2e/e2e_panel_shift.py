@@ -30,6 +30,8 @@ try:
                 assert all(x is not None for x in first), f"first painted frame incomplete {first}"
                 assert all(fr == first for fr in shown), f"moved after the first painted frame: {first} -> {[fr for fr in shown if fr != first][0]}"
             return f
+        # as on a busy computer: the sections of Statistics get their code some frames after the first opening
+        pg.evaluate("() => { const f = window.loadScript; window.loadScript = n => /^(m:samples-panel|profilo-corpo)\\.js$/.test(n) ? new Promise(r => setTimeout(r, 120)).then(() => f(n)) : f(n); }")
         for pid in ("addloss", "lists", "qaqc", "stat"):
             step(f"{pid}: opens whole, nothing moves", check(pid))
         def late():      # as on a busy computer: the code of the panel arrives some frames after the click

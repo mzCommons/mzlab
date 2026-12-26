@@ -6,7 +6,8 @@
   const real = (/** @type {string} */ f, /** @type {any[]} */ a) => loadScript("profilo-corpo.js").then(() => /** @type {any} */ (window).PROFILO[f](...a));
   const mount = (/** @type {any} */ box) => {
     const P = /** @type {any} */ (window).PROFILO;
-    if (P !== stub) P.mount(box); else real("mount", [box]).catch(console.error);      // read already: painted at once, without a blink
+    if (P !== stub) return P.mount(box);      // read already: painted at once, without a blink
+    return real("mount", [box]).catch(console.error);
   };
   const stub = { mount, show: (/** @type {any[]} */ ...a) => real("show", a), measure: (/** @type {any[]} */ ...a) => real("measure", a) };
   /** @type {any} */ (window).PROFILO = stub;
