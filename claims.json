@@ -1,6 +1,7 @@
 {
   "FILE-LIST-LINE": {
     "branch": "claude/project-thread-seikc2",
+    "checkout": "cfc2cd95a3f244839bc46d65621d73a2",
     "created": 1798317334,
     "expires": 1798331734,
     "lease": 14400,
