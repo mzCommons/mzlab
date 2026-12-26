@@ -9,6 +9,7 @@ pub mod adducts;
 pub mod align;
 pub mod align_mzmine;
 mod aligned;
+mod aligned_members;
 mod aligned_meta;
 mod aligned_ops;
 mod aligned_perm;

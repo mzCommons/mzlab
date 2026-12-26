@@ -22,7 +22,7 @@ use mzlab_feat::store::{read_file, read_table_from, write_table_tp, Origin, Slic
 use mzlab_feat::table::{Aligned, FileFeatures, FLAG_GOOD};
 use mzlab_feat::target::join::JoinParams;
 use mzlab_feat::tp::{
-    build as build_tp, build_by_role, Rank, TpBlock, TpInputs, TpParams, TpRoles,
+    build as build_tp, build_by_role, Rank, TpBlock, TpInputs, TpParams, TpRoles, VIA_FAMILY,
 };
 
 use super::run::{is_unit, points_and_identity, HypoRun, IDENTITY_BYTES};
@@ -62,6 +62,8 @@ pub struct RowSources<'a, O: ReadAt> {
     pub ranking: Option<&'a Ranking>,
     pub stored: &'a mut dyn Stored,
     pub open: &'a mut dyn FnMut(usize) -> Result<Index<O>>,
+    /// The table of the same files "per ion": its ions that are members of the family of a row become rows of their own (`Aligned::append_family_ions`).
+    pub ions: Option<&'a Aligned>,
 }
 
 /// What `measured_facts` gives: the facts of every row, the MS2 of the parent, the MS2 chosen for each row, the MS1 ions of the infusion of the parent
@@ -212,6 +214,7 @@ fn rank(
     (mz, k): (f64, &Ranking),
     aligned: &Aligned,
     seen: &RowMeasures,
+    family: &[bool],
 ) {
     tp.rank(&Rank {
         aligned,
@@ -224,6 +227,7 @@ fn rank(
         spectra: &|r| seen.spectra.get(r)?.as_ref().map(|s| &s.0),
         m1: &seen.m1,
         min_score: k.min_score,
+        family,
     });
 }
 
@@ -234,6 +238,7 @@ fn products_of(
     (minutes, roles, parent): (&[f64], Option<&TpRoles>, Option<(f64, f64)>),
     seen: &RowMeasures,
     (aligned, signs, ranking): (&Aligned, &[Signs], Option<&Ranking>),
+    family: &[bool],
 ) -> Result<TpBlock> {
     let unit = is_unit(meta);
     let rules = hypo.rules()?;
@@ -256,7 +261,7 @@ fn products_of(
     match (ranking, parent) {
         (Some(k), Some((mz, _))) if !unit => {
             time("proofs: ranking", || {
-                rank(&mut tp, hypo, (mz, k), aligned, seen)
+                rank(&mut tp, hypo, (mz, k), aligned, seen, family)
             });
         }
         _ => add_candidates(&mut tp, hypo, unit, aligned, &seen.spectra),
@@ -292,7 +297,9 @@ pub fn evidence_sources_to<R: ReadAt, W: WriteAt, O: ReadAt>(
     src: Option<RowSources<O>>,
     sink: &mut W,
 ) -> Result<()> {
-    let (aligned, meta, points) = read_aligned(table, size, hypo)?;
+    let ions = src.as_ref().and_then(|s| s.ions);
+    let (aligned, meta, points, born) = read_aligned(table, size, hypo, ions)?;
+    let family = family_rows(&aligned, &born);
     let origin = origin_from_meta(&meta);
     let minutes = roles.map_or(minutes, |ro| &ro.minutes);
     let (treated, controls) = TpRoles::kinetic_files(minutes, roles);
@@ -338,7 +345,10 @@ pub fn evidence_sources_to<R: ReadAt, W: WriteAt, O: ReadAt>(
         (minutes, roles, parent),
         &seen,
         (&aligned, &signs, ranking),
+        &family,
     )?;
+    let mut tp = tp;
+    mark_family_rows(&mut tp, &family);
     let held = aligned.heap_bytes() + tp.heap_bytes();
     if !budget.in_memory(held + aligned.len() * IDENTITY_BYTES) {
         ids = None;
@@ -348,13 +358,20 @@ pub fn evidence_sources_to<R: ReadAt, W: WriteAt, O: ReadAt>(
     out
 }
 
-/// The table of the series with the rows of the hypotheses added, in order, and its points table.
+/// The table of the series with the rows of the ions that sat in the family of another row and the rows of the hypotheses added, in order, its points
+/// table and the (m/z, RT, role) of the rows that came from a family.
 fn read_aligned<R: ReadAt>(
     table: &mut R,
     size: u64,
     hypo: &HypoRun,
-) -> Result<(Aligned, Value, PointsTable)> {
+    ions: Option<&Aligned>,
+) -> Result<(Aligned, Value, PointsTable, Vec<(f64, f64, u8)>)> {
     let (mut aligned, meta) = time("proofs: read table", || read_table_from(table, size))?;
+    let born = time("proofs: family ions", || {
+        ions.map_or_else(Vec::new, |i| {
+            aligned.append_family_ions(i, FAMILY_PPM, FAMILY_RT)
+        })
+    });
     time("proofs: add missing", || {
         hypo.result
             .add_missing_to(&mut aligned, &JoinParams::default());
@@ -363,7 +380,39 @@ fn read_aligned<R: ReadAt>(
     let points = time("proofs: points", || {
         points_and_identity(&mut aligned, hypo, &meta)
     })?;
-    Ok((aligned, meta, points))
+    Ok((aligned, meta, points, born))
+}
+
+/// An ion of a family is the row of its own when its m/z is within this many ppm and its RT within this many minutes of the member of the family.
+const FAMILY_PPM: f64 = 3.0;
+const FAMILY_RT: f64 = 0.05;
+
+/// The rows that came from the family of another row, by row of the table (found by their m/z and RT, which the sort of the rows kept); empty when none.
+fn family_rows(aligned: &Aligned, born: &[(f64, f64, u8)]) -> Vec<bool> {
+    if born.is_empty() {
+        return Vec::new();
+    }
+    let mut rows = vec![false; aligned.len()];
+    for &(mz, rt, _) in born {
+        let from = aligned.mz.partition_point(|&x| x < mz);
+        let row = (from..aligned.len())
+            .take_while(|&r| aligned.mz[r] == mz)
+            .find(|&r| aligned.rt[r] == rt);
+        if let Some(r) = row {
+            rows[r] = true;
+        }
+    }
+    rows
+}
+
+/// Marks with `VIA_FAMILY` the rows that came from the family of another row.
+fn mark_family_rows(tp: &mut TpBlock, family: &[bool]) {
+    if tp.via.len() != family.len() {
+        return;
+    }
+    for (v, _) in tp.via.iter_mut().zip(family).filter(|x| *x.1) {
+        *v |= VIA_FAMILY;
+    }
 }
 
 /// The identity of every row when they fit in memory (one identity per row serves both the signs of the view of the products and the graph: the same
