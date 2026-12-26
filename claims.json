@@ -34,5 +34,40 @@
       "docs/use-with-claude.md"
     ],
     "seen": 1798293661
+  },
+  "TRACES-ONLY-OPEN": {
+    "branch": "claude/traces-only-open",
+    "created": 1798293882,
+    "expires": 1798304682,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "docs/agenti/data-loading.md",
+      "docs/manual/files/formats.md",
+      "mzlab/web/azioni.js",
+      "mzlab/web/banco.js",
+      "mzlab/web/barra.js",
+      "mzlab/web/canali.js",
+      "mzlab/web/esperimenti.js",
+      "mzlab/web/eventi.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/lr-sessione.js",
+      "mzlab/web/lr.js",
+      "mzlab/web/open-now-raro.js",
+      "mzlab/web/open-now.js",
+      "mzlab/web/ordine.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/profilo-corpo.js",
+      "mzlab/web/qaqc.js",
+      "mzlab/web/shell.js",
+      "mzlab/web/tabs.js",
+      "mzlab/web/tipo-file.js",
+      "tests/lr_sessione_node.mjs",
+      "tests_e2e/e2e_traces_only.py"
+    ],
+    "seen": 1798293882
   }
 }
