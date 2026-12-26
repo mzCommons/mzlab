@@ -11,7 +11,7 @@
 - **Kinetics and comparison with time zero.** A window with no peak, or the time zero of another series, could enter the fit of a rate. Two series with the same times were averaged as replicates of one. Real products that were absent at time zero could be called background. Run these steps again.
 - **Isolation purity of an MS² spectrum.** A clean spectrum that includes the M+2 peak was read as co-isolated. Its purity can go up.
 - **Bruker MALDI spectra (flex) opened on the website before this version.** For some calibrations the m/z was off by almost one percent, with a warning. Open those files again.
-- **SCIEX QSTAR files (`.wiff`) opened on the website before this version.** The masses could be off by one unit or more. Open those files again and repeat the work made on them.
+- **SCIEX QSTAR files (`.wiff`) opened on the website before this version.** The masses could be off by one unit or more. In runs of about 2003-2006 with the spectra inside the `.wiff`, they were 14 to 26 ppm too low, or about four times too high. Open those files again and repeat the work made on them.
 - **Concentrations in a unit other than mg/L.** Some units in an imported sample table (ng/mL, ppb, ug/L, pg/mL, nM) and in file names (pg/mL, µg/mL, mg/mL, nM) were read as mg/L, with no message. File names such as `Cal1_10ppb` were read as 1.1 ppb. If you used one of these, check the concentrations and calculate the results again.
 - **Ion ratio of MRM targets.** A sample with no peak could pass the check, and a good one could fail when a standard had no peak. Run the check again.
 - **mzTab-M files of two or more series, or of several times.** All the samples were in one group, so the mean of each group was wrong. Export them again.
@@ -78,6 +78,10 @@ A damaged or incomplete file opens with what can be read, and a notice says what
 - The app updates itself. Version 1.2.0 may not offer this update. If it does not, use the installer in the table above.
 - «Reopen last session» brings back the integrations, the notes, the panels and the drawing, also after a crash.
 - After you say yes, mzLab becomes the program that opens `.mzML`, Thermo `.raw` and `.wiff` files with a double click.
+
+## Known problem
+
+- **Some SCIEX QSTAR runs of 2003 (`.wiff`).** A run whose method lists the pump first opens as an MRM run, with transitions that have no mass and with no spectra. Convert those files with MSConvert and open the mzML ([#8687](https://github.com/mzCommons/mzlab/issues/8687)).
 
 ## No longer in mzLab
 

@@ -22,7 +22,7 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
 import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
-import { endRemovals, inOrder, itemsOf, mixesResolutions, sessionFiles } from "./lr-sessione.js";
+import { endRemovals, inOrder, itemsOf, mixesResolutions, onlyTraces, sessionFiles } from "./lr-sessione.js";
 import { RESET_FILES } from "./qqq-db.js";
 import { W } from "./nativo-fasi.js";
 import { validaMzml } from "./valida-mzml.js";
@@ -227,6 +227,7 @@ export function createLr({ rb, notify = () => {} }) {
     for (const r of rows) {
       const out = await itemsOf(rpc, r);
       for (const it of out) add.push(it.info);
+      if (out.every(it => onlyTraces(it.info))) continue;
       if (out.some(it => it.hr)) h = true; else l = true;
       if (h && l) return fail("err.hr.mix", {}, "low- and high-resolution files cannot be mixed");
     }

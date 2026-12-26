@@ -6,6 +6,10 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Fixed
+- mzML files that hold the UV spectra of a diode array and no total trace of them, as MSConvert writes them: the UV trace, the map and the UV spectra are there. A file with UV spectra only was shown as empty.
+- A run with no mass spectra (GC-FID, HPLC-UV) opens on the chromatogram of its detector. The site and the app listed it and showed nothing.
+
 ## [1.3.0] - 2026-12-26
 
 ### Added
@@ -36,6 +40,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - a common questions page in the documentation.
 - each release ships MCP bundles of the command-line server, ready for MCP clients.
 - SCIEX TOF `.wiff` files (TripleTOF, ZenoTOF, X500) now open: TOF MS and TOF MS/MS scans.
+- SCIEX `.wiff` files of the oldest QSTAR programs (about 2003-2006, the spectra inside the `.wiff`) now open, with the masses MSConvert gives. If you opened them on the website before this version, open them again: the masses were 14 to 26 ppm too low, or about four times too high.
 - SCIEX TOF `.wiff` files give a TIC and a BPC chromatogram.
 - the libraries you have are updated by themselves once a week, with a switch to turn it off.
 - SCIEX TripleTOF and ZenoTOF SWATH MS/MS scans carry their precursor window.
