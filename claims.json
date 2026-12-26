@@ -1,4 +1,15 @@
 {
+  "E2E-FIREFOX-BOUNCE": {
+    "branch": "claude/firefox-bounce",
+    "created": 1798277630,
+    "expires": 1798281230,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/lib.py"
+    ],
+    "seen": 1798277630
+  },
   "MZML-LATIN-LABEL": {
     "branch": "claude/latin-label-site",
     "checkout": "c1b93f59ee8a41c4ac4977363667d05b",
