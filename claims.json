@@ -55,5 +55,23 @@
       "pyproject.toml"
     ],
     "seen": 1798297941
+  },
+  "WIFF-QSTAR-OLD-MZ": {
+    "branch": "claude/wiff-old-qstar-mz",
+    "created": 1798299039,
+    "expires": 1798309839,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/wiff/dad_tests.rs",
+      "crates/mzlab-core/src/wiff/tof.rs",
+      "crates/mzlab-core/src/wiff/tof_tokens.rs",
+      "crates/mzlab-core/tests/wiff_embedded.rs",
+      "docs/agenti/wiff-full-spec.md",
+      "docs/agenti/wiff-tof-check.md",
+      "tools/wiff_embedded.py"
+    ],
+    "seen": 1798299039
   }
 }
