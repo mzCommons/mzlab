@@ -200,7 +200,7 @@ def test_downloads_of_a_view_come_from_the_registry_not_from_the_menu():
 TOOLS = {
     "chrom": "ms2tri izoom fit tlink iauto iall iman idel intf smooth log xic ionimg xwcl ticbg dl more max close",
     "xic": "ms2tri izoom fit tlink iauto iall iman idel intf smooth log xic xblk ionimg dl more max close",
-    "mrm": "izoom fit tlink iauto iall iman idel intf smooth log dl more max close",
+    "mrm": "izoom fit tlink iauto iall iman idel intf smooth log ionimg dl more max close",
     "spec": "ddaw xicb xicl fit rul par rel lock dl ms2mk xicp xicf tabp imob more max close",
     "map": "fit xic dl more max close",
 }
