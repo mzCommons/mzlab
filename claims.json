@@ -115,6 +115,24 @@
     ],
     "seen": 1798318575
   },
+  "TP-GROUP-LOSS-EVIDENCE": {
+    "branch": "claude/tp-group-loss",
+    "created": 1798318761,
+    "expires": 1798333161,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/tp/candidates.rs",
+      "crates/mzlab-feat/src/tp/score.rs",
+      "crates/mzlab-feat/src/tp/score_tests.rs",
+      "crates/mzlab-feat/src/tp_block.rs",
+      "docs/agenti/mzfeat-tp.md",
+      "docs/schemi/tp-2.json",
+      "flow/lazy/flow-views-tptab.js",
+      "tests/flow_viste_tabui.js"
+    ],
+    "seen": 1798318761
+  },
   "UI-FOCUS-RING-CLIP": {
     "branch": "claude/project-thread-32asn6",
     "checkout": "6470dce91a4141ae9fe02e144ca54c90",
