@@ -37,6 +37,7 @@
   },
   "TRACES-ONLY-OPEN": {
     "branch": "claude/traces-only-open",
+    "checkout": "17babf461ae341adbf7806cdce47dd3e",
     "created": 1798293882,
     "expires": 1798304682,
     "lease": 10800,
