@@ -31,6 +31,10 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "t2d" => "SCIEX TOF/TOF T2D spectrum (SCIEX)",
         "uimf" => "UIMF ion mobility run (Pacific Northwest National Laboratory)",
         "xms" => "MS Workstation XMS run of a triple quadrupole (Varian, Bruker)",
+        "dxf" | "cf" | "did" | "caf" | "scn" => {
+            "Isodat run of an isotope-ratio mass spectrometer (Thermo Fisher Scientific)"
+        }
+        "dat" => "ELEMENT run of a sector field ICP-MS (Thermo Fisher Scientific)",
         "mbi" => "MOBILion MBI ion mobility run (MOBILion Systems)",
         "cdf" | "nc" => "ANDI-MS netCDF (ASTM E2077, open standard)",
         "mzxml" | "gz" => "mzXML (open format, Institute for Systems Biology)",

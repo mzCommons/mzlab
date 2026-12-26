@@ -117,7 +117,7 @@ impl<W: Write> MzmlWriter<W> {
     /// As `chromatogram`, with the polarity, the collision energy, the dwell and the window offsets of `terms`; what they leave out comes from the id.
     pub fn chromatogram_with(&mut self, c: &Chromatogram, terms: &ChromTerms) -> Result<()> {
         let mut s = format!("<chromatogram index=\"{}\" id=\"{}\" defaultArrayLength=\"{}\">{}", self.chroms, esc(&c.id), c.time.len(), content::kind_term(c.kind, &c.id, &c.unit));
-        if matches!(c.kind, ChromKind::Pressure | ChromKind::Analog | ChromKind::Other | ChromKind::Pda) && !c.unit.is_empty() {
+        if content::unit_said(c.kind, &c.unit) {
             s += &format!("<userParam name=\"unit\" value=\"{}\"/>", esc(&c.unit));
         }
         s += chromatogram_polarity(&c.id, terms);

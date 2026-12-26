@@ -7,12 +7,16 @@ use std::path::Path;
 mod common;
 #[path = "../tests/common_baf/mod.rs"]
 mod common_baf;
+#[path = "../tests/common_element/mod.rs"]
+mod common_element;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
 #[path = "../tests/common_ims/mod.rs"]
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
 mod common_imzml;
+#[path = "../tests/common_isodat/mod.rs"]
+mod common_isodat;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
 #[path = "../tests/common_sqlite/mod.rs"]
@@ -184,6 +188,11 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     ] {
         w(&format!("xms/{name}.xms"), run.bytes());
     }
+    // the kinds of file of an isotope-ratio instrument, and a run of a sector field ICP-MS
+    for (name, b) in common_isodat::all() {
+        w(&format!("isodat/{name}"), b);
+    }
+    w("element/run.dat", common_element::run().bytes());
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");
     let plain: &[u8] = include_bytes!("../tests/data/hdf5/synth_plain.mbi");

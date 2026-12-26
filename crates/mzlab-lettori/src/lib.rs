@@ -19,6 +19,8 @@ pub mod brukerbaf;
 pub mod brukerflex;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
 pub mod brukeryep;
+#[cfg(any(feature = "element", feature = "tutte"))]
+pub mod element;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
@@ -29,6 +31,8 @@ pub mod mzpeak;
 #[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
 pub mod mzpeak_write;
 pub use mzlab_core::readers_finite as finite;
+#[cfg(any(feature = "isodat", feature = "tutte"))]
+pub mod isodat;
 pub mod json;
 pub mod not_carried;
 #[cfg(any(
@@ -59,6 +63,8 @@ pub mod t2d;
 mod textcopy;
 #[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
 mod tof_frames;
+#[cfg(any(feature = "isodat", feature = "element", feature = "tutte"))]
+mod tracerun;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -119,6 +125,10 @@ static ENTRY_SHIMADZU: ReaderEntry = shimadzu::ENTRY;
 static ENTRY_THERMO: ReaderEntry = mzlab_core::rawreader::ENTRY;
 #[cfg(any(feature = "thermo", feature = "tutte"))]
 static ENTRY_THERMO_METH: ReaderEntry = mzlab_core::methreader::ENTRY;
+#[cfg(any(feature = "isodat", feature = "tutte"))]
+static ENTRY_ISODAT: ReaderEntry = isodat::reader::ENTRY;
+#[cfg(any(feature = "element", feature = "tutte"))]
+static ENTRY_ELEMENT: ReaderEntry = element::reader::ENTRY;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 static ENTRY_BRUKER_TDF: ReaderEntry = bruker::tdf::ENTRY;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
@@ -218,6 +228,10 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_THERMO),
         #[cfg(any(feature = "thermo", feature = "tutte"))]
         Some(&ENTRY_THERMO_METH),
+        #[cfg(any(feature = "isodat", feature = "tutte"))]
+        Some(&ENTRY_ISODAT),
+        #[cfg(any(feature = "element", feature = "tutte"))]
+        Some(&ENTRY_ELEMENT),
         #[cfg(any(feature = "bruker", feature = "tutte"))]
         Some(&ENTRY_BRUKER_TDF),
         #[cfg(any(feature = "bruker", feature = "tutte"))]
@@ -323,7 +337,7 @@ fn open_as(
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 13] = [
+const ONLY_HERE: [&str; 15] = [
     ".imzml",
     ".mzxml",
     ".mzxml.gz",
@@ -337,6 +351,8 @@ const ONLY_HERE: [&str; 13] = [
     ".mbi",
     ".t2d",
     ".xms",
+    ".did",
+    ".caf",
 ];
 
 /// The open format a file is of whatever its name, from its start.

@@ -6,9 +6,11 @@
 mod agilent_synth;
 mod common;
 mod common_baf;
+mod common_element;
 mod common_flex;
 mod common_ims;
 mod common_imzml;
+mod common_isodat;
 mod common_seeds;
 mod common_sqlite;
 mod common_t2d;
@@ -55,6 +57,8 @@ fn entries() -> Vec<Entry> {
         ("uimf", ingressi_lettori::lettori_uimf),
         ("imzml", ingressi_lettori::lettori_imzml),
         ("t2d", ingressi_lettori::lettori_t2d),
+        ("isodat", ingressi_lettori::lettori_isodat),
+        ("element", ingressi_lettori::lettori_element),
         ("xms", ingressi_lettori::lettori_xms),
         ("hdf5", ingressi_lettori::lettori_hdf5),
         ("mzpeak", ingressi_lettori::lettori_mzpeak),

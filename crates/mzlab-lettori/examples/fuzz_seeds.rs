@@ -9,12 +9,16 @@ mod agilent_synth;
 mod common;
 #[path = "../tests/common_baf/mod.rs"]
 mod common_baf;
+#[path = "../tests/common_element/mod.rs"]
+mod common_element;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
 #[path = "../tests/common_ims/mod.rs"]
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
 mod common_imzml;
+#[path = "../tests/common_isodat/mod.rs"]
+mod common_isodat;
 #[path = "../tests/common_seeds/mod.rs"]
 mod common_seeds;
 #[path = "../tests/common_sqlite/mod.rs"]

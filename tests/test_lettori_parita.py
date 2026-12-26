@@ -83,7 +83,7 @@ def sha(b: bytes) -> str:
 
 
 # the open formats are one module of the page, the Bruker runs, UIMF and T2D another
-MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms"), "bruker")}
+MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms"), "bruker"), **dict.fromkeys(("isodat", "element"), "thermo")}
 
 
 def da_wasm(tools, fam, ds: Path, zstd: bool = False) -> bytes:

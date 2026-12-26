@@ -10,14 +10,15 @@
 const LETTORI_FAM = {
   // every open format: they share the mzML reader and writer, so they are one module; with them the MOBILion runs, on the HDF5 reader of mzMLb and mz5 (mobilion-mbi.md)
   aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc"] },
-  thermo: { ext: [".raw", ".meth"], membri: [], errori: [], soloModulo: [".meth"] },
+  // with the runs of the isotope-ratio instruments (isodat.md) and of the ICP sector field instruments (element-dat.md) of the maker
+  thermo: { ext: [".raw", ".meth", ".dxf", ".cf", ".did", ".caf", ".scn", ".dat"], membri: [], errori: [], soloModulo: [".meth", ".dxf", ".cf", ".did", ".caf", ".scn", ".dat"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension
   // every Bruker run in one module: timsTOF, the older Q-TOF and FT-ICR (docs/agenti/bruker-baf.md), the ion traps (bruker-yep.md) and a sample of the flex series, a folder with any name told by the parameters beside each `fid`, or a `.d` with its containers (bruker-flex.md);
   // with them the ion-mobility runs of the PNNL instruments, one file read with the same SQLite reader (uimf.md), and the spectra of the SCIEX TOF/TOFs, which the SCIEX module could only read with 49 kB more (sciex-t2d.md); the triple quadrupoles, some sold by Varian before, one `.xms` file (varian-xms.md)
   bruker: { ext: [".uimf", ".t2d", ".xms"], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep", "/acqu", "storage.mcf_idx"], errori: [], soloModulo: [".uimf", ".t2d", ".xms"] },
   agilent: { ext: [".d", ".ms"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [".ms"] },
   sciex: { ext: [".wiff", ".wiff.scan"], membri: [], errori: ["err.file.wiff", "err.file.wiffScanType"], soloModulo: [], sonda: true },
-  waters: { ext: [".raw"], membri: ["/_func0"], errori: [], soloModulo: [] },
+  waters: { ext: [".raw"], membri: ["/_func"], errori: [], soloModulo: [] },
   shimadzu: { ext: [".qgd", ".lcd"], membri: [], errori: ["err.file.shimadzu"], soloModulo: [".qgd", ".lcd"] },
 };
 /** @type {any} */ (window).LETTORI_FAM = LETTORI_FAM;

@@ -12,8 +12,9 @@ use crate::ingressi_lettori::{
     pack, AGILENT, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_YEP, IMZML, WATERS,
 };
 use crate::{
-    common_baf, common_flex, common_ims, common_imzml, common_sqlite, common_t2d,
-    common_thermo_multi_uv as multi, common_uimf, common_waters, common_xms, common_yep,
+    common_baf, common_element, common_flex, common_ims, common_imzml, common_isodat,
+    common_sqlite, common_t2d, common_thermo_multi_uv as multi, common_uimf, common_waters,
+    common_xms, common_yep,
 };
 use mzlab_core::numpress::Np;
 
@@ -37,6 +38,8 @@ pub fn all() -> Vec<Seed> {
         ("uimf", uimf()),
         ("hdf5", hdf5()),
         ("t2d", t2d()),
+        ("isodat", isodat()),
+        ("element", element()),
         ("xms", xms()),
     ] {
         v.extend(seeds.into_iter().map(|(name, b)| (family, name, b)));
@@ -366,6 +369,14 @@ fn t2d() -> Named {
         ("ms.t2d", common_t2d::ms().bytes()),
         ("msms.t2d", common_t2d::msms().bytes()),
     ]
+}
+
+fn isodat() -> Named {
+    common_isodat::all()
+}
+
+fn element() -> Named {
+    vec![("run.dat", common_element::run().bytes())]
 }
 
 fn xms() -> Named {

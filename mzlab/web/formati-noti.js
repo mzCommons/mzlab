@@ -27,6 +27,8 @@ export const FORMATI = [
   { re: /\.mzpeak$/i, ext: ".mzpeak", vendors: ["PSI"], fmt: "mzPeak", st: "read" },
   { re: /\.t2d$/i, ext: ".t2d", vendors: ["SCIEX"], fmt: ".t2d", st: "read" },
   { re: /\.xms$/i, ext: ".xms", vendors: ["Bruker", "Varian"], fmt: ".xms", st: "read" },
+  { re: /\.(dxf|cf|did|caf|scn)$/i, ext: ".dxf", vendors: ["Thermo"], fmt: "Isodat", st: "read" },
+  { re: /\.dat$/i, ext: ".dat", vendors: ["Thermo"], fmt: "ELEMENT .dat", st: "read" },
   { re: /\.uimf$/i, ext: ".uimf", vendors: ["PNNL"], fmt: "UIMF", st: "read" },
   { re: /\.mbi$/i, ext: ".mbi", vendors: ["MOBILion"], fmt: "MBI", st: "read" },
   { re: /\.mz5$/i, ext: ".mz5", vendors: ["PSI"], fmt: "mz5", st: "read" },
