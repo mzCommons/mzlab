@@ -152,5 +152,16 @@
       "tools/release_bump.py"
     ],
     "seen": 1798320292
+  },
+  "WATERS-CAL-MODIFICATION": {
+    "branch": "claude/waters-header-size",
+    "created": 1798323617,
+    "expires": 1798327217,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/inf.rs"
+    ],
+    "seen": 1798323617
   }
 }
