@@ -66,3 +66,15 @@ pub fn run_folder(parts: &[&str]) -> Option<usize> {
         .or(of_a_run.then_some(dirs.len()))
         .and_then(|i| i.checked_sub(1))
 }
+
+/// Whether the files `names` (with their path and size) hold the data of a run: a main file that is not empty, the index of the scans of a MassHunter one, or the
+/// `.xms` of a Varian one.
+pub fn holds_data<'a>(names: impl IntoIterator<Item = (&'a str, u64)>) -> bool {
+    names.into_iter().any(|(path, size)| {
+        let mut parts = path.rsplit(['/', '\\']);
+        let (file, dir) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
+        let scans = file.eq_ignore_ascii_case("msscan.bin") && dir.eq_ignore_ascii_case("acqdata");
+        let xms = file.to_ascii_lowercase().ends_with(".xms");
+        size > 0 && (scans || xms || main_file(file))
+    })
+}
