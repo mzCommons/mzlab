@@ -66,6 +66,7 @@
   },
   "TP-FAMILY-ROWS": {
     "branch": "claude/project-thread-8a60gg",
+    "checkout": "f1d389c049bd43618dcf47e8dbbc7dc5",
     "created": 1798276541,
     "expires": 1798319741,
     "lease": 43200,
