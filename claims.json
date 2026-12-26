@@ -1,6 +1,7 @@
 {
   "CDF-CHROM-DATE": {
     "branch": "claude/andi-chrom-date",
+    "checkout": "13b019beb1db427ea3312fb44a8118ee",
     "created": 1798270596,
     "expires": 1798281396,
     "lease": 10800,
