@@ -255,7 +255,7 @@ STAY_UNKNOWN = {
     "it probes or installs tools (`cargo --version`, `cargo install`), no package": ["test_ci_prebuilt", "test_ci_sito_pages", "test_ci_tool", "test_ci_toolchain", "test_prepara_sito_up_to_date"],
     "it only names cargo (a skip condition, a fixture, a table of commands) and may read crate files": [
         "test_ci_cargo_famiglie", "test_ci_inputs", "test_ci_night_plan", "test_ci_pytest_aree", "test_ci_pytest_doppi", "test_ci_quick_tests", "test_ci_tests_ran", "test_controlla_rust_fmt", "test_coverage_map", "test_feedback_worker",
-        "test_fondi_main", "test_metriche", "test_metriche_copilot", "test_metriche_trend", "test_tipi_noany", "test_verita_identificazione", "test_wasm_lanes", "test_wasm_leg_guard"],
+        "test_fondi_main", "test_metriche", "test_metriche_copilot", "test_metriche_trend", "test_tipi_noany", "test_verifica_where", "test_verita_identificazione", "test_wasm_lanes", "test_wasm_leg_guard"],
 }
 
 
