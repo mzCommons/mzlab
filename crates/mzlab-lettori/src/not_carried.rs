@@ -84,6 +84,12 @@ pub const SPC: &[(&str, &str)] = &[
     ("noise and peak point of each sub-file", OUT_OF_MODEL),
 ];
 
+/// `.mea` files (docs/agenti/gas-mea.md).
+pub const GAS_MEA: &[(&str, &str)] = &[(
+    "map of the signal over drift time and retention time",
+    OUT_OF_MODEL,
+)];
+
 /// `.gaml` files (docs/agenti/gaml-animl.md).
 pub const GAML: &[(&str, &str)] = &[
     (
