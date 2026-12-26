@@ -201,6 +201,11 @@ pub fn lettori_uimf(data: &[u8]) -> Found {
     file("x.uimf", data)
 }
 
+/// A one-spectrum `.t2d`.
+pub fn lettori_t2d(data: &[u8]) -> Found {
+    file("x.t2d", data)
+}
+
 /// The formats on HDF5: mzMLb and mz5.
 pub fn lettori_hdf5(data: &[u8]) -> Found {
     let b = file("x.mzMLb", data);

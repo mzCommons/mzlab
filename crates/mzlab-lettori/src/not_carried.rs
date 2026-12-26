@@ -55,6 +55,18 @@ pub const UIMF: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.t2d` files (docs/agenti/sciex-t2d.md).
+pub const SCIEX_T2D: &[(&str, &str)] = &[
+    (
+        "calibration the instrument started from, when another is in use",
+        OUT_OF_MODEL,
+    ),
+    (
+        "header values with no known meaning, or known only in part (plate position, laser)",
+        NOT_DECODED,
+    ),
+];
+
 /// Gaps of the reader of the ion traps.
 pub const BRUKER_YEP: &[(&str, &str)] = &[
     ("line spectra beside the profiles", OUT_OF_MODEL),

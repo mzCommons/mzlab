@@ -49,7 +49,7 @@ Five modules repeated the mzML reader and the writer of the indexed mzML. Now `a
 - The first file downloads 400 kB instead of 162 to 326 kB: at most 0.5 s more at 4 Mbps, 20 ms at 100 Mbps. A second format downloads nothing.
 
 ## Bruker readers (WASM-JOIN-BRUKER)
-One module reads every Bruker run: timsTOF, the older Q-TOF and FT-ICR (`analysis.baf`), the ion traps (`analysis.yep`) and the flex series. It reads the `.uimf` runs of PNNL too: they need the same SQLite reader, so they add 65,034 B (24,020 gzip) instead of a module of 385,953 B (177,548).
+One module reads every Bruker run: timsTOF, the older Q-TOF and FT-ICR (`analysis.baf`), the ion traps (`analysis.yep`) and the flex series. It reads the `.uimf` runs of PNNL too: they need the same SQLite reader, so they add 65,034 B (24,020 gzip) instead of a module of 385,953 B (177,548). The `.t2d` spectra of the SCIEX TOF/TOFs are here for the same reason: they need the inflate and the precursor writer, which `sciex` does not have (+49,448 B there, +11,651 B here).
 - Size of the five modules: 2,035,757 -> 787,047 B, gzip 939,623 -> 338,121 B. `mzlab-core` at `s` takes 4 % off but converts timsTOF runs about 5 % slower, so it stays as it was.
 - Same answers on 12 runs and 11 synthetic ones (UIMF only synthetic), whole and cut at 60 %: 1,240 answers, 523 of them refusals. Same time, within the spread of the runs.
 - A timsTOF run downloads 101 kB more (gzip) at its first open: about 0.2 s at 4 Mbps.

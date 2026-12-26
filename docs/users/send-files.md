@@ -10,6 +10,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 |---|---|---|
 | Thermo | `.raw` | Q Exactive family, Orbitrap XL, Velos and Eclipse, LTQ, TSQ Vantage, Quantiva and Altis |
 | SCIEX | `.wiff` with its `.wiff.scan` | API 4000, QTRAP 3200, 4000, 4500, 5500, 6500 and 6500+, Triple Quad 5500, TripleTOF 5600 and 6600: MRM, Q1, EMS, EPI, precursor and neutral loss scans |
+| SCIEX | `.t2d` | MALDI TOF/TOF 4700, 4800 and 5800: linear, reflector and MS/MS spectra |
 | Agilent | `.D` folders | 6410 triple quad, 6520 to 6550 Q-TOF, single quad |
 | Waters | `.raw` folders | Xevo TQ family, Xevo G2 Q-TOF, Synapt G2-Si |
 | Bruker | `.d` folders with `analysis.tdf` or `.tsf` | timsTOF, timsTOF Pro, HT, Ultra and fleX |

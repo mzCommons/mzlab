@@ -5,6 +5,7 @@
 
 mod common;
 mod common_sqlite;
+mod common_t2d;
 mod common_waters;
 
 use common::andi::{andi_chromatogram, andi_ms, FLAT_RUN};
@@ -321,6 +322,13 @@ fn andi_mutated() {
         0,
         false,
     ));
+}
+
+#[test]
+fn t2d_mutated() {
+    for f in [common_t2d::ms(), common_t2d::msms()] {
+        require_none(explore("t2d", vec![("x.t2d".into(), f.bytes())], 0, false));
+    }
 }
 
 #[test]
