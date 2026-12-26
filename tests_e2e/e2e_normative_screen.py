@@ -9,7 +9,12 @@ from cli_cmd import cli_command
 ROOT = Path(__file__).resolve().parents[1]
 if not shutil.which("cargo"):
     print("  ", ("normative", "SKIP cargo is needed to run the plan")); sys.exit(0)
-step = steps = Steps()
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_normative_screen.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:1500]))
 
 tmp = Path(tempfile.mkdtemp(prefix="ns_"))
 run_dir = tmp / "run"
