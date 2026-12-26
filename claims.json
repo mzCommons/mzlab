@@ -91,6 +91,7 @@
   },
   "NO-ECOTOX-TEST": {
     "branch": "claude/small-context-rules",
+    "checkout": "f89b533b2acb4dcab52a19bb6bb71d7d",
     "created": 1798303503,
     "expires": 1798317903,
     "lease": 14400,
