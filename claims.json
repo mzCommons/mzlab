@@ -1,4 +1,21 @@
 {
+  "APP-SESSION-GONE-QUIET": {
+    "branch": "claude/project-thread-xyaroq",
+    "created": 1798315837,
+    "expires": 1798330237,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-desktop/shim/session-last.js",
+      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
+      "crates/mzlab-desktop/tests/e2e_shim_session.py",
+      "docs/agenti/reset.md",
+      "mzlab/web/lang/contesto/recent.json",
+      "mzlab/web/lang/en/recent.js"
+    ],
+    "seen": 1798315837
+  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798311490,
