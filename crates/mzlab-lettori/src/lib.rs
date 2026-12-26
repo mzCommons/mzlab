@@ -8,6 +8,8 @@ use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
 pub mod andi;
 #[cfg(any(feature = "axima", feature = "tutte"))]
 pub mod axima;
+#[cfg(any(feature = "axima", feature = "thermo", feature = "tutte"))]
+mod axima_alone;
 #[cfg(any(
     feature = "bruker",
     feature = "brukerbaf",
@@ -396,6 +398,10 @@ fn refusal(fs: &mut FileSet, name: String) -> Error {
     let short = |n: &str| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string();
     for i in 0..fs.members.len() {
         let kind = open_kind(&fs.testa(i, 4096));
+        #[cfg(any(feature = "thermo", feature = "tutte"))]
+        if let Some(e) = axima_alone::refusal(&mut fs.members, i) {
+            return e;
+        }
         let m = &fs.members[i];
         let n = m.name.to_ascii_lowercase();
         let all_of_them = estensioni();

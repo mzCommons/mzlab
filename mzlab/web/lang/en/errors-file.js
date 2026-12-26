@@ -56,7 +56,7 @@ I18N.add("en", {
   "err.file.uimfDamaged": "This .UIMF file cannot be read: it is damaged, cut short, or written in a layout this program does not read, so nothing was loaded. Copy the file again; if the notice remains, export the run to mzML and open that file.",
   "err.file.mbiDamaged": "This .mbi file cannot be read: it is damaged, cut short, or written in a layout this program does not read, so nothing was loaded. Copy the file again; if the notice remains, export the run to mzML and open that file.",
   "err.file.imzmlPair": "An imzML is two files, the .imzML and the .ibd with its spectra: open both together, with the same name and from the same folder ({name}).",
-  "err.file.aximaSet": "An Axima spectrum is three files with the same name, .run, .raw and .cal: open them together, from the same folder ({name}).",
+  "err.file.aximaSet": "{name} is one of the three files of an Axima spectrum (.run, .raw and .cal, with the same name) and was opened without {missing}. Open the three together, from the same folder.",
   "err.file.imzmlOther": "{other} belongs to another image: its identifier is not the one of {name}. Look for the .ibd that was saved with this .imzML.",
   "err.file.exchangeDamaged": "{name} cannot be read: it is damaged, cut short, or written in a layout this program does not read, so nothing was loaded. Copy the file again; if the notice remains, export the run to mzML and open that file.",
   "err.file.notMass": "{name} holds no mass spectrum and no chromatogram: the file itself says «{kind}». mzLab reads mass spectra and chromatograms only.",

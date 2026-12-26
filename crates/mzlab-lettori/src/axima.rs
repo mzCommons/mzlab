@@ -1,5 +1,6 @@
 //! `NAME.run` of the Axima MALDI instruments of Shimadzu (Kratos), with `NAME.raw` (the counts) and `NAME.cal` (the calibration) beside it: one spectrum (docs/agenti/axima-run.md).
 
+use crate::axima_alone::{incomplete, LONGEST, VALUES};
 use crate::exchange::run::{base, About, Layout, One, Points, Run, Scan};
 use crate::exchange::{broken, named};
 use mzlab_core::error::{Error, Result};
@@ -15,10 +16,6 @@ const MARK: &[u8] = b"Kratos MALDI Run File ";
 const VERSION: &[u8] = b"13";
 /// Written before the coefficients of the calibration.
 const COEFFICIENTS: &[u8] = &[3, 2, 0, 0, 0, 4, 0, 0, 0];
-/// A count of values follows, not a count of zeros.
-const VALUES: u32 = 1 << 31;
-/// More than any digitizer of these instruments records.
-const LONGEST: usize = 1 << 26;
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "axima-run",
@@ -156,7 +153,11 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let i = fs.find(RUN).ok_or_else(|| fs.not_accepted())?;
     let name = base(&fs.members[i].name).to_string();
     let (Some(raw), Some(cal)) = (fs.find(RAW), fs.find(CAL)) else {
-        return Err(Error::new("err.file.aximaSet").with("name", name));
+        let missing: Vec<_> = [RAW, CAL]
+            .into_iter()
+            .filter(|e| fs.find(e).is_none())
+            .collect();
+        return Err(incomplete(&name, &missing));
     };
     let settings = whole(&mut fs.members[i], limits)?;
     let raw = whole(&mut fs.members[raw], limits)?;

@@ -4,11 +4,11 @@
 
 ## The files
 - `.run` (settings), `.raw` (counts) and `.cal` (calibration) are needed. Without one: `err.file.aximaSet`. `.cor`, `.lbl`, `.stats`, `.uap` and `.master_run` are not read.
-- The `.run` leads. `pair.rs` finds the others (`others_in_dir`) for the CLI and the app, `imzml-pair.js` for the page. A `.raw` or a `.cal` beside its `.run` is no run of its own; a `.raw` alone is a file of another maker.
+- The `.run` leads. `pair.rs` finds the others (`others_in_dir`) for the CLI and the app, `imzml-pair.js` for the page. A `.raw` or a `.cal` beside its `.run` is no run of its own; a `.raw` alone goes to the readers of Thermo; when none takes it, `axima_alone.rs` recognises the counts and names the files they lack.
 - `.run` and `.cal` start with three lines of text: the kind with its version, a path, the local date.
 
 ## Counts (`.raw`)
-32-bit integers, little endian. With the highest bit set, the rest says how many counts follow. Without it, the number is that of points at zero. The zero before and after each group stays in the spectrum, the others are left out.
+32-bit integers, little endian. With the highest bit set, the rest says how many counts follow. Without it, the number is that of points at zero. The zero before and after each group stays in the spectrum, the others are left out. The file ends with a group of none (`00 00 00 80`). The counts of an Axima Performance have the same layout.
 
 ## Masses (`.cal`)
 - After `03 02 00 00 00 04 00 00 00` there are two blocks of 12 doubles. Each has a, b, c for m/z = a t² + b t + c, with t the number of the point, then the ends of the overlap of the two curves (650 and 750) and its range.

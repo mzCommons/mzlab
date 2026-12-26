@@ -76,6 +76,7 @@ fn a_set_without_a_file_names_it() {
         let e = open(files).err().unwrap();
         assert!(e.contains("err.file.aximaSet"), "{e}");
         assert!(e.contains("Spot0001.run"), "{e}");
+        assert!(e.contains([".raw", ".cal"][missing - 1]), "{e}");
     }
     // `.run` names other files too
     let e = open(vec![("setup.run".into(), b"#!/bin/sh".to_vec())]);
@@ -115,4 +116,35 @@ fn the_folder_gives_the_files_of_a_run() {
     assert!(is_part_in_dir(&at("a.RAW")) && is_part_in_dir(&at("a.cal")));
     assert!(!is_part_in_dir(&at("b.raw")) && !is_part_in_dir(&at("a.run")));
     std::fs::remove_dir_all(&d).unwrap();
+}
+
+/// The `.raw` alone (docs: a file of another maker, or cut, keeps the refusal of a damaged copy).
+#[test]
+#[cfg(any(feature = "thermo", feature = "tutte"))]
+fn the_counts_alone_name_the_files_they_lack() {
+    let alone = |b: Vec<u8>| open(vec![("run/Spot0001.raw".into(), b)]).err().unwrap();
+    let e = alone(raw());
+    assert!(e.contains("err.file.aximaSet"), "{e}");
+    assert!(
+        e.contains(".run, .cal") && e.contains("Spot0001.raw"),
+        "{e}"
+    );
+    let mut files = set("Spot0001");
+    files.remove(0);
+    let e = open(files).err().unwrap();
+    assert!(
+        e.contains("err.file.aximaSet") && !e.contains(".cal"),
+        "{e}"
+    );
+    for n in 1..raw().len() {
+        let e = alone(raw()[..n].to_vec());
+        assert!(e.contains("err.file.notThisFormat"), "{n}: {e}");
+    }
+    for other in [
+        vec![0; 64],
+        vec![0, 0, 0, 0x80],
+        [vec![7; 60], vec![0, 0, 0, 0x80]].concat(),
+    ] {
+        assert!(alone(other).contains("err.file.notThisFormat"));
+    }
 }

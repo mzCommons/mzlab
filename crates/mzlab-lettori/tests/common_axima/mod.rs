@@ -53,6 +53,7 @@ pub fn raw() -> Vec<u8> {
         at = start + counts.len();
     }
     word((POINTS - at) as u32);
+    word(1 << 31);
     out
 }
 

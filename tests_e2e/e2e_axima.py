@@ -1,4 +1,4 @@
-"""A spectrum of a Shimadzu Axima, `.run` with `.raw` and `.cal` (invented numbers, written here), opens on the site as one sample from the three files; a `.run` alone is told what it lacks
+"""A spectrum of a Shimadzu Axima, `.run` with `.raw` and `.cal` (invented numbers, written here), opens on the site as one sample from the three files; a `.run` or a `.raw` alone is told what it lacks
 (imzml-pair.js, shell.js, lettore-esterno.js; docs/agenti/axima-run.md). Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/imzml-pair.js, mzlab/web/nativo.js, mzlab/web/lettore-esterno.js, crates/mzlab-lettori/src/axima.rs
 import os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,13 +10,14 @@ settings = bytearray(0x7000)
 for at, v in ((0x3E2, b"Axima Test"), (0x4C3, struct.pack("<I", 6000)), (0x7BB, struct.pack("<f", -1)), (0x6B00, b"positive\0")):
     settings[at:at + len(v)] = v
 COUNTS = [1, 20, 90, 30, 2]
-raw = struct.pack("<9I", 3000, 1 << 31 | 5, *COUNTS, 2995, 0)
+raw = struct.pack("<9I", 3000, 1 << 31 | 5, *COUNTS, 2995, 1 << 31)
 curve = struct.pack("<12d", 1e-5, 0.05, 1, 1, 0, 0, 450, 500, 0, 0, 1, 1000)
 d = Path(tempfile.mkdtemp(prefix="e2e_axima_"))
 for name, body in (("Spot.run", LINES.format("Run File 13").encode() + settings), ("Spot.raw", raw),
                    ("Spot.cal", LINES.format("Mass Calibration File 16").encode() + bytes([3, 2, 0, 0, 0, 4, 0, 0, 0]) + curve * 2)):
     (d / name).write_bytes(body)
 (d / "Lone.run").write_bytes((d / "Spot.run").read_bytes())
+(d / "Counts.raw").write_bytes(raw)
 
 r = Run(port=free_port(), wd="/tmp/wd_axima")
 try:
@@ -34,9 +35,14 @@ try:
         step("its counts are read", points)
         def alone():
             pg.set_input_files("#pick", str(d / "Lone.run"))
-            pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('three files with the same name')", timeout=60000)
+            pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('was opened without .raw, .cal')", timeout=60000)
             assert pg.evaluate("ST.files.length") == 1
         step("a .run alone is told what it lacks", alone)
+        def counts_alone():
+            pg.set_input_files("#pick", str(d / "Counts.raw"))
+            pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('was opened without .run, .cal')", timeout=60000)
+            assert pg.evaluate("ST.files.length") == 1
+        step("so is a .raw alone", counts_alone)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

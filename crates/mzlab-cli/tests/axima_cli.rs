@@ -30,3 +30,21 @@ fn a_folder_of_spectra_gives_one_mzml_each() {
     names.sort();
     assert_eq!(names, ["A1.mzML", "A2.mzML"], "{said}");
 }
+
+#[test]
+fn the_counts_alone_name_the_files_they_lack() {
+    let t = tempfile::tempdir().unwrap();
+    let f = t.path().join("A1.raw");
+    std::fs::write(&f, common_axima::raw()).unwrap();
+    let run = Command::new(env!("CARGO_BIN_EXE_mzlab-cli"))
+        .args(["file", "info", "--json"])
+        .arg(&f)
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&run.stderr);
+    assert_eq!(run.status.code(), Some(4), "{said}");
+    assert!(
+        said.contains("err.file.aximaSet") && said.contains("without .run, .cal"),
+        "{said}"
+    );
+}
