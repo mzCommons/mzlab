@@ -26,5 +26,24 @@
       "tests_e2e/lib_flow_files.py"
     ],
     "seen": 1798243869
+  },
+  "RELEASE-1.3.0": {
+    "branch": "release/1.3",
+    "created": 1798244196,
+    "expires": 1798247796,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/hidden-panels.js",
+      "mzlab/web/tabs.js",
+      "tests/test_app_web_file.py",
+      "tests/test_store_msix.py",
+      "tests_e2e/e2e_canali.py",
+      "tests_e2e/e2e_dda_two_files.py",
+      "tests_e2e/e2e_hide_group.py",
+      "tests_e2e/e2e_uv_spettro.py",
+      "tests_e2e/e2e_wiff_240.py"
+    ],
+    "seen": 1798244196
   }
 }
