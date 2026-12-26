@@ -1,0 +1,15 @@
+{
+  "fair.si.send": "Button of the dialog of the SIRIUS file: hands the spectrum to the SIRIUS open on this computer (app).",
+  "fair.si.sendTip": "Tooltip of the button Send to SIRIUS.",
+  "fair.si.sendApp": "Tooltip of the greyed button Send to SIRIUS on the site.",
+  "fair.si.sent": "Message after a delivery to SIRIUS; {project} = name of the project in SIRIUS.",
+  "err.sirius.closed": "Error of the delivery to SIRIUS: no answer from the local service of the program SIRIUS.",
+  "err.sirius.login": "Error of the delivery to SIRIUS: SIRIUS is open but has no account.",
+  "err.sirius.api": "Error of the delivery to SIRIUS: the subscription of the account has no API access.",
+  "err.sirius.other": "Error of the delivery to SIRIUS: an answer that is not the one of SIRIUS 6.",
+  "err.sirius.refused": "Error of the delivery to SIRIUS: {status} = HTTP code; {detail} = reason given by SIRIUS, may be empty.",
+  "err.sirius.count": "Error of the delivery to SIRIUS: {kept} and {sent} are counts.",
+  "err.sirius.project": "Error of the delivery to SIRIUS: the name of a project of SIRIUS.",
+  "err.sirius.empty": "Error of the delivery to SIRIUS: nothing to deliver to SIRIUS.",
+  "err.sirius.ms": "Error of the delivery to SIRIUS: {line} = line number of a SIRIUS .ms file."
+}

@@ -52,6 +52,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`search`](ref-search.md) | 2 | What a typed text is compatible with, as the search box answers it. |
 | [`mol`](ref-mol.md) | 21 | Structures: labels, checks, drawings and searches. |
 | [`db`](ref-db.md) | 6 | Reference lists and in-silico candidates. |
+| [`sirius`](ref-sirius.md) | 2 | Spectra handed to the SIRIUS that is open on this computer. |
 | [`completions`](ref-completions.md) | 3 | Shell completion scripts. |
 | [`commands`](ref-commands.md) | 1 | The list of every command, for people and for AI agents. |
 | [`schema`](ref-schema.md) | 1 | The JSON Schema of every output document. |

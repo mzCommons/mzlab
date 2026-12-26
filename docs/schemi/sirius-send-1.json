@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sirius-send/1",
+  "title": "sirius-send/1: the result of sirius send",
+  "description": "What was added to a project of the SIRIUS 6 open on this computer, or with dry_run what would be. Code: crates/mzlab-cli/src/sirius_send.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "features",
+    "skipped"
+  ],
+  "properties": {
+    "schema": {
+      "const": "sirius-send/1"
+    },
+    "dry_run": {
+      "const": true,
+      "description": "Present when nothing was sent"
+    },
+    "sirius": {
+      "type": "string",
+      "description": "Version of SIRIUS"
+    },
+    "project": {
+      "type": "string",
+      "description": "Project of SIRIUS that holds the features"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name mzLab gave the compound; the external id in SIRIUS"
+          },
+          "feature_id": {
+            "type": "string",
+            "description": "Id given by SIRIUS"
+          },
+          "mz": {
+            "type": "number"
+          },
+          "ion": {
+            "type": "string"
+          },
+          "ms1_peaks": {
+            "type": "integer"
+          },
+          "ms2_spectra": {
+            "type": "integer"
+          },
+          "ms2_peaks": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Compounds not sent: multiply charged, or with no MS2 peak"
+    }
+  },
+  "additionalProperties": false
+}

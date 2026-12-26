@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **Send to SIRIUS** (desktop app and CLI): an MS2 spectrum, or the MS2 of a feature table or of a Flow result, goes to the SIRIUS 6 that is open on the same computer. SIRIUS needs an account with API access, logged in there. mzLab starts no search. In the CLI: `sirius status` and `sirius send`.
 - SCIEX `.wiff` files acquired with a method of several periods now open on the site, in the app and in the CLI: each period has its own transitions or scans, with the names and times MSConvert gives. An IDA run with several periods is still refused, with the reason, and so is a TOF run with a calibration for each scan.
 - SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
 - **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.

@@ -3,7 +3,7 @@
 After a high-resolution run on the [Flow page](flow-button.md), open **Identify** and go to **SIRIUS and GNPS2**.
 
 1. For SIRIUS 6, select **Save for SIRIUS (.ms)**. For GNPS2, select **Save MS2 spectra (.mgf)**. For feature-based molecular networking in GNPS2, select **Save areas for GNPS2 (.csv)** too.
-2. Run the other program on your side. mzLab sends nothing to it.
+2. Run the other program on your side. In the desktop app, **Send to SIRIUS** adds the spectra to the SIRIUS 6 that is open on the same computer, with your account logged in there. mzLab starts no search and sends nothing to a server: you start the search in SIRIUS.
 3. Select **Add results of SIRIUS or GNPS2** and choose the result tables, all together:
 
 | Program | Files |

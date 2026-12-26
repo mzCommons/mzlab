@@ -83,7 +83,7 @@
     said.setAttribute("role", "status");
     /** @param {() => Promise<string | void>} run */
     const work = async run => {
-      const all = /** @type {NodeListOf<HTMLButtonElement>} */ (box.querySelectorAll("button,input"));
+      const all = /** @type {NodeListOf<HTMLButtonElement>} */ (box.querySelectorAll("button:enabled,input"));
       for (const el of all) el.disabled = true;
       said.textContent = t("working");
       try { said.textContent = await run() || ""; } catch (error) { said.textContent = U.reason(error); }
@@ -107,13 +107,27 @@
     const box = node("section"), { said, work } = bench(box), report = node("div"), label = node("label", t("add") + " "), input = document.createElement("input");
     input.type = "file"; input.multiple = true; input.accept = ".tsv,.csv,.txt";
     label.append(input);
-    /** The MS2 spectra of the rows, in the format of one program. @param {string} kind @param {string} suffix @param {string} mark a word that every spectrum has */
-    const spectra = (kind, suffix, mark) => button(t(kind), () => work(async () => {
+    /** The MS2 spectra of the rows, in the format of one program. @param {string} kind */
+    const ms2 = async kind => {
       const { paths, pol } = await raw(F, o.files, o.pol), table = await o.table(), { pool } = await F.batch.tables();
-      const text = await words(await pool.ms2File({ table, samples: o.samples, spec: "", sha: await hex(table), pol, kind, paths }));
+      return words(await pool.ms2File({ table, samples: o.samples, spec: "", sha: await hex(table), pol, kind, paths }));
+    };
+    /** Their file. @param {string} kind @param {string} suffix @param {string} mark a word that every spectrum has */
+    const spectra = (kind, suffix, mark) => button(t(kind), () => work(async () => {
+      const text = await ms2(kind);
       if (!text.includes(mark)) return t("none");
       save(o.prefix + o.name + suffix, text);
     }));
+    // SIRIUS takes spectra from a program of this computer, never from a web page
+    const send = button(I18N.t("fair.si.send"), () => work(async () => {
+      const text = await ms2("sirius");
+      if (!text.includes(">compound")) return t("none");
+      await G.loadScript("m:fair.js");
+      const sent = await G.FAIR.toSirius(text);
+      return t("sent", { n: sent.features.length, project: sent.project }) + (sent.skipped.length ? " " + t("skipped", { n: sent.skipped.length }) : "");
+    }));
+    send.disabled = !G.MZLAB_DESKTOP;
+    send.title = G.MZLAB_DESKTOP ? t("sendtip") : I18N.t("fair.si.sendApp");
     const areas = button(t("areas"), () => work(async () => {
       const table = await o.table(), { pool } = await F.batch.tables(), { paths } = await indexes(F, o.files);
       save(o.prefix + o.name + "-quant.csv", await words(await pool.tableFile({ table, samples: o.samples, sha: await hex(table), kind: "quant", paths })));
@@ -141,7 +155,7 @@
         }
       }
     }
-    box.append(node("h3", t("title")), node("p", t("how")), spectra("sirius", ".ms", ">compound"), document.createTextNode(" "), spectra("mgf", ".mgf", "BEGIN IONS"), document.createTextNode(" "), areas, node("p", t("again")), label, document.createTextNode(" "), remove, said, report);
+    box.append(node("h3", t("title")), node("p", t("how")), spectra("sirius", ".ms", ">compound"), document.createTextNode(" "), send, document.createTextNode(" "), spectra("mgf", ".mgf", "BEGIN IONS"), document.createTextNode(" "), areas, node("p", t("again")), label, document.createTextNode(" "), remove, said, report);
     show(o.hits);
     host.append(box);
   }

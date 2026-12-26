@@ -98,6 +98,7 @@
     "reset-guard",
     "sequence",
     "settings",
+    "sirius",
     "spectrum-compare",
     "spectrum-list",
     "tour",
