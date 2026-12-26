@@ -62,14 +62,14 @@ How an AI agent drives `mzlab-cli` from a shell. Recipes and a plan example: `fo
 ## Look at a file first
 - `file info FILE...` answers in one call what a file holds (container, samples, `items/1`, `channels/1`, proposed kind). Then `trace chrom FILE --id ID [--n N | --whole] --format csv | peak auto-lr -`, `trace xic --mz M1,M2,.. --ppm P [--smooth 3|5] [--n N | --whole] [--dry-run]` (one XIC per ion, `trace-set/1` or a wide CSV), `spectrum get|list`: JSON starts with `"schema"`, CSV is `rt_min,intensity`; unknown channel or scan: exit 5. Wiff inventory: `file inventory`.
 - A trace JSON over 4000 points is thinned (`evidence.thinning`); `--n N` sets the cap, `--whole` keeps all.
-- `--json` and `--cache DIR` may come before the command name (`mzlab-cli --json file info X`): the same bytes and exit code as after it (`idx_cache::hoist`).
+- `--json` and `--cache DIR` may come before the command name (`mzlab-cli --json file info X`): same result as after it (`idx_cache::hoist`).
 
 ## Prebuilt binaries (no Rust needed)
 - A release carries `mzlab-cli` (profile `cli`) under fixed names, so `releases/latest/download/NAME` works: `mzlab-cli-linux-x86_64`, `mzlab-cli-linux-aarch64` (static musl), `mzlab-cli-macos-aarch64`, `mzlab-cli-macos-x86_64` (Intel, macOS 10.12+), `mzlab-cli-windows-x86_64.exe` and `-aarch64.exe` (Windows 10+, static C runtime), all in `SHA256SUMS`; newer releases also compressed, `NAME.tar.xz` (Windows `.zip`). The macOS and Windows binaries are **unsigned** (macOS not notarized); fetched with `curl` they run. A draft is not reachable at `releases/latest` (404).
 - Install: `curl -fsSL https://raw.githubusercontent.com/mzCommons/mzlab/main/tools/install.sh | sh` (POSIX sh, no sudo): picks the OS/CPU binary (`.tar.xz` if the release and `xz` are there), checks `SHA256SUMS`, installs to `~/.local/bin` (`--dir DIR`); `--version X.Y.Z` pins a release, `--dry-run` only prints the URLs. Exit codes 2-8: header of the script (5 no asset or no published release, 7 checksum).
 - By hand: fetch `mzlab-cli-<os>-<arch>` and `SHA256SUMS` from `https://github.com/mzCommons/mzlab/releases/latest/download/`, then `sha256sum --ignore-missing -c SHA256SUMS` (macOS: `shasum -a 256`), `chmod +x`. Windows (no `install.sh`): `curl.exe -LO` both, compare `Get-FileHash` with its line.
 - No Rust: `python3 tools/cli_prebuilt.py [--commit SHA] [--json]` fetches the Linux x86_64 build of a commit of main (default newest) and checks its SHA-256 (`--verify-run` also runs it), into `target/cli-prebuilt/`; main, never your branch (`release.md`).
-- Every build is smoke-tested on its own architecture (`tools/cli_smoke.py`); the Linux x86_64 one is also compared byte for byte with a native glibc build.
+- Every build is smoke-tested on its architecture (`tools/cli_smoke.py`); Linux x86_64 is also compared byte for byte with a glibc build.
 
 ## Streams and exit codes
 - stdout is the data (CSV, JSON, a file list); stderr is progress (one line per job; `--progress jsonl` makes it one JSON line each), warnings and errors. Read stdout for results, stderr for diagnosis. A reader may close either one: no command stops for it (`src/stderr.rs` replaces `eprintln!`, never `println!`); a stdout on a full disk is exit 2.
@@ -117,7 +117,7 @@ How an AI agent drives `mzlab-cli` from a shell. Recipes and a plan example: `fo
 `--json` is accepted by every command; the generated list says what it does for each (`python3 tools/cli_doc.py`, from the tables the contract reads):
 <!--json-->
 - JSON already (`--json` only makes a failure an `error/1`):
-`table row|slots|tag|mobility|attrib|products|kinetics|uv|polpair|diff`, `campaign decide`, `flow signals|report|record`, `file info|index|inventory|verify|items|method|sequence|functions|channels`, `raw info|cache|masscal|log|events|xic|scan|ms2`, `sample vars|group|table|roles|preview|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background|mobility`, `dad subtract|spectrum|trace|ms-at|delay|peaks|purity`
+`table row|slots|tag|mobility|attrib|products|kinetics|uv|polpair|diff`, `campaign decide`, `flow signals|report|record`, `file info|index|inventory|verify|items|method|sequence|functions|channels`, `raw info|cache|masscal|log|events|xic|scan|ms2`, `sample vars|group|table|roles|preview|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background|mobility|image`, `dad subtract|spectrum|trace|ms-at|delay|peaks|purity`
 `spectrum get|compare|residual`, `lib default|edit|find|manifest`, `spectrum match|list|ions|header|dda-window|link`, `trace cascade`, `layout check`, `method check`, `peak auto|auto-lr|noise|candidates|qc|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|fit|formula`, `ms2 annotate|checks`, `ion read|match`, `search`, `search commands`
 `mol label|anal|check|cip|fukui|measure|hilite|frag-atoms|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`, `mcp`
 - text or CSV, `--json` gives the document:

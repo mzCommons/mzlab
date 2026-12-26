@@ -98,5 +98,22 @@ I18N.add("en", {
   "ims.noIon": "m/z {mz}: no signal in this window",
   "ims.desc": "Map of m/z {mz0} to {mz1} against ion mobility {lo} to {hi}.",
   "ims.tab.ion": "Mobilogram of m/z {mz}",
-  "ims.tab.sum": "Mobilogram, sum of the map"
+  "ims.tab.sum": "Mobilogram, sum of the map",
+  "img.btn": "Ion image: this trace over the pixels of the sample",
+  "img.title": "Ion image",
+  "img.mz.tip": "m/z of the image; empty = the total ion current",
+  "img.mz.none": "all",
+  "img.tr": "Transition",
+  "img.tr.all": "Sum of all transitions",
+  "img.norm.tr": "Divide each pixel by the sum of its transitions",
+  "img.tol": "Half width of the m/z window",
+  "img.unit": "Unit of the m/z window",
+  "img.norm": "÷ TIC",
+  "img.norm.tip": "Divide each pixel by its total ion current",
+  "img.wait": "Reading the image…",
+  "img.tic": "Total ion current",
+  "img.sum": "{what}: {n} pixels in {w} × {h}",
+  "img.noIon": "No signal.",
+  "img.pixel": "x {x}, y {y} {unit}: {i}",
+  "img.desc": "Image of {what} in {file}, {w} by {h} pixels, highest value {max}."
 });

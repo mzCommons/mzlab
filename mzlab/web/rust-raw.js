@@ -10,7 +10,7 @@ import { ionFacts } from "./rust-filemethod.js";
 /** the function of the module `raw` that answers each route; any other path is `/api/rawinfo` */
 const ANSWERS = /** @type {Record<string, string>} */ ({
   "/api/rawxic": "raw_xic", "/api/xicions": "xic_ions", "/api/mdf": "mdf_trace", "/api/specsum": "spec_sum", "/api/rawscan": "raw_scan", "/api/rawms2": "raw_ms2",
-  "/api/rawiso": "raw_isotopes", "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions",
+  "/api/rawiso": "raw_isotopes", "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions", "/api/ionimage": "ion_image",
 });
 
 /**
@@ -19,14 +19,16 @@ const ANSWERS = /** @type {Record<string, string>} */ ({
  * @param {{slot: number, path?: string, query?: string}} m
  * `/api/rawxic?ions=1` and `/api/xicions?ions=1` also take the ion-scale values of the file's own `method/1` (`methodOf`: the `lr_metodo` answer `{info: {source, method}}`) for each value the query leaves out, as `mzlab-cli raw xic --ions` does.
  * `/api/specsum?channel=ID` first asks the engine (`channelOf`: `/api/channel_scans` of the slot) for the request with the channel resolved to scan ranges, as the app's `rawinfo::handle` does: the module carries no channel code.
- * @param {{nameOf: (slot: number) => string | undefined, polOf: (slot: number) => number, readerFor: (blob: Blob, held?: string[]) => any, methodOf?: (name: string) => Promise<any>, channelOf?: (slot: number, query: string) => string}} env
+ * `/api/ionimage?tr=ID|all` (a run of transitions): the traces are in the file, not in the index, so the engine reads their points (`placesOf`) and the module makes the image.
+ * @param {{nameOf: (slot: number) => string | undefined, polOf: (slot: number) => number, readerFor: (blob: Blob, held?: string[]) => any, methodOf?: (name: string) => Promise<any>, channelOf?: (slot: number, query: string) => string, placesOf?: (query: string) => string}} env
  */
-export async function rawInfo(m, { nameOf, polOf, readerFor, methodOf, channelOf }) {
+export async function rawInfo(m, { nameOf, polOf, readerFor, methodOf, channelOf, placesOf }) {
   const name = nameOf(m.slot), blob = name ? await ARCH.get("idx", name + ".mzidx") : null;
   if (!blob || !name) return "";
   const mod = raw = await load("raw");
   let query = m.query || "";
   if ((m.path === "/api/rawxic" || m.path === "/api/xicions") && methodOf) query = await withMethod(query, () => methodOf(name));
+  if (m.path === "/api/ionimage" && placesOf && new URLSearchParams(query).get("tr")) return mod.trace_image(placesOf(query), query);
   if (m.path === "/api/specsum" && channelOf && new URLSearchParams(query).get("channel")) {
     const r = channelOf(m.slot, query);
     if (!r) return "";

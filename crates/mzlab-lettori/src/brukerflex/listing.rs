@@ -6,6 +6,7 @@ use super::container::{Names, Spectrum};
 use super::params::{epoch_ms, Params, MAX_SIZE};
 use mzlab_core::error::Result;
 use mzlab_core::readers::{Limits, Member, ScanEntry};
+use mzlab_core::scantable::{place, PIXEL};
 use std::collections::BTreeMap;
 
 /// Where the counts and the parameters of a spectrum are.
@@ -80,6 +81,15 @@ fn content(m: &mut Member, most: u64) -> Result<Vec<u8>> {
 }
 
 impl Row {
+    /// The pixel of an image: flexImaging names its spot by the region, the column and the row, `R00X012Y034`.
+    pub fn pixel(&self) -> Option<[(String, String); 2]> {
+        let (region, at) = self.spot.as_deref()?.split_once('X')?;
+        let (x, y) = at.split_once('Y')?;
+        let number = |s: &str| s.parse::<u32>().ok().map(f64::from);
+        number(region.strip_prefix('R')?)?;
+        Some(place(PIXEL, number(x)?, number(y)?))
+    }
+
     pub fn read(members: &mut [Member], files: Pair, sample: &str, limits: &Limits) -> Result<Row> {
         let lacks =
             |have: usize, what: &str| broken(format!("no {what} beside {}", members[have].name));

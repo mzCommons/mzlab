@@ -64,6 +64,7 @@ I18N.add("en", {
   "err.attrib.read": "This is not an attribution request or an attrib-decisions/1 document.",
   "err.attrib.return": "This file is not a result table that mzLab can read back: its columns are none of the four it knows.",
   "err.attrib.level": "The level {level} does not exist: it is L1 to L5 or rejected.",
+  "err.image.none": "This file has no image: its scans do not say a pixel or a stage position, as those of an imaging run do.",
   "err.iso.element": "No isotope data for the element {symbol}.",
   "err.iso.adductTooMany": "The adduct removes more atoms than there are.",
   "err.iso.mass": "The total mass {mass} is not a number above zero.",

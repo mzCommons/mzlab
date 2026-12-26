@@ -13,7 +13,7 @@
 - `defaultArrayLength` is 0 in many files: it takes the length of the first array.
 - One m/z several times in a row is data here, as in the other open formats (`readers_finite.rs` `open_arrays`).
 - The terms of `fileContent` about the `.ibd` (layout, UUID, checksum) stay out of the mzML written: it has no `.ibd`.
-- Position of the pixel (IMS:1000050, IMS:1000051): kept with each spectrum, as a user parameter in the mzML written. There is no picture of an ion over the pixels.
+- Position of the pixel (IMS:1000050, IMS:1000051): kept with each spectrum, as a user parameter in the mzML written. The image of an ion over them: `ion-image.md`.
 - An image states no retention time: `warn.file.noTimes`.
 
 ## What is refused, what is counted

@@ -148,7 +148,7 @@ def sweep(q, tag):
     n = q.evaluate(f"[...document.querySelectorAll('{OPENERS}')].filter(e => e.offsetWidth && !e.closest('dialog')).map((e, i) => (e.setAttribute('data-sw-b', i), i))")
     for i in n:
         sel = f"[data-sw-b='{i}']"
-        if not q.evaluate(f"(e => !!e && !!e.offsetWidth && !e.disabled)(document.querySelector(\"{sel}\"))"): continue
+        if not q.evaluate(f"(e => !!e && !!e.offsetWidth && !e.disabled && e.getAttribute('aria-disabled') !== 'true')(document.querySelector(\"{sel}\"))"): continue      # a grey opener (a tool the file has no data for) opens nothing
         nm = q.evaluate(f"(e => e.id || (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 24))(document.querySelector(\"{sel}\"))")
         q.evaluate(SNAP); q.click(sel); settled(q); frames(q, 3); hold(q, 250)
         lay = q.evaluate(NEW)

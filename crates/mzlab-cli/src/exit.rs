@@ -154,6 +154,7 @@ const DATA_KEYS: &[&str] = &[
     "err.tree.noPath",
     "err.pda.none",
     "err.mobility.none",
+    "err.image.none",
     "err.tablems2.none",
     "err.dad.msNoLevel",
     "err.dad.msRange",

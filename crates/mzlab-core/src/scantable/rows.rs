@@ -170,6 +170,7 @@ pub(crate) struct Rows {
     odd_untimed: usize,
     /// The first row lacks a time and nothing else: MSConvert states none for a SCIEX scan at 0.
     pub(super) from_zero: bool,
+    pub(super) pixels: Pixels,
 }
 
 impl Rows {
@@ -181,6 +182,7 @@ impl Rows {
             timed: 0,
             odd_untimed: 0,
             from_zero: false,
+            pixels: Pixels::default(),
             head,
             rows: Vec::new(),
             refs: Vec::new(),
@@ -299,6 +301,7 @@ impl Rows {
             pool,
             window,
             optical,
+            pixels,
             ..
         } = self;
         // only reading needed them; the tables below are what the peak of this step is made of
@@ -364,6 +367,7 @@ impl Rows {
             declared: head.declared.saturating_sub(optical.len()),
             optical,
             no_times,
+            pixels,
         }
     }
 }
@@ -450,6 +454,7 @@ impl Rows {
             native,
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
+        self.pixels.of_terms(self.rows.len(), t);
         let odd = sh.odd() && row.tic.is_finite();
         self.odd += usize::from(odd && row.rt.is_finite());
         self.odd_untimed += usize::from(odd && sh.lacks_time());

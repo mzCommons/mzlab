@@ -96,6 +96,7 @@ mod readat;
 pub mod idxsearch;
 pub mod idxsource;
 pub mod idxwalk;
+pub mod ion_image;
 pub mod ionpattern;
 pub mod isofine;
 pub mod isolated_ion;

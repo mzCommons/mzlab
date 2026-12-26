@@ -328,6 +328,7 @@
     "../../mzlab/web/tic-fondo-ui.js",
     "../../mzlab/web/ims-band.js",
     "../../mzlab/web/ims-map.js",
+    "../../mzlab/web/ion-image.js",
     "../../mzlab/web/rust-msngrafo-nativo.js",
     "../../mzlab/web/rust-msngrafo-pagina.js",
     "../../mzlab/web/rust-recycle.js",

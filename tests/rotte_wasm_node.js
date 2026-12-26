@@ -11,13 +11,14 @@ let rotteMod; const rotte = () => rotteMod || (rotteMod = require(path.join(proc
 // to its function, so does this runner
 let rawMod; const raw = () => rawMod || (rawMod = require(path.join(process.argv[2], "mzlab_raw_wasm.js")));
 const RAW = { "/api/rawinfo": "raw_info", "/api/rawxic": "raw_xic", "/api/xicions": "xic_ions", "/api/mdf": "mdf_trace", "/api/rawscan": "raw_scan", "/api/rawms2": "raw_ms2", "/api/rawiso": "raw_isotopes",
-  "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions" };
+  "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions", "/api/ionimage": "ion_image" };
 // the routes that read a short text (search/1, mz-match/1, cmd-fuzzy/1, reflist/1) live in the lazy module `search` (crates/mzlab-search-wasm)
 let searchMod; const search = () => searchMod || (searchMod = require(path.join(process.argv[2], "mzlab_search_wasm.js")));
 let figMod; const cascadefig = () => figMod || (figMod = require(path.join(process.argv[2], "mzlab_figure_wasm.js")));   // the cascade figure (crates/mzlab-figure-wasm)
 let estMod; const estimate = () => estMod || (estMod = require(path.join(process.argv[2], "mzlab_filemethod_wasm.js")));   // estimate/1 of several files (crates/mzlab-filemethod-wasm)
 let slotPol = 0;
 // as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `raw`; "" = a channel with no scans
+const ionImage = s => raw().trace_image(e.trace_places(s.slot, mzml.length, rdMzml, s.query), s.query);      // `tr`: a transition, whose traces are in the file
 const specSum = s => {
   let q = s.query || "";
   if (new URLSearchParams(q).get("channel")) { const r = e.route(s.slot, "/api/channel_scans", q); if (!r) return ""; q = JSON.parse(r).query; }
@@ -36,7 +37,7 @@ const run = s => {
   switch (s.op) {
     // the polarity of the slot (0 = every section) is the step's `pol`, as the app's `idxopen`: the engine and the raw modules read the same section
     case "idxopen": { slotPol = s.pol || 0; const r = e.open_index(s.slot, idx.length, rdIdx); e.set_polarity(s.slot, slotPol); return { s: r }; }
-    case "route": return { s: RAW[s.path] ? raw()[RAW[s.path]](idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specsum" ? specSum(s) : e.route(s.slot, s.path, s.query || "") };
+    case "route": return { s: s.path === "/api/ionimage" && /\btr=/.test(s.query || "") ? ionImage(s) : RAW[s.path] ? raw()[RAW[s.path]](idx.length, rdIdx, slotPol, s.query || "") : s.path === "/api/specsum" ? specSum(s) : e.route(s.slot, s.path, s.query || "") };
     case "specbg": return { s: e.spectrum_bg(s.slot, s.query || "") };
     case "fileinfo": return { s: e.fileinfo(s.slot, s.name, mzml.length, rdMzml) };
     case "canali": return { s: e.canali(s.slot, s.name, mzml.length, rdMzml) };

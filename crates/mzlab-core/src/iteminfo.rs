@@ -394,6 +394,11 @@ fn write_names(o: &mut Out, kind: &str, sc: &[&Scan]) {
     }
 }
 
+/// The traces of the file give the place of its points (an MRM run of an imaging source).
+fn stage(f: &Facts) -> bool {
+    crate::ion_image::has_stage(f.analog.iter().map(|a| a.id.as_str()))
+}
+
 /// The JSON of one item as `Session.info()` lists it.
 pub fn item_info<R: ReadAt>(
     idx: &mut Index<R>,
@@ -458,6 +463,10 @@ pub(crate) fn item_of<R: ReadAt>(
     if untimed {
         o.raw(",\"no_times\":true");
         (rt_min, rt_max) = (f64::NAN, f64::NAN);
+    }
+    // an imaging run: `/api/ionimage` has a picture of its ions or transitions
+    if idx.run.get("pixels").is_some() || (kind == "mrm" && stage(facts)) {
+        o.raw(",\"pixels\":true");
     }
     write_axes(&mut o, (rt_min, rt_max), r1, r2);
     write_polarity(&mut o, &polarity, &sc);

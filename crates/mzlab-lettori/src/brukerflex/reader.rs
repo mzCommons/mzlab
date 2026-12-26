@@ -316,6 +316,7 @@ impl Reader for FlexReader {
             params: params
                 .into_iter()
                 .filter_map(|(n, v)| Some((n.to_string(), v.clone()?)))
+                .chain(r.pixel().into_iter().flatten())
                 .collect(),
             ..SpectrumExtra::default()
         }
