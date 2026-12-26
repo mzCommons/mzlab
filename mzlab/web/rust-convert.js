@@ -16,7 +16,7 @@ export function wiffApi(rpc, base) {
       if (r.dead || r.error) throw fail(r, "err.file.notWiff");
       return JSON.parse(r.info);
     },
-    // true when a .wiff alone holds its own spectra (the first Analyst QS programs): it opens without a .wiff.scan
+    // true when a .wiff alone holds its own spectra (the first Analyst QS programs), or is a copy cut so early that a .wiff.scan would not help: it opens, or says why, by itself
     async wiffWhole(file) {
       const r = await rpc({ op: "lr_metodo_wiff_whole", blob: file });
       return !r.dead && !r.error && r.info === "true";

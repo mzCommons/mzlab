@@ -13,7 +13,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli serve SITE_FOLDER --open"),
     r("--version", "version commit build release dev cite citation provenance which build is this how to cite a dev build", &["commands"])
         .ex("mzlab-cli --version --json"),
-    r("file figure", "export plot chart vector scene PDF pixels DPI print", &["spectrum export", "trace chrom"])
+    r("file figure", "export plot chart vector scene PDF PowerPoint slide pixels DPI print", &["spectrum export", "trace chrom"])
         .ex("mzlab-cli file figure scene.json --format pdf --out figure.pdf --json"),
     r("file list", "inventory folder directory what is there", &["file inventory", "file info", "sample list"]),
     r("file inventory", "inventory samples checksum", &["file list", "sample list"]),

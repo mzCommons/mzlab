@@ -111,9 +111,7 @@ fn refusal(detail: &str) -> Error {
 
 /// A copy cut before its directory or inside it (its header or its FAT point past the end): the same notice as a cut found after `open`.
 fn cut_before(m: &mut Member) -> Option<Error> {
-    let mut h = vec![0u8; m.dim.min(512) as usize];
-    m.data.read_at(0, &mut h).ok()?;
-    let need = Ole::header_cut(&h)
+    let need = Ole::header_cut_at(&mut m.data, m.dim)
         .into_iter()
         .chain(dir::listed(m).map(|l| l.1))
         .max()?;

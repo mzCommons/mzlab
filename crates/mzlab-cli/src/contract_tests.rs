@@ -1,7 +1,7 @@
 //! The agent contract on every command of the table: `--help`/`-h`, unknown options, `--json`, exit codes 4 and 5, `error/1`, a newline at the end of stdout; python3 builds the synthetic `.wiff` (`tools/wiff_grande.py`) and without it the test fails.
 use crate::cmd::entries;
 use crate::{
-    execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd_tests::MISSING as PACK,
+    execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd::tests::MISSING as PACK,
     raw_cmd::tests::MISSING as RAW, samples_import::tests::MISSING as IMPORT,
     samples_pair::tests::MISSING as PAIR, spectrum_cmd::match_tests::MISSING as MATCH,
     spectrum_cmd::residual_tests::MISSING as RESID, spectrum_cmd::HEADER_MISSING as HEADER,
@@ -304,6 +304,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
 ];
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
+    "file fetch", // reads a public record, no file of the user
     "licenses",
     "report",
     "spectrum link",

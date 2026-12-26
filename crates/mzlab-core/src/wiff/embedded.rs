@@ -37,9 +37,23 @@ fn samples(ole: &Ole) -> Vec<u32> {
     v
 }
 
-/// True when the `.wiff` needs no `.wiff.scan`: its spectra are inside.
-pub fn holds_spectra(ole: &Ole) -> bool {
+/// True when the spectra are inside the `.wiff`.
+fn holds_spectra(ole: &Ole) -> bool {
     !samples(ole).is_empty()
+}
+
+/// True for a `.wiff` copy cut so early that its sample table is not listed: whether its spectra were inside is unknown, and no `.wiff.scan` would open it.
+pub(super) fn cut_early(ole: &Ole) -> bool {
+    ole.cut_short().is_some() && !ole.has(&table_path())
+}
+
+/// True when the `.wiff` of these bytes waits for no `.wiff.scan`: its spectra are inside, or it is cut so early that it is refused with or without one.
+pub fn opens_alone(wiff: Vec<u8>, name: &str) -> bool {
+    let len = wiff.len() as u64;
+    match super::container_partial(Box::new(wiff), len, name, &Limits::held()) {
+        Ok(ole) => holds_spectra(&ole) || cut_early(&ole),
+        Err(e) => e.key == "err.file.wiffTruncated",
+    }
 }
 
 /// The blocks of the container as the bytes of a `.wiff.scan`; the sample table that places them is added to `ole`. `None` for a file that needs its partner.
