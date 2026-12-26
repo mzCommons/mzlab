@@ -63,7 +63,7 @@ fn a_message_that_can_hold_a_name_or_a_value_is_left_out() {
     );
     assert_eq!(
         text_of(move || {
-            Err::<(), _>(name).unwrap();
+            std::hint::black_box(Err::<(), _>(name)).unwrap();
         }),
         "the engine stopped at ?"
     );
