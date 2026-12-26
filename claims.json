@@ -127,25 +127,6 @@
     ],
     "seen": 1798318575
   },
-  "TP-GROUP-LOSS-EVIDENCE": {
-    "branch": "claude/tp-group-loss",
-    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
-    "created": 1798318761,
-    "expires": 1798333161,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/tp/candidates.rs",
-      "crates/mzlab-feat/src/tp/score.rs",
-      "crates/mzlab-feat/src/tp/score_tests.rs",
-      "crates/mzlab-feat/src/tp_block.rs",
-      "docs/agenti/mzfeat-tp.md",
-      "docs/schemi/tp-2.json",
-      "flow/lazy/flow-views-tptab.js",
-      "tests/flow_viste_tabui.js"
-    ],
-    "seen": 1798318761
-  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
