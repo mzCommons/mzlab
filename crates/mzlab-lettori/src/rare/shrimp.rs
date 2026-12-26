@@ -8,7 +8,9 @@ use mzlab_core::method_fields::Field;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
 
 const FORMAT: &str = "SHRIMP";
-const EXTENSIONS: [&str; 2] = [".op", ".xml"];
+/// An `.xml` is anything: only the ending of the older files is of this format.
+const EXTENSIONS: [&str; 1] = [".op"];
+const ENDINGS: [&str; 2] = [".op", ".xml"];
 const PRAWN: &str = "<prawn_file";
 /// The bytes in which the first lines, or the first element, are.
 const START: usize = 2048;
@@ -28,7 +30,7 @@ fn text(b: &[u8]) -> String {
 }
 
 fn recognize(fs: &mut FileSet) -> Fiducia {
-    if let Some(i) = fs.find(EXTENSIONS[0]) {
+    if let Some(i) = fs.find(ENDINGS[0]) {
         let head = text(&fs.testa(i, START));
         let date = head.lines().nth(1).and_then(date_of);
         return match date.is_some() {
@@ -36,14 +38,14 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
             false => Fiducia::No,
         };
     }
-    match fs.find(EXTENSIONS[1]) {
+    match fs.find(ENDINGS[1]) {
         Some(i) if text(&fs.testa(i, START)).contains(PRAWN) => Fiducia::Si,
         _ => Fiducia::No,
     }
 }
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    let i = EXTENSIONS.iter().find_map(|e| fs.find(e));
+    let i = ENDINGS.iter().find_map(|e| fs.find(e));
     let m = fs.members.remove(i.ok_or_else(|| fs.not_accepted())?);
     let reader = PlainReader::open(ENTRY.id, crate::not_carried::SHRIMP, m, |file, name| {
         limits.fits(file.len)?;
