@@ -13,32 +13,6 @@
     ],
     "seen": 1798302656
   },
-  "RELEASE-1.3.0": {
-    "branch": "claude/release-1.3.0-main",
-    "checkout": "e653259a45d74f629ec7e80d8055937a",
-    "created": 1798297941,
-    "expires": 1798308741,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "CITATION.cff",
-      "Cargo.lock",
-      "Cargo.toml",
-      "codemeta.json",
-      "crates/mzlab-bridge/README.md",
-      "crates/mzlab-desktop/tauri.conf.json",
-      "docs/agenti/release.md",
-      "docs/biotools.json",
-      "docs/release/CHECKLIST-v1.3.0.md",
-      "docs/release/NOTES-v1.3.0.md",
-      "mzlab/__init__.py",
-      "mzlab/web/lr.js",
-      "mzlab/web/version.js",
-      "pyproject.toml"
-    ],
-    "seen": 1798297941
-  },
   "TP-FAMILY-ROWS": {
     "branch": "claude/project-thread-8a60gg",
     "checkout": "f1d389c049bd43618dcf47e8dbbc7dc5",
