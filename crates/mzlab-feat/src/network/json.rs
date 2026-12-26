@@ -49,6 +49,9 @@ fn write_nodes(o: &mut Out, nodes: &[Node]) {
         if let Some(score) = n.score {
             o.raw(",\"score\":").num(round(score, 2));
         }
+        if let Some(loss) = &n.loss {
+            o.raw(",\"loss\":").str(loss);
+        }
         o.raw(",\"step\":")
             .int(i64::from(n.step))
             .raw(",\"pos\":")

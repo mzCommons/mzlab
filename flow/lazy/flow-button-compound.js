@@ -73,6 +73,7 @@
       r.rt != null && fact("RT", [r.rt.toFixed(2) + NB + "min"]),
       product && (p.net || shift != null) && fact(t("change"), [p.net && chem(node("span"), p.net, { formulas: p.net.split(/(?=[+\u2212])/).map((/** @type {string} */ x) => x.slice(1).trim()) }), shift != null && (p.net ? ", " : "") + signed(shift, d.digits) + NB + "Da"]),
       product && p.change && fact(t("reaction"), [p.change]),
+      product && p.loss && fact(t("note"), [t("loss", { group: p.loss })], t("lossTip")),
       course.link.length && fact(I18N.t("flow.course.link"), [U.course.words(course)]),
       course.half != null && fact(I18N.t("flow.course.half"), [course.half.toPrecision(3) + NB + "min"]),
       course.odd.length && fact(I18N.t("flow.course.tab.odd"), [U.course.line(course).textContent]),

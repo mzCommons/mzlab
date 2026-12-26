@@ -32,6 +32,8 @@ try:
         b = p.chromium.launch()
         pg = b.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce", permissions=["clipboard-read", "clipboard-write"]).new_page(); pg.set_default_timeout(120000)
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")
+        # the example files have no conjugate: the network of the run gets a loss on one product, as the engine writes it
+        pg.add_init_script("{ const parse = JSON.parse; JSON.parse = (...x) => { const v = parse(...x); if (v?.schema === 'rete/1') for (const n of v.nodes) if (n.tp_name === 'TP 333') n.loss = 'glucuronide'; return v; }; }")
         pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
         one, table = pg.locator("#flow-review .flow-one"), pg.locator("#flow-review .flow-table")
         copied = lambda: pg.evaluate("navigator.clipboard.read().then(async all => { const out = {}; for (const i of all) for (const t of i.types) { const b = await i.getType(t); out[t] = t.startsWith('text') ? await b.text() : b.size; } return out; })")
@@ -58,12 +60,13 @@ try:
             table.get_by_role("button", name=re.compile("^TP 333")).focus(); pg.keyboard.press("Enter"); read()
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
             facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation")
+            expect(facts.get_by_text("glucuronide loss in the MS2", exact=True)).to_have_count(1); expect(facts.get_by_text("Note", exact=True)).to_have_attribute("title", re.compile("does not change the score"))
             expect(one.locator(".flow-tps .tp-molecule svg")).to_be_visible(timeout=60000)
             for title in ("Chromatogram", "Proposed structures", "Areas", "Isotopes"): expect(one.get_by_role("heading", name=title, exact=True)).to_have_count(1)
             assert one.locator(".flow-ms2, .flow-zone").count() == 0      # the same spectrum and the same place are not shown twice
             assert one.locator(".flow-figure svg").count() >= 4 and one.get_by_role("heading", name="Area over time: rises").count() == 1
             text = one.inner_text()
-            for once in ("333.15", "15.99", "Hydroxylation", "Reaction"): assert text.count(once) == 1, (once, text.count(once))
+            for once in ("333.15", "15.99", "Hydroxylation", "Reaction", "glucuronide loss"): assert text.count(once) == 1, (once, text.count(once))
             for never in ("HRMS-", "Row ID", "undefined", "null", "NaN", " · "): assert never not in text, never
         step("a product: its change, its spectrum, its structure and its areas, each datum once", product)
 
@@ -94,7 +97,7 @@ try:
         step("a product: the transformation scheme waits closed and shows the figure of the run", scheme)
 
         def copies():
-            whole = press("Copy")["text/plain"]; assert whole.startswith("Name\tTP 333\n") and "From the parent\t+O, +15.99" in whole, whole
+            whole = press("Copy")["text/plain"]; assert whole.startswith("Name\tTP 333\n") and "From the parent\t+O, +15.99" in whole and "Note\tglucuronide loss in the MS2" in whole, whole
             assert press("Copy m/z")["text/plain"].startswith("333.15")
             rows = press("Copy table")["text/plain"].split("\n"); assert rows[0] == "Sample\tArea\tOf parent" and len(rows) == 3 and rows[2].startswith("10\u00a0min\t"), rows
             assert press("Copy figure")["image/png"] > 5000
@@ -103,6 +106,7 @@ try:
         def along():
             place = one.locator(".flow-nav"); before = place.inner_text()
             one.get_by_role("button", name="Previous compound").click(); read(); assert place.inner_text() != before and one.get_by_role("heading", level=2).inner_text() != "TP 333"
+            expect(one.get_by_text("loss in the MS2")).to_have_count(0)
             after = one.get_by_role("button", name="Next compound"); after.focus(); pg.keyboard.press("Enter"); read(); expect(after).to_be_focused(); expect(one.get_by_role("heading", level=2)).to_have_text("TP 333")
             for w, h in ((1440, 900), (1024, 768), (768, 1024), (390, 844)):
                 pg.set_viewport_size({"width": w, "height": h}); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
