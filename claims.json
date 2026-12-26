@@ -87,19 +87,5 @@
       "tests/test_no_ecotox.py"
     ],
     "seen": 1798303503
-  },
-  "SWEEP-MERGE-CLEAN": {
-    "branch": "claude/project-thread-r28fhl",
-    "checkout": "c5110e409ad943afaa0ab139a2ad9b7d",
-    "created": 1798303124,
-    "expires": 1798317524,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/auto-merge-sweep.yml",
-      "docs/agenti/agent-workflow.md",
-      "tests/test_sweep_dispatch.py"
-    ],
-    "seen": 1798303124
   }
 }
