@@ -119,7 +119,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   one scan's header
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 in a window
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
-       mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
+       mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   strong m/z traces
        mzlab-cli layout check FILE [--data FILE...] [--out PATH]   check a layout
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV
@@ -326,7 +326,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   one scan's header
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 in a window
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
-       mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
+       mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   strong m/z traces
        mzlab-cli layout check FILE [--data FILE...] [--out PATH]   check a layout
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV
@@ -533,7 +533,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   one scan's header
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 in a window
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
-       mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
+       mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   strong m/z traces
        mzlab-cli layout check FILE [--data FILE...] [--out PATH]   check a layout
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV

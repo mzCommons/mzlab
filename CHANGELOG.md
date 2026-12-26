@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **A plot as a PowerPoint slide**: «Export figure» and `file figure --format pptx` write a chromatogram or an MS1 spectrum as one slide with lines and labels that can be edited, not a picture.
 - SCIEX `.wiff` files acquired with a method of several periods now open on the site, in the app and in the CLI: each period has its own transitions or scans, with the names and times MSConvert gives. A TOF or IDA run with several periods is still refused, with the reason.
 - SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
 - **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.

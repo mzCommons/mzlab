@@ -404,7 +404,7 @@ See also: [`file convert`](#file-convert), [`file validate`](#file-validate), [`
 Frozen figure file.
 
 ```
-mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]
+mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --dpi N] --out PATH [--json]
 ```
 
 | Argument | Kind | Required |
@@ -413,7 +413,7 @@ mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | pdf\|svg\|tiff | format |
+| `--format` | pdf\|svg\|pptx\|tiff | format |
 | `--width` | string | width, px |
 | `--height` | string | height, px |
 | `--dpi` | string | dpi |

@@ -22,9 +22,25 @@ const PART: &str = "application/vnd.openxmlformats-officedocument.presentationml
 const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const TREE: &str = "<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>";
 
+// One copy each, out of line: a `concat` or a `format!` at every use takes some kB more in the module of the site.
+#[inline(never)]
+fn add(o: &mut String, pieces: &[&str]) {
+    for p in pieces {
+        o.push_str(p);
+    }
+}
+
+/// An XML part with its declaration.
+#[inline(never)]
+fn join(pieces: &[&str]) -> String {
+    let mut o = String::from(HEAD);
+    add(&mut o, pieces);
+    o
+}
+
 /// The parts of the theme that must be there: twelve colours, two fonts and three styles each of fill, line and effect.
 fn theme() -> String {
-    let mut o = [HEAD, "<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"mzLab\"><a:themeElements><a:clrScheme name=\"mzLab\">"].concat();
+    let mut o = join(&["<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"mzLab\"><a:themeElements><a:clrScheme name=\"mzLab\">"]);
     for (name, rgb) in [
         ("dk1", "000000"),
         ("lt1", "FFFFFF"),
@@ -39,27 +55,31 @@ fn theme() -> String {
         ("hlink", "0563C1"),
         ("folHlink", "954F72"),
     ] {
-        o += &[
-            "<a:",
-            name,
-            "><a:srgbClr val=\"",
-            rgb,
-            "\"/></a:",
-            name,
-            ">",
-        ]
-        .concat();
+        add(
+            &mut o,
+            &[
+                "<a:",
+                name,
+                "><a:srgbClr val=\"",
+                rgb,
+                "\"/></a:",
+                name,
+                ">",
+            ],
+        );
     }
     o += "</a:clrScheme><a:fontScheme name=\"mzLab\">";
     for kind in ["majorFont", "minorFont"] {
-        o += &[
-            "<a:",
-            kind,
-            "><a:latin typeface=\"Arial\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/></a:",
-            kind,
-            ">",
-        ]
-        .concat();
+        add(
+            &mut o,
+            &[
+                "<a:",
+                kind,
+                "><a:latin typeface=\"Arial\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/></a:",
+                kind,
+                ">",
+            ],
+        );
     }
     o += "</a:fontScheme><a:fmtScheme name=\"mzLab\">";
     let fill = "<a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill>";
@@ -73,18 +93,19 @@ fn theme() -> String {
         ),
         ("bgFillStyleLst", fill),
     ] {
-        o += &["<a:", list, ">", &item.repeat(3), "</a:", list, ">"].concat();
+        add(
+            &mut o,
+            &["<a:", list, ">", &item.repeat(3), "</a:", list, ">"],
+        );
     }
     o + "</a:fmtScheme></a:themeElements></a:theme>"
 }
 
 /// The relationships of one part: (type, target) in the order of their ids.
 fn rels(list: &[(&str, &str)]) -> String {
-    let mut o = [
-        HEAD,
+    let mut o = join(&[
         "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">",
-    ]
-    .concat();
+    ]);
     for (i, (kind, target)) in list.iter().enumerate() {
         // the core properties are the one relationship of the package namespace
         let base = match *kind {
@@ -94,23 +115,25 @@ fn rels(list: &[(&str, &str)]) -> String {
             _ => REL,
         };
         let id = (i + 1).to_string();
-        o += &[
-            "<Relationship Id=\"rId",
-            &id,
-            "\" Type=\"",
-            base,
-            kind,
-            "\" Target=\"",
-            target,
-            "\"/>",
-        ]
-        .concat();
+        add(
+            &mut o,
+            &[
+                "<Relationship Id=\"rId",
+                &id,
+                "\" Type=\"",
+                base,
+                kind,
+                "\" Target=\"",
+                target,
+                "\"/>",
+            ],
+        );
     }
     o + "</Relationships>"
 }
 
 fn content_types() -> String {
-    let mut o = [HEAD, "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"].concat();
+    let mut o = join(&["<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"]);
     for (part, base, kind) in [
         ("ppt/presentation", PART, "presentation.main+xml"),
         ("ppt/slideMasters/slideMaster1", PART, "slideMaster+xml"),
@@ -132,15 +155,17 @@ fn content_types() -> String {
             "extended-properties+xml",
         ),
     ] {
-        o += &[
-            "<Override PartName=\"/",
-            part,
-            ".xml\" ContentType=\"",
-            base,
-            kind,
-            "\"/>",
-        ]
-        .concat();
+        add(
+            &mut o,
+            &[
+                "<Override PartName=\"/",
+                part,
+                ".xml\" ContentType=\"",
+                base,
+                kind,
+                "\"/>",
+            ],
+        );
     }
     o + "</Types>"
 }
@@ -345,12 +370,18 @@ pub fn encode(scene: &Scene<'_>) -> Result<Vec<u8>, SceneError> {
     page.try_reserve(room).map_err(|_| SceneError::Limit)?;
     slide(&mut page, scene).map_err(|_| SceneError::Limit)?;
     debug_assert!(page.len() <= room);
-    let (w, h) = SLIDE;
-    let presentation = format!("{HEAD}<p:presentation {NS}><p:sldMasterIdLst><p:sldMasterId id=\"2147483648\" r:id=\"rId1\"/></p:sldMasterIdLst><p:sldIdLst><p:sldId id=\"256\" r:id=\"rId2\"/></p:sldIdLst><p:sldSz cx=\"{w}\" cy=\"{h}\"/><p:notesSz cx=\"{h}\" cy=\"{w}\"/></p:presentation>");
-    let master = format!("{HEAD}<p:sldMaster {NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val=\"bg1\"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>{TREE}</p:spTree></p:cSld><p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/><p:sldLayoutIdLst><p:sldLayoutId id=\"2147483649\" r:id=\"rId1\"/></p:sldLayoutIdLst></p:sldMaster>");
-    let layout = format!("{HEAD}<p:sldLayout {NS} type=\"blank\" preserve=\"1\"><p:cSld name=\"Blank\"><p:spTree>{TREE}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>");
-    let core = [HEAD, "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:creator>mzLab</dc:creator><dc:description>", &crate::cite::text(), "</dc:description></cp:coreProperties>"].concat();
-    let app = [HEAD, "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>mzLab</Application></Properties>"].concat();
+    let (w, h) = (SLIDE.0.to_string(), SLIDE.1.to_string());
+    let presentation = join(&["<p:presentation ", NS, "><p:sldMasterIdLst><p:sldMasterId id=\"2147483648\" r:id=\"rId1\"/></p:sldMasterIdLst><p:sldIdLst><p:sldId id=\"256\" r:id=\"rId2\"/></p:sldIdLst><p:sldSz cx=\"", &w, "\" cy=\"", &h, "\"/><p:notesSz cx=\"", &h, "\" cy=\"", &w, "\"/></p:presentation>"]);
+    let master = join(&["<p:sldMaster ", NS, "><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val=\"bg1\"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>", TREE, "</p:spTree></p:cSld><p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/><p:sldLayoutIdLst><p:sldLayoutId id=\"2147483649\" r:id=\"rId1\"/></p:sldLayoutIdLst></p:sldMaster>"]);
+    let layout = join(&[
+        "<p:sldLayout ",
+        NS,
+        " type=\"blank\" preserve=\"1\"><p:cSld name=\"Blank\"><p:spTree>",
+        TREE,
+        "</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>",
+    ]);
+    let core = join(&["<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:creator>mzLab</dc:creator><dc:description>", &crate::cite::text(), "</dc:description></cp:coreProperties>"]);
+    let app = join(&["<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>mzLab</Application></Properties>"]);
     let (master_rel, layout_rel) = (
         ("slideMaster", "../slideMasters/slideMaster1.xml"),
         ("slideLayout", "../slideLayouts/slideLayout1.xml"),
