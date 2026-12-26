@@ -124,7 +124,7 @@ const CartPuntRighe = (() => {
     return `${head}<ul class="cplist">${g.items.map(x => rowHtml(x, idx.get(x), isLoaded(x))).join("")}</ul>`;
   }
   function groupsOf(data) {
-    const out = [];
+    const out = /** @type {{ dir: string, items: any[] }[]} */ ([]);
     for (const x of [...data].sort((a, b) => order.compare(a.dir, b.dir) || order.compare(a.name, b.name))) {
       if (!out.length || out[out.length - 1].dir !== x.dir) out.push({ dir: x.dir, items: [] });
       out[out.length - 1].items.push(x);
