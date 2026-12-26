@@ -16,6 +16,8 @@ pub(crate) mod elements_cmd;
 pub(crate) mod ion_composition_cmd;
 #[path = "ion_mz_cmd.rs"]
 pub(crate) mod ion_mz_cmd;
+#[path = "image_cmd.rs"]
+pub(crate) mod image_cmd;
 #[path = "ion_read_cmd.rs"]
 pub(crate) mod ion_read_cmd;
 #[path = "match_mz_cmd.rs"]

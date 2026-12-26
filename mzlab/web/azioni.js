@@ -62,6 +62,7 @@ const NEEDS = (() => {
     mrm: ["why.mrm", () => files("mrm")],                                                    // MRM / SIM transitions
     ms2lr: ["why.ms2", () => typeof G.ms2Exps !== "function" || G.ms2Exps().length > 0],     // product-ion spectra of a low-resolution file
     ims: ["why.ims", (f, c) => !!(f || panelFile(c))?.ims],                                  // a mobility for the scans or their points: the ion mobility map
+    pixels: ["why.pixels", (f, c) => typeof tabFiles !== "function" || tabFiles(c?.p?.tab).some((/** @type {any} */ x) => x.vis && x.pixels)],      // the scans say their place on the sample: the image of an ion
     msn: ["why.msn", () => !G.INF || !G.INF.hasTree || G.INF.hasTree(typeof E !== "undefined" ? E.files[E.cur] : null)],     // precursor tree of the file shown
     infOne: ["why.infOne", () => !G.INF || !G.INF.single || G.INF.single()],                 // fragmentation graph: one MSn infusion open alone
     grad: ["why.grad", () => typeof lineHere !== "function" || !G.GRADIENTE || !!lineHere((/** @type {any} */ p) => G.GRADIENTE.have(p))],     // gradient over a trace

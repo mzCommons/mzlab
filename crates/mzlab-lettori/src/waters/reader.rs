@@ -180,6 +180,7 @@ impl Reader for WatersReader {
             window: f.f.interval(),
             ce: energy(f, r).filter(|_| fragmented),
             beam: fragmented,
+            params: super::chroms::place_of(f, r),
             ..Default::default()
         }
     }

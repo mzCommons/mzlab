@@ -10,7 +10,7 @@ import { ionFacts } from "./rust-filemethod.js";
 /** the function of the module `raw` that answers each route; any other path is `/api/rawinfo` */
 const ANSWERS = /** @type {Record<string, string>} */ ({
   "/api/rawxic": "raw_xic", "/api/xicions": "xic_ions", "/api/mdf": "mdf_trace", "/api/specsum": "spec_sum", "/api/rawscan": "raw_scan", "/api/rawms2": "raw_ms2",
-  "/api/rawiso": "raw_isotopes", "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions",
+  "/api/rawiso": "raw_isotopes", "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions", "/api/ionimage": "ion_image",
 });
 
 /**

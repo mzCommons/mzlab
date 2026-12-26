@@ -72,6 +72,7 @@ impl Data {
         d.dia_prm(db, limits)?;
         d.properties(db, limits)?;
         d.errors(db, limits)?;
+        d.pixels(db, limits)?;
         Ok(d)
     }
 
@@ -303,24 +304,6 @@ impl Data {
         Ok(())
     }
 
-    /// `ErrorLog`: the messages of the instrument, each at the time of the frame it names (absent when the file lacks that frame).
-    fn errors(&mut self, db: &mut Sqlite, limits: &Limits) -> Result<()> {
-        let mut out = Vec::new();
-        let frames = &self.frames;
-        let r = rows(db, limits, "ErrorLog", &["Frame", "Message"], |r| {
-            if let Some(t) = r[1].as_text() {
-                let at = r[0].i64().and_then(|id| {
-                    let k = frames.binary_search_by_key(&id, |f| f.id).ok()?;
-                    Some(frames[k].moment / 60.0)
-                });
-                out.push((at, t));
-            }
-        });
-        side(&mut self.damaged, "ErrorLog", r)?;
-        self.log = out;
-        Ok(())
-    }
-
     /// The properties of the property group of the first frame (the method settings that stay constant), with the names and units the file defines.
     fn properties(&mut self, db: &mut Sqlite, limits: &Limits) -> Result<()> {
         let mut group = None;
@@ -444,12 +427,17 @@ pub struct Data {
     pub ramps: HashMap<i64, TimsCal>,
     /// The state of `calibration.sqlite` whose laws are in `cal` and `ramps`, as `(column, value)`; empty for the laws of the acquisition.
     pub recalibration: Vec<(String, String)>,
+    pub pixels: super::per_frame::Pixels,
     /// Side tables found damaged: the rows before the damage are kept.
     pub damaged: Vec<&'static str>,
 }
 
 /// The read of side table `name`: damage of the file (`err.file.*`) is noted in `damaged` and the read goes on, any other error stops it.
-fn side(damaged: &mut Vec<&'static str>, name: &'static str, r: Result<()>) -> Result<()> {
+pub(super) fn side(
+    damaged: &mut Vec<&'static str>,
+    name: &'static str,
+    r: Result<()>,
+) -> Result<()> {
     match r {
         Err(e) if damages_one(&e) => {
             damaged.push(name);

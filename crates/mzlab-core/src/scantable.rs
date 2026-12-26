@@ -147,6 +147,8 @@ pub struct Table {
     pub optical: Vec<(u64, u64)>,
     /// No scan of the file states a retention time: every `rt` is a 0 that stands for "not stated".
     pub no_times: bool,
+    /// Where the scans of an imaging run lie on the sample.
+    pub pixels: Pixels,
 }
 
 /// The scan windows of the first 50 survey scans, as their union.
@@ -178,8 +180,11 @@ impl Table {
         let list = crate::chromlist::run_part(self.chromatograms.as_deref());
         let untimed = ["", ",\"no_times\":true"][usize::from(self.no_times)];
         format!(
-            "{{\"nce\":{},\"hr1\":{},\"n_chromatograms\":{}{w}{list}{untimed}}}",
-            self.nce, self.hr1, self.n_chromatograms
+            "{{\"nce\":{},\"hr1\":{},\"n_chromatograms\":{}{w}{list}{untimed}{}}}",
+            self.nce,
+            self.hr1,
+            self.n_chromatograms,
+            self.pixels.run_part()
         )
     }
 }
@@ -195,6 +200,8 @@ pub(crate) use inert::extra_inerte;
 mod json;
 mod listed_check;
 mod offsets;
+mod pixels;
+pub use pixels::{place, Pixels, PIXEL, STAGE};
 mod rows;
 mod terms;
 #[cfg(test)]

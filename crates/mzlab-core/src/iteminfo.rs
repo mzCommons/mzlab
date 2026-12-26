@@ -459,6 +459,10 @@ pub(crate) fn item_of<R: ReadAt>(
         o.raw(",\"no_times\":true");
         (rt_min, rt_max) = (f64::NAN, f64::NAN);
     }
+    // an imaging run: `/api/ionimage` has a picture of its ions
+    if idx.run.get("pixels").is_some() {
+        o.raw(",\"pixels\":true");
+    }
     write_axes(&mut o, (rt_min, rt_max), r1, r2);
     write_polarity(&mut o, &polarity, &sc);
     o.raw(",\"precursors\":")

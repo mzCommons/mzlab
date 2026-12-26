@@ -4,8 +4,10 @@
 use super::idx;
 use super::mrm;
 use super::reader::{Fun, WatersReader};
+use super::sides::STAGE;
 use mzlab_core::error::Result;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
+use mzlab_core::scantable::{self, place};
 use mzlab_core::sortc::slice_by;
 
 const UNITS: &str = "number of detector counts";
@@ -149,17 +151,16 @@ fn tic(
 }
 
 /// Where the stage was at each scan of an imaging run (DESI): the columns `Aim X Position` and `Aim Y Position` of the `.STS`, in mm, as two traces of the function.
-/// Every `.STS` has the columns; one that is 0 in both says there is no stage.
 fn stage(f: &Fun) -> Vec<Chromatogram> {
-    let along = |name: &str| {
-        let at = |(k, r): (usize, &idx::Row)| {
-            let v = f.sts.as_ref()?.value(name, k)?;
-            v.is_finite().then(|| (f64::from(r.rt), v))
-        };
+    let Some(table) = f.sts.as_ref() else {
+        return Vec::new();
+    };
+    let along = |i: usize| {
+        let at = |(k, r): (usize, &idx::Row)| Some((f64::from(r.rt), table.place(k)?[i]));
         let (time, intensity) = f.righe.iter().enumerate().filter_map(at).unzip();
         Chromatogram {
             index: 0,
-            id: format!("{name} function={}", f.f.indice),
+            id: format!("{} function={}", STAGE[i], f.f.indice),
             kind: ChromKind::Analog,
             q1: None,
             q3: None,
@@ -168,13 +169,19 @@ fn stage(f: &Fun) -> Vec<Chromatogram> {
             intensity,
         }
     };
-    let xy = vec![along("Aim X Position"), along("Aim Y Position")];
-    let moved = xy.iter().any(|t| t.intensity.iter().any(|v| *v != 0.0));
-    if moved {
-        xy
-    } else {
+    let xy = vec![along(0), along(1)];
+    if xy[0].time.is_empty() {
         Vec::new()
+    } else {
+        xy
     }
+}
+
+/// The place of scan `r` of an imaging run as its parameters; the lock mass is not a point of the sample.
+pub(super) fn place_of(f: &Fun, r: usize) -> Vec<(String, String)> {
+    let at = f.sts.as_ref().and_then(|t| t.place(r));
+    at.filter(|_| !f.f.riferimento())
+        .map_or_else(Vec::new, |[x, y]| place(scantable::STAGE, x, y).to_vec())
 }
 
 pub(super) fn all_of_them(l: &mut WatersReader) -> Result<Vec<Chromatogram>> {

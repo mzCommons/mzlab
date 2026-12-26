@@ -1,0 +1,261 @@
+//! `/api/ionimage` (`trace image`, `docs/agenti/ion-image.md`): the image of one m/z, or of the total ion current, over the places of the scans of an
+//! imaging run (`ion-image/1`). Site (`mzlab-raw-wasm`), app and CLI run `Routes::ion_image_route`, so the bytes are the same.
+
+use crate::error::{Error, Result};
+use crate::idxread::ReadAt;
+use crate::json::{decode_f32, encode_f32, parse, round, Out, Value};
+use crate::routes::{Query, Routes};
+use crate::scantable::Pixels;
+
+/// Pixels of the longest side of an image: the step of a sparser or larger raster is widened to fit.
+const SIDE: usize = 2500;
+/// Half window of the ion when the request gives none (ppm).
+const PPM: f64 = 20.0;
+
+/// One axis of the raster: the place of the first pixel, the distance between two and their number.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Axis {
+    from: f64,
+    step: f64,
+    n: usize,
+}
+
+impl Axis {
+    fn new(v: &[f64], step: f64) -> Axis {
+        let lo = v.iter().copied().fold(f64::INFINITY, f64::min);
+        let hi = v.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let step = step.max((hi - lo) / (SIDE - 1) as f64);
+        let step = if step > 0.0 { step } else { 1.0 };
+        // `step` keeps the count under `SIDE`
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let n = ((hi - lo) / step).round() as usize + 1;
+        Axis { from: lo, step, n }
+    }
+
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a place of the axis: from 0 to `n - 1`
+    fn at(&self, v: f64) -> usize {
+        (((v - self.from) / self.step).round() as usize).min(self.n - 1)
+    }
+
+    fn write(&self, o: &mut Out) {
+        o.raw("{\"n\":")
+            .int(self.n as i64)
+            .raw(",\"from\":")
+            .num(round(self.from, 6))
+            .raw(",\"step\":")
+            .num(round(self.step, 6))
+            .raw("}");
+    }
+}
+
+/// The step of a raster of whole pixels: the greatest one that every place is a multiple of (some rasters number every second pixel).
+#[allow(clippy::cast_possible_truncation)] // an `f32` that is a whole number
+fn whole_step(v: &[f64]) -> Option<f64> {
+    if v.iter().any(|x| x.fract() != 0.0) {
+        return None;
+    }
+    let first = *v.first()? as i64;
+    let mut g = 0i64;
+    for x in v {
+        let mut b = (*x as i64 - first).abs();
+        while b != 0 {
+            (g, b) = (b, g % b);
+        }
+    }
+    Some(g.max(1) as f64)
+}
+
+/// The step of the stage: the middle one of its moves from scan to scan along this axis. A move under a ten-thousandth of the range is noise.
+fn stage_step(v: &[f64]) -> f64 {
+    let lo = v.iter().copied().fold(f64::INFINITY, f64::min);
+    let hi = v.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let moves = v.windows(2).map(|w| (w[1] - w[0]).abs());
+    let mut moves: Vec<f64> = moves.filter(|d| *d > (hi - lo) * 1e-4).collect();
+    crate::sortc::slice_by(&mut moves, f64::total_cmp);
+    moves.get(moves.len() / 2).copied().unwrap_or(0.0)
+}
+
+/// What an image is of.
+struct Ask {
+    level: u8,
+    /// m/z and half window in Da; `None`: the total ion current.
+    ion: Option<(f64, f64)>,
+    precursor: Option<f64>,
+    /// Divided by the total of the scan.
+    tic: bool,
+}
+
+fn bad(name: &str, v: impl std::fmt::Display) -> Error {
+    Error::new("err.request.badValue")
+        .with("name", name)
+        .with("value", v)
+}
+
+fn ask(q: &Query, level: u8) -> Result<Ask> {
+    let positive = |name: &str| match q.num(name)? {
+        Some(v) if !(v.is_finite() && v > 0.0) => Err(bad(name, v)),
+        v => Ok(v),
+    };
+    let ion = match positive("mz")? {
+        None => None,
+        Some(mz) => {
+            let ppm = positive("ppm")?.unwrap_or(PPM);
+            Some((mz, positive("tol")?.unwrap_or(mz * ppm * 1e-6)))
+        }
+    };
+    Ok(Ask {
+        level,
+        ion,
+        precursor: positive("precursor")?,
+        tic: match q.some("norm") {
+            None | Some("none") => false,
+            Some("tic") => true,
+            Some(v) => return Err(bad("norm", v)),
+        },
+    })
+}
+
+impl<R: ReadAt> Routes<R> {
+    /// `/api/ionimage?[mz=M[&ppm=20|&tol=DA]][&level=N][&precursor=P][&norm=none|tic]`: without `mz` the total ion current. The level defaults to the
+    /// lowest one that has scans with a place.
+    pub fn ion_image_route(&mut self, q: &Query) -> Result<Option<String>> {
+        let places = self
+            .idx
+            .pixels()
+            .ok_or_else(|| Error::new("err.image.none"))?;
+        let level = match q.num("level")? {
+            Some(_) => q.level(),
+            None => {
+                let has = |k: usize| places.xy.get(2 * k).is_some_and(|x| x.is_finite());
+                let scans = self.idx.scans.iter().enumerate();
+                let levels = scans.filter(|(k, _)| has(*k)).map(|(_, s)| s.level);
+                levels.min().unwrap_or(1)
+            }
+        };
+        let ask = ask(q, level)?;
+        let none = || Error::new("err.dad.msNoLevel").with("level", level);
+        let si = self.idx.trace_section(level, self.pol).ok_or_else(none)?;
+        let y = match ask.ion {
+            Some((mz, tol)) => Some(self.xic_in(Some(si), mz, tol)?.1),
+            None => None,
+        };
+        let a = self.idx.arrays(si)?;
+        let (ids, total) = (a.scan_ids.clone(), a.sumint.clone());
+        let y = y.unwrap_or_else(|| total.clone());
+        let mut points = Vec::with_capacity(ids.len());
+        for (i, id) in ids.iter().enumerate() {
+            let Ok(k) = usize::try_from(*id) else {
+                continue;
+            };
+            let at = (places.xy.get(2 * k), places.xy.get(2 * k + 1));
+            let (Some(&x), Some(&z)) = at else { continue };
+            let other = |p: f64| {
+                let own = self.idx.scans.get(k).and_then(|s| s.precursor);
+                own.is_none_or(|v| (v - p).abs() > 0.01)
+            };
+            if !(x.is_finite() && z.is_finite()) || ask.precursor.is_some_and(other) {
+                continue;
+            }
+            let v = match (ask.tic, total[i]) {
+                (false, _) => y[i],
+                (true, t) if t > 0.0 => y[i] / t,
+                (true, _) => 0.0,
+            };
+            points.push((k, f64::from(x), f64::from(z), v));
+        }
+        if points.is_empty() {
+            return Err(none());
+        }
+        Ok(Some(image(&places, &ask, &points)))
+    }
+}
+
+/// The answer from the scans taken: `(scan, x, y, value)`.
+#[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)] // the values are drawn on a colour scale: 32 bits hold more than it shows
+fn image(places: &Pixels, ask: &Ask, points: &[(usize, f64, f64, f64)]) -> String {
+    let along = |f: fn(&(usize, f64, f64, f64)) -> f64| {
+        let v: Vec<f64> = points.iter().map(f).collect();
+        let whole = if places.mm { None } else { whole_step(&v) };
+        Axis::new(&v, whole.unwrap_or_else(|| stage_step(&v)))
+    };
+    let (ax, ay) = (along(|p| p.1), along(|p| p.2));
+    let cells = ax.n * ay.n;
+    let (mut sum, mut many, mut first) = (vec![0f64; cells], vec![0u32; cells], vec![-1f32; cells]);
+    for (k, x, y, v) in points {
+        let c = ay.at(*y) * ax.n + ax.at(*x);
+        sum[c] += v;
+        many[c] += 1;
+        if many[c] == 1 {
+            first[c] = *k as f32;
+        }
+    }
+    let data: Vec<f32> = sum
+        .iter()
+        .zip(&many)
+        .map(|(s, n)| match n {
+            0 => f32::NAN,
+            n => (s / f64::from(*n)) as f32,
+        })
+        .collect();
+    let max = data.iter().copied().fold(0f32, f32::max);
+    let mut o = Out::default();
+    o.raw("{\"schema\":\"ion-image/1\",\"level\":")
+        .int(i64::from(ask.level));
+    match ask.ion {
+        Some((mz, tol)) => {
+            o.raw(",\"mz\":")
+                .num(mz)
+                .raw(",\"tol\":")
+                .num(round(tol, 6));
+        }
+        None => {
+            o.raw(",\"mz\":null,\"tol\":null");
+        }
+    }
+    o.raw(",\"norm\":")
+        .str(if ask.tic { "tic" } else { "none" });
+    o.raw(",\"unit\":").str(if places.mm { "mm" } else { "px" });
+    o.raw(",\"x\":");
+    ax.write(&mut o);
+    o.raw(",\"y\":");
+    ay.write(&mut o);
+    o.raw(",\"scans\":")
+        .int(points.len() as i64)
+        .raw(",\"pixels\":")
+        .int(many.iter().filter(|n| **n > 0).count() as i64);
+    o.raw(",\"max\":").num(f64::from(max)).raw(",\"data\":\"");
+    encode_f32(&data, &mut o.0);
+    o.raw("\",\"scan\":\"");
+    encode_f32(&first, &mut o.0);
+    o.raw("\"}");
+    o.0
+}
+
+/// An answer of the route as CSV: `x,y,intensity,scan` of every pixel that has a scan, row by row; `scan` is the place of its (first) scan in the file, from 0.
+pub fn csv(answer: &str) -> Result<String> {
+    use std::fmt::Write;
+    let broken = || bad("answer", "ionimage");
+    let v = parse(answer.as_bytes())?;
+    let axis = |name: &str| {
+        let a = v.get(name)?;
+        let one = |k: &str| a.get(k).and_then(Value::f64);
+        Some((one("n")?, one("from")?, one("step")?))
+    };
+    let cells = |name: &str| v.get(name).and_then(Value::str).and_then(decode_f32);
+    let (x, y) = axis("x").zip(axis("y")).ok_or_else(broken)?;
+    let (data, scan) = cells("data").zip(cells("scan")).ok_or_else(broken)?;
+    let mut o = String::from("x,y,intensity,scan\n");
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a count this module wrote
+    let n = (x.0 as usize).max(1);
+    for (c, (value, k)) in data.iter().zip(&scan).enumerate() {
+        if !value.is_nan() {
+            let place = |a: (f64, f64, f64), i: usize| round(a.1 + i as f64 * a.2, 6);
+            let _ = writeln!(o, "{},{},{value},{k}", place(x, c % n), place(y, c / n));
+        }
+    }
+    Ok(o)
+}
+
+#[cfg(test)]
+#[path = "ion_image_tests.rs"]
+mod tests;

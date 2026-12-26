@@ -113,6 +113,10 @@ routes! {
 
     /// `api/specions?[rt0=A&rt1=B][&level=..&precursor=..&scans=..&min_rel=..]`: the ions of a mean spectrum, as `mzlab-cli spectrum ions`.
     spec_ions => spec_ions_route;
+
+    /// `api/ionimage?[mz=M[&ppm=..|&tol=..]][&level=..&precursor=..&norm=none|tic]`: `ion-image/1`, the image of an ion over the pixels of an imaging
+    /// run, as `mzlab-cli trace image`.
+    ion_image => ion_image_route;
 }
 
 /// The figure of `raw profile` (`rawprofile_fig::figure_text`): the SVG of a `raw-profile/1` text (the answer of `raw_profile`), the

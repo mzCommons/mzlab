@@ -134,6 +134,38 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 See also: [`trace xic`](#trace-xic), `spectrum get`, `file info`.
 
+## `trace image`
+
+Image of an ion over the pixels of an imaging run.
+
+```
+mzlab-cli trace image FILE ...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--mz` | string | m/z |
+| `--da` | string | Da |
+| `--ppm` | string | ppm |
+| `--norm` | none\|tic | none (default) or tic: each scan divided by its total ion current |
+| `--ms-level` | string | MS level (1) |
+| `--precursor` | string | m/z |
+| `--polarity` | string | + or - |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--format` | json\|csv | format |
+| `--out` | path | output file |
+
+Output: JSON, schema `ion-image/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+
+See also: [`trace xic`](#trace-xic), `spectrum get`, `file info`.
+
 ## `trace cascade`
 
 Strong m/z traces.

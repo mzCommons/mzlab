@@ -150,6 +150,7 @@ embed!(
     "quant-targets-plan-1.json",
     "mechanism-1.json",
     "mobility-map-1.json",
+    "ion-image-1.json",
     "mobilogram-1.json",
     "row-mobility-1.json",
     "table-spectra-1.json",

@@ -1,4 +1,10 @@
 {
+  "img.btn": "Tooltip of the button of a chromatogram or XIC panel that shows the image of its ion in an imaging (MALDI, DESI) file.",
+  "img.norm": "Checkbox label of the ion image: each pixel divided by its TIC; very short.",
+  "img.sum": "Status line of the ion image; {what} = the ion or the total ion current, {n} = pixels acquired, {w} and {h} = columns and rows of the raster.",
+  "img.pixel": "Tooltip and status line of one pixel; {x}, {y} = its place, {unit} = px or mm, {i} = intensity.",
+  "img.desc": "Description of the ion image for screen readers; {what} = the ion or the total ion current, {file} = file name, {w}, {h} = columns and rows, {max} = highest value.",
+  "img.noIon": "Added to img.sum when every pixel is 0.",
   "ims.apex": "Status line of the ion mobility box of a spectrum; {mz} = the m/z asked, {mob} = mobility of the top of its mobilogram, {unit} = V·s/cm² or ms, {y} = intensity.",
   "ims.ccs": "Added to ims.apex: the collision cross section of the ion; {ccs} = square angstrom, {z} = charge, {gas} = the gas, or its mass in Da, {temp} = kelvin. Starts with a comma.",
   "ims.desc": "Description of the ion mobility map for screen readers; {mz0}, {mz1} = m/z range, {lo}, {hi} = mobility range.",

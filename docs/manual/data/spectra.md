@@ -31,6 +31,14 @@ A file recorded by direct infusion (syringe, flow injection, nanospray) opens on
 - "Peak table": the peaks in a window, to copy or to download as CSV. For the mean of several scans it also says in how many scans each ion is, how much its intensity moves (RSD), its charge and its isotope.
 - "Options…" in the right-click menu: labels, decimals, the maximum of the intensity axis and the drawing style.
 
+## Ion images
+
+A MALDI or DESI imaging file has one spectrum for each point of the sample. For such a file the "Ion image" button above a chromatogram or an XIC shows the sample as a picture: the total ion current, or the m/z of the XIC. Type another m/z and its window to see where that ion is. "÷ TIC" divides each pixel by its total ion current. A file without retention times opens its image by itself.
+
+Click a pixel, or move with the arrow keys, to see its spectrum. A pixel that was not acquired has no colour. The top of the scale is the 99.5th percentile, so that a few very strong pixels do not hide the rest. "Table" gives the values and "PNG" saves the picture. In the CLI use `trace image`.
+
+mzLab reads the position of the pixels from imzML files, Bruker flexImaging and timsTOF MALDI folders, and Waters folders with a stage (DESI).
+
 ## Ion mobility
 
 For a file with ion mobility (timsTOF, or an mzML with mobility values), the "Ion mobility" button above the spectrum opens a map of m/z against 1/K₀ or drift time, over the time window and the m/z zoom of the spectrum. Click an ion, or type its m/z, to see its mobilogram: two tops at one m/z can be two isomers. Type its charge to get the collision cross section (CCS) in nitrogen at 305 K. "Table" gives the values. In the CLI use `trace mobility`, or `ion ccs` without a file.
