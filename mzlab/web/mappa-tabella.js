@@ -6,7 +6,7 @@
  * @typedef {{ rt: number, mz: number, shape: string, ref?: boolean, note?: string }} MappaPunto  a marked point (NB.mappaPunti)
  * @typedef {{ n: number, rt: number | null, mz: number | null, ia?: number | null, ib?: number | null, d?: number | null, ratio?: number | null, sn?: number | null,
  *   g?: number | null, dm?: number | null, note?: string, isref?: boolean }} MappaRiga  a row of api/mappunti (g = group, dm = Δm to the reference)
- * @typedef {{ st: (p: Pannello) => Record<string, any>, is2d: (p: Pannello) => boolean, pts: (p: Pannello) => MappaPunto[], ptsSave: (p: Pannello) => void,
+ * @typedef {{ st: (p: Pannello) => Record<string, any>, is2d: (p: Pannello) => boolean, pts: (p: Pannello) => MappaPunto[], ptsOf: (key: string | null) => MappaPunto[], pairKey: (p: Pannello) => string | null, ptsSave: (p: Pannello, key?: string | null) => void,
  *   overlay: (p: Pannello) => void, margins: (p: Pannello) => void, follow: (p: Pannello, q: any) => void, grow: (p: Pannello, key: string, px: number) => void,
  *   ppmOf: (f: MzFile) => number, diffOpt: () => { show: string, thr: number, rttol: number }, isHrF: (f: MzFile) => boolean, PREF: Record<string, any>, grpTol: () => number,
  *   prefSave: () => void, SHAPES: string[], GLYPH: string[], SHAPE_KEY: Record<string, string>, spectrumAt: (p: Pannello, rt: number) => void }} MappaCtx  the helpers of mappa.js
