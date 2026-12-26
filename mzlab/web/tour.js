@@ -161,7 +161,8 @@ const TOUR = (() => {
   let invClose = null;
   let tryTimer = null;
   let provaState = null;
-  let currentTargetEl = null;
+  let currentTargetEl = null, targetOf = null;      // the control of the step on screen, and how to find it again
+  let followTimer = 0, placed = "";
   // what undoes the preparation of the step on screen (e.g. closes the drawer the step opened)
   let curLeave = null;
   // the stored name of the example the tour itself loaded (never a file of the student's); set only by caricaEsempio, cleared once the choice at the end is made.
@@ -327,44 +328,38 @@ const TOUR = (() => {
     document.head.appendChild(st);
   };
 
-  const getSpotlightEl = () => {
-    let el = document.getElementById("tour-spotlight");
+  const getEl = (id, attrs = {}) => {
+    let el = document.getElementById(id);
     if (!el) {
       el = document.createElement("div");
-      el.id = "tour-spotlight";
+      el.id = id;
+      for (const k in attrs) el.setAttribute(k, attrs[k]);
       document.body.appendChild(el);
     }
     return el;
   };
-
+  const getSpotlightEl = () => getEl("tour-spotlight");
   const getDialogEl = () => {
-    let el = document.getElementById("tour-dialog");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "tour-dialog";
-      el.setAttribute("role", "dialog");
-      el.setAttribute("aria-modal", "false");
-      el.setAttribute("aria-labelledby", "tour-ttl");
-      el.setAttribute("aria-describedby", "tour-txt");
-      document.body.appendChild(el);
-    }
+    const el = getEl("tour-dialog", { "aria-modal": "false", "aria-labelledby": "tour-ttl", "aria-describedby": "tour-txt" });
+    el.setAttribute("role", "dialog");
     return el;
   };
+  const getLiveEl = () => getEl("tour-live", { "aria-live": "polite" });
 
-  const getLiveEl = () => {
-    let el = document.getElementById("tour-live");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "tour-live";
-      el.setAttribute("aria-live", "polite");
-      document.body.appendChild(el);
-    }
-    return el;
+  const onScreen = el => !!el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
+  // the panels of a step can be built again, or move, after it is shown: the light stays on the control, and where it was while there is none
+  const targetRect = () => {
+    if (!onScreen(currentTargetEl)) { const el = targetOf?.(); if (!onScreen(el)) return null; currentTargetEl = el; }
+    return currentTargetEl.getBoundingClientRect();
   };
+  const placeOf = r => [r.top, r.left, r.width, r.height].join();
+  const follow = () => { const r = active && currentTargetEl && targetRect(); if (r && placeOf(r) !== placed) updatePosition(); };
 
   const updatePosition = () => {
     if (!active || !currentTargetEl) return;
-    const r = currentTargetEl.getBoundingClientRect();
+    const r = targetRect();
+    if (!r) return;
+    placed = placeOf(r);
     const spot = getSpotlightEl();
     const dlg = getDialogEl();
 
@@ -446,7 +441,7 @@ const TOUR = (() => {
     let targetEl = step.target();
     const c = curCap === 1 && typeof TOURCARICA !== "undefined" && TOURCARICA.passo(step, targetEl);      // lab: nothing loaded yet
     if (c) { step = c; targetEl = c.target(); }
-    if (!targetEl || targetEl.offsetParent === null || targetEl.getBoundingClientRect().width === 0) {
+    if (!onScreen(targetEl)) {
       console.debug("Tour: target missing for step", step.id);
       curStep++;
       renderStep();
@@ -454,6 +449,7 @@ const TOUR = (() => {
     }
 
     currentTargetEl = targetEl;
+    targetOf = step.target;
     targetEl.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
 
     const totalSteps = list.length;
@@ -627,6 +623,8 @@ const TOUR = (() => {
       window.addEventListener("resize", onScrollOrResize, { passive: true });
       document.addEventListener("fullscreenchange", onScrollOrResize);
       document.addEventListener("keydown", onKeyDown);
+      clearInterval(followTimer);
+      followTimer = setInterval(follow, 250);
 
       renderStep();
     },
@@ -721,7 +719,8 @@ const TOUR = (() => {
       waiting++;
       if (curLeave) { const f = curLeave; curLeave = null; f(); }
       active = false;
-      currentTargetEl = null;
+      currentTargetEl = targetOf = null;
+      clearInterval(followTimer);
 
       window.removeEventListener("scroll", onScrollOrResize);
       window.removeEventListener("resize", onScrollOrResize);

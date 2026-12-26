@@ -48,7 +48,10 @@
         time.hidden = unit.hidden = !timed;
         out.textContent = known ? "" : is ? U.words.role(is) : I18N.t("flow.files.left");
         if (known) role.value = is;
-        time.dataset.min = minutes == null ? "" : String(minutes);
+        const min = minutes == null ? "" : String(minutes), old = time.dataset.min === min;
+        time.dataset.min = min;
+        // a plan asked before the last text does not know it: a time being typed, or refused, stays
+        if (timed && old && time.value !== time.dataset.shown && (time === document.activeElement || time.getAttribute("aria-invalid") === "true")) return;
         time.value = time.dataset.shown = minutes == null ? "" : I18N.num(minutes);
         time.setAttribute("aria-invalid", "false");
       },
