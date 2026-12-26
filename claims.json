@@ -1,18 +1,1 @@
-{
-  "BACK-PAGE-WIDE": {
-    "branch": "claude/back-page-wide",
-    "checkout": "488e5fbc4b81432a9e9d9cfe071025cd",
-    "created": 1798268264,
-    "expires": 1798297064,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/hidden-panels.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/session-away.js",
-      "mzlab/web/tabs.js",
-      "tests_e2e/e2e_panel_rows.py"
-    ],
-    "seen": 1798268264
-  }
-}
+{}
