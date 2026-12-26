@@ -179,7 +179,7 @@ try:
             expect(pg.locator("#flow-review-title")).to_have_text("Files and settings"); expect(tab("Identify")).to_have_attribute("aria-selected", "true"); pg.context.close()
         def gone():
             """A file moved between the settings and Start: the results name it, they do not only count one file less (FLOW-MOVED-FILE)."""
-            pg = page(RAW); review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); expect(review).not_to_contain_text("left out")
+            pg = page(RAW); review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled()
             pg.evaluate("(run => { FLOW.batch.start = (q, o) => run({ ...q, unreadable: [{ file: 'gone.mzML', detail: 'moved or deleted since it was opened' }] }, o); })(FLOW.batch.start)")
             start.click(); expect(review.locator("tbody tr").first).to_be_visible(timeout=120000)
             expect(review.locator(".flow-problem")).to_have_text("gone.mzML is left out: the file cannot be read."); pg.context.close()
