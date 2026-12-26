@@ -15,7 +15,7 @@ async function sendFrom(d, msText, what) {
     const r = await toSirius(text);
     WORKFLOW.logOp("send_sirius", what);
     d.close(); if (typeof nearMsg === "function") nearMsg(I18N.t("fair.si.sent", { project: r.project }));
-  } catch (e) { d.querySelector("#fa-msg").textContent = String((e && e.message) || e); } finally { b.disabled = false; }
+  } catch (e) { d.querySelector("#fa-msg").textContent = I18N.why(e); } finally { b.disabled = false; }
 }
 const FAIR = (() => {
   // the licences MassBank accepts for contributed records
