@@ -33,20 +33,6 @@
     ],
     "seen": 1798283223
   },
-  "CONV-COUNT-RESOLUTION": {
-    "branch": "claude/conversion-count-resolution",
-    "checkout": "086b868827e0467cac0fdf48e0130e4c",
-    "created": 1798282718,
-    "expires": 1798297118,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/conv.rs",
-      "crates/mzlab-core/tests/raw_equivalence.rs",
-      "crates/mzlab-lettori/tests/thermo_peak_charge.rs"
-    ],
-    "seen": 1798282718
-  },
   "JEOL-JPF": {
     "branch": "claude/jeol-jpf",
     "checkout": "9acc01409e614d1d8065f29308741d6b",
