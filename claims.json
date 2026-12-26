@@ -202,6 +202,7 @@
   },
   "LR-DIG-LATE-ONSET": {
     "branch": "claude/lr-late-onset",
+    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
     "created": 1798293815,
     "expires": 1798301015,
     "lease": 7200,
