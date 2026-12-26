@@ -59,9 +59,10 @@ fn is_the_run(l: &mut dyn Reader, format: &str) {
 fn is_the_array(l: &mut dyn Reader) {
     let d = l.dad_data(0).unwrap().expect("a diode array");
     let (_, whole) = trace(l, "DAD TWC");
-    for k in 0..DAD_ROWS {
+    assert_eq!(whole.len(), DAD_ROWS);
+    for (k, total) in whole.iter().enumerate() {
         let sum: f64 = absorbance(k).iter().map(|a| a * 1000.0).sum();
-        assert!((whole[k] - sum).abs() < 1e-6);
+        assert!((total - sum).abs() < 1e-6);
     }
     assert!(!mzlab_core::transport::encode_dad(&d).is_empty());
 }
