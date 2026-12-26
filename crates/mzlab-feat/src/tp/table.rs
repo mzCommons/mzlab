@@ -103,6 +103,15 @@ pub fn table_json_cond(
     table_json_with(t, s, rows, cond, &[])
 }
 
+/// `"scale"`: the set of weights that scored the run, written only when the file keeps it.
+fn scale_json(o: &mut Out, scale: Option<(bool, bool)>) {
+    if let Some((structure, ms2)) = scale {
+        o.raw(&format!(
+            ",\"scale\":{{\"structure\":{structure},\"ms2\":{ms2}}}"
+        ));
+    }
+}
+
 /// `table_json_cond` with the modification of the rows (`interp_read::changes`, by id): each goes after `blank_ratio`, and a row not in the list has no such key.
 pub fn table_json_with(
     t: &Aligned,
@@ -134,13 +143,7 @@ pub fn table_json_with(
         .raw(",\"blank\":")
         .int(blank.len() as i64)
         .raw("}");
-    if let Some((structure, ms2)) = t.tp.scale.filter(|_| has_block) {
-        o.raw(",\"scale\":{\"structure\":")
-            .raw(if structure { "true" } else { "false" })
-            .raw(",\"ms2\":")
-            .raw(if ms2 { "true" } else { "false" })
-            .raw("}");
-    }
+    scale_json(&mut o, t.tp.scale.filter(|_| has_block));
     o.raw(",\"rows\":[");
     let courses = super::tmax::courses(t, s);
     let mut first = true;
