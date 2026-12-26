@@ -1,6 +1,7 @@
 {
   "LIBRARY-LIST-ONCE": {
     "branch": "claude/library-list-saved",
+    "checkout": "0b43d33d015945a1b7547fee2c5cbb5c",
     "created": 1798302070,
     "expires": 1798312870,
     "lease": 10800,
