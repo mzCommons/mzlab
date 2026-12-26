@@ -1,21 +1,4 @@
 {
-  "E2E-CHROMIUM-STUCK": {
-    "branch": "claude/e2e-stuck-says-where",
-    "checkout": "f04beb8e7df24f098d5feca2c56c9b70",
-    "created": 1798257476,
-    "expires": 1798261076,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/test.md",
-      "tests/test_ci_pytest_aree.py",
-      "tests/test_verifica_where.py",
-      "tests_e2e/lib.py",
-      "tests_e2e/lib_stuck.py",
-      "tools/verifica_proc.py"
-    ],
-    "seen": 1798257476
-  },
   "MAP-REFIT-HEADER": {
     "branch": "claude/map-refit-header",
     "checkout": "488e5fbc4b81432a9e9d9cfe071025cd",
