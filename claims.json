@@ -43,6 +43,28 @@
     ],
     "seen": 1798309220
   },
+  "INSILICO-TREE": {
+    "branch": "claude/project-thread-6rw2pa",
+    "created": 1798309436,
+    "expires": 1798323836,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/insilico_pack.rs",
+      "crates/mzlab-cli/src/insilico_pack_tests.rs",
+      "crates/mzlab-feat/src/attributio/ms2_engine/insilico.rs",
+      "crates/mzlab-feat/src/flow_insilico.rs",
+      "crates/mzlab-feat/src/flow_insilico_tests.rs",
+      "crates/mzlab-feat/src/steps/records.rs",
+      "docs/agenti/insilico.md",
+      "docs/schemi/insilico-1.json",
+      "docs/schemi/records-1.json",
+      "flow/lazy/flow-views-attributio.js",
+      "tests/flow_modello_nodo.js"
+    ],
+    "seen": 1798309436
+  },
   "TRACES-WITHOUT-MS": {
     "branch": "claude/traces-without-ms",
     "checkout": "9dfac20db8394a83ab9e048439f7427c",
