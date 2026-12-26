@@ -110,6 +110,7 @@ fn join(points: &mut Vec<(f64, f64)>) {
 }
 
 #[cfg(test)]
+#[allow(clippy::indexing_slicing)]
 mod tests {
     use super::join;
 
