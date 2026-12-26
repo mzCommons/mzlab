@@ -6,8 +6,11 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-26
+
 ### Fixed
-- Waters `.raw` folders whose calibration was changed in MassLynx after the run: the m/z now include that change, as in MSConvert. mzLab ignored it without saying so, in every version so far. A file is affected if its `_HEADER.TXT` has a line `Cal Modification` with numbers other than 0 or 0,1: convert or integrate it again if you used it.
+- **Flow in the desktop app reads the files of the makers again**: in 1.3.0 it left out every Thermo and Waters `.raw` and every `.d` folder with "the file cannot be read". A file left out for real now has the reason beside it.
+- **Check again:** Waters `.raw` folders whose calibration was changed in MassLynx after the run: the m/z now include that change, as in MSConvert. mzLab ignored it without saying so, in every version so far. A file is affected if its `_HEADER.TXT` has a line `Cal Modification` with numbers other than 0 or 0,1: convert or integrate it again if you used it.
 
 ## [1.3.0] - 2026-12-26
 

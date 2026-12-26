@@ -214,7 +214,10 @@
   const listed = (/** @type {any} */ f) => String(f.file).split("#")[0], stemOf = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
   /** The name of a file of Data as the user has it on the disk. Data lists the run of a maker, `RUN.raw` or `RUN.d`, as `RUN.mzML`, a file that exists nowhere: a plan, a record and a table
    * of results name the real one, as `flow run` does. A sample of a .wiff keeps its name in Data, which tells the samples apart @param {string} name @returns {string} */
-  F.diskOf = name => { const real = /** @type {any} */ (globalThis).MZLAB_LR?.sourceOf?.(name) || ""; return /\.(raw|d)$/i.test(real) && stemOf(real) === stemOf(name) ? real : name; };
+  F.diskOf = name => {
+    if (/** @type {any} */ (window).MZLAB_DESKTOP && !(/** @type {any} */ (window)).MZLAB_DISK_NAMES) return name;      // the engine of the app 1.3.0 finds the names of Data only
+    const real = /** @type {any} */ (globalThis).MZLAB_LR?.sourceOf?.(name) || ""; return /\.(raw|d)$/i.test(real) && stemOf(real) === stemOf(name) ? real : name;
+  };
   /** the name Data lists a file of a plan or of a table under; the same name when no open file has it @param {string} name @returns {string} */
   F.inData = name => { const open = listing().map(listed); return open.includes(name) ? name : open.find(n => F.diskOf(n) === name) || name; };
   /** the name a plan gives to the file of an item of Data @param {any} f */

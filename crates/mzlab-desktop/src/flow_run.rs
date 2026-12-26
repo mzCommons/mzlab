@@ -60,6 +60,7 @@ impl State {
         let named: Vec<_> = plan.inputs.iter().collect();
         // a maker's file whose mzML the background queue has already made is staged as that mzML
         let held = |name: &str| {
+            let name = &self.data_name(name);
             self.conv_ready(name).or_else(|| {
                 self.store
                     .lock()

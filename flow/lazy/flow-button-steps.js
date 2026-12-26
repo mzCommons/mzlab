@@ -31,7 +31,7 @@
     state: (/** @type {string} */ state) => ENDED[state] ? I18N.t(ENDED[state]) : state,
     /** @param {any} f a file of `left_out` @param {string} preset the one asked for: with `auto` no other preset can take the file */
     left: (f, preset) => {
-      const key = f.reason === "preset_mismatch" && preset === "auto" ? "flow.left.preset.none" : LEFT[f.reason];
+      const key = f.reason === "preset_mismatch" && preset === "auto" ? "flow.left.preset.none" : f.reason === "unreadable" && f.detail ? "flow.left.unreadable.why" : LEFT[f.reason];
       return I18N.t("flow.left.out", { file: f.file, why: key ? I18N.t(key, { other: f.detail || "?" }) : f.reason });
     },
     /** Two groups that differ only by the polarity take it in their name. @param {any} doc flowbatch/1 */
