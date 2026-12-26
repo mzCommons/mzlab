@@ -54,17 +54,18 @@ fn the_start_and_the_step_are_the_exact_ones_of_the_constants() {
         of(&s).unwrap().mz(74).unwrap(),
         (20_048.4f64 / 500.0).powi(2),
     );
-    // `DW` has eight digits
-    s = s.with("DW", "2.0000001");
-    close(
-        of(&s).unwrap().mz(74).unwrap(),
-        (20_048.4f64 / 500.0).powi(2),
-    );
     // a start that is another one is not of this spectrum
     s.calibrator = s.calibrator.replace("20000.4", "20003");
     close(
         of(&s).unwrap().mz(74).unwrap(),
         (20_048.0f64 / 500.0).powi(2),
+    );
+    // `DW` has eight digits
+    s.calibrator = s.calibrator.replace("20003", "20000.4");
+    s = s.with("DW", "2.0000001");
+    close(
+        of(&s).unwrap().mz(74).unwrap(),
+        (20_048.4f64 / 500.0).powi(2),
     );
 }
 
