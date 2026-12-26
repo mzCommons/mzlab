@@ -17,19 +17,6 @@
     ],
     "seen": 1798319807
   },
-  "DRAW-EXPORT-NAMES": {
-    "branch": "codex/draw-export-names",
-    "checkout": "e4e5e7ecd5ac4265bfbc50d7a3423656",
-    "created": 1798319090,
-    "expires": 1798333490,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/disegno-nomi.js",
-      "tests_e2e/e2e_disegno_esporta.py"
-    ],
-    "seen": 1798319090
-  },
   "IMS-CCS-MATCH": {
     "branch": "codex/ims-ccs-match",
     "checkout": "045855c78d884f59885b28fa81805355",
