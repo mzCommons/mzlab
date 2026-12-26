@@ -1,5 +1,5 @@
 //! Desktop must preserve the output and structured errors of the CLI and WASM encoders.
-use mzlab_core::figure_scene::input::{encode_pdf, encode_svg};
+use mzlab_core::figure_scene::input::{encode_pdf, encode_pptx, encode_svg};
 use mzlab_desktop::{rpc::Answer, State};
 use serde_json::json;
 
@@ -30,6 +30,10 @@ fn frozen_spectrum_needs_no_loaded_file() {
         encode_svg(&body).unwrap().bytes
     );
     assert_eq!(
+        render(&state, "lr_figure_pptx", &body).unwrap(),
+        encode_pptx(&body).unwrap().bytes
+    );
+    assert_eq!(
         render(&state, "lr_figure_pdf", &body).unwrap(),
         encode_pdf(&body).unwrap().bytes
     );
@@ -44,6 +48,10 @@ fn label_escaping_and_format_specific_failures_survive_rpc() {
         encode_svg(&body).unwrap().bytes
     );
     assert_eq!(
+        render(&state, "lr_figure_pptx", &body).unwrap(),
+        encode_pptx(&body).unwrap().bytes
+    );
+    assert_eq!(
         render(&state, "lr_figure_pdf", &body).unwrap_err(),
         encode_pdf(&body).unwrap_err()
     );
@@ -51,6 +59,10 @@ fn label_escaping_and_format_specific_failures_survive_rpc() {
         assert_eq!(
             render(&state, "lr_figure_svg", invalid).unwrap_err(),
             encode_svg(invalid).unwrap_err()
+        );
+        assert_eq!(
+            render(&state, "lr_figure_pptx", invalid).unwrap_err(),
+            encode_pptx(invalid).unwrap_err()
         );
         assert_eq!(
             render(&state, "lr_figure_pdf", invalid).unwrap_err(),
