@@ -35,6 +35,8 @@ pub const STRONG: f64 = 75.0;
 pub const POSSIBLE: f64 = 50.0;
 pub const GROWS: &str = "grows over time";
 pub const PERSISTS: &str = "persistent";
+/// A product undetected until its first peak and detected from there to the last sample: weak, apart from the sure rows (LR-DIG-LATE-ONSET).
+pub const LATE: &str = "late onset";
 
 /// What counts as persistent: a peak in at least `min_files` treated samples (fewer when the series has fewer), or in two consecutive ones
 /// whose apexes lie within `rt_tol` minutes. `min_files = 0` switches the criterion off.
@@ -111,21 +113,46 @@ fn ratio_crit(name: &'static str, what: &str, refs: &[f64], amax: f64) -> Crit {
     )
 }
 
-/// The product is detected at every sample from its first peak to the last one: it appears and stays, which a noise ion that comes and goes does not.
-fn stays_up(a: &[f64]) -> bool {
-    a.iter()
-        .position(|&v| v > 0.0)
-        .is_some_and(|o| a[o..].iter().all(|&v| v > 0.0))
-}
-
-/// Spearman rho from the first detected sample to the maximum, for a product that rises from nothing: the zeros before its onset are
-/// ties that pull a late step down (five zeros then a peak give 0.65). A maximum at the onset itself counts as 1: the ion appears at it.
-fn rho_from_onset(t: &[f64], a: &[f64]) -> f64 {
-    let onset = a.iter().position(|&v| v > 0.0).unwrap_or(a.len());
-    if a.len() - onset < 2 {
-        return if onset < a.len() { 1.0 } else { 0.0 };
+/// The product appears late and stays: undetected before its first peak, detected at every sample from there to the last one, its first peak
+/// the maximum or a rise up to it with rho >= `SPEARMAN_MIN` counted from that peak. Five zeros then a peak give rho 0.65 over the whole
+/// series (ties), so `growth` fails them; a noise ion of the same shape cannot be told from a product, hence a weak row, not a sure one.
+pub fn late_step(files: &[FileIn], cells: &[Cell]) -> Option<Crit> {
+    let mut timed: Vec<usize> = (0..files.len())
+        .filter(|&k| files[k].kind == "sample" && files[k].time.is_some())
+        .collect();
+    mzlab_core::sortc::by(&mut timed, |&a, &b| files[a].t.total_cmp(&files[b].t));
+    let a: Vec<f64> = timed
+        .iter()
+        .map(|&k| {
+            if cells[k].detected {
+                cells[k].area
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let onset = a.iter().position(|&v| v > 0.0)?;
+    if timed.len() < 3 || onset == 0 || a[onset..].iter().any(|&v| v <= 0.0) {
+        return None;
     }
-    spearman(&t[onset..], &a[onset..]).unwrap_or(0.0)
+    let imax = (0..a.len()).fold(0, |m, i| if a[i] > a[m] { i } else { m });
+    let t: Vec<f64> = timed[onset..=imax].iter().map(|&k| files[k].t).collect();
+    let rho = if t.len() < 2 {
+        Some(1.0)
+    } else {
+        spearman(&t, &a[onset..=imax])
+    };
+    rho.is_some_and(|r| r >= SPEARMAN_MIN).then(|| {
+        crit(
+            LATE,
+            "fail",
+            format!(
+                "first peak at {} min, detected in the {} samples to the last one; a noise ion has the same shape, so the row stays weak",
+                g(files[timed[onset]].t),
+                a.len() - onset
+            ),
+        )
+    })
 }
 
 /// `distinct` = how many different times the samples must span for growth to be judged (0 = the three samples of today, whatever their times).
@@ -162,22 +189,15 @@ fn growth(files: &[FileIn], cells: &[Cell], distinct: usize) -> Option<Crit> {
     } else {
         f64::INFINITY
     };
-    let late =
-        rise.is_infinite() && stays_up(&a) && rho_from_onset(&t_up, &a[..=imax]) >= SPEARMAN_MIN;
-    let good = imax > 0 && (rho.is_some_and(|r| r >= SPEARMAN_MIN) || late) && rise >= RISE_MIN;
+    let good = imax > 0 && rho.is_some_and(|r| r >= SPEARMAN_MIN) && rise >= RISE_MIN;
     let rho_t = rho.map_or("n/a".to_string(), |r| format!("{r:.2}"));
     let rise_t = if rise.is_infinite() {
         "rise from nothing".to_string()
     } else {
         format!("rise x{rise:.1}")
     };
-    let onset = if late && !rho.is_some_and(|r| r >= SPEARMAN_MIN) {
-        "; judged from its first peak"
-    } else {
-        ""
-    };
     let text = format!(
-        "maximum at {} min; Spearman rho = {rho_t} up to it (minimum {}), {rise_t} (minimum x{}){onset}",
+        "maximum at {} min; Spearman rho = {rho_t} up to it (minimum {}), {rise_t} (minimum x{})",
         g(files[timed[imax]].t),
         g(SPEARMAN_MIN),
         g(RISE_MIN)
