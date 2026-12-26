@@ -4,7 +4,7 @@
 // What this module cannot answer it returns null for: browser.js then answers with the error `err.route.unavailable`.
 //
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
-const VERSION = "1.3.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
+const VERSION = "1.3.1";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
 const METHOD = /\.(dam|exp|lcm)$/i, ACCEPT = /\.(mzml|dam|exp|lcm)$/i;
 
