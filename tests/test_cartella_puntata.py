@@ -52,8 +52,16 @@ def test_collect_is_recursive_skips_hidden_and_keeps_scan_companions():
 
 def test_scan_pairs_only_in_the_same_folder():
     r = run("""(async()=>{const root=dirH('r',[dirH('a',[fileH('S.wiff')]),dirH('b',[fileH('s.wiff.scan')])]);
-      const it=await c.collect(root);const w=it.find(x=>x.kind==='data');return [c.pairScan(it,w),c.visible(it).length]})()""")
-    assert r == [None, 2]
+      const it=await c.collect(root);const w=it.find(x=>x.kind==='data');return [c.pairScans(it,w),c.visible(it).length]})()""")
+    assert r == [[], 2]
+
+
+def test_the_spectra_of_an_openlab_injection_go_with_it_and_a_jcamp_text_is_no_run():
+    r = run("""(async()=>{global.window={LETTORI_FAM:{agilent:{ext:['.dx']}}};global.AgilentD={foreignMs:async f=>await f.slice(0,2).text()!=='PK'};
+      const key=require.resolve(%s);delete require.cache[key];const c=require(key),dx=(n,b)=>({...fileH(n),getFile:async()=>new File([b],n)});
+      const root=dirH('r.sirslt',[dx('R.dx','PK..'),dx('grid.dx','object 1'),fileH('R.MSPeak.bin'),fileH('R.MSScan.bin'),fileH('MSScan.bin')]);
+      const it=await c.collect(root),w=it.find(x=>x.name==='R.dx');return [c.pairScans(it,w).map(x=>x.name),c.visible(it).map(x=>x.name)]})()""" % json.dumps(str(JS)))
+    assert r == [["R.MSScan.bin", "R.MSPeak.bin"], ["R.dx"]]
 
 
 def test_desktop_side_lists_through_the_native_commands_and_opens_a_stub_file():

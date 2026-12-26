@@ -5,6 +5,8 @@
 mod band;
 #[path = "mobility_rows.rs"]
 mod rows;
+#[path = "mobility_tops.rs"]
+mod tops;
 
 use crate::ccs::Gas;
 use crate::error::{Error, Result};

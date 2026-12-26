@@ -29,6 +29,9 @@ Download one file on a computer that is online, check it, and copy it to a USB s
 
 For the spectral libraries, take `mzLab-libraries-<version>.zip` from the same release. In the app use **Libraries**, **Install from file…**.
 
+### Behind a proxy
+In many universities and companies the network goes through a proxy. After version 1.3.0 the app and the command line use the proxy of Windows or macOS, or the variables `HTTPS_PROXY` and `NO_PROXY`, and they trust the certificates installed on the computer. A proxy set by an automatic script (PAC) or with a separate login is not supported: ask your IT office for a direct address.
+
 ## Preview builds
 
 Only for testing changes from `main`: [app-prebuilt](https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt) replaces its files up to three times a day when the app changes. Check the commit and date in the notes. In these filenames, `latest` means the latest **preview**.
