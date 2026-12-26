@@ -28,6 +28,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-baf | bruker | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
 | bruker-flex | bruker | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
+| varian-xms | bruker | N | R | .xms run of a triple quadrupole. Transitions are chromatograms, not scans. | `xms.rs` |
 | uimf | bruker | N | R | .uimf ion mobility run. One frame is one spectrum. | `uimf.rs` |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
 | shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |
@@ -43,6 +44,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | imzml | aperti | N | R | .imzML with its .ibd. | `open_imzml.rs` |
 | mzmlb | aperti | N | R | .mzMLb with external arrays in HDF5. | `hdf5_mzmlb.rs` |
 | mz5 | aperti | N | R | .mz5 HDF5 tables. | `hdf5_mz5.rs` |
+| mbi | aperti | N | R | .mbi ion mobility run on HDF5. One frame is one spectrum. | `mbi.rs` |
 | mzpeak | aperti | N | R | .mzPeak archive or folder with its index. | `mzpeak_read.rs` |
 
 Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.

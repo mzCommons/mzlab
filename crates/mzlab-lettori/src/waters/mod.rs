@@ -15,6 +15,7 @@ mod functions;
 mod idx;
 mod inf;
 mod load;
+mod mend;
 mod mrm;
 mod scans;
 mod sides;

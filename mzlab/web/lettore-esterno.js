@@ -18,12 +18,13 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /(^|[/\\])analysis\.baf$/i.test(n))) return "bruker";   // Q-TOF before the timsTOF, and FT-ICR
   if (names.some(n => /(^|[/\\])analysis\.yep$/i.test(n))) return "bruker";   // ion traps
   if (names.some(n => /(^|[/\\])fid$/i.test(n)) && names.some(n => /(^|[/\\])acqus?$/i.test(n))) return "bruker";   // a MALDI sample of the flex series
+  if (names.some(n => /(^|[/\\])storage\.mcf_idx$/i.test(n))) return "bruker";   // an image of the flex series (agilent-d.js `BrukerFlex.containers`)
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd[1-4]\.ms)$/i.test(n))) return "agilent";
   if (names.length === 1 && /\.ms$/i.test(names[0])) return "agilent";      // the `data.ms` of a ChemStation run, copied out of its folder under any name
   if (names.length === 1 && /\.(qgd|lcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
-  if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5)$/i.test(names[0])) return "aperti";
+  if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5|mbi)$/i.test(names[0])) return "aperti";
   if (names.length === 2 && names.some(n => /\.imzml$/i.test(n)) && names.some(n => /\.ibd$/i.test(n))) return "aperti";   // an image: the text and its data (imzml-pair.js)
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }

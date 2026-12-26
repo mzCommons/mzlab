@@ -14,8 +14,8 @@ const ENOUGH: usize = 8;
 /// The bytes of the copy between two known places of the view.
 const BLOCK: u64 = 64 << 10;
 /// The formats of one binary file that only this crate reads (the text formats keep the line ends they have).
-const BINARY: [&str; 8] = [
-    ".raw", ".qgd", ".lcd", ".uimf", ".cdf", ".nc", ".mzpeak", ".t2d",
+const BINARY: [&str; 10] = [
+    ".raw", ".qgd", ".lcd", ".uimf", ".mbi", ".cdf", ".nc", ".mzpeak", ".t2d", ".xms",
 ];
 
 /// (line feeds, those not after a CR); `before` is the byte that precedes `b`.

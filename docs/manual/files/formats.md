@@ -13,16 +13,20 @@
 | Shimadzu | `.qgd`, `.lcd` | reader module, fetched when needed |
 | Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
 | Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`), or the `.d` folder of a flexImaging run (`.mcf` files) | reader module, fetched when needed |
+| Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |
 | UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |
+| MOBILion | `.mbi` files of the SLIM ion mobility instruments | reader module, fetched when needed |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
 mzLab does not read SCIEX `.wiff2`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.
 
-A Bruker, Agilent or Waters folder that lost its `.d` or `.raw` when it was renamed opens as well: mzLab knows it by the files inside.
+A Bruker, Agilent or Waters folder that lost its `.d` or `.raw` when it was renamed opens as well: mzLab knows it by the files inside. When the folder also holds a converted copy of the run (an exported `.mzXML`, for example), the app and the command line read the run, not the copy.
 
 All readers are written in Rust for mzLab. They run in the browser and in the desktop app with the same code.
 
 UV spectra (diode array) are read from SCIEX, Thermo, Waters, Shimadzu, Agilent ChemStation and mzML files, not yet from Agilent MassHunter folders: see [UV detector](../data/uv.md).
+
+A run with no mass spectra, only the traces of a detector such as UV or FID, opens on the chromatogram of that detector. It can be opened together with runs of a mass spectrometer.
 
 ## What has been checked
 
