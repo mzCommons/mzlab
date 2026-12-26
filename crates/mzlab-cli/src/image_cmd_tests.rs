@@ -27,9 +27,11 @@ fn write(name: &str, plain: bool) -> String {
             ..Spectrum::default()
         };
         let extra = SpectrumExtra {
-            params: (!plain)
-                .then(|| place(PIXEL, x, y).to_vec())
-                .unwrap_or_default(),
+            params: if plain {
+                Vec::new()
+            } else {
+                place(PIXEL, x, y).to_vec()
+            },
             ..SpectrumExtra::default()
         };
         w.spectrum_with(&s, &extra).unwrap();

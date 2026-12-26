@@ -218,8 +218,10 @@ impl State {
                 eng.idx.insert(slot, main);
                 opt(out?)
             }
-            "mrm" => self.with_chroms(eng, p, |m, c| mzlab_core::fileroutes::mrm_transitions(m, c)),
-            "mrmchrom" => self.with_chroms(eng, p, |m, c| mzlab_core::itemroutes::mrm_chrom(m, c, if s("kind").is_empty() { "tic" } else { s("kind") })),
+            "mrm" | "mrmchrom" => self.with_chroms(eng, p, |m, c| match op {
+                "mrm" => mzlab_core::fileroutes::mrm_transitions(m, c),
+                _ => mzlab_core::itemroutes::mrm_chrom(m, c, if s("kind").is_empty() { "tic" } else { s("kind") }),
+            }),
             "msngrafo" => self.op_msngraph(eng, p),
             "masscal" => self.op_masscal(eng, p),
             "canali" => self.op_channels(eng, p),
