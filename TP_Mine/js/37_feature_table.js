@@ -321,7 +321,7 @@
     const bg = G.PIPEBG ? G.PIPEBG.mount(box, o, chips, () => show(), () => T.openId) : null;      // the chip «Known background ions» and its count (37_feature_bg.js)
     if (G.PIPEDIFF) G.PIPEDIFF.mount(box, { session: o.session, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, only: (/** @type {Set<number> | null} */ ids) => { only = ids; show(); } });
     const tg = G.PIPETAG ? G.PIPETAG.mount(box, { session: o.session, host: q("#ft-host"), openId: () => T.openId, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
-    const mob = G.PIPEMOB ? G.PIPEMOB.mount(box, { session: o.session, names: o.names, host: q("#ft-host"), err: (/** @type {any} */ e) => String((e && e.message) || e), changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
+    const mob = G.PIPEMOB ? G.PIPEMOB.mount(box, { session: o.session, names: o.names, host: q("#ft-host"), reopen: o.reopen, split: o.split, err: (/** @type {any} */ e) => String((e && e.message) || e), changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
     if (mob) o.mobWhy = mob.why;
     const spec = () => specOf(q, chips, tg ? tg.tags() : {}, mob ? mob.doc() : null);
     const update = async () => {

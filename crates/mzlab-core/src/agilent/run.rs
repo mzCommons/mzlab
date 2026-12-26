@@ -119,6 +119,9 @@ impl AgilentD {
 
     /// The TIC and the BPC of the survey scans, from the records alone.
     pub(crate) fn survey_chromatograms(&self) -> Vec<Chromatogram> {
+        if self.records.is_empty() {
+            return Vec::new(); // a run of detectors alone
+        }
         let survey: Vec<_> = self.records.iter().filter(|r| r.level <= 1).collect();
         // a run of MRM visits has no survey scan: its TIC and BPC have a point per visit
         let survey: Vec<_> = if survey.is_empty() {
@@ -169,6 +172,9 @@ impl AgilentD {
 
     /// What the file holds (`fileContent`): the kinds of spectra and the two chromatograms.
     fn content(&self) -> Vec<(String, String)> {
+        if self.records.is_empty() {
+            return Vec::new(); // what its traces and UV spectra are is written with them
+        }
         let mut content = vec![
             ("MS:1000127".into(), "centroid spectrum".into()),
             ("MS:1000235".into(), "total ion current chromatogram".into()),
@@ -217,13 +223,17 @@ impl AgilentD {
         }
         let mut sources: Vec<(String, String)> = self.file_sha1.clone();
         if self.inline.is_none() {
-            let member = self.data_file;
+            // an OpenLab run has the files of its scans beside it, under its own name
+            let own = |f: &str| match &self.beside {
+                Some(run) => f.replacen("AcqData/", &format!("{run}."), 1),
+                None => f.to_string(),
+            };
             let at = 1.min(sources.len());
             if self.two_files {
                 let profile = super::reader::PROFILE;
-                sources.insert(at, (profile.into(), profile_sha1.into()));
+                sources.insert(at, (own(profile), profile_sha1.into()));
             }
-            sources.insert(at, (member.into(), peak_sha1.into()));
+            sources.insert(at, (own(self.data_file), peak_sha1.into()));
         }
         let document = self.document(&sources);
         Header {

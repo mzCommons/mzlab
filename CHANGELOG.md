@@ -18,6 +18,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **One m/z tolerance in Flow**: a single field for finding the signals, aligning them and filling the gaps. A value set for one step in Advanced stays.
 - **In silico fragmentation in Flow ranks better**: each candidate structure is now broken up to twice, rings included, and a fragment that needs strong bonds to break counts less. The earlier score is still there: choose "Bond-wise fragmenter" in the algorithm of the step.
 - **Articles and patents beside in silico candidates**: when the candidate list counts them (PubChemLite does), Flow shows how many PubMed articles and patents name each compound. The counts never change the score or the order. A candidate package made before this version has no counts: download it again.
+- **Chromatography without mass spectra** opens on the site, in the app and in the CLI, with the name and unit of each trace and the UV spectra of the diode array: Shimadzu `.gcd` and `.lcd`, Agilent ChemStation `.ch`, `.uv` and `.D` folders (also of the older versions), the `.dx` injections of Agilent OpenLab CDS 2 with their mass spectra, Bruker HyStar `.unt` and `.u2`, the `.arw` text of Waters Empower, the `.cmbx` backups of Chromeleon, one sample for each injection, DataApex Clarity `.prm`, EZChrom Elite `.dat` and `.asc`, and the `.res` and `.zip` results of UNICORN. A cut or damaged file gives what it has, with a notice.
+- The signals of the detectors and pumps of a Shimadzu `.lcd` or `.qgd` and of older Bruker runs open beside their mass spectra.
 
 ### Changed
 - **Desktop app: the restart after an update is automatic.** When the download ends the app restarts by itself and opens the same files, integrations and notes. It waits for running jobs and unsaved work, and "Not now" puts it off.
@@ -32,6 +34,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A SCIEX `.wiff` that was copied only in part, opened without its `.wiff.scan`: the notice says that the file is cut short. It asked for the `.wiff.scan`, which the oldest files do not have.
 - SCIEX TOF `.wiff` files with a targeted method that takes one precursor in several experiments: every MS2 spectrum has its precursor m/z and isolation window.
 - The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
+- Waters `.raw` folders whose calibration was changed in MassLynx after the run: the m/z now include that change, as in MSConvert. mzLab ignored it without saying so, in every version so far. A file is affected if its `_HEADER.TXT` has a line `Cal Modification` with numbers other than 0 or 0,1: convert or integrate it again if you used it.
 
 ### Fixed
 - mzML files that hold the UV spectra of a diode array and no total trace of them, as MSConvert writes them: the UV trace, the map and the UV spectra are there. A file with UV spectra only was shown as empty.

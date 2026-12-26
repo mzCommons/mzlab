@@ -24,3 +24,8 @@ How the desktop app updates its pages (HTML, JS, `.wasm`) from the published sit
 - **Site gate before publishing** (`app-gate` of `pages.yml`, main of mzCommons/mzlab only; `deploy` needs it green): the assembled site (the Pages artifact) is served on 127.0.0.1 and applied as an update to `mzLab-latest-Linux.AppImage` of the pre-release `app-prebuilt` (checked against `SHA256SUMS`), then the start check runs on it: engine up, a synthetic LR file open, TIC drawn.
   Driver: `crates/mzlab-desktop/tests/e2e_smoke.py --site DIR`; app side: `MZLAB_SMOKE_WEB` (loopback only, read only beside `MZLAB_SMOKE`) makes `smoke.rs` run the real `update::apply` before the window and put the applied version in the report (`web`). A binary older than the variable checks only its own page and the job warns.
   In smoke mode the trial probe (`update_watch.rs`) stays off: the start check reports a failure itself, and a return with a restart would apply the site again.
+
+## Proxy and certificates (`crates/mzlab-cli/src/network.rs`)
+- Every request of the app and the CLI starts from `network::agent(url)`: site update, build check, libraries, assistant, `lib default`, `normative build`. Only the plugin that updates the program has its own client, with the same behaviour. Never write `ureq::AgentBuilder::new()` elsewhere (`tests/test_cli_network.py`).
+- Proxy: `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` first, then the settings of Windows (registry) or macOS (`scutil --proxy`). This computer is always direct. Proxy scripts (PAC, WPAD) and proxies with a Windows login are not supported.
+- Certificates: the ones compiled in plus the ones of the system, so a proxy that signs HTTPS again works when its authority is installed. `SSL_CERT_FILE` replaces the ones of the system.
