@@ -99,6 +99,17 @@
     ],
     "seen": 1798318029
   },
+  "RAW-MS2-EVENT-SCREEN": {
+    "branch": "codex/8601-raw-ms2-event",
+    "created": 1798318171,
+    "expires": 1798332571,
+    "lease": 14400,
+    "owner": "Codex-A",
+    "paths": [
+      "vendor/opentfraw/src/scan_event.rs"
+    ],
+    "seen": 1798318171
+  },
   "TOTALCHROM-RAW": {
     "branch": "claude/totalchrom-raw",
     "checkout": "76da08f8a2a94ec68f2596a2f40a57dc",
