@@ -43,6 +43,7 @@
   },
   "WIFF-CUT-NO-SCAN": {
     "branch": "claude/wiff-old-cut",
+    "checkout": "38545d6ba43e449393115a28bcb8fb9b",
     "created": 1798305602,
     "expires": 1798316402,
     "lease": 10800,
