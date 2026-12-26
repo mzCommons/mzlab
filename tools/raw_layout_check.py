@@ -15,7 +15,9 @@ from pathlib import Path
 
 VERSIONS = (57, 60, 62, 63, 64, 66)
 DEVICES = {0: "MS", 2: "analog", 3: "PDA", 4: "UV", 5: "other"}
-PACKETS = {18, 19, 20, 21, 24}
+PACKETS = {1, 14, 15, 18, 19, 20, 21, 24}
+# records without a packet header: the bytes of what the index counts, peaks (1, 15) or segment records after the points (14, 24)
+PLAIN = {1: 8, 15: 8, 14: 20, 24: 20}
 # the event and the segment of a scan in a run whose method lists no events
 NONE = 0xFFFF
 CHECKED_BYTES = 10 << 20
@@ -182,19 +184,19 @@ def ms_index(w: Walker, h: dict, own: int, method: list[int]) -> None:
         kind &= 0xFFFF
         if kind not in PACKETS:
             raise LayoutError(f"scan {i + 1}: packet type {kind}")
-        if kind == 24:
-            size *= 28 if w.version >= 64 else 20
+        if kind in PLAIN:
+            size *= 28 if kind == 24 and w.version >= 64 else PLAIN[kind]
         if offset < end or h["data_at"] + offset + size > own:
             raise LayoutError(f"scan {i + 1}: packet at {offset} of {size} bytes; the one before ends at {end}, the data at {own - h['data_at']}")
         end = offset + size
-        if kind == 24:
+        if kind in (14, 24):
             # the first segment record says where the peaks of the scan are; a vendor library reads them there
-            at = h["data_at"] + offset + (20 if w.version >= 64 else 0)
-            (peaks_at,) = struct.unpack_from("<q" if w.version >= 64 else "<I", w.data, at)
+            wide = kind == 24 and w.version >= 64
+            (peaks_at,) = struct.unpack_from("<q" if wide else "<I", w.data, h["data_at"] + offset + (20 if wide else 0))
             if peaks_at > offset or (i and peaks_at <= before):
                 raise LayoutError(f"scan {i + 1}: its first segment says the peaks are at {peaks_at}, the segments are at {offset}")
             before = peaks_at
-        else:
+        elif kind not in PLAIN:
             packet(w.data, h["data_at"] + offset, size, i + 1)
         if h["events"] and trailer >= h["events"]:
             raise LayoutError(f"scan {i + 1}: scan event {trailer} of {h['events']}")

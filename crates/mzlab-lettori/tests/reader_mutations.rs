@@ -507,3 +507,16 @@ fn mutated_engine_mzml() {
     }
     require_none(found);
 }
+
+#[test]
+fn mbi_mutated() {
+    for (label, b) in [
+        ("mbi", &include_bytes!("data/hdf5/synth.mbi")[..]),
+        (
+            "mbi-plain",
+            &include_bytes!("data/hdf5/synth_plain.mbi")[..],
+        ),
+    ] {
+        require_none(explore(label, vec![("x.mbi".into(), b.to_vec())], 0, false));
+    }
+}

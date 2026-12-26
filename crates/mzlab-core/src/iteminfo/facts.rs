@@ -110,7 +110,14 @@ pub(crate) fn facts_with<M: ReadAt>(
     if let Some((l, c)) = m.r.reader()
         && matches!(
             l.format().id(),
-            "mzpeak" | "mzml-numpress" | "mzmlb" | "imzml" | "bruker-tdf" | "agilent-d" | "uimf"
+            "mzpeak"
+                | "mzml-numpress"
+                | "mzmlb"
+                | "imzml"
+                | "bruker-tdf"
+                | "agilent-d"
+                | "uimf"
+                | "mbi"
         )
     {
         f.ims = crate::source::point_mobility(l, c).unwrap_or(None);
