@@ -20,9 +20,11 @@ export const isAssigned = (/** @type {string} */ key, /** @type {any} */ r) => {
 function proposal(/** @type {any} */ res, /** @type {any} */ r) {
   if (!res.hr || !LV()) return null;
   const cands = res.results.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, ent: x.ent, entDn: x.entDn, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: x.nlib, explained: x.explained, lib: x.lib }));
-  const a = LV().assess({ cands, nScans: 1, std: null, formulaUnique: false });
-  const mine = !!(a.best && LV().same(a.best, { name: r.name, ik: r.ik }));
-  return { proposed: mine ? String(a.proposed) : "", mine, res: a };
+  // the analogue mode compares a shifted precursor: the best one proposes a class (L3b), never its own identity
+  const an = res.mode === "analog" ? cands.map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, mcos: x.cos, matched: x.shared, delta: res.results[i].dm })).sort((/** @type {any} */ x, /** @type {any} */ y) => y.mcos - x.mcos) : null;
+  const a = LV().assess({ cands: an ? [] : cands, analogs: an || [], nScans: 1, std: null, formulaUnique: false }), best = an ? an[0] : a.best;
+  const mine = !!(best && LV().same(best, { name: r.name, ik: r.ik }));
+  return { proposed: mine ? String(a.proposed) : "", mine, res: { ...a, best } };
 }
 /** The levels the user may choose: those the rules accept for this proposal (the chemist's 2b only from 2a, 3a, 3b or 4; 1 only with a standard, which the tab does not mark). */
 const choices = (/** @type {string} */ proposed, /** @type {boolean} */ camp = false) => (LV().ORDER || []).filter((/** @type {string} */ l) => LV().decide({ proposed, decided: null, std: null }, l).ok && (!camp || CAMPAIGN_LEVELS.includes(l)));
