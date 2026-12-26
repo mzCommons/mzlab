@@ -26,5 +26,5 @@
 
 ## Tests
 - `tests/open_imzml.rs` on images made in the test (`tests/common_imzml`), also seeds of the fuzz target `lettori_imzml` and of `reader_mutations.rs`.
-- `tests/test_lettori_parita_imzml.py`: site and CLI write the same mzML. `tests/test_imzml_pair.py`: the pairing of the page.
+- `tests/test_lettori_parita_imzml.py`: site and CLI write the same mzML. `tests/test_imzml_pair.py`: the pairing of the page. `tests_e2e/e2e_imzml.py`: the two files, a folder, a zip, one half alone, a foreign `.ibd`.
 - Checked by hand on three public images from three writers: every spectrum equal to what `pyimzML` reads.
