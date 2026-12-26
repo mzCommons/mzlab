@@ -38,7 +38,7 @@ try:
         assert found == ["river_0min.mzML", "river_0min.mzML", "closed", 2, True, ["gone.D"]], found
         print("  the name on the disk and the name in Data find the same open file: ok")
 
-        # the pages of the app can be newer than its engine: 1.3.0 finds a maker's run by its name in Data only, and says so with no `MZLAB_DISK_NAMES`
+        # the pages of the app can be newer than its engine: the first one with Flow finds a maker's run by its name in Data only, and says so with no `MZLAB_DISK_NAMES`
         app = pg.evaluate("""() => { const at = () => FLOW.diskOf("river_0min.mzML"), out = []; window.MZLAB_DESKTOP = true; out.push(at()); window.MZLAB_DISK_NAMES = true; out.push(at());
             delete window.MZLAB_DESKTOP; delete window.MZLAB_DISK_NAMES; return out; }""")
         assert app == ["river_0min.mzML", "river_0min.D"], app

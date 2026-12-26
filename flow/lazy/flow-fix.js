@@ -214,7 +214,7 @@
   const listed = (/** @type {any} */ f) => String(f.file).split("#")[0], stemOf = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
   /** The name of a file of Data as the user has it on the disk. Data lists the run of a maker, `RUN.raw` or `RUN.d`, as `RUN.mzML`, a file that exists nowhere: a plan, a record and a table
    * of results name the real one, as `flow run` does. So does `RUN.wiff` when the sample is its first and has its name: `flow run` reads that one for it. Any other sample of a .wiff keeps its
-   * name in Data, which tells the samples apart. The engine of the app 1.3.0 and older finds the names of Data only @param {string} name @returns {string} */
+   * name in Data, which tells the samples apart. An engine of the app whose shim does not say `MZLAB_DISK_NAMES` finds the names of Data only @param {string} name @returns {string} */
   F.diskOf = name => {
     if (/** @type {any} */ (window).MZLAB_DESKTOP && !(/** @type {any} */ (window)).MZLAB_DISK_NAMES) return name;
     const lr = /** @type {any} */ (globalThis).MZLAB_LR, real = lr?.sourceOf?.(name) || "", whole = /\.(raw|d)$/i.test(real) || (/\.wiff$/i.test(real) && !!lr.files?.get(name)?.first);
