@@ -16,7 +16,12 @@ or `flow_steps`; flags {\"help\": true} on any tool explains its options; run an
 
 /// `--list-tools --json`: exactly the `result` of `tools/list`.
 pub(crate) fn list_tools_text() -> String {
-    write(&Obj::new().put("tools", tools::list()).done())
+    list_tools_text_with(false)
+}
+
+/// The same for a server started with `--peaks`.
+pub(crate) fn list_tools_text_with(peaks: bool) -> String {
+    write(&Obj::new().put("tools", tools::list_with(peaks)).done())
 }
 
 fn rpc_error(id: &Value, code: i64, message: &str) -> String {
@@ -124,7 +129,9 @@ pub(crate) fn handle(server: &mut Server, line: &str) -> Option<String> {
     let out = match method {
         "initialize" => Ok(initialize(params)),
         "ping" => Ok(Value::Obj(Vec::new())),
-        "tools/list" => Ok(Obj::new().put("tools", tools::list()).done()),
+        "tools/list" => Ok(Obj::new()
+            .put("tools", tools::list_with(server.peaks))
+            .done()),
         "tools/call" => call(server, params),
         _ => Err((-32601, format!("method not found: {method}"))),
     };
