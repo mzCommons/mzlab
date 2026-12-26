@@ -143,13 +143,11 @@ pub(crate) fn originals(path: &Path) -> Result<Vec<(String, PathBuf)>> {
                 out.insert(usize::from(half.leads()), (on, other));
             }
             None => {
-                // an OpenLab `.dx` brings the files of its spectra
-                let parts = mzlab_lettori::pair::companions_in_dir(path).into_iter();
                 out.push((name.clone(), path.to_path_buf()));
-                out.extend(parts.map(|p| {
-                    let own = p.file_name().unwrap_or_default().to_string_lossy();
-                    (own.into_owned(), p.clone())
-                }));
+                for p in mzlab_lettori::pair::others_in_dir(path) {
+                    let part = p.file_name().unwrap_or_default().to_string_lossy();
+                    out.push((part.into_owned(), p.clone()));
+                }
             }
         }
     }

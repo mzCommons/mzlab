@@ -4,6 +4,7 @@
 #![cfg(feature = "tutte")]
 
 mod common;
+mod common_exchange;
 mod common_imzml;
 mod common_jcamp;
 mod common_sqlite;
@@ -346,20 +347,23 @@ fn runs_of_one_file_mutated() {
     let mbi = include_bytes!("data/hdf5/synth.mbi");
     let plain = include_bytes!("data/hdf5/synth_plain.mbi");
     let gcd = ("fid.gcd", common::shimadzu_lss::gcd());
-    let runs = [
+    let mut files = [
+        common_exchange::files(),
+        common_jcamp::files(),
+        common_traces::files(),
+    ]
+    .concat();
+    files.extend([
         ("x.t2d", common_t2d::ms().bytes()),
         ("x.t2d", common_t2d::msms().bytes()),
         ("x.xms", common_xms::mrm().bytes()),
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
-        ("x.jpf", common_jcamp::jpf()),
-        ("x.jdx", common_jcamp::library()),
-        ("x.jdx", common_jcamp::series()),
         ("x.mbi", mbi.to_vec()),
         ("x.mbi", plain.to_vec()),
         gcd,
-    ];
-    for (name, b) in runs.into_iter().chain(common_traces::files()) {
+    ]);
+    for (name, b) in files {
         require_none(explore(name, vec![(name.into(), b)], 0, false));
     }
 }

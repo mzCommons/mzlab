@@ -4,6 +4,7 @@ use super::session::Sessions;
 #[cfg(any(
     not(target_family = "wasm"),
     feature = "agilent",
+    feature = "misc",
     feature = "sciex",
     feature = "shimadzu",
     feature = "waters",
@@ -36,6 +37,7 @@ impl Sessions {
     #[cfg(any(
         not(target_family = "wasm"),
         feature = "agilent",
+        feature = "misc",
         feature = "sciex",
         feature = "shimadzu",
         feature = "waters",
@@ -51,6 +53,7 @@ impl Sessions {
 /// The exports of the page: only the `agilent`, `sciex`, `shimadzu`, `waters`, `thermo`, `bruker` and `misc` modules have a detector, the others keep them out.
 #[cfg(any(
     feature = "agilent",
+    feature = "misc",
     feature = "sciex",
     feature = "shimadzu",
     feature = "waters",
@@ -87,6 +90,7 @@ mod exports {
 }
 #[cfg(any(
     feature = "agilent",
+    feature = "misc",
     feature = "sciex",
     feature = "shimadzu",
     feature = "waters",

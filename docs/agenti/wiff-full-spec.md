@@ -249,8 +249,8 @@ For each non-empty TOF scan $i$, at `marker_pos = SampleIdxTable.offset + 24 + I
 
 - No `.wiff.scan` and no `SampleIdxTable`. The blocks of a sample are in `SampleSubtree/SampleN/Scan`, after its header; the offsets of `Idx` start there and its rows have the usual 54 bytes.
 - QSTAR Pulsar (2012 program): 32-byte headers, `TDCInfo` present, blocks as in 4.5.
-- QSTAR XL (2005 program): every stream of `SampleSubtree/` and `MethodSubtree/` has 256 bytes of header, 32 known and 224 zeros (`Ole::long_heads`; the version in `SampleTable` is below 2). `TDCInfo` is missing: the tick is 0.625 ns. A TOF block has no marker and no first bin: tokens from byte 0, bins counted from the pulse, zeros up to 4 bytes.
-- The reader lays the streams out as the `.wiff.scan` the file never had, so the rest sees an ordinary pair. Check: 180 of 180 peaks of a public peak list made by the vendor's program, median difference 0.0015 m/z. No MSConvert reference yet. Synthetic files: `tools/wiff_embedded.py`.
+- QSTAR XL (2005 program): every stream of `SampleSubtree/` and `MethodSubtree/` has 256 bytes of header, 32 known and 224 zeros (`Ole::long_heads`; the version in `SampleTable` is below 2). The tick is 0.625 ns; `TDCInfo` states it or is missing. A TOF block has no marker and no first bin: tokens from byte 0, zeros up to 4 bytes. `k` counts ticks from the pulse, not bins, and the point `k` sits at tick `k + 1`. In an experiment with `step` 2 every `k + 1` is a multiple of 2; a point off the bins of its experiment is a layout never seen, and the scan is damaged.
+- The reader lays the streams out as the `.wiff.scan` the file never had, so the rest sees an ordinary pair. Check: `wiff-tof-check.md`. Synthetic files: `tools/wiff_embedded.py`.
 
 ## 5. What is per sample and what is file-global (container rewrites)
 

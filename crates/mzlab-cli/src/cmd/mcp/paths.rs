@@ -100,8 +100,8 @@ fn reaches_out(root: &Path, piece: &str) -> bool {
 fn link_out(root: &Path, p: &Path) -> Option<PathBuf> {
     let leaves = |l: &Path| l.canonicalize().is_ok_and(|r| !r.starts_with(root));
     if !p.is_dir() {
-        let mut parts = mzlab_lettori::pair::companions_in_dir(p).into_iter();
-        return parts.find(|h| leaves(h));
+        let others = mzlab_lettori::pair::others_in_dir(p);
+        return others.into_iter().find(|h| leaves(h));
     }
     let (mut todo, mut seen) = (vec![p.to_path_buf()], std::collections::BTreeSet::new());
     while let Some(dir) = todo.pop() {

@@ -17,6 +17,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /(^|[/\\])analysis\.(tdf|tsf)(_bin)?$/i.test(n))) return "bruker";
   if (names.some(n => /(^|[/\\])analysis\.baf$/i.test(n))) return "bruker";   // Q-TOF before the timsTOF, and FT-ICR
   if (names.some(n => /(^|[/\\])analysis\.yep$/i.test(n))) return "bruker";   // ion traps
+  if (names.some(n => /\.m[/\\]apexacquisition\.method$/i.test(n))) return "misc";   // an FT-ICR run with its signal alone (agilent-d.js `BrukerD.APEX`)
   if (names.some(n => /(^|[/\\])fid$/i.test(n)) && names.some(n => /(^|[/\\])acqus?$/i.test(n))) return "bruker";   // a MALDI sample of the flex series
   if (names.some(n => /(^|[/\\])storage\.mcf_idx$/i.test(n))) return "bruker";   // an image of the flex series (agilent-d.js `BrukerFlex.containers`)
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
@@ -28,7 +29,8 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.length === 1 && /\.(qgd|lcd|gcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd`, GC `.gcd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
   if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5|mbi)$/i.test(names[0])) return "aperti";
-  if (names.length === 1 && /\.(jpf|jdx|jcamp|arw|cmbx|prm|res|result)$/i.test(names[0])) return "misc";
+  if (names.length === 1 && /\.(jpf|jdx|jcamp|spc|gaml|animl|mea|mzdb|arw|cmbx|prm|res|result)$/i.test(names[0])) return "misc";
+  if (names.some(n => /\.run$/i.test(n))) return "misc";   // an Axima spectrum: settings, counts and calibration (imzml-pair.js)
   if (names.length === 2 && names.some(n => /\.imzml$/i.test(n)) && names.some(n => /\.ibd$/i.test(n))) return "aperti";   // an image: the text and its data (imzml-pair.js)
   if (names.length === 1 && /\.(dat|asc)$/i.test(names[0])) return "thermo";      // EZChrom Elite: the readers of a `.dat` are in one module, which tells them by the content (traces.md)
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";

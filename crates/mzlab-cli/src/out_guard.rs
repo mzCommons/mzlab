@@ -92,8 +92,8 @@ fn collides(out: &Path, input: &Path) -> bool {
     }
     // a folder given as `--out` holds the answer; only a file is overwritten
     let overwrites = !out.is_dir();
-    let mut parts = mzlab_lettori::pair::companions_in_dir(&real).into_iter();
-    overwrites && (out == real || parts.any(|p| resolve(&p).is_some_and(|p| p == out)))
+    let mut others = mzlab_lettori::pair::others_in_dir(&real).into_iter();
+    overwrites && (out == real || others.any(|p| resolve(&p).is_some_and(|p| p == out)))
 }
 
 /// The command, unless the line asks for an output that the guard refuses or gives a one-value flag twice (then that refusal, and nothing ran).
