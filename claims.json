@@ -1,4 +1,20 @@
 {
+  "E2E-CHROMIUM-STUCK": {
+    "branch": "claude/e2e-stuck-says-where",
+    "created": 1798257476,
+    "expires": 1798261076,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/test.md",
+      "tests/test_ci_pytest_aree.py",
+      "tests/test_verifica_where.py",
+      "tests_e2e/lib.py",
+      "tests_e2e/lib_stuck.py",
+      "tools/verifica_proc.py"
+    ],
+    "seen": 1798257476
+  },
   "SCIEX-T2D": {
     "branch": "claude/sciex-t2d-reader",
     "checkout": "463e02303f674bda97aca5823a6c220b",
