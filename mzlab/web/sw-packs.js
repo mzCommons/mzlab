@@ -186,5 +186,7 @@
     }
     return cache.match(req);
   };
-  return { llenarPacks, delDraw };
+  /** The answer for a text file of the site whose text is at hand. */
+  const texto = (/** @type {string} */ p, /** @type {string} */ t) => new Response(t, { headers: { "Content-Type": MIME[p.slice(p.lastIndexOf(".") + 1)] } });
+  return { llenarPacks, delDraw, texto };
 };

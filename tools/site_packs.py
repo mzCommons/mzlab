@@ -42,7 +42,7 @@ def start_files(out: Path) -> set[str]:
     if not (static / "carica.js").is_file():
         return seen
     names = startup_packs.loader_list((static / "carica.js").read_text(encoding="utf-8"))
-    todo = ["static/" + n.removeprefix("m:") for n in (*names, *startup_packs.HEAD, "shell.js", "browser.js", "rust-worker.js", "idx-worker.js", "lang/en-resto.js")]
+    todo = ["static/" + n.removeprefix("m:") for n in (*names, *startup_packs.HEAD, "shell.js", "browser.js", "lr.js", "rust-bridge.js", "rust-worker.js", "idx-worker.js", "lang/en-resto.js")]
     todo += re.findall(r'(?:src|href)="(static/[^"?]+\.(?:js|css|svg))', (out / "index.html").read_text(encoding="utf-8"))
     while todo:
         p = todo.pop()

@@ -238,16 +238,37 @@ def drop_unserved(out: Path) -> None:
     (out / "static" / "normative" / "normative.mzsus").unlink(missing_ok=True)
 
 
+def first_visit(out: Path) -> dict[str, str]:
+    """What the service worker takes ahead for the page of a first visit (`EARLY` of sw.js), path -> SHA-256: the page and the files it names, which the
+    first load has read already, a pack [[path, text], ...] of the other small files the page asks for while it starts, the start-up packs, the rest of the
+    catalog and the engine. The pack is a start-up pack by name, so the app and its manifest leave it out."""
+    static, pre = out / "static", startup_packs.PREFIX
+    for old in static.glob(f"{pre}first-*.json"):
+        old.unlink()
+    packs = [p.relative_to(out).as_posix() for p in static.glob(pre + "*.json")]
+    if not packs:
+        return {}
+    named = re.findall(r'(?:src|href)="(static/[^"?]+\.(?:js|css))"', (out / "index.html").read_text(encoding="utf-8"))
+    alone = {"index.html", *named, "static/lang/en.js", "static/lang/en-resto.js", site_packs.ENGINE, *packs}
+    inside = {"static/" + n for n in startup_packs.members(static)}
+    rows = [[p, (out / p).read_text(encoding="utf-8")] for p in sorted(site_packs.start_files(out) - inside - alone)]
+    data = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    name = f"static/{pre}first-{hashlib.sha256(data).hexdigest()[:16]}.json"
+    (out / name).write_bytes(data)
+    return {p: hashlib.sha256((out / p).read_bytes()).hexdigest() for p in sorted({name, *alone}) if (out / p).is_file()}
+
+
 def seal_sw(out: Path, packs: bool = False, old: Path | None = None) -> None:
     """Names the service worker's cache after the site as it will be published: writes `static/sw-manifest.json` ({app, commit, files: path -> SHA-256,
     nofill: the big ones and the packages a user downloads on request, fetched only when used} of every file the worker may cache) and puts `app`, a hash of those paths and hashes, into sw.js. Runs again after the parts (.wasm,
     packages) are in place (`--build-json`), so a change in any of them is a new cache and a cached file is always the right version.
     `packs`: also writes the packs an empty cache is filled from, and the differences from the modules in `old` (tools/site_packs.py)."""
+    early = first_visit(out)
     # .nojekyll: GitHub Pages answers 404 for it, so a manifest listing it left the background fill failing for ever (no `.fill-done`, old caches kept)
     skip = ("sw.js", ".nojekyll", "static/manifest.json", "static/build.json", "static/sw-manifest.json")
     found = {p: h for p, h in file_hashes(out).items() if p not in skip and not p.startswith(("static/vendor/", "static/librerie/"))}
     files = {p: h["sha256"] for p, h in found.items()}
-    nofill = sorted(p for p, h in found.items() if p.startswith(ON_REQUEST + LANG_SOURCES) or p == "THIRD-PARTY-NOTICES.txt" or h["size"] > 6_000_000)   # cached when used, not fetched ahead
+    nofill = sorted(p for p, h in found.items() if p.startswith(ON_REQUEST + LANG_SOURCES) or p in ("THIRD-PARTY-NOTICES.txt", *(p for p in early if "-first-" in p)) or h["size"] > 6_000_000)   # cached when used, not fetched ahead
     app = hashlib.sha1("".join(f"{p}\0{h}\n" for p, h in sorted(files.items())).encode()).hexdigest()[:10]
     commit = re.search(r'MZLAB_COMMIT = "([^"]*)"', (out / "static" / "version.js").read_text(encoding="utf-8")) if (out / "static" / "version.js").is_file() else None
     doc = {"app": app, "commit": commit.group(1) if commit else "", "files": files, "nofill": nofill}      # commit: what an open page knows of its own version
@@ -256,9 +277,10 @@ def seal_sw(out: Path, packs: bool = False, old: Path | None = None) -> None:
         doc["packs"] = True
     (out / "static" / "sw-manifest.json").write_text(json.dumps(doc, indent=0, sort_keys=True), encoding="utf-8")
     text = (out / "sw.js").read_text(encoding="utf-8")
-    sealed, n = re.subn(r'const APPV = "[^"]*";', f'const APPV = "{app}";', text)
-    if n != 1:
-        raise SystemExit("sw.js: no APPV to seal")
+    sealed, n = re.subn(r'const APPV ?= ?"[^"]*";', f'const APPV = "{app}";', text)
+    sealed, m = re.subn(r"const EARLY ?= ?\{[^}]*\};", f"const EARLY = {json.dumps(early)};", sealed)
+    if n != 1 or early and m != 1:
+        raise SystemExit("sw.js: no APPV or EARLY to seal")
     (out / "sw.js").write_text(sealed, encoding="utf-8")
 
 
@@ -329,6 +351,27 @@ def write_version_js(static: Path, release: bool) -> tuple[str, str]:
     return ver, commit
 
 
+SW_FIRST = '<script>try{if(!window.__TAURI__&&!/[?&]reset=/.test(location.search))navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}</script>'
+
+
+def join_sw(text: str, static: Path) -> str:
+    """sw.js with the two scripts it imports inside: on a first visit each `importScripts` is a round trip before the worker can start."""
+    for name in ("nomi.js", "sw-packs.js"):
+        text, n = re.subn(r'try \{ importScripts\("static/' + re.escape(name) + r'["?][^\n]*\n', lambda m: (static / name).read_text(encoding="utf-8") + "\n", text)
+        if n != 1:
+            raise SystemExit(f"sw.js: importScripts of {name} not found")
+    return text
+
+
+def write_sw(out: Path) -> None:
+    """sw.js at the root of the site, one shrunk file (`join_sw`), with the name of the cache of the big files."""
+    static = out / "static"
+    sw = (static / "sw.js").read_text(encoding="utf-8")
+    (static / "sw.js").unlink()
+    big = "v-" + hashlib.sha1(b"".join(f.name.encode() + f.read_bytes() for f in sorted((static / "vendor").rglob("*")) if f.is_file())).hexdigest()[:8]   # the content, not the size: a same-size change must not be served from the old cache
+    (out / "sw.js").write_text(js_min.minify(join_sw(sw, static).replace("__BIG__", big)), encoding="utf-8")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=ROOT / "site")
@@ -364,6 +407,11 @@ def main() -> None:
     pre = '<link rel="preload" as="script" href="static/sito.js">'
     assert pre in html
     html = html.replace(pre, pre + '<link rel="preload" as="script" href="static/browser.js">', 1)
+    # the service worker is asked for before anything else: what it fetches ahead for a first visit then starts two round trips earlier than from browser.js, which
+    # does the rest (a second `register` of the same script gives the same registration). Not in a page that is being wiped (reset.js)
+    head = '<html lang="en"><head><meta charset="utf-8">'
+    assert head in html
+    html = html.replace(head, head + SW_FIRST, 1)
     # the name in the title is written here, not by appname.js: the apps that build link previews do not run JavaScript
     html = re.sub(r"<title>[^<]*\{APP\}[^<]*</title>", lambda m: f"<title>{TITLE_TAG} · {APP_NAME}</title>", html, count=1)
     html = html.replace("{APP}", APP_NAME)      # the other placeholders (title attributes, the phone heading) too: crawlers read the page before appname.js runs
@@ -391,10 +439,7 @@ def main() -> None:
     if bad:
         raise SystemExit(f"the site must not carry Python: {bad[:5]}")
     # service worker at the site root (scope = the whole site): offline use after the first visit
-    sw = (static / "sw.js").read_text(encoding="utf-8")
-    (static / "sw.js").unlink()
-    big = "v-" + hashlib.sha1(b"".join(f.name.encode() + f.read_bytes() for f in sorted((static / "vendor").rglob("*")) if f.is_file())).hexdigest()[:8]   # the content, not the size: a same-size change must not be served from the old cache
-    (out / "sw.js").write_text(sw.replace("__BIG__", big), encoding="utf-8")
+    write_sw(out)
     kdir = static / "vendor" / "ketcher"
     if kdir.is_dir():
         kfiles = sorted(f.relative_to(kdir).as_posix() for f in kdir.rglob("*") if f.is_file() and f.suffix.lower() in (".js", ".css", ".wasm"))
