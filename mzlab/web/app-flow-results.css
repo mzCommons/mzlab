@@ -116,10 +116,6 @@
 .flow-one .tp-key.none{border-radius:0;width:3px;margin-inline:3px 10px;background:repeating-linear-gradient(var(--muted) 0 3px,transparent 3px 5px)}
 @container (max-width:52rem){.flow-one .flow-cols{grid-template-columns:minmax(0,1fr)}.flow-one .tp-grid{grid-template:"figure" auto "side" auto "peaks" auto/minmax(0,1fr)}.flow-one .tp-molecule svg{max-height:16rem}}
 @media(pointer:coarse){#flow-review .flow-one :is(.tp-peaks,.tp-keys) button,#flow-review .flow-one button,.flow-one summary{min-height:44px}#flow-review .flow-one button.flow-copy{min-width:44px;min-height:44px}.flow-one .flow-part{min-height:44px;padding-inline-end:48px}}
-.flow-trend{display:block;width:100%;min-width:96px;max-width:26rem;overflow:visible}
-#flow-review .flow-curve{width:28%}
-@container (max-width:52rem){.flow-one .flow-cols{grid-template-columns:minmax(0,1fr)}}
-@media(pointer:coarse){#flow-review .flow-one button,.flow-one summary{min-height:44px}#flow-review .flow-one button.flow-copy{min-width:44px;min-height:44px}.flow-one .flow-part{min-height:44px;padding-inline-end:48px}}
 .flow-trend{display:block;width:100%;min-width:96px;max-width:11rem;overflow:visible}
 #flow-review .flow-curve{width:12rem}
 @media(hover:hover){#flow-review .flow-table tbody>tr[data-uid]:hover{background:var(--soft)}}
