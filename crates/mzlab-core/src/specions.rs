@@ -46,6 +46,9 @@ struct Line {
 /// What the scans say of a line: how many hold it, the relative standard deviation (%) of its intensity over all of them, and its mean.
 type Seen = (u32, Option<f64>, f64);
 
+/// Two bounds: from and to in minutes, or a precursor and its tolerance.
+type Span = (f64, f64);
+
 /// The scans to average and those of the background, as the request gives them (minutes).
 struct Stretches {
     own: (f64, f64),
@@ -187,7 +190,7 @@ impl<R: ReadAt> Routes<R> {
         &mut self,
         t: &Taken,
         lines: &mut [Line],
-        (level, background, want): (u8, &[(f64, f64)], Option<(f64, f64)>),
+        (level, background, want): (u8, &[Span], Option<Span>),
         profile: bool,
     ) -> Result<usize> {
         if background.is_empty() {
