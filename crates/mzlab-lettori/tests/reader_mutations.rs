@@ -366,18 +366,13 @@ fn runs_of_one_file_mutated() {
 
 #[test]
 fn shimadzu_mutated() {
-    require_none(explore(
-        "qgd",
-        vec![("x.qgd".into(), common::shimadzu::qgd(8))],
-        0,
-        false,
-    ));
-    require_none(explore(
-        "lcd",
-        vec![("x.lcd".into(), common::shimadzu::lcd2020(8))],
-        0,
-        false,
-    ));
+    let runs = [
+        ("x.qgd", common::shimadzu::qgd(8)),
+        ("x.lcd", common::shimadzu::lcd2020(8)),
+    ];
+    for (name, b) in runs {
+        require_none(explore(name, vec![(name.into(), b)], 0, false));
+    }
 }
 
 #[test]
