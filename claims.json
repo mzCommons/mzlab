@@ -46,5 +46,17 @@
       "tests_e2e/e2e_flow_plain_words.py"
     ],
     "seen": 1798247571
+  },
+  "CHEMSTATION-LONE-NAME": {
+    "branch": "claude/chemstation-lone-name-179824521530",
+    "created": 1798248098,
+    "expires": 1798258898,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/tests/agilent_datams.rs"
+    ],
+    "seen": 1798248098
   }
 }
