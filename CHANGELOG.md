@@ -19,6 +19,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **In silico fragmentation in Flow ranks better**: each candidate structure is now broken up to twice, rings included, and a fragment that needs strong bonds to break counts less. The earlier score is still there: choose "Bond-wise fragmenter" in the algorithm of the step.
 - **Articles and patents beside in silico candidates**: when the candidate list counts them (PubChemLite does), Flow shows how many PubMed articles and patents name each compound. The counts never change the score or the order. A candidate package made before this version has no counts: download it again.
 
+### Changed
+- **Desktop app: the restart after an update is automatic.** When the download ends the app restarts by itself and opens the same files, integrations and notes. It waits for running jobs and unsaved work, and "Not now" puts it off.
+
 ### Fixed
 - SCIEX `.wiff` files with MRM, `.cdf` files and Waters `.raw` folders that lost a part to a stopped download, where the file holds zeros: the cycles and spectra of that part are counted as damaged, with a notice. They were shown as a measured zero (BLANK-PARTS, #8720).
 - SCIEX `.wiff` files of the oldest QSTAR programs (about 2003-2006, the spectra inside the `.wiff`): the masses are now those MSConvert gives. They were 14 to 26 ppm too low, and about four times too high in the experiments acquired with wide time bins. Convert or integrate these files again if you opened them with 1.3.0.

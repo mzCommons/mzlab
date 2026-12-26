@@ -98,6 +98,8 @@ jobs:
         run: python crates/mzlab-desktop/tests/e2e_shim_manners.py
       - name: Reopen last session on the start page (the button, the click, a missing file)
         run: python crates/mzlab-desktop/tests/e2e_shim_session.py
+      - name: The app restarts by itself after an update and the session comes back
+        run: python crates/mzlab-desktop/tests/e2e_shim_restart.py
       - name: Window keys of Windows and Linux (menu shortcuts, F11, Ctrl+W, Ctrl+Q)
         run: python crates/mzlab-desktop/tests/e2e_shim_keys.py
       - name: Peak measures, export ZIP and saved graphs without site modules (native routes)
