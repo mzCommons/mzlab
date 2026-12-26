@@ -1,6 +1,7 @@
 {
   "FLOW-TIME-KEPT": {
     "branch": "claude/flow-time-kept",
+    "checkout": "e653259a45d74f629ec7e80d8055937a",
     "created": 1798256926,
     "expires": 1798260526,
     "lease": 3600,
