@@ -146,7 +146,7 @@ const BARRA = (() => {
     { id: "openms2", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("ms2"), visible: () => inData() && isHrMode() && !!lastMs2(), run: () => { const q = lastMs2(); if (q) DDA.openMs2(q.p, q.j); } },
     { id: "report", azione: "app.esporta", bar: false, group: "app", ic: () => AZIONI_ICONE.svg("save"), visible: () => inData(), run: () => window.RAPPORTO && RAPPORTO.export("html") },
     { id: "settings", bar: false, group: "app", ic: () => IC('<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/>'), run: () => clickEl("#np-set") },
-    { id: "chrom", bar: false, group: "graphs", ic: () => IC('<path d="M2 12l3-6 2.5 3 2-5 2.5 8"/>'), needs: "scans", visible: () => inData() && shown("#np-chrom"), run: () => clickEl("#np-chrom") },
+    { id: "chrom", bar: false, group: "graphs", ic: () => IC('<path d="M2 12l3-6 2.5 3 2-5 2.5 8"/>'), needs: "chrom", visible: () => inData() && shown("#np-chrom"), run: () => clickEl("#np-chrom") },
     { id: "spec", bar: false, group: "graphs", ic: () => IC('<path d="M3 13V8M6 13V4M9 13V9M12 13V6"/>'), needs: "scans", visible: () => inData() && shown("#np-spec"), run: () => clickEl("#np-spec") },
     { id: "map", bar: false, group: "graphs", ic: () => IC('<rect x="2.5" y="2.5" width="11" height="11" rx="1.4"/><path d="M2.5 8h11M8 2.5v11"/>'), needs: "full", visible: () => inData() && shown("#np-map"), run: () => clickEl("#np-map") },
     { id: "xic", bar: false, group: "graphs", ic: () => IC('<path d="M2 13h12"/><path d="M3 12c2-7 3-7 5 0s3 3 5-3"/>'), azione: "data.xic", needs: "scans", visible: () => inData(), run: () => AZIONI.run("data.xic", { view: "data", p: E.active }) },

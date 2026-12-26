@@ -12,6 +12,10 @@ use super::{plan, share, Server};
 use crate::catalog::{usage_of, Usage};
 use crate::cmd::{entries, json_by_default, reads_json, Entry};
 
+/// Commands that dump scan peaks. They are no tool unless the person who starts the server asks for them with `--peaks` (the consent of the
+/// person, set at the command line and never by a call): the peaks then reach the assistant at the `--share` level of the server.
+pub(crate) const PEAK_TOOLS: &[&str] = &["spectrum get", "spectrum ions", "raw ms2"];
+
 /// Commands that are no generic tool. `mcp` itself; `serve` (it runs until Ctrl+C, so a call would never answer); `flow run` (a run goes through `plan_execute`, after a review); the network (`db normative`, `file fetch`);
 /// the ones that dump scan peaks (raw spectra never leave); `completions` and `help-md` (nothing for a client); `sample roles` until the names file
 /// has a file-kind rule (#5154: `--names FILE` would return the lines of any readable text file).
@@ -84,8 +88,15 @@ impl Reply {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn tool_entries() -> impl Iterator<Item = &'static Entry> {
-    entries().filter(|e| !NOT_TOOLS.contains(&e.name))
+    tool_entries_with(false)
+}
+
+/// The tools of a server; `peaks` adds the commands of `PEAK_TOOLS`.
+pub(crate) fn tool_entries_with(peaks: bool) -> impl Iterator<Item = &'static Entry> {
+    entries()
+        .filter(move |e| (peaks && PEAK_TOOLS.contains(&e.name)) || !NOT_TOOLS.contains(&e.name))
 }
 
 pub(crate) fn tool_name(e: &Entry) -> String {
@@ -144,8 +155,14 @@ fn description(e: &Entry) -> String {
 }
 
 /// The `tools` of `tools/list`: the generated ones, then the plan flow and `read_output`.
+#[cfg(test)]
 pub(crate) fn list() -> Value {
-    let mut out: Vec<Value> = tool_entries()
+    list_with(false)
+}
+
+/// `list` for a server started with or without `--peaks`.
+pub(crate) fn list_with(peaks: bool) -> Value {
+    let mut out: Vec<Value> = tool_entries_with(peaks)
         .map(|e| {
             definition(
                 &tool_name(e),
@@ -351,7 +368,7 @@ pub(crate) fn call(server: &mut Server, name: &str, args: &Value) -> Option<Repl
     if let Some(r) = plan::call(server, name, args) {
         return Some(r);
     }
-    let e = tool_entries().find(|e| tool_name(e) == name)?;
+    let e = tool_entries_with(server.peaks).find(|e| tool_name(e) == name)?;
     Some(match argv_of(&server.root, e, args) {
         Ok(argv) => run_argv(server, &argv),
         Err(err) => Reply::refused(&err, "paths stay inside --root; arguments are strings"),

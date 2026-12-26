@@ -114,7 +114,7 @@ fn open_in(path: &Path, name: &str, tmp: &Path) -> mzlab_core::error::Result<Str
     );
     if srm {
         let end = idx.scans.last().map_or(0, |s| s.end);
-        let chroms = m.chromatograms(end)?;
+        let chroms = idx.layout.chromatograms(&mut m, end)?;
         o += &format!(
             ",\"mrm\":{}",
             mzlab_core::fileroutes::mrm_transitions(&mut m, &chroms)?
