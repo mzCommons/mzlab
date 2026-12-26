@@ -89,6 +89,7 @@
   },
   "RELEASE-1.3.0": {
     "branch": "release/1.3",
+    "checkout": "6d6f7730cad5484cae0efcbcba3d347b",
     "created": 1798282807,
     "expires": 1798286407,
     "lease": 3600,
