@@ -1,6 +1,7 @@
 {
   "BLANK-PARTS": {
     "branch": "claude/blank-parts",
+    "checkout": "2d6c2dc640d642e6ae6da7191df87f84",
     "created": 1798312535,
     "expires": 1798323335,
     "lease": 10800,
