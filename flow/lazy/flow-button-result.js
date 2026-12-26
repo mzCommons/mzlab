@@ -109,6 +109,8 @@
   }
   /** The areas of a row in one small drawing, from zero to its own largest: a curve when the samples have a time, else a bar for each file. A file without the signal is at zero.
    * Nothing for one file. @param {any[]} files @param {string} samples the text of samples/1 @returns {{head: string, draw: (cells?: any[]) => Node} | null} */
+  /** The drawing is narrow and tall, so the small changes of a curve are seen: 44 px high, at most 11 rem wide (the CSS), the baseline 3 px above the bottom. */
+  const HIGH = 44, BASE = HIGH - 3;
   function trends(files, samples) {
     if (files.length < 2) return null;
     const { of: at, unit } = times(samples), places = inTime(files, samples), timed = places.filter(i => at.has(files[i].file)), series = [...new Set(timed.map(i => at.get(files[i].file)))];
@@ -122,15 +124,15 @@
       draw(cells = []) {
         const areas = points.map(p => p.of.reduce((sum, i) => sum + (cells[i]?.area ?? 0), 0) / p.of.length), top = Math.max(...areas);
         if (!(top > 0)) return document.createTextNode("—");
-        const said = I18N.t("flow.trend.top", { at: points[areas.indexOf(top)].name }), svg = mark("svg", { height: 24, role: "img", "aria-label": said, class: "flow-trend" }), y = (/** @type {number} */ a) => 21 - 18 * Math.max(0, a) / top;
+        const said = I18N.t("flow.trend.top", { at: points[areas.indexOf(top)].name }), svg = mark("svg", { height: HIGH, role: "img", "aria-label": said, class: "flow-trend" }), y = (/** @type {number} */ a) => BASE - (BASE - 5) * Math.max(0, a) / top;
         const title = mark("title", {});
         title.textContent = said;
         // the lines take the width of the cell, the points stay round
-        const plot = mark("svg", { viewBox: "0 0 96 24", width: "100%", height: 24, preserveAspectRatio: "none" });
+        const plot = mark("svg", { viewBox: `0 0 96 ${HIGH}`, width: "100%", height: HIGH, preserveAspectRatio: "none" });
         svg.append(title, plot);
         if (curve) plot.append(mark("polyline", { points: points.map((p, n) => p.x.toFixed(1) + "," + y(areas[n]).toFixed(1)).join(" ") }));
         for (const [n, p] of points.entries()) if (curve) svg.append(mark("circle", { cx: (p.x / .96).toFixed(1) + "%", cy: y(areas[n]), r: 2 }));
-          else plot.append(mark("rect", { x: p.x, y: Math.min(20.5, y(areas[n])), width: Math.max(.5, wide - 1), height: Math.max(.5, 21 - y(areas[n])) }));
+          else plot.append(mark("rect", { x: p.x, y: Math.min(BASE - .5, y(areas[n])), width: Math.max(.5, wide - 1), height: Math.max(.5, BASE - y(areas[n])) }));
         return svg;
       },
     };
