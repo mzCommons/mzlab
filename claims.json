@@ -75,6 +75,7 @@
   },
   "IMS-REWRITE": {
     "branch": "codex/ims-rewrite",
+    "checkout": "866779370c0d41c8b8313ef1b98eefe9",
     "created": 1798319488,
     "expires": 1798333888,
     "lease": 14400,
