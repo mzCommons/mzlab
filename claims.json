@@ -174,18 +174,6 @@
     ],
     "seen": 1798320292
   },
-  "WATERS-CAL-MODIFICATION": {
-    "branch": "claude/waters-header-size",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798323617,
-    "expires": 1798327217,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/waters/inf.rs"
-    ],
-    "seen": 1798323617
-  },
   "WIFF-ALONE": {
     "branch": "claude/wiff-alone",
     "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
