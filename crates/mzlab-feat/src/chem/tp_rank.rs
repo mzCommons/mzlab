@@ -185,6 +185,10 @@ pub fn read(products: &[Product], parent: &Mol, spectra: &Spectra) -> Reading {
     }
 }
 
+#[path = "tp_next_ions.rs"]
+mod next_ions;
+pub use next_ions::{telling_ions, Ion};
+
 /// The two cleaned spectra and the costs to read them with.
 struct Sheet {
     own: Vec<(f64, f64)>,
@@ -197,12 +201,20 @@ struct Sheet {
 impl Sheet {
     /// What each peak adds to the log odds of `p`: those of the product, then those of the parent.
     fn says(&self, p: &Product) -> Vec<f64> {
+        let Some((own, theirs)) = self.costs(p, |_, _| {}) else {
+            return vec![0.0; self.own.len() + self.parent.len()];
+        };
+        let mut out = self.weigh(&self.own, &own, &self.w.product);
+        out.extend(self.weigh(&self.parent, &theirs, &self.w.parent));
+        out
+    }
+
+    /// The cost of the cheapest piece of `p` for each peak of the product and of the parent; `ion` gets the m/z and the cost of every ion `p` can give.
+    fn costs(&self, p: &Product, mut ion: impl FnMut(f64, f64)) -> Option<(Vec<f64>, Vec<f64>)> {
         let kinds: Vec<u8> = (0..p.graph.bonds.len())
             .map(|k| kind(&p.graph, k))
             .collect();
-        let Some(tree) = FragmentTree::of(&p.graph, |k| weights::PRIOR[kinds[k] as usize]) else {
-            return vec![0.0; self.own.len() + self.parent.len()];
-        };
+        let tree = FragmentTree::of(&p.graph, |k| weights::PRIOR[kinds[k] as usize])?;
         let w = self.w;
         let h = elements::mass_of("H").unwrap_or(0.0);
         let proton = if self.positive { 1.0 } else { -1.0 } * elements::PROTON;
@@ -227,6 +239,7 @@ impl Sheet {
                 let cost = cuts
                     + w.hydrogens[(moved + SHIFT) as usize]
                     + if radical { w.radical } else { 0.0 };
+                ion(mz, cost);
                 for i in within(&self.own, mz, window) {
                     let c =
                         cost + self.met(&w.product, self.own[i].0, -gain, changed, &self.parent);
@@ -238,9 +251,7 @@ impl Sheet {
                 }
             }
         });
-        let mut out = self.weigh(&self.own, &own, &w.product);
-        out.extend(self.weigh(&self.parent, &theirs, &w.parent));
-        out
+        Some((own, theirs))
     }
 
     /// The cost of what the other spectrum shows at the mass of the same piece there (`mz + shift`) and at the same mass.

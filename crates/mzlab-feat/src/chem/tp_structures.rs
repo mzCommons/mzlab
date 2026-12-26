@@ -10,6 +10,7 @@ use mzlab_mol::Mol as Record;
 use super::fragment_tree::MAX_ATOMS;
 use super::fragments::{apply_delta, parse_delta};
 use super::graph::Mol;
+use super::tp_next::{write_next, write_same_mass};
 use super::tp_products::{kinds_of, products, Product};
 use super::tp_rank::{answer, read, Answer, Reading, Resolution, Spectra};
 
@@ -92,7 +93,8 @@ fn request(text: &str) -> Result<Request> {
 /// change are needed. `answer` is `structure`, `zone`, `open` (the spectra do not decide) or `none` (`reason`: `change`, not one this module writes, or
 /// `site`, no place for it in this parent). `structures` go from the most to the least probable; `kept` marks those that hold 95% of the probability, the
 /// others are excluded. Atoms are 0-based positions in the SMILES of the parent. `evidence` lists the peaks that speak most for or against what is said,
-/// or for the structures kept when nothing is.
+/// or for the structures kept when nothing is. `next` names what could separate the structures kept, `same_mass` the other changes of the same nominal mass
+/// at unit resolution; both come from `tp_next`.
 pub fn structures_json(text: &str) -> Result<String> {
     let r = request(text)?;
     let kinds = kinds_of(&r.graph.formula(), &r.product);
@@ -127,14 +129,19 @@ pub fn structures_json(text: &str) -> Result<String> {
         .int((reading.peaks.len() - reading.own) as i64)
         .raw("},\"answer\":");
     match &said {
-        Some(a) => found(&mut o, &list, &reading, a),
+        Some(a) => {
+            let place = found(&mut o, &list, &reading, a);
+            let mass = elements::mass(&r.product);
+            write_next(&mut o, &list, &reading, a, &spectra, mass, &place);
+        }
         None => {
             o.str("none")
                 .raw(",\"reason\":")
                 .str(if kinds.is_none() { "change" } else { "site" })
-                .raw(",\"structures\":[],\"evidence\":[]");
+                .raw(",\"structures\":[],\"evidence\":[],\"next\":[]");
         }
     }
+    write_same_mass(&mut o, &r.parent, &r.graph, &r.product, &spectra);
     o.raw("}");
     Ok(o.0)
 }
@@ -146,7 +153,8 @@ fn atoms(o: &mut Out, list: &[usize]) {
     o.raw(if list.is_empty() { "[]" } else { "]" });
 }
 
-fn found(o: &mut Out, list: &[Product], r: &Reading, a: &Answer) {
+/// The answer with its structures and evidence; gives back where each structure of `list` stands in the answer.
+fn found(o: &mut Out, list: &[Product], r: &Reading, a: &Answer) -> Vec<usize> {
     o.str(a.says).raw(",\"zone\":{\"atoms\":");
     atoms(o, &a.zone);
     o.raw(",\"probability\":")
@@ -201,6 +209,11 @@ fn found(o: &mut Out, list: &[Product], r: &Reading, a: &Answer) {
             .raw("}");
     }
     o.raw("]");
+    let mut place = vec![0; list.len()];
+    for (n, &i) in order.iter().enumerate() {
+        place[i] = n;
+    }
+    place
 }
 
 #[cfg(test)]

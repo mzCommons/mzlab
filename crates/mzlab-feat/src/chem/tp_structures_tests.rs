@@ -93,3 +93,65 @@ fn a_request_that_cannot_be_read_is_refused() {
     );
     assert_eq!(key(&big), "error.grafo.tooBig");
 }
+
+fn next<'a>(a: &'a Value, what: &str) -> Option<&'a Value> {
+    let all = a.get("next").unwrap().arr();
+    all.iter().find(|n| text(n, "do") == what)
+}
+
+#[test]
+fn an_open_answer_says_which_ions_and_hydrogens_would_part_the_structures() {
+    let a = ask(
+        "\"change\":\"+O\",\"ms2\":[[51.0229,100]],\"parent_ms2\":[[105.0335,100],[93.0573,40]]",
+    );
+    let named = |x: &Value| -> Vec<String> {
+        let s = a.get("structures").unwrap().arr();
+        let at = x.get("structures").unwrap().arr().iter();
+        at.map(|i| text(&s[i.f64().unwrap() as usize], "smiles").to_string())
+            .collect()
+    };
+    let ions = next(&a, "look_for_ions").unwrap().get("ions").unwrap();
+    // the benzoyl with one oxygen more is given by the three phenols alone
+    let acyl = ions
+        .arr()
+        .iter()
+        .find(|x| x.get("mz").and_then(Value::f64) == Some(121.0284));
+    assert_eq!(named(acyl.unwrap()).len(), 3);
+    let groups = next(&a, "deuterium_exchange")
+        .unwrap()
+        .get("groups")
+        .unwrap();
+    let one = &groups.arr()[0];
+    assert_eq!(one.get("hydrogens").and_then(Value::f64), Some(1.0));
+    // the N-oxide and the N-hydroxy amide keep one exchangeable hydrogen, the alcohols and phenols have two
+    assert!(named(one)
+        .iter()
+        .all(|s| s.contains("[O-]") || s.contains("N(CC")));
+    assert!(next(&a, "parent_ms2").is_none() && next(&a, "standard").is_some());
+}
+
+#[test]
+fn one_structure_left_asks_for_nothing_more() {
+    let t = structures_json(r#"{"smiles":"CCN(CC)C(=O)c1ccc(OC)cc1","change":"-CH2"}"#).unwrap();
+    let a = json::parse(t.as_bytes()).unwrap();
+    assert!(a.get("next").unwrap().arr().is_empty());
+    assert!(a.get("same_mass").unwrap().is_null());
+}
+
+#[test]
+fn unit_resolution_lists_the_changes_of_the_same_nominal_mass() {
+    let a = ask("\"change\":\"+CH2\",\"resolution\":\"unit\"");
+    let same = a.get("same_mass").unwrap().arr();
+    assert_eq!(text(&same[0], "change"), "+O -H2");
+    assert_eq!(same[0].get("steps").and_then(Value::f64), Some(1.0));
+    let mz = a
+        .get("product")
+        .unwrap()
+        .get("mz")
+        .and_then(Value::f64)
+        .unwrap();
+    for x in same {
+        assert!((x.get("mz").and_then(Value::f64).unwrap() - mz).abs() < 0.5);
+    }
+    assert!(next(&a, "accurate_mass").is_some());
+}

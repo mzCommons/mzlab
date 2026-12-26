@@ -84,6 +84,19 @@ const CHANGES: &[(Change, &[&str])] = &[
     (&[("C", 6), ("H", 8), ("O", 6)], &["glucuronide"]),
 ];
 
+/// Every change of the table, as a delta of formula, with its kinds.
+pub(super) fn changes() -> impl Iterator<Item = (Vec<(i64, Formula)>, &'static [&'static str])> {
+    let side = |d: Change, sign: i64| -> Option<(i64, Formula)> {
+        let of = |x: &&(&str, i64)| x.1.signum() == sign;
+        let f: Formula = (d.iter().filter(of))
+            .map(|(e, n)| (e.to_string(), n.unsigned_abs()))
+            .collect();
+        (!f.is_empty()).then_some((sign, f))
+    };
+    let both = move |d: Change| [side(d, 1), side(d, -1)].into_iter().flatten().collect();
+    CHANGES.iter().map(move |c| (both(c.0), c.1))
+}
+
 /// The kinds of change that turn `parent` into `product`, or nothing when this module does not write that change.
 pub fn kinds_of(parent: &Formula, product: &Formula) -> Option<&'static [&'static str]> {
     let mut d: BTreeMap<&str, i64> = BTreeMap::new();
