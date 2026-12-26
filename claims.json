@@ -1,6 +1,7 @@
 {
   "AGILENT-SIM-REFERENCE": {
     "branch": "codex/8824-agilent-sim",
+    "checkout": "289a680b1d2444cf98e5cb88eef0a071",
     "created": 1798326154,
     "expires": 1798340554,
     "lease": 14400,
