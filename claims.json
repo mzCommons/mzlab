@@ -55,6 +55,25 @@
     ],
     "seen": 1798302895
   },
+  "EXPORT-BUILD-ID": {
+    "branch": "claude/export-build-id",
+    "created": 1798303029,
+    "expires": 1798317429,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/flow/run_web.rs",
+      "crates/mzlab-core/src/flow/run_web_tests.rs",
+      "docs/agenti/data-tools.md",
+      "docs/agenti/rust-routes.md",
+      "docs/users/teachers.md",
+      "flow/lazy/flow-web-prov.js",
+      "mzlab/web/provenienza.js",
+      "tests/test_provenienza.py",
+      "tests_e2e/e2e_provenienza.py"
+    ],
+    "seen": 1798303029
+  },
   "NOISE-JITTER-FLOOR": {
     "branch": "claude/noise-jitter-floor",
     "checkout": "99e3018a3015454abcc38b46b4b9d1c9",
