@@ -20,6 +20,25 @@
     ],
     "seen": 1798272685
   },
+  "EXPORT-BUILD-ID": {
+    "branch": "claude/export-build-id",
+    "created": 1798273452,
+    "expires": 1798302252,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/flow/run_web.rs",
+      "crates/mzlab-core/src/flow/run_web_tests.rs",
+      "docs/agenti/data-tools.md",
+      "docs/agenti/rust-routes.md",
+      "docs/users/teachers.md",
+      "flow/lazy/flow-web-prov.js",
+      "mzlab/web/provenienza.js",
+      "tests/test_provenienza.py",
+      "tests_e2e/e2e_provenienza.py"
+    ],
+    "seen": 1798273452
+  },
   "WIN7-LAB-PCS": {
     "branch": "claude/project-thread-m9v9cn",
     "checkout": "5840caf12bce4d2697f7074af2eec43e",
