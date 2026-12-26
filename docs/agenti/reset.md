@@ -29,7 +29,7 @@ At a cold start the page sends `lr_clear` with `keep: true`. Before the store is
 notebook with integrations, notes, panels, drawing). A run that held no file leaves the earlier session and only puts its drawing beside it: «Reopen last drawing» sends `lr_drawing_back`. When the file cannot be written `lr_clear` answers `stay`: nothing is cleared. `reset.js` puts the choices of localStorage aside in `mzlab.last.choices`.
 The app still starts empty. The start page shows «Reopen last session (N files)» above the Recent list (`shim/session-last.js`): a click sends `lr_session_back`, puts the choices back and
 loads the page again, so the session opens as after a reload. A drawing made in the new run wins. A `last-session.json` of a version before 1.3 has only paths: `session_reopen` registers them.
-Only one session is kept: a later run that held other files replaces it, and the line under the button says so.
+Only one session is kept: a later run that held other files replaces it, and the line under the button says so. Files that are gone are never a message on the start page: with none left the page opens as the first time (the button comes back if the files do), with some left the tooltip of the button names the others.
 
 What stays in every run (`KEEP_LS`, and the main database without its files): settings, the user's lists and contaminant rows, the levels and tags of features, the names typed in the FAIR and
 review forms. Tests: `crates/mzlab-desktop/tests/e2e_shim_reopen.py`, real window killed with SIGKILL: `e2e_window_reopen.py`.
