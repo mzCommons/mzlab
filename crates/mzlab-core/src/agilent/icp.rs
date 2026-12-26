@@ -199,6 +199,29 @@ struct Trace {
     values: Vec<f64>,
 }
 
+impl Trace {
+    fn new(segment: i32, mass: &Mass) -> Trace {
+        Trace {
+            segment,
+            mass: mass.clone(),
+            time: Vec::new(),
+            values: Vec::new(),
+        }
+    }
+}
+
+/// The total and the highest of the points of a sweep: the record of the file has those of the counts.
+fn totals(r: &mut ScanRec, points: &[(f64, f64)]) {
+    (r.base_mz, r.base_value, r.tic) = (0.0, 0.0, 0.0);
+    for &(mz, v) in points {
+        r.tic += v;
+        if v > r.base_value {
+            (r.base_mz, r.base_value) = (mz, v);
+        }
+    }
+    r.max_y = r.base_value;
+}
+
 /// The method and the bytes of `MSProfile.bin`.
 pub(super) type Run = (Method, Vec<u8>);
 
@@ -238,30 +261,14 @@ pub(super) fn open(name: &str, f: &Files, icp: Option<Run>) -> Result<AgilentD> 
             }
             if traced {
                 if traces.get(at + k).is_none_or(|t| t.segment != r.segment) {
-                    let (segment, mass) = (r.segment, mass.clone());
-                    traces.insert(
-                        at + k,
-                        Trace {
-                            segment,
-                            mass,
-                            time: Vec::new(),
-                            values: Vec::new(),
-                        },
-                    );
+                    traces.insert(at + k, Trace::new(r.segment, mass));
                 }
                 traces[at + k].time.push(r.time_min);
                 traces[at + k].values.push(p.1);
             }
         }
         crate::sortc::slice_by(&mut points, |a, b| a.0.total_cmp(&b.0));
-        (r.base_mz, r.base_value, r.tic) = (0.0, 0.0, 0.0);
-        for &(mz, v) in &points {
-            r.tic += v;
-            if v > r.base_value {
-                (r.base_mz, r.base_value) = (mz, v);
-            }
-        }
-        r.max_y = r.base_value;
+        totals(&mut r, &points);
         r.id = r.ordinal as i32 + 1;
         (r.level, r.format, r.scan_type) = (1, 0, if traced { SCAN_MRM } else { SCAN_SIM });
         if traced {
