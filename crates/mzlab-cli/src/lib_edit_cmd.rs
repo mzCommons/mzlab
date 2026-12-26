@@ -22,10 +22,17 @@ usage: mzlab-cli lib edit FILE.msp [--out PATH] [--fix] [--duplicates [--similar
   --similarity N    the least entropy similarity of two duplicates, 0 to 1 (default 0.95)
   --edit R:F=V      set a field of record R (its number in `rows`); an empty V removes it. Fields: name, precursor, adduct, polarity, ce, rt, formula, inchikey, smiles, instrument, comment
   --drop N,N        leave these records out
-  --polarity, --name, --adduct, --mz, --need, --min-peaks      keep only the records with this polarity, text in the name, adduct (repeat for more), precursor, filled fields, peaks
-  --min-rel PCT     leave out the peaks below PCT % of the strongest; --max-peaks N keeps the N strongest
+  --polarity P      keep only the records of this polarity
+  --name TEXT       keep only the records with this text in the name
+  --adduct A        keep only the records with this adduct; repeat it for more
+  --mz LO,HI        keep only the records with a precursor in this range
+  --need F,F        keep only the records that have a value in all these fields
+  --min-peaks N     keep only the records with at least N peaks
+  --min-rel PCT     leave out the peaks below PCT % of the strongest
+  --max-peaks N     keep the N strongest peaks
   --plan FILE       the same as JSON (`mzlab-cli schema show msp-edit-1.json`); the options given beside it win
-  --rows KIND       the rows to list: all (default), issues, changed, removed, none; --limit N lists N at most
+  --rows KIND       the rows to list: all (default), issues, changed, removed, none
+  --limit N         list N rows at most (default all)
 exit codes: 0 done (also when records are left out or still have issues), 2 usage, 4 FILE is missing or not an MSP library, 6 --out not writable";
 
 const VALUES: &[&str] = &[

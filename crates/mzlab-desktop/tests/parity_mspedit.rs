@@ -51,10 +51,8 @@ fn an_edit_is_the_same_in_the_app_the_cli_and_the_wasm() {
             Ok(Answer::Bytes(_)) => panic!("bytes"),
             Err(_) => None,
         };
-        let cli = mzlab_cli::run(
-            ["lib", "edit", &lib, "--plan", &plan_file, "--out", &out]
-                .map(String::from)
-                .to_vec(),
+        let cli = mzlab_cli::execute(
+            &["lib", "edit", &lib, "--plan", &plan_file, "--out", &out].map(String::from),
         );
         let site = wasm(Path::new(&plan_file), &lib);
         match want {
