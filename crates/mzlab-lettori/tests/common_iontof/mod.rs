@@ -234,8 +234,8 @@ fn mark(name: &str, id: usize, item: Item) -> (String, u32, Item) {
     (format!("{name:>4}"), id as u32, item)
 }
 
-/// A raw run of three scans, stopped when the fourth was starting.
-pub fn itm() -> Vec<u8> {
+/// Three scans, and the start of a fourth.
+fn raw_marks() -> Vec<(String, u32, Item)> {
     let mut raw = vec![mark("2", 0, Value(Vec::new()))];
     for k in 0..4 {
         raw.push(mark("6", k, word(k as u32)));
@@ -256,9 +256,14 @@ pub fn itm() -> Vec<u8> {
             raw.push(mark("14", k, Packed(words(part.iter().copied()))));
         }
     }
+    raw
+}
+
+/// A raw run of three scans, stopped when the fourth was starting.
+pub fn itm() -> Vec<u8> {
     file(vec![
         scale("MassScale", 50.0),
-        named("rawdata", Folder(raw)),
+        named("rawdata", Folder(raw_marks())),
         props("propstart", false),
         props("propend", true),
     ])
@@ -295,7 +300,7 @@ pub fn ita(scans: bool) -> Vec<u8> {
 }
 
 /// The data set of the same run in the later program.
-pub fn itmx() -> Vec<u8> {
+fn tof_set() -> Vec<(String, u32, Item)> {
     let (mut data, mut info) = (Vec::new(), Vec::new());
     let scans: Vec<_> = SCANS.iter().map(|s| bins(s)).collect();
     for block in 0..(BINS as u32).div_ceil(256) {
@@ -318,7 +323,7 @@ pub fn itmx() -> Vec<u8> {
         data.extend(body);
     }
     let shots = SCANS.iter().flat_map(|_| [SHOTS as u32, 0]);
-    let set = vec![
+    vec![
         named("sizeX", word(SIDE)),
         named("sizeY", word(SIDE)),
         named("sizeZ", word(SCANS.len() as u32)),
@@ -328,8 +333,12 @@ pub fn itmx() -> Vec<u8> {
         named("MacroChannelInfo", Packed(words(info))),
         named("propstart", Folder(Vec::new())),
         props("Header", true),
-    ];
-    file(vec![under("CommonDataObjects/SIMSDataSet", Folder(set))])
+    ]
+}
+
+pub fn itmx() -> Vec<u8> {
+    let set = Folder(tof_set());
+    file(vec![under("CommonDataObjects/SIMSDataSet", set)])
 }
 
 /// The views of the later program: one with the total spectrum, one that only refers to another file.
@@ -364,6 +373,14 @@ pub fn itax_without_spectra() -> Vec<u8> {
     )])
 }
 
+fn packet(k: usize, lines: &[(u32, f64)]) -> (String, u32, Item) {
+    let mut b = f64::NAN.to_le_bytes().to_vec();
+    b.extend(words([k as u32, 0, 0]));
+    b.extend(lines.iter().flat_map(|l| line_mz(l.0).to_le_bytes()));
+    b.extend(lines.iter().flat_map(|l| l.1.to_le_bytes()));
+    mark("64", k, Packed(b))
+}
+
 /// The raw run of the Orbitrap: a spectrum comes when the next scan has started.
 pub fn orbitrap_itm() -> Vec<u8> {
     let mut raw = Vec::new();
@@ -372,11 +389,7 @@ pub fn orbitrap_itm() -> Vec<u8> {
         raw.push(mark("18", k, Value(ns.to_le_bytes().to_vec())));
         raw.push(mark("6", k, word(k as u32)));
         if let Some(lines) = k.checked_sub(1).map(|p| LINES[p]) {
-            let mut b = f64::NAN.to_le_bytes().to_vec();
-            b.extend(words([k as u32, 0, 0]));
-            b.extend(lines.iter().flat_map(|l| line_mz(l.0).to_le_bytes()));
-            b.extend(lines.iter().flat_map(|l| l.1.to_le_bytes()));
-            raw.push(mark("64", k - 1, Packed(b)));
+            raw.push(packet(k - 1, lines));
         }
     }
     file(vec![
@@ -386,7 +399,8 @@ pub fn orbitrap_itm() -> Vec<u8> {
     ])
 }
 
-pub fn orbitrap_itmx() -> Vec<u8> {
+/// The spectra of the Orbitrap in the later program, `side` columns in each scan.
+fn orbitrap_set(side: u32) -> Vec<(String, u32, Item)> {
     let all: Vec<(u32, f64)> = LINES.concat();
     let mut end = 0;
     let ends = LINES.iter().map(|l| {
@@ -394,8 +408,11 @@ pub fn orbitrap_itmx() -> Vec<u8> {
         end
     });
     let shots = LINES.iter().flat_map(|_| [SHOTS as u32, 0]);
-    let set = vec![
-        named("sizeZ", word(LINES.len() as u32)),
+    vec![
+        named("sizeX", word(side)),
+        named("sizeY", word(1)),
+        named("sizeZ", word(LINES.len() as u32 / side)),
+        named("injectionsPerVoxel", word(1)),
         named("massScaleSF", real(LINES_SF)),
         named("massScaleK0", real(LINES_K0)),
         named("VoxelData.AnalysisShots", Value(words(shots))),
@@ -406,8 +423,37 @@ pub fn orbitrap_itmx() -> Vec<u8> {
             Large(all.iter().flat_map(|l| l.1.to_le_bytes()).collect()),
         ),
         orbitrap_props("propstart"),
+    ]
+}
+
+pub fn orbitrap_itmx() -> Vec<u8> {
+    let set = Folder(orbitrap_set(1));
+    file(vec![under("CommonDataObjects/SIMSDataSet", set)])
+}
+
+/// A run with both analysers: the ions of the time of flight, and one Orbitrap spectrum for each of two pixels.
+pub fn both_itm() -> Vec<u8> {
+    let mut raw = raw_marks();
+    for (k, lines) in LINES.iter().enumerate() {
+        let head = words([k as u32, 0, 0, k as u32, 0, 0, SHOTS as u32]);
+        raw.push(mark("62", k, Value(head)));
+        raw.push(packet(k, lines));
+    }
+    file(vec![
+        scale("MassScale", 50.0),
+        named("rawdata", Folder(raw)),
+        props("propstart", false),
+        orbitrap_props("propend"),
+    ])
+}
+
+pub fn both_itmx() -> Vec<u8> {
+    let more = vec![named("{0003}", Folder(orbitrap_set(2)))];
+    let objects = vec![
+        named("SIMSDataSet", Folder(tof_set())),
+        named("AdditionalDatasets", Folder(more)),
     ];
-    file(vec![under("CommonDataObjects/SIMSDataSet", Folder(set))])
+    file(vec![named("CommonDataObjects", Folder(objects))])
 }
 
 /// Every file with spectra, by the name it takes.
@@ -417,6 +463,8 @@ pub fn all() -> Vec<(&'static str, Vec<u8>)> {
         ("scans.ita", ita(true)),
         ("total.ita", ita(false)),
         ("set.itmx", itmx()),
+        ("both.itm", both_itm()),
+        ("both.itmx", both_itmx()),
         ("view.itax", itax()),
         ("orbitrap.itm", orbitrap_itm()),
         ("orbitrap.itmx", orbitrap_itmx()),

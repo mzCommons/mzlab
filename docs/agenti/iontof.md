@@ -17,9 +17,11 @@
 - `.itax`: the total spectrum of each data view.
 
 ## Orbitrap
-- `.itm`: mark `64`, one for each spectrum: 20 bytes, then the masses and the intensities in double precision. The time is the mark `18` before the start of the scan.
+- `.itm`: mark `64`, one for each spectrum: 20 bytes, then the masses and the intensities in double precision. The mark `62` before it has the column, the row, the scan, the number of the spectrum and, as the seventh word, its shots. With one spectrum for each scan the time is the mark `18` before the start of the scan. With one for each pixel it is the shots of the spectra before, by the cycle time.
 - `.itmx`: `RawData-massValues` and `RawData-intensityValues`, cut by `RawData-pixelOffsets`. m/z = sf / (k0 - channel)². The two files of one run differ by 0.2 ppm and by some points at the sides of the peaks; the totals are equal.
-- MS level, isolation and energy come from `Acquisition.#1`, when the run has one method. With more than one, the level is 0 (not said).
+- Image: one spectrum for each pixel of each scan, in the order scan, row, column (`sizeZ`, `sizeY`, `sizeX`; checked pixel by pixel against the raw run). The pixel is in the header of the scan and in the mzML as `IMS:1000050 position x` and `IMS:1000051 position y`, from 1, the names the image of an ion looks for (`ion-image.md`). With `injectionsPerVoxel` above 1 no pixel is written.
+- A run with both analysers is two samples, `TOF` and `Orbitrap`. The `.itm` has the marks `14` and `64` together. The `.itmx` has the second analyser in `CommonDataObjects/AdditionalDatasets/{GUID}`, a data set like the first.
+- MS level, isolation and energy come from `Acquisition.#n`, where n is the phase with the Orbitrap (`subphaseIndex` counts from 0). When more than one phase has it and the file does not say which, the level is 0 (not said).
 - An `.itax` of the Orbitrap has no spectra and says so (`err.file.iontofNoSpectra`).
 
 ## What is written
@@ -33,4 +35,4 @@
 ## Checks
 - `tests/iontof.rs`, `reader_mutations.rs` and the fuzz target `lettori_iontof` use the writer `tests/common_iontof/mod.rs` (invented numbers). `tests/test_lettori_parita_iontof.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_iontof.py`.
 - Ten public files. Two runs exist as `.itm`, `.ita` and `.itmx`: every bin of every scan is equal between `.ita` and `.itmx`, and the ions are as many in all three. Between the raw run and the analysis 0.4 to 2 % of the ions fall in the bin next door: SurfaceLab also takes away a smaller tilt between the rows, which is not decoded.
-- Not seen: images of more than 256 columns or rows in an `.itmx` (four bytes for each ion are assumed), images with the Orbitrap, runs with several methods, stage scans of many fields, files older than SurfaceLab 6.
+- Not seen: images of more than 256 columns or rows in an `.itmx` (four bytes for each ion are assumed), stage scans of many fields, files older than SurfaceLab 6.

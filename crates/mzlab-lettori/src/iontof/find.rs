@@ -15,25 +15,60 @@ const MACRO_ROW: usize = 24;
 const CHARGE: f64 = 1.602_176_634e-19;
 const DALTON: f64 = 1.660_539_066_60e-27;
 
-/// What the file holds; `None`: a file of this maker without spectra (settings, reports).
-pub fn read(tree: &mut Tree, limits: &Limits) -> Result<Option<Run>> {
+/// The runs the file holds, one for each analyser. None: a file of this maker without spectra (settings, reports).
+pub fn read(tree: &mut Tree, limits: &Limits) -> Result<Vec<Run>> {
     // a damaged first folder is an error, not a file of another program
     tree.children(ROOT)?;
     if let Some(raw) = tree.child(ROOT, "rawdata") {
-        return raw_run(tree, raw).map(Some);
+        return raw_runs(tree, raw);
     }
     if let Some(at) = tree.find(ROOT, "filterdata/TofCorrection/Spectrum/Reduced Data") {
-        return analysis(tree, at).map(Some);
+        return Ok(vec![analysis(tree, at)?]);
     }
     let Some(at) = tree.child(ROOT, "CommonDataObjects") else {
-        return Ok(None);
+        return Ok(Vec::new());
     };
     if let Some(set) = tree.child(at, "SIMSDataSet") {
-        return data_set(tree, set, limits).map(Some);
+        let mut runs = vec![data_set(tree, set, None, limits)?];
+        // a run with both analysers has the spectra of the second here
+        if let Some(more) = tree.child(at, "AdditionalDatasets") {
+            for set in tree.children(more)? {
+                let general = (runs[0].start.clone(), runs[0].end.clone());
+                runs.push(data_set(tree, set.at, Some(general), limits)?);
+            }
+        }
+        in_turn(&mut runs);
+        return Ok(runs);
     }
     match tree.child(at, "DataViewCollection") {
         Some(views) => data_views(tree, views),
-        None => Ok(None),
+        None => Ok(Vec::new()),
+    }
+}
+
+/// The times of the data sets of a run, from the shots of each spectrum: in each scan the analysers work one after the other.
+fn in_turn(runs: &mut [Run]) {
+    let cycle = runs[0].number("Measurement.CycleTime");
+    let Some(cycle) = cycle.filter(|c| *c > 0.0) else {
+        return;
+    };
+    let scans = runs[0].scans as usize;
+    let whole = |r: &Run| {
+        let same = r.scans as usize == scans && r.shots.len() >= r.spectra;
+        same && scans > 0 && r.spectra.is_multiple_of(scans)
+    };
+    if !runs.iter().all(whole) {
+        return;
+    }
+    let mut done = 0u64;
+    for scan in 0..scans {
+        for r in runs.iter_mut() {
+            let each = r.spectra / scans;
+            for k in scan * each..(scan + 1) * each {
+                r.times.push(done as f64 * cycle / 60.0);
+                done += u64::from(r.shots[k]);
+            }
+        }
     }
 }
 
@@ -93,13 +128,50 @@ fn columns(p: &Props, unit: f64) -> Vec<i32> {
         .collect()
 }
 
-fn raw_run(tree: &mut Tree, raw: u64) -> Result<Run> {
+/// The first words of mark `62`, before a spectrum of the Orbitrap: column, row, scan, number of the spectrum; then its shots.
+struct Shot {
+    pixel: (u32, u32),
+    shots: u32,
+    /// The clock of the run when the spectrum was written.
+    clock: Option<u64>,
+}
+
+fn shot(b: &[u8], clock: Option<u64>) -> Option<Shot> {
+    Some(Shot {
+        pixel: (u32_at(b, 0)?, u32_at(b, 4)?),
+        shots: u32_at(b, 24)?,
+        clock,
+    })
+}
+
+/// The minutes of spectra written in groups, each group when its last one was over: back from there by the shots of each one. Empty when the file does not say them.
+fn counted_back(shots: &[Shot], cycle: Option<f64>) -> Vec<f64> {
+    let Some(cycle) = cycle.filter(|c| *c > 0.0) else {
+        return Vec::new();
+    };
+    let mut out: Vec<f64> = Vec::with_capacity(shots.len());
+    for group in shots.chunk_by(|a, b| a.clock == b.clock) {
+        let Some(end) = group[0].clock else {
+            return Vec::new();
+        };
+        let after = out.last().copied().unwrap_or(0.0);
+        let mut left: u64 = group.iter().map(|s| u64::from(s.shots)).sum();
+        for s in group {
+            let t = end as f64 / 6e10 - left as f64 * cycle / 60.0;
+            out.push(t.max(after));
+            left -= u64::from(s.shots);
+        }
+    }
+    out
+}
+
+fn raw_runs(tree: &mut Tree, raw: u64) -> Result<Vec<Run>> {
     let start = settings(tree, ROOT, &["propstart"]);
     let end = settings(tree, ROOT, &["propend"]);
     let list = tree.children(raw)?;
     // the ions of each scan, and the time of its start: written after the mark of the scan by the time of flight, before it by the Orbitrap
     let mut scans: Vec<Vec<u64>> = Vec::new();
-    let mut packets = Vec::new();
+    let (mut packets, mut shots) = (Vec::new(), Vec::new());
     let (mut after, mut before) = (Vec::new(), Vec::new());
     let mut last = None;
     for Node { name, at, .. } in list {
@@ -124,41 +196,52 @@ fn raw_run(tree: &mut Tree, raw: u64) -> Result<Run> {
                     s.push(at);
                 }
             }
+            "62" => shots.push(tree.value(at).ok().and_then(|v| shot(&v, last))),
             "64" => packets.push(at),
             _ => {}
         }
     }
+    // nanoseconds from the start of the run
     let minutes = |t: &[Option<u64>], n: usize| -> Vec<f64> {
         let t: Option<Vec<u64>> = t.get(..n).and_then(|t| t.iter().copied().collect());
-        // the nanoseconds of the first scan count: before it the beam was off
-        t.unwrap_or_default()
-            .iter()
-            .map(|&ns| ns as f64 / 6e10)
-            .collect()
+        let t = t.unwrap_or_default();
+        t.iter().map(|&ns| ns as f64 / 6e10).collect()
     };
-    let ions = scans.iter().any(|s| !s.is_empty());
-    if !packets.is_empty() && !ions {
-        let n = packets.len();
-        let mut run = Run::new(Points::Packets(packets), n, start, end);
-        run.times = minutes(&before, n);
-        run.orbitrap_method();
-        return Ok(run);
-    }
+    let mut runs = Vec::new();
     // the scan that was starting when the run ended has nothing
+    let scans_seen = scans.len();
     while scans.last().is_some_and(Vec::is_empty) {
         scans.pop();
     }
-    let n = scans.len();
-    let mut run = Run::new(Points::Ions(scans, Vec::new()), n, start, end);
-    run.times = minutes(&after, n);
-    let width = unit(&run.start);
-    let scale = tree.child(ROOT, "MassScale");
-    let law = scale.and_then(|at| law(tree, at, width));
-    run.laws = vec![law.ok_or_else(|| broken("no MassScale"))?];
-    if let Points::Ions(_, shift) = &mut run.points {
-        *shift = columns(&run.start, width);
+    if !scans.is_empty() || packets.is_empty() {
+        let width = unit(&start);
+        let shift = columns(&start, width);
+        let n = scans.len();
+        let points = Points::Ions(scans, shift);
+        let mut run = Run::new(points, n, start.clone(), end.clone());
+        run.times = minutes(&after, n);
+        let scale = tree.child(ROOT, "MassScale");
+        let law = scale.and_then(|at| law(tree, at, width));
+        run.laws = vec![law.ok_or_else(|| broken("no MassScale"))?];
+        runs.push(run);
     }
-    Ok(run)
+    if !packets.is_empty() {
+        let n = packets.len();
+        let mut run = Run::new(Points::Packets(packets), n, start, end);
+        let shots: Option<Vec<Shot>> = shots.into_iter().take(n).collect();
+        let shots = shots.filter(|s| s.len() == n).unwrap_or_default();
+        if shots.iter().any(|s| s.pixel != (0, 0)) {
+            run.pixels = shots.iter().map(|s| s.pixel).collect();
+        }
+        // one spectrum for each scan, or many: then the scans do not give the times
+        match n <= scans_seen && run.pixels.is_empty() {
+            true => run.times = minutes(&before, n),
+            false => run.times = counted_back(&shots, run.number("Measurement.CycleTime")),
+        }
+        run.orbitrap_method(None);
+        runs.push(run);
+    }
+    Ok(runs)
 }
 
 fn analysis(tree: &mut Tree, reduced: u64) -> Result<Run> {
@@ -210,15 +293,23 @@ fn shots(tree: &mut Tree, set: u64, name: &str) -> Vec<u32> {
     words(&all).into_iter().step_by(2).collect()
 }
 
-fn data_set(tree: &mut Tree, set: u64, limits: &Limits) -> Result<Run> {
-    let start = settings(tree, set, &["propstart"]);
-    let end = settings(tree, set, &["Header", "propend"]);
+/// `general`: the settings of the run, which only its first data set has.
+fn data_set(
+    tree: &mut Tree,
+    set: u64,
+    general: Option<(Props, Props)>,
+    limits: &Limits,
+) -> Result<Run> {
+    let (start, end) = general.unwrap_or_else(|| {
+        let start = settings(tree, set, &["propstart"]);
+        (start, settings(tree, set, &["Header", "propend"]))
+    });
     if let Some(ends) = tree.get(set, "RawData-pixelOffsets") {
         let ends = words(&ends);
         let shots = shots(tree, set, "VoxelData.AnalysisShots");
         let mut part = |name: &str| {
             let at = tree.child(set, name);
-            Stored::open(tree, at.ok_or_else(|| broken(name))?)
+            Stored::open(tree, at.ok_or_else(|| broken(name))?, limits)
         };
         let (mass, height) = (
             part("RawData-massValues")?,
@@ -231,8 +322,20 @@ fn data_set(tree: &mut Tree, set: u64, limits: &Limits) -> Result<Run> {
             return Err(broken("no massScaleSF"));
         };
         run.laws = vec![Law { sf, k0, step: 1.0 }];
-        run.times_of(&shots);
-        run.orbitrap_method();
+        run.scans = tree.u32(set, "sizeZ").unwrap_or(0);
+        run.shots = shots;
+        let side = |name: &str, tree: &mut Tree| tree.u32(set, name).unwrap_or(1);
+        let (x, y) = (side("sizeX", tree), side("sizeY", tree));
+        // one spectrum for each pixel, the columns first
+        if x > 1 || y > 1 {
+            let one = side("injectionsPerVoxel", tree) == 1;
+            let all = u64::from(x) * u64::from(y) * u64::from(side("sizeZ", tree));
+            if one && x > 0 && y > 0 && all == n as u64 {
+                run.pixels = (0..n as u32).map(|k| (k % x, k / x % y)).collect();
+            }
+        }
+        let phase = tree.u32(set, "subphaseIndex");
+        run.orbitrap_method(phase);
         return Ok(run);
     }
     let shots = shots(tree, set, "numAnalysisShots");
@@ -241,7 +344,7 @@ fn data_set(tree: &mut Tree, set: u64, limits: &Limits) -> Result<Run> {
     let side = |name: &str, tree: &mut Tree| tree.u32(set, name).unwrap_or(0);
     let wide = side("sizeX", tree) > 256 || side("sizeY", tree) > 256;
     let data = tree.child(set, "SIMSData");
-    let data = Stored::open(tree, data.ok_or_else(|| broken("no SIMSData"))?)?;
+    let data = Stored::open(tree, data.ok_or_else(|| broken("no SIMSData"))?, limits)?;
     let info = tree.get(set, "MacroChannelInfo");
     let pieces = pieces(
         tree,
@@ -255,7 +358,8 @@ fn data_set(tree: &mut Tree, set: u64, limits: &Limits) -> Result<Run> {
         event: if wide { 4 } else { 2 },
     };
     let mut run = Run::new(points, scans as usize, start, end);
-    run.times_of(&shots);
+    run.scans = scans;
+    run.shots = shots;
     let width = run
         .number("Registration.TimeResolution")
         .filter(|t| *t > 0.0)
@@ -296,7 +400,7 @@ fn pieces(tree: &mut Tree, data: &Stored, info: &[u8], limits: &Limits) -> Resul
 }
 
 /// The views of an `.itax`: each one with the total spectrum it was drawn from.
-fn data_views(tree: &mut Tree, views: u64) -> Result<Option<Run>> {
+fn data_views(tree: &mut Tree, views: u64) -> Result<Vec<Run>> {
     let (mut spectra, mut laws) = (Vec::new(), Vec::new());
     let mut settings_of = Props::default();
     for view in tree.children(views)? {
@@ -315,10 +419,10 @@ fn data_views(tree: &mut Tree, views: u64) -> Result<Option<Run>> {
         }
     }
     if spectra.is_empty() {
-        return Ok(None);
+        return Ok(Vec::new());
     }
     let n = spectra.len();
     let mut run = Run::new(Points::Bins(spectra), n, Props::default(), settings_of);
     run.laws = laws;
-    Ok(Some(run))
+    Ok(vec![run])
 }

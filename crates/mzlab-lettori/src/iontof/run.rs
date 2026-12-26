@@ -5,9 +5,14 @@ use super::tree::Tree;
 use super::{broken, f64_at, u32_at};
 use crate::tof_frames::Point;
 use mzlab_core::error::Result;
+use mzlab_core::readers::Limits;
 
 /// The channels of a block of `SIMSData`.
 const MACRO: u32 = 256;
+/// The channels of 50 ps in a flight time of 0.8 ms, longer than any.
+const CHANNELS: usize = 1 << 24;
+/// The phases a run can have.
+const PHASES: u32 = 64;
 /// Before the masses of an Orbitrap spectrum of the raw run.
 const PACKET: usize = 20;
 /// `SIMSData` up to this size is kept in memory: a spectrum takes a piece of each of its blocks.
@@ -44,9 +49,9 @@ pub(super) enum Stored {
 }
 
 impl Stored {
-    pub fn open(tree: &mut Tree, at: u64) -> Result<Stored> {
+    pub fn open(tree: &mut Tree, at: u64, limits: &Limits) -> Result<Stored> {
         match tree.place(at) {
-            Ok((at, len)) if len > HELD => Ok(Stored::Place(at, len)),
+            Ok((at, len)) if len > HELD.min(limits.byte / 8) => Ok(Stored::Place(at, len)),
             _ => tree.value(at).map(Stored::Held),
         }
     }
@@ -107,6 +112,11 @@ pub struct Run {
     /// Minutes from the start of the run; empty when the file does not say them.
     pub times: Vec<f64>,
     pub spectra: usize,
+    /// How many scans over the surface, and the shots of each spectrum, for a data set.
+    pub(super) scans: u32,
+    pub(super) shots: Vec<u32>,
+    /// The place on the surface of each spectrum, column and row, when each one has its own.
+    pub pixels: Vec<(u32, u32)>,
     pub polarity: i8,
     pub orbitrap: bool,
     pub level: u8,
@@ -123,6 +133,9 @@ impl Run {
             laws: Vec::new(),
             times: Vec::new(),
             spectra,
+            scans: 0,
+            shots: Vec::new(),
+            pixels: Vec::new(),
             polarity: 0,
             orbitrap: false,
             level: 1,
@@ -163,26 +176,33 @@ impl Run {
             .collect();
     }
 
-    /// The method of the Orbitrap, when all the spectra have the same.
-    pub(super) fn orbitrap_method(&mut self) {
+    /// The method of the Orbitrap. A run can go through several phases, each with its analyser and its method: `phase` counts them from 0.
+    pub(super) fn orbitrap_method(&mut self, phase: Option<u32>) {
         self.orbitrap = true;
-        if let Some(p) = self.number("Acquisition.#1.Polarity") {
-            self.polarity = p.clamp(-1.0, 1.0) as i8;
-        }
-        if self.number("Acquisition.NumPhases") != Some(1.0) {
-            // each phase has its own method, and which one a spectrum belongs to is not known
+        let phases = self.number("Acquisition.NumPhases").unwrap_or(1.0) as u32;
+        let is = |n: &u32| self.text(&format!("Acquisition.#{n}.Type")) == Some("Orbitrap");
+        let mut list = (1..=phases.min(PHASES)).filter(is);
+        let only = match (list.next(), list.next()) {
+            (Some(n), None) => Some(n),
+            _ => (phases == 1).then_some(1),
+        };
+        let Some(n) = phase.map(|p| p + 1).or(only) else {
+            // which phase a spectrum belongs to is not known
             self.level = 0;
             return;
-        }
-        let of = |name: &str| self.number(&format!("Acquisition.#1.ScanParameters.{name}"));
-        let level = of("MSOrder").unwrap_or(1.0).clamp(1.0, 10.0) as u8;
-        let mz = of("MSMS.IsolationRange.Center").filter(|m| level > 1 && *m > 0.0);
-        self.chosen = mz.map(|mz| Chosen {
+        };
+        let of = |name: &str| self.number(&format!("Acquisition.#{n}.{name}"));
+        let level = of("ScanParameters.MSOrder").unwrap_or(1.0).clamp(1.0, 10.0) as u8;
+        let mz = of("ScanParameters.MSMS.IsolationRange.Center");
+        let chosen = mz.filter(|m| level > 1 && *m > 0.0).map(|mz| Chosen {
             mz,
-            width: of("MSMS.IsolationRange.Width").filter(|w| *w > 0.0),
-            energy: of("MSMS.CollisionEnergy").filter(|e| *e > 0.0),
+            width: of("ScanParameters.MSMS.IsolationRange.Width").filter(|w| *w > 0.0),
+            energy: of("ScanParameters.MSMS.CollisionEnergy").filter(|e| *e > 0.0),
         });
-        self.level = level;
+        if let Some(p) = of("Polarity") {
+            self.polarity = p.clamp(-1.0, 1.0) as i8;
+        }
+        (self.level, self.chosen) = (level, chosen);
     }
 
     /// The m/z of a bin of spectrum `k`.
@@ -261,7 +281,8 @@ impl Run {
 
 /// The ions of a scan by channel. A word starting with C0 is the column of the ions that follow, the other marked ones are the row and the pixel.
 fn ions(tree: &mut Tree, parts: &[u64], shift: &[i32]) -> Result<Vec<Point>> {
-    let mut channels: Vec<u32> = Vec::new();
+    // how many ions each channel has: a scan of an image can have hundreds of millions
+    let mut counts: Vec<i32> = Vec::new();
     let mut now = 0i32;
     for &at in parts {
         for c in tree.value(at)?.chunks_exact(4) {
@@ -269,19 +290,19 @@ fn ions(tree: &mut Tree, parts: &[u64], shift: &[i32]) -> Result<Vec<Point>> {
             if w >> 24 == 0xC0 {
                 now = shift.get((w & 0xFFFF) as usize).copied().unwrap_or(0);
             } else if w >> 30 == 0 {
-                channels.push(w.saturating_add_signed(now));
+                let channel = w.saturating_add_signed(now) as usize;
+                if channel >= counts.len() {
+                    if channel >= CHANNELS {
+                        return Err(broken("a flight time out of range"));
+                    }
+                    counts.resize((channel + 1).next_power_of_two(), 0);
+                }
+                counts[channel] = counts[channel].saturating_add(1);
             }
         }
     }
-    channels.sort_unstable();
-    let mut out: Vec<Point> = Vec::new();
-    for c in channels {
-        match out.last_mut().filter(|p| p.0 == c) {
-            Some(p) => p.2 = p.2.saturating_add(1),
-            None => out.push((c, 0, 1)),
-        }
-    }
-    Ok(out)
+    let ions = counts.into_iter().enumerate().filter(|c| c.1 > 0);
+    Ok(ions.map(|(i, y)| (i as u32, 0, y)).collect())
 }
 
 /// The ions of scan `k`: in each piece, a word with the channel and the number of ions less one, then the column and the row of each.

@@ -24,7 +24,11 @@ fn read(name: &str, b: Vec<u8>) -> Result<Box<dyn Reader>> {
 
 /// The points above zero.
 fn peaks(l: &mut dyn Reader, k: usize) -> Vec<(f64, f64)> {
-    let s = l.scan(0, k).unwrap();
+    peaks_of(l, 0, k)
+}
+
+fn peaks_of(l: &mut dyn Reader, c: usize, k: usize) -> Vec<(f64, f64)> {
+    let s = l.scan(c, k).unwrap();
     let y = s
         .wide
         .unwrap_or_else(|| s.intensity.iter().map(|&v| f64::from(v)).collect());
@@ -115,6 +119,33 @@ fn the_orbitrap_spectra_have_their_masses_and_the_ion_that_was_chosen() {
         let text = mzml(&mut *l);
         for t in ["MS:1000484", "MS:1000422", "value=\"212.5\"", "MS:1000402"] {
             assert!(text.contains(t), "{name}: {t}");
+        }
+    }
+}
+
+#[test]
+fn a_run_with_both_analysers_is_two_samples_and_the_image_has_its_pixels() {
+    for (name, b, alone) in [
+        ("both.itm", io::both_itm(), io::itm()),
+        ("both.itmx", io::both_itmx(), io::itmx()),
+    ] {
+        let mut l = read(name, b).unwrap();
+        let names: Vec<_> = l.samples().iter().map(|s| s.name.clone()).collect();
+        assert_eq!(names, [format!("{name} TOF"), format!("{name} Orbitrap")]);
+        let mut one = read(name, alone).unwrap();
+        for k in 0..io::SCANS.len() {
+            assert_eq!(peaks(&mut *l, k), peaks(&mut *one, k), "{name} {k}");
+        }
+        let ix = l.index(1).unwrap().to_vec();
+        assert_eq!(ix.len(), io::LINES.len(), "{name}");
+        for (k, lines) in io::LINES.iter().enumerate() {
+            let want: Vec<_> = lines.iter().map(|l| (io::line_mz(l.0), l.1)).collect();
+            assert!(near(&peaks_of(&mut *l, 1, k), &want), "{name} {k}");
+            assert!((ix[k].rt * 60.0 - 1.6 * k as f64).abs() < 1e-9, "{name}");
+            let s = l.scan(1, k).unwrap();
+            let place = l.scan_extra(1, k, &s).params;
+            let place: Vec<_> = place.iter().map(|p| p.1.as_str()).collect();
+            assert_eq!(place, [(k + 1).to_string().as_str(), "1"], "{name}");
         }
     }
 }
