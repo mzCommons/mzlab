@@ -1,0 +1,22 @@
+I18N.add("en", {
+  "publink.title": "Open a public file",
+  "publink.button": "Open link",
+  "publink.button.tip": "Open files from Zenodo, PRIDE, MassIVE or Metabolomics Workbench",
+  "publink.label": "Link, DOI or code",
+  "publink.example": "zenodo.org/records/… or PXD000001",
+  "publink.tip": "A page or file address, a DOI, an accession (PXD, MSV, ST) or a USI. Only this code is sent to the archive.",
+  "publink.empty": "Paste a link or a code first.",
+  "publink.list": "List files",
+  "publink.listing": "Reading the file list…",
+  "publink.find": "Filter files",
+  "publink.files": "Files of the record",
+  "publink.open": "Open",
+  "publink.open.one": "Open 1 file",
+  "publink.open.n": "Open {n} files",
+  "publink.other": "{n} other files that mzLab does not open are left out.",
+  "publink.other.one": "1 other file that mzLab does not open is left out.",
+  "publink.none": "This record holds no file that mzLab opens.",
+  "publink.where": "The files are kept in your Downloads folder, under “mzLab files”",
+  "publink.loading": "Downloading: {done}",
+  "publink.loading.of": "Downloading: {done} of {total}"
+});

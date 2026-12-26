@@ -1,5 +1,5 @@
 //! `file fetch`: the files of a public record (Zenodo, PRIDE, Metabolomics Workbench, MassIVE) from a link, an accession or a USI (docs/agenti/public-link.md).
-//! The reading of the link and of the list is `mzlab_core::publink`, shared with the site and the app; the requests are `fetch_net`.
+//! The reading of the link and of the list is `mzlab_core::publink`, shared with the site and the app; the requests are `net`.
 
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
@@ -9,10 +9,13 @@ use mzlab_core::pack_read::FileSink;
 use mzlab_core::publink::{Record, Run};
 
 use crate::extract;
-use crate::fetch_net::{list, save, Net, Web};
 use crate::pack_cmd::{done_json_or_text, flags};
 use crate::pack_read_cmd::DirFiles;
 use crate::Outcome;
+use net::{list, save, Net, Web};
+
+#[path = "fetch_net.rs"]
+pub mod net;
 
 pub const FETCH_HELP: &str = "mzlab-cli file fetch: public files from an archive, by link, accession or USI.
 

@@ -31,7 +31,7 @@ pub(crate) static TABLE: &[Entry] = &[Entry::new(
 .exits(&[0, 1, 2, 3, 4, 6]),
 Entry::new(
     "file fetch",
-    "mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME]... [--all] [--force]   public files by link or code",
+    "mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link or code",
     fetch_run,
 )
 .schema("public-files/1")

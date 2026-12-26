@@ -1,6 +1,6 @@
 # Load your files
 
-Drag the files onto any part of the window, or click "browse" in the drop area. "Open folder" loads every file of a folder. With nothing loaded, "Try example files" opens a set of synthetic examples, and + at the top of the file list adds more files later.
+Drag the files onto any part of the window, or click "browse" in the drop area. "Open folder" loads every file of a folder. "Open link" gets public files: paste the address of a Zenodo record, a DOI or a code (PXD, MSV, ST), tick the files you want and open them. The site reads Zenodo, Metabolomics Workbench and the file addresses of PRIDE. The desktop app also reads MassIVE and any PRIDE code. With nothing loaded, "Try example files" opens a set of synthetic examples, and + at the top of the file list adds more files later.
 
 ![The start page: drop area and the example files](../img/start.png)
 

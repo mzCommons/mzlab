@@ -243,15 +243,11 @@ mod mzml_variants_tests;
 #[cfg(test)]
 mod name_rule_tests;
 #[cfg(not(target_family = "wasm"))]
-mod fetch_cmd;
-#[cfg(not(target_family = "wasm"))]
-pub mod fetch_net;
+pub mod fetch_cmd;
 #[cfg(not(target_family = "wasm"))]
 pub mod normative;
 #[cfg(not(target_family = "wasm"))]
 mod pack_cmd;
-#[cfg(all(test, not(target_family = "wasm")))]
-mod pack_cmd_tests;
 #[cfg(not(target_family = "wasm"))]
 mod pack_read_cmd;
 mod pair_cmd;

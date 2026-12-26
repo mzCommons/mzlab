@@ -29,7 +29,7 @@ pub struct Link {
     pub file: Option<String>,
     /// The scan a USI names.
     pub scan: Option<u32>,
-    /// The path on the file server of PRIDE, when the link is the file itself.
+    /// The path on the file server of PRIDE, when the link is a file or a folder there.
     server: Option<String>,
 }
 
@@ -59,6 +59,15 @@ impl Link {
         }
     }
 
+    /// The folder on the file server of PRIDE that the link names.
+    pub(super) fn folder(&self) -> Option<String> {
+        let path = self.server.as_ref().filter(|_| self.file.is_none())?;
+        Some(format!(
+            "https://ftp.pride.ebi.ac.uk/{}/",
+            super::encode(path, true)
+        ))
+    }
+
     /// The address and the name of the file, when the link needs no list.
     pub(super) fn direct(&self) -> Option<(String, String)> {
         let path = self.server.as_ref()?;
@@ -80,7 +89,7 @@ const CODES: [(&str, usize, Option<Archive>); 6] = [
 ];
 
 /// `%41` as `A`; what is not a valid escape, or not UTF-8, stays as it is.
-fn decode(s: &str) -> String {
+pub(super) fn decode(s: &str) -> String {
     let b = s.as_bytes();
     let hex = |i: usize| b.get(i).and_then(|c| (*c as char).to_digit(16));
     let (mut o, mut i) = (Vec::with_capacity(b.len()), 0);
@@ -257,11 +266,10 @@ fn url(rest: &str, all: &str) -> Result<Link> {
                 .file
                 .as_ref()
                 .is_some_and(|f| f.rsplit('/').next().is_some_and(|n| n.contains('.')));
-            if is_file {
-                link.server = Some(full);
-            } else {
+            if !is_file {
                 link.file = None;
             }
+            link.server = Some(full.trim_end_matches('/').to_string());
         }
         Archive::Massive => link.file = file.map(str::to_string),
         _ => {}

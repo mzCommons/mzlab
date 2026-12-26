@@ -71,6 +71,8 @@ pub struct Record {
     files: Vec<Remote>,
     page: usize,
     done: bool,
+    /// Read from a web page, which may only ask what the archive opens to other sites.
+    web: bool,
 }
 
 /// `s` percent-encoded; `/` stays when `slash`.
@@ -120,6 +122,7 @@ impl Record {
             files: Vec::new(),
             page: 0,
             done: false,
+            web: false,
         };
         // the address of one PRIDE file needs no list
         if let Some((url, name)) = r.link.direct() {
@@ -134,10 +137,32 @@ impl Record {
         r
     }
 
+    /// The same for a web page. Its browser lets it read Zenodo, Metabolomics Workbench and the file server of PRIDE; not the list service of PRIDE,
+    /// so an accession alone is not enough there, nor MassIVE (measured 26 Dec 2026, docs/agenti/public-link.md).
+    pub fn in_browser(link: Link) -> Result<Record> {
+        let key = match link.archive {
+            Archive::Massive => "err.publink.browser",
+            Archive::Pride if link.direct().is_none() && link.folder().is_none() => {
+                "err.publink.browserList"
+            }
+            _ => {
+                let mut r = Record::new(link);
+                r.web = true;
+                return Ok(r);
+            }
+        };
+        Err(Error::new(key)
+            .with("archive", link.archive.name())
+            .with("page", link.page()))
+    }
+
     /// The next address to ask, or `None` when the list is complete.
     pub fn ask(&self) -> Option<String> {
         if self.done {
             return None;
+        }
+        if let Some(folder) = self.link.folder().filter(|_| self.web) {
+            return Some(folder);
         }
         let id = &self.link.id;
         Some(match self.link.archive {
@@ -164,6 +189,10 @@ impl Record {
 
     /// The answer to the last `ask`.
     pub fn take(&mut self, body: &[u8]) -> Result<()> {
+        if self.web && self.link.archive == Archive::Pride {
+            self.pride_folder(&String::from_utf8_lossy(body));
+            return self.end();
+        }
         let v = json::parse(body).map_err(|_| self.bad("the answer is not a file list"))?;
         let n = match self.link.archive {
             Archive::Zenodo => self.zenodo(&v)?,
@@ -177,11 +206,19 @@ impl Record {
             Archive::Massive => MASSIVE_PAGE,
             _ => usize::MAX,
         };
-        self.done = n < full;
-        if !self.done && self.page >= MAX_PAGES {
+        if n < full {
+            return self.end();
+        }
+        if self.page >= MAX_PAGES {
             return Err(self.bad("the file list does not end"));
         }
-        if self.done && self.files.is_empty() {
+        Ok(())
+    }
+
+    /// The list is complete.
+    fn end(&mut self) -> Result<()> {
+        self.done = true;
+        if self.files.is_empty() {
             return Err(Error::new("err.publink.empty")
                 .with("archive", self.link.archive.name())
                 .with("id", &self.link.id));
@@ -260,6 +297,25 @@ impl Record {
         v.arr().len()
     }
 
+    /// The page a folder of the file server answers with: its links are the files. The sizes there are rounded, so none is taken.
+    fn pride_folder(&mut self, page: &str) {
+        let folder = self.link.folder().unwrap_or_default();
+        for a in page.split("<a href=\"").skip(1) {
+            let href = a.split('"').next().unwrap_or("").replace("&amp;", "&");
+            if href.starts_with(['?', '/']) || href.ends_with('/') {
+                continue;
+            }
+            let name = link::decode(&href);
+            let url = format!("{folder}{}", encode(&name, false));
+            self.add(&name, url, None, None);
+        }
+    }
+
+    /// The check of the file at `url` of the list.
+    pub fn check(&self, url: &str) -> Option<Check> {
+        self.files.iter().find(|f| f.url == url).map(Check::new)
+    }
+
     /// The study's archives: the server's own way to take one file out of an archive answers with nothing (26 Dec 2026), the archives themselves download.
     fn workbench(&mut self, v: &Value) -> usize {
         let mut seen: Vec<String> = Vec::new();
@@ -306,7 +362,7 @@ impl Record {
                 files,
             })
             .collect();
-        v.sort_by_key(|r| !r.known);
+        crate::sortc::slice_by_key(&mut v, |r| !r.known);
         v
     }
 

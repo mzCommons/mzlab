@@ -144,3 +144,40 @@ fn each_failure_has_its_exit_code() {
         assert_eq!(go(&net, &a).0, code, "{a:?}");
     }
 }
+
+#[test]
+fn the_app_keeps_the_files_and_asks_none_twice() {
+    let ((d, _), net) = (dir("app"), fake());
+    let r = list(&net, "zenodo:7").unwrap();
+    let runs = r.pick(&["a.mzML".into(), "s.wiff".into()]).unwrap();
+    let get = || {
+        let mut got = 0;
+        let v = net::save_in(&net, &r, &runs, &d, &AtomicBool::new(false), &mut |n| {
+            got += n
+        });
+        (v.unwrap(), got)
+    };
+    let want = ["a.mzML", "s.wiff", "s.wiff.scan"].map(|n| d.join(n));
+    assert_eq!(get(), (want.to_vec(), 10));
+    let asked = net.1.borrow().len();
+    assert_eq!(get(), (want.to_vec(), 10));
+    assert_eq!(net.1.borrow().len(), asked);
+    // a file cut short is asked again
+    std::fs::write(d.join("a.mzML"), "he").unwrap();
+    get();
+    assert_eq!(std::fs::read(d.join("a.mzML")).unwrap(), b"hello");
+    let stopped = net::save_in(
+        &net,
+        &r,
+        &r.pick(&["notes.pdf".into()]).unwrap(),
+        &d,
+        &AtomicBool::new(true),
+        &mut |_| (),
+    );
+    assert!(stopped
+        .unwrap_err()
+        .to_json()
+        .contains("err.publink.cancelled"));
+    assert!(!d.join("notes.pdf").exists());
+    let _ = std::fs::remove_dir_all(&d);
+}

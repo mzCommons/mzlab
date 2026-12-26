@@ -184,5 +184,6 @@ NEEDS: dict[str, set[str]] = {
     "e2e_wiff": {"sito"},
     "e2e_work_copy": {"sito"},
     "e2e_zero_egress": {"sito"},
+    "e2e_public_link": {"sito"},
     "e2e_zip": {"sito"},
 }

@@ -1,0 +1,5 @@
+[{"link":"zenodo:7000001","asks":["https://zenodo.org/api/records/7000001"],"answer":"zenodo.json","doc":"zenodo.out.json"},
+{"link":"ST999999","asks":["https://www.metabolomicsworkbench.org/data/show_archive_contents_json.php?STUDY_ID=ST999999"],"answer":"workbench.json","doc":"workbench.out.json"},
+{"link":"https://ftp.pride.ebi.ac.uk/pride/data/archive/2099/01/PXD999999/","asks":["https://ftp.pride.ebi.ac.uk/pride/data/archive/2099/01/PXD999999/"],"answer":"pride_folder.html","doc":"pride_folder.out.json"},
+{"link":"https://ftp.pride.ebi.ac.uk/pride/data/archive/2099/01/PXD999999/run%20A.raw","asks":[],"answer":"","doc":"pride_file.out.json"},
+{"link":"MSV000999999","error":"err.publink.browser"},{"link":"PXD999999","error":"err.publink.browserList"},{"link":"MTBLS999","error":"err.publink.archive"},{"link":"aspirin","error":"err.publink.unread"}]

@@ -314,3 +314,66 @@ fn a_download_is_kept_only_when_it_is_the_file_of_the_list() {
     assert_eq!(checked(&m("S1.raw/_HEADER.TXT"), b"abcd"), None);
     assert_eq!(checked(&m("S1.raw/_FUNC001.DAT"), b"abcd"), bad);
 }
+
+#[test]
+fn a_web_page_reads_what_the_archives_open_to_it() {
+    let web = |t: &str| Record::in_browser(read(t).unwrap());
+    let refused = |t: &str| web(t).unwrap_err().to_json();
+    assert!(refused("MSV000999999").contains("err.publink.browser\""));
+    assert!(refused("PXD999999").contains("err.publink.browserList"));
+    assert!(web("zenodo:123456").unwrap().ask().is_some());
+    // one file of PRIDE needs no list
+    let base = "https://ftp.pride.ebi.ac.uk/pride/data/archive/2099/01/PXD999999";
+    assert_eq!(web(&format!("{base}/A.raw")).unwrap().ask(), None);
+    // a folder is the page of links of its server; the app asks the list service, which knows the sizes
+    let mut r = web(&format!("{base}/")).unwrap();
+    assert_eq!(r.ask(), Some(format!("{base}/")));
+    assert!(Record::new(read(base).unwrap())
+        .ask()
+        .unwrap()
+        .contains("/projects/PXD999999/files"));
+    r.take(b"<a href=\"?C=N;O=D\">Name</a> <a href=\"/pride/\">Parent</a> <a href=\"run%20A.raw\">run A.raw</a> 2M <a href=\"a&amp;b.mzML\">a</a> <a href=\"sub/\">sub/</a>")
+        .unwrap();
+    assert_eq!(r.ask(), None);
+    let runs = r.runs();
+    let got: Vec<_> = runs
+        .iter()
+        .map(|x| (x.name.as_str(), x.files[0].url.as_str(), x.bytes()))
+        .collect();
+    let url = |n: &str| format!("{base}/{n}");
+    assert_eq!(
+        got,
+        [
+            ("a&b.mzML", url("a%26b.mzML").as_str(), None),
+            ("run A.raw", url("run%20A.raw").as_str(), None)
+        ]
+    );
+    assert!(r.check(&url("run%20A.raw")).is_some() && r.check("https://zenodo.org/x").is_none());
+}
+
+/// The invented answers of `tests/data/public_link` give the documents beside them; `tests/test_parity_public_link.py` asks the same of the `.wasm` of the site.
+/// `MZLAB_WRITE=1` writes them again.
+#[test]
+fn the_documents_are_the_ones_the_site_gives() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/data/public_link");
+    let file = |n: &str| std::fs::read(dir.join(n)).unwrap();
+    for c in json::parse(&file("cases.json")).unwrap().arr() {
+        let r = read(&text(c, "link")).and_then(Record::in_browser);
+        let error = text(c, "error");
+        if !error.is_empty() {
+            assert!(r.unwrap_err().to_json().contains(&format!("\"{error}\"")));
+            continue;
+        }
+        let mut r = r.unwrap();
+        for want in c.get("asks").map_or(&[][..], Value::arr) {
+            assert_eq!(r.ask().as_deref(), want.str());
+            r.take(&file(&text(c, "answer"))).unwrap();
+        }
+        assert_eq!(r.ask(), None);
+        let (doc, to) = (r.json(&r.runs(), false), text(c, "doc"));
+        if std::env::var_os("MZLAB_WRITE").is_some() {
+            std::fs::write(dir.join(&to), &doc).unwrap();
+        }
+        assert_eq!(doc.as_bytes(), file(&to), "{to}");
+    }
+}

@@ -84,6 +84,7 @@
     "more-press-xic",
     "more-xicbtn-zoom",
     "new-file",
+    "public-link",
     "normative",
     "og",
     "palette",

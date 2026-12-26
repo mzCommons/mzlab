@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **Open public files from a link**: "Open link" on the start page takes the address of a record, a DOI, a code (PXD, MSV, ST) or a USI, lists the files mzLab opens and loads the ones you tick. The site reads Zenodo, Metabolomics Workbench and the file addresses of PRIDE. The desktop app and `mzlab-cli file fetch` also read MassIVE and any PRIDE code. Each file is checked against the size and the checksum the archive gives.
 - SCIEX `.wiff` files acquired with a method of several periods now open on the site, in the app and in the CLI: each period has its own transitions or scans, with the names and times MSConvert gives. A TOF or IDA run with several periods is still refused, with the reason.
 - SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
 - **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.

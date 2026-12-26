@@ -2,12 +2,15 @@
 //! that each hop is checked too. Nothing of the user goes out: the address holds the public code of the record and nothing else (docs/agenti/public-link.md).
 
 use std::io::Read;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use mzlab_core::error::{Error, Result};
 use mzlab_core::pack_read::FileSink;
 use mzlab_core::publink::{allowed, read, Archive, Check, Record, Remote, Run};
+
+use crate::pack_read_cmd::DirFiles;
 
 /// A list of files is text: more than this is not one.
 const LIST_MAX: u64 = 64 << 20;
@@ -179,6 +182,52 @@ pub fn save(
         done?;
     }
     Ok(())
+}
+
+/// The same into the folder `root`, for the app: a file already there, whole as far as its size tells, is not asked again.
+/// Gives what to open: the folder of a `.d` or `.raw` run, the files of any other.
+pub fn save_in(
+    net: &dyn Net,
+    r: &Record,
+    runs: &[Run],
+    root: &Path,
+    stop: &AtomicBool,
+    on: &mut dyn FnMut(u64),
+) -> Result<Vec<PathBuf>> {
+    let there = |f: &Remote| {
+        std::fs::metadata(root.join(&f.path))
+            .is_ok_and(|m| m.len() > 0 && f.bytes.is_none_or(|n| n == m.len()))
+    };
+    let mut left = Vec::new();
+    let mut paths = Vec::new();
+    for x in runs {
+        for f in &x.files {
+            if there(f) {
+                on(f.bytes.unwrap_or(0));
+            } else {
+                left.push(f.clone());
+            }
+        }
+    }
+    let left = [Run {
+        name: String::new(),
+        known: true,
+        files: left,
+    }];
+    let mut sink = DirFiles {
+        root: root.to_path_buf(),
+        cur: None,
+    };
+    save(net, r, &left, &mut sink, stop, on)?;
+    for x in runs {
+        let folder = root.join(&x.name);
+        if folder.is_dir() {
+            paths.push(folder);
+        } else {
+            paths.extend(x.files.iter().map(|f| root.join(&f.path)));
+        }
+    }
+    Ok(paths)
 }
 
 /// MassIVE answers «too many requests» to files asked one right after the other.
