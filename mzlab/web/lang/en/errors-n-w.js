@@ -354,6 +354,7 @@ I18N.add("en", {
   "warn.raw.companions.noPeak": "{file}: no peak of M was found in the window, so the correlations and counts are over the whole window.",
   "warn.raw.companions.mOutside": "{file}: the mass of M is outside --mz-range, so nothing was compared with it.",
   "warn.raw.noQuantum": "{file}: the intensities are not multiples of one ion (an analog detector or processed data), so ion counts do not apply to it.",
+  "err.spec.injection": "No injection {n}: this run has {found}.",
   "err.spec.peak": "The value «{value}» of {name} cannot be used: see the range of --set in the help of spectrum get.",
   "warn.raw.oneSide": "{file}: the scan window has scans on one side only ({side}; none means neither), so its background is the mean of that side or zero.",
   "err.spec.fill": "The fill time cannot be used: give a number of milliseconds above zero.",

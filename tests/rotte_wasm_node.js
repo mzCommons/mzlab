@@ -11,7 +11,7 @@ let rotteMod; const rotte = () => rotteMod || (rotteMod = require(path.join(proc
 // to its function, so does this runner
 let rawMod; const raw = () => rawMod || (rawMod = require(path.join(process.argv[2], "mzlab_raw_wasm.js")));
 const RAW = { "/api/rawinfo": "raw_info", "/api/rawxic": "raw_xic", "/api/xicions": "xic_ions", "/api/mdf": "mdf_trace", "/api/rawscan": "raw_scan", "/api/rawms2": "raw_ms2", "/api/rawiso": "raw_isotopes",
-  "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions" };
+  "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions", "/api/injections": "injections" };
 // the routes that read a short text (search/1, mz-match/1, cmd-fuzzy/1, reflist/1) live in the lazy module `search` (crates/mzlab-search-wasm)
 let searchMod; const search = () => searchMod || (searchMod = require(path.join(process.argv[2], "mzlab_search_wasm.js")));
 let figMod; const cascadefig = () => figMod || (figMod = require(path.join(process.argv[2], "mzlab_figure_wasm.js")));   // the cascade figure (crates/mzlab-figure-wasm)

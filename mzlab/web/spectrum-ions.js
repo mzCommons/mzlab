@@ -13,15 +13,17 @@ function ranges(ids) {
 }
 
 /**
- * The ions of the spectrum a panel draws: `at[j]` is the row of the engine for the peak `j`; null when it is one scan, a difference, or the scans are not known.
+ * The ions of the spectrum a panel draws: `at[j]` is the row of the engine for the peak `j`; null when it is one scan, a difference from another file, or the scans are not known.
  * @param {any} p @param {number} thr @returns {Promise<{ d: any, thr: number, n: number, at: any[] } | null>}
  */
 export async function ionsOf(p, thr) {
   const item = p._a?.data?.[0], d = item?.d;
-  if (!d || p._a.data.length !== 1 || !(d.scans > 1) || d.diff || p.uv) return null;
+  // a stretch of the same run typed as background goes to the engine too: its ions are then without the stream
+  const back = p.bg === "w" && p.bw0 != null && p.bw1 != null ? [p.bw0, p.bw1, p.bw2, p.bw3].flatMap((v, i) => (v == null ? [] : [`&bg${i}=${v}`])).join("") : "";
+  if (!d || p._a.data.length !== 1 || !(d.scans > 1) || (d.diff && !back) || p.uv) return null;
   const W = /** @type {any} */ (window).WORKFLOW, w = await W.windowScans(p, item, W.extractSpecData(p).isLr);
   if (!w || !w.on.length) return null;
-  const r = await fetch(`api/specions?k=${item.f?.k ?? p.k}&level=${p.level || 1}&min_rel=${floor(thr)}&scans=${ranges(w.on.map((/** @type {number} */ j) => w.t.sid[j]))}`);
+  const r = await fetch(`api/specions?k=${item.f?.k ?? p.k}&level=${p.level || 1}&min_rel=${floor(thr)}${back}&scans=${ranges(w.on.map((/** @type {number} */ j) => w.t.sid[j]))}`);
   const a = r.ok ? await r.json() : null;
   if (!a || !Array.isArray(a.ions)) return null;
   // both lists are in order of m/z: each peak takes the nearest ion, no farther than the rounding of the two answers

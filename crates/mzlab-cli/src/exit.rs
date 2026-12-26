@@ -74,6 +74,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.channel.unknown",
     "err.raw.ms2.precursor",
     "err.scan.unknown",
+    "err.spec.injection",
     "err.parent.scan",
     "err.scan.level",
     "err.scan.precursors",

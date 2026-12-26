@@ -1,6 +1,6 @@
 // @ts-strict
 // The reads of a raw file through its .mzidx (`api/rawinfo`, `api/rawxic`, `api/xicions`, `api/mdf`, `api/specsum`, `api/rawscan`, `api/rawms2`, `api/rawiso`, `api/rawchecks`,
-// `api/rawcomp`, `api/specpeak`, `api/specions`) in the worker of the engine (rust-worker.js, op "route"): the .wasm `raw` (crates/mzlab-raw-wasm) of wasm-feat/manifest.json holds them
+// `api/rawcomp`, `api/specpeak`, `api/specions`, `api/injections`) in the worker of the engine (rust-worker.js, op "route"): the .wasm `raw` (crates/mzlab-raw-wasm) of wasm-feat/manifest.json holds them
 // all, is fetched on the first request and reads the index from OPFS itself. The answers are the bytes `mzlab-cli` prints. The engine's .wasm has no room for them (docs/agenti/raw-access.md).
 
 import { load } from "./rust-msngrafo.js";
@@ -10,7 +10,7 @@ import { ionFacts } from "./rust-filemethod.js";
 /** the function of the module `raw` that answers each route; any other path is `/api/rawinfo` */
 const ANSWERS = /** @type {Record<string, string>} */ ({
   "/api/rawxic": "raw_xic", "/api/xicions": "xic_ions", "/api/mdf": "mdf_trace", "/api/specsum": "spec_sum", "/api/rawscan": "raw_scan", "/api/rawms2": "raw_ms2",
-  "/api/rawiso": "raw_isotopes", "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions",
+  "/api/rawiso": "raw_isotopes", "/api/rawchecks": "raw_checks", "/api/rawcomp": "raw_companions", "/api/specpeak": "spec_peak", "/api/specions": "spec_ions", "/api/injections": "injections",
 });
 
 /**
