@@ -175,6 +175,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--minus", "blank file"),
     ("--minus-sample", "blank sample"),
     ("--minus-rt", "blank RT, min"),
+    ("--injection", "plug number"),
     ("--fill-ms", "fill time, ms"),
     ("--bin", "mass bins"),
     ("--sum", "sum scans"),

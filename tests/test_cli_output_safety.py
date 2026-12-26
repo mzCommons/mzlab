@@ -56,6 +56,7 @@ CASES = {
     "spectrum list": "msn.mzML",
     "spectrum header": "msn.mzML --scan 1",
     "spectrum ions": "msn.mzML",
+    "spectrum injections": "msn.mzML",
     "estimate": "msn.mzML",
     "features": "msn.mzML --notes notes.json",
     "sample table": "msn.mzML",

@@ -22,6 +22,8 @@ On an MS² spectrum the menu is shorter: "Formulas", "Losses" and the library se
 
 A file recorded by direct infusion (syringe, flow injection, nanospray) opens on the mean spectrum of the whole run. The XIC is off, because no compound is separated in time. mzLab recognises a run with MS1 scans only when the file name says so (for example "infusion" or "syringe") or when the method has no LC and the run is short. "Peak table" gives one row per ion, and the same table comes from the command line with [spectrum ions](../cli/ref-spectrum.md#spectrum-ions).
 
+In a flow injection run the sample is a short plug in a stream of solvent. Right click on the chromatogram and choose "Injection spectrum": mzLab finds the plug nearest to the click, averages its scans and subtracts a stretch of the stream before it. The times of that stretch are in the header of the spectrum, where you can change them. The peak table then lists the ions of the plug only. An ion that does not rise over the stream is left out. In the CLI, [spectrum injections](../cli/ref-spectrum.md#spectrum-injections) lists the plugs and `spectrum ions --injection 1` gives the ions of the first.
+
 ## Options
 
 - Overlay the files: the spectra of all visible files. By default the spectrum shows one file at a time, because many overlaid spectra are hard to read.

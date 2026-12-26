@@ -81,10 +81,16 @@ fn a_row_per_ion_in_json_and_csv() {
     let schema = parse(include_bytes!("../../../docs/schemi/spectrum-ions-1.json")).unwrap();
     let keys = |v: &Value| -> Vec<String> { v.entries().iter().map(|e| e.0.clone()).collect() };
     let props = schema.get("properties").unwrap();
-    assert_eq!(keys(&v), keys(props));
+    // `injection`, `background` and the `background` of an ion are there only when they are asked
+    let always = |v: &Value| -> Vec<String> {
+        let mut k = keys(v);
+        k.retain(|k| k != "injection" && k != "background");
+        k
+    };
+    assert_eq!(keys(&v), always(props));
     let row = props.get("ions").unwrap().get("items").unwrap();
     let ions = v.get("ions").unwrap().arr();
-    assert_eq!(keys(&ions[0]), keys(row.get("properties").unwrap()));
+    assert_eq!(keys(&ions[0]), always(row.get("properties").unwrap()));
     assert_eq!(ions.len(), 3);
     let csv = ok(&["spectrum", "ions", &f, "--format", "csv"]);
     let lines: Vec<&str> = csv.lines().collect();
@@ -111,5 +117,80 @@ fn a_bad_request_has_its_exit_code() {
     assert_eq!(code(&[&f, "--min-rel", "200"]), 2);
     assert_eq!(code(&["missing.mzML"]), 4);
     assert_eq!(code(&[&f, "--rt", "50,60"]), 5);
+    std::fs::remove_dir_all(d).unwrap();
+}
+
+/// 40 scans, 0.1 min apart, of a stream at 100.05 with a plug of 300.1 in the scans 15 to 20.
+fn plug(tag: &str) -> (std::path::PathBuf, String) {
+    let d = dir(tag);
+    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    w.open_spectra(40).unwrap();
+    for i in 0..40 {
+        let up = (15..=20).contains(&i);
+        let s = Spectrum {
+            index: i,
+            id: format!("scan={}", i + 1),
+            level: 1,
+            rt: 0.1 * (i + 1) as f64,
+            polarity: 1,
+            filter: "FTMS + c ESI Full ms [100.00-900.00]".into(),
+            mz: if up {
+                vec![100.05, 300.1]
+            } else {
+                vec![100.05]
+            },
+            intensity: if up { vec![50.0, 1000.0] } else { vec![50.0] },
+            ..Default::default()
+        };
+        w.spectrum(&s).unwrap();
+    }
+    w.close_spectra().unwrap();
+    let f = d.join("fia.mzML");
+    std::fs::write(&f, w.finish().unwrap()).unwrap();
+    (d, f.to_string_lossy().into_owned())
+}
+
+#[test]
+fn an_injection_and_a_typed_background_leave_the_ions_of_the_plug() {
+    let (d, f) = plug("ions_plug");
+    let v = parse(ok(&["spectrum", "injections", &f]).as_bytes()).unwrap();
+    let schema = parse(include_bytes!(
+        "../../../docs/schemi/spectrum-injections-1.json"
+    ))
+    .unwrap();
+    let props = schema.get("properties").unwrap();
+    let keys = |v: &Value| -> Vec<String> { v.entries().iter().map(|e| e.0.clone()).collect() };
+    assert_eq!(keys(&v), keys(props));
+    let found = v.get("injections").unwrap().arr();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].get("scans").unwrap().f64(), Some(6.0));
+    assert_eq!(found[0].get("height").unwrap().f64(), Some(1000.0));
+    let mz = |flags: &[&str]| -> Vec<f64> {
+        let v = parse(ok(&[&["spectrum", "ions", &f], flags].concat()).as_bytes()).unwrap();
+        let ions = v.get("ions").unwrap().arr().to_vec();
+        ions.iter()
+            .map(|i| i.get("mz").unwrap().f64().unwrap())
+            .collect()
+    };
+    assert_eq!(mz(&[]).len(), 2);
+    assert_eq!(mz(&["--injection", "1"]), [300.1]);
+    assert_eq!(mz(&["--rt", "1.55,2.15", "--minus-rt", "0,1"]), [300.1]);
+    let csv = ok(&[
+        "spectrum",
+        "ions",
+        &f,
+        "--injection",
+        "1",
+        "--format",
+        "csv",
+    ]);
+    assert_eq!(
+        csv,
+        "mz,intensity,rel_pct,scans,share_pct,rsd_pct,background,charge,mono_mz,isotope\n300.1,1000,100,6,100,0,0,,,\n"
+    );
+    let code = |a: &[&str]| run(&[&["spectrum", "ions", &f], a].concat()).code;
+    assert_eq!(code(&["--injection", "2"]), 5);
+    assert_eq!(code(&["--injection", "1", "--rt", "1,2"]), 2);
+    assert_eq!(code(&["--minus-rt", "1"]), 2);
     std::fs::remove_dir_all(d).unwrap();
 }
