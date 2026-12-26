@@ -63,7 +63,7 @@ See also: [`table compare`](#table-compare), `spectrum get`.
 
 ## `table row`
 
-Row, ions by mass, XICs, MS1, MS2.
+Row, ions, XICs, MS1, MS2.
 
 ```
 mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
@@ -365,7 +365,7 @@ See also: [`table slots`](#table-slots), `dad spectrum`, `dad delay`, [`table ca
 
 ## `table pair`
 
-Polarity pairs by mass, RT.
+Polarity pairs.
 
 ```
 mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]

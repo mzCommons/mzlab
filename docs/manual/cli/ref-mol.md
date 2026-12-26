@@ -408,7 +408,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol product`
 
-Structures of a product from MS2.
+Structures from MS2.
 
 ```
 mzlab-cli mol product REQUEST.json|-
