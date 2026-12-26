@@ -153,6 +153,7 @@
         "accession": {"type": "string"},
         "inchikey": {"type": "string"},
         "score": {"type": "number", "minimum": 0},
+        "ccs_delta_pct": {"type": "number", "description": "100 times (row CCS minus library CCS) divided by library CCS, when both are known."},
         "score_kind": {"enum": ["entropy", "modified_cosine", "stein_cosine"]},
         "reverse": {"type": "number", "minimum": 0},
         "explained": {"type": "number", "minimum": 0},

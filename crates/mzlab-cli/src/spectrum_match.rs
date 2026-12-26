@@ -37,6 +37,7 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
   --mode M      exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula`
   --contaminants FILE  the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered.
                 `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level
+  --set ccs=N   row CCS in square angstroms. Report ccs_delta_pct for library names with [CCS=N], without changing scores.
   --set polymers=true  flag a polymer series in the query: peaks spaced by PEG (44.0262), PPG, PTMEG or PDMS; adds `polymer` {name,unit,delta,steps,mz}; `polymer_steps=N` (default 2) is the shortest chain
   --set compare=KEY1+KEY2[+KEY3]  the `inchikey14` of 2 or 3 compounds of the answer: adds `compare` with, per compound, the query peaks only it matches (`only`) and its strong library peaks the query lacks (`absent_mz`, `absent_it`); information only; a key not in the answer is refused
   --set flags=true  warning flags under the best compound (`flags`: `checked` and `items`, information only): `lead` (ahead of the next structure by under 0.05),
@@ -49,7 +50,7 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 22] = [
+const NAMES: [&str; 23] = [
     "ms1_mz",
     "mode",
     "adduct",
@@ -62,6 +63,7 @@ const NAMES: [&str; 22] = [
     "min_shared",
     "mask",
     "chrom",
+    "ccs",
     "ei",
     "ri",
     "ri_sigma",

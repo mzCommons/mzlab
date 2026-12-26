@@ -50,9 +50,9 @@ try:
             return pg
         def open_row(pg):
             pg.click("#spc-host #ft-t tbody tr"); pg.wait_for_selector("#spc-host .ft-cmp", state="attached", timeout=20000)
-        def add_lib(pg):
+        def add_lib(pg, library=MSP):
             pg.evaluate("LIB.open()"); pg.wait_for_function("document.querySelector('#libdlg') && document.querySelector('#libdlg').open")
-            pg.set_input_files("#lib-file", {"name": "prova.msp", "mimeType": "text/plain", "buffer": MSP.encode()})
+            pg.set_input_files("#lib-file", {"name": "prova.msp", "mimeType": "text/plain", "buffer": library.encode()})
             pg.wait_for_function("document.querySelector('#lib-list') && /prova/.test(document.querySelector('#lib-list').innerText)", timeout=30000)
             pg.click("#lib-x")
         pg = fresh(); open_row(pg)
@@ -105,6 +105,19 @@ try:
             r = pn.evaluate("() => [...document.querySelectorAll('.ft-cmp, .ft-cmp *')].map(e => Math.round(e.getBoundingClientRect().right)).reduce((a, b) => Math.max(a, b), 0)")
             assert r <= 390, r
         step("390 px: the comparison stays inside the screen", narrow)
+        def mobility():
+            stub = STUB.replace('["id"]', '["id","mz","rt","lo","hi","charge","area","state","mobility_k0","width","ccs"]').replace('"DETECTED"]', '"DETECTED",1,0.1,102]')
+            pn = fresh(width=1280, stub=stub)
+            add_lib(pn, MSP.replace("Name: Match", "Name: Match [CCS=100]"))
+            open_row(pn)
+            pn.click(".ft-cmp-go")
+            pn.wait_for_selector(".ft-cmp canvas:visible", timeout=30000)
+            buttons = pn.locator(".ft-cmp-b").all_inner_texts()
+            assert "ΔCCS +2.00%" in buttons[0] and all("ΔCCS" not in s for s in buttons[1:]), buttons
+            assert "ΔCCS +2.00%" in pn.locator(".ft-cmp-m").inner_text()
+            pn.locator(".ft-cmp-b").nth(1).press("Enter")
+            assert "ΔCCS" not in pn.locator(".ft-cmp-m").inner_text()
+        step("only hits with a reference CCS show the row difference", mobility)
         def nomatch():
             pn = fresh(); add_lib(pn); open_row(pn)
             pn.evaluate("() => { /* force a precursor far from every entry */ }")

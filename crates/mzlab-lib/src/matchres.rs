@@ -69,6 +69,9 @@ pub struct SpectrumMatch {
     pub accession: String,
     /// The full InChIKey of this library spectrum (the compound's own is its first block): the tab links PubChem and CompTox with it.
     pub inchikey: String,
+    /// Reference from this spectrum's own name, before compounds are grouped.
+    pub(crate) reference_ccs: Option<f64>,
+    pub ccs_delta_pct: Option<f64>,
     pub score: f64,
     pub score_kind: &'static str,
     pub reverse: f64,
@@ -224,12 +227,37 @@ impl MatchResult {
     }
 }
 
+/// The [CCS=...] annotation retained in library names (also recognised by Attributio).
+pub fn reference_ccs(name: &str) -> Option<f64> {
+    let (_, tail) = name.split_once("[CCS=")?;
+    let (value, rest) = tail.split_once(']')?;
+    if rest.contains("[CCS=") {
+        return None;
+    }
+    let value = value.trim();
+    let n = value
+        .strip_suffix("Å²")
+        .unwrap_or(value)
+        .trim()
+        .parse::<f64>()
+        .ok()?;
+    (n.is_finite() && n > 0.0).then_some(n)
+}
+
+/// Signed error relative to the library value. Only evidence, never a ranking term.
+pub fn ccs_delta_pct(observed: f64, reference: f64) -> Option<f64> {
+    let delta = (observed - reference) / reference * 100.0;
+    (observed > 0.0 && reference > 0.0 && delta.is_finite()).then_some(delta)
+}
+
 fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
     SpectrumMatch {
         lib,
         index,
         accession: meta.accession.clone(),
         inchikey: meta.inchikey.clone(),
+        reference_ccs: reference_ccs(&meta.name),
+        ccs_delta_pct: None,
         score: 0.0,
         score_kind: "",
         reverse: 0.0,
