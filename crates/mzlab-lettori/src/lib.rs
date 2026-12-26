@@ -328,7 +328,7 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
     #[cfg(any(feature = "rare", feature = "tutte"))]
     let rare = &rare::ENTRIES[..];
     #[cfg(not(any(feature = "rare", feature = "tutte")))]
-    let rare: &[&'static ReaderEntry] = &[];
+    let rare: &[ReaderEntry] = &[];
     let makers = entries.iter().flatten().copied().chain(rare);
     let first = open_and_small().into_iter();
     first.chain(makers).chain(of_traces()).collect()
