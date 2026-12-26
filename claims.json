@@ -136,5 +136,21 @@
       "tools/wasm_lanes.py"
     ],
     "seen": 1798292283
+  },
+  "LR-DIG-LATE-ONSET": {
+    "branch": "claude/lr-late-onset",
+    "created": 1798293071,
+    "expires": 1798300271,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
+      "crates/mzlab-feat/src/legacy/lr/labels.rs",
+      "crates/mzlab-feat/src/legacy/lr/mod.rs",
+      "crates/mzlab-feat/src/legacy/lr/rows.rs",
+      "crates/mzlab-finder-lr-wasm/tests/lr_late.rs",
+      "docs/agenti/mzfinder-lr.md"
+    ],
+    "seen": 1798293071
   }
 }
