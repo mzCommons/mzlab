@@ -1,17 +1,1 @@
-{
-  "MAP-REFIT-HEADER": {
-    "branch": "claude/map-refit-header",
-    "checkout": "488e5fbc4b81432a9e9d9cfe071025cd",
-    "created": 1798257737,
-    "expires": 1798286537,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/frame.js",
-      "mzlab/web/grafici.js",
-      "mzlab/web/panel-header.js",
-      "tests_e2e/e2e_map_pair_changes.py"
-    ],
-    "seen": 1798257737
-  }
-}
+{}
