@@ -106,7 +106,7 @@ fn pseudorandom(n: usize, mut x: u64) -> Vec<u8> {
 
 #[test]
 fn every_version_number_is_read_or_refused_with_a_key() {
-    const VERIFIED: [u32; 7] = [50, 57, 60, 62, 63, 64, 66];
+    const VERIFIED: [u32; 9] = [17, 47, 50, 57, 60, 62, 63, 64, 66];
     for v in (0..=80).chain([255, 65_536, u32::MAX]) {
         for (k, tail) in [
             vec![],
