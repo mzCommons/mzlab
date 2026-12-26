@@ -23,8 +23,8 @@ function setup(/** @type {HTMLCanvasElement} */ c){const z=typeof fz==="function
 // the canvas has the size of its last drawing (p._sz, written by draw in grafici.js; a draw that did not paint, e.g. on a hidden canvas, clears it)
 function sizeKey(/** @type {Bag} */ p){return p.cv.clientWidth+"x"+p.cv.clientHeight+"@"+dprNow()+"/"+(typeof fz==="function"?fz():1)}
 function drawSized(/** @type {Bag} */ p){return p._sz===sizeKey(p)?undefined:draw(p)}
-// after a drawing: its legend can change the height of the canvas within one frame, which no observer reports (a stretched picture, wrong values under the pointer). Drawn once more, never twice in a row
-function fitDrawn(/** @type {Bag} */ p){p._refit=!p._refit&&!!p._sz&&p._sz!==sizeKey(p);if(p._refit)FRAME.next(()=>drawSized(p))}
+// after a drawing: its legend, or the header folded on the next frame, changes the height of the canvas and no observer reports it (a stretched picture, wrong values under the pointer). Drawn again, three times at most
+function fitDrawn(/** @type {Bag} */ p){if(p._fitQ)return;p._fitQ=1;FRAME.next(()=>{p._fitQ=0;p._refit=p._sz&&p._sz!==sizeKey(p)?(p._refit||0)+1:0;if(p._refit&&p._refit<4)drawSized(p)})}
 function nice(/** @type {number} */ a,/** @type {number} */ b,/** @type {number} */ n){const s=(b-a)/n,p=Math.pow(10,Math.floor(Math.log10(s))),m=s/p,st=(m<1.5?1:m<3?2:m<7?5:10)*p,o=[];for(let t=Math.ceil(a/st)*st;t<=b+1e-9;t+=st)o.push(+t.toFixed(10));return o}
 function smooth(/** @type {number[]} */ y,/** @type {number} */ k){if(!k)return y;const n=y.length,o=new Array(n);for(let i=0;i<n;i++){const v=y[i],a=i?y[i-1]??v:v,c=i<n-1?y[i+1]??v:v;o[i]=(a+2*v+c)/4}return o}
 const M={l:66,r:14,t:14,b:40};   // plot margins (px): room for tick labels and axis titles

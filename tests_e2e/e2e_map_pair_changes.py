@@ -26,8 +26,10 @@ try:
             pg.evaluate(f"MAPPA.setCorr({M},'f'+{K}('B_FullMass-t45'))"); wait_for_js(pg, f"!!{M}._a.ref"); frames(pg, 6); ready(pg)
             got = pg.evaluate("E.panels.filter(q=>q.type==='map').map(q=>[q._a.H,q.cv.clientHeight])")
             assert all(a == b for a, b in got), f"drawn and shown heights: {got}"
+            for v in ("auto", "tract", "auto"):      # the header is folded on the frame after the drawing
+                pg.evaluate(f"setCorr({M},'{v}')"); frames(pg, 8); ready(pg); got = pg.evaluate(f"[{M}._a.H,{M}.cv.clientHeight]"); assert got[0] == got[1], f"{v}: drawn and shown heights {got}"
             pg.evaluate(f"E.panels.filter(q=>q.type==='map').pop().el.querySelector('.x').click();MAPPA.setCorr({M},'')"); wait_for_js(pg, f"!{M}._a.ref"); ready(pg)
-        step("a second map and a subtraction are drawn at the height they are shown", sizes)
+        step("a second map and a subtraction are drawn at the height they are shown, and so is a background", sizes)
         def quick():
             show("B_FullMass-t0"); pg.evaluate("HISTORY.clear()"); mark("a"); mark("b"); show("B_FullMass-t10"); mark("c"); mark("d")
             full = {"B_FullMass-t0": ["a", "b"], "B_FullMass-t10": ["c", "d"]}; assert marks(pg) == full, marks(pg)
