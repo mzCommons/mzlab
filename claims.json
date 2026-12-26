@@ -1,18 +1,4 @@
 {
-  "BACK-PAGE-WIDE": {
-    "branch": "claude/back-page-wide",
-    "checkout": "488e5fbc4b81432a9e9d9cfe071025cd",
-    "created": 1798265369,
-    "expires": 1798294169,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/hidden-panels.js",
-      "tests_e2e/e2e_panel_rows.py"
-    ],
-    "seen": 1798265369
-  },
   "FLOW-INPUT-STATE": {
     "branch": "claude/run-reds-dec26",
     "checkout": "e653259a45d74f629ec7e80d8055937a",
