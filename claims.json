@@ -87,6 +87,38 @@
     ],
     "seen": 1798282469
   },
+  "RELEASE-1.3.0": {
+    "branch": "release/1.3",
+    "created": 1798282807,
+    "expires": 1798286407,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "docs/agenti/readers-open.md",
+      "docs/agenti/service-worker.md",
+      "docs/release/NOTES-v1.3.0.md",
+      "mzlab/web/lettori-modulo.js",
+      "mzlab/web/liste.js",
+      "mzlab/web/qqq-db.js",
+      "mzlab/web/sw.js",
+      "mzlab/web/tavola-periodica.js",
+      "tests/sw_cache_node.mjs",
+      "tests/test_db_blocked.py",
+      "tests_e2e/e2e_avvio.py",
+      "tests_e2e/e2e_flow_insilico.py",
+      "tests_e2e/e2e_flow_row_evidence.py",
+      "tests_e2e/e2e_flow_web.py",
+      "tests_e2e/e2e_mappa_tabella.py",
+      "tests_e2e/e2e_motore_recupero.py",
+      "tests_e2e/e2e_mzml_label.py",
+      "tests_e2e/e2e_tavola_formula.py",
+      "tests_e2e/lib.py",
+      "tests_e2e/lib_campi.py",
+      "tests_e2e/lib_resize.py"
+    ],
+    "seen": 1798282807
+  },
   "THERMO-DET": {
     "branch": "claude/project-thread-bzs2m5",
     "checkout": "d1d11403fa6140d293256d7bcf709a83",
