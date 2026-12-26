@@ -176,6 +176,9 @@ impl LecoReader {
         }
         if let Data::Profiles(b) = &self.data {
             out.push(("points of a spectrum", b.mz.len().to_string(), ""));
+            if b.whole < self.data.spectra() {
+                out.push(("spectra with every mass", b.whole.to_string(), ""));
+            }
         }
         let more = [
             ("modulation time", a.modulation, "s"),
@@ -246,13 +249,15 @@ impl Reader for LecoReader {
     }
 
     /// A cut `.peg` lacks the highest masses of every spectrum: they are all there, and the file ends before its end. A cut profile file lacks the last
-    /// spectra, and some have only part of their masses: these count as not read.
+    /// spectra, and the ones before them have only part of their masses: `spectra with every mass` counts the others.
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         Ok(match &self.data {
             Data::Masses(p) => Losses::complete(p.spectra()).with_cut_end(p.cut),
             Data::Profiles(b) => {
-                Losses::of(b.about.declared, b.whole, TRUNCATED).with_cut_end(b.cut)
+                let listed = self.data.spectra();
+                Losses::of(b.about.declared, listed, TRUNCATED)
+                    .with_cut_end(b.cut || b.whole < listed)
             }
         })
     }

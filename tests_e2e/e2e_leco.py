@@ -51,7 +51,8 @@ try:
         def cut():
             pg.set_input_files("#pick", str(d / "cut.peg"))
             pg.wait_for_function("UPBUSY === 0 && ST.files.length === 3", timeout=60000)
-            pg.wait_for_function("/file ends before/.test(document.body.innerText) || ST.files.some(f => /truncated/.test(JSON.stringify(f)))", timeout=20000)
+            chip = pg.locator("abbr[data-partial]"); chip.first.wait_for(timeout=20000)
+            assert chip.count() == 1 and "the file ends early" in chip.get_attribute("title"), chip.all_inner_texts()
         step("a cut run opens with the masses it has, and it is said", cut)
         def told():
             pg.set_input_files("#pick", str(d / "head.peg"))

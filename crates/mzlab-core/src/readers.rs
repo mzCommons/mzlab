@@ -241,7 +241,7 @@ pub use outcome::{
 };
 pub use outcome::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, NO_ROOM, SHIMADZU_PROFILE};
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
-pub use shown::{TEXT_COPY, TRACES_ONLY};
+pub use shown::{CUT_END, TEXT_COPY, TRACES_ONLY};
 pub use sim::filter_with_ions;
 pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
 

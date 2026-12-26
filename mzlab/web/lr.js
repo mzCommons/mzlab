@@ -78,17 +78,19 @@ function convertedCause(/** @type {string} */ name) {
   try {
     const l = JSON.parse(window.LETTORI_MOD?.report?.get(name) || "{}").losses;
     // only chromatograms were damaged (`Losses::shown_cause`): the row counts them, not scans
-    return l?.traces && l.read === l.declared && l.cause === "warn.file.damaged" ? "warn.file.damagedTrace" : l?.cause || "";
+    if (l?.traces && l.read === l.declared && l.cause === "warn.file.damaged") return "warn.file.damagedTrace";
+    return l?.cause === "warn.file.truncated" && l.read === l.declared ? "warn.file.cutEnd" : l?.cause || "";
   } catch (_) { return ""; }
 }
-/** The causes the file list says although every scan was read: an archive with a member missing or damaged, a file copied in text mode. */
-const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing", "warn.file.textCopy"]);
+/** The causes the file list says although every scan was read: an archive with a member missing or damaged, a file copied in text mode, one that ends early. */
+const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing", "warn.file.textCopy", "warn.file.cutEnd"]);
 /** cause of a loss (`Losses::cause`) -> text of the row of the file; one cause a line, by format @type {Record<string, string>} */
 const NOTE_KEYS = {
   "warn.raw.eventsRefused": "conv.row.noEvent",
   "warn.raw.damaged": "conv.row.damaged",
   "warn.file.damaged": "conv.row.damaged",
   "warn.file.damagedTrace": "conv.row.damagedTrace",
+  "warn.file.cutEnd": "conv.row.cutEnd",
   "warn.file.arrayWidth": "conv.row.arrayWidth",
   "warn.wiff.noMasses": "conv.row.noMasses",
   "warn.wiff.directory": "conv.row.wiffParts",

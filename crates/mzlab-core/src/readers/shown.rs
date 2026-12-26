@@ -1,9 +1,13 @@
 //! What the page shows of the account of a read (`Losses`): one number and one cause, and the damaged chromatograms, which take no spectrum away.
 
-use super::{Losses, DETECTOR_LOST, SPECTRUM_DAMAGED, WIFF_NO_MASSES};
+use super::{Losses, DETECTOR_LOST, SPECTRUM_DAMAGED, TRUNCATED, WIFF_NO_MASSES};
 
 /// What `Losses::shown_cause` says when only chromatograms were damaged: a text of the page, never a `cause` (that is `SPECTRUM_DAMAGED`).
 pub const TRACES_ONLY: &str = "warn.file.damagedTrace";
+
+/// What `Losses::shown_cause` says of a file that ends early with every spectrum listed (`Losses::with_cut_end`): no spectrum is missing, so the count is 0
+/// and `TRUNCATED` alone would say nothing. A text of the page, never a `cause`.
+pub const CUT_END: &str = "warn.file.cutEnd";
 
 /// Cause of a binary file that was copied in text mode and is read whole, as its original (`Losses::with_text_copy`): a notice, nothing is missing.
 pub const TEXT_COPY: &str = "warn.file.textCopy";
@@ -37,10 +41,12 @@ impl Losses {
     fn only_traces(&self) -> bool {
         self.cause == SPECTRUM_DAMAGED && self.lost() == 0 && self.traces > 0
     }
-    /// The cause as the page shows it beside `shown`: `cause`, or `TRACES_ONLY` when the count is of chromatograms.
+    /// The cause as the page shows it beside `shown`: `cause`, `TRACES_ONLY` when the count is of chromatograms, or `CUT_END`.
     pub fn shown_cause(&self) -> &'static str {
         if self.only_traces() {
             TRACES_ONLY
+        } else if self.cause == TRUNCATED && self.lost() == 0 {
+            CUT_END
         } else {
             self.cause
         }

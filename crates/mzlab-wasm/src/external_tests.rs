@@ -321,6 +321,10 @@ fn the_losses_keep_the_cause_the_module_gives() {
     let traces = l(Says(3, TRACES_ONLY));
     assert_eq!(traces, Losses::complete(2).with_traces(3));
     assert_eq!((traces.cause, traces.shown()), (SPECTRUM_DAMAGED, 3));
+    // the file ends early with every scan listed: the page says it, though no scan is missing
+    let early = l(Says(0, CUT_END));
+    assert_eq!(early, Losses::complete(2).with_cut_end(true));
+    assert_eq!((early.shown(), early.shown_cause()), (0, CUT_END));
     assert_eq!(l(Says(0, "")), Losses::complete(2));
 }
 

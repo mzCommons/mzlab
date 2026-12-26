@@ -15,7 +15,7 @@ use mzlab_core::readers::{
     BRUKER_RECALIBRATION, CHECKSUM, EVENTS_REFUSED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED,
     SPECTRUM_DAMAGED, TRUNCATED,
 };
-use mzlab_core::readers::{DETECTOR_LOST, TEXT_COPY, TRACES_ONLY, WIFF_NO_MASSES};
+use mzlab_core::readers::{CUT_END, DETECTOR_LOST, TEXT_COPY, TRACES_ONLY, WIFF_NO_MASSES};
 use mzlab_core::transport::{decode_dad, decode_extra, decode_index, decode_scansione, PROTOCOLLO};
 
 /// The session interface of a module, as the engine uses it: JSON texts, and the index and the scans as bytes. An error is the `Error` of the module (same key).
@@ -443,6 +443,7 @@ impl<M: Module> Reader for ExternalReader<M> {
             BRUKER_RECALIBRATION => Losses::complete(n).with_lost_recalibration(true),
             SPECTRUM_DAMAGED => Losses::of(n, n.saturating_sub(lacking), SPECTRUM_DAMAGED),
             TRACES_ONLY => Losses::complete(n).with_traces(lacking),
+            CUT_END => Losses::complete(n).with_cut_end(true),
             WIFF_NO_MASSES => Losses::complete(n).with_unnamed(lacking),
             // the module counts the members (`read_report`); the cause is what crosses, so the read stays partial here too
             CHECKSUM => Losses::of(n + lacking, n, CHECKSUM).with_members(1, CHECKSUM),

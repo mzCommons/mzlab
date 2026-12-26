@@ -7,7 +7,7 @@ mod reader_text;
 mod common_leco;
 
 use common_leco::*;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader, TRUNCATED};
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, CUT_END, TRUNCATED};
 use reader_text::mzml;
 
 fn open(name: &str, b: Vec<u8>) -> Result<Box<dyn Reader>, String> {
@@ -157,15 +157,23 @@ fn a_cut_smp_keeps_the_spectra_it_has_and_counts_the_others() {
     assert_eq!(l.index(0).unwrap().len(), 230);
     same_points(&mut *l, &points[20], 20, 0..266);
     let lost = l.losses(0).unwrap();
-    assert_eq!((lost.declared, lost.read, lost.cause), (230, 0, TRUNCATED));
+    assert_eq!(
+        (lost.declared, lost.read, lost.cause),
+        (230, 230, TRUNCATED)
+    );
+    assert!(lost.partial());
+    assert_eq!(header(&mut *l, "spectra with every mass").unwrap(), "0");
     // cut in the last tile: the first row is whole
     let mut l = open("run.smp", b[..end - 1].to_vec()).unwrap();
-    assert_eq!(l.losses(0).unwrap().read, 100);
+    assert_eq!(header(&mut *l, "spectra with every mass").unwrap(), "100");
+    assert_eq!(l.losses(0).unwrap().shown_cause(), CUT_END);
     same_points(&mut *l, &points[99], 99, 0..420);
     same_points(&mut *l, &points[100], 100, 0..266);
     // cut in the second tile: the second row has nothing
     let mut l = open("run.smp", b[..data + (end - data) / 6 + 40].to_vec()).unwrap();
     assert_eq!((l.index(0).unwrap().len(), l.missing(0)), (100, 130));
+    let lost = l.losses(0).unwrap();
+    assert_eq!((lost.declared, lost.read, lost.shown()), (230, 100, 130));
     // cut after the tiles
     let l = open("run.smp", b[..end].to_vec())
         .unwrap()
