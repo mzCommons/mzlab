@@ -108,7 +108,7 @@ try:
         def mobility():
             stub = STUB.replace('["id"]', '["id","mz","rt","lo","hi","charge","area","state","mobility_k0","width","ccs"]').replace('"DETECTED"]', '"DETECTED",1,0.1,102]')
             pn = fresh(width=1280, stub=stub)
-            add_lib(pn, MSP.replace("Name: Match", "Name: Match [CCS=100]"))
+            add_lib(pn, MSP.replace("Name: Match", "Name: Match\nCCS: 100"))
             open_row(pn)
             pn.click(".ft-cmp-go")
             pn.wait_for_selector(".ft-cmp canvas:visible", timeout=30000)

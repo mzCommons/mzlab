@@ -234,6 +234,10 @@ pub fn reference_ccs(name: &str) -> Option<f64> {
     if rest.contains("[CCS=") {
         return None;
     }
+    ccs_value(value)
+}
+
+pub(crate) fn ccs_value(value: &str) -> Option<f64> {
     let value = value.trim();
     let n = value
         .strip_suffix("Å²")

@@ -397,7 +397,14 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     add: async (m, reqId) => { try { return { info: await importing(() => addLibrary(m.file, reqId, { version: String(m.version || ""), chrom: String(m.chrom || "") })) }; } catch (e) { throw isFull(e) ? await fullError(m.file.size) : e; } },
     index: indexCmd,
     remove: m => LIBPKG.hold(true, async () => { if (CARTELLA.isFolderId(m.id)) await foldRemove(m.id); else await removeLibrary(m.id); return {}; }),
-    search: m => LIBPKG.hold(false, () => runSearch(m)),
+    search: m => LIBPKG.hold(false, async () => {
+      const result = await runSearch(m);
+      if (m.ccs > 0) for (const hit of result.results) {
+        const delta = W.library_ccs_delta(hit.name, m.ccs);
+        if (delta != null) hit.ccs_delta_pct = delta;
+      }
+      return result;
+    }),
     match: async m => (await import("./libreria-match.js")).runMatch(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }),
     compare: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_compare(m.params, m.sides) }; },   // spectrum-compare/1, no JavaScript twin
     residual: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_residual(m.params, m.sides) }; },   // residual/1, no JavaScript twin

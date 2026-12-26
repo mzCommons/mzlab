@@ -368,3 +368,10 @@ impl Lib {
 pub fn crash() {
     panic!("crash hook");
 }
+
+/// Report the same signed CCS difference as the CLI after the search has ranked its hits.
+#[wasm_bindgen]
+pub fn library_ccs_delta(name: &str, observed: f64) -> Option<f64> {
+    use mzlab_lib::matchres::{ccs_delta_pct, reference_ccs};
+    ccs_delta_pct(observed, reference_ccs(name)?)
+}

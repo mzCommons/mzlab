@@ -51,3 +51,23 @@ fn ccs_is_per_spectrum_and_does_not_change_scores_or_order() {
         assert_eq!(mzlab_lib::matchres::reference_ccs(name), None);
     }
 }
+
+#[test]
+fn msp_ccs_is_retained_only_for_a_valid_cross_section() {
+    use mzlab_lib::parse::{parse_all, Format};
+    for (field, expected) in [
+        ("CCS: 100", Some(100.0)),
+        ("Collision Cross Section: 120 Å²", Some(120.0)),
+        ("CCS: -1", None),
+        ("CCS: 20 ms", None),
+        ("CCS: 10] extra", None),
+    ] {
+        let input =
+            format!("Name: Synthetic\n{field}\nPrecursorMZ: 200\nNum Peaks: 2\n80 10\n90 20\n");
+        let (records, _) = parse_all(Format::Msp, input.as_bytes());
+        assert_eq!(
+            mzlab_lib::matchres::reference_ccs(&records[0].meta.name),
+            expected
+        );
+    }
+}
