@@ -26,6 +26,36 @@
     ],
     "seen": 1798298339
   },
+  "MS2-ASSIST": {
+    "branch": "claude/project-thread-ruj8pc",
+    "created": 1798298651,
+    "expires": 1798313051,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mcp/config.rs",
+      "crates/mzlab-cli/src/cmd/mcp/mod.rs",
+      "crates/mzlab-cli/src/cmd/mcp/rpc.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tests.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tests_peaks.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tools.rs",
+      "crates/mzlab-cli/src/llm_tools_tests.rs",
+      "crates/mzlab-llm/src/tools_assist.rs",
+      "docs/agenti/llm-subagents.md",
+      "docs/agenti/llm.md",
+      "docs/agenti/mcp.md",
+      "docs/schemi/tools-1.json",
+      "docs/use-with-claude.md",
+      "flow/lazy/flow-llm-errors.js",
+      "flow/lazy/flow-llm-results.js",
+      "flow/lazy/flow-llm.js",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/llm/llm-consenso.js",
+      "tests/llm_tool_handlers_node.js",
+      "tests/test_llm_tool_handlers.py"
+    ],
+    "seen": 1798298651
+  },
   "RELEASE-1.3.0": {
     "branch": "claude/release-1.3.0-main",
     "checkout": "e653259a45d74f629ec7e80d8055937a",
