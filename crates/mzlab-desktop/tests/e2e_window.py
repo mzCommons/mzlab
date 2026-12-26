@@ -216,7 +216,7 @@ def check_pointed(d, timeout: float) -> list[str]:
 
 def run(app: str, driver: str, timeout: float) -> list[str]:
     """The failures, empty when the window passed."""
-    with tempfile.TemporaryDirectory(prefix="mzlab-window-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="mzlab-window-", ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         lr = tmp / "FullScan-smoke.mzML"
         write_lr(lr)
