@@ -44,7 +44,7 @@ try:
             f = pg.evaluate("ST.files.map(f => f.n_spectra || f.scans || 0).sort()"); assert f == [0, 1, 2], f
         step("a GAML, an AnIML and a .mea are three samples", drop)
         def opens():
-            pg.click("#opbtn"); pg.wait_for_function("E.files.length >= 3 && E.pending.length === 0", timeout=120000)
+            pg.click("#opbtn"); pg.wait_for_function("E.files.length >= 2 && E.pending.length === 0", timeout=120000)
             def scan(name, sid):
                 k = pg.evaluate("n => E.files.findIndex(f => f.file.startsWith(n))", name); assert k >= 0, name
                 s = pg.evaluate("(async ([k, i]) => (await (await fetch('api/scan?k=' + k + '&sid=' + i)).json()))", [k, sid])

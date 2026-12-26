@@ -38,11 +38,8 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let mut file = fs.members.remove(i);
     let name = base(&file.name).to_string();
     let read = Subs::read(&mut *file.data, file.dim, &head, limits)
-        .and_then(|subs| Parts::of(&head, subs, &mut *file.data, limits));
-    let p = read.map_err(|e| match e.key {
-        "err.file.notMass" => e.with("name", &name),
-        _ => named(e, &name),
-    })?;
+        .and_then(|subs| Parts::of(&head, subs, &mut *file.data, limits, &name));
+    let p = read.map_err(|e| named(e, &name))?;
     Ok(Run {
         id: ENTRY.id,
         not_carried: crate::not_carried::SPC,
@@ -69,7 +66,13 @@ struct Parts {
 }
 
 impl Parts {
-    fn of(h: &Head, subs: Subs, data: &mut dyn ReadAt, limits: &Limits) -> Result<Parts> {
+    fn of(
+        h: &Head,
+        subs: Subs,
+        data: &mut dyn ReadAt,
+        limits: &Limits,
+        name: &str,
+    ) -> Result<Parts> {
         if subs.list.is_empty() {
             return Err(broken("no sub-file with points"));
         }
@@ -88,7 +91,11 @@ impl Parts {
             (Axis::Nanometers, _, Some(f)) if rows > 1 && !h.own_x() => {
                 p.matrix(h, f, data, limits)?
             }
-            _ => return Err(Error::new("err.file.notMass").with("kind", h.x.name())),
+            _ => {
+                return Err(Error::new("err.file.notMass")
+                    .with("kind", h.x.name())
+                    .with("name", name))
+            }
         }
         Ok(p)
     }

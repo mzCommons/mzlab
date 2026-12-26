@@ -16,7 +16,7 @@ pub mod lc;
 pub mod mobility;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod recal;
-
+#[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod spectra;
 pub mod sqlite_min;
 pub mod sqlite_schema;
