@@ -54,7 +54,7 @@ export function open(p) {
 /** The box follows the spectrum: another scan, window, zoom or file asks for its own map. @param {Bag} p */
 export async function sync(p) {
   const s = p._ims; if (!s) return;
-  if (p.r0 == null || p.level !== 1) { close(p); return; }
+  if (p.r0 == null || ![1, 2].includes(p.level)) { close(p); return; }
   const q = enc(view(p)), key = FILEMEM.id(p._a?.data?.[0]?.f ?? E.files[p.k]) + q; if (s.key === key) return;
   s.key = key; const n = ++s.seq; s.ion = null; say(p, T("ims.wait"));
   try {

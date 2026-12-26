@@ -67,6 +67,38 @@ try:
             assert pg.evaluate("__calls").count("update_restart") == 1
             assert "update-progress" not in pg.evaluate("Object.keys(__handlers)"), "the progress listener must be removed"
         step("Download applies the update, then Restart restarts", apply)
+        def restarts(): return pg.evaluate("__calls.filter(c => c === 'update_restart').length")
+        def polls(n): pg.wait_for_function("n => __calls.filter(c => c === 'selfupdate_busy').length >= n", arg=n, timeout=20000)      # the app looks at its jobs once a second
+        def ready(busy):
+            # downloaded, with the jobs the app would report
+            pg.evaluate("document.getElementById('updbox')?.remove()")
+            pg.evaluate("b=>{window.__calls=[];window.__reply={update_check:{status:'available',files:1,bytes:1000},update_apply:{status:'ready'},selfupdate_busy:b}}", busy)
+            pg.evaluate("DESKUPD.check(false)"); pg.wait_for_function("(document.getElementById('updbox')?.innerText || '').includes('Update ready')")
+        def alone():
+            ready({"total": 0}); assert "restarts by itself" in box(), box()
+            pg.wait_for_function("__calls.includes('update_restart')", timeout=15000); assert restarts() == 1
+            assert pg.evaluate("localStorage.getItem('mzlab.upd.reopen')") is None, "nothing was open: nothing to bring back"
+        step("with nothing at work the app restarts by itself after the download", alone)
+        def waits():
+            ready({"total": 1}); pg.wait_for_function("document.getElementById('updbox').innerText.includes('work in progress')", timeout=10000)
+            assert pg.query_selector("#updbox [data-a=restart]") is None, "no button that cuts a running job"
+            polls(5); assert restarts() == 0, "restarted during a job"
+            pg.evaluate("window.__end = LAVORI.hold('flow'); window.__reply.selfupdate_busy = { total: 0 }"); polls(9); assert restarts() == 0, "a job of the page counts too"
+            pg.evaluate("__end()"); pg.wait_for_function("__calls.includes('update_restart')", timeout=10000)
+        step("a running job is waited for, then the app restarts", waits)
+        def unsaved():
+            pg.evaluate("import(new URL('static/dirty-registry.js', location.href).href).then(m => { window.__dirty = true; m.register({ id: 'try', label: 'Try', refresh: async () => window.__dirty, save: async () => true, confirm: async () => false }); })")
+            ready({"total": 0}); pg.wait_for_function("document.getElementById('updbox').innerText.includes('work is saved')", timeout=10000)
+            pg.click("#updbox [data-a=restart]"); polls(pg.evaluate("__calls.filter(c => c === 'selfupdate_busy').length") + 2); assert restarts() == 0, "the user chose to stay"
+            pg.evaluate("window.__dirty = false"); pg.wait_for_function("__calls.includes('update_restart')", timeout=15000)
+        step("unsaved work is waited for and a click asks about it first", unsaved)
+        def not_now():
+            ready({"total": 0}); pg.click("#updbox [data-a=close]"); pg.evaluate("new Promise(r => setTimeout(r, 5000))")
+            assert restarts() == 0 and box() == "", "«Not now» stops the restart"
+            ready({}); pg.wait_for_function("document.getElementById('updbox').innerText.includes('restart the program')", timeout=10000); pg.evaluate("new Promise(r => setTimeout(r, 4000))")
+            assert restarts() == 0, "an app that cannot tell its jobs waits for the click"
+            pg.click("#updbox [data-a=close]")
+        step("«Not now» stops the restart; an older app keeps the button", not_now)
         def apply_error():
             manual({"status": "available", "files": 1, "bytes": 1000}, {"status": "error", "error_key": "update.error.hash"})
             pg.wait_for_selector("#updbox [data-a=close]")      # the error text comes from a lazy module: wait for it, not a fixed time

@@ -16,7 +16,7 @@ if not (ROOT / "site" / "index.html").exists() or not wasm.exists():
 
 D = Path(tempfile.mkdtemp(prefix="wiffpair_e2e_"))
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_riferimento.py"), str(D)], check=True, capture_output=True)
-for n in ("a1", "a2", "a3", "a4"):
+for n in ("a1", "a2", "a3", "a4", "a5"):
     for x in ("wiff", "wiff.scan"): shutil.copy(D / f"one.{x}", D / f"{n}.{x}")
 subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_embedded.py"), str(D)], check=True, capture_output=True)
 b64 = lambda p: base64.b64encode(p.read_bytes()).decode()
@@ -81,6 +81,19 @@ try:
             assert pg.evaluate("window.__read") == [] and "a4" not in names(pg), names(pg)
             pg.click("#wiffpair button[data-wp=skip]"); assert pg.evaluate("document.getElementById('wiffpair').hidden")
         step("companion absent: the message names the file and the folder, nothing else is read, «Not now» closes it", missing)
+        def part():
+            n = len(names(pg))
+            pg.set_input_files("#pick", [str(D / "a5.wiff")]); prompt(pg)
+            pg.click("#wiffpair button[data-wp=part]"); shown(pg, n + 1); assert "a5" in names(pg), names(pg)
+            assert pg.evaluate("document.getElementById('wiffpair').hidden"), pg.inner_text("#wiffpair")
+            f = pg.evaluate("(({kindAuto, scans}) => [kindAuto, scans])(ST.files.find(f => f.name.startsWith('a5')))")
+            assert f == ["analog", 0], f
+            said = pg.text_content("#flist [data-cvrow^='a5']"); assert "part of the file or folder is missing, 0 of 4 scans" in said, said
+            assert pg.evaluate("document.getElementById('unopen').hidden"), pg.inner_text("#unopen")
+            pg.set_input_files("#pick", [str(D / "a5.wiff.scan")])
+            pg.wait_for_function("ST.files.some(f => f.name.startsWith('a5') && f.scans > 0)", timeout=60000)
+            assert [x.lower() for x in names(pg)].count("a5") == 1, names(pg)
+        step("a .wiff opened without its .wiff.scan shows its total trace and says what is missing; the .wiff.scan that comes later opens the pair", part)
         def whole():
             n = len(names(pg))
             for f, more in (("inside.wiff", 2), ("tof.wiff", 1)):  # a scan of low resolution (the engine) and a TOF one (the module)

@@ -11,7 +11,7 @@
 /* the slot of the reading stays reserved while no reading shows: the tools do not jump when it appears; a margin (the reading and the gap after it), so the box of the tools does not move either (no layout shift) */
 #pbar .pbtools{display:flex;align-items:center;gap:6px;min-width:0}#pbar .tbg{display:inline-flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}#pbar .tbg:first-child{border-left:0}
 #pbar .tbg[hidden]{display:none}
-#pbar .bt{min-height:24px;min-width:24px}#pbar button:focus-visible,#pbar select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#pbar .bt{min-height:24px;min-width:24px}/* the two bars scroll sideways and clip: the ring stays inside the button */:is(#pbar,#tools) :is(button,select,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media (pointer:coarse){#pbar{min-height:44px}#pbar .bt,#pbar select{min-height:44px;min-width:44px}}
 /* the tools do not fit (pbar.js end): the row scrolls beside the button that shows the hidden ones; else .pbrow has no box and the bar is laid out as if it were not there */
 #pbar .pbrow{display:contents}#pbar.over{overflow:hidden;padding-right:0}

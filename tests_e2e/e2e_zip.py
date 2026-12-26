@@ -62,6 +62,14 @@ try:
             pg.wait_for_function("UPBUSY === 0 && ST.files.some(f => f.name === 'inside.mzML')", timeout=240000)
         step("a zip in a chosen folder opens like the zip alone", in_folder)
 
+        def under_a_run():
+            shutil.copy(mz, d / "hidden.mzML")
+            with zipfile.ZipFile(d / "run9.raw", "w", zipfile.ZIP_DEFLATED) as z: z.write(d / "hidden.mzML", "hidden.mzML")
+            pg.set_input_files("#pick", str(d / "run9.raw"))
+            pg.wait_for_function("UPBUSY === 0 && ST.files.some(f => f.name === 'hidden.mzML')", timeout=240000)
+            assert not pg.evaluate("ST.files.some(f => f.name.startsWith('run9'))"), "the archive has a row of its own"
+        step("a zip under the name of a run (.raw) opens like the zip", under_a_run)
+
         def text_zip():
             n = pg.evaluate("ST.files.length")
             pg.set_input_files("#pick", str(text))

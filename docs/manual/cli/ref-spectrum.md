@@ -46,7 +46,7 @@ See also: [`spectrum list`](#spectrum-list), `raw xic`, `spectra.centroid`.
 
 ## `spectrum compare`
 
-MS2 cosine at nominal mass.
+MS2 cosine.
 
 ```
 mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]
@@ -246,7 +246,7 @@ mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANN
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--resolutions` | bool | resolution and flags of each centroid |
+| `--resolutions` | bool | centroid resolutions |
 | `--out` | path | output file |
 
 Output: JSON, schema `scaninfo/1`.

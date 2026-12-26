@@ -85,6 +85,9 @@ pub fn handle<R: ReadAt>(r: &mut Routes<R>, path: &str, q: &Query) -> Result<Opt
     if path == "/api/specions" {
         return r.spec_ions_route(q);
     }
+    if path == "/api/ionimage" {
+        return r.ion_image_route(q);
+    }
     r.handle(path, q)
 }
 

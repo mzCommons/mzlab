@@ -1,6 +1,6 @@
 #![cfg(feature = "waters")]
-//! The place of the stage at each scan of a Waters imaging run (`Aim X Position`, `Aim Y Position` of the `.STS`) is two traces of the function; a run without a
-//! stage, whose columns are 0, has none. Invented numbers.
+//! The place of the stage at each scan of a Waters imaging run (`Aim X Position`, `Aim Y Position` of the `.STS`) is two traces of the function and the
+//! place of the scan in the image of an ion; a run without a stage, whose columns are 0, has none. Invented numbers.
 mod common_waters;
 use common_waters::*;
 use mzlab_core::mzml::ChromKind;
@@ -54,4 +54,18 @@ fn a_run_without_a_stage_has_no_such_trace() {
     let mut l = open(&[[0.0, 0.0]; 3]);
     let all = l.chromatograms(0).unwrap();
     assert!(all.iter().all(|c| !c.id.contains("Position")));
+}
+
+#[test]
+fn a_scan_of_an_imaging_run_says_its_place() {
+    let place = |places: &[[f32; 2]]| {
+        let mut f = flags_folder(0);
+        f.push(("_FUNC001.STS".into(), sts(places)));
+        let mut l = mzlab_lettori::open_bare(file_set(f), &Limits::sito()).unwrap();
+        let s = l.scan(0, 0).unwrap();
+        l.scan_extra(0, 0, &s).params
+    };
+    let want = mzlab_core::scantable::place(mzlab_core::scantable::STAGE, 10.5, -2.0);
+    assert_eq!(place(&[[10.5, -2.0]; 3]), want);
+    assert!(place(&[[0.0, 0.0]; 3]).is_empty());
 }
