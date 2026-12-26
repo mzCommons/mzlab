@@ -74,6 +74,12 @@ jobs:
         with:
           name: packaging-${{ needs.manifests.outputs.tag }}
           path: out
+      # the winget of the runner is older than the manifest version that microsoft/winget-pkgs asks for and refuses it. This is Microsoft's own way to update it
+      - name: A winget that knows the manifest version
+        shell: pwsh
+        run: |
+          Install-Module Microsoft.WinGet.Client -Repository PSGallery -Scope CurrentUser -Force
+          Repair-WinGetPackageManager -Version "1.28.*" -Force
       - name: winget validate
         shell: pwsh
         run: |

@@ -88,6 +88,7 @@ fn reader_extensions_are_in_the_page_table() {
     {
         let in_table = [
             "agilent", "sciex", "thermo", "aperti", "waters", "shimadzu", "bruker", "misc",
+            "traces",
         ]
         .iter()
         .any(|f| {

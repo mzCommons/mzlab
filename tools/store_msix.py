@@ -43,6 +43,16 @@ def store_version(version: str) -> str:
     return ".".join(str(p) for p in parts) + ".0"
 
 
+def architecture(exe: Path) -> str:
+    """The processor of a Windows program, as the manifest names it, read from the program itself: the release keeps an x64 and an ARM64 mzlab.exe."""
+    head = exe.read_bytes()[:4096]
+    at = struct.unpack_from("<I", head, 0x3C)[0] if head[:2] == b"MZ" and len(head) >= 0x40 else len(head)
+    name = {0x8664: "x64", 0xAA64: "arm64"}.get(struct.unpack_from("<H", head, at + 4)[0]) if head[at : at + 4] == b"PE\0\0" and len(head) >= at + 6 else None
+    if name is None:
+        raise ValueError(f"{exe}: not a Windows program for x64 or ARM64")
+    return name
+
+
 def associations(conf: dict) -> list[tuple[str, str, list[str]]]:
     """The file types of tauri.conf.json as MSIX associations: (name, description, ['.ext', ...])."""
     out = []
@@ -53,7 +63,7 @@ def associations(conf: dict) -> list[tuple[str, str, list[str]]]:
     return out
 
 
-def manifest(conf: dict, version: str) -> str:
+def manifest(conf: dict, version: str, arch: str = "x64") -> str:
     """AppxManifest.xml of a full-trust desktop app with the `mzlab` command alias (the CLI and MCP server) and the file types."""
     fta = []
     for n, desc, exts in associations(conf):
@@ -73,7 +83,7 @@ def manifest(conf: dict, version: str) -> str:
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap3 desktop rescap">
-  <Identity Name={quoteattr(IDENTITY)} Publisher={quoteattr(PUBLISHER)} Version="{store_version(version)}" ProcessorArchitecture="x64"/>
+  <Identity Name={quoteattr(IDENTITY)} Publisher={quoteattr(PUBLISHER)} Version="{store_version(version)}" ProcessorArchitecture="{arch}"/>
   <Properties>
     <DisplayName>{escape(STORE_NAME)}</DisplayName>
     <PublisherDisplayName>{escape(PUBLISHER_NAME)}</PublisherDisplayName>
@@ -167,15 +177,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--exe", type=Path, required=True, help="mzlab.exe built by `cargo tauri build` (target/desktop/mzlab.exe)")
     ap.add_argument("--out", type=Path, required=True, help="output folder (layout/ and the .msix go here)")
     ap.add_argument("--version", help="X.Y.Z (default: the version of tauri.conf.json)")
+    ap.add_argument("--arch", choices=("x64", "arm64"), help="refuse a program for another processor (default: take the one of the program)")
     ap.add_argument("--no-pack", action="store_true", help="only write the layout (no makeappx; any system)")
     a = ap.parse_args(argv)
     conf = json.loads(CONF.read_text(encoding="utf-8"))
     version = a.version or conf["version"]
-    lay = layout(a.exe, a.out, manifest(conf, version))
-    print(f"layout {lay} (version {store_version(version)}, identity {IDENTITY})", file=sys.stderr)
+    arch = architecture(a.exe)
+    if a.arch and a.arch != arch:
+        print(f"{a.exe} is a program for {arch}, not for {a.arch}", file=sys.stderr)
+        return 3
+    lay = layout(a.exe, a.out, manifest(conf, version, arch))
+    print(f"layout {lay} ({arch}, version {store_version(version)}, identity {IDENTITY})", file=sys.stderr)
     if a.no_pack:
         return 0
-    msix = a.out / f"mzLab-{version}-x64.msix"
+    msix = a.out / f"mzLab-{version}-{arch}.msix"
     index_icons(lay)
     subprocess.run([sdk_tool("makeappx"), "pack", "/o", "/d", str(lay), "/p", str(msix)], check=True)
     print(msix)

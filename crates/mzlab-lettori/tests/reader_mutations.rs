@@ -9,6 +9,7 @@ mod common_imzml;
 mod common_jcamp;
 mod common_sqlite;
 mod common_t2d;
+mod common_traces;
 mod common_waters;
 mod common_xms;
 
@@ -345,7 +346,9 @@ fn imzml_mutated() {
 fn runs_of_one_file_mutated() {
     let mbi = include_bytes!("data/hdf5/synth.mbi");
     let plain = include_bytes!("data/hdf5/synth_plain.mbi");
-    let mut files = [common_exchange::files(), common_jcamp::files()].concat();
+    let mut files = common_exchange::files();
+    files.extend(common_jcamp::files());
+    files.extend(common_traces::files());
     files.extend([
         ("x.t2d", common_t2d::ms().bytes()),
         ("x.t2d", common_t2d::msms().bytes()),
@@ -354,6 +357,7 @@ fn runs_of_one_file_mutated() {
         ("x.xms", common_xms::kinds().bytes()),
         ("x.mbi", mbi.to_vec()),
         ("x.mbi", plain.to_vec()),
+        ("fid.gcd", common::shimadzu_lss::gcd()),
     ]);
     for (name, b) in files {
         require_none(explore(name, vec![(name.into(), b)], 0, false));
@@ -362,18 +366,13 @@ fn runs_of_one_file_mutated() {
 
 #[test]
 fn shimadzu_mutated() {
-    require_none(explore(
-        "qgd",
-        vec![("x.qgd".into(), common::shimadzu::qgd(8))],
-        0,
-        false,
-    ));
-    require_none(explore(
-        "lcd",
-        vec![("x.lcd".into(), common::shimadzu::lcd2020(8))],
-        0,
-        false,
-    ));
+    let runs = [
+        ("x.qgd", common::shimadzu::qgd(8)),
+        ("x.lcd", common::shimadzu::lcd2020(8)),
+    ];
+    for (name, b) in runs {
+        require_none(explore(name, vec![(name.into(), b)], 0, false));
+    }
 }
 
 #[test]

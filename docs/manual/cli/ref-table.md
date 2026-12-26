@@ -196,6 +196,8 @@ mzlab-cli table mobility TABLE FILE...
 | `--ppm` | string | ppm |
 | `--set` | set | NAME=VALUE |
 | `--samples` | path | samples/1 file |
+| `--isomers` | string | new .mzfeat |
+| `--dry-run` | bool | check only |
 | `--format` | json\|csv | format |
 | `--out` | path | output file |
 

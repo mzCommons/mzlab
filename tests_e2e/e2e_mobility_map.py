@@ -11,13 +11,17 @@ D = Path(tempfile.mkdtemp(prefix="mobility_"))
 CV = '<cvParam cvRef="MS" accession="{}" name="{}" value="{}"/>'
 
 
-def run_file(path, mobility, scans=60):
+# m/z, mobility, scan of the apex
+IONS = ((300.1, 0.9, 20), (300.1, 1.1, 40), (450.2, 1.25, 30))
+
+
+def run_file(path, mobility, scans=60, ions=IONS):
     """One MS1 scan a second. m/z 300.1 has an early ion at 0.90 and a late one at 1.10, m/z 450.2 one at 1.25; 100 steps of the ramp from 0.70 to 1.40."""
     grid, out = [0.7 + 0.7 * i / 99 for i in range(100)], []
     arr = lambda acc, name, v: f'<binaryDataArray encodedLength="{len(v) * 32 // 3}">' + CV.format("MS:1000523", "64-bit float", "") + CV.format("MS:1000576", "no compression", "") + CV.format(acc, name, "") + f'<binary>{base64.b64encode(struct.pack(f"<{len(v)}d", *v)).decode()}</binary></binaryDataArray>'
     for s in range(scans):
         pts = []
-        for mz, k0, top in ((300.1, 0.9, 20), (300.1, 1.1, 40), (450.2, 1.25, 30)):
+        for mz, k0, top in ions:
             h = 1e4 * math.exp(-((s - top) / 5) ** 2 / 2)
             pts += [(mz, g, round(h * math.exp(-((g - k0) / 0.02) ** 2 / 2), 1)) for g in grid]
         pts = sorted(p for p in pts if p[2] >= 1) or [(300.1, 0.9, 1.0)]
@@ -28,7 +32,7 @@ def run_file(path, mobility, scans=60):
                     f'<run id="r"><spectrumList count="{scans}" defaultDataProcessingRef="d">{"".join(out)}</spectrumList></run></mzML>')
 
 
-RUN, PLAIN = D / "ims_run.mzML", D / "no_ims.mzML"
+RUN, PLAIN, PAIR = D / "ims_run.mzML", D / "no_ims.mzML", D / "pair.mzML"
 run_file(RUN, True); run_file(PLAIN, False)
 # the formats of the readers modules: a gz mzML, an mzPeak with a drift time for each centroid; a timsTOF folder (synthetic)
 GZ, PEAK = D / "ims_gz.mzML.gz", ROOT / "crates/mzlab-lettori/tests/data/mzpeak/synth_mobility.mzpeak"
@@ -74,6 +78,36 @@ def band(pg, SP, BTN):
     pg.wait_for_function(f"{SP}._ims.low?.data?.mob0 === 1.2", timeout=60000)
     pg.keyboard.press("Escape"); assert not pg.query_selector(".im-pop")
     print("OK  a drag, or the two fields, choose a band: the chromatogram of one of two isomers, the spectrum, and All")
+
+
+OPEN = """async bytes => { const label = "pair.mzfeat", item = { type: "table", label, file: new File([Uint8Array.from(atob(bytes), c => c.charCodeAt(0))], label) };
+  const h = document.createElement("div"); h.id = "pipe"; h.className = "iso-h"; h.style.cssText = "position:fixed;z-index:900;inset:0;overflow:auto;background:var(--panel)"; document.body.append(h);
+  const down = []; window.__down = down; ATTRIBUTIO_CORE.download = (n, b) => down.push([n, btoa(String.fromCharCode(...b))]); await FLOW.viewFor("table", item).open(h, item); }"""
+
+
+def isomers(pg):
+    """«Split isomers» of the Feature table with the engine: two ions of m/z 300.1 that elute together at two mobilities are one row, then two; the table saved is that of `mzlab-cli table mobility --isomers`."""
+    run_file(PAIR, True, 120, ((300.1, 0.9, 60), (300.1, 1.1, 60), (450.2, 1.25, 80)))
+    subprocess.run([str(CLI), "flow", "batch", str(PAIR), "--out", str(D / "batch")], cwd=ROOT, check=True, capture_output=True)
+    table, new = next((D / "batch").rglob("gap*.mzfeat")), D / "new.mzfeat"
+    doc = json.loads(subprocess.run([str(CLI), "table", "mobility", str(table), str(PAIR), "--isomers", str(new), "--set", "z=1"], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
+    assert [len(v) for v in doc["split"].values()] == [2] and sorted(round(x["mob"], 1) for x in doc["rows"].values())[:2] == [0.9, 1.1], doc
+    pg.set_input_files("#pick", str(PAIR)); pg.wait_for_function("E.files.some(f => String(f.file).startsWith('pair')) && E.pending.length === 0", timeout=120000)
+    pg.click('#nav button[data-v="flow"]')
+    wait_for_js(pg, "window.ATTRIBUTIO_CORE && window.PIPEQC && window.PIPET && window.PIPEV && window.FLOW && FLOW.viewFor && (FLOW.viewFor('table', { file: {}, label: 'a.mzfeat' }) || {}).id === 'feattable'")
+    pg.evaluate(OPEN, base64.b64encode(table.read_bytes()).decode())
+    rows, said = "document.querySelectorAll('.iso-h #ft-t tbody tr.clk').length", "document.querySelector('.iso-h #ft-mobs').textContent"
+    before = len(doc["rows"]) + doc["empty"] - 1
+    wait_for_js(pg, f"{rows} === {before}"); pg.fill(".iso-h #ft-mobz", "1"); pg.click(".iso-h #ft-mobi")
+    wait_for_js(pg, f"{rows} === {before + 1} && {said}.includes('1 split into 2')")
+    assert pg.evaluate("document.activeElement.id") == "ft-mobu", "the focus follows the new table"
+    if SHOT:
+        for w, h in ((1440, 900), (1280, 800), (1180, 820), (820, 1180)):
+            pg.set_viewport_size({"width": w, "height": h}); wait_for_js(pg, f"innerWidth === {w}"); frames(pg, 6); pg.screenshot(path=os.path.join(SHOT, f"isomers-{w}.png"))
+    pg.click(".iso-h #ft-mobd"); wait_for_js(pg, "window.__down.length === 1")
+    name, got = pg.evaluate("window.__down[0]"); assert name == "pair_isomers.mzfeat" and base64.b64decode(got) == new.read_bytes(), "the table of the site is not that of the CLI"
+    pg.click(".iso-h #ft-mobu"); wait_for_js(pg, f"{rows} === {before}"); assert pg.evaluate("document.activeElement.id") == "ft-mobi"
+    print("OK  the isomers of a feature table: one row for each, the bytes of mzlab-cli, and back")
 
 
 r = Run(port=8988, wd="/tmp/wd_mobility")
@@ -163,5 +197,6 @@ try:
         pg.wait_for_selector(BTN + "[aria-disabled=true]", timeout=60000)
         assert pg.get_attribute(BTN, "title") == pg.evaluate("I18N.t('why.ims')")
         print("OK  a file without mobility: the button is grey, with the reason")
+        isomers(pg)
 finally:
     r.close()
