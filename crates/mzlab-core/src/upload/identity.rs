@@ -20,6 +20,9 @@ const TIMS: [&str; 6] = [
 ];
 const BAF: [&str; 2] = ["analysis.baf", "calibrator.ami"];
 const YEP: [&str; 1] = ["analysis.yep"];
+/// The signal of an FT-ICR run without `analysis.baf`; the settings that give its masses are in a folder with a name of its own (`BrukerD.APEX`).
+const FTMS: [&str; 2] = ["ser", "fid"];
+const APEX: &str = ".m/apexacquisition.method";
 
 /// The files of an Agilent run the page sends under a spelling of its own, whatever the one on the disk (`NEED` of agilent-d.js): the spelling that puts
 /// them in order.
@@ -78,12 +81,16 @@ fn members_of(names: &[&str]) -> Vec<usize> {
     let top = top.unwrap_or("").to_lowercase();
     let has = |n: &str| paths.iter().any(|p| p == n);
     let hidden = |p: &str| p.rsplit('/').next().is_some_and(|f| f.starts_with('.'));
+    let settings = |p: &&String| p.ends_with(APEX) && p.matches('/').count() == 1;
+    let apex = paths.iter().filter(settings).min();
     let bruker: Option<&[&str]> = if has(TIMS[0]) || has(TIMS[3]) {
         Some(&TIMS)
     } else if has(BAF[0]) {
         Some(&BAF)
     } else if has(YEP[0]) {
         Some(&YEP)
+    } else if apex.is_some() && FTMS.iter().any(|f| has(f)) {
+        Some(&FTMS)
     } else {
         None
     };
@@ -96,7 +103,7 @@ fn members_of(names: &[&str]) -> Vec<usize> {
         } else if !top.ends_with(".d") {
             true
         } else if let Some(run) = bruker {
-            run.contains(&p)
+            run.contains(&p) || (*run == FTMS && apex.is_some_and(|a| a == p))
         } else if containers {
             !p.contains('/') && container(p)
         } else {

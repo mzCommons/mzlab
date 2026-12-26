@@ -5,6 +5,8 @@ tone_instructions: >-
   Group repeated causes. Skip praise, style preferences and CI duplicates.
 reviews:
   profile: chill
+  # A "review skipped" comment wakes the chat that owns the PR, for nothing
+  review_status: false
   auto_approvals:
     enabled: false
   auto_review:

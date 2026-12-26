@@ -1,14 +1,20 @@
 //! The readers of the vendor files, one module `.wasm` per family of formats (docs/agenti/readers-module.md): the engine (`mzlab-wasm`) carries none of this crate.
 //! The readers of a family sit in `src/<family>/` behind the Cargo feature of the same name and implement `mzlab_core::readers::Lettore`; variants of the readers that live
 //! in `mzlab-core` sit behind its `estesi` feature, which this crate turns on and the engine leaves off.
-use mzlab_core::error::{Error, Result};
+use mzlab_core::error::Result;
 use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
+use mzlab_core::runfolder::holds_data;
 
 #[cfg(any(feature = "andi", feature = "tutte"))]
 pub mod andi;
+#[cfg(any(feature = "axima", feature = "tutte"))]
+pub mod axima;
+#[cfg(any(feature = "axima", feature = "thermo", feature = "tutte"))]
+mod axima_alone;
 #[cfg(any(
     feature = "bruker",
     feature = "brukerbaf",
+    feature = "mzdb",
     feature = "uimf",
     feature = "tutte"
 ))]
@@ -17,19 +23,32 @@ pub mod bruker;
 pub mod brukerbaf;
 #[cfg(any(feature = "brukerflex", feature = "tutte"))]
 pub mod brukerflex;
+#[cfg(any(feature = "brukerftms", feature = "tutte"))]
+pub mod brukerftms;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
 pub mod brukeryep;
+#[cfg(any(feature = "misc", feature = "tutte"))]
+pub mod exchange;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod mbi;
+#[cfg(any(feature = "mea", feature = "tutte"))]
+pub mod mea;
+#[cfg(any(feature = "mzdb", feature = "tutte"))]
+pub mod mzdb;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
 pub mod mzpeak;
 #[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
 pub mod mzpeak_write;
+mod refusal;
 pub use mzlab_core::readers_finite as finite;
+#[cfg(any(feature = "jcamp", feature = "tutte"))]
+pub mod jcamp;
 pub mod json;
+#[cfg(any(feature = "markup", feature = "tutte"))]
+pub mod markup;
 pub mod not_carried;
 #[cfg(any(
     feature = "aperti",
@@ -53,6 +72,8 @@ pub mod pair;
 mod renamed;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
 pub mod shimadzu;
+#[cfg(any(feature = "spc", feature = "tutte"))]
+pub mod spc;
 pub mod srm;
 #[cfg(any(feature = "t2d", feature = "tutte"))]
 pub mod t2d;
@@ -79,7 +100,7 @@ pub mod zstd_hook;
 #[cfg(any(feature = "aperti", feature = "mzpeak-write", feature = "tutte"))]
 mod zstd_array;
 
-// The readers of each family, one `static` per `ReaderEntry` of the registry; a family without readers yet is born with its own package.
+// The readers of each family, one `static` per `ReaderEntry` of the registry; a family without readers yet is born with its own package. The small formats of `misc` are named in `registry` itself.
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZML_NUMPRESS: ReaderEntry = open::mzml_numpress::ENTRY;
 #[cfg(any(feature = "mzxml", feature = "tutte"))]
@@ -150,6 +171,8 @@ pub fn famiglia() -> &'static str {
         "thermo"
     } else if cfg!(feature = "aperti") {
         "aperti"
+    } else if cfg!(feature = "misc") {
+        "misc"
     } else if cfg!(feature = "mzxml") {
         "mzxml"
     } else if cfg!(feature = "andi") {
@@ -208,6 +231,22 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZPEAK),
         #[cfg(any(feature = "andi", feature = "tutte"))]
         Some(&ENTRY_ANDI),
+        #[cfg(any(feature = "jcamp", feature = "tutte"))]
+        Some(&jcamp::reader::ENTRY),
+        #[cfg(any(feature = "spc", feature = "tutte"))]
+        Some(&spc::reader::ENTRY),
+        #[cfg(any(feature = "markup", feature = "tutte"))]
+        Some(&markup::GAML),
+        #[cfg(any(feature = "markup", feature = "tutte"))]
+        Some(&markup::ANIML),
+        #[cfg(any(feature = "brukerftms", feature = "tutte"))]
+        Some(&brukerftms::ENTRY),
+        #[cfg(any(feature = "axima", feature = "tutte"))]
+        Some(&axima::ENTRY),
+        #[cfg(any(feature = "mea", feature = "tutte"))]
+        Some(&mea::ENTRY),
+        #[cfg(any(feature = "mzdb", feature = "tutte"))]
+        Some(&mzdb::ENTRY),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
         Some(&ENTRY_AGILENT),
         #[cfg(any(feature = "sciex", feature = "tutte"))]
@@ -240,16 +279,28 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
     entries.iter().flatten().copied().collect()
 }
 
-/// The reader of `registro` that is surest of `fs` (the first among equals; like `readers::riconosci_in`, which takes a slice and not this list).
+/// Whether `v` reads an open format, which a converter may have written from a run.
+fn converted(v: &ReaderEntry) -> bool {
+    v.id.starts_with("mzml")
+        || v.id.starts_with("mzxml")
+        || ["mzdata", "imzml", "mz5", "mzpeak", "andi-ms"].contains(&v.id)
+}
+
+/// The reader of `registro` that is surest of `fs` (the first among equals; like `readers::riconosci_in`, which takes a slice and not this list). In the
+/// folder of a run a converted copy is not the run (Bruker's export writes `analysis.mzXML` beside `analysis.baf`): its reader comes after every other.
 pub fn riconosci(fs: &mut FileSet) -> Option<&'static ReaderEntry> {
-    let mut best: Option<(Fiducia, &'static ReaderEntry)> = None;
+    // only the app and the CLI have both kinds of readers in one build
+    let run =
+        cfg!(feature = "tutte") && holds_data(fs.members.iter().map(|m| (m.name.as_str(), m.dim)));
+    let mut best: Option<((bool, Fiducia), &'static ReaderEntry)> = None;
     for v in registry()
         .into_iter()
         .filter(|v| v.contratto == readers::CONTRATTO)
     {
         let f = (v.riconosci)(fs);
-        if f > Fiducia::No && best.is_none_or(|(b, _)| f > b) {
-            best = Some((f, v));
+        let sure = (!(run && converted(v)), f);
+        if f > Fiducia::No && best.is_none_or(|(b, _)| sure > b) {
+            best = Some((sure, v));
         }
     }
     best.map(|(_, v)| v)
@@ -283,7 +334,7 @@ fn open_as(
     #[cfg(not(feature = "tutte"))]
     let known = riconosci(&mut fs);
     let Some(v) = known else {
-        return Err(refusal(&mut fs, name));
+        return Err(refusal::refusal(&mut fs, name));
     };
     // only a build with the SCIEX reader names it: the other families must not pull it in
     #[cfg(any(feature = "sciex", feature = "tutte"))]
@@ -319,81 +370,6 @@ fn open_as(
     let mut l = finite::Finished::new(l).of_size(bytes);
     l.text_copy = copied;
     Ok(Box::new(l))
-}
-
-/// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
-/// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 13] = [
-    ".imzml",
-    ".mzxml",
-    ".mzxml.gz",
-    ".cdf",
-    ".nc",
-    ".qgd",
-    ".lcd",
-    ".raw",
-    ".wiff.scan",
-    ".uimf",
-    ".mbi",
-    ".t2d",
-    ".xms",
-];
-
-/// The open format a file is of whatever its name, from its start.
-fn open_kind(head: &[u8]) -> Option<&'static str> {
-    let has = |t: &str| head.windows(t.len()).any(|w| w == t.as_bytes());
-    if has("<mzXML") {
-        Some("mzXML")
-    } else if has("<mzML") || has("<indexedmzML") {
-        Some("mzML")
-    } else if head.starts_with(b"CDF\x01") || head.starts_with(b"CDF\x02") {
-        Some("CDF")
-    } else {
-        None
-    }
-}
-
-/// Why no reader takes `fs`: a member named like a format of the registry that is empty (`err.file.empty`), or whose start is not that of its format
-/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is an mzML, mzXML or CDF this build does not read); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
-fn refusal(fs: &mut FileSet, name: String) -> Error {
-    let short = |n: &str| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string();
-    for i in 0..fs.members.len() {
-        let kind = open_kind(&fs.testa(i, 4096));
-        let m = &fs.members[i];
-        let n = m.name.to_ascii_lowercase();
-        let all_of_them = estensioni();
-        let Some(e) = all_of_them
-            .iter()
-            .filter(|e| n.ends_with(**e))
-            .max_by_key(|e| e.len())
-        else {
-            continue;
-        };
-        if m.dim == 0 {
-            return Error::new("err.file.empty").with("name", short(&m.name));
-        }
-        if let Some(kind) = kind.filter(|k| !n.contains(&k.to_ascii_lowercase()) && *e != ".nc") {
-            return Error::new("err.file.renamed")
-                .with("name", short(&m.name))
-                .with("kind", kind);
-        }
-        if ONLY_HERE.contains(e) {
-            // a `.wiff.scan` has no signature of its own: its pair is refused for the `.wiff` beside it, which is the file to name (only a build with
-            // the SCIEX reader knows the extension, and only there is `FileSet::find`, with its Unicode tables, already in the module)
-            #[cfg(any(feature = "sciex", feature = "tutte"))]
-            let pair = fs.find(".wiff").filter(|_| *e == ".wiff.scan");
-            #[cfg(not(any(feature = "sciex", feature = "tutte")))]
-            let pair: Option<usize> = None;
-            let (m, e) = pair
-                .and_then(|i| fs.members.get(i))
-                .map_or((m, *e), |w| (w, ".wiff"));
-            return Error::new("err.file.notThisFormat")
-                .with("name", short(&m.name))
-                .with("ext", e)
-                .with("size", m.dim);
-        }
-    }
-    Error::new("err.file.notAccepted").with("name", name)
 }
 
 /// Opens `fs` with the reader that recognises it; the SRM traces of scans with an SRM filter become chromatograms (`srm::SrmFromScans`).

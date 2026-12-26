@@ -45,7 +45,7 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
     match (fs.find(".imzml"), fs.find(".ibd")) {
         (Some(i), _) => {
             let head = fs.testa(i, 4096);
-            if crate::open_kind(&head) == Some("mzML") {
+            if crate::refusal::open_kind(&head) == Some("mzML") {
                 Fiducia::Si
             } else {
                 Fiducia::No

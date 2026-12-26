@@ -9,6 +9,7 @@ pub mod adducts;
 pub mod align;
 pub mod align_mzmine;
 mod aligned;
+mod aligned_members;
 mod aligned_meta;
 mod aligned_ops;
 mod aligned_perm;
@@ -195,6 +196,7 @@ pub mod slots_semi;
 pub mod uvquery;
 pub mod spill;
 /// The evidence words of a cell (detected, forced, filled, absent), shared by every output that reports a value per file.
+pub use aligned_members::AddedRow;
 pub use aligned::{evidence_word, EVIDENCE};
 pub use mzlab_core::sortc;
 pub use recipe_lr::NOMINAL_GRID_TOUCH;

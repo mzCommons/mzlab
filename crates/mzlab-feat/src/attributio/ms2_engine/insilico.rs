@@ -181,6 +181,10 @@ pub fn rank_ion(
         None => precursor_mz + PROTON,
     };
     let mz: Vec<f64> = peaks.iter().map(|p| p.0).collect();
+    let tol = Tolerance {
+        da: 0.0,
+        ppm: o.frag_ppm,
+    };
     let mut out: Vec<Ranked> = Vec::new();
     for c in cands {
         // observed - theoretical, as everywhere (study item A3); the candidate mass is the theoretical one
@@ -191,11 +195,12 @@ pub fn rank_ion(
         if let Some(depth) = o.tree_depth {
             // a structure that cannot be held (too large) stays in the list, unexplained
             let quality = FragmentTree::new(&c.smiles)
-                .map(|t| t.explain(depth, pol, &mz, Tolerance::default()))
+                .map(|t| t.explain(depth, pol, &mz, tol))
                 .unwrap_or_else(|| vec![0.0; mz.len()]);
+            let score = fragment_tree::weigh(peaks, &quality);
             out.push(Ranked {
                 candidate: c.clone(),
-                score: fragment_tree::weigh(peaks, &quality),
+                score,
                 explained: mz
                     .iter()
                     .zip(&quality)
@@ -203,7 +208,15 @@ pub fn rank_ion(
                     .map(|x| *x.0)
                     .collect(),
                 mass_ppm: ppm,
-                terms: None,
+                terms: o.terms.then(|| {
+                    ScoreTerms::over_pairs(
+                        "fragment_tree_score",
+                        score,
+                        fragment_tree::contributions(peaks, &quality),
+                        6,
+                        "score/fragment_tree",
+                    )
+                }),
             });
             continue;
         }

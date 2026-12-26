@@ -49,12 +49,54 @@ impl Ole {
         self.src.read(off, self.ss)
     }
 
+    /// Notes a sector of a table that is not whole in the file.
+    fn note_hole(&mut self, sid: u32) {
+        let end = (u64::from(sid) + 2).saturating_mul(self.ss as u64);
+        self.hole = self.hole.max(end);
+    }
+
+    /// A sector of the DIFAT or of the FAT. In a copy that may be `cut` the entries past the end are free ones: a chain that comes to them stops.
+    pub(super) fn table_sector(&mut self, sid: u32, cut: bool) -> Vec<u8> {
+        let mut b = self.sector(sid);
+        if cut && b.len() < self.ss {
+            self.note_hole(sid);
+            b.truncate(b.len() / 4 * 4);
+            b.resize(self.ss, 0xFF);
+        }
+        b
+    }
+
+    /// The directory from `start`. A sector past the end of the file is a sector of empty entries, so that the entries after it keep their numbers.
+    pub(super) fn dir_bytes(&mut self, start: u32, cap: usize, cut: bool) -> Vec<u8> {
+        let (mut out, mut sid) = (Vec::new(), start);
+        let mut left = self.fat.len().min(self.len() / self.ss) + 1;
+        while sid < END && out.len() < cap && left > 0 {
+            let mut b = self.sector(sid);
+            if b.len() < self.ss {
+                // the last sector of a whole file may lack its padding
+                if cut || b.is_empty() {
+                    self.note_hole(sid);
+                }
+                b.truncate(b.len() / 128 * 128);
+                if out.is_empty() && b.is_empty() {
+                    break; // no root entry: nothing leads to the others
+                }
+                b.resize(self.ss, 0);
+            }
+            out.extend_from_slice(&b);
+            sid = self.fat.get(sid as usize).copied().unwrap_or(END);
+            left -= 1;
+        }
+        out
+    }
+
     pub(super) fn len(&self) -> usize {
         usize::try_from(self.src.len()).unwrap_or(usize::MAX)
     }
 
     /// The sectors of the chain from `start`, up to `cap` bytes: a chain is at most as long as the file has sectors, so a loop ends after one pass.
     /// Sectors that follow each other in the file are read together: a writer lays a long stream in few such runs.
+    /// The first sector past the end of a copy cut short ends the bytes: the sectors after it would take its place.
     pub(super) fn chain_bytes(&self, start: u32, cap: usize) -> Vec<u8> {
         let (mut out, mut sid, mut left) = (
             Vec::new(),
@@ -69,11 +111,15 @@ impl Ole {
                 next = self.fat.get(next as usize).copied().unwrap_or(END);
             }
             let at = |k: usize| (u64::from(sid) + 1 + k as u64).saturating_mul(self.ss as u64);
+            let past = at(n) > self.src.len();
             if !self.src.read_into(at(0), n * self.ss, &mut out) {
                 // a part of the disk that does not read costs its own sectors only
                 (0..n).for_each(|k| {
                     self.src.read_into(at(k), self.ss, &mut out);
                 });
+            }
+            if past {
+                break;
             }
             (sid, left) = (next, left - n);
         }

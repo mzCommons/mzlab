@@ -372,6 +372,17 @@ pub fn weigh(peaks: &[(f64, f64)], quality: &[f64]) -> f64 {
     }
 }
 
+/// The score of `weigh` peak by peak: `(m/z, share)` of each explained one; the shares add up to the score.
+pub fn contributions(peaks: &[(f64, f64)], quality: &[f64]) -> Vec<(f64, f64)> {
+    let w = |m: f64, i: f64| libm::pow(m.max(0.0), W_MASS) * libm::pow(i.max(0.0), W_INT);
+    let all: f64 = peaks.iter().map(|&(m, i)| w(m, i)).sum();
+    if all <= 0.0 {
+        return Vec::new();
+    }
+    let pairs = quality.iter().zip(peaks).filter(|(q, _)| **q > 0.0);
+    pairs.map(|(q, &(m, i))| (m, w(m, i) * q / all)).collect()
+}
+
 #[cfg(test)]
 #[path = "fragment_tree_tests.rs"]
 mod tests;

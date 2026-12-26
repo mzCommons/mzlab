@@ -18,6 +18,7 @@ use crate::seq_row::SeqRow;
 
 mod coherence;
 mod device_log;
+mod first;
 mod guess;
 mod head;
 mod pda;
@@ -534,7 +535,8 @@ impl RawFileReader {
         if let Ok(len) = r.length() {
             if let Ok(computed) = crate::head_checksum::compute(&mut r, len) {
                 let stored = head.header.audit_start.checksum;
-                if computed != stored {
+                // the versions before 50 leave the field empty
+                if computed != stored && !(stored == 0 && head.header.found_version < 50) {
                     head.warnings
                         .push(Warning::HeaderChecksum { stored, computed });
                 }
@@ -564,6 +566,7 @@ impl RawFileReader {
             scan_events,
             declared_events,
             method_events,
+            row_parameters,
             end_pos: _,
         } = head;
         let version = header.version;
@@ -575,13 +578,11 @@ impl RawFileReader {
             (inst_log_header, inst_log),
             status_log,
             schemas_addr,
-        ) = if num_scans == 0 {
+        ) = if num_scans == 0 || row_parameters.is_some() {
+            let parameters = row_parameters.unwrap_or_else(GenericRecordStream::empty);
             (
                 Vec::new(),
-                (
-                    GenericDataHeader { fields: Vec::new() },
-                    GenericRecordStream::empty(),
-                ),
+                (parameters.header().clone(), parameters),
                 (
                     GenericDataHeader { fields: Vec::new() },
                     std::sync::Arc::<[GenericRecord]>::from(Vec::new()),

@@ -42,7 +42,7 @@ impl SnrBasis {
 
 /// The estimator named beside every S/N of this module.
 pub const SNR_ESTIMATOR: &str =
-    "smoothed height over 1.4826 MAD of the raw trace far from the peak";
+    "smoothed height over 1.4826 MAD of the raw trace far from the peak (SD of its spikes when the floor is almost constant)";
 
 fn median(v: &[f64]) -> f64 {
     crate::signal::median_or(v, 0.0)
@@ -131,6 +131,61 @@ fn noise_of(rt: &[f64], ys: &[f64], y: &[f64], ia: usize, rt_tol: f64) -> (f64, 
             noise
         },
     )
+}
+
+/// Spikes over an almost constant floor that make it a noisy trace, and how many counts over the floor they start.
+const SPIKES: usize = 3;
+const SPIKE_COUNTS: f64 = 5.0;
+/// Minutes around the apex where a stretch over the floor belongs to the peak itself.
+const OWN: f64 = 0.1;
+
+/// The noise of a trace with spikes over a floor that moves by less than one count (`noise`): the MAD reads the floor alone there, and a burst of noise had
+/// an S/N of thousands. It is the SD of the trace without its peaks: the stretches over the floor at the apex, or with a lobe of `PEAK_RUN` points.
+fn burst_noise(rt: &[f64], y: &[f64], ia: usize, noise: f64) -> Option<f64> {
+    let count = crate::smallint::least_noise(y);
+    if noise >= count {
+        return None;
+    }
+    let floor = median(y) + SPIKE_COUNTS * count;
+    let mut quiet = Vec::with_capacity(y.len());
+    let (mut spikes, mut end) = (0, 0);
+    for g in y.chunk_by(|a, b| (*a > floor) == (*b > floor)) {
+        let start = end;
+        end += g.len();
+        if g[0] > floor {
+            let widths = lobes(g, floor);
+            let own = rt[start] <= rt[ia] + OWN && rt[end - 1] >= rt[ia] - OWN;
+            if own || widths.iter().any(|w| *w >= PEAK_RUN) {
+                continue;
+            }
+            spikes += widths.len();
+        }
+        quiet.extend_from_slice(g);
+    }
+    if spikes < SPIKES {
+        return None;
+    }
+    let n = quiet.len() as f64;
+    let m = quiet.iter().sum::<f64>() / n;
+    Some((quiet.iter().map(|v| (v - m).powi(2)).sum::<f64>() / n).sqrt())
+}
+
+/// The points of each lobe of a stretch over `floor`: a new one starts at a valley under half of the lower of its two tops.
+fn lobes(y: &[f64], floor: f64) -> Vec<usize> {
+    let mut widths = Vec::new();
+    let (mut from, mut top, mut valley) = (0, y[0], 0);
+    for i in 1..y.len() {
+        if y[i] <= y[valley] {
+            valley = i;
+        } else if y[valley] - floor < 0.5 * (y[i].min(top) - floor) {
+            widths.push(valley - from);
+            (from, top, valley) = (valley, y[i], i);
+        } else if y[i] > top {
+            (top, valley) = (y[i], i);
+        }
+    }
+    widths.push(y.len() - from);
+    widths
 }
 
 /// Edges of the peak: walk down until the signal is under `thr` or goes up again (ripples in the upper half are ignored).
@@ -340,7 +395,10 @@ impl Search<'_> {
         let (base, noise) = noise_of(rt, &ys, y, ia, rt_tol);
         let height = ys[ia] - base;
         let sn_noise = match self.basis {
-            SnrBasis::Raw => noise_of(rt, y, y, ia, rt_tol).1,
+            SnrBasis::Raw => {
+                let noise = noise_of(rt, y, y, ia, rt_tol).1;
+                noise.max(burst_noise(rt, y, ia, noise).unwrap_or(0.0))
+            }
             SnrBasis::Smoothed => noise,
         };
         let thr = base + (0.01 * height).max(noise);
