@@ -53,6 +53,7 @@
   },
   "E2E-CHROMIUM-STUCK": {
     "branch": "claude/e2e-stuck-says-where",
+    "checkout": "f04beb8e7df24f098d5feca2c56c9b70",
     "created": 1798252675,
     "expires": 1798256275,
     "lease": 3600,
