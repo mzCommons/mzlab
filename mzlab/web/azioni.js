@@ -58,7 +58,7 @@ const NEEDS = (() => {
   /** @type {Record<string, [string, (f?: MzFile, c?: Context, action?: Action) => boolean]>} */
   const T = {
     scans: ["why.scans", () => typeof G.hasScanData !== "function" || G.hasScanData()],      // full scan, MS2 or infusion: XIC, chromatogram, spectrum
-    chrom: ["why.scans", () => files("trace") || T.scans[1]()],                                // a chromatogram also draws the traces of a detector
+    chrom: ["why.scans", () => typeof G.hasScanData !== "function" || G.hasScanData() || files("trace")],      // a chromatogram: also of a detector alone (UV, FID)
     full: ["why.full", () => files("full") || typeof tabFiles === "function" && tabFiles("trace").some(f => f.pda && pdaMapOk(f))],                                                 // RT x m/z map
     mrm: ["why.mrm", () => files("mrm")],                                                    // MRM / SIM transitions
     ms2lr: ["why.ms2", () => typeof G.ms2Exps !== "function" || G.ms2Exps().length > 0],     // product-ion spectra of a low-resolution file

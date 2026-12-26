@@ -26,6 +26,7 @@ pub(super) const KNOWN: &[&str] = &[
     ".t2d",
     ".jpf",
     ".jdx",
+    ".jcamp",
     ".xms",
     ".gcd",
     ".unt",

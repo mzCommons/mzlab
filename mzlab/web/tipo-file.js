@@ -14,7 +14,7 @@ const TIPOF = (() => {
   const apply = (f, name) => { const auto = f.kindAuto || f.kind, t = ESP.tipo(auto), m = ESP.voce(t)?.auto ? null : manual(name); return { ...f, kindAuto: auto, kind: m || t, manual: !!m }; };
   /** The MSn infusion tools (infusione*.js) are not in the start-up list: they arrive before the first scan file (not MRM) enters the session: a DDA file has a precursor tree too (infusione-albero.js probes it). */
   const loadInf = async () => { await loadScript("infusione.js"); await Promise.all([loadScript("infusione-albero.js"), loadScript("infusione-menu.js")]); };
-  const infusione = async (/** @type {any[]} */ session) => { if (!window.INF && session.some(s => !ESP.mrm({ type: apply(s, s.file).kind }))) await loadInf(); };
+  const infusione = async (/** @type {any[]} */ session) => { if (!window.INF && session.some(s => ESP.scans(apply(s, s.file)))) await loadInf(); };
   /** Applies the choice to the files already opened in the viewer, without reloading. @param {string[]} names */
   const viewer = async names => {
     if (typeof E === "undefined" || !E.files) return;

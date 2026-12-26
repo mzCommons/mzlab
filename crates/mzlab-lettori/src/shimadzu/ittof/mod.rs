@@ -7,7 +7,7 @@ mod record;
 #[cfg(test)]
 mod tests;
 
-use mzlab_core::error::{Error, Result};
+use mzlab_core::error::Result;
 use mzlab_core::method_fields::Field;
 use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, Sample, ScanEntry};
@@ -15,7 +15,7 @@ use mzlab_core::readers::{Limits, Sample, ScanEntry};
 use super::load::{Data, Event as Seen, Fam};
 use super::lss::Lss;
 use super::meta::{self, Meta};
-use super::refusal;
+use super::{cut_short, refusal};
 use calibration::Calibration;
 use record::{i32_at, Head};
 
@@ -71,20 +71,19 @@ pub(super) fn open(
     limits: &Limits,
 ) -> Result<IttofReader> {
     let index_name = format!("{STORAGE}/Data Index");
-    let lost = ole.is_lost(&index_name) || calibration::STREAMS.iter().all(|n| ole.is_lost(n));
-    if let (Some(need), true) = (cut, lost) {
-        return Err(Error::new("err.file.cutShort")
-            .with("name", &name)
-            .with("size", dim)
-            .with("needed", need));
-    }
     let get = |n: &str| ole.read(n).unwrap_or_default();
+    let offsets = get(&index_name);
+    // the index is written in blocks between the blocks of the scans: a copy cut short holds the first part of both
+    let lost = offsets.len() < INDEX || calibration::STREAMS.iter().all(|n| ole.is_gone(n));
+    if let (Some(need), true) = (cut, lost) {
+        return Err(cut_short(&name, dim, need));
+    }
     let calibration = calibration::read(&ole);
     if calibration.iter().all(Option::is_none) {
         return Err(refusal("LCMS-IT-TOF data with no m/z calibration"));
     }
-    let offsets = get(&index_name);
-    let declared = limits.ok_entries((offsets.len() / INDEX) as u64)?;
+    let whole = ole.size_of(&index_name).filter(|_| cut.is_some());
+    let declared = limits.ok_entries(whole.unwrap_or(offsets.len() as u64) / INDEX as u64)?;
     let mut meta = meta::collect(&ole, Fam::ItTof);
     let lss = Lss::read(&ole, &mut meta, limits)?;
     let mut r = IttofReader {

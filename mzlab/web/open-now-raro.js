@@ -5,7 +5,7 @@
 async function toWorld(/** @type {boolean} */ hr, /** @type {{ sent: Set<string>, q: string[], drain: () => Promise<void>, tick: ((f: FileRiga, on: boolean) => void) | null }} */ o) {
   const { sent, q, drain, tick } = o;
   if (tick) {      // no file is open: nothing to close
-    hrMixPick(hr); ST.files.forEach((/** @type {FileRiga} */ f) => { if (f.kind in GORD && !!f.hr === hr) tick(f, true); });
+    hrMixPick(hr); ST.files.forEach((/** @type {FileRiga} */ f) => { if (ofWorld(f) && !!f.hr === hr) tick(f, true); });
     renderFiles(); return;
   }
   const go = async (/** @type {boolean} */ to) => {
@@ -16,7 +16,7 @@ async function toWorld(/** @type {boolean} */ hr, /** @type {{ sent: Set<string>
       await post("api/new", {});      // closes the open files, the uploaded ones stay
       sent.clear();
       const fs = ST.files.filter((/** @type {FileRiga} */ f) => f.kind in GORD);
-      fs.forEach((/** @type {FileRiga} */ f) => { f.use = !!f.hr === to; });
+      fs.forEach((/** @type {FileRiga} */ f) => { if (ofWorld(f)) f.use = !!f.hr === to; });
       await bootSession();
       fs.filter((/** @type {FileRiga} */ f) => f.use).forEach((/** @type {FileRiga} */ f) => q.push(f.name));
       await drain();

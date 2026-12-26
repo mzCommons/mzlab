@@ -48,12 +48,26 @@ function setTab(t, quiet, motivo) {
 function ensureLayout() {
   // every type with a visible file gets its block, placed under the ones already there (also the type just opened by a click in the list)
   if (lrTog()) ensureBlocks();
+  // high resolution: the experiments share their panels, only the ones of the detector traces are apart
+  else if (E.panels.some((/** @type {Pannello} */ p) => p.tab === "trace")) ensureBlocks([E.tab]);
   // a block is made only for a type with a visible file: no empty panels
   else if (tabFiles().some((/** @type {MzFile} */ f) => f.vis) && !E.panels.some((/** @type {Pannello} */ p) => p.tab === E.tab)) defaultLayoutTab(E.tab);
+  ensureTraces();
+}
+/** does the file hold the trace this chromatogram plots (the UV, the trace of a detector)? */
+const holdsTrace = (/** @type {Pannello} */ p, /** @type {MzFile} */ f) => p.kind === "pda" ? !!f.pda : !!analogOf(f, p.kind);
+// the files with only detector traces: runs with the same detector share a chromatogram, one with another detector gets its own under it
+function ensureTraces() {
+  E.files.filter((/** @type {MzFile} */ f) => f.vis && !f.gone && ESP.traces(f)).forEach((/** @type {MzFile} */ f) => {
+    if (E.panels.some((/** @type {Pannello} */ p) => p.type === "chrom" && p.tab === "trace" && holdsTrace(p, f))) return;
+    const y = E.panels.reduce((/** @type {number} */ m, /** @type {Pannello} */ q) => Math.max(m, q.y + q.h + 24), 0);
+    STATO.conScheda("trace", () => addPanel("chrom", { tab: "trace", kind: ESP.segnale(f), x: 0, y, w: hostWidth(), h: 420, full: true }), "blocks");
+  });
 }
 // every experiment type that has files gets its block (its starting layout) under the ones already on the page
-function ensureBlocks() {
-  ESP.ids.forEach((/** @type {string} */ t) => {
+function ensureBlocks(ids = ESP.ids) {
+  ids.forEach((/** @type {string} */ t) => {
+    if (t === "trace") return;      // ensureTraces()
     // a type whose files are all closed has no block until one of them is opened
     if (!tabFiles(t).some((/** @type {MzFile} */ f) => f.vis) || E.panels.some((/** @type {Pannello} */ p) => p.tab === t)) return;
     const before = new Set(E.panels);
@@ -185,9 +199,6 @@ function defaultLayoutTab(/** @type {string} */ t) {
     FRAME.next(fix);
     // high-resolution bench: product ions that are not a DDA (infusion MSn, PRM) get their own cells under the survey
     if (window.BANCO) BANCO.afterLayout();
-  } else if (ESP.voce(t)?.vista === "trace") {
-    const f0 = tabFiles(t).find((/** @type {MzFile} */ f) => f.vis) || tabFiles(t)[0];
-    addPanel("chrom", { tab: t, kind: ESP.segnale(f0), x: 0, y: newTop(), w, h: 420, full: true });
   } else if (t === "ms2") {
     const exps = ms2Exps(), cur = E.files[E.cur], f0 = cur && cur.kind === t && cur.vis && !cur.gone ? cur : tabFiles("ms2").find((/** @type {MzFile} */ f) => f.vis) || tabFiles("ms2")[0]; let y = newTop();
     // ONE pair (chromatogram + spectrum) for the first precursor of a shown file (one of a hidden file draws nothing); the list on the left switches it

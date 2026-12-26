@@ -82,7 +82,7 @@ async function ms2trSeries(p) {
   return out.filter(s => s.x.length);
 }
 async function rawSeries(p) {
-  if (p.tab === "trace") ESP.segui(p); if (p.type === "chrom" && isAnalog(p.kind)) return analogSeries(p);
+  if (p.type === "chrom" && isAnalog(p.kind)) return analogSeries(p);
   if (p.type === "chrom" && p.ranges && p.ranges.length && window.BANCO) return BANCO.rangeSeries(p);       // stacked graphs of the bench (banco.js)
   if (window.CANALI && CANALI.on(p)) return CANALI.series(p, shownFor(p));        // the channels the student ticked (canali.js)
   if (p.type === "chrom" && (p.tab || E.tab) === "ms2" && !isAnalog(p.kind) && p.kind !== "pda") { const s = await ms2trSeries(p); if (s) return s; }
@@ -575,9 +575,9 @@ async function drawMap(p) {
   const isPda = p.mapKind === "pda" || p.kind === "pda";
   const sf = isPda ? tabFiles(p.tab) : scanFiles(tabFiles(p.tab)); if (!sf.length) return say(I18N.t("map.noScans"));
   let f = E.browse && E.files[E.cur] && E.files[E.cur].kind === p.tab ? E.files[E.cur] : E.files[p.k];
-  if (!f || (!isPda && f.kind === "mrm")) f = sf[0]; if (f.no_times && !isPda) return say(I18N.t("msg.noTimes"));
+  if (!f || (!isPda && !ESP.scans(f))) f = sf[0]; if (f.no_times && !isPda) return say(I18N.t("msg.noTimes"));
   const lv = isPda ? "pda" : f.lv, se = window.SUBREF ? SUBREF.eff(p) : null;
-  let rf = isPda ? (se && se.k !== f.k ? E.files[se.k] : null) : se && E.files[se.k].kind !== "mrm" && E.files[se.k].lv === lv && se.k !== f.k ? E.files[se.k] : null;      // the reference: the one of the panel or the one of the session
+  let rf = isPda ? (se && se.k !== f.k ? E.files[se.k] : null) : se && ESP.scans(E.files[se.k]) && E.files[se.k].lv === lv && se.k !== f.k ? E.files[se.k] : null;      // the reference: the one of the panel or the one of the session
   let sub = null, subErr = ""; if (isPda) { if (!window.MAPDAD) { window.MAPDAD = await import("./mappa-dad.js"); ctl(p); disableCascade(true); } if (rf) ({ sub, err: subErr, rf } = await window.MAPDAD.sub(p, f, rf)); }      // DAD minus DAD: the engine resamples the reference onto the grid of A (mappa-dad.js)
   p._part = null;
   const A = sub ? { ...sub, k: f.k } : { ...(await (isPda || rf ? getMap(f.k, lv, mapBg(p)) : MAPPA_PARTI.show(p, `${f.k}|${lv}|${mapBg(p)}`, getMap(f.k, lv, mapBg(p)), mapOf))), k: f.k }, B = sub ? { k: rf.k, d: sub.m } : rf ? { ...(await getMap(rf.k, lv, mapBg(p))), k: rf.k } : null, fixed = !(sub || rf) && window.MAPPA && MAPPA.diffOpt(false).fix, others = await Promise.all(sf.filter(q => q.k !== f.k && (isPda || q.lv === lv) && !(rf && q.k === rf.k)).map(q => (fixed ? getMap : getExtent)(q.k, lv, mapBg(p)).catch(() => null)));      // the other files of the tab, same level: their extents fix the whole view (their maps only for the fixed colour scale)

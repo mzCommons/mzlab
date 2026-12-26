@@ -29,6 +29,7 @@ pub const EXT: [&str; 40] = [
     "t2d",
     "jpf",
     "jdx",
+    "jcamp",
     "xms",
     "gcd",
     "unt",

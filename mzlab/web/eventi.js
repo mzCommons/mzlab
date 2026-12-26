@@ -405,7 +405,7 @@ function ctxFor(p, e, x, px, py) {
   const spettri = c => ESP.spettri(c.p);
   reg({ id: "chrom.avgSel", menu: false, group: "extract", visible: spettri, available: /** @param {any} c */ c => !!c.p.sel && c.p.kind !== "pda", name: () => T("ctx.spec.avgSel"), shortcut: { key: "Enter", where: "chart", label: "scorc.spettroSel" }, doubleClickOrder: 1.5, doubleClick: /** @param {any} c */ c => !!c.p.sel && c.p.kind !== "pda" && !!c.p._a && c.x >= c.p.sel[0] && c.x <= c.p.sel[1] && !c.p.el.classList.contains("max"), run: /** @param {any} c */ c => { const [r0, r1] = c.p.sel; newSpec(c.p, r0, r1, nearestFile(c.p, (r0 + r1) / 2)); } });  // inside the dragged range: double click / Enter; `doubleClickOrder` 1.5 < view.resetZoom, so the selection beats the zoom
   reg({ id: "chrom.specAtRt", menu: false, group: "extract", visible: spettri, shortcut: { key: "Enter", where: "chart", label: "scorc.spettro" }, name: () => T("ctx.spec.atRt"),
-    doubleClick: /** @param {any} c */ c => !!c.p._a && !!E.files[c.k] && E.files[c.k].kind !== "mrm" && !c.p.el.classList.contains("max"),      // a MRM file has no spectra; full screen: nobody would see the new panel
+    doubleClick: /** @param {any} c */ c => !!c.p._a && !!E.files[c.k] && ESP.scans(E.files[c.k]) && !c.p.el.classList.contains("max"),      // a MRM file has no spectra; full screen: nobody would see the new panel
     run: /** @param {any} c */ async c => {
       const { p, x, k } = c, dt = scanStep(k), sn = ESP.di(p) === "ms2" && p.type === "chrom" ? ms2Near(p, x, 0) : null;
       let r0 = x - dt / 2, r1 = x + dt / 2, kk = k, at = x;

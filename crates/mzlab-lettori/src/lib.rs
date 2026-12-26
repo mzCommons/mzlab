@@ -3,6 +3,7 @@
 //! in `mzlab-core` sit behind its `estesi` feature, which this crate turns on and the engine leaves off.
 use mzlab_core::error::{Error, Result};
 use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
+use mzlab_core::runfolder::holds_data;
 
 #[cfg(any(feature = "andi", feature = "tutte"))]
 pub mod andi;
@@ -269,16 +270,28 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
     all
 }
 
-/// The reader of `registro` that is surest of `fs` (the first among equals; like `readers::riconosci_in`, which takes a slice and not this list).
+/// Whether `v` reads an open format, which a converter may have written from a run.
+fn converted(v: &ReaderEntry) -> bool {
+    v.id.starts_with("mzml")
+        || v.id.starts_with("mzxml")
+        || ["mzdata", "imzml", "mz5", "mzpeak", "andi-ms"].contains(&v.id)
+}
+
+/// The reader of `registro` that is surest of `fs` (the first among equals; like `readers::riconosci_in`, which takes a slice and not this list). In the
+/// folder of a run a converted copy is not the run (Bruker's export writes `analysis.mzXML` beside `analysis.baf`): its reader comes after every other.
 pub fn riconosci(fs: &mut FileSet) -> Option<&'static ReaderEntry> {
-    let mut best: Option<(Fiducia, &'static ReaderEntry)> = None;
+    // only the app and the CLI have both kinds of readers in one build
+    let run =
+        cfg!(feature = "tutte") && holds_data(fs.members.iter().map(|m| (m.name.as_str(), m.dim)));
+    let mut best: Option<((bool, Fiducia), &'static ReaderEntry)> = None;
     for v in registry()
         .into_iter()
         .filter(|v| v.contratto == readers::CONTRATTO)
     {
         let f = (v.riconosci)(fs);
-        if f > Fiducia::No && best.is_none_or(|(b, _)| f > b) {
-            best = Some((f, v));
+        let sure = (!(run && converted(v)), f);
+        if f > Fiducia::No && best.is_none_or(|(b, _)| sure > b) {
+            best = Some((sure, v));
         }
     }
     best.map(|(_, v)| v)
@@ -352,7 +365,7 @@ fn open_as(
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 21] = [
+const ONLY_HERE: [&str; 22] = [
     ".imzml",
     ".mzxml",
     ".mzxml.gz",
@@ -367,6 +380,7 @@ const ONLY_HERE: [&str; 21] = [
     ".t2d",
     ".jpf",
     ".jdx",
+    ".jcamp",
     ".xms",
     ".gcd",
     ".unt",

@@ -50,9 +50,9 @@ function toggleFileBox(x) {
   const f0 = E.files[+x.dataset.k]; if (!f0) return;
   const sibs = sibsOf(f0), sibSet = new Set(sibs), prev = E.files.map(f => !!f.vis), prevP = E.panels.length;
   fileTicks(() => sibs.forEach(f => { f.vis = x.checked; }));
-  if (!x.checked) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
+  if (!x.checked) cleanupOrphanPanels(); else if (lrTog() || ESP.traces(f0)) ensureLayout();
   syncBrowse();      // first of all: the active file may be another one now, and the picker and its row say it
-  if (E.files.some((f, i) => !sibSet.has(f) && !!f.vis !== prev[i]) || sibs.some(f => f.precursors?.length) || (lrTog() && E.panels.length !== prevP)) { renderFileList.now(); renderNav(); redrawAll(); uiSave(); return; }
+  if (E.files.some((f, i) => !sibSet.has(f) && !!f.vis !== prev[i]) || sibs.some(f => f.precursors?.length) || ((lrTog() || ESP.traces(f0)) && E.panels.length !== prevP)) { renderFileList.now(); renderNav(); redrawAll(); uiSave(); return; }
   const host = Q("#flst"), grps = new Set();
   sibs.forEach(f => { const c = /** @type {HTMLInputElement | null} */ (host?.querySelector(`input[data-k="${f.k}"]`)); if (c) { c.checked = !!f.vis; const g = c.closest(".grp-files"); if (g) grps.add(g); } });
   grps.forEach(grp => { const all = /** @type {HTMLInputElement | null} */ (grp.previousElementSibling?.querySelector(".gall")); if (all) { const bs = grp.querySelectorAll("input[data-k]"); all.checked = bs.length > 0 && [...bs].every(b => /** @type {HTMLInputElement} */ (b).checked); groupBox(all); } });

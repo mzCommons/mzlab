@@ -78,9 +78,10 @@ function mergeFiles(/** @type {FileRiga[]} */ list,/** @type {boolean} */ defer=
   // roles and times proposed from the names by the engine (samples/1)
   if(defer)FILETAB.soon();else FILETAB.flush(true)}
 // low- and high-resolution files cannot be opened together: the world of the session is the world of the first file read (OPENNOW); before it, the most numerous world is preselected
-const hrMixCount=()=>{const l=ST.files.filter((/** @type {FileRiga} */ f)=>f.kind in GORD);return {lr:l.filter((/** @type {FileRiga} */ f)=>!f.hr).length,hr:l.filter((/** @type {FileRiga} */ f)=>f.hr).length,onLr:l.filter((/** @type {FileRiga} */ f)=>f.use&&!f.hr).length,onHr:l.filter((/** @type {FileRiga} */ f)=>f.use&&f.hr).length}};
+const ofWorld=(/** @type {FileRiga} */ f)=>f.kind in GORD&&!ESP.traces(f);      // a file with only detector traces has no resolution: it goes with both
+const hrMixCount=()=>{const l=ST.files.filter(ofWorld);return {lr:l.filter((/** @type {FileRiga} */ f)=>!f.hr).length,hr:l.filter((/** @type {FileRiga} */ f)=>f.hr).length,onLr:l.filter((/** @type {FileRiga} */ f)=>f.use&&!f.hr).length,onHr:l.filter((/** @type {FileRiga} */ f)=>f.use&&f.hr).length}};
 const hrMixed=()=>{const c=hrMixCount();return c.onLr>0&&c.onHr>0};
-function hrMixPick(/** @type {boolean} */ hr){ST.files.forEach((/** @type {FileRiga} */ f)=>{if(f.kind in GORD)f.use=!!f.hr===hr})}
+function hrMixPick(/** @type {boolean} */ hr){ST.files.forEach((/** @type {FileRiga} */ f)=>{if(ofWorld(f))f.use=!!f.hr===hr})}
 function hrMixPreselect(){if(!hrMixed()||OPENNOW.world()!==null)return;const c=hrMixCount();hrMixPick(c.onHr>c.onLr)}
 // order of the table: experiment (Full Scan, MS2, MRM, the rest), then blank, standards, samples; inside each, the rule of ordine.js (time, else concentration, else natural name)
 const GORD=/** @type {Record<string, number>} */ ({full:0,ms2:1,mrm:2,infusion:3,trace:5}),TYPORD=/** @type {Record<string, number>} */ ({blank:0,standard:1,sample:2});
@@ -102,7 +103,7 @@ const MS2_MODE=/** @type {Map<string, string>} */ (new Map()),ms2Word=(/** @type
 const mixedText=(/** @type {{ name: string }[]} */ m,file="")=>{const ns=/** @type {string[]} */ ([]);for(const p of m){const n=p.name==="MS2"&&ns.includes("Full Scan")?ms2Word(file):p.name;if(!ns.includes(n))ns.push(n)}return ns.join(" + ")};
 // the experiment type is a plain menu of the types with the current one selected (the detected one unless the user picked another, remembered per file); the detection reason is the tooltip
 const expSel=(/** @type {FileRiga} */ f,/** @type {string} */ attr,/** @type {string | null | undefined} */ cur,/** @type {string} */ auto,/** @type {string} */ tip)=>`<select ${attr} data-auto="${esc(auto)}" class="sm" aria-label="${I18N.t("load.table.experiment")} ${esc(f.name)}" title="${esc(tip)}">${TIPOF.KINDS.map((/** @type {string} */ k)=>`<option value="${k}" ${k===(cur||auto)?"selected":""}>${expn(k,f)}</option>`).join("")}</select>`;
-const expCell0=(/** @type {FileRiga} */ f)=>f.kind&&f.mixed&&f.mixed.length?`<b>${esc(mixedText(f.mixed,f.name))}</b>`:f.kind in GORD&&f.kind!=="trace"?expSel(f,`data-exp="${esc(f.name)}"`,TIPOF.manual(f.name),f.kindAuto||f.kind,TIPOF.why(f))+(f.polarity==="mixed"?` <span class="muted sm">${I18N.t("load.exp.polMixed")}</span>`:""):f.kind?`<b>${expn(f.kind,f)}</b>`:`<span class="muted">${I18N.t("load.exp.unread")}</span>`;
+const expCell0=(/** @type {FileRiga} */ f)=>f.kind&&f.mixed&&f.mixed.length?`<b>${esc(mixedText(f.mixed,f.name))}</b>`:f.kind in GORD&&!ESP.traces(f)?expSel(f,`data-exp="${esc(f.name)}"`,TIPOF.manual(f.name),f.kindAuto||f.kind,TIPOF.why(f))+(f.polarity==="mixed"?` <span class="muted sm">${I18N.t("load.exp.polMixed")}</span>`:""):f.kind?`<b>${expn(f.kind,f)}</b>`:`<span class="muted">${I18N.t("load.exp.unread")}</span>`;
 const expCell=(/** @type {FileRiga} */ f)=>expWhy(f,expCell0(f));
 // the types of the files change in place (table, viewer, XIC button) and the table is sorted again
 // the loading table follows the Files panel (rename, delete, group, role, experiment), repainted unless the student is typing in it; roles, times and concentrations of the open files go into the rows first: one source of truth

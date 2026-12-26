@@ -13,6 +13,12 @@ const ESP = (() => {
     { id: "trace", ordine: 5, etichetta: I18N.t("files.mode.analog"), vista: "trace", auto: true },
   ];
   const voce = id => voci.find(v => v.id === id);
+  /** a file with only the traces of a detector @param {any} f */
+  const traces = f => f?.kind === "trace";
+  /** the experiment type of a kind of the engine @param {string} k */
+  const tipo = k => k === "pda" || k === "analog" ? "trace" : k;
+  /** the signal the chromatogram of a file without scans starts on: the UV, else the first detector, else the first trace (a pressure, a temperature) @param {any} f */
+  const segnale = f => { const l = f?.analog || [], a = l.find(CANALI.signalTrace) || l[0]; return f?.pda ? "pda" : !a ? "tic" : a.kind === "pressure" ? "press" : "an:" + a.id; };
   // What an experiment type of api/channels (kind.proposed) starts on: the kind of channel of the first trace (canali.js picks the channel of the file) and
   // whether the XIC lens is proposed. A default, not a permission: a type never switches a tool off.
   const predefiniti = {
@@ -25,16 +31,6 @@ const ESP = (() => {
     "ms1-infusion": { channel: "tic", lente: false },
     "mixed": { channel: "tic", lente: true },
     "uv-only": { channel: "uv", lente: true },
-  };
-  /** the experiment type of a kind of the engine @param {string} k */
-  const tipo = k => k === "pda" || k === "analog" ? "trace" : k;
-  /** the signal the chromatogram of a file without scans starts on: the diode array, else the first detector, else the pressure @param {any} f */
-  const segnale = f => { const a = f?.analog || [], d = a.find((/** @type {any} */ x) => x.kind !== "pressure"); return f?.pda ? "pda" : d ? "an:" + d.id : a.length ? "press" : "tic"; };
-  /** files without scans have each their own detectors: with none of the shown ones holding the signal of the panel, it goes to the first signal of the first of them @param {any} p */
-  const segui = p => {
-    if (p.type !== "chrom" || p.kind === "reg" || CANALI.on(p)) return;
-    const fs = shownFor(p); if (!fs.length || fs.some((/** @type {any} */ f) => p.kind === "pda" ? f.pda : isAnalog(p.kind) && analogOf(f, p.kind))) return;
-    p.kind = segnale(fs[0]); ctl(p);
   };
   /** @param {string | null | undefined} tipo */
   const predefinito = tipo => predefiniti[tipo || ""] || predefiniti["lc-full"];
@@ -65,9 +61,12 @@ const ESP = (() => {
   // the experiment of a panel: the MRM panel is its own, the other ones follow their tab
   const di = p => p.type === "mrm" ? "mrm" : p.tab;
   return {
-    formato: "esperimenti/1", voci, voce, predefiniti, predefinito, scegli, unico, soloUno, unici, tipo, segnale, segui,
+    formato: "esperimenti/1", voci, voce, predefiniti, predefinito, scegli, unico, soloUno, unici,
     mrm: /** @param {any} p */ p => p.type === "mrm",
     ids: voci.map(v => v.id), scelte: voci.filter(v => !v.auto).map(v => v.id),      // scelte: the types a person can pick
+    traces, tipo, segnale,
+    /** a file with mass scans to draw (an MRM file has transitions, not scans) @param {any} f */
+    scans: f => f?.kind !== "mrm" && !traces(f),
     // [id, label] in order: what the tab bar and the overview list
     coppie: voci.map(v => [v.id, v.etichetta]),
     etichetta: id => (voce(id) || { etichetta: id }).etichetta,

@@ -21,7 +21,9 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::method_fields::Field;
 use mzlab_core::ole::Ole;
-use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, Sample, CONTRATTO};
+use mzlab_core::readers::{
+    Fiducia, FileSet, Limits, Member, Reader, ReaderEntry, Sample, CONTRATTO,
+};
 
 use load::{Data, Fam};
 use lss::Lss;
@@ -79,7 +81,7 @@ fn find(fs: &mut FileSet) -> Option<(usize, Content)> {
 }
 
 /// A member named `.qgd`/`.lcd` that starts as an OLE2 container: the storages of its root (`Ignoto`), or `Rotto` when its directory cannot be followed.
-fn other(m: &mut mzlab_core::readers::Member) -> Option<Content> {
+fn other(m: &mut Member) -> Option<Content> {
     let n = m.name.to_ascii_lowercase();
     if !ENTRY.estensioni.iter().any(|e| n.ends_with(e)) || !dir::ole(m) {
         return None;
@@ -109,38 +111,23 @@ fn refusal(detail: &str) -> Error {
     Error::new("err.file.shimadzu").with("detail", detail)
 }
 
-/// A copy cut before its directory (its header points past the end, `Ole::header_cut`): the same notice as a cut found after `open`.
-fn cut_before(m: &mut mzlab_core::readers::Member) -> Option<Error> {
+/// A copy cut before its directory or inside it (its header or its FAT point past the end): the same notice as a cut found after `open`.
+fn cut_before(m: &mut Member) -> Option<Error> {
     let mut h = vec![0u8; m.dim.min(512) as usize];
     m.data.read_at(0, &mut h).ok()?;
-    let need = Ole::header_cut(&h).filter(|&n| n > m.dim)?;
-    Some(
-        Error::new("err.file.cutShort")
-            .with("name", &m.name)
-            .with("size", m.dim)
-            .with("needed", need),
-    )
+    let need = Ole::header_cut(&h)
+        .into_iter()
+        .chain(dir::listed(m).map(|l| l.1))
+        .max()?;
+    (need > m.dim).then(|| cut_short(&m.name, m.dim, need))
 }
 
-/// A copy cut short (its header and directory whole) opens with the records it holds, the rest is counted (`missing`, `warn.file.truncated`); one that lost a
-/// stream the index of the records needs would open with no scans, unsaid, and is refused as cut short.
-fn index_whole(ole: &Ole, fam: Fam, need: u64, m: &mzlab_core::readers::Member) -> Result<()> {
-    let g = fam.storage();
-    let lost = |n: &str| ole.is_lost(&format!("{g}/{n}"));
-    // the index of the records is rebuilt from the records (`rec::rebuild`) for `.qgd` and `Mass Raw Data`; the times and the TIC cannot be, and `TLM Raw Data` needs its index
-    let rebuilt = fam != Fam::Tlm;
-    let needs: &[&str] = if rebuilt {
-        &["Retention Time", "TIC Data"]
-    } else {
-        &["Spectrum Index", "Retention Time", "TIC Data"]
-    };
-    if needs.iter().any(|n| lost(n)) {
-        return Err(Error::new("err.file.cutShort")
-            .with("name", &m.name)
-            .with("size", m.dim)
-            .with("needed", need));
-    }
-    Ok(())
+/// The refusal of a copy cut short that holds nothing to open.
+fn cut_short(name: &str, size: u64, needed: u64) -> Error {
+    Error::new("err.file.cutShort")
+        .with("name", name)
+        .with("size", size)
+        .with("needed", needed)
 }
 
 /// The file name without its folder, as the other readers keep it.
@@ -187,6 +174,9 @@ fn records_told(d: &Data, meta: &mut Meta) {
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let refused = fs.not_accepted();
     let (i, c) = find(&mut fs).ok_or(refused)?;
+    if let (Content::Ignoto(_) | Content::Broken, Some(e)) = (&c, cut_before(&mut fs.members[i])) {
+        return Err(e);
+    }
     match &c {
         Content::Ignoto(v) => {
             return Err(refusal(&format!(
@@ -194,11 +184,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
             )))
         }
         Content::Broken => {
-            let m = &mut fs.members[i];
-            if let Some(e) = cut_before(m) {
-                return Err(e);
-            }
-            let d = m.dim;
+            let d = fs.members[i].dim;
             return Err(refusal(&format!("the file is cut short or damaged: its directory lies beyond its {d} bytes; copy the whole file again")));
         }
         _ => {}
@@ -211,7 +197,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .map_err(|_| Error::memory_budget())?;
     data.resize(m.dim as usize, 0);
     m.data.read_at(0, &mut data)?;
-    let ole = Ole::open(data, &m.name, limits)?;
+    let ole = Ole::open_cut(data, &m.name, limits)?;
     let cut = ole.cut_short();
     let fam = load::choose(&ole);
     if fam.is_none() && ittof::holds(&ole) {
@@ -219,17 +205,20 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         return Ok(Box::new(r));
     }
     // a Q-TOF `.lcd` has the empty `Mass Raw Data`/`TLM Raw Data` storages of every `.lcd` next to a full `QTFL RawData`
-    if fam.is_none() && holds_qtof(&ole) {
+    if fam.is_none() && (matches!(c, Content::QTof) || holds_qtof(&ole)) {
         let r = qtof::open(ole, (base_name(&m.name), m.dim), cut, limits)?;
         return Ok(Box::new(r));
     }
     let Some(fam) = fam else {
         return without_masses(ole, &m, limits);
     };
-    if let Some(need) = cut {
-        index_whole(&ole, fam, need, &m)?;
-    }
-    let mut d = load::load(&ole, fam, limits)?;
+    let mut d = match (load::load(&ole, fam, cut.is_some(), limits), cut) {
+        // the times, the TIC or the places of the records are past the cut, or no record is before it
+        (Err(e), Some(need)) if e.key == "err.file.shimadzu" => {
+            return Err(cut_short(&m.name, m.dim, need));
+        }
+        (d, _) => d?,
+    };
     let mut meta = meta::collect(&ole, fam);
     let lss = Lss::read(&ole, &mut meta, limits)?;
     d.cromat.extend(lss.traces(d.cromat.len()));
@@ -238,19 +227,12 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
 }
 
 /// A run without mass spectra: a `.gcd`, or a `.lcd` of an LC alone.
-fn without_masses(
-    ole: Ole,
-    m: &mzlab_core::readers::Member,
-    limits: &Limits,
-) -> Result<Box<dyn Reader>> {
+fn without_masses(ole: Ole, m: &Member, limits: &Limits) -> Result<Box<dyn Reader>> {
     let mut meta = meta::collect(&ole, Fam::Lss);
     let lss = Lss::read(&ole, &mut meta, limits)?;
     if lss.is_empty() {
         return Err(match ole.cut_short() {
-            Some(need) => Error::new("err.file.cutShort")
-                .with("name", &m.name)
-                .with("size", m.dim)
-                .with("needed", need),
+            Some(need) => cut_short(&m.name, m.dim, need),
             None => refusal("the file holds no mass spectra and no trace of a detector"),
         });
     }
@@ -261,14 +243,7 @@ fn without_masses(
     Ok(reader(&ole, m, Fam::Lss, d, lss, meta))
 }
 
-fn reader(
-    ole: &Ole,
-    m: &mzlab_core::readers::Member,
-    fam: Fam,
-    d: Data,
-    lss: Lss,
-    meta: Meta,
-) -> Box<dyn Reader> {
+fn reader(ole: &Ole, m: &Member, fam: Fam, d: Data, lss: Lss, meta: Meta) -> Box<dyn Reader> {
     let name = base_name(&m.name);
     Box::new(ShimadzuReader {
         samples: vec![Sample {
