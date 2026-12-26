@@ -232,5 +232,24 @@
       "tests_e2e/e2e_flow_compound.py"
     ],
     "seen": 1798319264
+  },
+  "UI-FOCUS-RING-CLIP": {
+    "branch": "claude/project-thread-32asn6",
+    "created": 1798320235,
+    "expires": 1798334635,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-shell-css.js",
+      "mzlab/web/app-dialogs.css",
+      "mzlab/web/app-draw.css",
+      "mzlab/web/app-pbar.css",
+      "mzlab/web/app-phone.css",
+      "mzlab/web/mappa.js",
+      "tests_e2e/e2e_anelli.py",
+      "tests_e2e/e2e_flow_button.py",
+      "tests_e2e/lib_ring.py"
+    ],
+    "seen": 1798320235
   }
 }
