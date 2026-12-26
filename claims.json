@@ -34,6 +34,7 @@
   },
   "FRAG-TRACES-READABLE": {
     "branch": "claude/project-thread-rriipq",
+    "checkout": "e973ec48f64641fdb562703f7c9cac0d",
     "created": 1798273130,
     "expires": 1798287530,
     "lease": 14400,
