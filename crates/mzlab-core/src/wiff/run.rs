@@ -241,8 +241,12 @@ impl Wiff {
             .records
             .iter()
             .enumerate()
-            .filter(|(_, r)| !r.cut(self.scan_len))
+            .filter(|(_, r)| self.alone() || !r.cut(self.scan_len))
         {
+            if self.alone() {
+                self.row_alone(&mut blocks, i, r);
+                continue;
+            }
             let count = match counts.and_then(|c| c.get(i)) {
                 Some(&c) => c,
                 None => block_count(scan, self.scan_len, r)?,

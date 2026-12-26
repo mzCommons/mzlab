@@ -6,7 +6,7 @@
 use super::reader::WiffReader;
 use crate::error::{Error, Result};
 use crate::mzml::ChromKind;
-use crate::readers::{Losses, Reader, DAMAGED, TRUNCATED, WIFF_DIRECTORY};
+use crate::readers::{Losses, Reader, DAMAGED, MEMBER_MISSING, TRUNCATED, WIFF_DIRECTORY};
 
 /// The method says experiment `e` acquires cycles of transitions or ions (MRM, SIM): its blocks are values, never scans.
 fn cycles(w: &super::Wiff, e: usize) -> bool {
@@ -53,7 +53,9 @@ impl WiffReader {
                         && r.damaged(k.is_some(), p.w.scan_experiment(r.experiment))
                 })
                 .count();
-        let cause = if cut > 0 || ole_lost > 0 {
+        let cause = if p.w.alone() {
+            MEMBER_MISSING
+        } else if cut > 0 || ole_lost > 0 {
             TRUNCATED
         } else {
             DAMAGED
@@ -77,7 +79,10 @@ impl WiffReader {
                 .in_streams()
                 .with_unnamed(unnamed));
         }
-        Ok(Losses::of(n + cut + bad, n, cause).with_unnamed(unnamed))
+        let l = Losses::of(n + cut + bad, n, cause).with_unnamed(unnamed);
+        // no `.wiff.scan`: what a method of transitions alone acquired is not spectra
+        let mrm = p.w.alone() && (0..p.w.experiments.len()).all(|e| cycles(&p.w, e));
+        Ok(if mrm { l.in_cycles() } else { l })
     }
 }
 

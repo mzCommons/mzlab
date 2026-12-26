@@ -13,7 +13,24 @@ thread_local! {
 }
 
 #[wasm_bindgen]
-pub fn load(b: &[u8]) { FILE.with(|f| *f.borrow_mut() = b.to_vec()); }
+pub fn load(b: Vec<u8>) {
+    // wasm-bindgen already copied the JS bytes into this allocation.
+    FILE.with(|f| *f.borrow_mut() = b);
+}
+
+#[test]
+fn load_keeps_the_binding_allocation_and_replaces_the_previous_input() {
+    for input in [vec![7; 4096], vec![1, 2, 3], Vec::new()] {
+        let expected = input.clone();
+        let ptr = input.as_ptr();
+        load(input);
+        FILE.with(|f| {
+            let stored = f.borrow();
+            assert_eq!(stored.as_ptr(), ptr);
+            assert_eq!(*stored, expected);
+        });
+    }
+}
 
 /// XML + base64 + zlib of every spectrum.
 #[wasm_bindgen]

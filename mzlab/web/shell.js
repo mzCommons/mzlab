@@ -235,17 +235,17 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
   res.files=files.filter(f=>!isW(f));const T=/** @type {(k: string, p?: unknown) => string} */ ((k,p)=>I18N.t(k,p)),dropped=new Set();
   // two files of one name and kind in one loading (loose files of two folders): no folder tells which .wiff goes with which .wiff.scan, so neither pair is opened
   const kinds=new Set(),twins=new Set();
-  for(const f of files.filter(isW)){const sc=/\.scan$/i.test(f.name),stem=f.name.replace(/\.wiff(\.scan)?$/i,""),k=CartCarica.pairKey(f,stem),e=WIFF_WAIT.get(k)||{stem};if(kinds.has(k+sc))twins.add(k);kinds.add(k+sc);e[sc?"scan":"wiff"]=f;if(!sc)e.stem=stem;WIFF_WAIT.set(k,e);dropped.add(k)}
+  for(const f of files.filter(isW)){const sc=/\.scan$/i.test(f.name),stem=f.name.replace(/\.wiff(\.scan)?$/i,""),k=CartCarica.pairKey(f,stem),e=WIFF_WAIT.get(k)||{stem};if(kinds.has(k+sc))twins.add(k);kinds.add(k+sc);e[sc?"scan":"wiff"]=f;e.shown=false;if(!sc)e.stem=stem;WIFF_WAIT.set(k,e);dropped.add(k)}
   for(const k of twins){const e=WIFF_WAIT.get(k);WIFF_WAIT.delete(k);dropped.delete(k);res.errs.push([T("load.wiffTwin"),e.stem+".wiff"])}
   const taken=[...res.files.map((/** @type {FileRiga} */ x)=>x.name),...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name)],pairs=/** @type {any[]} */ ([]);
-  // a .wiff of the first programs holds its own spectra (wiff/embedded.rs): it is a dataset of one file and waits for no partner
-  for(const k of dropped){const e=WIFF_WAIT.get(k);if(e&&e.wiff&&!e.scan&&rb.wiffWhole)try{e.whole=await rb.wiffWhole(e.wiff)}catch(_){}}
+  // a .wiff of the first programs holds its own spectra (wiff/embedded.rs): it is a dataset of one file and waits for no partner (`part`: the user opens it without, wiff-pair.js)
+  for(const k of dropped){const e=WIFF_WAIT.get(k);if(e&&e.wiff&&!e.scan&&e.part)e.whole=true;else if(e&&e.wiff&&!e.scan&&rb.wiffWhole)try{e.whole=await rb.wiffWhole(e.wiff)}catch(_){}}
   const members=(/** @type {any} */ e)=>[e.wiff,...e.whole?[]:[e.scan]].map(f=>({name:f.name,blob:f}));
   // a pair is in the list as soon as its two files are together, before anything is read
   for(const [k,e] of [...WIFF_WAIT]){
     // a .wiff alone: after the loading it may turn out to be the method of an mzML (loneWiffs)
     if(!(e.wiff&&(e.scan||e.whole))){if(dropped.has(k)){if(e.wiff)(res.lone=res.lone||[]).push({e,rb});else res.errs.push([T("load.wiffWait"),e.scan.name])}continue}
-    WIFF_WAIT.delete(k);e.row=e.stem+".wiff";pairs.push(e);CONVROWS.add(e.row,"open",memDesc(members(e).map(m=>m.blob)))}
+    if(e.part&&!e.scan)WIFF_WAIT.set(k,{stem:e.stem,wiff:e.wiff,shown:true});else WIFF_WAIT.delete(k);e.row=e.stem+".wiff";pairs.push(e);CONVROWS.add(e.row,"open",memDesc(members(e).map(m=>m.blob)))}
   // a file with several samples: the user ticks which to open (wiff-choose.js; the engine lists them from the index; always asked, no setting); null = nothing to ask
   let pick=/** @type {any} */ (null);
   for(const e of pairs)e.nkey=NATIVO.key(e.stem);      // ONE key per dataset: the dialog's copies ahead and the opening land on the same stores
