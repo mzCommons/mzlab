@@ -115,12 +115,23 @@ struct State {
     soft: Option<(String, Option<(String, String)>)>,
 }
 
+/// Whether a term says what the file holds. An imaging run also puts there the UUID and the layout of its `.ibd`, which the mzML we write does not have, and one
+/// writer gives the UUID the accession of another term.
+fn content_term(acc: &str, name: &str) -> bool {
+    acc.starts_with("MS:")
+        && ["spectrum", "chromatogram", "data file content"]
+            .iter()
+            .any(|e| name.ends_with(e))
+}
+
 /// A `cvParam` of the header, by the element that holds it.
 fn cv_param(h: &mut Header, st: &mut State, parent: &str, g: &Tag) {
     let (a, v) = (g.get("accession"), g.get("value"));
     let n = current_name(a, g.get("name"));
     match parent {
-        "fileContent" if a != "MS:1000579" => h.content.push((a.into(), n.into())),
+        "fileContent" if a != "MS:1000579" && content_term(a, n) => {
+            h.content.push((a.into(), n.into()));
+        }
         "sourceFile" if a == "MS:1000569" => h.source_sha1.push(v.into()),
         "sourceFile" => {
             if h.sources.len() == 1 && !h.source_cv.iter().any(|(x, _)| x == a) {

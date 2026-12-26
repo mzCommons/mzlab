@@ -24,7 +24,8 @@ const COUNT: &str = "IMS:1000103";
 const BYTES: &str = "IMS:1000104";
 /// "external data", "true" on every array of the `.ibd`.
 const EXTERNAL: &str = "IMS:1000101";
-const UUID: &str = "IMS:1000080";
+/// The UUID, with its own accession or with the `MS:` one that RAW2IMZML gives it.
+const UUID: [&str; 2] = ["IMS:1000080", "MS:1000080"];
 
 /// The type of an array: its accession, the bytes of a value in the `.ibd` and the term the mzML reader knows it by. The first integers of the imaging
 /// vocabulary were replaced by those of the PSI-MS one; the short ones have no term there and are widened to 32 bits.
@@ -68,7 +69,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = short(&fs.members[x].name);
     let head = fs.testa(x, 1 << 16);
     let start = fs.testa(b, 16);
-    let uuid = cv_value(&String::from_utf8_lossy(&head), UUID).unwrap_or_default();
+    let head = String::from_utf8_lossy(&head);
+    let uuid = UUID.iter().find_map(|a| cv_value(&head, a));
+    let uuid = uuid.unwrap_or_default();
     if !same_uuid(&uuid, &start) {
         return Err(Error::new("err.file.imzmlOther")
             .with("name", name)

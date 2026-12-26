@@ -131,7 +131,8 @@ impl Finished {
     /// mzML, mzXML and their kin: one m/z many times in a row is data there (an ion mobility frame holds an ion once for each mobility), not the junk
     /// it is in a vendor's packet.
     fn open_arrays(&self) -> bool {
-        self.inner.format().id().starts_with("mz")
+        let id = self.inner.format().id();
+        id.starts_with("mz") || id == "imzml"
     }
     /// Notes scan `k` of sample `c` when its read failed with `e` because its data do not decode (one copy: three readers call it).
     #[inline(never)]

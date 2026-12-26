@@ -93,6 +93,48 @@ fn the_mzml_written_holds_the_arrays_and_no_reference_to_the_ibd() {
     );
 }
 
+/// RAW2IMZML writes the UUID as `MS:1000080`: the pair is still checked, and neither this nor the terms of the `.ibd` go into the mzML, which would break its rules.
+#[test]
+fn the_terms_of_the_ibd_stay_out_of_the_mzml_written() {
+    let (x, b) = Image::processed().bytes();
+    let x = String::from_utf8(x).unwrap();
+    let odd = x.replace(
+        "cvRef=\"IMS\" accession=\"IMS:1000080\"",
+        "cvRef=\"MS\" accession=\"MS:1000080\"",
+    );
+    assert_ne!(x, odd);
+    for x in [x, odd] {
+        let mut l = open(&[("slide.imzML", x.as_bytes()), ("slide.ibd", &b)]).unwrap();
+        let out = mzml(&mut *l);
+        let content = &out[out.find("<fileContent>").unwrap()..out.find("</fileContent>").unwrap()];
+        assert!(
+            content.contains("MS:1000579")
+                && !content.contains(":1000080")
+                && !content.contains("IMS:"),
+            "{content}"
+        );
+        let mut other = b.clone();
+        other[0] ^= 1;
+        let e = open(&[("slide.imzML", x.as_bytes()), ("slide.ibd", &other)])
+            .err()
+            .unwrap();
+        assert_eq!(e.key, "err.file.imzmlOther");
+    }
+}
+
+#[test]
+fn an_mz_repeated_in_a_row_is_data() {
+    let (x, mut b) = Image::processed().bytes();
+    // the third pixel: after the UUID and two pixels of 5 and 3 points of 12 bytes, nine m/z of 8 bytes; the values 2 to 7 become the first
+    let at = 16 + (5 + 3) * 12;
+    let first = b[at..at + 8].to_vec();
+    b[at + 8..at + 56].copy_from_slice(&first.repeat(6));
+    let mut l = open(&[("s.imzML", &x), ("s.ibd", &b)]).unwrap();
+    let s = l.scan(0, 2).unwrap();
+    assert_eq!(s.mz.len(), 9);
+    assert!(s.mz[..7].iter().all(|v| *v == s.mz[0]));
+}
+
 #[test]
 fn a_cut_ibd_gives_the_pixels_it_holds_and_counts_the_others() {
     let i = Image::continuous();
