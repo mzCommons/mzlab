@@ -6,16 +6,16 @@ use crate::error::Error;
 use crate::scan_format::ScanDataFormat;
 use crate::scan_index::ScanIndexEntry;
 
-/// The format versions whose layout has been checked against real files. Any other number, including the documented 8, 47, 60 and 62 whose layouts the code
+/// The format versions whose layout has been checked against real files. Any other number, including the documented 8 whose layout the code
 /// still knows, is refused (`Error::UnsupportedVersion`) until a real file verifies it: a layout read on trust would give values nobody checked.
 pub const VERIFIED_VERSIONS: [u32; 6] = [57, 60, 62, 63, 64, 66];
 
 /// First format version whose scan events put the polarity, mode, MS power, scan type and ionization codes where `ScanEventTable::implausible` reads them.
 pub const FIRST_EVENT_LAYOUT: u32 = 57;
 
-/// Versions a real file verified whose container is read with the layout of another one: (written, layout). Version 50 (LCQ) holds the layout of 57 in every
-/// structure up to the scan index; only its scan records differ (`scan_legacy`).
-pub const VERIFIED_AS: [(u32, u32); 1] = [(50, 57)];
+/// Versions a real file verified whose container is read with the layout of another one: (written, layout). Versions 47 and 50 (LCQ) hold the layout of 57 in
+/// every structure up to the scan index; only their scan records (`scan_legacy`) and the length of their scan events differ.
+pub const VERIFIED_AS: [(u32, u32); 2] = [(47, 57), (50, 57)];
 
 /// The layout that reads a file which writes `found`: the number itself when a real file verified it, else the highest verified one below it (the lowest
 /// verified one for a smaller number, 66 for anything above). A number no Xcalibur ever wrote (0 or above 100) has no layout.
