@@ -84,7 +84,8 @@ impl AndiReader {
             }
             end = a.saturating_add(c);
         }
-        if n > 0 && all > 0 && end == 0 {
+        // a run without signal may hold a point or one per scan, for a dimension of netCDF is never 0
+        if n > 0 && all > n as u64 && end == 0 {
             return Err(broken("the file has points and no scan has any"));
         }
         if end > all && !self.cdf.streaming {

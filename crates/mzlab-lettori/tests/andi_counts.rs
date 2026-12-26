@@ -80,6 +80,19 @@ fn a_blank_scan_is_damaged_and_the_others_are_read() {
     }
 }
 
+/// Counts of zeros over a file full of points: written over, not a run without signal.
+#[test]
+fn blank_counts_over_a_file_with_points_are_damage() {
+    let b = edited(|vs| {
+        for v in vs.iter_mut() {
+            if ["scan_index", "point_count"].contains(&v.name.as_str()) {
+                v.data.fill(0.0);
+            }
+        }
+    });
+    assert_eq!(result(b), Err("err.file.cdfDamaged"));
+}
+
 #[test]
 fn dimension_and_record_counts_are_checked_against_the_bytes() {
     let good = andi_ms(&FLAT_RUN);
