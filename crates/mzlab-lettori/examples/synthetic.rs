@@ -15,6 +15,8 @@ mod common_ims;
 mod common_imzml;
 #[path = "../tests/common_iontof/mod.rs"]
 mod common_iontof;
+#[path = "../tests/common_jcamp/mod.rs"]
+mod common_jcamp;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
 #[path = "../tests/common_sqlite/mod.rs"]
@@ -186,6 +188,10 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     ] {
         w(&format!("xms/{name}.xms"), run.bytes());
     }
+    // spectra as labelled text: a profile of JEOL, a library, the scans of a run
+    w("jcamp/profile.jpf", common_jcamp::jpf());
+    w("jcamp/library.jdx", common_jcamp::library());
+    w("jcamp/series.jdx", common_jcamp::series());
     // the files of the IONTOF instruments
     for (name, b) in common_iontof::all() {
         w(&format!("iontof/{name}"), b);

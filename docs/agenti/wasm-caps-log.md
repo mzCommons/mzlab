@@ -63,3 +63,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-shimadzu` 409,600 -> 417,792 B (LC-PROGRAM-BRUKER-SHIMADZU, #8260, 25 Dec 2026): the LC program of a `.lcd` (gradient, flow, oven, run time); 416,173 B in a local build.
 - `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.
 - `lettori-bruker` 921,600 -> 991,232 B (#8506): its toml.
+- New module: `lettori-misc` (JEOL-JPF, #8618, 26 Dec 2026), 335,223 B, cap 352,256: JCAMP-DX and JEOL `.jpf`. Inside `aperti` 978,051 -> 1,001,508 B, over the tolerance. Later small formats of makers without a module go here too: its toml.

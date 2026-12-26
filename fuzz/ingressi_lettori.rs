@@ -217,6 +217,13 @@ pub fn lettori_xms(data: &[u8]) -> Found {
     file("x.xms", data)
 }
 
+/// Spectra as labelled text: `.jpf` of JEOL and JCAMP-DX.
+pub fn lettori_jcamp(data: &[u8]) -> Found {
+    let a = file("x.jpf", data);
+    let b = file("x.jdx", data);
+    a.or(b)
+}
+
 /// The files of the IONTOF instruments: what they hold says which of the four it is, not the name.
 pub fn lettori_iontof(data: &[u8]) -> Found {
     file("x.itm", data)

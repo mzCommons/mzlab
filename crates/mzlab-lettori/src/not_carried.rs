@@ -68,6 +68,16 @@ pub const MBI: &[(&str, &str)] = &[
     ),
 ];
 
+/// Labelled text files (docs/agenti/jcamp.md).
+pub const JCAMP: &[(&str, &str)] = &[
+    ("blocks that are not mass spectra", OUT_OF_MODEL),
+    (
+        "labels that only describe how the points are written",
+        OUT_OF_MODEL,
+    ),
+    ("owner and origin", IDENTITY),
+];
+
 /// IONTOF files (docs/agenti/iontof.md).
 pub const IONTOF: &[(&str, &str)] = &[
     (

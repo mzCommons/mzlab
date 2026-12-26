@@ -210,6 +210,8 @@ const KNOWN: &[&str] = &[
     ".mbi",
     ".h5",
     ".t2d",
+    ".jpf",
+    ".jdx",
     ".xms",
     ".itm",
     ".ita",

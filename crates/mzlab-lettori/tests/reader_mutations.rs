@@ -6,6 +6,7 @@
 mod common;
 mod common_imzml;
 mod common_iontof;
+mod common_jcamp;
 mod common_sqlite;
 mod common_t2d;
 mod common_waters;
@@ -349,6 +350,9 @@ fn runs_of_one_file_mutated() {
         ("x.xms", common_xms::mrm().bytes()),
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
+        ("x.jpf", common_jcamp::jpf()),
+        ("x.jdx", common_jcamp::library()),
+        ("x.jdx", common_jcamp::series()),
         ("x.mbi", hdf5("synth.mbi")),
         ("x.mbi", hdf5("synth_plain.mbi")),
         ("x.h5", hdf5("synth.h5")),

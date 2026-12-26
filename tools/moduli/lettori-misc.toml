@@ -1,0 +1,9 @@
+uscita = "wasm-lettori/misc"
+pacchetto = "mzlab-lettori-wasm"
+feature = "misc"
+senza_default = true
+wasm_opt = "@estesi"
+parte = "lettori"
+tetto = 352256
+misura = 335223
+nota = "the small formats rarely met, of makers without a module: JCAMP-DX and the `.jpf` of JEOL (#8618, 26 Dec 2026), together so that `aperti` and `bruker`, both near their caps, do not grow for them. In `aperti` they made it 1,001,508 B, over the 5 % tolerance. Local build, binaryen as CI; measured plus 5 %, rounded up to 4 KiB."
