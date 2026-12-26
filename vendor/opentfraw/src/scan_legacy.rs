@@ -1,4 +1,4 @@
-//! The scan records of the LCQ ion traps (format version 50, the oldest mzLab reads, and version 63 of a Deca XP, whose index names packet type 15), of the
+//! The scan records of the LCQ ion traps (format versions 47 and 50, the oldest mzLab reads, and version 63 of a Deca XP, whose index names packet type 15), of the
 //! ITQ ion trap (type 15) and of the DSQ quadrupole (type 1) of a TRACE GC: a list of centroid peaks, eight bytes each, no packet header and no
 //! profile. `data_size` of the index entry is the number of peaks and `offset` the start of the record, as in the packet layout.
 //!
@@ -19,13 +19,13 @@ use crate::reader::BinaryReader;
 use crate::scan_data::Peak;
 use crate::scan_index::ScanIndexEntry;
 
-/// The format version this layout belongs to (read with the container layout of 57, `robust::VERIFIED_AS`).
-pub const VERSION: u32 = 50;
+/// The format versions this layout belongs to (read with the container layout of 57, `robust::VERIFIED_AS`).
+pub const VERSIONS: [u32; 2] = [47, 50];
 
 /// Bytes of one peak.
 pub const PEAK_BYTES: u64 = 8;
 
-/// The packet types the scan index gives these records in a file newer than `VERSION`: 15 on the LCQ, 1 on the single quadrupoles of a TRACE GC (DSQ).
+/// The packet types the scan index gives these records in a file newer than `VERSIONS`: 15 on the LCQ, 1 on the single quadrupoles of a TRACE GC (DSQ).
 pub const PACKET_TYPES: [u32; 2] = [QUADRUPOLE, 15];
 
 /// The packet type of a profile scan of an LCQ.
