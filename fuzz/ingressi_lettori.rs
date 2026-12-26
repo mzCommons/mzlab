@@ -223,6 +223,16 @@ pub fn lettori_xms(data: &[u8]) -> Found {
     file("x.xms", data)
 }
 
+/// A file with the traces of an LC or a GC: Empower, Chromeleon, HyStar, ChemStation, LabSolutions, OpenLab, Clarity, EZChrom, UNICORN.
+pub fn lettori_traces(data: &[u8]) -> Found {
+    let names = [
+        "x.cmbx", "x.unt", "x.u2", "x.ch", "x.uv", "x.gcd", "x.dx", "x.prm", "x.dat", "x.asc",
+        "x.res", "x.result",
+    ];
+    let first = file("x.arw", data);
+    names.iter().fold(first, |found, n| found.or(file(n, data)))
+}
+
 /// Spectra as labelled text: `.jpf` of JEOL and JCAMP-DX.
 pub fn lettori_jcamp(data: &[u8]) -> Found {
     let a = file("x.jpf", data);
@@ -230,9 +240,9 @@ pub fn lettori_jcamp(data: &[u8]) -> Found {
     a.or(b)
 }
 
-/// The small exchange formats: `.spc`, GAML, AnIML, `.mea`, mzDB. The bytes of one are nothing for the others.
+/// The small exchange formats: `.spc`, GAML, AnIML, `.mea`, mzDB, TotalChrom. The bytes of one are nothing for the others.
 pub fn lettori_exchange(data: &[u8]) -> Found {
-    let names = ["x.spc", "x.gaml", "x.animl", "x.mea", "x.mzdb"];
+    let names = ["x.spc", "x.gaml", "x.animl", "x.mea", "x.mzdb", "x.raw"];
     names
         .into_iter()
         .fold(None, |found, n| file(n, data).or(found))

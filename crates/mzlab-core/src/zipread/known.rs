@@ -1,4 +1,4 @@
-//! The endings an archive is searched for.
+//! Which files of an archive are kept, by their names (`zipread.rs`, `known`).
 
 /// Suffixes of the files the readers open (the page's table `formati-noti.js`, the readers' `estensioni`).
 pub(super) const KNOWN: &[&str] = &[
@@ -26,7 +26,6 @@ pub(super) const KNOWN: &[&str] = &[
     ".t2d",
     ".jpf",
     ".jdx",
-    ".dx",
     ".jcamp",
     ".spc",
     ".gaml",
@@ -36,6 +35,22 @@ pub(super) const KNOWN: &[&str] = &[
     ".run",
     ".cal",
     ".xms",
+    ".gcd",
+    ".unt",
+    ".u2",
+    ".arw",
+    ".cmbx",
+    ".ch",
+    ".uv",
+    ".dx",
+    ".prm",
+    ".dat",
+    ".asc",
+    ".res",
+    ".result",
+    ".msscan.bin",
+    ".mspeak.bin",
+    ".msprofile.bin",
     ".dam",
     ".exp",
     ".lcm",

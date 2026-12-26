@@ -66,7 +66,7 @@ All in localStorage, until reset. Without them the same notice would come back a
 | Item | What it holds |
 |---|---|
 | `mzlab.tour.lr`, `mzlab.opening.imported`, `mzlab.browserNotice`, `mzlab.newfile.asked` | Guided tour, start page and browser notice already seen, file versions already asked about |
-| `mzlab.build.last`, `mzlab.build.seen`, `mzlab.rel.last`, `mzlab.rel.seen`, `mzlab.rel.box.seen`, `mzlab.rel.box.at`, `mzlab.rel.pending`, `mzlab.rolled.seen`, `mzlab.upd.bad` | Date of the last update check and the versions already announced |
+| `mzlab.build.last`, `mzlab.build.seen`, `mzlab.rel.last`, `mzlab.rel.seen`, `mzlab.rel.box.seen`, `mzlab.rel.box.at`, `mzlab.rel.pending`, `mzlab.rolled.seen`, `mzlab.upd.bad`, `mzlab.upd.reopen` | Date of the last update check, the versions already announced, and whether the session reopens after an update |
 | `mzlab.logo.gold` | A color of the logo |
 
 ## How the program runs
@@ -88,3 +88,5 @@ All in localStorage, until reset. Without them the same notice would come back a
 ## Desktop app
 
 The app window uses the same settings. Samples are read from your disk. The notebook is kept in the data folder of the app. A new start begins without samples and offers "Reopen last session".
+
+If the app ends by an error, it leaves a short note in the same folder (`crash.txt`, the last 5): time, versions, kind of the running job and place in the program. No file names, paths or data. "Report a bug" shows the notes of the last 30 days. You can untick them, and nothing is sent by itself. The file `running` only says that the app is open.

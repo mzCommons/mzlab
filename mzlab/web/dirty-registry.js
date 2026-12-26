@@ -17,6 +17,9 @@ export function register(area) { const old = areas.get(area.id); areas.set(area.
 /** @returns {string[]} the ids of the dirty areas, in registration order */
 export function dirtyIds() { return [...areas.values()].filter(a => a.dirty).map(a => a.id); }
 
+/** The same after every area looked at its state again. @returns {Promise<string[]>} */
+export async function dirtyNow() { for (const a of [...areas.values()]) setDirty(a.id, await a.refresh().catch(() => a.dirty)); return dirtyIds(); }
+
 /** @param {string} id @param {boolean} on the area holds (or no longer holds) work to lose; arms or releases the guard when the sum changes */
 export function setDirty(id, on) {
   const a = areas.get(id);
@@ -43,7 +46,7 @@ async function askMany(list) {
 
 /** @param {(list: Area[]) => Promise<boolean>} [many] the question for several areas (a test gives its own) @returns {Promise<boolean>} true = nothing is lost, or the user agreed */
 export async function leave(many = askMany) {
-  for (const a of [...areas.values()]) setDirty(a.id, await a.refresh().catch(() => a.dirty));       // the guard follows what the refresh found
+  await dirtyNow();       // the guard follows what the refresh found
   const list = [...areas.values()].filter(a => a.dirty);
   if (!list.length) return true;
   return list.length === 1 && list[0].confirm ? list[0].confirm("close") : many(list);
@@ -65,6 +68,6 @@ export function mountQuit(tau, many = askMany) {
   mounted = true;
   const out = async () => { await tau.core.invoke("quit_confirmed"); await w.destroy(); };       // the permission to destroy the window is in capabilities/default.json
   w.onCloseRequested(async (/** @type {{ preventDefault: () => void }} */ ev) => { if (asking || await tau.core.invoke("quit_jobs_ask").catch(() => false) === true) { ev.preventDefault(); return; }      /* jobs running: their question comes first (quit-jobs.js) */
-    for (const a of [...areas.values()]) setDirty(a.id, await a.refresh().catch(() => a.dirty)); if (dirtyIds().length) { ev.preventDefault(); if (await decide(many)) await out(); } });
+    if ((await dirtyNow()).length) { ev.preventDefault(); if (await decide(many)) await out(); } });
   if (tau.event && typeof tau.event.listen === "function") tau.event.listen("quit-requested", async () => { if (await decide(many)) await out(); });
 }

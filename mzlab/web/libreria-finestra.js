@@ -195,20 +195,19 @@ function showList(/** @type {View} */ V) {
 function renderList(/** @type {View} */ V) {
   const { d, L, st, $ } = V;
   const R = st.res, A = st.an, box = $("#lw-list"), note = $("#lw-note");
-  st.below = !!(R && R.libs && noneAbove(R.results)); $("#lw-tab-id").textContent = R && R.libs ? tabLabel(R.results) : t("lw.tab.cand", { n: 0 }); $("#lw-tab-an").textContent = t("lw.tab.an", { n: A ? A.results.length : 0 });
+  st.below = !!(R && R.libs && noneAbove(R.results)); $("#lw-tab-id").textContent = R && R.libs ? tabLabel(R.results) : t("lw.tab.cand", { n: 0 }); $("#lw-tab-an").textContent = t("lw.tab.an", { n: A ? A.results.length : 0 }); $("#lw-tab-id").title = R && R.weak ? t("lib.weak", { n: R.weak }) : "";
   d.querySelectorAll("[role=tab]").forEach(b => { const on = /** @type {HTMLElement} */ (b).dataset.tab === st.tab; b.setAttribute("aria-selected", String(on)); b.setAttribute("tabindex", on ? "0" : "-1"); });
   box.setAttribute("aria-labelledby", st.tab === "an" ? "lw-tab-an" : "lw-tab-id"); note.textContent = "";
   if (!R) { box.innerHTML = ""; return; }
   if (!R.libs) { box.innerHTML = h`<p style="padding:8px">${raw(t("lib.loadFirst"))}</p><p style="padding:0 8px"><button type="button" id="lw-open">${raw(t("lib.openLibs"))}</button></p>`; $("#lw-open").onclick = () => { d.close(); L.open(); }; return; }
   if (st.tab === "id") {
-    if (!R.results.length) { box.innerHTML = h`<p style="padding:8px">${raw(t("lib.what.none"))}</p>`; return; }
+    if (!R.results.length) { box.innerHTML = h`<p style="padding:8px">${raw(t(R.weak ? "lib.what.weak" : "lib.what.none"))}</p>`; return; }
     const so = st.sortId, key = (/** @type {any} */ r) => (so.key === "dprec" ? Math.abs(r.dprec) : r[so.key]);
     st.groups = groupsOf(R.results).sort((a, b) => so.dir * cmp(key(a[0]), key(b[0])));
     box.innerHTML = h`<table><colgroup><col><col style="width:4.6em"><col style="width:4.6em"><col style="width:4.6em"><col style="width:5em"><col style="width:5.5em"><col style="width:6.5em"></colgroup><thead><tr>${raw(thSort("name", t("lib.col.name"), so) + thSort("ent", t("lib.col.entropy"), so, "num") + thSort("cos", t("lib.col.cosine"), so, "num") + thSort("shared", t("lib.col.shared"), so, "num") + thSort("dprec", t("lw.col.dppm"), so, "num") + thSort("type", t("lib.col.adduct"), so) + thSort("lib", t("lib.col.library"), so))}</tr></thead>
       <tbody>${raw(st.groups.map((g, gi) => g.map((r, k) => idRow(st, r, gi, k, g.length, [...new Set(g.map(x => String(x.lib)))])).join("")).join(""))}</tbody></table>`;
     box.querySelectorAll("[data-grp]").forEach((/** @type {HTMLElement} */ b) => b.onclick = e => { e.stopPropagation(); const g = Number(b.dataset.grp); if (st.open.has(g)) st.open.delete(g); else st.open.add(g); showList(V); const n = box.querySelector(`[data-grp="${g}"]`); if (n) n.focus(); });
     sortBind(box, so, () => showList(V));
-    $("#lw-tab-id").title = R.massOnly ? t("lib.massOnly", { n: R.massOnly }) : "";
   } else {
     if (!A) { box.innerHTML = h`<p class="muted" style="padding:8px">${raw(t("lib.an.searching"))}</p>`; return; }
     if (!A.results.length) { box.innerHTML = h`<p style="padding:8px">${raw(t("lib.an.none"))}</p>`; return; }

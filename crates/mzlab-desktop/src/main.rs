@@ -211,6 +211,7 @@ async fn build_check() -> String {
 
 #[tauri::command]
 fn update_restart(app: AppHandle) {
+    mzlab_desktop::crash_note::closed();
     app.restart();
 }
 
@@ -430,7 +431,7 @@ fn main() {
             lib_auto_cmd::lib_auto_plan,
             lib_zip_cmd::lib_install_zip,
             pick::pick_folder, public_cmd::public_list, public_cmd::public_open, public_cmd::public_stop,
-            pick::register_paths, recent_cmd::recent_list, recent_cmd::recent_open, recent_cmd::recent_remove, recent_cmd::recent_clear, recent_cmd::session_cmd::session_last, recent_cmd::session_cmd::session_reopen,
+            pick::register_paths, recent_cmd::recent_list, recent_cmd::recent_open, recent_cmd::recent_clear, recent_cmd::session_cmd::session_last, recent_cmd::session_cmd::session_reopen,
             save_mzml,
             save_mzml_folder,
             update_check,
@@ -459,7 +460,7 @@ fn main() {
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, smoke::smoke_caption, smoke_quit::smoke_quit, caption_cmd::caption_place, caption_cmd::caption_menu, zoom_app::ui_zoom, startup::export_saved_app::export_reveal, view_lost_app::view_back, view_lost_app::page_missing
+            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, smoke::smoke_caption, smoke_quit::smoke_quit, caption_cmd::caption_place, caption_cmd::caption_menu, zoom_app::ui_zoom, startup::export_saved_app::export_reveal, view_lost_app::view_back, view_lost_app::page_missing, view_lost_app::crash_notes
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {
@@ -475,7 +476,7 @@ fn main() {
             selfupdate_quit::run_event(handle, &event);
         }
         if let RunEvent::Exit = event {
-            state.cleanup();
+            state.cleanup(); mzlab_desktop::crash_note::closed();
         }
     });
 }

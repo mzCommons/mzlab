@@ -124,7 +124,7 @@
       for (const [place, n] of net.nodes.entries()) {
         const row = rows.get(n.id), arc = net.arcs.find((/** @type {any} */ a) => a.from === net.parent && a.to === n.id);
         if (!row || !n.neutral_formula) continue;
-        row.proposal = { place, name: n.tp_name, formula: n.neutral_formula, net: n.id === net.parent ? "" : n.net_change, dm: arc?.dm, change: arc?.modification || "", others: [], arc };
+        row.proposal = { place, score: n.score, name: n.tp_name, formula: n.neutral_formula, net: n.id === net.parent ? "" : n.net_change, dm: arc?.dm, change: arc?.modification || "", others: [], arc };
       }
       return true;
     }

@@ -25,7 +25,7 @@
 ## The pair
 - One rule, `crates/mzlab-lettori/src/pair.rs` (`Half::Imzml`, `Half::Ibd`): same folder, same name, any case. The `.imzML` leads, the `.ibd` is no run of its own.
 - CLI and MCP: either file is enough, the other is found beside it (`flow_set.rs`). `file pair` tells which one is missing. App: the same (`opening.rs`); only `.imzML` is associated with a double click, `.ibd` is also a database file.
-- Site: `imzml-pair.js` pairs the files of one loading (`shell.js` `upload0`). The `.ibd` travels on its `.imzML` (`mzlabIbd`, `nativo.js` `members`). A page cannot read the file beside the one chosen: the message asks for both. A zip or a folder with both opens.
+- Site: `imzml-pair.js` pairs the files of one loading (`shell.js` `upload0`). The `.ibd` travels on its `.imzML` (`mzlabParts`, `nativo.js` `members`). A page cannot read the file beside the one chosen: the message asks for both. A zip or a folder with both opens.
 
 ## Tests
 - `tests/open_imzml.rs` on images made in the test (`tests/common_imzml`), also seeds of the fuzz target `lettori_imzml` and of `reader_mutations.rs`.

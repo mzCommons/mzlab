@@ -116,10 +116,10 @@
     if (result) await openSaved(result);
   };
   const deliver = (files, into, show) => give(files.map(toFile), into, show);
-  // the «Recent» list of the start page (recent-list.js): a click opens the entry again like a file of the dialog
+  // the «Recent files» menu of the Files panel (recent-list.js): a choice opens the entry again like a file of the dialog
   addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => give(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
 
-  // «Reopen last session» above the Recent list (session-last.js): one click registers the files of the last run again
+  // «Reopen last session» on the start page (session-last.js): one click registers the files of the last run again
   addEventListener("DOMContentLoaded", () => { import("./session-last.js").then(m => m.mount(T, toFile, files => give(files, "data"))).catch(() => { /* the app still opens files: only the button is lost */ }); });
 
   // «Scarica mzML»: the native save dialog for a converted mzML (by its number on the disk); resolves to the chosen path or null
