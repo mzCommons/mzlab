@@ -1,1 +1,13 @@
-{}
+{
+  "WASM-BENCH-LOAD": {
+    "branch": "codex/wasm-bench-load",
+    "created": 1798323592,
+    "expires": 1798337992,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "tools/banco_wasm/src/lib.rs"
+    ],
+    "seen": 1798323592
+  }
+}
