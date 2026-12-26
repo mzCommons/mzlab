@@ -228,7 +228,7 @@ impl File {
                 }
             }
         }
-        out.sort_by_key(|c| (c.start, c.column));
+        mzlab_core::sortc::slice_by_key(&mut out, |c| (c.start, c.column));
         Ok(out)
     }
 }

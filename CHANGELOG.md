@@ -13,6 +13,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Articles and patents beside in silico candidates**: when the candidate list counts them (PubChemLite does), Flow shows how many PubMed articles and patents name each compound. The counts never change the score or the order. A candidate package made before this version has no counts: download it again.
 
 ### Fixed
+- SCIEX `.wiff` files with MRM, `.cdf` files and Waters `.raw` folders that lost a part to a stopped download, where the file holds zeros: the cycles and spectra of that part are counted as damaged, with a notice. They were shown as a measured zero (BLANK-PARTS, #8720).
 - SCIEX QSTAR `.wiff` files of about 2003: a run whose method lists the pump first shows its spectra, where it showed an MRM run without masses, and a run of several periods opens. The start time and the name of the instrument are right too.
 - SCIEX `.wiff` files that lack their last bytes (and some Shimadzu `.qgd`): what the copy still holds is read (transitions, names, method), with the notice that the file is cut short. One missing byte could be enough to refuse a `.wiff`, with a notice about a damaged index.
 - A SCIEX `.wiff` that was copied only in part, opened without its `.wiff.scan`: the notice says that the file is cut short. It asked for the `.wiff.scan`, which the oldest files do not have.

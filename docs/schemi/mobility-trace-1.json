@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mobility-trace/1",
+  "title": "mobility-trace/1: chromatogram of one ion in a band of ion mobility",
+  "description": "The answer of `mzlab-cli trace mobility FILE --mz M --band A,B` and of the page's api/mobility with `of=trace` (crates/mzlab-core/src/mobility_band.rs, same bytes in the site, the app and the CLI): for each scan with a mobility, the sum of the points of the ion whose mobility is in the band.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "unit",
+    "level",
+    "rt0",
+    "rt1",
+    "scans",
+    "mob0",
+    "mob1",
+    "rt",
+    "y"
+  ],
+  "properties": {
+    "schema": {
+      "const": "mobility-trace/1"
+    },
+    "unit": {
+      "enum": [
+        "k0",
+        "ms"
+      ],
+      "description": "k0: 1/K0 in V s/cm2; ms: drift time in milliseconds"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rt0": {
+      "type": "number"
+    },
+    "rt1": {
+      "type": "number"
+    },
+    "scans": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "scans of the window that have a mobility"
+    },
+    "mz": {
+      "type": "number",
+      "description": "the ion; absent when every m/z is added"
+    },
+    "tol": {
+      "type": "number",
+      "description": "half the m/z window, in Da; with mz"
+    },
+    "mob0": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "low end of the band, included; null when the request leaves it open"
+    },
+    "mob1": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "high end of the band, included; null when the request leaves it open"
+    },
+    "rt": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "minutes"
+    },
+    "y": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

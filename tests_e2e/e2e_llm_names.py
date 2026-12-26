@@ -63,7 +63,7 @@ CLIENT = """async ({ turns, sub }) => {
 CALLS = {      # one call or more of every tool of the catalog (checked below)
     "flow_list_steps": [{}], "flow_describe_step": [{"step": "table.compare@1"}], "flow_get_plan": [{}], "flow_add_step": [{"step": "table.pca@1", "label": "PCA of f1"}],
     "flow_set_param": [], "flow_remove_step": [], "flow_run": [{}], "flow_status": [{}], "flow_read_result": [], "data_summary": [{}], "data_inspect": [{"files": ["f1", "f3"]}],
-    "params_propose": [{"steps": ["features.detect@3"]}], "table_check": [{}], "table_rows": [{}], "table_ms2": [{"id": 1}], "ask_user": [], "chart_make": [{"spec": {"schema": "grafico/1", "view": "none"}}],
+    "params_propose": [{"steps": ["features.detect@3"]}], "table_check": [{}], "table_rows": [{}], "table_ms2": [{"id": 1}], "table_row": [{"id": 1}], "table_xic": [{"id": 1}], "ask_user": [], "chart_make": [{"spec": {"schema": "grafico/1", "view": "none"}}],
     "code_export": [{"language": "python", "goal": "f1"}], "ui_show": [{"show": "select_node", "args": {"instance": "INDEX"}}], "flow_check": [], "flow_propose_plan": []}
 
 def leaks(texts, typed="\0"):
@@ -131,7 +131,7 @@ try:
             pg = fresh(live=True)
             ids = {s["step"].split("@")[0]: s["id"] for s in plan(pg)["steps"]}
             pg.evaluate("id => { __S.samples = {}; __S.results = { [id]: [{ ...__item, type: FLOW.ports(__S.reg.byId.get('features.align').out).find(p => p.name === 'table').type }] }; }", ids["features.align"])
-            turns = [["table_rows", {"limit": 5}], ["table_ms2", {"id": 1}], ["table_check", {}], ["flow_read_result", {"instance": ids["features.align"], "port": "table"}]]
+            turns = [["table_rows", {"limit": 5}], ["table_ms2", {"id": 1}], ["table_row", {"id": 1}], ["table_xic", {"id": 1}], ["table_check", {}], ["flow_read_result", {"instance": ids["features.align"], "port": "table"}]]
             script(pg, turns); talk(pg, "Read the table")
             sent = pg.evaluate("window.__sent")
             said = sent[-1][:sent[-1].index("input_schema")] if "input_schema" in sent[-1] else sent[-1]
