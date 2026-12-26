@@ -43,6 +43,51 @@ CLI = ROOT / "target" / "release" / "mzlab-cli"
 cli = lambda *a, f=RUN: subprocess.run([str(CLI), "trace", "mobility", str(f), *a], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
 SHOT = os.environ.get("MZLAB_SHOTS")
 
+def dia_folder():
+    """Use two fixed isolation windows on the ramps of the synthetic PASEF file."""
+    import shutil, sqlite3
+    folder = D / "windows" / "dia.d"
+    shutil.copytree(FOLDER / "x.d", folder)
+    db = sqlite3.connect(folder / "analysis.tdf")
+    try:
+        db.executescript("""
+            DROP TABLE PasefFrameMsMsInfo;
+            DROP TABLE Precursors;
+            UPDATE Frames SET MsMsType=9 WHERE MsMsType=8;
+            CREATE TABLE DiaFrameMsMsInfo (Frame INTEGER, WindowGroup INTEGER);
+            INSERT INTO DiaFrameMsMsInfo SELECT Id, 1 FROM Frames WHERE MsMsType=9;
+            CREATE TABLE DiaFrameMsMsWindows (WindowGroup INTEGER, ScanNumBegin INTEGER, ScanNumEnd INTEGER, IsolationMz REAL, IsolationWidth REAL, CollisionEnergy REAL);
+            INSERT INTO DiaFrameMsMsWindows VALUES (1,0,100,450,24,20),(1,100,200,550,24,25);
+        """)
+    finally:
+        db.close()
+    return folder
+
+
+def ms2_band(page, key, file):
+    """Open the MS2 map from the toolbar, then select a band on the fragment ramp."""
+    sp = "E.panels.find(q => q.type === 'spec')"
+    page.evaluate(f"""async k => {{
+        const s = {sp} || addPanel('spec', {{ k, level: 2, tab: 'full' }});
+        STATO.file(k, 'test'); E.files.forEach(f => {{ f.vis = f.k === k; }});
+        Object.assign(s, {{ k, level: 2, prec: null, r0: 0, r1: 0.02, link: null, zoom: null }});
+        setActive(s); await draw(s); AZIONI.refresh({{ view: 'spec', p: s }});
+    }}""", key)
+    page.click("#pbar [data-a=imob]:not([aria-disabled=true])")
+    page.wait_for_function(f"{sp}._ims?.map?.level === 2")
+    args = ["--ms-level", "2", "--polarity", "+", "--rt", "0,0.02"]
+    expected = json.loads(cli(*args, f=file))
+    assert page.evaluate(f"{sp}._ims.map.data") == expected["data"]
+    lo, hi = expected["mob"][0], expected["mob"][len(expected["mob"]) // 2]
+    page.fill(".im-pop [data-f=lo]", str(lo))
+    page.fill(".im-pop [data-f=hi]", str(hi))
+    page.press(".im-pop [data-f=hi]", "Tab")
+    page.wait_for_function(f"v => {sp}._ims.low?.data?.mob1 === v", arg=hi)
+    got = page.evaluate(f"{sp}._ims.low.data")
+    assert got["mz"] and got == json.loads(cli(*args, "--band", f"{lo},{hi}", "--mz-range", f"{expected['mz0']},{expected['mz1']}", f=file))
+    page.click(".im-pop [data-f=no]")
+
+
 def band(pg, SP, BTN):
     """A drag across the late ion of m/z 300.1 (1.10): its chromatogram has one top, at 40 s, where the scans summed over the ramp have two; without an ion the spectrum."""
     pg.click(BTN); pg.wait_for_function(f"{SP}._ims && {SP}._ims.map", timeout=60000)
@@ -147,6 +192,8 @@ try:
                 st, txt = w.evaluate(get, f"api/mobility?k={one}&level={level}")
                 assert st == 200 and txt == cli("--ms-level", str(level), "--polarity", "+", f=f), (f.name, level, st, txt[:300])
 
+            return one
+
         as_the_cli(pg, GZ, (1,))
         # a high resolution file is set aside in a session of low resolution: its own session
         hr = r.b.new_page()
@@ -157,6 +204,12 @@ try:
         written = hr.evaluate("""async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'), out = [];
             for await (const [n, c] of d.entries()) if (n === 'conv') for await (const k of c.keys()) out.push(k); return out; }""")
         assert not written, f"an mzML was written to read the mobility: {written}"
+        dia = dia_folder()
+        subprocess.run([str(CLI), "file", "convert", str(dia), "--out", str(D)], check=True)
+        converted = (D / "dia.mzML").rename(D / "converted.mzML")
+        for source in (dia, converted):
+            ms2_band(hr, as_the_cli(hr, source, (2,)), source)
+        print("OK  MS2 maps and band spectra from diaPASEF and its mzML agree with the CLI")
         hr.close()
         print("OK  a gz mzML, an mzPeak and a timsTOF folder have the map of mzlab-cli, and no mzML is written for it")
         st, txt = pg.evaluate(get, f"api/mobility?k={no}&level=1")
