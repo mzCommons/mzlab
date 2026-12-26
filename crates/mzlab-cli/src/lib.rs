@@ -67,6 +67,8 @@ mod features_nominal_tests;
 mod features_profile_label_tests;
 mod features_series;
 mod fence;
+#[cfg(not(target_family = "wasm"))]
+pub mod fetch_cmd;
 mod file_index_cmd;
 mod file_info_cmd;
 pub mod flow;
@@ -242,8 +244,6 @@ mod mz_offset_tests;
 mod mzml_variants_tests;
 #[cfg(test)]
 mod name_rule_tests;
-#[cfg(not(target_family = "wasm"))]
-pub mod fetch_cmd;
 #[cfg(not(target_family = "wasm"))]
 pub mod normative;
 #[cfg(not(target_family = "wasm"))]
