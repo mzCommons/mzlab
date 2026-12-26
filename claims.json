@@ -1,6 +1,7 @@
 {
   "APP-TAURI-213": {
     "branch": "claude/tauri-213",
+    "checkout": "e0cb53a749ea4b29a7b7ad053d1d57df",
     "created": 1798314720,
     "expires": 1798343520,
     "lease": 28800,
