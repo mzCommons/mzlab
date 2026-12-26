@@ -15,6 +15,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Waters | `.raw` folders | Xevo TQ family, Xevo G2 Q-TOF, Synapt G2-Si |
 | Bruker | `.d` folders with `analysis.tdf` or `.tsf` | timsTOF, timsTOF Pro, HT, Ultra and fleX |
 | Bruker | `.d` folders with `analysis.baf` | micrOTOF-Q, maXis 4G, maXis impact; FT-ICR: apex-Qe and solariX XR |
+| Bruker | `.d` folders with `ser` or `fid` and no `analysis.baf` | FT-ICR: solariX, spectra computed from the signal |
 | Bruker | Folders of spots, each with `fid` and `acqus` | MALDI-TOF of the flex series: microflex, autoflex, ultraflex, rapifleX |
 | Bruker | `.d` folders with `.mcf` files, from flexImaging | ultrafleXtreme |
 | Bruker | `.xms`, alone or inside a `.d` folder | EVOQ LC-TQ Elite and EVOQ GC-TQ Select: MRM and Q1 scans |
@@ -41,7 +42,7 @@ These are the files we would most like to see:
 - **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, and ion mobility runs.
 - **Any maker**: a file that mzLab opens with an error, opens in part, or opens with values that differ from the instrument software.
 
-Two kinds of files cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted, and Bruker FT-ICR folders without `analysis.baf`, which need the maker's own library. For these, export to mzML with the instrument software.
+One kind of file cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted. For it, export to mzML with the instrument software.
 
 ## How to offer a file
 

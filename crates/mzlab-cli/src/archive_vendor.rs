@@ -22,6 +22,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "d" if has("analysis.tdf") || has("analysis.tsf") => "Bruker timsTOF .d folder (Bruker)",
         "d" if has("analysis.baf") => "Bruker BAF .d folder (Bruker)",
         "d" if has("analysis.yep") || has("Analysis.yep") => "Bruker YEP .d folder (Bruker)",
+        "d" if has("ser") || has("fid") => "Bruker FT-ICR .d folder (Bruker)",
         "d" if has("Storage.mcf_idx") => "Bruker flexImaging .d folder (Bruker)",
         "d" => "Agilent MassHunter .d folder (Agilent Technologies)",
         "raw" if p.is_dir() => "Waters MassLynx .raw folder (Waters)",

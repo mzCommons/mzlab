@@ -90,6 +90,19 @@ pub const GAS_MEA: &[(&str, &str)] = &[(
     OUT_OF_MODEL,
 )];
 
+/// `ser` and `fid` of the FT-ICR instruments (docs/agenti/bruker-ftms.md).
+pub const BRUKER_FTMS: &[(&str, &str)] = &[
+    (
+        "the signal itself: the spectrum computed from it is given",
+        OUT_OF_MODEL,
+    ),
+    (
+        "the ion chosen for each spectrum by a run that chooses them by itself (Auto MS/MS)",
+        OUT_OF_MODEL,
+    ),
+    (".mcf and result files next to the data", OUT_OF_MODEL),
+];
+
 /// `.run` files of the Axima instruments (docs/agenti/axima-run.md).
 pub const AXIMA_RUN: &[(&str, &str)] = &[
     ("peaks and labels of the maker's program", OUT_OF_MODEL),

@@ -17,7 +17,7 @@
 | Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, 6560 ion mobility, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder |
 | Waters | `.raw` folders | reader module, fetched when needed |
 | Shimadzu | `.qgd`, `.lcd` | reader module, fetched when needed |
-| Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
+| Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
 | Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`), or the `.d` folder of a flexImaging run (`.mcf` files) | reader module, fetched when needed |
 | Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |
 | UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |

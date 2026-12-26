@@ -62,7 +62,7 @@ I18N.add("en", {
   "err.file.notMass": "{name} holds no mass spectrum and no chromatogram: the file itself says «{kind}». mzLab reads mass spectra and chromatograms only.",
   "err.file.t2dDamaged": "This .t2d file cannot be read: it is damaged, cut short, or written in a layout this program does not read, so nothing was loaded. Copy the file again; if the notice remains, export the spectrum to mzXML or mzML and open that file.",
   "err.file.xmsDamaged": "This .xms file cannot be read: it is damaged, cut short, or written in a layout this program does not read, so nothing was loaded. Copy the file again; if the notice remains, export the run to CDF and open that file.",
-  "err.file.brukerFtms": "Bruker FT-ICR folders (ser or fid files) cannot be read: export them to mzML first with the instrument software.",
+  "err.file.brukerFtms": "This Bruker folder has a raw signal (ser or fid) without its settings (apexAcquisition.method): open the whole .d folder, or export it to mzML with the instrument software. NMR data cannot be read.",
   "err.file.brukerFlex": "This Bruker folder (fid with acqus) is not from a MALDI-TOF instrument of the flex series: an NMR experiment has the same file names. It holds no mass spectrum this program can read.",
   "err.file.brukerNoBin": "The folder {name} does not contain {file}: the whole Bruker .d folder is needed.",
   "err.file.empty": "The file {name} is empty (0 bytes): the copy did not finish. Copy the whole file again.",

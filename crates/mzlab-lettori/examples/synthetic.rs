@@ -13,6 +13,8 @@ mod common_baf;
 mod common_exchange;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
+#[path = "../tests/common_ftms/mod.rs"]
+mod common_ftms;
 #[path = "../tests/common_ims/mod.rs"]
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
@@ -197,6 +199,9 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     // the other small formats: the same spectra, traces and diode array in each
     for (name, b) in common_axima::set("Spot0001") {
         w(&format!("axima/{name}"), b);
+    }
+    for (name, b) in common_ftms::folder("run.d", 3) {
+        w(&format!("ftms/{name}"), b);
     }
     for (name, b) in common_exchange::files() {
         w(&format!("exchange/{name}"), b);

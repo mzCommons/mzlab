@@ -6,6 +6,8 @@ use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
 
 #[cfg(any(feature = "andi", feature = "tutte"))]
 pub mod andi;
+#[cfg(any(feature = "axima", feature = "tutte"))]
+pub mod axima;
 #[cfg(any(
     feature = "bruker",
     feature = "brukerbaf",
@@ -18,6 +20,8 @@ pub mod bruker;
 pub mod brukerbaf;
 #[cfg(any(feature = "brukerflex", feature = "tutte"))]
 pub mod brukerflex;
+#[cfg(any(feature = "brukerftms", feature = "tutte"))]
+pub mod brukerftms;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
 pub mod brukeryep;
 #[cfg(any(feature = "misc", feature = "tutte"))]
@@ -27,8 +31,6 @@ pub mod folder;
 pub mod hdf5;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod mbi;
-#[cfg(any(feature = "axima", feature = "tutte"))]
-pub mod axima;
 #[cfg(any(feature = "mea", feature = "tutte"))]
 pub mod mea;
 #[cfg(any(feature = "mzdb", feature = "tutte"))]
@@ -94,7 +96,7 @@ pub mod zstd_hook;
 #[cfg(any(feature = "aperti", feature = "mzpeak-write", feature = "tutte"))]
 mod zstd_array;
 
-// The readers of each family, one `static` per `ReaderEntry` of the registry; a family without readers yet is born with its own package.
+// The readers of each family, one `static` per `ReaderEntry` of the registry; a family without readers yet is born with its own package. The small formats of `misc` are named in `registry` itself.
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZML_NUMPRESS: ReaderEntry = open::mzml_numpress::ENTRY;
 #[cfg(any(feature = "mzxml", feature = "tutte"))]
@@ -124,20 +126,6 @@ static ENTRY_MBI: ReaderEntry = mbi::reader::ENTRY;
 static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
 static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
-#[cfg(any(feature = "jcamp", feature = "tutte"))]
-static ENTRY_JCAMP: ReaderEntry = jcamp::reader::ENTRY;
-#[cfg(any(feature = "spc", feature = "tutte"))]
-static ENTRY_SPC: ReaderEntry = spc::reader::ENTRY;
-#[cfg(any(feature = "axima", feature = "tutte"))]
-static ENTRY_AXIMA: ReaderEntry = axima::ENTRY;
-#[cfg(any(feature = "mea", feature = "tutte"))]
-static ENTRY_MEA: ReaderEntry = mea::ENTRY;
-#[cfg(any(feature = "mzdb", feature = "tutte"))]
-static ENTRY_MZDB: ReaderEntry = mzdb::ENTRY;
-#[cfg(any(feature = "markup", feature = "tutte"))]
-static ENTRY_GAML: ReaderEntry = markup::GAML;
-#[cfg(any(feature = "markup", feature = "tutte"))]
-static ENTRY_ANIML: ReaderEntry = markup::ANIML;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
 static ENTRY_AGILENT: ReaderEntry = mzlab_core::agilent::reader::ENTRY;
 #[cfg(any(feature = "sciex", feature = "tutte"))]
@@ -240,19 +228,21 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         #[cfg(any(feature = "andi", feature = "tutte"))]
         Some(&ENTRY_ANDI),
         #[cfg(any(feature = "jcamp", feature = "tutte"))]
-        Some(&ENTRY_JCAMP),
+        Some(&jcamp::reader::ENTRY),
         #[cfg(any(feature = "spc", feature = "tutte"))]
-        Some(&ENTRY_SPC),
+        Some(&spc::reader::ENTRY),
         #[cfg(any(feature = "markup", feature = "tutte"))]
-        Some(&ENTRY_GAML),
+        Some(&markup::GAML),
         #[cfg(any(feature = "markup", feature = "tutte"))]
-        Some(&ENTRY_ANIML),
+        Some(&markup::ANIML),
+        #[cfg(any(feature = "brukerftms", feature = "tutte"))]
+        Some(&brukerftms::ENTRY),
         #[cfg(any(feature = "axima", feature = "tutte"))]
-        Some(&ENTRY_AXIMA),
+        Some(&axima::ENTRY),
         #[cfg(any(feature = "mea", feature = "tutte"))]
-        Some(&ENTRY_MEA),
+        Some(&mea::ENTRY),
         #[cfg(any(feature = "mzdb", feature = "tutte"))]
-        Some(&ENTRY_MZDB),
+        Some(&mzdb::ENTRY),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
         Some(&ENTRY_AGILENT),
         #[cfg(any(feature = "sciex", feature = "tutte"))]

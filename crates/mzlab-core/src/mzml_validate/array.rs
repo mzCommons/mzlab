@@ -51,7 +51,7 @@ impl Arr {
             .iter()
             .find_map(|t| Num::of_accession(t))
             .unwrap_or(Num::F64);
-        // 8 M values is the reader's limit for an array whose length the file does not state
-        decode_array(num, zlib, text, 8 << 20, inf, Want::F64).map(|(v, _)| v)
+        // 8 M values is the reader's limit for an array whose length the file does not state; a spectrum of an FT-ICR states more
+        decode_array(num, zlib, text, declared.max(8 << 20), inf, Want::F64).map(|(v, _)| v)
     }
 }

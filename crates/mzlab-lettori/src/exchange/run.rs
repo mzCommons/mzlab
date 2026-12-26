@@ -5,7 +5,7 @@ use mzlab_core::idxread::ReadAt;
 use mzlab_core::method::{self, obj, text, Source, SrcFile, V};
 use mzlab_core::method_fields::Field as MethodField;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
-use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
+use mzlab_core::mzmlwrite::{activation_from_name, Header, Precursore, SpectrumExtra};
 use mzlab_core::readers::{
     ChromatogramEntry, Field, Format, Losses, Member, Reader, Sample, ScanEntry, TRUNCATED,
 };
@@ -26,6 +26,15 @@ pub(crate) trait Layout {
     }
 }
 
+/// How the ions of a spectrum were chosen and broken, when the file says it.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Isolated {
+    pub(crate) width: Option<f64>,
+    /// eV.
+    pub(crate) energy: Option<f64>,
+    pub(crate) method: Option<&'static str>,
+}
+
 /// One spectrum of the run as the index shows it.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Scan {
@@ -36,6 +45,7 @@ pub(crate) struct Scan {
     pub(crate) level: u8,
     pub(crate) polarity: i8,
     pub(crate) precursor: Option<f64>,
+    pub(crate) isolated: Isolated,
     pub(crate) profile: bool,
     pub(crate) total: f64,
     pub(crate) top: f64,
@@ -46,6 +56,28 @@ pub(crate) struct Scan {
 }
 
 impl Scan {
+    /// The precursor of the mzML, for a file that says more of it than its m/z.
+    fn chain(&self) -> Option<Precursore> {
+        let i = &self.isolated;
+        let term = i.method.and_then(activation_from_name);
+        if i.width.is_none() && i.energy.is_none() && term.is_none() {
+            return None;
+        }
+        let half = i.width.map(|w| w / 2.0);
+        Some(Precursore {
+            selected_mz: self.precursor,
+            iso_target: self.precursor,
+            iso_lower: half,
+            iso_upper: half,
+            activation: term
+                .map(|(id, name)| (id.into(), name.into()))
+                .into_iter()
+                .collect(),
+            energy: i.energy.map(|e| ("MS:1000045".to_string(), e)),
+            ..Precursore::default()
+        })
+    }
+
     /// The total, the highest point and the kind of a spectrum with these points.
     pub(crate) fn of(points: &Points) -> Scan {
         Scan {
@@ -393,6 +425,7 @@ impl Reader for Open {
         let own = sample.and_then(|o| o.scans.get(s.index));
         SpectrumExtra {
             params: own.map_or_else(Vec::new, |s| s.fields.clone()),
+            precursors: own.and_then(Scan::chain).into_iter().collect(),
             untimed: sample.is_some_and(One::untimed),
             ..SpectrumExtra::default()
         }

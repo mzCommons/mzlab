@@ -9,12 +9,12 @@ use crate::common::shimadzu_pda::pda;
 use crate::common::shimadzu_qtof::{lcd_qtof_run, lcd_qtof_with, RUN};
 use crate::common::{b64, mzml_di, scans, thermo::Raw, Cod};
 use crate::ingressi_lettori::{
-    pack, AGILENT, AXIMA, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_YEP, IMZML, WATERS,
+    pack, AGILENT, AXIMA, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_FTMS, BRUKER_YEP, IMZML, WATERS,
 };
 use crate::{
-    common_axima, common_baf, common_exchange, common_flex, common_ims, common_imzml, common_jcamp,
-    common_sqlite, common_t2d, common_thermo_multi_uv as multi, common_uimf, common_waters,
-    common_xms, common_yep,
+    common_axima, common_baf, common_exchange, common_flex, common_ftms, common_ims, common_imzml,
+    common_jcamp, common_sqlite, common_t2d, common_thermo_multi_uv as multi, common_uimf,
+    common_waters, common_xms, common_yep,
 };
 use mzlab_core::numpress::Np;
 
@@ -43,6 +43,10 @@ pub fn all() -> Vec<Seed> {
         (
             "axima",
             vec![("spot", pack(AXIMA, &common_axima::set("x")))],
+        ),
+        (
+            "brukerftms",
+            vec![("signal", pack(BRUKER_FTMS, &common_ftms::folder("x.d", 2)))],
         ),
         ("exchange", common_exchange::files()),
     ] {

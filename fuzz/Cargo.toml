@@ -177,6 +177,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_brukerftms"
+path = "fuzz_targets/lettori_brukerftms.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_exchange"
 path = "fuzz_targets/lettori_exchange.rs"
 test = false

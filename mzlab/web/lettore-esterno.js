@@ -17,6 +17,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /(^|[/\\])analysis\.(tdf|tsf)(_bin)?$/i.test(n))) return "bruker";
   if (names.some(n => /(^|[/\\])analysis\.baf$/i.test(n))) return "bruker";   // Q-TOF before the timsTOF, and FT-ICR
   if (names.some(n => /(^|[/\\])analysis\.yep$/i.test(n))) return "bruker";   // ion traps
+  if (names.some(n => /\.m[/\\]apexacquisition\.method$/i.test(n))) return "misc";   // an FT-ICR run with its signal alone (agilent-d.js `BrukerD.APEX`)
   if (names.some(n => /(^|[/\\])fid$/i.test(n)) && names.some(n => /(^|[/\\])acqus?$/i.test(n))) return "bruker";   // a MALDI sample of the flex series
   if (names.some(n => /(^|[/\\])storage\.mcf_idx$/i.test(n))) return "bruker";   // an image of the flex series (agilent-d.js `BrukerFlex.containers`)
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)

@@ -9,6 +9,7 @@ mod common_axima;
 mod common_baf;
 mod common_exchange;
 mod common_flex;
+mod common_ftms;
 mod common_ims;
 mod common_imzml;
 mod common_jcamp;
@@ -61,6 +62,7 @@ fn entries() -> Vec<Entry> {
         ("xms", ingressi_lettori::lettori_xms),
         ("jcamp", ingressi_lettori::lettori_jcamp),
         ("axima", ingressi_lettori::lettori_axima),
+        ("brukerftms", ingressi_lettori::lettori_brukerftms),
         ("exchange", ingressi_lettori::lettori_exchange),
         ("hdf5", ingressi_lettori::lettori_hdf5),
         ("mzpeak", ingressi_lettori::lettori_mzpeak),

@@ -25,6 +25,11 @@ pub const AGILENT: &[&str] = &[
     "x.D/MSD1.MS",
 ];
 pub const AXIMA: &[&str] = &["x.run", "x.raw", "x.cal"];
+pub const BRUKER_FTMS: &[&str] = &[
+    "x.d/ser",
+    "x.d/scan.xml",
+    "x.d/Test.m/apexAcquisition.method",
+];
 pub const IMZML: &[&str] = &["x.imzML", "x.ibd"];
 pub const SCIEX: &[&str] = &["x.wiff", "x.wiff.scan"];
 pub const WATERS: &[&str] = &[
@@ -236,6 +241,11 @@ pub fn lettori_exchange(data: &[u8]) -> Found {
 /// A spectrum of an Axima: the three files, packed.
 pub fn lettori_axima(data: &[u8]) -> Found {
     read(&unpack(AXIMA, data))
+}
+
+/// An FT-ICR run with its signal alone: the files of the folder, packed.
+pub fn lettori_brukerftms(data: &[u8]) -> Found {
+    read(&unpack(BRUKER_FTMS, data))
 }
 
 /// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion.
