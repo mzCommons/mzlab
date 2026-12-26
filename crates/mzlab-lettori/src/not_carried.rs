@@ -68,6 +68,16 @@ pub const MBI: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.xms` files (docs/agenti/varian-xms.md).
+pub const VARIAN_XMS: &[(&str, &str)] = &[
+    (
+        "names of the compounds, their retention times and the results of the maker's program",
+        OUT_OF_MODEL,
+    ),
+    ("resolution and detector settings of each event", OUT_OF_MODEL),
+    ("tables of the tuning and method of the chromatograph", OUT_OF_MODEL),
+];
+
 /// `.t2d` files (docs/agenti/sciex-t2d.md).
 pub const SCIEX_T2D: &[(&str, &str)] = &[
     (

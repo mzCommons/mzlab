@@ -31,7 +31,7 @@ sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = ["mzlab-core/uv-out"]
 shimadzu = ["mzlab-core/uv-out"]
 # the SQLite reader is written in the crate (bruker/sqlite_min.rs); ruzstd (MIT, pure Rust) decodes the blocks of analysis.tdf_bin
-bruker = ["zstd", "mzlab-core/precursori", "mobility", "brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d"]
+bruker = ["zstd", "mzlab-core/precursori", "mobility", "brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms"]
 # the older runs of the same maker, in the same module of the page: `analysis.baf` (Q-TOF and FT-ICR)
 brukerbaf = ["mzlab-core/precursori", "mzlab-core/uv-out", "dep:libm"]
 # `fid` + `acqus`, or `.mcf` containers, the MALDI-TOFs of the flex series; the containers have the packed counts of `brukerbaf` and SQLite indexes
@@ -40,11 +40,13 @@ brukerflex = ["brukerbaf"]
 uimf = ["mzlab-core/precursori", "mzlab-core/mobility"]
 # `.t2d`, the spectra of the SCIEX TOF/TOFs: in the same module of the page, which has the inflate and the precursor writer the SCIEX one lacks
 t2d = ["mzlab-core/precursori"]
+# `.xms`, the triple quadrupoles of Varian and Bruker (MS Workstation), in the module of the second
+xms = []
 # `Analysis.yep`, the ion traps esquire, HCT and amaZon
 brukeryep = ["mzlab-core/precursori"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
-tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "t2d", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped", "mzpeak-write"]
+tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "t2d", "xms", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped", "mzpeak-write"]
 # `cargo test -p mzlab-lettori` (the CI) runs the tests of every family; the .wasm modules take this crate with `default-features = false` and one family
 default = ["tutte"]
 

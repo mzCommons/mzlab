@@ -8,6 +8,7 @@ mod common_imzml;
 mod common_sqlite;
 mod common_t2d;
 mod common_waters;
+mod common_xms;
 
 use common::andi::{andi_chromatogram, andi_ms, FLAT_RUN};
 use common::mzxml::{mzxml, run, FLAT};
@@ -342,6 +343,13 @@ fn imzml_mutated() {
 fn t2d_mutated() {
     for f in [common_t2d::ms(), common_t2d::msms()] {
         require_none(explore("t2d", vec![("x.t2d".into(), f.bytes())], 0, false));
+    }
+}
+
+#[test]
+fn xms_mutated() {
+    for f in [common_xms::mrm(), common_xms::full(), common_xms::kinds()] {
+        require_none(explore("xms", vec![("x.xms".into(), f.bytes())], 0, false));
     }
 }
 
