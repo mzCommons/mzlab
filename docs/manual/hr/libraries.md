@@ -18,6 +18,16 @@ From the command line, `mzlab-cli msn lib search` and `mzlab-cli spectrum compar
 
 An electron ionisation scan has no precursor. With a GC-MS file open, "Spectrum search with the libraries" searches the full scan on screen against the EI spectra of the loaded libraries. The list is ordered by the Stein composite score; "Reverse" ignores the peaks that only your scan has. If you know the retention index of the peak, type it: candidates far from it score lower, down to half. Candidates with no measured index lose a quarter. The window next to it leaves out the candidates outside the range. To get EI spectra, download "mzLab GC-EI" or open your own library.
 
+## Correcting an MSP library
+
+"Edit an MSP file…" in the library window opens an MSP file, or the spectra you saved in "My lab", and lists its records. The last column says what is wrong in each one: no precursor, a precursor that does not agree with formula and adduct, no polarity, a wrong number of peaks, peaks out of order.
+
+- "Correct" repairs what leaves no doubt, such as the order of the peaks or a polarity that the adduct gives. A precursor that disagrees with its formula is shown with the expected value, and you decide which of the two to change.
+- "Remove duplicates" leaves out a record that repeats a better one. Two collision energies of a compound are not duplicates.
+- Click a name to change the fields of that record or to leave it out.
+
+Your file is never changed: you save a new one, or add the result to the libraries. The fields mzLab does not use stay in it. From the command line the same function is `mzlab-cli lib edit`.
+
 ## Where the mzLab libraries come from
 
 The libraries that mzLab offers for download are built from free public sources. [How the mzLab libraries are built](library-build.md) lists the sources, the licenses and the counts.
