@@ -20,18 +20,6 @@
     ],
     "seen": 1798272685
   },
-  "E2E-FIREFOX-BOUNCE": {
-    "branch": "claude/firefox-bounce",
-    "checkout": "e653259a45d74f629ec7e80d8055937a",
-    "created": 1798273034,
-    "expires": 1798276634,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/lib.py"
-    ],
-    "seen": 1798273034
-  },
   "FRAG-TRACES-READABLE": {
     "branch": "claude/project-thread-rriipq",
     "checkout": "e973ec48f64641fdb562703f7c9cac0d",
