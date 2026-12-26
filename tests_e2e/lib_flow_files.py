@@ -39,3 +39,26 @@ def check_files(pg, modal, none, trigger):
     kind.check()
     expect(files).to_have_text("All 2 open files")
     return boxes, files
+
+
+def check_ends(pg, modal, start, study):
+    """Results that end in another way: the products of a molecule, a stopped run, two groups with one preset. `study` fills the settings."""
+    # The molecule is the first row of its products, wherever the table has it.
+    modal.get_by_role("button", name="New run").click()
+    pg.evaluate("window.last = 'parent'; window.outcome = {}")
+    study(modal)
+    start.click()
+    expect(modal.get_by_text("TP (2)", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(modal.locator("tbody tr").first).to_contain_text("Signal 100")
+    pg.evaluate("window.last = ''")
+    # A run the user stopped says so, also with one group.
+    modal.get_by_role("button", name="New run").click()
+    pg.evaluate("window.outcome = {state: 'stopped', files: []}")
+    study(modal)
+    start.click()
+    expect(modal.get_by_role("heading", name="stopped")).to_be_visible()
+    pg.evaluate("window.outcome = {}")
+    # Two groups with one preset have their polarity in the name; a group alone, or beside another preset, has not.
+    names = pg.evaluate("""() => { const { words } = QTOOLS.guided, sign = {a: 1, b: -1, c: -1}, groups = Object.keys(sign).map(group => ({ group, preset: group === "c" ? "mrm" : "q1" }));
+      words.signs({ groups }, groups.map(g => ({ id: g.group, plan: { steps: [{ step: "features.detect@1", params: { polarity: sign[g.group] } }] } }))); return groups.map(g => g.sign || ""); }""")
+    assert names == ["positive", "negative", ""], names

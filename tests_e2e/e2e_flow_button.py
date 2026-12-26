@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
 from lib_flow_drawing import check_drawing  # noqa: E402
-from lib_flow_files import check_files, check_slow_download  # noqa: E402
+from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
 
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
@@ -409,25 +409,7 @@ def check_run(pg, page, modal, start, desktop):
     start.click()
     expect(modal.locator(".flow-problem")).to_have_text("tp.link: No feature at m/z 123.4568, …")
     expect(modal.get_by_text("All (101)", exact=True)).to_be_visible()
-    # The molecule is the first row of its products, wherever the table has it.
-    modal.get_by_role("button", name="New run").click()
-    pg.evaluate("window.last = 'parent'; window.outcome = {}")
-    study(modal)
-    start.click()
-    expect(modal.get_by_text("TP (2)", exact=True)).to_have_attribute("aria-pressed", "true")
-    expect(modal.locator("tbody tr").first).to_contain_text("Signal 100")
-    pg.evaluate("window.last = ''")
-    # A run the user stopped says so, also with one group.
-    modal.get_by_role("button", name="New run").click()
-    pg.evaluate("window.outcome = {state: 'stopped', files: []}")
-    study(modal)
-    start.click()
-    expect(modal.get_by_role("heading", name="stopped")).to_be_visible()
-    pg.evaluate("window.outcome = {}")
-    # Two groups with one preset have their polarity in the name; a group alone, or beside another preset, has not.
-    names = pg.evaluate("""() => { const { words } = QTOOLS.guided, sign = {a: 1, b: -1, c: -1}, groups = Object.keys(sign).map(group => ({ group, preset: group === "c" ? "mrm" : "q1" }));
-      words.signs({ groups }, groups.map(g => ({ id: g.group, plan: { steps: [{ step: "features.detect@1", params: { polarity: sign[g.group] } }] } }))); return groups.map(g => g.sign || ""); }""")
-    assert names == ["positive", "negative", ""], names
+    check_ends(pg, modal, start, study)
     modal.get_by_role("button", name="New run").click()
     check_handoff(pg, modal, start)
     check_full_disk(pg, modal, start, desktop)
