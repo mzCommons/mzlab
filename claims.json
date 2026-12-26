@@ -19,6 +19,7 @@
   },
   "ROW-XIC": {
     "branch": "claude/assistant-row-xic",
+    "checkout": "24e369e1012c40b790f35072449f5fae",
     "created": 1798312053,
     "expires": 1798322853,
     "lease": 10800,
