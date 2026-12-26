@@ -55,6 +55,17 @@ pub(super) fn values(k: ChromKind, unit: &str) -> (&'static str, &'static str) {
     }
 }
 
+/// Whether the unit of a trace goes in a userParam: the term of its values cannot say it. An ion trace is in detector counts unless its reader says otherwise (the volts
+/// of a Faraday cup, counts per second).
+pub(super) fn unit_said(k: ChromKind, unit: &str) -> bool {
+    let kind = match k {
+        ChromKind::Pressure | ChromKind::Analog | ChromKind::Other | ChromKind::Pda => true,
+        ChromKind::Sic => unit != "number of detector counts",
+        _ => false,
+    };
+    kind && !unit.is_empty()
+}
+
 /// The cvParam of a trace (`kind`).
 pub(super) fn kind_term(k: ChromKind, id: &str, unit: &str) -> String {
     let (acc, name) = kind(k, id, unit);

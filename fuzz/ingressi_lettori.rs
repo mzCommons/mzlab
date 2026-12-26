@@ -218,6 +218,16 @@ pub fn lettori_t2d(data: &[u8]) -> Found {
     file("x.t2d", data)
 }
 
+/// A file of an isotope-ratio instrument: the reader tells the kinds apart by what they hold.
+pub fn lettori_isodat(data: &[u8]) -> Found {
+    file("x.dxf", data)
+}
+
+/// A run of a sector field ICP-MS, `.dat`.
+pub fn lettori_element(data: &[u8]) -> Found {
+    file("x.dat", data)
+}
+
 /// A run of a Varian or Bruker triple quadrupole, `.xms`.
 pub fn lettori_xms(data: &[u8]) -> Found {
     file("x.xms", data)

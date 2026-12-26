@@ -5,7 +5,7 @@ use mzlab_core::readers::FileSet;
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 22] = [
+const ONLY_HERE: [&str; 24] = [
     ".imzml",
     ".mzxml",
     ".mzxml.gz",
@@ -22,6 +22,8 @@ const ONLY_HERE: [&str; 22] = [
     ".jdx",
     ".jcamp",
     ".xms",
+    ".did",
+    ".caf",
     ".gcd",
     ".unt",
     ".u2",

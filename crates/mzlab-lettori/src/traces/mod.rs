@@ -21,10 +21,14 @@ use mzlab_core::pressure_unit::pascal_per;
 use mzlab_core::readers::{ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry};
 use mzlab_core::wiff::dad::DadData;
 
-/// The readers of this folder, for the registry.
+/// The readers of this folder and of the other formats that hold traces alone, for the registry.
 #[cfg(any(feature = "traces", feature = "thermo", feature = "tutte"))]
 pub fn entries() -> impl Iterator<Item = &'static mzlab_core::readers::ReaderEntry> {
     let all: &'static [&'static mzlab_core::readers::ReaderEntry] = &[
+        #[cfg(any(feature = "isodat", feature = "tutte"))]
+        &crate::isodat::reader::ENTRY,
+        #[cfg(any(feature = "element", feature = "tutte"))]
+        &crate::element::reader::ENTRY,
         #[cfg(any(feature = "traces", feature = "tutte"))]
         &empower::ENTRY,
         #[cfg(any(feature = "traces", feature = "tutte"))]

@@ -43,10 +43,12 @@ def node(js: str):
     ("run.mzDB", "ProFI mzDB", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),
+    ("run.dxf", "Thermo Isodat", "read"),
+    ("run.CAF", "Thermo Isodat", "read"),
     ("run.cmbx", "Thermo .cmbx", "read"),
     ("run.dx", "Agilent / IUPAC .dx", "read"),
     ("run.prm", "DataApex Clarity .prm", "read"),
-    ("run.dat.asc", "Agilent EZChrom", "read"),
+    ("run.dat.asc", "Agilent / Thermo EZChrom / ELEMENT", "read"),
     ("run.Result", "Cytiva UNICORN", "read"),
     ("FID1A.CH", "Agilent .ch / .uv", "read"),
 ])

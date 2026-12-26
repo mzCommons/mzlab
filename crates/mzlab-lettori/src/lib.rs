@@ -27,6 +27,8 @@ pub mod brukerflex;
 pub mod brukerftms;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
 pub mod brukeryep;
+#[cfg(any(feature = "element", feature = "tutte"))]
+pub mod element;
 #[cfg(any(feature = "jcamp", feature = "tutte"))]
 pub mod exchange;
 pub mod folder;
@@ -44,6 +46,8 @@ pub mod mzpeak;
 pub mod mzpeak_write;
 mod refusal;
 pub use mzlab_core::readers_finite as finite;
+#[cfg(any(feature = "isodat", feature = "tutte"))]
+pub mod isodat;
 #[cfg(any(feature = "jcamp", feature = "tutte"))]
 pub mod jcamp;
 pub mod json;
@@ -82,6 +86,8 @@ mod textcopy;
 mod tof_frames;
 #[cfg(any(feature = "totalchrom", feature = "tutte"))]
 pub mod totalchrom;
+#[cfg(any(feature = "isodat", feature = "element", feature = "tutte"))]
+mod tracerun;
 #[cfg(any(
     feature = "traces",
     feature = "brukerbaf",

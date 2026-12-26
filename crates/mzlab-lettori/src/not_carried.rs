@@ -168,6 +168,30 @@ pub const SCIEX_T2D: &[(&str, &str)] = &[
     ),
 ];
 
+/// Isodat files (docs/agenti/isodat.md).
+pub const ISODAT: &[(&str, &str)] = &[
+    (
+        "ratio traces of the maker, computed from the intensities",
+        OUT_OF_MODEL,
+    ),
+    (
+        "methods, gas configuration, background and peak detection settings",
+        NOT_DECODED,
+    ),
+];
+
+/// ELEMENT `.dat` files (docs/agenti/element-dat.md).
+pub const ELEMENT: &[(&str, &str)] = &[
+    (
+        "each reading over the top of a peak: a point is their mean",
+        OUT_OF_MODEL,
+    ),
+    (
+        "method, tune parameters and names of the isotopes (.met, .tpf, .inf)",
+        NOT_DECODED,
+    ),
+];
+
 /// Gaps of the reader of the ion traps.
 pub const BRUKER_YEP: &[(&str, &str)] = &[
     ("line spectra beside the profiles", OUT_OF_MODEL),
