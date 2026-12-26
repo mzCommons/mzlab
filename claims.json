@@ -1,4 +1,18 @@
 {
+  "LR-DIG-LATE-ONSET": {
+    "branch": "claude/lr-late-onset",
+    "created": 1798289797,
+    "expires": 1798296997,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
+      "crates/mzlab-feat/src/legacy/lr/labels.rs",
+      "crates/mzlab-finder-lr-wasm/tests/lr_late.rs",
+      "docs/agenti/mzfinder-lr.md"
+    ],
+    "seen": 1798289797
+  },
   "TRACES-WITHOUT-MS": {
     "branch": "claude/traces-without-ms",
     "checkout": "9dfac20db8394a83ab9e048439f7427c",
