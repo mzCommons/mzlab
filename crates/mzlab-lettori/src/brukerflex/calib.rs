@@ -195,24 +195,25 @@ impl Lift {
     }
 }
 
-/// The time of the first sample. `DELAY` is rounded to whole ns; the constants of the calibration start with the exact one.
-fn start(p: &Params) -> Option<f64> {
-    let delay = p.number("DELAY")?;
+/// The time of the first sample and the step. `DELAY` is rounded to whole ns and `DW` to eight digits; the constants of the calibration start with the exact ones.
+fn clock(p: &Params) -> Option<(f64, f64)> {
+    let (delay, step) = (p.number("DELAY")?, p.number("DW")?);
     let exact = p.text("NTBCal").and_then(|t| {
         let w = Words(t.split_whitespace().collect());
         let named = [
             "V3.0CTOFCalibrationConstants",
             "V1.0CTOF2CalibrationConstants",
         ];
-        named.iter().find_map(|n| w.number(w.after(0, n)?))
+        let at = named.iter().find_map(|n| w.after(0, n))?;
+        Some((w.number(at)?, w.number(at + 1)?))
     });
-    let near = |v: &f64| (1e-6..1.0).contains(&(v - delay).abs());
-    Some(exact.filter(near).unwrap_or(delay))
+    let same = |v: &(f64, f64)| (v.0 - delay).abs() < 1.0 && (v.1 / step - 1.0).abs() < 1e-6;
+    Some(exact.filter(same).unwrap_or((delay, step))).filter(|c| c.1 > 0.0)
 }
 
 impl Calibration {
     pub fn new(p: &Params) -> Result<Calibration> {
-        let (Some(delay), Some(step)) = (start(p), p.number("DW").filter(|v| *v > 0.0)) else {
+        let Some((delay, step)) = clock(p) else {
             return Err(broken("no DELAY or DW in the parameters"));
         };
         let kind = p

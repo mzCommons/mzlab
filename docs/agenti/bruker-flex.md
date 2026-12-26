@@ -12,7 +12,7 @@
 
 ## Files
 - `fid`: `TD` whole numbers of 32 bits, little endian (`BYTORDA` 0) or big endian (1). Every point is written, as msconvert does.
-- `acqus`: `##$NAME= value` lines, Latin-1 (`params.rs`). The time of point `i` is `T = DELAY + i * DW`, in ns. `DELAY` is rounded to whole ns: the constants of the calibration in `NTBCal` start with the exact time, which is used when it is less than 1 ns away.
+- `acqus`: `##$NAME= value` lines, Latin-1 (`params.rs`). The time of point `i` is `T = DELAY + i * DW`, in ns. `DELAY` is rounded to whole ns and `DW` to eight digits: the constants of the calibration in `NTBCal` start with the exact ones, which are used when they are less than 1 ns and 1 ppm away.
 
 ## m/z (`calib.rs`)
 - MS: `A = ML3`, `B = sqrt(1e12 / ML1)`, `C = ML2 - T`; sqrt(m/z) solves `A x^2 + B x + C = 0`.
