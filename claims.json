@@ -34,6 +34,7 @@
   },
   "THERMO-LCQ-V47": {
     "branch": "claude/thermo-lcq-v47",
+    "checkout": "13b019beb1db427ea3312fb44a8118ee",
     "created": 1798276807,
     "expires": 1798287607,
     "lease": 10800,
