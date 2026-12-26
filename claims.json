@@ -31,29 +31,5 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1798276111
-  },
-  "THERMO-DEVICE-CHANNELS": {
-    "branch": "claude/project-thread-bzs2m5",
-    "checkout": "b6ac34a8d9864c4f953e3fc1a7c0b31c",
-    "created": 1798275953,
-    "expires": 1798304753,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/data/known-formats.json",
-      "crates/mzlab-core/src/rawreader/chroms.rs",
-      "crates/mzlab-core/src/rawreader_pressure_tests.rs",
-      "crates/mzlab-lettori/tests/robustness_thermo.rs",
-      "crates/mzlab-lettori/tests/thermo_analog_times.rs",
-      "crates/mzlab-lettori/tests/thermo_guess_followups.rs",
-      "crates/mzlab-rawsynth/src/channel.rs",
-      "crates/mzlab-rawsynth/src/writer.rs",
-      "docs/agenti/readers-module.md",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/reader/pda.rs",
-      "vendor/opentfraw/src/robust.rs"
-    ],
-    "seen": 1798275953
   }
 }
