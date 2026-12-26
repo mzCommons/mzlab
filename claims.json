@@ -1,6 +1,7 @@
 {
   "APP-SESSION-GONE-QUIET": {
     "branch": "claude/project-thread-xyaroq",
+    "checkout": "ecda472e25c14dd6a37f6594234a83de",
     "created": 1798317805,
     "expires": 1798332205,
     "lease": 14400,
