@@ -83,6 +83,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("spectrum compare", "mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass", crate::spectrum_cmd::compare).schema("spectrum-compare/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum residual", "mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a reference", crate::spectrum_cmd::residual).schema("residual/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("lib default", "mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages", crate::lib_default_cmd::run).schema("lib-default/1").exits(&[0, 2, 3, 4, 6]),
+    Entry::new("lib edit", "mzlab-cli lib edit FILE.msp [--out PATH] ...   check, correct, filter an MSP library", crate::lib_find_cmd::edit::run).schema("msp-edit/1").exits(&[0, 2, 4, 6]),
     Entry::new("lib find", "mzlab-cli lib find ...   library lookup", crate::lib_find_cmd::run).schema("lib-find/1"),
     Entry::new("lib manifest", "mzlab-cli lib manifest ...   library list", crate::lib_manifest_cmd::run).schema("lib-manifest/1"),
     Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries", crate::spectrum_cmd::match_run)

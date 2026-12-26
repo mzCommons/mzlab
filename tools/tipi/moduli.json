@@ -141,6 +141,8 @@
     "../../mzlab/web/libreria-isolamento.js",
     "../../mzlab/web/libreria-contesto.js",
     "../../mzlab/web/libreria-trova.js",
+    "../../mzlab/web/libreria-editor.js",
+    "../../mzlab/web/libreria-msp.js",
     "../../mzlab/web/libreria-pick.js",
     "../../mzlab/web/libreria-tip.js",
     "../../mzlab/web/libreria-zip.js",
