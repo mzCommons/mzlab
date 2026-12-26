@@ -22,7 +22,7 @@ window.DESKUPD = (() => {
     box.querySelectorAll("button").forEach(b => { b.onclick = () => ACT[b.dataset.a](); });
     return box;
   }
-  const close = () => { if (box) { box.remove(); box = null; } };
+  const close = () => { if (typeof DESKRESTART !== "undefined") DESKRESTART.cancel(); if (box) { box.remove(); box = null; } };
   const closeBtn = () => ["close", I18N.t("update.close")];
   // errors: lazy (aggiorna-errore.js)
   const fail = r => loadScript("aggiorna-errore.js").then(() => DESKUPDERR.fail({ show, closeBtn, box: () => box, ver: () => ver }, r), () => show(EH(I18N.t("update.error.io")), [closeBtn()]));
@@ -64,6 +64,7 @@ window.DESKUPD = (() => {
     busy = true;
     show(EH(I18N.t("update.checking")), []);
     let un = null;
+    const after = loadScript("update-restart.js").catch(() => {});      // before the swap: this page keeps its own version of it
     try {
       if (T().event) un = await T().event.listen("update-progress", ev => {
         const p = ev.payload || {};
@@ -71,8 +72,10 @@ window.DESKUPD = (() => {
         show(EH(I18N.t("update.progress", { pct, size: mb(p.bytes || 0), total: mb(all) })), []);
       });
       const r = JSON.parse(await T().core.invoke("update_apply"));
-      if (r.status === "ready") show(EH(I18N.t("update.ready")), [["restart", I18N.t("update.restart")], closeBtn()]);
-      else fail(r);
+      await after;
+      if (r.status !== "ready") fail(r);
+      else if (typeof DESKRESTART === "undefined") show(EH(I18N.t("update.ready")), [["restart", I18N.t("update.restart")], closeBtn()]);
+      else DESKRESTART.auto({ call, show, restart });      // by itself, once nothing runs and nothing is unsaved
     } catch (_) { show(EH(I18N.t("update.error.io")), [closeBtn()]); }
     if (un) un();
     busy = false;
@@ -84,7 +87,10 @@ window.DESKUPD = (() => {
   const state = () => later("state"), back = () => later("back");
   const lsGet = k => { try { return localStorage.getItem(NOMI.KEY(k)) || ""; } catch (_) { return ""; } };
 
-  const ACT = { close, go, back, copy: () => DESKUPDERR.copy(), restart: () => T().core.invoke("update_restart") };
+  const restart = () => T().core.invoke("update_restart");
+  // a click: unsaved work is asked about first, and the session comes back after the restart
+  const askRestart = () => loadScript("update-restart.js").then(() => DESKRESTART.ready(), () => true).then(ok => { if (ok) restart(); });
+  const ACT = { close, go, back, copy: () => DESKUPDERR.copy(), restart: askRestart };
 
   // row of the settings popup (only in the desktop app): one line, the turning arrow checks and downloads what it finds
   const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span>${I18N.t("update.settings.label")}</span><button id="uip-upd" class="imp-ib" type="button" aria-label="${I18N.t("update.settings.button")}" title="${I18N.t("update.settings.button")}">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</button></div>`
@@ -158,6 +164,7 @@ window.DESKUPD = (() => {
   function auto() {
     if (!live()) return;
     state();
+    if (lsGet("upd.reopen")) loadScript("update-restart.js").then(() => DESKRESTART.reopen(), () => {});
     // every start (the check runs on a worker thread and never blocks; offline = silent); tests set the flag to drive the check themselves
     if (typeof MZLAB_NO_AUTO_UPD === "undefined" || !MZLAB_NO_AUTO_UPD) setTimeout(() => check(true), 1500);
     setTimeout(() => release(false), 6000);

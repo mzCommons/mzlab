@@ -105,7 +105,7 @@ See also: [`peak noise`](#peak-noise), [`peak auto`](#peak-auto), `trace xic`.
 
 ## `peak qc`
 
-Control ion along a series.
+Control ion in a series.
 
 ```
 mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]

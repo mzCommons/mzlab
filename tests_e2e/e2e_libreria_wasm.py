@@ -45,7 +45,7 @@ ANA = "\n".join([rec("Analogo", 300.1, PEAKS), rec("Estraneo", 310.0, [(55.0, 10
 QPEAKS = [list(p) for p in PEAKS]
 APEAKS = [[m + 16 if m > 120 else m, i] for m, i in PEAKS]          # the analogue plus 16 Da on the last peaks
 ADD = """async ([name, text]) => { const r = await LIB.call("add", { file: new File([text], name, { type: "text/plain" }) }); return r.info; }"""
-SEARCH = """async ([peaks, prec, pol]) => { const r = await LIB.call("search", { peaks, prec, pol, tol: { v: 10, unit: "ppm" }, frag: 0.01 }); return { names: r.results.map(x => x.name), ent: r.results.map(x => x.ent), cos: r.results.map(x => x.cos), shared: r.results.map(x => x.shared), lic: r.results.map(x => x.lib), q: r.query.mz.length, massOnly: r.massOnly }; }"""
+SEARCH = """async ([peaks, prec, pol]) => { const r = await LIB.call("search", { peaks, prec, pol, tol: { v: 10, unit: "ppm" }, frag: 0.01 }); return { names: r.results.map(x => x.name), ent: r.results.map(x => x.ent), cos: r.results.map(x => x.cos), shared: r.results.map(x => x.shared), lic: r.results.map(x => x.lib), q: r.query.mz.length, weak: r.weak }; }"""
 FILES = """async () => { const out = []; const walk = async (d, pre) => { for await (const [n, h] of d.entries()) { out.push(pre + n); if (h.kind === "directory") await walk(h, pre + n + "/"); } }; await walk(await navigator.storage.getDirectory(), ""); return out.sort(); }"""
 
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -81,8 +81,8 @@ try:
         step("import: an index in `.mzlab/` of the OPFS folder, no temporary file, one record discarded", imp)
         def search():
             r = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1])
-            assert r["names"][0] == "Match" and "Negativo" not in r["names"] and "Lontano" not in r["names"] and "Parziale" in r["names"] and "Spostato" not in r["names"], r   # the shifted spectrum shares no peak: counted in massOnly, not listed
-            assert r["massOnly"] == 1, r
+            assert r["names"][0] == "Match" and "Negativo" not in r["names"] and "Lontano" not in r["names"] and "Parziale" in r["names"] and "Spostato" not in r["names"], r   # the shifted spectrum shares no peak: counted in weak, not listed
+            assert r["weak"] == 1, r
             assert r["ent"][0] > 0.999 and r["cos"][0] > 0.999 and r["shared"][0] == 6, r
             assert r["ent"] == sorted(r["ent"], reverse=True) and r["q"] == 6, r
         step("identity: Match first, other polarity and far precursor left out", search)
@@ -137,7 +137,7 @@ try:
             l = pg.evaluate("LIB.call('list').then(r => r.libs.map(x => [x.name, x.store, x.n]))")
             assert l == [["vecchia", "mzlib", 3]], l
             f = pg.evaluate(FILES); assert any(x.endswith(".mzlib") for x in f) and not any(x.endswith((".idx", ".peaks", ".meta.json")) for x in f), f
-            r1 = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r1["names"][0] == "Match" and r1["ent"][0] > 0.99 and "Parziale" in r1["names"] and "Spostato" not in r1["names"] and r1["massOnly"] == 1, r1
+            r1 = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r1["names"][0] == "Match" and r1["ent"][0] > 0.99 and "Parziale" in r1["names"] and "Spostato" not in r1["names"] and r1["weak"] == 1, r1
             pg.evaluate("LIB.call('list').then(r => Promise.all(r.libs.map(x => LIB.call('remove', { id: x.id }))))")
         step("an old MZL1 archive is converted once, the old files go, the search still works", migrate)
         def migrate_big():

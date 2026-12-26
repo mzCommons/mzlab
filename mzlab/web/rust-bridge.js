@@ -32,9 +32,9 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   const blobs = new Map();                 // file name -> Blob of every file uploaded in this page
   let slots = [], order = /** @type {any} */ (null); const settle = () => { if (order) api.noteExplore(order); };     // slots: k -> { name, blob, info, bad, opening }; order: the same files in another order, opened again at the next request (once for many moves)
   let worker = null, seq = 0, peakMem = 0;
-  const pending = new Map();               // id -> { res, worker, onp, msg }
+  const pending = new Map();               // id -> { res, worker, onp, msg }; `api.waiting` counts them for the restart after an update (update-restart.js)
   const stats = { rust: 0, python: 0, restarts: 0, mzml: 0 };       // mzml: how many times a file was read as an mzML (not from its index)
-  const api = BUD.attach({ enabled: true, disabled: false, stats, budgetMb: BUD.sessionLevel(), strikes: 0, pendingDown: /** @type {{ current: number, strikes: number } | null} */ (null), lastPanic: /** @type {string | null} */ (null) }); const death = { restarts: /** @type {number[]} */ ([]), ooms: /** @type {number[]} */ ([]), api, stats };       // for judgeDeath
+  const api = BUD.attach({ enabled: true, disabled: false, waiting: () => pending.size, stats, budgetMb: BUD.sessionLevel(), strikes: 0, pendingDown: /** @type {{ current: number, strikes: number } | null} */ (null), lastPanic: /** @type {string | null} */ (null) }); const death = { restarts: /** @type {number[]} */ ([]), ooms: /** @type {number[]} */ ([]), api, stats };       // for judgeDeath
   const base = n => String(n || "").split(/[\\/]/).pop() || "";
   const recycler = api.recycler = makeRecycler({ pending, worker: () => worker, recycleNow: () => { stop(worker, { dead: true }); stats.recycled = (stats.recycled || 0) + 1; respawn(); }, disabled: () => api.disabled, limitMb: () => api.budgetMb || (api.choice && api.choice.mb) || 0, files: () => slots.filter(Boolean).length });
   let upOk = (/** @type {boolean} */ ok) => {}; api.up = new Promise(r => { upOk = ok => r(ok); }); const wasmModule = compileOnce(new URL("wasm/mzlab_wasm_bg.wasm", workerUrl));      // up: true once the .wasm is compiled or a worker has its engine, false when the download failed; browser.js times the reopening of the stored files from it
@@ -151,12 +151,12 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
 
   async function indexRoute(s, k, path, u, t0) {
     let r = path === "/api/spectrum" && s.blob ? await rpc({ op: "specexact", slot: k, query: u.search, blob: s.blob }) : null;   // the op with the file too: one scan of a centroid HR file (exact peaks), the spacing of a single-precision profile level, a short window of a very long index (scan_window.rs); when it cannot be read, the index alone
-    if (!r || (!r.dead && !r.info)) r = await rpc(path === "/api/channels" && s.blob ? { op: "canali", slot: k, name: base(s.name).split("#")[0], blob: s.blob } : { op: "route", slot: k, path, query: u.search });      // the channels also read the chromatograms of the mzML (SRM, UV)
-    if (r.dead || r.error || !r.info) return (path === "/api/spectrum" && r.error && u.searchParams.has("mzoff")) || (/^\/api\/raw(checks|ms2)$/.test(path) && r.error) ? refusal(r) : goneRefusal(r);   // a bad m/z offset: the engine's worded refusal (err.mz.offset.*), not "unavailable"
+    if (!r || (!r.dead && !r.info)) r = await rpc(path === "/api/channels" && s.blob ? { op: "canali", slot: k, name: base(s.name).split("#")[0], blob: s.blob } : { op: "route", slot: k, path, query: u.search, blob: path === "/api/ionimage" ? s.blob : undefined });      // the channels also read the chromatograms of the mzML (SRM, UV)
+    if (r.dead || r.error || !r.info) return (path === "/api/spectrum" && r.error && u.searchParams.has("mzoff")) || (/^\/api\/(raw(checks|ms2)|ionimage)$/.test(path) && r.error) ? refusal(r) : goneRefusal(r);   // a bad m/z offset: the engine's worded refusal (err.mz.offset.*), not "unavailable"
     stats.rust++;
     return { status: 200, text: r.info, ms: performance.now() - t0 };
   }
-  const INDEX_ROUTES = /^\/api\/(chrom|filters|scanlist|nearest_scan|spectrum|dda|dda_window|scan_axis|msn_tree|channels|scan_stats|rawms2|rawxic|rawchecks|specions|injections|mdf)$/;
+  const INDEX_ROUTES = /^\/api\/(chrom|filters|scanlist|nearest_scan|spectrum|dda|dda_window|scan_axis|msn_tree|channels|scan_stats|rawms2|rawxic|rawchecks|specions|injections|ionimage|mdf)$/;
   const hasRef = q => !!q.get("ref");
   // Returns { status, text } or null (the route is unavailable: browser.js answers err.route.unavailable).
   api.handle = async (method, url, init) => { settle();
