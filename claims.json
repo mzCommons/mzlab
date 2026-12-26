@@ -1,4 +1,17 @@
 {
+  "E2E-RESIZE-SETTLED": {
+    "branch": "claude/resize-settled",
+    "created": 1798279105,
+    "expires": 1798282705,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_flow_web.py",
+      "tests_e2e/lib.py",
+      "tests_e2e/lib_resize.py"
+    ],
+    "seen": 1798279105
+  },
   "ISODAT-DXF": {
     "branch": "claude/project-thread-dg7niy",
     "checkout": "7f641bef6138401a8bb73281b13b47be",
