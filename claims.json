@@ -1,18 +1,4 @@
 {
-  "CONV-COUNT-RESOLUTION": {
-    "branch": "claude/conversion-count-resolution",
-    "checkout": "086b868827e0467cac0fdf48e0130e4c",
-    "created": 1798303417,
-    "expires": 1798317817,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/conv.rs",
-      "crates/mzlab-core/tests/raw_equivalence.rs",
-      "crates/mzlab-lettori/tests/thermo_peak_charge.rs"
-    ],
-    "seen": 1798303417
-  },
   "EXPORT-BUILD-ID": {
     "branch": "claude/export-build-id",
     "checkout": "1c08e9d29d124799b2ff3a7796624936",
