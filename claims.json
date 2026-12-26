@@ -43,6 +43,7 @@
   },
   "RELEASE-AUTO-PATCH": {
     "branch": "claude/project-thread-7150sr",
+    "checkout": "c27b3f458d484187956c58501e40745f",
     "created": 1798306554,
     "expires": 1798335354,
     "lease": 28800,
