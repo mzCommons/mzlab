@@ -1,1 +1,15 @@
-{}
+{
+  "BACK-PAGE-WIDE": {
+    "branch": "claude/back-page-wide",
+    "created": 1798265369,
+    "expires": 1798294169,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/hidden-panels.js",
+      "tests_e2e/e2e_panel_rows.py"
+    ],
+    "seen": 1798265369
+  }
+}
