@@ -57,6 +57,7 @@
   },
   "THERMO-PEAK-FLAGS": {
     "branch": "claude/project-thread-085eih",
+    "checkout": "a057479eb20c40bfbf655fe61f60aad1",
     "created": 1798273966,
     "expires": 1798281166,
     "lease": 7200,
