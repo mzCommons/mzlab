@@ -16,7 +16,8 @@ const LETTORI_FAM = {
   // with them the ion-mobility runs of the PNNL instruments, one file read with the same SQLite reader (uimf.md), and the spectra of the SCIEX TOF/TOFs, which the SCIEX module could only read with 49 kB more (sciex-t2d.md); the triple quadrupoles, some sold by Varian before, one `.xms` file (varian-xms.md)
   bruker: { ext: [".uimf", ".t2d", ".xms"], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep", "/acqu", "storage.mcf_idx"], errori: [], soloModulo: [".uimf", ".t2d", ".xms"] },
   // the small formats rarely met, together: the spectra written as labelled text, JCAMP-DX and the `.jpf` of JEOL (jcamp.md), and others (small-formats.md); before agilent: the signal of an FT-ICR (bruker-ftms.md) is in a `.d` folder
-  misc: { ext: [".jpf", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run"], membri: ["/apexacquisition.method"], errori: [], soloModulo: [".jpf", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run"] },
+  // a `.raw` of TotalChrom gets the ending `.penx` from its first bytes (`openFormats`): by its name it is a Thermo `.raw`
+  misc: { ext: [".jpf", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run", ".penx"], membri: ["/apexacquisition.method"], errori: [], soloModulo: [".jpf", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run", ".penx"] },
   agilent: { ext: [".d", ".ms"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [".ms"] },
   sciex: { ext: [".wiff", ".wiff.scan"], membri: [], errori: ["err.file.wiff", "err.file.wiffScanType"], soloModulo: [], sonda: true },
   waters: { ext: [".raw"], membri: ["/_func0"], errori: [], soloModulo: [] },

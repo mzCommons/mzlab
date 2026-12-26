@@ -8,6 +8,13 @@ use std::path::{Path, PathBuf};
 use super::gather::{Body, Gather, Member};
 
 /// The format of an original and its maker, for the README; a `.d` folder is told by what it holds, a `.raw` by being a folder (Waters) or a file (Thermo).
+fn starts(p: &Path, with: &[u8; 4]) -> bool {
+    let mut head = [0; 4];
+    let read =
+        std::fs::File::open(p).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut head));
+    read.is_ok() && head == *with
+}
+
 pub(crate) fn format(p: &Path) -> &'static str {
     let name = p
         .file_name()
@@ -26,6 +33,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "d" if has("Storage.mcf_idx") => "Bruker flexImaging .d folder (Bruker)",
         "d" => "Agilent MassHunter .d folder (Agilent Technologies)",
         "raw" if p.is_dir() => "Waters MassLynx .raw folder (Waters)",
+        "raw" if starts(p, b"PENX") => "TotalChrom run (PerkinElmer)",
         "raw" => "Thermo RAW (Thermo Fisher Scientific)",
         _ if mzlab_lettori::folder::is_flex(p) => "Bruker flex sample folder (Bruker)",
         "lcd" | "qgd" => "Shimadzu LabSolutions (Shimadzu)",

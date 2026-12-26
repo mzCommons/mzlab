@@ -80,6 +80,8 @@ pub mod t2d;
 mod textcopy;
 #[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
 mod tof_frames;
+#[cfg(any(feature = "totalchrom", feature = "tutte"))]
+pub mod totalchrom;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -245,6 +247,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&axima::ENTRY),
         #[cfg(any(feature = "mea", feature = "tutte"))]
         Some(&mea::ENTRY),
+        #[cfg(any(feature = "totalchrom", feature = "tutte"))]
+        Some(&totalchrom::ENTRY),
         #[cfg(any(feature = "mzdb", feature = "tutte"))]
         Some(&mzdb::ENTRY),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
