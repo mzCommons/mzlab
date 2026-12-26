@@ -53,7 +53,7 @@ try:
             f = pg.evaluate("ST.files.map(f => f.name).sort()"); assert f == ["icp.mzML", "run.mzML"], f
         step("the two runs are two samples", drop)
         def opens():
-            pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
+            pg.click("#opbtn"); pg.wait_for_selector(".pnl.mrm canvas", timeout=120000)
             pg.wait_for_function("E.files.length >= 2 && E.pending.length === 0", timeout=120000)
             got = pg.evaluate("E.files.map(f => [f.file, f.chromatograms]).sort()"); assert got == [["icp.mzML", 2], ["run.mzML", 3]], got
         step("each collector and each mass is a trace", opens)
