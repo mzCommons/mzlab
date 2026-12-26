@@ -59,7 +59,7 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 @keyframes leaf-fall{0%{opacity:0;transform:translate(-30px,-72px) rotate(18deg)}12%{opacity:1}28%{transform:translate(30px,-50px) rotate(-20deg)}52%{transform:translate(-26px,-28px) rotate(16deg)}74%{opacity:1;transform:translate(20px,-10px) rotate(-11deg)}100%{opacity:1;transform:translate(0,0) rotate(0deg)}}
 
 /* × of a file row: shown on hover and focus, always on touch; the row keeps its height */
-.fl .fi{overflow:hidden}.fl .fmeta{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.fl-x{margin-left:auto;flex:none;min-width:24px;min-height:24px;padding:0 4px;border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:calc(16px*var(--tz,1));line-height:1;cursor:pointer;opacity:0}
+.fl .fi{overflow:hidden}.fl .fmeta{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.fl-x{display:flex;align-items:center;justify-content:center;margin-left:auto;flex:none;min-width:24px;min-height:24px;padding:0 4px;border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:calc(16px*var(--tz,1));line-height:1;cursor:pointer;opacity:0}
 .fl:hover>.fl-x,.fl:focus-within>.fl-x,.fl-x:focus-visible{opacity:1}.fl-x:hover{background:var(--sel);color:var(--ink)}.fl-x:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* Touch (coarse pointer): every control of the Files tab is a 44x44 target and the rows are as short as that allows. The row is 44 px (no extra padding, the old 63 px pitch is gone); the tick box is a 44x44 input whose drawn box stays 14 px; the x fills the row height; adjacent targets touch but never overlap. Fine pointers keep the compact desktop rows. */
 @media (pointer:coarse){
@@ -126,4 +126,6 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #wdata:has(>#wtable:not([hidden])) #drop .drop-ic{width:20px;height:20px}
 #wdata:has(>#wtable:not([hidden])) #drop .drop-tx{display:block;font-size:calc(16px * var(--tz,1))}
 #wdata:has(>#wtable:not([hidden])) #drop u{color:var(--accent);text-underline-offset:3px}
+/* three commands on one row beside the open list of a portrait tablet */
+@media(max-width:900px){#wdata:has(>#wtable:not([hidden])) #start #drop .drop-ic{display:none}#wdata:has(>#wtable:not([hidden])) #start #droplink :is(#cartpick,#linkpick).linkbtn{padding:0 4px;font-size:calc(14px * var(--tz,1))}#wdata:has(>#wtable:not([hidden])) #start #dropwrap{gap:0 6px;padding:4px}#wdata:has(>#wtable:not([hidden])) #start #droplink{gap:4px}}
 @media(pointer:coarse){#wdata:has(>#wtable:not([hidden])) #start #dropwrap #drop[role=button]{min-height:44px}}

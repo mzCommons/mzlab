@@ -1,0 +1,410 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "msp-edit/1",
+  "title": "msp-edit/1: the result of lib edit",
+  "description": "What an edit did to an MSP library: the counts, what is still wrong, and one row per record with every change and its reason. `$defs/plan` is the plan that asks for it. Code: crates/mzlab-lib/src/mspedit.rs, crates/mzlab-cli/src/lib_edit_cmd.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "records",
+    "kept",
+    "changed",
+    "removed",
+    "issues",
+    "matching",
+    "rows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "msp-edit/1"
+    },
+    "records": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Records of the file."
+    },
+    "kept": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Records of the file written."
+    },
+    "changed": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Kept records with at least one change."
+    },
+    "removed": {
+      "type": "object",
+      "description": "Records left out, by reason.",
+      "propertyNames": {
+        "enum": [
+          "dropped",
+          "text",
+          "polarity",
+          "adduct",
+          "mz",
+          "missing",
+          "min_peaks",
+          "duplicate"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "issues": {
+      "type": "object",
+      "description": "Kept records that still have an issue, by issue.",
+      "propertyNames": {
+        "enum": [
+          "name",
+          "precursor",
+          "peaks",
+          "count",
+          "order",
+          "polarity",
+          "polarity_conflict",
+          "precursor_off",
+          "inchikey"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "matching": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Records that `rows` of the plan asks for, before `from` and `n`."
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "record",
+          "status",
+          "name",
+          "precursor",
+          "adduct",
+          "polarity",
+          "ce",
+          "rt",
+          "formula",
+          "inchikey",
+          "smiles",
+          "peaks",
+          "issues",
+          "changes"
+        ],
+        "properties": {
+          "record": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "kept",
+              "changed",
+              "removed"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "precursor": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "adduct": {
+            "type": "string"
+          },
+          "polarity": {
+            "enum": [
+              "positive",
+              "negative",
+              ""
+            ]
+          },
+          "ce": {
+            "type": "string"
+          },
+          "rt": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Minutes."
+          },
+          "formula": {
+            "type": "string"
+          },
+          "inchikey": {
+            "type": "string"
+          },
+          "smiles": {
+            "type": "string"
+          },
+          "peaks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "name",
+                "precursor",
+                "peaks",
+                "count",
+                "order",
+                "polarity",
+                "polarity_conflict",
+                "precursor_off",
+                "inchikey"
+              ]
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "why"
+              ],
+              "properties": {
+                "field": {
+                  "enum": [
+                    "name",
+                    "precursor",
+                    "adduct",
+                    "polarity",
+                    "ce",
+                    "rt",
+                    "formula",
+                    "inchikey",
+                    "smiles",
+                    "instrument",
+                    "comment",
+                    "peaks"
+                  ]
+                },
+                "before": {
+                  "type": [
+                    "string",
+                    "integer"
+                  ]
+                },
+                "after": {
+                  "type": [
+                    "string",
+                    "integer"
+                  ]
+                },
+                "why": {
+                  "enum": [
+                    "edit",
+                    "decimal_comma",
+                    "formula",
+                    "adduct",
+                    "order",
+                    "count",
+                    "clean"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "expected": {
+            "type": "number",
+            "description": "The precursor m/z that formula and adduct give, when the record has none or another one."
+          },
+          "why": {
+            "enum": [
+              "dropped",
+              "text",
+              "polarity",
+              "adduct",
+              "mz",
+              "missing",
+              "min_peaks",
+              "duplicate"
+            ]
+          },
+          "duplicate_of": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "similarity": {
+            "type": "number",
+            "description": "Entropy similarity with the record it repeats."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "plan": {
+      "type": "object",
+      "properties": {
+        "set": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "record",
+              "field"
+            ],
+            "properties": {
+              "record": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "field": {
+                "enum": [
+                  "name",
+                  "precursor",
+                  "adduct",
+                  "polarity",
+                  "ce",
+                  "rt",
+                  "formula",
+                  "inchikey",
+                  "smiles",
+                  "instrument",
+                  "comment"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "drop": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "fix": {
+          "type": "boolean",
+          "description": "The corrections that leave no doubt."
+        },
+        "filter": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "polarity": {
+              "enum": [
+                "",
+                "positive",
+                "negative"
+              ]
+            },
+            "adducts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "mz": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "need": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "name",
+                  "precursor",
+                  "adduct",
+                  "polarity",
+                  "ce",
+                  "rt",
+                  "formula",
+                  "inchikey",
+                  "smiles",
+                  "instrument",
+                  "comment"
+                ]
+              }
+            },
+            "min_peaks": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "peaks": {
+          "type": "object",
+          "properties": {
+            "min_rel": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Percent of the strongest peak."
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "duplicates": {
+          "type": [
+            "boolean",
+            "number"
+          ],
+          "description": "The least entropy similarity of two duplicates; true = 0.95."
+        },
+        "rows": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "n": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "show": {
+              "enum": [
+                "",
+                "all",
+                "issues",
+                "changed",
+                "removed",
+                "none"
+              ]
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
