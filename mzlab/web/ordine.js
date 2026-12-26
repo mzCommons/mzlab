@@ -67,7 +67,7 @@ function orderFiles(list) { const c = fileComparator(list); return list.map((f, 
 function modeOf(f) {
   if (f.manual) return f.kind;
   if (f.infusion) return "infusion";
-  return f.mode || (f.dda ? "dda" : f.kind === "pda" ? "uv" : f.kind);
+  return f.mode || (f.dda ? "dda" : (f.kindAuto || f.kind) === "pda" ? "uv" : f.kind === "trace" ? "analog" : f.kind);
 }
 // the acquisition modes of the engine (`info.mode`) are also the groups of the file list: their labels, "hr.<mode>" keys and the levels of the product-ion one
 const MODES = ["full", "sim", "dda", "dia", "prm", "mrm", "ms2", "scan", "msn", "infusion", "uv", "analog", "empty"];
