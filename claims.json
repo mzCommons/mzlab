@@ -211,6 +211,7 @@
   },
   "SEARCH-PIN-KEYBOARD": {
     "branch": "codex/search-pin-keyboard",
+    "checkout": "c456b9a8e67a4f63b7513d030e7f7fb3",
     "created": 1798322662,
     "expires": 1798337062,
     "lease": 14400,
