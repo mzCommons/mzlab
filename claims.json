@@ -1,6 +1,7 @@
 {
   "CONV-PROFILE-MIXED": {
     "branch": "claude/profile-mixed-run",
+    "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
     "created": 1798274962,
     "expires": 1798285762,
     "lease": 10800,
