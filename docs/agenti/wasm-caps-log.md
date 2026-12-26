@@ -64,3 +64,5 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.
 - `lettori-bruker` 921,600 -> 991,232 B (#8506): its toml.
 - New module: `lettori-misc` (JEOL-JPF, #8618, 26 Dec 2026), 335,223 B, cap 352,256: JCAMP-DX and JEOL `.jpf`. Inside `aperti` 978,051 -> 1,001,508 B, over the tolerance. Later small formats of makers without a module go here too: its toml.
+- `lettori-misc` 352,256 -> 544,768 B (IONTOF-ITM and the rare instruments, 26 Dec 2026): 516,865 B with nine more formats; its toml.
+- `lettori-aperti` 933,888 -> 1,024,000 B (TOFWERK-H5, 26 Dec 2026): 1,018,671 B; its toml.
