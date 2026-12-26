@@ -46,6 +46,7 @@
   },
   "FORMULA-DEFAULTS": {
     "branch": "claude/formula-search-defaults",
+    "checkout": "4c1ac5825ddb46ccaf1fb50e6acfd292",
     "created": 1798270660,
     "expires": 1798285060,
     "lease": 14400,
