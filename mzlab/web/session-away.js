@@ -64,7 +64,7 @@ export function back() {
   a.files = a.files.filter(f => !here.includes(f)); a.session = a.session.filter(s => !isHere(s.file)); a.panels = a.panels.filter(sp => !ready.includes(sp));
   const others = E.panels.slice(), made = new Map(ready.map(sp => [sp, reopenPanel(NBP.restoreSpectrum(sp))]));
   for (const [sp, p] of made) for (const r of REL) { const q = made.get(sp.to?.[r]) || sp.to?.[r]; p[r] = E.panels.includes(q) ? q.id : null; }
-  if (made.size) { LAYOUT.under([...made.values()], others); relayout(); }
+  if (made.size) { LAYOUT.under([...made.values()], others); fitWidth(); relayout(); }
   made.forEach(p => { if (p.type === "spec" && p.link) ctl(p); });
   if (!a.files.length && !a.panels.length) away = null;
   notice();

@@ -109,7 +109,7 @@ const HIDDEN = (() => {
       for (const at of new Set(open.map(h => h.places))) { const l = made.filter((_, i) => open[i].places === at); LAYOUT.under(l, others); others.push(...l); }
     }
     made.forEach(hiddenPair);
-    cleanupOrphanPanels(); relayout(); fitHost();
+    cleanupOrphanPanels(); fitWidth(); relayout(); fitHost();      // fitWidth: the window can have changed while they waited
     made.forEach(p => { if (E.panels.includes(p)) ctl(p); });
   }
   /** For the notebook: the ties are places in this list. */
