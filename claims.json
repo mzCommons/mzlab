@@ -24,22 +24,6 @@
     ],
     "seen": 1798319488
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/night-reds-27-dec",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798325029,
-    "expires": 1798332229,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/print-page.js",
-      "tests_e2e/e2e_drop_ovunque.py",
-      "tests_e2e/e2e_flow_parent.py",
-      "tests_e2e/e2e_print_page.py",
-      "tests_e2e/e2e_saved_work.py"
-    ],
-    "seen": 1798325029
-  },
   "RAW-ASTRAL-DDA-POINTS": {
     "branch": "codex/8803-astral-points",
     "checkout": "7b27c6cb8d804d109297e8d741def8d9",
