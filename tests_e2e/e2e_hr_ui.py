@@ -28,7 +28,7 @@ try:
             assert rows and all(b == [] for a, b in rows), rows
         step("no pill «HR» or «DDA» on the QqQ file", pills_qqq)
         def method_qqq():
-            pg.evaluate("(()=>{const f=E.files.find(f=>f.file.startsWith('B_Full'));E.cur=f.k;showMethod()})()"); pg.wait_for_timeout(1500)
+            pg.evaluate("(()=>{const f=E.files.find(f=>f.file.startsWith('B_Full'));E.cur=f.k;showMethod()})()"); pg.wait_for_selector("#bigdlg #m-load", timeout=60000)      # the file is asked to the engine
             t = pg.inner_text("#bigdlg"); assert "The method is missing" not in t and "Scan parameters" not in t and pg.locator("#bigdlg #m-load").count() == 1, t
             pg.evaluate("document.querySelector('#bigdlg').close()")
         step("window «Method» of a QqQ file: as before", method_qqq)
