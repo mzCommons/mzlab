@@ -49,6 +49,7 @@
   },
   "JEOL-JPF": {
     "branch": "claude/jeol-jpf",
+    "checkout": "9acc01409e614d1d8065f29308741d6b",
     "created": 1798283441,
     "expires": 1798312241,
     "lease": 28800,
