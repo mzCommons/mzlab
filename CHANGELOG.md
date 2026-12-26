@@ -241,6 +241,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - the command-line tool downloads in about 11 MB instead of 15, and the Linux `.deb` and the Windows installer are a little smaller.
 
 ### Fixed
+- Agilent GC Q-TOF (7200) `.D`: the runs open with their peaks. Before, they opened with none.
 - Conversion to mzML: SRM and SIM chromatograms of mzML, mzMLb, mz5 and mzPeak files keep their polarity, collision energy, dwell time and isolation window offsets. Before, only the two m/z values were kept.
 - A file with one damaged chromatogram opens with its spectra and its other chromatograms, and the damage is told (exit 3 in the CLI). Before, a numpress or old draft mzML was refused whole. Lost points of an Agilent pump or oven trace (`.cg`) are told in the same way.
 - Agilent triple quadrupole `.D`: a profile scan with damaged bytes is left out and counted also when the damage changes only a few counts. Before, it was shown with wrong intensities and no warning.

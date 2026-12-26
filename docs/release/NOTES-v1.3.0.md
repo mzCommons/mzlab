@@ -38,7 +38,7 @@ Flow has its own page, between Data and Drawing. You open the files, type the na
 - Bruker micrOTOF, maXis, impact, compact, apex, solariX and scimaX (`analysis.baf`), and flex MALDI-TOF spectra.
 - Shimadzu LCMS-9030 and LCMS-IT-TOF (`.lcd`), and the profile scans of the LCMS-2020.
 - Thermo TSQ Quantum, DSQ II and ITQ runs, and timsTOF runs of otofControl 6.
-- Agilent 6560 ion mobility, `.uimf` files, and the UV detectors of ChemStation runs.
+- Agilent 7200 GC Q-TOF runs, Agilent 6560 ion mobility, `.uimf` files, and the UV detectors of ChemStation runs.
 - The diode array of Thermo `.raw` files, with the UV map, the spectra and the peak purity.
 - The UV spectra, the pressure and the temperatures beside a Bruker run. A run recalibrated after the acquisition opens with its new masses.
 - mzPeak files (draft 0.9). mzLab also writes them. Keep the original file, because the format is still a draft.
