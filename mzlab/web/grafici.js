@@ -190,8 +190,11 @@ async function draw(p) {
     if (p._drawAt != null && t - p._drawAt < 12) { if (!p._drawQ) { p._drawQ = 1; FRAME.next(() => { p._drawQ = 0; draw(p); }); } return; }
     p._drawAt = t;
   }
-  p._sz = sizeKey(p); try { const r = p.type === "spec" && p.uv ? await (window.UVSPEC ||= await import("./uv-spettro.js")).draw(p) : p.type === "spec" ? await withWait(p, "spec.loading", drawSpec) : p.type === "map" ? await withWait(p, "map.loading", drawMap) : await drawLines(p); if (r === false || p.cv.clientWidth < 30) { p._sz = ""; return; } afterDraw(p); window.UVSPEC?.follow(p); syncView(p); if (p.tl) syncT(p); uiSave(); } catch (e_) { p._sz = ""; const e = /** @type {Lanciato} */ (e_); if (p.rd) p.rd.textContent = I18N.t("draw.error", { message: I18N.why(e) }); }
+  p._sz = sizeKey(p); try { const r = p.type === "spec" && p.uv ? await (window.UVSPEC ||= await import("./uv-spettro.js")).draw(p) : p.type === "spec" ? await withWait(p, "spec.loading", drawSpec) : p.type === "map" ? await withWait(p, "map.loading", drawMap) : await drawLines(p); if (r === false || p.cv.clientWidth < 30) { p._sz = ""; return; } afterDraw(p); window.UVSPEC?.follow(p); syncView(p); if (p.tl) syncT(p); uiSave(); fitDrawn(p); } catch (e_) { p._sz = ""; const e = /** @type {Lanciato} */ (e_); if (p.rd) p.rd.textContent = I18N.t("draw.error", { message: I18N.why(e) }); }
 }
+// The legend and the controls written by a drawing can change the height of its canvas within one frame, which no observer reports: the picture would stay stretched and the
+// pointer would read other values. Once more at the size of now, never twice in a row.
+function fitDrawn(p) { p._refit = !p._refit && !!p._sz && p._sz !== sizeKey(p); if (p._refit) FRAME.next(() => drawSized(p)); }
 const MSG = { xic: I18N.t("msg.xic"), chrom: I18N.t("msg.chrom"), mrm: I18N.t("msg.mrm") }, msgOf = (/** @type {Pannello} */ p) => { const v = tabFiles(p.tab || E.tab).filter(f => f.vis); return !v.length ? I18N.t("msg.noFiles") : v.every(f => f.no_times) ? I18N.t("msg.noTimes") : MSG[p.type]; };
 const isHid = (p, s) => !!(p.hid && (p.hid[s.key] || (s.mz != null && p.hid["t" + s.mz])));
 // the one "Correzione" menu of a chromatogram / XIC / MRM panel: none | a blank file | the background of a stretch (mean) | automatic baseline. One at a time.

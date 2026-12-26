@@ -64,7 +64,7 @@ const COMMANDS_TAB = [
 // TAB-END
 
 const COMMANDS = (() => {
-  /** @type {Record<string, { read: (p: any) => string, apply: (p: any, snap: string) => void }>} */
+  /** @type {Record<string, { read: (p: any, of?: string) => string, apply: (p: any, snap: string) => void }>} */
   const handlers = {};
   /** commands running now: a command inside a command is part of the outer step @type {{ id: string, p: any }[]} */
   const running = [];
@@ -76,7 +76,7 @@ const COMMANDS = (() => {
     if (!r) throw new Error("COMMANDS: action not in the registry: " + id);
     return r;
   }
-  /** The owner module says how to read the state of its action and how to put a snapshot back (the «undo» of the command). @param {string} id @param {{ read: (p: any) => string, apply: (p: any, snap: string) => void }} g */
+  /** The owner module says how to read the state of its action and how to put a snapshot back (the «undo» of the command). `of` = a snapshot already taken: read the same thing again, whatever the panel shows now. @param {string} id @param {{ read: (p: any, of?: string) => string, apply: (p: any, snap: string) => void }} g */
   function handler(id, g) {
     if (entry(id).undo !== "command") throw new Error("COMMANDS: " + id + " is not a command");
     handlers[id] = g;
@@ -97,13 +97,13 @@ const COMMANDS = (() => {
     running.push(d);
     let r;
     try { r = change(); } finally { running.splice(running.indexOf(d), 1); }
-    if (g.read(p) !== before && HISTORY) HISTORY.command(id, p, before, o && o.merge);
+    if (g.read(p, before) !== before && HISTORY) HISTORY.command(id, p, before, o && o.merge);
     return r;
   }
   /** The change comes later (a drag): `end()` records the step if the state is not the one of now. @param {string} id @param {any} p @param {{ merge?: string }} [o] */
   function begin(id, p, o) {
     const g = handlerOf(id), before = g.read(p);
-    return { end() { if (g.read(p) !== before && HISTORY) HISTORY.command(id, p, before, o && o.merge); } };
+    return { end() { if (g.read(p, before) !== before && HISTORY) HISTORY.command(id, p, before, o && o.merge); } };
   }
   /** The `p` of the actions that belong to no panel (tables, settings, the file list): always visible to the undo of the Dati view. */
   const GLOBAL = { global: true };

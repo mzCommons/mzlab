@@ -66,7 +66,7 @@ const MAPFORME = (/** @type {MappaCtx} */ c) => {
   return { grpShape, shapeNew, drawPoints, shapePath, COLS, COLK, excel, copyRows };
 };
 const MAPTAB = (/** @type {MappaCtx} */ c, /** @type {Pick<ReturnType<typeof MAPFORME>, "grpShape" | "COLS" | "COLK" | "excel" | "copyRows">} */ f) => {
-  const { st, is2d, pts, ptsSave, overlay, margins, follow, grow, ppmOf, diffOpt, isHrF, PREF, grpTol, prefSave, SHAPES, GLYPH, SHAPE_KEY, spectrumAt } = c;
+  const { st, is2d, pts, ptsOf, pairKey, ptsSave, overlay, margins, follow, grow, ppmOf, diffOpt, isHrF, PREF, grpTol, prefSave, SHAPES, GLYPH, SHAPE_KEY, spectrumAt } = c;
   /** @param {string} k @param {any} [o] */ const T = (k, o) => I18N.t(k, o);
   const { COLS, COLK, excel, copyRows, grpShape } = f;
   const openDm = (/** @type {number} */ dm, /** @type {boolean} */ hr, /** @type {string} */ pol) => dmOpen(dm, hr, pol);      // the same recognition and destination as the ruler of the spectrum (spettro.js)
@@ -117,8 +117,8 @@ const MAPTAB = (/** @type {MappaCtx} */ c, /** @type {Pick<ReturnType<typeof MAP
     box.querySelector('[data-t="csv"]').onclick = () => excel(p, true);
     box.querySelector('[data-t="cp"]').onclick = () => copyRows(p);
     box.querySelector('[data-t="clear"]').onclick = () => {          // no question: «Removed · Undo» (history.js) puts the marks back
-      const gone = pts(p).splice(0), refresh = () => { ptsSave(p); overlay(p); tableNow(p); }; refresh();
-      if (gone.length && HISTORY) HISTORY.removed({ what: T("history.marks"), p, data: JSON.stringify(gone), undo: () => { pts(p).splice(0, 0, ...gone); refresh(); }, redo: () => { pts(p).splice(0); refresh(); } });
+      const k = pairKey(p), gone = ptsOf(k).splice(0), refresh = () => { ptsSave(p, k); overlay(p); tableNow(p); }; refresh();      // `k`: the undo may come when the map shows other files
+      if (gone.length && HISTORY) HISTORY.removed({ what: T("history.marks"), p, data: JSON.stringify(gone), undo: () => { ptsOf(k).splice(0, 0, ...gone); refresh(); }, redo: () => { ptsOf(k).splice(0); refresh(); } });
     };
     box.querySelectorAll("tbody tr[data-i]").forEach((/** @type {ElementoDati} */ tr) => {
       const i = +tr.dataset.i;
