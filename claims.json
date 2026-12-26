@@ -58,5 +58,19 @@
       "tests_e2e/e2e_storage_keep.py"
     ],
     "seen": 1798273017
+  },
+  "WIN7-LAB-PCS": {
+    "branch": "claude/project-thread-m9v9cn",
+    "created": 1798273258,
+    "expires": 1798280458,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/requirements.md",
+      "docs/agenti/serve.md",
+      "tests/test_win7_package.py",
+      "tools/win7_package.py"
+    ],
+    "seen": 1798273258
   }
 }
