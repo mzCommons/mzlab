@@ -28,7 +28,6 @@
     "lease": 14400,
     "owner": "Codex",
     "paths": [
-      "mzlab/web/azioni-barra.js",
       "mzlab/web/ims-map.js",
       "tests_e2e/e2e_mobility_map.py"
     ],
