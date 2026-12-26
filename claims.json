@@ -98,6 +98,7 @@
   },
   "SHIMADZU-SRM-REFERENCE": {
     "branch": "codex/8826-shimadzu-srm",
+    "checkout": "6d17e932ff914623a078c3c213e916da",
     "created": 1798326426,
     "expires": 1798340826,
     "lease": 14400,
