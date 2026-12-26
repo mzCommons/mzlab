@@ -67,7 +67,7 @@ What is measured and why it is not done; how the CI works: `ci-fast.md`.
 ## WebAssembly: discarded levers
 Measurements and build state in `wasm-potential.md` (§3 numbers, §4 browser support). Each one discarded; retry only with the condition written.
 - **Wasm threads**: in stable Rust `wasm32-unknown-unknown` has no `atomics` (needs nightly, `-Zbuild-std`, `wasm-bindgen-rayon`) and GitHub Pages sends no COOP/COEP (a `coi-serviceworker`-style worker needs a reload on first visit and `require-corp` everywhere). Between files the pool already scales x4 (1, 2, 4 workers in 444, 449, 456 ms). Retry if `atomics` arrives in stable and the hosting sends COOP/COEP.
-- **memory64**: Safari only Technology Preview; 64-bit pointers cost extra bounds checks; budget and spill are already under 4 GiB (`memory.md`). Retry if Safari ships it and a real file exceeds 4 GiB.
+- **memory64**: Safari 27.3 supports it, but the minimum supported Safari is 16.4; 64-bit pointers cost extra bounds checks; budget and spill are already under 4 GiB (`memory.md`). Retry if Safari ships it and a real file exceeds 4 GiB.
 - **Relaxed SIMD**: results differ between CPUs (FMA, min/max, dot), breaks bit-for-bit determinism. Not retried.
 - **Exception handling**: needs `panic = "unwind"` and therefore `-Zbuild-std` (nightly). Retry with unwind in stable for wasm.
 - **Explicit SIMD** (`core::arch::wasm32`, `portable_simd`): the hot loops are XML/base64/inflate (not vectorial) and AsLS/centroids (sequential dependencies); `portable_simd` is nightly. Retry if a profile shows a vectorisable loop at the top.

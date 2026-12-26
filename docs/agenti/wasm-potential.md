@@ -64,7 +64,7 @@ Bench: a test crate outside the repository with the real `mzlab-core` functions 
 | exception handling (exnref) | 137 | 131 | 18.4 | no: needs `panic = "unwind"` → `-Zbuild-std` |
 | relaxed SIMD | 114 | 145 | flag only | **no**: results differ across CPUs (FMA, min/max, dot) → breaks determinism |
 | threads + atomics | 74 | 79 | 14.1 | the browser has it; COOP/COEP and stable Rust are missing (§7) |
-| memory64 | 133 | 134 | Technology Preview only | no |
+| memory64 | 133 | 134 | 27.3 | no |
 | multi-memory | 120 | 125 | no | no |
 | JS String Builtins | 130 | 134 | 26.2 | not used by `wasm-bindgen` |
 | WasmGC | 119 | 120 | 18.2 | **not needed by Rust** (own linear memory) |
