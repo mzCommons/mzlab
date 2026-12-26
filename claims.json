@@ -1,21 +1,4 @@
 {
-  "ASIDE-RESOLUTION-REST": {
-    "branch": "claude/removed-world-files",
-    "checkout": "488e5fbc4b81432a9e9d9cfe071025cd",
-    "created": 1798261718,
-    "expires": 1798290518,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/open-now-raro.js",
-      "mzlab/web/open-now.js",
-      "mzlab/web/session-away.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_carico_lrhr.py",
-      "tests_e2e/e2e_saved_work.py"
-    ],
-    "seen": 1798261718
-  },
   "IMZML-IBD": {
     "branch": "claude/imzml-reader",
     "checkout": "13b019beb1db427ea3312fb44a8118ee",
