@@ -207,5 +207,19 @@
       "tools/wasm_lanes.py"
     ],
     "seen": 1798308526
+  },
+  "WIN7-LAB-PCS": {
+    "branch": "claude/project-thread-m9v9cn",
+    "created": 1798309424,
+    "expires": 1798316624,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/requirements.md",
+      "docs/agenti/serve.md",
+      "tests/test_win7_package.py",
+      "tools/win7_package.py"
+    ],
+    "seen": 1798309424
   }
 }
