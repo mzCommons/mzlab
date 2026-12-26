@@ -54,7 +54,8 @@ pub(super) fn missing<S: Source, T>(
     Ok(hits)
 }
 
-/// The spectra of the exact window (none in the analogue mode), `io.top` of them and those of the missing compounds.
+/// The spectra of the exact window (none in the analogue mode), `io.top` of them and those of the missing compounds. With `min_shared` 1 the ones that only
+/// match the precursor mass are left out (`Hit::is_weak`: no shared peak, or every score under `MIN_SCORE`); 0 keeps them.
 pub(super) fn identity_hits<S: Source>(
     set: &LibSet<S>,
     q: &Query,
@@ -65,16 +66,17 @@ pub(super) fn identity_hits<S: Source>(
     if !p.identity {
         return Ok(Vec::new());
     }
-    let hits = set.identity_lenient(q, io, p.frag, p.mask, damaged)?;
-    if hits.len() < io.top {
-        return Ok(hits);
+    let mut hits = set.identity_lenient(q, io, p.frag, p.mask, damaged)?;
+    if hits.len() >= io.top {
+        let wide = IdentityOpts {
+            top: io.top * WIDER,
+            ..io.clone()
+        };
+        let all = set.identity_lenient(q, &wide, p.frag, p.mask, damaged)?;
+        hits = missing(set, all, io.top, p.top_compounds)?;
     }
-    let wide = IdentityOpts {
-        top: io.top * WIDER,
-        ..io.clone()
-    };
-    let all = set.identity_lenient(q, &wide, p.frag, p.mask, damaged)?;
-    missing(set, all, io.top, p.top_compounds)
+    hits.retain(|h| p.min_shared == 0 || !h.hit.is_weak());
+    Ok(hits)
 }
 
 /// The analogues of polarity `pol`, `per` of them and those of the missing compounds.

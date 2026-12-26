@@ -270,7 +270,7 @@ impl Lib {
         self.inner.verify().map_err(js_err)
     }
 
-    /// Identity: the best `top` spectra of the polarity (`pol`: 1, -1, 0 = any) within the precursor tolerance (ppm or Da); `min_shared` 1 counts the precursor-only ones in `massOnly`.
+    /// Identity: the best `top` spectra of the polarity (`pol`: 1, -1, 0 = any) within the precursor tolerance (ppm or Da); `min_shared` 1 leaves out the weak ones (`Hit::is_weak`) and counts them in `weak`.
     #[allow(clippy::too_many_arguments)]
     pub fn identity(
         &self,
@@ -288,7 +288,7 @@ impl Lib {
         let w = tol_of(tol, ppm).window(prec);
         let Some(q) = Query::within(prec, w, pol as i8, mz, it) else {
             return Ok(
-                json!({"results": [], "massOnly": 0, "query": {"mz": [], "it": []}}).to_string(),
+                json!({"results": [], "weak": 0, "query": {"mz": [], "it": []}}).to_string(),
             );
         };
         let hits = identity(
@@ -302,10 +302,9 @@ impl Lib {
             },
         )
         .map_err(js_err)?;
-        let (kept, mass_only): (Vec<&Hit>, Vec<&Hit>) = hits
-            .iter()
-            .partition(|h| h.pairs.len() >= min_shared.min(1) as usize);
-        Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h, charge.unwrap_or_default(), pol as i8)).collect::<Vec<_>>(), "massOnly": mass_only.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
+        let (kept, weak): (Vec<&Hit>, Vec<&Hit>) =
+            hits.iter().partition(|h| min_shared == 0 || !h.is_weak());
+        Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h, charge.unwrap_or_default(), pol as i8)).collect::<Vec<_>>(), "weak": weak.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
     }
 
     /// Best identity and its rivals (the next seven spectra and, when they are all the same compound, the first of another), without peaks. For single-library callers `alt` compares connectivity blocks when both are known,
