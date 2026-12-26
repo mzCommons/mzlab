@@ -49,6 +49,22 @@
     <comment>Varian / Bruker triple quadrupole mass spectrometry data</comment>
     <glob pattern="*.xms"/>
   </mime-type>
+  <mime-type type="application/x-iontof-itm">
+    <comment>IONTOF SIMS raw data</comment>
+    <glob pattern="*.itm"/>
+  </mime-type>
+  <mime-type type="application/x-iontof-ita">
+    <comment>IONTOF SIMS analysis</comment>
+    <glob pattern="*.ita"/>
+  </mime-type>
+  <mime-type type="application/x-iontof-itmx">
+    <comment>IONTOF SIMS data set</comment>
+    <glob pattern="*.itmx"/>
+  </mime-type>
+  <mime-type type="application/x-iontof-itax">
+    <comment>IONTOF SIMS data views</comment>
+    <glob pattern="*.itax"/>
+  </mime-type>
   <mime-type type="application/x-thermo-raw">
     <comment>Thermo / Waters RAW mass spectrometry data</comment>
     <glob pattern="*.raw"/>

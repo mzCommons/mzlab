@@ -170,6 +170,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_iontof"
+path = "fuzz_targets/lettori_iontof.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_uimf"
 path = "fuzz_targets/lettori_uimf.rs"
 test = false

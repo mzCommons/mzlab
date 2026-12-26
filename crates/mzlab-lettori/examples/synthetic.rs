@@ -13,6 +13,8 @@ mod common_flex;
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
 mod common_imzml;
+#[path = "../tests/common_iontof/mod.rs"]
+mod common_iontof;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
 #[path = "../tests/common_sqlite/mod.rs"]
@@ -183,6 +185,10 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
         ("kinds", common_xms::kinds()),
     ] {
         w(&format!("xms/{name}.xms"), run.bytes());
+    }
+    // the files of the IONTOF instruments
+    for (name, b) in common_iontof::all() {
+        w(&format!("iontof/{name}"), b);
     }
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");

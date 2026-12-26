@@ -13,5 +13,5 @@ def test_a_tofdaq_run_equals_cli(tools, name, spectra):
     cli = da_cli(tools, f"tofwerk_{name}", ds, code=0)
     wasm = da_wasm(tools, "aperti", ds)
     assert cli.count(b"<spectrum ") == spectra
-    assert (b"[A]+" in cli) == (name != "sum")
+    assert b"[A]+" in cli
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))

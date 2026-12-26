@@ -17,6 +17,7 @@
 | UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |
 | MOBILion | `.mbi` files of the SLIM ion mobility instruments | reader module, fetched when needed |
 | TOFWERK | `.h5` files written by TofDaq (icpTOF, PTR-TOF and other TOF instruments) | reader module, fetched when needed |
+| IONTOF (TOF.SIMS and Orbitrap SIMS) | `.itm`, `.ita`, `.itmx` and `.itax` files of SurfaceLab | reader module, fetched when needed |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
 mzLab does not read SCIEX `.wiff2`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.

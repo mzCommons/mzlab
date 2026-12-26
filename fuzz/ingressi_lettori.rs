@@ -217,6 +217,11 @@ pub fn lettori_xms(data: &[u8]) -> Found {
     file("x.xms", data)
 }
 
+/// The files of the IONTOF instruments: what they hold says which of the four it is, not the name.
+pub fn lettori_iontof(data: &[u8]) -> Found {
+    file("x.itm", data)
+}
+
 /// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion and TOFWERK.
 pub fn lettori_hdf5(data: &[u8]) -> Found {
     let b = file("x.mzMLb", data);

@@ -34,6 +34,8 @@ def node(js: str):
     ("run.UIMF", "PNNL UIMF", "read"),
     ("run.mbi", "MOBILion MBI", "read"),
     ("run.h5", "TOFWERK TofDaq", "read"),
+    ("run.itm", "IONTOF .itm", "read"),
+    ("run.itax", "IONTOF .itax", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),
 ])

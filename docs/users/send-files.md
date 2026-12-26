@@ -22,6 +22,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | PNNL | `.uimf` | drift tube and SLIM ion mobility instruments with a TOF |
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
 | TOFWERK | `.h5` of TofDaq | PTR-TOF and icpTOF |
+| IONTOF | `.itm`, `.ita`, `.itmx`, `.itax` of SurfaceLab 6 and 7 | TOF.SIMS 5 and hybrid SIMS with an Orbitrap |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
 
 For many of these models we have only one or two files, often with no independent check. A second file from the same model is useful too.

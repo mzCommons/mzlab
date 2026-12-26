@@ -42,6 +42,7 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | UIMF (PNNL ion mobility) | `.uimf` | `bruker` module (conversion) | native | list of the scans at opening; the scans of a frame by row number (`docs/agenti/uimf.md`) |
 | MOBILion | `.mbi` | native sample through the `aperti` module (`SITE_NAT`) | native | attributes of every frame at opening; the counts of a frame when it is shown (`docs/agenti/mobilion-mbi.md`) |
 | TOFWERK | `.h5` | native sample through the `aperti` module (`SITE_NAT`) | native | times and mass calibration at opening; one buffer when it is shown, the TIC on demand (`docs/agenti/tofwerk.md`) |
+| IONTOF | `.itm`, `.ita`, `.itmx`, `.itax` | `misc` module (conversion) | native | the list of the blocks and the settings at opening; the ions of a scan when it is shown (`docs/agenti/iontof.md`) |
 | Shimadzu | `.qgd`, `.lcd` | native sample through the `shimadzu` module (`moduliToNat`, `SITE_NAT`) | native (`moduliToNat`) | WHOLE file in memory (`dim*2 > limiti.byte` rejects); not by offset |
 | ANDI/netCDF | `.cdf`, `.nc` | native sample through the `aperti` module (`moduliToNat`, `SITE_NAT`) | native (`moduliToNat`) | whole columns of the scan variables |
 | mzPeak | `.mzpeak` | native sample through the `aperti` module and the `zstd` decoder (`SITE_NAT`); with UV spectra it is converted (`NATIVO.optical`): the session has no optical matrix | native (`moduliToNat`) | metadata tables; one row group of peaks at a time |

@@ -5,6 +5,7 @@
 
 mod common;
 mod common_imzml;
+mod common_iontof;
 mod common_sqlite;
 mod common_t2d;
 mod common_waters;
@@ -352,6 +353,13 @@ fn runs_of_one_file_mutated() {
         ("x.mbi", mbi.to_vec()),
         ("x.mbi", plain.to_vec()),
     ] {
+        require_none(explore(name, vec![(name.into(), b)], 0, false));
+    }
+}
+
+#[test]
+fn iontof_mutated() {
+    for (name, b) in common_iontof::all() {
         require_none(explore(name, vec![(name.into(), b)], 0, false));
     }
 }

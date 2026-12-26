@@ -68,6 +68,22 @@ pub const MBI: &[(&str, &str)] = &[
     ),
 ];
 
+/// IONTOF files (docs/agenti/iontof.md).
+pub const IONTOF: &[(&str, &str)] = &[
+    (
+        "the pixel of each ion: the spectra add up the whole surface",
+        OUT_OF_MODEL,
+    ),
+    (
+        "images, depth profiles and peak lists of the maker's program, counts corrected for the dead time",
+        OUT_OF_MODEL,
+    ),
+    (
+        "readings of the instrument over the run (PropertyTrends)",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// TofDaq `.h5` files (docs/agenti/tofwerk.md).
 pub const TOFWERK: &[(&str, &str)] = &[
     (
