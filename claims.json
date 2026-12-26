@@ -116,6 +116,7 @@
   },
   "SWEEP-MERGE-CLEAN": {
     "branch": "claude/project-thread-r28fhl",
+    "checkout": "c5110e409ad943afaa0ab139a2ad9b7d",
     "created": 1798303124,
     "expires": 1798317524,
     "lease": 14400,
