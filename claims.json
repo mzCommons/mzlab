@@ -159,17 +159,5 @@
       "docs/use-with-claude.md"
     ],
     "seen": 1798296850
-  },
-  "TRACES-ONLY-OPEN": {
-    "branch": "claude/traces-only-open",
-    "checkout": "17babf461ae341adbf7806cdce47dd3e",
-    "created": 1798297295,
-    "expires": 1798300895,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_integra_clic.py"
-    ],
-    "seen": 1798297295
   }
 }
