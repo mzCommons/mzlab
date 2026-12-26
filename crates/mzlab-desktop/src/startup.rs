@@ -113,7 +113,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         update::recover_for(&d, NATIVE, &embedded);
         d.join("web")
     });
-    // as the window was closed (window.json); the first start fills the screen (not full screen), with the first-start size underneath
+    // fills the screen it was closed on (not full screen, unless closed so); window.json keeps the size underneath
     let win = base_window(app);
     let (win, plan) = crate::window_keep::apply(app, data_dir(app.handle()).ok(), win);
     // the page's colours from the last run: no white flash in a dark theme (window_look_cmd.rs)

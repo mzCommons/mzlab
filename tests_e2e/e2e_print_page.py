@@ -80,7 +80,8 @@ try:
             pg = got["page"]; keep(pg, "menu"); state = pg.evaluate(STATE)
             pg.evaluate("dispatchEvent(new Event('beforeprint'))"); pg.emulate_media(media="print")
             assert pg.evaluate("[document.documentElement.dataset.theme, getComputedStyle(document.querySelector('.pnl canvas')).filter]") == ["light", "invert(1) hue-rotate(180deg)"]
-            pg.emulate_media(media="null"); pg.evaluate("dispatchEvent(new Event('afterprint'))"); assert pg.evaluate(STATE) == state; same_plots(pg, "menu")
+            pg.emulate_media(media="null"); frames(pg, 3); pg.evaluate("__draw()"); assert pg.evaluate("__diff('menu')"), "a plot drawn before the end of the print, for the size it takes back, has the colours of the paper"
+            pg.evaluate("dispatchEvent(new Event('afterprint'))"); assert pg.evaluate(STATE) == state; same_plots(pg, "menu")
         step("print from the browser menu in the dark theme: colours turned over, then as before", menu)
         def many():
             pg = got["page"]

@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json raw`. Every command also has `--json` 
 
 ## `raw info`
 
-Data kind, ion quantum, grid.
+Data kind, grid.
 
 ```
 mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]
@@ -34,7 +34,7 @@ See also: `file info`, [`raw cache`](#raw-cache), `trace xic`.
 
 ## `raw cache`
 
-Build or check index cache.
+Index cache.
 
 ```
 mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]
@@ -128,7 +128,7 @@ See also: [`raw log`](#raw-log), `file method`, [`raw info`](#raw-info).
 
 ## `raw xic`
 
-Peak or trace at mass, time.
+Peak or trace at a mass.
 
 ```
 mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]
