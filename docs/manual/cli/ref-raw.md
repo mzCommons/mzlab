@@ -82,7 +82,7 @@ See also: `qc.mass_accuracy`, [`raw info`](#raw-info), [`raw xic`](#raw-xic).
 
 ## `raw log`
 
-One log series of a .raw.
+One .raw log series.
 
 ```
 mzlab-cli raw log FILE --series ID [--out PATH]
@@ -128,7 +128,7 @@ See also: [`raw log`](#raw-log), `file method`, [`raw info`](#raw-info).
 
 ## `raw xic`
 
-Peak or trace at mass, time.
+Peak or trace.
 
 ```
 mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]
@@ -363,7 +363,7 @@ See also: `features.companions`, [`raw isotopes`](#raw-isotopes), [`raw scan`](#
 
 ## `raw profile`
 
-Time course per series.
+Time courses.
 
 ```
 mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run]

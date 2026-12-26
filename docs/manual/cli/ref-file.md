@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json file`. Every command also has `--json`
 
 ## `file list`
 
-What "Open folder" lists.
+Folder contents.
 
 ```
 mzlab-cli file list DIR [--out PATH]
@@ -249,7 +249,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage).
 
 ## `file validate`
 
-MzML validity check.
+Validity check.
 
 ```
 mzlab-cli file validate FILE.mzML...

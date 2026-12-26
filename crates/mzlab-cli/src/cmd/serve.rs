@@ -13,7 +13,7 @@ use mzlab_core::error::Error;
 use crate::stderr::after_lines;
 use crate::Outcome;
 
-pub(crate) const HELP: &str = "mzlab-cli serve: the mzLab site on this PC only, for a browser that cannot open the page from a file.
+pub(crate) const HELP: &str = "mzlab-cli serve: the local mzLab site only, for a browser that cannot open the page from a file.
 
 usage: mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check] [--json]
 

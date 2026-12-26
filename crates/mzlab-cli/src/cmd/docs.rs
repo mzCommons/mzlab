@@ -47,7 +47,7 @@ pub(crate) static TABLE: &[Entry] = &[
     .exits(&[0, 2]),
     Entry::new(
         "report",
-        "mzlab-cli report [--note TEXT]   anonymous error report",
+        "mzlab-cli report [--note TEXT]   error report",
         super::report::run,
     )
     .schema("report/1")
@@ -55,7 +55,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mcp", "", super::mcp::run),
     Entry::new(
         "serve",
-        "mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   mzLab site on this PC",
+        "mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]   local mzLab site",
         super::serve::run,
     )
     .schema("serve/1")
