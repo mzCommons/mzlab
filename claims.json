@@ -114,6 +114,19 @@
     ],
     "seen": 1798303067
   },
+  "SWEEP-MERGE-CLEAN": {
+    "branch": "claude/project-thread-r28fhl",
+    "created": 1798303124,
+    "expires": 1798317524,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/auto-merge-sweep.yml",
+      "docs/agenti/agent-workflow.md",
+      "tests/test_sweep_dispatch.py"
+    ],
+    "seen": 1798303124
+  },
   "TP-FAMILY-ROWS": {
     "branch": "claude/project-thread-8a60gg",
     "checkout": "f1d389c049bd43618dcf47e8dbbc7dc5",
