@@ -5,6 +5,7 @@
   const T = window.__TAURI__;
   if (!T || !T.core) return;
   window.MZLAB_DESKTOP = true;
+  window.MZLAB_DISK_NAMES = true;      // the engine finds a maker's run by its name on the disk (`State::by_disk`): the first app with Flow does not, and its pages can be newer than it (`F.diskOf`)
   // the system class first of all: the header room for the macOS traffic lights (desktop-titlebar.css) must not depend on anything below
   const mac = /Macintosh/.test(navigator.userAgent), win = /Windows/.test(navigator.userAgent);
   document.documentElement.classList.add(mac ? "desk-mac" : "desk-custom");
