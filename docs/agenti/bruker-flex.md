@@ -43,5 +43,6 @@ An image acquired by flexImaging (seen: an ultrafleXtreme, flexControl 3.4) is a
 ## Checks
 - `tests/bruker_flex.rs`, unit tests and `robustness_bruker_keys.rs` run on `tests/common_flex` (a writer of samples with invented numbers); `tests/test_lettori_parita_flex.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_bruker_flex.py` (a picked folder and a `.zip`).
 - Against the peak lists of the maker (`pdata/1/peaklist.xml`: `ind` is the place in the `fid`) of a reflector spectrum and two LIFT spectra: every m/z within 0.001 ppm.
+- Containers: three peak lists of flexAnalysis in the results container of a public image (blobs with `PeakData`) have the peaks of three spectra: heights within a few percent, masses within about one sample, no constant shift.
 - Against msconvert (ultraflex, 3 reflector and 2 LIFT spectra): same intensities, m/z within 0.06 ppm, the precision of its 32-bit masses. Against the mzXML of a high-precision spectrum: the same, but for the fade above. 120 linear and reflector samples from public deposits open with no reference to compare.
 - Not seen: PSD (`SPType` 1), negative ions with a reference, a big-endian file, images of many thousand pixels as folders.
