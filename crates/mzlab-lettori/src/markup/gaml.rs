@@ -99,31 +99,8 @@ fn one(
     for x in t.all("Xdata") {
         match Axis::of(&x.get("units")) {
             Axis::Mz => {
-                let at = values(x);
-                for y in x.all("Ydata") {
-                    let k = row;
-                    row += 1;
-                    let time = times.get(k).copied();
-                    let copies = seen.entry(time.unwrap_or(-1.0).to_bits()).or_default();
-                    if let Some(&c) = copies.iter().find(|&&c| same(x, y, places[c])) {
-                        named_as(&mut s.scans[c], &name);
-                        s.scans[c].filter = name.clone();
-                        continue;
-                    }
-                    let p = points(at.clone(), values(y));
-                    let mut scan = Scan::of(&p);
-                    scan.time = time;
-                    scan.filter = name.clone();
-                    scan.partial = p.0.len() < declared(y);
-                    if let Some(&total) = totals.get(k) {
-                        scan.total = total;
-                    }
-                    named_as(&mut scan, &name);
-                    scan.fields = y.all("parameter").map(field).collect();
-                    copies.push(places.len());
-                    places.push((x.i, y.i));
-                    s.scans.push(scan);
-                }
+                let rows = (times.as_slice(), totals.as_slice());
+                row = spectra(s, places, seen, x, (&name, rows, row));
                 ours = true;
             }
             Axis::Time(f) => {
@@ -157,6 +134,45 @@ fn one(
     }
     s.lost += times.len().saturating_sub(row) * usize::from(row > 0);
     Ok(ours)
+}
+
+/// The times and the totals of the rows of a trace.
+type Rows<'a> = (&'a [f64], &'a [f64]);
+
+/// Adds the spectra over the masses of `x`, the first of them in row `row` of its trace; gives the row after the last.
+fn spectra(
+    s: &mut One,
+    places: &mut Vec<Place>,
+    seen: &mut HashMap<u64, Vec<usize>>,
+    x: Node,
+    (name, (times, totals), mut row): (&str, Rows, usize),
+) -> usize {
+    let at = values(x);
+    for y in x.all("Ydata") {
+        let k = row;
+        row += 1;
+        let time = times.get(k).copied();
+        let copies = seen.entry(time.unwrap_or(-1.0).to_bits()).or_default();
+        if let Some(&c) = copies.iter().find(|&&c| same(x, y, places[c])) {
+            named_as(&mut s.scans[c], name);
+            s.scans[c].filter = name.to_string();
+            continue;
+        }
+        let p = points(at.clone(), values(y));
+        let mut scan = Scan::of(&p);
+        scan.time = time;
+        scan.filter = name.to_string();
+        scan.partial = p.0.len() < declared(y);
+        if let Some(&total) = totals.get(k) {
+            scan.total = total;
+        }
+        named_as(&mut scan, name);
+        scan.fields = y.all("parameter").map(field).collect();
+        copies.push(places.len());
+        places.push((x.i, y.i));
+        s.scans.push(scan);
+    }
+    row
 }
 
 /// Are these the points of a scan already found? The text of the arrays is compared, without decoding it.

@@ -34,6 +34,19 @@ pub fn absorbance(k: usize) -> Vec<f64> {
         .collect()
 }
 
+/// Every file, under the name it opens with.
+pub fn files() -> Vec<(&'static str, Vec<u8>)> {
+    vec![
+        ("run.spc", spc_run()),
+        ("array.spc", spc_dad()),
+        ("old.spc", spc_old()),
+        ("run.gaml", gaml()),
+        ("run.animl", animl()),
+        ("run.mea", mea()),
+        ("run.mzDB", mzdb()),
+    ]
+}
+
 fn floats(v: impl IntoIterator<Item = f64>) -> Vec<u8> {
     v.into_iter()
         .flat_map(|v| (v as f32).to_le_bytes())

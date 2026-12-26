@@ -39,8 +39,8 @@ pub fn all() -> Vec<Seed> {
         ("hdf5", hdf5()),
         ("t2d", t2d()),
         ("xms", xms()),
-        ("jcamp", jcamp()),
-        ("exchange", exchange()),
+        ("jcamp", common_jcamp::files()),
+        ("exchange", common_exchange::files()),
     ] {
         v.extend(seeds.into_iter().map(|(name, b)| (family, name, b)));
     }
@@ -376,26 +376,6 @@ fn xms() -> Named {
         ("mrm.xms", common_xms::mrm().bytes()),
         ("full.xms", common_xms::full().bytes()),
         ("kinds.xms", common_xms::kinds().bytes()),
-    ]
-}
-
-fn exchange() -> Named {
-    vec![
-        ("run.spc", common_exchange::spc_run()),
-        ("array.spc", common_exchange::spc_dad()),
-        ("old.spc", common_exchange::spc_old()),
-        ("run.gaml", common_exchange::gaml()),
-        ("run.animl", common_exchange::animl()),
-        ("run.mea", common_exchange::mea()),
-        ("run.mzdb", common_exchange::mzdb()),
-    ]
-}
-
-fn jcamp() -> Named {
-    vec![
-        ("profile.jpf", common_jcamp::jpf()),
-        ("library.jdx", common_jcamp::library()),
-        ("series.jdx", common_jcamp::series()),
     ]
 }
 

@@ -269,16 +269,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     read(file, limits).map_err(|e| named(own(e), &name))
 }
 
-fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
-    let Member {
-        name,
-        dim,
-        data,
-        sha1,
-    } = file;
-    let mut db = Sqlite::open(data, dim, None, limits)?;
-    db.tolerant = true;
-    let ways = encodings(&mut db)?;
+/// The spectra in the order of their numbers, and where the points of each are.
+fn spectra(db: &mut Sqlite) -> Result<(Vec<Scan>, Vec<Place>)> {
+    let ways = encodings(db)?;
     let columns = [
         "id",
         "time",
@@ -292,7 +285,7 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
         "activation_type",
         "data_points_count",
     ];
-    let mut all = table(&mut db, "spectrum", &columns)?;
+    let mut all = table(db, "spectrum", &columns)?;
     all.sort_by_key(|v| v[0].i64());
     let (mut scans, mut places) = (Vec::new(), Vec::new());
     for v in &all {
@@ -309,6 +302,19 @@ fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
         });
         scans.push(s);
     }
+    Ok((scans, places))
+}
+
+fn read(file: Member, limits: &Limits) -> Result<Box<dyn Reader>> {
+    let Member {
+        name,
+        dim,
+        data,
+        sha1,
+    } = file;
+    let mut db = Sqlite::open(data, dim, None, limits)?;
+    db.tolerant = true;
+    let (mut scans, places) = spectra(&mut db)?;
     let t = db.table("bounding_box").cloned();
     let t = t.ok_or_else(|| broken("no table of points"))?;
     let column = t.col("data").ok_or_else(|| broken("no column of points"))?;

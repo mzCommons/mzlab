@@ -193,12 +193,9 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     w("jcamp/library.jdx", common_jcamp::library());
     w("jcamp/series.jdx", common_jcamp::series());
     // the other small formats: the same spectra, traces and diode array in each
-    w("exchange/run.spc", common_exchange::spc_run());
-    w("exchange/array.spc", common_exchange::spc_dad());
-    w("exchange/run.gaml", common_exchange::gaml());
-    w("exchange/run.animl", common_exchange::animl());
-    w("exchange/run.mea", common_exchange::mea());
-    w("exchange/run.mzDB", common_exchange::mzdb());
+    for (name, b) in common_exchange::files() {
+        w(&format!("exchange/{name}"), b);
+    }
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");
     let plain: &[u8] = include_bytes!("../tests/data/hdf5/synth_plain.mbi");
