@@ -1,4 +1,22 @@
 {
+  "FOLDER-LIST-SIMPLE": {
+    "branch": "claude/project-thread-w8wmfo",
+    "created": 1798324529,
+    "expires": 1798335329,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/data-folder.md",
+      "mzlab/web/app-cards.css",
+      "mzlab/web/cartella-puntata-desktop.js",
+      "mzlab/web/cartella-puntata.js",
+      "mzlab/web/lang/contesto/more-a11y-fair.json",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "tests_e2e/e2e_cartella_puntata.py",
+      "tests_e2e/e2e_cartella_puntata_d.py"
+    ],
+    "seen": 1798324529
+  },
   "IMS-CCS-MATCH": {
     "branch": "codex/ims-ccs-match",
     "checkout": "045855c78d884f59885b28fa81805355",
