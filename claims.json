@@ -12,21 +12,6 @@
     ],
     "seen": 1798276966
   },
-  "OLD-BROWSER-RESET": {
-    "branch": "claude/old-browser-reset",
-    "checkout": "66edaac569bb42bd9de499e12d84bda1",
-    "created": 1798276821,
-    "expires": 1798291221,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/startup.md",
-      "mzlab/web/avvio-progressivo.js",
-      "tests/test_avvio_fase3.py",
-      "tests_e2e/e2e_capacita.py"
-    ],
-    "seen": 1798276821
-  },
   "PUBLIC-LINK-OPEN": {
     "branch": "claude/project-thread-alub21",
     "checkout": "da4ae9dcb2b84508970947131377d615",
