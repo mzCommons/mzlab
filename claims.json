@@ -1,6 +1,7 @@
 {
   "E2E-QUIET-WORKER": {
     "branch": "claude/quiet-worker",
+    "checkout": "e653259a45d74f629ec7e80d8055937a",
     "created": 1798281513,
     "expires": 1798285113,
     "lease": 3600,
