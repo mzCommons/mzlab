@@ -15,6 +15,7 @@ PACKET_HEAD = ["windows", "profile size", "peak list size", "layout", "descripto
 INDEX = [("offset (32 bit)", 4), ("scan event number", 4), ("method event", 2), ("method segment", 2), ("scan number", 4), ("packet type", 2),
          ("packet type, high word", 2), ("packet size", 4), ("start time", 8), ("tic", 8), ("base peak intensity", 8), ("base peak m/z", 8), ("low m/z", 8),
          ("high m/z", 8)]
+SDBL = 0x4C424453      # the mark of the pauses in the packet of an SRM scan
 RUN_NUMBERS = ["unknown 1", "unknown 2", "first scan", "last scan", "status log records", "error log records", "unknown 3", "index (32 bit)", "data (32 bit)",
                "status log (32 bit)", "error log (32 bit)", "unknown 4"]
 
@@ -250,7 +251,11 @@ def ft_packet(m: Map, at: int, size: int, points: bool) -> None:
             m.mark("noise nodes: " + name, m.at + 12 * i + 4 * k, 4)
     m.at = m.at + 12 * (noise // 3) if points else m.at
     m.over("noise nodes: rest", 4 * (noise - 3 * (noise // 3)) if points else 4 * noise)
-    m.over("diagnostic words", 4 * other)
+    # two layouts share the slot: one word for each peak and one record for each isotope envelope (Exploris, Astral, Tribrid), or the pauses of a scan
+    # (`SDBL`: how many, then ms, Q1 and Q3 of each transition; what follows is memory left over). Any other keeps the old name.
+    first = struct.unpack_from("<3I", m.data, m.at) if other >= 3 and m.at + 12 <= len(m.data) else (0, 0, 0)
+    kind = "isotope envelopes of the instrument" if first[1] == 0x80000 else "pauses between the transitions" if first[2] == SDBL else "diagnostic words"
+    m.over(kind, 4 * other)
     m.over("after the parts", at + size - m.at)
 
 

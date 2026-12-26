@@ -10,7 +10,7 @@
 //! | Format           | Versions     | Instruments              | Record shape                |
 //! |------------------|--------------|--------------------------|-----------------------------|
 //! | `PacketHeader`   | 57, 63, 64, 66 | Orbitrap / ion trap / Q-Orbitrap | Variable, self-describing |
-//! | `FixedPointV50`  | 50, 57, 63, 66 | LCQ and ITQ ion traps, DSQ | 8-byte peaks or an LCQ profile, no header |
+//! | `FixedPointV50`  | 47, 50, 57, 63, 66 | LCQ and ITQ ion traps, DSQ | 8-byte peaks or an LCQ profile, no header |
 //! | `FlatV63`        | 63            | TSQ Vantage (SRM)        | Variable; offset = cumulative end |
 //! | `FlatV66`        | 64, 66        | TSQ Quantiva / Altis (SRM) | Fixed size; offset = start, header+windows+peaks |
 
