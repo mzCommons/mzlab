@@ -1,6 +1,7 @@
 {
   "ASIDE-RESOLUTION-REST": {
     "branch": "claude/removed-world-files",
+    "checkout": "48bda2d1026747e9bcd9bd70130784ae",
     "created": 1798264858,
     "expires": 1798293658,
     "lease": 28800,
