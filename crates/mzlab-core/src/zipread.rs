@@ -15,6 +15,7 @@ use crate::runfolder::run_folder;
 use crate::zip::Crc32;
 
 mod bare;
+mod known;
 
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.
 const MAX_ENTRIES: usize = 1_000_000;
@@ -185,45 +186,6 @@ fn safe(n: &str) -> bool {
         && !n.split('/').any(|c| c == ".." || c.contains(':'))
 }
 
-/// Suffixes of the files the readers open (the page's table `formati-noti.js`, the readers' `estensioni`).
-const KNOWN: &[&str] = &[
-    ".mzml",
-    ".mzxml",
-    ".mzml.gz",
-    ".mzxml.gz",
-    ".mzdata",
-    ".mzdata.xml",
-    ".mzmlb",
-    ".mz5",
-    ".imzml",
-    ".ibd",
-    ".mzpeak",
-    ".raw",
-    ".meth",
-    ".wiff",
-    ".wiff.scan",
-    ".cdf",
-    ".nc",
-    ".lcd",
-    ".qgd",
-    ".uimf",
-    ".mbi",
-    ".t2d",
-    ".jpf",
-    ".jdx",
-    ".spc",
-    ".gaml",
-    ".animl",
-    ".mea",
-    ".mzdb",
-    ".xms",
-    ".dam",
-    ".exp",
-    ".lcm",
-    "data.ms",
-    "msd1.ms",
-];
-
 /// An entry kept: a file the readers open, any file inside a `.d` or `.raw` folder (kept together), the files of a run whose folder has another name
 /// (`runfolder.rs`), or a spectrum of a Bruker flex sample with its parameters.
 /// Mac resource forks are never kept.
@@ -236,7 +198,7 @@ pub fn known(name: &str) -> bool {
     let (last, dirs) = c.split_last().unwrap_or((&"", &[]));
     dirs.iter()
         .any(|d| d.ends_with(".d") || d.ends_with(".raw"))
-        || KNOWN.iter().any(|k| last.ends_with(k))
+        || known::KNOWN.iter().any(|k| last.ends_with(k))
         || run_folder(&c).is_some()
         || (matches!(*last, "fid" | "acqus" | "acqu") && flex_sample(name).is_some())
 }
