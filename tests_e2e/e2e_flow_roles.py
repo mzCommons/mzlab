@@ -86,7 +86,11 @@ try:
             assert row(pg, "Lamp_a") == ["sample", 0], row(pg, "Lamp_a")
             time(pg, "Lamp_b").fill("7.5"); time(pg, "Lamp_b").press("Tab")
             pg.wait_for_function("ST.files.find(x => x.name === 'Lamp_b.mzML').time === 7.5"); expect(time(pg, "Lamp_b")).to_have_value("7.5")
+            # a plan that comes back for another file leaves a time being typed, and a refused one, as they are
+            other = lambda m: (pg.evaluate("m => samplesEdit([{ file: 'Lamp_b.mzML', time: m }])", m), expect(time(pg, "Lamp_b")).to_have_value(str(m)))
+            time(pg, "Lamp_c").press_sequentially("3"); other(8.5); expect(time(pg, "Lamp_c")).to_have_value("3")
             time(pg, "Lamp_c").fill("-2"); time(pg, "Lamp_c").press("Tab"); expect(time(pg, "Lamp_c")).to_have_attribute("aria-invalid", "true")
+            other(7.5); expect(time(pg, "Lamp_c")).to_have_value("-2"); expect(time(pg, "Lamp_c")).to_have_attribute("aria-invalid", "true")
             role(pg, "Lamp_c").select_option("blank"); expect(time(pg, "Lamp_c")).to_be_hidden()
             role(pg, "Lamp_a").select_option("sample"); expect(role(pg, "Lamp_a")).to_have_value("sample"); assert row(pg, "Lamp_a") == ["sample", None], row(pg, "Lamp_a")
             role(pg, "Lamp_a").select_option("t0"); expect(role(pg, "Lamp_a")).to_have_value("t0")
