@@ -24,6 +24,7 @@ use mzlab_feat::target::join::JoinParams;
 use mzlab_feat::tp::{
     build as build_tp, build_by_role, Rank, TpBlock, TpInputs, TpParams, TpRoles, VIA_FAMILY,
 };
+use mzlab_feat::AddedRow;
 
 use super::run::{is_unit, points_and_identity, HypoRun, IDENTITY_BYTES};
 use mzlab_feat::sortc::SortC;
@@ -365,7 +366,7 @@ fn read_aligned<R: ReadAt>(
     size: u64,
     hypo: &HypoRun,
     ions: Option<&Aligned>,
-) -> Result<(Aligned, Value, PointsTable, Vec<(f64, f64, u8)>)> {
+) -> Result<(Aligned, Value, PointsTable, Vec<AddedRow>)> {
     let (mut aligned, meta) = time("proofs: read table", || read_table_from(table, size))?;
     let born = time("proofs: family ions", || {
         ions.map_or_else(Vec::new, |i| {
@@ -388,7 +389,7 @@ const FAMILY_PPM: f64 = 3.0;
 const FAMILY_RT: f64 = 0.05;
 
 /// The rows that came from the family of another row, by row of the table (found by their m/z and RT, which the sort of the rows kept); empty when none.
-fn family_rows(aligned: &Aligned, born: &[(f64, f64, u8)]) -> Vec<bool> {
+fn family_rows(aligned: &Aligned, born: &[AddedRow]) -> Vec<bool> {
     if born.is_empty() {
         return Vec::new();
     }

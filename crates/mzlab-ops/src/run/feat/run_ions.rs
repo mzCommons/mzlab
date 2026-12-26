@@ -22,6 +22,6 @@ pub fn family_ions<I: ReadAt>(
         mode: Mode::Ion,
         ..recipe.clone()
     };
-    let (ions, _) = align_and_fill_stored(peaks, budget, &per_ion, |k| open(k))?;
+    let (ions, _) = align_and_fill_stored(peaks, budget, &per_ion, open)?;
     Ok(Some(ions))
 }

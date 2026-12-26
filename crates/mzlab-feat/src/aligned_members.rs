@@ -33,16 +33,14 @@ fn window(v: &[(f64, u32)], mz: f64, ppm: f64) -> &[(f64, u32)] {
     &v[from..to]
 }
 
+/// The m/z, the RT and the role of a row added by `append_family_ions`.
+pub type AddedRow = (f64, f64, u8);
+
 impl Aligned {
     /// Appends the ions of `ions` (a table of the same files "per ion") that are non-reference members of a row of `self` with a role of `becomes_row`, unless
     /// a row of `self` is that ion already (m/z within `ppm`, RT within `rt_tol` minutes). The new row holds its ion alone, with the role it had as a member.
     /// Returns the m/z, the RT and the role of each row added, in the order added. Nothing is added to a table of MRM transitions or of other files.
-    pub fn append_family_ions(
-        &mut self,
-        ions: &Aligned,
-        ppm: f64,
-        rt_tol: f64,
-    ) -> Vec<(f64, f64, u8)> {
+    pub fn append_family_ions(&mut self, ions: &Aligned, ppm: f64, rt_tol: f64) -> Vec<AddedRow> {
         if self.member_start.is_empty()
             || ions.n_files != self.n_files
             || !self.q3.is_empty()

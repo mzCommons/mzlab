@@ -4,7 +4,10 @@ use super::*;
 use crate::table::{ROLE_ADDUCT, ROLE_ISOTOPE};
 
 /// A table of two files; each row is `(mz, rt, members)` with the members after the reference ion as `(mz, rt, role)`.
-fn family(rows: &[(f64, f64, &[(f64, f32, u8)])]) -> Aligned {
+/// A row: m/z, RT and its members (m/z, RT, role).
+type FamilyRow<'a> = (f64, f64, &'a [(f64, f32, u8)]);
+
+fn family(rows: &[FamilyRow]) -> Aligned {
     let mut t = Aligned::with_capacity(2, rows.len());
     t.member_start.push(0);
     for (i, (mz, rt, members)) in rows.iter().enumerate() {
