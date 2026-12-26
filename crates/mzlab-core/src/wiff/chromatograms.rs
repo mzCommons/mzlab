@@ -250,7 +250,7 @@ pub(super) struct Blocks {
     pub(super) rows: Rows,
     pub(super) cycles: Cycles,
 }
-/// The MRM blocks (cycles) of a sample: read, and left out as damaged (a NaN or infinite cps, a sparse block that does not add up), counted by `losses`.
+/// The MRM blocks (cycles) of a sample: read, and left out as damaged (a NaN or infinite cps, a sparse block that does not add up, zeros where the index states counts), counted by `losses`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Cycles {
     pub read: usize,
@@ -262,6 +262,17 @@ pub(crate) enum Mrm<T> {
     Absent,
     Damaged,
     Read(T),
+}
+
+impl<T> Mrm<T> {
+    /// The block of `r`, damaged when `zero` says it holds no count and its index row states some: bytes written over with zeros (a download that
+    /// left a hole), never a cycle without signal.
+    pub(super) fn counted(self, r: &Record, zero: impl Fn(&T) -> bool) -> Mrm<T> {
+        match self {
+            Mrm::Read(v) if r.tic > 0.0 && zero(&v) => Mrm::Damaged,
+            m => m,
+        }
+    }
 }
 
 impl Blocks {

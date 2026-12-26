@@ -1,6 +1,5 @@
 //! Keeps the computer from idle sleep while a long job runs (`busy.rs` counts the jobs): `Awake::step` takes the system hold when the count goes above 0 and
-//! drops it when it returns to 0, so the hold never outlives the last job, whichever way that job ended. Windows and macOS have a real hold; the other
-//! systems ask for nothing. The display is never kept on.
+//! drops it when it returns to 0, so the hold never outlives the last job, whichever way that job ended. The display is never kept on.
 
 /// What a system gives for staying awake. `take` and `release` are called from the one thread that owns the `Awake`.
 pub trait Hold {
@@ -13,6 +12,8 @@ pub trait Hold {
 pub struct Awake<H: Hold> {
     hold: H,
     held: bool,
+    /// the refusal of these jobs was already told
+    told: bool,
 }
 
 /// What a step did, for the app log.
@@ -25,21 +26,28 @@ pub enum Change {
 
 impl<H: Hold> Awake<H> {
     pub fn new(hold: H) -> Self {
-        Awake { hold, held: false }
+        Awake {
+            hold,
+            held: false,
+            told: false,
+        }
     }
 
     pub fn held(&self) -> bool {
         self.held
     }
 
-    /// Looks at the number of jobs running now. A refused hold is asked again at the next look.
+    /// Looks at the number of jobs running now. A refused hold is asked again at the next look, and told once.
     pub fn step(&mut self, jobs: usize) -> Option<Change> {
+        if jobs == 0 {
+            self.told = false;
+        }
         match (jobs > 0, self.held) {
             (true, false) if self.hold.take() => {
                 self.held = true;
                 Some(Change::Taken)
             }
-            (true, false) => Some(Change::Refused),
+            (true, false) => (!std::mem::replace(&mut self.told, true)).then_some(Change::Refused),
             (false, true) => {
                 self.hold.release();
                 self.held = false;
@@ -150,18 +158,8 @@ mod os {
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
-mod os {
-    /// Linux: no hold (the session inhibit needs D-Bus; it is not done here).
-    #[derive(Default)]
-    pub struct System(());
-
-    impl super::Hold for System {
-        fn take(&mut self) -> bool {
-            true
-        }
-        fn release(&mut self) {}
-    }
-}
+#[path = "awake_linux.rs"]
+mod os;
 
 pub use os::System;
 

@@ -67,7 +67,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("trace/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("trace background", "mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON", crate::plain::background_cmd::run),
-    Entry::new("trace mobility", "mzlab-cli trace mobility FILE ...   mobility map or mobilogram", crate::plain::mobility_cmd::run)
+    Entry::new("trace mobility", "mzlab-cli trace mobility FILE ...   mobility map, mobilogram, or a band", crate::plain::mobility_cmd::run)
         .schema("mobility-map/1")
         .exits(&[0, 1, 2, 4, 5]),
     Entry::new("dad subtract", "mzlab-cli dad subtract FILE ...   DAD matrix A minus B", |a| crate::dad_cmd::run(pre("subtract", a))),

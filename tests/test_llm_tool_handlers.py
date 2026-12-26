@@ -74,5 +74,17 @@ def test_the_ms2_of_a_row_needs_the_consent_and_never_names_a_file(page):
 
 def test_the_rows_of_a_table_need_the_consent_of_the_free_assistant(page):
     o = page["out"]
-    assert [x["bad"]["error_key"] for x in o["rows_refused"]] == ["err.llm.rows.consent"] * 3
+    assert [x["bad"]["error_key"] for x in o["rows_refused"]] == ["err.llm.rows.consent"] * 5
     assert "bad" not in o["log_allowed"], "the state of an output carries no row"
+
+
+def test_one_row_and_its_xic_are_read_without_file_names_or_points(page):
+    o = page["out"]
+    r = o["row"]
+    assert (r["id"], r["mz"], r["rt"], r["ms2_purity"]) == (1, 210.1235, 4.568, 0.9)
+    assert [c["area"] for c in r["cells"]] == [None, 81230] and r["cells"][1]["height"] == 9000
+    assert r["product"]["kinship"] == 2 and r["product"]["change"] == "+O"
+    assert "day 5" not in json.dumps(r) and o["row_missing"]["bad"]["error_key"] == "err.llm.show.row"
+    x = o["xic"]["files"]
+    assert x[1] == {"points": 3, "apex_rt": 4.5, "height": 100, "area": 3000}, "trapezes in counts x seconds"
+    assert x[0]["apex_rt"] is None and '"rt"' not in json.dumps(o["xic"]) and "day 5" not in json.dumps(o["xic"])

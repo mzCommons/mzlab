@@ -1,8 +1,8 @@
-# covers: mzlab/web/ims-map.js, mzlab/web/rust-mobility.js
+# covers: mzlab/web/ims-map.js, mzlab/web/ims-band.js, mzlab/web/rust-mobility.js
 """The ion mobility of a spectrum (api/mobility, docs/agenti/mobility-map.md) on the built site, with an invented run where two ions of one m/z have two
 mobilities: the module `mobility` (crates/mzlab-raw-wasm) is fetched on the first request, never at start-up; the map and the mobilogram are the bytes
 of `mzlab-cli trace mobility`. The box of the spectrum panel (ims-map.js) shows the map of its window, follows it, gives the mobilogram of a typed or clicked
-m/z and closes with Esc; a file without mobility keeps the button, grey with the reason. Needs the built site (tools/prepara_sito.py) and cargo."""
+m/z and closes with Esc; a drag on the map gives the chromatogram or the spectrum of a band of mobility (ims-band.js); a file without mobility keeps the button, grey with the reason. Needs the built site (tools/prepara_sito.py) and cargo."""
 import base64, gzip, json, math, os, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -39,6 +39,43 @@ CLI = ROOT / "target" / "release" / "mzlab-cli"
 cli = lambda *a, f=RUN: subprocess.run([str(CLI), "trace", "mobility", str(f), *a], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
 SHOT = os.environ.get("MZLAB_SHOTS")
 
+def band(pg, SP, BTN):
+    """A drag across the late ion of m/z 300.1 (1.10): its chromatogram has one top, at 40 s, where the scans summed over the ramp have two; without an ion the spectrum."""
+    pg.click(BTN); pg.wait_for_function(f"{SP}._ims && {SP}._ims.map", timeout=60000)
+    pg.fill(".im-pop [data-f=mz]", "300.1"); pg.press(".im-pop [data-f=mz]", "Enter")
+    pg.wait_for_function(f"{SP}._ims.ion && {SP}._ims.ion.mz === 300.1", timeout=60000)
+    assert not pg.query_selector(".im-low"), "no second plot without a band"
+    b = pg.locator(".im-pop canvas").first.bounding_box()
+    y = lambda v: b["y"] + pg.evaluate(f"v => {{ const s = {SP}._ims, m = s.map.mob, h = s.cv.clientHeight - 6 - Math.round(34 * fz()); return 6 + h * (1 - (m.findIndex(x => x >= v) + .5) / m.length); }}", v)
+    x, top, low = b["x"] + b["width"] * 0.4, y(1.16), y(1.04)
+    pg.mouse.move(x, low); pg.mouse.down(); pg.mouse.move(x, (low + top) / 2, steps=4); pg.mouse.move(x, top, steps=4); pg.mouse.up()
+    pg.wait_for_function(f"{SP}._ims.low?.data?.schema === 'mobility-trace/1'", timeout=60000)
+    j = pg.evaluate(f"{SP}._ims.low.data"); at = j["rt"][j["y"].index(max(j["y"]))]
+    assert abs(j["mob0"] - 1.04) < 0.02 and abs(j["mob1"] - 1.16) < 0.02 and j["mz"] == 300.1, j
+    assert abs(at * 60 - 40) <= 1 and max(v for t, v in zip(j["rt"], j["y"]) if t * 60 < 22) < max(j["y"]) / 100, (at, "the early ion is out of the band")
+    frames(pg, 3); ink = pg.evaluate("(() => { const c = document.querySelector('.im-low'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; })()")
+    assert ink > 500, f"the second plot is empty ({ink} pixels)"
+    if SHOT:
+        for w, h in ((1440, 900), (1280, 800), (1180, 820), (820, 1180)):
+            pg.set_viewport_size({"width": w, "height": h}); wait_for_js(pg, f"innerWidth === {w}"); frames(pg, 6); pg.screenshot(path=os.path.join(SHOT, f"ims-band-{w}.png"))
+        pg.set_viewport_size({"width": 1440, "height": 900}); frames(pg, 4)
+    pg.fill(".im-pop [data-f=mz]", ""); pg.press(".im-pop [data-f=mz]", "Enter")
+    pg.wait_for_function(f"{SP}._ims.low?.data?.schema === 'mobility-spectrum/1'", timeout=60000)
+    assert [round(m, 1) for m in pg.evaluate(f"{SP}._ims.low.data.mz")] == [300.1], "only the ion of the band"
+    place = "(() => { const [m, l] = [...document.querySelectorAll('.im-plots canvas')].map(c => c.getBoundingClientRect()); return l.left >= m.right ? 'beside' : l.top >= m.bottom ? 'under' : 'over'; })()"
+    assert pg.evaluate(place) == "beside" and pg.evaluate("document.querySelector('.im-pop canvas').clientHeight") > 100, "a low panel keeps the height of the map"
+    if SHOT: pg.screenshot(path=os.path.join(SHOT, "ims-band-spectrum.png"))
+    pg.evaluate("document.querySelector('.im-pop').style.height = '560px'"); frames(pg, 4)
+    assert pg.evaluate(place) == "under", "a high box has the second plot under the map"
+    if SHOT: pg.screenshot(path=os.path.join(SHOT, "ims-band-high.png"))
+    pg.click(".im-pop [data-f=all]"); pg.wait_for_selector(".im-low", state="detached")
+    assert pg.input_value(".im-pop [data-f=lo]") == "" and pg.evaluate("document.activeElement?.dataset.f") == "lo"
+    pg.fill(".im-pop [data-f=lo]", "1.2"); pg.press(".im-pop [data-f=lo]", "Enter")          # by keyboard, one end only
+    pg.wait_for_function(f"{SP}._ims.low?.data?.mob0 === 1.2", timeout=60000)
+    pg.keyboard.press("Escape"); assert not pg.query_selector(".im-pop")
+    print("OK  a drag, or the two fields, choose a band: the chromatogram of one of two isomers, the spectrum, and All")
+
+
 r = Run(port=8988, wd="/tmp/wd_mobility")
 try:
     with sync_playwright() as p:
@@ -56,7 +93,8 @@ try:
 
         get = """async u => { const x = await fetch(u); return [x.status, await x.text()]; }"""
         k, no = pg.evaluate("['ims_run', 'no_ims'].map(n => E.files.find(f => String(f.file).startsWith(n)).k)")
-        for q, args in (("", []), ("&rt0=0.3&rt1=0.4&mz0=299&mz1=302&nmz=50&nmob=40", ["--rt", "0.3,0.4", "--mz-range", "299,302", "--set", "nmz=50,nmob=40"]), ("&mz=300.1&ppm=50&z=2&gas=He&temp=300", ["--mz", "300.1", "--ppm", "50", "--set", "z=2,gas=He,temp=300"]), ("&mz=300.1&ppm=50", ["--mz", "300.1", "--ppm", "50"])):
+        for q, args in (("", []), ("&rt0=0.3&rt1=0.4&mz0=299&mz1=302&nmz=50&nmob=40", ["--rt", "0.3,0.4", "--mz-range", "299,302", "--set", "nmz=50,nmob=40"]), ("&mz=300.1&ppm=50&z=2&gas=He&temp=300", ["--mz", "300.1", "--ppm", "50", "--set", "z=2,gas=He,temp=300"]), ("&of=trace&mz=300.1&ppm=50&mob0=1.05&mob1=1.15", ["--mz", "300.1", "--ppm", "50", "--band", "1.05,1.15"]),
+                        ("&of=spectrum&mob0=0.85&mob1=0.95&rt0=0.3&rt1=0.4", ["--rt", "0.3,0.4", "--band", "0.85,0.95"]), ("&mz=300.1&ppm=50", ["--mz", "300.1", "--ppm", "50"])):
             st, txt = pg.evaluate(get, f"api/mobility?k={k}&level=1{q}")
             assert st == 200, (st, txt[:300])
             assert txt == cli(*args), f"the site and mzlab-cli differ: {q}"
@@ -120,6 +158,7 @@ try:
         pg.focus(".im-pop [data-f=mz]"); pg.keyboard.press("Escape")
         assert not pg.query_selector(".im-pop") and pg.evaluate("document.activeElement?.dataset.a") == "imob", "Esc closes the box and the button has the focus"
         print("OK  a click on the map, the table, Esc")
+        band(pg, SP, BTN)
         pg.evaluate(f"async k => {{ const s = {SP}; E.files.forEach(f => {{ f.vis = f.k === k; }}); STATO.file(k, 'test'); s.k = k; await draw(s); AZIONI.refresh({{ view: 'spec', p: s }}); }}", no)
         pg.wait_for_selector(BTN + "[aria-disabled=true]", timeout=60000)
         assert pg.get_attribute(BTN, "title") == pg.evaluate("I18N.t('why.ims')")

@@ -324,6 +324,7 @@
     "../../mzlab/web/rust-raw.js",
     "../../mzlab/web/rust-pack.js",
     "../../mzlab/web/tic-fondo-ui.js",
+    "../../mzlab/web/ims-band.js",
     "../../mzlab/web/ims-map.js",
     "../../mzlab/web/rust-msngrafo-nativo.js",
     "../../mzlab/web/rust-msngrafo-pagina.js",
