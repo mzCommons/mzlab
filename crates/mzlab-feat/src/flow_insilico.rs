@@ -1,4 +1,4 @@
-//! The text of `spectra.insilico@1`: each query MS2 spectrum against candidate structures, ranked by the peaks their bond-wise fragments explain (`ms2_engine::insilico`).
+//! The text of `spectra.insilico@1`: each query MS2 spectrum against candidate structures, ranked by the peaks their fragments explain (`ms2_engine::insilico`).
 //! Bytes in, text out: `flow run` (`mzlab-cli`) and the browser (`mzlab-attributio-wasm`) run this one function. The candidates are one of three sources, told apart by
 //! their bytes: a CSV with PubChemLite columns, a `screen/1` text (the structures of its hits) or the catalogue of an `insilico/1` package, whose mass-range pieces are
 //! read only where a query's `db_ppm` window overlaps them (`pieces_needed` says which, the caller hands each one over inflated).
@@ -11,6 +11,10 @@ use mzlab_lib::flowmatch::{query_id, read_spectra, Named};
 
 /// Format of the catalogue of the candidate package (`docs/schemi/insilico-1.json`).
 pub const FORMAT: &str = "insilico/1";
+/// The algorithms of the step: the combinatorial score (`chem::fragment_tree`, the default) and the single cuts.
+const TREE: &str = "fragment_tree";
+const BONDWISE: &str = "fragmenter";
+const TREE_DEPTH: usize = 2;
 const PROTON: f64 = mzlab_core::elements::PROTON;
 /// The window is widened by this fraction so a piece whose edge lies on it is never missed; `rank` applies the exact `db_ppm` anyway.
 const SLACK: f64 = 1e-9;
@@ -224,7 +228,7 @@ fn adduct(params: &[(String, Value)]) -> String {
         .unwrap_or_else(|| "auto".into())
 }
 
-fn opts(params: &[(String, Value)]) -> InSilicoOpts {
+fn opts(algorithm: &str, params: &[(String, Value)]) -> InSilicoOpts {
     InSilicoOpts {
         db_ppm: num(params, "db_ppm"),
         frag_ppm: num(params, "frag_ppm"),
@@ -233,6 +237,7 @@ fn opts(params: &[(String, Value)]) -> InSilicoOpts {
         terms: params
             .iter()
             .any(|(k, v)| k == "score_terms" && v.bool() == Some(true)),
+        tree_depth: (algorithm == TREE).then_some(TREE_DEPTH),
     }
 }
 
@@ -266,14 +271,22 @@ fn package_candidates(
 }
 
 /// The text of the `candidates` file: queries in file order, each query's candidates best score first, at most `top` of them. `suspects` is a CSV, a `screen/1` text or
-/// the catalogue of a package, whose pieces `piece(file)` gives inflated.
+/// the catalogue of a package, whose pieces `piece(file)` gives inflated. `algorithm` is the id of the plan ("" = the default of the step).
 pub fn insilico_text(
+    algorithm: &str,
     params: &[(String, Value)],
     spectra: Named,
     suspects: &[u8],
     piece: &mut dyn FnMut(&str) -> Result<Vec<u8>>,
 ) -> Result<String> {
-    let o = opts(params);
+    let algorithm = match algorithm {
+        "" | TREE => TREE,
+        BONDWISE => BONDWISE,
+        other => {
+            return Err(Error::new("err.flow.algorithm.unknown").with("algorithm", other));
+        }
+    };
+    let o = opts(algorithm, params);
     let pkg = if suspects.first() == Some(&b'{')
         && json::parse(suspects).is_ok_and(|v| v.get("schema").and_then(Value::str) == Some(FORMAT))
     {
@@ -296,7 +309,9 @@ pub fn insilico_text(
         None => Vec::new(),
     };
     let mut s = Out::default();
-    s.raw("{\"format\":\"candidates/1\",\"step\":\"spectra.insilico@1\",\"algorithm\":\"fragmenter\",\"hits\":[");
+    s.raw("{\"format\":\"candidates/1\",\"step\":\"spectra.insilico@1\",\"algorithm\":")
+        .str(algorithm)
+        .raw(",\"hits\":[");
     let mut first = true;
     for (k, q) in qs.iter().enumerate() {
         let ranked = rank_ion(
@@ -329,7 +344,9 @@ pub fn insilico_text(
             s.raw(",\"shared\":").int(h.explained.len() as i64);
             s.raw(",\"explained\":").rounded(&h.explained, 4);
             s.raw(",\"mass_ppm\":").num(round(h.mass_ppm, 3));
-            s.raw(",\"precursor_delta\":0,\"source\":\"insilico\",\"algorithm\":\"fragmenter\"}");
+            s.raw(",\"precursor_delta\":0,\"source\":\"insilico\",\"algorithm\":")
+                .str(algorithm)
+                .raw("}");
         }
     }
     s.raw("]}");
