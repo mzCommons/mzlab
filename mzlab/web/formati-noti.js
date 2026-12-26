@@ -37,6 +37,7 @@ export const FORMATI = [
   { re: /\.run$/i, ext: ".run", vendors: ["Shimadzu"], fmt: "Axima .run", st: "read" },
   { re: /\.xms$/i, ext: ".xms", vendors: ["Bruker", "Varian"], fmt: ".xms", st: "read" },
   { re: /\.(dxf|cf|did|caf|scn)$/i, ext: ".dxf", vendors: ["Thermo"], fmt: "Isodat", st: "read" },
+  { re: /\.sms$/i, ext: ".sms", vendors: ["Varian"], fmt: ".sms", st: "read" },
   { re: /\.dx$/i, ext: ".dx", vendors: ["Agilent", "IUPAC"], fmt: ".dx", st: "read" },
   { re: /\.(ch|uv)$/i, ext: ".ch", vendors: ["Agilent"], fmt: ".ch / .uv", st: "read" },
   { re: /\.(unt|u2)$/i, ext: ".unt", vendors: ["Bruker"], fmt: ".unt / .u2", st: "read" },

@@ -83,7 +83,6 @@ pub const PEAK_TEXT: &[(&str, &str)] = &[
     ("charge written after a fragment", OUT_OF_MODEL),
     ("comments", OUT_OF_MODEL),
 ];
-
 /// `.spc` files (docs/agenti/small-formats.md).
 pub const SPC: &[(&str, &str)] = &[
     ("log of what the program did to the file", IDENTITY),
@@ -154,6 +153,22 @@ pub const VARIAN_XMS: &[(&str, &str)] = &[
     ),
     (
         "resolution and detector settings of each event",
+        OUT_OF_MODEL,
+    ),
+    (
+        "tables of the tuning and method of the chromatograph",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.sms` files (docs/agenti/varian-sms.md).
+pub const VARIAN_SMS: &[(&str, &str)] = &[
+    (
+        "kind of the scans (MS/MS, selected ions) and the precursor: every scan is written as MS1",
+        NOT_DECODED,
+    ),
+    (
+        "names of the compounds and the results of the maker's program",
         OUT_OF_MODEL,
     ),
     (

@@ -31,6 +31,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-flex | bruker | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
 | varian-xms | bruker | N | R | .xms run of a triple quadrupole. Transitions are chromatograms, not scans. | `xms.rs` |
+| varian-sms | bruker | N | R | .sms run of an ion trap: every scan is a centroid MS1 spectrum. | `sms.rs` |
 | bruker-lc | bruker | N | R | .unt or .u2 of HyStar without mass data. Traces and UV matrix, no scans. | `traces_only.rs` |
 | agilent-dx | agilent | N | R | .dx of OpenLab, with the .MSScan.bin and .MSPeak.bin beside it when it has mass spectra. | `traces_only.rs` |
 | empower-arw | traces | N | R | .arw text of Empower. One trace or a UV matrix, no scans. | `traces_only.rs` |

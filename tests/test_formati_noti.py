@@ -46,6 +46,7 @@ def node(js: str):
     ("run.xms", "Bruker / Varian .xms", "read"),
     ("run.dxf", "Thermo Isodat", "read"),
     ("run.CAF", "Thermo Isodat", "read"),
+    ("run.sms", "Varian .sms", "read"),
     ("run.cmbx", "Thermo .cmbx", "read"),
     ("run.dx", "Agilent / IUPAC .dx", "read"),
     ("run.prm", "DataApex Clarity .prm", "read"),

@@ -24,6 +24,7 @@
 | Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
 | Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`), or the `.d` folder of a flexImaging run (`.mcf` files) | reader module, fetched when needed |
 | Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |
+| Varian GC ion traps | `.sms` files of MS Workstation, full scan runs; MS/MS runs open without their precursor | reader module, fetched when needed |
 | UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |
 | MOBILion | `.mbi` files of the SLIM ion mobility instruments | reader module, fetched when needed |
 | Chromatography without mass spectra | `.gcd` and `.lcd` (Shimadzu), `.ch` and `.uv` files or their `.D` folder (Agilent ChemStation), `.dx` (Agilent OpenLab CDS 2, with its mass spectra when the `.MSScan.bin` and `.MSPeak.bin` files are beside it), `.unt` and `.u2` (Bruker HyStar), `.arw` (text of Waters Empower), `.cmbx` (Chromeleon backup, one sample for each injection), `.prm` (DataApex Clarity), `.dat` and its text `.dat.asc` (EZChrom Elite), `.res` and the exported `.zip` (UNICORN of the ÄKTA systems) | the traces of the detectors and, where the file has them, the UV spectra |

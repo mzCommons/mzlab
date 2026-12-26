@@ -222,15 +222,14 @@ pub fn lettori_t2d(data: &[u8]) -> Found {
 pub fn lettori_isodat(data: &[u8]) -> Found {
     file("x.dxf", data)
 }
-
 /// A run of a sector field ICP-MS, `.dat`.
 pub fn lettori_element(data: &[u8]) -> Found {
     file("x.dat", data)
 }
+/// A run of a Varian or Bruker triple quadrupole, `.xms`, or of a Varian ion trap, `.sms`.
 
-/// A run of a Varian or Bruker triple quadrupole, `.xms`.
 pub fn lettori_xms(data: &[u8]) -> Found {
-    file("x.xms", data)
+    file("x.xms", data).or(file("x.sms", data))
 }
 
 /// A file with the traces of an LC or a GC: Empower, Chromeleon, HyStar, ChemStation, LabSolutions, OpenLab, Clarity, EZChrom, UNICORN.
@@ -251,6 +250,7 @@ pub fn lettori_jcamp(data: &[u8]) -> Found {
 }
 
 /// The small exchange formats: `.spc`, GAML, AnIML, `.mea`, mzDB, TotalChrom, spectra saved as plain text. The bytes of one are nothing for the others.
+
 pub fn lettori_exchange(data: &[u8]) -> Found {
     let names = [
         "x.spc", "x.gaml", "x.animl", "x.mea", "x.mzdb", "x.raw", "x.mgf", "x.ms2", "x.dta",

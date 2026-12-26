@@ -364,6 +364,7 @@ fn runs_of_one_file_mutated() {
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
         ("x.dat", common_element::run().bytes()),
+        ("x.sms", common_xms::sms::run()),
         ("x.mbi", include_bytes!("data/hdf5/synth.mbi").into()),
         ("x.mbi", include_bytes!("data/hdf5/synth_plain.mbi").into()),
         ("fid.gcd", common::shimadzu_lss::gcd()),

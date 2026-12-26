@@ -61,6 +61,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "dxf" | "cf" | "did" | "caf" | "scn" => {
             "Isodat run of an isotope-ratio mass spectrometer (Thermo Fisher Scientific)"
         }
+        "sms" => "MS Workstation SMS run of an ion trap (Varian)",
         "mbi" => "MOBILion MBI ion mobility run (MOBILion Systems)",
         "cdf" | "nc" => "ANDI-MS netCDF (ASTM E2077, open standard)",
         "mzxml" | "gz" => "mzXML (open format, Institute for Systems Biology)",
