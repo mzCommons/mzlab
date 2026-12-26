@@ -7,16 +7,16 @@ on:
   push:
     branches: [main]
     # a push that changes only documents, tests, agent settings or other workflows leaves the published site as it is (the later patterns put back what the build reads:
-    # docs/schemi/ and tests/golden/ are copied into the site / hashed by its caches, docs/manual/ is the documentation built into it; a push by hand with workflow_dispatch always builds)
+    # docs/schemi/ and tests/golden/ are copied into the site / hashed by its caches, docs/manual/ is the documentation built into it, docs/licenses/ the licenses it carries; a push by hand with workflow_dispatch always builds)
     paths:
       - "**"
       - "!docs/**"
       - "docs/schemi/**"
       - "docs/manual/**"
+      - "docs/licenses/**"
       - "!tests/**"
       - "tests/golden/**"
       - "!tests_e2e/**"
-      - "!CLAUDE.md"
       - "!.claude/**"
       - "!.github/workflows/**"
       - ".github/workflows/pages.yml"

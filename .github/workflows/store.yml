@@ -79,7 +79,7 @@ jobs:
           ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=mzlab-store-exe-$ver&per_page=100" \
             --jq "[.artifacts[] | select(.expired | not) | select(.workflow_run.head_sha == \"$sha\")][].id")
           [ -n "$ids" ] || { echo "::error::no artifact mzlab-store-exe-$ver of commit $sha (release.yml keeps it 30 days): run release.yml again for this version"; exit 1; }
-          # the release run of 1.3.0 kept the ARM64 program under the same name: take the x64 one, whatever the order
+          # a release run could keep the ARM64 program under the same name: take the x64 one, whatever the order
           found=""
           for id in $ids; do
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > exe.zip

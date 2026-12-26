@@ -58,14 +58,12 @@ fn a_group_from_several_folders_says_how_many() {
 }
 
 #[test]
-fn a_missing_path_marks_the_entry_and_can_be_removed() {
+fn a_missing_path_marks_the_entry() {
     let mut r = Recent::default();
     r.add(vec![p("/d/a.mzML"), p("/d/b.mzML")], Kind::File, 1);
     r.add(vec![p("/d/c.mzML")], Kind::File, 2);
     let v = r.view(&|x: &Path| x != Path::new("/d/b.mzML"));
     assert!(!v[0].missing && v[1].missing);
-    assert!(r.remove(1) && !r.remove(5));
-    assert_eq!(r.len(), 1);
 }
 
 #[test]

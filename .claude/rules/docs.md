@@ -1,7 +1,7 @@
 ---
 paths:
   - "docs/agenti/**"
-  - "CLAUDE.md"
+  - ".claude/CLAUDE.md"
   - "AGENTS.md"
 ---
 # Docs rules

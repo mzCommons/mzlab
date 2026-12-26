@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # first match wins; the last group takes the rest
 GROUPS = [
     ("workflows", re.compile(r"^\.github/")),
-    ("agent rules", re.compile(r"^(AGENTS|CLAUDE)\.md$|^\.claude/|^\.agents/|^docs/agenti/")),
-    ("project config", re.compile(r"^(Cargo\.toml|pyproject\.toml|tsconfig\.json|deny\.toml|\.gitignore|\.gitattributes|\.coderabbit\.yaml)$")),
+    ("agent rules", re.compile(r"^AGENTS\.md$|^\.claude/|^docs/agenti/")),
+    ("project config", re.compile(r"^(Cargo\.toml|pyproject\.toml|mzlab/tsconfig\.json|\.cargo/.*|crates/rustfmt\.toml|\.gitignore|\.gitattributes|\.coderabbit\.yaml)$")),
     ("release notes (history, keep)", re.compile(r"^CHANGELOG\.md$|^docs/release/")),
     ("tools", re.compile(r"^tools/")),
     ("tests", re.compile(r"^(tests|tests_e2e|fuzz)/")),
