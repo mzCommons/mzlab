@@ -1,24 +1,4 @@
 {
-  "EXPORT-BUILD-ID": {
-    "branch": "claude/export-build-id",
-    "checkout": "1c08e9d29d124799b2ff3a7796624936",
-    "created": 1798303029,
-    "expires": 1798317429,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/flow/run_web.rs",
-      "crates/mzlab-core/src/flow/run_web_tests.rs",
-      "docs/agenti/data-tools.md",
-      "docs/agenti/rust-routes.md",
-      "docs/users/teachers.md",
-      "flow/lazy/flow-web-prov.js",
-      "mzlab/web/provenienza.js",
-      "tests/test_provenienza.py",
-      "tests_e2e/e2e_provenienza.py"
-    ],
-    "seen": 1798303029
-  },
   "INSILICO-TREE": {
     "branch": "claude/project-thread-6rw2pa",
     "checkout": "573a48f64df842ee871f2daba3ccfcb5",
