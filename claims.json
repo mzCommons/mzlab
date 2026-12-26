@@ -131,6 +131,7 @@
   },
   "MOVE-DATA": {
     "branch": "claude/move-data",
+    "checkout": "7471f2ccc6d248138d1448642a238927",
     "created": 1798320145,
     "expires": 1798327345,
     "lease": 7200,
