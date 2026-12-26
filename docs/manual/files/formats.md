@@ -26,6 +26,8 @@ All readers are written in Rust for mzLab. They run in the browser and in the de
 
 UV spectra (diode array) are read from SCIEX, Thermo, Waters, Shimadzu, Agilent ChemStation and mzML files, not yet from Agilent MassHunter folders: see [UV detector](../data/uv.md).
 
+A run with no mass spectra, only the traces of a detector such as UV or FID, opens on the chromatogram of that detector. It can be opened together with runs of a mass spectrometer.
+
 ## What has been checked
 
 The [reader coverage](https://github.com/mzCommons/mzlab/blob/main/docs/reader-coverage.md) table lists every instrument and acquisition tried on public files, and which ones were compared with an independent converter. If yours was opened but not compared, check a few m/z and areas against the instrument software.
