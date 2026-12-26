@@ -63,12 +63,39 @@ def test_manifest_identity_entry_alias_and_file_types():
     assert exts == want
 
 
+def program(path, machine):
+    """The start of a Windows program for one processor: the DOS header, then the PE signature and the machine number."""
+    path.write_bytes(b"MZ".ljust(0x3C, b"\0") + (0x80).to_bytes(4, "little") + bytes(0x40) + b"PE\0\0" + machine.to_bytes(2, "little"))
+    return path
+
+
+def test_the_package_is_for_the_processor_of_its_program(tmp_path):
+    out = tmp_path / "out"
+    for machine, arch in ((0x8664, "x64"), (0xAA64, "arm64")):
+        exe = program(tmp_path / "mzlab.exe", machine)
+        assert store_msix.main(["--exe", str(exe), "--out", str(out), "--version", "1.2.3", "--no-pack"]) == 0
+        root = ET.fromstring((out / "layout" / "AppxManifest.xml").read_bytes())
+        assert root.find("m:Identity", NS).get("ProcessorArchitecture") == arch
+    # the last program is the ARM64 one: the Store run asks for x64 and must not take it
+    assert store_msix.main(["--exe", str(exe), "--out", str(tmp_path / "no"), "--version", "1.2.3", "--arch", "x64", "--no-pack"]) == 3
+    assert not (tmp_path / "no").exists()
+    for head in (b"", b"MZ fake", b"#!/bin/sh\n" * 20, program(exe, 0x14C).read_bytes()):
+        exe.write_bytes(head)
+        with pytest.raises(ValueError, match="not a Windows program"):
+            store_msix.architecture(exe)
+
+
+def test_the_release_keeps_one_program_for_the_store():
+    keep = (ROOT / ".github" / "workflows" / "desktop.yml").read_text(encoding="utf-8").split("name: mzlab-store-exe-")[0].rsplit("if: ", 1)[1]
+    assert keep.startswith("matrix.name == 'Windows' && inputs.store"), "two builds of Windows would keep two programs under one name"
+    assert (ROOT / ".github" / "workflows" / "store.yml").read_text(encoding="utf-8").count("--arch x64") == 2
+
+
 def test_layout_has_exe_manifest_and_tiles(tmp_path):
-    exe = tmp_path / "mzlab.exe"
-    exe.write_bytes(b"MZ fake")
+    exe = program(tmp_path / "mzlab.exe", 0x8664)
     assert store_msix.main(["--exe", str(exe), "--out", str(tmp_path / "out"), "--version", "1.2.3", "--no-pack"]) == 0
     lay = tmp_path / "out" / "layout"
-    assert (lay / "mzlab.exe").read_bytes() == b"MZ fake"
+    assert (lay / "mzlab.exe").read_bytes() == exe.read_bytes()
     names = {p.name for p in (lay / "Assets").iterdir()}
     assert {n for n in names if "targetsize" not in n} == {"Square150x150Logo.png", "Square44x44Logo.png", "StoreLogo.png"}
     # the sizes Microsoft asks for at least, each also without a plate for the dark and the light theme
