@@ -27,3 +27,18 @@ def test_only_inside_the_same_folder():
 
 def test_a_half_alone_is_told_and_the_others_go_on():
     assert pair("b.imzML", "c.raw", "d.ibd") == [[["c.raw", None]], ["b.imzML", "d.ibd"]]
+
+
+def parts(*paths):
+    code = f"""const {{ pairImzml }} = await import({json.dumps(JS.as_uri())});
+const files = {json.dumps(paths)}.map(p => ({{ name: p.split("/").pop(), dir: p.slice(0, p.lastIndexOf("/") + 1) }}));
+const r = pairImzml(files, (f, stem) => f.dir + "\\0" + stem.toLowerCase());
+console.log(JSON.stringify([r.files.map(f => [f.dir + f.name, (f.mzlabParts || []).map(p => p.dir + p.name)]), r.alone]));"""
+    r = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def test_the_counts_and_the_calibration_travel_on_the_run_of_an_axima():
+    assert parts("p/a.raw", "p/A.run", "p/a.CAL", "q/a.raw") == [[["p/A.run", ["p/a.raw", "p/a.CAL"]], ["q/a.raw", []]], []]
+    assert parts("b.run", "c.raw") == [[["b.run", []], ["c.raw", []]], []]
