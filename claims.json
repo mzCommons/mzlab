@@ -255,6 +255,7 @@
   },
   "WASM-BENCH-THERMO": {
     "branch": "codex/wasm-bench-thermo",
+    "checkout": "26a8f84e324e443aa20192851f9dde84",
     "created": 1798320292,
     "expires": 1798334692,
     "lease": 14400,
