@@ -24,9 +24,12 @@ pub fn program_path() -> PathBuf {
 }
 
 /// The arguments after the program: `[cli] mcp --root ROOT --share SHARE`.
-fn arguments(via_app: bool, root: &str, share: &str) -> Vec<String> {
+fn arguments(via_app: bool, root: &str, share: &str, peaks: bool) -> Vec<String> {
     let mut a: Vec<String> = if via_app { vec!["cli".into()] } else { vec![] };
     a.extend(["mcp", "--root", root, "--share", share].map(String::from));
+    if peaks {
+        a.push("--peaks".into());
+    }
     a
 }
 
@@ -47,8 +50,12 @@ pub(crate) fn text(
     via_app: bool,
     root: &str,
     share: &str,
+    peaks: bool,
 ) -> Result<String, String> {
-    let (cmd, args) = (exe.to_string_lossy(), arguments(via_app, root, share));
+    let (cmd, args) = (
+        exe.to_string_lossy(),
+        arguments(via_app, root, share, peaks),
+    );
     match client {
         "desktop" => Ok(format!(
             "{{\n  \"mcpServers\": {{\n    \"mzlab\": {{\n      \"command\": {},\n      \"args\": [{}]\n    }}\n  }}\n}}",
@@ -65,12 +72,18 @@ pub(crate) fn text(
 }
 
 /// The answer of `--config`: the text, or with `--json` `mcp-config/1`.
-pub(crate) fn answer(client: &str, root: &str, share: &str, json: bool) -> Result<String, String> {
+pub(crate) fn answer(
+    client: &str,
+    root: &str,
+    share: &str,
+    peaks: bool,
+    json: bool,
+) -> Result<String, String> {
     let (exe, via) = (program_path(), VIA_APP.load(Ordering::Relaxed));
     // an absolute root: the assistant starts the server from another folder
     let root = std::path::absolute(root).map_err(|e| format!("--root {root}: {e}"))?;
     let root = root.to_string_lossy();
-    let t = text(client, &exe, via, &root, share)?;
+    let t = text(client, &exe, via, &root, share, peaks)?;
     if !json {
         return Ok(t);
     }
@@ -78,7 +91,7 @@ pub(crate) fn answer(client: &str, root: &str, share: &str, json: bool) -> Resul
         "{{\"schema\":\"mcp-config/1\",\"client\":{},\"program\":{},\"args\":[{}],\"root\":{},\"share\":{},\"text\":{}}}",
         jstr(client),
         jstr(&exe.to_string_lossy()),
-        arguments(via, &root, share).iter().map(|a| jstr(a)).collect::<Vec<_>>().join(","),
+        arguments(via, &root, share, peaks).iter().map(|a| jstr(a)).collect::<Vec<_>>().join(","),
         jstr(&root),
         jstr(share),
         jstr(&t)
