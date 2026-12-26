@@ -13,9 +13,10 @@ def test_a_run_of_traces_equals_cli(tools, module, name, traces):
     base = tools["tmp"] / "in_traces"
     synthetic(base)
     ds = base / "synthetic/traces" / name
-    cli = da_cli(tools, "traces_" + name.replace(".", "_"), ds)
+    cli = da_cli(tools, "traces_" + name.replace(".", "_"), ds, "--set", "conv.dad=true")      # the page always asks for the UV spectra
     wasm = da_wasm(tools, module, ds)
-    assert (cli.count(b"<spectrum "), cli.count(b"<chromatogram ")) == (0, traces)
+    light = cli.count(b"<spectrum ")      # every spectrum is one of light (named once more in the fileContent)
+    assert (cli.count(b"MS:1000804"), cli.count(b"<chromatogram ")) == (light + (light > 0), traces)
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
