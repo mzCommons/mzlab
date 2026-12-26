@@ -53,6 +53,7 @@
   },
   "BRUKER-RAPIFLEX-MCF": {
     "branch": "claude/flex-mcf-old-packing",
+    "checkout": "463e02303f674bda97aca5823a6c220b",
     "created": 1798253093,
     "expires": 1798263893,
     "lease": 10800,
