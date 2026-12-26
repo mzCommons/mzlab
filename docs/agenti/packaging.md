@@ -29,6 +29,7 @@ Then it installs the app from the same files without questions, checks that Wind
 - On a pull request that changes `tools/package_indexes.py` or the workflow, it writes the files of the latest release with `--only winget`. A refusal is red.
 - It sends nothing to Microsoft. The job `winget update` does, on a release, and only if this one passed.
 - winget removes the app with `QuietUninstallString`, written by `windows/associations.nsh` since 1.3.0. For 1.2.0 the check writes it by itself.
+- The manifest version is `WINGET_SCHEMA`. `microsoft/winget-pkgs` refuses the old ones (`Manifest-Version-Deprecated`): before a submission read the version in its pull request template. The job first updates winget, because the one of the runner may not know that version.
 - `ProductCode` in the manifest is the name of the installer's key in Windows (`productName`): without it winget does not find the app that it installed.
 
 ## Traps

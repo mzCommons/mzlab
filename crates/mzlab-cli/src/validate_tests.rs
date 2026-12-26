@@ -1,4 +1,6 @@
 //! `mzlab-cli file validate` in this process: exit codes, the lines, the JSON.
+#![cfg(all(test, not(target_family = "wasm")))]
+
 use std::path::PathBuf;
 
 use mzlab_core::mzml::Spectrum;

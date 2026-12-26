@@ -88,3 +88,5 @@ All in localStorage, until reset. Without them the same notice would come back a
 ## Desktop app
 
 The app window uses the same settings. Samples are read from your disk. The notebook is kept in the data folder of the app. A new start begins without samples and offers "Reopen last session".
+
+If the app ends by an error, it leaves a short note in the same folder (`crash.txt`, the last 5): time, versions, kind of the running job and place in the program. No file names, paths or data. "Report a bug" shows the notes of the last 30 days. You can untick them, and nothing is sent by itself. The file `running` only says that the app is open.

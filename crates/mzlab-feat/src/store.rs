@@ -428,6 +428,10 @@ fn write_table_recipe<W: WriteAt>(
     if !t.snr.is_empty() {
         cols.push(("snr", Col::F32(&t.snr)));
     }
+    if !t.band.is_empty() {
+        cols.push(("mob_lo", Col::F64(&t.band.lo)));
+        cols.push(("mob_hi", Col::F64(&t.band.hi)));
+    }
     let ident = !t.ident.is_empty();
     if ident {
         cols.push(("neutral", Col::F64(&t.ident.neutral)));

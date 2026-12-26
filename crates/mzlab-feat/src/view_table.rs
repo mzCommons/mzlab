@@ -76,48 +76,23 @@ pub fn table_of_view_from<R: ReadAt>(r: &mut R, size: u64, view: &str) -> Result
 pub fn table_of(t: &Aligned, v: &View) -> Aligned {
     let nf = t.n_files;
     let mut out = Aligned::with_capacity(nf, v.len());
-    let members = !t.member_start.is_empty();
-    if members {
+    if !t.member_start.is_empty() {
         out.member_start.push(0);
     }
     for &r in &v.rows {
         let r = r as usize;
-        out.mz.push(t.mz[r]);
-        out.rt.push(t.rt[r]);
+        out.push_row(t, r);
+        let to = out.area.len() - nf;
         for k in 0..nf {
-            let c = t.cell(r, k);
-            out.area.push(v.area_at(t, r, k).unwrap_or(t.area[c]));
-            out.height
-                .push(v.height_at(t, r, k).map_or(t.height[c], |h| h as f32));
-            out.apex_rt.push(t.apex_rt[c]);
-            out.width.push(t.width[c]);
-            out.state.push(t.state[c]);
-        }
-        if !t.q3.is_empty() {
-            out.q3.push(t.q3[r]);
-        }
-        if !t.meta.is_empty() {
-            out.meta.push(&t.meta.get(r));
-        }
-        if !t.ident.is_empty() {
-            out.ident.neutral.push(t.ident.neutral[r]);
-            out.ident.ion.push(t.ident.ion[r]);
-            out.ident.src.push(t.ident.src[r]);
-        }
-        if !t.iso.is_empty() {
-            out.iso.group.push(t.iso.group[r]);
-            out.iso.charge.push(t.iso.charge[r]);
-            out.iso.family.push(t.iso.family[r]);
-        }
-        for m in t.members(r) {
-            out.member_mz.push(t.member_mz[m]);
-            out.member_rt.push(t.member_rt[m]);
-            out.member_role.push(t.member_role[m]);
-        }
-        if members {
-            out.member_start.push(out.member_mz.len() as u32);
+            if let Some(a) = v.area_at(t, r, k) {
+                out.area[to + k] = a;
+            }
+            out.height[to + k] = v
+                .height_at(t, r, k)
+                .map_or(out.height[to + k], |h| h as f32);
         }
     }
+    out.snr.clear(); // the S/N is not a number of the view
     out
 }
 

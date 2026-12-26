@@ -22,7 +22,7 @@ fn holes(f: &Fun) -> usize {
 /// The scans of sample `c` the index lists and the `n` read: past the end of a DAT cut short, of a function without its DAT, of one whose record
 /// width is not decoded, and the `damaged` ones (scans with a record no acquisition writes, functions past a cut `_FUNCTNS.INF`) with the rows of a
 /// damaged block of an index, of the functions left out whole and the damaged scans of the channels. The cause is the one of the most scans (the first of that order on a tie).
-/// The scans of a SIR/MRM function make chromatograms, not spectra: a folder with such functions only counts them as cycles, read ones included.
+/// The scans of a SIR/MRM function make chromatograms, not spectra: a folder without mass spectra counts them as cycles, read ones included.
 pub(super) fn losses(funs: &[Fun], c: usize, n: usize, damaged: usize) -> Losses {
     if c != 0 {
         return Losses::complete(n);
@@ -54,7 +54,7 @@ pub(super) fn losses(funs: &[Fun], c: usize, n: usize, damaged: usize) -> Losses
         .map_or(TRUNCATED, |p| p.1);
     let has_spectra = funs
         .iter()
-        .any(|f| !f.f.mirato() && (rows(f) > 0 || f.idx_cut || f.left_out.is_some()));
+        .any(|f| f.f.scanning() && (rows(f) > 0 || f.idx_cut || f.left_out.is_some()));
     if !has_spectra && lost > 0 && funs.iter().any(|f| f.f.mirato()) {
         let read: usize = funs
             .iter()

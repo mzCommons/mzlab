@@ -4632,6 +4632,28 @@
       }
     },
     {
+      "name":"table_row",
+      "class":"read",
+      "description":"Everything the table knows about one row, reduced: quality, identity, the cells per file (area, apex RT, state) and, for a product, its status, kinship and change; no spectrum.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{"id":{"type":"integer","minimum":0,"description":"The id that table_rows gives."}},
+        "required":["id"]
+      }
+    },
+    {
+      "name":"table_xic",
+      "class":"read",
+      "description":"The XIC of one row in each file, reduced to apex RT, height and area per file; no trace points.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{"id":{"type":"integer","minimum":0,"description":"The id that table_rows gives."}},
+        "required":["id"]
+      }
+    },
+    {
       "name":"ask_user",
       "class":"propose",
       "description":"Ask the user up to 5 closed questions, never one the program can answer; the answer comes back as the tool result.",
