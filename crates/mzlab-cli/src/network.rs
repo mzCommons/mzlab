@@ -1,6 +1,7 @@
 //! The one way out to the network of the CLI and of the app (all but the update of the program itself, whose library does the same): the proxy of the
 //! environment or of the system, and the certificates of the system beside the ones compiled in, since many universities and companies sign HTTPS again.
 //! Proxy scripts (PAC, WPAD) are not read. The computer itself is always reached directly.
+#![cfg(not(target_family = "wasm"))]
 
 use std::sync::{Arc, OnceLock};
 
