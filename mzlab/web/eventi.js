@@ -404,6 +404,9 @@ function ctxFor(p, e, x, px, py) {
   /** @param {any} c */
   const spettri = c => ESP.spettri(c.p);
   reg({ id: "chrom.avgSel", menu: false, group: "extract", visible: spettri, available: /** @param {any} c */ c => !!c.p.sel && c.p.kind !== "pda", name: () => T("ctx.spec.avgSel"), shortcut: { key: "Enter", where: "chart", label: "scorc.spettroSel" }, doubleClickOrder: 1.5, doubleClick: /** @param {any} c */ c => !!c.p.sel && c.p.kind !== "pda" && !!c.p._a && c.x >= c.p.sel[0] && c.x <= c.p.sel[1] && !c.p.el.classList.contains("max"), run: /** @param {any} c */ c => { const [r0, r1] = c.p.sel; newSpec(c.p, r0, r1, nearestFile(c.p, (r0 + r1) / 2)); } });  // inside the dragged range: double click / Enter; `doubleClickOrder` 1.5 < view.resetZoom, so the selection beats the zoom
+  // a flow injection run: the plug nearest to the click, found by the engine
+  reg({ id: "chrom.injection", group: "extract", name: () => T("ctx.chrom.injection"), tip: () => T("ctx.chrom.injection.tip"), visible: /** @param {any} c */ c => spettri(c) && E.files[c.k]?.kind === "infusion",
+    run: /** @param {any} c */ async c => (await import("./injections.js")).open(c.p, c.x) });
   reg({ id: "chrom.specAtRt", menu: false, group: "extract", visible: spettri, shortcut: { key: "Enter", where: "chart", label: "scorc.spettro" }, name: () => T("ctx.spec.atRt"),
     doubleClick: /** @param {any} c */ c => !!c.p._a && !!E.files[c.k] && E.files[c.k].kind !== "mrm" && !c.p.el.classList.contains("max"),      // a MRM file has no spectra; full screen: nobody would see the new panel
     run: /** @param {any} c */ async c => {

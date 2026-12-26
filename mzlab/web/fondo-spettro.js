@@ -92,6 +92,3 @@ function fondoSpAround(s0, s1) {
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.specMinusBg", views: ["chrom", "xic"], group: "extract", name: () => I18N.t("ctx.chrom.specMinusBg"), tip: () => I18N.t("ctx.chrom.specMinusBg.tip"),
   visible: /** @param {any} c */ c => ESP.spettri(c.p) && c.p.kind !== "pda", available: /** @param {any} c */ c => !!c.p.sel,
   run: /** @param {any} c */ c => { const [s0, s1] = c.p.sel, [bw0, bw1, bw2, bw3] = fondoSpAround(s0, s1); return newSpec(c.p, s0, s1, nearestFile(c.p, (s0 + s1) / 2), c.p.id, { bg: "w", bw0, bw1, bw2, bw3 }); } });
-// a flow injection run: the plug nearest to the click, found by the engine (injections.js, fetched at the first use)
-if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.injection", views: ["chrom"], group: "extract", name: () => I18N.t("ctx.chrom.injection"), tip: () => I18N.t("ctx.chrom.injection.tip"),
-  visible: /** @param {any} c */ c => ESP.spettri(c.p) && E.files[c.k]?.kind === "infusion", run: /** @param {any} c */ async c => (await import("./injections.js")).open(c.p, c.x) });
