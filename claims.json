@@ -32,6 +32,7 @@
   },
   "APP-UPDATE-RESTART": {
     "branch": "claude/update-auto-restart",
+    "checkout": "f6a518e0464348a395bed746ff39c30a",
     "created": 1798318053,
     "expires": 1798332453,
     "lease": 14400,
