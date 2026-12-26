@@ -40,8 +40,8 @@ brukerflex = ["brukerbaf"]
 uimf = ["mzlab-core/precursori", "mzlab-core/mobility"]
 # `.t2d`, the spectra of the SCIEX TOF/TOFs: in the same module of the page, which has the inflate and the precursor writer the SCIEX one lacks
 t2d = ["mzlab-core/precursori"]
-# `.xms`, the triple quadrupoles of Varian and Bruker (MS Workstation), in the module of the second
-xms = []
+# `.xms`, the triple quadrupoles of Varian and Bruker (MS Workstation), in the module of the second; `cv-extra` writes the type of a precursor or neutral loss scan as its own term
+xms = ["mzlab-core/precursori", "mzlab-core/cv-extra"]
 # `Analysis.yep`, the ion traps esquire, HCT and amaZon
 brukeryep = ["mzlab-core/precursori"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
