@@ -12,7 +12,7 @@ const HEAPS_MAX: usize = 64;
 
 impl File {
     /// The attributes of the object whose header is at `addr`, those that `keep` names; one of a type this reader does not know is left out,
-    /// and one whose text is on a lost part of the file has the error in place of the value.
+    /// and one whose text is on a lost part of the file has the error in place of the value (without a name when the attribute itself is lost).
     pub(crate) fn attributes(
         &mut self,
         addr: u64,
@@ -21,7 +21,8 @@ impl File {
         if self.heaps.len() > HEAPS_MAX {
             self.heaps.clear();
         }
-        let msgs = self.messages(addr)?;
+        let mut lost = None;
+        let msgs = self.messages_held(addr, &mut lost)?;
         let mut out = Vec::new();
         for m in &msgs {
             match m.kind {
@@ -30,6 +31,7 @@ impl File {
                 _ => {}
             }
         }
+        out.extend(lost.map(|e| (String::new(), Err(e))));
         Ok(out)
     }
 

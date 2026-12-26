@@ -1,6 +1,6 @@
 //! Object headers (versions 1 and 2) and the messages this reader understands: dataspace, datatype, layout, filter pipeline, symbol table and link.
 use super::{bad, Cur, File};
-use mzlab_core::error::Result;
+use mzlab_core::error::{Error, Result};
 
 pub(crate) struct Msg {
     pub kind: u16,
@@ -21,6 +21,17 @@ pub(crate) const ATTRIBUTE_INFO: u16 = 0x15;
 impl File {
     /// Every message of the object header at `addr`, continuations followed.
     pub(crate) fn messages(&mut self, addr: u64) -> Result<Vec<Msg>> {
+        let mut lost = None;
+        let out = self.messages_held(addr, &mut lost)?;
+        lost.map_or(Ok(out), Err)
+    }
+
+    /// The same of a file that may have been cut: a continuation past its end goes to `lost`, and the messages are those of the other blocks.
+    pub(super) fn messages_held(
+        &mut self,
+        addr: u64,
+        lost: &mut Option<Error>,
+    ) -> Result<Vec<Msg>> {
         let probe = self.read(addr, 8.min(self.size_left(addr)))?;
         let mut out = Vec::new();
         // blocks still to read: (address, length)
@@ -54,7 +65,13 @@ impl File {
             if blocks > 4096 {
                 return Err(bad("too many header continuation blocks"));
             }
-            let block = self.read(at, len)?;
+            let block = match self.read(at, len) {
+                Err(e) if blocks > 1 => {
+                    *lost = Some(e);
+                    continue;
+                }
+                b => b?,
+            };
             let mut c = Cur::new(&block);
             if v2 && block.get(..4) == Some(b"OCHK") {
                 c.skip(4)?;
