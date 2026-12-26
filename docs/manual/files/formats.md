@@ -20,7 +20,7 @@
 
 mzLab does not read SCIEX `.wiff2`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.
 
-A Bruker, Agilent or Waters folder that lost its `.d` or `.raw` when it was renamed opens as well: mzLab knows it by the files inside.
+A Bruker, Agilent or Waters folder that lost its `.d` or `.raw` when it was renamed opens as well: mzLab knows it by the files inside. When the folder also holds a converted copy of the run (an exported `.mzXML`, for example), the app and the command line read the run, not the copy.
 
 All readers are written in Rust for mzLab. They run in the browser and in the desktop app with the same code.
 
