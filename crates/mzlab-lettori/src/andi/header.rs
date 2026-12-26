@@ -85,9 +85,11 @@ impl AndiHeader {
             ("name", text("instrument")),
             ("version", s(&self.software)),
         ]);
+        // ISO 8601 as for every other format; a text that is no ANDI time stays as the file has it
+        let created = self.created.clone().map(|t| iso(&t).unwrap_or(t));
         let doc = obj(vec![
             ("schema", Some(V::s(method::SCHEMA))),
-            ("origin", method::origin(&src, self.created.as_deref())),
+            ("origin", method::origin(&src, created.as_deref())),
             ("sample", obj(vec![("name", s(&self.title))])),
             (
                 "instrument",

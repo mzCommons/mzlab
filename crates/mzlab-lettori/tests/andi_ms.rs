@@ -119,7 +119,8 @@ fn the_method_carries_instrument_operator_and_every_attribute() {
     let m = l.method(0).unwrap();
     for t in [
         "\"format\":\"andi-ms\"",
-        "\"file_created\":\"20190312141102+0100\"",
+        "\"file_created\":\"2019-03-12T14:11:02+01:00\"",
+        "\"acquired\":\"2019-03-12T14:11:02+01:00\"",
         "\"manufacturer\":\"Testmaker\"",
         "\"model\":\"Model 7\"",
         "\"user\":\"Some Operator\"",
