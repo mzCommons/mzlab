@@ -1,0 +1,324 @@
+//! Combinatorial fragmentation of a structure: up to `depth` rounds of cuts, rings included (two bonds of a ring open it into two pieces), each piece kept
+//! once with the lowest energy of the bonds that were cut to reach it. `explain` and `weigh` reward the peaks that a piece explains, less so the more energy it takes, for an ion
+//! with an odd number of electrons and for each hydrogen moved. The idea is the one of MetFrag (Ruttkies et al. 2016, 10.1186/s13321-016-0115-9); no code
+//! of it is used, the bond energies are rounded textbook averages and the weights were fitted on public MassBank spectra of other compounds than the test ones.
+//! `fragmenter` stays the one that names and draws the fragments of a single cut.
+
+use super::graph::Mol;
+use mzlab_core::elements;
+use std::collections::BTreeMap;
+
+/// Heavy atoms a structure can have: a piece is a set of bits.
+pub const MAX_ATOMS: usize = 128;
+const W_MASS: f64 = 0.5;
+const W_INT: f64 = 0.45;
+/// Energy (kJ/mol) that halves the weight of a peak.
+const HALF_ENERGY: f64 = 150.0;
+const ODD_ELECTRON: f64 = 0.4;
+const PER_HYDROGEN: f64 = 0.9;
+const MAX_SHIFT: i32 = 3;
+
+/// How far a peak may lie from a fragment: `da + ppm`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Tolerance {
+    pub da: f64,
+    pub ppm: f64,
+}
+
+impl Default for Tolerance {
+    fn default() -> Self {
+        Tolerance {
+            da: 0.001,
+            ppm: 5.0,
+        }
+    }
+}
+
+/// A piece: the bonds cut to reach it, by total energy and number.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Cost {
+    energy: f64,
+    cuts: i32,
+}
+
+impl Cost {
+    fn plus(self, energy: f64, cuts: i32) -> Cost {
+        Cost {
+            energy: self.energy + energy,
+            cuts: self.cuts + cuts,
+        }
+    }
+
+    fn cheaper(&self, o: &Cost) -> bool {
+        self.energy
+            .total_cmp(&o.energy)
+            .then(self.cuts.cmp(&o.cuts))
+            .is_lt()
+    }
+}
+
+struct Bond {
+    a: usize,
+    b: usize,
+    energy: f64,
+}
+
+/// The molecule as the cuts need it: per atom its mass with the hydrogens it holds and the parity of its electrons.
+pub struct FragmentTree {
+    bonds: Vec<Bond>,
+    next: Vec<Vec<(usize, usize)>>,
+    mass: Vec<f64>,
+    odd: Vec<bool>,
+}
+
+/// Average energy of a bond in kJ/mol; an aromatic one lies halfway between single and double.
+fn bond_energy(a: &str, b: &str, order: f32) -> f64 {
+    let (a, b) = if a <= b { (a, b) } else { (b, a) };
+    let (single, double, triple) = match (a, b) {
+        ("C", "C") => (346.0, 602.0, 835.0),
+        ("C", "N") => (305.0, 615.0, 887.0),
+        ("C", "O") => (358.0, 799.0, 1072.0),
+        ("C", "S") => (272.0, 573.0, 573.0),
+        ("C", "P") => (264.0, 264.0, 264.0),
+        ("C", "F") => (485.0, 485.0, 485.0),
+        ("C", "Cl") => (327.0, 327.0, 327.0),
+        ("Br", "C") => (285.0, 285.0, 285.0),
+        ("C", "I") => (213.0, 213.0, 213.0),
+        ("N", "N") => (167.0, 418.0, 942.0),
+        ("N", "O") => (201.0, 607.0, 607.0),
+        ("O", "P") => (335.0, 544.0, 544.0),
+        ("O", "S") => (265.0, 522.0, 522.0),
+        ("N", "S") => (200.0, 464.0, 464.0),
+        ("N", "P") => (200.0, 300.0, 300.0),
+        ("P", "S") => (230.0, 335.0, 335.0),
+        ("S", "S") => (226.0, 226.0, 226.0),
+        _ => (300.0, 500.0, 700.0),
+    };
+    if order < 1.25 {
+        single
+    } else if order < 1.75 {
+        (single + double) / 2.0
+    } else if order < 2.5 {
+        double
+    } else {
+        triple
+    }
+}
+
+/// Electrons of the outer shell, for the parity only.
+fn outer_electrons(el: &str) -> i32 {
+    match el {
+        "H" | "Na" | "K" | "Li" => 1,
+        "B" => 3,
+        "C" | "Si" => 4,
+        "N" | "P" | "As" => 5,
+        "O" | "S" | "Se" => 6,
+        _ => 7,
+    }
+}
+
+/// The search for the bonds whose cut splits a piece (Tarjan), with the atoms that fall on the far side of each.
+struct Bridges<'a> {
+    tree: &'a FragmentTree,
+    piece: u128,
+    /// A bond taken as already cut.
+    cut: Option<usize>,
+    order: [u16; MAX_ATOMS],
+    low: [u16; MAX_ATOMS],
+    seen: u16,
+    found: Vec<(usize, u128)>,
+}
+
+impl Bridges<'_> {
+    fn of(tree: &FragmentTree, piece: u128, cut: Option<usize>) -> Vec<(usize, u128)> {
+        let mut s = Bridges {
+            tree,
+            piece,
+            cut,
+            order: [0; MAX_ATOMS],
+            low: [0; MAX_ATOMS],
+            seen: 0,
+            found: Vec::new(),
+        };
+        s.visit(piece.trailing_zeros() as usize, None);
+        s.found
+    }
+
+    fn visit(&mut self, u: usize, from: Option<usize>) -> u128 {
+        self.seen += 1;
+        self.order[u] = self.seen;
+        self.low[u] = self.seen;
+        let mut below = 1u128 << u;
+        let tree = self.tree;
+        for &(v, k) in &tree.next[u] {
+            if Some(k) == from || Some(k) == self.cut || (self.piece >> v) & 1 == 0 {
+                continue;
+            }
+            if self.order[v] == 0 {
+                let far = self.visit(v, Some(k));
+                self.low[u] = self.low[u].min(self.low[v]);
+                if self.low[v] > self.order[u] {
+                    self.found.push((k, far));
+                }
+                below |= far;
+            } else {
+                self.low[u] = self.low[u].min(self.order[v]);
+            }
+        }
+        below
+    }
+}
+
+impl FragmentTree {
+    /// The largest part of `smiles`; `None` when it cannot be read or has more than `MAX_ATOMS` heavy atoms.
+    pub fn new(smiles: &str) -> Option<FragmentTree> {
+        let m = smiles
+            .split('.')
+            .filter_map(|p| Mol::parse(p).ok())
+            .max_by_key(|m| m.atoms.len())?;
+        if m.atoms.is_empty() || m.atoms.len() > MAX_ATOMS {
+            return None;
+        }
+        let bonds: Vec<Bond> = m
+            .bonds
+            .iter()
+            .map(|b| Bond {
+                a: b.a,
+                b: b.b,
+                energy: bond_energy(&m.atoms[b.a].el, &m.atoms[b.b].el, b.order),
+            })
+            .collect();
+        let mut next = vec![Vec::new(); m.atoms.len()];
+        for (k, b) in bonds.iter().enumerate() {
+            next[b.a].push((b.b, k));
+            next[b.b].push((b.a, k));
+        }
+        let h = elements::mass_of("H")?;
+        let mass = m
+            .atoms
+            .iter()
+            .map(|a| elements::mass_of(&a.el).map(|x| x + f64::from(a.h) * h))
+            .collect::<Option<Vec<f64>>>()?;
+        let odd = m
+            .atoms
+            .iter()
+            .map(|a| (outer_electrons(&a.el) + a.h as i32 - a.charge).rem_euclid(2) == 1)
+            .collect();
+        Some(FragmentTree {
+            bonds,
+            next,
+            mass,
+            odd,
+        })
+    }
+
+    fn whole(&self) -> u128 {
+        u128::MAX >> (MAX_ATOMS - self.mass.len())
+    }
+
+    /// Every way to split a piece in two: one bond outside the rings, or two bonds of a ring.
+    fn split(&self, piece: u128, cost: Cost, out: &mut dyn FnMut(u128, Cost)) {
+        let single = Bridges::of(self, piece, None);
+        let mut in_ring = vec![true; self.bonds.len()];
+        for &(k, far) in &single {
+            in_ring[k] = false;
+            let c = cost.plus(self.bonds[k].energy, 1);
+            out(far, c);
+            out(piece & !far, c);
+        }
+        for (k, b) in self.bonds.iter().enumerate() {
+            if !in_ring[k] || (piece >> b.a) & 1 == 0 || (piece >> b.b) & 1 == 0 {
+                continue;
+            }
+            for (j, far) in Bridges::of(self, piece, Some(k)) {
+                // each pair once, and only bonds that a ring held
+                if j <= k || !in_ring[j] {
+                    continue;
+                }
+                let c = cost.plus(b.energy + self.bonds[j].energy, 2);
+                out(far, c);
+                out(piece & !far, c);
+            }
+        }
+    }
+
+    /// The pieces within `depth` rounds of cuts, the whole molecule included.
+    fn pieces(&self, depth: usize) -> BTreeMap<u128, Cost> {
+        let none = Cost {
+            energy: 0.0,
+            cuts: 0,
+        };
+        let mut all = BTreeMap::from([(self.whole(), none)]);
+        let mut front = all.clone();
+        for _ in 0..depth {
+            let mut found: BTreeMap<u128, Cost> = BTreeMap::new();
+            for (&piece, &cost) in &front {
+                self.split(piece, cost, &mut |p, c| {
+                    if found.get(&p).is_none_or(|x| c.cheaper(x)) {
+                        found.insert(p, c);
+                    }
+                });
+            }
+            front.clear();
+            for (p, c) in found {
+                if all.get(&p).is_none_or(|x| c.cheaper(x)) {
+                    all.insert(p, c);
+                    front.insert(p, c);
+                }
+            }
+        }
+        all
+    }
+
+    /// How well the pieces explain each peak, 0 (not at all) to 1, in the order of `peaks`.
+    pub fn explain(&self, depth: usize, pol: &str, peaks: &[f64], tol: Tolerance) -> Vec<f64> {
+        let mut sorted: Vec<(f64, usize)> = peaks.iter().copied().zip(0..).collect();
+        sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut best = vec![0.0f64; peaks.len()];
+        let z = if pol == "POS" { 1.0 } else { -1.0 };
+        let h = elements::mass_of("H").unwrap_or(0.0);
+        for (piece, cost) in self.pieces(depth) {
+            let atoms = (0..self.mass.len()).filter(|i| (piece >> i) & 1 == 1);
+            let (mut mass, mut odd) = (0.0, false);
+            for i in atoms {
+                mass += self.mass[i];
+                odd ^= self.odd[i];
+            }
+            let ion = mass + z * elements::PROTON;
+            let shifts = cost.cuts.min(MAX_SHIFT);
+            for moved in -shifts..=shifts {
+                let mz = ion + f64::from(moved) * h;
+                let within = tol.da + mz * tol.ppm * 1e-6;
+                let start = sorted.partition_point(|p| p.0 < mz - within);
+                // the proton brings no electron, each hydrogen moved brings one
+                let radical = odd ^ (moved.rem_euclid(2) == 1);
+                let quality = HALF_ENERGY / (HALF_ENERGY + cost.energy)
+                    * if radical { ODD_ELECTRON } else { 1.0 }
+                    * libm::pow(PER_HYDROGEN, f64::from(moved.abs()));
+                for p in sorted[start..].iter().take_while(|p| p.0 <= mz + within) {
+                    best[p.1] = best[p.1].max(quality);
+                }
+            }
+        }
+        best
+    }
+}
+
+/// The score of a structure, 0 to 1: how well each peak is explained (`explain`), averaged with the weight `mz^0.5 · intensity^0.45`.
+pub fn weigh(peaks: &[(f64, f64)], quality: &[f64]) -> f64 {
+    let (mut got, mut all) = (0.0, 0.0);
+    for (q, &(m, i)) in quality.iter().zip(peaks) {
+        let w = libm::pow(m.max(0.0), W_MASS) * libm::pow(i.max(0.0), W_INT);
+        got += w * q;
+        all += w;
+    }
+    if all > 0.0 {
+        got / all
+    } else {
+        0.0
+    }
+}
+
+#[cfg(test)]
+#[path = "fragment_tree_tests.rs"]
+mod tests;
