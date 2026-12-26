@@ -147,18 +147,6 @@
     ],
     "seen": 1798320722
   },
-  "RAW-MS2-EVENT-SCREEN": {
-    "branch": "codex/8601-raw-ms2-event",
-    "checkout": "f90153c9af7849afaf34948c4e3deb18",
-    "created": 1798318171,
-    "expires": 1798332571,
-    "lease": 14400,
-    "owner": "Codex-A",
-    "paths": [
-      "vendor/opentfraw/src/scan_event.rs"
-    ],
-    "seen": 1798318171
-  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
