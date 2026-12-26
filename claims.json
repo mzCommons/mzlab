@@ -1,1 +1,16 @@
-{}
+{
+  "BRUKER-FLEX-START-TIME": {
+    "branch": "claude/flex-exact-start-17982504609",
+    "created": 1798246801,
+    "expires": 1798257601,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/brukerflex/calib.rs",
+      "crates/mzlab-lettori/src/brukerflex/calib_tests.rs",
+      "crates/mzlab-lettori/tests/common_flex/mod.rs",
+      "docs/agenti/bruker-flex.md"
+    ],
+    "seen": 1798246801
+  }
+}
