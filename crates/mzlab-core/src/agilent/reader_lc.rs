@@ -10,6 +10,8 @@ const MASS_CAL: &str = "AcqData/MSMassCal.bin";
 const DEFAULT_CAL: &str = "AcqData/DefaultMassCal.xml";
 /// The method report of an LC/MS run.
 const ACQ_METHOD: &str = "AcqData/AcqMethod.xml";
+/// The method of the mass spectrometer of a GC triple quadrupole, in the copy of the method folder (`AcqData/<name>.M/`): the run has no `AcqMethod.xml`.
+const GC_METHOD: &str = "qqqacqmethod.xml";
 /// The binary members of `AcqData` that are not decoded and are kept as size and SHA-1 when they are small (actuals…).
 const UNDECODED_MAX: u64 = 4 << 20;
 
@@ -154,7 +156,7 @@ pub fn variant(fs: &mut FileSet) -> bool {
 /// What an LC/MS run keeps besides the points, read within the byte budget of the folder.
 pub(super) struct LcRead {
     cal: (Option<Vec<u8>>, Option<Vec<u8>>),
-    method: Option<Vec<u8>>,
+    method: Option<(String, Vec<u8>)>,
     files: Vec<(String, Vec<u8>)>,
     sizes: Vec<(String, u64)>,
     /// The detector files of a ChemStation run (`detector.rs`).
@@ -213,6 +215,25 @@ pub(super) fn side(
     }
 }
 
+/// The path of the method of the run in its folder: the report of an LC/MS run, or the one in the first method folder of a GC triple quadrupole.
+fn method_name(fs: &FileSet) -> String {
+    let gc = || {
+        let copy = |path: &str| {
+            let path = path.replace('\\', "/");
+            let mut parts = path.rsplit('/');
+            let (file, folder, data) = (parts.next()?, parts.next()?, parts.next()?);
+            let named = file.eq_ignore_ascii_case(GC_METHOD)
+                && folder.to_ascii_lowercase().ends_with(".m")
+                && data.eq_ignore_ascii_case("AcqData");
+            named.then(|| format!("AcqData/{folder}/{file}"))
+        };
+        fs.members.iter().filter_map(|m| copy(&m.name)).min()
+    };
+    let report = find(fs, ACQ_METHOD).is_some();
+    let own = if report { None } else { gc() };
+    own.unwrap_or_else(|| ACQ_METHOD.into())
+}
+
 /// Reads the calibration, the method report and the small members of `AcqData` (a binary too large to hash is named by its size).
 pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> Result<LcRead> {
     let mut unread = Vec::new();
@@ -220,7 +241,8 @@ pub(super) fn read_lc(fs: &mut FileSet, left: &mut u64, limits: &Limits) -> Resu
         side(fs, MASS_CAL, left, &mut unread, limits)?,
         side(fs, DEFAULT_CAL, left, &mut unread, limits)?,
     );
-    let method = side(fs, ACQ_METHOD, left, &mut unread, limits)?;
+    let name = method_name(fs);
+    let method = side(fs, &name, left, &mut unread, limits)?.map(|b| (name, b));
     let mut files = Vec::new();
     let mut sizes = Vec::new();
     let mut detectors = Vec::new();
@@ -290,7 +312,9 @@ impl LcRead {
             .map(|(n, b)| (n.as_str(), b.as_slice()))
             .collect();
         let sizes: Vec<(&str, u64)> = self.sizes.iter().map(|(n, s)| (n.as_str(), *s)).collect();
-        let d = d.with_lc_files(self.method.as_deref(), devices, &refs, &sizes, data_file);
+        let method = self.method.as_ref();
+        let method = method.map(|(n, b)| (n.as_str(), b.as_slice()));
+        let d = d.with_lc_files(method, devices, &refs, &sizes, data_file);
         let mut d = d.with_detectors(&self.detectors);
         if let Some((s, files)) = &self.spectra {
             d.traces.insert(0, s.trace());

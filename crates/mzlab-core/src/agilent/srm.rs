@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::scan::ScanRec;
-use super::srm_method::{compound_in, energy_in, Row};
+use super::srm_method::{compound_in, energy_in, At, Row};
 use super::AgilentD;
 use crate::error::Result;
 use crate::idxread::ReadAt;
@@ -97,7 +97,9 @@ impl Srm {
                     _ => "",
                 };
                 let span = t.time.first().copied().zip(t.time.last().copied());
-                let compound = span.and_then(|s| compound_in(rows, (q1, q3, pol), t.ce, s));
+                let compound = span.and_then(|s| {
+                    compound_in(rows, ((q1, q3, pol), At { segment, method }), t.ce, s)
+                });
                 if let Some(name) = compound {
                     id += &format!(" name={name}");
                 }
@@ -121,7 +123,14 @@ impl AgilentD {
     /// (`IsCollisionEnergyDynamic`, the record then says 0). Theirs is the one of the method.
     fn srm_energy(&self, r: &ScanRec, q3: f64, polarity: i8) -> Option<f64> {
         if self.energy_varies(r) {
-            energy_in(&self.transitions, r.mz_of_interest, q3, polarity)
+            energy_in(
+                &self.transitions,
+                (r.mz_of_interest, q3, polarity),
+                At {
+                    segment: r.segment,
+                    method: r.method_id,
+                },
+            )
         } else {
             r.collision_energy.map(f64::abs)
         }

@@ -3,7 +3,7 @@
 //! file it goes with, the one before it. A name with no known format gets none: no guess.
 
 /// (name ending, file format term, native ID format term), lower case.
-const BY_NAME: [(&str, [(&str, &str); 2]); 13] = [
+const BY_NAME: [(&str, [(&str, &str); 2]); 14] = [
     (
         ".raw",
         [
@@ -94,6 +94,11 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 13] = [
             ("MS:1001185", "Mobilion MBI format"),
             ("MS:1001186", "Mobilion MBI nativeID format"),
         ],
+    ),
+    // the vocabulary has no term for the format
+    (
+        ".xms",
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
     ),
 ];
 
