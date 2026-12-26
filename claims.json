@@ -106,31 +106,5 @@
       "tools/release_bump.py"
     ],
     "seen": 1798320292
-  },
-  "ZIP-OTHER-NAME": {
-    "branch": "claude/zip-other-name",
-    "checkout": "2d6c2dc640d642e6ae6da7191df87f84",
-    "created": 1798320677,
-    "expires": 1798331477,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-cli/src/convert_dry.rs",
-      "crates/mzlab-cli/src/error_next_step_tests.rs",
-      "crates/mzlab-cli/src/error_text.rs",
-      "crates/mzlab-core/src/zipread.rs",
-      "crates/mzlab-core/src/zipread/tests.rs",
-      "crates/mzlab-desktop/src/opening.rs",
-      "crates/mzlab-desktop/src/zip_pick.rs",
-      "crates/mzlab-desktop/tests/zip_pick.rs",
-      "crates/mzlab-lettori/src/refusal.rs",
-      "docs/agenti/zip-open.md",
-      "mzlab/web/lang/contesto/errors-file.json",
-      "mzlab/web/upload-helpers.js",
-      "tests/test_clash_rename.py",
-      "tests_e2e/e2e_zip.py"
-    ],
-    "seen": 1798320677
   }
 }
