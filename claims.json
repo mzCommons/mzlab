@@ -157,32 +157,5 @@
       "tools/verifica_needs.py"
     ],
     "seen": 1798281209
-  },
-  "TP-FAMILY-ROWS": {
-    "branch": "claude/project-thread-8a60gg",
-    "checkout": "f1d389c049bd43618dcf47e8dbbc7dc5",
-    "created": 1798279893,
-    "expires": 1798323093,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_link_member_tests.rs",
-      "crates/mzlab-cli/src/flow_link_tests.rs",
-      "crates/mzlab-feat-wasm/src/evidence_js.rs",
-      "crates/mzlab-feat/src/aligned_members.rs",
-      "crates/mzlab-feat/src/aligned_members_tests.rs",
-      "crates/mzlab-feat/src/aligned_ops.rs",
-      "crates/mzlab-feat/src/lib.rs",
-      "crates/mzlab-feat/src/tp/mod.rs",
-      "crates/mzlab-feat/src/tp/score.rs",
-      "crates/mzlab-feat/src/tp/score_tests.rs",
-      "crates/mzlab-feat/src/tp_block.rs",
-      "crates/mzlab-ops/src/run/feat/mod.rs",
-      "crates/mzlab-ops/src/run/feat/run_evid.rs",
-      "crates/mzlab-ops/src/run/feat/run_ions.rs",
-      "crates/mzlab-ops/src/run/feat/run_tp.rs",
-      "docs/agenti/mzfeat-tp.md"
-    ],
-    "seen": 1798279893
   }
 }
