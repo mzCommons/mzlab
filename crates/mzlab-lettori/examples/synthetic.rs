@@ -5,6 +5,8 @@ use std::path::Path;
 
 #[path = "../tests/common/mod.rs"]
 mod common;
+#[path = "../tests/common_axima/mod.rs"]
+mod common_axima;
 #[path = "../tests/common_baf/mod.rs"]
 mod common_baf;
 #[path = "../tests/common_exchange/mod.rs"]
@@ -193,6 +195,9 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     w("jcamp/library.jdx", common_jcamp::library());
     w("jcamp/series.jdx", common_jcamp::series());
     // the other small formats: the same spectra, traces and diode array in each
+    for (name, b) in common_axima::set("Spot0001") {
+        w(&format!("axima/{name}"), b);
+    }
     for (name, b) in common_exchange::files() {
         w(&format!("exchange/{name}"), b);
     }

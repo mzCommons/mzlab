@@ -90,6 +90,13 @@ pub const GAS_MEA: &[(&str, &str)] = &[(
     OUT_OF_MODEL,
 )];
 
+/// `.run` files of the Axima instruments (docs/agenti/axima-run.md).
+pub const AXIMA_RUN: &[(&str, &str)] = &[
+    ("peaks and labels of the maker's program", OUT_OF_MODEL),
+    ("voltages and laser settings", NOT_DECODED),
+    ("points of the calibration", OUT_OF_MODEL),
+];
+
 /// `.mzDB` files (docs/agenti/small-formats.md).
 pub const MZDB: &[(&str, &str)] = &[
     ("chromatograms of the file", NOT_DECODED),

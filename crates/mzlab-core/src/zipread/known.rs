@@ -33,6 +33,8 @@ pub(super) const KNOWN: &[&str] = &[
     ".animl",
     ".mea",
     ".mzdb",
+    ".run",
+    ".cal",
     ".xms",
     ".dam",
     ".exp",

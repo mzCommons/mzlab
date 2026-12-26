@@ -35,6 +35,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "animl" => "AnIML run (ASTM, open format)",
         "mea" => "GC-IMS run (G.A.S.)",
         "mzdb" => "mzDB run (open format)",
+        "run" | "cal" => "Shimadzu Axima run (MALDI)",
         "t2d" => "SCIEX TOF/TOF T2D spectrum (SCIEX)",
         "uimf" => "UIMF ion mobility run (Pacific Northwest National Laboratory)",
         "xms" => "MS Workstation XMS run of a triple quadrupole (Varian, Bruker)",

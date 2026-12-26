@@ -4,6 +4,7 @@ use crate::exchange::run::{base, About, Layout, One, Points, Run, Scan};
 use crate::exchange::{broken, named};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
+use mzlab_core::method_wiff::timestamp;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Member, Reader, ReaderEntry, CONTRATTO};
 
 const RUN: &str = ".run";
@@ -104,14 +105,14 @@ impl Calibration {
     }
 }
 
-/// The counts of the `.raw` with the zero before and after each group, and whether the file ends early.
-fn counts(b: &[u8]) -> (Vec<(usize, u32)>, bool) {
+/// The counts of the `.raw` with the zero before and after each group, and how many points it has in all.
+fn counts(b: &[u8]) -> (Vec<(usize, u32)>, usize) {
     let mut words = b.as_chunks::<4>().0.iter().map(|w| u32::from_le_bytes(*w));
     let (mut out, mut at) = (Vec::new(), 0usize);
     while let Some(w) = words.next() {
         let n = (w & !VALUES) as usize;
         if at + n > LONGEST {
-            return (out, true);
+            return (out, at);
         }
         if w & VALUES == 0 {
             if n > 0 {
@@ -123,14 +124,14 @@ fn counts(b: &[u8]) -> (Vec<(usize, u32)>, bool) {
         } else {
             for k in 0..n {
                 let Some(v) = words.next() else {
-                    return (out, true);
+                    return (out, at + k);
                 };
                 out.push((at + k, v));
             }
         }
         at += n;
     }
-    (out, b.len() % 4 != 0)
+    (out, at)
 }
 
 struct Spectrum(Points);
@@ -160,7 +161,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let settings = whole(&mut fs.members[i], limits)?;
     let raw = whole(&mut fs.members[raw], limits)?;
     let cal = whole(&mut fs.members[cal], limits)?;
-    let (mut scan, points) = spectrum(&raw, &cal).map_err(|e| named(e, &name))?;
+    let (mut scan, points, held) = spectrum(&raw, &cal).map_err(|e| named(e, &name))?;
     let mut about = About {
         maker: Some("Shimadzu".into()),
         ..About::default()
@@ -168,6 +169,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     if settings[MARK.len()..].starts_with(VERSION) {
         if let Some(b) = body(&settings) {
             say(b, &mut scan, &mut about);
+            scan.partial = u32_at(b, DECLARED).is_some_and(|n| held < n as usize);
         }
     }
     let stem = name.len() - RUN.len();
@@ -188,9 +190,10 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     .boxed())
 }
 
-fn spectrum(raw: &[u8], cal: &[u8]) -> Result<(Scan, Points)> {
+/// The spectrum, and how many points the `.raw` holds.
+fn spectrum(raw: &[u8], cal: &[u8]) -> Result<(Scan, Points, usize)> {
     let cal = Calibration::read(cal).ok_or_else(|| broken("no calibration in the .cal"))?;
-    let (counts, cut) = counts(raw);
+    let (counts, held) = counts(raw);
     let mut points = Points::default();
     let (mut last, mut high) = (0.0, false);
     for (t, n) in counts {
@@ -206,13 +209,15 @@ fn spectrum(raw: &[u8], cal: &[u8]) -> Result<(Scan, Points)> {
         return Err(broken("no point in the .raw"));
     }
     let mut scan = Scan::of(&points);
-    (scan.profile, scan.partial) = (true, cut);
-    Ok((scan, points))
+    scan.profile = true;
+    Ok((scan, points, held))
 }
 
 const PROFILES: usize = 4;
 const MODEL: usize = 0x3E2;
 const STARTED: usize = 0x400;
+/// How many points the digitizer recorded.
+const DECLARED: usize = 0x4C3;
 const PRECURSORS: usize = 0x7BB;
 /// The ions chosen one after the other, up to MS5.
 const STAGES: usize = 4;
@@ -252,5 +257,5 @@ fn say(b: &[u8], scan: &mut Scan, about: &mut About) {
     let model = String::from_utf8_lossy(model).into_owned();
     about.model = Some(model).filter(|m| !m.is_empty());
     let started = u32_at(b, STARTED).filter(|&s| s > 0);
-    about.acquired = started.map(|s| mzlab_core::isotime::iso(i64::from(s)));
+    about.acquired = started.map(|s| timestamp(i64::from(s)) + "Z");
 }

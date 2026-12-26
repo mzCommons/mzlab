@@ -5,6 +5,7 @@
 #[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
 mod agilent_synth;
 mod common;
+mod common_axima;
 mod common_baf;
 mod common_exchange;
 mod common_flex;
@@ -59,6 +60,7 @@ fn entries() -> Vec<Entry> {
         ("t2d", ingressi_lettori::lettori_t2d),
         ("xms", ingressi_lettori::lettori_xms),
         ("jcamp", ingressi_lettori::lettori_jcamp),
+        ("axima", ingressi_lettori::lettori_axima),
         ("exchange", ingressi_lettori::lettori_exchange),
         ("hdf5", ingressi_lettori::lettori_hdf5),
         ("mzpeak", ingressi_lettori::lettori_mzpeak),

@@ -26,6 +26,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
   if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5|mbi)$/i.test(names[0])) return "aperti";
   if (names.length === 1 && /\.(jpf|jdx|dx|jcamp|spc|gaml|animl|mea|mzdb)$/i.test(names[0])) return "misc";
+  if (names.some(n => /\.run$/i.test(n))) return "misc";   // an Axima spectrum: settings, counts and calibration (imzml-pair.js)
   if (names.length === 2 && names.some(n => /\.imzml$/i.test(n)) && names.some(n => /\.ibd$/i.test(n))) return "aperti";   // an image: the text and its data (imzml-pair.js)
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }

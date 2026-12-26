@@ -39,6 +39,7 @@ def node(js: str):
     ("run.gaml", "Thermo GAML", "read"),
     ("run.AnIML", "ASTM AnIML", "read"),
     ("run.mea", "G.A.S. .mea", "read"),
+    ("a.run", "Shimadzu Axima .run", "read"),
     ("run.mzDB", "ProFI mzDB", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),

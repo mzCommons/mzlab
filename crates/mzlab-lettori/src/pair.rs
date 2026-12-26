@@ -1,5 +1,6 @@
 //! Which file is the companion of which in a run of two files: `X.wiff` goes with `X.wiff.scan` (SCIEX), `X.imzML` with `X.ibd` (imaging), same base name, case-insensitive.
 //! ONE rule for the app (`opening.rs`), the CLI (`pair`, `convert`, `channels`) and the site (`wiff-pair.js`, proved equal by `tests/test_wiff_pair.py`; `imzml-pair.js` for an imzML).
+//! A run of an Axima instrument (`X.run`, `X.raw`, `X.cal`) follows the same rule through `others_in_dir`.
 //! The rule is on names only: nothing here reads a file, and the folder listing (`companion_in_dir`) reads names, never contents.
 
 /// A name that belongs to a pair, and which half it is.
@@ -72,6 +73,55 @@ pub fn pick<'a>(name: &str, names: impl IntoIterator<Item = &'a str>) -> Option<
         }
     }
     loose
+}
+
+/// A run of an Axima instrument is three files of one name: the `.run` leads, these two hold its counts and its calibration.
+const RUN: &str = ".run";
+const RUN_PARTS: [&str; 2] = [".raw", ".cal"];
+
+fn ending<'a>(name: &str, ends: &[&'a str]) -> Option<&'a str> {
+    let low = name.to_ascii_lowercase();
+    ends.iter().copied().find(|e| low.ends_with(e))
+}
+
+/// The file `stem` + `end` in the folder of `path`, whatever the case of its name.
+fn beside(path: &std::path::Path, stem: &str, end: &str) -> Option<std::path::PathBuf> {
+    let exact = path.with_file_name(format!("{stem}{end}"));
+    if exact.is_file() {
+        return Some(exact);
+    }
+    let want = format!("{stem}{end}").to_lowercase();
+    let dir = match path.parent() {
+        Some(d) if !d.as_os_str().is_empty() => d,
+        _ => std::path::Path::new("."),
+    };
+    let names = std::fs::read_dir(dir).ok()?.flatten();
+    let same = |e: &std::fs::DirEntry| e.file_name().to_string_lossy().to_lowercase() == want;
+    let mut all: Vec<_> = names.filter(same).map(|e| e.path()).collect();
+    all.sort();
+    all.into_iter().find(|p| p.is_file())
+}
+
+/// Every other file of the run that `path` leads, or the other half of the pair it is in: what a program must take along with it.
+pub fn others_in_dir(path: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    if ending(&name, &[RUN]).is_some() && path.is_file() {
+        let stem = &name[..name.len() - RUN.len()];
+        let parts = RUN_PARTS.iter();
+        return parts.filter_map(|end| beside(path, stem, end)).collect();
+    }
+    companion_in_dir(path)
+        .and_then(|c| c.found)
+        .into_iter()
+        .collect()
+}
+
+/// Is `path` a part of a run whose `.run` lies beside it, and so no dataset of its own? A `.raw` with no `.run` is a file of another maker.
+pub fn is_part_in_dir(path: &std::path::Path) -> bool {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    ending(&name, &RUN_PARTS).is_some_and(|end| {
+        path.is_file() && beside(path, &name[..name.len() - end.len()], RUN).is_some()
+    })
 }
 
 /// Where the companion of a file stands, for the CLI and the tests: `found` has the file, `missing` the name that was looked for.

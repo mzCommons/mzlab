@@ -7,6 +7,8 @@ use std::path::Path;
 mod agilent_synth;
 #[path = "../tests/common/mod.rs"]
 mod common;
+#[path = "../tests/common_axima/mod.rs"]
+mod common_axima;
 #[path = "../tests/common_baf/mod.rs"]
 mod common_baf;
 #[path = "../tests/common_exchange/mod.rs"]

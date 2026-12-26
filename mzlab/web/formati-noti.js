@@ -33,6 +33,7 @@ export const FORMATI = [
   { re: /\.animl$/i, ext: ".animl", vendors: ["ASTM"], fmt: "AnIML", st: "read" },
   { re: /\.mea$/i, ext: ".mea", vendors: ["G.A.S."], fmt: ".mea", st: "read" },
   { re: /\.mzdb$/i, ext: ".mzdb", vendors: ["ProFI"], fmt: "mzDB", st: "read" },
+  { re: /\.run$/i, ext: ".run", vendors: ["Shimadzu"], fmt: "Axima .run", st: "read" },
   { re: /\.xms$/i, ext: ".xms", vendors: ["Bruker", "Varian"], fmt: ".xms", st: "read" },
   { re: /\.uimf$/i, ext: ".uimf", vendors: ["PNNL"], fmt: "UIMF", st: "read" },
   { re: /\.mbi$/i, ext: ".mbi", vendors: ["MOBILion"], fmt: "MBI", st: "read" },
