@@ -1,29 +1,4 @@
 {
-  "APP-FLOW-DISK-NAMES": {
-    "branch": "claude/project-thread-kc2d0p",
-    "checkout": "32738c8f700540fe8089b83ba274c8cb",
-    "created": 1798319161,
-    "expires": 1798329961,
-    "lease": 10800,
-    "owner": "claude",
-    "paths": [
-      "crates/mzlab-desktop/shim/desktop-shim.js",
-      "crates/mzlab-desktop/src/conv_ensure.rs",
-      "crates/mzlab-desktop/src/flow_batch.rs",
-      "crates/mzlab-desktop/src/flow_live.rs",
-      "crates/mzlab-desktop/src/flow_reuse.rs",
-      "crates/mzlab-desktop/src/flow_run.rs",
-      "crates/mzlab-desktop/src/store.rs",
-      "crates/mzlab-desktop/tests/flow_nat_restart.rs",
-      "crates/mzlab-desktop/tests/parity_flow_batch.rs",
-      "docs/agenti/flow-batch.md",
-      "flow/lazy/flow-button-steps.js",
-      "flow/lazy/flow-fix.js",
-      "mzlab/web/lang/en/flow-button.js",
-      "tests_e2e/e2e_flow_disk_names.py"
-    ],
-    "seen": 1798319161
-  },
   "DRAW-EXPORT-NAMES": {
     "branch": "codex/draw-export-names",
     "checkout": "e4e5e7ecd5ac4265bfbc50d7a3423656",
