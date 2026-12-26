@@ -186,3 +186,70 @@ pub const SHIMADZU_QTOF: &[(&str, &str)] = &[
     ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
     ("operator, computer, paths and file names", IDENTITY),
 ];
+
+/// `.epos` and `.pos` files of an atom probe (docs/agenti/rare.md, also for the formats below).
+pub const ATOMPROBE: &[(&str, &str)] = &[
+    (
+        "place of each ion in the specimen and on the detector, and its own m/z",
+        OUT_OF_MODEL,
+    ),
+    (
+        "flight time, voltages, pulses and multiplicity of each ion",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.bin` files of the MIBIscope.
+pub const MIBI: &[(&str, &str)] = &[
+    (
+        "spectrum of each pixel: a spectrum is a row of the image",
+        OUT_OF_MODEL,
+    ),
+    ("width and height of each pulse", OUT_OF_MODEL),
+];
+
+/// `.mcd` files of the imaging mass cytometers.
+pub const HYPERION: &[(&str, &str)] = &[
+    (
+        "pictures of the slide: panoramas, before and after the ablation",
+        OUT_OF_MODEL,
+    ),
+    ("place of the regions on the slide", OUT_OF_MODEL),
+];
+
+/// `.im` files of the CAMECA ion microprobes.
+pub const CAMECA: &[(&str, &str)] = &[
+    (
+        "count of each pixel: a spectrum is a whole image of the depth profile",
+        OUT_OF_MODEL,
+    ),
+    ("settings of the magnet and of the detectors", NOT_DECODED),
+    (
+        "images of a detector that has no mass (secondary electrons)",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.sac` files of Quadstar.
+pub const QUADSTAR: &[(&str, &str)] = &[
+    (
+        "blocks of a cycle that are not a range of masses (state of the instrument, digital inputs)",
+        NOT_DECODED,
+    ),
+    (
+        "values over the full scale of the detector: the file has no number for them",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.op` and `.xml` files of the SHRIMP ion microprobes.
+pub const SHRIMP: &[(&str, &str)] = &[
+    (
+        "parts of a count: a point is the sum of the parts of one scan",
+        OUT_OF_MODEL,
+    ),
+    (
+        "settings of each mass beyond its value and its counting time",
+        OUT_OF_MODEL,
+    ),
+];

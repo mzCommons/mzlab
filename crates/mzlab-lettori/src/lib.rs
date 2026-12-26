@@ -51,6 +51,8 @@ pub mod open;
 ))]
 pub mod order;
 pub mod pair;
+#[cfg(any(feature = "rare", feature = "tutte"))]
+pub mod rare;
 #[cfg(feature = "tutte")]
 mod renamed;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
@@ -63,6 +65,7 @@ mod textcopy;
     feature = "hdf5",
     feature = "uimf",
     feature = "iontof",
+    feature = "rare",
     feature = "tutte"
 ))]
 mod tof_frames;
@@ -118,6 +121,18 @@ static ENTRY_MBI: ReaderEntry = mbi::reader::ENTRY;
 static ENTRY_TOFWERK: ReaderEntry = tofwerk::reader::ENTRY;
 #[cfg(any(feature = "iontof", feature = "tutte"))]
 static ENTRY_IONTOF: ReaderEntry = iontof::reader::ENTRY;
+#[cfg(any(feature = "rare", feature = "tutte"))]
+static ENTRY_ATOMPROBE: ReaderEntry = rare::atomprobe::ENTRY;
+#[cfg(any(feature = "rare", feature = "tutte"))]
+static ENTRY_MIBI: ReaderEntry = rare::mibi::ENTRY;
+#[cfg(any(feature = "rare", feature = "tutte"))]
+static ENTRY_HYPERION: ReaderEntry = rare::hyperion::ENTRY;
+#[cfg(any(feature = "rare", feature = "tutte"))]
+static ENTRY_CAMECA: ReaderEntry = rare::cameca::ENTRY;
+#[cfg(any(feature = "rare", feature = "tutte"))]
+static ENTRY_QUADSTAR: ReaderEntry = rare::quadstar::ENTRY;
+#[cfg(any(feature = "rare", feature = "tutte"))]
+static ENTRY_SHRIMP: ReaderEntry = rare::shrimp::ENTRY;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
 static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
@@ -221,6 +236,18 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_TOFWERK),
         #[cfg(any(feature = "iontof", feature = "tutte"))]
         Some(&ENTRY_IONTOF),
+        #[cfg(any(feature = "rare", feature = "tutte"))]
+        Some(&ENTRY_ATOMPROBE),
+        #[cfg(any(feature = "rare", feature = "tutte"))]
+        Some(&ENTRY_MIBI),
+        #[cfg(any(feature = "rare", feature = "tutte"))]
+        Some(&ENTRY_HYPERION),
+        #[cfg(any(feature = "rare", feature = "tutte"))]
+        Some(&ENTRY_CAMECA),
+        #[cfg(any(feature = "rare", feature = "tutte"))]
+        Some(&ENTRY_QUADSTAR),
+        #[cfg(any(feature = "rare", feature = "tutte"))]
+        Some(&ENTRY_SHRIMP),
         #[cfg(any(feature = "mzpeak", feature = "tutte"))]
         Some(&ENTRY_MZPEAK),
         #[cfg(any(feature = "andi", feature = "tutte"))]
