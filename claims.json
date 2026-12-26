@@ -61,6 +61,7 @@
   },
   "THERMO-DEVICE-CHANNELS": {
     "branch": "claude/project-thread-bzs2m5",
+    "checkout": "b6ac34a8d9864c4f953e3fc1a7c0b31c",
     "created": 1798275953,
     "expires": 1798304753,
     "lease": 28800,
