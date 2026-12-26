@@ -23,7 +23,7 @@ def program(table, wide=True):
         name = 0x1000 + len(body)
         body += lib.encode() + b"\0"
         fixes.append((i, 0x1000 + len(body), name))
-        body += struct.pack(f"<{len(cells) + 1}{"Q" if wide else "I"}", *cells, 0)
+        body += struct.pack(f"<{len(cells) + 1}{'Q' if wide else 'I'}", *cells, 0)
     for i, cells, name in fixes:
         struct.pack_into("<IIIII", body, 20 * i, cells, 0, 0, name, cells)
     head = bytearray(0x200)
