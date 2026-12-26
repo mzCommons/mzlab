@@ -19,6 +19,7 @@
   },
   "FIRST-FILE-PACK": {
     "branch": "claude/project-thread-uco0p6",
+    "checkout": "ea9222105d9c4995bfefcaf6023a7713",
     "created": 1798246115,
     "expires": 1798274915,
     "lease": 28800,
