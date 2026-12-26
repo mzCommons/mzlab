@@ -213,6 +213,7 @@ fn search_text<S: Source>(set: &LibSet<S>, v: Value) -> Result<String> {
     };
     p.chrom = v.get("chrom").and_then(Value::as_str).unwrap_or("").into();
     // 0 or 1: a higher value would cut the shortlist after it is ranked, not choose the best spectra that qualify
+    // By default exact hits need a shared peak and a best score of at least 0.1. Zero removes both filters.
     p.min_shared = num(&v, "min_shared", 1.0)?.clamp(0.0, 1.0) as usize;
     p.analogs = v.get("analogs").and_then(Value::as_bool).unwrap_or(false);
     // `mode`: "exact" (the identity window, the default) or "analog" (only the shifted spectra, ranked by the modified cosine)

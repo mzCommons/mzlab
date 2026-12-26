@@ -153,7 +153,7 @@ pub struct MatchParams {
     pub analogs: bool,
     pub analog_max_delta: f64,
     pub min_matched: usize,
-    /// Fewest shared peaks for an identity candidate, 0 or 1: a spectrum that only matches the precursor mass (no shared peak) is not a candidate; 0 keeps them.
+    /// Identity hits normally need a shared peak and a best score of at least 0.1. Set to 0 to keep weak hits too.
     pub min_shared: usize,
     pub lib_names: Vec<String>,
     /// Retention time (minutes) and chromatography of the query: they only give a retention hint, never a filter.

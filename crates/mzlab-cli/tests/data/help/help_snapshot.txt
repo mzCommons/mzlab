@@ -852,6 +852,49 @@ usage: mzlab-cli file channels FILE [--sample LIST] [--out PATH]
 the trace of a channel is `mzlab-cli trace chrom FILE --id ID`
 --- stderr
 
+=== mzlab-cli spectrum match --help
+exit 0
+--- stdout
+mzlab-cli spectrum match: one MS2 spectrum against spectral libraries, grouped by compound (libmatch/1).
+
+usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--mode exact|analog] [--contaminants FILE] [--blank FILE] [--set NAME=VALUE...] [--out PATH]
+       mzlab-cli spectrum match --spectrum SPECTRUM.json --lib PATH... [--set NAME=VALUE...] [--out PATH]
+
+  --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number;
+                --rt A,B [--precursor MZ]: the mean of the scans of one precursor from A to B
+  --spectrum    a spectrum document instead of a file: {mz, it, prec, polarity} (as `spectrum export --spectrum`), or the one `spectrum get` writes
+                (e.g. after `--minus-rt`, to search a spectrum without its background)
+  --lib PATH    a .mzlib file, or a folder of them (their .mzlib files by name); repeat the option; at most 16 libraries. Each library is named by its file name
+  --set N=V     tol (precursor window, default 10), tol_unit (ppm or da, default ppm: use da with a unit-resolution file), frag_da (default 0.01),
+                frag_ppm (a ppm window for the fragments, replaces frag_da), top (compounds kept, default 15), analogs (true: add the analogue search, default false),
+                min_shared (default 1) requires a shared peak and a best score of at least 0.1 for exact matches.
+                Use --set min_shared=0 to include all exact hits within the precursor window, subject to top,
+                adduct (the ion of the spectrum is this adduct, e.g. [M+Na]+: it is searched as the polarity's [M+H]+ / [M-H]- of the same compound),
+                mask (libraries searched, bit k = the k-th --lib file, default all),
+                chrom (the chromatography of the file, as the libraries name theirs: a library that states the same one gets `drt`, the retention time of the
+                scan minus the library's; no comma in the name; without it or without a scan time `rt_hint` is `query_unstated` and `drt` is null)
+                ei (true: a spectrum with no precursor, electron ionization: it is matched by its fragments against the library entries that have none, with the Stein
+                composite cosine; frag_da defaults to 0.5, the spectrum document needs no prec), ri (the retention index of the spectrum: it multiplies the score by 1 for
+                an entry with the same index, down to 0.5 for one far from it, 0.75 for one with none), ri_sigma (RI units, default 100: the width of that factor;
+                about 10 for a library measured on your own column, 0 = the index does not change the score), ri_window (drop entries whose retention index differs by more than this, 0 = off)
+  --set ms1_mz=M  selected MS1 ion inside a DIA window. Without one, search the entire window by similarity only.
+  --mode M      exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula`
+  --contaminants FILE  the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered.
+                `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level
+  --set ccs=N   row CCS in square angstroms. Report ccs_delta_pct for library names with [CCS=N], without changing scores.
+  --set polymers=true  flag a polymer series in the query: peaks spaced by PEG (44.0262), PPG, PTMEG or PDMS; adds `polymer` {name,unit,delta,steps,mz}; `polymer_steps=N` (default 2) is the shortest chain
+  --set compare=KEY1+KEY2[+KEY3]  the `inchikey14` of 2 or 3 compounds of the answer: adds `compare` with, per compound, the query peaks only it matches (`only`) and its strong library peaks the query lacks (`absent_mz`, `absent_it`); information only; a key not in the answer is refused
+  --set flags=true  warning flags under the best compound (`flags`: `checked` and `items`, information only): `lead` (ahead of the next structure by under 0.05),
+                and from FILE at high resolution `in_source` (a heavier co-eluting ion one neutral loss above the precursor) and `adduct` (another adduct of the same
+                neutral mass co-elutes), read from the survey scan nearest the MS2 scan; `--blank FILE` adds `blank` (the precursor is in the blank scan at the same time)
+  --spectrum documents may carry `ms1` and `blank` as {mz, it} for the same checks.
+  --blank FILE  with `flags=true`: the blank file read at the scan time (`--sample` does not apply to it; one sample or an mzML)
+  --out PATH    write there instead of the standard output
+
+The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
+Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.
+--- stderr
+
 === mzlab-cli spectrum dda-window --help
 exit 0
 --- stdout
