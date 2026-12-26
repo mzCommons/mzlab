@@ -122,7 +122,7 @@ def home() -> str:
     ])
     makers = ("<tr><th scope=row>Thermo</th><td><code>.raw</code></td></tr><tr><th scope=row>SCIEX</th><td><code>.wiff</code> with <code>.wiff.scan</code></td></tr>"
               "<tr><th scope=row>Agilent</th><td><code>.D</code> folders</td></tr><tr><th scope=row>Waters</th><td><code>.raw</code> folders</td></tr>"
-              "<tr><th scope=row>Shimadzu</th><td><code>.lcd</code>, <code>.qgd</code></td></tr><tr><th scope=row>Bruker</th><td><code>.d</code> folders</td></tr>"
+              "<tr><th scope=row>Shimadzu</th><td><code>.lcd</code>, <code>.qgd</code>, <code>.gcd</code></td></tr><tr><th scope=row>Bruker</th><td><code>.d</code> folders</td></tr>"
               "<tr><th scope=row>Open formats</th><td><code>.mzML</code>, <code>.mzXML</code>, <code>.cdf</code></td></tr>")
     return f"""<section class="hero">
 <div class="hero-text">

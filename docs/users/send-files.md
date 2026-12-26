@@ -20,7 +20,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Bruker | `.d` folders with `.mcf` files, from flexImaging | ultrafleXtreme |
 | Bruker | `.xms`, alone or inside a `.d` folder | EVOQ LC-TQ Elite and EVOQ GC-TQ Select: MRM and Q1 scans |
 | Varian | `.sms` | one GC ion trap, full scans |
-| Shimadzu | `.lcd` and `.qgd` | LCMS-2020, LCMS-8060NX, LCMS-9030, LCMS-IT-TOF, GCMS-QP2010, GCMS-TQ8040, GCMS-TQ8050 |
+| Shimadzu | `.lcd`, `.qgd` and `.gcd` | LCMS-2020, LCMS-8060NX, LCMS-9030, LCMS-IT-TOF, GCMS-QP2010, GCMS-TQ8040, GCMS-TQ8050 |
 | PNNL | `.uimf` | drift tube and SLIM ion mobility instruments with a TOF |
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |

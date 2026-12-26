@@ -27,7 +27,7 @@ pub mod brukerflex;
 pub mod brukerftms;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
 pub mod brukeryep;
-#[cfg(any(feature = "misc", feature = "tutte"))]
+#[cfg(any(feature = "jcamp", feature = "tutte"))]
 pub mod exchange;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
@@ -80,6 +80,14 @@ pub mod t2d;
 mod textcopy;
 #[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
 mod tof_frames;
+#[cfg(any(
+    feature = "traces",
+    feature = "brukerbaf",
+    feature = "brukerftms",
+    feature = "thermo",
+    feature = "tutte"
+))]
+pub mod traces;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -132,6 +140,8 @@ static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
 static ENTRY_AGILENT: ReaderEntry = mzlab_core::agilent::reader::ENTRY;
+#[cfg(any(feature = "agilent", feature = "tutte"))]
+static ENTRY_OPENLAB: ReaderEntry = mzlab_core::agilent::reader::dx::ENTRY;
 #[cfg(any(feature = "sciex", feature = "tutte"))]
 static ENTRY_SCIEX: ReaderEntry = mzlab_core::wiff::reader::ENTRY;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
@@ -158,6 +168,8 @@ static ENTRY_SMS: ReaderEntry = xms::reader::ENTRY_SMS;
 static ENTRY_UIMF: ReaderEntry = uimf::reader::ENTRY;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
 static ENTRY_BRUKER_YEP: ReaderEntry = brukeryep::reader::ENTRY;
+#[cfg(any(feature = "brukerbaf", feature = "tutte"))]
+static ENTRY_BRUKER_LC: ReaderEntry = bruker::lc_only::ENTRY;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 static ENTRY_WATERS: ReaderEntry = waters::ENTRY;
 
@@ -175,6 +187,8 @@ pub fn famiglia() -> &'static str {
         "aperti"
     } else if cfg!(feature = "misc") {
         "misc"
+    } else if cfg!(feature = "traces") {
+        "traces"
     } else if cfg!(feature = "mzxml") {
         "mzxml"
     } else if cfg!(feature = "andi") {
@@ -251,6 +265,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&mzdb::ENTRY),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
         Some(&ENTRY_AGILENT),
+        #[cfg(any(feature = "agilent", feature = "tutte"))]
+        Some(&ENTRY_OPENLAB),
         #[cfg(any(feature = "sciex", feature = "tutte"))]
         Some(&ENTRY_SCIEX),
         #[cfg(any(feature = "shimadzu", feature = "tutte"))]
@@ -277,10 +293,22 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_SMS),
         #[cfg(any(feature = "brukeryep", feature = "tutte"))]
         Some(&ENTRY_BRUKER_YEP),
+        #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
+        Some(&ENTRY_BRUKER_LC),
         #[cfg(any(feature = "waters", feature = "tutte"))]
         Some(&ENTRY_WATERS),
     ];
-    entries.iter().flatten().copied().collect()
+    let all = entries.iter().flatten().copied();
+    all.chain(of_traces()).collect()
+}
+
+/// The readers of `traces/`, none in a module without them.
+fn of_traces() -> Vec<&'static ReaderEntry> {
+    #[allow(unused_mut)]
+    let mut v = Vec::new();
+    #[cfg(any(feature = "traces", feature = "thermo", feature = "tutte"))]
+    v.extend(traces::entries());
+    v
 }
 
 /// Whether `v` reads an open format, which a converter may have written from a run.

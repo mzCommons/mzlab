@@ -9,7 +9,7 @@ def test_a_small_format_equals_cli(tools, name, spectra):
     base = tools["tmp"] / "in_exchange"
     synthetic(base)
     ds = base / "synthetic/exchange" / name
-    cli = da_cli(tools, "exchange_" + name.replace(".", "_"), ds)
+    cli = da_cli(tools, "exchange_" + name.replace(".", "_"), ds, "--set", "conv.dad=true")      # the page always asks for the UV spectra
     wasm = da_wasm(tools, "exchange", ds)
     assert cli.count(b'name="ms level"') == spectra
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))

@@ -150,6 +150,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--bin", "nominal or 0.1"),
     ("--top", "by net, 0 all"),
     ("--mz-range", "m/z range"),
+    ("--band", "mobility A,B"),
     ("--channel", "id"),
     ("--series", "status:, device: or trailer:..."),
     ("--tol", "10ppm or 0.2da"),

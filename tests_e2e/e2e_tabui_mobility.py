@@ -65,7 +65,7 @@ try:
             assert not pg.evaluate("window.__req.length") and "mobility" not in pg.evaluate(spec)
         step("without a file with mobility in Data the button is grey and says why", grey)
         def read():
-            pg.evaluate("E.files.push({ k: 7, name: 'A.mzML', ims: 'k0' })")
+            pg.evaluate("E.files.push({ k: 7, file: 'A.mzML', ims: { unit: 'k0' } })")
             pg.mouse.move(1200, 850); pg.hover(B); assert pg.get_attribute(B, "aria-disabled") == "false"
             pg.click(B); lib.wait_for_js(pg, "'mobility' in " + spec)
             lib.wait_for_js(pg, "(" + column + ")('CCS') !== null")

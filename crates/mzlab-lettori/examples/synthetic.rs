@@ -3,6 +3,8 @@
 //!   sintetici OUTDIR
 use std::path::Path;
 
+#[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
+mod agilent_synth;
 #[path = "../tests/common/mod.rs"]
 mod common;
 #[path = "../tests/common_axima/mod.rs"]
@@ -27,6 +29,8 @@ mod common_mcf;
 mod common_sqlite;
 #[path = "../tests/common_t2d/mod.rs"]
 mod common_t2d;
+#[path = "../tests/common_traces/mod.rs"]
+mod common_traces;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
 #[path = "../tests/common_xms/mod.rs"]
@@ -108,6 +112,31 @@ fn main() {
         "andi/synt.cdf",
         common::andi::andi_ms(&common::andi::FLAT_RUN),
     );
+}
+
+/// Runs with the traces of an LC or a GC and no mass spectra.
+fn traces(w: &dyn Fn(&str, Vec<u8>)) {
+    for (name, b) in common_traces::files() {
+        w(&format!("traces/{name}"), b);
+    }
+    w("traces/fid.gcd", common::shimadzu_lss::gcd());
+    w("traces/detectors.lcd", common::shimadzu_lss::lcd());
+    w("traces/lc.d/lc.unt", common_traces::unt(0.3));
+    w("traces/lc.d/lc.u2", common_traces::u2());
+    w("traces/gc.D/FID1A.ch", common_traces::ch());
+    w("traces/gc.D/dad1.uv", common_traces::uv());
+    // an injection of OpenLab with its spectra beside it
+    let xsd = agilent_synth::lc::xsd("DataDependentScanParamType");
+    w(
+        "traces/lcms/run 1.dx",
+        common_traces::dx::run(&[("MSData/MSScan.xsd", xsd)]),
+    );
+    for (end, b) in ["Scan", "Peak", "Profile"]
+        .iter()
+        .zip(agilent_synth::lc::two_cycles())
+    {
+        w(&format!("traces/lcms/run 1.MS{end}.bin"), b);
+    }
 }
 
 /// timsTOF runs with the constants of the mobility and of the masses.
@@ -192,6 +221,7 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     ] {
         w(&format!("xms/{name}.xms"), run.bytes());
     }
+    traces(w);
     // spectra as labelled text: a profile of JEOL, a library, the scans of a run
     w("jcamp/profile.jpf", common_jcamp::jpf());
     w("jcamp/library.jdx", common_jcamp::library());

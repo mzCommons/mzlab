@@ -1,11 +1,12 @@
-# Ion mobility: map and mobilogram (`api/mobility`)
-Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV) and `mobility_axis.rs` (the mobility axis). The same `route` runs in the site (manifest key `mobility` of the lazy `.wasm` `raw`, `crates/mzlab-raw-wasm/src/mobility.rs`, loaded by `mzlab/web/rust-mobility.js`), in the app (op `mobility` of `rpc.rs`) and in `mzlab-cli trace mobility` (`mobility_cmd.rs`).
+# Ion mobility: map, mobilogram and band (`api/mobility`)
+Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV), `mobility_band.rs` (one band of the ramp) and `mobility_axis.rs` (the mobility axis). The same `route` runs in the site (manifest key `mobility` of the lazy `.wasm` `raw`, `crates/mzlab-raw-wasm/src/mobility.rs`, loaded by `mzlab/web/rust-mobility.js`), in the app (op `mobility` of `rpc.rs`) and in `mzlab-cli trace mobility` (`mobility_cmd.rs`).
 
 ## Request
 - `level` (1), `rt0`, `rt1` in minutes (default the whole run). A window between two scans takes the nearest scan. The polarity shown filters the scans.
 - With `mz`: the mobilogram of that ion. Half window `tol` in Da, else `ppm` (20).
 - With `mz` and `z` (the charge, its sign does not matter) the apex has its CCS. `gas` is `N2` (default), `He`, `Ar`, `CO2` or a mass in Da, `temp` a temperature in K (305). The charge is never guessed: without `z` there is no CCS.
 - Without `mz`: the map. `mz0`, `mz1` (default the m/z range of the level), `nmz` columns (600, at most 2000), `nmob` rows (300, at most 1000).
+- With `of=trace`: the chromatogram of the ion `mz` (every ion without it) from the points with `mob0` <= mobility <= `mob1`. With `of=spectrum`: the spectrum of the same band, in `mz0`..`mz1`. An end that is not given is open. In the CLI `--band A,B`, with `--mz` the trace, without it the spectrum.
 
 ## Axis
 - One row per step of the ramp: equal mobilities of the scans are one row. Rows closer than half a step are one row, so a drift of the calibration between frames does not split them.
@@ -15,7 +16,9 @@ Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV) and `mobility
 ## Answer
 - `mobility-map/1`: `unit`, `level`, `rt0`, `rt1`, `scans`, `mz0`, `mz1`, `nmz`, `nmob`, `steps`, `sum`, `mob`, `data` (`nmob` rows of `nmz` float32, little-endian, base64). The intensity of a cell is the sum of its points over the scans. `sum` is the sum of the spectra in the m/z range.
 - `mobilogram/1`: `unit`, `level`, `rt0`, `rt1`, `scans`, `mz`, `tol`, with `z` also `z`, `gas`, `temp`; `apex` (`mob`, `y`, `width`, `ccs`, or null), `mob`, `y`. The apex is the highest step, not a fit. `width` is the full width at half height, null when the signal does not go under the half on both sides. A drift time in ms gives no `ccs`: it needs the calibration of the instrument.
-- CSV (`--format csv`): the cells that are not empty (m/z at the centre of the cell), or every step of a mobilogram.
+- `mobility-trace/1`: the head, `mz` and `tol` of the ion, `mob0`, `mob1` (null = open), `rt`, `y`: one value for each scan with a mobility. The bands of a ramp add up to the trace without a band, and that to the sums of the spectra.
+- `mobility-spectrum/1`: the head, `mob0`, `mob1`, `mz`, `y`. Points within 2 ppm of the first of a group are added at their weighted mean m/z: the temperature moves the masses of a frame by less, and two bins of the detector are farther apart. A peak keeps one point per bin, as the spectrum shown.
+- CSV (`--format csv`): the cells that are not empty (m/z at the centre of the cell), every step of a mobilogram, or the points of a band.
 - Errors: `err.mobility.none` (no scan of the window has a mobility), `err.dad.msNoLevel`, `err.request.badValue` with `name`.
 
 ## CCS
@@ -37,7 +40,9 @@ Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV) and `mobility
 ## Interface
 `mzlab/web/ims-map.js`, loaded by the action `imob` of a spectrum panel (MS1). A file without mobility keeps the button, grey with the reason (`NEEDS.ims`). The box covers the plot of the panel: the map for the time window and the m/z zoom of the spectrum, the mobilogram beside it on the same axis.
 
-A click on the map or a typed m/z gives the mobilogram of that ion. An empty field gives the sum of the map. With a charge the status line has the CCS of the apex, the gas and the temperature. The box follows the spectrum (`sync` from `picchi.js`). The colours are those of the RT map (`mapPal`), square root scale, full at the 99.5th percentile.
+A click on the map or a typed m/z gives the mobilogram of that ion. An empty field gives the sum of the map. With a charge the status line has the CCS of the apex, the gas and the temperature. A drag on the map or the two fields choose a band (`ims-band.js`). A second plot under the map (beside it when the box is lower than 420 px) then shows the spectrum of the band on the m/z axis of the map, or with an ion its chromatogram in the band, half a minute on each side of the window: the whole run would read every frame.
+
+The box follows the spectrum (`sync` from `picchi.js`). The colours are those of the RT map (`mapPal`), square root scale, full at the 99.5th percentile.
 
 ## Tests
 - `cargo test -p mzlab-core --test mobility_mzml`, `--lib mobility`; `cargo test -p mzlab-cli --lib mobility`.

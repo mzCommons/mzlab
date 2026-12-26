@@ -14,8 +14,8 @@ use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, Sample, ScanEntry};
 
 use super::load::{Data, Event as Seen, Fam};
+use super::lss::Lss;
 use super::meta::{self, Meta};
-use super::pda::Pda;
 use super::{cut_short, refusal};
 use params::{Calibration, Dependent, Event};
 use points::{u32_at, u64_at};
@@ -55,8 +55,7 @@ pub(super) struct QtofReader {
     /// The events, as the method document lists them.
     seen: Data,
     meta: Meta,
-    /// The photodiode array detector.
-    uv: Option<Pda>,
+    lss: Lss,
     /// Scans the file declares and that cannot be read.
     missing: usize,
     cut: bool,
@@ -112,7 +111,7 @@ pub(super) fn open(
     let declared = streams.times.len() / TIME;
     let declared = limits.ok_entries(declared as u64)?;
     let mut meta = meta::collect(&ole, Fam::QTof);
-    let uv = Pda::read(&ole, &mut meta, limits)?;
+    let lss = Lss::read(&ole, &mut meta, limits)?;
     let mut r = QtofReader {
         samples: Vec::new(),
         profile: get("Profile Data"),
@@ -122,7 +121,7 @@ pub(super) fn open(
         index: Vec::new(),
         seen: Data::default(),
         meta,
-        uv,
+        lss,
         missing: 0,
         cut: cut.is_some(),
         sha1: ole.sha1_hex(),

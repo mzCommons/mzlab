@@ -286,6 +286,7 @@ pub fn open(names: js_sys::Array, sizes: &[f64], read: Function) -> Result<u32, 
     feature = "thermo",
     feature = "aperti",
     feature = "misc",
+    feature = "traces",
     feature = "agilent",
     feature = "waters",
     feature = "bruker"

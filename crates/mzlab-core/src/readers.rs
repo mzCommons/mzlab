@@ -345,6 +345,8 @@ pub struct ReaderEntry {
 pub static LETTORI: &[ReaderEntry] = &[
     #[cfg(feature = "agilent-d")]
     crate::agilent::reader::ENTRY,
+    #[cfg(feature = "agilent-d")]
+    crate::agilent::reader::dx::ENTRY,
     #[cfg(feature = "wiff-reader")]
     crate::wiff::reader::ENTRY,
     #[cfg(feature = "thermo")]
