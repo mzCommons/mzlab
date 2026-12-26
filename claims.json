@@ -1,6 +1,7 @@
 {
   "THERMO-LCQ-PROFILE": {
     "branch": "claude/thermo-lcq-profile",
+    "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
     "created": 1798271712,
     "expires": 1798282512,
     "lease": 10800,
