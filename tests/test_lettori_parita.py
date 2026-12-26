@@ -60,7 +60,7 @@ def package(tools, fam):
 
 
 def members(p: Path):
-    """(logical name, file) of a dataset as `crates/mzlab-cli/src/flow_set.rs` `members` gives them: a folder leads its names, a .wiff brings its .wiff.scan."""
+    """(logical name, file) of a dataset as `crates/mzlab-cli/src/flow_set.rs` `members` gives them: a folder leads its names, a .wiff brings its .wiff.scan, an .imzML its .ibd."""
     if p.is_dir():
         def walk(d, prefix):
             for e in sorted(d.iterdir()):
@@ -73,6 +73,8 @@ def members(p: Path):
     out = [(p.name, p)]
     if p.name.lower().endswith(".wiff") and (p.parent / (p.name + ".scan")).is_file():
         out.append((p.name + ".scan", p.parent / (p.name + ".scan")))
+    if p.suffix.lower() == ".imzml":
+        out.append((p.stem + ".ibd", p.with_suffix(".ibd")))
     return out
 
 

@@ -1,4 +1,4 @@
-//! `mzlab-cli file pair FILE... [--json]`: where the companion of a SCIEX `.wiff` or `.wiff.scan` stands, by the rule the site and the app follow
+//! `mzlab-cli file pair FILE... [--json]`: where the companion of a SCIEX `.wiff` or `.wiff.scan`, or of an `.imzML` or `.ibd`, stands, by the rule the site and the app follow
 //! (`mzlab_lettori::pair`). Only names are listed in the folder of each file, no file is read; `convert`, `channels` and `flow run` use the same rule
 //! to take a `.wiff` given alone together with its `.wiff.scan`.
 
@@ -8,13 +8,13 @@ use mzlab_core::json::Out;
 
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli file pair: find the other half of a SCIEX pair (.wiff + .wiff.scan, same base name, any case) in the folder of the file given.
+pub const HELP: &str = "mzlab-cli file pair: find the other half of a run of two files (SCIEX .wiff + .wiff.scan, imaging .imzML + .ibd: same base name, any case) in the folder of the file given.
 
 usage: mzlab-cli file pair FILE... [--json]
 
-  FILE   a .wiff or a .wiff.scan; the file beside it is looked for by name (no file is opened or read)
+  FILE   a .wiff, .wiff.scan, .imzML or .ibd; the file beside it is looked for by name (no file is opened or read)
   --json one wiffpair/1 object on the standard output: {schema, ok, pairs: [{input, half, wanted, found, size, looked_in}]}; found is null when missing
-exit: 0 every companion found; 1 one is missing (the others are still listed, the document stays on stdout); 2 usage (no file, not a .wiff / .wiff.scan, one error/1 under --json)";
+exit: 0 every companion found; 1 one is missing (the others are still listed, the document stays on stdout); 2 usage (no file, not one of the four, one error/1 under --json)";
 
 fn parse(args: Vec<String>) -> Result<Option<(Vec<PathBuf>, bool)>, String> {
     let (mut files, mut json) = (Vec::new(), false);
@@ -27,7 +27,7 @@ fn parse(args: Vec<String>) -> Result<Option<(Vec<PathBuf>, bool)>, String> {
         }
     }
     if files.is_empty() {
-        return Err("pair needs a .wiff or a .wiff.scan".into());
+        return Err("pair needs a .wiff, .wiff.scan, .imzML or .ibd".into());
     }
     Ok(Some((files, json)))
 }
@@ -42,7 +42,12 @@ pub fn run(args: Vec<String>) -> Outcome {
     for f in &files {
         match mzlab_lettori::pair::companion_in_dir(f) {
             Some(c) => rows.push((f.clone(), c)),
-            None => return Outcome::fail(&format!("{}: not a .wiff or a .wiff.scan", f.display())),
+            None => {
+                return Outcome::fail(&format!(
+                    "{}: not a .wiff, .wiff.scan, .imzML or .ibd",
+                    f.display()
+                ))
+            }
         }
     }
     let ok = rows.iter().all(|(_, c)| c.found.is_some());

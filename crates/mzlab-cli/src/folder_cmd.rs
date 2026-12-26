@@ -23,7 +23,7 @@ usage: mzlab-cli file list DIR [--json] [--out PATH]
 
 The answer is {\"schema\":\"folder/1\", \"root\", \"max_depth\", \"cap\", \"truncated\", \"items\": [{path, name, dir, kind, bundle, members, size, mtime}]},
 items in the order of their paths. kind: data (run files from the reader registry and the folders below), method (.dam .exp .lcm), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
-scan (a .wiff.scan, listed beside its .wiff). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
+scan (a .wiff.scan or an .ibd, listed beside its .wiff or .imzML). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
 loader says what is missing), \"waters-raw\" for a *.raw folder that holds a _FUNCnnn.DAT, \"bruker-flex\" for a MALDI sample (a folder of spots such as 0_B1); members = files inside a bundle (null for a file); size = bytes of
 the file or of all the members; mtime in ms since 1970 (latest member). Hidden names are skipped; depth 3, at most 3000 items (truncated tells).
 A bundle is one row and is not entered. Exit codes: 0 done; 2 usage; 4 DIR missing or not a folder.";
@@ -78,7 +78,7 @@ fn run_extensions() -> &'static [&'static str] {
             .into_iter()
             .filter(|r| r.id != "mzml-wrapped")
             .flat_map(|r| r.estensioni.iter().copied())
-            .filter(|e| !matches!(*e, ".d" | ".meth" | ".wiff.scan"))
+            .filter(|e| !matches!(*e, ".d" | ".meth" | ".wiff.scan" | ".ibd"))
             .collect()
     })
 }
@@ -86,7 +86,7 @@ fn run_extensions() -> &'static [&'static str] {
 pub fn kind_of(name: &str) -> Option<&'static str> {
     let n = name.to_lowercase();
     let ends = |s: &[&str]| s.iter().any(|e| n.ends_with(e));
-    if n.ends_with(".wiff.scan") {
+    if ends(&[".wiff.scan", ".ibd"]) {
         Some("scan")
     } else if ends(run_extensions()) {
         Some("data")

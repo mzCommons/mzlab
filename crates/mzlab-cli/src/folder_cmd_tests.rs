@@ -22,6 +22,8 @@ fn rows(d: &Path) -> Vec<String> {
 fn kinds() {
     assert_eq!(kind_of("A.MZML"), Some("data"));
     assert_eq!(kind_of("s.wiff.scan"), Some("scan"));
+    assert_eq!(kind_of("s.imzML"), Some("data"));
+    assert_eq!(kind_of("s.IBD"), Some("scan"));
     assert_eq!(kind_of("m.DAM"), Some("method"));
     assert_eq!(kind_of("m.EXP"), Some("method"));
     assert_eq!(kind_of("m.lcm"), Some("method"));

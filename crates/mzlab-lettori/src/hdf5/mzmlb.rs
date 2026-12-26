@@ -9,6 +9,9 @@ use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
 
 use super::{bad, named, Dataset, File, MAGIC};
+use crate::open::external::{
+    cv_value, drop_term, each_array, with_data, with_type, NO_COMPRESSION, PRECISION, ZLIB,
+};
 use crate::open::mzml_numpress::open_data;
 use crate::open::np_rewrite::Externals;
 
@@ -79,52 +82,10 @@ pub(super) struct Fill {
 }
 
 const EXTERNAL: [&str; 3] = ["MS:1002841", "MS:1002842", "MS:1002843"];
-/// The type terms and the compression terms of an array: the first four say the precision, the last two the compression.
-const PRECISION: [(&str, &str); 4] = [
-    ("MS:1000521", "32-bit float"),
-    ("MS:1000523", "64-bit float"),
-    ("MS:1000519", "32-bit integer"),
-    ("MS:1000522", "64-bit integer"),
-];
-const ZLIB: &str = "MS:1000574";
-const NO_COMPRESSION: &str = "MS:1000576";
 
 impl Externals for Fill {
     fn fill(&mut self, xml: Vec<u8>) -> Result<Vec<u8>> {
-        let Ok(s) = std::str::from_utf8(&xml) else {
-            return Ok(xml);
-        };
-        if !s.contains(EXTERNAL[0]) {
-            return Ok(xml);
-        }
-        const TAG: &str = "</binaryDataArray>";
-        let mut out = String::with_capacity(s.len());
-        let mut at = 0usize;
-        while let Some(rel) = s[at..].find("<binaryDataArray") {
-            let a = at + rel;
-            // `<binaryDataArrayList` is not an array
-            if !s
-                .as_bytes()
-                .get(a + 16)
-                .is_some_and(|b| b.is_ascii_whitespace() || *b == b'>')
-            {
-                out.push_str(&s[at..a + 1]);
-                at = a + 1;
-                continue;
-            }
-            let Some(end) = s[a..].find(TAG).map(|e| a + e + TAG.len()) else {
-                break;
-            };
-            out.push_str(&s[at..a]);
-            out.push_str(&if s[a..end].contains(EXTERNAL[0]) {
-                self.array(&s[a..end])?
-            } else {
-                s[a..end].to_string()
-            });
-            at = end;
-        }
-        out.push_str(&s[at..]);
-        Ok(out.into_bytes())
+        each_array(xml, EXTERNAL[0], |block| self.array(block))
     }
 }
 
@@ -184,68 +145,10 @@ impl Fill {
                 (_, 4) => PRECISION[2],
                 _ => PRECISION[3],
             };
-            let terms = format!(
-                "<cvParam cvRef=\"MS\" accession=\"{}\" name=\"{}\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"{NO_COMPRESSION}\" name=\"no compression\" value=\"\"/>",
-                prec.0, prec.1
-            );
-            let at = [b.find("<binary/>"), b.find("<binary>")]
-                .into_iter()
-                .flatten()
-                .min()
-                .or_else(|| b.rfind("</binaryDataArray>"))
-                .unwrap_or(b.len());
-            b.insert_str(at, &terms);
+            b = with_type(b, prec);
         }
-        let text = base64_of(&bytes);
-        let (open, close) = (b.find("<binary/>"), b.find("<binary>"));
-        match (open, close) {
-            (Some(i), _) => b.replace_range(
-                i..i + "<binary/>".len(),
-                &format!("<binary>{text}</binary>"),
-            ),
-            (None, Some(i)) => {
-                let e = b[i..]
-                    .find("</binary>")
-                    .map_or(b.len(), |e| i + e + "</binary>".len());
-                b.replace_range(i..e, &format!("<binary>{text}</binary>"));
-            }
-            _ => {
-                let i = b.rfind("</binaryDataArray>").unwrap_or(b.len());
-                b.insert_str(i, &format!("<binary>{text}</binary>"));
-            }
-        }
-        Ok(b)
+        Ok(with_data(b, &bytes))
     }
-}
-
-fn base64_of(b: &[u8]) -> String {
-    use base64::Engine;
-    base64::engine::general_purpose::STANDARD.encode(b)
-}
-
-/// The `value` of the cvParam with accession `acc` in `block`.
-fn cv_value(block: &str, acc: &str) -> Option<String> {
-    let at = block.find(&format!("accession=\"{acc}\""))?;
-    let start = block[..at].rfind("<cvParam")?;
-    let tag = &block[start..start + block[start..].find('>')? + 1];
-    let v = tag.find(" value=\"")? + " value=\"".len();
-    Some(tag[v..v + tag[v..].find('"')?].to_string())
-}
-
-/// `block` without the cvParam with accession `acc` (all its occurrences).
-fn drop_term(block: &str, acc: &str) -> String {
-    let key = format!("accession=\"{acc}\"");
-    let mut out = block.to_string();
-    while let Some(at) = out.find(&key) {
-        let Some(start) = out[..at].rfind("<cvParam") else {
-            break;
-        };
-        let Some(e) = out[start..].find('>') else {
-            break;
-        };
-        out.replace_range(start..start + e + 1, "");
-    }
-    out
 }
 
 /// Running sum of little-endian floats of `size` bytes (4 or 8): the values of a delta-coded array back to what they were.

@@ -13,10 +13,11 @@ fn lower(p: &Path) -> String {
         .map_or(String::new(), |n| n.to_string_lossy().to_lowercase())
 }
 
-/// Is the file `p` one a reader of the registry takes (its `.wiff.scan` comes with its `.wiff`)?
+/// Is the file `p` one a reader of the registry takes (a `.wiff.scan` comes with its `.wiff`, an `.ibd` with its `.imzML`)?
 fn wanted(p: &Path, known: &[&str]) -> bool {
     let n = lower(p);
-    !n.ends_with(".wiff.scan") && known.iter().any(|e| n.ends_with(e))
+    mzlab_lettori::pair::half_of(&n).is_none_or(|h| h.leads())
+        && known.iter().any(|e| n.ends_with(e))
 }
 
 /// The datasets in the folder `dir` in name order (hidden names skipped, as `file list` does), and the mzML files left aside in `left`; the folder `skip` (the output) is not looked into.

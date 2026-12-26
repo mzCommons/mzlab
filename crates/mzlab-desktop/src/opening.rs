@@ -11,8 +11,8 @@ use std::sync::Mutex;
 
 /// Extensions that name a folder (Agilent `.D`, Bruker `.d`): the file dialog cannot pick them, the system cannot associate them.
 const FOLDER_ONLY: [&str; 1] = [".d"];
-/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS): the dialog offers it, the associations do not.
-const NOT_ASSOCIATED: [&str; 2] = [".nc", ".ms"];
+/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL): the dialog offers it, the associations do not.
+const NOT_ASSOCIATED: [&str; 3] = [".nc", ".ms", ".ibd"];
 /// The SCIEX companion of a `.wiff`: opened through its `.wiff`.
 const WIFF_SCAN: &str = ".wiff.scan";
 /// The drawing file of the editor (Ketcher JSON): not data, it goes to the drawing editor and is not in the readers' registry.
@@ -119,7 +119,7 @@ pub struct Plan {
 }
 
 /// What the system asked to open: `X.wiff.scan` is opened as the `.wiff` beside it (same folder, case-insensitive) together with itself, a `.wiff` takes its
-/// `.wiff.scan` along, a `.wiff.scan` without its `.wiff` and a `.scan` of another maker are refused with a message and nothing is opened for them.
+/// `.wiff.scan` along (an `.imzML` and its `.ibd` the same), a `.wiff.scan` without its `.wiff` and a `.scan` of another maker are refused with a message and nothing is opened for them.
 pub fn plan_from_paths(paths: impl IntoIterator<Item = PathBuf>) -> Plan {
     let mut plan = Plan::default();
     let add = |plan: &mut Plan, p: PathBuf| {
@@ -146,7 +146,13 @@ pub fn plan_from_paths(paths: impl IntoIterator<Item = PathBuf>) -> Plan {
                 }
                 None => plan.refused.push(name),
             }
-        } else if low.ends_with(".wiff") && p.is_file() {
+        } else if low.ends_with(".ibd") && p.is_file() {
+            // alone it goes to the page, which says that the `.imzML` is missing
+            if let Some(x) = mzlab_lettori::pair::companion_in_dir(&p).and_then(|c| c.found) {
+                add(&mut plan, x);
+            }
+            add(&mut plan, p);
+        } else if (low.ends_with(".wiff") || low.ends_with(".imzml")) && p.is_file() {
             let scan = mzlab_lettori::pair::companion_in_dir(&p).and_then(|c| c.found);
             add(&mut plan, p);
             if let Some(s) = scan {
@@ -157,6 +163,27 @@ pub fn plan_from_paths(paths: impl IntoIterator<Item = PathBuf>) -> Plan {
         }
     }
     plan
+}
+
+/// `paths` with the other half of each `.imzML` or `.ibd` right after it, when it lies beside it and was not given: the user picks or drops one file, the app has the folder.
+pub fn with_image_half(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    use mzlab_lettori::pair::{companion_in_dir, half_of, Half};
+    let image = |p: &Path| {
+        let half = half_of(&p.file_name().unwrap_or_default().to_string_lossy());
+        matches!(half, Some(Half::Imzml | Half::Ibd)) && p.is_file()
+    };
+    let mut out: Vec<PathBuf> = Vec::with_capacity(paths.len());
+    for p in &paths {
+        out.push(p.clone());
+        if image(p)
+            && let Some(other) = companion_in_dir(p).and_then(|c| c.found)
+            && !paths.contains(&other)
+            && !out.contains(&other)
+        {
+            out.push(other);
+        }
+    }
+    out
 }
 
 /// `paths_from_args` followed by `plan_from_paths`: the command line and the second launch use it.

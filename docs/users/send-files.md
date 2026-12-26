@@ -19,7 +19,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Bruker | `.d` folders with `.mcf` files, from flexImaging | ultrafleXtreme |
 | Shimadzu | `.lcd` and `.qgd` | LCMS-2020, LCMS-8060NX, LCMS-9030, LCMS-IT-TOF, GCMS-QP2010, GCMS-TQ8040, GCMS-TQ8050 |
 | PNNL | `.uimf` | drift tube and SLIM ion mobility instruments with a TOF |
-| Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak | any maker |
+| Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
 
 For many of these models we have only one or two files, often with no independent check. A second file from the same model is useful too.
 

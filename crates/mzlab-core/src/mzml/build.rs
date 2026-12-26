@@ -97,12 +97,16 @@ fn array(a: ArrayHead, item: &str, fallback_len: usize) -> Result<Array> {
     {
         return Err(Error::new("err.file.zstd"));
     }
+    let has_data = !a.text.trim().is_empty();
+    // the arrays of an imzML are in its `.ibd` (IMS:1000102 says where): read without it, a file full of data would give empty spectra
+    if !has_data && t.has("IMS:1000102") {
+        return Err(Error::new("err.file.imzmlPair").with("name", item));
+    }
     let num = t.0.iter().find_map(|x| Num::of_accession(&x.acc));
     // an extra array that does not state its number type is left out rather than read as 64-bit
     if kind == ArrayKind::Extra && num.is_none() {
         kind = ArrayKind::Other;
     }
-    let has_data = !a.text.trim().is_empty();
     let num = match num {
         Some(n) => n,
         // 32-bit data read as 64-bit is garbage: a file that does not say its number type is refused

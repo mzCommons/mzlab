@@ -4,10 +4,12 @@
 use std::borrow::Cow;
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::ReadAt;
 use mzlab_core::numarray::ZSTD_ACCESSIONS;
 use mzlab_core::numpress;
 use mzlab_core::numpress::ACCESSIONS;
 use mzlab_core::readers::Limits;
+use mzlab_core::scantable::Row;
 
 /// The cvParams of an array that say how it is stored: they are replaced by "64-bit float" and "no compression".
 const SHAPE: [&str; 6] = [
@@ -48,12 +50,16 @@ fn group<'a>(head: &'a str, id: &str) -> &'a str {
     ""
 }
 
-/// Arrays kept outside the XML (the datasets of an mzMLb): `fill` gives the fragment of one spectrum or chromatogram its arrays inline, as plain base64.
+/// Arrays kept outside the XML (the datasets of an mzMLb, the `.ibd` of an imzML): `fill` gives the fragment of one spectrum or chromatogram its arrays inline, as plain base64.
 pub trait Externals {
     fn fill(&mut self, xml: Vec<u8>) -> Result<Vec<u8>>;
     /// How many members of the archive are missing or damaged, and the cause (`Losses::with_members`).
     fn damaged(&self) -> (usize, &'static str) {
         (0, "")
+    }
+    /// Takes out of `rows` the spectra whose arrays are past the end of the file that holds them; true when that file is cut.
+    fn leave_out(&mut self, _xml: &mut dyn ReadAt, _rows: &mut Vec<Row>) -> Result<bool> {
+        Ok(false)
     }
 }
 

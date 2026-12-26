@@ -38,7 +38,7 @@ function dropDups(/** @type {FileCarica[]} */ files,/** @type {Map<FileCarica, s
  * (`renamed.rs` of mzlab-lettori does the same in the CLI and the app, where a file of the disk is a stub with no bytes here). The data file of a Bruker run alone (`S1.yep`, `S1.baf`) is the run `S1.d`. */
 async function openFormats(/** @type {FileCarica[]} */ files){
   return (await Promise.all(files.map(async f=>{
-    if(!(f instanceof File)||f.mzlabNat||f.mzlabModulo||f.mzlabGz||f.mzlabZipError||/\.(mzml|gz|zip|scan)$/i.test(f.name))return f;
+    if(!(f instanceof File)||f.mzlabNat||f.mzlabModulo||f.mzlabGz||f.mzlabZipError||/\.(i?mzml|ibd|gz|zip|scan)$/i.test(f.name))return f;
     const b=/\.(yep|baf)$/i.exec(f.name),k=b&&b[1].toLowerCase(),h=k&&new Uint8Array(await f.slice(0,8).arrayBuffer().catch(()=>new ArrayBuffer(0))),name=f.name.slice(0,-4)+".d";
     if(h&&(/^application\/x-mzlab-file/.test(f.type)||(k==="yep"?[89,101,108,108,111,112]:[9,0,160,191]).every((x,i)=>h[k==="yep"?i:i+4]===x)))return AgilentD.toMzml([{name,root:CartCarica.dir(f)+name+"/",bruker:true,missing:[],found:[],files:{[/** @type {string} */ (k)]:f}}]);
     const t=await f.slice(0,4096).text().catch(()=>""),kind=/<mzXML/.test(t)?"mzXML":/<(indexed)?mzML/.test(t)?"mzML":/^CDF[\x01\x02]/.test(t)?"CDF":"";      // a file that cannot be read says so when it is opened

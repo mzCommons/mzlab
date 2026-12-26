@@ -39,7 +39,7 @@ fn is_called(stem: &str, path: &Path, (id, name): &(u32, String), k: usize, n: u
 /// A dataset with the id and name of its samples.
 pub(crate) type Dataset = (PathBuf, Vec<(u32, String)>);
 
-/// The maker's datasets in `places` (files, datasets, or folders that hold them); the `.wiff.scan` of a pair and an mzML are none.
+/// The maker's datasets in `places` (files, datasets, or folders that hold them); the `.wiff.scan` or `.ibd` of a pair and an mzML are none.
 pub(crate) fn datasets(places: &[PathBuf]) -> Vec<Dataset> {
     let mut all: Vec<PathBuf> = Vec::new();
     for place in places {
@@ -55,6 +55,7 @@ pub(crate) fn datasets(places: &[PathBuf]) -> Vec<Dataset> {
         let low = p.to_string_lossy().to_lowercase();
         !low.ends_with(".mzml")
             && !low.ends_with(".scan")
+            && !low.ends_with(".ibd")
             && (p.is_file() || flow_set::is_set_folder(p))
             && flow_set::file_set(p).is_ok_and(|mut f| mzlab_lettori::riconosci(&mut f).is_some())
     });

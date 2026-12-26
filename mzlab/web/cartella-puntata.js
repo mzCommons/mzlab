@@ -9,6 +9,9 @@
 // the warm-up of the folder (riscalda.js), once it is loaded
 const riscaldaDi = () => /** @type {any} */ (window).RISCALDA;
 
+/** the name, in lower case, of the second half of a pair: the .wiff.scan of a .wiff, the .ibd of an .imzML */
+const scanOf = (/** @type {string} */ name) => /\.wiff$/i.test(name) ? name.toLowerCase() + ".scan" : /\.imzml$/i.test(name) ? name.toLowerCase().replace(/imzml$/, "ibd") : "";
+
 const CartPP = (() => {
   const KEY = "cartella.puntata", MAXD = 3, CAP = 3000, POLL = 20000;
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
@@ -17,7 +20,7 @@ const CartPP = (() => {
   const families = typeof window !== "undefined" && window.LETTORI_FAM || {};
   const runs = new Set([".mzml", ".wiff", ".raw", ".mzxml.gz"]);
   for (const { ext } of Object.values(families)) for (const e of ext) {
-    if (![".d", ".meth", ".wiff.scan"].includes(e)) runs.add(e);
+    if (![".d", ".meth", ".wiff.scan", ".ibd"].includes(e)) runs.add(e);
   }
   /** @type {[string, RegExp][]} */
   const TIPI = [["method", /\.(dam|exp|lcm)$/i], ["library", /\.(msp|msl|mgf|mzlib|jsonl|ndjson)$/i], ["table", /\.(csv|tsv)$/i]];
@@ -70,17 +73,17 @@ const CartPP = (() => {
       }
       const t = kindOf(name);
       if (t && !(/\.ms$/i.test(name) && await AgilentD.foreignMs(await e.getFile()))) out.push({ path: base + name, name, dir: base, kind: t, h: e });
-      else if (/\.wiff\.scan$/i.test(name)) out.push({ path: base + name, name, dir: base, kind: "scan", h: e });
+      else if (/\.(wiff\.scan|ibd)$/i.test(name)) out.push({ path: base + name, name, dir: base, kind: "scan", h: e });
     }
     return out;
   }
-  // the .wiff.scan of a .wiff (same folder, same name); a .scan that has its .wiff is not a row of its own
-  const pairScan = (items, w) => items.find(x => x.kind === "scan" && x.dir === w.dir && x.name.toLowerCase() === w.name.toLowerCase() + ".scan") || null;
-  // one pass: the scans that pair with a .wiff are collected once (first scan per folder and name, as pairScan finds it), then dropped
+  // the .wiff.scan of a .wiff and the .ibd of an .imzML (same folder, same name); one that has its first half is not a row of its own
+  const pairScan = (items, w) => items.find(x => x.kind === "scan" && x.dir === w.dir && x.name.toLowerCase() === scanOf(w.name)) || null;
+  // one pass: the scans of the pairs are collected once (first scan per folder and name, as pairScan finds it), then dropped
   const visible = items => {
     const key = (dir, name) => dir + "\0" + name.toLowerCase(), scans = new Map(), paired = new Set();
     for (const x of items) if (x.kind === "scan" && !scans.has(key(x.dir, x.name))) scans.set(key(x.dir, x.name), x);
-    for (const w of items) if (/\.wiff$/i.test(w.name)) { const sc = scans.get(key(w.dir, w.name + ".scan")); if (sc) paired.add(sc); }
+    for (const w of items) if (scanOf(w.name)) { const sc = scans.get(key(w.dir, scanOf(w.name))); if (sc) paired.add(sc); }
     return items.filter(x => !paired.has(x));
   };
   const sameList = (a, b) => a.length === b.length && a.every((x, i) => x.path === b[i].path);
@@ -163,7 +166,7 @@ const CartPuntApri = (() => {
         if (x.bundle) { await (S.native ? CartCarica.give(await S.native.filesOf(x), "data") : CartCarica.fromHandle(x.h, x.dir)); S.opened.add(x.path); }      // folder dataset: the drop path (walk + load) reads it; the desktop app gives the stubs of its files
         else {
           batch.push(CartCarica.setDir(await fileOf(x), x.dir));
-          const sc = /\.wiff$/i.test(x.name) ? pairScan(S.items, x) : null;
+          const sc = pairScan(S.items, x);
           if (sc) batch.push(CartCarica.setDir(await fileOf(sc), x.dir));
           took.push(x);
         }

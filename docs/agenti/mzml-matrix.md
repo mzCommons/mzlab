@@ -23,7 +23,8 @@ Fixtures: `tools/mzml_variants.py OUT_DIR` (25 synthetic files, invented numbers
 | truncated file | `truncated` | opens with the spectra it has; `Table::declared` (the `<spectrumList>` count, read even beyond the run userParams (`method/1`, `head_read::run_end`); tests `mzml_run_window.rs`, `test_parziali_parita.py`) minus the rows read gives `stats.missing` and the loading row says "N scans missing" (`conv.row.missing`); the CLI writes `warn.file.truncated` on stderr (also for files read by `aperti`: `.mzML.gz`, Numpress; on the site the module returns the count with the conversion and `lr.js` adds it to the index one); `validate` flags it INVALID |
 | drafts 0.99 (`msLevel` attribute, `spectrumDescription`, `paramGroupRef`, `ionSelection` with `MS:1000040`) | `spechead/tests.rs` (`a_draft_0_99_spectrum_reads_like_its_1_1_twin`) | opens like its 1.1 twin: `spechead/legacy.rs` reads the old names as the 1.1 ones (level, polarity from a group, precursor); the 0.93 examples (`.xml` name) are not accepted by name |
 | index list that skips spectra (a file cut or edited by hand) | `scantable/tests_listed.rs` | the list is set aside and the file walked (`scantable/listed_check.rs`: the `index` attributes must follow the list, no `</spectrum>` right before the first listed one, no `<spectrum` after the last one before `</spectrumList>`) |
-| mzMLb, imzML | – | not read |
+| mzMLb | `hdf5_mzmlb.rs` | opens from the `mzmlb` reader (`readers-hdf5.md`) |
+| imzML with its `.ibd` | `open_imzml.rs` | opens from the `imzml` reader (`imzml.md`); without the `.ibd` it is refused |
 
 First scan without a time: when only the first scan lacks a `scan start time`, it is at 0 and the file is whole.
 MSConvert states no time for a SCIEX scan at 0.

@@ -30,6 +30,7 @@ def node(js: str):
     ("x.lcd", "Shimadzu .lcd / .qgd", "read"),
     ("x.lcdx", "Shimadzu .lcdx", "unsupported"),
     ("run.mzPeak", "PSI mzPeak", "read"),
+    ("tissue.imzML", "Imaging imzML", "read"),
     ("run.UIMF", "PNNL UIMF", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
 ])

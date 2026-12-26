@@ -8,6 +8,7 @@ mod common;
 mod common_baf;
 mod common_flex;
 mod common_ims;
+mod common_imzml;
 mod common_seeds;
 mod common_sqlite;
 mod common_t2d;
@@ -51,6 +52,7 @@ fn entries() -> Vec<Entry> {
         ("brukerflex", ingressi_lettori::lettori_brukerflex),
         ("brukeryep", ingressi_lettori::lettori_brukeryep),
         ("uimf", ingressi_lettori::lettori_uimf),
+        ("imzml", ingressi_lettori::lettori_imzml),
         ("t2d", ingressi_lettori::lettori_t2d),
         ("hdf5", ingressi_lettori::lettori_hdf5),
         ("mzpeak", ingressi_lettori::lettori_mzpeak),

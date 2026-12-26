@@ -40,6 +40,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | mzml-wrapped | native | – | R | .mzML.bz2, single-entry .mzML.zip or .mzML.gz.gz with native wrapped support. | `open_wrapped.rs` |
 | mzxml | aperti | N | R | .mzXML scanning data. Preserve SRM channels separately. | `open_mzxml_reads.rs` |
 | mzdata | aperti | N | R | .mzData or .xml with an mzData root. | `open_mzdata.rs` |
+| imzml | aperti | N | R | .imzML with its .ibd. | `open_imzml.rs` |
 | mzmlb | aperti | N | R | .mzMLb with external arrays in HDF5. | `hdf5_mzmlb.rs` |
 | mz5 | aperti | N | R | .mz5 HDF5 tables. | `hdf5_mz5.rs` |
 | mzpeak | aperti | N | R | .mzPeak archive or folder with its index. | `mzpeak_read.rs` |
