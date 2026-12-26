@@ -33,6 +33,7 @@ def reopened(b, base, copy, tmp):
     try: wait_for_js(pg, f"E.panels.flatMap(p => p.ints || []).filter(i => Number.isFinite(i.area)).length === {len(ints)}", 30000)
     except TimeoutError: raise AssertionError(f"integrations back: {pg.evaluate('E.panels.map(p => [p.type, (p.ints || []).length])')} of {len(ints)}; files {pg.evaluate('E.files.map(f => [f.file, f.time, f.conc])')}")
     pg.evaluate("async () => { uiSave(true); await nbSave(true); }")
+    timed = {k.split("#")[0]: v for k, v in files.items() if v[1] is not None}; files = {k: timed.get(k.split("#")[0], v) for k, v in files.items()}      # the copy has the time of a file on one of its parts: now every part has it
     now = pg.evaluate(FILES); assert now == files, {k: (files[k], now.get(k)) for k in files if files[k] != now.get(k)}
     key = lambda r: json.dumps(r[:5]); got = sorted(pg.evaluate(AREAS), key=key); want = sorted(ints, key=key)
     assert [r[:5] for r in got] == [r[:5] for r in want], (got, want)

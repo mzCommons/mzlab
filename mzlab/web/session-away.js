@@ -72,11 +72,11 @@ export function back() {
 /** The list is another one: nothing waits. */
 export function clear() { away = null; notice(); }
 
-/** Names the files that are not here; a list still being opened file by file has nothing to say yet. */
-function notice() {
-  if (away && W.OPENNOW?.busy() > 0) { W.OPENNOW.idle().then(notice); return; }
+/** Names the files that are not here; a list still being opened file by file has nothing to say yet. @param {boolean} [rows] the sample table is complete: after a reload it is made after the list, and the saved list of the files left unticked there speaks for it until then */
+export function notice(rows) {
+  if (away && W.OPENNOW?.busy() > 0) { W.OPENNOW.idle().then(() => notice(rows)); return; }
   // one name for the parts of a file (Full Scan + MS2); a file not ticked in the sample table is not missing: its box, or the switch of resolution there, opens it
-  const aside = new Set(ST.files.filter((/** @type {any} */ f) => f.kind in GORD && !f.use).map((/** @type {any} */ f) => f.name));
+  const aside = new Set(rows || ST.files.length ? ST.files.filter((/** @type {any} */ f) => f.kind in GORD && !f.use).map((/** @type {any} */ f) => f.name) : NB.ui?.aside);
   const names = [...new Set((away?.files || []).map(f => fileBase(f.file)))].filter(n => !aside.has(n)).map(n => SAVEDNAMES.shown(n));
   box?.remove(); box = null; if (!names.length) return;
   const d = box = document.createElement("div"); d.id = "session-away"; d.setAttribute("role", "status");

@@ -2,8 +2,12 @@
 // The rare paths of OPENNOW (open-now.js), loaded on first use: «Switch to …» of #hrmix (closes the open world, opens the other one, one undo entry)
 // and the question «Open all / Choose» of a folder of more than 50 data files. Kept out of the start-up list (tests/test_peso_avvio.py).
 /** «Switch to …»: closes the files of the open world and opens the other one; one «Removed · Undo» entry gives the old world back */
-async function toWorld(/** @type {boolean} */ hr, /** @type {{ sent: Set<string>, q: string[], drain: () => Promise<void> }} */ o) {
-  const { sent, q, drain } = o;
+async function toWorld(/** @type {boolean} */ hr, /** @type {{ sent: Set<string>, q: string[], drain: () => Promise<void>, tick: ((f: FileRiga, on: boolean) => void) | null }} */ o) {
+  const { sent, q, drain, tick } = o;
+  if (tick) {      // no file is open: nothing to close
+    hrMixPick(hr); ST.files.forEach((/** @type {FileRiga} */ f) => { if (f.kind in GORD && !!f.hr === hr) tick(f, true); });
+    renderFiles(); return;
+  }
   const go = async (/** @type {boolean} */ to) => {
     loading(true);
     try {
