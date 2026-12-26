@@ -105,20 +105,6 @@
     ],
     "seen": 1798326203
   },
-  "STORE-TAG-DATA": {
-    "branch": "claude/store-tag-data",
-    "checkout": "8d75bf936bb244eb8cd2a94ae517b5d3",
-    "created": 1798328068,
-    "expires": 1798356868,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/store.yml",
-      "docs/agenti/microsoft-store.md",
-      "tests/test_store_msix.py"
-    ],
-    "seen": 1798328068
-  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
