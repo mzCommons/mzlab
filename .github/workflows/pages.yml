@@ -667,7 +667,7 @@ jobs:
       # refuses an unsigned or wrongly signed manifest (crates/mzlab-desktop/src/update_sign.rs). The key is only in this step's environment.
       - name: Sign the manifest for the desktop app
         env:
-          TAURI_CLI: "2.12.3"
+          TAURI_CLI: "2.13.1"
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
