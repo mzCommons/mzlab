@@ -79,9 +79,11 @@ A damaged or incomplete file opens with what can be read, and a notice says what
 - «Reopen last session» brings back the integrations, the notes, the panels and the drawing, also after a crash.
 - After you say yes, mzLab becomes the program that opens `.mzML`, Thermo `.raw` and `.wiff` files with a double click.
 
-## Known problem
+## Known problems
 
-- **Some SCIEX QSTAR runs of 2003 (`.wiff`).** A run whose method lists the pump first opens as an MRM run, with transitions that have no mass and with no spectra. Convert those files with MSConvert and open the mzML ([#8687](https://github.com/mzCommons/mzlab/issues/8687)).
+- **Some SCIEX QSTAR runs of 2003 (`.wiff`).** A run whose method lists the pump first opens as an MRM run, with transitions that have no mass and with no spectra. Convert those files with MSConvert and open the mzML ([#8687](https://github.com/mzCommons/mzlab/issues/8687)). Corrected in the next version.
+- **Waters `.raw` folders whose calibration was changed in MassLynx after the run.** The change is not applied and mzLab gives no warning. In the file where we found it the m/z were up to 33 ppm off. To check a file, open `_HEADER.TXT` in the `.raw` folder and look for `Cal Modification`: without that line the file is not affected. SIR and MRM channels are not affected. Until the next version, convert an affected file with MSConvert and open the mzML ([#8745](https://github.com/mzCommons/mzlab/issues/8745)).
+- **Imaging files (`.imzML`).** The file opens but its spectra are empty. The next version reads them, with the `.ibd` file beside the `.imzML` ([#8549](https://github.com/mzCommons/mzlab/pull/8549)).
 
 ## No longer in mzLab
 
