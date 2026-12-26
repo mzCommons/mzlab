@@ -94,7 +94,8 @@ pub(crate) fn rt_bounds(t: &[f64]) -> Option<(f64, f64)> {
 
 fn empty_chrom_rt<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<(f64, f64)> {
     let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
-    for c in chroms.iter().filter(|c| matches!(c.kind.as_str(), "pda" | "pressure" | "analog")) {
+    let total = crate::iteminfo::total_alone(chroms, true);
+    for c in chroms.iter().filter(|c| matches!(c.kind.as_str(), "pda" | "pressure" | "analog") || Some(c.index) == total) {
         let span = if c.sums_spectra() {
             m.uv_span(c).map(|(a, b, _)| Some((a, b)))
         } else {
@@ -104,6 +105,16 @@ fn empty_chrom_rt<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<(f64, 
         if let Some((a, b)) = span { lo = lo.min(round(a, 4)); hi = hi.max(round(b, 4)); }
     }
     Ok(if lo.is_finite() { (lo, hi) } else { (0.0, 0.0) })
+}
+
+/// Whether a run without scans draws its total trace: one with no point above zero says nothing.
+fn total_drawn<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<bool> {
+    let Some(c) = crate::iteminfo::total_alone(chroms, true).and_then(|i| chroms.iter().find(|c| c.index == i)) else { return Ok(false) };
+    match m.chromatogram(c) {
+        Ok((_, y)) => Ok(y.iter().any(|v| *v != 0.0)),
+        Err(e) if crate::readers::damages_one(&e) => Ok(false),
+        Err(e) => Err(e),
+    }
 }
 
 /// `Item.method()` of a low-resolution item: how the data were acquired, as far as the mzML tells. `file` is the name of the item (with `#tag` for a part).
@@ -121,7 +132,7 @@ pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: 
         None if n1 > 0 => "full",
         None if chroms.iter().any(|c| c.kind == "srm") => "mrm",
         None if chroms.iter().any(|c| c.kind == "pda") => "pda",
-        None if chroms.iter().any(|c| c.kind == "pressure" || c.kind == "analog") => "analog",
+        None if chroms.iter().any(|c| c.kind == "pressure" || c.kind == "analog") || (idx.scans.is_empty() && total_drawn(m, &chroms)?) => "analog",
         None => "empty",
     };
     let md = m.metadata()?;
@@ -177,7 +188,7 @@ pub fn analog<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: i64) -> R
 /// [`analog`] without a ceiling on `n`; 0: every point.
 pub fn analog_points<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: usize) -> Result<String> {
     let none = || Error::new("err.analog.none").with("i", i);
-    let c = chroms.iter().find(|c| c.index as i64 == i && !c.sums_spectra() && matches!(c.kind.as_str(), "pressure" | "analog" | "pda")).ok_or_else(none)?;
+    let c = chroms.iter().find(|c| c.index as i64 == i && !c.sums_spectra() && matches!(c.kind.as_str(), "pressure" | "analog" | "pda" | "tic")).ok_or_else(none)?;
     let (t, y) = m.chromatogram(c)?;
     if t.is_empty() {
         return Err(none());
