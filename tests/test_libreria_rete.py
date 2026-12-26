@@ -9,7 +9,7 @@ NET = Path(__file__).resolve().parent.parent / "mzlab" / "web" / "libreria-rete.
 # `plan(file, n, at)` says what the n-th request of a piece gets: a number of bytes after which the line drops, {silent: bytes}, {status}, {corrupt}, or nothing (all of it).
 SETUP = """
 const N=require(%r), http=require("http"), crypto=require("crypto"), hex=b=>crypto.createHash("sha256").update(b).digest("hex");
-N.SET.waits.fill(5); N.SET.idle=300;
+N.SET.waits.fill(5); N.SET.idle=30000;
 const bodies=[0,1,2,3,4,5].map(i=>Buffer.alloc(400000).fill(i+1)), list=bodies.map((b,i)=>({file:i+".bin",size:b.length,sha256:hex(b)})), hits=[]; let plan=()=>null, ranges=true, slow=0, open=0, most=0, gate=()=>true;
 const srv=http.createServer((q,r)=>{ const f=q.url.slice(1), i=parseInt(f), m=/bytes=(\\d+)-/.exec(q.headers.range||""), at=ranges&&m?Number(m[1]):0; hits.push([f,m?Number(m[1]):0]);
   const p=plan(i,hits.filter(h=>h[0]===f).length); let b=bodies[i].subarray(at); open++; most=Math.max(most,open); r.on("close",()=>open--);
@@ -46,8 +46,10 @@ def test_a_server_without_ranges_sends_the_piece_again_and_it_is_still_right():
 
 
 def test_a_silent_line_is_dropped_and_asked_again():
-    r = run("plan=(i,n)=>n===1?{silent:100000}:null; const t=Date.now(), a=await all(); return {...a,hits,ms:Date.now()-t};")
-    assert r["e"] is None and r["kept"] == {"0": True} and r["hits"][1] == ["0.bin", 100000] and r["ms"] < 5000
+    # silent at byte 100000 whatever the request: on a busy machine the first answer can take longer than `idle`, and that request is asked again from the byte it had
+    r = run("N.SET.idle=300; plan=()=>{const at=hits.at(-1)[1]; return at<100000?{silent:100000-at}:null}; const t=Date.now(), a=await all(); return {...a,hits,ms:Date.now()-t};")
+    assert r["e"] is None and r["kept"] == {"0": True} and r["ms"] < 5000
+    assert r["hits"][0] == ["0.bin", 0] and r["hits"][-1] == ["0.bin", 100000] and all(at < 100000 for _, at in r["hits"][:-1]), r
 
 
 def test_a_line_that_brings_nothing_gives_up_and_keeps_the_other_pieces():
@@ -68,7 +70,7 @@ def test_a_wrong_piece_is_asked_once_more_from_its_start():
 
 def test_pieces_come_together_only_on_a_fast_line():
     # after the first piece the server answers only once four requests are open together, so the count does not depend on the speed of the machine
-    r = run("let four=false; gate=()=>hits.length<2||(four=four||open>=4); N.SET.idle=30000; N.SET.fast=1; const a=await all({n:6}), m1=most; most=0; gate=()=>true; slow=40; N.SET.fast=1e12; const b=await all({n:6}); return {a:a.e,b:b.e,m1,m2:most,last:a.seen.at(-1),k:Object.values(a.kept)};")
+    r = run("let four=false; gate=()=>hits.length<2||(four=four||open>=4); N.SET.fast=1; const a=await all({n:6}), m1=most; most=0; gate=()=>true; slow=40; N.SET.fast=1e12; const b=await all({n:6}); return {a:a.e,b:b.e,m1,m2:most,last:a.seen.at(-1),k:Object.values(a.kept)};")
     assert r["a"] is None and r["b"] is None and r["m1"] == 4 and r["m2"] == 1, r
     assert r["last"] == [2400000, 6, False] and r["k"] == [True] * 6
 
