@@ -1,1 +1,19 @@
-{}
+{
+  "TP-STRUCTURES-PAGE": {
+    "branch": "claude/tp-structures-page",
+    "created": 1798316761,
+    "expires": 1798345561,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-figures.js",
+      "flow/lazy/flow-button-structures.js",
+      "mzlab/web/disegno-verifica.js",
+      "mzlab/web/lang/contesto/flow-compound.json",
+      "mzlab/web/lang/en/flow-compound.js",
+      "tests_e2e/e2e_flow_compound.py"
+    ],
+    "seen": 1798316761
+  }
+}
