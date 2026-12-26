@@ -1,12 +1,13 @@
-# Public pages (home, download, community)
+# Public pages (home, download, community, legal notes)
 
 The pages for people who do not know mzLab yet, published beside the app (which stays at the site root) and the documentation (`/docs/`).
 
 ## Files
-- `tools/build_public.py`: writes `site/about/`, `site/download/`, `site/community/` and `site/public/` (CSS, script, one screenshot copied from `docs/manual/img/`). `--check` only checks. The text of the three pages lives in this file as Python strings; pages.yml runs it after `build_manual.py`.
+- `tools/build_public.py`: writes `site/about/`, `site/download/`, `site/community/`, `site/legal/` and `site/public/` (CSS, script, one screenshot copied from `docs/manual/img/`). `--check` only checks. The text of the first three pages lives in this file as Python strings; pages.yml runs it after `build_manual.py`.
 - `docs/public/public.css`: the Slate theme (light and dark) of the pages. No web font. Buttons and nav links are 44 px tall.
 - `docs/public/public.js`: sets `html[data-os]` from the browser's platform text. CSS puts the matching card of the download page first and shows its «Your system» badge; with no script all cards stay in the same order.
-- `tools/build_site.py` `write_sitemap`: lists the three pages (from `build_public.urls()`); `tools/build_manual.py` puts Home, Download and Community in the docs header.
+- `tools/build_site.py` `write_sitemap`: lists the pages (from `build_public.urls()`); `tools/build_manual.py` puts Home, Download and Community in the docs header.
+- `/legal/` is `LEGAL.md` turned into a page (`manual_md.render`), linked from the footer, the About box and `mzlab-cli --version`. Installed versions keep this address: never change it. Versions up to 1.3.0 link to `blob/main/LEGAL.md`, so that file stays where it is too.
 
 ## Rules
 - Titles end with "mass spectrometry software" (the name mzLab is shared with other projects). No university name, no other software named, no third-party reader crate; `build_manual.WORDS` is checked on every page.

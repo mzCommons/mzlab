@@ -1,10 +1,11 @@
-"""Builds the public pages of mzLab (home, download, community) into the site: static HTML, one stylesheet, one small script.
+"""Builds the public pages of mzLab (home, download, community, legal notes) into the site: static HTML, one stylesheet, one small script.
 
-    python3 tools/build_public.py --out site     # what .github/workflows/pages.yml runs: /about/, /download/, /community/ and /public/ beside the app
+    python3 tools/build_public.py --out site     # what .github/workflows/pages.yml runs: /about/, /download/, /community/, /legal/ and /public/ beside the app
     python3 tools/build_public.py --check        # only the checks, nothing written
 
 The app stays at the site root and the documentation at /docs/ (tools/build_manual.py); these pages are for people who do not know mzLab yet.
 Sources of the look: docs/public/public.css (Slate theme, light and dark) and docs/public/public.js (picks the download card of the visitor's system).
+/legal/ is LEGAL.md as a page: its address never changes, so the app and the CLI link to it and the file can move (tests/test_public_site.py).
 The checks: no word the public pages never use (build_manual.WORDS), every local link and image exists, one title and one description per page.
 """
 from __future__ import annotations
@@ -18,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_manual  # noqa: E402
+import manual_md  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "public"
@@ -36,8 +38,10 @@ PAGES = {
                  "Download the mzLab desktop app for Windows, Mac or Linux, or the command-line tool. Or open mzLab in your browser with nothing to install."),
     "community": ("Community", "Community · mzLab mass spectrometry software",
                   "Ask a question, report a bug, suggest a feature or offer a file that mzLab cannot read. mzLab is free and open source, and it grows with its users."),
+    "legal": ("Legal notes", "Legal notes · mzLab mass spectrometry software",
+              "What mzLab is for, what it sends over the network, the terms for the files you share, and the trademarks of the instrument makers."),
 }
-MENU = list(PAGES)
+MENU = ["about", "download", "community"]      # the legal notes are in the footer
 
 
 def urls() -> list[str]:
@@ -91,7 +95,7 @@ def page(name: str, body: str) -> str:
 {body}
 </main>
 <footer>
-<p>mzLab is free software under the {link(REPO + "/blob/main/LICENSE", "MIT license")}. It is an independent project, not tied to any instrument maker. {link(REPO + "/blob/main/LEGAL.md", "Legal notes")} · {link(SITE + "docs/about/privacy.html", "Privacy")} · {link(REPO, "Source code")}</p>
+<p>mzLab is free software under the {link(REPO + "/blob/main/LICENSE", "MIT license")}. It is an independent project, not tied to any instrument maker. <a href="../legal/"{" aria-current=page" if name == "legal" else ""}>Legal notes</a> · {link(SITE + "docs/about/privacy.html", "Privacy")} · {link(REPO, "Source code")}</p>
 <p>Please cite mzLab when you use it: {link(DOI, "10.5281/zenodo.24946752")}.</p>
 </footer>
 </body>
@@ -270,7 +274,19 @@ def community() -> str:
 </section>"""
 
 
-BODY = {"about": home, "download": download, "community": community}
+def legal() -> str:
+    """LEGAL.md as a page. Its links to files of the repository open on GitHub; a missing file stops the build."""
+    def repo_link(m: re.Match) -> str:
+        path = m[1].partition("#")[0]
+        if not (ROOT / path).exists():
+            raise FileNotFoundError(f"LEGAL.md links to a missing file: {path}")
+        return f"]({REPO}/blob/main/{m[1]})"
+    text = (ROOT / "LEGAL.md").read_text(encoding="utf-8")
+    _, body, _, _ = manual_md.render(re.sub(r"\]\((?![a-z]+:|#)([^)\s]+)\)", repo_link, text))
+    return f'<section class="prose">\n{body}\n</section>'
+
+
+BODY = {"about": home, "download": download, "community": community, "legal": legal}
 FILES = ("public.css", "public.js")
 
 
