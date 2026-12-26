@@ -4,6 +4,7 @@ groups as ever; it works inside a group and across groups (the file takes the gr
 kept in ST.order, in the order of the open files (the side list, the legends, the exports), in the saved session, and one undo step brings it back."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_drag import press
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -17,7 +18,7 @@ def grp(pg, n): return pg.evaluate("(n) => ST.files.find(f => f.name.replace(/\\
 def drag(pg, name, target, frac, hold=None):
     """A real mouse drag of a row by its grip to the height `frac` (0 = top edge, 1 = bottom edge) of another row."""
     b = trow(pg, name).locator(".tg-grip").bounding_box(); x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
-    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 4, y + 4); pg.mouse.move(x + 8, y + 8)
+    press(pg, x, y)
     t = trow(pg, target).bounding_box(); tx, ty = t["x"] + t["width"] / 2, t["y"] + t["height"] * frac
     pg.mouse.move(tx, ty, steps=10); pg.mouse.move(tx + 1, ty, steps=2)
     if hold: hold()

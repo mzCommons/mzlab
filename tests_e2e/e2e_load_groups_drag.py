@@ -3,6 +3,7 @@ two new files dropped from the desktop on a header of the table and one on a hea
 list after every step, each move undoes and redoes in one step; CLS 0 and the boxes of #tools and the header stay; axe clean on the table."""
 import sys, os, shutil, base64; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_drag import press
 import pathlib
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds, numpy as np
 AXE = axe_path()
@@ -44,7 +45,7 @@ def said(pg, text):
     got = pg.evaluate(LIVE); assert got == text, (text, got)      # a page polled by requestAnimationFrame stands still during a native drag: plain evaluate
 def drag(pg, name, target, hold=None):
     """A real mouse drag of a table row by its grip onto a header (a selector)."""
-    x, y = centre(trow(pg, name).locator(".tg-grip")); pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 4, y + 4); pg.mouse.move(x + 8, y + 8)
+    x, y = centre(trow(pg, name).locator(".tg-grip")); press(pg, x, y)
     tx, ty = centre(pg.locator(target)); pg.mouse.move(tx, ty, steps=10); pg.mouse.move(tx + 1, ty, steps=2)
     if hold: hold()
     pg.mouse.up()
