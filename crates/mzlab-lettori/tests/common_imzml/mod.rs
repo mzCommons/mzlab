@@ -57,6 +57,8 @@ pub struct Image {
     pub intensity: Num,
     /// Values of each pixel (all the same in a continuous file).
     pub points: Vec<usize>,
+    /// Values the XML adds to the length of every array (IMsol does it in some MS/MS images).
+    pub too_long: usize,
 }
 
 pub const UUID: [u8; 16] = [
@@ -72,6 +74,7 @@ impl Image {
             mz: Num::F32,
             intensity: Num::F32,
             points: vec![7; 6],
+            too_long: 0,
         }
     }
 
@@ -83,6 +86,7 @@ impl Image {
             mz: Num::F64,
             intensity: Num::F32,
             points: vec![5, 3, 9, 1, 0, 4],
+            too_long: 0,
         }
     }
 
@@ -108,7 +112,8 @@ impl Image {
             let raw = if self.zlib { zlib(&raw) } else { raw };
             let at = ibd.len();
             ibd.extend(&raw);
-            (at, v.len(), raw.len())
+            let long = self.too_long * num.bytes(&[0.0]).len();
+            (at, v.len() + self.too_long, raw.len() + long)
         };
         let shared = self.continuous.then(|| put(self.mz, &self.mz_of(0)));
         let mut spectra = String::new();

@@ -88,6 +88,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         data,
         size,
         most: limits.byte,
+        starts: Vec::new(),
     };
     open_data(
         name,
@@ -124,6 +125,8 @@ struct Ibd {
     size: u64,
     /// The most bytes of one array (`Limits::byte`).
     most: u64,
+    /// Where each array starts, in order, when the XML says of some that they are longer than the room they have (`overlap`); empty for a file that is right.
+    starts: Vec<u64>,
 }
 
 /// The number a term of `block` gives (some writers put a decimal point or a space in it).
@@ -136,12 +139,19 @@ fn number(block: &str, acc: &str) -> Option<u64> {
 impl Externals for Ibd {
     fn fill(&mut self, xml: Vec<u8>) -> Result<Vec<u8>> {
         let mut points = None;
+        let own: Vec<Place> = match self.starts.is_empty() {
+            true => Vec::new(),
+            false => arrays(&String::from_utf8_lossy(&xml)).collect(),
+        };
+        let most = self.room(&own).unwrap_or(u64::MAX);
+        let said = own.iter().map(|a| a.count).max().unwrap_or(0);
         let out = each_array(xml, OFFSET, |block| {
-            let (text, n) = self.array(block)?;
+            let (text, n) = self.array(block, most)?;
             points.get_or_insert(n);
             Ok(text)
         })?;
         Ok(match points {
+            Some(n) if n < said => with_length(corrected(out, n, said), n),
             Some(n) => with_length(out, n),
             None => out,
         })
@@ -154,7 +164,8 @@ impl Externals for Ibd {
             return Ok(false);
         };
         let (mut buf, mut from) = (Vec::new(), 0u64);
-        let mut keep = Vec::with_capacity(before);
+        let mut ends = Vec::with_capacity(before);
+        let mut places = Vec::with_capacity(2 * before);
         for r in rows.iter() {
             if r.start < from || r.end > from + buf.len() as u64 {
                 from = r.start;
@@ -163,10 +174,17 @@ impl Externals for Ibd {
                 xml.read_at(from, &mut buf)?;
             }
             let at = |x: u64| (x - from) as usize;
-            keep.push(self.holds(&buf[at(r.start)..at(r.end)]));
+            let text = String::from_utf8_lossy(&buf[at(r.start)..at(r.end)]);
+            let own = places.len();
+            places.extend(arrays(&text));
+            ends.push(own..places.len());
         }
-        let mut k = keep.into_iter();
-        rows.retain(|_| k.next().unwrap_or(true));
+        self.starts = overlap(&places);
+        let mut k = ends.into_iter();
+        rows.retain(|_| {
+            let own = &places[k.next().unwrap_or_default()];
+            own.iter().all(|a| a.end() <= self.size) || self.room(own).is_some()
+        });
         Ok(rows.len() < before)
     }
 }
@@ -174,25 +192,90 @@ impl Externals for Ibd {
 /// How much XML `leave_out` reads at once.
 const WINDOW: u64 = 4 << 20;
 
+/// What the XML says of an array of the `.ibd`; 0 for a number it does not give.
+struct Place {
+    offset: u64,
+    count: u64,
+    bytes: u64,
+}
+
+impl Place {
+    /// Where it ends. Its type may be in a param group: without the length in bytes a value is at least one byte.
+    fn end(&self) -> u64 {
+        let bytes = match self.bytes {
+            0 => self.count,
+            b => b.min(self.count.saturating_mul(8)),
+        };
+        self.offset.saturating_add(bytes)
+    }
+}
+
+/// The arrays of the `.ibd` that the spectrum `text` names.
+fn arrays(text: &str) -> impl Iterator<Item = Place> + '_ {
+    let own = text
+        .split("</binaryDataArray>")
+        .filter(|a| a.contains(OFFSET));
+    own.map(|a| {
+        let n = |acc| number(a, acc).unwrap_or(0);
+        Place {
+            offset: n(OFFSET),
+            count: n(COUNT),
+            bytes: n(BYTES),
+        }
+    })
+}
+
+/// The starts of the arrays `places` (start and end), in order, when one runs into the next: IMsol gives the MS/MS images of some instruments the length of
+/// another scan, so the start of the next array is where one ends.
+fn overlap(places: &[Place]) -> Vec<u64> {
+    let mut starts: Vec<u64> = places.iter().map(|p| p.offset).collect();
+    starts.sort_unstable();
+    starts.dedup();
+    let over = places.iter().any(|p| p.end() > next(&starts, p.offset));
+    if over {
+        starts
+    } else {
+        Vec::new()
+    }
+}
+
+/// The first of `starts` after `offset`.
+fn next(starts: &[u64], offset: u64) -> u64 {
+    let i = starts.partition_point(|s| *s <= offset);
+    starts.get(i).copied().unwrap_or(u64::MAX)
+}
+
+/// The spectrum `xml` with a parameter that says how many values were read (`n`) of those the file declares (`said`): it goes into the mzML written.
+fn corrected(xml: Vec<u8>, n: u64, said: u64) -> Vec<u8> {
+    let at = String::from_utf8_lossy(&xml).find("<scanList");
+    let Some(at) = at.filter(|a| xml[*a..].starts_with(b"<scanList")) else {
+        return xml;
+    };
+    let note = format!(
+        "<userParam name=\"array length corrected\" value=\"{n} values, the file says {said}\"/>"
+    );
+    [&xml[..at], note.as_bytes(), &xml[at..]].concat()
+}
+
 impl Ibd {
-    /// Whether the arrays the spectrum `xml` names end inside the file.
-    fn holds(&self, xml: &[u8]) -> bool {
-        let text = String::from_utf8_lossy(xml);
-        text.split("</binaryDataArray>")
-            .filter(|a| a.contains(OFFSET))
-            .all(|a| {
-                let n = |acc| number(a, acc).unwrap_or(0);
-                // the type may be in a param group: without the length in bytes a value is at least one byte
-                let bytes = match n(BYTES) {
-                    0 => n(COUNT),
-                    b => b.min(n(COUNT).saturating_mul(8)),
-                };
-                n(OFFSET).saturating_add(bytes) <= self.size
-            })
+    /// The values the arrays `own` of a spectrum have room for in a file whose lengths are wrong, when all have room for as many: that is their true length.
+    fn room(&self, own: &[Place]) -> Option<u64> {
+        if self.starts.is_empty() {
+            return None;
+        }
+        let mut each = own
+            .iter()
+            .filter(|a| a.count > 0 && a.bytes > 0 && a.bytes % a.count == 0)
+            .map(|a| {
+                let end = next(&self.starts, a.offset).min(self.size);
+                end.saturating_sub(a.offset) / (a.bytes / a.count)
+            });
+        let first = each.next()?;
+        each.all(|n| n == first).then_some(first)
     }
 
-    /// One `<binaryDataArray>` of the XML with its data read from the `.ibd`, and how many values it has.
-    fn array(&mut self, block: &str) -> Result<(String, u64)> {
+    /// One `<binaryDataArray>` of the XML with its data read from the `.ibd` (at most `most` values), and how many values it has.
+    fn array(&mut self, block: &str, most: u64) -> Result<(String, u64)> {
         let offset = number(block, OFFSET).ok_or_else(|| bad("external offset"))?;
         let count = number(block, COUNT).ok_or_else(|| bad("external array length"))?;
         let has = |acc: &str| block.contains(&format!("accession=\"{acc}\""));
@@ -201,6 +284,7 @@ impl Ibd {
             .find(|t| has(t.0))
             .ok_or_else(|| bad("external array without its number type"))?;
         let zlib = has(ZLIB);
+        let count = if zlib { count } else { count.min(most) };
         let bytes = if zlib {
             number(block, BYTES).ok_or_else(|| bad("external encoded length"))?
         } else {
