@@ -9,12 +9,13 @@ const UPROWS = /** @type {any} */ ((() => {
   const T = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
   // the open files and the rows of the sample table, looked up once per repaint (a search per row grows with the square of the files)
   const known = () => ({ open: new Set(E.files.filter((/** @type {FileAperto} */ f) => !f.gone).map((/** @type {FileAperto} */ f) => f.file.split("#")[0])), listed: new Map(ST.files.map((/** @type {FileRiga} */ f) => /** @type {[string, FileRiga]} */ ([f.name, f]))) });
-  // the files open when the list was last written: renderFileList waits a moment while files arrive, and until then the progress row of a file just opened stays (or its name would blink out)
+  // the files open when the list was last written: renderFileList waits a moment while files arrive, and until then the progress row of a file just opened stays (or its name would blink out).
+  // All of them, also the ones that no row names: an open file given again changes nothing in the list, so nothing writes it again and its row would stay
   let inList = new Set();
   // a row read but not open yet stays until it opens (OPENNOW); a file set aside or not to be opened goes
   const shown = (/** @type {ConvRow} */ r, /** @type {ReturnType<typeof known>} */ now) => {
     if (r.state === "cancel") return false;
-    if (now.open.has(r.name)) return !inList.has(r.name);
+    if (r.state !== "fail" && now.open.has(r.name)) return !inList.has(r.name);
     if (r.state !== "done") return true;
     // its row can end a moment before the file is in the sample table and in the queue of OPENNOW: while the loading runs it stays
     const f = now.listed.get(r.name);
@@ -50,7 +51,7 @@ const UPROWS = /** @type {any} */ ((() => {
   const shape = (/** @type {string} */ hd, /** @type {ConvRow[]} */ rs) => (hd ? "h" : "") + rs.map(r => "\n" + (r.state === "fail" ? "!" : "") + r.name).join("");
   let fresh = /** @type {string | null} */ (null);
   /** the rows, for renderFileList */
-  const html = () => { const now = known(), batch = onceBatch(); inList = new Set(CONVROWS.rows.map(r => r.name).filter(n => now.open.has(n))); const hd = head(), rs = rows(now); fresh = shape(hd, rs); return `<div id="fl-up">${hd}${rs.map(r => one(r, batch)).join("")}</div>`; };
+  const html = () => { const now = known(), batch = onceBatch(); inList = now.open; const hd = head(), rs = rows(now); fresh = shape(hd, rs); return `<div id="fl-up">${hd}${rs.map(r => one(r, batch)).join("")}</div>`; };
   // × on a running row: the engine stops that file (lr_cancel) and it is not opened; on an error: the row goes
   async function cancel(/** @type {string} */ name) {
     const r = CONVROWS.find(name); if (!r) return;

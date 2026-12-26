@@ -72,6 +72,13 @@ def test_a_new_row_or_a_failure_writes_the_box_again():
 
 
 @needs_node
+def test_an_open_file_given_again_leaves_no_row_but_its_failure_shows():
+    out = run("""E.files = [{ file: "b.mzML" }]; UPROWS.html(); CONVROWS.rows = [b]; UPROWS.paint(); log.again = kids.length; b.state = "done"; UPROWS.paint(); log.done = kids.length;
+b.state = "fail"; UPROWS.paint(); log.fail = kids.length; b.state = "done"; E.files.push({ file: "a.mzML" }); a.state = "done"; CONVROWS.rows = [a, b]; UPROWS.paint(); log.just = kids.map(k => k.dataset.up);""")
+    assert [out[k] for k in ("again", "done", "fail", "just")] == [0, 0, 1, ["a.mzML"]]      # a.mzML opened after the list was written: its row stays until the list has its name
+
+
+@needs_node
 def test_a_new_percent_from_the_loading_fills_its_row_only():
     out = run("""UPROWS.paint(); a.pc = 70; CONVROWS.fill(a); log.now = row("a.mzML").bar.attrs["aria-valuenow"]; UPROWS.paint();""")
     assert out == {"writes": 1, "reads": 0, "now": "70"}
