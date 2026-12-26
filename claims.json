@@ -1,16 +1,4 @@
 {
-  "E2E-DIA-SCAN-DRAWN": {
-    "branch": "claude/dia-scan-drawn",
-    "checkout": "e653259a45d74f629ec7e80d8055937a",
-    "created": 1798285962,
-    "expires": 1798289562,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_library_dia.py"
-    ],
-    "seen": 1798285962
-  },
   "ISODAT-DXF": {
     "branch": "claude/project-thread-dg7niy",
     "checkout": "7f641bef6138401a8bb73281b13b47be",
