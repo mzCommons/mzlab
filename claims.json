@@ -1,6 +1,7 @@
 {
   "AGILENT-GCTQ-METHOD": {
     "branch": "claude/agilent-gctq",
+    "checkout": "32796c934a484fb0a18c103649dafc81",
     "created": 1798275309,
     "expires": 1798286109,
     "lease": 10800,
