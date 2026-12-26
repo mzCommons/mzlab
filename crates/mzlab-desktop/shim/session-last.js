@@ -1,4 +1,4 @@
-// Desktop app: on the start page, one button above the Recent list reopens the files of the last session («Reopen last session (N files)»). The app still starts empty:
+// Desktop app: on the start page, one button above the examples reopens the files of the last session («Reopen last session (N files)»). The app still starts empty:
 // nothing reopens by itself. The engine keeps the files and the work of the run at every cold start (`session_last.rs`, `session_work.rs`) and gives only a count and the names
 // of files that are gone. When none is left the page opens as the first time, with no message; when some are, the tooltip of the button names the others. One click puts both back and loads the page again, so the session opens as after a reload: integrations, notes, panels. A last session of an older
 // version has only the paths: its files are registered like a dialog. The button leaves with the start page once any file is open.
@@ -39,7 +39,7 @@ export function mount(tau, toFile, give) {
   const t = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ p = {}) => /** @type {any} */ (window).I18N.t(k, p);
   const g = /** @type {any} */ (window);
   const catalogIn = async () => { for (let i = 0; i < 200 && g.I18N.rest; i++) await new Promise(r => setTimeout(r, 50)); };      // the texts are in the rest of the catalog
-  const anchor = document.getElementById("recent") || document.getElementById("demo");
+  const anchor = document.getElementById("demo");
   if (!anchor || !anchor.parentNode) return;
   const box = document.createElement("div");
   box.id = "last-session"; box.className = "sm"; box.hidden = true;
@@ -65,11 +65,9 @@ export function mount(tau, toFile, give) {
     }
     if (!v.n) return;
     const b = document.createElement("button");
-    b.type = "button"; b.className = "bt"; b.textContent = v.n === 1 ? t("session.reopen.one") : t("session.reopen", { n: v.n });
-    if (gone.length) {
-      const more = gone.length - NAMES;
-      b.title = t(more > 0 ? "session.missing.more" : "session.missing", { names: gone.slice(0, NAMES).join(", "), n: more });
-    }
+    b.type = "button"; b.className = "bt"; b.style.minHeight = "24px"; b.textContent = v.n === 1 ? t("session.reopen.one") : t("session.reopen", { n: v.n });
+    const more = gone.length - NAMES;
+    b.title = [v.work && t("session.reopen.note"), gone.length && t(more > 0 ? "session.missing.more" : "session.missing", { names: gone.slice(0, NAMES).join(", "), n: more })].filter(Boolean).join(" ");
     b.onclick = async () => {
       b.disabled = true;
       try {
@@ -80,7 +78,6 @@ export function mount(tau, toFile, give) {
       } catch (_) { b.disabled = false; if (typeof g.toast === "function") g.toast(t("session.failed")); }
     };
     box.prepend(b);
-    if (v.work) { const note = document.createElement("p"); note.className = "mu"; note.textContent = t("session.reopen.note"); box.append(note); }
   }
   draw();
   setTimeout(draw, 3000);                  // the engine writes the snapshot of the run that ended while it starts: ask again once it is surely done

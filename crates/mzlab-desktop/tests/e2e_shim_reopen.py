@@ -75,7 +75,7 @@ try:
             new_run()
             assert pg.evaluate("[E.files.length, localStorage.getItem('mzlab.map')]") == [0, None], "the app starts empty"
             assert pg.evaluate(LIST, False) and "mine" in (pg.evaluate("localStorage.getItem('mzlab.contaminants')") or ""), "the lists of the user stay"
-            pg.wait_for_selector("#last-session button", timeout=30000); assert "integrations" in pg.inner_text("#last-session")
+            pg.wait_for_selector("#last-session button", timeout=30000); assert "ntegrations" in pg.get_attribute("#last-session button", "title")
         step("the next run starts empty, keeps the lists of the user and says that the work is kept", empty)
         def back():
             new_run()                                        # a run with no file in between does not lose it
@@ -100,9 +100,9 @@ try:
         def gone():                                          # files moved since: the button opens the others, and with none left there is no message
             def session(v): pg.evaluate("window.__before = 1; location.hash = '#/data'"); ctx.add_init_script(f"window.__SESSION = {json.dumps(v)};"); new_run()
             session({"n": 1, "missing": ["a.mzML"], "work": True}); pg.wait_for_selector("#last-session button", timeout=30000)
-            assert pg.get_attribute("#last-session button", "title") == "Not found, left out: a.mzML" and "a.mzML" not in pg.inner_text("#last-session"), pg.inner_text("#last-session")
+            assert pg.get_attribute("#last-session button", "title").endswith("Not found, left out: a.mzML") and "a.mzML" not in pg.inner_text("#last-session"), pg.inner_text("#last-session")
             session({"n": 1, "missing": ["a.mzML", "b.mzML", "c.mzML", "d.mzML", "e.mzML"], "work": True}); pg.wait_for_selector("#last-session button", timeout=30000)
-            assert pg.get_attribute("#last-session button", "title") == "Not found, left out: a.mzML, b.mzML, c.mzML and 2 more"
+            assert pg.get_attribute("#last-session button", "title").endswith("Not found, left out: a.mzML, b.mzML, c.mzML and 2 more")
             session({"n": 0, "missing": ["a.mzML"]}); pg.wait_for_timeout(4000)                # past the second question of the page (3 s)
             assert not pg.is_visible("#last-session") and not pg.inner_text("#last-session"), pg.inner_text("#last-session")
         step("files moved since the last session leave no message", gone)

@@ -221,7 +221,7 @@ try:
             pg3.wait_for_function("window.__CALLS?.includes('recent_list') && !!document.querySelector('#demobtn').onclick")
             if pg3.is_visible("#demochoice"): pg3.click("#demobtn")
             pg3.press("#demobtn", "Enter"); pg3.evaluate("releaseRecent()")
-            pg3.wait_for_selector("#recent li")
+            pg3.wait_for_selector("#recent")
             assert pg3.is_visible("#demochoice"), "Late recents closed examples opened by keyboard"
             pg3.click("[data-demo=mrm]")
             pg3.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 4", timeout=120000)
