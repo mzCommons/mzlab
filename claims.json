@@ -80,5 +80,25 @@
       "tools/wasm_lanes.py"
     ],
     "seen": 1798286932
+  },
+  "WATERS-IDX-HOLE": {
+    "branch": "claude/waters-index-hole",
+    "created": 1798287573,
+    "expires": 1798298373,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/waters/chroms.rs",
+      "crates/mzlab-lettori/src/waters/counts.rs",
+      "crates/mzlab-lettori/src/waters/cuts.rs",
+      "crates/mzlab-lettori/src/waters/idx.rs",
+      "crates/mzlab-lettori/src/waters/mend.rs",
+      "crates/mzlab-lettori/src/waters/mod.rs",
+      "crates/mzlab-lettori/tests/waters_index_hole.rs",
+      "docs/agenti/wasm-caps-log.md",
+      "docs/agenti/waters.md",
+      "tools/moduli/lettori-waters.toml"
+    ],
+    "seen": 1798287573
   }
 }
