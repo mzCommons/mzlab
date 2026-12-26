@@ -85,6 +85,7 @@
   },
   "FLOW-TICK-FILES": {
     "branch": "claude/flow-tick-files-179832246617047",
+    "checkout": "cfc2cd95a3f244839bc46d65621d73a2",
     "created": 1798322479,
     "expires": 1798333279,
     "lease": 10800,
