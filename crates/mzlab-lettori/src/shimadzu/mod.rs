@@ -6,6 +6,7 @@ mod dir;
 mod ittof;
 mod lc_program;
 mod load;
+mod lss;
 mod meta;
 mod mrm;
 mod pda;
@@ -23,6 +24,7 @@ use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, Sample, CONTRATTO};
 
 use load::{Data, Fam};
+use lss::Lss;
 use meta::Meta;
 
 /// The counts as `f64`, only when an `f32` cannot hold one of them: the site decides by the same rule (`transport::decode_scansione`), so its mzML has the same bytes.
@@ -35,7 +37,7 @@ fn wide(y: impl Iterator<Item = u64> + Clone) -> Option<Vec<f64>> {
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "shimadzu",
     contratto: CONTRATTO,
-    estensioni: &[".qgd", ".lcd"],
+    estensioni: &[".qgd", ".lcd", ".gcd"],
     riconosci: recognize,
     open,
 };
@@ -59,7 +61,7 @@ fn content(names: &[String]) -> Option<Content> {
         Some(Content::QTof)
     } else if ha(ittof::STORAGE) {
         Some(Content::ItTof)
-    } else if ha("LSS Raw Data") {
+    } else if ha(lss::STORAGE) {
         Some(Content::LcOnly)
     } else {
         None
@@ -79,7 +81,7 @@ fn find(fs: &mut FileSet) -> Option<(usize, Content)> {
 /// A member named `.qgd`/`.lcd` that starts as an OLE2 container: the storages of its root (`Ignoto`), or `Rotto` when its directory cannot be followed.
 fn other(m: &mut mzlab_core::readers::Member) -> Option<Content> {
     let n = m.name.to_ascii_lowercase();
-    if !(n.ends_with(".qgd") || n.ends_with(".lcd")) || !dir::ole(m) {
+    if !ENTRY.estensioni.iter().any(|e| n.ends_with(e)) || !dir::ole(m) {
         return None;
     }
     Some(match dir::names(m) {
@@ -97,8 +99,10 @@ fn other(m: &mut mzlab_core::readers::Member) -> Option<Content> {
 
 fn recognize(fs: &mut FileSet) -> Fiducia {
     match find(fs) {
-        Some((_, Content::Data | Content::QTof | Content::ItTof)) => Fiducia::Si,
-        Some((_, Content::LcOnly | Content::Ignoto(_) | Content::Broken)) => Fiducia::Forse,
+        Some((_, Content::Data | Content::QTof | Content::ItTof | Content::LcOnly)) => {
+            Fiducia::Si
+        }
+        Some((_, Content::Ignoto(_) | Content::Broken)) => Fiducia::Forse,
         None => Fiducia::No,
     }
 }
@@ -211,30 +215,64 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     m.data.read_at(0, &mut data)?;
     let ole = Ole::open(data, &m.name, limits)?;
     let cut = ole.cut_short();
-    let Some(fam) = load::choose(&ole) else {
-        if ittof::holds(&ole) {
-            let r = ittof::open(ole, (base_name(&m.name), m.dim), cut, limits)?;
-            return Ok(Box::new(r));
-        }
-        // a Q-TOF `.lcd` has the empty `Mass Raw Data`/`TLM Raw Data` storages of every `.lcd` next to a full `QTFL RawData`
-        if !matches!(c, Content::QTof) && !holds_qtof(&ole) {
-            return Err(refusal("the file holds no mass spectrometer data"));
-        }
+    let fam = load::choose(&ole);
+    if fam.is_none() && ittof::holds(&ole) {
+        let r = ittof::open(ole, (base_name(&m.name), m.dim), cut, limits)?;
+        return Ok(Box::new(r));
+    }
+    // a Q-TOF `.lcd` has the empty `Mass Raw Data`/`TLM Raw Data` storages of every `.lcd` next to a full `QTFL RawData`
+    if fam.is_none() && holds_qtof(&ole) {
         let r = qtof::open(ole, (base_name(&m.name), m.dim), cut, limits)?;
         return Ok(Box::new(r));
+    }
+    let Some(fam) = fam else {
+        return without_masses(ole, &m, limits);
     };
     if let Some(need) = cut {
         index_whole(&ole, fam, need, &m)?;
     }
     let mut d = load::load(&ole, fam, limits)?;
     let mut meta = meta::collect(&ole, fam);
-    let uv = pda::Pda::read(&ole, &mut meta, limits)?;
-    if let Some(p) = &uv {
-        d.cromat.push(p.trace(d.cromat.len()));
-    }
+    let lss = Lss::read(&ole, &mut meta, limits)?;
+    d.cromat.extend(lss.traces(d.cromat.len()));
     records_told(&d, &mut meta);
+    Ok(reader(&ole, &m, fam, d, lss, meta))
+}
+
+/// A run without mass spectra: a `.gcd`, or a `.lcd` of an LC alone.
+fn without_masses(
+    ole: Ole,
+    m: &mzlab_core::readers::Member,
+    limits: &Limits,
+) -> Result<Box<dyn Reader>> {
+    let mut meta = meta::collect(&ole, Fam::Lss);
+    let lss = Lss::read(&ole, &mut meta, limits)?;
+    if lss.is_empty() {
+        return Err(match ole.cut_short() {
+            Some(need) => Error::new("err.file.cutShort")
+                .with("name", &m.name)
+                .with("size", m.dim)
+                .with("needed", need),
+            None => refusal("the file holds no mass spectra and no trace of a detector"),
+        });
+    }
+    let d = Data {
+        cromat: lss.traces(0),
+        ..Data::default()
+    };
+    Ok(reader(&ole, m, Fam::Lss, d, lss, meta))
+}
+
+fn reader(
+    ole: &Ole,
+    m: &mzlab_core::readers::Member,
+    fam: Fam,
+    d: Data,
+    lss: Lss,
+    meta: Meta,
+) -> Box<dyn Reader> {
     let name = base_name(&m.name);
-    Ok(Box::new(ShimadzuReader {
+    Box::new(ShimadzuReader {
         samples: vec![Sample {
             id: 0,
             name: name.clone(),
@@ -246,11 +284,11 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         dim: m.dim,
         fam,
         d,
-        uv,
+        lss,
         meta,
-        cut: cut.is_some(),
+        cut: ole.cut_short().is_some(),
         streams: (ole.lost_streams(), ole.paths_list().count()),
-    }))
+    })
 }
 
 pub struct ShimadzuReader {
@@ -260,8 +298,7 @@ pub struct ShimadzuReader {
     fam: Fam,
     samples: Vec<Sample>,
     d: Data,
-    /// The photodiode array detector.
-    uv: Option<pda::Pda>,
+    lss: Lss,
     meta: Meta,
     /// The copy is cut short: the records that do not decode are the ones past the end of the file, not damaged ones.
     cut: bool,

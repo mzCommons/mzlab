@@ -119,6 +119,9 @@ impl AgilentD {
 
     /// The TIC and the BPC of the survey scans, from the records alone.
     pub(crate) fn survey_chromatograms(&self) -> Vec<Chromatogram> {
+        if self.records.is_empty() {
+            return Vec::new(); // a run of detectors alone
+        }
         let survey: Vec<_> = self.records.iter().filter(|r| r.level <= 1).collect();
         // a run of MRM visits has no survey scan: its TIC and BPC have a point per visit
         let survey: Vec<_> = if survey.is_empty() {
@@ -169,6 +172,9 @@ impl AgilentD {
 
     /// What the file holds (`fileContent`): the kinds of spectra and the two chromatograms.
     fn content(&self) -> Vec<(String, String)> {
+        if self.records.is_empty() {
+            return Vec::new(); // what its traces and UV spectra are is written with them
+        }
         let mut content = vec![
             ("MS:1000127".into(), "centroid spectrum".into()),
             ("MS:1000235".into(), "total ion current chromatogram".into()),

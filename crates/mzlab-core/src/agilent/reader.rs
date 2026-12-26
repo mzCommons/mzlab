@@ -33,7 +33,7 @@ mod signals;
 #[path = "reader_small.rs"]
 mod small;
 use mobility::{take_ims, FRAMES, FRAMES_XSD, FRAME_METHODS};
-use small::{has_index, read_small};
+use small::{has_index, has_traces, read_small};
 #[path = "reader_traces.rs"]
 mod traces;
 use traces::{listed, trace};
@@ -106,7 +106,7 @@ impl AgilentReader {
     /// The SRM chromatograms of the run, numbered after the TIC, the BPC and the SIC ones.
     fn srm(&mut self) -> Result<&[Chromatogram]> {
         if self.srm.is_none() {
-            let first = 2 + self.sim_ions().len();
+            let first = self.survey() + self.sim_ions().len();
             let mut none = Vec::<u8>::new();
             // one type for both, so the decoder is in the program once
             let mut data: &mut dyn ReadAt = match self.peak.as_mut() {
@@ -122,6 +122,15 @@ impl AgilentReader {
             self.srm = Some(found);
         }
         Ok(self.srm.as_deref().unwrap_or(&[]))
+    }
+
+    /// The chromatograms before those of the ions: the TIC and the BPC, none in a run without mass spectra.
+    fn survey(&self) -> usize {
+        if self.d.records.is_empty() {
+            0
+        } else {
+            2
+        }
     }
 
     fn one(&self, c: usize) -> Result<()> {
@@ -251,6 +260,14 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
         Some(i) if fs.testa(i, 2) == [0x01, 0x32] => Fiducia::Si,
         // the points without their index: `open` names the missing file
         None if find(fs, PEAK).or_else(|| find(fs, PROFILE)).is_some() => Fiducia::Forse,
+        // the signals of the detectors, without mass spectra
+        None if lc::detector_files(fs)
+            .iter()
+            .any(|(i, _)| super::detector::known(&fs.testa(*i, 4))) =>
+        {
+            Fiducia::Si
+        }
+        None if find(fs, DEVICES).is_some() && has_traces(fs) => Fiducia::Forse,
         _ => Fiducia::No,
     }
 }
@@ -267,7 +284,7 @@ fn field(name: &str, value: impl ToString, unit: Option<&str>, cv: Option<&str>)
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let name = name::folder_name(&fs);
     limits.ok_entries(fs.members.len() as u64)?;
-    has_index(&fs, &name)?;
+    let scans = has_index(&fs);
     let mut left = limits.byte;
     let frames = take_ims(&mut fs);
     let (small, unread) = read_small(&mut fs, &mut left, limits, frames.is_none())?;
@@ -319,9 +336,13 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
             let (d, i) = mobility::open_run(&name, scan, &fs, get, &files)?;
             (d, Some(i))
         }
+        None if !scans => (AgilentD::without_scans(&name, &files), None),
         None => (AgilentD::open(&name, &files)?, None),
     };
     let mut d = lc.apply(d, get(DEVICES), data_file);
+    if !scans {
+        d = small::detectors_only(d, peak_len > 0)?;
+    }
     name::own_source(&fs, &mut d.file_sha1);
     if ims.is_some() {
         d.calibration.average();
@@ -339,7 +360,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "agilent-d",
     contratto: CONTRATTO,
-    estensioni: &[".d", LOOSE],
+    estensioni: &[".d", LOOSE, ".ch", ".uv"],
     riconosci,
     open,
 };

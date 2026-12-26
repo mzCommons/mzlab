@@ -41,7 +41,7 @@ uimf = ["mzlab-core/precursori", "mzlab-core/mobility"]
 # `.t2d`, the spectra of the SCIEX TOF/TOFs: in the same module of the page, which has the inflate and the precursor writer the SCIEX one lacks
 t2d = ["mzlab-core/precursori"]
 # `Analysis.yep`, the ion traps esquire, HCT and amaZon
-brukeryep = ["mzlab-core/precursori"]
+brukeryep = ["brukerbaf"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
 tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "t2d", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped", "mzpeak-write"]

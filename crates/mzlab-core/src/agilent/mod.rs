@@ -240,6 +240,13 @@ impl AgilentD {
         Ok(d.find_all_ions())
     }
 
+    /// A run without mass spectra, whose detectors are read after.
+    fn without_scans(name: &str, f: &Files) -> AgilentD {
+        let mut d = Self::of(name, f, Default::default(), Default::default());
+        d.inline = Some(Vec::new());
+        d
+    }
+
     /// The run of the records already read (they, the ones missing and the damaged ones), with the names of their extra fields and the notes on their layout.
     fn of(
         name: &str,
@@ -431,6 +438,12 @@ impl AgilentD {
             .or_else(|| {
                 let mut files = std::iter::once("data.ms").chain(lcmsd::FILES);
                 info::chemstation_date(files.find_map(|f| self.field(f, "date"))?)
+            })
+            .or_else(|| {
+                // «18-Nov-10, 15:48:06» in a file of a detector
+                let of = |i: &&meta::Item| i.name == "date" && detector::is_detector(&i.origin);
+                let date = &self.metadata.iter().find(of)?.value;
+                info::chemstation_date(&date.replace(['-', ','], " "))
             })
     }
 
