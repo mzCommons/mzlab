@@ -30,6 +30,30 @@
     ],
     "seen": 1798317805
   },
+  "APP-UPDATE-RESTART": {
+    "branch": "claude/update-auto-restart",
+    "created": 1798318053,
+    "expires": 1798332453,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      "CHANGELOG.md",
+      "crates/mzlab-desktop/tests/e2e_shim_restart.py",
+      "docs/agenti/rust-desktop-update.md",
+      "mzlab/web/aggiorna-app.js",
+      "mzlab/web/aggiorna-lavori.js",
+      "mzlab/web/aggiorna.js",
+      "mzlab/web/dirty-registry.js",
+      "mzlab/web/lang/contesto/update-chip.json",
+      "mzlab/web/lang/en/update-chip.js",
+      "mzlab/web/rust-bridge.js",
+      "mzlab/web/update-restart.js",
+      "tests_e2e/e2e_aggiorna.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1798318053
+  },
   "MSP-EDITOR": {
     "branch": "claude/msp-editor",
     "created": 1798318029,
