@@ -204,7 +204,8 @@ impl State {
                     .held_input(&f.name)
                     .ok_or_else(|| "not open in Data".into()),
             };
-            match found {
+            let gone = || "moved or deleted since it was opened".to_string();
+            match found.and_then(|path| path.exists().then_some(path).ok_or_else(gone)) {
                 Ok(path) => held.push((path, f)),
                 Err(detail) => lost.push(Skipped {
                     file: f.name,

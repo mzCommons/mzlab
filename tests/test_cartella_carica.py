@@ -29,8 +29,8 @@ def test_split_keeps_compatible_files_and_counts_the_others():
 def test_a_folder_keeps_every_single_file_format_of_the_readers():
     """An extension a readers family opens alone (`soloModulo` in lettori-famiglie.js) is never counted as «format not recognized» in an opened folder."""
     table = (JS.parent / "lettori-famiglie.js").read_text(encoding="utf-8")
-    exts = {e for m in re.findall(r"soloModulo: \[([^\]]*)\]", table) for e in re.findall(r'"(\.\w+)"', m)} - {".d", ".meth"}
-    assert {".mzpeak", ".mzmlb", ".lcd"} <= exts, exts
+    exts = {e for m in re.findall(r"soloModulo: \[([^\]]*)\]", table) for e in re.findall(r'"(\.[\w.]+)"', m)} - {".d", ".meth"}
+    assert {".mzpeak", ".mzdata.xml", ".mzmlb", ".lcd"} <= exts, exts
     files = ",".join(f"F('a{e}','t/')" for e in sorted(exts))
     assert run(f"c.split([{files}]).ignored.map(f=>f.name)") == []
 
@@ -50,6 +50,9 @@ def test_equal_names_in_different_folders_are_told_apart_and_wiff_keeps_its_name
     assert r[0] == ["s.mzML", "s (b).mzML", "s (c).mzML", "w.wiff", "w.wiff"]
     assert r[1] == ["t/a/", "t/b/", "t/c/", "t/a/", "t/b/"]
     assert run("c.uniqueNames([F('s.mzML','t/')],['S.mzML']).map(f=>f.name)") == ["s (t).mzML"]
+    # an extension of two parts stays whole: the file is still one of a known format
+    twice = [f"F('s{e}','t/{d}/')" for e in (".mzML.gz", ".mzdata.xml") for d in "ab"]
+    assert run(f"c.uniqueNames([{','.join(twice)}]).map(f=>f.name)") == ["s.mzML.gz", "s (b).mzML.gz", "s.mzdata.xml", "s (b).mzdata.xml"]
 
 
 FAKE = """

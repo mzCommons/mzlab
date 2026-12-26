@@ -3,7 +3,7 @@
 | Format | Files | How it opens |
 |---|---|---|
 | mzML | `.mzML`, `.mzML.gz` (also with MS-Numpress compression) | directly |
-| Other open formats | `.mzXML`, `.mzData`, netCDF `.cdf`, mzMLb, mz5, mzPeak | directly |
+| Other open formats | `.mzXML`, `.mzData` (also named `.mzdata.xml`), netCDF `.cdf`, mzMLb, mz5, mzPeak | directly |
 | Thermo | `.raw` | directly, in the site and in the app |
 | SCIEX | `.wiff` with its `.wiff.scan` | directly; drop both files. Old QSTAR files are a single `.wiff`: drop it alone |
 | Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, 6560 ion mobility, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder |

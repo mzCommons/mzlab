@@ -95,6 +95,31 @@ fn the_name_does_not_matter_the_content_does() {
     assert_eq!(err.key, "err.file.notAccepted");
 }
 
+/// MassHunter exports `S1.mzdata.xml`: the run is `S1`, a folder and the desktop take the name, any other `.xml` stays out.
+#[test]
+fn the_name_masshunter_gives_is_a_run() {
+    for name in ["S1.mzdata.xml", "S1.mzData.XML", "S1.mzdata", "S1.xml"] {
+        let l = open(name, file(true, false)).unwrap();
+        assert_eq!(l.samples()[0].name, "S1", "{name}");
+    }
+    let known = mzlab_lettori::estensioni();
+    assert!(known.contains(&".mzdata.xml") && !known.contains(&".xml"));
+}
+
+/// The one-file formats of the registry come out of a `.zip` too (an mzML in another archive is for the command line alone).
+#[test]
+fn a_zip_keeps_every_format_of_one_file() {
+    let readers = mzlab_lettori::registry().into_iter();
+    let one_file = readers.filter(|r| r.id != "mzml-wrapped");
+    for ext in one_file.flat_map(|r| r.estensioni) {
+        if !matches!(*ext, ".d" | ".ms") {
+            let name = format!("run/S1{ext}");
+            assert!(mzlab_core::zipread::known(&name), "{name}");
+        }
+    }
+    assert!(!mzlab_core::zipread::known("run/method.xml"));
+}
+
 #[test]
 fn the_mzml_written_has_the_precursor_and_the_sums() {
     let mut l = open("tiny.xml", file(true, true)).unwrap();

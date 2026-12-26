@@ -29,8 +29,8 @@ const UNITS: &str = "number of detector counts";
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "mzdata",
     contratto: CONTRATTO,
-    // `.xml` is not listed: it is any XML (the folders of the makers hold many), so the content decides and no picker, folder or association takes it by name
-    estensioni: &[".mzdata"],
+    // `.xml` alone is not listed: it is any XML (the folders of the makers hold many), so the content decides. MassHunter exports `x.mzdata.xml`
+    estensioni: &[".mzdata", ".mzdata.xml"],
     riconosci: recognize,
     open,
 };
@@ -488,9 +488,9 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     // `<spectrumList count>` sits before the first spectrum, in the head read above
     let index = build_index(&mut data, &rows)?;
     let bpi = vec![0.0; index.len()];
-    let stem = name
-        .rsplit_once('.')
-        .map_or(name.as_str(), |(s, _)| s)
+    let stem = mzlab_core::runname::cut(&name)
+        .or_else(|| Some(name.rsplit_once('.')?.0))
+        .unwrap_or(&name)
         .to_string();
     Ok(Box::new(MzdataReader {
         data,

@@ -150,12 +150,20 @@ fn the_default_names_keep_the_extension_only_on_a_clash() {
         ("a.raw", None),
         ("a.D", None),
         ("b.mzML.gz", None),
+        ("c.mzdata.xml", None),
         ("s.wiff", Some(1)),
         ("s.wiff", Some(2)),
     ]);
     assert_eq!(
         n,
-        ["a.raw.mzML", "a.D.mzML", "b.mzML", "s-1.mzML", "s-2.mzML"]
+        [
+            "a.raw.mzML",
+            "a.D.mzML",
+            "b.mzML",
+            "c.mzML",
+            "s-1.mzML",
+            "s-2.mzML"
+        ]
     );
 }
 

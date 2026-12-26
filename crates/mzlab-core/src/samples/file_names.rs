@@ -60,7 +60,8 @@ pub fn default_names(files: &[(&str, Option<u32>)]) -> Vec<String> {
         let base = if long {
             n
         } else {
-            n.rsplit_once('.').map_or(n, |p| p.0)
+            // `x.mzdata.xml` is one extension
+            crate::runname::cut(n).unwrap_or_else(|| n.rsplit_once('.').map_or(n, |p| p.0))
         };
         id.map_or(format!("{base}.mzML"), |i| format!("{base}-{i}.mzML"))
     };

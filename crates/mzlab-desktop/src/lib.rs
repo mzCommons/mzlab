@@ -118,6 +118,7 @@ pub mod view_lost;
 pub mod web_file;
 pub mod window_look;
 pub mod window_state;
+mod zip_back;
 mod zip_pick;
 mod zlib_six;
 pub mod zoom_level;

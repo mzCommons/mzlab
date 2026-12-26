@@ -127,8 +127,8 @@ const s=F.saved();F.note({name:"a.mzML"});const again=F.saved();F.load(s);F.load
 @needs_node
 def test_a_run_has_one_name_whatever_its_format():
     engine = (JS.parents[2] / "crates/mzlab-core/src/runname.rs").read_text(encoding="utf-8").split("pub const EXT")[1].split("];")[0]
-    ext = re.findall(r'"(\w+)"', engine)
-    assert run("console.log(JSON.stringify(o.RUN_EXT.split('|')))") == ext
+    ext = re.findall(r'"([\w.]+)"', engine)
+    assert run("console.log(JSON.stringify(o.RUN_EXT.split('|')))") == [re.escape(e) for e in ext]
     names = [f"lab/S1.5.{e}" for e in ext if e != "gz"] + ["S1.5.mzML.gz", "S1.5.LCD#MS2", "S1.5", "std_0.5ppm", "T5.wiff.mzML", ".raw"]
     assert run(f"console.log(JSON.stringify({json.dumps(names)}.map(o.runLabel)))") == ["s1.5"] * (len(ext) + 2) + ["std_0.5ppm", "t5.wiff", ".raw"]
     # a sample table without extensions finds the runs of every maker, and `S1` never takes the place of `S1.5`

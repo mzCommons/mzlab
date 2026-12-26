@@ -14,6 +14,7 @@ use mzlab_core::pack_read::FileSink;
 use mzlab_core::zipread::{self, Limit};
 
 use crate::engine::{Result, State};
+use crate::zip_back::{self, Zips};
 
 /// The most the kept files may inflate to (`err.zip.tooBig` beyond), as the command's default.
 const MAX_BYTES: Limit = Limit::Usual(64 << 30);
@@ -79,7 +80,8 @@ impl FileSink for Files {
     }
 }
 
-fn sweep(base: &Path) {
+/// Removes the old folders of `base`'s kind, not the ones a reopened session still reads (`held`).
+fn sweep(base: &Path, held: &Zips) {
     let Ok(rd) = fs::read_dir(base.parent().unwrap_or(base)) else {
         return;
     };
@@ -91,13 +93,16 @@ fn sweep(base: &Path) {
             .ok()
             .and_then(|t| SystemTime::now().duration_since(t).ok())
             .is_some_and(|d| d > STALE);
-        if n.starts_with("mzlab-zip-") && e.path() != base && old {
+        let used = held
+            .keys()
+            .any(|root| Path::new(root).starts_with(e.path()));
+        if n.starts_with(ZIP_DIR) && e.path() != base && old && !used {
             let _ = fs::remove_dir_all(e.path());
         }
     }
 }
 
-/// The start of the folder name the members of a `.zip` are unpacked into (inside the system temp dir): the last session leaves them out.
+/// The start of the folder name the members of a `.zip` are unpacked into (inside the system temp dir): the last session names their archive instead.
 pub(crate) const ZIP_DIR: &str = "mzlab-zip-";
 
 /// True for a file unpacked from a `.zip` by `pick_zip`.
@@ -145,36 +150,58 @@ impl State {
     pub fn pick_zip(&self, zip: &Path) -> Result<Vec<(u32, String, u64)>> {
         let base = std::env::temp_dir().join(format!("{ZIP_DIR}{}", std::process::id()));
         // one number per call, taken once: two picks at the same moment must not share (and then remove) a folder
-        let n = COUNT.fetch_add(1, Ordering::Relaxed) + 1;
+        let mut n = COUNT.fetch_add(1, Ordering::Relaxed) + 1;
+        let dir = || {
+            self.store
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .data_dir()
+        };
         if n == 1 {
-            sweep(&base);
+            sweep(
+                &base,
+                &dir().map(|d| zip_back::read(&d)).unwrap_or_default(),
+            );
+        }
+        // a reopened session can hold a folder of an earlier run that had the same process number
+        while base.join(n.to_string()).exists() {
+            n = COUNT.fetch_add(1, Ordering::Relaxed) + 1;
         }
         let root = base.join(n.to_string());
-        let f = File::open(zip).map_err(|e| {
-            Error::new("err.cli.file")
-                .with("path", zip.display())
-                .with("detail", e)
-        })?;
-        let len = f.metadata().map_err(out)?.len();
-        let mut sink = Files {
-            root: root.clone(),
-            cur: None,
-        };
-        let name = zip.file_name().unwrap_or_default().to_string_lossy();
-        let r = zipread::unzip(&mut Disk(f), len, &name, &mut sink, MAX_BYTES, true, false);
-        let (entries, plan) = match r {
-            Ok(v) => v,
-            Err(e) => {
-                let _ = fs::remove_dir_all(&root);
-                return Err(e);
-            }
-        };
-        plan.keep
+        let names = unpack(zip, &root)?;
+        let picked: Result<Vec<_>> = names
             .iter()
-            .map(|&i| {
-                let (id, p) = self.pick(root.join(&entries[i].name))?;
-                Ok((id, zipread::display_name(&entries[i].name), p.size))
+            .map(|name| {
+                let (id, p) = self.pick(root.join(name))?;
+                Ok((id, zipread::display_name(name), p.size))
             })
-            .collect()
+            .collect();
+        let text = |p: &Path| p.to_string_lossy().into_owned();
+        let mut store = self.store.lock().unwrap_or_else(|e| e.into_inner());
+        if let Ok(d) = store.data_dir() {
+            // without the note the files open all the same: only the last session cannot name the archive
+            let _ = zip_back::add(&d, Zips::from([(text(&root), text(zip))]));
+        }
+        picked
     }
+}
+
+/// Inflates the mass-spectrometry files of `zip` under `root`, a folder of their own, and gives their names in the archive. A failure leaves no folder.
+pub(crate) fn unpack(zip: &Path, root: &Path) -> Result<Vec<String>> {
+    let f = File::open(zip).map_err(|e| {
+        Error::new("err.cli.file")
+            .with("path", zip.display())
+            .with("detail", e)
+    })?;
+    let len = f.metadata().map_err(out)?.len();
+    let mut sink = Files {
+        root: root.to_path_buf(),
+        cur: None,
+    };
+    let name = zip.file_name().unwrap_or_default().to_string_lossy();
+    let done = zipread::unzip(&mut Disk(f), len, &name, &mut sink, MAX_BYTES, true, false);
+    let (entries, plan) = done.inspect_err(|_| {
+        let _ = fs::remove_dir_all(root);
+    })?;
+    Ok(plan.keep.iter().map(|&i| entries[i].name.clone()).collect())
 }

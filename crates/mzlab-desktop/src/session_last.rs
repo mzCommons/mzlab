@@ -5,6 +5,8 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
+use crate::zip_back::{self, Zips};
+
 pub(crate) const FILE: &str = "last-session.json";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -103,8 +105,12 @@ fn dataset_root(members: &[(String, PathBuf)]) -> Option<PathBuf> {
 }
 
 /// The files a run held, in the order they were registered, from the store's listing: a native sample counts by all its member files, a file the app made itself
-/// (`own`, conversions and unpacked archives) is left out (it goes with the session), and the same path is kept once.
-pub fn paths_of(mut entries: Vec<(String, crate::store::Entry, bool)>, own: &Path) -> Vec<PathBuf> {
+/// (`own`, conversions) is left out (it goes with the session), a file unpacked from a `.zip` counts as its archive (`zips`), and the same path is kept once.
+pub(crate) fn paths_of(
+    mut entries: Vec<(String, crate::store::Entry, bool)>,
+    own: &Path,
+    zips: &Zips,
+) -> Vec<PathBuf> {
     entries.sort_by_key(|(_, e, _)| e.seq);
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
@@ -117,12 +123,11 @@ pub fn paths_of(mut entries: Vec<(String, crate::store::Entry, bool)>, own: &Pat
             },
         );
         for p in all {
-            if !p.starts_with(own)
-                && !crate::zip_pick::is_unpacked(&p, &std::env::temp_dir())
-                && seen.insert(p.clone())
-            {
-                out.push(p);
-            }
+            let p = match crate::zip_pick::is_unpacked(&p, &std::env::temp_dir()) {
+                true => zip_back::source(zips, &p),
+                false => Some(p).filter(|p| !p.starts_with(own)),
+            };
+            out.extend(p.filter(|p| seen.insert(p.clone())));
         }
     }
     out
@@ -151,7 +156,11 @@ impl crate::engine::State {
                 }
             }
         }
-        st.clear_scope(p).map(|()| true)
+        st.clear_scope(p)?;
+        if let Ok(dir) = st.data_dir() {
+            zip_back::clear(&dir);
+        }
+        Ok(true)
     }
 
     /// At a cold start (before the store is cleared): the files of the run that ends become the last session; the drawing of a run that held no file waits beside the
@@ -161,7 +170,7 @@ impl crate::engine::State {
             return true; // no folder to read from: nothing to keep
         };
         // from the entries as registered: `list` prunes the files already gone, which would drop them from the «missing» notice
-        let paths = paths_of(st.entries_kept(), &own);
+        let paths = paths_of(st.entries_kept(), &own, &zip_back::read(&dir));
         if Last::replaced_by(&dir, &paths, &|p| p.exists()) {
             return crate::session_work::keep(&dir, &paths).is_ok();
         }
