@@ -16,6 +16,7 @@ mod conv_queue_tests;
 mod conv_run;
 pub mod conv_save;
 mod conv_stamp;
+pub mod crash_note;
 #[cfg(feature = "app")]
 pub mod dialog;
 pub mod download;
@@ -76,7 +77,6 @@ mod natives_slots;
 mod natives_tests;
 pub mod normative;
 pub mod opening;
-pub mod crash_note;
 pub mod panic_exit;
 pub mod path_text;
 pub mod portable;
