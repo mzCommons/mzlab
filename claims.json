@@ -93,6 +93,18 @@
     ],
     "seen": 1798319488
   },
+  "SEARCH-PIN-KEYBOARD": {
+    "branch": "codex/search-pin-keyboard",
+    "created": 1798322662,
+    "expires": 1798337062,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/paletta.js",
+      "tests_e2e/e2e_search_actions.py"
+    ],
+    "seen": 1798322662
+  },
   "TP-STRUCTURES": {
     "branch": "claude/project-thread-qpw5n9",
     "checkout": "40d00b15c3bc4c7985ed89688ae8f375",
