@@ -1,18 +1,4 @@
 {
-  "E2E-RESIZE-SETTLED": {
-    "branch": "claude/resize-settled",
-    "checkout": "e653259a45d74f629ec7e80d8055937a",
-    "created": 1798279105,
-    "expires": 1798282705,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_web.py",
-      "tests_e2e/lib.py",
-      "tests_e2e/lib_resize.py"
-    ],
-    "seen": 1798279105
-  },
   "INFUSION-INJECTIONS": {
     "branch": "claude/infusion-injections",
     "checkout": "359a1f69e2d649919a27996c9493a133",
