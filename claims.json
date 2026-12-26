@@ -1,31 +1,4 @@
 {
-  "APP-UPDATE-RESTART": {
-    "branch": "claude/update-auto-restart",
-    "checkout": "f6a518e0464348a395bed746ff39c30a",
-    "created": 1798318743,
-    "expires": 1798325943,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      "CHANGELOG.md",
-      "crates/mzlab-desktop/tests/e2e_shim_restart.py",
-      "docs/agenti/rust-desktop-update.md",
-      "docs/users/stored-data.md",
-      "mzlab/web/aggiorna-app.js",
-      "mzlab/web/aggiorna-lavori.js",
-      "mzlab/web/aggiorna.js",
-      "mzlab/web/dirty-registry.js",
-      "mzlab/web/lang/contesto/update-chip.json",
-      "mzlab/web/lang/en/update-chip.js",
-      "mzlab/web/rust-bridge.js",
-      "mzlab/web/update-restart.js",
-      "tests/settings_kept.json",
-      "tests_e2e/e2e_aggiorna.py",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1798318743
-  },
   "FILE-LIST-LINE": {
     "branch": "claude/project-thread-seikc2",
     "checkout": "cfc2cd95a3f244839bc46d65621d73a2",
