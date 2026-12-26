@@ -53,6 +53,7 @@
   },
   "PANELS-OTHER-RESOLUTION": {
     "branch": "claude/panels-other-resolution",
+    "checkout": "f04beb8e7df24f098d5feca2c56c9b70",
     "created": 1798249779,
     "expires": 1798253379,
     "lease": 3600,
