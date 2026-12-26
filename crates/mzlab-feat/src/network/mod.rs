@@ -65,6 +65,8 @@ pub struct NetworkRow {
 pub struct Node {
     pub row: NetworkRow,
     pub kinship: u8,
+    /// The score of the best formula fitted to the row (`tp.score`); None without one, and for the parent.
+    pub score: Option<f64>,
     pub step: u32,
     pub pos: u32,
 }

@@ -28,6 +28,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Open formats | GAML `.gaml`, AnIML `.animl`, `.spc` of GRAMS, mzDB | converters of MassLynx and Xcalibur, AnIML 0.90, mzDB of a Q Exactive |
 | G.A.S. | `.mea` | FlavourSpec GC-IMS: chromatograms |
 | Shimadzu | `.run` with its `.raw` and `.cal` | Axima Resonance (MALDI): MS, MS2 and MS3 spectra |
+| PerkinElmer | `.raw` of TotalChrom | gas chromatographs with FID or TCD: chromatogram |
 
 For many of these models we have only one or two files, often with no independent check. A second file from the same model is useful too.
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # every file that names the concept DOI for people or for metadata harvesters
-FILES = ("README.md", "codemeta.json", "llms.txt", "DOWNLOAD.md", "docs/manual/about/cite.md", "docs/biotools.json",
+FILES = ("README.md", "codemeta.json", "docs/users/download.md", "docs/manual/about/cite.md", "docs/biotools.json",
          "crates/mzlab-core/src/cite.rs", "crates/mzlab-cli/src/citation.rs", "mzlab/web/help-about.js")
 DOI = re.compile(r"10\.5281/zenodo\.(\d+)")
 

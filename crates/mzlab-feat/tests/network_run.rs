@@ -9,6 +9,7 @@ use mzlab_feat::network::{network_text, NetworkParams};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{write_table, Origin, Slice};
 use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED};
+use mzlab_feat::tp::{FitCandidate, Ranked};
 use mzlab_feat::tp::{TpBlock, KIN_PROBABLE, ST_PARENT, ST_TP};
 
 const NAMES: [&str; 7] = [
@@ -45,6 +46,21 @@ fn samples() -> String {
 
 /// A `.mzfeat` with the block `tp` (the parent and two accepted products).
 fn table(with_tp: bool) -> Vec<u8> {
+    table_with(with_tp.then(block))
+}
+
+fn block() -> TpBlock {
+    TpBlock {
+        status: vec![ST_PARENT, ST_TP, ST_TP],
+        notes: vec![0; 3],
+        via: vec![0; 3],
+        kinship: vec![0, KIN_PROBABLE, KIN_PROBABLE],
+        parent_row: 0,
+        ..TpBlock::default()
+    }
+}
+
+fn table_with(tp: Option<TpBlock>) -> Vec<u8> {
     let mut t = Aligned::with_capacity(NAMES.len(), ROWS.len());
     for (mz, rt, a) in ROWS {
         t.mz.push(mz);
@@ -58,15 +74,8 @@ fn table(with_tp: bool) -> Vec<u8> {
                 .push(if v > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
         }
     }
-    if with_tp {
-        t.tp = TpBlock {
-            status: vec![ST_PARENT, ST_TP, ST_TP],
-            notes: vec![0; 3],
-            via: vec![0; 3],
-            kinship: vec![0, KIN_PROBABLE, KIN_PROBABLE],
-            parent_row: 0,
-            ..TpBlock::default()
-        };
+    if let Some(tp) = tp {
+        t.tp = tp;
     }
     write_table(&t, &Recipe::default(), &Origin::default())
 }
@@ -177,4 +186,39 @@ fn a_file_without_a_block_is_an_error() {
     );
     let no_tp = with_interp(&table(false));
     assert_eq!(run(&no_tp, &samples()).unwrap_err().key, "error.tpNoBlock");
+}
+
+/// A node carries the score of the best formula fitted to its row, so that a page can order the products by it; a row without a fit, and the parent, have no key.
+#[test]
+fn a_node_has_the_score_of_its_best_formula_and_none_without_one() {
+    let cand = FitCandidate {
+        neutral_formula: "C13H24N4O4S".into(),
+        ion_formula: "C13H25N4O4S".into(),
+        ppm: 0.3,
+        element_fit: 1.0,
+        ms2_explained: None,
+        isotope_fit: None,
+        total: 1.0,
+        ranked: Some(Ranked {
+            score: 1.234,
+            ..Ranked::default()
+        }),
+    };
+    let tp = TpBlock {
+        fit_candidates: vec![(1, vec![cand])],
+        ..block()
+    };
+    let file = with_interp(&table_with(Some(tp)));
+    let v = parse(run(&file, &samples()).unwrap().as_bytes()).unwrap();
+    let score = |id: f64| {
+        let nodes = v.get("nodes").unwrap().arr();
+        let node = nodes
+            .iter()
+            .find(|x| x.get("id").and_then(|i| i.f64()) == Some(id))
+            .unwrap();
+        node.get("score").and_then(|s| s.f64())
+    };
+    assert_eq!(score(1.0), None, "the parent has no score");
+    assert_eq!(score(2.0), Some(1.23));
+    assert_eq!(score(3.0), None, "a row without a fit has none");
 }

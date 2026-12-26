@@ -1,10 +1,10 @@
 //! `licenses [--json]`: the licence notices of the Rust crates compiled into mzLab (the text also holds the npm packages inside Ketcher;
-//! `--json` lists the crates only). The text is `THIRD-PARTY-NOTICES.txt`, written by
+//! `--json` lists the crates only). The text is `docs/licenses/THIRD-PARTY-NOTICES.txt`, written by
 //! `tools/third_party_notices.py` from `Cargo.lock` and embedded here, so the CLI binary carries it wherever it is copied.
 
 use crate::Outcome;
 
-const NOTICES: &str = include_str!("../../../../THIRD-PARTY-NOTICES.txt");
+const NOTICES: &str = include_str!("../../../../docs/licenses/THIRD-PARTY-NOTICES.txt");
 
 /// `(name, version, licence)` of every crate named in the notices, in file order, each once.
 fn crates() -> Vec<(&'static str, &'static str, &'static str)> {

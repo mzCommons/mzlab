@@ -100,6 +100,8 @@ pub(crate) struct About {
     pub(crate) sample: Option<String>,
     /// ("source" | "analyzer" | "detector", accession, name).
     pub(crate) components: Vec<(String, String, String)>,
+    /// (accession, name) of the source file, when its ending names another format.
+    pub(crate) source: Vec<(String, String)>,
     /// (name in the file, value, does it name a person or a place).
     pub(crate) fields: Vec<(String, String, bool)>,
 }
@@ -338,12 +340,16 @@ impl Reader for Open {
     }
 
     fn missing(&mut self, c: usize) -> usize {
-        self.one(c).map_or(0, One::short)
+        self.losses(c).map_or(0, |l| l.lost())
     }
 
     /// A spectrum cut inside its points keeps those before: it counts as declared and not read.
     fn losses(&mut self, c: usize) -> Result<Losses> {
         let s = self.one(c)?;
+        if s.scans.is_empty() && !s.traces.is_empty() {
+            // the file has traces alone: what is cut is theirs, no spectrum is missing
+            return Ok(Losses::complete(0).with_cut_end(s.lost > 0));
+        }
         let all = s.scans.len() + s.lost;
         Ok(Losses::of(all, all - s.short(), TRUNCATED).with_no_times(s.untimed()))
     }
@@ -426,6 +432,7 @@ impl Reader for Open {
             instrument: model.map(|m| ("MS:1000031".to_string(), m.clone())),
             acquired: a.acquired.clone(),
             components: a.components.clone(),
+            source_cv: a.source.clone(),
             sources: vec![source.replace('\\', "/")],
             source_sha1: sum.into_iter().collect(),
             run_params: vec![(method::USERPARAM.to_string(), document)],

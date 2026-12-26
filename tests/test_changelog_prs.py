@@ -72,19 +72,19 @@ def _run(tmp_path, data, *extra):
     rec.write_text(json.dumps(data))
     cl = tmp_path / "CHANGELOG.md"
     if not cl.exists():
-        cl.write_text("# Changelog\n\n## [Unreleased]\n\n### Fixed\n- kept from the file\n\n## [1.2.3] - 2026-12-01\n\nold\n")
+        cl.write_text("# Changelog\n\n## [Unreleased]\n\n### Fixed\n- Known problem: kept from the file\n\n## [1.2.3] - 2026-12-01\n\n- Known problem: old\n")
     return subprocess.run([sys.executable, str(TOOL), "--from-json", str(rec), "--changelog", str(cl), "--date", "2026-12-09", *extra], capture_output=True, text=True), cl
 
 
 def test_dry_run_writes_nothing_and_the_real_run_writes_the_section(tmp_path):
     r, cl = _run(tmp_path, recorded(), "--dry-run")
     before = cl.read_text()
-    assert r.returncode == 0 and "## [1.2.4] - 2026-12-09" in r.stdout and "- kept from the file" in r.stdout and "missing ## Changelog: #200" in r.stderr
+    assert r.returncode == 0 and "## [1.2.4] - 2026-12-09" in r.stdout and "- Known problem: kept from the file" in r.stdout and "missing ## Changelog: #200" in r.stderr
     r, cl = _run(tmp_path, recorded())
     text = cl.read_text()
     assert r.returncode == 0 and text != before
     assert text.index("## [Unreleased]") < text.index("## [1.2.4] - 2026-12-09") < text.index("## [1.2.3]")
-    assert "kept from the file" in versione.nota("1.2.4", tmp_path) and "old" not in versione.nota("1.2.4", tmp_path)
+    assert versione.nota("1.2.4", tmp_path) == "**Known problems:**\n- Kept from the file\n"
 
 
 def test_json_keys_and_exit_codes(tmp_path):
