@@ -2512,11 +2512,13 @@ dependencies = [
  "mzlab-rawsynth",
  "resvg",
  "rustls",
+ "rustls-native-certs",
  "serde_json",
  "sha2 0.11.3",
  "tempfile",
  "ureq",
  "webpki-roots 1.0.12",
+ "windows-registry",
 ]
 
 [[package]]

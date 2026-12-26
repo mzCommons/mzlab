@@ -81,7 +81,8 @@ fn off(why: &str) -> String {
 
 /// The updater, asking for the package of this installation.
 fn updater_for(app: &AppHandle, at: &Place) -> UpdaterBuilder {
-    let b = app.updater_builder();
+    // the check only: the download of the package has no limit
+    let b = app.updater_builder().timeout(Duration::from_secs(20));
     match at
         .target(std::env::consts::ARCH)
         .or_else(crate::selfupdate_here::native)

@@ -5,6 +5,8 @@
 use mzlab_core::error::Error;
 #[macro_use] // first: every module below takes its `eprintln!`
 pub mod stderr;
+#[cfg(not(target_family = "wasm"))]
+pub mod network;
 mod argv;
 mod blank_ratio_cmd;
 mod catalog;
