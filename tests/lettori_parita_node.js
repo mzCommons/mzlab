@@ -16,7 +16,10 @@ const read = (i, off, n) => {
 };
 const parts = [];
 try {
-  w.to_mzml(plan.members.map(m => m.name), sizes, read, 0, p => parts.push(Buffer.from(p)), () => {});
+  w.to_mzml(plan.members.map(m => m.name), sizes, read, 0, p => {
+    if (!p.length || p.length > 1024 * 1024) throw new Error("Invalid mzML block size: " + p.length);
+    parts.push(Buffer.from(p));
+  }, () => {});
 } catch (e) {
   console.error(String(e));
   process.exit(1);

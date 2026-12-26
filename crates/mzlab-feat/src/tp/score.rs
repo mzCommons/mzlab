@@ -231,6 +231,11 @@ impl<'r, 'a> Ranker<'r, 'a> {
         }
     }
 
+    /// What picked the weights: the parent has a structure, the parent has an MS2.
+    fn scale_key(&self) -> (bool, bool) {
+        (self.pieces.is_some(), !self.fragments.is_empty())
+    }
+
     /// The conjugation group the MS2 of the row loses from its precursor, when one of the groups named in `LOST` does. Evidence only.
     fn lost(&self, mz: f64, peaks: &[(f64, f64)]) -> Option<&'static str> {
         let sorted: Vec<f64> = peaks.iter().map(|p| p.0).collect();
@@ -427,6 +432,7 @@ impl TpBlock {
             return;
         };
         self.fit_candidates.clear();
+        self.scale = Some(ranker.scale_key());
         let mut scores: Vec<(usize, f64)> = Vec::new();
         for r in 0..self.status.len() {
             if self.status[r] != ST_TP && self.status[r] != ST_UNEXPLAINED {

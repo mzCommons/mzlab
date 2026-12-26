@@ -26,7 +26,7 @@ for _ in range(50):
     except Exception: __import__("threading").Event().wait(0.2)
 AXE = axe_path()
 TIMES = [0, 5, 15, 30, 60]
-TPTAB = {"schema": "tptab/1", "parent": 1, "times": TIMES, "controls": {"t0": 1, "blank": 1}, "rows": [
+TPTAB = {"schema": "tptab/1", "parent": 1, "times": TIMES, "controls": {"t0": 1, "blank": 1}, "scale": {"structure": True, "ms2": False}, "rows": [
     {"row": 0, "id": 1, "mz": 273.1234, "rt": 5.12, "status": 4, "kinship": 0, "via": 0, "notes": 0, "n_det": 5, "max_area": 1.5e6, "max_height": 1e5, "tmax": 0, "in_t0": True, "in_blank": False, "series": [1.5e6, 1.2e6, 8e5, 4e5, 1e5]},
     {"row": 1, "id": 2, "mz": 289.1183, "rt": 4.4, "status": 0, "kinship": 3, "via": 1, "notes": 32, "n_det": 4, "max_area": 4.2e5, "max_height": 5e4, "tmax": 30, "in_t0": False, "in_blank": False, "series": [0, 1e5, 3e5, 4.2e5, 2e5]},
     {"row": 2, "id": 3, "mz": 305.113, "rt": 3.9, "status": 0, "kinship": 2, "via": 9, "notes": 0, "n_det": 3, "max_area": 2.1e5, "max_height": 3e4, "tmax": 60, "in_t0": False, "in_blank": False, "series": [0, None, 5e4, 1e5, 2.1e5]},
@@ -70,6 +70,11 @@ try:
         def ms2_share():
             assert "<p>1 of 2 products have an MS2 spectrum linked.</p>" in html, html[html.find("Transformation products"):][:500]     # the products 2 and 3 are in the view, only 3 has an MS2
         step("the section says how many products have an MS2", ms2_share)
+        def scale_line():
+            assert "Score weights: with the structure of the parent, without its MS2." in html and "not a probability" in html
+            old = json.loads(json.dumps(TPTAB)); del old["scale"]
+            assert "Score weights: not recorded in this file." in pg.evaluate(BUILD, [old, TIMES]), "a file without the key says so"
+        step("the section names the set of weights, or says it is not recorded", scale_line)
 
 
         def paper_fit():

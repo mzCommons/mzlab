@@ -6,7 +6,7 @@ The Agilent 7000D GC/TQ in full scan with centroids (MS1, positive EI, `f32` poi
 
 LC/MS runs (QqQ, Q-TOF): `agilent-lcms.md`.
 
-The format was derived from three real runs of a 5977 single-quadrupole GC/MS (EI, positive; one in 50-500 m/z scan, two in SIM) and from the schema `AcqData/MSScan.xsd` that Agilent puts in the folder; Reference: the mzML files that ProteoWizard msconvert made from the same three runs (64 bit, zlib, no peak picking, SIM as spectra; data repository, `GC-MS/mzML/`), plus internal checks (below). Everything that is not in the three runs is listed in "Not verified".
+Sources include `AcqData/MSScan.xsd` and three positive EI 5977 runs (one 50-500 m/z scan run, two SIM). References in `GC-MS/mzML/` use msconvert (64 bit, zlib, no peak picking, SIM as spectra). See internal checks and "Not verified" below.
 
 ## Files of a `.D` folder and what they are for
 - `AcqData/MSScan.bin`: index (format below). `AcqData/MSPeak.bin`: points. These two are enough to read everything.
@@ -93,7 +93,8 @@ Scans numbered 1…N, increasing times, blocks covering `MSPeak.bin` from 68 to 
 
 ## Parity with msconvert (`crates/mzlab-core/tests/agilent_msconvert.rs`, skipped without the data)
 - Three runs match on spectrum counts (3417, 3417, 3868), point counts, intensities, times (within 1e-9 min), level (1), polarity (+), TIC trace, scan TIC and base peak. Short decimal m/z values differ from f32 by up to 1.5e-5. IDs use `scanId=N` in msconvert and `scan=N` in mzLab.
-- msconvert adds the SIM term, scan windows and seven SICs in the SIM runs. It can also write only traces. Compare those with mzLab spectra by matching Q1 to the method ion minus 0.05 and aligning scan times. Only for this comparison, fill missing channels with zero. mzLab builds XICs from acquired points.
+- SIM spectra gain a SIM term, windows and seven SICs in msconvert. For trace-only output, match Q1 to the method ion minus 0.05. Zero-fill absent channels only for comparison at matching times.
+- Segmented SIM requires a time check. In 27 segments only 5,304 of 6,948 msconvert times match scans within 1e-8 min. Seven of 25 channels differ even without zeros. mzLab uses acquired points for XICs. All 11,777 exported times and 30,797 intensities match `MSScan.bin` and the f32 arrays at its `MSPeak.bin` offsets.
 
 ## Loss audit (`tests/agilent_audit.rs`, `tests/agilent_audit/`)
 - Inventory of the raw data made without the reader's code: list of files, text and attribute values of the XMLs (plain-text scan), values of the `.ini`, fields of the record layout. Each entry must be in `AgilentD::metadata` (name or value, origin = path in the folder), in `ScanRec` or `extra_names`, or in `scarti.txt` with the reason. Files that are not decoded (`MSTree2.bin`, header of `MSScan.bin`, unknown formats) enter with "undecoded bytes" and "undecoded sha1".

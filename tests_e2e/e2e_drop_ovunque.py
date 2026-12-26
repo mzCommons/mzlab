@@ -26,17 +26,17 @@ try:
         pg.wait_for_selector("#drop", timeout=60000)
         wait_for_js(pg, "typeof setView === 'function' && typeof upload === 'function'")
         def layout():
-            # Separate controls inside one surface. The file picker also covers the space around Open folder.
+            # Separate controls inside one surface, Open folder and Open link side by side in its middle. The file picker also covers the space around Open folder.
             assert pg.locator("#dropwrap").evaluate("el => getComputedStyle(el).borderTopStyle") == "none"
             for w, h in ((1280, 800), (1024, 768), (768, 1024)):
                 pg.set_viewport_size({"width": w, "height": h})
                 frames(pg, 3)
                 g = pg.evaluate("""() => { const d = document.querySelector('#drop').getBoundingClientRect(), b = document.querySelector('#cartpick').getBoundingClientRect();
-                    const w = document.querySelector('#dropwrap').getBoundingClientRect();
+                    const w = document.querySelector('#dropwrap').getBoundingClientRect(), l = document.querySelector('#linkpick').getBoundingClientRect();
                     const full = [w.left + 12, w.right - 12].every(x => [w.top + 12, w.bottom - 12].every(y =>
                         document.elementFromPoint(x, y)?.closest('#drop')));
                     const folder = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('#cartpick');
-                    return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, centered: Math.abs(b.left + b.width / 2 - w.left - w.width / 2) < 1, full: full && !!folder && d.bottom <= b.top, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
+                    return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, centered: Math.abs((b.left + l.right) / 2 - w.left - w.width / 2) < 1 && b.top === l.top, full: full && !!folder && d.bottom <= b.top, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
                 assert g["inside"] and g["centered"] and g["full"] and not g["nested"] and not g["over"], (w, g)
             pg.set_viewport_size({"width": 820, "height": 1180})
             pg.wait_for_selector("#sb-panel-file #demo")
