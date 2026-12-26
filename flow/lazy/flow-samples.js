@@ -86,19 +86,20 @@
     const plan = JSON.parse(JSON.stringify(S.plan)), warns = /** @type {string[]} */ ([]);
     for (const inst of plan.steps) { const step = F.stepOf(S.reg, inst); if (step) F.inheritNature(inst, step); }
     const open = typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => f && !f.gone && !f._pre && f.file) : [];
-    const held = [...new Set(open.map(F.fileOf))];
+    const left = F.leftOut(S), held = [...new Set(open.map(F.fileOf))].filter(n => !left.includes(n));
     const scan = plan.inputs.filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml");
     const holders = scan.filter((/** @type {any} */ i) => held.includes(F.diskOf(i.name))), spare = scan.filter((/** @type {any} */ i) => !held.includes(F.diskOf(i.name)));
     /** @type {string[]} */ let names = holders.map((/** @type {any} */ i) => i.name);
-    if (spare.length && held.length) {
-      const first = spare[0], add = held.filter(n => !names.some(m => F.diskOf(m) === n));
+    const add = held.filter(n => !names.some(m => F.diskOf(m) === n));
+    if (held.length && (spare.length || (F.pageGroup(S) && holders.length && add.length))) {
+      const first = spare[0] || holders[0], mine = spare.length ? [] : ["file:" + first.name];
       for (const n of add) plan.inputs.push({ name: n, sha256: "", type: first.type });
       for (const s of plan.steps) for (const [port, v] of Object.entries(s.in || {})) {
         const refs = [].concat(/** @type {any} */ (v)), at = refs.indexOf("file:" + first.name);
         if (at < 0) continue;
-        const many = (F.stepOf(S.reg, s) || { in: {} }).in[port]?.many, all = add.map(n => "file:" + n);
+        const many = (F.stepOf(S.reg, s) || { in: {} }).in[port]?.many, all = [...mine, ...add.map(n => "file:" + n)];
         const out = [...refs.slice(0, at), ...(many ? all : all.slice(0, 1)), ...refs.slice(at + 1)];
-        if (!many && add.length > 1) warns.push(`${s.id}: input ${port} takes one file, so only ${add[0]} goes in.`);
+        if (!many && all.length > 1) warns.push(`${s.id}: input ${port} takes one file, so only ${all[0].slice(5)} goes in.`);
         s.in[port] = many ? out : out[0];
       }
       names = names.concat(add);

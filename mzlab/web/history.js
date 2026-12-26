@@ -134,9 +134,10 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
   const idNow = id => { while (moved.has(id)) id = moved.get(id); return id; };
   /** A closed panel is open again as another object: the entries of the old one follow it, by id (any id it ever had). @param {{ id: number }} was @param {any} next */
   function follow(was, next) { const previous = { id: idNow(was.id) }; moved.set(previous.id, next.id); stack.v.concat(stack.r).forEach(e => { if (e.p && e.p.id === previous.id && !e.p.global && e.kind !== "removed") e.p = next; if (e.follows) e.follows(previous, next); }); sync(); }
-  function redo() {
-    const e = during("redo", () => stack.redo(visible, restore));
-    if (!e) { say(T("history.nothingToRedo")); return false; }
+  /** @param {(e: any) => boolean} [only] */
+  function redo(only) {
+    const e = during("redo", () => stack.redo(only ? x => visible(x) && only(x) : visible, restore));
+    if (!e) { if (!only) say(T("history.nothingToRedo")); return false; }
     if (e.g) during("redo", () => { while (stack.redo(x => x.g === e.g, restore)); });
     arm(e); say(T("history.redone", { what: label(e) })); sync(); return true;
   }

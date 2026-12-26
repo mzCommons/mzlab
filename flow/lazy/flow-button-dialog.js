@@ -73,7 +73,7 @@
    * @param {() => void} choose opens the libraries */
   function describe(status, plansBox, preview, plans, libraries, sign, choose) {
     sign.show(preview.doc);
-    U.words.signs(preview.doc);
+    U.words.signs(preview.doc, plans);
     status.replaceChildren();
     plansBox.replaceChildren();
     for (const lib of libraries) if (lib.kind !== "lists") status.append(node("p", lib.name + ", " + U.megabytes(lib.bytes)));
