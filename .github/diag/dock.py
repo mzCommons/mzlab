@@ -149,15 +149,18 @@ def main():
     wait(running, 60)
     time.sleep(8)
     dock("old version open", picture=True)
-    if CASE == "old":
-        done = wait(lambda: "clicked" in (print(r := sh("osascript", "-e", CLICK, t=120)) or r), 240, 10)
-        print("button:", done)
-        if not wait(lambda: version() != first, 120):
-            print("no install from the button: quit, the kept download installs at close")
-            sh("osascript", "-e", f'tell application id "{IDENT}" to quit')
-            wait(lambda: version() != first, 60)
-            time.sleep(5)
-            print("open:", sh("open", str(APP)))
+    if CASE == "old":          # what 1.2.0 does: the whole folder is exchanged under the open app, then the new program is started directly
+        new = TMP / "new"; new.mkdir()
+        subprocess.run(["tar", "-xzf", str(get(REL + "v1.3.0/mzLab-1.3.0-Mac.app.tar.gz", TMP / "b.tgz")), "-C", str(new)], check=True)
+        import ctypes
+        libc = ctypes.CDLL(None, use_errno=True)
+        print("exchange:", libc.renamex_np(str(new / "mzLab.app").encode(), str(APP).encode(), 2), ctypes.get_errno())
+        dock("exchanged, old version still open", picture=True)
+        sh("sh", "-c", "pkill -f '^/Applications/mzLab.app/Contents/MacOS'; true")
+        wait(lambda: not running(), 40)
+        exe = next((APP / "Contents/MacOS").glob("mz[lL]ab*"))
+        print("start:", exe); subprocess.Popen([str(exe)], start_new_session=True)
+        time.sleep(3); shutil.rmtree(new, ignore_errors=True)
     elif CASE == "finder":
         sh("osascript", "-e", f'tell application id "{IDENT}" to quit')
         wait(lambda: not running(), 40)
