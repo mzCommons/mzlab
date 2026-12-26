@@ -126,8 +126,49 @@ fn moment(rt: &[u8], i: usize) -> f64 {
         .map_or(0.0, |s| f64::from(u32::from_le_bytes(s)) / 60_000.0)
 }
 
-/// Reads the streams of `fam` and builds the index and the chromatograms.
-pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
+/// The records of the run and how many of the first ones have their time, TIC and (for `TLM Raw Data`, whose records do not say where they start) place in the file.
+/// The tables are written in blocks between the blocks of the records, so a copy cut short holds the first part of each.
+fn held(ole: &Ole, fam: Fam, streams: [&[u8]; 3], cut: bool) -> Result<(usize, usize)> {
+    let [idx, rt, tic] = streams;
+    if !cut {
+        return Ok((rt.len() / 4, rt.len() / 4));
+    }
+    let declared = |n: &str| ole.size_of(&format!("{}/{n}", fam.storage()));
+    let mut held = rt.len() / 4;
+    if declared("TIC Data") != Some(0) {
+        held = held.min(tic.len() / 8);
+    }
+    if fam == Fam::Tlm {
+        held = held.min(idx.len() / 24);
+    }
+    let all = declared("Retention Time").map_or(0, |n| n as usize / 4);
+    if held == 0 && all > 0 {
+        return Err(absent("Retention Time"));
+    }
+    Ok((all, held))
+}
+
+/// Where the first `n` records of `.qgd` and `Mass Raw Data` start, and where the last of them ends. `declared`: the records of the run.
+fn places(
+    idx: &[u8],
+    raw: &[u8],
+    fam: Fam,
+    lost: bool,
+    (declared, n): (usize, usize),
+) -> Result<Vec<u64>> {
+    if lost {
+        // a copy cut short lost its index or a part of it: the records say where they start (`rec::rebuild`), the ones past the cut are counted
+        let mut o = rec::rebuild(raw, fam == Fam::Gc, n);
+        o.resize(n + 1, raw.len() as u64);
+        return Ok(o);
+    }
+    rec::offset(idx, declared).ok_or_else(|| {
+        Error::new("err.file.shimadzu").with("detail", "Spectrum Index does not fit the records")
+    })
+}
+
+/// Reads the streams of `fam` and builds the index and the chromatograms; `cut`: the file is a copy cut short, and the records past its end are counted as unreadable.
+pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Data> {
     let g = fam.storage();
     let get = |n: &str| ole.read(&format!("{g}/{n}")).ok_or_else(|| absent(n));
     let (raw, idx, rt, tic) = (
@@ -136,26 +177,19 @@ pub(super) fn load(ole: &Ole, fam: Fam, limits: &Limits) -> Result<Data> {
         get("Retention Time")?,
         get("TIC Data")?,
     );
-    let n = limits.ok_entries((rt.len() / 4) as u64)?;
+    let (records, n) = held(ole, fam, [&idx, &rt, &tic], cut)?;
+    limits.ok_entries(records as u64)?;
     let mut d = Data {
-        records: n,
+        records,
+        unreadable: records - n,
         ..Data::default()
     };
     let mut srm = Traces::default();
     let prints = if fam == Fam::Tlm {
         tlm(&mut d, (&raw, &idx, &rt, &tic), n, &mut srm, limits)?
     } else {
-        let offs = if ole.is_lost(&format!("{g}/Spectrum Index")) {
-            // a copy cut short lost its index: the records say where they start (`rec::rebuild`), the ones past the cut are counted
-            let mut o = rec::rebuild(&raw, fam == Fam::Gc, n);
-            o.resize(n, raw.len() as u64);
-            o
-        } else {
-            rec::offset(&idx, n).ok_or_else(|| {
-                Error::new("err.file.shimadzu")
-                    .with("detail", "Spectrum Index does not fit the records")
-            })?
-        };
+        let lost = cut && ole.is_gone(&format!("{g}/Spectrum Index"));
+        let offs = places(&idx, &raw, fam, lost, (records, n))?;
         if fam == Fam::Lc {
             let status = ole.read(&format!("{g}/Status")).unwrap_or_default();
             d.axis = profile::axis(&status, |i| record(&raw, &offs, i), n);
