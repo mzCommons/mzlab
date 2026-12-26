@@ -28,6 +28,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A SCIEX `.wiff` that was copied only in part, opened without its `.wiff.scan`: the notice says that the file is cut short. It asked for the `.wiff.scan`, which the oldest files do not have.
 - SCIEX TOF `.wiff` files with a targeted method that takes one precursor in several experiments: every MS2 spectrum has its precursor m/z and isolation window.
 - The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
+- Waters `.raw` folders whose calibration was changed in MassLynx after the run: the m/z now include that change, as in MSConvert. mzLab ignored it without saying so, in every version so far. A file is affected if its `_HEADER.TXT` has a line `Cal Modification` with numbers other than 0 or 0,1: convert or integrate it again if you used it.
 
 ### Fixed
 - mzML files that hold the UV spectra of a diode array and no total trace of them, as MSConvert writes them: the UV trace, the map and the UV spectra are there. A file with UV spectra only was shown as empty.
