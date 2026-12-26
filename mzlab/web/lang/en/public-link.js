@@ -4,7 +4,7 @@ I18N.add("en", {
   "publink.button.tip": "Open files from Zenodo, PRIDE, MassIVE or Metabolomics Workbench",
   "publink.label": "Link, DOI or code",
   "publink.example": "zenodo.org/records/… or PXD000001",
-  "publink.tip": "A page or file address, a DOI, an accession (PXD, MSV, ST) or a USI. Only this code is sent to the archive.",
+  "publink.tip": "An address, a DOI, an accession or a USI. Only this code goes to the archive.",
   "publink.empty": "Paste a link or a code first.",
   "publink.list": "List files",
   "publink.listing": "Reading the file list…",
