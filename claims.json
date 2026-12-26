@@ -1,6 +1,7 @@
 {
   "E2E-RESIZE-SETTLED": {
     "branch": "claude/resize-settled",
+    "checkout": "e653259a45d74f629ec7e80d8055937a",
     "created": 1798279105,
     "expires": 1798282705,
     "lease": 3600,
