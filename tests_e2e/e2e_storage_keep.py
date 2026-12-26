@@ -9,13 +9,14 @@ FILES = [str(ROOT / "mzlab" / "web" / "esempi" / n) for n in ("FullScan-0min.mzM
 FAKE = """(() => { window.__asked = 0; const S = StorageManager.prototype; S.persisted = async () => false;
   S.persist = () => { window.__asked++; return new Promise(ok => { window.__answer = ok; }); }; })()"""
 ASKED = "window.__asked"
+IDLE = "fetch('api/state').then(() => new Promise(ok => requestIdleCallback(() => ok(0))))"      # the engine answered and the page has nothing left to do
 try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.add_init_script(FAKE); pg.reload(); wait_for_js(pg, "window.qqReady === true", 60000)
 
         def empty():
-            pg.wait_for_timeout(1500)
+            pg.evaluate(IDLE)
             assert pg.evaluate(ASKED) == 0, "a visit with nothing stored asked"
         step("an empty visit asks nothing", empty)
 
@@ -29,12 +30,12 @@ try:
             pg.evaluate("window.__answer(false)")
             pg.set_input_files("#pick", FILES[1])
             wait_for_js(pg, "ST.files.length === 2 && UPBUSY === 0 && OPENNOW.busy() === 0", 60000)
-            pg.evaluate("nbSave(true)"); pg.wait_for_timeout(1000)
+            pg.evaluate("Promise.resolve(nbSave(true)).then(() => 0)"); pg.evaluate(IDLE)
             assert pg.evaluate(ASKED) == 1, pg.evaluate(ASKED)
         step("a refusal is not asked again: a second sample and a save of the notebook ask nothing", refused)
 
         def work():
-            pg.reload(); wait_for_js(pg, "window.qqReady === true && ST.files.length === 2", 60000); pg.wait_for_timeout(1000)
+            pg.reload(); wait_for_js(pg, "window.qqReady === true && ST.files.length === 2", 60000)
             before = pg.evaluate(ASKED)
             pg.evaluate("NB.drawName = 'kept'; nbSave(true)")
             wait_for_js(pg, "window.__asked === 1", 10000)
