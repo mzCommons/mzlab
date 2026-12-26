@@ -1,4 +1,21 @@
 {
+  "APP-TAURI-213": {
+    "branch": "claude/tauri-213",
+    "created": 1798314720,
+    "expires": 1798343520,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      ".github/workflows/pages.yml",
+      "Cargo.lock",
+      "THIRD-PARTY-NOTICES.txt",
+      "crates/mzlab-desktop/Cargo.toml",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "tools/ci_tools.json"
+    ],
+    "seen": 1798314720
+  },
   "IMS-FEATURE-SPLIT": {
     "branch": "claude/project-thread-icm6pc",
     "checkout": "3bbe72633bd346a09055a8d3b67d8ef1",
