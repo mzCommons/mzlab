@@ -663,13 +663,15 @@ window.MAPPA = (() => {
   // Tool «Segna» (button or S): a click adds a numbered point on the local maximum (+-0.2 min, +-1 bin); Canc removes the chosen one; a point can be
   // dragged. Saved in the notebook (NB.mappaPunti) for each pair of files. Table under the map: numbers only, never a name or a verdict.
   const pairKey = (/** @type {Pannello} */ p) => { const a = p._a; if (!a || !a.f) return null; return `${a.f.file}|${a.ref ? a.ref.file : ""}|${a.f.lv || 1}`; };
-  const pts = (/** @type {Pannello} */ p) => { const k = pairKey(p); if (!k) return []; NB.mappaPunti = NB.mappaPunti || {}; return NB.mappaPunti[k] || (NB.mappaPunti[k] = []); };
-  // the marks of the map (add, move, delete, note, reference) are one undoable action (commands.js): the snapshot is the list of marks of the pair of files
+  const ptsOf = (/** @type {string | null} */ k) => { if (!k) return []; NB.mappaPunti = NB.mappaPunti || {}; return NB.mappaPunti[k] || (NB.mappaPunti[k] = []); };
+  const pts = (/** @type {Pannello} */ p) => ptsOf(pairKey(p));
+  // the marks of the map (add, move, delete, note, reference) are one undoable action (commands.js): the snapshot is the list of marks with its pair of files,
+  // because the pair on the panel changes only when the map is drawn, later than a second quick undo
   COMMANDS.handler("map.marks", {
-    read: (/** @type {Pannello} */ p) => JSON.stringify(pts(p)),
-    apply: (/** @type {Pannello} */ p, /** @type {string} */ snap) => { const l = pts(p); l.splice(0, l.length, ...JSON.parse(snap)); st(p).psel = null; ptsSave(p); overlay(p); table(p); },
+    read: (/** @type {Pannello} */ p, /** @type {string | undefined} */ of) => { const k = of ? JSON.parse(of).k : pairKey(p); return JSON.stringify({ k, l: NB.mappaPunti?.[k] || [] }); },
+    apply: (/** @type {Pannello} */ p, /** @type {string} */ snap) => { const s = JSON.parse(snap), l = ptsOf(s.k); l.splice(0, l.length, ...s.l); st(p).psel = null; ptsSave(p, s.k); overlay(p); table(p); },
   });
-  const ptsSave = (/** @type {Pannello} */ p) => { const k = pairKey(p); if (k && NB.mappaPunti && !NB.mappaPunti[k].length) delete NB.mappaPunti[k]; nbSave(); };
+  const ptsSave = (/** @type {Pannello} */ p, k = pairKey(p)) => { if (k && NB.mappaPunti?.[k]?.length === 0) delete NB.mappaPunti[k]; nbSave(); };
   const ppmOf = (/** @type {MzFile} */ f) => isHrF(f) ? ((HR.prof(f, f.lv || 1) || {}).tol || 5) : 0;
   // the apex near (rt, m/z) (Rust, `api/mapsnap`); null when the option «snap» is off or no peak is near
   // the RT window is about 5 px of the current zoom (never wider than 0.2 min, never narrower than 1.5 scans), so the apex is the one under the click and not a taller neighbour
@@ -731,7 +733,7 @@ window.MAPPA = (() => {
   function delPoint(/** @type {Pannello} */ p, /** @type {number} */ i) { const list = pts(p); if (i == null || i < 0 || i >= list.length) return; COMMANDS.run("map.marks", p, () => list.splice(i, 1)); st(p).psel = null; ptsSave(p); overlay(p); table(p); }
   // tolerance of the RT groups: the student's value, else about one peak width (5 scans, between 0.02 and 0.15 min)
   const grpTol = () => PREF.grp ?? Math.min(0.15, Math.max(GRP0, +(5 * scanStep()).toFixed(3)));
-  const MX = { st, is2d, pts, ptsSave, overlay, margins, follow, grow, ppmOf, diffOpt, isHrF, PREF, grpTol, prefSave, SHAPES, GLYPH, SHAPE_KEY, spectrumAt }, { grpShape, shapeNew, drawPoints, shapePath, ...forms } = MAPFORME(MX), { table, tableNow } = MAPTAB(MX, { ...forms, grpShape });
+  const MX = { st, is2d, pts, ptsOf, pairKey, ptsSave, overlay, margins, follow, grow, ppmOf, diffOpt, isHrF, PREF, grpTol, prefSave, SHAPES, GLYPH, SHAPE_KEY, spectrumAt }, { grpShape, shapeNew, drawPoints, shapePath, ...forms } = MAPFORME(MX), { table, tableNow } = MAPTAB(MX, { ...forms, grpShape });
   /** @param {Pannello} p @param {number} rt @param {number} [k] */
   async function spectrumAt(p, rt, k) {
     const f = k != null && E.files[k] ? E.files[k] : p._a.f;
@@ -857,8 +859,8 @@ window.MAPPA = (() => {
   // p.corr: undefined = an old panel (converted at the first draw from p.ref and from the old global switch PREF.bg), "" = follow the reference of the session, "none", "file" (p.ref), "tract" (p.bgr = [rt0, rt1]), "auto".
   function corrInit(/** @type {Pannello} */ p) { if (p.corr === undefined) p.corr = p.ref !== "" && p.ref != null ? "file" : PREF.bg ? "auto" : ""; }
   function corrState(/** @type {Pannello} */ p) {
-    corrInit(p); const se = p.corr === "" && window.SUBREF ? SUBREF.eff(p) : null;
-    return { now: p.corr === "file" && p.ref !== "" && p.ref != null ? "f" + p.ref : se ? "f" + se.k : p.corr === "tract" ? "tract" : p.corr === "auto" ? "auto" : "" };
+    corrInit(p); const se = window.SUBREF ? SUBREF.eff(p) : null;      // the file drawn: the one of the map, or the reference of the session when that one was removed
+    return { now: se ? "f" + se.k : p.corr === "tract" ? "tract" : p.corr === "auto" ? "auto" : "" };
   }
   function setCorr(/** @type {Pannello} */ p, /** @type {string} */ v) {
     // the shared menu calls the automatic background «snip»

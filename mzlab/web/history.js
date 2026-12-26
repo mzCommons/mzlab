@@ -60,7 +60,7 @@ const HISTORY = typeof document === "undefined" ? null : (() => {
       p.isel = null;
     }
     else if (e.kind === "fields") { KEYS.forEach(k => { if (k in o) p[k] = o[k]; else delete p[k]; }); if (typeof ctl === "function") ctl(p); AZIONI.refresh({ view: p.type, p }); }
-    else if (e.kind === "cmd") { const g = COMMANDS.handlerOf(e.cmd); const prev = g.read(p); COMMANDS.restore(e.cmd, p, st); if (!p.global) draw(p); uiSave(); return prev; }
+    else if (e.kind === "cmd") { const g = COMMANDS.handlerOf(e.cmd); const prev = g.read(p, st); COMMANDS.restore(e.cmd, p, st); if (!p.global) draw(p); uiSave(); return prev; }
     else { p.zoom = o.zoom; p.zoomY = o.zoomY; p._wz = 0;      // the next wheel step is a new one, not the rest of the undone burst
       if (p.type === "spec") { p.lock = (o.lock || p.lock) && !o.zoomY ? { pending: true } : null;      // only its button frees the y scale: measured again on the view put back
         if ("meas" in o) { p.meas = o.meas; p.rul = o.rul; AZIONI.refresh({ view: p.type, p }); } } }

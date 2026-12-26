@@ -94,9 +94,10 @@ const FILEIDX = (() => {
       if (p.ks) p.ks = p.ks.map(at).filter((/** @type {number} */ k) => k >= 0);
       if (!wait && p.intExclusions) p.intExclusions = savedExclusions(p.intExclusions);
       for (const t of p.traces || []) if (t.k != null && at(t.k) >= 0) t.k = at(t.k);
-      remap(p, "k", 0); remap(p, "ref", 0); remap(p, "bk", ""); if (p.bg !== "w" && p.bg !== "x") remap(p, "bg", ""); if (p.ticbg) remap(p.ticbg, "blank", "");
+      remap(p, "k", 0); remap(p, "ref", ""); remap(p, "bk", ""); if (p.bg !== "w" && p.bg !== "x") remap(p, "bg", ""); if (p.ticbg) remap(p.ticbg, "blank", "");
     }
-    remap(E, "cur", 0); if (S.ref.k !== "auto") remap(S.ref, "k", 0);
+    remap(E, "cur", 0);
+    if (!wait && S.ref.k !== "auto" && at(+S.ref.k) < 0) S.ref.k = "auto"; else remap(S.ref, "k", "auto");      // never the file that took its place
     for (const t in E.curBy || {}) if (at(E.curBy[t]) >= 0) E.curBy[t] = at(E.curBy[t]);
     const st = typeof HISTORY === "undefined" ? null : HISTORY?.stack; if (!st) return;
     for (const e of st.v.concat(st.r)) { e.before = step(e, e.before, at); e.after = step(e, e.after, at); }

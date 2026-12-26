@@ -6,7 +6,7 @@
  * @typedef {{ rt: number, mz: number, shape: string, ref?: boolean, note?: string }} MappaPunto  a marked point (NB.mappaPunti)
  * @typedef {{ n: number, rt: number | null, mz: number | null, ia?: number | null, ib?: number | null, d?: number | null, ratio?: number | null, sn?: number | null,
  *   g?: number | null, dm?: number | null, note?: string, isref?: boolean }} MappaRiga  a row of api/mappunti (g = group, dm = Δm to the reference)
- * @typedef {{ st: (p: Pannello) => Record<string, any>, is2d: (p: Pannello) => boolean, pts: (p: Pannello) => MappaPunto[], ptsSave: (p: Pannello) => void,
+ * @typedef {{ st: (p: Pannello) => Record<string, any>, is2d: (p: Pannello) => boolean, pts: (p: Pannello) => MappaPunto[], ptsOf: (key: string | null) => MappaPunto[], pairKey: (p: Pannello) => string | null, ptsSave: (p: Pannello, key?: string | null) => void,
  *   overlay: (p: Pannello) => void, margins: (p: Pannello) => void, follow: (p: Pannello, q: any) => void, grow: (p: Pannello, key: string, px: number) => void,
  *   ppmOf: (f: MzFile) => number, diffOpt: () => { show: string, thr: number, rttol: number }, isHrF: (f: MzFile) => boolean, PREF: Record<string, any>, grpTol: () => number,
  *   prefSave: () => void, SHAPES: string[], GLYPH: string[], SHAPE_KEY: Record<string, string>, spectrumAt: (p: Pannello, rt: number) => void }} MappaCtx  the helpers of mappa.js
@@ -66,7 +66,7 @@ const MAPFORME = (/** @type {MappaCtx} */ c) => {
   return { grpShape, shapeNew, drawPoints, shapePath, COLS, COLK, excel, copyRows };
 };
 const MAPTAB = (/** @type {MappaCtx} */ c, /** @type {Pick<ReturnType<typeof MAPFORME>, "grpShape" | "COLS" | "COLK" | "excel" | "copyRows">} */ f) => {
-  const { st, is2d, pts, ptsSave, overlay, margins, follow, grow, ppmOf, diffOpt, isHrF, PREF, grpTol, prefSave, SHAPES, GLYPH, SHAPE_KEY, spectrumAt } = c;
+  const { st, is2d, pts, ptsOf, pairKey, ptsSave, overlay, margins, follow, grow, ppmOf, diffOpt, isHrF, PREF, grpTol, prefSave, SHAPES, GLYPH, SHAPE_KEY, spectrumAt } = c;
   /** @param {string} k @param {any} [o] */ const T = (k, o) => I18N.t(k, o);
   const { COLS, COLK, excel, copyRows, grpShape } = f;
   const openDm = (/** @type {number} */ dm, /** @type {boolean} */ hr, /** @type {string} */ pol) => dmOpen(dm, hr, pol);      // the same recognition and destination as the ruler of the spectrum (spettro.js)
@@ -108,7 +108,8 @@ const MAPTAB = (/** @type {MappaCtx} */ c, /** @type {Pick<ReturnType<typeof MAP
     const field = box.querySelector('[data-t="q"]'), typing = !!field && document.activeElement === field;
     box.innerHTML = h`${raw(html)}`; if (field) box.querySelector('[data-t="q"]').replaceWith(field); if (typing) field.focus({ preventScroll: true }); const stop = box.querySelector("tbody tr.on[data-i]") || box.querySelector("tbody tr[data-i]"); if (stop) stop.tabIndex = 0;   // one tab stop, arrows move (panels-undo.js)
     const titleOf = (/** @type {number} */ n, /** @type {number} */ of) => T("mappa.tab.title", { n: n < of ? `${n}/${of}` : of });
-    import("./row-filter.js").then(m => m.wireMapTable(box, s, rows, titleOf), console.error);
+    const wire = (/** @type {any} */ m) => m.wireMapTable(box, s, rows, titleOf), rf = /** @type {any} */ (window).ROWFILTER;
+    if (rf) wire(rf); else import("./row-filter.js").then(wire).catch(console.error);      // at once after the first time: no moment with every row shown
     box.querySelectorAll("[data-gtog]").forEach((/** @type {ElementoDati} */ b) => b.onclick = () => { const g = +b.dataset.gtog; if (s.gcol.has(g)) s.gcol.delete(g); else s.gcol.add(g); tableNow(p); });
     box.querySelectorAll("th[data-c]").forEach((/** @type {ElementoDati} */ th) => th.onclick = () => { const c = th.dataset.c; s.sort = { c, d: so.c === c ? -so.d : 1 }; tableNow(p); });
     box.querySelector('[data-t="grp"]').onchange = (/** @type {Event & { target: HTMLInputElement }} */ ev) => { const v = numIt(ev.target.value); if (v > 0) { PREF.grp = v; prefSave(); } tableNow(p); };
@@ -117,8 +118,8 @@ const MAPTAB = (/** @type {MappaCtx} */ c, /** @type {Pick<ReturnType<typeof MAP
     box.querySelector('[data-t="csv"]').onclick = () => excel(p, true);
     box.querySelector('[data-t="cp"]').onclick = () => copyRows(p);
     box.querySelector('[data-t="clear"]').onclick = () => {          // no question: «Removed · Undo» (history.js) puts the marks back
-      const gone = pts(p).splice(0), refresh = () => { ptsSave(p); overlay(p); tableNow(p); }; refresh();
-      if (gone.length && HISTORY) HISTORY.removed({ what: T("history.marks"), p, data: JSON.stringify(gone), undo: () => { pts(p).splice(0, 0, ...gone); refresh(); }, redo: () => { pts(p).splice(0); refresh(); } });
+      const k = pairKey(p), gone = ptsOf(k).splice(0), refresh = () => { ptsSave(p, k); overlay(p); tableNow(p); }; refresh();      // `k`: the undo may come when the map shows other files
+      if (gone.length && HISTORY) HISTORY.removed({ what: T("history.marks"), p, data: JSON.stringify(gone), undo: () => { ptsOf(k).splice(0, 0, ...gone); refresh(); }, redo: () => { ptsOf(k).splice(0); refresh(); } });
     };
     box.querySelectorAll("tbody tr[data-i]").forEach((/** @type {ElementoDati} */ tr) => {
       const i = +tr.dataset.i;
