@@ -26,6 +26,8 @@ pub use lc::variant;
 pub(crate) use lc::PROFILE;
 #[path = "reader_ims.rs"]
 mod mobility;
+#[path = "reader_name.rs"]
+mod name;
 #[path = "reader_signals.rs"]
 mod signals;
 #[path = "reader_small.rs"]
@@ -220,16 +222,6 @@ fn alone(fs: &FileSet) -> bool {
     matches!(&fs.members[..], [m] if m.name.to_ascii_lowercase().ends_with(LOOSE) && !MSD.iter().any(|n| m.name.to_ascii_uppercase().ends_with(n)))
 }
 
-/// The name of the `.D` folder as the members say it (`run.D/AcqData/…`), else a neutral one.
-fn folder_name(fs: &FileSet) -> String {
-    fs.members
-        .iter()
-        .flat_map(|m| m.name.split(['/', '\\']))
-        .find(|p| p.to_ascii_lowercase().ends_with(".d") && p.len() > 2)
-        .unwrap_or("run.D")
-        .to_string()
-}
-
 fn riconosci(fs: &mut FileSet) -> Fiducia {
     if let Some(i) = find(fs, SCAN) {
         let dim = fs.members[i].dim as i64;
@@ -273,7 +265,7 @@ fn field(name: &str, value: impl ToString, unit: Option<&str>, cv: Option<&str>)
 }
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    let name = folder_name(&fs);
+    let name = name::folder_name(&fs);
     limits.ok_entries(fs.members.len() as u64)?;
     has_index(&fs, &name)?;
     let mut left = limits.byte;
@@ -330,6 +322,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         None => (AgilentD::open(&name, &files)?, None),
     };
     let mut d = lc.apply(d, get(DEVICES), data_file);
+    name::own_source(&fs, &mut d.file_sha1);
     if ims.is_some() {
         d.calibration.average();
         mobility::note_peaks(&mut d, &fs);
