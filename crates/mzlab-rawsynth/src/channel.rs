@@ -191,6 +191,49 @@ impl Pda<'_> {
     }
 }
 
+/// A nanoLC pump whose index rows stand for one sample or more: each row is its samples, a value and its time each. The label is the unit, then the code that
+/// ends the name.
+pub(crate) fn sample_blocks<'a>(
+    name: &'a str,
+    label: &'a str,
+    rows_of: &[Vec<(f64, f64)>],
+) -> Channel<'a> {
+    let (mut data, mut rows) = (Vec::new(), Vec::new());
+    for block in rows_of {
+        rows.push(Row {
+            kind: EVEN,
+            channels: [block.len() as u32, 2],
+            even: true,
+            rate: 0.0,
+            t: block.first().map_or(0.0, |p| p.0),
+            nm: (0.0, 0.0),
+            total: 0.0,
+            offset: data.len() as u64,
+        });
+        for &(t, y) in block {
+            put_f64(&mut data, y);
+            put_f64(&mut data, t);
+        }
+    }
+    Channel {
+        device: Device::Analog,
+        data,
+        rows,
+        instrument: Instrument::Analog([
+            name,
+            "",
+            "<serial number>",
+            "<sw rev>",
+            "",
+            "",
+            "",
+            label,
+            "",
+        ]),
+        range: (0.0, 0.0),
+    }
+}
+
 /// A UV detector with several channels in one sample; the sampling rate is that of evenly spaced points.
 pub(crate) fn uv_channels(points: &[(f64, Vec<f64>)]) -> Channel<'static> {
     let (mut data, mut rows) = (Vec::new(), Vec::new());

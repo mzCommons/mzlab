@@ -1160,32 +1160,33 @@ impl RawFileReader {
         {
             return Ok(None);
         }
+        let at = r.position();
         // 8 bytes per sample (the value) or 16 (the value and, on Dionex UV and temperature channels, its time in minutes)
-        let stride = if rh.data_addr.checked_add(8 * n) == Some(rh.own_addr) {
-            8
+        let (n, stride, blocks) = if rh.data_addr.checked_add(8 * n) == Some(rh.own_addr) {
+            (n, 8, false)
         } else if rh.data_addr.checked_add(16 * n) == Some(rh.own_addr) {
-            16
+            (n, 16, false)
+        } else if let Some(samples) = self.block_samples(r, &rh, n) {
+            (samples, 16, true)
         } else {
             return Ok(None);
         };
-        let at = r.position();
         let strings = read_inst_id_strings(r, at, 9);
-        let name = strings
-            .first()
-            .map(|t| t.trim().to_string())
-            .unwrap_or_default();
-        if name.is_empty() {
-            return Err(Error::UnsupportedOperation(
-                "analog trace without a readable channel name",
-            ));
-        }
         // the channel label, or the title of the value axis on the pumps that leave the label empty
         let label = |i: usize| strings.get(i).map_or("", String::as_str);
-        let unit = match pda::channel_unit(label(8), &name) {
-            "" => pda::label_unit(label(7), &name),
-            u => u,
-        }
-        .to_string();
+        let named = label(0).trim();
+        let (name, unit) = if named.is_empty() {
+            pda::unnamed_detector(label(7)).ok_or(Error::UnsupportedOperation(
+                "analog trace without a readable channel name",
+            ))?
+        } else {
+            let unit = match pda::channel_unit(label(8), named) {
+                "" => pda::label_unit(label(7), named),
+                u => u,
+            };
+            (named, unit)
+        };
+        let (name, unit) = (name.to_string(), unit.to_string());
         r.seek_to(rh.data_addr)?;
         r.check_count(n, stride)?;
         let mut values = Vec::with_capacity(n as usize);
@@ -1197,7 +1198,10 @@ impl RawFileReader {
             }
         }
         // the second number of a 16-byte sample is not a time on every device (zero on some pumps): the index says it for all
-        let time_min = if let Some(indexed) = self.sample_times(r, &rh, n) {
+        let time_min = if blocks {
+            pda::in_time_order(&mut times, &mut values);
+            times
+        } else if let Some(indexed) = self.sample_times(r, &rh, n) {
             indexed
         } else if stride == 16 {
             times
@@ -1270,6 +1274,7 @@ impl RawFileReader {
                 profile: None,
                 peaks,
                 charges: Vec::new(),
+                flags: Vec::new(),
                 resolutions: Vec::new(),
                 noise_nodes: Vec::new(),
             });

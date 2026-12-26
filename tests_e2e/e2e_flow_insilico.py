@@ -146,12 +146,12 @@ try:
         pg.on("console", lambda m: errs.append(m.text + " " + (m.location or {}).get("url", "")) if m.type == "error" and "GL Driver" not in m.text else None)
         pg.route("**/static/insilico/**", count)
         going, seen = {}, []
-        pg.on("request", lambda q: (going.update({q: q.url}), seen.append(q.url)))
+        pg.on("request", lambda q: (going.update({} if "worker" in q.url.rsplit("/", 1)[-1] else {q: q.url}), seen.append(q.url)))      # a worker stopped while its script loads never ends its request
         for end in ("requestfinished", "requestfailed"): pg.on(end, lambda q: going.pop(q, None))
         def quiet():
-            """the page fetches the editor of Draw ahead, in the background: a file still on its way when the network is cut is an error in the console"""
+            """the page fetches the editor of Draw ahead, in the background: a file still on its way when the network is cut is an error in the console (Light mode, chosen on two cores, fetches nothing ahead)"""
             t0, still = time.monotonic(), 0
-            while still < 5: lib.hold(pg, 100); still = 0 if going or not any(u.endswith("/ketcher-files.json") for u in seen) else still + 1; assert time.monotonic() - t0 < 60, (list(going.values())[:5], len(seen))
+            while still < 5: lib.hold(pg, 100); still = 0 if going or not (any(u.endswith("/ketcher-files.json") for u in seen) or pg.evaluate("LEGGERA.on()")) else still + 1; assert time.monotonic() - t0 < 60, (list(going.values())[:5], len(seen))
         def open_flow():
             pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
             pg.wait_for_function("window.QTOOLS", timeout=120000)
