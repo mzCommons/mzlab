@@ -217,6 +217,17 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     .boxed())
 }
 
+/// How many of the points of `raw` were written, with `last` the bytes that follow them. A method of zeros means that a download stopped and left the rest of
+/// the file blank: the zeros before it are no signal.
+fn written(raw: &[u8], last: &[u8]) -> usize {
+    let blank = !last.is_empty() && last.iter().all(|b| *b == 0);
+    let held = raw.len() / 4;
+    if !blank {
+        return held;
+    }
+    held - raw.rchunks_exact(4).take_while(|v| *v == [0; 4]).count()
+}
+
 fn run(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<One> {
     let mut first = vec![0; dim.min(HEAD as u64) as usize];
     data.read_at(0, &mut first)?;
@@ -235,6 +246,11 @@ fn run(data: &mut dyn ReadAt, dim: u64, limits: &Limits) -> Result<One> {
     let end = start + 4 * held as u64;
     let mut last = vec![0; (dim - end).min(HEAD as u64) as usize];
     data.read_at(end, &mut last)?;
+    let held = written(&raw, &last);
+    if held == 0 {
+        return Err(broken("the points are blank"));
+    }
+    raw.truncate(4 * held);
     let (model, more) = tail(&last);
     let step = step(h.minutes, h.points);
     let points = raw.chunks_exact(4);

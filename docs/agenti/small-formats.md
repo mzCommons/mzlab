@@ -34,6 +34,7 @@ An error of these formats is `err.file.exchangeDamaged`, with what does not add 
 - The first point is placed at zero: no file says it. The points per second are the count over the length, a whole number in every file met.
 - The unit of the points is not in the file: the trace has none.
 - The page tells the file from its first bytes and gives it the ending `.penx` (`openFormats` in `upload-helpers.js`), because by its name `.raw` goes to the module of Thermo. The reader puts `.raw` back.
+- When every byte after the points is zero, the zeros that end the points are a part a stopped download left blank: they are left out and counted as lost.
 - Settings of the oven, the injector and the detectors follow as keywords (`RATE`, `RANGE`, `RAMP`): not decoded.
 
 ## Checks

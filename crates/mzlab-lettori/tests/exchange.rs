@@ -193,6 +193,13 @@ fn a_cut_raw_of_totalchrom_keeps_its_points() {
         let e = open("a.raw", &whole[..n]).err().unwrap();
         assert!(e.contains("a.raw"), "{n}: {e}");
     }
+    // zeros in the place of the end, which a stopped download can leave, are no signal
+    let blank = |n: usize| [&whole[..n], &vec![0; whole.len() - n]].concat();
+    let mut l = open("a.raw", blank(start + 8)).unwrap();
+    assert_eq!(trace(&mut *l, "Detector A").1, [1000.0, 1010.0]);
+    assert_eq!(l.missing(0), 1);
+    let e = open("a.raw", blank(start)).err().unwrap();
+    assert!(e.contains("a.raw"), "{e}");
 }
 
 #[test]
