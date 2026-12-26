@@ -1,6 +1,7 @@
 {
   "FIGURE-PPTX": {
     "branch": "claude/figure-pptx",
+    "checkout": "7046552b155b42bea5ad03d9b22be626",
     "created": 1798309942,
     "expires": 1798324342,
     "lease": 14400,
