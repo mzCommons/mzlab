@@ -28,7 +28,7 @@ pub const THERMO: &[(&str, &str)] = &[
     ),
     ("ion trap experiment settings (Scan Event N)", IN_METHOD),
     ("noise and baseline of FT scans", IN_SCAN),
-    ("resolution of each peak of FT scans", IN_SCAN),
+    ("resolution and flags of each peak of FT scans", IN_SCAN),
     (
         "Q1 and Q3 isolation widths of the SRM transitions",
         IN_METHOD,
@@ -48,7 +48,7 @@ pub const AGILENT_EXT: &[(&str, &str)] = &[
     ),
 ];
 
-/// The header fields that come from the labels of an FT scan (`rawreader/labels.rs`): noise, baseline and resolutions. The mzML does not write them, so they
+/// The header fields that come from the labels of an FT scan (`rawreader/labels.rs`): noise, baseline, resolutions and flags. The mzML does not write them, so they
 /// are not counted (`THERMO` declares them).
 const LABELS: &str = "thermo:";
 

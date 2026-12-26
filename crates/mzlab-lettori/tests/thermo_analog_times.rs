@@ -223,6 +223,60 @@ fn a_pump_with_the_layout_of_the_inputs_is_a_pressure() {
     assert_eq!(ids(0.0, "volts").len(), 2);
 }
 
+/// An Eksigent nanoLC pump puts several samples in one index row: more samples than the run header counts, each with its own time. The trace was left out.
+#[test]
+fn a_pump_with_several_samples_in_an_index_row_is_a_trace() {
+    let pressure = [
+        vec![(0.0, 40.0), (0.01, 41.0), (0.03, 42.0)],
+        vec![(0.05, 43.0)],
+        // the clock of the pump steps back between these two
+        vec![(0.0701, 45.0), (0.07, 44.0)],
+        vec![(0.09, 46.0)],
+    ];
+    let flow = [vec![(0.0, 300.0), (0.01, 310.0)], vec![(0.03, 320.0)]];
+    for version in [63, 64] {
+        let mut f = RawWriter::memory(version, "synthetic");
+        ms_run(&mut f, 3);
+        f.sample_blocks("Eksigent NanoLC Flows Pc", "psi Pc", &pressure)
+            .unwrap();
+        f.sample_blocks("Eksigent NanoLC Flows Qb", "nl/min Qb", &flow)
+            .unwrap();
+        let raw = f.bytes_with(None, Checksum::Right);
+        let mut r = reader(&raw).unwrap();
+        let c = r.chromatogram(0, "Eksigent NanoLC Flows Pc").unwrap();
+        assert_eq!(c.unit, "pascal");
+        assert_eq!(c.time, [0.0, 0.01, 0.03, 0.05, 0.07, 0.0701, 0.09]);
+        let psi: Vec<f64> = c.intensity.iter().map(|y| (y / 6894.757).round()).collect();
+        assert_eq!(psi, [40.0, 41.0, 42.0, 43.0, 44.0, 45.0, 46.0]);
+        let c = r.chromatogram(0, "Eksigent NanoLC Flows Qb").unwrap();
+        assert_eq!(c.unit, "nl/min");
+        assert_eq!(c.time, [0.0, 0.01, 0.03]);
+        assert_eq!(c.intensity, [300.0, 310.0, 320.0]);
+    }
+}
+
+/// A gas chromatograph run by Chrom-Card writes its one detector without a name, on an axis in mVolts that ends with a character never set. The file was refused.
+#[test]
+fn a_detector_without_a_name_is_read_in_millivolts() {
+    let open = |axis: &str| {
+        let mut f = RawWriter::memory(57, "synthetic");
+        f.analog(&Analog {
+            points: &UNEVEN,
+            with_times: false,
+            instrument: Instrument::Analog(["", "", "", "", "", "", "Minutes", axis, ""]),
+            mass: (0.0, 0.0),
+        })
+        .unwrap();
+        reader(&f.bytes_with(None, Checksum::Right))
+    };
+    for axis in ["mVolts", "mVolts:", "mVolts\u{b0}"] {
+        let c = open(axis).unwrap().chromatogram(0, "Detector").unwrap();
+        assert_eq!((c.unit.as_str(), &c.time), ("mV", &times()));
+        assert_eq!(c.intensity, [300.0, 310.0, 305.0, 120.0, 90.0]);
+    }
+    assert!(open("something else").is_err());
+}
+
 #[test]
 fn a_file_whose_ms_run_has_no_scan_opens_with_its_traces() {
     let specs = [spec("Sampler_Pressure", "bar"), spec("Pump_A", "bar")];

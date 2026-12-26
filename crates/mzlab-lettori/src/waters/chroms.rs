@@ -130,7 +130,7 @@ fn tic(
 ) -> Option<Chromatogram> {
     let mut v: Vec<(f32, f32)> = Vec::new();
     for f in funs.iter().filter(|f| keep(f)) {
-        v.extend(f.righe.iter().map(|r| (r.rt, r.tic)));
+        v.extend(f.righe.iter().filter(|r| !r.hole()).map(|r| (r.rt, r.tic)));
     }
     if v.is_empty() {
         return None;
@@ -154,7 +154,7 @@ fn stage(f: &Fun) -> Vec<Chromatogram> {
     let along = |name: &str| {
         let at = |(k, r): (usize, &idx::Row)| {
             let v = f.sts.as_ref()?.value(name, k)?;
-            v.is_finite().then(|| (f64::from(r.rt), v))
+            (v.is_finite() && !r.hole()).then(|| (f64::from(r.rt), v))
         };
         let (time, intensity) = f.righe.iter().enumerate().filter_map(at).unzip();
         Chromatogram {

@@ -31,6 +31,12 @@ pub(super) fn ole(m: &mut Member) -> bool {
 
 /// The names of the entries (storages and streams) of the file, `None` when it is not an OLE2 container or its directory cannot be followed.
 pub(super) fn names(m: &mut Member) -> Option<Vec<String>> {
+    listed(m).map(|l| l.0)
+}
+
+/// `names`, and the bytes the file needs to hold the sectors of the directory that are past its end (0 when they are all there): the names of a copy cut short are
+/// the ones of the sectors it holds.
+pub(super) fn listed(m: &mut Member) -> Option<(Vec<String>, u64)> {
     let mut h = [0u8; 512];
     if m.dim < 512 || m.data.read_at(0, &mut h).is_err() || h[..8] != MAGIC {
         return None;
@@ -43,13 +49,17 @@ pub(super) fn names(m: &mut Member) -> Option<Vec<String>> {
     let per = ss / 4;
     let mut dir = u32_at(&h, 0x30)?;
     let mut fat: Vec<Option<Vec<u8>>> = vec![None; DIFAT];
-    let mut out = Vec::new();
+    let (mut out, mut need) = (Vec::new(), 0);
+    let end = |id: u32| (u64::from(id) + 2) * ss as u64;
     for _ in 0..MAX_SECTORS {
         if dir >= 0xFFFF_FFFA {
             break;
         }
-        let s = sector(m, ss, dir)?;
-        for e in s.chunks_exact(128) {
+        let s = sector(m, ss, dir);
+        if s.is_none() {
+            need = end(dir).max(need);
+        }
+        for e in s.iter().flat_map(|s| s.chunks_exact(128)) {
             let len = usize::from(u16::from_le_bytes([e[64], e[65]])).min(64);
             if len >= 2 && matches!(e[66], 1 | 2 | 5) {
                 let u: Vec<u16> = e[..len - 2]
@@ -65,9 +75,13 @@ pub(super) fn names(m: &mut Member) -> Option<Vec<String>> {
         }
         if fat[fi].is_none() {
             let sid = u32_at(&h, 0x4C + 4 * fi)?;
-            fat[fi] = Some(sector(m, ss, sid)?);
+            fat[fi] = sector(m, ss, sid);
+            if fat[fi].is_none() {
+                need = end(sid).max(need);
+                break;
+            }
         }
         dir = u32_at(fat[fi].as_ref()?, 4 * at)?;
     }
-    Some(out)
+    (!out.is_empty()).then_some((out, need))
 }

@@ -1,4 +1,4 @@
-//! The file header and the file information block (sequence row, autosampler info, raw file info with the controller addresses) of versions 47 to 66.
+//! The file header and the file information block (sequence row, autosampler info, raw file info with the controller addresses) of versions 47 to 66 (`first` writes those of 17).
 use crate::bytes::{put_u16, put_u32, put_u64, utf16};
 
 /// Bytes of the file header.

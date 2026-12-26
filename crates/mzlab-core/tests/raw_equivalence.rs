@@ -71,35 +71,35 @@ fn hashes(path: &Path) -> (String, String, String, String) {
 /// filter and MSn precursor text, collision energy, ion-trap widths); mzidx and mzML of PXD077492 again with #6705 (a precursor intensity of -0 is left out, nothing else); mzidx and mzML of both again
 /// with #6785 (precursor intensity around the isolation target), #6811 (what the report says of a PDA) and the SRM isolation widths added to the same report; mzML and method of both
 /// with the tune data in the method and the peak charge as an integer (#4774); mzML and method of all once more without the version of mzLab (#8234: the old pins
-/// of the first two still held with the version set back). BAF, not checked since #3129, pinned on main with #8234. Headers of
-/// all with the resolution of each peak (#8387): one field more, every other the same;
-/// mzML of all with the report that no longer counts the labels of an FT scan and declares them not carried (#8655), the spectra the same.
+/// of the first two still held with the version set back). BAF, not checked since #3129, pinned on main with #8234.
+/// mzML and headers of all again with #8387 and #8639 (the resolution and the flags of the peaks are new fields of the header, nothing else);
+/// mzML of all with the report that counts no label of an FT scan and declares them not carried (#8655), the spectra the same.
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
             "9e33c1d3123ee61e0b240ed46b49dc90c19fdbfa16f785dd88383f0d8a43ddab",
-            "59f9ca5499cad6256a854cb4251038427506791e97409a234bd1b076500f89b3",
+            "363f9031a1004993e6e4f4c457f1ca6be5084e0ea07d3354fa1b2f4717ef3dec",
             "a49fc4b8acdb168a154c885feb3113300090edbf6d68dc580391fd74e28be639",
-            "c94b8dcf121a3edab8826777800c4af44337b7a2cd010b0d9a5b1a0f987d22d9",
+            "8ee6f4fc310ffa3894f5dede4c6123b5767896bc7246cd5bb7e4e136de8753e6",
         ],
     ),
     (
         "PXD077492",
         [
             "453ad706968c35574c61e43d8cca7c956df8495fec7de7a01d2cdd430e0d893f",
-            "34f44360fe06cbbe8975caf2effe4b4e2527505caa6b48e96365f5d1fb2f50d4",
+            "f285509d3fbb102a01c38023ba0d77ec9804004836af01f6989a9b3b3cbd7137",
             "5bb4b21b5916ad6129114c8b4f0619bea886317d0dde356f03d1d8708a6e6aac",
-            "701fe20e43cf798a3f5b72df2930b7eaec123eff7b96bd2c935e662d2b17e192",
+            "3530899824fcd682657eb3a1ebc15b5adf93b94baa7cdf2bb95d90c03ffb7202",
         ],
     ),
     (
         "BAF",
         [
             "7aff75c445c5ce8874109ba392ed406b51ad2f0cd10512a69404336992dc24e5",
-            "a83f71161ea92b7b0f4dfd134501632ee5803ccfda9e0ed416a9a44fa430b9f0",
+            "ddac082f90f4f2aabc39cc6a6fc31ed5ba3dbf739f1b1f43fccc5b185781d916",
             "b378d9597ca6890297093697bf8cbcac9cd4465d8d5caf5e738503c591df23ef",
-            "e05b05084619aed43100c2c370efe9b58396a6e1ecc66f15e7e2fd4823f9d6b0",
+            "cae5bcf0b0d9584f5654c7b4f6e45899c9087d78e69d0bfa1d5ed25ed32ad8fe",
         ],
     ),
 ];
