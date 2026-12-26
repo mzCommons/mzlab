@@ -28,7 +28,9 @@ export function wireMapTable(box, s, rows, title) {
   // the turn is the panel's, not this drawing's: an answer asked before the table was drawn again must not undo a newer one
   const run = async () => {
     const mine = s.fltTurn = (s.fltTurn || 0) + 1, keep = await filterRows(q.value, rows.map(r => r.note || ""), { mz: rows.map(r => r.mz), rt: rows.map(r => r.rt), sn: rows.map(r => r.sn), int: rows.map(r => r.ia) });
-    if (mine !== s.fltTurn) return;
+    if (mine === s.fltTurn) { s.fltKeep = keep && { text: q.value, of: rows.length, keep }; show(keep); }
+  };
+  const show = (/** @type {Set<number> | null} */ keep) => {
     /** @type {HTMLElement | null} */ let group = null;
     box.querySelectorAll("tbody tr").forEach(e => {
       const tr = /** @type {HTMLElement} */ (e);
@@ -39,7 +41,8 @@ export function wireMapTable(box, s, rows, title) {
     head.textContent = title(keep ? keep.size : rows.length, rows.length);
   };
   q.oninput = () => { s.flt = q.value; run(); };
-  if (q.value) { s.flt = q.value; run(); }
+  // drawn again: the rows left out stay out while the answer is on its way, they never flash
+  if (q.value) { const last = s.fltKeep; s.flt = q.value; if (last?.text === q.value && last.of === rows.length) show(last.keep); run(); }
 }
 
-/** @type {any} */ (window).ROWFILTER = { filterRows };
+/** @type {any} */ (window).ROWFILTER = { filterRows, wireMapTable };

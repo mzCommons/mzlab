@@ -108,7 +108,8 @@ const MAPTAB = (/** @type {MappaCtx} */ c, /** @type {Pick<ReturnType<typeof MAP
     const field = box.querySelector('[data-t="q"]'), typing = !!field && document.activeElement === field;
     box.innerHTML = h`${raw(html)}`; if (field) box.querySelector('[data-t="q"]').replaceWith(field); if (typing) field.focus({ preventScroll: true }); const stop = box.querySelector("tbody tr.on[data-i]") || box.querySelector("tbody tr[data-i]"); if (stop) stop.tabIndex = 0;   // one tab stop, arrows move (panels-undo.js)
     const titleOf = (/** @type {number} */ n, /** @type {number} */ of) => T("mappa.tab.title", { n: n < of ? `${n}/${of}` : of });
-    import("./row-filter.js").then(m => m.wireMapTable(box, s, rows, titleOf), console.error);
+    const wire = (/** @type {any} */ m) => m.wireMapTable(box, s, rows, titleOf), rf = /** @type {any} */ (window).ROWFILTER;
+    if (rf) wire(rf); else import("./row-filter.js").then(wire).catch(console.error);      // at once after the first time: no moment with every row shown
     box.querySelectorAll("[data-gtog]").forEach((/** @type {ElementoDati} */ b) => b.onclick = () => { const g = +b.dataset.gtog; if (s.gcol.has(g)) s.gcol.delete(g); else s.gcol.add(g); tableNow(p); });
     box.querySelectorAll("th[data-c]").forEach((/** @type {ElementoDati} */ th) => th.onclick = () => { const c = th.dataset.c; s.sort = { c, d: so.c === c ? -so.d : 1 }; tableNow(p); });
     box.querySelector('[data-t="grp"]').onchange = (/** @type {Event & { target: HTMLInputElement }} */ ev) => { const v = numIt(ev.target.value); if (v > 0) { PREF.grp = v; prefSave(); } tableNow(p); };
