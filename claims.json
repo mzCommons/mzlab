@@ -1,16 +1,1 @@
-{
-  "FOLDER-NATURAL-ORDER": {
-    "branch": "claude/folder-order",
-    "checkout": "463e02303f674bda97aca5823a6c220b",
-    "created": 1798283692,
-    "expires": 1798294492,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data-folder.md",
-      "mzlab/web/cartella-carica.js",
-      "tests/test_cartella_carica.py"
-    ],
-    "seen": 1798283692
-  }
-}
+{}
