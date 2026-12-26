@@ -104,9 +104,8 @@ const HIDDEN = (() => {
     const same = open.every(h => h.places === last) && stay.every((/** @type {any} */ p, /** @type {number} */ i) => at.has(p.id) && (!i || at.get(stay[i - 1].id) <= at.get(p.id)));
     if (same) placesBack(last);
     else {
-      const rows = open.map(h => h.places.find(r => r[0] === h.id) || [h.id, h.rec.y, h.rec.riga, h.rec.quota, []]);
-      const off = others.reduce((/** @type {number} */ m, /** @type {any} */ p) => Math.max(m, p.y + p.h), 0) + 24 - minOf(rows.map(r => r[1])), top = others.reduce((/** @type {number} */ m, /** @type {any} */ p) => Math.max(m, (p.riga ?? 0) + 1), 0);
-      placesBack(rows.map(([id, y, riga, quota, rel]) => [id, y + off, riga == null ? riga : riga + top, quota, rel]));
+      placesBack(open.map(h => h.places.find(r => r[0] === h.id) || [h.id, h.rec.y, h.rec.riga, h.rec.quota, []]));
+      LAYOUT.under(made, others);
     }
     made.forEach(hiddenPair);
     cleanupOrphanPanels(); relayout(); fitHost();
