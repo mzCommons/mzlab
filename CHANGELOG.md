@@ -20,6 +20,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Articles and patents beside in silico candidates**: when the candidate list counts them (PubChemLite does), Flow shows how many PubMed articles and patents name each compound. The counts never change the score or the order. A candidate package made before this version has no counts: download it again.
 
 ### Fixed
+- A `.zip` that carries the name of a run (`S1.raw`, `S1.d` or `S1.wiff`, as some public archives give it) opens like any `.zip` on the site and in the app, and the CLI says to unzip it. It was called a damaged file (ZIP-OTHER-NAME, #8759).
 - SCIEX `.wiff` files with MRM, `.cdf` files and Waters `.raw` folders that lost a part to a stopped download, where the file holds zeros: the cycles and spectra of that part are counted as damaged, with a notice. They were shown as a measured zero (BLANK-PARTS, #8720).
 - SCIEX `.wiff` files of the oldest QSTAR programs (about 2003-2006, the spectra inside the `.wiff`): the masses are now those MSConvert gives. They were 14 to 26 ppm too low, and about four times too high in the experiments acquired with wide time bins. Convert or integrate these files again if you opened them with 1.3.0.
 - Thermo `.raw` files of an older TSQ with a product window 1 m/z wide: each transition is one trace, at the centre of its window, as MSConvert gives it. A scan with two peaks in the window is no longer read as empty.

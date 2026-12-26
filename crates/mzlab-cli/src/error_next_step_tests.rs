@@ -187,6 +187,28 @@ fn a_zip_is_answered_with_the_command_that_opens_it() {
 }
 
 #[test]
+fn a_zip_under_the_name_of_a_run_is_told_as_a_zip_not_as_a_damaged_file() {
+    let d = tempfile::tempdir().unwrap();
+    let out = d.path().join("o").display().to_string();
+    for name in ["S1.raw", "S1.D", "S1.wiff"] {
+        let p = d.path().join(name);
+        std::fs::write(&p, b"PK\x03\x04 invented").unwrap();
+        let z = p.display().to_string();
+        for a in [
+            &["file", "info", &z, "--json"][..],
+            &["file", "convert", &z, "--out", &out, "--json"],
+        ] {
+            let o = run(a);
+            assert_eq!(o.code, 4, "{a:?}: {}", o.stderr);
+            let v = doc(&o);
+            let text = |k| v.get(k).and_then(Value::str).unwrap();
+            assert_eq!(text("error_key"), "err.file.renamed", "{a:?}");
+            assert!(text("hint").contains("mzlab-cli file unzip"), "{a:?}");
+        }
+    }
+}
+
+#[test]
 fn an_option_where_a_subcommand_goes_names_the_subcommands() {
     let o = run(&["trace", "--json"]);
     assert_eq!(o.code, 2);

@@ -320,3 +320,12 @@ fn the_room_is_asked_before_the_first_file_and_only_for_new_files() {
     assert_eq!(go(10_000, false), (Ok(()), 2));
     assert_eq!(go(0, true), (Ok(()), 2));
 }
+
+#[test]
+fn only_an_archive_with_the_name_of_a_run_is_one_and_other_files_are_not_read() {
+    let is = |n: &str, b: &[u8]| named_as_run(n, || b.to_vec());
+    assert!(is("S1.raw", b"PK\x03\x04") && is("a/S1.D", b"PK\x03\x04rest"));
+    assert!(is("S1.wiff", b"PK\x03\x04") && !is("S1.raw", b"PK\x03"));
+    assert!(!is("S1.raw", b"\x01\xa1F\0") && !is("raw.dx", b"PK\x03\x04"));
+    assert!(!named_as_run("S1.mzpeak", || unreachable!()));
+}

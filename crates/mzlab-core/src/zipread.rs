@@ -178,6 +178,14 @@ pub fn list(src: &mut dyn ReadAt, len: u64) -> Result<Vec<Entry>> {
     Ok(out)
 }
 
+/// A `.zip` under the name of a run (`S1.raw`, `S1.d`, `S1.wiff`), as some public archives and mail programs leave it: `start` gives the first bytes of the file, asked only for such a name. The page
+/// has the same rule (`openFormats` of `upload-helpers.js`). Formats that are archives themselves (`.dx`, `.mzpeak`) are not in it.
+pub fn named_as_run(name: &str, start: impl FnOnce() -> Vec<u8>) -> bool {
+    let end = name.rsplit('.').next().unwrap_or("");
+    let run = ["raw", "d", "wiff"];
+    run.iter().any(|e| end.eq_ignore_ascii_case(e)) && start().starts_with(b"PK\x03\x04")
+}
+
 /// A name that stays inside the folder it is written to.
 fn safe(n: &str) -> bool {
     !n.is_empty()
