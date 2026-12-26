@@ -1,4 +1,18 @@
 {
+  "CDF-CHROM-DATE": {
+    "branch": "claude/andi-chrom-date",
+    "created": 1798270596,
+    "expires": 1798281396,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/andi/header.rs",
+      "crates/mzlab-lettori/tests/andi_ms.rs",
+      "crates/mzlab-lettori/tests/common/andi.rs",
+      "docs/agenti/readers-andi.md"
+    ],
+    "seen": 1798270596
+  },
   "DRAW-RARE-PARTS": {
     "branch": "claude/project-thread-sh93wb",
     "checkout": "d48eb0eb592b4faa8b7f306ee853272b",
