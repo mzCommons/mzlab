@@ -32,7 +32,7 @@ try:
         step("a buffer has its own samples", points)
         def other():
             pg.set_input_files("#pick", str(d / "other.h5"))
-            pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('This .h5 file cannot be read')", timeout=60000)
+            pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('not accepted: other.h5')", timeout=60000)
         step("a file of another program is told", other)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
