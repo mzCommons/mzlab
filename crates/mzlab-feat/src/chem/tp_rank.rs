@@ -254,11 +254,11 @@ impl Sheet {
                 for i in within(&self.own, mz, window) {
                     let c =
                         cost + self.met(&w.product, self.own[i].0, -gain, changed, &self.parent);
-                    own[i].meet(c, &piece, moved, self.own[i].0 - mz);
+                    own[i].meet(c, piece, moved, self.own[i].0 - mz);
                 }
                 for i in within(&self.parent, mz - gain, window) {
                     let c = cost + self.met(&w.parent, self.parent[i].0, gain, changed, &self.own);
-                    theirs[i].meet(c, &piece, moved, self.parent[i].0 - (mz - gain));
+                    theirs[i].meet(c, piece, moved, self.parent[i].0 - (mz - gain));
                 }
             }
         });
