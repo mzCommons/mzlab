@@ -19,24 +19,6 @@
     ],
     "seen": 1798275309
   },
-  "CONV-PROFILE-MIXED": {
-    "branch": "claude/profile-mixed-run",
-    "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
-    "created": 1798274962,
-    "expires": 1798285762,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/tests/raw_scan_profile_cli.rs",
-      "crates/mzlab-core/src/readers_centroids.rs",
-      "crates/mzlab-core/src/readers_mzml.rs",
-      "crates/mzlab-core/tests/readers_mzml_peaks.rs",
-      "crates/mzlab-lettori/tests/thermo_scan_profile.rs",
-      "docs/agenti/extending.md",
-      "docs/agenti/rust-step.md"
-    ],
-    "seen": 1798274962
-  },
   "FIGURE-PPTX": {
     "branch": "claude/figure-pptx",
     "checkout": "7046552b155b42bea5ad03d9b22be626",
