@@ -10,9 +10,7 @@ use super::session::Sessions;
     feature = "shimadzu",
     feature = "waters",
     feature = "thermo",
-    feature = "bruker",
-    feature = "misc",
-    feature = "traces"
+    feature = "bruker"
 ))]
 use mzlab_core::transport::encode_dad;
 use mzlab_core::Result;
@@ -45,9 +43,7 @@ impl Sessions {
         feature = "shimadzu",
         feature = "waters",
         feature = "thermo",
-        feature = "bruker",
-        feature = "misc",
-        feature = "traces"
+        feature = "bruker"
     ))]
     pub fn dad_data(&mut self, h: u32, c: usize) -> Result<Option<Vec<u8>>> {
         Ok(self.reader(h)?.dad_data(c)?.as_ref().map(encode_dad))
@@ -63,9 +59,7 @@ impl Sessions {
     feature = "shimadzu",
     feature = "waters",
     feature = "thermo",
-    feature = "bruker",
-    feature = "misc",
-    feature = "traces"
+    feature = "bruker"
 ))]
 mod exports {
     use wasm_bindgen::prelude::*;
@@ -102,8 +96,6 @@ mod exports {
     feature = "shimadzu",
     feature = "waters",
     feature = "thermo",
-    feature = "bruker",
-    feature = "misc",
-    feature = "traces"
+    feature = "bruker"
 ))]
 pub use exports::{dad_data, dad_map, dad_propose, dad_spectrum, dad_wavelength};
