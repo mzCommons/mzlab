@@ -14,11 +14,11 @@ sys.path.insert(0, str(HERE)); import lib  # noqa: F401,E402
 from lib import free_port, wait_for_js  # noqa: E402
 
 SITE = Path(os.environ.get("MZLAB_PIPE_SITE") or ROOT / "site")
-BIG = "mzlab-big-" + re.search(r'CACHE_BIG : "mzlab-big-"\) \+ "([\w-]+)"', (SITE / "sw.js").read_text()).group(1)       # the worker keeps only its own big cache: the probe is named like it
+BIG = "mzlab-big-" + re.search(r'CACHE_BIG ?: ?"mzlab-big-"\) ?\+ ?"([\w-]+)"', (SITE / "sw.js").read_text()).group(1)       # the worker keeps only its own big cache: the probe is named like it
 GLUE, WASM = "/static/wasm/mzlab_wasm.js", "/static/wasm/mzlab_wasm_bg.wasm"
 OLD_GLUE = b"export default function init() { return Promise.resolve({}); }\n"      # no named exports: rust-worker.js fails to link, the worker dies at start
 MIME = {"js": "text/javascript", "html": "text/html", "css": "text/css", "json": "application/json", "wasm": "application/wasm"}
-over: dict = {}                                            # path -> bytes the server answers instead of the file
+over: dict = {}                                            # path -> bytes the server answers instead of the file, None: 404
 
 
 class Pages(BaseHTTPRequestHandler):
@@ -91,7 +91,7 @@ try:
         step("mixed-version cache: the engine starts after ONE recovery reload", mixed_cache)
 
         def purged_banner():
-            over.clear(); over[GLUE] = OLD_GLUE; b, pg, seen = session(p)               # the network serves the faulty copy too: the purge cannot help
+            over.clear(); over[GLUE] = OLD_GLUE; b, pg, seen = session(p)      # the network serves the faulty copy too: the purge cannot help
             pg.goto(URL); wait_for_js(pg, "window.qqFailed === 'load.err.engineStartPurged'", 180000)
             assert seen["recover"] == 1 and seen["ripn"] == 2, ("one recovery (+ the isolating reload), no loop", seen)
             assert "still does not start" in pg.evaluate("document.body.innerText"), "the banner text is on the page"

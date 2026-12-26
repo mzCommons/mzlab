@@ -79,7 +79,10 @@ try:
             return cells, place
         def edges(place):
             """Apex and edges of the peak, as the description of the XIC says them."""
-            said = place.locator(".flow-figure svg").first.get_attribute("aria-label", timeout=30000); m = re.search(r"top at ([0-9.]+) min, peak from ([0-9.]+) to ([0-9.]+) min", said); assert m, said[:600]
+            # the figure is drawn one frame after its text goes: until then the first drawing of the page is the one of the areas
+            fig = place.locator(".flow-figure svg[aria-label^='Chromatogram of each sample']")
+            expect(fig, "no signal: " + " / ".join(place.get_by_role("status").all_inner_texts())).to_have_count(1, timeout=30000)
+            said = fig.get_attribute("aria-label"); m = re.search(r"top at ([0-9.]+) min, peak from ([0-9.]+) to ([0-9.]+) min", said); assert m, said[:600]
             return [float(x) for x in m.groups()]
         ran, made = page(HR), {}
 

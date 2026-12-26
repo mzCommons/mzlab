@@ -99,7 +99,9 @@ try:
         step("an adduct typed after the formula is read like the search box does", embedded)
 
         def off_again():
-            pg.click("#pt-fb"); assert pg.get_attribute("#pt-fb", "aria-pressed") == "false"
+            # off right after a key: the drawing that the key asked for does not come later and mark the elements again
+            pg.evaluate("(() => { const f = document.querySelector('#pt-f'); f.value = 'ZnO'; f.dispatchEvent(new Event('input')); document.querySelector('#pt-fb').click(); })()")
+            assert pg.get_attribute("#pt-fb", "aria-pressed") == "false"; pg.evaluate("new Promise(ok => setTimeout(ok, 250))")
             assert "Carbon" in pg.inner_text("#pt-info") and not pg.evaluate("document.querySelectorAll('#refbody .pt-c.in').length")
             tile("Cl").hover(); assert "Chlorine" in pg.inner_text("#pt-info")
             pg.fill("#pt-f", "C6H5Cl"); assert pg.get_attribute("#pt-fb", "aria-pressed") == "true"; rows("112.0074")
