@@ -96,6 +96,17 @@
     ],
     "seen": 1798326203
   },
+  "SHIMADZU-SRM-REFERENCE": {
+    "branch": "codex/8826-shimadzu-srm",
+    "created": 1798326426,
+    "expires": 1798340826,
+    "lease": 14400,
+    "owner": "Codex-A",
+    "paths": [
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798326426
+  },
   "THERMO-ETHCD": {
     "branch": "claude/thermo-ethcd",
     "checkout": "280392e4e581402d9914f4e853c22f46",
