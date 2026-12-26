@@ -68,6 +68,31 @@ fn an_msn_chain_gives_one_precursor_per_step_with_the_trailer_ion_on_the_first()
     assert_eq!((v[0].ms_level, v[1].ms_level), (Some(2), Some(1)));
 }
 
+#[test]
+fn an_added_collision_is_a_second_term_of_the_same_precursor() {
+    let step = |added| ReactionInfo {
+        activation: Some(Activation::ETD),
+        supplemental: Some(added),
+        supplemental_energy: Some(15.0),
+        ..rx(500.0, None, Some(1.6), false)
+    };
+    let terms = |added| {
+        let p = PrecursorInfo {
+            target_mz: Some(500.0),
+            collision_energy: Some(15.0),
+            activation: Some(Activation::ETD),
+            reactions: vec![step(added)],
+            ..Default::default()
+        };
+        let v = precursors(&p, None, None);
+        assert_eq!(v.len(), 1);
+        let ac = v[0].activation.iter().map(|a| a.0.clone());
+        ac.collect::<Vec<_>>()
+    };
+    assert_eq!(terms(Activation::HCD), ["MS:1000598", "MS:1002678"]);
+    assert_eq!(terms(Activation::CID), ["MS:1000598", "MS:1002679"]);
+}
+
 /// The layout msconvert gives an SPS-MS3: the SPS ions from the last of the list to the first, the final step, the MS2 precursor.
 #[test]
 fn the_sps_ions_the_final_step_and_the_ms2_precursor_are_written_in_that_order() {
