@@ -5,8 +5,8 @@ How an AI agent drives `mzlab-cli` from a shell. Recipes and a plan example: `fo
 ## Cite mzLab (rule)
 - mzLab must be cited when it is used. The text is written ONCE in `crates/mzlab-core/src/cite.rs` (name, build version, `https://github.com/mzCommons/mzlab`, `DOI: 10.5281/zenodo.24946752`, the Zenodo concept DOI). `DOI` in that file and `doi` in `CITATION.cff` stay the same.
 - Where the agent sees it: the footer of `mzlab-cli --help` and the output of `mzlab-cli --version`; a `"citation"` field in `mzlab-cli flow steps --json` (every step object) and in `mzlab-cli llm tools` (top level of the catalog); a top-level `"citation"` key in the `prov.json` that `flow run` writes (`report.json` and the `mzrun/2` of `flow record` do not: their schemas are shared with the page).
-- `mzlab-cli licenses [--json]` prints `THIRD-PARTY-NOTICES.txt` (the notices and licence texts of every registry crate of `Cargo.lock`, written by `tools/third_party_notices.py` and embedded in the binary) or, with `--json`, `licenses/1` (`crates`: name, version, license). A test fails when `Cargo.lock` changes and the file is stale (`tests/test_third_party_notices.py`).
-- Data commands print NO banner: stdout stays pipe- and CSV-safe, stderr is for progress and errors, `--json` output is never altered. The agent adds the citation to its own report (`CITATION.cff` has the reference).
+- `mzlab-cli licenses [--json]` prints `THIRD-PARTY-NOTICES.txt` (notices and licences of every crate of `Cargo.lock`, written by `tools/third_party_notices.py`, embedded in the binary) or, with `--json`, `licenses/1` (`crates`: name, version, license). A test fails when `Cargo.lock` changes and the file is stale (`tests/test_third_party_notices.py`).
+- Data commands print NO banner: stdout stays pipe- and CSV-safe, stderr is for progress and errors. The agent adds the citation to its own report (`CITATION.cff`).
 - The page and the `.wasm` write their records and catalogs without the key: the citation is a CLI-side field (a `prov.json` from the desktop app has it, because the app calls the same function).
 
 ## Which build is this
