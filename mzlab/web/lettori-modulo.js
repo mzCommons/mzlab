@@ -71,8 +71,9 @@ const LETTORI_MOD = {
   extensions: () => Object.values(FAM).flatMap(f => f.soloModulo),
   /** the family whose module takes an error of the engine (`err.file.agilent` -> "agilent"), or "" */
   retriable: (/** @type {string | undefined} */ key) => Object.keys(FAM).find(k => FAM[k].errori.includes(String(key))) || "",
-  /** the family whose module takes an mzML the engine cannot decode ("aperti" for a numpress array before the end of the first long spectrum, or for SRM scans without their traces), or "" */
+  /** the family whose module takes an mzML the engine cannot decode ("aperti" for a numpress array before the end of the first long spectrum, for SRM scans without their traces), "misc" for an `.xml` that is a SHRIMP run, or "" */
   async variante(/** @type {Blob & { name?: string }} */ f) {
+    if (/\.xml$/i.test(f.name || "") && !/\.mzdata\.xml$/i.test(f.name || "")) return f.slice(0, 2048).text().then(t => t.includes("<prawn_file") ? "misc" : "", () => "");
     if (!/\.mzml$/i.test(f.name || "")) return "";
     try {
       // UTF-16 (BOM or `<` with a zero byte) or a prolog that names another encoding: the module transcodes it first

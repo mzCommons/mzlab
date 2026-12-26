@@ -18,8 +18,9 @@ const LETTORI_FAM = {
   agilent: { ext: [".d", ".ms"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [".ms"] },
   sciex: { ext: [".wiff", ".wiff.scan"], membri: [], errori: ["err.file.wiff", "err.file.wiffScanType"], soloModulo: [], sonda: true },
   waters: { ext: [".raw"], membri: ["/_func0"], errori: [], soloModulo: [] },
-  // the small formats rarely met, together: the spectra written as labelled text, JCAMP-DX and the `.jpf` of JEOL (jcamp.md)
-  misc: { ext: [".jpf", ".jdx", ".dx", ".jcamp"], membri: [], errori: [], soloModulo: [".jpf", ".jdx", ".dx", ".jcamp"] },
+  // the small formats rarely met, together: the spectra written as labelled text, JCAMP-DX and the `.jpf` of JEOL (jcamp.md), the secondary ion mass spectrometers of IONTOF (iontof.md), and the instruments of rare.md.
+  // It comes last but one: a `.bin` inside a `.d` or a `.raw` folder is of the folder. An `.xml` is taken only when it says it is a SHRIMP run (`variante` in lettori-modulo.js)
+  misc: { ext: [".jpf", ".jdx", ".dx", ".jcamp", ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".mcd", ".im", ".sac", ".op", ".bin", ".xml"], membri: [], errori: [], soloModulo: [".jpf", ".jdx", ".dx", ".jcamp", ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".mcd", ".im", ".sac", ".op", ".bin"] },
   shimadzu: { ext: [".qgd", ".lcd"], membri: [], errori: ["err.file.shimadzu"], soloModulo: [".qgd", ".lcd"] },
 };
 /** @type {any} */ (window).LETTORI_FAM = LETTORI_FAM;

@@ -58,6 +58,11 @@ fn in_turn(runs: &mut [Run]) {
         same && scans > 0 && r.spectra.is_multiple_of(scans)
     };
     if !runs.iter().all(whole) {
+        // the scans do not match: each analyser by its own shots
+        for r in runs {
+            let shots = std::mem::take(&mut r.shots);
+            r.times_of(&shots);
+        }
         return;
     }
     let mut done = 0u64;

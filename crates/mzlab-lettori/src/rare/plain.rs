@@ -194,7 +194,8 @@ impl PlainReader {
         find: impl FnOnce(&mut File, &str) -> Result<(Vec<Part>, Box<dyn Points>)>,
     ) -> Result<PlainReader> {
         let mut file = File::new(m.data, m.dim);
-        let (parts, points) = find(&mut file, short(&m.name))?;
+        let found = find(&mut file, short(&m.name));
+        let (parts, points) = found.map_err(|e| crate::exchange::named(e, short(&m.name)))?;
         let sample = |(i, p): (usize, &Part)| Sample {
             id: i as u32,
             name: p.name.clone(),

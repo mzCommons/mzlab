@@ -12,9 +12,7 @@ use mzlab_core::error::Error;
 
 /// A part of a file of `format` that is damaged or in a layout this program does not know; `detail` is for the CLI.
 fn broken(format: &'static str, detail: impl std::fmt::Display) -> Error {
-    Error::new("err.file.rareDamaged")
-        .with("format", format)
-        .with("detail", detail)
+    crate::exchange::broken(format!("{format}: {detail}"))
 }
 
 /// The text of a field of fixed width, up to its first zero.

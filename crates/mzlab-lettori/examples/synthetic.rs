@@ -19,6 +19,8 @@ mod common_iontof;
 mod common_jcamp;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
+#[path = "../tests/common_rare/mod.rs"]
+mod common_rare;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
 #[path = "../tests/common_t2d/mod.rs"]
@@ -195,6 +197,10 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     // the files of the IONTOF instruments
     for (name, b) in common_iontof::all() {
         w(&format!("iontof/{name}"), b);
+    }
+    // the files of rare instruments
+    for (name, b) in common_rare::all() {
+        w(&format!("rare/{name}"), b);
     }
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");

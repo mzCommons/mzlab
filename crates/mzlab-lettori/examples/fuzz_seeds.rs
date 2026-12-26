@@ -19,6 +19,8 @@ mod common_imzml;
 mod common_iontof;
 #[path = "../tests/common_jcamp/mod.rs"]
 mod common_jcamp;
+#[path = "../tests/common_rare/mod.rs"]
+mod common_rare;
 #[path = "../tests/common_seeds/mod.rs"]
 mod common_seeds;
 #[path = "../tests/common_sqlite/mod.rs"]

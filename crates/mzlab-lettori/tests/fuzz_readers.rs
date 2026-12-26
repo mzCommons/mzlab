@@ -11,6 +11,7 @@ mod common_ims;
 mod common_imzml;
 mod common_iontof;
 mod common_jcamp;
+mod common_rare;
 mod common_seeds;
 mod common_sqlite;
 mod common_t2d;
@@ -60,6 +61,7 @@ fn entries() -> Vec<Entry> {
         ("xms", ingressi_lettori::lettori_xms),
         ("jcamp", ingressi_lettori::lettori_jcamp),
         ("iontof", ingressi_lettori::lettori_iontof),
+        ("rare", ingressi_lettori::lettori_rare),
         ("hdf5", ingressi_lettori::lettori_hdf5),
         ("mzpeak", ingressi_lettori::lettori_mzpeak),
     ]

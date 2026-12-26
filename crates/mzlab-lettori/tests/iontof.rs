@@ -125,9 +125,10 @@ fn the_orbitrap_spectra_have_their_masses_and_the_ion_that_was_chosen() {
 
 #[test]
 fn a_run_with_both_analysers_is_two_samples_and_the_image_has_its_pixels() {
-    for (name, b, alone) in [
-        ("both.itm", io::both_itm(), io::itm()),
-        ("both.itmx", io::both_itmx(), io::itmx()),
+    // the raw run has the clock when the last spectrum was over: 5.35 s, two spectra of 1.6 s before
+    for (name, b, alone, start) in [
+        ("both.itm", io::both_itm(), io::itm(), 2.15),
+        ("both.itmx", io::both_itmx(), io::itmx(), 0.0),
     ] {
         let mut l = read(name, b).unwrap();
         let names: Vec<_> = l.samples().iter().map(|s| s.name.clone()).collect();
@@ -141,7 +142,11 @@ fn a_run_with_both_analysers_is_two_samples_and_the_image_has_its_pixels() {
         for (k, lines) in io::LINES.iter().enumerate() {
             let want: Vec<_> = lines.iter().map(|l| (io::line_mz(l.0), l.1)).collect();
             assert!(near(&peaks_of(&mut *l, 1, k), &want), "{name} {k}");
-            assert!((ix[k].rt * 60.0 - 1.6 * k as f64).abs() < 1e-9, "{name}");
+            assert!(
+                (ix[k].rt * 60.0 - start - 1.6 * k as f64).abs() < 1e-9,
+                "{name} {k} {}",
+                ix[k].rt * 60.0
+            );
             let s = l.scan(1, k).unwrap();
             let place = l.scan_extra(1, k, &s).params;
             let place: Vec<_> = place.iter().map(|p| p.1.as_str()).collect();

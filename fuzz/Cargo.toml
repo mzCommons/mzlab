@@ -177,6 +177,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_rare"
+path = "fuzz_targets/lettori_rare.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_iontof"
 path = "fuzz_targets/lettori_iontof.rs"
 test = false

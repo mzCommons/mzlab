@@ -30,6 +30,12 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
 | varian-xms | bruker | N | R | .xms run of a triple quadrupole. Transitions are chromatograms, not scans. | `xms.rs` |
 | iontof | misc | N | R | .itm, .ita, .itmx, .itax of SIMS instruments. One scan over the surface is one spectrum. | `iontof.rs` |
+| atomprobe | misc | N | R | .epos, .pos ions of an atom probe, no time. A spectrum is a histogram of a group of ions. | `rare.rs` |
+| mibi | misc | N | R | .bin of a MIBIscope. One row of the image is one spectrum. | `rare.rs` |
+| imc-mcd | misc | N | R | .mcd of an imaging mass cytometer. A region is a sample, a pixel a spectrum. | `rare.rs` |
+| cameca | misc | N | R | .im of a NanoSIMS, no time. One plane is one spectrum. | `rare.rs` |
+| quadstar | misc | N | R | .sac scans of a gas analyser. | `rare.rs` |
+| shrimp | misc | N | R | .op or .xml. A spot is a sample with traces alone, no spectra. | `rare.rs` |
 | uimf | bruker | N | R | .uimf ion mobility run. One frame is one spectrum. | `uimf.rs` |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
 | shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |

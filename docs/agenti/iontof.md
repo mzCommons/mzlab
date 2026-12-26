@@ -17,7 +17,7 @@
 - `.itax`: the total spectrum of each data view.
 
 ## Orbitrap
-- `.itm`: mark `64`, one for each spectrum: 20 bytes, then the masses and the intensities in double precision. The mark `62` before it has the column, the row, the scan, the number of the spectrum and, as the seventh word, its shots. With one spectrum for each scan the time is the mark `18` before the start of the scan. With one for each pixel it is the shots of the spectra before, by the cycle time.
+- `.itm`: mark `64`, one for each spectrum: 20 bytes, then the masses and the intensities in double precision. The mark `62` before it has the column, the row, the scan, the number of the spectrum and, as the seventh word, its shots. The spectra are written in groups, each after the clock of its end (mark `18`): the time of a spectrum is counted back from there, by its shots and those after it times the cycle time.
 - `.itmx`: `RawData-massValues` and `RawData-intensityValues`, cut by `RawData-pixelOffsets`. m/z = sf / (k0 - channel)². The two files of one run differ by 0.2 ppm and by some points at the sides of the peaks; the totals are equal.
 - Image: one spectrum for each pixel of each scan, in the order scan, row, column (`sizeZ`, `sizeY`, `sizeX`; checked pixel by pixel against the raw run). The pixel is in the header of the scan and in the mzML as `IMS:1000050 position x` and `IMS:1000051 position y`, from 1, the names the image of an ion looks for (`ion-image.md`). With `injectionsPerVoxel` above 1 no pixel is written.
 - A run with both analysers is two samples, `TOF` and `Orbitrap`. The `.itm` has the marks `14` and `64` together. The `.itmx` has the second analyser in `CommonDataObjects/AdditionalDatasets/{GUID}`, a data set like the first.
@@ -26,7 +26,7 @@
 
 ## What is written
 - One scan over the surface is one profile spectrum: raw counts, not corrected for the dead time.
-- Times are minutes from the start of the run in the `.itm`. In the `.ita` and `.itmx` they are the shots of the scans before, by the cycle time: without the pauses.
+- Times are minutes from the start of the run in the `.itm`. In the `.ita` and `.itmx` they are the shots of the scans before, by the cycle time: without the pauses. In an `.itmx` with both analysers, each scan has the shots of the first and then those of the second.
 - `method/1` has the settings of the start and of the end. Names of files and paths are marked `identity`.
 
 ## Damaged and cut files

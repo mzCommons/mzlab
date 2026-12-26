@@ -7,6 +7,7 @@ mod common;
 mod common_imzml;
 mod common_iontof;
 mod common_jcamp;
+mod common_rare;
 mod common_sqlite;
 mod common_t2d;
 mod common_waters;
@@ -359,6 +360,7 @@ fn runs_of_one_file_mutated() {
         ("x.h5", hdf5("synth_areas.h5")),
     ];
     runs.extend(common_iontof::all());
+    runs.extend(common_rare::all());
     for (name, b) in runs {
         require_none(explore(name, vec![(name.into(), b)], 0, false));
     }

@@ -12,9 +12,9 @@ use crate::ingressi_lettori::{
     pack, AGILENT, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_YEP, IMZML, WATERS,
 };
 use crate::{
-    common_baf, common_flex, common_ims, common_imzml, common_iontof, common_jcamp, common_sqlite,
-    common_t2d, common_thermo_multi_uv as multi, common_uimf, common_waters, common_xms,
-    common_yep,
+    common_baf, common_flex, common_ims, common_imzml, common_iontof, common_jcamp, common_rare,
+    common_sqlite, common_t2d, common_thermo_multi_uv as multi, common_uimf, common_waters,
+    common_xms, common_yep,
 };
 use mzlab_core::numpress::Np;
 
@@ -41,6 +41,7 @@ pub fn all() -> Vec<Seed> {
         ("xms", xms()),
         ("jcamp", jcamp()),
         ("iontof", common_iontof::all()),
+        ("rare", common_rare::all()),
     ] {
         v.extend(seeds.into_iter().map(|(name, b)| (family, name, b)));
     }

@@ -69,6 +69,18 @@
     <comment>IONTOF SIMS data views</comment>
     <glob pattern="*.itax"/>
   </mime-type>
+  <mime-type type="application/x-atom-probe-epos">
+    <comment>Atom probe ions</comment>
+    <glob pattern="*.epos"/>
+  </mime-type>
+  <mime-type type="application/x-hyperion-mcd">
+    <comment>Hyperion imaging mass cytometry data</comment>
+    <glob pattern="*.mcd"/>
+  </mime-type>
+  <mime-type type="application/x-quadstar-sac">
+    <comment>Quadstar gas analysis scans</comment>
+    <glob pattern="*.sac"/>
+  </mime-type>
   <mime-type type="application/x-thermo-raw">
     <comment>Thermo / Waters RAW mass spectrometry data</comment>
     <glob pattern="*.raw"/>

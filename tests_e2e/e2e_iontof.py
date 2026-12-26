@@ -1,4 +1,4 @@
-"""The files of the IONTOF mass spectrometers (invented numbers, the writer below) open on the site: the module `misc` alone converts them, each scan over the surface is a spectrum with its time,
+"""The files of the IONTOF mass spectrometers (invented numbers, the writer below) open on the site: the module `misc` alone reads them, each scan over the surface is a spectrum with its time,
 and a cut file is told (lettori-famiglie.js; docs/agenti/iontof.md). Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/formati-noti.js, mzlab/web/cartella-carica.js, crates/mzlab-lettori/src/iontof
 import os, shutil, struct, sys, tempfile, zlib; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

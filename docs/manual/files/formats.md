@@ -19,6 +19,12 @@
 | MOBILion | `.mbi` files of the SLIM ion mobility instruments | reader module, fetched when needed |
 | TOFWERK | `.h5` files written by TofDaq (icpTOF, PTR-TOF and other TOF instruments) | reader module, fetched when needed |
 | IONTOF (TOF.SIMS and Orbitrap SIMS) | `.itm`, `.ita`, `.itmx` and `.itax` files of SurfaceLab | reader module, fetched when needed |
+| Atom probes | `.epos` and `.pos` files | reader module, fetched when needed |
+| MIBIscope | `.bin` files | reader module, fetched when needed |
+| Hyperion and other imaging mass cytometers | `.mcd` files | reader module, fetched when needed |
+| CAMECA NanoSIMS | `.im` images: one spectrum for each plane | reader module, fetched when needed |
+| Pfeiffer Quadstar | `.sac` scans | reader module, fetched when needed |
+| SHRIMP | `.op` files, and the `.xml` runs of the newer program: traces only | reader module, fetched when needed |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
 mzLab does not read SCIEX `.wiff2`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.

@@ -38,6 +38,8 @@ def node(js: str):
     ("run.h5", "TOFWERK TofDaq", "read"),
     ("run.itm", "IONTOF .itm", "read"),
     ("run.itax", "IONTOF .itax", "read"),
+    ("run.mcd", "Standard BioTools .mcd", "read"),
+    ("run.sac", "Pfeiffer Vacuum .sac", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),
 ])

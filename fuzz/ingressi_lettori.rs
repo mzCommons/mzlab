@@ -229,6 +229,15 @@ pub fn lettori_iontof(data: &[u8]) -> Found {
     file("x.itm", data)
 }
 
+/// The files of rare instruments, each told by its ending.
+pub fn lettori_rare(data: &[u8]) -> Found {
+    [
+        "x.epos", "x.pos", "x.bin", "x.mcd", "x.im", "x.sac", "x.op", "x.xml",
+    ]
+    .iter()
+    .fold(None, |found, name| found.or(file(name, data)))
+}
+
 /// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion and TOFWERK.
 pub fn lettori_hdf5(data: &[u8]) -> Found {
     let b = file("x.mzMLb", data);

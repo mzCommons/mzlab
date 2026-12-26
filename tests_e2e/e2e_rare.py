@@ -1,0 +1,56 @@
+"""The files of rare instruments (invented numbers) open on the site through the module `misc` alone: a gas analysis, an image of a cytometer, a SHRIMP run in an `.xml`; a cut file and an `.xml` of another program
+are told (lettori-famiglie.js; docs/agenti/rare.md). Needs the site and the modules: tools/prepara_sito.py."""
+# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettori-modulo.js, mzlab/web/lettore-esterno.js, mzlab/web/nativo.js, mzlab/web/shell.js, mzlab/web/formati-noti.js, crates/mzlab-lettori/src/rare
+import os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+step = steps = Steps()
+
+d = Path(tempfile.mkdtemp(prefix="e2e_rare_"))
+# a Quadstar run: two cycles of three masses, one point each
+at = 0xc8 + 9; first = at + 137; cycle = 6 + 6 + 3 * 4
+sac = bytearray(first)
+sac[6:14] = bytes([4, 22, 5, 4, 3, 2, 1, 120]); struct.pack_into("<IHI", sac, 0x64, 2, 1, cycle)
+struct.pack_into("<BII", sac, 0xc8, 0x11, at, first + 6); struct.pack_into("<fHB", sac, at + 122, 27.0, 3, 1)
+for seconds, y in ((0, (1, 8, 2)), (30, (2, 6, 1))): sac += struct.pack("<IHIh3f", seconds, 0, 0, 3, *y)
+(d / "gas.sac").write_bytes(sac); (d / "cut.sac").write_bytes(sac[:first - 90])
+# a slide with two pixels of one channel
+mcd = bytes(16) + struct.pack("<8f", 0, 0, 0, 5, 1, 0, 1, 7)
+chan = "".join(f"<AcquisitionChannel><ChannelName>{c}</ChannelName><OrderNumber>{n}</OrderNumber><AcquisitionID>1</AcquisitionID><ChannelLabel>{c}</ChannelLabel></AcquisitionChannel>" for n, c in enumerate(("X", "Y", "Z", "Ir(191)")))
+text = f"<MCDSchema><Acquisition><ID>1</ID><Description>R1</Description><AblationFrequency>200</AblationFrequency><DataStartOffset>16</DataStartOffset><DataEndOffset>48</DataEndOffset><ValueBytes>4</ValueBytes></Acquisition>{chan}</MCDSchema>"
+(d / "slide.mcd").write_bytes(mcd + text.encode("utf-16-le"))
+par = lambda n, v: f'<par name="{n}" value="{v}"/>'
+one = lambda t, y: f'<measurement>{par("time_stamp_sec", t)}<data name="a">{y}</data><data name="SBM">500</data></measurement>'
+(d / "spot.xml").write_text(f'<?xml version="1.0"?><prawn_file><run>{par("title", "A-1")}{par("scans", 2)}<run_table><entry>{par("label", "204Pb")}{par("amu", 203.97)}</entry></run_table><set><scan number="1">{one(1.5, "1,2")}</scan><scan number="2">{one(31.5, "4,4")}</scan></set></run></prawn_file>')
+(d / "other.xml").write_text("<?xml version='1.0'?><settings/>")
+
+r = Run(port=free_port(), wd="/tmp/wd_rare")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p)
+        asked = []; pg.on("request", lambda q: asked.append(q.url) if "wasm-lettori" in q.url and q.url.endswith(".wasm") else None)
+        def drop():
+            pg.set_input_files("#pick", [str(d / n) for n in ("gas.sac", "slide.mcd", "spot.xml")])
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 3", timeout=120000)
+            f = pg.evaluate("ST.files.map(f => f.n_spectra || f.scans || 0).sort()"); assert f == [0, 2, 2], f
+            assert asked and all("/misc/" in u or "/misc." in u for u in asked), asked
+        step("a gas analysis, a slide and a SHRIMP run are three samples", drop)
+        def opens():
+            pg.click("#opbtn"); pg.wait_for_function("E.files.length >= 3 && E.pending.length === 0", timeout=120000)
+            def scan(name):
+                k = pg.evaluate("n => E.files.findIndex(f => f.file.startsWith(n))", name); assert k >= 0, name
+                s = pg.evaluate("(async k => (await (await fetch('api/scan?k=' + k + '&sid=0')).json()))", k)
+                return [y for y in s.get("py", s.get("y", [])) if y]
+            assert scan("gas") == [1, 8, 2], scan("gas")
+            assert scan("slide") == [5], scan("slide")
+        step("their spectra are read", opens)
+        def told():
+            pg.set_input_files("#pick", str(d / "cut.sac"))
+            pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('cut.sac')", timeout=60000)
+            pg.set_input_files("#pick", str(d / "other.xml"))
+            pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('other.xml')", timeout=60000)
+            assert pg.evaluate("ST.files.length") == 3
+        step("a cut file and an .xml of another program are told by name", told)
+finally:
+    r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
+print("\nSTEPS"); [print(" ", s) for s in steps]
+sys.exit(1 if [s for s in steps if s[1] != "ok"] else 0)

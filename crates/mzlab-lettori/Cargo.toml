@@ -10,7 +10,7 @@ license.workspace = true
 # `aperti` is every open format, one module of the page: they share the mzML reader and writer, so apart each one repeated them (docs/agenti/wasm-join.md)
 aperti = ["mzxml", "andi", "hdf5", "mzpeak"]
 # small formats rarely met, of makers without a module of their own: together, so that `aperti` and `bruker` do not grow for them
-misc = ["jcamp"]
+misc = ["jcamp", "iontof", "rare"]
 # mzXML and mzData
 mzxml = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 # the zstd decoder alone (ruzstd): the readers of the site get it as the module `zstd`, loaded only for an mzML with zstd arrays; the desktop and the CLI (`tutte`) always have it
