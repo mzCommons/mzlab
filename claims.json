@@ -132,5 +132,18 @@
       "tools/release_bump.py"
     ],
     "seen": 1798320292
+  },
+  "WASM-CONVERT-BLOCK": {
+    "branch": "codex/wasm-convert-block",
+    "created": 1798324918,
+    "expires": 1798339318,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lettori-wasm/src/reading/convert.rs",
+      "tests/lettori_parita_node.js",
+      "tests/test_lettori_parita.py"
+    ],
+    "seen": 1798324918
   }
 }
