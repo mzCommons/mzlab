@@ -1,6 +1,7 @@
 {
   "BRUKER-FLEX-START-TIME": {
     "branch": "claude/flex-exact-start-17982504609",
+    "checkout": "13b019beb1db427ea3312fb44a8118ee",
     "created": 1798246801,
     "expires": 1798257601,
     "lease": 10800,
