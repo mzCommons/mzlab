@@ -130,7 +130,7 @@ impl Scans {
                 at,
                 length,
             };
-            let whole = length as usize % PEAK == 0 && at + u64::from(length) <= end;
+            let whole = (length as usize).is_multiple_of(PEAK) && at + u64::from(length) <= end;
             let sound = [s.time, s.total, s.top]
                 .iter()
                 .all(|v| v.is_finite() && *v >= 0.0);
