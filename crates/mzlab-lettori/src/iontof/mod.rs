@@ -1,7 +1,8 @@
 //! The files of the IONTOF secondary ion mass spectrometers (SurfaceLab; docs/agenti/iontof.md): `.itm` (the raw run), `.ita` (the maker's analysis of it), `.itmx` and `.itax`
 //! (the same two of SurfaceLab 7), with the time-of-flight analyser or the Orbitrap.
-//! `tree`: the blocks they are all made of; `props`: the settings; `run`: where the spectra are and how they decode; `reader`: the `Reader`; `header`: method and mzML header.
+//! `tree`: the blocks they are all made of; `props`: the settings; `find`: where the spectra are; `run`: how they decode; `reader`: the `Reader`; `header`: method and mzML header.
 //! The layout was worked out from public files and from the free library pySPM; no code of another reader is used.
+mod find;
 mod header;
 mod props;
 pub mod reader;

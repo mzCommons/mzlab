@@ -342,24 +342,20 @@ fn imzml_mutated() {
 
 #[test]
 fn runs_of_one_file_mutated() {
-    let mbi = include_bytes!("data/hdf5/synth.mbi");
-    let plain = include_bytes!("data/hdf5/synth_plain.mbi");
-    for (name, b) in [
+    let hdf5 = |f: &str| std::fs::read(format!("tests/data/hdf5/{f}")).unwrap();
+    let mut runs = vec![
         ("x.t2d", common_t2d::ms().bytes()),
         ("x.t2d", common_t2d::msms().bytes()),
         ("x.xms", common_xms::mrm().bytes()),
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
-        ("x.mbi", mbi.to_vec()),
-        ("x.mbi", plain.to_vec()),
-    ] {
-        require_none(explore(name, vec![(name.into(), b)], 0, false));
-    }
-}
-
-#[test]
-fn iontof_mutated() {
-    for (name, b) in common_iontof::all() {
+        ("x.mbi", hdf5("synth.mbi")),
+        ("x.mbi", hdf5("synth_plain.mbi")),
+        ("x.h5", hdf5("synth.h5")),
+        ("x.h5", hdf5("synth_areas.h5")),
+    ];
+    runs.extend(common_iontof::all());
+    for (name, b) in runs {
         require_none(explore(name, vec![(name.into(), b)], 0, false));
     }
 }
@@ -525,17 +521,4 @@ fn mutated_engine_mzml() {
         }
     }
     require_none(found);
-}
-
-#[test]
-fn tofwerk_mutated() {
-    for (label, b) in [
-        ("tofwerk", &include_bytes!("data/hdf5/synth.h5")[..]),
-        (
-            "tofwerk-areas",
-            &include_bytes!("data/hdf5/synth_areas.h5")[..],
-        ),
-    ] {
-        require_none(explore(label, vec![("x.h5".into(), b.to_vec())], 0, false));
-    }
 }

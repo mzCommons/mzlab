@@ -6,7 +6,7 @@
 - `ITStrF01`, then a tree of blocks. A block is one byte of kind, six `u32` (25, length of the name, id, children, length of the value twice), the name and the value. Kind 1 is a folder, 3 the block where a folder goes on, 0 a value, 0x80 a value packed with zlib, 4 a long value that is not packed.
 - A folder block has the place of its next block at 33 and rows of 33 bytes from 41: kind, place and length of the name, id, flag, length, place of the child.
 - The settings (`propstart`, `propend`, `Header`, `properties`) have a name in UTF-16, a whole number, a real number and the text SurfaceLab shows.
-- What a file holds decides how it is read, not its name (`run.rs`): `rawdata` is an `.itm`, `filterdata` an `.ita`, `CommonDataObjects/SIMSDataSet` an `.itmx`, `CommonDataObjects/DataViewCollection` an `.itax`.
+- What a file holds decides how it is read, not its name (`find.rs`): `rawdata` is an `.itm`, `filterdata` an `.ita`, `CommonDataObjects/SIMSDataSet` an `.itmx`, `CommonDataObjects/DataViewCollection` an `.itax`.
 
 ## Time of flight
 - m/z = ((channel - k0) / sf)², in channels of 50 ps. `channelwidth` gives the width of a bin: 100 ps in the analyses, two channels.

@@ -1,9 +1,9 @@
 //! An IONTOF file as a `Reader`: one profile spectrum for each scan over the surface, or the total alone where the file has only that.
 
-use super::broken;
 use super::header::IontofHeader;
-use super::run::{self, Decoded, Run};
+use super::run::{Decoded, Run};
 use super::tree::{Tree, MAGIC};
+use super::{broken, find};
 use crate::tof_frames;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::SrcFile;
@@ -59,7 +59,7 @@ impl IontofReader {
         let m = fs.members.remove(i);
         let mut tree = Tree::new(m.data, m.dim, limits);
         let stem = m.name.rsplit(['/', '\\']).next().unwrap_or(&m.name);
-        let run = run::read(&mut tree, limits)?;
+        let run = find::read(&mut tree, limits)?;
         let run = run.filter(|r| r.spectra > 0).ok_or_else(|| {
             // the analysis of an Orbitrap run, or a file of settings: the raw run beside it has the spectra
             Error::new("err.file.iontofNoSpectra").with("name", stem)
