@@ -66,6 +66,11 @@ try:
         at(pg, 1)
         pg.keyboard.press("ArrowRight")
         at(pg, 2)
+        # the panel of the step is built again while the step is shown: the light goes to the new one, not to the corner of the page
+        lit = "(() => { const a = document.querySelector('#tour-spotlight').getBoundingClientRect(), b = TOURSTORY.steps[2].target()?.getBoundingClientRect(); return !!b && Math.abs(a.x + 6 - b.x) < 2 && Math.abs(a.y + 6 - b.y) < 2 && Math.abs(a.width - 12 - b.width) < 2; })()"
+        pg.wait_for_function(lit)
+        pg.evaluate("window.__old = TOURSTORY.steps[2].target().closest('.pnl'); closePanelWithUndo(E.panels.find(q => q.el === window.__old)); dispatchEvent(new Event('resize')); HISTORY.undo()")
+        pg.wait_for_function("!window.__old.isConnected && " + lit, timeout=10000)
         steps.append(("the story starts from the examples and moves with the keyboard", "ok"))
 
         # the steps to try go on by themselves when the thing is done
