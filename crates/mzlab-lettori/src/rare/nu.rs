@@ -61,7 +61,20 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         from += m.dim;
     }
     let path = members[0].name.replace('\\', "/");
-    let name = path.rsplit('/').nth(1).unwrap_or(&path).to_string();
+    let folder = path.rsplit('/').nth(1).unwrap_or(&path);
+    // a folder without an ending takes `.D` on its way through the app: it is not part of its name
+    let name = match folder
+        .len()
+        .checked_sub(2)
+        .and_then(|n| folder.split_at_checked(n))
+    {
+        Some((base, end)) if !base.is_empty() && end.eq_ignore_ascii_case(".d") => base,
+        _ => folder,
+    }
+    .to_string();
+    for m in &mut members {
+        m.name = format!("{name}/{}", plain::short(&m.name));
+    }
     let nc = crate::not_carried::NU;
     let reader = PlainReader::folder(ENTRY.id, nc, name, members, |file, name| {
         let (part, points) = find(file, name, &places, limits)?;

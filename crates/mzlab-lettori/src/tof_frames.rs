@@ -1,6 +1,7 @@
 //! A frame of an ion-mobility run on a TOF (`uimf`, `mbi`): its points by bin of the flight time and by scan, as one profile spectrum and as points with their drift time.
 
 use mzlab_core::mzml::Spectrum;
+#[cfg(any(feature = "mobility", feature = "uimf"))]
 use mzlab_core::mzmlwrite::{self, Frame};
 use mzlab_core::readers::ScanEntry;
 
@@ -80,6 +81,7 @@ pub fn spectrum(
 }
 
 /// The points with their drift time, `step` ms for each scan.
+#[cfg(any(feature = "mobility", feature = "uimf"))]
 pub fn drift(points: &[Point], step: f64, mz: impl Fn(u32) -> Option<f64>) -> Frame {
     let mut last = (0, 0.0);
     Frame {
