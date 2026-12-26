@@ -1,1 +1,17 @@
-{}
+{
+  "IMZML-IBD": {
+    "branch": "claude/imzml-reader",
+    "created": 1798263807,
+    "expires": 1798271007,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/readers_finite.rs",
+      "crates/mzlab-lettori/src/open/imzml.rs",
+      "crates/mzlab-lettori/src/open/mzml_header.rs",
+      "crates/mzlab-lettori/tests/open_imzml.rs",
+      "docs/agenti/imzml.md"
+    ],
+    "seen": 1798263807
+  }
+}
