@@ -56,6 +56,7 @@ try:
         step("SIRIUS: .ms with parent mass, ionisation, MS1 and MS2", sirius)
         def send():
             open_dl(); pg.click("#ctx >> text=SIRIUS 6"); pg.wait_for_selector("#fairdlg[open]")
+            assert not pg.locator("#ctx >> text=Send to SIRIUS").count()
             b = pg.locator("#fa-send"); assert b.is_disabled() and "desktop app" in b.get_attribute("title"), b.get_attribute("title")
             pg.click("#fa-x")
             # the app: the same dialog hands the text of the file to the engine. The page is the app only while the dialog is drawn (this server has no engine of the app); its answer is played here, first a refusal
@@ -63,7 +64,10 @@ try:
               window._back = () => { delete window.MZLAB_DESKTOP; WORKFLOW.engineExportOptions = opt; };
               WORKFLOW.engineExportOptions = async a => { window.MZLAB_DESKTOP = false; try { return await opt(a); } finally { window.MZLAB_DESKTOP = true; } };
               WORKFLOW.engineCall = async (_, op, msg) => { _sent.push([op, msg.ms]); if (_sent.length === 1) throw I18N.err({ error: "", error_key: "err.sirius.closed", params: {} }); return { project: "mzLab", features: [{}], skipped: [] }; }; }""")
-            try: open_dl(); pg.click("#ctx >> text=SIRIUS 6"); pg.wait_for_selector("#fairdlg[open]")
+            # the app has an entry of its own in the menu: the same dialog, with the focus on Send
+            try:
+                open_dl(); pg.click("#ctx >> text=Send to SIRIUS"); pg.wait_for_selector("#fairdlg[open]")
+                pg.wait_for_function("document.activeElement.id === 'fa-send'", timeout=5000)
             finally: pg.evaluate("_back()")
             pg.click("#fa-send"); pg.wait_for_function("document.querySelector('#fa-msg').textContent.includes('SIRIUS is not open')", timeout=5000)
             assert pg.evaluate("document.querySelector('#fairdlg').open") and pg.locator("#fa-send").is_enabled()
