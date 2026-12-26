@@ -45,6 +45,7 @@ Proofs: `crates/mzlab-lettori/tests/agilent_lcms.rs` (skips without data), `crat
 
 ## Compound of an MRM trace (`srm_method.rs`)
 - The rows are the "Scan Segments" tables of `SCICDevicesXml` (`Cpd Name`). An older `AcqMethod.xml` in plain XML has them as `scanSegment` (polarity, `scheduledTime`, `timeWindow`) and `scanElement` (`compoundName`, `ms1LowMz`, `ms2LowMz`, `collisionEnergy`).
+- A GC triple quadrupole (7000, 7010) has no `AcqMethod.xml`: the same XML is `AcqData/<name>.M/qqqacqmethod.xml` (`reader_lc::method_name`; the page lets that file of the folder through). Its rows are numbered again in each `timeSegment`: the number of a `scanSegment` is the `ScanMethodID` of the visits, the place of the `timeSegment` their `TimeSegmentID`. The segment is matched first, the number only when the name or the energy is still in doubt.
 - A trace takes the name of the rows with its Q1, Q3 and polarity. When they name two compounds, the collision energy decides, then the time window (centre and full width). When both fit, the trace has no name: the file does not say which.
 - On six public QqQ runs, static and dynamic MRM, every trace gets a name of the method. The isomers of one run, with equal masses and energy, are told apart by the window.
 

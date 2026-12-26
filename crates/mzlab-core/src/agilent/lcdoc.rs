@@ -429,12 +429,12 @@ pub(super) fn sample(d: &AgilentD) -> Option<V> {
 }
 
 impl AgilentD {
-    /// The LC/MS files of the folder: the method report (`AcqMethod.xml`, parsed into `lcm` and listed in `fields`), `Devices.xml` for every module, the other
+    /// The LC/MS files of the folder: the method report (its path and bytes: `AcqMethod.xml`, or the plain XML of a GC triple quadrupole; parsed into `lcm` and listed in `fields`), `Devices.xml` for every module, the other
     /// small files (`extras`: text and XML are flattened, binaries are kept as size and SHA-1) and the members read by size only, and the member that holds the
     /// points. A method report that cannot be read is kept as undecoded bytes.
     pub fn with_lc_files(
         mut self,
-        method: Option<&[u8]>,
+        method: Option<(&str, &[u8])>,
         devices: Option<&[u8]>,
         extras: &[(&str, &[u8])],
         sizes: &[(&str, u64)],
@@ -446,7 +446,7 @@ impl AgilentD {
         self.data_file = data_file;
         self.devices_all = devices.map(super::info::devices).unwrap_or_default();
         let mut listed: Vec<(&str, &[u8])> = extras.to_vec();
-        if let Some(b) = method {
+        if let Some((file, b)) = method {
             let text = super::method::decode(b);
             match LcMethod::parse(&text) {
                 Some(m) => {
@@ -459,15 +459,14 @@ impl AgilentD {
                     // an older plain-XML method: every element is in `fields`, the pump, the oven and the transitions in their sections
                     self.lcm = super::lcplain::parse(&text);
                     self.metadata.push(meta::Item {
-                        origin: "AcqData/AcqMethod.xml".into(),
+                        origin: file.into(),
                         name: "undecoded bytes".into(),
                         value: b.len().to_string(),
                     });
-                    listed.push(("AcqData/AcqMethod.xml", b));
+                    listed.push((file, b));
                 }
             }
-            self.file_sha1
-                .push(("AcqData/AcqMethod.xml".into(), hex(b)));
+            self.file_sha1.push((file.into(), hex(b)));
         }
         let found = super::module_traces::read(extras);
         listed.retain(|(n, b)| {
