@@ -211,6 +211,7 @@ fn unit_term(unit: &str) -> (&'static str, &'static str) {
         "au" => ("UO:0000269", "absorbance unit"),
         "pascal" => ("UO:0000110", "pascal"),
         "ul/min" => ("UO:0000271", "microliters per minute"),
+        "cps" => ("MS:1000814", "counts per second"),
         "percent" => ("UO:0000187", "percent"),
         "celsius" => ("UO:0000027", "degree Celsius"),
         "kelvin" => ("UO:0000012", "kelvin"),

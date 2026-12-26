@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use super::icp;
 use super::ims::Ims;
 use super::lcmsd::{self, FILES as MSD};
 use super::run::sha1_of;
@@ -198,7 +199,7 @@ const RUN: [&str; 16] = [
 ];
 /// The frames of an ion-mobility run (`ims.rs`).
 /// The other small files of the folder that the metadata keep (`AgilentD::metadata`).
-const OTHERS: [&str; 11] = [
+const OTHERS: [&str; 12] = [
     "AcqData/sample_info.xml",
     "AcqData/sequence.xml",
     "AcqData-CumulativeAuditTrail.xml",
@@ -209,6 +210,7 @@ const OTHERS: [&str; 11] = [
     "IndexedDataConverter.log",
     lcmsd::ACQ,
     lcmsd::INFO,
+    icp::PAIRS,
     dx::ABOUT,
 ];
 
@@ -263,15 +265,6 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
     }
 }
 
-fn field(name: &str, value: impl ToString, unit: Option<&str>, cv: Option<&str>) -> Field {
-    Field {
-        name: name.into(),
-        valore: value.to_string(),
-        unita: unit.map(str::to_string),
-        cv: cv.map(str::to_string),
-    }
-}
-
 fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_as(fs, limits, |_| ())
 }
@@ -295,6 +288,7 @@ fn open_as(
     let (peak_at, data_file) = small::points_file(&fs, frames.is_none());
     let mut lc = lc::read_lc(&mut fs, &mut left, limits)?;
     lc.unread.splice(0..0, unread);
+    let icp = lc.icp(&mut fs, get(icp::PAIRS), get(DEVICES), (&mut left, limits))?;
     let [on_peak, on_profile] = [PEAK, PROFILE].map(|n| find(&fs, n).map(|i| fs.members[i].dim));
     let peak_len = peak_at.map_or(0, |i| fs.members[i].dim);
     let peak_sha1 = peak_at.and_then(|i| fs.members[i].sha1.take());
@@ -312,6 +306,7 @@ fn open_as(
         ms_empty: on_peak.is_some() && on_profile.is_some(),
         ms_ts: get(TS),
         devices: get(DEVICES),
+        icp: icp.is_some(),
         contents: get(CONTENTS),
         ms_tree: get(TREE),
         acqmeth: get(ACQMETH),
@@ -327,7 +322,7 @@ fn open_as(
             (d, Some(i))
         }
         None if !scans => (AgilentD::without_scans(&name, &files), None),
-        None => (AgilentD::open(&name, &files)?, None),
+        None => (icp::open(&name, &files, icp)?, None),
     };
     let d = lc.apply(d, get(DEVICES), data_file);
     let mut d = small::with_scans(d, scans, peak_len > 0)?;
@@ -481,11 +476,11 @@ impl Reader for AgilentReader {
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         self.one(c)?;
         self.srm()?;
-        let sha = match (&mut self.peak, self.d.inline.is_some()) {
-            (Some(_), false) if self.peak_sha1.is_some() => {
+        let sha = match (&mut self.peak, self.d.of_data_file()) {
+            (Some(_), true) if self.peak_sha1.is_some() => {
                 self.peak_sha1.clone().unwrap_or_default()
             }
-            (Some(p), false) => sha1_of(&mut Windowed::new(p, self.peak_len), self.peak_len)?,
+            (Some(p), true) => sha1_of(&mut Windowed::new(p, self.peak_len), self.peak_len)?,
             _ => String::new(),
         };
         let profile = match &mut self.profile {
