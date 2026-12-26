@@ -167,7 +167,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--a-scan", "A: scan no"),
     ("--b-scan", "B: scan no"),
     ("--precursor", "precursor m/z"),
-    ("--resolutions", "resolution and flags of each centroid"),
+    ("--resolutions", "centroid resolution, flags"),
     ("--product", "m/z list"),
     ("--ce", "CE, eV"),
     ("--a-precursor", "A: precursor"),

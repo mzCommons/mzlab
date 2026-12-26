@@ -9,7 +9,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("raw companions", "mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...]   masses moving with M", crate::raw_cmd::comp::comp_run)
         .schema("raw-companions/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw profile", "mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run]   time course per series", crate::raw_xic_cmd::profile::profile_run)
+    Entry::new("raw profile", "mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run]   time courses", crate::raw_xic_cmd::profile::profile_run)
         .schema("raw-profile/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("ion mz", "mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion, shift", crate::plain::ion_mz_cmd::run).schema("ion_mz/1").exits(&[0, 1, 2, 6]),
@@ -27,7 +27,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mol label", "mzlab-cli mol label REQUEST.json|-   formula, charge, masses", crate::mol_label_cmd::run).schema("label/1").exits(&[0, 2, 4, 6]),
     Entry::new("mol anal", "mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes", crate::mol_label_cmd::run_anal).schema("analysis/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol check", "mzlab-cli mol check REQUEST.json|-   drawing faults", crate::plain::mol_check_cmd::run).schema("check/1").exits(&[0, 1, 2, 4, 6]),
-    Entry::new("mol cip", "mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing", crate::plain::mol_cip_cmd::run).schema("cip/1").exits(&[0, 2, 4, 6]),
+    Entry::new("mol cip", "mzlab-cli mol cip REQUEST.json|-   R/S and E/Z", crate::plain::mol_cip_cmd::run).schema("cip/1").exits(&[0, 2, 4, 6]),
     Entry::new("mol fukui", "mzlab-cli mol fukui REQUEST.json|-   Fukui indices", crate::plain::mol_fukui_cmd::run).schema("fukui-fixed/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol sites", "mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity", crate::plain::mol_fukui_sites_cmd::run).schema("fukui-sites/1").exits(&[0, 2, 4, 6]),
     Entry::new("mol measure", "mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors", crate::plain::mol_measure_cmd::run).schema("descriptors/1").exits(&[0, 1, 2, 4, 6]),
@@ -40,9 +40,10 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mol link", "mzlab-cli mol link REQUEST.json|-   database URLs", crate::plain::mol_link_cmd::run).schema("link/1").exits(&[0, 2, 4, 6]),
     Entry::new("mol draw", "mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]   drawing formats", crate::plain::mol_draw_cmd::run).exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("mol export", "mzlab-cli mol export MOLFILE|-   .mol or .sdf file", crate::plain::mol_export_cmd::run).exits(&[0, 1, 2, 4, 6]),
-    Entry::new("mol open", "mzlab-cli mol open FILE|- [--check]   editor text of a file", crate::plain::mol_open_cmd::run).schema("open/1").exits(&[0, 1, 2, 4, 6]),
+    Entry::new("mol open", "mzlab-cli mol open FILE|- [--check]   editor text", crate::plain::mol_open_cmd::run).schema("open/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol cut", "mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]   bond-cut pieces", crate::mol_cut_cmd::run).schema("cut/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol mech", "mzlab-cli mol mech REQUEST.json|-   arrow check", crate::plain::mol_mech_cmd::run).schema("mechanism/1").exits(&[0, 1, 2, 4, 6]),
+    Entry::new("mol product", "mzlab-cli mol product REQUEST.json|-   structures from MS2", crate::plain::mol_product_cmd::run).schema("tp-structures/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol find", "mzlab-cli mol find QUERY [--db FILE]   find a compound", crate::plain::mol_find_cmd::run).schema("mol-find/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol search", "mzlab-cli mol search --sub QUERY TARGET...   substructures", crate::mol_search_cmd::run).exits(&[0, 1, 2, 4, 6]),
 ];

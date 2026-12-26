@@ -79,7 +79,7 @@ See also: `peak table`, [`trace chrom`](#trace-chrom), `chrom.transitions`, `raw
 
 ## `trace background`
 
-Background trace JSON.
+Background trace.
 
 ```
 mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]

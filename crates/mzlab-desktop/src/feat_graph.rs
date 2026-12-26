@@ -9,6 +9,7 @@
 //! `kind: "sdf"` the `.mol`/`.sdf` text of a drawing (`sdf/1`, `mzlab-cli mol export`); `kind: "draw"` the `draw/1` scene, molfile, KET, CDXML, SVG text or PNG bytes of a spec (`mzlab-cli mol draw`); `kind: "open"` the `open/1` text of a structure file given as `{"data": base64}` (`mzlab-cli mol open`); `kind: "mech"` the `mechanism/1` check of the curved arrows
 //! of a mechanism (`mzlab-cli mol mech`); `kind: "sel"` the `selection/1` of a selection (`mzlab-cli mol sel`); `kind: "link"` the `link/1` URLs of
 //! the outside lookups of the right-click menu (`mzlab-cli mol link`);
+//! `kind: "tp_structures"` the `tp-structures/1` of a product, its possible structures ranked by the MS2 (`mzlab-cli mol product`);
 //! `kind: "reactivity"` (`smiles`, `opts` as a JSON object or text) gives the `reatt/1` of `mzlab_chem::reactivity_json` (the same function as the `.wasm` `chem`).
 //! `kind: "fukui_fixed"` (`el` atomic numbers, `xyz` three numbers in angstrom per atom, `water` bool) gives the `fukui-fixed/1` of `mzlab_chem::fixed::fukui_fixed_json` (the same function as the `.wasm` `chem`, `fukui_fixed`).
 //! `kind: "fukui_gate"` (`request` `{"molfile"}`, or `{"drawn"}` for a flat drawing) gives the `fukui-gate/1` or `fukui-drawn/1` of `mzlab_feat::chem::fukui_3d::gate_json` (the molkit `.wasm`, `fukui_gate`).
@@ -26,7 +27,7 @@ use crate::engine::State;
 use crate::rpc::{text, Answer};
 
 /// The kinds whose `request` (an object or its text) goes to one `chem` function and comes back as text.
-const TEXT_KINDS: [&str; 20] = [
+const TEXT_KINDS: [&str; 21] = [
     "labels",
     "cut",
     "sel",
@@ -45,6 +46,7 @@ const TEXT_KINDS: [&str; 20] = [
     "biot",
     "structure_task",
     "structure_proposals",
+    "tp_structures",
     "fukui_gate",
     "fukui_view",
 ];
@@ -98,6 +100,7 @@ impl State {
                     "descriptors" => descriptors::descriptors_json(&req)?,
                     "structure_task" => mzlab_feat::chem::proposal::task_json(&req)?,
                     "structure_proposals" => mzlab_feat::chem::proposal::proposals_json(&req)?,
+                    "tp_structures" => mzlab_feat::chem::tp_structures::structures_json(&req)?,
                     "parent" => parent_card::parent_json(&req)?,
                     "parentms2" => self.parent_ms2(&req)?,
                     "biot" => mzlab_ops::run::feat::run_tp::biot_text(&req)?,

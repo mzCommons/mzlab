@@ -141,7 +141,7 @@ pub(crate) static TABLE: &[Entry] = &[
     ),
     Entry::new(
         "completions zsh",
-        "mzlab-cli completions zsh   zsh completion script",
+        "mzlab-cli completions zsh   zsh script",
         |a| run_with("zsh", a),
     ),
     Entry::new(

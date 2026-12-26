@@ -35,18 +35,30 @@ impl Default for Tolerance {
     }
 }
 
-/// A piece: the bonds cut to reach it, by total energy and number.
+/// Bonds one piece can remember: two rounds of cuts, two bonds each.
+const TRAIL: usize = 4;
+
+/// A piece: the bonds cut to reach it, by total energy and number, and the first `TRAIL` of them.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Cost {
     energy: f64,
     cuts: i32,
+    trail: [u16; TRAIL],
+    /// Rounds that opened a ring.
+    rings: u8,
 }
 
 impl Cost {
-    fn plus(self, energy: f64, cuts: i32) -> Cost {
+    fn plus(self, energy: f64, bonds: &[usize]) -> Cost {
+        let mut trail = self.trail;
+        for (slot, b) in trail.iter_mut().skip(self.cuts as usize).zip(bonds) {
+            *slot = *b as u16;
+        }
         Cost {
             energy: self.energy + energy,
-            cuts: self.cuts + cuts,
+            cuts: self.cuts + bonds.len() as i32,
+            trail,
+            rings: self.rings + u8::from(bonds.len() == 2),
         }
     }
 
@@ -56,6 +68,17 @@ impl Cost {
             .then(self.cuts.cmp(&o.cuts))
             .is_lt()
     }
+}
+
+/// A piece as `each_piece` shows it.
+pub(super) struct Piece<'a> {
+    pub atoms: u128,
+    pub mass: f64,
+    /// An odd number of electrons.
+    pub odd: bool,
+    /// The bonds cut to reach it, and how many rounds opened a ring.
+    pub cut: &'a [u16],
+    pub rings: u8,
 }
 
 struct Bond {
@@ -177,16 +200,25 @@ impl FragmentTree {
             .split('.')
             .filter_map(|p| Mol::parse(p).ok())
             .max_by_key(|m| m.atoms.len())?;
+        FragmentTree::of(&m, |k| {
+            let b = &m.bonds[k];
+            bond_energy(&m.atoms[b.a].el, &m.atoms[b.b].el, b.order)
+        })
+    }
+
+    /// The tree of a structure already read, with the energy the caller gives to each bond.
+    pub(super) fn of(m: &Mol, energy: impl Fn(usize) -> f64) -> Option<FragmentTree> {
         if m.atoms.is_empty() || m.atoms.len() > MAX_ATOMS {
             return None;
         }
         let bonds: Vec<Bond> = m
             .bonds
             .iter()
-            .map(|b| Bond {
+            .enumerate()
+            .map(|(k, b)| Bond {
                 a: b.a,
                 b: b.b,
-                energy: bond_energy(&m.atoms[b.a].el, &m.atoms[b.b].el, b.order),
+                energy: energy(k),
             })
             .collect();
         let mut next = vec![Vec::new(); m.atoms.len()];
@@ -213,6 +245,29 @@ impl FragmentTree {
         })
     }
 
+    /// Every piece within two rounds of cuts.
+    pub(super) fn each_piece(&self, mut see: impl FnMut(&Piece)) {
+        for (piece, cost) in self.pieces(TRAIL / 2) {
+            let (mass, odd) = self.weight(piece);
+            see(&Piece {
+                atoms: piece,
+                mass,
+                odd,
+                cut: &cost.trail[..cost.cuts as usize],
+                rings: cost.rings,
+            });
+        }
+    }
+
+    fn weight(&self, piece: u128) -> (f64, bool) {
+        let (mut mass, mut odd) = (0.0, false);
+        for i in (0..self.mass.len()).filter(|i| (piece >> i) & 1 == 1) {
+            mass += self.mass[i];
+            odd ^= self.odd[i];
+        }
+        (mass, odd)
+    }
+
     fn whole(&self) -> u128 {
         u128::MAX >> (MAX_ATOMS - self.mass.len())
     }
@@ -223,7 +278,7 @@ impl FragmentTree {
         let mut in_ring = vec![true; self.bonds.len()];
         for &(k, far) in &single {
             in_ring[k] = false;
-            let c = cost.plus(self.bonds[k].energy, 1);
+            let c = cost.plus(self.bonds[k].energy, &[k]);
             out(far, c);
             out(piece & !far, c);
         }
@@ -236,7 +291,7 @@ impl FragmentTree {
                 if j <= k || !in_ring[j] {
                     continue;
                 }
-                let c = cost.plus(b.energy + self.bonds[j].energy, 2);
+                let c = cost.plus(b.energy + self.bonds[j].energy, &[k, j]);
                 out(far, c);
                 out(piece & !far, c);
             }
@@ -248,6 +303,8 @@ impl FragmentTree {
         let none = Cost {
             energy: 0.0,
             cuts: 0,
+            trail: [0; TRAIL],
+            rings: 0,
         };
         let mut all = BTreeMap::from([(self.whole(), none)]);
         let mut front = all.clone();
@@ -279,12 +336,7 @@ impl FragmentTree {
         let z = if pol == "POS" { 1.0 } else { -1.0 };
         let h = elements::mass_of("H").unwrap_or(0.0);
         for (piece, cost) in self.pieces(depth) {
-            let atoms = (0..self.mass.len()).filter(|i| (piece >> i) & 1 == 1);
-            let (mut mass, mut odd) = (0.0, false);
-            for i in atoms {
-                mass += self.mass[i];
-                odd ^= self.odd[i];
-            }
+            let (mass, odd) = self.weight(piece);
             let ion = mass + z * elements::PROTON;
             let shifts = cost.cuts.min(MAX_SHIFT);
             for moved in -shifts..=shifts {

@@ -66,7 +66,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol cip`
 
-R/S and E/Z of a drawing.
+R/S and E/Z.
 
 ```
 mzlab-cli mol cip REQUEST.json|-
@@ -346,7 +346,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol open`
 
-Editor text of a file.
+Editor text.
 
 ```
 mzlab-cli mol open FILE|- [--check]
@@ -405,6 +405,28 @@ mzlab-cli mol mech REQUEST.json|-
 Output: JSON, schema `mechanism/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+## `mol product`
+
+Structures from MS2.
+
+```
+mzlab-cli mol product REQUEST.json|-
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `REQUEST.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+
+Output: JSON, schema `tp-structures/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: `tp.position`, [`mol frag-atoms`](#mol-frag-atoms), `tp.generate`.
 
 ## `mol find`
 

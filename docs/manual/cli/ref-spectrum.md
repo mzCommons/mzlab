@@ -201,7 +201,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `spectrum ions`
 
-Ions of a mean spectrum.
+Mean-spectrum ions.
 
 ```
 mzlab-cli spectrum ions FILE [--rt A,B] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]
@@ -246,7 +246,7 @@ mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANN
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--resolutions` | bool | resolution and flags of each centroid |
+| `--resolutions` | bool | centroid resolution, flags |
 | `--out` | path | output file |
 
 Output: JSON, schema `scaninfo/1`.

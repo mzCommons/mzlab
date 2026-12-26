@@ -68,6 +68,16 @@ def test_fragments_of_a_radical_equal_the_app_fixture(pkg):
     assert '"formula":"CH3O","mass":31.0184,"mz":32.0257,"odd":true' in fx["frag"]
 
 
+def test_the_structures_of_a_product_are_the_same_bytes_in_wasm_and_cli(pkg, tmp_path):
+    fx = json.loads((Path(__file__).parent / "data" / "tp_structures" / "cases.json").read_text(encoding="utf-8"))
+    req = tmp_path / "product.json"
+    for case in fx["cases"]:
+        req.write_text(json.dumps(case["request"]), encoding="utf-8")
+        site = run("node", "tests/feat_grafo_node.js", str(pkg), req.read_text(encoding="utf-8"), "tp_structures")
+        assert site.strip() == case["answer"], case["about"]   # crates/mzlab-desktop/tests/labels.rs reads the same bytes
+        assert site == cli("mol", "product", str(req), runner=run)
+
+
 def test_mechanism_check_through_wasm_equals_the_app_fixture_and_the_cli(pkg, tmp_path):
     fx = json.loads((Path(__file__).parent / "dati" / "mechanism_mclafferty.json").read_text(encoding="utf-8"))
     req = tmp_path / "req.json"
