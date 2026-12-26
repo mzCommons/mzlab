@@ -203,6 +203,9 @@ const PALETTE = (() => {
     prev = document.activeElement;
     box.hidden = false; const pb = /** @type {HTMLElement | null} */ (box.querySelector(".pal-b")); if (pb) { window.CLOSABLE?.add(pb, () => close(true)); pb.style.paddingRight = "0"; if (input) { input.style.width = `calc(100% - ${matchMedia("(pointer:coarse)").matches ? 44 : 34}px)`; input.style.borderBottomWidth = "0"; } if (combo.list) combo.list.style.borderTop = "1px solid var(--line)"; }      // the box keeps no side room: the X sits right of the field (no overlap), and the line under the field is the top border of the list, so it spans the whole window like the results
     input.value = "";
+    // Clearing the field here emits no input event. Do not offer a pin for an empty search.
+    const pin = document.getElementById("pal-pin");
+    if (pin) pin.hidden = true;
     render("");
     input.focus();
     return Promise.resolve();

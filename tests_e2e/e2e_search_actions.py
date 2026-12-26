@@ -56,12 +56,18 @@ try:
             assert focus() == "pal-pin"
             pg.keyboard.press("Tab")
             assert focus() == "pal-in"
+            pg.keyboard.press("ArrowDown")
+            pg.keyboard.press("Shift+Tab")
+            assert focus() == "pal-in"
             for key, state in [("Enter", "true"), ("Space", "false")]:
                 pg.keyboard.press("Shift+Tab")
                 assert focus() == "pal-pin"
                 pg.keyboard.press(key)
                 assert pg.get_attribute("#pal-pin", "aria-pressed") == state
                 assert focus() == "pal-in" and pg.input_value("#pal-in") == "dark"
+            pg.keyboard.press("Escape")
+            opn()
+            assert pg.input_value("#pal-in") == "" and not pg.is_visible("#pal-pin")
             pg.keyboard.press("Escape")
         step("Shift+Tab from the first result reaches the star and the keyboard pins and unpins the query", keyboard_pin)
         def pins():
