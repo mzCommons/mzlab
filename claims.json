@@ -22,6 +22,7 @@
   },
   "STORAGE-PERSIST-WORKER": {
     "branch": "claude/storage-persist-page",
+    "checkout": "b0198f78fb634c1884fb2f504735ec02",
     "created": 1798273017,
     "expires": 1798301817,
     "lease": 28800,
