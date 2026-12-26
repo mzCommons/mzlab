@@ -61,6 +61,12 @@ def test_the_signals_of_an_lc_msd_run_and_its_method_go_to_the_engine():
     assert run(code) == [["l.D", ["msd", "msd2", "x:ACQ.M/ACQ.MS", "x:MSACQINF.REG", "x:dad1.uv", "x:dad1A.CH"], []], ["only.D", ["msd2"], []]]
 
 
+def test_the_method_of_a_gc_triple_quadrupole_goes_to_the_engine():
+    code = """(()=>{const d='x/q.D/AcqData/',fs=[F('MSScan.bin',d),F('MSPeak.bin',d),F('qqqacqmethod.xml',d+'Run one.M/'),F('acq.ctl',d+'Run one.M/')];
+      return a.group(fs).runs.map(r=>[r.name,Object.keys(r.files).sort(),r.missing])})()"""
+    assert run(code) == [["q.D", ["peak", "scan", "x:AcqData/Run one.M/qqqacqmethod.xml"], []]]
+
+
 def test_a_folder_that_is_not_whole_lists_what_was_received_with_sizes():
     code = """(()=>{const mk=(n,p,k)=>{const f=new File([new Uint8Array(k)],n);Object.defineProperty(f,'webkitRelativePath',{value:p+n});return f};
       const g=a.group([mk('Contents.xml','x/s2.D/AcqData/',1200),mk('GC.ini','x/s2.D/',10)]);return [g.runs[0].missing,g.runs[0].found]})()"""
