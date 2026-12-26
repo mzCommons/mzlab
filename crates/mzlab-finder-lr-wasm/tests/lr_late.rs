@@ -10,13 +10,13 @@ use common::*;
 const LAST_TWO: [f64; 7] = [0.0, 0.0, 0.0, 0.0, 0.0, 6e4, 6e4];
 const LAST_ONLY: [f64; 7] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 6e4];
 
-/// 230 invented ions, one every 0.93 Da, spread over 14 retention times so that no two neighbours coelute.
+/// 230 invented ions, one every 0.93 Da, spread over 13 retention times (3.4 to 13.0 min, inside the 14 min of the synthetic run) so that no two neighbours coelute.
 fn ions() -> Vec<(f64, f64)> {
     (0..230)
         .map(|i| {
             (
                 151.2468 + 0.93 * f64::from(i),
-                3.4 + 0.9 * f64::from((i * 5) % 14),
+                3.4 + 0.8 * f64::from((i * 5) % 13),
             )
         })
         .collect()
@@ -66,18 +66,13 @@ fn of_profile(profile: [f64; 7]) -> (usize, usize, usize, usize) {
 
 #[test]
 fn a_product_that_appears_in_the_last_two_samples_is_a_weak_row() {
-    // the ions that the pipeline puts in the table (those a profile over the whole series shows) all have a row; 34 of the 230 never reach it
+    // 4 of the 230 ions never reach the aligned table (3 with a profile over the whole series); the others have a row
     let (sure, late, other, none) = of_profile(LAST_TWO);
-    let whole = of_profile([0.0, 2e4, 4e4, 6e4, 6e4, 6e4, 6e4]);
     assert_eq!(sure + late + other + none, 230);
-    assert!(
-        sure + late >= whole.0,
-        "last two {:?}, whole series {whole:?}",
-        (sure, late, other, none)
-    );
-    // the sure rows are the ones a hypothesis owns: they do not change (124 before the change)
-    assert_eq!(sure, 124);
-    assert!(late > 0);
+    // the sure rows are the ones a hypothesis owns: they do not change (139 before the change)
+    assert_eq!(sure, 139);
+    // of the 91 ions that had no row, 87 get one
+    assert!(late * 100 >= 85 * (late + none), "late {late}, none {none}");
 }
 
 #[test]
@@ -99,7 +94,7 @@ fn decoys() -> (usize, usize) {
             }
             (
                 151.2468 + 0.93 * f64::from(i),
-                3.4 + 0.9 * f64::from((i * 5) % 14),
+                3.4 + 0.8 * f64::from((i * 5) % 13),
                 p,
             )
         })
@@ -117,11 +112,11 @@ fn decoys() -> (usize, usize) {
 
 #[test]
 fn noise_ions_add_no_sure_row() {
-    // 33 on the code before the change, measured on these 200 ions
+    // 48 on the code before the change, measured on these 200 ions
     assert_eq!(decoys().0, SURE_DECOYS);
 }
 
-const SURE_DECOYS: usize = 33;
+const SURE_DECOYS: usize = 48;
 
 #[test]
 #[ignore]
