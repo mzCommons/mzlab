@@ -126,4 +126,6 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #wdata:has(>#wtable:not([hidden])) #drop .drop-ic{width:20px;height:20px}
 #wdata:has(>#wtable:not([hidden])) #drop .drop-tx{display:block;font-size:calc(16px * var(--tz,1))}
 #wdata:has(>#wtable:not([hidden])) #drop u{color:var(--accent);text-underline-offset:3px}
+/* three commands on one row beside the open list of a portrait tablet */
+@media(max-width:900px){#wdata:has(>#wtable:not([hidden])) #start #drop .drop-ic{display:none}#wdata:has(>#wtable:not([hidden])) #start #droplink :is(#cartpick,#linkpick).linkbtn{padding:0 4px;font-size:calc(14px * var(--tz,1))}#wdata:has(>#wtable:not([hidden])) #start #dropwrap{gap:0 6px;padding:4px}#wdata:has(>#wtable:not([hidden])) #start #droplink{gap:4px}}
 @media(pointer:coarse){#wdata:has(>#wtable:not([hidden])) #start #dropwrap #drop[role=button]{min-height:44px}}
