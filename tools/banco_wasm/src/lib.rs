@@ -1,8 +1,20 @@
 //! Bench harness: real mzlab-core functions behind tiny wasm-bindgen entry points; JS times each call.
 use mzlab_core::{centroids, composition, entropy, idxread, mzidx, mzml, peaks, routes, upload};
 use std::cell::RefCell;
+use std::hash::{DefaultHasher, Hasher};
 use std::io::Cursor;
 use wasm_bindgen::prelude::*;
+
+// Compare variant outputs from the same toolchain. Keep the integer exact in JS and JSON.
+fn check(h: DefaultHasher) -> f64 {
+    (h.finish() >> 11) as f64
+}
+
+fn index_check(bytes: &[u8]) -> f64 {
+    let mut h = DefaultHasher::new();
+    h.write(bytes);
+    check(h)
+}
 
 thread_local! {
     static FILE: RefCell<Vec<u8>> = RefCell::new(Vec::new());
@@ -32,9 +44,9 @@ pub fn index() -> f64 {
         let size = v.len() as u64;
         let p = upload::prepare(&mut v, size, "x.mzML").unwrap();
         let (out, _) = mzidx::build_mzml_to_vec(&p.table, &f.borrow(), 256 << 20).unwrap();
-        let n = out.len();
+        let value = index_check(&out);
         IDX.with(|i| *i.borrow_mut() = out);
-        n as f64
+        value
     })
 }
 
@@ -62,12 +74,19 @@ pub fn centroid(step: f64, w: f64, maxn: u32) -> f64 {
     let mut buf = centroids::Buf::default();
     RUN.with(|r| {
         let r = r.borrow();
-        let mut n = 0usize;
+        let mut h = DefaultHasher::new();
         for s in r.as_ref().unwrap().spectra.iter().filter(|s| s.level == 1).take(maxn as usize) {
             let y: Vec<f64> = s.intensity.iter().map(|&x| x as f64).collect();
-            n += centroids::centroids(&s.mz, &y, &p, &mut buf).len();
+            let points = centroids::centroids(&s.mz, &y, &p, &mut buf);
+            h.write_u64(points.len() as u64);
+            for centroids::Centroid { mz, value, area, height, flags } in points {
+                for x in [mz, value, area, height] {
+                    h.write_u64(x.to_bits());
+                }
+                h.write_u8(flags);
+            }
         }
-        n as f64
+        check(h)
     })
 }
 
@@ -78,7 +97,7 @@ pub fn pick(k: u32, lo: f64, hi: f64, tol: f64) -> f64 {
         let r = r.borrow();
         let sp: Vec<&mzml::Spectrum> = r.as_ref().unwrap().spectra.iter().filter(|s| s.level == 1).collect();
         let rt: Vec<f64> = sp.iter().map(|s| s.rt).collect();
-        let mut n = 0;
+        let mut h = DefaultHasher::new();
         for j in 0..k {
             let mz = lo + (hi - lo) * (j as f64 + 0.5) / k as f64;
             let y: Vec<f64> = sp.iter().map(|s| {
@@ -86,9 +105,18 @@ pub fn pick(k: u32, lo: f64, hi: f64, tol: f64) -> f64 {
                 let b = s.mz.partition_point(|&m| m <= mz + tol);
                 s.intensity[a..b].iter().map(|&x| x as f64).sum()
             }).collect();
-            n += peaks::detect_peaks(&rt, &y, peaks::Params::default()).len();
+            let peaks = peaks::detect_peaks(&rt, &y, peaks::Params::default());
+            h.write_u64(peaks.len() as u64);
+            for peaks::Peak { apex_i, height, area, lo, hi, n_scans, snr } in peaks {
+                for i in [apex_i, lo, hi, n_scans] {
+                    h.write_u64(i as u64);
+                }
+                for x in [height, area, snr] {
+                    h.write_u64(x.to_bits());
+                }
+            }
         }
-        n as f64
+        check(h)
     })
 }
 
@@ -187,16 +215,27 @@ pub fn raw_parse() -> f64 {
     n as f64
 }
 
-/// `.mzidx` of the `.raw` straight from the reader (`prepare_lettore` + `build_lettore`, the way the site indexes a vendor file).
+/// `.mzidx` of the `.raw` straight from the reader (`prepare_reader` + `build_reader`, the way the site indexes a vendor file).
 #[cfg(feature = "thermo")]
 #[wasm_bindgen]
 pub fn raw_index() -> f64 {
-    use mzlab_core::readers::{self, FileSet, Limiti, Membro};
+    use mzlab_core::readers::{self, FileSet, Limits, Member};
     let bytes = FILE.with(|f| f.borrow().clone());
-    let fs = FileSet { members: vec![Membro { name: "x.raw".into(), dim: bytes.len() as u64, data: Box::new(bytes), sha1: None }] };
-    let mut l = readers::open(fs, &Limiti::sito()).unwrap();
-    let p = upload::prepare_lettore(&mut *l, 0, &[], "x.mzML").unwrap();
+    let fs = FileSet { members: vec![Member { name: "x.raw".into(), dim: bytes.len() as u64, data: Box::new(bytes), sha1: None }] };
+    let mut l = readers::open(fs, &Limits::sito()).unwrap();
+    let p = upload::prepare_reader(&mut *l, 0, &[], "x.mzML").unwrap();
     let mut out = Cursor::new(Vec::new());
-    mzidx::build_lettore(&p.table, &mut *l, 0, &mut out, 192 << 20).unwrap();
-    out.into_inner().len() as f64
+    mzidx::build_reader(&p.table, &mut *l, 0, &mut out, 192 << 20).unwrap();
+    index_check(out.get_ref())
+}
+
+#[test]
+fn index_check_uses_bytes_even_when_the_length_is_unchanged() {
+    let bytes = [0; 257];
+    let expected = index_check(&bytes);
+    for i in 0..bytes.len() {
+        let mut changed = bytes;
+        changed[i] = 1;
+        assert_ne!(index_check(&changed), expected);
+    }
 }

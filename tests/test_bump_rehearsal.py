@@ -20,6 +20,7 @@ VERSION_FILES = [
 # files that may name any version and are not a fixture the tests compare with the build
 ALLOWED = {
     "Cargo.lock": "lists the workspace crates",
+    "tools/banco_wasm/Cargo.lock": "release_bump updates local crates for the locked benchmark check",
     "fuzz/Cargo.lock": "lists the workspace crates the fuzz targets use; cargo rewrites their versions at the next build",
     "CHANGELOG.md": "one section per version",
     "codemeta.json": "generated from CITATION.cff by tools/metadati_software.py, whose check fails until a bump is regenerated",
@@ -94,3 +95,18 @@ def test_no_fixture_holds_the_current_version():
         f"these files name the version {v}, so a bump would need them regenerated: {found}. Compare with the version taken out "
         "(`version_free` for .mzfeat in Rust, the `{VERSION}` placeholder in text) or add the file to ALLOWED with the reason."
     )
+
+
+def test_bench_lock_follows_workspace_versions(tmp_path):
+    import release_bump
+
+    bench = "tools/banco_wasm/Cargo.lock"
+    for path in [bench, *(name for name, _ in release_bump.PATTERNS)]:
+        dest = tmp_path / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes((ROOT / path).read_bytes())
+    version = versione.versioni()["Cargo.toml"]
+    assert bench in release_bump.bump(tmp_path, version, "9.9.9", "2030-01-02")
+    text = (tmp_path / bench).read_text(encoding="utf-8")
+    for name in ("mzlab-core", "mzlab-picchi"):
+        assert f'name = "{name}"\nversion = "9.9.9"' in text

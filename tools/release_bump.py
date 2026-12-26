@@ -48,12 +48,14 @@ def bump(root: Path, old: str, new: str, date: str) -> list[str]:
         z = zen.read_text(encoding="utf-8")
         zen.write_text(re.sub(rf'("version":\s*"){re.escape(old)}(")', rf"\g<1>{new}\g<2>", z, count=1), encoding="utf-8")
         changed.append(".zenodo.json")
-    lock = root / "Cargo.lock"
-    if lock.is_file():
+    for rel in ("Cargo.lock", "tools/banco_wasm/Cargo.lock"):
+        lock = root / rel
+        if not lock.is_file():
+            continue
         text, n = re.subn(LOCK.format(v=re.escape(old)), rf"\g<1>{new}\g<2>", lock.read_text(encoding="utf-8"))
         if n:
             lock.write_text(text, encoding="utf-8")
-            changed.append("Cargo.lock")
+            changed.append(rel)
     return sorted(set(changed))
 
 

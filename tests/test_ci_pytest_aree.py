@@ -249,6 +249,7 @@ def test_only_the_helpers_of_cargo_util_count_as_helpers(crates):
 
 # the tests of the real repository whose packages stay unknown (so every Rust input selects them), by reason; make a new test's cargo call literal instead of adding it here
 STAY_UNKNOWN = {
+    "wbench has its own Cargo workspace under tools/banco_wasm, outside crates/": ["test_banco_wasm"],
     "it builds the packages of the tests it runs (tools/verifica.py)": ["test_ci_e2e_cambiati", "test_verifica_aree", "test_verifica_budget", "test_verifica_cap", "test_verifica_sito", "test_verifica_skip", "test_verifica_timeout"],
     "its cargo wrapper takes `*args` from the caller": ["test_flow_determinismo"],
     "it walks the whole workspace (`cargo metadata`)": ["test_third_party_notices"],
@@ -265,6 +266,14 @@ def test_every_test_whose_packages_stay_unknown_is_listed_with_its_reason():
     listed = {n for names_ in STAY_UNKNOWN.values() for n in names_}
     assert unknown <= listed, f"name the packages literally (`-p X`, `example('X', ...)`) or list the reason in STAY_UNKNOWN: {sorted(unknown - listed)}"
     assert listed <= {t.stem for t in aree.tests()}, "a listed test is gone"
+
+
+def test_standalone_benchmark_runs_for_reader_and_benchmark_changes():
+    clear_caches()
+    test = ROOT / "tests/test_banco_wasm.py"
+    assert aree.calls_cargo(test)
+    for path in ("crates/mzlab-core/src/raw.rs", "tools/banco_wasm/src/lib.rs", "tools/banco_wasm/Cargo.toml"):
+        assert not aree.reduces([path]) or aree.selected(test, [path], set(), {}), path
 
 
 def test_a_cargo_call_through_run_is_read_in_the_real_repository():
