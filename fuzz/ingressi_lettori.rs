@@ -217,10 +217,12 @@ pub fn lettori_xms(data: &[u8]) -> Found {
     file("x.xms", data)
 }
 
-/// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion.
+/// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion and TOFWERK.
 pub fn lettori_hdf5(data: &[u8]) -> Found {
     let b = file("x.mzMLb", data);
-    b.or(file("x.mz5", data)).or(file("x.mbi", data))
+    b.or(file("x.mz5", data))
+        .or(file("x.mbi", data))
+        .or(file("x.h5", data))
 }
 
 /// mzPeak, a ZIP of Parquet files.

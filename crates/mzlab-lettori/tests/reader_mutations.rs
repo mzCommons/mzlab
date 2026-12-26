@@ -518,3 +518,16 @@ fn mutated_engine_mzml() {
     }
     require_none(found);
 }
+
+#[test]
+fn tofwerk_mutated() {
+    for (label, b) in [
+        ("tofwerk", &include_bytes!("data/hdf5/synth.h5")[..]),
+        (
+            "tofwerk-areas",
+            &include_bytes!("data/hdf5/synth_areas.h5")[..],
+        ),
+    ] {
+        require_none(explore(label, vec![("x.h5".into(), b.to_vec())], 0, false));
+    }
+}

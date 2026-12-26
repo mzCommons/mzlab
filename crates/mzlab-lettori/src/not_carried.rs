@@ -68,6 +68,26 @@ pub const MBI: &[(&str, &str)] = &[
     ),
 ];
 
+/// TofDaq `.h5` files (docs/agenti/tofwerk.md).
+pub const TOFWERK: &[(&str, &str)] = &[
+    (
+        "readings of the instrument over the run (TwData: voltages, pressures, temperatures)",
+        OUT_OF_MODEL,
+    ),
+    (
+        "segments of a buffer that adds up many blocks: their sum is the spectrum",
+        OUT_OF_MODEL,
+    ),
+    (
+        "events of the detector (EventList), images and raw data of the acquisition card",
+        NOT_DECODED,
+    ),
+    (
+        "saturation warnings, integration limits of the peaks, the acquisition log and the configuration file",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// `.xms` files (docs/agenti/varian-xms.md).
 pub const VARIAN_XMS: &[(&str, &str)] = &[
     (

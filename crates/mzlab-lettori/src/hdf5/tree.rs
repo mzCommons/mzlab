@@ -3,7 +3,8 @@ use super::object::{self, Msg};
 use super::{bad, Cur, File};
 use mzlab_core::error::Result;
 
-/// One chunk of a chunked dataset: where it starts (in elements, and the column of a table of two dimensions), its stored size, the filters it skipped and its address.
+/// One chunk of a chunked dataset: where it starts (its first row, counted over every dimension but the last, and its first column, in the last; a dataset of one dimension
+/// is a column of rows), its stored size, the filters it skipped and its address.
 pub(crate) struct ChunkRef {
     pub start: u64,
     pub column: u64,
@@ -55,7 +56,7 @@ impl File {
             let (tree, heap) = (c.uint(self.osz)?, c.uint(self.osz)?);
             return self.symbols(tree, heap, only);
         }
-        // a group with dense link storage (fractal heap) keeps its links where this reader does not go
+        // a group of many members keeps its links in a heap
         if let Some(m) = msgs.iter().find(|m| m.kind == object::LINK_INFO) {
             let mut c = Cur::new(&m.data);
             c.skip(1)?;
@@ -63,8 +64,12 @@ impl File {
             if flags & 1 != 0 {
                 c.skip(8)?;
             }
-            if c.uint(self.osz)? != self.undefined() {
-                return Err(bad("group with dense link storage"));
+            let (heap, tree) = (c.uint(self.osz)?, c.uint(self.osz)?);
+            if heap != self.undefined() {
+                for m in self.dense(heap, tree)? {
+                    let l = self.link(&m)?;
+                    out.extend(l.filter(|(n, _)| only.is_none_or(|o| o == n)));
+                }
             }
         }
         Ok(out)
@@ -188,13 +193,14 @@ impl File {
         Ok(())
     }
 
-    /// Every chunk of a chunked dataset of one or two dimensions, ordered by its first element.
-    pub(crate) fn chunks(&mut self, tree: u64, rank: usize) -> Result<Vec<ChunkRef>> {
+    /// Every chunk of a chunked dataset of dimensions `dims`, ordered by its first row and column.
+    pub(crate) fn chunks(&mut self, tree: u64, dims: &[u64]) -> Result<Vec<ChunkRef>> {
         let mut out = Vec::new();
         if tree == self.undefined() {
             return Ok(out);
         }
-        let key = 8 + 8 * (rank + 1);
+        let key = 8 + 8 * (dims.len() + 1);
+        let rows = dims.len().saturating_sub(1).max(1);
         let mut stack = vec![(tree, 0usize)];
         while let Some((node, depth)) = stack.pop() {
             self.limits.profondita_ok(depth)?;
@@ -210,8 +216,19 @@ impl File {
             let mut b = Cur::new(&body);
             for _ in 0..used {
                 let (size, mask) = (b.u32()?, b.u32()?);
-                let start = b.uint(8)?;
-                let column = if rank > 1 { b.uint(8)? } else { 0 };
+                let mut start = 0u64;
+                for (i, d) in dims[..rows].iter().enumerate() {
+                    let at = b.uint(8)?;
+                    let before = if i > 0 {
+                        start.checked_mul(*d)
+                    } else {
+                        Some(0)
+                    };
+                    start = before
+                        .and_then(|s| s.checked_add(at))
+                        .ok_or_else(|| bad("chunk position"))?;
+                }
+                let column = if dims.len() > 1 { b.uint(8)? } else { 0 };
                 b.skip(8)?; // the offset in the element-size dimension
                 let child = b.uint(self.osz)?;
                 if level > 0 {

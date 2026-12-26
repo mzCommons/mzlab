@@ -4,19 +4,22 @@ use super::tree::ChunkRef;
 use super::{bad, File};
 use mzlab_core::error::{Error, Result};
 
+/// The most bytes of plain chunks kept for the next rows of a dataset of three dimensions or more.
+const KEPT_MAX: u64 = 32 << 20;
+
 pub struct Dataset {
     pub dtype: Dtype,
     /// The datatype message as the file stores it (`File::table` decodes compounds from it).
     pub(crate) type_msg: Vec<u8>,
     /// Number of elements (the product of the dimensions).
     pub len: u64,
-    /// Elements of a row: 1, or the second dimension of a table.
-    columns: u64,
+    /// Its dimensions; a row runs along the last.
+    pub(crate) dims: Vec<u64>,
     layout: Layout,
     filters: Vec<Filter>,
     index: Option<Vec<ChunkRef>>,
-    /// The chunk read last: where it starts and its plain bytes (consecutive reads fall in the same chunk).
-    last: Option<((u64, u64), Vec<u8>)>,
+    /// The chunks read last: where each starts and its plain bytes (consecutive reads fall in the same ones).
+    last: Vec<((u64, u64), Vec<u8>)>,
 }
 
 impl File {
@@ -49,18 +52,18 @@ impl File {
             .transpose()?
             .unwrap_or_default();
         let layout = object::layout(lay, self.osz, self.lsz)?;
-        if matches!(layout, Layout::Chunked { rank, .. } if rank != dims.len()) {
+        if matches!(&layout, Layout::Chunked { chunk, .. } if chunk.len() != dims.len()) {
             return Err(bad("chunks of other dimensions than the dataset"));
         }
         Ok(Dataset {
             dtype: object::datatype(ty)?,
             type_msg: ty.to_vec(),
             len,
-            columns: dims.get(1).copied().unwrap_or(1),
+            dims,
             layout,
             filters,
             index: None,
-            last: None,
+            last: Vec::new(),
         })
     }
 
@@ -102,32 +105,42 @@ impl File {
     }
 
     fn read_chunked(&mut self, ds: &mut Dataset, first: u64, count: u64) -> Result<Vec<u8>> {
-        let Layout::Chunked {
-            tree,
-            chunk,
-            wide,
-            rank,
-        } = ds.layout
-        else {
+        let Layout::Chunked { tree, chunk } = &ds.layout else {
             return Err(bad("not a chunked dataset"));
         };
-        let size = ds.dtype.size;
-        if chunk == 0 || wide == 0 {
+        let (tree, chunk) = (*tree, chunk.clone());
+        if chunk.contains(&0) {
             return Err(bad("chunk of 0 elements"));
         }
         if ds.index.is_none() {
-            ds.index = Some(self.chunks(tree, rank)?);
+            ds.index = Some(self.chunks(tree, &ds.dims)?);
         }
-        if rank > 1 {
-            return self.read_table(ds, first, count, (chunk, wide));
+        let plain = chunk
+            .iter()
+            .try_fold(1u64, |a, &d| a.checked_mul(d))
+            .ok_or_else(|| bad("chunk size"))?;
+        match chunk[..] {
+            [_] => self.read_column(ds, first, count, plain),
+            [high, wide] => self.read_table(ds, first, count, (high, wide), plain),
+            _ => self.read_rows(ds, first, count, &chunk, plain),
         }
+    }
+
+    /// The range of a dataset of one dimension.
+    fn read_column(
+        &mut self,
+        ds: &mut Dataset,
+        first: u64,
+        count: u64,
+        chunk: u64,
+    ) -> Result<Vec<u8>> {
+        let size = ds.dtype.size;
         let mut out = vec![0u8; count as usize * size];
         let (mut at, end) = (first, first + count);
         while at < end {
             let start = at / chunk * chunk;
             let upto = (start + chunk).min(end);
-            let part = self.chunk_bytes(ds, (start, 0), chunk)?;
-            if let Some(p) = part {
+            if let Some(p) = self.chunk_bytes(ds, (start, 0), chunk, 1)? {
                 let src = p
                     .get((at - start) as usize * size..(upto - start) as usize * size)
                     .ok_or_else(|| bad("chunk shorter than its size"))?;
@@ -146,18 +159,18 @@ impl File {
         first: u64,
         count: u64,
         (high, wide): (u64, u64),
+        plain: u64,
     ) -> Result<Vec<u8>> {
-        let (size, columns) = (ds.dtype.size, ds.columns);
+        let (size, columns) = (ds.dtype.size, ds.dims[1]);
         let mut out = vec![0u8; count as usize * size];
         if count == 0 {
             return Ok(out);
         }
-        let plain = high.checked_mul(wide).ok_or_else(|| bad("chunk size"))?;
         let end = first + count;
         let (mut top, bottom) = (first / columns / high * high, (end - 1) / columns);
         while top <= bottom {
             for left in (0..columns).step_by(wide as usize) {
-                let Some(p) = self.chunk_bytes(ds, (top, left), plain)? else {
+                let Some(p) = self.chunk_bytes(ds, (top, left), plain, 1)? else {
                     continue;
                 };
                 for row in top..(top + high).min(bottom + 1) {
@@ -180,29 +193,82 @@ impl File {
         Ok(out)
     }
 
-    /// The plain bytes (`len` elements) of the chunk that starts at element `start` (row and column); `None` for a chunk the writer never wrote (reads as zeros).
+    /// The range of a dataset of more dimensions, row by row: the chunks that make a row are kept, the next rows are often in them too.
+    fn read_rows(
+        &mut self,
+        ds: &mut Dataset,
+        first: u64,
+        count: u64,
+        chunk: &[u64],
+        plain: u64,
+    ) -> Result<Vec<u8>> {
+        let size = ds.dtype.size;
+        let (columns, wide) = (ds.dims[ds.dims.len() - 1], chunk[chunk.len() - 1]);
+        let mut out = vec![0u8; count as usize * size];
+        let (mut at, end) = (first, first + count);
+        let room = (KEPT_MAX / plain.saturating_mul(size as u64).max(1)).max(1);
+        let keep = columns.div_ceil(wide).min(room) as usize;
+        while at < end {
+            // the place of the row in each dimension gives the chunks that hold it and its row in them
+            let (mut rest, mut top, mut inner) = (at / columns, 0, 0);
+            let (mut over, mut over_inner) = (1u64, 1u64);
+            for (d, c) in ds.dims.iter().zip(chunk).rev().skip(1) {
+                let place = rest % d;
+                rest /= d;
+                top += (place - place % c) * over;
+                inner += place % c * over_inner;
+                over *= d;
+                over_inner *= c;
+            }
+            let column = at % columns;
+            let left = column - column % wide;
+            let n = (left + wide).min(columns).min(column + end - at) - column;
+            if let Some(p) = self.chunk_bytes(ds, (top, left), plain, keep)? {
+                let from = (inner * wide + column - left) as usize * size;
+                let to = (at - first) as usize * size;
+                let bytes = n as usize * size;
+                out[to..to + bytes].copy_from_slice(
+                    p.get(from..from + bytes)
+                        .ok_or_else(|| bad("chunk shorter than its size"))?,
+                );
+            }
+            at += n;
+        }
+        Ok(out)
+    }
+
+    /// The plain bytes (`len` elements) of the chunk that starts at element `start` (row and column); `None` for a chunk the writer never wrote (reads as zeros). The last `keep` stay.
     fn chunk_bytes<'a>(
         &mut self,
         ds: &'a mut Dataset,
         start: (u64, u64),
         len: u64,
+        keep: usize,
     ) -> Result<Option<&'a [u8]>> {
-        if ds.last.as_ref().is_none_or(|(s, _)| *s != start) {
-            let Some(index) = ds.index.as_ref() else {
-                return Err(bad("chunk index not read"));
-            };
-            let Ok(k) = index.binary_search_by_key(&start, |c| (c.start, c.column)) else {
-                return Ok(None);
-            };
-            let (addr, stored, mask) = (index[k].addr, u64::from(index[k].size), index[k].mask);
-            let plain = len
-                .checked_mul(ds.dtype.size as u64)
-                .ok_or_else(Error::memory_budget)?;
-            self.limits.fits(plain.max(stored))?;
-            let raw = self.read(addr, stored)?;
-            let bytes = self.unfilter(raw, &ds.filters, mask, plain)?;
-            ds.last = Some((start, bytes));
-        }
-        Ok(ds.last.as_ref().map(|(_, b)| b.as_slice()))
+        let held = ds.last.iter().position(|(s, _)| *s == start);
+        let k = match held {
+            Some(k) => k,
+            None => {
+                let Some(index) = ds.index.as_ref() else {
+                    return Err(bad("chunk index not read"));
+                };
+                let Ok(k) = index.binary_search_by_key(&start, |c| (c.start, c.column)) else {
+                    return Ok(None);
+                };
+                let (addr, stored, mask) = (index[k].addr, u64::from(index[k].size), index[k].mask);
+                let plain = len
+                    .checked_mul(ds.dtype.size as u64)
+                    .ok_or_else(Error::memory_budget)?;
+                self.limits.fits(plain.max(stored))?;
+                let raw = self.read(addr, stored)?;
+                let bytes = self.unfilter(raw, &ds.filters, mask, plain)?;
+                while ds.last.len() >= keep.max(1) {
+                    ds.last.remove(0);
+                }
+                ds.last.push((start, bytes));
+                ds.last.len() - 1
+            }
+        };
+        Ok(ds.last.get(k).map(|(_, b)| b.as_slice()))
     }
 }

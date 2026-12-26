@@ -189,6 +189,22 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     let plain: &[u8] = include_bytes!("../tests/data/hdf5/synth_plain.mbi");
     w("mbi/run.mbi", run.to_vec());
     w("mbi/plain.mbi", plain.to_vec());
+    // runs of a TOFWERK instrument: spectra, segments, blocks, the sum alone, the areas alone
+    for (name, b) in [
+        ("run", &include_bytes!("../tests/data/hdf5/synth.h5")[..]),
+        (
+            "segments",
+            include_bytes!("../tests/data/hdf5/synth_segments.h5"),
+        ),
+        (
+            "blocks",
+            include_bytes!("../tests/data/hdf5/synth_blocks.h5"),
+        ),
+        ("sum", include_bytes!("../tests/data/hdf5/synth_sum.h5")),
+        ("areas", include_bytes!("../tests/data/hdf5/synth_areas.h5")),
+    ] {
+        w(&format!("tofwerk/{name}.h5"), b.to_vec());
+    }
     // an ion-mobility run in both layouts of the parameters
     for (name, old) in [("rows", false), ("columns", true)] {
         let run = common_uimf::Run {

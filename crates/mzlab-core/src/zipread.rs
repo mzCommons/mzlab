@@ -208,6 +208,7 @@ const KNOWN: &[&str] = &[
     ".qgd",
     ".uimf",
     ".mbi",
+    ".h5",
     ".t2d",
     ".xms",
     ".dam",

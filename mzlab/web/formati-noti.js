@@ -29,6 +29,7 @@ export const FORMATI = [
   { re: /\.xms$/i, ext: ".xms", vendors: ["Bruker", "Varian"], fmt: ".xms", st: "read" },
   { re: /\.uimf$/i, ext: ".uimf", vendors: ["PNNL"], fmt: "UIMF", st: "read" },
   { re: /\.mbi$/i, ext: ".mbi", vendors: ["MOBILion"], fmt: "MBI", st: "read" },
+  { re: /\.h5$/i, ext: ".h5", vendors: ["TOFWERK"], fmt: "TofDaq", st: "read" },
   { re: /\.mz5$/i, ext: ".mz5", vendors: ["PSI"], fmt: "mz5", st: "read" },
   { re: /\.imzml$/i, ext: ".imzml", vendors: ["Imaging"], fmt: "imzML", st: "read" },
   { re: /\.ibd$/i, ext: ".ibd", vendors: ["Imaging"], fmt: "imzML (.ibd)", st: "read" },

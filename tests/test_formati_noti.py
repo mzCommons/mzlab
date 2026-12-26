@@ -33,6 +33,7 @@ def node(js: str):
     ("tissue.imzML", "Imaging imzML", "read"),
     ("run.UIMF", "PNNL UIMF", "read"),
     ("run.mbi", "MOBILion MBI", "read"),
+    ("run.h5", "TOFWERK TofDaq", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),
 ])

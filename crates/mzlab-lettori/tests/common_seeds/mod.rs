@@ -379,7 +379,12 @@ fn xms() -> Named {
 fn hdf5() -> Named {
     let run: &[u8] = include_bytes!("../data/hdf5/synth.mbi");
     let plain: &[u8] = include_bytes!("../data/hdf5/synth_plain.mbi");
-    vec![("run.mbi", run.to_vec()), ("plain.mbi", plain.to_vec())]
+    let tof: &[u8] = include_bytes!("../data/hdf5/synth.h5");
+    vec![
+        ("run.mbi", run.to_vec()),
+        ("plain.mbi", plain.to_vec()),
+        ("run.h5", tof.to_vec()),
+    ]
 }
 
 fn uimf() -> Named {

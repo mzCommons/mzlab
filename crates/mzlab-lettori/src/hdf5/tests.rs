@@ -92,3 +92,82 @@ fn a_datatype_of_size_zero_is_refused() {
     assert!(parse_type(&int(1), 8, 0).is_ok());
     assert!(parse_type(&int(0), 8, 0).is_err());
 }
+
+const DENSE: &[u8] = include_bytes!("../../tests/data/hdf5/dense.h5");
+
+fn dense(b: Vec<u8>) -> File {
+    let n = b.len() as u64;
+    File::open(Box::new(b), n, &Limits::sito()).unwrap()
+}
+
+#[test]
+fn a_group_of_many_members_reads_from_its_heap() {
+    let mut f = dense(DENSE.to_vec());
+    let at = f.lookup("group 7").unwrap().unwrap();
+    let mut names = f.members(at).unwrap();
+    names.sort();
+    let mut want: Vec<_> = (0..1500).map(|k| format!("link {k}")).collect();
+    want.push("numbers".into());
+    want.sort();
+    assert_eq!(
+        names.iter().map(|n| &n.0).collect::<Vec<_>>(),
+        want.iter().collect::<Vec<_>>()
+    );
+    let third = f.lookup("group 3").unwrap().unwrap();
+    assert!(names.iter().all(|(n, a)| n == "numbers" || *a == third));
+    assert!(f.lookup("group 7/numbers").unwrap().is_some());
+    assert!(f.lookup("group 7/link 1500").unwrap().is_none());
+}
+
+#[test]
+fn many_attributes_and_a_long_one_read_from_their_heap() {
+    let mut f = dense(DENSE.to_vec());
+    let root = f.root;
+    let all = f.attributes(root, &|_| true).unwrap();
+    assert_eq!(all.len(), 301);
+    for k in [0, 7, 59, 299] {
+        let name = format!("attribute {k}");
+        let v = all
+            .iter()
+            .find(|a| a.0 == name)
+            .unwrap()
+            .1
+            .as_ref()
+            .unwrap();
+        assert_eq!(v.s(), format!("value {k} {}", ".".repeat(k % 60)));
+    }
+    let long = all
+        .iter()
+        .find(|a| a.0 == "long")
+        .unwrap()
+        .1
+        .as_ref()
+        .unwrap();
+    assert_eq!(long.s(), "ab".repeat(6000));
+}
+
+#[test]
+fn a_damaged_heap_is_an_error_and_never_a_panic() {
+    for mark in [&b"FRHP"[..], b"FHIB", b"FHDB", b"BTHD", b"BTIN", b"BTLF"] {
+        let places: Vec<_> = (0..DENSE.len() - 4)
+            .filter(|&i| &DENSE[i..i + 4] == mark)
+            .collect();
+        for &p in places.iter().take(1) {
+            for k in 0..150 {
+                for v in [0, 0xff] {
+                    let mut b = DENSE.to_vec();
+                    if p + k >= b.len() {
+                        continue;
+                    }
+                    b[p + k] = v;
+                    let mut f = dense(b);
+                    let root = f.root;
+                    let _ = f.attributes(root, &|_| true);
+                    if let Ok(Some(at)) = f.lookup("group 7") {
+                        let _ = f.members(at);
+                    }
+                }
+            }
+        }
+    }
+}

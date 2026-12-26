@@ -32,6 +32,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "uimf" => "UIMF ion mobility run (Pacific Northwest National Laboratory)",
         "xms" => "MS Workstation XMS run of a triple quadrupole (Varian, Bruker)",
         "mbi" => "MOBILion MBI ion mobility run (MOBILion Systems)",
+        "h5" => "TofDaq HDF5 run (TOFWERK)",
         "cdf" | "nc" => "ANDI-MS netCDF (ASTM E2077, open standard)",
         "mzxml" | "gz" => "mzXML (open format, Institute for Systems Biology)",
         _ => "a mass spectrometry file read by mzLab",

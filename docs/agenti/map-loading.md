@@ -41,6 +41,7 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | Bruker and Varian `.xms` | one file | `bruker` module (conversion) | native | the records of all scans at opening; the peaks of a scan by offset (`docs/agenti/varian-xms.md`) |
 | UIMF (PNNL ion mobility) | `.uimf` | `bruker` module (conversion) | native | list of the scans at opening; the scans of a frame by row number (`docs/agenti/uimf.md`) |
 | MOBILion | `.mbi` | native sample through the `aperti` module (`SITE_NAT`) | native | attributes of every frame at opening; the counts of a frame when it is shown (`docs/agenti/mobilion-mbi.md`) |
+| TOFWERK | `.h5` | native sample through the `aperti` module (`SITE_NAT`) | native | times and mass calibration at opening; one buffer when it is shown, the TIC on demand (`docs/agenti/tofwerk.md`) |
 | Shimadzu | `.qgd`, `.lcd` | native sample through the `shimadzu` module (`moduliToNat`, `SITE_NAT`) | native (`moduliToNat`) | WHOLE file in memory (`dim*2 > limiti.byte` rejects); not by offset |
 | ANDI/netCDF | `.cdf`, `.nc` | native sample through the `aperti` module (`moduliToNat`, `SITE_NAT`) | native (`moduliToNat`) | whole columns of the scan variables |
 | mzPeak | `.mzpeak` | native sample through the `aperti` module and the `zstd` decoder (`SITE_NAT`); with UV spectra it is converted (`NATIVO.optical`): the session has no optical matrix | native (`moduliToNat`) | metadata tables; one row group of peaks at a time |
