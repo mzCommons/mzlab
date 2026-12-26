@@ -38,6 +38,7 @@
   },
   "APP-WINDOW-FILL": {
     "branch": "claude/project-thread-yeak3c",
+    "checkout": "4910bacea9364acf8dd77be7aac289bd",
     "created": 1798322071,
     "expires": 1798329271,
     "lease": 7200,
