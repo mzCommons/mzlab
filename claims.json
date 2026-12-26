@@ -26,6 +26,7 @@
   },
   "CHROMELEON-DAD": {
     "branch": "claude/chromeleon-dad",
+    "checkout": "9dfac20db8394a83ab9e048439f7427c",
     "created": 1798318189,
     "expires": 1798346989,
     "lease": 28800,
