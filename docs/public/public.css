@@ -40,6 +40,9 @@ h3{font-size:1.1rem;margin:0 0 6px}
 .card ul{margin:0 0 10px;padding-left:1.1rem}
 .split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:clamp(20px,4vw,48px);border-top:1px solid var(--line)}
 .band{border-top:1px solid var(--line)}
+.prose{max-width:64ch;overflow-wrap:break-word;text-wrap:pretty}
+.prose h2{margin-top:32px}
+.prose li+li{margin-top:8px}
 code{font:.9em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
 pre{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;overflow:auto}
 pre code{background:none;border:0;padding:0;overflow-wrap:normal}

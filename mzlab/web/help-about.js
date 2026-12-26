@@ -54,7 +54,7 @@ export function about() {
       </details>
       ${window.MZLAB_DESKTOP ? "" : link("download", I18N.t("help.header.download"), repo+"/releases/latest")}
     </section>
-    <div class="ifoot"><span>${I18N.t("help.header.legal")}</span><span>${I18N.t("help.header.licence")}</span><a href="${repo}/blob/main/LEGAL.md" target="_blank" rel="noopener">${I18N.t("help.header.legal.link")}</a></div>`;
+    <div class="ifoot"><span>${I18N.t("help.header.legal")}</span><span>${I18N.t("help.header.licence")}</span><a href="https://mzcommons.github.io/mzlab/legal/" target="_blank" rel="noopener">${I18N.t("help.header.legal.link")}</a></div>`;
 }
 /** Copies the citation of the button that was clicked. @param {Event} e */
 async function cite(e) {

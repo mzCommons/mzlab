@@ -15,7 +15,7 @@
     "commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
     "commit_short": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7}$" },
     "license": { "const": "MIT" },
-    "legal": { "type": "string", "description": "The page of LEGAL.md (intended use, no warranty, trademarks, readers, privacy)." },
+    "legal": { "type": "string", "description": "The page of the legal notes on the site (intended use, no warranty, trademarks, readers, privacy)." },
     "citation": { "type": "string" }
   }
 }

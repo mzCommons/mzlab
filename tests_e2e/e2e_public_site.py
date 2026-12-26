@@ -1,4 +1,4 @@
-"""Public pages (home, download, community; tools/build_public.py): every page opens with no script error and no request outside the site, the nav and the buttons
+"""Public pages (home, download, community, legal notes; tools/build_public.py): every page opens with no script error and no request outside the site, the nav and the buttons
 are reachable by keyboard and 44 px tall, nothing scrolls sideways from phone to desktop (tablet in both orientations), the download page marks the card of the visitor's
 system (Windows, Mac, Linux, iPad) and shows every card without the script, axe (WCAG 2.2 AA) is clean in light and dark.
 Builds the pages by itself into a temporary folder: no site build needed."""
@@ -60,10 +60,10 @@ try:
                 assert pg.title() == build_public.PAGES[n][1], n
                 assert "mass spectrometry" in pg.title().lower() or "Mass spectrometry" in pg.title(), n
                 assert pg.get_attribute("link[rel=canonical]", "href") == f"{build_public.SITE}{n}/", n
-                assert pg.locator("h1").count() == 1 and pg.locator("nav[aria-label=Main] a[aria-current=page]").count() == 1, n
+                assert pg.locator("h1").count() == 1 and pg.locator("a[aria-current=page]").count() == 1, n
             assert not [u for u in requests if not u.startswith(BASE)], [u for u in requests if not u.startswith(BASE)]
             assert not errors, errors[:3]
-        step("each page opens, has its title, one h1, one current nav link, no outside request, no script error", pages_open)
+        step("each page opens, has its title, one h1, one current link, no outside request, no script error", pages_open)
 
         def no_sideways():
             bad = []
@@ -128,7 +128,7 @@ try:
                     v = ax.evaluate("""() => axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})
                         .then(r => r.violations.map(v => [v.id, v.impact, v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')]))""")
                     assert not v, (n, scheme, v)
-        step("axe (WCAG 2.2 AA): the three pages, light and dark", axe_clean)
+        step("axe (WCAG 2.2 AA): every page, light and dark", axe_clean)
         b.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

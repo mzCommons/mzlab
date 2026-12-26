@@ -4,9 +4,10 @@
 
 pub use mzlab_core::cite::{DOI, URL};
 
-/// The licence of mzLab and the page of `LEGAL.md` (intended use, no warranty, trademarks): the About box of the site and the app shows the same link.
+/// The licence of mzLab and the page of the legal notes (`LEGAL.md`: intended use, no warranty, trademarks). The address is on the site, not in the repository,
+/// so an installed version keeps a working link when the file moves; the About box shows the same one (`tests/test_public_site.py`).
 pub const LICENSE: &str = "MIT";
-pub const LEGAL: &str = "https://github.com/mzCommons/mzlab/blob/main/LEGAL.md";
+pub const LEGAL: &str = "https://mzcommons.github.io/mzlab/legal/";
 
 /// The version of this build.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -144,7 +145,7 @@ mod tests {
         assert!(super::text().starts_with(&format!("mzLab {},", super::build())));
         assert_eq!(v["citation"], super::text());
         assert_eq!(v["license"], "MIT");
-        assert!(v["legal"].as_str().unwrap().ends_with("/LEGAL.md"));
+        assert!(v["legal"].as_str().unwrap().ends_with("/legal/"));
         assert_eq!(text.lines().nth(2).unwrap(), super::legal_line());
         // the keys are the ones of the schema, and the commit is the one the line shows
         let schema: serde_json::Value =
