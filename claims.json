@@ -1,33 +1,4 @@
 {
-  "APP-CRASH-NOTE": {
-    "branch": "claude/crash-note",
-    "checkout": "4965f31fc434419592e633015a244a87",
-    "created": 1798311022,
-    "expires": 1798339822,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/awake_app.rs",
-      "crates/mzlab-desktop/src/crash_note.rs",
-      "crates/mzlab-desktop/src/crash_note_tests.rs",
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/panic_exit.rs",
-      "crates/mzlab-desktop/src/selfupdate_app.rs",
-      "crates/mzlab-desktop/src/smoke_quit.rs",
-      "crates/mzlab-desktop/src/startup.rs",
-      "crates/mzlab-desktop/src/update_watch.rs",
-      "crates/mzlab-desktop/src/view_lost_app.rs",
-      "crates/mzlab-desktop/tests/e2e_quit.py",
-      "docs/agenti/rust-desktop-window.md",
-      "docs/users/privacy.md",
-      "docs/users/stored-data.md",
-      "mzlab/web/bug-report-dati.js",
-      "mzlab/web/bug-report-testo.js",
-      "tests/test_bug_report.py"
-    ],
-    "seen": 1798311022
-  },
   "ION-IMAGE": {
     "branch": "claude/ion-image",
     "checkout": "b488b986c05f4e56b76afbf3cd1b98c6",
