@@ -4,7 +4,7 @@ shows the size (the catalogue only), the second stores the pieces in the Cache S
 `candidates/1` is the file `mzlab-cli flow run` writes for the same plan, byte for byte; a run with the network cut after a reload still reads the pieces from the cache; the
 engine had no route it could not serve; axe finds nothing serious on the button. Builds the site and the .wasm (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
 Run from the repo root: python3 tests_e2e/e2e_flow_insilico.py"""
-import hashlib, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+import hashlib, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -146,8 +146,15 @@ try:
         b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce", service_workers="block"); pg = ctx.new_page()
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
-        pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "GL Driver" not in m.text else None)
+        pg.on("console", lambda m: errs.append(m.text + " " + (m.location or {}).get("url", "")) if m.type == "error" and "GL Driver" not in m.text else None)
         pg.route("**/static/insilico/**", count)
+        going, seen = {}, []
+        pg.on("request", lambda q: (going.update({q: q.url}), seen.append(q.url)))
+        for end in ("requestfinished", "requestfailed"): pg.on(end, lambda q: going.pop(q, None))
+        def quiet():
+            """the page fetches the editor of Draw ahead, in the background: a file still on its way when the network is cut is an error in the console"""
+            t0, still = time.monotonic(), 0
+            while still < 5: lib.hold(pg, 100); still = 0 if going or not any(u.endswith("/ketcher-files.json") for u in seen) else still + 1; assert time.monotonic() - t0 < 60, (list(going.values())[:5], len(seen))
         def open_flow():
             pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
             pg.wait_for_function("window.QTOOLS", timeout=120000)
@@ -200,7 +207,7 @@ try:
             assert any(e["passo"] == "ins" and e.get("modo") == "reused" for e in r["ev"]), [e for e in r["ev"] if e["passo"] == "ins"]
         step("a second run takes it from OPFS", again)
         def offline():
-            open_flow(); asked.clear()
+            seen.clear(); open_flow(); asked.clear()
             try:
                 pg.evaluate(MOUNT, [WEB, SAMPLES])
                 pg.get_by_role("button", name="Use stored package", exact=True).click(timeout=20000)
@@ -211,6 +218,7 @@ try:
                         if s_["id"] == "ins": s_["params"] = {"top": top}      # another key: the pieces are read again
                     return v
                 r = pg.evaluate(RUN, variant(3)); assert not r.get("err"), r["err"]          # online: loads the .wasm of the step
+                quiet()
                 ctx.set_offline(True)
                 r = pg.evaluate(RUN, variant(2)); assert not r.get("err"), r["err"]
                 assert any(e["passo"] == "ins" and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), [e for e in r["ev"] if e["passo"] == "ins"]
