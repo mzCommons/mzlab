@@ -15,7 +15,7 @@ Checked on the public TripleTOF, X500 and ZenoTOF files of the data repository a
 | QSTAR Elite IDA (Analyst QS 2.0, public deposit) | 1 | read, both samples; no msconvert file |
 | QSTAR XL IDA of 2005 and 2006, spectra inside the `.wiff`, 256-byte headers | 3 | read; all 9,184 spectra of msconvert are ours (541 of them MS/MS): same points and counts, m/z equal in every bit |
 | QSTAR Pulsar TOF MS, spectra inside the `.wiff` | 1 | read; every spectrum of msconvert is ours: same points and counts, m/z equal in every bit |
-| X500 QTOF, ZenoTOF DDA and EAD deposits, another QStar Pulsar (no `.wiff.scan` in the deposit) | 4 | `err.file.wiffNeeds2` for X500 and ZenoTOF (the spectra are in the `.wiff2`, an encrypted container, `LEGAL.md`: never read, no protection is circumvented; the user exports mzML with SCIEX OS), `err.file.wiffNoScan` for QStar |
+| X500 QTOF, ZenoTOF DDA and EAD deposits, another QStar Pulsar (no `.wiff.scan` in the deposit) | 4 | `err.file.wiffNeeds2` for X500 and ZenoTOF (the spectra are in the `.wiff2`, an encrypted container, `LEGAL.md`: never read, no protection is circumvented; the user exports mzML with SCIEX OS), `err.file.wiffNoScan` for QStar at the time of this check; since #8767 it opens with its total trace |
 
 `tests/wiff_tof_reference.rs` keeps the two runs with an msconvert mzML in the data repository as a test (every spectrum: id, level, time, polarity, non-zero points, m/z within 1e-9, counts).
 

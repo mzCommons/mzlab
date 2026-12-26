@@ -10,7 +10,7 @@ use crate::json::{round, Out};
 mod facts;
 mod parts;
 mod whole;
-pub(crate) use facts::{add_mrm, facts_with};
+pub(crate) use facts::{add_mrm, facts_with, scanless, total_alone};
 pub use facts::{facts_from, Analog, Facts};
 use parts::shifts;
 pub use parts::{file_parts, matches, part_label, Part};

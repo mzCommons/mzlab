@@ -72,13 +72,18 @@ const WIFFCARD = (() => {
   function close() { if (S.el) { S.el.hidden = true; S.el.textContent = ""; } }
   const folderBtn = () => ({ key: "choose", label: t("wiffpair.choose"), title: t("wiffpair.choose.tip"), go: true });
   const skipBtn = () => ({ key: "skip", label: t("wiffpair.skip"), title: t("wiffpair.skip.tip") });
+  const partBtn = () => ({ key: "part", label: t("wiffpair.part"), title: t("wiffpair.part.tip") });
+  /** the buttons of a request: a .wiff can open without its .wiff.scan, a .wiff.scan never without its .wiff; the app has already looked in the folder */
+  const asks = (folder = true) => [...folder ? [folderBtn()] : [], ...S.wanted.some(w => WIFFRULE.half(w.file.name) === "wiff") ? [partBtn()] : [], skipBtn()];
+  /** the notice «the .wiff.scan is missing» of the loading goes away when the file opens; one that also speaks of other files stays */
+  const answered = () => { if (document.getElementById("unopen")?.querySelectorAll(":scope > :not(.row)").length === 1) closeUnopen(); };
   const names = () => S.wanted.map(w => w.want).join(", ");
   const needText = () => t(S.wanted.length > 1 ? "wiffpair.needMany" : "wiffpair.need", { name: names() });
-  return { S, card, say, close, folderBtn, skipBtn, names, needText, bind: (/** @type {(key: string) => void} */ f) => { onAct = f; } };
+  return { S, card, say, close, asks, answered, names, needText, bind: (/** @type {(key: string) => void} */ f) => { onAct = f; } };
 })();
 
 const WIFFPAIR = (() => {
-  const { half, companionName, pick } = WIFFRULE, { look, lookInput } = WIFFLOOK, { S, say, close, folderBtn, skipBtn, names, needText } = WIFFCARD;
+  const { half, companionName, pick } = WIFFRULE, { look, lookInput } = WIFFLOOK, { S, say, close, asks, answered, names, needText } = WIFFCARD;
   const lc = (/** @type {string} */ s) => s.replace(/[A-Z]/g, c => c.toLowerCase());
   const stemOf = (/** @type {string} */ n) => n.replace(/\.wiff(\.scan)?$/i, "");
   const mb = (/** @type {number} */ n) => (n >= 1 << 20 ? (n / 1048576).toFixed(n >= 10 << 20 ? 0 : 1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
@@ -90,24 +95,31 @@ const WIFFPAIR = (() => {
   /** @type {{ h: any, name: string } | null} */
   let session = null;
 
+  const waits = (/** @type {File} */ f) => WIFF_WAIT.get(CartCarica.pairKey(f, stemOf(f.name)));      // what the loader keeps for a half that came alone
   /** the files found are loaded: the lone halves wait in the loader (WIFF_WAIT) and the pair opens as soon as its second file arrives */
   function open(/** @type {{ want: string, file: File }[]} */ found, /** @type {string} */ folder) {
     const size = found.reduce((s, x) => s + x.file.size, 0);
     say(t("wiffpair.found", { names: found.map(x => x.want).join(", "), size: mb(size), folder }), []);
     S.wanted = S.wanted.filter(w => !found.some(x => x.want === w.want));
+    if (!S.wanted.length) answered();
     g.upload(found.map(x => x.file), "data");
     setTimeout(() => { if (!S.wanted.length && S.el) close(); }, 6000);
   }
   function notThere(/** @type {string[]} */ missing, /** @type {string} */ folder) {
-    say(t("wiffpair.missing", { names: missing.join(", "), folder }), [folderBtn(), skipBtn()]);
+    say(t("wiffpair.missing", { names: missing.join(", "), folder }), asks());
   }
 
   async function act(/** @type {string} */ key) {
     if (key === "skip") { S.wanted = []; close(); return; }
+    if (key === "part") {
+      const lone = S.wanted.filter(w => half(w.file.name) === "wiff").map(w => w.file); S.wanted = S.wanted.filter(w => !lone.includes(w.file));
+      for (const f of lone) { const e = waits(f); if (e) e.part = true; }      // it keeps waiting for its .scan too (wiffToMzml)
+      if (S.wanted.length) say(needText(), asks()); else { close(); answered(); } g.upload(lone, "data"); return;
+    }
     if (S.busy || !S.wanted.length) return;
     S.busy = true;
     try {
-      if (key === "allow") { const p = await CartPP.S.handle.requestPermission({ mode: "read" }); if (p === "granted") { const r = await look(CartPP.S.handle, S.wanted); if (r.found.length) open(r.found, CartPP.S.name); if (r.missing.length) { S.wanted = S.wanted.filter(w => r.missing.includes(w.want)); say(needText(), [folderBtn(), skipBtn()]); } return; } say(needText(), [folderBtn(), skipBtn()]); return; }
+      if (key === "allow") { const p = await CartPP.S.handle.requestPermission({ mode: "read" }); if (p === "granted") { const r = await look(CartPP.S.handle, S.wanted); if (r.found.length) open(r.found, CartPP.S.name); if (r.missing.length) { S.wanted = S.wanted.filter(w => r.missing.includes(w.want)); say(needText(), asks()); } return; } say(needText(), asks()); return; }
       if (typeof g.showDirectoryPicker === "function") {
         const fh = handleOf(S.wanted[0].file.name), opts = { id: "mzlab-wiff-pair", mode: "read", ...(fh ? { startIn: fh } : session ? { startIn: session.h } : {}) };
         let dir; try { dir = await g.showDirectoryPicker(opts); } catch (e) { if (/** @type {any} */ (e).name === "AbortError") return; throw e; }
@@ -120,32 +132,33 @@ const WIFFPAIR = (() => {
         inp.onchange = () => { const r = lookInput(/** @type {FileList} */ (inp.files), S.wanted); if (r.found.length) open(r.found, r.folder); if (r.missing.length) { S.wanted = S.wanted.filter(w => r.missing.includes(w.want)); notThere(r.missing, r.folder); } };
         inp.click();
       }
-    } catch (e) { say(t("wiffpair.error", { detail: String(/** @type {any} */ (e).message || e) }), [folderBtn(), skipBtn()]); }
+    } catch (e) { say(t("wiffpair.error", { detail: String(/** @type {any} */ (e).message || e) }), asks()); }
     finally { S.busy = false; }
   }
 
   /** The halves of `files` that are still alone in the loader (no companion in the batch, in an earlier loading or in a folder loading): asks for the folder. */
   async function offer(/** @type {File[]} */ files) {
-    if (g.MZLAB_DESKTOP) return;                      // the app opens the pair from the path (opening.rs)
     /** @type {{ file: File, want: string }[]} */
     const alone = [];
     for (const f of files) {
       const h = half(f.name); if (!h || CartCarica.dir(f)) continue;
-      const e = WIFF_WAIT.get(CartCarica.pairKey(f, stemOf(f.name)));
-      if (e && !(e.wiff && e.scan) && !alone.some(a => a.want === companionName(f.name))) alone.push({ file: f, want: companionName(f.name) });
+      const e = waits(f);
+      if (e && !e.shown && !(e.wiff && e.scan) && !alone.some(a => a.want === companionName(f.name))) alone.push({ file: f, want: companionName(f.name) });
     }
     if (!alone.length) return;
     S.wanted = [...S.wanted.filter(w => !alone.some(a => a.want === w.want)), ...alone];
+    // the app opens the pair from the path (opening.rs): what is still alone has no companion beside it
+    if (g.MZLAB_DESKTOP) { S.wanted = S.wanted.filter(w => half(w.file.name) === "wiff"); if (S.wanted.length) say(t("wiffpair.alone", { name: names() }), asks(false)); return; }
     // 1) the folder of this session, then the folder the page remembers (pointed folder): a granted one is read at once, a remembered one needs one click
     for (const src of [session && { h: session.h, name: session.name, own: true }, typeof CartPP !== "undefined" && CartPP.S.handle && { h: CartPP.S.handle, name: CartPP.S.name, own: false }]) {
       if (!src) continue;
       try {
         const p = await src.h.queryPermission({ mode: "read" });
         if (p === "granted") { const r = await look(src.h, S.wanted); if (r.found.length) { open(r.found, src.name); if (!S.wanted.length) return; } }
-        else if (!src.own && CartPP.S.items.some((/** @type {any} */ x) => !x.dir && S.wanted.some(w => pick(w.file.name, [x.name])))) { say(t("wiffpair.remembered", { name: names(), folder: src.name }), [{ key: "allow", label: t("wiffpair.allow", { folder: src.name }), title: t("wiffpair.allow.tip"), go: true }, folderBtn(), skipBtn()]); return; }
+        else if (!src.own && CartPP.S.items.some((/** @type {any} */ x) => !x.dir && S.wanted.some(w => pick(w.file.name, [x.name])))) { say(t("wiffpair.remembered", { name: names(), folder: src.name }), [{ key: "allow", label: t("wiffpair.allow", { folder: src.name }), title: t("wiffpair.allow.tip"), go: true }, ...asks()]); return; }
       } catch (_) { /* the folder is gone or not readable: the prompt below */ }
     }
-    say(needText(), [folderBtn(), skipBtn()]);
+    say(needText(), asks());
   }
 
   WIFFCARD.bind(act);

@@ -3,6 +3,12 @@
 
 use std::collections::HashSet;
 
+/// The name of the sample `s` in its own data, if any.
+pub(super) fn stated(ole: &crate::ole::Ole, s: u32) -> Option<String> {
+    let b = ole.read(&format!("{}Sample{s}/SampleDABE/DATA", super::SAMPLES))?;
+    crate::method_wiff::counted_strings(&b).into_iter().next()
+}
+
 /// Display names of the injections of `file` (`Run.wiff`), in file order. `samples` = (sample number in the container, name from its DATA, if any).
 /// Named samples keep their name (trimmed, even when repeated: the exports number their files). An unnamed sample of a file with several becomes
 /// `<stem>_s<N>`, with `_2`, `_3`... added only when a name already in use (any case) has that text; an unnamed lone sample stays `<file> #<number>`.

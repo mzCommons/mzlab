@@ -5,7 +5,7 @@
 use super::probe::{self, Step};
 use super::reader_extra::{dad_chrom, extra_of};
 use super::window::Window;
-use super::{losses::isolate, samples, scan, Record, Wiff, SAMPLES};
+use super::{losses::isolate, samples, scan, Record, Wiff};
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::method::sha1_hex;
@@ -340,12 +340,6 @@ pub use super::open_modes::open_probe;
 use super::open_modes::Pick;
 pub use super::open_modes::{open_listing, open_only, open_only_id};
 
-/// The name of the sample `s` in its own data, if any.
-fn stated_name(ole: &Ole, s: u32) -> Option<String> {
-    let b = ole.read(&format!("{SAMPLES}Sample{s}/SampleDABE/DATA"))?;
-    crate::method_wiff::counted_strings(&b).into_iter().next()
-}
-
 pub(super) fn open_with(
     mut fs: FileSet,
     limits: &Limits,
@@ -355,7 +349,8 @@ pub(super) fn open_with(
     let (name, ole, si) = super::listing::container_of(&mut fs, limits)?;
     let sm = member(&mut fs, si)?;
     let scan_len = sm.dim;
-    let embedded = sm.name.is_empty();
+    let lost = sm.name == super::listing::LOST;
+    let embedded = lost || sm.name.is_empty();
     // the SHA-1 of the `.wiff.scan` when the fingerprints were already taken (`upload::impronte`, `known_fingerprints`): the header does not read the whole file again
     let scan_sha1 = sm.sha1.take().filter(|s| !s.is_empty()).map(Some);
     // spectra inside the `.wiff` have no file of their own to name in the mzML
@@ -384,7 +379,7 @@ pub(super) fn open_with(
             )?;
         }
         let (scans, size) = super::listing::counts_of(listing, &part);
-        raw_names.push((s, stated_name(&ole, s)));
+        raw_names.push((s, super::names::stated(&ole, s)));
         campioni.push(Sample {
             id: s,
             name: String::new(),
@@ -393,6 +388,8 @@ pub(super) fn open_with(
         });
         parti.push(part);
     }
+    let shown = |p: &Part| p.w.traces_alone(&ole);
+    super::listing::partner_needed(lost && !parti.iter().any(shown), &name)?;
     let unindexed = if listing {
         (0, 0)
     } else {
