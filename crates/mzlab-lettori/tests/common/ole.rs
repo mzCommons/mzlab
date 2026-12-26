@@ -195,7 +195,7 @@ pub fn ole_growing(streams: &[(&str, Vec<u8>)], late_directory: bool) -> Vec<u8>
     let mut place: std::collections::HashMap<(usize, usize), u32> = Default::default();
     let mut at = 0u32;
     for o in &order {
-        at += u32::from(at % 128 == 0);
+        at += u32::from(at.is_multiple_of(128));
         place.insert(*o, at);
         at += 1;
     }

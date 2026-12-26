@@ -151,10 +151,11 @@ fn growing(whole: &[u8], late_directory: bool) -> Vec<u8> {
     common::ole::ole_growing(&streams, late_directory)
 }
 
-type Points = Vec<(f64, f64)>;
+/// The points of a chromatogram with its id.
+type Trace = (String, Vec<(f64, f64)>);
 
 /// The points of every chromatogram of the first sample, by id, and what the reader says it lost.
-fn traces(name: &str, b: &[u8]) -> Result<(Vec<(String, Points)>, Losses), &'static str> {
+fn traces(name: &str, b: &[u8]) -> Result<(Vec<Trace>, Losses), &'static str> {
     let mut l = mzlab_lettori::open(fs(name, b), &Limits::sito()).map_err(|e| e.key)?;
     let ids: Vec<String> = l
         .chromatograms(0)
