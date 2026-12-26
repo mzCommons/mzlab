@@ -67,3 +67,13 @@ fn a_structure_that_cannot_be_held_is_none_and_an_empty_spectrum_scores_zero() {
     assert!(FragmentTree::new(&"C".repeat(MAX_ATOMS)).is_some());
     assert_eq!(weigh(&[], &[]), 0.0);
 }
+
+#[test]
+fn the_shares_of_the_peaks_add_up_to_the_score() {
+    let peaks = [(94.0651, 100.0), (43.0178, 30.0), (60.0, 5.0)];
+    let q = [0.7, 0.2, 0.0];
+    let parts = contributions(&peaks, &q);
+    assert_eq!(parts.len(), 2);
+    let sum: f64 = parts.iter().map(|p| p.1).sum();
+    assert!((sum - weigh(&peaks, &q)).abs() < 1e-12);
+}
