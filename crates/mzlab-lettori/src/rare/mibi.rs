@@ -1,12 +1,11 @@
 //! `.bin` of the MIBIscope (IonPath): `ADQ V2`, the size of the image, a JSON text with the settings of the run, the place of each pixel, then the pulses of the detector, pixel by pixel.
 //! A spectrum counts the pulses of one row of the image.
 
-use super::broken;
 use super::plain::{File, Part, Peaks, PlainReader, Points};
+use super::{broken, flatten};
 use crate::tof_frames;
 use mzlab_core::error::Result;
 use mzlab_core::json::{self, Value};
-use mzlab_core::method_fields::Field;
 use mzlab_core::method_wiff::timestamp;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
 
@@ -34,39 +33,8 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
 
 /// The largest text of settings.
 const TEXT_MAX: usize = 1 << 16;
-/// Settings kept in `method/1`, and the words in the names of those that are of the laboratory.
-const FIELDS_MAX: usize = 2000;
-const IDENTITY: [&str; 7] = ["name", "path", "Name", "Path", "id", "Id", "lot"];
-
 fn number(v: &Value, path: &str) -> Option<f64> {
     path.split('.').try_fold(v, |v, k| v.get(k))?.f64()
-}
-
-/// Every setting of `v` as `a.b.c`, with its value.
-fn flatten(v: &Value, key: &str, out: &mut Vec<Field>) {
-    let inner = |k: &str| match key {
-        "" => k.to_string(),
-        _ => format!("{key}.{k}"),
-    };
-    let text = match v {
-        Value::Obj(m) => return m.iter().for_each(|(k, v)| flatten(v, &inner(k), out)),
-        Value::Arr(a) => {
-            let each = a.iter().enumerate();
-            return each.for_each(|(i, v)| flatten(v, &inner(&i.to_string()), out));
-        }
-        Value::Str(s) => s.clone(),
-        Value::Num(n) => n.to_string(),
-        Value::Bool(b) => b.to_string(),
-        Value::Null => return,
-    };
-    if out.len() < FIELDS_MAX && !text.is_empty() {
-        let f = Field::new("mibi", key, text);
-        let last = key.rsplit('.').next().unwrap_or(key);
-        out.push(match IDENTITY.iter().any(|w| last.contains(w)) {
-            true => f.id(),
-            false => f,
-        });
-    }
 }
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
@@ -123,7 +91,7 @@ fn find(file: &mut File, name: &str, limits: &Limits) -> Result<(Part, Rows)> {
     ];
     let start = number(&run, "fov.acquisitionStart").filter(|t| *t > 0.0);
     p.about.acquired = start.map(|ms| timestamp((ms / 1000.0) as i64) + "Z");
-    flatten(&run, "", &mut p.about.fields);
+    flatten(&run, "mibi", "", &mut p.about.fields);
     let step = of("timeResolutionNanoS").filter(|s| *s > 0.0);
     let law = Law {
         gain,

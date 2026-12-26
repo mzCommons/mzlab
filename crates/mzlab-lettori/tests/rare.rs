@@ -11,15 +11,18 @@ use mzlab_core::readers::{FileSet, Limits, Member, Reader};
 use reader_text::mzml;
 
 fn read(name: &str, b: Vec<u8>) -> Result<Box<dyn Reader>> {
-    let fs = FileSet {
-        members: vec![Member {
-            name: format!("lab/{name}"),
-            dim: b.len() as u64,
-            data: Box::new(b),
-            sha1: None,
-        }],
+    read_all(vec![(name, b)])
+}
+
+fn read_all(files: Vec<(&str, Vec<u8>)>) -> Result<Box<dyn Reader>> {
+    let member = |(name, b): (&str, Vec<u8>)| Member {
+        name: format!("lab/{name}"),
+        dim: b.len() as u64,
+        data: Box::new(b),
+        sha1: None,
     };
-    mzlab_lettori::open(fs, &Limits::sito())
+    let members = files.into_iter().map(member).collect();
+    mzlab_lettori::open(FileSet { members }, &Limits::sito())
 }
 
 /// The points above zero of spectrum `k`, masses to 1e-6.
@@ -185,4 +188,28 @@ fn a_file_of_another_program_with_the_same_ending_is_not_taken() {
     let e = read("a.mcd", text).err().unwrap();
     assert_eq!(e.key, "err.file.exchangeDamaged");
     assert!(e.params.iter().any(|p| p.0 == "name"), "{e:?}");
+}
+
+#[test]
+fn a_nu_folder_is_one_run_over_its_files() {
+    let mut files = rare::nu();
+    files.reverse();
+    let mut l = read_all(files.clone()).unwrap();
+    assert_eq!(l.format().id(), "nu-tof");
+    assert_eq!(l.samples()[0].name, "lab");
+    assert_eq!(lost(&mut *l), 0);
+    assert_eq!(tics(&mut *l), [1005.5, 2.0, 7.0]);
+    // 100 acquisitions of 30 us each
+    assert_eq!(seconds(&mut *l), [0.003, 0.006, 0.009]);
+    // samples of 0.5 ns: 4100 + 100 and 4100 + 300 ns
+    assert_eq!(peaks(&mut *l, 0), [(22.09, 5.0), (24.01, 1000.5)]);
+    assert_eq!(peaks(&mut *l, 2), [(22.09, 7.0)]);
+    let text = mzml(&mut *l);
+    assert_eq!(text.matches("<sourceFile ").count(), 4);
+    // the packed file is missing, the other breaks off
+    files.retain(|f| f.0 != "2.integ");
+    let data = files.iter_mut().find(|f| f.0 == "1.integ").unwrap();
+    data.1.pop();
+    let mut l = read_all(files).unwrap();
+    assert_eq!((tics(&mut *l), lost(&mut *l)), (vec![1005.5], 2));
 }

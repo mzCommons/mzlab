@@ -219,3 +219,38 @@ pub fn all() -> Vec<(&'static str, Vec<u8>)> {
         ("prawn.xml", prawn()),
     ]
 }
+
+/// The peaks of each spectrum of `nu`: time in samples, area. The third spectrum is in a second file, packed.
+pub const AREAS: [&[(f32, f32)]; 3] = [
+    &[(200.0, 5.0), (600.0, 1000.5)],
+    &[(200.0, 0.0), (600.0, 2.0)],
+    &[(200.0, 7.0)],
+];
+
+/// A run of an ICP-TOF of Nu Instruments, by the files of its folder: √(m/z) = 0.5 + 0.001 · nanoseconds, 100 ns before the first sample.
+pub fn nu() -> Vec<(&'static str, Vec<u8>)> {
+    let settings = br#"{"SampleName":"invented","AnalysisDateTime":"2020-01-02T03:04:05.1234567+01:00","MethodFile":"C:\\lab\\x.method","MassCalCoefficients":[0.5,0.001],"SegmentInfo":[{"Num":1,"AcquisitionPeriodNs":30000.0,"AcquisitionCount":2147483647,"AcquisitionTriggerDelayNs":4100.0}],"IntegrationRegions":[{"Start":1.5}]}"#;
+    let one = |k: usize| {
+        let mut b = Vec::new();
+        for v in [1, 1, 100 * (k as u32 + 1), AREAS[k].len() as u32] {
+            b.extend(v.to_le_bytes());
+        }
+        for (t, y) in AREAS[k] {
+            b.extend(t.to_le_bytes());
+            b.extend(y.to_le_bytes());
+            b.extend([0; 5]);
+        }
+        b
+    };
+    let mut packed = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    std::io::Write::write_all(&mut packed, &one(2)).unwrap();
+    vec![
+        ("run.info", settings.to_vec()),
+        (
+            "integrated.index",
+            br#"[{"FileNum":1,"FirstAcqNum":100},{"FileNum":2,"FirstAcqNum":300}]"#.to_vec(),
+        ),
+        ("1.integ", [one(0), one(1)].concat()),
+        ("2.integ", packed.finish().unwrap()),
+    ]
+}

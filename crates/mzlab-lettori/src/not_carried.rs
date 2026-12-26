@@ -227,6 +227,16 @@ pub const HYPERION: &[(&str, &str)] = &[
     ("place of the regions on the slide", OUT_OF_MODEL),
 ];
 
+/// Runs of the ICP-TOF instruments of Nu Instruments.
+pub const NU: &[(&str, &str)] = &[
+    (
+        "raw samples, pulses and blanked masses (.raw, .pulse, .autob): the areas of the peaks are read",
+        OUT_OF_MODEL,
+    ),
+    ("the limits between which each peak was added up", OUT_OF_MODEL),
+    ("path of the laser (laser.info)", OUT_OF_MODEL),
+];
+
 /// `.im` files of the CAMECA ion microprobes.
 pub const CAMECA: &[(&str, &str)] = &[
     (

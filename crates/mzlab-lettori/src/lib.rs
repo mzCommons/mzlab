@@ -132,6 +132,8 @@ static ENTRY_MIBI: ReaderEntry = rare::mibi::ENTRY;
 #[cfg(any(feature = "rare", feature = "tutte"))]
 static ENTRY_HYPERION: ReaderEntry = rare::hyperion::ENTRY;
 #[cfg(any(feature = "rare", feature = "tutte"))]
+static ENTRY_NU: ReaderEntry = rare::nu::ENTRY;
+#[cfg(any(feature = "rare", feature = "tutte"))]
 static ENTRY_CAMECA: ReaderEntry = rare::cameca::ENTRY;
 #[cfg(any(feature = "rare", feature = "tutte"))]
 static ENTRY_QUADSTAR: ReaderEntry = rare::quadstar::ENTRY;
@@ -250,6 +252,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MIBI),
         #[cfg(any(feature = "rare", feature = "tutte"))]
         Some(&ENTRY_HYPERION),
+        #[cfg(any(feature = "rare", feature = "tutte"))]
+        Some(&ENTRY_NU),
         #[cfg(any(feature = "rare", feature = "tutte"))]
         Some(&ENTRY_CAMECA),
         #[cfg(any(feature = "rare", feature = "tutte"))]

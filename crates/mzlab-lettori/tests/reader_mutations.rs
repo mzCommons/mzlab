@@ -367,6 +367,15 @@ fn runs_of_one_file_mutated() {
 }
 
 #[test]
+fn nu_mutated() {
+    for k in 0..common_rare::nu().len() {
+        let files = common_rare::nu();
+        let files = files.into_iter().map(|(n, b)| (format!("line/{n}"), b));
+        require_none(explore("nu", files.collect(), k, false));
+    }
+}
+
+#[test]
 fn shimadzu_mutated() {
     require_none(explore(
         "qgd",

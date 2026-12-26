@@ -202,6 +202,9 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     for (name, b) in common_rare::all() {
         w(&format!("rare/{name}"), b);
     }
+    for (name, b) in common_rare::nu() {
+        w(&format!("rare/line/{name}"), b);
+    }
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");
     let plain: &[u8] = include_bytes!("../tests/data/hdf5/synth_plain.mbi");

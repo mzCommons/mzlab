@@ -164,11 +164,48 @@ impl File {
     }
 }
 
+/// The files of a run that is a folder, one after the other.
+struct Joined(Vec<(u64, Box<dyn ReadAt>)>);
+
+impl ReadAt for Joined {
+    fn read_at(&mut self, at: u64, buf: &mut [u8]) -> Result<()> {
+        let (mut start, mut done) = (0u64, 0usize);
+        for (len, source) in &mut self.0 {
+            let here = at + done as u64;
+            if done < buf.len() && here < start + *len {
+                let n = (start + *len - here).min((buf.len() - done) as u64) as usize;
+                source.read_at(here - start, &mut buf[done..done + n])?;
+                done += n;
+            }
+            start += *len;
+        }
+        Ok(())
+    }
+}
+
+/// A file of the run as the header of the mzML names it, and where it is in `File`.
+struct Origin {
+    name: String,
+    from: u64,
+    len: u64,
+    sha1: Option<Option<String>>,
+}
+
+/// One file of `File`, for its SHA-1.
+struct Piece<'a>(&'a mut dyn ReadAt, u64);
+
+impl ReadAt for Piece<'_> {
+    fn read_at(&mut self, at: u64, buf: &mut [u8]) -> Result<()> {
+        self.0.read_at(self.1 + at, buf)
+    }
+}
+
 pub struct PlainReader {
     id: &'static str,
     not_carried: &'static [(&'static str, &'static str)],
+    /// The name of the file, or of the folder.
     name: String,
-    sha1: Option<Option<String>>,
+    origins: Vec<Origin>,
     file: File,
     points: Box<dyn Points>,
     parts: Vec<Part>,
@@ -181,7 +218,7 @@ fn no_spectrum(k: usize) -> Error {
     Error::new("error.badIndex").with("k", k)
 }
 
-fn short(name: &str) -> &str {
+pub fn short(name: &str) -> &str {
     name.rsplit(['/', '\\']).next().unwrap_or(name)
 }
 
@@ -193,9 +230,36 @@ impl PlainReader {
         m: Member,
         find: impl FnOnce(&mut File, &str) -> Result<(Vec<Part>, Box<dyn Points>)>,
     ) -> Result<PlainReader> {
-        let mut file = File::new(m.data, m.dim);
-        let found = find(&mut file, short(&m.name));
-        let (parts, points) = found.map_err(|e| crate::exchange::named(e, short(&m.name)))?;
+        let name = short(&m.name).to_string();
+        PlainReader::folder(id, not_carried, name, vec![m], find)
+    }
+
+    /// A run made of the files `members` of the folder `name`: `File` has them one after the other.
+    pub fn folder(
+        id: &'static str,
+        not_carried: &'static [(&'static str, &'static str)],
+        name: String,
+        members: Vec<Member>,
+        find: impl FnOnce(&mut File, &str) -> Result<(Vec<Part>, Box<dyn Points>)>,
+    ) -> Result<PlainReader> {
+        let (mut origins, mut sources, mut from) = (Vec::new(), Vec::new(), 0);
+        for m in members {
+            origins.push(Origin {
+                name: m.name,
+                from,
+                len: m.dim,
+                sha1: m.sha1.map(Some),
+            });
+            from += m.dim;
+            sources.push((m.dim, m.data));
+        }
+        let source: Box<dyn ReadAt> = match sources.len() {
+            1 => sources.remove(0).1,
+            _ => Box::new(Joined(sources)),
+        };
+        let mut file = File::new(source, from);
+        let found = find(&mut file, &name);
+        let (parts, points) = found.map_err(|e| crate::exchange::named(e, &name))?;
         let sample = |(i, p): (usize, &Part)| Sample {
             id: i as u32,
             name: p.name.clone(),
@@ -209,8 +273,8 @@ impl PlainReader {
             tops: parts.iter().map(|_| None).collect(),
             parts,
             points,
-            name: m.name,
-            sha1: m.sha1.map(Some),
+            name,
+            origins,
             file,
         })
     }
@@ -263,15 +327,15 @@ impl PlainReader {
     }
 
     fn files(&mut self) -> Vec<SrcFile> {
-        let f = &mut self.file;
-        let sum = self
-            .sha1
-            .get_or_insert_with(|| method::sha1_dyn(&mut *f.source, f.len).ok());
-        vec![SrcFile {
-            name: self.name.clone(),
-            sha1: sum.clone(),
-            bytes: f.len,
-        }]
+        let source = &mut *self.file.source;
+        let mut one = |o: &mut Origin| SrcFile {
+            name: o.name.clone(),
+            sha1: (o.sha1)
+                .get_or_insert_with(|| method::sha1_dyn(&mut Piece(source, o.from), o.len).ok())
+                .clone(),
+            bytes: o.len,
+        };
+        self.origins.iter_mut().map(&mut one).collect()
     }
 
     fn document(&mut self, c: usize) -> Result<String> {
@@ -438,7 +502,7 @@ impl Reader for PlainReader {
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         let document = self.document(c)?;
         let files = self.files();
-        let file = short(&self.name);
+        let file = self.name.as_str();
         let run = file.rsplit_once('.').map_or(file, |s| s.0).to_string();
         let a = &self.part(c)?.about;
         let model = format!("instrument model: {} {}", a.maker, a.model);

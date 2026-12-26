@@ -1,8 +1,8 @@
 //! The files that make their folder one run whatever its name: a run whose `.d` or `.raw` was lost when the folder was renamed or packed. One list for the entries of
 //! an archive (`zipread.rs`) and the folders on the disk (`folder.rs` of mzlab-lettori); the page has its own in `agilent-d.js` and `waters-raw.js`.
 
-/// The main file of a ChemStation or Bruker run. A MassHunter run is known by its `AcqData`, a Waters one by the data of any of its functions (`waters_data`).
-const RUN_FILES: [&str; 7] = [
+/// The main file of a ChemStation, Bruker or Nu Instruments run. A MassHunter run is known by its `AcqData`, a Waters one by the data of any of its functions (`waters_data`).
+const RUN_FILES: [&str; 8] = [
     "data.ms",
     "msd1.ms",
     "analysis.tdf",
@@ -10,10 +10,11 @@ const RUN_FILES: [&str; 7] = [
     "analysis.baf",
     "analysis.yep",
     CONTAINERS,
+    "integrated.index",
 ];
 
-/// The other files of a Bruker run that its readers take.
-const COMPANIONS: [&str; 7] = [
+/// The other files of a Bruker or Nu Instruments run that its readers take.
+const COMPANIONS: [&str; 8] = [
     "analysis.tdf_bin",
     "analysis.tdf-wal",
     "analysis.tsf_bin",
@@ -21,6 +22,7 @@ const COMPANIONS: [&str; 7] = [
     "calibrator.ami",
     "calibration.sqlite",
     "chromatography-data.sqlite",
+    "run.info",
 ];
 
 /// How the names of the files of a Waters run start.
@@ -54,12 +56,13 @@ pub fn main_file(name: &str) -> bool {
 }
 
 /// Where in the path of a file (its `parts`, in lower case) the folder of its run is, when the name of the folder does not say it: the one that holds `AcqData`, or
-/// the one a file of a Bruker, Waters or ChemStation run lies in.
+/// the one a file of a Bruker, Nu Instruments, Waters or ChemStation run lies in.
 pub fn run_folder(parts: &[&str]) -> Option<usize> {
     let (file, dirs) = parts.split_last()?;
     let of_a_run = RUN_FILES.contains(file)
         || COMPANIONS.contains(file)
         || container(file)
+        || file.ends_with(".integ")
         || WATERS.iter().any(|w| file.starts_with(w));
     let holds = dirs.iter().position(|d| *d == "acqdata");
     holds
