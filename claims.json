@@ -12,22 +12,5 @@
       "docs/agenti/agilent-lcms.md"
     ],
     "seen": 1798271150
-  },
-  "FORMULA-DEFAULTS": {
-    "branch": "claude/formula-search-defaults",
-    "checkout": "4c1ac5825ddb46ccaf1fb50e6acfd292",
-    "created": 1798270660,
-    "expires": 1798285060,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/high-resolution.md",
-      "mzlab/web/composizione.js",
-      "mzlab/web/elementare-pannello.js",
-      "mzlab/web/elementare.js",
-      "tests_e2e/e2e_composizione_stabile.py",
-      "tests_e2e/e2e_hr_formule.py"
-    ],
-    "seen": 1798270660
   }
 }
