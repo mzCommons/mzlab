@@ -270,12 +270,6 @@ pub fn scan_metadata_with(
                 .and_then(|p| p.isolation_width_mz())
                 .or(raw.method_ms2_width.filter(|_| single && level == Some(2)));
             let in_reaction = raw.version >= 66;
-            // version 66 and later: the width of a plain MS2 is in the reaction record (ion traps have none in the trailer)
-            let iw_shown = iw.or_else(|| {
-                reaction
-                    .map(|r| r.unknown_double)
-                    .filter(|&w| in_reaction && single && w > 0.0 && w.is_finite())
-            });
             let ch = params
                 .as_ref()
                 .and_then(|p| p.charge_state())
@@ -336,13 +330,11 @@ pub fn scan_metadata_with(
             // an MSn chain (two or more steps, not simultaneous): the trailer's charge is the final step's (in MS3 runs it differs from the charge the
             // MS2 of the first step has), unless its monoisotopic m/z fits only the first step
             let msn_chain = reactions.len() >= 2 && !reactions.iter().any(|r| r.multiple);
-            // of several steps or several precursors, the width of the last one's own window
-            let of_last = reactions.len() >= 2;
-            // the selected ion is the trailer's monoisotopic m/z when it lies where the window could have taken it from, else the target
-            let width = if of_last {
+            // Use the same window to validate the selected ion and to report the isolation width.
+            let width = if reactions.len() >= 2 {
                 reactions.last().and_then(|r| r.isolation_width)
             } else {
-                iw
+                single_window_width(iw, reaction, in_reaction && single)
             };
             let (sm, final_charge, rejected) =
                 place_ion(&mut reactions, msn_chain, mono, ch, tm, width);
@@ -350,7 +342,7 @@ pub fn scan_metadata_with(
             PrecursorInfo {
                 target_mz: tm,
                 selected_mz: sm,
-                isolation_width: if of_last { width } else { iw_shown },
+                isolation_width: width,
                 charge: final_charge,
                 collision_energy: ae,
                 ce_is_nce: ae_is_nce,
@@ -445,6 +437,19 @@ pub fn isolation_target(
     reaction
         .map(|r| r.precursor_mz)
         .or_else(|| trailer_target.filter(|&mz| mz > 0.0))
+}
+
+/// A plain MS2 on a v66 or newer ion trap can have a width only in its reaction record.
+fn single_window_width(
+    width: Option<f64>,
+    reaction: Option<&crate::scan_event::Reaction>,
+    width_in_reaction: bool,
+) -> Option<f64> {
+    width.or_else(|| {
+        reaction
+            .map(|r| r.unknown_double)
+            .filter(|&w| width_in_reaction && w > 0.0 && w.is_finite())
+    })
 }
 
 /// Whether the trailer's monoisotopic m/z `mono` can be the selected ion of a window centred on `target`: inside the half width, or below it by at
@@ -1722,6 +1727,22 @@ mod tests {
             trailer(&[("FAIMS Voltage On:", Bool(on)), ("FAIMS CV:", Float32(0.0))]).faims_cv()
         };
         assert_eq!((cv(false), cv(true)), (None, Some(0.0)));
+    }
+
+    #[test]
+    fn a_reaction_only_window_counts_when_placing_the_selected_ion() {
+        let mut r = rx(500.0, 30.0);
+        r.unknown_double = 2.0;
+        let place = |mono, width, modern| {
+            let window = single_window_width(width, Some(&r), modern);
+            place_ion(&mut [], false, Some(mono), Some(2), Some(500.0), window)
+        };
+        assert_eq!(place(500.5, None, true), (Some(500.5), Some(2), false));
+        assert_eq!(place(498.0, None, true), (Some(498.0), Some(2), false));
+        let rejected = (Some(500.0), Some(2), true);
+        assert_eq!(place(497.0, None, true), rejected);
+        assert_eq!(place(500.5, Some(0.4), true), rejected);
+        assert_eq!(place(500.5, None, false), rejected);
     }
 
     #[test]
