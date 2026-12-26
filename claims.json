@@ -15,18 +15,6 @@
     ],
     "seen": 1798310360
   },
-  "LR-DIG-LATE-ONSET": {
-    "branch": "claude/lr-late-onset",
-    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
-    "created": 1798310443,
-    "expires": 1798314043,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tools/ci_tests_ran.py"
-    ],
-    "seen": 1798310443
-  },
   "TP-STRUCTURES": {
     "branch": "claude/project-thread-qpw5n9",
     "checkout": "3b4290713bb2489a9851d35164c1c8fa",
