@@ -88,6 +88,7 @@
   },
   "RELEASE-1.3.0": {
     "branch": "claude/changelog-1.3.0",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798321802,
     "expires": 1798325402,
     "lease": 3600,
