@@ -218,8 +218,13 @@ fn packed(points: &[(f64, f64)]) -> Vec<u8> {
 
 /// Whole numbers `v` of 1/100, 120 a minute from `first`.
 fn steps(first: f64, v: &[i64]) -> Vec<u8> {
+    along(first, (1, 120), v)
+}
+
+/// Whole numbers `v` of 1/100 from `first`, each the ratio `step` after the one before.
+fn along(first: f64, step: (u64, u64), v: &[i64]) -> Vec<u8> {
     let mut b = first.to_le_bytes().to_vec();
-    for n in [1, 120, 1, 100] {
+    for n in [step.0, step.1, 1, 100] {
         signed(false, n, &mut b);
     }
     let mut last = 0;
@@ -229,6 +234,38 @@ fn steps(first: f64, v: &[i64]) -> Vec<u8> {
     }
     signed(true, 0, &mut b);
     section(b"PtsLDiff", &b)
+}
+
+/// Values `v` of 1/100, 4 a minute from zero, as the changes of the step between them.
+fn changes(v: &[i64]) -> Vec<u8> {
+    const QUARTER: i64 = 15_000_000_000;
+    let mut b = [6e10f64.to_le_bytes(), 100f64.to_le_bytes()].concat();
+    let mut put = |v: i64| signed(v < 0, v.unsigned_abs(), &mut b);
+    let (mut last, mut step) = ((0, 0), (0, 0));
+    for (k, y) in v.iter().enumerate() {
+        let now = (k as i64 * QUARTER, *y);
+        let to = (now.0 - last.0, now.1 - last.1);
+        put(to.0 - step.0);
+        put(to.1 - step.1);
+        // the first pair is the point, not a step
+        step = if k == 0 { (0, 0) } else { to };
+        last = now;
+    }
+    signed(true, 0, &mut b);
+    section(b"PtsLL2Df", &b)
+}
+
+/// A spectrum of a diode array: values `v` of 1/100 every 1.2 nm from `nm`.
+pub fn spectrum(time: f64, nm: f64, v: &[i64]) -> Vec<u8> {
+    let head = section(b"RawSpHdr", &[1; 30]);
+    let one = [head, along(nm, (12, 10), v)].concat();
+    let size = (one.len() as u32).to_le_bytes();
+    [&time.to_le_bytes()[..], &size, &one].concat()
+}
+
+fn spectra(all: &[Vec<u8>]) -> Vec<u8> {
+    let head = [1, 0, all.len() as u32, 8].map(u32::to_le_bytes).concat();
+    [&b"3DRawSpc"[..], &head, &all.concat()].concat()
 }
 
 fn crc32(b: &[u8]) -> u32 {
@@ -279,13 +316,30 @@ fn zip(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
 
 /// One channel of the backup.
 fn signal(name: &str, raw: &str, unit: &str, quantity: &str, points: u64) -> Vec<u8> {
+    signal_at("", name, raw, [unit, quantity], points)
+}
+
+/// One channel of a wavelength (`WVL:254 nm`).
+fn signal_at(nm: &str, name: &str, raw: &str, [unit, quantity]: [&str; 2], points: u64) -> Vec<u8> {
     let axis = [
         real(1, 0.0),
         field(3, unit.as_bytes()),
         field(4, quantity.as_bytes()),
     ];
-    let about = [whole(4, points), field(6, &axis.concat())].concat();
+    let about = [
+        whole(4, points),
+        field(6, &axis.concat()),
+        field(7, nm.as_bytes()),
+    ];
+    let about = about.concat();
     let data = [field(3, &about), field(6, raw.as_bytes())].concat();
+    [field(5, &data), field(28, name.as_bytes())].concat()
+}
+
+/// A field of spectra of the backup.
+fn array(name: &str, raw: &str) -> Vec<u8> {
+    let axis = field(7, &[field(3, b"mAU"), field(4, b"Absorbance")].concat());
+    let data = [field(4, &axis), field(6, raw.as_bytes())].concat();
     [field(5, &data), field(28, name.as_bytes())].concat()
 }
 
@@ -306,11 +360,15 @@ fn injection(name: &str, position: &str, time: &str) -> Vec<u8> {
     parts.concat()
 }
 
-/// A sequence of two injections, the later one first: each with a UV channel and a pump pressure, the second also with a field of spectra.
-pub fn cmbx() -> Vec<u8> {
+fn raw_id(k: u32) -> String {
+    format!("2024\\01\\02\\10111200{k}.raw")
+}
+
+/// The `.cmd` of [`cmbx`].
+fn sequence() -> Vec<u8> {
+    let id = raw_id;
     let run = [field(2, b"LC_1"), field(3, b"PC-NAME")].concat();
     let sequence = [field(21, &run), field(28, b"Invented sequence")].concat();
-    let id = |k: u32| format!("2024\\01\\02\\10111200{k}.raw");
     let items = [
         (header("Sequence", 1, 0), sequence),
         (
@@ -334,19 +392,34 @@ pub fn cmbx() -> Vec<u8> {
             signal("UV_VIS_1", &id(3), "mAU", "Absorbance", 2),
         ),
         (
-            header("SpectraField", 7, 2),
-            signal("3DFIELD", &id(4), "mAU", "Absorbance", 2),
+            header("MSRawItem", 7, 2),
+            signal("MSDevice", &id(4), "", "", 0),
         ),
         (
             header("AuditTrail", 8, 2),
             signal("Audit", &id(5), "", "", 0),
         ),
+        (
+            header("Signal", 9, 3),
+            signal_at("WVL:254 nm", "UV_VIS_2", &id(6), ["mAU", "Absorbance"], 5),
+        ),
+        (header("SpectralField", 10, 3), array("3DFIELD", &id(7))),
     ];
-    let cmd = items.iter().map(|i| field(18, &i.0));
-    let cmd: Vec<u8> = cmd
-        .chain(items.iter().map(|i| field(19, &i.1)))
+    let heads = items.iter().map(|i| field(18, &i.0));
+    // a body with the id of its item
+    let body = |id: u8, b: &[u8]| field(19, &[b, &field(25, &[id; 18])].concat());
+    let bodies = (1u8..).zip(&items).map(|(id, i)| body(id, &i.1));
+    let old = signal("Older name", &id(3), "mAU", "Absorbance", 2);
+    heads
+        .chain(bodies)
+        .chain([body(5, &old)])
         .flatten()
-        .collect();
+        .collect()
+}
+
+/// A sequence of two injections, the later one first: each with a UV channel. The first in time has another
+/// one, a pump pressure and the spectra of a diode array, the other a mass spectrometer. The list keeps an older version of a channel.
+pub fn cmbx() -> Vec<u8> {
     let head = section(b"SignHdr\0", b"invented");
     let pump = [
         head.clone(),
@@ -360,18 +433,26 @@ pub fn cmbx() -> Vec<u8> {
     ];
     let second = [head, packed(&[(0.0, 3.0), (0.5, 4.0)])];
     let raw = |k: u32| format!("{k}_10111200{k}.raw");
-    let list: String = (1..=5)
+    let list: String = (1..=7)
         .map(|k| {
-            let (file, id) = (raw(k), id(k));
+            let (file, id) = (raw(k), raw_id(k));
             format!("<ChromeleonElement RawDataFilename=\"{file}\" RawDataFileId=\"{id}\" />")
         })
         .collect();
     let files = [
-        ("seq.cmd".to_string(), cmd),
+        ("seq.cmd".to_string(), sequence()),
         (raw(1), pump.concat()),
         (raw(2), uv.concat()),
         (raw(3), second.concat()),
         (raw(4), b"unknown".to_vec()),
+        (raw(6), changes(&[0, 150, 400, 350, -200])),
+        (
+            raw(7),
+            spectra(&[
+                spectrum(0.5, 200.0, &[100, 150, -50]),
+                spectrum(1.0, 200.0, &[200, 0, 400]),
+            ]),
+        ),
         (
             "header.xml".to_string(),
             format!("<ChromeleonHeader>{list}</ChromeleonHeader>").into(),
@@ -383,6 +464,7 @@ pub fn cmbx() -> Vec<u8> {
 pub mod dx;
 pub mod ezchrom;
 pub mod prm;
+pub mod read;
 pub mod unicorn;
 
 // --- ChemStation: `.ch` and `.uv` ---

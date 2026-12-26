@@ -25,9 +25,9 @@ def test_the_first_injection_of_a_backup_equals_cli(tools):
     base = tools["tmp"] / "in_traces"
     synthetic(base)
     ds, out = base / "synthetic/traces/backup.cmbx", tools["tmp"] / "cli_cmbx"
-    r = run([str(tools["cli"]), "file", "convert", str(ds), "--out", str(out), "--fresh", "--workers", "1"])
+    r = run([str(tools["cli"]), "file", "convert", str(ds), "--out", str(out), "--fresh", "--workers", "1", "--set", "conv.dad=true"])
     files = sorted(out.glob("*.mzML"))
     assert len(files) == 2, r.stderr[-1500:]
     first, wasm = next(b for f in files if b"UV_VIS_1" in (b := f.read_bytes()) and b"Pump_Pressure" in b), da_wasm(tools, "traces", ds)
-    assert first.count(b"<chromatogram ") == 2
+    assert (first.count(b"<chromatogram "), first.count(b"<spectrum ")) == (4, 2)
     assert sha(wasm) == sha(first), (len(wasm), len(first), first_diff(wasm, first))
