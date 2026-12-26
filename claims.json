@@ -1,16 +1,4 @@
 {
-  "BRUKER-FID-REFERENCE": {
-    "branch": "codex/8825-bruker-fid",
-    "checkout": "2a2457bdf528416f90f60ddebc60fb52",
-    "created": 1798326296,
-    "expires": 1798340696,
-    "lease": 14400,
-    "owner": "Codex-A",
-    "paths": [
-      "docs/agenti/bruker-flex.md"
-    ],
-    "seen": 1798326296
-  },
   "IMS-MS2-MAP": {
     "branch": "codex/ims-ms2-map",
     "checkout": "1d07cee230c548f19662d45910e85687",
