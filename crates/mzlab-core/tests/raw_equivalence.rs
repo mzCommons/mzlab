@@ -72,24 +72,24 @@ fn hashes(path: &Path) -> (String, String, String, String) {
 /// with #6785 (precursor intensity around the isolation target), #6811 (what the report says of a PDA) and the SRM isolation widths added to the same report; mzML and method of both
 /// with the tune data in the method and the peak charge as an integer (#4774); mzML and method of all once more without the version of mzLab (#8234: the old pins
 /// of the first two still held with the version set back). BAF, not checked since #3129, pinned on main with #8234.
-/// mzML and headers of all again with #8387 (the resolution of each peak is a new field of the header, nothing else).
+/// mzML and headers of all again with #8387 and #8639 (the resolution and the flags of the peaks are new fields of the header, nothing else).
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
             "9e33c1d3123ee61e0b240ed46b49dc90c19fdbfa16f785dd88383f0d8a43ddab",
-            "e5ecb1bbc7349ed4af336b3da6b2c9e8f5583adac0766ea48bb13bf370548862",
+            "d79f42a08ca134ceb62d1e759fa97dfca33d54242d9958c8f2f1050bc51a7208",
             "a49fc4b8acdb168a154c885feb3113300090edbf6d68dc580391fd74e28be639",
-            "c94b8dcf121a3edab8826777800c4af44337b7a2cd010b0d9a5b1a0f987d22d9",
+            "8ee6f4fc310ffa3894f5dede4c6123b5767896bc7246cd5bb7e4e136de8753e6",
         ],
     ),
     (
         "PXD077492",
         [
             "453ad706968c35574c61e43d8cca7c956df8495fec7de7a01d2cdd430e0d893f",
-            "cfb3c78007d0d49230b138f39eb0300dd7778d61482cc53276a52994e6fb2c5a",
+            "65a161a5b131a509f94860e1fc4089edba40863d359f5be30d51472514b09102",
             "5bb4b21b5916ad6129114c8b4f0619bea886317d0dde356f03d1d8708a6e6aac",
-            "701fe20e43cf798a3f5b72df2930b7eaec123eff7b96bd2c935e662d2b17e192",
+            "3530899824fcd682657eb3a1ebc15b5adf93b94baa7cdf2bb95d90c03ffb7202",
         ],
     ),
     (
