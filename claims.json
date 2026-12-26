@@ -105,6 +105,7 @@
   },
   "THERMO-DET": {
     "branch": "claude/project-thread-bzs2m5",
+    "checkout": "d1d11403fa6140d293256d7bcf709a83",
     "created": 1798282001,
     "expires": 1798296401,
     "lease": 14400,
