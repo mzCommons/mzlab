@@ -28,35 +28,6 @@
     ],
     "seen": 1798311022
   },
-  "BLANK-PARTS": {
-    "branch": "claude/blank-parts",
-    "checkout": "2d6c2dc640d642e6ae6da7191df87f84",
-    "created": 1798310866,
-    "expires": 1798321666,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/wiff/chromatograms.rs",
-      "crates/mzlab-core/src/wiff/run.rs",
-      "crates/mzlab-core/src/wiff/run_extended.rs",
-      "crates/mzlab-core/tests/wiff_isolation.rs",
-      "crates/mzlab-lettori/src/andi/ms.rs",
-      "crates/mzlab-lettori/src/andi/ms/counts.rs",
-      "crates/mzlab-lettori/src/waters/counts.rs",
-      "crates/mzlab-lettori/src/waters/dat.rs",
-      "crates/mzlab-lettori/src/waters/mrm.rs",
-      "crates/mzlab-lettori/tests/andi_counts.rs",
-      "crates/mzlab-lettori/tests/sciex_isolation.rs",
-      "crates/mzlab-lettori/tests/waters_damaged.rs",
-      "crates/mzlab-lettori/tests/waters_losses.rs",
-      "docs/agenti/readers-andi.md",
-      "docs/agenti/waters.md",
-      "docs/agenti/wiff.md",
-      "tools/wiff_isolation.py"
-    ],
-    "seen": 1798310866
-  },
   "ION-IMAGE": {
     "branch": "claude/ion-image",
     "checkout": "b488b986c05f4e56b76afbf3cd1b98c6",
