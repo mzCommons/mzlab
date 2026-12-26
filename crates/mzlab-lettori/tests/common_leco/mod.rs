@@ -318,23 +318,8 @@ impl Smp {
         out
     }
 
-    /// The file, and where the tiles start and end in it.
-    pub fn parts(&self) -> (Vec<u8>, usize, usize) {
-        let mut b = vec![0xCE, 0xC0, 0xC0, 0x1E, 2, 0, 0, 0, 0, 0, 0x31, 0x25];
-        b.resize(60, 0);
-        for text in ["Invented", self.version] {
-            b.extend([0xFF, 0xFE, 0xFF, text.len() as u8]);
-            b.extend(text.bytes().flat_map(|c| [c, 0]));
-        }
-        b.resize(200, 0);
-        let base = b.len();
-        let (time, bins) = (
-            Self::cuts(self.spectra, STEP.0),
-            Self::cuts(self.bins, STEP.1),
-        );
-        let count = time.len() * bins.len();
-        let index = 400 + 16 * self.spectra;
-        let data = index + 12 * (count + 1);
+    /// The header of the profiles, with the total and the highest point of each spectrum.
+    fn header(&self, index: usize, data: usize, count: usize) -> Vec<u8> {
         let mut h = b"SATRFACT".to_vec();
         h.resize(192, 0);
         let mut put = |at: usize, v: &[u8]| h[at..at + v.len()].copy_from_slice(v);
@@ -375,6 +360,27 @@ impl Smp {
             h.extend(p.iter().sum::<f64>().to_le_bytes());
             h.extend(p.iter().copied().fold(0.0, f64::max).to_le_bytes());
         }
+        h
+    }
+
+    /// The file, and where the tiles start and end in it.
+    pub fn parts(&self) -> (Vec<u8>, usize, usize) {
+        let mut b = vec![0xCE, 0xC0, 0xC0, 0x1E, 2, 0, 0, 0, 0, 0, 0x31, 0x25];
+        b.resize(60, 0);
+        for text in ["Invented", self.version] {
+            b.extend([0xFF, 0xFE, 0xFF, text.len() as u8]);
+            b.extend(text.bytes().flat_map(|c| [c, 0]));
+        }
+        b.resize(200, 0);
+        let base = b.len();
+        let (time, bins) = (
+            Self::cuts(self.spectra, STEP.0),
+            Self::cuts(self.bins, STEP.1),
+        );
+        let count = time.len() * bins.len();
+        let index = 400 + 16 * self.spectra;
+        let data = index + 12 * (count + 1);
+        let mut h = self.header(index, data, count);
         // the tiles of the same bins follow each other, the index goes along the bins first
         let mut entries = vec![(0u32, 0u64); count + 1];
         let mut body = Vec::new();

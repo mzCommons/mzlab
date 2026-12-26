@@ -1,4 +1,4 @@
-"""A LECO run, one `.peg` file (invented numbers, the writer below), and the same run inside a `.smp` open on the site as native samples: the module `aperti` alone reads them, the trace is the sum of the
+"""A LECO run, one `.peg` file (invented numbers, the writer below), and the same run inside a `.smp` open on the site as native samples: the module `misc` alone reads them, the trace is the sum of the
 masses, a cut copy opens with the masses it has and says it is cut, and one without spectra is told (lettori-famiglie.js; docs/agenti/leco.md). Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/formati-noti.js, crates/mzlab-lettori/src/leco
 import os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -36,7 +36,7 @@ try:
         def opens():
             pg.set_input_files("#pick", [str(d / "a.peg"), str(d / "b.smp")])
             pg.wait_for_function("UPBUSY === 0 && ST.files.length === 2", timeout=120000)
-            assert asked and all("/aperti/" in u for u in asked), asked
+            assert asked and all("/misc/" in u for u in asked), asked
             got = pg.evaluate("ST.files.map(f => [f.name, f.n_spectra || f.scans]).sort()"); assert got == [["a.mzML", SPECTRA], ["b.mzML", SPECTRA]], got
             assert pg.evaluate("(async () => (await window.MZLAB_RUST_READY).isNative(ST.files[0].name))()")
         step("a .peg and a .smp are native samples", opens)

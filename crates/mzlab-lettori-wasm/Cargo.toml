@@ -10,7 +10,7 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 # the families, forwarded to mzlab-lettori: tools/build_lettori_wasm.sh builds one .wasm per family with --no-default-features --features <family>
-# every open format in one module, with the `.mbi` runs of MOBILion and the `.peg` and `.smp` ones of LECO
+# every open format in one module
 aperti = ["lettura", "mzlab-lettori/aperti"]
 # the sessions of the engine's external reader and the whole-file conversion to mzML, with the matrix of the diode array and its views
 thermo = ["lettura", "mzlab-lettori/thermo", "mzlab-core/mappa-dad"]
@@ -24,6 +24,8 @@ shimadzu = ["lettura", "mzlab-lettori/shimadzu", "mzlab-core/mappa-dad"]
 bruker = ["lettura", "mzlab-lettori/bruker", "mzlab-core/mappa-dad"]
 # the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); it calls it through `globalThis.mzlabZstd`
 zstd = ["mzlab-lettori/zstd"]
+# the small and rare formats whose maker has no module of its own, loaded only when one is opened
+misc = ["lettura", "mzlab-lettori/misc"]
 # the readers code of the families (probe, to_mzml, the sessions); the `valida` module has none of it
 lettura = []
 # the mzML validator and the mzPeak writer, both on the PSI-MS table: the module `valida` of the page (`mzlab-cli file validate` and `file mzpeak` in a .wasm)

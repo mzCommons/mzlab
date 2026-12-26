@@ -374,7 +374,8 @@ impl Reader for LecoReader {
             source_sha1: files.into_iter().filter_map(|f| f.sha1).collect(),
             components: [
                 ("source", "MS:1000389", "electron ionization"),
-                ("analyzer", "MS:1000084", "time-of-flight"),
+                // not MS:1000084: that term means high resolution to mzLab, and a Pegasus has unit resolution. The peaks say which it is.
+                ("analyzer", "MS:1000443", "TOF"),
                 ("detector", "MS:1000253", "electron multiplier"),
             ]
             .map(part)

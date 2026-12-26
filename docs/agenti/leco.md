@@ -1,6 +1,6 @@
 # LECO reader (`.peg`, `.smp`: Pegasus GC-MS and GCxGC-MS)
 
-`crates/mzlab-lettori/src/leco/` (feature `leco`, in the `.wasm` module `aperti`). Registry entry `leco`. ChromaTOF writes these files. The format is not public and none of its data is encrypted. The layout was worked out from public files, two of them with the netCDF export of ChromaTOF. No code of another reader is used.
+`crates/mzlab-lettori/src/leco/` (feature `leco`, in the `.wasm` module `misc`). Registry entry `leco`. ChromaTOF writes these files. The format is not public and none of its data is encrypted. The layout was worked out from public files, two of them with the netCDF export of ChromaTOF. No code of another reader is used.
 
 Numbers are little endian.
 
@@ -40,7 +40,7 @@ Places from `SATRFACT`:
 - The points differ a little from those of the instrument, because the maker's packing loses some. In four files the highest point of every spectrum is the one of the table within 6 parts in a million, and the total within 6 parts in 100,000.
 
 ## What is written
-- `.peg`: centroid spectra at integer masses, without the zeros. New `.smp`: profile spectra with every bin. `scan=N`, MS1, positive (electron ionization, as in the netCDF exports).
+- `.peg`: centroid spectra at integer masses, without the zeros. New `.smp`: profile spectra with every bin. `scan=N`, MS1, positive (electron ionization, as in the netCDF exports). The analyzer is written `mass analyzer type` with the text `TOF`, not `time-of-flight`: mzLab takes that term for high resolution (10 ppm), and a Pegasus has unit resolution. `scantable/resolution.rs` looks at the peaks, so a sharp run is still found.
 - TIC and BPC: from one pass over the matrix, or from the table.
 - The vocabulary has a term for `.peg` and none for `.smp`.
 

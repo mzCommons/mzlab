@@ -228,3 +228,15 @@ fn the_mzml_names_the_maker_the_time_and_the_modulator() {
         assert!(text.contains(want), "{want}");
     }
 }
+
+/// A Pegasus has unit resolution: named as a time of flight, its traces would be cut at 10 ppm around masses that are whole numbers.
+#[test]
+fn a_run_is_not_taken_for_high_resolution() {
+    for (name, bytes) in [("run.peg", peg().bytes()), ("run.smp", profiles().bytes())] {
+        let text = mzml(&mut *open(name, bytes).unwrap());
+        let guess = mzlab_core::scantable::HrGuess::of_head(text.as_bytes());
+        assert!(!guess.hr("TOF MS"), "{name}");
+        assert!(text.contains("value=\"TOF\""), "{name}");
+        assert!(!text.contains("HRMS"), "{name}");
+    }
+}

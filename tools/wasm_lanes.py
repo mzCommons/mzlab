@@ -30,7 +30,7 @@ LANES = {
     ),
     "lettori": (
         "lettori-shimadzu lettori-waters lettori-zstd",
-        "lettori-aperti lettori-bruker lettori-valida",
+        "lettori-aperti lettori-bruker lettori-misc lettori-valida",
         "lettori-thermo lettori-agilent",
         "lettori-sciex",
     ),
