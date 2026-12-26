@@ -20,30 +20,6 @@
     ],
     "seen": 1798272685
   },
-  "THERMO-LCQ-V47": {
-    "branch": "claude/thermo-v47-events",
-    "checkout": "13b019beb1db427ea3312fb44a8118ee",
-    "created": 1798274114,
-    "expires": 1798284914,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/tests/thermo_lcq_first.rs",
-      "crates/mzlab-rawsynth/src/event.rs",
-      "crates/mzlab-rawsynth/src/head.rs",
-      "crates/mzlab-rawsynth/src/set.rs",
-      "crates/mzlab-rawsynth/src/trap.rs",
-      "docs/agenti/reader-coverage.md",
-      "tools/raw_layout_check.py",
-      "vendor/opentfraw/src/header.rs",
-      "vendor/opentfraw/src/reader/head.rs",
-      "vendor/opentfraw/src/robust.rs",
-      "vendor/opentfraw/src/scan_event.rs",
-      "vendor/opentfraw/src/scan_format.rs",
-      "vendor/opentfraw/src/scan_legacy.rs"
-    ],
-    "seen": 1798274114
-  },
   "THERMO-PEAK-FLAGS": {
     "branch": "claude/project-thread-085eih",
     "checkout": "a057479eb20c40bfbf655fe61f60aad1",
