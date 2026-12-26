@@ -340,12 +340,16 @@ impl Reader for Open {
     }
 
     fn missing(&mut self, c: usize) -> usize {
-        self.one(c).map_or(0, One::short)
+        self.losses(c).map_or(0, |l| l.lost())
     }
 
     /// A spectrum cut inside its points keeps those before: it counts as declared and not read.
     fn losses(&mut self, c: usize) -> Result<Losses> {
         let s = self.one(c)?;
+        if s.scans.is_empty() && !s.traces.is_empty() {
+            // the file has traces alone: what is cut is theirs, no spectrum is missing
+            return Ok(Losses::complete(0).with_cut_end(s.lost > 0));
+        }
         let all = s.scans.len() + s.lost;
         Ok(Losses::of(all, all - s.short(), TRUNCATED).with_no_times(s.untimed()))
     }

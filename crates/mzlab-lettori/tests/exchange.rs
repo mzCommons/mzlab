@@ -8,7 +8,7 @@ mod common_exchange;
 mod common_sqlite;
 
 use common_exchange::*;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader};
+use mzlab_core::readers::{FileSet, Limits, Losses, Member, Reader, TRUNCATED};
 use reader_text::mzml;
 
 fn open(name: &str, b: impl Into<Vec<u8>>) -> Result<Box<dyn Reader>, String> {
@@ -38,6 +38,13 @@ fn trace(l: &mut dyn Reader, id: &str) -> (Vec<f64>, Vec<f64>) {
 fn ids(l: &mut dyn Reader) -> Vec<String> {
     let all = l.chromatograms(0).unwrap();
     all.iter().map(|c| c.id.clone()).collect()
+}
+
+/// What a file with traces alone says when it is cut: spectra missing, traces short and the cause.
+fn cut(l: &mut dyn Reader) -> (usize, usize, &'static str) {
+    let lost = l.losses(0).unwrap();
+    assert!(lost.partial());
+    (l.missing(0), lost.traces, lost.cause)
 }
 
 /// The spectra of the run every format writes.
@@ -184,11 +191,11 @@ fn a_cut_raw_of_totalchrom_keeps_its_points() {
     let start = start.unwrap();
     let mut l = open("a.raw", &whole[..start + 14]).unwrap();
     assert_eq!(trace(&mut *l, "Detector A").1, [1000.0, 1010.0, 5000.0]);
-    assert_eq!(l.missing(0), 1);
+    assert_eq!(cut(&mut *l), (0, 1, TRUNCATED));
     // the method alone is missing: every point is there
     let mut l = open("a.raw", &whole[..start + points.len() + 9]).unwrap();
     assert_eq!(trace(&mut *l, "Detector A").1.len(), FID.len());
-    assert_eq!(l.missing(0), 0);
+    assert_eq!(l.losses(0).unwrap(), Losses::complete(0));
     for n in [4, 90, start, start + 3] {
         let e = open("a.raw", &whole[..n]).err().unwrap();
         assert!(e.contains("a.raw"), "{n}: {e}");
@@ -197,7 +204,7 @@ fn a_cut_raw_of_totalchrom_keeps_its_points() {
     let blank = |n: usize| [&whole[..n], &vec![0; whole.len() - n]].concat();
     let mut l = open("a.raw", blank(start + 8)).unwrap();
     assert_eq!(trace(&mut *l, "Detector A").1, [1000.0, 1010.0]);
-    assert_eq!(l.missing(0), 1);
+    assert_eq!(cut(&mut *l), (0, 1, TRUNCATED));
     let e = open("a.raw", blank(start)).err().unwrap();
     assert!(e.contains("a.raw"), "{e}");
 }
