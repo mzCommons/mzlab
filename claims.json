@@ -1,4 +1,17 @@
 {
+  "NOISE-JITTER-FLOOR": {
+    "branch": "claude/noise-jitter-floor",
+    "created": 1798278118,
+    "expires": 1798292518,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/peak1d.rs",
+      "crates/mzlab-core/tests/peak1d_burst.rs",
+      "docs/agenti/study-science.md"
+    ],
+    "seen": 1798278118
+  },
   "PUBLIC-LINK-OPEN": {
     "branch": "claude/project-thread-alub21",
     "checkout": "da4ae9dcb2b84508970947131377d615",
