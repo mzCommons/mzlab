@@ -266,7 +266,10 @@ fn raster(head: &Head, points: &[Cell], times: Option<&[f32]>) -> String {
     encode_f32(&first, &mut o.0);
     if let Some(t) = times {
         let at = |k: &f32| t.get(*k as usize).filter(|_| *k >= 0.0);
-        let at: Vec<f32> = first.iter().map(|k| at(k).map_or(f32::NAN, |t| *t)).collect();
+        let at: Vec<f32> = first
+            .iter()
+            .map(|k| at(k).map_or(f32::NAN, |t| *t))
+            .collect();
         o.raw("\",\"rt\":\"");
         encode_f32(&at, &mut o.0);
     }
