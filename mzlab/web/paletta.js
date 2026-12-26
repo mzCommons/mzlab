@@ -69,6 +69,11 @@ function palKeys(/** @type {KeyboardEvent} */ e, /** @type {any} */ combo, /** @
   const eat = () => { e.preventDefault(); e.stopPropagation(); };
   if (e.key === "Escape") { eat(); close(); return true; }
   if (palA.on) { if (e.key !== "ArrowLeft") return false; eat(); palA.on = false; paint(palA.back.blocks); combo.mark(palA.back.at, true); return true; }
+  // Back out of the first result to the star. Other rows keep their previous-row key.
+  if (e.key === "Tab" && e.shiftKey && combo.index <= 0) {
+    const pin = document.getElementById("pal-pin");
+    if (pin && !pin.hidden) { eat(); pin.focus(); return true; }
+  }
   const end = input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
   if (!((e.key === "ArrowRight" && end) || (e.key === "Tab" && !e.shiftKey))) return false;
   const row = combo.rows[combo.index], acts = palActRows(row, input, render);
@@ -84,6 +89,9 @@ function palMount(/** @type {HTMLInputElement} */ input, /** @type {() => void} 
   if (!window.SEARCHACT || document.getElementById("pal-pin")) return;
   input.setAttribute("aria-description", I18N.t("pal.act.keys"));
   const p = SEARCHACT.mountPin(input, again); p.button.id = "pal-pin"; p.sync();
+  p.button.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
+    if (e.key === "Tab") { e.preventDefault(); input.focus(); }
+  });
 }
 
 // blocks [{title, rows}] -> the rows of the combobox (a group title only with several blocks or an empty query, as a heading row) and the «nothing found» line
