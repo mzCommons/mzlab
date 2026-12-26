@@ -58,6 +58,7 @@
   },
   "WIFF-QSTAR-OLD-MZ": {
     "branch": "claude/wiff-old-qstar-mz",
+    "checkout": "38545d6ba43e449393115a28bcb8fb9b",
     "created": 1798299039,
     "expires": 1798309839,
     "lease": 10800,
