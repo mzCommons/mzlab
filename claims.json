@@ -1,4 +1,37 @@
 {
+  "BLANK-PARTS": {
+    "branch": "claude/blank-parts",
+    "created": 1798312535,
+    "expires": 1798323335,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/wiff/chromatograms.rs",
+      "crates/mzlab-core/src/wiff/run.rs",
+      "crates/mzlab-core/src/wiff/run_extended.rs",
+      "crates/mzlab-core/tests/wiff_isolation.rs",
+      "crates/mzlab-lettori/src/andi/ms.rs",
+      "crates/mzlab-lettori/src/andi/ms/counts.rs",
+      "crates/mzlab-lettori/src/andi/netcdf/counts.rs",
+      "crates/mzlab-lettori/src/hdf5/tree.rs",
+      "crates/mzlab-lettori/src/mbi/frames.rs",
+      "crates/mzlab-lettori/src/mzpeak/child.rs",
+      "crates/mzlab-lettori/src/open/imzml.rs",
+      "crates/mzlab-lettori/src/waters/counts.rs",
+      "crates/mzlab-lettori/src/waters/dat.rs",
+      "crates/mzlab-lettori/src/waters/mrm.rs",
+      "crates/mzlab-lettori/tests/andi_counts.rs",
+      "crates/mzlab-lettori/tests/sciex_isolation.rs",
+      "crates/mzlab-lettori/tests/waters_damaged.rs",
+      "crates/mzlab-lettori/tests/waters_losses.rs",
+      "docs/agenti/readers-andi.md",
+      "docs/agenti/waters.md",
+      "docs/agenti/wiff.md",
+      "tools/wiff_isolation.py"
+    ],
+    "seen": 1798312535
+  },
   "RELEASE-1.3.0": {
     "branch": "claude/release-1.3.0-main",
     "checkout": "e653259a45d74f629ec7e80d8055937a",
