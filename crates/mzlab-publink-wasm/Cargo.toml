@@ -1,0 +1,15 @@
+[package]
+name = "mzlab-publink-wasm"
+description = "wasm-bindgen bridge of file fetch (mzlab_core::publink): reads a link to a public record, its list of files and the check of each; a .wasm of its own, loaded by the page on the first use"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mzlab-bridge = { path = "../mzlab-bridge" }
+# no format reader or chemistry: the code needs only the core's JSON
+mzlab-core = { path = "../mzlab-core", default-features = false }
+wasm-bindgen = "0.2"

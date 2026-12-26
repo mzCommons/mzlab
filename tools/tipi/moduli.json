@@ -126,6 +126,7 @@
     "../../mzlab/web/ident-pannello.js",
     "../../mzlab/web/open-now-raro.js",
     "../../mzlab/web/quota-lotto.js",
+    "../../mzlab/web/public-link.js",
     "../../mzlab/web/conversione-carta.js",
     "../../mzlab/web/conv-names.js",
     "../../mzlab/web/conv-dad.js",

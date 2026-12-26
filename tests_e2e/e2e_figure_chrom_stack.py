@@ -13,7 +13,7 @@ def export_svg(pg, include_names):
     pg.locator("#ctx").get_by_role("menuitem", name="Export figure", exact=True).click()
     dialog = pg.locator("dialog.figure-preview")
     dialog.locator("img").wait_for()
-    assert dialog.locator("[name=format] option").all_inner_texts() == ["SVG"], "no PNG: its pixels would carry the names of the rows"
+    assert dialog.locator("[name=format] option").all_inner_texts() == ["SVG", "PowerPoint"], "no PNG: its pixels would carry the names of the rows"
     dialog.locator("summary").click()
     dialog.locator("[name=legend]").check()
     if include_names:

@@ -1,0 +1,1 @@
+| public files from a link, an accession or a USI (Zenodo, PRIDE, Metabolomics Workbench, MassIVE): `file fetch`, "Open link", which archives a web page may read (`crates/mzlab-core/src/publink.rs`) | `docs/agenti/public-link.md` |

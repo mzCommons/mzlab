@@ -24,6 +24,9 @@ pub struct Candidate {
     pub formula: String,
     /// Monoisotopic neutral mass; from the formula or the SMILES when the list gives none.
     pub mass: f64,
+    /// PubMed articles and patents that name the compound, as the list counts them: shown beside the score, never part of it (a new transformation product has few).
+    pub pubmed: Option<u32>,
+    pub patents: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -60,7 +63,8 @@ pub struct Ranked {
     pub terms: Option<ScoreTerms>,
 }
 
-/// Candidates of a CSV list (`,` or `;`): `Identifier`, `CompoundName`/`Name`, `SMILES`, `MolecularFormula`/`Formula`, `MonoisotopicMass`/`ExactMass`.
+/// Candidates of a CSV list (`,` or `;`): `Identifier`, `CompoundName`/`Name`, `SMILES`, `MolecularFormula`/`Formula`, `MonoisotopicMass`/`ExactMass`,
+/// and the counts `PubMed_Count` and `Patent_Count` when the list has them.
 /// Rows without a SMILES are left out.
 pub fn read_candidates(text: &str) -> Vec<Candidate> {
     read_candidates_counted(text).0
@@ -84,6 +88,12 @@ pub fn read_candidates_counted(text: &str) -> (Vec<Candidate>, usize) {
         pick(&["MolecularFormula", "Formula", "formula"]),
         pick(&["MonoisotopicMass", "ExactMass", "mass"]),
     );
+    let (c_pub, c_pat) = (pick(&["PubMed_Count"]), pick(&["Patent_Count"]));
+    let count = |r: usize, c: Option<usize>| {
+        c.and_then(|k| f.num(r, k))
+            .filter(|x| *x >= 0.0)
+            .map(|x| x as u32)
+    };
     let Some(c_smi) = c_smi else {
         return (Vec::new(), f.len());
     };
@@ -113,6 +123,8 @@ pub fn read_candidates_counted(text: &str) -> (Vec<Candidate>, usize) {
             smiles,
             formula,
             mass,
+            pubmed: count(r, c_pub),
+            patents: count(r, c_pat),
         });
     }
     (out, f.len())
