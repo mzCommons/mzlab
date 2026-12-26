@@ -80,7 +80,7 @@
 .flow-one .tp-drawing{position:relative;background:#fff;border-radius:6px;padding:.4rem}
 .flow-one .tp-drawing>span{position:absolute;top:.2rem;inset-inline-end:.2rem}
 .flow-one .tp-molecule{min-height:12rem;display:grid;place-items:center}
-.flow-one .tp-molecule svg{display:block;width:min(100%,calc(var(--wide)*1.4));height:auto;max-height:22rem}
+.flow-one .tp-molecule svg{--wide:16rem;display:block;width:min(100%,calc(var(--wide)*1.4));height:auto;max-height:22rem}
 .flow-one .tp-atom{fill:transparent;cursor:pointer;outline:none}
 .flow-one .tp-atom:is(.on,:focus-visible){stroke:#1d4ed8;stroke-width:2}
 .flow-one i.key-change{background:#f5b26b}
