@@ -252,5 +252,20 @@
       "tests_e2e/lib_ring.py"
     ],
     "seen": 1798320235
+  },
+  "WASM-BENCH-THERMO": {
+    "branch": "codex/wasm-bench-thermo",
+    "created": 1798320292,
+    "expires": 1798334692,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/optimizations-tried.md",
+      "docs/agenti/wasm-potential.md",
+      "tests/test_banco_wasm.py",
+      "tools/banco_wasm/Cargo.lock",
+      "tools/banco_wasm/src/lib.rs"
+    ],
+    "seen": 1798320292
   }
 }
