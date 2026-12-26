@@ -48,6 +48,19 @@
     ],
     "seen": 1798248233
   },
+  "CHEMSTATION-LONE-NAME": {
+    "branch": "claude/chemstation-lone-name-179824521530",
+    "created": 1798248507,
+    "expires": 1798259307,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/src/agilent/reader_name.rs",
+      "crates/mzlab-core/tests/agilent_datams.rs"
+    ],
+    "seen": 1798248507
+  },
   "LIB-TAB-EVIDENCE": {
     "branch": "claude/library-tab-evidence",
     "checkout": "cf2480120cf74a189d93d598c92e447f",
