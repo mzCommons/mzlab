@@ -85,6 +85,7 @@
   },
   "RAW-ASTRAL-DDA-POINTS": {
     "branch": "codex/8803-astral-points",
+    "checkout": "7b27c6cb8d804d109297e8d741def8d9",
     "created": 1798325375,
     "expires": 1798339775,
     "lease": 14400,
