@@ -16,7 +16,7 @@ from external_mzml import read_mzml  # noqa: E402
 
 MANIFEST = ROOT / "tools" / "external_reference.json"
 
-CHECKS = ("well_formed", "count", "level", "polarity", "representation", "rt", "precursors", "parent_ref", "isolation", "selected_ion", "activation",
+CHECKS = ("well_formed", "encoding", "count", "level", "polarity", "representation", "rt", "precursors", "parent_ref", "isolation", "selected_ion", "activation",
           "collision_energy", "scan_terms", "charge", "array_length", "points", "finite", "mz", "intensity", "paired", "chrom_count", "chrom_finite", "chrom_paired",
           "chrom_time", "chrom_length", "chrom_intensity", "chrom_q1q3", "chrom_polarity")
 
@@ -137,7 +137,9 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
         if arrays and b["representation"] is not None:
             res.add("representation", a["representation"] == b["representation"],
                     f"{where}: {a['representation']} vs {b['representation']}")
-        if b["rt"] is not None:  # msconvert leaves the start time out of a SCIEX scan at time zero
+        if a.get("rt_error") or b.get("rt_error"):
+            res.add("rt", False, f"{where}: mzLab {a.get('rt_error') or 'ok'}, reference {b.get('rt_error') or 'ok'}")
+        elif b["rt"] is not None:  # msconvert leaves the start time out of a SCIEX scan at time zero
             res.add("rt", _close(a["rt"], b["rt"], tol["rt_min"]), f"{where}: {a['rt']} vs {b['rt']} min")
         res.add("scan_terms", all(_close(a.get("terms", {}).get(k), v, 1e-6) for k, v in b.get("terms", {}).items()), f"{where}: {a.get('terms')} vs {b.get('terms')}")
         res.add("precursors", len(a["precursors"]) == len(b["precursors"]),
@@ -156,7 +158,8 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
             if pb["ce"] is not None:
                 res.add("collision_energy", _close(pa["ce"], pb["ce"], tol["collision_energy"]), f"{w}: {pa['ce']} vs {pb['ce']}")
         if arrays and (a.get("array_error") or b.get("array_error")):
-            res.add("array_length", False, f"{where}: mzLab {a.get('array_error') or 'ok'}, reference {b.get('array_error') or 'ok'}")
+            check = "encoding" if "encoding" in (a.get("array_check"), b.get("array_check")) else "array_length"
+            res.add(check, False, f"{where}: mzLab {a.get('array_error') or 'ok'}, reference {b.get('array_error') or 'ok'}")
             continue
         if not arrays or b["mz"] is None or b["intensity"] is None:
             continue
@@ -204,7 +207,8 @@ def with_centroid_arrays(mine: list, ref: list, cref: list) -> list:
         if b["id"] not in cent or c is None:
             return b
         return dict(b, mz=c["mz"], intensity=c["intensity"], default_length=c.get("default_length"),
-                    array_error=b.get("array_error") or c.get("array_error"))
+                    array_error=b.get("array_error") or c.get("array_error"),
+                    array_check=b.get("array_check") or c.get("array_check"))
 
     return [replace(b) for b in ref]
 
@@ -252,7 +256,8 @@ def compare_chromatograms(mine: list, ref: list, tol: dict, res: Result) -> None
     for side, traces in (("mzLab", mine), ("reference", ref)):
         for c in traces:
             if c["ms"] and c.get("array_error"):
-                res.add("chrom_length", False, f"{side} {c['id']}: {c['array_error']}")
+                check = "encoding" if c.get("array_check") == "encoding" else "chrom_length"
+                res.add(check, False, f"{side} {c['id']}: {c['array_error']}")
     # Keep comparing the other traces. Partial data cannot identify a trace or establish duplicates.
     mine = [c for c in mine if not c.get("array_error")]
     ref = [c for c in ref if not c.get("array_error")]

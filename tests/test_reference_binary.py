@@ -80,3 +80,76 @@ def test_invalid_trace_does_not_hide_a_valid_one(tmp_path):
     ref.compare_chromatograms(good, bad + good, TOL, result)
     assert result.failed() == {"chrom_length"}
     assert result.n["chrom_intensity"] == 1
+
+
+def _compare(tag, mine, other):
+    result = ref.Result()
+    if tag == "spectrum":
+        ref.compare_spectra(mine, other, TOL, result, arrays=True)
+    else:
+        ref.compare_chromatograms(mine, other, TOL, result)
+    return result
+
+
+@pytest.mark.parametrize("tag", ["spectrum", "chromatogram"])
+@pytest.mark.parametrize("old,new", [
+    ("1000523", "1000522"), ("1000576", "1002312"), ("1000576", "1000574"),
+    ('<cvParam accession="MS:1000523"/>', ""), ('<cvParam accession="MS:1000576"/>', ""),
+    ("<binary>", '<cvParam accession="MS:1000521"/><binary>'),
+    ("<binary>", '<cvParam accession="MS:1000574"/><binary>'),
+    ("<binary>", "<binary>!"), ('encodedLength="24"', 'encodedLength="25"'),
+])
+def test_malformed_encoding_fails_on_either_side(tmp_path, tag, old, new):
+    good = _record(tmp_path, tag)
+    path = tmp_path / "data.mzML"
+    path.write_text(path.read_text().replace(old, new, 1))
+    bad = ref.read_mzml(path)["spectra" if tag == "spectrum" else "chromatograms"]
+    for pair in ((good, bad), (bad, good)):
+        assert "encoding" in _compare(tag, *pair).failed()
+
+
+@pytest.mark.parametrize("tag", ["spectrum", "chromatogram"])
+@pytest.mark.parametrize("unit,factor", [("0000031", 1), ("0000010", 60), ("0000028", 60000), ("0000008", 1)])
+def test_only_compatible_time_units_compare(tmp_path, tag, unit, factor):
+    good = _record(tmp_path, tag)
+    path = tmp_path / "data.mzML"
+    text = path.read_text().replace("<binary>", "<binary>\n  ")
+    if tag == "spectrum":
+        good[0]["rt"] = 1.0
+        scan = f'<scan><cvParam accession="MS:1000016" value="{factor}" unitAccession="UO:{unit}"/></scan>'
+        text = text.replace("</spectrum>", scan + "</spectrum>")
+    else:
+        text = text.replace('1000595"', f'1000595" unitAccession="UO:{unit}"')
+        payload = base64.b64encode(struct.pack("<2d", factor, 2 * factor)).decode()
+        text = text.replace(base64.b64encode(struct.pack("<2d", 1, 2)).decode(), payload)
+    path.write_text(text)
+    other = ref.read_mzml(path)["spectra" if tag == "spectrum" else "chromatograms"]
+    for pair in ((good, other), (other, good)):
+        assert bool(_compare(tag, *pair).failed()) == (unit == "0000008")
+
+
+@pytest.mark.parametrize("invalid", ["NaN", "inf", "invalid"])
+def test_invalid_reference_time_is_not_a_missing_time(tmp_path, invalid):
+    good = _record(tmp_path, "spectrum")
+    path = tmp_path / "data.mzML"
+    scan = f'<scan><cvParam accession="MS:1000016" value="{invalid}"/></scan>'
+    path.write_text(path.read_text().replace("</spectrum>", scan + "</spectrum>"))
+    bad = ref.read_mzml(path)["spectra"]
+    assert "rt" in _compare("spectrum", good, bad).failed()
+
+
+@pytest.mark.parametrize("corruption", ["base64", "zlib_tail", "zlib_short"])
+def test_bad_payload_even_with_matching_encoded_length(tmp_path, corruption):
+    good = _record(tmp_path, "spectrum", compressed=True)
+    path = tmp_path / "data.mzML"
+    text = path.read_text()
+    old = text.split("<binary>")[1].split("</binary>")[0]
+    raw = base64.b64decode(old)
+    if corruption == "base64":
+        new = "!" + old[1:]
+    else:
+        new = base64.b64encode(raw + b"x" if corruption == "zlib_tail" else raw[:-1]).decode()
+    text = text.replace(f'encodedLength="{len(old)}"', f'encodedLength="{len(new)}"', 1)
+    path.write_text(text.replace(old, new, 1))
+    bad = ref.read_mzml(path)["spectra"]
+    assert _compare("spectrum", good, bad).failed() == {"encoding"}

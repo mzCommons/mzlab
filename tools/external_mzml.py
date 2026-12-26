@@ -1,6 +1,7 @@
 """The mzML reader of the vendor-reference harness (`external_reference.py`): spectra and chromatograms as plain dicts, read
 with the standard library alone so that it shares no code with the readers it checks."""
 import base64
+import math
 import os
 import re
 import struct
@@ -38,21 +39,50 @@ def _params(el, groups: dict) -> dict:
     return out
 
 
+class EncodingError(ValueError):
+    """A default array cannot be interpreted by this reference reader."""
+
+
+def _time_divisor(unit: str) -> float:
+    # Older fragments without a unit already use minutes.
+    factors = {"": 1.0, UO_MIN: 1.0, UO_SEC: 60.0, UO_MS: 60000.0}
+    if unit not in factors:
+        raise EncodingError(f"unsupported time unit {unit}")
+    return factors[unit]
+
+
 def _array(bda, p: dict):
-    """(kind, values) of one binaryDataArray; values is None when the encoding is not read here (numpress)."""
-    kind = MS_MZ_ARR if MS_MZ_ARR in p else MS_INT_ARR if MS_INT_ARR in p else MS_TIME_ARR if MS_TIME_ARR in p else None
-    if NUMPRESS & p.keys():
-        return kind, None
-    raw = next((ch.text or "" for ch in bda if _local(ch.tag) == "binary"), "")
-    data = base64.b64decode(raw.strip()) if raw.strip() else b""
-    if MS_ZLIB in p and data:
-        data = zlib.decompress(data)
+    """Decode one default array only when its numeric type and codec are unambiguous."""
+    kinds = {MS_MZ_ARR, MS_INT_ARR, MS_TIME_ARR} & p.keys()
+    if len(kinds) != 1:
+        raise EncodingError("ambiguous array kind")
+    kind = kinds.pop()
+    if len({MS_F32, MS_F64} & p.keys()) != 1 or {"MS:1000519", "MS:1000520", "MS:1000522"} & p.keys():
+        raise EncodingError(f"{kind}: expected float32 or float64")
+    if NUMPRESS & p.keys() or len({MS_ZLIB, "MS:1000576"} & p.keys()) != 1:
+        raise EncodingError(f"{kind}: expected zlib or no compression")
+    blocks = [ch.text or "" for ch in bda if _local(ch.tag) == "binary"]
+    if len(blocks) != 1:
+        raise EncodingError(f"{kind}: expected one binary payload")
+    raw = re.sub(r"[ \t\r\n]", "", blocks[0])
+    length = bda.get("encodedLength")
+    if length is not None and (not re.fullmatch(r"[+]?[0-9]+", length.strip()) or int(length) != len(raw)):
+        raise EncodingError(f"{kind}: {len(raw)} base64 characters, encodedLength {length}")
+    try:
+        data = base64.b64decode(raw, validate=True)
+        if MS_ZLIB in p and data:
+            stream = zlib.decompressobj()
+            data = stream.decompress(data)
+            if not stream.eof or stream.unused_data:
+                raise ValueError("incomplete zlib stream or trailing data")
+    except (ValueError, zlib.error) as exc:
+        raise EncodingError(f"{kind}: {exc}") from exc
     w, f = (4, "f") if MS_F32 in p else (8, "d")
     if len(data) % w:
         raise ValueError(f"{kind}: {len(data)} bytes for {w}-byte values")
     vals = list(struct.unpack(f"<{len(data) // w}{f}", data))
-    if kind == MS_TIME_ARR:  # the time axis is compared in minutes, whatever unit the file states
-        div = 60.0 if any(u == UO_SEC for _, u in p.values()) else 60000.0 if any(u == UO_MS for _, u in p.values()) else 1.0
+    if kind == MS_TIME_ARR:
+        div = _time_divisor(p[MS_TIME_ARR][1])
         vals = [v / div for v in vals]
     return kind, vals
 
@@ -74,21 +104,23 @@ def _default_arrays(el, groups: dict, axis: str, name: str) -> dict:
                 continue
             kind, vals = _array(ch, params)
             key = name if kind == axis else "intensity"
-            if vals is not None and declared is not None and len(vals) != out["default_length"]:
+            if out[key] is not None:
+                raise EncodingError(f"duplicate {key} array")
+            if declared is not None and len(vals) != out["default_length"]:
                 raise ValueError(f"{key}: {len(vals)} values, defaultArrayLength {declared}")
             out[key] = vals
     except ValueError as exc:
         out[name] = out["intensity"] = None
         out["array_error"] = str(exc)
+        out["array_check"] = "encoding" if isinstance(exc, EncodingError) else "length"
     return out
 
 
-def _minutes(val: str, unit: str) -> float | None:
-    try:
-        v = float(val)
-    except ValueError:
-        return None
-    return v / 60.0 if unit == UO_SEC else v / 60000.0 if unit == UO_MS else v
+def _minutes(val: str, unit: str) -> float:
+    v = float(val)
+    if not math.isfinite(v):
+        raise ValueError("non-finite scan start time")
+    return v / _time_divisor(unit)
 
 
 def _polarity(p: dict) -> str | None:
@@ -174,7 +206,10 @@ def _read_mzml(path: str) -> dict:
                 if ct == "scan" and s["rt"] is None:
                     q = _params(ch, groups)
                     if MS_RT in q:
-                        s["rt"] = _minutes(*q[MS_RT])
+                        try:
+                            s["rt"] = _minutes(*q[MS_RT])
+                        except ValueError as exc:
+                            s["rt_error"] = str(exc)
                     s["terms"] = {k: float(q[k][0]) for k in ("MS:1000800", "MS:1000616") if k in q}  # resolving power, preset configuration
                 elif ct == "precursor":
                     s["precursors"].append(_precursor(ch, groups))
