@@ -1,6 +1,7 @@
 {
   "RELEASE-1.3.0": {
     "branch": "claude/release-1.3.0-main",
+    "checkout": "e653259a45d74f629ec7e80d8055937a",
     "created": 1798317188,
     "expires": 1798320788,
     "lease": 3600,
