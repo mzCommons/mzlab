@@ -12,3 +12,9 @@ Part of the desktop app (`docs/agenti/rust-desktop.md`). What the window does as
   that they reached the opener while the page stayed the app (passed on a Mac, 21 December 2026). The test does not start the real
   opener: by hand, click "Report a problem" in the app and the browser opens.
 - App-only: the site is a browser page and keeps its tabs; the CLI has no links.
+
+## Notes about a crash (`src/crash_note.rs`)
+- An end by an error leaves a line in `crash.txt` of the settings folder (the last 5): a panic (`panic_exit.rs`), a page process that ended or never got its files (`view_lost_app.rs`), and a run that did not close by itself, told by the file `running` that the next start finds (out of memory, a kill, a power cut: no hook sees them). Every way out that is not `RunEvent::Exit` calls `crash_note::closed()` first.
+- A line holds time, versions, kind of the running jobs and the place in the code. Of a panic message only a text fixed in the code or a wrong index stays: a message built while running can hold a name or a value.
+- The command `crash_notes` gives them to the page: field `crashes` of «Report a bug» and of the error report, for 30 days, to untick like the others. Nothing is sent by itself and nothing is said at the next start. The site and the CLI have no such note: a page has no process of its own to lose, a panic of the CLI is on its stderr.
+- Tests: `crash_note::tests`, `tests/test_bug_report.py`, `tests/e2e_quit.py` (page killed and engine failed in the real app, every system).

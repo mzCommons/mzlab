@@ -81,10 +81,26 @@ fn folders(app: &App) {
     }
 }
 
+/// From here on an end by an error leaves a note beside the settings.
+fn crash_notes(app: &App) {
+    let Ok(d) = data_dir(app.handle()) else {
+        return;
+    };
+    let about = format!(
+        "mzLab {}, {} {}, web view {}",
+        app.package_info().version,
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        tauri::webview_version().unwrap_or_else(|_| "?".into())
+    );
+    mzlab_desktop::crash_note::start(&d, &about);
+}
+
 pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     crate::selfupdate_app::arm_first(app.handle());
     open::queue_command_line(app.handle());
     folders(app);
+    crash_notes(app);
     // the updated web part (if any) answers before the embedded copy; a damaged folder, or one for a newer binary, is set aside first
     // CI gate only (MZLAB_SMOKE_WEB): a new site applied as an update before the window opens
     smoke::apply_web(app.handle());

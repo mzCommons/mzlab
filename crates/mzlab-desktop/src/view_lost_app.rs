@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
+use mzlab_desktop::crash_note;
 use mzlab_desktop::view_lost::{Act, Ends};
 use tauri::AppHandle;
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
@@ -18,6 +19,12 @@ pub fn view_back() -> bool {
     BACK.swap(false, Ordering::SeqCst)
 }
 
+/// The notes of the runs that ended by an error, for the bug report (`bug-report-dati.js`).
+#[tauri::command]
+pub fn crash_notes() -> Vec<String> {
+    crash_note::last()
+}
+
 /// The process of the page ended (`why`): what the hook of the system must do now. `GiveUp` is already under way.
 fn lost(app: &AppHandle, why: &str) -> Act {
     let act = ENDS
@@ -27,6 +34,7 @@ fn lost(app: &AppHandle, why: &str) -> Act {
     mzlab_cli::stderr::put(format_args!(
         "mzlab: the process of the page ended ({why}): {act:?}\n"
     ));
+    crash_note::add(&format!("the process of the page ended ({why})"));
     // the work the dead page held is gone: a quit must not wait for its answer
     crate::quit_guard::quit_guard(false);
     match act {
@@ -44,6 +52,7 @@ fn give_up(app: &AppHandle) {
 #[tauri::command]
 pub fn page_missing(app: AppHandle, what: String) {
     mzlab_cli::stderr::put(format_args!("mzlab: the page did not get {what}\n"));
+    crash_note::add("the page did not get one of its files");
     close(&app, "mzLab could not load its own window, so it closes. Your data files are safe. Open mzLab again. If it happens again, install mzLab again.");
 }
 
@@ -106,6 +115,7 @@ pub fn watch(app: &AppHandle, view: &tauri::webview::PlatformWebview) -> windows
             // the web view is closed for good with its browser
             COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED => {
                 mzlab_cli::stderr::put(format_args!("mzlab: the browser process ended\n"));
+                crash_note::add("the browser process ended");
                 crate::quit_guard::quit_guard(false);
                 if restarts(start.elapsed()) {
                     app.request_restart();

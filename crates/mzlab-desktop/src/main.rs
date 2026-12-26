@@ -210,6 +210,7 @@ async fn build_check() -> String {
 
 #[tauri::command]
 fn update_restart(app: AppHandle) {
+    mzlab_desktop::crash_note::closed();
     app.restart();
 }
 
@@ -458,7 +459,7 @@ fn main() {
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, smoke::smoke_caption, smoke_quit::smoke_quit, caption_cmd::caption_place, caption_cmd::caption_menu, zoom_app::ui_zoom, startup::export_saved_app::export_reveal, view_lost_app::view_back, view_lost_app::page_missing
+            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, smoke::smoke_caption, smoke_quit::smoke_quit, caption_cmd::caption_place, caption_cmd::caption_menu, zoom_app::ui_zoom, startup::export_saved_app::export_reveal, view_lost_app::view_back, view_lost_app::page_missing, view_lost_app::crash_notes
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {
@@ -474,7 +475,7 @@ fn main() {
             selfupdate_quit::run_event(handle, &event);
         }
         if let RunEvent::Exit = event {
-            state.cleanup();
+            state.cleanup(); mzlab_desktop::crash_note::closed();
         }
     });
 }
