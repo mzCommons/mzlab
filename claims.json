@@ -1,18 +1,4 @@
 {
-  "MZML-LATIN-LABEL": {
-    "branch": "claude/latin-label-site",
-    "checkout": "c1b93f59ee8a41c4ac4977363667d05b",
-    "created": 1798277297,
-    "expires": 1798306097,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/readers-open.md",
-      "mzlab/web/lettori-modulo.js",
-      "tests_e2e/e2e_mzml_label.py"
-    ],
-    "seen": 1798277297
-  },
   "PUBLIC-LINK-OPEN": {
     "branch": "claude/project-thread-alub21",
     "checkout": "da4ae9dcb2b84508970947131377d615",
