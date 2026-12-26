@@ -596,8 +596,9 @@ const opened = async () => {
   }
 }
 { // a first visit: the worker takes the files of the start while the page reloads; the small ones come out of one pack, and nothing waits for the manifest
-  const PACK = "static/startup-pack-first-0123456789abcdef.json", net = { ...FILES, [PACK]: JSON.stringify([["static/lazy.js", "lazy()"]]) };
-  const early = Object.fromEntries(["index.html", "static/app.js", "static/big.wasm", PACK].map(p => [p, sha(net[p])]));
+  const PACK = "static/startup-pack-first-0123456789abcdef.json", OPEN = "static/startup-pack-open-0123456789abcdef.json";
+  const net = { ...FILES, "static/open.js": "open()", [PACK]: JSON.stringify([["static/lazy.js", "lazy()"]]), [OPEN]: JSON.stringify([["static/open.js", "open()"]]) };
+  const early = Object.fromEntries(["index.html", "static/app.js", "static/big.wasm", PACK, OPEN].map(p => [p, sha(net[p])]));
   const start = (over = null, isolates = true, active = null) => {
     const w = mondo({ ...net, ...over }, manifest(), isolates, "abc", early);
     w.sw.registration.active = active; w.st.hang = !over;               // the manifest is still on its way
@@ -605,12 +606,14 @@ const opened = async () => {
     return Promise.all(e.later).then(() => w);
   };
   const w = await start();
-  assert.deepEqual([...w.st.fetches].sort(), ["static/app.js", "static/big.wasm", PACK, "static/sw-manifest.json"].sort(), "asked for at install, before any page");
+  assert.deepEqual([...w.st.fetches].sort(), ["static/app.js", "static/big.wasm", PACK, "static/sw-manifest.json"].sort(), "asked for at install, before any page; the pack of the first file opened comes after them");
   const lazy = await w.get("static/lazy.js");
   assert.deepEqual([await lazy.text(), lazy.headers.get("X-From")], ["lazy()", "pack"]);
   assert.equal(await (await w.get("static/big.wasm")).text(), "wasm");
   assert.equal(await (await w.get("static/app.js")).text(), "app()");
   assert.deepEqual(["static/lazy.js", "static/big.wasm", "static/app.js"].map(w.netCount), [0, 1, 1], "nothing is downloaded twice");
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual([await (await w.get("static/open.js")).text(), w.netCount(OPEN), w.netCount("static/open.js")], ["open()", 1, 0], "what a file opened asks for is there too");
   const bad = await start({ [PACK]: "[[\"static/lazy.js\", \"other()\"]]", "static/app.js": "other()" });
   assert.equal(await (await bad.get("static/lazy.js")).text(), "lazy()", "a pack that is not the one of the build is not used");
   assert.equal(await (await bad.get("static/app.js")).text(), "other()");

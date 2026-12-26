@@ -239,23 +239,26 @@ def drop_unserved(out: Path) -> None:
 
 
 def first_visit(out: Path) -> dict[str, str]:
-    """What the service worker takes ahead for the page of a first visit (`EARLY` of sw.js), path -> SHA-256: the page and the files it names, which the
-    first load has read already, a pack [[path, text], ...] of the other small files the page asks for while it starts, the start-up packs, the rest of the
-    catalog and the engine. The pack is a start-up pack by name, so the app and its manifest leave it out."""
-    static, pre = out / "static", startup_packs.PREFIX
-    for old in static.glob(f"{pre}first-*.json"):
-        old.unlink()
+    """What the service worker takes ahead for the page of a first visit (`EARLY` of sw.js), path -> SHA-256: the page and the files it names, the start-up
+    packs, the rest of the catalog, the engine, and two packs [[path, text], ...]: the other small files the page asks for while it starts, and the ones it
+    asks for when a file opens. They are start-up packs by name, so the app and its manifest leave them out."""
+    static, pre, names = out / "static", startup_packs.PREFIX, ("first", "open")
+    for n in names:
+        for old in static.glob(f"{pre}{n}-*.json"):
+            old.unlink()
     packs = [p.relative_to(out).as_posix() for p in static.glob(pre + "*.json")]
     if not packs:
         return {}
     named = re.findall(r'(?:src|href)="(static/[^"?]+\.(?:js|css))"', (out / "index.html").read_text(encoding="utf-8"))
     alone = {"index.html", *named, "static/lang/en.js", "static/lang/en-resto.js", site_packs.ENGINE, *packs}
-    inside = {"static/" + n for n in startup_packs.members(static)}
-    rows = [[p, (out / p).read_text(encoding="utf-8")] for p in sorted(site_packs.start_files(out) - inside - alone)]
-    data = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    name = f"static/{pre}first-{hashlib.sha256(data).hexdigest()[:16]}.json"
-    (out / name).write_bytes(data)
-    return {p: hashlib.sha256((out / p).read_bytes()).hexdigest() for p in sorted({name, *alone}) if (out / p).is_file()}
+    start = site_packs.start_files(out) - {"static/" + n for n in startup_packs.members(static)} - alone
+    opening = {p for n in site_packs.OPENING if (out / (p := f"static/{n}.js")).is_file()} | {p.relative_to(out).as_posix() for p in static.glob("wasm-*/manifest.json")}
+    for n, group in zip(names, (start, opening - start - alone), strict=True):
+        data = json.dumps([[p, (out / p).read_text(encoding="utf-8")] for p in sorted(group)], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        name = f"static/{pre}{n}-{hashlib.sha256(data).hexdigest()[:16]}.json"
+        (out / name).write_bytes(data)
+        alone.add(name)
+    return {p: hashlib.sha256((out / p).read_bytes()).hexdigest() for p in sorted(alone) if (out / p).is_file()}
 
 
 def seal_sw(out: Path, packs: bool = False, old: Path | None = None) -> None:
@@ -268,7 +271,7 @@ def seal_sw(out: Path, packs: bool = False, old: Path | None = None) -> None:
     skip = ("sw.js", ".nojekyll", "static/manifest.json", "static/build.json", "static/sw-manifest.json")
     found = {p: h for p, h in file_hashes(out).items() if p not in skip and not p.startswith(("static/vendor/", "static/librerie/"))}
     files = {p: h["sha256"] for p, h in found.items()}
-    nofill = sorted(p for p, h in found.items() if p.startswith(ON_REQUEST + LANG_SOURCES) or p in ("THIRD-PARTY-NOTICES.txt", *(p for p in early if "-first-" in p)) or h["size"] > 6_000_000)   # cached when used, not fetched ahead
+    nofill = sorted(p for p, h in found.items() if p.startswith(ON_REQUEST + LANG_SOURCES) or p in ("THIRD-PARTY-NOTICES.txt", *(p for p in early if "-first-" in p or "-open-" in p)) or h["size"] > 6_000_000)   # cached when used, not fetched ahead
     app = hashlib.sha1("".join(f"{p}\0{h}\n" for p, h in sorted(files.items())).encode()).hexdigest()[:10]
     commit = re.search(r'MZLAB_COMMIT = "([^"]*)"', (out / "static" / "version.js").read_text(encoding="utf-8")) if (out / "static" / "version.js").is_file() else None
     doc = {"app": app, "commit": commit.group(1) if commit else "", "files": files, "nofill": nofill}      # commit: what an open page knows of its own version

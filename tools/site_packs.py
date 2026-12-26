@@ -35,6 +35,11 @@ WARM = ("static/wasm-feat/flowplan/",)     # idem: the plan compiler of Flow (fl
 DRAW = "static/vendor/ketcher/"
 WORTH = 6              # a difference is kept when it is at most 1/6 of the module: in a pack a module travels in about 1/4 of its size
 
+# What the page asks for, one after the other, when a file opens: a first visit takes them ahead in one small pack (`first_visit` in build_site.py)
+OPENING = ("amplifica", "columns-samples", "dad-mrm", "dda-marcatori", "dda-naviga", "decima", "empty-hint", "formati-noti", "groups-tab", "infusione", "infusione-albero", "infusione-menu", "lettori-worker",
+           "libreria-corpo", "ms2-annotations", "new-file-watch", "panel-menu", "peaks-kernel", "peaks-worker", "rust-scalda", "spectrum-list", "spettro-ident", "tic-fondo-ui", "tic-provvisorio",
+           "wiff-choose", "wiff-pair", "xic-provvisorio")
+
 
 def start_files(out: Path) -> set[str]:
     """The scripts the page takes by itself while it starts: those of index.html and of the loader's list, the two workers, and what they import."""

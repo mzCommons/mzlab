@@ -13,7 +13,7 @@ try { importScripts("static/sw-packs.js?v=" + APPV); } catch (_) { /* without it
 // reload has read (`adelantar`), of the pack of the small files (PACK1) and of the big ones. Empty in the sources.
 /** @type {Record<string, string>} */
 const EARLY = {};
-const PACK1 = Object.keys(EARLY).find(p => p.startsWith("static/startup-pack-first-")) || "";
+const [PACK1, PACK2] = ["first", "open"].map(n => Object.keys(EARLY).find(p => p.startsWith(`static/startup-pack-${n}-`)) || "");
 const APPFX = typeof NOMI !== "undefined" ? NOMI.CACHE_APP : "mzlab-app-", APP = APPFX + APPV, BIG = (typeof NOMI !== "undefined" ? NOMI.CACHE_BIG : "mzlab-big-") + "__BIG__";
 /** @type {ServiceWorkerGlobalScope} */
 const sw = /** @type {any} */ (self);
@@ -145,8 +145,9 @@ const unaVez = async (/** @type {Request} */ req, /** @type {string | undefined}
   enCamino.set(k, p);
   try { const o = await p; return { res: o.res.clone(), ok: o.ok }; } finally { if (enCamino.get(k) === p) enCamino.delete(k); }
 };
-/** The small files of a first visit (path -> text), until they are in the cache (`stored`). @type {Promise<Map<string, string>> | null} */
-let small = null;
+/** The small files of a first visit, path -> text, from the pack of the start (`small`: on its way, or there) and from the one of the first file opened; empty again once they are in the cache (`stored`). */
+const texts = /** @type {Map<string, string>} */ (new Map());
+let small = Promise.resolve();
 let stored = Promise.resolve();
 let firstVisit = false;     // a first visit, and the manifest is still on its way: the hashes of EARLY answer for it
 /** First visit in a browser that isolates: the page is about to reload once (`isolateOnce`, browser.js), and what it was downloading would stop and start again. This worker
@@ -154,15 +155,20 @@ let firstVisit = false;     // a first visit, and the manifest is still on its w
 const adelantar = () => {
   firstVisit = true;
   manifestoSw().finally(() => { firstVisit = false; });
-  const take = async (/** @type {string} */ p) => { const res = await fetch(dirDe(p), { priority: p.endsWith(".wasm") ? "low" : "high" }); return { res, ok: res.status === 200 && await shaDe(res) === EARLY[p] }; };
-  small = take(PACK1).then(async o => new Map(o.ok ? await o.res.json() : [])).catch(() => new Map());
-  // stored when the page is quiet: a hundred writes would slow its start; in Light mode too, which has no fill
-  stored = small.then(async files => { await quieto(); const c = await abrirApp(); for (const [p, t] of files) if (PACKS && !stale) await guardarFill(c, p, PACKS.texto(p, t)); }).catch(() => {}).finally(() => { small = null; });
-  for (const p of Object.keys(EARLY).filter(p => p !== PACK1 && p !== "index.html")) {
-    const got = take(p);
+  const take = async (/** @type {string} */ p, priority = /** @type {RequestPriority} */ ("high")) => { const res = await fetch(dirDe(p), { priority }); return { res, ok: res.status === 200 && await shaDe(res) === EARLY[p] }; };
+  const open = (/** @type {string} */ p, /** @type {RequestPriority} */ priority) => take(p, priority).then(async o => { if (o.ok) for (const [k, t] of await o.res.json()) texts.set(k, t); }).catch(() => {});
+  small = open(PACK1, "high");
+  const big = Object.keys(EARLY).filter(p => p !== PACK1 && p !== PACK2 && p !== "index.html").map(p => {
+    const got = take(p, p.endsWith(".wasm") ? "low" : "high");
     enCamino.set(p, got);
-    got.then(async o => { if (o.ok && !stale) await guardar(await abrirApp(), new Request(dirDe(p)), o.res); }).catch(() => {}).finally(() => { if (enCamino.get(p) === got) enCamino.delete(p); });
-  }
+    return got.then(async o => { if (o.ok && !stale) await guardar(await abrirApp(), new Request(dirDe(p)), o.res); }).catch(() => {}).finally(() => { if (enCamino.get(p) === got) enCamino.delete(p); });
+  });
+  // the pack of the first file opened comes after everything the start needs. The small files are stored when the page is quiet: a hundred writes would slow its start; in Light mode too, which has no fill
+  stored = Promise.all([small, ...big]).then(() => PACK2 ? open(PACK2, "low") : undefined).then(async () => {
+    await quieto();
+    const c = await abrirApp();
+    for (const [p, t] of texts) if (PACKS && !stale) await guardarFill(c, p, PACKS.texto(p, t));
+  }).catch(() => {}).finally(() => texts.clear());
 };
 /** The app cache, opened once: opening it for each of the ~400 requests of a load is a queue of its own. */
 /** @type {Promise<Cache> | null} */
@@ -398,7 +404,8 @@ const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) 
     if (hit && hit.status === 200 && await shaDe(hit) === String(want)) return isolata(hit);
   }
   try {
-    const text = small && PACKS && !stale && !freshReq && !(p in EARLY) ? (await small).get(p) : undefined;
+    if (!(p in EARLY)) await small;
+    const text = stale || freshReq ? undefined : texts.get(p);
     if (text !== undefined && PACKS) return isolata(PACKS.texto(p, text));
     const want = await expected(new URL(req.url));
     const prev = stale || freshReq ? null : await heredado(req, want);
