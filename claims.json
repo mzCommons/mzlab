@@ -1,6 +1,7 @@
 {
   "REAL-DATA-TESTS-PEAKRES": {
     "branch": "claude/project-thread-bud4yb",
+    "checkout": "906db0df7c41484c8682b88b7bbab937",
     "created": 1798293817,
     "expires": 1798308217,
     "lease": 14400,
