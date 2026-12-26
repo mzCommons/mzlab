@@ -3,6 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { CAPS } from "../assist-proxy.js";
 import { setup, post, drain, orchestratorBody, fakeProvider, sse } from "./helpers.mjs";
 
 const IP = "192.0.2.10";
@@ -80,6 +81,31 @@ test("an error of the provider passes through with its status and costs nothing"
   assert.deepEqual(counters(s).c["s:session-0001"], [0, 0]);
 });
 
+test("our credit used up is 503 budget, our key refused is 503 off: the provider's words about our account never reach the visitor", async (t) => {
+  const answer = (type, message, details) => Buffer.from(JSON.stringify({ type: "error", error: { type, message, details } }));
+  const cases = [
+    [400, answer("invalid_request_error", "Your credit balance is too low to access the Anthropic API."), "err.llm.proxy.budget"],
+    [402, answer("billing_error", "There's an issue with your billing or payment information."), "err.llm.proxy.budget"],
+    [429, answer("rate_limit_error", "You have reached your API usage limits: ...", { error_code: "enforced_spend_limit_reached" }), "err.llm.proxy.budget"],
+    [400, answer("invalid_request_error", "You have reached your specified workspace API usage limits."), "err.llm.proxy.budget"],
+    [401, answer("authentication_error", "invalid x-api-key"), "err.llm.proxy.off"],
+    [403, answer("permission_error", "This organization has been disabled."), "err.llm.proxy.off"],
+  ];
+  for (const [status, body, key] of cases) {
+    const s = await setup({ provider: fakeProvider({ body, status }) });
+    if (!s) return t.skip("no wasm");
+    const r = await drain(await s.handle(post(orchestratorBody()), IP));
+    assert.equal(r.status, 503, r.text);
+    assert.deepEqual(JSON.parse(r.text), { error: key, error_key: key, params: key.endsWith("budget") ? { limit: "credit" } : {} });
+    assert.deepEqual(counters(s).c["s:session-0001"], [0, 0], "a refused call costs nothing");
+  }
+});
+
+test("the monthly credit holds: a month of full days stays under 200 $", () => {
+  assert.ok(31 * CAPS.public.day < 200_000_000 && CAPS.public.month < 200_000_000);
+  assert.ok(CAPS.public.ip < CAPS.public.day && CAPS.public.session <= CAPS.public.ip);
+});
+
 test("the IP cap stops new sessions of one IP, the day cap stops everybody with 503 budget", async (t) => {
   const caps = lateCaps();
   const s = await setup({ caps, provider: fakeProvider({ body: sse("truncated") }) });
@@ -117,15 +143,15 @@ test("the soft notice: x-mzlab-soft from 80 % of the session cap", async (t) => 
   assert.equal(b.headers["x-mzlab-spend"], `${2 * w}/${Math.ceil(2.4 * w)}`);
 });
 
-test("the rate limit: the 13th request of an IP within 60 s is refused before any reservation", async (t) => {
+test("the rate limit: the 31st request of an IP within 60 s is refused before any reservation", async (t) => {
   let now = DAY1;
   const s = await setup({ now: () => now });
   if (!s) return t.skip("no wasm");
-  for (let i = 0; i < 12; i++) assert.equal((await drain(await s.handle(post(orchestratorBody()), IP))).status, 200);
+  for (let i = 0; i < 30; i++) assert.equal((await drain(await s.handle(post(orchestratorBody()), IP))).status, 200);
   const before = counters(s)["g:day"];
   const r = await drain(await s.handle(post(orchestratorBody()), IP));
   assert.equal(r.status, 429);
-  assert.equal(JSON.parse(r.text).params.limit, "rate");
+  assert.deepEqual([JSON.parse(r.text).error_key, JSON.parse(r.text).params.limit], ["err.llm.rate", "rate"], "a pause, not the end of the assistant");
   assert.equal(r.headers["retry-after"], "60");
   assert.deepEqual(counters(s)["g:day"], before);
   assert.equal((await drain(await s.handle(post(orchestratorBody()), "192.0.2.11"))).status, 200, "other IPs go on");

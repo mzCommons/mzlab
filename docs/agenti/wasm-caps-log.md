@@ -69,4 +69,5 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-misc` 352,256 -> 499,712 B (#8650, #8633, #8647, #8632, 26 Dec 2026): GRAMS `.spc`, GAML, AnIML, G.A.S. `.mea` and mzDB, 474,566 B: its toml.
 - `lettori-misc` 499,712 -> 593,920 B (#8619, #8620, 26 Dec 2026): Shimadzu Axima, and the FT-ICR runs of Bruker whose spectra are computed from the signal (transform, settings, what the LC measured), 563,139 B: its toml.
 - `lettori-thermo` 921,600 -> 950,272 B (#8603): its toml.
+- `figure` 131,072 -> 143,360 B (FIGURE-PPTX, 26 Dec 2026): the PowerPoint slide (`figure_pptx`); 143,198 B in a local build, 123,442 B before. Half is the fixed XML of the file.
 - `librerie` 724,992 -> 794,624 B (MSP-EDITOR, 26 Dec 2026): the MSP editor (`mspedit`); 790,375 B in a local build. It reads, scores and cleans spectra with the code of the module, so a module of its own would carry all of that twice.

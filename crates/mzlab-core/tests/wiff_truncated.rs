@@ -146,3 +146,72 @@ fn a_wiff_cut_short_is_refused_with_its_own_notice() {
     }
     assert!(told > 0, "no cut of the container told it is cut short");
 }
+
+/// The container with the first sector of its mini stream moved to the end of the file, where the program that writes these files often puts it.
+fn mini_stream_at_the_end(wiff: &[u8]) -> Vec<u8> {
+    let word = |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap());
+    let ss = 1usize << u16::from_le_bytes([wiff[0x1E], wiff[0x1F]]);
+    let sector = |sid: u32| ss * (sid as usize + 1);
+    let mut out = wiff.to_vec();
+    let last = u32::try_from(wiff.len() / ss - 1).unwrap();
+    let fat = |sid: u32| {
+        let of = word(wiff, 0x4C + 4 * (sid as usize / (ss / 4)));
+        sector(of) + 4 * (sid as usize % (ss / 4))
+    };
+    let root = sector(word(wiff, 0x30)) + 0x74;
+    let first = word(wiff, root);
+    out.extend_from_slice(&wiff[sector(first)..sector(first) + ss]);
+    out[sector(first)..sector(first) + ss].fill(0);
+    let next = word(wiff, fat(first));
+    out[fat(last)..fat(last) + 4].copy_from_slice(&next.to_le_bytes());
+    out[fat(first)..fat(first) + 4].fill(0xFF);
+    out[root..root + 4].copy_from_slice(&last.to_le_bytes());
+    out
+}
+
+/// The masses of the transitions of every sample, `None` for a trace that has none.
+fn transitions(wiff: &[u8], scan: &[u8]) -> Vec<Option<(f64, f64)>> {
+    let mut l = readers::open(pair(wiff, scan), &Limits::sito()).unwrap();
+    let mut out = Vec::new();
+    for c in 0..l.samples().len() {
+        for h in l.chromatograms(c).unwrap() {
+            let t = l.chromatogram(c, &h.id).unwrap();
+            if t.kind == mzlab_core::mzml::ChromKind::Srm {
+                out.push(t.q1.zip(t.q3));
+            }
+        }
+    }
+    out
+}
+
+/// A copy that lacks its last bytes keeps every small stream (sample table, method, names) of the sectors it holds.
+#[test]
+fn a_wiff_that_lacks_its_last_bytes_keeps_the_tables_it_holds() {
+    let Some(dir) = reference("mini") else { return };
+    let files = |name: &str| {
+        let wiff = std::fs::read(dir.join(format!("{name}.wiff"))).unwrap();
+        let scan = std::fs::read(dir.join(format!("{name}.wiff.scan"))).unwrap();
+        (mini_stream_at_the_end(&wiff), scan)
+    };
+    for name in ["two", "nuova"] {
+        let (whole, scan) = files(name);
+        let full = read(&whole, &scan).unwrap();
+        let got = read(&whole[..whole.len() - 1], &scan).unwrap();
+        for ((have, _), (want, _)) in got.iter().zip(&full) {
+            assert_eq!(have.len(), want.len(), "{name}");
+            assert!(have.iter().zip(want).all(|(a, b)| same(a, b)), "{name}");
+        }
+        assert_eq!(got.len(), full.len(), "{name}");
+        for missing in 2..=512 {
+            if let Err(key) = read(&whole[..whole.len() - missing], &scan) {
+                assert_eq!(key, "err.file.wiffTruncated", "{name}: {missing} missing");
+            }
+        }
+    }
+    // the mass table is the stream the cut touches: a transition keeps its own masses or has none, never those of another
+    let (whole, scan) = files("transizioni");
+    let full = transitions(&whole, &scan);
+    let got = transitions(&whole[..whole.len() - 1], &scan);
+    assert_eq!(got.len(), full.len());
+    assert!(got.iter().zip(&full).all(|(a, b)| a.is_none() || a == b));
+}

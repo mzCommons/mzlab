@@ -31,7 +31,7 @@
   const EDITS = new Set(["flow_add_step", "flow_set_param", "flow_remove_step", "flow_propose_plan"]);
   const DEMO = "mzlab-demo";
   /** the ends of a demo turn after which the proxy is not usable (spent, off, closed, unreachable): one notice, then rules only, no retry */
-  const UNAVAILABLE = new Set(["err.llm.proxy.off", "err.llm.proxy.budget", "err.llm.proxy.closed", "err.llm.proxy.origin", "err.llm.limit.spend", "err.llm.network"]);
+  const UNAVAILABLE = new Set(["err.llm.proxy.off", "err.llm.proxy.budget", "err.llm.proxy.closed", "err.llm.proxy.origin", "err.llm.proxy.region", "err.llm.limit.spend", "err.llm.network"]);
 
   /** @param {string} text */
   const sha256 = async text => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -53,7 +53,7 @@
     const chips = ctx.demo ? el("div", { class: "flx-llm-chips", role: "group", "aria-label": "Ready questions" }, ...ctx.demo.chips.map((/** @type {string[]} */ [k, text]) => {
       const label = I ? I.t(k) : text, b = btn("chat", label, () => act.chip(text), label); b.dataset.chip = k; return b;
     })) : null;
-    const note = ctx.demo ? el("p", { class: "flx-llm-demo", id: "flx-llm-demo", text: "Public demo: asks before each edit, file names hidden, spending limit 0.50 USD." }) : null;
+    const note = ctx.demo ? el("p", { class: "flx-llm-demo", id: "flx-llm-demo", text: "Free assistant (AI, can be wrong): asks before each edit, file names hidden, spending limit 1.50 USD." }) : null;
     const spend = el("span", { class: "flx-llm-cost", id: "flx-llm-spend", hidden: true });
     const panel = el("aside", { class: "flx-llm", id: "flx-llm", "aria-label": "Assistant", hidden: true, tabindex: "-1" },
       el("div", { class: "flx-llm-head" }, el("h3", { text: "Assistant" }), el("span", { class: "flx-llm-level", id: "flx-llm-level", text: level, title: level === "L0" ? "L0: proposes, never edits" : level === "L1" ? "L1: asks before each edit" : "L2: edits by itself within limits" }), closeBtn), note, cost, spend,
@@ -170,7 +170,7 @@
       sending: (/** @type {any} */ r) => {
         host.cur = null;
         const body = r && r.body !== undefined ? r.body : r;
-        ui.sent.textContent = `${r && r.url || ""}\n` + (typeof body === "string" ? body : JSON.stringify(body, null, 1)).slice(0, 8000);
+        ui.sent.textContent = `${r && r.url || ""}\n` + (typeof body === "string" ? body : JSON.stringify(body, null, 1));   // whole: the messages come after the catalog
         st.money();
       },
       names: async () => { const n = await F.llmFacts.names(st.S); return { ...n, inputs: [...n.inputs, ...(st.results ? st.results.names() : [])] }; },
@@ -271,17 +271,17 @@
     /** the rest of the work is the tools */
     const { context, csv, llmRef, money, chart, chartViews, chartPresets } = dataKit(S, runs, st, cost); st.money = money;
     const showChart = (/** @type {any} */ c) => put(c.error === "no_view" ? F.llmChart.noView(c) : F.llmChart.figure(c));
-    /** the consent «peaks» (the MS2 peaks of a row go to the provider): asked the first time a tool needs it, never for the demo; true when it is there or the user gives it */
-    const peaks = async () => {
-      const p = settings.provider; if (!p || p === DEMO) return false;
+    /** the consent for one more class of data («peaks»: the MS2 peaks of a row; «rows»: the rows of a table, for the demo): asked the first time a tool needs it; true when it is there or the user gives it @param {string} cls */
+    const agree = async cls => {
+      const p = settings.provider; if (!p) return false;
       const where = "../../llm/llm-consenso.js", cm = /** @type {any} */ (await import(where));
-      if (cm.hasConsent(p, ["peaks"])) return true;
+      if (cm.hasConsent(p, [cls])) return true;
       const info = (await (/** @type {any} */ (window).MZLAB_LLM && window.MZLAB_LLM.client ? window.MZLAB_LLM.client.providers() : [])).find((/** @type {any} */ x) => x.id === p) || { models: [] }, m = info.models.find((/** @type {any} */ x) => x.id === settings.model) || {};
       const I = /** @type {any} */ (globalThis).I18N, T = (/** @type {string} */ k, /** @type {any} */ q) => I.t(k, q || {});
       let h = info.base_url || ""; try { h = new URL(h).host; } catch (_) { /* the text is shown as it is */ }
-      return cm.askConsent({ provider: p, host: h, model: settings.model, local: !!info.local, cost: cm.costLine(m, T), classes: ["peaks"], T });
+      return cm.askConsent({ provider: p, host: h, model: settings.model, local: !!info.local, cost: cm.costLine(m, T), classes: [cls], T });
     };
-    const results = st.results = F.llmResults.make({ S, runs, csv, peaks });
+    const results = st.results = F.llmResults.make({ S, runs, csv, peaks: () => agree("peaks"), rows: async () => settings.provider !== DEMO || agree("rows") });
     F.tabcheckSource = results.source;
     st.tools = F.llmTools({ S, runs, select: ctx.select, propose, edited, askUser: kit.questions, results, llmRef: () => llmRef(), chart, chartViews, showChart, facts: () => F.llmFacts.facts(S, st.agent.hideNames) });
     panel.insertBefore(F.llmChart.presetMenu(chartPresets, put), input);
