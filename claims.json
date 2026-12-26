@@ -50,5 +50,20 @@
       "tests_e2e/e2e_flow_plain_words.py"
     ],
     "seen": 1798249596
+  },
+  "E2E-CHROMIUM-STUCK": {
+    "branch": "claude/e2e-stuck-says-where",
+    "created": 1798252675,
+    "expires": 1798256275,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/test.md",
+      "tests/test_verifica_where.py",
+      "tests_e2e/lib.py",
+      "tests_e2e/lib_stuck.py",
+      "tools/verifica_proc.py"
+    ],
+    "seen": 1798252675
   }
 }
