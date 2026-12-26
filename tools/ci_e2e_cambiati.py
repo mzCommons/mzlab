@@ -113,7 +113,7 @@ def fingerprint(tree: bytes, base: str, tests: list[str], image: str) -> str:
         if not entry:
             continue
         meta, path = entry.split(b"\t", 1)
-        if meta.startswith(b"100644 blob ") and path in {b"AGENTS.md", b"CLAUDE.md", b"README.md", b".github/CONTRIBUTING.md"}:
+        if meta.startswith(b"100644 blob ") and path in {b"AGENTS.md", b".claude/CLAUDE.md", b"README.md", b".github/CONTRIBUTING.md"}:
             continue
         h.update(b"\0" + entry)
     return h.hexdigest()

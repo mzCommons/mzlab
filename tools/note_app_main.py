@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Notes and file names of the rolling pre-release `app-prebuilt` (app-main.yml): the commit and the dates on top, then the steps of DOWNLOAD.md.
+"""Notes and file names of the rolling pre-release `app-prebuilt` (app-main.yml): the commit and the dates on top, then the steps of docs/users/download.md.
 The one place that names the files, so the workflow and the notes cannot drift apart.
 
     python3 tools/note_app_main.py --repo mzCommons/mzlab --sha <40 hex> --commit-date 2026-11-26 --built 2026-11-26T10:00Z > NOTES.md
@@ -50,7 +50,7 @@ BUILD_ASSET = "mzLab-latest-build.json"
 # What the app is built from: a scheduled or tag run with none of these changed since the published commit builds nothing
 APP_PATHS = re.compile(
     r"^(crates/|mzlab/web/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|tools/(build_site|prepara_sito|note_app_main)\.py$"
-    r"|DOWNLOAD\.md$|\.github/workflows/(app-main|desktop)\.yml$)"
+    r"|docs/users/download\.md$|\.github/workflows/(app-main|desktop)\.yml$)"
 )
 
 
@@ -107,8 +107,8 @@ def numbered(root: Path = ROOT) -> tuple[str, str]:
 
 
 def steps() -> str:
-    """The sections of DOWNLOAD.md from "Check the download" up to "Source and license" (the notes have their own file table)."""
-    t = (ROOT / "DOWNLOAD.md").read_text(encoding="utf-8")
+    """The sections of docs/users/download.md from "Check the download" up to "Source and license" (the notes have their own file table)."""
+    t = (ROOT / "docs/users/download.md").read_text(encoding="utf-8")
     return t[t.index("## Check the download") : t.index("## Source and license")].strip()
 
 
