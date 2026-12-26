@@ -17,21 +17,35 @@ pub fn decode_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
     Ok(pts)
 }
 
-/// A TOF block of a file with long headers (`Ole::long_heads`): the same tokens from the first byte, with no marker and no first bin, so the bins are counted
-/// from the pulse. Zeros fill the block up to a multiple of four bytes.
+/// A TOF block of a file with long headers (`Ole::long_heads`): the same tokens from the first byte, with no marker and no first bin, so the ticks are counted
+/// from the pulse: the point `k` sits at tick `k + 1`, whatever the bin of the experiment (ProteoWizard's m/z, `docs/agenti/wiff-tof-check.md`). Zeros fill the
+/// block up to a multiple of four bytes.
 pub fn decode_old_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
     let mut pts = Vec::with_capacity(block.len() / 2);
-    tof_tokens(block, 0, 0, |k, count| {
-        pts.push((step.wrapping_mul(k), count));
-    })?;
+    old_points(block, step, |tick, count| pts.push((tick, count)))?;
     Ok(pts)
 }
 
+/// The points of an old block. A bin `step` ticks wide has its points at multiples of `step`; a point elsewhere means a layout never checked, and the block is
+/// refused: its masses would be wrong with no sign of it.
+fn old_points(block: &[u8], step: u32, mut point: impl FnMut(u32, u32)) -> Result<()> {
+    let mut off = false;
+    tof_tokens(block, 0, 0, |k, count| {
+        let tick = k.wrapping_add(1);
+        off |= !tick.is_multiple_of(step);
+        point(tick, count);
+    })?;
+    if off {
+        return Err(bad("TOF points off the bins of the experiment"));
+    }
+    Ok(())
+}
+
 /// How many points `decode_tof_block` gives (`decode_old_tof_block` when `old`), with the same checks and no vector.
-pub(super) fn count_tof_block(block: &[u8], old: bool) -> Result<usize> {
+pub(super) fn count_tof_block(block: &[u8], old: bool, step: u32) -> Result<usize> {
     let mut n = 0;
     if old {
-        tof_tokens(block, 0, 0, |_, _| n += 1)?;
+        old_points(block, step, |_, _| n += 1)?;
     } else {
         first_bin(block)?;
         marked_tokens(block, |_, _| n += 1)?;
