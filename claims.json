@@ -1,6 +1,7 @@
 {
   "AGILENT-MRM-SEGMENT": {
     "branch": "claude/agilent-mrm-segments",
+    "checkout": "32796c934a484fb0a18c103649dafc81",
     "created": 1798271150,
     "expires": 1798281950,
     "lease": 10800,
