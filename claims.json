@@ -129,6 +129,7 @@
   },
   "TP-STRUCTURES": {
     "branch": "claude/project-thread-qpw5n9",
+    "checkout": "40d00b15c3bc4c7985ed89688ae8f375",
     "created": 1798322320,
     "expires": 1798329520,
     "lease": 7200,
