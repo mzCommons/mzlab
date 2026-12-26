@@ -149,18 +149,21 @@ def main():
     wait(running, 60)
     time.sleep(8)
     dock("old version open", picture=True)
-    if CASE == "old":          # what 1.2.0 does: the whole folder is exchanged under the open app, then the new program is started directly
+    if CASE == "old":          # the steps of 1.2.0 with its own watcher: copy, watcher from the copy, whole folder exchanged, old folder deleted, exit
+        import ctypes, json
+        prev = STATE / "prev"; shutil.rmtree(prev, ignore_errors=True); prev.mkdir(parents=True)
+        subprocess.run(["cp", "-Rp", str(APP), str(prev)], check=True)
+        back = prev / "mzLab.app"
+        (STATE / "trial.json").write_text(json.dumps({"from": "1.2.0", "to": "1.3.0", "unit": str(APP), "backup": str(back), "quit": False}))
+        exe = next((APP / "Contents/MacOS").glob("mz[lL]ab*")).name
+        w = subprocess.Popen([str(back / "Contents/MacOS" / exe), "--selfupdate-watch", str(STATE)], stdin=subprocess.PIPE)
         new = TMP / "new"; new.mkdir()
         subprocess.run(["tar", "-xzf", str(get(REL + "v1.3.0/mzLab-1.3.0-Mac.app.tar.gz", TMP / "b.tgz")), "-C", str(new)], check=True)
-        import ctypes
-        libc = ctypes.CDLL(None, use_errno=True)
-        print("exchange:", libc.renamex_np(str(new / "mzLab.app").encode(), str(APP).encode(), 2), ctypes.get_errno())
-        dock("exchanged, old version still open", picture=True)
+        print("exchange:", ctypes.CDLL(None, use_errno=True).renamex_np(str(new / "mzLab.app").encode(), str(APP).encode(), 2))
+        shutil.rmtree(new)
         sh("sh", "-c", "pkill -f '^/Applications/mzLab.app/Contents/MacOS'; true")
-        wait(lambda: not running(), 40)
-        exe = next((APP / "Contents/MacOS").glob("mz[lL]ab*"))
-        print("start:", exe); subprocess.Popen([str(exe)], start_new_session=True)
-        time.sleep(3); shutil.rmtree(new, ignore_errors=True)
+        w.stdin.close()
+        time.sleep(5)
     elif CASE == "finder":
         sh("osascript", "-e", f'tell application id "{IDENT}" to quit')
         wait(lambda: not running(), 40)
@@ -175,6 +178,8 @@ def main():
     wait(lambda: not (STATE / "trial.json").exists(), 200)
     time.sleep(10)
     n = dock("after the update", picture=True)
+    sh("killall", "Dock"); wait(tiles, 60); time.sleep(6)
+    n2 = dock("Dock started again, app open", picture=True)
     for f in ("log", "watch.log"):
         p = STATE / f
         print(f"-- {f}\n" + (p.read_text()[-1800:] if p.exists() else "none"))
@@ -183,6 +188,10 @@ def main():
     wait(lambda: not running(), 40)
     time.sleep(4)
     m = dock("closed again", picture=True)
+    sh("killall", "Dock"); wait(tiles, 60); time.sleep(6)
+    m2 = dock("Dock started again, app closed", picture=True)
+    print("copies known:", sh("mdfind", f"kMDItemCFBundleIdentifier == '{IDENT}'"))
+    print(f"after a new start of the Dock: {n2} open, {m2} closed")
     print(f"\nRESULT {CASE}: {first} -> {version()}, {n} icon(s) while open, {m} after closing")
 
 

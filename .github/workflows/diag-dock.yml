@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest]
-        case: [old]
+        case: [old, new]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     name: ${{ matrix.case }} (${{ matrix.os }})
