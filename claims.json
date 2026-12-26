@@ -75,6 +75,7 @@
   },
   "STORE-TAG-DATA": {
     "branch": "claude/store-tag-data",
+    "checkout": "8d75bf936bb244eb8cd2a94ae517b5d3",
     "created": 1798328068,
     "expires": 1798356868,
     "lease": 28800,
