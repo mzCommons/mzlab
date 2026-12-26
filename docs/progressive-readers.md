@@ -47,6 +47,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | gaml | misc | N | R | .gaml document. One sample for each experiment. | `exchange.rs` |
 | animl | misc | N | R | .animl document. A spectrum takes its time from the parent step. | `exchange.rs` |
 | gas-mea | misc | N | R | .mea of a GC-IMS. Traces only, no mass. | `exchange.rs` |
+| totalchrom | misc | N | R | .raw of a PerkinElmer gas chromatograph. One trace, no mass. | `exchange.rs` |
 | mzdb | misc | N | R | .mzdb database. The points of a spectrum lie in several blocks. | `exchange.rs` |
 | axima-run | misc | N | R | .run of an Axima (MALDI) with its .raw and .cal. One spectrum, no time. | `axima.rs` |
 | bruker-ftms | misc | N | R | .d of an FT-ICR with ser or fid and no analysis.baf. Each spectrum is computed from its signal. | `bruker_ftms.rs` |

@@ -14,6 +14,7 @@
 | Thermo | `.raw` | directly, in the site and in the app |
 | Thermo isotope-ratio instruments | `.dxf`, `.cf`, `.did`, `.caf` and `.scn` files of Isodat: one trace for each collector, with the peak table and the delta values of Isodat in the Method view | reader module, fetched when needed |
 | Thermo ELEMENT ICP-MS | `.dat` files: one trace for each mass and detector | reader module, fetched when needed |
+| PerkinElmer TotalChrom | `.raw` of a gas chromatograph (FID, TCD): the chromatogram | directly |
 | SCIEX | `.wiff` with its `.wiff.scan` | directly; drop both files. Old QSTAR files are a single `.wiff`: drop it alone |
 | SCIEX TOF/TOF | `.t2d` spectra of the 4700, 4800 and 5800 (MALDI) | reader module, fetched when needed |
 | Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, 6560 ion mobility, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder |

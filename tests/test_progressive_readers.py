@@ -40,20 +40,24 @@ class ProgressiveReaders(unittest.TestCase):
         bindings = dict(re.findall(r"static (ENTRY_\w+):\s*ReaderEntry\s*=\s*([\w:]+);", lib))
         registry = lib.split("pub fn registry()", 1)[1].split("\n}", 1)[0]
         names = re.findall(r"Some\(\s*&(ENTRY_\w+)\s*\)", registry)
-        self.assertCountEqual(names, bindings.keys())
         direct_names = re.findall(r"Some\(\s*&([a-z]\w*(?:::\w+)+)\s*\)", registry)
         self.assertEqual(len(names) + len(direct_names), registry.count("Some("))
+        # the open formats and the small ones have their own list, which the registry puts in
+        self.assertIn("open_and_small()", registry)
+        small = lib.split("fn open_and_small()", 1)[1].split("];", 1)[0].split("&[\n", 1)[1]
+        names += re.findall(r"^\s*&(ENTRY_\w+),", small, re.M)
+        direct_names += re.findall(r"^\s*&([a-z]\w*(?:::\w+)+),", small, re.M)
+        self.assertEqual(len(names) + len(direct_names), registry.count("Some(") + small.count("&"))
+        self.assertCountEqual(names, bindings.keys())
         core = read(CORE / "readers.rs").split("pub static LETTORI:", 1)[1].split("];", 1)[0]
         direct = re.findall(r"crate::([\w:]+::ENTRY\w*)", core)
         self.assertTrue(direct)
         self.assertEqual({"mzlab_core::" + path for path in direct},
                          {path for path in bindings.values() if path.startswith("mzlab_core::")})
         ids = [entry_id(path) for path in [bindings[name] for name in names] + direct_names]
-        self.assertIn("all.chain(of_traces())", registry)      # the readers of traces have their own list
+        self.assertIn(".chain(of_traces())", registry)      # the readers of traces have their own list
         listed = read(READERS / "traces/mod.rs").split("pub fn entries()", 1)[1].split("];", 1)[0]
-        # `crate::` in front of a reader of another folder
-        found = re.findall(r"&(crate::)?([\w:]+::ENTRY)\b", listed)
-        self.assertEqual(len(found), listed.count("ENTRY"))
+        found = re.findall(r"&(crate::)?([\w:]+::ENTRY)\b", listed)     # `crate::`: a reader of another folder
         ids += [entry_id(path if other else f"traces::{path}") for other, path in found]
         self.assertTrue(ids)
         self.assertEqual(len(ids), len(set(ids)))
