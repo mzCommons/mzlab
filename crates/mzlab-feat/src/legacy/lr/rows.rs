@@ -9,7 +9,7 @@ use mzlab_core::json::{self, round, Value};
 
 use super::super::series::FileIn;
 use super::super::Res;
-use super::labels::{crit, score, status, Cell, GROWS, PERSISTS};
+use super::labels::{crit, late_step, score, status, Cell, GROWS, PERSISTS};
 use super::plan::{ParentLr, Settings};
 use super::{Entry, Offset};
 use crate::aligned::{no_peak, Aligned, CELL_DETECTED};
@@ -335,10 +335,25 @@ pub fn candidates(
 /// The free rows (not within the tolerance of the parent or a hypothesis) after `rt_min` whose criteria pass on the cells of the table
 /// (`strong` or `possible`, growth, persistence, absent at t0 and in the blank not failed).
 pub fn free_rows(t: &Aligned, files: &[FileIn], known: &[f64], s: &Settings) -> Vec<usize> {
+    free_rows_by(t, files, known, s, false)
+}
+
+/// `free_rows`, with `late` also the rows that fail only growth because they appear late and stay (`labels::late_step`): the unexpected
+/// ions keep them as weak rows; the chance counts do not.
+fn free_rows_by(
+    t: &Aligned,
+    files: &[FileIn],
+    known: &[f64],
+    s: &Settings,
+    late: bool,
+) -> Vec<usize> {
     (0..t.len())
         .filter(|&r| t.rt[r] >= s.rt_min && !known.iter().any(|m| (t.mz[r] - m).abs() <= s.tol_da))
         .filter(|&r| {
-            let sc = score(files, &cells(t, r), s.persist());
+            let c = cells(t, r);
+            let sc = score(files, &c, s.persist());
+            let step =
+                late && status(&sc.criteria, GROWS) == "fail" && late_step(files, &c).is_some();
             let fine = [
                 "absent in the blank",
                 "absent at time zero",
@@ -346,7 +361,7 @@ pub fn free_rows(t: &Aligned, files: &[FileIn], known: &[f64], s: &Settings) -> 
                 PERSISTS,
             ]
             .iter()
-            .all(|n| status(&sc.criteria, n) != "fail");
+            .all(|n| status(&sc.criteria, n) != "fail" || (step && *n == GROWS));
             matches!(sc.label, "strong" | "possible") && fine
         })
         .collect()
@@ -363,7 +378,7 @@ pub fn unexpected(
     off: f64,
 ) -> Vec<Entry> {
     let mut found: Vec<(Entry, f64)> = Vec::new();
-    for r in free_rows(t, files, known, s) {
+    for r in free_rows_by(t, files, known, s, true) {
         let area = best_area(t, files, r, is_treated);
         found.push((
             entry(0, true, String::new(), t.mz[r] - off, t.mz[r], Some(r)),

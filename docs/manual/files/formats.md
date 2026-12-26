@@ -46,4 +46,4 @@ Thermo `.meth` methods and `.sld` sequences open too. An Agilent `.m` method fol
 
 ## Writing
 
-mzLab writes mzML (indexed), Excel tables (.xlsx), CSV, figures (PNG, SVG, PDF) and its own `.mzfeat` feature tables. See [Convert to mzML](convert.md).
+mzLab writes mzML (indexed), Excel tables (.xlsx), CSV, figures (PNG, SVG, PowerPoint) and its own `.mzfeat` feature tables. See [Convert to mzML](convert.md).

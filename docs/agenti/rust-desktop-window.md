@@ -1,6 +1,11 @@
 # Desktop app: manners of the window
 Part of the desktop app (`docs/agenti/rust-desktop.md`). What the window does as a desktop program, beyond showing the page; the plan is the desktop study of 9 Dec 2026 (PR 4412) and its `APP-*` queue rows.
 
+## No sleep during a long job (`src/awake.rs`, `src/awake_app.rs`)
+- While `busy.rs` counts a job, the computer does not go to sleep by itself; the display may turn off. Windows `SetThreadExecutionState`, macOS `IOPMAssertionCreateWithName`, Linux (`src/awake_linux.rs`) the small program of the desktop (`gnome-session-inhibit`, `kde-inhibit`, else `systemd-inhibit`) around a command that ends when its input closes, so nothing stays after the app.
+- A system that refuses leaves «refused» in the log, once per run of jobs, and the job goes on.
+- Tests: `awake::tests`, `awake::os::tests` (Linux, made-up holders).
+
 ## Links to the outside (`src/links.rs`, glue in `src/startup.rs`)
 - The window shows only the app. `links::decide(url)` is the one rule: `Stay` for the app's own addresses (`tauri:`, `mzlab:`, `ipc:`, `about:`, `blob:`, `data:`, and `http(s)` on `tauri.localhost`, `mzlab.localhost`, `ipc.localhost`, `localhost`); `Outside` for any other `http(s)` host and for `mailto:`; `Refuse` for every other scheme (`file:`, `javascript:`, a program's own protocol), for a URL with a space or a control character and for one without a host.
 - `startup.rs` installs it twice on the window builder: `on_navigation` (a plain link or `location` change) and `on_new_window` (`target="_blank"`, `window.open`). `Outside` is handed to `links::open_outside` and the webview does nothing; `Refuse` is logged on stderr; a new window is always denied (the app has one window).

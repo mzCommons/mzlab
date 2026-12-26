@@ -4,6 +4,7 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 
 - 13 Dec 2026. The owner raised the warning margin from 1% to 5% inclusive for all modules. Nominal caps stay fixed.
 - Rule change (all modules), 9 Dec 2026, owner decision: up to 1 % over its cap (`cap + cap // 100` bytes) a module is only a warning in the log and the job summary (`tools/wasm_opt.sh`, `moduli.tollerato`); beyond, the gate fails as before. Caps are unchanged; a weekly optimisation thread brings the tolerated modules back under. Cause: `rawxic` at 1 B over its cap 241,664 B turned dozens of PRs red.
+- New module: `publink` (PUBLIC-LINK-OPEN, #8580, 26 Dec 2026): a link to a public record and its list of files. Joined to `pack` it added 76 kB (48 kB with mzlab-core at "s") for everyone who opens a `.zip`; alone, at "z", 122,565 B (local build), cap 139,264 (x 1.10, 4 KiB).
 - New module: `lettori-brukerbaf` (family `brukerbaf`, READ-BRUKER-BAF, #6777, 22 Dec 2026): runs of older instruments. Inside `bruker` 521,361 → 616,592 B (+18 %, over its cap, 532,480); alone 385,864 B (local build), cap 409,600 (x 1.05, 4 KiB). `bruker` unchanged. The CI size line is authoritative.
 - New modules (#6777, 22 Dec 2026, local builds), each loaded at its first file: `lettori-brukerflex` 336,555 B, cap 356,352; `lettori-uimf` 372,710 B, cap 393,216 (x 1.05, 4 KiB); `lettori-brukeryep`, cap 380,928.
 - Cap change: `motore` (engine) 2,475,000 → 2,380,000 B (+2.0 % over the measurement, WASM-ENGINE-COLD-READERS 2/4 = #5606, 16 Dec 2026): the Agilent `.D` reader left the engine (core feature `agilent-d` off, the `agilent` readers module opens a `.D`); CI line `engine .wasm (optimised): 2332418 bytes` of the `sito-wasm-core` job of that PR (2,436,918 → 2,332,127 B in the local same-main comparison, -4.3 %). `misura` 2,332,418. No `.wasm` byte changes.
@@ -70,3 +71,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-misc` 352,256 -> 499,712 B (#8650, #8633, #8647, #8632, 26 Dec 2026): GRAMS `.spc`, GAML, AnIML, G.A.S. `.mea` and mzDB, 474,566 B: its toml.
 - `lettori-misc` 499,712 -> 593,920 B (#8619, #8620, 26 Dec 2026): Shimadzu Axima, and the FT-ICR runs of Bruker whose spectra are computed from the signal (transform, settings, what the LC measured), 563,139 B: its toml.
 - `lettori-thermo` 921,600 -> 950,272 B (#8603): its toml.
+- `figure` 131,072 -> 143,360 B (FIGURE-PPTX, 26 Dec 2026): the PowerPoint slide (`figure_pptx`); 143,198 B in a local build, 123,442 B before. Half is the fixed XML of the file.

@@ -12,10 +12,10 @@ const MGF: &str = "BEGIN IONS\nTITLE=q0\nPEPMASS=151.0754\nCHARGE=1+\nIONMODE=Po
 
 /// PubChemLite columns (more than the package keeps), rows out of mass order, a name with a comma, a row without SMILES and one whose mass is read from its SMILES.
 fn pubchemlite() -> String {
-    let mut s = String::from("Identifier,FirstBlock,PubMed_Count,MolecularFormula,SMILES,InChI,InChIKey,MonoisotopicMass,CompoundName,Extra\n");
+    let mut s = String::from("Identifier,FirstBlock,PubMed_Count,MolecularFormula,SMILES,InChI,InChIKey,MonoisotopicMass,CompoundName,Patent_Count\n");
     let mut row = |id: &str, name: &str, smiles: &str, formula: &str, mass: &str| {
         s.push_str(&format!(
-            "{id},FB{id},3,{formula},{smiles},InChI=1S/x,KEY{id},{mass},{name},z\n"
+            "{id},FB{id},3,{formula},{smiles},InChI=1S/x,KEY{id},{mass},{name},7\n"
         ));
     };
     row(
@@ -204,6 +204,9 @@ fn the_window_of_the_pieces_is_the_rows_of_the_full_list_and_the_ranking_is_the_
     full.sort_by_key(key);
     assert_eq!(from_pieces, full);
     assert_eq!(from_pieces.len(), 2);
+    assert!(from_pieces
+        .iter()
+        .all(|c| (c.pubmed, c.patents) == (Some(3), Some(7))));
     // and the candidates/1 of the package equals the one of the full CSV
     let mut piece = |f: &str| read_piece(&d, &cat, f);
     let via_package = core_text("", &p, ("q.mgf", MGF.as_bytes()), &cat, &mut piece).unwrap();
