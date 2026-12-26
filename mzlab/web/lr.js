@@ -60,6 +60,9 @@ function copiesOf() {
   return n;
 }
 
+/** after the first sample or work in the browser storage: ask the browser to keep it (archivio.js). Never awaited; the app keeps its work in a folder */
+const keepStored = () => { if (!W.MZLAB_DESKTOP) import("./archivio.js").then(m => m.persistOnce()).catch(() => {}); };
+
 /** the page shows how far the loading of `name` has got (event mzlab-index, shell.js upload); `p` = { done, total } scans of the sample, `wait` = queued for a free builder */
 const tellIndex = (/** @type {string} */ name, /** @type {number} */ frac, /** @type {string | undefined} */ phase, /** @type {any} */ p = {}) => {
   if (p && p.early_tic) earlyTics.set(name, p.early_tic);
@@ -208,6 +211,7 @@ export function createLr({ rb, notify = () => {} }) {
       if (key === "err.load.cancelled" || key === "err.file.gone" || /^error\.quota/.test(key)) { try { await rpc({ op: "lr_remove", name: n }); } catch (_) { /* nothing was kept */ } files.delete(n); }      // «Cancel», no room, or a file that changed while it was read: no half file stays to fill the browser and be indexed at the next start
       return fail(key, { name: n, ...(key === "error.memoryBudget" ? {} : { fase }), ...params, tappa: fase, raw }, `cannot read the file: ${n}`);      // a memory refusal keeps its own phase (or none: I18N.err picks the text by it); `tappa` is where the loading stopped, for the diagnosis
     } finally { earlyTics.delete(n); }      // the index ends below 100%: the early TIC is not needed once the real one is served
+    keepStored();
     return json({ files: sorted(), methods: mr.list() });
   }
 
@@ -313,7 +317,7 @@ export function createLr({ rb, notify = () => {} }) {
       if (path === "/api/spazio") return { status: 200, text: (await rpc({ op: "lr_space", free: u.searchParams.get("derivati") ? "derived" : true })).info };
       if (t === null) return null;
       { const r = await statRoute(path, t, { rpc }); if (r !== undefined) return r; }                       // the statistics of the series: the Rust engine, no file needed
-      if (path === "/api/notebook") { await rpc({ op: "lr_kv_set", key: "notebook", value: t }); return json({ ok: true }); }
+      if (path === "/api/notebook") { await rpc({ op: "lr_kv_set", key: "notebook", value: t }); keepStored(); return json({ ok: true }); }
       const body = JSON.parse(t || "{}");
       { const r = await mr.post(path, body); if (r !== undefined) return r; }
       if (path === "/api/explore") return await explore(body);
