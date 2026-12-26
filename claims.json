@@ -98,6 +98,17 @@
     ],
     "seen": 1798321802
   },
+  "RELEASE-AUTO-PATCH": {
+    "branch": "claude/project-thread-7150sr",
+    "created": 1798321823,
+    "expires": 1798350623,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_root_layout.py"
+    ],
+    "seen": 1798321823
+  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
