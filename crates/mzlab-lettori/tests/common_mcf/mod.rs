@@ -130,8 +130,8 @@ pub struct Pixel {
     pub date: String,
     pub counts: Vec<u32>,
     pub law: Option<[f64; 7]>,
-    /// Declared as the largest count.
-    pub most: Option<u32>,
+    /// Declared as the largest count; -1 when nobody looked for it.
+    pub most: Option<i64>,
 }
 
 impl Pixel {
@@ -191,13 +191,14 @@ impl Pixel {
     }
 
     fn intensities(&self) -> X {
-        let most = self.most.or(self.counts.iter().copied().max());
+        let most = self.counts.iter().copied().max().map(i64::from);
+        let most = self.most.or(most).unwrap_or(0);
         X::Object(vec![
             ("Intensities", X::Bytes(golomb_as(0xBCA3, &self.counts))),
             ("UncompressedPoints", X::I(self.counts.len() as i64)),
             ("NumberOfSummations", X::I(250)),
             ("MinIntensity", X::F(0.0)),
-            ("MaxIntensity", X::F(f64::from(most.unwrap_or(0)))),
+            ("MaxIntensity", X::F(most as f64)),
         ])
     }
 
@@ -213,8 +214,8 @@ impl Pixel {
 }
 
 /// The names of the parameters by their number.
-fn declarations() -> X {
-    let names = [
+fn declarations(more: &[(i64, &str)]) -> X {
+    let mut names = vec![
         (1, "DELAY"),
         (2, "NoSHOTS"),
         (3, "POLARI"),
@@ -232,8 +233,12 @@ fn declarations() -> X {
         (22, "ML2"),
         (23, "ML3"),
     ];
+    names.extend(more);
     let one = |(k, n): (i64, &str)| X::Object(vec![("PermanentName", t(n)), ("Key", X::I(k))]);
-    X::Object(vec![("Declarations", X::List(names.map(one).into()))])
+    X::Object(vec![(
+        "Declarations",
+        X::List(names.into_iter().map(one).collect()),
+    )])
 }
 
 type Guid = (i64, i64);
@@ -294,8 +299,18 @@ fn guid(k: usize) -> Guid {
 
 /// A run with its files in the folder `sample`; a third container holds a spectrum made from the others, which no reader takes.
 pub fn run(sample: &str, pixels: &[Pixel]) -> Vec<(String, Vec<u8>)> {
+    run_of(sample, pixels, "flexControl", &[])
+}
+
+/// The same, written by `program`, with `more` names of parameters.
+pub fn run_of(
+    sample: &str,
+    pixels: &[Pixel],
+    program: &'static str,
+    more: &[(i64, &str)],
+) -> Vec<(String, Vec<u8>)> {
     let (mut raw, mut laws, mut sums) = (Store::default(), Store::default(), Store::default());
-    raw.put((5, 5), 1, 520, &declarations());
+    raw.put((5, 5), 1, 520, &declarations(more));
     for (k, p) in pixels.iter().enumerate() {
         let g = guid(k);
         raw.put(g, 259, 256, &p.parameters());
@@ -308,7 +323,7 @@ pub fn run(sample: &str, pixels: &[Pixel]) -> Vec<(String, Vec<u8>)> {
         }
     }
     sums.put((9, 9), 258, 256, &pixels[0].intensities());
-    let mut all = vec![(format!("{sample}/Storage.mcf_idx"), storage("flexControl"))];
+    let mut all = vec![(format!("{sample}/Storage.mcf_idx"), storage(program))];
     all.extend(raw.files(sample, 1));
     all.extend(laws.files(sample, 2));
     all.extend(sums.files(sample, 3));

@@ -162,6 +162,25 @@ fn containers_of_another_program_are_not_a_run() {
     assert_eq!(key(&m), "err.file.notAccepted");
 }
 
+/// A rapifleX names its acquisition engine as the program, does not declare the largest count and has a high floor.
+#[test]
+fn a_run_of_the_acquisition_engine_is_known_by_its_parameters() {
+    let mut p = image();
+    for x in &mut p {
+        x.most = Some(-1);
+        x.counts.iter_mut().for_each(|y| *y += 1700);
+    }
+    let mut l = open(&run_of("img.d", &p, "acqe.exe", &[(36, "NTBCal")]));
+    assert_eq!((l.format().id(), l.missing(0)), ("bruker-flex", 0));
+    assert_eq!(l.index(0).unwrap()[0].base_peak, Some(6700.0));
+    let s = l.scan(0, 0).unwrap();
+    assert_eq!((s.intensity[0], s.intensity[PEAK]), (1703.0, 6700.0));
+    assert!((s.mz[PEAK] - 896.0).abs() < 1e-9, "{}", s.mz[PEAK]);
+    // the same program with other parameters is another instrument
+    let other = run_of("img.d", &p, "acqe.exe", &[]);
+    assert_eq!(key(&other), "err.file.notAccepted");
+}
+
 #[test]
 fn the_folder_is_a_run_whatever_its_name() {
     use mzlab_lettori::folder::{holds_run, is_run, lost_suffix};

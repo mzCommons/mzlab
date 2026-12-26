@@ -37,6 +37,17 @@ fn a_step_too_large_for_the_code_is_a_whole_sample() {
     }
 }
 
+/// The first sample is whole, whatever its size: a noisy detector starts at hundreds of counts.
+#[test]
+fn a_profile_that_starts_high_is_read() {
+    for first in [0, 255, 256, 1700, 70_000] {
+        let y = [first, 1310, 1290];
+        let b = profile_block(4, &y, Coding::Golomb);
+        let got = profile(&b, 4, &Limits::desktop()).unwrap();
+        assert_eq!(got, y.map(f64::from));
+    }
+}
+
 #[test]
 fn a_run_of_zeros_keeps_its_two_ends() {
     let y = [0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 5.0, 6.0];

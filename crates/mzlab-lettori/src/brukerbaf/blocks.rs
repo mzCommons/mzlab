@@ -200,15 +200,17 @@ const WHOLE: u32 = 7;
 const END: u32 = 15;
 
 /// Deltas in an exponential Golomb code of order 5: q zeros, a one, 5 + q bits. Seven zeros and a one come before a sample of 32 bits, not a delta: a step
-/// over 2032 counts is written so. The first byte is the first sample.
+/// over 2032 counts is written so, and the first sample always.
 fn golomb(b: &[u8], n: usize) -> Result<Vec<f64>> {
-    let s = b.get(12..).unwrap_or(&[]);
-    let (Some(1), Some(&first)) = (u32_at(b, 8), s.first()) else {
-        return Err(broken("header of a packed profile"));
+    let mut r = Bits {
+        b: b.get(8..).unwrap_or(&[]),
+        pos: 0,
     };
+    if r.zeros(WHOLE)? != WHOLE {
+        return Err(broken("header of a packed profile"));
+    }
     let mut out = Vec::new();
-    let mut r = Bits { b: s, pos: 8 };
-    let mut cur = i64::from(first);
+    let mut cur = r.take(32)? as i64;
     if n > 0 {
         out.push(cur as f64);
     }

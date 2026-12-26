@@ -24,6 +24,8 @@ const CALIBRATES: i64 = 4;
 const RAW: i64 = 1;
 /// The largest blob read that is not of counts: a real one is under 20 kB.
 const MAX_BLOB: u64 = 4 << 20;
+/// A parameter only the flex series has: a rapifleX run names its acquisition engine as the program, not flexControl.
+const OWN_PARAMETER: &str = "NTBCal";
 
 type Guid = (i64, i64);
 
@@ -175,9 +177,6 @@ impl Container {
     pub fn open(fs: &mut FileSet, limits: &Limits) -> Result<Container> {
         let main = fs.find(STORAGE).ok_or_else(|| fs.not_accepted())?;
         let (flex, streams) = tables(&mut fs.members, main, limits, storage)?;
-        if !flex {
-            return Err(fs.not_accepted());
-        }
         let mut c = Container {
             names: Names::new(),
             spectra: Vec::new(),
@@ -244,6 +243,9 @@ impl Container {
                     c.names.insert(*key, name.clone());
                 }
             }
+        }
+        if !flex && !c.names.values().any(|n| n == OWN_PARAMETER) {
+            return Err(fs.not_accepted());
         }
         Ok(c)
     }
@@ -347,9 +349,10 @@ impl Spectrum {
             return Err(broken("the counts are not packed"));
         };
         let y = packed(&b[at.clone()], limits)?;
-        // the blob says how many the counts are and the largest one
+        // the blob says how many the counts are and the largest one, or -1 when nobody looked for it
         let most = y.iter().copied().fold(0.0, f64::max);
-        let says = |name: &str, found: f64| r.number(&v, name).is_none_or(|n| n == found);
+        let says =
+            |name: &str, found: f64| r.number(&v, name).is_none_or(|n| n < 0.0 || n == found);
         if !says("UncompressedPoints", y.len() as f64)
             || !says("MaxIntensity", most)
             || most > f64::from(i32::MAX)
