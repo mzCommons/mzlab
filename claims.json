@@ -34,6 +34,7 @@
   },
   "OLD-BROWSER-RESET": {
     "branch": "claude/old-browser-reset",
+    "checkout": "66edaac569bb42bd9de499e12d84bda1",
     "created": 1798276821,
     "expires": 1798291221,
     "lease": 14400,
