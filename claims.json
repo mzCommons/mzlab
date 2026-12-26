@@ -14,36 +14,6 @@
     ],
     "seen": 1798270596
   },
-  "DRAW-RARE-PARTS": {
-    "branch": "claude/project-thread-sh93wb",
-    "checkout": "d48eb0eb592b4faa8b7f306ee853272b",
-    "created": 1798270128,
-    "expires": 1798298928,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "THIRD-PARTY-NOTICES.txt",
-      "docs/agenti/drawing.md",
-      "docs/agenti/optimizations-tried.md",
-      "docs/agenti/service-worker.md",
-      "mzlab/web/disegno-rari.js",
-      "mzlab/web/disegno-tablet.js",
-      "mzlab/web/draw.js",
-      "mzlab/web/vendor/README.md",
-      "mzlab/web/vendor/ketcher/assets/index-CVWz0NsB.js",
-      "tests/test_ketcher_on_demand.py",
-      "tests/test_manifest_sito.py",
-      "tests/test_site_packs.py",
-      "tests_e2e/e2e_draw_rare_parts.py",
-      "tests_e2e/e2e_ketcher_offline.py",
-      "tools/build_site.py",
-      "tools/ketcher-npm.json",
-      "tools/ketcher_on_demand.py",
-      "tools/site_packs.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1798270128
-  },
   "FORMULA-DEFAULTS": {
     "branch": "claude/formula-search-defaults",
     "checkout": "4c1ac5825ddb46ccaf1fb50e6acfd292",
