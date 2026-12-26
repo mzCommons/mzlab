@@ -67,6 +67,21 @@
     ],
     "seen": 1798319488
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/night-reds-27-dec",
+    "created": 1798325029,
+    "expires": 1798332229,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/print-page.js",
+      "tests_e2e/e2e_drop_ovunque.py",
+      "tests_e2e/e2e_flow_parent.py",
+      "tests_e2e/e2e_print_page.py",
+      "tests_e2e/e2e_saved_work.py"
+    ],
+    "seen": 1798325029
+  },
   "THERMO-SPS-REFERENCE": {
     "branch": "codex/8800-sps-reference",
     "checkout": "f5cab54426d94649997c9c7254fe1639",
