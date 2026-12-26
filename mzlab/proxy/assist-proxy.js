@@ -3,15 +3,17 @@
 // stream passed through unchanged while only `message_start`/`message_delta` are read for the usage, and the settlement. Standard Request/Response
 // only; the host gives the ledger, the secrets, the rate limit and the upstream fetch (adapters/). It never logs content.
 
+import { supported } from "./regions.js";
+
 export const UPSTREAM = "https://api.anthropic.com/v1/messages";
 export const ORIGINS = new Set(["https://mzcommons.github.io", "https://freeesta.github.io", "mzlab://localhost", "http://mzlab.localhost"]);
 export const MODELS = new Set(["claude-sonnet-5-5", "claude-haiku-5-5"]);
-export const LIMITS = { bodyBytes: 120 * 1024, messages: 40, userChars: 2000 };
+export const LIMITS = { bodyBytes: 480 * 1024, messages: 150, userChars: 2000 };
 const DOLLAR = 1_000_000;
-/** Micro-dollars. `ip` 0 = no IP counter (the owner). */
+/** Micro-dollars. `ip` 0 = no IP counter (the owner). 31 days at the public day cap stay under the monthly credit of 200 $, whatever day the credit renews. */
 export const CAPS = {
-  owner: { session: 2 * DOLLAR, ip: 0, day: 10 * DOLLAR, month: 150 * DOLLAR },
-  public: { session: DOLLAR / 2, ip: DOLLAR, day: 6 * DOLLAR, month: 150 * DOLLAR },
+  owner: { session: 2 * DOLLAR, ip: 0, day: 10 * DOLLAR, month: 180 * DOLLAR },
+  public: { session: 1.5 * DOLLAR, ip: 1.5 * DOLLAR, day: 6 * DOLLAR, month: 180 * DOLLAR },
 };
 const SOFT_PERCENT = 80;
 const SESSION = /^[A-Za-z0-9_-]{8,64}$/;
@@ -258,12 +260,37 @@ async function readJson(request) {
   }
 }
 
-/** A refused reservation: the global caps close the demo for everybody (503), the session and IP caps only for this visitor (429). */
+/** A refused reservation: the day and month caps close the assistant for everybody (503), the session and IP caps only for this visitor (429). One key for the page. */
 function admitFail(error, origin) {
   const limit = error.params && error.params.limit;
   if (error.error_key !== "err.llm.limit.spend") return fail(500, error.error_key, error.params, origin);
   if (limit === "day" || limit === "month") return fail(503, "err.llm.proxy.budget", { limit }, origin, { "x-mzlab-limit": limit });
-  return fail(429, "err.llm.limit.spend", error.params, origin, { "x-mzlab-limit": limit });
+  return fail(429, "err.llm.proxy.budget", { limit }, origin, { "x-mzlab-limit": limit });
+}
+
+/** What the provider's refusal says about our own account, which is nobody else's business: `credit` (the credit or a spend limit is used up), `account` (the
+ * key), or null (an error of this request, passed on). The words of the credit are not in Anthropic's documentation: an unknown wording is passed on. */
+function accountError(status, text) {
+  let e = {};
+  try {
+    e = JSON.parse(text).error || {};
+  } catch {
+    // not JSON: only the status speaks
+  }
+  const words = String(e.message || "").toLowerCase();
+  if (status === 402 || e.type === "billing_error" || (e.details && e.details.error_code === "enforced_spend_limit_reached")) return "credit";
+  if (words.includes("credit balance") || words.includes("api usage limits")) return "credit";
+  return status === 401 || status === 403 ? "account" : null;
+}
+
+/** The address a visitor is counted by: an IPv6 one by its /64, the part a connection keeps (the rest changes at will). */
+export function network(ip) {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head, tail] = ip.toLowerCase().split("::");
+  const a = head ? head.split(":") : [];
+  const b = tail ? tail.split(":") : [];
+  const all = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return all.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 
 /** The bytes of a 2xx answer pass unchanged; `finish()` (the settlement, run once) runs at the end, on a read error or on a cancel. */
@@ -333,6 +360,9 @@ export function makeProxy(deps) {
     if (!up.ok || !up.body) {
       const text = await up.text().catch(() => "");
       const r = await settle(ticket, ZERO_USAGE);
+      const ours = accountError(up.status, text);
+      if (ours === "credit") return fail(503, "err.llm.proxy.budget", { limit: "credit" }, origin, { "x-mzlab-limit": "credit" });
+      if (ours) return fail(503, "err.llm.proxy.off", {}, origin);
       return new Response(SECRET_LIKE.test(text) ? BLANK_ERROR : text, {
         status: up.status,
         headers: { "content-type": "application/json", "cache-control": "no-store", ...cors(origin), ...keep, ...spendHeaders(r.value ? r.value.session : head.session, head.cap) },
@@ -347,13 +377,15 @@ export function makeProxy(deps) {
     });
   }
 
-  async function handle(request, ip) {
+  /** `place`: {country, region} of the request, from the host. */
+  async function handle(request, ip, place) {
     const url = new URL(request.url);
     const origin = request.headers.get("origin") || "";
     if (url.pathname !== "/v1/messages" || (request.method !== "POST" && request.method !== "OPTIONS")) return fail(404, "err.llm.proxy.body", { field: "path" }, origin);
     if (!ORIGINS.has(origin)) return fail(403, "err.llm.proxy.origin", {}, "");
     if (request.method === "OPTIONS") return preflight(origin);
     if (flag("ASSIST_OFF")) return fail(503, "err.llm.proxy.off", {}, origin);
+    if (!supported(place)) return fail(403, "err.llm.proxy.region", {}, origin);
     const owner = await isOwner(request);
     if (deps.vars?.PHASE !== "1" && !owner) return fail(403, "err.llm.proxy.closed", {}, origin);
     const session = request.headers.get("x-mzlab-session") || "";
@@ -365,10 +397,10 @@ export function makeProxy(deps) {
     const mine = owner ? caps.owner : caps.public;
     let ipHash = null;
     if (!owner) {
-      const k = await deps.ledger.ipKey(ip || "");
+      const k = await deps.ledger.ipKey(network(ip || ""));
       if (k.error) return fail(500, k.error.error_key, k.error.params, origin);
       ipHash = k.value;
-      if (!(await deps.rateLimit(ipHash))) return fail(429, "err.llm.limit.spend", { limit: "rate" }, origin, { "x-mzlab-limit": "rate", "retry-after": "60" });
+      if (!(await deps.rateLimit(ipHash))) return fail(429, "err.llm.rate", { limit: "rate" }, origin, { "x-mzlab-limit": "rate", "retry-after": "60" });
     }
     const a = await deps.ledger.admit({ model: c.model, inBytes: bytes.length, maxTokens: c.maxTokens, session, ipHash, caps: mine });
     if (a.error) return admitFail(a.error, origin);

@@ -5,25 +5,36 @@
 | mzML | `.mzML`, `.mzML.gz` (also with MS-Numpress compression) | directly |
 | Mass spectrometry images | `.imzML` with its `.ibd` | choose or drop the two files together: one spectrum for each pixel |
 | Other open formats | `.mzXML`, `.mzData` (also named `.mzdata.xml`), netCDF `.cdf`, mzMLb, mz5, mzPeak | directly |
+| Spectra as labelled text | `.jpf` of JEOL MassCenter, JCAMP-DX `.jdx` and `.dx` with mass spectra, libraries included | directly |
+| GRAMS | `.spc` with mass spectra, a chromatogram or a diode array | directly |
+| GAML and AnIML | `.gaml`, `.animl` with mass spectra, chromatograms or a diode array | directly |
+| mzDB | `.mzdb` | directly |
+| G.A.S. GC-IMS | `.mea` of the FlavourSpec: chromatograms only, since the instrument measures no mass | directly |
+| Shimadzu Axima (MALDI) | the `.run`, `.raw` and `.cal` of a spectrum | open the three files together, or their folder |
 | Thermo | `.raw` | directly, in the site and in the app |
+| PerkinElmer TotalChrom | `.raw` of a gas chromatograph (FID, TCD): the chromatogram | directly |
 | SCIEX | `.wiff` with its `.wiff.scan` | directly; drop both files. Old QSTAR files are a single `.wiff`: drop it alone |
 | SCIEX TOF/TOF | `.t2d` spectra of the 4700, 4800 and 5800 (MALDI) | reader module, fetched when needed |
 | Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, 6560 ion mobility, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder |
 | Waters | `.raw` folders | reader module, fetched when needed |
-| Shimadzu | `.qgd`, `.lcd` | reader module, fetched when needed |
-| Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
+| Shimadzu | `.qgd`, `.lcd`, `.gcd` | reader module, fetched when needed |
+| Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
 | Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`), or the `.d` folder of a flexImaging run (`.mcf` files) | reader module, fetched when needed |
+| Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |
 | UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |
 | MOBILion | `.mbi` files of the SLIM ion mobility instruments | reader module, fetched when needed |
+| Chromatography without mass spectra | `.gcd` and `.lcd` (Shimadzu), `.ch` and `.uv` files or their `.D` folder (Agilent ChemStation), `.dx` (Agilent OpenLab CDS 2, with its mass spectra when the `.MSScan.bin` and `.MSPeak.bin` files are beside it), `.unt` and `.u2` (Bruker HyStar), `.arw` (text of Waters Empower), `.cmbx` (Chromeleon backup, one sample for each injection), `.prm` (DataApex Clarity), `.dat` and its text `.dat.asc` (EZChrom Elite), `.res` and the exported `.zip` (UNICORN of the ÄKTA systems) | the traces of the detectors and, where the file has them, the UV spectra |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
 mzLab does not read SCIEX `.wiff2`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.
 
-A Bruker, Agilent or Waters folder that lost its `.d` or `.raw` when it was renamed opens as well: mzLab knows it by the files inside.
+A Bruker, Agilent or Waters folder that lost its `.d` or `.raw` when it was renamed opens as well: mzLab knows it by the files inside. When the folder also holds a converted copy of the run (an exported `.mzXML`, for example), the app and the command line read the run, not the copy.
 
 All readers are written in Rust for mzLab. They run in the browser and in the desktop app with the same code.
 
-UV spectra (diode array) are read from SCIEX, Thermo, Waters, Shimadzu, Agilent ChemStation and mzML files, not yet from Agilent MassHunter folders: see [UV detector](../data/uv.md).
+UV spectra (diode array) are read from SCIEX, Thermo, Waters, Shimadzu, Agilent ChemStation, Bruker HyStar, Empower text and mzML files, not yet from Agilent MassHunter folders: see [UV detector](../data/uv.md).
+
+A run with no mass spectra, only the traces of a detector such as UV or FID, opens on the chromatogram of that detector. It can be opened together with runs of a mass spectrometer.
 
 ## What has been checked
 
@@ -37,4 +48,4 @@ Thermo `.meth` methods and `.sld` sequences open too. An Agilent `.m` method fol
 
 ## Writing
 
-mzLab writes mzML (indexed), Excel tables (.xlsx), CSV, figures (PNG, SVG, PDF) and its own `.mzfeat` feature tables. See [Convert to mzML](convert.md).
+mzLab writes mzML (indexed), Excel tables (.xlsx), CSV, figures (PNG, SVG, PowerPoint) and its own `.mzfeat` feature tables. See [Convert to mzML](convert.md).

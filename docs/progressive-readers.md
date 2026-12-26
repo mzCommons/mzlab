@@ -28,10 +28,27 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-baf | bruker | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
 | bruker-flex | bruker | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
+| varian-xms | bruker | N | R | .xms run of a triple quadrupole. Transitions are chromatograms, not scans. | `xms.rs` |
+| bruker-lc | bruker | N | R | .unt or .u2 of HyStar without mass data. Traces and UV matrix, no scans. | `traces_only.rs` |
+| agilent-dx | agilent | N | R | .dx of OpenLab, with the .MSScan.bin and .MSPeak.bin beside it when it has mass spectra. | `traces_only.rs` |
+| empower-arw | traces | N | R | .arw text of Empower. One trace or a UV matrix, no scans. | `traces_only.rs` |
+| chromeleon-cmbx | traces | N | R | .cmbx backup. One sample for each injection, no scans. | `traces_only.rs` |
+| clarity-prm | traces | N | R | .prm of Clarity. Traces and a UV matrix, no scans. | `traces_only.rs` |
+| ezchrom | thermo | N | R | .dat of EZChrom Elite and its .asc text. Traces, no scans. | `traces_only.rs` |
+| unicorn | traces | N | R | .res and exported .zip of UNICORN. One sample for each chromatogram, no scans. | `traces_only.rs` |
 | uimf | bruker | N | R | .uimf ion mobility run. One frame is one spectrum. | `uimf.rs` |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
 | shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |
 | andi-ms | aperti | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. | `andi_ms.rs` |
+| jcamp | misc | N | R | .jpf of JEOL, .jdx or .dx of JCAMP-DX. Single spectra and libraries often have no time. | `jcamp.rs` |
+| grams-spc | misc | N | R | .spc of GRAMS. Mass spectra, a trace or a diode array; other techniques are refused. | `exchange.rs` |
+| gaml | misc | N | R | .gaml document. One sample for each experiment. | `exchange.rs` |
+| animl | misc | N | R | .animl document. A spectrum takes its time from the parent step. | `exchange.rs` |
+| gas-mea | misc | N | R | .mea of a GC-IMS. Traces only, no mass. | `exchange.rs` |
+| totalchrom | misc | N | R | .raw of a PerkinElmer gas chromatograph. One trace, no mass. | `exchange.rs` |
+| mzdb | misc | N | R | .mzdb database. The points of a spectrum lie in several blocks. | `exchange.rs` |
+| axima-run | misc | N | R | .run of an Axima (MALDI) with its .raw and .cal. One spectrum, no time. | `axima.rs` |
+| bruker-ftms | misc | N | R | .d of an FT-ICR with ser or fid and no analysis.baf. Each spectrum is computed from its signal. | `bruker_ftms.rs` |
 | mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. | `open_numpress.rs` |
 | mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. | `open_mzdata.rs` |
 | mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. | `open_enc.rs` |

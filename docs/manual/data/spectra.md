@@ -35,6 +35,8 @@ In a flow injection run the sample is a short plug in a stream of solvent. Right
 
 ## Ion mobility
 
-For a file with ion mobility (timsTOF, or an mzML with mobility values), the "Ion mobility" button above the spectrum opens a map of m/z against 1/K₀ or drift time, over the time window and the m/z zoom of the spectrum. Click an ion, or type its m/z, to see its mobilogram: two tops at one m/z can be two isomers. Type its charge to get the collision cross section (CCS) in nitrogen at 305 K. "Table" gives the values. In the CLI use `trace mobility`, or `ion ccs` without a file.
+For a file with ion mobility (timsTOF, or an mzML with mobility values), the "Ion mobility" button above the spectrum opens a map of m/z against 1/K₀ or drift time, over the time window and the m/z zoom of the spectrum. Click an ion, or type its m/z, to see its mobilogram: two tops at one m/z can be two isomers. Type its charge to get the collision cross section (CCS) in nitrogen at 305 K. "Table" gives the values. Drag up or down on the map to choose a band of mobility, or type its two ends. A second plot then shows only the ions of that band: the chromatogram of the ion you chose, or the spectrum when no ion is chosen. In the CLI use `trace mobility`, or `ion ccs` without a file.
 
 For every row of a feature table, open its files in Data and press "Mobility and CCS" above the table. A row is read in the file where its area is largest. A row without a charge has no CCS: type the charge in "z if unknown".
+
+Two isomers can have one m/z and one retention time and still separate by mobility. Press "Split isomers" above the table: a row whose ion has two or more separate tops becomes one row for each top, with its part of the area in every file. "Undo split" brings the first table back, "Save table" downloads the new one. All files with a peak of that row must be open in Data. A row for which one of them has no mobility stays whole, and the line under the button says so.

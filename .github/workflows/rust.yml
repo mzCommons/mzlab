@@ -10,7 +10,7 @@ on:
   # merge queue of main: GitHub starts this run on the temporary merge branch; like a push it runs every job (ci_base.py gives no merge base),
   # so the required names report on the queued commit. The cache saves stay on main (ref is gh-readonly-queue/..., not refs/heads/main).
   merge_group:
-  # release-auto.yml starts it on its bump PR (a PR opened by GITHUB_TOKEN starts no run by itself); no base, so every job runs
+  # release-auto.yml starts it on the branch of a version (a push of GITHUB_TOKEN starts no run by itself); no base, so every job runs
   workflow_dispatch:
 
 permissions:
@@ -72,8 +72,8 @@ jobs:
           echo "affected crates: $aff"
           if [ "$aff" = ALL ] || echo " $aff " | grep -qE ' mzlab-(attributio-wasm|chem|chem-wasm|llm|llm-wasm) '; then echo "misca=true" >> "$GITHUB_OUTPUT"; else echo "misca=false" >> "$GITHUB_OUTPUT"; fi
           echo "wasm=$PRW" >> "$GITHUB_OUTPUT"
-          # deny checks licences and sources of the dependencies: it runs only when manifests, lockfile, deny.toml, vendor/ or this workflow changed
-          if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '(^|/)Cargo\.(toml|lock)$|^deny\.toml$|^vendor/|^\.github/workflows/rust\.yml$'; then
+          # deny checks licences and sources of the dependencies: it runs only when manifests, lockfile, .cargo/deny.toml, vendor/ or this workflow changed
+          if git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" | grep -qE '(^|/)Cargo\.(toml|lock)$|^\.cargo/deny\.toml$|^vendor/|^\.github/workflows/rust\.yml$'; then
             echo "deny=true" >> "$GITHUB_OUTPUT"
           else
             echo "deny=false" >> "$GITHUB_OUTPUT"
@@ -489,7 +489,7 @@ jobs:
             target
           key: ${{ steps.rcache.outputs.cache-primary-key }}
 
-  # Licences and sources of the dependencies (deny.toml). The advisories (RustSec) change every day: they are checked by .github/workflows/advisories.yml, not here.
+  # Licences and sources of the dependencies (.cargo/deny.toml). The advisories (RustSec) change every day: they are checked by .github/workflows/advisories.yml, not here.
   deny:
     needs: changes
     if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.deny == 'true'

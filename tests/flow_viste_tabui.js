@@ -32,5 +32,8 @@ eq(dt.rows[0], ["3", "5: 10; 10: 200", "in time 0, taken out by the blank", "C8H
 eq(F.readTptabDetail({ times: [5, 10, 20], rows: [{ row: 3, series: [0, 200, null] }] }).rows[0][1], "5: 0; 10: 200; 20: not measured");
 eq(F.measuredRuns([5, 10, 20, 30, 40], [0, 200, null, 50, null]), [[[5, 0], [10, 200]], [[30, 50]]]);
 eq([F.measuredRuns([5], [null]), F.measuredRuns([5, 10], [1, 2])], [[], [[[5, 1], [10, 2]]]]);
+// the article and patent counts of the candidate list are columns only when the list has them
+const counted = F.readCandidates({ hits: [{ query: "q1", name: "A", score: 0.5, pubmed: 0, patents: 12 }, { query: "q1", name: "B", score: 0.4 }] });
+eq([counted.head.slice(6, 8), counted.rows.map(r => r.slice(6, 8))], [["PubMed articles", "Patents"], [["0", "12"], ["", ""]]]);
 eq([F.viewFor("tp", { label: "x.json" }).id, F.viewFor("tp", { label: "x.csv" }).id], ["tp", "table"]);
 console.log("ok");

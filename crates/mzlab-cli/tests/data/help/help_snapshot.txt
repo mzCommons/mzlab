@@ -98,7 +98,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
-       mzlab-cli trace mobility FILE ...   mobility map or mobilogram
+       mzlab-cli trace mobility FILE ...   mobility map, mobilogram, or a band
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
        mzlab-cli dad trace FILE ...   UV trace at a wavelength
@@ -110,6 +110,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
+       mzlab-cli lib edit FILE.msp [--out PATH]   check, correct, filter an MSP library
        mzlab-cli lib find ...   library lookup
        mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries
@@ -120,12 +121,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   one scan's header
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 in a window
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
-       mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
+       mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   strong m/z traces
        mzlab-cli layout check FILE [--data FILE...] [--out PATH]   check a layout
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link or code
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   high-resolution peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
@@ -306,7 +308,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
-       mzlab-cli trace mobility FILE ...   mobility map or mobilogram
+       mzlab-cli trace mobility FILE ...   mobility map, mobilogram, or a band
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
        mzlab-cli dad trace FILE ...   UV trace at a wavelength
@@ -318,6 +320,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
+       mzlab-cli lib edit FILE.msp [--out PATH]   check, correct, filter an MSP library
        mzlab-cli lib find ...   library lookup
        mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries
@@ -328,12 +331,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   one scan's header
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 in a window
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
-       mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
+       mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   strong m/z traces
        mzlab-cli layout check FILE [--data FILE...] [--out PATH]   check a layout
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link or code
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   high-resolution peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
@@ -514,7 +518,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
-       mzlab-cli trace mobility FILE ...   mobility map or mobilogram
+       mzlab-cli trace mobility FILE ...   mobility map, mobilogram, or a band
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
        mzlab-cli dad trace FILE ...   UV trace at a wavelength
@@ -526,6 +530,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
+       mzlab-cli lib edit FILE.msp [--out PATH]   check, correct, filter an MSP library
        mzlab-cli lib find ...   library lookup
        mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries
@@ -536,12 +541,13 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   one scan's header
        mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 in a window
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
-       mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
+       mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   strong m/z traces
        mzlab-cli layout check FILE [--data FILE...] [--out PATH]   check a layout
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link or code
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   high-resolution peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
@@ -1397,7 +1403,7 @@ mzlab-cli file convert: vendor files to indexed mzML, the step convert.mzml of t
 usage: mzlab-cli file convert INPUT... --out FOLDER [--sample LIST] [--name file|sample] [--compression KIND] [--zlib N] [--numpress] [--keep-origin] [--peaks WHICH] [--spectrum TYPE] [--dad-delay D] [--workers N] [--report FILE.json] [--json] [--dry-run] [--fresh] [--set conv.NAME=VALUE...]
 
   INPUT...             a file, a maker's folder (.D, .d, .raw) or a folder to look through; a .wiff is taken with its .wiff.scan, an .imzML
-                       with its .ibd, and a dataset with several samples gives one mzML per sample
+                       with its .ibd, a .dx with its .MSScan.bin and .MSPeak.bin, and a dataset with several samples gives one mzML per sample
   --out FOLDER         where the mzML files are written: NAME.mzML (NAME-ID.mzML for the sample ID of a dataset with several); the cache is in
                        FOLDER/.convert. A name that ends in .mzML is a file, not a folder: exit 2, unless that folder exists
   --sample LIST        only these samples of a dataset with several (.wiff): ids and ranges, 1,3,5 or 2-4; the others are not read. The mzML of a

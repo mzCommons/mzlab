@@ -1,0 +1,42 @@
+# Small exchange formats (`.spc`, GAML, AnIML, `.mea`, mzDB, TotalChrom `.raw`)
+
+Six formats in the `.wasm` module `misc`, built on `crates/mzlab-lettori/src/exchange/`: `run.rs` is the reader they share (samples, scans, traces, diode array, losses), and a format gives it only what is in the file and a `Layout` that reads the points of one spectrum. No code of another reader is used. The formats were read from their published descriptions and from public files.
+
+An error of these formats is `err.file.exchangeDamaged`, with what does not add up in the detail. A file of another technique (NMR, infrared) is `err.file.notMass`, with its axis or technique.
+
+## `.spc` of GRAMS (`spc/`, id `grams-spc`)
+- A header of 512 bytes (version `4B`) or 224 (`4D`, before 1996), then sub-files of 32 bytes and their values. Numbers: 32-bit floats when the exponent is -128, else integers of 16 or 32 bits times 2^(exponent - bits). In the old form the two halves of an integer are swapped.
+- X is even between the first and the last value, or written once before the sub-files, or in each sub-file.
+- X in m/z: a spectrum per sub-file, its time in Z. X in minutes or seconds: a trace. X in nanometres with Z in time: a diode array. Some programs leave the code of the axis at zero and write its name as text.
+- The directory at the end repeats where the sub-files are: it is not needed. The big-endian form (`4C`) was never met.
+
+## GAML and AnIML (`markup/`)
+- `xml.rs` is an XML document as a flat list, tolerant of a cut or a damaged tag: what comes before stays. Both formats need the whole document in memory.
+- GAML (id `gaml`): an `experiment` is a sample, a `trace` a detector. Traces per filter repeat the spectra of the whole run: the copies are joined by time and by the text of their arrays, and the filter gives level, precursor and polarity. A `CHROM` trace linked to the spectra is their total.
+- The converter for MassLynx writes absorbance as `UNKNOWN`: the values are millionths.
+- AnIML (id `animl`): the steps with one test sample are one run. A table over m/z is a spectrum, and its time is that of the point of the parent step it names. The `length` of a table is not to be trusted.
+
+## `.mea` of G.A.S. (`mea.rs`, id `gas-mea`)
+- GC-IMS (FlavourSpec): no mass is measured. Lines `name = value [unit]`, a zero byte, then a row of 16-bit integers over the drift time for each moment.
+- A row takes (`Chunk averages` + 1) × `Chunk trigger repetition`.
+- It opens as traces: the sum of each row, its highest point, the reactant ion peak, and the flows and pressures. The map over drift time and retention time is not shown.
+
+## mzDB (`mzdb.rs`, id `mzdb`)
+- An SQLite database, read with the reader of the Bruker files (`bruker/sqlite_min`). `bounding_box` has the points in blocks: a slice of m/z of a few spectra in a row. A block says the number of each spectrum and of its points.
+- The column `bb_first_spectrum_id` does not always name the block with the first points: blocks are found by the number written inside them.
+- The time comes from the fragment of mzML of the spectrum, since the column has 32 bits.
+- Packed points (`compression` other than `none`) are refused.
+
+## `.raw` of TotalChrom (`totalchrom.rs`, id `totalchrom`)
+- The signal of one detector of a PerkinElmer gas chromatograph (FID, TCD), and nothing of Thermo: it starts with `PENX`. Numbers are big-endian. A text has its length before it and zeros up to a multiple of four.
+- Head: who made the run, where and when, operator, sequence, autosampler, length of the run (f64, minutes, rounded to 32 bits), count of the points, channel, paths of the run and of the methods. Then the count again and the points, i32. Then the method, with a description, notes and the model.
+- A moment is written twice: seconds since 1970, and day and month from zero with the time on the clock of the computer. The second one is used.
+- The first point is placed at zero: no file says it. The points per second are the count over the length, a whole number in every file met.
+- The unit of the points is not in the file: the trace has none.
+- The page tells the file from its first bytes and gives it the ending `.penx` (`openFormats` in `upload-helpers.js`), because by its name `.raw` goes to the module of Thermo. The reader puts `.raw` back.
+- When every byte after the points is zero, the zeros that end the points are a part a stopped download left blank: they are left out and counted as lost.
+- Settings of the oven, the injector and the detectors follow as keywords (`RATE`, `RANGE`, `RAMP`): not decoded.
+
+## Checks
+- `tests/exchange.rs`, `reader_mutations.rs` and the fuzz target `lettori_exchange` use `tests/common_exchange`, one invented run written in every format. `tests/test_lettori_parita_exchange.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_exchange.py`.
+- Public files read again by a separate program, all equal: 1,198 spectra of `.spc`, 1,152 of GAML, 34 of AnIML, 48 of mzDB, 45 chromatograms, the sums of a `.mea`, and the 47 traces of a public set of TotalChrom runs.

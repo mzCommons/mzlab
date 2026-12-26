@@ -55,6 +55,8 @@ async function srmAlone(/** @type {Blob} */ f, /** @type {string} */ text) {
   if (at < 0 || !text.includes('accession="MS:1000583"', at) || text.includes("<spectrumDescription")) return false;      // a draft before mzML 1.0 stays with the engine
   return !/SRM SIC |accession="MS:1001473"/.test(await f.slice(Math.max(at, f.size - HEAD)).text());
 }
+/** true when the bytes the module looks at (`mzml_enc.rs` recognize, 64 KB) are all ASCII */
+const asciiHead = async (/** @type {Blob} */ f) => new Uint8Array(await f.slice(0, HEAD).arrayBuffer()).every(b => b < 128);
 const cancelled = () => Object.assign(new Error("cancelled"), { cancelled: true });
 
 const LETTORI_MOD = {
@@ -77,7 +79,8 @@ const LETTORI_MOD = {
       const h = new Uint8Array(await f.slice(0, 256).arrayBuffer());
       if ((h[0] === 255 && h[1] === 254) || (h[0] === 254 && h[1] === 255) || (h[0] === 60 && h[1] === 0) || (h[0] === 0 && h[1] === 60)) return "aperti";
       const enc = /^[^>]*<\?xml[^>]*encoding\s*=\s*["']([^"']+)/i.exec(String.fromCharCode(...h));
-      if (enc && !/^(utf-?8|us-ascii|ascii)$/i.test(enc[1])) return "aperti";
+      // a Latin label over ASCII bytes (OpenMS, the first ProteoWizard) and a UTF-16 label over plain bytes stay with the engine: the module refuses them (`mzml_enc.rs`)
+      if (enc && !/^(utf-?8|us-ascii|ascii|utf-16(le|be)?)$/i.test(enc[1]) && !(/^(iso[-_]8859-1|latin-?1|windows-1252|cp1252)$/i.test(enc[1]) && await asciiHead(f))) return "aperti";
       for (let n = HEAD; ; n = Math.min(n * 2, HEAD_MAX)) {
         const text = await f.slice(0, n).text();
         if (NUMPRESS.test(text) || (n === HEAD && await srmAlone(f, text))) return text.includes("<mzML") ? "aperti" : "";
@@ -88,7 +91,9 @@ const LETTORI_MOD = {
   /** the family of a dataset from the names of its members (extension, or a part of the path), or "" */
   famigliaDi(/** @type {string[]} */ names) {
     const n = names.map(x => x.toLowerCase());
-    return Object.keys(FAM).find(k => n.some(x => FAM[k].ext.some(e => x.endsWith(e)) || FAM[k].membri.some(m => x.includes(m)))) || "";
+    const first = (/** @type {(f: { ext: string[], membri: string[] }, x: string) => boolean} */ is) => Object.keys(FAM).find(k => n.some(x => is(FAM[k], x)));
+    // the members first: a `.dat` is a run of one maker, and also a part of the folder of another
+    return first((f, x) => f.membri.some(m => x.includes(m))) || first((f, x) => f.ext.some(e => x.endsWith(e))) || "";
   },
   /** the name of the mzML made from `name`: "x.ext" -> "x.mzML", or "x.ext.mzML" when that name is taken (names in any case) */
   mzmlName(/** @type {string} */ name, /** @type {string[]} */ taken) {

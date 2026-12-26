@@ -6,6 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use mzlab_core::readers::{self, FileSet, Limits, Member, Reader};
+use mzlab_core::wiff::embedded::opens_alone;
 
 fn files(tag: &str) -> PathBuf {
     let out = std::env::temp_dir().join(format!("mzlab_wiff_inside_{tag}_{}", std::process::id()));
@@ -80,22 +81,40 @@ fn a_wiff_with_its_spectra_inside_reads_as_the_pair_with_the_same_scans() {
     }
 }
 
-#[test]
-fn an_old_tof_block_is_counted_from_the_pulse_with_the_tick_of_the_converter() {
-    let dir = files("tof");
-    let mut l = readers::open(set(&dir, &["tof.wiff"]), &Limits::sito()).unwrap();
-    let n = l.index(0).unwrap().len();
-    let seen: Vec<_> = (0..n)
+/// The m/z and counts of every scan of `name`.
+fn points(dir: &Path, name: &str) -> Vec<(Vec<f64>, Vec<f32>)> {
+    let mut l = readers::open(set(dir, &[name]), &Limits::sito()).unwrap();
+    (0..l.index(0).unwrap().len())
         .map(|k| l.scan(0, k).unwrap())
         .map(|s| (s.mz, s.intensity))
-        .collect();
-    // 200 empty bins, a point, 2 empty bins, a point; then 10000 empty bins and two points: m/z = ((bin * 0.625 - 5) * 0.004)^2
-    let mz = |bin: f64| ((bin * 0.625 - 5.0) * 0.004).powi(2);
+        .collect()
+}
+
+/// m/z of the synthetic runs at `tick` ticks of 0.625 ns after the pulse.
+fn mz(tick: f64) -> f64 {
+    ((tick * 0.625 - 5.0) * 0.004).powi(2)
+}
+
+#[test]
+fn an_old_tof_block_is_counted_from_the_pulse_with_the_tick_of_the_converter() {
+    // 200 empty ticks, a point, 2 empty ticks, a point; then 10000 empty ticks and two points: a point is at the end of its tick
     assert_eq!(
-        seen,
+        points(&files("tof"), "tof.wiff"),
         [
-            (vec![mz(200.0), mz(203.0)], vec![5.0, 9.0]),
-            (vec![mz(10000.0), mz(10001.0)], vec![200.0, 1.0]),
+            (vec![mz(201.0), mz(204.0)], vec![5.0, 9.0]),
+            (vec![mz(10001.0), mz(10002.0)], vec![200.0, 1.0]),
+        ]
+    );
+}
+
+/// An experiment with bins two ticks wide: its tokens still count ticks, so the masses are not four times too high.
+#[test]
+fn an_old_tof_block_with_wide_bins_keeps_its_masses() {
+    assert_eq!(
+        points(&files("tofwide"), "tof_wide.wiff"),
+        [
+            (vec![mz(200.0), mz(202.0)], vec![5.0, 9.0]),
+            (vec![mz(10000.0), mz(10002.0)], vec![200.0, 1.0]),
         ]
     );
 }
@@ -127,4 +146,45 @@ fn a_wiff_of_a_pair_still_asks_for_its_partner() {
         .err()
         .unwrap();
     assert_eq!(e.key, "err.file.wiffNoScan");
+}
+
+/// A copy cut short is told as such or opens with the scans it still has: it never asks for a `.wiff.scan` that such a file does not have.
+#[test]
+fn a_cut_wiff_with_its_spectra_inside_never_asks_for_a_scan_file() {
+    let dir = files("cut");
+    let whole = std::fs::read(dir.join("inside.wiff")).unwrap();
+    let pair = std::fs::read(dir.join("pair.wiff")).unwrap();
+    let alone = |b: &[u8]| {
+        let member = Member {
+            name: "x.wiff".into(),
+            dim: b.len() as u64,
+            data: Box::new(b.to_vec()),
+            sha1: None,
+        };
+        let members = vec![member];
+        readers::open(FileSet { members }, &Limits::sito()).map_err(|e| e.key)
+    };
+    let (mut refused, mut opened) = (0, 0);
+    for cut in (512..whole.len() - 512).step_by(256) {
+        let b = &whole[..cut];
+        match alone(b) {
+            Err(key) => {
+                assert!(
+                    ["err.file.wiffTruncated", "err.file.wiff"].contains(&key),
+                    "cut at {cut}: {key}"
+                );
+                refused += 1;
+            }
+            Ok(l) => {
+                assert_eq!(l.samples().len(), 3, "cut at {cut}");
+                opened += 1;
+            }
+        }
+        assert!(opens_alone(b.to_vec(), "x.wiff"), "cut at {cut}");
+    }
+    assert!(refused > 0, "no cut was refused ({opened} opened)");
+    // one of a pair still waits for its partner
+    assert_eq!(alone(&pair).err(), Some("err.file.wiffNoScan"));
+    assert!(!opens_alone(pair, "x.wiff"));
+    assert!(opens_alone(whole, "x.wiff"));
 }

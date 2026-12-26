@@ -203,9 +203,7 @@ pub(crate) fn open_sample(file: &Path, sample: Option<u32>, tmp: &Path) -> Resul
     let end = routes.idx.scans.iter().map(|s| s.end).max().unwrap_or(0);
     let reads = l.is_some();
     let (mut m, k) = open_mzml(file, l, &label, &ids)?;
-    let mut chroms = m.chromatograms(end)?;
-    let mut facts: Facts =
-        mzlab_core::iteminfo::facts_from(&mut m, end, chroms.len() as i64, true)?;
+    let (mut chroms, mut facts) = traces_of(&routes, &mut m, end, mzml && reads)?;
     let optical = if mzml && reads {
         let (mut original, _) = open_mzml(file, None, &label, &ids)?;
         if !chroms.is_empty() {
@@ -426,6 +424,26 @@ pub(crate) use text::{jnum, jstr, pairs, points_csv, points_doc, tokens};
 #[cfg(test)]
 #[path = "extract_tests.rs"]
 pub(crate) mod tests;
+
+/// The chromatograms and the facts of a sample. The list of the index has the total trace of UV spectra too; a `shell` of an mzML has offsets of its own,
+/// never shared through the layout.
+fn traces_of<R: ReadAt, M: ReadAt>(
+    routes: &Routes<R>,
+    m: &mut Mzml<M>,
+    end: u64,
+    shell: bool,
+) -> Result<(Vec<Chrom>, Facts)> {
+    if shell {
+        let v = m.chromatograms(end)?;
+        let f = mzlab_core::iteminfo::facts_from(m, end, v.len() as i64, true)?;
+        return Ok((v, f));
+    }
+    let l = &routes.idx.layout;
+    let v = l.chromatograms(m, end)?.to_vec();
+    let n = v.iter().filter(|c| !c.sums_spectra()).count();
+    let f = l.facts(m, end, n as i64, true)?;
+    Ok((v, f))
+}
 
 fn restore_headers(chroms: &mut [Chrom], original: Vec<Chrom>) {
     let by_id: std::collections::HashMap<_, _> = original.iter().map(|c| (&c.id, c)).collect();

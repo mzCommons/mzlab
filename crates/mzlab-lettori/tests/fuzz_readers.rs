@@ -5,16 +5,22 @@
 #[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
 mod agilent_synth;
 mod common;
+mod common_axima;
 mod common_baf;
+mod common_exchange;
 mod common_flex;
+mod common_ftms;
 mod common_ims;
 mod common_imzml;
+mod common_jcamp;
 mod common_seeds;
 mod common_sqlite;
 mod common_t2d;
 mod common_thermo_multi_uv;
+mod common_traces;
 mod common_uimf;
 mod common_waters;
+mod common_xms;
 mod common_yep;
 #[path = "../../../fuzz/ingressi_lettori.rs"]
 #[allow(dead_code)]
@@ -54,6 +60,12 @@ fn entries() -> Vec<Entry> {
         ("uimf", ingressi_lettori::lettori_uimf),
         ("imzml", ingressi_lettori::lettori_imzml),
         ("t2d", ingressi_lettori::lettori_t2d),
+        ("xms", ingressi_lettori::lettori_xms),
+        ("traces", ingressi_lettori::lettori_traces),
+        ("jcamp", ingressi_lettori::lettori_jcamp),
+        ("axima", ingressi_lettori::lettori_axima),
+        ("brukerftms", ingressi_lettori::lettori_brukerftms),
+        ("exchange", ingressi_lettori::lettori_exchange),
         ("hdf5", ingressi_lettori::lettori_hdf5),
         ("mzpeak", ingressi_lettori::lettori_mzpeak),
     ]

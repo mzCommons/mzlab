@@ -12,6 +12,10 @@ crate-type = ["cdylib", "rlib"]
 # the families, forwarded to mzlab-lettori: tools/build_lettori_wasm.sh builds one .wasm per family with --no-default-features --features <family>
 # every open format in one module
 aperti = ["lettura", "mzlab-lettori/aperti"]
+# the small formats rarely met, in one module of their own: JCAMP-DX and JEOL `.jpf`, `.spc` of GRAMS, GAML and AnIML, `.mea` of G.A.S., mzDB
+misc = ["lettura", "mzlab-lettori/misc", "mzlab-core/mappa-dad"]
+# the runs of an LC without mass spectra: Empower, Chromeleon, Clarity, UNICORN
+traces = ["lettura", "mzlab-lettori/traces", "mzlab-core/mappa-dad"]
 # the sessions of the engine's external reader and the whole-file conversion to mzML, with the matrix of the diode array and its views
 thermo = ["lettura", "mzlab-lettori/thermo", "mzlab-core/mappa-dad"]
 # with the read-only .wiff inventory and verify (`mzlab-cli file inventory|verify`)
@@ -20,7 +24,7 @@ sciex = ["lettura", "mzlab-lettori/sciex", "mzlab-core/wiffwrite"]
 agilent = ["lettura", "mzlab-lettori/agilent", "mzlab-core/mappa-dad"]
 waters = ["lettura", "mzlab-lettori/waters", "mzlab-core/mappa-dad"]
 shimadzu = ["lettura", "mzlab-lettori/shimadzu", "mzlab-core/mappa-dad"]
-# every run of the maker in one module, with `.uimf` (PNNL), on the same SQLite reader, and `.t2d` (SCIEX TOF/TOF), on the same inflate
+# every run of the maker in one module, with `.uimf` (PNNL), on the same SQLite reader, and `.t2d` (SCIEX TOF/TOF), on the same inflate; and the `.xms` runs of its triple quadrupoles
 bruker = ["lettura", "mzlab-lettori/bruker", "mzlab-core/mappa-dad"]
 # the zstd decoder alone (`zstd_decode`): the module `zstd` of the page, loaded by lettori-worker.js when `aperti` meets zstd data (mzML arrays, mzPeak pages, mzMLb chunks); it calls it through `globalThis.mzlabZstd`
 zstd = ["mzlab-lettori/zstd"]

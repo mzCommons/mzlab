@@ -2512,11 +2512,13 @@ dependencies = [
  "mzlab-rawsynth",
  "resvg",
  "rustls",
+ "rustls-native-certs",
  "serde_json",
  "sha2 0.11.3",
  "tempfile",
  "ureq",
  "webpki-roots 1.0.12",
+ "windows-registry",
 ]
 
 [[package]]
@@ -2797,6 +2799,15 @@ name = "mzlab-picchi"
 version = "1.2.0"
 dependencies = [
  "libm",
+]
+
+[[package]]
+name = "mzlab-publink-wasm"
+version = "1.2.0"
+dependencies = [
+ "mzlab-bridge",
+ "mzlab-core",
+ "wasm-bindgen",
 ]
 
 [[package]]

@@ -18,7 +18,7 @@ html:not(.phone) header :is(#fs-btn,#np-set,.hq[data-help=header]):hover{backgro
 /* The header looks the same in Data and in Drawing: the icon tint and stroke do not depend on the page. */
 header #sb-toggle{justify-content:center}
 header :where(.ti,.ic,#np-set:not(:hover),.hq[data-help=header]:not(:hover)) svg,
-#tools :is(#navfile,#g-tools) button svg,#sb-header :is(#addf,#sb-by) svg,
+#tools :is(#navfile,#g-tools) button svg,#sb-header :is(#addf,#recent,#sb-by) svg,
 #v-data .pnl .hd :is(.ci:not(.act),.corrb:not(.on)) svg{color:var(--muted)}
 header :is(.on,[aria-pressed=true]) svg{color:var(--accent)}
 #v-data .pnl .hd .ci{justify-content:center}

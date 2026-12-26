@@ -205,6 +205,17 @@ fn wiff_alone_takes_its_scan_companion_along_once() {
     assert!(plan.refused.is_empty());
 }
 
+/// An injection of OpenLab with a mass spectrometer: the spectra lie beside the zip.
+#[test]
+fn a_dx_takes_its_spectra_along() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    touch(d, &["a.dx", "a.MSScan.bin", "a.MSPeak.bin", "b.MSScan.bin"]);
+    let plan = mzlab_desktop::opening::plan_from_paths([d.join("a.dx")]);
+    let all = ["a.dx", "a.MSScan.bin", "a.MSPeak.bin"].map(|n| d.join(n));
+    assert_eq!(plan.files, all);
+}
+
 #[test]
 fn scan_without_wiff_or_foreign_scan_is_refused_with_a_message() {
     let t = tempfile::tempdir().unwrap();
@@ -351,4 +362,23 @@ fn an_imzml_and_its_ibd_go_to_the_page_together_from_either_file() {
     assert_eq!(with_image_half(both.to_vec()), both);
     let others = vec![at("lone.imzML"), at("a.wiff")];
     assert_eq!(with_image_half(others.clone()), others);
+}
+
+#[test]
+fn a_run_of_an_axima_brings_its_counts_and_its_calibration() {
+    use mzlab_desktop::opening::{plan_from_paths, with_image_half};
+    let t = tempfile::tempdir().unwrap();
+    let at = |n: &str| t.path().join(n);
+    for n in ["Spot.run", "spot.RAW", "Spot.cal", "other.raw", "lone.run"] {
+        std::fs::write(at(n), b"x").unwrap();
+    }
+    let sorted = |mut v: Vec<std::path::PathBuf>| {
+        v.sort();
+        v
+    };
+    let set = sorted(vec![at("Spot.run"), at("spot.RAW"), at("Spot.cal")]);
+    assert_eq!(sorted(plan_from_paths([at("Spot.run")]).files), set);
+    assert_eq!(sorted(with_image_half(vec![at("Spot.run")])), set);
+    let alone = vec![at("lone.run"), at("other.raw")];
+    assert_eq!(with_image_half(alone.clone()), alone);
 }

@@ -2,6 +2,7 @@
 The workflows that call it: nothing is sent without its yes, and the job that writes issues sees no key."""
 import json
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -22,7 +23,7 @@ def ask_store(*answers, sent=False):
     return pc.store("APP", ENV, sent, call=lambda *a: left.pop(0), sleep=lambda s: None)["result"]
 
 
-@pytest.mark.parametrize(("status", "result"), [("Certification", "busy"), ("Publishing", "busy"), ("PendingCommit", "open"), ("CertificationFailed", "open")])
+@pytest.mark.parametrize(("status", "result"), [("Certification", "later"), ("Publishing", "later"), ("PendingCommit", "open"), ("CertificationFailed", "open")])
 def test_an_open_submission_stops_the_next_one(status, result):
     assert ask_store((200, OPEN), (200, {"status": status})) == result
 
@@ -93,6 +94,19 @@ def test_winget_writes_nothing_when_there_is_nothing_to_send():
     assert pc.winget("9.8.7", FILES, Hub(**KNOWN), Hub(**{**FORK, "POST_trees": (403, {})}))["result"] == "key"
 
 
+def test_winget_gets_one_version_a_week_and_one_at_a_time():
+    write = Hub(**FORK)
+    day = lambda n: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - n * 86400))  # noqa: E731
+    review = {"GET_issues": (200, {"items": [{"title": f"New version: {pc.PACKAGE} version 9.8.6", "html_url": "https://example/6"}]})}
+    recent, old = ({"GET_commits": (200, [{"commit": {"committer": {"date": day(n)}}}])} for n in (2, 8))
+    out = pc.winget("9.8.7", FILES, Hub(**KNOWN, **review), write)
+    assert out["result"] == "later" and "https://example/6" in out["text"]
+    assert pc.winget("9.8.7", FILES, Hub(**KNOWN, **recent), write)["result"] == "later" and not write.sent
+    write = Hub(**FORK, POST_pulls=(201, {"html_url": "u"}))
+    assert pc.winget("9.8.7", FILES, Hub(**KNOWN, **old), write)["result"] == "sent"
+    assert "later" in pc.QUIET
+
+
 def test_one_issue_per_channel_opened_updated_and_closed():
     title = "winget: a release did not go out by itself"
     hub = Hub(GET_issues=(200, []))
@@ -110,11 +124,11 @@ def test_one_issue_per_channel_opened_updated_and_closed():
 
 
 def test_the_command_hands_the_answer_to_the_workflow(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(pc, "store", lambda *a: pc.answer("busy", "two\nlines"))
+    monkeypatch.setattr(pc, "store", lambda *a: pc.answer("open", "two\nlines"))
     assert pc.main(["store", "--product", "APP"], {"GITHUB_OUTPUT": str(tmp_path / "out")}) == 0
-    assert (tmp_path / "out").read_text() == "result=busy\ntext=two lines\n"
+    assert (tmp_path / "out").read_text() == "result=open\ntext=two lines\n"
     first, warning = capsys.readouterr().out.splitlines()
-    assert json.loads(first)["result"] == "busy" and warning == "::warning::two lines"
+    assert json.loads(first)["result"] == "open" and warning == "::warning::two lines"
 
 
 def workflow(name):

@@ -1,12 +1,12 @@
-// Desktop app: on the start page, one button above the Recent list reopens the files of the last session («Reopen last session (N files)»). The app still starts empty:
+// Desktop app: on the start page, one button above the examples reopens the files of the last session («Reopen last session (N files)»). The app still starts empty:
 // nothing reopens by itself. The engine keeps the files and the work of the run at every cold start (`session_last.rs`, `session_work.rs`) and gives only a count and the names
-// of files that are gone, which the box tells also when none is left. One click puts both back and loads the page again, so the session opens as after a reload: integrations, notes, panels. A last session of an older
+// of files that are gone. When none is left the page opens as the first time, with no message; when some are, the tooltip of the button names the others. One click puts both back and loads the page again, so the session opens as after a reload: integrations, notes, panels. A last session of an older
 // version has only the paths: its files are registered like a dialog. The button leaves with the start page once any file is open.
 // The drawing of a run that held no file (the app closed or stopped before it was saved to a file) has a button of its own, «Reopen last drawing».
 // Page only, loaded by desktop-shim.js inside the app (copied by prepare.py); the site restores its session from the browser's storage.
 
 const CHOICES = "mzlab.last.choices";                 // what reset.js put aside at the cold start: the choices kept in localStorage
-const NAMES = 3;                                      // names of missing files written out, the others as a number
+const NAMES = 3;                                      // names of missing files written in the tooltip, the others as a number
 const read = () => { try { return JSON.parse(localStorage.getItem(CHOICES) || "{}") || {}; } catch (_) { return {}; } };
 
 /** The files and the work of the last session in the engine's store again, then the page once more. @param {any} g window @returns {Promise<boolean>} false = only paths were kept */
@@ -39,7 +39,7 @@ export function mount(tau, toFile, give) {
   const t = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ p = {}) => /** @type {any} */ (window).I18N.t(k, p);
   const g = /** @type {any} */ (window);
   const catalogIn = async () => { for (let i = 0; i < 200 && g.I18N.rest; i++) await new Promise(r => setTimeout(r, 50)); };      // the texts are in the rest of the catalog
-  const anchor = document.getElementById("recent") || document.getElementById("demo");
+  const anchor = document.getElementById("demo");
   if (!anchor || !anchor.parentNode) return;
   const box = document.createElement("div");
   box.id = "last-session"; box.className = "sm"; box.hidden = true;
@@ -52,7 +52,7 @@ export function mount(tau, toFile, give) {
     box.replaceChildren();
     const open = document.querySelectorAll("#flst > :not(#fl-up)").length > 0;          // files already open: nothing to reopen
     const gone = v.missing || [];
-    box.hidden = !(v.n || v.drawing || gone.length) || open;
+    box.hidden = !(v.n || v.drawing) || open;
     if (box.hidden) return;
     if (v.drawing) {
       const d = document.createElement("button"); d.type = "button"; d.className = "bt"; d.id = "last-drawing"; d.style.cssText = "margin:2px 4px 2px 0;min-height:24px"; d.textContent = t("session.drawing");
@@ -63,27 +63,21 @@ export function mount(tau, toFile, give) {
       };
       box.append(d);
     }
-    if (gone.length) {                                                                  // said before the click: the page loads again after it
-      const p = document.createElement("p"), more = gone.length - NAMES; p.className = "mu"; p.id = "last-missing";
-      const key = more > 0 ? (v.n ? "session.missing.more" : "session.gone.more") : (v.n ? "session.missing" : "session.gone");
-      p.textContent = t(key, { names: gone.slice(0, NAMES).join(", "), n: more });
-      box.append(p);
-    }
     if (!v.n) return;
     const b = document.createElement("button");
-    b.type = "button"; b.className = "bt"; b.textContent = v.n === 1 ? t("session.reopen.one") : t("session.reopen", { n: v.n });
+    b.type = "button"; b.className = "bt"; b.style.minHeight = "24px"; b.textContent = v.n === 1 ? t("session.reopen.one") : t("session.reopen", { n: v.n });
+    const more = gone.length - NAMES;
+    b.title = [v.work && t("session.reopen.note"), gone.length && t(more > 0 ? "session.missing.more" : "session.missing", { names: gone.slice(0, NAMES).join(", "), n: more })].filter(Boolean).join(" ");
     b.onclick = async () => {
       b.disabled = true;
       try {
         if (v.work && await workBack(g)) return;
         const r = await tau.core.invoke("session_reopen");
         if (r.files.length) await give(r.files.map(toFile));
-        else b.disabled = false;
-        if (r.missing.length && typeof g.toast === "function") g.toast(t("session.missing", { names: r.missing.join(", ") }));
+        else { g.toast(t("session.failed")); await draw(); }                          // the last file left between the drawing of the button and the click
       } catch (_) { b.disabled = false; if (typeof g.toast === "function") g.toast(t("session.failed")); }
     };
     box.prepend(b);
-    if (v.work) { const note = document.createElement("p"); note.className = "mu"; note.textContent = t("session.reopen.note"); box.append(note); }
   }
   draw();
   setTimeout(draw, 3000);                  // the engine writes the snapshot of the run that ended while it starts: ask again once it is surely done

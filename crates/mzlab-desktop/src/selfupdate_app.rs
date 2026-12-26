@@ -81,7 +81,8 @@ fn off(why: &str) -> String {
 
 /// The updater, asking for the package of this installation.
 fn updater_for(app: &AppHandle, at: &Place) -> UpdaterBuilder {
-    let b = app.updater_builder();
+    // the check only: the download of the package has no limit
+    let b = app.updater_builder().timeout(Duration::from_secs(20));
     match at
         .target(std::env::consts::ARCH)
         .or_else(crate::selfupdate_here::native)
@@ -261,7 +262,10 @@ pub(crate) async fn install(app: &AppHandle, mode: Mode) -> Result<(), String> {
     let state = app.state::<Arc<State>>().inner().clone();
     let make = || {
         let state = state.clone();
-        let b = updater_for(app, &at).on_before_exit(move || state.cleanup());
+        let b = updater_for(app, &at).on_before_exit(move || {
+            state.cleanup();
+            mzlab_desktop::crash_note::closed();
+        });
         if quit {
             b.timeout(Duration::from_secs(10)) // the window is still there: a slow network must not hold it
         } else {

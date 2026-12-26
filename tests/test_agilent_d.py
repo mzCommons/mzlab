@@ -34,6 +34,16 @@ def test_runs_are_grouped_and_the_other_files_pass():
     assert runs[2] == ["c.D", ["datams"], []]
 
 
+def test_a_folder_with_only_the_files_of_the_detectors_is_a_run():
+    r = run("(()=>{const g=a.group([F('FID1A.ch','t/q.D/'),F('b.ch','t/')]);return [g.runs.map(r=>[r.name,Object.keys(r.files),r.missing]),g.rest.map(f=>f.name)]})()")
+    assert r == [[["q.D", ["x:FID1A.ch"], []]], ["b.ch"]]
+
+
+def test_the_xms_file_of_a_d_folder_is_the_run():
+    r = run("(()=>{const g=a.group([F('q.d.xms','t/q.d/'),F('SampleInfo.xml','t/q.d/'),F('hystar.method','t/q.d/q.m/'),F('b.xms','t/')]);return [g.runs.length,g.rest.map(f=>f.name)]})()")
+    assert r == [0, ["q.d.xms", "b.xms"]]
+
+
 def test_a_folder_inside_one_of_its_name_is_the_run():
     """An archive x.D.zip extracted into a folder of its name gives x.D/x.D, with a small file of the system in the outer one."""
     code = """(()=>{const g=a.group([F('MSScan.bin','x.D/x.D/AcqData/'),F('MSPeak.bin','x.D/x.D/AcqData/'),F('desktop.ini','x.D/'),F('analysis.tdf','y.d/y.d/'),F('analysis.tdf_bin','y.d/y.d/')]);
@@ -59,6 +69,12 @@ def test_the_signals_of_an_lc_msd_run_and_its_method_go_to_the_engine():
     code = """(()=>{const fs=[F('MSD1.MS','x/l.D/'),F('MSD2.MS','x/l.D/'),F('ACQ.MS','x/l.D/ACQ.M/'),F('MSACQINF.REG','x/l.D/'),F('dad1.uv','x/l.D/'),F('dad1A.CH','x/l.D/'),F('old.ch','x/l.D/sub/'),F('MSD2.MS','x/only.D/')];
       const g=a.group(fs);return g.runs.map(r=>[r.name,Object.keys(r.files).sort(),r.missing])})()"""
     assert run(code) == [["l.D", ["msd", "msd2", "x:ACQ.M/ACQ.MS", "x:MSACQINF.REG", "x:dad1.uv", "x:dad1A.CH"], []], ["only.D", ["msd2"], []]]
+
+
+def test_the_method_of_a_gc_triple_quadrupole_goes_to_the_engine():
+    code = """(()=>{const d='x/q.D/AcqData/',fs=[F('MSScan.bin',d),F('MSPeak.bin',d),F('qqqacqmethod.xml',d+'Run one.M/'),F('acq.ctl',d+'Run one.M/')];
+      return a.group(fs).runs.map(r=>[r.name,Object.keys(r.files).sort(),r.missing])})()"""
+    assert run(code) == [["q.D", ["peak", "scan", "x:AcqData/Run one.M/qqqacqmethod.xml"], []]]
 
 
 def test_a_folder_that_is_not_whole_lists_what_was_received_with_sizes():
@@ -113,8 +129,9 @@ def test_a_chemstation_file_outside_a_d_folder():
     code = """(async()=>{const g=a.group([F('DATA.MS','t/QC/'),F('acqmeth.txt','t/QC/'),F('BLANK.MS','t/'),F('data.ms','')]);
       const b=(n,x)=>a.foreignMs(new File([new Uint8Array(x)],n));
       return [g.rest.map(f=>f.name),g.runs.map(r=>[r.name,r.root,Object.keys(r.files).sort(),r.missing]),
-        await Promise.all([b('BLANK.MS',[1,0x32,0]),b('x.ms',[62,99]),b('x.ms',[]),b('a_data.ms',[]),b('x.txt',[0])])]})()"""
+        await Promise.all([b('BLANK.MS',[1,0x32,0]),b('x.ms',[62,99]),b('x.ms',[]),b('a_data.ms',[]),b('x.txt',[0]),
+          b('a.prm',[0x5a,0xa5]),b('a.prm',[80,114]),b('a.dat.asc',[86,101]),b('grid.asc',[110,99]),b('a.res',[0x11,0x47]),b('a.Result',[80,75]),b('a.result',[62,62])])]})()"""
     rest, runs, foreign = run(code)
     assert rest == ["BLANK.MS", "data.ms"]
     assert runs == [["QC.D", "t/QC/", ["acqmeth", "datams"], []]]
-    assert foreign == [False, True, True, False, False]
+    assert foreign == [False, True, True, False, False] + [False, True, False, True, False, False, True]

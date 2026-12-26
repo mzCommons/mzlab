@@ -34,7 +34,7 @@ import external_reference as er  # noqa: E402
 import reference_tree  # noqa: E402
 
 TABLE = ROOT / "docs" / "reader-coverage.md"
-FILE_EXT = (".wiff", ".wiff2", ".raw", ".lcd", ".qgd", ".lcdx", ".cdf", ".baf", ".yep", ".uimf", ".mbi", ".t2d")
+FILE_EXT = (".wiff", ".wiff2", ".raw", ".lcd", ".qgd", ".lcdx", ".cdf", ".baf", ".yep", ".uimf", ".mbi", ".t2d", ".xms", ".jpf", ".jdx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run", ".gcd", ".unt", ".u2", ".arw", ".cmbx", ".prm", ".dat", ".asc", ".res", ".result", ".ch", ".uv", ".dx")
 DIR_EXT = (".d", ".raw")
 # Keys of a refusal the program states for a format or instrument it does not read.
 UNSUPPORTED = {"err.file.wiffScanType", "err.file.wiffNeeds2", "err.file.notAccepted", "err.file.wiffNoScan",
@@ -304,8 +304,8 @@ def proof_class(e: str) -> str:
 # --- maker by type of experiment, counted from the rows of the table ------------------------------------------------
 
 EXPERIMENTS = ("Full scan (MS1)", "Product ion (MS2)", "MS3", "MRM / SRM", "SIM", "Precursor ion", "Neutral loss")
-MAKERS = {"Agilent": ("agilent-d",), "Bruker": ("bruker-tdf", "bruker-tsf", "bruker-baf", "bruker-flex", "bruker-yep"), "SCIEX": ("sciex-wiff", "wiff", "wiff2", "sciex-t2d"), "Shimadzu": ("shimadzu", "lcd"),
-          "Thermo": ("thermo-raw",), "Waters": ("waters-raw",), "PNNL (UIMF)": ("uimf",), "MOBILion": ("mbi",), "Any maker (ANDI-MS export)": ("andi-ms",)}
+MAKERS = {"Agilent": ("agilent-d", "agilent-dx"), "Bruker": ("bruker-tdf", "bruker-tsf", "bruker-baf", "bruker-flex", "bruker-yep", "bruker-ftms", "varian-xms", "bruker-lc"), "SCIEX": ("sciex-wiff", "wiff", "wiff2", "sciex-t2d"), "Shimadzu": ("shimadzu", "lcd"),
+          "Thermo": ("thermo-raw",), "Waters": ("waters-raw",), "PNNL (UIMF)": ("uimf",), "MOBILion": ("mbi",), "Any maker (JEOL .jpf, JCAMP-DX)": ("jcamp",), "Any maker (GRAMS .spc)": ("grams-spc",), "Any maker (GAML)": ("gaml",), "Any maker (AnIML)": ("animl",), "G.A.S.": ("gas-mea",), "PerkinElmer (TotalChrom)": ("totalchrom",), "Any maker (mzDB)": ("mzdb",), "Shimadzu (Axima)": ("axima-run",), "Any maker (ANDI-MS export)": ("andi-ms",)}
 VERDICTS = ("equal", "different", "unsettled", "unchecked")
 NO_MAKER = ("d", "raw")  # a folder or file refused before its maker is known
 SECTION = "## By maker and type of experiment"

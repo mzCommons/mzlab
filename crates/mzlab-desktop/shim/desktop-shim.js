@@ -71,6 +71,15 @@
     return file;
   }
   window.MZLAB_TOFILE = toFile;                                                       // for the files opened from outside (predefinito.js)
+  // «Open link» (public-link.js): the engine of the app asks the archives, so no request leaves the page
+  window.MZLAB_PUBLIC = {
+    list: async link => JSON.parse(await T.core.invoke("public_list", { link })),
+    get: async (runs, on) => {
+      const off = await T.event.listen("public-got", ev => on(ev.payload));
+      try { return (await T.core.invoke("public_open", { names: runs.map(r => r.name) })).map(toFile); } finally { off(); }
+    },
+    stop: () => { T.core.invoke("public_stop").catch(() => {}); },
+  };
   // the system dialogs of the Flow parent card's reference MS2: files (an mzML, a .raw, a .wiff with its .wiff.scan) or a dataset folder (a .D),
   // as stubs the native engine reads from the disk, any size; a folder's files carry their path from the folder's parent in `webkitRelativePath`
   window.MZLAB_PICK_FILES = async () => (await T.core.invoke("pick_files", { dam: false })).map(toFile);
@@ -107,10 +116,10 @@
     if (result) await openSaved(result);
   };
   const deliver = (files, into, show) => give(files.map(toFile), into, show);
-  // the «Recent» list of the start page (recent-list.js): a click opens the entry again like a file of the dialog
+  // the «Recent files» menu of the Files panel (recent-list.js): a choice opens the entry again like a file of the dialog
   addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => give(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
 
-  // «Reopen last session» above the Recent list (session-last.js): one click registers the files of the last run again
+  // «Reopen last session» on the start page (session-last.js): one click registers the files of the last run again
   addEventListener("DOMContentLoaded", () => { import("./session-last.js").then(m => m.mount(T, toFile, files => give(files, "data"))).catch(() => { /* the app still opens files: only the button is lost */ }); });
 
   // «Scarica mzML»: the native save dialog for a converted mzML (by its number on the disk); resolves to the chosen path or null

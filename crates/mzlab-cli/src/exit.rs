@@ -37,6 +37,9 @@ const INPUT_KEYS: &[&str] = &[
     "err.flow.input.sha",
     "err.session.fileNotFound",
     "err.normative.input",
+    "err.msp.only",
+    "err.msp.empty",
+    "err.msp.size",
     "err.msn.rules.document",
     "error.badIndex",
     "err.cli.answer",
@@ -55,6 +58,9 @@ const INPUT_KEYS: &[&str] = &[
     "err.llm.structure.answer",
     "err.cli.libdefault.catalogue",
     "err.cli.libdefault.https",
+    "err.publink.missing",
+    "err.publink.closed",
+    "err.publink.empty",
 ];
 const OUTPUT_KEYS: &[&str] = &[
     "err.cli.out",
@@ -64,8 +70,13 @@ const OUTPUT_KEYS: &[&str] = &[
     "err.normative.large",
     "err.normative.parse",
     "err.pack.exists",
+    "err.publink.net",
+    "err.publink.busy",
+    "err.publink.answer",
+    "err.publink.damaged",
 ];
 const SELECTOR_KEYS: &[&str] = &[
+    "err.publink.file",
     "err.pack.flowTable",
     "err.sample.unknown",
     "err.function.unknown",

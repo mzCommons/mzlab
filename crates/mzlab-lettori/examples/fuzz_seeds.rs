@@ -7,14 +7,22 @@ use std::path::Path;
 mod agilent_synth;
 #[path = "../tests/common/mod.rs"]
 mod common;
+#[path = "../tests/common_axima/mod.rs"]
+mod common_axima;
 #[path = "../tests/common_baf/mod.rs"]
 mod common_baf;
+#[path = "../tests/common_exchange/mod.rs"]
+mod common_exchange;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
+#[path = "../tests/common_ftms/mod.rs"]
+mod common_ftms;
 #[path = "../tests/common_ims/mod.rs"]
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
 mod common_imzml;
+#[path = "../tests/common_jcamp/mod.rs"]
+mod common_jcamp;
 #[path = "../tests/common_seeds/mod.rs"]
 mod common_seeds;
 #[path = "../tests/common_sqlite/mod.rs"]
@@ -23,10 +31,14 @@ mod common_sqlite;
 mod common_t2d;
 #[path = "../tests/common_thermo_multi_uv/mod.rs"]
 mod common_thermo_multi_uv;
+#[path = "../tests/common_traces/mod.rs"]
+mod common_traces;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
 #[path = "../tests/common_waters/mod.rs"]
 mod common_waters;
+#[path = "../tests/common_xms/mod.rs"]
+mod common_xms;
 #[path = "../tests/common_yep/mod.rs"]
 mod common_yep;
 #[path = "../../../fuzz/ingressi_lettori.rs"]

@@ -408,7 +408,7 @@ function ctxFor(p, e, x, px, py) {
   reg({ id: "chrom.injection", group: "extract", name: () => T("ctx.chrom.injection"), tip: () => T("ctx.chrom.injection.tip"), visible: /** @param {any} c */ c => spettri(c) && E.files[c.k]?.kind === "infusion",
     run: /** @param {any} c */ async c => (await import("./injections.js")).open(c.p, c.x) });
   reg({ id: "chrom.specAtRt", menu: false, group: "extract", visible: spettri, shortcut: { key: "Enter", where: "chart", label: "scorc.spettro" }, name: () => T("ctx.spec.atRt"),
-    doubleClick: /** @param {any} c */ c => !!c.p._a && !!E.files[c.k] && E.files[c.k].kind !== "mrm" && !c.p.el.classList.contains("max"),      // a MRM file has no spectra; full screen: nobody would see the new panel
+    doubleClick: /** @param {any} c */ c => !!c.p._a && !!E.files[c.k] && ESP.scans(E.files[c.k]) && !c.p.el.classList.contains("max"),      // a MRM file has no spectra; full screen: nobody would see the new panel
     run: /** @param {any} c */ async c => {
       const { p, x, k } = c, dt = scanStep(k), sn = ESP.di(p) === "ms2" && p.type === "chrom" ? ms2Near(p, x, 0) : null;
       let r0 = x - dt / 2, r1 = x + dt / 2, kk = k, at = x;
@@ -487,7 +487,11 @@ Q("#np-spec").onclick = () => {
   const panel = openWithUndo(addPanel("spec", { k: f.k, level: f.lv || 1, tab: suTab(t) }));
   setActive(panel); reveal(panel);
 };
-Q("#np-map").onclick = () => { const f = scanFiles(tabFiles("full").filter(x => x.vis))[0] || scanFiles(tabFiles("full"))[0]; reveal(openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full" }))); };
+Q("#np-map").onclick = () => {
+  const dad = tabFiles("full").length ? [] : tabFiles("trace").filter(x => x._pdaMap), d = dad.find(x => x.vis) || dad[0];      // a run without scans: the map of its diode array
+  if (d) { reveal(openWithUndo(addPanel("map", { k: d.k, tab: suTab("trace"), mapKind: "pda" }))); return; }
+  const f = scanFiles(tabFiles("full").filter(x => x.vis))[0] || scanFiles(tabFiles("full"))[0]; reveal(openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full" })));
+};
 Q("#np-mrm").onclick = () => reveal(openWithUndo(addPanel("mrm", { imode: "man", intf: "all", intfFixed: true })));
 const closeAllBtn = Q("#np-closeall");
 if (closeAllBtn) closeAllBtn.onclick = () => closeAllPanels();

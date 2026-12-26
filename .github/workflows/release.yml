@@ -1,7 +1,7 @@
 # Release: a tag `vX.Y.Z` builds the site as a zip, the installers (macOS, Windows, Linux), the SBOMs in one zip and SHA256SUMS, and prepares a DRAFT
-# release with a download table and the notes of CHANGELOG.md (English). Nothing is published by itself: the owner reads the draft and presses "Publish release"
+# release with a short page: download table, marked notes, link to CHANGELOG.md (English). Nothing is published by itself: the owner reads the draft and presses "Publish release"
 # (that is also what makes Zenodo archive it). Steps for the owner: docs/agenti/release.md.
-# Without a terminal: Actions > release > Run workflow on main (or on release/X.Y), with the version typed twice. The draft is made from the head of that branch; the tag is
+# Without a terminal: Actions > release > Run workflow on main (or on release/X.Y or release/X.Y.Z, the branch release-auto.yml makes), with the version typed twice. The draft is made from the head of that branch; the tag is
 # created when the owner publishes it. With the version left empty it is a dry run: everything is built and kept as artifacts, no release is made.
 # When a published draft creates its tag, this workflow starts again on that tag and sees the release exists: it does nothing.
 name: release
@@ -61,8 +61,8 @@ jobs:
           elif [ -n "$VERSIONE" ]; then
             [[ "$VERSIONE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the version must be X.Y.Z"; exit 1; }
             [ "$CONFERMA" = "$VERSIONE" ] || { echo "::error::the confirmation must be the same version, typed again"; exit 1; }
-            # main, or the release branch of this version (release/9.3 makes 9.3.0, 9.3.1, ...): work on main goes on meanwhile
-            case "$GITHUB_REF" in refs/heads/main|"refs/heads/release/${VERSIONE%.*}") ;; *) echo "::error::run it on main or on release/${VERSIONE%.*}"; exit 1;; esac
+            # main, or a release branch of this version (release/9.3 makes 9.3.0, 9.3.1, ...; release/9.3.1 only itself): work on main goes on meanwhile
+            case "$GITHUB_REF" in refs/heads/main|"refs/heads/release/${VERSIONE%.*}"|"refs/heads/release/$VERSIONE") ;; *) echo "::error::run it on main or on release/${VERSIONE%.*}"; exit 1;; esac
             tag="v$VERSIONE"
             # a leftover DRAFT of the same version is replaced by the `bozza` job; a published release never is
             if [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo none)" = false ]; then echo "::error::the release $tag is already published"; exit 1; fi
@@ -527,6 +527,38 @@ jobs:
           chmod +x "$b"
           python3 tools/cli_smoke.py "$b" --reference target/cli/mzlab-cli --data data
 
+  # The new CLI against the last published one, on about fifty real runs of the makers (public test files of ProteoWizard, a pinned commit): a run that no longer opens,
+  # lost scans, other m/z, intensities, times or precursors stop the release. A change made on purpose passes when it now equals MSConvert, or when main lists it.
+  compare:
+    name: readers against the last version
+    needs: [controllo, versione, cli-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --require-hashes -r tools/requirements-ci.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mzlab-cli-linux-x86_64
+          path: new
+      - name: Get the last version and the files, compare
+        run: |
+          mkdir old
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern mzlab-cli-linux-x86_64 --dir old
+          mv new/mzlab-cli-*-linux-x86_64 new/mzlab-cli
+          chmod +x old/mzlab-cli-linux-x86_64 new/mzlab-cli
+          # the list of main: a change on purpose can be explained there after the branch was made, then this job runs again
+          gh api "repos/$GITHUB_REPOSITORY/contents/tools/release_compare_expected.json?ref=main" -H "Accept: application/vnd.github.raw" > expected.json || cp tools/release_compare_expected.json expected.json
+          python tools/release_compare.py fetch files
+          python tools/release_compare.py run --old old/mzlab-cli-linux-x86_64 --new new/mzlab-cli --files files --expected expected.json --report report.md && rc=0 || rc=$?
+          if [ -f report.md ]; then cat report.md >> "$GITHUB_STEP_SUMMARY"; fi
+          exit "$rc"
+
   sbom:
     name: SBOM of the Rust crates
     needs: [controllo, versione]
@@ -534,7 +566,7 @@ jobs:
 
   bozza:
     name: draft release
-    needs: [controllo, versione, sito, desktop, sbom, cli-linux, cli-mac, cli-win, cli-smoke]
+    needs: [controllo, versione, sito, desktop, sbom, cli-linux, cli-mac, cli-win, cli-smoke, compare]
     if: needs.controllo.outputs.crea == 'true'
     runs-on: ubuntu-latest
     environment: release          # the owner can require an approval here (Settings > Environments); secrets for signing live only there
@@ -616,7 +648,7 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/*
-      - name: Draft release (download table on top, then the notes of CHANGELOG.md)
+      - name: Draft release (short page with the download table, the marked notes and the link to CHANGELOG.md)
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.controllo.outputs.tag }}
