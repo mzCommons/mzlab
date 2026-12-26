@@ -45,7 +45,6 @@
     "owner": "Codex",
     "paths": [
       "TP_Mine/js/37_feature_table.js",
-      "crates/mzlab-cli/src/catalog/related_rows.rs",
       "crates/mzlab-cli/src/spectrum_match.rs",
       "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
       "crates/mzlab-lib-wasm/src/lib.rs",
