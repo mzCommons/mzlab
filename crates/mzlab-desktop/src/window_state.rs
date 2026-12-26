@@ -1,5 +1,5 @@
-//! Where the window opens: the rectangle it was closed with (`window.json` of the data folder), brought back onto a screen that is
-//! there today, or maximised on the first start. Pure rules, no window system: the app side is `window_keep.rs`.
+//! Where the window opens: maximised (the whole work area) on the screen it was closed on, or in full screen if closed so. The rectangle
+//! under it (`window.json` of the data folder) is kept inside that screen. Pure rules, no window system: the app side is `window_keep.rs`.
 //! All numbers are physical pixels; `scale` turns the logical sizes (minimum, first start) into them.
 
 use serde::{Deserialize, Serialize};
@@ -10,8 +10,6 @@ use std::path::Path;
 pub const MIN: (f64, f64) = (500.0, 400.0);
 /// The largest first window, in logical pixels.
 const FIRST_MAX: (f64, f64) = (1400.0, 900.0);
-/// Logical pixels of the top strip that must stay on a screen: with less the window cannot be dragged back.
-const GRIP: (f64, f64) = (120.0, 40.0);
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Rect {
@@ -51,7 +49,7 @@ pub struct Screen {
     pub scale: f64,
 }
 
-/// What is kept between two runs. `normal` is the size under a maximised or full-screen window.
+/// What is kept between two runs. `normal` is the size under a maximised or full-screen window; `maximized` is read by older builds.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Saved {
     pub normal: Rect,
@@ -90,7 +88,7 @@ fn first(s: &Screen) -> Rect {
 }
 
 /// The screen that shows most of `r`; when none shows any of it, the nearest one.
-fn home<'a>(r: &Rect, screens: &'a [Screen]) -> Option<&'a Screen> {
+pub fn home<'a>(r: &Rect, screens: &'a [Screen]) -> Option<&'a Screen> {
     let area = |s: &&Screen| {
         let (w, h) = r.shared(&s.work);
         w * h
@@ -100,18 +98,6 @@ fn home<'a>(r: &Rect, screens: &'a [Screen]) -> Option<&'a Screen> {
         return Some(best);
     }
     screens.iter().min_by_key(|s| r.apart(&s.work))
-}
-
-/// `true` when enough of the top strip of `r` is on some screen to grab the window.
-fn reachable(r: &Rect, scale: f64, screens: &[Screen]) -> bool {
-    let strip = Rect {
-        h: px(GRIP.1, scale).min(r.h),
-        ..*r
-    };
-    screens.iter().any(|s| {
-        let (w, h) = strip.shared(&s.work);
-        w >= i64::from(px(GRIP.0, scale).min(r.w)) && h >= i64::from(strip.h)
-    })
 }
 
 /// Where the window opens. `screens[0]` is the primary one; with no screen known the saved rectangle is used as it is.
@@ -137,19 +123,18 @@ pub fn place(saved: Option<&Saved>, screens: &[Screen]) -> Option<Place> {
         scale = s.scale;
         rect.w = rect.w.max(px(MIN.0, scale)).min(s.work.w);
         rect.h = rect.h.max(px(MIN.1, scale)).min(s.work.h);
-        if !reachable(&rect, scale, screens) {
-            let fit = |at: i32, len: u32, from: i32, room: u32| {
-                let last = i64::from(from) + i64::from(room) - i64::from(len);
-                i64::from(at).clamp(i64::from(from), last.max(i64::from(from))) as i32
-            };
-            rect.x = fit(rect.x, rect.w, s.work.x, s.work.w);
-            rect.y = fit(rect.y, rect.h, s.work.y, s.work.h);
-        }
+        // all of it on the screen: what the restore button gives back is never cut
+        let fit = |at: i32, len: u32, from: i32, room: u32| {
+            let last = i64::from(from) + i64::from(room) - i64::from(len);
+            i64::from(at).clamp(i64::from(from), last.max(i64::from(from))) as i32
+        };
+        rect.x = fit(rect.x, rect.w, s.work.x, s.work.w);
+        rect.y = fit(rect.y, rect.h, s.work.y, s.work.h);
     }
     Some(Place {
         rect,
         scale,
-        maximized: sv.maximized,
+        maximized: !sv.fullscreen,
         fullscreen: sv.fullscreen,
     })
 }
@@ -178,6 +163,13 @@ pub fn note(old: Option<&Saved>, seen: &Seen, screens: &[Screen]) -> Option<Save
         let mut kept = *old?;
         kept.maximized = seen.maximized || (fills && !seen.fullscreen);
         kept.fullscreen = seen.fullscreen;
+        // moved to another screen while filling it: the next start opens there
+        if let Some(s) = home(&seen.rect, screens)
+            && home(&kept.normal, screens) != Some(s)
+        {
+            kept.normal = first(s);
+            kept.scale = s.scale;
+        }
         return Some(kept);
     }
     Some(Saved {
