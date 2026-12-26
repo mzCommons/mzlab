@@ -201,3 +201,38 @@ def test_only_the_published_site_has_packs():
     """The desktop app and the site zip of the release have no service worker: packs there would be weight for nothing."""
     flows = {f.name for f in (ROOT / ".github" / "workflows").glob("*.yml") if re.search(r"build_site\.py --build-json[^\n]*--packs", f.read_text(encoding="utf-8"))}
     assert flows == {"pages.yml"}
+
+
+def test_first_visit_pack_holds_the_small_files_of_the_start(tmp_path):
+    """The worker takes ahead for a first visit only files of this build, by hash; the rest of the small ones travel in one pack, never fetched by the fill."""
+    out = site(tmp_path)
+    (out / "index.html").write_text('<script src="static/a.js"></script><script src="static/carica.js"></script>', encoding="utf-8")
+    (out / "static" / "carica.js").write_text('var L = ["m:late.js"];', encoding="utf-8")
+    (out / "static" / "late.js").write_text("late()", encoding="utf-8")
+    (out / "static" / f"{site_packs.OPENING[0]}.js").write_text("opening()", encoding="utf-8")
+    (out / "static" / "startup-pack-0123456789abcdef.json").write_text("[]", encoding="utf-8")
+    (out / "sw.js").write_text('const APPV = "__APP__";\nconst EARLY = {};\n', encoding="utf-8")
+    build_site.seal_sw(out)
+    build_site.seal_sw(out)      # sealed again once the parts are in: still one pack
+    pack, = [p.relative_to(out).as_posix() for p in (out / "static").glob("startup-pack-first-*.json")]
+    opening, = [p.relative_to(out).as_posix() for p in (out / "static").glob("startup-pack-open-*.json")]
+    early = json.loads(re.search(r"const EARLY = (.*);", (out / "sw.js").read_text(encoding="utf-8")).group(1))
+    man = read(out, "sw-manifest.json")
+    assert {"index.html", "static/a.js", "static/carica.js", "static/lang/en.js", site_packs.ENGINE, "static/startup-pack-0123456789abcdef.json", pack, opening} == set(early)
+    assert all(man["files"][p] == h for p, h in early.items()) and {pack, opening} <= set(man["nofill"])
+    assert read(out, opening.removeprefix("static/")) == [[f"static/{site_packs.OPENING[0]}.js", "opening()"]]
+    assert ["static/late.js", "late()"] in read(out, pack.removeprefix("static/")) and not {p for p, _ in read(out, pack.removeprefix("static/"))} & set(early)
+
+
+def test_the_service_worker_is_one_file():
+    """A script it imports is a round trip before it can start; one renamed in sw.js must stop the build, not go back to that."""
+    web = ROOT / "mzlab" / "web"
+    text = build_site.join_sw((web / "sw.js").read_text(encoding="utf-8"), web)
+    assert "importScripts(" not in text and "CACHE_APP" in text and "SWPACKS" in text
+    with pytest.raises(SystemExit):
+        build_site.join_sw("const APPV = 1;", web)
+
+
+def test_every_script_of_an_opening_exists():
+    """A script renamed or removed leaves the pack, and a first file would wait for it alone."""
+    assert not [n for n in site_packs.OPENING if not (ROOT / "mzlab" / "web" / f"{n}.js").is_file()]

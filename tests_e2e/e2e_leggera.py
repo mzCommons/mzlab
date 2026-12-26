@@ -7,10 +7,7 @@ import sys, os, base64, tempfile; sys.path.insert(0, os.path.dirname(os.path.abs
 from pathlib import Path
 from lib import *
 import synth
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = Path(tempfile.mkdtemp(prefix="leggera_e2e_")); NAMES = ["a.mzML", "b.mzML"]
 for i, n in enumerate(NAMES): synth.write_full(D / n, 5, seed=1 + i)
 B64 = {n: base64.b64encode((D / n).read_bytes()).decode() for n in NAMES}

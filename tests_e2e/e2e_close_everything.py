@@ -5,12 +5,7 @@ and an X in sight in its corner (menus and pickers: Esc and the click outside, n
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_close_everything.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 
 SHOWN = "(s => { const e = document.querySelector(s); return !!e && e.isConnected && !e.closest('[hidden]') && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; })"
 # a point on the page outside the surface and its opener, over nothing that reacts to a click (no control, no chart)

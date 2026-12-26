@@ -5,10 +5,7 @@ import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__f
 from pathlib import Path
 from lib import *
 import synth
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = Path(tempfile.mkdtemp(prefix="browse_accept_"))
 synth.write_full(D / "campione.mzML", 5, seed=1)
 (D / "appunti.xyz").write_text("x")

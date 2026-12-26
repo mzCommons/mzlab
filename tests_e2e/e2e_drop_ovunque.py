@@ -18,10 +18,7 @@ JS = FAKE + """async ([name, b64, kind, view]) => {
     else el.dispatchEvent(ev('drop'));
     return { on, txt, icon, after: !document.getElementById('drop-all').hidden };
 }"""
-steps = []
-def step(n, f):
-    try: f(); steps.append((n, "ok"))
-    except Exception as e: steps.append((n, "FAIL " + " ".join(str(e).split("\n")[:6])[:400]))
+step = steps = Steps()
 r = Run(port=8966, wd="/tmp/wd_drop_ovunque")
 try:
     with sync_playwright() as p:

@@ -448,7 +448,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     if (!nLib) { say("lib.loadFirstToast"); /** @type {Bag} */ (window).LIB.pending = () => searchFrom(p); return open(); }
     let d = /** @type {any} */ (document.getElementById("libres"));
     if (!d) { d = document.createElement("dialog"); d.id = "libres"; document.body.appendChild(d); }
-    const prof = profOf(q.f), st = /** @type {any} */ ({ prec: q.prec != null ? +q.prec.toFixed(4) : null, v: prof.v, unit: prof.unit, frag: 0.5, res: null, sel: 0 });
+    const w = q.isolation?.source === "window_center" ? q.isolation : null, prof = w ? { v: (w.hi - w.lo) / 2, unit: "Da" } : profOf(q.f), st = /** @type {any} */ ({ prec: q.prec != null ? +q.prec.toFixed(4) : null, v: prof.v, unit: prof.unit, frag: 0.5, res: null, sel: 0 });
     d.innerHTML = `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1">${I18N.t("lib.search.title")}</h3><button class="x" id="lr-x" title="${I18N.t("common.close")}" aria-label="${I18N.t("common.close")}">&times;</button></div>
       <div class="sm muted" id="lr-q" style="margin-top:4px">${EHt(q.title)}</div>
       <div class="qbar"><label>${I18N.t("lib.search.prec")} <input id="lr-prec" data-num=">0" value="${st.prec ?? ""}"></label><label>${I18N.t("lib.search.tol")} <input id="lr-tol" data-num=">0" value="${st.v}"> <select id="lr-unit"><option value="ppm">ppm</option><option value="Da">Da</option></select></label>

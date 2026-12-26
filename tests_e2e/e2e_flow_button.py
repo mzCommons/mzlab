@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
 from lib_flow_drawing import check_drawing  # noqa: E402
-from lib_flow_files import check_files, check_slow_download  # noqa: E402
+from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
 
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
@@ -85,7 +85,7 @@ export const getMolecule=async id=>all.find(m=>m.id===id);
 TABLE = """
 export default async function init(){}
 export function table_attrib(read, size, samples, request){
- const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:id===49?"Unknown":"Signal "+id,mz:100.12345+id,rt:1.2345,area:null,adduct:"[M+H]+",...(id===2?{q3:50.06789}:{}),alternatives:[],tp:id===100?"tp":"none"}));
+ const rows=Array.from({length:101},(_,id)=>({id,row_uid:"uid"+id,name:id===49?"Unknown":"Signal "+id,mz:100.12345+id,rt:1.2345,area:null,adduct:"[M+H]+",...(id===2?{q3:50.06789}:{}),alternatives:[],tp:id===100?window.last || "tp":id===99 && window.last?"tp":"none"}));
  const {annot} = JSON.parse(request);
  if (window.cached === !!annot) throw Error("Wrong group annotations");
  if (annot) for (const a of JSON.parse(annot).rows) {
@@ -409,6 +409,7 @@ def check_run(pg, page, modal, start, desktop):
     start.click()
     expect(modal.locator(".flow-problem")).to_have_text("tp.link: No feature at m/z 123.4568, …")
     expect(modal.get_by_text("All (101)", exact=True)).to_be_visible()
+    check_ends(pg, modal, start, study)
     modal.get_by_role("button", name="New run").click()
     check_handoff(pg, modal, start)
     check_full_disk(pg, modal, start, desktop)

@@ -4,10 +4,7 @@
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:400].replace("\n", " | ")))
+step = steps = Steps()
 D = synth("pochipicchi")
 TRIO = "(()=>{const s2=E.panels.find(p=>p.dda!=null);return {s2}})()"
 def scenario(port, make_entry, fn):

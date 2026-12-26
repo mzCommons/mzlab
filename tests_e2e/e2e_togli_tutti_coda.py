@@ -5,12 +5,7 @@ The queue is held still by a slowed `post("api/explore", {append})`, as on a slo
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import misura_lista_molti as mlm
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_togli_tutti_coda.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split())[:400]))
+step = steps = Steps()
 N = 5
 COUNT = ("async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'); const o = {}; for (const k of ['files', 'idx']) {"
          " let n = 0; try { for await (const _ of (await r.getDirectoryHandle(k)).keys()) n++; } catch (_) {} o[k] = n; } return o; }")

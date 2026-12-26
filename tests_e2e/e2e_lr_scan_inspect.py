@@ -9,13 +9,7 @@ from lib import *
 
 SAMPLE = str(ROOT / "mzlab" / "web" / "esempi" / "FullScan-10min.mzML")
 VIEWS = [("desktop-1280", 1280, 800), ("desktop-1440", 1440, 900), ("tablet-land", 1180, 820), ("tablet-port", 820, 1180), ("tablet-fold", 820, 1180)]      # fold: the toolbar has no room for the Scan button
-steps = []
-
-
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:900]))
-
+step = steps = Steps()
 
 r = Run(port=free_port(), wd="/tmp/wd_lr_scan_inspect")
 with sync_playwright() as p:

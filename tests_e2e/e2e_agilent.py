@@ -5,7 +5,7 @@ Needs the site and the .wasm: python tools/build_site.py; the .wasm is built her
 import os, shutil, struct, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from lib import ROOT, wait_for_js
+from lib import ROOT, wait_for_js, Steps
 sys.path.insert(0, str(ROOT / "tools"))
 import agilent_sintetico
 sys.path.insert(0, str(ROOT / "tests_e2e"))
@@ -13,9 +13,7 @@ import synth
 
 from lib import free_port; PORT = free_port()
 errs = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600]))
+step = Steps(show=True)
 
 wasm = ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js"
 if not (ROOT / "site" / "index.html").exists():

@@ -14,10 +14,12 @@ export function loadModulo(fam) {
   const p = (async () => {
     const base = new URL("./wasm-lettori/", import.meta.url), man = await (await fetch(new URL("manifest.json", base))).json(), e = man[fam];
     if (!e) throw new Error("no module for " + fam);
-    const dir = new URL(fam + "/", base), bytes = await (await fetch(new URL("mzlab_lettori_wasm_bg.wasm", dir))).arrayBuffer();
+    const dir = new URL(fam + "/", base), g = gens.get(fam) || 0, glue = import(new URL("mzlab_lettori_wasm.js" + (g ? "?g=" + g : ""), dir).href);      // asked for with the module, not after it
+    glue.catch(() => {});      // the module may fail first
+    const bytes = await (await fetch(new URL("mzlab_lettori_wasm_bg.wasm", dir))).arrayBuffer();
     const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), b => b.toString(16).padStart(2, "0")).join("");
     if (sha !== e.sha256) throw new Error("sha");
-    const g = gens.get(fam) || 0, m = await import(new URL("mzlab_lettori_wasm.js" + (g ? "?g=" + g : ""), dir).href);
+    const m = await glue;
     await m.default({ module_or_path: bytes });
     return m;
   })();

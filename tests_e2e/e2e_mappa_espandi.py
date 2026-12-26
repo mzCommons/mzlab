@@ -4,11 +4,8 @@ from lib import *
 EX = ROOT / "mzlab" / "web" / "esempi"
 M = "E.panels.find(q=>q.type==='map')"
 C = "E.panels.find(q=>q.type==='chrom')"
-steps = []
+step = steps = Steps()
 r = Run(port=8903, wd="/tmp/wd_mapespandi_e2e")
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:900]))
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); r.b = b

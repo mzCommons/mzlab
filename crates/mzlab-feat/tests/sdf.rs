@@ -208,3 +208,34 @@ fn a_variable_attachment_is_written_back_as_endpts_in_a_mol_and_an_sdf() {
         }
     }
 }
+
+#[test]
+fn a_structure_with_a_bracket_delta_has_the_numbers_of_structure_plus_delta() {
+    let mf = Mol::from_smiles("CCO.CCN").unwrap().to_molfile("");
+    let ask = |deltas: &str, format: &str| {
+        sdf_json(&format!(
+            "{{\"molfile\":{},\"format\":\"{format}\",\"ion\":\"[M+H]+\",\"deltas\":{deltas}}}",
+            serde_json::to_string(&mf).unwrap()
+        ))
+    };
+    let out = ask(r#"[[2,"+O"],[3,"+O -2H"]]"#, "sdf").unwrap();
+    let recs: Vec<&str> = out.split("$$$$\n").filter(|r| !r.is_empty()).collect();
+    assert_eq!(item(recs[0], "MZLAB_FORMULA"), Some("C2H4O3"), "{out}");
+    let same = sdf_json(&request("OCC(=O)O", "sdf", "[M+H]+")).unwrap();
+    for k in ["MZLAB_FORMULA", "MZLAB_EXACT_MASS", "MZLAB_ION", "MZLAB_MZ"] {
+        assert_eq!(item(recs[0], k), item(&same, k), "{k}");
+    }
+    assert_eq!(item(recs[0], "MZLAB_DELTA"), Some("+O +O -H2"));
+    assert_eq!(item(recs[0], "MZLAB_HASH"), None);
+    // the other structure keeps its own numbers and its hash
+    assert_eq!(item(recs[1], "MZLAB_FORMULA"), Some("C2H7N"));
+    assert_eq!(item(recs[1], "MZLAB_DELTA"), None);
+    assert!(item(recs[1], "MZLAB_HASH").is_some());
+    assert_eq!(ask("[]", "sdf"), ask("[[1,\"\"]]", "sdf"));
+    assert_eq!(ask("[[1,\"+O\"]]", "mol"), ask("[]", "mol"));
+    let key = |d: &str| ask(d, "sdf").err().map(|e| e.key);
+    assert_eq!(key("[[9,\"+O\"]]"), Some("error.sdf.request"));
+    assert_eq!(key("[[0,\"+O\"]]"), Some("error.sdf.request"));
+    assert_eq!(key("[\"+O\"]"), Some("error.sdf.request"));
+    assert_eq!(key("[[1,\"-Cl\"]]"), Some("error.grafo.delta.neg"));
+}

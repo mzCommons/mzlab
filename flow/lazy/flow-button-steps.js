@@ -34,8 +34,14 @@
       const key = f.reason === "preset_mismatch" && preset === "auto" ? "flow.left.preset.none" : LEFT[f.reason];
       return I18N.t("flow.left.out", { file: f.file, why: key ? I18N.t(key, { other: f.detail || "?" }) : f.reason });
     },
-    /** Two groups that differ only by the polarity take it in their name. @param {any} doc flowbatch/1 */
-    signs(doc) { for (const p of doc.pairs || []) for (const g of doc.groups) if (g.group === p.positive || g.group === p.negative) g.sign = g.group === p.positive ? "positive" : "negative"; },
+    /** The polarity a plan detects with: the one of its files, or the answer of the user for files that declare none. @param {any} plan @returns {number | undefined} */
+    polarity: plan => plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("features.detect@"))?.params?.polarity,
+    /** Two groups that differ only by the polarity take it in their name. @param {any} doc flowbatch/1 @param {any[]} plans */
+    signs(doc, plans) {
+      const of = new Map(doc.groups.map((/** @type {any} */ g) => [g, say.polarity(plans.find(p => p.id === g.group))]));
+      for (const p of doc.pairs || []) for (const g of doc.groups) if (g.group === p.positive || g.group === p.negative) of.set(g, g.group === p.positive ? 1 : -1);
+      for (const [g, sign] of of) if (sign && [...of].some(([x, other]) => x.preset === g.preset && other === -sign)) g.sign = sign > 0 ? "positive" : "negative";
+    },
     /** The name of a group: its preset, after its number if the run has more. @param {any} g @param {any[]} all */
     group: (g, all) => (all.length > 1 ? I18N.t("flow.group", { n: String(g.group).replace(/^g(?=\d+$)/, "") }) + " " : "") + [g.preset && say.preset(g.preset), g.sign && I18N.t("flow.file." + g.sign)].filter(Boolean).join(", "),
     /** The engine says why it chose the preset. The files say the same, except for a DIA file read as MS1. @param {any} g */

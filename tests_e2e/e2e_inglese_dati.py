@@ -4,12 +4,7 @@ import sys, os, re, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(_
 from lib import *
 import synth
 import controlla_i18n as ci
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_inglese_dati.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 WORDS = ci.ITALIAN_WORDS - {"come", "dati", "file-non", "ora", "sia", "tra", "fra", "anche", "solo", "poi", "area", "tempo", "durante", "tipo", "mass", "base", "menu", "la", "In", "lingua", "dell"}
 JS = """() => { const out = []; const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
     for (let e = walk.currentNode; e; e = walk.nextNode()) { if (e.closest('script,style,#phone')) continue; if (!e.checkVisibility()) continue;

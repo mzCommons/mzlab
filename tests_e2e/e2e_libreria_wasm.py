@@ -7,7 +7,7 @@ Needs the site: python tools/build_site.py; the .wasm is built here when cargo a
 from pathlib import Path
 import json, os, re, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from lib import ROOT
+from lib import ROOT, Steps
 sys.path.insert(0, str(ROOT / "tools"))
 import moduli
 LIMIT = moduli.tollerato(moduli.load_manifests()["librerie"]["tetto"])
@@ -15,9 +15,7 @@ from lib_copie import copy_site_file
 
 from lib import free_port; PORT = free_port()
 errs = []
-def step(name, fn):
-    try: fn(); print("  ", (name, "ok"))
-    except Exception as e: print("  ", (name, "FAIL " + str(e)[:400]))
+step = Steps(show=True)
 
 wasm = ROOT / "site" / "static" / "wasm-lib" / "mzlab_lib_wasm.js"
 if not (ROOT / "site" / "index.html").exists():
@@ -104,6 +102,10 @@ try:
             assert ["prova", "mzlib", 5] in l and ["analoghi", "mzlib", 2] in l, l
             r = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r["names"][0] == "Match", r
         step("after a reload the libraries are still there and searchable", reload_)
+        def replaced():
+            info = pg.evaluate(ADD, ["prova.msp", rec("Nuovo", 300.1, PEAKS)]); assert info["n"] == 1, info
+            r = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert "Nuovo" in r["names"] and not {"Match", "Parziale"} & set(r["names"]), r      # the engine still had the first file open
+        step("a file of the same name imported again after a search: only its spectra answer", replaced)
         def remove():
             for x in pg.evaluate("LIB.call('list').then(r => r.libs.map(x => x.id))"): pg.evaluate("id => LIB.call('remove', { id })", x)
             f = pg.evaluate(FILES); assert not any(n.endswith((".mzlib", ".info.json")) or (n.endswith(".tmp") and n != "probe.tmp") for n in f), f

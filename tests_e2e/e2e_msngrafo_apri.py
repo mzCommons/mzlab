@@ -7,10 +7,7 @@ sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(_
 from lib import *
 import lib_msngrafo
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 
 lib_msngrafo.prepare()
 FX = Path(__file__).parent / "fixtures"

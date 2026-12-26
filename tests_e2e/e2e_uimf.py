@@ -3,10 +3,7 @@ downloaded, converts it, and the trace has one point for each MS frame (lettori-
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/formati-noti.js, crates/mzlab-lettori/src/uimf
 import os, shutil, sqlite3, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 
 
 def scan(bins):

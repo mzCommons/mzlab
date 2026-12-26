@@ -5,10 +5,7 @@ import os, sys, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abs
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import mzml_msconvert_synthetic as gen
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:600]))
+step = steps = Steps()
 d = tempfile.mkdtemp(prefix="ricarica_"); fs = []
 for i in range(6):      # three small files open while the three large ones dropped after them are still being read
     p = os.path.join(d, f"lento_{i}.mzML"); gen.scrivi(p, scans=1500 if i < 3 else 12000, peaks1=1500, peaks2=150, seed=i + 1); fs.append(p)

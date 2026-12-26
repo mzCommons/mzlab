@@ -2,12 +2,7 @@
 centroid data; reachable from the parameters popover and kept in the panel state. The m/z labels stay inside the plot, also for a peak at its edge."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_spettro_stile.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8984, wd="/tmp/wd_stile")
 try:
     with sync_playwright() as p:

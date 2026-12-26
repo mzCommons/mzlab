@@ -3,7 +3,7 @@ Measures, never asserts. HTTP/2 as on GitHub Pages: the HTTP/1.1 mirror of misur
 
     python3 tests_e2e/misura_h2.py A=DIR_A,B=DIR_B [--rtt 0,40] [--kbps 0] [--runs 5] [--scenarios cold,warm] [--cpu 1]
 
-cold = first visit, timed on the page after the isolation reload; warm = reload once the service worker has filled its cache and the page has been idle 6 s.
+cold = first visit, timed on the page after the isolation reload (`wall`: from the first navigation, the wait of the visitor); warm = reload once the service worker has filled its cache and the page has been idle 6 s.
 Every variant gets its own mirror and a new Chromium per run, rounds interleaved; --rtt waits before every answer, --kbps is one shared link (0 = none).
 Needs node and openssl (a self-signed certificate for localhost is made in a temporary folder). Times are ms from the navigation start, median [min-max].
 """
@@ -19,7 +19,8 @@ PROBE = r"""(() => { const m = window.__m = { err: 0 }; const now = () => Math.r
   let val; Object.defineProperty(window, "qqReady", { configurable: true, get: () => val, set: x => { val = x; if (x === true && !m.ready) m.ready = now(); } });
   try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (e.name === "first-contentful-paint") m.fcp = Math.round(e.startTime); })).observe({ type: "paint", buffered: true }); } catch (_) {}
   window.addEventListener("error", () => { m.err++; });
-  try { localStorage.setItem("mzlab.tour.lr", JSON.stringify({ state: "skipped" })); localStorage.setItem("mzlab.bar.hint", "1"); } catch (_) {} })();"""
+  try { localStorage.setItem("mzlab.tour.lr", JSON.stringify({ state: "skipped" })); localStorage.setItem("mzlab.bar.hint", "1");
+    m.before = Math.round(performance.timeOrigin - (sessionStorage.t0 = sessionStorage.t0 || performance.timeOrigin)); } catch (_) {} })();"""
 COUNT = "(() => { const r = performance.getEntriesByType('resource').filter(e => e.startTime <= __m.ready); return [r.length, Math.round(r.reduce((a, e) => a + e.encodedBodySize, 0) / 1024)]; })()"
 
 
@@ -46,12 +47,13 @@ def one(p, url, scen, cpu, trust):
         poll(pg, "window.__m && __m.ready && crossOriginIsolated")
         if scen == "warm":
             wait_fill(pg)
+            pg.evaluate("sessionStorage.removeItem('t0')")
             pump(pg, 6000)      # the idle work after qqReady ends before the measured load (misura_avvio_sw.py SETTLE_MS)
             pg.reload()
             poll(pg, "window.__m && __m.ready")
         m = pg.evaluate("__m")
         n, kb = pg.evaluate(COUNT)
-        return {"ready": m["ready"], "fcp": m.get("fcp", 0), "req": n, "kb": kb, "err": m["err"] + len(thrown)}
+        return {"ready": m["ready"], "wall": m["ready"] + m.get("before", 0), "fcp": m.get("fcp", 0), "req": n, "kb": kb, "err": m["err"] + len(thrown)}
     finally:
         b.close()
 
@@ -94,12 +96,12 @@ def main():
             finally:
                 for s in servers:
                     s.kill()
-    print("| scenario | RTT ms | variant | runs | ready | FCP | requests before ready | KB before ready (encoded) | page errors |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("| scenario | RTT ms | variant | runs | ready | wall | FCP | requests before ready | KB before ready (encoded) | page errors |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for (scen, rtt, name), rs in rows.items():
         med = lambda k: statistics.median(r[k] for r in rs)      # noqa: E731
         ready = sorted(r["ready"] for r in rs)
-        print(f"| {scen} | {rtt} | {name} | {len(rs)} | {med('ready'):.0f} [{ready[0]}-{ready[-1]}] | {med('fcp'):.0f} | {med('req'):.0f} | {med('kb'):.0f} | {sum(r['err'] for r in rs)} |")
+        print(f"| {scen} | {rtt} | {name} | {len(rs)} | {med('ready'):.0f} [{ready[0]}-{ready[-1]}] | {med('wall'):.0f} | {med('fcp'):.0f} | {med('req'):.0f} | {med('kb'):.0f} | {sum(r['err'] for r in rs)} |")
 
 
 if __name__ == "__main__":

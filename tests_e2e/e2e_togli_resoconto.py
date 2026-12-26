@@ -5,12 +5,7 @@ Synthetic files only: one whole mzML and two cut short (a partial read each)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import misura_lista_molti as mlm
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_togli_resoconto.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + " ".join(str(e).split())[:400]))
+step = steps = Steps()
 BOX = "#flist .cvsum"
 MISS = BOX + " li[data-cvmiss]"
 r = Run(port=8973, wd="/tmp/wd_togli_resoconto")

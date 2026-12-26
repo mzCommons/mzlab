@@ -57,7 +57,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   async function removeLibrary(/** @type {string} */ id) {
     if (await probeOpfs()) { const d = await root(); for (const s of [".idx", ".peaks", ".meta.json", ".info.json", ".mzlib", ".tmp"]) { try { await d.removeEntry(id + s); } catch (e) { /* not there */ } } }
     else await idbDo("readwrite", s => s.delete(id));
-    const w = WLIBS.get(id); if (w) { try { w.lib.free(); } catch (e) { /* already gone */ } WLIBS.delete(id); rebalance(); }
+    closeLib(id);
   }
   // one compound, as `same` of livelli.js (the worker cannot read it): same first InChIKey block, or same name without adduct, case and punctuation
   const nameKey = (/** @type {LibHit} */ c) => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
@@ -110,6 +110,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     };
   };
   const WLIBS = new Map();                      // id -> { lib (wasm Lib), info }
+  /** @param {string} id a new file under this id is read only after its open library is closed */ function closeLib(id) { const w = WLIBS.get(id); if (!w) return; try { w.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
   function rebalance() { if (!W || !WLIBS.size) return; const per = W.total_cache_budget(smallDevice()) / WLIBS.size; for (const e of WLIBS.values()) e.lib.set_cache_budget(per); }
   async function mzlibBlob(/** @type {string} */ id) {
     if (CARTELLA.isFolderId(id)) { const v = FOLD.map.get(id); if (!v) throw Object.assign(new Error("library not found"), { key: "lib.err.notFound" }); return FOLD.dir.file(CARTELLA.blobPath(v)); }
@@ -216,7 +217,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       const id = CARTELLA.idOf(key), dir = FOLD.dir;
       return LIBPKG.hold(true, async () => {      // alone in the worker: no search holds the handle that is freed, a folder switch cannot move the write
         if (FOLD.dir !== dir) throw Object.assign(new Error("folder changed"), { key: "lib.dl.err.io", params: { detail: "folder" } });
-        const open = WLIBS.get(id); if (open) { try { open.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
+        closeLib(id);
         await SCARICA.engine.importer({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root })(dir, key, file, bad);      // a slim package imported by hand gets its index first: nothing searchable is replaced by a file that is not
         await dir.remove(M + "/" + key + ".pkg.json");   // the sidecar of the old file would mark this one damaged
         const v = (await foldRefresh()).voci.find((/** @type {LibVoce} */ x) => x.nome === key); if (!v || v.stato === "danneggiata") throw bad();
@@ -227,8 +228,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const blob = opfs ? await readFile(id + ".mzlib") : /** @type {LibMem} */ (out).blob();
     try {
       const info = infoOfImport(CARTELLA.idOf(key), file, r, meta), side = JSON.stringify(CARTELLA.metaOf(key, file.size, file.lastModified || 0, r.sha256, info, blob.size)); if (side.length > CARTELLA.MAX_SIDE) throw Object.assign(new Error("sidecar too large"), { key: "lib.err.tooLarge", params: { what: "sidecar" } });   // the reader would call the entry damaged: refuse before writing
-      await FOLD.dir.write(M + "/" + key + ".mzlib.tmp", blob); await CARTELLA.pair(FOLD.dir, M + "/" + key + ".mzlib.tmp", M + "/" + key + ".mzlib", M + "/" + key + ".idx.json", side);
-      await foldRefresh();
+      await FOLD.dir.write(M + "/" + key + ".mzlib.tmp", blob); await LIBPKG.hold(true, async () => { closeLib(info.id); await CARTELLA.pair(FOLD.dir, M + "/" + key + ".mzlib.tmp", M + "/" + key + ".mzlib", M + "/" + key + ".idx.json", side); await foldRefresh(); });   // alone in the worker, as for a package: an open library of this name would answer with the old spectra
       return info;
     } finally { if (opfs) { try { await (await root()).removeEntry(id + ".mzlib"); } catch (e) { /* not there */ } } }
   }
@@ -263,7 +263,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
         if (!pkg) { failed.push({ id, key: "lib.dl.err.catalog", params: { detail: id } }); continue; }
         try {
           await SCARICA.downloadPackage({ dir, pkg, exclusive: LIBPKG.exclusiveIn(() => FOLD.dir === dir), base, signal: /** @type {AbortController} */ (DL.abort).signal, onProgress: (/** @type {{ id: string }} */ p) => postMessage({ type: "progress", reqId, ...p }), ...await SCARICA.engine.steps({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root }, pkg),
-            beforeReplace: async () => { const w = WLIBS.get(CARTELLA.idOf(id + ".mzlib")); if (w) { try { w.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(CARTELLA.idOf(id + ".mzlib")); rebalance(); } } });
+            beforeReplace: async () => closeLib(CARTELLA.idOf(id + ".mzlib")) });
           done.push(id);
         } catch (e_) { const e = /** @type {Lanciato} */ (e_);
           failed.push({ id, key: e.key || "lib.dl.err.io", params: e.params || { detail: String(e && e.message || e) } });
@@ -279,7 +279,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const v = FOLD.map.get(id); if (!v) return; const M = CARTELLA.META;
     if (v.tipo === "pacchetto") { await FOLD.dir.remove(v.nome); await FOLD.dir.remove(M + "/" + v.nome + ".pkg.json"); }
     else { await FOLD.dir.remove(M + "/" + v.nome + ".idx.json"); await FOLD.dir.remove(M + "/" + v.nome + ".mzlib"); }
-    const w = WLIBS.get(id); if (w) { try { w.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
+    closeLib(id);
     await foldRefresh();
   }
   async function addLibrary(/** @type {File} */ file, /** @type {unknown} */ reqId, /** @type {{ version?: string, chrom?: string }} */ meta = {}) {

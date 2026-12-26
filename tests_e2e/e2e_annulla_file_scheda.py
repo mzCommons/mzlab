@@ -7,10 +7,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e)[:600]))
+step = steps = Steps()
 
 D = Path(tempfile.mkdtemp(prefix="annulla_scheda_"))
 for tool in ("wiff_mixed.py", "wiff_modes.py"):

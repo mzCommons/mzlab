@@ -128,8 +128,10 @@
    * @param {any} guide @param {HTMLElement} title @param {HTMLElement} body @param {Promise<any>} closed @param {any} F @param {any} q @param {Promise<any>} chosen */
   function settings(guide, title, body, closed, F, q, chosen) {
     const named = () => { if (F.batch.roles(q.files)) body.dispatchEvent(new Event("input")); };      // a role changed in the sample table, beside the page
+    const keys = (/** @type {KeyboardEvent} */ e) => { if (guide.visible()) T.guided.undoKeys?.(e); };
     document.addEventListener("samples", named);
-    closed.then(() => document.removeEventListener("samples", named));
+    document.addEventListener("keydown", keys);
+    closed.then(() => { document.removeEventListener("samples", named); document.removeEventListener("keydown", keys); });
     const more = node("span");
     more.setAttribute("role", "status");
     title.after(more);      // the free place of the title row: Start does not move

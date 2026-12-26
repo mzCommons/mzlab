@@ -3,10 +3,7 @@ it a native sample, its members are copied into OPFS as they are and the engine 
 nothing misses the engine. Needs the site and the modules: tools/prepara_sito.py."""
 import os, shutil, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 TOP = "/tmp/wd_bruker_src"
 shutil.rmtree(TOP, ignore_errors=True)
 shutil.copytree(ROOT / "tests_e2e" / "fixtures" / "bruker_pasef", TOP)

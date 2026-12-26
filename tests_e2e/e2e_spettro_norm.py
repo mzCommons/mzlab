@@ -2,12 +2,7 @@
 scan, of the view or of all the scans shown; the peak table follows; the choice is kept in the panel state."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_spettro_norm.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8986, wd="/tmp/wd_norm")
 try:
     with sync_playwright() as p:

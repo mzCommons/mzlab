@@ -5,12 +5,7 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds; import numpy as np
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_tooltip_cromato.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 D = HERE / "shots" / "tooltip_cromato_tmp"; D.mkdir(parents=True, exist_ok=True)
 ds.full_scan(D / "t5.mzML", 5, np.random.default_rng(1)); ds.full_scan(D / "t15.mzML", 15, np.random.default_rng(2))
 XP = "E.panels.find(p=>p.type==='xic')"
@@ -72,9 +67,12 @@ try:
                 B = "E.panels.find(p=>p.type==='chrom'&&p.kind==='bpc')"
                 pg.evaluate("addPanel('chrom',{tab:E.tab,k:E.cur,kind:'bpc'})"); wait_for_js(pg, f"!!({B}&&{B}._a&&{B}._a.sr&&{B}._a.sr.length&&{B}._a.sr[0].bpmz)", 30000)
                 pg.evaluate(f"{B}.el.scrollIntoView({{block:'center'}})"); frames(pg, 3)
-                x, y = pg.evaluate(f"(() => {{ const p = {B}, a = p._a, q = p.cv.getBoundingClientRect(); return [q.left + a.X(8.3), q.top + M.t + (a.H - M.t - M.b) * 0.5]; }})()")
-                pg.mouse.move(x - 20, y); pg.mouse.move(x, y); frames(pg, 3)
-                txt = pg.evaluate(f"{B}.tip.hidden ? ({B}.el.querySelector('.pbread') || {{}}).textContent || '' : {B}.tip.innerText")
+                ready(pg)
+                for _ in range(20):      # a loaded machine can still move the panel after its position was read: measure and point again until the box shows
+                    x, y = pg.evaluate(f"(() => {{ const p = {B}, a = p._a, q = p.cv.getBoundingClientRect(); return [q.left + a.X(8.3), q.top + M.t + (a.H - M.t - M.b) * 0.5]; }})()")
+                    pg.mouse.move(x - 20, y); pg.mouse.move(x, y); frames(pg, 3)
+                    txt = pg.evaluate(f"{B}.tip.hidden ? ({B}.el.querySelector('.pbread') || {{}}).textContent || '' : {B}.tip.innerText")
+                    if txt.strip(): break
                 import re; assert re.search(r"m/z \d+\.\d{4}", txt), ("no base-peak m/z in the hover", txt)
             if not touch: step(f"{tag}: the hover of a base peak chromatogram names the m/z of the point", bpc_mz)
             r.b.close()

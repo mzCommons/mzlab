@@ -141,7 +141,7 @@ const lrTog = () => !(window.BANCO && BANCO.on());
 // group of a file in the list: its user group (lista-file.js), else its acquisition mode (`modeOf`, ordine.js): "m.<mode>" in low resolution, "hr.<mode>" in the bench; the SIM channels of a file make it a SIM one
 const grpOf = (/** @type {FileAperto} */ f) => f.ugrp ? "u:" + f.ugrp : (window.BANCO && BANCO.on()) ? (f.kind === "mrm" ? (["standard", "sample", "blank"].includes(f.type) ? f.type : "sample") : "hr." + hrGroup(f)) : "m." + (window.SIMUI && SIMUI.n(f) > 0 ? "sim" : modeOf(f)); const mkOf = (/** @type {any} */ f) => f.manual ? [] : (f.scan_names || []), mkNames = (/** @type {any[]} */ fs) => [...new Set(fs.flatMap(mkOf))]; const mkHead = (/** @type {{ g: string, fs: any[] }} */ G) => { const n = mkNames(G.fs); return n.length ? `<small class="mk">\u00b7 ${EH(n.slice(0, 2).join(", ") + (n.length > 2 ? "\u2026" : ""))}</small>` : ""; };   // the maker's names of the experiment (EMS, Q1 MS, Full ms2: `scan_names` of the engine) of the files of a group; none for a kind the student set by hand; in the group header, after the generic kind, in the maker's own case (the header is upper case): «FULL SCAN · EMS»
 // the entries of a physical file that is open together (the Full Scan and the MS2 part of a DDA file)
-const sibsOf = (/** @type {FileAperto} */ f) => E.files.filter((/** @type {FileAperto} */ x) => fileBase(x.file) === fileBase(f.file));
+const sibsOf = (/** @type {FileAperto} */ f) => E.files.filter((/** @type {FileAperto} */ x) => (x === f || !x.gone) && fileBase(x.file) === fileBase(f.file));
 const TOL0 = 1.0;                                   // dated instrument: XIC window of +-1 Da
 
 // ------------------------------------------------------------------ loading screen

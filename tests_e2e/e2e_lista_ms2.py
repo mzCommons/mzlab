@@ -3,10 +3,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import re
 from lib import *
 ES = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8897, wd="/tmp/wd_lista_ms2")
 try:
     with sync_playwright() as p:

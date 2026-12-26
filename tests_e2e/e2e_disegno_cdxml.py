@@ -7,10 +7,7 @@ KJ = "document.querySelector('#kframe').contentWindow.ketcher"
 DROP = """([b64, name]) => { const d = document.querySelector('#kframe').contentDocument, w = d.defaultView;
   const dt = new w.DataTransfer(); dt.items.add(new w.File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name));
   d.body.dispatchEvent(new w.DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: dt})) }"""
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+step = steps = Steps()
 r = Run(port=8999, wd="/tmp/wd_disegno_cdxml")
 try:
     with sync_playwright() as p:

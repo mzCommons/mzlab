@@ -25,13 +25,30 @@ fn the_command_prints_the_function_text() {
     let m = run(&["mol", "export", path, "--set", "format=mol"]);
     std::fs::remove_file(&p).ok();
     assert_eq!(o.code, 0);
-    let want = mzlab_feat::chem::sdf::export(MOL, "sdf", "[M+H]+", "methanol").unwrap();
+    let want = mzlab_feat::chem::sdf::export(MOL, "sdf", "[M+H]+", "methanol", &[]).unwrap();
     assert_eq!(String::from_utf8(o.stdout).unwrap(), want);
     assert!(want.contains("> <MZLAB_FORMULA>\nCH4O\n") && want.ends_with("$$$$\n"));
     assert_eq!(
         String::from_utf8(m.stdout).unwrap(),
-        mzlab_feat::chem::sdf::export(MOL, "mol", "none", "").unwrap()
+        mzlab_feat::chem::sdf::export(MOL, "mol", "none", "", &[]).unwrap()
     );
+}
+
+#[test]
+fn a_delta_goes_to_the_structure_of_its_atom() {
+    let p = std::env::temp_dir().join(format!("mol_export_delta_{}.mol", std::process::id()));
+    std::fs::write(&p, MOL).unwrap();
+    let path = p.to_str().unwrap();
+    let ask = |d: &str| run(&["mol", "export", path, "--set", d]);
+    let (first, second, away) = (ask("delta=+O"), ask("delta=2:+O"), ask("delta=9:+O"));
+    std::fs::remove_file(&p).ok();
+    let out = String::from_utf8(first.stdout).unwrap();
+    assert!(
+        out.contains("> <MZLAB_FORMULA>\nCH4O2\n") && out.contains("> <MZLAB_DELTA>\n+O\n"),
+        "{out}"
+    );
+    assert_eq!(String::from_utf8(second.stdout).unwrap(), out);
+    assert_ne!(away.code, 0);
 }
 
 #[test]

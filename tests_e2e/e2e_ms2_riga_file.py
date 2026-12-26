@@ -4,10 +4,7 @@ from lib import *
 import shutil, tempfile
 from pathlib import Path
 ES = ROOT / "mzlab" / "web" / "esempi"
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8901, wd="/tmp/wd_ms2rigafile")
 try:
     with sync_playwright() as p:

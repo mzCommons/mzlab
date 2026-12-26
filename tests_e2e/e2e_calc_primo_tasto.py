@@ -1,10 +1,7 @@
 """The calculator never closes or loses its keypad by itself: whatever key is pressed first (( ) + − × ÷ , =), the panel stays open, the keypad stays, the focus stays in the field and an error is shown in place."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 KEYS = ["(", ")", "+", "−", "×", "÷", ",", "="]
 KEYPAD = {"−": "-", "×": "*", "÷": "/"}          # the data-k of the keypad buttons that use another character
 r = Run(port=8893, wd="/tmp/wd93")

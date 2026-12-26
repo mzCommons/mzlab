@@ -4,10 +4,7 @@ groups as ever; it works inside a group and across groups (the file takes the gr
 kept in ST.order, in the order of the open files (the side list, the legends, the exports), in the saved session, and one undo step brings it back."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + " ".join(str(e).split("\n")[:6])[:400]))
+step = steps = Steps()
 TAB = "[...document.querySelectorAll('#flist tr[data-nm]')].map(r => r.dataset.nm.replace(/\\.mzML$/, ''))"
 OPEN = "E.files.filter(f => !f.gone).map(f => fileBase(f.file).replace(/\\.mzML$/, ''))"
 LIVE = "document.getElementById('gdnd-live')?.textContent || ''"

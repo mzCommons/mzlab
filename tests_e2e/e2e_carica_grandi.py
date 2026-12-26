@@ -3,10 +3,7 @@
 import os, sys, tempfile, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mzml_grande   # before lib: lib puts tools/ first on the path, where a script of the same name (a command-line tool) lives
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 def free_mb(pg):          # the room left in the browser, after the page has stopped filling its own cache
     last, same = -1, 0
     while same < 4:

@@ -14,10 +14,7 @@ for i in range(2):
 TRACK = """() => new Promise(done => { const out = [], t0 = performance.now(), x = q => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().x) : null; };
   const f = () => { out.push([x('#tools'), x('#pbar'), x('#dpanels>.pnl'), document.documentElement.scrollWidth - innerWidth]); if (performance.now() - t0 < 1200) requestAnimationFrame(f); else done(out); };
   requestAnimationFrame(f); })"""
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL: " + " | ".join(str(e).split("\n")[:4])[:1500]))
+step = steps = Steps()
 r = Run(port=8894, wd="/tmp/wd_scivola")
 try:
     with sync_playwright() as p:

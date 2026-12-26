@@ -9,10 +9,7 @@ import sys, os, json, tempfile, time; sys.path.insert(0, os.path.dirname(os.path
 from pathlib import Path
 from lib import *
 
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 
 # per frame (requestAnimationFrame from the first one): [time, load, kind, value]; a state is "<m/z italic?> <painted?> <MS2 superscript?> <i18n applied?>"
 REC = r"""(() => { const T0 = performance.timeOrigin, now = () => +(T0 + performance.now()).toFixed(1), load = Math.round(T0 * 10);

@@ -96,6 +96,12 @@
     return file;
   }
 
+  /** What the run of the canvas takes of the files open now: the ones of the group, not the others (`F.leftOut`). The last group shown comes first: Undo can bring back the plan of another.
+   * @param {any} F @param {any} S @param {any} g */
+  function choose(F, S, g) {
+    const files = g.plan.inputs.filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml").map((/** @type {any} */ i) => i.name), own = files.map(F.diskOf);
+    S.groups = [{ files, out: F.dataFiles().filter((/** @type {string} */ n) => !own.includes(n)) }, ...S.groups || []].slice(0, 100);
+  }
   /** the plan of a group on the canvas, with the texts of its inputs @param {any} S @param {any} g */
   function fill(S, g) {
     S.plan = structuredClone(g.plan);
@@ -163,9 +169,10 @@
     /** puts the plan of a group on the canvas; Undo there gives back what it had @param {string} id @param {boolean} [first] only on a canvas nobody used yet */
     async function show(id, first) {
       const S = await canvas(F, up), g = groups.find(x => x.id === id);
-      if (!S || !g || (first && !canvasUse.none()) || (shown && shown.id === id && same(essence(F, g.plan)) === same(shown.plan))) return;
-      fill(S, g);
-      S.refresh(null); F.planSafe(S);
+      if (!S || !g || (first && !canvasUse.none())) return;
+      choose(F, S, g);
+      if (shown && shown.id === id && same(essence(F, g.plan)) === same(shown.plan)) return;
+      fill(S, g); S.refresh(null); F.planSafe(S);
       shown = { id, plan: essence(F, S.plan), texts: same(held(S)) };
     }
     /** takes back what the user changed on the canvas @returns {boolean} whether something changed */

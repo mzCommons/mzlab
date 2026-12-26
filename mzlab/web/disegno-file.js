@@ -68,15 +68,16 @@ export function changesNote(name, changes, t) {
   return changes.length ? t("draw.import.changed", { name, what: changes.map(c => t(c.key, c.params)).join("; ") }) : "";
 }
 
-let mounted = /** @type {(file: File) => Promise<void>} */ (async () => {});
+let mounted = /** @type {(files: File[]) => Promise<void>} */ (async () => {});
 /** Structure files dropped outside the canvas, or before the editor was in, one after the other: call it once Ketcher has started. @param {File[]} files */
-export async function addFiles(files) { for (const f of files) await mounted(f); }
+export const addFiles = files => mounted(files);
 
 /** Wires the three routes on the editor document.
  * @param {Document} doc @param {any} k Ketcher
  * @param {{ t: (key: string, p?: Record<string, any>) => string, note: (text: string) => void, done: () => void, told?: (job: Promise<void>) => Promise<void>, isName?: (text: string) => boolean | Promise<boolean> }} ui `done` runs after a structure was drawn; `told` says that a slow one is loading; `isName` tells one line that is a compound name, which Ketcher would draw as query atoms */
 export function mountImport(doc, k, ui) {
-  const w = /** @type {any} */ (doc.defaultView), { t, note } = ui, told = ui.told || ((/** @type {Promise<void>} */ job) => job);
+  const w = /** @type {any} */ (doc.defaultView), { t } = ui, said = /** @type {string[]} */ ([]),   // the notices of the files of one drop: the next file does not wipe them
+    note = (/** @type {string} */ text) => { if (text) said.push(text); ui.note(said.join(" ")); }, told = ui.told || ((/** @type {Promise<void>} */ job) => job);
   /** Adds the text; a canvas that did not change means Indigo could not read it. */
   const add = async (/** @type {string} */ text, /** @type {string} */ name, /** @type {string} */ extra) => {
     if (ui.isName && await ui.isName(text)) { note(name ? t("draw.import.unreadable", { name }) : t("draw.quick.notFound")); return; }
@@ -89,7 +90,7 @@ export function mountImport(doc, k, ui) {
   };
   /** Pasted or dropped text: the engine reads it as the bytes of a UTF-8 file. */
   const addText = async (/** @type {string} */ text) => {
-    let r;
+    let r; said.length = 0;
     try { r = await engineOrRaw(new TextEncoder().encode(text)); } catch (err_) { note(t("draw.import.failed", { message: /** @type {Error} */ (err_).message })); return; }
     await add(r.text, "", changesNote(t("draw.import.pasted"), r.changes, t));
   };
@@ -102,8 +103,8 @@ export function mountImport(doc, k, ui) {
   doc.body.addEventListener("dragover", e => { e.preventDefault(); e.stopPropagation(); });
   doc.body.addEventListener("drop", async e => {
     e.preventDefault(); e.stopPropagation();
-    const dt = /** @type {DataTransfer} */ (e.dataTransfer), file = dt.files[0];
-    if (file) { await told(addFile(file)); return; }
+    const dt = /** @type {DataTransfer} */ (e.dataTransfer), files = [...dt.files];   // a copy: the browser empties the list when the event ends
+    if (files.length) { await addFiles(files); return; }
     const text = dt.getData("text/plain");
     if (text) await addText(text);
   });
@@ -122,12 +123,12 @@ export function mountImport(doc, k, ui) {
   doc.addEventListener("change", async e => {
     const input = /** @type {HTMLInputElement} */ (e.target), file = input && input.type === "file" && input.files && input.files[0];
     if (!file || seen.has(input) || !/\.cdxml$/i.test(file.name)) return;
-    e.stopImmediatePropagation();
+    e.stopImmediatePropagation(); said.length = 0;
     try {
       const r = await readStructure(file);
       if (r.changes.length) { const dt = new w.DataTransfer(); dt.items.add(new w.File([r.text], file.name, { type: file.type })); input.files = dt.files; note(changesNote(file.name, r.changes, t)); }
     } catch (err_) { if (!(/** @type {any} */ (err_)).unavailable) note(t("draw.import.failed", { message: /** @type {Error} */ (err_).message })); }   // Ketcher then reads the file as it is
     seen.add(input); input.dispatchEvent(new w.Event("change", { bubbles: true })); seen.delete(input);
   }, true);
-  mounted = file => told(addFile(file));
+  mounted = async files => { said.length = 0; for (const f of files) await told(addFile(f)); };
 }

@@ -4,10 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from pathlib import Path
 from lib import *
 import numpy as np, dati_sintetici as ds
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 PAY = '<img src=x onerror="window.__xss=1">'
 ESC = PAY.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 tmp = Path(tempfile.mkdtemp(prefix="xss_"))

@@ -6,10 +6,7 @@ from pathlib import Path
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import agilent_sintetico
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:400]))
+step = steps = Steps()
 XP = "E.panels.find(p=>p.type==='xic')"
 ROWS = "document.querySelectorAll('#manint-b > table tbody tr').length"
 tmp = Path(tempfile.mkdtemp(prefix="source_e2e_")); agilent_sintetico.write_old(tmp, "Example.D", 60, gc=True)

@@ -111,9 +111,9 @@
   /** the plan the scheduler works on: the plan of the page with the placeholder scan input replaced by one input per .mzidx of OPFS (or loading in Data), as `runPlanFromData` does for the app;
    * `ids` = what identifies each input (size and date of its index) @param {any} S @param {any} x */
   const build = async (S, x) => {
-    // `S.only`: the files of a group of a batch (flow-web-batch.js), whose plan already names them
-    const stemOf = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
-    const mine = (/** @type {string} */ stem) => !S.only || S.only.some((/** @type {string} */ n) => { const d = F.inData(n); return d === stem || stemOf(d) === stem; });
+    // `S.only`: the files of a group of a batch (flow-web-batch.js), whose plan already names them; `left`: the open files the page kept out of the group on the canvas
+    const left = S.only ? [] : F.leftOut(S).map(F.inData), stemOf = (/** @type {string} */ n) => n.replace(/\.[^.]+$/, "");
+    const mine = (/** @type {string} */ stem) => { const is = (/** @type {string} */ n) => { const d = F.inData(n); return d === stem || stemOf(d) === stem; }; return S.only ? S.only.some(is) : !left.some(is); };
     const files = (await kit().listIdx()).filter((/** @type {any} */ f) => mine(f.name.replace(/\.mzidx$/, ""))), plan = JSON.parse(JSON.stringify(S.plan)), open = S.only ? S.only.map(F.inData) : typeof E !== "undefined" && Array.isArray(E.files) ? E.files.filter((/** @type {any} */ f) => !f?._pre).map((/** @type {any} */ f) => String(f && f.file || "").split("#")[0]) : []; const given = [...S.only || [], ...plan.inputs.map((/** @type {any} */ i) => i.name)], called = (/** @type {string} */ file) => given.find(n => F.inData(n) === file) || F.diskOf(file);      // the name the plan has for the file
     // `mode`: how Data classed the file (profile | centroid | mixed), the base of the choice of the centroid step; `cen`: the index of its centroids, when Data holds one
     const modeOf = (/** @type {string} */ n) => { const f = (typeof ST !== "undefined" && Array.isArray(ST.files) ? ST.files : []).find((/** @type {any} */ g) => g.name === n); return f && f.spectrum_mode ? String(f.spectrum_mode) : ""; };

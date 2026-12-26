@@ -3,10 +3,7 @@ at 1440x900, 1024x600 and 390x844 (touch, long press). One shared helper places 
 # covers: mzlab/web/place.js, mzlab/web/explore.js, mzlab/web/menu-sotto.js, mzlab/web/panel-menu.js, mzlab/web/pannelli.js
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 OPEN = "!document.querySelector('#ctx').hidden"
 SP = "E.panels.find(q=>q.type==='spec'&&q.el&&q.el.offsetParent)"
 CP = "E.panels.find(q=>(q.type==='chrom'||q.type==='mrm')&&q.el&&q.el.offsetParent&&q.cv)"

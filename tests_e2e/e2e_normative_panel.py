@@ -6,12 +6,7 @@ import sys, os, json, hashlib, zlib, tempfile, shutil, threading; sys.path.inser
 from lib import *
 
 ROOT = Path(__file__).resolve().parents[1]
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_normative_panel.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:1500]))
+step = steps = Steps()
 
 tmp = Path(tempfile.mkdtemp(prefix="np_"))
 for f in ("nomi.js", "liste.js", "libreria-contaminanti.js", "contaminanti.json", "libreria-normative.js", "normative-scarica.js", "normative-importa.js"): shutil.copy(ROOT / "mzlab/web" / f, tmp / f)

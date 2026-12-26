@@ -9,6 +9,11 @@
 try { importScripts("static/nomi.js"); } catch (_) { /* local testing */ }
 const APPV = "__APP__";
 try { importScripts("static/sw-packs.js?v=" + APPV); } catch (_) { /* without it every file is fetched on its own */ }
+// What a first visit asks for while it starts, written here by `seal_sw` (tools/build_site.py): path -> SHA-256 of the page, of the files the page before the
+// reload has read (`adelantar`), of the pack of the small files (PACK1) and of the big ones. Empty in the sources.
+/** @type {Record<string, string>} */
+const EARLY = {};
+const [PACK1, PACK2] = ["first", "open"].map(n => Object.keys(EARLY).find(p => p.startsWith(`static/startup-pack-${n}-`)) || "");
 const APPFX = typeof NOMI !== "undefined" ? NOMI.CACHE_APP : "mzlab-app-", APP = APPFX + APPV, BIG = (typeof NOMI !== "undefined" ? NOMI.CACHE_BIG : "mzlab-big-") + "__BIG__";
 /** @type {ServiceWorkerGlobalScope} */
 const sw = /** @type {any} */ (self);
@@ -115,7 +120,7 @@ const manifestoSw = () => manP || (manP = (async () => {
 const expected = async (/** @type {URL} */ u) => {
   const p = rel(u);
   if (NEVER.has(p) || p.startsWith("static/librerie/") || p.startsWith("static/vendor/") || u.pathname.includes("/api/")) return undefined;
-  return ((await manifestoSw()) || {})[p];
+  return firstVisit && EARLY[p] || ((await manifestoSw()) || {})[p];
 };
 /** `fetch`, never a 304: on a reload WebKit asks the worker with its own If-None-Match, and the bare 304 has no body to give back. Asked again by address, without that header. */
 const pedir = async (/** @type {Request} */ req, /** @type {RequestInit} */ o) => { const r = await fetch(req, o); return r.status === 304 ? fetch(req.url, { ...o, cache: "reload" }) : r; };
@@ -133,12 +138,37 @@ const enCamino = new Map();
 /** `get()`, or a copy of what another request for the same .wasm is already taking (not stored again: `ok` false). When that one fails or is cancelled, this request asks for itself. */
 const unaVez = async (/** @type {Request} */ req, /** @type {string | undefined} */ want, /** @type {() => Promise<{ res: Response, ok: boolean }>} */ get) => {
   const k = rel(new URL(req.url));
-  if (!want || !k.endsWith(".wasm")) return get();
+  if (!want || !k.endsWith(".wasm") && !(k in EARLY)) return get();
   const others = enCamino.get(k), first = others && await others.catch(() => null);      // no wait when nobody asks: the next request must find this one in the map
   if (first?.ok) return { res: first.res.clone(), ok: false };
   const p = get();
   enCamino.set(k, p);
   try { const o = await p; return { res: o.res.clone(), ok: o.ok }; } finally { if (enCamino.get(k) === p) enCamino.delete(k); }
+};
+/** The small files of a first visit, path -> text, from the pack of the start (`small`: on its way, or there) and from the one of the first file opened; empty again once they are in the cache (`stored`). */
+const texts = /** @type {Map<string, string>} */ (new Map());
+let small = Promise.resolve();
+let stored = Promise.resolve();
+let firstVisit = false;     // a first visit, and the manifest is still on its way: the hashes of EARLY answer for it
+/** First visit in a browser that isolates: the page is about to reload once (`isolateOnce`, browser.js), and what it was downloading would stop and start again. This worker
+ * outlives the reload, so it takes the files of the start from `install` on, and the reloaded page finds them here. */
+const adelantar = () => {
+  firstVisit = true;
+  manifestoSw().finally(() => { firstVisit = false; });
+  const take = async (/** @type {string} */ p, priority = /** @type {RequestPriority} */ ("high")) => { const res = await fetch(dirDe(p), { priority }); return { res, ok: res.status === 200 && await shaDe(res) === EARLY[p] }; };
+  const open = (/** @type {string} */ p, /** @type {RequestPriority} */ priority) => take(p, priority).then(async o => { if (o.ok) for (const [k, t] of await o.res.json()) texts.set(k, t); }).catch(() => {});
+  small = open(PACK1, "high");
+  const big = Object.keys(EARLY).filter(p => p !== PACK1 && p !== PACK2 && p !== "index.html").map(p => {
+    const got = take(p, p.endsWith(".wasm") ? "low" : "high");
+    enCamino.set(p, got);
+    return got.then(async o => { if (o.ok && !stale) await guardar(await abrirApp(), new Request(dirDe(p)), o.res); }).catch(() => {}).finally(() => { if (enCamino.get(p) === got) enCamino.delete(p); });
+  });
+  // the pack of the first file opened comes after everything the start needs. The small files are stored when the page is quiet: a hundred writes would slow its start; in Light mode too, which has no fill
+  stored = Promise.all([small, ...big]).then(() => PACK2 ? open(PACK2, "low") : undefined).then(async () => {
+    await quieto();
+    const c = await abrirApp();
+    for (const [p, t] of texts) if (PACKS && !stale) await guardarFill(c, p, PACKS.texto(p, t));
+  }).catch(() => {}).finally(() => texts.clear());
 };
 /** The app cache, opened once: opening it for each of the ~400 requests of a load is a queue of its own. */
 /** @type {Promise<Cache> | null} */
@@ -216,7 +246,7 @@ const pageSays = async (/** @type {Client} */ c, /** @type {string} */ commit) =
 /** The file `req` for a page of version `v` (null: the rules of `app` decide). One that changed since and is in no cache is lost: the page gets the newer one and says so (`sw-old`, sw-avviso.js). */
 const ofVersion = async (/** @type {string} */ v, /** @type {Request} */ req, /** @type {string} */ id, /** @type {(p: Promise<unknown>) => void} */ later) => {
   const cacheName = APPFX + v, hit = await (v === APPV ? abrirApp().then(c => buscar(c, req)) : caches.match(req, { cacheName, ignoreSearch: !!new URL(req.url).search })).catch(() => undefined);
-  if (hit || v === newApp || v === APPV && (await manifestoSw() || !stale)) return hit || null;
+  if (hit || v === newApp || v === APPV && (firstVisit || await manifestoSw() || !stale)) return hit || null;
   const want = (await manifestOf(v))?.files[rel(new URL(req.url))];
   if (!want) return null;
   const prev = await heredado(req, want, (await caches.keys()).filter(n => n.startsWith(APPFX) && n !== cacheName));
@@ -282,6 +312,7 @@ const llenar = async () => {
     const man = await manifestoSw();
     if (!man) return false;
     const todo = Object.keys(man).filter(p => !nofill.has(p));
+    await stored;
     const have = new Set((await cache.keys()).map(r => r.url));       // one listing: asking the cache once per file is slow
     if (PACKS) await PACKS.llenarPacks(cache, man, have, todo).catch(err => console.warn("[mzLab] sw: packs not used", String(err)));
     let failed = 0;
@@ -324,6 +355,7 @@ sw.addEventListener("install", (/** @type {ExtendableEvent} */ e) => e.waitUntil
     return;
   }
   if (sw.registration.active) setTimeout(() => sw.skipWaiting(), SKIP_MS); else sw.skipWaiting();      // while a page loads, asking makes Chromium restart the older worker, and a file of the page can be lost: `empujar` tells when it is quiet
+  if (PACK1 && ISOLA && PACKS && !sw.registration.active) adelantar();
   arrancar();                                                          // not awaited: the first page must not wait for it
 })()));
 /** The page's Light mode: kept, and the fill resumes at once (no back-off) when it turns off. */
@@ -364,7 +396,7 @@ const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) 
   // the cache answers after NAV_MS, as for a page, and the manifest still sets `stale` for the requests after it
   // (not in nav=cache with a complete cache: the page and its files are then of this version by construction)
   if (freshReq) { manP = null; await Promise.race([manifestoSw(), new Promise(r => setTimeout(r, NAV_MS))]); }
-  else if (!visto && !await fijoDe()) await Promise.race([manifestoSw(), new Promise(r => setTimeout(r, NAV_MS))]);
+  else if (!visto && !firstVisit && !await fijoDe()) await Promise.race([manifestoSw(), new Promise(r => setTimeout(r, NAV_MS))]);
   if (!stale && !freshReq) { const hit = await buscar(cache, req); if (hit) return isolata(hit); }
   else if (stale) {
     // a deploy changes few files: the cached copy still answers when its bytes are the ones of the newer version (no mixed JS/wasm pair)
@@ -372,6 +404,9 @@ const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) 
     if (hit && hit.status === 200 && await shaDe(hit) === String(want)) return isolata(hit);
   }
   try {
+    if (!(p in EARLY)) await small;
+    const text = stale || freshReq ? undefined : texts.get(p);
+    if (text !== undefined && PACKS) return isolata(PACKS.texto(p, text));
     const want = await expected(new URL(req.url));
     const prev = stale || freshReq ? null : await heredado(req, want);
     if (prev) { later(guardar(cache, req, prev)); return isolata(prev); }
@@ -405,7 +440,7 @@ const navegar = async (/** @type {Request} */ req, /** @type {FetchEvent} */ e) 
     if (next) next.postMessage({ op: "sw-attiva" });
   }
   fijo = false;
-  manP = null;                    // the manifest too is asked again: it tells whether the site changed since this worker started
+  if (!firstVisit) manP = null;        // the manifest too is asked again: it tells whether the site changed since this worker started
   const net = (async () => {
     let v = "";
     const { res, ok } = await primero(async () => {

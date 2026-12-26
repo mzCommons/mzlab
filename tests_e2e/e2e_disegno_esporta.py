@@ -2,12 +2,9 @@
 and the result exports as SMILES, molfile V2000 and .ket, and through the MOL / SDF buttons (Rust writer, sdf/1) as one .mol and one SDF record
 per structure with its data items; the macromolecules switch is not in the page."""
 # covers: mzlab/web/disegno-esporta.js, mzlab/web/disegno-etichette.js
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:260]))
+step = steps = Steps()
 def poll(cond, n=40):
     for _ in range(n):
         if cond(): return
@@ -89,6 +86,15 @@ try:
             assert int(mol.split("\n")[3][:3]) == 14, mol.split("\n")[3]
             assert pg.evaluate("document.querySelector('#ex-warn').hidden"), pg.inner_text("#ex-warn")
         step("MOL and SDF are written by the engine: one record per structure with formula, ion, m/z and hash", mol_sdf)
+        def dative():
+            ket = json.loads(pg.evaluate(f"{K}.getKet()")); mol = {**ket["mol0"], "atoms": [{"label": "N", "location": [5, -5, 0]}, {"label": "B", "location": [6, -5, 0]}], "bonds": [{"type": 9, "atoms": [0, 1]}]}
+            pg.evaluate(f"k => {K}.setMolecule(k).then(() => 1)", json.dumps({"root": {"nodes": [{"$ref": "mol0"}]}, "mol0": mol}))
+            poll(lambda: pg.evaluate(f"[...{K}.editor.struct().bonds.values()].map(b => b.type).join()") == "9")
+            with pg.expect_download(timeout=60000) as d: export_click(pg, "mol")
+            text = open(d.value.path(), encoding="utf-8").read(); assert "M  V30 1 9 1 2" in text, text
+            export_click(pg, "sdf"); poll(lambda: not pg.evaluate("document.querySelector('#ex-warn').hidden"))
+            said = pg.inner_text("#ex-warn"); assert "bond type 9" in said and "Reload" not in said, said
+        step("a dative bond stays dative in the .mol, and the .sdf names it instead of writing a single bond", dative)
         def no_macro():
             assert not pg.evaluate("!!document.querySelector('#kframe').contentDocument.querySelector('[data-testid=polymer-toggler]')")
         step("the macromolecules switch is not in the editor", no_macro)

@@ -3,12 +3,7 @@ overlay as a toggle (not drawn with one file); title «MS» + level in superscri
 # covers: mzlab/web/barra-spettro.js, mzlab/web/pannelli.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_barra_spettro.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 TT = lambda k, a="{}": pg.evaluate(f"I18N.t('{k}', {a})")
 SPEC = "E.panels.find(p=>p.type==='spec'&&p.tab==='full')"
 PEAKS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "e2e_xic_lente.py")).read().split('PEAKS = "')[1].split('"\nLENS')[0]

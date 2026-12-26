@@ -11,10 +11,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "static", "wasm-feat", "manifest.json")):
     print("SKIP site/static/wasm-feat is missing (tools/build_feat_wasm.sh site/static)"); sys.exit(0)
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:220]))
+step = steps = Steps()
 r = Run(port=8992, wd="/tmp/wd_parziali")
 try:
     with sync_playwright() as p:
@@ -117,6 +114,26 @@ try:
             bracket("+Qq"); pg.wait_for_timeout(800)
             n = pg.evaluate(f"(()=>{{let n=0;{KJ}.editor.struct().sgroups.forEach(()=>n++);return n}})()"); assert n == 0, n
         step("an unreadable delta is refused", bad)
+        def small():                                                      # one bare bond end: the brackets were missing from the picture, the delta from the .sdf
+            pg.evaluate(f"{KJ}.setMolecule('CCO').then(() => 1)"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 3")
+            pg.evaluate(f"import('/static/disegno-parziali.js').then(m => m.addPartial({KJ}, [...{KJ}.editor.struct().atoms.keys()].slice(0, 2), '+O')).then(() => 1)")
+            wait_for_js(pg, f"/C2H6O2/.test({LABELS})", timeout=8000)
+            t = svg_text(); assert 'class="mz-parentesi"' in t and ">+O</text>" in t, t[:300]
+            end = pg.evaluate("""t => { const d = document.body.appendChild(document.createElement('div')); d.innerHTML = t.slice(t.indexOf('<svg'));
+              const r = q => { const b = d.querySelector(q).getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; }, bond = [...d.querySelectorAll('path[stroke-width="0.05"]')].map(p => p.getBoundingClientRect());
+              const out = [r('.mz-parentesi path'), Math.min(...bond.map(b => b.left)), Math.min(...bond.map(b => b.top)), Math.max(...bond.map(b => b.bottom))]; d.remove(); return out; }""", t)
+            (x0, x1, y0, y1), left, top, bottom = end; assert x0 < left < x1 and y0 < top and bottom < y1, end      # around the two carbons
+            sdf = pg.evaluate(f"import('/static/disegno-esporta.js').then(m => m.exportText({KJ}, 'sdf', '[M+H]+', 'x'))")
+            assert "> <MZLAB_FORMULA>\nC2H6O2\n" in sdf and "> <MZLAB_DELTA>\n+O\n" in sdf and "MZLAB_HASH" not in sdf, sdf[-300:]
+        step("brackets on a small molecule: in the picture around their atoms, and in the numbers of the .sdf", small)
+        def arrow_text():                                                 # brackets and a mechanism arrow together: Ketcher's text of the arrow («pair L0 A1») stays hidden
+            pg.evaluate(f"import('/static/disegno-meccanismo.js').then(() => {{ const K = {KJ}; K.editor.selection({{atoms: [[...K.editor.struct().atoms.keys()][2]]}}); }})"); pg.evaluate("document.querySelector('#mech-key').click()")
+            pg.evaluate(f"{KJ}.editor.selection({{atoms: [[...{KJ}.editor.struct().atoms.keys()][1]]}})"); pg.evaluate("document.querySelector('#mech-key').click()")
+            wait_for_js(pg, f"{FD}.querySelectorAll('#mz-meccanismo path').length > 0", timeout=8000)
+            wait_for_js(pg, f"(t => t.length > 0 && t.every(x => x.style.visibility === 'hidden'))([...{FD}.querySelectorAll('svg text')].filter(t => /^(pair|single) /.test(t.textContent.trim())))", timeout=8000)
+            t = svg_text(); assert 'id="mz-meccanismo"' in t and 'class="mz-parentesi"' in t, t[:300]
+            pg.evaluate(f"{KJ}.setMolecule('c1ccccc1CCO').then(() => 1)"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 9")
+        step("brackets and a mechanism arrow together: no Ketcher text on the canvas, both in the picture", arrow_text)
         DATS = f"(()=>{{let n=0;{KJ}.editor.struct().sgroups.forEach(()=>n++);return n}})()"
         def groups():                                                     # «2 OH»: two groups, each in place of one H = +O2 (DRAW-BRACKET-SUBST)
             bracket("2 OH"); wait_for_js(pg, f"{DATS} === 1", timeout=8000)

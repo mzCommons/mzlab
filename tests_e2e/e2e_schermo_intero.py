@@ -1,10 +1,7 @@
 # e2e_schermo_intero: full screen button (icon, title, aria-pressed follow fullscreenchange) and the safety margin above the header
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+step = steps = Steps()
 r = Run(port=8839, wd="/tmp/wd_fs")
 ST = "(()=>{const b=document.querySelector('#fs-btn');return {fs:!!document.fullscreenElement,pr:b.getAttribute('aria-pressed'),t:b.dataset.tip||b.title,al:b.getAttribute('aria-label'),inn:b.querySelector('.fs-in').hidden,out:b.querySelector('.fs-out').hidden,top:document.querySelector('header').getBoundingClientRect().height,pad:getComputedStyle(document.querySelector('header')).paddingTop}})()"
 try:

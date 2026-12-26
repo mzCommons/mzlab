@@ -10,7 +10,7 @@
   const parentName = (S, file) => { try { return file.type === "structure" ? JSON.parse(F.parentText(S, file.name)).name || "" : ""; } catch (_) { return ""; } };
   /** the one-line summary of a card: what differs from the default, or nothing @param {any} S @param {any} node */
   F.summary = (S, node) => {
-    if (node.kind === "files") { const n = F.dataFiles().length; return n ? `${n} file${n > 1 ? "s" : ""}` : "No file open"; }
+    if (node.kind === "files") { const n = F.dataFiles().length, k = F.runFiles(S).length; return n ? `${k < n ? k + " of " : ""}${n} file${n > 1 ? "s" : ""}` : "No file open"; }
     if (node.kind === "input") return parentName(S, node.file) || node.file.name;
     const parts = [];
     for (const id of node.ids) {

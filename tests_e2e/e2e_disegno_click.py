@@ -1,10 +1,7 @@
 """Opening Disegno answers at once at CPU x4: the click's slowest event stays under 200 ms, the loading state shows, and the editor still starts."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8863, wd="/tmp/wd_dclick")
 OBS = """() => { window.__ev = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__ev.push([e.name, Math.round(e.duration)]))).observe({ type: 'event', buffered: true, durationThreshold: 16 }); }"""
 try:

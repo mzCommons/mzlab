@@ -1052,10 +1052,13 @@ usage: mzlab-cli mol export MOLFILE|- [--set NAME=VALUE...] [--out PATH]
   --set format   sdf (default: one record per connected structure, with data items) or mol (the whole drawing in one record)
   --set ion      none (default) or an adduct: [M+H]+ [M+NH4]+ [M+Na]+ [M+K]+ [M-H]- [M+Cl]- [M+HCOO]-
   --set name     the title line of every record (default empty)
+  --set delta    the delta of the brackets of a partial structure: +O, or ATOM:+O (an atom of the structure, from 1; default 1), more than one
+                 separated by ";"; an .mol has no place for it
   --out PATH     write there instead of the standard output
 
 Every SDF record has the data items MZLAB_FORMULA, MZLAB_EXACT_MASS, MZLAB_ION and MZLAB_MZ (the adduct of a neutral structure, or
-"drawn" for a charged one; none without an ion) and MZLAB_HASH (the mol2: id of the structure). V2000, or V3000 above 999 atoms or
+"drawn" for a charged one; none without an ion) and MZLAB_HASH (the mol2: id of the structure). A structure with a
+delta has the numbers of structure plus delta, and MZLAB_DELTA in place of the hash. V2000, or V3000 above 999 atoms or
 bonds or with enhanced-stereo groups. The m/z is a candidate to look for, not an identification.
 --- stderr
 

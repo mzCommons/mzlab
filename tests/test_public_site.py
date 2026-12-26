@@ -9,6 +9,7 @@ import build_manual  # noqa: E402
 import build_public  # noqa: E402
 
 NEVER = re.compile(r"\bunito\b|universit|thermorawfile|mzmine|ms-dial|\bxcms\b|openms|proteowizard|better than|faster than|\bflow\b", re.I)
+NEVER_LEGAL = re.compile(r"\bunito\b|thermorawfile|better than|faster than", re.I)      # the legal notes must name the authors and the licenses of the data they credit
 
 
 def test_sources_are_clean():
@@ -20,7 +21,8 @@ def test_build_writes_every_page_and_asset(tmp_path):
     for name in build_public.PAGES:
         text = (tmp_path / name / "index.html").read_text(encoding="utf-8")
         assert not re.search(r"<script(?![^>]*\bsrc=)", text) and "script-src 'self'" in text, name
-        assert not NEVER.search(re.sub(r"<[^>]+>", " ", text)), (name, NEVER.search(text))
+        never = NEVER_LEGAL if name == "legal" else NEVER
+        assert not never.search(re.sub(r"<[^>]+>", " ", text)), (name, never.search(text))
         for href in re.findall(r'(?:href|src)="(\.\./[^"#?]+)"', text):
             if href.startswith("../static/"):
                 continue          # the program's own files (icon, logo, preview picture): the site build puts them there
@@ -57,8 +59,29 @@ def test_the_pages_are_in_the_sitemap_and_the_workflow(tmp_path):
 
 def test_the_docs_header_links_the_public_pages():
     html = build_manual.page_html("index.md", "T", "", [], [], [("T", "index.md")])
-    for url in build_public.urls():
-        assert f'href="{url}"' in html
+    for name in build_public.MENU:
+        assert f'href="{build_public.SITE}{name}/"' in html
+
+
+def test_the_legal_page_is_the_whole_of_legal_md_and_every_link_works():
+    page = build_public.legal()
+    source = (ROOT / "LEGAL.md").read_text(encoding="utf-8")
+    heads = re.findall(r"^## (.+)$", source, re.M)
+    assert len(heads) >= 7 and re.findall(r"<h2 id=[^>]+>(.+?)</h2>", page) == heads
+    assert page.count("<li>") == len(re.findall(r"^- ", source, re.M))
+    assert 'id="files-you-share"' in page
+    assert all(h.startswith(("https://", "#")) for h in re.findall(r'href="([^"]+)"', page))
+    text = re.sub(r"<[^>]+>", "", page)
+    assert "](" not in text and "**" not in text and "`" not in text, "Markdown left in the page"
+
+
+def test_the_app_and_the_cli_link_to_the_legal_page_of_the_site():
+    """Never to LEGAL.md on GitHub: an installed version keeps its link for years, and the file may move."""
+    url = build_public.SITE + "legal/"
+    assert url in build_public.urls()
+    assert f'pub const LEGAL: &str = "{url}";' in (ROOT / "crates/mzlab-cli/src/citation.rs").read_text(encoding="utf-8")
+    assert f'href="{url}"' in (ROOT / "mzlab/web/help-about.js").read_text(encoding="utf-8")
+    assert "blob/main/LEGAL.md" not in "".join(build_public.page(n, "") for n in build_public.PAGES)
 
 
 ASSETS = ["mzLab-1.2.3-Windows.exe", "mzLab-1.2.3-Mac.dmg", "mzLab-1.2.3-Linux.AppImage", "mzLab-1.2.3-Linux.deb", "SHA256SUMS"]

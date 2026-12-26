@@ -9,10 +9,7 @@ ds.full_scan(D / "src.mzML", 5, np.random.default_rng(2))
 PATHS = []
 for n in NAMES:
     q = D / f"{n}.mzML"; shutil.copyfile(D / "src.mzML", q); PATHS.append(str(q))
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 r = Run(port=8963, wd="/tmp/wd_gruppi_vis")
 try:
     with sync_playwright() as p:

@@ -3,14 +3,9 @@
 # covers: mzlab/web/calcola.js, mzlab/web/calc-addotti.js, mzlab/web/calc-addotti-html.js, mzlab/web/barra.js, mzlab/web/eventi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-steps = []
+step = steps = Steps()
 def until(pg, js, t=10000): pg.wait_for_function(js, timeout=t)       # wait for the state the next assertion reads
 SUM = "document.querySelector('#calcsum').innerText.replace(/ /g, '')"
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_calc.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
 r = Run(port=8879, wd="/tmp/wd79")
 try:
     with sync_playwright() as p:

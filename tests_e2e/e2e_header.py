@@ -23,7 +23,7 @@ try:
             assert build.get_attribute("title").startswith("Build ") and "{" not in pg.inner_text("#helppop")
             assert pg.inner_text("#helppop .ifoot").startswith("For research and teaching") and pg.locator("#helppop .ifoot > *").count() == 3
             repo = "https://github.com/mzCommons/mzlab"
-            assert pg.get_attribute("#helppop .ifoot a", "href") == repo + "/blob/main/LEGAL.md"
+            assert pg.get_attribute("#helppop .ifoot a", "href") == "https://mzcommons.github.io/mzlab/legal/"
             assert pg.get_attribute("#helppop [data-docs]", "href") == "https://mzcommons.github.io/mzlab/docs/"
             assert pg.locator("#helppop a[href*='/releases/']").evaluate_all("aa => aa.map(a => a.href)") == [repo + "/releases/latest"]
             assert pg.is_visible("#uip-tour") and pg.is_hidden("#uip-bugbtn")

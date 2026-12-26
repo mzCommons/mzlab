@@ -4,12 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e:
-        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_traccia_grezza.py")][-1]
-        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+step = steps = Steps()
 D = HERE / "shots" / "traccia_grezza_tmp"; D.mkdir(parents=True, exist_ok=True)
 F = D / "BK_t0.mzML"; ds.full_scan(F, 0, np.random.default_rng(3))
 # the pixel test draws a noisy 90 000-point trace with the helper of the panels and counts the columns whose ink fills most of the plot height

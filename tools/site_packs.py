@@ -35,6 +35,11 @@ WARM = ("static/wasm-feat/flowplan/",)     # idem: the plan compiler of Flow (fl
 DRAW = "static/vendor/ketcher/"
 WORTH = 6              # a difference is kept when it is at most 1/6 of the module: in a pack a module travels in about 1/4 of its size
 
+# What the page asks for, one after the other, when a file opens: a first visit takes them ahead in one small pack (`first_visit` in build_site.py)
+OPENING = ("amplifica", "columns-samples", "dad-mrm", "dda-marcatori", "dda-naviga", "decima", "empty-hint", "formati-noti", "groups-tab", "infusione", "infusione-albero", "infusione-menu", "lettori-worker",
+           "libreria-corpo", "ms2-annotations", "new-file-watch", "panel-menu", "peaks-kernel", "peaks-worker", "rust-scalda", "spectrum-list", "spettro-ident", "tic-fondo-ui", "tic-provvisorio",
+           "wiff-choose", "wiff-pair", "xic-provvisorio")
+
 
 def start_files(out: Path) -> set[str]:
     """The scripts the page takes by itself while it starts: those of index.html and of the loader's list, the two workers, and what they import."""
@@ -42,7 +47,7 @@ def start_files(out: Path) -> set[str]:
     if not (static / "carica.js").is_file():
         return seen
     names = startup_packs.loader_list((static / "carica.js").read_text(encoding="utf-8"))
-    todo = ["static/" + n.removeprefix("m:") for n in (*names, *startup_packs.HEAD, "shell.js", "browser.js", "rust-worker.js", "idx-worker.js", "lang/en-resto.js")]
+    todo = ["static/" + n.removeprefix("m:") for n in (*names, *startup_packs.HEAD, "shell.js", "browser.js", "lr.js", "rust-bridge.js", "rust-worker.js", "idx-worker.js", "lang/en-resto.js")]
     todo += re.findall(r'(?:src|href)="(static/[^"?]+\.(?:js|css|svg))', (out / "index.html").read_text(encoding="utf-8"))
     while todo:
         p = todo.pop()

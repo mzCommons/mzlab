@@ -5,7 +5,7 @@
   "help.header.build.tip": "Tooltip of the build line in the (i) box: the short commit the build was made from, for bug reports; {commit} is filled in at build time.",
   "help.header.download": "About panel, download text.",
   "help.header.legal": "About panel, legal text.",
-  "help.header.legal.link": "Link of the (i) box to LEGAL.md (licences and legal notes).",
+  "help.header.legal.link": "Link of the (i) box to the page of the legal notes on the site.",
   "help.header.community": "About panel, community text.",
   "help.header.cite": "Button of the (i) box that copies the citation of mzLab.",
   "help.header.cite.text": "Vancouver-style reference shown in About. The copy action adds the DOI and the current version.",

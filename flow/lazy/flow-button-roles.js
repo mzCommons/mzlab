@@ -5,14 +5,30 @@
   "use strict";
   const U = /** @type {any} */ (window).QTOOLS.guided;
   const { node } = U;
+  /** the steps written here, in the one history of the program: the keys of this page take back these only */
+  const made = new WeakSet(), last = () => HISTORY?.stack.v.at(-1);
   /** Writes a role or a time in the sample table, as one step to undo. The page then asks for the plan again (event `samples`). @param {string} file @param {{ role?: string, time?: number | null }} what */
-  const write = (file, what) => RUOLI.edit(file, what) || /** @type {any} */ (window).samplesEdit([{ file, ...what }]);
+  const write = (file, what) => {
+    const before = last();
+    if (!RUOLI.edit(file, what)) /** @type {any} */ (window).samplesEdit([{ file, ...what }]);
+    const step = last();
+    if (step && step !== before) made.add(step);
+  };
+  /** Ctrl+Z and its opposite for a role or a time changed here, while the settings are on the page. A text field keeps the keys while its text is not the one the plan has. @param {KeyboardEvent} e */
+  U.undoKeys = e => {
+    const k = e.key.toLowerCase(), at = /** @type {HTMLInputElement} */ (e.target);
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || !(k === "z" || (k === "y" && !e.metaKey && !e.shiftKey)) || document.documentElement.classList.contains("flow-canvas")) return;
+    if (at.matches?.("input:not([type=checkbox],[type=radio],[type=file]), textarea") && at.dataset.shown !== at.value) return;
+    const mine = (/** @type {any} */ step) => made.has(step);
+    if (k === "y" || e.shiftKey ? HISTORY?.redo(mine) : HISTORY?.undo(mine)) e.preventDefault();
+  };
   /** The role and the time of one file. */
   U.setting = (/** @type {string} */ file) => {
     const role = document.createElement("select"), time = document.createElement("input"), unit = node("span", I18N.t("flow.roles.min")), out = node("small");
     for (const r of ["sample", "t0", "blank", "dark", "infusion", "std", "qc"]) role.add(new Option(I18N.t("load.role." + r), r));
     role.setAttribute("aria-label", I18N.t("flow.roles.role", { file }));
-    role.onchange = () => write(file, role.value === "sample" ? { role: "sample", time: time.dataset.min && time.dataset.min !== "0" ? Number(time.dataset.min) : null } : { role: role.value });
+    // the table gives back the time a file had before a role without one; only a time zero that becomes a sample loses it
+    role.onchange = () => write(file, { role: role.value, ...(role.value === "sample" && time.dataset.min === "0" ? { time: null } : {}) });
     time.type = "text";
     time.inputMode = "decimal";
     time.autocomplete = "off";
@@ -33,7 +49,7 @@
         out.textContent = known ? "" : is ? U.words.role(is) : I18N.t("flow.files.left");
         if (known) role.value = is;
         time.dataset.min = minutes == null ? "" : String(minutes);
-        time.value = minutes == null ? "" : I18N.num(minutes);
+        time.value = time.dataset.shown = minutes == null ? "" : I18N.num(minutes);
         time.setAttribute("aria-invalid", "false");
       },
     };

@@ -3,10 +3,7 @@ one strong fragment the spectrum lacks. Ticking both lists, from the engine, the
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import synth, load
-steps = []
-def step(name, fn):
-    try: fn(); steps.append((name, "ok"))
-    except Exception as e: steps.append((name, "FAIL " + str(e).replace("\n", " | ")[:400]))
+step = steps = Steps()
 D = synth("identcompare")
 r = Run(port=8991, wd="/tmp/wd_identcompare")
 QUERY = [(70.1, 30.0), (110.3, 80.0), (130.4, 50.0), (150.5, 40.0), (180.5, 60.0)]
