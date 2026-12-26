@@ -56,7 +56,7 @@ const LAYOUT = (() => {
     order.forEach(q => { const l = rows[rows.length - 1]; if (l && q.riga != null && l[0].riga === q.riga && l.length < MAX_ROW) l.push(q); else rows.push([q]); });
     return rows;
   }
-  const inRiga = (/** @type {any} */ p, /** @type {any[]} */ list) => p.riga != null && list.some(q => q !== p && q.riga === p.riga && q.tab === p.tab);
+  const inRiga = (/** @type {any} */ p, /** @type {any[]} */ list) => p.riga != null && list.some(q => q !== p && q.riga === p.riga);
 
   /**
    * Places an ordered stack. Returns Map panel → rectangle. Single-item rows get only `y` (their width stays what the page gives them);
@@ -78,6 +78,14 @@ const LAYOUT = (() => {
   /** A panel leaves its row (own row from now on, full width). */
   const esci = (/** @type {any} */ p, /** @type {any[]} */ list, W) => { p.riga = list.reduce((m, q) => Math.max(m, q.riga ?? -1), -1) + 1; p.quota = null; p.x = 0; p.w = W; };
   /** The row has one height: the panels beside `p` take its height. */
-  function altezza(/** @type {any} */ p, /** @type {any[]} */ list) { if (p.riga != null) list.forEach(q => { if (q !== p && q.riga === p.riga && q.tab === p.tab && q.full) q.h = p.h; }); }
-  return { ordine, geometria, colloca, righeDi, inRiga, esci, altezza, MAX_ROW };
+  function altezza(/** @type {any} */ p, /** @type {any[]} */ list) { if (p.riga != null) list.forEach(q => { if (q !== p && q.riga === p.riga && q.full) q.h = p.h; }); }
+  /** Moves `list` (panels, or their records) under `others`, on rows of its own. Row numbers and heights belong to one arrangement of the page: two sets
+   *  arranged at different moments have the same ones, and without this they would share rows. */
+  function under(/** @type {any[]} */ list, /** @type {any[]} */ others) {
+    if (!list.length || !others.length) return;
+    const end = others.reduce((m, q) => Math.max(m, (q.y || 0) + (q.h || 0)), 0) + 24, top = others.reduce((m, q) => Math.max(m, (q.riga ?? -1) + 1), 0);
+    const y0 = list.reduce((m, q) => Math.min(m, q.y || 0), Infinity);
+    list.forEach(q => { q.y = (q.y || 0) - y0 + end; if (q.riga != null) q.riga += top; });
+  }
+  return { ordine, geometria, colloca, righeDi, inRiga, esci, altezza, under, MAX_ROW };
 })();

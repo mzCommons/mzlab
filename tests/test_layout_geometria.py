@@ -40,3 +40,8 @@ def test_three_fit_only_when_wide(g):
 
 def test_single_rows_and_gaps(g):
     assert [(r["y"], r["w"]) for r in g["pila"]["rett"]] == [(0, 1000), (106, 1000), (186, 1000)]
+
+
+def test_panels_of_another_moment_go_under_on_their_own_rows(g):
+    assert [(p["y"], p.get("riga")) for p in g["under"]] == [(180, 2), (200, 3), (220, None)]       # 24 px under the last one, their order and distances kept
+    assert g["alone"] == [{"y": 40, "h": 10, "riga": 3}]                                             # nothing on the page: as they were
