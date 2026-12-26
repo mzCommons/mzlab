@@ -95,7 +95,7 @@ try:
         step("a container of 48 samples loads them all, never still for more than 5 s", many)
         def truncated():                                # a truncated .wiff.scan: the sample loads with the scans it has, and its row and the totals say how many are missing
             pg.set_input_files("#pick", [str(D / "corto.wiff"), str(D / "corto.wiff.scan")])
-            pg.wait_for_function("UPBUSY === 0 && CONVROWS.rows.length > 0", timeout=120000)
+            pg.wait_for_function("UPBUSY === 0 && CONVROWS.rows.some(r => r.name.startsWith('corto'))", timeout=120000)
             li = pg.locator("#flist .cvsum li[data-cvmiss]")
             assert li.count() == 1, pg.inner_text("#flist .cvsum")
             n, t = int(li.get_attribute("data-cvmiss")), li.inner_text()
@@ -121,8 +121,9 @@ try:
         def broken():
             pg.evaluate("document.querySelector('#flist .cvsum [data-cvact=close]')?.click()")      # the table may stand behind the first file shown
             pg.set_input_files("#pick", [str(D / "rotto.wiff"), str(D / "rotto.wiff.scan")])
-            pg.wait_for_function("UPBUSY === 0", timeout=120000)
             box = "#fl-up .fl.up.err"      # the error stays as a row of the side list, with «Details» and «Copy diagnosis»
+            pg.wait_for_selector(f"{box} .diag [data-a=diagdet]", timeout=120000)      # not UPBUSY, which is still 0 before the page takes the files
+            pg.wait_for_function("UPBUSY === 0", timeout=120000)
             assert pg.locator(f"{box} .diag [data-a=diagdet]").count() == 1, pg.inner_text("#flst")[-800:]
             pg.locator(f"{box} [data-a=diagdet]").first.click()
             pg.locator(f"{box} [data-a=diagcopy]").first.click()

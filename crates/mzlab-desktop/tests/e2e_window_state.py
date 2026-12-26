@@ -79,7 +79,7 @@ def near(a: list[int], b: list[int], by: int = 2) -> bool:
 def run(app: str, driver: str, timeout: float) -> list[str]:
     """The failures, empty when the window remembered everything."""
     fails = []
-    with tempfile.TemporaryDirectory(prefix="mzlab-window-state-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="mzlab-window-state-", ignore_cleanup_errors=True) as tmp:
         home = Path(tmp) / "home"
         env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"), XDG_CONFIG_HOME=str(home / "config"))
         kept = home / "data" / "io.github.freeesta.mzlab" / "window.json"
