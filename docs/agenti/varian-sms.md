@@ -31,7 +31,7 @@ The head of `MSData` has 66 bytes:
 - Results, compounds and spectra of the maker's program (`PeakTable`, `MSResults`) are not read.
 
 ## Damaged and cut files
-As for `.xms`, with the same key `err.file.xmsDamaged`: a scan that is not whole is left out and counted, and a cut file keeps the scans before the cut. The parts after the scans can be missing.
+As for `.xms`, with the same key `err.file.xmsDamaged`: a scan that is not whole is left out and counted, and a cut file keeps the scans before the cut. The number of a record is never 0 and the pair of zeros is the end of the peaks: a block of zeros is a damaged scan. The parts after the scans can be missing.
 
 ## Checks
 - `tests/sms.rs`, `reader_mutations.rs` and the fuzz target `lettori_xms` use `tests/common_xms/sms.rs`, a writer with invented numbers. `tests/test_lettori_parita_xms.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_xms.py`.

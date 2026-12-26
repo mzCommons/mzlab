@@ -343,6 +343,7 @@ fn imzml_mutated() {
 
 #[test]
 fn runs_of_one_file_mutated() {
+    let plain = include_bytes!("data/hdf5/synth_plain.mbi");
     let mut files = [common_exchange::files(), common_jcamp::files()].concat();
     files.extend([
         ("x.t2d", common_t2d::ms().bytes()),
@@ -352,10 +353,7 @@ fn runs_of_one_file_mutated() {
         ("x.xms", common_xms::kinds().bytes()),
         ("x.sms", common_xms::sms::run()),
         ("x.mbi", include_bytes!("data/hdf5/synth.mbi").to_vec()),
-        (
-            "x.mbi",
-            include_bytes!("data/hdf5/synth_plain.mbi").to_vec(),
-        ),
+        ("x.mbi", plain.to_vec()),
     ]);
     for (name, b) in files {
         require_none(explore(name, vec![(name.into(), b)], 0, false));

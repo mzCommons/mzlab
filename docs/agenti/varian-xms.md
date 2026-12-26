@@ -30,7 +30,7 @@ The head of `MSData` has 0xA26 bytes:
 - The vocabulary has a term for the instruments but none for the file format, so the mzML names the scan numbers only.
 
 ## Damaged and cut files
-- A scan whose record or peaks are not whole is left out and counted. A file cut among the peaks keeps the scans before the cut.
+- A scan whose record or peaks are not whole is left out and counted. A file cut among the peaks keeps the scans before the cut. The peaks of every scan are checked when the file opens, so a scan written over with zeros is counted there and not found empty later.
 - Anything else that does not add up is `err.file.xmsDamaged`.
 
 ## Checks
