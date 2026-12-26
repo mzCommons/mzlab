@@ -18,7 +18,7 @@ ROOT_FILES = {
     "CITATION.cff": "GitHub citation button",
     "Cargo.lock": "Cargo workspace",
     "Cargo.toml": "Cargo workspace",
-    "LEGAL.md": "legal notice: the apps installed before the move link it here on main",
+    "LEGAL.md": "legal notice: the installed apps (1.1.0 to 1.3.0) link it here on main",
     "LICENSE": "GitHub licence detection",
     "README.md": "GitHub front page",
     "codemeta.json": "software metadata (CodeMeta)",
