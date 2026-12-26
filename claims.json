@@ -51,6 +51,7 @@
   },
   "TP-REPORT-QUALITY": {
     "branch": "claude/tp-report-ms2",
+    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
     "created": 1798321484,
     "expires": 1798335884,
     "lease": 14400,
