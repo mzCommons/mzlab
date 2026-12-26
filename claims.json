@@ -69,22 +69,6 @@
     ],
     "seen": 1798313849
   },
-  "STORE-X64-EXE": {
-    "branch": "claude/store-x64",
-    "checkout": "84cf56daf42f434b8f4f759ba44a77b0",
-    "created": 1798313683,
-    "expires": 1798342483,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      ".github/workflows/store.yml",
-      "docs/agenti/microsoft-store.md",
-      "tests/test_store_msix.py",
-      "tools/store_msix.py"
-    ],
-    "seen": 1798313683
-  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798311490,
