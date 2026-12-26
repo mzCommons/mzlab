@@ -284,9 +284,9 @@
       info: { status: statusOf(r), rivals: byId.get(String(r.id))?.rivals || [], decision: decisions.get(r.id), level: levelOf(r), said: other.get(String(r.id)) } });
     host.append(filters, view);
     /** @param {any[]} rows */
-    function draw(rows) {
-      const grid = document.createElement("table"), head = grid.createTHead().insertRow();
-      for (const h of [...heads(levels, trend?.head), ...course.map(c => c.head)]) {
+    function draw(rows, extra = /** @type {any[]} */ ([])) {
+      const grid = document.createElement("table"), head = grid.createTHead().insertRow(), cols = [...course, ...extra];
+      for (const h of [...heads(levels, trend?.head), ...cols.map(c => c.head)]) {
         h.scope = "col";
         head.append(h);
       }
@@ -313,7 +313,7 @@
           if (levels) tr.append(node("td", levelOf(r) ?? "—"));
           tr.append(...values(r, digits, largest(doc.files, measures.get(r.id))));
           if (trend) tr.insertCell().append(trend.draw(measures.get(r.id)));
-          tr.append(...course.map(c => c.cell(r)));
+          tr.append(...cols.map(c => c.cell(r)));
         }
         limit += 100;
         more.hidden = limit >= rows.length;
@@ -322,11 +322,12 @@
     }
     /** @param {string} name @param {(r:any)=>boolean} match */
     function tab(name, match) {
-      const rows = match === product ? products(doc) : doc.rows.filter(match);
-      const b = button(name + " (" + rows.length + ")", () => {
+      const rows = () => match === product ? U.order.sort(products(doc)) : doc.rows.filter(match);
+      const mine = match === product ? U.order.columns(products(doc), () => draw(rows(), mine)) : [];
+      const b = button(name + " (" + rows().length + ")", () => {
         clear();
         for (const el of filters.children) { el.setAttribute("aria-pressed", String(el === b)); el.classList.toggle("was", el === b); }
-        draw(rows);
+        draw(rows(), mine);
       });
       b.setAttribute("aria-pressed", String(!filters.children.length));
       filters.append(b);

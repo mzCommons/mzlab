@@ -52,6 +52,15 @@ pub(super) fn nodes(all: &[&NetworkRow], arcs: &[(usize, usize)], tp: &TpBlock) 
             } else {
                 tp.kinship.get(all[k].row).copied().unwrap_or(0)
             },
+            score: (k > 0)
+                .then(|| {
+                    tp.fit_of(all[k].row)
+                        .first()?
+                        .ranked
+                        .as_ref()
+                        .map(|r| r.score)
+                })
+                .flatten(),
             step: step[k].unwrap_or(0),
             pos: 0,
         })
