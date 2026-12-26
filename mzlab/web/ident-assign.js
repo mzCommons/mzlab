@@ -18,7 +18,7 @@ export const isAssigned = (/** @type {string} */ key, /** @type {any} */ r) => {
 
 /** The level the rules propose for this search and whether it belongs to the chosen candidate (it belongs to the best one). `null` without a high-resolution spectrum. */
 function proposal(/** @type {any} */ res, /** @type {any} */ r) {
-  if (!res.hr || !LV()) return null;
+  if (!res.hr || res.whole || !LV()) return null;      // a whole DIA window gives a similarity, no level
   const cands = res.results.map((/** @type {any} */ x) => ({ name: x.name, ik: x.ik, ent: x.ent, entDn: x.entDn, cos: x.cos, shared: x.shared, dprec: x.dprec, nlib: x.nlib, explained: x.explained, lib: x.lib }));
   const a = LV().assess({ cands, nScans: 1, std: null, formulaUnique: false });
   const mine = !!(a.best && LV().same(a.best, { name: r.name, ik: r.ik }));
@@ -58,7 +58,7 @@ function recordAssignment(a, r, res, q, p, excluded, reviewerName) {
     rank:res.results.indexOf(r)+1, candidates:res.results.length, proposedLevel:a.proposed || null,
     decidedLevel:a.level || null, reviewer:reviewerName, checks:p?.res?.gates, warnings:res.flags,
     proposalSubject:p?.res?.best?.name,
-    massError:r.dprec, massErrorUnit:res.unit, tolerancePpm:res.unit === "ppm" ? res.tolv : null,
+    massError:r.dprec, massErrorUnit:res.unit, tolerancePpm:res.unit === "ppm" && !res.whole ? res.tolv : null,
     thresholds:LV()?.thresholds?.(), excludedPeaks:excluded });
   sessionLedger.append(scope, { ...row, updated:a.on, status:row.mode === "analog" ? "analog" : "assigned" });
   clearRecord.set(a, () => sessionLedger.append(scope, { ...row, status:"cleared", decidedLevel:null }));
