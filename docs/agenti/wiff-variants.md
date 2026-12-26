@@ -63,7 +63,7 @@ The `variante` method of the `Lettore` trait sits behind `feature = "sciex"` (wh
 - `sample.name` CONFIRMED: first string of `SampleSubtree/SampleN/SampleDABE/DATA`, used for the sample name in `wiff/reader.rs` and in `wiffName` (`conversione.js`). The Analyst version CONFIRMED from the GLPTables (1.6.3 and 1.6.2). `sample.vial` (last string of `DATA`, numeric, 0 without a plate) is TO BE CONFIRMED.
 
 ## What is NOT read
-- Periods of a TOF or IDA run, or of a sample with no row counts: `err.file.wiffPeriods` (next section).
+- Periods of an IDA run, of a TOF run with a calibration for each scan, or of a sample with no row counts: `err.file.wiffPeriods` (next section).
 - The true precursor of a dependent EPI: the mass at +42 is the one saved with the method, not the one chosen by the IDA at every cycle.
   A sample that has the `DDERealTimeData` stream takes it from the slot `cycle * (experiments - 1) + experiment - 1` (`dad::dde_records`, `Wiff::precursor_of`): the m/z of the slot, none when the slot was not triggered (mass 0), in engine, reader and mzML.
   The intensity and the TOF charge of the slot are decoded but not written (msconvert writes neither).
@@ -86,7 +86,8 @@ The `variante` method of the `Lettore` trait sits behind `feature = "sciex"` (wh
 - `Period0`, `Period1`, … of a method run one after the other. Experiments are numbered through them (`methodinfo/periods.rs`), as msconvert does: the first of the second period is `period=1 experiment=2` in the ids. `ms.periods[]` of `method/1` groups them; `index` is that number, from 0.
 - `Rsrc` of the sample (`SampleSubtree/SampleN/Rsrc`): from +40 one u32 per period, the `Idx` rows acquired in it, then `ffffffff`. `wiff/periods.rs::Layout` gives each row its cycle (from 1 in each period) and experiment; msconvert reads the same stream. The cycles of `PeriodStream` (+52) are only planned.
 - Same ids, times and counts as msconvert on two public files (Zenodo 20593417, MRM + MRM) and on changed copies with scans and SIM.
-- `err.file.wiffPeriods` when `Rsrc` does not count the periods, and for TOF and IDA runs (no file shows their other streams). A scheduled MRM uses the windows of the method, not the acquired times.
+- `err.file.wiffPeriods` when `Rsrc` does not count the periods, for IDA runs, and for TOF runs with a calibration for each scan (no file shows how those streams are laid out by period). A TOF run with one calibration (QSTAR) is read: a public run of ten periods gives the 535 spectra of msconvert, m/z equal in every bit. A scheduled MRM uses the windows of the method, not the acquired times.
+- The mass spectrometer is `DeviceMethod0`, unless the pump was set up first: then the pump is `DeviceMethod0` and the spectrometer `DeviceMethod1` (a public QSTAR Pulsar run of 2003). `Ole::put_spectrometer_first` swaps the two names when the file opens, so every reader finds both where the usual files have them; `file inventory` too shows the swapped names.
 - Tests: `wiff_periods.rs` in the engine and in the module (`tools/wiff_periods.py`), `wiff_mrm_edges.rs` (no `Rsrc`).
 
 ## Tests

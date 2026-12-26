@@ -124,7 +124,7 @@ impl Ole {
                 .collect::<Result<_>>()?;
         }
         o.streams = o.paths(limits)?;
-        o.find_long_heads();
+        o.as_usual_files();
         Ok(o)
     }
 
