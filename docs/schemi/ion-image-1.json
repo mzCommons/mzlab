@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ion-image/1",
-  "title": "ion-image/1: image of an ion over the pixels of an imaging run",
+  "title": "ion-image/1: image of an ion or a transition over the pixels of an imaging run",
   "description": "The answer of `mzlab-cli trace image FILE` and of the page's api/ionimage (crates/mzlab-core/src/ion_image.rs, same bytes in the site, the app and the CLI). `data` and `scan` hold y.n rows of x.n little-endian float32 in base64; the first row is the lowest y, drawn at the top.",
   "type": "object",
   "additionalProperties": false,
@@ -25,15 +25,19 @@
       "const": "ion-image/1"
     },
     "level": {
-      "type": "integer",
-      "minimum": 1
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "null: a run of transitions"
     },
     "mz": {
       "type": [
         "number",
         "null"
       ],
-      "description": "null: the total ion current"
+      "description": "null: the total ion current, or a transition"
     },
     "tol": {
       "type": [
@@ -42,12 +46,52 @@
       ],
       "description": "half window in Da"
     },
+    "transition": {
+      "description": "only in an MRM run: the transition, or `all` for the sum of all",
+      "oneOf": [
+        {
+          "const": "all"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "q1",
+            "q3",
+            "name"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "index of the chromatogram, the id of api/mrm"
+            },
+            "q1": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "q3": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
     "norm": {
       "enum": [
         "none",
         "tic"
       ],
-      "description": "tic: each scan divided by its total ion current"
+      "description": "tic: each scan divided by its total ion current; a transition by the sum of the transitions at that point"
     },
     "unit": {
       "enum": [
@@ -103,7 +147,7 @@
     "scans": {
       "type": "integer",
       "minimum": 1,
-      "description": "scans of the level that have a place"
+      "description": "scans of the level, or points of the transition, that have a place"
     },
     "pixels": {
       "type": "integer",
@@ -121,7 +165,12 @@
     "scan": {
       "type": "string",
       "contentEncoding": "base64",
-      "description": "index of the first scan of each pixel, from 0; -1 where nothing was acquired"
+      "description": "index of the first scan of each pixel, from 0 (of a transition: of its first point with a place); -1 where nothing was acquired"
+    },
+    "rt": {
+      "type": "string",
+      "contentEncoding": "base64",
+      "description": "only in an MRM run: the time (min) of the point `scan`, NaN where nothing was acquired"
     }
   }
 }

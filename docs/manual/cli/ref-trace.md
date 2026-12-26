@@ -152,7 +152,8 @@ mzlab-cli trace image FILE ...
 | `--mz` | string | m/z |
 | `--da` | string | Da |
 | `--ppm` | string | ppm |
-| `--norm` | none\|tic | none (default) or tic: each scan divided by its total ion current |
+| `--id` | string | step or channel id |
+| `--norm` | none\|tic | none (default) or tic: each scan divided by its total ion current (MRM: by the sum of its transitions) |
 | `--ms-level` | string | MS level (1) |
 | `--precursor` | string | m/z |
 | `--polarity` | string | + or - |

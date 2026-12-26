@@ -94,6 +94,9 @@ I18N.add("en", {
   "img.title": "Ion image",
   "img.mz.tip": "m/z of the image; empty = the total ion current",
   "img.mz.none": "all",
+  "img.tr": "Transition",
+  "img.tr.all": "Sum of all transitions",
+  "img.norm.tr": "Divide each pixel by the sum of its transitions",
   "img.tol": "Half width of the m/z window",
   "img.unit": "Unit of the m/z window",
   "img.norm": "÷ TIC",
@@ -101,7 +104,7 @@ I18N.add("en", {
   "img.wait": "Reading the image…",
   "img.tic": "Total ion current",
   "img.sum": "{what}: {n} pixels in {w} × {h}",
-  "img.noIon": "No signal at this m/z.",
+  "img.noIon": "No signal.",
   "img.pixel": "x {x}, y {y} {unit}: {i}",
   "img.desc": "Image of {what} in {file}, {w} by {h} pixels, highest value {max}."
 });

@@ -37,6 +37,8 @@ A MALDI or DESI imaging file has one spectrum for each point of the sample. For 
 
 Click a pixel, or move with the arrow keys, to see its spectrum. A pixel that was not acquired has no colour. The top of the scale is the 99.5th percentile, so that a few very strong pixels do not hide the rest. "Table" gives the values and "PNG" saves the picture. In the CLI use `trace image`.
 
+A DESI run of a triple quadrupole (MRM) has no spectra. Its picture shows one transition, or the sum of all: choose it in the list of the box. A click on a pixel moves the cursor of the chromatogram to its time.
+
 mzLab reads the position of the pixels from imzML files, Bruker flexImaging and timsTOF MALDI folders, and Waters folders with a stage (DESI).
 
 ## Ion mobility

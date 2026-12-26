@@ -1,7 +1,7 @@
 """The image of an ion over the pixels of an imaging run (api/ionimage, docs/agenti/ion-image.md) on the built site, with invented rasters. The answers are
 the bytes of `mzlab-cli trace image`. An `.imzML` without times opens its image by itself, in place of the empty chart; a typed m/z draws that ion; a click
 and an arrow key show the spectrum of a pixel; Esc closes and the button opens again. In a file with times the pixel moves the cursor of the chromatogram. A
-file without places keeps the button, grey with the reason. Needs the site and the modules (tools/prepara_sito.py) and cargo."""
+file without places keeps the button, grey with the reason. An MRM run with the places of the stage shows a transition of its list or their sum. Needs the site and the modules (tools/prepara_sito.py) and cargo."""
 # covers: mzlab/web/ion-image.js, mzlab/web/rust-raw.js, crates/mzlab-core/src/ion_image.rs
 import base64, json, os, shutil, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -39,7 +39,23 @@ def raster(name, imzml, places=True):
     return f
 
 
+def desi():
+    """Two transitions over the raster of a stage, 0.05 mm by 0.1 mm, one point for each pixel."""
+    n = range(len(PIXELS)); t = [0.05 * (k + 1) for k in n]; body = ""
+    traces = [("SRM SIC Q1=300.1 Q3=100.2 function=1 offset=0 name=AA", [10.0 * (x + 1) for x, _ in PIXELS]), ("SRM SIC Q1=310.1 Q3=110.2 function=1 offset=1 name=BB", [float(y + 1) for _, y in PIXELS]),
+              ("Aim X Position function=1", [3 + 0.05 * x for x, _ in PIXELS]), ("Aim Y Position function=1", [-1 + 0.1 * y for _, y in PIXELS])]
+    for i, (name, v) in enumerate(traces):
+        kind = cv("MS:1001473", "selected reaction monitoring chromatogram") if i < 2 else cv("MS:1000626", "chromatogram type")
+        arrays = "".join(f'<binaryDataArray encodedLength="{len(c)}">{cv("MS:1000523", "64-bit float")}{cv("MS:1000576", "no compression")}{what}<binary>{c}</binary></binaryDataArray>'
+                         for a, what in ((t, '<cvParam cvRef="MS" accession="MS:1000595" name="time array" unitCvRef="UO" unitAccession="UO:0000031" unitName="minute"/>'), (v, cv("MS:1000515", "intensity array"))) for c in [base64.b64encode(struct.pack(f"<{len(a)}d", *a)).decode()])
+        body += f'<chromatogram index="{i}" id="{name}" defaultArrayLength="{len(v)}">{kind}<binaryDataArrayList count="2">{arrays}</binaryDataArrayList></chromatogram>'
+    f = D / "desi.mzML"
+    f.write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<mzML xmlns="http://psi.hupo.org/ms/mzml" version="1.1.0"><cvList count="1"><cv id="MS" fullName="PSI-MS" version="4.1.0" URI="x"/></cvList><fileDescription><fileContent/></fileDescription><run id="r"><chromatogramList count="{len(traces)}">{body}</chromatogramList></run></mzML>')
+    return f
+
+
 SLIDE, TIMED, PLAIN = raster("slide", True), raster("timed", False), raster("plain", False, places=False)
+DESI = desi()
 subprocess.run(["cargo", "build", "-q", "--locked", "--release", "-p", "mzlab-cli"], cwd=ROOT, check=True)
 CLI = ROOT / "target" / "release" / "mzlab-cli"
 cli = lambda f, *a: subprocess.run([str(CLI), "trace", "image", str(f), *a], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
@@ -126,6 +142,23 @@ try:
             w.wait_for_function(f"Math.abs({CH}.cur - {want}) < 1e-3 && Math.abs(({SP}.r0 + {SP}.r1) / 2 - {want}) < 0.03", timeout=60000)
             w.close()
         step("in a file with times a pixel moves the cursor and the spectrum", timed)
+
+        def transitions():
+            w = r.b.new_page(viewport={"width": 1440, "height": 900}); w.goto(pg.url); load(w, DESI); M = "E.panels.find(q => q.type === 'mrm')"
+            w.wait_for_function(f"{M}?._a", timeout=60000); w.evaluate(f"setActive({M})"); w.wait_for_selector(BTN + ":not([aria-disabled=true])", timeout=60000); w.click(BTN)
+            w.wait_for_function(f"{M}._img?.map?.transition === 'all'", timeout=60000)
+            assert w.is_hidden(".im-pop [data-f=mz]") and w.evaluate("document.activeElement.dataset.f") == "tr"
+            assert w.evaluate("[...document.querySelectorAll('.im-pop [data-f=tr] option')].length") == 3
+            w.select_option(".im-pop [data-f=tr]", index=2); w.wait_for_function(f"{M}._img.map.transition.q3 === 110.2", timeout=60000)
+            v = w.evaluate(f"[...{M}._img.map.data].map(v => Number.isNaN(v) ? null : v)"); assert v == [None if (x, y) == HOLE else y + 1 for y in range(NY) for x in range(NX)], v
+            k = w.evaluate("E.files[0].k")
+            for q, a in (("&tr=all", []), ("&tr=1", ["--id", "srm:310.1>110.2"]), ("&tr=0&norm=tic", ["--id", "srm:300.1>100.2", "--norm", "tic"])):
+                st, txt = w.evaluate(GET, f"api/ionimage?k={k}{q}"); assert st == 200 and txt == cli(DESI, *a), (q, st, txt[:300])
+            at = w.evaluate(f"async () => {{ const s = {M}._img, m = (await import('./static/ion-image.js')).cellBox({M}, 2 * {NX} + 3), b = s.cv.getBoundingClientRect(); return [b.left + m.x + m.w / 2, b.top + m.y + m.h / 2]; }}"); w.mouse.click(*at)
+            want = 0.05 * (PIXELS.index((3, 2)) + 1); w.wait_for_function(f"Math.abs({M}.cur - {want}) < 1e-3", timeout=60000)
+            if SHOT: w.screenshot(path=os.path.join(SHOT, "ion-image-mrm.png"))
+            w.close()
+        step("an MRM run: the list of its transitions, the bytes of mzlab-cli, and a pixel moves the cursor", transitions)
 
         def plain():
             w = r.b.new_page(viewport={"width": 1440, "height": 900}); w.goto(pg.url); load(w, PLAIN)

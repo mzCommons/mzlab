@@ -1,5 +1,8 @@
 {
   "img.btn": "Tooltip of the button of a chromatogram or XIC panel that shows the image of its ion in an imaging (MALDI, DESI) file.",
+  "img.tr": "Label of the list of transitions in the ion image of an MRM run; short.",
+  "img.tr.all": "First item of that list and name of its image: the intensities of every transition added up.",
+  "img.norm.tr": "Tooltip of the checkbox img.norm in an MRM run.",
   "img.norm": "Checkbox label of the ion image: each pixel divided by its TIC; very short.",
   "img.sum": "Status line of the ion image; {what} = the ion or the total ion current, {n} = pixels acquired, {w} and {h} = columns and rows of the raster.",
   "img.pixel": "Tooltip and status line of one pixel; {x}, {y} = its place, {unit} = px or mm, {i} = intensity.",

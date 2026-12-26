@@ -4,6 +4,7 @@ use super::{error_json, Engine};
 use crate::natives::Src;
 use js_sys::Function;
 use mzlab_core::mzmlhead::{Chrom, Mzml};
+use mzlab_core::routes::Query;
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -30,6 +31,12 @@ impl Engine {
         let (mut m, chroms) = self.chroms(slot, size, read)?;
         mzlab_core::itemroutes::analog(&mut m, &chroms, i as i64, n as i64)
             .map_err(|e| error_json(&e))
+    }
+
+    /// The points of a transition at their places (`ion_image::trace_places`): the module `raw` makes the image of them.
+    pub fn trace_places(&mut self, slot: u32, size: f64, read: Function, query: &str) -> Result<String, JsValue> {
+        let (mut m, chroms) = self.chroms(slot, size, read)?;
+        mzlab_core::ion_image::trace_places(&mut m, &chroms, &Query::parse(query)).map_err(|e| error_json(&e))
     }
 
     /// `/api/chrom?kind=pda`: the UV trace of the file at `slot`.

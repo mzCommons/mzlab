@@ -151,7 +151,7 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
 
   async function indexRoute(s, k, path, u, t0) {
     let r = path === "/api/spectrum" && s.blob ? await rpc({ op: "specexact", slot: k, query: u.search, blob: s.blob }) : null;   // the op with the file too: one scan of a centroid HR file (exact peaks), the spacing of a single-precision profile level, a short window of a very long index (scan_window.rs); when it cannot be read, the index alone
-    if (!r || (!r.dead && !r.info)) r = await rpc(path === "/api/channels" && s.blob ? { op: "canali", slot: k, name: base(s.name).split("#")[0], blob: s.blob } : { op: "route", slot: k, path, query: u.search });      // the channels also read the chromatograms of the mzML (SRM, UV)
+    if (!r || (!r.dead && !r.info)) r = await rpc(path === "/api/channels" && s.blob ? { op: "canali", slot: k, name: base(s.name).split("#")[0], blob: s.blob } : { op: "route", slot: k, path, query: u.search, blob: path === "/api/ionimage" ? s.blob : undefined });      // the channels also read the chromatograms of the mzML (SRM, UV)
     if (r.dead || r.error || !r.info) return (path === "/api/spectrum" && r.error && u.searchParams.has("mzoff")) || (/^\/api\/(raw(checks|ms2)|ionimage)$/.test(path) && r.error) ? refusal(r) : goneRefusal(r);   // a bad m/z offset: the engine's worded refusal (err.mz.offset.*), not "unavailable"
     stats.rust++;
     return { status: 200, text: r.info, ms: performance.now() - t0 };

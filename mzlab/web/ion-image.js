@@ -1,6 +1,6 @@
 // @ts-strict
 // The image of an ion over the pixels of an imaging run (`api/ionimage`, crates/mzlab-core/src/ion_image.rs; docs/agenti/ion-image.md), in a box over the
-// chart of a chromatogram (the total ion current) or of an XIC (its ion). A click on a pixel, or an arrow key, shows its spectrum. Opened by the panel action
+// chart of a chromatogram (the total ion current) or of an XIC (its ion). A run of transitions (MRM) has their list in place of the m/z. A click on a pixel, or an arrow key, shows its spectrum. Opened by the panel action
 // `ionimg`, and by itself in place of the empty chart of a file without times; loaded on first use. Interface only: every number comes from the engine.
 const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
 const COLOR = (/** @type {string} */ v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -23,12 +23,12 @@ export function close(p, back = false) {
 export function open(p, auto = false) {
   if (p._img) { if (!auto) close(p, true); return; }
   const f = fileOf(p); if (!f) return;
-  const t = p.type === "xic" ? p.traces?.find((/** @type {Bag} */ x) => x.mz > 0 && !x.mdf) : null, hr = !!window.HR?.isHr(f, f.lv);
+  const mrm = onlyTraces(f), t = p.type === "xic" ? p.traces?.find((/** @type {Bag} */ x) => x.mz > 0 && !x.mdf) : null, hr = !!window.HR?.isHr(f, f.lv);
   const pop = document.createElement("div");
   pop.className = "sp-pop im-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", T("img.title"));
-  pop.innerHTML = h`<div class="im-ctl"><b>${T("img.title")}</b><label title="${T("img.mz.tip")}">m/z <input data-f="mz" inputmode="decimal" autocomplete="off" placeholder="${T("img.mz.none")}" value="${t ? String(t.mz) : ""}"></label>
-    <label>± <input data-f="ppm" inputmode="decimal" autocomplete="off" aria-label="${T("img.tol")}" title="${T("img.tol")}" value="${hr ? PPM : t?.w ?? p.tol ?? 0.3}"><select data-f="unit" aria-label="${T("img.unit")}" title="${T("img.unit")}"><option value="ppm">ppm</option><option value="tol"${raw(hr ? "" : " selected")}>Da</option></select></label>
-    <label title="${T("img.norm.tip")}"><input type="checkbox" data-f="norm">${T("img.norm")}</label>
+  pop.innerHTML = h`<div class="im-ctl"><b>${T("img.title")}</b><label${raw(mrm ? "" : " hidden")}>${T("img.tr")} <select data-f="tr"><option value="all">${T("img.tr.all")}</option></select></label><label title="${T("img.mz.tip")}"${raw(mrm ? " hidden" : "")}>m/z <input data-f="mz" inputmode="decimal" autocomplete="off" placeholder="${T("img.mz.none")}" value="${t ? String(t.mz) : ""}"></label>
+    <label${raw(mrm ? " hidden" : "")}>± <input data-f="ppm" inputmode="decimal" autocomplete="off" aria-label="${T("img.tol")}" title="${T("img.tol")}" value="${hr ? PPM : t?.w ?? p.tol ?? 0.3}"><select data-f="unit" aria-label="${T("img.unit")}" title="${T("img.unit")}"><option value="ppm">ppm</option><option value="tol"${raw(hr ? "" : " selected")}>Da</option></select></label>
+    <label title="${T(mrm ? "img.norm.tr" : "img.norm.tip")}"><input type="checkbox" data-f="norm">${T("img.norm")}</label>
     <button type="button" class="bt" data-f="table">${T("ims.table")}</button><button type="button" class="bt" data-f="png">PNG</button><button type="button" class="x" data-f="no" aria-label="${T("panel.close")}" title="${T("panel.close")}">&times;</button></div>
     <canvas tabindex="0" role="img"></canvas><div class="sm muted im-st" role="status" aria-live="polite"></div>`;
   p.el.append(pop);
@@ -46,25 +46,39 @@ export function open(p, auto = false) {
     e.preventDefault(); e.stopPropagation(); const c = step(p, d); if (c >= 0) go(p, c);
   });
   field("no").onclick = () => close(p, true); field("table").onclick = () => { const o = tableOf(p); if (o) TDATI.table(o); };
-  field("png").onclick = () => cv.toBlob(b => { if (b) saveBlob(b, `${f.label || "image"}${s.map?.mz != null ? "_mz" + s.map.mz : "_TIC"}.png`); });
+  field("png").onclick = () => cv.toBlob(b => { if (b) saveBlob(b, `${f.label || "image"}${s.map?.mz != null ? "_mz" + s.map.mz : s.map?.transition?.q1 ? `_${s.map.transition.q1}-${s.map.transition.q3}` : "_TIC"}.png`); });
   TDATI.attach(cv, () => tableOf(p));
   AZIONI.expanded(p, "ionimg", true); window.CLOSABLE?.add(pop, () => close(p, true), AZIONI.btn(p, "ionimg"));
-  if (!auto) field("mz").focus(); sync(p);
+  if (!auto) field(mrm ? "tr" : "mz").focus(); sync(p);
+}
+
+/** An MRM run: transitions and no spectra. @param {Bag} f */
+const onlyTraces = f => ESP.voce(f.kind)?.spettri === false;
+const trName = (/** @type {Bag} */ t) => `${SIMUI.label(trKey(t))} ${t.name || ""}`.trim();
+/** The list of the transitions of `f`; at first the one the panel shows, when it shows one. @param {Bag} p @param {Bag} f */
+async function transitions(p, f) {
+  const s = p._img, el = s.pop.querySelector('[data-f="tr"]'), id = FILEMEM.id(f); if (s.trOf === id) return;
+  const l = await getMrm(f.k).catch(() => /** @type {Bag[]} */ ([])); if (p._img !== s) return;
+  const was = el.selectedIndex > 0 ? el.selectedOptions[0].textContent : null, one = ESP.mrm(p) && p._a?.sr?.length === 1 ? p._a.sr[0].ion : null;
+  s.trOf = id; el.innerHTML = h`<option value="all">${T("img.tr.all")}</option>${raw(l.map((/** @type {Bag} */ t) => h`<option value="${t.id}">${trName(t)}</option>`).join(""))}`;
+  const i = l.findIndex((/** @type {Bag} */ t) => was ? trName(t) === was : trKey(t) === one); el.selectedIndex = i + 1;
 }
 
 /** The box follows the panel (its file, its level) and its own fields. @param {Bag} p */
 export async function sync(p) {
   const s = p._img; if (!s) return;
   const f = fileOf(p); if (!f) { close(p); return; }
+  if (onlyTraces(f) !== !s.pop.querySelector('[data-f="tr"]').closest("label").hidden) { close(p); open(p, true); return; }      // the other kind of run has other fields
   const val = (/** @type {string} */ n) => { const x = CAMPI.num(s.pop.querySelector(`[data-f="${n}"]`).value); return x != null && isFinite(x) && x > 0 ? x : null; };
-  const mz = val("mz"), tol = val("ppm"), q = new URLSearchParams({ k: String(f.k), level: String(p.flv ?? f.lv ?? 1) });
+  const mrm = onlyTraces(f); if (mrm) { await transitions(p, f); if (p._img !== s) return; }
+  const mz = mrm ? null : val("mz"), tol = val("ppm"), q = new URLSearchParams(mrm ? { k: String(f.k), tr: s.pop.querySelector('[data-f="tr"]').value } : { k: String(f.k), level: String(p.flv ?? f.lv ?? 1) });
   if (mz != null) { q.set("mz", String(mz)); if (tol != null) q.set(s.pop.querySelector('[data-f="unit"]').value, String(tol)); }
   if (p.prec != null && p.prec !== "" && f.kind === ESP.ms2) q.set("precursor", String(p.prec));
   if (s.pop.querySelector('[data-f="norm"]').checked) q.set("norm", "tic");
   const key = FILEMEM.id(f) + "|" + q; if (s.key === key) { paint(p); return; }
   s.key = key; const n = ++s.seq; say(p, T("img.wait"));
   try {
-    const j = await memo("ionimage|" + key, () => J("api/ionimage?" + q).then((/** @type {Bag} */ r) => ({ ...r, data: b64F32(r.data, r.x.n * r.y.n), scan: b64F32(r.scan, r.x.n * r.y.n) })));
+    const j = await memo("ionimage|" + key, () => J("api/ionimage?" + q).then((/** @type {Bag} */ r) => ({ ...r, data: b64F32(r.data, r.x.n * r.y.n), scan: b64F32(r.scan, r.x.n * r.y.n), rt: r.rt && b64F32(r.rt, r.x.n * r.y.n) })));
     if (p._img !== s || n !== s.seq) return;
     s.map = { ...j, k: f.k, name: f.label }; s.ref = MAPREND.ref(j.data.filter((/** @type {number} */ v) => v > 0)); s.pic = null;
     paint(p); say(p, summary(s.map));
@@ -72,7 +86,7 @@ export async function sync(p) {
 }
 
 const say = (/** @type {Bag} */ p, /** @type {string} */ t) => { if (p._img) p._img.pop.querySelector(".im-st").textContent = t; };
-const what = (/** @type {Bag} */ j) => j.mz == null ? T("img.tic") : `m/z ${j.mz} ± ${+j.tol.toPrecision(3)}`;
+const what = (/** @type {Bag} */ j) => j.transition ? j.transition === "all" ? T("img.tr.all") : trName(j.transition) : j.mz == null ? T("img.tic") : `m/z ${j.mz} ± ${+j.tol.toPrecision(3)}`;
 const summary = (/** @type {Bag} */ j) => T("img.sum", { what: what(j), n: j.pixels, w: j.x.n, h: j.y.n }) + (j.max > 0 ? "" : " " + T("img.noIon"));
 const value = (/** @type {Bag} */ j, /** @type {number} */ v) => j.norm === "tic" ? I18N.sci(v, 2) : fmt(v);
 /** The place of cell `c` on one axis, with the decimals of its unit. @param {Bag} j @param {number} c */
@@ -83,6 +97,7 @@ const words = (/** @type {Bag} */ j, /** @type {number} */ c) => { const [x, y] 
 async function go(p, c) {
   const s = p._img, j = s.map, sid = j.scan[c]; if (!(sid >= 0)) return;
   s.sid = sid; paint(p); say(p, words(j, c));
+  if (j.rt) { p.cur = j.rt[c]; cursorLine(p); return; }      // a point of the traces: no spectrum, only its time
   if (E.files[j.k]?.no_times) { await loadScript("m:banco-scans.js"); /** @type {any} */ (window).BENCH_SCANS.open(p, sid, j.k); return; }
   const r = await J(`api/scaninfo?k=${j.k}&sid=${sid}`).catch(() => null); if (r?.rt == null || p._img !== s || s.sid !== sid) return;
   p.cur = r.rt; cursorLine(p); pushLinked(p, r.rt - NEAR, r.rt + NEAR, j.k, true, {}); uiSave();

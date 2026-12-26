@@ -11,7 +11,7 @@ use mzlab_core::gradient::Gradient;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Out;
 use mzlab_core::labmethods::Lab;
-use mzlab_core::mzmlhead::Mzml;
+use mzlab_core::mzmlhead::{Chrom, Mzml};
 use mzlab_core::routes::{Query, Routes};
 use mzlab_core::{Error, Result};
 use serde_json::Value;
@@ -177,6 +177,8 @@ impl State {
                 self.attach_named(eng, slot, name);
                 text(out)
             }
+            // a transition: its traces are in the file, not in the index
+            "route" if s("path") == "/api/ionimage" && q().some("tr").is_some() => self.with_chroms(eng, p, |m, c| mzlab_core::ion_image::trace_image(m, c, &q())),
             "route" => match eng.idx.get_mut(&u("slot")) {
                 Some(r) => opt(mzlab_core::rawinfo::handle(r, s("path"), &q())?),
                 None => text(""),
@@ -216,22 +218,8 @@ impl State {
                 eng.idx.insert(slot, main);
                 opt(out?)
             }
-            "mrm" => {
-                let r = eng.idx.get_mut(&u("slot")).ok_or_else(bad_index)?;
-                let end = r.idx.scans.last().map_or(0, |s| s.end);
-                let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
-                let mut m = Mzml::new(rd, size);
-                let chroms = m.chromatograms(end)?;
-                text(mzlab_core::fileroutes::mrm_transitions(&mut m, &chroms)?)
-            }
-            "mrmchrom" => {
-                let r = eng.idx.get_mut(&u("slot")).ok_or_else(bad_index)?;
-                let end = r.idx.scans.last().map_or(0, |s| s.end);
-                let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
-                let mut m = Mzml::new(rd, size);
-                let chroms = m.chromatograms(end)?;
-                text(mzlab_core::itemroutes::mrm_chrom(&mut m, &chroms, if s("kind").is_empty() { "tic" } else { s("kind") })?)
-            }
+            "mrm" => self.with_chroms(eng, p, |m, c| mzlab_core::fileroutes::mrm_transitions(m, c)),
+            "mrmchrom" => self.with_chroms(eng, p, |m, c| mzlab_core::itemroutes::mrm_chrom(m, c, if s("kind").is_empty() { "tic" } else { s("kind") })),
             "msngrafo" => self.op_msngraph(eng, p),
             "masscal" => self.op_masscal(eng, p),
             "canali" => self.op_channels(eng, p),
@@ -244,6 +232,16 @@ impl State {
             }
             _ => Err(Error::new("rpc.unknown")),
         }
+    }
+
+    /// The answer of `f` over the chromatograms of the mzML of a slot.
+    fn with_chroms(&self, eng: &mut Eng, p: &Value, f: impl FnOnce(&mut Mzml<Src>, &[Chrom]) -> Result<String>) -> Result<Answer> {
+        let u = |k: &str| p[k].as_u64().unwrap_or(0) as u32;
+        let end = eng.idx.get(&u("slot")).ok_or_else(bad_index)?.idx.scans.last().map_or(0, |s| s.end);
+        let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
+        let mut m = Mzml::new(rd, size);
+        let chroms = m.chromatograms(end)?;
+        text(f(&mut m, &chroms)?)
     }
 
     /// api/channels: the channels of the scans plus the SRM/SIC chromatograms of the mzML (as `Engine::canali` of the wasm).
