@@ -1,5 +1,9 @@
 {
   "ims.apex": "Status line of the ion mobility box of a spectrum; {mz} = the m/z asked, {mob} = mobility of the top of its mobilogram, {unit} = V·s/cm² or ms, {y} = intensity.",
+  "ims.band": "Label of two number fields of the ion mobility box: the lowest and the highest mobility of the band that is read.",
+  "ims.band.all": "Button after the two fields of the band: empties them.",
+  "ims.band.spec": "Title of the spectrum under the ion mobility map; {lo}, {hi} = the two ends of the band.",
+  "ims.band.trace": "Title of the chromatogram under the ion mobility map; {mz} = the ion, {lo}, {hi} = the two ends of the band.",
   "ims.ccs": "Added to ims.apex: the collision cross section of the ion; {ccs} = square angstrom, {z} = charge, {gas} = the gas, or its mass in Da, {temp} = kelvin. Starts with a comma.",
   "ims.desc": "Description of the ion mobility map for screen readers; {mz0}, {mz1} = m/z range, {lo}, {hi} = mobility range.",
   "ims.noCcs": "Added to ims.apex when a charge is typed but the file has drift times. Starts with a comma.",
