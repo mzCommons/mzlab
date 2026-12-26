@@ -1,6 +1,7 @@
 {
   "E2E-FIREFOX-BOUNCE": {
     "branch": "claude/firefox-bounce",
+    "checkout": "d8767f26fad945e989dd7ba3a16de08f",
     "created": 1798277630,
     "expires": 1798281230,
     "lease": 3600,
