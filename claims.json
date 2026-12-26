@@ -46,6 +46,19 @@
     ],
     "seen": 1798318241
   },
+  "IMS-MS2-MAP": {
+    "branch": "codex/ims-ms2-map",
+    "created": 1798318492,
+    "expires": 1798332892,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/azioni-barra.js",
+      "mzlab/web/ims-map.js",
+      "tests_e2e/e2e_mobility_map.py"
+    ],
+    "seen": 1798318492
+  },
   "MSP-EDITOR": {
     "branch": "claude/msp-editor",
     "checkout": "f1fc955ff20c47048d660d747d8ee5b1",
