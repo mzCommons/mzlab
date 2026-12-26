@@ -1,4 +1,19 @@
 {
+  "APP-AWAKE-LINUX": {
+    "branch": "claude/linux-awake",
+    "created": 1798310360,
+    "expires": 1798339160,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/awake.rs",
+      "crates/mzlab-desktop/src/awake_linux.rs",
+      "crates/mzlab-desktop/src/awake_linux_tests.rs",
+      "crates/mzlab-desktop/src/awake_tests.rs",
+      "docs/agenti/rust-desktop-window.md"
+    ],
+    "seen": 1798310360
+  },
   "TP-STRUCTURES": {
     "branch": "claude/project-thread-qpw5n9",
     "checkout": "3b4290713bb2489a9851d35164c1c8fa",
