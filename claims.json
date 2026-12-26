@@ -1,4 +1,21 @@
 {
+  "CONV-PROFILE-MIXED": {
+    "branch": "claude/profile-mixed-run",
+    "created": 1798274962,
+    "expires": 1798285762,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/raw_scan_profile_cli.rs",
+      "crates/mzlab-core/src/readers_centroids.rs",
+      "crates/mzlab-core/src/readers_mzml.rs",
+      "crates/mzlab-core/tests/readers_mzml_peaks.rs",
+      "crates/mzlab-lettori/tests/thermo_scan_profile.rs",
+      "docs/agenti/extending.md",
+      "docs/agenti/rust-step.md"
+    ],
+    "seen": 1798274962
+  },
   "THERMO-LCQ-V47": {
     "branch": "claude/thermo-lcq-v47",
     "checkout": "13b019beb1db427ea3312fb44a8118ee",
