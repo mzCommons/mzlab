@@ -21,7 +21,7 @@ try:
             f = pg.evaluate("ST.files.map(f => [f.name, f.n_spectra || f.scans || 0]).sort()"); assert f == [["001.mzML", 0], ["002.mzML", 2], ["003.mzML", 0]], f
         step("the three runs of the batch are three samples", drop)
         def opens():
-            pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
+            pg.click("#opbtn"); pg.wait_for_selector(".pnl canvas", timeout=120000)
             pg.wait_for_function("E.files.length >= 3 && E.pending.length === 0", timeout=120000)
             k = pg.evaluate("E.files.findIndex(f => f.file === '001.mzML')")
             tic = pg.evaluate("(async k => (await (await fetch('api/chrom?k=' + k + '&level=1')).json()))", k)
