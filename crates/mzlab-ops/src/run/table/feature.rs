@@ -3,9 +3,11 @@
 
 use mzlab_core::error::Result;
 use mzlab_core::idxread::ReadAt;
+use mzlab_core::json::{parse, Out};
+use mzlab_core::numarray::base64_of;
 use mzlab_feat::row;
 
-use super::core::{load, load_with_recipe};
+use super::core::{load, load_with_meta, load_with_recipe};
 
 /// The `row/2` of the row with `id` (`error.rowNotFound` when the table has none); `links` is the `ms2links/1` of `features.ms2_link` (empty: none).
 pub fn row_json<R: ReadAt>(
@@ -116,8 +118,35 @@ pub fn mobility_json<R: ReadAt>(
     samples_json: &str,
     request: &str,
 ) -> Result<String> {
+    let asked = parse(request.as_bytes()).ok();
+    let op = asked.as_ref().and_then(|v| v.get("op")?.str());
+    if op == Some("split") {
+        let s = mobility_split(r, size, samples_json, request)?;
+        let mut j = Out::default();
+        j.raw("{\"mobility\":").raw(&s.doc).raw(",\"table\":");
+        match &s.table {
+            Some(t) => j.str(&base64_of(t)),
+            None => j.raw("null"),
+        };
+        j.raw("}");
+        return Ok(j.0);
+    }
     let (t, s) = load(r, size, samples_json)?;
     mzlab_feat::row_mobility::route(&t, &s, request)
+}
+
+/// The table with one row for each isomer that the mobility separates, and its `row-mobility/1` (`mzlab_feat::row_split::split`). In `mobility_json` with the op
+/// `split` it is `{"mobility":...,"table":<base64, null when no row was split>}`.
+pub fn mobility_split<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+    request: &str,
+) -> Result<mzlab_feat::row_split::Split> {
+    let (t, s, meta) = load_with_meta(r, size, samples_json)?;
+    let origin = mzlab_feat::store::origin_from_meta(&meta);
+    let recipe = meta.get("recipe").and_then(|v| v.str()).unwrap_or("");
+    mzlab_feat::row_split::split(&t, &s, recipe, &origin, request)
 }
 
 /// The `attrib/1` of the table (`request`: `mzlab_feat::attrib::route`): the four views, the keys and the decisions of the run file. The `.mzfeat` is never changed.

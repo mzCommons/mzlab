@@ -193,6 +193,14 @@
     return el("div", { class: "flw-isob" }, f, a, go, csv, xlsx, say, out);
   };
 
+  /** the hooks of «Split isomers» (PIPEMOB): the table with a row for each isomer takes the place of this one, and «Undo split» brings it back. What was picked beside the table names its old
+   * rows, so it does not follow @param {HTMLElement} host @param {any} item @param {HTMLElement[]} own the elements of this view */
+  const isomerHooks = (host, item, own) => {
+    const show = async (/** @type {any} */ it) => { own.forEach(e => e.remove()); await F.viewFor("table", it).open(host, it); /** @type {HTMLElement | null} */ (host.querySelector(it.split ? "#ft-mobu" : "#ft-mobi"))?.focus(); };
+    if (item.split) return { split: { doc: item.split.doc, undo: () => show(item.split.from), save: async () => G.ATTRIBUTIO_CORE.download(item.label, new Uint8Array(await item.file.arrayBuffer()), "application/octet-stream") } };
+    return { reopen: (/** @type {Uint8Array<ArrayBuffer>} */ bytes, /** @type {any} */ doc) => { const label = item.label.replace(/\.mzfeat$/i, "_isomers.mzfeat"); return show({ type: "table", label, file: new File([bytes], label), split: { doc, from: item } }); } };
+  };
+
   F.registerView({ id: "feattable", title: "Feature table", types: ["table"], accepts: (/** @type {any} */ item) => !!item.file && /\.mzfeat$/i.test(item.label), open: async (/** @type {HTMLElement} */ host, /** @type {any} */ item) => {
     const { el } = F, say = el("p", { class: "fl-note", role: "status" }), box = el("div", { class: "tp flw-feat" });
     host.append(say, box);
@@ -218,7 +226,7 @@
       let tpd = null; if (data.meta && data.meta.tp && session.tpTable && F.formulaGroups) { try { tpd = await session.tpTable(); } catch (_) { /* a table without products has no formula groups */ } }
       const fgs = tpd ? F.formulaGroups(tpd) : null;
       if (fgs) { const g = F.formulaHooks(); hooks.extraCols = hooks.extraCols.concat(g.extraCols); hooks.extraTabs = (hooks.extraTabs || []).concat(g.extraTabs); }
-      table = G.PIPET.mount(box, { ...hooks, bg, session, names, kin: F.kineticOf(data, cs, names), groups: roots, fgroups: fgs, gt: (/** @type {string} */ k, /** @type {any} */ q) => G.I18N.t(k, q), gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
+      table = G.PIPET.mount(box, { ...hooks, ...isomerHooks(host, item, [say, box]), bg, session, names, kin: F.kineticOf(data, cs, names), groups: roots, fgroups: fgs, gt: (/** @type {string} */ k, /** @type {any} */ q) => G.I18N.t(k, q), gate: { ok: true, table: true }, say: (/** @type {any} */ e) => (say.textContent = why(e)), cs, ppm: () => 5, pol: () => pol, formula: "", levels: null, identsOf: () => [] });
       // with blanks in the list the filter «Not in blank» is on from the start
       const chip = /** @type {HTMLButtonElement | null} */ (box.querySelector('[data-fc="blank"]'));
       if (cs && chip && !chip.disabled && chip.getAttribute("aria-pressed") !== "true") chip.click();

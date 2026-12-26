@@ -111,6 +111,26 @@
     "empty": {
       "type": "integer",
       "description": "rows without a value"
+    },
+    "split": {
+      "type": "object",
+      "description": "only in the document of a table split by mobility (`mzlab-cli table mobility --isomers`): the ids of the new rows of each old row that was split",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minItems": 2
+      }
+    },
+    "whole": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "only in the document of a table split by mobility: the old ids of the rows with several tops left as they were, because a file with their peak did not give its shares"
     }
   }
 }
