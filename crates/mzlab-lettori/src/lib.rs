@@ -154,6 +154,8 @@ pub fn famiglia() -> &'static str {
         "thermo"
     } else if cfg!(feature = "aperti") {
         "aperti"
+    } else if cfg!(feature = "misc") {
+        "misc"
     } else if cfg!(feature = "mzxml") {
         "mzxml"
     } else if cfg!(feature = "andi") {

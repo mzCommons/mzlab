@@ -13,6 +13,8 @@ mod common_flex;
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
 mod common_imzml;
+#[path = "../tests/common_jcamp/mod.rs"]
+mod common_jcamp;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
 #[path = "../tests/common_sqlite/mod.rs"]
@@ -184,6 +186,10 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     ] {
         w(&format!("xms/{name}.xms"), run.bytes());
     }
+    // spectra as labelled text: a profile of JEOL, a library, the scans of a run
+    w("jcamp/profile.jpf", common_jcamp::jpf());
+    w("jcamp/library.jdx", common_jcamp::library());
+    w("jcamp/series.jdx", common_jcamp::series());
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");
     let plain: &[u8] = include_bytes!("../tests/data/hdf5/synth_plain.mbi");
