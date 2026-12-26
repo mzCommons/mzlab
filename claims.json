@@ -40,5 +40,18 @@
       "tests_e2e/e2e_flow_insilico.py"
     ],
     "seen": 1798303625
+  },
+  "NO-ECOTOX-TEST": {
+    "branch": "claude/small-context-rules",
+    "created": 1798304357,
+    "expires": 1798311557,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      ".coderabbit.yaml",
+      "AGENTS.md",
+      "tests/test_no_ecotox.py"
+    ],
+    "seen": 1798304357
   }
 }
