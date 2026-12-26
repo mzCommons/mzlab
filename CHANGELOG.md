@@ -22,6 +22,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
 
 ### Fixed
+- mzML files that hold the UV spectra of a diode array and no total trace of them, as MSConvert writes them: the UV trace, the map and the UV spectra are there. A file with UV spectra only was shown as empty.
 - Libraries: when the search engine does not start, the notice says why. It showed the word `{detail}` in place of the cause.
 - Windows: the icon of the program is sharper in the taskbar, at the display scales where Windows had to resize it.
 

@@ -187,7 +187,7 @@ impl Engine {
         };
         let end = r.idx.scans.last().map_or(0, |s| s.end);
         let mut m = self.nat.mzml(slot, read, size)?;
-        let chroms = m.chromatograms(end).map_err(|e| error_json(&e))?;
+        let chroms = r.idx.layout.chromatograms(&mut m, end).map_err(|e| error_json(&e))?;
         mzlab_core::fileroutes::mrm_transitions(&mut m, &chroms).map_err(|e| error_json(&e))
     }
 

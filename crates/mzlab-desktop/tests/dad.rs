@@ -419,3 +419,44 @@ fn a_file_with_no_scans_and_a_dad_answers_the_wavelength_trace_not_the_twc() {
         );
     }
 }
+
+/// Three optical spectra among the scans and no total trace, as msconvert writes them: the app and the CLI give the same trace, the sum of each one.
+#[test]
+fn uv_spectra_without_a_total_trace_give_their_sum_in_the_app_and_the_cli() {
+    use base64::Engine;
+    let array = |term: &str, v: [f64; 3]| {
+        let raw: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
+        let b = base64::engine::general_purpose::STANDARD.encode(raw);
+        format!("<binaryDataArray encodedLength=\"32\"><cvParam accession=\"MS:1000523\" name=\"64-bit float\"/><cvParam accession=\"{term}\" name=\"x\"/><binary>{b}</binary></binaryDataArray>")
+    };
+    let spectrum = |i: usize, term: &str, arrays: String| {
+        format!("<spectrum index=\"{i}\" id=\"scan={}\" defaultArrayLength=\"3\">{term}<scanList count=\"1\"><scan><cvParam accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitName=\"minute\"/></scan></scanList><binaryDataArrayList count=\"2\">{arrays}</binaryDataArrayList></spectrum>", i + 1, i as f64 * 0.5)
+    };
+    let mut list = String::new();
+    for i in 0..3 {
+        let mz = array("MS:1000514", [100.0, 150.0, 200.0]) + &array("MS:1000515", [1.0; 3]);
+        let ms = "<cvParam accession=\"MS:1000511\" name=\"ms level\" value=\"1\"/>";
+        list += &spectrum(2 * i, ms, mz);
+        let row = [1.0, 2.0 + i as f64, 4.0];
+        let uv = array("MS:1000617", [250.0, 254.0, 258.0]) + &array("MS:1000515", row);
+        let term =
+            "<cvParam accession=\"MS:1000804\" name=\"electromagnetic radiation spectrum\"/>";
+        list += &spectrum(2 * i + 1, term, uv);
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("uvs.mzML");
+    std::fs::write(&file, format!("<?xml version=\"1.0\"?><mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\"><run id=\"r\"><spectrumList count=\"6\">{list}</spectrumList></run></mzML>")).unwrap();
+    let st = state(dir.path());
+    let (id, _) = st.pick(file.clone()).unwrap();
+    st.rpc("lr_put", &json!({"name": "uvs.mzML", "fid": id}), &[])
+        .unwrap();
+    st.rpc("lr_index", &json!({"name": "uvs.mzML"}), &[])
+        .unwrap();
+    let app = text(st.rpc("lr_pda", &json!({"name": "uvs.mzML"}), &[]).unwrap());
+    let app: Value = serde_json::from_str(&app).unwrap();
+    assert_eq!(app, json!({"rt": [0.5, 1.5, 2.5], "y": [7, 8, 9]}));
+    let args = ["trace", "chrom", &file.to_string_lossy(), "--id", "uv:twc"].map(String::from);
+    let cli = mzlab_cli::execute(&args);
+    let cli: Value = serde_json::from_str(&cli.stdout).unwrap();
+    assert_eq!((&cli["rt"], &cli["y"]), (&app["rt"], &app["y"]), "{cli}");
+}

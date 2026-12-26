@@ -57,6 +57,12 @@ impl DadData {
         let start = t_idx.checked_mul(n_ch)?;
         self.matrix_mau.get(start..start + n_ch)
     }
+    /// The absorbance of each point summed over the wavelengths: the total trace of a file that states none.
+    pub fn row_sums(&self) -> Vec<f64> {
+        let sum = |row: &[f32]| row.iter().map(|&v| f64::from(v)).sum();
+        let rows = self.matrix_mau.chunks_exact(self.channels().max(1));
+        rows.map(sum).collect()
+    }
     pub fn twc_chromatogram(&self, index: usize) -> Chromatogram {
         Chromatogram {
             index,
