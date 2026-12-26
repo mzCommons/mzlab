@@ -40,13 +40,13 @@ def test_every_rare_part_is_on_the_site_and_left_out_of_what_is_fetched_ahead():
 def test_a_shown_tool_group_takes_its_part_ahead_once(tmp_path):
     (tmp_path / "m.mjs").write_text((ROOT / "mzlab/web/disegno-rari.js").read_text("utf8") + """
 const run = (ch, times = 1) => {
-  const links = [], events = [];
+  const asked = [], events = [];
   const w = { mzlabViewer: "v.js", Event: class { constructor(t) { this.type = t; } }, dispatchEvent: e => events.push(e.type),
-    document: { getElementById: id => links.find(l => l.id === id), createElement: () => ({}), head: { appendChild: l => links.push(l) } } };
+    fetch: (u, o) => { asked.push(o.priority + " " + u); return Promise.resolve({ arrayBuffer: () => Promise.resolve() }); } };
   for (let i = 0; i < times; i++) rareParts(w, ch);
-  return [events, links.map(l => l.rel + " " + l.href), w.mzlabMonomers || 0];
+  return [events, asked, w.mzlabMonomers || 0];
 };
 console.log(JSON.stringify([run({}), run({ bio: true }, 2), run({ calc: true }, 2)]));
 """, "utf8")
     out = subprocess.run(["node", str(tmp_path / "m.mjs")], capture_output=True, text=True, timeout=30, check=True).stdout
-    assert json.loads(out) == [[[], [], 0], [["mzlab-monomers"], [], 1], [[], ["prefetch v.js"], 0]]
+    assert json.loads(out) == [[[], [], 0], [["mzlab-monomers"], [], 1], [[], ["low v.js"], 0]]
