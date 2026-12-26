@@ -1,1 +1,19 @@
-{}
+{
+  "STAT-PANEL-WHOLE": {
+    "branch": "claude/stat-panel-whole",
+    "created": 1798254131,
+    "expires": 1798257731,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/barra.js",
+      "mzlab/web/profilo.js",
+      "mzlab/web/riferimento.js",
+      "mzlab/web/samples-table.js",
+      "mzlab/web/stat.js",
+      "tests_e2e/e2e_avvio.py",
+      "tests_e2e/e2e_panel_shift.py"
+    ],
+    "seen": 1798254131
+  }
+}
