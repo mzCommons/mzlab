@@ -65,3 +65,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-bruker` 921,600 -> 991,232 B (#8506): its toml.
 - New module: `lettori-misc` (JEOL-JPF, #8618, 26 Dec 2026), 335,223 B, cap 352,256: JCAMP-DX and JEOL `.jpf`. Inside `aperti` 978,051 -> 1,001,508 B, over the tolerance. Later small formats of makers without a module go here too: its toml.
 - `lettori-misc` 352,256 -> 499,712 B (#8650, #8633, #8647, #8632, 26 Dec 2026): GRAMS `.spc`, GAML, AnIML, G.A.S. `.mea` and mzDB, 474,566 B: its toml.
+- `lettori-misc` 499,712 -> 593,920 B (#8619, #8620, 26 Dec 2026): Shimadzu Axima, and the FT-ICR runs of Bruker whose spectra are computed from the signal (transform, settings, what the LC measured), 562,380 B: its toml.

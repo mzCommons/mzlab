@@ -169,6 +169,18 @@ pub(crate) fn detector(
     Some((trace, dad))
 }
 
+/// The name of a member without its folders but its `.d`, and the name of the run: that of the folder, or of the file.
+fn run_of(name: &str) -> (&str, &str) {
+    let file = base(name);
+    let dirs = name[..name.len() - file.len()].trim_end_matches(['/', '\\']);
+    let dir = base(dirs);
+    if dir.to_ascii_lowercase().ends_with(".d") {
+        (&name[dirs.len() - dir.len()..], dir)
+    } else {
+        (file, file)
+    }
+}
+
 /// The name of a member without its folders.
 pub(crate) fn base(name: &str) -> &str {
     name.rsplit(['/', '\\']).next().unwrap_or(name)
@@ -230,7 +242,7 @@ impl Run {
         for s in &mut self.samples {
             s.complete();
         }
-        let file = base(&self.file.name);
+        let (_, file) = run_of(&self.file.name);
         let all = self.samples.iter().enumerate();
         Box::new(Open {
             index: self.samples.iter().map(One::index).collect(),
@@ -401,7 +413,8 @@ impl Reader for Open {
 
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         let (sum, document) = (self.sum(), self.document(c)?);
-        let (name, a) = (base(&self.run.file.name), &self.run.samples[c].about);
+        let (source, name) = run_of(&self.run.file.name);
+        let a = &self.run.samples[c].about;
         let model = a.model.as_ref();
         Ok(Some(Header {
             run: match self.samples.len() {
@@ -413,7 +426,7 @@ impl Reader for Open {
             instrument: model.map(|m| ("MS:1000031".to_string(), m.clone())),
             acquired: a.acquired.clone(),
             components: a.components.clone(),
-            sources: vec![name.to_string()],
+            sources: vec![source.replace('\\', "/")],
             source_sha1: sum.into_iter().collect(),
             run_params: vec![(method::USERPARAM.to_string(), document)],
             ..Header::default()

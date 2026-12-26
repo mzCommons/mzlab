@@ -5,7 +5,7 @@
 ## The files
 - `<name>.m/apexAcquisition.method` (XML) is needed: without it `err.file.brukerFtms`. With more than one such folder the first by name counts, in the reader, the page (`BrukerD.APEX`) and the identity of the file (`identity.rs`).
 - `scan.xml` or `ImagingInfo.xml`, one entry for each signal: minutes, total, highest point, name of the spot. Without a list the time is unknown, and the totals come from the spectra when they are 16 or fewer.
-- `SampleInfo.xml`, the line of the sequence: the start of the acquisition. Without it a `fid` takes the date of its settings, saved just before the spectrum. A `ser` takes none: the settings of a sequence can be weeks older.
+- `SampleInfo.xml`, the line of the sequence: the start of the acquisition. Without it the run was started by hand or from a MALDI plate, and its settings were saved at that moment: their date is taken. With a sequence the settings can be weeks older.
 - `chromatography-data.sqlite`: what the LC measured, as for the other Bruker runs (`bruker.md`, "The LC").
 
 ## From the signal to the spectrum
@@ -18,11 +18,12 @@ The signals follow one another, `TD` integers of 32 bits each, little endian, 2 
 `fft.rs` is a real transform in double precision, and one spectrum is in memory at a time. A run of more than 16 signals keeps the points above 4 times the median of their part of the spectrum, with 4 neighbours on each side: whole spectra of millions of points would not fit in a mzML. The method of the file says the window, the lengths, the constants and what was kept.
 
 ## What the settings say
+- The source is MALDI when the line `LC Mode` says so: the line `Source` keeps the one for liquids.
 - Level 2 needs an isolation and something that breaks the ions (CID, ECD, IRMPD, ETD). The precursor, the width and the energy are those of the method. A run that chooses its ions by itself (Auto MS/MS) does not say them here: `not_carried.rs`.
 - Detection other than `Broadband` is refused: its signal is mixed with a carrier, and the frequencies are not those of the ions.
 - A last signal cut short is computed from what is left when that is a quarter or more. The read is partial.
 
 ## Checks
 - `tests/bruker_ftms.rs` and the fuzz target `lettori_brukerftms` use `tests/common_ftms`, with invented ions: the masses, and the heights against the definition of the transform. `tests/test_lettori_parita_ftms.py`: the module and the CLI write the same mzML. Browser: `tests_e2e/e2e_bruker_ftms.py`.
-- Public folders that have both the signal and `analysis.baf`: the same points as the maker's spectra, m/z equal to the last digit and heights within 0.01 % (sine bell, squared sine bell and Gauss; both forms of the calibration).
-- Not seen: `ser` of an apex before the solariX with other names for the settings, two-dimensional runs, narrowband.
+- Eleven public folders that have both the signal and `analysis.baf` (solariX, ESI and MALDI, one signal each): the same points as the maker's spectra, m/z equal to the last digit and heights within 0.01 % (sine bell, squared sine bell and Gauss; both forms of the calibration).
+- Not seen: a real run of many signals (LC, imaging), the `ser` of an apex before the solariX with other names for the settings, two-dimensional runs, narrowband.

@@ -86,7 +86,7 @@ pub fn list(count: usize) -> Vec<u8> {
 /// The line of the sequence, in UTF-16 as HyStar writes it.
 pub fn sample() -> Vec<u8> {
     let text = "\u{feff}<?xml version=\"1.0\" encoding=\"utf-16\"?><SampleTable>\
-        <Sample SampleID=\"Test\" CreationDateTime=\"2020-02-03T04:05:06+01:00\"/></SampleTable>";
+        <Sample SampleID=\"Test\"><AnalysisHeader CreationDateTime=\"2020-02-03T04:05:06+01:00\"/></Sample></SampleTable>";
     text.encode_utf16().flat_map(u16::to_le_bytes).collect()
 }
 

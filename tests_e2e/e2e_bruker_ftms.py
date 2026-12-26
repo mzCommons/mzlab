@@ -33,7 +33,7 @@ try:
         def masses():
             pg.click("#opbtn"); pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
             s = pg.evaluate("(async () => (await (await fetch('api/scan?k=0&sid=0')).json()))()")
-            x, y = (s["px"], s["py"]) if s.get("py") else (s["x"], s["y"])
+            x, y = (s["pmz"], s["py"]) if s.get("py") else (s["mz"], s["y"])
             assert abs(x[y.index(max(y))] - ION) < 0.5, (x[y.index(max(y))], max(y))
         step("the ion of the signal is at its mass", masses)
         def module():

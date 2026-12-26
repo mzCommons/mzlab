@@ -71,6 +71,8 @@ fn the_spectra_are_those_of_the_signal() {
         "solariX",
         "2020-02-03T04:05:06",
         "electrospray ionization",
+        "<run id=\"x\"",
+        "name=\"x.d/ser\"",
     ] {
         assert!(text.contains(has), "{has}");
     }
@@ -111,7 +113,7 @@ fn an_isolation_is_the_precursor() {
     let e = l.index(0).unwrap()[0].clone();
     assert_eq!((e.livello, e.precursore), (2, Some(812.25)));
     let text = mzml(&mut *l);
-    // one spectrum alone was measured when its settings were saved
+    // without the line of a sequence the run started when its settings were saved
     for has in [
         "2020-01-02T03:04:05",
         "collision energy",
@@ -119,6 +121,16 @@ fn an_isolation_is_the_precursor() {
     ] {
         assert!(text.contains(has), "{has}");
     }
+}
+
+#[test]
+fn a_run_from_a_plate_is_maldi() {
+    let plate =
+        "<section title=\"LC\"><param title=\"LC Mode\" value=\"MALDI_Automation\"/></section>";
+    let mut l = open(one(method_with("Broadband", "0", "0", plate))).unwrap();
+    let text = mzml(&mut *l);
+    assert!(text.contains("matrix-assisted laser desorption ionization"));
+    assert!(!text.contains("electrospray"));
 }
 
 #[test]

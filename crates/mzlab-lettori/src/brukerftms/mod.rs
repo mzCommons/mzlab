@@ -164,16 +164,16 @@ impl Layout for Signals {
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let i = method(&fs).ok_or_else(|| fs.not_accepted())?;
     let settings = Settings::read(whole(&mut fs, i, limits)?, limits)?;
-    let sample = called(&fs, SAMPLE).map(|i| whole(&mut fs, i, limits));
-    let acquired = sample.and_then(|b| settings::acquired(b.ok()?, limits));
+    let acquired = match called(&fs, SAMPLE) {
+        Some(i) => settings::acquired(whole(&mut fs, i, limits)?, limits),
+        None => settings.saved.clone(),
+    };
     let list = LISTS.iter().find_map(|n| called(&fs, n));
     let list = list.map(|i| whole(&mut fs, i, limits)).transpose()?;
     let list = list.map_or_else(Vec::new, |b| settings::lines(b, limits));
     let lc = Lc::take(&mut fs, limits);
     let i = signals(&fs).ok_or_else(|| fs.not_accepted())?;
     let mut file = fs.members.swap_remove(i);
-    let alone = base(&file.name).eq_ignore_ascii_case("fid");
-    let acquired = acquired.or_else(|| settings.saved.clone().filter(|_| alone));
     let mut signals = Signals {
         length: file.dim,
         settings,

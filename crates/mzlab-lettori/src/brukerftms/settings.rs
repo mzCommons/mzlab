@@ -108,7 +108,7 @@ pub struct Settings {
     pub range: (f64, f64),
     pub polarity: i8,
     pub isolation: Option<Isolation>,
-    /// When the settings were saved: just before the spectrum for one alone (`fid`), days before for a sequence.
+    /// When the settings were saved: at the start of a run made by hand or by the MALDI source, days before for a line of a sequence.
     pub saved: Option<String>,
     pub model: Option<&'static str>,
     pub source: Option<String>,
@@ -218,6 +218,12 @@ impl Settings {
         let version = root.get("version").to_lowercase();
         let model = [("solarix", "solariX"), ("apex", "apex")];
         let size = of("Acquisition Mass Control / Data Processing Size (SI)");
+        // the settings keep a source for liquids also when the plate is used
+        let plate = |(n, v): &&(String, String)| {
+            n.ends_with("/ LC Mode") && v.to_lowercase().contains("maldi")
+        };
+        let source = lines.iter().find(plate).map(|(_, v)| v.clone());
+        let source = source.or_else(|| of("API Source / Source"));
         Ok(Settings {
             points,
             bandwidth: need("SW_h")?,
@@ -233,7 +239,7 @@ impl Settings {
             isolation: isolation(&lines, |name| number(name).is_some_and(|v| v > 0.0)),
             saved: started.and_then(|s| date(&s)),
             model: model.iter().find(|(k, _)| version.contains(k)).map(|m| m.1),
-            source: of("API Source / Source"),
+            source,
             printed: lines,
         })
     }
@@ -244,7 +250,8 @@ pub fn acquired(bytes: Vec<u8>, limits: &Limits) -> Option<String> {
     let d = Document::read(bytes, limits.entries, limits.profondita);
     let mut samples = d.root()?.all("Sample");
     let first = samples.next().filter(|_| samples.next().is_none())?;
-    Some(first.get("CreationDateTime")).filter(|t| t.len() >= 19 && t.as_bytes()[10] == b'T')
+    let analysis = first.first("AnalysisHeader")?;
+    Some(analysis.get("CreationDateTime")).filter(|t| t.len() >= 19 && t.as_bytes()[10] == b'T')
 }
 
 /// What the run says of a signal: minutes, total, highest point, the name of the spot.
