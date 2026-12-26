@@ -1,8 +1,8 @@
 """What the user chooses for the files in the Files step of Flow (#8495), with the real engine: a file left out stays out of the run of Advanced too, one opened later goes in; a time comes back with
-its role; Ctrl+Z takes back a role or a time changed there. The files are the example runs under invented names.
+its role; the ticks of the side list choose the files in Flow and the charts in Data, each its own; Ctrl+Z takes back a role or a time changed there. The files are the example runs under invented names.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_files_choice.py"""
-# covers: flow/lazy/flow-button-canvas.js, flow/lazy/flow-button-roles.js, flow/lazy/flow-button.js, flow/lazy/flow-live.js, flow/lazy/flow-samples.js, mzlab/web/history.js
-import os, shutil, subprocess, sys, tempfile, threading, urllib.request
+# covers: flow/lazy/flow-button-canvas.js, flow/lazy/flow-button-files.js, flow/lazy/flow-button-ticks.js, flow/lazy/flow-button-roles.js, flow/lazy/flow-button.js, flow/lazy/flow-live.js, flow/lazy/flow-samples.js, mzlab/web/history.js
+import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -20,8 +20,8 @@ subprocess.run([sys.executable, str(ROOT / "tools" / "build_site.py"), "--out", 
 from lib_sito import add_wasm; add_wasm(site)
 from lib import build_feat; build_feat(site / "static", dict(os.environ, RUNNER_TEMP=str(tmp / "rt")))
 
-NAMES = ["C0_Lamp.mzML", "C2_Lamp.mzML", "C5_Lamp.mzML"]
-for k, name in enumerate(NAMES):      # a byte more in each, or the page takes them for copies
+NAMES = ["C0_Lamp.mzML", "C2_Lamp.mzML", "C5_Lamp.mzML"]; D = "C9_Lamp.mzML"
+for k, name in enumerate([*NAMES, D]):      # a byte more in each, or the page takes them for copies
     (tmp / name).write_bytes((ROOT / "mzlab" / "web" / "esempi" / ("HRMS-10min.mzML" if k else "HRMS-0min.mzML")).read_bytes() + b"\n" * k)
 A, B, C = NAMES
 PORT = lib.free_port()
@@ -54,6 +54,31 @@ try:
             role(pg, C).select_option("sample"); expect(minutes(pg, C)).to_have_value("5"); row(pg, C, ["sample", 5])
             pg.context.close()
         step("a file keeps its time when its role goes to blank and back", times)
+
+        def ticks():
+            pg = page(NAMES); review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True); summary = review.locator(".flow-files > summary")
+            side = lambda n: pg.locator("#flst .fl", has_text=n[:-5]).first.locator("input[data-k]")
+            own = lambda n: review.get_by_role("checkbox", name=n, exact=True)
+            shown = lambda: pg.evaluate("E.files.map(f => [fileBase(f.file), !!f.vis])")
+            charts = shown(); assert sum(v for _, v in charts) < len(charts), charts      # Data opens with one file in the charts
+            for n in NAMES: expect(side(n)).to_be_checked()                                # Flow takes them all
+            expect(side(B)).to_have_attribute("aria-label", f"Use {B} in Flow"); expect(summary).to_have_text("All 3 open files")
+            side(B).uncheck(); expect(own(B)).not_to_be_checked(); expect(summary).to_have_text("2 of 3 open files"); expect(start).to_be_enabled()
+            expect(pg.locator("#flow-step-files")).to_contain_text("2 files")
+            own(C).uncheck(); expect(side(C)).not_to_be_checked(); expect(summary).to_have_text("1 of 3 open files")
+            group = pg.locator("#flst .gall").first; assert group.evaluate("c => c.indeterminate")
+            group.check(); expect(summary).to_have_text("All 3 open files"); expect(own(C)).to_be_checked()
+            side(A).click(); side(C).click(modifiers=["Shift"]); expect(summary).to_have_text("0 of 3 open files"); expect(start).to_be_disabled()
+            review.get_by_role("button", name="Reset", exact=True).click(); expect(summary).to_have_text("All 3 open files"); expect(side(A)).to_be_checked()
+            side(B).uncheck(); assert shown() == charts, "a tick in Flow changed the charts"
+            pg.locator('#nav button[data-v="data"]').click(); assert shown() == charts
+            for n in NAMES: expect(side(n)).to_be_checked(checked=dict(charts)[n])
+            expect(side(B)).to_have_attribute("aria-label", re.compile("^Show or hide"))
+            side(B).click(); after = shown(); assert after != charts, "the tick of Data does not work after Flow"
+            pg.locator("#flow-start").click(); expect(side(B)).not_to_be_checked(); expect(side(A)).to_be_checked(); expect(summary).to_have_text("2 of 3 open files")
+            add(pg, [D]); expect(summary).to_have_text("3 of 4 open files"); expect(side(D)).to_be_checked(); expect(side(B)).not_to_be_checked()
+            pg.context.close()
+        step("a tick of the side list puts a file in the run in Flow and in the charts in Data, each its own", ticks)
 
         def keys():
             pg = page(NAMES); time = minutes(pg, B)

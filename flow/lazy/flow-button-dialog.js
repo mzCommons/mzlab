@@ -103,19 +103,18 @@
   /** @param {any} q */
   const shared = q => { const was = last?.files.split("\n") || []; return q.files.some((/** @type {any} */ f) => was.includes(f.name)); };
   /** @param {any} q @param {any} form */
-  function keep(q, { preset, list, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign }) {
+  function keep(q, { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign }) {
     U.leave = null;      // kept once: by Start, or by the page that closes the settings
     last = {
-      files: same(q), preset: preset.value, sign: sign.choice.value, off: list.off(), settings: settings.value, sets: [...sets],
+      files: same(q), preset: preset.value, sign: sign.choice.value, settings: settings.value, sets: [...sets],
       libs: [...libs.files], suspects: suspects.keep(), regulatory: regulatory.keep(), installed: installed.keep(), molecule: molecule.keep(), reports: [...choices.get(dialog)], plans: link.plans(),
     };
   }
   /** @param {any} q @param {any} form */
-  function recall(q, { preset, list, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, sign }) {
+  function recall(q, { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, sign }) {
     if (!shared(q)) return;
     preset.value = last.preset;
     sign.choice.value = last.sign;
-    list.set(last.off);
     settings.value = last.settings;
     for (const [k, v] of last.sets) sets.set(k, v);
     const files = new DataTransfer();
@@ -184,7 +183,7 @@
         installed.reset();
         molecule.reset();
         preset.value = "auto";
-        list.set();
+        list.reset();
         update();
       });
       view.panel("files").append(list.box, pick, sign.box, status);
@@ -202,7 +201,7 @@
       const known = F.registry(lists).steps, steps = JSON.stringify(known);
       const link = U.canvas.link(F, known, sets, last?.files === same(q) && last.plans || [], update, notice);
       dialog.addEventListener("close", link.end, { once: true, capture: true });      // before the page reads what waits (`guidedPlan`)
-      const form = { preset, list, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign };
+      const form = { preset, settings, sets, libs, suspects, regulatory, installed, molecule, dialog, link, sign };
       recall(q, form); U.leave = () => { entered(); keep(q, form); };
       const resetReports = U.reportPicker(view.panel("export"));
       const actions = bar(body, reset, start);

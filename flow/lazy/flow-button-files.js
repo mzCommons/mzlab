@@ -1,6 +1,6 @@
 // @ts-check
 // The files of a run in the Files step: closed it says how many of the open files go in, open it has a tick for each one, its role and its time, and why the
-// engine leaves one out. The side panel keeps the list of Data as it is: there a tick shows a file in the charts, so it does not choose the files of a run.
+// engine leaves one out. The ticks are the ones of the file list beside the page (flow-button-ticks.js).
 (() => {
   "use strict";
   const U = /** @type {any} */ (window).QTOOLS.guided;
@@ -34,13 +34,15 @@
       title.textContent = k === n ? I18N.t(n === 1 ? "flow.files.one" : "flow.files.all", { n }) : I18N.t("flow.files.some", { k, n });
       for (const h of heads) h.draw();
     };
-    const edit = () => { draw(); changed(); };
+    /** Tells the list beside the page. */
+    const write = () => { const names = (/** @type {boolean} */ yes) => files.filter(f => on(f) === yes).map(f => f.name); U.ticks.set(names(true), names(false)); };
+    const edit = () => { write(); draw(); changed(); };
     box.className = "flow-files";
     box.append(title);
     for (const f of files) {
       const text = facts(f), row = node("div"), label = node("label"), input = document.createElement("input"), set = U.setting(f.name);
       input.type = "checkbox";
-      input.checked = true;
+      input.checked = U.ticks.has(f.name);
       input.onchange = edit;
       row.className = "flow-file";
       label.append(input, node("span", f.name));
@@ -55,11 +57,17 @@
     }
     box.oninput = e => e.stopPropagation();      // `edit` has already asked for the plan
     draw();
+    U.ticks.follow(() => {
+      if (!box.isConnected) return false;
+      const other = files.filter(f => on(f) !== U.ticks.has(f.name));
+      for (const f of other) rows.get(f.name).input.checked = !on(f);
+      if (other.length) { draw(); changed(); }
+      return true;
+    });
     return {
       box, on,
-      off: () => files.filter(f => !on(f)).map(f => f.name),
-      /** @param {string[]} [names] the files to leave out */
-      set(names = []) { for (const [name, r] of rows) r.input.checked = !names.includes(name); draw(); },
+      /** Every file goes in. */
+      reset() { for (const r of rows.values()) r.input.checked = true; write(); draw(); },
       /** The role and the time of each file in the plan; a file the engine leaves out has none. @param {any} doc flowbatch/1 @param {any[]} plans the groups of flowauto/1 */
       show(doc, plans) {
         const times = new Map(plans.flatMap(p => (typeof p.samples === "string" ? JSON.parse(p.samples) : p.samples)?.samples || []).map(s => [s.file, s.time_min ?? null]));
