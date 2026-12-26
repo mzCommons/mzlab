@@ -432,6 +432,10 @@ pub fn andi_chromatogram_in(n: usize, unit: Option<&str>) -> Vec<u8> {
     let mut g = vec![
         ("detector_name".to_string(), t("FID1A")),
         ("sample_name".to_string(), t("blank")),
+        (
+            "injection_date_time_stamp".to_string(),
+            t("20210304050607+0100"),
+        ),
     ];
     g.extend(unit.map(|u| ("retention_unit".to_string(), t(u))));
     cdf(false, &dims, &g, &vars, n as u32)

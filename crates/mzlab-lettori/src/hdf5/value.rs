@@ -217,7 +217,7 @@ impl File {
         Err(bad("global heap object missing"))
     }
 
-    fn value(&mut self, t: &Ty, b: &[u8], depth: usize) -> Result<Val> {
+    pub(super) fn value(&mut self, t: &Ty, b: &[u8], depth: usize) -> Result<Val> {
         self.limits.profondita_ok(depth)?;
         let mut c = Cur::new(b);
         Ok(match t {

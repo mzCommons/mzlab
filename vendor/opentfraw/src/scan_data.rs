@@ -313,8 +313,7 @@ impl ScanDataPacket {
         r: &mut BinaryReader<R>,
         header: &PacketHeader,
     ) -> Result<Vec<Peak>> {
-        // Layout bit 16 (0x10000) means m/z is f64 instead of f32.
-        let wide_mz = header.layout & 0x10000 != 0;
+        let wide_mz = header.wide_mz();
         if header.peak_list_size == 0 {
             return Ok(Vec::new());
         }
@@ -366,7 +365,7 @@ impl ScanDataPacket {
         if header.profile_size > 0 {
             r.skip((header.profile_size as usize) * 4)?;
         }
-        let wide_mz = header.layout & 0x10000 != 0;
+        let wide_mz = header.wide_mz();
         if header.peak_list_size == 0 {
             return Ok(());
         }
@@ -488,6 +487,11 @@ impl ScanDataPacket {
 }
 
 impl PacketHeader {
+    /// Whether the m/z of the peaks are `f64`: layout bit 16. The first LTQs (a run of 2004, version 57) set every bit of the word and write `f32`.
+    fn wide_mz(&self) -> bool {
+        self.layout & 0x10000 != 0 && self.layout != 0x3ffff
+    }
+
     fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<Self> {
         // 40 bytes: windows, profile_size, peak_list_size, layout, descriptor_list_size, unknown_stream_size, triplet_stream_size, _unk2 (u32), low_mz, high_mz (f32)
         let header = con_blocco(r, 40, |b| {
@@ -1389,6 +1393,18 @@ mod tests {
             // `read_peaks_only_into` calls the same check with its own peak count
             assert!(check_word_count(&h, wide, peaks.len() as u64).is_ok());
         }
+    }
+
+    /// The first LTQs: a layout word with every bit set, over peaks of eight bytes.
+    #[test]
+    fn a_layout_word_of_all_ones_says_nothing_of_the_peaks() {
+        let (mut h, b) = peak_packet(false, &[3], 1 + 2 * 3);
+        h.layout = 0x3ffff;
+        let peaks = ScanDataPacket::read_peaks(&mut BinaryReader::new(Cursor::new(b)), &h);
+        let mz: Vec<f64> = peaks.unwrap().iter().map(|p| p.mz).collect();
+        assert_eq!(mz, [100.0, 101.0, 102.0]);
+        h.layout = 0x10000;
+        assert!(h.wide_mz());
     }
 
     #[test]

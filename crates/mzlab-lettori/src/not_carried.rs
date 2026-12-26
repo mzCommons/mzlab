@@ -55,6 +55,19 @@ pub const UIMF: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.mbi` files (docs/agenti/mobilion-mbi.md).
+pub const MBI: &[(&str, &str)] = &[
+    ("spectrum and drift time of each single scan", OUT_OF_MODEL),
+    (
+        "attributes of each frame beyond polarity, start, collision energy and time between scans",
+        OUT_OF_MODEL,
+    ),
+    (
+        "calibrations of the drift time and of the collision cross section",
+        NOT_DECODED,
+    ),
+];
+
 /// `.t2d` files (docs/agenti/sciex-t2d.md).
 pub const SCIEX_T2D: &[(&str, &str)] = &[
     (
