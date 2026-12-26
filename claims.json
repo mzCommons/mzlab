@@ -127,6 +127,7 @@
   },
   "NIGHT-1226-REDS": {
     "branch": "claude/night-reds-dec26",
+    "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
     "created": 1798279221,
     "expires": 1798290021,
     "lease": 10800,
