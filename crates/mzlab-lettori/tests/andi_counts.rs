@@ -60,6 +60,26 @@ fn starts_and_counts_that_lie_are_damage() {
     assert_eq!(scans.len(), SCANS);
 }
 
+/// Zeros where a scan with a TIC had its points (a download that left a hole) are damage of that scan, also when only some of them are.
+#[test]
+fn a_blank_scan_is_damaged_and_the_others_are_read() {
+    let first = points(0).len();
+    for blank in [first..first + points(1).len(), first + 1..first + 3] {
+        let b = edited(|vs| {
+            for v in vs.iter_mut() {
+                if ["mass_values", "intensity_values"].contains(&v.name.as_str()) {
+                    v.data[blank.clone()].fill(0.0);
+                }
+            }
+        });
+        let mut l = mzlab_lettori::open(common::file_set("run.cdf", b), &Limits::sito()).unwrap();
+        for k in 0..SCANS {
+            let e = l.scan(0, k).err().map(|e| e.key);
+            assert_eq!(e, (k == 1).then_some("err.file.cdfDamaged"), "scan {k}");
+        }
+    }
+}
+
 #[test]
 fn dimension_and_record_counts_are_checked_against_the_bytes() {
     let good = andi_ms(&FLAT_RUN);

@@ -84,6 +84,9 @@ impl AndiReader {
             }
             end = a.saturating_add(c);
         }
+        if n > 0 && all > 0 && end == 0 {
+            return Err(broken("the file has points and no scan has any"));
+        }
         if end > all && !self.cdf.streaming {
             return Err(broken("a scan runs past the points of the file"));
         }
@@ -106,8 +109,12 @@ pub(super) fn plausible(mz: &[f64]) -> Result<()> {
 /// How far apart the TIC of the file and the sum of the points of a scan may be: a TIC taken before centroiding differs by a small factor, intensities read with the wrong type by millions.
 const TIC_FACTOR: f64 = 1e3;
 
-/// The intensities of a scan agree with its TIC (`NaN`: the file has none for it).
-pub(super) fn agrees_with_tic(it: &[f64], tic: f64) -> Result<()> {
+/// The points of a scan agree with its TIC (`NaN`: the file has none for it). A point of zeros in a scan with a signal was written over: a download that
+/// left a hole gives zeros, never a point at m/z 0.
+pub(super) fn agrees_with_tic(mz: &[f64], it: &[f64], tic: f64) -> Result<()> {
+    if tic > 0.0 && mz.iter().zip(it).any(|p| p == (&0.0, &0.0)) {
+        return Err(broken("the points of a scan are blank: zeros, no m/z"));
+    }
     let sum: f64 = it.iter().filter(|x| x.is_finite()).sum();
     if tic > 0.0 && sum > 0.0 && (sum / tic > TIC_FACTOR || tic / sum > TIC_FACTOR) {
         return Err(broken(
