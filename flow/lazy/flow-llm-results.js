@@ -62,6 +62,50 @@
     return out.top.length < Math.min(n, f.top.length) || Array.isArray(out.columns) ? { ...out, truncated: true } : out;
   };
 
+  /** the answer of `table_row` from a `row/2` and, for a product, its line of `tptab/1`: numbers only, the cells in the order of the files that `table_rows` names, never a file name or a spectrum
+   *  @param {any} head @param {any} r @param {any} p */
+  const rowAnswer = (head, r, p) => ({
+    ...head, mz: round(r.mz, 4), rt: round(r.rt, 3), charge: r.charge, quality: r.quality, ms2_purity: r.ms2 ? r.ms2.purity : null, identity: r.ident ? { neutral_mass: round(r.ident.neutral, 4), adduct: r.ident.adduct, sources: r.ident.sources } : null,
+    cells: (r.cells || []).map((/** @type {any} */ c) => ({ type: c.type, time: c.time, area: sig4(c.area), height: sig4(c.height), apex_rt: round(c.apex_rt, 3), state: c.state })),
+    ...(p ? { product: { status: p.status, kinship: p.kinship, via: p.via, notes: p.notes, change: p.change, in_t0: p.in_t0, in_blank: p.in_blank, t0_ratio: sig4(p.t0_ratio), blank_ratio: sig4(p.blank_ratio), tmax: p.tmax } } : {}),
+  });
+  /** the answer of `table_xic` from a `row_traces/2`: per file the apex RT, the height and the area (trapezes) of its trace, no points @param {any} head @param {any} tr */
+  const xicAnswer = (head, tr) => ({
+    ...head, files: ((tr && tr.xic) || []).map((/** @type {any} */ x) => {
+      let top = 0, apex = null, area = 0;
+      x.y.forEach((/** @type {number} */ y, /** @type {number} */ i) => { if (y > top) { top = y; apex = x.rt[i]; } if (i) area += (y + x.y[i - 1]) / 2 * (x.rt[i] - x.rt[i - 1]) * 60; });
+      return { points: x.y.length, apex_rt: apex === null ? null : round(apex, 3), height: sig4(top), area: sig4(area) };
+    }),
+  });
+
+  /** the tools that read one row of the last table; `m` gives the helpers of `make` (`lastTable`, `hasRow`, `session`, `none`)
+   *  @param {any} ctx @param {any} m */
+  const rowTools = (ctx, m) => {
+    /** the last table, the row `a.id` of it and its page session (after the consent of the rows when `gate`), or the error to give back @param {any} a @param {(last: any, t: any) => Promise<any>} f @param {boolean} [gate] */
+    const onRow = async (a, f, gate = true) => {
+      const last = await m.lastTable(); if (!last) return m.none();
+      if (gate && !(await ctx.rows())) return bad("err.llm.rows.consent");
+      if (!(await m.hasRow(last.item, a.id))) return bad("err.llm.show.row", { row: a.id, table: last.id });
+      return f(last, (await m.session(last.item)).t);
+    };
+    const traces = (/** @type {any} */ a, /** @type {any} */ last, /** @type {any} */ t, /** @type {(tr: any) => any} */ f) => t.traces(a.id, 0).then((/** @type {any} */ tr) => good(f(tr)), () => bad("err.llm.tool.failed"));
+    return {
+      /** the MS2 of one row, only after the consent «peaks» (see `ms2Answer`) */
+      table_ms2: async (/** @type {any} */ a) => {
+        const last = await m.lastTable(); if (!last) return m.none();
+        if (!(await ctx.peaks())) return bad("err.llm.peaks.consent");
+        return onRow(a, (l, t) => traces(a, l, t, tr => ms2Answer({ instance: l.id, id: a.id }, tr, a.limit)), false);
+      },
+      /** one row, reduced: `row/2` and the line of the product table (see `rowAnswer`) */
+      table_row: (/** @type {any} */ a) => onRow(a, async (last, t) => {
+        const tp = await Promise.resolve(t.tpTable && t.tpTable()).catch(() => null);
+        return good(rowAnswer({ instance: last.id, id: a.id }, await t.row(a.id), tp && (tp.rows || []).find((/** @type {any} */ x) => x.id === a.id)));
+      }),
+      /** the XIC of one row in each file, reduced to apex, height and area (see `xicAnswer`) */
+      table_xic: (/** @type {any} */ a) => onRow(a, (last, t) => traces(a, last, t, tr => xicAnswer({ instance: last.id, id: a.id }, tr))),
+    };
+  };
+
   /** the tools of the results bound to one page; `ctx`: {S, runs, csv(text)} (`csv`: the `features` of `context/1` for a CSV text) @param {any} ctx */
   const make = ctx => {
     const S = ctx.S;
@@ -121,14 +165,7 @@
       /** @type {Record<string, (a: any) => Promise<any>>} */ tools: {
         table_check: async a => { const c = await checks(a.checks); return c ? good(c) : none(); },
         table_rows: async a => { const last = await lastTable(); return !last ? none() : await ctx.rows() ? rowsOf(last.id, last.item, a) : bad("err.llm.rows.consent"); },
-        /** the MS2 of one row, only after the consent «peaks» (see `ms2Answer`) */
-        table_ms2: async a => {
-          const last = await lastTable(); if (!last) return none();
-          if (!(await ctx.peaks())) return bad("err.llm.peaks.consent");
-          if (!(await hasRow(last.item, a.id))) return bad("err.llm.show.row", { row: a.id, table: last.id });
-          const { t } = await session(last.item);
-          return t.traces(a.id, 0).then((/** @type {any} */ tr) => good(ms2Answer({ instance: last.id, id: a.id }, tr, a.limit)), () => bad("err.llm.tool.failed"));
-        },
+        ...rowTools(ctx, { lastTable, hasRow, session, none }),
         flow_read_result: async a => {
           const inst = F.instanceOf(S.plan, a.instance), step = inst && S.reg.byId.get(String(inst.step).split("@")[0]);
           if (!inst || !step) return bad("err.llm.tool.args", { field: "instance" });

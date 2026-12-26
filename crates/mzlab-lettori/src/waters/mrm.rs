@@ -44,7 +44,8 @@ pub(super) fn damaged(scans: &[(Vec<f64>, f32)]) -> Vec<bool> {
 }
 
 /// Which scans (sum of the intensities, TIC of the index) do not add up to their TIC within `part` of it: none when half of them or more do not, because
-/// the TIC of that function is then something else.
+/// the TIC of that function is then something else. The scans of zeros with a TIC (a part of the DAT that a stopped download left blank) have no vote:
+/// they may be most of the function.
 pub(super) fn off_tic(scans: &[(f64, f32)], part: f64) -> Vec<bool> {
     let off = |&(sum, tic): &(f64, f32)| {
         let tic = f64::from(tic);
@@ -52,7 +53,13 @@ pub(super) fn off_tic(scans: &[(f64, f32)], part: f64) -> Vec<bool> {
         !d.is_finite() || (d > TIC_COUNTS && d > part * sum.max(tic))
     };
     let fail: Vec<bool> = scans.iter().map(off).collect();
-    let trust = 2 * fail.iter().filter(|x| **x).count() < fail.len();
+    let vote = || {
+        scans
+            .iter()
+            .zip(&fail)
+            .filter(|(s, f)| !(**f && s.0 == 0.0))
+    };
+    let trust = vote().next().is_none() || 2 * vote().filter(|x| *x.1).count() < vote().count();
     fail.into_iter().map(|f| trust && f).collect()
 }
 
@@ -77,5 +84,18 @@ mod tests {
         // a TIC that is never the sum says nothing about one scan; a value no detector gives does
         let odd = vec![(vec![5000.0], 9.0), (vec![7000.0], 9.0), (vec![1e40], 9.0)];
         assert_eq!(damaged(&odd), [false, false, true]);
+    }
+
+    #[test]
+    fn scans_of_zeros_with_a_tic_are_damaged_even_when_they_are_most() {
+        let (good, blank) = ((vec![1000.0, 500.0], 1500.0), (vec![0.0, 0.0], 1500.0));
+        let still = (vec![0.0, 0.0], 0.0);
+        let v = [good, still, blank.clone(), blank.clone(), blank.clone()];
+        assert_eq!(damaged(&v), [false, false, true, true, true]);
+        assert_eq!(damaged(&[blank.clone(), blank.clone()]), [true, true]);
+        // where the TIC is never the sum, a zero is a zero
+        let odd = (vec![5000.0], 90.0);
+        let v = [odd.clone(), odd.clone(), odd, blank];
+        assert_eq!(damaged(&v), [false; 4]);
     }
 }

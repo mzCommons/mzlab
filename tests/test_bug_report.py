@@ -122,3 +122,10 @@ def test_diagnostics_are_grouped_and_short_lists_stay_flat():
     assert node(f"B.groupFields(B.campiDiagnostica({SNAP},[],s=>s,B.TIPI.suggestion.keys)).map(g=>g.id)") == [""]
     # a key no group knows goes to «other»; an empty group is dropped
     assert node("B.groupFields([{key:'x',label:'x',value:1,lines:[]},{key:'version',label:'v',value:1,lines:[]},{key:'y',label:'y',value:1,lines:[]},{key:'z',label:'z',value:1,lines:[]}]).map(g=>g.id)") == ["app", "other"]
+
+
+def test_earlier_crashes_of_the_app_are_a_field_the_user_can_untick():
+    note = "2026-01-02T03:04Z mzLab 9.9.9, windows x86_64, web view 1.0: the engine stopped at crates/mzlab-core/src/a.rs:1:2 (index out of bounds: the len is 3 but the index is 7), during 1 flow run"
+    out = node("(()=>{const f=B.campiDiagnostica({version:'1',crashes:[" + repr(note) + "],errors:[]},['Secret_Anna.mzML'],s=>s,B.TIPI.crash.keys);"
+               "return {on:B.righe(f),off:B.righe(f,new Set(['crashes'])),none:B.campiDiagnostica({version:'1',crashes:[]}).map(x=>x.key)}})()")
+    assert "  - " + note in out["on"] and note not in "\n".join(out["off"]) and "crashes" not in out["none"]

@@ -144,6 +144,9 @@ pub(super) fn mz_a(r: &[u8]) -> Result<f64> {
 
 /// One record: its m/z (not yet calibrated) and intensity, `None` for a record without intensity; an error for a word no acquisition writes.
 fn point(c: Encoding, r: &[u8]) -> Result<Option<(f64, f32)>> {
+    if blank(r) {
+        return Err(damage("record of zeros"));
+    }
     Ok(match c {
         Encoding::A => {
             let n = count(r);
@@ -170,13 +173,19 @@ fn point(c: Encoding, r: &[u8]) -> Result<Option<(f64, f32)>> {
     })
 }
 
+/// A record of zeros, m/z included: written over (a download that left a hole). A point without intensity keeps its m/z.
+fn blank(r: &[u8]) -> bool {
+    r.iter().all(|b| *b == 0)
+}
+
 /// Whether `point` would read record `r`: the same tests on its words, without the numbers (the check of a whole scan does no arithmetic).
 fn sound(c: Encoding, r: &[u8]) -> bool {
     match c {
-        Encoding::A => u16_at(r, 0) == 0 || (power(r) <= POWER_MAX && r[5] & 0x80 != 0),
+        Encoding::A if u16_at(r, 0) == 0 => !blank(r),
+        Encoding::A => power(r) <= POWER_MAX && r[5] & 0x80 != 0,
         Encoding::D | Encoding::E => {
             let word = u32_at(r, 0);
-            word & 0x001F_FFFF == 0
+            (word & 0x001F_FFFF == 0 && !blank(r))
                 || (word & (1 << 20) != 0 && word & (1 << 21) == 0 && u32_at(r, 4) & (1 << 26) != 0)
         }
     }

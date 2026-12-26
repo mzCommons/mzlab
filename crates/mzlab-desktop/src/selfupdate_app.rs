@@ -261,7 +261,10 @@ pub(crate) async fn install(app: &AppHandle, mode: Mode) -> Result<(), String> {
     let state = app.state::<Arc<State>>().inner().clone();
     let make = || {
         let state = state.clone();
-        let b = updater_for(app, &at).on_before_exit(move || state.cleanup());
+        let b = updater_for(app, &at).on_before_exit(move || {
+            state.cleanup();
+            mzlab_desktop::crash_note::closed();
+        });
         if quit {
             b.timeout(Duration::from_secs(10)) // the window is still there: a slow network must not hold it
         } else {

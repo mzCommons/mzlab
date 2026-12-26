@@ -1,5 +1,5 @@
-//! `mzlab-cli trace mobility FILE`: the map of m/z against ion mobility over a time window, or with `--mz` the mobilogram of one ion. The answer is
-//! that of `/api/mobility` (`mzlab_core::mobility_map`, the same function as the site and the app).
+//! `mzlab-cli trace mobility FILE`: the map of m/z against ion mobility over a time window, with `--mz` the mobilogram of one ion, or
+//! with `--band` the chromatogram or the spectrum of a band of mobility. The answer is that of `/api/mobility` (`mzlab_core::mobility_map`, the same function as the site and the app).
 
 use std::path::PathBuf;
 
@@ -8,22 +8,26 @@ use mzlab_core::routes::Query;
 use crate::extract::{self, Parsed};
 use crate::Outcome;
 
-pub const HELP: &str = "mzlab-cli trace mobility: the ion mobility of a file, as a map of m/z against mobility or as the mobilogram of one ion.
+pub const HELP: &str = "mzlab-cli trace mobility: the ion mobility of a file, as a map of m/z against mobility, the mobilogram of one ion, or what one band of mobility holds.
 
-usage: mzlab-cli trace mobility FILE [--rt A[,B]] [--mz M [--da D | --ppm P]] [--mz-range LO,HI] [--set NAME=VALUE,...] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH]
+usage: mzlab-cli trace mobility FILE [--rt A[,B]] [--mz M [--da D | --ppm P]] [--band A,B] [--mz-range LO,HI] [--set NAME=VALUE,...] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH]
 
   FILE          a timsTOF .d folder, or an mzML or mzPeak with a mobility array or one mobility per scan
   --rt A,B      the scans with A <= rt <= B (minutes); default the whole run, which is slow on a large file; a time between two scans takes the nearest
   --mz M        the mobilogram of this ion: the intensity at each step of the ramp; --da D or --ppm P is half the window (default 20 ppm)
-  --mz-range LO,HI  the m/z range of the map; default that of the level
+  --band A,B    only the points with A <= mobility <= B (1/K0 or ms, the unit of the file): with --mz the chromatogram of the ion, without it the
+                spectrum added over the scans. Two ions of one m/z with two mobilities are read apart
+  --mz-range LO,HI  the m/z range of the map or of the spectrum of a band; default that of the level
   --set NAME=VALUE  the cells of the map: nmz, columns of m/z (default 600, at most 2000), and nmob, the most rows of mobility (default 300, at most
                 1000). A row is a whole number of steps of the ramp (`steps`)
   --set z=N     with --mz: the charge of the ion, so that the apex has its CCS in square angstrom; gas=G and temp=T as in `ion ccs`
   --ms-level N  default 1
-  --format F    json (default) or csv: mz,mobility,intensity of the cells that are not empty, or mobility,intensity for a mobilogram
+  --format F    json (default) or csv: mz,mobility,intensity of the cells that are not empty, mobility,intensity for a mobilogram, rt_min,intensity or
+                mz,intensity for a band
   --out PATH    write there instead of the standard output
   output        mobility-map/1 {unit,rt0,rt1,scans,mz0,mz1,nmz,nmob,steps,sum,mob:[...],data} (data: nmob rows of nmz float32, little-endian, base64)
-                or mobilogram/1 {unit,rt0,rt1,scans,mz,tol,apex:{mob,y,width,ccs},mob:[...],y:[...]}; unit k0 is 1/K0 in V s/cm2, ms a drift time
+                or mobilogram/1 {unit,rt0,rt1,scans,mz,tol,apex:{mob,y,width,ccs},mob:[...],y:[...]}; unit k0 is 1/K0 in V s/cm2, ms a drift time;
+                with --band mobility-trace/1 {..,mz,tol,mob0,mob1,rt:[...],y:[...]} or mobility-spectrum/1 {..,mob0,mob1,mz:[...],y:[...]}
 exit codes: 0 ok, 1 the file has no ion mobility or no scans of the level, 2 usage, 4 a file missing or unreadable, 5 a sample id the file does not have";
 
 struct Ask {
@@ -70,8 +74,15 @@ fn read(p: &Parsed) -> Result<Ask, String> {
         put("mz0", lo);
         put("mz1", hi);
     }
+    let band = pair(p, "--band")?;
+    if let Some((a, b)) = &band {
+        put("of", if ion { "trace" } else { "spectrum" }.into());
+        put("mob0", a.clone());
+        put("mob1", b.clone());
+    }
     for one in p.all("--set").iter().flat_map(|v| v.split(',')) {
         match one.split_once('=').map(|(k, v)| (k.trim(), v.trim())) {
+            _ if band.is_some() => return Err("--set is not for a --band".into()),
             Some((k @ ("nmz" | "nmob"), v)) if !ion && v.parse::<u32>().is_ok_and(|n| n > 0) => {
                 put(k, v.into());
             }
@@ -112,6 +123,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         "--da",
         "--ppm",
         "--mz-range",
+        "--band",
         "--set",
         "--ms-level",
         "--polarity",
