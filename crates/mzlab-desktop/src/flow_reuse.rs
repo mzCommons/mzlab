@@ -24,6 +24,7 @@ impl State {
         std::fs::create_dir_all(&inputs).map_err(|e| io_error(&e))?;
         let named: Vec<_> = plan.inputs.iter().collect();
         let held = |name: &str| {
+            let name = &self.data_name(name);
             self.conv_ready(name).or_else(|| {
                 self.store
                     .lock()

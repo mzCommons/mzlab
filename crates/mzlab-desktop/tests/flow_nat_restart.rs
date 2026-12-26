@@ -39,10 +39,24 @@ fn app(dir: &Path) -> (State, Vec<Value>) {
 
 #[test]
 fn a_wiff_sample_the_queue_does_not_know_still_runs_in_the_live_flow() {
+    runs_in_the_live_flow("daddelay.wiff");
+}
+
+/// The page lists the run as `daddelay.mzML`, the plan names it as on the disk.
+#[test]
+fn a_wiff_the_plan_names_as_on_the_disk_runs_in_the_live_flow() {
+    runs_in_the_live_flow("daddelay.mzML");
+}
+
+/// One at a time: the reading of a run has a time limit.
+static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn runs_in_the_live_flow(listed: &str) {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let (st, members) = app(dir.path());
     let nat = json!({"key": "k", "c": 0, "id": 0, "centroid": false, "members": members});
-    st.rpc("lr_put", &json!({"name": "daddelay.wiff", "nat": nat}), &[])
+    st.rpc("lr_put", &json!({"name": listed, "nat": nat}), &[])
         .unwrap();
     // nothing was queued: this is the state of the app after a restart
     assert!(text(st.rpc("conv_list", &json!({}), &[]).unwrap()).contains("\"jobs\":[]"));
