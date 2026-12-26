@@ -22,6 +22,7 @@
   },
   "BLOCKED-DB-RELOAD": {
     "branch": "claude/blocked-db-reload",
+    "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
     "created": 1798273735,
     "expires": 1798284535,
     "lease": 10800,
