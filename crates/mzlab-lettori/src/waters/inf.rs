@@ -2,7 +2,7 @@
 //! `_INLET.INF` (the LC method). Every line is kept as a (section, key, value) so that nothing is lost; the fields that the reader uses are also parsed.
 
 use super::dat::Calibration;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The most lines kept from one text file.
 const ENTRIES_MAX: usize = 5000;
@@ -41,6 +41,8 @@ fn polarity(v: &str) -> Option<i8> {
 pub(super) struct WatersHeader {
     pub(super) entries: Vec<(String, String)>,
     pub(super) tarature: BTreeMap<u32, Calibration>,
+    /// The functions with a `Cal Modification` line that cannot be read: their m/z would be wrong, so they have no entry in `tarature` and are left out.
+    pub(super) unread: BTreeSet<u32>,
 }
 
 impl WatersHeader {
@@ -55,6 +57,7 @@ impl WatersHeader {
 
 pub(super) fn file_header(t: &str) -> WatersHeader {
     let mut h = WatersHeader::default();
+    let mut later = BTreeMap::new();
     for row in t.lines() {
         let Some(r) = row.trim().strip_prefix("$$") else {
             continue;
@@ -63,20 +66,34 @@ pub(super) fn file_header(t: &str) -> WatersHeader {
             .split_once(": ")
             .or_else(|| r.trim_end().strip_suffix(':').map(|k| (k, "")))
         else {
+            // cut before the number of its function: it may change the m/z of any of them
+            if r.trim_start().starts_with("Cal Mod") {
+                later.extend(h.tarature.keys().map(|&n| (n, None)));
+            }
             continue;
         };
         if h.entries.len() >= ENTRIES_MAX {
             break;
         }
         let (k, v) = (k.trim(), v.trim());
-        if let Some(n) = k
-            .strip_prefix("Cal Function ")
-            .and_then(|n| n.trim().parse::<u32>().ok())
+        let of = |key| k.strip_prefix(key)?.trim().parse::<u32>().ok();
+        if let Some(n) = of("Cal Function ")
             && let Some(t) = Calibration::from_text(v)
         {
             h.tarature.insert(n, t);
         }
+        if let Some(n) = of("Cal Modification ") {
+            later.insert(n, Calibration::from_text(v));
+        }
         h.entries.push((k.to_string(), v.to_string()));
+    }
+    for (n, l) in later {
+        if l.is_none() {
+            h.tarature.remove(&n);
+            h.unread.insert(n);
+        } else if let Some(t) = h.tarature.get_mut(&n) {
+            t.later = l.map(Box::new);
+        }
     }
     h
 }
