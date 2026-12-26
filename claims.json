@@ -150,25 +150,5 @@
       "tests/flow_viste_tabui.js"
     ],
     "seen": 1798318761
-  },
-  "UI-FOCUS-RING-CLIP": {
-    "branch": "claude/project-thread-32asn6",
-    "checkout": "6470dce91a4141ae9fe02e144ca54c90",
-    "created": 1798317693,
-    "expires": 1798346493,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-shell-css.js",
-      "mzlab/web/app-dialogs.css",
-      "mzlab/web/app-draw.css",
-      "mzlab/web/app-pbar.css",
-      "mzlab/web/app-phone.css",
-      "mzlab/web/mappa.js",
-      "tests_e2e/e2e_anelli.py",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/lib_ring.py"
-    ],
-    "seen": 1798317693
   }
 }
