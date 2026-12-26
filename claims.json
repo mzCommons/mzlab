@@ -1,4 +1,24 @@
 {
+  "OLE-CUT-MINI-STREAM": {
+    "branch": "claude/ole-mini-holes",
+    "created": 1798309041,
+    "expires": 1798319841,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/ole.rs",
+      "crates/mzlab-core/src/ole/chain.rs",
+      "crates/mzlab-core/src/ole/mini_tests.rs",
+      "crates/mzlab-core/src/ole/tests.rs",
+      "crates/mzlab-core/src/wiff/losses.rs",
+      "crates/mzlab-core/src/wiff/mass_check.rs",
+      "crates/mzlab-core/src/wiff/mod.rs",
+      "crates/mzlab-core/tests/wiff_truncated.rs",
+      "docs/agenti/wiff.md"
+    ],
+    "seen": 1798309041
+  },
   "ROW-XIC": {
     "branch": "claude/project-thread-ruj8pc",
     "checkout": "24e369e1012c40b790f35072449f5fae",
