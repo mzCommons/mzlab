@@ -161,47 +161,5 @@
       "tools/release_bump.py"
     ],
     "seen": 1798320292
-  },
-  "WIFF-ALONE": {
-    "branch": "claude/wiff-alone",
-    "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
-    "created": 1798323694,
-    "expires": 1798334494,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/channels_uv/tests.rs",
-      "crates/mzlab-core/src/iteminfo.rs",
-      "crates/mzlab-core/src/iteminfo/facts.rs",
-      "crates/mzlab-core/src/itemroutes.rs",
-      "crates/mzlab-core/src/layout.rs",
-      "crates/mzlab-core/src/wiff/chromatograms.rs",
-      "crates/mzlab-core/src/wiff/dad.rs",
-      "crates/mzlab-core/src/wiff/listing.rs",
-      "crates/mzlab-core/src/wiff/losses.rs",
-      "crates/mzlab-core/src/wiff/names.rs",
-      "crates/mzlab-core/src/wiff/reader.rs",
-      "crates/mzlab-core/src/wiff/run.rs",
-      "crates/mzlab-core/src/wiff/run_extended.rs",
-      "crates/mzlab-core/tests/wiff_embedded.rs",
-      "crates/mzlab-core/tests/wiff_refused_listing.rs",
-      "docs/agenti/wiff-pair.md",
-      "docs/agenti/wiff-tof-check.md",
-      "docs/agenti/wiff-variants.md",
-      "docs/agenti/wiff.md",
-      "docs/manual/files/formats.md",
-      "docs/manual/start/questions.md",
-      "mzlab/web/lang/contesto/errors-file.json",
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/errors-file.js",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/shell.js",
-      "mzlab/web/wiff-pair.js",
-      "tests/test_lettori_parita_damaged.py",
-      "tests/test_root_layout.py",
-      "tests_e2e/e2e_wiff_pair.py"
-    ],
-    "seen": 1798323694
   }
 }
