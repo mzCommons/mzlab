@@ -1,5 +1,5 @@
 //! What is left when the app ends by an error: one line in `crash.txt` beside the settings, for the bug report. Nothing is sent; the page shows the lines
-//! in «Report a bug» and the user decides (`bug-report-dati.js`). A line holds the time, the versions, the kind of the running jobs and the place in the
+//! in «Report a bug» and the user decides. A line holds the time, the versions, the kind of the running jobs and the place in the
 //! code, never a name, a path of the user or a value of the data: the message of a panic can hold them, so only the texts known to be safe are kept.
 //! A file `running` says that the app is open: one found at the start means that the last run did not close by itself (killed by the system, out of memory,
 //! power cut), which no hook can see.

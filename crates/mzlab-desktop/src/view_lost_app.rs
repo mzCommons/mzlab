@@ -19,7 +19,7 @@ pub fn view_back() -> bool {
     BACK.swap(false, Ordering::SeqCst)
 }
 
-/// The notes of the runs that ended by an error, for the bug report (`bug-report-dati.js`).
+/// The notes of the runs that ended by an error, for the bug report.
 #[tauri::command]
 pub fn crash_notes() -> Vec<String> {
     crash_note::last()

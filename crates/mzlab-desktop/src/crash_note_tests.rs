@@ -58,7 +58,7 @@ fn text_of(f: impl FnOnce() + std::panic::UnwindSafe) -> String {
 fn a_message_that_can_hold_a_name_or_a_value_is_left_out() {
     let (name, list) = ("Secret_Anna.raw", [1, 2, 3]);
     assert_eq!(
-        text_of(move || panic!("no scan in /home/anna/{name}")),
+        text_of(move || panic!("no scan in /data/lab/{name}")),
         "the engine stopped at ?"
     );
     assert_eq!(
