@@ -54,6 +54,25 @@
     ],
     "seen": 1798319488
   },
+  "ION-IMAGE-PNG": {
+    "branch": "codex/ion-image-png",
+    "created": 1798328113,
+    "expires": 1798338913,
+    "lease": 10800,
+    "owner": "Codex-C",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/image_cmd.rs",
+      "crates/mzlab-cli/src/image_cmd_tests.rs",
+      "crates/mzlab-cli/src/image_png.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/json.rs",
+      "docs/agenti/index/ion-image.md",
+      "docs/agenti/ion-image.md",
+      "docs/manual/cli/ref-trace.md"
+    ],
+    "seen": 1798328113
+  },
   "LIB-SCORE-FLOOR-HELP": {
     "branch": "codex/lib-score-floor-help",
     "checkout": "17051ac0a46644299dc139ab1ea6f385",
