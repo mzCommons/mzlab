@@ -35,6 +35,7 @@ export const FORMATI = [
   { re: /\.mzdb$/i, ext: ".mzdb", vendors: ["ProFI"], fmt: "mzDB", st: "read" },
   { re: /\.run$/i, ext: ".run", vendors: ["Shimadzu"], fmt: "Axima .run", st: "read" },
   { re: /\.xms$/i, ext: ".xms", vendors: ["Bruker", "Varian"], fmt: ".xms", st: "read" },
+  { re: /\.sms$/i, ext: ".sms", vendors: ["Varian"], fmt: ".sms", st: "read" },
   { re: /\.uimf$/i, ext: ".uimf", vendors: ["PNNL"], fmt: "UIMF", st: "read" },
   { re: /\.mbi$/i, ext: ".mbi", vendors: ["MOBILion"], fmt: "MBI", st: "read" },
   { re: /\.mz5$/i, ext: ".mz5", vendors: ["PSI"], fmt: "mz5", st: "read" },

@@ -218,9 +218,9 @@ pub fn lettori_t2d(data: &[u8]) -> Found {
     file("x.t2d", data)
 }
 
-/// A run of a Varian or Bruker triple quadrupole, `.xms`.
+/// A run of a Varian or Bruker triple quadrupole, `.xms`, or of a Varian ion trap, `.sms`.
 pub fn lettori_xms(data: &[u8]) -> Found {
-    file("x.xms", data)
+    file("x.xms", data).or(file("x.sms", data))
 }
 
 /// Spectra as labelled text: `.jpf` of JEOL and JCAMP-DX.

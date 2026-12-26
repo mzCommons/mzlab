@@ -2,6 +2,7 @@
 //! which segment of the method, and where its peaks are; a peak is a mass, an intensity and a flag. An MRM event measures one transition a scan, in turn.
 
 use super::parts::{bytes, Parts};
+use super::sms::{self, Trap};
 use super::{broken, f64_at, u16_at, u32_at};
 use mzlab_core::error::Result;
 use mzlab_core::readers::{Limits, Member};
@@ -67,6 +68,8 @@ pub struct Scan {
     /// Where its peaks are, and how many bytes they take.
     pub at: u64,
     pub length: u32,
+    /// A scan of an ion trap (`.sms`): it has no filter.
+    pub trap: Option<Trap>,
 }
 
 pub struct Scans {
@@ -129,6 +132,7 @@ impl Scans {
                     .unwrap_or_default(),
                 at,
                 length,
+                trap: None,
             };
             let whole = (length as usize).is_multiple_of(PEAK) && at + u64::from(length) <= end;
             let sound = [s.time, s.total, s.top]
@@ -147,10 +151,13 @@ impl Scan {
     /// The peaks, in the order of their mass.
     pub fn peaks(&self, m: &mut Member, limits: &Limits) -> Result<(Vec<f64>, Vec<f32>)> {
         let b = bytes(m, self.at, self.at + u64::from(self.length), limits)?;
-        let mut v: Vec<(f64, f64)> = b
-            .chunks_exact(PEAK)
-            .map(|p| (f64_at(p, 0), f64_at(p, 8)))
-            .collect();
+        let mut v: Vec<(f64, f64)> = match self.trap {
+            Some(_) => sms::peaks(&b).unwrap_or_else(|| vec![(f64::NAN, 0.0)]),
+            None => b
+                .chunks_exact(PEAK)
+                .map(|p| (f64_at(p, 0), f64_at(p, 8)))
+                .collect(),
+        };
         let sound = |&(mz, y): &(f64, f64)| mz.is_finite() && mz > 0.0 && y.is_finite();
         if !v.iter().all(sound) {
             return Err(broken(format!("the peaks of scan {}", self.number)));
@@ -182,6 +189,9 @@ impl Scan {
 
     /// The kind of the scan and its range, the same for every scan of an event.
     pub fn filter(&self) -> String {
+        if let Some(t) = self.trap.filter(|t| t.high > 0.0) {
+            return format!("scan {}-{}", t.low, t.high);
+        }
         match (self.q1, self.q3) {
             (Window::Range(a, b), Window::Open) => format!("Q1 scan {a}-{b}"),
             (Window::Open, Window::Range(a, b)) => format!("Q3 scan {a}-{b}"),

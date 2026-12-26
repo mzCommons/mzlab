@@ -43,6 +43,7 @@ def node(js: str):
     ("run.mzDB", "ProFI mzDB", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),
+    ("run.sms", "Varian .sms", "read"),
 ])
 def test_classify_known(name, label, st):
     got = node(f"F.classify({name!r})")

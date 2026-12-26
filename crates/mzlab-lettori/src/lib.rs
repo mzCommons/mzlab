@@ -152,6 +152,8 @@ static ENTRY_BRUKER_FLEX: ReaderEntry = brukerflex::reader::ENTRY;
 static ENTRY_T2D: ReaderEntry = t2d::reader::ENTRY;
 #[cfg(any(feature = "xms", feature = "tutte"))]
 static ENTRY_XMS: ReaderEntry = xms::reader::ENTRY;
+#[cfg(any(feature = "xms", feature = "tutte"))]
+static ENTRY_SMS: ReaderEntry = xms::reader::ENTRY_SMS;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 static ENTRY_UIMF: ReaderEntry = uimf::reader::ENTRY;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
@@ -271,6 +273,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_T2D),
         #[cfg(any(feature = "xms", feature = "tutte"))]
         Some(&ENTRY_XMS),
+        #[cfg(any(feature = "xms", feature = "tutte"))]
+        Some(&ENTRY_SMS),
         #[cfg(any(feature = "brukeryep", feature = "tutte"))]
         Some(&ENTRY_BRUKER_YEP),
         #[cfg(any(feature = "waters", feature = "tutte"))]

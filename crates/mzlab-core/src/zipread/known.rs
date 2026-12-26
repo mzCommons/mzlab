@@ -36,6 +36,7 @@ pub(super) const KNOWN: &[&str] = &[
     ".run",
     ".cal",
     ".xms",
+    ".sms",
     ".dam",
     ".exp",
     ".lcm",
