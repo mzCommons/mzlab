@@ -145,5 +145,38 @@
       "tools/wasm_lanes.py"
     ],
     "seen": 1798294913
+  },
+  "MZML-UV-SPECTRA-HIDDEN": {
+    "branch": "claude/uv-spectra-trace",
+    "created": 1798295393,
+    "expires": 1798306193,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/dad_ms.rs",
+      "crates/mzlab-cli/src/extract.rs",
+      "crates/mzlab-cli/src/llm_facts.rs",
+      "crates/mzlab-core/src/iteminfo/facts.rs",
+      "crates/mzlab-core/src/itemroutes.rs",
+      "crates/mzlab-core/src/mzmlhead.rs",
+      "crates/mzlab-core/src/mzmlhead/uvtrace.rs",
+      "crates/mzlab-core/src/scantable.rs",
+      "crates/mzlab-core/src/scantable/rows.rs",
+      "crates/mzlab-core/src/wiff/dad.rs",
+      "crates/mzlab-core/tests/mzml_uv_trace.rs",
+      "crates/mzlab-desktop/src/rpc.rs",
+      "crates/mzlab-desktop/src/rpc_lr.rs",
+      "crates/mzlab-desktop/tests/dad.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
+      "crates/mzlab-lettori/src/open/mzml_uv.rs",
+      "crates/mzlab-lettori/tests/uv_spectra.rs",
+      "crates/mzlab-wasm/src/items.rs",
+      "crates/mzlab-wasm/src/lib.rs",
+      "docs/agenti/dad.md",
+      "docs/agenti/mzidx.md",
+      "tests_e2e/e2e_uv_spettro.py"
+    ],
+    "seen": 1798295393
   }
 }
