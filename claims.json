@@ -59,6 +59,7 @@
   },
   "WIFF-QSTAR-2003-RUNS": {
     "branch": "claude/wiff-qstar-2003",
+    "checkout": "463e02303f674bda97aca5823a6c220b",
     "created": 1798300317,
     "expires": 1798311117,
     "lease": 10800,
