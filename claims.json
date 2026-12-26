@@ -85,20 +85,6 @@
     ],
     "seen": 1798318171
   },
-  "REF-BINARY-LENGTH": {
-    "branch": "codex/8596-ref-binary-length",
-    "checkout": "f514b7c42efa46f3b35ee151c85db4f1",
-    "created": 1798318575,
-    "expires": 1798332975,
-    "lease": 14400,
-    "owner": "Codex-A",
-    "paths": [
-      "tests/test_reference_binary.py",
-      "tools/external_mzml.py",
-      "tools/external_reference.py"
-    ],
-    "seen": 1798318575
-  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
