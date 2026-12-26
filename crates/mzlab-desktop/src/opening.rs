@@ -11,8 +11,9 @@ use std::sync::Mutex;
 
 /// Extensions that name a folder (Agilent `.D`, Bruker `.d`): the file dialog cannot pick them, the system cannot associate them.
 const FOLDER_ONLY: [&str; 1] = [".d"];
-/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL): the dialog offers it, the associations do not.
-const NOT_ASSOCIATED: [&str; 3] = [".nc", ".ms", ".ibd"];
+/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL,
+/// JCAMP-DX mostly NMR and infrared): the dialog offers it, the associations do not.
+const NOT_ASSOCIATED: [&str; 6] = [".nc", ".ms", ".ibd", ".jdx", ".dx", ".jcamp"];
 /// The SCIEX companion of a `.wiff`: opened through its `.wiff`.
 const WIFF_SCAN: &str = ".wiff.scan";
 /// The drawing file of the editor (Ketcher JSON): not data, it goes to the drawing editor and is not in the readers' registry.
