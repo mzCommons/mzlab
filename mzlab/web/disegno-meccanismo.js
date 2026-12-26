@@ -192,7 +192,7 @@ export function ketWithoutMech(/** @type {string} */ ket) {
   return JSON.stringify(j);
 }
 
-/** draws the arrows and lone pairs in an exported SVG (40 px per unit, `off` from `exportOffset` of draw.js) and grows the picture to hold the curves */
+/** draws the arrows and lone pairs in an exported SVG (40 px per unit, `off` from `offsetByMark` of disegno-parziali.js) and grows the picture to hold the curves */
 export function addExportMech(/** @type {any} */ K, /** @type {string} */ svgText, /** @type {{ ox: number, oy: number }} */ off, sc = 40) {
   if (!arrows(K).length && !lonePairs(K).size) return svgText;
   const doc = new DOMParser().parseFromString(svgText, "image/svg+xml"), root = doc.documentElement, vb = (root.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);

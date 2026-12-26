@@ -42,6 +42,9 @@ def test_sdf_and_mol_through_wasm_equal_the_cli_and_the_app_fixture(pkg, tmp_pat
     assert site.count("$$$$\n") == 2 and "> <MZLAB_MZ>\n90.05495\n" in site and "> <MZLAB_ION>\ndrawn\n" in site
     one = run("node", "tests/molkit_sdf_node.js", str(pkg), json.dumps({**req, "format": "mol"}))
     assert one == cli(mol, "format=mol", f"name={req['name']}")
+    partial = run("node", "tests/molkit_sdf_node.js", str(pkg), json.dumps({**req, "deltas": [[2, "+O"]]}))
+    assert partial == cli(mol, f"ion={req['ion']}", f"name={req['name']}", "delta=2:+O")
+    assert "> <MZLAB_DELTA>\n+O\n" in partial and "> <MZLAB_FORMULA>\nC3H7NO3\n" in partial
     assert "$$$$" not in one and one.endswith("M  END\n")
 
 

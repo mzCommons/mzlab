@@ -1,7 +1,8 @@
 // @ts-check
 // V2000 molfile of some atoms of Ketcher's struct, for Indigo (SMILES of the selection) and the Rust graph (fragments, partial structures), in
 // Ketcher's atom order. Isotopes (M  ISO), radicals (M  RAD), the stated H of an aromatic atom, wedge/hash bonds and atom parity are kept, so the SMILES of a selection has the same
-// [13C] and @/@@ as the one of the whole canvas; chiral flag 1 when every stereo centre of the piece is absolute.
+// [13C] and @/@@ as the one of the whole canvas; chiral flag 1 when every stereo centre of the piece is absolute. A dative, hydrogen or query bond keeps its own
+// number (5-10): the Rust readers refuse it by name, where a single bond in its place would give another formula.
 /**
  * @param {any} st Ketcher's struct @param {number[]} ids atoms of the piece @param {Set<number> | undefined} noCharge atoms written without their charge
  * @param {(label: string) => boolean} known false for R groups, abbreviations, atom lists... (no structure: null)
@@ -23,7 +24,7 @@ export function molfileOf(st, ids, noCharge, known) {
     if (a.radical >= 1 && a.radical <= 3) rad.push([k + 1, a.radical]);
   });
   const bst = (/** @type {any} */ b) => [1, 4, 6].includes(b.stereo) && b.type === 1 ? b.stereo : b.stereo === 3 && b.type === 2 ? 3 : 0;   // wedge, either, hash; crossed double bond
-  bonds.forEach(b => L.push(`${n3(/** @type {number} */ (idx.get(b.begin)))}${n3(/** @type {number} */ (idx.get(b.end)))}${n3(b.type >= 1 && b.type <= 4 ? b.type : 1)}${n3(bst(b))}  0  0  0`));
+  bonds.forEach(b => L.push(`${n3(/** @type {number} */ (idx.get(b.begin)))}${n3(/** @type {number} */ (idx.get(b.end)))}${n3(b.type || 1)}${n3(bst(b))}  0  0  0`));
   const prop = (/** @type {string} */ tag, /** @type {[number, number][]} */ v) => { for (let i = 0; i < v.length; i += 8) L.push(`M  ${tag}` + n3(Math.min(8, v.length - i)) + v.slice(i, i + 8).map(([a, c]) => " " + n3(a) + " " + n3(c)).join("")); };
   prop("CHG", chg); prop("ISO", iso); prop("RAD", rad);
   // the H that Ketcher holds for an atom of a ring drawn aromatic ([nH]): the data group Ketcher itself writes, read by the Rust readers

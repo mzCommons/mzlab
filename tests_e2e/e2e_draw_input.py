@@ -169,6 +169,35 @@ try:
             assert len(boxes) == 5 and all(b[0] - a[1] > 1 for a, b in zip(boxes, boxes[1:])), boxes
         step("structures added one after the other stand side by side", side_by_side)
 
+        def one_undo():
+            clear(); size = f"{KJ}.editor.struct().atoms.size"
+            for smiles, atoms in (("CC(=O)Nc1ccc(O)cc1", 11), ("CCN", 14)):
+                pg.fill("#ex-smi", smiles); pg.click("#ex-load"); wait_for_js(pg, f"{size} === {atoms} && document.getElementById('ex-smi').value === ''", timeout=15000)
+            for left in (11, 0):
+                pg.evaluate(f"{KJ}.editor.undo()"); assert pg.evaluate(size) == left, (left, pg.evaluate(size))
+        step("one undo takes back one Quick draw, the first one too", one_undo)
+
+        def several_files():
+            clear()
+            pg.evaluate("""list => { const d = document.querySelector('#kframe').contentDocument, w = d.defaultView, dt = new w.DataTransfer();
+              for (const [name, text] of list) dt.items.add(new w.File([text], name));
+              d.body.dispatchEvent(new w.DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: dt})) }""", [["a.smi", "CCO"], ["b.smi", "not a structure"], ["c.smi", "CCN"], ["d.smi", "CCCl"]])
+            wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 9", timeout=30000)
+            assert sorted(smi().split(".")) == ["CCCl", "CCN", "CCO"], smi()
+            assert "b.smi" in note(), ("the unreadable file is still named after the others", note())
+        step("every file dropped together on the canvas is added", several_files)
+
+        def pasted_column():
+            handed = """([text]) => new Promise(ok => { const d = document.querySelector('#kframe').contentDocument, w = d.defaultView, el = d.querySelector('.cliparea');
+              const send = t => { const dt = new w.DataTransfer(), ev = new w.ClipboardEvent('paste', {bubbles: true, cancelable: true}); dt.setData('text/plain', t); Object.defineProperty(ev, 'clipboardData', {value: dt}); return ev; };
+              el.addEventListener('paste', e => { e.preventDefault(); e.stopPropagation(); ok(e.clipboardData.getData('text/plain')); }, {once: true}); el.dispatchEvent(send(text)); })"""
+            clear()
+            assert pg.evaluate(handed, ["CCO\nCCN\r\n"]) == "CCO.CCN", "one structure a line"
+            assert pg.evaluate(handed, ["  CCS"]) == "CCS", "a space in front"
+            assert pg.evaluate(PASTE, [".cliparea", "aspirin\ncaffeine"]) == [False, True]
+            wait_for_js(pg, "!document.getElementById('smi-warn').hidden", timeout=30000)
+        step("a column of SMILES pasted on the canvas is one drawing, a column of names has the note", pasted_column)
+
         def silent_editor():
             clear()
             pg.evaluate(f"""(() => {{ const k = {KJ}; window.__add = k.addFragment; k.addFragment = () => new Promise(() => {{}});
