@@ -143,7 +143,7 @@
     "paths": [
       "crates/mzlab-lettori-wasm/src/reading/convert.rs",
       "tests/lettori_parita_node.js",
-      "tests/test_lettori_parita.py"
+      "tests/test_lettori_parita_blocks.py"
     ],
     "seen": 1798324918
   }
