@@ -38,9 +38,8 @@ def _params(el, groups: dict) -> dict:
     return out
 
 
-def _array(bda, groups: dict):
+def _array(bda, p: dict):
     """(kind, values) of one binaryDataArray; values is None when the encoding is not read here (numpress)."""
-    p = _params(bda, groups)
     kind = MS_MZ_ARR if MS_MZ_ARR in p else MS_INT_ARR if MS_INT_ARR in p else MS_TIME_ARR if MS_TIME_ARR in p else None
     if NUMPRESS & p.keys():
         return kind, None
@@ -49,11 +48,39 @@ def _array(bda, groups: dict):
     if MS_ZLIB in p and data:
         data = zlib.decompress(data)
     w, f = (4, "f") if MS_F32 in p else (8, "d")
-    vals = list(struct.unpack(f"<{len(data) // w}{f}", data[: len(data) // w * w]))
+    if len(data) % w:
+        raise ValueError(f"{kind}: {len(data)} bytes for {w}-byte values")
+    vals = list(struct.unpack(f"<{len(data) // w}{f}", data))
     if kind == MS_TIME_ARR:  # the time axis is compared in minutes, whatever unit the file states
         div = 60.0 if any(u == UO_SEC for _, u in p.values()) else 60000.0 if any(u == UO_MS for _, u in p.values()) else 1.0
         vals = [v / div for v in vals]
     return kind, vals
+
+
+def _default_arrays(el, groups: dict, axis: str, name: str) -> dict:
+    """Check each default array before centroid substitution or zero removal. Auxiliary arrays may have other lengths."""
+    declared = el.get("defaultArrayLength")
+    out = {name: None, "intensity": None, "default_length": None}
+    try:
+        if declared is not None:
+            if not re.fullmatch(r"[+]?[0-9]+", declared.strip()):
+                raise ValueError(f"invalid defaultArrayLength {declared}")
+            out["default_length"] = int(declared)
+        for ch in el.iter():
+            if _local(ch.tag) != "binaryDataArray":
+                continue
+            params = _params(ch, groups)
+            if axis not in params and MS_INT_ARR not in params:
+                continue
+            kind, vals = _array(ch, params)
+            key = name if kind == axis else "intensity"
+            if vals is not None and declared is not None and len(vals) != out["default_length"]:
+                raise ValueError(f"{key}: {len(vals)} values, defaultArrayLength {declared}")
+            out[key] = vals
+    except ValueError as exc:
+        out[name] = out["intensity"] = None
+        out["array_error"] = str(exc)
+    return out
 
 
 def _minutes(val: str, unit: str) -> float | None:
@@ -141,7 +168,7 @@ def _read_mzml(path: str) -> dict:
             p = _params(el, groups)
             s = {"id": el.get("id"), "level": int(p[MS_LEVEL][0]) if MS_LEVEL in p else None, "polarity": _polarity(p),
                  "representation": "centroid" if MS_CENTROID in p else "profile" if MS_PROFILE in p else None,
-                 "rt": None, "precursors": [], "mz": None, "intensity": None, "terms": {}}
+                 "rt": None, "precursors": [], "terms": {}}
             for ch in el.iter():
                 ct = _local(ch.tag)
                 if ct == "scan" and s["rt"] is None:
@@ -151,26 +178,14 @@ def _read_mzml(path: str) -> dict:
                     s["terms"] = {k: float(q[k][0]) for k in ("MS:1000800", "MS:1000616") if k in q}  # resolving power, preset configuration
                 elif ct == "precursor":
                     s["precursors"].append(_precursor(ch, groups))
-                elif ct == "binaryDataArray":
-                    kind, vals = _array(ch, groups)
-                    if kind == MS_MZ_ARR:
-                        s["mz"] = vals
-                    elif kind == MS_INT_ARR:
-                        s["intensity"] = vals
+            s.update(_default_arrays(el, groups, MS_MZ_ARR, "mz"))
             spectra.append(s)
             el.clear()
         elif t == "chromatogram":
             p = _params(el, groups)
             c = {"id": el.get("id"), "ms": bool({MS_SRM_CHROM, MS_SIM_CHROM} & p.keys()), "polarity": _polarity(p),
-                 "q1": _target_of(el, "precursor", groups), "q3": _target_of(el, "product", groups),
-                 "time": None, "intensity": None}
-            for ch in el.iter():
-                if _local(ch.tag) == "binaryDataArray":
-                    kind, vals = _array(ch, groups)
-                    if kind == MS_TIME_ARR:
-                        c["time"] = vals
-                    elif kind == MS_INT_ARR:
-                        c["intensity"] = vals
+                 "q1": _target_of(el, "precursor", groups), "q3": _target_of(el, "product", groups)}
+            c.update(_default_arrays(el, groups, MS_TIME_ARR, "time"))
             chroms.append(c)
             el.clear()
     return {"spectra": spectra, "chromatograms": chroms}
