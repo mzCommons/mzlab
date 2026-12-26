@@ -50,5 +50,21 @@
       "tests_e2e/e2e_flow_plain_words.py"
     ],
     "seen": 1798249596
+  },
+  "STAT-PANEL-WHOLE": {
+    "branch": "claude/stat-panel-whole",
+    "created": 1798251420,
+    "expires": 1798255020,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/barra.js",
+      "mzlab/web/profilo.js",
+      "mzlab/web/riferimento.js",
+      "mzlab/web/samples-table.js",
+      "mzlab/web/stat.js",
+      "tests_e2e/e2e_panel_shift.py"
+    ],
+    "seen": 1798251420
   }
 }
