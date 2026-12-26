@@ -1,6 +1,6 @@
 # Installing the desktop app
 
-The desktop app shows the same page as the site in a window, with a native calculation engine that opens large files faster. The site works without it. Files stay on your computer, as on the site.
+The desktop app shows the same page as the site in a window, with a native calculation engine that opens large files faster. The site works without it. Files stay on your computer, as on the site. The window opens filling the screen it was last on.
 
 ## Where to get it
 From the [Releases](https://github.com/mzCommons/mzlab/releases) page of the repository: macOS (`.dmg`, Apple Silicon and Intel), Windows (`.exe`) and Linux (AppImage and `.deb`). The newest build of the code, not a numbered release, is on the `app-prebuilt` page ([how to open it](download.md#check-the-download-optional)).
