@@ -32,6 +32,7 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | Thermo `.raw` | `.raw` | `thermo` module loaded on demand (`lettore-esterno.js`, `carica-modulo.js`, SHA-256 verified), the engine reads it via `native_external` WITHOUT mzML; v2 index from the reader | reader in the core (feature `thermo`), `build_nat` (`idxbuild_nat.rs`) | `rawreader.rs`: indices and event table, no peaks; packet by offset on demand; 64 KB window (3 blocks of 256 KB in the module) |
 | Waters `.raw` (folder) | folder with a `_FUNCnnn.DAT` | `waters` module (conversion to mzML) | native reader | `_FUNCTNS.INF` and indices; `.DAT` by position |
 | SCIEX `.wiff` + `.wiff.scan` | pair | engine (3200 QTRAP) as native sample; variants → `sciex` module | `build_nat` | WHOLE `.wiff` in a `Vec` (cap `Limiti`), `.wiff.scan` never whole (in blocks); `open_solo`: one sample |
+| SCIEX `.t2d` (TOF/TOF) | one file, one spectrum | `bruker` module (conversion) | native | the whole spectrum at opening (`docs/agenti/sciex-t2d.md`) |
 | Agilent `.D` | folder | base engine; variants (QqQ MRM, Q-TOF, compressed) → `agilent` module | native | whole `MSScan.bin` (with cap), `MSPeak.bin` by offset. `.D` folders on the desktop: no opening path found (`folder.rs`, `opening.rs` exclude them) |
 | Bruker `.d` TDF/TSF | folder | `bruker` module | native | SQLite tables, frames by offset |
 | Bruker `.d` BAF | folder with `analysis.baf` (and `Calibrator.ami`) | `bruker` module | native | trailer index, spectrum records at opening; points by offset (`docs/agenti/bruker-baf.md`) |

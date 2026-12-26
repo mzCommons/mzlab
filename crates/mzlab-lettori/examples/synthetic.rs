@@ -15,6 +15,8 @@ mod common_ims;
 mod common_mcf;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
+#[path = "../tests/common_t2d/mod.rs"]
+mod common_t2d;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
 #[path = "../tests/common_yep/mod.rs"]
@@ -157,6 +159,10 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
         "bruker_lc/lc.d/chromatography-data.sqlite",
         common_sqlite::lc::file(),
     );
+    // one-spectrum files of a TOF/TOF, MS and MS/MS
+    for (name, one) in [("ms", common_t2d::ms()), ("msms", common_t2d::msms())] {
+        w(&format!("t2d/{name}.t2d"), one.bytes());
+    }
     // an ion-mobility run in both layouts of the parameters
     for (name, old) in [("rows", false), ("columns", true)] {
         let run = common_uimf::Run {

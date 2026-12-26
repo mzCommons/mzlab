@@ -21,6 +21,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | thermo-raw | thermo | H | H | Thermo .raw file. Do not select this route from a Waters folder name. | `thermo_parent_lookup.rs` |
 | thermo-meth | thermo | – | – | .meth instrument method, no spectra. | `core/methreader_tests.rs` |
 | sciex-wiff | sciex | N | R | .wiff with its matching .wiff.scan when required. Keep sample indices distinct. | `sciex_isolation.rs` |
+| sciex-t2d | bruker | N | R | .t2d spectrum of a TOF/TOF. One file is one spectrum, with no time. | `t2d.rs` |
 | agilent-d | agilent | N | R | Agilent .d. Check acquisition members and available scans. | `external_parity_agilent.rs` |
 | bruker-tdf | bruker | N | R | .d with analysis.tdf and analysis.tdf_bin. Frame time alone cannot identify a child. | `bruker_without_tic.rs` |
 | bruker-tsf | bruker | N | R | .d with analysis.tsf and analysis.tsf_bin. Preserve the frame identity. | `robustness_bruker_keys.rs` |
