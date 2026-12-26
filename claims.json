@@ -63,6 +63,7 @@
   },
   "LIB-TAB-EVIDENCE": {
     "branch": "claude/library-tab-evidence",
+    "checkout": "cf2480120cf74a189d93d598c92e447f",
     "created": 1798248424,
     "expires": 1798277224,
     "lease": 28800,
