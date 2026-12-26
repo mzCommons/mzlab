@@ -241,6 +241,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - the command-line tool downloads in about 11 MB instead of 15, and the Linux `.deb` and the Windows installer are a little smaller.
 
 ### Fixed
+- «Delete everything» and the recovery of the engine always bring a new copy of the site. Before, on a busy computer, the page could get the deleted copy again and still not start.
+- Periodic table: «Build a formula» switched off right after a key no longer leaves the elements marked.
 - The site opens mzML files that declare the ISO-8859-1 or windows-1252 encoding, as OpenMS writes them. Before, it refused them as a file type it does not know.
 - When another tab of mzLab holds the saved files, the page says so also after a reload, and offers «Delete everything». Before, it went on saying that the first visit downloads the program.
 - Panels no longer lie on each other after the Undo of a closed panel, or when two types of data stand side by side and the window changes width.
