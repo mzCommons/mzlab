@@ -70,7 +70,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("trace mobility", "mzlab-cli trace mobility FILE ...   mobility map or one band", crate::plain::mobility_cmd::run)
         .schema("mobility-map/1")
         .exits(&[0, 1, 2, 4, 5]),
-    Entry::new("trace image", "mzlab-cli trace image FILE ...   image of an ion", crate::plain::image_cmd::run)
+    Entry::new("trace image", "mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...   image of an ion", crate::plain::image_cmd::run)
         .schema("ion-image/1")
         .exits(&[0, 1, 2, 4, 5]),
     Entry::new("dad subtract", "mzlab-cli dad subtract FILE ...   DAD matrix A minus B", |a| crate::dad_cmd::run(pre("subtract", a))),

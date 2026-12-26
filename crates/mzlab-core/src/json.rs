@@ -430,7 +430,7 @@ pub(crate) fn encode_f32(vals: &[f32], out: &mut String) {
 }
 
 /// The values `encode_f32` wrote; `None` when the text is not that.
-pub(crate) fn decode_f32(text: &str) -> Option<Vec<f32>> {
+pub fn decode_f32(text: &str) -> Option<Vec<f32>> {
     use base64::Engine;
     let b = base64::engine::general_purpose::STANDARD
         .decode(text)
