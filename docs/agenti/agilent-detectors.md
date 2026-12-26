@@ -26,7 +26,7 @@ The first byte is the length of the version, then the version as text. Heads and
 - **Checked** on 13 public files against rainbow: number of points, first, last, highest value and sum, for 30, 31, 130, 131, 179 and 181. No file of version 8 was found.
 - **Not read**: any other version. The method document names it.
 
-## OpenLab CDS 2: `.dx` (`reader_dx.rs`)
+## OpenLab CDS 2: `.dx` (`reader/dx.rs`)
 One injection, a zip with every file stored. The folder of the sequence (`.sirslt`, `.rslt`) holds one `.dx` for each. Checked on ten public runs against rainbow: every trace, the UV sums and the scans are the same.
 - `<id>.CH` is a 179 and `<id>.UV` a 131. The name of the channel comes from the head (`DAD1A,Sig=...`), so the reader gives each file the name it has in a `.D`.
 - `<id>.IT` holds the readings of the instrument (pressure, flow, temperature). It has the head of a 179. From 0x1800 come pairs of f64 little-endian: time in ms, value in counts of the factor at 0x127C. The time at 0x11E, divided by 1000, is the number of points.

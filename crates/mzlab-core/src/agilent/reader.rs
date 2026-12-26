@@ -34,7 +34,6 @@ mod signals;
 mod small;
 use mobility::{take_ims, FRAMES, FRAMES_XSD, FRAME_METHODS};
 use small::{has_index, read_small};
-#[path = "reader_dx.rs"]
 pub mod dx;
 #[path = "reader_traces.rs"]
 mod traces;

@@ -164,7 +164,7 @@ pub struct AgilentD {
     pub(crate) uv: Option<detector::Uv>,
     /// The detector files of a ChemStation run that do not read whole.
     pub(crate) detectors_lost: usize,
-    /// The name of an OpenLab run, whose scans are in files beside it (`reader_dx.rs`).
+    /// The name of an OpenLab run, whose scans are in files beside it (`reader/dx.rs`).
     pub(crate) beside: Option<String>,
     /// The traces of the LC modules that lost points (`module_traces`).
     pub(crate) traces_damaged: usize,

@@ -30,6 +30,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
 | varian-xms | bruker | N | R | .xms run of a triple quadrupole. Transitions are chromatograms, not scans. | `xms.rs` |
 | bruker-lc | bruker | N | R | .unt or .u2 of HyStar without mass data. Traces and UV matrix, no scans. | `traces_only.rs` |
+| agilent-dx | agilent | N | R | .dx of OpenLab, with the .MSScan.bin and .MSPeak.bin beside it when it has mass spectra. | `traces_only.rs` |
 | empower-arw | misc | N | R | .arw text of Empower. One trace or a UV matrix, no scans. | `traces_only.rs` |
 | chromeleon-cmbx | misc | N | R | .cmbx backup. One sample for each injection, no scans. | `traces_only.rs` |
 | clarity-prm | misc | N | R | .prm of Clarity. Traces and a UV matrix, no scans. | `traces_only.rs` |
