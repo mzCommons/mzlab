@@ -14,29 +14,37 @@ struct BlockWriter {
 }
 
 impl BlockWriter {
-    fn send(&mut self) -> std::io::Result<()> {
-        if self.buf.is_empty() {
-            return Ok(());
-        }
-        let a = js_sys::Uint8Array::from(&self.buf[..]);
+    fn send(&self, bytes: &[u8]) -> std::io::Result<()> {
+        let a = js_sys::Uint8Array::from(bytes);
         self.sink
             .call1(&JsValue::NULL, &a)
             .map_err(|_| std::io::Error::other("sink failed"))?;
-        self.buf.clear();
         Ok(())
     }
 }
 
 impl Write for BlockWriter {
     fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
-        self.buf.extend_from_slice(data);
-        if self.buf.len() >= BLOCK {
-            self.send()?;
+        // A single spectrum can span many blocks. Send whole blocks directly
+        // and let write_all advance through the remaining bytes.
+        if self.buf.is_empty() && data.len() >= BLOCK {
+            self.send(&data[..BLOCK])?;
+            return Ok(BLOCK);
         }
-        Ok(data.len())
+        let n = data.len().min(BLOCK - self.buf.len());
+        self.buf.extend_from_slice(&data[..n]);
+        if self.buf.len() == BLOCK {
+            self.flush()?;
+        }
+        Ok(n)
     }
+
     fn flush(&mut self) -> std::io::Result<()> {
-        self.send()
+        if !self.buf.is_empty() {
+            self.send(&self.buf)?;
+            self.buf.clear();
+        }
+        Ok(())
     }
 }
 
@@ -61,7 +69,7 @@ fn coded(key: &'static str) -> JsValue {
     error_json(&mzlab_core::Error::new(key))
 }
 
-/// Sample `c` of a dataset as mzML, sent to `sink(Uint8Array)` in pieces of about 64 KB; `progress(done, total)` counts the spectra written. Gives the spectra the file declares beyond the ones read (`Reader::losses`).
+/// Sample `c` of a dataset as mzML, sent to `sink(Uint8Array)` in pieces of at most 1 MiB; `progress(done, total)` counts the spectra written. Gives the spectra the file declares beyond the ones read (`Reader::losses`).
 /// Indexed mzML with no processing steps and the optical matrix when the sample has one (the page reads UV spectra and the PDA from this file only):
 /// the form `mzlab-cli file convert --set conv.dad=true` writes (`flow_base.rs` `write_mzml_with`), byte for byte.
 #[wasm_bindgen]
