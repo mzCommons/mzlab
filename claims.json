@@ -89,6 +89,18 @@
     ],
     "seen": 1798303029
   },
+  "NO-ECOTOX-TEST": {
+    "branch": "claude/small-context-rules",
+    "created": 1798303503,
+    "expires": 1798317903,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "AGENTS.md",
+      "tests/test_no_ecotox.py"
+    ],
+    "seen": 1798303503
+  },
   "SWEEP-MERGE-CLEAN": {
     "branch": "claude/project-thread-r28fhl",
     "checkout": "c5110e409ad943afaa0ab139a2ad9b7d",
