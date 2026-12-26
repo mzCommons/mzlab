@@ -163,8 +163,9 @@ try:
             pg.evaluate("document.querySelector('.pnl.map [data-mzff=kin]').click()")
             wait_for_js(pg, "/^Done/.test((document.querySelector('.pnl.map .mzft-s')||{}).textContent||'') && !!window.FEATMAP && !!FEATMAP.kin")
             assert pg.evaluate(f"{FT}.F.findStep({FT}.S.plan, 'table.kinetic_class').params.columns") == "on"
-            wait_for_js(pg, f"({M}._mz.fml || '') !== ''"); assert "time 0" in pg.evaluate(f"{M}._mz.fml")
-            ks = set(pg.evaluate(f"{M}._mz.fmc.dots.map(d => d.k)")); assert ks and "plain" not in ks, ks
+            # each change of the table empties the markers until the next drawing: text and markers are read together, when both are there
+            kinds = "(s => s.fml && s.fmc && s.fmc.dots.length ? { text: s.fml, of: s.fmc.dots.map(d => d.k) } : null)(%s._mz)" % M
+            got = pg.wait_for_function(kinds, timeout=30000); assert "time 0" in got["text"] and "plain" not in got["of"], got
             assert pg.evaluate("!document.querySelector('.pnl.map [data-mzff=kin]')"), "the table has classes: no offer"
             tmp = Path(tempfile.mkdtemp()); data = tmp / "in"; data.mkdir()
             for f in FILES: shutil.copy2(f, data / f.name)

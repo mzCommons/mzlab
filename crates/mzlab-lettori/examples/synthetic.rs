@@ -5,14 +5,22 @@ use std::path::Path;
 
 #[path = "../tests/common/mod.rs"]
 mod common;
+#[path = "../tests/common_axima/mod.rs"]
+mod common_axima;
 #[path = "../tests/common_baf/mod.rs"]
 mod common_baf;
+#[path = "../tests/common_exchange/mod.rs"]
+mod common_exchange;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
+#[path = "../tests/common_ftms/mod.rs"]
+mod common_ftms;
 #[path = "../tests/common_ims/mod.rs"]
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
 mod common_imzml;
+#[path = "../tests/common_jcamp/mod.rs"]
+mod common_jcamp;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
 #[path = "../tests/common_sqlite/mod.rs"]
@@ -21,6 +29,8 @@ mod common_sqlite;
 mod common_t2d;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
+#[path = "../tests/common_xms/mod.rs"]
+mod common_xms;
 #[path = "../tests/common_yep/mod.rs"]
 mod common_yep;
 
@@ -174,6 +184,33 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     for (name, one) in [("ms", common_t2d::ms()), ("msms", common_t2d::msms())] {
         w(&format!("t2d/{name}.t2d"), one.bytes());
     }
+    // runs of a triple quadrupole of Varian or Bruker: transitions, a full scan, every other kind of scan
+    for (name, run) in [
+        ("mrm", common_xms::mrm()),
+        ("full", common_xms::full()),
+        ("kinds", common_xms::kinds()),
+    ] {
+        w(&format!("xms/{name}.xms"), run.bytes());
+    }
+    // spectra as labelled text: a profile of JEOL, a library, the scans of a run
+    w("jcamp/profile.jpf", common_jcamp::jpf());
+    w("jcamp/library.jdx", common_jcamp::library());
+    w("jcamp/series.jdx", common_jcamp::series());
+    // the other small formats: the same spectra, traces and diode array in each
+    for (name, b) in common_axima::set("Spot0001") {
+        w(&format!("axima/{name}"), b);
+    }
+    for (name, b) in common_ftms::folder("run.d", 3) {
+        w(&format!("ftms/{name}"), b);
+    }
+    for (name, b) in common_exchange::files() {
+        w(&format!("exchange/{name}"), b);
+    }
+    // two runs of a MOBILion instrument, written by h5py
+    let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");
+    let plain: &[u8] = include_bytes!("../tests/data/hdf5/synth_plain.mbi");
+    w("mbi/run.mbi", run.to_vec());
+    w("mbi/plain.mbi", plain.to_vec());
     // an ion-mobility run in both layouts of the parameters
     for (name, old) in [("rows", false), ("columns", true)] {
         let run = common_uimf::Run {

@@ -4,10 +4,13 @@
 #![cfg(feature = "tutte")]
 
 mod common;
+mod common_exchange;
 mod common_imzml;
+mod common_jcamp;
 mod common_sqlite;
 mod common_t2d;
 mod common_waters;
+mod common_xms;
 
 use common::andi::{andi_chromatogram, andi_ms, FLAT_RUN};
 use common::mzxml::{mzxml, run, FLAT};
@@ -339,9 +342,21 @@ fn imzml_mutated() {
 }
 
 #[test]
-fn t2d_mutated() {
-    for f in [common_t2d::ms(), common_t2d::msms()] {
-        require_none(explore("t2d", vec![("x.t2d".into(), f.bytes())], 0, false));
+fn runs_of_one_file_mutated() {
+    let mbi = include_bytes!("data/hdf5/synth.mbi");
+    let plain = include_bytes!("data/hdf5/synth_plain.mbi");
+    let mut files = [common_exchange::files(), common_jcamp::files()].concat();
+    files.extend([
+        ("x.t2d", common_t2d::ms().bytes()),
+        ("x.t2d", common_t2d::msms().bytes()),
+        ("x.xms", common_xms::mrm().bytes()),
+        ("x.xms", common_xms::full().bytes()),
+        ("x.xms", common_xms::kinds().bytes()),
+        ("x.mbi", mbi.to_vec()),
+        ("x.mbi", plain.to_vec()),
+    ]);
+    for (name, b) in files {
+        require_none(explore(name, vec![(name.into(), b)], 0, false));
     }
 }
 

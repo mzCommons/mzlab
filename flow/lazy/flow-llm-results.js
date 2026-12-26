@@ -11,6 +11,10 @@
   const MAX = 50, FEW = 20, CELLS = 600;
   /** the longest answer about a CSV, in bytes (the 4000 tokens of `context/1`) */
   const BYTES = 12000;
+  /** the most MS2 peaks of one answer, and the peaks without `limit` */
+  const PEAKS = 50, SOME = 30;
+  /** the pool of the engine, for the traces of a row (the .mzidx of the series): the same one the Feature table view reads @returns {Promise<any>} */
+  const enginePool = async () => (G.MZLAB_DESKTOP ? G.ATTRIBUTIO_CORE.pool() : F.runners.web && F.runners.web.available() ? F.runners.web.kit.getPool() : null);
   const isTable = (/** @type {any} */ r) => /\.mzfeat$/i.test(r.label || "") && !!(r.file || r.load);
   const limitOf = (/** @type {any} */ n) => Math.min(MAX, Math.max(1, Math.round(+n || FEW)));
   const round = (/** @type {any} */ v, /** @type {number} */ d) => (typeof v === "number" ? +v.toFixed(d) : v);
@@ -39,6 +43,25 @@
     return [...out].sort((x, y) => (y.max_area || 0) - (x.max_area || 0));
   };
 
+  /** the answer of `table_ms2` from a `row_traces/2`: the most intense peaks (at most 50, 30 without `limit`) by m/z with the intensity relative to the largest, the precursor, and never the name of a file
+   *  @param {any} head @param {any} tr @param {any} limit */
+  const ms2Answer = (head, tr, limit) => {
+    const m = tr && tr.ms2;
+    if (!m || !m.mz || !m.mz.length) return { ...head, ms2: false, note: "No MS2 scan was read for this row." };
+    const top = m.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, m.y[i]]).sort((/** @type {number[]} */ x, /** @type {number[]} */ y) => y[1] - x[1]), big = top[0][1] || 1;
+    const cut = top.slice(0, Math.min(PEAKS, Math.max(1, Math.round(+limit || SOME)))).sort((x, y) => x[0] - y[0]);
+    return { ...head, ms2: true, precursor_mz: round(m.prec, 4), isolated_this_row: m.own !== false, peaks_total: top.length, peaks: cut.map(([mz, y]) => ({ mz: round(mz, 4), rel: round(100 * y / big, 1) })) };
+  };
+
+  /** a CSV of the run: rows, the range of each column and its first rows, within BYTES @param {(text: string) => Promise<any>} csv @param {string} text @param {number} n */
+  const csvOf = async (csv, text, n) => {
+    const f = await csv(text.replace(/^\uFEFF/, "").replace(/^(#.*\r?\n)+/, "")), out = { rows: f.rows, columns: f.columns, top: f.top.slice(0, n) };
+    const long = () => JSON.stringify(out).length > BYTES;
+    while (out.top.length && long()) out.top.length = Math.floor(out.top.length / 2);
+    if (long()) out.columns = Object.keys(out.columns).slice(0, 200);
+    return out.top.length < Math.min(n, f.top.length) || Array.isArray(out.columns) ? { ...out, truncated: true } : out;
+  };
+
   /** the tools of the results bound to one page; `ctx`: {S, runs, csv(text)} (`csv`: the `features` of `context/1` for a CSV text) @param {any} ctx */
   const make = ctx => {
     const S = ctx.S;
@@ -59,7 +82,7 @@
           if (!item.file) item.file = await item.load();
           const bytes = new Uint8Array(await item.file.arrayBuffer()), { inputs, names, pol } = F.featMeta(G.PIPEV.readFeat(bytes).meta), { cs } = F.samplesFor(S, names);
           for (const n of names) read.add(n);
-          const t = await G.PIPEQC.open({ base: G.QTOOLS.ctx.base, bytes, names, inputs, samples: cs, pol });   // no pool: only the rows and the checks are read here
+          const t = await G.PIPEQC.open({ base: G.QTOOLS.ctx.base, bytes, names, inputs, samples: cs, pol, pool: enginePool, paths: () => F.indexPaths(names) });   // the pool is asked for only by `table_ms2`
           const files = JSON.parse(t.samples).samples.map((/** @type {any} */ f, /** @type {number} */ i) => ({ name: names[i], kind: f.kind }));
           return { t, names, files };
         })();
@@ -68,6 +91,8 @@
       return s;
     };
     const none = () => bad("err.llm.result.none");
+    /** whether the table has this row; after it `item.file` is there @param {any} item @param {number} id */
+    const hasRow = async (item, id) => { const { t } = await session(item); return (await t.rows("")).slice(1).some((/** @type {any[]} */ r) => r[0] === id); };
 
     /** the rows of one table for the model @param {string} id @param {any} item @param {any} a */
     const rowsOf = async (id, item, a) => {
@@ -83,14 +108,6 @@
       const { t } = await session(last.item), c = await t.check(""), want = checks && checks.length ? new Set(checks) : null;
       return { instance: last.id, ...c, checks: want ? c.checks.filter((/** @type {any} */ x) => want.has(x.id)) : c.checks };
     };
-    /** a CSV of the run: rows, the range of each column and its first rows, within BYTES @param {string} text @param {number} n */
-    const csvOf = async (text, n) => {
-      const f = await ctx.csv(text.replace(/^\uFEFF/, "").replace(/^(#.*\r?\n)+/, "")), out = { rows: f.rows, columns: f.columns, top: f.top.slice(0, n) };
-      const long = () => JSON.stringify(out).length > BYTES;
-      while (out.top.length && long()) out.top.length = Math.floor(out.top.length / 2);
-      if (long()) out.columns = Object.keys(out.columns).slice(0, 200);
-      return out.top.length < Math.min(n, f.top.length) || Array.isArray(out.columns) ? { ...out, truncated: true } : out;
-    };
 
     return {
       /** the names of the files of the tables read, for `host.names` */
@@ -98,12 +115,20 @@
       /** the table of a step of the plan when the run left one, else the last table (`lastTable`) @param {string} [id] */
       tableOf: async id => { const item = id && ((S.results || {})[id] || []).findLast(isTable); return item ? { id, item } : lastTable(); },
       /** whether the table has this row; after it `item.file` is there @param {any} item @param {number} id */
-      hasRow: async (item, id) => { const { t } = await session(item); return (await t.rows("")).slice(1).some((/** @type {any[]} */ r) => r[0] === id); },
+      hasRow,
       /** the input of the reader «Table check» (`interprete`), keyed by source; null without a table */
       source: async () => { const c = await checks().catch(() => null); return c ? { "tabcheck/1": c, resolution: c.table.high_resolution ? "high" : "unit" } : null; },
       /** @type {Record<string, (a: any) => Promise<any>>} */ tools: {
         table_check: async a => { const c = await checks(a.checks); return c ? good(c) : none(); },
         table_rows: async a => { const last = await lastTable(); return last ? rowsOf(last.id, last.item, a) : none(); },
+        /** the MS2 of one row, only after the consent «peaks» (see `ms2Answer`) */
+        table_ms2: async a => {
+          const last = await lastTable(); if (!last) return none();
+          if (!(await ctx.peaks())) return bad("err.llm.peaks.consent");
+          if (!(await hasRow(last.item, a.id))) return bad("err.llm.show.row", { row: a.id, table: last.id });
+          const { t } = await session(last.item);
+          return t.traces(a.id, 0).then((/** @type {any} */ tr) => good(ms2Answer({ instance: last.id, id: a.id }, tr, a.limit)), () => bad("err.llm.tool.failed"));
+        },
         flow_read_result: async a => {
           const inst = F.instanceOf(S.plan, a.instance), step = inst && S.reg.byId.get(String(inst.step).split("@")[0]);
           if (!inst || !step) return bad("err.llm.tool.args", { field: "instance" });
@@ -113,7 +138,7 @@
           if (!status) return bad("err.llm.result.none", { instance: inst.id });
           const head = { instance: inst.id, port: port.name, type: port.type, status }, n = limitOf(a.rows), table = made.findLast(isTable), csv = made.findLast((/** @type {any} */ r) => /\.csv$/i.test(r.label || "") && r.text);
           if (table) { const r = await rowsOf(inst.id, table, { limit: n }); return r.ok ? good({ ...head, ...r.content }) : r; }
-          if (csv) return good({ ...head, ...(await csvOf(await csv.text(), n)) });
+          if (csv) return good({ ...head, ...(await csvOf(ctx.csv, await csv.text(), n)) });
           return good({ ...head, rows: null, note: made.length ? "This output is not a table: only its state is given." : "The page holds no file of this output." });
         },
       },

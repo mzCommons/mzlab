@@ -182,6 +182,13 @@ impl Lc {
         self.traces.iter().map(one).chain(total)
     }
 
+    /// Every trace of the LC.
+    #[cfg(any(feature = "brukerftms", feature = "tutte"))]
+    pub fn all(&self) -> Vec<Chromatogram> {
+        let total = self.dad.as_ref().map(|d| d.twc_chromatogram(0));
+        self.traces.iter().cloned().chain(total).collect()
+    }
+
     /// The trace `id`, numbered after the `first` traces of the mass spectrometer.
     pub fn trace(&self, id: &str, first: usize) -> Result<Chromatogram> {
         if let Some(i) = self.traces.iter().position(|t| t.id == id) {

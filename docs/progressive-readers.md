@@ -28,10 +28,19 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-baf | bruker | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
 | bruker-flex | bruker | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
+| varian-xms | bruker | N | R | .xms run of a triple quadrupole. Transitions are chromatograms, not scans. | `xms.rs` |
 | uimf | bruker | N | R | .uimf ion mobility run. One frame is one spectrum. | `uimf.rs` |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
 | shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |
 | andi-ms | aperti | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. | `andi_ms.rs` |
+| jcamp | misc | N | R | .jpf of JEOL, .jdx or .dx of JCAMP-DX. Single spectra and libraries often have no time. | `jcamp.rs` |
+| grams-spc | misc | N | R | .spc of GRAMS. Mass spectra, a trace or a diode array; other techniques are refused. | `exchange.rs` |
+| gaml | misc | N | R | .gaml document. One sample for each experiment. | `exchange.rs` |
+| animl | misc | N | R | .animl document. A spectrum takes its time from the parent step. | `exchange.rs` |
+| gas-mea | misc | N | R | .mea of a GC-IMS. Traces only, no mass. | `exchange.rs` |
+| mzdb | misc | N | R | .mzdb database. The points of a spectrum lie in several blocks. | `exchange.rs` |
+| axima-run | misc | N | R | .run of an Axima (MALDI) with its .raw and .cal. One spectrum, no time. | `axima.rs` |
+| bruker-ftms | misc | N | R | .d of an FT-ICR with ser or fid and no analysis.baf. Each spectrum is computed from its signal. | `bruker_ftms.rs` |
 | mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. | `open_numpress.rs` |
 | mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. | `open_mzdata.rs` |
 | mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. | `open_enc.rs` |
@@ -43,6 +52,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | imzml | aperti | N | R | .imzML with its .ibd. | `open_imzml.rs` |
 | mzmlb | aperti | N | R | .mzMLb with external arrays in HDF5. | `hdf5_mzmlb.rs` |
 | mz5 | aperti | N | R | .mz5 HDF5 tables. | `hdf5_mz5.rs` |
+| mbi | aperti | N | R | .mbi ion mobility run on HDF5. One frame is one spectrum. | `mbi.rs` |
 | mzpeak | aperti | N | R | .mzPeak archive or folder with its index. | `mzpeak_read.rs` |
 
 Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.

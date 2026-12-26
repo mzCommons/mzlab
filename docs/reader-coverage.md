@@ -18,6 +18,14 @@ Counted from the rows below, so only from real public files. **equal**: the data
 | Thermo | 11 read: 10 equal, 1 unsettled | 17 read: 15 equal, 1 different, 1 unsettled | 3 read: 3 equal | 10 read: 9 equal, 1 different | 2 read: 1 equal, 1 different | not tested | not tested | 0 |
 | Waters | 6 read: 4 equal, 1 different, 1 unchecked | 6 read: 3 equal, 1 different, 2 unchecked | not tested | 6 read: 1 equal, 5 unchecked | not tested | not tested | not tested | 0 |
 | PNNL (UIMF) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| MOBILion | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (JEOL .jpf, JCAMP-DX) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (GRAMS .spc) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (GAML) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (AnIML) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| G.A.S. | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (mzDB) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Shimadzu (Axima) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | Any maker (ANDI-MS export) | 3 read: 3 unchecked | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 
 15 more inputs (`.d`, `.raw`) were not read before their maker was known.

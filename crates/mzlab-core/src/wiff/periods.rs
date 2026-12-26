@@ -1,6 +1,7 @@
 //! Which cycle and experiment each index row of a sample is. A method runs its periods one after the other (`methodinfo::periods`): the rows of the first
 //! period come first, then those of the next one, and the `Rsrc` stream of the sample counts them. Experiments are numbered through the periods, cycles
 //! start again in each: the ids are those of ProteoWizard, which reads the same stream (docs/agenti/wiff.md, "Periods").
+use super::dad::TofSampleData;
 use super::modes::is_tof;
 use super::Experiment;
 use crate::error::{Error, Result};
@@ -21,6 +22,11 @@ fn rows_by_period(ole: &Ole, sample: u32) -> Vec<usize> {
         .take_while(|n| *n != u32::MAX)
         .map(|n| n as usize)
         .collect()
+}
+
+/// Whether the TOF scans of `sample` share the calibration of the run (a QSTAR), so that no row of calibration has to be told from those of another period.
+fn one_calibration(ole: &Ole, sample: u32) -> bool {
+    TofSampleData::read(ole, sample).is_some_and(|d| d.scan_calibration.is_empty())
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -46,7 +52,8 @@ impl Layout {
     }
 
     /// The layout of the `rows` index rows of `sample`, acquired with method `method`. `err.file.wiffPeriods` when the rows of a period cannot be told from
-    /// those of the next one: the sample does not count them, or it has other streams that no file shows by period (an IDA or a TOF run).
+    /// those of the next one: the sample does not count them, or it has other streams that no file shows by period (an IDA run, a TOF run with a calibration
+    /// for each scan).
     pub(super) fn of(
         ole: &Ole,
         (sample, method): (u32, u32),
@@ -59,7 +66,8 @@ impl Layout {
             return Ok(Layout::single(ex.len()));
         }
         let refused = || Error::new("err.file.wiffPeriods").with("periods", count);
-        if ida || ex.iter().any(|e| e.code.is_some_and(is_tof)) {
+        let tof = ex.iter().any(|e| e.code.is_some_and(is_tof));
+        if ida || (tof && !one_calibration(ole, sample)) {
             return Err(refused());
         }
         let base = format!("MethodSubtree/Method{method}/");

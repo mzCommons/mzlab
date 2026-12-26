@@ -56,6 +56,7 @@ mod edit_set;
 mod edit_sprout;
 #[cfg(feature = "check")]
 mod edit_xy;
+pub mod fragment_tree;
 pub mod fragmenter;
 pub mod fragments;
 mod fukui;

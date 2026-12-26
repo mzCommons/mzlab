@@ -2502,7 +2502,7 @@
               "name":{"enum":["algorithm","db_ppm","frag_ppm","max_bonds","top","adduct","score_terms"]},
               "value":{
                 "anyOf":[
-                  {"enum":["fragmenter"]},
+                  {"enum":["fragment_tree","fragmenter"]},
                   {
                     "type":"number",
                     "minimum":0,
@@ -2514,7 +2514,7 @@
                     "type":"integer",
                     "minimum":1,
                     "default":200,
-                    "description":"A candidate is broken bond by bond up to this many bonds"
+                    "description":"A candidate is broken bond by bond up to this many bonds; the fragment tree cuts them all"
                   },
                   {"type":"integer","minimum":1,"default":5,"description":"Candidates kept"},
                   {

@@ -18,6 +18,7 @@ use crate::seq_row::SeqRow;
 
 mod coherence;
 mod device_log;
+mod first;
 mod guess;
 mod head;
 mod pda;
@@ -534,7 +535,8 @@ impl RawFileReader {
         if let Ok(len) = r.length() {
             if let Ok(computed) = crate::head_checksum::compute(&mut r, len) {
                 let stored = head.header.audit_start.checksum;
-                if computed != stored {
+                // the versions before 50 leave the field empty
+                if computed != stored && !(stored == 0 && head.header.found_version < 50) {
                     head.warnings
                         .push(Warning::HeaderChecksum { stored, computed });
                 }
@@ -564,6 +566,7 @@ impl RawFileReader {
             scan_events,
             declared_events,
             method_events,
+            row_parameters,
             end_pos: _,
         } = head;
         let version = header.version;
@@ -575,13 +578,11 @@ impl RawFileReader {
             (inst_log_header, inst_log),
             status_log,
             schemas_addr,
-        ) = if num_scans == 0 {
+        ) = if num_scans == 0 || row_parameters.is_some() {
+            let parameters = row_parameters.unwrap_or_else(GenericRecordStream::empty);
             (
                 Vec::new(),
-                (
-                    GenericDataHeader { fields: Vec::new() },
-                    GenericRecordStream::empty(),
-                ),
+                (parameters.header().clone(), parameters),
                 (
                     GenericDataHeader { fields: Vec::new() },
                     std::sync::Arc::<[GenericRecord]>::from(Vec::new()),
@@ -1159,32 +1160,33 @@ impl RawFileReader {
         {
             return Ok(None);
         }
+        let at = r.position();
         // 8 bytes per sample (the value) or 16 (the value and, on Dionex UV and temperature channels, its time in minutes)
-        let stride = if rh.data_addr.checked_add(8 * n) == Some(rh.own_addr) {
-            8
+        let (n, stride, blocks) = if rh.data_addr.checked_add(8 * n) == Some(rh.own_addr) {
+            (n, 8, false)
         } else if rh.data_addr.checked_add(16 * n) == Some(rh.own_addr) {
-            16
+            (n, 16, false)
+        } else if let Some(samples) = self.block_samples(r, &rh, n) {
+            (samples, 16, true)
         } else {
             return Ok(None);
         };
-        let at = r.position();
         let strings = read_inst_id_strings(r, at, 9);
-        let name = strings
-            .first()
-            .map(|t| t.trim().to_string())
-            .unwrap_or_default();
-        if name.is_empty() {
-            return Err(Error::UnsupportedOperation(
-                "analog trace without a readable channel name",
-            ));
-        }
         // the channel label, or the title of the value axis on the pumps that leave the label empty
         let label = |i: usize| strings.get(i).map_or("", String::as_str);
-        let unit = match pda::channel_unit(label(8), &name) {
-            "" => pda::label_unit(label(7), &name),
-            u => u,
-        }
-        .to_string();
+        let named = label(0).trim();
+        let (name, unit) = if named.is_empty() {
+            pda::unnamed_detector(label(7)).ok_or(Error::UnsupportedOperation(
+                "analog trace without a readable channel name",
+            ))?
+        } else {
+            let unit = match pda::channel_unit(label(8), named) {
+                "" => pda::label_unit(label(7), named),
+                u => u,
+            };
+            (named, unit)
+        };
+        let (name, unit) = (name.to_string(), unit.to_string());
         r.seek_to(rh.data_addr)?;
         r.check_count(n, stride)?;
         let mut values = Vec::with_capacity(n as usize);
@@ -1196,7 +1198,10 @@ impl RawFileReader {
             }
         }
         // the second number of a 16-byte sample is not a time on every device (zero on some pumps): the index says it for all
-        let time_min = if let Some(indexed) = self.sample_times(r, &rh, n) {
+        let time_min = if blocks {
+            pda::in_time_order(&mut times, &mut values);
+            times
+        } else if let Some(indexed) = self.sample_times(r, &rh, n) {
             indexed
         } else if stride == 16 {
             times
@@ -1269,6 +1274,7 @@ impl RawFileReader {
                 profile: None,
                 peaks,
                 charges: Vec::new(),
+                flags: Vec::new(),
                 resolutions: Vec::new(),
                 noise_nodes: Vec::new(),
             });
@@ -1294,7 +1300,11 @@ impl RawFileReader {
     ) -> Result<bool> {
         let entry = self.scan_index_entry(scan_number)?;
         if self.scan_format == crate::scan_format::ScanDataFormat::FixedPointV50 {
-            return Ok(false);
+            if entry.packet_type != crate::scan_legacy::PROFILE {
+                return Ok(false);
+            }
+            crate::scan_legacy::read_step_profile_into(source, self.data_addr, entry, mz, int)?;
+            return Ok(true);
         }
         let abs_offset = self.data_addr.saturating_add(entry.offset);
         source.seek(SeekFrom::Start(abs_offset))?;
@@ -1328,13 +1338,16 @@ impl RawFileReader {
         ScanDataPacket::read_skip_profile(&mut r)
     }
 
-    /// The peaks of a scan of the LCQ layout ([`crate::scan_legacy`]): centroids only.
+    /// The peaks of a scan of the LCQ layout ([`crate::scan_legacy`]): a profile scan has none ([`Self::read_profile_into`] gives its points).
     pub fn read_scan_fixed_point<R: Read + Seek>(
         &self,
         source: &mut R,
         scan_number: u32,
     ) -> Result<Vec<Peak>> {
         let entry = self.scan_index_entry(scan_number)?;
+        if entry.packet_type == crate::scan_legacy::PROFILE {
+            return Ok(Vec::new());
+        }
         crate::scan_legacy::read_fixed_point_peaks(
             source,
             self.data_addr,

@@ -48,12 +48,26 @@ function setTab(t, quiet, motivo) {
 function ensureLayout() {
   // every type with a visible file gets its block, placed under the ones already there (also the type just opened by a click in the list)
   if (lrTog()) ensureBlocks();
+  // high resolution: the experiments share their panels, only the ones of the detector traces are apart
+  else if (E.panels.some((/** @type {Pannello} */ p) => p.tab === "trace")) ensureBlocks([E.tab]);
   // a block is made only for a type with a visible file: no empty panels
   else if (tabFiles().some((/** @type {MzFile} */ f) => f.vis) && !E.panels.some((/** @type {Pannello} */ p) => p.tab === E.tab)) defaultLayoutTab(E.tab);
+  ensureTraces();
+}
+/** does the file hold the trace this chromatogram plots (the UV, the trace of a detector)? */
+const holdsTrace = (/** @type {Pannello} */ p, /** @type {MzFile} */ f) => p.kind === "pda" ? !!f.pda : !!analogOf(f, p.kind);
+// the files with only detector traces: runs with the same detector share a chromatogram, one with another detector gets its own under it
+function ensureTraces() {
+  E.files.filter((/** @type {MzFile} */ f) => f.vis && !f.gone && ESP.traces(f)).forEach((/** @type {MzFile} */ f) => {
+    if (E.panels.some((/** @type {Pannello} */ p) => p.type === "chrom" && p.tab === "trace" && holdsTrace(p, f))) return;
+    const y = E.panels.reduce((/** @type {number} */ m, /** @type {Pannello} */ q) => Math.max(m, q.y + q.h + 24), 0);
+    STATO.conScheda("trace", () => addPanel("chrom", { tab: "trace", kind: ESP.segnale(f), x: 0, y, w: hostWidth(), h: 420, full: true }), "blocks");
+  });
 }
 // every experiment type that has files gets its block (its starting layout) under the ones already on the page
-function ensureBlocks() {
-  ESP.ids.forEach((/** @type {string} */ t) => {
+function ensureBlocks(ids = ESP.ids) {
+  ids.forEach((/** @type {string} */ t) => {
+    if (t === "trace") return;      // ensureTraces()
     // a type whose files are all closed has no block until one of them is opened
     if (!tabFiles(t).some((/** @type {MzFile} */ f) => f.vis) || E.panels.some((/** @type {Pannello} */ p) => p.tab === t)) return;
     const before = new Set(E.panels);

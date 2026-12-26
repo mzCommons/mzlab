@@ -9,11 +9,12 @@ use crate::common::shimadzu_pda::pda;
 use crate::common::shimadzu_qtof::{lcd_qtof_run, lcd_qtof_with, RUN};
 use crate::common::{b64, mzml_di, scans, thermo::Raw, Cod};
 use crate::ingressi_lettori::{
-    pack, AGILENT, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_YEP, IMZML, WATERS,
+    pack, AGILENT, AXIMA, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_FTMS, BRUKER_YEP, IMZML, WATERS,
 };
 use crate::{
-    common_baf, common_flex, common_ims, common_imzml, common_sqlite, common_t2d,
-    common_thermo_multi_uv as multi, common_uimf, common_waters, common_yep,
+    common_axima, common_baf, common_exchange, common_flex, common_ftms, common_ims, common_imzml,
+    common_jcamp, common_sqlite, common_t2d, common_thermo_multi_uv as multi, common_uimf,
+    common_waters, common_xms, common_yep,
 };
 use mzlab_core::numpress::Np;
 
@@ -35,7 +36,19 @@ pub fn all() -> Vec<Seed> {
         ("brukerflex", flex()),
         ("brukeryep", yep()),
         ("uimf", uimf()),
+        ("hdf5", hdf5()),
         ("t2d", t2d()),
+        ("xms", xms()),
+        ("jcamp", common_jcamp::files()),
+        (
+            "axima",
+            vec![("spot", pack(AXIMA, &common_axima::set("x")))],
+        ),
+        (
+            "brukerftms",
+            vec![("signal", pack(BRUKER_FTMS, &common_ftms::folder("x.d", 2)))],
+        ),
+        ("exchange", common_exchange::files()),
     ] {
         v.extend(seeds.into_iter().map(|(name, b)| (family, name, b)));
     }
@@ -364,6 +377,20 @@ fn t2d() -> Named {
         ("ms.t2d", common_t2d::ms().bytes()),
         ("msms.t2d", common_t2d::msms().bytes()),
     ]
+}
+
+fn xms() -> Named {
+    vec![
+        ("mrm.xms", common_xms::mrm().bytes()),
+        ("full.xms", common_xms::full().bytes()),
+        ("kinds.xms", common_xms::kinds().bytes()),
+    ]
+}
+
+fn hdf5() -> Named {
+    let run: &[u8] = include_bytes!("../data/hdf5/synth.mbi");
+    let plain: &[u8] = include_bytes!("../data/hdf5/synth_plain.mbi");
+    vec![("run.mbi", run.to_vec()), ("plain.mbi", plain.to_vec())]
 }
 
 fn uimf() -> Named {
