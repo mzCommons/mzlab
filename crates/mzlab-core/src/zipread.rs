@@ -195,6 +195,8 @@ const KNOWN: &[&str] = &[
     ".mzdata.xml",
     ".mzmlb",
     ".mz5",
+    ".imzml",
+    ".ibd",
     ".mzpeak",
     ".raw",
     ".meth",

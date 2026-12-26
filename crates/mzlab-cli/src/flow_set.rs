@@ -71,7 +71,7 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()
 }
 
 /// The members of the dataset at `path` that its reader takes, as (logical name, file): the folder name leads the names of a folder (with
-/// the `.D` or `.raw` it lost: `lost_suffix`), a `.wiff` brings the `.wiff.scan` beside it.
+/// the `.D` or `.raw` it lost: `lost_suffix`), a `.wiff` brings the `.wiff.scan` beside it, an `.imzML` its `.ibd`.
 pub(crate) fn members(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     use mzlab_lettori::folder;
     if let Some(runs) = folder::runs_of(path) {
@@ -115,7 +115,7 @@ pub(crate) fn originals(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     if path.is_dir() {
         walk(path, &name, &mut out)?;
     } else {
-        // a `.wiff` or a `.wiff.scan` brings the other half of its pair by the rule of the engine (`mzlab_lettori::pair`, any case); the `.wiff` leads
+        // a `.wiff` or a `.wiff.scan` brings the other half of its pair by the rule of the engine (`mzlab_lettori::pair`, any case); the `.wiff` leads; an `.imzML` and its `.ibd` too
         let found =
             mzlab_lettori::pair::companion_in_dir(path).and_then(|c| c.found.map(|f| (c.half, f)));
         match found {
@@ -128,9 +128,19 @@ pub(crate) fn originals(path: &Path) -> Result<Vec<(String, PathBuf)>> {
                 out.push((format!("{wn}.scan"), path.to_path_buf()));
                 out.insert(0, (wn, w));
             }
-            Some((_, scan)) => {
+            Some((mzlab_lettori::pair::Half::Wiff, scan)) => {
                 out.push((name.clone(), path.to_path_buf()));
                 out.push((format!("{name}.scan"), scan));
+            }
+            // an `.imzML` and its `.ibd` keep their names, the `.imzML` leads
+            Some((half, other)) => {
+                let on = other
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned();
+                out.push((name.clone(), path.to_path_buf()));
+                out.insert(usize::from(half.leads()), (on, other));
             }
             None => out.push((name.clone(), path.to_path_buf())),
         }

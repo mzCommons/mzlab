@@ -1,12 +1,14 @@
-//! Which file is the companion of which in a SCIEX pair: `X.wiff` goes with `X.wiff.scan`, same base name, case-insensitive.
-//! ONE rule for the app (`opening.rs`), the CLI (`pair`, `convert`, `channels`) and the site (`wiff-pair.js`, proved equal by `tests/test_wiff_pair.py`).
+//! Which file is the companion of which in a run of two files: `X.wiff` goes with `X.wiff.scan` (SCIEX), `X.imzML` with `X.ibd` (imaging), same base name, case-insensitive.
+//! ONE rule for the app (`opening.rs`), the CLI (`pair`, `convert`, `channels`) and the site (`wiff-pair.js`, proved equal by `tests/test_wiff_pair.py`; `imzml-pair.js` for an imzML).
 //! The rule is on names only: nothing here reads a file, and the folder listing (`companion_in_dir`) reads names, never contents.
 
-/// A name that belongs to a SCIEX pair, and which half it is.
+/// A name that belongs to a pair, and which half it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Half {
     Wiff,
     Scan,
+    Imzml,
+    Ibd,
 }
 
 impl Half {
@@ -14,30 +16,45 @@ impl Half {
         match self {
             Half::Wiff => "wiff",
             Half::Scan => "scan",
+            Half::Imzml => "imzml",
+            Half::Ibd => "ibd",
         }
+    }
+
+    /// The half that leads the dataset: the other one is never a run of its own.
+    pub fn leads(self) -> bool {
+        matches!(self, Half::Wiff | Half::Imzml)
     }
 }
 
 const SCAN: &str = ".wiff.scan";
 const WIFF: &str = ".wiff";
+const IMZML: &str = ".imzml";
+const IBD: &str = ".ibd";
 
-/// The half of a pair that `name` is (`.wiff` or `.wiff.scan`, any case), or `None` (any other `.scan` is another maker's file).
+/// The half of a pair that `name` is (`.wiff` or `.wiff.scan`, `.imzML` or `.ibd`, any case), or `None` (any other `.scan` is another maker's file).
 pub fn half_of(name: &str) -> Option<Half> {
     let low = name.to_ascii_lowercase();
     if low.ends_with(SCAN) {
         Some(Half::Scan)
     } else if low.ends_with(WIFF) {
         Some(Half::Wiff)
+    } else if low.ends_with(IMZML) {
+        Some(Half::Imzml)
+    } else if low.ends_with(IBD) {
+        Some(Half::Ibd)
     } else {
         None
     }
 }
 
-/// The name the other half would have: `X.wiff` → `X.wiff.scan`, `X.wiff.scan` → `X.wiff` (the written case of `name` is kept).
+/// The name the other half would have: `X.wiff` → `X.wiff.scan`, `X.wiff.scan` → `X.wiff` (the written case of `name` is kept), `X.imzML` → `X.ibd`, `X.ibd` → `X.imzML`.
 pub fn companion_name(name: &str) -> Option<String> {
     match half_of(name)? {
         Half::Wiff => Some(format!("{name}.scan")),
         Half::Scan => Some(name[..name.len() - ".scan".len()].to_string()),
+        Half::Imzml => Some(format!("{}{IBD}", &name[..name.len() - IMZML.len()])),
+        Half::Ibd => Some(format!("{}.imzML", &name[..name.len() - IBD.len()])),
     }
 }
 
@@ -110,6 +127,11 @@ mod tests {
             Some("Run 1.WIFF")
         );
         assert_eq!(companion_name("a.mzML"), None);
+        assert_eq!(half_of("Tissue.imzML"), Some(Half::Imzml));
+        assert_eq!(half_of("Tissue.IBD"), Some(Half::Ibd));
+        assert_eq!(companion_name("T 1.imzML").as_deref(), Some("T 1.ibd"));
+        assert_eq!(companion_name("T 1.ibd").as_deref(), Some("T 1.imzML"));
+        assert_eq!(pick("T.ibd", ["T.imzml"]), Some("T.imzml"));
     }
 
     #[test]

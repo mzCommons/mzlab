@@ -219,7 +219,7 @@ async function gzToEngine(/** @type {FileCarica[]} */ files,/** @type {CaricaRep
 async function numpressToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD;if(!rb||rb.disabled||!rb.nativo||window.MZLAB_DESKTOP||!M)return files;return NATIVO.numpress(files,async(/** @type {FileCarica} */ f)=>(await M.variante(f))==="aperti")}
 // the desktop app reads the formats of the readers modules natively (NATIVO.desktop): its Files are stubs, a module of the page would get no bytes; an mzML of the disk asks the native side, one of the page its first bytes
 // the site does the same for the one-file formats the engine reads through a module without an mzML in between (SITE_NAT); a file the module refuses (an `.lcd` with only UV data) goes on to rule R, which tells why
-const SITE_NAT=[".ms",".qgd",".lcd",".cdf",".nc",".mzpeak",".mzxml",".mzdata",".mzdata.xml",".mzmlb",".mz5"];
+const SITE_NAT=[".ms",".qgd",".lcd",".cdf",".nc",".mzpeak",".mzxml",".mzdata",".mzdata.xml",".mzmlb",".mz5",".imzml"];
 async function moduliToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD,desk=!!window.MZLAB_DESKTOP;if(!rb||rb.disabled||!rb.nativo||!M||(!desk&&(LETT_FORCE||!rb.nativeSamples)))return files;
   const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)],stub=(/** @type {FileCarica} */ f)=>/id=\d+/.test(f.type||"");
   return NATIVO.desktop(files,desk?M.extensions():SITE_NAT,async(/** @type {FileCarica} */ f)=>desk&&(stub(f)||(await M.variante(f))==="aperti"),async(/** @type {{ name: string, blob: Blob }[]} */ m)=>!desk&&await NATIVO.optical(m[0])?{samples:[]}:rb.nativeSamples(m),(/** @type {string} */ n)=>{const nm=M.mzmlName(n.replace(/\.gz$/i,""),taken);taken.push(nm);return nm},async(/** @type {{ name: string, blob: Blob }[]} */ m)=>NATIVO.cachedOne(rb,m,ST.files||[],()=>rb.nativeSamples(m)))}
@@ -313,7 +313,7 @@ async function moduloToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown
   let i=0;const given=new Set();
   for(const f of files){
     if(!jobs.has(f)){out.push(f);if(onFile)onFile(f,g);continue}
-    i++;const lot=f.mzlabModulo||f.mzlabNat,nm=names.get(f);const mem=lot?lot.members:[{name:f.name,blob:f}];
+    i++;const lot=f.mzlabModulo||f.mzlabNat,nm=names.get(f);const mem=lot?lot.members:NATIVO.members(f);
     if(g.signal.aborted||OPENNOW.held(nm)||(!lot&&NATIVO.cachedModulo(mem,ST.files||[])))continue;
     let ready=null;CONVROWS.set(nm,"open");const ui=g.start(i,nm),dest=`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}.mzML`;
     try{const blob=await M.toMzml(jobs.get(f),mem,lot?lot.c:0,dest,(/** @type {{ scans: number, scansTotal: number, opened?: number }} */ p)=>{ui.update(p);if(p.opened!=null)CONVROWS.set(nm,"open",p.opened);else CONVROWS.set(nm,"run",p.scansTotal?Math.floor(100*p.scans/p.scansTotal):0)},ui.signal);
@@ -407,6 +407,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   files=await openFormats(await zipToFiles(files,rep));
   for(const f of files)if(f.mzlabFrom)rep.notes.push(I18N.t("load.note.openFormat",{from:f.mzlabFrom,to:f.name}));
   files=signRename(clashRename(files,rep),rep);
+  if(files.some(f=>/\.(imzml|ibd)$/i.test(f.name))){await loadScript("m:imzml-pair.js");const p=window.IMZMLPAIR(files,CartCarica.pairKey);files=p.files;for(const n of p.alone){const m=I18N.t("err.file.imzmlPair",{name:n});(rep.errs[m]=rep.errs[m]||[]).push(n)}}
   if(files.some(makerFile))loadScript("m:new-file-watch.js").catch(()=>{});      // a maker's file: its version may be new
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js); not in the app, which reads the files where they are
   if(window.MZLAB_BROWSER&&!window.MZLAB_DESKTOP&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(makerFile))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}

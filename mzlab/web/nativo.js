@@ -16,7 +16,9 @@ const NATIVO = {
     return f;
   },
   // the size to show: the one of the sample or members
-  size(f) { return f && f.mzlabNat ? f.mzlabNat.size : f && f.mzlabModulo ? f.mzlabModulo.size : f.size; },
+  size(f) { return f && f.mzlabNat ? f.mzlabNat.size : f && f.mzlabModulo ? f.mzlabModulo.size : f.size + (f.mzlabIbd ? f.mzlabIbd.size : 0); },
+  // the members of a file of the list: itself, and the `.ibd` of an `.imzML` (imzml-pair.js)
+  members(f) { return [f, ...(f.mzlabIbd ? [f.mzlabIbd] : [])].map(b => ({ name: b.name, blob: b })); },
   // the engine of the page when it reads the files of a maker as they are, else null
   async engine() { const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null; return rb && !rb.disabled && rb.nativo ? rb : null; },
   // Thermo .raw files: each is one sample; the other files go on as they are
@@ -44,7 +46,7 @@ const NATIVO = {
     const ask = async () => {
       for (let f = todo.shift(); f; f = todo.shift()) {
         if (!isOnly(f) && !(f.name.toLowerCase().endsWith(".mzml") && await maybe(f))) continue;
-        const mem = [{ name: f.name, blob: f }]; if (isOnly(f) && await known(mem)) { found.set(f, { again: true }); continue; }
+        const mem = NATIVO.members(f); if (isOnly(f) && await known(mem)) { found.set(f, { again: true }); continue; }
         found.set(f, { mem, s: await samplesOf(mem).then(r => r.samples, () => null) });
       }
     };

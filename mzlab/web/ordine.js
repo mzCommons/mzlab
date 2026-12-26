@@ -6,7 +6,7 @@
 // by growing concentration, else natural alphabetical order (file2 before file10).
 
 // the extensions of the files a run is read from: the list of `runname.rs` in the engine (tests/test_ordine.py compares them)
-const RUN_EXT = "mzidx|mzml|mzxml|mzdata\\.xml|mzdata|mzmlb|mz5|mzpeak|mzfeatf|mgf|raw|wiff|wiff2|dam|d|cdf|nc|lcd|qgd|uimf|t2d|gz";
+const RUN_EXT = "mzidx|mzml|mzxml|mzdata\\.xml|mzdata|mzmlb|mz5|imzml|mzpeak|mzfeatf|mgf|raw|wiff|wiff2|dam|d|cdf|nc|lcd|qgd|uimf|t2d|gz";
 const RUN_END = new RegExp(`(.)\\.(${RUN_EXT})(\\.gz)?$`, "i"), RUN_ENDS = new RegExp(`(.)(\\.(${RUN_EXT}))+$`, "i");
 /** The name of a run as its file gives it, lower case: no folder, no part tag (`#MS2`), no extension; `T5.wiff.mzML` is `t5.wiff`. @param {unknown} name */
 const runLabel = name => (String(name || "").split(/[\\/]/).pop() || "").replace(/#.*$/, "").trim().replace(RUN_END, "$1").toLowerCase();

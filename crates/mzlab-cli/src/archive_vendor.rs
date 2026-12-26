@@ -17,6 +17,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
     let has = |f: &str| p.join(f).is_file();
     match name.rsplit('.').next().unwrap_or("") {
         "wiff" | "scan" => "SCIEX WIFF with its .wiff.scan (SCIEX)",
+        "imzml" | "ibd" => "imzML with its .ibd (imaging mass spectrometry, open standard)",
         "wiff2" => "SCIEX WIFF2 (SCIEX)",
         "d" if has("analysis.tdf") || has("analysis.tsf") => "Bruker timsTOF .d folder (Bruker)",
         "d" if has("analysis.baf") => "Bruker BAF .d folder (Bruker)",
@@ -36,7 +37,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
 }
 
 impl Gather<'_> {
-    /// The original files of the input `name` (a `.wiff` brings its `.wiff.scan`, a folder every file in it) under `inputs/vendor/`.
+    /// The original files of the input `name` (a `.wiff` brings its `.wiff.scan`, an `.imzML` its `.ibd`, a folder every file in it) under `inputs/vendor/`.
     pub(crate) fn originals(&mut self, name: &str, p: &Path) {
         let note = Some(format(p));
         match crate::flow_set::originals(p) {

@@ -24,6 +24,7 @@ pub const AGILENT: &[&str] = &[
     "x.D/dataSim.ms",
     "x.D/MSD1.MS",
 ];
+pub const IMZML: &[&str] = &["x.imzML", "x.ibd"];
 pub const SCIEX: &[&str] = &["x.wiff", "x.wiff.scan"];
 pub const WATERS: &[&str] = &[
     "x.raw/_FUNCTNS.INF",
@@ -143,6 +144,11 @@ pub fn lettori_aperti(data: &[u8]) -> Found {
     names
         .into_iter()
         .fold(None, |found, n| file(n, data).or(found))
+}
+
+/// An imaging mzML: the XML and the `.ibd` with its arrays.
+pub fn lettori_imzml(data: &[u8]) -> Found {
+    read(&unpack(IMZML, data))
 }
 
 /// ANDI/netCDF.

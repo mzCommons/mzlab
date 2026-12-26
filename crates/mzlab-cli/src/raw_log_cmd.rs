@@ -64,7 +64,7 @@ fn open_format(f: &Path) -> bool {
     let name = f.to_string_lossy().to_lowercase();
     let name = name.strip_suffix(".gz").unwrap_or(&name);
     [
-        ".mzml", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".mzpeak", ".xml", ".cdf",
+        ".mzml", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".imzml", ".mzpeak", ".xml", ".cdf",
     ]
     .iter()
     .any(|x| name.ends_with(x))

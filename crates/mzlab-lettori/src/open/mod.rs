@@ -1,6 +1,10 @@
 //! The family `aperti`: formats with a public specification that the engine does not read (docs/agenti/readers-open.md). One module per format, each with its `ENTRY`.
 
 mod cut_end;
+#[cfg(any(feature = "hdf5", feature = "aperti", feature = "tutte"))]
+pub(crate) mod external;
+#[cfg(any(feature = "aperti", feature = "tutte"))]
+pub mod imzml;
 pub mod mzdata;
 mod mzdata_head;
 mod mzdata_pass;

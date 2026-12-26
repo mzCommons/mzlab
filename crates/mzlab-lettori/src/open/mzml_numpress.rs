@@ -75,7 +75,7 @@ pub struct NumpressReader {
     sha1: Option<Option<String>>,
     /// The extra of the spectrum `scansione` read last (the writer asks for it right after).
     last: RefCell<Option<(usize, SpectrumExtra)>>,
-    /// Where arrays that are not in the XML come from (mzMLb), put into each spectrum and chromatogram before it is read.
+    /// Where arrays that are not in the XML come from (mzMLb, imzML), put into each spectrum and chromatogram before it is read.
     external: Option<Box<dyn np_rewrite::Externals>>,
     /// Where the optical spectra of the file are (`mzml_uv`): they are no scans.
     pub(super) optical: Vec<(u64, u64)>,
@@ -432,16 +432,20 @@ pub(super) fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> 
     open_data(name, data, dim, limits, None)
 }
 
-/// The reader over the XML `data` of `dim` bytes; `external` supplies the arrays the XML does not hold (mzMLb), with the format of the file that holds
+/// The reader over the XML `data` of `dim` bytes; `external` supplies the arrays the XML does not hold (mzMLb, imzML), with the format of the file that holds
 /// them and whether that file is cut short.
 pub(crate) fn open_data(
     name: String,
     mut data: Box<dyn ReadAt>,
     dim: u64,
     limits: &Limits,
-    external: Option<(Box<dyn np_rewrite::Externals>, &'static str, bool)>,
+    mut external: Option<(Box<dyn np_rewrite::Externals>, &'static str, bool)>,
 ) -> Result<Box<dyn Reader>> {
-    let (table, lost) = scantable::read_written(&mut data, dim)?;
+    let (mut table, lost) = scantable::read_written(&mut data, dim)?;
+    if let Some((e, _, cut)) = external.as_mut() {
+        table.declared = table.declared.max(table.rows.len());
+        *cut |= e.leave_out(&mut *data, &mut table.rows)?;
+    }
     limits.ok_entries(table.rows.len() as u64)?;
     let mut index = Vec::with_capacity(table.rows.len());
     for (k, r) in table.rows.iter().enumerate() {

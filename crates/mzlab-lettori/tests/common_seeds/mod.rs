@@ -8,9 +8,11 @@ use crate::common::shimadzu::*;
 use crate::common::shimadzu_pda::pda;
 use crate::common::shimadzu_qtof::{lcd_qtof_run, lcd_qtof_with, RUN};
 use crate::common::{b64, mzml_di, scans, thermo::Raw, Cod};
-use crate::ingressi_lettori::{pack, AGILENT, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_YEP, WATERS};
+use crate::ingressi_lettori::{
+    pack, AGILENT, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_YEP, IMZML, WATERS,
+};
 use crate::{
-    common_baf, common_flex, common_ims, common_sqlite, common_t2d,
+    common_baf, common_flex, common_ims, common_imzml, common_sqlite, common_t2d,
     common_thermo_multi_uv as multi, common_uimf, common_waters, common_yep,
 };
 use mzlab_core::numpress::Np;
@@ -22,6 +24,7 @@ pub fn all() -> Vec<Seed> {
     let mut v = Vec::new();
     for (family, seeds) in [
         ("aperti", open_formats()),
+        ("imzml", imzml()),
         ("andi", andi()),
         ("thermo", thermo()),
         ("agilent", agilent()),
@@ -343,6 +346,17 @@ fn flex() -> Named {
 fn yep() -> Named {
     let run = common_yep::file(&common_yep::run());
     vec![("trap", pack(BRUKER_YEP, &common_yep::members("x.d", run)))]
+}
+
+fn imzml() -> Named {
+    let seed = |i: common_imzml::Image| {
+        let (x, b) = i.bytes();
+        pack(IMZML, &[("x.imzML".into(), x), ("x.ibd".into(), b)])
+    };
+    vec![
+        ("continuous", seed(common_imzml::Image::continuous())),
+        ("processed", seed(common_imzml::Image::processed())),
+    ]
 }
 
 fn t2d() -> Named {

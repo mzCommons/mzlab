@@ -4,6 +4,7 @@
 #![cfg(feature = "tutte")]
 
 mod common;
+mod common_imzml;
 mod common_sqlite;
 mod common_t2d;
 mod common_waters;
@@ -322,6 +323,19 @@ fn andi_mutated() {
         0,
         false,
     ));
+}
+
+#[test]
+fn imzml_mutated() {
+    for i in [
+        common_imzml::Image::continuous(),
+        common_imzml::Image::processed(),
+    ] {
+        let (x, b) = i.bytes();
+        let both = vec![("x.imzML".to_string(), x), ("x.ibd".to_string(), b)];
+        require_none(explore("imzml", both.clone(), 0, true));
+        require_none(explore("imzml ibd", both, 1, false));
+    }
 }
 
 #[test]

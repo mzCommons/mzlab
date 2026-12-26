@@ -17,6 +17,8 @@ mod common_ims;
 mod common_seeds;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
+#[path = "../tests/common_imzml/mod.rs"]
+mod common_imzml;
 #[path = "../tests/common_t2d/mod.rs"]
 mod common_t2d;
 #[path = "../tests/common_thermo_multi_uv/mod.rs"]

@@ -25,6 +25,10 @@
     <comment>mz5 mass spectrometry data</comment>
     <glob pattern="*.mz5"/>
   </mime-type>
+  <mime-type type="application/x-imzml">
+    <comment>imzML mass spectrometry image</comment>
+    <glob pattern="*.imzML"/>
+  </mime-type>
   <mime-type type="application/x-mzpeak">
     <comment>mzPeak mass spectrometry data (draft 0.9)</comment>
     <glob pattern="*.mzpeak"/>

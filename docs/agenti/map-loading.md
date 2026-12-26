@@ -45,7 +45,8 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | UV/DAD | inside mzML or manufacturer files | `mzml_dad.rs` (`dad_matrix` read from the tail, or `MS:1000804` spectra by steps); vendors: `dad_map` of the `Lettore` trait; `channels_uv.rs` serves `uv:twc`, `uv:<nm>` | same code | `.uv` as a file: not found |
 | `.mzidx` | index | only as a derivative in OPFS (`idx/`); as a file to open: not found | only as a cache (`app_cache_dir()/mzidx`) | 64 B header + meta + scan table; peaks in 64K windows (`idxwalk.rs`); version > 2 → `error.newerFormat` |
 | `.dam` | SCIEX method | `lr_put` without an index (`rust-worker.js`) | same | read on demand |
-| mzMLb, imzML | – | not found | not found | – |
+| mzMLb | `hdf5/mzmlb.rs` | module `aperti` | same code | `readers-hdf5.md` |
+| imzML + `.ibd` | `open/imzml.rs` | module `aperti`, two files paired by `imzml-pair.js` | same code | `imzml.md` |
 | Libraries `.msp`, `.mgf`, `.json`, MassBank, `.mzlib` | – | not raw data: `mzlab-lib` (`parse.rs` `detect`; `.mzlib` read by directory, blocks decoded on demand); `libreria-worker.js` | – | `libraries.md` |
 | `.mzfeat`, `.mzflow` | – | derivatives/plans, not raw data (`file-sicuri.js`: 8 MB, depth 32; beyond, `workflow.err.too*`) | – | – |
 

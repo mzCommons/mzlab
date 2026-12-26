@@ -7,6 +7,9 @@ use mzlab_core::json::parse;
 
 use crate::execute;
 
+#[path = "../../mzlab-lettori/tests/common_imzml/mod.rs"]
+mod common_imzml;
+
 fn cli(a: &[&str]) -> crate::Outcome {
     execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
 }
@@ -112,5 +115,39 @@ fn a_synthetic_pair_opens_from_either_half() {
         o.stdout
     };
     assert_eq!(ids("Pair.wiff"), ids("PAIR.WIFF.SCAN"));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// An image is a run of two files: either half is enough, the folder gives one mzML, and a half alone is refused with the name of the pair.
+#[test]
+fn an_imzml_brings_its_ibd_and_is_one_run() {
+    let d = tmp("image");
+    let (x, b) = common_imzml::Image::processed().bytes();
+    std::fs::create_dir_all(d.join("in")).unwrap();
+    std::fs::write(d.join("in/Slide 1.imzML"), &x).unwrap();
+    std::fs::write(d.join("in/Slide 1.IBD"), &b).unwrap();
+    let path = |n: &str| d.join(n).to_string_lossy().into_owned();
+    let mut made = Vec::new();
+    for (k, input) in ["in", "in/Slide 1.imzML", "in/Slide 1.IBD"]
+        .iter()
+        .enumerate()
+    {
+        let out = path(&format!("out{k}"));
+        let o = cli(&["file", "convert", &path(input), "--out", &out]);
+        assert_eq!(o.code, 0, "{input}: {}", o.stderr);
+        let files: Vec<_> = std::fs::read_dir(&out)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().is_file())
+            .collect();
+        assert_eq!(files.len(), 1, "{input}");
+        assert_eq!(files[0].file_name(), "Slide 1.mzML", "{input}");
+        made.push(std::fs::read(files[0].path()).unwrap());
+    }
+    assert!(made[0] == made[1] && made[1] == made[2]);
+    std::fs::write(d.join("lone.imzML"), &x).unwrap();
+    let o = cli(&["file", "info", &path("lone.imzML"), "--json"]);
+    assert_eq!(o.code, 4, "{}", o.stderr);
+    assert!(o.stderr.contains("err.file.imzmlPair"), "{}", o.stderr);
     let _ = std::fs::remove_dir_all(&d);
 }

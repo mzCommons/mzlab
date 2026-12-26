@@ -23,6 +23,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_avvio_shell": {"sito"},
     "e2e_boot_late_modules": {"sito"},
     "e2e_bruker_flex": {"sito"},
+    "e2e_imzml": {"sito"},
     "e2e_bruker_native": {"sito"},
     "e2e_bruker_yep": {"sito"},
     "e2e_agilent_ims": {"sito"},

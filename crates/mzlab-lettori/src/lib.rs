@@ -91,6 +91,8 @@ static ENTRY_MZML_ENC: ReaderEntry = open::mzml_enc::ENTRY;
 static ENTRY_MZXML_GZ: ReaderEntry = open::mzml_gz::ENTRY_MZXML;
 #[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
 static ENTRY_MZML_WRAPPED: ReaderEntry = open::mzml_wrapped::ENTRY;
+#[cfg(any(feature = "aperti", feature = "tutte"))]
+static ENTRY_IMZML: ReaderEntry = open::imzml::ENTRY;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 static ENTRY_MZMLB: ReaderEntry = hdf5::mzmlb::ENTRY;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
@@ -184,6 +186,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZXML_GZ),
         #[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
         Some(&ENTRY_MZML_WRAPPED),
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        Some(&ENTRY_IMZML),
         #[cfg(any(feature = "hdf5", feature = "tutte"))]
         Some(&ENTRY_MZMLB),
         #[cfg(any(feature = "hdf5", feature = "tutte"))]
@@ -305,7 +309,8 @@ fn open_as(
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 10] = [
+const ONLY_HERE: [&str; 11] = [
+    ".imzml",
     ".mzxml",
     ".mzxml.gz",
     ".cdf",

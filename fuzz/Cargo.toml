@@ -149,6 +149,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_imzml"
+path = "fuzz_targets/lettori_imzml.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_t2d"
 path = "fuzz_targets/lettori_t2d.rs"
 test = false

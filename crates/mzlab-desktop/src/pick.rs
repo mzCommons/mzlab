@@ -65,10 +65,11 @@ fn folder(state: &State, dir: &Path) -> mzlab_core::Result<Vec<PickedFile>> {
 
 /// The files of the paths the page gave. A folder gives every file under it, named from the folder's parent (the page groups the datasets, `CartCarica.give`); a `.zip`
 /// is inflated first (`State::pick_zip`). A path that cannot be opened is a stand-in of its own name with `err`: nothing the user gave goes without an answer.
+/// An `.imzML` brings its `.ibd` (`opening::with_image_half`).
 /// Slow on a network disk or a large archive: call it off the thread of the window (`blocking.rs`).
 pub(crate) fn register(state: &State, paths: Vec<PathBuf>) -> Vec<PickedFile> {
     let mut out = Vec::new();
-    for p in paths {
+    for p in opening::with_image_half(paths) {
         let got = if p.is_dir() {
             folder(state, &p)
         } else if opening::is_zip(&p) {

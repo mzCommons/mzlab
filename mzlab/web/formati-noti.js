@@ -28,6 +28,8 @@ export const FORMATI = [
   { re: /\.t2d$/i, ext: ".t2d", vendors: ["SCIEX"], fmt: ".t2d", st: "read" },
   { re: /\.uimf$/i, ext: ".uimf", vendors: ["PNNL"], fmt: "UIMF", st: "read" },
   { re: /\.mz5$/i, ext: ".mz5", vendors: ["PSI"], fmt: "mz5", st: "read" },
+  { re: /\.imzml$/i, ext: ".imzml", vendors: ["Imaging"], fmt: "imzML", st: "read" },
+  { re: /\.ibd$/i, ext: ".ibd", vendors: ["Imaging"], fmt: "imzML (.ibd)", st: "read" },
   { re: /\.mzxml$/i, ext: ".mzxml", vendors: ["ISB"], fmt: "mzXML", st: "read" },
 ];
 
