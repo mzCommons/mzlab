@@ -4,7 +4,7 @@
   "name": "mzLab",
   "description": "mzLab is free, open-source software for LC-MS and GC-MS data. It opens mzML files and the raw files of Thermo, SCIEX, Agilent, Waters, Shimadzu and Bruker instruments without any vendor software or library. One Rust engine runs in the web browser (WebAssembly, no installation), in a desktop app for macOS, Windows and Linux, and in the command-line tool mzlab-cli, which also serves its commands to AI assistants over MCP. It integrates MRM peaks and builds calibration curves, detects and aligns features for non-targeted screening of high-resolution data, searches MS2 spectra in free public spectral libraries and draws molecules and transformation pathways. Each result shows its parameters, scores and errors, and each automatic choice is logged, so the user can check it and decide. What was tested for each file format is listed in docs/reader-coverage.md of the repository. No account and no tracking: files never leave the user's computer. Web app: https://mzcommons.github.io/mzlab/ . Documentation: https://mzcommons.github.io/mzlab/docs/ .",
   "version": "1.3.1",
-  "dateModified": "2026-12-26",
+  "dateModified": "2026-12-27",
   "identifier": "https://doi.org/10.5281/zenodo.24946752",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/mzCommons/mzlab",
