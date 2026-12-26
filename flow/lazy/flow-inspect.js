@@ -12,12 +12,12 @@
     return ports.children.length ? ports : null;
   };
 
-  /** the files open in the Data tab, as the Import data card shows them: «No file loaded» with a way to Data, or the count and the first names @param {any} el */
-  const dataState = (el, type = "") => {
-    const names = F.dataFiles();
+  /** the files of the run, as the Import data card shows them: «No file loaded» with a way to Data, or the count and the first names @param {any} S @param {any} el */
+  const dataState = (S, el, type = "") => {
+    const n = F.dataFiles().length, names = F.runFiles(S);
     if (type === "raw" && names.length && F.rawFiles) return F.rawFiles();
     if (!names.length) return el("p", { class: "fl-note fl-data" }, el("span", { text: "No file loaded. " }), F.btn("import", "Go to Data tab to open files", () => { const b = document.querySelector('#nav [data-v="data"]'); if (b) /** @type {HTMLElement} */ (b).click(); }, "Open Data"));
-    return el("p", { class: "fl-note fl-data", text: `${names.length} file${names.length > 1 ? "s" : ""} in Data: ${names.slice(0, 3).join(", ")}${names.length > 3 ? ", …" : ""}` });
+    return el("p", { class: "fl-note fl-data", text: `${names.length < n ? names.length + " of " : ""}${n} file${n > 1 ? "s" : ""} in Data: ${names.slice(0, 3).join(", ")}${names.length > 3 ? ", …" : ""}` });
   };
 
   /** @param {any} S state {plan, reg, problems} @param {any | null} node @param {{done: (focus?: string) => void, select: (key: string) => void, remove: (node: any) => void, model: any}} c */
@@ -36,7 +36,7 @@
     if (node.kind === "files") {
       // an infusion is explored file by file and has no roles or times: the table of the files instead of the metadata
       const raw = node.files.some((/** @type {any} */ f) => f.type === "raw"), more = raw ? F.addFilesBox : F.importBox;
-      box.append(dataState(el, raw ? "raw" : ""), ...(more ? [more(S)] : []));
+      box.append(dataState(S, el, raw ? "raw" : ""), ...(more ? [more(S)] : []));
     }
     if (node.kind === "input") { box.append(node.file && F.biotListBox && F.importedList(S.plan, node.file.name) ? F.biotListBox(S, node.file) : node.file && node.file.type === "samples" && F.samplesEditor ? F.samplesEditor(S, node.file) : node.file && node.file.type === "structure" && F.parentEditor ? F.parentEditor(S, node.file) : node.file && node.file.type === "transform" && F.decisionsEditor ? F.decisionsEditor(S, node.file) : F.addFilesBox ? el("div", {}, dataState(el, node.file && node.file.type), F.addFilesBox(S)) : dataState(el));
       box.append(F.btn("x", `Remove ${node.title}`, () => c.remove(node), "Remove")); return box; }
