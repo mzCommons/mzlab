@@ -173,6 +173,9 @@ pub(super) fn read(b: &[u8]) -> Unt {
             _ => found.traces.push(t),
         }
     }
+    // a channel of the method that measured nothing is one zero at time zero
+    let unused = |t: &Chromatogram| t.time == [0.0] && t.intensity == [0.0];
+    found.traces.retain(|t| !unused(t));
     found.lost += usize::from(odd);
     found
 }
@@ -183,7 +186,7 @@ fn uv_names(b: &[u8]) -> Vec<String> {
         let at = CHANNELS + k * CHANNEL;
         let name = text(b, at + CHANNEL_NAME, 64)?;
         (u32_at(b, at)? == UV).then(|| match name.parse::<f64>() {
-            Ok(_) => format!("UV {name} nm"),
+            Ok(nm) => format!("UV {nm} nm"), // «280.000000» in some files
             Err(_) => name,
         })
     };

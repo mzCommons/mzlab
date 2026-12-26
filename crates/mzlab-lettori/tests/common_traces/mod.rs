@@ -31,6 +31,9 @@ pub fn unt(flow: f32) -> Vec<u8> {
     unt_block(&mut b, 0x04, 200.0, &[7.0, 8.0]);
     unt_block(&mut b, 0x40, 200.0, &[0.0, 0.5, 1.0]);
     unt_block(&mut b, 0x80, 200.0, &[1.5, 20.0, -2.5]);
+    // a channel of the method that measured nothing: it is no trace
+    unt_block(&mut b, 0x40, 0.0, &[0.0]);
+    unt_block(&mut b, 0x80, 0.0, &[0.0]);
     // each answer of the pump comes twice
     let times = [0.25, 0.25, 0.75, 0.75];
     for (id, y) in [
@@ -50,7 +53,8 @@ pub fn unt_head() -> Vec<u8> {
     let mut b = vec![0u8; UNT_HEAD];
     put(&mut b, 0, MAGIC);
     put(&mut b, 0xc60, b"Invented detector");
-    for (k, (kind, name)) in [(3u32, "BPC,All"), (1, "254")].into_iter().enumerate() {
+    let channels = [(3u32, "BPC,All"), (1, "254.000000"), (1, "999")];
+    for (k, (kind, name)) in channels.into_iter().enumerate() {
         let at = 0x1ed0 + 584 * k;
         put(&mut b, at, &kind.to_le_bytes());
         put(&mut b, at + 0x20, name.as_bytes());
