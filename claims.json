@@ -108,6 +108,7 @@
   },
   "THERMO-LTQ-PRECURSOR-MZ": {
     "branch": "codex/8790-ltq-precursor",
+    "checkout": "90ac46de8d9b4294a606a7732853c62c",
     "created": 1798323548,
     "expires": 1798337948,
     "lease": 14400,
