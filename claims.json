@@ -102,5 +102,28 @@
       "tools/verifica_needs.py"
     ],
     "seen": 1798281877
+  },
+  "THERMO-DET": {
+    "branch": "claude/project-thread-bzs2m5",
+    "created": 1798282001,
+    "expires": 1798296401,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/data/known-formats.json",
+      "crates/mzlab-core/src/rawreader/chroms.rs",
+      "crates/mzlab-core/src/rawreader_pressure_tests.rs",
+      "crates/mzlab-lettori/tests/robustness_thermo.rs",
+      "crates/mzlab-lettori/tests/thermo_analog_times.rs",
+      "crates/mzlab-lettori/tests/thermo_guess_followups.rs",
+      "crates/mzlab-rawsynth/src/channel.rs",
+      "crates/mzlab-rawsynth/src/writer.rs",
+      "docs/agenti/readers-module.md",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/reader/pda.rs",
+      "vendor/opentfraw/src/robust.rs"
+    ],
+    "seen": 1798282001
   }
 }
