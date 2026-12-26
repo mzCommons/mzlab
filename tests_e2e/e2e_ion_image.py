@@ -146,7 +146,8 @@ try:
         def transitions():
             w = r.b.new_page(viewport={"width": 1440, "height": 900}); w.goto(pg.url); load(w, DESI); M = "E.panels.find(q => q.type === 'mrm')"
             w.wait_for_function(f"{M}?._a", timeout=60000); w.evaluate(f"setActive({M})"); w.wait_for_selector(BTN + ":not([aria-disabled=true])", timeout=60000); w.click(BTN)
-            w.wait_for_function(f"{M}._img?.map?.transition === 'all'", timeout=60000)
+            w.wait_for_function(f"{M}._img?.map?.transition?.q1 === 300.1", timeout=60000)       # the one the panel shows
+            w.select_option(".im-pop [data-f=tr]", index=0); w.wait_for_function(f"{M}._img.map.transition === 'all'", timeout=60000)
             assert w.is_hidden(".im-pop [data-f=mz]") and w.evaluate("document.activeElement.dataset.f") == "tr"
             assert w.evaluate("[...document.querySelectorAll('.im-pop [data-f=tr] option')].length") == 3
             w.select_option(".im-pop [data-f=tr]", index=2); w.wait_for_function(f"{M}._img.map.transition.q3 === 110.2", timeout=60000)
