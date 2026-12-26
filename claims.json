@@ -32,6 +32,33 @@
     ],
     "seen": 1798276111
   },
+  "THERMO-LCQ-V47": {
+    "branch": "claude/thermo-lcq-v47",
+    "created": 1798276807,
+    "expires": 1798287607,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/data/known-formats.json",
+      "crates/mzlab-lettori/tests/robustness_thermo.rs",
+      "crates/mzlab-lettori/tests/robustness_thermo_openings.rs",
+      "crates/mzlab-lettori/tests/thermo_lcq_first.rs",
+      "crates/mzlab-lettori/tests/thermo_synthetic_hr.rs",
+      "crates/mzlab-rawsynth/src/event.rs",
+      "crates/mzlab-rawsynth/src/head.rs",
+      "crates/mzlab-rawsynth/src/set.rs",
+      "crates/mzlab-rawsynth/src/trap.rs",
+      "docs/agenti/reader-coverage.md",
+      "tools/raw_layout_check.py",
+      "vendor/opentfraw/src/header.rs",
+      "vendor/opentfraw/src/reader/head.rs",
+      "vendor/opentfraw/src/robust.rs",
+      "vendor/opentfraw/src/scan_event.rs",
+      "vendor/opentfraw/src/scan_format.rs",
+      "vendor/opentfraw/src/scan_legacy.rs"
+    ],
+    "seen": 1798276807
+  },
   "TP-FAMILY-ROWS": {
     "branch": "claude/project-thread-8a60gg",
     "created": 1798276541,
