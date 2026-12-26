@@ -1,4 +1,19 @@
 {
+  "APP-AWAKE-LINUX": {
+    "branch": "claude/linux-awake",
+    "created": 1798310092,
+    "expires": 1798338892,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/awake.rs",
+      "crates/mzlab-desktop/src/awake_linux.rs",
+      "crates/mzlab-desktop/src/awake_linux_tests.rs",
+      "crates/mzlab-desktop/src/awake_tests.rs",
+      "docs/agenti/rust-desktop-window.md"
+    ],
+    "seen": 1798310092
+  },
   "FIGURE-PPTX": {
     "branch": "claude/figure-pptx",
     "checkout": "7046552b155b42bea5ad03d9b22be626",
