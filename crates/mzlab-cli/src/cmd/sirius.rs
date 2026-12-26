@@ -25,7 +25,7 @@ fn send(_: Vec<String>) -> Outcome {
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new(
         "sirius status",
-        "mzlab-cli sirius status [--port N]   SIRIUS state",
+        "mzlab-cli sirius status [--port N]   state",
         status,
     )
     .schema("sirius-status/1")

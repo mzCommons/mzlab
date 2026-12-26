@@ -4,9 +4,11 @@ description: How to prepare an mzLab release up to the draft, consistent with do
 ---
 # Release preparation
 
+Most versions go out by themselves (`docs/agenti/release.md`, 3d): this page is for a large one, or for a start by hand. A red one waits in an issue with the label `release-blocker`: find the cause, correct it on `main`, close the issue.
+
 Read `docs/agenti/release.md` first; it is the source of truth. If this skill and that file differ, follow the file and say so.
 
-1. Only for X.Y.0 (minor/major): copy `docs/release/CHECKLIST-TEMPLATE.md` to `CHECKLIST-<version>.md` in the same folder and tick each box only after checking it. A patch (Z > 0) needs no checklist file; the gate logs `skipped (patch release)`.
+1. Only for an X.Y.0 with more than 20 `Added` lines: copy `docs/release/CHECKLIST-TEMPLATE.md` to `CHECKLIST-<version>.md` in the same folder and tick each box only after checking it. A patch or a small minor needs no checklist file; the gate logs `skipped`.
 2. Run `python3 tools/changelog_prs.py --dry-run`, then without `--dry-run`: it moves the "Unreleased" entries and the `## Changelog` lines of the merged PRs into `## [X.Y.Z] - YYYY-MM-DD`, and proposes the version; fix the `missing` PRs by hand (English; Added / Changed / Fixed; this text becomes the release notes). Preview: `python3 tools/versione.py --note vX.Y.Z`.
 3. Set the same `X.Y.Z` in `Cargo.toml`, `crates/mzlab-desktop/tauri.conf.json` and `CITATION.cff`; check with `python3 tools/versione.py` (and `--tag vX.Y.Z`). Version change touches the golden data: regenerate with `MZLAB_UPDATE_GOLDEN=1 python3 tools/verifica.py --only <test>`.
 4. `python3 tools/gate_release.py` must print OK (cli.md rows, INDICE citations, crate READMEs, code map, versions agree, CHANGELOG section; for X.Y.0 also the checklist all ticked).

@@ -66,7 +66,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol cip`
 
-R/S and E/Z of a drawing.
+R/S and E/Z.
 
 ```
 mzlab-cli mol cip REQUEST.json|-
@@ -346,7 +346,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol open`
 
-Editor text of a file.
+Editor text.
 
 ```
 mzlab-cli mol open FILE|- [--check]

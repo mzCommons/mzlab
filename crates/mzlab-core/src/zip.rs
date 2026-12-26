@@ -60,9 +60,12 @@ pub fn crc32(data: &[u8]) -> u32 {
     c.value()
 }
 
+// out of line: inlined at its 25 calls it takes 2 kB of every module that writes a zip
+#[inline(never)]
 fn u16le(o: &mut Vec<u8>, v: u16) {
     o.extend_from_slice(&v.to_le_bytes());
 }
+#[inline(never)]
 fn u32le(o: &mut Vec<u8>, v: u32) {
     o.extend_from_slice(&v.to_le_bytes());
 }

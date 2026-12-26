@@ -40,18 +40,18 @@
 #dropwrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center;justify-items:center;padding:16px;box-sizing:border-box;min-height:clamp(220px,48vh,520px);border-radius:14px;background:color-mix(in srgb,var(--sel) 48%,var(--panel))}
 #drop::before{content:"";position:absolute;inset:0;border-radius:inherit}
 #start #dropwrap #drop{position:static;grid-area:1/1;padding:0;min-height:0;height:auto;width:100%;flex-direction:column;align-items:center;gap:14px;border:0;background:transparent;box-shadow:none;border-radius:inherit}
-#droplink{grid-area:2/1;place-self:center;z-index:1;margin:10px 0 0;padding:0;pointer-events:none}
-#droplink #cartpick{pointer-events:auto}
-#start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec){display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:5px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:none;color:var(--ink);font-weight:500;text-decoration:none;gap:8px;font-size:calc(14px * var(--tz,1))}
-#start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec):hover{background:var(--sel);border-color:var(--accent)}
+#droplink{grid-area:2/1;place-self:center;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;z-index:1;margin:10px 0 0;padding:0;pointer-events:none}
+#droplink :is(#cartpick,#linkpick){pointer-events:auto}
+#start .land-row :is(#cartpick.linkbtn,#linkpick.linkbtn,#demobtn.sec,.dl-b.sec){display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:5px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:none;color:var(--ink);font-weight:500;text-decoration:none;gap:8px;font-size:calc(14px * var(--tz,1))}
+#start .land-row :is(#cartpick.linkbtn,#linkpick.linkbtn,#demobtn.sec,.dl-b.sec):hover{background:var(--sel);border-color:var(--accent)}
 #start .land-row :is(#cartpick,#demobtn,.dl-b) svg{flex:none;width:18px;height:18px;color:var(--muted)}
-@media(pointer:coarse){#start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec){min-height:44px}}
+@media(pointer:coarse){#start .land-row :is(#cartpick.linkbtn,#linkpick.linkbtn,#demobtn.sec,.dl-b.sec){min-height:44px}}
 /* Restore paints the saved toolbar while its controls are disabled and #wdata is hidden. */
 #v-workspace[data-work=landing]:has(#np-method:disabled):has(>#wdata:not([hidden])) #tools{display:none}
 #start #dropwrap #drop .drop-ic{margin:0;flex:none}
-#start #droplink #cartpick.linkbtn{gap:6px;border:0;background:transparent;padding:0 10px;color:var(--accent);font-size:calc(15px * var(--tz,1))}
-#start #droplink #cartpick svg{width:17px;height:17px;color:currentColor}
-#start #droplink #cartpick:hover span{text-decoration:underline;text-underline-offset:3px}
+#start #droplink :is(#cartpick,#linkpick).linkbtn{gap:6px;border:0;background:transparent;padding:0 10px;color:var(--accent);font-size:calc(15px * var(--tz,1))}
+#start #droplink :is(#cartpick,#linkpick) svg{width:17px;height:17px;color:currentColor}
+#start #droplink :is(#cartpick,#linkpick):hover span{text-decoration:underline;text-underline-offset:3px}
 /* The moving orbit extends past the 72 × 48 SVG viewport. Keep clipping at the pane. */
 #fl-hint svg.leaf{overflow:visible}
 @media(prefers-reduced-motion:reduce){#fl-hint .leaf{transform-style:flat}}

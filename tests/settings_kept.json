@@ -57,6 +57,7 @@
   "profile": "run",
   "qaqc": "setting",
   "reference": "setting",
+  "rel.box.at": "seen",
   "rel.box.seen": "seen",
   "rel.pending": "seen",
   "run": "run",

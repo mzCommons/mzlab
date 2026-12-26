@@ -142,7 +142,13 @@ pub(crate) fn originals(path: &Path) -> Result<Vec<(String, PathBuf)>> {
                 out.push((name.clone(), path.to_path_buf()));
                 out.insert(usize::from(half.leads()), (on, other));
             }
-            None => out.push((name.clone(), path.to_path_buf())),
+            None => {
+                out.push((name.clone(), path.to_path_buf()));
+                for p in mzlab_lettori::pair::others_in_dir(path) {
+                    let part = p.file_name().unwrap_or_default().to_string_lossy();
+                    out.push((part.into_owned(), p.clone()));
+                }
+            }
         }
     }
     Ok(out)

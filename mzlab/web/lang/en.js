@@ -92,6 +92,7 @@
     "phone",
     "pick",
     "profile-view",
+    "public-link",
     "qcal",
     "recent",
     "ref",

@@ -40,7 +40,7 @@ impl Aligned {
     }
 
     /// Copies the cells of row `r` of `src` to the end of `self` (columns only, not the members).
-    fn push_cells(&mut self, src: &Aligned, r: usize) {
+    pub(crate) fn push_cells(&mut self, src: &Aligned, r: usize) {
         let c = r * src.n_files..(r + 1) * src.n_files;
         self.area.extend_from_slice(&src.area[c.clone()]);
         self.height.extend_from_slice(&src.height[c.clone()]);

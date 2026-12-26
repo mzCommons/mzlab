@@ -14,6 +14,17 @@ fn text<'a>(v: &'a Value, key: &str) -> Option<&'a str> {
     v.get(key).and_then(Value::str)
 }
 
+/// The agent with the `commit` the page was built from: the engine does not know it (`build_agent`). A page built without one says "dev", which is left out.
+fn of_page(agent: &Agent, body: &Value) -> Agent {
+    let full =
+        |c: &&str| c.len() == 40 && c.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    let mut agent = agent.clone();
+    if let Some(c) = text(body, "commit").filter(full) {
+        agent.commit = Some(c.to_string());
+    }
+    agent
+}
+
 fn bad() -> Error {
     Error::new("err.flow.report")
 }
@@ -149,7 +160,11 @@ pub fn route(op: &str, body: &str, agent: &Agent) -> Result<String> {
             let registry = registry_from_value(b.get("registry").ok_or_else(bad)?)?;
             let jobs = b.get("jobs").ok_or_else(bad)?;
             let (run, text) = record_reports(plan.as_bytes(), &registry, jobs)?;
-            Ok(prov_json(agent, Some(&sha256_hex(text.as_bytes())), &run))
+            Ok(prov_json(
+                &of_page(agent, &b),
+                Some(&sha256_hex(text.as_bytes())),
+                &run,
+            ))
         }
         "plan" => Ok(plan_json(&parse(field("plan")?.as_bytes())?)),
         "link_warnings" => {

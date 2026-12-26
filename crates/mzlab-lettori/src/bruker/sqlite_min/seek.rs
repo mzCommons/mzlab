@@ -25,6 +25,29 @@ impl Sqlite {
         Ok(gaps)
     }
 
+    /// Gives `f` the number of every row and the first `n` bytes of its column `column`, from the part of the record that lies in its page; the gaps as in `heads`.
+    #[cfg(any(feature = "mzdb", feature = "tutte"))]
+    pub fn starts<F>(
+        &mut self,
+        root: u32,
+        (column, n): (usize, usize),
+        mut f: F,
+    ) -> Result<Vec<Range>>
+    where
+        F: FnMut(i64, &[u8]) -> Result<()>,
+    {
+        let mut gaps = Vec::new();
+        let all = (i64::MIN, i64::MAX);
+        self.leaves(root, all, Some(&mut gaps), |s, p, at| {
+            let (tot, rowid, start) = head(p, at)?;
+            let local = p.get(start..start + s.local(tot, false));
+            let local = local.ok_or_else(|| broken("cell payload"))?;
+            let from = body(local, column)?;
+            f(rowid, local.get(from..from + n).unwrap_or_default())
+        })?;
+        Ok(gaps)
+    }
+
     /// Gives `f` the rows of the tree at `root` whose number is in `range`, ends included, in order.
     pub fn rows_in<F>(&mut self, root: u32, range: Range, mut f: F) -> Result<()>
     where
@@ -132,6 +155,28 @@ fn head(p: &[u8], at: usize) -> Result<(u64, i64, usize)> {
     let (tot, a) = of(at)?;
     let (rowid, b) = of(at + a)?;
     Ok((tot, rowid as i64, at + a + b))
+}
+
+/// Where the value of column `n` starts in the record `b`.
+#[cfg(any(feature = "mzdb", feature = "tutte"))]
+fn body(b: &[u8], n: usize) -> Result<usize> {
+    let short = || broken("record header");
+    let (end, mut at) = varint(b).ok_or_else(short)?;
+    let mut from = usize::try_from(end).map_err(|_| short())?;
+    for _ in 0..n {
+        let (serial, k) = b.get(at..).and_then(varint).ok_or_else(short)?;
+        at += k;
+        let long = match serial {
+            0 | 8 | 9 => 0,
+            1..=4 => serial,
+            5 => 6,
+            6 | 7 => 8,
+            _ => (serial.saturating_sub(12)) / 2,
+        };
+        let long = usize::try_from(long).map_err(|_| short())?;
+        from = from.checked_add(long).ok_or_else(short)?;
+    }
+    Ok(from)
 }
 
 /// The first `n` values of the record that starts with `b`; a long value cut by the end of the page is an error.

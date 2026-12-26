@@ -53,7 +53,11 @@ impl WiffReader {
                         && r.damaged(k.is_some(), p.w.scan_experiment(r.experiment))
                 })
                 .count();
-        let cause = if cut > 0 { TRUNCATED } else { DAMAGED };
+        let cause = if cut > 0 || ole_lost > 0 {
+            TRUNCATED
+        } else {
+            DAMAGED
+        };
         // an MRM sample (cycles, no spectra) counts its cycles; a whole one stays `complete(0)`, as every record of it was before cycles were counted
         if n == 0 && p.damaged == 0 && p.cycles != Default::default() && cut + bad > 0 {
             return Ok(Losses::of(p.cycles.read + cut + bad, p.cycles.read, cause)

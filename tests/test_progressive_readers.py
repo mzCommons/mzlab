@@ -41,12 +41,14 @@ class ProgressiveReaders(unittest.TestCase):
         registry = lib.split("pub fn registry()", 1)[1].split("\n}", 1)[0]
         names = re.findall(r"Some\(\s*&(ENTRY_\w+)\s*\)", registry)
         self.assertCountEqual(names, bindings.keys())
+        direct_names = re.findall(r"Some\(\s*&([a-z]\w*(?:::\w+)+)\s*\)", registry)
+        self.assertEqual(len(names) + len(direct_names), registry.count("Some("))
         core = read(CORE / "readers.rs").split("pub static LETTORI:", 1)[1].split("];", 1)[0]
         direct = re.findall(r"crate::([\w:]+::ENTRY\w*)", core)
         self.assertTrue(direct)
         self.assertEqual({"mzlab_core::" + path for path in direct},
                          {path for path in bindings.values() if path.startswith("mzlab_core::")})
-        ids = [entry_id(bindings[name]) for name in names]
+        ids = [entry_id(path) for path in [bindings[name] for name in names] + direct_names]
         self.assertTrue(ids)
         self.assertEqual(len(ids), len(set(ids)))
         rows = [line.strip("|").split("|") for line in read(ROOT / "docs/progressive-readers.md").splitlines()

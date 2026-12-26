@@ -174,14 +174,14 @@ def test_seal_writes_packs_that_hold_the_files_of_the_manifest(tmp_path):
 
 @pytest.mark.skipif(shutil.which("zstd") is None, reason="zstd is not installed")
 def test_the_drawing_editor_has_its_own_packs_with_the_hashes_of_its_files(tmp_path):
-    out, files = site(tmp_path), {"index.html": b"<k>", "assets/a.js": b"k()", "assets/w.wasm": b"\0asm w", "LICENSE.txt": b"text"}
+    out, files = site(tmp_path), {"index.html": b"<k>", "assets/a.js": b"k()", "assets/w.wasm": b"\0asm w", "LICENSE.txt": b"text", "assets/index.modern-1.js": b"rare()"}
     for rel, body in files.items():
         (out / site_packs.DRAW / rel).parent.mkdir(parents=True, exist_ok=True)
         (out / site_packs.DRAW / rel).write_bytes(body)
     build_site.seal_sw(out, packs=True)
     draw = json.loads((out / site_packs.DIR / "draw.json").read_text(encoding="utf-8"))
     assert [[p.removeprefix(site_packs.DRAW) for p, _ in pk["files"]] for pk in draw["packs"]] == [["index.html", "assets/a.js"], ["assets/w.wasm"]], "text first"
-    assert draw["sums"] == {site_packs.DRAW + p: hashlib.sha256(b).hexdigest() for p, b in files.items() if p != "LICENSE.txt"}
+    assert draw["sums"] == {site_packs.DRAW + p: hashlib.sha256(b).hexdigest() for p, b in files.items() if p not in ("LICENSE.txt", "assets/index.modern-1.js")}, "a rare part travels when it is used"
     raw = [subprocess.run(["zstd", "-dc"], input=(out / pk["file"]).read_bytes(), capture_output=True, check=True).stdout for pk in draw["packs"]]
     assert raw == [b"<k>k()", b"\0asm w"]
     index = json.loads((out / site_packs.DIR / "index.json").read_text(encoding="utf-8"))

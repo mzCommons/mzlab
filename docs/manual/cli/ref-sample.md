@@ -63,7 +63,7 @@ See also: [`sample import`](#sample-import), [`sample pair`](#sample-pair), [`sa
 
 ## `sample roles`
 
-Roles from name words.
+Roles from names.
 
 ```
 mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]
@@ -175,7 +175,7 @@ See also: [`sample select`](#sample-select), `file convert`, `file method`.
 
 ## `sample select`
 
-Which samples LIST picks.
+Samples LIST picks.
 
 ```
 mzlab-cli sample select FILE [--sample LIST]

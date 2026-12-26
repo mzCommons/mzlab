@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json schema`. Every command also has `--jso
 
 ## `schema`
 
-JSON Schema NAME or the list.
+JSON Schema.
 
 ```
 mzlab-cli schema [--list | NAME]

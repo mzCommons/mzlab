@@ -57,6 +57,9 @@ const INPUT_KEYS: &[&str] = &[
     "err.cli.libdefault.https",
     "err.sirius.empty",
     "err.sirius.ms",
+    "err.publink.missing",
+    "err.publink.closed",
+    "err.publink.empty",
 ];
 const OUTPUT_KEYS: &[&str] = &[
     "err.cli.out",
@@ -70,8 +73,13 @@ const OUTPUT_KEYS: &[&str] = &[
     "err.sirius.login",
     "err.sirius.api",
     "err.sirius.other",
+    "err.publink.net",
+    "err.publink.busy",
+    "err.publink.answer",
+    "err.publink.damaged",
 ];
 const SELECTOR_KEYS: &[&str] = &[
+    "err.publink.file",
     "err.pack.flowTable",
     "err.sample.unknown",
     "err.function.unknown",

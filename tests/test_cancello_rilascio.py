@@ -103,6 +103,13 @@ def test_the_real_index_has_one_row_per_area_file():
     assert sorted(line.rsplit("`", 2)[-2].rsplit("/", 1)[-1] for line in rows) == sorted(p.name for p in (g.ROOT / "docs/agenti").glob("*.md") if p.name not in ("INDICE.md", "mappa.md"))  # mappa.md is generated (tools/indice.py) and gitignored: the CI writes it before pytest
 
 
+def test_the_real_tree_passes_the_gate_before_a_release_asks():
+    """What is not about the version itself is red in the pull request that breaks it, not on the night of a release. The code map has its own test."""
+    for check in g.CHECKS:
+        if check not in g.VERSIONED and check is not g.check_map:
+            assert check(g.ROOT)[1] == [], check.__name__
+
+
 def test_patch_release_needs_no_checklist(tmp_path):
     root = tree(tmp_path)
     (root / "docs/release/CHECKLIST-v1.2.3.md").unlink()
@@ -115,6 +122,17 @@ def test_minor_release_without_checklist_fails(tmp_path):
     (root / "Cargo.toml").write_text('[workspace.package]\nversion = "9.3.0"\n')
     rc, out = run(root)
     assert rc == 1 and "CHECKLIST-v9.3.0.md:1: missing" in out
+
+
+def test_small_minor_release_needs_no_checklist_and_a_large_one_does(tmp_path):
+    root = tree(tmp_path)
+    (root / "Cargo.toml").write_text('[workspace.package]\nversion = "9.3.0"\n')
+    for n, rc in ((g.SMALL_MINOR, 0), (g.SMALL_MINOR + 1, 1)):
+        (root / "CHANGELOG.md").write_text("## [Unreleased]\n\n## [9.3.0] - 2026-01-01\n### Added\n" + "- x\n" * n + "### Fixed\n- y\n\n## [1.2.3] - 2026-01-01\n### Added\n- old\n")
+        assert run(root)[0] == rc
+    (root / "docs/release/CHECKLIST-v9.3.0.md").write_text("- [ ] b\n")      # a checklist that exists is read
+    (root / "CHANGELOG.md").write_text("## [Unreleased]\n\n## [9.3.0] - 2026-01-01\n### Added\n- x\n")
+    assert run(root)[0] == 1
 
 
 def test_changelog_section_and_unreleased(tmp_path):

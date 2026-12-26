@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json sirius`. Every command also has `--jso
 
 ## `sirius status`
 
-SIRIUS state.
+State.
 
 ```
 mzlab-cli sirius status [--port N]

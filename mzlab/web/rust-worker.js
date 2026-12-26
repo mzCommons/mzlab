@@ -265,14 +265,12 @@ async function lrPut(m) {                                              // an upl
     try { f = await nativo.put(m, frac => { if (CANCELLED.has(m.name)) throw cancelled(); postMessage({ op: "progress", id: m.id, frac, phase: "read" }); }, plain.gunzipTo); }      // «Cancel» of the page: the copy stops at the next piece
     catch (e) { ARCH.release(m.name); natSweep(); throw e; }      // a member copied whole before the stop (the .wiff of a pair) has no stub: the sweep takes it
     lrFile.set(m.name, f);
-    await ARCH.persistOnce();
     return { info: JSON.stringify({ size: f.size }), files: [[m.name, f]] };
   }
   nativo.forget(m.name);                                               // a plain mzML of a name that held a sample of a maker's file: its stub is gone
   f = await sul.copy(m, size, inPlace, () => m.gz ? plain.putGz(m) : plain.putPlain(m));
   lrFile.set(m.name, f);
   if (/\.dam$/i.test(m.name)) ARCH.release(m.name);                    // a method has no index
-  await ARCH.persistOnce();
   return { info: JSON.stringify({ size: f.size }), files: [[m.name, f]] };
 }
 function earlyTicOf(job) {

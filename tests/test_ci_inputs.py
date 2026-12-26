@@ -211,7 +211,7 @@ def test_the_native_sources_of_the_app_run_the_site_checks_on_main_only():
 # A new name here means a look at what it reads before it joins the list.
 SITE_NAMES_APP = {
     "tests_e2e/e2e_dad_centroid_twin.py", "tests_e2e/formati_aperti.py", "tests_e2e/e2e_library_transport.py",   # docstrings only
-    "tests_e2e/e2e_draw_app_csp.py", "tools/versione.py", "tools/gate_release.py",   # tauri.conf.json
+    "tests_e2e/e2e_draw_app_csp.py", "tools/versione.py", "tools/gate_release.py", "tools/release_bump.py",   # tauri.conf.json
     "tests_e2e/e2e_sidebar_button_fixed.py", "tests_e2e/e2e_app_narrow.py",   # shim/desktop-titlebar.css
     "tools/build_site.py",   # DESKTOP_MIN
     "tools/controlla_i18n.py", "tools/indice.py",   # crate names in a list

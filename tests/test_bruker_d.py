@@ -41,6 +41,13 @@ def test_a_baf_folder_is_a_bruker_run_with_its_recalibration():
     assert run(code) == [[True, [], ["baf", "ami"], "baf"], [True, [], ["baf"], "baf"]]
 
 
+def test_a_signal_alone_goes_with_its_settings():
+    code = """(()=>{const g=a.group([['ser','t/f.d/'],['scan.xml','t/f.d/'],['SampleInfo.xml','t/f.d/'],['apexAcquisition.method','t/f.d/Z.m/'],['apexAcquisition.method','t/f.d/A.m/'],['Storage.mcf_idx','t/f.d/'],
+      ['fid','t/b.d/'],['analysis.baf','t/b.d/'],['apexAcquisition.method','t/b.d/A.m/'],['ser','t/n.d/']].map(([n,d])=>F(n,d)));
+      return g.runs.map(r=>[a.BrukerD.kind(r),a.BrukerD.taken(r),r.apex||null])})()"""
+    assert run(code) == [["ftms", ["ser", "scans", "sample", "apex"], "A.m/apexAcquisition.method"], ["baf", ["baf"], "A.m/apexAcquisition.method"], ["baf", [], None]]
+
+
 def test_what_the_lc_measured_goes_with_the_run():
     code = """(()=>a.group([['analysis.baf','t/b.d/'],['chromatography-data.sqlite','t/b.d/'],['analysis.tdf','t/s.d/'],['analysis.tdf_bin','t/s.d/'],['chromatography-data.sqlite','t/s.d/'],
       ['analysis.yep','t/y.d/'],['chromatography-data.sqlite','t/y.d/']].map(([n,d])=>F(n,d))).runs.map(r=>[r.bruker,a.BrukerD.taken(r)]))()"""
