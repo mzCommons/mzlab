@@ -51,25 +51,6 @@
     ],
     "seen": 1798249596
   },
-  "BRUKER-RAPIFLEX-MCF": {
-    "branch": "claude/flex-mcf-old-packing",
-    "checkout": "463e02303f674bda97aca5823a6c220b",
-    "created": 1798253093,
-    "expires": 1798263893,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/brukerbaf/blocks.rs",
-      "crates/mzlab-lettori/src/brukerbaf/blocks_tests.rs",
-      "crates/mzlab-lettori/src/brukerflex/container.rs",
-      "crates/mzlab-lettori/tests/bruker_flex_containers.rs",
-      "crates/mzlab-lettori/tests/common_baf/mod.rs",
-      "crates/mzlab-lettori/tests/common_mcf/mod.rs",
-      "docs/agenti/bruker-baf.md",
-      "docs/agenti/bruker-flex.md"
-    ],
-    "seen": 1798253093
-  },
   "E2E-CHROMIUM-STUCK": {
     "branch": "claude/e2e-stuck-says-where",
     "checkout": "f04beb8e7df24f098d5feca2c56c9b70",
