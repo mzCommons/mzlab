@@ -141,7 +141,8 @@ impl Cubic {
 }
 
 impl Lift {
-    /// The polynomials of the reference precursors come first; the run's own follows a vector that is not in a polynomial and `0 0 t0 t0 precursor`.
+    /// The polynomials of the reference precursors come first; the run's own follows a vector that is not in a polynomial and `0 0 T t0 precursor`:
+    /// `T` is the time set in the method and `t0` the one that was calibrated, the same in a spectrum that was not.
     fn read(p: &Params) -> Option<Lift> {
         let w = Words(p.text("NTBCal")?.split_whitespace().collect());
         let mut at = w.after(0, "V1.0CLift2CalibrationConstants")?;
@@ -153,7 +154,7 @@ impl Lift {
             }
             at = v.1;
         };
-        let t0 = w.number(next + 2)?;
+        let t0 = w.number(next + 3)?;
         if *w.0.get(next + 5)? != "V1.0CCalibPolynomial" {
             return None;
         }
@@ -194,10 +195,24 @@ impl Lift {
     }
 }
 
+/// The time of the first sample. `DELAY` is rounded to whole ns; the constants of the calibration start with the exact one.
+fn start(p: &Params) -> Option<f64> {
+    let delay = p.number("DELAY")?;
+    let exact = p.text("NTBCal").and_then(|t| {
+        let w = Words(t.split_whitespace().collect());
+        let named = [
+            "V3.0CTOFCalibrationConstants",
+            "V1.0CTOF2CalibrationConstants",
+        ];
+        named.iter().find_map(|n| w.number(w.after(0, n)?))
+    });
+    let near = |v: &f64| (1e-6..1.0).contains(&(v - delay).abs());
+    Some(exact.filter(near).unwrap_or(delay))
+}
+
 impl Calibration {
     pub fn new(p: &Params) -> Result<Calibration> {
-        let (Some(delay), Some(step)) = (p.number("DELAY"), p.number("DW").filter(|v| *v > 0.0))
-        else {
+        let (Some(delay), Some(step)) = (start(p), p.number("DW").filter(|v| *v > 0.0)) else {
             return Err(broken("no DELAY or DW in the parameters"));
         };
         let kind = p

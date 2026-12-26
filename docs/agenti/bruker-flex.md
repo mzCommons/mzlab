@@ -12,13 +12,13 @@
 
 ## Files
 - `fid`: `TD` whole numbers of 32 bits, little endian (`BYTORDA` 0) or big endian (1). Every point is written, as msconvert does.
-- `acqus`: `##$NAME= value` lines, Latin-1 (`params.rs`). The time of point `i` is `T = DELAY + i * DW`, in ns.
+- `acqus`: `##$NAME= value` lines, Latin-1 (`params.rs`). The time of point `i` is `T = DELAY + i * DW`, in ns. `DELAY` is rounded to whole ns: the constants of the calibration in `NTBCal` start with the exact time, which is used when it is less than 1 ns away.
 
 ## m/z (`calib.rs`)
 - MS: `A = ML3`, `B = sqrt(1e12 / ML1)`, `C = ML2 - T`; sqrt(m/z) solves `A x^2 + B x + C = 0`.
 - Calibrator 12 (`V1.0CTOF2CalibrationConstants` in `NTBCal`): `T = t0 + B y + A y^2 + D y^3` with `y = sqrt(m/z + E)`; `D` and `E` are the two constants after `ML3`. Found from the m/z the maker's library gives (equal to the last bits of the time, on one public ultrafleXtreme spectrum); without them the m/z were off by up to 0.8%. What the number after them (2) says is not known.
 - High precision (`HPClUse` yes, coefficients in `NTBCal`): `m - w * poly(m)`, with `w` = 1 inside the range and `exp(-d^2)` outside, `d` in m/z from the edge. The fade is a guess that fits: within 1 m/z below the range the only reference differs by up to 0.4 ppm.
-- LIFT (`SPType` 2, `ML1..3` zero): a polynomial of sqrt(m/z) in `NTBCal` gives the time after `T0`; it is solved by bisection inside its range and goes on along the tangent outside.
+- LIFT (`SPType` 2, `ML1..3` zero): a polynomial of sqrt(m/z) in `NTBCal` gives the time after `T0`, the second of the two times before the precursor (the first is the one of the method, 16 ns away in a real spectrum); it is solved by bisection inside its range and goes on along the tangent outside.
 - An unknown calibrator or `SPType` is read with the constants of the file and carries a warning (`meta.missing`).
 - A folder with only one of the two files, or with parameters that do not end with `##END=` (every real one does) or hold a byte zero (a block never written), is a damaged spectrum: counted, the others are read. A cut parameter file may have lost the calibration, so its m/z are not shown. The counts have no checksum: a `fid` overwritten in place cannot be recognised.
 - `libm::exp`, not the one of the system: the same bits in the site and in the app.
@@ -31,5 +31,6 @@
 
 ## Checks
 - `tests/bruker_flex.rs`, unit tests and `robustness_bruker_keys.rs` run on `tests/common_flex` (a writer of samples with invented numbers); `tests/test_lettori_parita_flex.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_bruker_flex.py` (a picked folder and a `.zip`).
+- Against the peak lists of the maker (`pdata/1/peaklist.xml`: `ind` is the place in the `fid`) of a reflector spectrum and two LIFT spectra: every m/z within 0.001 ppm.
 - Against msconvert (ultraflex, 3 reflector and 2 LIFT spectra): same intensities, m/z within 0.06 ppm, the precision of its 32-bit masses. Against the mzXML of a high-precision spectrum: the same, but for the fade above. 120 linear and reflector samples from public deposits open with no reference to compare.
 - Not seen: PSD (`SPType` 1), negative ions with a reference, a big-endian file, images of many thousand pixels.
