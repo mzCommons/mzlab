@@ -87,6 +87,7 @@ impl Reply {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn tool_entries() -> impl Iterator<Item = &'static Entry> {
     tool_entries_with(false)
 }
@@ -153,6 +154,7 @@ fn description(e: &Entry) -> String {
 }
 
 /// The `tools` of `tools/list`: the generated ones, then the plan flow and `read_output`.
+#[cfg(test)]
 pub(crate) fn list() -> Value {
     list_with(false)
 }

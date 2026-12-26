@@ -49,7 +49,7 @@ mzLab does not log you in to a chatbot and does not use your subscription on its
 
 ## A transformation-product study by chat
 With the server running (with `--peaks` if you want the model to read MS2), ask in plain words, for example: "The parent is SMILES …, the files are in this folder. Run the TP study and tell me which products are supported by MS2, and what is missing." A good assistant will:
-1. read `flow_recipe` (`tp-study`) and set the parent, then `plan_propose`, `plan_review`, `plan_execute`;
+1. read `flow_recipe` (`tp-study`) or run `flow_auto` with the parent, then `plan_propose`, `plan_review`, `plan_execute`. These three and `read_output` take their own keys (`name`, `plan`, `inputs`, `sets`, `review_id`, `path`, `rows`), not `args` and `flags`; `mcp --list-tools --json` shows each schema;
 2. `read_output` the table of the run and rank the rows by the evidence columns, not by area alone;
 3. for the first rows, read the MS2 of the parent and of the candidate (`raw_ms2`) and compare them;
 4. say for each product which numbers it comes from, and what the program could not decide.

@@ -15,6 +15,7 @@ its Usage line shows what follows them. Start with `commands` (flags {\"find\": 
 or `flow_steps`; flags {\"help\": true} on any tool explains its options; run analyses as plan_propose, plan_review, plan_execute, then read_output.";
 
 /// `--list-tools --json`: exactly the `result` of `tools/list`.
+#[cfg(test)]
 pub(crate) fn list_tools_text() -> String {
     list_tools_text_with(false)
 }
