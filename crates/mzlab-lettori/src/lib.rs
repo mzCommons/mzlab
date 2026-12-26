@@ -57,6 +57,8 @@ pub mod pair;
 mod renamed;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
 pub mod shimadzu;
+#[cfg(any(feature = "spc", feature = "tutte"))]
+pub mod spc;
 pub mod srm;
 #[cfg(any(feature = "t2d", feature = "tutte"))]
 pub mod t2d;
@@ -115,6 +117,8 @@ static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
 #[cfg(any(feature = "jcamp", feature = "tutte"))]
 static ENTRY_JCAMP: ReaderEntry = jcamp::reader::ENTRY;
+#[cfg(any(feature = "spc", feature = "tutte"))]
+static ENTRY_SPC: ReaderEntry = spc::reader::ENTRY;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
 static ENTRY_AGILENT: ReaderEntry = mzlab_core::agilent::reader::ENTRY;
 #[cfg(any(feature = "sciex", feature = "tutte"))]
@@ -218,6 +222,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_ANDI),
         #[cfg(any(feature = "jcamp", feature = "tutte"))]
         Some(&ENTRY_JCAMP),
+        #[cfg(any(feature = "spc", feature = "tutte"))]
+        Some(&ENTRY_SPC),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
         Some(&ENTRY_AGILENT),
         #[cfg(any(feature = "sciex", feature = "tutte"))]

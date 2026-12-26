@@ -78,6 +78,12 @@ pub const JCAMP: &[(&str, &str)] = &[
     ("owner and origin", IDENTITY),
 ];
 
+/// `.spc` files (docs/agenti/grams-spc.md).
+pub const SPC: &[(&str, &str)] = &[
+    ("log of what the program did to the file", IDENTITY),
+    ("noise and peak point of each sub-file", OUT_OF_MODEL),
+];
+
 /// `.xms` files (docs/agenti/varian-xms.md).
 pub const VARIAN_XMS: &[(&str, &str)] = &[
     (
