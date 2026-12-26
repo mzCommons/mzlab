@@ -24,6 +24,26 @@
     ],
     "seen": 1798318053
   },
+  "CHROMELEON-DAD": {
+    "branch": "claude/chromeleon-dad",
+    "created": 1798318189,
+    "expires": 1798346989,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/traces/chromeleon/items.rs",
+      "crates/mzlab-lettori/src/traces/chromeleon/mod.rs",
+      "crates/mzlab-lettori/src/traces/chromeleon/points.rs",
+      "crates/mzlab-lettori/tests/chromeleon.rs",
+      "crates/mzlab-lettori/tests/common_traces/mod.rs",
+      "crates/mzlab-lettori/tests/common_traces/read.rs",
+      "crates/mzlab-lettori/tests/traces_only.rs",
+      "docs/agenti/traces.md",
+      "docs/agenti/wasm-caps-log.md",
+      "tests/test_lettori_parita_traces.py"
+    ],
+    "seen": 1798318189
+  },
   "MSP-EDITOR": {
     "branch": "claude/msp-editor",
     "created": 1798318029,
