@@ -2,6 +2,7 @@
 //! their spectra, `plain` is the `Reader` of all of them. The layouts were worked out from public files and from the free programs the guide names; no code of theirs is used.
 pub mod atomprobe;
 pub mod cameca;
+mod file;
 pub mod hyperion;
 pub mod mibi;
 pub mod nu;
@@ -12,6 +13,17 @@ pub mod shrimp;
 use mzlab_core::error::Error;
 use mzlab_core::json::Value;
 use mzlab_core::method_fields::Field;
+use mzlab_core::readers::ReaderEntry;
+
+pub static ENTRIES: [ReaderEntry; 7] = [
+    atomprobe::ENTRY,
+    mibi::ENTRY,
+    hyperion::ENTRY,
+    nu::ENTRY,
+    cameca::ENTRY,
+    quadstar::ENTRY,
+    shrimp::ENTRY,
+];
 
 /// A part of a file of `format` that is damaged or in a layout this program does not know; `detail` is for the CLI.
 fn broken(format: &'static str, detail: impl std::fmt::Display) -> Error {

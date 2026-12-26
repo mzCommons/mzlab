@@ -23,6 +23,12 @@ one = lambda t, y: f'<measurement>{par("time_stamp_sec", t)}<data name="a">{y}</
 (d / "spot.xml").write_text(f'<?xml version="1.0"?><prawn_file><run>{par("title", "A-1")}{par("scans", 2)}<run_table><entry>{par("label", "204Pb")}{par("amu", 203.97)}</entry></run_table><set><scan number="1">{one(1.5, "1,2")}</scan><scan number="2">{one(31.5, "4,4")}</scan></set></run></prawn_file>')
 (d / "other.xml").write_text("<?xml version='1.0'?><settings/>")
 
+# a line of a Nu Instruments image, with the raw samples beside it
+nu = d / "img" / "00001"; nu.mkdir(parents=True)
+(nu / "run.info").write_text('{"SampleName":"x","MassCalCoefficients":[0.5,0.001],"SegmentInfo":[{"AcquisitionPeriodNs":30000.0,"AcquisitionCount":9999,"AcquisitionTriggerDelayNs":4100.0}]}')
+(nu / "integrated.index").write_text('[{"FileNum":1,"FirstAcqNum":100}]'); (nu / "1.raw").write_bytes(b"samples")
+(nu / "1.integ").write_bytes(b"".join(struct.pack("<4I2f5x2f5x", 1, 1, 100 * k, 2, 200, 5 * k, 600, 9) for k in (1, 2)))
+
 r = Run(port=free_port(), wd="/tmp/wd_rare")
 try:
     with sync_playwright() as p:
@@ -43,12 +49,17 @@ try:
             assert scan("gas") == [1, 8, 2], scan("gas")
             assert scan("slide") == [5], scan("slide")
         step("their spectra are read", opens)
+        def folder():
+            pg.set_input_files("#pickdir", str(d / "img"))
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 4", timeout=120000)
+            f = pg.evaluate("ST.files.filter(f => f.name === '00001.mzML').map(f => f.n_spectra || f.scans)"); assert f == [2], f
+        step("the folder of an ICP-TOF line is a sample", folder)
         def told():
             pg.set_input_files("#pick", str(d / "cut.sac"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('cut.sac')", timeout=60000)
             pg.set_input_files("#pick", str(d / "other.xml"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('other.xml')", timeout=60000)
-            assert pg.evaluate("ST.files.length") == 3
+            assert pg.evaluate("ST.files.length") == 4
         step("a cut file and an .xml of another program are told by name", told)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)

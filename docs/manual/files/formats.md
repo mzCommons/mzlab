@@ -25,6 +25,7 @@
 | CAMECA NanoSIMS | `.im` images: one spectrum for each plane | reader module, fetched when needed |
 | Pfeiffer Quadstar | `.sac` scans | reader module, fetched when needed |
 | SHRIMP | `.op` files, and the `.xml` runs of the newer program: traces only | reader module, fetched when needed |
+| Nu Instruments ICP-TOF | the folder of a run, with `run.info`, `integrated.index` and `.integ` files | reader module, fetched when needed |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
 mzLab does not read SCIEX `.wiff2`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.

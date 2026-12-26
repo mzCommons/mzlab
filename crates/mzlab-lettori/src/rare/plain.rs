@@ -1,7 +1,7 @@
 //! The `Reader` of the formats of this folder. A format gives its `Part`s, one for each sample, and the points of a spectrum on demand (`Points`).
 
+pub use super::file::File;
 use mzlab_core::error::{Error, Result};
-use mzlab_core::idxread::ReadAt;
 use mzlab_core::method::{self, obj, text, Source, SrcFile, V};
 use mzlab_core::method_fields::Field as MethodField;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
@@ -124,80 +124,12 @@ pub trait Points {
     }
 }
 
-/// The file, read in blocks: neighbour spectra are short and follow each other.
-pub struct File {
-    source: Box<dyn ReadAt>,
-    pub len: u64,
-    at: u64,
-    block: Vec<u8>,
-}
-
-const BLOCK: u64 = 1 << 20;
-
-impl File {
-    fn new(source: Box<dyn ReadAt>, len: u64) -> File {
-        File {
-            source,
-            len,
-            at: 0,
-            block: Vec::new(),
-        }
-    }
-
-    /// `None` past the end of the file.
-    pub fn bytes(&mut self, at: u64, n: usize) -> Result<Option<&[u8]>> {
-        let n = n as u64;
-        let Some(end) = at.checked_add(n).filter(|e| *e <= self.len) else {
-            return Ok(None);
-        };
-        if at < self.at || end > self.at + self.block.len() as u64 {
-            let len = n.max(BLOCK).min(self.len - at);
-            self.block.resize(len as usize, 0);
-            self.at = at;
-            if let Err(e) = self.source.read_at(at, &mut self.block) {
-                self.block.clear();
-                return Err(e);
-            }
-        }
-        let from = (at - self.at) as usize;
-        Ok(Some(&self.block[from..from + n as usize]))
-    }
-}
-
-/// The files of a run that is a folder, one after the other.
-struct Joined(Vec<(u64, Box<dyn ReadAt>)>);
-
-impl ReadAt for Joined {
-    fn read_at(&mut self, at: u64, buf: &mut [u8]) -> Result<()> {
-        let (mut start, mut done) = (0u64, 0usize);
-        for (len, source) in &mut self.0 {
-            let here = at + done as u64;
-            if done < buf.len() && here < start + *len {
-                let n = (start + *len - here).min((buf.len() - done) as u64) as usize;
-                source.read_at(here - start, &mut buf[done..done + n])?;
-                done += n;
-            }
-            start += *len;
-        }
-        Ok(())
-    }
-}
-
 /// A file of the run as the header of the mzML names it, and where it is in `File`.
 struct Origin {
     name: String,
     from: u64,
     len: u64,
     sha1: Option<Option<String>>,
-}
-
-/// One file of `File`, for its SHA-1.
-struct Piece<'a>(&'a mut dyn ReadAt, u64);
-
-impl ReadAt for Piece<'_> {
-    fn read_at(&mut self, at: u64, buf: &mut [u8]) -> Result<()> {
-        self.0.read_at(self.1 + at, buf)
-    }
 }
 
 pub struct PlainReader {
@@ -242,22 +174,18 @@ impl PlainReader {
         members: Vec<Member>,
         find: impl FnOnce(&mut File, &str) -> Result<(Vec<Part>, Box<dyn Points>)>,
     ) -> Result<PlainReader> {
-        let (mut origins, mut sources, mut from) = (Vec::new(), Vec::new(), 0);
-        for m in members {
-            origins.push(Origin {
-                name: m.name,
-                from,
-                len: m.dim,
-                sha1: m.sha1.map(Some),
-            });
+        let mut from = 0;
+        let origin = |m: &Member| {
             from += m.dim;
-            sources.push((m.dim, m.data));
-        }
-        let source: Box<dyn ReadAt> = match sources.len() {
-            1 => sources.remove(0).1,
-            _ => Box::new(Joined(sources)),
+            Origin {
+                name: m.name.clone(),
+                from: from - m.dim,
+                len: m.dim,
+                sha1: m.sha1.clone().map(Some),
+            }
         };
-        let mut file = File::new(source, from);
+        let origins = members.iter().map(origin).collect();
+        let mut file = File::of(members);
         let found = find(&mut file, &name);
         let (parts, points) = found.map_err(|e| crate::exchange::named(e, &name))?;
         let sample = |(i, p): (usize, &Part)| Sample {
@@ -327,15 +255,13 @@ impl PlainReader {
     }
 
     fn files(&mut self) -> Vec<SrcFile> {
-        let source = &mut *self.file.source;
-        let mut one = |o: &mut Origin| SrcFile {
+        let file = &mut self.file;
+        let one = |o: &mut Origin| SrcFile {
             name: o.name.clone(),
-            sha1: (o.sha1)
-                .get_or_insert_with(|| method::sha1_dyn(&mut Piece(source, o.from), o.len).ok())
-                .clone(),
+            sha1: (o.sha1.get_or_insert_with(|| file.sha1(o.from, o.len))).clone(),
             bytes: o.len,
         };
-        self.origins.iter_mut().map(&mut one).collect()
+        self.origins.iter_mut().map(one).collect()
     }
 
     fn document(&mut self, c: usize) -> Result<String> {

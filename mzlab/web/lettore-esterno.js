@@ -25,6 +25,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
   if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5|mbi|h5)$/i.test(names[0])) return "aperti";
   if (names.length === 1 && /\.(jpf|jdx|dx|jcamp|it[am]x?|epos|pos|mcd|im|sac|op|bin|xml)$/i.test(names[0])) return "misc";
+  if (names.some(n => /(^|[/\\])integrated\.index$/i.test(n))) return "misc";      // a run of a Nu Instruments ICP-TOF (agilent-d.js `NuTof`)
   if (names.length === 2 && names.some(n => /\.imzml$/i.test(n)) && names.some(n => /\.ibd$/i.test(n))) return "aperti";   // an image: the text and its data (imzml-pair.js)
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }

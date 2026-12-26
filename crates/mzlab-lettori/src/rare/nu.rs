@@ -87,6 +87,9 @@ fn list<'a>(v: &'a Value, key: &str) -> &'a [Value] {
     }
 }
 
+/// The number of an `.integ`, where the file is in `File` and its length.
+type Place = (Option<u32>, u64, u64);
+
 struct Segment {
     /// Nanoseconds: of an acquisition, and from the pulse to the first sample.
     period: f64,
@@ -152,22 +155,10 @@ fn unpack(packed: &[u8], limits: &Limits) -> Result<(Vec<u8>, bool)> {
     Ok((out, whole))
 }
 
-fn find(
-    file: &mut File,
-    name: &str,
-    places: &[(Option<u32>, u64, u64)],
-    limits: &Limits,
-) -> Result<(Part, Rows)> {
-    let run = document(file, places[0].1, places[0].2, limits)?;
-    let index = document(file, places[1].1, places[1].2, limits)?;
-    let law = match list(&run, "MassCalCoefficients") {
-        [a, b, ..] => a.f64().zip(b.f64()),
-        _ => None,
-    };
-    let law = law.filter(|l| l.1 != 0.0);
-    let law = law.ok_or_else(|| broken(FORMAT, "no mass calibration"))?;
+/// The segments of a cycle, and its length in nanoseconds.
+fn segments_of(run: &Value) -> (Vec<Segment>, f64) {
     let (mut segments, mut cycle) = (Vec::new(), 0.0);
-    for s in list(&run, "SegmentInfo") {
+    for s in list(run, "SegmentInfo") {
         let period = number(s, "AcquisitionPeriodNs").unwrap_or(0.0);
         let count = number(s, "AcquisitionCount").unwrap_or(0.0);
         segments.push(Segment {
@@ -177,58 +168,105 @@ fn find(
         });
         cycle += count * period;
     }
-    // the files the index names, in their order: one that is not in the folder is a loss
-    let wanted: Vec<u32> = match &index {
-        Value::Arr(l) => (l.iter())
-            .filter_map(|e| Some(number(e, "FileNum")? as u32))
-            .collect(),
-        _ => Vec::new(),
-    };
-    let (mut data, mut rows, mut times, mut damaged) = (Vec::new(), Vec::new(), Vec::new(), 0);
-    for w in &wanted {
-        let Some(&(_, from, len)) = places.iter().find(|p| p.0 == Some(*w)) else {
-            damaged += 1;
-            continue;
+    (segments, cycle)
+}
+
+/// The spectra as the files give them, one after the other.
+#[derive(Default)]
+struct Found {
+    segments: Vec<Segment>,
+    cycle: f64,
+    data: Vec<Data>,
+    rows: Vec<Row>,
+    /// Minutes.
+    times: Vec<f64>,
+    /// Files that are missing, spectra that break off.
+    damaged: usize,
+}
+
+impl Found {
+    fn read(
+        mut self,
+        file: &mut File,
+        index: &Value,
+        places: &[Place],
+        limits: &Limits,
+    ) -> Result<Found> {
+        // the files the index names, in their order: one that is not in the folder is a loss
+        let wanted: Vec<u32> = match index {
+            Value::Arr(l) => (l.iter())
+                .filter_map(|e| Some(number(e, "FileNum")? as u32))
+                .collect(),
+            _ => Vec::new(),
         };
-        let packed = file.bytes(from, 2)?.is_some_and(|b| b == GZIP);
-        let one = if packed {
-            limits.fits(len)?;
-            let b = file.bytes(from, len as usize)?.unwrap_or_default();
-            let (b, whole) = unpack(b, limits)?;
-            damaged += usize::from(!whole);
-            Data::Held(b)
-        } else {
-            Data::Plain { from, len }
-        };
-        let mut at = 0u64;
-        while let Some(h) = bytes(&one, file, at, HEAD)? {
-            let [c, s, a, peaks] = [0, 4, 8, 12].map(|k| u32_at(h, k));
-            let next = at + HEAD as u64 + u64::from(peaks) * PEAK as u64;
-            let segment = (s as usize).wrapping_sub(1);
-            let Some(seg) = segments.get(segment).filter(|_| next <= one.len() && c > 0) else {
-                break;
+        for w in &wanted {
+            let Some(&(_, from, len)) = places.iter().find(|p| p.0 == Some(*w)) else {
+                self.damaged += 1;
+                continue;
             };
-            let ns = f64::from(c - 1) * cycle + seg.start + f64::from(a) * seg.period;
-            times.push(ns / 6e10);
-            rows.push(Row {
-                data: data.len(),
-                at: at + HEAD as u64,
-                peaks,
-                segment,
-            });
-            limits.ok_entries(rows.len() as u64)?;
-            at = next;
+            let packed = file.bytes(from, 2)?.is_some_and(|b| b == GZIP);
+            let one = if packed {
+                limits.fits(len)?;
+                let b = file.bytes(from, len as usize)?.unwrap_or_default();
+                let (b, whole) = unpack(b, limits)?;
+                self.damaged += usize::from(!whole);
+                Data::Held(b)
+            } else {
+                Data::Plain { from, len }
+            };
+            let mut at = 0u64;
+            while let Some(h) = bytes(&one, file, at, HEAD)? {
+                let [c, s, a, peaks] = [0, 4, 8, 12].map(|k| u32_at(h, k));
+                let next = at + HEAD as u64 + u64::from(peaks) * PEAK as u64;
+                let segment = (s as usize).wrapping_sub(1);
+                let Some(seg) = self
+                    .segments
+                    .get(segment)
+                    .filter(|_| next <= one.len() && c > 0)
+                else {
+                    break;
+                };
+                let ns = f64::from(c - 1) * self.cycle + seg.start + f64::from(a) * seg.period;
+                self.times.push(ns / 6e10);
+                self.rows.push(Row {
+                    data: self.data.len(),
+                    at: at + HEAD as u64,
+                    peaks,
+                    segment,
+                });
+                limits.ok_entries(self.rows.len() as u64)?;
+                at = next;
+            }
+            // a spectrum that breaks off
+            self.damaged += usize::from(at != one.len() && !packed);
+            self.data.push(one);
         }
-        // a spectrum that breaks off
-        damaged += usize::from(at != one.len() && !packed);
-        data.push(one);
+        Ok(self)
     }
-    if rows.is_empty() {
+}
+
+fn find(file: &mut File, name: &str, places: &[Place], limits: &Limits) -> Result<(Part, Rows)> {
+    let run = document(file, places[0].1, places[0].2, limits)?;
+    let index = document(file, places[1].1, places[1].2, limits)?;
+    let law = match list(&run, "MassCalCoefficients") {
+        [a, b, ..] => a.f64().zip(b.f64()),
+        _ => None,
+    };
+    let law = law.filter(|l| l.1 != 0.0);
+    let law = law.ok_or_else(|| broken(FORMAT, "no mass calibration"))?;
+    let (segments, cycle) = segments_of(&run);
+    let found = Found {
+        segments,
+        cycle,
+        ..Found::default()
+    };
+    let found = found.read(file, &index, places, limits)?;
+    if found.rows.is_empty() {
         return Err(broken(FORMAT, "no spectra"));
     }
-    let mut p = Part::new(name.to_string(), rows.len(), limits)?;
-    p.declared = rows.len() + damaged;
-    p.times(|k| times[k]);
+    let mut p = Part::new(name.to_string(), found.rows.len(), limits)?;
+    p.declared = found.rows.len() + found.damaged;
+    p.times(|k| found.times[k]);
     let word = |key: &str| match run.get(key) {
         Some(Value::Str(s)) => s.clone(),
         _ => String::new(),
@@ -248,10 +286,10 @@ fn find(
         }
     }
     let points = Rows {
-        data,
-        rows,
+        data: found.data,
+        rows: found.rows,
         law,
-        segments,
+        segments: found.segments,
     };
     Ok((p, points))
 }

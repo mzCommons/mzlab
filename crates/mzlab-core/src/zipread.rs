@@ -13,8 +13,10 @@ use crate::json::Out;
 use crate::pack_read::FileSink;
 use crate::runfolder::run_folder;
 use crate::zip::Crc32;
+use endings::KNOWN;
 
 mod bare;
+mod endings;
 
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.
 const MAX_ENTRIES: usize = 1_000_000;
@@ -184,51 +186,6 @@ fn safe(n: &str) -> bool {
         && !n.contains('\0')
         && !n.split('/').any(|c| c == ".." || c.contains(':'))
 }
-
-/// Suffixes of the files the readers open (the page's table `formati-noti.js`, the readers' `estensioni`).
-const KNOWN: &[&str] = &[
-    ".mzml",
-    ".mzxml",
-    ".mzml.gz",
-    ".mzxml.gz",
-    ".mzdata",
-    ".mzdata.xml",
-    ".mzmlb",
-    ".mz5",
-    ".imzml",
-    ".ibd",
-    ".mzpeak",
-    ".raw",
-    ".meth",
-    ".wiff",
-    ".wiff.scan",
-    ".cdf",
-    ".nc",
-    ".lcd",
-    ".qgd",
-    ".uimf",
-    ".mbi",
-    ".h5",
-    ".t2d",
-    ".jpf",
-    ".jdx",
-    ".xms",
-    ".itm",
-    ".ita",
-    ".itmx",
-    ".itax",
-    ".epos",
-    ".pos",
-    ".mcd",
-    ".im",
-    ".sac",
-    ".op",
-    ".dam",
-    ".exp",
-    ".lcm",
-    "data.ms",
-    "msd1.ms",
-];
 
 /// An entry kept: a file the readers open, any file inside a `.d` or `.raw` folder (kept together), the files of a run whose folder has another name
 /// (`runfolder.rs`), or a spectrum of a Bruker flex sample with its parameters.

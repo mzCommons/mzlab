@@ -144,6 +144,25 @@ fn whole_folders(w: &dyn Fn(&str, Vec<u8>)) {
     }
 }
 
+/// The files of the module `misc`.
+fn misc_files(w: &dyn Fn(&str, Vec<u8>)) {
+    // spectra as labelled text: a profile of JEOL, a library, the scans of a run
+    w("jcamp/profile.jpf", common_jcamp::jpf());
+    w("jcamp/library.jdx", common_jcamp::library());
+    w("jcamp/series.jdx", common_jcamp::series());
+    // the files of the IONTOF instruments
+    for (name, b) in common_iontof::all() {
+        w(&format!("iontof/{name}"), b);
+    }
+    // the files of rare instruments
+    for (name, b) in common_rare::all() {
+        w(&format!("rare/{name}"), b);
+    }
+    for (name, b) in common_rare::nu() {
+        w(&format!("rare/line/{name}"), b);
+    }
+}
+
 /// An `analysis.baf` with a spectrum of each kind and coding: with its recalibration, and with a copy of it cut short.
 fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     let mut c = common_baf::EASY;
@@ -190,21 +209,7 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     ] {
         w(&format!("xms/{name}.xms"), run.bytes());
     }
-    // spectra as labelled text: a profile of JEOL, a library, the scans of a run
-    w("jcamp/profile.jpf", common_jcamp::jpf());
-    w("jcamp/library.jdx", common_jcamp::library());
-    w("jcamp/series.jdx", common_jcamp::series());
-    // the files of the IONTOF instruments
-    for (name, b) in common_iontof::all() {
-        w(&format!("iontof/{name}"), b);
-    }
-    // the files of rare instruments
-    for (name, b) in common_rare::all() {
-        w(&format!("rare/{name}"), b);
-    }
-    for (name, b) in common_rare::nu() {
-        w(&format!("rare/line/{name}"), b);
-    }
+    misc_files(w);
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");
     let plain: &[u8] = include_bytes!("../tests/data/hdf5/synth_plain.mbi");

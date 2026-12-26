@@ -94,6 +94,15 @@ def test_a_flex_sample_is_one_run_whatever_its_spots():
     assert runs[1][0] == "other" and rest == ["a.mzML"]
 
 
+def test_each_line_of_a_nu_image_is_a_run():
+    """A folder with `integrated.index`, whatever its name: the raw samples beside it (`1.raw`) are not taken for a Thermo file."""
+    code = """(()=>{const fs=['1.integ','1.raw','1.pulse','integrated.index','run.info'].flatMap(n=>[F(n,'t/img/00001/'),F(n,'t/img/00002/')]);
+      const g=a.group([...fs,F('laser.info','t/img/')]);return [g.runs.map(r=>[r.name,r.missing,r.flex.map(m=>m.name),a.mzmlName(r,[])]),g.rest.map(f=>f.name)]})()"""
+    runs, rest = run(code)
+    assert runs[0] == ["00001.D", [], ["00001.D/1.integ", "00001.D/integrated.index", "00001.D/run.info"], "00001.mzML"]
+    assert len(runs) == 2 and rest == ["laser.info"]
+
+
 def test_a_flex_spot_or_spectrum_picked_alone():
     code = """(()=>[['0_B1/1/1SRef/'],['1SRef/'],['mix/0_B1/1/1SRef/']].map(([d])=>a.group([F('fid',d),F('acqus',d)]).runs.map(r=>[r.name,r.flex[0].name])))()"""
     assert run(code) == [[["0_B1", "0_B1/1/1SRef/fid"]], [["1SRef", "1SRef/fid"]], [["mix", "mix/0_B1/1/1SRef/fid"]]]

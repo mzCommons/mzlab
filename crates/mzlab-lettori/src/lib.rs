@@ -95,6 +95,34 @@ pub mod zstd_hook;
 #[cfg(any(feature = "aperti", feature = "mzpeak-write", feature = "tutte"))]
 mod zstd_array;
 
+/// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
+/// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
+const ONLY_HERE: [&str; 23] = [
+    ".imzml",
+    ".mzxml",
+    ".mzxml.gz",
+    ".cdf",
+    ".nc",
+    ".qgd",
+    ".lcd",
+    ".raw",
+    ".wiff.scan",
+    ".uimf",
+    ".mbi",
+    ".h5",
+    ".t2d",
+    ".jpf",
+    ".jdx",
+    ".xms",
+    ".itm",
+    ".ita",
+    ".itmx",
+    ".itax",
+    ".epos",
+    ".mcd",
+    ".sac",
+];
+
 // The readers of each family, one `static` per `ReaderEntry` of the registry; a family without readers yet is born with its own package.
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZML_NUMPRESS: ReaderEntry = open::mzml_numpress::ENTRY;
@@ -125,20 +153,6 @@ static ENTRY_MBI: ReaderEntry = mbi::reader::ENTRY;
 static ENTRY_TOFWERK: ReaderEntry = tofwerk::reader::ENTRY;
 #[cfg(any(feature = "iontof", feature = "tutte"))]
 static ENTRY_IONTOF: ReaderEntry = iontof::reader::ENTRY;
-#[cfg(any(feature = "rare", feature = "tutte"))]
-static ENTRY_ATOMPROBE: ReaderEntry = rare::atomprobe::ENTRY;
-#[cfg(any(feature = "rare", feature = "tutte"))]
-static ENTRY_MIBI: ReaderEntry = rare::mibi::ENTRY;
-#[cfg(any(feature = "rare", feature = "tutte"))]
-static ENTRY_HYPERION: ReaderEntry = rare::hyperion::ENTRY;
-#[cfg(any(feature = "rare", feature = "tutte"))]
-static ENTRY_NU: ReaderEntry = rare::nu::ENTRY;
-#[cfg(any(feature = "rare", feature = "tutte"))]
-static ENTRY_CAMECA: ReaderEntry = rare::cameca::ENTRY;
-#[cfg(any(feature = "rare", feature = "tutte"))]
-static ENTRY_QUADSTAR: ReaderEntry = rare::quadstar::ENTRY;
-#[cfg(any(feature = "rare", feature = "tutte"))]
-static ENTRY_SHRIMP: ReaderEntry = rare::shrimp::ENTRY;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
 static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
@@ -246,20 +260,6 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_TOFWERK),
         #[cfg(any(feature = "iontof", feature = "tutte"))]
         Some(&ENTRY_IONTOF),
-        #[cfg(any(feature = "rare", feature = "tutte"))]
-        Some(&ENTRY_ATOMPROBE),
-        #[cfg(any(feature = "rare", feature = "tutte"))]
-        Some(&ENTRY_MIBI),
-        #[cfg(any(feature = "rare", feature = "tutte"))]
-        Some(&ENTRY_HYPERION),
-        #[cfg(any(feature = "rare", feature = "tutte"))]
-        Some(&ENTRY_NU),
-        #[cfg(any(feature = "rare", feature = "tutte"))]
-        Some(&ENTRY_CAMECA),
-        #[cfg(any(feature = "rare", feature = "tutte"))]
-        Some(&ENTRY_QUADSTAR),
-        #[cfg(any(feature = "rare", feature = "tutte"))]
-        Some(&ENTRY_SHRIMP),
         #[cfg(any(feature = "mzpeak", feature = "tutte"))]
         Some(&ENTRY_MZPEAK),
         #[cfg(any(feature = "andi", feature = "tutte"))]
@@ -295,7 +295,11 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         #[cfg(any(feature = "waters", feature = "tutte"))]
         Some(&ENTRY_WATERS),
     ];
-    entries.iter().flatten().copied().collect()
+    #[cfg(any(feature = "rare", feature = "tutte"))]
+    let rare = &rare::ENTRIES[..];
+    #[cfg(not(any(feature = "rare", feature = "tutte")))]
+    let rare = &[];
+    entries.iter().flatten().copied().chain(rare).collect()
 }
 
 /// The reader of `registro` that is surest of `fs` (the first among equals; like `readers::riconosci_in`, which takes a slice and not this list).
@@ -378,34 +382,6 @@ fn open_as(
     l.text_copy = copied;
     Ok(Box::new(l))
 }
-
-/// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
-/// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 23] = [
-    ".imzml",
-    ".mzxml",
-    ".mzxml.gz",
-    ".cdf",
-    ".nc",
-    ".qgd",
-    ".lcd",
-    ".raw",
-    ".wiff.scan",
-    ".uimf",
-    ".mbi",
-    ".h5",
-    ".t2d",
-    ".jpf",
-    ".jdx",
-    ".xms",
-    ".itm",
-    ".ita",
-    ".itmx",
-    ".itax",
-    ".epos",
-    ".mcd",
-    ".sac",
-];
 
 /// The open format a file is of whatever its name, from its start.
 fn open_kind(head: &[u8]) -> Option<&'static str> {

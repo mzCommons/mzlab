@@ -1,6 +1,6 @@
-# Readers of rare instruments (atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, SHRIMP)
+# Readers of rare instruments (atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, SHRIMP, Nu Instruments)
 
-`crates/mzlab-lettori/src/rare/` (feature `rare`, in the `.wasm` module `misc`). Each file finds the runs of one format and decodes their spectra. `plain.rs` is the `Reader` of all of them: a reader gives a list of `Part` (one for each sample) and its `Points`. A new small format of one file goes here. The layouts were worked out from public files and from the free programs named below: no code of theirs and no maker library is used.
+`crates/mzlab-lettori/src/rare/` (feature `rare`, in the `.wasm` module `misc`). Each file finds the runs of one format and decodes their spectra. `plain.rs` is the `Reader` of all of them: a reader gives a list of `Part` (one for each sample) and its `Points`. A new small format goes here, of one file or of a folder (`PlainReader::folder`). The layouts were worked out from public files and from the free programs named below: no code of theirs and no maker library is used.
 
 | Entry | Files | Instrument | A spectrum is | Layout learned from |
 |---|---|---|---|---|
@@ -9,6 +9,7 @@
 | `imc-mcd` | `.mcd` | Hyperion, imaging mass cytometry | a pixel, one point for each channel | readimc |
 | `cameca` | `.im` | CAMECA NanoSIMS | a plane, one point for each mass: the sum of its image | sims |
 | `quadstar` | `.sac` | Pfeiffer (Balzers, Inficon) Quadstar | a range of masses of a cycle | yadg |
+| `nu-tof` | a folder with `integrated.index` | Nu Instruments ICP-TOF (Vitesse) | the areas of the peaks of some acquisitions | SPCal |
 | `shrimp` | `.op`, `.xml` with `<prawn_file` | SHRIMP ion microprobes | none: a sample for each spot, a trace for each mass and for its beam | Squid |
 
 ## Records
@@ -18,6 +19,7 @@
 - CAMECA: the header has its size at 8 and the masses at 408 (192 bytes each, after a table of 10 places, 60 since release 4108). Its last 84 bytes are the size of the image. The byte order is the one in which the size makes sense. The pixels are not written, only their sum.
 - Quadstar: 0xc8 bytes, then 9 for each block of a cycle: kind, place of its description, place of its values in the first cycle. Kind 0x11 is a range. Its values start with a `u32`, an `i16` that is the exponent of the full scale, then `f32`. A value above the full scale is written as the highest number and is left out.
 - SHRIMP `.op`: lines that end with a return, as listed in `op()`. It has no masses, so the traces are numbered. The `.xml` has them.
+- Nu Instruments: `run.info` is the settings in JSON, `integrated.index` the number of the first spectrum of each `N.integ`. A spectrum has four `u32` (cycle, segment, acquisition, number of peaks), then 13 bytes for each peak: `f32` time in samples of 0.5 ns, `f32` area, five zeros. √(m/z) = c0 + c1 · (time + delay of the segment). The minutes are the acquisitions done, by their period. The newer programs pack an `.integ` with gzip under the same name. The `1.raw` beside it holds raw samples: it is no Thermo file. An image has a folder for each line of the laser: each is a run.
 
 ## Pixels
 A pixel is `IMS:1000050 position x` and `IMS:1000051 position y` in the mzML, from 1 (`ion-image.md`). A row of the MIBIscope has x = 1 and its number as y.
@@ -30,5 +32,5 @@ What is before the cut is read, and the spectra or traces that are not whole are
 
 ## Checks
 - `tests/rare.rs`, `reader_mutations.rs` and the fuzz target `lettori_rare` use the writers of `tests/common_rare` (invented numbers). `tests/test_lettori_parita_rare.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_rare.py`.
-- Public files read again by a separate program, with equal numbers: 1 `.epos`, 2 `.bin`, 1 `.mcd`, 2 `.im` (one for each byte order), 2 `.sac`, 1 `.op` with 110 spots, 1 `.xml` with 47.
+- Public files read again by a separate program, with equal numbers: 1 `.epos`, 2 `.bin`, 1 `.mcd`, 2 `.im` (one for each byte order), 2 `.sac`, 3 lines of Nu images (34,160 spectra), 1 `.op` with 110 spots, 1 `.xml` with 47.
 - Not seen: `.pos` from an instrument, `.im` of an IMS 1280, other CAMECA files (`.is`, `.dp`), Quadstar files other than analog scans. The `.RHIT` and `.HITS` of an atom probe are not read: export `.epos`.
