@@ -223,6 +223,7 @@
   },
   "ZIP-OTHER-NAME": {
     "branch": "claude/zip-other-name",
+    "checkout": "2d6c2dc640d642e6ae6da7191df87f84",
     "created": 1798322165,
     "expires": 1798329365,
     "lease": 7200,
