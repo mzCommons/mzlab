@@ -98,7 +98,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
-       mzlab-cli trace mobility FILE ...   mobility map or mobilogram
+       mzlab-cli trace mobility FILE ...   mobility map, mobilogram, or a band
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
        mzlab-cli dad trace FILE ...   UV trace at a wavelength
@@ -305,7 +305,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
-       mzlab-cli trace mobility FILE ...   mobility map or mobilogram
+       mzlab-cli trace mobility FILE ...   mobility map, mobilogram, or a band
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
        mzlab-cli dad trace FILE ...   UV trace at a wavelength
@@ -512,7 +512,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace JSON
-       mzlab-cli trace mobility FILE ...   mobility map or mobilogram
+       mzlab-cli trace mobility FILE ...   mobility map, mobilogram, or a band
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum at a time
        mzlab-cli dad trace FILE ...   UV trace at a wavelength
