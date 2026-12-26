@@ -243,10 +243,9 @@ impl Service {
             return Err(Error::new("err.sirius.login"));
         }
         // an account that says nothing about the API is let through: the project routes have the last word
-        if let Ok(account) = self.json("GET", "/account/", None) {
-            if api_allowed(&account) == Some(false) {
-                return Err(Error::new("err.sirius.api"));
-            }
+        let account = self.json("GET", "/account/", None);
+        if account.is_ok_and(|a| api_allowed(&a) == Some(false)) {
+            return Err(Error::new("err.sirius.api"));
         }
         Ok(version.to_string())
     }
