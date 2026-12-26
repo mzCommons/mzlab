@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json raw`. Every command also has `--json` 
 
 ## `raw info`
 
-Data kind, ion quantum, grid.
+Data kind, grid.
 
 ```
 mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]

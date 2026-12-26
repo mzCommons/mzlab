@@ -17,7 +17,7 @@ const DESKUPDBUSY = (() => {
         b.onclick = () => {
           if (val === "wait") {
             msg.textContent = I18N.t("selfupdate.waiting", { n: busy.total });
-            c.T().event?.listen("selfupdate-waiting", (/** @type {Bag} */ e) => { msg.textContent = I18N.t("selfupdate.waiting", { n: (e.payload || {}).total || 0 }); });
+            c.T().event?.listen("selfupdate-waiting", (/** @type {Bag} */ e) => { DESKRESTART.mark(); msg.textContent = I18N.t("selfupdate.waiting", { n: (e.payload || {}).total || 0 }); });
             row.replaceChildren(later);
           } else { row.remove(); }
           if (val !== "later") { done(CMD[val]); return; }

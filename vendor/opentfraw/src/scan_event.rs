@@ -674,6 +674,16 @@ impl ScanEvent {
                 }
                 rxs
             }
+        } else if fc_offset == Some(64)
+            && crate::bytes::read_u32_le(&body, 0)? == 1
+            && crate::bytes::read_u32_le(&body, 60)? == 1
+        {
+            // One 56-byte reaction slot between the reaction count and the
+            // scan-window count. The low word of the precursor at offset 4
+            // can itself be 1, so trying the offset-8 layout first loses it.
+            // Keep malformed values too, for the damage check in implausible.
+            let mut slot = BinaryReader::new(std::io::Cursor::new(&body[4..36]));
+            vec![Reaction::read(&mut slot)?]
         } else {
             let np = crate::bytes::read_u32_le(&body, 4)? as usize;
             // Sanity check: np must fit within the body minus minimum fixed overhead.
@@ -1063,6 +1073,33 @@ pub(crate) mod counted_tests {
     fn read_fixed(bytes: Vec<u8>, body_size: usize) -> ScanEvent {
         let mut r = BinaryReader::new(Cursor::new(bytes));
         ScanEvent::read(&mut r, 66, [body_size; 3]).unwrap()
+    }
+
+    fn single_window_event(mz: f64) -> ScanEvent {
+        let mut bytes = fixed_event(144, 2, &[(mz, 11)]);
+        let body = &mut bytes[136..];
+        body[12..20].copy_from_slice(&1.4f64.to_le_bytes());
+        body[60..64].copy_from_slice(&1u32.to_le_bytes());
+        body[64..72].copy_from_slice(&40.0f64.to_le_bytes());
+        body[72..80].copy_from_slice(&400.0f64.to_le_bytes());
+        read_fixed(bytes, 144)
+    }
+
+    #[test]
+    fn a_precursor_low_word_of_one_is_not_a_reaction_count() {
+        let mz = f64::from_bits(321.0f64.to_bits() + 1);
+        let event = single_window_event(mz);
+        assert_eq!(event.reactions.len(), 1);
+        assert_eq!(event.reactions[0].precursor_mz, mz);
+        assert_eq!(event.reactions[0].energy, 30.0);
+    }
+
+    #[test]
+    fn a_corrupt_single_slot_is_still_flagged() {
+        let mut table = ScanEventTable::with_capacity(2);
+        table.push(single_window_event(321.0));
+        table.push(single_window_event(f64::NAN));
+        assert_eq!(table.implausible(57, 66), vec![1]);
     }
 
     #[test]
