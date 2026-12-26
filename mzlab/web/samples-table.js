@@ -10,5 +10,5 @@ COMMANDS.handler("samples.meta", {
 });
 /** Edits the metadata of the files (SAMPLES.apply) as one undo step. @param {any[]} entries */
 function samplesEdit(entries) { return COMMANDS.run("samples.meta", COMMANDS.GLOBAL, () => SAMPLES.apply(entries)); }
-SAMPLES.mount = (/** @type {any} */ box) => { loadScript("m:samples-panel.js").then(() => SAMPLES.mount(box)).catch(console.error); };          // the module puts the real one here
+SAMPLES.mount = (/** @type {any} */ box) => loadScript("m:samples-panel.js").then(() => SAMPLES.mount(box)).catch(console.error);          // the module puts the real one here
 if (typeof STAT !== "undefined") STAT.add({ id: "meta", title: "meta.title", visible: () => true, mount: box => SAMPLES.mount(box) });
