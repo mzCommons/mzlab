@@ -164,11 +164,11 @@ pub fn note(old: Option<&Saved>, seen: &Seen, screens: &[Screen]) -> Option<Save
         kept.maximized = seen.maximized || (fills && !seen.fullscreen);
         kept.fullscreen = seen.fullscreen;
         // moved to another screen while filling it: the next start opens there
-        if let Some(s) = home(&seen.rect, screens) {
-            if home(&kept.normal, screens) != Some(s) {
-                kept.normal = first(s);
-                kept.scale = s.scale;
-            }
+        if let Some(s) = home(&seen.rect, screens)
+            && home(&kept.normal, screens) != Some(s)
+        {
+            kept.normal = first(s);
+            kept.scale = s.scale;
         }
         return Some(kept);
     }
