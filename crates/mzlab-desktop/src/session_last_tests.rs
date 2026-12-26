@@ -1,4 +1,5 @@
 use crate::session_last::*;
+use crate::zip_back::Zips;
 use std::path::{Path, PathBuf};
 
 fn p(s: &str) -> PathBuf {
@@ -96,6 +97,7 @@ fn the_store_listing_gives_the_registration_order_without_the_app_own_files() {
             e("/d/b.mzML", 4, None),
         ],
         &own,
+        &Zips::new(),
     );
     assert_eq!(got, [p("/d/x.wiff"), p("/d/x.wiff.scan"), p("/d/b.mzML")]);
 }
@@ -129,30 +131,31 @@ fn nat_entry(members: &[(&str, &str)], seq: u64) -> crate::store::Entry {
 }
 
 #[test]
-fn a_file_unpacked_from_a_zip_is_left_out_of_the_session() {
+fn the_files_unpacked_from_a_zip_count_as_their_archive() {
     let temp = std::env::temp_dir();
-    let zipped = temp.join("mzlab-zip-123").join("1").join("a.mzML");
+    let folder = temp.join("mzlab-zip-123").join("1");
+    let unknown = temp.join("mzlab-zip-123").join("2").join("c.mzML");
     let other = temp.join("elsewhere").join("b.mzML");
-    let own = std::path::Path::new("/own");
-    let list = vec![
-        (
-            "a".to_string(),
-            crate::store::Entry {
-                path: zipped,
-                ..entry("/x", 1)
-            },
-            false,
-        ),
-        (
-            "b".to_string(),
-            crate::store::Entry {
-                path: other.clone(),
-                ..entry("/x", 2)
-            },
-            false,
-        ),
+    let paths = [
+        &folder.join("a.mzML"),
+        &other,
+        &folder.join("d.mzML"),
+        &unknown,
     ];
-    assert_eq!(paths_of(list, own), [other]);
+    let list = || {
+        let one = |(i, p): (usize, &&PathBuf)| {
+            let e = entry(p.to_str().unwrap(), i as u64);
+            (format!("f{i}"), e, false)
+        };
+        paths.iter().enumerate().map(one).collect::<Vec<_>>()
+    };
+    let zips = Zips::from([(folder.to_str().unwrap().into(), "/d/runs.zip".into())]);
+    assert_eq!(
+        paths_of(list(), Path::new("/own"), &zips),
+        [p("/d/runs.zip"), other.clone()]
+    );
+    // the note is lost: as before, only what is on the disk of the user
+    assert_eq!(paths_of(list(), Path::new("/own"), &Zips::new()), [other]);
 }
 
 #[test]
@@ -162,7 +165,7 @@ fn a_file_gone_before_quit_stays_in_the_snapshot_and_is_named_as_missing() {
         ("b".to_string(), entry("/d/b.mzML", 2), false),
     ];
     let l = Last {
-        paths: paths_of(list, Path::new("/own")),
+        paths: paths_of(list, Path::new("/own"), &Zips::new()),
     };
     let v = l.view(&|q: &Path| !q.ends_with("gone.mzML"));
     assert_eq!((v.n, v.missing), (1, vec!["gone.mzML".to_string()]));
@@ -198,7 +201,10 @@ fn a_dataset_folder_is_kept_as_its_folder_once() {
         2,
     );
     let list = vec![("a".to_string(), a, false), ("b".to_string(), b, false)];
-    assert_eq!(paths_of(list, Path::new("/own")), [p("/s/x.D")]);
+    assert_eq!(
+        paths_of(list, Path::new("/own"), &Zips::new()),
+        [p("/s/x.D")]
+    );
 }
 
 #[test]
@@ -208,7 +214,11 @@ fn a_dataset_of_plain_files_keeps_its_members() {
         1,
     );
     assert_eq!(
-        paths_of(vec![("a".to_string(), a, false)], Path::new("/own")),
+        paths_of(
+            vec![("a".to_string(), a, false)],
+            Path::new("/own"),
+            &Zips::new()
+        ),
         [p("/s/r.wiff"), p("/s/r.wiff.scan")]
     );
 }

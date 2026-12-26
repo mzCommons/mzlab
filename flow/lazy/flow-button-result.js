@@ -438,6 +438,8 @@
     U.steps.used(F, view, plans);
     if (result.doc.groups.some((/** @type {any} */ g) => g.notes?.some(U.steps.unsearched))) view.panel("identify").prepend(U.steps.noLibrary(() => newRun(host, "identify")));
     for (const why of both.failed) host.append(Object.assign(node("p", I18N.t("flow.both.tab") + ": " + why), { className: "flow-problem" }));
+    // a file that was gone at the start of the run is in no group: without this line only the number of files says it
+    for (const f of result.doc.left_out || []) if (f.reason === "unreadable") host.append(Object.assign(node("p", U.words.left(f, result.doc.preset)), { className: "flow-problem flow-omitted" }));
     let outputs = (result.json ? 1 : 0) + both.files.length;
     for (const g of result.doc.groups) {
       const heading = [U.words.group(g, result.doc.groups), g.state === "complete" ? "" : U.words.state(g.state)].filter(Boolean).join(", ");

@@ -2,9 +2,29 @@
 //! areas; `RUN_EXT` of `ordine.js` is the same list for the page (`tests/test_ordine.py`).
 
 /// Raw, converted and indexed files, lower case: `T5`, `T5.mzML`, `T5.mzML.gz` and `T5.lcd` name one run.
-pub const EXT: [&str; 20] = [
-    "mzidx", "mzml", "mzxml", "mzdata", "mzmlb", "mz5", "mzpeak", "mzfeatf", "mgf", "raw", "wiff",
-    "wiff2", "dam", "d", "cdf", "nc", "lcd", "qgd", "uimf", "gz",
+/// `mzdata.xml` is the name MassHunter gives to its mzData.
+pub const EXT: [&str; 21] = [
+    "mzidx",
+    "mzml",
+    "mzxml",
+    "mzdata.xml",
+    "mzdata",
+    "mzmlb",
+    "mz5",
+    "mzpeak",
+    "mzfeatf",
+    "mgf",
+    "raw",
+    "wiff",
+    "wiff2",
+    "dam",
+    "d",
+    "cdf",
+    "nc",
+    "lcd",
+    "qgd",
+    "uimf",
+    "gz",
 ];
 
 /// The file a path names, with either separator.
@@ -17,9 +37,11 @@ pub fn base(path: &str) -> &str {
 /// The name without its last extension, when that is one of `EXT`: the dot of `std_0.5ppm` and of `S1.5` stays.
 #[inline(never)]
 pub fn cut(name: &str) -> Option<&str> {
-    let (head, ext) = name.rsplit_once('.')?;
-    let known = EXT.iter().any(|e| e.eq_ignore_ascii_case(ext));
-    (known && !head.is_empty()).then_some(head)
+    EXT.iter().find_map(|ext| {
+        let dot = name.len().checked_sub(ext.len() + 1).filter(|d| *d > 0)?;
+        let end = name.get(dot..)?.strip_prefix('.')?;
+        end.eq_ignore_ascii_case(ext).then(|| &name[..dot])
+    })
 }
 
 /// The name without folders and without the extension of the file itself: `T5.wiff.mzML` is `T5.wiff` (another file of the folder may be `T5.raw.mzML`), and a `.gz` goes
@@ -70,9 +92,11 @@ mod tests {
         assert_eq!(label("a/T5.wiff.mzML"), "T5.wiff");
         assert_eq!(label("T5.mzXML.GZ"), "T5");
         assert_eq!(label("T5.lcd"), "T5");
-        assert!(["a.lcd", "a.mzML.gz", "a.d"].into_iter().all(is_run));
-        assert!(!["a.mzidx", "a.tar.gz", "a", "a.csv", ".raw"]
-            .into_iter()
-            .any(is_run));
+        assert_eq!(label("a/T5.mzData.xml"), "T5");
+        assert_eq!(label("T5.method.xml"), "T5.method.xml");
+        let runs = ["a.lcd", "a.mzML.gz", "a.d", "a.mzdata.xml"];
+        assert!(runs.into_iter().all(is_run));
+        let others = ["a.mzidx", "a.tar.gz", "a", "a.csv", ".raw", "a.xml"];
+        assert!(!others.into_iter().any(is_run));
     }
 }

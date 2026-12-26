@@ -24,7 +24,8 @@ def _stem(name: str) -> str:
     suf = Path(base).suffix
     if suf.lower() in _EXTS:
         base = base[: -len(suf)]
-        if suf.lower() == ".gz":          # `run.mzML.gz` is `run`
+        # `run.mzML.gz` and `run.mzdata.xml` are `run`
+        if suf.lower() == ".gz" or (suf.lower() == ".xml" and base.lower().endswith(".mzdata")):
             base = _stem(base)
     return base
 

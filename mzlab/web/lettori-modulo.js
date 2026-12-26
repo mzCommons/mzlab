@@ -92,7 +92,7 @@ const LETTORI_MOD = {
   },
   /** the name of the mzML made from `name`: "x.ext" -> "x.mzML", or "x.ext.mzML" when that name is taken (names in any case) */
   mzmlName(/** @type {string} */ name, /** @type {string[]} */ taken) {
-    const base = name.replace(/\.[^./]+$/, ""), used = new Set(taken.map(n => n.toLowerCase()));
+    const base = name.replace(/(\.mzdata)?\.[^./]+$/i, ""), used = new Set(taken.map(n => n.toLowerCase()));
     return used.has((base + ".mzML").toLowerCase()) ? name + ".mzML" : base + ".mzML";
   },
   /** the File that stands for a sample the engine refused, in the list of the files until `shell.js moduloToMzml` converts it (members: [{ name, blob }]);

@@ -185,3 +185,44 @@ fn work_that_cannot_be_kept_is_not_cleared() {
     assert!(info(&st, "lr_clear", json!({"keep": true}))["stay"].is_null());
     assert!(mzlab_desktop::session_work::has_work(&app));
 }
+
+/// The work on the files of a `.zip` comes back too: the session names the archive, and what the system cleared from the temp folder is unpacked again at its place.
+#[test]
+fn the_files_of_a_zip_come_back_after_the_temp_folder_is_cleared() {
+    let data = tempfile::tempdir().unwrap();
+    let app = data.path().join("app");
+    let st = state(data.path());
+    let zip = data.path().join("runs.zip");
+    let made = mzlab_core::zip::zip_stored(&[("x/a.mzML", b"<mzML></mzML>")]).unwrap();
+    std::fs::write(&zip, &made).unwrap();
+    let id = st.pick_zip(&zip).unwrap()[0].0;
+    rpc(&st, "lr_put", json!({"name": "a.mzML", "fid": id}));
+    rpc(
+        &st,
+        "lr_kv_set",
+        json!({"key": "notebook", "value": "{\"notes\":\"mine\"}"}),
+    );
+    let stored = std::fs::read(app.join("files.json")).unwrap();
+    let stored: Value = serde_json::from_slice(&stored).unwrap();
+    let file = Path::new(stored["a.mzML"]["path"].as_str().unwrap()).to_path_buf();
+
+    let st = state(data.path());
+    rpc(&st, "lr_clear", json!({"keep": true}));
+    assert_eq!(Last::load(&app).paths, std::slice::from_ref(&zip));
+    std::fs::remove_dir_all(file.parent().unwrap().parent().unwrap()).unwrap();
+    // the archive is not whole: the page is told and nothing changes
+    std::fs::write(&zip, &made[..40]).unwrap();
+    assert!(st.rpc("lr_session_back", &json!({}), &[]).is_err());
+    std::fs::write(&zip, &made).unwrap();
+    rpc(&st, "lr_session_back", json!({}));
+    assert_eq!(std::fs::read(&file).unwrap(), b"<mzML></mzML>");
+    let kv = std::fs::read_to_string(app.join("kv.json")).unwrap();
+    assert!(kv.contains("mine"), "{kv}");
+
+    // the run after it keeps the same session, and a full reset forgets the archive
+    let st = state(data.path());
+    rpc(&st, "lr_clear", json!({"keep": true}));
+    assert_eq!(Last::load(&app).paths, [zip]);
+    rpc(&st, "lr_clear", json!({}));
+    assert!(!app.join("zips.json").exists() && !app.join("last-session.json").exists());
+}

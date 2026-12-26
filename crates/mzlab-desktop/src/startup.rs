@@ -61,6 +61,12 @@ fn folders(app: &App) {
             .set_index_folder(cache.join("mzidx"));
         app.state::<Arc<State>>()
             .set_convert_folder(cache.join("mzml"));
+        // the last results: of this user alone, and there after a restart of the computer. They were in the system temp folder, shared and cleared
+        let flow = cache.join("flow");
+        if !flow.exists() && std::fs::create_dir_all(&cache).is_ok() {
+            let _ = std::fs::rename(std::env::temp_dir().join("mzlab-flow"), &flow);
+        }
+        app.state::<Arc<State>>().set_flow_folder(flow);
     }
     // the list of the files, the notebook and the files the app makes itself: the data folder of the app
     if let Ok(d) = data_dir(app.handle()) {

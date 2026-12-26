@@ -10,6 +10,7 @@ use serde_json::{json, Map, Value};
 
 use crate::engine::State;
 use crate::session_last::{write_whole, FILE};
+use crate::zip_back::{self, Zips};
 
 const FILES: &str = "files.json";
 const KV: &str = "kv.json";
@@ -41,8 +42,23 @@ pub(crate) fn keep(dir: &Path, paths: &[std::path::PathBuf]) -> std::io::Result<
     write_whole(
         dir,
         FILE,
-        &json!({ "paths": crate::path_text::texts(paths), "files": object(dir, FILES)?, "kv": object(dir, KV)? }),
+        &json!({
+            "paths": crate::path_text::texts(paths), "files": object(dir, FILES)?, "kv": object(dir, KV)?,
+            "zips": zip_back::read(dir),
+        }),
     )
+}
+
+/// Every path that the kept `files.json` names.
+fn paths_in(files: &Value) -> Vec<std::path::PathBuf> {
+    let entries = files.as_object().into_iter().flat_map(|m| m.values());
+    entries
+        .flat_map(|e| {
+            let members = e["nat"]["members"].as_array().into_iter().flatten();
+            members.map(|m| &m[1]).chain([&e["path"]])
+        })
+        .filter_map(|p| Some(p.as_str()?.into()))
+        .collect()
 }
 
 /// The drawing of a run that held no file: put in the last session beside what is there, which stays. A run without a drawing changes nothing.
@@ -134,6 +150,11 @@ impl State {
         let (Some(files), Some(kv)) = (last.get("files"), last.get("kv")) else {
             return Ok(json!({ "n": 0 }).to_string());
         };
+        // the archives first: when one cannot be unpacked again the store stays as it is and the page tells it
+        let zips: Zips = last.get("zips").map_or_else(Zips::new, |z| {
+            serde_json::from_value(z.clone()).unwrap_or_default()
+        });
+        zip_back::unpack_again(&zips, &paths_in(files))?;
         st.entries_kept(); // reads the store first: a damaged file is set aside, not replaced
         let (mut files, mut kv) = (
             files.as_object().cloned().unwrap_or_default(),
@@ -159,6 +180,9 @@ impl State {
                     .with("detail", e.to_string())
             }
         };
+        if !zips.is_empty() {
+            zip_back::add(&dir, zips).map_err(failed(FILES))?;
+        }
         write_whole(&dir, KV, &kv).map_err(failed(KV))?;
         write_whole(&dir, FILES, &files).map_err(failed(FILES))?;
         st.set_dir(dir); // the store reads them again

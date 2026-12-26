@@ -9,7 +9,7 @@
 /** @type {Record<string, Famiglia>} */
 const LETTORI_FAM = {
   // every open format: they share the mzML reader and writer, so they are one module
-  aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".mzpeak", ".cdf", ".nc"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".mzpeak", ".cdf", ".nc"] },
+  aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mzpeak", ".cdf", ".nc"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mzpeak", ".cdf", ".nc"] },
   thermo: { ext: [".raw", ".meth"], membri: [], errori: [], soloModulo: [".meth"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension
   // every Bruker run in one module: timsTOF, the older Q-TOF and FT-ICR (docs/agenti/bruker-baf.md), the ion traps (bruker-yep.md) and a sample of the flex series, a folder with any name told by the parameters beside each `fid`, or a `.d` with its containers (bruker-flex.md);

@@ -21,7 +21,9 @@ fn stem(name: &str) -> String {
     let base = crate::runname::base(name);
     let other = |e: &str| OTHER.iter().any(|o| o.eq_ignore_ascii_case(e));
     match base.rsplit_once('.') {
-        Some((head, ext)) if !head.is_empty() && other(ext) => head,
+        Some((head, ext)) if !head.is_empty() && other(ext) && !crate::runname::is_run(base) => {
+            head
+        }
         _ => crate::runname::label(base),
     }
     .to_string()

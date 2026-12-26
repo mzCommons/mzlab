@@ -50,7 +50,7 @@ function clashRename(/** @type {FileCarica[]} */ files,/** @type {CaricaRep} */ 
   const used=new Set((ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name.toLowerCase()));
   return files.map(f=>{const key=f.name.toLowerCase();
     if(!(f instanceof File)||f.mzlabNat||f.mzlabModulo||plainName(f.name)!==f.name||/\.wiff(\.scan)?$/i.test(f.name)||!used.has(key)){used.add(key);return f}
-    const m=/^(.*?)((?:\.[A-Za-z0-9]+)?(?:\.gz)?)$/.exec(f.name)||[f.name,f.name,""];let i=2,n=m[1]+"_2"+m[2];
+    const m=/^(.*?)((?:\.mzdata)?(?:\.[A-Za-z0-9]+)?(?:\.gz)?)$/i.exec(f.name)||[f.name,f.name,""];let i=2,n=m[1]+"_2"+m[2];
     while(used.has(n.toLowerCase()))n=m[1]+"_"+(++i)+m[2];used.add(n.toLowerCase());rep.notes.push(I18N.t(readInPart(f.name)?"load.note.partAgain":"load.note.nameClash",{from:f.name,to:n}));
     return CartCarica.renamed(f,n)})}
 // the members of a file without their names, for the diagnosis: ".wiff 1.2 MB + .wiff.scan 57.0 MB"

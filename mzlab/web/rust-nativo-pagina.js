@@ -53,7 +53,7 @@ function xicApi(/** @type {any} */ h, /** @type {(r: any, key: string, name: str
 /** The listing of a format that always holds one sample (mzXML, mzData), from the first bytes alone: the engine finds every scan before it lists, which is the whole of a big file read with nothing
  *  on the page yet. null: another format, or bytes that do not say it (the engine lists it, or tells why it cannot) @param {{ name: string, blob: Blob }[]} members */
 async function oneSample(members) {
-  const [, stem = "", root = ""] = members.length === 1 && /([^/\\]*)\.(mzxml|mzdata)$/i.exec(members[0].name) || [];
+  const [, stem = "", root = ""] = members.length === 1 && /([^/\\]*)\.(mzxml|mzdata)(?:\.xml)?$/i.exec(members[0].name) || [];
   return root && (await members[0].blob.slice(0, 4096).text()).toLowerCase().includes("<" + root.toLowerCase()) ? { samples: [{ id: 1, name: stem }] } : null;
 }
 

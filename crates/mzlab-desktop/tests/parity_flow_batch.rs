@@ -254,6 +254,13 @@ fn a_file_the_app_does_not_hold_is_left_out_with_the_reason() {
     assert_eq!(d["groups"][0]["files"].as_array().unwrap().len(), 1);
     assert_eq!(d["left_out"][0]["file"], "gone.mzML");
     assert_eq!(d["left_out"][0]["reason"], "unreadable");
+    // held by the app, but moved on the disk since it was opened: the other file still gives its table
+    let (st, q) = opened(dir.path());
+    std::fs::remove_file(dir.path().join("disk").join(FILES[1].1)).unwrap();
+    let d: Value = serde_json::from_str(&call(&st, "start", &q)).unwrap();
+    assert_eq!(d["groups"][0]["state"], "complete");
+    assert_eq!(d["left_out"][0]["file"], FILES[1].0);
+    assert_eq!(d["left_out"][0]["reason"], "unreadable");
 }
 
 /// A plan the user made in Advanced runs as `flow batch --plan` runs it; what SIRIUS or GNPS2 said of its table is kept beside it until the next start.

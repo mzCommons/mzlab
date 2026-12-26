@@ -46,16 +46,17 @@
     // the table of a step that another step of the plan reads is a work file: it waits with the files of the steps
     const fed = new Set(steps.flatMap(p => Object.values(p.in || {}).map(v => String(v).replace(/^\?/, "").split(".")[0]))), work = (/** @type {string} */ name) => { const [stem] = name.split("."), step = steps.find(p => p.id === stem)?.step; return !!step && !step.startsWith("export.") && fed.has(stem); };
     const tables = all.filter((/** @type {any} */ f) => /\.(csv|mzTab)$/i.test(f.name) && !plain.includes(f.name) && !work(f.name)).sort((/** @type {any} */ a, /** @type {any} */ b) => names(a) - names(b)), rest = all.filter((/** @type {any} */ f) => !tables.includes(f));
-    for (const f of tables) list.append(tableLine(F, f, steps, prefix));
+    // saved under the name of the group, like the result: «csv.csv» among the downloads says nothing
+    for (const f of tables) list.append(tableLine(F, f, steps, prefix + named(g.group) + (f.name === csvs.at(-1) ? "" : "-" + f.name.split(".")[0])));
     if (!rest.length) return [list];
     const more = node("details");
     more.append(node("summary", I18N.t("flow.outputs.steps", { n: rest.length })), ...rest.map((/** @type {any} */ f) => button(I18N.t("flow.start.save") + f.name, () => save(prefix + f.name, f.text))));
     return [list, more];
   }
-  /** A table of the run: the main one by its kind, another one by the step that wrote it. @param {any} F @param {any} f @param {any[]} steps @param {string} prefix */
-  function tableLine(F, f, steps, prefix) {
+  /** A table of the run: the main one by its kind, another one by the step that wrote it. @param {any} F @param {any} f @param {any[]} steps @param {string} as the name it is saved under */
+  function tableLine(F, f, steps, as) {
     const [stem, end] = f.name.split("."), step = steps.find(s => s.id === stem)?.step.split("@")[0], name = end === "csv" ? "CSV" : "mzTab";
-    const press = (/** @type {string} */ title) => button(title, () => save(prefix + f.name, f.text));
+    const press = (/** @type {string} */ title) => button(title, () => save(as + "." + end, f.text));
     if (step === "export.annotations") return line(press(I18N.t("flow.export.names")), I18N.t("flow.export.names.why"));
     if (step === "tp.scheme") return line(press(I18N.t("flow.export.scheme")), I18N.t("flow.export.scheme.why"));
     if (!step || step.startsWith("export.")) return line(press(I18N.t("flow.outputs.table", { name })), name === "CSV" ? I18N.t("flow.export.table.why") : I18N.t("flow.export.mztab.why"));

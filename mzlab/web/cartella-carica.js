@@ -49,7 +49,7 @@ function cartFailed(/** @type {string} */ name, /** @type {string} */ message) {
 }
 
 const CartCarica = (() => {
-  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata|mzmlb|mz5|mzpeak|cdf|nc|lcd|qgd|ms|uimf|dam|exp|lcm|raw|wiff|wiff\.scan|yep|baf|zip)$/i;      // a .zip goes on as when it is given alone (zip-open.js)
+  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata(\.xml)?|mzmlb|mz5|mzpeak|cdf|nc|lcd|qgd|ms|uimf|dam|exp|lcm|raw|wiff|wiff\.scan|yep|baf|zip)$/i;      // a .zip goes on as when it is given alone (zip-open.js)
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
   // by-products of the tools (msconvert logs, notes, temp files): skipped silently, never counted or reported
   const BYPRODUCT = /\.(log|txt|tmp|bak|ini|lnk)$|^(thumbs\.db|desktop\.ini)$/i;
@@ -77,7 +77,7 @@ const CartCarica = (() => {
     for (const f of files) {
       let name = f.name;
       if (!known.get(f) && !/\.(wiff|wiff\.scan)$/i.test(name)) {
-        const m = /^(.*?)(\.[^.]+)$/.exec(name) || [null, name, ""], last = dir(f).split("/").filter(Boolean).pop() || "";
+        const m = /^(.+?)((?:\.mz(?:ml|xml|data))?\.[^.]+)$/i.exec(name) || [null, name, ""], last = dir(f).split("/").filter(Boolean).pop() || "";
         for (let i = 1; seen.has(name.toLowerCase()); i++) name = `${m[1]} (${last || i}${last && i > 1 ? " " + i : ""})${m[2]}`;
         seen.add(name.toLowerCase());
       }

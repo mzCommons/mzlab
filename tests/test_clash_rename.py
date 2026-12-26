@@ -28,10 +28,10 @@ def run_node(code: str):
 def test_a_name_in_use_takes_the_next_free_name_and_says_so():
     got = run_node("""
       const rep = { notes: [] };
-      const out = clashRename([f('Q.mzML'), f('Z.mzML'), f('Z.mzML'), f('x#1.mzML'), f('A.wiff'), f('B.mzML.gz')], rep);
+      const out = clashRename([f('Q.mzML'), f('Z.mzML'), f('Z.mzML'), f('x#1.mzML'), f('A.wiff'), f('B.mzML.gz'), f('C.mzdata.xml'), f('C.mzdata.xml')], rep);
       console.log(JSON.stringify({ names: out.map(x => x.name), notes: rep.notes }));""")
-    assert got["names"] == ["Q_3.mzML", "Z.mzML", "Z_2.mzML", "x#1.mzML", "A.wiff", "B.mzML.gz"]
-    assert got["notes"] == ["load.note.nameClash:Q.mzML>Q_3.mzML", "load.note.nameClash:Z.mzML>Z_2.mzML"]
+    assert got["names"] == ["Q_3.mzML", "Z.mzML", "Z_2.mzML", "x#1.mzML", "A.wiff", "B.mzML.gz", "C.mzdata.xml", "C_2.mzdata.xml"]
+    assert got["notes"] == ["load.note.nameClash:Q.mzML>Q_3.mzML", "load.note.nameClash:Z.mzML>Z_2.mzML", "load.note.nameClash:C.mzdata.xml>C_2.mzdata.xml"]
 
 
 def test_a_file_read_only_in_part_is_no_duplicate_and_says_why_it_has_a_new_name():
