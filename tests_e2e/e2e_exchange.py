@@ -74,7 +74,7 @@ try:
             assert pg.evaluate("ST.files.map(f => f.name)")[-1] == "gc.mzML", pg.evaluate("ST.files.map(f => f.name)")
             pg.click("#opbtn"); pg.wait_for_function("E.files.some(f => f.file.startsWith('gc')) && E.pending.length === 0", timeout=60000)
             k = pg.evaluate("E.files.findIndex(f => f.file.startsWith('gc'))")
-            t = pg.evaluate("(async k => (await (await fetch('api/chrom?k=' + k + '&an=0')).json()))", k)
+            t = pg.evaluate("(async k => (await (await fetch(`api/analog?k=${k}&i=${E.files[k].analog[0].i}&n=300`)).json()))", k)
             assert t.get("y") == FID, t
         step("a .raw of TotalChrom is told from a Thermo .raw by its first bytes and opens as the trace of its detector", totalchrom)
         def nmr():
