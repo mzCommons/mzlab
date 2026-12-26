@@ -1,19 +1,4 @@
 {
-  "FLOW-TIME-KEPT": {
-    "branch": "claude/flow-time-kept",
-    "checkout": "e653259a45d74f629ec7e80d8055937a",
-    "created": 1798256926,
-    "expires": 1798260526,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "flow/lazy/flow-button-roles.js",
-      "mzlab/web/tour.js",
-      "tests_e2e/e2e_flow_roles.py",
-      "tests_e2e/e2e_tour_story.py"
-    ],
-    "seen": 1798256926
-  },
   "SCIEX-T2D": {
     "branch": "claude/sciex-t2d-reader",
     "checkout": "463e02303f674bda97aca5823a6c220b",
