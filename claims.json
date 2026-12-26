@@ -40,5 +40,29 @@
       "tests_e2e/e2e_flow_insilico.py"
     ],
     "seen": 1798303625
+  },
+  "WIFF-CUT-NO-SCAN": {
+    "branch": "claude/wiff-old-cut",
+    "created": 1798305602,
+    "expires": 1798316402,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/ole.rs",
+      "crates/mzlab-core/src/ole/cut.rs",
+      "crates/mzlab-core/src/ole/tests.rs",
+      "crates/mzlab-core/src/wiff/container.rs",
+      "crates/mzlab-core/src/wiff/embedded.rs",
+      "crates/mzlab-core/src/wiff/listing.rs",
+      "crates/mzlab-core/tests/wiff_embedded.rs",
+      "crates/mzlab-desktop/src/rpc_metodo.rs",
+      "crates/mzlab-lettori-wasm/src/wiff_method.rs",
+      "crates/mzlab-lettori/src/shimadzu/mod.rs",
+      "docs/agenti/wiff-variants.md",
+      "mzlab/web/rust-convert.js",
+      "tests_e2e/e2e_wiff_pair.py"
+    ],
+    "seen": 1798305602
   }
 }
