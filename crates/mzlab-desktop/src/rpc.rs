@@ -237,10 +237,11 @@ impl State {
     /// The answer of `f` over the chromatograms of the mzML of a slot.
     fn with_chroms(&self, eng: &mut Eng, p: &Value, f: impl FnOnce(&mut Mzml<Src>, &[Chrom]) -> Result<String>) -> Result<Answer> {
         let u = |k: &str| p[k].as_u64().unwrap_or(0) as u32;
-        let end = eng.idx.get(&u("slot")).ok_or_else(bad_index)?.idx.scans.last().map_or(0, |s| s.end);
+        let r = eng.idx.get(&u("slot")).ok_or_else(bad_index)?;
+        let end = r.idx.scans.last().map_or(0, |s| s.end);
         let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
         let mut m = Mzml::new(rd, size);
-        let chroms = m.chromatograms(end)?;
+        let chroms = r.idx.layout.chromatograms(&mut m, end)?;
         text(f(&mut m, &chroms)?)
     }
 

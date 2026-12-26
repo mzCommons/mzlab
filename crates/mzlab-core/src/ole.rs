@@ -24,16 +24,27 @@ impl Ole {
             Src(std::cell::RefCell::new(Box::new(data)), len),
             name,
             limits,
+            false,
         )
+    }
+
+    /// `open` of a copy that may be cut short: a FAT sector past the end leaves its chains open instead of refusing the file, and `cut_short` counts it.
+    pub fn open_cut(data: Vec<u8>, name: &str, limits: &Limits) -> Result<Ole> {
+        if data.len() as u64 > limits.byte {
+            return Err(Error::fixed_limit("OLE file", limits.byte));
+        }
+        let len = data.len() as u64;
+        let src = Src(std::cell::RefCell::new(Box::new(data)), len);
+        Self::build(src, name, limits, true)
     }
 
     /// `open` over `len` bytes read at offsets: only the FAT, the directory, the mini FAT and the mini stream are held (bounded by `limits.byte`), a stream is
     /// read when it is asked for. The same errors and the same stream bytes as `open` of the whole file.
     pub fn open_at(src: Box<dyn ReadAt>, len: u64, name: &str, limits: &Limits) -> Result<Ole> {
-        Self::build(Src(std::cell::RefCell::new(src), len), name, limits)
+        Self::build(Src(std::cell::RefCell::new(src), len), name, limits, false)
     }
 
-    fn build(src: Src, name: &str, limits: &Limits) -> Result<Ole> {
+    fn build(src: Src, name: &str, limits: &Limits, cut: bool) -> Result<Ole> {
         let data = src.read(0, 512);
         if !matches!(
             data.get(..8),
@@ -71,6 +82,7 @@ impl Ole {
             streams: vec![],
             long_heads: false,
             added: None,
+            hole: 0,
         };
         let mut difat: Vec<u32> = (0..109)
             .map(|i| u32_at(&data, 0x4C + 4 * i))
@@ -82,7 +94,7 @@ impl Ole {
             if s >= END || !visited.insert(s) {
                 break;
             }
-            let sec = o.sector(s);
+            let sec = o.table_sector(s, cut);
             for i in 0..ss / 4 - 1 {
                 difat.push(u32_at(&sec, 4 * i)?);
             }
@@ -94,13 +106,13 @@ impl Ole {
             if sid == END || sid == FREE || !fat_sectors.insert(sid) {
                 continue;
             }
-            let sec = o.sector(sid);
+            let sec = o.table_sector(sid, cut);
             for i in 0..ss / 4 {
                 o.fat.push(u32_at(&sec, 4 * i)?);
             }
         }
         let held = usize::try_from(limits.byte).unwrap_or(usize::MAX);
-        o.dir = o.parse_dir(dir0, limits)?;
+        o.dir = o.parse_dir(dir0, limits, cut)?;
         let root = o.dir.first().cloned().ok_or_else(bad)?;
         if root.start < END {
             o.ministream = o.chain_bytes(root.start, held);
@@ -112,12 +124,16 @@ impl Ole {
                 .collect::<Result<_>>()?;
         }
         o.streams = o.paths(limits)?;
-        o.find_long_heads();
+        o.as_usual_files();
         Ok(o)
     }
 
-    fn parse_dir(&self, start: u32, limits: &Limits) -> Result<Vec<Entry>> {
-        let raw = self.chain_bytes(start, usize::try_from(limits.byte).unwrap_or(usize::MAX));
+    fn parse_dir(&mut self, start: u32, limits: &Limits, cut: bool) -> Result<Vec<Entry>> {
+        let raw = self.dir_bytes(
+            start,
+            usize::try_from(limits.byte).unwrap_or(usize::MAX),
+            cut,
+        );
         limits.ok_entries((raw.len() / 128) as u64)?;
         Ok(raw
             .chunks_exact(128)
@@ -199,75 +215,13 @@ impl Ole {
         self.streams.iter().map(|(p, _)| p.as_str())
     }
 
-    /// The bytes the header of an OLE2 file `data` points into (its directory, mini FAT, DIFAT chain and every FAT sector the header and the DIFAT list),
-    /// when they lie past its end: a copy cut before `open` can follow its directory. `None` for a file without the OLE2 magic or whose header sectors are
-    /// all there. A file with the magic but shorter than its header is cut too. The DIFAT walk is bounded as in `open`: by the DIFAT count, by the sectors
-    /// the file holds and by never visiting a sector twice, so a hostile header costs one linear pass.
-    pub fn header_cut(data: &[u8]) -> Option<u64> {
-        if data.get(..8) != Some(&[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1][..]) {
-            return None;
-        }
-        const HEADER: u64 = 512;
-        let Ok(shift) = u16_at(data, 0x1E) else {
-            return Some(HEADER);
-        };
-        let ss: usize = match shift {
-            9 => 512,
-            12 => 4096,
-            _ => return None,
-        };
-        let len = data.len();
-        // the header sector itself: its 109 FAT slots end at 0x200, so a shorter file lacks part of what it points to
-        if (len as u64) < HEADER {
-            return Some(HEADER);
-        }
-        let word = |o: usize| u32_at(data, o).ok();
-        let (n_fat, n_dif) = (word(0x2C)? as usize, word(0x48)? as usize);
-        let mut top = [0x30, 0x3C, 0x44]
-            .into_iter()
-            .filter_map(word)
-            .filter(|&s| s < END)
-            .max();
-        let mut note = |sid: u32| {
-            if sid < END {
-                top = top.max(Some(sid));
-            }
-        };
-        let mut left = n_fat; // FAT sectors still to list; `open` takes the first `n_fat` of the DIFAT in the same way
-        for i in 0..left.min(109) {
-            if let Some(sid) = word(0x4C + 4 * i) {
-                note(sid);
-            }
-        }
-        left = left.saturating_sub(109);
-        let (mut s, mut visited) = (word(0x44)?, std::collections::HashSet::new());
-        for _ in 0..n_dif.min(len / ss) {
-            if s >= END || left == 0 || !visited.insert(s) {
-                break;
-            }
-            note(s);
-            let off = (s as usize).saturating_add(1).saturating_mul(ss);
-            let Some(sec) = data.get(off..off.saturating_add(ss)) else {
-                break; // the DIFAT sector is not all there: its own end is what is needed, and the entries after it are unknown
-            };
-            for i in 0..(ss / 4 - 1).min(left) {
-                if let Ok(sid) = u32_at(sec, 4 * i) {
-                    note(sid);
-                }
-            }
-            left = left.saturating_sub(ss / 4 - 1);
-            s = u32_at(sec, ss - 4).unwrap_or(END);
-        }
-        let need = (u64::from(top?) + 2).saturating_mul(ss as u64);
-        (need > len as u64).then_some(need)
-    }
-
     /// The bytes the file needs to hold every sector its FAT marks as used, when it is shorter (a copy cut short): the streams of the missing
     /// sectors would read empty, so a container that lists no sample is told as cut, not as empty.
     pub fn cut_short(&self) -> Option<u64> {
         let used = self.fat.iter().rposition(|&v| v != FREE)?;
         let need = (used as u64 + 2).saturating_mul(self.ss as u64);
-        (need > self.src.len() + self.ss as u64 - 1).then_some(need)
+        let len = self.src.len();
+        (self.hole > len || need > len + self.ss as u64 - 1).then_some(need.max(self.hole))
     }
 
     /// The entries of the directory that damage puts out of reach: no other entry leads to them, their type does not exist or their name has a character no
@@ -308,15 +262,30 @@ impl Ole {
             .is_some_and(|(_, i)| self.lost_at(*i))
     }
 
+    /// True when the copy does not hold the stream at `path` whole: it loses bytes, or the directory no longer lists it.
+    pub fn is_gone(&self, path: &str) -> bool {
+        self.size_of(path).is_none() || self.is_lost(path)
+    }
+
+    /// The bytes the directory gives for the stream at `path`; `read` gives fewer of a copy cut short.
+    pub fn size_of(&self, path: &str) -> Option<u64> {
+        let (_, i) = self.streams.iter().rev().find(|(p, _)| p == path)?;
+        Some(u64::from(self.dir.get(*i)?.size))
+    }
+
     fn lost_at(&self, i: usize) -> bool {
         let Some(e) = self.dir.get(i).filter(|e| e.size > 0) else {
             return false;
         };
+        // a chain that ends before the bytes of its stream: in a copy cut short its next sectors were in a table that is past the end
+        let early = |sectors: usize, unit: usize| {
+            sectors.saturating_mul(unit) < e.size as usize && self.cut_short().is_some()
+        };
         if e.size < self.cutoff {
             let mut sid = e.start;
-            for _ in 0..=self.minifat.len() {
+            for n in 0..=self.minifat.len() {
                 if sid >= END {
-                    return false;
+                    return early(n, self.mss);
                 }
                 if (sid as usize + 1).saturating_mul(self.mss) > self.ministream.len() {
                     return true;
@@ -335,7 +304,7 @@ impl Ole {
             sid = self.fat.get(sid as usize).copied().unwrap_or(END);
             n += 1;
         }
-        false
+        early(n, self.ss)
     }
 
     /// Takes the SHA-1 of the whole file (lower-case hex) from the caller, who already has it, instead of reading the file for it.
@@ -408,6 +377,7 @@ impl Ole {
 }
 
 mod chain;
+mod cut;
 mod heads;
 #[cfg(feature = "wiffwrite")]
 mod inventory;
@@ -445,6 +415,8 @@ pub struct Ole {
     long_heads: bool,
     /// A stream added by the reader (`add_stream`).
     added: Option<(String, Vec<u8>)>,
+    /// The bytes the file needs to hold the farthest sector of its tables (DIFAT, FAT, directory) that is past its end; 0 when they are all there.
+    hole: u64,
 }
 
 fn u16_at(d: &[u8], at: usize) -> Result<u16> {

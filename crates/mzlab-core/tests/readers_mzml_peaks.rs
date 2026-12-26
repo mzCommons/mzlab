@@ -235,8 +235,6 @@ fn mixed_profile_and_centroid_run_with_centroid_scan_0_succeeds_for_mzlab() {
             );
         }
     }
-    let e = convert(&mut mixed, Peaks::Profilo).unwrap_err();
-    assert_eq!(e.key, "err.conv.noProfile");
 }
 
 #[test]
@@ -266,10 +264,6 @@ fn mzlab_finds_profile_at_unprobed_tail_or_odd_index() {
     let (doc, spettri) = convert(&mut tail, Peaks::Mzlab).unwrap();
     assert!(doc.contains("MS:1000035") && doc.contains("mzLab centroids"));
     assert!((spettri[64].mz[0] - CENTRI[0]).abs() / CENTRI[0] * 1e6 < 0.5);
-    assert_eq!(
-        convert(&mut tail, Peaks::Profilo).unwrap_err().key,
-        "err.conv.noProfile"
-    );
 
     let mut odd = Finto {
         doppio: true,
@@ -279,6 +273,31 @@ fn mzlab_finds_profile_at_unprobed_tail_or_odd_index() {
     let (_, odd_sp) = convert(&mut odd, Peaks::Mzlab).unwrap();
     assert!((odd_sp[1].mz[0] - CENTRI[0]).abs() / CENTRI[0] * 1e6 < 0.5);
     assert!((odd_sp[0].mz[0] - (CENTRI[0] + 0.01)).abs() < 1e-9);
+}
+
+/// A run with profile surveys and centroid product scans (#8591): the profile where there is one, the other scans as they are, both named in the file.
+#[test]
+fn a_mixed_run_keeps_the_scans_without_a_profile() {
+    for from in [0, 1, 4, 64] {
+        let mut l = Finto {
+            doppio: true,
+            profile_from: from,
+            ..finto_n(65, true)
+        };
+        let (doc, spettri) = convert(&mut l, Peaks::Profilo).unwrap();
+        let content = &doc[..doc.find("</fileContent>").unwrap()];
+        assert!(content.contains("MS:1000128"), "from {from}");
+        assert_eq!(content.contains("MS:1000127"), from > 0, "from {from}");
+        assert_eq!(spettri.len(), 65);
+        for (k, s) in spettri.iter().enumerate() {
+            let want = if k < from {
+                centroid_maker(k)
+            } else {
+                spettro(k, true)
+            };
+            assert_eq!((s.profile, &s.mz), (want.profile, &want.mz), "scan {k}");
+        }
+    }
 }
 
 #[test]

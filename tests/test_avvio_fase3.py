@@ -59,6 +59,24 @@ def test_banner_alert_same_text_as_error_and_restoring_box_removed():
     assert res["waiting"] is False and res["after"] is False
 
 
+def test_a_browser_too_old_is_not_offered_to_delete_the_saved_work():
+    """The message and «Copy details» stay; a module that did not load in a good browser keeps the button."""
+    def reset(key, engine):
+        return run_node(f"""
+        {DOM}
+        global.CAPACITA = {{ stato: () => '{engine}' }};
+        const AVVIO = require('{(WEB / "avvio-progressivo.js").as_posix()}');
+        AVVIO._resetTest('pending');
+        AVVIO.segnaFallito({{ key: '{key}' }});
+        console.log(JSON.stringify({{ msg: !!reg['avvio-errore-msg'].textContent, copy: !!reg['avvio-copia'], reset: !!reg['avvio-reset'] }}));
+        """)
+    off = {"msg": True, "copy": True, "reset": False}
+    assert reset("load.err.oldBrowser", "si") == off
+    assert reset("load.err.engineMissing", "no") == off
+    assert reset("load.err.engineMissing", "si") == {**off, "reset": True}
+    assert reset("load.err.engineStart", "si") == {**off, "reset": True}
+
+
 def test_copy_details_has_no_paths_or_file_names_and_reset_runs():
     res = run_node(f"""
     {DOM}

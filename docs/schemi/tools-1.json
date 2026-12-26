@@ -2591,7 +2591,7 @@
               "name":{"enum":["algorithm","db_ppm","frag_ppm","max_bonds","top","adduct","score_terms"]},
               "value":{
                 "anyOf":[
-                  {"enum":["fragmenter"]},
+                  {"enum":["fragment_tree","fragmenter"]},
                   {
                     "type":"number",
                     "minimum":0,
@@ -2603,7 +2603,7 @@
                     "type":"integer",
                     "minimum":1,
                     "default":200,
-                    "description":"A candidate is broken bond by bond up to this many bonds"
+                    "description":"A candidate is broken bond by bond up to this many bonds; the fragment tree cuts them all"
                   },
                   {"type":"integer","minimum":1,"default":5,"description":"Candidates kept"},
                   {
@@ -4609,6 +4609,26 @@
           "limit":{"type":"integer","minimum":1,"maximum":50,"default":20,"description":"At most 50 rows."}
         },
         "required":[]
+      }
+    },
+    {
+      "name":"table_ms2",
+      "class":"read",
+      "description":"The MS2 peaks of one row of the feature table (m/z, relative intensity, the precursor), at most 50; the user agrees to this once, on the page, because spectra leave the computer.",
+      "input_schema":{
+        "type":"object",
+        "additionalProperties":false,
+        "properties":{
+          "id":{"type":"integer","minimum":0,"description":"The id that table_rows gives."},
+          "limit":{
+            "type":"integer",
+            "minimum":1,
+            "maximum":50,
+            "default":30,
+            "description":"At most 50 peaks, the most intense."
+          }
+        },
+        "required":["id"]
       }
     },
     {

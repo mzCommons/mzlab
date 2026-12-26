@@ -34,8 +34,10 @@ impl AndiHeader {
             let c = map(&a.name).map_or(c, |m| Field::new("andi:global", &a.name, &v).map(m));
             t.fields.push(if identity(&a.name) { c.id() } else { c });
         }
-        t.title = cdf.text("experiment_title").map(str::to_string);
-        t.created = cdf.text("experiment_date_time_stamp").map(str::to_string);
+        // the second name is the one of a chromatography file, which has no experiment
+        let either = |a: &str, b: &str| cdf.text(a).or_else(|| cdf.text(b)).map(str::to_string);
+        t.title = either("experiment_title", "sample_name");
+        t.created = either("experiment_date_time_stamp", "injection_date_time_stamp");
         t.user = cdf.text("operator_name").map(str::to_string);
         t.ionizzazione = cdf.text("test_ionization_mode").map(str::to_string);
         t.detector = cdf.text("test_detector_type").map(str::to_string);
@@ -177,7 +179,7 @@ fn identity(name: &str) -> bool {
 /// Where a global attribute is also in the document.
 fn map(name: &str) -> Option<&'static str> {
     match name {
-        "experiment_title" => Some("sample.name"),
+        "experiment_title" | "sample_name" => Some("sample.name"),
         "operator_name" => Some("operator.user"),
         "test_ionization_mode" => Some("ms.source.type"),
         _ => None,

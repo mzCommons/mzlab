@@ -32,7 +32,17 @@ def node(js: str):
     ("run.mzPeak", "PSI mzPeak", "read"),
     ("tissue.imzML", "Imaging imzML", "read"),
     ("run.UIMF", "PNNL UIMF", "read"),
+    ("run.mbi", "MOBILion MBI", "read"),
+    ("acid.jpf", "JEOL .jpf", "read"),
+    ("acid.JDX", "IUPAC JCAMP-DX", "read"),
+    ("run.spc", "GRAMS .spc", "read"),
+    ("run.gaml", "Thermo GAML", "read"),
+    ("run.AnIML", "ASTM AnIML", "read"),
+    ("run.mea", "G.A.S. .mea", "read"),
+    ("a.run", "Shimadzu Axima .run", "read"),
+    ("run.mzDB", "ProFI mzDB", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
+    ("run.xms", "Bruker / Varian .xms", "read"),
 ])
 def test_classify_known(name, label, st):
     got = node(f"F.classify({name!r})")

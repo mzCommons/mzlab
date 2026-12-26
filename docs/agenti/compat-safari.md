@@ -27,7 +27,7 @@
 | `webkitdirectory`, `webkitGetAsEntry` | `#pickdir`, `cartella-carica.js` | macOS 11.1; iPadOS: to be tried on the device | drag the files | — |
 | `DecompressionStream` | `gz-flusso.js`, `normative-scarica.js`, `insilico-scarica.js`, `flow-xlsx.js` | 16.4 (`deflate-raw` 16.4) | `gz-flusso.js` answers empty; the others below the floor | — |
 | `navigator.locks`, `BroadcastChannel` | `gz-flusso.js`, `migra.js`, `rust-carica.js`, `archivio.js` | 15.4 | without `navigator.locks` it goes straight through (Node tests simulate it); `listen` in try | — |
-| `storage.estimate` / `persist` | `archivio.js`, `shell.js`, `libreria-corpo.js` | 17 / 15.2 | in try: 0/0 | — |
+| `storage.estimate` / `persist` (windows only, never in a worker) | `archivio.js`, `lr.js`, `quota-lotto.js`, `libreria-corpo.js` | 17 / 15.2 | in try: 0/0 | — |
 | WebGL2 | `mappa3d.js`, `mappa.js` | 15 | `capacita` `webgl2`, 2D map | `e2e_capacita` |
 | `<dialog>` `showModal`, `inert` | many | 15.4, 15.5 | below the floor | — |
 | `startViewTransition` | `tema-morbido.js` | 18 | theme change without transition | — |

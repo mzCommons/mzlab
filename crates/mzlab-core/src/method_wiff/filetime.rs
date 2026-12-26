@@ -5,7 +5,7 @@ pub(super) fn filetime(ft: u64) -> String {
 }
 
 /// `YYYY-MM-DDThh:mm:ss` of `secs` seconds after 1970-01-01, on the clock that counted them.
-pub(super) fn timestamp(secs: i64) -> String {
+pub fn timestamp(secs: i64) -> String {
     let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
     // civil-from-days (Howard Hinnant)
     let z = days + 719_468;

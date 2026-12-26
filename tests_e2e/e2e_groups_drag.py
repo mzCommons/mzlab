@@ -2,6 +2,7 @@
 a finger long press, Esc, the «Move to group» menu, Ctrl+Shift+Arrow; each step undoes and redoes in one step; a reload keeps the labels; a repaint during a drag waits; CLS 0, same boxes, axe clean."""
 import sys, os, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_drag import press
 import pathlib
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds, numpy as np
 AXE = axe_path()
@@ -32,7 +33,7 @@ AUTO = "#flst .fgh[data-gt]:not([data-ug])"
 LIVE = "document.getElementById('gdnd-live')?.textContent || ''"
 def drag(pg, name, target, hold=None):
     """A real mouse drag of a row onto a header (a selector) or a point; `hold` runs while the pointer hovers the target, before the drop."""
-    x, y = centre(row(pg, name)); pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 4, y + 4); pg.mouse.move(x + 8, y + 8)
+    x, y = centre(row(pg, name)); press(pg, x, y)
     tx, ty = centre(pg.locator(target)) if isinstance(target, str) else target
     pg.mouse.move(tx, ty, steps=10); pg.mouse.move(tx + 1, ty, steps=2)
     if hold: hold()

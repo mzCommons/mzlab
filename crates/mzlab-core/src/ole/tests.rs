@@ -296,6 +296,13 @@ fn a_large_file_opens_whole_and_is_told_cut_at_every_length() {
             "err.file.wiffTruncated"
         };
         assert_eq!(key, want, "cut at {cut} of {}", f.len());
+        // read at offsets, the DIFAT sectors past the header count too: the length asked for is never one the copy already has
+        let need = Ole::header_cut_at(&mut f[..cut].to_vec(), cut as u64);
+        assert_eq!(need, Ole::header_cut(&f[..cut]), "cut at {cut}");
+        assert!(
+            need.is_none_or(|n| n > cut as u64),
+            "cut at {cut}: {need:?}"
+        );
     }
 }
 
@@ -412,11 +419,14 @@ fn entries_that_damage_puts_out_of_reach_are_counted() {
     assert_eq!(damaged("Sample", 0x42, 9), 1);
 }
 
-/// `chain_bytes` as it is written in the format: one sector after another.
+/// `chain_bytes` as it is written in the format: one sector after another, up to the first one that the file does not hold whole.
 fn by_sector(o: &Ole, start: u32, cap: usize) -> Vec<u8> {
     let (mut out, mut sid, mut seen) = (Vec::new(), start, 0);
     while sid < END && out.len() < cap && seen <= o.fat.len().min(o.len() / o.ss) {
         out.extend(o.sector(sid));
+        if (sid as usize + 2) * o.ss > o.len() {
+            break;
+        }
         sid = o.fat.get(sid as usize).copied().unwrap_or(END);
         seen += 1;
     }

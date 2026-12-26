@@ -254,6 +254,14 @@ impl Rows {
         self.rows.last().map(|r| (r.level, r.polarity))
     }
 
+    /// The total trace of the optical spectra, for a file whose chromatograms `list` have none (`mzmlhead/uvtrace.rs`).
+    pub(super) fn uv_total(
+        &self,
+        list: &[crate::mzmlhead::Chrom],
+    ) -> Option<crate::mzmlhead::Chrom> {
+        crate::mzmlhead::Chrom::of_uv_spectra(list, &self.optical)
+    }
+
     /// Whether the last row alone makes the file high-resolution (`Table::hr1` takes the rows of every MS1 scan).
     pub(crate) fn last_hr(&self) -> bool {
         self.rows.last().is_some_and(|r| super::is_hr(&[r]))

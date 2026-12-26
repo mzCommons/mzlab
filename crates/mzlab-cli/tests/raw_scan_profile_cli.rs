@@ -1,6 +1,6 @@
 //! `mzlab-cli file convert --peaks profile|mzlab --json` on centroid-only Thermo `.raw` and mixed centroid+profile runs (`#4932`):
 //! a centroid-only `.raw` must refuse `--peaks profile` (`err.conv.noProfile`) and `--peaks mzlab` (`err.conv.mzlabNoProfile`), while a mixed run
-//! starting with a centroid scan must succeed under `--peaks mzlab` and refuse under `--peaks profile`.
+//! starting with a centroid scan succeeds under both: a scan with no profile stays as it is (#8591).
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 #[path = "shared/cli_at.rs"]
@@ -128,20 +128,18 @@ fn cli_convert_refuses_centroid_raw() {
 }
 
 #[test]
-fn cli_convert_mixed_run_refuses_profile() {
+fn cli_convert_mixed_run_keeps_its_centroid_scans_in_a_profile_mzml() {
     let dir = tempfile::tempdir().unwrap();
     let d = dir.path();
     let mix_in = mix_input_dir(d);
-    let mix_prof_rep = d.join("mix_prof_rep.json");
-    let o_prof = cli(
+    let out = d.join("mix_prof");
+    let o = cli(
         &[
             "file",
             "convert",
             mix_in.to_str().unwrap(),
             "--out",
-            d.join("mix_prof").to_str().unwrap(),
-            "--report",
-            mix_prof_rep.to_str().unwrap(),
+            out.to_str().unwrap(),
             "--peaks",
             "profile",
             "--workers",
@@ -150,19 +148,19 @@ fn cli_convert_mixed_run_refuses_profile() {
         ],
         d,
     );
-    let prof_err = String::from_utf8_lossy(&o_prof.stderr);
-    assert_eq!(o_prof.status.code(), Some(1), "{prof_err}");
-    assert!(prof_err.contains("err.conv.noProfile"), "{prof_err}");
-    let doc_prof = json_out(&o_prof);
-    assert_eq!(doc_prof["schema"], "error/1");
-    assert_eq!(doc_prof["code"], 1);
-    let rep_prof: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&mix_prof_rep).unwrap()).unwrap();
-    assert_eq!(rep_prof["schema"], "convert/1");
-    assert_eq!(
-        rep_prof["items"][0]["error"], "err.conv.noProfile",
-        "{rep_prof}"
-    );
+    let stderr = String::from_utf8_lossy(&o.stderr);
+    assert_eq!(o.status.code(), Some(0), "{stderr}");
+    assert_eq!(json_out(&o)["items"][0]["spectra"], 5);
+    let written = std::fs::read(out.join("mixed.mzML")).unwrap();
+    let mut kinds = Vec::new();
+    mzml::parse(written.as_slice(), |it| {
+        if let Item::Spectrum(s) = it {
+            kinds.push(s.profile);
+        }
+    })
+    .unwrap();
+    assert_eq!(kinds.len(), 5);
+    assert!(!kinds[0] && kinds.contains(&true), "{kinds:?}");
 }
 
 #[test]

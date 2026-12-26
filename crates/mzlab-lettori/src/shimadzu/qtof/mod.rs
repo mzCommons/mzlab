@@ -8,7 +8,7 @@ mod reader;
 #[cfg(test)]
 mod tests;
 
-use mzlab_core::error::{Error, Result};
+use mzlab_core::error::Result;
 use mzlab_core::method_fields::Field;
 use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, Sample, ScanEntry};
@@ -16,7 +16,7 @@ use mzlab_core::readers::{Limits, Sample, ScanEntry};
 use super::load::{Data, Event as Seen, Fam};
 use super::meta::{self, Meta};
 use super::pda::Pda;
-use super::refusal;
+use super::{cut_short, refusal};
 use params::{Calibration, Dependent, Event};
 use points::{u32_at, u64_at};
 
@@ -86,12 +86,9 @@ pub(super) fn open(
         "LCMSQTOF Tuning/TOF Calibration Table",
     ];
     if let Some(need) = cut
-        && needed.iter().any(|n| ole.is_lost(n))
+        && needed.iter().any(|n| ole.is_gone(n))
     {
-        return Err(Error::new("err.file.cutShort")
-            .with("name", &name)
-            .with("size", dim)
-            .with("needed", need));
+        return Err(cut_short(&name, dim, need));
     }
     let other = |n: &str| ole.read(n).unwrap_or_default();
     let events = params::events(&get("Mass Parameters"))

@@ -162,7 +162,7 @@ fn an_unverified_version_is_refused_with_its_number_whatever_layout_follows() {
 /// both numbers, and a sample of scans checked.
 #[test]
 fn an_unverified_version_in_the_nearest_layout_opens_with_the_same_scans_and_says_so() {
-    for (layout, declared) in [(57, 58), (57, 59), (57, 47), (57, 8)] {
+    for (layout, declared) in [(57, 58), (57, 59), (57, 53), (57, 8)] {
         let mut raw = Raw::tsq(layout, 120);
         let whole = raw.bytes();
         let reference = open(&whole).unwrap_or_else(|e| panic!("v{layout}: {e}"));

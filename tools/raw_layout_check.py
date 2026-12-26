@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Walk every block of a Thermo .raw (versions 57 to 66) and check that each one starts where the one before ends (#5895).
+"""Walk every block of a Thermo .raw (versions 17 and 47 to 66) and check that each one starts where the one before ends (#5895).
 
 Usage: python3 tools/raw_layout_check.py FILE.raw [FILE.raw ...] [--json]
 It decodes no spectra (it only adds up the parts of each packet). It reads the chain an instrument writes after the data of each controller: run header, instrument strings, status-log fields
@@ -13,9 +13,15 @@ import sys
 import zlib
 from pathlib import Path
 
-VERSIONS = (57, 60, 62, 63, 64, 66)
+VERSIONS = (47, 50, 57, 60, 62, 63, 64, 66)
+# the LCQ files of Xcalibur 1.x: a container without controllers, events or trailers, and the bytes of an index row
+FIRST, FIRST_ROW = 17, 288
+# bytes that open a scan event, from the first version that writes so many
+PREAMBLES = ((66, 136), (63, 128), (62, 120), (57, 80), (50, 40), (47, 32))
 DEVICES = {0: "MS", 2: "analog", 3: "PDA", 4: "UV", 5: "other"}
-PACKETS = {18, 19, 20, 21, 24}
+PACKETS = {1, 14, 15, 18, 19, 20, 21, 24}
+# records without a packet header: the bytes of what the index counts, peaks (1, 15) or segment records after the points (14, 24)
+PLAIN = {1: 8, 15: 8, 14: 20, 24: 20}
 # the event and the segment of a scan in a run whose method lists no events
 NONE = 0xFFFF
 CHECKED_BYTES = 10 << 20
@@ -74,7 +80,8 @@ class Walker:
     def event(self) -> int:
         """One scan event; its MS level."""
         v = self.version
-        preamble = self.take(f"{136 if v >= 66 else 128 if v >= 63 else 120 if v >= 62 else 80}s")[0]
+        size = next(size for first, size in PREAMBLES if v >= first)
+        preamble = self.take(f"{size}s")[0]
         self.skip(self.count("reactions of a scan event", 50) * (56 if v >= 66 else 32))
         self.skip(self.count("mass ranges of a scan event", 1000) * 16)
         self.skip(self.count("coefficients of a scan event", 50) * 8)
@@ -94,8 +101,10 @@ def file_info(w: Walker) -> list[tuple[int, int]]:
     kind, w.version = w.take("HI")
     if kind != 8:
         raise LayoutError(f"file type {kind} in the header, a raw file is 8")
-    if w.version not in VERSIONS:
+    if w.version not in (*VERSIONS, FIRST):
         raise LayoutError(f"version {w.version} is not one this tool knows")
+    if w.version == FIRST:
+        return []
     v = w.version
     w.at = 1356 + 64
     for _ in range(16):
@@ -182,19 +191,19 @@ def ms_index(w: Walker, h: dict, own: int, method: list[int]) -> None:
         kind &= 0xFFFF
         if kind not in PACKETS:
             raise LayoutError(f"scan {i + 1}: packet type {kind}")
-        if kind == 24:
-            size *= 28 if w.version >= 64 else 20
+        if kind in PLAIN:
+            size *= 28 if kind == 24 and w.version >= 64 else PLAIN[kind]
         if offset < end or h["data_at"] + offset + size > own:
             raise LayoutError(f"scan {i + 1}: packet at {offset} of {size} bytes; the one before ends at {end}, the data at {own - h['data_at']}")
         end = offset + size
-        if kind == 24:
+        if kind in (14, 24):
             # the first segment record says where the peaks of the scan are; a vendor library reads them there
-            at = h["data_at"] + offset + (20 if w.version >= 64 else 0)
-            (peaks_at,) = struct.unpack_from("<q" if w.version >= 64 else "<I", w.data, at)
+            wide = kind == 24 and w.version >= 64
+            (peaks_at,) = struct.unpack_from("<q" if wide else "<I", w.data, h["data_at"] + offset + (20 if wide else 0))
             if peaks_at > offset or (i and peaks_at <= before):
                 raise LayoutError(f"scan {i + 1}: its first segment says the peaks are at {peaks_at}, the segments are at {offset}")
             before = peaks_at
-        else:
+        elif kind not in PLAIN:
             packet(w.data, h["data_at"] + offset, size, i + 1)
         if h["events"] and trailer >= h["events"]:
             raise LayoutError(f"scan {i + 1}: scan event {trailer} of {h['events']}")
@@ -223,6 +232,44 @@ def ms_run(w: Walker, h: dict, own: int) -> list[int]:
     return levels
 
 
+def first_run(w: Walker) -> dict:
+    """The one run of a version 17 file: the texts, then the scan records one after the other and an index row for each."""
+    w.at = 1356
+    _, _, first, last, _, _, _, index_at, data_at, status_at, _, _ = w.take("12I")
+    w.at = 1356 + 592
+    for _ in range(4):
+        w.text()
+    w.at += 64
+    for _ in range(13):
+        w.text()
+    # the method flag and the date
+    w.at += 20
+    for _ in range(6):
+        w.text()
+    if w.at > data_at:
+        raise LayoutError(f"the texts end at {w.at}, the data start at {data_at}")
+    scans, end, levels = last - first + 1, 0, {}
+    for k in range(scans):
+        w.at = index_at + FIRST_ROW * k
+        row = w.take(f"{FIRST_ROW}s")[0]
+        flags, level, at, size = (struct.unpack_from("<I", row, i)[0] for i in (52, 84, 280, 284))
+        if flags & 0x40:
+            w.at = data_at + at
+            start, _, _, _, points = w.take("IffdI")
+            if start != end or start + points != at:
+                raise LayoutError(f"scan {k + 1}: its points start at {start} and take {points} bytes, the record is at {at}")
+        elif at != end:
+            raise LayoutError(f"scan {k + 1}: its record is at {at}, the one before ends at {end}")
+        end = at + size * PLAIN[14 if flags & 0x40 else 15]
+        levels[level] = levels.get(level, 0) + 1
+    w.at = data_at + end
+    if w.at > index_at:
+        raise LayoutError(f"the scan data end at {w.at}, the index starts at {index_at}")
+    w.at = index_at + FIRST_ROW * scans
+    w.expect(status_at, "the status log")
+    return {"device": "MS", "name": [], "scans": scans, "levels": levels}
+
+
 def check(data: bytes) -> dict:
     """What the file holds; raises `LayoutError` at the first block out of place."""
     w = Walker(data)
@@ -230,9 +277,10 @@ def check(data: bytes) -> dict:
     head = bytearray(data[:CHECKED_BYTES])
     stored = struct.unpack_from("<I", head, 148)[0]
     head[148:152] = bytes(4)
-    if zlib.adler32(bytes(head), 0) != stored:
+    unsigned = stored == 0 and w.version < 50  # versions 17 and 47 leave the field empty
+    if not unsigned and zlib.adler32(bytes(head), 0) != stored:
         raise LayoutError("the checksum of the header is wrong (a cut or changed file)")
-    controllers = []
+    controllers = [first_run(w)] if w.version == FIRST else []
     for device, own in listed:
         h = run_header(w, own, device)
         row = {"device": DEVICES[device], "name": strings_and_logs(w, h), "scans": h["scans"]}
