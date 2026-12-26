@@ -72,9 +72,7 @@ fn series(singles: &[Scan]) -> Vec<Series<'_>> {
         }
         let held = now[place].filter(|&i| alike(out[i].first, s));
         let i = held.unwrap_or_else(|| {
-            let same: Vec<usize> = (0..out.len())
-                .filter(|&i| alike(out[i].first, s))
-                .collect();
+            let same: Vec<usize> = (0..out.len()).filter(|&i| alike(out[i].first, s)).collect();
             let free = same.iter().find(|i| !now.contains(&Some(**i)));
             free.copied().unwrap_or_else(|| {
                 out.push(Series {

@@ -19,10 +19,10 @@ mod common_mcf;
 mod common_sqlite;
 #[path = "../tests/common_t2d/mod.rs"]
 mod common_t2d;
-#[path = "../tests/common_xms/mod.rs"]
-mod common_xms;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
+#[path = "../tests/common_xms/mod.rs"]
+mod common_xms;
 #[path = "../tests/common_yep/mod.rs"]
 mod common_yep;
 

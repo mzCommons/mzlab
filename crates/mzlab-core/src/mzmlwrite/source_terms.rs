@@ -98,10 +98,7 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 14] = [
     // the vocabulary has no term for the format
     (
         ".xms",
-        [
-            ("", ""),
-            ("MS:1000776", "scan number only nativeID format"),
-        ],
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
     ),
 ];
 
