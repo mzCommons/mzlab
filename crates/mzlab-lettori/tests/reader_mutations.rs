@@ -344,7 +344,8 @@ fn imzml_mutated() {
 #[test]
 fn runs_of_one_file_mutated() {
     let plain = include_bytes!("data/hdf5/synth_plain.mbi");
-    for (name, b) in [
+    let mut all = common_isodat::all();
+    all.extend([
         ("x.t2d", common_t2d::ms().bytes()),
         ("x.t2d", common_t2d::msms().bytes()),
         ("x.xms", common_xms::mrm().bytes()),
@@ -353,10 +354,8 @@ fn runs_of_one_file_mutated() {
         ("x.dat", common_element::run().bytes()),
         ("x.mbi", include_bytes!("data/hdf5/synth.mbi").to_vec()),
         ("x.mbi", plain.to_vec()),
-    ]
-    .into_iter()
-    .chain(common_isodat::all())
-    {
+    ]);
+    for (name, b) in all {
         require_none(explore(name, vec![(name.into(), b)], 0, false));
     }
 }

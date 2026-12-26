@@ -71,7 +71,7 @@ impl Run {
                 };
                 h.push(data(8, on, (y, 0)));
             }
-            h.push(8 << 28 | 16 * (m as u32 + 1));
+            h.push((8 << 28) | (16 * (m as u32 + 1)));
         }
         h.push(0xF000_0000);
         h
