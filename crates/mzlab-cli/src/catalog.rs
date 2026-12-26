@@ -54,6 +54,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--sample", "ids: 1,3,5 or 2-4"),
     ("--no-points", "omit MS2 points"),
     ("--samples", "samples/1 file"),
+    ("--isomers", "new .mzfeat"),
     ("--standards", "CSV id,conc or file names"),
     ("--unit", "conc. label"),
     ("--links", "ms2links/1 file"),

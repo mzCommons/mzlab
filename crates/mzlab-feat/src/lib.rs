@@ -174,6 +174,7 @@ pub mod report;
 pub mod resolve;
 pub mod row;
 pub mod row_mobility;
+pub mod row_split;
 pub mod rowident;
 pub mod rowlook;
 pub mod rowmeta;

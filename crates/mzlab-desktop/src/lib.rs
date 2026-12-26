@@ -16,6 +16,7 @@ mod conv_queue_tests;
 mod conv_run;
 pub mod conv_save;
 mod conv_stamp;
+pub mod crash_note;
 #[cfg(feature = "app")]
 pub mod dialog;
 pub mod download;

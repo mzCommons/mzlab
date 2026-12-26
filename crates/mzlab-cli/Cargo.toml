@@ -28,9 +28,14 @@ resvg = { version = "0.51", default-features = false, features = ["text", "syste
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 ureq = { version = "2", default-features = false, features = ["tls"] }
-# the trust store of `normative build` behind a proxy that re-signs HTTPS (SSL_CERT_FILE); the same versions as ureq uses
+# `network.rs`: the certificates of the system beside the ones compiled in; the versions ureq and the updater of the app already use
+rustls-native-certs = "0.8"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 webpki-roots = "1.0"
+
+# the proxy of the system (`network.rs`); the version the updater of the app already uses
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.6"
 
 [features]
 png = ["dep:resvg"]

@@ -1,7 +1,7 @@
 //! The steps of the bridge on any `ReadAt`, shared with the native example `table`, so the browser and the desktop write the same bytes.
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
-use mzlab_core::json::Out;
+use mzlab_core::json::{Out, Value};
 use mzlab_feat::export::{self, Ctx};
 use mzlab_feat::export_ms;
 use mzlab_feat::ms2spec;
@@ -15,8 +15,8 @@ use mzlab_feat::table::Aligned;
 use mzlab_feat::view::{self, View};
 
 pub use super::feature::{
-    attrib_json, card_docs, card_html, kinetics_json, mobility_json, row_json, slots_json,
-    tags_json,
+    attrib_json, card_docs, card_html, kinetics_json, mobility_json, mobility_split, row_json,
+    slots_json, tags_json,
 };
 pub use super::products::{tp_table_cond_json, tp_table_json};
 
@@ -46,19 +46,25 @@ pub(crate) fn load_with_recipe<R: ReadAt>(
     size: u64,
     samples_json: &str,
 ) -> Result<(Aligned, Vec<Sample>, String)> {
+    let (t, s, meta) = load_with_meta(r, size, samples_json)?;
+    let recipe = meta.get("recipe").and_then(Value::str).unwrap_or("");
+    Ok((t, s, recipe.to_string()))
+}
+
+/// `load` and the whole meta of the table.
+pub(crate) fn load_with_meta<R: ReadAt>(
+    r: &mut R,
+    size: u64,
+    samples_json: &str,
+) -> Result<(Aligned, Vec<Sample>, Value)> {
     let (t, meta) = read_table_from(r, size)?;
-    let recipe = meta
-        .get("recipe")
-        .and_then(|v| v.str())
-        .unwrap_or("")
-        .to_string();
     let text =
         mzlab_core::samples::order_like(samples_json, &mzlab_feat::store::input_names(&meta))?;
     let s = samples::from_json(text.as_bytes())?;
     if s.len() != t.n_files {
         return Err(Error::new("error.badView"));
     }
-    Ok((t, s, recipe))
+    Ok((t, s, meta))
 }
 
 /// The duplicate window of the rules in `spec` is in Da on a unit-resolution table (`dup_da`) and in ppm on the other (`dup_ppm`); the wrong one is `err.flow.param.axis`.

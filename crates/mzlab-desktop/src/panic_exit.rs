@@ -3,11 +3,12 @@
 //! The packages of Linux and Windows have nothing to catch and are built with "abort" (`desktop.yml`).
 //! A panic of our own code still ends the process, as in every other release build: nothing goes on with half-written state.
 
-/// Every panic writes its message and then ends the process. `mzlab cli` puts its own hook over this one.
+/// Every panic writes its message, leaves a note (`crash_note.rs`) and then ends the process. `mzlab cli` puts its own hook over this one.
 pub fn install() {
     let say = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         say(info);
+        crate::crash_note::panicked(info.payload(), info.location());
         std::process::abort();
     }));
 }
