@@ -77,20 +77,6 @@
     ],
     "seen": 1798279852
   },
-  "NOISE-JITTER-FLOOR": {
-    "branch": "claude/noise-jitter-floor",
-    "checkout": "99e3018a3015454abcc38b46b4b9d1c9",
-    "created": 1798278118,
-    "expires": 1798292518,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/peak1d.rs",
-      "crates/mzlab-core/tests/peak1d_burst.rs",
-      "docs/agenti/study-science.md"
-    ],
-    "seen": 1798278118
-  },
   "TP-FAMILY-ROWS": {
     "branch": "claude/project-thread-8a60gg",
     "checkout": "f1d389c049bd43618dcf47e8dbbc7dc5",
