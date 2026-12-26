@@ -1294,7 +1294,11 @@ impl RawFileReader {
     ) -> Result<bool> {
         let entry = self.scan_index_entry(scan_number)?;
         if self.scan_format == crate::scan_format::ScanDataFormat::FixedPointV50 {
-            return Ok(false);
+            if entry.packet_type != crate::scan_legacy::PROFILE {
+                return Ok(false);
+            }
+            crate::scan_legacy::read_step_profile_into(source, self.data_addr, entry, mz, int)?;
+            return Ok(true);
         }
         let abs_offset = self.data_addr.saturating_add(entry.offset);
         source.seek(SeekFrom::Start(abs_offset))?;
@@ -1328,13 +1332,16 @@ impl RawFileReader {
         ScanDataPacket::read_skip_profile(&mut r)
     }
 
-    /// The peaks of a scan of the LCQ layout ([`crate::scan_legacy`]): centroids only.
+    /// The peaks of a scan of the LCQ layout ([`crate::scan_legacy`]): a profile scan has none ([`Self::read_profile_into`] gives its points).
     pub fn read_scan_fixed_point<R: Read + Seek>(
         &self,
         source: &mut R,
         scan_number: u32,
     ) -> Result<Vec<Peak>> {
         let entry = self.scan_index_entry(scan_number)?;
+        if entry.packet_type == crate::scan_legacy::PROFILE {
+            return Ok(Vec::new());
+        }
         crate::scan_legacy::read_fixed_point_peaks(
             source,
             self.data_addr,
