@@ -24,13 +24,15 @@ try:
             pg.evaluate("HISTORY.clear()"); hold(pg, 300)
             for _ in range(3): cdp.send("HeapProfiler.collectGarbage"); hold(pg, 60)
             return next(int(m["value"]) for m in cdp.send("Performance.getMetrics")["metrics"] if m["name"] == "Nodes")
-        def flat(unit, warm=4, n=8, most=10):      # a unit never uses wait_for_selector: it returns a handle, which keeps the element alive
-            """`n` more units may not add more than `most` nodes each: one kept spectrum panel is about 165, one kept settings window about 185."""
+        def flat(unit, warm=4, n=8, most=10, late=0):      # a unit never uses wait_for_selector: it returns a handle, which keeps the element alive
+            """`n` more units may not add more than `most` nodes each: one kept spectrum panel is about 165, one kept settings window about 185. `late`: seconds the page may take to free them."""
             cdp = pg.context.new_cdp_session(pg); cdp.send("Performance.enable")
             for _ in range(warm): unit()
             a = nodes(cdp)
             for _ in range(n): unit()
-            b = nodes(cdp); assert b - a <= most * n, f"{(b - a) / n:.0f} nodes more after each unit ({a} -> {b})"
+            b, end = nodes(cdp), time.monotonic() + late
+            while b - a > most * n and time.monotonic() < end: hold(pg, 500); b = nodes(cdp)
+            assert b - a <= most * n, f"{(b - a) / n:.0f} nodes more after each unit ({a} -> {b})"
         def spectra():
             def unit():
                 pg.evaluate("newSpec(E.panels.find(q=>q.type==='chrom'),5,5.1,E.panels.find(q=>q.type==='spec').k)"); ready(pg, settle=80)
@@ -70,7 +72,7 @@ try:
             def unit():
                 pg.evaluate("removeAllFiles()"); wait_for_js(pg, "!E.files.some(f => !f.gone) && !E.panels.length"); pg.locator("#pick").set_input_files(hr)
                 wait_for_js(pg, "E.files.filter(f => !f.gone).length === 4 && OPENNOW.busy() === 0 && E.panels.length > 2", 60000); hold(pg, 800)
-            flat(unit, warm=2, n=4, most=300)      # one kept session is about 700; the page may still hold the last one closed
+            flat(unit, warm=2, n=4, most=100, late=12)      # one kept session is about 700; the notice «Removed · Undo» holds each one for 6 s, so a quick machine counted four of them
         step("a panel open during a garbage collection is freed when it closes", collected)
         def came_back():
             """a file picked while the engine starts, that the saved session brings back at the same time: its waiting row goes (same name and size: nothing to load, and the row stayed for good)"""

@@ -469,7 +469,7 @@ function restoreRows(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ 
   // a file the notebook does not name was still loading when the page went away: it opens as on a first load (more than 50: a large folder, unticked as after «Choose»); one the student removed stays unticked
   const late=ST.files.filter((/** @type {FileRiga} */ f)=>f.kind in GORD&&!OPENNOW.isOpen(f.name));late.forEach((/** @type {FileRiga} */ f)=>{if(nbNamed.has(f.name))f.use=false});
   const back=late.filter((/** @type {FileRiga} */ f)=>!nbNamed.has(f.name));if(back.length>50)back.forEach((/** @type {FileRiga} */ f)=>{f.use=false});else back.forEach((/** @type {FileRiga} */ f)=>OPENNOW.add(f.name));
-  FILETAB.flush(true);ST.methods=d.methods||[];renderMethods();syncGroupBy()}
+  FILETAB.flush(true);ST.methods=d.methods||[];renderMethods();syncGroupBy();AWAY?.notice(true)}
 function showStart(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ d){if(typeof AVVIO!=="undefined")AVVIO.rimuoviScheletro();mergeFiles(d.files||[]);ST.methods=d.methods||[];renderMethods();const aside=new Set(NB.ui?.aside);ST.files.forEach((/** @type {FileRiga} */ f)=>{if(aside.has(f.name))f.use=false;else OPENNOW.add(f.name)});applyView()}
 $("#cartpick").onclick=()=>{if(typeof CartPunt!=="undefined"&&(CartPP.supported()||CartPP.S.native))CartPunt.choose();else $("#pickdir").click()};$("#pickdir").onchange=(/** @type {Event & { target: HTMLInputElement & { files: FileList } }} */ e)=>{CartCarica.fromInput(e.target.files);e.target.value=""};
 // Chromium: the picker that gives file handles, so a .wiff / .wiff.scan alone can open the folder dialog in its own folder (wiff-pair.js); automated browsers and the others use the input
@@ -490,7 +490,7 @@ const dropReady=()=>!!(S.sess&&!$("#v-data").hidden);
   DROP.target(ws,{ready:(/** @type {DragEvent} */ e)=>DROP.has(e)&&!!S.sess&&S.view==="data"&&(ws.dataset.work==="panels"||ws.dataset.work==="add"),over:()=>{}});
   $("#addf").addEventListener("click",()=>directNote(""))})();
 // with a world open the button switches to the other one (OPENNOW.toWorld); before, it picks the world to open
-$("#hrmix-lr").onclick=()=>{if(OPENNOW.world()!==null)OPENNOW.toWorld(false);else{hrMixPick(false);renderFiles()}};$("#hrmix-hr").onclick=()=>{if(OPENNOW.world()!==null)OPENNOW.toWorld(true);else{hrMixPick(true);renderFiles()}};
+$("#hrmix-lr").onclick=()=>OPENNOW.toWorld(false);$("#hrmix-hr").onclick=()=>OPENNOW.toWorld(true);
 // «Back to work!» (and Esc) leave the landing reopened by «+» or left by closing every panel: the panels come back as they were, the scroll too; with no panel left the first file is shown
 function backToWork(){if(!WORKBACK.on())return;const y=_addY;STATO.aggiunta(false,"back-to-work");
   workClosedAll(false);if(!E.panels.some((/** @type {Pannello} */ p)=>p.el)){const f=E.files.find((/** @type {FileAperto} */ g)=>!g.gone&&g.k===E.cur)||E.files.find((/** @type {FileAperto} */ g)=>!g.gone);if(f)soloFile(f)}

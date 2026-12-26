@@ -22,8 +22,9 @@ const OPENNOW = /** @type {any} */ ((() => {
   /** the file is queued or being opened right now: not open yet, but not set aside either */
   const coming = (/** @type {string} */ name) => q.includes(name) || cur === name || landed.has(name);
   const rowOf = (/** @type {string} */ name) => ST.files.find((/** @type {FileRiga} */ f) => f.name === name);
+  let seen = /** @type {boolean | null} */ (null);      // the last world that had an open file
   /** the world of the open files: true = high resolution, null = no file open */
-  const world = () => { const op = openNames(), r = ST.files.find((/** @type {FileRiga} */ f) => f.kind in GORD && op.has(f.name)); return r ? !!r.hr : null; };
+  const world = () => { const op = openNames(), r = ST.files.find((/** @type {FileRiga} */ f) => f.kind in GORD && op.has(f.name)); return r ? (seen = !!r.hr) : null; };
   // the time of a dark is negative whatever way it got here (name, table, old project)
   const sample = (/** @type {FileRiga} */ f) => { if (RUOLI.roleOf(f) === "dark") f.time = darkTime(f.time); return { file: f.name, time: f.time, type: f.type, conc: isCal(f) ? f.conc : null, cunit: CU[ST.unit][0], label: null }; };
   /** the row of the table as an entry of SAMPLES.apply */
@@ -75,6 +76,8 @@ const OPENNOW = /** @type {any} */ ((() => {
         const w = world();
         if (w !== null && !!f.hr !== w) { f.use = false; tally.m++; continue; }
         if (w === null) { if (!hush) autoShown = false; hush = false; }      // the session was emptied: its next file shows itself, as the first one did
+        // and a file of the other world is a switch: the files set aside for their resolution come in with it
+        if (w === null && seen === !f.hr) ST.files.forEach((/** @type {FileRiga} */ r) => { if (r !== f && r.kind in GORD && !!r.hr === !!f.hr && !q.includes(r.name)) q.push(r.name); });
         f.use = true; cur = name; t0 = Date.now();
         try {
           if (w === null) { await post("api/explore", { samples: [sample(f)] }); await boot(); }
@@ -112,6 +115,7 @@ const OPENNOW = /** @type {any} */ ((() => {
     const gone = E.files.filter((/** @type {FileAperto} */ g) => g.gone && src(g.file) === f.name);
     if (gone.some((/** @type {any} */ g) => g.freeing)) { f.use = false; return; }      // its copy is going away now, and the row with it
     if (gone.length) { gone.forEach((/** @type {FileAperto} */ g) => fileRemoval(g).back()); if (!E.files.some((/** @type {FileAperto} */ g) => g.vis && !g.gone)) soloFile(openOf(f.name)[0]); return; }      // nothing else on screen: it shows itself
+    if (w === null) seen = null;      // one box ticked in an empty list opens that file only
     add(f.name);
   }
   /** a student edit of the sample table on an open file: one undoable step (the writer of Sample metadata) */
@@ -127,8 +131,8 @@ const OPENNOW = /** @type {any} */ ((() => {
   }
   // the rare paths (the switch of world, the question of a large folder) load on first use: open-now-raro.js
   const rare = async () => { await loadScript("m:open-now-raro.js"); return /** @type {any} */ (window).OPENRARO; };
-  /** «Switch to …»: closes the files of the open world and opens the other one (one «Removed · Undo» entry) */
-  const toWorld = async (/** @type {boolean} */ hr) => (await rare()).toWorld(hr, { sent, q, drain });
+  /** «Switch to …»: closes the files of the open world and opens the other one (one «Removed · Undo» entry); «LR only», «HR only» of an empty list: their files open */
+  const toWorld = async (/** @type {boolean} */ hr) => (await rare()).toWorld(hr, { sent, q, drain, tick: world() === null ? tick : null });
   /** a batch has ended: the side list says what was set aside */
   async function note() {
     drain();      // a file held back by one dropped before it that then failed or never ended

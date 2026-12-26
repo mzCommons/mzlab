@@ -11,7 +11,7 @@ def step(name, fn):
 sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds, numpy as np
 D = pathlib.Path(__file__).resolve().parent / "shots" / "lrhr_tmp"; D.mkdir(parents=True, exist_ok=True)
 rng = np.random.default_rng
-ds.full_scan(D / "B_FullMass-t0.mzML", 0, rng(1)); ds.full_scan(D / "B_FullMass-t5.mzML", 5, rng(2)); ds.full_scan(D / "B_FullMass-t9.mzML", 9, rng(4)); ds.hr_dda(D / "HR_DDA-Exploris-t0.mzML", rng(3))
+ds.full_scan(D / "B_FullMass-t0.mzML", 0, rng(1)); ds.full_scan(D / "B_FullMass-t5.mzML", 5, rng(2)); ds.full_scan(D / "B_FullMass-t9.mzML", 9, rng(4)); ds.full_scan(D / "B_FullMass-t12.mzML", 12, rng(5)); ds.hr_dda(D / "HR_DDA-Exploris-t0.mzML", rng(3))
 r = Run(port=8885, wd="/tmp/wd85")
 try:
     with sync_playwright() as p:
@@ -67,6 +67,28 @@ try:
             assert pg.locator("#gomsg .fail").count() == 0, pg.inner_text("#gomsg")
             assert not pg.evaluate("window.MZLAB_LR_MISS && window.MZLAB_LR_MISS.length"), pg.evaluate("JSON.stringify(window.MZLAB_LR_MISS)")
         step("the open world gives no error", load)
+        LOW = "E.files.filter(f => !f.gone && /^B_FullMass/.test(f.file)).length"
+        def reloaded():
+            """after a reload the files of the other world are in the table: nothing says that they are missing"""
+            pg.evaluate("uiSave(true)"); wait_for_js(pg, "nbLast === JSON.stringify(NB) && NB.ui.aside?.length === 3")
+            pg.reload(); wait_for_js(pg, "window.qqReady && OPENNOW.busy() === 0 && OPENNOW.world() === true && ST.files.length === 4", 60000); hold(pg, 500)
+            assert not pg.query_selector("#session-away"), pg.inner_text("#session-away")
+        step("a reload does not call missing the files set aside", reloaded)
+        def last_removed():
+            """the last file of the open world is removed: «LR only» opens the files that wait"""
+            pg.evaluate("removeAllFiles(E.files.filter(f => !f.gone), 'x')"); wait_for_js(pg, "OPENNOW.world() === null && !document.querySelector('#hrmix').hidden")
+            show_table(pg); pg.click("#hrmix-lr"); wait_for_js(pg, f"OPENNOW.busy() === 0 && {LOW} === 3", 60000)
+            assert ticked().count(True) == 3, ticked()
+        step("«LR only» in an empty list opens the files of that resolution", last_removed)
+        def new_one():
+            """the same, but a new file of the other resolution is given: it is a switch, so the files that wait come with it"""
+            wait_for_js(pg, "ST.files.length === 3", 30000); pg.set_input_files("#pick", [str(D / "HR_DDA-Exploris-t0.mzML")])
+            wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && ST.files.length === 4", 60000)
+            pg.evaluate("OPENNOW.toWorld(true)"); wait_for_js(pg, "OPENNOW.busy() === 0 && OPENNOW.world() === true", 60000)
+            pg.evaluate("removeAllFiles(E.files.filter(f => !f.gone), 'x')"); wait_for_js(pg, "OPENNOW.world() === null")
+            pg.set_input_files("#pick", [str(D / "B_FullMass-t12.mzML")])
+            wait_for_js(pg, f"UPBUSY === 0 && OPENNOW.busy() === 0 && {LOW} === 4", 60000)
+        step("a new file of the other resolution brings the ones set aside", new_one)
 finally:
     r.close()
 r.report()
