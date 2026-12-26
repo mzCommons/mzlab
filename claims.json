@@ -83,6 +83,25 @@
     ],
     "seen": 1798322071
   },
+  "FLOW-TICK-FILES": {
+    "branch": "claude/flow-tick-files-179832246617047",
+    "created": 1798322479,
+    "expires": 1798333279,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/flow-button.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button-files.js",
+      "flow/lazy/flow-button-ticks.js",
+      "mzlab/web/lang/contesto/flow-files.json",
+      "mzlab/web/lang/en/flow-files.js",
+      "mzlab/web/tpmine-loader.js",
+      "tests_e2e/e2e_flow_files_choice.py"
+    ],
+    "seen": 1798322479
+  },
   "IMS-CCS-MATCH": {
     "branch": "codex/ims-ccs-match",
     "checkout": "045855c78d884f59885b28fa81805355",
