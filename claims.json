@@ -73,6 +73,19 @@
     ],
     "seen": 1798318171
   },
+  "REF-BINARY-LENGTH": {
+    "branch": "codex/8596-ref-binary-length",
+    "created": 1798318575,
+    "expires": 1798332975,
+    "lease": 14400,
+    "owner": "Codex-A",
+    "paths": [
+      "tests/test_reference_binary.py",
+      "tools/external_mzml.py",
+      "tools/external_reference.py"
+    ],
+    "seen": 1798318575
+  },
   "TOTALCHROM-RAW": {
     "branch": "claude/totalchrom-raw",
     "checkout": "76da08f8a2a94ec68f2596a2f40a57dc",
