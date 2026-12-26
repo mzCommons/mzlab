@@ -15,6 +15,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Why an ion is missing from the results of Flow**: a search by m/z that finds no row says where the signal stops (no signal, under the noise floor or the minimum height, not a peak, not aligned, an ion of another row, a filter), with the number and its limit. A button shows the row it names, or opens Advanced on the setting that decided. In the CLI: `flow missing`.
 - **One m/z tolerance in Flow**: a single field for finding the signals, aligning them and filling the gaps. A value set for one step in Advanced stays.
 - **In silico fragmentation in Flow ranks better**: each candidate structure is now broken up to twice, rings included, and a fragment that needs strong bonds to break counts less. The earlier score is still there: choose "Bond-wise fragmenter" in the algorithm of the step.
+- **Articles and patents beside in silico candidates**: when the candidate list counts them (PubChemLite does), Flow shows how many PubMed articles and patents name each compound. The counts never change the score or the order. A candidate package made before this version has no counts: download it again.
 
 ### Fixed
 - SCIEX `.wiff` files of the oldest QSTAR programs (about 2003-2006, the spectra inside the `.wiff`): the masses are now those MSConvert gives. They were 14 to 26 ppm too low, and about four times too high in the experiments acquired with wide time bins. Convert or integrate these files again if you opened them with 1.3.0.
