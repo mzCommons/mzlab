@@ -23,7 +23,7 @@ fn told<'a>(parts: &'a [&'a str]) -> Option<(&'a [&'a str], &'static str)> {
 }
 
 /// The name of the archive without `.zip` and its folders.
-fn stem(archive: &str) -> &str {
+pub(super) fn stem(archive: &str) -> &str {
     let n = archive.rsplit(['/', '\\']).next().unwrap_or("");
     let n = match n.len().checked_sub(4) {
         Some(i) if n.is_char_boundary(i) && n[i..].eq_ignore_ascii_case(".zip") => &n[..i],

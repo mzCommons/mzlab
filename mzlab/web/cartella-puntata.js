@@ -4,13 +4,13 @@
 // IndexedDB "qqq_lab" (store `kv`, key `cartella.puntata`) and found again at the next visit. The compatible files it holds appear GREY («not loaded») and a click
 // loads one: nothing is copied before that, the file is read through the handle. Four kinds (kindOf): data (reader families), method (.dam, .exp, .lcm), library, table; data are listed
 // under «Data», the others under «Others». The list follows the folder: FileSystemObserver where it exists, otherwise a light rescan when the tab is shown again and every 20 s.
-// Pure parts (kindOf, collect, pairScan, visible) have no DOM and are tested in node (tests/test_cartella_puntata.py). Desktop app: cartella-puntata-desktop.js.
+// Pure parts (kindOf, collect, pairScans, visible) have no DOM and are tested in node (tests/test_cartella_puntata.py). Desktop app: cartella-puntata-desktop.js.
 
 // the warm-up of the folder (riscalda.js), once it is loaded
 const riscaldaDi = () => /** @type {any} */ (window).RISCALDA;
 
-/** the name, in lower case, of the second half of a pair: the .wiff.scan of a .wiff, the .ibd of an .imzML */
-const scanOf = (/** @type {string} */ name) => /\.wiff$/i.test(name) ? name.toLowerCase() + ".scan" : /\.imzml$/i.test(name) ? name.toLowerCase().replace(/imzml$/, "ibd") : "";
+/** the names, in lower case, of the other files of a run: the .wiff.scan of a .wiff, the .ibd of an .imzML, the spectra of a .dx */
+const scansOf = (/** @type {string} */ name) => { const n = name.toLowerCase(); return n.endsWith(".wiff") ? [n + ".scan"] : n.endsWith(".imzml") ? [n.replace(/imzml$/, "ibd")] : n.endsWith(".dx") ? ["scan", "peak", "profile"].map(e => n.replace(/dx$/, `ms${e}.bin`)) : []; };
 
 const CartPP = (() => {
   const KEY = "cartella.puntata", MAXD = 3, CAP = 3000, POLL = 20000;
@@ -72,18 +72,18 @@ const CartPP = (() => {
         continue;
       }
       const t = kindOf(name);
-      if (t && !(/\.ms$/i.test(name) && await AgilentD.foreignMs(await e.getFile()))) out.push({ path: base + name, name, dir: base, kind: t, h: e });
-      else if (/\.(wiff\.scan|ibd)$/i.test(name)) out.push({ path: base + name, name, dir: base, kind: "scan", h: e });
+      if (t && !(/\.(ms|dx|prm|asc|res|result)$/i.test(name) && await AgilentD.foreignMs(await e.getFile()))) out.push({ path: base + name, name, dir: base, kind: t, h: e });
+      else if (/\.(wiff\.scan|ibd)$|[^/]\.ms(scan|peak|profile)\.bin$/i.test(name)) out.push({ path: base + name, name, dir: base, kind: "scan", h: e });
     }
     return out;
   }
-  // the .wiff.scan of a .wiff and the .ibd of an .imzML (same folder, same name); one that has its first half is not a row of its own
-  const pairScan = (items, w) => items.find(x => x.kind === "scan" && x.dir === w.dir && x.name.toLowerCase() === scanOf(w.name)) || null;
-  // one pass: the scans of the pairs are collected once (first scan per folder and name, as pairScan finds it), then dropped
+  // the .wiff.scan of a .wiff, the .ibd of an .imzML and the spectra of a .dx (same folder, same name); one that has its first half is not a row of its own
+  const pairScans = (items, w) => scansOf(w.name).map(n => items.find(x => x.kind === "scan" && x.dir === w.dir && x.name.toLowerCase() === n)).filter(Boolean);
+  // one pass: the scans of the pairs are collected once (first scan per folder and name, as pairScans finds it), then dropped
   const visible = items => {
     const key = (dir, name) => dir + "\0" + name.toLowerCase(), scans = new Map(), paired = new Set();
     for (const x of items) if (x.kind === "scan" && !scans.has(key(x.dir, x.name))) scans.set(key(x.dir, x.name), x);
-    for (const w of items) if (scanOf(w.name)) { const sc = scans.get(key(w.dir, scanOf(w.name))); if (sc) paired.add(sc); }
+    for (const w of items) for (const n of scansOf(w.name)) { const sc = scans.get(key(w.dir, n)); if (sc) paired.add(sc); }
     return items.filter(x => !paired.has(x));
   };
   const sameList = (a, b) => a.length === b.length && a.every((x, i) => x.path === b[i].path);
@@ -92,7 +92,7 @@ const CartPP = (() => {
   // `gen` changes with the folder (choose, forget): a scan that started on the old one drops its result; `opening` is "Load all" running
   const S = { handle: null, name: "", perm: "none", items: [], opened: new Set(), stats: new Map(), busy: false, gen: 0, opening: false, obs: null, timer: 0, native: null };
   const supported = () => typeof window !== "undefined" && !!window.CAPACITA && CAPACITA.ha("cartellaLocale") && !!/** @type {any} */ (window).showDirectoryPicker;
-  return { kindOf, collect, pairScan, visible, sameList, listName, bundleStat, S, supported };
+  return { kindOf, collect, pairScans, visible, sameList, listName, bundleStat, S, supported };
 })();
 
 // the list in the page: rows, groups, messages (the buttons call CartPunt when they are pressed)
@@ -155,7 +155,7 @@ const CartPuntVista = (() => {
 
 // opening one file: the only moment its bytes are read (through the handle, or through the native side in the desktop app)
 const CartPuntApri = (() => {
-  const { pairScan, S } = CartPP;
+  const { pairScans, S } = CartPP;
   async function fileOf(x) { return S.native ? S.native.fileOf(x) : x.h.getFile(); }
   // one or more items of the folder in ONE loading: a folder of several multi-sample .wiff asks «Choose samples» once, not once per file
   async function openMany(items) {
@@ -166,8 +166,7 @@ const CartPuntApri = (() => {
         if (x.bundle) { await (S.native ? CartCarica.give(await S.native.filesOf(x), "data") : CartCarica.fromHandle(x.h, x.dir)); S.opened.add(x.path); }      // folder dataset: the drop path (walk + load) reads it; the desktop app gives the stubs of its files
         else {
           batch.push(CartCarica.setDir(await fileOf(x), x.dir));
-          const sc = pairScan(S.items, x);
-          if (sc) batch.push(CartCarica.setDir(await fileOf(sc), x.dir));
+          for (const sc of pairScans(S.items, x)) batch.push(CartCarica.setDir(await fileOf(sc), x.dir));
           took.push(x);
         }
       } catch (e_) { const e = /** @type {Lanciato} */ (e_); CartCarica.note(T("cartp.error", { name: x.name, message: String(e.message || e) })); }
@@ -240,7 +239,7 @@ const CartPuntScan = (() => {
 
 // state, permission, scan, follow and loading
 const CartPunt = (() => {
-  const { kindOf, collect, pairScan, visible, sameList, S, supported } = CartPP, { perm, rescan } = CartPuntScan, render = () => CartPuntVista.render();
+  const { kindOf, collect, pairScans, visible, sameList, S, supported } = CartPP, { perm, rescan } = CartPuntScan, render = () => CartPuntVista.render();
   const KEY = "cartella.puntata", POLL = 20000;
   async function db() { const { lab } = await import("./qqq-db.js"); return lab(() => window.dispatchEvent(new Event("mzlab:db-blocked")))(); }
   const idb = (mode, f) => db().then(d => new Promise((ok, no) => { const r = f(d.transaction("kv", mode).objectStore("kv")); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
@@ -282,6 +281,6 @@ const CartPunt = (() => {
     document.addEventListener("visibilitychange", () => { if (!document.hidden && S.handle) rescan(); });
     addEventListener("focus", () => { if (S.handle && !S.obs) rescan(); });
   }
-  return { kindOf, collect, pairScan, visible, sameList, state: S, start, choose, forget, rescan, grant, render, open: CartPuntApri.open, openMany: CartPuntApri.openMany };
+  return { kindOf, collect, pairScans, visible, sameList, state: S, start, choose, forget, rescan, grant, render, open: CartPuntApri.open, openMany: CartPuntApri.openMany };
 })();
 if (typeof module !== "undefined") module.exports = CartPunt;

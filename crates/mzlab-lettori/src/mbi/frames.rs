@@ -138,7 +138,7 @@ fn numbered(file: &mut File, group: u64, end: &str) -> Result<Vec<(u32, u64)>> {
             .and_then(|n| n.strip_suffix(end));
         out.extend(n.and_then(|n| n.parse().ok()).map(|n| (n, at)));
     }
-    out.sort_unstable();
+    mzlab_core::sortc::slice_ord(&mut out);
     Ok(out)
 }
 

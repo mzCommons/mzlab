@@ -14,6 +14,8 @@ crate-type = ["cdylib", "rlib"]
 aperti = ["lettura", "mzlab-lettori/aperti"]
 # the small formats rarely met, in one module of their own: JCAMP-DX and JEOL `.jpf`, `.spc` of GRAMS, GAML and AnIML, `.mea` of G.A.S., mzDB
 misc = ["lettura", "mzlab-lettori/misc", "mzlab-core/mappa-dad"]
+# the runs of an LC without mass spectra: Empower, Chromeleon, Clarity, UNICORN
+traces = ["lettura", "mzlab-lettori/traces", "mzlab-core/mappa-dad"]
 # the sessions of the engine's external reader and the whole-file conversion to mzML, with the matrix of the diode array and its views
 thermo = ["lettura", "mzlab-lettori/thermo", "mzlab-core/mappa-dad"]
 # with the read-only .wiff inventory and verify (`mzlab-cli file inventory|verify`)
