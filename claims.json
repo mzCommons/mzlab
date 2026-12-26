@@ -105,5 +105,36 @@
       "tools/wasm_lanes.py"
     ],
     "seen": 1798285606
+  },
+  "THERMO-LCQ-V17": {
+    "branch": "claude/thermo-v17",
+    "created": 1798285620,
+    "expires": 1798296420,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/data/known-formats.json",
+      "crates/mzlab-core/tests/raw_equivalence.rs",
+      "crates/mzlab-lettori/tests/robustness_thermo.rs",
+      "crates/mzlab-lettori/tests/thermo_lcq_first.rs",
+      "crates/mzlab-rawsynth/src/first.rs",
+      "crates/mzlab-rawsynth/src/head.rs",
+      "crates/mzlab-rawsynth/src/lib.rs",
+      "crates/mzlab-rawsynth/src/set.rs",
+      "crates/mzlab-rawsynth/src/trap.rs",
+      "docs/agenti/reader-coverage.md",
+      "docs/agenti/readers-module.md",
+      "docs/agenti/wasm-caps-log.md",
+      "tools/moduli/lettori-thermo.toml",
+      "tools/raw_layout_check.py",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/generic_data.rs",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/reader/first.rs",
+      "vendor/opentfraw/src/reader/head.rs",
+      "vendor/opentfraw/src/robust.rs",
+      "vendor/opentfraw/src/seq_row.rs"
+    ],
+    "seen": 1798285620
   }
 }
