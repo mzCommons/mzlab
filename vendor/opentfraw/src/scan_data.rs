@@ -170,13 +170,13 @@ pub struct NoiseNode {
     pub baseline: f32,
 }
 
-/// Bits of [`ScanDataPacket::flags`], named as in the vendor's own reader. Exception: mostly not an ion (side lobe of a strong peak, harmonic, electronic line).
+/// Bits of [`ScanDataPacket::flags`], named as in the vendor's own reader. Exception: documented as a peak of the reference compound left out of the calibration; in the files checked nearly always a side lobe of a strong peak, a harmonic or an electronic line.
 pub const FLAG_EXCEPTION: u8 = 0x10;
 /// A lock mass or a reference peak.
 pub const FLAG_REFERENCE: u8 = 0x20;
-/// Two peaks the instrument could not separate.
+/// Close peaks the centroider combined.
 pub const FLAG_MERGED: u8 = 0x40;
-/// A piece of a peak that is split.
+/// A peak the centroider split in pieces.
 pub const FLAG_FRAGMENTED: u8 = 0x80;
 /// The four of them where a word of the descriptor stream holds them.
 const FLAGS: u32 = 0xF0_0000;

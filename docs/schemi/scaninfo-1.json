@@ -103,7 +103,7 @@
     },
     "peak_flags": {
       "type": "object",
-      "description": "The centroids the instrument flagged (Thermo FT scans), aligned with `mz`; several names of one peak are joined by `+`. exception: mostly not an ion (side lobe of a strong peak, harmonic, electronic line); reference: lock mass; merged: peaks not separated; fragmented: a split peak. `spectrum header` writes it only with `--resolutions`.",
+      "description": "The centroids the instrument flagged (Thermo FT scans), aligned with `mz`; several names of one peak are joined by `+`. exception: documented as a peak of the reference compound left out of the calibration, in practice nearly always a side lobe of a strong peak, a harmonic or an electronic line; reference: lock mass or internal reference; merged: close peaks the centroider combined; fragmented: a peak the centroider split. `spectrum header` writes it only with `--resolutions`.",
       "required": ["mz", "flags"],
       "additionalProperties": false,
       "properties": {
