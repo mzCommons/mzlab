@@ -1,1 +1,14 @@
-{}
+{
+  "E2E-READ-EARLY": {
+    "branch": "claude/slow-runner-reads",
+    "created": 1798268092,
+    "expires": 1798271692,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_hr_ui.py",
+      "tests_e2e/e2e_mappa_pda_wiff.py"
+    ],
+    "seen": 1798268092
+  }
+}
