@@ -1,4 +1,19 @@
 {
+  "BACK-PAGE-WIDE": {
+    "branch": "claude/back-page-wide",
+    "created": 1798268264,
+    "expires": 1798297064,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/hidden-panels.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/session-away.js",
+      "mzlab/web/tabs.js",
+      "tests_e2e/e2e_panel_rows.py"
+    ],
+    "seen": 1798268264
+  },
   "E2E-READ-EARLY": {
     "branch": "claude/slow-runner-reads",
     "checkout": "e653259a45d74f629ec7e80d8055937a",
