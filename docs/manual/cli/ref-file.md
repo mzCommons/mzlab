@@ -28,7 +28,7 @@ See also: [`file inventory`](#file-inventory), [`file info`](#file-info), `sampl
 
 ## `file info`
 
-Container, samples, channels.
+Samples, channels.
 
 ```
 mzlab-cli file info FILE... [--sample LIST] [--out PATH]
@@ -119,7 +119,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `file items`
 
-The page's view of a file.
+Page view of a file.
 
 ```
 mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
@@ -450,7 +450,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `file fetch`
 
-Public files by link or code.
+Public files by link.
 
 ```
 mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]

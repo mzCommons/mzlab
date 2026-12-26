@@ -34,7 +34,7 @@ use crate::Outcome;
 pub(crate) use config::quote;
 pub use config::via_app;
 
-pub(crate) const HELP: &str = "mzlab-cli mcp: an MCP server for desktop assistants
+pub(crate) const HELP: &str = "mzlab-cli mcp: MCP server
 
 It runs on stdio, so an assistant such as Claude Desktop or Cowork can use mzLab without a shell.
 

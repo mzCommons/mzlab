@@ -103,7 +103,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `trace mobility`
 
-Mobility map, mobilogram, or a band.
+Mobility map or one band.
 
 ```
 mzlab-cli trace mobility FILE ...
@@ -137,7 +137,7 @@ See also: [`trace xic`](#trace-xic), `spectrum get`, `file info`.
 
 ## `trace image`
 
-Image of an ion over the pixels of an imaging run.
+Image of an ion.
 
 ```
 mzlab-cli trace image FILE ...

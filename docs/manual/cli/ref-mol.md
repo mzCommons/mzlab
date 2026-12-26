@@ -118,7 +118,7 @@ mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--reactivity` | path | reatt/1 of the parent |
+| `--reactivity` | path | parent reatt/1 |
 | `--out` | path | output file |
 
 Output: Text, schema `fukui-sites/1`.

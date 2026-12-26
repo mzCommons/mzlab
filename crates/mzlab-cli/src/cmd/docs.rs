@@ -3,7 +3,7 @@
 use super::Entry;
 use crate::Outcome;
 
-const HELP: &str = "mzlab-cli help-md: the command list in Markdown
+const HELP: &str = "mzlab-cli help-md: commands in Markdown
 
 usage: mzlab-cli help-md [json|exits|renames]
 
@@ -24,7 +24,7 @@ fn run(args: Vec<String>) -> Outcome {
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new(
         "commands",
-        "mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command; --find by task",
+        "mzlab-cli commands [--json] [PATH... | --find WORDS...]   commands; --find by task",
         crate::catalog::run,
     )
     .schema("commands/2")
@@ -32,7 +32,7 @@ pub(crate) static TABLE: &[Entry] = &[
     .examples(&["mzlab-cli commands --find sim snr"]),
     Entry::new(
         "schema",
-        "mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list",
+        "mzlab-cli schema [--list | NAME]   JSON Schemas",
         crate::schema_cmd::run,
     )
     .schema("schemas/1")
