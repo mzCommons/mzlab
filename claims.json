@@ -187,5 +187,21 @@
       "tests/test_lettori_parita_blocks.py"
     ],
     "seen": 1798324918
+  },
+  "ZIP-DEFLATE64": {
+    "branch": "claude/zip-deflate64",
+    "created": 1798327031,
+    "expires": 1798337831,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/zipread.rs",
+      "crates/mzlab-core/src/zipread/inflate64.rs",
+      "crates/mzlab-core/src/zipread/inflate64_tests.rs",
+      "crates/mzlab-core/src/zipread/tests.rs",
+      "docs/agenti/zip-open.md"
+    ],
+    "seen": 1798327031
   }
 }
