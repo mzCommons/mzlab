@@ -28,6 +28,12 @@ fn every_form_of_a_link_names_its_record() {
         ("https://massive.ucsd.edu/ProteoSAFe/dataset.jsp?accession=MSV000999999", Archive::Massive, "MSV000999999", None),
         ("ftp://massive-ftp.ucsd.edu/v01/MSV000999999/raw/A.raw", Archive::Massive, "MSV000999999", f("raw/A.raw")),
         ("mzspec:MSV000999999:raw/A.mzML", Archive::Massive, "MSV000999999", f("raw/A.mzML")),
+        ("mtbls99999", Archive::MetaboLights, "MTBLS99999", None),
+        ("https://www.ebi.ac.uk/metabolights/editor/MTBLS99999/files", Archive::MetaboLights, "MTBLS99999", None),
+        ("https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS99999/FILES/A%201.mzML", Archive::MetaboLights, "MTBLS99999", f("FILES/A 1.mzML")),
+        ("https://doi.org/10.6084/m9.figshare.99999999.v2", Archive::Figshare, "99999999", None),
+        ("https://figshare.com/articles/dataset/Runs_of_2024/99999999/2", Archive::Figshare, "99999999", None),
+        ("https://example.figshare.com/articles/dataset/2024/99999999", Archive::Figshare, "99999999", None),
         ("mzspec:ZENODO-123456:A.mzML", Archive::Zenodo, "123456", f("A.mzML")),
     ] {
         assert_eq!(of(t), (a, id.into(), file, None), "{t}");
@@ -56,12 +62,12 @@ fn what_is_not_a_known_record_is_refused_with_its_reason() {
             "err.publink.host",
         ),
         ("https://notebi.ac.uk/PXD999999", "err.publink.host"),
-        ("MTBLS999", "err.publink.archive"),
+        ("RMSV000999999", "err.publink.archive"),
+        ("10.6084/m9.figshare.c.99999999", "err.publink.archive"),
         (
-            "https://www.ebi.ac.uk/metabolights/MTBLS999",
-            "err.publink.archive",
+            "https://figshare.com/authors/x/99999999",
+            "err.publink.unread",
         ),
-        ("10.6084/m9.figshare.1", "err.publink.archive"),
         (
             "mzspec:GNPS:GNPS-LIBRARY:accession:X1",
             "err.publink.archive",
@@ -77,6 +83,7 @@ fn only_the_archives_are_asked() {
     for u in [
         "https://zenodo.org/api/records/1",
         "https://ftp.pride.ebi.ac.uk/x",
+        "https://s3-eu-west-1.amazonaws.com/pstorage-x/5/a.mzML?X-Amz-Date=1",
     ] {
         assert!(allowed(u), "{u}");
     }
@@ -86,6 +93,7 @@ fn only_the_archives_are_asked() {
         "https://zenodo.org@example.org/x",
         "https://example.org\\zenodo.org/",
         "https://127.0.0.1/",
+        "https://s3-eu-west-1.amazonaws.com/other/a.mzML",
         "file:///etc/passwd",
     ] {
         assert!(!allowed(u), "{u}");
@@ -318,37 +326,50 @@ fn a_download_is_kept_only_when_it_is_the_file_of_the_list() {
 #[test]
 fn a_web_page_reads_what_the_archives_open_to_it() {
     let web = |t: &str| Record::in_browser(read(t).unwrap());
-    let refused = |t: &str| web(t).unwrap_err().to_json();
-    assert!(refused("MSV000999999").contains("err.publink.browser\""));
-    assert!(refused("PXD999999").contains("err.publink.browserList"));
-    assert!(web("zenodo:123456").unwrap().ask().is_some());
-    // one file of PRIDE needs no list
+    for t in ["MSV000999999", "10.6084/m9.figshare.99999999"] {
+        assert_eq!(web(t).unwrap_err().key, "err.publink.browser", "{t}");
+    }
+    for t in ["zenodo:123456", "PXD999999", "ST999999", "MTBLS99999"] {
+        assert!(web(t).unwrap().ask().is_some(), "{t}");
+    }
+    // a folder of the file server is the whole record
     let base = "https://ftp.pride.ebi.ac.uk/pride/data/archive/2099/01/PXD999999";
-    assert_eq!(web(&format!("{base}/A.raw")).unwrap().ask(), None);
-    // a folder is the page of links of its server; the app asks the list service, which knows the sizes
-    let mut r = web(&format!("{base}/")).unwrap();
-    assert_eq!(r.ask(), Some(format!("{base}/")));
-    assert!(Record::new(read(base).unwrap())
-        .ask()
-        .unwrap()
-        .contains("/projects/PXD999999/files"));
-    r.take(b"<a href=\"?C=N;O=D\">Name</a> <a href=\"/pride/\">Parent</a> <a href=\"run%20A.raw\">run A.raw</a> 2M <a href=\"a&amp;b.mzML\">a</a> <a href=\"sub/\">sub/</a>")
-        .unwrap();
-    assert_eq!(r.ask(), None);
-    let runs = r.runs();
-    let got: Vec<_> = runs
-        .iter()
-        .map(|x| (x.name.as_str(), x.files[0].url.as_str(), x.bytes()))
-        .collect();
-    let url = |n: &str| format!("{base}/{n}");
-    assert_eq!(
-        got,
-        [
-            ("a&b.mzML", url("a%26b.mzML").as_str(), None),
-            ("run A.raw", url("run%20A.raw").as_str(), None)
-        ]
+    let asked = web(base).unwrap().ask().unwrap();
+    assert!(asked.contains("/projects/PXD999999/files"));
+}
+
+#[test]
+fn a_metabolights_study_and_a_figshare_article_give_their_files() {
+    let r = record(
+        "MTBLS99999",
+        &[
+            r#"{"files":[{"name":"FILES/A 1.mzML"},{"name":"FILES/S1.raw/_FUNC001.DAT"},{"name":"FILES/S1.raw/_HEADER.TXT"},{"name":"FILES/../x.mzML"}]}"#,
+        ],
     );
-    assert!(r.check(&url("run%20A.raw")).is_some() && r.check("https://zenodo.org/x").is_none());
+    let runs = r.runs();
+    assert_eq!(
+        runs.iter()
+            .map(|x| (x.name.as_str(), x.files.len()))
+            .collect::<Vec<_>>(),
+        [("FILES/A 1.mzML", 1), ("FILES/S1.raw", 2)]
+    );
+    assert_eq!(
+        runs[0].files[0].url,
+        "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS99999/FILES/A%201.mzML"
+    );
+    let r = record(
+        "10.6084/m9.figshare.99999999.v2",
+        &[
+            r#"{"id":99999999,"title":"Invented","license":{"name":"CC0"},"files":[{"id":5,"name":"a.mzML","size":9,"is_link_only":false,"computed_md5":"aa"},
+            {"id":6,"name":"b.mzML","size":0,"is_link_only":true}]}"#,
+        ],
+    );
+    let runs = r.runs();
+    assert_eq!((runs.len(), runs[0].bytes()), (1, Some(9)));
+    let f = &runs[0].files[0];
+    assert_eq!(f.url, "https://ndownloader.figshare.com/files/5");
+    assert_eq!(f.md5.as_deref(), Some("aa"));
+    assert!(r.check(&f.url).is_some() && r.check("https://zenodo.org/x").is_none());
 }
 
 /// The invented answers of `tests/data/public_link` give the documents beside them; `tests/test_parity_public_link.py` asks the same of the `.wasm` of the site.

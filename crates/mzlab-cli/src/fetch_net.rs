@@ -64,7 +64,7 @@ impl Web {
             }
             let r = match self.0.get(&url).call() {
                 Ok(r) => r,
-                Err(ureq::Error::Status(404 | 410, _)) => {
+                Err(ureq::Error::Status(400 | 401 | 404 | 410, _)) => {
                     return Err(Failed(
                         Error::new("err.publink.missing").with("host", host(&url)),
                         None,

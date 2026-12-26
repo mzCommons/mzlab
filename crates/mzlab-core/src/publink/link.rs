@@ -8,6 +8,8 @@ pub enum Archive {
     Pride,
     Workbench,
     Massive,
+    MetaboLights,
+    Figshare,
 }
 
 impl Archive {
@@ -17,6 +19,8 @@ impl Archive {
             Archive::Pride => "PRIDE",
             Archive::Workbench => "Metabolomics Workbench",
             Archive::Massive => "MassIVE",
+            Archive::MetaboLights => "MetaboLights",
+            Archive::Figshare => "Figshare",
         }
     }
 }
@@ -29,7 +33,7 @@ pub struct Link {
     pub file: Option<String>,
     /// The scan a USI names.
     pub scan: Option<u32>,
-    /// The path on the file server of PRIDE, when the link is a file or a folder there.
+    /// The path on the file server of PRIDE, when the link is a file there.
     server: Option<String>,
 }
 
@@ -53,19 +57,12 @@ impl Link {
             Archive::Workbench => format!(
                 "https://www.metabolomicsworkbench.org/data/DRCCMetadata.php?Mode=Study&StudyID={id}"
             ),
+            Archive::MetaboLights => format!("https://www.ebi.ac.uk/metabolights/{id}"),
+            Archive::Figshare => format!("https://figshare.com/articles/dataset/_/{id}"),
             Archive::Massive => {
                 format!("https://massive.ucsd.edu/ProteoSAFe/dataset.jsp?accession={id}")
             }
         }
-    }
-
-    /// The folder on the file server of PRIDE that the link names.
-    pub(super) fn folder(&self) -> Option<String> {
-        let path = self.server.as_ref().filter(|_| self.file.is_none())?;
-        Some(format!(
-            "https://ftp.pride.ebi.ac.uk/{}/",
-            super::encode(path, true)
-        ))
     }
 
     /// The address and the name of the file, when the link needs no list.
@@ -84,12 +81,12 @@ const CODES: [(&str, usize, Option<Archive>); 6] = [
     ("PRD", 6, Some(Archive::Pride)),
     ("MSV", 9, Some(Archive::Massive)),
     ("ST", 6, Some(Archive::Workbench)),
-    ("MTBLS", 1, None),
+    ("MTBLS", 1, Some(Archive::MetaboLights)),
     ("RMSV", 9, None),
 ];
 
 /// `%41` as `A`; what is not a valid escape, or not UTF-8, stays as it is.
-pub(super) fn decode(s: &str) -> String {
+fn decode(s: &str) -> String {
     let b = s.as_bytes();
     let hex = |i: usize| b.get(i).and_then(|c| (*c as char).to_digit(16));
     let (mut o, mut i) = (Vec::with_capacity(b.len()), 0);
@@ -124,11 +121,7 @@ fn code(s: &str) -> Option<Result<Link>> {
         let ok = n.len() >= *digits && n.len() <= 12 && n.bytes().all(|b| b.is_ascii_digit());
         ok.then(|| match archive {
             Some(a) => Ok(Link::new(*a, &up)),
-            None => Err(not_yet(if *pre == "MTBLS" {
-                "MetaboLights"
-            } else {
-                "MassIVE reanalyses"
-            })),
+            None => Err(not_yet("MassIVE reanalyses")),
         })
     })
 }
@@ -157,6 +150,10 @@ fn number(s: &str) -> Option<&str> {
 
 fn zenodo(rest: &str) -> Option<Link> {
     Some(Link::new(Archive::Zenodo, number(rest)?))
+}
+
+fn figshare(rest: &str) -> Option<Link> {
+    Some(Link::new(Archive::Figshare, number(rest)?))
 }
 
 /// `mzspec:COLLECTION:FILE[:scan:N...]`
@@ -191,10 +188,32 @@ fn doi(s: &str) -> Option<Result<Link>> {
     if let Some(n) = low.strip_prefix("10.5281/zenodo.") {
         return zenodo(n).map(Ok);
     }
-    if low.starts_with("10.6084/m9.figshare") {
-        return Some(Err(not_yet("Figshare")));
+    // `10.6084/m9.figshare.N.v2`; a collection (`.c.N`) holds records, not files
+    if let Some(n) = low.strip_prefix("10.6084/m9.figshare.") {
+        return Some(figshare(n).ok_or_else(|| not_yet("Figshare collections")));
     }
     low.starts_with("10.").then(|| code_in(s).map(|c| c.0))?
+}
+
+/// An address of zenodo.org: a record, a file of it, or its DOI.
+fn zenodo_page(path: &str, all: &str) -> Result<Link> {
+    let p = path.strip_prefix("api/").unwrap_or(path);
+    if let Some(d) = p.strip_prefix("doi/") {
+        return doi(&decode(d)).unwrap_or_else(|| Err(unread(all)));
+    }
+    let id = p
+        .strip_prefix("records/")
+        .or_else(|| p.strip_prefix("record/"));
+    let mut link = id.and_then(zenodo).ok_or_else(|| unread(all))?;
+    link.file = p.split_once("/files/").map(|(_, f)| {
+        decode(
+            f.strip_suffix("/content")
+                .unwrap_or(f)
+                .trim_end_matches('/'),
+        )
+    });
+    link.file = link.file.filter(|f| !f.is_empty());
+    Ok(link)
 }
 
 fn url(rest: &str, all: &str) -> Result<Link> {
@@ -209,26 +228,15 @@ fn url(rest: &str, all: &str) -> Result<Link> {
         .trim_start_matches('/');
     match host {
         "doi.org" | "dx.doi.org" => return doi(&decode(path)).unwrap_or_else(|| Err(unread(all))),
-        "figshare.com" => return Err(not_yet("Figshare")),
-        "zenodo.org" => {
-            let p = path.strip_prefix("api/").unwrap_or(path);
-            if let Some(d) = p.strip_prefix("doi/") {
-                return doi(&decode(d)).unwrap_or_else(|| Err(unread(all)));
-            }
-            let id = p
-                .strip_prefix("records/")
-                .or_else(|| p.strip_prefix("record/"));
-            let mut link = id.and_then(zenodo).ok_or_else(|| unread(all))?;
-            link.file = p.split_once("/files/").map(|(_, f)| {
-                decode(
-                    f.strip_suffix("/content")
-                        .unwrap_or(f)
-                        .trim_end_matches('/'),
-                )
-            });
-            link.file = link.file.filter(|f| !f.is_empty());
-            return Ok(link);
+        // /articles/TYPE/TITLE/N[/VERSION], on the site of an institution too
+        h if h == "figshare.com" || h.ends_with(".figshare.com") => {
+            let after = path.split_once("articles/").map_or("", |p| p.1);
+            let id = after
+                .split('/')
+                .rfind(|p| p.len() > 3 && p.bytes().all(|b| b.is_ascii_digit()));
+            return id.and_then(figshare).ok_or_else(|| unread(all));
         }
+        "zenodo.org" => return zenodo_page(path, all),
         _ => {}
     }
     let known = [
@@ -272,6 +280,11 @@ fn url(rest: &str, all: &str) -> Result<Link> {
             link.server = Some(full.trim_end_matches('/').to_string());
         }
         Archive::Massive => link.file = file.map(str::to_string),
+        // the file server: /pub/databases/metabolights/studies/public/MTBLS.../FILES/NAME
+        Archive::MetaboLights if path.starts_with("pub/databases/") => {
+            let at = file.filter(|f| *f != "FILES");
+            link.file = at.map(str::to_string);
+        }
         _ => {}
     }
     Ok(link)

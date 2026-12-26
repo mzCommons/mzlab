@@ -12,13 +12,22 @@ pub use check::Check;
 pub use link::{read, Archive, Link};
 
 /// The only hosts a list or a file may come from, redirects included.
-pub const HOSTS: [&str; 6] = [
+pub const HOSTS: [&str; 9] = [
     "zenodo.org",
     "www.ebi.ac.uk",
     "ftp.pride.ebi.ac.uk",
     "www.metabolomicsworkbench.org",
     "datasetcache.gnps2.org",
     "massive.ucsd.edu",
+    "ftp.ebi.ac.uk",
+    "api.figshare.com",
+    "ndownloader.figshare.com",
+];
+
+/// Where Figshare sends a download: its own folders on two shared stores, never the rest of those hosts.
+const STORES: [&str; 2] = [
+    "https://44c1cec316ec56bca76dfd65d2882b20.r2.cloudflarestorage.com/figshare-com-storage/",
+    "https://s3-eu-west-1.amazonaws.com/pstorage-",
 ];
 
 /// Files of one answer of the archives that give their list in pages.
@@ -27,13 +36,13 @@ const MASSIVE_PAGE: usize = 1000;
 /// More pages than any record has: a list that never ends is stopped.
 const MAX_PAGES: usize = 1000;
 
-/// True for an https address on one of `HOSTS`, with no port and no user in it.
+/// True for an https address on one of `HOSTS` or in `STORES`, with no port and no user in it.
 pub fn allowed(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else {
         return false;
     };
     let host = rest.split(['/', '?', '#', '\\']).next().unwrap_or("");
-    HOSTS.contains(&host)
+    HOSTS.contains(&host) || STORES.iter().any(|s| url.starts_with(s))
 }
 
 /// One file of the record. `bytes` and `md5` are what the archive says; not every archive does.
@@ -71,8 +80,6 @@ pub struct Record {
     files: Vec<Remote>,
     page: usize,
     done: bool,
-    /// Read from a web page, which may only ask what the archive opens to other sites.
-    web: bool,
 }
 
 /// `s` percent-encoded; `/` stays when `slash`.
@@ -122,7 +129,6 @@ impl Record {
             files: Vec::new(),
             page: 0,
             done: false,
-            web: false,
         };
         // the address of one PRIDE file needs no list
         if let Some((url, name)) = r.link.direct() {
@@ -137,32 +143,21 @@ impl Record {
         r
     }
 
-    /// The same for a web page. Its browser lets it read Zenodo, Metabolomics Workbench and the file server of PRIDE; not the list service of PRIDE,
-    /// so an accession alone is not enough there, nor MassIVE (measured 26 Dec 2026, docs/agenti/public-link.md).
+    /// The same for a web page, whose browser reads only the archives that open themselves to other sites: not MassIVE, and not Figshare, whose file server
+    /// asks a browser to prove that a person is there (measured 26 Dec 2026, docs/agenti/public-link.md).
     pub fn in_browser(link: Link) -> Result<Record> {
-        let key = match link.archive {
-            Archive::Massive => "err.publink.browser",
-            Archive::Pride if link.direct().is_none() && link.folder().is_none() => {
-                "err.publink.browserList"
-            }
-            _ => {
-                let mut r = Record::new(link);
-                r.web = true;
-                return Ok(r);
-            }
-        };
-        Err(Error::new(key)
-            .with("archive", link.archive.name())
-            .with("page", link.page()))
+        if matches!(link.archive, Archive::Massive | Archive::Figshare) {
+            return Err(Error::new("err.publink.browser")
+                .with("archive", link.archive.name())
+                .with("page", link.page()));
+        }
+        Ok(Record::new(link))
     }
 
     /// The next address to ask, or `None` when the list is complete.
     pub fn ask(&self) -> Option<String> {
         if self.done {
             return None;
-        }
-        if let Some(folder) = self.link.folder().filter(|_| self.web) {
-            return Some(folder);
         }
         let id = &self.link.id;
         Some(match self.link.archive {
@@ -174,6 +169,10 @@ impl Record {
             Archive::Workbench => format!(
                 "https://www.metabolomicsworkbench.org/data/show_archive_contents_json.php?STUDY_ID={id}"
             ),
+            Archive::MetaboLights => format!(
+                "https://www.ebi.ac.uk/metabolights/ws/studies/{id}/public-data-files?file_match=true"
+            ),
+            Archive::Figshare => format!("https://api.figshare.com/v2/articles/{id}"),
             Archive::Massive => format!(
                 "https://datasetcache.gnps2.org/datasette/database.json?sql={}&_shape=array",
                 encode(
@@ -189,16 +188,14 @@ impl Record {
 
     /// The answer to the last `ask`.
     pub fn take(&mut self, body: &[u8]) -> Result<()> {
-        if self.web && self.link.archive == Archive::Pride {
-            self.pride_folder(&String::from_utf8_lossy(body));
-            return self.end();
-        }
         let v = json::parse(body).map_err(|_| self.bad("the answer is not a file list"))?;
         let n = match self.link.archive {
             Archive::Zenodo => self.zenodo(&v)?,
             Archive::Pride => self.pride(&v),
             Archive::Workbench => self.workbench(&v),
             Archive::Massive => self.massive(&v),
+            Archive::MetaboLights => self.metabolights(&v),
+            Archive::Figshare => self.figshare(&v),
         };
         self.page += 1;
         let full = match self.link.archive {
@@ -297,18 +294,41 @@ impl Record {
         v.arr().len()
     }
 
-    /// The page a folder of the file server answers with: its links are the files. The sizes there are rounded, so none is taken.
-    fn pride_folder(&mut self, page: &str) {
-        let folder = self.link.folder().unwrap_or_default();
-        for a in page.split("<a href=\"").skip(1) {
-            let href = a.split('"').next().unwrap_or("").replace("&amp;", "&");
-            if href.starts_with(['?', '/']) || href.ends_with('/') {
+    /// The files of the study, metadata tables left out by the service itself. It gives no sizes.
+    fn metabolights(&mut self, v: &Value) -> usize {
+        let list = v.get("files").map_or(&[][..], Value::arr);
+        for f in list {
+            let path = text(f, "name");
+            let url = format!(
+                "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/{}/{}",
+                self.link.id,
+                encode(&path, true)
+            );
+            self.add(&path, url, None, None);
+        }
+        list.len()
+    }
+
+    fn figshare(&mut self, v: &Value) -> usize {
+        self.title = text(v, "title");
+        self.license = v
+            .get("license")
+            .map(|l| text(l, "name"))
+            .unwrap_or_default();
+        let list = v.get("files").map_or(&[][..], Value::arr);
+        for f in list {
+            let Some(id) = f.get("id").and_then(Value::f64) else {
+                continue;
+            };
+            // a link to another site is no file of the record
+            if f.get("is_link_only").and_then(Value::bool) == Some(true) {
                 continue;
             }
-            let name = link::decode(&href);
-            let url = format!("{folder}{}", encode(&name, false));
-            self.add(&name, url, None, None);
+            let md5 = Some(text(f, "computed_md5")).filter(|m| !m.is_empty());
+            let url = format!("https://ndownloader.figshare.com/files/{id}");
+            self.add(&text(f, "name"), url, size(f.get("size")), md5);
         }
+        list.len()
     }
 
     /// The check of the file at `url` of the list.

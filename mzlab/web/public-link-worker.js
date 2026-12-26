@@ -24,7 +24,7 @@ async function ask(mod, url) {
       if (!mod.public_host(r.url || url)) { r.body?.cancel(); throw failure("err.publink.host", { host: new URL(r.url).host }); }
       if (r.ok) return r;
       r.body?.cancel();
-      if (r.status === 404 || r.status === 410) throw failure("err.publink.missing", { host });
+      if ([400, 401, 404, 410].includes(r.status)) throw failure("err.publink.missing", { host });
       again = r.status >= 500 || r.status === 429;
       wait = +(r.headers.get("retry-after") || 0) || 0;
       err = r.status === 429 || r.status === 503 ? failure("err.publink.busy", { host }) : failure("err.publink.net", { host, detail: "HTTP " + r.status });

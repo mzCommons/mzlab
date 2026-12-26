@@ -4,11 +4,12 @@ A person gives an address, a DOI, an accession or a USI and gets the files of th
 
 ## What it reads (`publink/link.rs`)
 - Zenodo: `zenodo:N`, record or file address, DOI `10.5281/zenodo.N`. The number of all versions leads to the newest one.
-- PRIDE: `PXD…`, `PRD…`, project address, a file or a folder of `ftp.pride.ebi.ac.uk`.
+- PRIDE: `PXD…`, `PRD…`, project address, a file of `ftp.pride.ebi.ac.uk` (no list needed); a folder there is the whole project.
 - Metabolomics Workbench: `ST…`. Whole archives (a `.zip` opens, a `.7z` does not): the server's way to take one file out of an archive answered 200 with 0 bytes in four tries.
 - MassIVE: `MSV…`, dataset address, `massive-ftp` file address. The list comes from the GNPS2 dataset cache.
 - USI `mzspec:COLLECTION:FILE:scan:N` of these archives. The scan is in the document; the page does not go to it yet.
-- MetaboLights and Figshare: `err.publink.archive`, not measured yet.
+- MetaboLights: `MTBLS…`, study address, a file of `ftp.ebi.ac.uk`. The list service gives names, no sizes. A study that does not exist answers 400, one not public 401. From our cloud half of the requests to the file server end in a 502 of the cloud's own proxy ("upstream request failed"); the tries below get through.
+- Figshare: DOI `10.6084/m9.figshare.N`, article address, the site of an institution too; the newest version. A download is sent on to one of two stores (`STORES`: its own folders there, not the whole hosts). Not read: collections, DOIs with the prefix of an institution.
 
 A run is what opens as one item: a file, a `.d` or `.raw` folder, a `.wiff` with its `.wiff.scan`, an `.imzML` with its `.ibd`.
 
@@ -16,11 +17,15 @@ A run is what opens as one item: a file, a `.d` or `.raw` folder, a `.wiff` with
 | Archive | List | Files | On the site |
 |---|---|---|---|
 | Zenodo | yes | yes (`/api/records/N/files/NAME/content` only) | all |
-| PRIDE | no (`www.ebi.ac.uk/pride/ws`) | yes (`ftp.pride.ebi.ac.uk`, its folder pages too) | a file or a folder address, not a `PXD` alone |
+| PRIDE | yes | yes | all |
 | Metabolomics Workbench | yes | yes | all |
+| MetaboLights | yes | yes | all |
+| Figshare | yes | no: 202 with a challenge (`x-amzn-waf-action`) to every browser, to be passed by a person on its page | nothing: `err.publink.browser` |
 | MassIVE | no | no | nothing: `err.publink.browser` names the app and the page |
 
-`Record::in_browser` holds this table; the command line and the app use `Record::new` and read all four. No server of ours stands in between. A relay would open MassIVE and the PRIDE list to the site, at the price of hosting and of a third party that sees what people open: the owner decides.
+Measure with an open network: a host that the environment blocks looks like a refusal of the archive (PRIDE was first noted as closed for this).
+
+`Record::in_browser` holds this table; the command line and the app use `Record::new` and read all six. No server of ours stands in between. A relay would open MassIVE to the site, at the price of hosting and of a third party that sees what people open: the owner decides.
 
 ## Rules
 - Only GET requests to `HOSTS`, https, no port, no cookie, no referrer; the address a redirect leads to is checked too. A request holds the public code and nothing of the user. Nothing is asked before the button is pressed.

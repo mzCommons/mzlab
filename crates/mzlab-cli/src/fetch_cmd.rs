@@ -1,4 +1,4 @@
-//! `file fetch`: the files of a public record (Zenodo, PRIDE, Metabolomics Workbench, MassIVE) from a link, an accession or a USI (docs/agenti/public-link.md).
+//! `file fetch`: the files of a public record (Zenodo, PRIDE, MetaboLights, Metabolomics Workbench, MassIVE, Figshare) from a link, an accession or a USI (docs/agenti/public-link.md).
 //! The reading of the link and of the list is `mzlab_core::publink`, shared with the site and the app; the requests are `net`.
 
 use std::path::PathBuf;
@@ -21,12 +21,12 @@ pub const FETCH_HELP: &str = "mzlab-cli file fetch: public files from an archive
 
 usage: mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME]... [--all] [--force] [--json]
 
-  LINK          a page or file address, a DOI, an accession (PXD..., MSV..., ST...), zenodo:NUMBER, or a USI (mzspec:MSV...:FILE:scan:N)
+  LINK          a page or file address, a DOI, an accession (PXD..., MSV..., MTBLS..., ST...), zenodo:NUMBER, or a USI (mzspec:MSV...:FILE:scan:N)
   --dry-run     list the files of the record with their sizes (public-files/1) and download nothing
   --out DIR     where the files go, at their paths in the record (created if missing); an existing file is never replaced without --force
   --file NAME   a file to download, by its name in the list; repeat it for more; a .d or .raw folder and a .wiff with its .wiff.scan are one name
   --all         every file of the record that mzLab opens
-archives: Zenodo, PRIDE, Metabolomics Workbench (whole archives), MassIVE. Only these hosts are asked, with GET requests that hold the public code and nothing else.
+archives: Zenodo, PRIDE, Metabolomics Workbench (whole archives), MassIVE, MetaboLights, Figshare. Only these hosts are asked, with GET requests that hold the public code and nothing else.
 checks: the size and, where the archive gives it, the MD5 of each file; a file that is not whole is not kept.
 exit: 0 done; 2 usage, or a link that names no known archive; 4 the record does not exist, is closed or empty; 5 no file of this name; 6 the archive did not answer, a file came damaged, or an output exists or cannot be written";
 

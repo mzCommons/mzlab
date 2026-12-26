@@ -1,7 +1,7 @@
 I18N.add("en", {
   "publink.title": "Open a public file",
   "publink.button": "Open link",
-  "publink.button.tip": "Open files from Zenodo, PRIDE, MassIVE or Metabolomics Workbench",
+  "publink.button.tip": "Open files from Zenodo, PRIDE, MetaboLights and other archives",
   "publink.label": "Link, DOI or code",
   "publink.example": "zenodo.org/records/… or PXD000001",
   "publink.tip": "An address, a DOI, an accession or a USI. Only this code goes to the archive.",
