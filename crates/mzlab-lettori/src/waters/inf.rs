@@ -67,7 +67,7 @@ pub(super) fn file_header(t: &str) -> WatersHeader {
             .or_else(|| r.trim_end().strip_suffix(':').map(|k| (k, "")))
         else {
             // cut before the number of its function: it may change the m/z of any of them
-            if r.trim_start().starts_with("Cal M") {
+            if r.trim_start().starts_with("Cal Mod") {
                 later.extend(h.tarature.keys().map(|&n| (n, None)));
             }
             continue;
