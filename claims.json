@@ -78,23 +78,5 @@
       "tests_e2e/e2e_flow_compound.py"
     ],
     "seen": 1798311490
-  },
-  "WATERS-CAL-MODIFICATION": {
-    "branch": "claude/waters-cal-modification",
-    "checkout": "463e02303f674bda97aca5823a6c220b",
-    "created": 1798313987,
-    "expires": 1798324787,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-lettori/src/waters/dat.rs",
-      "crates/mzlab-lettori/src/waters/inf.rs",
-      "crates/mzlab-lettori/src/waters/load.rs",
-      "crates/mzlab-lettori/tests/waters_flags.rs",
-      "docs/agenti/waters.md",
-      "tests/test_lettori_parita.py"
-    ],
-    "seen": 1798313987
   }
 }
