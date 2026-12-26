@@ -85,6 +85,7 @@
   },
   "ION-IMAGE-PNG": {
     "branch": "codex/ion-image-png",
+    "checkout": "e48c7cc8e53f4c47b026485ee5265559",
     "created": 1798328986,
     "expires": 1798339786,
     "lease": 10800,
