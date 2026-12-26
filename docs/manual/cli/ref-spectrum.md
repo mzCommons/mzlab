@@ -246,7 +246,7 @@ mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANN
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--resolutions` | bool | resolution of each centroid |
+| `--resolutions` | bool | resolution and flags of each centroid |
 | `--out` | path | output file |
 
 Output: JSON, schema `scaninfo/1`.

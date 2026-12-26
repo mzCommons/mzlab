@@ -1,6 +1,6 @@
 # Isodat reader (`.dxf`, `.cf`, `.did`, `.caf`, `.scn`)
 
-`crates/mzlab-lettori/src/isodat/` (feature `isodat`, in the `.wasm` module `thermo`). Registry entry `thermo-isodat`. Isodat is the program of the Thermo isotope-ratio instruments (MAT 252 and 253, Delta, 253 Ultra). The format is not public. The layout was worked out from public files. The values were compared with those that isoreader (GPL) gives for the same files. No code of it is used.
+`crates/mzlab-lettori/src/isodat/` (feature `isodat`, in the `.wasm` module `misc`). Registry entry `thermo-isodat`. Isodat is the program of the Thermo isotope-ratio instruments (MAT 252 and 253, Delta, 253 Ultra). The format is not public. The layout was worked out from public files. The values were compared with those that isoreader (GPL) gives for the same files. No code of it is used.
 
 | File | What | Traces |
 |---|---|---|

@@ -21,6 +21,8 @@ pub mod brukerflex;
 pub mod brukeryep;
 #[cfg(any(feature = "element", feature = "tutte"))]
 pub mod element;
+#[cfg(any(feature = "misc", feature = "tutte"))]
+pub mod exchange;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
@@ -33,6 +35,8 @@ pub mod mzpeak_write;
 pub use mzlab_core::readers_finite as finite;
 #[cfg(any(feature = "isodat", feature = "tutte"))]
 pub mod isodat;
+#[cfg(any(feature = "jcamp", feature = "tutte"))]
+pub mod jcamp;
 pub mod json;
 pub mod not_carried;
 #[cfg(any(
@@ -115,6 +119,8 @@ static ENTRY_MBI: ReaderEntry = mbi::reader::ENTRY;
 static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
 static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
+#[cfg(any(feature = "jcamp", feature = "tutte"))]
+static ENTRY_JCAMP: ReaderEntry = jcamp::reader::ENTRY;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
 static ENTRY_AGILENT: ReaderEntry = mzlab_core::agilent::reader::ENTRY;
 #[cfg(any(feature = "sciex", feature = "tutte"))]
@@ -160,6 +166,8 @@ pub fn famiglia() -> &'static str {
         "thermo"
     } else if cfg!(feature = "aperti") {
         "aperti"
+    } else if cfg!(feature = "misc") {
+        "misc"
     } else if cfg!(feature = "mzxml") {
         "mzxml"
     } else if cfg!(feature = "andi") {
@@ -218,6 +226,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZPEAK),
         #[cfg(any(feature = "andi", feature = "tutte"))]
         Some(&ENTRY_ANDI),
+        #[cfg(any(feature = "jcamp", feature = "tutte"))]
+        Some(&ENTRY_JCAMP),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
         Some(&ENTRY_AGILENT),
         #[cfg(any(feature = "sciex", feature = "tutte"))]
@@ -337,7 +347,7 @@ fn open_as(
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 15] = [
+const ONLY_HERE: [&str; 17] = [
     ".imzml",
     ".mzxml",
     ".mzxml.gz",
@@ -350,6 +360,8 @@ const ONLY_HERE: [&str; 15] = [
     ".uimf",
     ".mbi",
     ".t2d",
+    ".jpf",
+    ".jdx",
     ".xms",
     ".did",
     ".caf",

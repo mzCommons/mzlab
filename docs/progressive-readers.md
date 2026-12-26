@@ -20,8 +20,8 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 |---|---|---|---|---|---|
 | thermo-raw | thermo | H | H | Thermo .raw file. Do not select this route from a Waters folder name. | `thermo_parent_lookup.rs` |
 | thermo-meth | thermo | – | – | .meth instrument method, no spectra. | `core/methreader_tests.rs` |
-| thermo-isodat | thermo | N | R | .dxf, .cf, .did, .caf or .scn of an isotope-ratio instrument. Traces of the collectors, no spectra. | `isodat.rs` |
-| thermo-element | thermo | N | R | .dat of an ELEMENT ICP-MS. One trace for each mass and detector, no spectra. | `element.rs` |
+| thermo-isodat | misc | N | R | .dxf, .cf, .did, .caf or .scn of an isotope-ratio instrument. Traces of the collectors, no spectra. | `isodat.rs` |
+| thermo-element | misc | N | R | .dat of an ELEMENT ICP-MS. One trace for each mass and detector, no spectra. | `element.rs` |
 | sciex-wiff | sciex | N | R | .wiff with its matching .wiff.scan when required. Keep sample indices distinct. | `sciex_isolation.rs` |
 | sciex-t2d | bruker | N | R | .t2d spectrum of a TOF/TOF. One file is one spectrum, with no time. | `t2d.rs` |
 | agilent-d | agilent | N | R | Agilent .d. Check acquisition members and available scans. | `external_parity_agilent.rs` |
@@ -35,6 +35,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
 | shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |
 | andi-ms | aperti | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. | `andi_ms.rs` |
+| jcamp | misc | N | R | .jpf of JEOL, .jdx or .dx of JCAMP-DX. Single spectra and libraries often have no time. | `jcamp.rs` |
 | mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. | `open_numpress.rs` |
 | mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. | `open_mzdata.rs` |
 | mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. | `open_enc.rs` |

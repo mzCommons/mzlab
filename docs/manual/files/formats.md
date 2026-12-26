@@ -5,6 +5,7 @@
 | mzML | `.mzML`, `.mzML.gz` (also with MS-Numpress compression) | directly |
 | Mass spectrometry images | `.imzML` with its `.ibd` | choose or drop the two files together: one spectrum for each pixel |
 | Other open formats | `.mzXML`, `.mzData` (also named `.mzdata.xml`), netCDF `.cdf`, mzMLb, mz5, mzPeak | directly |
+| Spectra as labelled text | `.jpf` of JEOL MassCenter, JCAMP-DX `.jdx` and `.dx` with mass spectra, libraries included | directly |
 | Thermo | `.raw` | directly, in the site and in the app |
 | Thermo isotope-ratio instruments | `.dxf`, `.cf`, `.did`, `.caf` and `.scn` files of Isodat: one trace for each collector, with the peak table and the delta values of Isodat in the Method view | reader module, fetched when needed |
 | Thermo ELEMENT ICP-MS | `.dat` files: one trace for each mass and detector | reader module, fetched when needed |

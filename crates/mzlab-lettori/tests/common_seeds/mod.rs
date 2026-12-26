@@ -12,7 +12,7 @@ use crate::ingressi_lettori::{
     pack, AGILENT, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_YEP, IMZML, WATERS,
 };
 use crate::{
-    common_baf, common_element, common_flex, common_ims, common_imzml, common_isodat,
+    common_baf, common_element, common_flex, common_ims, common_imzml, common_isodat, common_jcamp,
     common_sqlite, common_t2d, common_thermo_multi_uv as multi, common_uimf, common_waters,
     common_xms, common_yep,
 };
@@ -41,6 +41,7 @@ pub fn all() -> Vec<Seed> {
         ("isodat", isodat()),
         ("element", element()),
         ("xms", xms()),
+        ("jcamp", jcamp()),
     ] {
         v.extend(seeds.into_iter().map(|(name, b)| (family, name, b)));
     }
@@ -384,6 +385,14 @@ fn xms() -> Named {
         ("mrm.xms", common_xms::mrm().bytes()),
         ("full.xms", common_xms::full().bytes()),
         ("kinds.xms", common_xms::kinds().bytes()),
+    ]
+}
+
+fn jcamp() -> Named {
+    vec![
+        ("profile.jpf", common_jcamp::jpf()),
+        ("library.jdx", common_jcamp::library()),
+        ("series.jdx", common_jcamp::series()),
     ]
 }
 

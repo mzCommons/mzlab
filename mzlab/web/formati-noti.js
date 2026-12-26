@@ -26,6 +26,8 @@ export const FORMATI = [
   { re: /\.mzmlb$/i, ext: ".mzmlb", vendors: ["PSI"], fmt: "mzMLb", st: "read" },
   { re: /\.mzpeak$/i, ext: ".mzpeak", vendors: ["PSI"], fmt: "mzPeak", st: "read" },
   { re: /\.t2d$/i, ext: ".t2d", vendors: ["SCIEX"], fmt: ".t2d", st: "read" },
+  { re: /\.jpf$/i, ext: ".jpf", vendors: ["JEOL"], fmt: ".jpf", st: "read" },
+  { re: /\.(jdx|dx|jcamp)$/i, ext: ".jdx", vendors: ["IUPAC"], fmt: "JCAMP-DX", st: "read" },
   { re: /\.xms$/i, ext: ".xms", vendors: ["Bruker", "Varian"], fmt: ".xms", st: "read" },
   { re: /\.(dxf|cf|did|caf|scn)$/i, ext: ".dxf", vendors: ["Thermo"], fmt: "Isodat", st: "read" },
   { re: /\.dat$/i, ext: ".dat", vendors: ["Thermo"], fmt: "ELEMENT .dat", st: "read" },

@@ -1,4 +1,4 @@
-"""The runs of the isotope-ratio and of the sector field ICP instruments of Thermo (invented numbers, the writers below) open on the site: the module `thermo` alone converts them, each collector and
+"""The runs of the isotope-ratio and of the sector field ICP instruments of Thermo (invented numbers, the writers below) open on the site: the module `misc` alone converts them, each collector and
 each mass has its trace with its unit, a cut run keeps its points, and another file with the same extension is refused (lettori-famiglie.js; docs/agenti/isodat.md, element-dat.md). Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettori-modulo.js, mzlab/web/cartella-carica.js, crates/mzlab-lettori/src/isodat, crates/mzlab-lettori/src/element, crates/mzlab-lettori/src/tracerun.rs
 import os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -69,8 +69,8 @@ try:
         step("a drawing with the same extension is refused", drawing)
         def module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0].split(".")[0] for u in asked}
-            fams.discard("manifest"); assert fams == {"thermo"}, fams
-        step("only the module thermo was downloaded", module)
+            fams.discard("manifest"); assert fams == {"misc"}, fams
+        step("only the module misc was downloaded", module)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
 print("\nSTEPS"); [print(" ", s) for s in steps]

@@ -7,6 +7,7 @@ mod common;
 mod common_element;
 mod common_imzml;
 mod common_isodat;
+mod common_jcamp;
 mod common_sqlite;
 mod common_t2d;
 mod common_waters;
@@ -343,8 +344,7 @@ fn imzml_mutated() {
 
 #[test]
 fn runs_of_one_file_mutated() {
-    let plain = include_bytes!("data/hdf5/synth_plain.mbi");
-    let mut all = common_isodat::all();
+    let mut all = [common_isodat::all(), common_jcamp::all()].concat();
     all.extend([
         ("x.t2d", common_t2d::ms().bytes()),
         ("x.t2d", common_t2d::msms().bytes()),
@@ -352,8 +352,8 @@ fn runs_of_one_file_mutated() {
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
         ("x.dat", common_element::run().bytes()),
-        ("x.mbi", include_bytes!("data/hdf5/synth.mbi").to_vec()),
-        ("x.mbi", plain.to_vec()),
+        ("x.mbi", include_bytes!("data/hdf5/synth.mbi").into()),
+        ("x.mbi", include_bytes!("data/hdf5/synth_plain.mbi").into()),
     ]);
     for (name, b) in all {
         require_none(explore(name, vec![(name.into(), b)], 0, false));

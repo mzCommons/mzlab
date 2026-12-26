@@ -28,6 +28,8 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "raw" => "Thermo RAW (Thermo Fisher Scientific)",
         _ if mzlab_lettori::folder::is_flex(p) => "Bruker flex sample folder (Bruker)",
         "lcd" | "qgd" => "Shimadzu LabSolutions (Shimadzu)",
+        "jpf" => "JEOL MassCenter spectrum (JEOL)",
+        "jdx" | "dx" | "jcamp" => "JCAMP-DX spectrum (IUPAC, open format)",
         "t2d" => "SCIEX TOF/TOF T2D spectrum (SCIEX)",
         "uimf" => "UIMF ion mobility run (Pacific Northwest National Laboratory)",
         "xms" => "MS Workstation XMS run of a triple quadrupole (Varian, Bruker)",

@@ -184,6 +184,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_jcamp"
+path = "fuzz_targets/lettori_jcamp.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_uimf"
 path = "fuzz_targets/lettori_uimf.rs"
 test = false

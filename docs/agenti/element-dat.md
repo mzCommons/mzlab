@@ -1,6 +1,6 @@
 # ELEMENT reader (`.dat`, sector field ICP-MS of Thermo)
 
-`crates/mzlab-lettori/src/element/` (feature `element`, in the `.wasm` module `thermo`). Registry entry `thermo-element`. The ELEMENT, ELEMENT 2 and ELEMENT XR write these files. The format is not public. The layout was worked out from public files and from what extractdat, a free program, does with them. No code of it is used.
+`crates/mzlab-lettori/src/element/` (feature `element`, in the `.wasm` module `misc`). Registry entry `thermo-element`. The ELEMENT, ELEMENT 2 and ELEMENT XR write these files. The format is not public. The layout was worked out from public files and from what extractdat, a free program, does with them. No code of it is used.
 
 ## File (`scans.rs`)
 Numbers are `u32`, little endian. The file starts with `CHdrFile` in UTF-16, the class of its header. Many programs write a `.dat`: the content decides, never the name.
