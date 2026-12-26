@@ -1,1 +1,30 @@
-{}
+{
+  "APP-CRASH-NOTE": {
+    "branch": "claude/crash-note",
+    "created": 1798312558,
+    "expires": 1798341358,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/awake_app.rs",
+      "crates/mzlab-desktop/src/crash_note.rs",
+      "crates/mzlab-desktop/src/crash_note_tests.rs",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/panic_exit.rs",
+      "crates/mzlab-desktop/src/selfupdate_app.rs",
+      "crates/mzlab-desktop/src/smoke_quit.rs",
+      "crates/mzlab-desktop/src/startup.rs",
+      "crates/mzlab-desktop/src/update_watch.rs",
+      "crates/mzlab-desktop/src/view_lost_app.rs",
+      "crates/mzlab-desktop/tests/e2e_quit.py",
+      "docs/agenti/rust-desktop-window.md",
+      "docs/users/privacy.md",
+      "docs/users/stored-data.md",
+      "mzlab/web/bug-report-dati.js",
+      "mzlab/web/bug-report-testo.js",
+      "tests/test_bug_report.py"
+    ],
+    "seen": 1798312558
+  }
+}
