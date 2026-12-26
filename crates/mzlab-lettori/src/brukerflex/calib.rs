@@ -141,7 +141,8 @@ impl Cubic {
 }
 
 impl Lift {
-    /// The polynomials of the reference precursors come first; the run's own follows a vector that is not in a polynomial and `0 0 t0 t0 precursor`.
+    /// The polynomials of the reference precursors come first; the run's own follows a vector that is not in a polynomial and `0 0 T t0 precursor`:
+    /// `T` is the time set in the method and `t0` the one that was calibrated, the same in a spectrum that was not.
     fn read(p: &Params) -> Option<Lift> {
         let w = Words(p.text("NTBCal")?.split_whitespace().collect());
         let mut at = w.after(0, "V1.0CLift2CalibrationConstants")?;
@@ -153,7 +154,7 @@ impl Lift {
             }
             at = v.1;
         };
-        let t0 = w.number(next + 2)?;
+        let t0 = w.number(next + 3)?;
         if *w.0.get(next + 5)? != "V1.0CCalibPolynomial" {
             return None;
         }
@@ -194,10 +195,25 @@ impl Lift {
     }
 }
 
+/// The time of the first sample and the step. `DELAY` is rounded to whole ns and `DW` to eight digits; the constants of the calibration start with the exact ones.
+fn clock(p: &Params) -> Option<(f64, f64)> {
+    let (delay, step) = (p.number("DELAY")?, p.number("DW")?);
+    let exact = p.text("NTBCal").and_then(|t| {
+        let w = Words(t.split_whitespace().collect());
+        let named = [
+            "V3.0CTOFCalibrationConstants",
+            "V1.0CTOF2CalibrationConstants",
+        ];
+        let at = named.iter().find_map(|n| w.after(0, n))?;
+        Some((w.number(at)?, w.number(at + 1)?))
+    });
+    let same = |v: &(f64, f64)| (v.0 - delay).abs() < 1.0 && (v.1 / step - 1.0).abs() < 1e-6;
+    Some(exact.filter(same).unwrap_or((delay, step))).filter(|c| c.1 > 0.0)
+}
+
 impl Calibration {
     pub fn new(p: &Params) -> Result<Calibration> {
-        let (Some(delay), Some(step)) = (p.number("DELAY"), p.number("DW").filter(|v| *v > 0.0))
-        else {
+        let Some((delay, step)) = clock(p) else {
             return Err(broken("no DELAY or DW in the parameters"));
         };
         let kind = p
