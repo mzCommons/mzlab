@@ -18,6 +18,7 @@
   },
   "MAP-HUNT-DEC26": {
     "branch": "claude/project-thread-ifnhl0",
+    "checkout": "488e5fbc4b81432a9e9d9cfe071025cd",
     "created": 1798257653,
     "expires": 1798286453,
     "lease": 28800,
