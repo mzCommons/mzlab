@@ -1,6 +1,7 @@
 {
   "WASM-BENCH-LOAD": {
     "branch": "codex/wasm-bench-load",
+    "checkout": "c16f37127be44d9781885a7431048d25",
     "created": 1798323592,
     "expires": 1798337992,
     "lease": 14400,
