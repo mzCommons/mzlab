@@ -3,7 +3,7 @@
 //! idea of the layout is the `openaraw` crate (Apache-2.0), nothing is copied from it.
 //!
 //! - `SpectrumFormatID` 3 (QqQ): `points` m/z as `f64`, then `points` intensities as `f32` (the QqQ software of 2006: `f32` m/z, then `i32` or `f32`
-//!   intensities, also under format 1: `split_points`); 2 (Q-TOF centroid): the same with FLIGHT TIMES instead of m/z;
+//!   intensities, also under format 1: `split_points`); 2 (Q-TOF centroid): the same with FLIGHT TIMES instead of m/z, and `f64` intensities in a GC Q-TOF;
 //!   1 with `UncompressedByteCount = 16 + 4·points` (Q-TOF profile, `MSProfile.bin`): `x0`, `dx` (`f64`) and `points` `i32` intensities, as an LZF stream (raw
 //!   DEFLATE from the first MassHunter programs) or as a
 //!   run-length stream behind a header that is stored as it is (recent MassHunter versions: always the second, with `UncompressedByteCount` 0).
@@ -135,7 +135,9 @@ impl AgilentD {
             // the GC layout at 8 bytes per point
             1 if Self::is_gc_block(r) => self.split(peak, r)?,
             2 | 3 => {
-                if r.bytes as u64 != r.points as u64 * 12 {
+                // the GC Q-TOF (7200) stores the intensities as f64, the others as f32
+                let wide = r.bytes as u64 == r.points as u64 * 16;
+                if !wide && r.bytes as u64 != r.points as u64 * 12 {
                     return Err(bad(format!(
                         "scan {}: {} bytes for {} points of format {}",
                         r.id, r.bytes, r.points, r.format
@@ -146,6 +148,9 @@ impl AgilentD {
                 let y: Vec<f64> = (0..n)
                     .map(|i| {
                         // the intensities follow the n × 8 bytes of x
+                        if wide {
+                            return f64_at(&raw, (n + i) * 8);
+                        }
                         let at = n * 8 + i * 4;
                         f32::from_le_bytes([raw[at], raw[at + 1], raw[at + 2], raw[at + 3]]) as f64
                     })

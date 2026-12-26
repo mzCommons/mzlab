@@ -205,12 +205,14 @@ impl AgilentD {
         if self.is_gc() {
             add("source", "MS:1000389", "electron ionization");
         }
-        if low.contains("tof") {
+        // `TOF`, `QTOF`, and `QuadrupoleTimeOfFlight` of a GC Q-TOF
+        let tof = low.contains("tof") || low.contains("timeofflight");
+        if tof {
             add("analyzer", "MS:1000084", "time-of-flight");
         } else if low.contains("quad") || low.contains("qqq") {
             add("analyzer", "MS:1000081", "quadrupole");
         }
-        if self.is_gc() && low.contains("quad") {
+        if self.is_gc() && low.contains("quad") && !tof {
             add("detector", "MS:1000253", "electron multiplier");
         }
         let mut sources: Vec<(String, String)> = self.file_sha1.clone();
