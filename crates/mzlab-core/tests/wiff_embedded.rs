@@ -6,6 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use mzlab_core::readers::{self, FileSet, Limits, Member, Reader};
+use mzlab_core::wiff::embedded::opens_alone;
 
 fn files(tag: &str) -> PathBuf {
     let out = std::env::temp_dir().join(format!("mzlab_wiff_inside_{tag}_{}", std::process::id()));
@@ -145,4 +146,45 @@ fn a_wiff_of_a_pair_still_asks_for_its_partner() {
         .err()
         .unwrap();
     assert_eq!(e.key, "err.file.wiffNoScan");
+}
+
+/// A copy cut short is told as such or opens with the scans it still has: it never asks for a `.wiff.scan` that such a file does not have.
+#[test]
+fn a_cut_wiff_with_its_spectra_inside_never_asks_for_a_scan_file() {
+    let dir = files("cut");
+    let whole = std::fs::read(dir.join("inside.wiff")).unwrap();
+    let pair = std::fs::read(dir.join("pair.wiff")).unwrap();
+    let alone = |b: &[u8]| {
+        let member = Member {
+            name: "x.wiff".into(),
+            dim: b.len() as u64,
+            data: Box::new(b.to_vec()),
+            sha1: None,
+        };
+        let members = vec![member];
+        readers::open(FileSet { members }, &Limits::sito()).map_err(|e| e.key)
+    };
+    let (mut refused, mut opened) = (0, 0);
+    for cut in (512..whole.len() - 512).step_by(256) {
+        let b = &whole[..cut];
+        match alone(b) {
+            Err(key) => {
+                assert!(
+                    ["err.file.wiffTruncated", "err.file.wiff"].contains(&key),
+                    "cut at {cut}: {key}"
+                );
+                refused += 1;
+            }
+            Ok(l) => {
+                assert_eq!(l.samples().len(), 3, "cut at {cut}");
+                opened += 1;
+            }
+        }
+        assert!(opens_alone(b.to_vec(), "x.wiff"), "cut at {cut}");
+    }
+    assert!(refused > 0, "no cut was refused ({opened} opened)");
+    // one of a pair still waits for its partner
+    assert_eq!(alone(&pair).err(), Some("err.file.wiffNoScan"));
+    assert!(!opens_alone(pair, "x.wiff"));
+    assert!(opens_alone(whole, "x.wiff"));
 }

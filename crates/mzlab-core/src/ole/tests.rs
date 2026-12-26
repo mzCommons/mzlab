@@ -296,6 +296,13 @@ fn a_large_file_opens_whole_and_is_told_cut_at_every_length() {
             "err.file.wiffTruncated"
         };
         assert_eq!(key, want, "cut at {cut} of {}", f.len());
+        // read at offsets, the DIFAT sectors past the header count too: the length asked for is never one the copy already has
+        let need = Ole::header_cut_at(&mut f[..cut].to_vec(), cut as u64);
+        assert_eq!(need, Ole::header_cut(&f[..cut]), "cut at {cut}");
+        assert!(
+            need.is_none_or(|n| n > cut as u64),
+            "cut at {cut}: {need:?}"
+        );
     }
 }
 
