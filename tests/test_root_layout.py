@@ -31,7 +31,6 @@ ROOT_DIRS = {
     ".github": "workflows, templates, community files",
     "TP_Mine": "public site path; moves with #6086",
     "crates": "Rust crates",
-    "data": "static datasets, one folder each: data/<snake_case>/ (#6086)",
     "docs": "documentation",
     "flow": "public site path; moves with #6086",
     "fuzz": "fuzz targets (cargo-fuzz looks here)",
@@ -51,11 +50,11 @@ PLACEMENT = (
     ((".mzml", ".raw", ".wiff", ".wiff2", ".d", ".mzxml", ".cdf"), "lab data never enter this repo: the private mzlab-dati repo (docs/agenti/public-private.md)"),
     ((".png", ".jpg", ".jpeg", ".svg", ".gif", ".pdf"), "an image or a PDF: docs/ (docs/manual/ for the user manual)"),
     ((".md", ".txt", ".rst"), "a document: docs/users/ or docs/manual/ for users, docs/agenti/ for agents, docs/adr/ for decisions"),
-    ((".csv", ".tsv", ".json", ".toml"), "a static dataset: data/<snake_case>/; a schema: docs/schemi/; a tool setting: tools/"),
+    ((".csv", ".tsv", ".json", ".toml"), "a static dataset: mzlab/data/<snake_case>/; a schema: docs/schemi/; a tool setting: tools/"),
     ((".py", ".sh"), "a script: tools/; a test: tests/ (tests/test_<topic>.py)"),
 )
 DIR_HINT = (
-    "a Rust crate: crates/<kebab-case>/; a web or Python module: mzlab/<snake_case>/; a dataset: data/<snake_case>/; "
+    "a Rust crate: crates/<kebab-case>/; a web or Python module: mzlab/<snake_case>/; a dataset: mzlab/data/<snake_case>/; "
     "browser tests: tests_e2e/; fuzz targets: fuzz/; scripts: tools/; docs: docs/"
 )
 
