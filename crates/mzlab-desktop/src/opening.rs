@@ -11,9 +11,10 @@ use std::sync::Mutex;
 
 /// Extensions that name a folder (Agilent `.D`, Bruker `.d`): the file dialog cannot pick them, the system cannot associate them.
 const FOLDER_ONLY: [&str; 1] = [".d"];
-/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL, `.arw` a photo of a camera, `.ch`, `.uv` and `.unt` files of many programs, `.dx` a text of JCAMP): the dialog offers it, the associations do not.
-const NOT_ASSOCIATED: [&str; 8] = [
-    ".nc", ".ms", ".ibd", ".arw", ".ch", ".uv", ".unt", ".dx",
+/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL, `.arw` a photo of a camera, `.ch`, `.uv` and `.unt` files of many programs, `.dx` a text of JCAMP, `.prm`, `.dat`, `.asc`, `.res` and `.result` files of many programs): the dialog offers it, the associations do not.
+const NOT_ASSOCIATED: [&str; 13] = [
+    ".nc", ".ms", ".ibd", ".arw", ".ch", ".uv", ".unt", ".dx", ".prm", ".dat", ".asc", ".res",
+    ".result",
 ];
 /// The SCIEX companion of a `.wiff`: opened through its `.wiff`.
 const WIFF_SCAN: &str = ".wiff.scan";

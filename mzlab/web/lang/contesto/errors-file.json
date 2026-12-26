@@ -31,7 +31,7 @@
   "err.file.wiffNeeds2": "A SCIEX OS .wiff opened with no .wiff.scan. The program cannot know if the .wiff.scan was forgotten or never written (the spectra are then only in the .wiff2): name both, the .wiff.scan first. No parameters.",
   "err.file.wiffMassRange": "{experiment} = experiment number in the method (from 1); {expected} = entries announced by the header. The technical cause stays after the key for scripts, not in the sentence.",
   "err.file.shimadzu": "{detail} = technical reason (English text from the reader).",
-  "err.file.traces": "A file with the traces of an LC or a GC and no mass spectra (.arw, .cmbx). {detail} = technical reason (English text from the reader).",
+  "err.file.traces": "A file with the traces of an LC or a GC and no mass spectra (.arw, .cmbx, .prm, .dat, .asc, .res, .result). {detail} = technical reason (English text from the reader).",
   "err.file.unknown": "{detail} = technical reason (English text from the engine).",
   "err.file.folder": "Desktop app: a folder picked for a dataset (the reference MS2 of the Flow parent card, such as an Agilent .D) holds too many files; {max} = the file limit.",
   "err.file.read": "A read of the source file (mzML or vendor file) that failed or was truncated; {offset} = start byte, {length} = bytes requested. It is not the index: that stays error.badIndex.",

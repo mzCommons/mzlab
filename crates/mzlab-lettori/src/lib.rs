@@ -19,12 +19,6 @@ pub mod brukerbaf;
 pub mod brukerflex;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
 pub mod brukeryep;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
-pub mod chromeleon;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
-pub mod clarity;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
-pub mod empower;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
@@ -63,8 +57,13 @@ pub mod srm;
 #[cfg(any(feature = "t2d", feature = "tutte"))]
 pub mod t2d;
 mod textcopy;
-#[cfg(any(feature = "aperti", feature = "brukerbaf", feature = "tutte"))]
-mod traces;
+#[cfg(any(
+    feature = "aperti",
+    feature = "brukerbaf",
+    feature = "thermo",
+    feature = "tutte"
+))]
+pub mod traces;
 #[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
 mod tof_frames;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
@@ -147,12 +146,6 @@ static ENTRY_UIMF: ReaderEntry = uimf::reader::ENTRY;
 static ENTRY_BRUKER_YEP: ReaderEntry = brukeryep::reader::ENTRY;
 #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
 static ENTRY_BRUKER_LC: ReaderEntry = bruker::lc_only::ENTRY;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
-static ENTRY_EMPOWER: ReaderEntry = empower::ENTRY;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
-static ENTRY_CHROMELEON: ReaderEntry = chromeleon::ENTRY;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
-static ENTRY_CLARITY: ReaderEntry = clarity::ENTRY;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 static ENTRY_WATERS: ReaderEntry = waters::ENTRY;
 
@@ -258,14 +251,12 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_BRUKER_LC),
         #[cfg(any(feature = "waters", feature = "tutte"))]
         Some(&ENTRY_WATERS),
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
-        Some(&ENTRY_EMPOWER),
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
-        Some(&ENTRY_CHROMELEON),
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
-        Some(&ENTRY_CLARITY),
     ];
-    entries.iter().flatten().copied().collect()
+    #[allow(unused_mut)]
+    let mut all: Vec<_> = entries.iter().flatten().copied().collect();
+    #[cfg(any(feature = "aperti", feature = "thermo", feature = "tutte"))]
+    all.extend(traces::entries());
+    all
 }
 
 /// The reader of `registro` that is surest of `fs` (the first among equals; like `readers::riconosci_in`, which takes a slice and not this list).

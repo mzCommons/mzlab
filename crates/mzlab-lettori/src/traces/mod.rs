@@ -1,14 +1,43 @@
-//! A file of chromatograms without mass spectra (HyStar, Empower, Chromeleon) as a `Reader`: each injection is a sample without scans, with the traces of
+//! A file of chromatograms without mass spectra (HyStar, Empower, Chromeleon, Clarity, EZChrom, UNICORN) as a `Reader`: each injection is a sample without scans, with the traces of
 //! its detectors and the matrix of a diode array. A format gives a `Source`; the reader keeps the last injection read, since a sequence can hold hundreds.
+#[cfg(any(feature = "aperti", feature = "tutte"))]
+pub mod chromeleon;
+#[cfg(any(feature = "aperti", feature = "tutte"))]
+pub mod clarity;
+#[cfg(any(feature = "aperti", feature = "tutte"))]
+pub mod empower;
+#[cfg(any(feature = "thermo", feature = "tutte"))]
+pub mod ezchrom;
+#[cfg(any(feature = "aperti", feature = "tutte"))]
+pub mod unicorn;
+
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::{self, obj, text, SrcFile, V};
 use mzlab_core::method_fields::Field as MethodField;
-use mzlab_core::mzml::{Chromatogram, Spectrum};
+use mzlab_core::method_wiff::timestamp;
+use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::Header;
-use mzlab_core::readers::{
-    ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry,
-};
+use mzlab_core::pressure_unit::pascal_per;
+use mzlab_core::readers::{ChromatogramEntry, Field, Format, Losses, Reader, ReaderEntry, Sample, ScanEntry};
 use mzlab_core::wiff::dad::DadData;
+
+/// The readers of this folder, for the registry.
+#[cfg(any(feature = "aperti", feature = "thermo", feature = "tutte"))]
+pub fn entries() -> impl Iterator<Item = &'static ReaderEntry> {
+    let all: &'static [&'static ReaderEntry] = &[
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        &empower::ENTRY,
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        &chromeleon::ENTRY,
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        &clarity::ENTRY,
+        #[cfg(any(feature = "thermo", feature = "tutte"))]
+        &ezchrom::ENTRY,
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        &unicorn::ENTRY,
+    ];
+    all.iter().copied()
+}
 
 /// What the detectors of an injection measured.
 #[derive(Default)]
@@ -40,6 +69,54 @@ pub trait Source {
     /// Reads injection `c`.
     fn run(&mut self, c: usize) -> Result<Run>;
     fn about(&self, c: usize) -> About;
+}
+
+/// The source of a file with one injection, read when the file is opened.
+pub struct One {
+    pub name: String,
+    pub run: Option<Run>,
+    pub about: About,
+}
+
+impl Source for One {
+    fn names(&self) -> Vec<String> {
+        vec![self.name.clone()]
+    }
+
+    fn run(&mut self, c: usize) -> Result<Run> {
+        // the reader asks once: it keeps the run of a file with one
+        let run = self.run.take();
+        run.ok_or_else(|| Error::new("error.badIndex").with("c", c))
+    }
+
+    fn about(&self, _c: usize) -> About {
+        self.about.clone()
+    }
+}
+
+/// The name of the file without its folders and its last ending.
+pub fn stem(name: &str) -> String {
+    let file = name.rsplit(['/', '\\']).next().unwrap_or("");
+    file.rsplit_once('.').map_or(file, |n| n.0).into()
+}
+
+/// The kind of a trace in `unit`, the unit mzLab gives it and the factor to it.
+pub fn kind_of(unit: &str) -> (ChromKind, String, f64) {
+    if let Some(pascal) = pascal_per(unit) {
+        return (ChromKind::Pressure, "pascal".into(), pascal);
+    }
+    match unit {
+        "AU" => (ChromKind::Pda, "mAU".into(), 1000.0),
+        _ if unit.eq_ignore_ascii_case("mau") => (ChromKind::Pda, "mAU".into(), 1.0),
+        _ => (ChromKind::Analog, unit.into(), 1.0),
+    }
+}
+
+/// A day number of OLE (days from 30 December 1899, local time) in ISO 8601.
+pub fn iso_day(day: f64) -> Option<String> {
+    // days from 1 January 1970
+    let s = ((day - 25569.0) * 86400.0).round();
+    (0.0..=4e9).contains(&s).then(|| timestamp(s as i64))
 }
 
 pub struct TraceReader {
@@ -100,9 +177,10 @@ impl TraceReader {
             sample: None,
         };
         let s = |t: &Option<String>| t.as_deref().and_then(text);
-        let fields = a.fields.iter().map(|(origin, name, value, unit)| {
-            MethodField::new(origin, name, value).unit(unit)
-        });
+        let fields = a
+            .fields
+            .iter()
+            .map(|(origin, name, value, unit)| MethodField::new(origin, name, value).unit(unit));
         let doc = obj(vec![
             ("schema", Some(V::s(method::SCHEMA))),
             ("origin", method::origin(&src, a.acquired.as_deref())),

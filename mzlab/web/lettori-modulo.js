@@ -88,7 +88,9 @@ const LETTORI_MOD = {
   /** the family of a dataset from the names of its members (extension, or a part of the path), or "" */
   famigliaDi(/** @type {string[]} */ names) {
     const n = names.map(x => x.toLowerCase());
-    return Object.keys(FAM).find(k => n.some(x => FAM[k].ext.some(e => x.endsWith(e)) || FAM[k].membri.some(m => x.includes(m)))) || "";
+    const first = (/** @type {(f: { ext: string[], membri: string[] }, x: string) => boolean} */ is) => Object.keys(FAM).find(k => n.some(x => is(FAM[k], x)));
+    // the members first: a `.dat` is a run of one maker, and also a part of the folder of another
+    return first((f, x) => f.membri.some(m => x.includes(m))) || first((f, x) => f.ext.some(e => x.endsWith(e))) || "";
   },
   /** the name of the mzML made from `name`: "x.ext" -> "x.mzML", or "x.ext.mzML" when that name is taken (names in any case) */
   mzmlName(/** @type {string} */ name, /** @type {string[]} */ taken) {

@@ -37,6 +37,9 @@ def node(js: str):
     ("run.xms", "Bruker / Varian .xms", "read"),
     ("run.cmbx", "Thermo .cmbx", "read"),
     ("run.dx", "Agilent .dx", "read"),
+    ("run.prm", "DataApex Clarity .prm", "read"),
+    ("run.dat.asc", "Agilent EZChrom", "read"),
+    ("run.Result", "Cytiva UNICORN", "read"),
     ("FID1A.CH", "Agilent .ch / .uv", "read"),
 ])
 def test_classify_known(name, label, st):

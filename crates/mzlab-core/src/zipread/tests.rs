@@ -320,3 +320,25 @@ fn the_room_is_asked_before_the_first_file_and_only_for_new_files() {
     assert_eq!(go(10_000, false), (Ok(()), 2));
     assert_eq!(go(0, true), (Ok(()), 2));
 }
+
+#[test]
+fn an_export_of_unicorn_is_written_whole() {
+    let curve = [80, 75, 3, 4, 0, 0];
+    let of: [(&str, u16, &[u8]); 3] = [
+        ("Result.xml", 8, b"<Result/>"),
+        ("Chrom.1.Xml", 8, b"<Chromatogram />"),
+        ("Chrom.1_1_True", 0, &curve),
+    ];
+    let z = zip(&of, 0);
+    let got = |z: Vec<u8>, name: &str| {
+        let mut out = Sink::default();
+        let (mut src, len) = open(z);
+        unzip(&mut src, len, name, &mut out, Limit::Usual(1 << 30), false, false).map(|_| out.files)
+    };
+    let one = vec![("run 7.Result".to_string(), z.clone())];
+    assert_eq!(got(z, "run 7.zip").unwrap(), one);
+    // with a run beside it, or with no curve, it is an archive like the others
+    let more: Vec<_> = of.into_iter().chain([("a.mzML", 0, &b"<mzML/>"[..])]).collect();
+    assert_eq!(got(zip(&more, 0), "run 7.zip").unwrap()[0].0, "a.mzML");
+    assert!(got(zip(&of[..2], 0), "run 7.zip").is_err());
+}

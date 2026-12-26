@@ -34,7 +34,7 @@ import external_reference as er  # noqa: E402
 import reference_tree  # noqa: E402
 
 TABLE = ROOT / "docs" / "reader-coverage.md"
-FILE_EXT = (".wiff", ".wiff2", ".raw", ".lcd", ".qgd", ".lcdx", ".cdf", ".baf", ".yep", ".uimf", ".mbi", ".t2d", ".xms", ".gcd", ".unt", ".u2", ".arw", ".cmbx", ".ch", ".uv", ".dx")
+FILE_EXT = (".wiff", ".wiff2", ".raw", ".lcd", ".qgd", ".lcdx", ".cdf", ".baf", ".yep", ".uimf", ".mbi", ".t2d", ".xms", ".gcd", ".unt", ".u2", ".arw", ".cmbx", ".prm", ".dat", ".asc", ".res", ".result", ".ch", ".uv", ".dx")
 DIR_EXT = (".d", ".raw")
 # Keys of a refusal the program states for a format or instrument it does not read.
 UNSUPPORTED = {"err.file.wiffScanType", "err.file.wiffNeeds2", "err.file.notAccepted", "err.file.wiffNoScan",

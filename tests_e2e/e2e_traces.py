@@ -1,7 +1,7 @@
 """Runs of an LC or a GC without mass spectra (invented numbers, written below) open on the site: each file is a sample with no scans whose traces are drawn, a diode array has its map and its UV spectra,
 a Chromeleon backup is a sample for each injection, a cut file opens with what it has and its row says so (shell.js SITE_NAT, lettore-esterno.js, agilent-d.js; docs/agenti/traces.md).
 Needs the site and the modules: tools/prepara_sito.py."""
-# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/agilent-d.js, mzlab/web/shell.js, crates/mzlab-lettori/src/traces.rs, crates/mzlab-lettori/src/empower.rs, crates/mzlab-lettori/src/chromeleon, crates/mzlab-lettori/src/bruker/lc_only.rs
+# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/agilent-d.js, mzlab/web/shell.js, crates/mzlab-lettori/src/traces/mod.rs, crates/mzlab-lettori/src/traces/empower.rs, crates/mzlab-lettori/src/traces/chromeleon, crates/mzlab-lettori/src/bruker/lc_only.rs
 import os, shutil, struct, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()

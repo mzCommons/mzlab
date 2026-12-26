@@ -147,18 +147,22 @@ fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
     mzlab_lettori::folder::has_spots(dir).then_some("bruker-flex")
 }
 
-/// A `.ms` file that is not of ChemStation (its first bytes are 01 32), such as the text SIRIUS reads, or a `.dx` that is not of OpenLab (a zip), such as a JCAMP-DX text.
+/// A `.ms` file that is not of ChemStation (its first bytes are 01 32), such as the text SIRIUS reads, or a `.dx` that is not of OpenLab (a zip), such as a JCAMP-DX text; the
+/// same for the endings of Clarity, EZChrom and UNICORN that other programs use. A `.dat` is not told here: the runs of one maker have no sign of their own.
 fn foreign(name: &str, path: &Path) -> bool {
     use std::io::Read;
     let low = name.to_lowercase();
-    let sign = match low.rsplit('.').next() {
-        Some("ms") => [0x01, 0x32],
-        Some("dx") => *b"PK",
+    let signs: &[[u8; 2]] = match low.rsplit('.').next() {
+        Some("ms") => &[[0x01, 0x32]],
+        Some("dx") => &[*b"PK"],
+        Some("prm") => &[[0x5a, 0xa5]],
+        Some("asc") => &[*b"Ve"],
+        Some("res" | "result") => &[[0x11, 0x47], *b"PK"],
         _ => return false,
     };
     let mut head = [0u8; 2];
     let read = |b: &mut [u8]| fs::File::open(path).and_then(|mut f| f.read_exact(b));
-    read(&mut head).is_err() || head != sign
+    read(&mut head).is_err() || !signs.contains(&head)
 }
 
 /// Number of files, bytes and latest date of everything inside a bundle (hidden names skipped, as the loader does).

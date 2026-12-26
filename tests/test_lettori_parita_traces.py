@@ -4,7 +4,8 @@ import pytest
 from test_lettori_parita import da_cli, da_wasm, first_diff, run, sha, synthetic, tools  # noqa: F401  (`tools` is the module fixture)
 
 RUNS = [("aperti", "trace.arw", 1), ("aperti", "matrix.arw", 1), ("bruker", "traces.unt", 5), ("bruker", "spectra.u2", 1), ("bruker", "lc.d", 6),
-        ("agilent", "FID1A.ch", 1), ("agilent", "dad1.uv", 1), ("agilent", "gc.D", 2), ("shimadzu", "fid.gcd", 1), ("shimadzu", "detectors.lcd", 4)]
+        ("agilent", "FID1A.ch", 1), ("agilent", "dad1.uv", 1), ("agilent", "gc.D", 2), ("shimadzu", "fid.gcd", 1), ("shimadzu", "detectors.lcd", 4),
+        ("agilent", "injection.dx", 5), ("aperti", "clarity.prm", 4), ("thermo", "elite.dat", 2), ("thermo", "elite.dat.asc", 2), ("aperti", "akta.res", 3), ("aperti", "akta 7.Result", 3)]
 
 
 @pytest.mark.parametrize("module, name, traces", RUNS)

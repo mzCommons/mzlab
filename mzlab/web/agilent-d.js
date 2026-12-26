@@ -85,8 +85,15 @@ const agBare = /** @type {(path: string, bare: Set<string>) => { root: string, n
   const root = [...bare].find(d => path.startsWith(d));
   return root ? { root, name: root.split("/").slice(-2)[0] + ".D", rel: path.slice(root.length) } : null;
 };
-// a `.ms` file that is not of ChemStation (01 32 at the start), such as the text SIRIUS reads, or a `.dx` that is not of OpenLab (a zip), such as a JCAMP-DX text; a file of the disk in the desktop app has no bytes here: its name tells
-const agForeignMs = async (/** @type {File} */ f) => { const dx = /\.dx$/i.test(f.name); if (!dx && !/\.ms$/i.test(f.name)) return false; const b = new Uint8Array(await f.slice(0, 2).arrayBuffer()); return b.length < 2 ? !dx && !/(data|msd[1-4])\.ms$/i.test(f.name) : dx ? b[0] !== 0x50 || b[1] !== 0x4B : b[0] !== 1 || b[1] !== 0x32; };
+// the first two bytes of the runs whose extension other programs use too: `.ms` of ChemStation (SIRIUS reads a text), `.dx` of OpenLab (JCAMP-DX is a text), Clarity, EZChrom, UNICORN (`foreign` of folder_cmd.rs);
+// a file of the disk in the desktop app has no bytes here: its name tells
+const agSigns = /** @type {Record<string, string[]>} */ ({ ms: ["\x012"], dx: ["PK"], prm: ["Z\xa5"], asc: ["Ve"], res: ["\x11G", "PK"], result: ["\x11G", "PK"] });
+const agForeignMs = async (/** @type {File} */ f) => {
+  const ext = f.name.toLowerCase().split(".").pop() || "", signs = agSigns[ext];
+  if (!signs) return false;
+  const b = new Uint8Array(await f.slice(0, 2).arrayBuffer());
+  return b.length < 2 ? ext === "ms" && !/(data|msd[1-4])\.ms$/i.test(f.name) : !signs.includes(String.fromCharCode(...b));
+};
 
 // a triple quadrupole of Bruker leaves its one `.xms` file in a `.d` folder: the file is the run, the rest of the folder says nothing of it (varian-xms.md)
 const agXms = (/** @type {File} */ f) => /\.xms$/i.test(f.name);

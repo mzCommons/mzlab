@@ -21,7 +21,11 @@ pub fn readings(says: &str, unit: &str, factor: f64, points: &[(f64, f64)]) -> V
     put(&mut b, 0x127C, &factor.to_be_bytes());
     wide(&mut b, 0x104C, unit);
     wide(&mut b, 0x1075, says);
-    b.extend(points.iter().flat_map(|(t, y)| [t.to_le_bytes(), y.to_le_bytes()].concat()));
+    b.extend(
+        points
+            .iter()
+            .flat_map(|(t, y)| [t.to_le_bytes(), y.to_le_bytes()].concat()),
+    );
     b
 }
 
@@ -32,7 +36,15 @@ pub fn run(more: &[(&str, Vec<u8>)]) -> Vec<u8> {
     wide(&mut trace, 0x1075, "DAD1A,Sig=250,4  Ref=off");
     let still = [(0.0, 0.0), (60_000.0, 0.0)];
     let mut files = vec![
-        ("0a-01.IT", readings("PMP1A,Pressure", "bar", 0.5, &[(0.0, 200.0), (30_000.0, 210.0)])),
+        (
+            "0a-01.IT",
+            readings(
+                "PMP1A,Pressure",
+                "bar",
+                0.5,
+                &[(0.0, 200.0), (30_000.0, 210.0)],
+            ),
+        ),
         ("0a-02.IT", readings("PMP1C,Solvent C", "%", 1.0, &still)),
         ("0a-03.IT", readings("PMP1D,Solvent D", "%", 1.0, &still)),
         ("0a-04.UV", uv()),

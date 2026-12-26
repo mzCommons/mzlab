@@ -121,7 +121,8 @@ pub fn arw() -> Vec<u8> {
 
 /// The matrix of a diode array, with a Latin-1 byte in its head.
 pub fn arw_matrix() -> Vec<u8> {
-    let mut b = b"\"Scale to \xb5V\"\t\"Det. Units\"\t\"Channel\"\r1.0\t\"AU\"\t\"2998\"\r".to_vec();
+    let mut b =
+        b"\"Scale to \xb5V\"\t\"Det. Units\"\t\"Channel\"\r1.0\t\"AU\"\t\"2998\"\r".to_vec();
     let lines = [
         "Wavelength\t  210.5\t250\t300.25",
         "Time",
@@ -229,11 +230,16 @@ fn steps(first: f64, v: &[i64]) -> Vec<u8> {
 fn crc32(b: &[u8]) -> u32 {
     let one = |mut c: u32| {
         for _ in 0..8 {
-            c = if c & 1 != 0 { 0xedb8_8320 ^ c >> 1 } else { c >> 1 };
+            c = if c & 1 != 0 {
+                0xedb8_8320 ^ c >> 1
+            } else {
+                c >> 1
+            };
         }
         c
     };
-    !b.iter().fold(!0, |c, x| one((c ^ u32::from(*x)) & 0xff) ^ c >> 8)
+    !b.iter()
+        .fold(!0, |c, x| one((c ^ u32::from(*x)) & 0xff) ^ c >> 8)
 }
 
 /// A zip of stored files.
@@ -333,7 +339,10 @@ pub fn cmbx() -> Vec<u8> {
         ),
     ];
     let cmd = items.iter().map(|i| field(18, &i.0));
-    let cmd: Vec<u8> = cmd.chain(items.iter().map(|i| field(19, &i.1))).flatten().collect();
+    let cmd: Vec<u8> = cmd
+        .chain(items.iter().map(|i| field(19, &i.1)))
+        .flatten()
+        .collect();
     let head = section(b"SignHdr\0", b"invented");
     let pump = [
         head.clone(),
@@ -359,12 +368,18 @@ pub fn cmbx() -> Vec<u8> {
         (raw(2), uv.concat()),
         (raw(3), second.concat()),
         (raw(4), b"unknown".to_vec()),
-        ("header.xml".to_string(), format!("<ChromeleonHeader>{list}</ChromeleonHeader>").into()),
+        (
+            "header.xml".to_string(),
+            format!("<ChromeleonHeader>{list}</ChromeleonHeader>").into(),
+        ),
     ];
     zip(&files.each_ref().map(|f| (f.0.as_str(), f.1.clone())))
 }
 
 pub mod dx;
+pub mod ezchrom;
+pub mod prm;
+pub mod unicorn;
 
 // --- ChemStation: `.ch` and `.uv` ---
 
@@ -408,5 +423,10 @@ pub fn files() -> Vec<(&'static str, Vec<u8>)> {
         ("FID1A.ch", ch()),
         ("dad1.uv", uv()),
         ("injection.dx", dx::run(&[])),
+        ("clarity.prm", prm::prm()),
+        ("elite.dat", ezchrom::dat(56)),
+        ("elite.dat.asc", ezchrom::asc()),
+        ("akta.res", unicorn::res()),
+        ("akta 7.Result", unicorn::export()),
     ]
 }

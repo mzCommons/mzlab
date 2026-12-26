@@ -72,7 +72,7 @@ const CartPP = (() => {
         continue;
       }
       const t = kindOf(name);
-      if (t && !(/\.(ms|dx)$/i.test(name) && await AgilentD.foreignMs(await e.getFile()))) out.push({ path: base + name, name, dir: base, kind: t, h: e });
+      if (t && !(/\.(ms|dx|prm|asc|res|result)$/i.test(name) && await AgilentD.foreignMs(await e.getFile()))) out.push({ path: base + name, name, dir: base, kind: t, h: e });
       else if (/\.(wiff\.scan|ibd)$|[^/]\.ms(scan|peak|profile)\.bin$/i.test(name)) out.push({ path: base + name, name, dir: base, kind: "scan", h: e });
     }
     return out;

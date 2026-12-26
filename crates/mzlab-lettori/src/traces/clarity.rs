@@ -1,10 +1,9 @@
 //! `.prm`, a chromatogram of DataApex Clarity: the signal of each detector, the spectra of a diode array and the curves of the instrument (docs/agenti/traces.md).
 //! An archive of named values: a byte with the length of the name, the name, a byte for the type, the value. Its tree is not read: the values come in a
 //! known order. Written from the public description of rainbow and from the files.
-use crate::traces::{matrix, About, Run, Source, TraceReader};
+use crate::traces::{iso_day, matrix, stem, About, One, Run, TraceReader};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::{sha1_hex_bytes, SrcFile};
-use mzlab_core::method_wiff::timestamp;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
 use std::io::Read;
@@ -47,25 +46,31 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     limits.fits(m.dim)?;
     let mut b = vec![0; m.dim as usize];
     m.data.read_at(0, &mut b)?;
-    let file = m.name.rsplit(['/', '\\']).next().unwrap_or("");
-    let name = file.rsplit_once('.').map_or(file, |n| n.0).to_string();
     let mut found = Found::default();
     found.read(&b, limits.byte.saturating_sub(m.dim));
     if found.run.traces.is_empty() && found.run.dad.is_none() {
         let detail = "the file holds no trace of a detector";
         return Err(Error::new("err.file.traces").with("detail", detail));
     }
-    let source = Clarity {
-        name,
+    let source = One {
+        name: stem(&m.name),
         run: Some(found.run),
-        about: found.about,
+        about: About {
+            manufacturer: "DataApex",
+            term: ("MS:1000031", "instrument model"),
+            ..found.about
+        },
     };
     let files = vec![SrcFile {
         sha1: Some(sha1_hex_bytes(&b)),
         name: m.name,
         bytes: m.dim,
     }];
-    Ok(Box::new(TraceReader::new(ENTRY.id, Box::new(source), files)))
+    Ok(Box::new(TraceReader::new(
+        ENTRY.id,
+        Box::new(source),
+        files,
+    )))
 }
 
 /// A value of the archive.
@@ -74,7 +79,10 @@ enum Value<'a> {
     Real(f64),
     Text(String),
     /// Bytes, as they are or packed (gzip); `whole` is false when the file ends before them.
-    Bytes { b: &'a [u8], whole: bool },
+    Bytes {
+        b: &'a [u8],
+        whole: bool,
+    },
     /// The name of a section.
     Section(String),
 }
@@ -125,7 +133,13 @@ fn field(b: &[u8], p: usize) -> Option<(&str, Value<'_>, usize)> {
             let len = u32::from_le_bytes(at(b, from - 4)?) as usize;
             let end = from.checked_add(len)?.min(b.len());
             let whole = end - from == len;
-            (Value::Bytes { b: &b[from..end], whole }, end)
+            (
+                Value::Bytes {
+                    b: &b[from..end],
+                    whole,
+                },
+                end,
+            )
         }
         _ => return None,
     };
@@ -140,14 +154,10 @@ fn unpack(b: &[u8], left: u64) -> (Vec<f32>, bool) {
         .read_to_end(&mut raw);
     let (values, rest) = raw.as_chunks::<4>();
     let values = values.iter().map(|v| f32::from_le_bytes(*v)).collect();
-    (values, read.is_ok() && rest.is_empty() && (raw.len() as u64) < left)
-}
-
-/// A day number of OLE (days from 30 December 1899, local time) in ISO 8601.
-fn iso(day: f64) -> Option<String> {
-    // days from 1 January 1970
-    let s = ((day - 25569.0) * 86400.0).round();
-    (0.0..=4e9).contains(&s).then(|| timestamp(s as i64))
+    (
+        values,
+        read.is_ok() && rest.is_empty() && (raw.len() as u64) < left,
+    )
 }
 
 /// A unit and the factor of its values to it, as the program writes them: `AU` and 0.001 is mAU.
@@ -261,7 +271,7 @@ impl Found {
             // the unit of a detector without one is not the one of the detector before
             "BaseUnitValid" => self.unit = Unit::default(),
             "CountOfDetectors" => self.detectors = n,
-            "Type" if v == STARTED => self.about.acquired = iso(self.day),
+            "Type" if v == STARTED => self.about.acquired = iso_day(self.day),
             "VialNumber" => self.say("vial", v.to_string(), ""),
             _ => {}
         }
@@ -275,7 +285,11 @@ impl Found {
             "MinTicks" => self.now.rate = v,
             "Date" => self.day = v,
             // in mL
-            "InjVolume" if v > 0.0 => self.say("injection volume", format!("{}", (v * 1e6).round() / 1e3), "µL"),
+            "InjVolume" if v > 0.0 => self.say(
+                "injection volume",
+                format!("{}", (v * 1e6).round() / 1e3),
+                "µL",
+            ),
             "CoefToBase" => {
                 self.unit.factor = Some(v).filter(|f| f.is_finite() && *f > 0.0);
                 self.curve();
@@ -286,7 +300,12 @@ impl Found {
 
     fn text(&mut self, name: &str, v: String) {
         match name {
-            "BaseUnit" => self.unit = Unit { base: v, factor: None },
+            "BaseUnit" => {
+                self.unit = Unit {
+                    base: v,
+                    factor: None,
+                }
+            }
             "AxisName" => self.axis = v,
             "Name" if !self.unit.base.is_empty() => {
                 self.units.push((v, self.unit.clone()));
@@ -294,7 +313,15 @@ impl Found {
             "DetName" => self.detector(&v),
             "Sample" | "SampleID" if !v.is_empty() => {
                 self.about.sample.get_or_insert_with(|| v.clone());
-                self.say(if name == "Sample" { "sample" } else { "sample id" }, v, "");
+                self.say(
+                    if name == "Sample" {
+                        "sample"
+                    } else {
+                        "sample id"
+                    },
+                    v,
+                    "",
+                );
             }
             "Analyst" => self.about.operator = Some(v).filter(|v| !v.is_empty()),
             "InstrumentName" => self.about.model = Some(v).filter(|v| !v.is_empty()),
@@ -341,7 +368,10 @@ impl Found {
     /// The name of a detector comes after its signal.
     fn detector(&mut self, name: &str) {
         let now = std::mem::take(&mut self.now);
-        let Some(values) = now.values.filter(|_| now.rate > 0.0 && now.rate.is_finite()) else {
+        let Some(values) = now
+            .values
+            .filter(|_| now.rate > 0.0 && now.rate.is_finite())
+        else {
             return;
         };
         self.read += 1;
@@ -379,31 +409,5 @@ impl Found {
             .collect();
         self.run.lost += usize::from(damaged || rows.len() < d.spectra);
         self.run.dad = Some(matrix(nm, rows));
-    }
-}
-
-struct Clarity {
-    name: String,
-    run: Option<Run>,
-    about: About,
-}
-
-impl Source for Clarity {
-    fn names(&self) -> Vec<String> {
-        vec![self.name.clone()]
-    }
-
-    fn run(&mut self, c: usize) -> Result<Run> {
-        // the reader asks once: it keeps the run of a file with one
-        let run = self.run.take();
-        run.ok_or_else(|| Error::new("error.badIndex").with("c", c))
-    }
-
-    fn about(&self, _c: usize) -> About {
-        About {
-            manufacturer: "DataApex",
-            term: ("MS:1000031", "instrument model"),
-            ..self.about.clone()
-        }
     }
 }
