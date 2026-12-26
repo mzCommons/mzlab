@@ -79,6 +79,7 @@
   },
   "LEGAL-STABLE-LINK": {
     "branch": "claude/legal-page",
+    "checkout": "0785845b61094026b47888354dbf8516",
     "created": 1798243607,
     "expires": 1798254407,
     "lease": 10800,
