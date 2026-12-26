@@ -57,3 +57,12 @@ pub(super) const KNOWN: &[&str] = &[
     "data.ms",
     "msd1.ms",
 ];
+
+/// A text of spectra by its name. A `.dta` holds one spectrum and a `.txt` anything: those are opened only when they are picked themselves.
+pub fn peak_list(name: &str) -> bool {
+    let l = name.to_ascii_lowercase();
+    let own = !l.split('/').any(|c| c == "__macosx" || c.starts_with("._"));
+    own && [".mgf", ".ms1", ".ms2", ".pkl"]
+        .iter()
+        .any(|e| l.ends_with(e))
+}

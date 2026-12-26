@@ -22,9 +22,9 @@
 A line among the points that is not one, or an MGF block that does not end, counts the spectrum as not read whole. A list with no point stays, empty.
 
 ## Where it opens
-- By its name: `file convert run.mgf`, "Load file", a drop. **Not from a folder or a `.zip`** (`found_in_folders`, `zipread/known.rs`): the lists of a run stay beside it and would be read as other runs, and a `.txt` is mostly something else.
+- By its name: `file convert run.mgf`, "Load file", a drop. **Not from a folder** (`found_in_folders`), and from a `.zip` only when it holds no run (`zipread::peak_list`: `.mgf`, `.ms1`, `.ms2`, `.pkl`): the lists of a run stay beside it and would be read as other runs, and a `.txt` is mostly something else.
 - An `.mgf` dropped on the page is a library, as before, unless its spectra have a time and no compound (`drop-biblioteca.js`).
 
 ## Checks
-- Public files of PRIDE: nine MGF (65,700 spectra) give the same points, precursors, charges and times as MSConvert; eight PKL, an MGF with MS1 masses and a spot of Data Explorer give the numbers of a separate reading of their text. Not seen in a real file: MS1 / MS2, DTA.
+- Public files of PRIDE: nine MGF (65,700 spectra) give the same points, precursors, charges and times as MSConvert; eight PKL, an MGF with MS1 masses and a spot of Data Explorer give the numbers of a separate reading of their text. The MS1 and MS2 that MSConvert writes from an example of the site have its spectra and times. Not seen in a real file: DTA.
 - `tests/peak_text.rs`, `reader_mutations.rs`, the fuzz target `lettori_exchange`, `tests/test_lettori_parita_peak_text.py`, `tests_e2e/e2e_peak_text.py`, all on `tests/common_peak_text` with invented numbers.
