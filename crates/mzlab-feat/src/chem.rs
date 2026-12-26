@@ -106,3 +106,7 @@ pub mod structure_file;
 pub mod structures;
 #[cfg(feature = "sub")]
 pub mod substructure;
+#[cfg(feature = "record")]
+pub mod tp_products;
+#[cfg(feature = "record")]
+pub mod tp_rank;
