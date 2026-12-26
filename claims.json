@@ -1,19 +1,4 @@
 {
-  "CDF-CHROM-DATE": {
-    "branch": "claude/andi-chrom-date",
-    "checkout": "13b019beb1db427ea3312fb44a8118ee",
-    "created": 1798270596,
-    "expires": 1798281396,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/src/andi/header.rs",
-      "crates/mzlab-lettori/tests/andi_ms.rs",
-      "crates/mzlab-lettori/tests/common/andi.rs",
-      "docs/agenti/readers-andi.md"
-    ],
-    "seen": 1798270596
-  },
   "FORMULA-DEFAULTS": {
     "branch": "claude/formula-search-defaults",
     "checkout": "4c1ac5825ddb46ccaf1fb50e6acfd292",
