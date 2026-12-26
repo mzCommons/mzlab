@@ -62,7 +62,8 @@ try:
         for rel, b64 in FILES.items(): pg.evaluate(PUT, [rel, b64])
         def listed():
             pg.click("#cartpick"); pg.wait_for_selector("#cartbody .cprow")
-            assert rows(pg) == ["a.mzML", "serie/cut/incompleta.D", "serie/gcsynth.D"], rows(pg)
+            assert rows(pg) == ["a.mzML", "gcsynth.D", "incompleta.D"], rows(pg)
+            assert pg.locator(".cpgroup h4").all_inner_texts() == ["serie", "serie/cut"]
         step("the .D folders are rows of the list, not entered (no data.ms or Contents.xml row)", listed)
         def load_d():
             pg.click('.cprow:has-text("gcsynth.D")')

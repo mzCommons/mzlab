@@ -1,7 +1,7 @@
 """Folder pointed at and remembered (cartella-puntata.js), synthetic files, dev server. showDirectoryPicker is replaced by a folder of the browser's own private file
 system (a REAL FileSystemDirectoryHandle: it is stored in IndexedDB and found again after a reload). Steps: grey rows (data / others), unknown files absent, a click loads one
 (the row turns «loaded»), the handle is remembered across a reload, a file added to the folder shows up when the tab is shown again, the permission asked again with a click,
-«Forget», and the message of a browser without the API. What a real folder of the disk adds (the picker window, FileSystemObserver on it) cannot be run in the cloud."""
+removal of rows and subfolders from the list, «Close the folder», and the message of a browser without the API. What a real folder of the disk adds (the picker window, FileSystemObserver on it) cannot be run in the cloud."""
 # covers: mzlab/web/cartella-puntata.js
 import sys, os, base64, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
@@ -33,10 +33,9 @@ try:
         for a in (["a.mzML", A, None], ["sub/b.mzML", A, None], ["m.dam", None, "x"], ["l.msp", None, "Name: x\n"], ["t.csv", None, "a,b\n"], ["note.txt", None, "x"], ["sub/.hid.mzML", A, None]): pg.evaluate(PUT, a)
         def grey():
             pg.click("#cartpick"); pg.wait_for_selector("#cartbody .cprow")
-            assert rows(pg) == ["a.mzML", "sub/b.mzML"], rows(pg)
-            t = pg.inner_text("#cartbody"); assert "Data" in t and "Other" not in t and "not loaded" in t, t
+            assert rows(pg) == ["a.mzML", "b.mzML"] and pg.inner_text(".cpgroup h4") == "sub", rows(pg)
+            t = pg.inner_text("#cartbody"); assert "2 files" in t and "not loaded" not in t, t
             assert pg.evaluate("getComputedStyle(document.querySelector('.cprow')).color") != pg.evaluate("getComputedStyle(document.body).color")
-            assert "not loaded" in pg.inner_text(".cprow")
             assert count(pg) == 0
         step("rows in grey (Data only), unknown and hidden files absent, nothing loaded", grey)
         def desktop():
@@ -44,7 +43,7 @@ try:
         step("the folder picker opens on the Desktop with a fixed id", desktop)
         def load():
             pg.click('.cprow:has-text("a.mzML")'); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length>=1", timeout=90000)
-            pg.wait_for_function("document.querySelector('.cprow.done')"); assert "loaded" in pg.inner_text(".cprow.done")
+            pg.wait_for_function("document.querySelector('.cprow.done .cpok[aria-label=loaded]')")
             # the row of the loading table exists before the file is open: wait for the open itself, or the removal below meets an empty E.files and the file lands after it
             pg.wait_for_function("E.files.some(f => f && !f.gone)", timeout=90000)
         step("a click loads the file and its row turns «loaded»", load)
@@ -62,6 +61,17 @@ try:
             pg.wait_for_function("document.querySelectorAll('#cartbody .cprow').length>=3", timeout=30000)
             assert "c.mzML" in rows(pg), rows(pg)
         step("a file added to the folder appears when the tab is shown again", added)
+        def removed():
+            # one file, then a whole subfolder: gone from the list (also after a reload), never from the folder, and back on request
+            pg.focus('.cprow:has-text("a.mzML")'); pg.keyboard.press("Delete")
+            assert rows(pg) == ["c.mzML", "b.mzML"], rows(pg)
+            assert pg.evaluate("document.activeElement.textContent.includes('c.mzML')"), "the focus stays on the list"
+            pg.click(".cpgx"); assert rows(pg) == ["c.mzML"] and not pg.query_selector(".cpgroup"), rows(pg)
+            pg.reload(); pg.wait_for_selector("#cartrestore", timeout=60000); assert rows(pg) == ["c.mzML"], rows(pg)
+            assert "2 files removed" in pg.inner_text("#cartbody")
+            assert pg.evaluate("navigator.storage.getDirectory().then(r => r.getDirectoryHandle('prova')).then(d => d.getFileHandle('a.mzML')).then(() => true)")
+            pg.click("#cartrestore"); assert rows(pg) == ["a.mzML", "c.mzML", "b.mzML"], rows(pg)
+        step("files and subfolders are removed from the list only, and can be shown again", removed)
         def grant():
             pg.evaluate("localStorage.setItem('perm','prompt')"); pg.reload(); pg.wait_for_selector("#cartgrant", timeout=60000)
             assert not pg.query_selector("#cartbody .cprow")
@@ -70,7 +80,7 @@ try:
         def forget():
             pg.click("#cartforget"); pg.wait_for_selector("#cartforget", state="detached"); pg.reload(); pg.wait_for_selector("#cartpick", timeout=60000)
             assert not pg.query_selector("#cartbody .cprow")
-        step("«Forget the folder» is kept across a reload", forget)
+        step("«Close the folder» is kept across a reload", forget)
         def nosup():
             pg.evaluate("localStorage.setItem('nopicker','1')"); pg.reload(); pg.wait_for_selector("#cartpick", timeout=60000)
             assert not pg.query_selector("#cartnosup") and not pg.query_selector("#cartbody .cprow")
