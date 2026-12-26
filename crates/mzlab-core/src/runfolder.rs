@@ -2,13 +2,14 @@
 //! an archive (`zipread.rs`) and the folders on the disk (`folder.rs` of mzlab-lettori); the page has its own in `agilent-d.js` and `waters-raw.js`.
 
 /// The main file of a ChemStation or Bruker run. A MassHunter run is known by its `AcqData`, a Waters one by the data of any of its functions (`waters_data`).
-const RUN_FILES: [&str; 6] = [
+const RUN_FILES: [&str; 7] = [
     "data.ms",
     "msd1.ms",
     "analysis.tdf",
     "analysis.tsf",
     "analysis.baf",
     "analysis.yep",
+    CONTAINERS,
 ];
 
 /// The other files of a Bruker run that its readers take.
@@ -32,6 +33,14 @@ const WATERS: [&str; 6] = [
     "_history.inf",
 ];
 
+/// The index of the containers of a flexImaging run (docs/agenti/bruker-flex.md). Other Bruker runs have one beside their data, for the results.
+pub const CONTAINERS: &str = "storage.mcf_idx";
+
+/// A container or its index, by its name in lower case.
+pub fn container(name: &str) -> bool {
+    name.ends_with(".mcf") || name.ends_with(".mcf_idx")
+}
+
 /// `_FUNCnnn.DAT` of a MassLynx folder, whatever the function: a shared copy may have lost the first one.
 pub fn waters_data(name: &str) -> bool {
     let l = name.to_ascii_lowercase();
@@ -50,6 +59,7 @@ pub fn run_folder(parts: &[&str]) -> Option<usize> {
     let (file, dirs) = parts.split_last()?;
     let of_a_run = RUN_FILES.contains(file)
         || COMPANIONS.contains(file)
+        || container(file)
         || WATERS.iter().any(|w| file.starts_with(w));
     let holds = dirs.iter().position(|d| *d == "acqdata");
     holds

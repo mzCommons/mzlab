@@ -9,6 +9,8 @@ use std::io::Read;
 /// First word of the two packed codings.
 const CLASSES: u32 = 0xEE77;
 const GOLOMB: u32 = 0xBCA2;
+/// The same code in a `.mcf` container.
+const GOLOMB_MCF: u32 = 0xBCA3;
 
 /// The body of a block after its header, for the spectrum `id`.
 fn body(rec: &[u8], id: u32) -> Result<&[u8]> {
@@ -136,13 +138,13 @@ fn moved(cur: i64, code: u64, base: i64) -> i64 {
     cur.wrapping_add(if code & 1 == 1 { -size } else { size })
 }
 
-fn packed(b: &[u8], limits: &Limits) -> Result<Vec<f64>> {
+pub(crate) fn packed(b: &[u8], limits: &Limits) -> Result<Vec<f64>> {
     let n = u32_at(b, 4).unwrap_or(0);
     // the count of a damaged header is refused before anything is held
     limits.fits(8 * u64::from(n))?;
     match u32_at(b, 0) {
         Some(CLASSES) => classes(b, n as usize),
-        Some(GOLOMB) => golomb(b, n as usize),
+        Some(GOLOMB | GOLOMB_MCF) => golomb(b, n as usize),
         m => Err(broken(format!("packed profile {m:#x?}"))),
     }
 }
@@ -201,14 +203,14 @@ const END: u32 = 15;
 /// over 2032 counts is written so. The first byte is the first sample.
 fn golomb(b: &[u8], n: usize) -> Result<Vec<f64>> {
     let s = b.get(12..).unwrap_or(&[]);
-    if u32_at(b, 8) != Some(1) || s.first() != Some(&0) {
+    let (Some(1), Some(&first)) = (u32_at(b, 8), s.first()) else {
         return Err(broken("header of a packed profile"));
-    }
+    };
     let mut out = Vec::new();
     let mut r = Bits { b: s, pos: 8 };
-    let mut cur = 0i64;
+    let mut cur = i64::from(first);
     if n > 0 {
-        out.push(0.0);
+        out.push(cur as f64);
     }
     while out.len() < n {
         let q = r.zeros(WHOLE)?;

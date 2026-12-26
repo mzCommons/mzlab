@@ -16,7 +16,7 @@ for (const c of JSON.parse(process.argv[2])) {
   const files = c.listed.map(n => { const p = c.folder + "/" + n, f = new File(["x"], n.split("/").pop()); Object.defineProperty(f, "webkitRelativePath", { value: p }); return f; });
   const w = W.group(files).runs[0], r = w || A.group(files).runs[0], within = f => f.webkitRelativePath.slice(c.folder.length + 1);
   // [the file on the disk, the name it is sent with]
-  out.push(w ? w.files.map(x => [within(x.file), x.rel]) : r.bruker ? A.BrukerD.taken(r).map(k => [within(r.files[k]), k === "hystar" ? r.hystar : A.BrukerD.BRUKER[k]])
+  out.push(w ? w.files.map(x => [within(x.file), x.rel]) : r.flex ? r.flex.map(m => [within(m.blob), m.name.slice(c.folder.length + 1)]) : r.bruker ? A.BrukerD.taken(r).map(k => [within(r.files[k]), k === "hystar" ? r.hystar : A.BrukerD.BRUKER[k]])
     : Object.entries(r.files).map(([k, f]) => [within(f), A.NEED[k] || k.slice(2)]));
 }
 console.log(JSON.stringify(out));

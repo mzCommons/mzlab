@@ -37,7 +37,7 @@ pub const BRUKER_FLEX: &[(&str, &str)] = &[
         OUT_OF_MODEL,
     ),
     (
-        "processed spectra and peak lists of the maker (pdata: 1r, peaklist.xml)",
+        "processed spectra and peak lists of the maker (pdata: 1r, peaklist.xml; the .mcf containers after the raw ones)",
         OUT_OF_MODEL,
     ),
 ];

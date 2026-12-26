@@ -166,6 +166,11 @@ impl Sqlite {
         Ok(())
     }
 
+    /// The main file, for a reader that goes on with it after the tables.
+    pub fn into_main(self) -> Box<dyn ReadAt> {
+        self.main
+    }
+
     /// SHA-1 of the main file of the database (not of its log).
     pub fn sha1(&mut self) -> Option<String> {
         mzlab_core::method::sha1_hex(&mut self.main, self.dim).ok()

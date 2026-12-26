@@ -40,7 +40,7 @@ def node(code):
 def tree(tmp_path_factory):
     need_tools()
     r = tmp_path_factory.mktemp("lab")
-    for f in ["a.mzML", "notes.txt", "sub/w.wiff", "sub/w.wiff.scan", "sub/.hid/x.mzML", "lc/k.d/analysis.tdf", "lc/k.d/analysis.tdf_bin", "lost/one 1/analysis.baf", "lost/one 1/Calibrator.ami", "lost/two/AcqData/MSScan.bin", "lost/three/_FUNC001.DAT",
+    for f in ["a.mzML", "notes.txt", "sub/w.wiff", "sub/w.wiff.scan", "sub/.hid/x.mzML", "lc/k.d/analysis.tdf", "lc/k.d/analysis.tdf_bin", "lost/one 1/analysis.baf", "lost/one 1/Calibrator.ami", "lost/two/AcqData/MSScan.bin", "lost/three/_FUNC001.DAT", "lost/four/Storage.mcf_idx", "lost/four/ab_1.mcf",
               "wat/z.raw/_FUNC001.DAT", "wat/z.raw/_extern.inf", "wat/set.raw/s1.raw/_FUNC005.DAT", "wat/set.raw/s2.raw/_FUNC001.DAT", "gc/set.D/s1.D/data.ms", "gc/set.D/s2.D/data.ms", "wat/exp.raw/a01.mzML", "wat/exp.raw/a02.mzML", "other/q.raw/readme.csv", "a/b/c/d/deep.mzML",
               "maldi/mix/0_B1/1/1SRef/fid", "maldi/mix/0_B2/1/650.5.LIFT/1SRef/fid", "0_C1/1/1SLin/fid", "maldi/none/0_B1/notes.csv", "nmr/1/fid"]:
         p = r / f

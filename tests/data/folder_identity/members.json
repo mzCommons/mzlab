@@ -16,5 +16,7 @@
   {"folder": "maldi.d", "listed": ["analysis.tsf_bin", "analysis.tsf", "SampleInfo.xml"], "run": ["analysis.tsf", "analysis.tsf_bin"]},
   {"folder": "baf_lc.d", "listed": ["analysis.baf", "analysis.baf_idx", "chromatography-data.sqlite"],
    "run": ["analysis.baf"], "sent": ["analysis.baf", "chromatography-data.sqlite"]},
-  {"folder": "trap.d", "listed": ["analysis.0.result_c", "analysis.yep", "SampleInfo.xml"], "run": ["analysis.yep"]}
+  {"folder": "trap.d", "listed": ["analysis.0.result_c", "analysis.yep", "SampleInfo.xml"], "run": ["analysis.yep"]},
+  {"folder": "image.d", "listed": ["ab_2.mcf_idx", "Storage.mcf_idx", "ab_1.mcf", "Measure.FAMSMethod", "ab_1.mcf_idx", "ab_2.mcf", "x.m/ab_3.mcf"],
+   "run": ["Storage.mcf_idx", "ab_1.mcf", "ab_1.mcf_idx", "ab_2.mcf", "ab_2.mcf_idx"]}
 ]

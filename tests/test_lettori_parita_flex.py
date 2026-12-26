@@ -12,3 +12,15 @@ def test_a_bruker_flex_sample_equals_cli(tools):
     assert cli.count(b"<spectrum ") == 4
     assert b"Bruker FID nativeID format" in cli and b"MS:1002000" in cli
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_a_bruker_flex_image_equals_cli(tools):
+    """Three pixels in `.mcf` containers, one of them with the results alone: the same bytes from both faces."""
+    base = tools["tmp"] / "in_bruker_flex_image"
+    synthetic(base)
+    ds = base / "synthetic/bruker_flex_image/invented.d"
+    cli = da_cli(tools, "bruker_flex_image", ds)
+    wasm = da_wasm(tools, "brukerflex", ds)
+    assert cli.count(b"<spectrum ") == 3
+    assert b"Bruker Container nativeID format" in cli
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))

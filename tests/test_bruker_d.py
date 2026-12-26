@@ -67,9 +67,9 @@ def test_the_lc_method_of_a_timstof_run_is_taken_from_its_method_folder():
 def test_the_family_of_a_bruker_dataset_is_bruker_before_agilent():
     js = (WEB / "lettori-famiglie.js").read_text(encoding="utf-8").replace("export default LETTORI_FAM;", "").replace("window", "globalThis")
     names = ["x.d/analysis.tdf", "x.d/analysis.tdf_bin"]
-    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());return Object.keys(LETTORI_FAM).find(k=>m.some(x=>LETTORI_FAM[k].ext.some(e=>x.endsWith(e))||LETTORI_FAM[k].membri.some(p=>x.includes(p))))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus']),fam(['t.d/Analysis.yep'])]))" % json.dumps(names)
+    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());return Object.keys(LETTORI_FAM).find(k=>m.some(x=>LETTORI_FAM[k].ext.some(e=>x.endsWith(e))||LETTORI_FAM[k].membri.some(p=>x.includes(p))))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus']),fam(['t.d/Analysis.yep']),fam(['i.d/ab_1.mcf','i.d/Storage.mcf_idx'])]))" % json.dumps(names)
     out = subprocess.run(["node", "-e", re.sub(r"^// @ts-check", "", code)], check=True, capture_output=True, encoding="utf-8").stdout
-    assert json.loads(out) == ["bruker", "agilent", "bruker", "bruker", "bruker"]
+    assert json.loads(out) == ["bruker", "agilent", "bruker", "bruker", "bruker", "bruker"]
 
 
 def test_an_ion_trap_folder_is_a_run_of_its_kind():
@@ -102,3 +102,16 @@ def test_a_flex_spot_or_spectrum_picked_alone():
 def test_a_fid_without_parameters_or_in_a_d_folder_is_not_a_flex_sample():
     code = """(()=>{const g=a.group([F('fid','x/0_B1/1/1SRef/'),F('fid','t/f.d/'),F('acqus','t/f.d/')]);return [g.runs.map(r=>[r.name,!!r.flex]),g.rest.length]})()"""
     assert run(code) == [[["f.d", False]], 1]
+
+
+def test_an_image_in_containers_is_a_flex_run_and_beside_other_data_they_are_results():
+    """`Storage.mcf_idx` with no `analysis.*`: every container goes to the module. A Q-TOF run has the same files for its results: they are left."""
+    code = """(()=>{const c=['Storage.mcf_idx','ab_1.mcf','ab_1.mcf_idx','Measure.FAMSMethod'];
+      const g=a.group([...c.map(n=>F(n,'t/img.d/')),...c.map(n=>F(n,'t/lost/')),...c.map(n=>F(n,'t/q.d/')),F('analysis.baf','t/q.d/')]);
+      return [g.rest.map(f=>f.name),g.runs.map(r=>[r.name,r.bruker,r.missing,a.BrukerD.kind(r),(r.flex||[]).map(m=>m.name),a.mzmlName(r,[])])]})()"""
+    rest, runs = run(code)
+    names = ["Storage.mcf_idx", "ab_1.mcf", "ab_1.mcf_idx"]
+    assert rest == []
+    assert runs[0] == ["img.d", True, [], "flex", ["img.d/" + n for n in names], "img.mzML"]
+    assert runs[1][:5] == ["lost.D", True, [], "flex", ["lost.D/" + n for n in names]]
+    assert runs[2][:5] == ["q.d", True, [], "baf", []]

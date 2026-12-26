@@ -39,7 +39,7 @@ const CartPP = (() => {
   }
   async function bundleOf(name, h) {
     const l = await subs(h), has = (list, re) => list.some(x => !x.dir && re.test(x.n)), acq = l.find(x => x.dir && /^acqdata$/i.test(x.n));
-    const own = has(l, /^((data|msd1)\.ms|analysis\.(tdf|tsf|baf|yep)|_func\d+\.dat)$/i) || (acq && has(await subs(acq.e), /^msscan\.bin$/i));
+    const own = has(l, /^((data|msd1)\.ms|analysis\.(tdf|tsf|baf|yep)|storage\.mcf_idx|_func\d+\.dat)$/i) || (acq && has(await subs(acq.e), /^msscan\.bin$/i));
     if (/\.d$/i.test(name) && name.length > 2 && (own || l.filter(x => /^[^.].*\.(d|raw|cdf|mzx?ml|wiff|lcd)$/i.test(x.n)).length < 2)) return "d";
     if (has(l, /^_func\d+\.dat$/i)) return "waters-raw";
     if (/\.raw$/i.test(name)) return null;

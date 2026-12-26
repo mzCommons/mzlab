@@ -7,6 +7,7 @@ use sha2::{Digest, Sha256};
 
 use super::{hex, Fingerprint};
 use crate::json::Value;
+use crate::runfolder::{container, CONTAINERS};
 
 /// The members of each kind of Bruker run, as the page takes them (`BrukerD.MEMBERS` of agilent-d.js).
 const TIMS: [&str; 6] = [
@@ -86,6 +87,7 @@ fn members_of(names: &[&str]) -> Vec<usize> {
     } else {
         None
     };
+    let containers = bruker.is_none() && has(CONTAINERS);
     let takes = |p: &str| {
         if hidden(p) {
             false
@@ -95,6 +97,8 @@ fn members_of(names: &[&str]) -> Vec<usize> {
             true
         } else if let Some(run) = bruker {
             run.contains(&p)
+        } else if containers {
+            !p.contains('/') && container(p)
         } else {
             let (dir, file) = p.rsplit_once('/').unwrap_or(("", p));
             dir == "acqdata"

@@ -28,6 +28,9 @@ struct Cubic {
     shift: f64,
 }
 
+/// The constants of a calibration in a `.mcf` container: `TimeDelay`, `TimeBase`, `C0`, `C1`, `C2`, `C3` and `DM`, those of `Cubic` with the time of the first sample and the step.
+pub struct Law(pub [f64; 7]);
+
 enum Rule {
     Cubic(Cubic),
     /// `a x^2 + b x + t0 = t`.
@@ -194,10 +197,55 @@ impl Lift {
     }
 }
 
+/// The time of the first sample. `DELAY` is rounded to whole ns; the constants of the calibration start with the exact one.
+fn start(p: &Params) -> Option<f64> {
+    let delay = p.number("DELAY")?;
+    let exact = p.text("NTBCal").and_then(|t| {
+        let w = Words(t.split_whitespace().collect());
+        let named = [
+            "V3.0CTOFCalibrationConstants",
+            "V1.0CTOF2CalibrationConstants",
+        ];
+        named.iter().find_map(|n| w.number(w.after(0, n)?))
+    });
+    let near = |v: &f64| (1e-6..1.0).contains(&(v - delay).abs());
+    Some(exact.filter(near).unwrap_or(delay))
+}
+
 impl Calibration {
+    /// The calibration of a spectrum of a container; without its constants, `ML1`..`ML3` of its parameters, which repeat a part of them.
+    pub fn of_container(p: &Params, law: Option<Law>) -> Result<Calibration> {
+        let Some(Law([delay, step, t0, ml1, a, d, shift])) = law else {
+            let mut c = Calibration::new(p)?;
+            c.unknown_kind = Some("missing".into());
+            return Ok(c);
+        };
+        if ml1 <= 0.0 || step <= 0.0 {
+            return Err(broken("no m/z calibration (its constants are zero)"));
+        }
+        let b = (1e12 / ml1).sqrt();
+        let rule = match (d, shift) {
+            (0.0, 0.0) => Rule::Tof {
+                a,
+                b,
+                t0,
+                fine: None,
+            },
+            _ => Rule::Cubic(Cubic {
+                poly: [t0, b, a, d],
+                shift,
+            }),
+        };
+        Ok(Calibration {
+            delay,
+            step,
+            rule,
+            unknown_kind: None,
+        })
+    }
+
     pub fn new(p: &Params) -> Result<Calibration> {
-        let (Some(delay), Some(step)) = (p.number("DELAY"), p.number("DW").filter(|v| *v > 0.0))
-        else {
+        let (Some(delay), Some(step)) = (start(p), p.number("DW").filter(|v| *v > 0.0)) else {
             return Err(broken("no DELAY or DW in the parameters"));
         };
         let kind = p

@@ -148,10 +148,10 @@ pub fn famiglia() -> &'static str {
         "shimadzu"
     } else if cfg!(feature = "bruker") {
         "bruker"
-    } else if cfg!(feature = "brukerbaf") {
-        "brukerbaf"
     } else if cfg!(feature = "brukerflex") {
         "brukerflex"
+    } else if cfg!(feature = "brukerbaf") {
+        "brukerbaf"
     } else if cfg!(feature = "uimf") {
         "uimf"
     } else if cfg!(feature = "brukeryep") {
