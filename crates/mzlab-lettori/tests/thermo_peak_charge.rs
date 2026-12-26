@@ -160,3 +160,22 @@ fn the_header_of_a_scan_has_the_resolution_of_each_peak() {
     let names = l.scan_extra(0, 0, &s).arrays;
     assert!(names.is_empty(), "the mzML gains no array");
 }
+
+#[test]
+fn the_conversion_report_does_not_count_the_resolutions() {
+    let counted = |resolutions: Vec<f32>| {
+        let mut p = packet(&PEAKS, Vec::new());
+        p.resolutions = resolutions;
+        let xml = Conversion::default()
+            .write(&mut *open(&[p]), 0, Vec::new(), &mut |_, _| {})
+            .expect("converts");
+        let text = String::from_utf8(xml).expect("UTF-8");
+        let at = text.find("user_fields").expect("the report");
+        text[at..].split(',').next().map(str::to_string)
+    };
+    // the mzML does not write them, so the report of what it carries is the one of a file without
+    assert_eq!(
+        counted(vec![50_000.0, 42_000.0, 41_000.0, 35_000.0]),
+        counted(Vec::new())
+    );
+}

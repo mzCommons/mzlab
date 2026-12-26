@@ -4,6 +4,7 @@
 
 use crate::error::Result;
 use crate::readers::{Field, Reader};
+use crate::scaninfo::PEAK_RESOLUTION;
 
 /// Reasons shared by the readers: one text each, so a module carries it once.
 pub const NOT_DECODED: &str = "layout not decoded";
@@ -62,7 +63,9 @@ pub(crate) fn resoconto(l: &mut dyn Reader, c: usize) -> Result<String> {
     }
     let mut fields: Vec<Field> = Vec::new();
     for k in ks {
-        fields.extend(l.scan_header(c, k)?);
+        // the resolution of each peak is for who asks for a scan: the mzML does not write it
+        let head = l.scan_header(c, k)?;
+        fields.extend(head.into_iter().filter(|f| f.name != PEAK_RESOLUTION));
     }
     let mut names: Vec<&str> = Vec::new();
     for f in &fields {

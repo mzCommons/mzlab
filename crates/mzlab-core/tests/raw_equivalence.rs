@@ -71,7 +71,8 @@ fn hashes(path: &Path) -> (String, String, String, String) {
 /// filter and MSn precursor text, collision energy, ion-trap widths); mzidx and mzML of PXD077492 again with #6705 (a precursor intensity of -0 is left out, nothing else); mzidx and mzML of both again
 /// with #6785 (precursor intensity around the isolation target), #6811 (what the report says of a PDA) and the SRM isolation widths added to the same report; mzML and method of both
 /// with the tune data in the method and the peak charge as an integer (#4774); mzML and method of all once more without the version of mzLab (#8234: the old pins
-/// of the first two still held with the version set back). BAF, not checked since #3129, pinned on main with #8234.
+/// of the first two still held with the version set back). BAF, not checked since #3129, pinned on main with #8234. Headers of
+/// all with the resolution of each peak (#8387): one field more, every other the same.
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
@@ -79,7 +80,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
             "9e33c1d3123ee61e0b240ed46b49dc90c19fdbfa16f785dd88383f0d8a43ddab",
             "0b653d306f43b474f8be4147ad7b5e2e5eafbada7924ec4b5e570e79ec0ba83d",
             "a49fc4b8acdb168a154c885feb3113300090edbf6d68dc580391fd74e28be639",
-            "0c0e07c1d71550d0ebd60383e6f93cb00f8d2b8f13b6857a2ab1433538ca9206",
+            "c94b8dcf121a3edab8826777800c4af44337b7a2cd010b0d9a5b1a0f987d22d9",
         ],
     ),
     (
@@ -88,7 +89,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
             "453ad706968c35574c61e43d8cca7c956df8495fec7de7a01d2cdd430e0d893f",
             "838b18ec46491dc7ff6b555fc51de1f1e5a06dab252a7255f06aef5ce2c65119",
             "5bb4b21b5916ad6129114c8b4f0619bea886317d0dde356f03d1d8708a6e6aac",
-            "47c975f905e44a0122f444dfe1ae2aec2b3cc9d0095c316a39e8c63966d25d8d",
+            "701fe20e43cf798a3f5b72df2930b7eaec123eff7b96bd2c935e662d2b17e192",
         ],
     ),
     (
@@ -97,7 +98,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
             "7aff75c445c5ce8874109ba392ed406b51ad2f0cd10512a69404336992dc24e5",
             "fa092663beb85507de67b4eb2479f0554ca6c7ad642bb1981e813a090aece099",
             "b378d9597ca6890297093697bf8cbcac9cd4465d8d5caf5e738503c591df23ef",
-            "9a567e42e206f912e48d7187963bea9ec45ba090038cbb3f82dbda69571dc2a4",
+            "e05b05084619aed43100c2c370efe9b58396a6e1ecc66f15e7e2fd4823f9d6b0",
         ],
     ),
 ];
