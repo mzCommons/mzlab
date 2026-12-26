@@ -43,7 +43,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mol open", "mzlab-cli mol open FILE|- [--check]   editor text of a file", crate::plain::mol_open_cmd::run).schema("open/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol cut", "mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]   bond-cut pieces", crate::mol_cut_cmd::run).schema("cut/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol mech", "mzlab-cli mol mech REQUEST.json|-   arrow check", crate::plain::mol_mech_cmd::run).schema("mechanism/1").exits(&[0, 1, 2, 4, 6]),
-    Entry::new("mol product", "mzlab-cli mol product REQUEST.json|-   structures of a product from MS2", crate::plain::mol_product_cmd::run).schema("tp-structures/1").exits(&[0, 1, 2, 4, 6]),
+    Entry::new("mol product", "mzlab-cli mol product REQUEST.json|-   structures from MS2", crate::plain::mol_product_cmd::run).schema("tp-structures/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol find", "mzlab-cli mol find QUERY [--db FILE]   find a compound", crate::plain::mol_find_cmd::run).schema("mol-find/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol search", "mzlab-cli mol search --sub QUERY TARGET...   substructures", crate::mol_search_cmd::run).exits(&[0, 1, 2, 4, 6]),
 ];
