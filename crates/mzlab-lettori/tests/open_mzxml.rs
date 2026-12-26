@@ -347,3 +347,22 @@ fn tags_inside_a_cdata_section_are_text() {
         }
     }
 }
+
+/// `retentionTime` is optional: a file without one says so, for the whole run and for each spectrum written; one time in the file is enough not to.
+#[test]
+fn a_file_that_states_no_time_says_so() {
+    let text = String::from_utf8(mzxml(
+        &[sc(1, 1, 6.0, 30, None), sc(2, 2, 7.0, 12, Some(412.25))],
+        FLAT,
+    ))
+    .unwrap();
+    let first = text.replace(" retentionTime=\"PT7S\"", "");
+    let none = first.replace(" retentionTime=\"PT6S\"", "");
+    assert!(first.len() < text.len() && none.len() < first.len());
+    for (text, untimed) in [(text, false), (first, false), (none, true)] {
+        let mut l = open_mzxml(text.into_bytes());
+        assert_eq!(l.losses(0).unwrap().no_times, untimed);
+        let out = String::from_utf8(written_mzml(&mut l)).unwrap();
+        assert_eq!(!out.contains("MS:1000016"), untimed);
+    }
+}

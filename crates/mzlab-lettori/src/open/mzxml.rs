@@ -113,7 +113,9 @@ impl MzxmlReader {
             mz: p.mz,
         };
         crate::order::sort_points(&mut s, &mut []);
-        Ok((s, extra_di(&t, (&self.indice, self.ascending), &self.cabin)))
+        let mut extra = extra_di(&t, (&self.indice, self.ascending), &self.cabin);
+        extra.untimed = !self.timed;
+        Ok((s, extra))
     }
 }
 
@@ -235,7 +237,7 @@ impl Reader for MzxmlReader {
     }
 
     fn losses(&mut self, c: usize) -> Result<Losses> {
-        losses_if_cut(self.cut, self, c)
+        Ok(losses_if_cut(self.cut, self, c)?.with_no_times(!self.timed))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
@@ -337,7 +339,7 @@ impl MzxmlReader {
         for k in 0..self.rows.len() {
             let r = self.rows[k];
             let mut n = 4096u64;
-            let (known, bpi, v) = loop {
+            let (known, bpi, timed, v) = loop {
                 let b = fin.read(
                     self.data.as_mut(),
                     self.dim,
@@ -350,6 +352,7 @@ impl MzxmlReader {
                     break (
                         number(t.scan, "totIonCurrent").is_some(),
                         number(t.scan, "basePeakIntensity"),
+                        !attr(t.scan, "retentionTime").is_empty(),
                         entry(k, r, &t)?,
                     );
                 }
@@ -357,6 +360,7 @@ impl MzxmlReader {
             };
             self.known_tic.push(known);
             self.bpi.push(bpi);
+            self.timed |= timed;
             self.indice.push(v);
         }
         self.ascending = ascending(&self.indice);
@@ -379,6 +383,8 @@ pub struct MzxmlReader {
     /// The scans the file says it has (`scanCount`, the `<offset>`s of its index) and those the pass left out as damaged, to count those a damaged copy lacks.
     declared: usize,
     discarded: usize,
+    /// Some scan has a `retentionTime` (it is optional): without one the times of the index are a 0 that stands for "not stated".
+    timed: bool,
     /// The file ends before its root element closes.
     cut: bool,
     cabin: Cabin,
@@ -493,6 +499,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         bpi: Vec::new(),
         declared: indicizzate,
         discarded,
+        timed: false,
         cut,
         cabin: Cabin::default(),
         sha1,

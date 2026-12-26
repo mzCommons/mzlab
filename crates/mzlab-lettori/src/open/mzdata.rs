@@ -62,6 +62,8 @@ pub struct MzdataReader {
     bpi: Vec<f64>,
     summed: bool,
     dropped: usize,
+    /// Some spectrum states its time: without one the times of the index are a 0 that stands for "not stated".
+    timed: bool,
     /// The file ends before its root element closes.
     cut: bool,
     declared: usize,
@@ -176,6 +178,7 @@ impl MzdataReader {
             sim: d.scan_mode.to_ascii_lowercase().contains("sim"),
             window: d.window,
             precursors,
+            untimed: !self.timed,
             ..SpectrumExtra::default()
         }
     }
@@ -244,7 +247,7 @@ impl Reader for MzdataReader {
     }
 
     fn losses(&mut self, c: usize) -> Result<Losses> {
-        losses_if_cut(self.cut, self, c)
+        Ok(losses_if_cut(self.cut, self, c)?.with_no_times(!self.timed))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
@@ -415,39 +418,37 @@ impl Reader for MzdataReader {
     }
 }
 
-/// The index entries of the spectra, from the description at the start of each (the arrays are not read).
-fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<Vec<ScanEntry>> {
+/// The index entries of the spectra, from the description at the start of each (the arrays are not read), and whether one of them states its time.
+fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<(Vec<ScanEntry>, bool)> {
     let mut index = Vec::with_capacity(rows.len());
+    let mut timed = false;
     for (k, r) in rows.iter().enumerate() {
         let mut n = 16384u64.min(r.end - r.start);
-        let d = loop {
+        let b = loop {
             let b = rd(data.as_mut(), r.start, n)?;
-            let t = String::from_utf8_lossy(&b);
-            if t.contains("</spectrumDesc>") || n >= r.end - r.start || n >= DESC_MAX {
-                let d = sc::desc(&t)?;
-                break (
-                    native(&d, k),
-                    // a level that cannot be read: a precursor still says that it is not an MS1
-                    d.level
-                        .or((d.broken.is_some() && !d.precursors.is_empty()).then_some(2)),
-                    d.rt,
-                    d.polarity,
-                    filter(&d),
-                    d.precursors.iter().rev().find_map(|p| p.mz),
-                    d.broken.is_some(),
-                );
+            let whole = n >= r.end - r.start || n >= DESC_MAX;
+            if whole || String::from_utf8_lossy(&b).contains("</spectrumDesc>") {
+                break b;
             }
             n = (n * 4).min(r.end - r.start);
         };
+        let t = String::from_utf8_lossy(&b);
+        let d = sc::desc(&t)?;
+        let broken = d.broken.is_some();
+        timed |= d.rt.is_some() || broken;
+        // a level that cannot be read: a precursor still says that it is not an MS1
+        let level = d
+            .level
+            .or((broken && !d.precursors.is_empty()).then_some(2));
         index.push(ScanEntry {
-            id: d.0,
-            rt: d.2.unwrap_or(if d.6 { f64::NAN } else { 0.0 }),
-            livello: d.1.unwrap_or(1).max(1),
-            polarita: d.3,
+            id: native(&d, k),
+            rt: d.rt.unwrap_or(if broken { f64::NAN } else { 0.0 }),
+            livello: level.unwrap_or(1).max(1),
+            polarita: d.polarity,
             tic: 0.0,
             base_peak: None,
-            filtro: d.4,
-            precursore: d.5,
+            filtro: filter(&d),
+            precursore: d.precursors.iter().rev().find_map(|p| p.mz),
             position: Some(Position {
                 membro: 0,
                 offset: r.start,
@@ -455,7 +456,7 @@ fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<Vec<ScanEntry
             }),
         });
     }
-    Ok(index)
+    Ok((index, timed))
 }
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
@@ -486,7 +487,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         true
     });
     // `<spectrumList count>` sits before the first spectrum, in the head read above
-    let index = build_index(&mut data, &rows)?;
+    let (index, timed) = build_index(&mut data, &rows)?;
     let bpi = vec![0.0; index.len()];
     let stem = mzlab_core::runname::cut(&name)
         .or_else(|| Some(name.rsplit_once('.')?.0))
@@ -509,6 +510,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         bpi,
         summed: false,
         dropped,
+        timed,
         cut,
         declared,
         cabin: cabin(&head),
