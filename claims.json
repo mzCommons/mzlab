@@ -50,5 +50,30 @@
       "tests_e2e/e2e_flow_plain_words.py"
     ],
     "seen": 1798249596
+  },
+  "LIB-TAB-EVIDENCE": {
+    "branch": "claude/library-tab-evidence",
+    "created": 1798250711,
+    "expires": 1798279511,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/group.rs",
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/tests/match_compounds.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/schemi/libmatch-1.json",
+      "mzlab/web/ident-assign.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/ident-specchio.js",
+      "mzlab/web/lang/en/bn.js",
+      "mzlab/web/libreria-match.js",
+      "mzlab/web/libreria.js",
+      "tests_e2e/e2e_avvio.py",
+      "tests_e2e/e2e_ident_assign.py",
+      "tests_e2e/e2e_ident_librerie.py"
+    ],
+    "seen": 1798250711
   }
 }
