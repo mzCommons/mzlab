@@ -133,7 +133,15 @@ pub fn table_json_with(
         .int(t0.len() as i64)
         .raw(",\"blank\":")
         .int(blank.len() as i64)
-        .raw("},\"rows\":[");
+        .raw("}");
+    if let Some((structure, ms2)) = t.tp.scale.filter(|_| has_block) {
+        o.raw(",\"scale\":{\"structure\":")
+            .raw(if structure { "true" } else { "false" })
+            .raw(",\"ms2\":")
+            .raw(if ms2 { "true" } else { "false" })
+            .raw("}");
+    }
+    o.raw(",\"rows\":[");
     let courses = super::tmax::courses(t, s);
     let mut first = true;
     let all = rows.is_none().then(|| default_rows(t));
