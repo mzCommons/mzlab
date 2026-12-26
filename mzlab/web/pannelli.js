@@ -145,7 +145,7 @@ const ptitleP = (/** @type {Pannello} */ p) => window.TITOLI ? TITOLI.di(p) : pt
 function closePanel(/** @type {Pannello} */ p) {
   if (!p) return;
   // the last mate of a row goes back to the full width (a panel resized alone is not touched: it has no mates)
-  const mates = E.panels.filter((/** @type {Pannello} */ q) => q !== p && q.full && q.tab === p.tab && q.riga != null && q.riga === p.riga);
+  const mates = E.panels.filter((/** @type {Pannello} */ q) => q !== p && q.full && q.riga != null && q.riga === p.riga);
   if (mates.length === 1) { mates[0].quota = null; mates[0].x = 0; mates[0].w = hostWidth(); }
   if (window.DDA) DDA.onClose(p);
   fsInert(null, p); hideHover(p);
@@ -170,13 +170,15 @@ function focusAfterClose(/** @type {boolean} */ had) {
 const PANEL_REL = /** @type {const} */ (["link", "src", "dda", "dock", "duo"]);
 /** Where every panel stands (height, row, share of the row) and what it is tied to, by id: a step that closes or opens panels moves the others and cuts their ties, and rows are renumbered, so a panel that comes back needs all of them. */
 const placesNow = () => E.panels.map((/** @type {any} */ p) => [p.id, p.y, p.riga, p.quota, PANEL_REL.map(k => p[k] ?? null)]);
-/** A tie made meanwhile stays. @param {any[][]} l */
+/** A tie made meanwhile stays, and so does a panel opened meanwhile: after the row at its height, on a row of its own (the row numbers of `l` are of another moment). @param {any[][]} l */
 function placesBack(l) {
   const live = (/** @type {number | null} */ was) => { const id = HISTORY ? HISTORY.idNow(was) : was; return id == null ? undefined : E.panels.find((/** @type {any} */ x) => x.id === id); };
   l.forEach(([id, y, riga, quota, rel]) => {
     const q = /** @type {any} */ (live(id)); if (!q) return;
     Object.assign(q, { y, riga, quota }); PANEL_REL.forEach((k, i) => { q[k] = (live(q[k]) ?? live(rel[i]))?.id ?? null; });
   });
+  const back = new Set(l.map(r => live(r[0]))), top = l.reduce((m, r) => Math.max(m, (r[2] ?? -1) + 1), 0);
+  E.panels.forEach((/** @type {any} */ q) => { if (q.full && !back.has(q)) { q.y += .5; if (q.riga != null) q.riga += top; } });
 }
 /** Opens a closed panel again: the older steps that name it (`id`) act on the new one; its ties come back with placesBack. @param {number} id @param {any} rec */
 function reopenAs(id, rec) { const q = reopenPanel(rec); PANEL_REL.forEach(k => { q[k] = null; }); HISTORY?.follow({ id }, q); HIDDEN.prune(); return q; }

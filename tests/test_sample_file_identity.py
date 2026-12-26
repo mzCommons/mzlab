@@ -64,7 +64,7 @@ def test_literal_first_and_atomic_on_ambiguity():
 @pytest.mark.parametrize("mode", ["restore", "part", "back"])
 def test_saved_roles_follow_content(mode):
     run(f'const mode = "{mode}";' + r"""
-    load(read("samples")); load(read("file-index")); load(read("session-away").replaceAll("export function", "function"));
+    load(read("samples")); load(read("file-index")); load(read("layout")); load(read("session-away").replaceAll("export function", "function"));
     const name = "injection.raw", a = "a".repeat(64), b = "b".repeat(64);
     function reopen(saved, hashes) {
       alert.textContent = "";

@@ -18,6 +18,7 @@ const anyHere = (/** @type {Bag[]} */ files) => files.some(f => !f.gone && isHer
 export function part() {
   const u = NB.ui, old = u.away || {}, files = [...u.files, ...(old.files || [])], names = u.files.map((/** @type {Bag} */ f) => f.file), entries = [...(NB.session || []), ...(old.session || [])],
     session = entries.filter((e, i) => entries.findIndex(x => ident(x) === ident(e)) === i);      // one entry per file: the open one before the one that waited
+  LAYOUT.under(old.panels || [], u.panels);
   const all = [...u.panels, ...(old.panels || [])].map(sp => ({ names, ...sp })), oldIdle = !!old.idle && !anyHere(old.files || []), idle = !anyHere(u.files),
     open = all.filter((sp, i) => canOpen(sp) && !(i < u.panels.length ? idle : oldIdle)), wait = all.filter(sp => !open.includes(sp)), order = [...open, ...wait];
   for (const sp of all) for (const r of REL) if (sp[r] >= 0) sp[r] = order.indexOf(all[sp[r]]);
@@ -61,8 +62,9 @@ export function back() {
   }
   if (here.some(sf => sf.ugrp)) loadScript("groups.js").then(() => GROUPS.rowsFrom(here));
   a.files = a.files.filter(f => !here.includes(f)); a.session = a.session.filter(s => !isHere(s.file)); a.panels = a.panels.filter(sp => !ready.includes(sp));
-  const made = new Map(ready.map(sp => [sp, reopenPanel(NBP.restoreSpectrum(sp))]));
+  const others = E.panels.slice(), made = new Map(ready.map(sp => [sp, reopenPanel(NBP.restoreSpectrum(sp))]));
   for (const [sp, p] of made) for (const r of REL) { const q = made.get(sp.to?.[r]) || sp.to?.[r]; p[r] = E.panels.includes(q) ? q.id : null; }
+  if (made.size) { LAYOUT.under([...made.values()], others); relayout(); }
   made.forEach(p => { if (p.type === "spec" && p.link) ctl(p); });
   if (!a.files.length && !a.panels.length) away = null;
   notice();

@@ -15,7 +15,7 @@ function ddaEdges(byId, phys) {
   // The stack asks about consecutive rows. A shared row keeps its own spacing,
   // even when a narrow host wraps its panels. Extra MS2s share the primary's slot.
   const shared = (/** @type {Bag} */ p) => p.riga != null && E.panels.some((/** @type {Bag} */ q) =>
-    q !== p && q.el && !q.extra && q.full && q.tab === p.tab && q.riga === p.riga);
+    q !== p && q.el && !q.extra && q.full && q.riga === p.riga);
   function joined(/** @type {Bag} */ a, /** @type {Bag} */ b) {
     if (!a || !b || a.tab !== b.tab || b.type !== "spec" || b.extra) return false;
     if (a.type === "chrom" || a.type === "xic") {
