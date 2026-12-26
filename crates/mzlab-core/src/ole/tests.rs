@@ -412,11 +412,14 @@ fn entries_that_damage_puts_out_of_reach_are_counted() {
     assert_eq!(damaged("Sample", 0x42, 9), 1);
 }
 
-/// `chain_bytes` as it is written in the format: one sector after another.
+/// `chain_bytes` as it is written in the format: one sector after another, up to the first one that the file does not hold whole.
 fn by_sector(o: &Ole, start: u32, cap: usize) -> Vec<u8> {
     let (mut out, mut sid, mut seen) = (Vec::new(), start, 0);
     while sid < END && out.len() < cap && seen <= o.fat.len().min(o.len() / o.ss) {
         out.extend(o.sector(sid));
+        if (sid as usize + 2) * o.ss > o.len() {
+            break;
+        }
         sid = o.fat.get(sid as usize).copied().unwrap_or(END);
         seen += 1;
     }

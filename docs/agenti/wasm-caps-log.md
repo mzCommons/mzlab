@@ -51,6 +51,7 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-agilent` (AGILENT-WASM-ROOM, 25 Dec 2026): over its tolerance on `main` after #8372 and #8382; local builds 687,067 -> 663,426 B, cap unchanged. `quick-xml` at `s` for this module: it
   reads only small metadata texts. `to_ascii_lowercase` in place of `to_lowercase`, which brings the Unicode case code and tables: the names compared are ASCII. The view over a copy in text mode is left out of the modules that read none of its formats (`textcopy.rs`: SCIEX, Agilent, Waters).
 - `lettori-sciex` (SCIEX-WASM-ROOM, 25 Dec 2026): local builds 679,515 -> 664,519 B, cap unchanged. The small functions that read the method run once per file and were copied
+- `lettori-waters` 389,120 -> 413,696 B (WATERS-IDX-HOLE, #8667, 26 Dec 2026): the rows around a damaged block of an index; 409,455 B in a local build, 406,056 B published before.
   at every call: `#[inline(never)]` keeps one copy of each.
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
 - Modules joined (WASM-JOIN-2 = #8310, 25 Dec 2026), local builds, x 1.05 to 4 KiB, `[exception]` in the toml where the cap grows by more than 10 %; sizes and what was left apart: `wasm-join.md`.
@@ -61,8 +62,10 @@ Every cap change decided so far, per module: the cap step, the measurement and w
   readers, since any vendor file can be copied so. Every cap stays: the modules are under it or inside the tolerance.
 - `lettori-bruker` 827,392 -> 868,352 B (#8297): its toml.
 - `lettori-shimadzu` 409,600 -> 417,792 B (LC-PROGRAM-BRUKER-SHIMADZU, #8260, 25 Dec 2026): the LC program of a `.lcd` (gradient, flow, oven, run time); 416,173 B in a local build.
+- `lettori-shimadzu` 417,792 -> 430,080 B (#8661): its toml.
 - `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.
 - `lettori-bruker` 921,600 -> 991,232 B (#8506): its toml.
 - New module: `lettori-misc` (JEOL-JPF, #8618, 26 Dec 2026), 335,223 B, cap 352,256: JCAMP-DX and JEOL `.jpf`. Inside `aperti` 978,051 -> 1,001,508 B, over the tolerance. Later small formats of makers without a module go here too: its toml.
 - `lettori-misc` 352,256 -> 499,712 B (#8650, #8633, #8647, #8632, 26 Dec 2026): GRAMS `.spc`, GAML, AnIML, G.A.S. `.mea` and mzDB, 474,566 B: its toml.
 - `lettori-misc` 499,712 -> 593,920 B (#8619, #8620, 26 Dec 2026): Shimadzu Axima, and the FT-ICR runs of Bruker whose spectra are computed from the signal (transform, settings, what the LC measured), 563,139 B: its toml.
+- `lettori-thermo` 921,600 -> 950,272 B (#8603): its toml.
