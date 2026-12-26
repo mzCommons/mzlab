@@ -209,6 +209,8 @@ const KNOWN: &[&str] = &[
     ".uimf",
     ".mbi",
     ".t2d",
+    ".jpf",
+    ".jdx",
     ".dam",
     ".exp",
     ".lcm",

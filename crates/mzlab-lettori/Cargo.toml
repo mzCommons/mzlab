@@ -8,12 +8,14 @@ license.workspace = true
 [features]
 # one feature per family (docs/agenti/readers-module.md); `tutte` is for the desktop app and for cargo test
 # `aperti` is every open format, one module of the page: they share the mzML reader and writer, so apart each one repeated them (docs/agenti/wasm-join.md)
-aperti = ["mzxml", "andi", "hdf5", "mzpeak"]
+aperti = ["mzxml", "andi", "jcamp", "hdf5", "mzpeak"]
 # mzXML and mzData
 mzxml = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 # the zstd decoder alone (ruzstd): the readers of the site get it as the module `zstd`, loaded only for an mzML with zstd arrays; the desktop and the CLI (`tutte`) always have it
 zstd = ["dep:ruzstd", "mzlab-parquet?/zstd"]
 andi = []
+# spectra written as labelled text: `.jpf` of JEOL and JCAMP-DX
+jcamp = ["mzlab-core/precursori"]
 # the minimal HDF5 reader and the formats on it (mzMLb, mz5); it reuses the mzML reader of `open`
 hdf5 = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility"]
 # mzPeak (HUPO-PSI draft 0.9, read only): a ZIP of Parquet files on the minimal Parquet reader `mzlab-parquet`; it reuses the mzML reader of `open`
@@ -44,7 +46,7 @@ t2d = ["mzlab-core/precursori"]
 brukeryep = ["mzlab-core/precursori"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
-tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "t2d", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped", "mzpeak-write"]
+tutte = ["aperti", "mzxml", "zstd", "andi", "jcamp", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "t2d", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped", "mzpeak-write"]
 # `cargo test -p mzlab-lettori` (the CI) runs the tests of every family; the .wasm modules take this crate with `default-features = false` and one family
 default = ["tutte"]
 
