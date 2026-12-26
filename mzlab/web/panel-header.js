@@ -57,7 +57,7 @@ function fitHd(/** @type {Pannello} */ p) {
     if (!wraps && whole && setup && hd.contains(setup) && setup.offsetWidth && hdSp(setup)) put(setup);   // its word, cut by the tight header, reads better whole in «⋯» (a formula it carries stays in sight, cut)
     if (!p._hm.some((/** @type {HTMLElement & Bag} */ n) => n._ph)) mb.hidden = true;
     else if (open) { more.hidden = false; mb.setAttribute("aria-expanded", "true"); hdMorePlace(p); }
-  } finally { p._fitBusy = false; if (p.cv && p.cv.offsetTop !== top) placeLeg(p); }  // the header took or gave back a row: the legend follows the canvas (no new draw: the plot itself did not change)
+  } finally { p._fitBusy = false; FRAME.fitDrawn(p); if (p.cv && p.cv.offsetTop !== top) placeLeg(p); }  // the header took or gave back a row: the legend follows the canvas
 }
 function fitHdSoon(/** @type {Pannello} */ p) { FRAME.cancel(p._fitRaf); p._fitRaf = FRAME.next(() => fitHd(p)); clearTimeout(p._fitT); p._fitT = setTimeout(() => fitHd(p), 300); }  // second pass: late widgets (fonts, async header parts)
 // Fit in the same frame as the width change (observer callbacks run after layout and before paint): no frame shows the header at the old arrangement.

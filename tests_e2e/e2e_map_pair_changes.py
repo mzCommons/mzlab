@@ -28,6 +28,8 @@ try:
             assert all(a == b for a, b in got), f"drawn and shown heights: {got}"
             for v in ("auto", "tract", "auto"):      # the header is folded on the frame after the drawing
                 pg.evaluate(f"setCorr({M},'{v}')"); frames(pg, 8); ready(pg); got = pg.evaluate(f"[{M}._a.H,{M}.cv.clientHeight]"); assert got[0] == got[1], f"{v}: drawn and shown heights {got}"
+            pg.evaluate(f"(async()=>{{const p={M};ctl(p);await draw(p);fitHdSoon(p)}})()"); frames(pg, 8); ready(pg); got = pg.evaluate(f"[{M}._a.H,{M}.cv.clientHeight]")      # the header is folded after the check of the size, in the same frame
+            assert got[0] == got[1], f"header folded late: drawn and shown heights {got}"
             pg.evaluate(f"E.panels.filter(q=>q.type==='map').pop().el.querySelector('.x').click();MAPPA.setCorr({M},'')"); wait_for_js(pg, f"!{M}._a.ref"); ready(pg)
         step("a second map and a subtraction are drawn at the height they are shown, and so is a background", sizes)
         def quick():

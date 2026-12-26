@@ -33,11 +33,11 @@ const FRAME = (() => {
     calm: () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.hasAttribute("data-a11y-reduce"),
     /** The `behavior` of scrollIntoView / scrollTo: instant under reduced motion. */
     behavior() { return this.calm() ? "auto" : "smooth"; },
-    /** After a drawing of panel `p`: its legend, or the header folded on the next frame, can change the height of the canvas and no observer reports it (a stretched picture, wrong values
-     * under the pointer). `same()` = the canvas has the size of the drawing; else `again()`, three times in a row at most. @param {any} p @param {() => boolean} same @param {() => void} again */
-    fitDrawn(p, same, again) {
-      if (p._fitQ) return;
-      p._fitQ = true; this.next(() => { p._fitQ = false; p._refit = same() ? 0 : (p._refit || 0) + 1; if (p._refit && p._refit < 4) again(); });
+    /** After a drawing of panel `p` and after each fit of its header: the legend, or a header that folds, can change the height of the canvas, and a height that changes and comes back
+     * within one frame reaches no observer (a stretched picture, wrong values under the pointer). On the next frame it is drawn again if the size is another, three times in a row at most. @param {any} p */
+    fitDrawn(p) {
+      if (p._fitQ || !p.cv) return;
+      p._fitQ = true; this.next(() => { p._fitQ = false; p._refit = !p._sz || p.cv.clientWidth < 30 || p._sz === sizeKey(p) ? 0 : (p._refit || 0) + 1; if (p._refit && p._refit < 4) draw(p); });
     },
     cancel: id => { if (id) cancelAnimationFrame(id); },
     ro(el, fn) {
