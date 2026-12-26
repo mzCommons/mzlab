@@ -89,6 +89,7 @@
   },
   "TP-TREND-NARROW": {
     "branch": "claude/tp-kinetics-trend-narrow",
+    "checkout": "8170a1898ef24934a9e7cabe39401fab",
     "created": 1798316794,
     "expires": 1798331194,
     "lease": 14400,
