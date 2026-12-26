@@ -110,7 +110,6 @@
       "tests/test_bump_rehearsal.py",
       "tests/test_release_bump.py",
       "tools/banco_wasm/Cargo.lock",
-      "tools/banco_wasm/src/lib.rs",
       "tools/release_bump.py"
     ],
     "seen": 1798320292
