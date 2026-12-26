@@ -24,29 +24,5 @@
       "pyproject.toml"
     ],
     "seen": 1798297941
-  },
-  "WIFF-QSTAR-2003-RUNS": {
-    "branch": "claude/wiff-qstar-2003",
-    "checkout": "463e02303f674bda97aca5823a6c220b",
-    "created": 1798300317,
-    "expires": 1798311117,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/method_wiff/model.rs",
-      "crates/mzlab-core/src/method_wiff/sample_time.rs",
-      "crates/mzlab-core/src/method_wiff/sample_time_tests.rs",
-      "crates/mzlab-core/src/method_wiff/tests.rs",
-      "crates/mzlab-core/src/ole.rs",
-      "crates/mzlab-core/src/ole/heads.rs",
-      "crates/mzlab-core/src/wiff/periods.rs",
-      "crates/mzlab-core/tests/wiff_periods.rs",
-      "docs/agenti/wiff-full-spec.md",
-      "docs/agenti/wiff-variants.md",
-      "tools/wiff_periods.py",
-      "tools/wiff_riferimento.py"
-    ],
-    "seen": 1798300317
   }
 }
