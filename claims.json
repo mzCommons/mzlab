@@ -16,5 +16,23 @@
       "tests_e2e/e2e_library_dia.py"
     ],
     "seen": 1798245668
+  },
+  "FIRST-FILE-PACK": {
+    "branch": "claude/project-thread-uco0p6",
+    "created": 1798246115,
+    "expires": 1798274915,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/measurements-speed-site.md",
+      "docs/agenti/service-worker.md",
+      "mzlab/web/carica-modulo.js",
+      "mzlab/web/sw.js",
+      "tests/sw_cache_node.mjs",
+      "tests/test_site_packs.py",
+      "tools/build_site.py",
+      "tools/site_packs.py"
+    ],
+    "seen": 1798246115
   }
 }
