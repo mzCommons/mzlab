@@ -128,18 +128,6 @@
     ],
     "seen": 1798323746
   },
-  "THERMO-LTQ-PRECURSOR-MZ": {
-    "branch": "codex/8790-ltq-precursor",
-    "checkout": "90ac46de8d9b4294a606a7732853c62c",
-    "created": 1798323548,
-    "expires": 1798337948,
-    "lease": 14400,
-    "owner": "Codex-A",
-    "paths": [
-      "vendor/opentfraw/src/mzml.rs"
-    ],
-    "seen": 1798323548
-  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
