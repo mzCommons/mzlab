@@ -13,6 +13,7 @@
   },
   "ISODAT-DXF": {
     "branch": "claude/project-thread-dg7niy",
+    "checkout": "7f641bef6138401a8bb73281b13b47be",
     "created": 1798281877,
     "expires": 1798285477,
     "lease": 3600,
