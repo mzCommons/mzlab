@@ -86,25 +86,5 @@
       "tools/verifica_proc.py"
     ],
     "seen": 1798259920
-  },
-  "XML-NO-TIMES": {
-    "branch": "claude/no-times-xml",
-    "checkout": "76da08f8a2a94ec68f2596a2f40a57dc",
-    "created": 1798260881,
-    "expires": 1798271681,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/transport/extra.rs",
-      "crates/mzlab-core/src/transport/extra_tests.rs",
-      "crates/mzlab-lettori/src/open/mzdata.rs",
-      "crates/mzlab-lettori/src/open/mzxml.rs",
-      "crates/mzlab-lettori/tests/open_mzdata.rs",
-      "crates/mzlab-lettori/tests/open_mzxml.rs",
-      "docs/agenti/mzml-matrix.md",
-      "docs/agenti/readers-open.md",
-      "tests_e2e/e2e_no_scan_times.py"
-    ],
-    "seen": 1798260881
   }
 }
