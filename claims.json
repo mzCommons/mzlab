@@ -1,4 +1,26 @@
 {
+  "INSILICO-TREE": {
+    "branch": "claude/project-thread-6rw2pa",
+    "created": 1798309557,
+    "expires": 1798323957,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/insilico_pack.rs",
+      "crates/mzlab-cli/src/insilico_pack_tests.rs",
+      "crates/mzlab-feat/src/attributio/ms2_engine/insilico.rs",
+      "crates/mzlab-feat/src/flow_insilico.rs",
+      "crates/mzlab-feat/src/flow_insilico_tests.rs",
+      "crates/mzlab-feat/src/steps/records.rs",
+      "docs/agenti/insilico.md",
+      "docs/schemi/insilico-1.json",
+      "docs/schemi/records-1.json",
+      "flow/lazy/flow-views-attributio.js",
+      "tests/flow_viste_tabui.js"
+    ],
+    "seen": 1798309557
+  },
   "WIN7-LAB-PCS": {
     "branch": "claude/project-thread-m9v9cn",
     "checkout": "5840caf12bce4d2697f7074af2eec43e",
