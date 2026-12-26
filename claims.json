@@ -86,5 +86,18 @@
       "tests_e2e/e2e_flow_compound.py"
     ],
     "seen": 1798316761
+  },
+  "TP-TREND-NARROW": {
+    "branch": "claude/tp-kinetics-trend-narrow",
+    "created": 1798316794,
+    "expires": 1798331194,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-result.js",
+      "mzlab/web/app-flow-results.css",
+      "tests_e2e/e2e_flow_plain_words.py"
+    ],
+    "seen": 1798316794
   }
 }
