@@ -90,6 +90,10 @@ fn ask_of(p: &Parsed) -> std::result::Result<Ask, String> {
         );
     }
     let background = match p.get("--minus-rt") {
+        // one time is one scan: no deviation to judge an ion by
+        Some(v) if !v.contains(',') => {
+            return Err("spectrum ions takes off a stretch: give --minus-rt A,B".into())
+        }
         Some(v) => {
             let ((a, b), more) = super::minus::windows(v)?;
             [a, b]

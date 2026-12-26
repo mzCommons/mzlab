@@ -173,8 +173,8 @@ fn an_injection_and_a_typed_background_leave_the_ions_of_the_plug() {
             .collect()
     };
     assert_eq!(mz(&[]).len(), 2);
-    assert_eq!(mz(&["--injection", "1"]), [300.1]);
-    assert_eq!(mz(&["--rt", "1.55,2.15", "--minus-rt", "0,1"]), [300.1]);
+    assert_eq!(mz(&["--injection", "1"]), [300.10001]);
+    assert_eq!(mz(&["--rt", "1.55,2.15", "--minus-rt", "0,1"]), [300.10001]);
     let csv = ok(&[
         "spectrum",
         "ions",
@@ -186,7 +186,7 @@ fn an_injection_and_a_typed_background_leave_the_ions_of_the_plug() {
     ]);
     assert_eq!(
         csv,
-        "mz,intensity,rel_pct,scans,share_pct,rsd_pct,background,charge,mono_mz,isotope\n300.1,1000,100,6,100,0,0,,,\n"
+        "mz,intensity,background,rel_pct,scans,share_pct,rsd_pct,charge,mono_mz,isotope\n300.10001,1000,0,100,6,100,0,,,\n"
     );
     let code = |a: &[&str]| run(&[&["spectrum", "ions", &f], a].concat()).code;
     assert_eq!(code(&["--injection", "2"]), 5);
