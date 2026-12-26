@@ -1,6 +1,7 @@
 {
   "APP-AWAKE-LINUX": {
     "branch": "claude/linux-awake",
+    "checkout": "716a126f28c8457685cadca1ada7a5cc",
     "created": 1798310360,
     "expires": 1798339160,
     "lease": 28800,
