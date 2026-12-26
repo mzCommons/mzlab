@@ -87,6 +87,7 @@
   },
   "INFUSION-INJECTIONS": {
     "branch": "claude/infusion-injections",
+    "checkout": "359a1f69e2d649919a27996c9493a133",
     "created": 1798321993,
     "expires": 1798336393,
     "lease": 14400,
