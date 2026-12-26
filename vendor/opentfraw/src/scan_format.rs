@@ -10,7 +10,7 @@
 //! | Format           | Versions     | Instruments              | Record shape                |
 //! |------------------|--------------|--------------------------|-----------------------------|
 //! | `PacketHeader`   | 57, 63, 64, 66 | Orbitrap / ion trap / Q-Orbitrap | Variable, self-describing |
-//! | `FixedPointV50`  | 50, 57, 63, 66 | LCQ and ITQ ion traps, DSQ | 8-byte peaks, no header     |
+//! | `FixedPointV50`  | 50, 57, 63, 66 | LCQ and ITQ ion traps, DSQ | 8-byte peaks or an LCQ profile, no header |
 //! | `FlatV63`        | 63            | TSQ Vantage (SRM)        | Variable; offset = cumulative end |
 //! | `FlatV66`        | 64, 66        | TSQ Quantiva / Altis (SRM) | Fixed size; offset = start, header+windows+peaks |
 
@@ -37,7 +37,7 @@ pub enum ScanDataFormat {
     /// - bytes 32+8·n..: peak triplets `(u32 channel, f32 mz, f32 intensity)`
     FlatV66,
 
-    /// Centroid peaks of eight bytes each, no packet header (LCQ and ITQ ion traps, DSQ quadrupoles): see [`crate::scan_legacy`].
+    /// Centroid peaks of eight bytes each or the profile of an LCQ, no packet header (LCQ and ITQ ion traps, DSQ quadrupoles): see [`crate::scan_legacy`].
     FixedPointV50,
 }
 
@@ -69,7 +69,7 @@ impl ScanDataFormat {
             Self::PacketHeader => "PacketHeader",
             Self::FlatV63 => "FlatV63 (TSQ Vantage SRM)",
             Self::FlatV66 => "FlatV66 (TSQ Quantiva/Altis SRM)",
-            Self::FixedPointV50 => "FixedPointV50 (LCQ centroids)",
+            Self::FixedPointV50 => "FixedPointV50 (LCQ)",
         }
     }
 }

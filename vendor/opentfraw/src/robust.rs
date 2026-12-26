@@ -138,9 +138,7 @@ fn record_end(
     match format {
         ScanDataFormat::FlatV63 => at,
         ScanDataFormat::FlatV66 => at.saturating_add(u64::from(e.data_size)),
-        ScanDataFormat::FixedPointV50 => {
-            at.saturating_add(u64::from(e.data_size) * crate::scan_legacy::PEAK_BYTES)
-        }
+        ScanDataFormat::FixedPointV50 => at.saturating_add(crate::scan_legacy::bytes_after(e)),
         ScanDataFormat::PacketHeader => {
             let floor = at.saturating_add(PACKET_HEADER_BYTES);
             match index.get(k + 1) {
@@ -179,9 +177,7 @@ fn own_end(e: &ScanIndexEntry, format: ScanDataFormat, data_addr: u64) -> u64 {
     match format {
         ScanDataFormat::FlatV63 => at,
         ScanDataFormat::FlatV66 => at.saturating_add(u64::from(e.data_size)),
-        ScanDataFormat::FixedPointV50 => {
-            at.saturating_add(u64::from(e.data_size) * crate::scan_legacy::PEAK_BYTES)
-        }
+        ScanDataFormat::FixedPointV50 => at.saturating_add(crate::scan_legacy::bytes_after(e)),
         ScanDataFormat::PacketHeader => at.saturating_add(PACKET_HEADER_BYTES),
     }
 }

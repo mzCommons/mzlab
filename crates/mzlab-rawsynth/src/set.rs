@@ -491,5 +491,6 @@ pub fn files() -> Vec<SetFile> {
         pda_file(),
         two_ms_file(),
         tsq_file(),
+        crate::trap::lcq_file(),
     ]
 }

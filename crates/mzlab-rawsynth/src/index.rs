@@ -6,6 +6,10 @@ use crate::writer::{IndexRow, NO_METHOD_EVENT};
 /// The packet code of an index entry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PacketKind {
+    /// A profile of an LCQ ([`crate::StepProfile`]).
+    Steps = 14,
+    /// The fixed-point peaks of an LCQ.
+    Fixed = 15,
     TrapCentroid = 18,
     TrapProfile = 19,
     FtCentroid = 20,
