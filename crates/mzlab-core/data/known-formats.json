@@ -162,6 +162,7 @@
  {"id": "thermo-raw",
   "marks": [
    {"mark": "version", "value": "8", "state": "nearest"},
+   {"mark": "version", "value": "17", "state": "known"},
    {"mark": "version", "value": "47", "state": "known"},
    {"mark": "version", "value": "50", "state": "known"},
    {"mark": "version", "value": "57", "state": "known"},
