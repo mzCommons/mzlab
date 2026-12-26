@@ -7,7 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
-- SCIEX `.wiff` files acquired with a method of several periods now open on the site, in the app and in the CLI: each period has its own transitions or scans, with the names and times MSConvert gives. A TOF or IDA run with several periods is still refused, with the reason.
+- SCIEX `.wiff` files acquired with a method of several periods now open on the site, in the app and in the CLI: each period has its own transitions or scans, with the names and times MSConvert gives. An IDA run with several periods is still refused, with the reason, and so is a TOF run with a calibration for each scan.
 - SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
 - **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.
 - **Both polarities in Flow**: when a series has accurate-mass files in positive and in negative, the two tables are paired by neutral mass and retention time. A signal says that the other polarity shows it too, and the pairs are a CSV in Export (`flow batch` writes them in `pairs/`).
@@ -22,6 +22,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - SCIEX `.wiff` files of the oldest QSTAR programs (about 2003-2006, the spectra inside the `.wiff`): the masses are now those MSConvert gives. They were 14 to 26 ppm too low, and about four times too high in the experiments acquired with wide time bins. Convert or integrate these files again if you opened them with 1.3.0.
 - Thermo `.raw` files of an older TSQ with a product window 1 m/z wide: each transition is one trace, at the centre of its window, as MSConvert gives it. A scan with two peaks in the window is no longer read as empty.
 - SCIEX `.wiff` files of a TripleTOF, a ZenoTOF or a QSTAR: a damaged spectrum is still left out, and now the program says so.
+- SCIEX QSTAR `.wiff` files of about 2003: a run whose method lists the pump first shows its spectra, where it showed an MRM run without masses, and a run of several periods opens. The start time and the name of the instrument are right too.
 - SCIEX TOF `.wiff` files with a targeted method that takes one precursor in several experiments: every MS2 spectrum has its precursor m/z and isolation window.
 - The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
 
