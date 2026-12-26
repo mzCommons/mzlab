@@ -1,4 +1,15 @@
 {
+  "E2E-QUIET-WORKER": {
+    "branch": "claude/quiet-worker",
+    "created": 1798281513,
+    "expires": 1798285113,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_flow_insilico.py"
+    ],
+    "seen": 1798281513
+  },
   "ISODAT-DXF": {
     "branch": "claude/project-thread-dg7niy",
     "checkout": "7f641bef6138401a8bb73281b13b47be",
