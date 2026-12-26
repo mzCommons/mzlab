@@ -50,5 +50,18 @@
       "tests_e2e/e2e_flow_plain_words.py"
     ],
     "seen": 1798249596
+  },
+  "PANELS-OTHER-RESOLUTION": {
+    "branch": "claude/panels-other-resolution",
+    "created": 1798249779,
+    "expires": 1798253379,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/hidden-panels.js",
+      "tests_e2e/e2e_tour_story.py"
+    ],
+    "seen": 1798249779
   }
 }
