@@ -9,8 +9,14 @@ const cleanName = (/** @type {unknown} */ t) => String(t || "").normalize("NFD")
 export function freshName() { const f = Q("#ex-name"); if (!f.value.trim() || AUTO.test(f.value.trim())) f.value = stamp(); }
 /** @param {string} ext @param {boolean} [clear] */ export function exportName(ext, clear) {
   freshName();
-  const base = (cleanName(Q("#ex-name").value) || stamp()) + (clear ? "_" + I18N.t("draw.export.transparentSuffix") : ""), key = base + "." + ext, n = (usedNames.get(key) || 0) + 1;
+  const base = (cleanName(Q("#ex-name").value) || stamp()) + (clear ? "_" + I18N.t("draw.export.transparentSuffix") : ""), key = base + "." + ext;
+  // A numbered suggestion can also be a name the user types, in either order.
+  let n = usedNames.get(key) || 0, name = key;
+  if (n) {
+    do { name = base + "-" + (++n) + "." + ext; } while (usedNames.has(name));
+    usedNames.set(name, 1);
+  } else n = 1;
   usedNames.set(key, n);
-  return base + (n > 1 ? "-" + n : "") + "." + ext;
+  return name;
 }
 Q("#ex-name").addEventListener("change", () => { const c = cleanName(Q("#ex-name").value); Q("#ex-name").value = c || stamp(); NB.drawName = AUTO.test(Q("#ex-name").value) ? "" : Q("#ex-name").value; nbSave(); });
