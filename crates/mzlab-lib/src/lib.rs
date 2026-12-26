@@ -26,6 +26,13 @@ pub mod libset;
 #[cfg(feature = "flow")]
 pub mod manifest;
 pub mod matchres;
+#[cfg(feature = "flow")]
+#[warn(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::cast_possible_truncation
+)]
+pub mod mspedit;
 #[warn(
     clippy::unwrap_used,
     clippy::indexing_slicing,

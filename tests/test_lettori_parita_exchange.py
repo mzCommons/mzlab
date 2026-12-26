@@ -1,10 +1,10 @@
-"""The small exchange formats (`.spc`, GAML, AnIML, `.mea`, mzDB): the module of the site and the CLI write the same mzML of the same invented run (docs/agenti/readers-module.md)."""
+"""The small exchange formats (`.spc`, GAML, AnIML, `.mea`, mzDB, TotalChrom `.raw`): the module of the site and the CLI write the same mzML of the same invented run (docs/agenti/readers-module.md)."""
 import pytest
 
 from test_lettori_parita import da_cli, da_wasm, first_diff, sha, synthetic, tools  # noqa: F401  (`tools` is the module fixture)
 
 
-@pytest.mark.parametrize("name, spectra", [("run.spc", 4), ("array.spc", 0), ("run.gaml", 4), ("run.animl", 4), ("run.mea", 0), ("run.mzDB", 4)])
+@pytest.mark.parametrize("name, spectra", [("run.spc", 4), ("array.spc", 0), ("run.gaml", 4), ("run.animl", 4), ("run.mea", 0), ("run.mzDB", 4), ("run.raw", 0)])
 def test_a_small_format_equals_cli(tools, name, spectra):
     base = tools["tmp"] / "in_exchange"
     synthetic(base)

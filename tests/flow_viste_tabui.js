@@ -28,6 +28,8 @@ eq(F.readReatt({ atoms: [{ i: 0, el: 6, heavy_index: 0, q: -0.1234, f_minus: 0.3
 // the detail: kinetics by time, the notes in words, the best formula candidates, the conditions where the product is present
 const dt = F.readTptabDetail({ times: [5, 10], rows: [{ row: 3, series: [10.4, 200], notes: 17, fit_candidates: [{ neutral_formula: "C8H9NO", ppm: 1.234, total: 0.912 }] }], groups: { conditions: [{ id: "O2" }, { id: "N2" }], rows: [{ row: 3, cond: [{ present: true }, { present: false }] }] } });
 eq(dt.rows[0], ["3", "5: 10; 10: 200", "in time 0, taken out by the blank", "C8H9NO (1.2 ppm, 0.91)", "O2"]);
+// the loss of a conjugation group the engine saw in the MS2 of the best candidate is a note (evidence, no weight)
+eq(F.readTptabDetail({ times: [5], rows: [{ row: 4, notes: 1, fit_candidates: [{ neutral_formula: "C20H26N2O9S", ppm: 0.5, total: 1, loss: "glucuronide" }] }] }).rows[0][2], "in time 0, glucuronide loss in the MS2");
 // a file that ends before the product (null) is a gap in the course, never a zero; 0 stays a point (the file was read there and has no peak)
 eq(F.readTptabDetail({ times: [5, 10, 20], rows: [{ row: 3, series: [0, 200, null] }] }).rows[0][1], "5: 0; 10: 200; 20: not measured");
 eq(F.measuredRuns([5, 10, 20, 30, 40], [0, 200, null, 50, null]), [[[5, 0], [10, 200]], [[30, 50]]]);

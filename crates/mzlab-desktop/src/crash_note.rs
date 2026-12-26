@@ -25,7 +25,7 @@ static CLOSED: AtomicBool = AtomicBool::new(false);
 /// The notes of one settings folder.
 pub struct Notes {
     dir: PathBuf,
-    /// the versions, such as `mzLab 1.3.0, windows x86_64, web view 143.0`
+    /// the versions, such as `mzLab X.Y.Z, windows x86_64, web view 143.0`
     about: String,
 }
 

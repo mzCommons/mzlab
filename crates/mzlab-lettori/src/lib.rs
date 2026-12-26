@@ -80,6 +80,8 @@ pub mod t2d;
 mod textcopy;
 #[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
 mod tof_frames;
+#[cfg(any(feature = "totalchrom", feature = "tutte"))]
+pub mod totalchrom;
 #[cfg(any(
     feature = "traces",
     feature = "brukerbaf",
@@ -214,53 +216,62 @@ pub fn famiglia() -> &'static str {
     }
 }
 
+/// The open formats and the small ones rarely met: they come before those of the makers of instruments.
+fn open_and_small() -> Vec<&'static ReaderEntry> {
+    let entries: &[&'static ReaderEntry] = &[
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        &ENTRY_MZML_NUMPRESS,
+        #[cfg(any(feature = "mzxml", feature = "tutte"))]
+        &ENTRY_MZXML,
+        #[cfg(any(feature = "mzxml", feature = "tutte"))]
+        &ENTRY_MZDATA,
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        &ENTRY_MZML_XML,
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        &ENTRY_MZML_GZ,
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        &ENTRY_MZML_ENC,
+        #[cfg(feature = "tutte")]
+        &ENTRY_MZXML_GZ,
+        #[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
+        &ENTRY_MZML_WRAPPED,
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        &ENTRY_IMZML,
+        #[cfg(any(feature = "hdf5", feature = "tutte"))]
+        &ENTRY_MZMLB,
+        #[cfg(any(feature = "hdf5", feature = "tutte"))]
+        &ENTRY_MZ5,
+        #[cfg(any(feature = "hdf5", feature = "tutte"))]
+        &ENTRY_MBI,
+        #[cfg(any(feature = "mzpeak", feature = "tutte"))]
+        &ENTRY_MZPEAK,
+        #[cfg(any(feature = "andi", feature = "tutte"))]
+        &ENTRY_ANDI,
+        #[cfg(any(feature = "jcamp", feature = "tutte"))]
+        &jcamp::reader::ENTRY,
+        #[cfg(any(feature = "spc", feature = "tutte"))]
+        &spc::reader::ENTRY,
+        #[cfg(any(feature = "markup", feature = "tutte"))]
+        &markup::GAML,
+        #[cfg(any(feature = "markup", feature = "tutte"))]
+        &markup::ANIML,
+        #[cfg(any(feature = "brukerftms", feature = "tutte"))]
+        &brukerftms::ENTRY,
+        #[cfg(any(feature = "axima", feature = "tutte"))]
+        &axima::ENTRY,
+        #[cfg(any(feature = "mea", feature = "tutte"))]
+        &mea::ENTRY,
+        #[cfg(any(feature = "totalchrom", feature = "tutte"))]
+        &totalchrom::ENTRY,
+        #[cfg(any(feature = "mzdb", feature = "tutte"))]
+        &mzdb::ENTRY,
+    ];
+    entries.to_vec()
+}
+
 /// The formats of the families that are on: `agilent` and `sciex` repeat the ones of the engine's registry (and serve their variants), `thermo` is the only home of the `.raw` reader of the web engine (the desktop app has it in the core with the default features).
 pub fn registry() -> Vec<&'static ReaderEntry> {
     let entries: &[Option<&'static ReaderEntry>] = &[
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
-        Some(&ENTRY_MZML_NUMPRESS),
-        #[cfg(any(feature = "mzxml", feature = "tutte"))]
-        Some(&ENTRY_MZXML),
-        #[cfg(any(feature = "mzxml", feature = "tutte"))]
-        Some(&ENTRY_MZDATA),
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
-        Some(&ENTRY_MZML_XML),
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
-        Some(&ENTRY_MZML_GZ),
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
-        Some(&ENTRY_MZML_ENC),
-        #[cfg(feature = "tutte")]
-        Some(&ENTRY_MZXML_GZ),
-        #[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
-        Some(&ENTRY_MZML_WRAPPED),
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
-        Some(&ENTRY_IMZML),
-        #[cfg(any(feature = "hdf5", feature = "tutte"))]
-        Some(&ENTRY_MZMLB),
-        #[cfg(any(feature = "hdf5", feature = "tutte"))]
-        Some(&ENTRY_MZ5),
-        #[cfg(any(feature = "hdf5", feature = "tutte"))]
-        Some(&ENTRY_MBI),
-        #[cfg(any(feature = "mzpeak", feature = "tutte"))]
-        Some(&ENTRY_MZPEAK),
-        #[cfg(any(feature = "andi", feature = "tutte"))]
-        Some(&ENTRY_ANDI),
-        #[cfg(any(feature = "jcamp", feature = "tutte"))]
-        Some(&jcamp::reader::ENTRY),
-        #[cfg(any(feature = "spc", feature = "tutte"))]
-        Some(&spc::reader::ENTRY),
-        #[cfg(any(feature = "markup", feature = "tutte"))]
-        Some(&markup::GAML),
-        #[cfg(any(feature = "markup", feature = "tutte"))]
-        Some(&markup::ANIML),
-        #[cfg(any(feature = "brukerftms", feature = "tutte"))]
-        Some(&brukerftms::ENTRY),
-        #[cfg(any(feature = "axima", feature = "tutte"))]
-        Some(&axima::ENTRY),
-        #[cfg(any(feature = "mea", feature = "tutte"))]
-        Some(&mea::ENTRY),
-        #[cfg(any(feature = "mzdb", feature = "tutte"))]
-        Some(&mzdb::ENTRY),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
         Some(&ENTRY_AGILENT),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
@@ -294,8 +305,9 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         #[cfg(any(feature = "waters", feature = "tutte"))]
         Some(&ENTRY_WATERS),
     ];
-    let all = entries.iter().flatten().copied();
-    all.chain(of_traces()).collect()
+    let makers = entries.iter().flatten().copied();
+    let first = open_and_small().into_iter();
+    first.chain(makers).chain(of_traces()).collect()
 }
 
 /// The readers of `traces/`, none in a module without them.

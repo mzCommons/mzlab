@@ -32,16 +32,18 @@ A text the user exports. No code of another reader was used.
 - Sony cameras use `.arw` for photos. A file with a zero byte in its first 4096 is not taken.
 
 ## `.cmbx` (Chromeleon 7)
-A backup of a sequence. The layout comes from the public documentation of rainbow and from the files. No code was copied. Checked on two public backups with 38 injections: one channel of an injection equals the CDF export of the maker's program, point by point.
+A backup of a sequence. The layout comes from the public documentation of rainbow and from the files. No code was copied. Checked on public backups of LC, GC and ion chromatography: one channel equals the CDF export of the maker's program, point by point, and the lowest and highest values of the UV channels and of the spectra are those the sequence says.
 - The file is a zip. The first file is a `.cmd` with the items of the sequence. Then come the raw files, one for each channel, and `header.xml` at the end, which says the raw file of each id. A copy that lost the end still opens: the files are found from their own heads and a raw file from the time in its id (`2024\01\02\101112013.raw` is `3_101112013.raw`).
-- **`.cmd`** (`items.rs`): a protocol-buffer message. Field 18 is the head of an item, 19 its body, in the same order. Head: type at 3.3, id at 5, id of the parent at 6. The types used are `Sequence`, `Injection` and `Signal`.
-- A signal: name at 28, id of the raw data at 5.6, number of points at 5.3.4, unit at 5.3.6.3, quantity at 5.3.6.4. An injection: name at 28, position at 19.5, volume at 19.6 (µL), time at 19.7.1, methods at 40.
+- **`.cmd`** (`items.rs`): a protocol-buffer message. Field 18 is the head of an item, 19 a body. Head: type at 3.3, id at 5, id of the parent at 6. Field 25 of a body is the id of its item. A sequence that keeps its history has more bodies than heads: the first body of an id is the current one, the others are older. The types used are `Sequence`, `Injection`, `Signal` and `SpectralField`. `CustomRawItem` is a store of the program, `AuditTrail` a log.
+- A signal: name at 28, id of the raw data at 5.6, number of points at 5.3.4, unit at 5.3.6.3, quantity at 5.3.6.4, wavelength at 5.3.7 (`WVL:254 nm`, added to the name). A field of spectra has the same under 5.4, with the unit at 5.4.7.3. An injection: name at 28, position at 19.5, volume at 19.6 (µL), time at 19.7.1, methods at 40.
 - Every injection is a sample, in the order of the times. Its detectors come first, then the curves of the instrument (pressure, temperature, flow).
 - **Raw file** (`points.rs`): sections of a tag of 8 bytes, a length (`u64`, with these 16 bytes) and a body of about a minute.
   - `PtsDDCmp`: four numbers (version, 0, bytes unpacked, bytes packed), a byte for the size of the window, an LZMA2 stream (`lzma2.rs`). It unpacks to pairs of `f64`: minutes, value.
-  - `PtsLDiff`: the first time (`f64`), then numbers: version, points per minute, the two terms of the ratio that scales the values, the first value, the steps from one value to the next. A zero with a minus sign ends it.
+  - `PtsLDiff`: the first time (`f64`), then numbers: the two terms of the ratio that is the step of the time (1 and the points per minute), the two terms of the ratio that scales the values, the first value, the steps from one value to the next. A zero with a minus sign ends it.
+  - `PtsLL2Df`: how many units of time are in a minute and of value in one (two `f64`), then pairs of numbers, time and value. The first pair is the first point, the second the step to the next point, each other the change of that step. A zero with a minus sign ends it. The DAD-3000 writes its channels so.
   - A number has 6 bits in its first byte and 7 in each of the others, the lowest first. Bit 7 says that another byte follows, bit 6 of the first byte is the sign.
-- **Not read**: the spectra of a diode array (`SpectraField`, 3D) and a Thermo `.raw` inside the backup. They count as detectors not read and the method document names them. No public file with a diode array was found.
+- **Spectra of a diode array** (`.sfd`, `points::spectra`): `3DRawSpc`, then `u32` 1, 0, the count of the spectra, 8. A spectrum is its time (`f64`, minutes), the bytes that follow (`u32`), a section `RawSpHdr` and a section `PtsLDiff` whose first axis is in nm.
+- **Not read**: a second diode array and a Thermo `.raw` inside the backup (`MSRawItem`). They count as detectors not read, and the method document names the `.raw`.
 
 ## `.prm` (Clarity)
 The layout comes from the public documentation of rainbow and from the files. Checked on four public runs: the signals equal the CDF export of the program, with the same count, first, last and highest value and unit.
@@ -71,7 +73,7 @@ The layout comes from the descriptions of PyCORN and from the files. Checked on 
 - Each chromatogram is a sample. A curve against the volume gets the times at which those volumes passed, from a curve that has both.
 - Such an archive means something only whole: `file unzip`, the site and the app write it as `NAME.Result` (`zipread/result.rs`, `zip-open.md`), and this is the file the reader opens.
 
-Tests: `tests/traces_only.rs` (files built by `tests/common_traces/mod.rs`, invented values), `chromeleon/lzma2_tests.rs`, `reader_mutations.rs`, `tests/test_lettori_parita_traces.py` (site and CLI write the same bytes), `tests_e2e/e2e_traces.py`.
+Tests: `tests/traces_only.rs` and `tests/chromeleon.rs` (files built by `tests/common_traces/mod.rs`, invented values), `chromeleon/lzma2_tests.rs`, `reader_mutations.rs`, `tests/test_lettori_parita_traces.py` (site and CLI write the same bytes), `tests_e2e/e2e_traces.py`.
 
 ## On the Data page
 See "Runs with only detector traces" in `data-loading.md`: a chart for each detector, the map and the UV spectra of a diode array. The browser test of these formats is `tests_e2e/e2e_traces.py`.
