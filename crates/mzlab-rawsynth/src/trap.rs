@@ -80,9 +80,9 @@ fn row(k: usize, peak: (f64, u32), (low, high): (f64, f64)) -> IndexRow {
     }
 }
 
-/// Three cycles of a profile survey and a centroid MS2.
-pub(crate) fn lcq_file() -> SetFile {
-    let mut f = RawWriter::memory(62, "synthetic");
+/// Three cycles of a profile survey and a centroid MS2, as `version` writes them.
+pub(crate) fn lcq_file(version: u32) -> SetFile {
+    let mut f = RawWriter::memory(version, "synthetic");
     let mut ms = f.ms();
     logs(&mut ms);
     let (survey, ms2) = ((150.0, 160.0), (100.0, 400.0));
@@ -114,13 +114,24 @@ pub(crate) fn lcq_file() -> SetFile {
     let dependent = Event::itms_msn(&[152.5], ms2.0, ms2.1);
     ms.finish(
         &tail,
-        |k| [&full, &dependent][k % 2].before_v66(62),
+        |k| [&full, &dependent][k % 2].before_v66(version),
         |_| 1u32.to_le_bytes().to_vec(),
     )
     .expect("memory");
+    let (name, what) = if version == 47 {
+        (
+            "lcq_v47.raw",
+            "LCQ version 47: as version 62, with shorter scan events",
+        )
+    } else {
+        (
+            "lcq_v62.raw",
+            "LCQ version 62: profile surveys on even steps, fixed-point peaks in the MS2",
+        )
+    };
     SetFile {
-        name: "lcq_v62.raw",
-        what: "LCQ version 62: profile surveys on even steps, fixed-point peaks in the MS2",
+        name,
+        what,
         levels: [1, 2].repeat(3),
         bytes: f.bytes_with(None, Checksum::Right),
     }

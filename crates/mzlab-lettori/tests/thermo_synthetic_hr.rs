@@ -77,7 +77,7 @@ fn a_v66_file_relabelled_with_an_unverified_version_is_refused_with_its_number()
     let _ = std::fs::remove_dir_all(&d);
     // the version is the u32 after the magic (2 bytes), the signature (18) and four reserved u32
     assert_eq!(b[36..40], 66u32.to_le_bytes());
-    for v in [8u32, 47, 65] {
+    for v in [8u32, 48, 65] {
         let mut x = b.clone();
         x[36..40].copy_from_slice(&v.to_le_bytes());
         let set = FileSet {
