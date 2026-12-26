@@ -51,7 +51,10 @@ class ProgressiveReaders(unittest.TestCase):
         ids = [entry_id(path) for path in [bindings[name] for name in names] + direct_names]
         self.assertIn("all.chain(of_traces())", registry)      # the readers of traces have their own list
         listed = read(READERS / "traces/mod.rs").split("pub fn entries()", 1)[1].split("];", 1)[0]
-        ids += [entry_id(f"traces::{name}::ENTRY") for name in re.findall(r"&(\w+)::ENTRY", listed)]
+        # `crate::` in front of a reader of another folder
+        found = re.findall(r"&(crate::)?([\w:]+::ENTRY)\b", listed)
+        self.assertEqual(len(found), listed.count("ENTRY"))
+        ids += [entry_id(path if other else f"traces::{path}") for other, path in found]
         self.assertTrue(ids)
         self.assertEqual(len(ids), len(set(ids)))
         rows = [line.strip("|").split("|") for line in read(ROOT / "docs/progressive-readers.md").splitlines()
