@@ -24,17 +24,6 @@
     ],
     "seen": 1798322450
   },
-  "APP-WINDOW-FILL": {
-    "branch": "claude/project-thread-yeak3c",
-    "created": 1798323075,
-    "expires": 1798326675,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/window_state.rs"
-    ],
-    "seen": 1798323075
-  },
   "FLOW-TICK-FILES": {
     "branch": "claude/flow-tick-files-179832246617047",
     "checkout": "cfc2cd95a3f244839bc46d65621d73a2",
