@@ -200,6 +200,22 @@
     ],
     "seen": 1798293482
   },
+  "LR-DIG-LATE-ONSET": {
+    "branch": "claude/lr-late-onset",
+    "created": 1798293815,
+    "expires": 1798301015,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
+      "crates/mzlab-feat/src/legacy/lr/labels.rs",
+      "crates/mzlab-feat/src/legacy/lr/mod.rs",
+      "crates/mzlab-feat/src/legacy/lr/rows.rs",
+      "crates/mzlab-finder-lr-wasm/tests/lr_late.rs",
+      "docs/agenti/mzfinder-lr.md"
+    ],
+    "seen": 1798293815
+  },
   "MCP-PEAKS": {
     "branch": "claude/project-thread-ruj8pc",
     "checkout": "24e369e1012c40b790f35072449f5fae",
