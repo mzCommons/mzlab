@@ -6,7 +6,7 @@ wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 1024000
 misura = 1018671
-nota = "every open format: mzML with numpress or zstd, gzip mzML, mzXML, mzData, netCDF (ANDI), mzMLb, mz5, mzPeak and imzML, joined on 23 Dec 2026 (WASM-JOIN-OPEN, docs/agenti/wasm-join.md); zstd stays in the module `zstd`. TOFWERK `.h5` (TOFWERK-H5, #8614, 26 Dec 2026) is here since it is an HDF5 file: elsewhere it would repeat that reader; the cap rises by 9.6 % for it. Local build, binaryen as CI, with `mzlab-core` at `s`."
+nota = "every open format: mzML with numpress or zstd, gzip mzML, mzXML, mzData, netCDF (ANDI), mzMLb, mz5, mzPeak and imzML, joined on 23 Dec 2026 (WASM-JOIN-OPEN, docs/agenti/wasm-join.md); zstd stays in the module `zstd`. TOFWERK `.h5` (TOFWERK-H5, #8616, 26 Dec 2026) is here since it is an HDF5 file: elsewhere it would repeat that reader; the cap rises by 9.6 % for it. Local build, binaryen as CI, with `mzlab-core` at `s`."
 
 [exception]
 cap = 1024000
