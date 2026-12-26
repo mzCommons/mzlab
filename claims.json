@@ -1,6 +1,7 @@
 {
   "IMZML-IBD": {
     "branch": "claude/imzml-reader",
+    "checkout": "13b019beb1db427ea3312fb44a8118ee",
     "created": 1798261446,
     "expires": 1798272246,
     "lease": 10800,
