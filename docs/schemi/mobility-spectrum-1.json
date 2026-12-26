@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mobility-spectrum/1",
+  "title": "mobility-spectrum/1: spectrum of a band of ion mobility",
+  "description": "The answer of `mzlab-cli trace mobility FILE --band A,B` and of the page's api/mobility with `of=spectrum` (crates/mzlab-core/src/mobility_band.rs, same bytes in the site, the app and the CLI): the points of the scans of the window whose mobility is in the band, added when their m/z are within 2 ppm.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "unit",
+    "level",
+    "rt0",
+    "rt1",
+    "scans",
+    "mob0",
+    "mob1",
+    "mz",
+    "y"
+  ],
+  "properties": {
+    "schema": {
+      "const": "mobility-spectrum/1"
+    },
+    "unit": {
+      "enum": [
+        "k0",
+        "ms"
+      ],
+      "description": "k0: 1/K0 in V s/cm2; ms: drift time in milliseconds"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rt0": {
+      "type": "number"
+    },
+    "rt1": {
+      "type": "number"
+    },
+    "scans": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "scans of the window that have a mobility"
+    },
+    "mob0": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "low end of the band, included; null when the request leaves it open"
+    },
+    "mob1": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "high end of the band, included; null when the request leaves it open"
+    },
+    "mz": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "y": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

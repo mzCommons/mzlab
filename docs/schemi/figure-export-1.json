@@ -2,13 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "figure-export/1",
   "title": "figure-export/1: a completed figure export",
-  "description": "mzlab-cli file figure SCENE.json --format pdf|svg --out PATH --json. Width and height are canvas pixels. SVG uses those pixel dimensions without rescaling (dpi 1 to 65535). For PDF at the requested dots per inch the page measures width / dpi by height / dpi inches. For TIFF use PIXELS.rgba --format tiff --width W --height H --dpi N. The source is straight RGBA8, top row first, up to 16777216 pixels and 4096 strips. The strips are LZW, or uncompressed when LZW would be larger. DPI sets both resolution tags. The byte count describes the saved file.",
+  "description": "mzlab-cli file figure SCENE.json --format pdf|svg|pptx --out PATH --json. Width and height are canvas pixels. SVG uses those pixel dimensions without rescaling (dpi 1 to 65535). For PDF at the requested dots per inch the page measures width / dpi by height / dpi inches. A PowerPoint file has one 16:9 slide (13.333 by 7.5 inches): the plot fills it whatever the dpi (1 to 65535). For TIFF use PIXELS.rgba --format tiff --width W --height H --dpi N. The source is straight RGBA8, top row first, up to 16777216 pixels and 4096 strips. The strips are LZW, or uncompressed when LZW would be larger. DPI sets both resolution tags. The byte count describes the saved file.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "format", "width", "height", "dpi", "bytes"],
   "properties": {
     "schema": {"const": "figure-export/1"},
-    "format": {"enum": ["pdf", "svg", "tiff"]},
+    "format": {"enum": ["pdf", "svg", "pptx", "tiff"]},
     "width": {"type": "integer", "minimum": 1, "maximum": 65536},
     "height": {"type": "integer", "minimum": 1, "maximum": 262144},
     "dpi": {"type": "integer", "minimum": 1},
@@ -20,7 +20,7 @@
     "properties": {
       "width": {"maximum": 16384},
       "height": {"maximum": 16384},
-      "bytes": {"maximum": 8388608}
+      "bytes": {"maximum": 25165824}
     }
   }
 }

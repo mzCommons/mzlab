@@ -2587,6 +2587,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-publink-wasm"
+version = "1.2.0"
+dependencies = [
+ "mzlab-bridge",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-raw-wasm"
 version = "1.2.0"
 dependencies = [

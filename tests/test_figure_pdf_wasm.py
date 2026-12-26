@@ -1,9 +1,13 @@
 """Compare the CLI file with the lazy figure module on the same frozen scenes.
 The Rust input test checks the shared native adapter against a typed scene.
 """
+import io
 import json
+import posixpath
 import subprocess
 import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import PurePosixPath
 
 import pytest
 
@@ -89,9 +93,33 @@ def test_svg_pixels_and_escaped_labels(module, tmp_path, dpi):
     assert not list(root.iter(ns + "script"))
 
 
+def test_pptx_is_a_slide_of_shapes(module, tmp_path):
+    label = "MS² Δ <A & B>"
+    cli, result, native, wasm = render(module, tmp_path, request(96, label, [[40, 290], [380, 70], [470, 315]]), "pptx")
+    assert cli.returncode == 0 and not result.stdout, (cli.stdout, cli.stderr, result.stdout)
+    data = native.read_bytes()
+    assert data == wasm.read_bytes()
+    assert json.loads(cli.stdout) == {"schema": "figure-export/1", "format": "pptx",
+                                      "width": 720, "height": 360, "dpi": 96, "bytes": len(data)}
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        assert z.testzip() is None
+        parts = {n: ET.fromstring(z.read(n)) for n in z.namelist()}
+    # every part has a type and every relationship leads to a part
+    types = {n.get("PartName") for n in parts["[Content_Types].xml"] if n.get("PartName")}
+    assert types == {"/" + n for n in parts if not n.endswith(".rels") and n != "[Content_Types].xml"}
+    for name, rels in parts.items():
+        if name.endswith(".rels"):
+            folder = PurePosixPath("/" + name).parent.parent
+            assert {posixpath.normpath(folder / r.get("Target")) for r in rels} <= types
+    a = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+    slide = parts["ppt/slides/slide1.xml"]
+    assert [n.text for n in slide.iter(a + "t")] == [label]
+    assert [len(p) for p in slide.iter(a + "path")] == [3, 3]
+
+
 @pytest.mark.parametrize("fmt,dpi,label,reason", [
     ("pdf", 0, "m/z", "page_size"), ("pdf", 72, "µg", "unsupported_text"),
-    ("svg", 0, "m/z", "page_size"), ("svg", 65536, "m/z", "page_size"),
+    ("svg", 0, "m/z", "page_size"), ("pptx", 0, "m/z", "page_size"), ("svg", 65536, "m/z", "page_size"),
     ("svg", 72, "A\x00B", "invalid_scene"), ("svg", 72, "\ud800A", "invalid_scene"),
     ("svg", 72, "\ud800\u00b5", "invalid_scene"), ("svg", 72, "\udc00", "invalid_scene"),
 ])
@@ -105,7 +133,7 @@ def test_same_error_without_output(module, tmp_path, fmt, dpi, label, reason):
     assert error["params"]["reason"] == other["params"]["reason"] == reason
 
 
-@pytest.mark.parametrize("fmt", ["pdf", "svg"])
+@pytest.mark.parametrize("fmt", ["pdf", "svg", "pptx"])
 def test_multi_chunk_and_failed_sink(module, tmp_path, fmt):
     doc = request(96, "RT", [[i % 700, i % 350] for i in range(9000)])
     cli, result, native, wasm = render(module, tmp_path, doc, fmt)
