@@ -6,26 +6,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
-### Added
-- SCIEX `.wiff` files acquired with a method of several periods now open on the site, in the app and in the CLI: each period has its own transitions or scans, with the names and times MSConvert gives. A TOF or IDA run with several periods is still refused, with the reason.
-- SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
-- **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.
-- **Both polarities in Flow**: when a series has accurate-mass files in positive and in negative, the two tables are paired by neutral mass and retention time. A signal says that the other polarity shows it too, and the pairs are a CSV in Export (`flow batch` writes them in `pairs/`).
-- **Course and evidence in the results of Flow**: with a molecule and confirmed times, the table says for each signal whether it rises, falls or does both, and what supports each product (MS², retention time, kinetics) or speaks against it. Identify has two more boxes, for the rising and falling signals and for the values to check (`flow batch --set trd.min_fold=2 --set pls.width_max=30`).
-- **Why an ion is missing from the results of Flow**: a search by m/z that finds no row says where the signal stops (no signal, under the noise floor or the minimum height, not a peak, not aligned, an ion of another row, a filter), with the number and its limit. A button shows the row it names, or opens Advanced on the setting that decided. In the CLI: `flow missing`.
-- **One m/z tolerance in Flow**: a single field for finding the signals, aligning them and filling the gaps. A value set for one step in Advanced stays.
-
-### Fixed
-- Thermo `.raw` files of an older TSQ with a product window 1 m/z wide: each transition is one trace, at the centre of its window, as MSConvert gives it. A scan with two peaks in the window is no longer read as empty.
-- SCIEX `.wiff` files of a TripleTOF, a ZenoTOF or a QSTAR: a damaged spectrum is still left out, and now the program says so.
-- SCIEX TOF `.wiff` files with a targeted method that takes one precursor in several experiments: every MS2 spectrum has its precursor m/z and isolation window.
-- The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
-
-### Fixed
-- Libraries: when the search engine does not start, the notice says why. It showed the word `{detail}` in place of the cause.
-- Windows: the icon of the program is sharper in the taskbar, at the display scales where Windows had to resize it.
-
-## [1.3.0] - on hold, not published
+## [1.3.0] - 2026-12-26
 
 ### Added
 - The record of a Flow run (`prov.json`, `report.json`) says for each parameter who gave its value: you (`--set` or a change in the page), the automatic plan, the preset or the default of the step. The plan file keeps the names of your values (`user`). The methods workbook writes «changed by you» only for your values.
@@ -36,6 +17,14 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - «Load a .m folder» in the Method window (site and app) and `mzlab-cli method check X.m FILE`: an Agilent method folder is checked against the run. When the run records that method file name, each compound's ions are compared with the run's SIM ions or mass range; with another name one `na` row says so.
 - `cell_snr` on `features.align` (off by default): keeps the S/N of the peak behind every detected cell, in the `.mzfeat` (format 3, older files still open) and as `datafile:F:snr` columns in the full CSV. Off, every output keeps its bytes.
 - **Transformation scheme** in Flow (`tp.scheme`): a figure of how the products come from the parent, in columns by number of reactions, with the reaction on each arrow and the formula, m/z, RT and level in each box, and the same arrows as a table (CSV). On the site, in the app and in the command line.
+- the libraries you have are updated by themselves once a week.
+- SCIEX `.wiff` files acquired with a method of several periods now open on the site, in the app and in the CLI: each period has its own transitions or scans, with the names and times MSConvert gives. A TOF or IDA run with several periods is still refused, with the reason.
+- SCIEX methods (`.wiff`, `.dam`): the Q1 resolution of each experiment (low, unit, high or open) is in the Method window, in `file method` (`q1_resolution`) and in the method the mzML carries. A scan where Q1 selects no ion has none, and an unknown setting stays empty with its reason.
+- **Regulatory lists in Flow**: a compound that a library names is looked up in the lists chosen in Libraries and in the ones you imported. The table has a tab for the compounds found, and the page of a compound names each list with its entry. In the CLI: `flow batch --lists FILE` and `flow auto --lists FILE`.
+- **Both polarities in Flow**: when a series has accurate-mass files in positive and in negative, the two tables are paired by neutral mass and retention time. A signal says that the other polarity shows it too, and the pairs are a CSV in Export (`flow batch` writes them in `pairs/`).
+- **Course and evidence in the results of Flow**: with a molecule and confirmed times, the table says for each signal whether it rises, falls or does both, and what supports each product (MS², retention time, kinetics) or speaks against it. Identify has two more boxes, for the rising and falling signals and for the values to check (`flow batch --set trd.min_fold=2 --set pls.width_max=30`).
+- **Why an ion is missing from the results of Flow**: a search by m/z that finds no row says where the signal stops (no signal, under the noise floor or the minimum height, not a peak, not aligned, an ion of another row, a filter), with the number and its limit. A button shows the row it names, or opens Advanced on the setting that decided. In the CLI: `flow missing`.
+- **One m/z tolerance in Flow**: a single field for finding the signals, aligning them and filling the gaps. A value set for one step in Advanced stays.
 - a Sky tint in Settings.
 - the Load file dialog now takes Thermo sequence files (.sld).
 - the Libraries window offers the packages that fit the open files in one click.
@@ -48,7 +37,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - each release ships MCP bundles of the command-line server, ready for MCP clients.
 - SCIEX TOF `.wiff` files (TripleTOF, ZenoTOF, X500) now open: TOF MS and TOF MS/MS scans.
 - SCIEX TOF `.wiff` files give a TIC and a BPC chromatogram.
-- the libraries you have are updated by themselves once a week.
+- the libraries you have are updated by themselves once a week, with a switch to turn it off.
 - SCIEX TripleTOF and ZenoTOF SWATH MS/MS scans carry their precursor window.
 - `mzlab-cli mol fukui` gives Fukui indices of a 3D structure.
 - SCIEX ZenoTOF targeted (MRM-HR) MS/MS scans carry their selected ion, and TOF MS/MS scans carry an isolation window.
@@ -140,9 +129,20 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - the reaction network of `tp.generate` (advanced parameter, off by default)
 - the automatic plan of a molecule draws the transformation scheme and Export offers its table.
 - the page of a compound shows the transformation scheme of the run in a closed part.
+- the default MS2 libraries include PFAS spectra from NIST DIMSpec, confirmed with reference standards.
+- when a search in the Flow results finds nothing, the program says at which step the signal is lost and why.
+- "Follow the story", a guided tour through the example files, from the parent and its products to the calibration line and high resolution.
+- the Flow page looks up named compounds in the regulatory lists, and joins the two polarities when a run has both.
+- a question before a reload or a quit drops a Flow plan changed by hand.
+- a «What's new» link in the update notice.
+- the UV spectra, the pressure, the flow and the temperatures of a Bruker run (`chromatography-data.sqlite`).
+- A vendor file copied in text mode (FTP in ASCII mode) opens as its original. An mzXML, mzML or CDF named as a vendor file is named for what it is.
+- SCIEX `.wiff` files acquired with a method of several periods now open.
+- a Bruker timsTOF or Q-TOF run recalibrated after the acquisition opens with the masses of its last calibration.
 
 ### Changed
 - The MRM ion-ratio check is labelled as the historic band of Decision 2002/657/EC (±20/25/30/50 %), not Regulation (EU) 2021/808, which sets ±40 % against comparable standards. Only labels and help changed: results and exported bytes are the same.
+- mzTab-M: one study variable for each series and time, so the means are no longer those of all the samples together. Export the files of a study with series or times again.
 - you can paste a download link when you offer a file.
 - a Bruker timsTOF folder is read as it is in the browser, with no converted copy stored.
 - a Thermo file with a second MS controller now says that only the first one is read.
@@ -236,8 +236,18 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - The steps of a study that work on the transformation products are much faster on tables with many products.
 - Linking transformation products to a table is a little faster in the app and the command line.
 - Studies with thousands of targets are integrated about twice as fast.
+- Heights of high-resolution profile files are peak heights at every sampling. On files with few points per peak they are about 4 times lower than before: tables made with an earlier version should be made again before they are compared.
+- files with both polarities take about half the room in the browser and on disk once opened.
+- the command-line tool downloads in about 11 MB instead of 15, and the Linux `.deb` and the Windows installer are a little smaller.
 
 ### Fixed
+- «Delete everything» and the recovery of the engine always bring a new copy of the site. Before, on a busy computer, the page could get the deleted copy again and still not start.
+- Periodic table: «Build a formula» switched off right after a key no longer leaves the elements marked.
+- The site opens mzML files that declare the ISO-8859-1 or windows-1252 encoding, as OpenMS writes them. Before, it refused them as a file type it does not know.
+- When another tab of mzLab holds the saved files, the page says so also after a reload, and offers «Delete everything». Before, it went on saying that the first visit downloads the program.
+- Panels no longer lie on each other after the Undo of a closed panel, or when two types of data stand side by side and the window changes width.
+- Statistics opens whole the first time. Before, on a slow computer, its lower section jumped down while the sample table was read.
+- Agilent GC Q-TOF (7200) `.D`: the runs open with their peaks. Before, they opened with none.
 - Conversion to mzML: SRM and SIM chromatograms of mzML, mzMLb, mz5 and mzPeak files keep their polarity, collision energy, dwell time and isolation window offsets. Before, only the two m/z values were kept.
 - A file with one damaged chromatogram opens with its spectra and its other chromatograms, and the damage is told (exit 3 in the CLI). Before, a numpress or old draft mzML was refused whole. Lost points of an Agilent pump or oven trace (`.cg`) are told in the same way.
 - Agilent triple quadrupole `.D`: a profile scan with damaged bytes is left out and counted also when the damage changes only a few counts. Before, it was shown with wrong intensities and no warning.
@@ -277,6 +287,12 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - MCP server: a folder argument that holds a link to a place outside `--root` is refused, and the answer names the link. Before, `file convert`, `llm inspect` and `flow batch` on that folder read the linked files.
 - A text of thousands of letters or open parentheses in the formula and m/z reader (site, app, `ion read`) gets an answer. It stopped the program, and with it the MCP server.
 - CLI: Tab completes the options of every command in bash, zsh and fish, and the zsh script works from the first Tab. Links between folders that go round no longer make `file convert` and `quant targets` read the same files many times. `--` ends the options. `file pack` with nothing to pack, `file list` on a folder it cannot read and an output on a full disk are errors with their own exit code.
+- Thermo `.raw` files of an older TSQ with a product window 1 m/z wide: each transition is one trace, at the centre of its window, as MSConvert gives it. A scan with two peaks in the window is no longer read as empty.
+- SCIEX `.wiff` files of a TripleTOF, a ZenoTOF or a QSTAR: a damaged spectrum is still left out, and now the program says so.
+- SCIEX TOF `.wiff` files with a targeted method that takes one precursor in several experiments: every MS2 spectrum has its precursor m/z and isolation window.
+- The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
+- Libraries: when the search engine does not start, the notice says why. It showed the word `{detail}` in place of the cause.
+- Windows: the icon of the program is sharper in the taskbar, at the display scales where Windows had to resize it.
 - the libraries window no longer offers LC libraries for GC-MS files.
 - the calibration check finds polymer contaminant ions (PEG, PPG, Triton) again.
 - A library match skips a damaged library and reports it instead of failing.
@@ -584,14 +600,72 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - a file already open in another tab opens also while that tab is reading it.
 - in Flow, Explore stays open and shows its values while other files load.
 - negative tolerances in a library match are refused, a refused conversion leaves no empty folders, and hydrogen alone no longer shows an impossible negative ion.
+- SCIEX `.wiff` scans with overlapping mass windows no longer repeat an m/z, the isolation window follows the Q1 resolution of the method, a dependent QTRAP scan has the charge of its precursor, and a damaged scan of an old IDA run is told.
 - Flow and `file convert --peaks mzlab`: the ions of a high-resolution profile file with few isolated peaks are no longer merged into one centroid per Da.
+- Windows, the app can be removed without questions, and its publisher is mzCommons.
 - the «MS² search» tab lists a library as soon as it is downloaded, and follows the scan you choose in the chromatogram. The Close button of an MS² panel stays inside it after the library answer. The letters of a drawing stay on their atoms when you come back to Draw.
 - **heights change** in some high-resolution profile files, mostly Orbitrap (Flow, the table under the 2D map, `features`, `file convert --peaks mzlab`). Before, a few files of a series could have heights about 7 times lower than the others, with no warning. If you compared heights or areas of high-resolution profile files across samples, run the analysis again.
+- command line and MCP: peak commands, `peak qc`, `table row` and `method check` no longer give a number or a verdict with nothing behind it, options that did nothing are refused, and errors name the cause and a command that works.
+- Drawing opened from its own address: if the editor cannot load, the notice appears once and stays. Before, it could blink.
 - a chromatogram, an XIC, an MRM panel, a 2D map or the table of its points no longer shows the data of another file after a quick change of file.
+- the transformation scheme no longer names reactions that the molecule cannot undergo.
+- Drawing in Firefox: a SMILES or an InChI pasted on the canvas is drawn. Before, nothing happened.
+- the mzML written from mzXML, mzData, ANDI, timsTOF and compressed mzML files has the same bytes in the site, the app and the command line.
 - **a concentration in a unit mzLab did not know was read as mg/L**, with no message (imported sample table: ng/mL, ppb, ug/L, pg/mL, nM; file names: pg/mL, µg/mL, mg/mL, nM). These units are now read with the right value, and one mzLab cannot convert is left out with a message. If you imported a sample table with such a unit, check the concentrations and calculate the results again.
 - **the ion ratio check could pass a sample with no peak**, and could fail a good one when a standard had no peak. A window with no peak is now left out of the ratio and of the reference.
 - whole mzML files are no longer called truncated (smallest compression, long runs) or damaged (first scan at time 0).
+- GC-EI files get the EI library in one click, and clean MS² scans that include an M+2 isotope peak no longer read as co-isolated.
 - in the feature table, an open row no longer closes on its own when the list of known background ions arrives.
+- Agilent GC-MS files (`data.ms`) no longer lose weak or saturated spectra.
+- a damaged scan of a Shimadzu file is reported again, and an Agilent file with a damaged pump trace opens with all its spectra.
+- **wrong numbers in quantitation**: the kinetics no longer use windows with no peak or the time zero of another series, `Cal1_10ppb` is read as 10 ppb, and standards and QCs are no longer treated samples in the comparison with time zero. The quantitation lists also read decimal commas.
+- tables saved by a spreadsheet are read the same way by every command, commands that read one sample of many say so, `msn graph` refuses a file without MSn paths, and a crowded double bond keeps its E/Z in the drawing.
+- the background removal of a TIC is kept after a reload; a click in a low-resolution TIC opens one scan of its own file; exported tables name only their own files; a spectrum opened from the TIC of the MS² has the right file name; with two DDA files, a row of a scan list opens the scan of its own file.
+- a removed file does not come back after a quick reload; panels keep their order and unticked files stay unticked after a reload; windows show the answer of their own file; closed panels stay closed; MRM ticks stay as the user left them; maps keep their height and their tables after a reload; «MS² search» is there for GC-MS files.
+- the Excel file of the methods saved from the Flow page has the products and their areas; workbooks with very long texts or control characters open in Excel; small intensities are no longer written as 0 in reports; MRM files with intensities under one count give a full table in Flow.
+- MSn files with no Thermo filter string give their fragmentation tree and graph. Command line and MCP: the `raw` commands say that a part of a cut or damaged file was not read, and `msn graph` and `msn lib search` refuse windows that are no number.
+- the desktop app loads its page again when the process that draws it ends, and the open files come back.
+- normalisation by internal standard: a file whose standard was only gap filled is named, with a warning. Flow cards show the words of every warning.
+- the transformation scheme and the network of a series in negative, or with an adduct other than [M+H]+, name the right reactions, and the ion formulas of the products are the ones of that adduct.
+- sample tables, standards, calibration curves and target lists saved by Excel are read in every form; the unit µg/L and names with accents stay as written.
+- the Kinetics sheet of the methods workbook starts at time 0; the identifications CSV names the adduct of library and in silico candidates; a target searched in the whole of a short run and not found is "absent"; the products table says when a control is the dark one.
+- an Agilent or Bruker folder inside a folder of the same name opens on the site and in the app.
+- a ChemStation `DATA.MS` opens outside its `.D` folder, under any name.
+- a DDA run with isolation windows of 5 m/z or more is read as DDA, no longer as DIA.
+- a calibration with standards in different units (ppb and ppm, µg/L and mg/L) is fitted instead of refused, and a QC in another unit gets its accuracy.
+- the loading icon stands still when the system asks for reduced motion.
+- in the feature table, the summed areas of a formula name their series, and the trend draws one line per series.
+- the kinetics of a feature keep two series apart; `flow archive` of a product study is no longer called partial; the FWHM of a row is in scans.
+- the Windows icon is sharper in the taskbar.
+- after a file was moved in the list or removed, the UV spectrum and its table, the pump pressure, the XIC over a peak and the MS2 isolation window could show the data of another file. A file opened with the name of a removed one could show the channels, MS2 marks and gradient of the first.
+- «Include DAD spectra» writes the UV spectra of a Waters, Shimadzu or mzPeak run on the site too.
+- in files recorded with polarity switching, a target without a polarity gets its full area; the polarity used is shown
+- spectra of SCIEX QSTAR `.wiff` files have the right masses and counts. They could be shifted by one unit or more, with a false giant peak in a few scans. Open the files again and repeat the work made on them.
+- standards written in ppb and in ppm are counted as different levels in the run order check, in the replicates and in their colours
+- the line of the map could stay at an old time after the cursor moved on another panel.
+- in the browser, all the samples ticked in a SCIEX `.wiff` open with their own names, and "Centroid" works for every model. The first spectrum of a file is the exact scan at the top of the chromatogram, also for Waters files with a lock mass.
+- a work with Agilent, Waters or Bruker folders saved in the app opens in the browser (and the other way round) with its sample types, times and corrected areas. These folders now have the same SHA-256 in the browser, the app and the command line.
+- in the product search, a file that ends early no longer makes a small late peak the parent.
+- Agilent runs with a profile and a peak list in each record give the profile on request, and TOF runs of the first MassHunter programs open with every scan.
+- in the integrations table one m/z measured in both polarities is two channels, and the retention time reference is found among isomers in scheduled windows
+- the ion ratio check takes "Compound quantifier" as the quantifier also when another transition has a lower Q3
+- the transitions step of Flow integrates a jagged MRM peak whole, and lists it once among the candidates
+- the exported table of a high-resolution spectrum has the same digits whether the scan was opened from the chromatogram or with the arrow keys.
+- a Bruker, Agilent or Waters folder that lost its .d or .raw when it was renamed opens, also from a .zip
+- MS1 spectra show and export the scan number of the instrument, a ramped collision energy is one energy, saved figures keep the whole name of their file, and `file convert` says when it leaves UV spectra out.
+- when the search engine of the libraries does not start, the notice says why.
+- a Flow study saved on the site names the original `.raw` file or `.d` folder, not an mzML that does not exist.
+- the intensities of Bruker BAF runs with packed profiles are right also after a very steep peak, and the runs of the first micrOTOF programs open.
+- an mzXML, mzML or CDF file with the name of another format (for example `.raw`) opens as what it is.
+- works saved with 1.2.0 find their Waters, Agilent and Shimadzu files again when they are opened on another computer or in a new browser
+- older Thermo TSQ files give one trace per transition and no scan is read as empty; a damaged spectrum of a SCIEX TOF file is now reported.
+- in Draw, a paste right after a cut or a copy is no longer lost on a busy computer.
+- the pressure of an Accela pump in a Thermo .raw is a pressure in its own unit, no longer an analog input in volts.
+- a Bruker scimaX run opens: its FT-ICR calibration has a second-order term.
+- the UV peaks step no longer stops when a peak ends on the last point of the run
+- SCIEX TOF files with a targeted method that takes one precursor in several experiments show the precursor of every MS2 spectrum.
+- Waters SELECT SERIES Cyclic IMS: each MS2 scan has its own precursor and collision energy, and the survey scans are MS1. An imaging run of the same family gives the position of each scan.
+- the app window no longer stays empty when one of its own files does not load at the start; it starts again by itself.
 
 ### Other merged changes
 - file convert --json: read_report (read-report/1) per written file (READ-REPORT-ONE 2/3)
@@ -1429,9 +1503,37 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Site: 1.6 MB less on the first visit, packs start from what the cache holds (SITE-PACK-PREFIX)
 - WIFF: count points without storing them, read nibble and sector runs at once
 - Two optional packages with 47 more GNPS libraries (LIB-GNPS-DEPOSITED)
+- Read the profile scans of a Shimadzu single quadrupole (#6423)
+- tp: write formula groups into the product table
 - Read empty scans and a flex calibration as MSConvert does
 - tp: give every file its area in the table of the products
-- mzTab-M: one study variable for each series and time, so the means are no longer those of all the samples together. Export the files of a study with series or times again.
+- APP-PAGE-PACK: the page of the app in one smaller file
+- APP-MAC-UPDATE-ARCH: a Mac update brings one processor
+- Site: order the index rounds and decode the scans of a .raw on helper workers
+- mzTab-M: one study variable for each series and time (MZTAB-SERIES)
+- Update the offline copy by differences
+- Write mzPeak files (draft 0.9) from the site, the app and the CLI (MZPEAK-WRITE)
+- Tables: two series of one time are never averaged as replicates (TABLE-SERIES-MIX)
+- Open a heavy file sooner: scan text read once, hash read ahead, channels built once
+- table compare: a detected peak is not noise (COMPARE-MEDIAN-HIDES)
+- Scheduled MRM of the Triple Quad 7500, Thermo TSQ transitions and strong Waters scans read right (WIFF-SMRM-7500, RAW-SRM-SHARED-Q3)
+- kinetic_class, trend and pillars: a detected peak is not noise (KINETIC-MEDIAN-HIDES)
+- Flow feature table: one row per formula, one row per peak in the export (FLOW-TP-FORMULA-ROWS)
+- Leave the version of mzLab out of the pinned .raw hashes
+- A damaged chromatogram no longer takes the spectra away, and small damage in a QqQ profile is told (TRACE-DAMAGE-TOLD)
+- Keep a keyboard tooltip and a group name being typed when the page is drawn again (NIGHT-1225-REDS)
+- Eleven reader defects: Numpress, MRM stored as spectra, MassHunter UV spectra, resolution without an analyzer, instrument names (HR-NEAR-CENTROIDS)
+- Measure how much of a file the readers understand, and read the LC program they missed
+- SCIEX methods: the Q1 resolution of each experiment is shown (FILE-METHOD-FIELDS)
+- Conversion to mzML keeps the terms of SRM and SIM chromatograms (CONV-SRM-CE-KEPT)
+- Flow results: course and evidence of each product, one m/z tolerance (FLOW-RESULT-COLUMNS)
+- Read the LC program of Shimadzu .lcd and Bruker timsTOF, and small fields
+- Reference library: more than one release, and files kept as a link (LIB-SHELVES)
+- Open a recent timsTOF run, and keep the ion mobility of a negative one (TIMS-CALIB-MODEL2)
+- Main red: the LC traces of a Bruker run carry the terms field (MAIN-RED-CHROM-TERMS)
+- Fewer .wasm files: 45 become 30, and the regulatory lists are served once (WASM-JOIN-2)
+- Why an ion is missing from Flow, checked on real files (FLOW-WHY-REAL)
+- Keep the areas of a hidden file when the last shown file is removed (AREAS-LOST-OTHER-REMOVED)
 
 ## [1.2.0] - 2026-12-16
 
