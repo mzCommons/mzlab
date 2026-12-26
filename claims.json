@@ -38,6 +38,7 @@
   },
   "FLOW-TICK-FILES": {
     "branch": "claude/project-thread-seikc2",
+    "checkout": "cfc2cd95a3f244839bc46d65621d73a2",
     "created": 1798322028,
     "expires": 1798332828,
     "lease": 10800,
