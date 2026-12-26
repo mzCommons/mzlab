@@ -155,3 +155,58 @@ fn unit_resolution_lists_the_changes_of_the_same_nominal_mass() {
     }
     assert!(next(&a, "accurate_mass").is_some());
 }
+
+#[test]
+fn a_peak_names_the_piece_it_comes_from() {
+    let given = format!("\"change\":\"+O\",\"ms2\":{MOVED},\"parent_ms2\":{PARENT_MS2}");
+    let plain = ask(&given);
+    let a = ask(&format!("{given},\"pieces\":true"));
+    assert!(plain.get("spectra").is_none());
+    let peaks = |of: &str| a.get("spectra").unwrap().get(of).unwrap().arr().to_vec();
+    let int = |x: &Value, k: &str| x.get(k).and_then(Value::f64).unwrap() as usize;
+    let mut told = 0;
+    for s in a.get("structures").unwrap().arr() {
+        let Some(list) = s.get("explains") else {
+            assert_eq!(s.get("kept").and_then(Value::bool), Some(false));
+            continue;
+        };
+        told += 1;
+        let made = Record::from_smiles(text(s, "smiles")).unwrap();
+        assert!(!s.get("change").unwrap().arr().is_empty());
+        for e in list.arr() {
+            let Some(formula) = e.get("formula").and_then(Value::str) else {
+                assert!(e.get("atoms").is_none());
+                continue;
+            };
+            // the ion weighs what the peak says, and its atoms are the ones of the formula
+            let f = elements::parse_formula(formula).unwrap();
+            let electron = 0.000_548_579_9;
+            let mz = peaks(text(e, "of"))[int(e, "peak")]
+                .get("mz")
+                .unwrap()
+                .f64();
+            let error = e.get("error").and_then(Value::f64).unwrap();
+            assert!((mz.unwrap() - error - (elements::mass(&f) - electron)).abs() < 2e-4);
+            let atoms = e.get("atoms").unwrap().arr();
+            let carbons = atoms
+                .iter()
+                .filter(|i| made.atoms[i.f64().unwrap() as usize].el == "C");
+            let want = f.iter().find(|x| x.0 == "C").map_or(0, |x| x.1);
+            assert_eq!(carbons.count() as u64, want);
+        }
+    }
+    assert!(told > 0 && told <= EXPLAINED);
+}
+
+#[test]
+fn a_peak_no_piece_explains_has_no_atoms() {
+    let a = ask(&format!(
+        "\"change\":\"+O\",\"ms2\":[[121.0284,100],[70.5,50]],\"parent_ms2\":{PARENT_MS2},\"pieces\":true"
+    ));
+    let first = &a.get("structures").unwrap().arr()[0];
+    let of = |x: &&Value| text(x, "of") == "product";
+    let list = first.get("explains").unwrap().arr();
+    let own: Vec<_> = list.iter().filter(of).collect();
+    assert_eq!(own.len(), 1);
+    assert_eq!(own[0].get("peak").and_then(Value::f64), Some(1.0));
+}

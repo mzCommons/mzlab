@@ -15,6 +15,7 @@ mod look;
 mod rules;
 mod short;
 
+use draft::Finished;
 use look::weak_groups;
 use rules::drafts;
 
@@ -29,6 +30,10 @@ pub struct Product {
     pub atoms: Vec<usize>,
     /// Mass each atom gained over the atom of the parent it comes from, its hydrogens included.
     pub gain: Vec<f64>,
+    /// The same by element, as `(element, atoms gained or lost)`.
+    pub gained: Vec<Vec<(String, i64)>>,
+    /// The atoms of the product in the order `smiles` writes them.
+    pub written: Vec<u32>,
     /// The change makes a group that falls apart or rearranges on its own (`weak_groups`).
     pub unstable: bool,
 }
@@ -127,7 +132,7 @@ pub fn products(parent: &Record, kinds: &[&'static str]) -> Vec<Product> {
     let mut seen: BTreeMap<String, usize> = BTreeMap::new();
     for &kind in kinds {
         for (atom, draft) in drafts(&plain, &graph, kind) {
-            let Some((rec, gain)) = draft.finish(&plain) else {
+            let Some(Finished { rec, gain, gained }) = draft.finish(&plain) else {
                 continue;
             };
             let key = rec.can();
@@ -141,7 +146,8 @@ pub fn products(parent: &Record, kinds: &[&'static str]) -> Vec<Product> {
                 }
                 continue;
             }
-            let (Ok(graph), Some(smiles)) = (Mol::from_record(&rec, true), short::smiles(&rec))
+            let (Ok(graph), Some((smiles, written))) =
+                (Mol::from_record(&rec, true), short::smiles(&rec))
             else {
                 continue;
             };
@@ -156,6 +162,8 @@ pub fn products(parent: &Record, kinds: &[&'static str]) -> Vec<Product> {
                 kinds: vec![kind],
                 atoms: vec![atom],
                 gain,
+                gained,
+                written,
             });
         }
     }

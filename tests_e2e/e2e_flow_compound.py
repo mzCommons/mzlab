@@ -1,7 +1,7 @@
-"""The page of one compound of the Flow results (flow/lazy/flow-button-compound.js) with the two high-resolution example files and their molecule: the molecule and its products have a name, each datum stands once, the structure
-shows where a product changed, the area runs over real time, the copies hold what they say, and Open in Data shows the XIC.
+"""The page of one compound of the Flow results (flow/lazy/flow-button-compound.js) with the two high-resolution example files and their molecule: the molecule and its products have a name, each datum stands once, the structures a product
+can have stand beside its MS2, linked both ways, the area runs over real time, the copies hold what they say, and Open in Data shows the XIC.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_compound.py"""
-# covers: flow/lazy/flow-batch-desktop.js, flow/lazy/flow-button-compound.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-evidence.js, mzlab/web/explore.js
+# covers: flow/lazy/flow-batch-desktop.js, flow/lazy/flow-button-compound.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js, flow/lazy/flow-button-structures.js, flow/lazy/worker-flow-structures.js, flow/lazy/flow-evidence.js, mzlab/web/explore.js
 import os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -58,13 +58,35 @@ try:
             table.get_by_role("button", name=re.compile("^TP 333")).focus(); pg.keyboard.press("Enter"); read()
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
             facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation")
-            expect(one.locator(".flow-ms2 svg[aria-label]")).to_be_visible(timeout=60000); expect(one.locator(".flow-zone svg")).to_be_visible(timeout=60000)
-            for title in ("Chromatogram", "MS²", "Where it changed", "Areas", "Isotopes"): expect(one.get_by_role("heading", name=title, exact=True)).to_have_count(1)
-            assert one.locator(".flow-zone svg, .flow-figure svg").count() >= 4 and one.get_by_role("heading", name="Area over time: rises").count() == 1
+            expect(one.locator(".flow-tps .tp-molecule svg")).to_be_visible(timeout=60000)
+            for title in ("Chromatogram", "Proposed structures", "Areas", "Isotopes"): expect(one.get_by_role("heading", name=title, exact=True)).to_have_count(1)
+            assert one.locator(".flow-ms2, .flow-zone").count() == 0      # the same spectrum and the same place are not shown twice
+            assert one.locator(".flow-figure svg").count() >= 4 and one.get_by_role("heading", name="Area over time: rises").count() == 1
             text = one.inner_text()
             for once in ("333.15", "15.99", "Hydroxylation", "Reaction"): assert text.count(once) == 1, (once, text.count(once))
             for never in ("HRMS-", "Row ID", "undefined", "null", "NaN", " · "): assert never not in text, never
         step("a product: its change, its spectrum, its structure and its areas, each datum once", product)
+
+        def structures():
+            part = one.locator(".flow-tps"); said = part.locator(".tp-said"); expect(said).to_contain_text(re.compile("^(One structure|One part of the molecule|Not decided)")); expect(said).to_contain_text("Level 3")
+            buttons = part.locator(".tp-list button"); shares = [int(re.search(r"(\d+)%", x).group(1)) for x in buttons.all_inner_texts()]
+            assert len(shares) > 1 and shares == sorted(shares, reverse=True), shares
+            assert part.locator(".tp-keys button").count() >= 3 and "NaN" not in part.inner_text()
+            lit = lambda: part.evaluate("p => ({ peaks: p.querySelectorAll('.tp-peak.on').length, rows: p.querySelectorAll('tr.on').length, atoms: p.querySelectorAll('circle.tp-piece').length, all: p.querySelectorAll('.tp-atom').length })")
+            # a peak to its piece, from the table and from the spectrum
+            row = part.locator("tr[data-key^='0:']").first; row.locator("button").focus(); pg.keyboard.press("Enter"); x = lit(); assert x["peaks"] == x["rows"] == 1 and 0 < x["atoms"] < x["all"], x
+            assert row.locator("button").get_attribute("aria-pressed") == "true"
+            pg.keyboard.press("Enter"); pg.locator("h2").first.hover(); assert lit()["atoms"] == 0
+            place = part.locator(".tp-peak.for[data-side='0'] circle").first.bounding_box(); pg.mouse.move(place["x"] + 3, place["y"] + 20); x = lit(); assert x["peaks"] == 1 and x["atoms"] > 0, x
+            # an atom to its peaks, with the pointer and with the keys
+            atoms = part.locator(".tp-atom"); atoms.nth(3).hover(); x = lit(); assert x["atoms"] == 1 and x["peaks"] == x["rows"] > 0, x
+            atoms.first.focus(); pg.keyboard.press("ArrowRight"); expect(atoms.nth(1)).to_be_focused(); assert re.match(r"Atom 2 of \d+, peaks: \d+$", atoms.nth(1).get_attribute("aria-label"))
+            # another structure: its own drawing and its own peaks
+            before = part.locator(".tp-peaks").inner_text(); first = part.locator(".tp-molecule svg").evaluate("s => s.outerHTML"); buttons.nth(1).click(); expect(buttons.nth(1)).to_have_attribute("aria-pressed", "true")
+            pg.wait_for_function("(() => !!document.querySelector('.flow-tps .tp-molecule svg'))()"); lib.hold(pg, 500)
+            assert part.locator(".tp-molecule svg").evaluate("s => s.outerHTML") != first and part.locator(".tp-peaks").inner_text() != before
+            buttons.first.click()
+        step("the structures: a peak lights its piece, an atom its peaks, with the pointer and the keys; each structure has its own", structures)
 
         def scheme():
             part = one.locator("details", has=pg.locator("summary", has_text="Transformation scheme")); expect(part).to_have_count(1); assert not part.evaluate("d => d.open")

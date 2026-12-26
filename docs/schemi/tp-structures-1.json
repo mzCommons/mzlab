@@ -133,6 +133,66 @@
           },
           "unstable": {
             "type": "boolean"
+          },
+          "change": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Only with `pieces`, structures kept (the first 12): the atoms the change touched, 0-based positions in `smiles`"
+          },
+          "unexplained": {
+            "type": "number",
+            "description": "Only with `pieces`: the share of the signal of the product, among the peaks used, that no piece explains"
+          },
+          "explains": {
+            "type": "array",
+            "description": "Only with `pieces`: what each peak says for this structure against the plain average of the others, and the piece it comes from; without `atoms` the structure does not explain the peak",
+            "items": {
+              "type": "object",
+              "required": [
+                "of",
+                "peak",
+                "log_odds"
+              ],
+              "properties": {
+                "of": {
+                  "enum": [
+                    "product",
+                    "parent"
+                  ]
+                },
+                "peak": {
+                  "type": "integer",
+                  "description": "0-based position in `spectra`"
+                },
+                "log_odds": {
+                  "type": "number"
+                },
+                "formula": {
+                  "type": "string",
+                  "description": "formula of the ion, charge left out"
+                },
+                "error": {
+                  "type": "number",
+                  "description": "measured minus expected m/z"
+                },
+                "hydrogens": {
+                  "type": "integer",
+                  "description": "hydrogens moved when the bonds were cut"
+                },
+                "cuts": {
+                  "type": "integer"
+                },
+                "atoms": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "description": "0-based positions in `smiles`; for a peak of the parent, the same piece before the change"
+                }
+              }
+            }
           }
         }
       }
@@ -162,6 +222,54 @@
           },
           "log_odds": {
             "type": "number"
+          }
+        }
+      }
+    },
+    "spectra": {
+      "type": "object",
+      "description": "Only with `pieces` in the request: the peaks used",
+      "required": [
+        "product",
+        "parent"
+      ],
+      "properties": {
+        "product": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "mz",
+              "height"
+            ],
+            "properties": {
+              "mz": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number",
+                "description": "% of the highest"
+              }
+            }
+          }
+        },
+        "parent": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "mz",
+              "height"
+            ],
+            "properties": {
+              "mz": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number",
+                "description": "% of the highest"
+              }
+            }
           }
         }
       }

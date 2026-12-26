@@ -15,8 +15,8 @@ fn valences(el: &str) -> &'static [u32] {
     }
 }
 
-/// The SMILES of a record without stereochemistry: an atom keeps its brackets when a charge, an isotope, a radical or its hydrogens need them.
-pub(super) fn smiles(m: &Record) -> Option<String> {
+/// The SMILES of a record without stereochemistry, and its atoms in the order written: an atom keeps its brackets when a charge, an isotope, a radical or its hydrogens need them.
+pub(super) fn smiles(m: &Record) -> Option<(String, Vec<u32>)> {
     let (text, order) = m.to_smiles_with_order().ok()?;
     let mut used = vec![0u32; m.atoms.len()];
     for b in &m.bonds {
@@ -45,5 +45,5 @@ pub(super) fn smiles(m: &Record) -> Option<String> {
             }
         }
     }
-    Some(out)
+    Some((out, order))
 }

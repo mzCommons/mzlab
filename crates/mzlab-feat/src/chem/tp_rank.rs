@@ -123,6 +123,8 @@ pub struct Reading {
     pub own: usize,
     /// Per structure, what each of `peaks` adds to its log odds.
     says: Vec<Vec<f64>>,
+    /// Per structure, the cheapest piece for each of `peaks`, when it is likelier than a peak nobody explains.
+    pieces: Vec<Vec<Option<Best>>>,
 }
 
 impl Reading {
@@ -164,7 +166,7 @@ pub fn read(products: &[Product], parent: &Mol, spectra: &Spectra) -> Reading {
         res,
         w: res.weights(),
     };
-    let says: Vec<Vec<f64>> = products.iter().map(|p| sheet.says(p)).collect();
+    let (says, pieces): (Vec<Vec<f64>>, Vec<_>) = products.iter().map(|p| sheet.says(p)).unzip();
     let own = sheet.own.len();
     let scores: Vec<f64> = products
         .iter()
@@ -182,8 +184,14 @@ pub fn read(products: &[Product], parent: &Mol, spectra: &Spectra) -> Reading {
         peaks: [sheet.own, sheet.parent].concat(),
         own,
         says,
+        pieces,
     }
 }
+
+#[path = "tp_rank_pieces.rs"]
+mod pieces;
+use pieces::Best;
+pub use pieces::Piece;
 
 #[path = "tp_next_ions.rs"]
 mod next_ions;
@@ -199,18 +207,21 @@ struct Sheet {
 }
 
 impl Sheet {
-    /// What each peak adds to the log odds of `p`: those of the product, then those of the parent.
-    fn says(&self, p: &Product) -> Vec<f64> {
+    /// What each peak adds to the log odds of `p`, and the piece that explains it: those of the product, then those of the parent.
+    fn says(&self, p: &Product) -> (Vec<f64>, Vec<Option<Best>>) {
         let Some((own, theirs)) = self.costs(p, |_, _| {}) else {
-            return vec![0.0; self.own.len() + self.parent.len()];
+            let n = self.own.len() + self.parent.len();
+            return (vec![0.0; n], vec![None; n]);
         };
         let mut out = self.weigh(&self.own, &own, &self.w.product);
         out.extend(self.weigh(&self.parent, &theirs, &self.w.parent));
-        out
+        let held = |list: Vec<Best>, floor| list.into_iter().map(move |b| b.likely(floor));
+        let named = held(own, self.w.product.floor).chain(held(theirs, self.w.parent.floor));
+        (out, named.collect())
     }
 
-    /// The cost of the cheapest piece of `p` for each peak of the product and of the parent; `ion` gets the m/z and the cost of every ion `p` can give.
-    fn costs(&self, p: &Product, mut ion: impl FnMut(f64, f64)) -> Option<(Vec<f64>, Vec<f64>)> {
+    /// The cheapest piece of `p` for each peak of the product and of the parent; `ion` gets the m/z and the cost of every ion `p` can give.
+    fn costs(&self, p: &Product, mut ion: impl FnMut(f64, f64)) -> Option<(Vec<Best>, Vec<Best>)> {
         let kinds: Vec<u8> = (0..p.graph.bonds.len())
             .map(|k| kind(&p.graph, k))
             .collect();
@@ -218,8 +229,8 @@ impl Sheet {
         let w = self.w;
         let h = elements::mass_of("H").unwrap_or(0.0);
         let proton = if self.positive { 1.0 } else { -1.0 } * elements::PROTON;
-        let mut own = vec![f64::INFINITY; self.own.len()];
-        let mut theirs = vec![f64::INFINITY; self.parent.len()];
+        let mut own = vec![Best::NONE; self.own.len()];
+        let mut theirs = vec![Best::NONE; self.parent.len()];
         tree.each_piece(|piece| {
             let gain: f64 = (0..p.gain.len())
                 .filter(|i| (piece.atoms >> i) & 1 == 1)
@@ -243,11 +254,11 @@ impl Sheet {
                 for i in within(&self.own, mz, window) {
                     let c =
                         cost + self.met(&w.product, self.own[i].0, -gain, changed, &self.parent);
-                    own[i] = own[i].min(c);
+                    own[i].meet(c, &piece, moved, self.own[i].0 - mz);
                 }
                 for i in within(&self.parent, mz - gain, window) {
                     let c = cost + self.met(&w.parent, self.parent[i].0, gain, changed, &self.own);
-                    theirs[i] = theirs[i].min(c);
+                    theirs[i].meet(c, &piece, moved, self.parent[i].0 - (mz - gain));
                 }
             }
         });
@@ -280,13 +291,14 @@ impl Sheet {
     }
 
     /// The log likelihood ratio of the peaks: what a cost says over a peak nobody explains, by height, mass and number of peaks.
-    fn weigh(&self, peaks: &[(f64, f64)], costs: &[f64], r: &weights::Role) -> Vec<f64> {
+    fn weigh(&self, peaks: &[(f64, f64)], costs: &[Best], r: &weights::Role) -> Vec<f64> {
         let floor = 1.0 / (1.0 + libm::exp(-r.floor));
         let count = self.w.count_exp * libm::log(peaks.len().max(1) as f64 / 20.0);
         peaks
             .iter()
             .zip(costs)
-            .map(|(&(mz, rel), &c)| {
+            .map(|(&(mz, rel), best)| {
+                let c = best.cost;
                 if !c.is_finite() {
                     return 0.0;
                 }

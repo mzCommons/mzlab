@@ -52,6 +52,7 @@
     "../../flow/lazy/worker-flow-web.js",
     "../../flow/lazy/worker-flow-package.js",
     "../../flow/lazy/worker-flow-mirror.js",
+    "../../flow/lazy/worker-flow-structures.js",
     "../../flow/lazy/worker-flow-wasm.js",
     "../../mzlab/web/libreria-cartella.js",
     "../../mzlab/web/libreria-rete.js",

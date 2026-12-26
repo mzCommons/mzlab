@@ -126,10 +126,10 @@
     const box = U.figures.fluid((/** @type {number} */ w) => U.figures.isotopes(w, 180, fit.sticks));
     place.replaceWith(part(t("isotopes"), [legend([["key-seen", t("measured")], ["key-due", t("expected")]]), picture(box)], box));
   }
-  /** The MS2 of the row, against the one of the molecule when the run compared them. @param {HTMLElement} place @param {any} r @param {any} d @param {any} doc */
-  async function fragments(place, r, d, doc) {
+  /** The MS2 of the row, against the one of the molecule when the run compared them. @param {HTMLElement} place @param {any} r @param {any} d @param {any} doc @param {any} parentDoc */
+  async function fragments(place, r, d, doc, parentDoc) {
     if (!doc.ms2?.mz.length) return false;
-    const { arc } = r.proposal || {}, other = arc?.ms2 && d.parent ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc.ms2 : null;
+    const { arc } = r.proposal || {}, other = arc?.ms2 ? parentDoc?.ms2 : null;
     const shared = other ? { equal: arc.ms2.equal, shifted: arc.ms2.shifted, by: -arc.dm } : null, titles = [d.name(r).name, d.parent ? d.name(d.parent).name : ""].filter(Boolean);
     const box = U.figures.fluid((/** @type {number} */ w) => U.figures.spectrum(w, other ? 300 : 240, doc.ms2, other, shared, d.digits > 1 ? 4 : 1, titles));
     const keys = shared && legend([["key-seen", t("shared", { n: shared.equal.length })], ["key-moved", t("moved", { n: shared.shifted.length })]]);
@@ -138,9 +138,14 @@
     place.replaceWith(whole);
     return true;
   }
-  /** Where the molecule changed: only for a signal with an MS2 of its own that points at some atoms. @param {any} r @param {any} d */
+  /** The atoms `tp.position` points at: only for a signal with an MS2 of its own. @param {any} r @param {any} d @returns {number[]} */
+  function pointed(r, d) {
+    const site = r.ms2 && d.digits > 1 && d.sites?.rows.find((/** @type {any} */ x) => x.id === r.id)?.site;
+    return [...new Set((site?.classes || []).filter((/** @type {any} */ c) => c.status === "supported").flatMap((/** @type {any} */ c) => c.atoms))];
+  }
+  /** Where the molecule changed. @param {any} r @param {any} d */
   function zone(r, d) {
-    const site = r.ms2 && d.digits > 1 && d.sites?.rows.find((/** @type {any} */ x) => x.id === r.id)?.site, atoms = [...new Set((site?.classes || []).filter((/** @type {any} */ c) => c.status === "supported").flatMap((/** @type {any} */ c) => c.atoms))];
+    const atoms = pointed(r, d);
     if (!atoms.length) return null;
     const box = el("div", "flow-zone");
     const draw = async () => {
@@ -211,25 +216,34 @@
     return (await search(f, 12)).filter((/** @type {any} */ x) => x.formula === f);
   }
 
+  /** The structures the product can have with its MS2, or the MS2 alone and where the molecule changed. What the two methods say of the place is shown once, unless they disagree. @param {any} at @param {any} r @param {any} d @param {any} doc */
+  async function spectra(at, r, d, doc) {
+    const parentDoc = r.tp !== "parent" && d.parent && doc.ms2 ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc : null, found = await U.structures.answer(r, d, doc, parentDoc).catch(() => null);
+    const contrary = !!found && U.structures.contrary(found.said, pointed(r, d));
+    if (found) at.structures.replaceWith(U.structures.part(found, d, { name: d.name(r).name, parent: d.parent ? d.name(d.parent).name : "", contrary, tools: { copy, picture, legend } }));
+    at.zone(!found || contrary);
+    if (!found) await fragments(at.fragments, r, d, doc, parentDoc);
+  }
+
   /** The figures that need the raw files. @param {any} at the places @param {any} r @param {any} d @param {any} m */
   async function read(at, r, d, m) {
-    if (d.imported) return at.signal.remove();
-    if (r.q3) { at.said.textContent = I18N.t("flow.traces.transition"); return; }
+    if (d.imported) { at.zone(); return at.signal.remove(); }
+    if (r.q3) { at.zone(); at.said.textContent = I18N.t("flow.traces.transition"); return; }
     try {
       const got = await U.traces.read(d.F, d.o, r);
       if (!at.signal.isConnected) return;
-      if (got.away) { at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); U.programs.whenOpened(at.signal, () => read(at, r, d, m)); return; }
+      if (got.away) { at.zone(); at.said.textContent = I18N.t("flow.traces.away", { files: got.away.join(", ") }); U.programs.whenOpened(at.signal, () => read(at, r, d, m)); return; }
       if (at.data.disabled) { const b = toData(r, m); at.data.replaceWith(b); at.data = b; }
       const traces = m.files.map((/** @type {any} */ s) => { const x = got.doc.xic.find((/** @type {any} */ q) => q.file === s.file); return { name: s.name, colour: s.colour, rt: x?.rt || [], y: x?.y || [] }; });
       const box = U.figures.fluid((/** @type {number} */ w) => U.figures.signal(w, Math.min(360, Math.max(240, w * .4)), traces, got.peak));
       at.said.replaceWith(box);
       at.signal.firstElementChild.append(legend(m.files.map((/** @type {any} */ s) => [s.colour, s.name])), picture(box));
       const own = got.doc.ms2?.own !== false;
-      await Promise.all([isotopes(at.isotopes, r, d, got.doc).catch(() => {}), fragments(at.fragments, r, d, got.doc).catch(() => {})]);
+      await Promise.all([isotopes(at.isotopes, r, d, got.doc).catch(() => {}), spectra(at, r, d, got.doc).catch(() => at.zone())]);
       if (got.doc.ms2 && own) await U.traces.compared(at.library, d.F, d.o, got.doc, [{ name: r.name }, ...d.info.rivals, ...(r.alternatives || []).map((/** @type {string} */ name) => ({ name }))].filter(n => n.name || n.entry));
       // the same spectrum is not drawn twice: against the library, or against the molecule
       if (at.library.querySelector("canvas") && !r.proposal?.arc?.ms2) for (const e of at.library.parentElement.querySelectorAll(".flow-ms2")) e.remove();
-    } catch (error) { at.said.textContent = I18N.t("flow.traces.failed") + U.reason(error); }
+    } catch (error) { at.zone(); at.said.textContent = I18N.t("flow.traces.failed") + U.reason(error); }
   }
 
   /** Everything of a row as text, for a sheet or a notebook. @param {HTMLElement} page @param {any} name */
@@ -254,16 +268,19 @@
     title.tabIndex = -1;
     title.setAttribute("aria-level", "1");
     back.className = "flow-back";
-    const box = el("article", "flow-one"), role = d.role(r), at = { signal: el("section", ""), said: node("p", I18N.t("flow.traces.reading")), isotopes: node("div"), fragments: node("div"), library: node("div"), data: toData(r, m) };
+    const box = el("article", "flow-one"), role = d.role(r), at = { signal: el("section", ""), said: node("p", I18N.t("flow.traces.reading")), isotopes: node("div"), structures: node("div"), fragments: node("div"), library: node("div"), data: toData(r, m) };
     at.said.setAttribute("role", "status");
     at.signal.append(el("div", "flow-part", node("h3", t("signal"))), at.said);
-    const where = zone(r, d), area = areas(m, shares), rest = el("div", "flow-more"), curve = points.length > 1 && top;
+    // drawn once, when it is known that nothing else says it
+    const where = node("div"), area = areas(m, shares), rest = el("div", "flow-more"), curve = points.length > 1 && top;
     rest.hidden = true;
     const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit));
     const time = drawn && part([t("overTime"), d.course(r).course ? I18N.t("flow.course." + d.course(r).course) : course(points)].filter(Boolean).join(": "), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
     box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name) }), t("copyAll")), !d.imported && at.data),
-      facts(r, d, m),
+      facts(r, d, m), at.structures,
       el("div", "flow-cols", el("div", "", at.signal, at.fragments, at.library, el("div", "flow-pair", area, at.isotopes)), el("div", "", where, time, rest)));
+    /** @type {HTMLElement} */ let place = where;
+    at.zone = (shown = true) => { const next = (shown && zone(r, d)) || node("div"); place.replaceWith(next); place = next; };
     closed(rest, r, d);
     read(at, r, d, m);
     return box;
@@ -271,7 +288,7 @@
 
   /** Opens the page of `rows[at]` over the dialog of the results, and gives the table back at the end. @param {HTMLElement} from the button of the row @param {any[]} rows as the table shows them @param {number} at @param {(r: any) => any} known what the table knows of a row */
   async function open(from, rows, at, known) {
-    await G.TPLAZY.load("flow-button-figures.js", "flow-evidence.js", "flow-button-traces.js");
+    await G.TPLAZY.load("flow-button-figures.js", "flow-button-structures.js", "flow-evidence.js", "flow-button-traces.js");
     const host = /** @type {HTMLElement} */ (from.closest("dialog")), scroller = /** @type {HTMLElement} */ (document.scrollingElement), kept = scroller.scrollTop;
     /** @type {HTMLElement | null} */ let shown = null;
     const back = () => {

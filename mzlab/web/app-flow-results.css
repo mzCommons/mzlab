@@ -64,8 +64,61 @@
 .flow-one .flow-more[hidden]{display:none}
 .flow-one summary{min-height:32px;line-height:32px;cursor:pointer}
 .flow-one .flow-more ul{margin:.1rem 0 .5rem;padding-inline-start:1.1rem}
-@container (max-width:52rem){.flow-one .flow-cols{grid-template-columns:minmax(0,1fr)}}
-@media(pointer:coarse){#flow-review .flow-one button,.flow-one summary{min-height:44px}#flow-review .flow-one button.flow-copy{min-width:44px;min-height:44px}.flow-one .flow-part{min-height:44px;padding-inline-end:48px}}
+.flow-one .flow-tps{margin-bottom:1.4rem!important}
+.flow-one .tp-said{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem .9rem;margin:0;font-size:.875rem}
+.flow-one .tp-said span{color:var(--muted)}
+.flow-one .tp-contrary{margin:0 0 .4rem;color:var(--flow-moved);font-size:.875rem}
+.flow-one .tp-grid{display:grid;grid-template:"figure side" auto "peaks side" 1fr/minmax(0,1.65fr) minmax(0,1fr);gap:.6rem 2rem;align-items:start}
+.flow-one .tp-grid>.flow-figure{grid-area:figure}
+.flow-one .tp-side{grid-area:side;display:grid;gap:.5rem;min-width:0}
+.flow-one .tp-table{grid-area:peaks;min-width:0}
+.flow-one .tp-keys{display:flex;flex-wrap:wrap;gap:.2rem .4rem}
+#flow-review .flow-one .tp-keys button{min-height:28px;padding:0 .5rem;border-color:transparent;background:none;font-weight:400;font-size:.8125rem}
+#flow-review .flow-one .tp-keys button:hover{background:var(--soft)}
+.flow-one .tp-keys small{color:var(--muted)}
+.flow-one .tp-scroll{position:relative;max-height:17rem;overflow:auto}
+.flow-one .tp-drawing{position:relative;background:#fff;border-radius:6px;padding:.4rem}
+.flow-one .tp-drawing>span{position:absolute;top:.2rem;inset-inline-end:.2rem}
+.flow-one .tp-molecule{min-height:12rem;display:grid;place-items:center}
+.flow-one .tp-molecule svg{display:block;width:min(100%,calc(var(--wide)*1.4));height:auto;max-height:22rem}
+.flow-one .tp-piece{fill:#a9c4f7;stroke:#a9c4f7;stroke-linecap:round}
+.flow-one circle.tp-piece,.flow-one circle.tp-change{stroke:none}
+.flow-one .tp-change{fill:#f5b26b;stroke:#f5b26b;stroke-linecap:round}
+.flow-one .tp-atom{fill:transparent;cursor:pointer;outline:none}
+.flow-one .tp-atom:is(.on,:focus-visible){stroke:#1d4ed8;stroke-width:2}
+.flow-one i.key-change{background:#f5b26b}
+.flow-one .tp-list{display:flex;flex-wrap:wrap;gap:.4rem}
+.flow-one .tp-list:empty{display:none}
+#flow-review .flow-one .tp-list button{display:grid;gap:.2rem;justify-items:center;padding:.3rem;font-size:.8125rem;font-variant-numeric:tabular-nums}
+.flow-one .tp-thumb{display:grid;place-items:center;width:6.2rem;height:4rem;background:#fff;border-radius:4px}
+.flow-one .tp-thumb svg{max-width:100%;max-height:4rem}
+.flow-one .tp-peak{stroke:var(--accent);fill:var(--accent)}
+.flow-one .tp-peak .peak{stroke-width:2}
+.flow-one .tp-peak.fits .peak{stroke-width:1.4}
+.flow-one .tp-peak.against{stroke:var(--flow-moved);fill:none}
+.flow-one .tp-peak.none{stroke:var(--muted)}
+.flow-one .tp-peak.none .peak{stroke-width:1.4;stroke-dasharray:3 2}
+.flow-one .tp-peak text{stroke:var(--panel);stroke-width:3px;stroke-linejoin:round;paint-order:stroke}
+.flow-one .tp-peak.on .peak{stroke-width:4}
+.flow-one .tp-peak.off{opacity:.3}
+.flow-one .flow-figure .unused{stroke:var(--muted);opacity:.3}
+.flow-one .flow-figure .small{font-size:9px}
+.flow-one .flow-tps .flow-figure svg{cursor:pointer}
+.flow-one .tp-peaks{width:100%;border-collapse:collapse;font-size:.8125rem}
+#flow-review .flow-one .tp-peaks :is(td,th){height:auto;padding:0 .5rem;border:0;line-height:1.4;text-align:start;white-space:nowrap}
+#flow-review .flow-one .tp-peaks .num{text-align:end;font-variant-numeric:tabular-nums}
+.flow-one .tp-peaks thead th{position:sticky;top:0;z-index:1;background:var(--panel);color:var(--muted);font-weight:400}
+#flow-review .flow-one .tp-peaks .tp-group th{padding-top:.5rem;font-weight:600}
+.flow-one .tp-peaks tr.on td{background:var(--soft)}
+.flow-one .tp-peaks tbody tr:not(.tp-group){cursor:pointer}
+#flow-review .flow-one .tp-peaks button{min-height:26px;padding:0 .3rem;border-color:transparent;background:none;font-variant-numeric:tabular-nums}
+#flow-review .flow-one .tp-peaks button[aria-pressed=true]{border-color:var(--accent);box-shadow:none}
+.flow-one .tp-key{display:inline-block;box-sizing:border-box;width:10px;height:10px;margin-inline-end:6px;vertical-align:-1px;border-radius:50%;background:var(--accent)}
+.flow-one .tp-key.fits{border-radius:2px;width:3px;margin-inline:3px 10px}
+.flow-one .tp-key.against{border-radius:0;background:linear-gradient(45deg,transparent 42%,var(--flow-moved) 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,var(--flow-moved) 42% 58%,transparent 58%)}
+.flow-one .tp-key.none{border-radius:0;width:3px;margin-inline:3px 10px;background:repeating-linear-gradient(var(--muted) 0 3px,transparent 3px 5px)}
+@container (max-width:52rem){.flow-one .flow-cols{grid-template-columns:minmax(0,1fr)}.flow-one .tp-grid{grid-template:"figure" auto "side" auto "peaks" auto/minmax(0,1fr)}.flow-one .tp-molecule svg{max-height:16rem}}
+@media(pointer:coarse){#flow-review .flow-one :is(.tp-peaks,.tp-keys) button,#flow-review .flow-one button,.flow-one summary{min-height:44px}#flow-review .flow-one button.flow-copy{min-width:44px;min-height:44px}.flow-one .flow-part{min-height:44px;padding-inline-end:48px}}
 .flow-trend{display:block;width:100%;min-width:96px;max-width:26rem;overflow:visible}
 #flow-review .flow-curve{width:28%}
 @media(hover:hover){#flow-review .flow-table tbody>tr[data-uid]:hover{background:var(--soft)}}

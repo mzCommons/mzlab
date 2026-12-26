@@ -1,0 +1,233 @@
+// @ts-check
+// The structures a product can have, in the page of one compound (flow-button-compound.js): the MS2 of the product over the one of its parent, the drawing of one structure and the peaks that
+// speak for it, against it or that it does not explain. A peak lights its piece of the drawing, an atom lights the peaks of the pieces that hold it. Numbers and pieces are the engine's
+// (`tp-structures/1` with `pieces`, `draw-image/1`); nothing is computed here but which side of zero a peak is on.
+(() => {
+  "use strict";
+  const G = /** @type {any} */ (window), U = G.QTOOLS.guided;
+  const { node, chem } = U;
+  const t = (/** @type {string} */ key, /** @type {any} */ params) => I18N.t(`flow.tps.${key}`, params);
+  const NS = "http://www.w3.org/2000/svg", STATES = ["for", "against", "fits", "none"];
+  /** Log odds under this say nothing (`LEAST` of tp_structures.rs). */
+  const LEAST = .1;
+  const signed = (/** @type {number} */ v, /** @type {number} */ digits) => (v < 0 ? "\u2212" : "+") + Math.abs(v).toFixed(digits);
+  const percent = (/** @type {number} */ p) => p > .995 ? "> 99%" : p < .01 ? "< 1%" : Math.round(p * 100) + "%";
+  /** @param {string} tag @param {Record<string, string | number>} at */
+  function el(tag, at) {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(at)) e.setAttribute(k, String(v));
+    return e;
+  }
+  /** @param {string} tag @param {string} cls @param {...(Node | string | null | false)} kids */
+  const box = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(.../** @type {(Node | string)[]} */ (kids.filter(Boolean))); return e; };
+
+  const draw = async (/** @type {string} */ request, /** @type {string} */ kind) => (await import(/* webpackIgnore: true */ new URL("disegno-verifica.js", G.QTOOLS.ctx?.base || document.baseURI).href)).ask(request, kind);
+  /** @type {Promise<(request: string) => Promise<string>> | null} */ let engine = null;
+  /** `tp-structures/1` of a request: the native engine in the app, a worker on the site. @param {string} request @returns {Promise<string>} */
+  async function ask(request) {
+    if (G.MZLAB_DESKTOP) return draw(request, "tp_structures");
+    engine ||= (async () => {
+      const w = new Worker(new URL("mzfinder/lazy/worker-flow-structures.js", G.QTOOLS.ctx.base), { type: "module" }), waits = new Map();
+      let last = 0;
+      w.onerror = () => { engine = null; for (const { reject } of waits.values()) reject(Error("worker")); waits.clear(); };
+      w.onmessage = ({ data }) => { const { resolve, reject } = waits.get(data.id); waits.delete(data.id); if (data.error) reject(Error(data.error)); else resolve(data.text); };
+      return text => new Promise((resolve, reject) => { waits.set(++last, { resolve, reject }); w.postMessage({ id: last, request: text }); });
+    })();
+    return (await engine)(request);
+  }
+
+  /** The answer of the engine for a row, or null when there is nothing to ask: no structure of the parent, no formula, no MS2, or an ion that is not a protonated or deprotonated molecule.
+   * @param {any} r the row @param {any} d what the table knows @param {any} doc `row_traces/2` of the row @param {any} parentDoc the same of the parent, or null */
+  async function answer(r, d, doc, parentDoc) {
+    const formula = r.proposal?.formula, positive = !(doc.polarity < 0), plain = (/** @type {string | undefined} */ a) => !a || a === (positive ? "[M+H]+" : "[M-H]-");
+    if (r.tp === "parent" || !formula || !d.sites?.parent || !doc.ms2?.mz.length || doc.ms2.own === false || !plain(r.adduct)) return null;
+    const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
+    const parent = parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
+    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true })));
+    return said.answer === "none" || !said.spectra.product.length ? null : { said, positive, raw: [doc.ms2, parent] };
+  }
+
+  /** What each peak is for structure `s`. @param {any} said @param {any} s */
+  function marks(said, s) {
+    const sides = [said.spectra.product, said.spectra.parent].map(list => list.map((/** @type {any} */ p) => ({ ...p, state: "none", says: 0 })));
+    for (const e of s.explains) {
+      const m = sides[e.of === "product" ? 0 : 1][e.peak];
+      Object.assign(m, { says: e.log_odds, formula: e.formula, error: e.error, atoms: e.atoms, cuts: e.cuts, hydrogens: e.hydrogens });
+      m.state = e.log_odds <= -LEAST ? "against" : !e.atoms ? "none" : e.log_odds >= LEAST ? "for" : "fits";
+    }
+    return sides;
+  }
+
+  /** The drawing of a structure with the atoms that can be asked. @param {string} smiles @param {number[]} change @param {number} [scale] */
+  async function picture(smiles, change, scale) {
+    const doc = JSON.parse(await draw(JSON.stringify({ spec: smiles, format: "svg", cip: "off", json: true, ...(scale ? { scale } : {}) }), "draw"));
+    const svg = /** @type {any} */ (document.importNode(new DOMParser().parseFromString(doc.svg, "image/svg+xml").documentElement, true)), unit = doc.px_per_angstrom, halo = el("g", {}), edit = el("g", {});
+    const [x0, y0] = svg.getAttribute("viewBox").split(" ").map(Number), at = doc.atoms_px.map((/** @type {number[]} */ p) => [p[0] + x0, p[1] + y0]);      // the picture counts from its corner, the drawing from its own origin
+    svg.style.setProperty("--wide", doc.width_px + "px");
+    /** @param {Element} to @param {number[]} atoms @param {number} wide in angstrom @param {string} cls */
+    const paint = (to, atoms, wide, cls) => {
+      const on = new Set(atoms), bonds = doc.bonds.filter((/** @type {number[]} */ b) => on.has(b[0]) && on.has(b[1]));
+      to.replaceChildren(...bonds.map((/** @type {number[]} */ b) => el("line", { x1: at[b[0]][0], y1: at[b[0]][1], x2: at[b[1]][0], y2: at[b[1]][1], "stroke-width": wide * unit, class: cls })), ...atoms.map(i => el("circle", { cx: at[i][0], cy: at[i][1], r: wide * unit / 2, class: cls })));
+    };
+    paint(edit, change, .55, "tp-change");
+    // under the bonds, over the white ground the engine draws first
+    const ground = svg.querySelector("rect");
+    if (ground && ground.parentNode === svg) ground.after(halo, edit); else svg.prepend(halo, edit);
+    return { svg, at, unit, light: (/** @type {number[]} */ atoms) => paint(halo, atoms, 1, "tp-piece") };
+  }
+
+  /** The table of the peaks, by what they say, and the buttons that name the marks of the figure and go to their peaks. @param {any[][]} sides @param {number} digits @param {string} charge @param {(key: string, keep: boolean) => void} light @param {number} unexplained */
+  function table(sides, digits, charge, light, unexplained) {
+    const keys = /** @type {HTMLElement[]} */ ([]), out = box("table", "tp-peaks"), head = out.createTHead().insertRow(), two = sides[1].length > 0, rows = new Map();
+    for (const [word, tip] of [["mz", ""], ...(two ? [["spectrum", ""]] : []), ["ion", "ionTip"], ["error", "errorTip"], ["says", "saysTip"]]) {
+      const th = box("th", ["ion", "spectrum"].includes(word) ? "" : "num", word === "mz" ? box("i", "", "m/z") : t(word));
+      th.scope = "col";
+      if (tip) th.title = t(tip);
+      head.append(th);
+    }
+    for (const state of STATES) {
+      const list = sides.flatMap((all, side) => all.map((p, k) => ({ p, key: side + ":" + k, side }))).filter(x => x.p.state === state).sort((a, b) => Math.abs(b.p.says) - Math.abs(a.p.says) || b.p.height - a.p.height);
+      if (!list.length) continue;
+      const body = out.createTBody(), th = box("th", "", box("span", "tp-key " + state), t(state)), go = box("button", "", box("span", "tp-key " + state), t(state), " ", box("small", "", state === "none" && list.some(x => !x.side) ? t("share", { n: list.length, p: percent(unexplained) }) : String(list.length)));
+      th.colSpan = head.children.length;
+      th.scope = "rowgroup";
+      go.type = "button";
+      go.title = t(state + "Tip");
+      go.onclick = () => { const view = /** @type {HTMLElement} */ (out.parentElement); view.scrollTop = body.offsetTop - /** @type {HTMLElement} */ (out.tHead).offsetHeight; };
+      keys.push(go);
+      body.append(box("tr", "tp-group", th));
+      for (const { p, key, side } of list) {
+        const pick = box("button", "", p.mz.toFixed(digits)), da = p.error == null ? "" : digits > 1 ? signed(p.error * 1000, 1) : signed(p.error, 2);
+        pick.type = "button";
+        pick.setAttribute("aria-pressed", "false");
+        const tr = box("tr", "", box("td", "num", pick), two && box("td", "", t(side ? "parent" : "product")), box("td", "", p.formula ? chem(node("span"), "[" + p.formula + "]" + charge, { ions: ["[" + p.formula + "]" + charge] }) : ""), box("td", "num", da), box("td", "num", Math.abs(p.says) >= LEAST ? signed(p.says, 1) : ""));
+        if (p.atoms) tr.title = t("cuts", { n: p.cuts, h: p.hydrogens ? signed(p.hydrogens, 0) : "0" });
+        tr.dataset.key = key;
+        tr.onpointerenter = e => { if (e.pointerType === "mouse") light(key, false); };
+        tr.onpointerleave = e => { if (e.pointerType === "mouse") light("", false); };
+        tr.onclick = () => light(key, true);
+        pick.onfocus = () => { if (pick.matches(":focus-visible")) light(key, false); };
+        rows.set(key, { tr, pick });
+        body.append(tr);
+      }
+    }
+    return { out, rows, keys };
+  }
+
+  /** The part of the page. @param {any} found of `answer` @param {any} d @param {{ name: string, parent: string, contrary: boolean, tools: { copy: any, picture: any, legend: any } }} o */
+  function part(found, d, o) {
+    const { said, positive, raw } = found, charge = positive ? "+" : "\u2212", kept = said.structures.filter((/** @type {any} */ s) => s.explains), left = said.structures.length - said.structures.filter((/** @type {any} */ s) => s.kept).length;
+    const best = said.structures[0], level = d.digits > 1 ? box("span", "tp-level", t("level")) : null;
+    if (level) level.title = t("levelTip");
+    const verdict = box("p", "tp-said", box("b", "", said.answer === "structure" ? t("one", { p: percent(best.probability) }) : said.answer === "zone" ? t("zone", { p: percent(said.zone.probability) }) : t("open")), level, left > 0 && Object.assign(box("span", "", t("excluded", { n: left })), { title: t("excludedTip") }));
+    const holder = box("div", "tp-molecule"), scroll = box("div", "tp-scroll"), list = box("div", "tp-list"), keys = box("div", "tp-keys"), smiles = box("span", "");
+    scroll.tabIndex = 0;
+    scroll.setAttribute("role", "region");
+    scroll.setAttribute("aria-label", t("peaks"));
+    list.setAttribute("role", "group");
+    list.setAttribute("aria-label", t("title"));
+    /** @type {any} */ let sides = marks(said, kept[0]);
+    /** @type {any} */ let shown = null;      // the drawing
+    /** @type {Map<string, any>} */ let rows = new Map();
+    /** @type {{ peaks: Set<string>, atoms: number[], atom: number } | null} */ let pinned = null;
+    /** @type {any} */ let figure = null;
+    let turn = 0;
+
+    /** Marks what is lit, in the three places. @param {{ peaks: Set<string>, atoms: number[], atom: number } | null} what */
+    const show = what => {
+      for (const g of figure?.svg.querySelectorAll(".tp-peak") || []) { const on = what?.peaks.has(g.dataset.side + ":" + g.dataset.k); g.classList.toggle("on", !!on); g.classList.toggle("off", !!what && !on); }
+      for (const [key, { tr, pick }] of rows) { tr.classList.toggle("on", !!what?.peaks.has(key)); pick.setAttribute("aria-pressed", String(!!pinned?.peaks.has(key) && pinned.atom < 0)); }
+      shown?.light(what?.atoms || []);
+      for (const [i, c] of [...(shown?.svg.querySelectorAll(".tp-atom") || [])].entries()) c.classList.toggle("on", what?.atom === i);
+    };
+    const ofPeak = (/** @type {string} */ key) => { const [side, k] = key.split(":").map(Number); return { peaks: new Set([key]), atoms: sides[side][k].atoms || [], atom: -1 }; };
+    const ofAtom = (/** @type {number} */ atom) => ({ peaks: new Set(sides.flatMap((/** @type {any[]} */ all, /** @type {number} */ side) => all.flatMap((p, k) => p.atoms?.includes(atom) ? [side + ":" + k] : []))), atoms: [atom], atom });
+    /** `what` is shown while the pointer is there; `keep` holds it until it is asked again. @param {{ peaks: Set<string>, atoms: number[], atom: number } | null} what @param {boolean} keep @param {boolean} [scrolls] */
+    const light = (what, keep, scrolls = false) => {
+      if (keep) pinned = what && pinned && pinned.atom === what.atom && [...what.peaks].join() === [...pinned.peaks].join() ? null : what;
+      const now = keep ? pinned : what || pinned;
+      show(now);
+      const first = scrolls && now && [...rows].find(([key]) => now.peaks.has(key))?.[1].tr;
+      if (first) scroll.scrollTop = first.offsetTop - scroll.clientHeight / 2;
+    };
+    const byKey = (/** @type {string} */ key, /** @type {boolean} */ keep) => light(key ? ofPeak(key) : null, keep);
+
+    const spectrum = U.figures.fluid((/** @type {number} */ w) => {
+      const used = [0, 1].filter(i => sides[i].length && raw[i]);
+      figure = U.figures.annotated(w, used.length > 1 ? 380 : 260, used.map(i => ({ raw: raw[i], peaks: sides[i], title: i ? o.parent : o.name })), d.digits > 1 ? 4 : 1, charge);
+      const { svg, places, middle } = figure;
+      /** the nearest peak on the side of the pointer @param {MouseEvent} e */
+      const near = e => {
+        const at = svg.getBoundingClientRect(), x = e.clientX - at.left, side = used.length > 1 && e.clientY - at.top > middle ? 1 : 0;
+        const p = places.filter((/** @type {any} */ q) => q.side === side).sort((/** @type {any} */ a, /** @type {any} */ b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+        return p && Math.abs(p.x - x) < 14 ? p.side + ":" + p.k : "";
+      };
+      svg.onpointermove = (/** @type {PointerEvent} */ e) => { if (e.pointerType === "mouse") { const key = near(e); light(key ? ofPeak(key) : null, false, !!key); } };
+      svg.onpointerleave = (/** @type {PointerEvent} */ e) => { if (e.pointerType === "mouse") light(null, false); };
+      svg.onclick = (/** @type {MouseEvent} */ e) => { const key = near(e); if (key) light(ofPeak(key), true, true); else { pinned = null; show(null); } };
+      show(pinned);
+      return svg;
+    });
+
+    /** @param {any} s the structure to look at */
+    const choose = async s => {
+      const mine = ++turn;
+      pinned = null;
+      sides = marks(said, s);
+      for (const [i, b] of [...list.children].entries()) b.setAttribute("aria-pressed", String(kept[i] === s));
+      const made = table(sides, d.digits > 1 ? 4 : 1, charge, byKey, s.unexplained);
+      rows = made.rows;
+      scroll.replaceChildren(made.out);
+      keys.replaceChildren(...made.keys);
+      smiles.replaceChildren(o.tools.copy(I18N.t("flow.one.copy", { what: "SMILES" }), () => ({ "text/plain": s.smiles })));
+      spectrum.redraw();
+      const next = await picture(s.smiles, s.change);
+      if (mine !== turn) return;
+      shown = next;
+      const { svg, at, unit } = next, dots = at.map((/** @type {number[]} */ p, /** @type {number} */ i) => {
+        const c = el("circle", { cx: p[0], cy: p[1], r: unit * .62, class: "tp-atom", role: "button", tabindex: i ? -1 : 0, "aria-label": t("atom", { n: i + 1, of: at.length, peaks: ofAtom(i).peaks.size }) });
+        c.addEventListener("pointerenter", e => { if (/** @type {PointerEvent} */ (e).pointerType === "mouse") light(ofAtom(i), false, true); });
+        c.addEventListener("pointerleave", e => { if (/** @type {PointerEvent} */ (e).pointerType === "mouse") light(null, false); });
+        c.addEventListener("click", () => light(ofAtom(i), true, true));
+        c.addEventListener("focus", () => { if (c.matches(":focus-visible")) light(ofAtom(i), false, true); });
+        c.addEventListener("keydown", e => {
+          const key = /** @type {KeyboardEvent} */ (e).key, by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[key];
+          if (key === "Enter" || key === " ") { e.preventDefault(); light(ofAtom(i), true, true); }
+          if (!by) return;
+          e.preventDefault();
+          const to = dots[(i + by + dots.length) % dots.length];
+          c.setAttribute("tabindex", "-1");
+          to.setAttribute("tabindex", "0");
+          to.focus();
+        });
+        return c;
+      });
+      svg.append(...dots);
+      svg.setAttribute("role", "group");
+      svg.setAttribute("aria-label", t("drawing"));
+      holder.replaceChildren(svg);
+      show(null);
+    };
+
+    for (const [i, s] of kept.length > 1 ? kept.entries() : []) {
+      const b = box("button", "", box("span", "tp-thumb"), box("span", "", percent(s.probability)));
+      b.type = "button";
+      b.setAttribute("aria-label", t("structure", { n: i + 1, p: percent(s.probability) }));
+      b.onclick = () => choose(s);
+      list.append(b);
+      picture(s.smiles, s.change, 10).then(p => { p.svg.setAttribute("aria-hidden", "true"); b.firstElementChild?.append(p.svg); }, () => {});
+    }
+    const { picture: figureCopy, legend } = o.tools;
+    const whole = box("section", "flow-tps",
+      box("div", "flow-part", node("h3", t("title")), verdict, figureCopy(spectrum)),
+      o.contrary && box("p", "tp-contrary", t("contrary")),
+      box("div", "tp-grid", spectrum, box("div", "tp-side", box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)));
+    choose(kept[0]).catch(() => { holder.remove(); });
+    return whole;
+  }
+
+  /** Whether the atoms the other method points at (`sites/1`) all lie outside what is said here. @param {any} said @param {number[]} atoms */
+  const contrary = (said, atoms) => atoms.length > 0 && said.answer !== "open" && !atoms.some(i => said.zone.atoms.includes(i));
+
+  U.structures = { answer, part, contrary };
+})();
