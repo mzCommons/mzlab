@@ -21,6 +21,7 @@
   },
   "IMS-BAND-CORE": {
     "branch": "claude/project-thread-icm6pc",
+    "checkout": "3bbe72633bd346a09055a8d3b67d8ef1",
     "created": 1798276111,
     "expires": 1798286911,
     "lease": 10800,
