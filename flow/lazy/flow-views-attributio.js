@@ -8,10 +8,13 @@
   const isJson = (/** @type {any} */ item) => /\.json$/i.test(item.label);
 
   /** candidates/1 → table @param {any} j @returns {{head: string[], rows: string[][]}} */
-  F.readCandidates = j => ({
-    head: ["Query", "Name", "Formula", "Score", "Shared peaks", "Mass error (ppm)", "Source", "Algorithm"],
-    rows: (j.hits || []).map((/** @type {any} */ h) => [txt(h.query), txt(h.name), txt(h.formula), fx(h.score), txt(h.shared), fx(h.mass_ppm, 2), txt(h.source), txt(h.algorithm)]),
-  });
+  F.readCandidates = j => {
+    const hits = j.hits || [], counted = hits.some((/** @type {any} */ h) => h.pubmed != null || h.patents != null);      // the counts of the candidate package, beside the score and never in it
+    return {
+      head: ["Query", "Name", "Formula", "Score", "Shared peaks", "Mass error (ppm)", ...(counted ? ["PubMed articles", "Patents"] : []), "Source", "Algorithm"],
+      rows: hits.map((/** @type {any} */ h) => [txt(h.query), txt(h.name), txt(h.formula), fx(h.score), txt(h.shared), fx(h.mass_ppm, 2), ...(counted ? [txt(h.pubmed), txt(h.patents)] : []), txt(h.source), txt(h.algorithm)]),
+    };
+  };
 
   /** annot/1 → table; a gate reads «value / threshold» and a failed one is marked @param {any} j @returns {{head: string[], rows: string[][]}} */
   F.readAnnot = j => ({
