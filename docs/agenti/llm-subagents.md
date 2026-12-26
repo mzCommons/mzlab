@@ -59,7 +59,7 @@ Red-team run: ≈ 30 000 tokens in (prefix cached) + ≈ 800 out per case, ≈ $
 - Profile `corso` downloads nothing of the assistant; the demo lives only in the Flow, behind "Try assistant", never in the course pages (Theory, Practice, Data).
 - Script: HRMS example (4 Orbitrap DDA files) for reading, 2-3 closed questions and plan; Full Scan LR example only to show that at unit resolution a candidate is proposed and no TP.
 - Steps: consent with "What will be sent", Rust "Files" card before every call, chip "Explain these files", reading with evidence and confidence, `ask_user` (goal, matrix, blanks and QC), chip "Set up mzFlow for me", "Parameter" cards with `rule:R-*`, plan with "Apply" = one "Undo" entry, normal run without a model, network off leaving the Rust parts.
-- Expected cost of one run of the script ≈ $0.28 with the demo catalogue (prefix ≈ 8 000 tokens), worst case ≈ $0.50 = session cap; without the reduced catalogue ≈ $0.40. Check: from the second turn `cache_read` > 0 in `llmlog/1`.
+- Expected cost of one run of the script ≈ $0.28 with the demo catalogue (prefix ≈ 8 000 tokens), worst case ≈ $0.50 (the session cap is $1.50); without the reduced catalogue ≈ $0.40. Check: from the second turn `cache_read` > 0 in `llmlog/1`.
 - Proposal not implemented: recording of the session in owner mode ("Record this session", `llmreg/1` with `fake::Replay::record_line`), replay without network or cost ("Play a recorded demo", files in `static/llm/demo/`) as a live fallback if the proxy does not answer, and an e2e that plays the recordings.
 
 ## External options (none active)

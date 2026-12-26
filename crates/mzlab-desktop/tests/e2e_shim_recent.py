@@ -84,6 +84,18 @@ try:
             pg.click("#recent .recent-head button")
             pg.wait_for_function("document.getElementById('recent').hidden", timeout=10000)
         step("Clear recent empties the list and hides it", cleared)
+        def public():
+            pg.evaluate("""() => { const run = (name, bytes) => ({ name, known: true, bytes, files: [{ path: name, url: 'x', bytes, md5: null }] });
+              window.__PUBLIC = { schema: 'public-files/1', archive: 'MassIVE', id: 'MSV000999999', page: 'https://massive.ucsd.edu/', title: '', license: '', wanted: null, scan: null, saved: false, runs: [run('raw/A.raw', 5e6), run('raw/B.raw', null)] };
+              window.__PUBLIC_FILES = [{ id: 77, name: 'A.raw', size: 5e6 }]; window.__GIVEN = []; CartCarica.give = async (files, into) => { window.__GIVEN.push(...files.map(f => [f.name, f.size, f.type, into])); }; }""")
+            pg.click("#linkpick"); pg.fill("#pl-in", "bad"); pg.keyboard.press("Enter")
+            pg.wait_for_function("document.querySelector('#pl-msg').classList.contains('bad')", timeout=10000)
+            pg.fill("#pl-in", "MSV000999999"); pg.keyboard.press("Enter")
+            pg.wait_for_selector("#pl-list li", timeout=10000); pg.check("#pl-list li:first-child input"); pg.click("#pl-go")
+            pg.wait_for_function("window.__GIVEN.length === 1", timeout=10000)
+            assert pg.evaluate("window.__PUBLIC_ASKED") == ["raw/A.raw"]
+            assert pg.evaluate("window.__GIVEN[0]") == ["A.raw", 5000000, "application/x-mzlab-file;id=77", "data"], pg.evaluate("window.__GIVEN[0]")
+        step("Open link: the engine of the app lists and downloads (MassIVE too), the page gets the files by number", public)
         b.close()
 finally:
     page.shutdown()

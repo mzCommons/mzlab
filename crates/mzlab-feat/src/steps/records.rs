@@ -37,6 +37,16 @@ fn candidates() -> Record {
             f("formula", "string", "Molecular formula"),
             f("mass", "number", "Monoisotopic neutral mass (Da)"),
             f(
+                "pubmed",
+                "integer",
+                "PubMed articles on the compound, when the list counts them; not in the score",
+            ),
+            f(
+                "patents",
+                "integer",
+                "Patents on the compound, when the list counts them; not in the score",
+            ),
+            f(
                 "score",
                 "number",
                 "Score of the source: entropy similarity, cosine or in silico score",

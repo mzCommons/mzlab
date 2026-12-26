@@ -1,10 +1,10 @@
 // @ts-strict
 // The public demo of the assistant (profile «demo», settings.js): fixed settings that the visitor cannot change — the provider `mzlab-demo` (the proxy of mzLab, no key), level L1,
-// file names hidden, a spending cap of 0.50 USD per panel — and one random session per opening of the panel (header `x-mzlab-session`). Loaded only after «Try assistant».
+// file names hidden, a spending cap of 1.50 USD per panel — and one random session per opening of the panel (header `x-mzlab-session`). Loaded only after «Try assistant».
 
 export const DEMO_PROVIDER = "mzlab-demo";
 /** the cap of the demo per opening of the panel, in USD (not editable) */
-export const DEMO_SPEND_CAP = 0.5;
+export const DEMO_SPEND_CAP = 1.5;
 
 /** the script chips of the demo panel: the label (lang/ key) and the text sent, fixed in every language so that a strict recording replays it */
 export const DEMO_CHIPS = [["llm.chip.explain", "Explain these files"], ["llm.chip.setup", "Set up mzFlow for me"]];

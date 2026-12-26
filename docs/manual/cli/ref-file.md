@@ -404,7 +404,7 @@ See also: [`file convert`](#file-convert), [`file validate`](#file-validate), [`
 Frozen figure file.
 
 ```
-mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]
+mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --dpi N] --out PATH [--json]
 ```
 
 | Argument | Kind | Required |
@@ -413,7 +413,7 @@ mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | pdf\|svg\|tiff | format |
+| `--format` | pdf\|svg\|pptx\|tiff | format |
 | `--width` | string | width, px |
 | `--height` | string | height, px |
 | `--dpi` | string | dpi |
@@ -447,3 +447,27 @@ mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]
 Output: Text, schema `unzip-run/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+## `file fetch`
+
+Public files by link or code.
+
+```
+mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `LINK` | value | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+| `--file` | string | file name |
+| `--all` | bool | every MS level |
+| `--force` | bool | replace |
+
+Output: Text, schema `public-files/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).

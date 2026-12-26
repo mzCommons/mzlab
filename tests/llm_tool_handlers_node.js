@@ -20,8 +20,8 @@ const F = G.FLOW, ctx = /** @type {any} */ ({
 });
 const csv = async (/** @type {string} */ text) => { const l = text.trim().split("\n"); return { rows: l.length - 1, columns: { a: { filled: l.length - 1 } }, top: l.slice(1).map(x => ({ a: x })) }; };
 /** the consent «peaks»: `grant.on` says whether the user agrees; `grant.asked` counts the questions */
-const grant = { on: false, asked: 0 };
-if (F.llmResults) ctx.results = F.llmResults.make({ S, runs: ctx.runs, csv, peaks: async () => { grant.asked++; return grant.on; } });
+const grant = { on: false, asked: 0, rows: true };
+if (F.llmResults) ctx.results = F.llmResults.make({ S, runs: ctx.runs, csv, peaks: async () => { grant.asked++; return grant.on; }, rows: async () => grant.rows });
 
 /** a table of three rows in two files; `null` = no peak */
 const SHEET = [["id", "mz", "rt", "charge", "blank run area", "blank run state", "day 5 area", "day 5 state"],
@@ -54,6 +54,7 @@ const withTable = () => {
     };
     out.ms2_refused = await call("table_ms2", { id: 1 }); out.asked_before = grant.asked; grant.on = true;
     out.ms2 = await call("table_ms2", { id: 1, limit: 3 }); out.ms2_none = await call("table_ms2", { id: 2 }); out.ms2_row = await call("table_ms2", { id: 99 });
+    grant.rows = false; out.rows_refused = [await call("table_rows", {}), await call("flow_read_result", { instance: "gap", port: "table" }), await call("flow_read_result", { instance: "vars", port: "stats" })]; out.log_allowed = await call("flow_read_result", { instance: "vars", port: "log" });
     out.read_names = ctx.results.names();
   }
   console.log(JSON.stringify({ errors, names: T.names || [], out }));

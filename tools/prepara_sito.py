@@ -20,7 +20,7 @@ import moduli
 
 ROOT = Path(__file__).resolve().parent.parent
 CARGO_WASM = "tools/cargo_wasm.sh"      # the one cargo setup of the site .wasm (RUSTC_BOOTSTRAP); the readers script below uses it too, so one target/ never holds two
-ROUTES = ("rotte", "flowcal", "spectrum", "pack", "raw", "filemethod", "figure", "search")     # names of tools/moduli
+ROUTES = ("rotte", "flowcal", "spectrum", "pack", "publink", "raw", "filemethod", "figure", "search")     # names of tools/moduli
 WASM = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "mzlab_wasm.wasm"
 
 
@@ -94,6 +94,8 @@ def main() -> int:
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm", "-p", "mzlab-rotte-wasm", "-p", "mzlab-pack-wasm", "-p", "mzlab-raw-wasm", "-p", "mzlab-filemethod-wasm", "-p", "mzlab-search-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     # figure and spectrum enable features of mzlab-core the engine leaves off for size (cascade-figure, ms2annot): a build of their own, like flowcal.
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-figure-wasm", "-p", "mzlab-spectrum-wasm"], build_env("wasm32-unknown-unknown", commit=False))
+    # publink builds mzlab-core at opt-level "z" (tools/cargo_wasm.sh)
+    run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-publink-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     # flowcal enables mzlab-core/statcmp, which the engine and rotte leave off for size.
     run([bash_exe(), CARGO_WASM, "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-flowcal-wasm"], build_env("wasm32-unknown-unknown", commit=False))
     run([sys.executable, "tools/ci_tool.py", "wasm-bindgen"])      # the pinned release binary of the version of Cargo.lock; nothing when it is installed

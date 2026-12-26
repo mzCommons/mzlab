@@ -367,7 +367,7 @@ fn unbase64(s: &str) -> Vec<u8> {
 }
 
 /// The built-in roots plus the certificates of the file named by `SSL_CERT_FILE` (a proxy that re-signs HTTPS needs its own authority trusted).
-fn tls_with_extra_roots() -> Option<std::sync::Arc<rustls::ClientConfig>> {
+pub(crate) fn tls_with_extra_roots() -> Option<std::sync::Arc<rustls::ClientConfig>> {
     let pem = std::fs::read_to_string(std::env::var("SSL_CERT_FILE").ok()?).ok()?;
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());

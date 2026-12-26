@@ -128,7 +128,7 @@ fn site_body(conv: &str, catalog_file: &str) -> String {
 fn the_demo_body_of_the_app_is_the_body_of_the_site() {
     let conv = std::fs::read_to_string(root("tests/data/llm/demo/conv.json")).unwrap();
     let (_, _, app) = build(&conv).unwrap();
-    let site = site_body(&conv, "docs/schemi/tools-demo-1.json");
+    let site = site_body(&conv, "docs/schemi/tools-1.json");
     let sha = mzlab_core::budget::sha256_hex(app.body.as_bytes());
     assert_eq!(sha, mzlab_core::budget::sha256_hex(site.as_bytes()));
     // the same digest the .wasm test of the site checks (crates/mzlab-llm-wasm/src/tests.rs)
@@ -141,8 +141,8 @@ fn the_demo_body_of_the_app_is_the_body_of_the_site() {
         sha,
         "MZLAB_UPDATE_LLM=1 rewrites it"
     );
-    // the demo catalog only: nothing that runs or removes
-    assert!(!app.body.contains("\"flow_run\"") && app.body.contains("\"flow_propose_plan\""));
+    // every tool of the assistant
+    assert!(app.body.contains("\"flow_run\"") && app.body.contains("\"table_ms2\""));
     assert!(app.url.starts_with(demo::PLACEHOLDER) && app.auth.header.is_empty());
 }
 

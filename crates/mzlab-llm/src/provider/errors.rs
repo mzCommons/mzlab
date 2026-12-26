@@ -26,12 +26,13 @@ pub fn http_error(status: u16, body: &str) -> Event {
 }
 
 /// The keys the proxy of the demo answers with (`mzlab/proxy/assist-proxy.js`): kept as they are, so that the page can tell a closed or spent demo from a provider error.
-pub const PROXY_KEYS: [&str; 6] = [
+pub const PROXY_KEYS: [&str; 7] = [
     "err.llm.proxy.closed",
     "err.llm.proxy.off",
     "err.llm.proxy.budget",
     "err.llm.proxy.body",
     "err.llm.proxy.origin",
+    "err.llm.proxy.region",
     "err.llm.limit.spend",
 ];
 

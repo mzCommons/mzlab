@@ -45,6 +45,7 @@ pub(super) const JSON_FLAG: &[&str] = &[
     "file pair",
     "file pack",
     "file unzip",
+    "file fetch",
     "file unpack",
     "file check-pack",
     "file list",
