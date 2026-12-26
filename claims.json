@@ -1,6 +1,7 @@
 {
   "BRUKER-FTMS": {
     "branch": "claude/bruker-ftms-signal",
+    "checkout": "0e996a0112734c8ba4e9acf9406a40ce",
     "created": 1798293482,
     "expires": 1798307882,
     "lease": 14400,
