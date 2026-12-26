@@ -13,8 +13,8 @@ const LETTORI_FAM = {
   thermo: { ext: [".raw", ".meth"], membri: [], errori: [], soloModulo: [".meth"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension
   // every Bruker run in one module: timsTOF, the older Q-TOF and FT-ICR (docs/agenti/bruker-baf.md), the ion traps (bruker-yep.md) and a sample of the flex series, a folder with any name told by the parameters beside each `fid`, or a `.d` with its containers (bruker-flex.md);
-  // with them the ion-mobility runs of the PNNL instruments, one file read with the same SQLite reader (uimf.md), and the spectra of the SCIEX TOF/TOFs, which the SCIEX module could only read with 49 kB more (sciex-t2d.md)
-  bruker: { ext: [".uimf", ".t2d"], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep", "/acqu", "storage.mcf_idx"], errori: [], soloModulo: [".uimf", ".t2d"] },
+  // with them the ion-mobility runs of the PNNL instruments, one file read with the same SQLite reader (uimf.md), and the spectra of the SCIEX TOF/TOFs, which the SCIEX module could only read with 49 kB more (sciex-t2d.md); the triple quadrupoles, some sold by Varian before, one `.xms` file (varian-xms.md)
+  bruker: { ext: [".uimf", ".t2d", ".xms"], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep", "/acqu", "storage.mcf_idx"], errori: [], soloModulo: [".uimf", ".t2d", ".xms"] },
   agilent: { ext: [".d", ".ms"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [".ms"] },
   sciex: { ext: [".wiff", ".wiff.scan"], membri: [], errori: ["err.file.wiff", "err.file.wiffScanType"], soloModulo: [], sonda: true },
   waters: { ext: [".raw"], membri: ["/_func0"], errori: [], soloModulo: [] },

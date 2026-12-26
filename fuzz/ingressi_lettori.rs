@@ -212,6 +212,11 @@ pub fn lettori_t2d(data: &[u8]) -> Found {
     file("x.t2d", data)
 }
 
+/// A run of a Varian or Bruker triple quadrupole, `.xms`.
+pub fn lettori_xms(data: &[u8]) -> Found {
+    file("x.xms", data)
+}
+
 /// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion.
 pub fn lettori_hdf5(data: &[u8]) -> Found {
     let b = file("x.mzMLb", data);

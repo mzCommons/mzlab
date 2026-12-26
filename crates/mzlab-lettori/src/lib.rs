@@ -65,6 +65,8 @@ mod tof_frames;
 pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 pub mod waters;
+#[cfg(any(feature = "xms", feature = "tutte"))]
+pub mod xms;
 #[cfg(any(
     feature = "aperti",
     feature = "hdf5",
@@ -131,6 +133,8 @@ static ENTRY_BRUKER_BAF: ReaderEntry = brukerbaf::reader::ENTRY;
 static ENTRY_BRUKER_FLEX: ReaderEntry = brukerflex::reader::ENTRY;
 #[cfg(any(feature = "t2d", feature = "tutte"))]
 static ENTRY_T2D: ReaderEntry = t2d::reader::ENTRY;
+#[cfg(any(feature = "xms", feature = "tutte"))]
+static ENTRY_XMS: ReaderEntry = xms::reader::ENTRY;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 static ENTRY_UIMF: ReaderEntry = uimf::reader::ENTRY;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
@@ -232,6 +236,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_UIMF),
         #[cfg(any(feature = "t2d", feature = "tutte"))]
         Some(&ENTRY_T2D),
+        #[cfg(any(feature = "xms", feature = "tutte"))]
+        Some(&ENTRY_XMS),
         #[cfg(any(feature = "brukeryep", feature = "tutte"))]
         Some(&ENTRY_BRUKER_YEP),
         #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -323,7 +329,7 @@ fn open_as(
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 14] = [
+const ONLY_HERE: [&str; 15] = [
     ".imzml",
     ".mzxml",
     ".mzxml.gz",
@@ -338,6 +344,7 @@ const ONLY_HERE: [&str; 14] = [
     ".t2d",
     ".jpf",
     ".jdx",
+    ".xms",
 ];
 
 /// The open format a file is of whatever its name, from its start.

@@ -211,6 +211,7 @@ const KNOWN: &[&str] = &[
     ".t2d",
     ".jpf",
     ".jdx",
+    ".xms",
     ".dam",
     ".exp",
     ".lcm",

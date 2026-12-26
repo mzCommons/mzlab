@@ -8,6 +8,7 @@ mod common_imzml;
 mod common_sqlite;
 mod common_t2d;
 mod common_waters;
+mod common_xms;
 
 use common::andi::{andi_chromatogram, andi_ms, FLAT_RUN};
 use common::mzxml::{mzxml, run, FLAT};
@@ -339,9 +340,19 @@ fn imzml_mutated() {
 }
 
 #[test]
-fn t2d_mutated() {
-    for f in [common_t2d::ms(), common_t2d::msms()] {
-        require_none(explore("t2d", vec![("x.t2d".into(), f.bytes())], 0, false));
+fn runs_of_one_file_mutated() {
+    let mbi = include_bytes!("data/hdf5/synth.mbi");
+    let plain = include_bytes!("data/hdf5/synth_plain.mbi");
+    for (name, b) in [
+        ("x.t2d", common_t2d::ms().bytes()),
+        ("x.t2d", common_t2d::msms().bytes()),
+        ("x.xms", common_xms::mrm().bytes()),
+        ("x.xms", common_xms::full().bytes()),
+        ("x.xms", common_xms::kinds().bytes()),
+        ("x.mbi", mbi.to_vec()),
+        ("x.mbi", plain.to_vec()),
+    ] {
+        require_none(explore(name, vec![(name.into(), b)], 0, false));
     }
 }
 
@@ -506,17 +517,4 @@ fn mutated_engine_mzml() {
         }
     }
     require_none(found);
-}
-
-#[test]
-fn mbi_mutated() {
-    for (label, b) in [
-        ("mbi", &include_bytes!("data/hdf5/synth.mbi")[..]),
-        (
-            "mbi-plain",
-            &include_bytes!("data/hdf5/synth_plain.mbi")[..],
-        ),
-    ] {
-        require_none(explore(label, vec![("x.mbi".into(), b.to_vec())], 0, false));
-    }
 }

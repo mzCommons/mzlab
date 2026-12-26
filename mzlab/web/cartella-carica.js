@@ -49,7 +49,7 @@ function cartFailed(/** @type {string} */ name, /** @type {string} */ message) {
 }
 
 const CartCarica = (() => {
-  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata(\.xml)?|mzmlb|mz5|imzml|ibd|mzpeak|cdf|nc|lcd|qgd|ms|uimf|mbi|t2d|jpf|jdx|dx|jcamp|dam|exp|lcm|raw|wiff|wiff\.scan|yep|baf|zip)$/i;      // a .zip goes on as when it is given alone (zip-open.js)
+  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata(\.xml)?|mzmlb|mz5|imzml|ibd|mzpeak|cdf|nc|lcd|qgd|ms|uimf|mbi|t2d|xms|jpf|jdx|dx|jcamp|dam|exp|lcm|raw|wiff|wiff\.scan|yep|baf|zip)$/i;      // a .zip goes on as when it is given alone (zip-open.js)
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
   // by-products of the tools (msconvert logs, notes, temp files): skipped silently, never counted or reported
   const BYPRODUCT = /\.(log|txt|tmp|bak|ini|lnk)$|^(thumbs\.db|desktop\.ini)$/i;

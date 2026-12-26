@@ -32,6 +32,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "jdx" | "dx" | "jcamp" => "JCAMP-DX spectrum (IUPAC, open format)",
         "t2d" => "SCIEX TOF/TOF T2D spectrum (SCIEX)",
         "uimf" => "UIMF ion mobility run (Pacific Northwest National Laboratory)",
+        "xms" => "MS Workstation XMS run of a triple quadrupole (Varian, Bruker)",
         "mbi" => "MOBILion MBI ion mobility run (MOBILion Systems)",
         "cdf" | "nc" => "ANDI-MS netCDF (ASTM E2077, open standard)",
         "mzxml" | "gz" => "mzXML (open format, Institute for Systems Biology)",
