@@ -1,4 +1,17 @@
 {
+  "AGILENT-MRM-SEGMENT": {
+    "branch": "claude/agilent-mrm-segments",
+    "created": 1798271150,
+    "expires": 1798281950,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/srm.rs",
+      "crates/mzlab-core/src/agilent/srm_tests.rs",
+      "docs/agenti/agilent-lcms.md"
+    ],
+    "seen": 1798271150
+  },
   "FORMULA-DEFAULTS": {
     "branch": "claude/formula-search-defaults",
     "checkout": "4c1ac5825ddb46ccaf1fb50e6acfd292",
