@@ -1,6 +1,7 @@
 {
   "PUBLIC-LINK-OPEN": {
     "branch": "claude/project-thread-alub21",
+    "checkout": "da4ae9dcb2b84508970947131377d615",
     "created": 1798285082,
     "expires": 1798313882,
     "lease": 28800,
