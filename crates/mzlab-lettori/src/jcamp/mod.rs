@@ -5,9 +5,4 @@ mod lines;
 pub mod reader;
 mod text;
 
-use mzlab_core::error::Error;
-
-/// A file with no spectrum that can be read; `detail` is for the CLI.
-fn broken(detail: impl std::fmt::Display) -> Error {
-    Error::new("err.file.jcampDamaged").with("detail", detail)
-}
+use crate::exchange::broken;

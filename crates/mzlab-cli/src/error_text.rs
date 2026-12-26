@@ -254,7 +254,7 @@ const OFFER_KEYS: [&str; 17] = [
     "err.file.uimfDamaged",
     "err.file.mbiDamaged",
     "err.file.t2dDamaged",
-    "err.file.jcampDamaged",
+    "err.file.exchangeDamaged",
     "err.file.xmsDamaged",
     "err.file.shimadzu",
     "err.file.notAccepted",

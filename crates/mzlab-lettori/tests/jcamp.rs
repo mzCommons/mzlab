@@ -115,7 +115,7 @@ fn a_file_with_no_mass_spectrum_says_why() {
     let nmr =
         "##TITLE=x\n##JCAMP-DX=5\n##DATA TYPE=NMR SPECTRUM\n##XYDATA=(X++(Y..Y))\n1 2 3\n##END=\n";
     let e = open("n.jdx", nmr).err().unwrap();
-    assert!(e.contains("err.file.jcampNotMass"), "{e}");
+    assert!(e.contains("err.file.notMass"), "{e}");
     assert!(e.contains("NMR SPECTRUM"), "{e}");
     for (what, t) in [
         (
@@ -130,7 +130,10 @@ fn a_file_with_no_mass_spectrum_says_why() {
         ),
     ] {
         let e = open("d.jdx", t).err().unwrap_or_default();
-        assert!(e.contains("err.file.jcampDamaged"), "{what}: {e}");
+        assert!(
+            e.contains("err.file.exchangeDamaged") && e.contains("d.jdx"),
+            "{what}: {e}"
+        );
     }
     // `.dx` names other files too
     let e = open("x.dx", *b"PK\x03\x04 not a text").err().unwrap();

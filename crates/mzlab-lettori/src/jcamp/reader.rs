@@ -2,6 +2,7 @@
 
 use super::header::{minutes, own, polarity, About};
 use super::text::{self, Contents};
+use crate::exchange::named;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::{self, SrcFile};
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
@@ -41,17 +42,18 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let i = member(&fs).ok_or_else(|| fs.not_accepted())?;
     let mut file = fs.members.remove(i);
-    let data = text::contents(&mut *file.data, file.dim, limits)?;
     let name = file.name.rsplit(['/', '\\']).next().unwrap_or(&file.name);
     let name = name.to_string();
+    let data = text::contents(&mut *file.data, file.dim, limits).map_err(|e| named(e, &name))?;
     if data.spectra.is_empty() {
-        return Err(match (data.lost, &data.form, &data.other) {
+        let e = match (data.lost, &data.form, &data.other) {
             (0, Some(form), _) => super::broken(format!("points written as {form}")),
-            (0, None, Some(kind)) => Error::new("err.file.jcampNotMass")
-                .with("name", name)
+            (0, None, Some(kind)) => Error::new("err.file.notMass")
+                .with("name", &name)
                 .with("kind", kind),
             _ => super::broken("no spectrum with points"),
-        });
+        };
+        return Err(named(e, &name));
     }
     let about = About::new(&data);
     let times: Vec<Option<f64>> = data.spectra.iter().map(|e| minutes(&e.labels)).collect();

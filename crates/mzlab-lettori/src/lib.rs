@@ -19,6 +19,8 @@ pub mod brukerbaf;
 pub mod brukerflex;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
 pub mod brukeryep;
+#[cfg(any(feature = "misc", feature = "tutte"))]
+pub mod exchange;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;

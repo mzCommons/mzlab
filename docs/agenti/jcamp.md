@@ -9,8 +9,8 @@
 - `TITLE` (or `JEOL-DX`) starts a new block and forgets the labels before it.
 - The points follow `DATA` (JEOL), `XYDATA`, `XYPOINTS`, `PEAK TABLE` or `DATA TABLE`, as pairs `(XY..XY)`. Spaces, tabs, commas and semicolons part the numbers. `XFACTOR` and `YFACTOR` are applied.
 - The file is read in blocks (`lines.rs`): the index keeps the place of the points, not the points.
-- A block is a mass spectrum when `DATA TYPE` says so. With no `DATA TYPE` it needs m/z units or a scan number. A file with only other blocks (NMR, IR) is `err.file.jcampNotMass`, with the kind it states.
-- Packed points, `(X++(Y..Y))`, are not used for mass spectra: `err.file.jcampDamaged`, with the form in the detail.
+- A block is a mass spectrum when `DATA TYPE` says so. With no `DATA TYPE` it needs m/z units or a scan number. A file with only other blocks (NMR, IR) is `err.file.notMass`, with the kind it states.
+- Packed points, `(X++(Y..Y))`, are not used for mass spectra: `err.file.exchangeDamaged`, with the form in the detail.
 
 ## What is written
 - One scan per spectrum, `scan=N`, MS level 1, points in order of m/z. A library lists its peaks by height.
