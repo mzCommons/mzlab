@@ -48,34 +48,6 @@
     ],
     "seen": 1798248233
   },
-  "LIB-TAB-EVIDENCE": {
-    "branch": "claude/library-tab-evidence",
-    "checkout": "cf2480120cf74a189d93d598c92e447f",
-    "created": 1798248424,
-    "expires": 1798277224,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/src/matchres/group.rs",
-      "crates/mzlab-lib/src/matchres/json.rs",
-      "crates/mzlab-lib/tests/match_compounds.rs",
-      "docs/agenti/spectral-match.md",
-      "docs/schemi/libmatch-1.json",
-      "mzlab/web/ident-assign.js",
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/ident-specchio.js",
-      "mzlab/web/lang/en/bn.js",
-      "mzlab/web/libreria-match.js",
-      "mzlab/web/libreria-worker.js",
-      "mzlab/web/libreria.js",
-      "tests_e2e/e2e_ident_analog.py",
-      "tests_e2e/e2e_ident_assign.py",
-      "tests_e2e/e2e_ident_librerie.py",
-      "tests_e2e/e2e_libreria_wasm.py"
-    ],
-    "seen": 1798248424
-  },
   "MAP-HUNT-DEC26": {
     "branch": "claude/project-thread-ifnhl0",
     "checkout": "488e5fbc4b81432a9e9d9cfe071025cd",
