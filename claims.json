@@ -15,6 +15,7 @@
   },
   "FLOW-INPUT-STATE": {
     "branch": "claude/run-reds-dec26",
+    "checkout": "e653259a45d74f629ec7e80d8055937a",
     "created": 1798265770,
     "expires": 1798269370,
     "lease": 3600,
