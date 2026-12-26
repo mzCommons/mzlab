@@ -24,18 +24,6 @@
     ],
     "seen": 1798319488
   },
-  "RAW-ASTRAL-DDA-POINTS": {
-    "branch": "codex/8803-astral-points",
-    "checkout": "7b27c6cb8d804d109297e8d741def8d9",
-    "created": 1798325375,
-    "expires": 1798339775,
-    "lease": 14400,
-    "owner": "Codex-A",
-    "paths": [
-      "vendor/opentfraw/src/scan_data.rs"
-    ],
-    "seen": 1798325375
-  },
   "THERMO-ETHCD": {
     "branch": "claude/thermo-ethcd",
     "created": 1798325801,
