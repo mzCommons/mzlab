@@ -217,6 +217,7 @@
   },
   "WINGET-FIRST-PR": {
     "branch": "claude/winget-schema-179831360025744",
+    "checkout": "292e4aa6416841bfb0461456f823b0cc",
     "created": 1798313620,
     "expires": 1798328020,
     "lease": 14400,
