@@ -16,6 +16,7 @@
   },
   "IMZML-OVERLAP": {
     "branch": "claude/imzml-overlap",
+    "checkout": "32796c934a484fb0a18c103649dafc81",
     "created": 1798270067,
     "expires": 1798280867,
     "lease": 10800,
