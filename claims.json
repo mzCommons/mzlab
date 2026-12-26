@@ -24,6 +24,22 @@
     ],
     "seen": 1798319488
   },
+  "LIB-SCORE-FLOOR-HELP": {
+    "branch": "codex/lib-score-floor-help",
+    "created": 1798327939,
+    "expires": 1798342339,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_match.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "crates/mzlab-lib/src/matchres.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/manual/cli/reference.md"
+    ],
+    "seen": 1798327939
+  },
   "MZML-ARRAY-RESERVE": {
     "branch": "codex/mzml-array-reserve",
     "checkout": "5d5a52d1399041319351ef3b53874dbe",
