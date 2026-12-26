@@ -37,7 +37,7 @@ try:
     with sync_playwright() as p:
         def nothing():
             pg, asked = opened(p)
-            pg.wait_for_timeout(1000)
+            hold(pg, 1000)
             assert not asked, ("an ordinary drawing takes neither part", asked)
             # the button is hidden, the window can still be asked for (Ctrl+M): the file comes at that moment
             monomer(pg)
@@ -47,9 +47,7 @@ try:
 
         def ahead():
             pg, asked = opened(p, {"bio": True, "calc": True})
-            for _ in range(100):
-                if {a.split("-")[1][:4] for a in asked} >= {"55d8", "DXch"}: break
-                pg.wait_for_timeout(100)
+            wait_for_js(pg, f"(n => ['{MONOMER}', '{VIEWER}'].every(p => n.some(u => u.includes(p))))(document.querySelector('#kframe').contentWindow.performance.getEntriesByType('resource').map(e => e.name))", timeout=20000)
             assert any(a.startswith(MONOMER) for a in asked) and any(a.startswith(VIEWER) for a in asked), ("both taken ahead", asked)
             viewer(pg)
             pg.frame_locator("#kframe").locator('[class*="miewContainer"] canvas').first.wait_for(timeout=20000)
@@ -61,9 +59,9 @@ try:
             k = pg.frame_locator("#kframe")
             viewer(pg)
             k.get_by_role("alert").filter(has_text="could not be loaded").first.wait_for(timeout=10000)
-            pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+            pg.keyboard.press("Escape"); hold(pg, 300)
             if k.locator('[data-testid="close-icon"]').count(): k.locator('[data-testid="close-icon"]').first.click()
-            monomer(pg); pg.wait_for_timeout(1500)
+            monomer(pg); wait_for_js(pg, "document.querySelector('#kframe').contentWindow.mzlabMonomers === -1", timeout=10000); hold(pg, 300)
             assert k.locator('[data-testid="monomer-creation-wizard"]').count() == 0, "the window closes by itself"
             assert pg.evaluate(f"{KJ}.editor.struct().atoms.size") == 6 and len(pg.evaluate(f"{KJ}.getSmiles()")) == len(SMI), "the drawing is as it was"
             # the two files refused above, and what the editor says about them
