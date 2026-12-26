@@ -147,6 +147,34 @@ fn a_cut_ibd_gives_the_pixels_it_holds_and_counts_the_others() {
     assert_eq!(l.scan(0, 2).unwrap().mz.len(), 7);
 }
 
+/// The XML gives every array more values than it has: each ends where the next one starts, and the last pixel is not lost.
+#[test]
+fn an_array_longer_than_its_room_ends_where_the_next_starts() {
+    for base in [Image::continuous(), Image::processed()] {
+        for groups in [false, true] {
+            let i = Image {
+                too_long: 4,
+                groups,
+                points: vec![7; 6],
+                ..base.clone()
+            };
+            same(&i, &format!("continuous {} groups {groups}", i.continuous));
+            let mut l = pair(&i);
+            assert!(!l.losses(0).unwrap().partial());
+            let out = mzml(&mut *l);
+            let note = "name=\"array length corrected\" value=\"7 values, the file says 11\"";
+            assert_eq!(out.matches(note).count(), 6, "{}", &out[..3000]);
+            // cut inside the last pixel: that one is missing, the others stay
+            let (x, b) = i.bytes();
+            let mut l = open(&[("s.imzML", &x), ("s.ibd", &b[..b.len() - 6])]).unwrap();
+            let lost = l.losses(0).unwrap();
+            assert_eq!((lost.declared, lost.read), (6, 5), "{lost:?}");
+            assert_eq!(l.scan(0, 4).unwrap().mz, i.mz_of(4));
+        }
+    }
+    assert!(!mzml(&mut *pair(&Image::processed())).contains("length corrected"));
+}
+
 #[test]
 fn the_ibd_of_another_image_is_refused() {
     let (x, mut b) = Image::continuous().bytes();
