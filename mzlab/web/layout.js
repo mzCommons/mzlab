@@ -79,13 +79,10 @@ const LAYOUT = (() => {
   const esci = (/** @type {any} */ p, /** @type {any[]} */ list, W) => { p.riga = list.reduce((m, q) => Math.max(m, q.riga ?? -1), -1) + 1; p.quota = null; p.x = 0; p.w = W; };
   /** The row has one height: the panels beside `p` take its height. */
   function altezza(/** @type {any} */ p, /** @type {any[]} */ list) { if (p.riga != null) list.forEach(q => { if (q !== p && q.riga === p.riga && q.full) q.h = p.h; }); }
-  /** Moves `list` (panels, or their records) under `others`, on rows of its own. Row numbers and heights belong to one arrangement of the page: two sets
-   *  arranged at different moments have the same ones, and without this they would share rows. */
+  /** Moves `list` (panels or their records) under `others`, on its own rows: row numbers and heights belong to one arrangement of the page, two arrangements have the same ones. */
   function under(/** @type {any[]} */ list, /** @type {any[]} */ others) {
-    if (!list.length || !others.length) return;
-    const end = others.reduce((m, q) => Math.max(m, (q.y || 0) + (q.h || 0)), 0) + 24, top = others.reduce((m, q) => Math.max(m, (q.riga ?? -1) + 1), 0);
-    const y0 = list.reduce((m, q) => Math.min(m, q.y || 0), Infinity);
-    list.forEach(q => { q.y = (q.y || 0) - y0 + end; if (q.riga != null) q.riga += top; });
+    const end = Math.max(...others.map(q => (q.y || 0) + (q.h || 0))) + 24 - Math.min(...list.map(q => q.y || 0)), top = Math.max(...others.map(q => (q.riga ?? -1) + 1));
+    if (others.length) list.forEach(q => { q.y = (q.y || 0) + end; if (q.riga != null) q.riga += top; });
   }
   return { ordine, geometria, colloca, righeDi, inRiga, esci, altezza, under, MAX_ROW };
 })();
