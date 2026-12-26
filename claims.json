@@ -75,18 +75,6 @@
     ],
     "seen": 1798326203
   },
-  "RELEASE-AUTO-PATCH": {
-    "branch": "claude/project-thread-7150sr",
-    "checkout": "c27b3f458d484187956c58501e40745f",
-    "created": 1798328398,
-    "expires": 1798357198,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_bump_rehearsal.py"
-    ],
-    "seen": 1798328398
-  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
