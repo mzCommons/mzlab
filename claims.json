@@ -32,6 +32,20 @@
     ],
     "seen": 1798276111
   },
+  "OLD-BROWSER-RESET": {
+    "branch": "claude/old-browser-reset",
+    "created": 1798276821,
+    "expires": 1798291221,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/startup.md",
+      "mzlab/web/avvio-progressivo.js",
+      "tests/test_avvio_fase3.py",
+      "tests_e2e/e2e_capacita.py"
+    ],
+    "seen": 1798276821
+  },
   "THERMO-LCQ-V47": {
     "branch": "claude/thermo-lcq-v47",
     "checkout": "13b019beb1db427ea3312fb44a8118ee",
