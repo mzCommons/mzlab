@@ -1,6 +1,8 @@
 //! The ion mobility of a file (`docs/agenti/mobility-map.md`): the map of m/z against mobility over a time window (`mobility-map/1`) and the
 //! mobilogram of one ion (`mobilogram/1`). Site (`mzlab-raw-wasm`), app and `mzlab-cli trace mobility` run `route`, so the bytes are the same.
 
+#[path = "mobility_band.rs"]
+mod band;
 #[path = "mobility_rows.rs"]
 mod rows;
 
@@ -22,9 +24,14 @@ struct Ask {
     rt: (f64, f64),
 }
 
-/// What the scans of a window give: the axis, its unit, the scans that have a mobility and the time of the first and the last.
+/// What the scans of a window give: the axis and the scans read.
 struct Found {
     axis: Axis,
+    seen: Seen,
+}
+
+/// The unit of the mobility, the scans that have one and the time of the first and the last.
+struct Seen {
     unit: &'static str,
     scans: usize,
     rt: (f64, f64),
@@ -32,7 +39,8 @@ struct Found {
 
 /// `/api/mobility`: with `mz` the mobilogram of that ion (`tol` in Da or `ppm`), else the map (`mz0`, `mz1`, `nmz`, `nmob`). `rt0`..`rt1` in minutes
 /// (default the whole run; a window between two scans takes the nearest), `level` (default 1). With `z` (and `gas`, `temp`) the apex has its CCS.
-/// With `ions` the answer is that of many ions, each with its own window (`mobility_rows`).
+/// With `ions` the answer is that of many ions, each with its own window (`mobility_rows`); with `of` it is the chromatogram or the spectrum of a band of
+/// mobility (`mobility_band`).
 pub fn route<R: ReadAt, S: Scansioni + ?Sized>(
     r: &mut Routes<R>,
     q: &Query,
@@ -41,17 +49,26 @@ pub fn route<R: ReadAt, S: Scansioni + ?Sized>(
     if q.get("ions").is_some() {
         return rows::route(r, q, src);
     }
-    let rt = (
-        q.num("rt0")?.unwrap_or(f64::NEG_INFINITY),
-        q.num("rt1")?.unwrap_or(f64::INFINITY),
-    );
-    let ask = Ask {
-        level: q.level(),
-        rt: (rt.0.min(rt.1), rt.0.max(rt.1)),
-    };
+    if let Some(of) = q.get("of") {
+        return band::route(r, q, src, of);
+    }
+    let ask = Ask::of(q)?;
     match q.num("mz")? {
         Some(mz) => mobilogram(r, q, src, &ask, mz),
         None => map(r, q, src, &ask),
+    }
+}
+
+impl Ask {
+    fn of(q: &Query) -> Result<Ask> {
+        let rt = (
+            q.num("rt0")?.unwrap_or(f64::NEG_INFINITY),
+            q.num("rt1")?.unwrap_or(f64::INFINITY),
+        );
+        Ok(Ask {
+            level: q.level(),
+            rt: (rt.0.min(rt.1), rt.0.max(rt.1)),
+        })
     }
 }
 
@@ -61,13 +78,8 @@ fn bad(name: &str, v: impl std::fmt::Display) -> Error {
         .with("value", v)
 }
 
-fn mobilogram<R: ReadAt, S: Scansioni + ?Sized>(
-    r: &Routes<R>,
-    q: &Query,
-    src: &mut S,
-    ask: &Ask,
-    mz: f64,
-) -> Result<String> {
+/// Half the m/z window of an ion, in Da: `tol`, else `ppm` (20).
+fn half_window(q: &Query, mz: f64) -> Result<f64> {
     let tol = match (q.num("tol")?, q.num("ppm")?) {
         (Some(t), _) => t,
         (None, p) => mz * p.unwrap_or(20.0) * 1e-6,
@@ -78,12 +90,23 @@ fn mobilogram<R: ReadAt, S: Scansioni + ?Sized>(
     if !(tol.is_finite() && tol > 0.0) {
         return Err(bad("tol", tol));
     }
+    Ok(tol)
+}
+
+fn mobilogram<R: ReadAt, S: Scansioni + ?Sized>(
+    r: &Routes<R>,
+    q: &Query,
+    src: &mut S,
+    ask: &Ask,
+    mz: f64,
+) -> Result<String> {
+    let tol = half_window(q, mz)?;
     let f = sweep(r, src, ask, 1, usize::MAX, |m| {
         ((m - mz).abs() <= tol).then_some(0)
     })?;
     let gas = Gas::of(q)?;
     let z = crate::ccs::charge(q)?;
-    let mut o = head("mobilogram/1", ask, &f);
+    let mut o = head("mobilogram/1", ask, &f.seen);
     o.raw(",\"mz\":")
         .num(mz)
         .raw(",\"tol\":")
@@ -104,7 +127,7 @@ fn mobilogram<R: ReadAt, S: Scansioni + ?Sized>(
                 None => o.raw("null"),
             };
             // a drift time in ms has no CCS without the calibration of the instrument
-            if let (Some(z), "k0") = (z, f.unit) {
+            if let (Some(z), "k0") = (z, f.seen.unit) {
                 o.raw(",\"ccs\":").num(round(gas.ccs(p.mob, mz, z), 3));
             }
             o.raw("}")
@@ -145,7 +168,7 @@ fn map<R: ReadAt, S: Scansioni + ?Sized>(
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         (m >= lo && m <= hi).then(|| (((m - lo) / cell) as usize).min(cols - 1))
     })?;
-    let mut o = head("mobility-map/1", ask, &f);
+    let mut o = head("mobility-map/1", ask, &f.seen);
     o.raw(",\"mz0\":")
         .num(lo)
         .raw(",\"mz1\":")
@@ -197,7 +220,7 @@ fn no_scans(level: u8) -> Error {
     Error::new("err.dad.msNoLevel").with("level", level)
 }
 
-fn head(schema: &str, ask: &Ask, f: &Found) -> Out {
+fn head(schema: &str, ask: &Ask, f: &Seen) -> Out {
     let mut o = Out::default();
     o.raw("{\"schema\":")
         .str(schema)
@@ -242,37 +265,46 @@ fn sweep<R: ReadAt, S: Scansioni + ?Sized>(
     column: impl Fn(f64) -> Option<usize>,
 ) -> Result<Found> {
     let mut sums = Rows::new(cols);
+    let seen = each_scan(r, src, ask, &mut |n, _, p| {
+        let points = p.mz.iter().zip(&p.y).zip(p.mob.iter().cycle());
+        sums.add_scan(n, points.map(|((m, y), v)| (column(*m), *v, *y)));
+    })?;
+    Ok(Found {
+        axis: sums.finish(rows),
+        seen,
+    })
+}
+
+/// Hands `f` the scans of the window that have a mobility, one at a time: its number among them, its row of the index and its points.
+fn each_scan<R: ReadAt, S: Scansioni + ?Sized>(
+    r: &Routes<R>,
+    src: &mut S,
+    ask: &Ask,
+    f: &mut dyn FnMut(u32, &Scan, &SpectrumPoints),
+) -> Result<Seen> {
     let (mut unit, mut rt, mut scans) = ("", (f64::INFINITY, f64::NEG_INFINITY), 0u32);
     for k in chosen(r, ask.level, ask.rt)? {
         let Some(sc) = r.idx.scans.get(k) else {
             continue;
         };
-        let Some(SpectrumPoints {
-            mz,
-            y,
-            mob,
-            unit: u,
-        }) = src.mobility_points(sc)?
-        else {
+        let Some(p) = src.mobility_points(sc)? else {
             continue;
         };
         if unit.is_empty() {
-            unit = u;
+            unit = p.unit;
         }
         // one axis has one unit
-        if u != unit {
+        if p.unit != unit {
             continue;
         }
-        let points = mz.iter().zip(&y).zip(mob.iter().cycle());
-        sums.add_scan(scans, points.map(|((m, y), v)| (column(*m), *v, *y)));
+        f(scans, sc, &p);
         rt = (rt.0.min(sc.rt), rt.1.max(sc.rt));
         scans += 1;
     }
     if scans == 0 {
         return Err(Error::new("err.mobility.none"));
     }
-    Ok(Found {
-        axis: sums.finish(rows),
+    Ok(Seen {
         unit,
         scans: scans as usize,
         rt,
@@ -280,7 +312,7 @@ fn sweep<R: ReadAt, S: Scansioni + ?Sized>(
 }
 
 /// An answer of `route` as CSV: `mz,mobility,intensity` of the cells of the map that hold something (the m/z at their centre), or
-/// `mobility,intensity` of every step of a mobilogram.
+/// `mobility,intensity` of every step of a mobilogram; of a band `rt_min,intensity` or `mz,intensity`.
 pub fn csv(answer: &str) -> Result<String> {
     use base64::Engine;
     use std::fmt::Write;
@@ -297,6 +329,18 @@ pub fn csv(answer: &str) -> Result<String> {
         v.get(k).and_then(|x| x.f64()).ok_or_else(broken)
     });
     let mut o = String::new();
+    let of_band = match v.get("schema").and_then(|s| s.str()) {
+        Some(band::TRACE) => Some(("rt_min", "rt")),
+        Some(band::SPECTRUM) => Some(("mz", "mz")),
+        _ => None,
+    };
+    if let Some((title, key)) = of_band {
+        let _ = writeln!(o, "{title},intensity");
+        for (x, y) in numbers(key).iter().zip(numbers("y")) {
+            let _ = writeln!(o, "{x},{y}");
+        }
+        return Ok(o);
+    }
     let Some(data) = v.get("data").and_then(|d| d.str()) else {
         o.push_str("mobility,intensity\n");
         for (m, y) in mob.iter().zip(numbers("y")) {
