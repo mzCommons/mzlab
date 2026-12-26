@@ -1,14 +1,14 @@
 //! A file of chromatograms without mass spectra (HyStar, Empower, Chromeleon, Clarity, EZChrom, UNICORN) as a `Reader`: each injection is a sample without scans, with the traces of
 //! its detectors and the matrix of a diode array. A format gives a `Source`; the reader keeps the last injection read, since a sequence can hold hundreds.
-#[cfg(any(feature = "aperti", feature = "tutte"))]
+#[cfg(any(feature = "misc", feature = "tutte"))]
 pub mod chromeleon;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
+#[cfg(any(feature = "misc", feature = "tutte"))]
 pub mod clarity;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
+#[cfg(any(feature = "misc", feature = "tutte"))]
 pub mod empower;
 #[cfg(any(feature = "thermo", feature = "tutte"))]
 pub mod ezchrom;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
+#[cfg(any(feature = "misc", feature = "tutte"))]
 pub mod unicorn;
 
 use mzlab_core::error::{Error, Result};
@@ -18,24 +18,22 @@ use mzlab_core::method_wiff::timestamp;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::Header;
 use mzlab_core::pressure_unit::pascal_per;
-use mzlab_core::readers::{
-    ChromatogramEntry, Field, Format, Losses, Reader, ReaderEntry, Sample, ScanEntry,
-};
+use mzlab_core::readers::{ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry};
 use mzlab_core::wiff::dad::DadData;
 
 /// The readers of this folder, for the registry.
-#[cfg(any(feature = "aperti", feature = "thermo", feature = "tutte"))]
-pub fn entries() -> impl Iterator<Item = &'static ReaderEntry> {
-    let all: &'static [&'static ReaderEntry] = &[
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
+#[cfg(any(feature = "misc", feature = "thermo", feature = "tutte"))]
+pub fn entries() -> impl Iterator<Item = &'static mzlab_core::readers::ReaderEntry> {
+    let all: &'static [&'static mzlab_core::readers::ReaderEntry] = &[
+        #[cfg(any(feature = "misc", feature = "tutte"))]
         &empower::ENTRY,
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        #[cfg(any(feature = "misc", feature = "tutte"))]
         &chromeleon::ENTRY,
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        #[cfg(any(feature = "misc", feature = "tutte"))]
         &clarity::ENTRY,
         #[cfg(any(feature = "thermo", feature = "tutte"))]
         &ezchrom::ENTRY,
-        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        #[cfg(any(feature = "misc", feature = "tutte"))]
         &unicorn::ENTRY,
     ];
     all.iter().copied()

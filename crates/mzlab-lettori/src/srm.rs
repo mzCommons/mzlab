@@ -465,6 +465,7 @@ impl Reader for SrmFromScans {
         feature = "bruker",
         feature = "brukerbaf",
         feature = "aperti",
+        feature = "misc",
         feature = "hdf5",
         feature = "mzpeak"
     ))]

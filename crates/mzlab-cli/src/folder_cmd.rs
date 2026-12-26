@@ -147,14 +147,14 @@ fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
     mzlab_lettori::folder::has_spots(dir).then_some("bruker-flex")
 }
 
-/// A `.ms` file that is not of ChemStation (its first bytes are 01 32), such as the text SIRIUS reads, or a `.dx` that is not of OpenLab (a zip), such as a JCAMP-DX text; the
+/// A `.ms` file that is not of ChemStation (its first bytes are 01 32), such as the text SIRIUS reads, or a `.dx` that is neither of OpenLab (a zip) nor a JCAMP-DX text; the
 /// same for the endings of Clarity, EZChrom and UNICORN that other programs use. A `.dat` is not told here: the runs of one maker have no sign of their own.
 fn foreign(name: &str, path: &Path) -> bool {
     use std::io::Read;
     let low = name.to_lowercase();
     let signs: &[[u8; 2]] = match low.rsplit('.').next() {
         Some("ms") => &[[0x01, 0x32]],
-        Some("dx") => &[*b"PK"],
+        Some("dx") => &[*b"PK", *b"##"],
         Some("prm") => &[[0x5a, 0xa5]],
         Some("asc") => &[*b"Ve"],
         Some("res" | "result") => &[[0x11, 0x47], *b"PK"],

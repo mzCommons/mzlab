@@ -227,6 +227,13 @@ pub fn lettori_traces(data: &[u8]) -> Found {
     names.iter().fold(first, |found, n| found.or(file(n, data)))
 }
 
+/// Spectra as labelled text: `.jpf` of JEOL and JCAMP-DX.
+pub fn lettori_jcamp(data: &[u8]) -> Found {
+    let a = file("x.jpf", data);
+    let b = file("x.jdx", data);
+    a.or(b)
+}
+
 /// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion.
 pub fn lettori_hdf5(data: &[u8]) -> Found {
     let b = file("x.mzMLb", data);

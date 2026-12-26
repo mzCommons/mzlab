@@ -22,6 +22,8 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | PNNL | `.uimf` | drift tube and SLIM ion mobility instruments with a TOF |
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
+| JEOL | `.jpf`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV |
+| Open formats | JCAMP-DX `.jdx`, `.dx` with mass spectra | any maker |
 
 For many of these models we have only one or two files, often with no independent check. A second file from the same model is useful too.
 

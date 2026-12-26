@@ -28,10 +28,13 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "raw" => "Thermo RAW (Thermo Fisher Scientific)",
         _ if mzlab_lettori::folder::is_flex(p) => "Bruker flex sample folder (Bruker)",
         "lcd" | "qgd" | "gcd" => "Shimadzu LabSolutions (Shimadzu)",
+        "jpf" => "JEOL MassCenter spectrum (JEOL)",
+        "jdx" | "jcamp" => "JCAMP-DX spectrum (IUPAC, open format)",
         "t2d" => "SCIEX TOF/TOF T2D spectrum (SCIEX)",
         "uimf" => "UIMF ion mobility run (Pacific Northwest National Laboratory)",
         "unt" | "u2" => "HyStar detector traces or diode array spectra (Bruker)",
         "arw" => "Empower text export of a chromatogram (Waters)",
+        "dx" if text_of(p) => "JCAMP-DX spectrum (IUPAC, open format)",
         "dx" => "OpenLab CDS injection (Agilent Technologies)",
         "prm" => "Clarity chromatogram (DataApex)",
         "dat" | "asc" => "EZChrom Elite run or its text export (Agilent Technologies)",
@@ -116,4 +119,12 @@ impl Gather<'_> {
             });
         }
     }
+}
+
+/// A `.dx` of JCAMP-DX starts with a label, the one of OpenLab is a zip.
+fn text_of(p: &Path) -> bool {
+    let mut head = [0u8; 2];
+    let read =
+        std::fs::File::open(p).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut head));
+    read.is_ok() && head != *b"PK"
 }

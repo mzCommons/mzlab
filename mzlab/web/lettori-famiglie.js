@@ -8,8 +8,8 @@
 /** @typedef {{ ext: string[], membri: string[], errori: string[], soloModulo: string[], sonda?: boolean }} Famiglia */
 /** @type {Record<string, Famiglia>} */
 const LETTORI_FAM = {
-  // every open format: they share the mzML reader and writer, so they are one module; with them the MOBILion runs, on the HDF5 reader of mzMLb and mz5 (mobilion-mbi.md), and the traces Empower, Chromeleon, Clarity and UNICORN save (traces.md)
-  aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc", ".arw", ".cmbx", ".prm", ".res", ".result"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc", ".arw", ".cmbx", ".prm", ".res", ".result"] },
+  // every open format: they share the mzML reader and writer, so they are one module; with them the MOBILion runs, on the HDF5 reader of mzMLb and mz5 (mobilion-mbi.md)
+  aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata", ".mzdata.xml", ".mzmlb", ".mz5", ".mbi", ".imzml", ".ibd", ".mzpeak", ".cdf", ".nc"] },
   // with the runs of EZChrom Elite: every reader of a `.dat` is in this module, which tells them by the content (traces.md)
   thermo: { ext: [".raw", ".meth", ".dat", ".asc"], membri: [], errori: [], soloModulo: [".meth", ".dat", ".asc"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension
@@ -19,6 +19,8 @@ const LETTORI_FAM = {
   agilent: { ext: [".d", ".ms", ".ch", ".uv", ".dx"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [".ms", ".ch", ".uv", ".dx"] },
   sciex: { ext: [".wiff", ".wiff.scan"], membri: [], errori: ["err.file.wiff", "err.file.wiffScanType"], soloModulo: [], sonda: true },
   waters: { ext: [".raw"], membri: ["/_func"], errori: [], soloModulo: [] },
+  // the small formats rarely met, together (after `agilent`, which reads a `.dx` of OpenLab and of JCAMP-DX): the spectra written as labelled text, JCAMP-DX and the `.jpf` of JEOL (jcamp.md), and the traces Empower, Chromeleon, Clarity and UNICORN save (traces.md)
+  misc: { ext: [".jpf", ".jdx", ".dx", ".jcamp", ".arw", ".cmbx", ".prm", ".res", ".result"], membri: [], errori: [], soloModulo: [".jpf", ".jdx", ".dx", ".jcamp", ".arw", ".cmbx", ".prm", ".res", ".result"] },
   shimadzu: { ext: [".qgd", ".lcd", ".gcd"], membri: [], errori: ["err.file.shimadzu"], soloModulo: [".qgd", ".lcd", ".gcd"] },
 };
 /** @type {any} */ (window).LETTORI_FAM = LETTORI_FAM;

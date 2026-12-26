@@ -38,6 +38,8 @@ fn build_v66_raw(keep: usize) -> Vec<u8> {
             high: HIGH as f32,
             resolutions: vec![resolution; centroids.len()],
             centroids,
+            // the second peak of each scan is flagged as an exception
+            descriptors: vec![0, 1 | 1 << 20],
             noise: (0..4)
                 .map(|k| [200.0 + 100.0 * k as f32, 50.0, 5.0])
                 .collect(),
@@ -124,7 +126,7 @@ fn cli_spectrum_list_and_file_info_preserve_events_on_truncated_raw() {
 }
 
 #[test]
-fn cli_spectrum_header_writes_the_peak_resolution_only_on_request() {
+fn cli_spectrum_header_writes_what_the_instrument_said_of_the_peaks_only_on_request() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("x.raw"), build_v66_raw(6)).unwrap();
     let ask = |more: &[&str]| {
@@ -137,9 +139,14 @@ fn cli_spectrum_header_writes_the_peak_resolution_only_on_request() {
     };
     let (plain, full) = (ask(&[]), ask(&["--resolutions"]));
     assert!(plain.get("peak_resolution").is_none(), "{plain}");
+    assert!(plain.get("peak_flags").is_none(), "{plain}");
     assert_eq!(plain["pairs"], full["pairs"]);
     let r = &full["peak_resolution"];
     let n = r["mz"].as_array().unwrap().len();
     assert!(n > 0, "{full}");
     assert_eq!(r["resolution"].as_array().unwrap().len(), n);
+    assert_eq!(
+        full["peak_flags"],
+        serde_json::json!({"mz": [420.5], "flags": ["exception"]})
+    );
 }

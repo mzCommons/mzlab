@@ -9,11 +9,16 @@ license.workspace = true
 # one feature per family (docs/agenti/readers-module.md); `tutte` is for the desktop app and for cargo test
 # `aperti` is every open format, one module of the page: they share the mzML reader and writer, so apart each one repeated them (docs/agenti/wasm-join.md)
 aperti = ["mzxml", "andi", "hdf5", "mzpeak"]
+# small formats rarely met, of makers without a module of their own: together, so that `aperti` and `bruker` do not grow for them; with them the traces of
+# Empower, Chromeleon, Clarity and UNICORN (docs/agenti/traces.md), with the UV spectra in the mzML (`uv-out`)
+misc = ["jcamp", "mzlab-core/uv-out"]
 # mzXML and mzData
 mzxml = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 # the zstd decoder alone (ruzstd): the readers of the site get it as the module `zstd`, loaded only for an mzML with zstd arrays; the desktop and the CLI (`tutte`) always have it
 zstd = ["dep:ruzstd", "mzlab-parquet?/zstd"]
 andi = []
+# spectra written as labelled text: `.jpf` of JEOL and JCAMP-DX
+jcamp = ["mzlab-core/precursori"]
 # the minimal HDF5 reader and the formats on it (mzMLb, mz5); it reuses the mzML reader of `open`
 hdf5 = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility"]
 # mzPeak (HUPO-PSI draft 0.9, read only): a ZIP of Parquet files on the minimal Parquet reader `mzlab-parquet`; it reuses the mzML reader of `open`
@@ -24,8 +29,8 @@ mzpeak-write = ["mzlab-core/valida", "dep:mzlab-parquet", "mzlab-parquet?/write"
 mobility = ["mzlab-core/mobility"]
 # with the UV spectra and the detector delay in the mzML it writes (`uv-out`, `dad-delay`)
 thermo = ["mzlab-core/thermo", "mzlab-core/precursori", "mzlab-core/uv-out", "mzlab-core/dad-delay"]
-# with the UV spectra of a ChemStation run in the mzML it writes (`uv-out`)
-agilent = ["mzlab-core/agilent-d", "mzlab-core/mobility", "mzlab-core/uv-out"]
+# with the UV spectra of a ChemStation run in the mzML it writes (`uv-out`); `jcamp` because a `.dx` is an injection of OpenLab or a JCAMP-DX text, and the page picks the module by the name
+agilent = ["jcamp", "mzlab-core/agilent-d", "mzlab-core/mobility", "mzlab-core/uv-out"]
 sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 # the optical matrix of these runs goes in the mzML they write (`uv-out`)
 waters = ["mzlab-core/uv-out"]
@@ -46,7 +51,7 @@ xms = ["mzlab-core/precursori", "mzlab-core/cv-extra"]
 brukeryep = ["brukerbaf"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
-tutte = ["aperti", "mzxml", "zstd", "andi", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "t2d", "xms", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped", "mzpeak-write"]
+tutte = ["aperti", "misc", "mzxml", "zstd", "andi", "jcamp", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "t2d", "xms", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped", "mzpeak-write"]
 # `cargo test -p mzlab-lettori` (the CI) runs the tests of every family; the .wasm modules take this crate with `default-features = false` and one family
 default = ["tutte"]
 

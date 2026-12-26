@@ -35,7 +35,7 @@ One injection, a zip with every file stored. The folder of the sequence (`.sirsl
 - With a mass spectrometer `MSData/` holds the small files of `AcqData` and the scans are **beside** the zip: `run.MSScan.bin`, `run.MSPeak.bin`, at times `run.MSProfile.bin`. `mzlab-lettori/src/pair.rs` (`companions_in_dir`) and `imzml-pair.js` bring them along. A `.dx` without them gives its traces and the row says `warn.file.memberMissing`.
 - Schema 2.1 of `MSScan.xsd` declares an optional `PadBytes` that the records do not have.
 - A cut `.dx` gives the files before the cut, and of the last one the points it has.
-- **Not read**: the second diode array of a run, `.UVD`, and the results of the integration (`.acaml`, `.rx`). A `.dx` that is a JCAMP-DX text is refused, and folders pass over it.
+- **Not read**: the second diode array of a run, `.UVD`, and the results of the integration (`.acaml`, `.rx`). A `.dx` that is a JCAMP-DX text goes to its reader (`jcamp.md`), which the module `agilent` carries too, because the page picks the module by the name.
 
 ## What the program does with them
 - `dad1.uv` is the UV matrix of the other makers (`Reader::dad_data`, `dad.md`), with its total as the trace `DAD TWC`. With `conv.dad` its spectra go into the mzML. On the site the `agilent` module writes that mzML, because the engine has no `uv-out`. No detector delay there, as for Waters and Shimadzu.

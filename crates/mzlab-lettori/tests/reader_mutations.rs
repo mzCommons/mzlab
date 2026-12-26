@@ -5,6 +5,7 @@
 
 mod common;
 mod common_imzml;
+mod common_jcamp;
 mod common_sqlite;
 mod common_t2d;
 mod common_traces;
@@ -351,6 +352,9 @@ fn runs_of_one_file_mutated() {
         ("x.xms", common_xms::mrm().bytes()),
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
+        ("x.jpf", common_jcamp::jpf()),
+        ("x.jdx", common_jcamp::library()),
+        ("x.jdx", common_jcamp::series()),
         ("x.mbi", mbi.to_vec()),
         ("x.mbi", plain.to_vec()),
         gcd,

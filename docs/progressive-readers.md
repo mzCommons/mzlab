@@ -30,15 +30,16 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
 | varian-xms | bruker | N | R | .xms run of a triple quadrupole. Transitions are chromatograms, not scans. | `xms.rs` |
 | bruker-lc | bruker | N | R | .unt or .u2 of HyStar without mass data. Traces and UV matrix, no scans. | `traces_only.rs` |
-| empower-arw | aperti | N | R | .arw text of Empower. One trace or a UV matrix, no scans. | `traces_only.rs` |
-| chromeleon-cmbx | aperti | N | R | .cmbx backup. One sample for each injection, no scans. | `traces_only.rs` |
-| clarity-prm | aperti | N | R | .prm of Clarity. Traces and a UV matrix, no scans. | `traces_only.rs` |
+| empower-arw | misc | N | R | .arw text of Empower. One trace or a UV matrix, no scans. | `traces_only.rs` |
+| chromeleon-cmbx | misc | N | R | .cmbx backup. One sample for each injection, no scans. | `traces_only.rs` |
+| clarity-prm | misc | N | R | .prm of Clarity. Traces and a UV matrix, no scans. | `traces_only.rs` |
 | ezchrom | thermo | N | R | .dat of EZChrom Elite and its .asc text. Traces, no scans. | `traces_only.rs` |
-| unicorn | aperti | N | R | .res and exported .zip of UNICORN. One sample for each chromatogram, no scans. | `traces_only.rs` |
+| unicorn | misc | N | R | .res and exported .zip of UNICORN. One sample for each chromatogram, no scans. | `traces_only.rs` |
 | uimf | bruker | N | R | .uimf ion mobility run. One frame is one spectrum. | `uimf.rs` |
 | waters-raw | waters | N | R | MassLynx .raw folder. Separate functions, lock mass and MSE windows. | `waters_synthetic.rs` |
 | shimadzu | shimadzu | N | R | .qgd or .lcd scans, Q-TOF included (QTFL). MRM chromatograms have no survey spectrum. | `shimadzu_synthetic.rs` |
 | andi-ms | aperti | N | R | .cdf or .nc. ANDI chromatography can contain only an analog trace. | `andi_ms.rs` |
+| jcamp | misc | N | R | .jpf of JEOL, .jdx or .dx of JCAMP-DX. Single spectra and libraries often have no time. | `jcamp.rs` |
 | mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. | `open_numpress.rs` |
 | mzml-xml | aperti | N | R | .xml with mzML root. Identify by content. | `open_mzdata.rs` |
 | mzml-enc | aperti | N | R | Transcode supported UTF-16 or Latin encodings before reading. | `open_enc.rs` |

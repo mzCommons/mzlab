@@ -24,6 +24,8 @@ pub(super) const KNOWN: &[&str] = &[
     ".uimf",
     ".mbi",
     ".t2d",
+    ".jpf",
+    ".jdx",
     ".xms",
     ".gcd",
     ".unt",

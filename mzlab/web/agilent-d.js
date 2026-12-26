@@ -85,9 +85,9 @@ const agBare = /** @type {(path: string, bare: Set<string>) => { root: string, n
   const root = [...bare].find(d => path.startsWith(d));
   return root ? { root, name: root.split("/").slice(-2)[0] + ".D", rel: path.slice(root.length) } : null;
 };
-// the first two bytes of the runs whose extension other programs use too: `.ms` of ChemStation (SIRIUS reads a text), `.dx` of OpenLab (JCAMP-DX is a text), Clarity, EZChrom, UNICORN (`foreign` of folder_cmd.rs);
+// the first two bytes of the runs whose extension other programs use too: `.ms` of ChemStation (SIRIUS reads a text), `.dx` of OpenLab and of JCAMP-DX (OpenDX has another), Clarity, EZChrom, UNICORN (`foreign` of folder_cmd.rs);
 // a file of the disk in the desktop app has no bytes here: its name tells
-const agSigns = /** @type {Record<string, string[]>} */ ({ ms: ["\x012"], dx: ["PK"], prm: ["Z\xa5"], asc: ["Ve"], res: ["\x11G", "PK"], result: ["\x11G", "PK"] });
+const agSigns = /** @type {Record<string, string[]>} */ ({ ms: ["\x012"], dx: ["PK", "##"], prm: ["Z\xa5"], asc: ["Ve"], res: ["\x11G", "PK"], result: ["\x11G", "PK"] });
 const agForeignMs = async (/** @type {File} */ f) => {
   const ext = f.name.toLowerCase().split(".").pop() || "", signs = agSigns[ext];
   if (!signs) return false;

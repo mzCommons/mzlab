@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Walk every block of a Thermo .raw (versions 57 to 66) and check that each one starts where the one before ends (#5895).
+"""Walk every block of a Thermo .raw (versions 47 to 66) and check that each one starts where the one before ends (#5895).
 
 Usage: python3 tools/raw_layout_check.py FILE.raw [FILE.raw ...] [--json]
 It decodes no spectra (it only adds up the parts of each packet). It reads the chain an instrument writes after the data of each controller: run header, instrument strings, status-log fields
@@ -13,7 +13,9 @@ import sys
 import zlib
 from pathlib import Path
 
-VERSIONS = (57, 60, 62, 63, 64, 66)
+VERSIONS = (47, 50, 57, 60, 62, 63, 64, 66)
+# bytes that open a scan event, from the first version that writes so many
+PREAMBLES = ((66, 136), (63, 128), (62, 120), (57, 80), (50, 40), (47, 32))
 DEVICES = {0: "MS", 2: "analog", 3: "PDA", 4: "UV", 5: "other"}
 PACKETS = {1, 14, 15, 18, 19, 20, 21, 24}
 # records without a packet header: the bytes of what the index counts, peaks (1, 15) or segment records after the points (14, 24)
@@ -76,7 +78,8 @@ class Walker:
     def event(self) -> int:
         """One scan event; its MS level."""
         v = self.version
-        preamble = self.take(f"{136 if v >= 66 else 128 if v >= 63 else 120 if v >= 62 else 80}s")[0]
+        size = next(size for first, size in PREAMBLES if v >= first)
+        preamble = self.take(f"{size}s")[0]
         self.skip(self.count("reactions of a scan event", 50) * (56 if v >= 66 else 32))
         self.skip(self.count("mass ranges of a scan event", 1000) * 16)
         self.skip(self.count("coefficients of a scan event", 50) * 8)
@@ -232,7 +235,8 @@ def check(data: bytes) -> dict:
     head = bytearray(data[:CHECKED_BYTES])
     stored = struct.unpack_from("<I", head, 148)[0]
     head[148:152] = bytes(4)
-    if zlib.adler32(bytes(head), 0) != stored:
+    unsigned = stored == 0 and w.version < 50  # version 47 leaves the field empty
+    if not unsigned and zlib.adler32(bytes(head), 0) != stored:
         raise LayoutError("the checksum of the header is wrong (a cut or changed file)")
     controllers = []
     for device, own in listed:

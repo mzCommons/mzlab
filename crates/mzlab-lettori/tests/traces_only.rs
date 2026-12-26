@@ -344,9 +344,7 @@ fn a_cut_injection_of_openlab_keeps_what_it_has() {
 
 #[test]
 fn a_text_of_the_same_extension_is_refused() {
-    let e = open("a.dx", b"##TITLE=Invented\n##JCAMP-DX=4.24\n")
-        .err()
-        .unwrap();
+    let e = open("a.dx", b"object 1 class array\n").err().unwrap();
     assert_eq!(e.key, "err.file.notAccepted");
 }
 

@@ -19,6 +19,8 @@ pub mod brukerbaf;
 pub mod brukerflex;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
 pub mod brukeryep;
+#[cfg(any(feature = "jcamp", feature = "tutte"))]
+pub mod exchange;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
@@ -29,6 +31,8 @@ pub mod mzpeak;
 #[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
 pub mod mzpeak_write;
 pub use mzlab_core::readers_finite as finite;
+#[cfg(any(feature = "jcamp", feature = "tutte"))]
+pub mod jcamp;
 pub mod json;
 pub mod not_carried;
 #[cfg(any(
@@ -60,7 +64,7 @@ mod textcopy;
 #[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
 mod tof_frames;
 #[cfg(any(
-    feature = "aperti",
+    feature = "misc",
     feature = "brukerbaf",
     feature = "thermo",
     feature = "tutte"
@@ -116,6 +120,8 @@ static ENTRY_MBI: ReaderEntry = mbi::reader::ENTRY;
 static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
 static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
+#[cfg(any(feature = "jcamp", feature = "tutte"))]
+static ENTRY_JCAMP: ReaderEntry = jcamp::reader::ENTRY;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
 static ENTRY_AGILENT: ReaderEntry = mzlab_core::agilent::reader::ENTRY;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
@@ -161,6 +167,8 @@ pub fn famiglia() -> &'static str {
         "thermo"
     } else if cfg!(feature = "aperti") {
         "aperti"
+    } else if cfg!(feature = "misc") {
+        "misc"
     } else if cfg!(feature = "mzxml") {
         "mzxml"
     } else if cfg!(feature = "andi") {
@@ -219,6 +227,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZPEAK),
         #[cfg(any(feature = "andi", feature = "tutte"))]
         Some(&ENTRY_ANDI),
+        #[cfg(any(feature = "jcamp", feature = "tutte"))]
+        Some(&ENTRY_JCAMP),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
         Some(&ENTRY_AGILENT),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
@@ -254,7 +264,7 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
     ];
     #[allow(unused_mut)]
     let mut all: Vec<_> = entries.iter().flatten().copied().collect();
-    #[cfg(any(feature = "aperti", feature = "thermo", feature = "tutte"))]
+    #[cfg(any(feature = "misc", feature = "thermo", feature = "tutte"))]
     all.extend(traces::entries());
     all
 }
@@ -342,7 +352,7 @@ fn open_as(
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 19] = [
+const ONLY_HERE: [&str; 21] = [
     ".imzml",
     ".mzxml",
     ".mzxml.gz",
@@ -355,6 +365,8 @@ const ONLY_HERE: [&str; 19] = [
     ".uimf",
     ".mbi",
     ".t2d",
+    ".jpf",
+    ".jdx",
     ".xms",
     ".gcd",
     ".unt",

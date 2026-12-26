@@ -355,7 +355,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
     }
 
     // Flat-peak (TSQ/SRM) layout: a run without scan events, or a first record too small to be a packet.
-    let lcq = header.found_version == crate::scan_legacy::VERSION;
+    let lcq = crate::scan_legacy::VERSIONS.contains(&header.found_version);
     // the first LCQ files (50) and the later ones of the same trap share the records; only the first also have scan events of their own
     let peak_list = lcq || crate::scan_legacy::is_peak_list(&scan_index);
     let flat_peaks = !peak_list
@@ -435,12 +435,8 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
     }
 
     // 8. Scan event trailer. Without it the scans keep their index (time, size) and lose level, polarity and filter.
-    // the first LCQ files (50) share the container of 57 but write their scan events in a layout of their own
-    let events_version = if lcq {
-        crate::scan_legacy::VERSION
-    } else {
-        version
-    };
+    // the first LCQ files (47, 50) share the container of 57 but write their scan events in a layout of their own
+    let events_version = if lcq { header.found_version } else { version };
     let events_start = r.seek_to(run_header.scan_trailer_addr).and_then(|()| {
         if version >= 64 {
             // v64+: first u32 is a preamble (not count); use ntrailer from RunHeader

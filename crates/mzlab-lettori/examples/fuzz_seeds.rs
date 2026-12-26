@@ -15,6 +15,8 @@ mod common_flex;
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
 mod common_imzml;
+#[path = "../tests/common_jcamp/mod.rs"]
+mod common_jcamp;
 #[path = "../tests/common_seeds/mod.rs"]
 mod common_seeds;
 #[path = "../tests/common_sqlite/mod.rs"]

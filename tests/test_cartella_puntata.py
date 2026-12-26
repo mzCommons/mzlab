@@ -59,7 +59,7 @@ def test_scan_pairs_only_in_the_same_folder():
 def test_the_spectra_of_an_openlab_injection_go_with_it_and_a_jcamp_text_is_no_run():
     r = run("""(async()=>{global.window={LETTORI_FAM:{agilent:{ext:['.dx']}}};global.AgilentD={foreignMs:async f=>await f.slice(0,2).text()!=='PK'};
       const key=require.resolve(%s);delete require.cache[key];const c=require(key),dx=(n,b)=>({...fileH(n),getFile:async()=>new File([b],n)});
-      const root=dirH('r.sirslt',[dx('R.dx','PK..'),dx('ir.dx','##TITLE='),fileH('R.MSPeak.bin'),fileH('R.MSScan.bin'),fileH('MSScan.bin')]);
+      const root=dirH('r.sirslt',[dx('R.dx','PK..'),dx('grid.dx','object 1'),fileH('R.MSPeak.bin'),fileH('R.MSScan.bin'),fileH('MSScan.bin')]);
       const it=await c.collect(root),w=it.find(x=>x.name==='R.dx');return [c.pairScans(it,w).map(x=>x.name),c.visible(it).map(x=>x.name)]})()""" % json.dumps(str(JS)))
     assert r == [["R.MSScan.bin", "R.MSPeak.bin"], ["R.dx"]]
 
