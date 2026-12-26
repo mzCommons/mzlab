@@ -1,1 +1,13 @@
-{}
+{
+  "MZML-UV-SPECTRA-HIDDEN": {
+    "branch": "claude/uv-spectra-trace",
+    "created": 1798296438,
+    "expires": 1798300038,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/dad.rs"
+    ],
+    "seen": 1798296438
+  }
+}
