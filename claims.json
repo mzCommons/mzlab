@@ -1,6 +1,7 @@
 {
   "ASSIST-FREE-RELAY": {
     "branch": "claude/project-thread-to8r3w",
+    "checkout": "4354c3d424954193803f40c3215c0306",
     "created": 1798302895,
     "expires": 1798317295,
     "lease": 14400,
