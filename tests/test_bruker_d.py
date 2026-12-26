@@ -51,7 +51,14 @@ def test_a_signal_alone_goes_with_its_settings():
 def test_what_the_lc_measured_goes_with_the_run():
     code = """(()=>a.group([['analysis.baf','t/b.d/'],['chromatography-data.sqlite','t/b.d/'],['analysis.tdf','t/s.d/'],['analysis.tdf_bin','t/s.d/'],['chromatography-data.sqlite','t/s.d/'],
       ['analysis.yep','t/y.d/'],['chromatography-data.sqlite','t/y.d/']].map(([n,d])=>F(n,d))).runs.map(r=>[r.bruker,a.BrukerD.taken(r)]))()"""
-    assert run(code) == [[True, ["baf", "lc"]], [True, ["tdf", "tdfbin", "lc"]], [True, ["yep"]]]
+    assert run(code) == [[True, ["baf", "lc"]], [True, ["tdf", "tdfbin", "lc"]], [True, ["yep", "lc"]]]
+
+
+def test_the_files_of_hystar_go_with_the_run_or_are_the_run():
+    code = """(()=>a.group([['analysis.baf','t/b.d/'],['b_1.unt','t/b.d/'],['b_1.u2','t/b.d/'],['c.unt','t/c.d/'],['c.unt','t/c.d/sub/'],['fid','t/f.d/'],['f.u2','t/f.d/'],['x.u2','t/']]
+      .map(([n,d])=>F(n,d))).runs.map(r=>[r.bruker,a.BrukerD.taken(r),r.missing]))()"""
+    # a run of the kinds that are not read stays refused
+    assert run(code) == [[True, ["baf", "x:b_1.unt", "x:b_1.u2"], []], [True, ["x:c.unt"], []], [True, [], []]]
 
 
 def test_a_recalibration_made_after_the_run_goes_with_the_folder():
