@@ -63,6 +63,7 @@
   },
   "RUN13-TEST-REDS": {
     "branch": "claude/library-net-test-clock",
+    "checkout": "f04beb8e7df24f098d5feca2c56c9b70",
     "created": 1798248410,
     "expires": 1798252010,
     "lease": 3600,
