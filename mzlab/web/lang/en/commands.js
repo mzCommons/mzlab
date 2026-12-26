@@ -292,6 +292,7 @@ I18N.add("en", {
   "why.mrm": "No MRM or SIM file open",
   "why.ms2": "No MS2 scans in the open files",
   "why.ims": "This file has no ion mobility",
+  "why.pixels": "No imaging file shown: the scans say no position on the sample",
   "why.msn": "This file has no MS2 or MSn scans",
   "why.infOne": "Only with one MSn infusion file open alone",
   "why.lib": "No library is loaded: open Libraries and load one",

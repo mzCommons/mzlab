@@ -55,6 +55,11 @@ pub const EXT: [&str; 52] = [
     "asc",
     "res",
     "result",
+    "dxf",
+    "cf",
+    "did",
+    "caf",
+    "scn",
     "gz",
 ];
 

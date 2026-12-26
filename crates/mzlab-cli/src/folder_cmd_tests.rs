@@ -78,15 +78,17 @@ fn a_chemstation_file_is_told_from_a_text_of_its_extension() {
     assert_eq!(rows(d.path()), ["QC:data:d", "blank.MS:data:-"]);
 }
 
-/// The runs of Clarity, EZChrom and UNICORN, and the files of other programs with their endings.
+/// The runs of Clarity, EZChrom, Isodat and UNICORN, and the files of other programs with their endings.
 #[test]
 fn the_runs_of_other_programs_are_told_by_their_first_bytes() {
     let d = tree(&[]);
-    let files: [(&str, &[u8]); 7] = [
+    let files: [(&str, &[u8]); 9] = [
         ("a.prm", b"\x5a\xa5\0"),
         ("a.dat.asc", b"Version:\t3"),
         ("a.res", b"\x11\x47\x11\x47"),
         ("a.Result", b"PK\x03\x04"),
+        ("b.dxf", b"\xff\xff\x01"),
+        ("plan.dxf", b"  0\r\nSECTION"),
         ("model.prm", b"param 1"),
         ("grid.asc", b"ncols 4"),
         ("solver.res", b"1 2 3"),
@@ -99,6 +101,7 @@ fn the_runs_of_other_programs_are_told_by_their_first_bytes() {
         "a.dat.asc:data:-",
         "a.prm:data:-",
         "a.res:data:-",
+        "b.dxf:data:-",
     ];
     assert_eq!(rows(d.path()), ours);
 }

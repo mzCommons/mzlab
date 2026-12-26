@@ -5,7 +5,7 @@ use mzlab_core::readers::FileSet;
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 22] = [
+const ONLY_HERE: [&str; 24] = [
     ".imzml",
     ".mzxml",
     ".mzxml.gz",
@@ -22,6 +22,8 @@ const ONLY_HERE: [&str; 22] = [
     ".jdx",
     ".jcamp",
     ".xms",
+    ".did",
+    ".caf",
     ".gcd",
     ".unt",
     ".u2",
@@ -48,7 +50,7 @@ pub(crate) fn open_kind(head: &[u8]) -> Option<&'static str> {
 }
 
 /// Why no reader takes `fs`: a member named like a format of the registry that is empty (`err.file.empty`), or whose start is not that of its format
-/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is an mzML, mzXML or CDF this build does not read); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
+/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is an mzML, mzXML or CDF this build does not read, or a .zip); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
 pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
     let short = |n: &str| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string();
     for i in 0..fs.members.len() {
@@ -56,6 +58,15 @@ pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
         #[cfg(any(feature = "thermo", feature = "tutte"))]
         if let Some(e) = crate::axima_alone::refusal(&mut fs.members, i) {
             return e;
+        }
+        // the page and the app open what the archive holds; here the command says to unzip it
+        #[cfg(feature = "tutte")]
+        let name = fs.members[i].name.clone();
+        #[cfg(feature = "tutte")]
+        if mzlab_core::zipread::named_as_run(&name, || fs.testa(i, 4)) {
+            return Error::new("err.file.renamed")
+                .with("name", short(&name))
+                .with("kind", "zip");
         }
         let m = &fs.members[i];
         let n = m.name.to_ascii_lowercase();

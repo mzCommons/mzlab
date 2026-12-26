@@ -31,6 +31,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_mbi": {"sito"},
     "e2e_traces": {"sito"},
     "e2e_xms": {"sito"},
+    "e2e_isodat": {"sito"},
     "e2e_jcamp": {"sito"},
     "e2e_peak_text": {"sito"},
     "e2e_exchange": {"sito"},
@@ -134,6 +135,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_menu_link": {"wasm"},
     "e2e_metodo": {"sito"},
     "e2e_mobility_map": {"sito"},
+    "e2e_ion_image": {"sito"},
     "e2e_modulo_irraggiungibile": {"sito"},
     "e2e_ms2_annotations": {"wasm"},  # the MS² annotation worker loads the standalone ms2annot module
     "e2e_ms2links_slot_page": {"wasm"},

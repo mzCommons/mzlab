@@ -1,6 +1,8 @@
 {
   "flow.files.all": "Closed list of the Files step when every open file goes into the run; {n} = how many files are open.",
   "flow.files.some": "Closed list of the Files step when some files are left out; {k} = files of the run, {n} = open files.",
+  "flow.files.tick": "Label and tooltip of the box of a file in the side list while Flow is open: with a tick the file goes into the run; {name} = the file.",
+  "flow.files.tick.group": "The same for the box of a group of files.",
   "flow.files.ready": "Flow page while files are opening, before the settings appear; {k} = files ready, {n} = all the files.",
   "flow.files.now": "Button under flow.files.ready: open the settings with the files that are ready; {k} = how many.",
   "flow.files.more": "Beside Start when files are added while the settings are open; {n} = files not in this run yet."

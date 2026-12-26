@@ -4,18 +4,21 @@
 
 use crate::libraries::Config;
 use crate::path_text::real;
+use mzlab_core::zipread;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
+use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 /// Extensions that name a folder (Agilent `.D`, Bruker `.d`): the file dialog cannot pick them, the system cannot associate them.
 const FOLDER_ONLY: [&str; 1] = [".d"];
-/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL, `.arw` a photo of a camera, `.ch`, `.uv` and `.unt` files of many programs, `.dx`, `.jdx` and `.jcamp` mostly infrared and NMR texts of JCAMP, `.spc` the same of GRAMS, `.run` an installer of Linux, `.mgf`, `.ms1`, `.ms2`, `.dta` and `.pkl` texts of the search engines, `.xy`, `.txt`, `.prm`, `.dat`, `.asc`, `.res` and `.result` files of many programs): the dialog offers it, the associations do not.
-const NOT_ASSOCIATED: [&str; 24] = [
+/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL, `.arw` a photo of a camera, `.ch`, `.uv` and `.unt` files of many programs, `.dx`, `.jdx` and `.jcamp` mostly infrared and NMR texts of JCAMP, `.spc` the same of GRAMS, `.run` an installer of Linux, `.mgf`, `.ms1`, `.ms2`, `.dta` and `.pkl` texts of the search engines, `.xy`, `.txt`, `.prm`, `.dat`, `.asc`, `.res`, `.result`, `.cf`, `.did` and `.scn` files of many programs, `.dxf` a drawing of AutoCAD, `.caf` a sound of Apple): the dialog offers it, the associations do not.
+const NOT_ASSOCIATED: [&str; 29] = [
     ".nc", ".ms", ".ibd", ".arw", ".ch", ".uv", ".unt", ".dx", ".prm", ".dat", ".asc", ".res",
     ".result", ".jdx", ".jcamp", ".spc", ".run", ".mgf", ".ms1", ".ms2", ".dta", ".pkl", ".xy",
-    ".txt",
+    ".txt", ".dxf", ".cf", ".did", ".caf", ".scn",
 ];
 /// The SCIEX companion of a `.wiff`: opened through its `.wiff`.
 const WIFF_SCAN: &str = ".wiff.scan";
@@ -70,9 +73,17 @@ fn lower_name(p: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// Is it a `.zip` that exists? Its mass-spectrometry files are inflated and opened (`State::pick_zip`).
+/// Is it a `.zip` that exists, also one under the name of a run (`S1.raw`)? Its mass-spectrometry files are inflated and opened (`State::pick_zip`).
 pub fn is_zip(p: &Path) -> bool {
-    lower_name(p).ends_with(".zip") && p.is_file()
+    let name = lower_name(p);
+    p.is_file() && (name.ends_with(".zip") || zipread::named_as_run(&name, || start(p)))
+}
+
+/// The first bytes of a file; none when it cannot be read.
+fn start(p: &Path) -> Vec<u8> {
+    let mut b = Vec::new();
+    let _ = File::open(p).and_then(|f| f.take(4).read_to_end(&mut b));
+    b
 }
 
 /// Is it a drawing file (`.ket`) that exists?
