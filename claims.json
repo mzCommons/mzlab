@@ -1,37 +1,4 @@
 {
-  "IMS-BAND-CORE": {
-    "branch": "claude/project-thread-icm6pc",
-    "checkout": "3bbe72633bd346a09055a8d3b67d8ef1",
-    "created": 1798276111,
-    "expires": 1798286911,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/mobility_cmd.rs",
-      "crates/mzlab-cli/src/mobility_cmd_tests.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/mobility_band.rs",
-      "crates/mzlab-core/src/mobility_map.rs",
-      "crates/mzlab-core/tests/mobility_mzml.rs",
-      "crates/mzlab-desktop/tests/parity_mobility.rs",
-      "docs/agenti/mobility-map.md",
-      "docs/manual/cli/ref-trace.md",
-      "docs/manual/data/spectra.md",
-      "docs/schemi/mobility-spectrum-1.json",
-      "docs/schemi/mobility-trace-1.json",
-      "mzlab/web/app-spectrum.css",
-      "mzlab/web/ims-band.js",
-      "mzlab/web/ims-map.js",
-      "mzlab/web/lang/contesto/peaktable.json",
-      "mzlab/web/lang/en/peaktable.js",
-      "tests_e2e/e2e_mobility_map.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1798276111
-  },
   "OLD-BROWSER-RESET": {
     "branch": "claude/old-browser-reset",
     "checkout": "66edaac569bb42bd9de499e12d84bda1",
