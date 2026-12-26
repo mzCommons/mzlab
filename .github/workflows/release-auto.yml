@@ -67,7 +67,7 @@ jobs:
               if [ "$MODE" = "rehearse with builds" ]; then set -- "$@" --builds; fi ;;
             *) echo "::error::unknown mode"; exit 2 ;;
           esac
-          python3 tools/release_auto.py "$@" > said.txt && rc=0 || rc=$?   # bash -e: a bare "; rc=$?" would stop the step on exit 3
+          python3 tools/release_auto.py "$@" > said.txt 2>&1 && rc=0 || rc=$?   # bash -e: a bare "; rc=$?" would stop the step on exit 3
           cat said.txt
           { echo "## $MODE"; cat said.txt; } >> "$GITHUB_STEP_SUMMARY"
           [ "$rc" = 3 ] || exit "$rc"

@@ -211,8 +211,8 @@ def decide(f: dict) -> dict:
         late = (now - parse_time(last["published_at"])).total_seconds() > 6 * 3600
         key = f"land:{v}"
         if late and not issue_for(f, key):
-            return stop(key, f"Release {v}: its version is not on main yet", f"The pull request of `release/{v}` to main did not merge in 6 hours.",
-                        "Merge it, resolving a conflict if there is one (CHANGELOG.md and the version files keep the lines of the release).", version=v)
+            return stop(key, f"Release {v}: its version is not on main yet", f"`release/{v}` did not come to main in 6 hours: its pull request is missing or did not merge.",
+                        "Open it if it is missing (GitHub may forbid that to Actions) and merge it, resolving a conflict if there is one (CHANGELOG.md and the version files keep the lines of the release).", version=v)
         return step("land", f"{v} is out: its version and changelog go to main", version=v, sha=mine["sha"])
     if mine:
         return step("clean", f"{v} is out and on main: its branch is not needed", version=v, sha=mine["sha"])
@@ -403,11 +403,12 @@ def act(s: dict) -> str:
                 failed.append(f"{w} did not start: {e}")
         return f"{tag} is out" + "".join(f"\n::warning::{x}" for x in failed)
     if do == "land":
-        n = pull(branch, v)
+        n = None
         try:
+            n = pull(branch, v)
             api(f"repos/{REPO}/pulls/{n}/merge", "PUT", {"merge_method": "squash", "sha": s["sha"], "commit_title": f"Release {v} (#{n})"})
         except Refused as e:      # tried again at the next step; after six hours an issue says so
-            return f"::warning::#{n} did not merge: {e}"
+            return f"::warning::{f'#{n} did not merge' if n else 'no pull request'}: {e}"
         return f"#{n} merged"
     if do in ("drop", "clean"):
         drop(branch)
@@ -416,8 +417,10 @@ def act(s: dict) -> str:
 
 
 def rehearse(ref: str, builds: bool) -> list[str]:
-    """Everything a release does before it is public, on a branch that no release step looks at."""
-    done = []
+    """Everything a release does before it is public, on a branch that no release step looks at. Branches of earlier rehearsals go first."""
+    done, failed = [], None
+    for r in api(f"repos/{REPO}/git/matching-refs/heads/release/rehearsal-"):
+        drop(r["ref"].removeprefix("refs/heads/"))
     sha = sh("git", "rev-parse", ref)
     data = changelog_prs.build(changelog_prs.fetch(REPO, sha))
     branch, v = f"release/rehearsal-{dt.datetime.now(dt.timezone.utc):%m%d%H%M}", data["version"]
@@ -425,16 +428,22 @@ def rehearse(ref: str, builds: bool) -> list[str]:
         v = v[:-1] + "1"      # as a patch: a large minor would want its checklist
     head = cut(sha, v, branch, trial=True)
     done.append(f"{branch}: {v} written on {sha[:12]} and pushed as {head[:12]}, gate green")
-    n = pull(branch, v)
-    api(f"repos/{REPO}/pulls/{n}", "PATCH", {"state": "closed", "title": f"Rehearsal of a release ({v}), closed by itself"})
-    done.append(f"pull request #{n} opened and closed")
+    try:
+        n = pull(branch, v)
+        api(f"repos/{REPO}/pulls/{n}", "PATCH", {"state": "closed", "title": f"Rehearsal of a release ({v}), closed by itself"})
+        done.append(f"pull request #{n} opened and closed")
+    except Refused as e:      # the rest is worth trying all the same
+        failed = e
+        done.append(f"NO pull request: {e}. Settings > Actions > General > Allow GitHub Actions to create and approve pull requests, in the organization first, then in the repository")
     if builds:
         for w in CHECKS:
             start(w, branch, None)
-        done.append(f"{', '.join(CHECKS)} started on {branch} (release.yml without a version: builds and compares, makes no draft); remove the branch when they end")
+        done.append(f"{', '.join(CHECKS)} started on {branch} (release.yml without a version: builds and compares, makes no draft); the next rehearsal removes the branch")
     else:
         drop(branch)
         done.append("branch removed")
+    if failed:
+        raise Refused("\n".join(done))
     return done
 
 

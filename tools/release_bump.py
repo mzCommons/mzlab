@@ -2,6 +2,8 @@
 Used by tools/release_auto.py, which has the command line; the files are those of tests/test_bump_rehearsal.py."""
 from __future__ import annotations
 
+import contextlib
+import io
 import re
 import subprocess
 import sys
@@ -58,7 +60,9 @@ def bump(root: Path, old: str, new: str, date: str) -> list[str]:
 def write(root: Path, new: str, date: str, source: list[str]) -> list[str]:
     """The bump of a tree: changelog section (`source`: arguments of changelog_prs.py), version files, the generated metadata. Returns the files."""
     old = versione.versioni(root)["Cargo.toml"]
-    if changelog_prs.main(["--changelog", str(root / "CHANGELOG.md"), "--date", date, *source]) != 0:
+    with contextlib.redirect_stdout(io.StringIO()):      # it prints the whole section
+        rc = changelog_prs.main(["--changelog", str(root / "CHANGELOG.md"), "--date", date, *source])
+    if rc != 0:
         raise ValueError("tools/changelog_prs.py did not write the section")
     files = ["CHANGELOG.md"] + bump(root, old, new, date)
     meta = root / "tools/metadati_software.py"
