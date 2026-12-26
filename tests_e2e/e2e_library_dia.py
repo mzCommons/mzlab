@@ -1,17 +1,18 @@
 """Search a whole DIA window, then a selected survey peak, without carrying the choice to the next selection."""
-# covers: mzlab/web/libreria-finestra.js, mzlab/web/dda.js, mzlab/web/libreria.js
+# covers: mzlab/web/libreria-finestra.js, mzlab/web/dda.js, mzlab/web/libreria.js, mzlab/web/libreria-match.js, mzlab/web/ident-pannello.js, mzlab/web/ident-assign.js, mzlab/web/spettro-ident.js, mzlab/web/libreria-corpo.js
 import tempfile
 from pathlib import Path
 
 import numpy as np
-from lib import Run, free_port, sync_playwright, xlsx_rows
+from lib import Run, free_port, sync_playwright, wait_for_js, xlsx_rows
 from lib_hr import load
 from synthetic_data_series import dia
 
+ORBITRAP = '<componentList count="1"><analyzer order="1"><cvParam cvRef="MS" accession="MS:1000484" name="orbitrap" value=""/></analyzer></componentList></instrumentConfiguration>'
 
-def check(pg, folder):
-    src = folder / "windows.mzML"
-    dia(src, np.random.default_rng(67))
+
+def open_window(pg, src):
+    """The MS2 scan of the 345-390 window on show in its panel; its query."""
     load(pg, [src], 6000, 1)
     pg.wait_for_function("E.panels.some(p=>p.type==='spec' && p.duo!=null && DDA.ready(p.k))", timeout=60000)
     pg.evaluate("""async () => {
@@ -21,16 +22,60 @@ def check(pg, folder):
         await DDA.selectMs2(panel2,eventId);
     }""")
     pg.wait_for_function("LIB.queryOf(panel2)?.peaks.length>=3")
-    q = pg.evaluate("()=>{const {peaks,isolation}=LIB.queryOf(panel2);return {peaks,isolation}}")
+    return pg.evaluate("()=>{const {peaks,isolation}=LIB.queryOf(panel2);return {peaks,isolation}}")
+
+
+def entries(q, names):
+    peaks = "".join(f"{m}\t{i}\n" for m, i in q["peaks"])
+    return "".join(f"Name: {name}\nPrecursorMZ: {mass}\nIon_mode: Positive\nPrecursor_type: [M+H]+\nNum Peaks: {len(q['peaks'])}\n{peaks}\n" for name, mass in names)
+
+
+def tab_and_header(pg, folder):
+    """The Libraries tab and the quick answer of the spectrum header search the same window as «What is it?», with no mass error and no level."""
+    src = folder / "hr.mzML"
+    dia(src, np.random.default_rng(67))
+    src.write_text(src.read_text().replace("</instrumentConfiguration>", ORBITRAP, 1))
+    q = open_window(pg, src)
+    add = "async text=>{await LIB.call('add',{file:new File([text],text.split('\\n')[0].slice(6)+'.msp')})}"
+    chip = "panel2.el.querySelector('.hd [data-a=libid]').textContent"
+    pg.evaluate(add, entries(q, [("Inside", 364.4), ("Outside", 391)]))
+    wait_for_js(pg, chip + ".includes('Inside')")      # the centre is 367.5: a search of the centre alone finds nothing here
+    pg.evaluate(add, entries(q, [("Centre", 367.5)]))
+    pg.evaluate("setActive(panel2);BARRA.setTab('idn')")
+    pg.wait_for_selector("#idn-go[aria-disabled=false]")
+    head = pg.inner_text("#hri-body")
+    assert "345–390" in head and "367.5" not in head and "Select a peak in MS¹" in head, head
+    assert not pg.locator(".idn-mode").is_visible(), "no precursor, no analogue search"
+    pg.click("#idn-go")
+    pg.wait_for_selector("#idn-res tbody tr")
+    rows = pg.locator("#idn-res tbody tr").all_inner_texts()
+    assert len(rows) == 2 and "Inside" in "".join(rows) and "Centre" in "".join(rows), rows
+    assert not any("Δ" in r for r in rows), rows
+    assert pg.locator("#idn-assign").count() == 1 and pg.locator("#idn-lvl").count() == 0, "a similarity has no level"
+    # a peak chosen in the survey is a precursor again: its own window, the mass error and a level
+    pg.evaluate("DDA.selectMs2(panel2,eventId,{ms1Mz:364.4})")
+    wait_for_js(pg, "document.querySelector('#hri-body').innerText.includes('m/z 364.4000') && document.querySelector('#idn-res')?.getAttribute('aria-busy')==='false' && document.querySelectorAll('#idn-res tbody tr').length===1")
+    row = pg.inner_text("#idn-res tbody tr")
+    assert "Inside" in row and "Δ 0.0 ppm" in row and pg.locator("#idn-lvl").count() == 1, row
+    wait_for_js(pg, chip + ".includes('Inside')")
+
+
+def check(pg, folder):
+    src = folder / "windows.mzML"
+    dia(src, np.random.default_rng(67))
+    q = open_window(pg, src)
     assert q["isolation"]["source"] == "window_center", q
-    data = ""
-    for name, mass in [("Inside", 364.4), ("Centre", 367.5), ("Outside", 391)]:
-        data += f"Name: {name}\nPrecursorMZ: {mass}\nIon_mode: Positive\nPrecursor_type: [M+H]+\nNum Peaks: {len(q['peaks'])}\n"
-        data += "".join(f"{m}\t{i}\n" for m, i in q["peaks"]) + "\n"
+    data = entries(q, [("Inside", 364.4), ("Centre", 367.5), ("Outside", 391)])
     pg.evaluate("LIB.open()")
     pg.set_input_files("#lib-file", {"name": "control.msp", "mimeType": "text/plain", "buffer": data.encode()})
     pg.wait_for_selector("#lib-list [data-rm]")
     pg.click("#lib-x")
+    # the window of a unit-resolution file starts from the whole isolation window too
+    pg.evaluate("LIB.searchFrom(panel2)")
+    pg.wait_for_selector("#lr-body tr.row")
+    found = pg.inner_text("#lr-body")
+    assert pg.input_value("#lr-tol") == "22.5" and "Inside" in found and "Outside" not in found, found
+    pg.click("#lr-x")
     pg.evaluate("LIB.whatIs(panel2)")
     pg.wait_for_selector("#lw-list tbody tr")
     rows = pg.inner_text("#lw-list")
@@ -70,9 +115,10 @@ def check(pg, folder):
 
 
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
-    run = Run(port=free_port(), wd=str(Path(tmp) / "browser"))
-    try:
-        check(run.page(pw), Path(tmp))
-        print("OK DIA window, selected MS1 peak, fragment trace and workbook")
-    finally:
-        run.close()
+    for part, said in ((check, "selected MS1 peak, fragment trace and workbook"), (tab_and_header, "Libraries tab and quick answer of the header")):
+        run = Run(port=free_port(), wd=str(Path(tmp) / part.__name__))
+        try:
+            part(run.page(pw), Path(tmp))
+            print("OK DIA window,", said)
+        finally:
+            run.close()
