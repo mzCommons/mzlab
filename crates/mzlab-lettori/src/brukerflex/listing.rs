@@ -1,22 +1,31 @@
-//! The spectra of a sample folder: every `fid` with the parameter file beside it, read once for its totals, in the order they were acquired.
+//! The spectra of a sample: every `fid` with the parameter file beside it, or every spectrum of a container, read once for its totals, in the order they were acquired.
 
 use super::broken;
 use super::calib::Calibration;
+use super::container::{Names, Spectrum};
 use super::params::{epoch_ms, Params, MAX_SIZE};
 use mzlab_core::error::Result;
 use mzlab_core::readers::{Limits, Member, ScanEntry};
 use std::collections::BTreeMap;
 
+/// Where the counts and the parameters of a spectrum are.
+pub enum Data {
+    /// Two members.
+    Files {
+        fid: usize,
+        acqu: usize,
+        points: usize,
+        big_endian: bool,
+    },
+    Blobs(Spectrum),
+}
+
 /// One spectrum.
 pub struct Row {
-    /// Members with the counts and with the parameters.
-    pub fid: usize,
-    pub acqu: usize,
-    /// The folder of the spectrum below the sample folder: `0_B1/1/1SRef`.
+    pub data: Data,
+    /// The folder of the spectrum below the sample folder, `0_B1/1/1SRef`; the spot and the run in a container, `0_B1/1`.
     pub place: String,
     pub calibration: Calibration,
-    points: usize,
-    big_endian: bool,
     pub level: u8,
     polarity: i8,
     pub parent: Option<f64>,
@@ -61,7 +70,7 @@ pub fn sample_folder(name: &str) -> String {
     parts[..n].join("/")
 }
 
-pub fn content(m: &mut Member, most: u64) -> Result<Vec<u8>> {
+fn content(m: &mut Member, most: u64) -> Result<Vec<u8>> {
     if m.dim > most {
         return Err(broken(format!("{} is too large", m.name)));
     }
@@ -85,7 +94,6 @@ impl Row {
         if !p.whole() {
             return Err(broken(format!("{} is cut or damaged", members[acqu].name)));
         }
-        let calibration = Calibration::new(&p)?;
         let points = p
             .number("TD")
             .filter(|n| *n >= 0.0)
@@ -97,14 +105,43 @@ impl Row {
         let place = name
             .strip_prefix(sample)
             .map_or(name.as_str(), |n| n.trim_start_matches('/'));
-        let kind = p.text("SPType").unwrap_or("0");
-        let lift = calibration.is_lift() || kind == "2";
-        let mut row = Row {
+        let data = Data::Files {
             fid,
             acqu,
-            place: place.to_string(),
             points,
             big_endian: p.number("BYTORDA") == Some(1.0),
+        };
+        let row = Row::new(data, place.to_string(), &p, Calibration::new(&p)?);
+        row.with_totals(members, limits)
+    }
+
+    /// A spectrum of a container.
+    pub fn of_container(
+        members: &mut [Member],
+        s: &Spectrum,
+        names: &Names,
+        limits: &Limits,
+    ) -> Result<Row> {
+        let p = s.params(members, names, limits)?;
+        let calibration = Calibration::of_container(&p, s.law(members, limits)?)?;
+        let part = |n: &str| p.text(n).unwrap_or("0");
+        let place = format!("{}_{}/{}", part("CHIPNO"), part("SPOTNO"), part("EXPNO"));
+        Row::new(Data::Blobs(s.clone()), place, &p, calibration).with_totals(members, limits)
+    }
+
+    fn with_totals(mut self, members: &mut [Member], limits: &Limits) -> Result<Row> {
+        let counts = self.counts(members, limits)?;
+        self.tic = counts.iter().map(|&y| i64::from(y)).sum::<i64>() as f64;
+        self.base = f64::from(counts.iter().copied().max().unwrap_or(0));
+        Ok(self)
+    }
+
+    fn new(data: Data, place: String, p: &Params, calibration: Calibration) -> Row {
+        let kind = p.text("SPType").unwrap_or("0");
+        let lift = calibration.is_lift() || kind == "2";
+        Row {
+            data,
+            place,
             level: if lift { 2 } else { 1 },
             polarity: match p.text("POLARI") {
                 Some("1") => 1,
@@ -121,16 +158,31 @@ impl Row {
             tic: 0.0,
             base: 0.0,
             calibration,
-        };
-        let counts = row.counts(members, limits)?;
-        row.tic = counts.iter().map(|&y| i64::from(y)).sum::<i64>() as f64;
-        row.base = f64::from(counts.iter().copied().max().unwrap_or(0));
-        Ok(row)
+        }
+    }
+
+    /// The parameters of the spectrum.
+    pub fn params(&self, members: &mut [Member], names: &Names, limits: &Limits) -> Result<Params> {
+        match &self.data {
+            Data::Files { acqu, .. } => {
+                content(&mut members[*acqu], MAX_SIZE).map(|b| Params::new(&b))
+            }
+            Data::Blobs(s) => s.params(members, names, limits),
+        }
     }
 
     pub fn counts(&self, members: &mut [Member], limits: &Limits) -> Result<Vec<i32>> {
-        let m = &mut members[self.fid];
-        let size = self.points as u64 * 4;
+        let (fid, points, big_endian) = match &self.data {
+            Data::Blobs(s) => return s.counts(members, limits),
+            Data::Files {
+                fid,
+                points,
+                big_endian,
+                ..
+            } => (*fid, *points, *big_endian),
+        };
+        let m = &mut members[fid];
+        let size = points as u64 * 4;
         if m.dim < size {
             return Err(broken(format!(
                 "{} is cut: {} bytes of {size}",
@@ -141,7 +193,7 @@ impl Row {
         let mut b = vec![0u8; size as usize];
         m.data.read_at(0, &mut b)?;
         let (words, _) = b.as_chunks::<4>();
-        let one = |w: &[u8; 4]| match self.big_endian {
+        let one = |w: &[u8; 4]| match big_endian {
             true => i32::from_be_bytes(*w),
             false => i32::from_le_bytes(*w),
         };
@@ -161,7 +213,10 @@ impl Row {
             (l, None) => format!("TOF MS{l} LIFT [{}]", self.place),
         };
         ScanEntry {
-            id: format!("file=SRC{source}"),
+            id: match &self.data {
+                Data::Files { .. } => format!("file=SRC{source}"),
+                Data::Blobs(s) => format!("uuid={}", s.id()),
+            },
             rt: self
                 .epoch
                 .zip(start)

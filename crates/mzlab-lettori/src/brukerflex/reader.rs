@@ -1,9 +1,10 @@
-//! A Bruker flex sample folder as a `Reader`: one spectrum for each `fid` below it, whatever the number of spots.
+//! A Bruker flex sample as a `Reader`: one spectrum for each `fid` below its folder, or for each one of its containers, whatever the number of spots.
 
 use super::broken;
+use super::container::{self, Container, Names};
 use super::header::FlexHeader;
-use super::listing::{self, Row};
-use super::params::{Params, MAX_SIZE};
+use super::listing::{self, Data, Row};
+use super::params::Params;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::{sha1_dyn, SrcFile};
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
@@ -28,6 +29,9 @@ pub const ENTRY: ReaderEntry = ReaderEntry {
 
 /// Parameters that name the flex series. The same two names are an FT-ICR run in a `.d` folder, and an NMR experiment.
 fn recognize(fs: &mut FileSet) -> Fiducia {
+    if container::is_one(fs) {
+        return Fiducia::Si;
+    }
     // any of them: the parameters of the first spectrum may be the damaged ones
     let found = listing::pairs(&fs.members).iter().any(|(_, acqu)| {
         let head = acqu.map(|a| Params::new(&fs.testa(a, 2048)));
@@ -57,23 +61,46 @@ struct FlexReader {
     index: Vec<ScanEntry>,
     samples: Vec<Sample>,
     header: FlexHeader,
+    /// Of the parameters in a container.
+    names: Names,
+    /// Members of a container, in the order the mzML names them.
+    container: Vec<usize>,
     /// Spectra that cannot be read.
     missing: usize,
     sha1: Option<Vec<Option<String>>>,
 }
 
 impl FlexReader {
-    fn open(fs: FileSet, limits: &Limits) -> Result<FlexReader> {
+    fn open(mut fs: FileSet, limits: &Limits) -> Result<FlexReader> {
+        let found = match container::is_one(&fs) {
+            true => Some(Container::open(&mut fs, limits)?),
+            false => None,
+        };
         let mut members = fs.members;
         let pairs = listing::pairs(&members);
-        let first = pairs.first().and_then(|p| p.0.or(p.1));
+        let first = match &found {
+            Some(c) => c.members.first().copied(),
+            None => pairs.first().and_then(|p| p.0.or(p.1)),
+        };
         let sample = first.map(|i| members[i].name.clone());
         let sample = listing::sample_folder(&sample.unwrap_or_default());
-        limits.ok_entries(pairs.len() as u64)?;
+        let all = found.as_ref().map_or(pairs.len(), |c| c.spectra.len());
+        limits.ok_entries(all as u64)?;
+        let (m, l) = (&mut members, limits);
+        let read: Vec<Result<Row>> = match &found {
+            Some(c) => {
+                let one = |s| Row::of_container(m, s, &c.names, l);
+                c.spectra.iter().map(one).collect()
+            }
+            None => {
+                let one = |&p| Row::read(m, p, &sample, l);
+                pairs.iter().map(one).collect()
+            }
+        };
         let mut rows = Vec::new();
         let mut first_error = None;
-        for &pair in &pairs {
-            match Row::read(&mut members, pair, &sample, limits) {
+        for row in read {
+            match row {
                 Ok(r) => rows.push(r),
                 Err(e) => {
                     first_error.get_or_insert(e);
@@ -85,7 +112,8 @@ impl FlexReader {
             return Err(first_error.unwrap_or_else(|| broken("no spectrum")));
         }
         let start = listing::in_order(&mut rows);
-        let head = Params::new(&listing::content(&mut members[rows[0].acqu], MAX_SIZE)?);
+        let (names, container) = found.map_or_else(Default::default, |c| (c.names, c.members));
+        let head = rows[0].params(&mut members, &names, limits)?;
         let index: Vec<ScanEntry> = (1..).zip(&rows).map(|(n, r)| r.entry(n, start)).collect();
         Ok(FlexReader {
             samples: vec![Sample {
@@ -95,7 +123,9 @@ impl FlexReader {
                 size: None,
             }],
             header: FlexHeader::new(&head, &rows),
-            missing: pairs.len() - rows.len(),
+            missing: all - rows.len(),
+            names,
+            container,
             limits: *limits,
             members,
             rows,
@@ -116,10 +146,15 @@ impl FlexReader {
             .ok_or_else(|| Error::new("error.badIndex").with("k", k))
     }
 
-    /// The files of the spectra, first every `fid` in the order of the index, then their parameters.
+    /// The files of the spectra, first every `fid` in the order of the index, then their parameters; those of a container as they are read.
     fn files(&mut self) -> Vec<SrcFile> {
-        let fids = self.rows.iter().map(|r| r.fid);
-        let order: Vec<usize> = fids.chain(self.rows.iter().map(|r| r.acqu)).collect();
+        let pairs = self.rows.iter().filter_map(|r| match r.data {
+            Data::Files { fid, acqu, .. } => Some((fid, acqu)),
+            Data::Blobs(_) => None,
+        });
+        let (mut order, acqus): (Vec<usize>, Vec<usize>) = pairs.unzip();
+        order.extend(acqus);
+        order.extend(&self.container);
         let members = &mut self.members;
         let sums = self.sha1.get_or_insert_with(|| {
             let mut one = |i: &usize| {
@@ -202,8 +237,8 @@ impl Reader for FlexReader {
     /// Every parameter of the spectrum with one value.
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
         self.one(c)?;
-        let acqu = self.row(k)?.acqu;
-        let p = Params::new(&listing::content(&mut self.members[acqu], MAX_SIZE)?);
+        self.row(k)?;
+        let p = self.rows[k].params(&mut self.members, &self.names, &self.limits)?;
         let field = |(name, value): (&str, &str)| Field {
             name: name.to_string(),
             valore: value.to_string(),
@@ -261,7 +296,8 @@ impl Reader for FlexReader {
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         self.one(c)?;
         let f = self.files();
-        Ok(Some(self.header.mzml(&self.sample(), f)))
+        let container = !self.container.is_empty();
+        Ok(Some(self.header.mzml(&self.sample(), f, container)))
     }
 
     fn extra_mzml(&self, s: &Spectrum) -> SpectrumExtra {

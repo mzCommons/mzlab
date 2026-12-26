@@ -211,8 +211,13 @@ impl Bits {
 }
 
 fn golomb(y: &[u32]) -> Vec<u8> {
+    golomb_as(0xBCA2, y)
+}
+
+/// The same code under another mark: `0xBCA3` in a `.mcf` container.
+pub fn golomb_as(mark: u32, y: &[u32]) -> Vec<u8> {
     let mut s = Bits::default();
-    s.put(0, 8);
+    s.put(y.first().map_or(0, |&v| v.into()), 8);
     for w in y.windows(2) {
         let step = i64::from(w[1]) - i64::from(w[0]);
         let code = (step.unsigned_abs() << 1 | u64::from(step < 0)) + 32;
@@ -227,7 +232,7 @@ fn golomb(y: &[u32]) -> Vec<u8> {
     }
     s.put(1, 16);
     let mut b = Vec::new();
-    u(&mut b, 0, 0xBCA2);
+    u(&mut b, 0, mark);
     u(&mut b, 4, y.len() as u32);
     u(&mut b, 8, 1);
     b.extend(s.0);

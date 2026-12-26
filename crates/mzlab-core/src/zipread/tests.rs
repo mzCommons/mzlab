@@ -207,6 +207,8 @@ fn names_follow_the_folder_rule_and_clashes_are_refused() {
         "S 1/DATA.MS",
         "S 1/_FUNC001.DAT",
         "S 1/_extern.inf",
+        "S 1/Storage.mcf_idx",
+        "S 1/ab_1.mcf",
     ] {
         let path = format!("study/raw/{f}");
         assert!(known(&path), "{f}");

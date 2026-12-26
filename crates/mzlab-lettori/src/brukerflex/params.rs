@@ -34,6 +34,11 @@ impl Params {
         }
     }
 
+    /// Names and values read elsewhere (`container.rs`).
+    pub fn of(list: Vec<(String, String)>) -> Params {
+        Params { list, hole: false }
+    }
+
     /// Whether the file is text up to its last line, `##END=`.
     pub fn whole(&self) -> bool {
         !self.hole && self.list.last().is_some_and(|(n, _)| n == "END")

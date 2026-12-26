@@ -11,6 +11,8 @@ mod common_baf;
 mod common_flex;
 #[path = "../tests/common_ims/mod.rs"]
 mod common_ims;
+#[path = "../tests/common_mcf/mod.rs"]
+mod common_mcf;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
 #[path = "../tests/common_uimf/mod.rs"]
@@ -115,6 +117,10 @@ fn whole_folders(w: &dyn Fn(&str, Vec<u8>)) {
         for (name, bytes) in shot.files("bruker_flex/invented") {
             w(&name, bytes);
         }
+    }
+    // an image of the same series, its spectra in containers
+    for (name, bytes) in common_mcf::run("invented.d", &common_mcf::image()) {
+        w(&format!("bruker_flex_image/{name}"), bytes);
     }
     // an Agilent run with ion mobility: four frames of six drift bins
     for (name, bytes) in common_ims::folder(&common_ims::frames(), 1) {

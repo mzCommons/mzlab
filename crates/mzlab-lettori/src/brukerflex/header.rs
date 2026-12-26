@@ -126,7 +126,18 @@ impl FlexHeader {
         doc.map_or_else(String::new, |d| d.json())
     }
 
-    pub fn mzml(&self, sample: &str, files: Vec<SrcFile>) -> Header {
+    /// `container`: the spectra are in `.mcf` files, each known by its GUID.
+    pub fn mzml(&self, sample: &str, files: Vec<SrcFile>, container: bool) -> Header {
+        let (format, id) = match container {
+            false => (
+                ("MS:1000825", "Bruker FID format"),
+                ("MS:1000773", "Bruker FID nativeID format"),
+            ),
+            true => (
+                ("MS:1002302", "Bruker Container format"),
+                ("MS:1002303", "Bruker Container nativeID format"),
+            ),
+        };
         let series = "Bruker Daltonics flex series";
         let part = |(a, b, c): (&str, &str, &str)| (a.to_string(), b.to_string(), c.to_string());
         let mut h = Header {
@@ -142,10 +153,7 @@ impl FlexHeader {
             acquired: self.created.clone(),
             sources: files.iter().map(|f| f.name.clone()).collect(),
             source_sha1: files.iter().filter_map(|f| f.sha1.clone()).collect(),
-            source_cv: vec![
-                ("MS:1000825".into(), "Bruker FID format".into()),
-                ("MS:1000773".into(), "Bruker FID nativeID format".into()),
-            ],
+            source_cv: [format, id].map(|(a, n)| (a.into(), n.into())).into(),
             components: [
                 (
                     "source",

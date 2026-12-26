@@ -42,6 +42,8 @@ const BrukerD = {
 // A Bruker flex (MALDI) sample is a folder with any name: below it one folder for each spot (`0_B1`), run and spectrum, with `fid` and `acqus` (docs/agenti/bruker-flex.md).
 // The same rule as `flexname.rs` of the engine and `folder.rs` of the readers.
 const BrukerFlex = {
+  /** the members of an imaging run of the same instruments, whose spectra are in `.mcf` containers: none when the run `r` has data of its own (its containers then hold results alone) */
+  containers: (/** @type {any} */ r) => BrukerD.is(r) || !r.mcf.some((/** @type {File} */ f) => /^storage\.mcf_idx$/i.test(f.name)) ? null : r.mcf.map((/** @type {File} */ f) => ({ name: r.name + "/" + f.name, blob: f })),
   SPOT: /^\d+_[A-Z][A-Z\d]*\d$/,
   /** the sample folder of the spectrum folder `dir` («plate/mix/0_B1/1/1SRef/»): above the spot, the spot itself when nothing is above it, `dir` when there is no spot */
   root(/** @type {string} */ dir) {
@@ -76,7 +78,7 @@ const agFoundText = /** @type {(r: { found: string[] }) => string} */ r => r.fou
 const agOuter = /** @type {(r: { root: string, missing: string[] }, list: { root: string }[]) => boolean} */ (r, list) => r.missing.length > 0 && list.some(q => q !== r && q.root.startsWith(r.root));
 // a folder of any name with the main file of a run (DATA.MS or MSD1.MS, a Bruker analysis.*, AcqData/MSScan.bin) is a run too (`runfolder::RUN_FILES`): { root, name: "x.D", rel } of the file
 // `path` under one of the folders `bare`, else null
-const agMain = /** @type {(path: string) => string | undefined} */ path => (/^(.+\/)(?:(?:data|msd1)\.ms|analysis\.(?:tdf|tsf|baf|yep)|acqdata\/msscan\.bin)$/i.exec(path) || [])[1];
+const agMain = /** @type {(path: string) => string | undefined} */ path => (/^(.+\/)(?:(?:data|msd1)\.ms|analysis\.(?:tdf|tsf|baf|yep)|storage\.mcf_idx|acqdata\/msscan\.bin)$/i.exec(path) || [])[1];
 const agBare = /** @type {(path: string, bare: Set<string>) => { root: string, name: string, rel: string } | null} */ (path, bare) => {
   const root = [...bare].find(d => path.startsWith(d));
   return root ? { root, name: root.split("/").slice(-2)[0] + ".D", rel: path.slice(root.length) } : null;
@@ -104,12 +106,12 @@ const AgilentD = (() => {
     for (const f of files) {
       const loc = locate(f) || agBare(dirOf(f) + f.name, bare);
       if (!loc) { rest.push(f); continue; }
-      const r = runs.get(loc.root) || { name: loc.name, root: loc.root, files: {}, seen: new Set(), found: [] };
+      const r = runs.get(loc.root) || { name: loc.name, root: loc.root, files: {}, mcf: [], seen: new Set(), found: [] };
       runs.set(loc.root, r);
       r.seen.add(loc.rel.toLowerCase()); r.found.push(loc.rel + " (" + agSizeText(f.size) + ")");
-      const hit = Object.entries({ ...NEED, ...BrukerD.BRUKER }).find(([, rel]) => rel.toLowerCase() === loc.rel.toLowerCase()); if (hit) r.files[hit[0]] = f; else if (BrukerD.HYSTAR.test(loc.rel)) { if (!r.hystar || loc.rel < r.hystar) { r.files.hystar = f; r.hystar = loc.rel; } } else if (OTHER.test(loc.rel) && f.name[0] !== ".") r.files["x:" + loc.rel] = f;
+      const hit = Object.entries({ ...NEED, ...BrukerD.BRUKER }).find(([, rel]) => rel.toLowerCase() === loc.rel.toLowerCase()); if (hit) r.files[hit[0]] = f; else if (BrukerD.HYSTAR.test(loc.rel)) { if (!r.hystar || loc.rel < r.hystar) { r.files.hystar = f; r.hystar = loc.rel; } } else if (/^[^/]+\.mcf(_idx)?$/i.test(loc.rel)) r.mcf.push(f); else if (OTHER.test(loc.rel) && f.name[0] !== ".") r.files["x:" + loc.rel] = f;
     }
-    const list = [...runs.values()].map(r => ({ name: r.name, root: r.root, files: r.files, hystar: r.hystar, found: r.found, bruker: BrukerD.is(r), missing: BrukerD.is(r) ? BrukerD.missing(r) : r.files.datams || Object.keys(r.files).some(k => /^msd/.test(k)) ? [] : ["scan", "peak"].filter(k => !r.files[k] && !(k === "peak" && r.files.profile)).map(k => NEED[k]) }));
+    const list = [...runs.values()].map(r => { const mcf = BrukerFlex.containers(r); return mcf ? { name: r.name, root: r.root, files: {}, found: r.found, bruker: true, missing: [], flex: mcf } : { name: r.name, root: r.root, files: r.files, hystar: r.hystar, found: r.found, bruker: BrukerD.is(r), missing: BrukerD.is(r) ? BrukerD.missing(r) : r.files.datams || Object.keys(r.files).some(k => /^msd/.test(k)) ? [] : ["scan", "peak"].filter(k => !r.files[k] && !(k === "peak" && r.files.profile)).map(k => NEED[k]) }; });
     const flex = BrukerFlex.group(rest, dirOf);
     return { runs: [...list.filter(r => !agOuter(r, list)), ...flex.runs], rest: flex.rest };
   }

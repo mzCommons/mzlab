@@ -11,6 +11,7 @@
 
 mod common_baf;
 mod common_flex;
+mod common_mcf;
 mod common_sqlite;
 mod common_uimf;
 mod common_yep;
@@ -197,6 +198,16 @@ fn flex_seed() -> Members {
     shots.iter().flat_map(|s| s.files("x")).collect()
 }
 
+/// Two pixels of an image in its containers, with few samples.
+fn image_seed() -> Members {
+    let mut pixels = common_mcf::image();
+    pixels.truncate(2);
+    for p in &mut pixels {
+        p.counts.truncate(210);
+    }
+    common_mcf::run("x.d", &pixels)
+}
+
 /// Profiles, lines and every stage of isolation of an ion trap.
 fn yep_seed() -> Members {
     common_yep::members("x.d", common_yep::file(&common_yep::run()))
@@ -210,6 +221,7 @@ fn the_seeds_read_whole() {
         ("tsf", tsf_seed()),
         ("baf", baf_seed()),
         ("flex", flex_seed()),
+        ("image", image_seed()),
         ("yep", yep_seed()),
     ] {
         MET.lock().unwrap().clear();
@@ -246,6 +258,11 @@ fn baf_mutated() {
 #[test]
 fn flex_mutated() {
     hunt("bruker flex", &flex_seed());
+}
+
+#[test]
+fn image_mutated() {
+    hunt("bruker flex image", &image_seed());
 }
 
 #[test]

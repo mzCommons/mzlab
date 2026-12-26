@@ -35,7 +35,7 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | Agilent `.D` | folder | base engine; variants (QqQ MRM, Q-TOF, compressed) → `agilent` module | native | whole `MSScan.bin` (with cap), `MSPeak.bin` by offset. `.D` folders on the desktop: no opening path found (`folder.rs`, `opening.rs` exclude them) |
 | Bruker `.d` TDF/TSF | folder | `bruker` module | native | SQLite tables, frames by offset |
 | Bruker `.d` BAF | folder with `analysis.baf` (and `Calibrator.ami`) | `bruker` module | native | trailer index, spectrum records at opening; points by offset (`docs/agenti/bruker-baf.md`) |
-| Bruker flex (MALDI) | folder of spots, `fid` + `acqus` each | `bruker` module | native | parameters and totals of every spectrum at opening; points by file (`docs/agenti/bruker-flex.md`) |
+| Bruker flex (MALDI) | folder of spots, `fid` + `acqus` each | `bruker` module | native | parameters and totals of every spectrum at opening; points by file (`docs/agenti/bruker-flex.md`). An image in a `.d` of `.mcf` containers: the same, points by blob |
 | Bruker YEP (ion traps) | `analysis.yep` | `bruker` module | native | every spectrum is inflated once at opening for its totals; points by block (`docs/agenti/bruker-yep.md`) |
 | UIMF (PNNL ion mobility) | `.uimf` | `bruker` module (conversion) | native | list of the scans at opening; the scans of a frame by row number (`docs/agenti/uimf.md`) |
 | Shimadzu | `.qgd`, `.lcd` | native sample through the `shimadzu` module (`moduliToNat`, `SITE_NAT`) | native (`moduliToNat`) | WHOLE file in memory (`dim*2 > limiti.byte` rejects); not by offset |

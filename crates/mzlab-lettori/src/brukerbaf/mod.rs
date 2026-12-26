@@ -1,7 +1,7 @@
 //! Bruker `.d` folders with `analysis.baf` (docs/agenti/bruker-baf.md): the Q-TOFs outside the timsTOF line (micrOTOF, maXis, impact, compact) and the FT-ICR apex and solariX.
 //! `records`: the chain of records and the acquisition header; `blocks`: profile and line data; `calib`: sample index to m/z; `reader`: the `Reader`; `header`: method and mzML header.
 //! The layout follows the open description of the BAF module of OpenReadout (MIT OR Apache-2.0, THIRD-PARTY-LICENSES.md); no vendor library is used.
-mod blocks;
+pub(crate) mod blocks;
 pub(crate) mod calib;
 #[cfg(test)]
 #[path = "../../tests/common_baf/mod.rs"]

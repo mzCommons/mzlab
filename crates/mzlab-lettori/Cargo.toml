@@ -34,8 +34,8 @@ shimadzu = ["mzlab-core/uv-out"]
 bruker = ["zstd", "mzlab-core/precursori", "mobility", "brukerbaf", "brukerflex", "brukeryep", "uimf"]
 # the older runs of the same maker, in the same module of the page: `analysis.baf` (Q-TOF and FT-ICR)
 brukerbaf = ["mzlab-core/precursori", "mzlab-core/uv-out", "dep:libm"]
-# `fid` + `acqus`, the MALDI-TOFs of the flex series
-brukerflex = ["mzlab-core/precursori", "dep:libm"]
+# `fid` + `acqus`, or `.mcf` containers, the MALDI-TOFs of the flex series; the containers have the packed counts of `brukerbaf` and SQLite indexes
+brukerflex = ["brukerbaf"]
 # `.UIMF`, the ion-mobility runs of the PNNL instruments, on the SQLite reader of `bruker/`, in the same module of the page
 uimf = ["mzlab-core/precursori", "mzlab-core/mobility"]
 # `Analysis.yep`, the ion traps esquire, HCT and amaZon
