@@ -141,6 +141,17 @@
     ],
     "seen": 1798296612
   },
+  "E2E-INTCLICK-PAGE-MOVE": {
+    "branch": "claude/e2e-intclick-page-move",
+    "created": 1798297367,
+    "expires": 1798300967,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_integra_clic.py"
+    ],
+    "seen": 1798297367
+  },
   "MCP-PEAKS": {
     "branch": "claude/project-thread-ruj8pc",
     "checkout": "24e369e1012c40b790f35072449f5fae",
