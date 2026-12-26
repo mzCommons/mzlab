@@ -6,7 +6,13 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Added
+- **In silico fragmentation in Flow ranks better**: each candidate structure is now broken up to twice, rings included, and a fragment that needs strong bonds to break counts less. The earlier score is still there: choose "Bond-wise fragmenter" in the algorithm of the step.
+
 ### Fixed
+- SCIEX QSTAR `.wiff` files of about 2003: a run whose method lists the pump first shows its spectra, where it showed an MRM run without masses, and a run of several periods opens. The start time and the name of the instrument are right too.
+- SCIEX `.wiff` files that lack their last bytes (and some Shimadzu `.qgd`): what the copy still holds is read (transitions, names, method), with the notice that the file is cut short. One missing byte could be enough to refuse a `.wiff`, with a notice about a damaged index.
+- A SCIEX `.wiff` that was copied only in part, opened without its `.wiff.scan`: the notice says that the file is cut short. It asked for the `.wiff.scan`, which the oldest files do not have.
 - mzML files that hold the UV spectra of a diode array and no total trace of them, as MSConvert writes them: the UV trace, the map and the UV spectra are there. A file with UV spectra only was shown as empty.
 - A run with no mass spectra (GC-FID, HPLC-UV) opens on the chromatogram of its detector. The site and the app listed it and showed nothing.
 

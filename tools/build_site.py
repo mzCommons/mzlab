@@ -229,8 +229,10 @@ def write_manifest(out: Path, version: str) -> None:
 
 # The page reads the texts from the bundles of `bundle_lang`; their sources stay in the site and out of the offline copy
 LANG_SOURCES = ("static/lang/en/", "static/lang/contesto/")
-# The examples, the in-silico candidates and the suspect index with its CAS sidecar: large packages the page asks for on request, never at start
-ON_REQUEST = ("static/esempi/", "static/insilico/", "static/mzfinder/sospetti/", "static/normative/")
+# The examples, the in-silico candidates and the suspect index with its CAS sidecar: large packages the page asks for on request, never at start.
+# The optional font for dyslexia, and the pictures that no page shows: the browser takes the icons when the site is installed, the chat apps the preview.
+ON_REQUEST = ("static/esempi/", "static/insilico/", "static/mzfinder/sospetti/", "static/normative/", "static/fonts/OpenDyslexic-",
+              "static/app-icon-512.png", "static/app-icon-maskable-512.png", "static/anteprima.png", "static/logo.png")
 
 
 def drop_unserved(out: Path) -> None:
@@ -445,7 +447,8 @@ def main() -> None:
     write_sw(out)
     kdir = static / "vendor" / "ketcher"
     if kdir.is_dir():
-        kfiles = sorted(f.relative_to(kdir).as_posix() for f in kdir.rglob("*") if f.is_file() and f.suffix.lower() in (".js", ".css", ".wasm"))
+        kfiles = sorted(p for f in kdir.rglob("*") if f.is_file() and f.suffix.lower() in (".js", ".css", ".wasm")
+                        and not (site_packs.DRAW + (p := f.relative_to(kdir).as_posix())).startswith(site_packs.ON_USE))
         (static / "ketcher-files.json").write_text(json.dumps(kfiles), encoding="utf-8")
     # comments and indentation are for the reader of the sources: the visitor downloads the scripts without them (the app copies this site; sw.js, at the root, is sealed by its text)
     before, after = js_min.shrink_site(static)

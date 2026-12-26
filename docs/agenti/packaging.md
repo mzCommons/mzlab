@@ -11,7 +11,7 @@
 |---|---|---|
 | MCP registry | repository variable `MCP_REGISTRY_PUBLISH` = `true` | `mcp-publisher` (pinned, Sigstore-verified) logs in with GitHub OIDC and publishes `io.github.mzCommons/mzlab` |
 | Homebrew | secret `HOMEBREW_TAP_TOKEN` (write access to `mzCommons/homebrew-tap`) | the formula is pushed to the tap: `brew install mzcommons/tap/mzlab-cli` |
-| winget | secret `WINGET_TOKEN` in the environment `stores` | each version after the first goes to `microsoft/winget-pkgs` from the fork of the token's account. The first pull request is opened by the owner |
+| winget | secret `WINGET_TOKEN` in the environment `stores` | each version after the first goes to `microsoft/winget-pkgs` from the fork of the token's account. One a week at most, and none while one of ours is under review. The first pull request is opened by the owner |
 
 Without a switch the job only writes the files. A refusal of an index is a warning, never a failed release.
 

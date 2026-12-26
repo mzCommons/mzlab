@@ -72,13 +72,14 @@ fn hashes(path: &Path) -> (String, String, String, String) {
 /// with #6785 (precursor intensity around the isolation target), #6811 (what the report says of a PDA) and the SRM isolation widths added to the same report; mzML and method of both
 /// with the tune data in the method and the peak charge as an integer (#4774); mzML and method of all once more without the version of mzLab (#8234: the old pins
 /// of the first two still held with the version set back). BAF, not checked since #3129, pinned on main with #8234.
-/// mzML and headers of all again with #8387 and #8639 (the resolution and the flags of the peaks are new fields of the header, nothing else).
+/// mzML and headers of all again with #8387 and #8639 (the resolution and the flags of the peaks are new fields of the header, nothing else);
+/// mzML of all with the report that counts no label of an FT scan and declares them not carried (#8655), the spectra the same.
 const PINNED: &[(&str, [&str; 4])] = &[
     (
         "LAB-A",
         [
             "9e33c1d3123ee61e0b240ed46b49dc90c19fdbfa16f785dd88383f0d8a43ddab",
-            "d79f42a08ca134ceb62d1e759fa97dfca33d54242d9958c8f2f1050bc51a7208",
+            "363f9031a1004993e6e4f4c457f1ca6be5084e0ea07d3354fa1b2f4717ef3dec",
             "a49fc4b8acdb168a154c885feb3113300090edbf6d68dc580391fd74e28be639",
             "8ee6f4fc310ffa3894f5dede4c6123b5767896bc7246cd5bb7e4e136de8753e6",
         ],
@@ -87,7 +88,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
         "PXD077492",
         [
             "453ad706968c35574c61e43d8cca7c956df8495fec7de7a01d2cdd430e0d893f",
-            "65a161a5b131a509f94860e1fc4089edba40863d359f5be30d51472514b09102",
+            "f285509d3fbb102a01c38023ba0d77ec9804004836af01f6989a9b3b3cbd7137",
             "5bb4b21b5916ad6129114c8b4f0619bea886317d0dde356f03d1d8708a6e6aac",
             "3530899824fcd682657eb3a1ebc15b5adf93b94baa7cdf2bb95d90c03ffb7202",
         ],
@@ -96,7 +97,7 @@ const PINNED: &[(&str, [&str; 4])] = &[
         "BAF",
         [
             "7aff75c445c5ce8874109ba392ed406b51ad2f0cd10512a69404336992dc24e5",
-            "88876a1528e08e9b3d254389907a2033d391216958943257a8532468d9de3685",
+            "ddac082f90f4f2aabc39cc6a6fc31ed5ba3dbf739f1b1f43fccc5b185781d916",
             "b378d9597ca6890297093697bf8cbcac9cd4465d8d5caf5e738503c591df23ef",
             "cae5bcf0b0d9584f5654c7b4f6e45899c9087d78e69d0bfa1d5ed25ed32ad8fe",
         ],

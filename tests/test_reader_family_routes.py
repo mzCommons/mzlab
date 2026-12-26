@@ -14,7 +14,8 @@ globalThis.window = globalThis;
 const { default: families } = await import(process.argv[1]);
 const { famigliaEsterna } = await import(process.argv[2]);
 // a whole dataset for the members that are only a part of a name, or that need a second file
-const WHOLE = { "/acqu": ["plate/0_A1/1/1SRef/fid", "plate/0_A1/1/1SRef/acqus"], "/_func0": ["run.raw/_FUNC001.DAT"], "acqdata/": ["run.d/AcqData/MSScan.bin"], ".d/": ["run.d/data.ms"] };
+const WHOLE = { "/acqu": ["plate/0_A1/1/1SRef/fid", "plate/0_A1/1/1SRef/acqus"], "/_func0": ["run.raw/_FUNC001.DAT"], "acqdata/": ["run.d/AcqData/MSScan.bin"], ".d/": ["run.d/data.ms"],
+  "/apexacquisition.method": ["run.d/ser", "run.d/lab.m/apexAcquisition.method"] };
 const out = {};
 for (const [name, family] of Object.entries(families)) for (const m of family.membri) out[name + " " + m] = famigliaEsterna(WHOLE[m] || ["run.d/other.bin", "run.d/" + m]);
 console.log(JSON.stringify(out));

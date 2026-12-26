@@ -27,7 +27,7 @@ fn no_piece(_: &str) -> Result<Vec<u8>> {
 #[test]
 fn a_package_gives_the_bytes_of_the_same_csv_and_reads_only_the_window() {
     let (p, spectra) = (params(""), ("q.mgf", MGF.as_bytes()));
-    let direct = insilico_text(&p, spectra, full_csv().as_bytes(), &mut no_piece).unwrap();
+    let direct = insilico_text("", &p, spectra, full_csv().as_bytes(), &mut no_piece).unwrap();
     assert!(direct.contains("\"id\":\"A1\""), "{direct}");
     assert_eq!(
         pieces_needed(&p, spectra, CATALOGUE.as_bytes()).unwrap(),
@@ -41,7 +41,7 @@ fn a_package_gives_the_bytes_of_the_same_csv_and_reads_only_the_window() {
             _ => panic!("piece {f} is outside the window"),
         }
     };
-    let packed = insilico_text(&p, spectra, CATALOGUE.as_bytes(), &mut piece).unwrap();
+    let packed = insilico_text("", &p, spectra, CATALOGUE.as_bytes(), &mut piece).unwrap();
     assert_eq!(packed, direct);
     assert_eq!(asked, ["001.bin"], "each piece is read once");
 }
@@ -63,7 +63,7 @@ fn a_wider_window_reads_both_pieces_and_a_missing_piece_is_an_error() {
         pieces_needed(&p, spectra, CATALOGUE.as_bytes()).unwrap(),
         ["000.bin", "001.bin"]
     );
-    let e = insilico_text(&p, spectra, CATALOGUE.as_bytes(), &mut no_piece).unwrap_err();
+    let e = insilico_text("", &p, spectra, CATALOGUE.as_bytes(), &mut no_piece).unwrap_err();
     assert_eq!(e.key, "err.flow.insilico.piece");
 }
 
@@ -85,6 +85,7 @@ fn the_structures_of_a_screen_text_are_the_candidates() {
         {"skeleton":"S1","name":"again","smiles":"CCOC(=O)c1ccccc1","neutral_mass":150.06808},
         {"skeleton":"S2","name":"no structure","smiles":"","neutral_mass":150.06808}]}]}"#;
     let t = insilico_text(
+        "",
         &params(""),
         ("q.mgf", MGF.as_bytes()),
         screen.as_bytes(),
@@ -96,6 +97,7 @@ fn the_structures_of_a_screen_text_are_the_candidates() {
         "{t}"
     );
     let none = insilico_text(
+        "",
         &params(""),
         ("q.mgf", MGF.as_bytes()),
         br#"{"format":"screen/1","hits":[]}"#,
@@ -117,7 +119,14 @@ fn a_sodium_adduct_moves_the_window_and_the_hit_names_the_ion() {
     let with_field = mgf.replace("IONMODE=Positive\n", "IONMODE=Positive\nADDUCT=[M+Na]+\n");
     let csv = full_csv();
     let run = |p: &[(String, Value)], m: &str| {
-        insilico_text(p, ("q.mgf", m.as_bytes()), csv.as_bytes(), &mut no_piece).unwrap()
+        insilico_text(
+            "",
+            p,
+            ("q.mgf", m.as_bytes()),
+            csv.as_bytes(),
+            &mut no_piece,
+        )
+        .unwrap()
     };
     let default = run(&params(""), &mgf);
     assert!(
@@ -140,4 +149,38 @@ fn a_sodium_adduct_moves_the_window_and_the_hit_names_the_ion() {
         pieces_needed(&p, ("q.mgf", mgf.as_bytes()), CATALOGUE.as_bytes()).unwrap(),
         ["001.bin"]
     );
+}
+
+/// The default is the fragment tree; `fragmenter` is the score of before, and each text names the algorithm that wrote it.
+#[test]
+fn the_algorithm_of_the_plan_is_run_and_named() {
+    let p = params(",\"score_terms\":true");
+    let run = |algorithm: &str| {
+        let csv = full_csv();
+        insilico_text(
+            algorithm,
+            &p,
+            ("q.mgf", MGF.as_bytes()),
+            csv.as_bytes(),
+            &mut no_piece,
+        )
+    };
+    let (tree, single) = (run("fragment_tree").unwrap(), run("fragmenter").unwrap());
+    assert_eq!(run("").unwrap(), tree);
+    for (text, id, score) in [
+        (&tree, "fragment_tree", "score/fragment_tree"),
+        (&single, "fragmenter", "score/fragmenter"),
+    ] {
+        let v = json::parse(text.as_bytes()).unwrap();
+        assert_eq!(v.get("algorithm").and_then(Value::str), Some(id));
+        for h in v.get("hits").unwrap().arr() {
+            assert_eq!(h.get("algorithm").and_then(Value::str), Some(id));
+            let t = h.get("score_terms").unwrap();
+            assert_eq!(t.get("formula_ref").and_then(Value::str), Some(score));
+        }
+        // the ester gives the benzoyl ion with one cut, the phenylacetate does not
+        let first = &v.get("hits").unwrap().arr()[0];
+        assert_eq!(first.get("id").and_then(Value::str), Some("A1"));
+    }
+    assert_eq!(run("other").unwrap_err().key, "err.flow.algorithm.unknown");
 }

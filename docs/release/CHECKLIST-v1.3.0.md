@@ -48,7 +48,7 @@ Second candidate, ac13301da4, not published (six corrections picked from `main`:
 Published commit, dc6fa7e2c7 (picked from `main`: #8686 for the QSTAR masses, #8662 and #8664 for two browser tests, then the notes):
 - The coordinator asked for one full `notte.yml` and one `desktop.yml`, not two, because the program changes only in the reader of old SCIEX TOF files.
 - `.wiff` files converted to mzML by the program before and after #8686: 104 converted by both, 103 with the same bytes. The other one is an old QSTAR run, which had to change. Nine more files are refused by both versions in the same way.
-- `notte.yml` 51977351127: @NOTTE@
-- `desktop.yml` 51977353335: @APP@
-- `release.yml` @REL@
+- `notte.yml` 51977351127: 33 of 33 green at the first attempt.
+- `desktop.yml` 51977353335: green at the first attempt on every system.
+- `release.yml` 51988498653: @RELRES@
 - Known problem left in the notes: QSTAR runs of 2003 that are read as MRM (#8687).

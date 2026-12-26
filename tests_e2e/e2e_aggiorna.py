@@ -197,6 +197,11 @@ try:
             assert pg.query_selector("#updchip") is None
             pg.click("#relbox button:last-child"); pg.wait_for_selector("#updchip")
             su({"status": "newer", "version": "8.1.0"}, force=False); pg.wait_for_selector("#updchip"); assert pg.query_selector("#relbox") is None, "box seen: next start shows the chip"
+            su({"status": "newer", "version": "8.1.1"}, force=False); pg.wait_for_selector("#updchip"); assert pg.query_selector("#relbox") is None, "a version in the week of the last box: only the chip"
+            assert pg.evaluate("localStorage.getItem('mzlab.rel.box.seen')") == "8.1.0", "8.1.1 had no box yet"
+            pg.evaluate("localStorage.setItem('mzlab.rel.box.at', String(Date.now() - 8 * 864e5))")
+            su({"status": "newer", "version": "8.1.1"}, force=False); pg.wait_for_selector("#relbox")   # a week later the box comes back
+            pg.click("#relbox button:last-child"); pg.wait_for_selector("#updchip")
             su({"status": "none"}); pg.evaluate("new Promise(r => setTimeout(r, 100))")
             assert pg.query_selector("#updchip") is None and pg.evaluate("localStorage.getItem('mzlab.rel.pending')") is None
             lite(False)

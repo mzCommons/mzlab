@@ -78,6 +78,7 @@ impl Ole {
             fat: vec![],
             dir: vec![],
             ministream: vec![],
+            mini_holes: vec![],
             minifat: vec![],
             streams: vec![],
             long_heads: false,
@@ -114,17 +115,9 @@ impl Ole {
         let held = usize::try_from(limits.byte).unwrap_or(usize::MAX);
         o.dir = o.parse_dir(dir0, limits, cut)?;
         let root = o.dir.first().cloned().ok_or_else(bad)?;
-        if root.start < END {
-            o.ministream = o.chain_bytes(root.start, held);
-        }
-        if mfat0 < END {
-            let raw = o.chain_bytes(mfat0, held);
-            o.minifat = (0..raw.len() / 4)
-                .map(|i| u32_at(&raw, 4 * i))
-                .collect::<Result<_>>()?;
-        }
+        o.load_mini(&root, mfat0, held)?;
         o.streams = o.paths(limits)?;
-        o.find_long_heads();
+        o.as_usual_files();
         Ok(o)
     }
 
@@ -215,69 +208,6 @@ impl Ole {
         self.streams.iter().map(|(p, _)| p.as_str())
     }
 
-    /// The bytes the header of an OLE2 file `data` points into (its directory, mini FAT, DIFAT chain and every FAT sector the header and the DIFAT list),
-    /// when they lie past its end: a copy cut before `open` can follow its directory. `None` for a file without the OLE2 magic or whose header sectors are
-    /// all there. A file with the magic but shorter than its header is cut too. The DIFAT walk is bounded as in `open`: by the DIFAT count, by the sectors
-    /// the file holds and by never visiting a sector twice, so a hostile header costs one linear pass.
-    pub fn header_cut(data: &[u8]) -> Option<u64> {
-        if data.get(..8) != Some(&[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1][..]) {
-            return None;
-        }
-        const HEADER: u64 = 512;
-        let Ok(shift) = u16_at(data, 0x1E) else {
-            return Some(HEADER);
-        };
-        let ss: usize = match shift {
-            9 => 512,
-            12 => 4096,
-            _ => return None,
-        };
-        let len = data.len();
-        // the header sector itself: its 109 FAT slots end at 0x200, so a shorter file lacks part of what it points to
-        if (len as u64) < HEADER {
-            return Some(HEADER);
-        }
-        let word = |o: usize| u32_at(data, o).ok();
-        let (n_fat, n_dif) = (word(0x2C)? as usize, word(0x48)? as usize);
-        let mut top = [0x30, 0x3C, 0x44]
-            .into_iter()
-            .filter_map(word)
-            .filter(|&s| s < END)
-            .max();
-        let mut note = |sid: u32| {
-            if sid < END {
-                top = top.max(Some(sid));
-            }
-        };
-        let mut left = n_fat; // FAT sectors still to list; `open` takes the first `n_fat` of the DIFAT in the same way
-        for i in 0..left.min(109) {
-            if let Some(sid) = word(0x4C + 4 * i) {
-                note(sid);
-            }
-        }
-        left = left.saturating_sub(109);
-        let (mut s, mut visited) = (word(0x44)?, std::collections::HashSet::new());
-        for _ in 0..n_dif.min(len / ss) {
-            if s >= END || left == 0 || !visited.insert(s) {
-                break;
-            }
-            note(s);
-            let off = (s as usize).saturating_add(1).saturating_mul(ss);
-            let Some(sec) = data.get(off..off.saturating_add(ss)) else {
-                break; // the DIFAT sector is not all there: its own end is what is needed, and the entries after it are unknown
-            };
-            for i in 0..(ss / 4 - 1).min(left) {
-                if let Ok(sid) = u32_at(sec, 4 * i) {
-                    note(sid);
-                }
-            }
-            left = left.saturating_sub(ss / 4 - 1);
-            s = u32_at(sec, ss - 4).unwrap_or(END);
-        }
-        let need = (u64::from(top?) + 2).saturating_mul(ss as u64);
-        (need > len as u64).then_some(need)
-    }
-
     /// The bytes the file needs to hold every sector its FAT marks as used, when it is shorter (a copy cut short): the streams of the missing
     /// sectors would read empty, so a container that lists no sample is told as cut, not as empty.
     pub fn cut_short(&self) -> Option<u64> {
@@ -350,7 +280,9 @@ impl Ole {
                 if sid >= END {
                     return early(n, self.mss);
                 }
-                if (sid as usize + 1).saturating_mul(self.mss) > self.ministream.len() {
+                // the padding after the last bytes of the stream may be missing
+                let used = (e.size as usize).saturating_sub(n.saturating_mul(self.mss));
+                if self.mini_sector(sid).0.len() < used.min(self.mss) {
                     return true;
                 }
                 sid = self.minifat.get(sid as usize).copied().unwrap_or(END);
@@ -414,6 +346,20 @@ impl Ole {
         Some(b)
     }
 
+    /// The bytes of mini sector `sid` the file holds, and whether some are missing.
+    fn mini_sector(&self, sid: u32) -> (&[u8], bool) {
+        let a = (sid as usize).saturating_mul(self.mss);
+        let whole = a.saturating_add(self.mss);
+        let held = self
+            .mini_holes
+            .iter()
+            .find(|h| h.start < whole && a < h.end)
+            .map_or(whole, |h| h.start.max(a))
+            .min(self.ministream.len());
+        let part = self.ministream.get(a..held).unwrap_or_default();
+        (part, held < whole)
+    }
+
     fn read_stream(&self, path: &str) -> Option<Vec<u8>> {
         let e = self
             .dir
@@ -423,10 +369,11 @@ impl Ole {
             // the chain stops at the size of the stream: a mini FAT that loops would otherwise copy 64 bytes per entry, 16 times the file
             let (mut out, mut sid, mut n) = (Vec::new(), e.start, 0);
             while sid < END && out.len() < size && n < self.minifat.len() + 1 {
-                let off = (sid as usize).saturating_mul(self.mss);
-                let a = off.min(self.ministream.len());
-                let end = off.saturating_add(self.mss).min(self.ministream.len());
-                out.extend_from_slice(self.ministream.get(a..end).unwrap_or_default());
+                let (part, short) = self.mini_sector(sid);
+                out.extend_from_slice(part);
+                if short {
+                    break; // the sectors after it would take its place
+                }
                 sid = self.minifat.get(sid as usize).copied().unwrap_or(END);
                 n += 1;
             }
@@ -440,12 +387,15 @@ impl Ole {
 }
 
 mod chain;
+mod cut;
 mod heads;
 #[cfg(feature = "wiffwrite")]
 mod inventory;
 #[cfg(feature = "wiffwrite")]
 pub use inventory::{DirMeta, Info};
 
+#[cfg(test)]
+mod mini_tests;
 #[cfg(test)]
 mod tests;
 
@@ -471,6 +421,8 @@ pub struct Ole {
     fat: Vec<u32>,
     dir: Vec<Entry>,
     ministream: Vec<u8>,
+    /// The ranges of `ministream` that lie past the end of a copy cut short.
+    mini_holes: Vec<std::ops::Range<usize>>,
     minifat: Vec<u32>,
     /// Path of every stream (`Dir/Sub/Name`) with its directory entry, in the order of the tree walk.
     streams: Vec<(String, usize)>,
