@@ -107,7 +107,7 @@ fn texts(o: &serde_json::Map<String, Value>, k: &str) -> Result<Vec<String>> {
 
 impl Plan {
     pub(super) fn read(json: &str, records: usize) -> Result<Plan> {
-        let doc: Value = serde_json::from_str(json).map_err(|e| bad(e))?;
+        let doc: Value = serde_json::from_str(json).map_err(bad)?;
         let known = [
             "set",
             "drop",

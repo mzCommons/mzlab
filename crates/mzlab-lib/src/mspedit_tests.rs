@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+
 use super::*;
 
 /// Invented records: C10H12N2O, [M+H]+ 177.10224.
