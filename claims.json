@@ -15,33 +15,5 @@
       "tests_e2e/e2e_polarita.py"
     ],
     "seen": 1798317334
-  },
-  "RELEASE-1.3.0": {
-    "branch": "claude/release-1.3.0-main",
-    "checkout": "e653259a45d74f629ec7e80d8055937a",
-    "created": 1798317188,
-    "expires": 1798320788,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "CITATION.cff",
-      "Cargo.lock",
-      "Cargo.toml",
-      "codemeta.json",
-      "crates/mzlab-desktop/src/crash_note.rs",
-      "crates/mzlab-desktop/tauri.conf.json",
-      "docs/agenti/release.md",
-      "docs/biotools.json",
-      "docs/release/CHECKLIST-v1.3.0.md",
-      "docs/release/NOTES-v1.3.0.md",
-      "mzlab/__init__.py",
-      "mzlab/web/lr.js",
-      "mzlab/web/version.js",
-      "pyproject.toml",
-      "tests/data/saved_work/1.3.0-hr.zip",
-      "tests/data/saved_work/1.3.0.zip",
-      "tools/saved_work.py"
-    ],
-    "seen": 1798317188
   }
 }
