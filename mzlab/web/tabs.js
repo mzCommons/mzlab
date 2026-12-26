@@ -148,7 +148,7 @@ function turnHeights() {
 // screen.orientation, not the shape of the window: the keyboard on the screen makes an upright tablet wider than tall. The wait lets the bars and the page take their new size
 globalThis.screen?.orientation?.addEventListener?.("change", () => setTimeout(turnHeights, 300));
 /** Where the panels of a new type of data start: at the top as always, but under a page with panels put side by side by hand, or they came in the middle of a row and broke it. */
-const newTop = () => { const st = stackOrder(); return st.some((/** @type {Pannello} */ q) => LAYOUT.inRiga(q, st)) ? Math.max(...st.map((/** @type {Pannello} */ q) => q.y + q.h)) + 24 : 0; };
+const newTop = () => { const st = stackOrder(); return st.some((/** @type {Pannello} */ q) => LAYOUT.inRiga(q, st)) ? maxOf(st.map((/** @type {Pannello} */ q) => q.y + q.h)) + 24 : 0; };
 function defaultLayoutTab(/** @type {string} */ t) {
   const w = hostWidth();
   if (ESP.voce(t)?.vista === "tic-spettro") {
