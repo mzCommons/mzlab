@@ -370,8 +370,5 @@ fn peak_lists_are_kept_only_when_the_archive_has_no_run() {
         kept(&["a/one.MGF", "two.pkl", "notes.txt", "__MACOSX/._two.pkl"]),
         Ok(2)
     );
-    assert_eq!(
-        kept(&["notes.txt", "s.1.1.2.dta"]),
-        Err("err.zip.noKnown".into())
-    );
+    assert_eq!(kept(&["notes.txt", "s.1.1.2.dta"]), Err("err.zip.noKnown"));
 }

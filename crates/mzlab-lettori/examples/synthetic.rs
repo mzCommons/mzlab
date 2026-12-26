@@ -23,10 +23,10 @@ mod common_ims;
 mod common_imzml;
 #[path = "../tests/common_jcamp/mod.rs"]
 mod common_jcamp;
-#[path = "../tests/common_peak_text/mod.rs"]
-mod common_peak_text;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
+#[path = "../tests/common_peak_text/mod.rs"]
+mod common_peak_text;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
 #[path = "../tests/common_t2d/mod.rs"]

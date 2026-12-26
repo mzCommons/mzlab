@@ -50,8 +50,6 @@ pub mod json;
 #[cfg(any(feature = "markup", feature = "tutte"))]
 pub mod markup;
 pub mod not_carried;
-#[cfg(any(feature = "peaktext", feature = "tutte"))]
-pub mod peaktext;
 #[cfg(any(
     feature = "aperti",
     feature = "hdf5",
@@ -70,6 +68,8 @@ pub mod open;
 ))]
 pub mod order;
 pub mod pair;
+#[cfg(any(feature = "peaktext", feature = "tutte"))]
+pub mod peaktext;
 #[cfg(feature = "tutte")]
 mod renamed;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
