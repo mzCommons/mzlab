@@ -66,5 +66,23 @@
       "tools/verifica_proc.py"
     ],
     "seen": 1798252675
+  },
+  "PANEL-ROWS-MIXED": {
+    "branch": "claude/panel-rows-two-pages",
+    "created": 1798253026,
+    "expires": 1798281826,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda.js",
+      "mzlab/web/hidden-panels.js",
+      "mzlab/web/layout.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/session-away.js",
+      "tests/layout_geometria.js",
+      "tests/test_layout_geometria.py",
+      "tests_e2e/e2e_panel_rows.py"
+    ],
+    "seen": 1798253026
   }
 }
