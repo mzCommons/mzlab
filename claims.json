@@ -58,6 +58,28 @@
     ],
     "seen": 1798326203
   },
+  "PFEIFFER-QMP": {
+    "branch": "codex/pfeiffer-qmp",
+    "created": 1798329148,
+    "expires": 1798343548,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/archive_vendor.rs",
+      "crates/mzlab-lettori/src/lib.rs",
+      "crates/mzlab-lettori/src/not_carried.rs",
+      "crates/mzlab-lettori/src/qmp.rs",
+      "crates/mzlab-lettori/src/qmp/jet.rs",
+      "crates/mzlab-lettori/tests/qmp.rs",
+      "docs/agenti/small-formats.md",
+      "docs/reader-coverage.md",
+      "mzlab/web/lettori-famiglie.js",
+      "mzlab/web/upload-helpers.js",
+      "tests/test_lettori_parita_qmp.py",
+      "tools/reader_coverage.py"
+    ],
+    "seen": 1798329148
+  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
