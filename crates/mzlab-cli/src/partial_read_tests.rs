@@ -279,13 +279,13 @@ fn raw_info_keeps_partial_mzxml_and_mzml_counts() {
 }
 
 #[test]
-fn raw_info_refuses_incomplete_andi_and_unsupported_mgf() {
+fn raw_info_refuses_an_incomplete_andi_and_an_mgf_without_peaks() {
     use crate::convert_fixtures::andi;
     let dir = folder("raw_rejected");
     let cdf = andi::andi_ms(&andi::FLAT_RUN);
     for (name, data) in [
         ("cut.cdf", &cdf[..cdf.len() / 2]),
-        ("cut.mgf", b"BEGIN IONS\nPEPMASS=200\n70 3\n".as_slice()),
+        ("none.mgf", b"BEGIN IONS\nPEPMASS=200\n".as_slice()),
     ] {
         let path = dir.join(name);
         std::fs::write(&path, data).unwrap();

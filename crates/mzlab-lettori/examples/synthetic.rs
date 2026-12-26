@@ -23,6 +23,8 @@ mod common_ims;
 mod common_imzml;
 #[path = "../tests/common_jcamp/mod.rs"]
 mod common_jcamp;
+#[path = "../tests/common_peak_text/mod.rs"]
+mod common_peak_text;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
 #[path = "../tests/common_sqlite/mod.rs"]
@@ -235,6 +237,10 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     }
     for (name, b) in common_exchange::files() {
         w(&format!("exchange/{name}"), b);
+    }
+    // spectra saved as plain text, one for each layout
+    for (name, b) in common_peak_text::files() {
+        w(&format!("peak-text/{name}"), b);
     }
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");

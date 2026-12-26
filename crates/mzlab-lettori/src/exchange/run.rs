@@ -33,6 +33,9 @@ pub(crate) struct Isolated {
     /// eV.
     pub(crate) energy: Option<f64>,
     pub(crate) method: Option<&'static str>,
+    /// The charge of the precursor, without its sign, and its intensity.
+    pub(crate) charge: Option<i32>,
+    pub(crate) height: Option<f64>,
 }
 
 /// One spectrum of the run as the index shows it.
@@ -60,7 +63,8 @@ impl Scan {
     fn chain(&self) -> Option<Precursore> {
         let i = &self.isolated;
         let term = i.method.and_then(activation_from_name);
-        if i.width.is_none() && i.energy.is_none() && term.is_none() {
+        let ion = i.charge.is_some() || i.height.is_some();
+        if i.width.is_none() && i.energy.is_none() && term.is_none() && !ion {
             return None;
         }
         let half = i.width.map(|w| w / 2.0);
@@ -74,6 +78,8 @@ impl Scan {
                 .into_iter()
                 .collect(),
             energy: i.energy.map(|e| ("MS:1000045".to_string(), e)),
+            charge: i.charge,
+            intensity: i.height,
             ..Precursore::default()
         })
     }

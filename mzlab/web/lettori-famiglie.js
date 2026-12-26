@@ -18,8 +18,9 @@ const LETTORI_FAM = {
   bruker: { ext: [".uimf", ".t2d", ".xms", ".unt", ".u2"], membri: ["analysis.tdf", "analysis.tsf", "analysis.baf", "analysis.yep", "/acqu", "storage.mcf_idx"], errori: [], soloModulo: [".uimf", ".t2d", ".xms", ".unt", ".u2"] },
   // the small formats rarely met, together: the spectra written as labelled text, JCAMP-DX and the `.jpf` of JEOL (jcamp.md), and others (small-formats.md); before agilent: the signal of an FT-ICR
   // (bruker-ftms.md) is in a `.d` folder. `ext` leaves out the `.dx`, which `agilent` reads whether it is of OpenLab or JCAMP-DX: the first family with the extension takes a file
+  // spectra saved as plain text (peak-text.md) too
   // a `.raw` of TotalChrom gets the ending `.penx` from its first bytes (`openFormats`): by its name it is a Thermo `.raw`
-  misc: { ext: [".jpf", ".jdx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run", ".penx"], membri: ["/apexacquisition.method"], errori: [], soloModulo: [".jpf", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run", ".penx"] },
+  misc: { ext: [".jpf", ".jdx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run", ".penx", ".mgf", ".ms1", ".ms2", ".dta", ".pkl", ".xy", ".txt"], membri: ["/apexacquisition.method"], errori: [], soloModulo: [".jpf", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".mzdb", ".run", ".penx", ".mgf", ".ms1", ".ms2", ".dta", ".pkl", ".xy", ".txt"] },
   // the runs of an LC without mass spectra that Empower, Chromeleon, Clarity and UNICORN save (traces.md)
   traces: { ext: [".arw", ".cmbx", ".prm", ".res", ".result"], membri: [], errori: [], soloModulo: [".arw", ".cmbx", ".prm", ".res", ".result"] },
   agilent: { ext: [".d", ".ms", ".ch", ".uv", ".dx"], membri: ["acqdata/", ".d/"], errori: ["err.file.agilent", "err.file.agilentNoPeaks"], soloModulo: [".ms", ".ch", ".uv", ".dx"] },

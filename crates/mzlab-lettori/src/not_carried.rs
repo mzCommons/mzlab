@@ -78,6 +78,12 @@ pub const JCAMP: &[(&str, &str)] = &[
     ("owner and origin", IDENTITY),
 ];
 
+/// Spectra saved as plain text (docs/agenti/peak-text.md).
+pub const PEAK_TEXT: &[(&str, &str)] = &[
+    ("charge written after a fragment", OUT_OF_MODEL),
+    ("comments", OUT_OF_MODEL),
+];
+
 /// `.spc` files (docs/agenti/small-formats.md).
 pub const SPC: &[(&str, &str)] = &[
     ("log of what the program did to the file", IDENTITY),

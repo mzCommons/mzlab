@@ -240,9 +240,12 @@ pub fn lettori_jcamp(data: &[u8]) -> Found {
     a.or(b)
 }
 
-/// The small exchange formats: `.spc`, GAML, AnIML, `.mea`, mzDB, TotalChrom. The bytes of one are nothing for the others.
+/// The small exchange formats: `.spc`, GAML, AnIML, `.mea`, mzDB, TotalChrom, spectra saved as plain text. The bytes of one are nothing for the others.
 pub fn lettori_exchange(data: &[u8]) -> Found {
-    let names = ["x.spc", "x.gaml", "x.animl", "x.mea", "x.mzdb", "x.raw"];
+    let names = [
+        "x.spc", "x.gaml", "x.animl", "x.mea", "x.mzdb", "x.raw", "x.mgf", "x.ms2", "x.dta",
+        "x.pkl", "x.txt",
+    ];
     names
         .into_iter()
         .fold(None, |found, n| file(n, data).or(found))

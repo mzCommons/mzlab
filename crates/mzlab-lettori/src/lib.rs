@@ -50,6 +50,8 @@ pub mod json;
 #[cfg(any(feature = "markup", feature = "tutte"))]
 pub mod markup;
 pub mod not_carried;
+#[cfg(any(feature = "peaktext", feature = "tutte"))]
+pub mod peaktext;
 #[cfg(any(
     feature = "aperti",
     feature = "hdf5",
@@ -265,6 +267,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &totalchrom::ENTRY,
         #[cfg(any(feature = "mzdb", feature = "tutte"))]
         &mzdb::ENTRY,
+        #[cfg(any(feature = "peaktext", feature = "tutte"))]
+        &peaktext::reader::ENTRY,
     ];
     entries.to_vec()
 }
@@ -464,6 +468,16 @@ pub fn estensioni() -> Vec<&'static str> {
         }
     }
     out
+}
+
+/// The extensions by which a run is found in a folder or among other files: a text of spectra is opened only when it is named, because the peak lists of a run stay beside it
+/// and a `.txt` is mostly something else.
+pub fn found_in_folders() -> Vec<&'static str> {
+    #[allow(unused_mut)]
+    let mut all = estensioni();
+    #[cfg(any(feature = "peaktext", feature = "tutte"))]
+    all.retain(|e| !peaktext::reader::ENTRY.estensioni.contains(e));
+    all
 }
 
 /// Why the engine does not do for sample `c` of `l`: `"srm"` when its SRM traces exist only as scans, `"variant"` when the file is of an instrument or a scan type the engine's reader

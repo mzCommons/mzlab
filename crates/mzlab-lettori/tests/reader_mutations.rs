@@ -7,6 +7,7 @@ mod common;
 mod common_exchange;
 mod common_imzml;
 mod common_jcamp;
+mod common_peak_text;
 mod common_sqlite;
 mod common_t2d;
 mod common_traces;
@@ -348,6 +349,7 @@ fn runs_of_one_file_mutated() {
     let plain = include_bytes!("data/hdf5/synth_plain.mbi");
     let mut files = common_exchange::files();
     files.extend(common_jcamp::files());
+    files.extend(common_peak_text::files());
     files.extend(common_traces::files());
     files.extend([
         ("x.t2d", common_t2d::ms().bytes()),
@@ -366,11 +368,10 @@ fn runs_of_one_file_mutated() {
 
 #[test]
 fn shimadzu_mutated() {
-    let runs = [
+    for (name, b) in [
         ("x.qgd", common::shimadzu::qgd(8)),
         ("x.lcd", common::shimadzu::lcd2020(8)),
-    ];
-    for (name, b) in runs {
+    ] {
         require_none(explore(name, vec![(name.into(), b)], 0, false));
     }
 }

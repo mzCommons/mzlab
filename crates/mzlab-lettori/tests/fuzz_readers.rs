@@ -13,6 +13,7 @@ mod common_ftms;
 mod common_ims;
 mod common_imzml;
 mod common_jcamp;
+mod common_peak_text;
 mod common_seeds;
 mod common_sqlite;
 mod common_t2d;
