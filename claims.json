@@ -16,6 +16,26 @@
     ],
     "seen": 1798257476
   },
+  "MAP-HUNT-DEC26": {
+    "branch": "claude/project-thread-ifnhl0",
+    "created": 1798257653,
+    "expires": 1798286453,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/commands.js",
+      "mzlab/web/file-index.js",
+      "mzlab/web/frame.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/history.js",
+      "mzlab/web/mappa-tabella.js",
+      "mzlab/web/mappa.js",
+      "mzlab/web/panel-header.js",
+      "mzlab/web/row-filter.js",
+      "tests_e2e/e2e_map_pair_changes.py"
+    ],
+    "seen": 1798257653
+  },
   "SCIEX-T2D": {
     "branch": "claude/sciex-t2d-reader",
     "checkout": "463e02303f674bda97aca5823a6c220b",
