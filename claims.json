@@ -214,5 +214,18 @@
       "tests_e2e/e2e_flow_compound.py"
     ],
     "seen": 1798311490
+  },
+  "WINGET-FIRST-PR": {
+    "branch": "claude/winget-schema-179831360025744",
+    "created": 1798313620,
+    "expires": 1798328020,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/packaging.yml",
+      "docs/agenti/packaging.md",
+      "tools/package_indexes.py"
+    ],
+    "seen": 1798313620
   }
 }
