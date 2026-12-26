@@ -1,6 +1,7 @@
 {
   "DRAW-RARE-PARTS": {
     "branch": "claude/project-thread-sh93wb",
+    "checkout": "d48eb0eb592b4faa8b7f306ee853272b",
     "created": 1798270128,
     "expires": 1798298928,
     "lease": 28800,
