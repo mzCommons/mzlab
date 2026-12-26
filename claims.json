@@ -57,6 +57,7 @@
   },
   "EXPORT-BUILD-ID": {
     "branch": "claude/export-build-id",
+    "checkout": "1c08e9d29d124799b2ff3a7796624936",
     "created": 1798303029,
     "expires": 1798317429,
     "lease": 14400,
