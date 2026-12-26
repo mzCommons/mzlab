@@ -241,6 +241,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - the command-line tool downloads in about 11 MB instead of 15, and the Linux `.deb` and the Windows installer are a little smaller.
 
 ### Fixed
+- The site opens mzML files that declare the ISO-8859-1 or windows-1252 encoding, as OpenMS writes them. Before, it refused them as a file type it does not know.
+- When another tab of mzLab holds the saved files, the page says so also after a reload, and offers «Delete everything». Before, it went on saying that the first visit downloads the program.
 - Panels no longer lie on each other after the Undo of a closed panel, or when two types of data stand side by side and the window changes width.
 - Statistics opens whole the first time. Before, on a slow computer, its lower section jumped down while the sample table was read.
 - Agilent GC Q-TOF (7200) `.D`: the runs open with their peaks. Before, they opened with none.

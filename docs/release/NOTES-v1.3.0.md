@@ -41,6 +41,7 @@ Flow has its own page, between Data and Drawing. You open the files, type the na
 - Agilent 7200 GC Q-TOF runs, Agilent 6560 ion mobility, `.uimf` files, and the UV detectors of ChemStation runs.
 - The diode array of Thermo `.raw` files, with the UV map, the spectra and the peak purity.
 - The UV spectra, the pressure and the temperatures beside a Bruker run. A run recalibrated after the acquisition opens with its new masses.
+- `.mzML` files that declare the ISO-8859-1 or windows-1252 encoding, such as those OpenMS writes. The website refused them.
 - mzPeak files (draft 0.9). mzLab also writes them. Keep the original file, because the format is still a draft.
 - Methods from Waters MassLynx (`.EXP`), Shimadzu (`.lcm`) and Agilent (`.m`), and Thermo sequences (`.sld`).
 
