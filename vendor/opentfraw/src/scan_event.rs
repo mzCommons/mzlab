@@ -188,6 +188,7 @@ impl ScanEventPreamble {
     pub(crate) fn size_for_version(version: u32) -> usize {
         match version {
             0..=8 => 41,
+            47 => 32,
             50 => 40,
             57 | 60 => 80,
             62 => 120,

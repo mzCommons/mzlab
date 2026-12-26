@@ -51,8 +51,12 @@ RUN = """async () => {
 }"""
 CLEAR = """async () => { const m = await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'); try { await m.removeEntry('flow', { recursive: true }); } catch (_) {} }"""
 DROP_TABLES = """async () => { const f = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('flow');
-  try { await f.removeEntry('series.mzfeat'); } catch (_) {}
-  const live = await f.getDirectoryHandle('live'); for await (const n of live.keys()) if (n.endsWith('.mzfeat')) await live.removeEntry(n); }"""
+  // the page may still read a table it has just written: a held file is asked again, as worker-flow-web.js does
+  const drop = async (d, n) => { for (let i = 0; ; i++) try { return await d.removeEntry(n); } catch (e) {
+    if (e.name === 'NotFoundError') return; if (i >= 100 || !/^(NoModificationAllowed|InvalidState)Error$/.test(e.name)) throw e; await new Promise(r => setTimeout(r, 50)); } };
+  await drop(f, 'series.mzfeat');
+  const live = await f.getDirectoryHandle('live'), old = []; for await (const n of live.keys()) if (n.endsWith('.mzfeat')) old.push(n);
+  for (const n of old) await drop(live, n); }"""
 def of(r, step_id, stato=None): return [e for e in r["ev"] if e["passo"] == step_id and (stato is None or e["stato"] == stato)]
 try:
     with sync_playwright() as p:

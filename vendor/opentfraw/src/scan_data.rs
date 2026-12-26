@@ -105,11 +105,11 @@ fn permute<T: Clone>(v: &mut [T], p: &[usize]) {
     }
 }
 
-/// The peaks of a packet (and their resolutions and charges, when there is one per peak) in ascending m/z: see `ascending_order`.
-fn peaks_ascending(peaks: &mut [Peak], resolutions: &mut [f32], charges: &mut [f32]) {
+/// The peaks of a packet (and their resolutions, charges and flags, when there is one per peak) in ascending m/z: see `ascending_order`.
+fn peaks_ascending(peaks: &mut [Peak], labels: [&mut [f32]; 3]) {
     if let Some(p) = ascending_order(&|i| peaks[i].mz, peaks.len()) {
         permute(peaks, &p);
-        for v in [resolutions, charges] {
+        for v in labels {
             if v.len() == p.len() {
                 permute(v, &p);
             }
@@ -170,6 +170,20 @@ pub struct NoiseNode {
     pub baseline: f32,
 }
 
+/// Bits of [`ScanDataPacket::flags`], named as in the vendor's own reader. Exception: documented as a peak of the reference compound left out of the calibration; in the files checked nearly always a side lobe of a strong peak, a harmonic or an electronic line.
+pub const FLAG_EXCEPTION: u8 = 0x10;
+/// A lock mass or a reference peak.
+pub const FLAG_REFERENCE: u8 = 0x20;
+/// Close peaks the centroider combined.
+pub const FLAG_MERGED: u8 = 0x40;
+/// A peak the centroider split in pieces.
+pub const FLAG_FRAGMENTED: u8 = 0x80;
+/// The four of them where a word of the descriptor stream holds them.
+const FLAGS: u32 = 0xF0_0000;
+
+/// Charges, flags, resolutions and noise nodes of a packet.
+type Labels = (Vec<f32>, Vec<f32>, Vec<f32>, Vec<NoiseNode>);
+
 /// A contiguous chunk of profile signal data.
 #[derive(Debug)]
 pub struct ProfileChunk {
@@ -212,6 +226,8 @@ pub struct ScanDataPacket {
     /// The charge the instrument assigned to each peak (0: none), aligned 1:1 with `peaks`. Empty when the packet has no descriptor stream or one that does
     /// not list the peaks in order.
     pub charges: Vec<f32>,
+    /// What the instrument says of each peak beside its charge (the `FLAG_*` bits, 0: nothing), aligned 1:1 with `peaks`. Empty when no peak has a flag.
+    pub flags: Vec<f32>,
     /// Per-peak resolution, aligned 1:1 with `peaks`. Empty when the scan
     /// carries no FT label data (e.g. ion-trap scans) or its layout did not
     /// match the expected encoding.
@@ -233,15 +249,16 @@ impl ScanDataPacket {
         };
 
         let mut peaks = Self::read_peaks(r, &header)?;
-        let (mut charges, mut resolutions, noise_nodes) =
+        let (mut charges, mut flags, mut resolutions, noise_nodes) =
             Self::read_labels(r, &header, peaks.len())?;
-        peaks_ascending(&mut peaks, &mut resolutions, &mut charges);
+        peaks_ascending(&mut peaks, [&mut resolutions, &mut charges, &mut flags]);
 
         Ok(Self {
             header,
             profile,
             peaks,
             charges,
+            flags,
             resolutions,
             noise_nodes,
         })
@@ -276,15 +293,16 @@ impl ScanDataPacket {
         }
 
         let mut peaks = Self::read_peaks(r, &header)?;
-        let (mut charges, mut resolutions, noise_nodes) =
+        let (mut charges, mut flags, mut resolutions, noise_nodes) =
             Self::read_labels(r, &header, peaks.len())?;
-        peaks_ascending(&mut peaks, &mut resolutions, &mut charges);
+        peaks_ascending(&mut peaks, [&mut resolutions, &mut charges, &mut flags]);
 
         Ok(Self {
             header,
             profile: None,
             peaks,
             charges,
+            flags,
             resolutions,
             noise_nodes,
         })
@@ -303,7 +321,7 @@ impl ScanDataPacket {
         }
 
         let mut peaks = Self::read_peaks(r, &header)?;
-        peaks_ascending(&mut peaks, &mut [], &mut []);
+        peaks_ascending(&mut peaks, [&mut [], &mut [], &mut []]);
         Ok(peaks)
     }
 
@@ -313,8 +331,7 @@ impl ScanDataPacket {
         r: &mut BinaryReader<R>,
         header: &PacketHeader,
     ) -> Result<Vec<Peak>> {
-        // Layout bit 16 (0x10000) means m/z is f64 instead of f32.
-        let wide_mz = header.layout & 0x10000 != 0;
+        let wide_mz = header.wide_mz();
         if header.peak_list_size == 0 {
             return Ok(Vec::new());
         }
@@ -366,7 +383,7 @@ impl ScanDataPacket {
         if header.profile_size > 0 {
             r.skip((header.profile_size as usize) * 4)?;
         }
-        let wide_mz = header.layout & 0x10000 != 0;
+        let wide_mz = header.wide_mz();
         if header.peak_list_size == 0 {
             return Ok(());
         }
@@ -395,7 +412,7 @@ impl ScanDataPacket {
         r: &mut BinaryReader<R>,
         header: &PacketHeader,
         n_peaks: usize,
-    ) -> Result<(Vec<f32>, Vec<f32>, Vec<NoiseNode>)> {
+    ) -> Result<Labels> {
         // Descriptor stream: one u32 per peak, its position in the low 20 bits, flags above them and its charge in the top byte. Another count or order is
         // not that layout and gives no charge.
         //
@@ -404,11 +421,14 @@ impl ScanDataPacket {
         // u32 arithmetic first can overflow (and panic, in a debug/fuzz
         // build) for values above ~1.07 billion. Widening first is safe
         // because `usize` is 64-bit on every platform this crate targets.
-        let mut charges = Vec::new();
+        let (mut charges, mut flags) = (Vec::new(), Vec::new());
         if n_peaks > 0 && header.descriptor_list_size as usize == n_peaks {
             let list = words(r, n_peaks)?;
             if (0..).zip(&list).all(|(i, w)| w & 0xF_FFFF == i) {
                 charges = list.iter().map(|w| (w >> 24) as f32).collect();
+                if list.iter().any(|w| w & FLAGS != 0) {
+                    flags = list.iter().map(|w| ((w & FLAGS) >> 16) as f32).collect();
+                }
             }
         } else if header.descriptor_list_size > 0 {
             r.skip(header.descriptor_list_size as usize * 4)?;
@@ -457,7 +477,7 @@ impl ScanDataPacket {
             r.skip((header.triplet_stream_size - consumed) as usize * 4)?;
         }
 
-        Ok((charges, resolutions, noise_nodes))
+        Ok((charges, flags, resolutions, noise_nodes))
     }
 
     /// Linearly interpolate `(noise, baseline)` at `mz` from the scan's
@@ -488,6 +508,11 @@ impl ScanDataPacket {
 }
 
 impl PacketHeader {
+    /// Whether the m/z of the peaks are `f64`: layout bit 16. The first LTQs (a run of 2004, version 57) set every bit of the word and write `f32`.
+    fn wide_mz(&self) -> bool {
+        self.layout & 0x10000 != 0 && self.layout != 0x3ffff
+    }
+
     fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<Self> {
         // 40 bytes: windows, profile_size, peak_list_size, layout, descriptor_list_size, unknown_stream_size, triplet_stream_size, _unk2 (u32), low_mz, high_mz (f32)
         let header = con_blocco(r, 40, |b| {
@@ -950,7 +975,7 @@ pub fn read_scan_footer_v66<R: Read + Seek>(
     let n = r.block_len(n_bytes / 8, 8)?;
     let mut peaks = con_blocco(&mut r, n, peaks_f32_pairs)?;
     // an ISQ stores a few neighbours a few mDa apart in falling order
-    peaks_ascending(&mut peaks, &mut [], &mut []);
+    peaks_ascending(&mut peaks, [&mut [], &mut [], &mut []]);
     Ok(peaks)
 }
 
@@ -1307,7 +1332,7 @@ mod tests {
     fn read_labels_with_no_streams_returns_empty() {
         let header = header_with(0, 0, 0);
         let mut r = BinaryReader::new(Cursor::new(Vec::new()));
-        let (_, resolutions, noise_nodes) =
+        let (_, _, resolutions, noise_nodes) =
             ScanDataPacket::read_labels(&mut r, &header, 0).unwrap();
         assert!(resolutions.is_empty());
         assert!(noise_nodes.is_empty());
@@ -1322,7 +1347,7 @@ mod tests {
         bytes.extend_from_slice(&1.5f32.to_le_bytes());
         bytes.extend_from_slice(&2.5f32.to_le_bytes());
         let mut r = BinaryReader::new(Cursor::new(bytes));
-        let (_, resolutions, _) = ScanDataPacket::read_labels(&mut r, &header, 2).unwrap();
+        let (_, _, resolutions, _) = ScanDataPacket::read_labels(&mut r, &header, 2).unwrap();
         assert_eq!(resolutions, vec![1.5, 2.5]);
     }
 
@@ -1333,7 +1358,7 @@ mod tests {
         bytes.extend_from_slice(&5.0f32.to_le_bytes());
         bytes.extend_from_slice(&1.0f32.to_le_bytes());
         let mut r = BinaryReader::new(Cursor::new(bytes));
-        let (_, _, noise_nodes) = ScanDataPacket::read_labels(&mut r, &header, 0).unwrap();
+        let (_, _, _, noise_nodes) = ScanDataPacket::read_labels(&mut r, &header, 0).unwrap();
         assert_eq!(noise_nodes.len(), 1);
         assert_eq!(noise_nodes[0].mz, 100.0);
         assert_eq!(noise_nodes[0].noise, 5.0);
@@ -1389,6 +1414,18 @@ mod tests {
             // `read_peaks_only_into` calls the same check with its own peak count
             assert!(check_word_count(&h, wide, peaks.len() as u64).is_ok());
         }
+    }
+
+    /// The first LTQs: a layout word with every bit set, over peaks of eight bytes.
+    #[test]
+    fn a_layout_word_of_all_ones_says_nothing_of_the_peaks() {
+        let (mut h, b) = peak_packet(false, &[3], 1 + 2 * 3);
+        h.layout = 0x3ffff;
+        let peaks = ScanDataPacket::read_peaks(&mut BinaryReader::new(Cursor::new(b)), &h);
+        let mz: Vec<f64> = peaks.unwrap().iter().map(|p| p.mz).collect();
+        assert_eq!(mz, [100.0, 101.0, 102.0]);
+        h.layout = 0x10000;
+        assert!(h.wide_mz());
     }
 
     #[test]

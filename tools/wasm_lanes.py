@@ -29,7 +29,7 @@ LANES = {
         "pack",
     ),
     "lettori": (
-        "lettori-shimadzu lettori-waters lettori-zstd",
+        "lettori-shimadzu lettori-waters lettori-zstd lettori-misc",
         "lettori-aperti lettori-bruker lettori-valida",
         "lettori-thermo lettori-agilent",
         "lettori-sciex",

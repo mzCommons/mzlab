@@ -352,3 +352,22 @@ fn an_imzml_and_its_ibd_go_to_the_page_together_from_either_file() {
     let others = vec![at("lone.imzML"), at("a.wiff")];
     assert_eq!(with_image_half(others.clone()), others);
 }
+
+#[test]
+fn a_run_of_an_axima_brings_its_counts_and_its_calibration() {
+    use mzlab_desktop::opening::{plan_from_paths, with_image_half};
+    let t = tempfile::tempdir().unwrap();
+    let at = |n: &str| t.path().join(n);
+    for n in ["Spot.run", "spot.RAW", "Spot.cal", "other.raw", "lone.run"] {
+        std::fs::write(at(n), b"x").unwrap();
+    }
+    let sorted = |mut v: Vec<std::path::PathBuf>| {
+        v.sort();
+        v
+    };
+    let set = sorted(vec![at("Spot.run"), at("spot.RAW"), at("Spot.cal")]);
+    assert_eq!(sorted(plan_from_paths([at("Spot.run")]).files), set);
+    assert_eq!(sorted(with_image_half(vec![at("Spot.run")])), set);
+    let alone = vec![at("lone.run"), at("other.raw")];
+    assert_eq!(with_image_half(alone.clone()), alone);
+}
