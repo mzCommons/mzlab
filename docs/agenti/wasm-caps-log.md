@@ -63,4 +63,8 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-shimadzu` 409,600 -> 417,792 B (LC-PROGRAM-BRUKER-SHIMADZU, #8260, 25 Dec 2026): the LC program of a `.lcd` (gradient, flow, oven, run time); 416,173 B in a local build.
 - `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.
 - `lettori-bruker` 921,600 -> 991,232 B (#8506): its toml.
+<<<<<<< HEAD
 - `lettori-waters` 389,120 -> 413,696 B (WATERS-IDX-HOLE, #8667, 26 Dec 2026): the rows around a damaged block of an index; 409,455 B in a local build, 406,056 B published before.
+=======
+- `lettori-thermo` 921,600 -> 950,272 B (#8603): its toml.
+>>>>>>> origin/main
