@@ -328,3 +328,33 @@ fn the_second_arm_takes_the_best_twentieth_of_a_run_and_never_more_than_fifty() 
     rows[399].1 = 0.0;
     assert!(shown_rows(&rows, -1.0).contains(&399));
 }
+
+#[test]
+fn the_loss_of_a_conjugation_group_in_the_ms2_is_noted() {
+    let row = "C20H26N2O9S";
+    let lose = |f: &str| mz_of(row) - mass(&parse_formula(f).unwrap());
+    let loss_of = |group: &str| {
+        let mut c = Case::new(&[row]);
+        let peaks = vec![lose(group), 150.0];
+        c.spectra = vec![Some(Peaks {
+            it: vec![100.0; peaks.len()],
+            mz: peaks,
+        })];
+        let mut b = block(&[ST_UNEXPLAINED]);
+        c.rank(&mut b, -9.0);
+        b.fit_of(0)[0].ranked.as_ref().unwrap().loss.clone()
+    };
+    assert_eq!(loss_of("C6H8O6").as_deref(), Some("glucuronide"));
+    assert_eq!(loss_of("SO3").as_deref(), Some("sulfate"));
+    // a loss of the mass of a group that is not shown (acetyl) is not noted
+    assert_eq!(loss_of("C2H2O"), None);
+    // the same row without a peak at the loss: no note
+    let mut c = Case::new(&[row]);
+    c.spectra = vec![Some(Peaks {
+        it: vec![100.0],
+        mz: vec![150.0],
+    })];
+    let mut b = block(&[ST_UNEXPLAINED]);
+    c.rank(&mut b, -9.0);
+    assert_eq!(b.fit_of(0)[0].ranked.as_ref().unwrap().loss, None);
+}
