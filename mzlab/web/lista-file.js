@@ -488,6 +488,8 @@ function partialChip(/** @type {FileAperto} */ f) {
   return url ? `<a class="ftag lnk" data-partial="${n}" href="${EH(url)}" target="_blank" rel="noopener" title="${tip}">${txt}</a>` : `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${tip}">${txt}</abbr>`;
 }
 
+/** the polarity sign of a row, drawn on the grid of the remove cross: the height of a + in the text changes with the system font */
+const POL_PATH = /** @type {Record<string, string>} */ ({ positive: "M6 2v8M2 6h8", negative: "M2 6h8", mixed: "M6 1.5v6M3 4.5h6M3 10h6" });
 /** @param {(file: FileAperto, hasPr: boolean, prOpen: boolean, sign: string) => string} fileInfo */
 function fileRowRenderer(fileInfo) {
   const row = (/** @type {FileAperto} */ f) => {
@@ -496,7 +498,7 @@ function fileRowRenderer(fileInfo) {
     const prList = hasPr ? [...new Set(f.precursors)].sort((a, b) => a - b) : [];
     // File metadata reports polarity, not an ion source. Keep the loading table and legend independent.
     const pol = f.polarity === "positive" ? I18N.t("files.ions.positive") : f.polarity === "negative" ? I18N.t("files.ions.negative") : f.polarity === "mixed" ? I18N.t("files.ions.mixed") : "";
-    const sign = pol ? `<span class="pol" role="img" aria-label="${EH(pol)}" data-tip="${EH(pol)}">${POLS[f.polarity][0]}</span>` : "";
+    const sign = pol ? `<span class="pol" role="img" aria-label="${EH(pol)}" data-tip="${EH(pol)}">${POLS[f.polarity][0]}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="${POL_PATH[f.polarity]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>` : "";
     const file = fileBase(f.file), name = f.label && f.label !== noExt(file) && f.label !== file ? f.label + " · " + file : file;
     const show = I18N.t("files.showHide") + " " + name;
     return `<div class="fl ${f.k === E.cur ? "cur" : ""}"${f.k === E.cur ? ' aria-current="true"' : ""} data-tip="${EH(name)}" data-k="${f.k}" draggable="true" style="flex-wrap:wrap">

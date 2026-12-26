@@ -21,6 +21,18 @@ try:
         def list_signs():
             drawer(pg); assert pg.evaluate("[...document.querySelectorAll('#flst .fl .pol')].map(x=>x.textContent).sort().join('')") == "+−"
         step("file list: signs", list_signs)
+        def centred():
+            mid = """() => [...document.querySelectorAll('#flst .fl[data-k]')].map(r => { const y = s => { const b = r.querySelector(s).getBoundingClientRect(); return b.top + b.height / 2; };
+              const n = y('.nm'); return [y('.pol svg') - n, y('.fl-x svg') - n, y('.fi') - n]; })"""
+            was = pg.viewport_size
+            for size in ((1280, 800), (1440, 900), (820, 1180)):
+                pg.set_viewport_size({"width": size[0], "height": size[1]}); frames(pg, 3); drawer(pg)
+                for view in ("data", "flow"):
+                    pg.evaluate("v => document.querySelector(`#nav button[data-v=${v}]`).click()", view); frames(pg, 5)
+                    if not pg.locator("#flst .fl[data-k]").first.is_visible(): continue       # a narrow window closes the list in Flow
+                    got = pg.evaluate(mid); assert len(got) == 2 and all(abs(d) <= 0.5 for row in got for d in row), (size, view, got)
+            pg.evaluate("document.querySelector('#nav button[data-v=data]').click()"); pg.set_viewport_size(was); frames(pg, 3); drawer(pg)
+        step("the sign and the remove cross are centred on the name, in Data and in Flow", centred)
         def descriptions():
             row = pg.locator("#flst .fl[data-k]").first
             sign = row.locator(".pol")
