@@ -96,9 +96,9 @@ const PINNED: &[(&str, [&str; 4])] = &[
         "BAF",
         [
             "7aff75c445c5ce8874109ba392ed406b51ad2f0cd10512a69404336992dc24e5",
-            "8b3d6b6751a9c3dc882b9e63ed5dfbf3bead4116dc63f1662f00dbba978f718b",
+            "88876a1528e08e9b3d254389907a2033d391216958943257a8532468d9de3685",
             "b378d9597ca6890297093697bf8cbcac9cd4465d8d5caf5e738503c591df23ef",
-            "e05b05084619aed43100c2c370efe9b58396a6e1ecc66f15e7e2fd4823f9d6b0",
+            "cae5bcf0b0d9584f5654c7b4f6e45899c9087d78e69d0bfa1d5ed25ed32ad8fe",
         ],
     ),
 ];
