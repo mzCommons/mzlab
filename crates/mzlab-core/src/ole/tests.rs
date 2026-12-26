@@ -7,10 +7,10 @@
 use super::*;
 use crate::readers::Limits;
 
-const NONE: u32 = 0xFFFF_FFFF;
+pub(super) const NONE: u32 = 0xFFFF_FFFF;
 
 /// One directory entry: name, type (5 root, 1 storage, 2 stream), left, right and child.
-fn entry(name: &str, typ: u8, left: u32, right: u32, child: u32) -> [u8; 128] {
+pub(super) fn entry(name: &str, typ: u8, left: u32, right: u32, child: u32) -> [u8; 128] {
     let mut e = [0u8; 128];
     let units: Vec<u16> = name.encode_utf16().collect();
     for (i, u) in units.iter().enumerate() {
@@ -26,7 +26,7 @@ fn entry(name: &str, typ: u8, left: u32, right: u32, child: u32) -> [u8; 128] {
 }
 
 /// A file with the FAT sectors first and then the directory, as many sectors as the entries need.
-fn file(shift: u16, entries: &[[u8; 128]]) -> Vec<u8> {
+pub(super) fn file(shift: u16, entries: &[[u8; 128]]) -> Vec<u8> {
     let ss = 1usize << shift;
     let per = ss / 128;
     let dirs = entries.len().div_ceil(per);

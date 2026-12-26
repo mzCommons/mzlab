@@ -21,6 +21,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Thermo `.raw` files of an older TSQ with a product window 1 m/z wide: each transition is one trace, at the centre of its window, as MSConvert gives it. A scan with two peaks in the window is no longer read as empty.
 - SCIEX `.wiff` files of a TripleTOF, a ZenoTOF or a QSTAR: a damaged spectrum is still left out, and now the program says so.
 - SCIEX QSTAR `.wiff` files of about 2003: a run whose method lists the pump first shows its spectra, where it showed an MRM run without masses, and a run of several periods opens. The start time and the name of the instrument are right too.
+- SCIEX `.wiff` files that lack their last bytes (and some Shimadzu `.qgd`): what the copy still holds is read (transitions, names, method), with the notice that the file is cut short. One missing byte could be enough to refuse a `.wiff`, with a notice about a damaged index.
 - A SCIEX `.wiff` that was copied only in part, opened without its `.wiff.scan`: the notice says that the file is cut short. It asked for the `.wiff.scan`, which the oldest files do not have.
 - SCIEX TOF `.wiff` files with a targeted method that takes one precursor in several experiments: every MS2 spectrum has its precursor m/z and isolation window.
 - The check of the values (`table.plausible`) no longer counts a cell that was not measured as a value that is not a number.
