@@ -86,19 +86,6 @@
     ],
     "seen": 1798319488
   },
-  "TP-REPORT-QUALITY": {
-    "branch": "claude/tp-report-ms2",
-    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
-    "created": 1798321484,
-    "expires": 1798335884,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/js/39_tp_report.js",
-      "tests_e2e/e2e_tabui_rapporto.py"
-    ],
-    "seen": 1798321484
-  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
