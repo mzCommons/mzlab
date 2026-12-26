@@ -60,5 +60,16 @@
       "crates/mzlab-core/tests/agilent_datams.rs"
     ],
     "seen": 1798248098
+  },
+  "RUN13-TEST-REDS": {
+    "branch": "claude/library-net-test-clock",
+    "created": 1798248410,
+    "expires": 1798252010,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_libreria_rete.py"
+    ],
+    "seen": 1798248410
   }
 }
