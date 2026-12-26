@@ -41,6 +41,7 @@
       "crates/mzlab-lib/src/matchres.rs",
       "crates/mzlab-lib/src/matchres/json.rs",
       "crates/mzlab-lib/tests/matchres.rs",
+      "crates/mzlab-lib/tests/matchres/ccs.rs",
       "docs/schemi/libmatch-1.json",
       "tests_e2e/e2e_specchio.py"
     ],
