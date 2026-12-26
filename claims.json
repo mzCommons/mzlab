@@ -12,5 +12,23 @@
       "tests_e2e/e2e_panel_rows.py"
     ],
     "seen": 1798265369
+  },
+  "FLOW-INPUT-STATE": {
+    "branch": "claude/run-reds-dec26",
+    "created": 1798265770,
+    "expires": 1798269370,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/e2e_smoke.py",
+      "crates/mzlab-desktop/tests/e2e_trial.py",
+      "crates/mzlab-desktop/tests/e2e_window.py",
+      "crates/mzlab-desktop/tests/e2e_window_state.py",
+      "flow/lazy/flow-inspect.js",
+      "tests_e2e/e2e_addperd.py",
+      "tests_e2e/e2e_infusione_albero.py",
+      "tests_e2e/e2e_wiff_carico.py"
+    ],
+    "seen": 1798265770
   }
 }
