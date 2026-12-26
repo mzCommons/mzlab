@@ -134,6 +134,7 @@
   },
   "THERMO-SPS-REFERENCE": {
     "branch": "codex/8800-sps-reference",
+    "checkout": "f5cab54426d94649997c9c7254fe1639",
     "created": 1798324415,
     "expires": 1798338815,
     "lease": 14400,
