@@ -61,6 +61,33 @@
     ],
     "seen": 1798248098
   },
+  "LIB-TAB-EVIDENCE": {
+    "branch": "claude/library-tab-evidence",
+    "created": 1798248424,
+    "expires": 1798277224,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/group.rs",
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/tests/match_compounds.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/schemi/libmatch-1.json",
+      "mzlab/web/ident-assign.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/ident-specchio.js",
+      "mzlab/web/lang/en/bn.js",
+      "mzlab/web/libreria-match.js",
+      "mzlab/web/libreria-worker.js",
+      "mzlab/web/libreria.js",
+      "tests_e2e/e2e_ident_analog.py",
+      "tests_e2e/e2e_ident_assign.py",
+      "tests_e2e/e2e_ident_librerie.py",
+      "tests_e2e/e2e_libreria_wasm.py"
+    ],
+    "seen": 1798248424
+  },
   "RUN13-TEST-REDS": {
     "branch": "claude/library-net-test-clock",
     "checkout": "f04beb8e7df24f098d5feca2c56c9b70",
