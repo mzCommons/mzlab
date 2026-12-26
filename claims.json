@@ -214,6 +214,11 @@
     "checkout": "37066811dc5041ad80026922239077c8",
     "created": 1798322662,
     "expires": 1798337062,
+    "handoff": {
+      "at": 1798323240,
+      "by": "Codex",
+      "to": "Codex-C"
+    },
     "lease": 14400,
     "owner": "Codex",
     "paths": [
