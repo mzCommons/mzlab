@@ -1,1 +1,17 @@
-{}
+{
+  "FORMULA-DEFAULTS": {
+    "branch": "claude/formula-search-defaults",
+    "created": 1798269900,
+    "expires": 1798298700,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/high-resolution.md",
+      "mzlab/web/composizione.js",
+      "mzlab/web/elementare-pannello.js",
+      "mzlab/web/elementare.js",
+      "tests_e2e/e2e_hr_formule.py"
+    ],
+    "seen": 1798269900
+  }
+}
