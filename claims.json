@@ -1,6 +1,7 @@
 {
   "CONV-COUNT-RESOLUTION": {
     "branch": "claude/conversion-count-resolution",
+    "checkout": "086b868827e0467cac0fdf48e0130e4c",
     "created": 1798282718,
     "expires": 1798297118,
     "lease": 14400,
