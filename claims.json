@@ -1,6 +1,7 @@
 {
   "NOISE-JITTER-FLOOR": {
     "branch": "claude/noise-jitter-floor",
+    "checkout": "99e3018a3015454abcc38b46b4b9d1c9",
     "created": 1798278118,
     "expires": 1798292518,
     "lease": 14400,
