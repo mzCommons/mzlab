@@ -53,6 +53,39 @@ impl Aligned {
         }
     }
 
+    /// Copies row `r` of `src` to the end of `self` with all that follows a row; the block `tp/2` does not (it points at rows by their place).
+    pub(crate) fn push_row(&mut self, src: &Aligned, r: usize) {
+        self.mz.push(src.mz[r]);
+        self.rt.push(src.rt[r]);
+        self.push_cells(src, r);
+        if !src.meta.is_empty() {
+            self.meta.push(&src.meta.get(r));
+        }
+        if !src.ident.is_empty() {
+            self.ident.neutral.push(src.ident.neutral[r]);
+            self.ident.ion.push(src.ident.ion[r]);
+            self.ident.src.push(src.ident.src[r]);
+        }
+        if !src.iso.is_empty() {
+            self.iso.group.push(src.iso.group[r]);
+            self.iso.charge.push(src.iso.charge[r]);
+            self.iso.family.push(src.iso.family[r]);
+        }
+        if !src.band.is_empty() {
+            self.band.push([src.band.lo[r], src.band.hi[r]]);
+        }
+        if !src.member_start.is_empty() {
+            if self.member_start.is_empty() {
+                self.member_start.push(0);
+            }
+            let m = src.members(r);
+            self.member_mz.extend_from_slice(&src.member_mz[m.clone()]);
+            self.member_rt.extend_from_slice(&src.member_rt[m.clone()]);
+            self.member_role.extend_from_slice(&src.member_role[m]);
+            self.member_start.push(self.member_mz.len() as u32);
+        }
+    }
+
     /// Whether a row has the m/z (within `ppm`, as reference ion or member) and the RT (within `rt_tol` minutes) of an ion.
     pub fn holds(&self, mz: f64, rt: f64, ppm: f64, rt_tol: f64) -> bool {
         self.rows_near(mz, ppm)
@@ -104,6 +137,9 @@ impl Aligned {
             self.mz.push(other.mz[r]);
             self.rt.push(other.rt[r]);
             self.push_cells(other, r);
+            if !self.band.is_empty() {
+                self.band.push([f64::NAN; 2]);
+            }
             if !self.meta.is_empty() {
                 self.meta.push(&if other.meta.len() == other.len() {
                     other.meta.get(r)
@@ -230,6 +266,9 @@ impl Aligned {
             b.extend_from_slice(&x.to_le_bytes());
         }
         for x in &self.snr {
+            b.extend_from_slice(&x.to_le_bytes());
+        }
+        for x in self.band.lo.iter().chain(&self.band.hi) {
             b.extend_from_slice(&x.to_le_bytes());
         }
         b

@@ -27,7 +27,9 @@ FILL = """async () => {
   for (const p of E.panels.filter(p => ['chrom', 'xic', 'mrm'].includes(p.type))) {
     await until(() => p._a?.sr?.length); await nap(500);
     await all.run(p, undefined, 'run'); p.ints ||= [];
+    const mode = PK.bmode; PK.bmode = 0;      // from zero: away from the peak the area above the two ends is nothing and would prove nothing
     for (const s of p._a.sr) p.ints.push(intRec(p, s, s.x[Math.floor(s.x.length * .1)], s.x[Math.floor(s.x.length * .25)]));      // by hand, away from the peak
+    PK.bmode = mode;
     draw(p); await until(() => p.ints.every(i => Number.isFinite(i.area)));
   }
   NB.memo = 'a note'; uiSave(true); await nbSave(true);

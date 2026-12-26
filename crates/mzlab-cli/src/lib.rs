@@ -43,6 +43,7 @@ pub mod entry;
 pub mod error_text;
 #[cfg(test)]
 mod json_stdout_tests;
+pub mod network;
 mod out_guard;
 #[cfg(test)]
 mod steps_compact_tests;
@@ -476,7 +477,6 @@ mod msn_graph_tests;
 mod msn_lib_tests;
 #[cfg(test)]
 mod partial_read_tests;
-#[cfg(all(test, not(target_family = "wasm")))]
 mod validate_tests;
 
 fn executed(args: &[String]) -> (&'static str, Outcome) {

@@ -101,7 +101,7 @@ impl BrukerReader {
             .recal
             .file()
             .into_iter()
-            .chain(self.lc.file())
+            .chain(self.lc.files())
             .collect();
         let hash = beside.iter().map(|f| (f.name.clone(), f.sha1.clone()));
         let hashes = vec![

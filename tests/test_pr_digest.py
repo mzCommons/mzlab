@@ -76,7 +76,7 @@ def test_missing_checks_and_truncated_checks():
 
 def test_recovery_instructions_and_read_only_schedule():
     root = Path(__file__).resolve().parents[1]
-    for name in ("CLAUDE.md", ".agents/rules/mzlab.md", ".github/copilot-instructions.md"):
+    for name in (".claude/CLAUDE.md", ".github/copilot-instructions.md"):
         assert "AGENTS.md" in (root / name).read_text(encoding="utf-8")
     for name in ("AGENTS.md", "docs/agenti/agent-workflow.md", "tools/pre_pr.py"):
         body = (root / name).read_text(encoding="utf-8")
