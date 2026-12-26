@@ -1,6 +1,7 @@
 {
   "E2E-CUT-NET-QUIET": {
     "branch": "claude/offline-quiet",
+    "checkout": "e653259a45d74f629ec7e80d8055937a",
     "created": 1798276966,
     "expires": 1798280566,
     "lease": 3600,
