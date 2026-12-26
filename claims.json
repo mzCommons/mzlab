@@ -1,24 +1,4 @@
 {
-  "AGILENT-GCTQ-METHOD": {
-    "branch": "claude/agilent-gctq",
-    "checkout": "32796c934a484fb0a18c103649dafc81",
-    "created": 1798275309,
-    "expires": 1798286109,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/lcdoc.rs",
-      "crates/mzlab-core/src/agilent/reader_lc.rs",
-      "crates/mzlab-core/src/agilent/srm.rs",
-      "crates/mzlab-core/src/agilent/srm_method.rs",
-      "crates/mzlab-core/src/agilent/srm_method_tests.rs",
-      "crates/mzlab-core/tests/agilent_path.rs",
-      "docs/agenti/agilent-lcms.md",
-      "mzlab/web/agilent-d.js",
-      "tests/test_agilent_d.py"
-    ],
-    "seen": 1798275309
-  },
   "IMS-BAND-CORE": {
     "branch": "claude/project-thread-icm6pc",
     "checkout": "3bbe72633bd346a09055a8d3b67d8ef1",
