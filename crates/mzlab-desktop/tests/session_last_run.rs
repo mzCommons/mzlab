@@ -208,7 +208,7 @@ fn the_files_of_a_zip_come_back_after_the_temp_folder_is_cleared() {
 
     let st = state(data.path());
     rpc(&st, "lr_clear", json!({"keep": true}));
-    assert_eq!(Last::load(&app).paths, [zip.clone()]);
+    assert_eq!(Last::load(&app).paths, std::slice::from_ref(&zip));
     std::fs::remove_dir_all(file.parent().unwrap().parent().unwrap()).unwrap();
     // the archive is not whole: the page is told and nothing changes
     std::fs::write(&zip, &made[..40]).unwrap();
