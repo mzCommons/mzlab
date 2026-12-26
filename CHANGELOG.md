@@ -6,6 +6,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Fixed
+- Waters `.raw` folders whose calibration was changed in MassLynx after the run: the m/z now include that change, as in MSConvert. mzLab ignored it without saying so, in every version so far. A file is affected if its `_HEADER.TXT` has a line `Cal Modification` with numbers other than 0 or 0,1: convert or integrate it again if you used it.
+
 ## [1.3.0] - 2026-12-26
 
 ### Added

@@ -234,12 +234,15 @@ def test_a_numpress_mzml_with_param_groups_is_written_as_the_native_reader_write
     assert sha(wasm) == sha(native), (len(wasm), len(native), first_diff(wasm, native))
 
 
-def test_waters_index_marks_equal_the_cli(tools):
-    """A folder with the index marks set both ways (0x18 scans get the polynomial of `_HEADER.TXT`, 0x4C scans keep the stored m/z; a flag bit above the 22-bit count):
-    the module and `mzlab-cli file convert` write the same mzML, byte for byte."""
+@pytest.mark.parametrize("line", ["", "$$ Cal Modification 1: -0.02,1.0,T0\r\n"])
+def test_waters_index_marks_equal_the_cli(tools, line):
+    """A folder with the index marks set both ways (0x18 scans get the polynomial of `_HEADER.TXT`, 0x4C scans keep the stored m/z; a flag bit above the 22-bit count),
+    also with the calibration changed after the run (`Cal Modification`; the numbers are in `waters_flags.rs`): the module and `mzlab-cli file convert` write the same mzML, byte for byte."""
     import waters_sintetico
-    ds = waters_sintetico.write_flags(tools["tmp"] / "in_waters_flags")
-    cli = da_cli(tools, "waters_flags", ds)
+    ds = waters_sintetico.write_flags(tools["tmp"] / f"in_waters_flags_{len(line)}")
+    with (ds / "_HEADER.TXT").open("ab") as f:
+        f.write(line.encode())
+    cli = da_cli(tools, f"waters_flags_{len(line)}", ds)
     wasm = da_wasm(tools, "waters", ds)
     assert cli.count(b"<spectrum ") == 40
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
