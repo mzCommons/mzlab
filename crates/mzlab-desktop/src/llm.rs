@@ -1,6 +1,6 @@
 //! The assistant in the app: the routes `llm/*`. The key lives in `llm-chiavi.json` (mode 0600) and only this file reads it; `llm/send` opens the
 //! request with `ureq` on a thread and `llm/poll` hands the normalized events to the page, like `flow/progress` does for a plan. The demo provider
-//! (`mzlab-demo`, mzLab's proxy) needs no key: it gets the demo catalog and, at `llm/send`, the proxy host and session of the page; its stored «key» is
+//! (`mzlab-demo`, mzLab's proxy) needs no key: it gets the whole catalog and, at `llm/send`, the proxy host and session of the page; its stored «key» is
 //! the owner passphrase (`x-mzlab-owner`), and `llm/poll` hands over the spend the proxy reports (`x-mzlab-spend`).
 
 use std::collections::HashMap;
