@@ -1,4 +1,30 @@
 {
+  "ASSIST-FREE-RELAY": {
+    "branch": "claude/project-thread-to8r3w",
+    "created": 1798298339,
+    "expires": 1798312739,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-llm/src/provider/errors.rs",
+      "docs/agenti/assistant-proxy.md",
+      "docs/users/privacy.md",
+      "mzlab/proxy/adapters/cloudflare.js",
+      "mzlab/proxy/adapters/memoria.js",
+      "mzlab/proxy/assist-proxy.js",
+      "mzlab/proxy/build-allowlist.mjs",
+      "mzlab/proxy/regions.js",
+      "mzlab/proxy/test/body.test.mjs",
+      "mzlab/proxy/test/cpu.test.mjs",
+      "mzlab/proxy/test/spend.test.mjs",
+      "mzlab/proxy/test/study.test.mjs",
+      "mzlab/proxy/wrangler.toml",
+      "mzlab/web/lang/contesto/errors-llm.json",
+      "mzlab/web/lang/en/errors-llm.js",
+      "mzlab/web/llm/llm-demo.js"
+    ],
+    "seen": 1798298339
+  },
   "MS2-ASSIST": {
     "branch": "claude/project-thread-ruj8pc",
     "checkout": "24e369e1012c40b790f35072449f5fae",
