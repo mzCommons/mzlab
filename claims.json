@@ -16,6 +16,7 @@
   },
   "LIB-REPLACED-STALE": {
     "branch": "claude/library-replaced-analog-level",
+    "checkout": "231143e9732e48bca433a43187d3de84",
     "created": 1798247137,
     "expires": 1798275937,
     "lease": 28800,
