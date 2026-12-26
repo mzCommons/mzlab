@@ -40,7 +40,7 @@
     });
     return out.every(Boolean) ? /** @type {any[]} */ (out) : null;
   }
-  const icon = () => { const q = /** @type {any} */ (window).QICON; return q && q.reset ? q.get("reset", 16) : ""; };
+  const icon = () => (typeof QICON !== "undefined" ? QICON.get("reset", 16) : "");
   function field(/** @type {any} */ r) {
     const { m, s, p } = r, id = "pipe-" + m.id, why = `<span class="why" id="${id}-why">${esc(p && p.description || "")}</span>`;
     if (!p) return `<div class="pf"><label class="ck" for="${id}"><input id="${id}" type="checkbox" checked>${esc(s.title)}</label></div>`;

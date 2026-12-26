@@ -153,7 +153,8 @@ try:
             pg.fill("#pipe-floor", "5e4"); assert pg.locator("[data-rs=floor]").is_enabled(), "Auto enabled"
             pg.focus("[data-rs=floor]"); pg.keyboard.press("Enter")
             assert "estimated" in pg.inner_text("#pipe-floor-why") and pg.locator("[data-rs=floor]").is_disabled() and pg.evaluate("PIPE.state.auto.floor"), (pg.inner_text("#pipe-floor-why"), pg.evaluate("PIPE.state.auto.floor"))
-            pg.fill("#pipe-npts", "9"); pg.click("[data-rs=npts]"); assert pg.input_value("#pipe-npts") == "5" and pg.locator("[data-rs=npts]").is_disabled(), pg.input_value("#pipe-npts")
+            pg.fill("#pipe-npts", "9"); assert pg.locator("[data-rs=npts] svg").is_visible(), "Reset has its icon"
+            pg.click("[data-rs=npts]"); assert pg.input_value("#pipe-npts") == "5" and pg.locator("[data-rs=npts]").is_disabled(), pg.input_value("#pipe-npts")
             pg.fill("#pipe-floor", "5e4")                    # the later steps go on with the chosen floor
         step("the form is generated from the step/1 descriptors: same defaults, ids kept, Auto and Reset by keyboard", generated_form)
 
