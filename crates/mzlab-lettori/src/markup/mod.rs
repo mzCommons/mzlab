@@ -71,16 +71,13 @@ fn open(
         });
         match (f.samples.is_empty(), f.other.is_empty()) {
             (false, _) => Ok(f),
-            (_, false) => {
-                Err(mzlab_core::error::Error::new("err.file.notMass").with("kind", f.other))
-            }
+            (_, false) => Err(mzlab_core::error::Error::new("err.file.notMass")
+                .with("kind", f.other)
+                .with("name", &name)),
             _ => Err(broken("no trace and no spectrum")),
         }
     });
-    let mut f = found.map_err(|e| match e.key {
-        "err.file.notMass" => e.with("name", &name),
-        _ => named(e, &name),
-    })?;
+    let mut f = found.map_err(|e| named(e, &name))?;
     if let (true, Some((last, _))) = (d.cut, f.samples.last_mut()) {
         last.lost += 1;
     }
