@@ -51,6 +51,7 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-agilent` (AGILENT-WASM-ROOM, 25 Dec 2026): over its tolerance on `main` after #8372 and #8382; local builds 687,067 -> 663,426 B, cap unchanged. `quick-xml` at `s` for this module: it
   reads only small metadata texts. `to_ascii_lowercase` in place of `to_lowercase`, which brings the Unicode case code and tables: the names compared are ASCII. The view over a copy in text mode is left out of the modules that read none of its formats (`textcopy.rs`: SCIEX, Agilent, Waters).
 - `lettori-sciex` (SCIEX-WASM-ROOM, 25 Dec 2026): local builds 679,515 -> 664,519 B, cap unchanged. The small functions that read the method run once per file and were copied
+- `lettori-waters` 389,120 -> 413,696 B (WATERS-IDX-HOLE, #8667, 26 Dec 2026): the rows around a damaged block of an index; 409,455 B in a local build, 406,056 B published before.
   at every call: `#[inline(never)]` keeps one copy of each.
 - `table` 819,200 -> 827,392 B (#8087): `table.toml`.
 - Modules joined (WASM-JOIN-2 = #8310, 25 Dec 2026), local builds, x 1.05 to 4 KiB, `[exception]` in the toml where the cap grows by more than 10 %; sizes and what was left apart: `wasm-join.md`.
