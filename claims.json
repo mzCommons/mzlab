@@ -1,34 +1,4 @@
 {
-  "DRAW-EXPORT-DELTA": {
-    "branch": "claude/project-thread-is2pmm",
-    "checkout": "4f1b20b46b8d4063badfd6a03dca129b",
-    "created": 1798242944,
-    "expires": 1798271744,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/mol_export_cmd.rs",
-      "crates/mzlab-cli/src/mol_export_tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-feat/src/chem/sdf.rs",
-      "crates/mzlab-feat/tests/sdf.rs",
-      "docs/agenti/drawing.md",
-      "docs/agenti/mol.md",
-      "mzlab/web/disegno-cerca.js",
-      "mzlab/web/disegno-esporta.js",
-      "mzlab/web/disegno-file.js",
-      "mzlab/web/disegno-meccanismo.js",
-      "mzlab/web/disegno-molfile.js",
-      "mzlab/web/disegno-parziali.js",
-      "mzlab/web/draw.js",
-      "mzlab/web/lang/en/draw.js",
-      "tests/test_molkit_sdf.py",
-      "tests_e2e/e2e_disegno_esporta.py",
-      "tests_e2e/e2e_draw_input.py",
-      "tests_e2e/e2e_parziali.py"
-    ],
-    "seen": 1798242944
-  },
   "FLOW-PAGE-HUNT-DEC25": {
     "branch": "claude/project-thread-hkegtg",
     "checkout": "393c9fbc43c048648b741a59f9298646",
