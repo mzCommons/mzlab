@@ -27,7 +27,7 @@ mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offse
 | `--rt-ref` | string | RT reference |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
-| `--log` | path | file |
+| `--log` | path | log |
 | `--format` | csv\|json | format |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |

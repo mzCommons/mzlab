@@ -20,7 +20,7 @@ mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|lin
 |---|---|---|
 | `--from` | number | start, min |
 | `--to` | number | end, min |
-| `--baseline` | zero\|edges\|line | mode |
+| `--baseline` | zero\|edges\|line | baseline |
 | `--set` | set | NAME=VALUE |
 | `--area-unit` | s\|min | s = counts x s (default, as peak area), min = counts x min (the old unit) |
 
@@ -46,7 +46,7 @@ mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [
 |---|---|---|
 | `--from` | number | start, min |
 | `--to` | number | end, min |
-| `--split` | drop\|valley | rule |
+| `--split` | drop\|valley | split |
 | `--set` | set | NAME=VALUE |
 | `--area-unit` | s\|min | s = counts x s (default, as peak area), min = counts x min |
 
@@ -122,7 +122,7 @@ mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--role
 | `--win` | string | half RT window |
 | `--ppm` | string | ppm |
 | `--da` | string | Da |
-| `--roles` | string | file roles |
+| `--roles` | string | roles |
 | `--ratio` | bool | over the blanks |
 | `--thr` | string | least ratio |
 | `--ms-level` | string | MS level (1) |
@@ -152,7 +152,7 @@ mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=V
 | Flag | Type | Meaning |
 |---|---|---|
 | `--at` | number | RT, min |
-| `--noise` | mad\|rms\|manual | method |
+| `--noise` | mad\|rms\|manual | noise |
 | `--set` | set | NAME=VALUE |
 | `--ref` | string | ref columns |
 | `--mrm` | bool | the trace is an MRM transition |
@@ -179,7 +179,7 @@ mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line]
 |---|---|---|
 | `--from` | number | start, min |
 | `--to` | number | end, min |
-| `--baseline` | zero\|edges\|line | mode |
+| `--baseline` | zero\|edges\|line | baseline |
 | `--blank` | string | blank |
 | `--set` | set | NAME=VALUE |
 
@@ -231,8 +231,8 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 | `--tr` | string | transition index |
 | `--a` | string | start, min |
 | `--b` | string | end, min |
-| `--baseline` | zero\|edges\|line | mode |
-| `--split` | string | rule |
+| `--baseline` | zero\|edges\|line | baseline |
+| `--split` | string | split |
 | `--file` | string | file name |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
 | `--depth` | string | valley depth, fraction |
@@ -266,7 +266,7 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 | `--rt-ref` | string | RT reference |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
-| `--roles` | path | file roles |
+| `--roles` | path | roles |
 | `--background` | string | background SPEC |
 | `--ions` | bool | also in ions |
 | `--scan-type` | string | type |

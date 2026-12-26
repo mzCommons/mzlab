@@ -225,6 +225,11 @@
         "group": {
          "type": "string",
          "description": "conjugation group added whole to the rest of the formula, when the formula needed one"
+        },
+        "loss": {
+         "type": "string",
+         "enum": ["glucuronide", "sulfate"],
+         "description": "the MS2 of the row shows the neutral loss of this group from the precursor; evidence only, no weight in the score"
         }
        }
       }
