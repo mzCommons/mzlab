@@ -20,24 +20,6 @@
     ],
     "seen": 1798272685
   },
-  "FRAG-TRACES-READABLE": {
-    "branch": "claude/project-thread-rriipq",
-    "checkout": "e973ec48f64641fdb562703f7c9cac0d",
-    "created": 1798273130,
-    "expires": 1798287530,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/raw-ms2.md",
-      "docs/manual/data/xic.md",
-      "mzlab/web/lang/en/more-a11y-fair.js",
-      "mzlab/web/legende.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/xic-spettro.js",
-      "tests_e2e/e2e_frag_traces.py"
-    ],
-    "seen": 1798273130
-  },
   "STORAGE-PERSIST-WORKER": {
     "branch": "claude/storage-persist-page",
     "checkout": "b0198f78fb634c1884fb2f504735ec02",
