@@ -58,11 +58,12 @@ try:
             pg.set_viewport_size({"width": 1440, "height": 1000}); wide(n)
         step("panels that come back after the window changed are as wide as the page", other_width)
         def beside_reload():
-            """two panels put side by side by hand are still so after a reload of the page"""
-            pg.evaluate("loadScript('arrange.js').catch(() => 0).then(() => arrRun(E.panels.find(q => q.type === 'spec' && q.tab === 'ms2'), { k: 'dx', t: E.panels.find(q => q.type === 'mrm').id, solo: true }))"); ready(pg)
-            want = FULL + [["mrm:mrm", "spec:ms2"]]; hold(pg, 400); apart(want); hold(pg, 1500)      # the arrangement is saved
-            pg.reload(); ready(pg); wait_for_js(pg, "E.panels.length === 4", 60000); hold(pg, 600); ready(pg); apart(want)
-            assert pg.evaluate("E.panels.every(q => q.full)"), "a panel of the row is loose on the page"
+            """two panels put side by side by hand are still so after a reload, also when a panel closed before it opens again: it goes under the row, not in the middle of it"""
+            pg.evaluate("loadScript('arrange.js').catch(() => 0).then(() => arrRun(E.panels.find(q => q.type === 'spec' && q.tab === 'full'), { k: 'dx', t: E.panels.find(q => q.type === 'chrom').id, solo: true }))"); ready(pg)
+            want = [["chrom:full", "spec:full"], ["spec:ms2"]] + MRM; hold(pg, 400); apart(want)
+            for close in ("0", "closePanel(E.panels.find(q => q.type === 'mrm')); relayout()"):
+                pg.evaluate(f"{close}; uiSave(true)"); ready(pg); pg.reload(); ready(pg); wait_for_js(pg, "E.panels.length === 4", 60000); hold(pg, 600); ready(pg); apart(want)
+                assert pg.evaluate("E.panels.every(q => q.full)"), "a panel of the row is loose on the page"
         step("two panels side by side are still so after a reload", beside_reload)
 finally:
     r.close()
