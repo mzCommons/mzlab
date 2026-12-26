@@ -9,8 +9,10 @@ use crate::source::Scansioni;
 
 /// The field a reader gives the resolution of each peak in (`m/z:resolution` joined by `;`): `scaninfo` writes it as numbers, apart from the header pairs.
 pub const PEAK_RESOLUTION: &str = "thermo:peak_resolution";
-/// How `scaninfo` opens the resolutions, its last member: who does not want them cuts the document here.
-pub const RESOLUTION_KEY: &str = ",\"peak_resolution\":";
+/// The field with what the instrument says of single peaks (`m/z:name+name` joined by `;`, only the flagged ones).
+pub const PEAK_FLAGS: &str = "thermo:peak_flags";
+/// How `scaninfo` opens its last members, the resolutions and the flags of the peaks: who does not want them cuts the document at the first one.
+pub const PEAK_KEYS: [&str; 2] = [",\"peak_resolution\":", ",\"peak_flags\":"];
 
 const MARK: &[u8] = b"<binaryDataArrayList";
 
@@ -104,7 +106,7 @@ pub(crate) fn campi(head: &str) -> Vec<Field> {
 /// retention times (`Index::no_times`).
 pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], timed: bool, sid: usize, mzml: &mut M) -> Result<String> {
     let sc = scans.get(sid).ok_or_else(|| Error::new("err.scan.outside"))?;
-    let (peaks, fields): (Vec<_>, Vec<_>) = mzml.scan_header(sc)?.into_iter().partition(|f| f.name == PEAK_RESOLUTION);
+    let (peaks, fields): (Vec<_>, Vec<_>) = mzml.scan_header(sc)?.into_iter().partition(|f| [PEAK_RESOLUTION, PEAK_FLAGS].contains(&f.name.as_str()));
     let mut o = Out::default();
     o.raw("{\"sid\":").int(sid as i64).raw(",\"no\":").int(sc.number(sid)).raw(",\"filter\":").str(&sc.filter);
     o.raw(",\"rt\":").opt(timed.then(|| round(sc.rt, 4))).raw(",\"level\":").int(sc.level as i64);
@@ -141,8 +143,12 @@ pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], timed: bool, sid: usize, 
         o.raw(if i > 0 { "," } else { "" }).raw("{\"name\":").str(&f.name).raw(",\"value\":").str(&f.valore).raw(",\"unit\":").str(unit).raw("}");
     }
     o.raw("]");
-    if let Some(f) = peaks.first() {
-        resolutions(&mut o, &f.valore);
+    for f in &peaks {
+        if f.name == PEAK_FLAGS {
+            flags(&mut o, &f.valore);
+        } else {
+            resolutions(&mut o, &f.valore);
+        }
     }
     o.raw("}");
     Ok(o.0)
@@ -152,7 +158,14 @@ pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], timed: bool, sid: usize, 
 fn resolutions(o: &mut Out, text: &str) {
     let pair = |p: &str| p.split_once(':').and_then(|(m, r)| Some((m.parse::<f64>().ok()?, r.parse::<f64>().ok()?)));
     let (mz, res): (Vec<_>, Vec<_>) = text.split(';').filter_map(pair).unzip();
-    o.raw(RESOLUTION_KEY).raw("{\"mz\":").floats(&mz).raw(",\"resolution\":").floats(&res).raw("}");
+    o.raw(PEAK_KEYS[0]).raw("{\"mz\":").floats(&mz).raw(",\"resolution\":").floats(&res).raw("}");
+}
+
+/// `,"peak_flags":{"mz":[..],"flags":["exception","merged+fragmented",..]}` of a `PEAK_FLAGS` field.
+fn flags(o: &mut Out, text: &str) {
+    let pair = |p: &'_ str| p.split_once(':').and_then(|(m, f)| Some((m.parse::<f64>().ok()?, f.to_string())));
+    let (mz, names): (Vec<_>, Vec<_>) = text.split(';').filter_map(pair).unzip();
+    o.raw(PEAK_KEYS[1]).raw("{\"mz\":").floats(&mz).raw(",\"flags\":").strs(&names).raw("}");
 }
 
 #[cfg(test)]
@@ -178,6 +191,13 @@ mod tests {
         let mut o = Out::default();
         resolutions(&mut o, "150.00012:60000;250.5:47100");
         assert_eq!(o.0, r#","peak_resolution":{"mz":[150.00012,250.5],"resolution":[60000,47100]}"#);
+    }
+
+    #[test]
+    fn the_flags_of_the_peaks_are_names() {
+        let mut o = Out::default();
+        flags(&mut o, "150.00012:exception;250.5:merged+fragmented");
+        assert_eq!(o.0, r#","peak_flags":{"mz":[150.00012,250.5],"flags":["exception","merged+fragmented"]}"#);
     }
 
     #[test]

@@ -15,6 +15,7 @@ mod common_t2d;
 mod common_thermo_multi_uv;
 mod common_uimf;
 mod common_waters;
+mod common_xms;
 mod common_yep;
 #[path = "../../../fuzz/ingressi_lettori.rs"]
 #[allow(dead_code)]
@@ -54,6 +55,7 @@ fn entries() -> Vec<Entry> {
         ("uimf", ingressi_lettori::lettori_uimf),
         ("imzml", ingressi_lettori::lettori_imzml),
         ("t2d", ingressi_lettori::lettori_t2d),
+        ("xms", ingressi_lettori::lettori_xms),
         ("hdf5", ingressi_lettori::lettori_hdf5),
         ("mzpeak", ingressi_lettori::lettori_mzpeak),
     ]

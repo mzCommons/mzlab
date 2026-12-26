@@ -449,6 +449,8 @@ pub struct GenericRecordStream {
     /// The last group of `GROUP` records read by `get` (index of its first record, bytes): a scan asks for its record between two reads of its peaks, far from it in the file,
     /// so reading a group makes the neighbours (the next scans) cost no read.
     group: std::sync::Mutex<(usize, Vec<u8>)>,
+    /// All the records, when they are not one block of the file ([`GenericRecordStream::in_memory`]).
+    memory: Option<Arc<[u8]>>,
 }
 
 impl Clone for GenericRecordStream {
@@ -462,6 +464,7 @@ impl Clone for GenericRecordStream {
             n: self.n,
             addr: self.addr,
             group: Default::default(),
+            memory: self.memory.clone(),
         }
     }
 }
@@ -497,6 +500,7 @@ impl GenericRecordStream {
             n: 0,
             addr: 0,
             group: Default::default(),
+            memory: None,
         }
     }
 
@@ -507,9 +511,20 @@ impl GenericRecordStream {
         addr: u64,
         n: usize,
     ) -> Result<Self> {
-        let record_size = header.fixed_record_size();
         r.seek_to(addr)?;
-        r.check_count(n as u64, record_size.max(1) as u64)?;
+        r.check_count(n as u64, header.fixed_record_size().max(1) as u64)?;
+        Ok(Self::laid_out(header, addr, n))
+    }
+
+    /// The records of `header` in `bytes`: none of them is read from the file.
+    pub(crate) fn in_memory(header: &GenericDataHeader, bytes: Vec<u8>) -> Self {
+        let n = bytes.len() / header.fixed_record_size().max(1);
+        let mut stream = Self::laid_out(header, 0, n);
+        stream.memory = Some(bytes.into());
+        stream
+    }
+
+    fn laid_out(header: &GenericDataHeader, addr: u64, n: usize) -> Self {
         let mut offsets = Vec::with_capacity(header.fields.len());
         let mut at = 0;
         for f in &header.fields {
@@ -521,16 +536,17 @@ impl GenericRecordStream {
             .iter()
             .map(|d| d.label.as_str().into())
             .collect();
-        Ok(Self {
+        Self {
             header: header.clone(),
             index: Etichette::new(&labels),
             labels,
             offsets,
-            record_size,
+            record_size: header.fixed_record_size(),
             n,
             addr,
             group: Default::default(),
-        })
+            memory: None,
+        }
     }
 
     pub fn header(&self) -> &GenericDataHeader {
@@ -608,6 +624,9 @@ impl GenericRecordStream {
         if i >= self.n {
             return None;
         }
+        if let Some(all) = &self.memory {
+            return all.chunks_exact(self.record_size).nth(i).map(f);
+        }
         let first = i / GROUP * GROUP;
         let mut g = self.group.lock().ok()?;
         if g.1.is_empty() || g.0 != first {
@@ -631,6 +650,13 @@ impl GenericRecordStream {
         source: &mut R,
         f: &mut dyn FnMut(usize, &RecordView<'_>),
     ) -> bool {
+        if let Some(all) = &self.memory {
+            for (i, bytes) in all.chunks_exact(self.record_size).enumerate() {
+                let stream = self;
+                f(i, &RecordView { stream, bytes });
+            }
+            return true;
+        }
         let mut buf = vec![0u8; CHUNK * self.record_size];
         let mut i = 0;
         while i < self.n {

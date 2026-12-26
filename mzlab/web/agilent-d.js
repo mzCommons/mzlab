@@ -86,11 +86,14 @@ const agBare = /** @type {(path: string, bare: Set<string>) => { root: string, n
 // a `.ms` file that is not of ChemStation (01 32 at the start), such as the text SIRIUS reads; a file of the disk in the desktop app has no bytes here: its name tells
 const agForeignMs = async (/** @type {File} */ f) => { if (!/\.ms$/i.test(f.name)) return false; const b = new Uint8Array(await f.slice(0, 2).arrayBuffer()); return b.length < 2 ? !/(data|msd[1-4])\.ms$/i.test(f.name) : b[0] !== 1 || b[1] !== 0x32; };
 
+// a triple quadrupole of Bruker leaves its one `.xms` file in a `.d` folder: the file is the run, the rest of the folder says nothing of it (varian-xms.md)
+const agXms = (/** @type {File} */ f) => /\.xms$/i.test(f.name);
+
 const AgilentD = (() => {
   // the files of a run that the engine takes, by the name of its argument; scan and peak are required unless there is a ChemStation file (data.ms, or MSD1.MS of an LC/MSD)
   const NEED = { scan: "AcqData/MSScan.bin", peak: "AcqData/MSPeak.bin", xsd: "AcqData/MSScan.xsd", ts: "AcqData/MSTS.xml", devices: "AcqData/Devices.xml", contents: "AcqData/Contents.xml", tree: "AcqData/MSTree2.bin", acqmeth: "acqmeth.txt", datams: "data.ms", datasim: "dataSim.ms", msd: "MSD1.MS", msd2: "MSD2.MS", msd3: "MSD3.MS", msd4: "MSD4.MS", profile: "AcqData/MSProfile.bin", masscal: "AcqData/MSMassCal.bin", defcal: "AcqData/DefaultMassCal.xml", acqxml: "AcqData/AcqMethod.xml", sampleinfo: "AcqData/sample_info.xml", sequence: "AcqData/sequence.xml" };
-  // the small files beside AcqData that the reader keeps in the metadata (`OTHERS` of agilent/reader.rs), and the detector files of a ChemStation run
-  const OTHER = /^(AcqData\/[^/]+|AcqData-CumulativeAuditTrail\.xml|checksum\.xml|GC\.ini|PRE_POST\.INI|runstart\.txt|IndexedDataConverter\.log|ACQ\.M\/ACQ\.MS|MSACQINF\.REG|[^/]+\.(uv|ch))$/i, relOf = /** @type {(k: string) => string} */ k => /** @type {any} */ (NEED)[k] || k.slice(2), dirOf = f => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : (f.webkitRelativePath || "").replace(/[^/]*$/, ""));
+  // the small files beside AcqData that the reader keeps in the metadata (`OTHERS` of agilent/reader.rs), the detector files of a ChemStation run and the method of a GC triple quadrupole
+  const OTHER = /^(AcqData\/([^/]+\.m\/qqqacqmethod\.xml|[^/]+)|AcqData-CumulativeAuditTrail\.xml|checksum\.xml|GC\.ini|PRE_POST\.INI|runstart\.txt|IndexedDataConverter\.log|ACQ\.M\/ACQ\.MS|MSACQINF\.REG|[^/]+\.(uv|ch))$/i, relOf = /** @type {(k: string) => string} */ k => /** @type {any} */ (NEED)[k] || k.slice(2), dirOf = f => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : (f.webkitRelativePath || "").replace(/[^/]*$/, ""));
 
   // where a file lies in a .D folder: { root: "a/b/x.D/", name: "x.D", rel: "AcqData/MSScan.bin" }, or null when no folder above it is called *.D. The innermost one is the run (x.D.zip extracted into a folder of its name)
   function locate(f) {
@@ -102,10 +105,10 @@ const AgilentD = (() => {
 
   // the runs among the files, and the files that are not part of any .D folder. A run: { name, root, files: { scan, peak, ... }, missing: [names of required files not found; none when there is a data.ms or MSD1.MS] }
   function group(files) {
-    const runs = new Map(), rest = [], bare = new Set(files.filter(f => !locate(f)).flatMap(f => agMain(dirOf(f) + f.name) || []));
+    const runs = new Map(), rest = [], one = new Set(files.filter(agXms).map(f => locate(f)?.root)), bare = new Set(files.filter(f => !locate(f)).flatMap(f => agMain(dirOf(f) + f.name) || []));
     for (const f of files) {
       const loc = locate(f) || agBare(dirOf(f) + f.name, bare);
-      if (!loc) { rest.push(f); continue; }
+      if (!loc || one.has(loc.root)) { if (!loc || agXms(f)) rest.push(f); continue; }
       const r = runs.get(loc.root) || { name: loc.name, root: loc.root, files: {}, mcf: [], seen: new Set(), found: [] };
       runs.set(loc.root, r);
       r.seen.add(loc.rel.toLowerCase()); r.found.push(loc.rel + " (" + agSizeText(f.size) + ")");

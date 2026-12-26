@@ -15,7 +15,9 @@ const HYBRID_COEFFICIENTS: usize = 7;
 /// Bytes of a preamble.
 fn preamble_len(version: u32) -> usize {
     match version {
-        0..=60 => 80,
+        0..=47 => 32,
+        48..=50 => 40,
+        51..=60 => 80,
         61..=62 => 120,
         63..=65 => PREAMBLE_V64,
         _ => 136,
@@ -272,7 +274,7 @@ impl Event {
         e
     }
 
-    /// An event of version 57 to 64 of an ion trap or a hybrid.
+    /// An event of version 47 to 64 of an ion trap or a hybrid.
     pub fn before_v66(&self, version: u32) -> Vec<u8> {
         assert!(version < 66);
         self.hybrid(false).record(version, Family::Trap, "")

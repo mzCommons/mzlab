@@ -1,6 +1,6 @@
 #![cfg(feature = "thermo")]
 //! The charge an FT scan of a Thermo `.raw` gives each centroid comes out as the charge array (`MS:1000516`) of the scan and of the mzML, one value per peak
-//! in the order of the peaks. Built with `mzlab-rawsynth`, invented numbers.
+//! in the order of the peaks; the resolution and the flags of the centroids come out in the header of the scan. Built with `mzlab-rawsynth`, invented numbers.
 use mzlab_core::mzml::{Extra, Item};
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
 use mzlab_core::readers_mzml::Conversion;
@@ -159,4 +159,28 @@ fn the_header_of_a_scan_has_the_resolution_of_each_peak() {
     let s = l.scan(0, 0).expect("reads");
     let names = l.scan_extra(0, 0, &s).arrays;
     assert!(names.is_empty(), "the mzML gains no array");
+}
+
+#[test]
+fn the_header_of_a_scan_names_the_flagged_peaks() {
+    // stored out of order: each flag follows its peak; the charge in the top byte is no flag, nor is a bit with no name
+    let falling = [PEAKS[0], PEAKS[2], PEAKS[1], PEAKS[3]];
+    let words = vec![
+        word(0, 2) | 1 << 20,
+        word(1, 0) | 1 << 22 | 1 << 23,
+        word(2, 0),
+        word(3, 1) | LOCK,
+    ];
+    let plain = (0..4).map(|k| word(k, 1)).collect();
+    let mut l = open(&[packet(&falling, words), packet(&PEAKS, plain)]);
+    let mut given = |k| {
+        let all = l.scan_header(0, k).expect("header");
+        let own = |f: &&mzlab_core::readers::Field| f.name == "thermo:peak_flags";
+        all.iter().find(own).map(|f| f.valore.clone())
+    };
+    let want = "200.00000:exception;300.50000:merged+fragmented;400.00000:reference";
+    assert_eq!(given(0).as_deref(), Some(want));
+    assert_eq!(given(1), None);
+    let s = l.scan(0, 0).expect("reads");
+    assert_eq!(s.mz, [200.0, 300.0, 300.5, 400.0], "no peak is left out");
 }

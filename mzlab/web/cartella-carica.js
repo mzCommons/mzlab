@@ -49,7 +49,7 @@ function cartFailed(/** @type {string} */ name, /** @type {string} */ message) {
 }
 
 const CartCarica = (() => {
-  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata(\.xml)?|mzmlb|mz5|imzml|ibd|mzpeak|cdf|nc|lcd|qgd|ms|uimf|mbi|t2d|dam|exp|lcm|raw|wiff|wiff\.scan|yep|baf|zip)$/i;      // a .zip goes on as when it is given alone (zip-open.js)
+  const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata(\.xml)?|mzmlb|mz5|imzml|ibd|mzpeak|cdf|nc|lcd|qgd|ms|uimf|mbi|t2d|xms|dam|exp|lcm|raw|wiff|wiff\.scan|yep|baf|zip)$/i;      // a .zip goes on as when it is given alone (zip-open.js)
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
   // by-products of the tools (msconvert logs, notes, temp files): skipped silently, never counted or reported
   const BYPRODUCT = /\.(log|txt|tmp|bak|ini|lnk)$|^(thumbs\.db|desktop\.ini)$/i;
@@ -86,6 +86,9 @@ const CartCarica = (() => {
     return out;
   }
 
+  // the list `l` by the path `path(x)` of each entry, 2 before 10: the browser gives a folder in the order of the disk, which on macOS and Linux is none
+  const inOrder = (l, path) => l.sort((a, b) => naturalCmp(path(a), path(b)));
+
   // ---- reading (DataTransferItem.webkitGetAsEntry): the entries must be taken in the drop event itself, before any await
   function entriesOf(dt) {
     const es = (dt?.items ? [...dt.items] : []).map(i => (i.kind === "file" && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
@@ -97,6 +100,7 @@ const CartCarica = (() => {
   function note(text) { const n = document.getElementById("cartinfo"); if (!n) return; n.textContent = text; n.hidden = !text; }
   async function load(files, name) {
     const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest), foreign = await Promise.all(mm.rest.map(AgilentD.foreignMs)), { ok, ignored } = split(mm.rest, new Set(mm.rest.filter((_, i) => foreign[i])));     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
+    inOrder(ok, f => dir(f) + f.name); for (const l of [ag.runs, wr.runs]) inOrder(l, r => r.root);
     const kept = mm.methods.filter(m => m.files.length), meth = kept.map(m => m.name); AgilentD.held.push(...kept);
     const ig = (ignored.length ? " " + T(ignored.length === 1 ? "cart.ignored.one" : "cart.ignored", { n: ignored.length }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "");
     const n = ok.length + ag.runs.length + wr.runs.length; if (!n) { note(meth.length ? ig.trim() : T("cart.none", { name }) + ig); return; }
@@ -122,6 +126,6 @@ const CartCarica = (() => {
     if (loose.length) await upload(loose, into);
     if (inFolder.length) await load(inFolder, [...new Set(inFolder.map(f => dir(f).split("/")[0]))].join(", "));
   }
-  return { give, renamed: cartRenamed, failed: cartFailed, dir, setDir, pairKey, split, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
+  return { give, renamed: cartRenamed, failed: cartFailed, dir, setDir, pairKey, split, inOrder, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
 })();
 if (typeof module !== "undefined") module.exports = CartCarica;
