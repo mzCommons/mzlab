@@ -83,6 +83,17 @@
     ],
     "seen": 1798325029
   },
+  "RAW-ASTRAL-DDA-POINTS": {
+    "branch": "codex/8803-astral-points",
+    "created": 1798325375,
+    "expires": 1798339775,
+    "lease": 14400,
+    "owner": "Codex-A",
+    "paths": [
+      "vendor/opentfraw/src/scan_data.rs"
+    ],
+    "seen": 1798325375
+  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
