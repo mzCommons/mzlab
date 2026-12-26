@@ -1,6 +1,7 @@
 {
   "APP-CRASH-NOTE": {
     "branch": "claude/crash-note",
+    "checkout": "4965f31fc434419592e633015a244a87",
     "created": 1798311356,
     "expires": 1798340156,
     "lease": 28800,
