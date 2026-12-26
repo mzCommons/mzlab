@@ -57,7 +57,9 @@ pub fn raw() -> Vec<u8> {
 }
 
 pub fn cal() -> Vec<u8> {
-    let mut b = b"Kratos MALDI Mass Calibration File 16\r\n<No file path>\r\n2020-01-02 04:04:05\r\n".to_vec();
+    let mut b =
+        b"Kratos MALDI Mass Calibration File 16\r\n<No file path>\r\n2020-01-02 04:04:05\r\n"
+            .to_vec();
     b.extend([1, 0, 0, 0, 0, 0, 0, 0, b'A', b'1', 0]);
     b.extend([3, 2, 0, 0, 0, 4, 0, 0, 0]);
     for [x, y, z] in [LOW, HIGH] {

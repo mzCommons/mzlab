@@ -1,6 +1,5 @@
 //! The spectra of a Shimadzu Axima through the CLI (docs/agenti/axima-run.md): a folder gives one mzML for each `.run`, and its `.raw` is not taken for a run of Thermo.
 #[path = "../../mzlab-lettori/tests/common_axima/mod.rs"]
-#[allow(dead_code)]
 mod common_axima;
 
 use std::process::Command;

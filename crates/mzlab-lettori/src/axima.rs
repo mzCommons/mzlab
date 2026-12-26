@@ -166,11 +166,11 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         maker: Some("Shimadzu".into()),
         ..About::default()
     };
-    if settings[MARK.len()..].starts_with(VERSION) {
-        if let Some(b) = body(&settings) {
-            say(b, &mut scan, &mut about);
-            scan.partial = u32_at(b, DECLARED).is_some_and(|n| held < n as usize);
-        }
+    if settings[MARK.len()..].starts_with(VERSION)
+        && let Some(b) = body(&settings)
+    {
+        say(b, &mut scan, &mut about);
+        scan.partial = u32_at(b, DECLARED).is_some_and(|n| held < n as usize);
     }
     let stem = name.len() - RUN.len();
     about.sample = Some(name[..stem].to_string());
