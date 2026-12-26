@@ -1,35 +1,4 @@
 {
-  "MS2-ASSIST": {
-    "branch": "claude/project-thread-ruj8pc",
-    "checkout": "24e369e1012c40b790f35072449f5fae",
-    "created": 1798298651,
-    "expires": 1798313051,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/mcp/config.rs",
-      "crates/mzlab-cli/src/cmd/mcp/mod.rs",
-      "crates/mzlab-cli/src/cmd/mcp/rpc.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tests.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tests_peaks.rs",
-      "crates/mzlab-cli/src/cmd/mcp/tools.rs",
-      "crates/mzlab-cli/src/llm_tools_tests.rs",
-      "crates/mzlab-llm/src/tools_assist.rs",
-      "docs/agenti/llm-subagents.md",
-      "docs/agenti/llm.md",
-      "docs/agenti/mcp.md",
-      "docs/schemi/tools-1.json",
-      "docs/use-with-claude.md",
-      "flow/lazy/flow-llm-errors.js",
-      "flow/lazy/flow-llm-results.js",
-      "flow/lazy/flow-llm.js",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/llm/llm-consenso.js",
-      "tests/llm_tool_handlers_node.js",
-      "tests/test_llm_tool_handlers.py"
-    ],
-    "seen": 1798298651
-  },
   "MZML-UV-SPECTRA-HIDDEN": {
     "branch": "claude/uv-spectra-trace",
     "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
