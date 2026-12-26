@@ -23,7 +23,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.length === 1 && /\.ms$/i.test(names[0])) return "agilent";      // the `data.ms` of a ChemStation run, copied out of its folder under any name
   if (names.length === 1 && /\.(qgd|lcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
-  if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5)$/i.test(names[0])) return "aperti";
+  if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5|mbi)$/i.test(names[0])) return "aperti";
   if (names.length === 2 && names.some(n => /\.imzml$/i.test(n)) && names.some(n => /\.ibd$/i.test(n))) return "aperti";   // an image: the text and its data (imzml-pair.js)
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }

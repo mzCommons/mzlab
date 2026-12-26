@@ -13,8 +13,10 @@ pub(crate) const DATATYPE: u16 = 0x03;
 pub(crate) const LINK: u16 = 0x06;
 pub(crate) const LAYOUT: u16 = 0x08;
 pub(crate) const PIPELINE: u16 = 0x0B;
+pub(crate) const ATTRIBUTE: u16 = 0x0C;
 const CONTINUATION: u16 = 0x10;
 pub(crate) const SYMBOL_TABLE: u16 = 0x11;
+pub(crate) const ATTRIBUTE_INFO: u16 = 0x15;
 
 impl File {
     /// Every message of the object header at `addr`, continuations followed.
@@ -200,10 +202,11 @@ pub(crate) enum Layout {
         addr: u64,
         size: u64,
     },
-    /// B-tree address and the chunk size in elements of the first dimension (rank 1 only).
+    /// B-tree address and the chunk size in elements of the first dimension and, of a table of two (`rank`), of the second.
     Chunked {
         tree: u64,
         chunk: u64,
+        wide: u64,
         rank: usize,
     },
 }
@@ -226,12 +229,13 @@ pub(crate) fn layout(m: &[u8], osz: usize, lsz: usize) -> Result<Layout> {
         2 => {
             let dims = c.u8()? as usize;
             let tree = c.uint(osz)?;
-            if dims != 2 {
-                return Err(bad("chunked dataset with more than one dimension"));
+            if !(2..=3).contains(&dims) {
+                return Err(bad("chunked dataset with more than two dimensions"));
             }
             Ok(Layout::Chunked {
                 tree,
                 chunk: u64::from(c.u32()?),
+                wide: if dims > 2 { u64::from(c.u32()?) } else { 1 },
                 rank: dims - 1,
             })
         }

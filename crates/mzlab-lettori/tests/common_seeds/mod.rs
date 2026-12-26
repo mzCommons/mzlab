@@ -35,6 +35,7 @@ pub fn all() -> Vec<Seed> {
         ("brukerflex", flex()),
         ("brukeryep", yep()),
         ("uimf", uimf()),
+        ("hdf5", hdf5()),
         ("t2d", t2d()),
     ] {
         v.extend(seeds.into_iter().map(|(name, b)| (family, name, b)));
@@ -364,6 +365,12 @@ fn t2d() -> Named {
         ("ms.t2d", common_t2d::ms().bytes()),
         ("msms.t2d", common_t2d::msms().bytes()),
     ]
+}
+
+fn hdf5() -> Named {
+    let run: &[u8] = include_bytes!("../data/hdf5/synth.mbi");
+    let plain: &[u8] = include_bytes!("../data/hdf5/synth_plain.mbi");
+    vec![("run.mbi", run.to_vec()), ("plain.mbi", plain.to_vec())]
 }
 
 fn uimf() -> Named {

@@ -37,6 +37,10 @@
     <comment>UIMF ion mobility mass spectrometry data</comment>
     <glob pattern="*.uimf"/>
   </mime-type>
+  <mime-type type="application/x-mbi">
+    <comment>MOBILion ion mobility mass spectrometry data</comment>
+    <glob pattern="*.mbi"/>
+  </mime-type>
   <mime-type type="application/x-sciex-t2d">
     <comment>SCIEX TOF/TOF spectrum</comment>
     <glob pattern="*.t2d"/>

@@ -15,6 +15,7 @@ SetCompressorDictSize 64
   !insertmacro ${DO} "imzML" "imzML"
   !insertmacro ${DO} "mzpeak" "mzPeak"
   !insertmacro ${DO} "uimf" "UIMF"
+  !insertmacro ${DO} "mbi" "MBI"
   !insertmacro ${DO} "t2d" "T2D"
   !insertmacro ${DO} "raw" "raw"
   !insertmacro ${DO} "meth" "meth"

@@ -1,11 +1,12 @@
-//! A minimal read-only HDF5 reader (family `hdf5`, docs/agenti/readers-hdf5.md): only what mzMLb and mz5 need, written from the HDF5 file format specification.
-//! Superblock 0-3, object headers 1 and 2, groups by symbol table or link messages, datasets that are compact, contiguous or chunked (layout 3, B-tree v1 index)
+//! A minimal read-only HDF5 reader (family `hdf5`, docs/agenti/readers-hdf5.md): only what mzMLb, mz5 and the runs of MOBILion (`mbi`) need, written from the HDF5 file format specification.
+//! Superblock 0-3, object headers 1 and 2, groups by symbol table or link messages, attributes in the header, datasets that are compact, contiguous or chunked (layout 3, B-tree v1 index, one or two dimensions)
 //! with the deflate, shuffle and Fletcher-32 filters (and zstd through `zstd_hook`). Anything else is refused with `err.file.notThisFormat` naming the feature, never read wrongly.
 //! Every size and address is checked against the file and against `Limits` before it allocates or reads: a damaged file is an error, not a panic or a huge buffer.
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::Limits;
 
+mod attr;
 mod data;
 mod filter;
 pub mod mz5;
@@ -139,6 +140,11 @@ impl File {
         b.resize(n as usize, 0);
         self.src.read_at(self.base + addr, &mut b)?;
         Ok(b)
+    }
+
+    /// SHA-1 of the whole file.
+    pub(crate) fn sha1(&mut self) -> Option<String> {
+        mzlab_core::method::sha1_hex(&mut self.src, self.size).ok()
     }
 
     /// The "undefined address" of this file (all ones).
