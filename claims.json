@@ -19,5 +19,25 @@
       "tests/test_agilent_d.py"
     ],
     "seen": 1798272685
+  },
+  "STORAGE-PERSIST-WORKER": {
+    "branch": "claude/storage-persist-page",
+    "created": 1798273017,
+    "expires": 1798301817,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/compat-safari.md",
+      "docs/agenti/mzidx.md",
+      "docs/users/stored-data.md",
+      "mzlab/web/archivio.js",
+      "mzlab/web/lr.js",
+      "mzlab/web/quota-lotto.js",
+      "mzlab/web/rust-worker.js",
+      "tests/quota_persist_node.mjs",
+      "tests/test_archivio.py",
+      "tests_e2e/e2e_storage_keep.py"
+    ],
+    "seen": 1798273017
   }
 }
