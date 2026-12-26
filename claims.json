@@ -104,6 +104,7 @@
   },
   "STORE-X64-EXE": {
     "branch": "claude/store-x64",
+    "checkout": "84cf56daf42f434b8f4f759ba44a77b0",
     "created": 1798313642,
     "expires": 1798342442,
     "lease": 28800,
