@@ -34,7 +34,10 @@ fn found<'a>(all: impl Iterator<Item = (&'a str, &'a str)>) -> Option<(f32, f32,
         // a plain mzML gives the accession alone
         let is = |n: &str| name == n || (name.len() == 11 && n.starts_with(name));
         if let Some(i) = PIXEL.iter().chain(&STAGE).position(|n| is(n)) {
-            v[i] = value.trim().parse().ok().filter(|x: &f32| x.is_finite());
+            // through `f64`: a parser of `f32` is one more in every module of a reader
+            #[allow(clippy::cast_possible_truncation)]
+            let x = value.trim().parse::<f64>().map(|x| x as f32);
+            v[i] = x.ok().filter(|x| x.is_finite());
         }
     }
     match v {
