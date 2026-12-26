@@ -229,7 +229,7 @@ fn arrays(text: &str) -> impl Iterator<Item = Place> + '_ {
 /// another scan, so the start of the next array is where one ends.
 fn overlap(places: &[Place]) -> Vec<u64> {
     let mut starts: Vec<u64> = places.iter().map(|p| p.offset).collect();
-    starts.sort_unstable();
+    mzlab_core::sortc::slice_ord(&mut starts);
     starts.dedup();
     let over = places.iter().any(|p| p.end() > next(&starts, p.offset));
     if over {

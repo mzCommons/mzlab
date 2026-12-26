@@ -147,13 +147,10 @@ impl Throttle {
 
 impl Default for Http {
     fn default() -> Http {
-        let mut b = ureq::AgentBuilder::new()
+        let b = crate::network::agent("https://")
             .timeout_connect(Duration::from_secs(30))
             .timeout_read(Duration::from_secs(300))
             .user_agent("mzlab-normative/1 (+https://github.com/mzCommons/mzlab)");
-        if let Some(cfg) = tls_with_extra_roots() {
-            b = b.tls_config(cfg);
-        }
         Http {
             agent: b.build(),
             throttle: Throttle::new(5),
@@ -323,62 +320,6 @@ pub const RETRY_WAITS: [Duration; 3] = [
 pub struct Http {
     agent: ureq::Agent,
     throttle: Throttle,
-}
-
-/// The DER bodies of the certificates of a PEM file.
-fn pem_certs(pem: &str) -> Vec<Vec<u8>> {
-    let mut out = Vec::new();
-    let mut body = String::new();
-    let mut inside = false;
-    for l in pem.lines() {
-        if l.starts_with("-----BEGIN CERTIFICATE") {
-            inside = true;
-            body.clear();
-        } else if l.starts_with("-----END CERTIFICATE") {
-            inside = false;
-            out.push(unbase64(&body));
-        } else if inside {
-            body.push_str(l.trim());
-        }
-    }
-    out
-}
-
-fn unbase64(s: &str) -> Vec<u8> {
-    let (mut out, mut acc, mut bits) = (Vec::new(), 0u32, 0);
-    for c in s.bytes() {
-        let v = match c {
-            b'A'..=b'Z' => c - b'A',
-            b'a'..=b'z' => c - b'a' + 26,
-            b'0'..=b'9' => c - b'0' + 52,
-            b'+' => 62,
-            b'/' => 63,
-            _ => continue,
-        };
-        acc = (acc << 6) | u32::from(v);
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            out.push((acc >> bits) as u8);
-            acc &= (1 << bits) - 1;
-        }
-    }
-    out
-}
-
-/// The built-in roots plus the certificates of the file named by `SSL_CERT_FILE` (a proxy that re-signs HTTPS needs its own authority trusted).
-pub(crate) fn tls_with_extra_roots() -> Option<std::sync::Arc<rustls::ClientConfig>> {
-    let pem = std::fs::read_to_string(std::env::var("SSL_CERT_FILE").ok()?).ok()?;
-    let mut roots = rustls::RootCertStore::empty();
-    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-    for der in pem_certs(&pem) {
-        let _ = roots.add(rustls::pki_types::CertificateDer::from(der));
-    }
-    // `ring` is the only backend compiled in, so `builder()` picks it: same provider, no deprecated call
-    let cfg = rustls::ClientConfig::builder()
-        .with_root_certificates(roots)
-        .with_no_client_auth();
-    Some(std::sync::Arc::new(cfg))
 }
 
 fn host_of(url: &str) -> &str {

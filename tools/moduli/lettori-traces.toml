@@ -1,0 +1,9 @@
+uscita = "wasm-lettori/traces"
+pacchetto = "mzlab-lettori-wasm"
+feature = "traces"
+senza_default = true
+wasm_opt = "@estesi"
+parte = "lettori"
+tetto = 503808
+misura = 476720
+nota = "the runs of an LC without mass spectra that Empower, Chromeleon (with its LZMA2 decoder), Clarity and UNICORN save (#8611, #8612, #8630, #8631, 26 Dec 2026), with `mappa-dad` and `uv-out`. In `lettori-misc` they made it 704,504 B, over its cap by more than the 10 % of the rule. Local build, binaryen as CI; measured plus 5 %, rounded up to 4 KiB."

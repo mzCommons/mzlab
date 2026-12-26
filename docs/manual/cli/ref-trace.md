@@ -103,7 +103,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `trace mobility`
 
-Mobility map or mobilogram.
+Mobility map, mobilogram, or a band.
 
 ```
 mzlab-cli trace mobility FILE ...
@@ -120,6 +120,7 @@ mzlab-cli trace mobility FILE ...
 | `--mz` | string | m/z |
 | `--da` | string | Da |
 | `--ppm` | string | ppm |
+| `--band` | string | mobility A,B |
 | `--mz-range` | string | m/z range |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |

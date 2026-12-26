@@ -1,21 +1,24 @@
 // @ts-strict
 // Ion mobility of the spectrum shown: the map of m/z against mobility over its time window and m/z zoom, with the mobilogram beside it on the same axis
 // (`api/mobility`, crates/mzlab-core/src/mobility_map.rs; docs/agenti/mobility-map.md). A click on the map, or an m/z typed, gives the mobilogram of that ion;
-// without one the strip shows the sum of the map. Opened by the panel action `imob`; loaded on first use. Interface only: every number comes from the engine.
+// without one the strip shows the sum of the map. A drag on the map, or two fields, choose a band (ims-band.js).
+// Opened by the panel action `imob`; loaded on first use. Interface only: every number comes from the engine.
+import { gesture, mark, read, show } from "./ims-band.js";
 const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
-const PPM = 20, STRIP = 0.24, N2 = 28.0134;
+export const PPM = 20;
+const STRIP = 0.24, N2 = 28.0134;
 /** the axis title of each unit of the engine */
-const AXIS = { k0: "ims.axis.k0", ms: "ims.axis.ms" };
-const COLOR = (/** @type {string} */ v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const enc = (/** @type {Record<string, any>} */ o) => new URLSearchParams(Object.entries(o).map(([k, v]) => [k, String(v)])).toString();
+export const AXIS = { k0: "ims.axis.k0", ms: "ims.axis.ms" };
+export const COLOR = (/** @type {string} */ v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+export const enc = (/** @type {Record<string, any>} */ o) => new URLSearchParams(Object.entries(o).map(([k, v]) => [k, String(v)])).toString();
 
 /** What the panel shows: file, level, time window and m/z zoom. @param {Bag} p */
-const view = p => ({ k: p._a?.data?.[0]?.f?.k ?? p.k, level: p.level, rt0: p.r0, rt1: p.r1 ?? p.r0, ...(p.zoom ? { mz0: p.zoom[0], mz1: p.zoom[1] } : {}) });
+export const view = p => ({ k: p._a?.data?.[0]?.f?.k ?? p.k, level: p.level, rt0: p.r0, rt1: p.r1 ?? p.r0, ...(p.zoom ? { mz0: p.zoom[0], mz1: p.zoom[1] } : {}) });
 
 /** @param {Bag} p @param {boolean} [back] the focus returns to the button (Esc, the close button) */
 export function close(p, back = false) {
   const s = p._ims; if (!s) return;
-  s.stop(); s.pop.remove(); p._ims = null;
+  s.stop(); s.low?.stop(); s.pop.remove(); p._ims = null;
   AZIONI.expanded(p, "imob", false); if (back) AZIONI.btn(p, "imob")?.focus({ preventScroll: true });
 }
 
@@ -28,18 +31,21 @@ export function open(p) {
   pop.innerHTML = h`<div class="im-ctl"><b>${T("ims.title")}</b><label title="${T("ims.mz.tip")}">m/z <input data-f="mz" inputmode="decimal" autocomplete="off" placeholder="${T("ims.mz.none")}"></label>
     <label title="${T("ims.ppm.tip")}">± <input data-f="ppm" inputmode="decimal" autocomplete="off" value="${PPM}"> ppm</label>
     <label title="${T("ims.z.tip")}">z <input data-f="z" inputmode="numeric" autocomplete="off" placeholder="–"></label>
+    <span class="im-band" role="group" aria-label="${T("ims.band")}"><label title="${T("ims.band.tip")}">${T("ims.band")} <input data-f="lo" inputmode="decimal" autocomplete="off" aria-label="${T("ims.band.lo")}"></label>
+    <label>– <input data-f="hi" inputmode="decimal" autocomplete="off" aria-label="${T("ims.band.hi")}"></label><button type="button" class="bt" data-f="all" title="${T("ims.band.all.tip")}" hidden>${T("ims.band.all")}</button></span>
     <button type="button" class="bt" data-f="table">${T("ims.table")}</button><button type="button" class="x" data-f="no" aria-label="${T("panel.close")}" title="${T("panel.close")}">&times;</button></div>
-    <canvas tabindex="0" role="img"></canvas><div class="sm muted im-st" role="status" aria-live="polite"></div>`;
+    <div class="im-plots"><canvas tabindex="0" role="img"></canvas></div><div class="sm muted im-st" role="status" aria-live="polite"></div>`;
   p.el.append(pop);
   const hd = p.el.querySelector(".hd").getBoundingClientRect(), box = p.el.getBoundingClientRect(), top = Math.round(hd.bottom - box.top) + 4;
   pop.style.top = top + "px"; pop.style.height = Math.max(200, p.el.clientHeight - top - 8) + "px";
   const cv = /** @type {HTMLCanvasElement} */ (pop.querySelector("canvas"));
-  const s = p._ims = { pop, cv, key: "", map: null, ion: null, pic: null, seq: 0, stop: FRAME.ro(cv, () => paint(p)) };
+  const s = p._ims = { pop, cv, key: "", map: null, ion: null, pic: null, seq: 0, band: null, low: null, dragged: false, stop: FRAME.ro(cv, () => paint(p)) };
   const field = (/** @type {string} */ f) => /** @type {HTMLInputElement} */ (pop.querySelector(`[data-f="${f}"]`));
-  pop.addEventListener("change", () => ion(p));
+  pop.addEventListener("change", () => ion(p)); gesture(p, () => paint(p), () => ion(p));
   pop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(p, true); } });
-  cv.addEventListener("click", e => { const mz = mzAt(p, e.offsetX); if (mz != null) { field("mz").value = mz.toFixed(4); ion(p); } });
+  cv.addEventListener("click", e => { if (s.dragged) { s.dragged = false; return; } const mz = mzAt(p, e.offsetX); if (mz != null) { field("mz").value = mz.toFixed(4); ion(p); } });
   field("no").onclick = () => close(p, true); field("table").onclick = () => table(p);
+  field("all").onclick = () => { field("lo").value = field("hi").value = ""; field("lo").focus(); ion(p); };
   TDATI.attach(cv, () => tableOf(p));
   AZIONI.expanded(p, "imob", true); window.CLOSABLE?.add(pop, () => close(p, true), AZIONI.btn(p, "imob"));
   field("mz").focus(); sync(p);
@@ -66,18 +72,25 @@ export async function sync(p) {
 const say = (/** @type {Bag} */ p, /** @type {string} */ t) => { if (p._ims) p._ims.pop.querySelector(".im-st").textContent = t; };
 const summary = (/** @type {Bag} */ j) => T("ims.sum", { n: j.scans, rt0: j.rt0.toFixed(3), rt1: j.rt1.toFixed(3) });
 
-/** The mobilogram of the m/z typed, on the window of the map; an empty field gives the sum back. @param {Bag} p */
+/** The mobilogram of the m/z typed, then what the band holds. @param {Bag} p */
 async function ion(p) {
   const s = p._ims; if (!s?.map) return;
+  for (const [f, i] of /** @type {[string, number][]} */ ([["lo", 0], ["hi", s.map.mob.length - 1]])) s.pop.querySelector(`[data-f="${f}"]`).placeholder = s.map.mob[i]?.toFixed(3) ?? "";
+  s.band = read(s); if (await mobilogram(p)) await show(p);
+}
+/** An empty field gives the sum of the map back; false when a later request took over. @param {Bag} p @returns {Promise<boolean>} */
+async function mobilogram(p) {
+  const s = p._ims;
   const val = (/** @type {string} */ f) => { const x = CAMPI.num(s.pop.querySelector(`[data-f="${f}"]`).value); return x != null && isFinite(x) && x > 0 ? x : null; };
   const mz = val("mz"), ppm = val("ppm") ?? PPM, z = val("z"), n = ++s.seq;
-  if (mz == null) { s.ion = null; say(p, summary(s.map)); paint(p); return; }
+  if (mz == null) { s.ion = null; say(p, summary(s.map)); paint(p); return true; }
   const v = view(p), q = enc({ k: v.k, level: v.level, rt0: v.rt0, rt1: v.rt1, mz, ppm, ...(z != null ? { z } : {}) });
   try {
     const j = await memo("ims|" + q, () => J("api/mobility?" + q));
-    if (p._ims !== s || n !== s.seq) return;
+    if (p._ims !== s || n !== s.seq) return false;
     s.ion = j; say(p, j.apex ? top(j) : T("ims.noIon", { mz: mz.toFixed(4) })); paint(p);
   } catch (e) { if (p._ims === s && n === s.seq) { s.ion = null; say(p, I18N.why(e)); paint(p); } }
+  return p._ims === s && n === s.seq;
 }
 const unit = (/** @type {Bag} */ j) => j.unit === "k0" ? "V·s/cm²" : j.unit;
 /** The apex of a mobilogram in words, with its width and, when the charge is typed, its CCS and what it was computed with. @param {Bag} j */
@@ -85,7 +98,7 @@ const top = j => T("ims.apex", { mz: j.mz.toFixed(4), mob: j.apex.mob.toFixed(4)
   + (j.apex.ccs != null ? T("ims.ccs", { ccs: j.apex.ccs.toFixed(1), z: j.z, gas: j.gas === N2 ? "N₂" : j.gas + " Da", temp: j.temp }) : j.z ? T("ims.noCcs") : "");
 
 /** Where the map is on the canvas, in CSS pixels. @param {HTMLCanvasElement} cv */
-function box(cv) {
+export function box(cv) {
   const z = typeof fz === "function" ? fz() : 1, W = cv.clientWidth, H = cv.clientHeight, l = Math.round(50 * z), b = Math.round(34 * z), strip = Math.round(W * STRIP);
   return { W, H, z, x: l, y: 6, w: Math.max(10, W - l - strip - 12), h: Math.max(10, H - b - 6), sx: W - strip, sw: Math.max(4, strip - 8) };
 }
@@ -102,28 +115,38 @@ function rowOf(mob, v) {
   return a + (v - mob[a]) / (mob[b] - mob[a]);
 }
 
+/** A clean canvas at the size of its element. @param {HTMLCanvasElement} cv */
+export function plot(cv) {
+  const B = box(cv), d = devicePixelRatio || 1;
+  cv.width = Math.round(B.W * d); cv.height = Math.round(B.H * d);
+  const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, B.W, B.H);
+  g.font = `${Math.round(11 * B.z)}px ${getComputedStyle(cv).fontFamily}`;
+  return { g, B };
+}
+export const ticks = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ n) => { const raw = (b - a) / n, e = 10 ** Math.floor(Math.log10(raw || 1)), st = [1, 2, 5, 10].map(x => x * e).find(x => x >= raw) || e, o = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) o.push(v); return { o, dec: Math.max(0, -Math.floor(Math.log10(st) + 1e-9)) }; };
+/** The horizontal axis under a plot. */
+export function axes(/** @type {CanvasRenderingContext2D} */ g, /** @type {ReturnType<typeof box>} */ B, /** @type {ReturnType<typeof ticks>} */ t, /** @type {(v: number) => number} */ X, /** @type {string} */ name) {
+  g.fillStyle = COLOR("--muted"); g.textAlign = "center"; g.textBaseline = "top";
+  for (const v of t.o) { g.fillRect(Math.round(X(v)), B.y + B.h, 1, 4); g.fillText(v.toFixed(t.dec), X(v), B.y + B.h + 5); }
+  g.fillText(name, B.x + B.w / 2, B.y + B.h + 5 + 13 * B.z);
+}
+
 /** @param {Bag} p */
 function paint(p) {
   const s = p._ims; if (!s) return;
-  const cv = s.cv, B = box(cv), d = devicePixelRatio || 1, j = s.map;
-  cv.width = Math.round(B.W * d); cv.height = Math.round(B.H * d);
-  const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, B.W, B.H);
+  const cv = s.cv, { g, B } = plot(cv), j = s.map;
   if (!j || !j.mob.length) return;
   const ink = COLOR("--ink"), muted = COLOR("--muted"), X = (/** @type {number} */ m) => B.x + (m - j.mz0) / (j.mz1 - j.mz0) * B.w;
   const Y = (/** @type {number} */ v) => B.y + B.h - (rowOf(j.mob, v) + 0.5) / j.nmob * B.h, lo = j.mob[0], hi = j.mob[j.mob.length - 1];
   g.imageSmoothingEnabled = false;
   MAPREND.draw(g, s.pic, lutSeq(mapPal()), false, [0, 0, j.nmz, j.nmob], [B.x, B.y, B.w, B.h]);
-  g.font = `${Math.round(11 * B.z)}px ${getComputedStyle(cv).fontFamily}`; g.fillStyle = muted; g.strokeStyle = muted; g.lineWidth = 1;
-  const ticks = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ n) => { const raw = (b - a) / n, e = 10 ** Math.floor(Math.log10(raw || 1)), st = [1, 2, 5, 10].map(x => x * e).find(x => x >= raw) || e, o = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) o.push(v); return { o, dec: Math.max(0, -Math.floor(Math.log10(st) + 1e-9)) }; };
-  g.textAlign = "center"; g.textBaseline = "top";
-  const tx = ticks(j.mz0, j.mz1, Math.max(2, B.w / (70 * B.z)));
-  for (const v of tx.o) { g.fillRect(Math.round(X(v)), B.y + B.h, 1, 4); g.fillText(v.toFixed(tx.dec), X(v), B.y + B.h + 5); }
-  g.fillText("m/z", B.x + B.w / 2, B.y + B.h + 5 + 13 * B.z);
+  axes(g, B, ticks(j.mz0, j.mz1, Math.max(2, B.w / (70 * B.z))), X, "m/z");
+  g.fillStyle = muted; g.strokeStyle = muted; g.lineWidth = 1;
   g.textAlign = "right"; g.textBaseline = "middle";
   const ty = ticks(lo, hi, Math.max(2, B.h / (36 * B.z)));
   for (const v of ty.o) { g.fillRect(B.x - 4, Math.round(Y(v)), 4, 1); g.fillText(v.toFixed(Math.max(1, ty.dec)), B.x - 6, Y(v)); }
   g.save(); g.translate(7 * B.z, B.y + B.h / 2); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillText(T(/** @type {any} */ (AXIS)[j.unit] || "ims.axis.ms"), 0, 0); g.restore();
-  strip(g, s, B, Y, ink);
+  strip(g, s, B, Y, ink); mark(g, s, B, Y);
   if (s.ion && s.ion.mz >= j.mz0 && s.ion.mz <= j.mz1) { g.strokeStyle = "#fff"; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(Math.round(X(s.ion.mz)) + .5, B.y); g.lineTo(Math.round(X(s.ion.mz)) + .5, B.y + B.h); g.stroke(); g.setLineDash([]); }
   const at = s.ion ? s.ion.apex : null;
   TDATI.describe(cv, T("ims.desc", { mz0: j.mz0.toFixed(1), mz1: j.mz1.toFixed(1), lo: lo.toFixed(3), hi: hi.toFixed(3) }) + (at ? " " + top(s.ion) : ""));

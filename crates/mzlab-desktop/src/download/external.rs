@@ -60,7 +60,7 @@ impl Policy {
 /// The answer of `url`, the redirects followed by hand: each hop is checked against the allow-list.
 fn request(url: &str, policy: &Policy) -> Result<ureq::Response, DlError> {
     let mut url = url.to_string();
-    let agent = ureq::AgentBuilder::new()
+    let agent = mzlab_cli::network::agent(&url)
         .redirects(0)
         .timeout_connect(Duration::from_secs(15))
         .timeout_read(Duration::from_secs(60))

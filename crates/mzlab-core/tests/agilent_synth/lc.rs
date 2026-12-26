@@ -92,3 +92,18 @@ pub fn index(records: &[Vec<u8>]) -> Vec<u8> {
     records.iter().for_each(|r| b.extend_from_slice(r));
     b
 }
+
+/// Two cycles of an MRM visit of two transitions in `MSPeak.bin` and a profile scan in `MSProfile.bin`: the index, the peaks and the profiles.
+pub fn two_cycles() -> [Vec<u8>; 3] {
+    let (mut records, mut peak, mut profile) = (Vec::new(), vec![0u8; 68], vec![0u8; 68]);
+    for k in 0..2 {
+        records.push(record(2 * k + 1, 256, 3, peak.len() as i64, 16, 2, 16));
+        peak.extend([120.5f32, 180.25].iter().flat_map(|x| x.to_le_bytes()));
+        peak.extend([1000 + k, 40 + k].iter().flat_map(|x| x.to_le_bytes()));
+        records.push(record(2 * k + 2, 1, 2, profile.len() as i64, 28, 5, 28));
+        profile.extend([200.0f32, 0.5].iter().flat_map(|x| x.to_le_bytes()));
+        let y: [i32; 5] = [1, 5, 100 + k, 5, 1];
+        profile.extend(y.iter().flat_map(|x| x.to_le_bytes()));
+    }
+    [index(&records), peak, profile]
+}

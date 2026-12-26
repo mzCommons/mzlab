@@ -320,7 +320,7 @@ fn run(
     abort: Arc<AtomicBool>,
 ) {
     // no redirect is followed: it would carry the key headers to another host
-    let agent = ureq::AgentBuilder::new()
+    let agent = mzlab_cli::network::agent(&req.url)
         .redirects(0)
         .timeout_connect(Duration::from_secs(15))
         .timeout_read(Duration::from_secs(120))
