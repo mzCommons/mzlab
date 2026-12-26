@@ -162,20 +162,28 @@ fn the_header_of_a_scan_has_the_resolution_of_each_peak() {
 }
 
 #[test]
-fn the_conversion_report_does_not_count_the_resolutions() {
-    let counted = |resolutions: Vec<f32>| {
+fn the_conversion_report_counts_only_what_the_mzml_carries() {
+    let report = |resolutions: Vec<f32>, noise: Vec<[f32; 3]>| {
         let mut p = packet(&PEAKS, Vec::new());
-        p.resolutions = resolutions;
+        (p.resolutions, p.noise) = (resolutions, noise);
+        let mut l = open(&[p]);
+        let head = l.scan_header(0, 0).expect("header");
+        let labels = head.iter().filter(|f| f.name.starts_with("thermo:"));
+        let labels = labels.count();
         let xml = Conversion::default()
-            .write(&mut *open(&[p]), 0, Vec::new(), &mut |_, _| {})
+            .write(&mut *l, 0, Vec::new(), &mut |_, _| {})
             .expect("converts");
         let text = String::from_utf8(xml).expect("UTF-8");
+        assert!(text.contains("noise and baseline of FT scans"));
+        assert!(text.contains("resolution of each peak of FT scans"));
+        assert!(!text.contains("thermo:"));
         let at = text.find("user_fields").expect("the report");
-        text[at..].split(',').next().map(str::to_string)
+        (labels, text[at..].split(',').next().map(str::to_string))
     };
-    // the mzML does not write them, so the report of what it carries is the one of a file without
-    assert_eq!(
-        counted(vec![50_000.0, 42_000.0, 41_000.0, 35_000.0]),
-        counted(Vec::new())
-    );
+    // the header of the scan has the labels, the mzML does not: the report counts as many fields as without them, and names them as not carried
+    let resolutions = vec![50_000.0, 42_000.0, 41_000.0, 35_000.0];
+    let noise = vec![[200.0, 3.0, 1.0], [400.0, 2.0, 1.0]];
+    let (with, without) = (report(resolutions, noise), report(Vec::new(), Vec::new()));
+    assert_eq!((with.0, without.0), (4, 0));
+    assert_eq!(with.1, without.1);
 }
