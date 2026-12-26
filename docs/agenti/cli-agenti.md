@@ -114,12 +114,12 @@ How an AI agent drives `mzlab-cli` from a shell. Recipes and a plan example: `fo
 7. `mzlab-cli flow archive RUN --in DIR --out RUN.zip --json`: one ZIP to keep with a thesis or paper, read without mzLab (inputs as indexed mzML, tables as CSV and mzTab-M, `prov.json`, schemas, `MANIFEST.sha256`, `README.txt`; `archive/1`, `archive.md`); `--vendor` adds the original vendor files; `--dry-run` lists it, exit 1 names what it left out.
 
 ## Commands with and without `--json`
-`--json` is accepted by every command; the generated list says what it does for each (`python3 tools/cli_doc.py`, from the tables the contract reads):
+`--json` is accepted by every command; the generated list says what it does for each (`python3 tools/cli_doc.py`):
 <!--json-->
 - JSON already (`--json` only makes a failure an `error/1`):
 `table row|slots|tag|mobility|attrib|products|kinetics|uv|polpair|diff`, `campaign decide`, `flow signals|report|record`, `file info|index|inventory|verify|items|method|sequence|functions|channels`, `raw info|cache|masscal|log|events|xic|scan|ms2`, `sample vars|group|table|roles|preview|import|pair|list|select`, `sample design propose|validate|canonical`, `trace chrom|xic|background|mobility`, `dad subtract|spectrum|trace|ms-at|delay|peaks|purity`
 `spectrum get|compare|residual`, `lib default|find|manifest`, `spectrum match|list|ions|header|dda-window|link`, `trace cascade`, `layout check`, `method check`, `peak auto|auto-lr|noise|candidates|qc|edges|area|window`, `msn graph|complete|compare|figure`, `msn lib add|build|search`, `msn rules`, `msn rules sum`, `raw isotopes|companions|profile`, `ion mz|pattern|fit|formula`, `ms2 annotate|checks`, `ion read|match`, `search`, `search commands`
-`mol label|anal|check|cip|fukui|measure|hilite|frag-atoms|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `schema`, `mcp`
+`mol label|anal|check|cip|fukui|measure|hilite|frag-atoms|sel|link|open|cut|mech|find|search`, `db ref-list`, `llm tools|inspect|params|context|replay|eval`, `sirius status|send`, `schema`, `mcp`
 - text or CSV, `--json` gives the document:
 `table compare|pfas|card|spectra|pair`, `quant targets|union`, `estimate`, `quant ion-ratio|semi|carryover`, `flow run|auto|batch|check|steps|tables|missing|defaults|bp4nta|archive|save|open|import|verify|recipe|command`, `file list|pair|validate|pack|unpack|check-pack|convert|mzpeak`, `spectrum export`, `file figure|unzip`, `peak table`, `msn lib export`, `ion elements`, `mol sites|parent|parent-ms2|biot|draw`, `db normative build`, `db insilico pack`, `commands`, `licenses`
 `report`, `serve`

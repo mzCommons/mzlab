@@ -15,11 +15,14 @@
     ["semi", "CSV (;)", "Text with ';' as separator, UTF-8 with BOM, for Excel in Italian."],
     ["fbmn", "GNPS2 (FBMN)", "Quantification table + MS2 (.mgf) in a .zip"],
     ["sirius", "SIRIUS (.ms)", "MS2 of the rows of the view for SIRIUS 6"],
+    ["send", "Send to SIRIUS", "Adds the rows of the view to the SIRIUS open on this computer; start the search there"],
     ["report", "Report (HTML)", "A page to print or save as PDF: the series, the view and the quality control."],
   ];
+  /** SIRIUS takes spectra only from programs of the same computer, never from a web page @type {(id: string) => string} */
+  const off = id => (id === "send" && !G.MZLAB_DESKTOP ? "Only in the desktop app: SIRIUS does not take spectra from a web page" : "");
   const css = `#pipe .px-bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}#pipe .px-bar button{min-height:32px}@media print{#pipe .px-bar{display:none}}`;
   const html = () => `<details open><summary>Export and report</summary><p class="mut">Files of the rows kept by the filters of the step Table, with the areas normalised as chosen there.</p>
-    <div class="px-bar">${BUTTONS.map(b => `<button type="button" id="px-${b[0]}" title="${esc(b[2])}">${esc(b[1])}</button>`).join("")}</div><div id="px-msg" class="mut" role="status"></div></details>`;
+    <div class="px-bar">${BUTTONS.map(b => `<button type="button" id="px-${b[0]}" title="${esc(off(b[0]) || b[2])}"${off(b[0]) ? " disabled" : ""}>${esc(b[1])}</button>`).join("")}</div><div id="px-msg" class="mut" role="status"></div></details>`;
 
   /** the report as a page: all the numbers are those of `report/2` */
   function reportHtml(/** @type {any} */ r, /** @type {string[]} */ names, /** @type {{ tp?: any, provenance?: any }} */ more = {}) {
@@ -43,11 +46,15 @@ ${G.TPREPORT ? G.TPREPORT.section(more.tp) : ""}</body></html>`;
     const stem = o.stem || "tabui";
     /** the MS2 text of the engine (the pool reads the .mzidx of the files that hold the best MS2 of each row) */
     const ms2 = async (/** @type {string} */ kind) => (await o.pool()).ms2File({ table: o.session.bytes, samples: o.session.samples, spec: o.spec(), sha: o.session.sha, pol: o.pol, kind, paths: o.names.map((/** @type {string} */ n) => "mzlab/idx/" + n + ".mzidx") });
+    /** @type {(v: Src) => Promise<string>} */
+    const textOf = async v => (typeof v === "string" ? v : (await blobOf(v)).text());
     const enc = new TextEncoder();
     /** an export as bytes for the zip: a string (MS2 in the app), a Blob (the site) or the pieces the app wrote @type {(x: Promise<Src>) => Promise<Uint8Array>} */
     const bytes = async x => { const v = await x; return typeof v === "string" ? enc.encode(v) : new Uint8Array(await (await blobOf(v)).arrayBuffer()); };
     /** the BOM before the pieces, still piece by piece @type {(v: Blob | AsyncIterable<Uint8Array>) => Blob | AsyncGenerator<string | Uint8Array>} */
     const bom = v => (v instanceof Blob ? new Blob(["\ufeff", v]) : (async function* () { yield "\ufeff"; yield* v; })());
+    /** @type {any} the answer of the last delivery to SIRIUS (`sirius-send/1`) */
+    let sent = null;
     /** @type {Record<string, () => Promise<void> | void>} */
     const act = {
       mzmine: async () => G.dl(stem + "_mzmine.csv", await o.session.file(o.spec(), "full_mzmine"), "text/csv;charset=utf-8", false),
@@ -56,11 +63,12 @@ ${G.TPREPORT ? G.TPREPORT.section(more.tp) : ""}</body></html>`;
       semi: async () => G.dl(stem + ".csv", bom(await o.session.file(o.spec(), "csv_semicolon")), "text/csv;charset=utf-8", false),
       fbmn: async () => (G.loadScript && await G.loadScript("xlsx.js"), G.dl("gnps2_" + stem + ".zip", G.zipStore([["quant.csv", await bytes(o.session.file(o.spec(), "quant"))], ["ms2.mgf", await bytes(ms2("mgf"))]]), "application/zip")),
       sirius: async () => G.dl("sirius_" + stem + ".ms", await ms2("sirius"), TXT),
+      send: async () => { await G.loadScript("m:fair.js"); sent = await FAIR.toSirius(await textOf(await ms2("sirius"))); },
       report: async () => G.dl(stem + "_report.html", reportHtml(await o.session.report(o.spec()), o.names, { tp: G.TPREPORT ? await G.TPREPORT.collect(o) : null, provenance: o.provenance ? await o.provenance() : null }), "text/html;charset=utf-8"),
     };
     for (const b of BUTTONS) btn(b[0]).onclick = async () => {
       btn(b[0]).disabled = true; msg("");
-      try { await act[b[0]](); msg(`${b[1]}: done.`); } catch (/** @type {any} */ e) { msg(o.say ? o.say(e) : String(e.message || e)); }
+      try { await act[b[0]](); msg(b[0] === "send" ? `${sent.features.length} compounds sent to SIRIUS, project ${sent.project}${sent.skipped.length ? `; ${sent.skipped.length} it cannot read left out` : ""}. Start the search there.` : `${b[1]}: done.`); } catch (/** @type {any} */ e) { msg(o.say ? o.say(e) : String(e.message || e)); }
       btn(b[0]).disabled = false;
     };
     return { act };

@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
+    &["sirius", "send", "/nonexistent/x.ms"],
     &["ms2", "annotate", "C", "--spectrum", "/nonexistent/s"],
     &["ms2", "checks", "1", "--ms1", "/nonexistent/m"],
     &["estimate", "/nonexistent/x.mzML"],
@@ -303,6 +304,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
 ];
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
+    "sirius status",
     "licenses",
     "report",
     "spectrum link",

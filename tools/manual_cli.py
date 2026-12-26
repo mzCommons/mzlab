@@ -33,6 +33,7 @@ FAMILIES = {
     "estimate": "Detection parameters estimated from the data.",
     "campaign": "Decisions saved for a measurement campaign.",
     "db": "Reference lists and in-silico candidates.",
+    "sirius": "Spectra handed to the SIRIUS that is open on this computer.",
     "completions": "Shell completion scripts.",
     "commands": "The list of every command, for people and for AI agents.",
     "schema": "The JSON Schema of every output document.",

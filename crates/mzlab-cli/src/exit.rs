@@ -55,6 +55,8 @@ const INPUT_KEYS: &[&str] = &[
     "err.llm.structure.answer",
     "err.cli.libdefault.catalogue",
     "err.cli.libdefault.https",
+    "err.sirius.empty",
+    "err.sirius.ms",
 ];
 const OUTPUT_KEYS: &[&str] = &[
     "err.cli.out",
@@ -64,6 +66,10 @@ const OUTPUT_KEYS: &[&str] = &[
     "err.normative.large",
     "err.normative.parse",
     "err.pack.exists",
+    "err.sirius.closed",
+    "err.sirius.login",
+    "err.sirius.api",
+    "err.sirius.other",
 ];
 const SELECTOR_KEYS: &[&str] = &[
     "err.pack.flowTable",

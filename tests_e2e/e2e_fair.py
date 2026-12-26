@@ -54,6 +54,22 @@ try:
             ms1 = txt.split("\n>ms1\n")[1].split("\n>")[0].split("\n")      # the isotope pattern of the parent scan, around the precursor
             prec = float(txt.split(">parentmass ")[1].split("\n")[0]); assert all(prec - 1.5 <= float(x.split()[0]) <= prec + 7 for x in ms1 if x), ms1[:5]
         step("SIRIUS: .ms with parent mass, ionisation, MS1 and MS2", sirius)
+        def send():
+            open_dl(); pg.click("#ctx >> text=SIRIUS 6"); pg.wait_for_selector("#fairdlg[open]")
+            b = pg.locator("#fa-send"); assert b.is_disabled() and "desktop app" in b.get_attribute("title"), b.get_attribute("title")
+            pg.click("#fa-x")
+            # the app: the same dialog hands the text of the file to the engine. The page is the app only while the dialog is drawn (this server has no engine of the app); its answer is played here, first a refusal
+            pg.evaluate("""() => { const opt = WORKFLOW.engineExportOptions; window._sent = []; window.MZLAB_DESKTOP = true;
+              window._back = () => { delete window.MZLAB_DESKTOP; WORKFLOW.engineExportOptions = opt; };
+              WORKFLOW.engineExportOptions = async a => { window.MZLAB_DESKTOP = false; try { return await opt(a); } finally { window.MZLAB_DESKTOP = true; } };
+              WORKFLOW.engineCall = async (_, op, msg) => { _sent.push([op, msg.ms]); if (_sent.length === 1) throw I18N.err({ error: "", error_key: "err.sirius.closed", params: {} }); return { project: "mzLab", features: [{}], skipped: [] }; }; }""")
+            try: open_dl(); pg.click("#ctx >> text=SIRIUS 6"); pg.wait_for_selector("#fairdlg[open]")
+            finally: pg.evaluate("_back()")
+            pg.click("#fa-send"); pg.wait_for_function("document.querySelector('#fa-msg').textContent.includes('SIRIUS is not open')", timeout=5000)
+            assert pg.evaluate("document.querySelector('#fairdlg').open") and pg.locator("#fa-send").is_enabled()
+            pg.click("#fa-send"); pg.wait_for_function("!document.querySelector('#fairdlg').open", timeout=5000)
+            op, text = pg.evaluate("_sent[1]"); assert op == "sirius" and "\n>compound" in text and "\n>ms1" in text, text[:200]
+        step("SIRIUS: Send is grey on the site; in the app it hands over the text, keeps the dialog on an error", send)
         def lr():
             assert pg.evaluate("WORKFLOW.engineExport('massbank', {lr: true}, {mz: [], it: []}).then(d => d.errors[0].key)") == "err.export.lr"
         step("low resolution: the engine refuses the record", lr)

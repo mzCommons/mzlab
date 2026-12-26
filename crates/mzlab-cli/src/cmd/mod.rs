@@ -24,6 +24,7 @@ mod report;
 pub(crate) mod serve;
 #[cfg(test)]
 mod serve_tests;
+pub mod sirius;
 pub(crate) mod verb_help;
 
 use crate::Outcome;
@@ -97,6 +98,7 @@ static FAMILIES: &[&[Entry]] = &[
     msn::TABLE,
     ion::TABLE,
     db::TABLE,
+    sirius::TABLE,
     completions::TABLE,
     docs::TABLE,
 ];

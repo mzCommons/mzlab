@@ -1,10 +1,22 @@
 // @ts-strict
 "use strict";
-// Open data: files for MassBank (record, text format 2.x) and SIRIUS 6 (.ms) from ONE high-resolution MS2 spectrum. Nothing is sent anywhere: the files are downloaded and the user
+// Open data: files for MassBank (record, text format 2.x) and SIRIUS 6 (.ms) from ONE high-resolution MS2 spectrum. No server gets anything: the files are downloaded and the user
 // decides if and where to upload them (NORMAN 2023 guidance, FAIR data). Never in low resolution (Principle 1: no record with annotations there).
 // The compound fields (name, SMILES, InChIKey) are typed by the user (SMILES may come from «Disegno»); instrument, ionisation, collision energy, precursor and peaks come from the mzML.
 // The files are written by the engine (`spectrum-export/1`, WORKFLOW.engineExport: the library .wasm on the site, the app's `specexport` op, `mzlab-cli spectrum export`); this page keeps no format, no exact mass and no adduct shift:
 // it collects the fields, shows the notices of the document through `lang/` keys and downloads the text. The menu entries are in fair-azioni.js (start-up); this file loads on their first use. The adducts and the instrument type it offers are the engine's (`spectrum-export-options/1`).
+/** Hands a `.ms` text to the SIRIUS open on this computer (app only: SIRIUS refuses web pages); `sirius-send/1`. It starts no computation there. */
+const toSirius = text => WORKFLOW.engineCall("", "sirius", { ms: text });
+/** The button of the dialog `d`: sends what `msText` writes, then closes; an error stays in the dialog. */
+async function sendFrom(d, msText, what) {
+  const b = d.querySelector("#fa-send"); b.disabled = true;
+  try {
+    const text = await msText(); if (text == null) return;
+    const r = await toSirius(text);
+    WORKFLOW.logOp("send_sirius", what);
+    d.close(); if (typeof nearMsg === "function") nearMsg(I18N.t("fair.si.sent", { project: r.project }));
+  } catch (e) { d.querySelector("#fa-msg").textContent = I18N.why(e); } finally { b.disabled = false; }
+}
 const FAIR = (() => {
   // the licences MassBank accepts for contributed records
   const LICENSES = ["CC BY", "CC0", "CC BY-SA", "CC BY-NC", "CC BY-NC-SA"];
@@ -73,12 +85,21 @@ const FAIR = (() => {
       ${mb ? `<fieldset class="fa"><legend>${T("fair.record")}</legend>${f("contrib", "fair.contributor", mem0.contributor || "")}${f("id", "fair.recordId", "MZLAB" + String(spec.sid).replace(/\W+/g, "").padStart(5, "0"))}
         ${f("authors", "fair.authors", mem0.authors || "")}${sel("lic", "fair.license", LICENSES, mem0.license || "CC BY")}</fieldset>` : ""}
       <div id="fa-msg" class="sm" role="alert" style="margin:8px 0"></div>
-      <div class="bar"><button type="button" id="fa-go" class="pri">${T("fair.download")}</button></div>`;
+      <div class="bar">${mb ? "" : `<button type="button" id="fa-send" title="${T(window.MZLAB_DESKTOP ? "fair.si.sendTip" : "fair.si.sendApp")}" ${window.MZLAB_DESKTOP ? "" : "disabled"}>${T("fair.si.send")}</button>`}<button type="button" id="fa-go" class="pri">${T("fair.download")}</button></div>`;
     const $ = id => d.querySelector("#fa-" + id), val = id => ($(id) ? $(id).value.trim() : "");
     $("x").onclick = () => { if (window.DLG) DLG.cancel(d); else d.close(); };
     if ($("draw")) $("draw").onclick = async () => { try { $("smiles").value = (await TPDraw.smiles()) || ""; $("smiles").dispatchEvent(new Event("change")); } catch (_) { /* drawing not ready */ } };
     let calc = null;
     $("smiles").onchange = async () => { calc = await fromSmiles(val("smiles")); $("calc").textContent = calc ? `${calc.formula}, ${calc.mass.toFixed(6)}` : (val("smiles") ? T("fair.err.smilesBad") : ""); if (calc && $("formula") && !val("formula")) $("formula").value = calc.formula; };
+    /** the `.ms` text of the spectrum with the fields of the dialog; null when it cannot be written (the reason is in the dialog) */
+    const msText = async () => {
+      const m = $("msg"); m.textContent = "";
+      if (!(spec.prec > 0)) { m.textContent = T("fair.err.prec"); return null; }
+      const doc = await engine("sirius", {}, spec, { ms1: await ms1Of(spec), adduct: val("prec"), name: val("name") || `${safe(spec.file)}_${spec.sid}`, formula: val("formula") });
+      if (doc.text == null) m.textContent = T("err.export.peaks");
+      return doc.text;
+    };
+    if ($("send")) $("send").onclick = () => sendFrom(d, msText, { file: spec.file, sid: spec.sid });
     $("go").onclick = async () => {
       const m = $("msg"); calc = await fromSmiles(val("smiles"));
       if (mb) {
@@ -90,10 +111,8 @@ const FAIR = (() => {
         dl(`${safe(spec.file)}_scan_${spec.sid}_massbank.txt`, doc.text, "text/plain;charset=utf-8");
         if (window.WORKFLOW) WORKFLOW.logOp("export_massbank_record", { file: spec.file, sid: spec.sid });
       } else {
-        if (!(spec.prec > 0)) { m.textContent = T("fair.err.prec"); return; }
-        const doc = await engine("sirius", {}, spec, { ms1: await ms1Of(spec), adduct: val("prec"), name: val("name") || `${safe(spec.file)}_${spec.sid}`, formula: val("formula") });
-        if (doc.text == null) { m.textContent = T("err.export.peaks"); return; }
-        dl(`${safe(spec.file)}_scan_${spec.sid}.ms`, doc.text, "text/plain;charset=utf-8");
+        const text = await msText(); if (text == null) return;
+        dl(`${safe(spec.file)}_scan_${spec.sid}.ms`, text, "text/plain;charset=utf-8");
         if (window.WORKFLOW) WORKFLOW.logOp("export_sirius_ms", { file: spec.file, sid: spec.sid });
       }
       d.close();
@@ -102,7 +121,7 @@ const FAIR = (() => {
   }
 
   const massbank = p => openDialog(p, "massbank"), sirius = p => openDialog(p, "sirius");
-  return { LICENSES, massbank, sirius, specOf, available };
+  return { LICENSES, massbank, sirius, toSirius, specOf, available };
 })();
 if (typeof window !== "undefined") window.FAIR = FAIR;
 // the actions of the spectrum menu (registry actions/1): a high-resolution MS2 spectrum as a MassBank record or a SIRIUS .ms file

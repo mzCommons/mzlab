@@ -193,6 +193,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   run context
        mzlab-cli llm replay REG.jsonl --conv CONV.json [--turn N] [--strict]   replay
        mzlab-cli llm eval CASES_DIR --replay DIR   score cases
+       mzlab-cli sirius status [--port N]   SIRIUS state
+       mzlab-cli sirius send FILE|- [--name NAME] [--dry-run] [--port N]   to SIRIUS
        mzlab-cli completions bash   bash script
        mzlab-cli completions zsh   zsh completion script
        mzlab-cli completions fish   fish script
@@ -400,6 +402,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   run context
        mzlab-cli llm replay REG.jsonl --conv CONV.json [--turn N] [--strict]   replay
        mzlab-cli llm eval CASES_DIR --replay DIR   score cases
+       mzlab-cli sirius status [--port N]   SIRIUS state
+       mzlab-cli sirius send FILE|- [--name NAME] [--dry-run] [--port N]   to SIRIUS
        mzlab-cli completions bash   bash script
        mzlab-cli completions zsh   zsh completion script
        mzlab-cli completions fish   fish script
@@ -607,6 +611,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   run context
        mzlab-cli llm replay REG.jsonl --conv CONV.json [--turn N] [--strict]   replay
        mzlab-cli llm eval CASES_DIR --replay DIR   score cases
+       mzlab-cli sirius status [--port N]   SIRIUS state
+       mzlab-cli sirius send FILE|- [--name NAME] [--dry-run] [--port N]   to SIRIUS
        mzlab-cli completions bash   bash script
        mzlab-cli completions zsh   zsh completion script
        mzlab-cli completions fish   fish script

@@ -209,7 +209,7 @@ I18N.add("en", {
   "fair.mb.title": "MassBank record",
   "fair.si.title": "File for SIRIUS 6",
   "fair.mb.note": "A text file in MassBank 2.x format with this MS2 spectrum: nothing is sent, you upload it where you choose. You type the name, SMILES and InChIKey of the compound.",
-  "fair.si.note": "A .ms file with the MS2 spectrum (and the MS1 isotopes if the file says which scan they come from). The formula is optional. Nothing is sent.",
+  "fair.si.note": "A .ms file with the MS2 spectrum (and the MS1 isotopes if the file says which scan they come from). The formula is optional. mzLab sends nothing to a server.",
   "fair.noCe": "collision energy not stated",
   "fair.compound": "Compound",
   "fair.name": "Name",
