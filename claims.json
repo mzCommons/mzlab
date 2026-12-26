@@ -1,15 +1,1 @@
-{
-  "ROW-OPENING-STAYS": {
-    "branch": "claude/reopened-row-stays",
-    "checkout": "488e5fbc4b81432a9e9d9cfe071025cd",
-    "created": 1798263007,
-    "expires": 1798291807,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/upload-rows.js",
-      "tests/test_righe_carico.py"
-    ],
-    "seen": 1798263007
-  }
-}
+{}
