@@ -154,6 +154,48 @@ fn a_mea_is_traces_over_the_retention_time() {
 }
 
 #[test]
+fn a_raw_of_totalchrom_is_the_trace_of_its_detector() {
+    for name in ["S 1.raw", "S 1.RAW", "S 1.penx"] {
+        let mut l = open(name, totalchrom()).unwrap();
+        assert_eq!(l.format().id(), "totalchrom");
+        assert!(l.index(0).unwrap().is_empty());
+        assert_eq!(ids(&mut *l), ["Detector A"]);
+        let (time, y) = trace(&mut *l, "Detector A");
+        assert_eq!(y, FID.map(f64::from));
+        let near = |(k, t): (usize, &f64)| (t - k as f64 / 1500.0).abs() < 1e-15;
+        assert!(time.iter().enumerate().all(near), "{time:?}");
+        let text = mzml(&mut *l);
+        assert!(text.contains("startTimeStamp=\"2020-01-02T03:04:05"));
+        for told in ["GC 500", "Mix 1 by FID", "Column 30 m"] {
+            assert!(text.contains(told), "{told}");
+        }
+        assert!(text.contains("MS:1000824") && !text.contains("Thermo"));
+        // the ending the page gives is not the name of the file
+        assert!(!text.contains(".penx"));
+        assert_eq!(l.losses(0).unwrap().cause, "");
+    }
+}
+
+#[test]
+fn a_cut_raw_of_totalchrom_keeps_its_points() {
+    let whole = totalchrom();
+    let points: Vec<u8> = FID.iter().flat_map(|v| v.to_be_bytes()).collect();
+    let start = whole.windows(points.len()).position(|w| w == points);
+    let start = start.unwrap();
+    let mut l = open("a.raw", &whole[..start + 14]).unwrap();
+    assert_eq!(trace(&mut *l, "Detector A").1, [1000.0, 1010.0, 5000.0]);
+    assert_eq!(l.missing(0), 1);
+    // the method alone is missing: every point is there
+    let mut l = open("a.raw", &whole[..start + points.len() + 9]).unwrap();
+    assert_eq!(trace(&mut *l, "Detector A").1.len(), FID.len());
+    assert_eq!(l.missing(0), 0);
+    for n in [4, 90, start, start + 3] {
+        let e = open("a.raw", &whole[..n]).err().unwrap();
+        assert!(e.contains("a.raw"), "{n}: {e}");
+    }
+}
+
+#[test]
 fn a_mzdb_joins_the_slices_of_each_spectrum() {
     let mut l = open("a.mzDB", mzdb()).unwrap();
     is_the_run(&mut *l, "mzdb");

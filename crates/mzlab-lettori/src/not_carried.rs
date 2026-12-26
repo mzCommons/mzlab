@@ -90,6 +90,12 @@ pub const GAS_MEA: &[(&str, &str)] = &[(
     OUT_OF_MODEL,
 )];
 
+/// `.raw` files of TotalChrom (docs/agenti/small-formats.md).
+pub const TOTALCHROM: &[(&str, &str)] = &[
+    ("settings of the chromatograph in the method", NOT_DECODED),
+    ("sums of the file", OUT_OF_MODEL),
+];
+
 /// `.mzDB` files (docs/agenti/small-formats.md).
 pub const MZDB: &[(&str, &str)] = &[
     ("chromatograms of the file", NOT_DECODED),

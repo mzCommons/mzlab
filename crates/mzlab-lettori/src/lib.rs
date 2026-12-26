@@ -72,6 +72,8 @@ pub mod t2d;
 mod textcopy;
 #[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
 mod tof_frames;
+#[cfg(any(feature = "totalchrom", feature = "tutte"))]
+pub mod totalchrom;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -128,6 +130,8 @@ static ENTRY_JCAMP: ReaderEntry = jcamp::reader::ENTRY;
 static ENTRY_SPC: ReaderEntry = spc::reader::ENTRY;
 #[cfg(any(feature = "mea", feature = "tutte"))]
 static ENTRY_MEA: ReaderEntry = mea::ENTRY;
+#[cfg(any(feature = "totalchrom", feature = "tutte"))]
+static ENTRY_TOTALCHROM: ReaderEntry = totalchrom::ENTRY;
 #[cfg(any(feature = "mzdb", feature = "tutte"))]
 static ENTRY_MZDB: ReaderEntry = mzdb::ENTRY;
 #[cfg(any(feature = "markup", feature = "tutte"))]
@@ -245,6 +249,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_ANIML),
         #[cfg(any(feature = "mea", feature = "tutte"))]
         Some(&ENTRY_MEA),
+        #[cfg(any(feature = "totalchrom", feature = "tutte"))]
+        Some(&ENTRY_TOTALCHROM),
         #[cfg(any(feature = "mzdb", feature = "tutte"))]
         Some(&ENTRY_MZDB),
         #[cfg(any(feature = "agilent", feature = "tutte"))]

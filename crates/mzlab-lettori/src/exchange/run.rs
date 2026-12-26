@@ -68,6 +68,8 @@ pub(crate) struct About {
     pub(crate) sample: Option<String>,
     /// ("source" | "analyzer" | "detector", accession, name).
     pub(crate) components: Vec<(String, String, String)>,
+    /// (accession, name) of the source file, when its ending names another format.
+    pub(crate) source: Vec<(String, String)>,
     /// (name in the file, value, does it name a person or a place).
     pub(crate) fields: Vec<(String, String, bool)>,
 }
@@ -381,6 +383,7 @@ impl Reader for Open {
             instrument: model.map(|m| ("MS:1000031".to_string(), m.clone())),
             acquired: a.acquired.clone(),
             components: a.components.clone(),
+            source_cv: a.source.clone(),
             sources: vec![name.to_string()],
             source_sha1: sum.into_iter().collect(),
             run_params: vec![(method::USERPARAM.to_string(), document)],
