@@ -197,6 +197,7 @@
   },
   "REF-BINARY-ENCODING": {
     "branch": "codex/8774-reference-encoding",
+    "checkout": "0dce9288064945b4a5c6617cabb28b8b",
     "created": 1798323026,
     "expires": 1798337426,
     "lease": 14400,
