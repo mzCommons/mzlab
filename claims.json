@@ -1,22 +1,4 @@
 {
-  "APP-TAURI-213": {
-    "branch": "claude/tauri-213",
-    "checkout": "e0cb53a749ea4b29a7b7ad053d1d57df",
-    "created": 1798314720,
-    "expires": 1798343520,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/desktop.yml",
-      ".github/workflows/pages.yml",
-      "Cargo.lock",
-      "THIRD-PARTY-NOTICES.txt",
-      "crates/mzlab-desktop/Cargo.toml",
-      "crates/mzlab-desktop/tauri.conf.json",
-      "tools/ci_tools.json"
-    ],
-    "seen": 1798314720
-  },
   "MSP-EDITOR": {
     "branch": "claude/msp-editor",
     "checkout": "f1fc955ff20c47048d660d747d8ee5b1",
