@@ -1,6 +1,7 @@
 {
   "ROW-XIC": {
     "branch": "claude/project-thread-ruj8pc",
+    "checkout": "24e369e1012c40b790f35072449f5fae",
     "created": 1798308612,
     "expires": 1798319412,
     "lease": 10800,
