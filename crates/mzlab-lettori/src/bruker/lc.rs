@@ -78,7 +78,7 @@ impl Lc {
             let mut b = Vec::new();
             let read = limits.fits(m.dim.saturating_mul(4)).and_then(|()| {
                 b.resize(m.dim as usize, 0);
-                Ok(m.data.read_at(0, &mut b)?)
+                m.data.read_at(0, &mut b)
             });
             if read.is_err() {
                 lc.lost += 1;

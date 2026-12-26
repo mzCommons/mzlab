@@ -14,7 +14,10 @@ pub(super) fn has_index(fs: &FileSet) -> bool {
 /// A run without mass spectra is known by the signals of its detectors, or by the traces of a MassHunter module (`.cd` with its `.cg`).
 pub(super) fn only_detectors(fs: &mut FileSet) -> Fiducia {
     let signals = lc::detector_files(fs);
-    if signals.iter().any(|(i, _)| super::super::detector::known(&fs.testa(*i, 4))) {
+    if signals
+        .iter()
+        .any(|(i, _)| super::super::detector::known(&fs.testa(*i, 4)))
+    {
         return Fiducia::Si;
     }
     let traces = [".cd", ".cg"].iter().all(|e| fs.find(e).is_some());
@@ -38,7 +41,10 @@ pub(super) fn with_scans(mut d: AgilentD, scans: bool, points: bool) -> Result<A
     }
     if points {
         d.damaged = 1;
-        d.notes.push(format!("{SCAN} is missing: the spectra of {} are not read", d.data_file));
+        d.notes.push(format!(
+            "{SCAN} is missing: the spectra of {} are not read",
+            d.data_file
+        ));
     }
     Ok(d)
 }
@@ -85,7 +91,11 @@ pub(super) fn points_file(fs: &FileSet, peaks: bool) -> (Option<usize>, &'static
     let at = (peak.filter(|&i| fs.members[i].dim > 0 && peaks))
         .or(profile)
         .or(peak);
-    let own = if at.is_some() && at == profile { PROFILE } else { PEAK };
+    let own = if at.is_some() && at == profile {
+        PROFILE
+    } else {
+        PEAK
+    };
     (at, own)
 }
 

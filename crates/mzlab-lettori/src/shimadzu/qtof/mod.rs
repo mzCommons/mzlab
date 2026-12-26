@@ -14,8 +14,8 @@ use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, Sample, ScanEntry};
 
 use super::load::{Data, Event as Seen, Fam};
-use super::meta::{self, Meta};
 use super::lss::Lss;
+use super::meta::{self, Meta};
 use super::refusal;
 use params::{Calibration, Dependent, Event};
 use points::{u32_at, u64_at};

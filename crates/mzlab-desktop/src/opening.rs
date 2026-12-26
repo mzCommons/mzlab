@@ -181,7 +181,11 @@ pub fn with_image_half(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::with_capacity(paths.len());
     for p in &paths {
         out.push(p.clone());
-        let others = image(p).then(|| companions_in_dir(p)).unwrap_or_default();
+        let others = if image(p) {
+            companions_in_dir(p)
+        } else {
+            Vec::new()
+        };
         for other in others {
             if !paths.contains(&other) && !out.contains(&other) {
                 out.push(other);

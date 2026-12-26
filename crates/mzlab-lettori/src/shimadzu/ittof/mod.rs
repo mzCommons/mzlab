@@ -13,8 +13,8 @@ use mzlab_core::ole::Ole;
 use mzlab_core::readers::{Limits, Sample, ScanEntry};
 
 use super::load::{Data, Event as Seen, Fam};
-use super::meta::{self, Meta};
 use super::lss::Lss;
+use super::meta::{self, Meta};
 use super::refusal;
 use calibration::Calibration;
 use record::{i32_at, Head};

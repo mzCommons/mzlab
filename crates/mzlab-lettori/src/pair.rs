@@ -117,7 +117,9 @@ const DX: &str = ".dx";
 pub fn is_dx_part(name: &str) -> bool {
     let low = name.to_ascii_lowercase();
     let own = low.rsplit(['/', '\\']).next().unwrap_or(&low);
-    DX_PARTS.iter().any(|e| own.len() > e.len() && own.ends_with(e))
+    DX_PARTS
+        .iter()
+        .any(|e| own.len() > e.len() && own.ends_with(e))
 }
 
 /// Every other file of the run `path` leads, in its own folder: the second half of a pair, or the spectra of an OpenLab `.dx`, in the order of `DX_PARTS`.

@@ -189,7 +189,12 @@ fn points(b: &[u8], p: &Places) -> Option<Points> {
     let Some(step) = step.filter(|s| last == first || *s <= last - first) else {
         let gaps = y.len() - usize::from(!slopes_of(v));
         let step = (last - first) / gaps.max(1) as f64;
-        return ended.then_some(Points { y, first, step, of: None });
+        return ended.then_some(Points {
+            y,
+            first,
+            step,
+            of: None,
+        });
     };
     let gaps = ((last - first) / step).round() as usize;
     // some end with a word that is no point
@@ -212,7 +217,12 @@ fn points(b: &[u8], p: &Places) -> Option<Points> {
 #[allow(clippy::type_complexity)]
 fn readings(b: &[u8]) -> Option<(Vec<(f64, f64)>, Option<usize>)> {
     let two = b.get(super::CH_DATA..)?.chunks_exact(16);
-    let point = |c: &[u8]| Some((at(c, 0).map(f64::from_le_bytes)?, at(c, 8).map(f64::from_le_bytes)?));
+    let point = |c: &[u8]| {
+        Some((
+            at(c, 0).map(f64::from_le_bytes)?,
+            at(c, 8).map(f64::from_le_bytes)?,
+        ))
+    };
     let all: Vec<(f64, f64)> = two.filter_map(point).collect();
     let last = at(b, 0x11E).map(f32::from_be_bytes)?;
     let of = (f64::from(last) / 1000.0).round() as usize;
@@ -238,7 +248,9 @@ pub(super) fn signal(name: &str, b: &[u8]) -> Result<(Chromatogram, Option<Strin
     }
     .ok_or("no scale of its values")?;
     let lost = of.map(|n| format!("{} of {n} points read", raw.len()));
-    let points = raw.into_iter().map(|(ms, y)| (ms / 60000.0, y * scale + zero));
+    let points = raw
+        .into_iter()
+        .map(|(ms, y)| (ms / 60000.0, y * scale + zero));
     let read = points.filter(|(t, y)| t.is_finite() && y.is_finite());
     let (time, y) = read.unzip();
     let stem = name.rsplit_once('.').map_or(name, |(s, _)| s);

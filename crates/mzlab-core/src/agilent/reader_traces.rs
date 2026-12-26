@@ -51,11 +51,10 @@ pub(super) fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
         .ok_or_else(bad)?;
     let key = (mz * 100.0).round() as i64;
     let index = l.survey()
-        + l
-        .sim_ions()
-        .iter()
-        .position(|&k| k == key)
-        .ok_or_else(bad)?;
+        + l.sim_ions()
+            .iter()
+            .position(|&k| k == key)
+            .ok_or_else(bad)?;
     if l.sic.is_none() {
         let mut sic = SicTraces::new();
         for i in l.scans.clone() {

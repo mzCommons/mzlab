@@ -70,7 +70,11 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         sha1,
         bytes: m.dim,
     }];
-    Ok(Box::new(TraceReader::new(ENTRY.id, Box::new(source), files)))
+    Ok(Box::new(TraceReader::new(
+        ENTRY.id,
+        Box::new(source),
+        files,
+    )))
 }
 
 /// The files of the raw data by their id, from the list `header.xml`.
@@ -82,7 +86,9 @@ fn names(xml: &str) -> Vec<(String, String)> {
         };
         Some((get("RawDataFileId")?, get("RawDataFilename")?))
     };
-    xml.split("<ChromeleonElement ").filter_map(element).collect()
+    xml.split("<ChromeleonElement ")
+        .filter_map(element)
+        .collect()
 }
 
 struct Backup {

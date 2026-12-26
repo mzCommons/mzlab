@@ -60,7 +60,11 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         run: Some(run),
         device,
     };
-    Ok(Box::new(TraceReader::new(ENTRY.id, Box::new(source), files)))
+    Ok(Box::new(TraceReader::new(
+        ENTRY.id,
+        Box::new(source),
+        files,
+    )))
 }
 
 /// The `.d` folder of the files, or the name of the file alone.
@@ -69,7 +73,9 @@ fn name(fs: &FileSet) -> String {
     let path = older.map_or("", |m| m.name.as_str());
     let mut parts = path.rsplit(['/', '\\']);
     let file = parts.next().unwrap_or("");
-    let folder = parts.next().filter(|f| f.to_ascii_lowercase().ends_with(".d"));
+    let folder = parts
+        .next()
+        .filter(|f| f.to_ascii_lowercase().ends_with(".d"));
     let name = folder.unwrap_or(file);
     name.rsplit_once('.').map_or(name, |n| n.0).to_string()
 }

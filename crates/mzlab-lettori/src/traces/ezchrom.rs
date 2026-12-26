@@ -240,7 +240,7 @@ fn exported(t: &str) -> (Run, About) {
     if !t.ends_with('\n') {
         lines.pop();
     }
-    let split = |l: &str| l.contains('\t').then_some('\t').unwrap_or(',');
+    let split = |l: &str| if l.contains('\t') { '\t' } else { ',' };
     let head: Vec<Vec<&str>> = (lines.iter())
         .take_while(|l| !l.is_empty() && number(l).is_none())
         .map(|l| l.split(split(l)).map(str::trim).collect())

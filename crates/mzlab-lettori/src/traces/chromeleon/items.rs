@@ -172,11 +172,19 @@ fn injection(head: &[u8], body: &[u8]) -> Injection {
     };
     add("type", text(body, &[19, 3, 3]), "");
     add("position", text(body, &[19, 5]), "");
-    add("injection volume", volume.map_or_else(String::new, |v| v.to_string()), "µL");
+    add(
+        "injection volume",
+        volume.map_or_else(String::new, |v| v.to_string()),
+        "µL",
+    );
     for (field, value) in Message(body) {
         if let (40, Value::Bytes(m)) = (field, value) {
             let method = Message(m).any(|v| matches!(v, (1, Value::Int(1))));
-            let what = if method { "instrument method" } else { "processing method" };
+            let what = if method {
+                "instrument method"
+            } else {
+                "processing method"
+            };
             add(what, text(m, &[2, 5]), "");
         }
     }

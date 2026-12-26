@@ -57,6 +57,8 @@ pub mod srm;
 #[cfg(any(feature = "t2d", feature = "tutte"))]
 pub mod t2d;
 mod textcopy;
+#[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
+mod tof_frames;
 #[cfg(any(
     feature = "aperti",
     feature = "brukerbaf",
@@ -64,8 +66,6 @@ mod textcopy;
     feature = "tutte"
 ))]
 pub mod traces;
-#[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
-mod tof_frames;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]

@@ -18,7 +18,9 @@ use mzlab_core::method_wiff::timestamp;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::Header;
 use mzlab_core::pressure_unit::pascal_per;
-use mzlab_core::readers::{ChromatogramEntry, Field, Format, Losses, Reader, ReaderEntry, Sample, ScanEntry};
+use mzlab_core::readers::{
+    ChromatogramEntry, Field, Format, Losses, Reader, ReaderEntry, Sample, ScanEntry,
+};
 use mzlab_core::wiff::dad::DadData;
 
 /// The readers of this folder, for the registry.

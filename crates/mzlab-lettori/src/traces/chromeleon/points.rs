@@ -62,7 +62,9 @@ fn number(b: &mut &[u8]) -> Option<(bool, i64)> {
 fn pairs(mut b: &[u8], out: &mut Vec<(f64, f64)>) -> Option<()> {
     let b = &mut b;
     let (_version, _zero) = (number(b)?, number(b)?);
-    let size = u64::try_from(number(b)?.1).ok().filter(|n| *n <= UNPACKED)?;
+    let size = u64::try_from(number(b)?.1)
+        .ok()
+        .filter(|n| *n <= UNPACKED)?;
     let _packed = number(b)?;
     // the size of the window: the output is one
     let (_, stream) = b.split_first()?;

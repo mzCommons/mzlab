@@ -12,7 +12,11 @@ fn bytes() -> Vec<u8> {
             o.push((s >> 16) as u8);
             continue;
         }
-        let far = if part(20).is_multiple_of(4) { 20 } else { o.len() };
+        let far = if part(20).is_multiple_of(4) {
+            20
+        } else {
+            o.len()
+        };
         let long = if part(12).is_multiple_of(50) { 400 } else { 12 };
         let distance = 1 + part(8) % far;
         for _ in 0..1 + part(4) % long {

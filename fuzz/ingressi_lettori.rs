@@ -220,7 +220,8 @@ pub fn lettori_xms(data: &[u8]) -> Found {
 /// A file with the traces of an LC or a GC: Empower, Chromeleon, HyStar, ChemStation, LabSolutions, OpenLab, Clarity, EZChrom, UNICORN.
 pub fn lettori_traces(data: &[u8]) -> Found {
     let names = [
-        "x.cmbx", "x.unt", "x.u2", "x.ch", "x.uv", "x.gcd", "x.dx", "x.prm", "x.dat", "x.asc", "x.res", "x.result",
+        "x.cmbx", "x.unt", "x.u2", "x.ch", "x.uv", "x.gcd", "x.dx", "x.prm", "x.dat", "x.asc",
+        "x.res", "x.result",
     ];
     let first = file("x.arw", data);
     names.iter().fold(first, |found, n| found.or(file(n, data)))

@@ -55,7 +55,11 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         name: m.name,
         bytes: m.dim,
     }];
-    Ok(Box::new(TraceReader::new(ENTRY.id, Box::new(source), files)))
+    Ok(Box::new(TraceReader::new(
+        ENTRY.id,
+        Box::new(source),
+        files,
+    )))
 }
 
 struct Arw {
@@ -114,7 +118,7 @@ impl Arw {
         let cut = !whole && lines.pop().is_some();
         let axis = lines.iter().position(|l| starts(l) == "wavelength");
         let data = |l: &&[u8]| numbers(l).is_some_and(|v| v.len() > 1);
-        let first = axis.or_else(|| lines.iter().position(|l| data(&l)));
+        let first = axis.or_else(|| lines.iter().position(data));
         let Some(first) = first else {
             return Err(refusal("the file holds no trace"));
         };

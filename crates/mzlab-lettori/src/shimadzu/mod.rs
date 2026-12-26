@@ -99,9 +99,7 @@ fn other(m: &mut mzlab_core::readers::Member) -> Option<Content> {
 
 fn recognize(fs: &mut FileSet) -> Fiducia {
     match find(fs) {
-        Some((_, Content::Data | Content::QTof | Content::ItTof | Content::LcOnly)) => {
-            Fiducia::Si
-        }
+        Some((_, Content::Data | Content::QTof | Content::ItTof | Content::LcOnly)) => Fiducia::Si,
         Some((_, Content::Ignoto(_) | Content::Broken)) => Fiducia::Forse,
         None => Fiducia::No,
     }

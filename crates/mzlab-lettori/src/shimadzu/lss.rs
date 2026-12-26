@@ -37,7 +37,9 @@ fn tag<'a>(xml: &'a str, tag: &str) -> Option<&'a str> {
 
 /// A number written as the 16 hexadecimal digits of the 8 bytes of a little-endian `f64`.
 fn hex(text: &str) -> Option<f64> {
-    let v = u64::from_str_radix(text, 16).ok().filter(|_| text.len() == 16)?;
+    let v = u64::from_str_radix(text, 16)
+        .ok()
+        .filter(|_| text.len() == 16)?;
     Some(f64::from_bits(v.swap_bytes())).filter(|v| v.is_finite())
 }
 
@@ -73,7 +75,10 @@ impl Channel {
         let gain = number_of("CF").unwrap_or(1.0) * number_of("GF").unwrap_or(1.0);
         let unit = if unit == "C" { "°C" } else { unit };
         Some(Channel {
-            stream: format!("{} Ch{number}", if status { "StatusLog" } else { "Chromatogram" }),
+            stream: format!(
+                "{} Ch{number}",
+                if status { "StatusLog" } else { "Chromatogram" }
+            ),
             entry: number - 1 + if status { SIGNALS } else { 0 },
             name: name(item),
             delay: number_of("DLT").unwrap_or(0.0),
@@ -119,7 +124,10 @@ fn name(item: &str) -> String {
     {
         name = format!("{name} {m}");
     }
-    name.trim().replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+    name.trim()
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
 }
 
 /// The values of a stream and whether they are all there; a cut or damaged one gives those before the damage.
@@ -129,7 +137,9 @@ fn read(b: &[u8]) -> (Vec<f64>, bool) {
     };
     // plain values: a coded one never takes eight bytes. The length in the head may leave the values out, and a few bytes may follow them
     let said = pda::length(b, 0).unwrap_or(0).max(b.len());
-    if n.checked_mul(8).is_some_and(|v| v > 0 && v <= said.saturating_sub(HEAD)) {
+    if n.checked_mul(8)
+        .is_some_and(|v| v > 0 && v <= said.saturating_sub(HEAD))
+    {
         let values = b.get(HEAD..).unwrap_or_default().as_chunks::<8>().0;
         let y = values.iter().take(n).map(|v| f64::from_le_bytes(*v));
         return (y.collect(), values.len() >= n);

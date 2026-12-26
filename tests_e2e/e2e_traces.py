@@ -1,8 +1,8 @@
 """Runs of an LC or a GC without mass spectra (invented numbers, written below) open on the site: each file is a sample with no scans whose traces are drawn, a diode array has its map and its UV spectra,
 a Chromeleon backup is a sample for each injection, a cut file opens with what it has and its row says so (shell.js SITE_NAT, lettore-esterno.js, agilent-d.js; docs/agenti/traces.md).
 Needs the site and the modules: tools/prepara_sito.py."""
-# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/agilent-d.js, mzlab/web/shell.js, crates/mzlab-lettori/src/traces/mod.rs, crates/mzlab-lettori/src/traces/empower.rs, crates/mzlab-lettori/src/traces/chromeleon, crates/mzlab-lettori/src/bruker/lc_only.rs
-import os, shutil, struct, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/agilent-d.js, mzlab/web/shell.js, crates/mzlab-lettori/src/traces/mod.rs, crates/mzlab-lettori/src/traces/empower.rs, crates/mzlab-lettori/src/traces/chromeleon, crates/mzlab-lettori/src/traces/clarity.rs, crates/mzlab-lettori/src/traces/ezchrom.rs, crates/mzlab-lettori/src/traces/unicorn, crates/mzlab-core/src/zipread/result.rs, crates/mzlab-lettori/src/bruker/lc_only.rs
+import gzip, io, os, shutil, struct, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
 
@@ -65,7 +65,37 @@ def cmbx(path):
         z.writestr("header.xml", "<ChromeleonHeader/>")
 
 
+def prm():
+    """A chromatogram of Clarity with one detector."""
+    text = lambda t: b"\xff\xfe\xff" + bytes([len(t)]) + t.encode("utf-16-le")
+    val = lambda n, kind, v: bytes([len(n)]) + n.encode() + bytes([kind]) + v
+    z = gzip.compress(struct.pack("<60f", *[k % 7 for k in range(60)]))
+    return (b"\x5a\xa5" + bytes(254) + text("Root") + val("RAWData6", 5, struct.pack("<I", len(z)) + z) + val("RAWSize", 1, struct.pack("<i", 60))
+            + val("MinTicks", 2, struct.pack("<d", 30)) + val("DetName", 3, text("ELSD")) + val("RTFComments", 3, text("")))
+
+
+def zipped(files):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        for n, b in files: z.writestr(n, b)
+    return out.getvalue()
+
+
+def akta():
+    """The zip UNICORN exports: a curve in a zip of its own."""
+    f = lambda v: struct.pack("<20f", *v)
+    curve = zipped([("CoordinateData.Amplitudes", f(k % 5 for k in range(20))), ("CoordinateData.Volumes", f(k / 2 for k in range(20)))])
+    chart = ('<Chromatogram UNICORNVersion="7"><ChromatogramName>C 1</ChromatogramName><Curves><Curve CurveDataType="UV"><Name>UV 1_280</Name><IsoChroneType>Time</IsoChroneType>'
+             "<DistanceBetweenPoints>0.1</DistanceBetweenPoints><DistanceToStartPoint>0</DistanceToStartPoint><TimeUnit>min</TimeUnit><AmplitudeUnit>mAU</AmplitudeUnit><VolumeUnit>ml</VolumeUnit>"
+             "<BinaryCurvePointsFileName>Chrom.1_1_True</BinaryCurvePointsFileName></Curve></Curves></Chromatogram>")
+    return zipped([("Result.xml", "<Result><Name>Invented</Name></Result>"), ("Chrom.1.Xml", chart), ("Chrom.1_1_True", curve)])
+
+
+ASC = ("Version:\t3\r\nMaxchannels:\t1\r\nSampling Rate:\t2\tHz\r\nTotal Data Points:\t40\tPts.\r\nY Axis Title:\tmAU\r\nY Axis Multiplier:\t0.001\r\n"
+       + "".join(f"{100 * (k % 6)}\r\n" for k in range(40)))
+
 d = Path(tempfile.mkdtemp(prefix="e2e_traces_"))
+(d / "clarity.prm").write_bytes(prm()); (d / "elite.dat.asc").write_text(ASC, newline=""); (d / "akta 7.zip").write_bytes(akta()); (d / "grid.asc").write_text("ncols 4\nnrows 3\n")
 (d / "trace.arw").write_text(ARW, newline=""); (d / "matrix.arw").write_text(MATRIX, newline=""); (d / "cut.arw").write_text(ARW[:-2], newline="")
 (d / "photo.arw").write_bytes(b"II*\0" + bytes(500)); (d / "FID1A.ch").write_bytes(ch()); (d / "lc.unt").write_bytes(unt()); cmbx(d / "backup.cmbx")
 gc = d / "in" / "gc.D"; gc.mkdir(parents=True); (gc / "FID1A.ch").write_bytes(ch()); (gc / "ACQ.TXT").write_text("x")
@@ -112,9 +142,23 @@ try:
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('photo.arw')", timeout=60000)
             assert len(pg.evaluate("ST.files")) == 9
         step("a photo of the same extension is refused", photo)
+        def later():
+            n = len(pg.evaluate("ST.files"))
+            pg.set_input_files("#pick", [str(d / f) for f in ("clarity.prm", "elite.dat.asc", "akta 7.zip")])
+            pg.wait_for_function("n => UPBUSY === 0 && ST.files.length === n + 3", arg=n, timeout=120000)
+            pg.evaluate("document.querySelector('#opbtn').click()")
+            pg.wait_for_function("n => E.files.length === n + 3 && E.pending.length === 0", arg=n, timeout=120000)
+            got = pg.evaluate("E.files.slice(-3).map(f => (f.analog || []).map(a => a.id))")
+            assert sorted(got) == [["Channel 1"], ["ELSD"], ["UV 1_280", "Volume"]], got
+        step("Clarity, EZChrom and the zip of UNICORN open", later)
+        def grid():
+            n = len(pg.evaluate("ST.files")); pg.set_input_files("#pick", str(d / "grid.asc"))
+            pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('grid.asc')", timeout=60000)
+            assert len(pg.evaluate("ST.files")) == n
+        step("a grid of the extension of EZChrom is refused", grid)
         def modules():
             fams = {u.split("wasm-lettori/")[1].split("/")[0].split(".")[0] for u in asked}
-            fams.discard("manifest"); assert fams == {"aperti", "agilent", "bruker"}, fams
+            fams.discard("manifest"); assert fams == {"aperti", "agilent", "bruker", "thermo"}, fams
         step("only the modules of these files were downloaded", modules)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)

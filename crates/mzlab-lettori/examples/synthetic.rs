@@ -3,6 +3,8 @@
 //!   sintetici OUTDIR
 use std::path::Path;
 
+#[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
+mod agilent_synth;
 #[path = "../tests/common/mod.rs"]
 mod common;
 #[path = "../tests/common_baf/mod.rs"]
@@ -17,8 +19,6 @@ mod common_imzml;
 mod common_mcf;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
-#[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
-mod agilent_synth;
 #[path = "../tests/common_t2d/mod.rs"]
 mod common_t2d;
 #[path = "../tests/common_traces/mod.rs"]
@@ -119,8 +119,14 @@ fn traces(w: &dyn Fn(&str, Vec<u8>)) {
     w("traces/gc.D/dad1.uv", common_traces::uv());
     // an injection of OpenLab with its spectra beside it
     let xsd = agilent_synth::lc::xsd("DataDependentScanParamType");
-    w("traces/lcms/run 1.dx", common_traces::dx::run(&[("MSData/MSScan.xsd", xsd)]));
-    for (end, b) in ["Scan", "Peak", "Profile"].iter().zip(agilent_synth::lc::two_cycles()) {
+    w(
+        "traces/lcms/run 1.dx",
+        common_traces::dx::run(&[("MSData/MSScan.xsd", xsd)]),
+    );
+    for (end, b) in ["Scan", "Peak", "Profile"]
+        .iter()
+        .zip(agilent_synth::lc::two_cycles())
+    {
         w(&format!("traces/lcms/run 1.MS{end}.bin"), b);
     }
 }

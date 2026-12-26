@@ -333,12 +333,24 @@ fn an_export_of_unicorn_is_written_whole() {
     let got = |z: Vec<u8>, name: &str| {
         let mut out = Sink::default();
         let (mut src, len) = open(z);
-        unzip(&mut src, len, name, &mut out, Limit::Usual(1 << 30), false, false).map(|_| out.files)
+        unzip(
+            &mut src,
+            len,
+            name,
+            &mut out,
+            Limit::Usual(1 << 30),
+            false,
+            false,
+        )
+        .map(|_| out.files)
     };
     let one = vec![("run 7.Result".to_string(), z.clone())];
     assert_eq!(got(z, "run 7.zip").unwrap(), one);
     // with a run beside it, or with no curve, it is an archive like the others
-    let more: Vec<_> = of.into_iter().chain([("a.mzML", 0, &b"<mzML/>"[..])]).collect();
+    let more: Vec<_> = of
+        .into_iter()
+        .chain([("a.mzML", 0, &b"<mzML/>"[..])])
+        .collect();
     assert_eq!(got(zip(&more, 0), "run 7.zip").unwrap()[0].0, "a.mzML");
     assert!(got(zip(&of[..2], 0), "run 7.zip").is_err());
 }

@@ -148,7 +148,10 @@ fn a_cut_trace_of_version_130_keeps_its_times() {
     let mut b = stepped(head("130", "mAU", "", ends), 1, 1);
     b.extend([0x10, 4, 0, 8, 0xff, 0xfe, 0, 2, 0, 4, 0, 0]);
     let (t, lost) = signal("dad1A.ch", &b).unwrap();
-    assert_eq!((millis(&t), lost), (vec![-1000.0, 0.0, 1000.0, 2000.0], None));
+    assert_eq!(
+        (millis(&t), lost),
+        (vec![-1000.0, 0.0, 1000.0, 2000.0], None)
+    );
     let (t, lost) = signal("dad1A.ch", &b[..b.len() - 5]).unwrap();
     assert_eq!(millis(&t), [-1000.0, 0.0]);
     assert_eq!(lost.as_deref(), Some("2 of 4 points read"));

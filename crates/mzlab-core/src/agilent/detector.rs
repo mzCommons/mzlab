@@ -62,7 +62,10 @@ pub(super) fn channel(b: &[u8]) -> Option<String> {
 
 pub(super) fn is_detector(name: &str) -> bool {
     let ext = name.rsplit_once('.').map_or("", |(_, e)| e);
-    !name.starts_with('.') && ["uv", "ch", "it"].iter().any(|e| ext.eq_ignore_ascii_case(e))
+    !name.starts_with('.')
+        && ["uv", "ch", "it"]
+            .iter()
+            .any(|e| ext.eq_ignore_ascii_case(e))
 }
 
 /// The version a file begins with, as a text after its length.
@@ -247,11 +250,7 @@ pub(super) fn read(files: &[(String, std::sync::Arc<Vec<u8>>)]) -> Found {
     let mut found = Found::default();
     for (name, bytes) in files {
         let is_uv = name.to_ascii_lowercase().ends_with(".uv");
-        let known: &[&[u8]] = if is_uv {
-            &UV_VERSIONS
-        } else {
-            &ch::VERSIONS
-        };
+        let known: &[&[u8]] = if is_uv { &UV_VERSIONS } else { &ch::VERSIONS };
         let v = version(bytes);
         let note = if !v.is_empty() && !known.contains(&v) {
             // a layout never seen, or no file of a detector: said in the document, and nothing of it counts as damaged
@@ -310,11 +309,12 @@ impl super::AgilentD {
             let p = places(b);
             let said = p.run.map(|(what, from)| (what, p.text(b, from)));
             let said = said.into_iter().filter(|(_, value)| !value.is_empty());
-            self.metadata.extend(said.map(|(what, value)| super::meta::Item {
-                origin: name.clone(),
-                name: what.into(),
-                value,
-            }));
+            self.metadata
+                .extend(said.map(|(what, value)| super::meta::Item {
+                    origin: name.clone(),
+                    name: what.into(),
+                    value,
+                }));
         }
         for (name, b) in files {
             let sha: String = (Sha1::digest(b.as_slice()).iter())

@@ -9,7 +9,13 @@ fn hex(v: f64) -> String {
 }
 
 /// A channel of the list: its type (1 a signal, 2 a status curve), its number and names, the delay and the step in ms, the unit shown and what one of it is.
-fn channel(status: bool, number: u32, names: [&str; 2], at: (f64, u32), unit: (&str, f64)) -> String {
+fn channel(
+    status: bool,
+    number: u32,
+    names: [&str; 2],
+    at: (f64, u32),
+    unit: (&str, f64),
+) -> String {
     let kind = if status { 2 } else { 1 };
     let ([name, more], (delay, step), (unit, one)) = (names, at, unit);
     format!(
@@ -48,15 +54,36 @@ fn marked(values: &[i64]) -> Vec<u8> {
 /// The signals of an LC: a UV detector (mAU, counts of 0.001), a channel the run did not use, the pressure of the pump and the oven.
 pub fn signals() -> Streams {
     let list = [
-        channel(false, 1, ["Detector A", "254nm"], (0.0, 500), ("mAU", 1000.0)),
+        channel(
+            false,
+            1,
+            ["Detector A", "254nm"],
+            (0.0, 500),
+            ("mAU", 1000.0),
+        ),
         channel(false, 2, ["Detector B", ""], (0.0, 500), ("mAU", 1000.0)),
-        channel(true, 1, ["Pump A Pressure", ""], (0.0, 1000), ("MPa", 100.0)),
-        channel(true, 2, ["Oven Temperature", ""], (2000.0, 1000), ("C", 10.0)),
+        channel(
+            true,
+            1,
+            ["Pump A Pressure", ""],
+            (0.0, 1000),
+            ("MPa", 100.0),
+        ),
+        channel(
+            true,
+            2,
+            ["Oven Temperature", ""],
+            (2000.0, 1000),
+            ("C", 10.0),
+        ),
     ];
     let list = format!("<DIL>{}</DIL>", list.concat());
     vec![
         ("LSS Raw Data/2D Data Item", list.into_bytes()),
-        ("LSS Raw Data/Chromatogram Ch1", marked(&[1000, 250_000, -500, 0])),
+        (
+            "LSS Raw Data/Chromatogram Ch1",
+            marked(&[1000, 250_000, -500, 0]),
+        ),
         ("LSS Raw Data/StatusLog Ch1", block(&[1000, 1010, 990])),
         ("LSS Raw Data/StatusLog Ch2", block(&[400, 401])),
     ]
@@ -72,6 +99,9 @@ pub fn gcd() -> Vec<u8> {
     let list = channel(false, 1, ["FID1", ""], (0.0, 40), ("uV", 1.0));
     ole(&[
         ("LSS Raw Data/2D Data Item", list.into_bytes()),
-        ("LSS Raw Data/Chromatogram Ch1", plain(&[1.5, 20.25, -3.0], 5)),
+        (
+            "LSS Raw Data/Chromatogram Ch1",
+            plain(&[1.5, 20.25, -3.0], 5),
+        ),
     ])
 }

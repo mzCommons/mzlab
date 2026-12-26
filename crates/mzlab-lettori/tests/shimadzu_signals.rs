@@ -22,7 +22,10 @@ fn traces(r: &mut dyn Reader) -> Vec<Chromatogram> {
 fn points(t: &Chromatogram) -> (Vec<f64>, Vec<f64>) {
     let round = |v: f64| (v * 1000.0).round() / 1000.0;
     let time = t.time.iter().map(|m| round(m * 60_000.0));
-    (time.collect(), t.intensity.iter().map(|y| round(*y)).collect())
+    (
+        time.collect(),
+        t.intensity.iter().map(|y| round(*y)).collect(),
+    )
 }
 
 #[test]
@@ -30,11 +33,17 @@ fn a_gas_chromatograph_alone() {
     let mut r = open("a.gcd", gcd());
     let all = traces(&mut *r);
     assert_eq!((all.len(), all[0].id.as_str()), (1, "FID1"));
-    assert_eq!((all[0].kind, all[0].unit.as_str()), (ChromKind::Analog, "uV"));
+    assert_eq!(
+        (all[0].kind, all[0].unit.as_str()),
+        (ChromKind::Analog, "uV")
+    );
     let (time, y) = points(&all[0]);
     assert_eq!((time, y), (vec![40.0, 80.0, 120.0], vec![1.5, 20.25, -3.0]));
     assert!(r.dad_data(0).unwrap().is_none());
-    assert_eq!((r.losses(0).unwrap().detectors, r.index(0).unwrap().len()), (0, 0));
+    assert_eq!(
+        (r.losses(0).unwrap().detectors, r.index(0).unwrap().len()),
+        (0, 0)
+    );
 }
 
 #[test]
@@ -43,13 +52,22 @@ fn the_detectors_of_an_lc_with_and_without_masses() {
     for (b, spectra) in [(lcd(), 0), (with, 4)] {
         let mut r = open("a.lcd", b);
         assert_eq!(r.index(0).unwrap().len(), spectra);
-        let all: Vec<_> = traces(&mut *r).into_iter().filter(|t| t.id != "TIC").collect();
+        let all: Vec<_> = traces(&mut *r)
+            .into_iter()
+            .filter(|t| t.id != "TIC")
+            .collect();
         let ids: Vec<_> = all.iter().map(|t| t.id.as_str()).collect();
         // the channel without data is not a trace
-        assert_eq!(ids[1..], ["Detector A 254nm", "Pump A Pressure", "Oven Temperature"]);
+        assert_eq!(
+            ids[1..],
+            ["Detector A 254nm", "Pump A Pressure", "Oven Temperature"]
+        );
         assert_eq!(r.dad_data(0).unwrap().unwrap().time_min.len(), 3);
         let of = |k: usize| (all[k].kind, all[k].unit.as_str(), points(&all[k]));
-        let uv = (vec![500.0, 1000.0, 1500.0, 2000.0], vec![1.0, 250.0, -0.5, 0.0]);
+        let uv = (
+            vec![500.0, 1000.0, 1500.0, 2000.0],
+            vec![1.0, 250.0, -0.5, 0.0],
+        );
         assert_eq!(of(1), (ChromKind::Pda, "mAU", uv));
         let bar = (vec![1000.0, 2000.0, 3000.0], vec![1.0e7, 1.01e7, 9.9e6]);
         assert_eq!(of(2), (ChromKind::Pressure, "pascal", bar));
