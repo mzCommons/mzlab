@@ -1269,6 +1269,7 @@ impl RawFileReader {
                 profile: None,
                 peaks,
                 charges: Vec::new(),
+                flags: Vec::new(),
                 resolutions: Vec::new(),
                 noise_nodes: Vec::new(),
             });

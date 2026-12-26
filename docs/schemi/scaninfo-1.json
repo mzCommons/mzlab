@@ -100,6 +100,16 @@
         "mz": { "type": "array", "items": { "type": "number" } },
         "resolution": { "type": "array", "items": { "type": "number" } }
       }
+    },
+    "peak_flags": {
+      "type": "object",
+      "description": "The centroids the instrument flagged (Thermo FT scans), aligned with `mz`; several names of one peak are joined by `+`. exception: mostly not an ion (side lobe of a strong peak, harmonic, electronic line); reference: lock mass; merged: peaks not separated; fragmented: a split peak. `spectrum header` writes it only with `--resolutions`.",
+      "required": ["mz", "flags"],
+      "additionalProperties": false,
+      "properties": {
+        "mz": { "type": "array", "items": { "type": "number" } },
+        "flags": { "type": "array", "items": { "type": "string" } }
+      }
     }
   }
 }
