@@ -95,6 +95,26 @@
     ],
     "seen": 1798325375
   },
+  "TP-REPORT-QUALITY-SCALE": {
+    "branch": "claude/tp-scale",
+    "created": 1798325403,
+    "expires": 1798339803,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "TP_Mine/js/39_tp_report.js",
+      "crates/mzlab-feat/src/tp/meta.rs",
+      "crates/mzlab-feat/src/tp/score.rs",
+      "crates/mzlab-feat/src/tp/score_tests.rs",
+      "crates/mzlab-feat/src/tp/table.rs",
+      "crates/mzlab-feat/src/tp_block.rs",
+      "docs/schemi/tp-2.json",
+      "docs/schemi/tptab-1.json",
+      "tests_e2e/e2e_tabui_rapporto.py"
+    ],
+    "seen": 1798325403
+  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
