@@ -155,6 +155,7 @@
   },
   "WATERS-CAL-MODIFICATION": {
     "branch": "claude/waters-header-size",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798323617,
     "expires": 1798327217,
     "lease": 3600,
