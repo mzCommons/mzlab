@@ -34,6 +34,7 @@
     "neutral_formula": {"type": "string"},
     "ion_formula": {"type": "string"},
     "kinship": {"type": "integer", "minimum": 0, "maximum": 4, "description": "kinship of tp/2 (0 none, 1 doubtful, 2 possible, 3 probable, 4 certain); 0 for the parent"},
+    "score": {"type": "number", "description": "score of the best formula fitted to the row (tp.score); only when the run scored the rows, never for the parent. It orders the rows; it is not a probability"},
     "step": {"type": "integer", "minimum": 0, "description": "arcs away from the parent (0 = the parent); a group the parent does not reach starts at 1 from its earliest node"},
     "pos": {"type": "integer", "minimum": 0, "description": "place in the column, by m/z, then RT, then id"}
    }

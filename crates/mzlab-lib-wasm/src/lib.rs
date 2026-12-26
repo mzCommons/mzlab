@@ -17,6 +17,7 @@ pub use importer::Importer;
 mod finder;
 mod identity_key;
 mod matchset;
+mod mspeditor;
 mod transport;
 
 pub(crate) fn js_err(e: Error) -> JsValue {
