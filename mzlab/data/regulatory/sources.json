@@ -701,7 +701,7 @@
       "reader": "voci",
       "urls": [
         {
-          "url": "https://raw.githubusercontent.com/mzCommons/mzlab/main/normative/entries/MZLAB_PEST.csv",
+          "url": "https://raw.githubusercontent.com/mzCommons/mzlab/main/mzlab/data/regulatory/entries/MZLAB_PEST.csv",
           "sha256": "a54b51494e0a6d304860dd85ce727d95038b1cc4371742e45b5e55dceb20731c"
         }
       ],

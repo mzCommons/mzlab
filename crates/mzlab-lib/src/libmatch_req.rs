@@ -248,6 +248,17 @@ fn extras(
     if let Some(c) = crate::matchres::contam::parse(v) {
         crate::matchres::contam::tag(r, &c, identity);
     }
+    if !v["ccs"].is_null() {
+        let observed = num(v, "ccs", 0.0)?;
+        if observed <= 0.0 {
+            return Err(bad("ccs"));
+        }
+        for hit in r.compounds.iter_mut().flat_map(|c| &mut c.spectra) {
+            hit.ccs_delta_pct = hit
+                .reference_ccs
+                .and_then(|n| crate::matchres::ccs_delta_pct(observed, n));
+        }
+    }
     polymer_tag(r, v);
     compare_tag(r, v, frag)?;
     flags_tag(r, v, ion)
