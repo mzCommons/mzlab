@@ -32,7 +32,7 @@ function state(/** @type {any} */ r) {
   return [...list, ...(did.length ? [t("lib.edit.did", { list: did.join(", ") })] : [])].join("; ");
 }
 
-const CSS = `#mspedit[open]{display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:min(1180px,96vw);max-width:none;height:min(860px,94dvh)}
+const CSS = `#mspedit[open]{display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:min(1180px,96vw);max-width:none;height:min(980px,94dvh)}
 #mspedit h3{margin:0;flex:1;font-size:calc(16px*var(--tz,1))}#mspedit .top,#mspedit .bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 #mspedit .bar label{display:inline-flex;align-items:center;gap:6px;font-size:calc(13px*var(--tz,1))}#mspedit .bar input:not([type=checkbox]){width:auto;margin:0}#mspedit .bar input[type=number]{width:5.5em}
 #mspedit .tbl{flex:1 1 200px;min-height:140px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:6px}#mspedit table{border-collapse:collapse;width:100%;font-size:calc(12.5px*var(--tz,1))}
@@ -40,7 +40,7 @@ const CSS = `#mspedit[open]{display:flex;flex-direction:column;gap:10px;box-sizi
 #mspedit .num{text-align:right;font-variant-numeric:tabular-nums}#mspedit td.st{white-space:normal;min-width:16em}#mspedit tr.out td{color:var(--muted)}#mspedit tr.sel{background:var(--sel)}
 #mspedit td button{max-width:28em;overflow:hidden;text-overflow:ellipsis;text-align:left;border:0;background:none;color:var(--accent);padding:3px 0;cursor:pointer}
 #mspedit form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 12px;border-top:1px solid var(--line);padding-top:8px}#mspedit form label{font-size:calc(12px*var(--tz,1))}
-#mspedit form input{margin:2px 0 0}#mspedit form .bar{grid-column:1/-1}#mspedit [hidden]{display:none!important}#mspedit .sum{margin:0;min-height:1.4em}
+#mspedit form input{margin:2px 0 0}#mspedit form .bar{grid-column:1/-1}#mspedit [hidden]{display:none!important}#mspedit p{margin:0}#mspedit .sum{min-height:1.4em}
 @media(pointer:coarse){#mspedit :is(button,select,input){min-height:40px}}`;
 
 /** The window: its elements, by the names the functions below use. @param {number} saved the spectra in «My lab» */
