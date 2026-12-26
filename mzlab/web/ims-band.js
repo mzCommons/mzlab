@@ -34,7 +34,7 @@ export function gesture(p, live, done) {
     if (!from || e.pointerId !== from.id || (!from.on && Math.abs(e.offsetY - from.y) < DRAG)) return;
     if (!from.on) { from.on = s.dragged = true; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* the pointer is already gone */ } }
     const B = box(cv), v = [from.y, e.offsetY].map(y => mobAt(s.map, B, y));
-    put([Math.min(...v), Math.max(...v)]); s.band = read(s); live();
+    put([minOf(v), maxOf(v)]); s.band = read(s); live();
   });
   const end = (/** @type {PointerEvent} */ e) => { if (from && e.pointerId === from.id) { const on = from.on; from = null; if (on) done(); } };
   cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
