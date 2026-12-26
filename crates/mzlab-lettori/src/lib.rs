@@ -34,6 +34,8 @@ pub use mzlab_core::readers_finite as finite;
 #[cfg(any(feature = "jcamp", feature = "tutte"))]
 pub mod jcamp;
 pub mod json;
+#[cfg(any(feature = "markup", feature = "tutte"))]
+pub mod markup;
 pub mod not_carried;
 #[cfg(any(
     feature = "aperti",
@@ -119,6 +121,10 @@ static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
 static ENTRY_JCAMP: ReaderEntry = jcamp::reader::ENTRY;
 #[cfg(any(feature = "spc", feature = "tutte"))]
 static ENTRY_SPC: ReaderEntry = spc::reader::ENTRY;
+#[cfg(any(feature = "markup", feature = "tutte"))]
+static ENTRY_GAML: ReaderEntry = markup::GAML;
+#[cfg(any(feature = "markup", feature = "tutte"))]
+static ENTRY_ANIML: ReaderEntry = markup::ANIML;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
 static ENTRY_AGILENT: ReaderEntry = mzlab_core::agilent::reader::ENTRY;
 #[cfg(any(feature = "sciex", feature = "tutte"))]
@@ -224,6 +230,10 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_JCAMP),
         #[cfg(any(feature = "spc", feature = "tutte"))]
         Some(&ENTRY_SPC),
+        #[cfg(any(feature = "markup", feature = "tutte"))]
+        Some(&ENTRY_GAML),
+        #[cfg(any(feature = "markup", feature = "tutte"))]
+        Some(&ENTRY_ANIML),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
         Some(&ENTRY_AGILENT),
         #[cfg(any(feature = "sciex", feature = "tutte"))]

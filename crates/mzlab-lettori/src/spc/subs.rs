@@ -155,7 +155,7 @@ impl Subs {
 }
 
 impl Layout for Subs {
-    fn points(&mut self, data: &mut dyn ReadAt, k: usize) -> Result<Points> {
+    fn points(&mut self, data: &mut dyn ReadAt, _c: usize, k: usize) -> Result<Points> {
         let y = self.values(data, k)?;
         let y = y.into_iter().map(|v| v as f32).collect();
         Ok(by_mz((self.places(data, k)?, y)))

@@ -84,6 +84,23 @@ pub const SPC: &[(&str, &str)] = &[
     ("noise and peak point of each sub-file", OUT_OF_MODEL),
 ];
 
+/// `.gaml` files (docs/agenti/gaml-animl.md).
+pub const GAML: &[(&str, &str)] = &[
+    (
+        "table of the peaks found by the maker's program",
+        OUT_OF_MODEL,
+    ),
+    ("log of the state of the instrument", OUT_OF_MODEL),
+    ("traces and spectra of other techniques", OUT_OF_MODEL),
+];
+
+/// `.animl` files (docs/agenti/gaml-animl.md).
+pub const ANIML: &[(&str, &str)] = &[
+    ("tables of the method", OUT_OF_MODEL),
+    ("audit trail and signatures", IDENTITY),
+    ("results of other techniques", OUT_OF_MODEL),
+];
+
 /// `.xms` files (docs/agenti/varian-xms.md).
 pub const VARIAN_XMS: &[(&str, &str)] = &[
     (

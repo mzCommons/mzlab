@@ -2,7 +2,7 @@
 
 use super::head::{Axis, Head, NEW_LEN};
 use super::subs::Subs;
-use crate::exchange::run::{base, About, Layout, Run, Scan};
+use crate::exchange::run::{base, detector, About, Layout, One, Run, Scan};
 use crate::exchange::{broken, named};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
@@ -47,11 +47,14 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         id: ENTRY.id,
         not_carried: crate::not_carried::SPC,
         file,
-        scans: p.scans,
-        traces: p.traces,
-        dad: p.dad,
-        lost: p.lost,
-        about: about(&head),
+        samples: vec![One {
+            name: None,
+            scans: p.scans,
+            traces: p.traces,
+            dad: p.dad,
+            lost: p.lost,
+            about: about(&head),
+        }],
         layout: Box::new(p.subs),
     }
     .boxed())
@@ -95,7 +98,7 @@ impl Parts {
         // a file of one spectrum, or with every time at zero, says no time
         let timed = h.z.minutes().filter(|_| list.iter().any(|s| s.z != 0.0));
         for (k, s) in list.iter().enumerate() {
-            let points = self.subs.points(data, k)?;
+            let points = self.subs.points(data, 0, k)?;
             let mut scan = Scan::of(&points);
             scan.time = timed.map(|f| s.z * f);
             scan.partial = s.held < s.declared;
@@ -140,55 +143,24 @@ impl Parts {
         data: &mut dyn ReadAt,
         limits: &Limits,
     ) -> Result<()> {
-        let (waves, down) = {
-            let mut x = self.subs.x.clone();
-            let down = x.first() > x.last();
-            if down {
-                x.reverse();
-            }
-            (x, down)
-        };
-        let n = waves.len();
-        limits.fits((n * self.subs.list.len() * 4) as u64)?;
-        let scale = if h.y == ABSORBANCE { 1000.0 } else { 1.0 };
-        let (mut time, mut total, mut matrix) = (Vec::new(), Vec::new(), Vec::new());
+        let waves = self.subs.x.clone();
+        limits.fits((waves.len() * self.subs.list.len() * 8) as u64)?;
+        let mut rows = Vec::new();
         for k in 0..self.subs.list.len() {
             let s = self.subs.list[k];
             if s.held < s.declared {
                 self.lost += 1;
-                continue;
+            } else {
+                rows.push((s.z * minutes, self.subs.values(data, k)?));
             }
-            let mut row = self.subs.values(data, k)?;
-            if down {
-                row.reverse();
-            }
-            time.push(s.z * minutes);
-            total.push(row.iter().sum::<f64>() * scale);
-            matrix.extend(row.iter().map(|v| (v * scale) as f32));
         }
-        let (Some(&start), Some(&stop)) = (waves.first(), waves.last()) else {
-            return Err(broken("no wavelength"));
+        let values = match h.y {
+            ABSORBANCE => (1000.0, "mAU"),
+            y => (1.0, unit(y)),
         };
-        self.traces.push(Chromatogram {
-            index: 0,
-            id: "DAD TWC".into(),
-            kind: ChromKind::Pda,
-            q1: None,
-            q3: None,
-            unit: if h.y == ABSORBANCE { "mAU" } else { unit(h.y) }.into(),
-            time: time.clone(),
-            intensity: total.clone(),
-        });
-        self.dad = Some(DadData {
-            duration_min: time.last().copied().unwrap_or(0.0),
-            time_min: time,
-            twc_mau: total,
-            wl_start_nm: start,
-            wl_stop_nm: stop,
-            wl_step_nm: (stop - start) / (n.max(2) - 1) as f64,
-            wavelengths_nm: waves,
-            matrix_mau: matrix,
-        });
+        let (trace, dad) = detector(waves, rows, values).ok_or_else(|| broken("no wavelength"))?;
+        self.traces.push(trace);
+        self.dad = Some(dad);
         Ok(())
     }
 }
