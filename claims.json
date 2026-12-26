@@ -1,4 +1,23 @@
 {
+  "AGILENT-GCTQ-METHOD": {
+    "branch": "claude/agilent-gctq",
+    "created": 1798275309,
+    "expires": 1798286109,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/lcdoc.rs",
+      "crates/mzlab-core/src/agilent/reader_lc.rs",
+      "crates/mzlab-core/src/agilent/srm.rs",
+      "crates/mzlab-core/src/agilent/srm_method.rs",
+      "crates/mzlab-core/src/agilent/srm_method_tests.rs",
+      "crates/mzlab-core/tests/agilent_path.rs",
+      "docs/agenti/agilent-lcms.md",
+      "mzlab/web/agilent-d.js",
+      "tests/test_agilent_d.py"
+    ],
+    "seen": 1798275309
+  },
   "CONV-PROFILE-MIXED": {
     "branch": "claude/profile-mixed-run",
     "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
