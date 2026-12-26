@@ -22,6 +22,17 @@ function libraryCatalogTitles(/** @type {{id:string,name?:string,energies?:objec
   }
   return infos.map(i => i.tipo === "pacchetto" && titles.has(i.file) ? { ...i, ...titles.get(i.file) } : i);
 }
+/** Annotate only the ranked hits, with the same engine as the CLI.
+ * @param {Promise<{results: LibHit[]}>} pending @param {number} ccs
+ * @param {(name: string, observed: number) => number | undefined} deltaOf */
+async function withCcs(pending, ccs, deltaOf) {
+  const result = await pending;
+  for (const hit of result.results) {
+    const delta = deltaOf(hit.name, ccs);
+    if (delta != null) hit.ccs_delta_pct = delta;
+  }
+  return result;
+}
 function unpackIndex(/** @type {ArrayBuffer} */ buf) {
   const h = new Uint32Array(buf, 0, 4); if (h[0] !== MAGIC) throw Object.assign(new Error("invalid archive"), { key: "lib.err.archive" });
   const n = h[1], o1 = 16, o2 = o1 + n * 8, o3 = o2 + pad8(n * 4), o4 = o3 + pad8(n);
@@ -397,7 +408,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     add: async (m, reqId) => { try { return { info: await importing(() => addLibrary(m.file, reqId, { version: String(m.version || ""), chrom: String(m.chrom || "") })) }; } catch (e) { throw isFull(e) ? await fullError(m.file.size) : e; } },
     index: indexCmd,
     remove: m => LIBPKG.hold(true, async () => { if (CARTELLA.isFolderId(m.id)) await foldRemove(m.id); else await removeLibrary(m.id); return {}; }),
-    search: m => LIBPKG.hold(false, () => runSearch(m)),
+    search: m => LIBPKG.hold(false, () => m.ccs > 0 ? withCcs(runSearch(m), m.ccs, (name, ccs) => W.library_ccs_delta(name, ccs)) : runSearch(m)),
     match: async m => (await import("./libreria-match.js")).runMatch(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }),
     compare: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_compare(m.params, m.sides) }; },   // spectrum-compare/1, no JavaScript twin
     residual: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_residual(m.params, m.sides) }; },   // residual/1, no JavaScript twin

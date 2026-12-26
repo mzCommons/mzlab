@@ -20,6 +20,7 @@ keys! {
     PrecursorMz = "precursormz", Precursor = "precursor", PrecursorSlash = "precursorm/z", PepMass = "pepmass",
     PrecursorType = "precursortype", Adduct = "adduct", IonAdduct = "ionadduct", Ion = "ion",
     IonMode = "ionmode", Polarity = "polarity", IonizationMode = "ionizationmode", Charge = "charge",
+    Ccs = "ccs", CollisionCrossSection = "collisioncrosssection",
     Name = "name", Title = "title", CompoundName = "compoundname", ChName = "chname", RecordTitle = "recordtitle",
     CollisionEnergy = "collisionenergy", Ce = "ce", InstrumentType = "instrumenttype", Instrument = "instrument",
     Formula = "formula", MolFormula = "molformula", MolecularFormula = "molecularformula",
@@ -493,7 +494,7 @@ pub(super) fn finish(
     );
     stats.charge_conflict += u64::from(conflict);
     stats.count_mismatch += u64::from(!c.extra_peaks && c.stated > 0 && c.mz.len() != c.stated);
-    let meta = build_meta(c, name, &adduct, charge);
+    let meta = build_meta(c, with_ccs(c, name), &adduct, charge);
     let rt = rt_minutes(c, mode, ev, stats);
     stats.read += 1;
     stats.cut += c.extra_peaks as u64;
@@ -508,4 +509,16 @@ pub(super) fn finish(
         ri,
         ei: ei || (prec == 0.0 && stated_ri.is_some()),
     })
+}
+
+/// Keep the CCS in the name annotation already understood by library readers.
+fn with_ccs(c: &Rec, mut name: String) -> String {
+    let raw = c.get(&[K::Ccs, K::CollisionCrossSection]);
+    if let Some(value) = raw.and_then(crate::matchres::ccs_value) {
+        let tag = format!(" [CCS={value}]");
+        if !name.contains("[CCS=") && name.len() + tag.len() <= MAX_FIELD_BYTES {
+            name.push_str(&tag);
+        }
+    }
+    name
 }
