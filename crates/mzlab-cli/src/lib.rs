@@ -5,8 +5,6 @@
 use mzlab_core::error::Error;
 #[macro_use] // first: every module below takes its `eprintln!`
 pub mod stderr;
-#[cfg(not(target_family = "wasm"))]
-pub mod network;
 mod argv;
 mod blank_ratio_cmd;
 mod catalog;
@@ -45,6 +43,8 @@ pub mod entry;
 pub mod error_text;
 #[cfg(test)]
 mod json_stdout_tests;
+#[cfg(not(target_family = "wasm"))]
+pub mod network;
 mod out_guard;
 #[cfg(test)]
 mod steps_compact_tests;
