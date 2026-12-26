@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tp-structures/1",
+  "title": "tp-structures/1: the structures of a transformation product",
+  "description": "The answer of `mzlab-cli mol product`: every structure one change can give from the parent, with the probability its MS2 leaves it, and what the spectra allow to say. Code: crates/mzlab-feat/src/chem/tp_structures.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "product",
+    "positive",
+    "resolution",
+    "peaks",
+    "answer",
+    "structures",
+    "evidence"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tp-structures/1"
+    },
+    "product": {
+      "type": "object",
+      "required": [
+        "formula",
+        "mz"
+      ],
+      "properties": {
+        "formula": {
+          "type": "string"
+        },
+        "mz": {
+          "type": "number"
+        }
+      }
+    },
+    "positive": {
+      "type": "boolean"
+    },
+    "resolution": {
+      "enum": [
+        "high",
+        "unit"
+      ]
+    },
+    "peaks": {
+      "type": "object",
+      "required": [
+        "product",
+        "parent"
+      ],
+      "properties": {
+        "product": {
+          "type": "integer"
+        },
+        "parent": {
+          "type": "integer"
+        }
+      }
+    },
+    "answer": {
+      "enum": [
+        "structure",
+        "zone",
+        "open",
+        "none"
+      ],
+      "description": "structure and zone need a probability of 0.9; none comes with reason"
+    },
+    "reason": {
+      "enum": [
+        "change",
+        "site"
+      ]
+    },
+    "zone": {
+      "type": "object",
+      "required": [
+        "atoms",
+        "probability",
+        "of"
+      ],
+      "properties": {
+        "atoms": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "probability": {
+          "type": "number"
+        },
+        "of": {
+          "type": "integer",
+          "description": "zones the change could sit in"
+        }
+      }
+    },
+    "structures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "smiles",
+          "kinds",
+          "atoms",
+          "probability",
+          "kept",
+          "unstable"
+        ],
+        "properties": {
+          "smiles": {
+            "type": "string"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "atoms": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "probability": {
+            "type": "number"
+          },
+          "kept": {
+            "type": "boolean"
+          },
+          "unstable": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "of",
+          "mz",
+          "height",
+          "log_odds"
+        ],
+        "properties": {
+          "of": {
+            "enum": [
+              "product",
+              "parent"
+            ]
+          },
+          "mz": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "log_odds": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

@@ -231,6 +231,7 @@ embed!(
     "tp-2.json",
     "why-missing-1.json",
     "tp-pairing-1.json",
+    "tp-structures-1.json",
     "trace-1.json",
     "trace-set-1.json",
     "union-1.json",

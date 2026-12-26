@@ -46,6 +46,9 @@ pub(super) fn drafts(rec: &Record, m: &Mol, kind: &str) -> Vec<(usize, Draft)> {
             "methyl_x" | "acetyl" | "sulfate" | "glucuronide" => {
                 out.extend(conjugated(&k, i, kind, d).map(|d| (i, d)));
             }
+            "hydration" | "nitrile_hydration" | "epoxide_opening" | "acyl_hydrolysis" => {
+                out.extend(with_water(&k, i, kind, &d).into_iter().map(|d| (i, d)));
+            }
             _ => out.extend(bond_changes(&k, i, kind, &d).into_iter().map(|d| (i, d))),
         }
     }
@@ -184,18 +187,22 @@ fn conjugated(k: &Look, i: usize, kind: &str, d: impl Fn() -> Draft) -> Option<D
     })
 }
 
-/// The changes that sit on a bond: `i` is the atom that names it.
+/// A carbon that is not aromatic.
+fn open_carbon(k: &Look, i: usize) -> bool {
+    k.is(i, &["C"]) && !k.arom(i)
+}
+
+/// The carbons `i` has a double bond to.
+fn alkene<'a>(k: &'a Look, i: usize) -> impl Iterator<Item = usize> + 'a {
+    let there = move |x: &(usize, f32)| x.1 == 2.0 && open_carbon(k, x.0);
+    k.near(i).filter(there).map(|x| x.0)
+}
+
+/// The changes that sit on a bond without water: `i` is the atom that names it.
 fn bond_changes(k: &Look, i: usize, kind: &str, d: &dyn Fn() -> Draft) -> Vec<Draft> {
-    let carbon = |j: usize| k.is(j, &["C"]) && !k.arom(j);
-    if !carbon(i) {
+    if !open_carbon(k, i) {
         return vec![];
     }
-    // each carbon of an alkene in turn, so both orientations come out
-    let alkene = || {
-        k.near(i)
-            .filter(|&(j, o)| o == 2.0 && carbon(j))
-            .map(|x| x.0)
-    };
     let next = || k.near(i).map(|x| x.0).filter(|&j| k.sp3(j) && k.h(j) > 0);
     let oh = || k.near(i).map(|x| x.0).find(|j| k.hydroxyl(*j));
     match kind {
@@ -212,7 +219,7 @@ fn bond_changes(k: &Look, i: usize, kind: &str, d: &dyn Fn() -> Draft) -> Vec<Dr
                 .map(|j| d().drop(&[o], i).order(i, j, 2).hydrogens(j, -1))
                 .collect()
         }),
-        "epoxide" => alkene()
+        "epoxide" => alkene(k, i)
             .filter(|j| *j > i)
             .map(|j| {
                 let d = d().order(i, j, 1).grow(i, 1, "O", 0, 0);
@@ -220,20 +227,30 @@ fn bond_changes(k: &Look, i: usize, kind: &str, d: &dyn Fn() -> Draft) -> Vec<Dr
                 d.join(j, o)
             })
             .collect(),
-        "alkene_red" => alkene()
+        "alkene_red" => alkene(k, i)
             .filter(|j| *j > i)
             .map(|j| d().order(i, j, 1).hydrogens(i, 1).hydrogens(j, 1))
-            .collect(),
-        "hydration" => alkene()
-            .map(|j| {
-                let d = d().order(i, j, 1).hydrogens(j, 1);
-                d.grow(i, 1, "O", 1, 0)
-            })
             .collect(),
         "ketone_red" if k.near(i).filter(|x| k.is(x.0, &["C"])).count() == 2 => k
             .double_to(i, &["O"])
             .map(|o| d().order(i, o, 1).hydrogens(i, 1).hydrogens(o, 1))
             .into_iter()
+            .collect(),
+        _ => vec![],
+    }
+}
+
+/// Water added to a double bond, a nitrile or a ring that opens; each carbon of an alkene comes in turn, so both orientations come out.
+fn with_water(k: &Look, i: usize, kind: &str, d: &dyn Fn() -> Draft) -> Vec<Draft> {
+    if !open_carbon(k, i) {
+        return vec![];
+    }
+    match kind {
+        "hydration" => alkene(k, i)
+            .map(|j| {
+                let d = d().order(i, j, 1).hydrogens(j, 1);
+                d.grow(i, 1, "O", 1, 0)
+            })
             .collect(),
         "nitrile_hydration" => k
             .near(i)

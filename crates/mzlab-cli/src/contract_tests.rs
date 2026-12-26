@@ -225,6 +225,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "open", "/nonexistent/f.cdxml"],
     &["mol", "cut", "/nonexistent/m.mol", "--set", "bonds=1-2"],
     &["mol", "mech", "/nonexistent/r.json"],
+    &["mol", "product", "/nonexistent/r.json"],
     &["file", "inventory", "/nonexistent/x.wiff"],
     &["db", "ref-list", "/nonexistent/l.csv"],
     &["dad", "subtract", "/no/x.mzML", "/no/y.mzML"],

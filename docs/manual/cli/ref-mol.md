@@ -406,6 +406,28 @@ Output: JSON, schema `mechanism/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
+## `mol product`
+
+Structures of a product from MS2.
+
+```
+mzlab-cli mol product REQUEST.json|-
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `REQUEST.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+
+Output: JSON, schema `tp-structures/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: `tp.position`, [`mol frag-atoms`](#mol-frag-atoms), `tp.generate`.
+
 ## `mol find`
 
 Find a compound.

@@ -115,6 +115,26 @@ fn mech_route_gives_the_bytes_of_the_fixture() {
 }
 
 #[test]
+fn tp_structures_route_gives_the_bytes_of_the_fixture() {
+    let st = State::new();
+    let fx: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tests/data/tp_structures/cases.json"
+    ))
+    .unwrap();
+    for c in fx["cases"].as_array().unwrap() {
+        let p = json!({"kind": "tp_structures", "request": c["request"]});
+        let got = text(st.rpc("feat/grafo", &p, &[]).unwrap());
+        assert_eq!(got, c["answer"].as_str().unwrap(), "{}", c["about"]);
+    }
+    let p = json!({"kind": "tp_structures", "request": "nope"});
+    let bad = st.rpc("feat/grafo", &p, &[]);
+    assert_eq!(
+        bad.err().map(|e| e.key),
+        Some("error.tpStructures.request")
+    );
+}
+
+#[test]
 fn analysis_route_equals_the_function() {
     let st = State::new();
     // Cu: abundances of `isotopi-tutti`, outside the core table

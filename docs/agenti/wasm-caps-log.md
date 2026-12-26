@@ -63,3 +63,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-shimadzu` 409,600 -> 417,792 B (LC-PROGRAM-BRUKER-SHIMADZU, #8260, 25 Dec 2026): the LC program of a `.lcd` (gradient, flow, oven, run time); 416,173 B in a local build.
 - `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.
 - `lettori-bruker` 921,600 -> 991,232 B (#8506): its toml.
+- `molkit` 827,392 -> 892,928 B (`tp_structures`, `tp-structures.md`, 26 Dec 2026): 787,142 -> 851,226 B, a new function that shares the structure graph and the record of the module; its own module would carry both again.

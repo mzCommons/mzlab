@@ -13,6 +13,7 @@ use super::graph::Mol;
 mod draft;
 mod look;
 mod rules;
+mod short;
 
 use look::weak_groups;
 use rules::drafts;
@@ -127,7 +128,8 @@ pub fn products(parent: &Record, kinds: &[&'static str]) -> Vec<Product> {
                 }
                 continue;
             }
-            let (Ok(graph), Ok(smiles)) = (Mol::from_record(&rec, true), rec.to_smiles()) else {
+            let (Ok(graph), Some(smiles)) = (Mol::from_record(&rec, true), short::smiles(&rec))
+            else {
                 continue;
             };
             if graph.atoms.len() > MAX_ATOMS || !connected(&graph) {

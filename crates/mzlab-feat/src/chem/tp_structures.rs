@@ -1,0 +1,208 @@
+//! `tp-structures/1`: the structures a product can have, from the parent, the change of formula and the MS2 of both, each with its probability, and what
+//! the spectra allow to say (one structure, one zone, or nothing yet) with the peaks that say it. The list comes from `tp_products`, the numbers from `tp_rank`.
+
+use crate::sortc::SortC;
+use mzlab_core::elements::{self, Formula};
+use mzlab_core::error::{Error, Result};
+use mzlab_core::json::{self, round, Out, Value};
+use mzlab_mol::Mol as Record;
+
+use super::fragment_tree::MAX_ATOMS;
+use super::fragments::{apply_delta, parse_delta};
+use super::graph::Mol;
+use super::tp_products::{kinds_of, products, Product};
+use super::tp_rank::{answer, read, Answer, Reading, Resolution, Spectra};
+
+/// Peaks shown as evidence, and the least a peak must say, in log odds.
+const EVIDENCE: usize = 10;
+const LEAST: f64 = 0.1;
+
+struct Request {
+    parent: Record,
+    graph: Mol,
+    product: Formula,
+    ms2: Vec<(f64, f64)>,
+    parent_ms2: Vec<(f64, f64)>,
+    positive: bool,
+    resolution: Resolution,
+}
+
+fn bad() -> Error {
+    Error::new("error.tpStructures.request")
+}
+
+/// `[[m/z, intensity], ...]`; a missing list is no spectrum.
+fn peaks(v: Option<&Value>) -> Result<Vec<(f64, f64)>> {
+    let Some(v) = v.filter(|v| !v.is_null()) else {
+        return Ok(vec![]);
+    };
+    let Value::Arr(list) = v else {
+        return Err(bad());
+    };
+    list.iter()
+        .map(|p| match p.arr() {
+            [mz, i] => mz.f64().zip(i.f64()).ok_or_else(bad),
+            _ => Err(bad()),
+        })
+        .collect()
+}
+
+/// The request (see `structures_json`). The product is given by its change («+O», «-CH2», «Cl→H») or by its formula.
+fn request(text: &str) -> Result<Request> {
+    let v = json::parse(text.as_bytes()).map_err(|_| bad())?;
+    let word = |k: &str| match v.get(k) {
+        None | Some(Value::Null) => Ok(""),
+        Some(x) => x.str().map(str::trim).ok_or_else(bad),
+    };
+    let smiles = word("smiles")?;
+    if smiles.is_empty() {
+        return Err(bad());
+    }
+    let parent = Record::from_smiles(smiles)
+        .map_err(|e| Error::new("err.mol.draw.smiles").with("message", e.to_string()))?;
+    let graph = Mol::from_record(&parent, true)?;
+    if graph.atoms.len() > MAX_ATOMS {
+        return Err(Error::new("error.grafo.tooBig").with("max", MAX_ATOMS));
+    }
+    let product = match (word("change")?, word("product")?) {
+        ("", "") => return Err(bad()),
+        (d, "") => apply_delta(&graph.formula(), &parse_delta(d)?)?,
+        ("", f) => elements::parse_formula(f)?,
+        _ => return Err(bad()),
+    };
+    Ok(Request {
+        product,
+        ms2: peaks(v.get("ms2"))?,
+        parent_ms2: peaks(v.get("parent_ms2"))?,
+        positive: match v.get("positive") {
+            None | Some(Value::Null) => true,
+            Some(x) => x.bool().ok_or_else(bad)?,
+        },
+        resolution: match word("resolution")? {
+            "" | "high" => Resolution::High,
+            "unit" => Resolution::Unit,
+            _ => return Err(bad()),
+        },
+        parent,
+        graph,
+    })
+}
+
+/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit"}`; only the SMILES and the
+/// change are needed. `answer` is `structure`, `zone`, `open` (the spectra do not decide) or `none` (`reason`: `change`, not one this module writes, or
+/// `site`, no place for it in this parent). `structures` go from the most to the least probable; `kept` marks those that hold 95% of the probability, the
+/// others are excluded. Atoms are 0-based positions in the SMILES of the parent. `evidence` lists the peaks that speak most for or against what is said,
+/// or for the structures kept when nothing is.
+pub fn structures_json(text: &str) -> Result<String> {
+    let r = request(text)?;
+    let kinds = kinds_of(&r.graph.formula(), &r.product);
+    let list = kinds.map_or(vec![], |k| products(&r.parent, k));
+    let spectra = Spectra {
+        product: &r.ms2,
+        parent: &r.parent_ms2,
+        positive: r.positive,
+        resolution: r.resolution,
+    };
+    let reading = read(&list, &r.graph, &spectra);
+    let said = answer(&list, &r.graph, &reading.p, r.resolution);
+    let sign = if r.positive { 1.0 } else { -1.0 };
+    let mut o = Out::default();
+    o.raw("{\"schema\":\"tp-structures/1\",\"product\":{\"formula\":")
+        .str(&elements::fmt(&r.product))
+        .raw(",\"mz\":")
+        .num(round(
+            elements::mass(&r.product) + sign * elements::PROTON,
+            4,
+        ))
+        .raw("},\"positive\":")
+        .raw(if r.positive { "true" } else { "false" })
+        .raw(",\"resolution\":")
+        .str(match r.resolution {
+            Resolution::High => "high",
+            Resolution::Unit => "unit",
+        })
+        .raw(",\"peaks\":{\"product\":")
+        .int(reading.own as i64)
+        .raw(",\"parent\":")
+        .int((reading.peaks.len() - reading.own) as i64)
+        .raw("},\"answer\":");
+    match &said {
+        Some(a) => found(&mut o, &list, &reading, a),
+        None => {
+            o.str("none")
+                .raw(",\"reason\":")
+                .str(if kinds.is_none() { "change" } else { "site" })
+                .raw(",\"structures\":[],\"evidence\":[]");
+        }
+    }
+    o.raw("}");
+    Ok(o.0)
+}
+
+fn atoms(o: &mut Out, list: &[usize]) {
+    for (i, a) in list.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "[" }).int(*a as i64);
+    }
+    o.raw(if list.is_empty() { "[]" } else { "]" });
+}
+
+fn found(o: &mut Out, list: &[Product], r: &Reading, a: &Answer) {
+    o.str(a.says).raw(",\"zone\":{\"atoms\":");
+    atoms(o, &a.zone);
+    o.raw(",\"probability\":")
+        .num(round(a.zone_probability, 4))
+        .raw(",\"of\":")
+        .int(a.zones as i64)
+        .raw("},\"structures\":[");
+    let mut order: Vec<usize> = (0..list.len()).collect();
+    order.sortc_by(|x, y| r.p[*y].total_cmp(&r.p[*x]).then(x.cmp(y)));
+    for (n, &i) in order.iter().enumerate() {
+        let x = &list[i];
+        o.raw(if n > 0 {
+            ",{\"smiles\":"
+        } else {
+            "{\"smiles\":"
+        })
+        .str(&x.smiles)
+        .raw(",\"kinds\":[");
+        for (k, kind) in x.kinds.iter().enumerate() {
+            o.raw(if k > 0 { "," } else { "" }).str(kind);
+        }
+        o.raw("],\"atoms\":");
+        atoms(o, &x.atoms);
+        o.raw(",\"probability\":")
+            .num(round(r.p[i], 4))
+            .raw(",\"kept\":")
+            .raw(if a.kept[i] { "true" } else { "false" })
+            .raw(",\"unstable\":")
+            .raw(if x.unstable { "true}" } else { "false}" });
+    }
+    o.raw("],\"evidence\":[");
+    // what is said against the rest: the structure, its zone, or the structures kept while nothing is decided
+    let group: Vec<bool> = match a.says {
+        "structure" => (0..list.len()).map(|i| i == a.best).collect(),
+        "zone" => a.in_zone.clone(),
+        _ => a.kept.clone(),
+    };
+    let says = r.speaks_for(&group);
+    let mut top: Vec<usize> = (0..says.len())
+        .filter(|k| says[*k].abs() >= LEAST)
+        .collect();
+    top.sortc_by(|x, y| says[*y].abs().total_cmp(&says[*x].abs()).then(x.cmp(y)));
+    for (n, &k) in top.iter().take(EVIDENCE).enumerate() {
+        o.raw(if n > 0 { ",{\"of\":" } else { "{\"of\":" })
+            .str(if k < r.own { "product" } else { "parent" })
+            .raw(",\"mz\":")
+            .num(round(r.peaks[k].0, 4))
+            .raw(",\"height\":")
+            .num(round(r.peaks[k].1 * 100.0, 1))
+            .raw(",\"log_odds\":")
+            .num(round(says[k], 2))
+            .raw("}");
+    }
+    o.raw("]");
+}
+
+#[cfg(test)]
+#[path = "tp_structures_tests.rs"]
+mod tests;

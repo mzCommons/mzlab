@@ -179,6 +179,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol open FILE|- [--check]   editor text of a file
        mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]   bond-cut pieces
        mzlab-cli mol mech REQUEST.json|-   arrow check
+       mzlab-cli mol product REQUEST.json|-   structures of a product from MS2
        mzlab-cli mol find QUERY [--db FILE]   find a compound
        mzlab-cli mol search --sub QUERY TARGET...   substructures
        mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists
@@ -386,6 +387,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol open FILE|- [--check]   editor text of a file
        mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]   bond-cut pieces
        mzlab-cli mol mech REQUEST.json|-   arrow check
+       mzlab-cli mol product REQUEST.json|-   structures of a product from MS2
        mzlab-cli mol find QUERY [--db FILE]   find a compound
        mzlab-cli mol search --sub QUERY TARGET...   substructures
        mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists
@@ -593,6 +595,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol open FILE|- [--check]   editor text of a file
        mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]   bond-cut pieces
        mzlab-cli mol mech REQUEST.json|-   arrow check
+       mzlab-cli mol product REQUEST.json|-   structures of a product from MS2
        mzlab-cli mol find QUERY [--db FILE]   find a compound
        mzlab-cli mol search --sub QUERY TARGET...   substructures
        mzlab-cli db normative build --cache DIR --out DIR   EU, US regulatory lists

@@ -1,5 +1,6 @@
 //! The parent with atoms and bonds changed, and the mass each atom of the product gained.
 
+use crate::sortc::SortC;
 use mzlab_core::elements;
 use mzlab_mol::{Atom as RecAtom, Bond as RecBond, Mol as Record};
 
@@ -117,7 +118,7 @@ impl Draft {
                 o,
             })
             .collect();
-        bonds.sort_by_key(|b| (b.a, b.b));
+        bonds.sortc_by_key(|b| (b.a, b.b));
         Some((Record::new(atoms, bonds, vec![], vec![]), gain))
     }
 }

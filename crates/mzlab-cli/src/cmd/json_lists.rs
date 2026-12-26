@@ -109,6 +109,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "mol link",
     "mol cut",
     "mol mech",
+    "mol product",
     "mol find",
     "search",
     "search commands",

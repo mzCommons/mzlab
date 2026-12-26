@@ -5,6 +5,7 @@
 //! `fragmenter` stays the one that names and draws the fragments of a single cut.
 
 use super::graph::Mol;
+use crate::sortc::SortC;
 use mzlab_core::elements;
 use std::collections::BTreeMap;
 
@@ -330,7 +331,7 @@ impl FragmentTree {
     /// How well the pieces explain each peak, 0 (not at all) to 1, in the order of `peaks`.
     pub fn explain(&self, depth: usize, pol: &str, peaks: &[f64], tol: Tolerance) -> Vec<f64> {
         let mut sorted: Vec<(f64, usize)> = peaks.iter().copied().zip(0..).collect();
-        sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
+        sorted.sortc_by(|a, b| a.0.total_cmp(&b.0));
         let mut best = vec![0.0f64; peaks.len()];
         let z = if pol == "POS" { 1.0 } else { -1.0 };
         let h = elements::mass_of("H").unwrap_or(0.0);

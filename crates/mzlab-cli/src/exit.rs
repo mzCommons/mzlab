@@ -234,6 +234,7 @@ fn chem_code(key: &str) -> Option<u8> {
         "error.sdf.molfile",
         "error.grafo.molfile",
         "error.grafo.mech.request",
+        "error.tpStructures.request",
         "error.sub.db",
         "error.sub.column",
         "err.search.request",

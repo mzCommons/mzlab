@@ -110,3 +110,5 @@ pub mod substructure;
 pub mod tp_products;
 #[cfg(feature = "record")]
 pub mod tp_rank;
+#[cfg(feature = "record")]
+pub mod tp_structures;

@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::sortc::SortC;
 use mzlab_core::elements;
 
 use super::fragment_tree::FragmentTree;
@@ -78,7 +79,7 @@ fn used(peaks: &[(f64, f64)], precursor: f64, res: Resolution) -> Vec<(f64, f64)
         .copied()
         .filter(|p| p.0.is_finite() && p.1.is_finite() && p.0 > 0.0 && p.1 > 0.0)
         .collect();
-    all.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    all.sortc_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
     let top = all.iter().map(|p| p.1).fold(0.0, f64::max);
     // sum of m/z times height, sum of heights, highest, last m/z
     let mut joined: Vec<[f64; 4]> = vec![];
@@ -94,9 +95,9 @@ fn used(peaks: &[(f64, f64)], precursor: f64, res: Resolution) -> Vec<(f64, f64)
         .map(|j| (j[0] / j[1], j[2] / top))
         .filter(|p| p.1 * 100.0 >= MIN_REL && p.0 < below)
         .collect();
-    out.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.total_cmp(&b.0)));
+    out.sortc_by(|a, b| b.1.total_cmp(&a.1).then(a.0.total_cmp(&b.0)));
     out.truncate(MAX_PEAKS);
-    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    out.sortc_by(|a, b| a.0.total_cmp(&b.0));
     out
 }
 
@@ -109,14 +110,42 @@ fn within(sorted: &[(f64, f64)], mz: f64, w: f64) -> std::ops::Range<usize> {
 
 /// The probability of each structure, in the order of `products`; equal shares when the spectrum has nothing to say.
 pub fn probabilities(products: &[Product], parent: &Mol, spectra: &Spectra) -> Vec<f64> {
-    let scores = scores(products, parent, spectra);
-    let top = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let p: Vec<f64> = scores.iter().map(|s| libm::exp(s - top)).collect();
-    let sum: f64 = p.iter().sum();
-    p.iter().map(|x| x / sum).collect()
+    read(products, parent, spectra).p
 }
 
-fn scores(products: &[Product], parent: &Mol, spectra: &Spectra) -> Vec<f64> {
+/// The spectra read against every structure.
+pub struct Reading {
+    /// The probability of each structure.
+    pub p: Vec<f64>,
+    /// The peaks used, `(m/z, share of the highest)`: those of the product first, then those of the parent.
+    pub peaks: Vec<(f64, f64)>,
+    /// How many of `peaks` are of the product.
+    pub own: usize,
+    /// Per structure, what each of `peaks` adds to its log odds.
+    says: Vec<Vec<f64>>,
+}
+
+impl Reading {
+    /// What each peak says for the structures of `group` against the others, in log odds, each side averaged by its probabilities; zeros when there are no others.
+    pub fn speaks_for(&self, group: &[bool]) -> Vec<f64> {
+        let mean = |side: bool| {
+            let of = |i: &usize| group[*i] == side;
+            let all: f64 = (0..self.p.len()).filter(of).map(|i| self.p[i]).sum();
+            let at = |k: usize| -> f64 {
+                let one = |i: usize| self.p[i] / all * self.says[i][k];
+                (0..self.p.len()).filter(of).map(one).sum()
+            };
+            (all > 0.0).then(|| (0..self.peaks.len()).map(at).collect::<Vec<f64>>())
+        };
+        match (mean(true), mean(false)) {
+            (Some(a), Some(b)) => a.iter().zip(&b).map(|(x, y)| x - y).collect(),
+            _ => vec![0.0; self.peaks.len()],
+        }
+    }
+}
+
+/// `probabilities`, with what each peak said.
+pub fn read(products: &[Product], parent: &Mol, spectra: &Spectra) -> Reading {
     let res = spectra.resolution;
     let ion = |m: &Mol| {
         let one = |a: &super::graph::Atom| elements::mass_of(&a.el).unwrap_or(0.0);
@@ -127,20 +156,33 @@ fn scores(products: &[Product], parent: &Mol, spectra: &Spectra) -> Vec<f64> {
             .sum::<f64>()
             + if spectra.positive { 1.0 } else { -1.0 } * elements::PROTON
     };
-    let Some(first) = products.first() else {
-        return vec![];
-    };
+    let first = products.first().map_or(0.0, |p| ion(&p.graph));
     let sheet = Sheet {
-        own: used(spectra.product, ion(&first.graph), res),
+        own: used(spectra.product, first, res),
         parent: used(spectra.parent, ion(parent), res),
         positive: spectra.positive,
         res,
         w: res.weights(),
     };
-    products
+    let says: Vec<Vec<f64>> = products.iter().map(|p| sheet.says(p)).collect();
+    let own = sheet.own.len();
+    let scores: Vec<f64> = products
         .iter()
-        .map(|p| sheet.score(p) - if p.unstable { UNSTABLE } else { 0.0 })
-        .collect()
+        .zip(&says)
+        .map(|(p, s)| {
+            let of = |x: &[f64]| x.iter().sum::<f64>();
+            of(&s[..own]) + of(&s[own..]) - if p.unstable { UNSTABLE } else { 0.0 }
+        })
+        .collect();
+    let top = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let p: Vec<f64> = scores.iter().map(|s| libm::exp(s - top)).collect();
+    let sum: f64 = p.iter().sum();
+    Reading {
+        p: p.iter().map(|x| x / sum).collect(),
+        peaks: [sheet.own, sheet.parent].concat(),
+        own,
+        says,
+    }
 }
 
 /// The two cleaned spectra and the costs to read them with.
@@ -153,12 +195,13 @@ struct Sheet {
 }
 
 impl Sheet {
-    fn score(&self, p: &Product) -> f64 {
+    /// What each peak adds to the log odds of `p`: those of the product, then those of the parent.
+    fn says(&self, p: &Product) -> Vec<f64> {
         let kinds: Vec<u8> = (0..p.graph.bonds.len())
             .map(|k| kind(&p.graph, k))
             .collect();
         let Some(tree) = FragmentTree::of(&p.graph, |k| weights::PRIOR[kinds[k] as usize]) else {
-            return 0.0;
+            return vec![0.0; self.own.len() + self.parent.len()];
         };
         let w = self.w;
         let h = elements::mass_of("H").unwrap_or(0.0);
@@ -195,7 +238,9 @@ impl Sheet {
                 }
             }
         });
-        self.sum(&self.own, &own, &w.product) + self.sum(&self.parent, &theirs, &w.parent)
+        let mut out = self.weigh(&self.own, &own, &w.product);
+        out.extend(self.weigh(&self.parent, &theirs, &w.parent));
+        out
     }
 
     /// The cost of what the other spectrum shows at the mass of the same piece there (`mz + shift`) and at the same mass.
@@ -224,14 +269,16 @@ impl Sheet {
     }
 
     /// The log likelihood ratio of the peaks: what a cost says over a peak nobody explains, by height, mass and number of peaks.
-    fn sum(&self, peaks: &[(f64, f64)], costs: &[f64], r: &weights::Role) -> f64 {
+    fn weigh(&self, peaks: &[(f64, f64)], costs: &[f64], r: &weights::Role) -> Vec<f64> {
         let floor = 1.0 / (1.0 + libm::exp(-r.floor));
         let count = self.w.count_exp * libm::log(peaks.len().max(1) as f64 / 20.0);
         peaks
             .iter()
             .zip(costs)
-            .filter(|x| x.1.is_finite())
             .map(|(&(mz, rel), &c)| {
+                if !c.is_finite() {
+                    return 0.0;
+                }
                 let explained = floor + (1.0 - floor) * libm::exp(-c.max(0.0));
                 let weight = r.weight
                     + r.height_exp * libm::log(rel.max(1e-3))
@@ -239,7 +286,7 @@ impl Sheet {
                     + count;
                 libm::exp(weight) * (libm::log(explained) - libm::log(floor))
             })
-            .sum()
+            .collect()
     }
 }
 
@@ -308,6 +355,10 @@ pub struct Answer {
     /// The atoms of the parent in the zone, and its probability; the zone of the best structure also when nothing is said.
     pub zone: Vec<usize>,
     pub zone_probability: f64,
+    /// The zones the change could sit in: with one alone the zone says nothing.
+    pub zones: usize,
+    /// The structures in the zone.
+    pub in_zone: Vec<bool>,
     /// Structures that together hold `KEPT` of the probability, ties included: the others are excluded.
     pub kept: Vec<bool>,
 }
@@ -315,7 +366,7 @@ pub struct Answer {
 /// The answer: a structure at `SURE` or more (never at unit resolution), else a zone at `SURE` or more when the change could sit in another one.
 pub fn answer(products: &[Product], parent: &Mol, p: &[f64], res: Resolution) -> Option<Answer> {
     let mut order: Vec<usize> = (0..p.len()).collect();
-    order.sort_by(|a, b| p[*b].total_cmp(&p[*a]).then(a.cmp(b)));
+    order.sortc_by(|a, b| p[*b].total_cmp(&p[*a]).then(a.cmp(b)));
     let best = *order.first()?;
     let (mut held, mut least) = (0.0, 0.0);
     for &i in &order {
@@ -346,6 +397,11 @@ pub fn answer(products: &[Product], parent: &Mol, p: &[f64], res: Resolution) ->
         best,
         zone,
         zone_probability: sum,
+        zones: mass.len(),
+        in_zone: products
+            .iter()
+            .map(|x| zone_of[x.atoms[0]] == top)
+            .collect(),
         kept: p.iter().map(|x| *x >= least * TIE).collect(),
     })
 }

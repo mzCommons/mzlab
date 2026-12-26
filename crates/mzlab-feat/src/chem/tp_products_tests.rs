@@ -143,3 +143,33 @@ fn an_unknown_change_or_a_mixture_gives_nothing() {
     assert!(kinds_of(&f("C6H6"), &f("C6H6P")).is_none());
     assert!(products(&Record::from_smiles("CC.CC").unwrap(), &["aliphatic_oh"]).is_empty());
 }
+
+#[test]
+fn the_smiles_is_short_and_reads_back_as_the_same_structure() {
+    let parents = [
+        "COc1ccc(CCN(C)C)cc1",
+        "CC(=O)Nc1ccc(S(=O)(=O)N(C)CC)cc1Cl",
+        "C[n+]1ccccc1CSc1ncc[nH]1",
+        "O=[N+]([O-])c1cc(Br)cc(C(=O)OP(C)(=O)OCC#N)c1",
+        "[13CH3]N(C)c1nc(F)c2ccccc2n1",
+    ];
+    for parent in parents {
+        let rec = Record::from_smiles(parent).unwrap();
+        let back = Record::from_smiles(&short::smiles(&rec).unwrap()).unwrap();
+        assert_eq!(back.can(), rec.can(), "{parent}");
+        for p in CHANGES.iter().flat_map(|c| products(&rec, c.1)) {
+            let back = Record::from_smiles(&p.smiles).unwrap();
+            let formula = Mol::from_record(&back, true).unwrap().formula();
+            let text = mzlab_core::elements::fmt;
+            assert_eq!(text(&formula), text(&p.graph.formula()), "{}", p.smiles);
+            let brackets = ["[C]", "[CH]", "[CH2]", "[OH]"];
+            assert!(
+                !brackets.iter().any(|b| p.smiles.contains(b)),
+                "{}",
+                p.smiles
+            );
+        }
+    }
+    let radical = Record::from_smiles("C[CH2]").unwrap();
+    assert_eq!(short::smiles(&radical).unwrap(), "C[CH2]");
+}

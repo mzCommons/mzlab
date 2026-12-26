@@ -117,6 +117,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli mol draw 'smiles:CCO' --format svg --out ethanol.svg"),
     r("mol parent", "parent compound card formula mass adducts isotope pattern logp pka prediction reference ms2 smiles molfile inchi", &["mol draw", "ion mz", "mol measure"]),
     r("mol parent-ms2", "reference ms2 scan check verify parent card spectrum exists missing sha256 hash peaks product ion vendor raw wiff agilent", &["mol parent", "spectrum get"]),
+    r("mol product", "transformation product structure elucidation position site of hydroxylation substitution where is the change isomers candidates smiles probability zone ms2 fragments low resolution triple quadrupole", &["tp.position", "mol frag-atoms", "tp.generate"])
+        .ex("mzlab-cli mol product request.json --out structures.json"),
     r("mol biot", "biotransformer metabolites metabolism prediction input file output file csv import export imported hypotheses enzyme reaction provenance", &["tp.generate", "mol parent", "mol link"])
         .ex("mzlab-cli mol biot 'smiles:CCO' --out parent.csv"),
     r("flow record", "provenance record reproducible replay a run rerun repeat reproduce the same run again", &["flow verify", "flow command", "flow report"]),
