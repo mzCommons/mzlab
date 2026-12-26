@@ -13,7 +13,7 @@ use crate::ingressi_lettori::{
 };
 use crate::{
     common_baf, common_flex, common_ims, common_imzml, common_sqlite, common_t2d,
-    common_thermo_multi_uv as multi, common_uimf, common_waters, common_yep,
+    common_thermo_multi_uv as multi, common_uimf, common_waters, common_xms, common_yep,
 };
 use mzlab_core::numpress::Np;
 
@@ -37,6 +37,7 @@ pub fn all() -> Vec<Seed> {
         ("uimf", uimf()),
         ("hdf5", hdf5()),
         ("t2d", t2d()),
+        ("xms", xms()),
     ] {
         v.extend(seeds.into_iter().map(|(name, b)| (family, name, b)));
     }
@@ -364,6 +365,14 @@ fn t2d() -> Named {
     vec![
         ("ms.t2d", common_t2d::ms().bytes()),
         ("msms.t2d", common_t2d::msms().bytes()),
+    ]
+}
+
+fn xms() -> Named {
+    vec![
+        ("mrm.xms", common_xms::mrm().bytes()),
+        ("full.xms", common_xms::full().bytes()),
+        ("kinds.xms", common_xms::kinds().bytes()),
     ]
 }
 

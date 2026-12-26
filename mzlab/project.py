@@ -14,7 +14,7 @@ _FOREIGN = r"[_\-\s]*(?:ppq|%|[munpf]g|[munpf]?mol|[munpf]m(?![a-z]))"
 _STD = r"(^|[_\-\s])(std|stds|standard|stand|cal|calib|calibr|calibrazione|taratura|curva)(?=[_\-\s\d]|$)"
 
 
-_EXTS = {".mzidx", ".mzml", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".imzml", ".mzpeak", ".mzfeatf", ".mgf", ".raw", ".wiff", ".wiff2", ".dam", ".d", ".cdf", ".nc", ".lcd", ".qgd", ".uimf", ".mbi", ".t2d", ".gz",
+_EXTS = {".mzidx", ".mzml", ".mzxml", ".mzdata", ".mzmlb", ".mz5", ".imzml", ".mzpeak", ".mzfeatf", ".mgf", ".raw", ".wiff", ".wiff2", ".dam", ".d", ".cdf", ".nc", ".lcd", ".qgd", ".uimf", ".mbi", ".t2d", ".xms", ".gz",
          ".scan", ".xml", ".txt", ".csv"}
 
 

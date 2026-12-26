@@ -34,6 +34,7 @@ def node(js: str):
     ("run.UIMF", "PNNL UIMF", "read"),
     ("run.mbi", "MOBILion MBI", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
+    ("run.xms", "Bruker / Varian .xms", "read"),
 ])
 def test_classify_known(name, label, st):
     got = node(f"F.classify({name!r})")

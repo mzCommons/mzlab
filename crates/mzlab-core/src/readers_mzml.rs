@@ -8,6 +8,7 @@ use crate::error::{Error, Result};
 use crate::mzml::Spectrum;
 use crate::mzmlwrite::{file_content, Header, MzmlWriter, Options, ProcStep};
 use crate::readers::{damages_one, Reader, ScanEntry, Skips};
+use crate::readers_centroids::profile_kinds;
 #[cfg(not(target_family = "wasm"))]
 use crate::readers_centroids::{picchi, stima_profile};
 use crate::spectrum_type::{self, SpectrumType, TypeChoice};
@@ -39,7 +40,7 @@ pub(crate) fn file_header(l: &mut dyn Reader, c: usize) -> Result<Header> {
 pub(crate) fn shown_header(l: &mut dyn Reader, c: usize) -> Result<Header> {
     let mut h = file_header(l, c)?;
     let plain = TypeChoice::keep(SpectrumType::Auto, spectrum_type::Basis::Reader);
-    Conversion::default().content(l, c, plain, false, &mut h)?;
+    Conversion::default().content(l, c, plain, (false, false), &mut h)?;
     Ok(h)
 }
 
@@ -59,7 +60,8 @@ pub enum Peaks {
     /// The scans as the reader gives them (the centroids of the maker where it has them).
     #[default]
     File,
-    /// The profile points of the file (`Lettore::scan_profile`, else the scans of the reader that are profile); a file without them refuses (`err.conv.noProfile`).
+    /// The profile points of the file (`Lettore::scan_profile`, else the scans of the reader that are profile); a scan without them stays as it is, a sample
+    /// with none refuses (`err.conv.noProfile`).
     Profilo,
     /// Our own centroids (`lettori_centroidi`): the profile points of each scan (`Lettore::scan_profile`, else the scan when it is profile) are reduced
     /// to one point per peak with parameters estimated on the sample, a scan with no profile stays as it is; the file says so (`MS:1000035`, the
@@ -104,6 +106,14 @@ pub(crate) fn profile_of(l: &mut dyn Reader, c: usize, k: usize) -> Result<Optio
     Ok(Some(l.scan(c, k)?).filter(|s| s.profile))
 }
 
+/// The profile points of scan `(c, k)`, else the scan as it is, with its own type.
+fn profile_or_scan(l: &mut dyn Reader, c: usize, k: usize) -> Result<Spectrum> {
+    match l.scan_profile(c, k)?.filter(|s| s.profile) {
+        Some(s) => Ok(s),
+        None => l.scan(c, k),
+    }
+}
+
 /// What the peak picking of our own centroids needs while the scans go by, and its centroids flagged (merged, saturated); nothing in the browser build,
 /// which has none.
 #[cfg(not(target_family = "wasm"))]
@@ -136,7 +146,7 @@ fn pick_di(_: Peaks, _: &mut dyn Reader, _: usize, _: &mut Header) -> Result<Pic
     Ok(Pick)
 }
 
-/// Scan `(c, k)` as `peaks` says; the browser build has no peak picking and no profile of a reader that does not keep one apart.
+/// Scan `(c, k)` as `peaks` says; the browser build has no peak picking.
 #[cfg(not(target_family = "wasm"))]
 fn scansione_di(
     peaks: Peaks,
@@ -158,7 +168,7 @@ fn scansione_di(
             }
             Ok(s)
         }
-        Peaks::Profilo => profile_of(l, c, k)?.ok_or_else(|| Error::new("err.conv.noProfile")),
+        Peaks::Profilo => profile_or_scan(l, c, k),
     }
 }
 
@@ -170,10 +180,7 @@ fn scansione_di(
     _: &mut Pick,
 ) -> Result<Spectrum> {
     match peaks {
-        Peaks::Profilo => l
-            .scan_profile(c, k)?
-            .filter(|s| s.profile)
-            .ok_or_else(|| Error::new("err.conv.noProfile")),
+        Peaks::Profilo => profile_or_scan(l, c, k),
         _ => l.scan(c, k),
     }
 }
@@ -261,7 +268,7 @@ impl Conversion<'_> {
         l: &mut dyn Reader,
         c: usize,
         choice: TypeChoice,
-        optical: bool,
+        (optical, mixed): (bool, bool),
         h: &mut Header,
     ) -> Result<()> {
         let traces = l.chromatograms(c)?;
@@ -276,7 +283,8 @@ impl Conversion<'_> {
         });
         file_content(h, scans, profile, optical, &traces);
         let centroid = ("MS:1000127".to_string(), "centroid spectrum".to_string());
-        if file && scans.iter().any(sparse) && !h.content.contains(&centroid) {
+        let some = mixed && choice.force.is_none() || file && scans.iter().any(sparse);
+        if some && !h.content.contains(&centroid) {
             h.content.push(centroid);
         }
         Ok(())
@@ -306,6 +314,9 @@ impl Conversion<'_> {
             return Err(Error::new("error.badIndex").with("c", c));
         }
         let mut h = file_header(l, c)?;
+        // scans with centroids only among those of a profile mzML
+        let mixed = self.peaks == Peaks::Profilo
+            && profile_kinds(l, c)?.ok_or_else(|| Error::new("err.conv.noProfile"))?;
         let mut pick = pick_di(self.peaks, l, c, &mut h)?;
         let choice = match self.decided {
             Some(d) => d,
@@ -324,7 +335,7 @@ impl Conversion<'_> {
         let shift = Applied::shift(delay.as_ref());
         let dad = dad_di(self.opz, l, c)?;
         let uv = dad.as_ref().map_or(0, |d| d.points());
-        self.content(l, c, choice, uv > 0, &mut h)?;
+        self.content(l, c, choice, (uv > 0, mixed), &mut h)?;
         let mut w = match self.steps {
             Some(steps) => {
                 h.steps = steps.to_vec();
