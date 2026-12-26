@@ -38,15 +38,7 @@ pub mod tdf;
 mod tdf_helpers;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod tsf;
-#[cfg(any(
-    feature = "brukerbaf",
-    feature = "brukerftms",
-    feature = "tutte"
-))]
+#[cfg(any(feature = "brukerbaf", feature = "brukerftms", feature = "tutte"))]
 mod u2;
-#[cfg(any(
-    feature = "brukerbaf",
-    feature = "brukerftms",
-    feature = "tutte"
-))]
+#[cfg(any(feature = "brukerbaf", feature = "brukerftms", feature = "tutte"))]
 mod unt;

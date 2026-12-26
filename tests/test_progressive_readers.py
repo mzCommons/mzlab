@@ -49,7 +49,7 @@ class ProgressiveReaders(unittest.TestCase):
         self.assertEqual({"mzlab_core::" + path for path in direct},
                          {path for path in bindings.values() if path.startswith("mzlab_core::")})
         ids = [entry_id(path) for path in [bindings[name] for name in names] + direct_names]
-        self.assertIn("all.extend(traces::entries())", registry)      # the readers of traces have their own list
+        self.assertIn("all.chain(of_traces())", registry)      # the readers of traces have their own list
         listed = read(READERS / "traces/mod.rs").split("pub fn entries()", 1)[1].split("];", 1)[0]
         ids += [entry_id(f"traces::{name}::ENTRY") for name in re.findall(r"&(\w+)::ENTRY", listed)]
         self.assertTrue(ids)

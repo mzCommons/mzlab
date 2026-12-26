@@ -294,11 +294,17 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         #[cfg(any(feature = "waters", feature = "tutte"))]
         Some(&ENTRY_WATERS),
     ];
+    let all = entries.iter().flatten().copied();
+    all.chain(of_traces()).collect()
+}
+
+/// The readers of `traces/`, none in a module without them.
+fn of_traces() -> Vec<&'static ReaderEntry> {
     #[allow(unused_mut)]
-    let mut all: Vec<_> = entries.iter().flatten().copied().collect();
+    let mut v = Vec::new();
     #[cfg(any(feature = "traces", feature = "thermo", feature = "tutte"))]
-    all.extend(traces::entries());
-    all
+    v.extend(traces::entries());
+    v
 }
 
 /// Whether `v` reads an open format, which a converter may have written from a run.

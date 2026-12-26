@@ -346,13 +346,9 @@ fn imzml_mutated() {
 fn runs_of_one_file_mutated() {
     let mbi = include_bytes!("data/hdf5/synth.mbi");
     let plain = include_bytes!("data/hdf5/synth_plain.mbi");
-    let gcd = ("fid.gcd", common::shimadzu_lss::gcd());
-    let mut files = [
-        common_exchange::files(),
-        common_jcamp::files(),
-        common_traces::files(),
-    ]
-    .concat();
+    let mut files = common_exchange::files();
+    files.extend(common_jcamp::files());
+    files.extend(common_traces::files());
     files.extend([
         ("x.t2d", common_t2d::ms().bytes()),
         ("x.t2d", common_t2d::msms().bytes()),
@@ -361,7 +357,7 @@ fn runs_of_one_file_mutated() {
         ("x.xms", common_xms::kinds().bytes()),
         ("x.mbi", mbi.to_vec()),
         ("x.mbi", plain.to_vec()),
-        gcd,
+        ("fid.gcd", common::shimadzu_lss::gcd()),
     ]);
     for (name, b) in files {
         require_none(explore(name, vec![(name.into(), b)], 0, false));
