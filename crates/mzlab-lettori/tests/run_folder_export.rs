@@ -5,6 +5,7 @@
 #[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
 mod agilent_synth;
 mod common_baf;
+mod common_ftms;
 mod common_sqlite;
 mod common_waters;
 mod common_xms;
@@ -61,6 +62,7 @@ fn runs() -> Vec<(&'static str, Files)> {
                 ("x.D/AcqData/MSPeak.bin".into(), peak),
             ],
         ),
+        ("bruker-ftms", common_ftms::folder("x.d", 2)),
         ("waters-raw", waters.into_iter().map(named).collect()),
         (
             "varian-xms",
@@ -116,5 +118,8 @@ fn a_copy_without_the_data_of_a_run_is_read() {
         // the methods stay when the data are lost, and a data file can be left empty
         assert_eq!(reader(&beside("x.d/1.m/apexAcquisition.method")), open);
         assert_eq!(reader(&beside("x.d/analysis.baf")), open);
+        // the signal of an FT-ICR run needs its method
+        let signal = ("x.d/ser".to_string(), vec![1; 64]);
+        assert_eq!(reader(&vec![copy.clone(), signal]), open);
     }
 }

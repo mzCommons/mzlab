@@ -162,6 +162,37 @@ fn the_header_of_a_scan_has_the_resolution_of_each_peak() {
 }
 
 #[test]
+fn the_conversion_report_counts_only_what_the_mzml_carries() {
+    let report = |resolutions: Vec<f32>, noise: Vec<[f32; 3]>, last: u32| {
+        let words = vec![word(0, 1), word(1, 1), word(2, 1), last];
+        let mut p = packet(&PEAKS, words);
+        (p.resolutions, p.noise) = (resolutions, noise);
+        let mut l = open(&[p]);
+        let head = l.scan_header(0, 0).expect("header");
+        let labels = head.iter().filter(|f| f.name.starts_with("thermo:"));
+        let labels = labels.count();
+        let xml = Conversion::default()
+            .write(&mut *l, 0, Vec::new(), &mut |_, _| {})
+            .expect("converts");
+        let text = String::from_utf8(xml).expect("UTF-8");
+        assert!(text.contains("noise and baseline of FT scans"));
+        assert!(text.contains("resolution and flags of each peak of FT scans"));
+        assert!(!text.contains("thermo:"));
+        let at = text.find("user_fields").expect("the report");
+        (labels, text[at..].split(',').next().map(str::to_string))
+    };
+    // the header of the scan has the labels, the mzML does not: the report counts as many fields as without them, and names them as not carried
+    let resolutions = vec![50_000.0, 42_000.0, 41_000.0, 35_000.0];
+    let noise = vec![[200.0, 3.0, 1.0], [400.0, 2.0, 1.0]];
+    let (with, without) = (
+        report(resolutions, noise, word(3, 1) | LOCK),
+        report(Vec::new(), Vec::new(), word(3, 1)),
+    );
+    assert_eq!((with.0, without.0), (5, 0));
+    assert_eq!(with.1, without.1);
+}
+
+#[test]
 fn the_header_of_a_scan_names_the_flagged_peaks() {
     // stored out of order: each flag follows its peak; the charge in the top byte is no flag, nor is a bit with no name
     let falling = [PEAKS[0], PEAKS[2], PEAKS[1], PEAKS[3]];

@@ -47,6 +47,8 @@ pub const VIA_MS2: u8 = 8;
 pub const VIA_NETWORK: u8 = 16;
 /// The formula of the row, found from its mass inside the elements of the parent, reaches the score asked for (`tp::score`).
 pub const VIA_FORMULA: u8 = 32;
+/// The row was a member of the family of another row (an in-source fragment, a co-eluting molecule, an undetermined ion) and is a row of its own for the products; its role is the one of its member.
+pub const VIA_FAMILY: u8 = 64;
 
 /// Kinship with the parent (`TpBlock::kinship`).
 pub const KIN_NONE: u8 = 0;

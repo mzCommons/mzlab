@@ -7,22 +7,24 @@
 
 // A Bruker `.d` folder shares the extension with Agilent's: its members tell it (timsTOF: analysis.tdf/.tsf with their bin; older Q-TOF and FT-ICR: analysis.baf; ion traps: analysis.yep). The readers module `bruker` reads it; the engine does not.
 const BrukerD = {
-  BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", ami: "Calibrator.ami", cal: "calibration.sqlite", lc: "chromatography-data.sqlite", yep: "analysis.yep", ser: "ser", fid: "fid" },
+  BRUKER: { tdf: "analysis.tdf", tdfbin: "analysis.tdf_bin", tdfwal: "analysis.tdf-wal", tsf: "analysis.tsf", tsfbin: "analysis.tsf_bin", tsfwal: "analysis.tsf-wal", baf: "analysis.baf", ami: "Calibrator.ami", cal: "calibration.sqlite", lc: "chromatography-data.sqlite", yep: "analysis.yep", ser: "ser", fid: "fid", scans: "scan.xml", imaging: "ImagingInfo.xml", sample: "SampleInfo.xml" },
   /** the LC program of the run, in the method folder the name of which changes from run to run (`bruker::hystar`) */
   HYSTAR: /^[^/]+\.m\/hystar\.method$/i,
-  /** the members of the kinds no reader reads (as `bruker::tdf_helpers::legacy_key`): they only name the notice */
+  /** the settings of an FT-ICR run, without which its signal (`ser`, `fid`) has no masses (`brukerftms`) */
+  APEX: /^[^/]+\.m\/apexAcquisition\.method$/i,
+  /** the signals: a run with nothing else to read is computed from them; without the settings they only name the notice (as `bruker::tdf_helpers::legacy_key`) */
   LEGACY: ["ser", "fid"],
   is: (/** @type {any} */ r) => !!(r.files.tdf || r.files.tsf || r.files.tdfbin || r.files.tsfbin || r.files.baf || r.files.yep || BrukerD.LEGACY.some(k => r.files[k])),
   /** the members of each kind of run: the timsTOF files and `analysis.baf`, both with their recalibration (`cal`, `ami`) and with what the LC measured, `analysis.yep` */
-  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal", "cal", "lc", "hystar"], baf: ["baf", "ami", "cal", "lc"], yep: ["yep"] }),
+  MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal", "cal", "lc", "hystar"], baf: ["baf", "ami", "cal", "lc"], yep: ["yep"], ftms: ["ser", "fid", "scans", "imaging", "sample", "lc", "apex"] }),
   /** the members the module takes (a BAF beside timsTOF files is not the run) */
   taken: (/** @type {any} */ r) => BrukerD.MEMBERS[BrukerD.kind(r)].filter(k => r.files[k]),
-  kind: (/** @type {any} */ r) => r.flex ? "flex" : r.files.tdf || r.files.tsf ? "tims" : r.files.yep && !r.files.baf ? "yep" : "baf",
+  kind: (/** @type {any} */ r) => r.flex ? "flex" : r.files.tdf || r.files.tsf ? "tims" : r.files.yep && !r.files.baf ? "yep" : !r.files.baf && r.files.apex && BrukerD.LEGACY.some(k => r.files[k]) ? "ftms" : "baf",
   /** the missing half of a database and bin pair (as `bruker::tdf_aiuti::riconosci`) */
   missing: (/** @type {any} */ r) => [["tdf", "tdfbin"], ["tsf", "tsfbin"]].flatMap(([a, b]) => r.files[a] && !r.files[b] ? [b] : !r.files[a] && r.files[b] ? [a] : []).map(k => BrukerD.BRUKER[k]),
   /** a Bruker run: an error with a key, or a sample the module writes as mzML (shell.js moduloToMzml) */
   async toModulo(/** @type {any} */ r, /** @type {any} */ out, /** @type {any} */ T, /** @type {string} */ nm, /** @type {any} */ rb) {
-    const M = window.LETTORI_MOD, mem = r.flex || BrukerD.taken(r).map(n => ({ name: r.name + "/" + (n === "hystar" ? r.hystar : BrukerD.BRUKER[n]), blob: r.files[n] }));
+    const M = window.LETTORI_MOD, mem = r.flex || BrukerD.taken(r).map(n => ({ name: r.name + "/" + (n === "hystar" || n === "apex" ? r[n] : BrukerD.BRUKER[n]), blob: r.files[n] }));
     if (r.missing.length) out.errs.push([T("err.file.brukerNoBin", { name: r.name, file: r.missing[0] }), r.name]);
     else if (!mem.length) out.errs.push([T("err.file.brukerFtms"), r.name]);
     else if (!M) out.errs.push([T("err.file.notAccepted", { name: r.name }), r.name]);
@@ -35,7 +37,7 @@ const BrukerD = {
       } catch (e_) { const e = /** @type {Lanciato} */ (e_); out.errs.push([e.json ? I18N.err(e.json).message : e.message, r.name]); }
     }
     else if (NATIVO.cachedModulo(mem, ST.files || [])) return;      // the same folder again: its sample stays the one of the list
-    else out.files.push(M.stand(nm, mem, 0, "bruker"));
+    else out.files.push(M.stand(nm, mem, 0, BrukerD.kind(r) === "ftms" ? "misc" : "bruker"));
   },
 };
 
@@ -112,9 +114,9 @@ const AgilentD = (() => {
       const r = runs.get(loc.root) || { name: loc.name, root: loc.root, files: {}, mcf: [], seen: new Set(), found: [] };
       runs.set(loc.root, r);
       r.seen.add(loc.rel.toLowerCase()); r.found.push(loc.rel + " (" + agSizeText(f.size) + ")");
-      const hit = Object.entries({ ...NEED, ...BrukerD.BRUKER }).find(([, rel]) => rel.toLowerCase() === loc.rel.toLowerCase()); if (hit) r.files[hit[0]] = f; else if (BrukerD.HYSTAR.test(loc.rel)) { if (!r.hystar || loc.rel < r.hystar) { r.files.hystar = f; r.hystar = loc.rel; } } else if (/^[^/]+\.mcf(_idx)?$/i.test(loc.rel)) r.mcf.push(f); else if (OTHER.test(loc.rel) && f.name[0] !== ".") r.files["x:" + loc.rel] = f;
+      const hit = Object.entries({ ...NEED, ...BrukerD.BRUKER }).find(([, rel]) => rel.toLowerCase() === loc.rel.toLowerCase()); if (hit) r.files[hit[0]] = f; else if (BrukerD.HYSTAR.test(loc.rel)) { if (!r.hystar || loc.rel < r.hystar) { r.files.hystar = f; r.hystar = loc.rel; } } else if (BrukerD.APEX.test(loc.rel)) { if (!r.apex || loc.rel < r.apex) { r.files.apex = f; r.apex = loc.rel; } } else if (/^[^/]+\.mcf(_idx)?$/i.test(loc.rel)) r.mcf.push(f); else if (OTHER.test(loc.rel) && f.name[0] !== ".") r.files["x:" + loc.rel] = f;
     }
-    const list = [...runs.values()].map(r => { const mcf = BrukerFlex.containers(r); return mcf ? { name: r.name, root: r.root, files: {}, found: r.found, bruker: true, missing: [], flex: mcf } : { name: r.name, root: r.root, files: r.files, hystar: r.hystar, found: r.found, bruker: BrukerD.is(r), missing: BrukerD.is(r) ? BrukerD.missing(r) : r.files.datams || Object.keys(r.files).some(k => /^msd/.test(k)) ? [] : ["scan", "peak"].filter(k => !r.files[k] && !(k === "peak" && r.files.profile)).map(k => NEED[k]) }; });
+    const list = [...runs.values()].map(r => { const mcf = BrukerFlex.containers(r); return mcf ? { name: r.name, root: r.root, files: {}, found: r.found, bruker: true, missing: [], flex: mcf } : { name: r.name, root: r.root, files: r.files, hystar: r.hystar, apex: r.apex, found: r.found, bruker: BrukerD.is(r), missing: BrukerD.is(r) ? BrukerD.missing(r) : r.files.datams || Object.keys(r.files).some(k => /^msd/.test(k)) ? [] : ["scan", "peak"].filter(k => !r.files[k] && !(k === "peak" && r.files.profile)).map(k => NEED[k]) }; });
     const flex = BrukerFlex.group(rest, dirOf);
     return { runs: [...list.filter(r => !agOuter(r, list)), ...flex.runs], rest: flex.rest };
   }

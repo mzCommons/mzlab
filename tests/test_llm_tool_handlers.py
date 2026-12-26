@@ -60,3 +60,13 @@ def test_a_result_is_read_by_its_port_within_the_rows_asked(page):
 def test_the_files_of_a_table_are_said_for_hide_file_names(page):
     """The machine hides the names (tests_e2e/e2e_llm_names.py); a file that is no longer open is known only from the table that was read."""
     assert page["out"]["read_names"] == ["blank run", "day 5"]
+
+
+def test_the_ms2_of_a_row_needs_the_consent_and_never_names_a_file(page):
+    o = page["out"]
+    assert o["ms2_refused"]["bad"]["error_key"] == "err.llm.peaks.consent" and o["asked_before"] == 1, "no consent, no peaks"
+    m = o["ms2"]
+    assert (m["id"], m["ms2"], m["precursor_mz"], m["isolated_this_row"], m["peaks_total"]) == (1, True, 210.1235, True, 4)
+    assert m["peaks"] == [{"mz": 90.3, "rel": 25}, {"mz": 120.2, "rel": 100}, {"mz": 150.55, "rel": 50}], "the three most intense, by m/z, relative to the largest"
+    assert "day 5" not in json.dumps(m), "no file name"
+    assert o["ms2_none"]["ms2"] is False and o["ms2_row"]["bad"]["error_key"] == "err.llm.show.row"

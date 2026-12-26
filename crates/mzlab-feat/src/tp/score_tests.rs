@@ -80,6 +80,7 @@ struct Case {
     spectra: Vec<Option<Peaks>>,
     m1: Vec<Option<f64>>,
     pieces: Vec<Vec<String>>,
+    family: Vec<bool>,
 }
 
 impl Case {
@@ -91,6 +92,7 @@ impl Case {
             spectra: vec![None; rows.len()],
             m1: vec![None; rows.len()],
             pieces: pieces(),
+            family: Vec::new(),
         }
     }
 
@@ -106,6 +108,7 @@ impl Case {
             spectra: &|r| self.spectra[r].as_ref(),
             m1: &self.m1,
             min_score,
+            family: &self.family,
         });
     }
 
@@ -199,6 +202,37 @@ fn the_best_rows_of_a_long_run_are_shown_even_below_the_threshold() {
     let mut b = block(&[ST_UNEXPLAINED].repeat(40));
     few.rank(&mut b, 5.0);
     assert!(b.status.iter().all(|&s| s == ST_UNEXPLAINED));
+}
+
+#[test]
+fn a_row_from_a_family_is_a_product_only_from_the_threshold_and_never_takes_a_place_of_the_best() {
+    let mut fs: Vec<String> = (8..=14)
+        .flat_map(|c| [6, 8, 10, 12, 14, 16, 18].map(move |h| format!("C{c}H{h}N2O3")))
+        .collect();
+    fs.push("C13H16N2O3".into());
+    fs.push("C14H18N2O5S".into());
+    let list: Vec<&str> = fs.iter().map(String::as_str).collect();
+    let last = list.len() - 1;
+    let shown_in = |rows: &[&str], min: f64, family: bool| {
+        let mut c = Case::new(rows);
+        c.family = (0..rows.len())
+            .map(|r| family && r == rows.len() - 1)
+            .collect();
+        let mut b = block(&[ST_UNEXPLAINED].repeat(rows.len()));
+        c.rank(&mut b, min);
+        b.status.iter().map(|&s| s == ST_TP).collect::<Vec<_>>()
+    };
+    let shown = |min: f64, family: bool| shown_in(&list, min, family);
+    // out of reach of the threshold the best row is shown by the second arm, but not when it came from a family
+    assert!(shown(5.0, false)[last]);
+    let by_family = shown(5.0, true);
+    assert!(!by_family[last]);
+    // the others are chosen as if it were not there
+    let own = shown_in(&list[..last], 5.0, false);
+    assert!(own.iter().any(|&x| x));
+    assert_eq!(by_family[..last], own[..]);
+    // from the threshold up it is a product like any other
+    assert!(shown(-2.0, true)[last]);
 }
 
 #[test]
