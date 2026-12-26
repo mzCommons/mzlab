@@ -18,6 +18,8 @@
   "hov.rt": "Header of the chart hover; {v} = retention time in minutes.",
   "hov.guide": "Label on the dashed hover guide of a chromatogram, also its accessible name; {v} = time in minutes.",
   "hov.bpmz": "Base-peak m/z of the point under the pointer on a base peak chromatogram, after the intensity; {v} = m/z with 4 decimals.",
+  "tic.ion": "Label over the TIC beside the pointer: the ion whose trace is shaded; {v} = m/z.",
+  "tic.ion.flat": "Same label when the base peak of the scan is a background ion: nothing is shaded; {v} = m/z.",
   "hov.time": "Header of the chromatogram hover; {v} = time in minutes.",
   "hov.nm": "Header of the hover; {v} = wavelength in nm.",
   "hov.mau": "Absorbance value in the hover; {v} = number, unit mAU.",

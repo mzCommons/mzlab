@@ -451,13 +451,13 @@ async function drawLines(p) {
 // ---- mouse over the chart: vertical line + box with the values; the line also shows in the other panels with an RT axis
 const oneFile = () => E.files.filter((/** @type {Bag} */ f) => !f.gone).length < 2, xOf = (p, px) => { const a = p._a; return a.x0 + (px - M.l) / (a.W - M.l - M.r) * (a.x1 - a.x0); }, hovName = (/** @type {Bag} */ s, /** @type {number} */ n, /** @type {boolean} */ one1 = oneFile()) => one1 ? s.tid_label ?? (n > 1 ? s.ion : "") : s.name;      // hover box: file name only with 2+ files; else the trace label (the ion if several) or none
 function hideHover(p) {
-  if (p.tip) { p.tip.hidden = true; p.tip.style.minWidth = ""; p._tw = 0; }  if (p.vl) p.vl.hidden = true; if (window.PEAKINFO) PEAKINFO.stick(p, null);
+  if (p.tip) { p.tip.hidden = true; p.tip.style.minWidth = ""; p._tw = 0; }  if (p.vl) p.vl.hidden = true; if (window.PEAKINFO) PEAKINFO.stick(p, null); if (window.TICION) TICION.leave(p);
   if (window.PBAR) PBAR.read(p, null);      // the bar goes back to the cursor reading (or empties)
   E.panels.forEach(q => { if (q.vl && q !== p) q.vl.hidden = true; });
 }
 function showHover(p, px, py) {
   const a = p._a; if (!a || !a.hov || a.cas || px < M.l || px > a.W - M.r || py < M.t || py > a.H - M.b) return hideHover(p);
-  const h = a.hov(px, py); if (!h) return hideHover(p); putHover(p, h, px, py);
+  const h = a.hov(px, py); if (!h) return hideHover(p); putHover(p, h, px, py); if (p.type === "chrom" && h.rt != null) window.TICION ? TICION.move(p, h.rt, py) : loadScript("tic-ion.js");      // the ion under the TIC
 }
 function putHover(p, h, px, py) {
   const a = p._a, cv = p.cv, at = (v, l, t, H) => { v.style.left = l + "px"; v.style.top = t + M.t + "px"; v.style.height = H - M.t - M.b + "px"; };
