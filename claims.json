@@ -128,6 +128,7 @@
   },
   "WIFF-ALONE": {
     "branch": "claude/wiff-alone",
+    "checkout": "6da0a1a5d5d346f79f4aeaaea3d3b804",
     "created": 1798323694,
     "expires": 1798334494,
     "lease": 10800,
