@@ -87,5 +87,47 @@
       "tests/test_no_ecotox.py"
     ],
     "seen": 1798303503
+  },
+  "RELEASE-AUTO-PATCH": {
+    "branch": "claude/project-thread-7150sr",
+    "created": 1798303926,
+    "expires": 1798332726,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".claude/skills/release/SKILL.md",
+      ".github/workflows/desktop.yml",
+      ".github/workflows/release-auto.yml",
+      ".github/workflows/release.yml",
+      ".github/workflows/rust.yml",
+      ".github/workflows/test.yml",
+      "crates/mzlab-bridge/README.md",
+      "docs/agenti/INDICE.md",
+      "docs/agenti/ci-selection.md",
+      "docs/agenti/packaging.md",
+      "docs/agenti/release.md",
+      "docs/agenti/rust-desktop-selfupdate.md",
+      "docs/release/AUTO",
+      "docs/users/stored-data.md",
+      "mzlab/web/aggiorna-app.js",
+      "tests/settings_kept.json",
+      "tests/test_cancello_rilascio.py",
+      "tests/test_changelog_prs.py",
+      "tests/test_pr_issue_link.py",
+      "tests/test_publish_channels.py",
+      "tests/test_release_auto.py",
+      "tests/test_release_compare.py",
+      "tests/test_release_start.py",
+      "tests_e2e/e2e_aggiorna.py",
+      "tools/changelog_prs.py",
+      "tools/gate_release.py",
+      "tools/pr_issue_link.py",
+      "tools/publish_channels.py",
+      "tools/release_auto.py",
+      "tools/release_bump.py",
+      "tools/release_compare.py",
+      "tools/release_compare_expected.json"
+    ],
+    "seen": 1798303926
   }
 }
