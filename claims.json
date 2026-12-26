@@ -190,6 +190,7 @@
   },
   "ZIP-DEFLATE64": {
     "branch": "claude/zip-deflate64",
+    "checkout": "2153ce95e66f47bd95e82e9c01d150e0",
     "created": 1798327031,
     "expires": 1798337831,
     "lease": 10800,
