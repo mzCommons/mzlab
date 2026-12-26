@@ -1,6 +1,7 @@
 {
   "AGILENT-SIM-SEGMENTS": {
     "branch": "codex/agilent-sim-segments-8842",
+    "checkout": "22bfadbe66f64f6b8a9555646bd01921",
     "created": 1798328180,
     "expires": 1798342580,
     "lease": 14400,
