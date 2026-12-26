@@ -119,28 +119,6 @@
     ],
     "seen": 1798312438
   },
-  "ROW-XIC": {
-    "branch": "claude/assistant-row-xic",
-    "checkout": "24e369e1012c40b790f35072449f5fae",
-    "created": 1798312053,
-    "expires": 1798322853,
-    "lease": 10800,
-    "owner": "claude-ruj8pc",
-    "paths": [
-      "crates/mzlab-cli/src/llm_tools_tests.rs",
-      "crates/mzlab-llm/src/tools_assist.rs",
-      "docs/agenti/llm-subagents.md",
-      "docs/agenti/llm.md",
-      "docs/schemi/tools-1.json",
-      "flow/lazy/flow-llm-results.js",
-      "tests/data/llm/demo/body.sha256",
-      "tests/llm_tool_handlers_node.js",
-      "tests/test_llm_tool_handlers.py",
-      "tests/test_tools_catalog.py",
-      "tests_e2e/e2e_llm_names.py"
-    ],
-    "seen": 1798312053
-  },
   "TOTALCHROM-RAW": {
     "branch": "claude/totalchrom-raw",
     "checkout": "76da08f8a2a94ec68f2596a2f40a57dc",
