@@ -105,6 +105,7 @@
   },
   "TRACES-WITHOUT-MS": {
     "branch": "claude/traces-without-ms",
+    "checkout": "9dfac20db8394a83ab9e048439f7427c",
     "created": 1798314000,
     "expires": 1798342800,
     "lease": 28800,
