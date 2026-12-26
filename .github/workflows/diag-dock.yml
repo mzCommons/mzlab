@@ -1,0 +1,21 @@
+# Diagnostic branch, never merged: does the Dock keep one icon after an update on a real Mac? (#6154)
+name: diag dock icon
+on:
+  push:
+    branches: ["claude/diag-dock-icon-1798315800"]
+permissions:
+  contents: read
+jobs:
+  dock:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-14]
+        case: [old, new, finder]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    name: ${{ matrix.case }} (${{ matrix.os }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sw_vers && python3 -m pip install --break-system-packages -q pillow
+      - run: python3 -u .github/diag/dock.py ${{ matrix.case }}
