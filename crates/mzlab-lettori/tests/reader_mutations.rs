@@ -20,8 +20,7 @@ use common::andi::{andi_chromatogram, andi_ms, FLAT_RUN};
 use common::mzxml::{mzxml, run, FLAT};
 use common::*;
 use mzlab_core::readers::{FileSet, Limits, Member};
-use std::sync::mpsc;
-use std::time::Duration;
+use std::{sync::mpsc, time::Duration};
 
 /// xorshift: the same mutants on every run.
 struct Case(u64);
@@ -347,16 +346,9 @@ fn imzml_mutated() {
 
 #[test]
 fn runs_of_one_file_mutated() {
-    let mut files = common_exchange::files();
-    files.extend(common_jcamp::files());
-    files.extend(
-        [
-            common_isodat::all(),
-            common_peak_text::files(),
-            common_traces::files(),
-        ]
-        .concat(),
-    );
+    let texts = [common_jcamp::files(), common_peak_text::files()].concat();
+    let mut files = [common_exchange::files(), texts, common_isodat::all()].concat();
+    files.extend(common_traces::files());
     files.extend([
         ("x.t2d", common_t2d::ms().bytes()),
         ("x.t2d", common_t2d::msms().bytes()),
