@@ -14,7 +14,8 @@ fn open(name: &str, b: Vec<u8>) -> Box<dyn Reader> {
 }
 
 fn traces(r: &mut dyn Reader) -> Vec<Chromatogram> {
-    r.chromatograms(0).unwrap()
+    let all = r.chromatograms(0).unwrap().into_iter();
+    all.map(|t| r.chromatogram(0, &t.id).unwrap()).collect()
 }
 
 /// Times in ms and values to the third digit.
@@ -55,9 +56,6 @@ fn the_detectors_of_an_lc_with_and_without_masses() {
         let oven = (vec![3000.0, 4000.0], vec![40.0, 40.1]);
         assert_eq!(of(3), (ChromKind::Analog, "°C", oven));
         assert_eq!(r.losses(0).unwrap().detectors, 0);
-        for t in &all {
-            assert_eq!(points(&r.chromatogram(0, &t.id).unwrap()), points(t));
-        }
     }
 }
 

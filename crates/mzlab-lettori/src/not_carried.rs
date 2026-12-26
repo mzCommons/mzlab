@@ -25,7 +25,7 @@ pub const BRUKER_BAF: &[(&str, &str)] = &[
         OUT_OF_MODEL,
     ),
     (
-        ".u2 traces, analysis.baf_xtr, .mcf and result files next to the data",
+        "analysis.baf_xtr, .mcf and result files next to the data",
         OUT_OF_MODEL,
     ),
 ];

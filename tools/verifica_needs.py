@@ -29,6 +29,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_agilent_ims": {"sito"},
     "e2e_uimf": {"sito"},
     "e2e_mbi": {"sito"},
+    "e2e_traces": {"sito"},
     "e2e_xms": {"sito"},
     "e2e_budget_avvio": {"sito"},
     "e2e_carico_stabile": {"sito"},

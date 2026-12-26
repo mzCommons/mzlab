@@ -8,6 +8,7 @@ use mzlab_core::mzml::ChromKind;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
 
 mod common_traces;
+mod common_yep;
 
 fn open_all(files: &[(&str, &[u8])]) -> Result<Box<dyn Reader>> {
     let member = |(name, b): &(&str, &[u8])| Member {
@@ -181,6 +182,21 @@ fn the_files_of_hystar_without_the_mass_data() {
     // each alone
     is(&listed(&mut *open("b.unt", &unt(0.3)).unwrap(), 0), &LC);
     is(&listed(&mut *open("b.u2", &u2()).unwrap(), 0), &[total]);
+}
+
+#[test]
+fn they_go_with_the_mass_data_of_their_run() {
+    let mut files = common_yep::members("a.d", common_yep::file(&common_yep::run()));
+    files.push(("a.d/a_1.unt".into(), unt(0.3)));
+    files.push(("a.d/a_1.u2".into(), u2_empty()));
+    let files: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (n.as_str(), &b[..])).collect();
+    let mut r = open_all(&files).unwrap();
+    assert_eq!(r.index(0).unwrap().len(), 5);
+    let all = listed(&mut *r, 0);
+    is(&all[all.len() - LC.len()..], &LC);
+    // a run without a diode array has no matrix, and lost nothing
+    assert!(r.dad_data(0).unwrap().is_none());
+    assert_eq!(lost(&mut *r, 0), 0);
 }
 
 #[test]

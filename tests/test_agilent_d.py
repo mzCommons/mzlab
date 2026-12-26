@@ -34,6 +34,11 @@ def test_runs_are_grouped_and_the_other_files_pass():
     assert runs[2] == ["c.D", ["datams"], []]
 
 
+def test_a_folder_with_only_the_files_of_the_detectors_is_a_run():
+    r = run("(()=>{const g=a.group([F('FID1A.ch','t/q.D/'),F('b.ch','t/')]);return [g.runs.map(r=>[r.name,Object.keys(r.files),r.missing]),g.rest.map(f=>f.name)]})()")
+    assert r == [[["q.D", ["x:FID1A.ch"], []]], ["b.ch"]]
+
+
 def test_the_xms_file_of_a_d_folder_is_the_run():
     r = run("(()=>{const g=a.group([F('q.d.xms','t/q.d/'),F('SampleInfo.xml','t/q.d/'),F('hystar.method','t/q.d/q.m/'),F('b.xms','t/')]);return [g.runs.length,g.rest.map(f=>f.name)]})()")
     assert r == [0, ["q.d.xms", "b.xms"]]

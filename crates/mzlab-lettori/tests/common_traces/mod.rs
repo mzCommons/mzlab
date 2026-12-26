@@ -359,3 +359,47 @@ pub fn cmbx() -> Vec<u8> {
     ];
     zip(&files.each_ref().map(|f| (f.0.as_str(), f.1.clone())))
 }
+
+// --- ChemStation: `.ch` and `.uv` ---
+
+/// A trace of version 179: `f64` counts of 1 pA, a point each half second.
+pub fn ch() -> Vec<u8> {
+    let mut b = vec![0u8; 0x1800];
+    put(&mut b, 0, b"\x03179");
+    put(&mut b, 0x11E, &1000f32.to_be_bytes());
+    put(&mut b, 0x101A, &1u16.to_be_bytes());
+    put(&mut b, 0x101C, &2u16.to_be_bytes());
+    put(&mut b, 0x104C, b"\x02p\0A\0");
+    put(&mut b, 0x127C, &1f64.to_be_bytes());
+    b.extend([3f64, 4.5, -1.0].iter().flat_map(|v| v.to_le_bytes()));
+    b
+}
+
+/// Two spectra of a diode array at 210 and 212 nm, version 131, in counts of 1 mAU.
+pub fn uv() -> Vec<u8> {
+    let mut b = vec![0u8; 0x1000];
+    put(&mut b, 0, b"\x03131");
+    put(&mut b, 0x116, &2u32.to_be_bytes());
+    put(&mut b, 0xC0D, &1f64.to_be_bytes());
+    for (ms, y) in [(30_000u32, [7i16, -2]), (90_000, [9, 1])] {
+        b.extend([67, 0, 26, 0]);
+        b.extend(ms.to_le_bytes());
+        b.extend([4200u16, 4240, 40].iter().flat_map(|w| w.to_le_bytes()));
+        b.extend([0; 8]);
+        b.extend(y.iter().flat_map(|v| v.to_le_bytes()));
+    }
+    b
+}
+
+/// Every run of this module and of one file, by its name.
+pub fn files() -> Vec<(&'static str, Vec<u8>)> {
+    vec![
+        ("trace.arw", arw()),
+        ("matrix.arw", arw_matrix()),
+        ("backup.cmbx", cmbx()),
+        ("traces.unt", unt(0.3)),
+        ("spectra.u2", u2()),
+        ("FID1A.ch", ch()),
+        ("dad1.uv", uv()),
+    ]
+}

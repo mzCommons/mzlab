@@ -15,6 +15,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Why an ion is missing from the results of Flow**: a search by m/z that finds no row says where the signal stops (no signal, under the noise floor or the minimum height, not a peak, not aligned, an ion of another row, a filter), with the number and its limit. A button shows the row it names, or opens Advanced on the setting that decided. In the CLI: `flow missing`.
 - **One m/z tolerance in Flow**: a single field for finding the signals, aligning them and filling the gaps. A value set for one step in Advanced stays.
 
+- **Chromatography without mass spectra** opens on the site, in the app and in the CLI, with the name and unit of each trace and the UV spectra of the diode array: Shimadzu `.gcd` and `.lcd`, Agilent ChemStation `.ch`, `.uv` and `.D` folders (also of the older versions), Bruker HyStar `.unt` and `.u2`, the `.arw` text of Waters Empower and the `.cmbx` backups of Chromeleon, one sample for each injection. A cut or damaged file gives what it has, with a notice.
+- The signals of the detectors and pumps of a Shimadzu `.lcd` or `.qgd` and of older Bruker runs open beside their mass spectra.
+
 ### Fixed
 - Thermo `.raw` files of an older TSQ with a product window 1 m/z wide: each transition is one trace, at the centre of its window, as MSConvert gives it. A scan with two peaks in the window is no longer read as empty.
 - SCIEX `.wiff` files of a TripleTOF, a ZenoTOF or a QSTAR: a damaged spectrum is still left out, and now the program says so.

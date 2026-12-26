@@ -241,7 +241,7 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
 
 /// Files of a layout, version or scan type mzLab does not read yet: a shared file is how the reader learns it. The same public form
 /// and the same keys as the site's «Donate this file» link (DIAG.OFFER_KEYS, diagnosi.js; tests/test_issue_forms.py); the user attaches the file or pastes a link there, and it becomes public (docs/users/send-files.md).
-const OFFER_KEYS: [&str; 16] = [
+const OFFER_KEYS: [&str; 17] = [
     "err.file.wiff",
     "err.file.wiffScanType",
     "err.file.wiffPeriods",
@@ -256,6 +256,7 @@ const OFFER_KEYS: [&str; 16] = [
     "err.file.t2dDamaged",
     "err.file.xmsDamaged",
     "err.file.shimadzu",
+    "err.file.traces",
     "err.file.notAccepted",
     "err.load.failed",
 ];

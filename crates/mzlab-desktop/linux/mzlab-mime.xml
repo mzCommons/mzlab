@@ -67,6 +67,18 @@
     <comment>Shimadzu LCD data</comment>
     <glob pattern="*.lcd"/>
   </mime-type>
+  <mime-type type="application/x-shimadzu-gcd">
+    <comment>Shimadzu GCD data</comment>
+    <glob pattern="*.gcd"/>
+  </mime-type>
+  <mime-type type="application/x-bruker-u2">
+    <comment>Bruker HyStar diode array spectra</comment>
+    <glob pattern="*.u2"/>
+  </mime-type>
+  <mime-type type="application/x-chromeleon-cmbx">
+    <comment>Chromeleon sequence backup</comment>
+    <glob pattern="*.cmbx"/>
+  </mime-type>
   <mime-type type="application/x-shimadzu-qgd">
     <comment>Shimadzu QGD data</comment>
     <glob pattern="*.qgd"/>

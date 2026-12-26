@@ -84,7 +84,18 @@ HyStar 4 and later writes what the LC measured in `chromatography-data.sqlite`, 
 - The traces follow TIC and BPC. A pressure goes to pascal; two devices with the same trace name get `#` and the number of the trace.
 - `TimeOffset` was 0 in every file seen and is not applied; msconvert does not apply it either.
 - What does not decode (a block of odd length, a spectrum of another length, a damaged page, a file that is no database) is counted as a detector not read whole (`Losses::with_detectors`, `warn.raw.detectorLost`): the scans are always read. A `-wal` of this file is not read.
-- Checked on two public Q-TOF runs: every trace equal to msconvert, point by point; msconvert does not write the UV spectra. The layout is the same in the files of 14 public studies (HyStar 4.1 to 6.3; Elute, Agilent, Dionex, Thermo and Waters pumps). The older `.u2` files hold the same data and are not decoded.
+- Checked on two public Q-TOF runs: every trace equal to msconvert, point by point; msconvert does not write the UV spectra. The layout is the same in the files of 14 public studies (HyStar 4.1 to 6.3; Elute, Agilent, Dionex, Thermo and Waters pumps).
+
+### HyStar 3: `.unt` and `.u2` (`unt.rs`, `u2.rs`)
+Older runs (`analysis.baf`, `analysis.yep`) have the same data in two files of any name beside the mass data. They open alone too (`lc_only.rs`, `traces.md`). Both start with `#BFALCCHROM#`. Little endian. Worked out from the files, no code of another reader used.
+- **`.unt`**, the traces. The head has 0x45C8 bytes. Blocks of `f32` follow, each with 40 bytes after it: what it holds (`u16` at 0), its rate (`f64` at 8), its values (`u32` at 20), then `f64` 1 and -1, which never change and mark the end of a block. A block of times (minutes) serves the blocks after it.
+- What a block holds: 0x10 times of the mass data, 0x20, 0x40 and 0x101 other times, 0x02 and 0x80 UV (mAU), 0x102 to 0x104 pump pressure (bar), 0x105 flow, 0x106 to 0x109 %A to %D. 0x04 is the mass trace, left out.
+- Head: channels from 0x1ED0, 584 bytes each (type `u32`, 1 for UV; name at 0x20). Detector at 0xC60. Program of the pump: rows at 0x3490, what each sets at 0x37B8 (2 is the flow), values at 0x3940.
+- The file does not say the unit of the flow, and pumps write mL/min or µL/min. The program is in mL/min: the unit is given only when the measured flow agrees with it.
+- The pump is read more often than it answers: of the points at one time the last is kept.
+- **`.u2`**, the diode array. Values per spectrum `u32` at 0x24, unit at 0x40, spectra `u32` at 0x154, detector at 0x1CC. The wavelengths (`f32`) start at 0x700; only the first ones, positive and rising, are real. Records from 0x4700: time (`u32`, ms), size (`u16`), first value (`i32`), then `i16` steps. Each value is the one before **minus** its step, in 0.01 mAU. Checked against the UV trace of the `.unt` of the same run.
+- A `.u2` with a head alone (0x1C00 bytes) is a run without a diode array: no trace and no notice.
+- Checked on eight public runs of ion traps and Q-TOFs.
 
 ## Method and header
 `method/1` from `GlobalMetadata`, `Properties` and the calibrations (`MzCalibration`, `TimsCalibration`); `mzml_header` with `Header::run_params` = `("mzLab method/1", document)`, instrument, serial, software, `startTimeStamp` and SHA-1 of `analysis.tdf` (TDF only); components quadrupole + time-of-flight + microchannel-plate detector (the file does not name them), from which the scan table reads high resolution (`hr1`, test `a_timstof_is_high_resolution`).

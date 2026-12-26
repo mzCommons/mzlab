@@ -27,7 +27,7 @@ def node(js: str):
     ("a.d", "Agilent / Bruker .d", "read"),
     ("analysis.baf", "Bruker .baf", "read"),
     ("analysis.tdf", "Bruker .tdf / .tsf", "read"),
-    ("x.lcd", "Shimadzu .lcd / .qgd", "read"),
+    ("x.lcd", "Shimadzu .lcd / .qgd / .gcd", "read"),
     ("x.lcdx", "Shimadzu .lcdx", "unsupported"),
     ("run.mzPeak", "PSI mzPeak", "read"),
     ("tissue.imzML", "Imaging imzML", "read"),
@@ -35,6 +35,8 @@ def node(js: str):
     ("run.mbi", "MOBILion MBI", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),
+    ("run.cmbx", "Thermo .cmbx", "read"),
+    ("FID1A.CH", "Agilent .ch / .uv", "read"),
 ])
 def test_classify_known(name, label, st):
     got = node(f"F.classify({name!r})")

@@ -7,6 +7,7 @@ mod common;
 mod common_imzml;
 mod common_sqlite;
 mod common_t2d;
+mod common_traces;
 mod common_waters;
 mod common_xms;
 
@@ -352,6 +353,14 @@ fn runs_of_one_file_mutated() {
         ("x.mbi", mbi.to_vec()),
         ("x.mbi", plain.to_vec()),
     ] {
+        require_none(explore(name, vec![(name.into(), b)], 0, false));
+    }
+}
+
+#[test]
+fn traces_mutated() {
+    let gcd = ("fid.gcd", common::shimadzu_lss::gcd());
+    for (name, b) in common_traces::files().into_iter().chain([gcd]) {
         require_none(explore(name, vec![(name.into(), b)], 0, false));
     }
 }

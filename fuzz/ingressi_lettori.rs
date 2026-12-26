@@ -217,6 +217,13 @@ pub fn lettori_xms(data: &[u8]) -> Found {
     file("x.xms", data)
 }
 
+/// A file with the traces of an LC or a GC: Empower, Chromeleon, HyStar, ChemStation, LabSolutions.
+pub fn lettori_traces(data: &[u8]) -> Found {
+    let names = ["x.cmbx", "x.unt", "x.u2", "x.ch", "x.uv", "x.gcd"];
+    let first = file("x.arw", data);
+    names.iter().fold(first, |found, n| found.or(file(n, data)))
+}
+
 /// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion.
 pub fn lettori_hdf5(data: &[u8]) -> Found {
     let b = file("x.mzMLb", data);

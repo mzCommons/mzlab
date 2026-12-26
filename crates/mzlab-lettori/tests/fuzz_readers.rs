@@ -13,6 +13,7 @@ mod common_seeds;
 mod common_sqlite;
 mod common_t2d;
 mod common_thermo_multi_uv;
+mod common_traces;
 mod common_uimf;
 mod common_waters;
 mod common_xms;
@@ -56,6 +57,7 @@ fn entries() -> Vec<Entry> {
         ("imzml", ingressi_lettori::lettori_imzml),
         ("t2d", ingressi_lettori::lettori_t2d),
         ("xms", ingressi_lettori::lettori_xms),
+        ("traces", ingressi_lettori::lettori_traces),
         ("hdf5", ingressi_lettori::lettori_hdf5),
         ("mzpeak", ingressi_lettori::lettori_mzpeak),
     ]

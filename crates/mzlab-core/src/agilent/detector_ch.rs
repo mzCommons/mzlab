@@ -224,7 +224,7 @@ pub(super) fn signal(name: &str, b: &[u8]) -> Result<(Chromatogram, Option<Strin
     let says = p.text(b, p.says);
     // «DAD A, Sig=254,4 Ref=off» in `dad1A.ch`: the name of the file has the detector and its channel
     let says = match says.split_once(", ") {
-        Some((head, rest)) if head.len() <= 5 => rest.trim(),
+        Some((head, rest)) if head.len() <= 6 => rest.trim(),
         _ => says.as_str(),
     };
     let mut id = stem.to_ascii_uppercase();
