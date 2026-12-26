@@ -10,7 +10,7 @@ The layout and the calibration rules follow an open description (OpenReadout, co
 - The acquisition header holds the start time with its offset, the strings (instrument, software, method, sample) and the definitions of the variables (name, words, unit); each segment and each spectrum hold values by variable id.
 
 ## Points (`blocks.rs`)
-- Profile: `float32`, zlib of `float32`, or one of two packed codings of whole numbers (classes `0xEE77`, exponential Golomb `0xBCA2`). The coding is told by the block, never guessed. In `0xBCA2` seven zeros and a one come before a whole 32-bit sample, not a delta (a step over 2032 counts), and 15 zeros and a one close the block: a block that does not end there is refused.
+- Profile: `float32`, zlib of `float32`, or one of two packed codings of whole numbers (classes `0xEE77`, exponential Golomb `0xBCA2`). The coding is told by the block, never guessed. In `0xBCA2` seven zeros and a one come before a whole 32-bit sample, not a delta (a step over 2032 counts, and the first sample always), and 15 zeros and a one close the block: a block that does not end there is refused.
 - A profile wins over the lines of the same spectrum, as in msconvert; lines are used when there is no profile or it holds only zeros. The lines beside a profile are listed in `not_carried.rs`.
 - Zero samples between two zeros are left out (`without_gaps`): a Q-TOF spectrum is up to a million samples, nearly all zero, and writing them made a 3 MB run a mzML of gigabytes. msconvert writes them: the number of points differs, the samples above zero do not.
 
