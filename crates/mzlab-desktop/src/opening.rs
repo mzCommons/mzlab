@@ -4,8 +4,11 @@
 
 use crate::libraries::Config;
 use crate::path_text::real;
+use mzlab_core::zipread;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
+use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -69,9 +72,17 @@ fn lower_name(p: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// Is it a `.zip` that exists? Its mass-spectrometry files are inflated and opened (`State::pick_zip`).
+/// Is it a `.zip` that exists, also one under the name of a run (`S1.raw`)? Its mass-spectrometry files are inflated and opened (`State::pick_zip`).
 pub fn is_zip(p: &Path) -> bool {
-    lower_name(p).ends_with(".zip") && p.is_file()
+    let name = lower_name(p);
+    p.is_file() && (name.ends_with(".zip") || zipread::named_as_run(&name, || start(p)))
+}
+
+/// The first bytes of a file; none when it cannot be read.
+fn start(p: &Path) -> Vec<u8> {
+    let mut b = Vec::new();
+    let _ = File::open(p).and_then(|f| f.take(4).read_to_end(&mut b));
+    b
 }
 
 /// Is it a drawing file (`.ket`) that exists?

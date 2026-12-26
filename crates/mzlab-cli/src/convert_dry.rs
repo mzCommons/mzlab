@@ -2,6 +2,8 @@
 //! as an input. Split from `convert.rs` for the size limit.
 
 use std::collections::HashMap;
+use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use crate::convert_entries::Entry;
@@ -19,12 +21,24 @@ pub(crate) fn refuse_mzml(inputs: &[PathBuf]) -> Option<Outcome> {
     )
 }
 
-/// `err.file.notAccepted` (exit 4, the hint names `file unzip`) for the first input that is a `.zip`.
+/// The failure (exit 4, the hint names `file unzip`) for the first input that is a `.zip`: `err.file.notAccepted`, or `err.file.renamed` for one under the name of a run.
 pub(crate) fn refuse_zip(inputs: &[PathBuf]) -> Option<Outcome> {
-    let zip =
-        |p: &&PathBuf| p.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("zip"));
-    let p = inputs.iter().find(zip)?;
-    let e = mzlab_core::Error::new("err.file.notAccepted").with("name", p.display());
+    let e = inputs.iter().filter(|p| p.is_file()).find_map(|p| {
+        let name = p.file_name()?.to_string_lossy();
+        if p.extension()?.eq_ignore_ascii_case("zip") {
+            return Some(mzlab_core::Error::new("err.file.notAccepted").with("name", p.display()));
+        }
+        let start = || {
+            let mut b = Vec::new();
+            let _ = File::open(p).and_then(|f| f.take(4).read_to_end(&mut b));
+            b
+        };
+        mzlab_core::zipread::named_as_run(&name, start).then(|| {
+            mzlab_core::Error::new("err.file.renamed")
+                .with("name", &name)
+                .with("kind", "zip")
+        })
+    })?;
     Some(Outcome::fail_error(&e))
 }
 
