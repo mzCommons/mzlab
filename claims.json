@@ -93,19 +93,6 @@
     ],
     "seen": 1798319488
   },
-  "SEARCH-PIN-KEYBOARD": {
-    "branch": "codex/search-pin-keyboard",
-    "checkout": "37066811dc5041ad80026922239077c8",
-    "created": 1798322662,
-    "expires": 1798337062,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/paletta.js",
-      "tests_e2e/e2e_search_actions.py"
-    ],
-    "seen": 1798323587
-  },
   "THERMO-LTQ-PRECURSOR-MZ": {
     "branch": "codex/8790-ltq-precursor",
     "checkout": "90ac46de8d9b4294a606a7732853c62c",
