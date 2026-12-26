@@ -1,6 +1,6 @@
 // The proxy on Cloudflare Workers: the Worker handles each request (assist-proxy.js) and one Durable Object `Ledger` holds the JSON state of the Rust
 // ledger, serializing every reservation and settlement; its alarm starts each UTC day (drops the salt and the `s:`/`ip:` counters). Secrets come from
-// `env` (ANTHROPIC_KEY, OWNER_SHA256, ASSIST_OFF); `RATE` is the ratelimit binding (12 requests / 60 s per IP hash). Built by build.sh (wasm/, allowlist.json).
+// `env` (ANTHROPIC_KEY, OWNER_SHA256, ASSIST_OFF); `RATE` is the ratelimit binding (30 requests / 60 s per IP hash). Built by build.sh (wasm/, allowlist.json).
 
 import { DurableObject } from "cloudflare:workers";
 import { makeProxy } from "../assist-proxy.js";
@@ -67,6 +67,6 @@ export default {
       upstream: (url, init) => fetch(url, init),
       waitUntil: (p) => ctx.waitUntil(p),
     });
-    return proxy.handle(request, request.headers.get("cf-connecting-ip") || "");
+    return proxy.handle(request, request.headers.get("cf-connecting-ip") || "", { country: request.cf?.country, region: request.cf?.regionCode });
   },
 };

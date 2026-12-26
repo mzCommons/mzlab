@@ -364,6 +364,7 @@ pub mod xlsx;
 pub mod zip;
 pub mod zipstream;
 pub mod zipread;
+pub mod publink;
 pub mod pack;
 pub mod pack_read;
 #[cfg(test)]

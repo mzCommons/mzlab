@@ -1,0 +1,22 @@
+{
+  "publink.title": "Title of the dialog opened by «Open link» on the start page: it downloads files from a public archive (Zenodo, PRIDE...).",
+  "publink.button": "Button on the start page beside «Open folder»: opens the dialog that takes the link of a public record.",
+  "publink.button.tip": "Tooltip of «Open link».",
+  "publink.label": "Label of the text field of the dialog.",
+  "publink.example": "Placeholder of the text field: two forms it takes.",
+  "publink.tip": "Tooltip of the text field.",
+  "publink.empty": "Shown when the button is pressed with an empty field.",
+  "publink.list": "Main button before the list is read.",
+  "publink.listing": "Status while the archive answers.",
+  "publink.find": "Placeholder and name of the filter field above a long list.",
+  "publink.files": "Accessible name of the list of files.",
+  "publink.open": "Main button with a list and nothing ticked.",
+  "publink.open.one": "Main button with one file ticked; its size follows in brackets.",
+  "publink.open.n": "Main button; {n} = files ticked; their size follows in brackets.",
+  "publink.other": "Below the list; {n} = files of the record not listed.",
+  "publink.other.one": "Like publink.other with one file.",
+  "publink.none": "Shown in place of the list.",
+  "publink.where": "Desktop app only: tooltip of the button that downloads and opens the ticked files.",
+  "publink.loading": "Status of the download when the archive does not tell the size; {done} = MB so far.",
+  "publink.loading.of": "Status of the download; {done} and {total} = sizes with their unit."
+}

@@ -78,6 +78,7 @@ impl Ole {
             fat: vec![],
             dir: vec![],
             ministream: vec![],
+            mini_holes: vec![],
             minifat: vec![],
             streams: vec![],
             long_heads: false,
@@ -114,15 +115,7 @@ impl Ole {
         let held = usize::try_from(limits.byte).unwrap_or(usize::MAX);
         o.dir = o.parse_dir(dir0, limits, cut)?;
         let root = o.dir.first().cloned().ok_or_else(bad)?;
-        if root.start < END {
-            o.ministream = o.chain_bytes(root.start, held);
-        }
-        if mfat0 < END {
-            let raw = o.chain_bytes(mfat0, held);
-            o.minifat = (0..raw.len() / 4)
-                .map(|i| u32_at(&raw, 4 * i))
-                .collect::<Result<_>>()?;
-        }
+        o.load_mini(&root, mfat0, held)?;
         o.streams = o.paths(limits)?;
         o.as_usual_files();
         Ok(o)
@@ -287,7 +280,9 @@ impl Ole {
                 if sid >= END {
                     return early(n, self.mss);
                 }
-                if (sid as usize + 1).saturating_mul(self.mss) > self.ministream.len() {
+                // the padding after the last bytes of the stream may be missing
+                let used = (e.size as usize).saturating_sub(n.saturating_mul(self.mss));
+                if self.mini_sector(sid).0.len() < used.min(self.mss) {
                     return true;
                 }
                 sid = self.minifat.get(sid as usize).copied().unwrap_or(END);
@@ -351,6 +346,20 @@ impl Ole {
         Some(b)
     }
 
+    /// The bytes of mini sector `sid` the file holds, and whether some are missing.
+    fn mini_sector(&self, sid: u32) -> (&[u8], bool) {
+        let a = (sid as usize).saturating_mul(self.mss);
+        let whole = a.saturating_add(self.mss);
+        let held = self
+            .mini_holes
+            .iter()
+            .find(|h| h.start < whole && a < h.end)
+            .map_or(whole, |h| h.start.max(a))
+            .min(self.ministream.len());
+        let part = self.ministream.get(a..held).unwrap_or_default();
+        (part, held < whole)
+    }
+
     fn read_stream(&self, path: &str) -> Option<Vec<u8>> {
         let e = self
             .dir
@@ -360,10 +369,11 @@ impl Ole {
             // the chain stops at the size of the stream: a mini FAT that loops would otherwise copy 64 bytes per entry, 16 times the file
             let (mut out, mut sid, mut n) = (Vec::new(), e.start, 0);
             while sid < END && out.len() < size && n < self.minifat.len() + 1 {
-                let off = (sid as usize).saturating_mul(self.mss);
-                let a = off.min(self.ministream.len());
-                let end = off.saturating_add(self.mss).min(self.ministream.len());
-                out.extend_from_slice(self.ministream.get(a..end).unwrap_or_default());
+                let (part, short) = self.mini_sector(sid);
+                out.extend_from_slice(part);
+                if short {
+                    break; // the sectors after it would take its place
+                }
                 sid = self.minifat.get(sid as usize).copied().unwrap_or(END);
                 n += 1;
             }
@@ -384,6 +394,8 @@ mod inventory;
 #[cfg(feature = "wiffwrite")]
 pub use inventory::{DirMeta, Info};
 
+#[cfg(test)]
+mod mini_tests;
 #[cfg(test)]
 mod tests;
 
@@ -409,6 +421,8 @@ pub struct Ole {
     fat: Vec<u32>,
     dir: Vec<Entry>,
     ministream: Vec<u8>,
+    /// The ranges of `ministream` that lie past the end of a copy cut short.
+    mini_holes: Vec<std::ops::Range<usize>>,
     minifat: Vec<u32>,
     /// Path of every stream (`Dir/Sub/Name`) with its directory entry, in the order of the tree walk.
     streams: Vec<(String, usize)>,

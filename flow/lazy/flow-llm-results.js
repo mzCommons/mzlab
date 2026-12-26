@@ -120,7 +120,7 @@
       source: async () => { const c = await checks().catch(() => null); return c ? { "tabcheck/1": c, resolution: c.table.high_resolution ? "high" : "unit" } : null; },
       /** @type {Record<string, (a: any) => Promise<any>>} */ tools: {
         table_check: async a => { const c = await checks(a.checks); return c ? good(c) : none(); },
-        table_rows: async a => { const last = await lastTable(); return last ? rowsOf(last.id, last.item, a) : none(); },
+        table_rows: async a => { const last = await lastTable(); return !last ? none() : await ctx.rows() ? rowsOf(last.id, last.item, a) : bad("err.llm.rows.consent"); },
         /** the MS2 of one row, only after the consent «peaks» (see `ms2Answer`) */
         table_ms2: async a => {
           const last = await lastTable(); if (!last) return none();
@@ -137,6 +137,7 @@
           const made = ((S.results || {})[inst.id] || []).filter((/** @type {any} */ r) => r.type === port.type), status = ctx.runs.states[inst.id] || (made.length ? "done" : "");
           if (!status) return bad("err.llm.result.none", { instance: inst.id });
           const head = { instance: inst.id, port: port.name, type: port.type, status }, n = limitOf(a.rows), table = made.findLast(isTable), csv = made.findLast((/** @type {any} */ r) => /\.csv$/i.test(r.label || "") && r.text);
+          if ((table || csv) && !(await ctx.rows())) return bad("err.llm.rows.consent");
           if (table) { const r = await rowsOf(inst.id, table, { limit: n }); return r.ok ? good({ ...head, ...r.content }) : r; }
           if (csv) return good({ ...head, ...(await csvOf(ctx.csv, await csv.text(), n)) });
           return good({ ...head, rows: null, note: made.length ? "This output is not a table: only its state is given." : "The page holds no file of this output." });

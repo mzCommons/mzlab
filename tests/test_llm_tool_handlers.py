@@ -70,3 +70,9 @@ def test_the_ms2_of_a_row_needs_the_consent_and_never_names_a_file(page):
     assert m["peaks"] == [{"mz": 90.3, "rel": 25}, {"mz": 120.2, "rel": 100}, {"mz": 150.55, "rel": 50}], "the three most intense, by m/z, relative to the largest"
     assert "day 5" not in json.dumps(m), "no file name"
     assert o["ms2_none"]["ms2"] is False and o["ms2_row"]["bad"]["error_key"] == "err.llm.show.row"
+
+
+def test_the_rows_of_a_table_need_the_consent_of_the_free_assistant(page):
+    o = page["out"]
+    assert [x["bad"]["error_key"] for x in o["rows_refused"]] == ["err.llm.rows.consent"] * 3
+    assert "bad" not in o["log_allowed"], "the state of an output carries no row"

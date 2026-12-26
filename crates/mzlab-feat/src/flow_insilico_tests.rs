@@ -184,3 +184,34 @@ fn the_algorithm_of_the_plan_is_run_and_named() {
     }
     assert_eq!(run("other").unwrap_err().key, "err.flow.algorithm.unknown");
 }
+
+/// The article and patent counts of a list are carried beside the score: they change neither the score nor the order, and a list without them has no such keys.
+#[test]
+fn the_counts_of_the_list_stay_beside_the_score() {
+    let (p, spectra) = (params(""), ("q.mgf", MGF.as_bytes()));
+    let mut run =
+        |csv: &str| insilico_text("", &p, spectra, csv.as_bytes(), &mut no_piece).unwrap();
+    let plain = run(&full_csv());
+    let counted = run(
+        "Identifier,CompoundName,SMILES,MolecularFormula,MonoisotopicMass,PubMed_Count,Patent_Count\n\
+         A1,Candidate A,CCOC(=O)c1ccccc1,C9H10O2,150.06808,0,12\n\
+         A2,\"Candidate, B\",COC(=O)Cc1ccccc1,C9H10O2,150.06808,900000,\n",
+    );
+    assert!(
+        !plain.contains("pubmed") && !plain.contains("patents"),
+        "{plain}"
+    );
+    assert!(
+        counted.contains(",\"pubmed\":0,\"patents\":12,\"score\":"),
+        "{counted}"
+    );
+    assert!(
+        counted.contains(",\"pubmed\":900000,\"score\":"),
+        "{counted}"
+    );
+    let hits = |t: &str| t[t.find("\"hits\"").unwrap()..].to_string();
+    let bare = hits(&counted)
+        .replace(",\"pubmed\":0,\"patents\":12", "")
+        .replace(",\"pubmed\":900000", "");
+    assert_eq!(bare, hits(&plain));
+}

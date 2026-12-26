@@ -107,6 +107,7 @@ ELSEWHERE = {
     "raw log": "needs a vendor file",
     "method check": "needs a vendor method",
     "db normative build": "downloads its sources",
+    "file fetch": "downloads from an archive (fetch_cmd_tests.rs writes the files, with invented answers)",
 }
 SMALL = {
     "standards.csv": "id,conc\n1,10\n2,20\n",

@@ -18,12 +18,14 @@ use crate::Outcome;
 pub const PIECE_RAW: usize = 12 << 20;
 /// A piece inflated above this many bytes is refused.
 const MAX_RAW: u64 = 64 << 20;
-const COLUMNS: [&str; 5] = [
+const COLUMNS: [&str; 7] = [
     "Identifier",
     "CompoundName",
     "SMILES",
     "MolecularFormula",
     "MonoisotopicMass",
+    "PubMed_Count",
+    "Patent_Count",
 ];
 const NOTICE: &str = "Candidate structures from PubChemLite for Exposomics (University of Luxembourg, LCSB), CC BY 4.0, built from PubChem. \
 Names, structures and masses are the source's; a ranked candidate is a hypothesis, never an identification.";
@@ -62,6 +64,8 @@ fn row_of(c: &Candidate) -> String {
         &c.smiles,
         &c.formula,
         &format!("{}", c.mass),
+        &c.pubmed.map_or(String::new(), |n| n.to_string()),
+        &c.patents.map_or(String::new(), |n| n.to_string()),
     ]
     .iter()
     .enumerate()
