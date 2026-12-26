@@ -134,11 +134,7 @@ def main():
     if CASE == "new":
         install(get(REL + "app-prebuilt/mzLab-latest-Mac-aarch64.app.tar.gz", TMP / "a.tgz"))
     else:
-        a = json.load(urllib.request.urlopen("https://api.github.com/repos/mzCommons/mzlab/releases/tags/v1.2.0"))
-        names = [x["browser_download_url"] for x in a["assets"]]
-        print([n.rsplit("/", 1)[1] for n in names if "Mac" in n])
-        n = next((x for x in names if x.endswith("aarch64.app.tar.gz")), None) or next(x for x in names if x.endswith(".app.tar.gz"))
-        install(get(n, TMP / "a.tgz"))
+        install(get(REL + "v1.2.0/mzLab-1.2.0-Mac.app.tar.gz", TMP / "a.tgz"))
     first = version()
     keep_in_dock()
     dock("kept, not started")

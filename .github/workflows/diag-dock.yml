@@ -10,8 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-14]
-        case: [old, new, finder]
+        os: [macos-latest]
+        case: [finder]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     name: ${{ matrix.case }} (${{ matrix.os }})
