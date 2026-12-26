@@ -16,6 +16,7 @@
   },
   "SCIEX-T2D": {
     "branch": "claude/sciex-t2d-reader",
+    "checkout": "463e02303f674bda97aca5823a6c220b",
     "created": 1798257208,
     "expires": 1798268008,
     "lease": 10800,
