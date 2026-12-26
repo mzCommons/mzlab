@@ -1,15 +1,1 @@
-{
-  "THERMO-LTQ-LAYOUT-WORD": {
-    "branch": "claude/thermo-ltq-old-layout",
-    "checkout": "13b019beb1db427ea3312fb44a8118ee",
-    "created": 1798272271,
-    "expires": 1798283071,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/reader-coverage.md",
-      "vendor/opentfraw/src/scan_data.rs"
-    ],
-    "seen": 1798272271
-  }
-}
+{}
