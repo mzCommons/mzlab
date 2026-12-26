@@ -1,17 +1,4 @@
 {
-  "E2E-CUT-NET-QUIET": {
-    "branch": "claude/offline-quiet",
-    "checkout": "e653259a45d74f629ec7e80d8055937a",
-    "created": 1798276966,
-    "expires": 1798280566,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_insilico.py",
-      "tests_e2e/lib_campi.py"
-    ],
-    "seen": 1798276966
-  },
   "PUBLIC-LINK-OPEN": {
     "branch": "claude/project-thread-alub21",
     "checkout": "da4ae9dcb2b84508970947131377d615",
