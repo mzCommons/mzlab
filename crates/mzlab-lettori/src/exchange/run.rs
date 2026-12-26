@@ -19,6 +19,11 @@ pub(crate) type Points = (Vec<f64>, Vec<f32>);
 /// The part of a format that reads the points of scan `k` of sample `c`, in the order of m/z.
 pub(crate) trait Layout {
     fn points(&mut self, data: &mut dyn ReadAt, c: usize, k: usize) -> Result<Points>;
+
+    /// The SHA-1 of the file, for a format whose reader keeps the file itself.
+    fn sha1(&mut self) -> Option<String> {
+        None
+    }
 }
 
 /// One spectrum of the run as the index shows it.
@@ -233,9 +238,9 @@ impl Open {
     }
 
     fn sum(&mut self) -> Option<String> {
-        let m = &mut self.run.file;
+        let (m, layout) = (&mut self.run.file, &mut self.run.layout);
         let sum = self.sha1.get_or_insert_with(|| {
-            let known = m.sha1.clone();
+            let known = m.sha1.clone().or_else(|| layout.sha1());
             known.or_else(|| method::sha1_dyn(&mut *m.data, m.dim).ok())
         });
         sum.clone()

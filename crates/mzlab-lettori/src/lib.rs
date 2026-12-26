@@ -9,6 +9,7 @@ pub mod andi;
 #[cfg(any(
     feature = "bruker",
     feature = "brukerbaf",
+    feature = "mzdb",
     feature = "uimf",
     feature = "tutte"
 ))]
@@ -28,6 +29,8 @@ pub mod hdf5;
 pub mod mbi;
 #[cfg(any(feature = "mea", feature = "tutte"))]
 pub mod mea;
+#[cfg(any(feature = "mzdb", feature = "tutte"))]
+pub mod mzdb;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
 pub mod mzpeak;
 #[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
@@ -125,6 +128,8 @@ static ENTRY_JCAMP: ReaderEntry = jcamp::reader::ENTRY;
 static ENTRY_SPC: ReaderEntry = spc::reader::ENTRY;
 #[cfg(any(feature = "mea", feature = "tutte"))]
 static ENTRY_MEA: ReaderEntry = mea::ENTRY;
+#[cfg(any(feature = "mzdb", feature = "tutte"))]
+static ENTRY_MZDB: ReaderEntry = mzdb::ENTRY;
 #[cfg(any(feature = "markup", feature = "tutte"))]
 static ENTRY_GAML: ReaderEntry = markup::GAML;
 #[cfg(any(feature = "markup", feature = "tutte"))]
@@ -240,6 +245,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_ANIML),
         #[cfg(any(feature = "mea", feature = "tutte"))]
         Some(&ENTRY_MEA),
+        #[cfg(any(feature = "mzdb", feature = "tutte"))]
+        Some(&ENTRY_MZDB),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
         Some(&ENTRY_AGILENT),
         #[cfg(any(feature = "sciex", feature = "tutte"))]

@@ -3,7 +3,7 @@
 mod animl;
 mod axes;
 mod gaml;
-mod xml;
+pub(crate) mod xml;
 
 use crate::exchange::run::{base, Run};
 use crate::exchange::{broken, named};

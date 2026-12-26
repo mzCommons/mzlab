@@ -90,6 +90,13 @@ pub const GAS_MEA: &[(&str, &str)] = &[(
     OUT_OF_MODEL,
 )];
 
+/// `.mzDB` files (docs/agenti/mzdb.md).
+pub const MZDB: &[(&str, &str)] = &[
+    ("chromatograms of the file", NOT_DECODED),
+    ("half widths of the fitted peaks", OUT_OF_MODEL),
+    ("list of the programs that wrote the file", OUT_OF_MODEL),
+];
+
 /// `.gaml` files (docs/agenti/gaml-animl.md).
 pub const GAML: &[(&str, &str)] = &[
     (

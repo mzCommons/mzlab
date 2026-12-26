@@ -10,7 +10,7 @@ license.workspace = true
 # `aperti` is every open format, one module of the page: they share the mzML reader and writer, so apart each one repeated them (docs/agenti/wasm-join.md)
 aperti = ["mzxml", "andi", "hdf5", "mzpeak"]
 # small formats rarely met, of makers without a module of their own: together, so that `aperti` and `bruker` do not grow for them
-misc = ["jcamp", "spc", "markup", "mea"]
+misc = ["jcamp", "spc", "markup", "mea", "mzdb"]
 # mzXML and mzData
 mzxml = ["mzlab-core/precursori", "mzlab-core/uv-out"]
 # the zstd decoder alone (ruzstd): the readers of the site get it as the module `zstd`, loaded only for an mzML with zstd arrays; the desktop and the CLI (`tutte`) always have it
@@ -24,6 +24,8 @@ spc = ["mzlab-core/precursori"]
 markup = ["mzlab-core/precursori"]
 # `.mea` of the GC-IMS instruments of G.A.S.
 mea = ["mzlab-core/precursori"]
+# mzDB, on the SQLite reader of `bruker` and the XML of `markup`
+mzdb = ["markup"]
 # the minimal HDF5 reader and the formats on it (mzMLb, mz5); it reuses the mzML reader of `open`
 hdf5 = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility"]
 # mzPeak (HUPO-PSI draft 0.9, read only): a ZIP of Parquet files on the minimal Parquet reader `mzlab-parquet`; it reuses the mzML reader of `open`
@@ -56,7 +58,7 @@ xms = ["mzlab-core/precursori", "mzlab-core/cv-extra"]
 brukeryep = ["mzlab-core/precursori"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder
 wrapped = ["aperti", "dep:bzip2-rs"]
-tutte = ["aperti", "misc", "mzxml", "zstd", "andi", "jcamp", "spc", "markup", "mea", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "t2d", "xms", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped", "mzpeak-write"]
+tutte = ["aperti", "misc", "mzxml", "zstd", "andi", "jcamp", "spc", "markup", "mea", "mzdb", "hdf5", "mzpeak", "thermo", "agilent", "sciex", "t2d", "xms", "waters", "shimadzu", "bruker", "brukerbaf", "brukerflex", "brukeryep", "uimf", "wrapped", "mzpeak-write"]
 # `cargo test -p mzlab-lettori` (the CI) runs the tests of every family; the .wasm modules take this crate with `default-features = false` and one family
 default = ["tutte"]
 

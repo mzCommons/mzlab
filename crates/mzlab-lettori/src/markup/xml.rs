@@ -17,11 +17,11 @@ struct Element {
 }
 
 #[derive(Debug, Default)]
-pub(super) struct Document {
+pub(crate) struct Document {
     bytes: Vec<u8>,
     all: Vec<Element>,
     /// The document ends inside an element.
-    pub(super) cut: bool,
+    pub(crate) cut: bool,
 }
 
 /// The first `t` at or after `from`.
@@ -66,7 +66,7 @@ fn local(b: &[u8], (from, to): (usize, usize)) -> Span {
 
 impl Document {
     /// At most `most` elements, none nested more than `deep` times.
-    pub(super) fn read(bytes: Vec<u8>, most: usize, deep: usize) -> Document {
+    pub(crate) fn read(bytes: Vec<u8>, most: usize, deep: usize) -> Document {
         let bytes = plain(bytes);
         let b = &bytes[..bytes.len().min(u32::MAX as usize)];
         let (mut all, mut open): (Vec<Element>, Vec<usize>) = (Vec::new(), Vec::new());
@@ -149,11 +149,11 @@ impl Document {
         Document { bytes, all, cut }
     }
 
-    pub(super) fn root(&self) -> Option<Node<'_>> {
+    pub(crate) fn root(&self) -> Option<Node<'_>> {
         (!self.all.is_empty()).then_some(Node { d: self, i: 0 })
     }
 
-    pub(super) fn node(&self, i: usize) -> Node<'_> {
+    pub(crate) fn node(&self, i: usize) -> Node<'_> {
         Node { d: self, i }
     }
 
@@ -165,10 +165,10 @@ impl Document {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct Node<'a> {
+pub(crate) struct Node<'a> {
     d: &'a Document,
     /// Its place in the document, for `Document::node`.
-    pub(super) i: usize,
+    pub(crate) i: usize,
 }
 
 impl<'a> Node<'a> {
@@ -176,25 +176,25 @@ impl<'a> Node<'a> {
         &self.d.all[self.i]
     }
 
-    pub(super) fn is(self, name: &str) -> bool {
+    pub(crate) fn is(self, name: &str) -> bool {
         self.d.span(self.element().name) == name.as_bytes()
     }
 
     /// The characters as they are written in the file.
-    pub(super) fn raw(self) -> &'a [u8] {
+    pub(crate) fn raw(self) -> &'a [u8] {
         self.d.span(self.element().text)
     }
 
-    pub(super) fn text(self) -> String {
+    pub(crate) fn text(self) -> String {
         words(self.raw())
     }
 
     /// `text` of the first child called `name`; empty without one.
-    pub(super) fn text_of(self, name: &str) -> String {
+    pub(crate) fn text_of(self, name: &str) -> String {
         self.first(name).map_or_else(String::new, Node::text)
     }
 
-    pub(super) fn number(self) -> Option<f64> {
+    pub(crate) fn number(self) -> Option<f64> {
         std::str::from_utf8(self.raw())
             .ok()?
             .trim_ascii()
@@ -203,7 +203,7 @@ impl<'a> Node<'a> {
     }
 
     /// The value of an attribute, empty when it is not there.
-    pub(super) fn get(self, name: &str) -> String {
+    pub(crate) fn get(self, name: &str) -> String {
         let mut b = self.d.span(self.element().attributes);
         loop {
             b = b.trim_ascii_start();
@@ -222,7 +222,7 @@ impl<'a> Node<'a> {
         }
     }
 
-    pub(super) fn children(self) -> impl Iterator<Item = Node<'a>> {
+    pub(crate) fn children(self) -> impl Iterator<Item = Node<'a>> {
         let end = self.element().end as usize;
         let next = move |n: &Node<'a>| Some(n.element().end as usize).filter(|&i| i < end);
         let first = Some(self.i + 1).filter(|&i| i < end);
@@ -230,27 +230,27 @@ impl<'a> Node<'a> {
         std::iter::successors(first.map(node), move |n| next(n).map(node))
     }
 
-    pub(super) fn all<'n>(self, name: &'n str) -> impl Iterator<Item = Node<'a>> + use<'a, 'n> {
+    pub(crate) fn all<'n>(self, name: &'n str) -> impl Iterator<Item = Node<'a>> + use<'a, 'n> {
         self.children().filter(move |c| c.is(name))
     }
 
-    pub(super) fn first(self, name: &str) -> Option<Node<'a>> {
+    pub(crate) fn first(self, name: &str) -> Option<Node<'a>> {
         self.children().find(|c| c.is(name))
     }
 
     /// Another element of the same document.
-    pub(super) fn of(self, i: usize) -> Node<'a> {
+    pub(crate) fn of(self, i: usize) -> Node<'a> {
         Node { d: self.d, i }
     }
 
     /// The nearest element called `name` that holds this one.
-    pub(super) fn parent(self, name: &str) -> Option<Node<'a>> {
+    pub(crate) fn parent(self, name: &str) -> Option<Node<'a>> {
         let holds = |n: &Node| n.element().end as usize > self.i && n.is(name);
         (0..self.i).rev().map(|i| self.of(i)).find(holds)
     }
 
     /// Every element called `name` below this one.
-    pub(super) fn below<'n>(self, name: &'n str) -> impl Iterator<Item = Node<'a>> + use<'a, 'n> {
+    pub(crate) fn below<'n>(self, name: &'n str) -> impl Iterator<Item = Node<'a>> + use<'a, 'n> {
         let inside = self.i + 1..self.element().end as usize;
         let node = move |i| self.of(i);
         inside.map(node).filter(move |c| c.is(name))
@@ -304,7 +304,7 @@ fn words(b: &[u8]) -> String {
 
 /// The kind of the numbers of an array.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Kind {
+pub(crate) enum Kind {
     F32,
     F64,
     I32,
@@ -312,7 +312,7 @@ pub(super) enum Kind {
 }
 
 /// The numbers of a base64 text up to the first character that is not one of its alphabet: an array cut by the end of the file keeps the part before.
-pub(super) fn numbers(text: &[u8], kind: Kind, little: bool) -> Vec<f64> {
+pub(crate) fn numbers(text: &[u8], kind: Kind, little: bool) -> Vec<f64> {
     let digit = |c: u8| {
         Some(match c {
             b'A'..=b'Z' => c - b'A',
@@ -334,11 +334,22 @@ pub(super) fn numbers(text: &[u8], kind: Kind, little: bool) -> Vec<f64> {
             bytes.push((held >> bits) as u8);
         }
     }
-    let size = match kind {
-        Kind::F32 | Kind::I32 => 4,
-        _ => 8,
-    };
-    let one = |c: &[u8]| {
+    numbers_of(&bytes, kind, little).collect()
+}
+
+impl Kind {
+    pub(crate) fn size(self) -> usize {
+        match self {
+            Kind::F32 | Kind::I32 => 4,
+            Kind::F64 | Kind::I64 => 8,
+        }
+    }
+}
+
+/// The numbers these bytes are.
+pub(crate) fn numbers_of(bytes: &[u8], kind: Kind, little: bool) -> impl Iterator<Item = f64> + '_ {
+    let size = kind.size();
+    let one = move |c: &[u8]| {
         let mut b = [0u8; 8];
         b[..size].copy_from_slice(c);
         if !little {
@@ -352,5 +363,5 @@ pub(super) fn numbers(text: &[u8], kind: Kind, little: bool) -> Vec<f64> {
             Kind::I64 => i64::from_le_bytes(b) as f64,
         }
     };
-    bytes.chunks_exact(size).map(one).collect()
+    bytes.chunks_exact(size).map(one)
 }
