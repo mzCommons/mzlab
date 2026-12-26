@@ -75,31 +75,6 @@
     ],
     "seen": 1798303029
   },
-  "STORAGE-PERSIST-WORKER": {
-    "branch": "claude/storage-persist-page",
-    "checkout": "b0198f78fb634c1884fb2f504735ec02",
-    "created": 1798303067,
-    "expires": 1798317467,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/compat-safari.md",
-      "docs/agenti/mzidx.md",
-      "docs/agenti/startup.md",
-      "docs/users/stored-data.md",
-      "mzlab/web/archivio.js",
-      "mzlab/web/avvio-progressivo.js",
-      "mzlab/web/lr.js",
-      "mzlab/web/quota-lotto.js",
-      "mzlab/web/rust-worker.js",
-      "tests/quota_persist_node.mjs",
-      "tests/test_archivio.py",
-      "tests/test_avvio_fase3.py",
-      "tests_e2e/e2e_capacita.py",
-      "tests_e2e/e2e_storage_keep.py"
-    ],
-    "seen": 1798303067
-  },
   "SWEEP-MERGE-CLEAN": {
     "branch": "claude/project-thread-r28fhl",
     "checkout": "c5110e409ad943afaa0ab139a2ad9b7d",
