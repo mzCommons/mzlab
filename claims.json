@@ -1,6 +1,7 @@
 {
   "BACK-PAGE-WIDE": {
     "branch": "claude/back-page-wide",
+    "checkout": "488e5fbc4b81432a9e9d9cfe071025cd",
     "created": 1798268264,
     "expires": 1798297064,
     "lease": 28800,
