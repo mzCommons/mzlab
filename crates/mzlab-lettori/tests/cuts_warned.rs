@@ -5,7 +5,8 @@
 mod common;
 
 use mzlab_core::mzml::Spectrum;
-use mzlab_core::readers::{FileSet, Limits, Member};
+use mzlab_core::ole::Ole;
+use mzlab_core::readers::{FileSet, Limits, Losses, Member};
 
 fn fs(name: &str, b: &[u8]) -> FileSet {
     FileSet {
@@ -141,4 +142,110 @@ fn a_shimadzu_file_that_lost_its_index_is_walked_from_its_records() {
         }
     }
     assert!(walked > 0, "no cut opened with every record and no index");
+}
+
+/// The container `whole` written as the programs write one while a run goes on (`ole_growing`): the tables of the run in blocks between the blocks of its records.
+fn growing(whole: &[u8], late_directory: bool) -> Vec<u8> {
+    let o = Ole::open(whole.to_vec(), "x", &Limits::sito()).unwrap();
+    let streams: Vec<(&str, Vec<u8>)> = o.paths_list().map(|p| (p, o.read(p).unwrap())).collect();
+    common::ole::ole_growing(&streams, late_directory)
+}
+
+type Points = Vec<(f64, f64)>;
+
+/// The points of every chromatogram of the first sample, by id, and what the reader says it lost.
+fn traces(name: &str, b: &[u8]) -> Result<(Vec<(String, Points)>, Losses), &'static str> {
+    let mut l = mzlab_lettori::open(fs(name, b), &Limits::sito()).map_err(|e| e.key)?;
+    let ids: Vec<String> = l
+        .chromatograms(0)
+        .map_err(|e| e.key)?
+        .into_iter()
+        .map(|c| c.id)
+        .collect();
+    let mut out = Vec::new();
+    for id in ids {
+        let c = l.chromatogram(0, &id).map_err(|e| e.key)?;
+        out.push((id, c.time.into_iter().zip(c.intensity).collect()));
+    }
+    Ok((out, l.losses(0).map_err(|e| e.key)?))
+}
+
+/// The tables of a run are written in blocks between the blocks of its records: a copy cut anywhere opens with the first records, equal to those of the whole
+/// file, and counts the others. The only refusal is the one of a copy cut short.
+#[test]
+fn a_shimadzu_file_cut_while_it_was_written_opens_with_its_first_scans() {
+    for (name, file) in [
+        ("x.qgd", common::shimadzu::qgd(900)),
+        ("x.lcd", common::shimadzu::lcd2020(400)),
+    ] {
+        let file = growing(&file, false);
+        let (want, _) = read(name, &file).unwrap();
+        let mut most = Vec::new();
+        for tenth in 2..10 {
+            let cut = file.len() * tenth / 10 + 77;
+            let (have, missing) = read(name, &file[..cut]).unwrap();
+            assert_eq!(have.len() + missing, want.len(), "{name} cut at {cut}");
+            assert!(
+                have.iter().zip(&want).all(|(a, b)| a.id == b.id
+                    && a.rt == b.rt
+                    && a.mz == b.mz
+                    && a.intensity == b.intensity),
+                "{name} cut at {cut}: a scan differs"
+            );
+            most.push(have.len() * 10 / want.len());
+        }
+        assert!(most.is_sorted(), "{name}: {most:?}");
+        assert!(most[7] >= 8 && most[3] >= 4, "{name}: tenths read {most:?}");
+        for cut in (8..file.len()).step_by(4099) {
+            if let Err(k) = read(name, &file[..cut]) {
+                assert_eq!(k, "err.file.cutShort", "{name} cut at {cut}");
+            }
+        }
+    }
+}
+
+/// The same for MRM: the first points of every transition, and the cycles past the cut counted.
+#[test]
+fn a_shimadzu_mrm_file_cut_while_it_was_written_opens_with_its_first_cycles() {
+    for (name, file) in [
+        ("x.qgd", common::shimadzu::qgd_mrm(1500)),
+        ("x.lcd", common::shimadzu::lcd_tlm(900)),
+    ] {
+        let file = growing(&file, false);
+        let (want, whole) = traces(name, &file).unwrap();
+        assert!(!whole.partial());
+        for tenth in 3..10 {
+            let cut = file.len() * tenth / 10 + 77;
+            let (have, loss) = traces(name, &file[..cut]).unwrap();
+            assert_eq!(have.len(), want.len());
+            for ((a, x), (b, y)) in have.iter().zip(&want) {
+                assert!(
+                    a == b && x.len() < y.len() && *x == y[..x.len()],
+                    "{name} cut at {cut}: {a}"
+                );
+            }
+            assert!(loss.partial() && loss.cause == "warn.file.truncated");
+            assert_eq!(loss.unit, "cycles");
+        }
+    }
+}
+
+/// A copy that lost the part of the directory with the streams of the data, or with streams nobody needs.
+#[test]
+fn a_shimadzu_file_that_lost_a_part_of_its_directory_is_never_misread() {
+    let side = |k: usize| (format!("Side/{k}"), vec![k as u8; 40]);
+    let sides: Vec<(String, Vec<u8>)> = (0..9).map(side).collect();
+    let o = Ole::open(common::shimadzu::qgd(900), "x", &Limits::sito()).unwrap();
+    let data: Vec<_> = o.paths_list().map(|p| (p, o.read(p).unwrap())).collect();
+    let side: Vec<_> = sides.iter().map(|(p, b)| (p.as_str(), b.clone())).collect();
+    // the last sector of the directory, which the cut takes away, lists the last streams
+    let late_side = [data.clone(), side.clone()].concat();
+    let late_data = [side, data].concat();
+    let cut = |streams: &[(&str, Vec<u8>)]| {
+        let file = common::ole::ole_growing(streams, true);
+        read("x.qgd", &file[..file.len() * 9 / 10])
+    };
+    let (have, missing) = cut(&late_side).unwrap();
+    assert!(have.len() > 700 && have.len() + missing == 905);
+    assert_eq!(cut(&late_data).err(), Some("err.file.cutShort"));
 }
