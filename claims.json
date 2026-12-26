@@ -1,6 +1,7 @@
 {
   "AGILENT-ICP-B": {
     "branch": "claude/agilent-icp",
+    "checkout": "13b019beb1db427ea3312fb44a8118ee",
     "created": 1798315667,
     "expires": 1798326467,
     "lease": 10800,
