@@ -35,7 +35,7 @@ impl Sessions {
     #[cfg(any(
         not(target_family = "wasm"),
         feature = "agilent",
-    feature = "misc",
+        feature = "misc",
         feature = "sciex",
         feature = "shimadzu",
         feature = "waters",

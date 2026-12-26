@@ -1,4 +1,4 @@
-//! `.spc` files of GRAMS (docs/agenti/grams-spc.md): the exchange format Galactic published, with mass spectra, traces, diode arrays and every kind of optical spectrum.
+//! `.spc` files of GRAMS (docs/agenti/small-formats.md): the exchange format Galactic published, with mass spectra, traces, diode arrays and every kind of optical spectrum.
 //! `head`: the two headers, new (`4B`) and old (`4D`); `subs`: the sub-files and their points; `reader`: what they are for this program. Written from the published layout.
 mod head;
 pub mod reader;

@@ -1,4 +1,4 @@
-//! The small exchange formats with invented numbers: `.spc`, GAML, AnIML, `.mea`, mzDB (docs/agenti/grams-spc.md, gaml-animl.md, gas-mea.md, mzdb.md).
+//! The small exchange formats with invented numbers: `.spc`, GAML, AnIML, `.mea`, mzDB (docs/agenti/small-formats.md).
 //! The crate that includes this module declares `common_sqlite` at its root.
 #![allow(dead_code)]
 

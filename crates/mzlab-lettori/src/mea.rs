@@ -1,4 +1,4 @@
-//! `.mea` of the GC-IMS instruments of G.A.S. (FlavourSpec): a header of `name = value [unit]` lines, a zero byte, then one spectrum of drift times after the other (docs/agenti/gas-mea.md).
+//! `.mea` of the GC-IMS instruments of G.A.S. (FlavourSpec): a header of `name = value [unit]` lines, a zero byte, then one spectrum of drift times after the other (docs/agenti/small-formats.md).
 //! The instrument measures no mass: the run opens as traces over the retention time.
 
 use crate::exchange::run::{base, About, Layout, One, Points, Run};

@@ -1,4 +1,4 @@
-//! The two XML formats of analytical data (docs/agenti/gaml-animl.md): GAML of Thermo, which the converters of GRAMS write from the files of many makers, and AnIML of ASTM.
+//! The two XML formats of analytical data (docs/agenti/small-formats.md): GAML of Thermo, which the converters of GRAMS write from the files of many makers, and AnIML of ASTM.
 //! `xml`: the document as a flat list; `axes`: what an axis measures and the spectra, traces and diode arrays that follow from it; `gaml`, `animl`: where each format keeps them.
 mod animl;
 mod axes;

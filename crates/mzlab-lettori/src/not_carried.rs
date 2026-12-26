@@ -78,26 +78,26 @@ pub const JCAMP: &[(&str, &str)] = &[
     ("owner and origin", IDENTITY),
 ];
 
-/// `.spc` files (docs/agenti/grams-spc.md).
+/// `.spc` files (docs/agenti/small-formats.md).
 pub const SPC: &[(&str, &str)] = &[
     ("log of what the program did to the file", IDENTITY),
     ("noise and peak point of each sub-file", OUT_OF_MODEL),
 ];
 
-/// `.mea` files (docs/agenti/gas-mea.md).
+/// `.mea` files (docs/agenti/small-formats.md).
 pub const GAS_MEA: &[(&str, &str)] = &[(
     "map of the signal over drift time and retention time",
     OUT_OF_MODEL,
 )];
 
-/// `.mzDB` files (docs/agenti/mzdb.md).
+/// `.mzDB` files (docs/agenti/small-formats.md).
 pub const MZDB: &[(&str, &str)] = &[
     ("chromatograms of the file", NOT_DECODED),
     ("half widths of the fitted peaks", OUT_OF_MODEL),
     ("list of the programs that wrote the file", OUT_OF_MODEL),
 ];
 
-/// `.gaml` files (docs/agenti/gaml-animl.md).
+/// `.gaml` files (docs/agenti/small-formats.md).
 pub const GAML: &[(&str, &str)] = &[
     (
         "table of the peaks found by the maker's program",
@@ -107,7 +107,7 @@ pub const GAML: &[(&str, &str)] = &[
     ("traces and spectra of other techniques", OUT_OF_MODEL),
 ];
 
-/// `.animl` files (docs/agenti/gaml-animl.md).
+/// `.animl` files (docs/agenti/small-formats.md).
 pub const ANIML: &[(&str, &str)] = &[
     ("tables of the method", OUT_OF_MODEL),
     ("audit trail and signatures", IDENTITY),

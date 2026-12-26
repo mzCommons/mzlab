@@ -1,4 +1,4 @@
-//! `.mzDB` (docs/agenti/mzdb.md): a run in an SQLite database. The points lie in `bounding_box`, one block per slice of m/z (5 wide for MS1) of a few spectra in a row; `spectrum` has one row per spectrum, with fragments of mzML for the rest.
+//! `.mzDB` (docs/agenti/small-formats.md): a run in an SQLite database. The points lie in `bounding_box`, one block per slice of m/z (5 wide for MS1) of a few spectra in a row; `spectrum` has one row per spectrum, with fragments of mzML for the rest.
 
 use crate::bruker::sqlite_min::{Range, Sqlite, Val};
 use crate::exchange::run::{base, About, Layout, One, Points, Run, Scan};
