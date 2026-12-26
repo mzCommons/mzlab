@@ -18,30 +18,6 @@
     ],
     "seen": 1798324529
   },
-  "IMS-CCS-MATCH": {
-    "branch": "codex/ims-ccs-match",
-    "checkout": "045855c78d884f59885b28fa81805355",
-    "created": 1798318241,
-    "expires": 1798332641,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "TP_Mine/js/37_feature_table.js",
-      "crates/mzlab-cli/src/spectrum_match.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-lib-wasm/src/lib.rs",
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/src/matchres/json.rs",
-      "crates/mzlab-lib/src/parse/rec.rs",
-      "crates/mzlab-lib/tests/matchres.rs",
-      "crates/mzlab-lib/tests/matchres/ccs.rs",
-      "docs/schemi/libmatch-1.json",
-      "mzlab/web/libreria-worker.js",
-      "tests_e2e/e2e_specchio.py"
-    ],
-    "seen": 1798318241
-  },
   "IMS-MS2-MAP": {
     "branch": "codex/ims-ms2-map",
     "checkout": "1d07cee230c548f19662d45910e85687",
