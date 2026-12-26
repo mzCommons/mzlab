@@ -105,7 +105,8 @@ const HIDDEN = (() => {
     if (same) placesBack(last);
     else {
       placesBack(open.map(h => h.places.find(r => r[0] === h.id) || [h.id, h.rec.y, h.rec.riga, h.rec.quota, []]));
-      LAYOUT.under(made, others);
+      // the panels hidden at one moment keep their rows; those of another moment have the same row numbers, so they go under
+      for (const at of new Set(open.map(h => h.places))) { const l = made.filter((_, i) => open[i].places === at); LAYOUT.under(l, others); others.push(...l); }
     }
     made.forEach(hiddenPair);
     cleanupOrphanPanels(); relayout(); fitHost();
