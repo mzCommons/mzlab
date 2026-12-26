@@ -1,8 +1,9 @@
-//! A `.peg` or `.smp` as a `Reader`: nominal masses as centroid spectra (`peg`), or the profiles of the newer files (`blob`).
+//! A `.peg` or `.smp` as a `Reader`: nominal masses (`peg`), or the peaks of the profiles of the newer files (`blob`).
 
 use super::blob::Blob;
 use super::peg::{self, Peg};
 use super::{broken, u32_at, About, Sum};
+use mzlab_core::centroids::{self, Buf, Params};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::{self, obj, text, Source, SrcFile, V};
 use mzlab_core::method_fields::Field as MethodField;
@@ -81,6 +82,8 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         index: Vec::new(),
         samples,
         sha1: None,
+        pick: None,
+        buf: Buf::default(),
     }))
 }
 
@@ -112,7 +115,15 @@ struct LecoReader {
     index: Vec<ScanEntry>,
     samples: Vec<Sample>,
     sha1: Option<Option<String>>,
+    /// How the profiles become centroids, from `PROBES` of them; empty until a profile is asked for.
+    pick: Option<Params>,
+    buf: Buf,
 }
+
+/// Profiles spread over the run that say how wide its peaks are.
+const PROBES: usize = 8;
+/// Width of a peak (Da) of a run with too few of them to measure it: that of the unit resolution of a Pegasus.
+const WIDTH: f64 = 0.7;
 
 impl LecoReader {
     fn one(&self, c: usize) -> Result<()> {
@@ -143,6 +154,83 @@ impl LecoReader {
             self.index = sums.iter().enumerate().map(entry).collect();
         }
         Ok(&self.index)
+    }
+
+    /// The profile of spectrum `k`; `None` in a file of integer masses.
+    fn profile(&mut self, k: usize) -> Result<Option<Vec<f64>>> {
+        match &mut self.data {
+            Data::Masses(_) => Ok(None),
+            Data::Profiles(b) => {
+                let y = b.points(&mut self.file, k)?;
+                Ok(Some(y.into_iter().map(f64::from).collect()))
+            }
+        }
+    }
+
+    fn pick(&mut self) -> Result<Params> {
+        if let Some(p) = &self.pick {
+            return Ok(p.clone());
+        }
+        let n = self.data.spectra();
+        let probes = n.min(PROBES);
+        // a damaged one says nothing of the others
+        let seen: Vec<Vec<f64>> = (0..probes)
+            .filter_map(|i| self.profile((2 * i + 1) * n / (2 * probes)).ok()?)
+            .collect();
+        let mz = match &self.data {
+            Data::Masses(_) => &[],
+            Data::Profiles(b) => b.mz.as_slice(),
+        };
+        let scans: Vec<(&[f64], &[f64])> = seen.iter().map(|y| (mz, y.as_slice())).collect();
+        let mut p = centroids::estimate(&scans, WIDTH).params;
+        // the netCDF exports of ChromaTOF give the areas of the same peaks, and a steadier ratio to them than to the heights
+        p.area = true;
+        self.pick = Some(p.clone());
+        Ok(p)
+    }
+
+    /// The m/z and the areas of the peaks of spectrum `k`.
+    fn peaks(&mut self, k: usize) -> Result<(Vec<f64>, Vec<f32>)> {
+        if let Data::Masses(p) = &mut self.data {
+            return p.peaks(&mut self.file, k);
+        }
+        let how = self.pick()?;
+        let y = self.profile(k)?.unwrap_or_default();
+        let Data::Profiles(b) = &self.data else {
+            return Ok(Default::default());
+        };
+        let found = centroids::centroids(&b.mz, &y, &how, &mut self.buf);
+        Ok(found.iter().map(|c| (c.mz, c.value as f32)).unzip())
+    }
+
+    fn spectrum(
+        &mut self,
+        k: usize,
+        profile: bool,
+        (mz, intensity): (Vec<f64>, Vec<f32>),
+    ) -> Result<Spectrum> {
+        let e = self.rows()?.get(k).cloned();
+        let e = e.ok_or_else(|| Error::new("error.badIndex").with("k", k))?;
+        Ok(Spectrum {
+            index: k,
+            id: e.id,
+            level: e.livello,
+            rt: e.rt,
+            polarity: e.polarita,
+            profile,
+            filter: e.filtro,
+            precursor: None,
+            mz,
+            intensity,
+            wide: None,
+        })
+    }
+
+    fn known(&self, c: usize, k: usize) -> Result<()> {
+        self.one(c)?;
+        (k < self.data.spectra())
+            .then_some(())
+            .ok_or_else(|| Error::new("error.badIndex").with("k", k))
     }
 
     fn files(&mut self) -> Vec<SrcFile> {
@@ -267,40 +355,25 @@ impl Reader for LecoReader {
         self.rows()
     }
 
+    /// The peaks. The points of a profile are 100 times as many and take that much more room in the browser: `scan_profile` gives them.
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
-        self.one(c)?;
-        let e = self.rows()?.get(k).cloned();
-        let e = e.ok_or_else(|| Error::new("error.badIndex").with("k", k))?;
-        let (mz, intensity, profile) = match &mut self.data {
-            Data::Masses(p) => {
-                let (mz, y) = p.peaks(&mut self.file, k)?;
-                (mz, y, false)
-            }
-            Data::Profiles(b) => {
-                let y = b.points(&mut self.file, k)?;
-                (b.mz.clone(), y, true)
-            }
+        self.known(c, k)?;
+        let peaks = self.peaks(k)?;
+        self.spectrum(k, false, peaks)
+    }
+
+    fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Spectrum>> {
+        self.known(c, k)?;
+        let Data::Profiles(b) = &mut self.data else {
+            return Ok(None);
         };
-        Ok(Spectrum {
-            index: k,
-            id: e.id,
-            level: e.livello,
-            rt: e.rt,
-            polarity: e.polarita,
-            profile,
-            filter: e.filtro,
-            precursor: None,
-            mz,
-            intensity,
-            wide: None,
-        })
+        let y = b.points(&mut self.file, k)?;
+        let mz = b.mz.clone();
+        self.spectrum(k, true, (mz, y)).map(Some)
     }
 
     fn scan_header(&mut self, c: usize, k: usize) -> Result<Vec<Field>> {
-        self.one(c)?;
-        if k >= self.data.spectra() {
-            return Err(Error::new("error.badIndex").with("k", k));
-        }
+        self.known(c, k)?;
         let field = |(name, valore, unit): (&str, String, &str)| Field {
             name: name.into(),
             valore,
@@ -385,6 +458,8 @@ impl Reader for LecoReader {
             ]
             .map(part)
             .into(),
+            // the peaks of a profile are worked out here, those of a `.peg` are the ones of the file
+            centroided: matches!(self.data, Data::Profiles(_)),
             ..Header::default()
         };
         let modulation = about

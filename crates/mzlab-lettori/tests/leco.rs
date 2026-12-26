@@ -116,7 +116,7 @@ fn a_cut_peg_keeps_the_masses_it_has_and_says_it_is_cut() {
 
 /// Spectrum `k` of `l` against the points of the run, over the bins of `range`; the others are zero.
 fn same_points(l: &mut dyn Reader, want: &[f64], k: usize, range: std::ops::Range<usize>) {
-    let s = l.scan(0, k).unwrap();
+    let s = l.scan_profile(0, k).unwrap().unwrap();
     assert!(s.profile);
     assert_eq!(s.mz.len(), want.len());
     for (i, (&y, &w)) in s.intensity.iter().zip(want).enumerate() {
@@ -145,6 +145,27 @@ fn the_profiles_of_a_newer_smp_are_the_sums_of_their_products() {
         }
         assert!(!l.losses(0).unwrap().partial());
     }
+}
+
+#[test]
+fn a_spectrum_of_a_newer_smp_has_the_peaks_of_its_profile() {
+    let run = profiles();
+    let points = &run.points()[140];
+    let mut l = open("run.smp", run.bytes()).unwrap();
+    let s = l.scan(0, 140).unwrap();
+    assert!(!s.profile && s.mz.len() < 60, "{}", s.mz.len());
+    let half = (Smp::mz(1) - Smp::mz(0)) / 2.0;
+    for top in [60, 193, 326] {
+        let near = |i: &usize| (s.mz[*i] - Smp::mz(top)).abs() < half;
+        let i = (0..s.mz.len()).find(near).unwrap();
+        // the area: more than the highest point, never more than the points around it
+        let around: f64 = points[top - 30..top + 31].iter().sum();
+        let area = f64::from(s.intensity[i]);
+        assert!(area > 1.5 * points[top] && area <= around, "{top} {area}");
+    }
+    // a file of integer masses has no profile
+    let mut l = open("run.peg", peg().bytes()).unwrap();
+    assert!(l.scan_profile(0, 0).unwrap().is_none());
 }
 
 #[test]
@@ -231,7 +252,8 @@ fn the_mzml_names_the_maker_the_time_and_the_modulator() {
         "MS:1001800",
         "version=\"5.20.1.0\"",
         "startTimeStamp=\"2021-01-02T03:04:05Z\"",
-        "MS:1000128",
+        "MS:1000127",
+        "MS:1000035",
     ] {
         assert!(text.contains(want), "{want}");
     }
