@@ -73,6 +73,10 @@ export async function buildAllowlist(rust, root = ROOT) {
   // (the parameter `functions` of index.mzidx)
   // (the parameter `area_base` of features.detect)
   // (the parameter `min_score` of tp.link on top of the area from the foot of the peak)
+  // (the algorithm `fragment_tree` of spectra.insilico)
+  if (tools.includes("6975af4185ebeba1ade909a62421af741e9aefef4935b608ae9f0eb9482db5f1")) {
+    tools.push("4e856b18ea0bd33eac6979edd336be9ceea3a75b9cc1056bc2ae1c3ec541ddd5");
+  }
   // (the text of `use_t0` of quant.kinetics)
   if (tools.includes("4e856b18ea0bd33eac6979edd336be9ceea3a75b9cc1056bc2ae1c3ec541ddd5")) {
     tools.push("21eff777f24224198cb20c4bdc3cd457f8eadba41a1ab1c4d1497a94d9feff5f");

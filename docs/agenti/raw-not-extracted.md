@@ -24,6 +24,8 @@ Rule: no loss of information from the raw files (`.wiff`, `.raw`, `.dam`). This 
 - The computer name and the paths are written in the mzML `<run>` (userParam `opentfraw.*`); the `method/1` document it carries reports them with `operator`, `instrument.serie` and the fields marked `identity`.
 
 - Embedded method, not extracted (no instrument file at hand to measure the text): LC of Dionex Chromatography MS Link, Proxeon EASY-nLC, Accela/LegacyDualPump/Surveyor and Waters ACQUITY (`lc` stays empty, the whole texts are in `raw` and each script line in `fields`); linear-trap experiments (LTQ, Velos, Elite, Orbitrap XL: "Scan Event N" and dependent settings, only in `raw`); `AuditData` and `Header` of the OLE streams. The reason is the same: the text format is decoded on the real text, never by guessing.
+- Known and not used (every version, found with `byte_use.py`): the isotope envelopes an Exploris, an Astral or a Tribrid writes after the noise of a scan (for each peak its envelope and whether it is the monoisotopic or the tallest one, then for each envelope an f64 neutral mass, an f32 score and a count; mzLab computes its own groups); the pauses between the transitions of an SRM scan (`SDBL`, milliseconds, Q1, Q3); the 32-bit copies of the addresses.
+- Free sectors of the embedded method (an OLE container) hold remains of its own streams, and the four zero bytes that close a list are a count of zero: nothing is lost there.
 - Chromatographic column: the files read do not carry it, so `lc.colonna` does not exist and is not invented.
 
 ## SCIEX `.wiff` / `.dam`

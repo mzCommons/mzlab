@@ -1,0 +1,66 @@
+"""The small exchange formats (invented numbers): a GAML and an AnIML run and a `.mea` open on the site through the module `misc` alone, and a GAML of another technique is refused by name
+(lettori-famiglie.js; docs/agenti/small-formats.md). Needs the site and the modules: tools/prepara_sito.py."""
+# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/shell.js, mzlab/web/formati-noti.js, mzlab/web/cartella-carica.js, crates/mzlab-lettori/src/markup, crates/mzlab-lettori/src/mea.rs
+import base64, os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+step = steps = Steps()
+
+
+def b64(v):
+    return base64.b64encode(struct.pack(f"<{len(v)}d", *v)).decode()
+
+
+def values(v):
+    return f'<values byteorder="INTEL" format="FLOAT64" numvalues="{len(v)}">{b64(v)}</values>'
+
+
+SPECTRA = [([100.25, 150.5], [10, 40]), ([100.25, 180.5, 210.5], [5, 60, 7])]
+GAML = ('<GAML version="1.20"><experiment name="Mix 1"><trace name="+ c ESI Full ms" technique="MS"><coordinates units="MINUTES">' + values([0.5, 1.0]) + "</coordinates>"
+        + "".join(f'<Xdata units="MASSCHARGERATIO">{values(x)}<Ydata units="UNKNOWN">{values(y)}</Ydata></Xdata>' for x, y in SPECTRA) + "</trace></experiment></GAML>")
+NMR = f'<GAML version="1.20"><experiment name="x"><trace technique="NMR"><Xdata label="Shift" units="PPM">{values([1, 2])}<Ydata units="UNKNOWN">{values([1, 2])}</Ydata></Xdata></trace></experiment></GAML>'
+
+
+def series(sid, dep, unit, v):
+    return f'<Series name="{sid}" seriesID="{sid}" dependency="{dep}" seriesType="Float64"><EncodedValueSet>{b64(v)}</EncodedValueSet><Unit label="{unit}"/></Series>'
+
+
+ANIML = ('<AnIML version="0.90"><ExperimentStepSet><ExperimentStep name="MS" experimentStepID="M"><Result name="MS"><SeriesSet name="Spectrum" length="2">'
+         + series("X", "independent", "m/z", SPECTRA[0][0]) + series("Y", "dependent", "counts", SPECTRA[0][1]) + "</SeriesSet></Result></ExperimentStep></ExperimentStepSet></AnIML>")
+ROWS = [[0, 100, 5], [0, 60, 50], [0, 100, 5]]
+MEA = (b"Chunk averages = 5\nChunk sample count = 3\nChunk trigger repetition = 500 [ms]\nChunks count = 3\n\0" + b"".join(struct.pack("<3h", *r) for r in ROWS))
+d = Path(tempfile.mkdtemp(prefix="e2e_exchange_"))
+for name, body in (("run.gaml", GAML.encode()), ("one.animl", ANIML.encode()), ("ims.mea", MEA), ("nmr.gaml", NMR.encode())):
+    (d / name).write_bytes(body)
+
+r = Run(port=free_port(), wd="/tmp/wd_exchange")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p)
+        asked = []
+        pg.on("request", lambda q: asked.append(q.url) if "wasm-lettori/" in q.url else None)
+        def drop():
+            pg.set_input_files("#pick", [str(d / n) for n in ("run.gaml", "one.animl", "ims.mea")])
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 3", timeout=120000)
+            f = pg.evaluate("ST.files.map(f => f.n_spectra || f.scans || 0).sort()"); assert f == [0, 1, 2], f
+        step("a GAML, an AnIML and a .mea are three samples", drop)
+        def opens():
+            pg.click("#opbtn"); pg.wait_for_function("E.files.length >= 2 && E.pending.length === 0", timeout=120000)
+            def scan(name, sid):
+                k = pg.evaluate("n => E.files.findIndex(f => f.file.startsWith(n))", name); assert k >= 0, name
+                s = pg.evaluate("(async ([k, i]) => (await (await fetch('api/scan?k=' + k + '&sid=' + i)).json()))", [k, sid])
+                return [y for y in s.get("py", s.get("y", [])) if y]
+            assert scan("run", 1) == [5, 60, 7], scan("run", 1)
+            assert scan("one", 0) == [10, 40], scan("one", 0)
+        step("their spectra are read", opens)
+        def nmr():
+            pg.set_input_files("#pick", str(d / "nmr.gaml"))
+            pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('NMR')", timeout=60000)
+        step("a GAML with an NMR spectrum is refused with its technique", nmr)
+        def module():
+            fams = {u.split("wasm-lettori/")[1].split("/")[0].split(".")[0] for u in asked}
+            fams.discard("manifest"); assert fams == {"misc"}, fams
+        step("only the module misc was downloaded", module)
+finally:
+    r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
+print("\nSTEPS"); [print(" ", s) for s in steps]
+sys.exit(1 if [s for s in steps if s[1] != "ok"] else 0)

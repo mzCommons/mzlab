@@ -95,15 +95,20 @@ pub(crate) fn rt_bounds(t: &[f64]) -> Option<(f64, f64)> {
 fn empty_chrom_rt<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<(f64, f64)> {
     let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
     for c in chroms.iter().filter(|c| matches!(c.kind.as_str(), "pda" | "pressure" | "analog")) {
-        let (t, _) = match m.chromatogram(c) { Ok(p) => p, Err(e) if crate::readers::damages_one(&e) => continue, Err(e) => return Err(e) };
-        if let Some((a, b)) = rt_bounds(&t) { lo = lo.min(round(a, 4)); hi = hi.max(round(b, 4)); }
+        let span = if c.sums_spectra() {
+            m.uv_span(c).map(|(a, b, _)| Some((a, b)))
+        } else {
+            m.chromatogram(c).map(|(t, _)| rt_bounds(&t))
+        };
+        let span = match span { Ok(s) => s, Err(e) if crate::readers::damages_one(&e) => None, Err(e) => return Err(e) };
+        if let Some((a, b)) = span { lo = lo.min(round(a, 4)); hi = hi.max(round(b, 4)); }
     }
     Ok(if lo.is_finite() { (lo, hi) } else { (0.0, 0.0) })
 }
 
 /// `Item.method()` of a low-resolution item: how the data were acquired, as far as the mzML tells. `file` is the name of the item (with `#tag` for a part).
 pub fn item_method<R: ReadAt, M: ReadAt>(idx: &Index<R>, m: &mut Mzml<M>, file: &str) -> Result<String> {
-    let chroms = m.chromatograms(idx.scans.last().map_or(0, |s| s.end))?;
+    let chroms = idx.layout.chromatograms(m, idx.scans.last().map_or(0, |s| s.end))?;
     let (part, sc) = item_scans(idx, &chroms, file);
     let n1 = idx.scans.iter().filter(|s| s.level == 1).count();
     let kind = match &part {
@@ -172,7 +177,7 @@ pub fn analog<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: i64) -> R
 /// [`analog`] without a ceiling on `n`; 0: every point.
 pub fn analog_points<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: usize) -> Result<String> {
     let none = || Error::new("err.analog.none").with("i", i);
-    let c = chroms.iter().find(|c| c.index as i64 == i && matches!(c.kind.as_str(), "pressure" | "analog" | "pda")).ok_or_else(none)?;
+    let c = chroms.iter().find(|c| c.index as i64 == i && !c.sums_spectra() && matches!(c.kind.as_str(), "pressure" | "analog" | "pda")).ok_or_else(none)?;
     let (t, y) = m.chromatogram(c)?;
     if t.is_empty() {
         return Err(none());
@@ -184,7 +189,7 @@ pub fn analog_points<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom], i: i64, n: us
 /// `/api/chrom?kind=pda`: the UV trace of the PDA (own time axis), empty when the file has none.
 pub fn pda_trace<M: ReadAt>(m: &mut Mzml<M>, chroms: &[Chrom]) -> Result<String> {
     let (t, y) = match chroms.iter().find(|c| c.kind == "pda") {
-        Some(c) => m.chromatogram(c)?,
+        Some(c) => m.uv_trace(c)?,
         None => (vec![], vec![]),
     };
     let mut o = Out::default();
@@ -343,7 +348,7 @@ impl<R: ReadAt> Routes<R> {
         let mut o = Out::default();
         o.raw("{\"schema\":\"dad-delay/1\",\"delay\":");
         let Some(pda) = chroms.iter().find(|c| c.kind == "pda") else { return Ok(o.raw("null}").0.clone()) };
-        let (ta, ya) = m.chromatogram(pda)?;
+        let (ta, ya) = m.uv_trace(pda)?;
         let (tb, yb) = if self.has_scans() {
             match self.idx.section_of(1, None) {
                 Some(si) => {

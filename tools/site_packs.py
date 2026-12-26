@@ -33,6 +33,7 @@ ENGINE = "static/wasm/mzlab_wasm_bg.wasm"             # every page load asks for
 STARTUP = "static/startup-pack-"                      # idem
 WARM = ("static/wasm-feat/flowplan/",)     # idem: the plan compiler of Flow (flowplan-wasm.js), so it is in no pack
 DRAW = "static/vendor/ketcher/"
+ON_USE = DRAW + "assets/index.modern-"                 # the rare parts of the editor, loaded on their first use (tools/ketcher_on_demand.py): nothing takes them ahead
 WORTH = 6              # a difference is kept when it is at most 1/6 of the module: in a pack a module travels in about 1/4 of its size
 
 # What the page asks for, one after the other, when a file opens: a first visit takes them ahead in one small pack (`first_visit` in build_site.py)
@@ -100,7 +101,7 @@ def groups(files: dict[str, int], start: set[str] = frozenset()) -> list[tuple[l
 
 def draw_groups(out: Path) -> list[list[str]]:
     """The editor's files the worker can name: the text first, then Indigo (11.8 MB, one file, so a pack over MAX_RAW)."""
-    names = sorted((p.suffix, p.relative_to(out).as_posix()) for p in (out / DRAW).rglob("*") if p.is_file())
+    names = sorted((p.suffix, p.relative_to(out).as_posix()) for p in (out / DRAW).rglob("*") if p.is_file() and not p.relative_to(out).as_posix().startswith(ON_USE))
     return [g for g in ([n for s, n in names if s in TEXT], [n for s, n in names if s == ".wasm"]) if g]
 
 

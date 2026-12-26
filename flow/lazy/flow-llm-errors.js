@@ -28,6 +28,7 @@
     "err.llm.profile.course": () => "The assistant is not available in this profile.",
     "err.llm.tool.args": q => `The assistant asked for something that is not there${q.field ? ` (${q.field})` : ""}.`,
     "err.llm.tool.failed": () => "The action did not work.",
+    "err.llm.peaks.consent": () => "You did not agree to send the MS2 peaks of a row: nothing was sent.",
     "err.llm.tool.unavailable": () => "The part of the program that reads the results is not loaded. Reload the page.",
     "err.llm.limit.edits": q => `The assistant reached the limit of changes for one request${q.max ? ` (${q.max})` : ""}.`,
     "err.llm.level.denied": () => "This action is not allowed at the chosen level.",

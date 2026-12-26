@@ -19,13 +19,13 @@ pub struct StepProfile {
 
 impl StepProfile {
     /// Bytes before the segment records: a zero, then the points.
-    fn point_bytes(&self) -> u32 {
+    pub(crate) fn point_bytes(&self) -> u32 {
         4 * self.points.len() as u32 + 4
     }
 
     /// The scan at byte `start` of the data: its points, the segment record (where they start) and the closing one (their bytes). The top
     /// bit of a point says it was measured: a vendor library leaves out one without it.
-    fn bytes(&self, start: u32) -> Vec<u8> {
+    pub(crate) fn bytes(&self, start: u32) -> Vec<u8> {
         let mut b = Vec::new();
         put_u32(&mut b, 0);
         for &y in &self.points {
@@ -42,7 +42,7 @@ impl StepProfile {
 }
 
 /// The bytes of a list of peaks: the intensity in the upper three bytes of a word, the m/z as an integer and a fraction in 1/65536.
-fn fixed_peaks(peaks: &[(f64, u32)]) -> Vec<u8> {
+pub(crate) fn fixed_peaks(peaks: &[(f64, u32)]) -> Vec<u8> {
     let mut b = Vec::new();
     for &(mz, y) in peaks {
         put_u32(&mut b, y << 8);
@@ -80,26 +80,38 @@ fn row(k: usize, peak: (f64, u32), (low, high): (f64, f64)) -> IndexRow {
     }
 }
 
+/// The m/z range of the surveys and of the product scans of the LCQ files.
+pub(crate) const SURVEY: (f64, f64) = (150.0, 160.0);
+pub(crate) const PRODUCTS: (f64, f64) = (100.0, 400.0);
+
+/// A profile survey with one peak at 152.5, `top` high.
+pub(crate) fn survey_scan(top: u32) -> StepProfile {
+    StepProfile {
+        first: SURVEY.0 as f32,
+        last: SURVEY.1 as f32,
+        step: 0.0625,
+        points: (0..161)
+            .map(|i: i32| top.saturating_sub(300 * i.abs_diff(40)))
+            .collect(),
+    }
+}
+
+/// The products of a survey peak `top` high.
+pub(crate) fn product_scan(top: u32) -> [(f64, u32); 3] {
+    [(120.25, 40), (201.5, 300 + top), (350.125, 7)]
+}
+
 /// Three cycles of a profile survey and a centroid MS2, as `version` writes them.
 pub(crate) fn lcq_file(version: u32) -> SetFile {
     let mut f = RawWriter::memory(version, "synthetic");
     let mut ms = f.ms();
     logs(&mut ms);
-    let (survey, ms2) = ((150.0, 160.0), (100.0, 400.0));
+    let (survey, ms2) = (SURVEY, PRODUCTS);
     for k in 0..3 {
         let top = 1000 * (k as u32 + 1);
-        let profile = StepProfile {
-            first: 150.0,
-            last: 160.0,
-            step: 0.0625,
-            points: (0..161)
-                .map(|i: i32| top.saturating_sub(300 * i.abs_diff(40)))
-                .collect(),
-        };
-        ms.step_scan(&profile, row(2 * k, (152.5, top), survey))
+        ms.step_scan(&survey_scan(top), row(2 * k, (152.5, top), survey))
             .expect("memory");
-        let peaks = [(120.25, 40), (201.5, 300 + top), (350.125, 7)];
-        ms.fixed_scan(&peaks, row(2 * k + 1, (201.5, 300 + top), ms2))
+        ms.fixed_scan(&product_scan(top), row(2 * k + 1, (201.5, 300 + top), ms2))
             .expect("memory");
     }
     let schema = [(8, "Micro Scan Count:".to_string())];
@@ -129,10 +141,16 @@ pub(crate) fn lcq_file(version: u32) -> SetFile {
             "LCQ version 62: profile surveys on even steps, fixed-point peaks in the MS2",
         )
     };
+    // the versions before 50 have no checksum
+    let sum = if version < 50 {
+        Checksum::Stored(0)
+    } else {
+        Checksum::Right
+    };
     SetFile {
         name,
         what,
         levels: [1, 2].repeat(3),
-        bytes: f.bytes_with(None, Checksum::Right),
+        bytes: f.bytes_with(None, sum),
     }
 }

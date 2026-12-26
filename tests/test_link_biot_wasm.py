@@ -82,6 +82,7 @@ def test_the_page_calls_give_the_bytes_of_the_plan(pkg, tmp_path):
 
 
 def test_a_parent_inside_the_row_of_another_ion_gives_the_same_bytes(pkg, tmp_path):
-    """No time in the parent file and no row with its ion as reference (crates/mzlab-cli/src/flow_link_member_tests.rs): the link finds it among the members."""
+    """No time in the parent file and no row of the series has its ion as reference (crates/mzlab-cli/src/flow_link_member_tests.rs): the family member is a row of its own."""
     site = bytes_of_both(pkg, tmp_path, {"formula": "C21H29N3O3S"})
-    assert b'"parent_mz":404.2' in (site / "lnk.mzfeat").read_bytes()
+    # the parent is the reference ion of its own row, so the table needs no `parent_mz` of another ion
+    assert b'"parent_mz"' not in (site / "lnk.mzfeat").read_bytes()

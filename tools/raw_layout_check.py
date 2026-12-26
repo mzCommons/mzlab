@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Walk every block of a Thermo .raw (versions 47 to 66) and check that each one starts where the one before ends (#5895).
+"""Walk every block of a Thermo .raw (versions 17 and 47 to 66) and check that each one starts where the one before ends (#5895).
 
 Usage: python3 tools/raw_layout_check.py FILE.raw [FILE.raw ...] [--json]
 It decodes no spectra (it only adds up the parts of each packet). It reads the chain an instrument writes after the data of each controller: run header, instrument strings, status-log fields
@@ -14,6 +14,8 @@ import zlib
 from pathlib import Path
 
 VERSIONS = (47, 50, 57, 60, 62, 63, 64, 66)
+# the LCQ files of Xcalibur 1.x: a container without controllers, events or trailers, and the bytes of an index row
+FIRST, FIRST_ROW = 17, 288
 # bytes that open a scan event, from the first version that writes so many
 PREAMBLES = ((66, 136), (63, 128), (62, 120), (57, 80), (50, 40), (47, 32))
 DEVICES = {0: "MS", 2: "analog", 3: "PDA", 4: "UV", 5: "other"}
@@ -99,8 +101,10 @@ def file_info(w: Walker) -> list[tuple[int, int]]:
     kind, w.version = w.take("HI")
     if kind != 8:
         raise LayoutError(f"file type {kind} in the header, a raw file is 8")
-    if w.version not in VERSIONS:
+    if w.version not in (*VERSIONS, FIRST):
         raise LayoutError(f"version {w.version} is not one this tool knows")
+    if w.version == FIRST:
+        return []
     v = w.version
     w.at = 1356 + 64
     for _ in range(16):
@@ -228,6 +232,44 @@ def ms_run(w: Walker, h: dict, own: int) -> list[int]:
     return levels
 
 
+def first_run(w: Walker) -> dict:
+    """The one run of a version 17 file: the texts, then the scan records one after the other and an index row for each."""
+    w.at = 1356
+    _, _, first, last, _, _, _, index_at, data_at, status_at, _, _ = w.take("12I")
+    w.at = 1356 + 592
+    for _ in range(4):
+        w.text()
+    w.at += 64
+    for _ in range(13):
+        w.text()
+    # the method flag and the date
+    w.at += 20
+    for _ in range(6):
+        w.text()
+    if w.at > data_at:
+        raise LayoutError(f"the texts end at {w.at}, the data start at {data_at}")
+    scans, end, levels = last - first + 1, 0, {}
+    for k in range(scans):
+        w.at = index_at + FIRST_ROW * k
+        row = w.take(f"{FIRST_ROW}s")[0]
+        flags, level, at, size = (struct.unpack_from("<I", row, i)[0] for i in (52, 84, 280, 284))
+        if flags & 0x40:
+            w.at = data_at + at
+            start, _, _, _, points = w.take("IffdI")
+            if start != end or start + points != at:
+                raise LayoutError(f"scan {k + 1}: its points start at {start} and take {points} bytes, the record is at {at}")
+        elif at != end:
+            raise LayoutError(f"scan {k + 1}: its record is at {at}, the one before ends at {end}")
+        end = at + size * PLAIN[14 if flags & 0x40 else 15]
+        levels[level] = levels.get(level, 0) + 1
+    w.at = data_at + end
+    if w.at > index_at:
+        raise LayoutError(f"the scan data end at {w.at}, the index starts at {index_at}")
+    w.at = index_at + FIRST_ROW * scans
+    w.expect(status_at, "the status log")
+    return {"device": "MS", "name": [], "scans": scans, "levels": levels}
+
+
 def check(data: bytes) -> dict:
     """What the file holds; raises `LayoutError` at the first block out of place."""
     w = Walker(data)
@@ -235,10 +277,10 @@ def check(data: bytes) -> dict:
     head = bytearray(data[:CHECKED_BYTES])
     stored = struct.unpack_from("<I", head, 148)[0]
     head[148:152] = bytes(4)
-    unsigned = stored == 0 and w.version < 50  # version 47 leaves the field empty
+    unsigned = stored == 0 and w.version < 50  # versions 17 and 47 leave the field empty
     if not unsigned and zlib.adler32(bytes(head), 0) != stored:
         raise LayoutError("the checksum of the header is wrong (a cut or changed file)")
-    controllers = []
+    controllers = [first_run(w)] if w.version == FIRST else []
     for device, own in listed:
         h = run_header(w, own, device)
         row = {"device": DEVICES[device], "name": strings_and_logs(w, h), "scans": h["scans"]}

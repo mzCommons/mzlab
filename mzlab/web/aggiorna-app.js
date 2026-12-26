@@ -60,9 +60,10 @@ const DESKUPDAPP = (() => {
       if (hint) { const h = document.createElement("div"); h.style.cssText = "color:var(--muted);margin-top:4px"; h.textContent = hint; bar.before(h); }
       if (c.bgOn()) background(c, msg, go, fetched);
       };
-      // a start with the chip already earned (box seen in an earlier run, or the daily check not due): chip first
-      open(!force && !!c.seenOf("rel.box") && c.seenOf("rel.box") === s.version);
-      try { localStorage.setItem(NOMI.KEY("rel.box.seen"), s.version); } catch (_) { /* optional */ }
+      // the chip first when this version already had its box, and for a week after the last box: small versions come out often, one box a week is enough
+      const at = NOMI.KEY("rel.box.at"), quiet = !force && (c.seenOf("rel.box") === s.version || Date.now() - Number(localStorage.getItem(at) || 0) < 7 * 864e5);
+      open(quiet);
+      if (!quiet) try { localStorage.setItem(NOMI.KEY("rel.box.seen"), s.version); localStorage.setItem(at, String(Date.now())); } catch (_) { /* optional */ }
       return;
     }
     if (s && (s.status === "none" || s.status === "skipped")) return;

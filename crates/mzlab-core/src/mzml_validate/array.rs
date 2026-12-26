@@ -15,6 +15,9 @@ pub(super) struct Arr {
     pub array_length: Option<usize>,
 }
 
+/// Longer than any spectrum met: what a damaged file states is not a reason to fill the memory.
+const LONGEST: usize = 1 << 27;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Kind {
     Mz,
@@ -51,7 +54,32 @@ impl Arr {
             .iter()
             .find_map(|t| Num::of_accession(t))
             .unwrap_or(Num::F64);
-        // 8 M values is the reader's limit for an array whose length the file does not state
-        decode_array(num, zlib, text, 8 << 20, inf, Want::F64).map(|(v, _)| v)
+        // 8 M values is the reader's limit for an array whose length the file does not state; a spectrum of an FT-ICR states more
+        let most = declared.clamp(8 << 20, LONGEST);
+        decode_array(num, zlib, text, most, inf, Want::F64).map(|(v, _)| v)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_array_as_long_as_stated_is_decoded_beyond_the_common_limit() {
+        use base64::Engine;
+        use std::io::Write;
+        let values = (8 << 20) + 4;
+        let fast = flate2::Compression::fast();
+        let mut z = flate2::write::ZlibEncoder::new(Vec::new(), fast);
+        z.write_all(&vec![0; values * 8]).unwrap();
+        let packed = z.finish().unwrap();
+        let array = Arr {
+            terms: vec!["MS:1000523".into(), "MS:1000574".into()],
+            text: base64::engine::general_purpose::STANDARD.encode(packed),
+            ..Arr::default()
+        };
+        let stated = array.decode(&mut Inflate::new(), values);
+        assert_eq!(stated.unwrap().len(), values);
+        assert!(array.decode(&mut Inflate::new(), 0).is_err());
     }
 }

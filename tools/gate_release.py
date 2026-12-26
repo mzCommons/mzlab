@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX_ROW_MAX = 300   # characters per row of docs/agenti/INDICE.md
+SMALL_MINOR = 20       # an X.Y.0 with no more new functions than this needs no hand checklist (release_auto.py has the same number)
 MAX_COMMITS = 150  # a graphify map older than this many commits on the touched folders is stale
 Result = tuple[str, list[str]]  # (check name, problems "file:line: text -> remedy")
 
@@ -154,10 +155,27 @@ def is_minor(v: str) -> bool:
     return bool(re.match(r"^\d+\.\d+\.0$", v))
 
 
+def added_in(root: Path, v: str) -> int:
+    """New functions of a version: the lines under «### Added» of its changelog section."""
+    kind, here, n = "", False, 0
+    for ln in _lines(root / "CHANGELOG.md"):
+        if ln.startswith("## "):
+            here = ln.startswith(f"## [{v}]")
+        elif ln.startswith("### "):
+            kind = ln[4:].strip()
+        elif here and kind == "Added" and ln.startswith("- "):
+            n += 1
+    return n
+
+
 def check_checklist(root: Path, version: str | None = None) -> Result:
     v = version or version_of(root)
     if not is_minor(v):
         return "release checklist: skipped (patch release)", []
+    if not (root / f"docs/release/CHECKLIST-v{v}.md").is_file():
+        added = added_in(root, v)
+        if 0 < added <= SMALL_MINOR:
+            return f"release checklist: skipped (small release, {added} new functions)", []
     rel = f"docs/release/CHECKLIST-v{v}.md"
     lines = _lines(root / rel)
     if not lines:

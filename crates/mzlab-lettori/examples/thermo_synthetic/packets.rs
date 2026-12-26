@@ -133,7 +133,7 @@ pub(crate) fn ms2(o: &Opt, rng: &mut Rng, precursor: f64) -> Scan {
         high: precursor as f32 + 10.0,
         centroids: cents,
         descriptors: (0..if o.charges { n as u32 } else { 0 })
-            .map(|k| k | (k % 4) << 24)
+            .map(|k| k | (k % 4) << 24 | u32::from(k % 3 == 0) << 20)
             .collect(),
         resolutions: vec![30_000.0; n],
         noise: (0..4)

@@ -35,9 +35,10 @@ permissions:
   contents: read
 
 # The event is part of the group: when release.yml calls this workflow github.event_name is the caller's (workflow_dispatch or tag push),
-# so a push to main can no longer displace the release's installers from the single waiting slot of the group.
+# so a push to main can no longer displace the release's installers from the single waiting slot of the group. The installers of a release have a group of their own:
+# release-auto.yml starts the app checks and the release build together on one branch, and one waited 99 minutes for the other (26 Dec 2026).
 concurrency:
-  group: desktop-${{ github.ref }}-${{ github.event_name }}
+  group: desktop-${{ github.ref }}-${{ github.event_name }}${{ inputs.published && '-release' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}   # tags (release) and schedule are never cancelled
 
 jobs:

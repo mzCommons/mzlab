@@ -73,10 +73,13 @@ pub(crate) fn facts_with<M: ReadAt>(
     };
     if let Some(c) = chroms.iter().find(|c| c.kind == "pda") {
         let mut t = Vec::new();
-        m.chromatograms_times(&[c], |x| t = x)?;
-        if let Some((a, b)) = crate::itemroutes::rt_bounds(&t) {
-            f.pda_rt = Some((round(a, 4), round(b, 4), t.len() as i64));
-        }
+        let span = if c.sums_spectra() {
+            Some(m.uv_span(c)?)
+        } else {
+            m.chromatograms_times(&[c], |x| t = x)?;
+            crate::itemroutes::rt_bounds(&t).map(|(a, b)| (a, b, t.len() as i64))
+        };
+        f.pda_rt = span.map(|(a, b, n)| (round(a, 4), round(b, 4), n));
     }
     let first_pda = chroms.iter().find(|c| c.kind == "pda").map(|c| c.index);
     for c in chroms.iter().filter(|c| {

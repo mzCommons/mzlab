@@ -22,7 +22,8 @@ const ELEM = (() => {
   const ISOT = ["2H", "13C", "15N", "18O", "34S", "37Cl", "81Br"];
   // ring and double bond equivalents (composition.py DBEQ)
   const DBEQ = { C: 1, H: -0.5, N: 0.5, O: 0, S: 0, P: 0.5, F: -0.5, Cl: -0.5, Br: -0.5, I: -0.5, Si: 1, Na: -0.5, K: -0.5, Se: 0 };
-  const DEFAULT_ELS = "C:0-13,H:0-25,N:0-4,O:0-3,S:0-1";
+  // the elements a new user starts from: the widest set of the list (composizione.js «CHNOSP + halogens»), so an ordinary drug or metabolite is inside it
+  const DEFAULT_ELS = "C:0-60,H:0-120,N:0-10,O:0-12,S:0-3,P:0-3,F:0-6,Cl:0-3,Br:0-2";
   const SUPD = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   const parse = s => String(s || "").split(/[,;]/).map(x => x.trim()).filter(Boolean).map(x => { const m = /^(\d*[A-Z][a-z]?)\s*:\s*(\d+)(?:\s*-\s*(\d+))?$/.exec(x); return m ? { s: m[1], n0: +m[2], n1: m[3] != null ? +m[3] : +m[2] } : { raw: x }; });
   const ser = rows => rows.map(r => (r.raw != null ? r.raw : `${r.s}:${r.n0}-${r.n1}`)).join(",");

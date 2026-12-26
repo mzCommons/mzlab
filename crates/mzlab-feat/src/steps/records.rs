@@ -39,7 +39,7 @@ fn candidates() -> Record {
             f(
                 "score",
                 "number",
-                "Score of the source: entropy similarity, cosine or fragmenter score",
+                "Score of the source: entropy similarity, cosine or in silico score",
             ),
             f(
                 "explained",

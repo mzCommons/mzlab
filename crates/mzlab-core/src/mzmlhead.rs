@@ -13,6 +13,7 @@ mod metadata;
 mod params;
 mod reading;
 mod tags;
+mod uvtrace;
 mod windows;
 
 pub use metadata::{analyzer_from_components, Metadata};

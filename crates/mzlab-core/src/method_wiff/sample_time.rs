@@ -1,6 +1,7 @@
 //! When each sample of a `.wiff` was acquired: the start time in its row of `SampleSubtree/SampleTable`, on the clock of the instrument PC.
 //! After the 32-byte head: u32 0, u32 0, u16, u16 number of rows. A row is u32 0, u16 number of the sample, u16 flags, 10 bytes, u32 start time
 //! (seconds since 1970 of the local clock), 6 bytes, u16 length and text (UTF-16LE: SCIEX OS writes the name of the batch, Analyst nothing).
+//! The first Analyst QS programs number the rows from 0.
 
 use super::filetime::timestamp;
 use crate::ole::Ole;
@@ -20,6 +21,11 @@ pub(super) fn acquired(ole: &Ole, n: u32) -> Option<String> {
 fn start(b: &[u8], n: u32) -> Option<u32> {
     let u16_at = |at: usize| Some(u16::from_le_bytes(b.get(at..at + 2)?.try_into().ok()?));
     let mut at = FIRST_ROW;
+    let n = if u16_at(at + 4)? == 0 {
+        n.checked_sub(1)?
+    } else {
+        n
+    };
     for _ in 0..u16_at(ROWS_AT)? {
         let row = b.get(at..at + ROW)?;
         if u32::from(u16_at(at + 4)?) == n {

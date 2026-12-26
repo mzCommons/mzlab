@@ -1,11 +1,13 @@
-//! What an FT scan of a `.raw` says of each centroid beside its m/z and intensity: the charge, the resolution, the noise and the baseline.
+//! What an FT scan of a `.raw` says of each centroid beside its m/z and intensity: the charge, the flags, the resolution, the noise and the baseline.
 
-use opentfraw::scan_data::{NoiseNode, Peak, ScanDataPacket};
+use opentfraw::scan_data::{
+    NoiseNode, Peak, ScanDataPacket, FLAG_EXCEPTION, FLAG_FRAGMENTED, FLAG_MERGED, FLAG_REFERENCE,
+};
 
 use super::extra::field;
 use super::{Field, RawReader};
 use crate::mzml::Extra;
-use crate::scaninfo::PEAK_RESOLUTION;
+use crate::scaninfo::{PEAK_FLAGS, PEAK_RESOLUTION};
 
 /// The charge the instrument gave each of the `n` centroids of a scan (`MS:1000516`, 0 where it gave none); `None` when no peak has one.
 pub(super) fn charges(l: &mut RawReader, scan: u32, n: usize) -> Option<Extra> {
@@ -66,12 +68,32 @@ fn resolution_field(p: &ScanDataPacket) -> Option<Field> {
     })
 }
 
-/// What the labels of scan `scan` add to its header: the noise nodes and the resolution of its peaks.
+/// The peaks the instrument flagged, as `m/z:name+name` joined by `;`; `None` for a scan without one. The peaks themselves stay as they are.
+fn flag_field(p: &ScanDataPacket) -> Option<Field> {
+    let names = [
+        (FLAG_EXCEPTION, "exception"),
+        (FLAG_REFERENCE, "reference"),
+        (FLAG_MERGED, "merged"),
+        (FLAG_FRAGMENTED, "fragmented"),
+    ];
+    let of = |f: f32| {
+        let on = names.iter().filter(|(bit, _)| f as u8 & bit != 0);
+        on.map(|n| n.1).collect::<Vec<_>>().join("+")
+    };
+    let flagged = p.peaks.iter().zip(&p.flags).filter(|x| *x.1 > 0.0);
+    let list: Vec<_> = flagged
+        .map(|(k, f)| format!("{:.5}:{}", k.mz, of(*f)))
+        .collect();
+    (!list.is_empty()).then(|| field(PEAK_FLAGS, list.join(";"), None, None))
+}
+
+/// What the labels of scan `scan` add to its header: the noise nodes, the resolution and the flags of its peaks.
 pub(super) fn fields(l: &mut RawReader, scan: u32) -> Vec<Field> {
     let Ok(p) = l.raw.read_scan_labels(&mut l.src, scan) else {
         return Vec::new();
     };
     let mut out = noise_fields(&p.noise_nodes);
     out.extend(resolution_field(&p));
+    out.extend(flag_field(&p));
     out
 }

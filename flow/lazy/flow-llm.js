@@ -271,7 +271,17 @@
     /** the rest of the work is the tools */
     const { context, csv, llmRef, money, chart, chartViews, chartPresets } = dataKit(S, runs, st, cost); st.money = money;
     const showChart = (/** @type {any} */ c) => put(c.error === "no_view" ? F.llmChart.noView(c) : F.llmChart.figure(c));
-    const results = st.results = F.llmResults.make({ S, runs, csv });
+    /** the consent «peaks» (the MS2 peaks of a row go to the provider): asked the first time a tool needs it, never for the demo; true when it is there or the user gives it */
+    const peaks = async () => {
+      const p = settings.provider; if (!p || p === DEMO) return false;
+      const where = "../../llm/llm-consenso.js", cm = /** @type {any} */ (await import(where));
+      if (cm.hasConsent(p, ["peaks"])) return true;
+      const info = (await (/** @type {any} */ (window).MZLAB_LLM && window.MZLAB_LLM.client ? window.MZLAB_LLM.client.providers() : [])).find((/** @type {any} */ x) => x.id === p) || { models: [] }, m = info.models.find((/** @type {any} */ x) => x.id === settings.model) || {};
+      const I = /** @type {any} */ (globalThis).I18N, T = (/** @type {string} */ k, /** @type {any} */ q) => I.t(k, q || {});
+      let h = info.base_url || ""; try { h = new URL(h).host; } catch (_) { /* the text is shown as it is */ }
+      return cm.askConsent({ provider: p, host: h, model: settings.model, local: !!info.local, cost: cm.costLine(m, T), classes: ["peaks"], T });
+    };
+    const results = st.results = F.llmResults.make({ S, runs, csv, peaks });
     F.tabcheckSource = results.source;
     st.tools = F.llmTools({ S, runs, select: ctx.select, propose, edited, askUser: kit.questions, results, llmRef: () => llmRef(), chart, chartViews, showChart, facts: () => F.llmFacts.facts(S, st.agent.hideNames) });
     panel.insertBefore(F.llmChart.presetMenu(chartPresets, put), input);

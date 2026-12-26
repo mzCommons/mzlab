@@ -6,6 +6,7 @@
 
 use crate::attributio::frame::Frame;
 use crate::attributio::review::fragmenter::fragment_molecule;
+use crate::chem::fragment_tree::{self, FragmentTree, Tolerance};
 use crate::chem::graph::Mol;
 use crate::sortc::SortC;
 use mzlab_core::elements;
@@ -33,6 +34,8 @@ pub struct InSilicoOpts {
     pub top: usize,
     /// Each ranked candidate also carries its score as a weighted sum of named terms (`score_terms`).
     pub terms: bool,
+    /// Rounds of cuts of the combinatorial score (`chem::fragment_tree`, 2 is the measured choice); `None` ranks by the single cuts of `fragmenter`.
+    pub tree_depth: Option<usize>,
 }
 
 impl Default for InSilicoOpts {
@@ -43,6 +46,7 @@ impl Default for InSilicoOpts {
             max_bonds: 200,
             top: 5,
             terms: false,
+            tree_depth: None,
         }
     }
 }
@@ -177,11 +181,43 @@ pub fn rank_ion(
         None => precursor_mz + PROTON,
     };
     let mz: Vec<f64> = peaks.iter().map(|p| p.0).collect();
+    let tol = Tolerance {
+        da: 0.0,
+        ppm: o.frag_ppm,
+    };
     let mut out: Vec<Ranked> = Vec::new();
     for c in cands {
         // observed - theoretical, as everywhere (study item A3); the candidate mass is the theoretical one
         let ppm = (neutral - c.mass) / c.mass * 1e6;
         if ppm.abs() > o.db_ppm {
+            continue;
+        }
+        if let Some(depth) = o.tree_depth {
+            // a structure that cannot be held (too large) stays in the list, unexplained
+            let quality = FragmentTree::new(&c.smiles)
+                .map(|t| t.explain(depth, pol, &mz, tol))
+                .unwrap_or_else(|| vec![0.0; mz.len()]);
+            let score = fragment_tree::weigh(peaks, &quality);
+            out.push(Ranked {
+                candidate: c.clone(),
+                score,
+                explained: mz
+                    .iter()
+                    .zip(&quality)
+                    .filter(|x| *x.1 > 0.0)
+                    .map(|x| *x.0)
+                    .collect(),
+                mass_ppm: ppm,
+                terms: o.terms.then(|| {
+                    ScoreTerms::over_pairs(
+                        "fragment_tree_score",
+                        score,
+                        fragment_tree::contributions(peaks, &quality),
+                        6,
+                        "score/fragment_tree",
+                    )
+                }),
+            });
             continue;
         }
         let Ok(fr) = fragment_molecule(&c.smiles, pol, &mz, o.frag_ppm, o.max_bonds) else {

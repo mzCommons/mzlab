@@ -2,6 +2,7 @@
 a file dragged (real mouse) into a user group, out onto its own type header, and refused onto a foreign type header (a file never changes experiment type)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_drag import press
 ES = ROOT / "mzlab" / "web" / "esempi"
 step = steps = Steps()
 def lab(pg, stem): return pg.evaluate("(s) => E.files.find(f => fileBase(f.file).startsWith(s))?.ugrp || null", stem)
@@ -13,7 +14,7 @@ def row(pg, stem):
     k = pg.evaluate("(s) => E.files.findIndex(f => fileBase(f.file).startsWith(s))", stem)
     return pg.locator(f'#flst .nm[data-k="{k}"]').locator("xpath=ancestor::div[contains(@class,'fl')][1]")
 def drag(pg, stem, target):
-    x, y = centre(row(pg, stem)); pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 4, y + 4); pg.mouse.move(x + 8, y + 8)
+    x, y = centre(row(pg, stem)); press(pg, x, y)
     tx, ty = centre(pg.locator(target)); pg.mouse.move(tx, ty, steps=10); pg.mouse.move(tx + 1, ty, steps=2); pg.mouse.up(); ready(pg)
 def setg(pg, stem, g): return pg.evaluate("async ([s, g]) => { await loadScript('groups.js'); return GROUPS.set([fileBase(E.files.find(f => fileBase(f.file).startsWith(s)).file)], g) }", [stem, g])
 r = Run(port=8903, wd="/tmp/wd_gruppi_nomi")

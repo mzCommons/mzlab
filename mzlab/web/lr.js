@@ -22,7 +22,7 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
 import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
-import { endRemovals, inOrder, itemsOf, mixesResolutions, sessionFiles } from "./lr-sessione.js";
+import { endRemovals, inOrder, itemsOf, mixesResolutions, onlyTraces, sessionFiles } from "./lr-sessione.js";
 import { RESET_FILES } from "./qqq-db.js";
 import { W } from "./nativo-fasi.js";
 import { validaMzml } from "./valida-mzml.js";
@@ -59,6 +59,9 @@ function copiesOf() {
   copiesK = n; console.info(`mzlab: copies at once ${n || "all"} (${from}; ?copie=0 = all at once)`);
   return n;
 }
+
+/** after the first sample or work in the browser storage: ask the browser to keep it (archivio.js). Never awaited; the app keeps its work in a folder */
+const keepStored = () => { if (!W.MZLAB_DESKTOP) import("./archivio.js").then(m => m.persistOnce()).catch(() => {}); };
 
 /** the page shows how far the loading of `name` has got (event mzlab-index, shell.js upload); `p` = { done, total } scans of the sample, `wait` = queued for a free builder */
 const tellIndex = (/** @type {string} */ name, /** @type {number} */ frac, /** @type {string | undefined} */ phase, /** @type {any} */ p = {}) => {
@@ -208,6 +211,7 @@ export function createLr({ rb, notify = () => {} }) {
       if (key === "err.load.cancelled" || key === "err.file.gone" || /^error\.quota/.test(key)) { try { await rpc({ op: "lr_remove", name: n }); } catch (_) { /* nothing was kept */ } files.delete(n); }      // «Cancel», no room, or a file that changed while it was read: no half file stays to fill the browser and be indexed at the next start
       return fail(key, { name: n, ...(key === "error.memoryBudget" ? {} : { fase }), ...params, tappa: fase, raw }, `cannot read the file: ${n}`);      // a memory refusal keeps its own phase (or none: I18N.err picks the text by it); `tappa` is where the loading stopped, for the diagnosis
     } finally { earlyTics.delete(n); }      // the index ends below 100%: the early TIC is not needed once the real one is served
+    keepStored();
     return json({ files: sorted(), methods: mr.list() });
   }
 
@@ -227,6 +231,7 @@ export function createLr({ rb, notify = () => {} }) {
     for (const r of rows) {
       const out = await itemsOf(rpc, r);
       for (const it of out) add.push(it.info);
+      if (out.every(it => onlyTraces(it.info))) continue;
       if (out.some(it => it.hr)) h = true; else l = true;
       if (h && l) return fail("err.hr.mix", {}, "low- and high-resolution files cannot be mixed");
     }
@@ -313,7 +318,7 @@ export function createLr({ rb, notify = () => {} }) {
       if (path === "/api/spazio") return { status: 200, text: (await rpc({ op: "lr_space", free: u.searchParams.get("derivati") ? "derived" : true })).info };
       if (t === null) return null;
       { const r = await statRoute(path, t, { rpc }); if (r !== undefined) return r; }                       // the statistics of the series: the Rust engine, no file needed
-      if (path === "/api/notebook") { await rpc({ op: "lr_kv_set", key: "notebook", value: t }); return json({ ok: true }); }
+      if (path === "/api/notebook") { await rpc({ op: "lr_kv_set", key: "notebook", value: t }); keepStored(); return json({ ok: true }); }
       const body = JSON.parse(t || "{}");
       { const r = await mr.post(path, body); if (r !== undefined) return r; }
       if (path === "/api/explore") return await explore(body);

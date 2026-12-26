@@ -1,7 +1,7 @@
 import os, re, subprocess, time, sys, shutil, tempfile; from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic; from lib_export import export_click; from lib_steps import Steps; import lib_flow_page   # noqa: F401 (step() of the tests, lib_steps.py; the XIC entry, lib_xic.py; the Draw export dialog, lib_export.py)
-import lib_stuck   # noqa: F401 (where the test waits, when its time is up)
+import lib_stuck, lib_resize   # noqa: F401 (where the test waits, when its time is up; a new page size, laid out)
 # The page has a CSP without unsafe-eval: Playwright's wait_for_function evaluates strings with eval, so it is replaced by a polling version that
 # goes through page.evaluate (CDP, not blocked). Same signature for the cases used in the tests (expression string, timeout).
 def _wff(self, expression, arg=None, polling=None, timeout=30000):

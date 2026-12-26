@@ -23,6 +23,7 @@ a = sys.argv[1:]
 assert a[0] == "api", a
 def save(): state.write_text(json.dumps(s))
 url = next(x for x in a[1:] if x.startswith(("repos/", "https://")))
+with open(d / "calls", "a") as c: c.write(url + "\n")
 if m := re.fullmatch(r"repos/[^/]+/[^/]+/releases/tags/(.+)", url):
     r = s["releases"].get(m[1])
     if r is None: print("gh: Not Found (HTTP 404)", file=sys.stderr); sys.exit(1)
@@ -229,3 +230,38 @@ def test_a_linked_file_keeps_only_its_record_and_is_checked_when_fetched(lib, tm
     shutil.rmtree(lib.cache / "items")
     code, _, err = lib("fetch", "run a.raw")
     assert code == 1 and "differ from the catalog" in err
+
+
+def test_the_list_of_the_assets_is_read_once_and_again_when_it_is_old(lib, tmp_path):
+    meta = ("--access", "public", "--vendor", "Thermo", "--source", "invented", "--license", "CC0")
+    for n in range(2):
+        f = tmp_path / f"run{n}.raw"
+        f.write_bytes(os.urandom(100))
+        assert lib("add", str(f), *meta)[0] == 0
+
+    def asked(*args):
+        calls = lib.store / "calls"
+        calls.write_text("")
+        code, out, err = lib(*args)
+        assert code == 0, err
+        return calls.read_text().splitlines(), out
+
+    saved = next(lib.cache.glob("assets-*.json"))
+    saved.unlink()
+    first, _ = asked("fetch", "run0.raw")
+    assert any("per_page" in c for c in first)
+    second, out = asked("fetch", "run1.raw")
+    assert len(second) == 1 and "/releases/assets/" in second[0]   # the file alone
+    assert Path(out.strip()).read_bytes() == (tmp_path / "run1.raw").read_bytes()
+    assert asked("list")[0] == []
+    assert any("per_page" in c for c in asked("list", "--fresh")[0])
+
+    # another computer adds a run: the saved list does not have it, and is read again
+    before = saved.read_bytes()
+    (tmp_path / "run2.raw").write_bytes(b"third")
+    assert lib("add", str(tmp_path / "run2.raw"), *meta)[0] == 0
+    saved.write_bytes(before)
+    calls, out = asked("fetch", "run2.raw")
+    assert any("per_page" in c for c in calls) and Path(out.strip()).read_bytes() == b"third"
+    os.utime(saved, (1, 1))
+    assert any("per_page" in c for c in asked("list")[0])

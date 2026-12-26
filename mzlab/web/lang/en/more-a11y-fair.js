@@ -187,7 +187,7 @@ I18N.add("en", {
   "axis.sampBlankFondo": "Sample − blank − background (cps)",
   "axis.zero": "background",
   "axis.relative": "Relative intensity (0-100)",
-  "axis.rowsRel": "Relative intensity (separate rows, 0-100)",
+  "axis.rowsRel": "Intensity (%, separate rows)",
   "axis.rows": "Intensity (separate rows)",
   "axis.logSuffix": "{base}, log scale",
   "axis.relPct": "Relative intensity (%)",

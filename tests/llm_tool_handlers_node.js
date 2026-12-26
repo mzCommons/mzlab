@@ -19,7 +19,9 @@ const F = G.FLOW, ctx = /** @type {any} */ ({
   facts: async () => ({ inspection: '{"files":[]}', proposal: '{"proposals":[]}' }), askUser: async (/** @type {any} */ q) => ({ answers: { [q[0].id]: q[0].options[0] } }),
 });
 const csv = async (/** @type {string} */ text) => { const l = text.trim().split("\n"); return { rows: l.length - 1, columns: { a: { filled: l.length - 1 } }, top: l.slice(1).map(x => ({ a: x })) }; };
-if (F.llmResults) ctx.results = F.llmResults.make({ S, runs: ctx.runs, csv });
+/** the consent «peaks»: `grant.on` says whether the user agrees; `grant.asked` counts the questions */
+const grant = { on: false, asked: 0 };
+if (F.llmResults) ctx.results = F.llmResults.make({ S, runs: ctx.runs, csv, peaks: async () => { grant.asked++; return grant.on; } });
 
 /** a table of three rows in two files; `null` = no peak */
 const SHEET = [["id", "mz", "rt", "charge", "blank run area", "blank run state", "day 5 area", "day 5 state"],
@@ -28,7 +30,7 @@ const CHECK = { schema: "tabcheck/1", table: { high_resolution: false }, checks:
 const withTable = () => {
   let opened = 0;
   Object.assign(G, { ATTRIBUTIO_CORE: {}, QTOOLS: { ctx: { base: "" } }, PIPEV: { readFeat: () => ({ meta: { inputs: [], names: ["blank run", "day 5"], pol: 1 } }) },
-    PIPEQC: { open: async () => { opened++; return { samples: JSON.stringify({ samples: [{ kind: "blank" }, { kind: "sample" }] }), rows: async () => SHEET, check: async () => CHECK }; } } });
+    PIPEQC: { open: async () => { opened++; return { samples: JSON.stringify({ samples: [{ kind: "blank" }, { kind: "sample" }] }), rows: async () => SHEET, check: async () => CHECK, traces: async (/** @type {number} */ id) => ({ ms2: id === 1 ? { file: "day 5", prec: 210.123456, own: true, mz: [60.1, 120.2, 150.55, 90.3], y: [10, 1000, 500, 250] } : null }) }; } } });
   const item = (/** @type {string} */ label) => ({ type: "table", label, load: async () => new Blob(["x"]) });
   S.results = { ali: [item("ali.mzfeat")], gap: [item("gap.mzfeat")], vars: [{ type: "stats", label: "vars.csv", text: async () => "# made by a test\na\n" + Array.from({ length: 80 }, (_, i) => "day 5 row " + i).join("\n") }, { type: "log", label: "vars.json", text: async () => "{}" }] };
   return () => opened;
@@ -50,6 +52,8 @@ const withTable = () => {
       csv: await call("flow_read_result", { instance: "vars", port: "stats", rows: 60 }), log: await call("flow_read_result", { instance: "vars", port: "log" }), port: await call("flow_read_result", { instance: "vars", port: "nope" }),
       source: await ctx.results.source(), opened: opened(),
     };
+    out.ms2_refused = await call("table_ms2", { id: 1 }); out.asked_before = grant.asked; grant.on = true;
+    out.ms2 = await call("table_ms2", { id: 1, limit: 3 }); out.ms2_none = await call("table_ms2", { id: 2 }); out.ms2_row = await call("table_ms2", { id: 99 });
     out.read_names = ctx.results.names();
   }
   console.log(JSON.stringify({ errors, names: T.names || [], out }));

@@ -206,9 +206,10 @@ fn the_window_of_the_pieces_is_the_rows_of_the_full_list_and_the_ranking_is_the_
     assert_eq!(from_pieces.len(), 2);
     // and the candidates/1 of the package equals the one of the full CSV
     let mut piece = |f: &str| read_piece(&d, &cat, f);
-    let via_package = core_text(&p, ("q.mgf", MGF.as_bytes()), &cat, &mut piece).unwrap();
+    let via_package = core_text("", &p, ("q.mgf", MGF.as_bytes()), &cat, &mut piece).unwrap();
     let mut none = |_: &str| -> Result<Vec<u8>> { Err(Error::new("err.flow.insilico.piece")) };
     let via_csv = core_text(
+        "",
         &p,
         ("q.mgf", MGF.as_bytes()),
         pubchemlite().as_bytes(),

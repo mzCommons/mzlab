@@ -221,7 +221,7 @@ impl State {
                 let end = r.idx.scans.last().map_or(0, |s| s.end);
                 let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
                 let mut m = Mzml::new(rd, size);
-                let chroms = m.chromatograms(end)?;
+                let chroms = r.idx.layout.chromatograms(&mut m, end)?;
                 text(mzlab_core::fileroutes::mrm_transitions(&mut m, &chroms)?)
             }
             "mrmchrom" => {
@@ -229,7 +229,7 @@ impl State {
                 let end = r.idx.scans.last().map_or(0, |s| s.end);
                 let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
                 let mut m = Mzml::new(rd, size);
-                let chroms = m.chromatograms(end)?;
+                let chroms = r.idx.layout.chromatograms(&mut m, end)?;
                 text(mzlab_core::itemroutes::mrm_chrom(&mut m, &chroms, if s("kind").is_empty() { "tic" } else { s("kind") })?)
             }
             "msngrafo" => self.op_msngraph(eng, p),

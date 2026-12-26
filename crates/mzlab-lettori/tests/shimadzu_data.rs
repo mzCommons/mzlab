@@ -8,23 +8,30 @@ use mzlab_core::readers::{FileSet, Limits, Member, Reader};
 #[path = "../../../tools/dati_percorsi.rs"]
 mod dati_percorsi;
 
-fn open(rel: &str) -> Option<Box<dyn Reader>> {
+fn bytes(rel: &str) -> Option<Vec<u8>> {
     let Some(p) =
         dati_percorsi::path(&format!("dati/formati/shimadzu/{rel}")).filter(|p| p.is_file())
     else {
         eprintln!("SKIP shimadzu_dati: {rel} not found");
         return None;
     };
-    let bytes = std::fs::read(&p).unwrap();
+    Some(std::fs::read(&p).unwrap())
+}
+
+fn open_bytes(rel: &str, bytes: Vec<u8>) -> mzlab_core::error::Result<Box<dyn Reader>> {
     let fs = FileSet {
         members: vec![Member {
-            name: p.file_name().unwrap().to_string_lossy().into(),
+            name: rel.rsplit('/').next().unwrap().into(),
             dim: bytes.len() as u64,
             data: Box::new(bytes),
             sha1: None,
         }],
     };
-    Some(mzlab_lettori::open_bare(fs, &Limits::sito()).unwrap())
+    mzlab_lettori::open_bare(fs, &Limits::sito())
+}
+
+fn open(rel: &str) -> Option<Box<dyn Reader>> {
+    Some(open_bytes(rel, bytes(rel)?).unwrap())
 }
 
 /// Every scan: the decoded intensities add up to the TIC of the index, the times do not go back.
@@ -170,4 +177,64 @@ fn the_method_names_the_maker_and_the_mzml_header_has_no_operator() {
         let h = l.mzml_header(0).unwrap().unwrap();
         assert!(!h.run_params[0].1.contains("\"operator\":"), "{f}");
     }
+}
+
+/// A copy of a run cut short opens with its first scans and the first points of its traces, equal to the ones of the whole file, and says what is missing; or it
+/// is refused as cut short.
+#[test]
+fn a_cut_copy_holds_the_first_records_of_the_run() {
+    let more = [
+        "gcms_tq8040_MTBLS5383/MTBLS5383_GC0270_AtD01_20170530_17.qgd",
+        "lcms2020_MTBLS1960/MTBLS1960_E1.lcd",
+        "lcms8030_lcd_zenodo18256551/1_2024-05-21_2.lcd",
+        "lcms8040_aa_MTBLS14423/MTBLS14423_10-D1.lcd",
+        "lcms8040_fia_MTBLS2376/MTBLS2376_53003918.lcd",
+        "lcms8060_mrm_MTBLS7425/MTBLS7425_1_16S_Negative.lcd",
+        "lcms9030_oad_MTBLS5861/MTBLS5861_C2_run1.lcd",
+        "lcms_ittof_MTBLS432/MTBLS432_6-wk_HZ_CC_male_3_64__30min_pos-neg_76.lcd",
+    ];
+    let mut opened = 0;
+    for f in QGD.iter().chain(&more) {
+        let Some(b) = bytes(f) else { return };
+        let mut whole = open_bytes(f, b.clone()).unwrap();
+        let traces = |l: &mut dyn Reader| -> Vec<_> {
+            let ids = l.chromatograms(0).unwrap().into_iter().map(|c| c.id);
+            let ids: Vec<String> = ids.collect();
+            let read = |id: &String| l.chromatogram(0, id).unwrap();
+            // the detector and the total are not among the transitions: they are told apart by their kind
+            let of = ids.iter().map(read);
+            of.filter(|c| c.kind == ChromKind::Srm).collect()
+        };
+        let all = traces(&mut *whole);
+        for cut in [97, 90, 75, 50, 25] {
+            let mut l = match open_bytes(f, b[..b.len() * cut / 100].to_vec()) {
+                Ok(l) => l,
+                Err(e) => {
+                    assert_eq!(e.key, "err.file.cutShort", "{f} at {cut} %");
+                    continue;
+                }
+            };
+            opened += 1;
+            assert!(l.losses(0).unwrap().partial(), "{f} at {cut} %");
+            for k in 0..l.index(0).unwrap().len() {
+                let (a, b) = (l.scan(0, k).unwrap(), whole.scan(0, k).unwrap());
+                let same = a.id == b.id && a.rt == b.rt && a.precursor == b.precursor;
+                assert!(
+                    same && a.mz == b.mz && a.intensity == b.intensity,
+                    "{f} at {cut} %: scan {k}"
+                );
+            }
+            for (a, b) in traces(&mut *l).iter().zip(&all) {
+                let n = a.time.len();
+                assert!(
+                    (a.q1, a.q3) == (b.q1, b.q3)
+                        && b.time.get(..n) == Some(&a.time[..])
+                        && b.intensity.get(..n) == Some(&a.intensity[..]),
+                    "{f} at {cut} %: {}",
+                    a.id
+                );
+            }
+        }
+    }
+    assert!(opened >= 18, "{opened} cut copies opened");
 }

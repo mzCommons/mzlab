@@ -84,7 +84,13 @@ pub(super) fn label_unit<'a>(label: &'a str, name: &str) -> &'a str {
         .strip_suffix(')')
         .and_then(|t| t.rsplit_once('('))
         .map(|(_, unit)| unit);
-    bracket.or(after).unwrap_or_default().trim()
+    // the Eksigent pumps write the unit first and then the code that ends the name: `psi Pc` of `Eksigent NanoLC Flows Pc`
+    let before = || {
+        let (unit, code) = label.split_once(' ')?;
+        let same = name.rsplit_once(' ').is_some_and(|(_, last)| last == code);
+        same.then_some(unit)
+    };
+    bracket.or(after).or_else(before).unwrap_or_default().trim()
 }
 
 /// The title and the unit of a value axis (`Pressure (bar)`); `None` when it names no unit in brackets (`volts`).
@@ -103,6 +109,25 @@ pub(super) fn channel_unit<'a>(label: &'a str, name: &str) -> &'a str {
         bare
     } else {
         unit
+    }
+}
+
+/// The name and the unit of the one detector of a gas chromatograph run by Chrom-Card (a flame ionization detector), which writes no name at all: its value axis
+/// is `mVolts` and one more character that was never set.
+pub(super) fn unnamed_detector(axis: &str) -> Option<(&'static str, &'static str)> {
+    let rest = axis.trim().strip_prefix("mVolts")?;
+    (rest.chars().count() <= 1).then_some(("Detector", "mV"))
+}
+
+/// A pump clock can step back by a few milliseconds between two samples: the samples in the order of their times.
+pub(super) fn in_time_order(times: &mut [f64], values: &mut [f64]) {
+    if times.is_sorted() {
+        return;
+    }
+    let mut pairs: Vec<(f64, f64)> = times.iter().copied().zip(values.iter().copied()).collect();
+    pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for ((t, v), pair) in times.iter_mut().zip(values.iter_mut()).zip(pairs) {
+        (*t, *v) = pair;
     }
 }
 
@@ -354,6 +379,38 @@ impl RawFileReader {
             })
             .filter(|t| titled.is_none() || t.values.iter().any(|v| *v != 0.0))
             .collect())
+    }
+
+    /// The samples of a plain trace whose index rows stand for one sample or more, each a value and its time: the Eksigent nanoLC pumps put the first three in one
+    /// row, so the run holds more samples than the run header counts. `None` unless the rows follow one another up to the last sample and the time of each row is
+    /// the one of its first sample.
+    pub(super) fn block_samples<R: Read + Seek>(
+        &self,
+        r: &mut BinaryReader<R>,
+        rh: &RunHeader,
+        n: u64,
+    ) -> Option<u64> {
+        samples(rh)?;
+        let len = rh.own_addr - rh.data_addr;
+        if len % 16 != 0 || len / 16 <= n || len / 8 > MAX_VALUES {
+            return None;
+        }
+        let rows = Rows::read(r, rh, n, self.version).ok()?;
+        r.seek_to(rh.data_addr).ok()?;
+        r.check_count(len, 1).ok()?;
+        let data = r.read_bytes(len as usize).ok()?;
+        let mut next = 0;
+        for row in rows.rows() {
+            let sample = data.get(usize::try_from(next).ok()?..)?;
+            if rows.offset(row) != next
+                || sample.len() < 16
+                || f64_at(sample, 8).to_bits() != f64_at(row, 32).to_bits()
+            {
+                return None;
+            }
+            next += 16 * u64::from(u32_at(row, 12));
+        }
+        (next == len).then_some(len / 16)
     }
 
     /// The time of each sample of a plain trace, from the controller's index: a device that writes a value when something happens (an autosampler) has uneven

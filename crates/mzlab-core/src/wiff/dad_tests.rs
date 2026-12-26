@@ -118,12 +118,12 @@ fn every_tdc_token_moves_the_bin_and_keeps_its_count() {
         decode_tof_block(&b, 6).unwrap(),
         vec![(6, 1), (30, 2), (132, 70_000), (138, 300), (168, 3)]
     );
-    assert_eq!(count_tof_block(&b, false).unwrap(), 5);
+    assert_eq!(count_tof_block(&b, false, 1).unwrap(), 5);
     // a token outside the table and a count cut by the end of the block are errors
     assert!(decode_tof_block(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0x80], 4).is_err());
     assert!(decode_tof_block(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0x7e, 1], 4).is_err());
-    assert!(count_tof_block(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0x80], false).is_err());
-    assert!(count_tof_block(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0x7e, 1], false).is_err());
+    assert!(count_tof_block(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0x80], false, 1).is_err());
+    assert!(count_tof_block(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0x7e, 1], false, 1).is_err());
 }
 
 #[test]
@@ -139,7 +139,7 @@ fn a_block_whose_first_bins_are_a_run_has_its_first_token_at_byte_8() {
         decode_tof_block(&long, 10).unwrap(),
         vec![(40 + 10 * 385, 5), (40 + 10 * 388, 6)]
     );
-    assert_eq!(count_tof_block(&long, false).unwrap(), 2);
+    assert_eq!(count_tof_block(&long, false, 1).unwrap(), 2);
     // the second byte of a run is no token: 0x7e would take the next four bytes for one count of billions
     let short = block(&[0xfd, 0x7e, 0x00, 0x02, 0x03, 0x84, 0x04, 0xff]);
     assert_eq!(
@@ -165,13 +165,26 @@ fn an_old_tdc_block_is_counted_as_it_is_decoded() {
     // no marker and no first bin; zeros fill the last bytes
     let b = [0x01, 0xfc, 3, 0x02, 0x83, 0x03, 0, 0];
     assert_eq!(
-        decode_old_tof_block(&b, 4).unwrap(),
-        vec![(0, 1), (16, 2), (32, 3)]
+        decode_old_tof_block(&b, 1).unwrap(),
+        vec![(1, 1), (5, 2), (9, 3)]
     );
-    assert_eq!(count_tof_block(&b, true).unwrap(), 3);
+    assert_eq!(count_tof_block(&b, true, 1).unwrap(), 3);
     // bytes after the filling are an error for both
     let bad = [0x01, 0, 0x02];
-    assert!(decode_old_tof_block(&bad, 4).is_err() && count_tof_block(&bad, true).is_err());
+    assert!(decode_old_tof_block(&bad, 1).is_err() && count_tof_block(&bad, true, 1).is_err());
+}
+
+/// The tokens count ticks: a bin two ticks wide leaves one empty between two points, and does not stretch the time.
+#[test]
+fn an_old_tdc_block_with_a_wide_bin_counts_ticks() {
+    let b = [0x81, 0x07, 0x81, 0x05, 0x83, 0x02, 0, 0];
+    assert_eq!(
+        decode_old_tof_block(&b, 2).unwrap(),
+        vec![(2, 7), (4, 5), (8, 2)]
+    );
+    assert_eq!(count_tof_block(&b, true, 2).unwrap(), 3);
+    // points between the bins: a layout never seen, refused by both
+    assert!(decode_old_tof_block(&b, 4).is_err() && count_tof_block(&b, true, 4).is_err());
 }
 
 #[test]

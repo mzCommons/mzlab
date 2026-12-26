@@ -101,6 +101,13 @@ pub fn same_routes(
     same_scans(label, &mut ra, &mut rb, &mut ma, &mut mb);
 }
 
+/// The member `key` of the object, out of it.
+fn take(v: &mut Value, key: &str) -> Option<Value> {
+    let Value::Obj(o) = v else { return None };
+    let at = o.iter().position(|(k, _)| k == key)?;
+    Some(o.remove(at).1)
+}
+
 /// `scaninfo` and `/api/scan` of every n/10-th scan, from the mzML (`ra`, `ma`) and from the reader (`rb`, `mb`).
 fn same_scans(
     label: &str,
@@ -131,12 +138,24 @@ fn same_scans(
             "{label}: scaninfo pairs {sid} ({} fields)",
             want_pairs.len()
         );
-        if let Value::Obj(ref mut o) = va {
-            o.retain(|(k, _)| k != "pairs");
+        // resolution and flags of the peaks: the vendor file has them, the mzML has no place for them (#8655), so they are checked on their own
+        for key in mzlab_core::scaninfo::PEAK_KEYS {
+            let key = key.trim_matches([',', '"', ':']);
+            let native = take(&mut vb, key);
+            assert_eq!(native.as_ref(), want_v.get(key), "{label}: {key} {sid}");
+            if let Some(m) = take(&mut va, key) {
+                assert_eq!(Some(m), native, "{label}: {key} of the mzML {sid}");
+            }
+            if let Some(Value::Obj(lists)) = native {
+                let len: Vec<usize> = lists.iter().map(|(_, v)| v.arr().len()).collect();
+                assert!(
+                    len.len() == 2 && len[0] == len[1] && len[0] > 0,
+                    "{label}: {key} {sid}: one value for each m/z, {len:?}"
+                );
+            }
         }
-        if let Value::Obj(ref mut o) = vb {
-            o.retain(|(k, _)| k != "pairs");
-        }
+        take(&mut va, "pairs");
+        take(&mut vb, "pairs");
         assert_eq!(va, vb, "{label}: scaninfo scalars {sid}");
         let q = Query::parse(&format!("?sid={sid}"));
         assert_eq!(
