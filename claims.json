@@ -1,21 +1,4 @@
 {
-  "FILE-LIST-LINE": {
-    "branch": "claude/project-thread-seikc2",
-    "checkout": "cfc2cd95a3f244839bc46d65621d73a2",
-    "created": 1798318790,
-    "expires": 1798325990,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-files-panel.css",
-      "mzlab/web/app-landing.css",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/sfumature.js",
-      "tests_e2e/e2e_file_colors.py",
-      "tests_e2e/e2e_polarita.py"
-    ],
-    "seen": 1798318790
-  },
   "IMS-CCS-MATCH": {
     "branch": "codex/ims-ccs-match",
     "checkout": "045855c78d884f59885b28fa81805355",
