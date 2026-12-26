@@ -1,29 +1,4 @@
 {
-  "TP-DEFAULT-ORDER": {
-    "branch": "claude/tp-default-order",
-    "checkout": "865ecc788c9a4b8eb10cc091dbcb4b68",
-    "created": 1798315922,
-    "expires": 1798330322,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/network/json.rs",
-      "crates/mzlab-feat/src/network/layout.rs",
-      "crates/mzlab-feat/src/network/mod.rs",
-      "crates/mzlab-feat/tests/network_run.rs",
-      "docs/agenti/flow-button.md",
-      "flow/js/flow-tool.js",
-      "flow/lazy/flow-button-order.js",
-      "flow/lazy/flow-button-result.js",
-      "flow/lazy/flow-button-rows.js",
-      "mzlab/web/lang/contesto/flow-order.json",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/flow-order.js",
-      "mzlab/web/tpmine-loader.js",
-      "tests_e2e/e2e_flow_order.py"
-    ],
-    "seen": 1798315922
-  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798311490,
