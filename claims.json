@@ -140,5 +140,26 @@
       "tools/wasm_lanes.py"
     ],
     "seen": 1798296612
+  },
+  "MS2-ASSIST": {
+    "branch": "claude/project-thread-ruj8pc",
+    "created": 1798297761,
+    "expires": 1798312161,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/llm_tools_tests.rs",
+      "crates/mzlab-llm/src/tools_assist.rs",
+      "docs/agenti/llm-subagents.md",
+      "docs/agenti/llm.md",
+      "docs/schemi/tools-1.json",
+      "flow/lazy/flow-llm-results.js",
+      "flow/lazy/flow-llm.js",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/llm/llm-consenso.js",
+      "tests/llm_tool_handlers_node.js",
+      "tests/test_llm_tool_handlers.py"
+    ],
+    "seen": 1798297761
   }
 }
