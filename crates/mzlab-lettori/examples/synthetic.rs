@@ -184,6 +184,7 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     ] {
         w(&format!("xms/{name}.xms"), run.bytes());
     }
+    w("xms/trap.sms", common_xms::sms::run());
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");
     let plain: &[u8] = include_bytes!("../tests/data/hdf5/synth_plain.mbi");

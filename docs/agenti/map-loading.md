@@ -39,6 +39,7 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | Bruker flex (MALDI) | folder of spots, `fid` + `acqus` each | `bruker` module | native | parameters and totals of every spectrum at opening; points by file (`docs/agenti/bruker-flex.md`). An image in a `.d` of `.mcf` containers: the same, points by blob |
 | Bruker YEP (ion traps) | `analysis.yep` | `bruker` module | native | every spectrum is inflated once at opening for its totals; points by block (`docs/agenti/bruker-yep.md`) |
 | Bruker and Varian `.xms` | one file | `bruker` module (conversion) | native | the records of all scans at opening; the peaks of a scan by offset (`docs/agenti/varian-xms.md`) |
+| Varian `.sms` | one file | `bruker` module (conversion) | native | as `.xms` (`docs/agenti/varian-sms.md`) |
 | UIMF (PNNL ion mobility) | `.uimf` | `bruker` module (conversion) | native | list of the scans at opening; the scans of a frame by row number (`docs/agenti/uimf.md`) |
 | MOBILion | `.mbi` | native sample through the `aperti` module (`SITE_NAT`) | native | attributes of every frame at opening; the counts of a frame when it is shown (`docs/agenti/mobilion-mbi.md`) |
 | Shimadzu | `.qgd`, `.lcd` | native sample through the `shimadzu` module (`moduliToNat`, `SITE_NAT`) | native (`moduliToNat`) | WHOLE file in memory (`dim*2 > limiti.byte` rejects); not by offset |

@@ -37,5 +37,5 @@ The head of `MSData` has 0xA26 bytes:
 - `tests/xms.rs`, `reader_mutations.rs` and the fuzz target `lettori_xms` use `tests/common_xms`, a writer with invented numbers. `tests/test_lettori_parita_xms.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_xms.py`.
 - Two public EI runs against the CDF of the maker's program: the same scans, times, masses and intensities.
 - One public ESI run of scheduled transitions in both polarities opens whole. There is no export of it to compare with.
-- Not seen: files of the Varian 300-MS, product, precursor and neutral loss scans, single ion events, profile data. The older `.sms` files of the ion traps are not read.
+- Not seen: files of the Varian 300-MS, product, precursor and neutral loss scans, single ion events, profile data. The older `.sms` files of the ion traps have their own guide, `varian-sms.md`.
 - The table of the compounds (`PeakTable`) is not read.

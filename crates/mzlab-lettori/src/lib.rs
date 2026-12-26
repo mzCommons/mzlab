@@ -131,6 +131,8 @@ static ENTRY_BRUKER_FLEX: ReaderEntry = brukerflex::reader::ENTRY;
 static ENTRY_T2D: ReaderEntry = t2d::reader::ENTRY;
 #[cfg(any(feature = "xms", feature = "tutte"))]
 static ENTRY_XMS: ReaderEntry = xms::reader::ENTRY;
+#[cfg(any(feature = "xms", feature = "tutte"))]
+static ENTRY_SMS: ReaderEntry = xms::reader::ENTRY_SMS;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 static ENTRY_UIMF: ReaderEntry = uimf::reader::ENTRY;
 #[cfg(any(feature = "brukeryep", feature = "tutte"))]
@@ -232,6 +234,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_T2D),
         #[cfg(any(feature = "xms", feature = "tutte"))]
         Some(&ENTRY_XMS),
+        #[cfg(any(feature = "xms", feature = "tutte"))]
+        Some(&ENTRY_SMS),
         #[cfg(any(feature = "brukeryep", feature = "tutte"))]
         Some(&ENTRY_BRUKER_YEP),
         #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -323,7 +327,7 @@ fn open_as(
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 13] = [
+const ONLY_HERE: [&str; 14] = [
     ".imzml",
     ".mzxml",
     ".mzxml.gz",
@@ -337,6 +341,7 @@ const ONLY_HERE: [&str; 13] = [
     ".mbi",
     ".t2d",
     ".xms",
+    ".sms",
 ];
 
 /// The open format a file is of whatever its name, from its start.

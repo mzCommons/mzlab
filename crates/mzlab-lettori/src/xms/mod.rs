@@ -1,4 +1,5 @@
-//! `.xms` files (docs/agenti/varian-xms.md): the runs of the triple quadrupoles of Varian and Bruker that MS Workstation writes.
+//! `.xms` files (docs/agenti/varian-xms.md): the runs of the triple quadrupoles of Varian and Bruker that MS Workstation writes, and `sms`, the older `.sms` files
+//! of its ion traps (docs/agenti/varian-sms.md), the same container with other scans.
 //! `parts`: the directory of the file and the head of `MSData`; `scans`: the records of the scans, and which are spectra, transitions or single ions; `traces`: the
 //! chromatograms; `log`: what `LogFile` says of the instrument; `reader`: the `Reader`. The layout was worked out from public files, two of them with the
 //! CDF export of the maker's program; no code of another reader is used.
@@ -6,6 +7,7 @@ mod log;
 mod parts;
 pub mod reader;
 mod scans;
+mod sms;
 mod traces;
 
 use mzlab_core::error::Error;

@@ -49,6 +49,10 @@
     <comment>Varian / Bruker triple quadrupole mass spectrometry data</comment>
     <glob pattern="*.xms"/>
   </mime-type>
+  <mime-type type="application/x-varian-sms">
+    <comment>Varian ion trap mass spectrometry data</comment>
+    <glob pattern="*.sms"/>
+  </mime-type>
   <mime-type type="application/x-thermo-raw">
     <comment>Thermo / Waters RAW mass spectrometry data</comment>
     <glob pattern="*.raw"/>

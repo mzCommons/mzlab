@@ -5,5 +5,5 @@ senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 991232
-misura = 940597
+misura = 988560
 nota = "every Bruker run: timsTOF (TDF, TSF), BAF, YEP and the flex series, with the UIMF runs of PNNL (same SQLite reader), joined on 23 Dec 2026 (WASM-JOIN-BRUKER, docs/agenti/wasm-join.md). Local build, binaryen as CI; measured plus 5 %, rounded up to 4 KiB. Cap 827,392 -> 868,352 B on 25 Dec 2026 (#8297: the traces and the diode array of the LC, `mappa-dad` and `uv-out`), local build 840,979 B from 806,244 B. Cap 868,352 -> 921,600 B on 25 Dec 2026 (#8330: the recalibration of `calibration.sqlite`, with the mass law of #8328), local build 875,418 B. Cap 921,600 -> 991,232 B on 26 Dec 2026 (#8506: the `.mcf` containers of flexImaging), local build 940,597 B."

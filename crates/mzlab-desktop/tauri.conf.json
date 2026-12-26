@@ -52,6 +52,7 @@
       { "ext": ["mbi"], "name": "MBI", "description": "MOBILion ion mobility mass spectrometry data", "mimeType": "application/x-mbi", "role": "Viewer", "rank": "Default" },
       { "ext": ["t2d"], "name": "T2D", "description": "SCIEX TOF/TOF spectrum", "mimeType": "application/x-sciex-t2d", "role": "Viewer", "rank": "Default" },
       { "ext": ["xms"], "name": "XMS", "description": "Varian / Bruker triple quadrupole mass spectrometry data", "mimeType": "application/x-varian-xms", "role": "Viewer", "rank": "Default" },
+      { "ext": ["sms"], "name": "SMS", "description": "Varian ion trap mass spectrometry data", "mimeType": "application/x-varian-sms", "role": "Viewer", "rank": "Default" },
       { "ext": ["raw"], "name": "raw", "description": "Thermo / Waters RAW mass spectrometry data", "mimeType": "application/x-thermo-raw", "role": "Editor", "rank": "Default" },
       { "ext": ["meth"], "name": "meth", "description": "Thermo instrument method", "mimeType": "application/x-thermo-meth", "role": "Editor", "rank": "Default" },
       { "ext": ["wiff"], "name": "wiff", "description": "SCIEX WIFF mass spectrometry data", "mimeType": "application/x-sciex-wiff", "role": "Editor", "rank": "Default" },

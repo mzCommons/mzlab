@@ -84,6 +84,22 @@ pub const VARIAN_XMS: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.sms` files (docs/agenti/varian-sms.md).
+pub const VARIAN_SMS: &[(&str, &str)] = &[
+    (
+        "kind of the scans (MS/MS, selected ions) and the precursor: every scan is written as MS1",
+        NOT_DECODED,
+    ),
+    (
+        "names of the compounds and the results of the maker's program",
+        OUT_OF_MODEL,
+    ),
+    (
+        "tables of the tuning and method of the chromatograph",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// `.t2d` files (docs/agenti/sciex-t2d.md).
 pub const SCIEX_T2D: &[(&str, &str)] = &[
     (

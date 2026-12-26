@@ -18,6 +18,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Bruker | Folders of spots, each with `fid` and `acqus` | MALDI-TOF of the flex series: microflex, autoflex, ultraflex, rapifleX |
 | Bruker | `.d` folders with `.mcf` files, from flexImaging | ultrafleXtreme |
 | Bruker | `.xms`, alone or inside a `.d` folder | EVOQ LC-TQ Elite and EVOQ GC-TQ Select: MRM and Q1 scans |
+| Varian | `.sms` | one GC ion trap, full scans |
 | Shimadzu | `.lcd` and `.qgd` | LCMS-2020, LCMS-8060NX, LCMS-9030, LCMS-IT-TOF, GCMS-QP2010, GCMS-TQ8040, GCMS-TQ8050 |
 | PNNL | `.uimf` | drift tube and SLIM ion mobility instruments with a TOF |
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
@@ -31,6 +32,7 @@ These are the files we would most like to see:
 
 - **SCIEX**: `.wiff` from X500 instruments (with their `.wiff.scan`), methods with more than one period that record spectra, MS3, and any SCIEX 7500 file.
 - **Thermo**: Orbitrap Astral and Ascend; TSQ Quantis and Fortis; ISQ single quads; very old `.raw` files.
+- **Varian**: `.sms` files with MS/MS or selected ion scans, and any file from a 4000 series ion trap.
 - **Shimadzu**: the `.lcd` files that mzLab still refuses (some LabSolutions versions).
 - **Agilent**: 6470 and 6495 triple quads, 6546 and 6560 Q-TOF.
 - **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, and ion mobility runs.

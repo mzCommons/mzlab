@@ -58,7 +58,7 @@ I18N.add("en", {
   "err.file.imzmlPair": "An imzML is two files, the .imzML and the .ibd with its spectra: open both together, with the same name and from the same folder ({name}).",
   "err.file.imzmlOther": "{other} belongs to another image: its identifier is not the one of {name}. Look for the .ibd that was saved with this .imzML.",
   "err.file.t2dDamaged": "This .t2d file cannot be read: it is damaged, cut short, or written in a layout this program does not read, so nothing was loaded. Copy the file again; if the notice remains, export the spectrum to mzXML or mzML and open that file.",
-  "err.file.xmsDamaged": "This .xms file cannot be read: it is damaged, cut short, or written in a layout this program does not read, so nothing was loaded. Copy the file again; if the notice remains, export the run to CDF and open that file.",
+  "err.file.xmsDamaged": "This .xms or .sms file cannot be read: it is damaged, cut short, or written in a layout this program does not read, so nothing was loaded. Copy the file again; if the notice remains, export the run to CDF and open that file.",
   "err.file.brukerFtms": "Bruker FT-ICR folders (ser or fid files) cannot be read: export them to mzML first with the instrument software.",
   "err.file.brukerFlex": "This Bruker folder (fid with acqus) is not from a MALDI-TOF instrument of the flex series: an NMR experiment has the same file names. It holds no mass spectrum this program can read.",
   "err.file.brukerNoBin": "The folder {name} does not contain {file}: the whole Bruker .d folder is needed.",

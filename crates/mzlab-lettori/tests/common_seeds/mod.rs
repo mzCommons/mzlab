@@ -373,6 +373,7 @@ fn xms() -> Named {
         ("mrm.xms", common_xms::mrm().bytes()),
         ("full.xms", common_xms::full().bytes()),
         ("kinds.xms", common_xms::kinds().bytes()),
+        ("trap.sms", common_xms::sms::run()),
     ]
 }
 
