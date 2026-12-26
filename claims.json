@@ -1,4 +1,15 @@
 {
+  "AGILENT-SIM-SEGMENTS": {
+    "branch": "codex/agilent-sim-segments-8842",
+    "created": 1798328180,
+    "expires": 1798342580,
+    "lease": 14400,
+    "owner": "A",
+    "paths": [
+      "docs/agenti/agilent.md"
+    ],
+    "seen": 1798328180
+  },
   "ASSIST-FREE-RELAY": {
     "branch": "claude/assist-demo-catalog-179832762230035",
     "checkout": "4354c3d424954193803f40c3215c0306",
