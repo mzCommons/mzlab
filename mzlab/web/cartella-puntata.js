@@ -177,10 +177,11 @@ const CartPuntVista = (() => {
       try { await CartPunt.openMany(items); } finally { S.opening = false; render(); }
     };
     const on = (sel, f) => box.querySelectorAll(sel).forEach(b => { b.onclick = () => f(b); });
-    on("#cartgo", b => openAll(todo, b));
+    const one = (sel, f) => { const b = box.querySelector(sel); if (b) b.onclick = () => f(b); };
+    one("#cartgo", b => openAll(todo, b));
     on(".cpload", b => openAll(groups[+b.dataset.g].items.filter(x => x.kind === "data" && !isLoaded(x)), b));
-    on("#cartforget", () => CartPunt.forget()); on("#cartrefresh", () => CartPunt.rescan()); on("#cartgrant", () => CartPunt.grant());
-    on("#cartrestore", () => CartPunt.restore());
+    one("#cartforget", () => CartPunt.forget()); one("#cartrefresh", () => CartPunt.rescan()); one("#cartgrant", () => CartPunt.grant());
+    one("#cartrestore", () => CartPunt.restore());
     on(".cprow", b => CartPunt.open(S.items[+b.dataset.i]));
     const rows = [...box.querySelectorAll(".cprow")];
     on(".cpx", b => remove(box, [S.items[+b.dataset.i]], rows.findIndex(r => r.dataset.i === b.dataset.i)));
