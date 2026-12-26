@@ -171,6 +171,23 @@ export function migrateIdb(newDb, oldName = DB_OLD) {
   return L ? L.request("mzlab-idb-migra", { mode: "exclusive" }, () => doMigration(newDb, oldName)) : doMigration(newDb, oldName);
 }
 
+/**
+ * Calls `tell` once when another tab keeps the upgrade of the main database waiting. Chrome fires `blocked` for the first open that waits, not for the one of a
+ * page loaded again meanwhile (#8588): an open still silent after `ms` is judged on the version the database has.
+ * @param {IDBOpenDBRequest} req an open of DB_NAME at DB_VER @param {() => void} tell @param {number} [ms]
+ */
+export function whenBlocked(req, tell, ms = 1500) {
+  let waits = true;
+  const once = () => { if (waits) { waits = false; tell(); } };
+  req.addEventListener("blocked", once);
+  for (const e of ["upgradeneeded", "success", "error"]) req.addEventListener(e, () => { waits = false; });
+  setTimeout(async () => {
+    if (!waits || typeof indexedDB.databases !== "function") return;
+    const mine = (await indexedDB.databases().catch(() => [])).find(d => d.name === DB_NAME);
+    if (mine && mine.version && mine.version < DB_VER) once();
+  }, ms);
+}
+
 // A function that gives one connection for the whole life of the worker; it closes itself when another tab needs to upgrade the database.
 /** @param {() => void} [onblocked] */
 export function lab(onblocked) {
@@ -178,7 +195,7 @@ export function lab(onblocked) {
   return () => dbP || (dbP = new Promise((res, rej) => {
     const r = indexedDB.open(DB_NAME, DB_VER);
     r.onupgradeneeded = () => upgrade(r.result);
-    if (onblocked) r.onblocked = onblocked;
+    if (onblocked) whenBlocked(r, onblocked);
     r.onsuccess = async () => {
       const db = r.result;
       db.onversionchange = () => { db.close(); dbP = null; };
