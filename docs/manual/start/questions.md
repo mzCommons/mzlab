@@ -10,7 +10,7 @@ Which Thermo instruments were tried, and how each result compares with a convert
 
 ## How do I read a SCIEX `.wiff` file without Analyst?
 
-Put the `.wiff` and its `.wiff.scan` file in the same folder and drag both onto the window. mzLab reads the file itself, so no SCIEX software is needed.
+Put the `.wiff` and its `.wiff.scan` file in the same folder and drag both onto the window. mzLab reads the file itself, so no SCIEX software is needed. If the `.wiff.scan` is lost, choose **Open without it**: you see the total trace and the detector traces, without spectra.
 
 Not every SCIEX file opens. The [reader coverage](https://github.com/mzCommons/mzlab/blob/main/docs/reader-coverage.md) table lists every public SCIEX file that was tried with its outcome, including the `.wiff2` files and several `.wiff` deposits that mzLab refuses. Check the Outcome column for your instrument first.
 

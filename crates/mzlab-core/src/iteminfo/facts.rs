@@ -41,6 +41,27 @@ pub struct Analog {
     pub n: i64,
 }
 
+/// The total ion trace of a run with no scan and no transition: nothing else draws it, so it is listed with the detector traces. A total beside optical
+/// spectra is their sum, and the UV trace already shows it.
+pub(crate) fn total_alone(chroms: &[crate::mzmlhead::Chrom], scanless: bool) -> Option<usize> {
+    let drawn = |c: &crate::mzmlhead::Chrom| c.kind == "srm" || c.sums_spectra();
+    let bare = scanless && !chroms.iter().any(drawn);
+    let total = chroms.iter().find(|c| c.kind == "tic");
+    total.filter(|_| bare).map(|c| c.index)
+}
+
+/// Whether the file has no scan, when no index says it: the scans of a vendor file have no place in an mzML (`scans_end` is 0), its reader counts them.
+pub(crate) fn scanless<M: ReadAt>(
+    m: &mut crate::mzmlhead::Mzml<M>,
+    scans_end: u64,
+) -> Result<bool> {
+    Ok(scans_end == 0
+        && match m.r.reader() {
+            Some((l, c)) => l.index(c)?.is_empty(),
+            None => true,
+        })
+}
+
 /// The `Facts` of a file, read from its mzML: instrument, chromatograms (SRM, PDA, analog traces). `need_mrm` also reads what a file without
 /// scans needs (the polarity of the header and the retention-time range of the SRM chromatograms): it can mean reading a whole small file.
 pub fn facts_from<M: ReadAt>(
@@ -50,14 +71,15 @@ pub fn facts_from<M: ReadAt>(
     need_mrm: bool,
 ) -> Result<Facts> {
     let chroms = m.chromatograms(scans_end)?;
-    facts_with(m, &chroms, scans_end, n_chromatograms, need_mrm)
+    let none = scanless(m, scans_end)?;
+    facts_with(m, &chroms, (scans_end, none), n_chromatograms, need_mrm)
 }
 
-/// `facts_from` over the chromatogram list already read.
+/// `facts_from` over the chromatogram list already read; `scanless`: the file has no scan.
 pub(crate) fn facts_with<M: ReadAt>(
     m: &mut crate::mzmlhead::Mzml<M>,
     chroms: &[crate::mzmlhead::Chrom],
-    scans_end: u64,
+    (scans_end, scanless): (u64, bool),
     n_chromatograms: i64,
     need_mrm: bool,
 ) -> Result<Facts> {
@@ -82,11 +104,13 @@ pub(crate) fn facts_with<M: ReadAt>(
         f.pda_rt = span.map(|(a, b, n)| (round(a, 4), round(b, 4), n));
     }
     let first_pda = chroms.iter().find(|c| c.kind == "pda").map(|c| c.index);
+    let total = total_alone(chroms, scanless);
     for c in chroms.iter().filter(|c| {
         matches!(c.kind.as_str(), "pressure" | "analog")
             || (c.kind == "pda" && Some(c.index) != first_pda)
+            || Some(c.index) == total
     }) {
-        let (t, _) = match m.chromatogram(c) {
+        let (t, y) = match m.chromatogram(c) {
             Ok(p) => p,
             Err(e) if crate::readers::damages_one(&e) => {
                 f.analog_skipped += 1;
@@ -94,10 +118,14 @@ pub(crate) fn facts_with<M: ReadAt>(
             }
             Err(e) => return Err(e),
         };
+        let is_total = Some(c.index) == total;
+        if is_total && y.iter().all(|v| *v == 0.0) {
+            continue;
+        }
         if let Some((a, b)) = crate::itemroutes::rt_bounds(&t) {
             f.analog.push(Analog {
                 i: c.index as i64,
-                kind: c.kind.clone(),
+                kind: if is_total { "analog" } else { c.kind.as_str() }.into(),
                 id: c.id.clone(),
                 unit: m.chromatogram_unit(c)?,
                 t0: round(a, 4),

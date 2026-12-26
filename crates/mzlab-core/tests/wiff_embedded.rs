@@ -139,13 +139,39 @@ fn a_damaged_tof_block_is_counted_as_lost() {
     assert_eq!(told(), (2, 1));
 }
 
+/// The index of the `.wiff` has the total trace of the run whole: it is what is left when the `.wiff.scan` is lost, and the loss is told.
 #[test]
-fn a_wiff_of_a_pair_still_asks_for_its_partner() {
+fn a_wiff_without_its_partner_gives_the_total_trace_of_the_pair_and_no_spectrum() {
     let dir = files("lone");
-    let e = readers::open(set(&dir, &["pair.wiff"]), &Limits::sito())
-        .err()
-        .unwrap();
-    assert_eq!(e.key, "err.file.wiffNoScan");
+    let tic = |names: &[&str]| {
+        let mut l = readers::open(set(&dir, names), &Limits::sito()).unwrap();
+        let (n, lost) = (l.index(0).unwrap().len(), l.losses(0).unwrap());
+        let ids: Vec<_> = l
+            .chromatograms(0)
+            .unwrap()
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
+        let t = l.chromatogram(0, "TIC").unwrap();
+        let xml = mzlab_core::readers_mzml::write(&mut *l, 0, Vec::new(), &mut |_, _| {}).unwrap();
+        let sources = String::from_utf8(xml)
+            .unwrap()
+            .matches("<sourceFile ")
+            .count();
+        (
+            (t.time, t.intensity),
+            ids,
+            n,
+            sources,
+            (lost.declared, lost.read, lost.cause),
+        )
+    };
+    let (whole, _, n, files, _) = tic(&["pair.wiff", "pair.wiff.scan"]);
+    assert_eq!((n, files), (5, 2));
+    let (alone, ids, n, files, lost) = tic(&["pair.wiff"]);
+    assert_eq!(alone, whole);
+    assert_eq!((ids, n, files), (vec!["TIC".to_string()], 0, 1));
+    assert_eq!(lost, (5, 0, readers::MEMBER_MISSING));
 }
 
 /// A copy cut short is told as such or opens with the scans it still has: it never asks for a `.wiff.scan` that such a file does not have.
@@ -183,8 +209,8 @@ fn a_cut_wiff_with_its_spectra_inside_never_asks_for_a_scan_file() {
         assert!(opens_alone(b.to_vec(), "x.wiff"), "cut at {cut}");
     }
     assert!(refused > 0, "no cut was refused ({opened} opened)");
-    // one of a pair still waits for its partner
-    assert_eq!(alone(&pair).err(), Some("err.file.wiffNoScan"));
+    // one of a pair opens without its spectra, and the page still waits for its partner
+    assert!(alone(&pair).is_ok());
     assert!(!opens_alone(pair, "x.wiff"));
     assert!(opens_alone(whole, "x.wiff"));
 }

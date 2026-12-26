@@ -179,7 +179,8 @@ impl State {
             let mut store = self.store.lock().unwrap_or_else(|e| e.into_inner());
             let held = store.get(name).map(|e| e.path);
             drop(store);
-            near.extend(self.conv_ready(name).into_iter().chain(held));
+            let source = self.disk_input(name);
+            near.extend(self.conv_ready(name).into_iter().chain(held).chain(source));
         }
         page::library_rows(body, step, &near)
     }
@@ -198,7 +199,10 @@ impl State {
             .collect();
         let mut held = Vec::new();
         for f in facts {
+            // named as on the disk: the engine reads the maker's file itself, as the command does
+            let source = self.disk_input(&f.name);
             let found = match maker[&f.name] {
+                _ if source.is_some() => source.ok_or_else(String::new),
                 true => self.converted(&f.name, stop),
                 false => self
                     .held_input(&f.name)
