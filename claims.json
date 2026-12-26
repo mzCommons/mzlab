@@ -145,5 +145,21 @@
       "tests/flow_viste_tabui.js"
     ],
     "seen": 1798318761
+  },
+  "TP-STRUCTURES-PAGE": {
+    "branch": "claude/tp-structures-page",
+    "created": 1798319264,
+    "expires": 1798348064,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-figures.js",
+      "flow/lazy/flow-button-structures.js",
+      "mzlab/web/lang/contesto/flow-compound.json",
+      "mzlab/web/lang/en/flow-compound.js",
+      "tests_e2e/e2e_flow_compound.py"
+    ],
+    "seen": 1798319264
   }
 }
