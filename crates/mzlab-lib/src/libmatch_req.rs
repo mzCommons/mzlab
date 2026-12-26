@@ -3,6 +3,7 @@
 //!
 //! Request: `{"prec": 301.1, "pol": 1, "mz": [...], "it": [...], "tol": 10, "tol_unit": "ppm"|"da", "frag_da": 0.01, "frag_ppm": 0, "top": 15,
 //! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_sigma`, `ri_window` can be given (`matchres/ei.rs`); the defaults are listed in the schema notes of `libraries.md`.
+//! With `min_shared=1` (default), exact hits need a shared peak and a best score of at least 0.1. Set `min_shared=0` to remove both filters.
 
 use crate::error::{Error, Result};
 use crate::frag_tol::FragTol;
@@ -213,7 +214,6 @@ fn search_text<S: Source>(set: &LibSet<S>, v: Value) -> Result<String> {
     };
     p.chrom = v.get("chrom").and_then(Value::as_str).unwrap_or("").into();
     // 0 or 1: a higher value would cut the shortlist after it is ranked, not choose the best spectra that qualify
-    // By default exact hits need a shared peak and a best score of at least 0.1. Zero removes both filters.
     p.min_shared = num(&v, "min_shared", 1.0)?.clamp(0.0, 1.0) as usize;
     p.analogs = v.get("analogs").and_then(Value::as_bool).unwrap_or(false);
     // `mode`: "exact" (the identity window, the default) or "analog" (only the shifted spectra, ranked by the modified cosine)
