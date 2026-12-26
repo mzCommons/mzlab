@@ -5,5 +5,5 @@ senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
 tetto = 593920
-misura = 562380
+misura = 562449
 nota = "the small formats rarely met, of makers without a module: JCAMP-DX and the `.jpf` of JEOL (#8618, 26 Dec 2026), together so that `aperti` and `bruker`, both near their caps, do not grow for them. In `aperti` they made it 1,001,508 B, over the 5 % tolerance. With GRAMS `.spc`, GAML, AnIML, G.A.S. `.mea` and mzDB (#8650, #8633, #8647, #8632) 335,223 -> 474,566 B: five formats, 28 kB each. With the Shimadzu Axima (#8619) and the FT-ICR runs of Bruker with their signal alone (#8620) 562,380 B. Local build, binaryen as CI; measured plus 5 %, rounded up to 4 KiB."
