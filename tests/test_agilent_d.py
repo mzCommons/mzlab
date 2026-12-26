@@ -34,6 +34,11 @@ def test_runs_are_grouped_and_the_other_files_pass():
     assert runs[2] == ["c.D", ["datams"], []]
 
 
+def test_the_xms_file_of_a_d_folder_is_the_run():
+    r = run("(()=>{const g=a.group([F('q.d.xms','t/q.d/'),F('SampleInfo.xml','t/q.d/'),F('hystar.method','t/q.d/q.m/'),F('b.xms','t/')]);return [g.runs.length,g.rest.map(f=>f.name)]})()")
+    assert r == [0, ["q.d.xms", "b.xms"]]
+
+
 def test_a_folder_inside_one_of_its_name_is_the_run():
     """An archive x.D.zip extracted into a folder of its name gives x.D/x.D, with a small file of the system in the outer one."""
     code = """(()=>{const g=a.group([F('MSScan.bin','x.D/x.D/AcqData/'),F('MSPeak.bin','x.D/x.D/AcqData/'),F('desktop.ini','x.D/'),F('analysis.tdf','y.d/y.d/'),F('analysis.tdf_bin','y.d/y.d/')]);

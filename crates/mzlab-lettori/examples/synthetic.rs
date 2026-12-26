@@ -21,6 +21,8 @@ mod common_sqlite;
 mod common_t2d;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
+#[path = "../tests/common_xms/mod.rs"]
+mod common_xms;
 #[path = "../tests/common_yep/mod.rs"]
 mod common_yep;
 
@@ -173,6 +175,14 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     // one-spectrum files of a TOF/TOF, MS and MS/MS
     for (name, one) in [("ms", common_t2d::ms()), ("msms", common_t2d::msms())] {
         w(&format!("t2d/{name}.t2d"), one.bytes());
+    }
+    // runs of a triple quadrupole of Varian or Bruker: transitions, a full scan, every other kind of scan
+    for (name, run) in [
+        ("mrm", common_xms::mrm()),
+        ("full", common_xms::full()),
+        ("kinds", common_xms::kinds()),
+    ] {
+        w(&format!("xms/{name}.xms"), run.bytes());
     }
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");
