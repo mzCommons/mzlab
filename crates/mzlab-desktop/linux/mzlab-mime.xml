@@ -45,6 +45,14 @@
     <comment>SCIEX TOF/TOF spectrum</comment>
     <glob pattern="*.t2d"/>
   </mime-type>
+  <mime-type type="application/x-leco-peg">
+    <comment>LECO GC time-of-flight mass spectrometry data</comment>
+    <glob pattern="*.peg"/>
+  </mime-type>
+  <mime-type type="application/x-leco-smp">
+    <comment>LECO GC time-of-flight mass spectrometry data</comment>
+    <glob pattern="*.smp"/>
+  </mime-type>
   <mime-type type="application/x-varian-xms">
     <comment>Varian / Bruker triple quadrupole mass spectrometry data</comment>
     <glob pattern="*.xms"/>

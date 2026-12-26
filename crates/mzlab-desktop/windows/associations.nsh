@@ -18,6 +18,8 @@ SetCompressorDictSize 64
   !insertmacro ${DO} "mbi" "MBI"
   !insertmacro ${DO} "t2d" "T2D"
   !insertmacro ${DO} "xms" "XMS"
+  !insertmacro ${DO} "peg" "PEG"
+  !insertmacro ${DO} "smp" "SMP"
   !insertmacro ${DO} "raw" "raw"
   !insertmacro ${DO} "meth" "meth"
   !insertmacro ${DO} "wiff" "wiff"

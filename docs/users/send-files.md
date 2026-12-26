@@ -20,6 +20,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Bruker | `.xms`, alone or inside a `.d` folder | EVOQ LC-TQ Elite and EVOQ GC-TQ Select: MRM and Q1 scans |
 | Shimadzu | `.lcd` and `.qgd` | LCMS-2020, LCMS-8060NX, LCMS-9030, LCMS-IT-TOF, GCMS-QP2010, GCMS-TQ8040, GCMS-TQ8050 |
 | PNNL | `.uimf` | drift tube and SLIM ion mobility instruments with a TOF |
+| LECO | `.peg`, `.smp` | Pegasus GC-MS and GCxGC-MS (Pegasus HT, 4D and BT), ChromaTOF 4 and 5 |
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
 

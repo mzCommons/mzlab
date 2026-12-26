@@ -21,6 +21,8 @@ mod common_sqlite;
 mod common_t2d;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
+#[path = "../tests/common_leco/mod.rs"]
+mod common_leco;
 #[path = "../tests/common_xms/mod.rs"]
 mod common_xms;
 #[path = "../tests/common_yep/mod.rs"]
@@ -183,6 +185,14 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
         ("kinds", common_xms::kinds()),
     ] {
         w(&format!("xms/{name}.xms"), run.bytes());
+    }
+    // runs of a LECO time-of-flight: integer masses alone and inside a `.smp`, GCxGC, and the profiles of the newer files
+    for (name, b) in [
+        ("run.peg", common_leco::peg().bytes()),
+        ("inside.smp", common_leco::gcxgc().smp()),
+        ("profiles.smp", common_leco::profiles().bytes()),
+    ] {
+        w(&format!("leco/{name}"), b);
     }
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");

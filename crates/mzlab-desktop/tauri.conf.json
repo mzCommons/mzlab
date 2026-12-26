@@ -51,6 +51,8 @@
       { "ext": ["uimf"], "name": "UIMF", "description": "UIMF ion mobility mass spectrometry data", "mimeType": "application/x-uimf", "role": "Viewer", "rank": "Default" },
       { "ext": ["mbi"], "name": "MBI", "description": "MOBILion ion mobility mass spectrometry data", "mimeType": "application/x-mbi", "role": "Viewer", "rank": "Default" },
       { "ext": ["t2d"], "name": "T2D", "description": "SCIEX TOF/TOF spectrum", "mimeType": "application/x-sciex-t2d", "role": "Viewer", "rank": "Default" },
+      { "ext": ["peg"], "name": "PEG", "description": "LECO GC time-of-flight mass spectrometry data", "mimeType": "application/x-leco-peg", "role": "Viewer", "rank": "Default" },
+      { "ext": ["smp"], "name": "SMP", "description": "LECO GC time-of-flight mass spectrometry data", "mimeType": "application/x-leco-smp", "role": "Viewer", "rank": "Default" },
       { "ext": ["xms"], "name": "XMS", "description": "Varian / Bruker triple quadrupole mass spectrometry data", "mimeType": "application/x-varian-xms", "role": "Viewer", "rank": "Default" },
       { "ext": ["raw"], "name": "raw", "description": "Thermo / Waters RAW mass spectrometry data", "mimeType": "application/x-thermo-raw", "role": "Editor", "rank": "Default" },
       { "ext": ["meth"], "name": "meth", "description": "Thermo instrument method", "mimeType": "application/x-thermo-meth", "role": "Editor", "rank": "Default" },

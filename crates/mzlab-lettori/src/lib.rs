@@ -30,6 +30,8 @@ pub mod mzpeak;
 pub mod mzpeak_write;
 pub use mzlab_core::readers_finite as finite;
 pub mod json;
+#[cfg(any(feature = "leco", feature = "tutte"))]
+pub mod leco;
 pub mod not_carried;
 #[cfg(any(
     feature = "aperti",
@@ -105,6 +107,8 @@ static ENTRY_MZMLB: ReaderEntry = hdf5::mzmlb::ENTRY;
 static ENTRY_MZ5: ReaderEntry = hdf5::mz5::ENTRY;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 static ENTRY_MBI: ReaderEntry = mbi::reader::ENTRY;
+#[cfg(any(feature = "leco", feature = "tutte"))]
+static ENTRY_LECO: ReaderEntry = leco::reader::ENTRY;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
 static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
@@ -204,6 +208,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZ5),
         #[cfg(any(feature = "hdf5", feature = "tutte"))]
         Some(&ENTRY_MBI),
+        #[cfg(any(feature = "leco", feature = "tutte"))]
+        Some(&ENTRY_LECO),
         #[cfg(any(feature = "mzpeak", feature = "tutte"))]
         Some(&ENTRY_MZPEAK),
         #[cfg(any(feature = "andi", feature = "tutte"))]
@@ -323,7 +329,7 @@ fn open_as(
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 13] = [
+const ONLY_HERE: [&str; 15] = [
     ".imzml",
     ".mzxml",
     ".mzxml.gz",
@@ -337,6 +343,8 @@ const ONLY_HERE: [&str; 13] = [
     ".mbi",
     ".t2d",
     ".xms",
+    ".peg",
+    ".smp",
 ];
 
 /// The open format a file is of whatever its name, from its start.

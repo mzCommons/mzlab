@@ -8,6 +8,7 @@ mod common_imzml;
 mod common_sqlite;
 mod common_t2d;
 mod common_waters;
+mod common_leco;
 mod common_xms;
 
 use common::andi::{andi_chromatogram, andi_ms, FLAT_RUN};
@@ -349,6 +350,9 @@ fn runs_of_one_file_mutated() {
         ("x.xms", common_xms::mrm().bytes()),
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
+        ("x.peg", common_leco::old().bytes()),
+        ("x.smp", common_leco::peg().smp()),
+        ("x.smp", common_leco::profiles().bytes()),
         ("x.mbi", mbi.to_vec()),
         ("x.mbi", plain.to_vec()),
     ] {

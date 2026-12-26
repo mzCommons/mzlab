@@ -1,0 +1,230 @@
+//! The reader of `.peg` and `.smp` files (docs/agenti/leco.md) on runs made in the test: integer masses, GCxGC, profiles, cut and damaged files. Invented numbers only.
+#![cfg(feature = "leco")]
+
+#[path = "shared/reader_text.rs"]
+mod reader_text;
+
+mod common_leco;
+
+use common_leco::*;
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, TRUNCATED};
+use reader_text::mzml;
+
+fn open(name: &str, b: Vec<u8>) -> Result<Box<dyn Reader>, String> {
+    let fs = FileSet {
+        members: vec![Member {
+            name: format!("day/{name}"),
+            dim: b.len() as u64,
+            data: Box::new(b),
+            sha1: None,
+        }],
+    };
+    mzlab_lettori::open(fs, &Limits::sito()).map_err(|e| e.to_string())
+}
+
+fn header(l: &mut dyn Reader, name: &str) -> Option<String> {
+    let all = l.scan_header(0, 0).unwrap();
+    all.into_iter().find(|f| f.name == name).map(|f| f.valore)
+}
+
+/// Every spectrum of `l` against the matrix of `run`, of which the file holds the first `masses` rows.
+fn same_matrix(l: &mut dyn Reader, run: &Peg, masses: usize) {
+    let rows = l.index(0).unwrap().to_vec();
+    assert_eq!(rows.len(), run.spectra);
+    for (k, row) in rows.iter().enumerate() {
+        let seconds = run.delay + k as f64 / run.rate;
+        assert!((row.rt - seconds / 60.0).abs() < 1e-12);
+        let want: Vec<(f64, f64)> = (0..masses)
+            .map(|m| (f64::from(run.first) + m as f64, run.counts(m, k)))
+            .filter(|p| p.1 > 0.0)
+            .collect();
+        let s = l.scan(0, k).unwrap();
+        assert_eq!((s.profile, s.level, s.polarity), (false, 1, 1));
+        let y = s.intensity.iter().map(|&y| f64::from(y));
+        let got: Vec<(f64, f64)> = s.mz.iter().copied().zip(y).collect();
+        assert_eq!(got, want, "spectrum {k}");
+        assert_eq!(row.tic, want.iter().map(|p| p.1).sum::<f64>());
+        let top = want.iter().fold(0.0, |t: f64, p| t.max(p.1));
+        assert_eq!(row.base_peak, Some(top));
+    }
+}
+
+#[test]
+fn a_peg_gives_every_spectrum_of_its_matrix() {
+    let readings = Peg {
+        status: 14,
+        ..peg()
+    };
+    let off = Peg {
+        modulation: Some((3.0, false)),
+        ..peg()
+    };
+    for run in [peg(), old(), gcxgc(), readings, off] {
+        let mut l = open("run.PEG", run.bytes()).unwrap();
+        assert_eq!(l.format().id(), "leco");
+        assert_eq!(l.samples()[0].name, "run.PEG");
+        same_matrix(&mut *l, &run, run.masses);
+        assert!(!l.losses(0).unwrap().partial());
+        let period = run.modulation.filter(|p| p.1).map(|p| p.0.to_string());
+        assert_eq!(header(&mut *l, "modulation time"), period);
+        assert_eq!(header(&mut *l, "detector voltage").unwrap(), "1500");
+    }
+}
+
+#[test]
+fn the_smp_of_an_older_chromatof_is_the_peg_inside_it() {
+    let run = gcxgc();
+    let mut l = open("run.smp", run.smp()).unwrap();
+    same_matrix(&mut *l, &run, run.masses);
+}
+
+#[test]
+fn a_copy_in_text_mode_is_read_as_the_file_it_was() {
+    let run = peg();
+    let mut b = run.bytes();
+    let lines = b.iter().filter(|&&x| x == b'\n').count();
+    assert!(lines > 8, "{lines}");
+    b = b
+        .iter()
+        .flat_map(|&x| [b'\r', x].into_iter().skip(usize::from(x != b'\n')))
+        .collect();
+    let mut l = open("run.peg", b).unwrap();
+    same_matrix(&mut *l, &run, run.masses);
+}
+
+#[test]
+fn a_cut_peg_keeps_the_masses_it_has_and_says_it_is_cut() {
+    let run = peg();
+    let b = run.bytes();
+    let data = u32::from_le_bytes(b[12..16].try_into().unwrap()) as usize + 4;
+    let row = 2 * run.spectra;
+    let cut = b[..data + 5 * row + 7].to_vec();
+    let mut l = open("run.peg", cut).unwrap();
+    same_matrix(&mut *l, &run, 5);
+    let lost = l.losses(0).unwrap();
+    assert_eq!((lost.partial(), lost.cause), (true, TRUNCATED));
+    assert_eq!(header(&mut *l, "masses").unwrap(), "12");
+    assert_eq!(header(&mut *l, "masses in the file").unwrap(), "5");
+    // only the end after the matrix is lost
+    let mut l = open("run.peg", b[..b.len() - 3].to_vec()).unwrap();
+    same_matrix(&mut *l, &run, run.masses);
+    assert_eq!(l.losses(0).unwrap().cause, TRUNCATED);
+    // nothing of the matrix is left
+    let e = open("run.peg", b[..data + 7].to_vec()).err().unwrap();
+    assert!(e.contains("err.file.lecoDamaged"), "{e}");
+}
+
+/// Spectrum `k` of `l` against the points of the run, over the bins of `range`; the others are zero.
+fn same_points(l: &mut dyn Reader, want: &[f64], k: usize, range: std::ops::Range<usize>) {
+    let s = l.scan(0, k).unwrap();
+    assert!(s.profile);
+    assert_eq!(s.mz.len(), want.len());
+    for (i, (&y, &w)) in s.intensity.iter().zip(want).enumerate() {
+        let w = if range.contains(&i) { w } else { 0.0 };
+        assert!((f64::from(y) - w).abs() <= 1e-6 * w, "{k} {i} {y} {w}");
+        assert!((s.mz[i] - Smp::mz(i)).abs() < 1e-9);
+    }
+}
+
+#[test]
+fn the_profiles_of_a_newer_smp_are_the_sums_of_their_products() {
+    for (spectra, bins) in [(230, 420), (60, 90), (100, 133)] {
+        let run = Smp {
+            spectra,
+            bins,
+            ..profiles()
+        };
+        let points = run.points();
+        let mut l = open("run.smp", run.bytes()).unwrap();
+        let rows = l.index(0).unwrap().to_vec();
+        assert_eq!(rows.len(), spectra);
+        for (k, want) in points.iter().enumerate() {
+            assert!((rows[k].rt - Smp::time(k)).abs() < 1e-12);
+            assert_eq!(rows[k].tic, want.iter().sum::<f64>());
+            same_points(&mut *l, want, k, 0..bins);
+        }
+        assert!(!l.losses(0).unwrap().partial());
+    }
+}
+
+#[test]
+fn a_cut_smp_keeps_the_spectra_it_has_and_counts_the_others() {
+    let run = profiles();
+    let points = run.points();
+    let (b, data, end) = run.parts();
+    // two rows of tiles (0..100, 100..230) and three columns: cut in the fourth tile, the second of the first row is whole
+    let mut l = open("run.smp", b[..data + (end - data) / 2 + 9].to_vec()).unwrap();
+    assert_eq!(l.index(0).unwrap().len(), 230);
+    same_points(&mut *l, &points[20], 20, 0..266);
+    let lost = l.losses(0).unwrap();
+    assert_eq!((lost.declared, lost.read, lost.cause), (230, 0, TRUNCATED));
+    // cut in the last tile: the first row is whole
+    let mut l = open("run.smp", b[..end - 1].to_vec()).unwrap();
+    assert_eq!(l.losses(0).unwrap().read, 100);
+    same_points(&mut *l, &points[99], 99, 0..420);
+    same_points(&mut *l, &points[100], 100, 0..266);
+    // cut in the second tile: the second row has nothing
+    let mut l = open("run.smp", b[..data + (end - data) / 6 + 40].to_vec()).unwrap();
+    assert_eq!((l.index(0).unwrap().len(), l.missing(0)), (100, 130));
+    // cut after the tiles
+    let l = open("run.smp", b[..end].to_vec())
+        .unwrap()
+        .losses(0)
+        .unwrap();
+    assert!(!l.partial());
+}
+
+#[test]
+fn a_damaged_tile_loses_its_spectra_and_no_other() {
+    let run = profiles();
+    let (mut b, _, end) = run.parts();
+    for x in &mut b[end - 60..end - 20] {
+        *x ^= 0x5A;
+    }
+    let points = run.points();
+    let mut l = open("run.smp", b).unwrap();
+    same_points(&mut *l, &points[50], 50, 0..420);
+    let e = (100..230).find_map(|k| l.scan(0, k).err()).unwrap();
+    assert!(e.key.contains("err.file.lecoDamaged"), "{e:?}");
+}
+
+#[test]
+fn a_file_of_another_kind_is_refused_by_name() {
+    for name in ["run.peg", "run.smp"] {
+        let e = open(name, vec![1; 400]).err().unwrap();
+        assert!(e.contains("err.file.notThisFormat"), "{e}");
+    }
+    let two = Peg {
+        segments: 2,
+        ..peg()
+    };
+    let e = open("run.peg", two.bytes()).err().unwrap();
+    assert!(e.contains("err.file.lecoDamaged"), "{e}");
+}
+
+#[test]
+fn the_mzml_names_the_maker_the_time_and_the_modulator() {
+    let text = mzml(&mut *open("run.peg", gcxgc().bytes()).unwrap());
+    for want in [
+        "MS:1003973",
+        "MS:1000776",
+        "MS:1001803",
+        "MS:1001799",
+        "MS:1000389",
+        "version=\"4.44.0.0\"",
+        "startTimeStamp=\"2012-04-01T06:00:00\"",
+        "name=\"modulation time (s)\" value=\"3\"",
+        "MS:1000127",
+    ] {
+        assert!(text.contains(want), "{want}");
+    }
+    let text = mzml(&mut *open("run.smp", profiles().bytes()).unwrap());
+    for want in [
+        "MS:1001800",
+        "version=\"5.20.1.0\"",
+        "startTimeStamp=\"2021-01-02T03:04:05Z\"",
+        "MS:1000128",
+    ] {
+        assert!(text.contains(want), "{want}");
+    }
+}

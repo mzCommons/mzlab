@@ -12,7 +12,7 @@ use crate::ingressi_lettori::{
     pack, AGILENT, BRUKER, BRUKER_BAF, BRUKER_FLEX, BRUKER_YEP, IMZML, WATERS,
 };
 use crate::{
-    common_baf, common_flex, common_ims, common_imzml, common_sqlite, common_t2d,
+    common_baf, common_flex, common_ims, common_imzml, common_leco, common_sqlite, common_t2d,
     common_thermo_multi_uv as multi, common_uimf, common_waters, common_xms, common_yep,
 };
 use mzlab_core::numpress::Np;
@@ -38,6 +38,7 @@ pub fn all() -> Vec<Seed> {
         ("hdf5", hdf5()),
         ("t2d", t2d()),
         ("xms", xms()),
+        ("leco", leco()),
     ] {
         v.extend(seeds.into_iter().map(|(name, b)| (family, name, b)));
     }
@@ -365,6 +366,19 @@ fn t2d() -> Named {
     vec![
         ("ms.t2d", common_t2d::ms().bytes()),
         ("msms.t2d", common_t2d::msms().bytes()),
+    ]
+}
+
+fn leco() -> Named {
+    let small = common_leco::Smp {
+        spectra: 60,
+        bins: 90,
+        ..common_leco::profiles()
+    };
+    vec![
+        ("run.peg", common_leco::peg().bytes()),
+        ("inside.smp", common_leco::old().smp()),
+        ("profiles.smp", small.bytes()),
     ]
 }
 

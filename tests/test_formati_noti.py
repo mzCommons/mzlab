@@ -35,6 +35,7 @@ def node(js: str):
     ("run.mbi", "MOBILion MBI", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),
+    ("run.smp", "LECO .peg / .smp", "read"),
 ])
 def test_classify_known(name, label, st):
     got = node(f"F.classify({name!r})")

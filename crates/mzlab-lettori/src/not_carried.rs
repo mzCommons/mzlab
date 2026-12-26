@@ -84,6 +84,19 @@ pub const VARIAN_XMS: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.peg` and `.smp` files (docs/agenti/leco.md).
+pub const LECO: &[(&str, &str)] = &[
+    ("status of each spectrum", NOT_DECODED),
+    (
+        "methods of the chromatograph and of the autosampler, mass calibration and tuning",
+        OUT_OF_MODEL,
+    ),
+    (
+        "peaks, compounds and results of the maker's program",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// `.t2d` files (docs/agenti/sciex-t2d.md).
 pub const SCIEX_T2D: &[(&str, &str)] = &[
     (

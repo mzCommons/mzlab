@@ -15,6 +15,7 @@ mod common_t2d;
 mod common_thermo_multi_uv;
 mod common_uimf;
 mod common_waters;
+mod common_leco;
 mod common_xms;
 mod common_yep;
 #[path = "../../../fuzz/ingressi_lettori.rs"]
@@ -56,6 +57,7 @@ fn entries() -> Vec<Entry> {
         ("imzml", ingressi_lettori::lettori_imzml),
         ("t2d", ingressi_lettori::lettori_t2d),
         ("xms", ingressi_lettori::lettori_xms),
+        ("leco", ingressi_lettori::lettori_leco),
         ("hdf5", ingressi_lettori::lettori_hdf5),
         ("mzpeak", ingressi_lettori::lettori_mzpeak),
     ]

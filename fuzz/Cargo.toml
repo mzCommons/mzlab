@@ -163,6 +163,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_leco"
+path = "fuzz_targets/lettori_leco.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_xms"
 path = "fuzz_targets/lettori_xms.rs"
 test = false

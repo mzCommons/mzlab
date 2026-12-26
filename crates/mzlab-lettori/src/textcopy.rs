@@ -14,8 +14,9 @@ const ENOUGH: usize = 8;
 /// The bytes of the copy between two known places of the view.
 const BLOCK: u64 = 64 << 10;
 /// The formats of one binary file that only this crate reads (the text formats keep the line ends they have).
-const BINARY: [&str; 10] = [
-    ".raw", ".qgd", ".lcd", ".uimf", ".mbi", ".cdf", ".nc", ".mzpeak", ".t2d", ".xms",
+const BINARY: [&str; 12] = [
+    ".raw", ".qgd", ".lcd", ".uimf", ".mbi", ".cdf", ".nc", ".mzpeak", ".t2d", ".xms", ".peg",
+    ".smp",
 ];
 
 /// (line feeds, those not after a CR); `before` is the byte that precedes `b`.
@@ -141,7 +142,8 @@ const READS_ONE: bool = cfg!(any(
     feature = "uimf",
     feature = "andi",
     feature = "mzpeak",
-    feature = "t2d"
+    feature = "t2d",
+    feature = "leco"
 ));
 
 /// Gives the members of `fs` that are copies in text mode their original bytes; the name of the first one, if any.

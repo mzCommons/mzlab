@@ -38,6 +38,7 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | Bruker `.d` BAF | folder with `analysis.baf` (and `Calibrator.ami`) | `bruker` module | native | trailer index, spectrum records at opening; points by offset (`docs/agenti/bruker-baf.md`) |
 | Bruker flex (MALDI) | folder of spots, `fid` + `acqus` each | `bruker` module | native | parameters and totals of every spectrum at opening; points by file (`docs/agenti/bruker-flex.md`). An image in a `.d` of `.mcf` containers: the same, points by blob |
 | Bruker YEP (ion traps) | `analysis.yep` | `bruker` module | native | every spectrum is inflated once at opening for its totals; points by block (`docs/agenti/bruker-yep.md`) |
+| LECO `.peg`, `.smp` | one file | `aperti` module, read by the engine | native | integer masses: one pass for the totals, then blocks of 16 MB of spectra; profiles: the table and the index of the tiles at opening, then the tiles of 100 spectra (`docs/agenti/leco.md`) |
 | Bruker and Varian `.xms` | one file | `bruker` module (conversion) | native | the records of all scans at opening; the peaks of a scan by offset (`docs/agenti/varian-xms.md`) |
 | UIMF (PNNL ion mobility) | `.uimf` | `bruker` module (conversion) | native | list of the scans at opening; the scans of a frame by row number (`docs/agenti/uimf.md`) |
 | MOBILion | `.mbi` | native sample through the `aperti` module (`SITE_NAT`) | native | attributes of every frame at opening; the counts of a frame when it is shown (`docs/agenti/mobilion-mbi.md`) |
