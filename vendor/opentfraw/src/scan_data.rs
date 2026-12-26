@@ -1808,6 +1808,27 @@ mod tests {
         assert_eq!(ascending_order(&|i| [1.0, 2.0, 2.0, 3.0][i], 4), None);
     }
 
+    #[test]
+    fn sorting_several_falling_pairs_keeps_ties_and_all_peak_labels_together() {
+        let mut peaks =
+            [500.003, 500.0, 500.0, 600.002, 600.0].map(|mz| Peak { mz, abundance: 0.0 });
+        for (i, peak) in peaks.iter_mut().enumerate() {
+            peak.abundance = i as f32 + 10.0;
+        }
+        let mut resolutions = [100., 101., 102., 103., 104.];
+        let mut charges = [1., 2., 3., 4., 5.];
+        let mut flags = [0., 1., 2., 4., 8.];
+        peaks_ascending(&mut peaks, [&mut resolutions, &mut charges, &mut flags]);
+        assert_eq!(
+            peaks.each_ref().map(|p| p.mz),
+            [500., 500., 500.003, 600., 600.002]
+        );
+        assert_eq!(peaks.map(|p| p.abundance), [11., 12., 10., 14., 13.]);
+        assert_eq!(resolutions, [101., 102., 100., 104., 103.]);
+        assert_eq!(charges, [2., 3., 1., 5., 4.]);
+        assert_eq!(flags, [1., 2., 0., 8., 4.]);
+    }
+
     /// The reads a scan costs do not depend on its peaks: before, every field was a read of its own (2 per peak).
     #[test]
     fn le_letture_non_dipendono_dal_numero_di_picchi() {
