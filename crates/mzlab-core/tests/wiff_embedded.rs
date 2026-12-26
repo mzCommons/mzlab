@@ -80,22 +80,40 @@ fn a_wiff_with_its_spectra_inside_reads_as_the_pair_with_the_same_scans() {
     }
 }
 
-#[test]
-fn an_old_tof_block_is_counted_from_the_pulse_with_the_tick_of_the_converter() {
-    let dir = files("tof");
-    let mut l = readers::open(set(&dir, &["tof.wiff"]), &Limits::sito()).unwrap();
-    let n = l.index(0).unwrap().len();
-    let seen: Vec<_> = (0..n)
+/// The m/z and counts of every scan of `name`.
+fn points(dir: &Path, name: &str) -> Vec<(Vec<f64>, Vec<f32>)> {
+    let mut l = readers::open(set(dir, &[name]), &Limits::sito()).unwrap();
+    (0..l.index(0).unwrap().len())
         .map(|k| l.scan(0, k).unwrap())
         .map(|s| (s.mz, s.intensity))
-        .collect();
-    // 200 empty bins, a point, 2 empty bins, a point; then 10000 empty bins and two points: m/z = ((bin * 0.625 - 5) * 0.004)^2
-    let mz = |bin: f64| ((bin * 0.625 - 5.0) * 0.004).powi(2);
+        .collect()
+}
+
+/// m/z of the synthetic runs at `tick` ticks of 0.625 ns after the pulse.
+fn mz(tick: f64) -> f64 {
+    ((tick * 0.625 - 5.0) * 0.004).powi(2)
+}
+
+#[test]
+fn an_old_tof_block_is_counted_from_the_pulse_with_the_tick_of_the_converter() {
+    // 200 empty ticks, a point, 2 empty ticks, a point; then 10000 empty ticks and two points: a point is at the end of its tick
     assert_eq!(
-        seen,
+        points(&files("tof"), "tof.wiff"),
         [
-            (vec![mz(200.0), mz(203.0)], vec![5.0, 9.0]),
-            (vec![mz(10000.0), mz(10001.0)], vec![200.0, 1.0]),
+            (vec![mz(201.0), mz(204.0)], vec![5.0, 9.0]),
+            (vec![mz(10001.0), mz(10002.0)], vec![200.0, 1.0]),
+        ]
+    );
+}
+
+/// An experiment with bins two ticks wide: its tokens still count ticks, so the masses are not four times too high.
+#[test]
+fn an_old_tof_block_with_wide_bins_keeps_its_masses() {
+    assert_eq!(
+        points(&files("tofwide"), "tof_wide.wiff"),
+        [
+            (vec![mz(200.0), mz(202.0)], vec![5.0, 9.0]),
+            (vec![mz(10000.0), mz(10002.0)], vec![200.0, 1.0]),
         ]
     );
 }
