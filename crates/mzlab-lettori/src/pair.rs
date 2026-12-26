@@ -84,22 +84,26 @@ fn ending<'a>(name: &str, ends: &[&'a str]) -> Option<&'a str> {
     ends.iter().copied().find(|e| low.ends_with(e))
 }
 
-/// The file `stem` + `end` in the folder of `path`, whatever the case of its name.
+/// The file `stem` + `end` in the folder of `path`, whatever the case of its name, spelled as the folder has it: on Windows and macOS another spelling opens the
+/// same file, and a list that holds both would take it twice.
 fn beside(path: &std::path::Path, stem: &str, end: &str) -> Option<std::path::PathBuf> {
-    let exact = path.with_file_name(format!("{stem}{end}"));
-    if exact.is_file() {
-        return Some(exact);
-    }
-    let want = format!("{stem}{end}").to_lowercase();
+    let exact = format!("{stem}{end}");
+    let want = exact.to_lowercase();
     let dir = match path.parent() {
         Some(d) if !d.as_os_str().is_empty() => d,
         _ => std::path::Path::new("."),
     };
-    let names = std::fs::read_dir(dir).ok()?.flatten();
-    let same = |e: &std::fs::DirEntry| e.file_name().to_string_lossy().to_lowercase() == want;
-    let mut all: Vec<_> = names.filter(same).map(|e| e.path()).collect();
-    all.sort();
-    all.into_iter().find(|p| p.is_file())
+    let names = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.file_name());
+    let mut all: Vec<_> = names
+        .filter(|n| n.to_string_lossy().to_lowercase() == want)
+        .collect();
+    all.sort_by_key(|n| (n.to_string_lossy() != exact, n.clone()));
+    all.into_iter()
+        .map(|n| path.with_file_name(n))
+        .find(|p| p.is_file())
 }
 
 /// Every other file of the run that `path` leads, or the other half of the pair it is in: what a program must take along with it.
