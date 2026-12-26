@@ -34,7 +34,7 @@ See also: `file info`, [`raw cache`](#raw-cache), `trace xic`.
 
 ## `raw cache`
 
-Build or check index cache.
+Index cache.
 
 ```
 mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]
@@ -268,7 +268,7 @@ See also: [`raw xic`](#raw-xic), [`raw ms2`](#raw-ms2), `trace xic`.
 
 ## `raw mdf`
 
-Mass-defect-filtered trace.
+Mass-defect trace.
 
 ```
 mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]

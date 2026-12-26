@@ -98,7 +98,7 @@ See also: [`file list`](#file-list), `sample list`.
 
 ## `file verify`
 
-Output equals its sources?.
+Output equals sources?.
 
 ```
 mzlab-cli file verify OUT.wiff --against SRC.wiff...
@@ -119,7 +119,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `file items`
 
-The page's view of a file.
+Page view of a file.
 
 ```
 mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]
