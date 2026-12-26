@@ -32,6 +32,7 @@
   },
   "MZML-UV-SPECTRA-HIDDEN": {
     "branch": "claude/uv-spectra-trace",
+    "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
     "created": 1798299081,
     "expires": 1798306281,
     "lease": 7200,
