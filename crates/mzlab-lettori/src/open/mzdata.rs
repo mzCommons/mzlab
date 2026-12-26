@@ -424,35 +424,31 @@ fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<(Vec<ScanEntr
     let mut timed = false;
     for (k, r) in rows.iter().enumerate() {
         let mut n = 16384u64.min(r.end - r.start);
-        let d = loop {
+        let b = loop {
             let b = rd(data.as_mut(), r.start, n)?;
-            let t = String::from_utf8_lossy(&b);
-            if t.contains("</spectrumDesc>") || n >= r.end - r.start || n >= DESC_MAX {
-                let d = sc::desc(&t)?;
-                break (
-                    native(&d, k),
-                    // a level that cannot be read: a precursor still says that it is not an MS1
-                    d.level
-                        .or((d.broken.is_some() && !d.precursors.is_empty()).then_some(2)),
-                    d.rt,
-                    d.polarity,
-                    filter(&d),
-                    d.precursors.iter().rev().find_map(|p| p.mz),
-                    d.broken.is_some(),
-                );
+            let whole = n >= r.end - r.start || n >= DESC_MAX;
+            if whole || String::from_utf8_lossy(&b).contains("</spectrumDesc>") {
+                break b;
             }
             n = (n * 4).min(r.end - r.start);
         };
-        timed |= d.2.is_some() || d.6;
+        let t = String::from_utf8_lossy(&b);
+        let d = sc::desc(&t)?;
+        let broken = d.broken.is_some();
+        timed |= d.rt.is_some() || broken;
+        // a level that cannot be read: a precursor still says that it is not an MS1
+        let level = d
+            .level
+            .or((broken && !d.precursors.is_empty()).then_some(2));
         index.push(ScanEntry {
-            id: d.0,
-            rt: d.2.unwrap_or(if d.6 { f64::NAN } else { 0.0 }),
-            livello: d.1.unwrap_or(1).max(1),
-            polarita: d.3,
+            id: native(&d, k),
+            rt: d.rt.unwrap_or(if broken { f64::NAN } else { 0.0 }),
+            livello: level.unwrap_or(1).max(1),
+            polarita: d.polarity,
             tic: 0.0,
             base_peak: None,
-            filtro: d.4,
-            precursore: d.5,
+            filtro: filter(&d),
+            precursore: d.precursors.iter().rev().find_map(|p| p.mz),
             position: Some(Position {
                 membro: 0,
                 offset: r.start,
