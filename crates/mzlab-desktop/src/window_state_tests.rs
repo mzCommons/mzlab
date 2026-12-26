@@ -1,4 +1,4 @@
-//! Tests of the window placing rules (`window_state.rs`): first start, a screen that went away, a window too small, two screens.
+//! Tests of the window placing rules (`window_state.rs`): always filling the screen, a screen that went away, two screens.
 
 use super::*;
 
@@ -67,14 +67,15 @@ fn first_start_counts_the_scale_of_the_screen() {
 }
 
 #[test]
-fn a_saved_window_on_a_present_screen_is_kept_as_it_was() {
+fn a_saved_window_opens_maximised_and_keeps_its_rectangle_underneath() {
     let sv = saved(300, 200, 1000, 700);
     let p = place(Some(&sv), &[screen(0, 0, 1920, 1040, 1.0)]).unwrap();
     assert_eq!(p.rect, sv.normal);
-    // partly outside but with its top strip reachable: the user left it there
-    let sv = saved(1500, 500, 1000, 700);
-    let p = place(Some(&sv), &[screen(0, 0, 1920, 1040, 1.0)]).unwrap();
-    assert_eq!(p.rect, sv.normal);
+    assert!(p.maximized && !p.fullscreen);
+    // as tall as the work area and pushed down: it would hang off the bottom, so it is brought inside
+    let sv = saved(0, 100, 1900, 1040);
+    let p = place(Some(&sv), &[screen(0, 40, 1920, 1040, 1.0)]).unwrap();
+    assert_eq!((p.rect.x, p.rect.y, p.rect.h), (0, 40, 1040));
 }
 
 #[test]
@@ -103,18 +104,6 @@ fn a_window_left_on_a_screen_that_went_away_comes_back() {
             h: 728
         }
     );
-}
-
-#[test]
-fn only_a_sliver_of_the_top_strip_on_screen_is_not_enough() {
-    // 50 px of the strip are visible on the right edge: cannot be grabbed, so it is moved in
-    let sv = saved(1870, 100, 1000, 700);
-    let p = place(Some(&sv), &[screen(0, 0, 1920, 1040, 1.0)]).unwrap();
-    assert_eq!((p.rect.x, p.rect.y), (920, 100));
-    // the strip above the top of the screen
-    let sv = saved(100, -300, 1000, 700);
-    let p = place(Some(&sv), &[screen(0, 0, 1920, 1040, 1.0)]).unwrap();
-    assert_eq!((p.rect.x, p.rect.y), (100, 0));
 }
 
 #[test]
@@ -161,14 +150,31 @@ fn a_changed_scale_keeps_the_logical_size() {
 }
 
 #[test]
-fn maximised_and_full_screen_come_back_as_states() {
+fn closed_in_full_screen_comes_back_in_full_screen() {
     let sv = Saved {
-        maximized: true,
+        fullscreen: true,
         ..saved(300, 200, 1000, 700)
     };
     let p = place(Some(&sv), &[screen(0, 0, 1920, 1040, 1.0)]).unwrap();
-    assert!(p.maximized && !p.fullscreen);
+    assert!(p.fullscreen && !p.maximized);
     assert_eq!(p.rect, sv.normal, "the normal size stays underneath");
+}
+
+#[test]
+fn maximised_on_another_screen_opens_there_next_time() {
+    let both = [
+        screen(0, 0, 1920, 1040, 1.0),
+        screen(1920, 0, 2560, 1400, 1.0),
+    ];
+    let old = saved(50, 60, 1100, 750);
+    let moved = Seen {
+        maximized: true,
+        ..seen(1920, 0, 2560, 1400)
+    };
+    let got = note(Some(&old), &moved, &both).unwrap();
+    assert_eq!(home(&got.normal, &both), Some(&both[1]));
+    let p = place(Some(&got), &both).unwrap();
+    assert!(p.maximized && p.rect.x >= 1920);
 }
 
 #[test]
