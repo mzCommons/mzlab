@@ -19,5 +19,28 @@
       "tests/test_agilent_d.py"
     ],
     "seen": 1798272685
+  },
+  "THERMO-LCQ-V47": {
+    "branch": "claude/thermo-lcq-v47",
+    "created": 1798274622,
+    "expires": 1798285422,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/thermo_lcq_first.rs",
+      "crates/mzlab-rawsynth/src/event.rs",
+      "crates/mzlab-rawsynth/src/head.rs",
+      "crates/mzlab-rawsynth/src/set.rs",
+      "crates/mzlab-rawsynth/src/trap.rs",
+      "docs/agenti/reader-coverage.md",
+      "tools/raw_layout_check.py",
+      "vendor/opentfraw/src/header.rs",
+      "vendor/opentfraw/src/reader/head.rs",
+      "vendor/opentfraw/src/robust.rs",
+      "vendor/opentfraw/src/scan_event.rs",
+      "vendor/opentfraw/src/scan_format.rs",
+      "vendor/opentfraw/src/scan_legacy.rs"
+    ],
+    "seen": 1798274622
   }
 }
