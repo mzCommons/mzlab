@@ -2,7 +2,7 @@
 // @ts-strict
 "use strict";
 // «Statistica» panel of the drawer: sections added by the modules that own them (STAT.add), in the order of the scripts.
-//   { id, title (key of lang/), hr: true when the section exists only in high resolution, visible(), mount(box) }
+//   { id, title (key of lang/), hr: true when the section exists only in high resolution, visible(), mount(box) } - mount gives a promise while its script is on the way
 // A section is a <details> with its own box; the panel is painted again at every opening (the files may have changed).
 const STAT = (() => {
   const secs = [];
@@ -14,8 +14,9 @@ const STAT = (() => {
   function mount(box) {
     const live = secs.filter(s => (!s.hr || isHr()) && (!s.visible || s.visible()));
     box.innerHTML = live.map(s => `<details class="stat-sec" data-s="${s.id}"${open[s.id] === false ? "" : " open"}><summary>${t(s.title)}</summary><div id="stat-${s.id}"></div></details>`).join("");
-    live.forEach(s => { s.mount(box.querySelector("#stat-" + s.id)); });
+    const late = live.map(s => s.mount(box.querySelector("#stat-" + s.id))).filter(p => p?.then);
     box.querySelectorAll("details.stat-sec").forEach(d => { d.ontoggle = () => { open[d.dataset.s] = d.open; }; });
+    return late.length ? Promise.all(late) : undefined;      // the panel shows once every section is drawn
   }
   return { add, mount, ids: () => secs.filter(s => !s.hr || isHr()).map(s => s.id) };
 })();

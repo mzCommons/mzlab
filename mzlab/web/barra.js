@@ -369,7 +369,7 @@ const BARRA = (() => {
       holdUntilWarm(Q1("#sb-panel-addloss"));
     }
     else if (id === "lists") ensureListsMounted(opt);
-    else if (id === "stat") { const pnl = Q1("#sb-panel-stat"); if (pnl && window.STAT) STAT.mount(pnl); }
+    else if (id === "stat") { const pnl = Q1("#sb-panel-stat"), late = pnl && window.STAT && STAT.mount(pnl); if (late) holdUntilWarm(pnl, late); }
     else if (id === "qaqc") { const pnl = Q1("#sb-panel-qaqc"); const /** @type {any} */ first = pnl && window.QAQC && QAQC.mount(pnl); if (first?.then) holdUntilWarm(pnl, first); }      // painted again at every opening: the files may have changed; the first one waits for qaqc-corpo.js
   }
 
