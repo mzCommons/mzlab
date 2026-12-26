@@ -1,32 +1,4 @@
 {
-  "APP-NET-PROXY": {
-    "branch": "claude/system-network",
-    "checkout": "0fbb95df7f1d482aa3aee8d72b9e0c7a",
-    "created": 1798314399,
-    "expires": 1798343199,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "Cargo.lock",
-      "DOWNLOAD.md",
-      "crates/mzlab-cli/Cargo.toml",
-      "crates/mzlab-cli/src/fetch_net.rs",
-      "crates/mzlab-cli/src/lib.rs",
-      "crates/mzlab-cli/src/lib_default_cmd.rs",
-      "crates/mzlab-cli/src/network.rs",
-      "crates/mzlab-cli/src/network_tests.rs",
-      "crates/mzlab-cli/src/normative/fetch.rs",
-      "crates/mzlab-cli/src/validate_tests.rs",
-      "crates/mzlab-desktop/src/download/external.rs",
-      "crates/mzlab-desktop/src/llm.rs",
-      "crates/mzlab-desktop/src/release.rs",
-      "crates/mzlab-desktop/src/selfupdate_app.rs",
-      "crates/mzlab-desktop/src/update_http.rs",
-      "docs/agenti/rust-desktop-update.md",
-      "tests/test_cli_network.py"
-    ],
-    "seen": 1798314399
-  },
   "IMS-FEATURE-SPLIT": {
     "branch": "claude/project-thread-icm6pc",
     "checkout": "3bbe72633bd346a09055a8d3b67d8ef1",
