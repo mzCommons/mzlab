@@ -26,26 +26,5 @@
       "tests_e2e/lib_flow_files.py"
     ],
     "seen": 1798243869
-  },
-  "LEGAL-STABLE-LINK": {
-    "branch": "claude/legal-page",
-    "checkout": "0785845b61094026b47888354dbf8516",
-    "created": 1798243607,
-    "expires": 1798254407,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/citation.rs",
-      "docs/agenti/public-site.md",
-      "docs/public/public.css",
-      "docs/schemi/version-1.json",
-      "mzlab/web/help-about.js",
-      "mzlab/web/lang/contesto/help-header.json",
-      "tests/test_public_site.py",
-      "tests_e2e/e2e_header.py",
-      "tests_e2e/e2e_public_site.py",
-      "tools/build_public.py"
-    ],
-    "seen": 1798243607
   }
 }
