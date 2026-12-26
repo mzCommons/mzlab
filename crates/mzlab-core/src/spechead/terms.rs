@@ -122,10 +122,11 @@ impl Stage {
     /// The short name of the dissociation method (`activations::ACTIVATIONS` order).
     pub fn method(&self) -> Option<&'static str> {
         // an electron transfer with a collision added to it lists the terms of both
-        for (accession, name) in [("MS:1002678", "EThcD"), ("MS:1002679", "ETciD")] {
-            if self.activation.has(accession) {
-                return Some(name);
-            }
+        if self.activation.has("MS:1002678") {
+            return Some("EThcD");
+        }
+        if self.activation.has("MS:1002679") {
+            return Some("ETciD");
         }
         crate::activations::ACTIVATIONS
             .iter()

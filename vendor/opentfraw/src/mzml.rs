@@ -285,7 +285,7 @@ pub fn scan_metadata_with(
                 .filter(|&mz| mz > 0.0);
             let ae_from_params = params
                 .as_ref()
-                .and_then(|p| p.activation_energy())
+                .and_then(|p| p.activation_energy_with(event))
                 .filter(|&e| e > 0.0);
             let ae_is_nce = ae_from_params.is_some()
                 && params
