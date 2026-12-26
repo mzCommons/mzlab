@@ -75,6 +75,7 @@
     "owner": "Codex-C",
     "paths": [
       "CHANGELOG.md",
+      "crates/mzlab-cli/src/cmd/file.rs",
       "crates/mzlab-cli/src/image_cmd.rs",
       "crates/mzlab-cli/src/image_cmd_tests.rs",
       "crates/mzlab-cli/src/image_png.rs",
