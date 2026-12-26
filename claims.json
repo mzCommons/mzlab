@@ -140,5 +140,23 @@
       "tools/wasm_lanes.py"
     ],
     "seen": 1798296612
+  },
+  "MCP-PEAKS": {
+    "branch": "claude/project-thread-ruj8pc",
+    "created": 1798296850,
+    "expires": 1798311250,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mcp/config.rs",
+      "crates/mzlab-cli/src/cmd/mcp/mod.rs",
+      "crates/mzlab-cli/src/cmd/mcp/rpc.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tests.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tests_peaks.rs",
+      "crates/mzlab-cli/src/cmd/mcp/tools.rs",
+      "docs/agenti/mcp.md",
+      "docs/use-with-claude.md"
+    ],
+    "seen": 1798296850
   }
 }
