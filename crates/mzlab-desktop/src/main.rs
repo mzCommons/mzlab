@@ -19,6 +19,7 @@ mod lib_zip_cmd;
 mod menu;
 mod open;
 mod pick;
+mod public_cmd;
 mod quit_guard;
 #[cfg(target_os = "macos")]
 mod quit_mac;
@@ -428,7 +429,7 @@ fn main() {
             pick::pick_files,
             lib_auto_cmd::lib_auto_plan,
             lib_zip_cmd::lib_install_zip,
-            pick::pick_folder,
+            pick::pick_folder, public_cmd::public_list, public_cmd::public_open, public_cmd::public_stop,
             pick::register_paths, recent_cmd::recent_list, recent_cmd::recent_open, recent_cmd::recent_remove, recent_cmd::recent_clear, recent_cmd::session_cmd::session_last, recent_cmd::session_cmd::session_reopen,
             save_mzml,
             save_mzml_folder,

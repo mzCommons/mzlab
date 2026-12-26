@@ -1,0 +1,8 @@
+uscita = "wasm-feat/publink"
+pacchetto = "mzlab-publink-wasm"
+chiavi = { publink = 38 }
+wasm_opt = "@motore"
+parte = "b"
+tetto = 139264
+misura = 122565
+nota = "file fetch: the link to a public record, its list of files, the check of each; lazy, loaded when a link is given (PUBLIC-LINK-OPEN). Joined to `pack` it added 76 kB (48 at opt-level s) for everyone who opens a .zip; alone, mzlab-core at opt-level z, 122,565 B; cap = measurement x 1.10 rounded to 4 KiB"
