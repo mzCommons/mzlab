@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "public-files/1",
+  "title": "public-files/1: the files of a public record, the result of `mzlab-cli file fetch`",
+  "description": "A record of Zenodo, PRIDE, Metabolomics Workbench, MassIVE, MetaboLights or Figshare and its files, put together as mzLab opens them (`runs`: a file, a .d or .raw folder, a .wiff with its .wiff.scan). `saved` is true when the files were downloaded, false when they were only listed. `bytes` and `md5` are what the archive says, null when it says nothing. Code: crates/mzlab-core/src/publink.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "archive",
+    "id",
+    "page",
+    "title",
+    "license",
+    "wanted",
+    "scan",
+    "saved",
+    "runs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "public-files/1"
+    },
+    "archive": {
+      "enum": [
+        "Zenodo",
+        "PRIDE",
+        "Metabolomics Workbench",
+        "MassIVE",
+        "MetaboLights",
+        "Figshare"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "page": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "wanted": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "scan": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "saved": {
+      "type": "boolean"
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "known",
+          "bytes",
+          "files"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "known": {
+            "type": "boolean"
+          },
+          "bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "url",
+                "bytes",
+                "md5"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "md5": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
