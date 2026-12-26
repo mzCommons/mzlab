@@ -61,28 +61,6 @@
     ],
     "seen": 1798322450
   },
-  "APP-WINDOW-FILL": {
-    "branch": "claude/project-thread-yeak3c",
-    "checkout": "4910bacea9364acf8dd77be7aac289bd",
-    "created": 1798322071,
-    "expires": 1798329271,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/smoke.rs",
-      "crates/mzlab-desktop/src/startup.rs",
-      "crates/mzlab-desktop/src/window_keep.rs",
-      "crates/mzlab-desktop/src/window_state.rs",
-      "crates/mzlab-desktop/src/window_state_tests.rs",
-      "crates/mzlab-desktop/tests/e2e_smoke.py",
-      "crates/mzlab-desktop/tests/e2e_window_state.py",
-      "crates/mzlab-desktop/tests/installer_check.py",
-      "docs/agenti/INDICE.md",
-      "docs/agenti/rust-desktop-window-state.md",
-      "docs/users/desktop.md"
-    ],
-    "seen": 1798322071
-  },
   "FLOW-TICK-FILES": {
     "branch": "claude/flow-tick-files-179832246617047",
     "checkout": "cfc2cd95a3f244839bc46d65621d73a2",
