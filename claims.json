@@ -49,6 +49,7 @@
   },
   "CHEMSTATION-LONE-NAME": {
     "branch": "claude/chemstation-lone-name-179824521530",
+    "checkout": "463e02303f674bda97aca5823a6c220b",
     "created": 1798248098,
     "expires": 1798258898,
     "lease": 10800,
