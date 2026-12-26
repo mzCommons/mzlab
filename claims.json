@@ -43,27 +43,6 @@
     ],
     "seen": 1798309220
   },
-  "OLE-CUT-MINI-STREAM": {
-    "branch": "claude/ole-mini-holes",
-    "checkout": "463e02303f674bda97aca5823a6c220b",
-    "created": 1798309041,
-    "expires": 1798319841,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/ole.rs",
-      "crates/mzlab-core/src/ole/chain.rs",
-      "crates/mzlab-core/src/ole/mini_tests.rs",
-      "crates/mzlab-core/src/ole/tests.rs",
-      "crates/mzlab-core/src/wiff/losses.rs",
-      "crates/mzlab-core/src/wiff/mass_check.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/tests/wiff_truncated.rs",
-      "docs/agenti/wiff.md"
-    ],
-    "seen": 1798309041
-  },
   "TRACES-WITHOUT-MS": {
     "branch": "claude/traces-without-ms",
     "checkout": "9dfac20db8394a83ab9e048439f7427c",
