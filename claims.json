@@ -105,6 +105,7 @@
   },
   "WATERS-CAL-MODIFICATION": {
     "branch": "claude/waters-cal-modification",
+    "checkout": "463e02303f674bda97aca5823a6c220b",
     "created": 1798313987,
     "expires": 1798324787,
     "lease": 10800,
