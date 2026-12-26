@@ -63,4 +63,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-shimadzu` 409,600 -> 417,792 B (LC-PROGRAM-BRUKER-SHIMADZU, #8260, 25 Dec 2026): the LC program of a `.lcd` (gradient, flow, oven, run time); 416,173 B in a local build.
 - `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.
 - `lettori-bruker` 921,600 -> 991,232 B (#8506): its toml.
-- New module `lettori-misc` (LECO-PEG, LECO-SMP): the small and rare formats whose maker has no module of its own; 337,159 B with the LECO reader alone, cap 356,352. `lettori-aperti` and `lettori-bruker` are full.
+- New module `lettori-misc` (LECO-PEG, LECO-SMP): the small and rare formats whose maker has no module of its own; 369,633 B with the LECO reader alone (32 kB of it the centroider its new `.smp` need), cap 389,120. `lettori-aperti` and `lettori-bruker` are full.

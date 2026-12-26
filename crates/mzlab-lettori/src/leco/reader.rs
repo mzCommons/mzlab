@@ -124,6 +124,23 @@ struct LecoReader {
 const PROBES: usize = 8;
 /// Width of a peak (Da) of a run with too few of them to measure it: that of the unit resolution of a Pegasus.
 const WIDTH: f64 = 0.7;
+/// Least width of a peak, in steps of the grid.
+const TAILED: f64 = 4.0;
+
+/// The peaks `found`, in the order of their m/z, with those nearer than a width to the one before joined to it: the instrument does not tell them apart.
+fn joined(found: impl Iterator<Item = (f64, f64)>, width: f64) -> (Vec<f64>, Vec<f32>) {
+    let mut out: Vec<(f64, f64)> = Vec::new();
+    for (mz, area) in found {
+        match out.last_mut() {
+            Some(last) if mz - last.0 < width && last.1 + area > 0.0 => {
+                last.0 = (last.0 * last.1 + mz * area) / (last.1 + area);
+                last.1 += area;
+            }
+            _ => out.push((mz, area)),
+        }
+    }
+    out.into_iter().map(|(mz, area)| (mz, area as f32)).unzip()
+}
 
 impl LecoReader {
     fn one(&self, c: usize) -> Result<()> {
@@ -185,6 +202,8 @@ impl LecoReader {
         let mut p = centroids::estimate(&scans, WIDTH).params;
         // the netCDF exports of ChromaTOF give the areas of the same peaks, and a steadier ratio to them than to the heights
         p.area = true;
+        // the sides of these peaks fall slowly: at the width of the top alone each tail is taken for a second peak
+        p.w = p.w.max(TAILED * p.step);
         self.pick = Some(p.clone());
         Ok(p)
     }
@@ -200,7 +219,7 @@ impl LecoReader {
             return Ok(Default::default());
         };
         let found = centroids::centroids(&b.mz, &y, &how, &mut self.buf);
-        Ok(found.iter().map(|c| (c.mz, c.value as f32)).unzip())
+        Ok(joined(found.iter().map(|c| (c.mz, c.value)), how.w))
     }
 
     fn spectrum(

@@ -40,7 +40,7 @@ Places from `SATRFACT`:
 - The points differ a little from those of the instrument, because the maker's packing loses some. In four files the highest point of every spectrum is the one of the table within 6 parts in a million, and the total within 6 parts in 100,000.
 
 ## What is written
-- `.peg`: centroid spectra at integer masses, without the zeros. New `.smp`: the peaks of each profile (`mzlab_core::centroids`, widths from 8 spectra of the run), with their areas, and the mzML says so (`MS:1000035`). The profile is 25 to 100 times as many numbers: 25 MB of file asked the browser for 1.9 GB. `scan_profile` gives it, so `file convert --peaks profile` writes it.
+- `.peg`: centroid spectra at integer masses, without the zeros. New `.smp`: the peaks of each profile (`mzlab_core::centroids`, widths from 8 spectra of the run, never under 4 steps: the slow side of a peak was taken for a second one), with their areas, those nearer than a width joined, and the mzML says so (`MS:1000035`). The profile is 25 to 100 times as many numbers: 25 MB of file asked the browser for 1.9 GB. `scan_profile` gives it, so `file convert --peaks profile` writes it.
 - `scan=N`, MS1, positive (electron ionization, as in the netCDF exports).
 - The analyzer is written `mass analyzer type` with the text `TOF`, not `time-of-flight`: mzLab takes that term for high resolution (10 ppm), and a Pegasus has unit resolution. `scantable/resolution.rs` looks at the peaks, so a sharp run is still found.
 - TIC and BPC: from one pass over the matrix, or from the table.
@@ -56,6 +56,6 @@ Places from `SATRFACT`:
 ## Checks
 - `tests/leco.rs`, `src/leco/vector_tests.rs`, `reader_mutations.rs` and the fuzz target `lettori_leco` use `tests/common_leco`, a writer with invented numbers. `tests/test_lettori_parita_leco.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_leco.py`.
 - A `.peg`, its `.smp` and the netCDF of the same run: the same times and masses. The export is the same signal after the smoothing and the baseline of ChromaTOF, so the intensities are not the same numbers.
-- A new `.smp` and its netCDF: the same times. The export has the peaks of the maker's program; of those above 1 % of the highest one, 99.98 % are among the peaks of mzLab (one spectrum in 20 looked at), at a median of 1 mDa. The areas of mzLab are 7 % larger (median).
+- A new `.smp` and its netCDF: the same times. The export has the peaks of the maker's program; of those above 1 % of the highest one, 99.98 % are among the peaks of mzLab (one spectrum in 20 looked at), at a median of 2 mDa. The areas of mzLab are 10 % larger (median).
 - Other public files, from 2006 to 2025, were read whole with no export to compare.
 - Not seen: Pegasus HRT, negative ions, chemical ionization, runs with more than one segment. In the new `.smp` the period of the modulator was not found.

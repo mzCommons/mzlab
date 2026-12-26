@@ -163,6 +163,12 @@ fn a_spectrum_of_a_newer_smp_has_the_peaks_of_its_profile() {
         let area = f64::from(s.intensity[i]);
         assert!(area > 1.5 * points[top] && area <= around, "{top} {area}");
     }
+    // the slow side of a peak is not a second one: gaps this small are read as high resolution
+    let step = Smp::mz(1) - Smp::mz(0);
+    for k in 0..run.spectra {
+        let s = l.scan(0, k).unwrap();
+        assert!(s.mz.windows(2).all(|w| w[1] - w[0] >= 3.9 * step), "{k}");
+    }
     // a file of integer masses has no profile
     let mut l = open("run.peg", peg().bytes()).unwrap();
     assert!(l.scan_profile(0, 0).unwrap().is_none());
