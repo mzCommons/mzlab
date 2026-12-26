@@ -179,7 +179,10 @@ fn an_andi_chromatogram_is_a_sample_with_an_analog_trace() {
     // the names a chromatography file has for the time and the sample
     assert!(out.contains("startTimeStamp=\"2021-03-04T05:06:07+01:00\""));
     let m = l.method(0).unwrap();
-    assert!(m.contains(r#""acquired":"2021-03-04T05:06:07+01:00""#), "{m}");
+    assert!(
+        m.contains(r#""acquired":"2021-03-04T05:06:07+01:00""#),
+        "{m}"
+    );
     assert!(m.contains(r#""sample":{"name":"blank"}"#), "{m}");
 }
 
