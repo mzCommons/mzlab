@@ -46,8 +46,27 @@ try:
             for w in (1640, 1360, 1440): pg.set_viewport_size({"width": w, "height": 1000}); hold(pg, 400); ready(pg); apart(want)
             pg.evaluate(f"closePanel({CHROM % 'ms2'}); relayout()"); frames(pg, 4); w = pg.evaluate(f"[({CHROM % 'full'}).w, hostWidth()]"); assert abs(w[0] - w[1]) < 3, f"the panel left alone in its row is not as wide as the page: {w}"
         step("two types of data side by side stay so when the page changes width", width)
+        def other_width():
+            """the window changes while panels wait (hidden with their files, or closed): they come back as wide as the page is now, and go on following it"""
+            def wide(n): hold(pg, 300); ready(pg); wait_for_js(pg, f"E.panels.length === {n} && E.panels.every(q => q.full && Math.abs(q.w - hostWidth()) < 3)", 10000)
+            pg.evaluate("backToWork()"); pg.wait_for_selector("#dpanels", state="visible")      # the sample table lay over the panels
+            pg.evaluate("setVisOf(E.files, true)"); n = 4; wide(n); apart(FULL + [["spec:ms2"]] + MRM)      # two panels hidden at different moments: a row each
+            pg.evaluate("setVisOf(E.files.filter(f => f.kind !== 'full'), false)"); wide(2)
+            pg.set_viewport_size({"width": 1700, "height": 1000}); wide(2); pg.evaluate("setVisOf(E.files, true)"); wide(n)
+            pg.evaluate("closePanelWithUndo(E.panels.find(q => q.type === 'mrm'))"); wide(n - 1)
+            pg.set_viewport_size({"width": 1300, "height": 1000}); wide(n - 1); pg.evaluate("HISTORY.undo()"); wide(n)
+            pg.set_viewport_size({"width": 1440, "height": 1000}); wide(n)
+        step("panels that come back after the window changed are as wide as the page", other_width)
+        def beside_reload():
+            """two panels put side by side by hand are still so after a reload, also when a panel closed before it opens again: it goes under the row, not in the middle of it"""
+            pg.evaluate("loadScript('arrange.js').catch(() => 0).then(() => arrRun(E.panels.find(q => q.type === 'spec' && q.tab === 'full'), { k: 'dx', t: E.panels.find(q => q.type === 'chrom').id, solo: true }))"); ready(pg)
+            want = [["chrom:full", "spec:full"], ["spec:ms2"]] + MRM; hold(pg, 400); apart(want)
+            for close in ("0", "closePanel(E.panels.find(q => q.type === 'mrm')); relayout()"):
+                pg.evaluate(f"{close}; uiSave(true)"); ready(pg); pg.reload(); ready(pg); wait_for_js(pg, "E.panels.length === 4", 60000); hold(pg, 600); ready(pg); apart(want)
+                assert pg.evaluate("E.panels.every(q => q.full)"), "a panel of the row is loose on the page"
+        step("two panels side by side are still so after a reload", beside_reload)
 finally:
     r.close()
 bad = [e for e in r.errs if e[0] == "pageerror"]
 if bad or any(s[1] != "ok" for s in steps): r.report()
-assert len(steps) == 3 and all(s[1] == "ok" for s in steps) and not bad
+assert len(steps) == 5 and all(s[1] == "ok" for s in steps) and not bad

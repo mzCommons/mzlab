@@ -147,17 +147,19 @@ function turnHeights() {
 }
 // screen.orientation, not the shape of the window: the keyboard on the screen makes an upright tablet wider than tall. The wait lets the bars and the page take their new size
 globalThis.screen?.orientation?.addEventListener?.("change", () => setTimeout(turnHeights, 300));
+/** Where the panels of a new type of data start: at the top as always, but under a page with panels put side by side by hand, or they came in the middle of a row and broke it. */
+const newTop = () => { const st = stackOrder(); return st.some((/** @type {Pannello} */ q) => LAYOUT.inRiga(q, st)) ? maxOf(st.map((/** @type {Pannello} */ q) => q.y + q.h)) + 24 : 0; };
 function defaultLayoutTab(/** @type {string} */ t) {
   const w = hostWidth();
   if (ESP.voce(t)?.vista === "tic-spettro") {
     const nodi = !!ESP.voce(t)?.nodi, f0 = tabFiles(t)[0];
     // chromatogram + linked spectrum must both fit in the window (a laptop at 1280x720 would push the spectrum below the fold and the arrows need both in view)
     const trio = !nodi && !!window.DDA && DDA.trio(f0);
-    const dp = Q("#dpanels"), g = pnlGap(), [hc, hs] = ticSpecHeights(trio);
+    const dp = Q("#dpanels"), g = pnlGap(), [hc, hs] = ticSpecHeights(trio), top = newTop();
     // the panels drawn while the file was indexed (tic-provvisorio.js) become these: same canvases, zoom and cursor
     const early = !nodi && /** @type {any} */ (window).TICPROV?.adopt(t, f0, w, hc, hs, trio);
-    const c = early?.c || addPanel("chrom", { tab: t, x: 0, y: 0, w, h: hc, full: true });
-    const sp = early?.sp || addPanel("spec", { tab: t, link: c.id, k: f0.k, level: 1, x: 0, y: hc + g, w, h: hs, full: true });
+    const c = early?.c || addPanel("chrom", { tab: t, x: 0, y: top, w, h: hc, full: true });
+    const sp = early?.sp || addPanel("spec", { tab: t, link: c.id, k: f0.k, level: 1, x: 0, y: top + hc + g, w, h: hs, full: true });
     const product = early?.s2 || (trio ? DDA.make(c, sp) : null);
     // an MSn infusion starts on its richest node (the TIC of the node and its mean spectrum)
     if (nodi) INF.layout(c, sp, f0); else if (!(/** @type {any} */ (window).TICPROV?.spectrumAt(c, sp, f0))) apexSpectrum(c, sp);      // spectrumAt: the scan chosen on the provisional TIC
@@ -184,7 +186,7 @@ function defaultLayoutTab(/** @type {string} */ t) {
     // high-resolution bench: product ions that are not a DDA (infusion MSn, PRM) get their own cells under the survey
     if (window.BANCO) BANCO.afterLayout();
   } else if (t === "ms2") {
-    const exps = ms2Exps(), cur = E.files[E.cur], f0 = cur && cur.kind === t && cur.vis && !cur.gone ? cur : tabFiles("ms2").find((/** @type {MzFile} */ f) => f.vis) || tabFiles("ms2")[0]; let y = 0;
+    const exps = ms2Exps(), cur = E.files[E.cur], f0 = cur && cur.kind === t && cur.vis && !cur.gone ? cur : tabFiles("ms2").find((/** @type {MzFile} */ f) => f.vis) || tabFiles("ms2")[0]; let y = newTop();
     // ONE pair (chromatogram + spectrum) for the first precursor of a shown file (one of a hidden file draws nothing); the list on the left switches it
     const e0 = exps.find(e => e.files.has(f0.k));
     const list = e0 ? [{ ...e0, k: f0.k }] : exps.length ? exps.slice(0, 1) : [{ prec: null, k: f0.k }];
@@ -201,7 +203,7 @@ function defaultLayoutTab(/** @type {string} */ t) {
       HIDDEN.back(shown); if (tabPanels("mrm").length) return;      // the panel of these channels that waits for another sample, not a second one
       // the student's last choice of channels when the samples shown have some of them, otherwise the quantifier / qualifier
       const w2 = hostWidth(), keys = [CAL.quant, CAL.qual].filter(Boolean), mem = mrmRecall(shown);
-      const pn = addPanel("mrm", { tab: "mrm", tr: mem ?? (keys.length ? keys : ""), title: window.SIMUI && SIMUI.allSim() ? "@sim" : PT.mrm, x: 0, y: 0, w: w2, h: 420, full: true, imode: "man", intf: "all", intfFixed: true });
+      const pn = addPanel("mrm", { tab: "mrm", tr: mem ?? (keys.length ? keys : ""), title: window.SIMUI && SIMUI.allSim() ? "@sim" : PT.mrm, x: 0, y: newTop(), w: w2, h: 420, full: true, imode: "man", intf: "all", intfFixed: true });
       pn._trAuto = pn.tr;   // what the layout chose is not the student's choice: it is not remembered
       relayout(); fitHost(); uiSave();
     });

@@ -179,6 +179,7 @@ function placesBack(l) {
   });
   const back = new Set(l.map(r => live(r[0]))), top = l.reduce((m, r) => Math.max(m, (r[2] ?? -1) + 1), 0);
   E.panels.forEach((/** @type {any} */ q) => { if (q.full && !back.has(q)) { q.y += .5; if (q.riga != null) q.riga += top; } });
+  fitWidth();      // a panel alone in its row is as wide as the page is now: the window can have changed since
 }
 /** Opens a closed panel again: the older steps that name it (`id`) act on the new one; its ties come back with placesBack. @param {number} id @param {any} rec */
 function reopenAs(id, rec) { const q = reopenPanel(rec); PANEL_REL.forEach(k => { q[k] = null; }); HISTORY?.follow({ id }, q); HIDDEN.prune(); return q; }
