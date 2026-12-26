@@ -186,18 +186,6 @@
     ],
     "seen": 1798321993
   },
-  "MAIN-RED-LEGAL-VERSION": {
-    "branch": "claude/legal-version-red",
-    "checkout": "5f09aa8527394474a18c0e8a4f43db1c",
-    "created": 1798322117,
-    "expires": 1798332917,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_root_layout.py"
-    ],
-    "seen": 1798322117
-  },
   "TP-STRUCTURES-PAGE": {
     "branch": "claude/tp-structures-page",
     "created": 1798319264,
