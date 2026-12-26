@@ -82,10 +82,13 @@ try:
             holder.evaluate(GONE)
             c = b.new_context(viewport={"width": 1300, "height": 900})
             c.add_init_script("try { localStorage.setItem('mzlab.session', '1'); } catch (e) {}")
+            # a first visit reloads itself once for the isolation, at any moment: each load writes down what it shows at DOMContentLoaded, and a question asked from here could fall on the reload
+            c.add_init_script("""addEventListener("DOMContentLoaded", () => { const o = document.getElementById("opening"), l = JSON.parse(sessionStorage.getItem("seen") || "[]");
+              l.push([!o.hidden && o.classList.contains("restoring"), document.getElementById("wdata").hidden]); sessionStorage.setItem("seen", JSON.stringify(l)); })""")
             pg = c.new_page(); pg.goto(URL, wait_until="domcontentloaded")
-            assert pg.evaluate("!document.getElementById('opening').hidden && document.getElementById('opening').classList.contains('restoring')"), "restoring box visible with session clue"
-            assert pg.evaluate("document.getElementById('wdata').hidden"), "landing hidden with session clue"
-            pg.wait_for_function("document.getElementById('drop') && !document.getElementById('wdata').hidden", timeout=120000)
+            pg.wait_for_function("(crossOriginIsolated || !NOMI.ISOLATES) && window.qqReady === true && document.getElementById('drop') && !document.getElementById('wdata').hidden", timeout=120000)
+            seen = pg.evaluate("JSON.parse(sessionStorage.getItem('seen'))")
+            assert seen and all(x == [True, True] for x in seen), f"every load, with a session clue: restoring box visible, landing hidden: {seen}"
             assert pg.locator("#opening").is_hidden()
             c.close()
         step("session clue shows the restoring box on boot and clears when ready", session_skeleton_when_clue_present)
