@@ -48,6 +48,7 @@
   },
   "IMS-MS2-MAP": {
     "branch": "codex/ims-ms2-map",
+    "checkout": "1d07cee230c548f19662d45910e85687",
     "created": 1798318492,
     "expires": 1798332892,
     "lease": 14400,
