@@ -195,6 +195,19 @@
     ],
     "seen": 1798322921
   },
+  "REF-BINARY-ENCODING": {
+    "branch": "codex/8774-reference-encoding",
+    "created": 1798323026,
+    "expires": 1798337426,
+    "lease": 14400,
+    "owner": "Codex-A",
+    "paths": [
+      "tests/test_reference_binary.py",
+      "tools/external_mzml.py",
+      "tools/external_reference.py"
+    ],
+    "seen": 1798323026
+  },
   "SEARCH-PIN-KEYBOARD": {
     "branch": "codex/search-pin-keyboard",
     "checkout": "37066811dc5041ad80026922239077c8",
