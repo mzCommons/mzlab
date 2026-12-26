@@ -1,1 +1,19 @@
-{}
+{
+  "DIA-TAB-CENTRE": {
+    "branch": "claude/project-thread-qnj3xv",
+    "created": 1798245668,
+    "expires": 1798274468,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/library-window.md",
+      "mzlab/web/ident-assign.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/libreria-match.js",
+      "mzlab/web/spettro-ident.js",
+      "tests_e2e/e2e_library_dia.py"
+    ],
+    "seen": 1798245668
+  }
+}
