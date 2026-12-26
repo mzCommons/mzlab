@@ -429,6 +429,16 @@ pub(crate) fn encode_f32(vals: &[f32], out: &mut String) {
     }
 }
 
+/// The values `encode_f32` wrote; `None` when the text is not that.
+pub(crate) fn decode_f32(text: &str) -> Option<Vec<f32>> {
+    use base64::Engine;
+    let b = base64::engine::general_purpose::STANDARD
+        .decode(text)
+        .ok()?;
+    let four = |c: &[u8]| Some(f32::from_le_bytes(c.try_into().ok()?));
+    b.chunks(4).map(four).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
