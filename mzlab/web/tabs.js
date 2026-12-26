@@ -198,6 +198,7 @@ function defaultLayoutTab(/** @type {string} */ t) {
       // the ticks changed while the channels were read: nothing for files no longer shown, the layout again for the ones shown now
       const now = ticked(); if (!now.length) return;
       if (now.length !== files.length || now.some((/** @type {MzFile} */ f, /** @type {number} */ i) => f !== files[i])) { ensureLayout(); return; }
+      HIDDEN.back(shown); if (tabPanels("mrm").length) return;      // the panel of these channels that waits for another sample, not a second one
       // the student's last choice of channels when the samples shown have some of them, otherwise the quantifier / qualifier
       const w2 = hostWidth(), keys = [CAL.quant, CAL.qual].filter(Boolean), mem = mrmRecall(shown);
       const pn = addPanel("mrm", { tab: "mrm", tr: mem ?? (keys.length ? keys : ""), title: window.SIMUI && SIMUI.allSim() ? "@sim" : PT.mrm, x: 0, y: 0, w: w2, h: 420, full: true, imode: "man", intf: "all", intfFixed: true });

@@ -105,6 +105,23 @@ try:
             click(A, ".nm"); pair(A, "the file is back"); click(A, "input"); pg.evaluate("n => removeRow(E.files.find(f => f.file.startsWith(n)))", A)
             wait_for_js(pg, "!E.files.some(f => f.file.startsWith('FullScan-0min'))", timeout=20000); ready(pg); click(B, "input"); pair(B, "the other file, the first one removed for good")
         step("the spectrum opens with the other file when the only shown one is unticked or removed", spectrum)
+        # another file shown meanwhile takes the panels that wait: no second copy when the first one is back
+        def twice():
+            def show(name, on): pg.evaluate("([n, on]) => setVisOf(E.files.filter(f => f.file.startsWith(n) && !f.gone), on)", [name, on]); ready(pg)
+            def only(kind, first, other, want, add=False):
+                pg.evaluate("(() => { E.panels.slice().forEach(q => closePanel(q)); HIDDEN.clear(); setVisOf(E.files, false); })()"); ready(pg)
+                show(first, True); wait_for_js(pg, f"E.panels.some(q => q.tab === '{kind}' && q._a)"); ready(pg); types = f"E.panels.filter(q => q.tab === '{kind}').sort(LAYOUT.ordine).map(q => q.type)"
+                if kind == "mrm": pg.evaluate("intAll(E.panels.find(q => q.tab === 'mrm'))"); wait_for_js(pg, "E.panels.find(q => q.tab === 'mrm').ints.length > 0"); ready(pg)
+                areas = f"E.panels.filter(q => q.tab === '{kind}').flatMap(q => q.ints || []).filter(i => i.file.startsWith('{first}')).length"; n = pg.evaluate(areas)
+                show(first, False); assert pg.evaluate(types) == []
+                if add: pg.set_input_files("#pick", str(EX / f"{other}.mzML")); wait_for_js(pg, f"UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.some(f => f.file.startsWith('{other}') && !f.gone)", 60000); ready(pg); show(first, False)
+                show(other, True); wait_for_js(pg, f"E.panels.some(q => q.tab === '{kind}' && q._a)"); ready(pg); show(first, True)
+                got = pg.evaluate(types); assert got == want, f"{kind}: {got}"
+                assert pg.evaluate(areas) == n, f"{kind}: {n} areas of the first file -> {pg.evaluate(areas)}"
+            pg.set_input_files("#pick", [str(EX / n) for n in ("MRM-Std-2.4ppm.mzML", "MRM-Std-18ppm.mzML")]); wait_for_js(pg, "UPBUSY === 0 && OPENNOW.busy() === 0 && E.files.filter(f => f.kind === 'mrm' && !f.gone).length === 2", 60000); ready(pg)
+            only("mrm", "MRM-Std-2.4ppm", "MRM-Std-18ppm", ["mrm"])
+            only("full", "FullScan-30min", "FullScan-0min", ["chrom", "spec"], add=True)
+        step("a second file shown while the first is hidden: one copy of each panel when it is back", twice)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
