@@ -8,14 +8,14 @@ from the first paint (`e2e_primo_disegno`, `e2e_corsivo_avvio`). `flowPage()` in
 - `#flow-canvas`: the canvas tool `flow`, opened once and kept. While it is open `<html>` has the class `flow-canvas` and the header shows only
   Back to Flow (`#flow-back`), full screen and the window buttons: in the desktop app the header moves the window.
 
-The side panel of Data stays on the page: the same element with the same files, ticks and widths (`dock()` of `barra.js` puts it on the Files tool and gives Data its tool back). A tick there shows a file in the charts;
-it does not choose the files of a run. `<html>` has the class `in-flow`. The start page and the tablet and phone drawer work as in Data.
+The side panel of Data stays on the page: the same element with the same files, ticks and widths (`dock()` of `barra.js` puts it on the Files tool and gives Data its tool back). In Flow a tick there puts a file in the run
+(`flow-button-ticks.js`, `U.ticks`); in Data the same tick shows it in the charts. The two choices are apart: Data shows one file at the start, a run takes them all. `<html>` has the class `in-flow`. The start page and the tablet and phone drawer work as in Data.
 
 The address is `#/flow`: a reload, Back and Forward open the page again (`stato.js` has the names, `flowPage()` opens it when the start address asks for it).
 
 `?flow=0` (or `mzlab.dev.flow` = `0`) hides Advanced and stops the idle download. The page stays.
 
-The page takes every open file. The closed list under the Files card (`flow-button-files.js`, `U.files`) leaves some of them out and shows the role and time of each (`flow-button-roles.js`: a change writes the sample table, and Ctrl+Z in the settings takes back only the changes made there, `U.undoKeys`). The page follows the open files until Start;
+The page takes every open file. The closed list under the Files card (`flow-button-files.js`, `U.files`) has the same ticks as that list and shows the role and time of each (`flow-button-roles.js`: a change writes the sample table, and Ctrl+Z in the settings takes back only the changes made there, `U.undoKeys`). The page follows the open files until Start;
 after that the run and the results stay, also when the user goes to Data and back. The page loads the flow-button scripts on demand.
 `#flow-review` is a `<dialog>` that is never modal: it is part of the page, and the settings and the results read its `open`, `close()` and `close` event.
 `close()` ends the visit: after a run it drops the results. To leave the page use `setView`, not `close()`.
