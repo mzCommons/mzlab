@@ -71,6 +71,7 @@
   "tunit": "setting",
   "unopen": "run",
   "upd.bad": "seen",
+  "upd.reopen": "run",
   "browserNotice": "seen",
   "newfile.asked": "seen",
   "combo.": "setting",

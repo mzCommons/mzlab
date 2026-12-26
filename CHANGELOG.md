@@ -16,6 +16,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Chromatography without mass spectra** opens on the site, in the app and in the CLI, with the name and unit of each trace and the UV spectra of the diode array: Shimadzu `.gcd` and `.lcd`, Agilent ChemStation `.ch`, `.uv` and `.D` folders (also of the older versions), the `.dx` injections of Agilent OpenLab CDS 2 with their mass spectra, Bruker HyStar `.unt` and `.u2`, the `.arw` text of Waters Empower, the `.cmbx` backups of Chromeleon, one sample for each injection, DataApex Clarity `.prm`, EZChrom Elite `.dat` and `.asc`, and the `.res` and `.zip` results of UNICORN. A cut or damaged file gives what it has, with a notice.
 - The signals of the detectors and pumps of a Shimadzu `.lcd` or `.qgd` and of older Bruker runs open beside their mass spectra.
 
+### Changed
+- **Desktop app: the restart after an update is automatic.** When the download ends the app restarts by itself and opens the same files, integrations and notes. It waits for running jobs and unsaved work, and "Not now" puts it off.
+
 ### Fixed
 - **Library search leaves out matches that say nothing**: a library spectrum that shares no peak with yours, or whose entropy and cosine are both below 0.10, is not listed any more. When nothing is left, the window says "No valid match". `spectrum match --set min_shared=0` still lists them all, and the analog search does not change (LIB-SCORE-FLOOR).
 - SCIEX `.wiff` files with MRM, `.cdf` files and Waters `.raw` folders that lost a part to a stopped download, where the file holds zeros: the cycles and spectra of that part are counted as damaged, with a notice. They were shown as a measured zero (BLANK-PARTS, #8720).

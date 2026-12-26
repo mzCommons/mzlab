@@ -32,9 +32,9 @@ export function createBridge({ workerUrl, notify, onBlocked = () => {} }) {
   const blobs = new Map();                 // file name -> Blob of every file uploaded in this page
   let slots = [], order = /** @type {any} */ (null); const settle = () => { if (order) api.noteExplore(order); };     // slots: k -> { name, blob, info, bad, opening }; order: the same files in another order, opened again at the next request (once for many moves)
   let worker = null, seq = 0, peakMem = 0;
-  const pending = new Map();               // id -> { res, worker, onp, msg }
+  const pending = new Map();               // id -> { res, worker, onp, msg }; `api.waiting` counts them for the restart after an update (update-restart.js)
   const stats = { rust: 0, python: 0, restarts: 0, mzml: 0 };       // mzml: how many times a file was read as an mzML (not from its index)
-  const api = BUD.attach({ enabled: true, disabled: false, stats, budgetMb: BUD.sessionLevel(), strikes: 0, pendingDown: /** @type {{ current: number, strikes: number } | null} */ (null), lastPanic: /** @type {string | null} */ (null) }); const death = { restarts: /** @type {number[]} */ ([]), ooms: /** @type {number[]} */ ([]), api, stats };       // for judgeDeath
+  const api = BUD.attach({ enabled: true, disabled: false, waiting: () => pending.size, stats, budgetMb: BUD.sessionLevel(), strikes: 0, pendingDown: /** @type {{ current: number, strikes: number } | null} */ (null), lastPanic: /** @type {string | null} */ (null) }); const death = { restarts: /** @type {number[]} */ ([]), ooms: /** @type {number[]} */ ([]), api, stats };       // for judgeDeath
   const base = n => String(n || "").split(/[\\/]/).pop() || "";
   const recycler = api.recycler = makeRecycler({ pending, worker: () => worker, recycleNow: () => { stop(worker, { dead: true }); stats.recycled = (stats.recycled || 0) + 1; respawn(); }, disabled: () => api.disabled, limitMb: () => api.budgetMb || (api.choice && api.choice.mb) || 0, files: () => slots.filter(Boolean).length });
   let upOk = (/** @type {boolean} */ ok) => {}; api.up = new Promise(r => { upOk = ok => r(ok); }); const wasmModule = compileOnce(new URL("wasm/mzlab_wasm_bg.wasm", workerUrl));      // up: true once the .wasm is compiled or a worker has its engine, false when the download failed; browser.js times the reopening of the stored files from it
