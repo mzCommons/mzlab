@@ -69,6 +69,7 @@
   },
   "PANEL-ROWS-MIXED": {
     "branch": "claude/panel-rows-two-pages",
+    "checkout": "a509d71d8902454caa58800f9eae18c7",
     "created": 1798253026,
     "expires": 1798281826,
     "lease": 28800,
