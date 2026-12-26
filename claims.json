@@ -17,30 +17,6 @@
     ],
     "seen": 1798274962
   },
-  "THERMO-LCQ-V47": {
-    "branch": "claude/thermo-lcq-v47",
-    "checkout": "13b019beb1db427ea3312fb44a8118ee",
-    "created": 1798274622,
-    "expires": 1798285422,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/tests/thermo_lcq_first.rs",
-      "crates/mzlab-rawsynth/src/event.rs",
-      "crates/mzlab-rawsynth/src/head.rs",
-      "crates/mzlab-rawsynth/src/set.rs",
-      "crates/mzlab-rawsynth/src/trap.rs",
-      "docs/agenti/reader-coverage.md",
-      "tools/raw_layout_check.py",
-      "vendor/opentfraw/src/header.rs",
-      "vendor/opentfraw/src/reader/head.rs",
-      "vendor/opentfraw/src/robust.rs",
-      "vendor/opentfraw/src/scan_event.rs",
-      "vendor/opentfraw/src/scan_format.rs",
-      "vendor/opentfraw/src/scan_legacy.rs"
-    ],
-    "seen": 1798274622
-  },
   "VARIAN-XMS": {
     "branch": "claude/varian-xms-reader",
     "checkout": "463e02303f674bda97aca5823a6c220b",
