@@ -489,6 +489,7 @@ I18N.add("en", {
   "flow.left.name": "another file has the same name.",
   "flow.left.plan": "the custom plan does not read it.",
   "flow.left.unreadable": "the file cannot be read.",
+  "flow.left.unreadable.why": "the file cannot be read ({other}).",
   "flow.outputs.table": "Save the table ({name})",
   "flow.outputs.step": "Save the table of “{step}” ({name})",
   "flow.outputs.steps": "Files of the single steps ({n})",
