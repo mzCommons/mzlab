@@ -267,33 +267,37 @@ fn zip(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
     out
 }
 
+/// One channel of the backup.
+fn signal(name: &str, raw: &str, unit: &str, quantity: &str, points: u64) -> Vec<u8> {
+    let axis = [
+        real(1, 0.0),
+        field(3, unit.as_bytes()),
+        field(4, quantity.as_bytes()),
+    ];
+    let about = [whole(4, points), field(6, &axis.concat())].concat();
+    let data = [field(3, &about), field(6, raw.as_bytes())].concat();
+    [field(5, &data), field(28, name.as_bytes())].concat()
+}
+
+/// One injection of the backup.
+fn injection(name: &str, position: &str, time: &str) -> Vec<u8> {
+    let about = [
+        field(3, &field(3, b"Unknown")),
+        field(5, position.as_bytes()),
+        real(6, 2.5),
+        field(7, &field(1, time.as_bytes())),
+    ];
+    let method = [whole(1, 1), field(2, &field(5, b"Method A"))].concat();
+    let parts = [
+        field(19, &about.concat()),
+        field(28, name.as_bytes()),
+        field(40, &method),
+    ];
+    parts.concat()
+}
+
 /// A sequence of two injections, the later one first: each with a UV channel and a pump pressure, the second also with a field of spectra.
 pub fn cmbx() -> Vec<u8> {
-    let signal = |name: &str, raw: &str, unit: &str, quantity: &str, points: u64| {
-        let axis = [
-            real(1, 0.0),
-            field(3, unit.as_bytes()),
-            field(4, quantity.as_bytes()),
-        ];
-        let about = [whole(4, points), field(6, &axis.concat())].concat();
-        let data = [field(3, &about), field(6, raw.as_bytes())].concat();
-        [field(5, &data), field(28, name.as_bytes())].concat()
-    };
-    let injection = |name: &str, position: &str, time: &str| {
-        let about = [
-            field(3, &field(3, b"Unknown")),
-            field(5, position.as_bytes()),
-            real(6, 2.5),
-            field(7, &field(1, time.as_bytes())),
-        ];
-        let method = [whole(1, 1), field(2, &field(5, b"Method A"))].concat();
-        let parts = [
-            field(19, &about.concat()),
-            field(28, name.as_bytes()),
-            field(40, &method),
-        ];
-        parts.concat()
-    };
     let run = [field(2, b"LC_1"), field(3, b"PC-NAME")].concat();
     let sequence = [field(21, &run), field(28, b"Invented sequence")].concat();
     let id = |k: u32| format!("2024\\01\\02\\10111200{k}.raw");
@@ -360,6 +364,8 @@ pub fn cmbx() -> Vec<u8> {
     zip(&files.each_ref().map(|f| (f.0.as_str(), f.1.clone())))
 }
 
+pub mod dx;
+
 // --- ChemStation: `.ch` and `.uv` ---
 
 /// A trace of version 179: `f64` counts of 1 pA, a point each half second.
@@ -401,5 +407,6 @@ pub fn files() -> Vec<(&'static str, Vec<u8>)> {
         ("spectra.u2", u2()),
         ("FID1A.ch", ch()),
         ("dad1.uv", uv()),
+        ("injection.dx", dx::run(&[])),
     ]
 }

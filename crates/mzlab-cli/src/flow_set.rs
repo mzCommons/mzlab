@@ -71,7 +71,7 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()
 }
 
 /// The members of the dataset at `path` that its reader takes, as (logical name, file): the folder name leads the names of a folder (with
-/// the `.D` or `.raw` it lost: `lost_suffix`), a `.wiff` brings the `.wiff.scan` beside it, an `.imzML` its `.ibd`.
+/// the `.D` or `.raw` it lost: `lost_suffix`), a `.wiff` brings the `.wiff.scan` beside it, an `.imzML` its `.ibd`, a `.dx` its spectra.
 pub(crate) fn members(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     use mzlab_lettori::folder;
     if let Some(runs) = folder::runs_of(path) {
@@ -142,7 +142,15 @@ pub(crate) fn originals(path: &Path) -> Result<Vec<(String, PathBuf)>> {
                 out.push((name.clone(), path.to_path_buf()));
                 out.insert(usize::from(half.leads()), (on, other));
             }
-            None => out.push((name.clone(), path.to_path_buf())),
+            None => {
+                // an OpenLab `.dx` brings the files of its spectra
+                let parts = mzlab_lettori::pair::companions_in_dir(path).into_iter();
+                out.push((name.clone(), path.to_path_buf()));
+                out.extend(parts.map(|p| {
+                    let own = p.file_name().unwrap_or_default().to_string_lossy();
+                    (own.into_owned(), p.clone())
+                }));
+            }
         }
     }
     Ok(out)

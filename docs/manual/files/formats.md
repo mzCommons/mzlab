@@ -16,7 +16,7 @@
 | Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |
 | UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |
 | MOBILion | `.mbi` files of the SLIM ion mobility instruments | reader module, fetched when needed |
-| Chromatography without mass spectra | `.gcd` and `.lcd` (Shimadzu), `.ch` and `.uv` files or their `.D` folder (Agilent ChemStation), `.unt` and `.u2` (Bruker HyStar), `.arw` (text of Waters Empower), `.cmbx` (Chromeleon backup, one sample for each injection) | the traces of the detectors and, where the file has them, the UV spectra |
+| Chromatography without mass spectra | `.gcd` and `.lcd` (Shimadzu), `.ch` and `.uv` files or their `.D` folder (Agilent ChemStation), `.dx` (Agilent OpenLab CDS 2, with its mass spectra when the `.MSScan.bin` and `.MSPeak.bin` files are beside it), `.unt` and `.u2` (Bruker HyStar), `.arw` (text of Waters Empower), `.cmbx` (Chromeleon backup, one sample for each injection) | the traces of the detectors and, where the file has them, the UV spectra |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
 mzLab does not read SCIEX `.wiff2`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.

@@ -36,6 +36,7 @@ def node(js: str):
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),
     ("run.cmbx", "Thermo .cmbx", "read"),
+    ("run.dx", "Agilent .dx", "read"),
     ("FID1A.CH", "Agilent .ch / .uv", "read"),
 ])
 def test_classify_known(name, label, st):

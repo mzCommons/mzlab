@@ -85,8 +85,8 @@ const agBare = /** @type {(path: string, bare: Set<string>) => { root: string, n
   const root = [...bare].find(d => path.startsWith(d));
   return root ? { root, name: root.split("/").slice(-2)[0] + ".D", rel: path.slice(root.length) } : null;
 };
-// a `.ms` file that is not of ChemStation (01 32 at the start), such as the text SIRIUS reads; a file of the disk in the desktop app has no bytes here: its name tells
-const agForeignMs = async (/** @type {File} */ f) => { if (!/\.ms$/i.test(f.name)) return false; const b = new Uint8Array(await f.slice(0, 2).arrayBuffer()); return b.length < 2 ? !/(data|msd[1-4])\.ms$/i.test(f.name) : b[0] !== 1 || b[1] !== 0x32; };
+// a `.ms` file that is not of ChemStation (01 32 at the start), such as the text SIRIUS reads, or a `.dx` that is not of OpenLab (a zip), such as a JCAMP-DX text; a file of the disk in the desktop app has no bytes here: its name tells
+const agForeignMs = async (/** @type {File} */ f) => { const dx = /\.dx$/i.test(f.name); if (!dx && !/\.ms$/i.test(f.name)) return false; const b = new Uint8Array(await f.slice(0, 2).arrayBuffer()); return b.length < 2 ? !dx && !/(data|msd[1-4])\.ms$/i.test(f.name) : dx ? b[0] !== 0x50 || b[1] !== 0x4B : b[0] !== 1 || b[1] !== 0x32; };
 
 // a triple quadrupole of Bruker leaves its one `.xms` file in a `.d` folder: the file is the run, the rest of the folder says nothing of it (varian-xms.md)
 const agXms = (/** @type {File} */ f) => /\.xms$/i.test(f.name);

@@ -223,13 +223,17 @@ impl AgilentD {
         }
         let mut sources: Vec<(String, String)> = self.file_sha1.clone();
         if self.inline.is_none() {
-            let member = self.data_file;
+            // an OpenLab run has the files of its scans beside it, under its own name
+            let own = |f: &str| match &self.beside {
+                Some(run) => f.replacen("AcqData/", &format!("{run}."), 1),
+                None => f.to_string(),
+            };
             let at = 1.min(sources.len());
             if self.two_files {
                 let profile = super::reader::PROFILE;
-                sources.insert(at, (profile.into(), profile_sha1.into()));
+                sources.insert(at, (own(profile), profile_sha1.into()));
             }
-            sources.insert(at, (member.into(), peak_sha1.into()));
+            sources.insert(at, (own(self.data_file), peak_sha1.into()));
         }
         let document = self.document(&sources);
         Header {

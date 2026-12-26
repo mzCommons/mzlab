@@ -22,6 +22,8 @@ pub mod brukeryep;
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 pub mod chromeleon;
 #[cfg(any(feature = "aperti", feature = "tutte"))]
+pub mod clarity;
+#[cfg(any(feature = "aperti", feature = "tutte"))]
 pub mod empower;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
@@ -117,6 +119,8 @@ static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
 static ENTRY_AGILENT: ReaderEntry = mzlab_core::agilent::reader::ENTRY;
+#[cfg(any(feature = "agilent", feature = "tutte"))]
+static ENTRY_OPENLAB: ReaderEntry = mzlab_core::agilent::reader::dx::ENTRY;
 #[cfg(any(feature = "sciex", feature = "tutte"))]
 static ENTRY_SCIEX: ReaderEntry = mzlab_core::wiff::reader::ENTRY;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
@@ -147,6 +151,8 @@ static ENTRY_BRUKER_LC: ReaderEntry = bruker::lc_only::ENTRY;
 static ENTRY_EMPOWER: ReaderEntry = empower::ENTRY;
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_CHROMELEON: ReaderEntry = chromeleon::ENTRY;
+#[cfg(any(feature = "aperti", feature = "tutte"))]
+static ENTRY_CLARITY: ReaderEntry = clarity::ENTRY;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 static ENTRY_WATERS: ReaderEntry = waters::ENTRY;
 
@@ -222,6 +228,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_ANDI),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
         Some(&ENTRY_AGILENT),
+        #[cfg(any(feature = "agilent", feature = "tutte"))]
+        Some(&ENTRY_OPENLAB),
         #[cfg(any(feature = "sciex", feature = "tutte"))]
         Some(&ENTRY_SCIEX),
         #[cfg(any(feature = "shimadzu", feature = "tutte"))]
@@ -254,6 +262,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_EMPOWER),
         #[cfg(any(feature = "aperti", feature = "tutte"))]
         Some(&ENTRY_CHROMELEON),
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        Some(&ENTRY_CLARITY),
     ];
     entries.iter().flatten().copied().collect()
 }

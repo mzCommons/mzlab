@@ -33,7 +33,9 @@ mod signals;
 #[path = "reader_small.rs"]
 mod small;
 use mobility::{take_ims, FRAMES, FRAMES_XSD, FRAME_METHODS};
-use small::{has_index, has_traces, read_small};
+use small::{has_index, read_small};
+#[path = "reader_dx.rs"]
+pub mod dx;
 #[path = "reader_traces.rs"]
 mod traces;
 use traces::{listed, trace};
@@ -126,11 +128,7 @@ impl AgilentReader {
 
     /// The chromatograms before those of the ions: the TIC and the BPC, none in a run without mass spectra.
     fn survey(&self) -> usize {
-        if self.d.records.is_empty() {
-            0
-        } else {
-            2
-        }
+        2 * usize::from(!self.d.records.is_empty())
     }
 
     fn one(&self, c: usize) -> Result<()> {
@@ -201,7 +199,7 @@ const RUN: [&str; 16] = [
 ];
 /// The frames of an ion-mobility run (`ims.rs`).
 /// The other small files of the folder that the metadata keep (`AgilentD::metadata`).
-const OTHERS: [&str; 10] = [
+const OTHERS: [&str; 11] = [
     "AcqData/sample_info.xml",
     "AcqData/sequence.xml",
     "AcqData-CumulativeAuditTrail.xml",
@@ -212,6 +210,7 @@ const OTHERS: [&str; 10] = [
     "IndexedDataConverter.log",
     lcmsd::ACQ,
     lcmsd::INFO,
+    dx::ABOUT,
 ];
 
 /// The index of the member named `name` (a path inside the folder, any case, with or without a folder in front). Of two with that name the one nearest to the
@@ -260,14 +259,7 @@ fn riconosci(fs: &mut FileSet) -> Fiducia {
         Some(i) if fs.testa(i, 2) == [0x01, 0x32] => Fiducia::Si,
         // the points without their index: `open` names the missing file
         None if find(fs, PEAK).or_else(|| find(fs, PROFILE)).is_some() => Fiducia::Forse,
-        // the signals of the detectors, without mass spectra
-        None if lc::detector_files(fs)
-            .iter()
-            .any(|(i, _)| super::detector::known(&fs.testa(*i, 4))) =>
-        {
-            Fiducia::Si
-        }
-        None if find(fs, DEVICES).is_some() && has_traces(fs) => Fiducia::Forse,
+        None => small::only_detectors(fs),
         _ => Fiducia::No,
     }
 }
@@ -281,7 +273,16 @@ fn field(name: &str, value: impl ToString, unit: Option<&str>, cv: Option<&str>)
     }
 }
 
-fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
+fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
+    open_as(fs, limits, |_| ())
+}
+
+/// The run of the members, changed by `then` before anything is asked of it.
+fn open_as(
+    mut fs: FileSet,
+    limits: &Limits,
+    then: impl FnOnce(&mut AgilentReader),
+) -> Result<Box<dyn Reader>> {
     let name = name::folder_name(&fs);
     limits.ok_entries(fs.members.len() as u64)?;
     let scans = has_index(&fs);
@@ -289,22 +290,12 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let frames = take_ims(&mut fs);
     let (small, unread) = read_small(&mut fs, &mut left, limits, frames.is_none())?;
     let get = |n: &str| {
-        small
-            .iter()
-            .find(|(k, _)| *k == n)
-            .map(|(_, b)| b.as_slice())
+        let one = small.iter().find(|(k, _)| *k == n);
+        one.map(|(_, b)| b.as_slice())
     };
-    let peak_at = find(&fs, PEAK);
-    let peak_at = peak_at
-        .filter(|&i| fs.members[i].dim > 0 && frames.is_none())
-        .or_else(|| find(&fs, PROFILE))
-        .or(peak_at);
+    let (peak_at, data_file) = small::points_file(&fs, frames.is_none());
     let mut lc = lc::read_lc(&mut fs, &mut left, limits)?;
     lc.unread.splice(0..0, unread);
-    let data_file = match peak_at {
-        Some(i) if find(&fs, PROFILE) == Some(i) => PROFILE,
-        _ => PEAK,
-    };
     let [on_peak, on_profile] = [PEAK, PROFILE].map(|n| find(&fs, n).map(|i| fs.members[i].dim));
     let peak_len = peak_at.map_or(0, |i| fs.members[i].dim);
     let peak_sha1 = peak_at.and_then(|i| fs.members[i].sha1.take());
@@ -339,21 +330,19 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         None if !scans => (AgilentD::without_scans(&name, &files), None),
         None => (AgilentD::open(&name, &files)?, None),
     };
-    let mut d = lc.apply(d, get(DEVICES), data_file);
-    if !scans {
-        d = small::detectors_only(d, peak_len > 0)?;
-    }
+    let d = lc.apply(d, get(DEVICES), data_file);
+    let mut d = small::with_scans(d, scans, peak_len > 0)?;
     name::own_source(&fs, &mut d.file_sha1);
     if ims.is_some() {
         d.calibration.average();
         mobility::note_peaks(&mut d, &fs);
     }
     limits.ok_entries(d.records.len() as u64)?;
-    let peak =
-        peak_at.map(|i| std::mem::replace(&mut fs.members[i].data, Box::new(Vec::<u8>::new())));
+    let peak = peak_at.map(|i| small::take_data(&mut fs, i));
     let mut l = AgilentReader::new(d, peak, peak_at.unwrap_or(0) as u16, peak_len, profile, ims);
     l.peak_sha1 = peak_sha1;
     l.dad = lc.spectra.map(|s| s.0);
+    then(&mut l);
     Ok(Box::new(l))
 }
 

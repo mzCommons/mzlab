@@ -164,6 +164,8 @@ pub struct AgilentD {
     pub(crate) uv: Option<detector::Uv>,
     /// The detector files of a ChemStation run that do not read whole.
     pub(crate) detectors_lost: usize,
+    /// The name of an OpenLab run, whose scans are in files beside it (`reader_dx.rs`).
+    pub(crate) beside: Option<String>,
     /// The traces of the LC modules that lost points (`module_traces`).
     pub(crate) traces_damaged: usize,
     /// What the records are seen to state about their points (`learn`).
@@ -281,6 +283,7 @@ impl AgilentD {
             traces: Vec::new(),
             uv: None,
             detectors_lost: 0,
+            beside: None,
             traces_damaged: 0,
             rules: Vec::new(),
             profiles: Vec::new(),
@@ -436,6 +439,9 @@ impl AgilentD {
             .as_ref()
             .and_then(|c| acquired_text(&c.acquired))
             .or_else(|| {
+                acquired_text(self.field(reader::dx::ABOUT, "ACMD/InjectionInfo/RunDateTime")?)
+            })
+            .or_else(|| {
                 let mut files = std::iter::once("data.ms").chain(lcmsd::FILES);
                 info::chemstation_date(files.find_map(|f| self.field(f, "date"))?)
             })
@@ -460,6 +466,7 @@ impl AgilentD {
             "AcqData/sequence.xml",
             "SequenceTableDataSet/Sequence/SampleName",
         )
+        .or_else(|| self.field(reader::dx::ABOUT, "ACMD/InjectionInfo/SampleName"))
     }
 }
 

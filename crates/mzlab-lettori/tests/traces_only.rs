@@ -7,6 +7,8 @@ use mzlab_core::error::Result;
 use mzlab_core::mzml::ChromKind;
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
 
+#[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
+mod agilent_synth;
 mod common_traces;
 mod common_yep;
 
@@ -227,4 +229,73 @@ fn cut_files_of_hystar_keep_what_they_have() {
     for (name, b) in [("b.unt", unt_head()), ("b.u2", u2_empty())] {
         assert_eq!(open(name, &b).err().unwrap().key, "err.file.brukerDamaged");
     }
+}
+
+/// The traces of the invented injection of OpenLab.
+const DX: [(&str, ChromKind, &str); 5] = [
+    ("DAD TWC", ChromKind::Pda, "mAU"),
+    ("DAD1A: Sig=250,4  Ref=off", ChromKind::Pda, "mAU"),
+    ("PMP1A: Pressure", ChromKind::Pressure, "pascal"),
+    ("PMP1C: Solvent C", ChromKind::Analog, "%"),
+    ("PMP1D: Solvent D", ChromKind::Analog, "%"),
+];
+
+#[test]
+fn an_injection_of_openlab() {
+    let mut r = open("folder/Run 1.dx", &dx::run(&[])).unwrap();
+    assert_eq!(r.samples()[0].name, "Run 1");
+    // two traces of the same points are two traces
+    is(&listed(&mut *r, 0), &DX);
+    let bar = points(&mut *r, 0, "PMP1A: Pressure");
+    assert_eq!(bar, (vec![0.0, 0.5], vec![1e7, 1.05e7]));
+    let uv = r.dad_data(0).unwrap().unwrap();
+    assert_eq!((uv.time_min, uv.wavelengths_nm), (vec![0.5, 1.5], vec![210.0, 212.0]));
+    assert_eq!((lost(&mut *r, 0), r.index(0).unwrap().len()), (0, 0));
+    let method = r.method(0).unwrap();
+    assert!(method.contains("Invented sample") && !method.contains("ChannelName"), "{method}");
+}
+
+#[test]
+fn an_injection_of_openlab_with_spectra_beside_it() {
+    let [scan, peak, profile] = agilent_synth::lc::two_cycles();
+    let xsd = agilent_synth::lc::xsd("DataDependentScanParamType");
+    let zip = dx::run(&[("MSData/MSScan.xsd", xsd)]);
+    let files: [(&str, &[u8]); 4] = [
+        ("Run 1.dx", &zip),
+        ("run 1.MSScan.bin", &scan),
+        ("Run 1.MSPeak.bin", &peak),
+        ("Run 1.MSProfile.bin", &profile),
+    ];
+    let mut r = open_all(&files).unwrap();
+    assert_eq!((r.samples().len(), r.samples()[0].name.as_str()), (1, "Run 1"));
+    // the visits of the MRM are traces, the profile scans are scans
+    assert_eq!(r.index(0).unwrap().len(), 2);
+    let all = listed(&mut *r, 0);
+    assert!(all.iter().any(|t| t.0 == DX[1].0) && all.iter().any(|t| t.1 == ChromKind::Srm));
+    assert_eq!(lost(&mut *r, 0), 0);
+    // the `.dx` alone: the traces, and what is not beside it is told
+    for beside in 1..=2 {
+        let mut r = open_all(&files[..beside]).unwrap();
+        assert_eq!(r.index(0).unwrap().len(), 0);
+        is(&listed(&mut *r, 0), &DX);
+        assert_eq!(r.losses(0).unwrap().cause, "warn.file.memberMissing");
+    }
+}
+
+#[test]
+fn a_cut_injection_of_openlab_keeps_what_it_has() {
+    let whole = dx::run(&[]);
+    // in what the program says of the run, in the list of the zip, in the third file
+    for (cut, traces, gone) in [(whole.len() - 1_300, 4, 2), (whole.len() - 10, 5, 0), (0x3000, 1, 2)] {
+        let mut r = open("a.dx", &whole[..cut]).unwrap();
+        assert_eq!(listed(&mut *r, 0).len(), traces, "{cut} of {}", whole.len());
+        assert_eq!(lost(&mut *r, 0), gone, "{cut} of {}", whole.len());
+    }
+    assert!(open("a.dx", &whole[..100]).is_err());
+}
+
+#[test]
+fn a_text_of_the_same_extension_is_refused() {
+    let e = open("a.dx", b"##TITLE=Invented\n##JCAMP-DX=4.24\n").err().unwrap();
+    assert_eq!(e.key, "err.file.notAccepted");
 }

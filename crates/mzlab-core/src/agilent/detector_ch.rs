@@ -61,6 +61,11 @@ pub(super) fn places(b: &[u8]) -> &'static Places {
 }
 
 impl Places {
+    /// What the file says it is a trace of.
+    pub(super) fn says_of(&self, b: &[u8]) -> String {
+        self.text(b, self.says)
+    }
+
     /// The text at `from`: a byte with the count of its characters, then those.
     pub(super) fn text(&self, b: &[u8], from: usize) -> String {
         let n = b.get(from).map_or(0, |n| usize::from(*n));
@@ -199,32 +204,50 @@ fn points(b: &[u8], p: &Places) -> Option<Points> {
         y,
         first,
         step: spread,
-        of: (!whole).then_some(gaps + 1),
+        of: (!whole).then(|| gaps.saturating_add(1)),
     })
+}
+
+/// The points of an instrument trace (`.IT` of OpenLab): the time (ms) and the value of each, and how many the head tells of when some are missing.
+#[allow(clippy::type_complexity)]
+fn readings(b: &[u8]) -> Option<(Vec<(f64, f64)>, Option<usize>)> {
+    let two = b.get(super::CH_DATA..)?.chunks_exact(16);
+    let point = |c: &[u8]| Some((at(c, 0).map(f64::from_le_bytes)?, at(c, 8).map(f64::from_le_bytes)?));
+    let all: Vec<(f64, f64)> = two.filter_map(point).collect();
+    let last = at(b, 0x11E).map(f32::from_be_bytes)?;
+    let of = (f64::from(last) / 1000.0).round() as usize;
+    let of = (all.len() < of).then_some(of);
+    (!all.is_empty()).then_some((all, of))
 }
 
 /// The trace of the signal file `name`, and what it lacks; an error says why there is none.
 pub(super) fn signal(name: &str, b: &[u8]) -> Result<(Chromatogram, Option<String>), String> {
     let p = places(b);
-    let found = points(b, p).ok_or(CUT)?;
+    let (raw, of) = if name.to_ascii_lowercase().ends_with(".it") {
+        readings(b).ok_or(CUT)?
+    } else {
+        let found = points(b, p).ok_or(CUT)?;
+        let ms = |k: usize| found.first + k as f64 * found.step;
+        let y = found.y.iter().enumerate();
+        (y.map(|(k, y)| (ms(k), *y)).collect(), found.of)
+    };
     let own = f64_at(b, p.zero).zip(scale(b, p.factor));
     let (zero, scale) = match version(b) {
         b"8" => own.or(Some((0.0, FACTOR_8))),
         _ => own,
     }
     .ok_or("no scale of its values")?;
-    let lost = (found.of).map(|n| format!("{} of {n} points read", found.y.len()));
-    let y = found.y.iter().enumerate();
-    let points = y.map(|(k, y)| {
-        let ms = found.first + k as f64 * found.step;
-        (ms / 60000.0, y * scale + zero)
-    });
-    let (time, y) = points.filter(|(_, y)| y.is_finite()).unzip();
+    let lost = of.map(|n| format!("{} of {n} points read", raw.len()));
+    let points = raw.into_iter().map(|(ms, y)| (ms / 60000.0, y * scale + zero));
+    let read = points.filter(|(t, y)| t.is_finite() && y.is_finite());
+    let (time, y) = read.unzip();
     let stem = name.rsplit_once('.').map_or(name, |(s, _)| s);
-    let says = p.text(b, p.says);
-    // «DAD A, Sig=254,4 Ref=off» in `dad1A.ch`: the name of the file has the detector and its channel
-    let says = match says.split_once(", ") {
-        Some((head, rest)) if head.len() <= 6 => rest.trim(),
+    let says = p.says_of(b);
+    // «DAD A, Sig=254,4 Ref=off» in `dad1A.ch`, «DAD1A,Sig=254,4  Ref=off» in OpenLab: the name of the file has the detector and its channel
+    let says = match (says.split_once(", "), says.split_once(',')) {
+        _ if says.eq_ignore_ascii_case(stem) => "",
+        (_, Some((head, rest))) if head.eq_ignore_ascii_case(stem) => rest.trim(),
+        (Some((head, rest)), _) if head.len() <= 6 => rest.trim(),
         _ => says.as_str(),
     };
     let mut id = stem.to_ascii_uppercase();

@@ -8,6 +8,7 @@ A file with the traces of an LC or a GC and no mass spectra is a sample with zer
 | `.cmbx` | Chromeleon 7 (Thermo Fisher, Dionex) | `chromeleon-cmbx`, `mzlab-lettori/src/chromeleon/` | `aperti` | below |
 | `.unt`, `.u2` | HyStar 3 (Bruker) | `bruker-lc`, `mzlab-lettori/src/bruker/lc_only.rs` | `bruker` | `bruker.md`, "HyStar 3" |
 | `.ch`, `.uv`, or a `.D` folder of them | ChemStation (Agilent) | `agilent-d`, `mzlab-core/src/agilent/run.rs` | `agilent` | `agilent-detectors.md` |
+| `.dx`, also with its mass spectra beside it | OpenLab CDS 2 (Agilent) | `agilent-dx`, `mzlab-core/src/agilent/reader_dx.rs` | `agilent` | `agilent-detectors.md`, "OpenLab CDS 2" |
 | `.gcd`, or an `.lcd` with no masses | GCsolution, LabSolutions (Shimadzu) | `shimadzu`, `mzlab-lettori/src/shimadzu/lss.rs` | `shimadzu` | `shimadzu.md`, "Detectors" |
 
 `mzlab-lettori/src/traces.rs` is the reader the first three share: a format gives a `Source` (the names of its samples, the traces of one of them, what the file says of it) and `TraceReader` does the rest. The traces of a sample are read when it is opened. A new format of this kind needs only its `Source`.

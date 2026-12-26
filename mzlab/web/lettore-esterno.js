@@ -21,6 +21,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd[1-4]\.ms)$/i.test(n))) return "agilent";
   if (names.length === 1 && /\.(ms|ch|uv)$/i.test(names[0])) return "agilent";      // the `data.ms` or a detector file of a ChemStation run, copied out of its folder under any name
+  if (/\.dx$/i.test(names[0])) return "agilent";      // an injection of OpenLab, with the files of its spectra (imzml-pair.js)
   if (names.some(n => /(^|[/\\])[^/\\]+\.(unt|u2)$/i.test(n))) return "bruker";      // what HyStar measured, without mass data (bruker.md)
   if (names.some(n => /\.d[/\\][^/\\]+\.(ch|uv)$/i.test(n))) return "agilent";      // a ChemStation run without a mass spectrometer
   if (names.length === 1 && /\.(qgd|lcd|gcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd`, GC `.gcd` or LC `.lcd` (shell.js moduliToNat): one file, one sample

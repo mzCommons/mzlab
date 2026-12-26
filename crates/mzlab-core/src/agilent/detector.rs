@@ -8,7 +8,9 @@ use crate::wiff::dad::DadData;
 /// Where the points of a trace begin, and the UV records.
 const CH_DATA: usize = 0x1800;
 const UV_DATA: usize = 0x1000;
-/// The same of version 31.
+/// The factor of the UV values in version 131.
+const UV_FACTOR: usize = 0xC0D;
+/// Where the UV records of version 31 begin.
 const UV_DATA_31: usize = 0x200;
 /// The head of a UV record: its kind (67 for differences, 70 for the values themselves as `f64`), its length, the time (ms), the first and last wavelength and the step (twentieths of nm), 8 bytes of settings.
 const UV_HEAD: usize = 22;
@@ -41,9 +43,26 @@ pub(super) fn known(head: &[u8]) -> bool {
     UV_VERSIONS.contains(&v) || ch::VERSIONS.contains(&v)
 }
 
+/// The UV spectra of OpenLab: a record of values holds them divided by the factor of the head twice.
+pub(super) fn scale_twice(mut b: Vec<u8>) -> Vec<u8> {
+    let plain = at(&b, UV_DATA).map(u16::from_le_bytes) == Some(UV_KIND_PLAIN);
+    if let Some(factor) = scale(&b, UV_FACTOR).filter(|_| plain && version(&b) == b"131") {
+        b[UV_FACTOR..UV_FACTOR + 8].copy_from_slice(&(factor * factor).to_be_bytes());
+    }
+    b
+}
+
+/// The channel a file of these says it is of (`DAD1A`).
+pub(super) fn channel(b: &[u8]) -> Option<String> {
+    let says = places(b).says_of(b);
+    let name = says.split(',').next()?.trim();
+    let plain = name.len() <= 12 && name.bytes().all(|c| c.is_ascii_alphanumeric());
+    (plain && !name.is_empty()).then(|| name.to_string())
+}
+
 pub(super) fn is_detector(name: &str) -> bool {
     let ext = name.rsplit_once('.').map_or("", |(_, e)| e);
-    !name.starts_with('.') && (ext.eq_ignore_ascii_case("uv") || ext.eq_ignore_ascii_case("ch"))
+    !name.starts_with('.') && ["uv", "ch", "it"].iter().any(|e| ext.eq_ignore_ascii_case(e))
 }
 
 /// The version a file begins with, as a text after its length.
@@ -102,7 +121,7 @@ impl Uv {
         let b = bytes.as_slice();
         let (data, factor) = match version(b) {
             b"31" => (UV_DATA_31, 0x13E),
-            b"131" => (UV_DATA, 0xC0D),
+            b"131" => (UV_DATA, UV_FACTOR),
             _ => return None,
         };
         let (declared, scale) = (u32::from_be_bytes(at(b, 0x116)?), scale(b, factor)?);
@@ -312,9 +331,11 @@ impl super::AgilentD {
         }
         self.uv = found.uv;
         self.detectors_lost = found.damaged;
+        let small = self.traces.len();
         for t in found.traces {
             // a MassHunter GC writes the same trace in `AcqData` too: that one stays, with the unit only the `.ch` has
-            match self.traces.iter_mut().find(|h| same_points(h, &t)) {
+            let known = self.traces[..small].iter_mut();
+            match known.into_iter().find(|h| same_points(h, &t)) {
                 Some(h) => h.unit = t.unit,
                 None => self.traces.push(t),
             }

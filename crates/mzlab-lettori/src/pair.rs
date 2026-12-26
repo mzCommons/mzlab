@@ -1,5 +1,6 @@
 //! Which file is the companion of which in a run of two files: `X.wiff` goes with `X.wiff.scan` (SCIEX), `X.imzML` with `X.ibd` (imaging), same base name, case-insensitive.
 //! ONE rule for the app (`opening.rs`), the CLI (`pair`, `convert`, `channels`) and the site (`wiff-pair.js`, proved equal by `tests/test_wiff_pair.py`; `imzml-pair.js` for an imzML).
+//! An OpenLab `X.dx` with a mass spectrometer has more: `X.MSScan.bin`, `X.MSPeak.bin`, `X.MSProfile.bin` (`parts_in_dir`, `companions_in_dir`).
 //! The rule is on names only: nothing here reads a file, and the folder listing (`companion_in_dir`) reads names, never contents.
 
 /// A name that belongs to a pair, and which half it is.
@@ -108,6 +109,49 @@ pub fn companion_in_dir(path: &std::path::Path) -> Option<Companion> {
     })
 }
 
+/// The end of the files that hold the mass spectra of an OpenLab `.dx`, after the name of the run.
+pub const DX_PARTS: [&str; 3] = [".msscan.bin", ".mspeak.bin", ".msprofile.bin"];
+const DX: &str = ".dx";
+
+/// Is `name` one of the files beside a `.dx`? It is never a run of its own, as a `.wiff.scan` is not.
+pub fn is_dx_part(name: &str) -> bool {
+    let low = name.to_ascii_lowercase();
+    let own = low.rsplit(['/', '\\']).next().unwrap_or(&low);
+    DX_PARTS.iter().any(|e| own.len() > e.len() && own.ends_with(e))
+}
+
+/// Every other file of the run `path` leads, in its own folder: the second half of a pair, or the spectra of an OpenLab `.dx`, in the order of `DX_PARTS`.
+pub fn companions_in_dir(path: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let low = name.to_ascii_lowercase();
+    let Some(stem) = low.strip_suffix(DX) else {
+        return companion_in_dir(path)
+            .and_then(|c| c.found)
+            .into_iter()
+            .collect();
+    };
+    let dir = match path.parent() {
+        Some(d) if !d.as_os_str().is_empty() => d,
+        _ => std::path::Path::new("."),
+    };
+    let mut names: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .collect();
+    names.sort();
+    let part = |end: &&str| {
+        let wanted = format!("{stem}{end}");
+        let same = |p: &&std::path::PathBuf| {
+            let n = p.file_name().unwrap_or_default().to_string_lossy();
+            n.to_ascii_lowercase() == wanted && p.is_file()
+        };
+        names.iter().find(same).cloned()
+    };
+    DX_PARTS.iter().filter_map(part).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,6 +176,20 @@ mod tests {
         assert_eq!(companion_name("T 1.imzML").as_deref(), Some("T 1.ibd"));
         assert_eq!(companion_name("T 1.ibd").as_deref(), Some("T 1.imzML"));
         assert_eq!(pick("T.ibd", ["T.imzml"]), Some("T.imzml"));
+    }
+
+    #[test]
+    fn the_spectra_of_a_dx_are_beside_it() {
+        assert!(is_dx_part("a/Run 1.MSScan.bin"));
+        assert!(!is_dx_part("AcqData/MSScan.bin"));
+        let dir = std::env::temp_dir().join(format!("dx_parts_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for n in ["r.dx", "R.mspeak.bin", "r.MSScan.bin", "other.MSScan.bin"] {
+            std::fs::write(dir.join(n), "").unwrap();
+        }
+        let found = companions_in_dir(&dir.join("r.dx"));
+        assert_eq!(found, [dir.join("r.MSScan.bin"), dir.join("R.mspeak.bin")]);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

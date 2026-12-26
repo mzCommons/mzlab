@@ -32,6 +32,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "uimf" => "UIMF ion mobility run (Pacific Northwest National Laboratory)",
         "unt" | "u2" => "HyStar detector traces or diode array spectra (Bruker)",
         "arw" => "Empower text export of a chromatogram (Waters)",
+        "dx" => "OpenLab CDS injection (Agilent Technologies)",
         "cmbx" => "Chromeleon sequence backup (Thermo Fisher Scientific)",
         "ch" | "uv" => "ChemStation detector file (Agilent Technologies)",
         "xms" => "MS Workstation XMS run of a triple quadrupole (Varian, Bruker)",

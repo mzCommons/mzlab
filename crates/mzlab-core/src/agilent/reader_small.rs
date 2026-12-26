@@ -11,13 +11,24 @@ pub(super) fn has_index(fs: &FileSet) -> bool {
     any.any(|n| find(fs, n).is_some())
 }
 
-/// The folder has the traces of a MassHunter module (`.cd` with its `.cg`).
-pub(super) fn has_traces(fs: &FileSet) -> bool {
-    [".cd", ".cg"].iter().all(|e| fs.find(e).is_some())
+/// A run without mass spectra is known by the signals of its detectors, or by the traces of a MassHunter module (`.cd` with its `.cg`).
+pub(super) fn only_detectors(fs: &mut FileSet) -> Fiducia {
+    let signals = lc::detector_files(fs);
+    if signals.iter().any(|(i, _)| super::super::detector::known(&fs.testa(*i, 4))) {
+        return Fiducia::Si;
+    }
+    let traces = [".cd", ".cg"].iter().all(|e| fs.find(e).is_some());
+    match find(fs, DEVICES) {
+        Some(_) if traces => Fiducia::Forse,
+        _ => Fiducia::No,
+    }
 }
 
 /// A run without the list of its scans is what its detectors measured. `points`: it has the points of scans, which cannot be found without that list.
-pub(super) fn detectors_only(mut d: AgilentD, points: bool) -> Result<AgilentD> {
+pub(super) fn with_scans(mut d: AgilentD, scans: bool, points: bool) -> Result<AgilentD> {
+    if scans {
+        return Ok(d);
+    }
     if d.traces.is_empty() {
         // a file of a detector that does not read is damaged; without one, it is the scans that are missing
         return Err(match d.notes.first().filter(|_| d.detectors_lost > 0) {
@@ -65,4 +76,20 @@ pub(super) fn read_small(
         );
     }
     Ok((small, unread))
+}
+
+/// The file with the points of the scans, `MSPeak.bin` unless it is empty (or a run with ion mobility has its own, `peaks` false) and there is `MSProfile.bin`: its place and its name.
+pub(super) fn points_file(fs: &FileSet, peaks: bool) -> (Option<usize>, &'static str) {
+    let peak = find(fs, PEAK);
+    let profile = find(fs, PROFILE);
+    let at = (peak.filter(|&i| fs.members[i].dim > 0 && peaks))
+        .or(profile)
+        .or(peak);
+    let own = if at.is_some() && at == profile { PROFILE } else { PEAK };
+    (at, own)
+}
+
+/// The bytes of the member `i`, which stays in the set without them.
+pub(super) fn take_data(fs: &mut FileSet, i: usize) -> Box<dyn ReadAt> {
+    std::mem::replace(&mut fs.members[i].data, Box::new(Vec::<u8>::new()))
 }
