@@ -17,6 +17,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["flow", "missing", "/nonexistent/run", "--mz", "100"],
     &["file", "sequence", "/nonexistent/x.sld"],
     &["lib", "default", "/no/x.mzML", "--catalog", "/no/c.json"],
+    &["lib", "edit", "/no/lib.msp"],
     &["lib", "find", "x", "/no/lib.mgf"],
     &["lib", "manifest", "/no/lib.mgf"],
     &["campaign", "decide", "/nonexistent/c", "--decision", "{}"],

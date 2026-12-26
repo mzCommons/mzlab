@@ -10,6 +10,8 @@ name = "mzlab-cli"
 path = "src/main.rs"
 
 [dependencies]
+# the edit plan of `lib edit` (mzlab-lib already links it)
+serde_json = { version = "1", features = ["float_roundtrip"] }
 mzlab-core = { path = "../mzlab-core", features = ["isotopi-tutti", "wiffwrite", "ms2annot"] }
 mzlab-lib = { path = "../mzlab-lib", features = ["flow"] }
 mzlab-chem = { path = "../mzlab-chem" }
@@ -46,4 +48,3 @@ mzlab-mol = { path = "../mzlab-mol" }
 tempfile = "3"
 # the synthetic Thermo `.raw` files of the tests
 mzlab-rawsynth = { path = "../mzlab-rawsynth" }
-serde_json = { version = "1", features = ["float_roundtrip"] }

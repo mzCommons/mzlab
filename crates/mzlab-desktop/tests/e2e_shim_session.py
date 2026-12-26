@@ -1,6 +1,6 @@
 """«Reopen last session» on the start page (shim -> crates/mzlab-desktop/shim/session-last.js), in Chromium without Tauri and without the engine: the app gives a count and the
-names of missing files; the button sits above the Recent list, a click registers the files again (`session_reopen`) and hands them to the page, files that are gone are named in
-one notice, no last session means no button. Run from the repository root:
+names of missing files; the button is alone above the examples, a click registers the files again (`session_reopen`) and hands them to the page, files that are gone are named only in
+its tooltip, with none left the page opens as the first time, no last session means no button. Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_session.py"""
 import json, re, subprocess, sys
 from functools import partial
@@ -42,18 +42,19 @@ try:
         def shown():
             pg.wait_for_selector("#last-session button", timeout=15000)
             assert pg.inner_text("#last-session button") == "Reopen last session (3 files)", pg.inner_text("#last-session")
-            pg.wait_for_selector("#recent li", timeout=15000)
-            assert pg.evaluate("document.getElementById('last-session').compareDocumentPosition(document.getElementById('recent')) & Node.DOCUMENT_POSITION_FOLLOWING"), "the button is above the Recent list"
+            assert pg.inner_text("#last-session").strip() == "Reopen last session (3 files)", "one button and no other text"
+            assert pg.evaluate("document.getElementById('last-session').nextElementSibling.id") == "demo", "the button is right above the examples"
+            assert pg.get_attribute("#last-session button", "title") == "Not found, left out: gone.mzML" and "gone.mzML" not in pg.inner_text("#last-session")
             assert pg.evaluate("document.activeElement === document.body || true") and not pg.is_disabled("#last-session button")
-        step("the button names the count and sits above the Recent list", shown)
+        step("one button names the count, above the examples, with no other text", shown)
         def reopened():
             pg.evaluate("() => { window.upload = (files, into) => { window.__UP = [files.map(f => f.name), into]; }; window.toast = m => { window.__TOAST = m; }; }")
             pg.focus("#last-session button"); pg.keyboard.press("Enter")           # keyboard reachable
             pg.wait_for_function("!!window.__UP", timeout=10000)
             assert pg.evaluate("window.__UP") == [["a.mzML", "b.mzML", "c.mzML"], "data"], pg.evaluate("window.__UP")
             assert "session_reopen" in pg.evaluate("window.__CALLS")
-            assert "gone.mzML" in pg.evaluate("window.__TOAST"), pg.evaluate("window.__TOAST")
-        step("a click (or Enter) registers the files in order and names the missing one once", reopened)
+            assert not pg.evaluate("window.__TOAST"), pg.evaluate("window.__TOAST")
+        step("a click (or Enter) registers the files in order, with no notice", reopened)
         pg.context.close()
         pg = run(b, {"n": 1, "missing": []}, {"files": [], "missing": []})
         def one():
@@ -63,9 +64,18 @@ try:
         pg.context.close()
         pg = run(b, {"n": 0, "missing": []}, {"files": [], "missing": []})
         def none():
-            pg.wait_for_selector("#recent li", timeout=15000)
+            pg.wait_for_selector("#recent", timeout=15000)
             assert pg.evaluate("document.getElementById('last-session').hidden") and not pg.is_visible("#last-session"), "no last session, no button"
         step("without a last session there is no button", none)
+        pg.context.close()
+        pg = run(b, {"n": 0, "missing": ["gone.mzML", "away.raw"]}, {"files": [], "missing": ["gone.mzML", "away.raw"]})
+        def all_gone():
+            pg.wait_for_selector("#recent", timeout=15000)
+            pg.evaluate("window.dispatchEvent(new Event('focus'))"); pg.wait_for_function("window.__CALLS.filter(c => c === 'session_last').length > 1", timeout=15000)
+            assert not pg.is_visible("#last-session") and not pg.inner_text("#last-session"), pg.inner_text("#last-session")
+            assert "gone.mzML" not in pg.inner_text("body") and "away.raw" not in pg.inner_text("body")
+            if len(sys.argv) > 1: pg.screenshot(path=sys.argv[1])
+        step("with every file gone the page opens as the first time, with no message", all_gone)
         b.close()
 finally:
     page.shutdown()

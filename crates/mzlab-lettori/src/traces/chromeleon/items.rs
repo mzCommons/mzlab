@@ -1,6 +1,7 @@
-//! The items of a Chromeleon sequence (docs/agenti/traces.md): its `.cmd` is a protocol-buffer message with a header (field 18) and then a body (field 19) per
-//! item, in the same order. Only the fields named here are read.
+//! The items of a Chromeleon sequence (docs/agenti/traces.md): its `.cmd` is a protocol-buffer message with the headers of the items (field 18) and then their bodies (field 19).
+//! A body names its item, and a sequence that keeps its history has the older versions of a body after the current one. Only the fields named here are read.
 use crate::traces::About;
+use std::collections::HashMap;
 
 /// An injection: its channels, and what the sequence says of it.
 #[derive(Default)]
@@ -8,7 +9,9 @@ pub(super) struct Injection {
     id: Vec<u8>,
     pub(super) name: String,
     pub(super) channels: Vec<Channel>,
-    /// Raw data of a kind that is not read (the spectra of a diode array, a mass spectrometer).
+    /// The spectra of its diode arrays.
+    pub(super) fields: Vec<Channel>,
+    /// Raw data of a kind that is not read (a mass spectrometer).
     pub(super) unread: Vec<String>,
     pub(super) about: About,
 }
@@ -94,6 +97,44 @@ fn integer(b: &[u8], path: &[u64], field: u64) -> Option<u64> {
 
 const ORIGIN: &str = "chromeleon";
 
+/// The channel of a signal or of a field of spectra, whose description is the field `about` of its data.
+fn channel(body: &[u8], raw: String, about: u64, values: u64) -> Channel {
+    let name = text(body, &[28]);
+    // `WVL:254 nm`
+    let nm = text(body, &[5, about, 7]);
+    let nm = nm.strip_prefix("WVL:").filter(|_| about == SIGNAL);
+    // not twice, as in `EXT450NM`
+    let nm = nm.filter(|nm| !name.contains(nm.split(' ').next().unwrap_or_default()));
+    Channel {
+        name: nm.map_or(name.clone(), |nm| format!("{name} {nm}")),
+        raw,
+        points: integer(body, &[5, about], 4).unwrap_or(0) as usize,
+        unit: text(body, &[5, about, values, 3]),
+        quantity: text(body, &[5, about, values, 4]),
+    }
+}
+
+const SIGNAL: u64 = 3;
+const SPECTRA: u64 = 4;
+
+/// The headers of the items, each with the current version of its body.
+fn paired<'a>(heads: &[&'a [u8]], bodies: &[&'a [u8]]) -> Vec<(&'a [u8], &'a [u8])> {
+    let mut of = HashMap::new();
+    for body in bodies {
+        if let Some(id) = at(body, &[25]) {
+            of.entry(id).or_insert(*body);
+        }
+    }
+    let same = heads.len() == bodies.len();
+    let one = |(k, head): (usize, &&'a [u8])| {
+        let named = at(head, &[5]).and_then(|id| of.get(id).copied());
+        // without its name the body is the one in the same place
+        let placed = || bodies.get(k).copied().filter(|_| same);
+        Some((*head, named.or_else(placed)?))
+    };
+    heads.iter().enumerate().filter_map(one).collect()
+}
+
 /// The injections of the `.cmd`, in the order of their times, with the name of the sequence and its instrument.
 pub(super) fn read(cmd: &[u8]) -> Vec<Injection> {
     let part = |field: u64| {
@@ -102,7 +143,9 @@ pub(super) fn read(cmd: &[u8]) -> Vec<Injection> {
             _ => None,
         })
     };
-    let items: Vec<(&[u8], &[u8])> = part(18).zip(part(19)).collect();
+    let heads: Vec<&[u8]> = part(18).collect();
+    let bodies: Vec<&[u8]> = part(19).collect();
+    let items = paired(&heads, &bodies);
     let kind = |head: &[u8]| text(head, &[3, 3]);
     let mut run: Vec<(&str, String)> = Vec::new();
     let mut out: Vec<Injection> = Vec::new();
@@ -121,21 +164,19 @@ pub(super) fn read(cmd: &[u8]) -> Vec<Injection> {
         let kind = kind(head);
         let raw = text(body, &[5, 6]);
         let owner = at(head, &[6]).and_then(|id| out.iter_mut().find(|i| i.id == id));
-        let Some(owner) = owner.filter(|_| !raw.is_empty() && kind != "AuditTrail") else {
+        let Some(owner) = owner.filter(|_| !raw.is_empty()) else {
             continue;
         };
-        let name = text(body, &[28]);
-        if kind != "Signal" {
-            owner.unread.push(format!("{name} ({kind})"));
-            continue;
+        match kind.as_str() {
+            "Signal" => owner.channels.push(channel(body, raw, SIGNAL, 6)),
+            "SpectralField" => owner.fields.push(channel(body, raw, SPECTRA, 7)),
+            // a log, and what the program computed from the data
+            "AuditTrail" | "CustomRawItem" => {}
+            _ => {
+                let name = text(body, &[28]);
+                owner.unread.push(format!("{name} ({kind})"));
+            }
         }
-        owner.channels.push(Channel {
-            name,
-            raw,
-            points: integer(body, &[5, 3], 4).unwrap_or(0) as usize,
-            unit: text(body, &[5, 3, 6, 3]),
-            quantity: text(body, &[5, 3, 6, 4]),
-        });
     }
     for i in &mut out {
         // the detectors first; the file has no order of its own

@@ -34,6 +34,8 @@ const HYP_PPM: f64 = 5.0;
 /// Fragments: tolerance (Da and ppm, the wider), lowest peak over the base peak, distance from the precursor of the last peak read (Da).
 const FRAG_DA: f64 = 1.2e-3;
 const FRAG_PPM: f64 = 6.0;
+/// The groups whose neutral loss the page shows as evidence (no weight in the score).
+const LOST: [&str; 2] = ["glucuronide", "sulfate"];
 const FRAG_REL: f64 = 0.01;
 const FRAG_PREC: f64 = 0.02;
 
@@ -162,6 +164,7 @@ struct Row {
     losses: Option<f64>,
     m1: Option<f64>,
     shape: Option<f64>,
+    lost: Option<&'static str>,
 }
 
 struct Ranker<'r, 'a> {
@@ -222,9 +225,20 @@ impl<'r, 'a> Ranker<'r, 'a> {
             losses: of(self.inp.mz - mz),
             m1: self.inp.m1.get(r).copied().flatten(),
             shape: self.shape_of(r),
+            lost: self.lost(mz, &peaks),
             mz,
             peaks,
         }
+    }
+
+    /// The conjugation group the MS2 of the row loses from its precursor, when one of the groups named in `LOST` does. Evidence only.
+    fn lost(&self, mz: f64, peaks: &[(f64, f64)]) -> Option<&'static str> {
+        let sorted: Vec<f64> = peaks.iter().map(|p| p.0).collect();
+        LOST.iter().copied().find(|name| {
+            self.groups
+                .iter()
+                .any(|(g, _, m)| g == name && near(&sorted, mz - m))
+        })
     }
 
     /// The formulas of the row: in the elements of the parent, those of the hypotheses it does not reach, and those of a conjugate of a formula of the parent.
@@ -301,6 +315,7 @@ impl<'r, 'a> Ranker<'r, 'a> {
             m1: row.m1.filter(|_| expected > 0.0).map(|r| r / expected),
             shape: row.shape,
             group: group.map(|(name, _, _)| (*name).to_string()),
+            loss: row.lost.map(str::to_string),
         }
     }
 

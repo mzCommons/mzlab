@@ -5,13 +5,14 @@ mod items;
 mod lzma2;
 mod points;
 
-use crate::traces::{About, Run, Source, TraceReader};
+use crate::traces::{kind_of, matrix, About, Run, Source, TraceReader};
 use items::{Channel, Injection};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::{sha1_dyn, SrcFile};
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::pressure_unit::pascal_per;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
+use mzlab_core::wiff::dad::DadData;
 use mzlab_core::zipread::{Archive, Entry};
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
@@ -50,7 +51,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let cmd = cmd.cloned().ok_or_else(|| refusal("no sequence in it"))?;
     let (cmd, whole) = zip.read(&cmd)?;
     let mut injections = items::read(&cmd);
-    injections.retain(|i| !i.channels.is_empty() || !i.unread.is_empty());
+    injections.retain(|i| !(i.channels.is_empty() && i.fields.is_empty() && i.unread.is_empty()));
     if injections.is_empty() {
         return Err(refusal(match whole {
             true => "the sequence holds no channel",
@@ -145,6 +146,28 @@ impl Backup {
         };
         Ok(Some((trace, whole)))
     }
+
+    /// The spectra of the first diode array of injection `k`, and how many arrays were not read whole.
+    fn dad(&mut self, k: usize) -> Result<(Option<DadData>, usize)> {
+        let fields = &self.injections[k].fields;
+        let Some(first) = fields.first() else {
+            return Ok((None, 0));
+        };
+        let others = fields.len() - 1;
+        let factor = kind_of(&first.unit).2 as f32;
+        let Some(entry) = self.entry(first) else {
+            return Ok((None, others + 1));
+        };
+        let (raw, there) = self.zip.read(&entry)?;
+        let (mut field, all) = points::spectra(&raw);
+        drop(raw);
+        for y in field.rows.iter_mut().flat_map(|r| &mut r.1) {
+            *y *= factor;
+        }
+        let lost = others + usize::from(!(there && all));
+        let any = !field.rows.is_empty();
+        Ok((any.then(|| matrix(field.nm, field.rows)), lost))
+    }
 }
 
 impl Source for Backup {
@@ -163,6 +186,9 @@ impl Source for Backup {
             run.traces
                 .extend(read.map(|r| r.0).filter(|t| !t.time.is_empty()));
         }
+        let (dad, lost) = self.dad(k)?;
+        run.dad = dad;
+        run.lost += lost;
         Ok(run)
     }
 

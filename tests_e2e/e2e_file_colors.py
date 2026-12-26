@@ -10,7 +10,7 @@ step = steps = Steps()
 D, src = Path(tempfile.mkdtemp(prefix="file_colors_")), synth("file_colors") / ds.HR_NAMES["fusion"]
 FILES = [str(shutil.copy(src, D / f"sample-{c}.mzML")) for c in "abcdefghij"]
 SHOTS = os.environ.get("SHOTS_COLORS")
-ROWS = """Object.fromEntries([...document.querySelectorAll('#flst .fl > input[data-k]')].map(b => { const f = E.files[+b.dataset.k], m = b.parentElement.querySelector('.flw');
+ROWS = """Object.fromEntries([...document.querySelectorAll('#flst .fl > input[data-k]')].map(b => { const f = E.files[+b.dataset.k], m = b.parentElement.querySelector('.file-line');
   return [fileBase(f.file)[7], { list: b.style.getPropertyValue('--fc'), parts: [...new Set(sibsOf(f).map(x => x.color))], w: fwidth(f), mark: m ? m.getBoundingClientRect().height : 0 }]; }))"""
 def rows(pg, n):
     wait_for_js(pg, f"document.querySelectorAll('#flst .fl > input[data-k]').length === {n} && E.files.every(f => !f._pre)", timeout=90000)
@@ -51,6 +51,10 @@ try:
                 pg.evaluate("UIP.theme = 'dark'; uipApply(); paintFiles(); renderFileList(); redrawAll()"); frames(pg, 30); pg.screenshot(path=f"{SHOTS}/nine-dark.png")
                 pg.evaluate("UIP.theme = 'light'; uipApply(); paintFiles(); renderFileList(); redrawAll()")
         step("the ninth file: the first colour again, a thicker line, shown in the list too", ninth)
+        def flow_sheet():
+            pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.getElementById('fl-css')", timeout=60000)      # the sheet of the canvas stays in the page
+            pg.click('#nav button[data-v="data"]'); assert rows(pg, 9) == seen, ("the stylesheet of Flow changed the line of the files", pg.evaluate(ROWS))
+        step("the line keeps its size after Flow has been open", flow_sheet)
         def reload():
             pg.evaluate("async () => { uiSave(true); await nbSave(true); }"); pg.reload(); ready(pg)
             assert rows(pg, 9) == seen, pg.evaluate(ROWS)

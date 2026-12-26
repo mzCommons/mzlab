@@ -6,6 +6,10 @@ use std::path::Path;
 use mzlab_core::error::Error;
 use mzlab_lib::find::find_text;
 
+// `lib edit`, here because the list of modules in lib.rs is at its size limit
+#[path = "lib_edit_cmd.rs"]
+pub(crate) mod edit;
+
 use crate::extract;
 use crate::Outcome;
 

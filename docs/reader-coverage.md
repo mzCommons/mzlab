@@ -24,6 +24,7 @@ Counted from the rows below, so only from real public files. **equal**: the data
 | Any maker (GAML) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | Any maker (AnIML) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | G.A.S. | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| PerkinElmer (TotalChrom) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | Any maker (mzDB) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | Shimadzu (Axima) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | Any maker (ANDI-MS export) | 3 read: 3 unchecked | not tested | not tested | not tested | not tested | not tested | not tested | 0 |

@@ -23,7 +23,7 @@ def test_workspace_version_bump_keeps_the_file_current():
 
 
 def test_file_names_every_registry_crate_of_the_lock():
-    text = (ROOT / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
+    text = (ROOT / "docs/licenses/THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
     lock = (ROOT / "Cargo.lock").read_text(encoding="utf-8")
     import re
     for block in lock.split("[[package]]")[1:]:
@@ -38,7 +38,7 @@ def test_ketcher_npm_packages_named_once_and_list_follows_the_bundle():
     import ketcher_npm
     d = json.loads((ROOT / "tools" / "ketcher-npm.json").read_text(encoding="utf-8"))
     assert d["bundle_sha256"] == ketcher_npm.bundle_digest(), "Ketcher changed: run python3 tools/ketcher_npm.py, then tools/third_party_notices.py"
-    text = (ROOT / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
+    text = (ROOT / "docs/licenses/THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
     npm = text.split("=== mzlab:npm ===", 1)[1]
     assert len(d["packages"]) > 100 and {"react", "react-dom"} <= {p["name"] for p in d["packages"]}
     for p in d["packages"]:
@@ -55,5 +55,5 @@ def test_hand_kept_sci_form_version_follows_the_lock():
     versions = {re.search(r'version = "(.*)"', b).group(1) for b in lock.split("[[package]]")[1:]
                 if re.search(r'name = "sci-form-(core|conformer|ff|qm)"', b)}
     assert len(versions) == 1, versions
-    row = next(l for l in (ROOT / "THIRD-PARTY-LICENSES.md").read_text(encoding="utf-8").splitlines() if l.startswith("| sci-form "))
+    row = next(l for l in (ROOT / "docs/licenses/THIRD-PARTY-LICENSES.md").read_text(encoding="utf-8").splitlines() if l.startswith("| sci-form "))
     assert f"| {versions.pop()} (" in row, row[:200]

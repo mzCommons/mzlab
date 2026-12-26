@@ -427,7 +427,7 @@ fn is_molecular_ion(c: &Rec) -> bool {
 }
 
 /// The «I know nothing» values sources write in a field (the same list as `clean_value` in `tools/librerie_extra.py`).
-pub(super) fn is_placeholder(v: &str) -> bool {
+pub(crate) fn is_placeholder(v: &str) -> bool {
     let v = v.trim();
     ["", "N/A", "NA", "NULL", "NONE", "UNKNOWN", "0"]
         .iter()

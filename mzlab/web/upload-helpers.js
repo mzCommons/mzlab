@@ -35,13 +35,15 @@ function dropDups(/** @type {FileCarica[]} */ files,/** @type {Map<FileCarica, s
   dups.forEach(f=>{const tr=[...document.querySelectorAll("#flist tr")].find(r=>r.querySelector(".ldname")?.getAttribute("title")===(row(f)||f).name);if(tr){tr.classList.add("dupflash");tr.scrollIntoView({block:"nearest"});setTimeout(()=>tr.classList.remove("dupflash"),1800)}});
   return files.filter(f=>!dups.includes(f))}
 /** A whole mzXML, mzML or CDF under the name of another format (public archives keep some as `.raw`) takes the name of what it holds, `mzlabFrom` keeps the one given for the notice
- * (`renamed.rs` of mzlab-lettori does the same in the CLI and the app, where a file of the disk is a stub with no bytes here). The data file of a Bruker run alone (`S1.yep`, `S1.baf`) is the run `S1.d`. */
+ * (`renamed.rs` of mzlab-lettori does the same in the CLI and the app, where a file of the disk is a stub with no bytes here). The data file of a Bruker run alone (`S1.yep`, `S1.baf`) is the run `S1.d`;
+ * a `.raw` of TotalChrom takes the ending its module goes by. */
 async function openFormats(/** @type {FileCarica[]} */ files){
   return (await Promise.all(files.map(async f=>{
     if(!(f instanceof File)||f.mzlabNat||f.mzlabModulo||f.mzlabGz||f.mzlabZipError||/\.(i?mzml|ibd|gz|zip|scan)$/i.test(f.name))return f;
     const b=/\.(yep|baf)$/i.exec(f.name),k=b&&b[1].toLowerCase(),h=k&&new Uint8Array(await f.slice(0,8).arrayBuffer().catch(()=>new ArrayBuffer(0))),name=f.name.slice(0,-4)+".d";
     if(h&&(/^application\/x-mzlab-file/.test(f.type)||(k==="yep"?[89,101,108,108,111,112]:[9,0,160,191]).every((x,i)=>h[k==="yep"?i:i+4]===x)))return AgilentD.toMzml([{name,root:CartCarica.dir(f)+name+"/",bruker:true,missing:[],found:[],files:{[/** @type {string} */ (k)]:f}}]);
     const t=await f.slice(0,4096).text().catch(()=>""),kind=/<mzXML/.test(t)?"mzXML":/<(indexed)?mzML/.test(t)?"mzML":/^CDF[\x01\x02]/.test(t)?"CDF":"";      // a file that cannot be read says so when it is opened
+    if(t.startsWith("PENX")&&/\.raw$/i.test(f.name))return CartCarica.renamed(f,f.name.slice(0,-3)+"penx");
     if(!kind||f.name.toLowerCase().endsWith("."+kind.toLowerCase())||(kind==="CDF"&&/\.nc$/i.test(f.name)))return f;
     const g=/** @type {FileCarica} */ (CartCarica.renamed(f,f.name.replace(/(.)\.[^.]*$/,"$1")+"."+kind));g.mzlabFrom=f.name;return g}))).flat()}
 /** A loose file with the name of a row of the list (another size, or read in part: else the same size is a duplicate, dropDups) must not replace that row and inherit its role, time and
