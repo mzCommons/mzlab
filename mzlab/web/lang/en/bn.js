@@ -295,7 +295,7 @@ I18N.add("en", {
   "bn.idn.ign.dup": "already loaded",
   "bn.idn.ign.partD": "{p} without precursor, {k} without peaks, {b} damaged",
   "bn.idn.ign.more": "… and {n} more",
-  "bn.idn.noRes": "No candidates",
+  "bn.idn.noRes": "No valid match",
   "bn.idn.noSel": "Select a library",
   "bn.idn.res": "Candidates",
   "bn.idn.get": "Download…",

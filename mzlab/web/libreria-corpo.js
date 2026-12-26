@@ -181,7 +181,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const dlgHtml = () => `<div class="top" style="display:flex;align-items:center"><h3 style="margin:0;flex:1" title="${I18N.t("lib.intro")}">${I18N.t("lib.title")}</h3><button class="x" id="lib-x" title="${I18N.t("common.close")}" aria-label="${I18N.t("common.close")}">&times;</button></div>
     <div class="lib-tabs" role="tablist" aria-label="${I18N.t("lib.title")}">${tabs()}</div>
     <section id="lib-spectra-more" role="tabpanel" aria-labelledby="lib-tab-spectra"><div id="lib-list" class="lib-now"></div><div class="lib-row"><button id="lib-fall" hidden>${I18N.t("lib.indexAll")}</button></div>
-    <div class="lib-add drop" id="lib-drop" title="${I18N.t("lib.drop")} ${I18N.t("lib.add.nist")}"><button id="lib-pick" class="go">${I18N.t("lib.pick")}</button> <button id="lib-pickdir">${I18N.t("lib.pickDir")}</button>
+    <div class="lib-add drop" id="lib-drop" title="${I18N.t("lib.drop")} ${I18N.t("lib.add.nist")}"><button id="lib-pick" class="go">${I18N.t("lib.pick")}</button> <button id="lib-pickdir">${I18N.t("lib.pickDir")}</button> <button id="lib-edit" title="${I18N.t("lib.edit.open.tip")}">${I18N.t("lib.edit.open")}</button>
       <input type="file" id="lib-file" accept=".msp,.msl,.mgf,.json,.jsonl,.ndjson,.txt,.mzlib" multiple hidden><input type="file" id="lib-dirin" webkitdirectory multiple hidden></div>
     <div id="lib-st"></div>
     <details class="lib-more" id="lib-find"><summary>${I18N.t("lib.find.title")}</summary><div id="lib-find-box"></div></details>
@@ -205,6 +205,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       const input = d.querySelector("#lib-file"), dirin = d.querySelector("#lib-dirin"), drop = d.querySelector("#lib-drop");
       d.querySelector("#lib-pick").onclick = () => input.click();
       d.querySelector("#lib-pickdir").onclick = () => dirin.click();
+      d.querySelector("#lib-edit").onclick = () => import("./libreria-editor.js").then(m => m.openEditor({ call, saveBlob, lab: /** @type {any} */ (window).LIB.myLab, changed: refresh })).catch(e => { d.querySelector("#lib-st").textContent = I18N.why(e); });
       d.querySelector("#lib-fchoose").onclick = async (/** @type {Event} */ ev) => { if (!T() && !folderOk()) { CAPACITA.serve("cartella", /** @type {HTMLElement} */ (ev.currentTarget)); return; } try { await chooseFolder(); } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e && e.name !== "AbortError") d.querySelector("#lib-st").innerHTML = `<div class="err">${EHt(e.message)}</div>`; } refresh(); };
       d.querySelector("#lib-fgrant").onclick = async () => { await grantOnce(); refresh(); };
       d.querySelector("#lib-fbrowser").onclick = async () => { await useBrowserFolder(); refresh(); };
