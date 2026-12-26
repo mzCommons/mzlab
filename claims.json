@@ -50,25 +50,6 @@
     ],
     "seen": 1798279060
   },
-  "NIGHT-1226-REDS": {
-    "branch": "claude/night-reds-dec26",
-    "checkout": "4b4e02ae3caa48939ba9a3402afb1409",
-    "created": 1798279221,
-    "expires": 1798290021,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/service-worker.md",
-      "mzlab/web/sw.js",
-      "mzlab/web/tavola-periodica.js",
-      "tests/sw_cache_node.mjs",
-      "tests_e2e/e2e_flow_row_evidence.py",
-      "tests_e2e/e2e_mappa_tabella.py",
-      "tests_e2e/e2e_motore_recupero.py",
-      "tests_e2e/e2e_tavola_formula.py"
-    ],
-    "seen": 1798279221
-  },
   "NOISE-JITTER-FLOOR": {
     "branch": "claude/noise-jitter-floor",
     "checkout": "99e3018a3015454abcc38b46b4b9d1c9",
