@@ -21,6 +21,8 @@ const NO_WINDOW: u8 = 4;
 const BEAM: u8 = 8;
 #[cfg(feature = "mobility")]
 const FRAME: u8 = 16;
+/// The file states no retention time: without it the index of the site would show an axis of zeros.
+const UNTIMED: u8 = 32;
 
 #[derive(Default)]
 struct Out(Vec<u8>);
@@ -137,7 +139,8 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
         u8::from(e.sim) * SIM
             + u8::from(e.observed) * OBSERVED
             + u8::from(e.no_window) * NO_WINDOW
-            + u8::from(e.beam) * BEAM,
+            + u8::from(e.beam) * BEAM
+            + u8::from(e.untimed) * UNTIMED,
     );
     o.pair(e.window);
     o.number(e.ce);
@@ -339,6 +342,7 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
         observed: flags & OBSERVED != 0,
         no_window: flags & NO_WINDOW != 0,
         beam: flags & BEAM != 0,
+        untimed: flags & UNTIMED != 0,
         window: i.pair()?,
         ce: i.number()?,
         iso_half: i.number()?,

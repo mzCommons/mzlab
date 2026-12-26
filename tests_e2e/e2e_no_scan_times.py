@@ -1,6 +1,6 @@
 # e2e_no_scan_times: an mzML whose scans state no retention time shows no number in its place (chart, map, spectrum header, scan list, file tab) and says so in one
-# sentence; a file where only some scans lack it opens with those scans counted as damaged (#7480). Synthetic (tools/mzml_msconvert_synthetic.py), no laboratory data.
-import json, os, re, shutil, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# sentence; a file where only some scans lack it opens with those scans counted as damaged (#7480); an mzXML without `retentionTime`, read by the module, says the same (#8545). Synthetic (tools/mzml_msconvert_synthetic.py), no laboratory data.
+import base64, json, os, re, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 sys.path.insert(0, str(ROOT / "tools"))
 import mzml_msconvert_synthetic as gen
@@ -79,6 +79,17 @@ def gap(pg):
         assert not pg.evaluate("E.files[0].no_times")
         pg.wait_for_function("E.panels.some(p => p.type === 'chrom' && p._a && p._a.sr.length) && !document.querySelector('.pnl .eh-go')", timeout=20000)
     step("two scans without a time in a file that has times count as damaged, and the chromatogram is drawn", counted)
+def module(pg):
+    said = pg.evaluate("I18N.t('msg.noTimes')")
+    def told():
+        assert pg.evaluate("E.files[0].no_times") is True
+        pg.wait_for_function("t => document.querySelector('.pnl .eh-go')?.textContent === t", arg=said, timeout=20000)
+        assert ask(pg, "api/scanlist?k=0&level=1")["rt"] == [None] * 3
+    step("an mzXML without times says it too: the mark crosses from the module that reads the file", told)
+def mzxml():
+    peaks = base64.b64encode(struct.pack(">6d", 100.5, 10, 200.5, 20, 300.5, 30)).decode()
+    scan = '<scan num="%d" msLevel="1" polarity="+" scanType="Full" centroided="1" peaksCount="3"><peaks precision="64" byteOrder="network" contentType="m/z-int" compressionType="none" compressedLen="0">' + peaks + "</peaks></scan>"
+    return '<?xml version="1.0"?>\n<mzXML xmlns="http://sashimi.sourceforge.net/schema_revision/mzXML_3.2"><msRun scanCount="3">' + "".join(scan % (i + 1) for i in range(3)) + "</msRun></mzXML>\n"
 def run():
     d = tempfile.mkdtemp(prefix="notime_")
     try:
@@ -86,9 +97,9 @@ def run():
         gen.scrivi(whole, scans=24, peaks1=8, peaks2=4, variante="senza_wrapper")
         text = open(whole, encoding="utf-8").read(); n = len(TIME.findall(text)); assert n >= 6, n
         k = iter(range(n))
-        files = {"none": TIME.sub("", text), "gap": TIME.sub(lambda m: "" if next(k) in (1, 3) else m.group(0), text)}
-        for port, (name, check) in enumerate((("none", timeless), ("gap", gap)), 8895):
-            f = os.path.join(d, name + ".mzML"); open(f, "w", encoding="utf-8").write(files[name])
+        files = {"none": TIME.sub("", text), "gap": TIME.sub(lambda m: "" if next(k) in (1, 3) else m.group(0), text), "module": mzxml()}
+        for port, (name, check) in enumerate((("none", timeless), ("gap", gap), ("module", module)), 8895):
+            f = os.path.join(d, name + (".mzXML" if name == "module" else ".mzML")); open(f, "w", encoding="utf-8").write(files[name])
             r = Run(port=port, wd=f"/tmp/wd_notime_{port}")
             try:
                 with sync_playwright() as p:

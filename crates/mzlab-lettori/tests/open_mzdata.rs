@@ -279,3 +279,23 @@ fn a_charge_or_an_energy_with_its_unit_does_not_cost_the_spectrum() {
         assert_eq!((s.level, s.precursor), (2, Some(250.5)), "{to}");
     }
 }
+
+/// `TimeInMinutes` is optional: a file without one says so, for the whole run and for each spectrum written; one time in the file is enough not to.
+#[test]
+fn a_file_that_states_no_time_says_so() {
+    let text = String::from_utf8(file(false, true)).unwrap();
+    let time = |minutes: &str| {
+        format!(
+            r#"<cvParam cvLabel="psi" accession="PSI:1000038" name="TimeInMinutes" value="{minutes}"/>"#
+        )
+    };
+    let first = text.replace(&time("0.2"), "");
+    let none = first.replace(&time("0.1"), "");
+    assert!(first.len() < text.len() && none.len() < first.len());
+    for (text, untimed) in [(text, false), (first, false), (none, true)] {
+        let mut l = open("tiny.xml", text.into_bytes()).unwrap();
+        assert_eq!(l.losses(0).unwrap().no_times, untimed);
+        let out = String::from_utf8(written_mzml(&mut l)).unwrap();
+        assert_eq!(!out.contains("MS:1000016"), untimed);
+    }
+}

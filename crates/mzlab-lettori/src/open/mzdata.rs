@@ -62,6 +62,8 @@ pub struct MzdataReader {
     bpi: Vec<f64>,
     summed: bool,
     dropped: usize,
+    /// Some spectrum states its time: without one the times of the index are a 0 that stands for "not stated".
+    timed: bool,
     /// The file ends before its root element closes.
     cut: bool,
     declared: usize,
@@ -176,6 +178,7 @@ impl MzdataReader {
             sim: d.scan_mode.to_ascii_lowercase().contains("sim"),
             window: d.window,
             precursors,
+            untimed: !self.timed,
             ..SpectrumExtra::default()
         }
     }
@@ -244,7 +247,7 @@ impl Reader for MzdataReader {
     }
 
     fn losses(&mut self, c: usize) -> Result<Losses> {
-        losses_if_cut(self.cut, self, c)
+        Ok(losses_if_cut(self.cut, self, c)?.with_no_times(!self.timed))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
@@ -415,9 +418,10 @@ impl Reader for MzdataReader {
     }
 }
 
-/// The index entries of the spectra, from the description at the start of each (the arrays are not read).
-fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<Vec<ScanEntry>> {
+/// The index entries of the spectra, from the description at the start of each (the arrays are not read), and whether one of them states its time.
+fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<(Vec<ScanEntry>, bool)> {
     let mut index = Vec::with_capacity(rows.len());
+    let mut timed = false;
     for (k, r) in rows.iter().enumerate() {
         let mut n = 16384u64.min(r.end - r.start);
         let d = loop {
@@ -439,6 +443,7 @@ fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<Vec<ScanEntry
             }
             n = (n * 4).min(r.end - r.start);
         };
+        timed |= d.2.is_some() || d.6;
         index.push(ScanEntry {
             id: d.0,
             rt: d.2.unwrap_or(if d.6 { f64::NAN } else { 0.0 }),
@@ -455,7 +460,7 @@ fn build_index(data: &mut Box<dyn ReadAt>, rows: &[Row]) -> Result<Vec<ScanEntry
             }),
         });
     }
-    Ok(index)
+    Ok((index, timed))
 }
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
@@ -486,7 +491,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         true
     });
     // `<spectrumList count>` sits before the first spectrum, in the head read above
-    let index = build_index(&mut data, &rows)?;
+    let (index, timed) = build_index(&mut data, &rows)?;
     let bpi = vec![0.0; index.len()];
     let stem = mzlab_core::runname::cut(&name)
         .or_else(|| Some(name.rsplit_once('.')?.0))
@@ -509,6 +514,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         bpi,
         summed: false,
         dropped,
+        timed,
         cut,
         declared,
         cabin: cabin(&head),
