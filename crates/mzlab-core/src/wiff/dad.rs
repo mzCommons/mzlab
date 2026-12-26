@@ -57,6 +57,12 @@ impl DadData {
         let start = t_idx.checked_mul(n_ch)?;
         self.matrix_mau.get(start..start + n_ch)
     }
+    /// The absorbance of each point summed over the wavelengths: the total trace of a file that states none.
+    pub fn row_sums(&self) -> Vec<f64> {
+        let sum = |row: &[f32]| row.iter().map(|&v| f64::from(v)).sum();
+        let rows = self.matrix_mau.chunks_exact(self.channels().max(1));
+        rows.map(sum).collect()
+    }
     pub fn twc_chromatogram(&self, index: usize) -> Chromatogram {
         Chromatogram {
             index,
@@ -83,12 +89,20 @@ impl DadData {
     }
 }
 
-fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
+fn header_path(ole: &Ole, sample: u32) -> Option<String> {
     let prefix = format!("SampleSubtree/Sample{sample}/Devices/");
-    let h_path = ole
-        .paths_list()
-        .find(|p| p.starts_with(&prefix) && p.ends_with("/DAD/DADSampleHeader"))?
-        .to_string();
+    ole.paths_list()
+        .find(|p| p.starts_with(&prefix) && p.ends_with("/DAD/DADSampleHeader"))
+        .map(str::to_string)
+}
+
+/// The sample has a DAD storage (nothing of it is read).
+pub(super) fn present(ole: &Ole, sample: u32) -> bool {
+    header_path(ole, sample).is_some()
+}
+
+fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
+    let h_path = header_path(ole, sample)?;
     let h = ole.read(&h_path)?;
     let (n_pts, n_ch) = (
         usize::try_from(u32_at(&h, 34)?).ok()?,

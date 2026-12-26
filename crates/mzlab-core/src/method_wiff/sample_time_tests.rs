@@ -34,6 +34,14 @@ fn each_sample_has_the_time_of_its_own_row() {
 }
 
 #[test]
+fn the_rows_of_the_oldest_files_count_from_zero() {
+    let b = table(&[(0, FIRST, ""), (1, SECOND, "")]);
+    assert_eq!(start(&b, 1), Some(FIRST));
+    assert_eq!(start(&b, 2), Some(SECOND));
+    assert_eq!((start(&b, 0), start(&b, 3)), (None, None));
+}
+
+#[test]
 fn the_batch_name_of_sciex_os_moves_the_next_row() {
     let b = table(&[(1, FIRST, "Batch A"), (2, SECOND, "Batch A")]);
     assert_eq!(start(&b, 2), Some(SECOND));

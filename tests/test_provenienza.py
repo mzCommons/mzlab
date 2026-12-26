@@ -91,3 +91,14 @@ def test_a_copied_table_has_no_formulas():
                                            check=True, capture_output=True, encoding="utf-8").stdout)
     assert out.split("\n")[1:] == ["file\tshift", "'=SUM(A1)\t-0.5", "'-20C\t+1.2e-3", "'@x\t-", "'q\t-5%", ""]
     assert again == out and csv.endswith("\na,b\n-x,1\n")          # once only; the engine guards its own CSV
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_a_build_that_is_not_a_release_names_itself():
+    """The site is published many times under one version: its tables name the build. A release has the plain version only."""
+    code = "const vm=require('vm'),fs=require('fs');const c={window:{MZLAB_VERSION:'9.9.9',MZLAB_BUILD:%s},E:{files:[],panels:[]}};vm.createContext(c);" \
+        "vm.runInContext(fs.readFileSync(%s,'utf8')+';this.P=PROV',c);console.log(JSON.stringify(Object.entries(c.P.ctx({table:'x'}))))"
+    got = {b: json.loads(subprocess.run(["node", "-e", code % (json.dumps(b), json.dumps(str(WEB / "provenienza.js")))],
+                                        check=True, capture_output=True, encoding="utf-8").stdout) for b in ("9.9.9+abc1234", "9.9.9")}
+    assert got["9.9.9+abc1234"][0] == ["build", "9.9.9+abc1234"]
+    assert "build" not in dict(got["9.9.9"])

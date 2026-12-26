@@ -19,7 +19,9 @@ const F = G.FLOW, ctx = /** @type {any} */ ({
   facts: async () => ({ inspection: '{"files":[]}', proposal: '{"proposals":[]}' }), askUser: async (/** @type {any} */ q) => ({ answers: { [q[0].id]: q[0].options[0] } }),
 });
 const csv = async (/** @type {string} */ text) => { const l = text.trim().split("\n"); return { rows: l.length - 1, columns: { a: { filled: l.length - 1 } }, top: l.slice(1).map(x => ({ a: x })) }; };
-if (F.llmResults) ctx.results = F.llmResults.make({ S, runs: ctx.runs, csv });
+/** the consent «peaks»: `grant.on` says whether the user agrees; `grant.asked` counts the questions */
+const grant = { on: false, asked: 0, rows: true };
+if (F.llmResults) ctx.results = F.llmResults.make({ S, runs: ctx.runs, csv, peaks: async () => { grant.asked++; return grant.on; }, rows: async () => grant.rows });
 
 /** a table of three rows in two files; `null` = no peak */
 const SHEET = [["id", "mz", "rt", "charge", "blank run area", "blank run state", "day 5 area", "day 5 state"],
@@ -28,7 +30,9 @@ const CHECK = { schema: "tabcheck/1", table: { high_resolution: false }, checks:
 const withTable = () => {
   let opened = 0;
   Object.assign(G, { ATTRIBUTIO_CORE: {}, QTOOLS: { ctx: { base: "" } }, PIPEV: { readFeat: () => ({ meta: { inputs: [], names: ["blank run", "day 5"], pol: 1 } }) },
-    PIPEQC: { open: async () => { opened++; return { samples: JSON.stringify({ samples: [{ kind: "blank" }, { kind: "sample" }] }), rows: async () => SHEET, check: async () => CHECK }; } } });
+    PIPEQC: { open: async () => { opened++; return { samples: JSON.stringify({ samples: [{ kind: "blank" }, { kind: "sample" }] }), rows: async () => SHEET, check: async () => CHECK, row: async (/** @type {number} */ id) => ({ schema: "row/2", id, mz: 210.123456, rt: 4.56789, charge: 1, quality: { shape: 0.9, snr: 50, fwhm: 0.1, flags: [] }, iso_m1: null, ms2: { file: "day 5", purity: 0.9 }, ident: { neutral: 209.11, adduct: "[M+H]+", sources: ["detected"] }, cells: [{ file: "blank run", type: "blank", time: null, area: null, height: null, apex_rt: null, width: null, state: "ABSENT" }, { file: "day 5", type: "sample", time: 120, area: 81234.5, height: 9000.123, apex_rt: 4.5612, width: 0.1, state: "DETECTED" }] }),
+      tpTable: async () => ({ rows: [{ id: 1, status: 0, kinship: 2, via: 1, notes: 0, change: "+O", in_t0: false, in_blank: false, t0_ratio: 0, blank_ratio: 0, tmax: 120 }] }),
+      traces: async (/** @type {number} */ id) => ({ xic: [{ file: "blank run", rt: [4, 5, 6], y: [0, 0, 0] }, { file: "day 5", rt: [4, 4.5, 5], y: [0, 100, 0] }], ms2: id === 1 ? { file: "day 5", prec: 210.123456, own: true, mz: [60.1, 120.2, 150.55, 90.3], y: [10, 1000, 500, 250] } : null }) }; } } });
   const item = (/** @type {string} */ label) => ({ type: "table", label, load: async () => new Blob(["x"]) });
   S.results = { ali: [item("ali.mzfeat")], gap: [item("gap.mzfeat")], vars: [{ type: "stats", label: "vars.csv", text: async () => "# made by a test\na\n" + Array.from({ length: 80 }, (_, i) => "day 5 row " + i).join("\n") }, { type: "log", label: "vars.json", text: async () => "{}" }] };
   return () => opened;
@@ -50,6 +54,9 @@ const withTable = () => {
       csv: await call("flow_read_result", { instance: "vars", port: "stats", rows: 60 }), log: await call("flow_read_result", { instance: "vars", port: "log" }), port: await call("flow_read_result", { instance: "vars", port: "nope" }),
       source: await ctx.results.source(), opened: opened(),
     };
+    out.ms2_refused = await call("table_ms2", { id: 1 }); out.asked_before = grant.asked; grant.on = true;
+    out.ms2 = await call("table_ms2", { id: 1, limit: 3 }); out.row = await call("table_row", { id: 1 }); out.row_missing = await call("table_row", { id: 99 }); out.xic = await call("table_xic", { id: 1 }); out.ms2_none = await call("table_ms2", { id: 2 }); out.ms2_row = await call("table_ms2", { id: 99 });
+    grant.rows = false; out.rows_refused = [await call("table_rows", {}), await call("table_row", { id: 1 }), await call("table_xic", { id: 1 }), await call("flow_read_result", { instance: "gap", port: "table" }), await call("flow_read_result", { instance: "vars", port: "stats" })]; out.log_allowed = await call("flow_read_result", { instance: "vars", port: "log" });
     out.read_names = ctx.results.names();
   }
   console.log(JSON.stringify({ errors, names: T.names || [], out }));

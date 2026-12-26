@@ -148,3 +148,10 @@ def test_an_existing_file_stops_the_run_unless_forced(pkg, tmp_path):
     out = wasm(pkg, tmp_path, zip=str(z), out=str(app))
     assert json.loads(out["error"])["error_key"] == "err.pack.exists"
     assert "doc" in wasm(pkg, tmp_path, zip=str(z), out=str(app), force=True)
+
+
+def test_an_export_of_unicorn_is_one_file(pkg, tmp_path):
+    z = make(tmp_path / "run 7.zip", [("Result.xml", b"<Result/>"), ("Chrom.1.Xml", b"<Chromatogram />"), ("Chrom.1_1_True", data(3000, 5))])
+    out, app = wasm(pkg, tmp_path, zip=str(z), out=str(tmp_path / "w")), tmp_path / "a"
+    cli("file", "unzip", str(z), "--out", str(app))
+    assert out and tree(app) == tree(tmp_path / "w") == {"run 7.Result": z.read_bytes()}

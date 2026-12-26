@@ -21,7 +21,8 @@ def open_window(pg, src):
         window.eventId=d.sid[5];
         await DDA.selectMs2(panel2,eventId);
     }""")
-    pg.wait_for_function("LIB.queryOf(panel2)?.peaks.length>=3")
+    # selectMs2 returns before the new scan is drawn: until then the query still holds the peaks of the scan before it
+    pg.wait_for_function("panel2._a?.data?.[0]?.d?.scan?.sid===eventId && LIB.queryOf(panel2)?.peaks.length>=3")
     return pg.evaluate("()=>{const {peaks,isolation}=LIB.queryOf(panel2);return {peaks,isolation}}")
 
 

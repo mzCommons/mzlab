@@ -43,8 +43,10 @@ def test_the_default_algorithm_exists():
 
 
 def test_references_have_the_shape_of_the_study():
-    keys = [r["citation_key"] for s in STEPS for r in refs(s)]
-    assert len(keys) == len(set(keys)) and keys
+    # a key names one paper; two algorithms may cite it, each for its own reason
+    cited = [(r["citation_key"], r["doi"], r["note"]) for s in STEPS for r in refs(s)]
+    assert len(cited) == len(set(cited)) and cited
+    assert len({k for k, _, _ in cited}) == len({d for _, d, _ in cited}) == len({(k, d) for k, d, _ in cited})
     for s in STEPS:
         for r in refs(s):
             assert re.fullmatch(r"10\.\d{4,9}/\S+", r["doi"]), r

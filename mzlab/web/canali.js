@@ -125,7 +125,8 @@
   const pressUnit = u => /^\s*((mega|kilo)?pascal|[mk]?pa|psi|pounds? per square inch|millibar|mbar|bar)\s*$/i.test(u) ? "bar" : unit(u);
   // a channel whose peaks have an area (UV, CAD, fluorescence...): every analog trace that is not a reading of a device (pressure, temperature, flow, composition)
   const READING = /^(degree.*|°c|kelvin|percent|%|bar|(milli|micro)?bar|psi|pounds? per.*|.*pascal|[mk]pa|.*per minute|.*\/min)$/i;
-  const isSignal = (/** @type {any} */ p) => isAnalog(p.kind) && p.kind !== "press" && p.kind !== "reg" && E.files.some(f => { const a = analogOf(f, p.kind); return a && a.kind !== "pressure" && (a.kind === "pda" || !READING.test(a.unit || "") && !/temp|press|flow/i.test(a.id)); });
+  const signalTrace = (/** @type {any} */ a) => a.kind !== "pressure" && (a.kind === "pda" || !READING.test(a.unit || "") && !/temp|press|flow/i.test(a.id));
+  const isSignal = (/** @type {any} */ p) => isAnalog(p.kind) && p.kind !== "press" && p.kind !== "reg" && E.files.some(f => { const a = analogOf(f, p.kind); return a && signalTrace(a); });
   /** the unit of the area of a trace of a panel (an analog channel has its own) @param {any} p @param {any} [s] */
   const areaUnitOf = (p, s) => p.kind === "pda" ? "mAU·s" : isAnalog(p.kind) ? `${unit((s || p._a?.sr?.[0] || {}).unit) || "counts"}·s` : "counts x s";
   const anName = id => /^cc_temp$/i.test(id) ? I18N.t("ctl.an.cc_temp") : String(id || "");
@@ -427,5 +428,5 @@
   }
   /** the id of the channel with this group in file f (null: none, or no group; the scans of a precursor, "ms2:229.1", are the same words in every file) @param {any} f @param {string | null | undefined} group */
   const idOf = (f, group) => { if (group && group.startsWith("ms2:")) return group; const c = group && f ? find(f.k, group) : null; return c ? c.id : null; };
-  /** @type {any} */ (window).CANALI = { canali, cached, find, traccia, byGroup, albero, on, html, wire, series, legend, iniziale, tipo, xicGroup, idOf, ensure, chosen, anName, unit, isSignal, areaUnitOf };
+  /** @type {any} */ (window).CANALI = { canali, cached, find, traccia, byGroup, albero, on, html, wire, series, legend, iniziale, tipo, xicGroup, idOf, ensure, chosen, anName, unit, isSignal, signalTrace, areaUnitOf };
 })();

@@ -60,9 +60,10 @@ const DESKUPDAPP = (() => {
       if (hint) { const h = document.createElement("div"); h.style.cssText = "color:var(--muted);margin-top:4px"; h.textContent = hint; bar.before(h); }
       if (c.bgOn()) background(c, msg, go, fetched);
       };
-      // a start with the chip already earned (box seen in an earlier run, or the daily check not due): chip first
-      open(!force && !!c.seenOf("rel.box") && c.seenOf("rel.box") === s.version);
-      try { localStorage.setItem(NOMI.KEY("rel.box.seen"), s.version); } catch (_) { /* optional */ }
+      // the chip first when this version already had its box, and for a week after the last box: small versions come out often, one box a week is enough
+      const at = NOMI.KEY("rel.box.at"), quiet = !force && (c.seenOf("rel.box") === s.version || Date.now() - Number(localStorage.getItem(at) || 0) < 7 * 864e5);
+      open(quiet);
+      if (!quiet) try { localStorage.setItem(NOMI.KEY("rel.box.seen"), s.version); localStorage.setItem(at, String(Date.now())); } catch (_) { /* optional */ }
       return;
     }
     if (s && (s.status === "none" || s.status === "skipped")) return;
@@ -96,15 +97,17 @@ const DESKUPDAPP = (() => {
   // Download (progress), check of the signature, copy of this version, install; the app closes and the new version starts.
   /** @param {Bag} c @param {HTMLElement} msg @param {HTMLButtonElement} go @param {string} version */
   async function install(c, msg, go, version) {
-    const orig = msg.textContent; go.disabled = true; msg.textContent = I18N.t("update.checking");
+    const orig = msg.textContent; go.disabled = true;
+    await loadScript("update-restart.js"); if (!(await DESKRESTART.ready())) { go.disabled = false; return; }      // unsaved work is asked about; the session comes back
+    msg.textContent = I18N.t("update.checking");
     const ev = c.T().event;
     const un = ev ? await ev.listen("selfupdate-progress", (/** @type {Bag} */ e) => { msg.textContent = I18N.t("selfupdate.progress", { size: c.mb((e.payload || {}).bytes || 0) }); }) : null;
     const busy = await c.call("selfupdate_busy");    // jobs running: ask before the install cuts them («Later» restores the box itself)
     const cmd = busy && busy.total > 0 ? (await loadScript("aggiorna-lavori.js"), await DESKUPDBUSY.choose(c, msg, go, busy, orig)) : "selfupdate_install";
     const r = cmd ? await c.call(cmd) : { status: "cancelled" };
     if (un) un();
-    if (r && r.status === "cancelled") return;
     if (r && r.status === "restarting") { msg.textContent = I18N.t("selfupdate.restarting"); return; }
+    DESKRESTART.unmark(); if (r && r.status === "cancelled") return;
     msg.textContent = I18N.t("selfupdate.error") + (r && r.detail ? ` (${r.detail})` : ""); go.replaceWith(c.getLink(version.includes("-main.") ? c.BUILD_PAGE : c.REL_LATEST));
   }
   return { release: updAsk(offer) };

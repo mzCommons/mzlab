@@ -58,3 +58,12 @@ def test_the_workflow_runs_the_tool_from_the_default_branch_in_report_mode():
     assert "pull_request_target" not in text and "--strict" not in text
     assert "ref: ${{ github.event.repository.default_branch }}" in text and "tools/pr_issue_link.py" in text
     assert "edited" in text and "labeled" in text
+
+
+def test_a_body_without_a_changelog_line_is_told_and_never_red(tmp_path, capsys):
+    assert pl.changelog("Refs #1\n\n## Changelog\nFixed: a.\n", "x") == "" == pl.changelog("## Changelog\nNone\n", "x") == pl.changelog("", "dependabot[bot]")
+    f = tmp_path / "b.md"
+    f.write_text("Refs #1\n", encoding="utf-8")
+    assert pl.main(["--body-file", str(f), "--strict", "--annotate"]) == 0
+    out = capsys.readouterr()
+    assert "PR-CHANGELOG" in out.out and "::warning title=PR-CHANGELOG" in out.err

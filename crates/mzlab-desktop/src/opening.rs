@@ -4,17 +4,20 @@
 
 use crate::libraries::Config;
 use crate::path_text::real;
+use mzlab_core::zipread;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
+use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 /// Extensions that name a folder (Agilent `.D`, Bruker `.d`): the file dialog cannot pick them, the system cannot associate them.
 const FOLDER_ONLY: [&str; 1] = [".d"];
-/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL, `.h5` a file
-/// of any science, JCAMP-DX mostly NMR and infrared, `.bin`, `.pos`, `.im` and `.op` files of many programs): the dialog offers it, the associations do not.
-const NOT_ASSOCIATED: [&str; 11] = [
-    ".nc", ".ms", ".ibd", ".h5", ".jdx", ".dx", ".jcamp", ".bin", ".pos", ".im", ".op",
+/// Too generic to claim from the system (netCDF is also climate and model data, `.ms` is also a text of SIRIUS, `.ibd` a table of MySQL, `.h5` a file of any science, `.arw` a photo of a camera, `.ch`, `.uv` and `.unt` files of many programs, `.dx`, `.jdx` and `.jcamp` mostly infrared and NMR texts of JCAMP, `.spc` the same of GRAMS, `.run` an installer of Linux, `.prm`, `.dat`, `.asc`, `.res`, `.result`, `.bin`, `.pos`, `.im` and `.op` files of many programs): the dialog offers it, the associations do not.
+const NOT_ASSOCIATED: [&str; 22] = [
+    ".nc", ".ms", ".ibd", ".h5", ".arw", ".ch", ".uv", ".unt", ".dx", ".bin", ".pos", ".im", ".op",
+    ".prm", ".dat", ".asc", ".res", ".result", ".jdx", ".jcamp", ".spc", ".run",
 ];
 /// The SCIEX companion of a `.wiff`: opened through its `.wiff`.
 const WIFF_SCAN: &str = ".wiff.scan";
@@ -69,9 +72,17 @@ fn lower_name(p: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// Is it a `.zip` that exists? Its mass-spectrometry files are inflated and opened (`State::pick_zip`).
+/// Is it a `.zip` that exists, also one under the name of a run (`S1.raw`)? Its mass-spectrometry files are inflated and opened (`State::pick_zip`).
 pub fn is_zip(p: &Path) -> bool {
-    lower_name(p).ends_with(".zip") && p.is_file()
+    let name = lower_name(p);
+    p.is_file() && (name.ends_with(".zip") || zipread::named_as_run(&name, || start(p)))
+}
+
+/// The first bytes of a file; none when it cannot be read.
+fn start(p: &Path) -> Vec<u8> {
+    let mut b = Vec::new();
+    let _ = File::open(p).and_then(|f| f.take(4).read_to_end(&mut b));
+    b
 }
 
 /// Is it a drawing file (`.ket`) that exists?
@@ -161,6 +172,12 @@ pub fn plan_from_paths(paths: impl IntoIterator<Item = PathBuf>) -> Plan {
             if let Some(s) = scan {
                 add(&mut plan, s);
             }
+        } else if (low.ends_with(".run") || low.ends_with(".dx")) && p.is_file() {
+            let others = mzlab_lettori::pair::others_in_dir(&p);
+            add(&mut plan, p);
+            for o in others {
+                add(&mut plan, o);
+            }
         } else if is_openable(&p) {
             add(&mut plan, p);
         }
@@ -168,22 +185,29 @@ pub fn plan_from_paths(paths: impl IntoIterator<Item = PathBuf>) -> Plan {
     plan
 }
 
-/// `paths` with the other half of each `.imzML` or `.ibd` right after it, when it lies beside it and was not given: the user picks or drops one file, the app has the folder.
+/// `paths` with the other half of each `.imzML` or `.ibd`, and the other files of each `.run` or `.dx`, right after it, when it lies beside it and was not given: the user picks or drops one file, the app has the folder.
 pub fn with_image_half(paths: Vec<PathBuf>) -> Vec<PathBuf> {
-    use mzlab_lettori::pair::{companion_in_dir, half_of, Half};
-    let image = |p: &Path| {
-        let half = half_of(&p.file_name().unwrap_or_default().to_string_lossy());
-        matches!(half, Some(Half::Imzml | Half::Ibd)) && p.is_file()
+    use mzlab_lettori::pair::{half_of, others_in_dir, Half};
+    let shared = |p: &Path| {
+        let name = p.file_name().unwrap_or_default().to_string_lossy();
+        let image = matches!(half_of(&name), Some(Half::Imzml | Half::Ibd));
+        let more = [".run", ".dx"]
+            .iter()
+            .any(|e| name.to_lowercase().ends_with(e));
+        (image || more) && p.is_file()
     };
     let mut out: Vec<PathBuf> = Vec::with_capacity(paths.len());
     for p in &paths {
         out.push(p.clone());
-        if image(p)
-            && let Some(other) = companion_in_dir(p).and_then(|c| c.found)
-            && !paths.contains(&other)
-            && !out.contains(&other)
-        {
-            out.push(other);
+        let others = if shared(p) {
+            others_in_dir(p)
+        } else {
+            Vec::new()
+        };
+        for other in others {
+            if !paths.contains(&other) && !out.contains(&other) {
+                out.push(other);
+            }
         }
     }
     out

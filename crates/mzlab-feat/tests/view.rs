@@ -27,14 +27,18 @@ fn table() -> Aligned {
             t.height.push((a / 10.0) as f32);
             t.apex_rt.push(rt as f32);
             t.width.push(0.1);
-            t.state.push(if a > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
+            t.state
+                .push(if a > 0.0 { CELL_DETECTED } else { CELL_ABSENT });
         }
     }
     t
 }
 
 fn samples() -> Vec<mzlab_feat::samples::Sample> {
-    let files: Vec<(String, String)> = NAMES.iter().map(|n| (n.to_string(), "00".repeat(32))).collect();
+    let files: Vec<(String, String)> = NAMES
+        .iter()
+        .map(|n| (n.to_string(), "00".repeat(32)))
+        .collect();
     propose(&files)
 }
 
@@ -44,7 +48,11 @@ fn factors_scale_each_file_to_the_target() {
     assert_eq!(norm::factors(&t, &s, &Method::None).unwrap(), vec![1.0; 4]);
     let sum = norm::factors(&t, &s, &Method::Sum).unwrap();
     // the target is the mean total of the files that decide (not the blank): after the scale they have it
-    let total = |k: usize| (0..t.len()).filter_map(|r| norm::normalised(&t, &sum, r, k)).sum::<f64>();
+    let total = |k: usize| {
+        (0..t.len())
+            .filter_map(|r| norm::normalised(&t, &sum, r, k))
+            .sum::<f64>()
+    };
     assert!((total(1) - total(2)).abs() < 1e-6 && (total(2) - total(3)).abs() < 1e-6);
     let med = norm::factors(&t, &s, &Method::Median).unwrap();
     assert!(med.iter().all(|f| f.is_finite() && *f > 0.0));
@@ -54,10 +62,19 @@ fn factors_scale_each_file_to_the_target() {
 fn the_standard_is_a_row_or_the_nearest_ion() {
     let (t, s) = (table(), samples());
     let by_id = norm::factors(&t, &s, &Method::Istd(Reference::Id(3))).unwrap();
-    let near = Reference::Nearest { mz: 300.2001, rt: 7.05, ppm: 5.0, rt_tol: 0.2 };
+    let near = Reference::Nearest {
+        mz: 300.2001,
+        rt: 7.05,
+        ppm: 5.0,
+        rt_tol: 0.2,
+    };
     assert_eq!(by_id, norm::factors(&t, &s, &Method::Istd(near)).unwrap());
     // the standard is the same in the files that decide, so their normalised area is the same
-    assert!((norm::normalised(&t, &by_id, 2, 1).unwrap() - norm::normalised(&t, &by_id, 2, 3).unwrap()).abs() < 1e-6);
+    assert!(
+        (norm::normalised(&t, &by_id, 2, 1).unwrap() - norm::normalised(&t, &by_id, 2, 3).unwrap())
+            .abs()
+            < 1e-6
+    );
     // a standard that does not exist is refused, and so is one that is not found in a file: NaN, not a guess
     assert!(norm::factors(&t, &s, &Method::Istd(Reference::Id(99))).is_err());
     let missing = norm::factors(&t, &s, &Method::Istd(Reference::Id(2))).unwrap();
@@ -81,10 +98,19 @@ fn a_row_is_rejected_by_the_first_rule_it_fails() {
 #[test]
 fn a_rule_that_cannot_be_read_is_an_error() {
     let (t, mut s) = (table(), samples());
-    assert!(filters::apply(&t, &s, &[Rule::Ms2]).is_err(), "no summaries in a table made by hand");
+    assert!(
+        filters::apply(&t, &s, &[Rule::Ms2]).is_err(),
+        "no summaries in a table made by hand"
+    );
     s[0].kind = "sample".into();
-    assert!(filters::apply(&t, &s, &[Rule::Blank(3.0)]).is_err(), "no blank");
-    assert!(filters::apply(&t, &s[..3], &[]).is_err(), "samples and files do not match");
+    assert!(
+        filters::apply(&t, &s, &[Rule::Blank(3.0)]).is_err(),
+        "no blank"
+    );
+    assert!(
+        filters::apply(&t, &s[..3], &[]).is_err(),
+        "samples and files do not match"
+    );
 }
 
 #[test]
@@ -92,7 +118,11 @@ fn filled_cells_count_as_measured_and_the_spec_round_trips() {
     let (mut t, s) = (table(), samples());
     t.state[3 + 3] = CELL_FILLED; // row 2, file 3
     assert!(norm::measured(&t, 1, 3).is_some());
-    let rules = vec![Rule::Mz(100.0, 300.1), Rule::Rt(4.0, 7.5), Rule::MinHeight(1.0)];
+    let rules = vec![
+        Rule::Mz(100.0, 300.1),
+        Rule::Rt(4.0, 7.5),
+        Rule::MinHeight(1.0),
+    ];
     let v = view::build(&t, &s, &Method::Median, &rules).unwrap();
     let again = view::from_spec(&t, &s, v.spec_json().as_bytes()).unwrap();
     assert_eq!(v, again);
@@ -118,18 +148,36 @@ fn qc_and_report_hold_only_numbers() {
     assert_eq!(g.len(), 1);
     // the rows with a peak in both: 1, 2 and 3; their cv with the sample SD (n - 1): 0.471.., 0.404.., 0.083..
     assert_eq!(g[0].rows, 3);
-    assert!((g[0].cv_median - 0.404_061_017_820_884_3).abs() < 1e-12, "{}", g[0].cv_median);
-    let v = view::build(&t, &s, &Method::Istd(Reference::Id(3)), &[Rule::MinDetected(2)]).unwrap();
+    assert!(
+        (g[0].cv_median - 0.404_061_017_820_884_3).abs() < 1e-12,
+        "{}",
+        g[0].cv_median
+    );
+    let v = view::build(
+        &t,
+        &s,
+        &Method::Istd(Reference::Id(3)),
+        &[Rule::MinDetected(2)],
+    )
+    .unwrap();
     let sd = qc::standard_cv(&t, &s, &v.method, 1).unwrap();
     assert!(sd > 0.0 && sd < 0.1);
     let doc = report::to_json(&t, &s, Some(&v), &"ab".repeat(32));
     let d = parse(doc.as_bytes()).unwrap();
     assert_eq!(d.get("schema").and_then(|x| x.str()), Some("report/2"));
     assert_eq!(d.get("rows").and_then(|x| x.f64()), Some(4.0));
-    assert_eq!(d.get("cells").unwrap().get("detected").and_then(|x| x.f64()), Some(11.0));
+    assert_eq!(
+        d.get("cells")
+            .unwrap()
+            .get("detected")
+            .and_then(|x| x.f64()),
+        Some(11.0)
+    );
     assert_eq!(doc, report::to_json(&t, &s, Some(&v), &"ab".repeat(32)));
     assert!(report::to_json(&t, &s, None, "x").contains("\"view\":null"));
-    assert!(report::header_lines(&t, &s, Some(&v), "x").iter().all(|l| l.starts_with("# ")));
+    assert!(report::header_lines(&t, &s, Some(&v), "x")
+        .iter()
+        .all(|l| l.starts_with("# ")));
 }
 
 /// Two levels with the same number in another unit are no replicates of each other.
@@ -153,7 +201,15 @@ fn replicates_share_the_unit() {
 fn factors_agree_with_the_numpy_reference_within_1e_9() {
     let (t, s) = (table(), samples());
     let cases = [
-        (Method::Sum, [2.0372222222222223, 1.93, 1.1112121212121213, 0.6321323909670746]),
+        (
+            Method::Sum,
+            [
+                2.0372222222222223,
+                1.93,
+                1.1112121212121213,
+                0.6321323909670746,
+            ],
+        ),
         (Method::Median, [1.0, 0.9473684210526315, 1.125, 1.0]),
         (Method::Istd(Reference::Id(3)), [1.125, 1.0, 1.125, 1.0]),
     ];
@@ -174,10 +230,18 @@ fn qc_json_has_the_blank_share_the_rejections_and_no_isotope_ratio_without_summa
     assert!(qc::isotope_ratio(&t, None).is_none());
     let v = view::build(&t, &s, &Method::None, &[Rule::MinDetected(2)]).unwrap();
     let j = parse(qc::to_json(&t, &s, Some(&v)).as_bytes()).unwrap();
-    assert_eq!(j.get("blanks").and_then(|b| b.get("rows_with_peak")).and_then(|x| x.f64()), Some(qc::blank_share(&t, &s, Some(&v)).2 as f64));
+    assert_eq!(
+        j.get("blanks")
+            .and_then(|b| b.get("rows_with_peak"))
+            .and_then(|x| x.f64()),
+        Some(qc::blank_share(&t, &s, Some(&v)).2 as f64)
+    );
     let sc = j.get("discarded").unwrap().arr();
     assert_eq!(sc.len(), 1);
-    assert_eq!(sc[0].get("rule").and_then(|x| x.str()), Some("min_detected"));
+    assert_eq!(
+        sc[0].get("rule").and_then(|x| x.str()),
+        Some("min_detected")
+    );
     assert!(j.get("m1_over_m").unwrap().is_null());
 }
 
@@ -191,9 +255,16 @@ fn replicate_cv_uses_the_sample_sd_and_the_population_sd_stays_selectable() {
     let spec = |extra: &str| format!("{{\"filter\":[]{extra}}}");
     let new = view::from_spec(&t, &s, spec("").as_bytes()).unwrap();
     let old = view::from_spec(&t, &s, spec(",\"cv_ddof\":0").as_bytes()).unwrap();
-    let (gn, go) = (qc::groups(&t, &s, Some(&new)), qc::groups(&t, &s, Some(&old)));
+    let (gn, go) = (
+        qc::groups(&t, &s, Some(&new)),
+        qc::groups(&t, &s, Some(&old)),
+    );
     assert!((gn[0].cv_median - 0.404_061_017_820_884_3).abs() < 1e-12);
-    assert!((go[0].cv_median - 0.285_714_285_714_285_7).abs() < 1e-12, "{}", go[0].cv_median);
+    assert!(
+        (go[0].cv_median - 0.285_714_285_714_285_7).abs() < 1e-12,
+        "{}",
+        go[0].cv_median
+    );
     // the ratio of the two is sqrt(n / (n - 1)) = sqrt(2) for two replicates
     assert!((gn[0].cv_median / go[0].cv_median - 2f64.sqrt()).abs() < 1e-12);
 }
@@ -204,14 +275,25 @@ fn cv_ddof_round_trips_changes_the_digest_is_written_in_qc_and_rejects_other_val
     let (t, s) = (table(), samples());
     let new = view::from_spec(&t, &s, b"{\"filter\":[]}").unwrap();
     let old = view::from_spec(&t, &s, b"{\"filter\":[],\"cv_ddof\":0}").unwrap();
-    assert!(!new.spec_json().contains("cv_ddof"), "default keeps the spec and the digest of existing views");
+    assert!(
+        !new.spec_json().contains("cv_ddof"),
+        "default keeps the spec and the digest of existing views"
+    );
     assert!(old.spec_json().contains("\"cv_ddof\":0"));
     let back = view::from_spec(&t, &s, old.spec_json().as_bytes()).unwrap();
     assert_eq!(back.cv_ddof, 0);
     assert_ne!(new.digest(&t), old.digest(&t));
     assert_eq!(old.digest(&t), back.digest(&t));
-    let q = |v: Option<&view::View>| parse(qc::to_json(&t, &s, v).as_bytes()).unwrap().get("cv_ddof").and_then(|x| x.f64());
-    assert_eq!((q(None), q(Some(&new)), q(Some(&old))), (Some(1.0), Some(1.0), Some(0.0)));
+    let q = |v: Option<&view::View>| {
+        parse(qc::to_json(&t, &s, v).as_bytes())
+            .unwrap()
+            .get("cv_ddof")
+            .and_then(|x| x.f64())
+    };
+    assert_eq!(
+        (q(None), q(Some(&new)), q(Some(&old))),
+        (Some(1.0), Some(1.0), Some(0.0))
+    );
     for bad in ["2", "-1", "0.5", "true", "\"0\""] {
         let spec = format!("{{\"filter\":[],\"cv_ddof\":{bad}}}");
         assert!(view::from_spec(&t, &s, spec.as_bytes()).is_err(), "{bad}");
@@ -222,7 +304,11 @@ fn cv_ddof_round_trips_changes_the_digest_is_written_in_qc_and_rejects_other_val
 #[test]
 fn a_spec_with_the_old_italian_keys_is_refused() {
     let (t, s) = (table(), samples());
-    for old in [r#"{"filtra":[]}"#, r#"{"normalizza":{"metodo":"nessuna"}}"#, r#"{"etichette":{}}"#] {
+    for old in [
+        r#"{"filtra":[]}"#,
+        r#"{"normalizza":{"metodo":"nessuna"}}"#,
+        r#"{"etichette":{}}"#,
+    ] {
         let e = view::from_spec(&t, &s, old.as_bytes()).unwrap_err();
         assert_eq!(e.key, "error.viewSpecOld", "{old}");
     }
@@ -263,5 +349,10 @@ fn a_table_of_one_file_keeps_its_order() {
         t.state.push(CELL_DETECTED);
     }
     let s = &samples()[1..2];
-    assert_eq!(view::from_spec(&t, s, br#"{"order":"evidence"}"#).unwrap().rows, vec![0, 1, 2]);
+    assert_eq!(
+        view::from_spec(&t, s, br#"{"order":"evidence"}"#)
+            .unwrap()
+            .rows,
+        vec![0, 1, 2]
+    );
 }

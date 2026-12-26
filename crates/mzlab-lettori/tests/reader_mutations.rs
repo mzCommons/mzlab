@@ -4,12 +4,14 @@
 #![cfg(feature = "tutte")]
 
 mod common;
+mod common_exchange;
 mod common_imzml;
 mod common_iontof;
 mod common_jcamp;
 mod common_rare;
 mod common_sqlite;
 mod common_t2d;
+mod common_traces;
 mod common_waters;
 mod common_xms;
 #[path = "shared/mutants.rs"]
@@ -81,23 +83,24 @@ fn imzml_mutated() {
 #[test]
 fn runs_of_one_file_mutated() {
     let hdf5 = |f: &str| std::fs::read(format!("tests/data/hdf5/{f}")).unwrap();
-    let mut runs = vec![
+    let mut files = common_exchange::files();
+    files.extend(common_jcamp::files());
+    files.extend(common_traces::files());
+    files.extend([
         ("x.t2d", common_t2d::ms().bytes()),
         ("x.t2d", common_t2d::msms().bytes()),
         ("x.xms", common_xms::mrm().bytes()),
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
-        ("x.jpf", common_jcamp::jpf()),
-        ("x.jdx", common_jcamp::library()),
-        ("x.jdx", common_jcamp::series()),
         ("x.mbi", hdf5("synth.mbi")),
         ("x.mbi", hdf5("synth_plain.mbi")),
         ("x.h5", hdf5("synth.h5")),
         ("x.h5", hdf5("synth_areas.h5")),
-    ];
-    runs.extend(common_iontof::all());
-    runs.extend(common_rare::all());
-    for (name, b) in runs {
+        ("fid.gcd", common::shimadzu_lss::gcd()),
+    ]);
+    files.extend(common_iontof::all());
+    files.extend(common_rare::all());
+    for (name, b) in files {
         require_none(explore(name, vec![(name.into(), b)], 0, false));
     }
 }
@@ -113,18 +116,13 @@ fn nu_mutated() {
 
 #[test]
 fn shimadzu_mutated() {
-    require_none(explore(
-        "qgd",
-        vec![("x.qgd".into(), common::shimadzu::qgd(8))],
-        0,
-        false,
-    ));
-    require_none(explore(
-        "lcd",
-        vec![("x.lcd".into(), common::shimadzu::lcd2020(8))],
-        0,
-        false,
-    ));
+    let runs = [
+        ("x.qgd", common::shimadzu::qgd(8)),
+        ("x.lcd", common::shimadzu::lcd2020(8)),
+    ];
+    for (name, b) in runs {
+        require_none(explore(name, vec![(name.into(), b)], 0, false));
+    }
 }
 
 #[test]

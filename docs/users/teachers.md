@@ -18,10 +18,10 @@ The site is updated at every approved change. So that everyone sees the same pro
 - **During teaching weeks** (the dates are in the course calendar kept by the maintainers) the version is **frozen**: only bug fixes are published, no new features and no interface changes.
 - **Outside lessons** publishing is normal; a minor version is released before each laboratory semester.
 - Teachers tell the maintainers the dates of their courses (with a "question" issue) **at least two weeks ahead**, so that the freeze covers them.
-- The site always shows the latest published version. If you need to say exactly which version you used (for an exam, for instance), note the date on which you used it and cite it together with the software.
+- The site always shows the latest published version. If you need to say exactly which version you used (for an exam, for instance), export a table: its first line (`# mzLab …`) or its "Provenance" sheet names the version, the build and the date. Cite them together with the software. A release has no separate build.
 
 ## If a problem blocks the lesson
 Reloading the page (hard reload: Ctrl+Shift+R) fixes most "outdated site" cases. If it persists, switch to the desktop app or another browser, and report the problem with an [issue](https://github.com/mzCommons/mzlab/issues/new/choose) without attaching data. A reply can take a few weeks, so keep a fallback ready for important lessons (desktop app installed beforehand, example files).
 
 ## Citing and reusing
-The code is MIT-licensed. To cite the program use [`CITATION.cff`](../../CITATION.cff) (GitHub's "Cite this repository" button). Third-party material has the licenses listed in [`THIRD-PARTY-LICENSES.md`](../../THIRD-PARTY-LICENSES.md).
+The code is MIT-licensed. To cite the program use [`CITATION.cff`](../../CITATION.cff) (GitHub's "Cite this repository" button). Third-party material has the licenses listed in [`THIRD-PARTY-LICENSES.md`](../licenses/THIRD-PARTY-LICENSES.md).

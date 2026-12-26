@@ -50,9 +50,9 @@ function toggleFileBox(x) {
   const f0 = E.files[+x.dataset.k]; if (!f0) return;
   const sibs = sibsOf(f0), sibSet = new Set(sibs), prev = E.files.map(f => !!f.vis), prevP = E.panels.length;
   fileTicks(() => sibs.forEach(f => { f.vis = x.checked; }));
-  if (!x.checked) cleanupOrphanPanels(); else if (lrTog()) ensureLayout();
+  if (!x.checked) cleanupOrphanPanels(); else if (lrTog() || ESP.traces(f0)) ensureLayout();
   syncBrowse();      // first of all: the active file may be another one now, and the picker and its row say it
-  if (E.files.some((f, i) => !sibSet.has(f) && !!f.vis !== prev[i]) || sibs.some(f => f.precursors?.length) || (lrTog() && E.panels.length !== prevP)) { renderFileList.now(); renderNav(); redrawAll(); uiSave(); return; }
+  if (E.files.some((f, i) => !sibSet.has(f) && !!f.vis !== prev[i]) || sibs.some(f => f.precursors?.length) || ((lrTog() || ESP.traces(f0)) && E.panels.length !== prevP)) { renderFileList.now(); renderNav(); redrawAll(); uiSave(); return; }
   const host = Q("#flst"), grps = new Set();
   sibs.forEach(f => { const c = /** @type {HTMLInputElement | null} */ (host?.querySelector(`input[data-k="${f.k}"]`)); if (c) { c.checked = !!f.vis; const g = c.closest(".grp-files"); if (g) grps.add(g); } });
   grps.forEach(grp => { const all = /** @type {HTMLInputElement | null} */ (grp.previousElementSibling?.querySelector(".gall")); if (all) { const bs = grp.querySelectorAll("input[data-k]"); all.checked = bs.length > 0 && [...bs].every(b => /** @type {HTMLInputElement} */ (b).checked); groupBox(all); } });
@@ -326,7 +326,7 @@ function migrateBrowse(/** @type {any} */ u) {
 // user groups (both worlds): «Group files» puts the ticked files into a new «Group N» at once, renamed later from its header; a file is in one user group
 // at most and the group takes the place of its automatic header (Full Scan, MS2...). The group is the field `ugrp` of the files (session, undo of files.view).
 // the files of the side list: the bench lists only the experiments with spectra (its MRM files have their own list)
-const flSide = () => E.files.filter(x => !x.gone && (lrTog() || (ESP.voce(x.kind) || { spettri: true }).spettri));
+const flSide = () => E.files.filter(x => !x.gone && (lrTog() || ESP.voce(x.kind)?.spettri !== false));
 const ugFiles = (/** @type {string} */ n) => E.files.filter(x => !x.gone && x.ugrp === n);
 const ugSet = (/** @type {any[]} */ fs, /** @type {string} */ v) => { fileViewDo(() => { fs.forEach(x => { x.ugrp = v || undefined; }); E.ugBy = { by: "custom" }; }); renderFileList.now(); uiSave(); };
 // the physical files ticked in the list (a DDA file brings both its parts)
@@ -488,6 +488,8 @@ function partialChip(/** @type {FileAperto} */ f) {
   return url ? `<a class="ftag lnk" data-partial="${n}" href="${EH(url)}" target="_blank" rel="noopener" title="${tip}">${txt}</a>` : `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${tip}">${txt}</abbr>`;
 }
 
+/** the polarity sign of a row, drawn on the grid of the remove cross: the height of a + in the text changes with the system font */
+const POL_PATH = /** @type {Record<string, string>} */ ({ positive: "M6 2v8M2 6h8", negative: "M2 6h8", mixed: "M6 1.5v6M3 4.5h6M3 10h6" });
 /** @param {(file: FileAperto, hasPr: boolean, prOpen: boolean, sign: string) => string} fileInfo */
 function fileRowRenderer(fileInfo) {
   const row = (/** @type {FileAperto} */ f) => {
@@ -496,7 +498,7 @@ function fileRowRenderer(fileInfo) {
     const prList = hasPr ? [...new Set(f.precursors)].sort((a, b) => a - b) : [];
     // File metadata reports polarity, not an ion source. Keep the loading table and legend independent.
     const pol = f.polarity === "positive" ? I18N.t("files.ions.positive") : f.polarity === "negative" ? I18N.t("files.ions.negative") : f.polarity === "mixed" ? I18N.t("files.ions.mixed") : "";
-    const sign = pol ? `<span class="pol" role="img" aria-label="${EH(pol)}" data-tip="${EH(pol)}">${POLS[f.polarity][0]}</span>` : "";
+    const sign = pol ? `<span class="pol" role="img" aria-label="${EH(pol)}" data-tip="${EH(pol)}">${POLS[f.polarity][0]}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="${POL_PATH[f.polarity]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>` : "";
     const file = fileBase(f.file), name = f.label && f.label !== noExt(file) && f.label !== file ? f.label + " · " + file : file;
     const show = I18N.t("files.showHide") + " " + name;
     return `<div class="fl ${f.k === E.cur ? "cur" : ""}"${f.k === E.cur ? ' aria-current="true"' : ""} data-tip="${EH(name)}" data-k="${f.k}" draggable="true" style="flex-wrap:wrap">

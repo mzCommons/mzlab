@@ -31,17 +31,19 @@ pub(super) fn after_kind(rec: &str) -> Option<&str> {
 }
 
 /// The model in the record of the instrument: its `Component ID`, or the name in `Mass Spectrometer:NAME:0:` where the component is only described
-/// («Quadrupole LC/MS/MS Mass Spectr», «5500+ MASS SPECTROMETER»), as some firmware does.
+/// («Quadrupole LC/MS/MS Mass Spectr», «5500+ MASS SPECTROMETER»), as some firmware does. A QSTAR whose component still has the name of the triple quadrupole
+/// its firmware comes from is a QSTAR.
 #[inline(never)]
 pub(super) fn model_of(rec: &str) -> Option<&str> {
     let id = field(rec, "Component ID:");
     let described = id.is_none_or(|m| find_ci(m.as_bytes(), b"mass spectr").is_some());
-    let named = || {
-        let name = after_kind(rec)?.split([':', ',']).next()?;
-        Some(name.trim()).filter(|n| !n.is_empty())
-    };
-    if described {
-        named().or(id)
+    let name = after_kind(rec)
+        .and_then(|r| r.split([':', ',']).next())
+        .map(str::trim)
+        .filter(|n| !n.is_empty());
+    let qstar = |m: Option<&str>| m.is_some_and(|m| find_ci(m.as_bytes(), b"qstar").is_some());
+    if described || (qstar(name) && !qstar(id)) {
+        name.or(id)
     } else {
         id
     }

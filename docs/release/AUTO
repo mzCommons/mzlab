@@ -1,6 +1,6 @@
 off
-# Switch of the nightly automatic release (.github/workflows/release-auto.yml, tools/release_auto.py). The first line decides:
-#   on                       a release every night when main and the night run are green and PRs were merged since the last tag
+# Switch of the automatic releases (.github/workflows/release-auto.yml, tools/release_auto.py). The first line decides:
+#   on                       a version goes out by itself after 10 changes, or 3 days with at least one, at most one a day (docs/agenti/release.md, 3d)
 #   off                      no automatic release until this line changes
-#   pause-until YYYY-MM-DD   none through that date (Europe/Rome), included; back on by itself the night after
+#   pause-until YYYY-MM-DD   none through that date (Europe/Rome), included; back on by itself the day after
 # The repository variable MZLAB_RELEASE_AUTO (Settings > Secrets and variables > Actions > Variables) takes the same words and stops it without a PR.

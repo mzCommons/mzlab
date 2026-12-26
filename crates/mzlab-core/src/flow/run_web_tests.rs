@@ -229,6 +229,18 @@ fn the_route_refuses_what_it_cannot_read() {
 }
 
 #[test]
+fn the_record_names_the_commit_of_the_page() {
+    let with = |c: &str| {
+        let body = parse_json(format!("{{\"commit\":\"{c}\"}}").as_bytes()).unwrap();
+        of_page(&agent(), &body).commit
+    };
+    let full = "0123456789abcdef0123456789abcdef01234567";
+    assert_eq!(with(full).as_deref(), Some(full));
+    assert_eq!(with("dev"), None);
+    assert_eq!(of_page(&agent(), &Value::Obj(Vec::new())), agent());
+}
+
+#[test]
 fn the_lost_of_an_index_is_recorded_as_its_warning_and_the_note_of_its_file() {
     let r = Reporting {
         reports: Mutex::new(Vec::new()),

@@ -1,6 +1,6 @@
 //! Methods of two periods (`tools/wiff_periods.py`): the index rows of each period go to its own experiments, numbered through the periods, and the cycles
 //! start again in each, as ProteoWizard gives them; the method document groups the experiments by period. A sample that does not count the rows of its
-//! periods, a TOF or an IDA one is `err.file.wiffPeriods`, never laid out by guess. Engine and readers module (`mzlab-lettori`, which includes this file), with the same mzML.
+//! periods, an IDA one or a TOF one with a calibration for each scan is `err.file.wiffPeriods`, never laid out by guess. Engine and readers module (`mzlab-lettori`, which includes this file), with the same mzML.
 //! Skipped without python3 (`MZLAB_GOLDEN_STRICT=1` fails instead).
 
 #![allow(clippy::disallowed_methods)]
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use mzlab_core::budget::sha256_hex;
-use mzlab_core::methodinfo::Kind;
+use mzlab_core::methodinfo::{method_of_sample, Kind};
 use mzlab_core::mzml::{ChromKind, Run};
 use mzlab_core::wiff::{container, Wiff};
 
@@ -143,6 +143,63 @@ fn the_scans_of_a_period_count_their_own_cycles() {
     ];
     let want: Vec<_> = want.iter().map(|w| (w.0.as_str(), w.1, w.2)).collect();
     assert_eq!(got, want);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A TOF run with one calibration (a QSTAR) has nothing else to tell apart by period: each period has its bins, its precursor and its cycles.
+#[test]
+fn the_periods_of_a_tof_run_with_one_calibration_are_read() {
+    let Some(dir) = generate("tofrun") else {
+        return;
+    };
+    let (_, run) = open(&dir, "tof_run").unwrap();
+    let mz = |tick: f64| ((tick * 0.5 - 10.0) * 0.05).powi(2);
+    let got: Vec<_> = run
+        .spectra
+        .iter()
+        .map(|s| (s.id.as_str(), s.level, s.precursor, s.mz.clone()))
+        .collect();
+    let want = [
+        ("cycle=1 experiment=1", 300.5, 400.0, 4.0),
+        ("cycle=2 experiment=1", 300.5, 408.0, 4.0),
+        ("cycle=3 experiment=1", 300.5, 416.0, 4.0),
+        ("cycle=1 experiment=2", 410.25, 424.0, 8.0),
+        ("cycle=2 experiment=2", 410.25, 432.0, 8.0),
+    ]
+    .map(|(id, precursor, first, step)| {
+        let mz = vec![mz(first), mz(first + 3.0 * step)];
+        (format!("sample=1 period=1 {id}"), 2, Some(precursor), mz)
+    });
+    let want: Vec<_> = want
+        .iter()
+        .map(|w| (w.0.as_str(), w.1, w.2, w.3.clone()))
+        .collect();
+    assert_eq!(got, want);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A method whose first device is the pump: the spectrometer is found where it is, and the gradient of the pump is read.
+#[test]
+fn a_spectrometer_that_is_the_second_device_is_found() {
+    let Some(dir) = generate("second") else {
+        return;
+    };
+    let (_, want) = open(&dir, "scans").unwrap();
+    let (_, got) = open(&dir, "second").unwrap();
+    let facts = |r: &Run| {
+        r.spectra
+            .iter()
+            .map(|s| (s.id.clone(), s.level, s.precursor, s.mz.clone()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(facts(&got), facts(&want));
+    let ole = container(std::fs::read(dir.join("second.wiff")).unwrap(), "second").unwrap();
+    let lc = method_of_sample(&ole, 1).unwrap().lc.unwrap();
+    let steps: Vec<_> = lc.gradient.iter().map(|g| (g.t, g.b, g.flow)).collect();
+    assert_eq!(
+        steps,
+        [(0.0, Some(5.0), Some(0.25)), (12.0, Some(95.0), Some(0.25))]
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 

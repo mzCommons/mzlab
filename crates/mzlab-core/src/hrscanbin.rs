@@ -5,7 +5,7 @@
 
 use crate::error::Result;
 use crate::idxread::ReadAt;
-use crate::json::{Out, round};
+use crate::json::{round, Out};
 use crate::routes::{Query, Routes};
 use crate::smallint::decimals;
 use crate::source::Scansioni;

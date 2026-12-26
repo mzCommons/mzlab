@@ -9,15 +9,18 @@ use wasm_bindgen::prelude::*;
 /// A `.wiff` is read whole to open its container; more than this is refused with phase `whole` and the sizes, as every reader does.
 const WIFF_MAX: u64 = 192 << 20;
 
-/// The container of the `.wiff` of `size` bytes, member 0 of `read`.
-fn container(name: &str, size: f64, read: &Function) -> mzlab_core::Result<Ole> {
+/// The bytes of the `.wiff` of `size` bytes, member 0 of `read`.
+fn bytes(size: f64, read: &Function) -> mzlab_core::Result<Vec<u8>> {
     let whole = Limits {
         byte: WIFF_MAX,
         ..Limits::sito()
     };
     whole.fits(size as u64)?;
-    let data = crate::reading::from_js(read, 0, 0, size as usize)?.to_vec();
-    Ole::open(data, name, &Limits::held())
+    Ok(crate::reading::from_js(read, 0, 0, size as usize)?.to_vec())
+}
+
+fn container(name: &str, size: f64, read: &Function) -> mzlab_core::Result<Ole> {
+    Ole::open(bytes(size, read)?, name, &Limits::held())
 }
 
 /// `method/1` of `sample` of the `.wiff` of `size` bytes dropped without its `.scan` (`sha1` = its SHA-1 when known, `""` otherwise).
@@ -49,9 +52,10 @@ pub fn wiff_needs2(name: &str, size: f64, read: Function) -> Result<bool, JsValu
     Ok(mzlab_core::wiff::listing::spectra_in_wiff2(&ole))
 }
 
-/// True when the `.wiff` of `size` bytes holds its own spectra (`wiff/embedded.rs`), so the page opens it without a `.wiff.scan`.
+/// True when the page opens the `.wiff` of `size` bytes without a `.wiff.scan` (`wiff/embedded.rs`): it holds its own spectra, or it is a copy cut so early
+/// that a `.wiff.scan` would not help, and the reader says so.
 #[wasm_bindgen]
 pub fn wiff_whole(name: &str, size: f64, read: Function) -> Result<bool, JsValue> {
-    let ole = container(name, size, &read).map_err(|e| crate::reading::error_json(&e))?;
-    Ok(mzlab_core::wiff::embedded::holds_spectra(&ole))
+    let data = bytes(size, &read).map_err(|e| crate::reading::error_json(&e))?;
+    Ok(mzlab_core::wiff::embedded::opens_alone(data, name))
 }

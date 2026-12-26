@@ -18,6 +18,7 @@
     "../../mzlab/web/impronta-worker.js",
     "../../mzlab/web/lettori-worker.js",
     "../../mzlab/web/zip-worker.js",
+    "../../mzlab/web/public-link-worker.js",
     "../../mzlab/web/lettura-sync.js",
     "../../mzlab/web/steady-source.js",
     "../../mzlab/web/una-passata.js",

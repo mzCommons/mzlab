@@ -386,10 +386,8 @@ fn legacy_bruker_folders_have_named_keys() {
             vec!["x.d/analysis.yep", "x.d/desktop.ini"],
             "err.file.brukerDamaged",
         ),
-        (
-            vec!["x.d/ser", "x.d/x.m/apexAcquisition.method"],
-            "err.file.brukerFtms",
-        ),
+        // without the settings of the method a signal has no masses
+        (vec!["x.d/ser", "x.d/scan.xml"], "err.file.brukerFtms"),
         (vec!["x.d/fid", "x.d/acqus"], "err.file.brukerFtms"),
         (
             vec!["run/0_A1/1/1SLin/fid", "run/0_A1/1/1SLin/acqu"],

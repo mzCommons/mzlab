@@ -252,3 +252,47 @@ fn damaged_additional_pda_dropped_and_unsorted_rt_bounds_used() {
     .unwrap()
     .contains("analog_skipped"));
 }
+
+/// A `.wiff` left without its scans, or an mzML of a total trace alone, has nothing else to draw: the total is a trace of the list.
+#[test]
+fn a_total_trace_alone_is_listed_and_one_beside_scans_transitions_or_all_zero_is_not() {
+    let chrom = |i: usize, id: &str, acc: &str, y: &[f64]| {
+        let t: Vec<f64> = (1..=y.len()).map(|k| k as f64).collect();
+        format!("<chromatogram index=\"{i}\" id=\"{id}\" defaultArrayLength=\"{}\"><cvParam accession=\"{acc}\" name=\"x\"/><binaryDataArrayList count=\"2\">{}{}</binaryDataArrayList></chromatogram>", y.len(), arr("MS:1000595", "", &t), arr("MS:1000515", "", y))
+    };
+    let listed = |rows: &[String]| {
+        let s = format!(
+            "<?xml version=\"1.0\"?><mzML><run id=\"r\"><chromatogramList count=\"{}\">{}</chromatogramList></run></mzML>",
+            rows.len(),
+            rows.concat()
+        )
+        .into_bytes();
+        let mut m = Mzml::new(s.clone(), s.len() as u64);
+        let f = facts_from(&mut m, 0, rows.len() as i64, false).unwrap();
+        let prep = crate::upload::prepare(&mut s.clone(), s.len() as u64, "a.mzML").unwrap();
+        let (ib, _) = crate::mzidx::build_mzml_to_vec(&prep.table, &s, 1_000_000).unwrap();
+        let idx = crate::idxread::Index::open(ib.clone(), ib.len() as u64).unwrap();
+        let meth = crate::itemroutes::item_method(&idx, &mut m, "a.mzML").unwrap();
+        let ids: Vec<_> = f
+            .analog
+            .iter()
+            .map(|a| (a.kind.clone(), a.id.clone()))
+            .collect();
+        (
+            ids,
+            meth.contains("\"kind\":\"analog\",") && meth.contains("\"rt_min\":1,\"rt_max\":3,"),
+        )
+    };
+    let tic = |y: &[f64]| chrom(0, "TIC", "MS:1000235", y);
+    let (ids, drawn) = listed(&[tic(&[5.0, 9.0, 7.0])]);
+    assert_eq!((ids, drawn), (vec![("analog".into(), "TIC".into())], true));
+    let (ids, drawn) = listed(&[tic(&[0.0, 0.0, 0.0])]);
+    assert_eq!((ids.len(), drawn), (0, false));
+    let srm = chrom(
+        1,
+        "SRM SIC Q1=200.5 Q3=100.5",
+        "MS:1001473",
+        &[1.0, 2.0, 3.0],
+    );
+    assert_eq!(listed(&[tic(&[5.0, 9.0, 7.0]), srm]).0.len(), 0);
+}

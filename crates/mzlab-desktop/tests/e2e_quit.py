@@ -1,6 +1,7 @@
 """Quit of the REAL app with unsaved work, asked from outside as the system does: the close of the window on Linux and Windows, on macOS the quit that the Dock
 and a log out send. First the process that draws the page is killed: the window must come back by itself, or it could not even be closed (src/view_lost_app.rs).
 The question must come both times; the first answer is «Cancel» and the app stays, the second is «Don't save» and it ends.
+Both ends by an error leave a note for the bug report (src/crash_note.rs): the page here, the engine in a second start that fails at once.
 No WebDriver: the page answers by itself (src/smoke_quit.rs) and writes its steps to a file.
 
     python3 crates/mzlab-desktop/tests/e2e_quit.py --app PATH [--timeout SECONDS]
@@ -40,6 +41,24 @@ def lose_page(app: int) -> None:
         subprocess.run(["pkill", "-9", "-P", str(app), "-f", "WebKitWebProcess"], check=True)
 
 
+def data(home: Path) -> Path:
+    """The settings folder of the app; Windows has no variable of ours that moves it."""
+    return {"win32": Path(os.environ.get("APPDATA", "")), "darwin": home / "Library/Application Support"}.get(sys.platform, home / "data") / IDENT
+
+
+def fail_engine(app: Path, env: dict, folder: Path, steps: Path) -> list[str]:
+    try:
+        code = subprocess.run([str(app)], env=dict(env, MZLAB_SMOKE_PANIC="1"), stdin=subprocess.DEVNULL, capture_output=True, timeout=120).returncode
+    except subprocess.TimeoutExpired:
+        return ["the app goes on after its engine failed"]
+    note = (folder / "crash.txt").read_text(encoding="utf-8").splitlines()[-1]
+    if not code or "the engine stopped at crates/mzlab-desktop/src/smoke_quit.rs:" not in note:
+        return [f"the engine failed (exit code {code}) and the last note is: {note}"]
+    if str(steps) in note or steps.name in note:
+        return [f"the note holds a path: {note}"]
+    return ["the end is still open for the next start"] if (folder / "running").exists() else []
+
+
 def run(app: Path, timeout: float) -> list[str]:
     with tempfile.TemporaryDirectory(prefix="mzlab-quit-", ignore_cleanup_errors=True) as tmp:
         home, steps = Path(tmp) / "home", Path(tmp) / "steps.txt"
@@ -76,7 +95,14 @@ def run(app: Path, timeout: float) -> list[str]:
                 code = p.wait(60)
             except subprocess.TimeoutExpired:
                 return ["the app did not end after «Don't save»"]
-            return [f"exit code {code}"] if code else []
+            if code:
+                return [f"exit code {code}"]
+            notes = (data(home) / "crash.txt").read_text(encoding="utf-8") if (data(home) / "crash.txt").exists() else ""
+            if "the process of the page ended" not in notes:
+                return [f"no note of the page that ended: {notes!r}"]
+            if (data(home) / "running").exists():
+                return ["a quit counts as a crash at the next start"]
+            return fail_engine(app, env, data(home), steps)
         finally:
             if p.poll() is None:
                 p.kill()

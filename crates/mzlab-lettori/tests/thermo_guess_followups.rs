@@ -19,6 +19,7 @@ fn a_head_names_a_guessed_layout() {
     assert!(!head(63, 63).layout_guessed());
     assert!(head(58, 57).layout_guessed());
     assert!(!head(50, 57).layout_guessed());
+    assert!(!head(61, 60).layout_guessed());
 }
 
 /// 50 read as 57 reports both numbers.

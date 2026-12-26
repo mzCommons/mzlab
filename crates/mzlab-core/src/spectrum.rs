@@ -48,20 +48,45 @@ impl<R: ReadAt> Routes<R> {
             match self.kinds_in(level, (lo, hi), precursor, filt)? {
                 (0, _) => {}
                 (_, 0) => {
-                    let Some((_, step)) = self.level_step(level)? else { return Ok(None) };
-                    return Ok(Some(self.profile_spectrum(q, level, (lo, hi), step, rebin.as_ref())?));
+                    let Some((_, step)) = self.level_step(level)? else {
+                        return Ok(None);
+                    };
+                    return Ok(Some(self.profile_spectrum(
+                        q,
+                        level,
+                        (lo, hi),
+                        step,
+                        rebin.as_ref(),
+                    )?));
                 }
                 _ => mixed = true,
             }
         } else if nprof != 0 {
             return match self.profile_level(level)? {
-                Some((_, step)) => Ok(Some(self.profile_spectrum(q, level, (lo, hi), step, rebin.as_ref())?)),
+                Some((_, step)) => Ok(Some(self.profile_spectrum(
+                    q,
+                    level,
+                    (lo, hi),
+                    step,
+                    rebin.as_ref(),
+                )?)),
                 None => Ok(None),
             };
         }
         let hr = hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"));
         if mixed {
-            return self.mixed_spectrum(level, (lo, hi), (precursor, filt), mixed::Lines { hr: &hr, bin, merge, auto }, rebin.as_ref());
+            return self.mixed_spectrum(
+                level,
+                (lo, hi),
+                (precursor, filt),
+                mixed::Lines {
+                    hr: &hr,
+                    bin,
+                    merge,
+                    auto,
+                },
+                rebin.as_ref(),
+            );
         }
         if hr.on {
             if rebin.is_some() {
@@ -74,7 +99,10 @@ impl<R: ReadAt> Routes<R> {
         }
         let m = self.binned(level, lo, hi, precursor, bin, filt)?;
         if let Some(rb) = &rebin {
-            return Ok(Some(crate::nominalbin::bins_json(&m.unwrap_or_else(Binned::none), rb)));
+            return Ok(Some(crate::nominalbin::bins_json(
+                &m.unwrap_or_else(Binned::none),
+                rb,
+            )));
         }
         let Some(m) = m else {
             return Ok(Some(EMPTY.into()));
@@ -96,18 +124,35 @@ impl crate::msnroute::Filter<'_> {
     }
 }
 
-pub(crate) const EMPTY: &str = "{\"mode\":\"centroid\",\"mz\":[],\"y\":[],\"scans\":0,\"i0\":null,\"i1\":null,\"n\":0}";
+pub(crate) const EMPTY: &str =
+    "{\"mode\":\"centroid\",\"mz\":[],\"y\":[],\"scans\":0,\"i0\":null,\"i1\":null,\"n\":0}";
 
 impl Binned {
     /// A window with no scan of the level: no points.
     pub(crate) fn none() -> Binned {
-        Binned { mz: vec![], y: vec![], n: 0, sel: vec![], in_win: vec![], scan_ids: vec![], no: None, own: None }
+        Binned {
+            mz: vec![],
+            y: vec![],
+            n: 0,
+            sel: vec![],
+            in_win: vec![],
+            scan_ids: vec![],
+            no: None,
+            own: None,
+        }
     }
 }
 
 impl<R: ReadAt> Routes<R> {
     /// Positions (in the section) of the scans that pass the filter and the precursor of a request (`_scan_ids`).
-    pub(crate) fn selected(&mut self, level: u8, si: usize, precursor: Option<f64>, prec_tol: f64, filt: Option<&str>) -> Result<Vec<usize>> {
+    pub(crate) fn selected(
+        &mut self,
+        level: u8,
+        si: usize,
+        precursor: Option<f64>,
+        prec_tol: f64,
+        filt: Option<&str>,
+    ) -> Result<Vec<usize>> {
         let ar = self.idx.arrays(si)?.clone();
         let want_prec = if level > 1 { precursor } else { None };
         let fl = self.filtro(filt)?;
@@ -115,18 +160,36 @@ impl<R: ReadAt> Routes<R> {
             .filter(|&j| {
                 let id = ar.scan_ids[j] as usize;
                 let s = &self.idx.scans[id];
-                fl.as_ref().is_none_or(|f| f.passes(id, s)) && want_prec.is_none_or(|p| (s.prec(-1.0) - p).abs() <= prec_tol)
+                fl.as_ref().is_none_or(|f| f.passes(id, s))
+                    && want_prec.is_none_or(|p| (s.prec(-1.0) - p).abs() <= prec_tol)
             })
             .collect())
     }
 
     /// `None` when the file has no section of `level`.
-    pub(crate) fn binned(&mut self, level: u8, lo: f64, hi: f64, precursor: Option<f64>, bin: f64, filt: Option<&str>) -> Result<Option<Binned>> {
-        self.binned_cells(level, lo, hi, (precursor, 0.6), filt, |m| (m / bin).floor() as i64)
+    pub(crate) fn binned(
+        &mut self,
+        level: u8,
+        lo: f64,
+        hi: f64,
+        precursor: Option<f64>,
+        bin: f64,
+        filt: Option<&str>,
+    ) -> Result<Option<Binned>> {
+        self.binned_cells(level, lo, hi, (precursor, 0.6), filt, |m| {
+            (m / bin).floor() as i64
+        })
     }
 
     /// Which scans a window takes, from the scan table and the per-scan arrays of the section only (no peak is read): `None` = no section of this level.
-    pub(crate) fn select_scans(&mut self, level: u8, lo: f64, hi: f64, (precursor, prec_tol): (Option<f64>, f64), filt: Option<&str>) -> Result<Option<Selection>> {
+    pub(crate) fn select_scans(
+        &mut self,
+        level: u8,
+        lo: f64,
+        hi: f64,
+        (precursor, prec_tol): (Option<f64>, f64),
+        filt: Option<&str>,
+    ) -> Result<Option<Selection>> {
         let Some(si) = self.idx.section_of(level, self.pol) else {
             return Ok(None);
         };
@@ -136,15 +199,27 @@ impl<R: ReadAt> Routes<R> {
         let keep = |j: usize, idx: &crate::idxread::Index<R>| {
             let id = ar.scan_ids[j] as usize;
             let s = &idx.scans[id];
-            fl.as_ref().is_none_or(|f| f.passes(id, s)) && want_prec.is_none_or(|p| (s.prec(-1.0) - p).abs() <= prec_tol)
+            fl.as_ref().is_none_or(|f| f.passes(id, s))
+                && want_prec.is_none_or(|p| (s.prec(-1.0) - p).abs() <= prec_tol)
         };
         let (only, kind) = (self.msn.opts.only, self.msn.opts.kind);
         // a scan asked by its number or by its channel may be one of a lock mass; the mean of a level takes none, though its scans keep their places
-        let lock_too = fl.is_some() || only.is_some() || self.idx.trace_section(level, self.pol) == Some(si);
+        let lock_too =
+            fl.is_some() || only.is_some() || self.idx.trace_section(level, self.pol) == Some(si);
         // likewise the scans of the other type in a run that takes turns (`scanturn.rs`)
-        let typed = if fl.is_none() && only.is_none() { self.scans_of_mean(level, (lo, hi))? } else { None };
-        let in_window = |j: usize| typed.as_ref().is_none_or(|t| t[ar.scan_ids[j] as usize]) && (lock_too || !self.idx.scans[ar.scan_ids[j] as usize].is_lock()) && ar.rt[j] >= lo && ar.rt[j] <= hi && only.is_none_or(|i| ar.scan_ids[j] as usize == i)
-            && kind.is_none_or(|p| self.idx.scans[ar.scan_ids[j] as usize].profile == p);
+        let typed = if fl.is_none() && only.is_none() {
+            self.scans_of_mean(level, (lo, hi))?
+        } else {
+            None
+        };
+        let in_window = |j: usize| {
+            typed.as_ref().is_none_or(|t| t[ar.scan_ids[j] as usize])
+                && (lock_too || !self.idx.scans[ar.scan_ids[j] as usize].is_lock())
+                && ar.rt[j] >= lo
+                && ar.rt[j] <= hi
+                && only.is_none_or(|i| ar.scan_ids[j] as usize == i)
+                && kind.is_none_or(|p| self.idx.scans[ar.scan_ids[j] as usize].profile == p)
+        };
         let ok: Vec<bool> = (0..ar.rt.len())
             .map(|j| in_window(j) && keep(j, &self.idx))
             .collect();
@@ -157,26 +232,65 @@ impl<R: ReadAt> Routes<R> {
             .map(|(i, _)| i)
             .collect();
         let no = match in_win[..] {
-            [one] => usize::try_from(ar.scan_ids[sel[one]]).ok().and_then(|id| Some(self.idx.scans.get(id)?.number(id))),
+            [one] => usize::try_from(ar.scan_ids[sel[one]])
+                .ok()
+                .and_then(|id| Some(self.idx.scans.get(id)?.number(id))),
             _ => None,
         };
-        Ok(Some(Selection { si, ok, n, sel, in_win, scan_ids: ar.scan_ids, no }))
+        Ok(Some(Selection {
+            si,
+            ok,
+            n,
+            sel,
+            in_win,
+            scan_ids: ar.scan_ids,
+            no,
+        }))
     }
 
     /// The mean spectrum of a window with the peaks summed per cell `cell(m/z)` (cells come in order because the peaks do).
-    pub(crate) fn binned_cells(&mut self, level: u8, lo: f64, hi: f64, prec: (Option<f64>, f64), filt: Option<&str>, cell_of: impl Fn(f64) -> i64) -> Result<Option<Binned>> {
+    pub(crate) fn binned_cells(
+        &mut self,
+        level: u8,
+        lo: f64,
+        hi: f64,
+        prec: (Option<f64>, f64),
+        filt: Option<&str>,
+        cell_of: impl Fn(f64) -> i64,
+    ) -> Result<Option<Binned>> {
         self.binned_lines(level, (lo, hi), prec, filt, cell_of, None)
     }
 
     /// `binned_cells`; with `ppm` (high resolution) the cells that hold the pieces of one ion are joined (`linejoin.rs`).
-    pub(crate) fn binned_lines(&mut self, level: u8, (lo, hi): (f64, f64), prec: (Option<f64>, f64), filt: Option<&str>, cell_of: impl Fn(f64) -> i64, ppm: Option<f64>) -> Result<Option<Binned>> {
-        let Some(Selection { si, ok, n, sel, in_win, scan_ids, no }) = self.select_scans(level, lo, hi, prec, filt)? else {
+    pub(crate) fn binned_lines(
+        &mut self,
+        level: u8,
+        (lo, hi): (f64, f64),
+        prec: (Option<f64>, f64),
+        filt: Option<&str>,
+        cell_of: impl Fn(f64) -> i64,
+        ppm: Option<f64>,
+    ) -> Result<Option<Binned>> {
+        let Some(Selection {
+            si,
+            ok,
+            n,
+            sel,
+            in_win,
+            scan_ids,
+            no,
+        }) = self.select_scans(level, lo, hi, prec, filt)?
+        else {
             return Ok(None);
         };
         let (mut mz, mut y) = (vec![], vec![]);
         let mut own = (n > 1 && ppm.is_none()).then(|| crate::hrstep::OwnRead::new(ok.len()));
         // `mode=sum`: the sum per cell, not the mean (a spectrum of more than `MAX_CELLS` cells is refused rather than built)
-        let (div, cap) = if self.msn.opts.sum { (1.0, MAX_CELLS) } else { (n as f64, usize::MAX) };
+        let (div, cap) = if self.msn.opts.sum {
+            (1.0, MAX_CELLS)
+        } else {
+            (n as f64, usize::MAX)
+        };
         if n > 0 {
             // the peaks come in order of m/z, so the cells of `floor(mz / bin)` come in order too
             let (mut cell, mut acc) = (i64::MIN, crate::analysis::Acc::default());
@@ -216,7 +330,16 @@ impl<R: ReadAt> Routes<R> {
             };
             y.iter_mut().for_each(|v| *v /= div);
         }
-        Ok(Some(Binned { mz, y, n, sel, in_win, scan_ids, no, own: own.map(crate::hrstep::OwnRead::done) }))
+        Ok(Some(Binned {
+            mz,
+            y,
+            n,
+            sel,
+            in_win,
+            scan_ids,
+            no,
+            own: own.map(crate::hrstep::OwnRead::done),
+        }))
     }
 }
 
@@ -252,7 +375,16 @@ pub(crate) struct Binned {
 /// `auto`: the merge was the engine's own choice (the request did not say), which the answer states.
 pub(crate) fn binned_json(m: Binned, nd: usize, merge: bool, auto: bool) -> String {
     let mut o = Out::default();
-    let Binned { mut mz, mut y, n, sel, in_win, scan_ids, no, .. } = m;
+    let Binned {
+        mut mz,
+        mut y,
+        n,
+        sel,
+        in_win,
+        scan_ids,
+        no,
+        ..
+    } = m;
     if merge {
         let (a, b) = merge_unit(&mz, &y);
         mz = a;
@@ -292,16 +424,35 @@ mod tests {
     use super::*;
 
     fn two_centroids() -> Binned {
-        Binned { mz: vec![364.0, 364.4], y: vec![1.0, 2.0], n: 1, sel: vec![0], in_win: vec![0], scan_ids: vec![0], no: Some(1), own: None }
+        Binned {
+            mz: vec![364.0, 364.4],
+            y: vec![1.0, 2.0],
+            n: 1,
+            sel: vec![0],
+            in_win: vec![0],
+            scan_ids: vec![0],
+            no: Some(1),
+            own: None,
+        }
     }
 
     #[test]
     fn auto_merge_is_stated_and_an_explicit_choice_is_not() {
         let auto = binned_json(two_centroids(), 3, true, true);
-        assert!(auto.starts_with("{\"mode\":\"centroid\",\"mz\":[364.267],") && auto.ends_with(",\"auto_merge\":true}"), "{auto}");
+        assert!(
+            auto.starts_with("{\"mode\":\"centroid\",\"mz\":[364.267],")
+                && auto.ends_with(",\"auto_merge\":true}"),
+            "{auto}"
+        );
         let forced = binned_json(two_centroids(), 3, true, false);
-        assert!(forced.contains("\"mz\":[364.267]") && !forced.contains("auto_merge"), "{forced}");
+        assert!(
+            forced.contains("\"mz\":[364.267]") && !forced.contains("auto_merge"),
+            "{forced}"
+        );
         let off = binned_json(two_centroids(), 3, false, false);
-        assert!(off.contains("\"mz\":[364,364.4]") && !off.contains("auto_merge"), "{off}");
+        assert!(
+            off.contains("\"mz\":[364,364.4]") && !off.contains("auto_merge"),
+            "{off}"
+        );
     }
 }

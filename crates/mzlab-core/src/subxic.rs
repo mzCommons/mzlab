@@ -7,9 +7,9 @@ use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::iteminfo::group_is_hr;
 use crate::json::{round, Value};
-use crate::smallint::rounded_one;
 use crate::jsonb::{floats, opt, text, Obj};
 use crate::routes::{Query, Routes};
+use crate::smallint::rounded_one;
 use crate::stats::psum;
 use crate::subformulas::subformulas;
 
@@ -52,12 +52,26 @@ struct Win {
     inten: Vec<f64>,
 }
 
-fn read_win<R: ReadAt>(idx: &mut crate::idxread::Index<R>, si: usize, a: u64, b: u64) -> Result<Win> {
+fn read_win<R: ReadAt>(
+    idx: &mut crate::idxread::Index<R>,
+    si: usize,
+    a: u64,
+    b: u64,
+) -> Result<Win> {
     let n = b.saturating_sub(a) as usize;
-    let mut w = Win { mz: Vec::new(), pos: Vec::new(), inten: Vec::new() };
-    w.mz.try_reserve_exact(n).map_err(|_| crate::error::Error::memory_budget())?;
-    w.pos.try_reserve_exact(n).map_err(|_| crate::error::Error::memory_budget())?;
-    w.inten.try_reserve_exact(n).map_err(|_| crate::error::Error::memory_budget())?;
+    let mut w = Win {
+        mz: Vec::new(),
+        pos: Vec::new(),
+        inten: Vec::new(),
+    };
+    w.mz.try_reserve_exact(n)
+        .map_err(|_| crate::error::Error::memory_budget())?;
+    w.pos
+        .try_reserve_exact(n)
+        .map_err(|_| crate::error::Error::memory_budget())?;
+    w.inten
+        .try_reserve_exact(n)
+        .map_err(|_| crate::error::Error::memory_budget())?;
     idx.each_peak(si, a, b, |p, mz, y| {
         w.pos.push(p as u32);
         w.inten.push(y);
@@ -80,19 +94,49 @@ fn trace(t: &Win, n: usize) -> Vec<f64> {
 /// One row of the table: the sub-formula `name` at `mz`, from the peaks `w` of its window.
 fn row(name: &str, mz: f64, t: &Win, rt: &[f64], full: &[f64], is_full: bool) -> (f64, Value) {
     let y = trace(t, rt.len());
-    let apex = y.iter().enumerate().fold(0, |b, (i, v)| if *v > y[b] { i } else { b });
+    let apex = y
+        .iter()
+        .enumerate()
+        .fold(0, |b, (i, v)| if *v > y[b] { i } else { b });
     let wsum = psum(&t.inten);
-    let err = (wsum > 0.0).then(|| (psum(&(0..t.inten.len()).map(|i| t.mz[i] * t.inten[i]).collect::<Vec<_>>()) / wsum - mz) / mz * 1e6);
+    let err = (wsum > 0.0).then(|| {
+        (psum(
+            &(0..t.inten.len())
+                .map(|i| t.mz[i] * t.inten[i])
+                .collect::<Vec<_>>(),
+        ) / wsum
+            - mz)
+            / mz
+            * 1e6
+    });
     let r = if is_full { None } else { pearson(&y, full) };
-    let o = Obj::new().put("formula", text(name)).n("mz", round(mz, 5)).put("ppm", opt(err.map(|e| round(e, 2))));
-    let o = o.n("int", rounded_one(y[apex])).n("rt", round(rt[apex], 4)).put("r", opt(r.map(|r| round(r, 3))));
+    let o = Obj::new()
+        .put("formula", text(name))
+        .n("mz", round(mz, 5))
+        .put("ppm", opt(err.map(|e| round(e, 2))));
+    let o = o
+        .n("int", rounded_one(y[apex]))
+        .n("rt", round(rt[apex], 4))
+        .put("r", opt(r.map(|r| round(r, 3))));
     (rounded_one(y[apex]), o.done())
 }
 
 /// Sub-formulas of `formula` measured in the survey of `r`, as the JSON of `/api/subxic`.
 pub fn subxic<R: ReadAt>(r: &mut Routes<R>, k: i64, q: &Query) -> Result<Option<String>> {
-    let (Some(formula), Some(ppm)) = (q.some("f"), q.get("ppm").map_or(Some(5.0), |s| s.trim().parse::<f64>().ok())) else { return Ok(None) };
-    let (Some(min_mz), Some(z)) = (q.get("min").map_or(Some(100.0), |s| s.trim().parse::<f64>().ok()), q.get("z").map_or(Some(1), |s| s.trim().parse::<i32>().ok())) else { return Ok(None) };
+    let (Some(formula), Some(ppm)) = (
+        q.some("f"),
+        q.get("ppm")
+            .map_or(Some(5.0), |s| s.trim().parse::<f64>().ok()),
+    ) else {
+        return Ok(None);
+    };
+    let (Some(min_mz), Some(z)) = (
+        q.get("min")
+            .map_or(Some(100.0), |s| s.trim().parse::<f64>().ok()),
+        q.get("z").map_or(Some(1), |s| s.trim().parse::<i32>().ok()),
+    ) else {
+        return Ok(None);
+    };
     let survey = r.idx.scans.iter().filter(|s| s.level == 1);
     if survey.clone().any(|s| s.profile) || !group_is_hr(&r.idx.scans, true) {
         return Err(Error::new("err.subxic.lr"));
@@ -104,29 +148,45 @@ pub fn subxic<R: ReadAt>(r: &mut Routes<R>, k: i64, q: &Query) -> Result<Option<
     if subs.is_empty() {
         return Err(Error::new("err.subxic.none").with("mz", min_mz));
     }
-    let Some(si) = r.idx.section_of(1, None) else { return Err(Error::new("err.subxic.lr")) };
+    let Some(si) = r.idx.section_of(1, None) else {
+        return Err(Error::new("err.subxic.lr"));
+    };
     let rt = r.idx.arrays(si)?.rt.clone();
     let mut spans: Vec<(usize, usize)> = Vec::with_capacity(subs.len());
     for (_, mz) in &subs {
-        let (lo, hi) = (r.idx.search(si, mz - mz * ppm * 1e-6, false)?, r.idx.search(si, mz + mz * ppm * 1e-6, true)?);
+        let (lo, hi) = (
+            r.idx.search(si, mz - mz * ppm * 1e-6, false)?,
+            r.idx.search(si, mz + mz * ppm * 1e-6, true)?,
+        );
         spans.push((lo as usize, hi as usize));
     }
     let whole = fmt(&f);
     let full_i = subs.iter().position(|(s, _)| *s == whole);
     let full = match full_i {
-        Some(i) if spans[i].1 > spans[i].0 => trace(&read_win(&mut r.idx, si, spans[i].0 as u64, spans[i].1 as u64)?, rt.len()),
+        Some(i) if spans[i].1 > spans[i].0 => trace(
+            &read_win(&mut r.idx, si, spans[i].0 as u64, spans[i].1 as u64)?,
+            rt.len(),
+        ),
         _ => vec![0.0; rt.len()],
     };
     let mut rows = Vec::new();
     for (i, &(a, b)) in spans.iter().enumerate().filter(|(_, s)| s.1 > s.0) {
         let w = read_win(&mut r.idx, si, a as u64, b as u64)?;
-        rows.push(row(&subs[i].0, subs[i].1, &w, &rt, &full, Some(i) == full_i));
+        rows.push(row(
+            &subs[i].0,
+            subs[i].1,
+            &w,
+            &rt,
+            &full,
+            Some(i) == full_i,
+        ));
     }
     let mut merged: Vec<(usize, usize)> = spans.iter().filter(|s| s.1 > s.0).copied().collect();
     crate::sortc::slice_ord(&mut merged);
     let mut comb = vec![0.0; rt.len()];
     let mut done = 0;
-    for (a, b) in merged {                                   // the union of the windows: a peak inside two of them counts once
+    for (a, b) in merged {
+        // the union of the windows: a peak inside two of them counts once
         let from = a.max(done);
         if from < b {
             let w = read_win(&mut r.idx, si, from as u64, b as u64)?;
@@ -139,8 +199,21 @@ pub fn subxic<R: ReadAt>(r: &mut Routes<R>, k: i64, q: &Query) -> Result<Option<
     crate::sortc::slice_by(&mut rows, |x, y| y.0.total_cmp(&x.0));
     let r4 = |v: &[f64], nd: usize| floats(&v.iter().map(|&x| round(x, nd)).collect::<Vec<_>>());
     let n_hit = rows.len();
-    let o = Obj::new().i("k", k).n("ppm", ppm).n("min_mz", min_mz).i("z", z as i64).put("rt", r4(&rt, 4)).put("y", r4(&comb, 1)).put("full", r4(&full, 1));
-    let o = o.i("n_sub", subs.len() as i64).i("n_hit", n_hit as i64).put("rows", Value::Arr(rows.into_iter().take(MAX_ROWS).map(|r| r.1).collect()));
+    let o = Obj::new()
+        .i("k", k)
+        .n("ppm", ppm)
+        .n("min_mz", min_mz)
+        .i("z", z as i64)
+        .put("rt", r4(&rt, 4))
+        .put("y", r4(&comb, 1))
+        .put("full", r4(&full, 1));
+    let o = o
+        .i("n_sub", subs.len() as i64)
+        .i("n_hit", n_hit as i64)
+        .put(
+            "rows",
+            Value::Arr(rows.into_iter().take(MAX_ROWS).map(|r| r.1).collect()),
+        );
     Ok(Some(crate::jsonb::write(&o.done())))
 }
 

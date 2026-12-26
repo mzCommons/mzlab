@@ -120,7 +120,7 @@ def main():
     origin = url.rstrip("/")
     srv = start_server(port)
     kfiles = json.loads((SITE / "static" / "ketcher-files.json").read_text(encoding="utf-8"))
-    assert len(kfiles) >= 6, f"expected ketcher files list, got {kfiles}"
+    assert len(kfiles) >= 5 and not [f for f in kfiles if "index.modern-" in f], f"the files of an ordinary drawing, not the rare parts: {kfiles}"
     big_msp = Path(tempfile.gettempdir()) / "mzlab_ketcher_offline_big.msp"
     peaks = "".join(f"{50.0 + j * 1.5:.2f} {100 + j}\n" for j in range(60))
     big_msp.write_text("".join(

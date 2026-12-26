@@ -71,8 +71,16 @@ if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.libMs1", iconKey:
 // library (the same file name replaces the old one), so it is searched with the rest and stays on unless the user turns it off. A spectrum already saved (same file, precursor and time) is not added twice.
 const LAB = { KEY: "mzlab.mylab.spectra", FILE: "My lab.msp", MAX: 500, PEAKS: 300 };
 const labRead = () => { try { const a = JSON.parse(localStorage.getItem(LAB.KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
-const labMsp = (/** @type {Bag[]} */ list) => list.map(x => `Name: ${String(x.name).replace(/[\r\n]+/g, " ")}\nPrecursorMZ: ${x.prec}\nIon_mode: ${x.pol < 0 ? "N" : "P"}\nComments: ${String(x.note).replace(/[\r\n]+/g, " ")}\nNum Peaks: ${x.peaks.length}\n${x.peaks.map((/** @type {number[]} */ p) => `${p[0].toFixed(5)} ${p[1]}`).join("\n")}\n`).join("\n");
+const labMsp = (/** @type {Bag[]} */ list) => list.map(x => x.msp ? `${x.msp}\n` : `Name: ${String(x.name).replace(/[\r\n]+/g, " ")}\nPrecursorMZ: ${x.prec}\nIon_mode: ${x.pol < 0 ? "N" : "P"}\nComments: ${String(x.note).replace(/[\r\n]+/g, " ")}\nNum Peaks: ${x.peaks.length}\n${x.peaks.map((/** @type {number[]} */ p) => `${p[0].toFixed(5)} ${p[1]}`).join("\n")}\n`).join("\n");
 const say = (/** @type {string} */ k, /** @type {Bag} */ a = {}) => { if (typeof toast === "function") toast(I18N.t(k, a)); };
+// the MSP editor (libreria-editor.js) opens «My lab» as the file it is, and gives back the text of each record it kept: from then on that text is the record
+const labIndex = (/** @type {Bag[]} */ list) => LIB.call("add", { file: new File([labMsp(list)], LAB.FILE, { type: "text/plain" }) });
+LIB.myLab = { count: () => labRead().length, file: () => new File([labMsp(labRead())], LAB.FILE, { type: "text/plain" }),
+  async save(/** @type {string[]} */ texts, /** @type {Bag[]} */ rows) {
+    const old = labRead(), next = rows.map((r, i) => ({ ...old[r.record - 1], name: r.name, msp: texts[i] }));
+    localStorage.setItem(LAB.KEY, JSON.stringify(next));
+    await labIndex(next);
+  } };
 async function labSave(/** @type {Bag} */ p) {
   const q = LIB.queryOf(p); if (!q || !q.prec || !q.peaks.length) { say("ctx.labSave.none"); return; }
   const top = q.peaks.reduce((/** @type {number} */ a, /** @type {number[]} */ v) => Math.max(a, v[1]), 0), peaks = q.peaks.slice().sort((/** @type {number[]} */ a, /** @type {number[]} */ b) => b[1] - a[1]).slice(0, LAB.PEAKS).sort((/** @type {number[]} */ a, /** @type {number[]} */ b) => a[0] - b[0]).map((/** @type {number[]} */ v) => [v[0], Math.max(1, Math.round(v[1] / top * 999))]);
@@ -82,7 +90,7 @@ async function labSave(/** @type {Bag} */ p) {
   const next = [...list, { name: `m/z ${q.prec.toFixed(4)}${rt != null ? ` RT ${rt}` : ""}`, note: file, file, rt, prec: q.prec, pol: q.pol, peaks }];
   try {
     localStorage.setItem(LAB.KEY, JSON.stringify(next));
-    await LIB.call("add", { file: new File([labMsp(next)], LAB.FILE, { type: "text/plain" }) });
+    await labIndex(next);
     say("ctx.labSave.done", { n: next.length });
   } catch (e) { try { localStorage.setItem(LAB.KEY, JSON.stringify(list)); } catch (_) { /* quota: the list stays as it was */ } say("ctx.labSave.fail", { err: String(/** @type {Bag} */ (e).message || e) }); }
 }

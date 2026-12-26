@@ -6,28 +6,49 @@ use std::sync::Arc;
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
 use crate::json::{round, Out};
-use crate::msntree_build::{tree, blocks, Tree, Grouping, Tol};
 use crate::msntree::{msn_tree, TreeScan};
+use crate::msntree_build::{blocks, tree, Grouping, Tol, Tree};
 use crate::routes::{Query, Routes};
 use crate::source::Scansioni;
 
 impl<R: ReadAt> Routes<R> {
     /// The tree of the fragmentation paths of the file (`App.msn_tree`: the whole run, whatever part of a mixed file `k` is).
-    pub(crate) fn msntree_route<M: Scansioni + ?Sized>(&mut self, q: &Query, mzml: &mut M) -> Result<Option<String>> {
-        let Ok(ppm) = q.num("ppm") else { return Ok(None) };
+    pub(crate) fn msntree_route<M: Scansioni + ?Sized>(
+        &mut self,
+        q: &Query,
+        mzml: &mut M,
+    ) -> Result<Option<String>> {
+        let Ok(ppm) = q.num("ppm") else {
+            return Ok(None);
+        };
         let scans: Vec<TreeScan> = self
             .idx
             .scans
             .iter()
             .enumerate()
-            .map(|(index, s)| TreeScan { index, level: s.level, polarity: s.polarity, path: s.stages().unwrap_or_default().into_owned() })
+            .map(|(index, s)| TreeScan {
+                index,
+                level: s.level,
+                polarity: s.polarity,
+                path: s.stages().unwrap_or_default().into_owned(),
+            })
             .collect();
         let table = &self.idx.scans;
-        msn_tree(&scans, |i| mzml.spettro(&table[i]), q.some("formula"), ppm.unwrap_or(5.0)).map(Some)
+        msn_tree(
+            &scans,
+            |i| mzml.spettro(&table[i]),
+            q.some("formula"),
+            ppm.unwrap_or(5.0),
+        )
+        .map(Some)
     }
 
     /// Runs `f` with the options of `q` (`Opts`), then puts back the ones before: what a request asks never leaks into the next.
-    pub(crate) fn with_opts<T>(&mut self, q: &Query, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+    pub(crate) fn with_opts<T>(
+        &mut self,
+        q: &Query,
+        f: impl FnOnce(&mut Self) -> Result<T>,
+    ) -> Result<T> {
         let opts = Opts {
             group: group_of(q, "mtol", "mce")?,
             sum: q.get("mode") == Some("sum"),
@@ -81,34 +102,81 @@ impl<R: ReadAt> Routes<R> {
         }
         let scans = &self.idx.scans;
         let span = |ix: &mut dyn Iterator<Item = usize>| {
-            ix.map(|i| scans[i].rt).fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), t| (a.min(t), b.max(t)))
+            ix.map(|i| scans[i].rt)
+                .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), t| {
+                    (a.min(t), b.max(t))
+                })
         };
         let mut o = Out::default();
-        o.raw("{\"schema\":\"msn-tree/1\",\"ms1\":{\"n\":").int(a.ms1.len() as i64);
+        o.raw("{\"schema\":\"msn-tree/1\",\"ms1\":{\"n\":")
+            .int(a.ms1.len() as i64);
         let (t0, t1) = span(&mut a.ms1.iter().copied());
-        o.raw(",\"rt0\":").opt(t0.is_finite().then(|| round(t0, 4))).raw(",\"rt1\":").opt(t1.is_finite().then(|| round(t1, 4)));
+        o.raw(",\"rt0\":")
+            .opt(t0.is_finite().then(|| round(t0, 4)))
+            .raw(",\"rt1\":")
+            .opt(t1.is_finite().then(|| round(t1, 4)));
         // mean total ion current per scan of a group of scans
-        let mean_tic = |ix: &[usize]| if ix.is_empty() { 0.0 } else { ix.iter().map(|&i| scans[i].tic).sum::<f64>() / ix.len() as f64 };
-        o.raw(",\"tic\":").num(crate::smallint::rounded_one(mean_tic(&a.ms1)));
+        let mean_tic = |ix: &[usize]| {
+            if ix.is_empty() {
+                0.0
+            } else {
+                ix.iter().map(|&i| scans[i].tic).sum::<f64>() / ix.len() as f64
+            }
+        };
+        o.raw(",\"tic\":")
+            .num(crate::smallint::rounded_one(mean_tic(&a.ms1)));
         let mut levels: Vec<u8> = a.nodes.iter().map(|n| n.level).collect();
         crate::sortc::slice_ord(&mut levels);
         levels.dedup();
-        o.raw("},\"levels\":[").raw(&levels.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(",")).raw("],\"nodes\":[");
+        o.raw("},\"levels\":[")
+            .raw(
+                &levels
+                    .iter()
+                    .map(|l| l.to_string())
+                    .collect::<Vec<_>>()
+                    .join(","),
+            )
+            .raw("],\"nodes\":[");
         for (k, (n, bl)) in a.nodes.iter().zip(blocks(&a, scans.len())).enumerate() {
-            let (m, act, ce) = n.key.last().cloned().unwrap_or((0.0, String::new(), f64::NAN));
-            o.raw(if k > 0 { "," } else { "" }).raw("{\"id\":").str(&n.id).raw(",\"parent\":");
+            let (m, act, ce) = n
+                .key
+                .last()
+                .cloned()
+                .unwrap_or((0.0, String::new(), f64::NAN));
+            o.raw(if k > 0 { "," } else { "" })
+                .raw("{\"id\":")
+                .str(&n.id)
+                .raw(",\"parent\":");
             match n.parent {
                 Some(g) => o.str(&a.nodes[g].id),
                 None => o.raw("null"),
             };
-            o.raw(",\"skip\":").int(n.skip as i64).raw(",\"level\":").int(n.level as i64);
-            o.raw(",\"precursor\":").num(m).raw(",\"activation\":").str(&act).raw(",\"ce\":").opt((!ce.is_nan()).then_some(ce));
+            o.raw(",\"skip\":")
+                .int(n.skip as i64)
+                .raw(",\"level\":")
+                .int(n.level as i64);
+            o.raw(",\"precursor\":")
+                .num(m)
+                .raw(",\"activation\":")
+                .str(&act)
+                .raw(",\"ce\":")
+                .opt((!ce.is_nan()).then_some(ce));
             let (t0, t1) = span(&mut n.scans.iter().copied());
-            o.raw(",\"n\":").int(n.scans.len() as i64).raw(",\"rt0\":").num(round(t0, 4)).raw(",\"rt1\":").num(round(t1, 4));
-            o.raw(",\"tic\":").num(crate::smallint::rounded_one(mean_tic(&n.scans)));
+            o.raw(",\"n\":")
+                .int(n.scans.len() as i64)
+                .raw(",\"rt0\":")
+                .num(round(t0, 4))
+                .raw(",\"rt1\":")
+                .num(round(t1, 4));
+            o.raw(",\"tic\":")
+                .num(crate::smallint::rounded_one(mean_tic(&n.scans)));
             o.raw(",\"blocks\":[");
             for (j, (b0, b1)) in bl.iter().enumerate() {
-                o.raw(if j > 0 { ",[" } else { "[" }).num(round(scans[*b0].rt, 4)).raw(",").num(round(scans[*b1].rt, 4)).raw("]");
+                o.raw(if j > 0 { ",[" } else { "[" })
+                    .num(round(scans[*b0].rt, 4))
+                    .raw(",")
+                    .num(round(scans[*b1].rt, 4))
+                    .raw("]");
             }
             o.raw("]}");
         }
@@ -169,7 +237,6 @@ fn group_of(q: &Query, tol: &str, ce: &str) -> Result<Grouping> {
 
 /// The trees already built, at most this many groupings per file.
 const TREES: usize = 4;
-
 
 /// More nodes than this: `err.tree.tooMany` (energies merged or a wider tolerance make fewer).
 const MAX_NODES: usize = 400;

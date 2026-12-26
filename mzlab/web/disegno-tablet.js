@@ -14,7 +14,7 @@ const TOUCH_CSS =
   ':has(>[data-testid=copy-button-dropdown-triangle]){display:inline-flex!important;align-items:center;width:auto!important}' +
   '[data-testid=close-window-button]{min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center}' +
   // the drag-a-file text and the image-recognition tile (never available here) say nothing a touch user can use
-  '[data-testid=open-from-image-button],[data-testid=open-from-file-button] button>div{display:none!important}}' +
+  '[data-testid=open-from-image-button],[data-testid=open-from-file-button] [class*="textLabelWrapper"]{display:none!important}}' +
   '#tp-tip{position:fixed;z-index:2147483647;max-width:80vw;padding:6px 10px;border-radius:6px;border:1px solid var(--line,#888);background:var(--panel,#fff);color:var(--ink,#222);font:14px/1.3 system-ui,sans-serif;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}' +
   '#tp-tip[data-on]{opacity:1;visibility:visible}@media (prefers-reduced-motion:reduce){#tp-tip{transition:none}}' +
   // press feedback of a long press on the drawing: a ring that closes in on the finger in LONG ms (a still ring with reduced motion)

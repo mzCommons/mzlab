@@ -462,6 +462,7 @@ pub fn link_evidence<I: ReadAt>(
         pieces: Structure::parse(p.structure)?.pieces,
         min_score: min_score.unwrap_or(mzlab_feat::tp::SCORE_MIN),
     };
+    let ions = super::run_ions::family_ions(recipe, series_of.peaks, &mut *series_of.open, budget)?;
     let mut with_tp = Vec::new();
     run::evidence_sources_to(
         &mut Slice(table),
@@ -476,6 +477,7 @@ pub fn link_evidence<I: ReadAt>(
             stored: series_of.peaks_again,
             open: series_of.open,
             ranking: Some(&ranking),
+            ions: ions.as_ref(),
         }),
         &mut with_tp,
     )?;

@@ -131,7 +131,7 @@ const fmtAdduct = (/** @type {string|undefined} */ a) => !a ? "" : fmtFormula(a)
 const subText = (/** @type {unknown} */ f) => String(f || "").replace(/\d/g, d => "₀₁₂₃₄₅₆₇₈₉"[+d]);
 window.fmtFormula = fmtFormula; window.fmtAdduct = fmtAdduct;
 const KIND = /** @type {Record<string, string>} */ ({ full: "Full Scan", ms2: "MS2 (Product Ion)", mrm: "MRM" });
-const kindOf = (/** @type {FileAperto} */ f) => window.SIMUI && SIMUI.n(f) > 0 ? I18N.t("canali.sim.kind") : f.kind === "empty" ? I18N.t("kind.empty") : KIND[f.kind] || f.kind;
+const kindOf = (/** @type {FileAperto} */ f) => window.SIMUI && SIMUI.n(f) > 0 ? I18N.t("canali.sim.kind") : f.kind === "empty" ? I18N.t("kind.empty") : f.kind === "trace" ? I18N.t(`files.mode.${modeOf(f)}`) : KIND[f.kind] || f.kind;
 // the experiment kinds (Full Scan, MS2, MRM) never share a graph: each has its block of panels; panels and files belong to one ("pre": the file still being indexed, tic-provvisorio.js)
 // f.gone = removed from the session (the file on disk is untouched)
 const tabFiles = (t = E.tab) => E.files.filter((/** @type {FileAperto} */ f) => (f._pre ? t === "pre" && f.kind !== "ms2" : f.kind === t) && !f.gone);
@@ -565,7 +565,7 @@ async function apexSpectrum(/** @type {Bag} */ c, /** @type {Pannello} */ sp, k 
   try {
     let all = await rawSeries(c), best = null;
     if (CHROM1.late()) { await CHROM1.late(); all = await rawSeries(c); }      // a provisional TIC can have its apex in the lock mass, which is not the sample's
-    all = all.filter((/** @type {Bag} */ s) => E.files[s.k] && E.files[s.k].kind !== "mrm" && (k == null || s.k === k));
+    all = all.filter((/** @type {Bag} */ s) => E.files[s.k] && ESP.scans(E.files[s.k]) && (k == null || s.k === k));
     for (const s of all) for (let i = 0; i < s.y.length; i++) if (!best || s.y[i] > best.v) best = { v: s.y[i], rt: s.x[i], k: s.k };
     if (!best) return;
     const f = E.files[best.k], n = await nearScan(best.k, best.rt); if (E.files[best.k] !== f || !E.panels.includes(sp)) return;
@@ -671,10 +671,12 @@ function bindFileRows() {
       const f0 = E.files[+nm.dataset.k];
       // the first click (nothing shown yet, the work area holds the sample table): only this file, with the starting layout of its type
       if (f0 && !E.files.some((/** @type {FileAperto} */ f) => f.vis && !f.gone)) { soloFile(f0); return; }
-      if (f0 && f0.kind !== "mrm") { followSpectra(f0); ms2Follow(f0); }
+      if (f0 && ESP.scans(f0)) { followSpectra(f0); ms2Follow(f0); }
+      // from the block of a detector trace to that of a mass spectrometer, or back: also in high resolution, where the other experiments share their panels
+      const mine = (/** @type {string} */ t) => (t === "trace") === ESP.traces(f0), other = !!f0 && !mine(E.tab);
       // high resolution: a click on a file of the list that is not open opens it (it joins the open ones)
       if (window.BANCO && BANCO.on() && f0 && !f0.vis && f0.kind !== "mrm") {
-        sibsOf(f0).forEach((/** @type {FileAperto} */ f) => { f.vis = true; }); STATO.file(f0.k, "file"); if (!E.panels.length) ensureLayout(); renderFileList(); renderNav(); redrawAll(); uiSave(); return;
+        sibsOf(f0).forEach((/** @type {FileAperto} */ f) => { f.vis = true; }); STATO.file(f0.k, "file"); if (other) { setTab(f0.kind, false, "file"); scrollToBlock(f0.kind); } else if (ESP.traces(f0) || !E.panels.some((/** @type {Pannello} */ q) => mine(q.tab))) { ensureLayout(); if (E.panels.length > 1) scrollToBlock(f0.kind); } renderFileList(); renderNav(); redrawAll(); uiSave(); return;
       }
       // a hidden file (or an empty work area): the file opens with the starting layout of its type (MRM: its chromatograms; Full Scan: TIC + spectrum...); panels left without a visible file are closed, none stays empty
       if (lrTog() && f0 && (!E.panels.length || !f0.vis)) {
@@ -682,7 +684,7 @@ function bindFileRows() {
         sibsOf(f0).forEach((/** @type {FileAperto} */ f) => { f.vis = true; }); STATO.file(f0.k, "file"); setTab(f0.kind); ensureLayout(); cleanupOrphanPanels(); renderFileList(); renderNav(); redrawAll(); uiSave();
         if (far) scrollToBlock(f0.kind); return;
       }
-      if (lrTog() && f0 && f0.kind !== E.tab) return goToFileTab(f0);
+      if (f0 && (other || lrTog() && f0.kind !== E.tab)) return goToFileTab(f0);
       STATO.file(+nm.dataset.k, "file"); Q("#flst").querySelectorAll(".fl").forEach((/** @type {ElementoDati} */ r) => { r.classList.toggle("cur", r === row); if (r === row) r.setAttribute("aria-current", "true"); else r.removeAttribute("aria-current"); }); renderNav(); if (E.browse) redrawAll();
     };
   });
@@ -825,7 +827,7 @@ const shownFor = (/** @type {Bag} */ p) => {
   // an MS2 precursor chromatogram ticked file by file (the sidebar rows) draws only the files ticked
   return p && p.type === "chrom" && p.ks ? l.filter((/** @type {FileAperto} */ f) => !(f.precursors || []).length || p.ks.includes(f.k)) : l;
 };
-/** @template {{ kind?: unknown }} T @param {T[]} l */ const scanFiles = l => l.filter(f => f.kind !== "mrm");
+/** @template {{ kind?: unknown }} T @param {T[]} l */ const scanFiles = l => l.filter(ESP.scans);
 
 // ------------------------------------------------------------------ bar: arrows between files, method, export
 let _navCtx = /** @type {CanvasRenderingContext2D | null} */ (null);
@@ -863,9 +865,9 @@ Q("#g-add").addEventListener("click", (/** @type {MouseEvent} */ e) => { if (e.t
 function toolbar() {
   if (window.BANCO) BANCO.bar();       // high-resolution bench: its toolbar (banco.js)
   // the buttons follow the experiment types the files have
-  const has = (/** @type {string} */ t) => tabFiles(t).length > 0, scan = hasScanData(), mrm = has("mrm"), empty = !scan && !mrm;
+  const has = (/** @type {string} */ t) => tabFiles(t).length > 0, empty = !hasScanData() && !has("mrm") && !has("trace");
   // a panel the open files cannot fill: its button stays, grey, the reason as its tooltip (AZIONI.lacks); area-lavoro.js keeps it off, the guard below eats the click
-  const adds = [["#np-chrom", "scans"], ["#np-spec", "scans"], ["#np-map", "full"], ["#np-mrm", "mrm"]].map(([q, n]) => {
+  const adds = [["#np-chrom", "chrom"], ["#np-spec", "scans"], ["#np-map", "full"], ["#np-mrm", "mrm"]].map(([q, n]) => {
     const b = Q(q), w = AZIONI.lacks(n);
     if (b.dataset.tip0 == null) b.dataset.tip0 = b.title;
     b.hidden = false; if (w) b.dataset.why = w; else delete b.dataset.why;

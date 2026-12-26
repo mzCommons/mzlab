@@ -30,10 +30,14 @@ NEEDS: dict[str, set[str]] = {
     "e2e_uimf": {"sito"},
     "e2e_mbi": {"sito"},
     "e2e_tofwerk": {"sito"},
+    "e2e_traces": {"sito"},
     "e2e_xms": {"sito"},
     "e2e_jcamp": {"sito"},
     "e2e_rare": {"sito"},
     "e2e_iontof": {"sito"},
+    "e2e_exchange": {"sito"},
+    "e2e_axima": {"sito"},
+    "e2e_bruker_ftms": {"sito"},
     "e2e_budget_avvio": {"sito"},
     "e2e_carico_stabile": {"sito"},
     "e2e_chem_tempo": {"wasm"},  # times the built chem module; without it and without cargo it only skips
@@ -132,6 +136,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_menu_link": {"wasm"},
     "e2e_metodo": {"sito"},
     "e2e_mobility_map": {"sito"},
+    "e2e_ion_image": {"sito"},
     "e2e_modulo_irraggiungibile": {"sito"},
     "e2e_ms2_annotations": {"wasm"},  # the MS² annotation worker loads the standalone ms2annot module
     "e2e_ms2links_slot_page": {"wasm"},
@@ -190,5 +195,6 @@ NEEDS: dict[str, set[str]] = {
     "e2e_wiff": {"sito"},
     "e2e_work_copy": {"sito"},
     "e2e_zero_egress": {"sito"},
+    "e2e_public_link": {"sito"},
     "e2e_zip": {"sito"},
 }

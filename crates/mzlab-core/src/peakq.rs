@@ -6,11 +6,11 @@
 //! numbers to discuss the quality of an integration: they never say "good" or "bad".
 //! Everything is O(n) in the points of the peak (the detector is O(n log n) at most in the trace).
 
+/// The chromatographic candidates of a small XIC (lens and map): CWT peaks a real elution supports.
+pub mod candidates;
 /// The peak measures of the page (`qualita.js`): one body for the site `.wasm` and the app `rpc` op `peaks`.
 pub mod page_kernels;
 pub mod page_kernels_text;
-/// The chromatographic candidates of a small XIC (lens and map): CWT peaks a real elution supports.
-pub mod candidates;
 
 use crate::peaks::{noise_level, parabola_height, savgol, Peak};
 
@@ -54,7 +54,10 @@ fn crossing(rt: &[f64], c: &[f64], level: f64, from: usize, to: usize) -> Option
 /// Right half over left half of the baseline-corrected peak `c` (apex `k`, height `h`) at 10 % of the height; `None` when a side does not come
 /// down to it inside the limits.
 fn asym_at(t: &[f64], c: &[f64], k: usize, h: f64) -> Option<f64> {
-    match (crossing(t, c, 0.1 * h, k, 0), crossing(t, c, 0.1 * h, k, c.len() - 1)) {
+    match (
+        crossing(t, c, 0.1 * h, k, 0),
+        crossing(t, c, 0.1 * h, k, c.len() - 1),
+    ) {
         (Some(a), Some(b)) if t[k] - a > 0.0 => Some((b - t[k]) / (t[k] - a)),
         _ => None,
     }
@@ -67,9 +70,13 @@ pub fn asymmetry(rt: &[f64], y: &[f64], lo: usize, hi: usize) -> Option<f64> {
     if n < 3 || lo >= hi || hi >= n {
         return None;
     }
-    let c: Vec<f64> = (lo..=hi).map(|i| y[i] - base_at(rt, y, lo, hi, i)).collect();
+    let c: Vec<f64> = (lo..=hi)
+        .map(|i| y[i] - base_at(rt, y, lo, hi, i))
+        .collect();
     let k = (0..c.len()).fold(0, |k, j| if c[j] > c[k] { j } else { k });
-    (c[k] > 0.0).then(|| asym_at(&rt[lo..=hi], &c, k, c[k])).flatten()
+    (c[k] > 0.0)
+        .then(|| asym_at(&rt[lo..=hi], &c, k, c[k]))
+        .flatten()
 }
 
 /// Quality measures of the peak between `lo` and `hi` (inclusive) of the raw trace `y` at times `rt`.
@@ -77,9 +84,15 @@ pub fn asymmetry(rt: &[f64], y: &[f64], lo: usize, hi: usize) -> Option<f64> {
 pub fn quality(rt: &[f64], y: &[f64], lo: usize, hi: usize, noise: f64) -> Quality {
     let n = y.len().min(rt.len());
     if n < 3 || lo >= hi || hi >= n {
-        return Quality { gaussian: 0.0, asymmetry: None, noise_score: 0.0 };
+        return Quality {
+            gaussian: 0.0,
+            asymmetry: None,
+            noise_score: 0.0,
+        };
     }
-    let c: Vec<f64> = (lo..=hi).map(|i| y[i] - base_at(rt, y, lo, hi, i)).collect();
+    let c: Vec<f64> = (lo..=hi)
+        .map(|i| y[i] - base_at(rt, y, lo, hi, i))
+        .collect();
     let t = &rt[lo..=hi];
     let m = c.len();
     let mut k = 0;
@@ -90,19 +103,34 @@ pub fn quality(rt: &[f64], y: &[f64], lo: usize, hi: usize, noise: f64) -> Quali
     }
     let h = c[k];
     if h <= 0.0 {
-        return Quality { gaussian: 0.0, asymmetry: None, noise_score: 0.0 };
+        return Quality {
+            gaussian: 0.0,
+            asymmetry: None,
+            noise_score: 0.0,
+        };
     }
     // full width at half maximum; a side that does not come down inside the limits counts as its mirror image
-    let (l, r) = (crossing(t, &c, h / 2.0, k, 0), crossing(t, &c, h / 2.0, k, m - 1));
+    let (l, r) = (
+        crossing(t, &c, h / 2.0, k, 0),
+        crossing(t, &c, h / 2.0, k, m - 1),
+    );
     let fwhm = match (l, r) {
         (Some(a), Some(b)) => b - a,
         (Some(a), None) => 2.0 * (t[k] - a),
         (None, Some(b)) => 2.0 * (b - t[k]),
         (None, None) => t[m - 1] - t[0],
     };
-    let sigma = (fwhm / 2.354_820_045).max((t[m - 1] - t[0]) * 1e-6).max(1e-12);
-    let g: Vec<f64> = t.iter().map(|x| h * libm::exp(-((x - t[k]).powi(2)) / (2.0 * sigma * sigma))).collect();
-    let (mc, mg) = (c.iter().sum::<f64>() / m as f64, g.iter().sum::<f64>() / m as f64);
+    let sigma = (fwhm / 2.354_820_045)
+        .max((t[m - 1] - t[0]) * 1e-6)
+        .max(1e-12);
+    let g: Vec<f64> = t
+        .iter()
+        .map(|x| h * libm::exp(-((x - t[k]).powi(2)) / (2.0 * sigma * sigma)))
+        .collect();
+    let (mc, mg) = (
+        c.iter().sum::<f64>() / m as f64,
+        g.iter().sum::<f64>() / m as f64,
+    );
     let (mut sxy, mut sxx, mut syy) = (0.0, 0.0, 0.0);
     for j in 0..m {
         let (a, b) = (c[j] - mc, g[j] - mg);
@@ -110,10 +138,18 @@ pub fn quality(rt: &[f64], y: &[f64], lo: usize, hi: usize, noise: f64) -> Quali
         sxx += a * a;
         syy += b * b;
     }
-    let gaussian = if sxx > 0.0 && syy > 0.0 { (sxy / (sxx * syy).sqrt()).clamp(-1.0, 1.0) } else { 0.0 };
+    let gaussian = if sxx > 0.0 && syy > 0.0 {
+        (sxy / (sxx * syy).sqrt()).clamp(-1.0, 1.0)
+    } else {
+        0.0
+    };
     let asymmetry = asym_at(t, &c, k, h);
     // turning points: steps smaller than the noise do not change the direction
-    let sigma_n = if noise > 0.0 { noise } else { noise_level(&y[lo..=hi]) };
+    let sigma_n = if noise > 0.0 {
+        noise
+    } else {
+        noise_level(&y[lo..=hi])
+    };
     let (mut dir, mut turns) = (0i8, 0usize);
     for j in 1..m {
         let d = y[lo + j] - y[lo + j - 1];
@@ -127,7 +163,11 @@ pub fn quality(rt: &[f64], y: &[f64], lo: usize, hi: usize, noise: f64) -> Quali
         dir = s;
     }
     let noise_score = (turns.saturating_sub(1)) as f64 / (m - 2).max(1) as f64;
-    Quality { gaussian, asymmetry, noise_score }
+    Quality {
+        gaussian,
+        asymmetry,
+        noise_score,
+    }
 }
 
 /// How wide a peak is at half its height, the numbers a shape gate judges: the scans in an unbroken run around the apex at or over half the
@@ -188,7 +228,14 @@ pub struct ProminenceParams {
 
 impl Default for ProminenceParams {
     fn default() -> Self {
-        ProminenceParams { snr: 5.0, rel_prominence: 0.01, min_scans: 3, frac: 0.001, smooth: 5, local_snr: 0.0 }
+        ProminenceParams {
+            snr: 5.0,
+            rel_prominence: 0.01,
+            min_scans: 3,
+            frac: 0.001,
+            smooth: 5,
+            local_snr: 0.0,
+        }
     }
 }
 
@@ -227,13 +274,18 @@ pub(crate) fn detect_above(rt: &[f64], y: &[f64], p: ProminenceParams, zero: f64
     if n < 7 || !y.iter().any(|&v| v > zero) {
         return Vec::new();
     }
-    let ys: Vec<f64> = savgol(&y[..n], p.smooth, 2).into_iter().map(|v| (v - zero).max(0.0)).collect();
+    let ys: Vec<f64> = savgol(&y[..n], p.smooth, 2)
+        .into_iter()
+        .map(|v| (v - zero).max(0.0))
+        .collect();
     let noise = noise_level(&y[..n]).max(1e-9);
     // local maxima and their prominence
     let (left_min, right_min) = (reach_min(&ys, false), reach_min(&ys, true));
     // under zero the highest point says little (one deep dip lifts it all): the tallest peak is the measure there
     let top = if zero < 0.0 {
-        (0..n).map(|j| ys[j] - left_min[j].max(right_min[j])).fold(0.0, f64::max)
+        (0..n)
+            .map(|j| ys[j] - left_min[j].max(right_min[j]))
+            .fold(0.0, f64::max)
     } else {
         ys.iter().copied().fold(0.0, f64::max)
     };
@@ -253,8 +305,12 @@ pub(crate) fn detect_above(rt: &[f64], y: &[f64], p: ProminenceParams, zero: f64
             cand.push((j, prom));
             continue;
         }
-        let (a, b) = (j.saturating_sub(LOCAL_NOISE_HALF), (j + LOCAL_NOISE_HALF + 1).min(n));
-        let local = ((a..b).map(|i| (y[i] - zero - ys[i]).powi(2)).sum::<f64>() / (b - a) as f64).sqrt();
+        let (a, b) = (
+            j.saturating_sub(LOCAL_NOISE_HALF),
+            (j + LOCAL_NOISE_HALF + 1).min(n),
+        );
+        let local =
+            ((a..b).map(|i| (y[i] - zero - ys[i]).powi(2)).sum::<f64>() / (b - a) as f64).sqrt();
         if prom >= p.local_snr * local {
             cand.push((j, prom));
         }
@@ -263,16 +319,32 @@ pub(crate) fn detect_above(rt: &[f64], y: &[f64], p: ProminenceParams, zero: f64
     for (idx, &(apex, prom)) in cand.iter().enumerate() {
         let h = ys[apex];
         let mut lo = apex;
-        let left_stop = if idx > 0 { Some(valley(&ys, cand[idx - 1].0, apex)) } else { None };
-        while lo > 0 && ys[lo - 1] > p.frac * h && ys[lo - 1] <= ys[lo] + 1e-12 && left_stop.is_none_or(|v| lo > v) {
+        let left_stop = if idx > 0 {
+            Some(valley(&ys, cand[idx - 1].0, apex))
+        } else {
+            None
+        };
+        while lo > 0
+            && ys[lo - 1] > p.frac * h
+            && ys[lo - 1] <= ys[lo] + 1e-12
+            && left_stop.is_none_or(|v| lo > v)
+        {
             lo -= 1;
         }
         if let Some(v) = left_stop {
             lo = lo.max(v);
         }
         let mut hi = apex;
-        let right_stop = if idx + 1 < cand.len() { Some(valley(&ys, apex, cand[idx + 1].0)) } else { None };
-        while hi < n - 1 && ys[hi + 1] > p.frac * h && ys[hi + 1] <= ys[hi] + 1e-12 && right_stop.is_none_or(|v| hi < v) {
+        let right_stop = if idx + 1 < cand.len() {
+            Some(valley(&ys, apex, cand[idx + 1].0))
+        } else {
+            None
+        };
+        while hi < n - 1
+            && ys[hi + 1] > p.frac * h
+            && ys[hi + 1] <= ys[hi] + 1e-12
+            && right_stop.is_none_or(|v| hi < v)
+        {
             hi += 1;
         }
         if let Some(v) = right_stop {
@@ -295,12 +367,32 @@ pub(crate) fn detect_above(rt: &[f64], y: &[f64], p: ProminenceParams, zero: f64
         }
         let span = rt[hi2] - rt[lo2];
         let seg: Vec<f64> = (lo2..=hi2)
-            .map(|i| (y[i] - if span > 0.0 { yl + (yh - yl) * (rt[i] - rt[lo2]) / span } else { yl }).max(0.0))
+            .map(|i| {
+                (y[i]
+                    - if span > 0.0 {
+                        yl + (yh - yl) * (rt[i] - rt[lo2]) / span
+                    } else {
+                        yl
+                    })
+                .max(0.0)
+            })
             .collect();
-        let area = (1..seg.len()).map(|i| (seg[i] + seg[i - 1]) / 2.0 * (rt[lo2 + i] - rt[lo2 + i - 1])).sum();
-        out.push(Peak { apex_i: apex, height: parabola_height(rt, &ys, apex) + zero, area, lo: lo2, hi: hi2, n_scans: hi2 - lo2 + 1, snr: prom / noise });
+        let area = (1..seg.len())
+            .map(|i| (seg[i] + seg[i - 1]) / 2.0 * (rt[lo2 + i] - rt[lo2 + i - 1]))
+            .sum();
+        out.push(Peak {
+            apex_i: apex,
+            height: parabola_height(rt, &ys, apex) + zero,
+            area,
+            lo: lo2,
+            hi: hi2,
+            n_scans: hi2 - lo2 + 1,
+            snr: prom / noise,
+        });
     }
-    crate::sortc::by(&mut out, |a, b| crate::sortc::desc_nan_last(a.height, b.height));
+    crate::sortc::by(&mut out, |a, b| {
+        crate::sortc::desc_nan_last(a.height, b.height)
+    });
     out
 }
 

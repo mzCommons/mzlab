@@ -4,10 +4,10 @@
 //! a spacing that cannot be read, a request Python must refuse).
 
 use crate::error::Result;
-use crate::hrscans::bin_cells;
-use crate::idxread::{ReadAt, Scan};
 use crate::hrpeaks::{hr_peaks, hr_zeros, Made};
+use crate::hrscans::bin_cells;
 use crate::hrstep::Own;
+use crate::idxread::{ReadAt, Scan};
 use crate::iteminfo::{hr_profile, HrProfile};
 use crate::json::{round, Out};
 use crate::routes::{Query, Routes};
@@ -22,7 +22,11 @@ pub(crate) const FINEST: f64 = 1e-4;
 
 impl<R: ReadAt> Routes<R> {
     /// m/z and intensity of the scans at the section positions `positions`, each in table order (m/z ascending).
-    pub fn scan_points(&mut self, si: usize, positions: &[usize]) -> Result<Vec<(Vec<f64>, Vec<f64>)>> {
+    pub fn scan_points(
+        &mut self,
+        si: usize,
+        positions: &[usize],
+    ) -> Result<Vec<(Vec<f64>, Vec<f64>)>> {
         let mut out = vec![(Vec::new(), Vec::new()); positions.len()];
         if positions.is_empty() {
             return Ok(out);
@@ -90,8 +94,15 @@ impl<R: ReadAt> Routes<R> {
     /// The spacing of the profile points of `level` when ALL its scans are profile and the file can be answered here.
     pub fn profile_level(&mut self, level: u8) -> Result<Option<(usize, f64)>> {
         let of_level: Vec<&Scan> = self.idx.scans.iter().filter(|s| s.level == level).collect();
-        let pool: Vec<&Scan> = if of_level.is_empty() { self.idx.scans.iter().collect() } else { of_level };
-        if pool.is_empty() || pool.iter().any(|s| !s.profile) || of_level_count(&self.idx.scans, level) == 0 {
+        let pool: Vec<&Scan> = if of_level.is_empty() {
+            self.idx.scans.iter().collect()
+        } else {
+            of_level
+        };
+        if pool.is_empty()
+            || pool.iter().any(|s| !s.profile)
+            || of_level_count(&self.idx.scans, level) == 0
+        {
             return Ok(None);
         }
         self.level_step(level)
@@ -99,7 +110,9 @@ impl<R: ReadAt> Routes<R> {
 
     /// The section of `level` and the spacing of its profile scans, also when the level holds centroid scans too.
     pub(crate) fn level_step(&mut self, level: u8) -> Result<Option<(usize, f64)>> {
-        let Some(si) = self.idx.section_of(level, self.pol) else { return Ok(None) };
+        let Some(si) = self.idx.section_of(level, self.pol) else {
+            return Ok(None);
+        };
         if let Some((_, st)) = self.steps.iter().find(|(l, _)| *l == level) {
             return Ok(st.map(|s| (si, s)));
         }
@@ -107,7 +120,9 @@ impl<R: ReadAt> Routes<R> {
             return Ok(None); // the points of a single-precision section are not the ones the spacing is read from: `prime_steps` reads them from the mzML
         }
         let ar = self.idx.arrays(si)?.clone();
-        let of_kind: Vec<usize> = (0..ar.scan_ids.len()).filter(|&j| self.idx.scans[ar.scan_ids[j] as usize].profile).collect();
+        let of_kind: Vec<usize> = (0..ar.scan_ids.len())
+            .filter(|&j| self.idx.scans[ar.scan_ids[j] as usize].profile)
+            .collect();
         let st = if of_kind.len() == ar.scan_ids.len() {
             self.point_step(si)?
         } else {
@@ -133,11 +148,16 @@ impl<R: ReadAt> Routes<R> {
         crate::sortc::slice_ord(&mut levels);
         levels.dedup();
         for level in levels {
-            let f4 = self.idx.section_of(level, self.pol).is_some_and(|si| self.idx.sections[si].f4);
+            let f4 = self
+                .idx
+                .section_of(level, self.pol)
+                .is_some_and(|si| self.idx.sections[si].f4);
             if !f4 || self.steps.iter().any(|(l, _)| *l == level) {
                 continue;
             }
-            let ids: Vec<usize> = (0..self.idx.scans.len()).filter(|&i| self.idx.scans[i].level == level && self.idx.scans[i].profile).collect();
+            let ids: Vec<usize> = (0..self.idx.scans.len())
+                .filter(|&i| self.idx.scans[i].level == level && self.idx.scans[i].profile)
+                .collect();
             if ids.is_empty() {
                 continue;
             }
@@ -154,17 +174,49 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// `/api/spectrum` on a window of a profile file.
-    pub(crate) fn profile_spectrum(&mut self, q: &Query, level: u8, (lo, hi): (f64, f64), step: f64, rebin: Option<&crate::nominalbin::Rebin>) -> Result<String> {
-        let b = self.binned_cells(level, lo, hi, (q.num("precursor")?, 0.6), q.some("filt"), rint(step))?;
+    pub(crate) fn profile_spectrum(
+        &mut self,
+        q: &Query,
+        level: u8,
+        (lo, hi): (f64, f64),
+        step: f64,
+        rebin: Option<&crate::nominalbin::Rebin>,
+    ) -> Result<String> {
+        let b = self.binned_cells(
+            level,
+            lo,
+            hi,
+            (q.num("precursor")?, 0.6),
+            q.some("filt"),
+            rint(step),
+        )?;
         // `rebin`: the points summed on the grid are summed again per nominal bin, instead of the peak list
         if let Some(rb) = rebin {
-            return Ok(crate::nominalbin::bins_json(&b.unwrap_or_else(crate::spectrum::Binned::none), rb));
+            return Ok(crate::nominalbin::bins_json(
+                &b.unwrap_or_else(crate::spectrum::Binned::none),
+                rb,
+            ));
         }
         let mut o = Out::default();
         o.raw("{");
-        let (mz, y, n) = b.as_ref().map_or((vec![], vec![], 0), |b| (b.mz.clone(), b.y.clone(), b.n));
+        let (mz, y, n) = b
+            .as_ref()
+            .map_or((vec![], vec![], 0), |b| (b.mz.clone(), b.y.clone(), b.n));
         let hr = hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"));
-        spec_json(&mut o, &mz, &y, step, &hr, Made::of(&hr, n, self.msn.opts.sum, b.as_ref().and_then(|b| b.own.as_ref())), true);
+        spec_json(
+            &mut o,
+            &mz,
+            &y,
+            step,
+            &hr,
+            Made::of(
+                &hr,
+                n,
+                self.msn.opts.sum,
+                b.as_ref().and_then(|b| b.own.as_ref()),
+            ),
+            true,
+        );
         o.raw(",\"scans\":").int(n as i64);
         match &b {
             Some(b) => window_tail(&mut o, b),
@@ -179,45 +231,85 @@ impl<R: ReadAt> Routes<R> {
     /// `/api/spectra`: single scans `i0..=i1` of a profile file (points merged on the grid, as `Item.scans`). A level of single-precision peaks is
     /// the mzML's (`spectra_profile_exact`: the scans are read from the file, as Python does).
     pub(crate) fn spectra_profile(&mut self, q: &Query) -> Result<Option<String>> {
-        let Some(p) = self.profile_picks(q, false)? else { return Ok(None) };
+        let Some(p) = self.profile_picks(q, false)? else {
+            return Ok(None);
+        };
         let pts = self.scan_points(p.si, &p.positions)?;
         Ok(Some(p.json(&pts)))
     }
 
     /// `spectra_profile` of a level of single-precision peaks: the points of each scan come from the mzML. Only the reading of the scans is
     /// generic over the source: the checks and the JSON have one copy whatever `M`.
-    pub(crate) fn spectra_profile_exact<M: Scansioni + ?Sized>(&mut self, q: &Query, mzml: &mut M) -> Result<Option<String>> {
-        let Some(p) = self.profile_picks(q, true)? else { return self.spectra_of_long_table(q, mzml) };
-        let pts = p.picks.iter().map(|&(sid, _)| mzml.spettro(&self.idx.scans[sid as usize])).collect::<Result<Vec<_>>>()?;
+    pub(crate) fn spectra_profile_exact<M: Scansioni + ?Sized>(
+        &mut self,
+        q: &Query,
+        mzml: &mut M,
+    ) -> Result<Option<String>> {
+        let Some(p) = self.profile_picks(q, true)? else {
+            return self.spectra_of_long_table(q, mzml);
+        };
+        let pts = p
+            .picks
+            .iter()
+            .map(|&(sid, _)| mzml.spettro(&self.idx.scans[sid as usize]))
+            .collect::<Result<Vec<_>>>()?;
         Ok(Some(p.json(&pts)))
     }
 
     /// `spectra_profile` of a level whose peak table is long: its scans read from the file instead of a walk over the table. `None` = the index answers.
-    fn spectra_of_long_table<M: Scansioni + ?Sized>(&mut self, q: &Query, mzml: &mut M) -> Result<Option<String>> {
+    fn spectra_of_long_table<M: Scansioni + ?Sized>(
+        &mut self,
+        q: &Query,
+        mzml: &mut M,
+    ) -> Result<Option<String>> {
         if !self.long_section(q.level()) {
             return Ok(None);
         }
         self.step_from_scans(q.level(), mzml);
-        let Some(p) = self.profile_picks(q, false)? else { return Ok(None) };
-        let pts: Option<Vec<_>> = p.positions.iter().map(|&j| self.table_points(p.si, j, mzml)).collect();
+        let Some(p) = self.profile_picks(q, false)? else {
+            return Ok(None);
+        };
+        let pts: Option<Vec<_>> = p
+            .positions
+            .iter()
+            .map(|&j| self.table_points(p.si, j, mzml))
+            .collect();
         Ok(pts.map(|pts| p.json(&pts)))
     }
 
     /// The scans `i0..=i1` a `/api/spectra` request picks on a profile level, `None` for a request Python answers (`exact`: single-precision peaks).
     fn profile_picks(&mut self, q: &Query, exact: bool) -> Result<Option<Picks>> {
-        let (Some(i0), Some(i1)) = (index(q, "i0"), index(q, "i1")) else { return Ok(None) };
+        let (Some(i0), Some(i1)) = (index(q, "i0"), index(q, "i1")) else {
+            return Ok(None);
+        };
         let level = q.level();
         let bin = q.num("bin")?.unwrap_or(0.1);
-        let of_kind = |p: bool| self.idx.scans.iter().any(|s| s.level == level && s.profile == p);
+        let of_kind = |p: bool| {
+            self.idx
+                .scans
+                .iter()
+                .any(|s| s.level == level && s.profile == p)
+        };
         // a level with both kinds of scan too: each picked scan is written as what it is
-        let found = if of_kind(true) && of_kind(false) { self.level_step(level)? } else { self.profile_level(level)? };
-        let Some((si, step)) = found else { return Ok(None) };
+        let found = if of_kind(true) && of_kind(false) {
+            self.level_step(level)?
+        } else {
+            self.profile_level(level)?
+        };
+        let Some((si, step)) = found else {
+            return Ok(None);
+        };
         if self.idx.sections[si].f4 != exact {
             return Ok(None);
         }
         let precursor = q.num("prec")?.or(q.num("precursor")?);
         let sel = self.selected(level, si, precursor, 0.6, q.some("filt"))?;
-        if !(bin > 0.0) || i0 > i1 || i1 - i0 + 1 > MAX_SCANS as i64 || i0 < 0 || i0 as usize >= sel.len() {
+        if !(bin > 0.0)
+            || i0 > i1
+            || i1 - i0 + 1 > MAX_SCANS as i64
+            || i0 < 0
+            || i0 as usize >= sel.len()
+        {
             return Ok(None);
         }
         let i1 = (i1 as usize).min(sel.len() - 1);
@@ -225,12 +317,31 @@ impl<R: ReadAt> Routes<R> {
         // only the picked scans' ids and times are copied, not the arrays of the whole section
         let picks: Vec<(i64, f64)> = {
             let ar = self.idx.arrays(si)?;
-            positions.iter().map(|&p| (ar.scan_ids[p], ar.rt[p])).collect()
+            positions
+                .iter()
+                .map(|&p| (ar.scan_ids[p], ar.rt[p]))
+                .collect()
         };
         let hr = hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"));
-        let centroid = picks.iter().map(|&(sid, _)| !self.idx.scans[sid as usize].profile).collect();
-        let lines = Lines { centroid, hr, bin, merge: q.get("merge") != Some("0") };
-        Ok(Some(Picks { si, step, i0, n: sel.len(), positions, picks, lines }))
+        let centroid = picks
+            .iter()
+            .map(|&(sid, _)| !self.idx.scans[sid as usize].profile)
+            .collect();
+        let lines = Lines {
+            centroid,
+            hr,
+            bin,
+            merge: q.get("merge") != Some("0"),
+        };
+        Ok(Some(Picks {
+            si,
+            step,
+            i0,
+            n: sel.len(),
+            positions,
+            picks,
+            lines,
+        }))
     }
 }
 
@@ -264,7 +375,10 @@ impl Lines {
                 (mz, y) = merge_unit(&mz, &y);
             }
         }
-        o.raw("\"mode\":\"centroid\",\"mz\":").rounded(&mz, line_decimals(&self.hr)).raw(",\"y\":").levels(&y);
+        o.raw("\"mode\":\"centroid\",\"mz\":")
+            .rounded(&mz, line_decimals(&self.hr))
+            .raw(",\"y\":")
+            .levels(&y);
     }
 }
 
@@ -274,13 +388,25 @@ impl Picks {
         let mut o = Out::default();
         o.raw("{\"n\":").int(self.n as i64).raw(",\"scans\":[");
         for (k, (mz, y)) in pts.iter().enumerate() {
-            o.raw(if k > 0 { "," } else { "" }).raw("{\"i\":").int(self.i0 + k as i64).raw(",\"sid\":").int(self.picks[k].0);
+            o.raw(if k > 0 { "," } else { "" })
+                .raw("{\"i\":")
+                .int(self.i0 + k as i64)
+                .raw(",\"sid\":")
+                .int(self.picks[k].0);
             o.raw(",\"rt\":").num(round(self.picks[k].1, 4)).raw(",");
             if self.lines.centroid[k] {
                 self.lines.json(&mut o, mz, y);
             } else {
                 let (mz, y) = merge_cells(mz, y, self.step);
-                spec_json(&mut o, &mz, &y, self.step, &self.lines.hr, Made::of(&self.lines.hr, 1, false, None), false);
+                spec_json(
+                    &mut o,
+                    &mz,
+                    &y,
+                    self.step,
+                    &self.lines.hr,
+                    Made::of(&self.lines.hr, 1, false, None),
+                    false,
+                );
             }
             o.raw("}");
         }
@@ -322,11 +448,26 @@ fn merge_cells(mz: &[f64], y: &[f64], step: f64) -> (Vec<f64>, Vec<f64>) {
 }
 
 /// The points of `scans` scans in the order of m/z, their sum over `div`, as `spec_json` writes the peaks and the line of a profile.
-pub(crate) fn peaks_and_line(mz: &[f64], y: &[f64], step: f64, (scans, div): (usize, f64), hr: &HrProfile, own: Option<&Own>) -> String {
+pub(crate) fn peaks_and_line(
+    mz: &[f64],
+    y: &[f64],
+    step: f64,
+    (scans, div): (usize, f64),
+    hr: &HrProfile,
+    own: Option<&Own>,
+) -> String {
     let (mz, mut y) = merge_cells(mz, y, step);
     y.iter_mut().for_each(|v| *v /= div);
     let mut o = Out::default();
-    spec_json(&mut o, &mz, &y, step, hr, Made::of(hr, scans, div <= 1.0, own), div > 1.0);
+    spec_json(
+        &mut o,
+        &mz,
+        &y,
+        step,
+        hr,
+        Made::of(hr, scans, div <= 1.0, own),
+        div > 1.0,
+    );
     o.0
 }
 
@@ -358,17 +499,34 @@ pub(crate) fn rint(step: f64) -> impl Fn(f64) -> i64 {
 
 /// `"mode":"profile","mz":..,"y":..,"pmz":..,"py":..` of `_spec_json`: peaks (height to 1, or as a `mean` needs) and the padded profile line. `made`: from
 /// which scans. High resolution has its own peaks (`hrpeaks`): several per nominal mass, as high as the line.
-fn spec_json(o: &mut Out, mz: &[f64], y: &[f64], step: f64, hr: &HrProfile, made: Made, mean: bool) {
+fn spec_json(
+    o: &mut Out,
+    mz: &[f64],
+    y: &[f64],
+    step: f64,
+    hr: &HrProfile,
+    made: Made,
+    mean: bool,
+) {
     let nd = line_decimals(hr);
     let ((pm, py), (lm, ly)) = if hr.on {
-        (hr_peaks(mz, y, step, made, 0.002), hr_zeros(mz, y, step, made))
+        (
+            hr_peaks(mz, y, step, made, 0.002),
+            hr_zeros(mz, y, step, made),
+        )
     } else {
         (profile_peaks(mz, y, 0.002), pad_zeros(mz, y, step))
     };
     let height = |o: &mut Out, v: &[f64]| {
-        if mean { o.means(v) } else { o.levels(v) };
+        if mean {
+            o.means(v)
+        } else {
+            o.levels(v)
+        };
     };
-    o.raw("\"mode\":\"profile\",\"mz\":").rounded(&pm, nd).raw(",\"y\":");
+    o.raw("\"mode\":\"profile\",\"mz\":")
+        .rounded(&pm, nd)
+        .raw(",\"y\":");
     height(o, &py);
     o.raw(",\"pmz\":").rounded(&lm, nd).raw(",\"py\":");
     height(o, &ly);
@@ -376,13 +534,21 @@ fn spec_json(o: &mut Out, mz: &[f64], y: &[f64], step: f64, hr: &HrProfile, made
 
 /// The decimals of m/z a level is written with, centroid or profile: one more than its resolution needs, 3 when it is not high resolution.
 pub(crate) fn line_decimals(hr: &HrProfile) -> usize {
-    if hr.on { hr.dec + 1 } else { 3 }
+    if hr.on {
+        hr.dec + 1
+    } else {
+        3
+    }
 }
 
 /// Up to `STEP_SCANS` of `ids`, from the middle of the run on, then from its start.
 fn middle_first(ids: &[usize]) -> impl Iterator<Item = usize> + '_ {
     let mid = ids.len() / 2;
-    ids[mid..].iter().chain(&ids[..mid]).copied().take(STEP_SCANS)
+    ids[mid..]
+        .iter()
+        .chain(&ids[..mid])
+        .copied()
+        .take(STEP_SCANS)
 }
 
 /// The spacing read scan by scan: the first scan with more than 20 points gives it, else the gaps of them all (`sparse_step`).
@@ -405,13 +571,19 @@ impl StepRead {
         false
     }
     fn step(self) -> Option<f64> {
-        self.full.unwrap_or_else(|| gap_step(sparse_step(self.inner, self.all)))
+        self.full
+            .unwrap_or_else(|| gap_step(sparse_step(self.inner, self.all)))
     }
 }
 
 /// The spacing from the m/z of one scan: its shortest gap above 1e-4 Da, to 4 decimals.
 pub(crate) fn step_of(mz: &[f64]) -> Option<f64> {
-    gap_step(mz.windows(2).map(|w| w[1] - w[0]).filter(|d| *d > 1e-4).fold(f64::INFINITY, f64::min))
+    gap_step(
+        mz.windows(2)
+            .map(|w| w[1] - w[0])
+            .filter(|d| *d > 1e-4)
+            .fold(f64::INFINITY, f64::min),
+    )
 }
 
 /// The spacing of a section whose scans all hold 20 points or fewer, from the gaps inside its scans (`inner`) and its m/z (`all`): the greatest
@@ -421,7 +593,11 @@ fn sparse_step(mut inner: Vec<f64>, mut all: Vec<f64>) -> f64 {
     inner.retain(|d| *d > 1e-4);
     if inner.is_empty() {
         crate::sortc::by(&mut all, f64::total_cmp);
-        inner = all.windows(2).map(|w| w[1] - w[0]).filter(|d| *d > 1e-4).collect();
+        inner = all
+            .windows(2)
+            .map(|w| w[1] - w[0])
+            .filter(|d| *d > 1e-4)
+            .collect();
     }
     common_spacing(&inner)
 }
@@ -472,7 +648,9 @@ mod tests {
         let (mz, _) = super::merge_cells(&[100.0, 100.02], &[1e-14, 3e-14], 0.1);
         assert!((mz[0] - 100.015).abs() < 1e-9, "{mz:?}");
         let grid: Vec<f64> = (0..11).map(|i| 100.0 + 0.002 * f64::from(i)).collect();
-        let y: Vec<f64> = (0..11).map(|i| 1e-15 * (-0.5 * (f64::from(i - 5) / 2.0).powi(2)).exp()).collect();
+        let y: Vec<f64> = (0..11)
+            .map(|i| 1e-15 * (-0.5 * (f64::from(i - 5) / 2.0).powi(2)).exp())
+            .collect();
         let (pm, _) = super::profile_peaks(&grid, &y, 0.002);
         assert!(pm.len() == 1 && (pm[0] - 100.01).abs() < 1e-6, "{pm:?}");
     }

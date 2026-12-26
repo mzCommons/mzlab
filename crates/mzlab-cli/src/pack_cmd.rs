@@ -435,3 +435,7 @@ pub(crate) fn with_log(mut o: Outcome, log: String) -> Outcome {
     o.stderr = format!("{log}{}", o.stderr);
     o
 }
+
+#[cfg(test)]
+#[path = "pack_cmd_tests.rs"]
+pub(crate) mod tests;

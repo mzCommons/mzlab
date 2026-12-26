@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "mzCommons/mzlab"
 MCP_NAME = "io.github.mzCommons/mzlab"      # the registry namespace io.github.<owner>/ is proved by the GitHub OIDC token of this repository
 WINGET_ID = "mzCommons.mzLab"
-WINGET_SCHEMA = "1.10.0"
+WINGET_SCHEMA = "1.28.0"
 SUMMARY = "Free, open-source software for LC-MS and GC-MS data: open mzML and vendor raw files, integrate MRM peaks, screen high-resolution data."
 MCP_TEXT = "mzLab commands as MCP tools: read mzML and vendor LC-MS/GC-MS files, chromatograms, spectra, peaks and feature tables, on your computer."
 # the CLI binaries of a release (fixed names, tools/note_release.py) -> MCP bundle platform and Homebrew/winget keys

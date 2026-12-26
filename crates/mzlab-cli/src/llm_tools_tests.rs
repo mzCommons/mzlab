@@ -61,7 +61,7 @@ fn branches(c: &Value) -> Vec<(String, BTreeSet<String>, Vec<&Value>)> {
 }
 
 #[test]
-fn the_nineteen_tools_are_there_in_order() {
+fn the_twenty_two_tools_are_there_in_order() {
     let c = catalog();
     let names: Vec<&str> = c
         .get("tools")
@@ -70,17 +70,20 @@ fn the_nineteen_tools_are_there_in_order() {
         .iter()
         .map(|t| t.get("name").unwrap().str().unwrap())
         .collect();
-    assert_eq!(names.len(), 19);
+    assert_eq!(names.len(), 22);
     assert_eq!(names[0], "flow_list_steps");
-    assert_eq!(names[18], "ui_show");
+    assert_eq!(names[21], "ui_show");
     assert_eq!(
-        &names[11..17],
+        &names[11..20],
         [
             "data_summary",
             "data_inspect",
             "params_propose",
             "table_check",
             "table_rows",
+            "table_ms2",
+            "table_row",
+            "table_xic",
             "ask_user"
         ]
     );
@@ -247,6 +250,9 @@ fn the_demo_catalog_is_a_subset_of_the_whole_catalog_with_the_same_schemas() {
         "flow_add_step",
         "ui_show",
         "table_rows",
+        "table_ms2",
+        "table_row",
+        "table_xic",
     ] {
         assert!(!names.contains(&gone), "{gone}");
     }
@@ -278,6 +284,9 @@ fn the_assistant_tools_only_read_or_propose() {
         ("params_propose", "propose"),
         ("table_check", "read"),
         ("table_rows", "read"),
+        ("table_ms2", "read"),
+        ("table_row", "read"),
+        ("table_xic", "read"),
         ("ask_user", "propose"),
     ] {
         assert_eq!(
@@ -320,6 +329,15 @@ fn the_assistant_tools_take_closed_arguments() {
         br#"{"where":{"column":"area","op":"gt","value":1000}}"#
     ));
     assert!(!accepts("table_rows", br#"{"limit":51}"#));
+    assert!(accepts("table_ms2", br#"{"id":3,"limit":50}"#));
+    assert!(accepts("table_ms2", br#"{"id":0}"#));
+    assert!(accepts("table_row", br#"{"id":3}"#));
+    assert!(accepts("table_xic", br#"{"id":3}"#));
+    assert!(!accepts("table_row", br#"{}"#));
+    assert!(!accepts("table_xic", br#"{"id":3,"limit":5}"#));
+    assert!(!accepts("table_ms2", br#"{}"#));
+    assert!(!accepts("table_ms2", br#"{"id":3,"limit":51}"#));
+    assert!(!accepts("table_ms2", br#"{"id":3,"file":"a.mzML"}"#));
     assert!(!accepts(
         "table_rows",
         br#"{"where":{"column":"area","op":"like","value":1}}"#

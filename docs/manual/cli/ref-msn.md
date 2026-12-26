@@ -19,7 +19,7 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--formula` | string | ion formula |
+| `--formula` | string | formula |
 | `--summary` | bool | numbers only |
 | `--out` | path | output file |
 | `--truth` | path | with --summary: paths and formulas expected ({nodes: [{path, formula}]}), counted in the summary |
@@ -98,7 +98,7 @@ mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--id` | string | step or channel id |
-| `--formula` | string | ion formula |
+| `--formula` | string | formula |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
 
@@ -179,7 +179,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `msn rules`
 
-Fragment rules vs library.
+Rules vs library.
 
 ```
 mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]
@@ -191,9 +191,9 @@ mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--rules` | bool | use the rules |
+| `--rules` | bool | rules |
 | `--decoy` | int | seed |
-| `--list` | path | list names |
+| `--list` | path | list |
 | `--smiles` | string | the structure, when the record has none (one record) |
 | `--activation` | string | cid (trap type) or hcd (beam type), for a file that does not say (MSP) |
 | `--out` | path | output file |

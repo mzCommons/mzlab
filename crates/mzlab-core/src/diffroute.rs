@@ -32,7 +32,13 @@ fn number(q: &Query, k: &str, d: f64) -> Option<f64> {
 
 /// The JSON of `api._fail` for a `UserError`.
 fn user_error(key: &str, params: Value, msg: &str) -> String {
-    write(&Obj::new().put("error", text(msg)).put("error_key", text(key)).put("params", params).done())
+    write(
+        &Obj::new()
+            .put("error", text(msg))
+            .put("error_key", text(key))
+            .put("params", params)
+            .done(),
+    )
 }
 
 /// `_diff_opts`: `None` = no reference or a parameter Python words itself; `Some(Err)` = the JSON of the user's error.
@@ -44,12 +50,19 @@ pub fn parse_opts(q: &Query) -> Option<std::result::Result<DiffOpts, String>> {
         "tic" => Norm::Tic,
         "istd" => Norm::Istd,
         other => {
-            if !other.chars().all(|c| c.is_ascii_alphanumeric() || " _-".contains(c)) {
-                return None;                                  // the repr of an unusual text is Python's
+            if !other
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || " _-".contains(c))
+            {
+                return None; // the repr of an unusual text is Python's
             }
             let short: String = other.chars().take(20).collect();
             let msg = format!("norm must be one of none, tic, istd, not '{other}'");
-            return Some(Err(user_error("err.diff.norm", Obj::new().put("norm", text(&short)).done(), &msg)));
+            return Some(Err(user_error(
+                "err.diff.norm",
+                Obj::new().put("norm", text(&short)).done(),
+                &msg,
+            )));
         }
     };
     let istd = q.some("istd");
@@ -67,7 +80,14 @@ pub fn parse_opts(q: &Query) -> Option<std::result::Result<DiffOpts, String>> {
         let msg = "factor must be between 0 and 100 and rttol between 0 and 10 minutes";
         return Some(Err(user_error("err.diff.range", Obj::new().done(), msg)));
     }
-    Some(Ok(DiffOpts { reference, factor, norm, istd, rttol, clip: q.get("clip") == Some("1") }))
+    Some(Ok(DiffOpts {
+        reference,
+        factor,
+        norm,
+        istd,
+        rttol,
+        clip: q.get("clip") == Some("1"),
+    }))
 }
 
 /// One trace with the area its normalization needs.
@@ -97,14 +117,30 @@ pub fn plan(path: &str, q: &Query) -> Option<std::result::Result<Plan, String>> 
     let level: u8 = q.get("level").map_or(Some(1), |v| v.parse().ok())?;
     let tol = number(q, "tol", 0.35)?;
     let (ks, mz) = match path {
-        "/api/xic" => (q.get("k")?.split(',').filter(|x| !x.is_empty()).map(|x| x.parse().ok()).collect::<Option<Vec<u32>>>()?, Some(q.get("mz")?.parse().ok()?)),
+        "/api/xic" => (
+            q.get("k")?
+                .split(',')
+                .filter(|x| !x.is_empty())
+                .map(|x| x.parse().ok())
+                .collect::<Option<Vec<u32>>>()?,
+            Some(q.get("mz")?.parse().ok()?),
+        ),
         "/api/chrom" => {
-            ["mz0", "mz1", "prec"].iter().try_for_each(|k| q.num(k).ok().map(drop))?;
+            ["mz0", "mz1", "prec"]
+                .iter()
+                .try_for_each(|k| q.num(k).ok().map(drop))?;
             (vec![q.get("k")?.parse().ok()?], None)
         }
         _ => return None,
     };
-    Some(Ok(Plan { o, ks, mz, tol, level, chrom: Query(q.0.clone()) }))
+    Some(Ok(Plan {
+        o,
+        ks,
+        mz,
+        tol,
+        level,
+        chrom: Query(q.0.clone()),
+    }))
 }
 
 impl Plan {
@@ -121,7 +157,10 @@ impl Plan {
         let area = match self.o.norm {
             Norm::None => 0.0,
             Norm::Tic => {
-                let q = Query(vec![("kind".into(), "tic".into()), ("level".into(), self.level.to_string())]);
+                let q = Query(vec![
+                    ("kind".into(), "tic".into()),
+                    ("level".into(), self.level.to_string()),
+                ]);
                 r.chrom_raw(&q)?.map_or(0.0, |(t, v)| area(&t, &v))
             }
             Norm::Istd => {
@@ -142,9 +181,18 @@ impl Plan {
 
     fn difference(&self, t: &Tr, reference: &Tr) -> (Value, Value, f64) {
         let sc = self.scale(t, reference);
-        let d = subtract_trace(&t.rt, &t.y, &reference.rt, &reference.y, sc, self.o.rttol, self.o.clip);
+        let d = subtract_trace(
+            &t.rt,
+            &t.y,
+            &reference.rt,
+            &reference.y,
+            sc,
+            self.o.rttol,
+            self.o.clip,
+        );
         let (rt, y) = cut(&t.rt, &d);
-        let round_to = |a: Vec<f64>, nd| floats(&a.into_iter().map(|v| round(v, nd)).collect::<Vec<_>>());
+        let round_to =
+            |a: Vec<f64>, nd| floats(&a.into_iter().map(|v| round(v, nd)).collect::<Vec<_>>());
         (round_to(rt, 4), round_to(y, 1), sc)
     }
 
@@ -153,13 +201,32 @@ impl Plan {
         let r = int(self.o.reference as i64);
         let Some(mz) = self.mz else {
             let (rt, y, sc) = self.difference(&files[0], reference);
-            return write(&Obj::new().put("rt", rt).put("y", y).put("ref", r).n("scale", sc).done());
+            return write(
+                &Obj::new()
+                    .put("rt", rt)
+                    .put("y", y)
+                    .put("ref", r)
+                    .n("scale", sc)
+                    .done(),
+            );
         };
         let traces = files.iter().map(|t| {
             let (rt, y, sc) = self.difference(t, reference);
-            Obj::new().put("k", int(t.k as i64)).put("rt", rt).put("y", y).n("scale", sc).done()
+            Obj::new()
+                .put("k", int(t.k as i64))
+                .put("rt", rt)
+                .put("y", y)
+                .n("scale", sc)
+                .done()
         });
-        write(&Obj::new().n("mz", mz).n("tol", self.tol).put("ref", r).put("traces", Value::Arr(traces.collect())).done())
+        write(
+            &Obj::new()
+                .n("mz", mz)
+                .n("tol", self.tol)
+                .put("ref", r)
+                .put("traces", Value::Arr(traces.collect()))
+                .done(),
+        )
     }
 }
 
@@ -169,7 +236,11 @@ fn mrm_area(trs: &[Value], o: &DiffOpts) -> f64 {
     if o.norm == Norm::None {
         return 0.0;
     }
-    let col = |t: &Value, k: &str| t.get(k).map_or_else(Vec::new, |a| a.arr().iter().filter_map(Value::f64).collect::<Vec<_>>());
+    let col = |t: &Value, k: &str| {
+        t.get(k).map_or_else(Vec::new, |a| {
+            a.arr().iter().filter_map(Value::f64).collect::<Vec<_>>()
+        })
+    };
     let mut sum = 0.0;
     for t in trs {
         let q1 = t.get("q1").and_then(Value::f64).unwrap_or(0.0);
@@ -181,7 +252,9 @@ fn mrm_area(trs: &[Value], o: &DiffOpts) -> f64 {
 }
 
 fn same_pair(a: &Value, b: &Value) -> bool {
-    ["q1", "q3"].iter().all(|k| a.get(k).and_then(Value::f64) == b.get(k).and_then(Value::f64))
+    ["q1", "q3"]
+        .iter()
+        .all(|k| a.get(k).and_then(Value::f64) == b.get(k).and_then(Value::f64))
 }
 
 /// `t` with the keys of `pairs` replaced in place (or appended), as `{**t, ...}` does.
@@ -200,30 +273,60 @@ fn with(t: &Value, pairs: Vec<(&str, Value)>) -> Value {
 }
 
 fn column(t: &Value, k: &str) -> Vec<f64> {
-    t.get(k).map_or_else(Vec::new, |a| a.arr().iter().filter_map(Value::f64).collect())
+    t.get(k).map_or_else(Vec::new, |a| {
+        a.arr().iter().filter_map(Value::f64).collect()
+    })
 }
 
 fn mrm_one(t: &Value, r: &Value, sc: f64, o: &DiffOpts) -> Value {
     let (rt, y) = (column(t, "rt"), column(t, "y"));
-    let d = subtract_trace(&rt, &y, &column(r, "rt"), &column(r, "y"), sc, o.rttol, o.clip);
+    let d = subtract_trace(
+        &rt,
+        &y,
+        &column(r, "rt"),
+        &column(r, "y"),
+        sc,
+        o.rttol,
+        o.clip,
+    );
     let (rt, y) = cut(&rt, &d);
-    let round_to = |a: Vec<f64>, nd| floats(&a.into_iter().map(|v| round(v, nd)).collect::<Vec<_>>());
-    with(t, vec![("rt", round_to(rt, 4)), ("y", round_to(y, 1)), ("scale", num(sc))])
+    let round_to =
+        |a: Vec<f64>, nd| floats(&a.into_iter().map(|v| round(v, nd)).collect::<Vec<_>>());
+    with(
+        t,
+        vec![
+            ("rt", round_to(rt, 4)),
+            ("y", round_to(y, 1)),
+            ("scale", num(sc)),
+        ],
+    )
 }
 
 /// The answer of `api/mrm` with `ref`: `files` = `[{"k", "transitions"}]`, `reference` = the transitions of the reference file.
-pub fn mrm_diff(files: &str, reference: &str, q: &Query) -> Option<std::result::Result<String, String>> {
+pub fn mrm_diff(
+    files: &str,
+    reference: &str,
+    q: &Query,
+) -> Option<std::result::Result<String, String>> {
     let o = match parse_opts(q)? {
         Ok(o) => o,
         Err(e) => return Some(Err(e)),
     };
-    let (files, rf) = (parse(files.as_bytes()).ok()?, parse(reference.as_bytes()).ok()?);
+    let (files, rf) = (
+        parse(files.as_bytes()).ok()?,
+        parse(reference.as_bytes()).ok()?,
+    );
     let ref_area = mrm_area(rf.arr(), &o);
     let mut out = Vec::new();
     for f in files.arr() {
         let trs = f.get("transitions").map_or(&[][..], Value::arr);
         let file_area = mrm_area(trs, &o);
-        let sc = o.factor * if o.norm == Norm::None { 1.0 } else { norm_factor(true, file_area, ref_area) };
+        let sc = o.factor
+            * if o.norm == Norm::None {
+                1.0
+            } else {
+                norm_factor(true, file_area, ref_area)
+            };
         let done = trs.iter().enumerate().map(|(i, t)| {
             // the n-th channel of a pair of masses (one per time window) against the n-th of the reference
             let n = trs[..i].iter().filter(|o| same_pair(t, o)).count();
@@ -234,7 +337,12 @@ pub fn mrm_diff(files: &str, reference: &str, q: &Query) -> Option<std::result::
         });
         out.push(with(f, vec![("transitions", Value::Arr(done.collect()))]));
     }
-    Some(Ok(write(&Obj::new().put("files", Value::Arr(out)).put("ref", int(o.reference as i64)).done())))
+    Some(Ok(write(
+        &Obj::new()
+            .put("files", Value::Arr(out))
+            .put("ref", int(o.reference as i64))
+            .done(),
+    )))
 }
 
 #[cfg(test)]
@@ -244,13 +352,28 @@ mod tests {
     /// One pair of masses in two time windows: each channel is subtracted against the one of the reference in the same place, not both against one of them.
     #[test]
     fn a_repeated_pair_of_masses_is_subtracted_window_by_window() {
-        let t = |id: u32, rt: &str, y: u32| format!(r#"{{"id":{id},"q1":300.1,"q3":100.1,"rt":[{rt}],"y":[{y},{y},{y}]}}"#);
+        let t = |id: u32, rt: &str, y: u32| {
+            format!(r#"{{"id":{id},"q1":300.1,"q3":100.1,"rt":[{rt}],"y":[{y},{y},{y}]}}"#)
+        };
         let file = |a, b| format!("[{},{}]", t(0, "1,1.1,1.2", a), t(1, "5,5.1,5.2", b));
         let files = format!(r#"[{{"k":0,"transitions":{}}}]"#, file(50, 70));
-        let answer = mrm_diff(&files, &file(20, 30), &Query::parse("ref=1")).unwrap().unwrap();
+        let answer = mrm_diff(&files, &file(20, 30), &Query::parse("ref=1"))
+            .unwrap()
+            .unwrap();
         let j = parse(answer.as_bytes()).unwrap();
-        let ts = j.get("files").unwrap().at(0).unwrap().get("transitions").unwrap().arr();
-        assert_eq!([column(&ts[0], "y"), column(&ts[1], "y")], [[30.0; 3], [40.0; 3]], "{answer}");
+        let ts = j
+            .get("files")
+            .unwrap()
+            .at(0)
+            .unwrap()
+            .get("transitions")
+            .unwrap()
+            .arr();
+        assert_eq!(
+            [column(&ts[0], "y"), column(&ts[1], "y")],
+            [[30.0; 3], [40.0; 3]],
+            "{answer}"
+        );
         assert_eq!(column(&ts[1], "rt"), [5.0, 5.1, 5.2]);
     }
 }

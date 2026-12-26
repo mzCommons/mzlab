@@ -1,6 +1,7 @@
 //! The labels `##NAME=value`, the blocks and the points of a labelled text file.
 
 use super::lines::Lines;
+use crate::exchange::looks_profile;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::Limits;
@@ -249,8 +250,7 @@ fn ordered(labels: &[Label], mut x: Vec<f64>, mut y: Vec<f32>) -> Option<(Vec<f6
     Some((x, y))
 }
 
-/// Do the points follow a profile? The labels say it, or the highest point does: in a profile it has a neighbour on each side, at the same distance and with a good part
-/// of its height. (The label `PEAK TABLE` says nothing: programs write profiles under it.)
+/// Do the points follow a profile? The labels say it, or the points do. (The label `PEAK TABLE` says nothing: programs write profiles under it.)
 fn profile(labels: &[Label], x: &[f64], y: &[f32]) -> bool {
     let kind = value(labels, "DATATYPE")
         .unwrap_or_default()
@@ -261,13 +261,5 @@ fn profile(labels: &[Label], x: &[f64], y: &[f32]) -> bool {
     if kind.contains("CENTROID") || kind.contains("PEAK") || kind.contains("STICK") {
         return false;
     }
-    let Some(i) = (0..y.len()).max_by(|&a, &b| y[a].total_cmp(&y[b])) else {
-        return false;
-    };
-    if i == 0 || i + 1 >= y.len() {
-        return false;
-    }
-    let (before, after) = (x[i] - x[i - 1], x[i + 1] - x[i]);
-    let near = before.max(after) < 0.3 && (before - after).abs() < 0.2 * before.max(after);
-    near && y[i - 1].min(y[i + 1]) > 0.2 * y[i]
+    looks_profile(x, y)
 }

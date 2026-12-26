@@ -2,11 +2,12 @@
 //! hold the number of records of the scan in their low 22 bits and a mark in the top byte, then the TIC (`f32`) and the retention time in minutes (`f32`).
 
 use super::folder::{damage, f32_at, read_error, u32_at};
+use super::mend;
 use mzlab_core::error::Result;
 use mzlab_core::readers::Limits;
 
-const A: usize = 22;
-const B: usize = 30;
+pub(super) const A: usize = 22;
+pub(super) const B: usize = 30;
 /// The top byte of the word at byte 4 in every record of the families seen: 0x18 continuum scans stored uncalibrated, 0x08 reference (lock mass) and MRM functions and the centroid scans of a quadrupole,
 /// 0x4C centroid scans the acquisition stored already calibrated, 0x5C the same for the MS2 scans of a Fast DDA run.
 const MARKS: [u8; 4] = [0x18, 0x4c, 0x08, 0x5c];
@@ -36,6 +37,23 @@ pub(super) struct Row {
 impl Row {
     pub(super) fn calibrated(&self) -> bool {
         self.mark & CALIBRATED != 0
+    }
+
+    /// The row of a damaged block of the index: nothing of its scan is known but its place, the offset `at` where the scan before it ends.
+    pub(super) fn unreadable(at: u64) -> Row {
+        Row {
+            offset: at,
+            count: 0,
+            mark: 0,
+            tic: 0.0,
+            rt: f32::NAN,
+            lost: true,
+        }
+    }
+
+    /// Whether the row is one of a damaged block (`unreadable`), not one past the end of a DAT cut short.
+    pub(super) fn hole(&self) -> bool {
+        self.lost && self.rt.is_nan()
     }
 
     /// Whether the row says its points are peaks. A row with no mark (a converter wrote it) says nothing.
@@ -113,8 +131,8 @@ pub(super) fn whole_rows(b: &[u8], dat_len: u64) -> usize {
 }
 
 /// The rows of an index that may be cut short, and whether it was. As written when they fit the DAT (`fits`); else, next to a DAT, the whole rows of the
-/// variant whose rows fit (an index cut inside a row, even one whose size happens to be a whole number of rows of the other variant); else as written, for
-/// `cuts` to judge. `None`: a size no whole number of rows of either variant, and no whole row that fits.
+/// variant whose rows fit (an index cut inside a row, even one whose size happens to be a whole number of rows of the other variant); else, with a damaged
+/// block, the rows around it (`mend`); else as written, for `cuts` to judge. `None`: a size no whole number of rows of either variant, and no whole row that fits.
 pub(super) fn read_cut(
     b: &[u8],
     limits: &Limits,
@@ -133,6 +151,15 @@ pub(super) fn read_cut(
             }
         }
     }
+    let holed = |r: &[Row]| mend::skewed(r) || mend::starts_blank(r);
+    let mended = if written.as_deref().is_none_or(holed) && dat_len > 0 {
+        mend::mend(b, limits, dat_len)?
+    } else {
+        None
+    };
+    if mended.is_some() {
+        return Ok(mended);
+    }
     Ok(written.map(|r| (r, false)))
 }
 
@@ -147,24 +174,33 @@ pub(super) fn read(b: &[u8], limits: &Limits, dat_len: u64) -> Result<Option<Vec
     let a = variant_a(b, dat_len);
     let step = if a { A } else { B };
     limits.ok_entries((b.len() / step) as u64)?;
-    Ok(Some(
-        b.chunks_exact(step)
-            .map(|r| Row {
-                offset: if a { u32_at(r, 0) as u64 } else { offset_b(r) },
-                count: u32_at(r, 4) & COUNT,
-                mark: r[7],
-                tic: f32_at(r, 8),
-                rt: f32_at(r, 12),
-                lost: false,
-            })
-            .collect(),
-    ))
+    Ok(Some(rows_of(b, step)))
+}
+
+/// The rows of `b` in the layout of `step` bytes a row (`A` or `B`).
+pub(super) fn rows_of(b: &[u8], step: usize) -> Vec<Row> {
+    let row = |r: &[u8]| Row {
+        offset: if step == A {
+            u32_at(r, 0) as u64
+        } else {
+            offset_b(r)
+        },
+        count: u32_at(r, 4) & COUNT,
+        mark: r[7],
+        tic: f32_at(r, 8),
+        rt: f32_at(r, 12),
+        lost: false,
+    };
+    b.chunks_exact(step).map(row).collect()
 }
 
 /// A notice for each mark of `rows` that is none of `MARKS`, with how many scans carry it and what its calibration bit did to their m/z.
 pub(super) fn mark_notes(name: &str, k: u32, rows: &[Row]) -> Vec<(String, String)> {
     let mut v: Vec<(u8, usize)> = Vec::new();
-    for r in rows.iter().filter(|r| !MARKS.contains(&r.mark)) {
+    for r in rows
+        .iter()
+        .filter(|r| !r.hole() && !MARKS.contains(&r.mark))
+    {
         match v.iter_mut().find(|x| x.0 == r.mark) {
             Some(x) => x.1 += 1,
             None => v.push((r.mark, 1)),

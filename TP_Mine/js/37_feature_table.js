@@ -232,15 +232,17 @@
     const sp = m.spectrum2, L = G.LIB;
     if (!L || !sp || sp.other || !sp.mz || !sp.mz.length) return;
     const box = document.createElement("div"); box.className = "ft-cmp"; panel.appendChild(box);
-    const st = cmp.get(r.id) || { sel: 0 }; cmp.set(r.id, st);
+    const ccs = r.mob?.[2] ?? undefined, cached = cmp.get(r.id);
+    const st = cached && cached.ccs === ccs ? cached : { sel: 0, ccs }; cmp.set(r.id, st);
+    const delta = (/** @type {any} */ hit) => Number.isFinite(hit.ccs_delta_pct) ? ` · ΔCCS ${hit.ccs_delta_pct > 0 ? "+" : ""}${hit.ccs_delta_pct.toFixed(2)}%` : "";
     const say = (/** @type {string} */ t) => { const el = box.querySelector(".ft-cmp-m"); if (el) el.textContent = t; };
     const paint = () => {
       const R = st.res, cv = /** @type {HTMLCanvasElement} */ (box.querySelector("canvas")), pick = /** @type {HTMLElement} */ (box.querySelector(".ft-cmp-p"));
       if (!R || !R.results.length) { cv.hidden = true; pick.hidden = true; say("No library spectrum within the tolerances"); return; }
       const top = R.results.slice(0, 5), x = top[st.sel] || top[0];
-      pick.hidden = false; pick.innerHTML = top.map((/** @type {any} */ q, /** @type {number} */ i) => `<button type="button" class="ft-cmp-b" data-i="${i}" aria-pressed="${i === st.sel}">${i + 1}. ${String(q.name || "").replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])} · ${(+q.ent).toFixed(3)}</button>`).join("");
+      pick.hidden = false; pick.innerHTML = top.map((/** @type {any} */ q, /** @type {number} */ i) => `<button type="button" class="ft-cmp-b" data-i="${i}" aria-pressed="${i === st.sel}">${i + 1}. ${String(q.name || "").replace(/[&<>"]/g, c => /** @type {any} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])} · ${(+q.ent).toFixed(3)}${delta(q)}</button>`).join("");
       cv.hidden = false; L.mirror(cv, { mz: R.query.mz, it: R.query.it, hr: true, prec: r.mz, frag: 0.01 }, x);
-      say(`${x.name} · entropy ${(+x.ent).toFixed(3)} · ${x.shared} shared peaks`);
+      say(`${x.name} · entropy ${(+x.ent).toFixed(3)}${delta(x)} · ${x.shared} shared peaks`);
     };
     box.innerHTML = `<button type="button" class="ft-cmp-go" hidden>Compare with library</button><div class="ft-cmp-p" role="group" aria-label="Best library matches" hidden></div><canvas hidden style="width:100%;height:240px"></canvas><div class="ft-cmp-m mut" aria-live="polite"></div>`;
     const go = /** @type {HTMLButtonElement} */ (box.querySelector(".ft-cmp-go"));
@@ -249,7 +251,7 @@
       go.disabled = true; say("Searching the libraries...");
       try {
         const top = Math.max(...sp.y) || 1, peaks = sp.mz.map((/** @type {number} */ v, /** @type {number} */ j) => [v, sp.y[j] / top]).filter((/** @type {number[]} */ q) => q[1] > 0), pol = o.pol ? Math.sign(o.pol()) : 0;
-        st.res = await L.call("search", { peaks, prec: r.mz, pol, tol: { v: o.ppm(), unit: "ppm" }, frag: 0.01 }); st.sel = 0;
+        st.res = await L.call("search", { peaks, ccs, prec: r.mz, pol, tol: { v: o.ppm(), unit: "ppm" }, frag: 0.01 }); st.sel = 0;
       } catch (/** @type {any} */ e) { st.res = null; go.disabled = false; say(String((e && e.message) || e)); return; }
       go.disabled = false; paint();
     };
@@ -321,7 +323,7 @@
     const bg = G.PIPEBG ? G.PIPEBG.mount(box, o, chips, () => show(), () => T.openId) : null;      // the chip «Known background ions» and its count (37_feature_bg.js)
     if (G.PIPEDIFF) G.PIPEDIFF.mount(box, { session: o.session, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, only: (/** @type {Set<number> | null} */ ids) => { only = ids; show(); } });
     const tg = G.PIPETAG ? G.PIPETAG.mount(box, { session: o.session, host: q("#ft-host"), openId: () => T.openId, say: (/** @type {any} */ e) => { q("#ft-why").textContent = o.say ? o.say(e) : String((e && e.message) || e); }, changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
-    const mob = G.PIPEMOB ? G.PIPEMOB.mount(box, { session: o.session, names: o.names, host: q("#ft-host"), err: (/** @type {any} */ e) => String((e && e.message) || e), changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
+    const mob = G.PIPEMOB ? G.PIPEMOB.mount(box, { session: o.session, names: o.names, host: q("#ft-host"), reopen: o.reopen, split: o.split, err: (/** @type {any} */ e) => String((e && e.message) || e), changed: () => { clearTimeout(timer); timer = window.setTimeout(update, 0); } }) : null;
     if (mob) o.mobWhy = mob.why;
     const spec = () => specOf(q, chips, tg ? tg.tags() : {}, mob ? mob.doc() : null);
     const update = async () => {

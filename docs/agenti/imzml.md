@@ -13,7 +13,7 @@
 - `defaultArrayLength` is 0 in many files: it takes the length of the first array.
 - One m/z several times in a row is data here, as in the other open formats (`readers_finite.rs` `open_arrays`).
 - The terms of `fileContent` about the `.ibd` (layout, UUID, checksum) stay out of the mzML written: it has no `.ibd`.
-- Position of the pixel (IMS:1000050, IMS:1000051): kept with each spectrum, as a user parameter in the mzML written. There is no picture of an ion over the pixels.
+- Position of the pixel (IMS:1000050, IMS:1000051): kept with each spectrum, as a user parameter in the mzML written. The image of an ion over them: `ion-image.md`.
 - An image states no retention time: `warn.file.noTimes`.
 
 ## What is refused, what is counted
@@ -25,7 +25,7 @@
 ## The pair
 - One rule, `crates/mzlab-lettori/src/pair.rs` (`Half::Imzml`, `Half::Ibd`): same folder, same name, any case. The `.imzML` leads, the `.ibd` is no run of its own.
 - CLI and MCP: either file is enough, the other is found beside it (`flow_set.rs`). `file pair` tells which one is missing. App: the same (`opening.rs`); only `.imzML` is associated with a double click, `.ibd` is also a database file.
-- Site: `imzml-pair.js` pairs the files of one loading (`shell.js` `upload0`). The `.ibd` travels on its `.imzML` (`mzlabIbd`, `nativo.js` `members`). A page cannot read the file beside the one chosen: the message asks for both. A zip or a folder with both opens.
+- Site: `imzml-pair.js` pairs the files of one loading (`shell.js` `upload0`). The `.ibd` travels on its `.imzML` (`mzlabParts`, `nativo.js` `members`). A page cannot read the file beside the one chosen: the message asks for both. A zip or a folder with both opens.
 
 ## Tests
 - `tests/open_imzml.rs` on images made in the test (`tests/common_imzml`), also seeds of the fuzz target `lettori_imzml` and of `reader_mutations.rs`.

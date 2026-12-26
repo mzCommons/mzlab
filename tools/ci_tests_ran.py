@@ -37,6 +37,7 @@ IGNORED = {
     ("crates/mzlab-finder-lr-wasm/tests/lr_demo.rs", "table_threshold_noise"): PRINTS,
     ("crates/mzlab-finder-lr-wasm/tests/lr_groups.rs", "one_alignment_against_one_per_condition"): PRINTS,
     ("crates/mzlab-finder-lr-wasm/tests/lr_groups.rs", "scale"): TIMING,
+    ("crates/mzlab-finder-lr-wasm/tests/lr_late.rs", "measure"): PRINTS,
     ("crates/mzlab-finder-lr-wasm/tests/lr_recall.rs", "bench_recall_false_positives"): PRINTS,
     ("crates/mzlab-finder-lr-wasm/tests/lr_recall.rs", "table_threshold_recall"): PRINTS,
     ("crates/mzlab-lettori-wasm/src/reading/session_tests.rs", "measure_a_chromatogram_of_a_million_points"): TIMING,

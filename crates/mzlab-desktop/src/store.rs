@@ -25,11 +25,18 @@ impl Store {
         self.loaded = false;
         self.files.clear();
         self.kv.clear();
-        (self.notice, self.kv_blocked, self.files_notice, self.files_blocked) = (None, None, None, None);
+        (
+            self.notice,
+            self.kv_blocked,
+            self.files_notice,
+            self.files_blocked,
+        ) = (None, None, None, None);
     }
 
     fn dir(&mut self) -> PathBuf {
-        self.dir.get_or_insert_with(|| std::env::temp_dir().join("mzlab-data")).clone()
+        self.dir
+            .get_or_insert_with(|| std::env::temp_dir().join("mzlab-data"))
+            .clone()
     }
 
     /// The data folder of the app (created when needed): where the files of the app and the key file of the assistant live.
@@ -54,10 +61,17 @@ impl Store {
         let dir = self.dir();
         let m = match read_json_object(&dir, "files.json") {
             Ok(m) => m.unwrap_or_default(),
-            Err(e) if e.key == "err.store.damaged" => (self.files_notice = Some(e), Default::default()).1, // set aside: the next put starts a new file, the user is told once
+            Err(e) if e.key == "err.store.damaged" => {
+                (self.files_notice = Some(e), Default::default()).1
+            } // set aside: the next put starts a new file, the user is told once
             Err(e) => (self.files_blocked = Some(e), Default::default()).1, // unreadable for now: a save would replace what is there, so none is made
         };
-        for (name, e) in { let mut v: Vec<_> = m.into_iter().collect(); v.sort_by_key(|(_, e)| e["seq"].as_u64().unwrap_or(0)); v } { // registration order survives a restart
+        for (name, e) in {
+            let mut v: Vec<_> = m.into_iter().collect();
+            v.sort_by_key(|(_, e)| e["seq"].as_u64().unwrap_or(0));
+            v
+        } {
+            // registration order survives a restart
             let path = real(PathBuf::from(e["path"].as_str().unwrap_or("")));
             if path.as_os_str().is_empty() {
                 continue;
@@ -66,7 +80,13 @@ impl Store {
             let nat = Nat::from_json(&e["nat"]);
             self.files.insert(
                 name,
-                Entry { path, size: e["size"].as_u64().unwrap_or(0), mtime: e["mtime"].as_u64().unwrap_or(0), seq: self.seq, nat },
+                Entry {
+                    path,
+                    size: e["size"].as_u64().unwrap_or(0),
+                    mtime: e["mtime"].as_u64().unwrap_or(0),
+                    seq: self.seq,
+                    nat,
+                },
             );
         }
         match read_json_object(&dir, "kv.json") {
@@ -107,7 +127,11 @@ impl Store {
             return Err(e.clone());
         }
         let dir = self.dir();
-        let m: serde_json::Map<String, Value> = self.kv.iter().map(|(k, v)| (k.clone(), Value::String(v.clone()))).collect();
+        let m: serde_json::Map<String, Value> = self
+            .kv
+            .iter()
+            .map(|(k, v)| (k.clone(), Value::String(v.clone())))
+            .collect();
         write_atomic(&dir, "kv.json", &Value::Object(m).to_string())
     }
 
@@ -120,7 +144,15 @@ impl Store {
         let now = |(name, e): (&String, &Entry)| {
             let (size, mtime) = e.stamp()?;
             let changed = size != e.size || mtime != e.mtime;
-            Some((name.clone(), Entry { size, mtime, ..e.clone() }, changed))
+            Some((
+                name.clone(),
+                Entry {
+                    size,
+                    mtime,
+                    ..e.clone()
+                },
+                changed,
+            ))
         };
         Ok(self.files.iter().filter_map(now).collect())
     }
@@ -128,7 +160,10 @@ impl Store {
     /// Every registered entry as it is, the ones whose file is gone too (nothing is pruned): the last session names a file that vanished before quit.
     pub fn entries_kept(&mut self) -> Vec<(String, Entry, bool)> {
         self.load();
-        self.files.iter().map(|(n, e)| (n.clone(), e.clone(), false)).collect()
+        self.files
+            .iter()
+            .map(|(n, e)| (n.clone(), e.clone(), false))
+            .collect()
     }
 
     /// Stores `stamp` (size and date taken before an index of `name` was built or dropped) as the one its index belongs to.
@@ -166,8 +201,15 @@ impl Store {
         self.load();
         self.files_notice.take().map_or(Ok(()), Err)?; // a damaged files.json was set aside: tell the user once, write nothing
         let name = clean(name)?;
-        let (size, mtime) = stamp(&path).ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
-        let e = Entry { path, size, mtime, seq: self.place(turn), nat: None };
+        let (size, mtime) = stamp(&path)
+            .ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
+        let e = Entry {
+            path,
+            size,
+            mtime,
+            seq: self.place(turn),
+            nat: None,
+        };
         self.files.insert(name.to_string(), e.clone());
         self.save_files()?;
         Ok(e)
@@ -178,9 +220,21 @@ impl Store {
         self.load();
         self.files_notice.take().map_or(Ok(()), Err)?;
         let name = clean(name)?;
-        let path = nat.members.first().map(|m| m.1.clone()).ok_or_else(|| Error::new("err.file.notAccepted").with("name", name))?;
-        let mut e = Entry { path, size: 0, mtime: 0, seq: self.place(turn), nat: Some(nat) };
-        (e.size, e.mtime) = e.stamp().ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
+        let path = nat
+            .members
+            .first()
+            .map(|m| m.1.clone())
+            .ok_or_else(|| Error::new("err.file.notAccepted").with("name", name))?;
+        let mut e = Entry {
+            path,
+            size: 0,
+            mtime: 0,
+            seq: self.place(turn),
+            nat: Some(nat),
+        };
+        (e.size, e.mtime) = e
+            .stamp()
+            .ok_or_else(|| Error::new("err.file.unknown").with("detail", "unknown file"))?;
         self.files.insert(name.to_string(), e.clone());
         self.save_files()?;
         Ok(e)
@@ -189,7 +243,9 @@ impl Store {
     /// True when `name` is a sample of exactly these members (names and paths, in any order) and none of them changed since it was registered.
     pub fn same_nat(&mut self, name: &str, members: &[(String, PathBuf)]) -> bool {
         self.load();
-        let Some(e) = self.files.get(name) else { return false };
+        let Some(e) = self.files.get(name) else {
+            return false;
+        };
         let Some(nat) = &e.nat else { return false };
         let (mut a, mut b) = (nat.members.clone(), members.to_vec());
         a.sort();
@@ -202,9 +258,15 @@ impl Store {
         self.load();
         if let Some(e) = self.files.remove(name) {
             if let Ok(own) = self.own_dir() {
-                let paths = e.nat.iter().flat_map(|n| n.members.iter().map(|m| m.1.clone())).chain([e.path.clone()]);
+                let paths = e
+                    .nat
+                    .iter()
+                    .flat_map(|n| n.members.iter().map(|m| m.1.clone()))
+                    .chain([e.path.clone()]);
                 for p in paths.filter(|p| p.starts_with(&own)) {
-                    let used = self.files.values().any(|o| o.path == p || o.nat.iter().any(|n| n.members.iter().any(|m| m.1 == p)));
+                    let used = self.files.values().any(|o| {
+                        o.path == p || o.nat.iter().any(|n| n.members.iter().any(|m| m.1 == p))
+                    });
                     if !used {
                         let _ = std::fs::remove_file(p);
                     }
@@ -220,7 +282,14 @@ impl Store {
         if p["scope"].as_str() != Some("files") {
             return self.clear();
         }
-        let names = |k: &str| p["drop"][k].as_array().into_iter().flatten().filter_map(|v| v.as_str()).collect::<Vec<_>>();
+        let names = |k: &str| {
+            p["drop"][k]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|v| v.as_str())
+                .collect::<Vec<_>>()
+        };
         self.clear_files(&names("kv"), &names("notebook"))
     }
 
@@ -236,14 +305,22 @@ impl Store {
         for k in kv {
             self.kv.remove(*k);
         }
-        if let Some(Ok(Value::Object(mut nb))) = self.kv.get("notebook").map(|t| serde_json::from_str::<Value>(t)) {
+        if let Some(Ok(Value::Object(mut nb))) = self
+            .kv
+            .get("notebook")
+            .map(|t| serde_json::from_str::<Value>(t))
+        {
             for k in notebook {
                 nb.remove(*k);
             }
-            let t = std::time::SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+            let t = std::time::SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_millis() as u64)
+                .unwrap_or(0);
             nb.remove("_f"); // the dates of the single fields: from here on every field has the date of the reset
-            nb.insert("_t".into(), json!(t));                                    // as the page does: a pending copy older than the reset does not win (nb-pendiente.js)
-            self.kv.insert("notebook".into(), Value::Object(nb).to_string());
+            nb.insert("_t".into(), json!(t)); // as the page does: a pending copy older than the reset does not win (nb-pendiente.js)
+            self.kv
+                .insert("notebook".into(), Value::Object(nb).to_string());
         }
         let files = self.save_files();
         files.and(self.save_kv()) // both are attempted; the first error is the answer
@@ -311,7 +388,13 @@ impl Store {
 
 /// A name that is only a file name (the page never chooses a path).
 pub fn clean(name: &str) -> Result<&str> {
-    if name.is_empty() || name.contains(['/', '\\', '\0']) || name == "." || name == ".." || name.starts_with('.') || crate::idxbuild::colon_unsafe(name) {
+    if name.is_empty()
+        || name.contains(['/', '\\', '\0'])
+        || name == "."
+        || name == ".."
+        || name.starts_with('.')
+        || crate::idxbuild::colon_unsafe(name)
+    {
         return Err(Error::new("err.file.notAccepted").with("name", name));
     }
     Ok(name)
@@ -320,7 +403,11 @@ pub fn clean(name: &str) -> Result<&str> {
 pub(crate) fn stamp(path: &Path) -> Option<(u64, u64)> {
     let m = std::fs::metadata(path).ok()?;
     // a date before 1970 (a network disk that gives none, an instrument with a wrong clock) is 0, not a missing file
-    let t = m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64);
+    let t = m
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_millis() as u64);
     Some((m.len(), t))
 }
 
@@ -337,12 +424,25 @@ pub struct Nat {
 
 impl Nat {
     fn to_json(&self) -> Value {
-        let members: Vec<Value> = self.members.iter().map(|(n, p)| json!([n, p.to_string_lossy()])).collect();
+        let members: Vec<Value> = self
+            .members
+            .iter()
+            .map(|(n, p)| json!([n, p.to_string_lossy()]))
+            .collect();
         json!({ "ds": self.ds, "c": self.c, "id": self.id, "centroid": self.centroid, "members": members })
     }
 
     fn from_json(v: &Value) -> Option<Nat> {
-        let members: Vec<(String, PathBuf)> = v["members"].as_array()?.iter().filter_map(|m| Some((m[0].as_str()?.to_string(), real(PathBuf::from(m[1].as_str()?))))).collect();
+        let members: Vec<(String, PathBuf)> = v["members"]
+            .as_array()?
+            .iter()
+            .filter_map(|m| {
+                Some((
+                    m[0].as_str()?.to_string(),
+                    real(PathBuf::from(m[1].as_str()?)),
+                ))
+            })
+            .collect();
         (!members.is_empty()).then(|| Nat {
             ds: v["ds"].as_str().unwrap_or("").to_string(),
             c: v["c"].as_u64().unwrap_or(0) as usize,
@@ -368,8 +468,12 @@ pub struct Entry {
 impl Entry {
     /// Size and date now: of the file, or of all the members of a native sample (the sum of the sizes and the latest date). None when one is gone.
     fn stamp(&self) -> Option<(u64, u64)> {
-        let Some(nat) = &self.nat else { return stamp(&self.path) };
-        nat.members.iter().try_fold((0u64, 0u64), |(s, t), (_, p)| stamp(p).map(|(a, b)| (s + a, t.max(b))))
+        let Some(nat) = &self.nat else {
+            return stamp(&self.path);
+        };
+        nat.members.iter().try_fold((0u64, 0u64), |(s, t), (_, p)| {
+            stamp(p).map(|(a, b)| (s + a, t.max(b)))
+        })
     }
 }
 
@@ -409,25 +513,45 @@ pub(crate) fn write_synced(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Res
 
 /// `write_synced` with the `err.store.write` error.
 fn write_atomic(dir: &Path, name: &str, text: &str) -> Result<()> {
-    write_synced(dir, name, text.as_bytes()).map_err(|e| Error::new("err.store.write").with("name", name).with("detail", e.to_string()))
+    write_synced(dir, name, text.as_bytes()).map_err(|e| {
+        Error::new("err.store.write")
+            .with("name", name)
+            .with("detail", e.to_string())
+    })
 }
 
 /// No such file, or no folder for it to be in (a path under a regular file): nothing is stored there, which is not a read error.
 fn is_absent(e: &std::io::Error) -> bool {
-    matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory)
+    matches!(
+        e.kind(),
+        std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+    )
 }
 
 fn read_error(name: &str, e: &std::io::Error) -> Error {
-    Error::new("err.store.read").with("name", name).with("detail", e.to_string())
+    Error::new("err.store.read")
+        .with("name", name)
+        .with("detail", e.to_string())
 }
 
 /// Moves a file that cannot be parsed to `<name>.bad` (`.bad.1`, ... when one is there already: a set-aside copy is never overwritten) and answers the
 /// `err.store.damaged` error that names where it went.
 fn set_aside(dir: &Path, name: &str) -> Result<Error> {
     let from = dir.join(name);
-    let kept = (0..).map(|i| if i == 0 { format!("{name}.bad") } else { format!("{name}.bad.{i}") }).find(|k| !dir.join(k).exists()).unwrap_or_default();
+    let kept = (0..)
+        .map(|i| {
+            if i == 0 {
+                format!("{name}.bad")
+            } else {
+                format!("{name}.bad.{i}")
+            }
+        })
+        .find(|k| !dir.join(k).exists())
+        .unwrap_or_default();
     std::fs::rename(&from, dir.join(&kept)).map_err(|e| read_error(name, &e))?;
-    Ok(Error::new("err.store.damaged").with("name", name).with("kept", kept))
+    Ok(Error::new("err.store.damaged")
+        .with("name", name)
+        .with("kept", kept))
 }
 
 /// The JSON object in `dir/name`: None when there is no file, `err.store.damaged` (the file set aside) when it is not a JSON object, `err.store.read` when
@@ -467,11 +591,21 @@ mod tests {
         assert!(t.list().unwrap()[0].2, "and stays flagged until restamped");
         let now = t.stamp_now("a.mzML").unwrap();
         t.restamp("a.mzML", now).unwrap();
-        assert!(!t.list().unwrap()[0].2, "restamped: the index belongs to the file again");
+        assert!(
+            !t.list().unwrap()[0].2,
+            "restamped: the index belongs to the file again"
+        );
         std::fs::remove_file(&f).unwrap();
-        assert!(t.list().unwrap().is_empty(), "a file that is gone is not listed");
+        assert!(
+            t.list().unwrap().is_empty(),
+            "a file that is gone is not listed"
+        );
         std::fs::write(&f, b"<mzML>x</mzML>").unwrap();
-        assert_eq!(t.list().unwrap().len(), 1, "a disk that comes back brings its file back");
+        assert_eq!(
+            t.list().unwrap().len(),
+            1,
+            "a disk that comes back brings its file back"
+        );
     }
 
     #[test]
@@ -479,18 +613,39 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let mut s = Store::default();
         s.set_dir(d.path().join("data"));
-        assert!(s.molecules("read", "").unwrap().contains("\"molecules\":[]"));
+        assert!(s
+            .molecules("read", "")
+            .unwrap()
+            .contains("\"molecules\":[]"));
         let doc = "{\"schema\":\"molecules/1\",\"molecules\":[{\"name\":\"Exampline\",\"formula\":\"NC10H15O\"}]}";
         s.molecules("write", doc).unwrap();
         s.clear().unwrap();
         let mut t = Store::default();
         t.set_dir(d.path().join("data"));
         let back = t.molecules("read", "").unwrap();
-        assert!(back.contains("\"name\":\"Exampline\"") && back.contains("\"formula\":\"C10H15NO\"") && back.contains("\"id\":\"u:"), "{back}");
+        assert!(
+            back.contains("\"name\":\"Exampline\"")
+                && back.contains("\"formula\":\"C10H15NO\"")
+                && back.contains("\"id\":\"u:"),
+            "{back}"
+        );
         assert_eq!(t.molecules("write", &back).unwrap(), "{}");
-        assert_eq!(t.molecules("read", "").unwrap(), back, "canonical bytes stay the same");
-        assert!(t.molecules("write", "{\"schema\":\"molecules/1\",\"molecules\":[{\"name\":\"X\",\"formula\":\"Xx9\"}]}").is_err());
-        assert_eq!(t.molecules("read", "").unwrap(), back, "a wrong document changes nothing");
+        assert_eq!(
+            t.molecules("read", "").unwrap(),
+            back,
+            "canonical bytes stay the same"
+        );
+        assert!(t
+            .molecules(
+                "write",
+                "{\"schema\":\"molecules/1\",\"molecules\":[{\"name\":\"X\",\"formula\":\"Xx9\"}]}"
+            )
+            .is_err());
+        assert_eq!(
+            t.molecules("read", "").unwrap(),
+            back,
+            "a wrong document changes nothing"
+        );
     }
 
     #[test]

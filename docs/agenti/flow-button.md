@@ -8,14 +8,14 @@ from the first paint (`e2e_primo_disegno`, `e2e_corsivo_avvio`). `flowPage()` in
 - `#flow-canvas`: the canvas tool `flow`, opened once and kept. While it is open `<html>` has the class `flow-canvas` and the header shows only
   Back to Flow (`#flow-back`), full screen and the window buttons: in the desktop app the header moves the window.
 
-The side panel of Data stays on the page: the same element with the same files, ticks and widths (`dock()` of `barra.js` puts it on the Files tool and gives Data its tool back). A tick there shows a file in the charts;
-it does not choose the files of a run. `<html>` has the class `in-flow`. The start page and the tablet and phone drawer work as in Data.
+The side panel of Data stays on the page: the same element with the same files, ticks and widths (`dock()` of `barra.js` puts it on the Files tool and gives Data its tool back). In Flow a tick there puts a file in the run
+(`flow-button-ticks.js`, `U.ticks`); in Data the same tick shows it in the charts. The two choices are apart: Data shows one file at the start, a run takes them all. `<html>` has the class `in-flow`. The start page and the tablet and phone drawer work as in Data.
 
 The address is `#/flow`: a reload, Back and Forward open the page again (`stato.js` has the names, `flowPage()` opens it when the start address asks for it).
 
 `?flow=0` (or `mzlab.dev.flow` = `0`) hides Advanced and stops the idle download. The page stays.
 
-The page takes every open file. The closed list under the Files card (`flow-button-files.js`, `U.files`) leaves some of them out and shows the role and time of each (`flow-button-roles.js`: a change writes the sample table, and Ctrl+Z in the settings takes back only the changes made there, `U.undoKeys`). The page follows the open files until Start;
+The page takes every open file. The closed list under the Files card (`flow-button-files.js`, `U.files`) has the same ticks as that list and shows the role and time of each (`flow-button-roles.js`: a change writes the sample table, and Ctrl+Z in the settings takes back only the changes made there, `U.undoKeys`). The page follows the open files until Start;
 after that the run and the results stay, also when the user goes to Data and back. The page loads the flow-button scripts on demand.
 `#flow-review` is a `<dialog>` that is never modal: it is part of the page, and the settings and the results read its `open`, `close()` and `close` event.
 `close()` ends the visit: after a run it drops the results. To leave the page use `setView`, not `close()`.
@@ -37,6 +37,7 @@ Two more ticks of the same list: `bkg.ppm` (`table.background`, the known contam
 **Course and evidence** (`flow-button-course.js`, `U.course`, #8267): with a molecule and confirmed times the run has `tpo.json` (`kinetic-class/1`) and `tpe.json` (`pillars/1`), and the table the columns Course and Evidence with a tab for each course. The ticks `trd.min_fold` (`trend/1`, two times
 or more) and `pls.width_max` (`plausible/1`) work in every group: without a class the trend gives the word of Course; the values to check are a tab and a line under the name. The rows are found by their place in the table and checked by m/z and RT. The page of a compound has the same words with the
 reasons.
+**Order and Score** (`flow-button-order.js`, `U.order`, #8754): the TP tab opens by score, best first, the molecule on top; the Score column is drawn only when the nodes of `rete/1` carry `score` (the best formula fitted to the row, `tp.score`). A click on the head goes back to the order of the network (step, then m/z) and a second one to the score. The score orders, it is not a probability: its scale does not carry from one study to another. The export is unchanged (by peak). Test: `e2e_flow_order.py`.
 **One m/z tolerance** (`flow-button-tolerance.js`, `U.tolerance`): the field on top of Find signals writes `det.mz_tol`, `ali.ppm`, `gap.ppm` (at unit resolution `ali.tol_da`, `gap.tol_da`) and counts as one setting. The fields it stands for are not in the forms; a step with a value typed in
 Advanced keeps it and shows its field. Test of both: `e2e_flow_course.py`.
 The suspect lists (`flow-button-suspects.js`, `U.suspects`) go in the request as libraries with `kind` `suspects`; the match of the MS2 spectra never sees them. The rows of `sus.json`, found by m/z and RT, have a tab, a line under the name and a list in the page of the compound; the signal keeps its name. Test: `e2e_flow_suspects.py`.

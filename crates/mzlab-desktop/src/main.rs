@@ -19,6 +19,7 @@ mod lib_zip_cmd;
 mod menu;
 mod open;
 mod pick;
+mod public_cmd;
 mod quit_guard;
 #[cfg(target_os = "macos")]
 mod quit_mac;
@@ -36,23 +37,23 @@ mod startup;
 mod update_watch;
 mod view_lost_app;
 mod web_file_app;
-mod zoom_app;
 #[cfg(target_os = "linux")]
 mod webkit_features;
 mod window_keep;
 mod window_look_cmd;
+mod zoom_app;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use mzlab_desktop::dialog;
 use mzlab_desktop::download::{self, Policy};
 use mzlab_desktop::libraries::{self, Config};
 use mzlab_desktop::opening::Pending;
-use mzlab_desktop::{msstore, release};
 use mzlab_desktop::update::{self, Http, UpdateError};
-use mzlab_desktop::dialog;
 use mzlab_desktop::{handle_body, State};
+use mzlab_desktop::{msstore, release};
 use pick::{register, PickedFile};
 use serde::Serialize;
 use tauri::http::{header, Response};
@@ -68,7 +69,11 @@ async fn save_mzml(
     name: String,
 ) -> Result<Option<String>, String> {
     // the same dialog saves an mzPeak archive (`rpc_mzpeak.rs`)
-    let kind = if name.ends_with(".mzpeak") { ("mzPeak", "mzpeak") } else { ("mzML", "mzML") };
+    let kind = if name.ends_with(".mzpeak") {
+        ("mzPeak", "mzpeak")
+    } else {
+        ("mzML", "mzML")
+    };
     let dlg = app
         .dialog()
         .file()
@@ -81,7 +86,9 @@ async fn save_mzml(
         return Ok(None);
     };
     let (st, dest) = (state.inner().clone(), path.clone());
-    blocking::blocking(move || st.save_copy(id, &dest)).await?.map_err(|e| e.to_string())?;
+    blocking::blocking(move || st.save_copy(id, &dest))
+        .await?
+        .map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
@@ -100,17 +107,23 @@ async fn save_mzml_folder(
         return Ok(None);
     };
     let (st, names) = (state.inner().clone(), names.unwrap_or_default());
-    blocking::blocking(move || st.conv_save(&path, &names)).await?.map(Some).map_err(|e| e.to_string())
+    blocking::blocking(move || st.conv_save(&path, &names))
+        .await?
+        .map(Some)
+        .map_err(|e| e.to_string())
 }
 
 /// Version of this native binary (compared with `desktop_min` of the manifest).
 const NATIVE: &str = env!("CARGO_PKG_VERSION");
 
 fn data_dir(app: &AppHandle) -> Result<PathBuf, UpdateError> {
-    let d = mzlab_desktop::portable::settings_dir(app.path().app_data_dir().ok()).ok_or_else(|| UpdateError {
-        key: "update.error.io",
-        detail: "Data folder unavailable. Reconnect the drive and retry.".to_string(),
-    })?;
+    let d =
+        mzlab_desktop::portable::settings_dir(app.path().app_data_dir().ok()).ok_or_else(|| {
+            UpdateError {
+                key: "update.error.io",
+                detail: "Data folder unavailable. Reconnect the drive and retry.".to_string(),
+            }
+        })?;
     std::fs::create_dir_all(&d).map_err(|e| UpdateError {
         key: "update.error.io",
         detail: e.to_string(),
@@ -190,9 +203,11 @@ async fn release_check() -> String {
     if msstore::store_install() {
         return r#"{"status":"none"}"#.to_string();
     }
-    tauri::async_runtime::spawn_blocking(|| release::check_any(&[release::API_NEW, release::API], env!("CARGO_PKG_VERSION")))
-        .await
-        .unwrap_or_else(|_| r#"{"status":"none"}"#.to_string())
+    tauri::async_runtime::spawn_blocking(|| {
+        release::check_any(&[release::API_NEW, release::API], env!("CARGO_PKG_VERSION"))
+    })
+    .await
+    .unwrap_or_else(|_| r#"{"status":"none"}"#.to_string())
 }
 
 /// Opt-in: is there a build of main newer than this binary? JSON `{status:"newer", commit, date, url}` or `{status:"none"}`; never an error.
@@ -210,6 +225,7 @@ async fn build_check() -> String {
 
 #[tauri::command]
 fn update_restart(app: AppHandle) {
+    mzlab_desktop::crash_note::closed();
     app.restart();
 }
 
@@ -329,9 +345,12 @@ async fn lib_download(
 ) -> Result<String, String> {
     let (st, flag) = (state.inner().clone(), cancel.0.clone());
     let hold = mzlab_desktop::busy::downloading();
-    tauri::async_runtime::spawn_blocking(move || { let _hold = hold; do_download(&app, &st, &flag, ids) })
-        .await
-        .map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || {
+        let _hold = hold;
+        do_download(&app, &st, &flag, ids)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// An external public source (GNPS, MassBank): ONLY with the switch «Scarica librerie pubbliche da fonti esterne» on, only from the listed hosts.
@@ -342,7 +361,11 @@ async fn lib_download_external(
     cancel: tauri::State<'_, Cancel>,
     id: String,
 ) -> Result<String, String> {
-    let (st, flag, hold) = (state.inner().clone(), cancel.0.clone(), mzlab_desktop::busy::downloading());
+    let (st, flag, hold) = (
+        state.inner().clone(),
+        cancel.0.clone(),
+        mzlab_desktop::busy::downloading(),
+    );
     tauri::async_runtime::spawn_blocking(move || {
         let _hold = hold;
         if !data_dir(&app)
@@ -376,13 +399,34 @@ fn lib_cancel(cancel: tauri::State<'_, Cancel>) {
 }
 
 /// One `mzlab://` request, answered by the engine off the thread of the webview.
-fn serve(state: Arc<State>, request: tauri::http::Request<Vec<u8>>, responder: tauri::UriSchemeResponder) {
+fn serve(
+    state: Arc<State>,
+    request: tauri::http::Request<Vec<u8>>,
+    responder: tauri::UriSchemeResponder,
+) {
     std::thread::spawn(move || {
         let _busy = smoke::Engine::enter();
         let uri = request.uri();
         // only the app's own page: a foreign origin gets a 403 and the route never runs (`links::allow_origin`)
-        let Some(allow) = mzlab_desktop::links::allow_origin(request.headers().get(header::ORIGIN).map(|o| o.to_str().unwrap_or("null"))) else { return responder.respond(Response::builder().status(403).body(Vec::new()).unwrap_or_default()) };
-        let r = handle_body(&state, uri.path(), uri.query().unwrap_or(""), request.body());
+        let Some(allow) = mzlab_desktop::links::allow_origin(
+            request
+                .headers()
+                .get(header::ORIGIN)
+                .map(|o| o.to_str().unwrap_or("null")),
+        ) else {
+            return responder.respond(
+                Response::builder()
+                    .status(403)
+                    .body(Vec::new())
+                    .unwrap_or_default(),
+            );
+        };
+        let r = handle_body(
+            &state,
+            uri.path(),
+            uri.query().unwrap_or(""),
+            request.body(),
+        );
         responder.respond(
             Response::builder()
                 .status(r.status)
@@ -397,7 +441,10 @@ fn serve(state: Arc<State>, request: tauri::http::Request<Vec<u8>>, responder: t
 fn main() {
     mzlab_desktop::panic_exit::install();
     // no window: `mzlab cli ...` (the CLI and the MCP server), or the old copy that a self-update starts to watch the new one
-    if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_procs::watch_mode) {
+    if let Some(code) = mzlab_desktop::cli_mode::dispatch_env()
+        .map(i32::from)
+        .or_else(selfupdate_procs::watch_mode)
+    {
         std::process::exit(code);
     }
     // portable on Windows: a `webview2` folder beside the program is the web view (for a PC without one); set before any thread starts
@@ -423,23 +470,41 @@ fn main() {
     let app = selfupdate_app::register(builder, &mut ctx)
         .manage(state.clone())
         .manage(Pending::default())
-        .manage(Cancel(Arc::new(AtomicBool::new(false)))).manage(mzlab_desktop::dropped::Dropped::from_env()).on_window_event(pick::on_drop)
+        .manage(Cancel(Arc::new(AtomicBool::new(false))))
+        .manage(mzlab_desktop::dropped::Dropped::from_env())
+        .on_window_event(pick::on_drop)
         .invoke_handler(tauri::generate_handler![
             pick::pick_files,
             lib_auto_cmd::lib_auto_plan,
             lib_zip_cmd::lib_install_zip,
             pick::pick_folder,
-            pick::register_paths, recent_cmd::recent_list, recent_cmd::recent_open, recent_cmd::recent_remove, recent_cmd::recent_clear, recent_cmd::session_cmd::session_last, recent_cmd::session_cmd::session_reopen,
+            public_cmd::public_list,
+            public_cmd::public_open,
+            public_cmd::public_stop,
+            pick::register_paths,
+            recent_cmd::recent_list,
+            recent_cmd::recent_open,
+            recent_cmd::recent_clear,
+            recent_cmd::session_cmd::session_last,
+            recent_cmd::session_cmd::session_reopen,
             save_mzml,
             save_mzml_folder,
             update_check,
             update_apply,
             update_restart,
-            update_watch::trial_report, update_watch::prev_state, update_watch::prev_restore,
+            update_watch::trial_report,
+            update_watch::prev_state,
+            update_watch::prev_restore,
             release_check,
             build_check,
             selfupdate_app::selfupdate_check,
-            selfupdate_app::selfupdate_install, selfupdate_app::selfupdate_prefetch, selfupdate_wait::selfupdate_install_alone, selfupdate_wait::selfupdate_busy, selfupdate_wait::selfupdate_install_now, selfupdate_wait::selfupdate_install_when_idle, selfupdate_wait::selfupdate_wait_cancel,
+            selfupdate_app::selfupdate_install,
+            selfupdate_app::selfupdate_prefetch,
+            selfupdate_wait::selfupdate_install_alone,
+            selfupdate_wait::selfupdate_busy,
+            selfupdate_wait::selfupdate_install_now,
+            selfupdate_wait::selfupdate_install_when_idle,
+            selfupdate_wait::selfupdate_wait_cancel,
             selfupdate_app::selfupdate_ok,
             data_cmd::data_choose_dir,
             data_cmd::data_get_dir,
@@ -454,11 +519,29 @@ fn main() {
             lib_download,
             lib_download_external,
             lib_cancel,
-            open::take_opened, open::page_again, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, quit_guard::quit_jobs_ask, menu::menu_keys, menu::help_keys,
+            open::take_opened,
+            open::page_again,
+            quit_guard::quit_guard,
+            quit_guard::quit_confirmed,
+            quit_guard::quit_jobs_ok,
+            quit_guard::quit_jobs_ask,
+            menu::menu_keys,
+            menu::help_keys,
             open::assoc_get,
             open::assoc_answer,
             open::assoc_reset,
-            window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, smoke::smoke_caption, smoke_quit::smoke_quit, caption_cmd::caption_place, caption_cmd::caption_menu, zoom_app::ui_zoom, startup::export_saved_app::export_reveal, view_lost_app::view_back, view_lost_app::page_missing
+            window_look_cmd::window_look,
+            smoke::smoke_report,
+            smoke::smoke_mark,
+            smoke::smoke_caption,
+            smoke_quit::smoke_quit,
+            caption_cmd::caption_place,
+            caption_cmd::caption_menu,
+            zoom_app::ui_zoom,
+            startup::export_saved_app::export_reveal,
+            view_lost_app::view_back,
+            view_lost_app::page_missing,
+            view_lost_app::crash_notes
         ])
         .setup(startup::setup)
         .register_asynchronous_uri_scheme_protocol("mzlab", move |_ctx, request, responder| {
@@ -469,12 +552,14 @@ fn main() {
         .build(ctx)
         .expect("mzlab: the window could not start");
     app.run(move |handle, event| {
-        open::run_event(handle, &event); window_keep::run_event(handle, &event);
+        open::run_event(handle, &event);
+        window_keep::run_event(handle, &event);
         if !quit_guard::run_event(handle, &event) {
             selfupdate_quit::run_event(handle, &event);
         }
         if let RunEvent::Exit = event {
             state.cleanup();
+            mzlab_desktop::crash_note::closed();
         }
     });
 }

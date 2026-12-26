@@ -18,7 +18,7 @@ const PROFILO_CORPO = (() => {
   let res = null;                                              // last result {ion, rows, series, normalized, metric}
   Object.assign(st, lsObj(KEY));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) { /* no storage */ } };
-  const series = () => (window.SAMPLES ? SAMPLES.files() : []).filter(f => f.kind !== "mrm");
+  const series = () => (window.SAMPLES ? SAMPLES.files() : []).filter(ESP.scans);
   const fmt = (v, d = 2) => I18N.sci(v, d);
 
   // height and area of the peak of the ion at `rt` (minutes) in one file, as the integration of the XIC panel does; null where there is no peak

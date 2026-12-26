@@ -14,7 +14,8 @@ Object.assign(globalThis, {
   setTimeout: (f, ms) => { waits.push(ms); setImmediate(() => setImmediate(f)); return 0; },
 });
 Object.defineProperty(globalThis, "navigator", { value: { storage }, configurable: true });
-new Function(fs.readFileSync(path.join(root, "mzlab/web/quota-lotto.js"), "utf8")).call(globalThis);
+const archive = await import(new URL("../mzlab/web/archivio.js", import.meta.url).href);
+new Function("archive", fs.readFileSync(path.join(root, "mzlab/web/quota-lotto.js"), "utf8").replace('import("./archivio.js")', "archive")).call(globalThis, archive);
 const prima = globalThis.QUOTALOTTO.prima, file = gb => ({ name: "a.mzXML", size: gb * GB }), rep = () => ({ quota: null });
 
 // a batch with room to spare asks nothing
@@ -39,7 +40,7 @@ assert.equal((await prima([file(5)], rep())).length, 1);
 // archivio.js quotaError: the room left counts what the refused write already held, and it was «0 MB left» for a file that had filled half of the disk
 {
   storage.estimate = async () => ({ quota: 3 * GB, usage: 3 * GB - (3 << 20) });
-  const { quotaError } = await import(new URL("../mzlab/web/archivio.js", import.meta.url).href);
+  const { quotaError } = archive;
   const told = async (...a) => JSON.parse(await quotaError(...a));
   assert.deepEqual(await told(17 << 20), { error_key: "error.quota", params: { serve_mb: 17, libero_mb: 3 } });
   assert.deepEqual(await told(17 << 20, 9 << 20), { error_key: "error.quota", params: { serve_mb: 17, libero_mb: 12 } });

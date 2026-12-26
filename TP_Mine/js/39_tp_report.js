@@ -20,6 +20,12 @@
   const tr = (/** @type {any[]} */ c) => `<tr>${c.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`;
   const kv = (/** @type {string} */ k, /** @type {any} */ v) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`;
 
+  /** the ids of the rows of the view that have an MS2 spectrum: the same view with the rule «ms2» of the engine; null when the session cannot say @param {any} s @param {string} spec @param {Set<number>} inView */
+  async function withMs2(s, spec, inView) {
+    let view = {}; try { view = JSON.parse(spec); } catch (_) { /* an empty view */ }
+    try { return new Set((await s.rows(JSON.stringify({ ...view, filter: [...(view.filter || []), { rule: "ms2" }] }))).slice(1).map((/** @type {any[]} */ x) => x[0]).filter((/** @type {number} */ id) => inView.has(id))); } catch (_) { return null; }
+  }
+
   /**
    * the data of the section: rows of the products in the view, with the formulas of the hypothesis and the levels; null when the table has no block `tp/2` or the session cannot give it
    * @param {{ session: any, spec: () => string, names: string[], tpInfo?: (id: number) => { level?: string | null, pred?: number | null } }} o
@@ -31,6 +37,7 @@
     if (!tp || !tp.rows) return null;
     const inView = new Set((await s.rows(o.spec())).slice(1).map((/** @type {any[]} */ x) => x[0]));
     const rows = tp.rows.filter((/** @type {any} */ r) => inView.has(r.id));
+    const ms2 = await withMs2(s, o.spec(), inView);
     const shown = rows.filter((/** @type {any} */ r) => r.status === 0 || r.status === 4);
     /** @type {Map<number, { neutral: string, ion: string }>} */ const formulas = new Map();
     if (s.interp) await Promise.all(shown.map(async (/** @type {any} */ r) => {
@@ -38,7 +45,7 @@
     }));
     const D = G.TPDEC, series = { files: o.names, formula: "" };
     const decided = (/** @type {any} */ r) => { const d = D && D.get(series, D.rowKey(r.mz, r.rt, true)); return d && d.level ? D.text(d.level) + (d.note ? ` (${d.note})` : "") : ""; };
-    return { times: tp.times || [], rows: rows.map((/** @type {any} */ r) => {
+    return { times: tp.times || [], ms2: ms2 && { n: rows.filter((/** @type {any} */ r) => r.status === 0 && ms2.has(r.id)).length, of: rows.filter((/** @type {any} */ r) => r.status === 0).length }, rows: rows.map((/** @type {any} */ r) => {
       const i = o.tpInfo ? o.tpInfo(r.id) || {} : {}, f = formulas.get(r.id);
       return { ...r, neutral: f ? f.neutral : "", ion: f ? f.ion : "", level: i.level ? (G.LIVELLI ? G.LIVELLI.tag(i.level) : String(i.level)) : "", pred: i.pred, decided: decided(r) };
     }) };
@@ -72,7 +79,7 @@
     const prod = d.rows.filter((/** @type {any} */ r) => r.status === 0 || r.status === 4), unexp = d.rows.filter((/** @type {any} */ r) => r.status === 3);
     const hasIon = prod.some((/** @type {any} */ r) => r.ion), hasPred = prod.some((/** @type {any} */ r) => r.pred), hasHalf = prod.some((/** @type {any} */ r) => r.tmax_over_half_life);
     const head = ["ID", "m/z", "RT (min)", "Neutral formula", ...(hasIon ? ["Ion formula"] : []), "Status", "Kinship", "Route", ...(hasHalf ? ["Maximum (parent half-lives)"] : []), ...(hasPred ? ["Prev. N"] : []), "Level proposed", "Level decided", "Notes"];
-    let h = `<h2>Transformation products</h2><p>${prod.length} rows of the view with status product or parent, ${unexp.length} formed and not explained. The levels proposed come from the engine; the level decided is the one the chemist typed, if any.</p>`
+    let h = `<h2>Transformation products</h2><p>${prod.length} rows of the view with status product or parent, ${unexp.length} formed and not explained. The levels proposed come from the engine; the level decided is the one the chemist typed, if any.</p>${d.ms2 ? `<p>${d.ms2.n} of ${d.ms2.of} products have an MS2 spectrum linked.</p>` : ""}`
       + `<h3>Products</h3><table>${th(head)}${prod.map((/** @type {any} */ r) => tr([r.id, num(r.mz), num(r.rt, 2), r.neutral, ...(hasIon ? [r.ion] : []), STATUS[r.status] || "", KINSHIP[r.kinship] || "", bits(VIA, r.via), ...(hasHalf ? [halfLives(r.tmax_over_half_life)] : []), ...(hasPred ? [r.pred ? `Prev. ${r.pred}` : ""] : []), r.level, r.decided, bits(NOTES, r.notes)])).join("")}</table>`
       + `<h3>Formed, not explained</h3>` + (unexp.length ? `<table>${th(["ID", "m/z", "RT (min)", "Detected in files", "Max area", "Notes"])}${unexp.map((/** @type {any} */ r) => tr([r.id, num(r.mz), num(r.rt, 2), r.n_det, sci(r.max_area), bits(NOTES, r.notes)])).join("")}</table>` : "<p>None.</p>");
     const timed = prod.filter((/** @type {any} */ r) => r.status === 0 && r.series && r.series.some((/** @type {any} */ y) => y != null)), drawn = timed.sort((/** @type {any} */ a, /** @type {any} */ b) => (b.kinship || 0) - (a.kinship || 0)).slice(0, MAX_DRAWN);

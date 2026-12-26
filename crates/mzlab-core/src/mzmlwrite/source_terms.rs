@@ -3,7 +3,7 @@
 //! file it goes with, the one before it. A name with no known format gets none: no guess.
 
 /// (name ending, file format term, native ID format term), lower case.
-const BY_NAME: [(&str, [(&str, &str); 2]); 20] = [
+const BY_NAME: [(&str, [(&str, &str); 2]); 19] = [
     (
         ".raw",
         [
@@ -104,10 +104,6 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 20] = [
     ),
     // the vocabulary has no term for the format
     (
-        ".xms",
-        [("", ""), ("MS:1000776", "scan number only nativeID format")],
-    ),
-    (
         ".h5",
         [("", ""), ("MS:1000776", "scan number only nativeID format")],
     ),
@@ -129,6 +125,12 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 20] = [
     ),
 ];
 
+/// The endings of the formats the vocabulary has no term for, read as numbered scans.
+const NUMBERED: [&str; 9] = [
+    ".xms", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mzdb", ".run",
+];
+const NUMBER: [(&str, &str); 2] = [("", ""), ("MS:1000776", "scan number only nativeID format")];
+
 const NONE: [(&str, &str); 2] = [("", ""), ("", "")];
 
 /// The terms of each source of `names`, in order (`NONE` where none is known).
@@ -140,6 +142,8 @@ pub(super) fn by_name(names: &[String]) -> Vec<&'static [(&'static str, &'static
             let n = n.to_ascii_lowercase();
             if let Some((_, t)) = BY_NAME.iter().find(|(end, _)| n.ends_with(end)) {
                 last = t;
+            } else if NUMBERED.iter().any(|end| n.ends_with(end)) {
+                last = &NUMBER;
             }
             last
         })

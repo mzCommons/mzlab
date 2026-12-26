@@ -118,7 +118,7 @@ mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--reactivity` | path | reatt/1 of the parent |
+| `--reactivity` | path | parent reatt/1 |
 | `--out` | path | output file |
 
 Output: Text, schema `fukui-sites/1`.
@@ -162,7 +162,7 @@ mzlab-cli mol parent SPEC [--set NAME=VALUE...]
 | `--set` | set | NAME=VALUE |
 | `--card` | path | parent/1 card |
 | `--ms2` | path | MS2 mzML |
-| `--scan` | string | scan number |
+| `--scan` | string | scan |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |
 
@@ -186,7 +186,7 @@ mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--scan` | string | scan number |
+| `--scan` | string | scan |
 | `--card` | string | parent/1 card |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |

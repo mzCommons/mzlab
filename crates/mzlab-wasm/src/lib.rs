@@ -4,39 +4,50 @@
 //! `[rt(n), y(n)]` for chromatograms and `[n_total, count, (sid, rt, k, mz(k), y(k)) per scan]` for spectra. Errors are JSON
 //! `{"error_key": ..., "params": {...}}` strings (the page translates the key), never a text.
 #![forbid(unsafe_code)]
-mod xicbin; mod labels; mod background_cr; mod info; mod diff; mod items; mod method; mod budget_js;
+mod background_cr;
+mod budget_js;
+mod diff;
+mod info;
+mod items;
+mod labels;
+mod method;
+mod xicbin;
 use js_sys::{Function, Uint8Array};
+pub(crate) use mzlab_core::coalesce::Accorpa;
 use mzlab_core::routes::{Query, Routes};
 use mzlab_core::{analysis, budget::MemBudget, mzml};
-pub(crate) use mzlab_core::coalesce::Accorpa;
 use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
-mod scans;
-mod cache;
-mod centroids; mod panic; mod adduct;
-pub mod external;
-mod counted;
-mod zip;
-mod natives; mod natives_samples; mod fingerprints;
-mod courier;
-mod streamed;
-mod natives_engine;
-mod natives_xic;
-mod source_check;
+mod adduct;
 mod blocks;
-mod gunzip;
-mod peak_area;
-mod parent_ms2;
+mod cache;
+mod centroids;
+mod counted;
+mod courier;
+pub mod external;
+mod fingerprints;
 mod first_mzml;
+mod gunzip;
 mod index_js;
 mod io_js;
 mod kernels;
-pub(crate) use io_js::{BlockWriter, JsReader};
+mod natives;
+mod natives_engine;
+mod natives_samples;
+mod natives_xic;
+mod panic;
+mod parent_ms2;
+mod peak_area;
+mod scans;
+mod source_check;
+mod streamed;
+mod zip;
+pub(crate) use blocks::js_blocks;
 pub(crate) use index_js::f64s;
 pub use index_js::{build_mzidx, prepare_upload};
+pub(crate) use io_js::{BlockWriter, JsReader};
 pub use kernels::{auto_integrate, detect_peaks, lr_edges, peak_quality, PEAK_FIELDS};
 pub use peak_area::{blank_ratio, noise_floor, peak_area, window_end};
-pub(crate) use blocks::{js_blocks};
 
 /// Version of the engine (core crate), for the page to show and to check the loaded .wasm.
 #[wasm_bindgen]
@@ -71,7 +82,8 @@ pub struct Engine {
     /// The `.mzidx` of each file: the routes that need only the index are answered from it (no mzML is read).
     pub(crate) idx: HashMap<u32, Routes<JsReader>>,
     /// Bytes the cache (maps, arrays and blocks of the indexes) may hold (`set_budget_mb`; 0 = the default).
-    pub(crate) cache_cap: usize, pub(crate) work_cap: usize,    // work_cap: what the files opened whole may hold together
+    pub(crate) cache_cap: usize,
+    pub(crate) work_cap: usize, // work_cap: what the files opened whole may hold together
     /// The slots read straight from the files of a maker (`natives.rs`).
     pub(crate) nat: natives::Natives,
 }
@@ -129,7 +141,10 @@ impl Engine {
     /// Opens the `.mzidx` of a file (`size` bytes, read through `read(offset, length)`). Returns `{"scans": n, "hr1": bool}`.
     pub fn open_index(&mut self, slot: u32, size: f64, read: Function) -> Result<String, JsValue> {
         // beside the files already open: their cache goes first, then the refusal names them (routes_open.rs, the same as the desktop `idxopen`)
-        mzlab_core::routes_open::open_slot(&mut self.idx, slot, None, || Ok((JsReader { read: read.clone() }, size as u64))).map_err(|e| error_json(&e))
+        mzlab_core::routes_open::open_slot(&mut self.idx, slot, None, || {
+            Ok((JsReader { read: read.clone() }, size as u64))
+        })
+        .map_err(|e| error_json(&e))
     }
 
     /// `slot` over the index already open in `from` (the same `.mzidx`, read through `read`): the slots of one file share its scan table instead of
@@ -138,14 +153,25 @@ impl Engine {
         if slot == from || !self.idx.contains_key(&from) {
             return String::new();
         }
-        mzlab_core::routes_open::open_slot(&mut self.idx, slot, Some(from), || Ok((JsReader { read: read.clone() }, 0))).unwrap_or_default()
+        mzlab_core::routes_open::open_slot(&mut self.idx, slot, Some(from), || {
+            Ok((JsReader { read: read.clone() }, 0))
+        })
+        .unwrap_or_default()
     }
 
     /// Makes the item at `slot` the polarity part of a mixed file (`1` or `-1`; anything else = the whole file).
-    pub fn set_polarity(&mut self, slot: u32, pol: i32) { if let Some(r) = self.idx.get_mut(&slot) { r.pol = [1, -1].contains(&pol).then_some(pol as i8); } }
+    pub fn set_polarity(&mut self, slot: u32, pol: i32) {
+        if let Some(r) = self.idx.get_mut(&slot) {
+            r.pol = [1, -1].contains(&pol).then_some(pol as i8);
+        }
+    }
 
     /// Makes the item at `slot`, just opened, the experiment `tag` of a mixed file (`file#tag`): `Index::keep_part`.
-    pub fn set_part(&mut self, slot: u32, tag: &str) { if let Some(r) = self.idx.get_mut(&slot) { r.idx.keep_part(tag); } }
+    pub fn set_part(&mut self, slot: u32, tag: &str) {
+        if let Some(r) = self.idx.get_mut(&slot) {
+            r.idx.keep_part(tag);
+        }
+    }
 
     /// The answer of an `api/...` route that only needs the index, as JSON text; an empty string = not answered here (Python's).
     pub fn route(&mut self, slot: u32, path: &str, query: &str) -> Result<String, JsValue> {
@@ -175,9 +201,22 @@ impl Engine {
 
     /// `/api/spectrum` the index alone did not answer, with the mzML (`read`): ONE scan of a centroid HR file (its exact peaks) or a profile level of
     /// single-precision peaks (its spacing read from the mzML first). Empty = Python's.
-    pub fn spectrum_exact(&mut self, slot: u32, query: &str, read: Function) -> Result<String, JsValue> {
-        let Some(r) = self.idx.get_mut(&slot) else { return Ok(String::new()) };
-        r.mzml_route("/api/spectrum", &Query::parse(query), &mut self.nat.src(slot, read, 0.0)?.0).map(|a| a.unwrap_or_default()).map_err(|e| error_json(&e))
+    pub fn spectrum_exact(
+        &mut self,
+        slot: u32,
+        query: &str,
+        read: Function,
+    ) -> Result<String, JsValue> {
+        let Some(r) = self.idx.get_mut(&slot) else {
+            return Ok(String::new());
+        };
+        r.mzml_route(
+            "/api/spectrum",
+            &Query::parse(query),
+            &mut self.nat.src(slot, read, 0.0)?.0,
+        )
+        .map(|a| a.unwrap_or_default())
+        .map_err(|e| error_json(&e))
     }
 
     /// The SRM transitions of the file at `slot` (`[{id, q1, q3, ce, name, dwell, rt, y}]`), from the chromatograms of its mzML (`api/mrm`).
@@ -187,7 +226,11 @@ impl Engine {
         };
         let end = r.idx.scans.last().map_or(0, |s| s.end);
         let mut m = self.nat.mzml(slot, read, size)?;
-        let chroms = m.chromatograms(end).map_err(|e| error_json(&e))?;
+        let chroms = r
+            .idx
+            .layout
+            .chromatograms(&mut m, end)
+            .map_err(|e| error_json(&e))?;
         mzlab_core::fileroutes::mrm_transitions(&mut m, &chroms).map_err(|e| error_json(&e))
     }
 
@@ -370,7 +413,9 @@ impl Engine {
 }
 
 /// The files of the session as the page describes them: `[{slot, label, time, full}]`, in session order.
-pub(crate) fn session_items(items: &str) -> Result<Vec<mzlab_core::originroute::ItemMeta>, JsValue> {
+pub(crate) fn session_items(
+    items: &str,
+) -> Result<Vec<mzlab_core::originroute::ItemMeta>, JsValue> {
     mzlab_core::originroute::session_items(items).map_err(|e| error_json(&e))
 }
 
@@ -387,7 +432,14 @@ impl Engine {
         let (Some(mz), Some(parent)) = (num("mz")?, num("parent")?) else {
             return Ok(String::new());
         };
-        let ask = Ask { k: k as i64, mz, parent, rt0: num("rt0")?, rt1: num("rt1")?, formula: q.some("formula") };
+        let ask = Ask {
+            k: k as i64,
+            mz,
+            parent,
+            rt0: num("rt0")?,
+            rt1: num("rt1")?,
+            formula: q.some("formula"),
+        };
         match origin_route(&metas, &mut self.idx, &ask).map_err(|e| error_json(&e))? {
             Some(rep) => Ok(mzlab_core::jsonb::write(&rep)),
             None => Ok(String::new()),
@@ -396,8 +448,11 @@ impl Engine {
 
     /// `api/subxic` of the high-resolution survey in `slot` (the item `k` of the session): empty = Python's (not high resolution, a request Python refuses).
     pub fn subxic(&mut self, slot: u32, k: i32, query: &str) -> Result<String, JsValue> {
-        let Some(r) = self.idx.get_mut(&slot) else { return Ok(String::new()) };
-        let out = mzlab_core::subxic::subxic(r, k as i64, &Query::parse(query)).map_err(|e| error_json(&e))?;
+        let Some(r) = self.idx.get_mut(&slot) else {
+            return Ok(String::new());
+        };
+        let out = mzlab_core::subxic::subxic(r, k as i64, &Query::parse(query))
+            .map_err(|e| error_json(&e))?;
         Ok(out.unwrap_or_default())
     }
 }
@@ -417,7 +472,15 @@ pub fn elements() -> String {
 /// `/api/formula`: neutral mass and ion m/z of a formula (`mzlab-core::elements`); an error is JSON with a key.
 #[wasm_bindgen]
 pub fn formula_mz(formula: &str, adduct: &str) -> Result<String, JsValue> {
-    mzlab_core::elements::formula_mz_ext(formula, if adduct.is_empty() { None } else { Some(adduct) }).map_err(|e| error_json(&e))
+    mzlab_core::elements::formula_mz_ext(
+        formula,
+        if adduct.is_empty() {
+            None
+        } else {
+            Some(adduct)
+        },
+    )
+    .map_err(|e| error_json(&e))
 }
 
 /// `api/isotope_fine` from its query string (`?n=C:13,H:25&z=1&min=0.1`): the fine isotope structure of one ion as JSON; an error is JSON with a key.

@@ -22,7 +22,12 @@ const MAX_AVERAGE: usize = 200;
 
 impl<R: ReadAt> Routes<R> {
     /// The routes of this module; `None` = not answered here.
-    pub fn mzml_route<M: Scansioni + ?Sized>(&mut self, path: &str, q: &Query, mzml: &mut M) -> Result<Option<String>> {
+    pub fn mzml_route<M: Scansioni + ?Sized>(
+        &mut self,
+        path: &str,
+        q: &Query,
+        mzml: &mut M,
+    ) -> Result<Option<String>> {
         if !self.has_scans() {
             return Ok(None);
         }
@@ -30,7 +35,12 @@ impl<R: ReadAt> Routes<R> {
         self.with_opts(q, |r| r.mzml_route_in(path, q, mzml))
     }
 
-    fn mzml_route_in<M: Scansioni + ?Sized>(&mut self, path: &str, q: &Query, mzml: &mut M) -> Result<Option<String>> {
+    fn mzml_route_in<M: Scansioni + ?Sized>(
+        &mut self,
+        path: &str,
+        q: &Query,
+        mzml: &mut M,
+    ) -> Result<Option<String>> {
         match path {
             "/api/spectrum" => match self.spectrum_exact(q, mzml)? {
                 Some(a) => Ok(Some(a)),
@@ -50,22 +60,46 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// `/api/spectra` of a level with centroids only.
-    fn spectra_centroids<M: Scansioni + ?Sized>(&mut self, q: &Query, mzml: &mut M) -> Result<Option<String>> {
+    fn spectra_centroids<M: Scansioni + ?Sized>(
+        &mut self,
+        q: &Query,
+        mzml: &mut M,
+    ) -> Result<Option<String>> {
         let bin = q.num("bin")?.unwrap_or(0.1);
-        let Some(p) = self.picked_scans(q, mzml, bin, false)? else { return Ok(None) };
+        let Some(p) = self.picked_scans(q, mzml, bin, false)? else {
+            return Ok(None);
+        };
         let mut o = Out::default();
         o.raw("{\"n\":").int(p.n as i64).raw(",\"scans\":[");
         for (k, r) in p.rows.iter().enumerate() {
-            o.raw(if k > 0 { "," } else { "" }).raw("{\"i\":").int(r.j as i64).raw(",\"sid\":").int(r.sid);
-            o.raw(",\"rt\":").num(round(r.rt, 4)).raw(",\"mode\":\"centroid\",\"mz\":").rounded(&r.mz, p.nd).raw(",\"y\":").levels(&r.y).raw("}");
+            o.raw(if k > 0 { "," } else { "" })
+                .raw("{\"i\":")
+                .int(r.j as i64)
+                .raw(",\"sid\":")
+                .int(r.sid);
+            o.raw(",\"rt\":")
+                .num(round(r.rt, 4))
+                .raw(",\"mode\":\"centroid\",\"mz\":")
+                .rounded(&r.mz, p.nd)
+                .raw(",\"y\":")
+                .levels(&r.y)
+                .raw("}");
         }
         o.raw("]}");
         Ok(Some(o.0))
     }
 
     /// The scans `i0..=i1` of a level of centroids as `App.spectra` / `App.scanbin` have them (`raw_filt`: with a filter the peaks are not binned).
-    pub(crate) fn picked_scans<M: Scansioni + ?Sized>(&mut self, q: &Query, mzml: &mut M, bin: f64, raw_filt: bool) -> Result<Option<Picked>> {
-        let (Some(i0), Some(i1)) = (int(q, "i0"), int(q, "i1")) else { return Ok(None) };
+    pub(crate) fn picked_scans<M: Scansioni + ?Sized>(
+        &mut self,
+        q: &Query,
+        mzml: &mut M,
+        bin: f64,
+        raw_filt: bool,
+    ) -> Result<Option<Picked>> {
+        let (Some(i0), Some(i1)) = (int(q, "i0"), int(q, "i1")) else {
+            return Ok(None);
+        };
         let level = q.level();
         // one pass: the scans of the level and whether any of them (or, with none, any scan of the file) is profile
         let (mut nscans, mut level_profile, mut any_profile) = (0usize, false, false);
@@ -85,7 +119,9 @@ impl<R: ReadAt> Routes<R> {
         if pool_has_profile || nscans == 0 || !(hr.on || bin > 0.0) {
             return Ok(None);
         }
-        let Some(si) = self.idx.section_of(level, self.pol) else { return Ok(None) };
+        let Some(si) = self.idx.section_of(level, self.pol) else {
+            return Ok(None);
+        };
         let precursor = q.num("prec")?.or(q.num("precursor")?);
         let tol = match precursor {
             Some(p) if level > 1 && p != 0.0 && hr.on => crate::hrroutes::precursor_tol(p, hr.ppm),
@@ -117,12 +153,22 @@ impl<R: ReadAt> Routes<R> {
             }
             rows.push(PickedScan { j, sid, rt, mz, y });
         }
-        Ok(Some(Picked { n: sel.len(), nd: if hr.on { hr.dec + 1 } else { 3 }, rows }))
+        Ok(Some(Picked {
+            n: sel.len(),
+            nd: if hr.on { hr.dec + 1 } else { 3 },
+            rows,
+        }))
     }
 
     /// `/api/scan`: one scan with its own centroids and what the file says about it.
-    fn scan_route<M: Scansioni + ?Sized>(&mut self, q: &Query, mzml: &mut M) -> Result<Option<String>> {
-        let Some(sid) = int(q, "sid") else { return Ok(None) };
+    fn scan_route<M: Scansioni + ?Sized>(
+        &mut self,
+        q: &Query,
+        mzml: &mut M,
+    ) -> Result<Option<String>> {
+        let Some(sid) = int(q, "sid") else {
+            return Ok(None);
+        };
         if sid < 0 || sid as usize >= self.idx.scans.len() {
             return Err(Error::new("err.scan.outside"));
         }
@@ -140,28 +186,56 @@ impl<R: ReadAt> Routes<R> {
         // a profile scan answers its peaks and, apart, its line, as `/api/spectrum` does; not where the file gives a value per point
         let per_point = !extra.is_empty() || mobility.as_ref().is_some_and(|m| m.values.is_some());
         let level = s.level;
-        let picked = if s.profile && !per_point { self.level_step(level)?.map(|(_, step)| peaks_and_line(&mz, &y, step, (1, 1.0), &hr, None)) } else { None };
+        let picked = if s.profile && !per_point {
+            self.level_step(level)?
+                .map(|(_, step)| peaks_and_line(&mz, &y, step, (1, 1.0), &hr, None))
+        } else {
+            None
+        };
         let scans = &self.idx.scans;
         let s = &scans[sid];
         let mut o = Out::default();
-        o.raw("{\"sid\":").int(sid as i64).raw(",\"no\":").int(s.number(sid)).raw(",\"parent_no\":");
+        o.raw("{\"sid\":")
+            .int(sid as i64)
+            .raw(",\"no\":")
+            .int(s.number(sid))
+            .raw(",\"parent_no\":");
         match parent {
             Some(p) => o.int(scans[p as usize].number(p as usize)),
             None => o.raw("null"),
         };
-        o.raw(",\"rt\":").num(round(s.rt, 4)).raw(",\"level\":").int(s.level as i64);
+        o.raw(",\"rt\":")
+            .num(round(s.rt, 4))
+            .raw(",\"level\":")
+            .int(s.level as i64);
         match &picked {
             Some(p) => o.raw(",").raw(p),
             None => o.raw(",\"mz\":").rounded(&mz, d).raw(",\"y\":").levels(&y),
         };
         // `profile=1`: the points the reader keeps apart from the peaks above (the profile of a Thermo scan whose peaks are the maker's centroids)
-        let apart = if q.get("profile") == Some("1") && !s.profile { mzml.profile_points(s)? } else { None };
+        let apart = if q.get("profile") == Some("1") && !s.profile {
+            mzml.profile_points(s)?
+        } else {
+            None
+        };
         if let Some((pm, py)) = apart {
-            o.raw(",\"pmz\":").rounded(&pm, d).raw(",\"py\":").levels(&py);
+            o.raw(",\"pmz\":")
+                .rounded(&pm, d)
+                .raw(",\"py\":")
+                .levels(&py);
         }
         let at = |v: f64| round(v, d);
-        let prec = s.precursor.filter(|p| *p != 0.0).map(at).or(s.iso.map(|(a, b)| at((a + b) / 2.0)));
-        o.raw(",\"prec\":").opt(prec).raw(",\"lo\":").opt(s.iso.map(|i| at(i.0))).raw(",\"hi\":").opt(s.iso.map(|i| at(i.1)));
+        let prec = s
+            .precursor
+            .filter(|p| *p != 0.0)
+            .map(at)
+            .or(s.iso.map(|(a, b)| at((a + b) / 2.0)));
+        o.raw(",\"prec\":")
+            .opt(prec)
+            .raw(",\"lo\":")
+            .opt(s.iso.map(|i| at(i.0)))
+            .raw(",\"hi\":")
+            .opt(s.iso.map(|i| at(i.1)));
         // the ion a library search takes, only when it is not the value above
         if let Some(ion) = s.isolated_ion().map(at).filter(|m| Some(*m) != prec) {
             o.raw(",\"ion\":").num(ion);
@@ -171,7 +245,10 @@ impl<R: ReadAt> Routes<R> {
             Some(a) => o.str(a),
             None => o.raw("null"),
         };
-        o.raw(",\"ce\":").opt(s.collision_energy).raw(",\"nce\":").raw(if self.nce() { "true" } else { "false" });
+        o.raw(",\"ce\":")
+            .opt(s.collision_energy)
+            .raw(",\"nce\":")
+            .raw(if self.nce() { "true" } else { "false" });
         o.raw(",\"res\":").opt(s.res).raw(",\"an\":");
         match &s.an {
             Some(a) => o.str(a),
@@ -182,7 +259,10 @@ impl<R: ReadAt> Routes<R> {
             Some(p) => o.int(p),
             None => o.raw("null"),
         };
-        o.raw(",\"filter\":").str(&s.filter).raw(",\"profile\":").raw(if s.profile { "true" } else { "false" });
+        o.raw(",\"filter\":")
+            .str(&s.filter)
+            .raw(",\"profile\":")
+            .raw(if s.profile { "true" } else { "false" });
         // a combined spectrum (sum, median or mean of scans) says where its time range ends
         if let Some(e) = s.rt_end() {
             o.raw(",\"rt_end\":").num(round(e, 4));
@@ -196,11 +276,19 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// `/api/scanavg`: the scans `sids` (at most 200, all of the level of the first) summed per cell, the intensity divided by the number of scans.
-    fn scanavg_route<M: Scansioni + ?Sized>(&mut self, q: &Query, mzml: &mut M) -> Result<Option<String>> {
-        let Some(list) = q.get("sids") else { return Ok(None) };
+    fn scanavg_route<M: Scansioni + ?Sized>(
+        &mut self,
+        q: &Query,
+        mzml: &mut M,
+    ) -> Result<Option<String>> {
+        let Some(list) = q.get("sids") else {
+            return Ok(None);
+        };
         let mut sids = Vec::new();
         for t in list.split(',').filter(|t| !t.is_empty()) {
-            let Ok(v) = t.trim().parse::<i64>() else { return Ok(None) };
+            let Ok(v) = t.trim().parse::<i64>() else {
+                return Ok(None);
+            };
             sids.push(v);
         }
         if sids.len() > MAX_AVERAGE {
@@ -208,7 +296,9 @@ impl<R: ReadAt> Routes<R> {
         }
         let n_all = self.idx.scans.len() as i64;
         sids.retain(|s| *s >= 0 && *s < n_all);
-        let Some(&first) = sids.first() else { return Err(Error::new("err.scan.noneValid")) };
+        let Some(&first) = sids.first() else {
+            return Err(Error::new("err.scan.noneValid"));
+        };
         let level = self.idx.scans[first as usize].level;
         let hr = hr_profile(&self.idx.scans, level == 1, q.get("hr") != Some("0"));
         let cell = Cell::of(&hr);
@@ -233,38 +323,70 @@ impl<R: ReadAt> Routes<R> {
                 seen.push(mz.iter().map(|m| cell.at(*m)).collect());
             }
         }
-        let rt = sids.iter().map(|&s| self.idx.scans[s as usize].rt).sum::<f64>() / n;
+        let rt = sids
+            .iter()
+            .map(|&s| self.idx.scans[s as usize].rt)
+            .sum::<f64>()
+            / n;
         let mut o = Out::default();
         o.raw("{\"sids\":[");
         for (k, s) in sids.iter().enumerate() {
             o.raw(if k > 0 { "," } else { "" }).int(*s);
         }
-        o.raw("],\"level\":").int(level as i64).raw(",\"n\":").int(sids.len() as i64).raw(",\"rt\":").num(round(rt, 4));
+        o.raw("],\"level\":")
+            .int(level as i64)
+            .raw(",\"n\":")
+            .int(sids.len() as i64)
+            .raw(",\"rt\":")
+            .num(round(rt, 4));
         if let Some(step) = grid {
-            crate::sortc::slice_by_key(&mut points, |p| p.0.to_bits());        // m/z above zero: the bits sort as the numbers
+            crate::sortc::slice_by_key(&mut points, |p| p.0.to_bits()); // m/z above zero: the bits sort as the numbers
             let own = Own::of(sids.len(), points.iter().map(|p| (p.2, p.0)));
             let (mz, y): (Vec<f64>, Vec<f64>) = points.into_iter().map(|p| (p.0, p.1)).unzip();
-            o.raw(",").raw(&peaks_and_line(&mz, &y, step, (sids.len(), div), &hr, Some(&own))).raw("}");
+            o.raw(",")
+                .raw(&peaks_and_line(
+                    &mz,
+                    &y,
+                    step,
+                    (sids.len(), div),
+                    &hr,
+                    Some(&own),
+                ))
+                .raw("}");
             return Ok(Some(o.0));
         }
-        let mut keys = if hr.on && sids.len() > 1 { cells.keys.clone() } else { Vec::new() };
+        let mut keys = if hr.on && sids.len() > 1 {
+            cells.keys.clone()
+        } else {
+            Vec::new()
+        };
         let (mut mz, mut y) = cells.finish(div);
         if !keys.is_empty() {
             crate::sortc::slice_ord(&mut keys);
             let mut together = crate::linejoin::Together::default();
             for (pos, of) in seen.iter_mut().enumerate() {
                 crate::sortc::slice_ord(of);
-                of.iter().filter_map(|k| keys.binary_search(k).ok()).for_each(|k| together.see(pos, k));
+                of.iter()
+                    .filter_map(|k| keys.binary_search(k).ok())
+                    .for_each(|k| together.see(pos, k));
             }
             (mz, y) = together.join(&mz, &y, hr.ppm);
         }
-        o.raw(",\"mz\":").rounded(&mz, hr.dec + 1).raw(",\"y\":").means(&y).raw("}");
+        o.raw(",\"mz\":")
+            .rounded(&mz, hr.dec + 1)
+            .raw(",\"y\":")
+            .means(&y)
+            .raw("}");
         Ok(Some(o.0))
     }
 
     /// The `nce` flag of the run (`Run.nce`), as `/api/dda` has it.
     pub fn nce(&self) -> bool {
-        self.idx.run.get("nce").and_then(|v| v.bool()).unwrap_or(false)
+        self.idx
+            .run
+            .get("nce")
+            .and_then(|v| v.bool())
+            .unwrap_or(false)
     }
 }
 
@@ -363,14 +485,27 @@ impl Cells {
 fn write_mobility(o: &mut Out, m: &crate::mzml::Mobility, peaks: usize, d: usize, asked: bool) {
     let points = m.apart.as_ref().filter(|_| asked);
     let n = points.map_or(peaks, |p| p.0.len());
-    if let Some(v) = m.values.as_ref().filter(|v| v.len() == n && (asked || m.apart.is_none())) {
-        o.raw(",\"mob_unit\":").str(m.unit).raw(",\"mob\":").rounded(v, 6);
+    if let Some(v) = m
+        .values
+        .as_ref()
+        .filter(|v| v.len() == n && (asked || m.apart.is_none()))
+    {
+        o.raw(",\"mob_unit\":")
+            .str(m.unit)
+            .raw(",\"mob\":")
+            .rounded(v, 6);
         if let Some((mz, y)) = points {
-            o.raw(",\"mob_mz\":").rounded(mz, d).raw(",\"mob_y\":").levels(y);
+            o.raw(",\"mob_mz\":")
+                .rounded(mz, d)
+                .raw(",\"mob_y\":")
+                .levels(y);
         }
     }
     if let Some((v, u)) = m.scan {
-        o.raw(",\"mob_scan\":").num(round(v, 6)).raw(",\"mob_scan_unit\":").str(u);
+        o.raw(",\"mob_scan\":")
+            .num(round(v, 6))
+            .raw(",\"mob_scan_unit\":")
+            .str(u);
     }
 }
 
@@ -379,7 +514,13 @@ fn write_extra(o: &mut Out, extra: &[crate::mzml::Extra]) {
     if !extra.is_empty() {
         o.raw(",\"extra\":[");
         for (k, e) in extra.iter().enumerate() {
-            o.raw(if k > 0 { ",{\"cv\":" } else { "{\"cv\":" }).str(&e.cv).raw(",\"name\":").str(&e.name).raw(",\"values\":").floats(&e.values).raw("}");
+            o.raw(if k > 0 { ",{\"cv\":" } else { "{\"cv\":" })
+                .str(&e.cv)
+                .raw(",\"name\":")
+                .str(&e.name)
+                .raw(",\"values\":")
+                .floats(&e.values)
+                .raw("}");
         }
         o.raw("]");
     }

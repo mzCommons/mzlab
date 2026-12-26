@@ -24,18 +24,14 @@ pub mod dad_purity;
 #[cfg(feature = "mappa-dad")]
 pub mod dad_uv;
 mod devices;
+pub mod embedded;
+mod experiments;
 pub mod idx;
 #[cfg(feature = "wiffwrite")]
 pub mod inventory;
 #[cfg(feature = "wiffwrite")]
 mod inventory_verify;
-pub mod embedded;
-mod experiments;
 pub mod listing;
-mod open_modes;
-mod periods;
-#[cfg(feature = "sciex")]
-mod probe;
 mod losses;
 mod mass_check;
 mod method_name;
@@ -43,7 +39,11 @@ pub mod modes;
 #[cfg(test)]
 mod modes_labels_tests;
 pub mod names;
+mod open_modes;
+mod periods;
 mod points;
+#[cfg(feature = "sciex")]
+mod probe;
 pub mod reader;
 mod reader_extra;
 mod reader_method;
@@ -57,8 +57,8 @@ mod window;
 
 use crate::error::{Error, Result};
 use crate::methodinfo::{self, Method};
-use experiments::{activation, dependent_scans};
 use crate::ole::Ole;
+use experiments::{activation, dependent_scans};
 
 pub(super) const SAMPLES: &str = "SampleSubtree/";
 use modes::Output;
@@ -296,7 +296,13 @@ pub(crate) fn period_count(ole: &Ole, method: u32) -> usize {
     n
 }
 
-fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad: bool) -> Result<Wiff> {
+fn open_wiff(
+    ole: &Ole,
+    name: &str,
+    scan_len: Option<u64>,
+    sample: u32,
+    with_dad: bool,
+) -> Result<Wiff> {
     let scan_len = scan_len.ok_or_else(|| Error::new("err.file.wiffNoScan").with("name", name))?;
     let table = ole
         .read(&format!("{SAMPLES}SampleIdxTable"))
@@ -322,7 +328,13 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
     }
     let ida = dependent_scans(ole, sample, &mut experiments);
     let n_exp = experiments.len().max(1);
-    let layout = periods::Layout::of(ole, (sample, method_no(ole, sample)), &experiments, entries.len(), ida)?;
+    let layout = periods::Layout::of(
+        ole,
+        (sample, method_no(ole, sample)),
+        &experiments,
+        entries.len(),
+        ida,
+    )?;
     let (mut records, unplaced) = idx::place(&entries, section, scan_len, &layout, ida);
     tof::mark(ole, sample, &experiments, &mut records)?;
     let no = method_no(ole, sample);
@@ -337,8 +349,16 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
     let method = methodinfo::spectrometer_of_sample(ole, method_no(ole, sample));
     let method = method.or_else(|| methodinfo::spectrometer_of_sample(ole, sample));
     activation(&mut experiments, &method);
-    let dad = if with_dad { dad::DadData::read(ole, sample) } else { None };
-    let dde = if ida { dad::dde_records(ole, sample, n_exp) } else { Vec::new() };
+    let dad = if with_dad {
+        dad::DadData::read(ole, sample)
+    } else {
+        None
+    };
+    let dde = if ida {
+        dad::dde_records(ole, sample, n_exp)
+    } else {
+        Vec::new()
+    };
     let (model, created, serial, source_type) = crate::method_wiff::run_facts_full(ole, sample);
     Ok(Wiff {
         sample,
@@ -393,6 +413,13 @@ impl Wiff {
     pub fn open_or_refuse(ole: &Ole, name: &str, scan_len: u64, sample: u32) -> Result<Wiff> {
         match open_wiff(ole, name, Some(scan_len), sample, false) {
             Err(e) if e.key.starts_with("err.file.wiff") && e.key != "err.file.wiffNoScan" => {
+                // a table a copy cut short lost is not a layout the reader does not know
+                let e = match ole.cut_short() {
+                    Some(n) if matches!(e.key, "err.file.wiff" | "err.file.wiffMassRange") => {
+                        container::truncated(name, ole.byte_len(), n)
+                    }
+                    _ => e,
+                };
                 Ok(Wiff::refused(sample, scan_len, e))
             }
             other => other,

@@ -41,6 +41,8 @@ fn polarity(v: &str) -> Option<i8> {
 pub(super) struct WatersHeader {
     pub(super) entries: Vec<(String, String)>,
     pub(super) tarature: BTreeMap<u32, Calibration>,
+    /// The functions with a `Cal Modification` line that cannot be read: their m/z would be wrong, so they have no entry in `tarature` and are left out.
+    pub(super) unread: Vec<u32>,
 }
 
 impl WatersHeader {
@@ -55,6 +57,11 @@ impl WatersHeader {
 
 pub(super) fn file_header(t: &str) -> WatersHeader {
     let mut h = WatersHeader::default();
+    // lists, and no `remove` from the map: a run has few functions, and more kinds of map are 8 KB of the module
+    let mut first: Vec<(u32, Calibration)> = Vec::new();
+    let mut later: Vec<(u32, Option<Calibration>)> = Vec::new();
+    // how many of each were read at the last `Cal Modification` line without its number
+    let mut cut = (0, 0);
     for row in t.lines() {
         let Some(r) = row.trim().strip_prefix("$$") else {
             continue;
@@ -63,20 +70,45 @@ pub(super) fn file_header(t: &str) -> WatersHeader {
             .split_once(": ")
             .or_else(|| r.trim_end().strip_suffix(':').map(|k| (k, "")))
         else {
+            // cut before the number of its function: it may change the m/z of any of them
+            if r.trim_start().starts_with("Cal Mod") {
+                cut = (first.len(), later.len());
+            }
             continue;
         };
         if h.entries.len() >= ENTRIES_MAX {
             break;
         }
         let (k, v) = (k.trim(), v.trim());
-        if let Some(n) = k
-            .strip_prefix("Cal Function ")
-            .and_then(|n| n.trim().parse::<u32>().ok())
+        let of = |key| k.strip_prefix(key)?.trim().parse::<u32>().ok();
+        if let Some(n) = of("Cal Function ")
             && let Some(t) = Calibration::from_text(v)
         {
-            h.tarature.insert(n, t);
+            first.push((n, t));
+        }
+        if let Some(n) = of("Cal Modification ") {
+            later.push((n, Calibration::from_text(v)));
         }
         h.entries.push((k.to_string(), v.to_string()));
+    }
+    // the last line of a function counts
+    let last = |n: u32| later.iter().rposition(|(m, _)| *m == n);
+    for &n in first
+        .iter()
+        .map(|(n, _)| n)
+        .chain(later.iter().map(|(n, _)| n))
+    {
+        let row = last(n);
+        let cut_off = row.is_none_or(|i| i < cut.1) && first[..cut.0].iter().any(|(m, _)| *m == n);
+        if cut_off || row.is_some_and(|i| later[i].1.is_none()) {
+            h.unread.push(n);
+        }
+    }
+    for (n, mut t) in first {
+        if !h.unread.contains(&n) {
+            t.later = last(n).and_then(|i| later[i].1.clone()).map(Box::new);
+            h.tarature.insert(n, t);
+        }
     }
     h
 }

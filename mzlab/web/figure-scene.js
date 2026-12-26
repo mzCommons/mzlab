@@ -225,18 +225,26 @@ export function paintScene(g, {background, primitives}) {
   }
 }
 
+/** The files the vector encoders write: type, first bytes and the size the engine never passes.
+ * @type {Record<string, {type:string, head:string, limit:number}>} */
+export const VECTOR = {
+  svg:{type:"image/svg+xml", head:"<svg ", limit:8388608},
+  pdf:{type:"application/pdf", head:"%PDF-", limit:8388608},
+  pptx:{type:"application/vnd.openxmlformats-officedocument.presentationml.presentation", head:"PK\u0003\u0004", limit:25165824}
+};
+
 // The app's RPC returns the core encoder's bytes directly. Only frozen scene JSON
 // goes to this local protocol, with no reference to files or to a live panel.
-/** @param {string} body @param {boolean} pdf @param {AbortSignal} signal */
-export async function desktopFigure(body, pdf, signal) {
+/** @param {string} body @param {string} format a key of VECTOR @param {AbortSignal} signal */
+export async function desktopFigure(body, format, signal) {
   if (typeof window === "undefined" || !window.MZLAB_DESKTOP) throw new Error();
   const url = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/rpc" : "mzlab://localhost/rpc";
   const response = await fetch(url, {method:"POST", signal, redirect:"error",
-    body:JSON.stringify({op:pdf ? "lr_figure_pdf" : "lr_figure_svg", body})});
+    body:JSON.stringify({op:"lr_figure_" + format, body})});
   if (!response.ok || response.headers.get("content-type") !== "application/octet-stream") throw new Error();
-  const data = await response.blob();
-  if (data.size > 8388608 || !(await data.slice(0, 8).text()).startsWith(pdf ? "%PDF-" : "<svg ")) throw new Error();
-  return data.slice(0, data.size, pdf ? "application/pdf" : "image/svg+xml");
+  const data = await response.blob(), {type, head, limit} = VECTOR[format];
+  if (data.size > limit || !(await data.slice(0, 8).text()).startsWith(head)) throw new Error();
+  return data.slice(0, data.size, type);
 }
 
 // A 16.7 Mpixel raster is 64 MiB. The directory adds a few bytes.
@@ -271,10 +279,12 @@ export function checkDesktopFormats(format, dialog) {
   const option = (/** @type {string} */ value) => format.querySelector(`option[value=${value}]`);
   const probe = async () => {
     const vector = option("svg");
-    if (vector && !(await desktopFigure(sample, false, signal).then(() => true, () => false))) {
-      vector.remove();
-      option("pdf")?.remove();
-    } else if (option("pdf")) await desktopFigure(sample, true, signal).catch(() => option("pdf")?.remove());
+    const drawn = vector && await desktopFigure(sample, "svg", signal).then(() => true, () => false);
+    if (!drawn) vector?.remove();
+    // Their preview is the SVG.
+    for (const kind of ["pptx", "pdf"]) {
+      if (option(kind) && !(drawn && await desktopFigure(sample, kind, signal).then(() => true, () => false))) option(kind)?.remove();
+    }
     if (option("tiff")) await desktopTiff(new Uint8Array(4), 1, 1, 96, signal).catch(() => option("tiff")?.remove());
     if (dialog.open && (option("svg") || format.querySelectorAll("option").length > 1)) next.before(label);
   };
@@ -297,8 +307,8 @@ if (typeof document === "undefined" && typeof self !== "undefined") {
     if (!written || written !== total) throw new Error();
     return new Blob(chunks, {type});
   }
-  /** @param {any} encode @param {string} input @param {string} type */
-  const encodeBlob = (encode, input, type) => collect(write => encode(input, write), type, 8388608);
+  /** @param {any} mod @param {string} format @param {string} input */
+  const encodeBlob = (mod, format, input) => collect(write => mod["figure_" + format](input, write), VECTOR[format].type, VECTOR[format].limit);
   self.onmessage = async ({data}) => {
     try {
       const mod = await ready;
@@ -310,9 +320,9 @@ if (typeof document === "undefined" && typeof self !== "undefined") {
         return;
       }
       // SVG is only a visual proxy. Both encoders receive the same immutable input.
-      const blob = encodeBlob(mod.figure_svg, data.input, "image/svg+xml");
-      const pdf = data.pdf ? encodeBlob(mod.figure_pdf, data.input, "application/pdf") : null;
-      self.postMessage({blob, pdf});
+      const blob = encodeBlob(mod, "svg", data.input);
+      const file = data.format === "svg" ? null : encodeBlob(mod, data.format, data.input);
+      self.postMessage({blob, file});
     } catch { self.postMessage(null); }
   };
 }

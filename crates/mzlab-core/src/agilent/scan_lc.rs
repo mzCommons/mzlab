@@ -102,7 +102,10 @@ fn elements_of_type(xsd: &str, type_name: &str) -> Option<Vec<(String, String)>>
     for t in body.split("<xs:element").skip(1) {
         let tag = &t[..t.find('>').unwrap_or(t.len())];
         if let (Some(n), Some(ty)) = (attr(tag, "name"), attr(tag, "type")) {
-            out.push((n, ty));
+            // the bytes of an optional padding without a size (version 2.1, OpenLab): the records have none
+            if n != "PadBytes" {
+                out.push((n, ty));
+            }
         }
     }
     Some(out)

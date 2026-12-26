@@ -241,7 +241,7 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
 
 /// Files of a layout, version or scan type mzLab does not read yet: a shared file is how the reader learns it. The same public form
 /// and the same keys as the site's «Donate this file» link (DIAG.OFFER_KEYS, diagnosi.js; tests/test_issue_forms.py); the user attaches the file or pastes a link there, and it becomes public (docs/users/send-files.md).
-const OFFER_KEYS: [&str; 19] = [
+const OFFER_KEYS: [&str; 20] = [
     "err.file.wiff",
     "err.file.wiffScanType",
     "err.file.wiffPeriods",
@@ -259,6 +259,7 @@ const OFFER_KEYS: [&str; 19] = [
     "err.file.iontofDamaged",
     "err.file.exchangeDamaged",
     "err.file.shimadzu",
+    "err.file.traces",
     "err.file.notAccepted",
     "err.load.failed",
 ];
@@ -284,10 +285,12 @@ impl crate::Outcome {
     /// An engine error as a failure: the code of its key (`exit::code_of`), its text rendered from the error itself (`human_error`)
     /// and its key and parameters for `error/1`.
     pub(crate) fn fail_error(e: &mzlab_core::Error) -> Self {
-        let zip = e.key == "err.file.notAccepted"
-            && e.params
-                .iter()
-                .any(|(k, v)| *k == "name" && v.to_ascii_lowercase().ends_with(".zip"));
+        let has = |key: &str, end: &str| {
+            let mut p = e.params.iter();
+            p.any(|(k, v)| *k == key && v.to_ascii_lowercase().ends_with(end))
+        };
+        let zip = e.key == "err.file.notAccepted" && has("name", ".zip")
+            || e.key == "err.file.renamed" && has("kind", "zip");
         let hint = match default_hint(e.key) {
             _ if zip => ZIP_HINT,
             OFFER_HINT if !may_be_ms_data(e) => "",

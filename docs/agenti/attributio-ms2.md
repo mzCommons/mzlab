@@ -17,6 +17,7 @@ All in Rust (`crates/mzlab-feat/src/attributio/ms2_engine/`, feature `attributio
 
 ## MS-02: in silico fragmentation like MetFrag
 - `ms2_engine/insilico.rs`: `read_candidates` reads a local list (PubChemLite-type CSV: `Identifier`, `CompoundName`, `SMILES`, `MolecularFormula`, `MonoisotopicMass`; if the mass is missing → formula → SMILES); `rank` keeps the candidates within 5 ppm of the neutral mass `precursor ∓ proton`, breaks them bond by bond with `review::fragmenter` (10 ppm, up to 200 bonds) and sorts them by `fragmenter_score` = Σ `mz^0.421·int^0.1307` of the explained peaks / Σ of the weights of all peaks (the MetFrag peak weight). They are hypotheses with proofs, never identities.
+- With `tree_depth` the score is the one of `chem::fragment_tree`, the default of the Flow step (`docs/agenti/insilico.md`).
 - **Intentional differences**: no bond energy term nor the MetFrag `0.005 Da + 10 ppm` tolerance; no PubChem search (the list lives in the libraries folder).
 - **Parity**: the fragmenter does not use RDKit; the explained peaks are equal to those of RDKit in 39 structures out of 39 (declared threshold ≥ 0.90, like `attributio_spiegazioni`); the score is equal to 1e-12 against the pure Python reference `tools/insilico_reference.py` (data `tests/data/attributio/ms2_engine/insilico.json`). The full MetFrag round (jar) cannot be run here: the MetFrag score is not compared.
 

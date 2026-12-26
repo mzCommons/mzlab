@@ -1,0 +1,4 @@
+{
+  "flow.order.score": "Head of a column of the products. The number is the score of the best formula of the row; it only orders the rows.",
+  "flow.order.tip": "Tooltip of the head of the Score column."
+}
