@@ -1,6 +1,7 @@
 {
   "MIRROR-OFFLINE-LIB": {
     "branch": "codex/mirror-offline-lib",
+    "checkout": "c61f7132413e4e319bca0e2e09e5cd94",
     "created": 1798336977,
     "expires": 1798351377,
     "lease": 14400,
