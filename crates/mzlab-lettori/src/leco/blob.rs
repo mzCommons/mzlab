@@ -353,8 +353,14 @@ pub(super) fn products_fit(
         if at < data || at > next || next > end {
             return false;
         }
-        // At a shared offset the longest descriptor list covers all shorter lists.
-        let count = group.iter().map(|e| u32_at(e, 0)).max().unwrap_or(0);
+        // Empty tiles carry no vectors. All other references must agree on where the vectors start.
+        let mut counts = group.iter().map(|e| u32_at(e, 0)).filter(|&n| n != 0);
+        let Some(count) = counts.next() else {
+            continue;
+        };
+        if counts.any(|n| n != count) {
+            return false;
+        }
         let headers = u64::from(count) * PRODUCT as u64;
         if headers > next - at {
             return false;

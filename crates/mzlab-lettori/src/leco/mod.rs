@@ -166,3 +166,34 @@ fn repair_abstains_when_the_index_exceeds_the_budget() {
     assert_eq!(intact(&mut file, size, 129 * 12 - 1), None);
     assert_eq!(intact(&mut file, size, 129 * 12), Some(false));
 }
+
+#[test]
+fn shared_tile_offsets_require_matching_nonzero_product_counts() {
+    // Two descriptors followed by four packed vectors, one word each.
+    let descriptor = [1, 1, 1f32.to_bits()];
+    let mut tile = [descriptor; 2]
+        .into_iter()
+        .flatten()
+        .chain([15; 4])
+        .flat_map(u32::to_le_bytes)
+        .collect::<Vec<_>>();
+    let end = tile.len() as u64;
+    for (counts, expected) in [
+        ([2u32, 2, 2], true),
+        ([0, 2, 0], true),
+        ([0, 0, 0], true),
+        ([1, 0, 2], false),
+        ([2, 2, 1], false),
+    ] {
+        let mut table = [0; 48];
+        for (entry, count) in table.chunks_exact_mut(12).zip(counts) {
+            entry[..4].copy_from_slice(&count.to_le_bytes());
+        }
+        table[40..].copy_from_slice(&end.to_le_bytes());
+        assert_eq!(
+            blob::products_fit(&mut tile, 0, end, 0, &mut table),
+            expected,
+            "{counts:?}"
+        );
+    }
+}
