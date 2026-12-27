@@ -140,6 +140,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/night-reds-2-27-dec",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798332626,
     "expires": 1798336226,
     "lease": 3600,
