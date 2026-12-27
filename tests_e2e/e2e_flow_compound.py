@@ -92,6 +92,29 @@ try:
             buttons.first.click()
         step("the structures: a peak lights its piece, an atom its peaks, with the pointer and the keys; each structure has its own", structures)
 
+        def alternatives():
+            parent = one.locator(".tp-parent svg")
+            expect(parent).to_have_accessible_name("Original parent")
+            expect(parent.locator(".tp-change, .tp-atom, .tp-piece")).to_have_count(0)
+            original = parent.evaluate("s => s.outerHTML")
+            select = one.get_by_role("combobox", name="Alternative structures by relative support")
+            expect(one.locator(".tp-support")).to_contain_text("Relative support")
+            expect(one.locator(".flow-facts")).to_contain_text("Reaction hypothesis")
+            options = select.locator("option")
+            excluded = options.filter(has_text="Excluded").count()
+            assert excluded > 0 and options.count() == one.locator(".tp-list button").count() + excluded
+            select.press("End")
+            expect(select).to_be_focused()
+            expect(select.locator("option:checked")).to_contain_text("Excluded")
+            expect(one.locator(".tp-scroll")).to_contain_text("No fragment assignments available")
+            expect(one.locator(".tp-molecule svg")).to_be_visible()
+            expect(one.locator(".tp-molecule .tp-atom, .tp-peaks")).to_have_count(0)
+            assert parent.evaluate("s => s.outerHTML") == original
+            select.press("Home")
+            expect(one.locator(".tp-list button").first).to_have_attribute("aria-pressed", "true")
+            expect(one.locator(".tp-peaks")).to_be_visible()
+        step("all alternatives stay accessible without assigning a site to the original parent", alternatives)
+
         def scheme():
             part = one.locator("details", has=pg.locator("summary", has_text="Transformation scheme")); expect(part).to_have_count(1); assert not part.evaluate("d => d.open")
             part.locator("summary").click(); svg = part.locator(".flow-scheme svg"); expect(svg).to_be_visible(); assert svg.evaluate("s => s.getBoundingClientRect().width > 300 && s.querySelectorAll('text').length > 2")

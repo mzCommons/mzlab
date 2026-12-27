@@ -141,6 +141,30 @@
     svg.setAttribute("aria-label", t("drawing"));
   }
 
+  /** The original input, independent of the selected hypothesis. @param {string} smiles */
+  function parentDrawing(smiles) {
+    const host = box("figure", "tp-parent", box("figcaption", "", t("original")));
+    picture(smiles, []).then(({ svg }) => {
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", t("original"));
+      host.append(svg);
+    }, () => host.remove());
+    return host;
+  }
+
+  /** Include even candidates for which the engine supplied no peak assignments.
+   * @param {any[]} all @param {(s:any)=>void} choose */
+  function alternatives(all, choose) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", t("alternatives"));
+    for (const [i, s] of all.entries()) {
+      const label = t("structure", { n: i + 1, p: percent(s.probability) });
+      select.add(new Option(label + (s.kept === false ? " (" + t("outside") + ")" : ""), String(i)));
+    }
+    select.onchange = () => choose(all[select.selectedIndex]);
+    return select;
+  }
+
   /** One button for each structure, in `list`. @param {HTMLElement} list @param {any[]} kept @param {(s: any) => void} choose */
   function thumbs(list, kept, choose) {
     for (const [i, s] of kept.entries()) {
@@ -170,6 +194,14 @@
     svg.onclick = (/** @type {MouseEvent} */ e) => { const key = near(e); light(key, true, true); };
   }
 
+  /** Clear both the rows and their shortcuts when the selected alternative has no fragment assignments.
+   * @param {ReturnType<typeof table> | null} made @param {HTMLElement} scroll @param {HTMLElement} keys */
+  function assignments(made, scroll, keys) {
+    scroll.replaceChildren(made?.out ?? node("p", t("noAssignments")));
+    keys.replaceChildren(...(made?.keys || []));
+    return made?.rows ?? new Map();
+  }
+
   /** The part of the page. @param {any} found of `answer` @param {any} d @param {{ name: string, parent: string, contrary: boolean, tools: { copy: any, picture: any, legend: any } }} o */
   function part(found, d, o) {
     const { said, positive, raw } = found, charge = positive ? "+" : "\u2212", kept = said.structures.filter((/** @type {any} */ s) => s.explains), left = said.structures.length - said.structures.filter((/** @type {any} */ s) => s.kept).length;
@@ -182,7 +214,7 @@
     scroll.setAttribute("aria-label", t("peaks"));
     list.setAttribute("role", "group");
     list.setAttribute("aria-label", t("title"));
-    /** @type {any} */ let sides = marks(said, kept[0]);
+    /** @type {any} */ let sides = marks(said, kept[0] || { explains: [] });
     /** @type {any} */ let shown = null;      // the drawing
     /** @type {Map<string, any>} */ let rows = new Map();
     /** @type {{ peaks: Set<string>, atoms: number[], atom: number } | null} */ let pinned = null;
@@ -221,34 +253,38 @@
     const choose = async s => {
       const mine = ++turn;
       pinned = null;
-      sides = marks(said, s);
+      shown = null;
+      holder.replaceChildren();
+      selector.selectedIndex = said.structures.indexOf(s);
+      whole.classList.toggle("tp-unassigned", !s.explains);
+      sides = marks(said, s.explains ? s : { explains: [] });
       for (const [i, b] of [...list.children].entries()) b.setAttribute("aria-pressed", String(kept[i] === s));
-      const made = table(sides, d.digits > 1 ? 4 : 1, charge, byKey, s.unexplained);
-      rows = made.rows;
-      scroll.replaceChildren(made.out);
-      keys.replaceChildren(...made.keys);
+      const made = s.explains ? table(sides, d.digits > 1 ? 4 : 1, charge, byKey, s.unexplained) : null;
+      rows = assignments(made, scroll, keys);
       smiles.replaceChildren(o.tools.copy(I18N.t("flow.one.copy", { what: "SMILES" }), () => ({ "text/plain": s.smiles })));
       spectrum.redraw();
-      const next = await picture(s.smiles, s.change);
+      const next = await picture(s.smiles, s.change || []).catch(() => null);
       if (mine !== turn) return;
+      if (!next) { holder.textContent = t("unavailable"); return; }
       shown = next;
-      atomsOn(next, ofAtom, light);
+      if (s.explains) atomsOn(next, ofAtom, light);
       holder.replaceChildren(next.svg);
       show(null);
     };
 
+    const selector = alternatives(said.structures, choose);
     if (kept.length > 1) thumbs(list, kept, choose);
     const { picture: figureCopy, legend } = o.tools;
     const whole = box("section", "flow-tps",
       box("div", "flow-part", node("h3", t("title")), verdict, figureCopy(spectrum)),
       o.contrary && box("p", "tp-contrary", t("contrary")),
-      box("div", "tp-grid", spectrum, box("div", "tp-side", box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)));
-    choose(kept[0]).catch(() => { holder.remove(); });
+      box("div", "tp-grid", spectrum, box("div", "tp-side", box("label", "tp-support", t("relative"), selector), box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)));
+    choose(kept[0] || best);
     return whole;
   }
 
   /** Whether the atoms the other method points at (`sites/1`) all lie outside what is said here. @param {any} said @param {number[]} atoms */
   const contrary = (said, atoms) => atoms.length > 0 && said.answer !== "open" && !atoms.some(i => said.zone.atoms.includes(i));
 
-  U.structures = { answer, part, contrary };
+  U.structures = { answer, part, contrary, parentDrawing };
 })();
