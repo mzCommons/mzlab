@@ -52,7 +52,8 @@ fn mea_gz_produces_same_mzml_bytes_as_plain_mea() {
     let mut plain = open_plain(raw);
     let mut gz = open_gz(packed).unwrap();
     assert_eq!(mzml(&mut *gz), mzml(&mut *plain));
-    assert_eq!(gz.losses(0).unwrap().lost(), 0);
+    let loss = gz.losses(0).unwrap();
+    assert_eq!((loss.lost(), loss.traces, loss.cause), (0, 0, ""));
 }
 
 #[test]
@@ -78,10 +79,12 @@ fn non_mea_gzip_and_plain_bytes_are_refused() {
 #[test]
 fn cut_mea_gz_reports_missing_spectra_or_zlib_error() {
     let raw = mea();
-    // Cut raw payload before gzipping so the drift table stops early cleanly.
+    // Cut raw payload before gzipping so the drift table stops 2 rows early (6 * 2 * 2 = 24 bytes).
     let short_packed = gzip(&raw[..raw.len() - 24]);
     let mut short = open_gz(short_packed).unwrap();
-    assert!(short.losses(0).unwrap().lost() > 0);
+    let loss = short.losses(0).unwrap();
+    assert_eq!(loss.traces, 2);
+    assert_eq!(loss.cause, mzlab_core::readers::TRUNCATED);
 
     // Cut inside the gzip header / magic bytes: recognized as damaged and rejected with err.file.zlib.
     let packed = gzip(&raw);
