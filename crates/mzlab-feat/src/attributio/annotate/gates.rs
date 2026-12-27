@@ -95,15 +95,10 @@ fn legacy_prefix(key: Option<&str>) -> Option<String> {
 }
 
 fn skeleton(key: Option<&str>) -> Option<String> {
-    let s = key?.trim();
-    let b = s.as_bytes();
-    if b.len() < 14 || !b[..14].iter().all(u8::is_ascii_alphabetic) {
-        return None;
-    }
-    if b.len() > 14 && b[14] != b'-' {
-        return None;
-    }
-    Some(s[..14].to_ascii_uppercase())
+    let s = key?.trim().to_ascii_uppercase();
+    let valid = mzlab_core::molecules::is_inchikey(&s)
+        || (s.len() == 14 && s.bytes().all(|b| b.is_ascii_uppercase()));
+    valid.then(|| s[..14].to_string())
 }
 
 /// The connectivity block of a well-formed InChIKey or 14-letter skeleton.
@@ -118,36 +113,31 @@ fn trimmed(key: Option<&str>) -> Option<String> {
 }
 
 fn structure(f: &mut Feature) {
-    let sir_strict = skeleton(f.csi.inchikey2d.as_deref());
+    let sir_key = f.csi.inchikey2d.as_deref();
     let gn_key = f.gnps.inchikey.as_deref().filter(|_| f.gnps.exact);
-    let gn_strict = skeleton(gn_key);
-    let mz_ref_key = f.mzlib.inchikey.as_deref();
-    let mz_exact_key = mz_ref_key.filter(|_| f.mzlib.exact);
-    let mz_exact_strict = skeleton(mz_exact_key);
+    let mz_key = f.mzlib.inchikey.as_deref();
 
-    // Exact assignment identifier: requires a validated key and never accepts a non-exact mzlib hit.
-    f.inchikey = if sir_strict.is_some() {
-        trimmed(f.csi.inchikey2d.as_deref())
-    } else if gn_strict.is_some() {
-        trimmed(gn_key)
-    } else if mz_exact_strict.is_some() {
-        trimmed(mz_exact_key)
+    let (source, raw_key, block, smiles, exact_ok) = if let Some(b) = legacy_prefix(sir_key) {
+        (Some("SIRIUS"), sir_key, Some(b), f.csi.smiles.clone(), true)
+    } else if let Some(b) = legacy_prefix(gn_key) {
+        (Some("GNPS"), gn_key, Some(b), f.gnps.smiles.clone(), true)
+    } else if let Some(b) = legacy_prefix(mz_key) {
+        (
+            Some("mzMine-library"),
+            mz_key,
+            Some(b),
+            f.mzlib.smiles.clone(),
+            f.mzlib.exact,
+        )
     } else {
-        None
+        (None, None, None, None, false)
     };
 
-    // Legacy reference provenance fields (`loader_block` / `loader_source`) match the 14-char prefix rule.
-    let sir = legacy_prefix(f.csi.inchikey2d.as_deref());
-    let gn = legacy_prefix(gn_key);
-    let mz_ref = legacy_prefix(mz_ref_key);
-    let (source, block, smiles) = if sir.is_some() {
-        (Some("SIRIUS"), sir, f.csi.smiles.clone())
-    } else if gn.is_some() {
-        (Some("GNPS"), gn, f.gnps.smiles.clone())
-    } else if mz_ref.is_some() {
-        (Some("mzMine-library"), mz_ref, f.mzlib.smiles.clone())
+    // Exact assignment identifier comes from the same winning source only, never a lower-priority fallback.
+    f.inchikey = if exact_ok && skeleton(raw_key).is_some() {
+        trimmed(raw_key)
     } else {
-        (None, None, None)
+        None
     };
     f.inchikey_skeleton = block;
     f.smiles = smiles;

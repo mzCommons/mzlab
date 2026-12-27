@@ -170,3 +170,38 @@ fn oversized_prefix_preserves_legacy_loader_block_without_exact_match() {
     assert_eq!(got[0].inchikey_skeleton.as_deref(), Some("AAAAAAAAAAAAAA"));
     assert_eq!(got[0].inchikey_source.as_deref(), Some("mzMine-library"));
 }
+
+#[test]
+fn dangling_truncated_and_bad_suffixes_are_rejected_and_never_cross_pair() {
+    for bad in [
+        "ABCDEFGHIJKLMN-",
+        "ABCDEFGHIJKLMN-RRRRR",
+        "ABCDEFGHIJKLMN-BAD",
+        "ABCDEFGHIJKLMN-RRRRRRRRRR-1",
+    ] {
+        assert_eq!(inchikey_block(Some(bad)), None, "{bad}");
+    }
+    let feat = Feature {
+        pol: "POS".into(),
+        id: 3,
+        csi: CsiEvidence {
+            inchikey2d: Some("ABCDEFGHIJKLMN-BAD".into()),
+            smiles: Some("CC".into()),
+            ..CsiEvidence::default()
+        },
+        gnps: GnpsEvidence {
+            name: Some("ValidLower".into()),
+            inchikey: Some(FULL_M.into()),
+            smiles: Some(SMILES_M.into()),
+            exact: true,
+            ..GnpsEvidence::default()
+        },
+        ..Feature::default()
+    };
+    let got = run(vec![feat]);
+    // Legacy provenance stays on SIRIUS; exact Feature.inchikey must never fall through to GNPS.
+    assert_eq!(got[0].inchikey_source.as_deref(), Some("SIRIUS"));
+    assert_eq!(got[0].inchikey_skeleton.as_deref(), Some("ABCDEFGHIJKLMN"));
+    assert_eq!(got[0].smiles.as_deref(), Some("CC"));
+    assert_eq!(got[0].inchikey, None);
+}
