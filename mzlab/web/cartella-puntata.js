@@ -138,7 +138,7 @@ const CartPuntRighe = (() => {
 const CartPuntVista = (() => {
   const { visible, S, supported } = CartPP, { esc, iconBtn, CROSS, AGAIN, loadedTest, sizeOf, bytes, shown, groupHtml, groupsOf } = CartPuntRighe;
   // a click whose pointer-down and pointer-up straddle a redraw is lost: no redraw while the pointer is down on the list
-  let down = false, late = false;
+  let down = false, late = false, wait = 0;
   // after a removal the keyboard stays where it was: on the row that took the place of the removed one
   function remove(box, items, at) {
     CartPunt.hide(items);
@@ -189,9 +189,11 @@ const CartPuntVista = (() => {
     rows.forEach((b, at) => { b.onkeydown = e => { if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(box, [S.items[+b.dataset.i]], at); } }; });
   }
   if (typeof document !== "undefined") {
-    const up = () => { if (!down) return; down = false; if (late) render(); };
-    document.addEventListener("pointerdown", e => { const t = /** @type {any} */ (e.target); down = !!(t && t.closest && t.closest("#cartbody")); }, true);
-    document.addEventListener("pointerup", up, true);
+    const up = () => { clearTimeout(wait); down = false; if (late) render(); };
+    document.addEventListener("pointerdown", e => { clearTimeout(wait); const t = /** @type {any} */ (e.target); down = !!(t && t.closest && t.closest("#cartbody")); if (!down && late) render(); }, true);
+    // the click comes after the pointerup (for a touch in a later task) and a redraw before it would lose it: the click itself frees the list, the timer is for a press that ends with no click
+    document.addEventListener("pointerup", () => { if (down) wait = setTimeout(up, 100); }, true);
+    document.addEventListener("click", () => { clearTimeout(wait); down = false; if (late) setTimeout(() => { if (late) render(); }, 0); }, true);
     document.addEventListener("pointercancel", up, true);
     addEventListener("blur", up);
   }

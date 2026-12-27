@@ -95,9 +95,26 @@ def test_stats_are_read_in_parallel_and_keep_their_order(tmp_path):
 def test_no_redraw_while_the_pointer_is_down_on_the_list(tmp_path):
     r = run("""(()=>{
       S.handle={};S.perm='granted';S.name='r';S.items=[{path:'a.mzML',name:'a.mzML',dir:'',kind:'data',h:fileH('a')}];
-      c.render();const n0=box.renders;handlers.pointerdown({target:{closest:()=>({})}});c.render();const held=box.renders;handlers.pointerup();
-      return [held-n0,box.renders-n0]})()""", tmp_path)
-    assert r == [0, 1]
+      const pending=new Map();let next=0;
+      global.setTimeout=f=>{pending.set(++next,f);return next};
+      global.clearTimeout=id=>pending.delete(id);
+      const flush=()=>{for(const [id,f] of pending){pending.delete(id);f()}};
+      c.render();
+      return ["click","no-click","pointercancel","blur"].map(end=>{
+        const start=box.renders;
+        handlers.pointerdown({target:{closest:()=>({})}});
+        c.render();c.render();
+        const counts=[box.renders-start];
+        if(end==="click"||end==="no-click"){
+          handlers.pointerup();counts.push(box.renders-start);
+          if(end==="click"){handlers.click();counts.push(box.renders-start)}
+        }else handlers[end]();
+        flush();counts.push(box.renders-start);
+        return counts;
+      })})()""", tmp_path)
+    # Keep the target through click dispatch, then flush exactly once even without a click.
+    assert r == [[0, 0, 0, 1], [0, 0, 1], [0, 1], [0, 1]]
+
 
 
 def esm(tmp_path, files, code):
