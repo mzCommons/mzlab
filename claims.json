@@ -114,22 +114,5 @@
       "crates/mzlab-core/src/mzml_validate/structure/req_tests.rs"
     ],
     "seen": 1798377509
-  },
-  "UI-UPDATE": {
-    "branch": "codex/ui-update-panel",
-    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
-    "created": 1798377545,
-    "expires": 1798391945,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/aggiorna.js",
-      "mzlab/web/lang/contesto/more-press-xic.json",
-      "mzlab/web/lang/contesto/update-chip.json",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/lang/en/update-chip.js",
-      "tests_e2e/e2e_aggiorna.py"
-    ],
-    "seen": 1798377545
   }
 }
