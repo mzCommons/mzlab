@@ -74,9 +74,15 @@ fn ref_id_of(hit: &Value) -> RefId {
 
 fn same_ref(a: &RefId, b: &RefId) -> bool {
     if !a.inchikey.is_empty() || !b.inchikey.is_empty() {
-        return !a.inchikey.is_empty()
-            && a.inchikey == b.inchikey
-            && (a.smiles.is_empty() || b.smiles.is_empty() || a.smiles == b.smiles);
+        let same_ik = !a.inchikey.is_empty() && a.inchikey == b.inchikey;
+        if !same_ik {
+            return false;
+        }
+        return if a.inchikey.len() == 27 {
+            a.smiles.is_empty() || b.smiles.is_empty() || a.smiles == b.smiles
+        } else {
+            a.smiles == b.smiles
+        };
     }
     if !a.smiles.is_empty() || !b.smiles.is_empty() {
         return !a.smiles.is_empty() && a.smiles == b.smiles;
@@ -128,15 +134,22 @@ pub(super) fn compounds(hits: &str, known: &Found) -> Result<Found> {
         }
         let before = of(known, query);
         let old = before.iter().find(|c| same_ref(&c.id, &id));
+        let reserved = |k: &str| {
+            mine.iter().any(|c| c.key == k)
+                || before.iter().any(|c| c.key == k && !same_ref(&c.id, &id))
+        };
         let mut key = old.map_or_else(|| key_of(&id, word(h, "id")), |c| c.key.clone());
-        if mine.iter().any(|c| c.key == key) {
+        if reserved(&key) {
             let suffix = if !id.smiles.is_empty() {
                 id.smiles.as_str()
             } else {
                 word(h, "id")
             };
             key = format!("{key}|{suffix}");
-            if mine.iter().any(|c| c.key == key) {
+            if reserved(&key) {
+                key = format!("{key}|{}", word(h, "id"));
+            }
+            if reserved(&key) {
                 continue;
             }
         }

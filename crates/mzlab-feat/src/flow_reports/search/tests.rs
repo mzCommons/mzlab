@@ -381,3 +381,46 @@ fn side_disambiguates_same_inchikey_with_conflicting_smiles() {
     assert_eq!(cands.arr().len(), 2);
     assert_ne!(word(&cands.arr()[0], "key"), word(&cands.arr()[1], "key"));
 }
+
+#[test]
+fn cross_revision_reserves_known_keys_on_replacement_and_both_insertion_orders() {
+    let hit_a = r#"{"query":"1","id":"ACC-R","name":"Iso","inchikey":"ABCDEFGHIJKLMN","smiles":"C[C@H](O)C(=O)O","score":0.9}"#;
+    let hit_b = r#"{"query":"1","id":"ACC-S","name":"Iso","inchikey":"ABCDEFGHIJKLMN","smiles":"C[C@@H](O)C(=O)O","score":0.95}"#;
+    let hit_bare = r#"{"query":"1","id":"ACC-U","name":"Iso","inchikey":"ABCDEFGHIJKLMN","smiles":"","score":0.8}"#;
+    let wrap = |items: &[&str]| {
+        format!(
+            r#"{{"format":"candidates/1","hits":[{}]}}"#,
+            items.join(",")
+        )
+    };
+    let keys_of = |items: &[&str], known: &side::Found| -> Vec<String> {
+        let found = side::compounds(&wrap(items), known).unwrap();
+        let cands = side::candidates(side::of(&found, "1"));
+        cands
+            .arr()
+            .iter()
+            .map(|c| word(c, "key").to_string())
+            .collect()
+    };
+
+    let rev1 = side::compounds(&wrap(&[hit_a]), &side::Found::new()).unwrap();
+    assert_eq!(keys_of(&[hit_a], &side::Found::new()), ["ABCDEFGHIJKLMN"]);
+
+    // Replacement: only B must never steal A's reserved key K.
+    assert_eq!(
+        keys_of(&[hit_b], &rev1),
+        ["ABCDEFGHIJKLMN|C[C@@H](O)C(=O)O"]
+    );
+    // Bare K without SMILES must not match A or steal K.
+    assert_eq!(keys_of(&[hit_bare], &rev1), ["ABCDEFGHIJKLMN|ACC-U"]);
+    // Insertion with B preceding A: A retains K and B gets its own disambiguated key.
+    assert_eq!(
+        keys_of(&[hit_b, hit_a], &rev1),
+        ["ABCDEFGHIJKLMN|C[C@@H](O)C(=O)O", "ABCDEFGHIJKLMN"]
+    );
+    // Insertion with A preceding B: A retains K and B gets its own disambiguated key.
+    assert_eq!(
+        keys_of(&[hit_a, hit_b], &rev1),
+        ["ABCDEFGHIJKLMN", "ABCDEFGHIJKLMN|C[C@@H](O)C(=O)O"]
+    );
+}
