@@ -5,6 +5,13 @@
     "created": 1798372815,
     "expires": 1798387215,
     "lease": 14400,
+    "notes": [
+      {
+        "at": 1798373191,
+        "by": "Antigravity",
+        "text": "Draft PR #8933 open at 5357c903dfeed75dca8c75335f7df435d90a3a15; awaiting CI + Codex C review/merge. Private mzlab-dati mailbox inaccessible (HTTP 404/403)."
+      }
+    ],
     "owner": "Antigravity",
     "paths": [
       "crates/mzlab-core/src/entropy.rs",
