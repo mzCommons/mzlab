@@ -90,6 +90,7 @@
       "mzlab/web/explore.js",
       "mzlab/web/figure-scene.js",
       "mzlab/web/grafici.js",
+      "mzlab/web/lang/contesto/more-a11y-fair.json",
       "mzlab/web/lang/en/more-a11y-fair.js",
       "mzlab/web/tdati-pannelli.js",
       "tests_e2e/e2e_isodat.py"
