@@ -7,11 +7,8 @@ use std::collections::BTreeSet;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 use mzlab_core::step::{Kind, Param, Step};
-#[path = "tools_demo.rs"]
-mod demo;
 #[path = "tools_pretty.rs"]
 mod pretty;
-pub use demo::{demo_catalog, demo_catalog_json, demo_catalog_json_with, DEMO_TOOLS};
 use pretty::spread;
 
 /// What a tool may do, read by the policy of the autonomy level.
@@ -388,7 +385,7 @@ pub(crate) fn tools_file(tools: &[Tool]) -> String {
     tools_file_with(tools, "")
 }
 
-pub(crate) fn tools_file_with(tools: &[Tool], extra: &str) -> String {
+fn tools_file_with(tools: &[Tool], extra: &str) -> String {
     let mut o = Out::default();
     o.raw("{\"schema\":\"tools/1\",");
     if !extra.is_empty() {

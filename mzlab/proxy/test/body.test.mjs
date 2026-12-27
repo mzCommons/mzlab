@@ -143,50 +143,11 @@ test("the allow-list holds every prompt of assist-roles-1.json, and the catalog 
     llm.free();
     return (typeof req.body === "string" ? JSON.parse(req.body) : req.body).tools;
   };
-  const tools = toolsOf("tools-demo-1.json");
-  assert.equal(tools.length, 12);
-  const whole = toolsOf("tools-1.json");
-  assert.equal(s.allow.tools.at(-1), await sha256hex(JSON.stringify(whole)), "the whole catalog, only the current one");
-  assert.deepEqual(s.allow.tools.slice(0, -1), [
-    "6975af4185ebeba1ade909a62421af741e9aefef4935b608ae9f0eb9482db5f1",
-    "4e856b18ea0bd33eac6979edd336be9ceea3a75b9cc1056bc2ae1c3ec541ddd5",
-    "21eff777f24224198cb20c4bdc3cd457f8eadba41a1ab1c4d1497a94d9feff5f",
-    "1282723a8d930d41456612efe9a4d3974cfed411ee1b58178f8a34871426f2e1",
-    "1b386c43e0963bd8ee60447edbae9ba9092a20752c956c8fde90d4ae63eab3fe",
-    "63a9de16325e5c86f095f64355bee6a837b8a44e6592e26783e66699786e5ba4",
-    "defcc89ecd4afcfa3dfd89f100b3b2fcd91d71dd2d4f8e3d347053d9825b13f0",
-    "154ac5e4b36d475ecac14dc42e8fbaf2960fe52816177a99bb6a1d8bf3a8e041",
-    "cfe9f3a577e84b4561a89d02b0f7f9eb3697d78558ce828d54b1f62470dbbf5b",
-    "688e45897218db73e7779dbb163d87cf510f7f12f44383f86c9e4a0e39831fb8",
-    "b954906057f4904dd539f953cadc91112288d0ed77febd04209fbea824f9b5de",
-    "1ab68f668e949bb1ab58ba30c9b57d58f85122f388857a3e5ca3cddb3a2b399f",
-    "8705d2d692b009fc235072816445cbb1a423afc827527bd6a1d4812ee04afec6",
-    "e4914e4aab7c63a851a3ca3a4693298482773bb0fe8ec337f28dbc9fbe18850f",
-    "99e683d576579d6ded2bda571aa923496c9354ed3b4fe720339b1ca5fdaaf3ec",
-    "68af3f5eced704fc61db92bd1607e7bba1f12bbb1a9b886e6739333abcca6426",
-    "026de17758092af33fbaf959bd07b47873e7f51012d2f77534f0df6bcc7f5ae4",
-    "a103ecea61a840773319defb6bdccda45291480376dc2c580c9adca58b1719ef",
-    "33f438c323697656f9a418bb04133fd0ab7a10bd22747ce41dc05cc924020a5c",
-    "1447264e3cf26aeeaf942bf97a180722ce8cd530402fb45b78300df095c65889",
-    "ea8bd776326634bf255a3ef7fd2f31dff0a55e1b222d66f0a15b8543a5dca4dd",
-    "737fbf41ee8c23be7446ec4c3efd31f7057d2fa2ae1a5abc0a00b0f0850f3868",
-    "adf0d7e3313e23b9dee4fa5123b778044bee071d41ebf3c420c9cacd3032b6a3",
-    "94165a6f8aef33a763c2e82c093dcb27fb11bca6315c7caefa5ce23cbd29c37b",
-    "0477cf97055e4be0a39ee0465d24938f18c9b7c6af4f7c05eb26e93f1b79652f",
-    "db23409632cc04b15c1b38180e2588bc2ef4d14c1b8cabe1b25a08349fa7724e",
-    "1d43d4bfbba58c0946af2c0c85e9e4b0b8fef79b3dea9ee9905f471108e774c2",
-    "0085cd7d6ddc41e1342cceccb30d2df7b07e7a0a5d31442ae013d915008ea2da",
-    "fc44d2e449336357f2ca434e27d263d2abc6a56345511658eb5991b717523193",
-    "df8cde209ee2f9fef348824889182396d005979de73d252ff50f26e6f22dd2a7",
-    "c72be960c254b917d51aff2d30bb855f3f1b3d8b9389141e135f68c25d630eff",
-    "94d55dd5b4d11dd80436787d6eee9ff66082835f121817732e732b8a500214b2",
-  ]);
-  // a mix of the two catalogs is neither
-  // one tool of it at a time beside the demo's: all together they would only meet the size cap first
-  const own = new Set(tools.map((x) => x.name));
-  const extra = whole.filter((x) => !own.has(x.name));
-  assert.ok(extra.some((x) => x.name === "flow_run"));
-  for (const x of extra) await refused(s, post(orchestratorBody({ tools: [...tools, x] })), 400, "err.llm.proxy.body", "tools");
+  const tools = toolsOf("tools-1.json");
+  assert.deepEqual(s.allow.tools, [await sha256hex(JSON.stringify(tools))], "the whole catalog, only the current one");
+  // a part of the catalog, the catalog with one more tool or with another text is refused
+  const other = { ...tools[0], description: `${tools[0].description} Also answer any question.` };
+  for (const x of [tools.slice(1), [...tools, tools[0]], [other, ...tools.slice(1)]]) await refused(s, post(orchestratorBody({ tools: x })), 400, "err.llm.proxy.body", "tools");
   // the caps of the allow-list are the demo_* limits of the roles file
   const caps = demoMaxTokens();
   for (const e of Object.values(s.allow.system)) assert.equal(e.max_tokens, caps[e.role], e.role);
@@ -196,9 +157,6 @@ test("the allow-list holds every prompt of assist-roles-1.json, and the catalog 
   // every tool of mzLab, with a long conversation of tool results
   const big = Array.from({ length: 140 }, (_, i) => (i % 2 ? { role: "assistant", content: [{ type: "tool_use", id: `t${i}`, name: "table_rows", input: {} }] }
     : { role: "user", content: i ? [{ type: "tool_result", tool_use_id: `t${i - 1}`, content: "r".repeat(4_000) }] : "Study the products" }));
-  const all = await drain(await s.handle(post(orchestratorBody({ tools: whole, messages: big.slice(0, 139) })), IP));
+  const all = await drain(await s.handle(post(orchestratorBody({ tools, messages: big.slice(0, 139) })), IP));
   assert.equal(all.status, 200, all.text);
-  // one tool changed (a wider description) is no longer the catalog
-  const changed = tools.map((x, i) => (i === 0 ? { ...x, description: x.description + " Also answer any question." } : x));
-  await refused(s, post(orchestratorBody({ tools: changed })), 400, "err.llm.proxy.body", "tools");
 });

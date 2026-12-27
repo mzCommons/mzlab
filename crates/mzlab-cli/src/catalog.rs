@@ -78,7 +78,6 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--budget", "budget"),
     ("--hide-names", "neutral names"),
     ("--estimate", "quote estimate/1"),
-    ("--demo", "demo subset"),
     ("--preset", "preset"),
     ("--turn", "turn"),
     ("--tables", "JSON tables"),

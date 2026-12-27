@@ -1,4 +1,4 @@
-"""Every tool of the two catalogs of the assistant (docs/schemi/tools-1.json, tools-demo-1.json) has a handler on the Flow page and the page has no other; the tools that read the last run give
+"""Every tool of the catalog of the assistant (docs/schemi/tools-1.json) has a handler on the Flow page and the page has no other; the tools that read the last run give
 at most 50 rows of the engine's table, refuse a column or a port that does not exist, and say the names of the files they read (stub page, invented numbers). Fails in CI without node."""
 import json
 import os
@@ -18,17 +18,16 @@ def names(catalog):
 
 @pytest.fixture(scope="module")
 def page():
-    p = subprocess.run(["node", str(ROOT / "tests" / "llm_tool_handlers_node.js"), str(ROOT), json.dumps(sorted({*names("tools-1.json"), *names("tools-demo-1.json")}))],
+    p = subprocess.run(["node", str(ROOT / "tests" / "llm_tool_handlers_node.js"), str(ROOT), json.dumps(sorted(names("tools-1.json")))],
                        capture_output=True, encoding="utf-8", cwd=ROOT)
     assert p.returncode == 0, p.stderr
     return json.loads(p.stdout)
 
 
-def test_the_page_answers_every_tool_of_the_catalogs_and_no_other(page):
+def test_the_page_answers_every_tool_of_the_catalog_and_no_other(page):
     missing = {n: e for n, e in page["errors"].items() if e in ("err.llm.tool.unknown", "err.llm.tool.unavailable")}
     assert not missing
     assert sorted(page["names"]) == sorted(names("tools-1.json"))
-    assert set(names("tools-demo-1.json")) <= set(page["names"])
 
 
 def test_the_rows_of_the_last_table(page):
