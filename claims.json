@@ -1,24 +1,4 @@
 {
-  "MZML-VALIDATE-GZIP": {
-    "branch": "codex/mzml-validate-gzip",
-    "checkout": "ee60c1a63698464fa48d96cf089fde6f",
-    "created": 1798361275,
-    "expires": 1798375675,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/validate.rs",
-      "crates/mzlab-cli/src/validate_tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/mzml_validate.rs",
-      "crates/mzlab-core/src/mzml_validate/index.rs",
-      "crates/mzlab-core/src/mzml_validate/structure.rs",
-      "crates/mzlab-core/src/mzml_validate/tests.rs",
-      "crates/mzlab-core/src/mzml_validate/wellformed.rs",
-      "docs/agenti/cli.md"
-    ],
-    "seen": 1798361275
-  },
   "SRS-RGA": {
     "branch": "codex/srs-rga",
     "checkout": "0f833c1d939f48a3a7cde9e4e1daf440",
