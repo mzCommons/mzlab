@@ -25,6 +25,7 @@
   },
   "UV-FIRST-TRACE-LABEL": {
     "branch": "codex/uv-first-trace-label",
+    "checkout": "5e3d73c05559413db16a2fc8a27daf99",
     "created": 1798331497,
     "expires": 1798345897,
     "lease": 14400,
