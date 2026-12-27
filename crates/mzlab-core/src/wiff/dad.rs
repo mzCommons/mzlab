@@ -343,11 +343,13 @@ fn candidate_charge(b: &[u8], at: usize, ex: &[u8]) -> Option<u16> {
     let row = ex.get(32..)?.chunks_exact(76).nth(n as usize - 1)?;
     let ion = f64_at(row, 4)?;
     let slot = f64_at(b, at)?;
-    // The QTRAP 6500 can store the survey mass rounded to binary32 in the binary64 slot.
-    let same = u32_at(row, 0)? == n
-        && slot.is_finite()
-        && slot > 0.0
-        && (slot == ion || slot == f64::from(ion as f32));
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "QTRAP 6500 slots can store the survey mass rounded to binary32"
+    )]
+    let rounded = f64::from(ion as f32);
+    let same =
+        u32_at(row, 0)? == n && slot.is_finite() && slot > 0.0 && (slot == ion || slot == rounded);
     u16_at(row, 16).filter(|z| same && *z > 0)
 }
 
