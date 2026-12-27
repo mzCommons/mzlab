@@ -160,10 +160,10 @@ function fitAutomaticPlots() {
   if (plots.some(p => autoPlotHeight.get(p) !== p.h || LAYOUT.inRiga(p, plots) || p.el.classList.contains("max"))) return;
   const rect = dp.getBoundingClientRect(), scale = rect.width / dp.offsetWidth;
   if (!scale) return;
-  // fitHost leaves 16px below the last panel. Joined DDA rows have no gap.
+  // Keep 4px of bare page below the 16px fitHost gutter for outside taps on iPad.
   const padding = parseFloat(getComputedStyle(Q("#v-data")).paddingBottom) || 0;
   const gaps = plots.slice(1).reduce((sum, p, i) => sum + gapAfter(plots[i], p), 0);
-  const room = Math.floor((innerHeight - rect.top - scrollY) / scale - padding - 16 - gaps);
+  const room = Math.floor((innerHeight - rect.top - scrollY) / scale - padding - 16 - 4 - gaps);
   const n = plots.length, base = Math.max(190, Math.floor(room / n));
   const extra = Math.max(0, room - base * n);
   let changed = false;
