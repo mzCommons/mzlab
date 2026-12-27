@@ -143,6 +143,19 @@
     ],
     "seen": 1798376883
   },
+  "MET-QC-FILLED": {
+    "branch": "codex/met-qc-filled",
+    "created": 1798378625,
+    "expires": 1798393025,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/qc.rs",
+      "crates/mzlab-feat/tests/export_qc_rsd.rs",
+      "docs/agenti/mzfeat-table-view.md"
+    ],
+    "seen": 1798378625
+  },
   "MZML-REQUIRED-CHILDREN": {
     "branch": "ag/mzml-required-children",
     "checkout": "f68f84bd70334962b6fb0788478ebac5",
