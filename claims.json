@@ -30,6 +30,7 @@
   },
   "ATTRIBUTIO-GATES-EXACT": {
     "branch": "ag/attributio-gates-exact",
+    "checkout": "f68f84bd70334962b6fb0788478ebac5",
     "created": 1798380080,
     "expires": 1798394480,
     "lease": 14400,
