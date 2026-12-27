@@ -28,6 +28,19 @@
     ],
     "seen": 1798379526
   },
+  "ATTRIBUTIO-GATES-EXACT": {
+    "branch": "ag/attributio-gates-exact",
+    "created": 1798380080,
+    "expires": 1798394480,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-feat/src/attributio/annotate/gates.rs",
+      "crates/mzlab-feat/src/attributio/annotate/types.rs",
+      "crates/mzlab-feat/tests/attributio_gates_scope.rs"
+    ],
+    "seen": 1798380080
+  },
   "FLOW-MATCH-TOOLS": {
     "branch": "codex/flow-match-tools",
     "checkout": "086814a22d9f4bbdad8b22c3d116ec68",
