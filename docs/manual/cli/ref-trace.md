@@ -140,7 +140,7 @@ See also: [`trace xic`](#trace-xic), `spectrum get`, `file info`.
 Image of an ion.
 
 ```
-mzlab-cli trace image FILE ...
+mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...
 ```
 
 | Argument | Kind | Required |
@@ -150,6 +150,8 @@ mzlab-cli trace image FILE ...
 
 | Flag | Type | Meaning |
 |---|---|---|
+| `--format` | json\|csv\|png | format |
+| `--out` | path | output file |
 | `--mz` | string | m/z |
 | `--da` | string | Da |
 | `--ppm` | string | ppm |
@@ -159,12 +161,10 @@ mzlab-cli trace image FILE ...
 | `--precursor` | string | m/z |
 | `--polarity` | string | + or - |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--format` | json\|csv | format |
-| `--out` | path | output file |
 
 Output: JSON, schema `ion-image/1`.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: [`trace xic`](#trace-xic), `spectrum get`, `file info`.
 

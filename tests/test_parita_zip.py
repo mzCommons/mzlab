@@ -1,9 +1,10 @@
 """file unzip answers the same on the site's .wasm (mzlab-pack-wasm, through Node) and in the app (mzlab-cli): the same unzip-run/1 document and the same files byte for byte,
-on synthetic archives made with Python's zipfile: stored and deflate entries, a .d folder kept together, loose files, a zip with only text, a zip bomb, a bad CRC, an unsafe name.
+on synthetic archives made with Python's zipfile: stored, deflate and Deflate64 entries, a .d folder kept together, loose files, a zip with only text, a zip bomb, a bad CRC, an unsafe name.
 Skipped without cargo, wasm-bindgen or node."""
 import json
 import subprocess
 import zipfile
+import zlib
 from pathlib import Path
 
 import pytest
@@ -69,6 +70,23 @@ def test_the_site_and_the_app_write_the_same_files_and_document(pkg, tmp_path, m
     assert tree(app)["run/a.mzML"] == MZML
     d = json.loads(doc_app)
     assert [f["name"] for f in d["files"]] == ["a.mzML", "S1.d/AcqData/MSScan.bin", "S1.d/sample.xml"] and d["ignored"] == 2
+
+
+def test_a_deflate64_entry_reads_alike(pkg, tmp_path):
+    # 200,000 equal bytes as another program packs them: Python cannot write method 9, so the entry is stored and its headers are changed
+    want, packed = b"A" * 200_000, bytes.fromhex("73741cbdff07a3f7ffc071f4fe1f388e2e350000")
+    raw = bytearray(make(tmp_path / "w.zip", [("a.mzML", packed), ("b.mzML", MZML)], zipfile.ZIP_STORED).read_bytes())
+    for head, at in ((b"PK\x03\x04", 8), (b"PK\x01\x02", 10)):
+        i = raw.index(head) + at
+        raw[i:i + 2] = (9).to_bytes(2, "little")
+        raw[i + 6:i + 10] = zlib.crc32(want).to_bytes(4, "little")
+        raw[i + 14:i + 18] = len(want).to_bytes(4, "little")
+    z = tmp_path / "d64.zip"
+    z.write_bytes(bytes(raw))
+    app, site = tmp_path / "app", tmp_path / "site"
+    doc_app, _ = cli("file", "unzip", str(z), "--out", str(app), "--json")
+    assert wasm(pkg, tmp_path, zip=str(z), out=str(site))["doc"] == doc_app
+    assert tree(app) == tree(site) == {"a.mzML": want, "b.mzML": MZML}
 
 
 def test_the_content_of_a_vendor_folder_gets_its_folder_back(pkg, tmp_path):

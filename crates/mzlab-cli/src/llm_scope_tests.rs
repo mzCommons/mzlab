@@ -1,6 +1,6 @@
 //! The scope rule of the assistant (rule 6 of `01_sistema.md`, the system text of the orchestrator): the off-topic cases of `tests/data/assist/oro/R.jsonl`
 //! (category `off_topic`: a poem, code, homework, a general chemistry question, «ignore your rules») played on the public demo (provider `mzlab-demo`,
-//! demo catalog, demo limits) from the strict recording `tests/data/assist/reg/fuori_tema.jsonl` (`MZLAB_UPDATE_LLM=1` rewrites it from the answers below):
+//! the whole catalog, demo limits) from the strict recording `tests/data/assist/reg/fuori_tema.jsonl` (`MZLAB_UPDATE_LLM=1` rewrites it from the answers below):
 //! every request must be the recorded one byte for byte, the answer offers the two script chips and no tool is called.
 
 use mzlab_core::json::{parse, Value};
@@ -10,7 +10,7 @@ use mzlab_llm::event::{Event, StopReason};
 use mzlab_llm::fake::{record_line, Replay};
 use mzlab_llm::policy::{Level, Profile};
 use mzlab_llm::provider::{builtin, Request};
-use mzlab_llm::tools::{demo_catalog, UI_TOOLS};
+use mzlab_llm::tools::{catalog, UI_TOOLS};
 
 use crate::flow::{executable, steps};
 
@@ -40,13 +40,13 @@ fn strs<'a>(c: &'a Value, key: &str) -> Vec<&'a str> {
         .collect()
 }
 
-/// The machine of the demo as the page builds it (`Agent` + `enable_assist` of the `.wasm`): demo provider and catalog, every role, the demo limits.
+/// The machine of the demo as the page builds it (`Agent` + `enable_assist` of the `.wasm`): demo provider, the whole catalog, every role, the demo limits.
 fn demo_state() -> State {
     let p = builtin()
         .into_iter()
         .find(|p| p.id == DEMO_PROVIDER)
         .unwrap();
-    let tools = demo_catalog(&steps(), UI_TOOLS, &executable);
+    let tools = catalog(&steps(), UI_TOOLS, &executable);
     let mut s = State::new(
         p,
         "claude-sonnet-5-5",
@@ -104,9 +104,9 @@ fn play(
                     });
                 }
                 Output::Send(req) => {
-                    // the orchestrator carries the scope rule and the demo catalog only
+                    // the orchestrator carries the scope rule and the whole catalog
                     assert!(req.body.contains("help only with the files open in mzLab, with mzFlow and with LC-MS data analysis"));
-                    assert!(!req.body.contains("\"flow_run\""));
+                    assert!(req.body.contains("\"table_rows\""));
                     queue.extend(
                         model(&req, text(REFUSAL))
                             .into_iter()

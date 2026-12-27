@@ -99,7 +99,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace
        mzlab-cli trace mobility FILE ...   mobility map or one band
-       mzlab-cli trace image FILE ...   image of an ion
+       mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...   image of an ion
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum
        mzlab-cli dad trace FILE ...   UV trace
@@ -192,7 +192,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli db normative import-official ...   official lists
        mzlab-cli db insilico pack CSV OUT   in-silico list
        mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV
-       mzlab-cli llm tools [--out FILE] [--demo] [--compact]   assistant tools
+       mzlab-cli llm tools [--out FILE] [--compact]   assistant tools
        mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML files
        mzlab-cli llm params [FILE|DIR...] [--inspection FILE|-] [--answers FILE] [--budget N] [--hide-names] [--emit-set PLAN.json]   parameters by rules
        mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   run context
@@ -313,7 +313,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace
        mzlab-cli trace mobility FILE ...   mobility map or one band
-       mzlab-cli trace image FILE ...   image of an ion
+       mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...   image of an ion
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum
        mzlab-cli dad trace FILE ...   UV trace
@@ -406,7 +406,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli db normative import-official ...   official lists
        mzlab-cli db insilico pack CSV OUT   in-silico list
        mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV
-       mzlab-cli llm tools [--out FILE] [--demo] [--compact]   assistant tools
+       mzlab-cli llm tools [--out FILE] [--compact]   assistant tools
        mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML files
        mzlab-cli llm params [FILE|DIR...] [--inspection FILE|-] [--answers FILE] [--budget N] [--hide-names] [--emit-set PLAN.json]   parameters by rules
        mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   run context
@@ -527,7 +527,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists
        mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace
        mzlab-cli trace mobility FILE ...   mobility map or one band
-       mzlab-cli trace image FILE ...   image of an ion
+       mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...   image of an ion
        mzlab-cli dad subtract FILE ...   DAD matrix A minus B
        mzlab-cli dad spectrum FILE ...   UV spectrum
        mzlab-cli dad trace FILE ...   UV trace
@@ -620,7 +620,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli db normative import-official ...   official lists
        mzlab-cli db insilico pack CSV OUT   in-silico list
        mzlab-cli db ref-list FILE.csv [--name N] [--match X]   reference-ion CSV
-       mzlab-cli llm tools [--out FILE] [--demo] [--compact]   assistant tools
+       mzlab-cli llm tools [--out FILE] [--compact]   assistant tools
        mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML files
        mzlab-cli llm params [FILE|DIR...] [--inspection FILE|-] [--answers FILE] [--budget N] [--hide-names] [--emit-set PLAN.json]   parameters by rules
        mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   run context
@@ -787,7 +787,7 @@ exit codes: 0 done, 2 usage, 5 unknown step (err.flow.step.unknown)
 === mzlab-cli llm --help
 exit 0
 --- stdout
-usage: mzlab-cli llm tools [--out FILE] [--demo] [--compact]   assistant tools
+usage: mzlab-cli llm tools [--out FILE] [--compact]   assistant tools
        mzlab-cli llm inspect FILE|DIR... [--budget N] [--hide-names]   inspect mzML files
        mzlab-cli llm params [FILE|DIR...] [--inspection FILE|-] [--answers FILE] [--budget N] [--hide-names] [--emit-set PLAN.json]   parameters by rules
        mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   run context
@@ -1654,7 +1654,7 @@ If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/
 === mzlab-cli llm tools --help
 exit 0
 --- stdout
-mzlab-cli llm tools [--demo] [--compact] [--out FILE]   the catalog tools/1 of the assistant tools (stdout, or FILE); --demo: the subset of the public demo;
+mzlab-cli llm tools [--compact] [--out FILE]   the catalog tools/1 of the assistant tools (stdout, or FILE);
   --compact: tools-compact/1, per tool the name, class and the names of its inputs, no prose
 the other commands of the group: mzlab-cli llm --help
 --- stderr

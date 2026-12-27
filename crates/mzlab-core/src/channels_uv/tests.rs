@@ -172,7 +172,14 @@ fn multi_uv_multi_pressure_and_analog_only_routes_are_exposed() {
     .into_bytes();
     let mut m = Mzml::new(multi.clone(), multi.len() as u64);
     let (c, chroms) = channels(&mut m);
-    assert!(c.find("uv:twc").is_some());
+    assert!(c.find("uv:twc").is_none());
+    let first = &c.v[c.find("an:0").unwrap()];
+    assert_eq!(first.label, "UV_VIS_1");
+    assert_eq!(first.famiglia, Famiglia::Uv);
+    assert!(!first.spettri);
+    assert!(trace(&mut m, &chroms, "an:0", 50)
+        .unwrap()
+        .contains("[10,20]"));
     let uv2 = &c.v[c.find("an:1").expect("UV_VIS_2 channel")];
     assert_eq!(
         (uv2.famiglia, uv2.sigla, uv2.label.as_str()),

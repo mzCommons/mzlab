@@ -10,6 +10,9 @@ pub struct Facts {
     pub n_chromatograms: i64,
     pub srm: usize,
     pub pda: bool,
+    /// First optical trace when no wavelength matrix backs it. Kept separate
+    /// so the legacy PDA and additional detector lists retain their order.
+    pub single_uv: Option<Analog>,
     /// (first, last time, points) of the PDA trace; `None` without a PDA.
     pub pda_rt: Option<(f64, f64, i64)>,
     /// "positive" | "negative" | "mixed" | "unknown", read from the header (used when a file has no scans).
@@ -75,6 +78,70 @@ pub fn facts_from<M: ReadAt>(
     facts_with(m, &chroms, (scans_end, none), n_chromatograms, need_mrm)
 }
 
+fn has_matrix<M: ReadAt>(
+    m: &mut crate::mzmlhead::Mzml<M>,
+    c: &crate::mzmlhead::Chrom,
+) -> Result<bool> {
+    #[cfg(any(not(target_family = "wasm"), feature = "uv-out", feature = "mappa-dad"))]
+    if let Some((reader, sample)) = m.r.reader() {
+        return Ok(reader.dad_data(sample)?.is_some());
+    }
+    // The embedded matrix is identified by its array header. Do not inflate
+    // the matrix just to list the channels.
+    let bytes = m.read(c.start, c.end)?;
+    let groups = m.groups_of(&bytes)?;
+    let head = crate::spechead::parse(&crate::mzmlhead::text(&bytes), &groups);
+    if head.is_some_and(|h| {
+        h.arrays
+            .iter()
+            .any(|a| a.terms.0.iter().any(|t| t.value == "dad_matrix"))
+    }) {
+        return Ok(true);
+    }
+    // Standard mzML may instead store the wavelengths in optical spectra
+    // alongside a separate 1D chromatogram.
+    #[cfg(feature = "mappa-dad")]
+    {
+        Ok(m.dad_memo()?.is_some())
+    }
+    #[cfg(not(feature = "mappa-dad"))]
+    Ok(false)
+}
+
+/// A single wavelength has an independent trace, even in the first position.
+fn first_uv<M: ReadAt>(
+    m: &mut crate::mzmlhead::Mzml<M>,
+    chroms: &[crate::mzmlhead::Chrom],
+    f: &mut Facts,
+) -> Result<()> {
+    use crate::json::round;
+    if let Some(c) = chroms.iter().find(|c| c.kind == "pda") {
+        let mut t = Vec::new();
+        let span = if c.sums_spectra() {
+            Some(m.uv_span(c)?)
+        } else {
+            m.chromatograms_times(&[c], |x| t = x)?;
+            crate::itemroutes::rt_bounds(&t).map(|(a, b)| (a, b, t.len() as i64))
+        };
+        f.pda_rt = span.map(|(a, b, n)| (round(a, 4), round(b, 4), n));
+        if let Some((t0, t1, n)) = f.pda_rt
+            && !c.sums_spectra()
+            && !has_matrix(m, c)?
+        {
+            f.single_uv = Some(Analog {
+                i: c.index as i64,
+                kind: c.kind.clone(),
+                id: c.id.clone(),
+                unit: m.chromatogram_unit(c)?,
+                t0,
+                t1,
+                n,
+            });
+        }
+    }
+    Ok(())
+}
+
 /// `facts_from` over the chromatogram list already read; `scanless`: the file has no scan.
 pub(crate) fn facts_with<M: ReadAt>(
     m: &mut crate::mzmlhead::Mzml<M>,
@@ -93,16 +160,7 @@ pub(crate) fn facts_with<M: ReadAt>(
         pda: chroms.iter().any(|c| c.kind == "pda"),
         ..Default::default()
     };
-    if let Some(c) = chroms.iter().find(|c| c.kind == "pda") {
-        let mut t = Vec::new();
-        let span = if c.sums_spectra() {
-            Some(m.uv_span(c)?)
-        } else {
-            m.chromatograms_times(&[c], |x| t = x)?;
-            crate::itemroutes::rt_bounds(&t).map(|(a, b)| (a, b, t.len() as i64))
-        };
-        f.pda_rt = span.map(|(a, b, n)| (round(a, 4), round(b, 4), n));
-    }
+    first_uv(m, chroms, &mut f)?;
     let first_pda = chroms.iter().find(|c| c.kind == "pda").map(|c| c.index);
     let total = total_alone(chroms, scanless);
     for c in chroms.iter().filter(|c| {

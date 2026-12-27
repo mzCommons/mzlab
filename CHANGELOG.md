@@ -8,6 +8,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Added
 - **Send to SIRIUS** (desktop app and CLI): an MS2 spectrum, or the MS2 of a feature table or of a Flow result, goes to the SIRIUS 6 that is open on the same computer. SIRIUS needs an account with API access, logged in there. mzLab starts no search. In the CLI: `sirius status` and `sirius send`.
+- **Ion images as PNG**: save a scan or transition image with `trace image FILE --format png --out map.png` or the MCP tool `trace_image`. Missing pixels stay transparent.
 - **Open public files from a link**: "Open link" on the start page takes the address of a record, a DOI, a code (PXD, MSV, MTBLS, ST) or a USI, lists the files mzLab opens and loads the ones you tick. The site reads Zenodo, PRIDE, MetaboLights and Metabolomics Workbench. The desktop app and `mzlab-cli file fetch` also read MassIVE and Figshare. Each file is checked against the size and the checksum the archive gives.
 - **A plot as a PowerPoint slide**: «Export figure» and `file figure --format pptx` write a chromatogram or an MS1 spectrum as one slide with lines and labels that can be edited, not a picture.
 - **Flow injection**: in a run of plugs in a stream of solvent, "Injection spectrum" in the menu of the chromatogram averages a plug and subtracts the stream, and the peak table lists the ions of the plug only. In the CLI: `spectrum injections` and `spectrum ions --injection N`.
@@ -25,6 +26,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Desktop app: the restart after an update is automatic.** When the download ends the app restarts by itself and opens the same files, integrations and notes. It waits for running jobs and unsaved work, and "Not now" puts it off.
 
 ### Fixed
+- A `.zip` that Windows wrote with a file over 2 GB in it opens. Windows packs such a file with Deflate64, and the whole archive was refused, on the site, in the app and by `file unzip` (ZIP-DEFLATE64, #8831). On the site a file of an archive that is over 4 GB packed is read to its end too.
 - Thermo `.raw` files with EThcD or ETciD spectra: one precursor with its charge and the name of the method. On a Fusion or a Lumos such a scan was shown as two precursors isolated together (`msx`), and on an LTQ Orbitrap the added collision was not said. The spectra themselves were right. A `.raw` whose scans all isolate several precursors can now be converted with its profiles, and its source voltage is written.
 - Thermo `.raw` files of a Fusion, Lumos, Eclipse or Ascend with a stepped collision energy: the energy of a spectrum is the one the instrument shows in the scan filter, the step in the middle. It was the mean of the steps, as on a Q Exactive, so two energies could differ between the `.raw` and its mzML.
 - A `.zip` that carries the name of a run (`S1.raw`, `S1.d` or `S1.wiff`, as some public archives give it) opens like any `.zip` on the site and in the app, and the CLI says to unzip it. It was called a damaged file (ZIP-OTHER-NAME, #8759).
