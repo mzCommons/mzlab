@@ -73,20 +73,21 @@ type Sum = (f64, f64);
 
 /// A standalone PEG declares its exact length. For an embedded PEG the
 /// container can continue, so check the date at the declared end instead.
-pub(crate) fn intact(file: &mut dyn ReadAt, size: u64) -> bool {
+/// An inconclusive probe must never count as evidence of corruption.
+pub(crate) fn intact(file: &mut dyn ReadAt, size: u64, budget: u64) -> Option<bool> {
     let mut head = [0; 28];
     if size < 28 || file.read_at(0, &mut head).is_err() {
-        return false;
+        return Some(false);
     }
     let mut base = 0;
     if head.starts_with(&[0xCE, 0xC0, 0xC0, 0x1E]) {
         let inside = u64::from(u32_at(&head, 6));
         if inside == 0 {
-            return profiles_intact(file, size);
+            return profiles_intact(file, size, budget);
         }
         base = inside + 4;
         if base + 28 > size || file.read_at(base, &mut head).is_err() {
-            return false;
+            return Some(false);
         }
     }
     let [data, end, whole] = [12, 16, 24].map(|i| u64::from(u32_at(&head, i)));
@@ -95,27 +96,32 @@ pub(crate) fn intact(file: &mut dyn ReadAt, size: u64) -> bool {
         || end <= data + 4
         || whole < end
     {
-        return false;
+        return Some(false);
     }
     if base == 0 {
-        return whole == size;
+        return Some(whole == size);
     }
     let mut date = [0; 8];
-    whole >= end + 8
-        && base + whole <= size
-        && file.read_at(base + whole - 8, &mut date).is_ok()
-        && text::days(f64::from_le_bytes(date)).is_some()
+    Some(
+        whole >= end + 8
+            && base + whole <= size
+            && file.read_at(base + whole - 8, &mut date).is_ok()
+            && text::days(f64::from_le_bytes(date)).is_some(),
+    )
 }
 
 /// A profile SMP has no PEG. Its index points to the first tile and
 /// carries a final entry giving the end of the last tile.
-fn profiles_intact(file: &mut dyn ReadAt, size: u64) -> bool {
-    let mut chunk = vec![0; (size.min(1 << 16)) as usize];
+fn profiles_intact(file: &mut dyn ReadAt, size: u64, budget: u64) -> Option<bool> {
+    if budget < 8 {
+        return None;
+    }
+    let mut chunk = vec![0; size.min(1 << 16).min(budget) as usize];
     let mut at = 0;
     while at < size.min(peg::HEADER_MAX) {
         let n = (size - at).min(chunk.len() as u64) as usize;
         if n < 8 || file.read_at(at, &mut chunk[..n]).is_err() {
-            return false;
+            return Some(false);
         }
         let Some(i) = find(&chunk[..n], b"SATRFACT") else {
             at += (n - 7) as u64;
@@ -124,22 +130,39 @@ fn profiles_intact(file: &mut dyn ReadAt, size: u64) -> bool {
         let base = at + i as u64;
         let mut head = [0; 192];
         if size - base < 192 || file.read_at(base, &mut head).is_err() {
-            return false;
+            return Some(false);
         }
         let [index, data, count] = [36, 44, 168].map(|i| u64_at(&head, i));
         let Some(entries) = count.checked_add(1).and_then(|n| n.checked_mul(12)) else {
-            return false;
+            return Some(false);
         };
         if data > size - base || count == 0 || index.checked_add(entries) != Some(data) {
-            return false;
+            return Some(false);
         }
         // Bound the probe before allocating from an untrusted tile count.
-        if entries > peg::HEADER_MAX {
-            return false;
+        drop(chunk);
+        if entries > peg::HEADER_MAX.min(budget) {
+            return None;
         }
         let mut table = vec![0; entries as usize];
-        return file.read_at(base + index, &mut table).is_ok()
-            && blob::products_fit(file, base, size - base, data, &mut table);
+        return Some(
+            file.read_at(base + index, &mut table).is_ok()
+                && blob::products_fit(file, base, size - base, data, &mut table),
+        );
     }
-    false
+    Some(false)
+}
+
+#[test]
+fn repair_abstains_when_the_index_exceeds_the_budget() {
+    let mut file = vec![0u8; 200 + 192 + 129 * 12];
+    let size = file.len() as u64;
+    file[..4].copy_from_slice(&[0xCE, 0xC0, 0xC0, 0x1E]);
+    let header = &mut file[200..];
+    header[..8].copy_from_slice(b"SATRFACT");
+    for (at, value) in [(36, 192u64), (44, size - 200), (168, 128)] {
+        header[at..at + 8].copy_from_slice(&value.to_le_bytes());
+    }
+    assert_eq!(intact(&mut file, size, 129 * 12 - 1), None);
+    assert_eq!(intact(&mut file, size, 129 * 12), Some(false));
 }

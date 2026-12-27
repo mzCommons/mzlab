@@ -99,25 +99,31 @@ fn peg_checks_the_scan_table_while_the_sums_are_still_live() {
             open(name, bytes.clone()).index(0).unwrap().len(),
             run.spectra
         );
-        let file = Member {
-            name: name.into(),
-            dim: bytes.len() as u64,
-            data: Box::new(bytes),
-            sha1: None,
+        let attempt = |byte| {
+            let file = Member {
+                name: name.into(),
+                dim: bytes.len() as u64,
+                data: Box::new(bytes.clone()),
+                sha1: None,
+            };
+            mzlab_lettori::open(
+                FileSet {
+                    members: vec![file],
+                },
+                &Limits {
+                    byte,
+                    ..Limits::sito()
+                },
+            )
         };
-        let limits = Limits {
-            byte,
-            ..Limits::sito()
-        };
-        let result = mzlab_lettori::open(
-            FileSet {
-                members: vec![file],
-            },
-            &limits,
-        );
-        assert_eq!(
-            result.err().expect("reject before indexing").key,
-            "error.memoryBudget"
-        );
+        // One cached word per scan, both strings and the still-live sums.
+        let peak = byte + (run.spectra * (2 + 48 + size_of::<(f64, f64)>())) as u64;
+        for limit in [byte, peak - 1] {
+            assert_eq!(
+                attempt(limit).err().expect("reject before indexing").key,
+                "error.memoryBudget"
+            );
+        }
+        assert_eq!(attempt(peak).unwrap().index(0).unwrap().len(), run.spectra);
     }
 }

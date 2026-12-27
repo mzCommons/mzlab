@@ -67,7 +67,11 @@ impl Original {
     }
 
     /// The view over `copy`, and its size; the copy itself when a line feed has no CR.
-    fn over(mut copy: Box<dyn ReadAt>, size: u64, leco: bool) -> (Box<dyn ReadAt>, Option<u64>) {
+    fn over(
+        mut copy: Box<dyn ReadAt>,
+        size: u64,
+        leco: Option<u64>,
+    ) -> (Box<dyn ReadAt>, Option<u64>) {
         let (mut gone, mut n, mut before) = (Vec::new(), 0u64, 0u8);
         for k in 0..size.div_ceil(BLOCK) as usize {
             let Ok(b) = Self::block(&mut *copy, size, k) else {
@@ -89,7 +93,7 @@ impl Original {
         let held = None;
         #[rustfmt::skip]
         let mut view = Original { copy, size, gone, held };
-        if leco && !view.restores_leco(whole) {
+        if leco.is_some_and(|budget| !view.restores_leco(whole, budget)) {
             return (view.copy, None);
         }
         (Box::new(view), Some(whole))
@@ -98,12 +102,15 @@ impl Original {
     // A matrix can contain arbitrary CR-LF words. Require the offsets to
     // agree only after repair before substituting the view.
     #[cfg(feature = "leco")]
-    fn restores_leco(&mut self, whole: u64) -> bool {
-        !crate::leco::intact(&mut self.copy, self.size) && crate::leco::intact(self, whole)
+    fn restores_leco(&mut self, whole: u64, budget: u64) -> bool {
+        // The copy offsets and old, incoming and decoded blocks can coexist.
+        let remaining = budget.saturating_sub(self.gone.capacity() as u64 * 8 + 4 * BLOCK + 1);
+        crate::leco::intact(&mut self.copy, self.size, remaining) == Some(false)
+            && crate::leco::intact(self, whole, remaining) == Some(true)
     }
 
     #[cfg(not(feature = "leco"))]
-    fn restores_leco(&mut self, _: u64) -> bool {
+    fn restores_leco(&mut self, _: u64, _: u64) -> bool {
         false
     }
 
@@ -164,7 +171,7 @@ const READS_ONE: bool = cfg!(any(
 ));
 
 /// Gives the members of `fs` that are copies in text mode their original bytes; the name of the first one, if any.
-pub fn undo(fs: &mut FileSet) -> Option<String> {
+pub fn undo(fs: &mut FileSet, budget: u64) -> Option<String> {
     if !READS_ONE {
         return None;
     }
@@ -176,7 +183,11 @@ pub fn undo(fs: &mut FileSet) -> Option<String> {
         }
         let m = &mut fs.members[i];
         let copy = std::mem::replace(&mut m.data, Box::new(Vec::new()));
-        let (view, size) = Original::over(copy, m.dim, n.ends_with(".peg") || n.ends_with(".smp"));
+        let (view, size) = Original::over(
+            copy,
+            m.dim,
+            (n.ends_with(".peg") || n.ends_with(".smp")).then_some(budget),
+        );
         m.data = view;
         if let Some(size) = size {
             m.dim = size;
@@ -208,7 +219,7 @@ mod tests {
             copy.push(b);
         }
         let size = copy.len() as u64;
-        let (mut v, n) = Original::over(Box::new(copy), size, false);
+        let (mut v, n) = Original::over(Box::new(copy), size, None);
         assert_eq!(n, Some(whole.len() as u64));
         for step in [1usize, 777, 65_536, 200_000] {
             let mut got = vec![0u8; whole.len()];

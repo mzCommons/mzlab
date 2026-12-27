@@ -401,7 +401,7 @@ fn open_as(
         .map(|m| m.name.clone())
         .unwrap_or_default();
     let bytes = fs.members.iter().map(|m| m.dim).sum();
-    let copied = textcopy::undo(&mut fs);
+    let copied = textcopy::undo(&mut fs, limits.byte);
     #[cfg(feature = "tutte")]
     let known = riconosci(&mut fs).or_else(|| renamed::by_content(&mut fs));
     // the page looks at the content itself, before it chooses the module (`upload-helpers.js`)

@@ -311,6 +311,12 @@ fn smp_checks_the_live_set_not_just_the_largest_buffer() {
         byte: row as u64,
         ..Limits::sito()
     };
+    assert!(with_limits("run.smp", b.clone(), limits).is_err());
+    // The decoded row, index and probes fit, but centroiding them also needs scratch.
+    let limits = Limits {
+        byte: 650_000,
+        ..Limits::sito()
+    };
     assert!(with_limits("run.smp", b, limits).is_err());
 }
 
@@ -384,5 +390,11 @@ fn profile_text_repair_checks_products_even_when_the_index_is_unchanged() {
             copied
         );
         assert_eq!(reader.index(0).unwrap().len(), 1);
+        let scan = reader.scan_profile(0, 0).unwrap().unwrap();
+        assert_eq!(scan.intensity, vec![0.0; run.bins]);
+        assert_eq!(scan.mz.len(), run.bins);
+        for (i, &mass) in scan.mz.iter().enumerate() {
+            assert!((mass - Smp::mz(i)).abs() < 1e-9);
+        }
     }
 }

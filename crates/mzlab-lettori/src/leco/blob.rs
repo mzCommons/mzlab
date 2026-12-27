@@ -124,9 +124,13 @@ impl Blob {
         let (Some(time), Some(bins)) = (time, bins) else {
             return Err(broken("spectra, bins or tiles"));
         };
-        let (tiles, sums) = tables(file, limits, base, &h, time, bins)?;
+        let (tiles, sums, live) = tables(file, limits, base, &h, time, bins)?;
         let hertz = f64::from(u32_at(&h, 72));
         let mz = masses(&h, hertz, bins.len).ok_or_else(|| broken("the masses of the bins"))?;
+        limits.fits_in(
+            live.saturating_add(centroid_workspace(&mz)),
+            limits.byte.min(isize::MAX as u64),
+        )?;
         let interval = f64::from(u32_at(&h, 84)) * f64::from(u32_at(&h, 88)) / hertz;
         let start = f64_at(&h, 136);
         if !(interval > 0.0 && interval < 1e4 && (0.0..1e6).contains(&start)) {
@@ -269,7 +273,7 @@ fn tables(
     h: &[u8],
     time: Axis,
     bins: Axis,
-) -> Result<(Vec<Tile>, Vec<Sum>)> {
+) -> Result<(Vec<Tile>, Vec<Sum>, u64)> {
     let count = time
         .tiles
         .checked_mul(bins.tiles)
@@ -310,17 +314,16 @@ fn tables(
         * (size_of::<ScanEntry>() + size_of::<usize>() + size_of::<Sum>() + 48) as u64;
     let profiles = bins.len as u64 * (high + super::reader::PROBES as u64 + 3) * 8;
     let scratch = (largest as u64).saturating_add((high + wide) * 8);
-    check(
-        tile_bytes
-            .saturating_add(scans + profiles)
-            .saturating_add(scratch),
-    )?;
+    let live = tile_bytes
+        .saturating_add(scans + profiles)
+        .saturating_add(scratch);
+    check(live)?;
     let sums: Vec<Sum> = rows
         .chunks_exact(ROW)
         .map(|r| (f64_at(r, 0), f64_at(r, 8)))
         .collect();
     drop(rows);
-    Ok((tiles, sums))
+    Ok((tiles, sums, live))
 }
 
 /// Text conversion can shift the product headers without touching the index.
@@ -428,4 +431,23 @@ fn masses(h: &[u8], hertz: f64, bins: usize) -> Option<Vec<f64>> {
     let mz: Vec<f64> = (0..bins).map(mass).collect();
     let grow = mz[0] > 0.0 && mz.windows(2).all(|w| w[1] > w[0]);
     (grow && mz[bins - 1].is_finite()).then_some(mz)
+}
+
+/// The centroid grid can span more points than the measured axis. The
+/// smallest spacing bounds both dense expansion and sparse gap padding.
+fn centroid_workspace(mz: &[f64]) -> u64 {
+    let gaps = mz.windows(2).map(|w| w[1] - w[0]);
+    let step = gaps.clone().fold(f64::INFINITY, f64::min);
+    let sparse = mz.len() as u64 + 2 * gaps.filter(|&gap| gap > 1.5 * step).count() as u64;
+    let span = (mz[mz.len() - 1] - mz[0]) / step;
+    let dense = (span.round() as u64).saturating_add(1).min(1 << 22);
+    // Allow 256 bytes per grid point for grid buffers, smoothing windows
+    // and sort scratch, plus two width lists per probe (at most every
+    // other point is a maximum, with room for doubled vector capacities).
+    // This also covers the separate emission pass and spacing samples.
+    let per_point = 256 + 32 * super::reader::PROBES as u64;
+    dense
+        .max(sparse)
+        .saturating_mul(per_point)
+        .saturating_add(4096)
 }
