@@ -52,6 +52,7 @@
   },
   "NIGHT-READER-9019": {
     "branch": "codex/night-reader-9019",
+    "checkout": "fc5930ed3ba04a26990b2708634eba49",
     "created": 1798414478,
     "expires": 1798428878,
     "lease": 14400,
