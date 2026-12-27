@@ -140,6 +140,11 @@
         "at": 1798377638,
         "by": "Antigravity",
         "text": "Draft PR #8954 open at 1dd33799884149e8d8244e23a9959b01cdcb3e2c; awaiting CI + Codex C review/merge."
+      },
+      {
+        "at": 1798378401,
+        "by": "Antigravity",
+        "text": "Draft PR #8954 updated to 89acfd69bb2fd55c95c966baea0898443e778adf after merging origin/main (#8871 3-arg structure::run)."
       }
     ],
     "owner": "Antigravity",
