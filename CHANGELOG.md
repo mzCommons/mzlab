@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **Ion images as PNG**: save a scan or transition image with `trace image FILE --format png --out map.png` or the MCP tool `trace_image`. Missing pixels stay transparent.
 - **Open public files from a link**: "Open link" on the start page takes the address of a record, a DOI, a code (PXD, MSV, MTBLS, ST) or a USI, lists the files mzLab opens and loads the ones you tick. The site reads Zenodo, PRIDE, MetaboLights and Metabolomics Workbench. The desktop app and `mzlab-cli file fetch` also read MassIVE and Figshare. Each file is checked against the size and the checksum the archive gives.
 - **A plot as a PowerPoint slide**: «Export figure» and `file figure --format pptx` write a chromatogram or an MS1 spectrum as one slide with lines and labels that can be edited, not a picture.
 - **Flow injection**: in a run of plugs in a stream of solvent, "Injection spectrum" in the menu of the chromatogram averages a plug and subtracts the stream, and the peak table lists the ions of the plug only. In the CLI: `spectrum injections` and `spectrum ions --injection N`.

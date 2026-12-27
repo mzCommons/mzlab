@@ -91,7 +91,7 @@ fn a_file_without_places_is_a_data_error_and_a_wrong_option_usage() {
 }
 
 /// Four points of two transitions, 2 x 2 places of the stage.
-fn transitions() -> String {
+fn transitions(name: &str) -> String {
     let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
     let all = [
         (
@@ -126,14 +126,14 @@ fn transitions() -> String {
     w.close_chromatograms().unwrap();
     let dir = std::env::temp_dir().join(format!("mzlab_cli_image_tr_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let p = dir.join("transitions.mzML");
+    let p = dir.join(name);
     std::fs::write(&p, w.finish().unwrap()).unwrap();
     p.to_string_lossy().into_owned()
 }
 
 #[test]
 fn a_run_of_transitions_gives_one_of_them_or_their_sum() {
-    let f = transitions();
+    let f = transitions("transitions.mzML");
     let head = "x,y,intensity,scan\n";
     let one = text(&run(&[&f, "--id", "srm:310.1>110.2", "--format", "csv"]));
     assert_eq!(
@@ -158,4 +158,71 @@ fn a_run_of_transitions_gives_one_of_them_or_their_sum() {
             .collect();
         assert_eq!(run(&all).code, code, "{args:?}");
     }
+}
+
+#[test]
+fn png_needs_an_output_separate_from_the_input() {
+    let f = write("protected.mzML", false);
+    let original = std::fs::read(&f).unwrap();
+    assert_eq!(run(&[&f, "--format", "png"]).code, 2);
+    assert_eq!(run(&[&f, "--format", "png", "--out", "-"]).code, 2);
+    assert_ne!(run(&[&f, "--format", "png", "--out", &f]).code, 0);
+    assert_eq!(std::fs::read(&f).unwrap(), original);
+}
+
+#[test]
+fn cli_and_mcp_write_identical_png_files_for_scans_and_transitions() {
+    use crate::cmd::mcp::{
+        tests::{call, exit_of, server, text_of},
+        Share,
+    };
+    use serde_json::json;
+
+    let mut s = server("trace_image_png", Share::Summary);
+    let mrm = transitions("png-mrm.mzML");
+    let list = execute(&["file", "channels", &mrm].map(String::from));
+    let channels = parse(&list.stdout).unwrap();
+    let transition = channels
+        .get("channels")
+        .unwrap()
+        .arr()
+        .iter()
+        .filter_map(|c| c.get("id")?.str())
+        .find(|id| id.starts_with("srm:"))
+        .unwrap();
+    for (file, name, channel) in [
+        (write("png-scans.mzML", false), "scans", None),
+        (mrm, "mrm", Some(transition)),
+    ] {
+        let input = format!("{name}.mzML");
+        std::fs::copy(&file, s.root.join(&input)).unwrap();
+        let out = s.root.join(format!("{name}-cli.png"));
+        let mut args = vec![
+            file.as_str(),
+            "--format",
+            "png",
+            "--out",
+            out.to_str().unwrap(),
+            "--json",
+        ];
+        let target = format!("{name}-mcp.png");
+        let mut flags = json!({"format":"png","out":target});
+        if let Some(id) = channel {
+            args.extend(["--id", id]);
+            flags["id"] = json!(id);
+        }
+        let cli = text(&run(&args));
+        let png = std::fs::read(out).unwrap();
+        assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+        let request = json!({"args":[input],"flags":flags});
+        let reply = call(&mut s, "trace_image", &request.to_string());
+        assert_eq!(exit_of(&reply), 0.0, "{}", text_of(&reply));
+        assert_eq!(std::fs::read(s.root.join(target)).unwrap(), png);
+        for summary in [cli, text_of(&reply)] {
+            let doc = parse(summary.as_bytes()).unwrap();
+            assert_eq!(doc.get("format").unwrap().str(), Some("png"));
+            assert_eq!(doc.get("bytes").unwrap().f64(), Some(png.len() as f64));
+        }
+    }
+    std::fs::remove_dir_all(s.root).unwrap();
 }
