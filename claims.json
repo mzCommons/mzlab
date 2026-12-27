@@ -11,18 +11,5 @@
       "crates/mzlab-desktop/src/feat_export_tests.rs"
     ],
     "seen": 1798334803
-  },
-  "EMPTY-XIC-SMOOTH": {
-    "branch": "codex/empty-xic-smoothing",
-    "checkout": "082553df8f0e42de88717dcca2695c13",
-    "created": 1798334365,
-    "expires": 1798348765,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/trace_xic_tests.rs",
-      "crates/mzlab-core/src/routes.rs"
-    ],
-    "seen": 1798334365
   }
 }
