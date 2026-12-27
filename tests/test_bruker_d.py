@@ -81,7 +81,7 @@ def test_the_lc_method_of_a_timstof_run_is_taken_from_its_method_folder():
 def test_the_family_of_a_bruker_dataset_is_bruker_before_agilent():
     js = (WEB / "lettori-famiglie.js").read_text(encoding="utf-8").replace("export default LETTORI_FAM;", "").replace("window", "globalThis")
     names = ["x.d/analysis.tdf", "x.d/analysis.tdf_bin"]
-    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());return Object.keys(LETTORI_FAM).find(k=>m.some(x=>LETTORI_FAM[k].ext.some(e=>x.endsWith(e))||LETTORI_FAM[k].membri.some(p=>x.includes(p))))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus']),fam(['t.d/Analysis.yep']),fam(['i.d/ab_1.mcf','i.d/Storage.mcf_idx'])]))" % json.dumps(names)
+    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());const first=is=>Object.keys(LETTORI_FAM).find(k=>m.some(x=>is(LETTORI_FAM[k],x)));return first((f,x)=>f.membri.some(p=>x.includes(p)))||first((f,x)=>f.ext.some(e=>x.endsWith(e)))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus']),fam(['t.d/Analysis.yep']),fam(['i.d/ab_1.mcf','i.d/Storage.mcf_idx'])]))" % json.dumps(names)
     out = subprocess.run(["node", "-e", re.sub(r"^// @ts-check", "", code)], check=True, capture_output=True, encoding="utf-8").stdout
     assert json.loads(out) == ["bruker", "agilent", "bruker", "bruker", "bruker", "bruker"]
 
