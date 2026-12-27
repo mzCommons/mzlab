@@ -92,6 +92,7 @@ impl ReactionInfo {
 /// them, so the two always agree on which steps exist and which one is the final.
 pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
     let rs = &event.reactions;
+    let sa = event.preamble.supplemental_activation();
     let act = event.activation();
     let info = |rx: &Reaction| ReactionInfo {
         precursor_mz: rx.precursor_mz,
@@ -101,7 +102,7 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
         raw_long2: rx.unknown_long2,
         ..Default::default()
     };
-    let valid = rs.iter().filter(|r| r.precursor_mz > 0.0).count();
+    let valid = event.isolations().count();
     // an MSn scan has n-1 isolation steps; more valid reactions than that are simultaneous precursors
     let multiple = match event.preamble.ms_power() {
         Some(MsPower::Ms2) => valid > 1,
@@ -114,7 +115,7 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
         _ => false,
     };
     let tribrid_ethcd = event.preamble.ms_power() == Some(MsPower::Ms2)
-        && rs.len() >= 2
+        && rs.iter().any(|r| r.precursor_mz <= 0.0)
         && valid == 1
         && event.preamble.analyzer() == Some(Analyzer::FTMS)
         && matches!(
@@ -138,15 +139,20 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
         }
         .timed()];
     }
-    let last = rs.iter().rposition(|r| r.precursor_mz > 0.0).unwrap_or(0);
-    rs.iter()
-        .enumerate()
-        .filter(|(_, r)| r.precursor_mz > 0.0)
+    let last = event.isolations().next_back().map_or(0, |(i, _)| i);
+    event
+        .isolations()
         .map(|(i, rx)| {
             let mut out = ReactionInfo {
                 multiple,
                 ..info(rx)
             };
+            if sa && rx.activation().is_some_and(Activation::energy_is_time) {
+                // the collision is a reaction of its own (Fusion); an older trap does not list it, and has only collisions in the trap
+                let added = rs.get(i + 1).filter(|_| event.is_supplemental(i + 1));
+                out.supplemental = added.map_or(Some(Activation::CID), Reaction::activation);
+                out.supplemental_energy = added.map(|r| r.energy).filter(|&e| e > 0.0);
+            }
             // precursors isolated together: each has its own window. The trailer's one width can be the span from the first to the last (Exploris)
             if multiple {
                 out.isolation_width = own_width(rx, fin).or(fin.isolation_width);
@@ -349,6 +355,41 @@ mod tests {
             (Some(Activation::ETD), Some(Activation::HCD), Some(28.0))
         );
         assert_eq!(cid[0].supplemental, Some(Activation::CID));
+    }
+
+    /// One precursor and two activations: the second reaction is the collision added to the first, not a second precursor.
+    #[test]
+    fn a_collision_added_to_an_electron_transfer_is_no_second_precursor() {
+        let sa = |rs: Vec<Reaction>| {
+            let mut e = event(2, 4, 1, rs);
+            e.preamble.bytes[120] = 1;
+            e
+        };
+        let two = || vec![rx(649.1, 20.0, 9), rx(649.1, 15.0, 11)];
+        let c = chain(&sa(two()), &fin(28.0, true));
+        assert_eq!(c.len(), 1);
+        assert!(!c[0].multiple);
+        assert_eq!(
+            (c[0].activation, c[0].reaction_time, c[0].energy),
+            (Some(Activation::ETD), Some(20.0), None)
+        );
+        assert_eq!(
+            (c[0].supplemental, c[0].supplemental_energy),
+            (Some(Activation::HCD), Some(15.0))
+        );
+        // an older trap says it in the event only, and has no other collision than its own
+        let c = chain(&sa(vec![rx(649.1, 100.0, 9)]), &fin(28.0, true));
+        assert_eq!(
+            (c[0].supplemental, c[0].supplemental_energy),
+            (Some(Activation::CID), None)
+        );
+        // without the mark of the event they are two windows, and so are two precursors with it
+        assert_eq!(chain(&event(2, 4, 1, two()), &fin(28.0, true)).len(), 2);
+        let c = chain(
+            &sa(vec![rx(649.1, 20.0, 9), rx(700.2, 15.0, 11)]),
+            &fin(28.0, true),
+        );
+        assert!(c.len() == 2 && c.iter().all(|r| r.multiple));
     }
 
     #[test]

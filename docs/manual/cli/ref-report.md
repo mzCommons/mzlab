@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json report`. Every command also has `--jso
 
 ## `report`
 
-Anonymous error report.
+Error report.
 
 ```
 mzlab-cli report [--note TEXT]

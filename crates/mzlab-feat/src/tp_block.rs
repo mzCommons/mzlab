@@ -122,6 +122,8 @@ pub struct TpBlock {
     pub fit_candidates: Vec<(u32, Vec<FitCandidate>)>,
     /// The arc that explains each row of `VIA_NETWORK`, a source always before the rows it explains.
     pub network: Vec<NetworkLink>,
+    /// The set of weights that scored the rows (`tp::score_scale`): the parent had a structure, the parent had an MS2. None when the rows were not scored or the file was written before this was saved.
+    pub scale: Option<(bool, bool)>,
 }
 
 /// Row `row` comes from row `from` (both from 0) by the rule `rule`, which changes the formula by `delta`.

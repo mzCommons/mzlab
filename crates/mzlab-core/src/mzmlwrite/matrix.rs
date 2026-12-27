@@ -187,6 +187,12 @@ impl Encoding {
         } else {
             let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{cv}\" name=\"{label}\" value=\"{value}\"/><binary>");
         }
+        // The Base64 encoder appends in chunks. Grow once for a large payload,
+        // leaving room for the closing tags and the next array header.
+        const MARKUP: usize = 1024;
+        if len > MARKUP && len > s.capacity() - s.len() {
+            s.reserve(len + MARKUP);
+        }
         base64::engine::general_purpose::STANDARD.encode_string(&self.packed, s);
         s.push_str("</binary></binaryDataArray>\n");
         Ok(())

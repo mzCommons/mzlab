@@ -418,9 +418,11 @@ mod tests {
                 "impl<'a> ScanParams<'a> {",
                 // record: raw passthrough. The rest alias accessors that are
                 // wired: orbitrap_resolution, number_of_lock_masses,
-                // lock_mass_correction_ppm.
+                // lock_mass_correction_ppm; activation_energy is read by
+                // activation_energy_with.
                 &[
                     "record",
+                    "activation_energy",
                     "ft_resolution",
                     "number_of_lm_found",
                     "lm_correction_ppm",

@@ -4,9 +4,11 @@
 #![cfg(feature = "tutte")]
 
 mod common;
+mod common_element;
 mod common_exchange;
 mod common_imzml;
 mod common_iontof;
+mod common_isodat;
 mod common_jcamp;
 mod common_rare;
 mod common_sqlite;
@@ -85,13 +87,14 @@ fn runs_of_one_file_mutated() {
     let hdf5 = |f: &str| std::fs::read(format!("tests/data/hdf5/{f}")).unwrap();
     let mut files = common_exchange::files();
     files.extend(common_jcamp::files());
-    files.extend(common_traces::files());
+    files.extend([common_isodat::all(), common_traces::files()].concat());
     files.extend([
         ("x.t2d", common_t2d::ms().bytes()),
         ("x.t2d", common_t2d::msms().bytes()),
         ("x.xms", common_xms::mrm().bytes()),
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
+        ("x.dat", common_element::run().bytes()),
         ("x.mbi", hdf5("synth.mbi")),
         ("x.mbi", hdf5("synth_plain.mbi")),
         ("x.h5", hdf5("synth.h5")),

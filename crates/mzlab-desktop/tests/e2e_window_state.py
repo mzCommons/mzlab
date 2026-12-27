@@ -1,6 +1,6 @@
-"""The REAL app window on Linux remembers how it was closed: the built binary under xvfb and a window manager, driven through tauri-driver.
-First start: maximised, with 80 % of the screen (at most 1400 x 900), centred, underneath. Then: resized and moved, closed, reopened at the same size and place; maximised,
-closed, reopened maximised with the earlier size underneath; a saved place that is on no screen comes back onto the screen.
+"""The REAL app window on Linux always fills the screen: the built binary under xvfb and a window manager, driven through tauri-driver.
+First start: maximised, with 80 % of the screen (at most 1400 x 900), centred, underneath. Then: resized and moved, closed, reopened maximised with
+that rectangle underneath; a saved rectangle that is on no screen comes back onto the screen underneath.
 
     python3 crates/mzlab-desktop/tests/e2e_window_state.py [--app target/desktop/mzlab] [--driver tauri-driver] [--timeout 180]
 
@@ -98,21 +98,12 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
             if not near(first, want, 4):
                 fails.append(f"first start restored: wanted about {want}, got {first}")
             print(f"first start maximised; restored to {first}", file=sys.stderr)
-            # 2. resized and moved, closed, reopened: the same rectangle
+            # 2. resized and moved, closed, reopened: maximised; restoring gives the same rectangle
             mine = [233, 77, 1011, 693]
             a.set_rect(*mine)
             a.close()
             if not kept.is_file():
                 return fails + [f"nothing was written at {kept}"]
-            a = App(app, driver, env, timeout)
-            again = a.rect()
-            if not near(again, mine):
-                fails.append(f"reopened: wanted {mine}, got {again}")
-            print(f"reopened at {again}", file=sys.stderr)
-            # 3. maximised, closed, reopened maximised; restoring gives the size it had before
-            a.d.js("document.getElementById('win-max').click()")
-            a.settle(True, a.maximized, "the window did not maximise")
-            a.close()
             a = App(app, driver, env, timeout)
             if not a.maximized():
                 fails.append(f"reopened not maximised: {a.rect()}, kept {kept.read_text()}")
@@ -124,17 +115,22 @@ def run(app: str, driver: str, timeout: float) -> list[str]:
             under = a.rect()
             if not near(under[2:], mine[2:]):
                 fails.append(f"restored from maximised: wanted size {mine[2:]}, got {under[2:]}")
-            print(f"maximised came back; restored to {under}", file=sys.stderr)
+            print(f"reopened maximised; restored to {under}", file=sys.stderr)
             a.close()
-            # 4. a kept place that is on no screen (a second screen unplugged): back onto the screen, same size
+            # 3. a kept place that is on no screen (a second screen unplugged): maximised here, same size underneath
             state = json.loads(kept.read_text())
             state.update(normal={"x": 4000, "y": 150, "w": 1011, "h": 693}, maximized=False)
             kept.write_text(json.dumps(state))
             a = App(app, driver, env, timeout)
+            if not a.maximized():
+                fails.append(f"kept off every screen, not maximised: {a.rect()}")
+            a.d.js("document.getElementById('win-max').click()")
+            a.settle(False, a.maximized, "the window did not come back from maximised")
+            time.sleep(0.5)
             back = a.rect()
             if not near(back, [SCREEN[0] - 1011, 150, 1011, 693], 4):
                 fails.append(f"a window kept off every screen: wanted {[SCREEN[0] - 1011, 150, 1011, 693]}, got {back}")
-            print(f"off-screen place came back at {back}", file=sys.stderr)
+            print(f"off-screen place restored to {back}", file=sys.stderr)
             a.close()
             a = None
         except (RuntimeError, OSError, TimeoutError, AssertionError) as e:

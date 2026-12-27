@@ -39,7 +39,8 @@ def own_lists():
     rare = read(READERS / "rare/mod.rs").split("pub static ENTRIES:", 1)[1].split("];", 1)[0]
     traces = read(READERS / "traces/mod.rs").split("pub fn entries()", 1)[1].split("];", 1)[0]
     return ([entry_id("rare::" + path) for path in re.findall(r"(\w+::ENTRY),", rare)]
-            + [entry_id(f"traces::{name}::ENTRY") for name in re.findall(r"&(\w+)::ENTRY", traces)])
+            + [entry_id(path if other else f"traces::{path}")     # `crate::`: a reader of another folder
+               for other, path in re.findall(r"&(crate::)?([\w:]+::ENTRY)\b", traces)])
 
 
 class ProgressiveReaders(unittest.TestCase):

@@ -66,6 +66,7 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-shimadzu` 417,792 -> 430,080 B (#8661): its toml.
 - `lettori-bruker` 868,352 -> 921,600 B (#8330): its toml.
 - `lettori-bruker` 921,600 -> 991,232 B (#8506): its toml.
+- `molkit` 827,392 -> 892,928 B (`tp_structures`, `tp-structures.md`, 26 Dec 2026): 787,142 -> 871,474 B, a new function that shares the structure graph and the record of the module; its own module would carry both again.
 - New module: `lettori-misc` (JEOL-JPF, #8618, 26 Dec 2026), 335,223 B, cap 352,256: JCAMP-DX and JEOL `.jpf`. Inside `aperti` 978,051 -> 1,001,508 B, over the tolerance. Later small formats of makers without a module go here too: its toml.
 - `lettori-aperti` 933,888 -> 1,024,000 B (TOFWERK-H5, 26 Dec 2026): 1,005,321 B; its toml.
 - `lettori-misc` 352,256 -> 499,712 B (#8650, #8633, #8647, #8632, 26 Dec 2026): GRAMS `.spc`, GAML, AnIML, G.A.S. `.mea` and mzDB, 474,566 B: its toml.
@@ -76,3 +77,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - The diode array of a Chromeleon backup (26 Dec 2026, #8763, local build): `lettori-traces` 476,720 -> 483,911 B, cap unchanged (503,808).
 - `figure` 131,072 -> 143,360 B (FIGURE-PPTX, 26 Dec 2026): the PowerPoint slide (`figure_pptx`); 143,198 B in a local build, 123,442 B before. Half is the fixed XML of the file.
 - `librerie` 724,992 -> 794,624 B (MSP-EDITOR, 26 Dec 2026): the MSP editor (`mspedit`); 790,375 B in a local build. It reads, scores and cleans spectra with the code of the module, so a module of its own would carry all of that twice.
+- `lettori-traces` 503,808 -> 552,960 B (#8607, 26 Dec 2026): the traces of the isotope-ratio instruments (Isodat), 533,344 B: its toml. `lettori-thermo` takes the ELEMENT `.dat` (#8608) under its cap, 988,007 B.
