@@ -107,7 +107,7 @@ fn open_mzxml(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
 }
 
 /// The set with its gzip member inflated, named without `.gz`: to a temp file read by offset in the app and the CLI, into memory (at most `Limits::byte`) on the page.
-fn inflate(mut fs: FileSet, suffix: &str, limits: &Limits) -> Result<FileSet> {
+pub(crate) fn inflate(mut fs: FileSet, suffix: &str, limits: &Limits) -> Result<FileSet> {
     let i = fs.find(suffix).ok_or_else(|| fs.not_accepted())?;
     let m = fs.members.swap_remove(i);
     let name = m.name[..m.name.len() - ".gz".len()].to_string();
