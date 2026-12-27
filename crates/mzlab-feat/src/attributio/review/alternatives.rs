@@ -76,6 +76,25 @@ fn same_ref(a: &Alt, b: &Alt) -> bool {
     }
 }
 
+/// Positive structural match required to transfer properties (`logP`, ` + CSI:FingerID`) between sources.
+/// Rejects asymmetric full-key vs connectivity-only pairs, `ik1`-only pairs without SMILES, and name-only equality.
+fn same_structure_match(a: &Alt, b: &Alt) -> bool {
+    if let (Some(ak), Some(bk)) = (
+        trimmed(a.inchikey.as_deref()),
+        trimmed(b.inchikey.as_deref()),
+    ) {
+        return ak == bk;
+    }
+    if let (Some(asmi), Some(bsmi)) = (trimmed(a.smiles.as_deref()), trimmed(b.smiles.as_deref())) {
+        return asmi == bsmi
+            && match (trimmed(a.ik1.as_deref()), trimmed(b.ik1.as_deref())) {
+                (Some(x), Some(y)) => x == y,
+                _ => true,
+            };
+    }
+    false
+}
+
 fn from_library(formula: &str, lib: &LibraryIndex, s: &AltSources) -> Vec<Alt> {
     let mut out: Vec<Alt> = Vec::new();
     for (k, file) in lib.files.iter().enumerate() {
@@ -148,7 +167,7 @@ fn from_csi(formula: &str, s: &AltSources) -> Vec<Alt> {
 }
 
 /// The alternatives with `formula` (neutral, any notation), best spectral score first, those without a score after, then by name and full identifiers.
-/// A CSI:FingerID candidate merges its source label and logP into a library alternative only on a unique exact reference match (`same_ref`).
+/// A CSI:FingerID candidate merges its source label and logP into a library alternative only on a unique positive structural match (`same_structure_match`).
 pub fn same_formula(formula: &str, lib: &LibraryIndex, src: &AltSources) -> Vec<Alt> {
     let Some(want) = canon(formula) else {
         return Vec::new();
@@ -157,12 +176,17 @@ pub fn same_formula(formula: &str, lib: &LibraryIndex, src: &AltSources) -> Vec<
     let mut out = from_library(&want, lib, src);
     let lib_len = out.len();
     for (idx, c) in csi.iter().enumerate() {
-        let lib_hits: Vec<usize> = (0..lib_len).filter(|&i| same_ref(&out[i], c)).collect();
+        let lib_hits: Vec<usize> = (0..lib_len)
+            .filter(|&i| same_structure_match(&out[i], c))
+            .collect();
         let csi_hits = csi
             .iter()
             .enumerate()
             .filter(|&(j, other)| {
-                j == idx || lib_hits.first().is_some_and(|&i| same_ref(&out[i], other))
+                j == idx
+                    || lib_hits
+                        .first()
+                        .is_some_and(|&i| same_structure_match(&out[i], other))
             })
             .count();
         if lib_hits.len() == 1 && csi_hits == 1 {

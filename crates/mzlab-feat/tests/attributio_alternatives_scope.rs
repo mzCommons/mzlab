@@ -138,3 +138,82 @@ fn ambiguous_csi_candidates_do_not_merge_onto_library_entry() {
     assert_eq!(r.source, "library: synthetic.json");
     assert_eq!(r.logp, None);
 }
+
+#[test]
+fn asymmetric_full_key_vs_connectivity_only_does_not_transfer_logp() {
+    let text = concat!(
+        r#"{"compound_name":"KeyOnly","inchikey":"ABCDEFGHIJKLMN-RRRRRRRRRR-N","smiles":"","formula":"C6H12O3","precursor_mz":240.15,"adduct":"[M+H]+","ion_mode":"positive","lib_id":"ACC-K","peaks":[[61.1,700],[85.15,900]]}"#,
+        "\n",
+    );
+    let lib = LibraryIndex::build(vec![LibInput {
+        label: "synthetic.json".into(),
+        format: LibFormat::Json,
+        bytes: text.as_bytes().to_vec(),
+    }]);
+    let csi = [StructureCandidate {
+        rank: Some(1),
+        name: "KeyOnly".into(),
+        smiles: String::new(),
+        xlogp: Some(2.75),
+        ik1: Some("ABCDEFGHIJKLMN".into()),
+        formula: "C6H12O3".into(),
+    }];
+    let src = AltSources {
+        csi: &csi,
+        exp: None,
+        tol: 0.02,
+        st: &NoStructures,
+    };
+    let alts = same_formula("C6H12O3", &lib, &src);
+    assert_eq!(alts.len(), 2, "{alts:?}");
+    let lib_row = alts
+        .iter()
+        .find(|x| x.inchikey.as_deref() == Some(KEY_R))
+        .expect("library row");
+    assert_eq!(lib_row.source, "library: synthetic.json");
+    assert_eq!(lib_row.logp, None);
+    let csi_row = alts
+        .iter()
+        .find(|x| x.source == "CSI:FingerID")
+        .expect("CSI row");
+    assert_eq!(csi_row.logp, Some(2.75));
+}
+
+#[test]
+fn name_only_match_without_structure_evidence_does_not_transfer_logp() {
+    let text = concat!(
+        r#"{"compound_name":"SharedName","inchikey":"","smiles":"","formula":"C6H12O3","precursor_mz":240.15,"adduct":"[M+H]+","ion_mode":"positive","lib_id":"ACC-N","peaks":[[61.1,700],[85.15,900]]}"#,
+        "\n",
+    );
+    let lib = LibraryIndex::build(vec![LibInput {
+        label: "synthetic.json".into(),
+        format: LibFormat::Json,
+        bytes: text.as_bytes().to_vec(),
+    }]);
+    let csi = [StructureCandidate {
+        rank: Some(1),
+        name: "SharedName".into(),
+        smiles: String::new(),
+        xlogp: Some(1.8),
+        ik1: None,
+        formula: "C6H12O3".into(),
+    }];
+    let src = AltSources {
+        csi: &csi,
+        exp: None,
+        tol: 0.02,
+        st: &NoStructures,
+    };
+    let alts = same_formula("C6H12O3", &lib, &src);
+    assert_eq!(alts.len(), 2, "{alts:?}");
+    let lib_row = alts
+        .iter()
+        .find(|x| x.source == "library: synthetic.json")
+        .expect("library row");
+    assert_eq!(lib_row.logp, None);
+    let csi_row = alts
+        .iter()
+        .find(|x| x.source == "CSI:FingerID")
+        .expect("CSI row");
+    assert_eq!(csi_row.logp, Some(1.8));
+}
