@@ -187,3 +187,21 @@ fn schema_accepts_current_and_legacy_documents_without_spectrum_name_or_smiles()
         assert!(req.iter().all(|k| obj.contains_key(k.as_str().unwrap())));
     }
 }
+
+#[test]
+fn unambiguous_achiral_fallback_keeps_per_spectrum_fields_exact() {
+    let flat_key = "EEEEEEEEEEEEEE-UHFFFAOYSA-N";
+    let set = LibSet::new(vec![
+        open(&[sp("Epsilon", "", "", &IT_BEST)]),
+        open(&[sp("Epsilon", flat_key, "CC", &IT_SECOND)]),
+    ])
+    .unwrap();
+    let r = run(&set);
+    assert_eq!(r.compounds.len(), 1);
+    assert_eq!(r.compounds[0].inchikey14, "EEEEEEEEEEEEEE");
+    assert_eq!(r.compounds[0].smiles, "CC");
+    assert_eq!(
+        triples(&r),
+        vec![("", "Epsilon", ""), (flat_key, "Epsilon", "CC")]
+    );
+}
