@@ -35,6 +35,7 @@
   },
   "PARENT-ALTERNATIVES": {
     "branch": "codex/parent-alternatives",
+    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
     "created": 1798395498,
     "expires": 1798409898,
     "lease": 14400,
