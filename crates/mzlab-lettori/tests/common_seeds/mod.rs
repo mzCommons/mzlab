@@ -13,9 +13,9 @@ use crate::ingressi_lettori::{
 };
 use crate::{
     common_axima, common_baf, common_element, common_exchange, common_flex, common_ftms,
-    common_ims, common_imzml, common_isodat, common_jcamp, common_sqlite, common_t2d,
-    common_thermo_multi_uv as multi, common_traces, common_uimf, common_waters, common_xms,
-    common_yep,
+    common_ims, common_imzml, common_iontof, common_isodat, common_jcamp, common_rare,
+    common_sqlite, common_t2d, common_thermo_multi_uv as multi, common_traces, common_uimf,
+    common_waters, common_xms, common_yep,
 };
 use mzlab_core::numpress::Np;
 
@@ -42,6 +42,8 @@ pub fn all() -> Vec<Seed> {
         ("isodat", isodat()),
         ("element", element()),
         ("xms", xms()),
+        ("iontof", common_iontof::all()),
+        ("rare", common_rare::all()),
         ("traces", traces()),
         ("jcamp", common_jcamp::files()),
         (
@@ -396,7 +398,12 @@ fn xms() -> Named {
 fn hdf5() -> Named {
     let run: &[u8] = include_bytes!("../data/hdf5/synth.mbi");
     let plain: &[u8] = include_bytes!("../data/hdf5/synth_plain.mbi");
-    vec![("run.mbi", run.to_vec()), ("plain.mbi", plain.to_vec())]
+    let tof: &[u8] = include_bytes!("../data/hdf5/synth.h5");
+    vec![
+        ("run.mbi", run.to_vec()),
+        ("plain.mbi", plain.to_vec()),
+        ("run.h5", tof.to_vec()),
+    ]
 }
 
 fn uimf() -> Named {

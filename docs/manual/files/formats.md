@@ -25,6 +25,15 @@
 | Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |
 | UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |
 | MOBILion | `.mbi` files of the SLIM ion mobility instruments | reader module, fetched when needed |
+| TOFWERK | `.h5` files written by TofDaq (icpTOF, PTR-TOF and other TOF instruments) | reader module, fetched when needed |
+| IONTOF (TOF.SIMS and Orbitrap SIMS) | `.itm`, `.ita`, `.itmx` and `.itax` files of SurfaceLab | reader module, fetched when needed |
+| Atom probes | `.epos`, `.pos` and `.RHIT` files | reader module, fetched when needed |
+| MIBIscope | `.bin` files | reader module, fetched when needed |
+| Hyperion and other imaging mass cytometers | `.mcd` files | reader module, fetched when needed |
+| CAMECA NanoSIMS | `.im` images: one spectrum for each plane | reader module, fetched when needed |
+| Pfeiffer Quadstar | `.sac` scans | reader module, fetched when needed |
+| SHRIMP | `.op` files, and the `.xml` runs of the newer program: traces only | reader module, fetched when needed |
+| Nu Instruments ICP-TOF | the folder of a run, with `run.info`, `integrated.index` and `.integ` files | reader module, fetched when needed |
 | Chromatography without mass spectra | `.gcd` and `.lcd` (Shimadzu), `.ch` and `.uv` files or their `.D` folder (Agilent ChemStation), `.dx` (Agilent OpenLab CDS 2, with its mass spectra when the `.MSScan.bin` and `.MSPeak.bin` files are beside it), `.unt` and `.u2` (Bruker HyStar), `.arw` (text of Waters Empower), `.cmbx` (Chromeleon backup, one sample for each injection), `.prm` (DataApex Clarity), `.dat` and its text `.dat.asc` (EZChrom Elite), `.res` and the exported `.zip` (UNICORN of the ÄKTA systems) | the traces of the detectors and, where the file has them, the UV spectra |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 

@@ -29,7 +29,7 @@ pub mod brukerftms;
 pub mod brukeryep;
 #[cfg(any(feature = "element", feature = "tutte"))]
 pub mod element;
-#[cfg(any(feature = "jcamp", feature = "tutte"))]
+#[cfg(any(feature = "jcamp", feature = "rare", feature = "tutte"))]
 pub mod exchange;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
@@ -46,6 +46,8 @@ pub mod mzpeak;
 pub mod mzpeak_write;
 mod refusal;
 pub use mzlab_core::readers_finite as finite;
+#[cfg(any(feature = "iontof", feature = "tutte"))]
+pub mod iontof;
 #[cfg(any(feature = "isodat", feature = "tutte"))]
 pub mod isodat;
 #[cfg(any(feature = "jcamp", feature = "tutte"))]
@@ -72,6 +74,8 @@ pub mod open;
 ))]
 pub mod order;
 pub mod pair;
+#[cfg(any(feature = "rare", feature = "tutte"))]
+pub mod rare;
 #[cfg(feature = "tutte")]
 mod renamed;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
@@ -82,8 +86,16 @@ pub mod srm;
 #[cfg(any(feature = "t2d", feature = "tutte"))]
 pub mod t2d;
 mod textcopy;
-#[cfg(any(feature = "hdf5", feature = "uimf", feature = "tutte"))]
+#[cfg(any(
+    feature = "hdf5",
+    feature = "uimf",
+    feature = "iontof",
+    feature = "rare",
+    feature = "tutte"
+))]
 mod tof_frames;
+#[cfg(any(feature = "hdf5", feature = "tutte"))]
+pub mod tofwerk;
 #[cfg(any(feature = "totalchrom", feature = "tutte"))]
 pub mod totalchrom;
 #[cfg(any(feature = "isodat", feature = "element", feature = "tutte"))]
@@ -142,6 +154,10 @@ static ENTRY_MZMLB: ReaderEntry = hdf5::mzmlb::ENTRY;
 static ENTRY_MZ5: ReaderEntry = hdf5::mz5::ENTRY;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 static ENTRY_MBI: ReaderEntry = mbi::reader::ENTRY;
+#[cfg(any(feature = "hdf5", feature = "tutte"))]
+static ENTRY_TOFWERK: ReaderEntry = tofwerk::reader::ENTRY;
+#[cfg(any(feature = "iontof", feature = "tutte"))]
+static ENTRY_IONTOF: ReaderEntry = iontof::reader::ENTRY;
 #[cfg(any(feature = "mzpeak", feature = "tutte"))]
 static ENTRY_MZPEAK: ReaderEntry = mzpeak::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
@@ -249,6 +265,10 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &ENTRY_MZ5,
         #[cfg(any(feature = "hdf5", feature = "tutte"))]
         &ENTRY_MBI,
+        #[cfg(any(feature = "hdf5", feature = "tutte"))]
+        &ENTRY_TOFWERK,
+        #[cfg(any(feature = "iontof", feature = "tutte"))]
+        &ENTRY_IONTOF,
         #[cfg(any(feature = "mzpeak", feature = "tutte"))]
         &ENTRY_MZPEAK,
         #[cfg(any(feature = "andi", feature = "tutte"))]
@@ -311,7 +331,11 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         #[cfg(any(feature = "waters", feature = "tutte"))]
         Some(&ENTRY_WATERS),
     ];
-    let makers = entries.iter().flatten().copied();
+    #[cfg(any(feature = "rare", feature = "tutte"))]
+    let rare = &rare::ENTRIES[..];
+    #[cfg(not(any(feature = "rare", feature = "tutte")))]
+    let rare: &[ReaderEntry] = &[];
+    let makers = entries.iter().flatten().copied().chain(rare);
     let first = open_and_small().into_iter();
     first.chain(makers).chain(of_traces()).collect()
 }

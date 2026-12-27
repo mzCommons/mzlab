@@ -1,8 +1,8 @@
 //! The files that make their folder one run whatever its name: a run whose `.d` or `.raw` was lost when the folder was renamed or packed. One list for the entries of
 //! an archive (`zipread.rs`) and the folders on the disk (`folder.rs` of mzlab-lettori); the page has its own in `agilent-d.js` and `waters-raw.js`.
 
-/// The main file of a ChemStation or Bruker run. A MassHunter run is known by its `AcqData`, a Waters one by the data of any of its functions (`waters_data`).
-const RUN_FILES: [&str; 7] = [
+/// The main file of a ChemStation, Bruker or Nu Instruments run. A MassHunter run is known by its `AcqData`, a Waters one by the data of any of its functions (`waters_data`).
+const RUN_FILES: [&str; 8] = [
     "data.ms",
     "msd1.ms",
     "analysis.tdf",
@@ -10,6 +10,7 @@ const RUN_FILES: [&str; 7] = [
     "analysis.baf",
     "analysis.yep",
     CONTAINERS,
+    NU,
 ];
 
 /// The other files of a Bruker run that its readers take.
@@ -36,9 +37,17 @@ const WATERS: [&str; 6] = [
 /// The index of the containers of a flexImaging run (docs/agenti/bruker-flex.md). Other Bruker runs have one beside their data, for the results.
 pub const CONTAINERS: &str = "storage.mcf_idx";
 
+/// The index of the spectra of a Nu Instruments run.
+pub const NU: &str = "integrated.index";
+
 /// A container or its index, by its name in lower case.
 pub fn container(name: &str) -> bool {
     name.ends_with(".mcf") || name.ends_with(".mcf_idx")
+}
+
+/// A file of a Nu Instruments run that its reader takes (docs/agenti/rare.md), by its name in lower case; the others are raw samples and results.
+pub fn nu(name: &str) -> bool {
+    name == "run.info" || name == NU || name.ends_with(".integ")
 }
 
 /// `_FUNCnnn.DAT` of a MassLynx folder, whatever the function: a shared copy may have lost the first one.
@@ -54,12 +63,13 @@ pub fn main_file(name: &str) -> bool {
 }
 
 /// Where in the path of a file (its `parts`, in lower case) the folder of its run is, when the name of the folder does not say it: the one that holds `AcqData`, or
-/// the one a file of a Bruker, Waters or ChemStation run lies in.
+/// the one a file of a Bruker, Nu Instruments, Waters or ChemStation run lies in.
 pub fn run_folder(parts: &[&str]) -> Option<usize> {
     let (file, dirs) = parts.split_last()?;
     let of_a_run = RUN_FILES.contains(file)
         || COMPANIONS.contains(file)
         || container(file)
+        || nu(file)
         || WATERS.iter().any(|w| file.starts_with(w));
     let holds = dirs.iter().position(|d| *d == "acqdata");
     holds

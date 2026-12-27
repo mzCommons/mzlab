@@ -3,7 +3,7 @@
 //! file it goes with, the one before it. A name with no known format gets none: no guess.
 
 /// (name ending, file format term, native ID format term), lower case.
-const BY_NAME: [(&str, [(&str, &str); 2]); 14] = [
+const BY_NAME: [(&str, [(&str, &str); 2]); 19] = [
     (
         ".raw",
         [
@@ -101,6 +101,27 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 14] = [
             ("MS:1003974", "JEOL JPF format"),
             ("MS:1000776", "scan number only nativeID format"),
         ],
+    ),
+    // the vocabulary has no term for the format
+    (
+        ".h5",
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
+    ),
+    (
+        ".itm",
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
+    ),
+    (
+        ".ita",
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
+    ),
+    (
+        ".itmx",
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
+    ),
+    (
+        ".itax",
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
     ),
 ];
 

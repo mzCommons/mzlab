@@ -250,6 +250,20 @@ pub fn lettori_jcamp(data: &[u8]) -> Found {
     a.or(b)
 }
 
+/// The files of the IONTOF instruments: what they hold says which of the four it is, not the name.
+pub fn lettori_iontof(data: &[u8]) -> Found {
+    file("x.itm", data)
+}
+
+/// The files of rare instruments, each told by its ending.
+pub fn lettori_rare(data: &[u8]) -> Found {
+    [
+        "x.epos", "x.pos", "x.rhit", "x.bin", "x.mcd", "x.im", "x.sac", "x.op", "x.xml",
+    ]
+    .iter()
+    .fold(None, |found, name| found.or(file(name, data)))
+}
+
 /// The small exchange formats: `.spc`, GAML, AnIML, `.mea`, mzDB, TotalChrom. The bytes of one are nothing for the others.
 pub fn lettori_exchange(data: &[u8]) -> Found {
     let names = ["x.spc", "x.gaml", "x.animl", "x.mea", "x.mzdb", "x.raw"];
@@ -268,10 +282,12 @@ pub fn lettori_brukerftms(data: &[u8]) -> Found {
     read(&unpack(BRUKER_FTMS, data))
 }
 
-/// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion.
+/// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion and TOFWERK.
 pub fn lettori_hdf5(data: &[u8]) -> Found {
     let b = file("x.mzMLb", data);
-    b.or(file("x.mz5", data)).or(file("x.mbi", data))
+    b.or(file("x.mz5", data))
+        .or(file("x.mbi", data))
+        .or(file("x.h5", data))
 }
 
 /// mzPeak, a ZIP of Parquet files.

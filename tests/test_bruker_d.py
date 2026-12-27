@@ -81,7 +81,7 @@ def test_the_lc_method_of_a_timstof_run_is_taken_from_its_method_folder():
 def test_the_family_of_a_bruker_dataset_is_bruker_before_agilent():
     js = (WEB / "lettori-famiglie.js").read_text(encoding="utf-8").replace("export default LETTORI_FAM;", "").replace("window", "globalThis")
     names = ["x.d/analysis.tdf", "x.d/analysis.tdf_bin"]
-    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());return Object.keys(LETTORI_FAM).find(k=>m.some(x=>LETTORI_FAM[k].ext.some(e=>x.endsWith(e))||LETTORI_FAM[k].membri.some(p=>x.includes(p))))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus']),fam(['t.d/Analysis.yep']),fam(['i.d/ab_1.mcf','i.d/Storage.mcf_idx'])]))" % json.dumps(names)
+    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());const first=is=>Object.keys(LETTORI_FAM).find(k=>m.some(x=>is(LETTORI_FAM[k],x)));return first((f,x)=>f.membri.some(p=>x.includes(p)))||first((f,x)=>f.ext.some(e=>x.endsWith(e)))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus']),fam(['t.d/Analysis.yep']),fam(['i.d/ab_1.mcf','i.d/Storage.mcf_idx'])]))" % json.dumps(names)
     out = subprocess.run(["node", "-e", re.sub(r"^// @ts-check", "", code)], check=True, capture_output=True, encoding="utf-8").stdout
     assert json.loads(out) == ["bruker", "agilent", "bruker", "bruker", "bruker", "bruker"]
 
@@ -106,6 +106,15 @@ def test_a_flex_sample_is_one_run_whatever_its_spots():
     runs, rest = run(code)
     assert runs[0] == ["mix", True, "flex", ["mix/0_B1/1/1SRef/fid", "mix/0_B1/1/1SRef/acqus", "mix/0_B2/1/650.5.LIFT/1SRef/fid", "mix/0_B2/1/650.5.LIFT/1SRef/acqu"], "mix.mzML"]
     assert runs[1][0] == "other" and rest == ["a.mzML"]
+
+
+def test_each_line_of_a_nu_image_is_a_run():
+    """A folder with `integrated.index`, whatever its name: the raw samples beside it (`1.raw`) are not taken for a Thermo file."""
+    code = """(()=>{const fs=['1.integ','1.raw','1.pulse','integrated.index','run.info'].flatMap(n=>[F(n,'t/img/00001/'),F(n,'t/img/00002/')]);
+      const g=a.group([...fs,F('laser.info','t/img/')]);return [g.runs.map(r=>[r.name,r.missing,r.flex.map(m=>m.name),a.mzmlName(r,[])]),g.rest.map(f=>f.name)]})()"""
+    runs, rest = run(code)
+    assert runs[0] == ["00001.D", [], ["00001.D/1.integ", "00001.D/integrated.index", "00001.D/run.info"], "00001.mzML"]
+    assert len(runs) == 2 and rest == ["laser.info"]
 
 
 def test_a_flex_spot_or_spectrum_picked_alone():
