@@ -3,8 +3,8 @@
 //! by ranges (`export_bytes`: `part`, `off`, `len`) and drops it (`export_drop`). A few parts are kept at most; the oldest goes first, and all go with the state.
 
 use std::collections::BTreeMap;
+use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
-use std::path::PathBuf;
 
 use mzlab_core::json::Out;
 use mzlab_core::{Error, Result};
@@ -22,20 +22,8 @@ const MAX_RANGE: u64 = 32 << 20;
 /// The temporary files of the exports, by number; removed when replaced, dropped or when the state goes.
 #[derive(Default)]
 pub struct Parts {
-    files: BTreeMap<u64, PathBuf>,
+    files: BTreeMap<u64, File>,
     next: u64,
-}
-
-impl Drop for Parts {
-    fn drop(&mut self) {
-        for p in self.files.values() {
-            let _ = std::fs::remove_file(p);
-        }
-    }
-}
-
-fn dir() -> PathBuf {
-    std::env::temp_dir().join("mzlab-feat-export")
 }
 
 impl Parts {
@@ -61,11 +49,12 @@ impl Parts {
         kind: &str,
     ) -> Result<Answer> {
         let io = |e: std::io::Error| Error::new("error.io").with("detail", e.to_string());
-        std::fs::create_dir_all(dir()).map_err(io)?;
         self.next += 1;
         let id = self.next;
-        let path = dir().join(format!("{}-{id}.part", std::process::id()));
-        let mut f = std::io::BufWriter::new(std::fs::File::create(&path).map_err(io)?);
+        // Part numbers are local to a state. A private handle keeps concurrent exports
+        // separate and closes the temporary file on failure, eviction or drop.
+        let mut file = tempfile::tempfile().map_err(io)?;
+        let mut f = std::io::BufWriter::new(&mut file);
         let (mut h, mut n, mut failed) = (Sha256::new(), 0u64, None);
         let made = mzlab_ops::run::table::core::table_file_to(
             &mut Slice(table),
@@ -87,14 +76,11 @@ impl Parts {
         drop(f);
         let fail = made.err().or(failed.map(io)).or(flushed.err().map(io));
         if let Some(e) = fail {
-            let _ = std::fs::remove_file(&path);
             return Err(e);
         }
-        self.files.insert(id, path);
+        self.files.insert(id, file);
         while self.files.len() > KEEP {
-            if let Some((_, old)) = self.files.pop_first() {
-                let _ = std::fs::remove_file(old);
-            }
+            self.files.pop_first();
         }
         let sha: String = h.finalize().iter().map(|x| format!("{x:02x}")).collect();
         let mut o = Out::default();
@@ -112,17 +98,14 @@ impl Parts {
     pub(crate) fn op(&mut self, kind: &str, p: &Value) -> Result<Answer> {
         let id = p["part"].as_u64().unwrap_or(0);
         if kind == "export_drop" {
-            if let Some(path) = self.files.remove(&id) {
-                let _ = std::fs::remove_file(path);
-            }
+            self.files.remove(&id);
             return text("{}");
         }
-        let path = self
+        let f = self
             .files
-            .get(&id)
+            .get_mut(&id)
             .ok_or_else(|| Error::new("error.featState"))?;
         let io = |e: std::io::Error| Error::new("error.io").with("detail", e.to_string());
-        let mut f = std::fs::File::open(path).map_err(io)?;
         let size = f.metadata().map_err(io)?.len();
         let off = p["off"].as_u64().unwrap_or(0).min(size);
         let len = p["len"]
