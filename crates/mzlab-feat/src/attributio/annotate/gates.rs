@@ -90,8 +90,15 @@ fn basis_of(f: &Feature) -> &'static str {
 }
 
 fn skeleton(key: Option<&str>) -> Option<String> {
-    let k = key?.trim().to_uppercase();
-    (k.chars().count() >= 14).then(|| k.chars().take(14).collect())
+    let s = key?.trim();
+    let b = s.as_bytes();
+    if b.len() < 14 || !b[..14].iter().all(u8::is_ascii_alphabetic) {
+        return None;
+    }
+    if b.len() > 14 && b[14] != b'-' {
+        return None;
+    }
+    Some(s[..14].to_ascii_uppercase())
 }
 
 /// The connectivity block of the InChIKey of a source, as `inchikey_skeleton` of the reference tool gives it.
@@ -99,28 +106,41 @@ pub fn inchikey_block(key: Option<&str>) -> Option<String> {
     skeleton(key)
 }
 
+fn trimmed(key: Option<&str>) -> Option<String> {
+    key.map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
 fn structure(f: &mut Feature) {
     let sir = skeleton(f.csi.inchikey2d.as_deref());
-    let gn = skeleton(f.gnps.inchikey.as_deref().filter(|_| f.gnps.exact));
-    let mz = skeleton(f.mzlib.inchikey.as_deref());
-    f.inchikey_skeleton = sir.clone().or(gn.clone()).or(mz.clone());
-    f.smiles = if sir.is_some() {
-        f.csi.smiles.clone()
+    let gn_key = f.gnps.inchikey.as_deref().filter(|_| f.gnps.exact);
+    let gn = skeleton(gn_key);
+    let mz_key = f.mzlib.inchikey.as_deref().filter(|_| f.mzlib.exact);
+    let mz = skeleton(mz_key);
+    let (source, full, block, smiles) = if sir.is_some() {
+        (
+            Some("SIRIUS"),
+            trimmed(f.csi.inchikey2d.as_deref()),
+            sir,
+            f.csi.smiles.clone(),
+        )
     } else if gn.is_some() {
-        f.gnps.smiles.clone()
-    } else {
-        f.mzlib.smiles.clone()
-    };
-    f.inchikey_source = if sir.is_some() {
-        Some("SIRIUS")
-    } else if gn.is_some() {
-        Some("GNPS")
+        (Some("GNPS"), trimmed(gn_key), gn, f.gnps.smiles.clone())
     } else if mz.is_some() {
-        Some("mzMine-library")
+        (
+            Some("mzMine-library"),
+            trimmed(mz_key),
+            mz,
+            f.mzlib.smiles.clone(),
+        )
     } else {
-        None
-    }
-    .map(String::from);
+        (None, None, None, None)
+    };
+    f.inchikey = full;
+    f.inchikey_skeleton = block;
+    f.smiles = smiles;
+    f.inchikey_source = source.map(String::from);
 }
 
 fn where_detected(f: &mut Feature, c: &Campaign, sites: &[String]) -> Result<()> {
