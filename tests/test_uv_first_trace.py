@@ -7,8 +7,12 @@ from test_canali_wasm import ds, wasm_channels, work  # noqa: F401
 
 def two_wavelengths(path):
     kind = '<cvParam cvRef="MS" accession="MS:1000813" name="absorption chromatogram" value=""/>'
-    traces = "".join(ds._chrom(i, f"UV {nm} nm", [0., 1.], y, kind, "mAU")
-                     for i, (nm, y) in enumerate([(254, [10., 20.]), (280, [30., 40.])]))
+    times = ds._arr("MS:1000595", "time array", [0., 1.], ' unitName="minute"')
+    traces = ""
+    for i, (nm, y) in enumerate([(254, [10., 20.]), (280, [30., 40.])]):
+        signal = ds._arr("MS:1000515", "intensity array", y, ' unitName="mAU"')
+        traces += (f'<chromatogram index="{i}" id="UV {nm} nm" defaultArrayLength="2">{kind}'
+                   f'<binaryDataArrayList count="2">{times}{signal}</binaryDataArrayList></chromatogram>')
     path.write_text(f'<mzML><run id="uv"><chromatogramList count="2">{traces}</chromatogramList></run></mzML>',
                     encoding="utf-8")
 
