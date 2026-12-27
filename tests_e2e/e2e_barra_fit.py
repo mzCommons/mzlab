@@ -126,6 +126,11 @@ try:
             assert rows.last.get_attribute("aria-disabled") == "true"
             pg.keyboard.press("Home"); pg.keyboard.press("ArrowDown")
             assert rows.nth(1).evaluate("b => document.activeElement === b")
+            assert rows.nth(1).evaluate("""b => {
+                const s = getComputedStyle(b);
+                return b.matches(":focus-visible") && s.outlineStyle === "solid"
+                    && parseFloat(s.outlineWidth) > 0 && parseFloat(s.outlineOffset) < 0;
+            }""")
             pg.keyboard.press("Escape"); pg.wait_for_selector("#np-add-panel:focus")
             assert not pg.is_visible("#stmenu") and trigger.get_attribute("aria-expanded") == "false"
             before = pg.locator(".pnl.spec").count()
