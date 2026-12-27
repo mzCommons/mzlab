@@ -31,8 +31,6 @@ pub mod brukeryep;
 pub mod element;
 #[cfg(any(feature = "jcamp", feature = "tutte"))]
 pub mod exchange;
-#[cfg(any(feature = "misc", feature = "tutte"))]
-pub mod qmp;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
@@ -46,6 +44,8 @@ pub mod mzdb;
 pub mod mzpeak;
 #[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
 pub mod mzpeak_write;
+#[cfg(any(feature = "misc", feature = "tutte"))]
+pub mod qmp;
 mod refusal;
 pub use mzlab_core::readers_finite as finite;
 #[cfg(any(feature = "isodat", feature = "tutte"))]
