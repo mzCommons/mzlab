@@ -26,6 +26,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Fixed
 - A `.zip` that Windows wrote with a file over 2 GB in it opens. Windows packs such a file with Deflate64, and the whole archive was refused, on the site, in the app and by `file unzip` (ZIP-DEFLATE64, #8831). On the site a file of an archive that is over 4 GB packed is read to its end too.
+- **Trace units**: charts, hover values, exported tables and command output now show the unit reported by each collector. Traces with different units no longer share a misleading axis label.
 - Thermo `.raw` files with EThcD or ETciD spectra: one precursor with its charge and the name of the method. On a Fusion or a Lumos such a scan was shown as two precursors isolated together (`msx`), and on an LTQ Orbitrap the added collision was not said. The spectra themselves were right. A `.raw` whose scans all isolate several precursors can now be converted with its profiles, and its source voltage is written.
 - Thermo `.raw` files of a Fusion, Lumos, Eclipse or Ascend with a stepped collision energy: the energy of a spectrum is the one the instrument shows in the scan filter, the step in the middle. It was the mean of the steps, as on a Q Exactive, so two energies could differ between the `.raw` and its mzML.
 - A `.zip` that carries the name of a run (`S1.raw`, `S1.d` or `S1.wiff`, as some public archives give it) opens like any `.zip` on the site and in the app, and the CLI says to unzip it. It was called a damaged file (ZIP-OTHER-NAME, #8759).

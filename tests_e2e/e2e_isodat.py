@@ -1,6 +1,7 @@
 """The runs of the isotope-ratio and of the sector field ICP instruments of Thermo (invented numbers, the writers below) open on the site: the modules `traces` and `thermo` convert them, each collector and
 each mass has its trace with its unit, a cut run keeps its points, and another file with the same extension is refused (lettori-famiglie.js; docs/agenti/isodat.md, element-dat.md). Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettori-modulo.js, mzlab/web/cartella-carica.js, crates/mzlab-lettori/src/isodat, crates/mzlab-lettori/src/element, crates/mzlab-lettori/src/tracerun.rs
+# covers: mzlab/web/grafici.js, mzlab/web/explore.js, mzlab/web/pannelli.js
 import os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
@@ -57,6 +58,53 @@ try:
             pg.wait_for_function("E.files.length >= 2 && E.pending.length === 0", timeout=120000)
             got = pg.evaluate("E.files.map(f => [f.file, f.chromatograms]).sort()"); assert got == [["icp.mzML", 2], ["run.mzML", 3]], got
         step("each collector and each mass is a trace", opens)
+        def units(mixed):
+            # The PNG action redraws the same canvas in the export palette. Record the rotated
+            # axis title on that pass too, forwarding every call to the real canvas.
+            pg.evaluate("""async mixed => {
+                E.browse = false;
+                E.files.forEach(f => { f.vis = mixed || f.file === 'run.mzML'; });
+                const p = E.panels.find(q => q.type === 'mrm' && q.tab === E.tab);
+                p.tr = ''; p.mode = 'ovl'; p.norm100 = false;
+                await draw(p);
+                if (!mixed) p.tr = p._a.sr[0].ion;
+                const g = p.cv.getContext('2d'), fill = g.fillText, titles = [[], []];
+                g.fillText = function (s, ...args) {
+                    if (this.getTransform().b < 0) titles[+!!p._exp].push(s);
+                    return fill.call(this, s, ...args);
+                };
+                window.traceTest = {p, titles, restore: () => { g.fillText = fill; }};
+            }""", mixed)
+            try:
+                got = pg.evaluate("""async () => {
+                    const {p, titles} = window.traceTest;
+                    await draw(p);
+                    const a = p._a, head = plotSheets(p)[0].head.filter(h => h.startsWith('Intensity'));
+                    const traces = a.sr.map(s => {
+                        const h = a.hov(a.X(s.x[Math.floor(s.x.length / 2)]), a.H / 2);
+                        return {file:E.files[s.k].file, html:h.html, bar:h.bar.v};
+                    });
+                    return {head, traces, axis:titles[0]};
+                }""")
+                title = "Intensity" if mixed else "Intensity (mV)"
+                assert title in got["axis"], got["axis"]
+                traces = got["traces"]
+                assert len(traces) == len(got["head"]) == (5 if mixed else 1), got["head"]
+                for trace, header in zip(traces, got["head"]):
+                    unit = "mV" if trace["file"] == "run.mzML" else "cps"
+                    assert header.startswith(f"Intensity ({unit})"), header
+                    assert unit in trace["html"], trace["html"]
+                if not mixed:
+                    assert "mV" in traces[0]["bar"], traces[0]["bar"]
+                with pg.expect_download() as download:
+                    dlmenu(pg, ".pnl.mrm", "png")
+                assert Path(download.value.path()).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+                exported = pg.evaluate("window.traceTest.titles[1]")
+                assert title in exported, exported
+            finally:
+                pg.evaluate("window.traceTest.restore(); delete window.traceTest")
+        step("one collector uses mV on the plot, hover, sheet and PNG", lambda: units(False))
+        step("mixed traces share a unitless axis and label each signal separately", lambda: units(True))
         def cut():
             pg.set_input_files("#pick", str(d / "cut.dxf"))
             pg.wait_for_function("UPBUSY === 0 && ST.files.length === 3", timeout=60000)
