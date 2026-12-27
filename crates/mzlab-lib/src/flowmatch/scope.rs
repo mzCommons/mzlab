@@ -4,17 +4,12 @@
 use crate::spec::Meta;
 use mzlab_core::json::Out;
 
-/// Standard 14-character InChIKey connectivity block (uppercased), or `None` when absent or malformed.
+/// Standard 14-character InChIKey connectivity block (uppercased), accepted only from a bare 14-letter block or a well-formed 27-character full key.
 pub(super) fn connectivity_key(inchikey: &str) -> Option<String> {
     let s = inchikey.trim();
     let b = s.as_bytes();
-    if b.len() < 14 || !b[..14].iter().all(u8::is_ascii_alphabetic) {
-        return None;
-    }
-    if b.len() > 14 && b[14] != b'-' {
-        return None;
-    }
-    Some(s[..14].to_ascii_uppercase())
+    let bare = b.len() == 14 && b.iter().all(u8::is_ascii_alphabetic);
+    (bare || has_full_inchikey(s)).then(|| s[..14].to_ascii_uppercase())
 }
 
 /// True only when `inchikey` has the full 27-character `14-10-1` ASCII alphabetic InChIKey format.

@@ -237,3 +237,39 @@ fn missing_connectivity_only_and_malformed_identifiers_never_upgrade_scope() {
     assert_eq!(bool_field(bs, "has_full_inchikey"), Some(false));
     assert_eq!(bool_field(bs, "has_smiles"), Some(false));
 }
+
+#[test]
+fn dangling_hyphen_truncated_and_invalid_suffix_keys_stay_candidate_scope() {
+    let cases = [
+        ("Dangling", "ACC-D", "ABCDEFGHIJKLMN-"),
+        ("Truncated", "ACC-T", "ABCDEFGHIJKLMN-RRRR"),
+        ("BadSuffix", "ACC-X", "ABCDEFGHIJKLMN-RRRRRRRRRR-1"),
+    ];
+    let mut lib = String::new();
+    for (name, acc, key) in cases {
+        lib += &entry(name, acc, key, SMILES_CONN, "C6H12O3", "[M+H]+", 240.15);
+    }
+    let q = query("q_malformed", 240.15);
+    let out = match_json(
+        "spectra.match",
+        "spectral_entropy",
+        PARAMS,
+        ("q.mgf", q.as_bytes()),
+        ("lib.msp", lib.as_bytes()),
+    )
+    .unwrap();
+    let reparsed: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let list = hits(&serde_json::to_string(&reparsed).unwrap());
+    assert_eq!(list.len(), cases.len(), "{out}");
+    for (name, acc, key) in cases {
+        let h = by_name(&list, name);
+        let r = h.get("reference").unwrap();
+        let s = h.get("evidence_scope").unwrap();
+        assert_eq!(str_field(r, "id"), Some(acc));
+        assert_eq!(str_field(r, "inchikey"), Some(key));
+        assert_eq!(r.get("connectivity_key"), Some(&Value::Null));
+        assert_eq!(str_field(s, "supported_resolution"), Some("candidate"));
+        assert_eq!(bool_field(s, "has_full_inchikey"), Some(false));
+        assert_eq!(bool_field(s, "has_smiles"), Some(true));
+    }
+}

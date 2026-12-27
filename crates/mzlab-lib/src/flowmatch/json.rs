@@ -107,22 +107,16 @@ pub(crate) fn write_cand(
     }
     o.raw(",\"mass_ppm\":").num(round(c.mass_ppm, 3));
     o.raw(",\"precursor_delta\":").num(round(c.delta, 4));
-    write_tail(o, libs, alg, &m, c, rt_delta, ion, fdr);
+    write_tail(o, (libs, alg, &m, c), (rt_delta, ion, fdr));
     o.raw("}");
     Ok(())
 }
 
 /// Writes the remaining optional metadata, additive reference/evidence_scope, rival, and decoy FDR fields.
-#[allow(clippy::too_many_arguments)]
 fn write_tail(
     o: &mut Out,
-    libs: &Libs,
-    alg: &str,
-    m: &crate::spec::Meta,
-    c: &Cand,
-    rt_delta: Option<f64>,
-    ion: Option<&Ion>,
-    fdr: Option<&Fdr>,
+    (libs, alg, m, c): (&Libs, &str, &crate::spec::Meta, &Cand),
+    (rt_delta, ion, fdr): (Option<f64>, Option<&Ion>, Option<&Fdr>),
 ) {
     match &c.delta_formula {
         Some(df) => {
