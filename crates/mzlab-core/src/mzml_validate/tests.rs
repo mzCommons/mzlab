@@ -303,3 +303,55 @@ fn an_optical_spectrum_is_profile_and_needs_no_ms_level() {
     let r = report(&b);
     assert!(errors(&r).is_empty(), "{}", show_all(&r));
 }
+
+#[test]
+fn text_event_limit_excludes_the_next_tag_even_across_reads() {
+    struct Chunks<'a>(&'a [u8], usize);
+    impl Read for Chunks<'_> {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let n = self.1.min(buf.len());
+            self.0.read(&mut buf[..n])
+        }
+    }
+
+    const LIMIT: usize = 1024;
+    let xml = String::from_utf8(written(false, Options::default(), true)).unwrap();
+    let (before, after) = xml.rsplit_once("</mzML>").unwrap();
+    for size in [LIMIT - 1, LIMIT, LIMIT + 1] {
+        let doc = format!("{}{}</mzML>{after}", before.trim_end(), " ".repeat(size));
+        for chunk in [usize::MAX, 17, 1] {
+            let result = validate_with_event_limit(Chunks(doc.as_bytes(), chunk), LIMIT);
+            if size <= LIMIT {
+                let report = result.unwrap();
+                assert!(errors(&report).is_empty(), "{}", show_all(&report));
+            } else {
+                let err = result.unwrap_err();
+                assert_eq!(err.key, "err.file.mzmlInvalid");
+                assert_eq!(
+                    err.params[0].1,
+                    format!("XML event or text exceeds {LIMIT} bytes")
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn delimiter_lookahead_is_only_for_text_and_cannot_extend_the_event() {
+    use std::io::BufRead;
+    for prefix in ["<tag", "<!--", "&amp", "text"] {
+        for delimiter in ["<", "&"] {
+            let input = format!("{prefix}{delimiter}more");
+            let mut tee = index::Tee::new(input.as_bytes());
+            tee.begin_event(prefix.len());
+            tee.read_exact(&mut [0; 4]).unwrap();
+            if prefix == "text" {
+                assert_eq!(tee.fill_buf().unwrap(), delimiter.as_bytes());
+                assert!(!tee.exceeded);
+                tee.consume(1);
+            }
+            assert!(tee.fill_buf().is_err());
+            assert!(tee.exceeded);
+        }
+    }
+}

@@ -103,7 +103,7 @@ pub(super) fn run<R: Read>(
     let mut doc = super::wellformed::Doc::default();
     loop {
         let pos = xml.buffer_position();
-        xml.get_mut().remaining = event_limit;
+        xml.get_mut().begin_event(event_limit);
         let event = xml.read_event_into(&mut buf);
         if xml.get_ref().exceeded {
             return Err(too_large());
