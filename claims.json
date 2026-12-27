@@ -1,1 +1,14 @@
-{}
+{
+  "LECO-PEG": {
+    "branch": "claude/project-thread-ehy9r3",
+    "created": 1798377760,
+    "expires": 1798392160,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lettori/src/leco/blob.rs",
+      "crates/mzlab-lettori/src/leco/mod.rs"
+    ],
+    "seen": 1798377760
+  }
+}
