@@ -68,6 +68,18 @@
     ],
     "seen": 1798380167
   },
+  "DRAW-EDITOR-TOGGLE": {
+    "branch": "codex/draw-editor-toggle",
+    "created": 1798381181,
+    "expires": 1798395581,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app-data-toolbar.css",
+      "tests_e2e/e2e_disegno_riquadri.py"
+    ],
+    "seen": 1798381181
+  },
   "FLOW-MATCH-TOOLS": {
     "branch": "codex/flow-match-tools",
     "checkout": "086814a22d9f4bbdad8b22c3d116ec68",
