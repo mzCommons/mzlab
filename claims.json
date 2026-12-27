@@ -13,6 +13,7 @@
   },
   "LECO-SIZE": {
     "branch": "claude/project-thread-ehy9r3",
+    "checkout": "fd5f12cb9bbb4473a6432341dc863f10",
     "created": 1798393634,
     "expires": 1798408034,
     "lease": 14400,
