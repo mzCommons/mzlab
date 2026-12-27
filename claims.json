@@ -69,6 +69,18 @@
     ],
     "seen": 1798376883
   },
+  "RELEASE-8994": {
+    "branch": "codex/release-three-downloads",
+    "created": 1798407200,
+    "expires": 1798421600,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "tests/test_note_release.py",
+      "tools/note_release.py"
+    ],
+    "seen": 1798407200
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
