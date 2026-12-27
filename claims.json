@@ -112,6 +112,7 @@
   },
   "MATCHRES-GROUP-SMILES": {
     "branch": "ag/matchres-group-smiles",
+    "checkout": "f68f84bd70334962b6fb0788478ebac5",
     "created": 1798378891,
     "expires": 1798393291,
     "lease": 14400,
