@@ -84,7 +84,7 @@
         if (!result || !td.isConnected) return;
         const { svg, label, count, region } = result;
         const link = U.button("", () => show.click()), large = document.createElement("div");
-        link.setAttribute("aria-label", [show.textContent, label, count || "", parent ? "" : I18N.t("flow.tps.levelTip")].filter(Boolean).join(", "));
+        link.setAttribute("aria-label", [show.textContent, label, count || "", parent ? "" : I18N.t("msngrafo.v.hyp")].filter(Boolean).join(", "));
         link.append(svg.cloneNode(true));
         if (!parent) link.append(U.node("span", count > 1 ? "? ×" + count : "?"));
         large.className = "tp-enlarged";
