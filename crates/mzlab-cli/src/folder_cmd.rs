@@ -70,13 +70,14 @@ impl Item {
 }
 
 // Use the reader registry mirrored by lettori-famiglie.js. A folder, a method
-// and a scan companion are not standalone runs. Wrapped mzML is native only.
+// and a scan companion are not standalone runs. Wrapped mzML is native only. The
+// peak lists of a run stay beside it: they are runs only when named one by one.
 fn run_extensions() -> &'static [&'static str] {
     static RUNS: std::sync::OnceLock<Vec<&str>> = std::sync::OnceLock::new();
     RUNS.get_or_init(|| {
         mzlab_lettori::registry()
             .into_iter()
-            .filter(|r| r.id != "mzml-wrapped")
+            .filter(|r| !matches!(r.id, "mzml-wrapped" | "peak-text"))
             .flat_map(|r| r.estensioni.iter().copied())
             .filter(|e| !matches!(*e, ".d" | ".meth" | ".wiff.scan" | ".ibd"))
             .collect()
