@@ -45,5 +45,17 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798393473
+  },
+  "TP-LOSS-STRUCTURE": {
+    "branch": "codex/tp-loss-structure",
+    "created": 1798408965,
+    "expires": 1798423365,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/chem/rules.rs",
+      "crates/mzlab-feat/tests/chem_rules.rs"
+    ],
+    "seen": 1798408965
   }
 }
