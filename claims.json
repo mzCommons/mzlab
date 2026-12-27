@@ -38,17 +38,5 @@
       "crates/mzlab-desktop/windows/associations.nsh"
     ],
     "seen": 1798367409
-  },
-  "UI-HARMONY-FLOW": {
-    "branch": "codex/ui-flow-step",
-    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
-    "created": 1798366987,
-    "expires": 1798381387,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "flow/lazy/flow-shell-css.js"
-    ],
-    "seen": 1798366987
   }
 }
