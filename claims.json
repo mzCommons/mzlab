@@ -20,6 +20,7 @@
   },
   "TEXT-SPECTRA": {
     "branch": "codex/text-spectra",
+    "checkout": "54482d61be244b48853d97d8ebf3a371",
     "created": 1798355350,
     "expires": 1798384150,
     "lease": 28800,
