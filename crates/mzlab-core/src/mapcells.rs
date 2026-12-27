@@ -13,14 +13,8 @@ use crate::routes::Routes;
 // The accumulator and its float32 output coexist during conversion. Check the
 // grid before either the cached scan-cell path or the peak walk allocates.
 fn cell_count(rows: usize, columns: usize) -> Result<usize> {
-    let n = rows
-        .checked_mul(columns)
-        .ok_or_else(crate::error::Error::memory_budget)?;
-    crate::budget::points_fit(
-        n,
-        size_of::<f64>() + size_of::<f32>(),
-        crate::budget::TARGET_BYTES,
-    )?;
+    let n = rows.checked_mul(columns).ok_or_else(crate::error::Error::memory_budget)?;
+    crate::budget::points_fit(n, size_of::<f64>() + size_of::<f32>(), crate::budget::TARGET_BYTES)?;
     Ok(n)
 }
 
@@ -33,23 +27,15 @@ pub(crate) fn zero_cells<T: Default + Clone>(n: usize) -> Result<Vec<T>> {
 #[test]
 fn map_budget_refuses_outliers_and_overflow_before_allocation() {
     let grid = crate::mapgrid::session_grid(&[0.0, 24.0], &[100.0, 1e12], false);
-    assert_eq!(
-        cell_count(grid.nrt, grid.nmz).unwrap_err().key,
-        "error.memoryBudget"
-    );
-    assert_eq!(
-        cell_count(2, usize::MAX).unwrap_err().key,
-        "error.memoryBudget"
-    );
+    assert_eq!(cell_count(grid.nrt, grid.nmz).unwrap_err().key, "error.memoryBudget");
+    assert_eq!(cell_count(2, usize::MAX).unwrap_err().key, "error.memoryBudget");
     assert_eq!(cell_count(600, 2000).unwrap(), 1_200_000);
 }
 
 impl<R: ReadAt> Routes<R> {
     /// The section of a level with its scan RTs; None when the level has no peaks to map.
     fn map_level(&mut self, level: u8) -> Result<Option<(usize, Vec<f64>)>> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
-            return Ok(None);
-        };
+        let Some(si) = self.idx.section_of(level, self.pol) else { return Ok(None) };
         if self.idx.sections[si].n_peaks == 0 || self.idx.sections[si].n_scans == 0 {
             return Ok(None);
         }
@@ -57,14 +43,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// Per cell the maximum (as float32) or the sum of the intensities of the peaks `a..b` that `cell(scan position, m/z)` puts in a cell.
-    fn accumulate(
-        &mut self,
-        si: usize,
-        (a, b): (u64, u64),
-        size: usize,
-        mean: bool,
-        mut cell: impl FnMut(usize, f64) -> Option<usize>,
-    ) -> Result<Vec<f64>> {
+    fn accumulate(&mut self, si: usize, (a, b): (u64, u64), size: usize, mean: bool, mut cell: impl FnMut(usize, f64) -> Option<usize>) -> Result<Vec<f64>> {
         let mut acc = zero_cells::<f64>(size)?;
         self.idx.each_peak(si, a, b, |p, mz, y| {
             if let Some(c) = cell(p, mz) {
@@ -96,104 +75,48 @@ impl<R: ReadAt> Routes<R> {
 
     pub(crate) fn build_ion_map(&mut self, level: u8, g: &Grid, mean: bool) -> Result<Vec<f32>> {
         let size = cell_count(g.nrt, g.nmz)?;
-        let Some((si, rt)) = self.map_level(level)? else {
-            return zero_cells(size);
-        };
+        let Some((si, rt)) = self.map_level(level)? else { return zero_cells(size) };
         let bins = scan_bins(&rt, g.rt0, (g.rt1 - g.rt0).max(1e-9), g.nrt);
         let n_scans = counts(bins.iter().copied(), g.nrt);
         let n = self.idx.sections[si].n_peaks;
         let f4 = self.idx.sections[si].f4;
-        let at = |mz: f64| {
-            if f4 {
-                ((mz as f32 - g.mz0 as f32) / g.dmz as f32) as f64
-            } else {
-                (mz - g.mz0) / g.dmz
-            }
-        };
-        let from_cells = if mean {
-            None
-        } else {
-            self.session_from_cells(level, g, &bins, &at)?
-        };
+        let at = |mz: f64| if f4 { ((mz as f32 - g.mz0 as f32) / g.dmz as f32) as f64 } else { (mz - g.mz0) / g.dmz };
+        let from_cells = if mean { None } else { self.session_from_cells(level, g, &bins, &at)? };
         let acc = match from_cells {
             Some(acc) => acc,
-            None => self.accumulate(si, (0, n), size, mean, |p, mz| {
-                cell_of(bins[p], at(mz), g.nmz)
-            })?,
+            None => self.accumulate(si, (0, n), size, mean, |p, mz| cell_of(bins[p], at(mz), g.nmz))?,
         };
         finish(acc, mean, &n_scans, g.nmz)
     }
 
     /// `ionmap_region`: a region on bins of its own (RT bins of `(rt1 - rt0) / nrt`, m/z bins of `(mz1 - mz0) / nmz`).
-    pub fn region_map(
-        &mut self,
-        level: u8,
-        rt: (f64, f64),
-        nrt: usize,
-        mz: (f64, f64),
-        axis: (usize, bool),
-        mean: bool,
-    ) -> Result<Vec<f32>> {
+    pub fn region_map(&mut self, level: u8, rt: (f64, f64), nrt: usize, mz: (f64, f64), axis: (usize, bool), mean: bool) -> Result<Vec<f32>> {
         self.region_map_for(level, rt, nrt, mz, axis, mean, false)
     }
 
     /// `region_map` that, when the background of the run is asked next (`with_bg`), works it out in the same reading of the peaks and leaves it for `run_background`.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn region_map_for(
-        &mut self,
-        level: u8,
-        (rt0, rt1): (f64, f64),
-        nrt: usize,
-        (mz0, mz1): (f64, f64),
-        (nmz, log): (usize, bool),
-        mean: bool,
-        with_bg: bool,
-    ) -> Result<Vec<f32>> {
+    pub(crate) fn region_map_for(&mut self, level: u8, (rt0, rt1): (f64, f64), nrt: usize, (mz0, mz1): (f64, f64), (nmz, log): (usize, bool), mean: bool, with_bg: bool) -> Result<Vec<f32>> {
         let size = cell_count(nrt, nmz)?;
-        let Some((si, rt)) = self.map_level(level)? else {
-            return zero_cells(size);
-        };
+        let Some((si, rt)) = self.map_level(level)? else { return zero_cells(size) };
         if rt1 <= rt0 || mz1 <= mz0 {
             return zero_cells(size);
         }
-        let (a, b) = (
-            self.idx.search(si, mz0, false)?,
-            self.idx.search(si, mz1, false)?,
-        );
+        let (a, b) = (self.idx.search(si, mz0, false)?, self.idx.search(si, mz1, false)?);
         let bins = scan_bins(&rt, rt0, rt1 - rt0, nrt);
         let inside: Vec<bool> = rt.iter().map(|&r| r >= rt0 && r < rt1).collect();
         let n_scans = counts((0..rt.len()).filter(|&p| inside[p]).map(|p| bins[p]), nrt);
-        let from_cells = if mean || log {
-            None
-        } else {
-            self.region_from_cells(
-                level,
-                (mz0, mz1),
-                (nrt, nmz),
-                (a, b.max(a)),
-                (&bins, &inside),
-            )?
-        };
+        let from_cells = if mean || log { None } else { self.region_from_cells(level, (mz0, mz1), (nrt, nmz), (a, b.max(a)), (&bins, &inside))? };
         let from_cells = match from_cells {
-            None if !mean => self.region_from_columns(
-                level,
-                (mz0, mz1),
-                (nrt, nmz, log),
-                (a, b.max(a)),
-                (&bins, &inside),
-            )?,
+            None if !mean => self.region_from_columns(level, (mz0, mz1), (nrt, nmz, log), (a, b.max(a)), (&bins, &inside))?,
             f => f,
         };
         let mut axis = Axis::new((mz0, mz1), (nmz, log));
         let acc = match from_cells {
             Some(acc) => acc,
-            None if mean => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| {
-                inside[p].then(|| bins[p] * nmz + axis.cell(mz))
-            })?,
+            None if mean => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| inside[p].then(|| bins[p] * nmz + axis.cell(mz)))?,
             None => {
-                let rows = (0..rt.len())
-                    .map(|p| if inside[p] { bins[p] as u32 } else { NO_ROW })
-                    .collect();
+                let rows = (0..rt.len()).map(|p| if inside[p] { bins[p] as u32 } else { NO_ROW }).collect();
                 let mut maps = vec![CellMax::new(rows, nrt, nmz)?];
                 let key = background_key(level, (mz0, mz1), (nmz, log));
                 if with_bg && log && self.cells.background.as_ref().is_none_or(|b| b.0 != key) {
@@ -210,13 +133,7 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// `map_stretch`: for each m/z cell of a region the mean over the scans of the stretch `[rt0, rt1]`.
-    pub(crate) fn stretch_background(
-        &mut self,
-        level: u8,
-        (rt0, rt1): (f64, f64),
-        (mz0, mz1): (f64, f64),
-        (nmz, log): (usize, bool),
-    ) -> Result<Vec<f32>> {
+    pub(crate) fn stretch_background(&mut self, level: u8, (rt0, rt1): (f64, f64), (mz0, mz1): (f64, f64), (nmz, log): (usize, bool)) -> Result<Vec<f32>> {
         if !(rt1 > rt0 && mz1 > mz0) || (log && mz0 <= 0.0) {
             return Ok(vec![0.0; nmz]);
         }
@@ -224,48 +141,26 @@ impl<R: ReadAt> Routes<R> {
     }
 
     /// `map_background`: for each cell the median over the whole run of the groups of consecutive scans (at most 1500 groups).
-    pub(crate) fn run_background(
-        &mut self,
-        level: u8,
-        (mz0, mz1): (f64, f64),
-        (nmz, log): (usize, bool),
-        mean: bool,
-    ) -> Result<Vec<f32>> {
+    pub(crate) fn run_background(&mut self, level: u8, (mz0, mz1): (f64, f64), (nmz, log): (usize, bool), mean: bool) -> Result<Vec<f32>> {
         let zeros = zero_cells(cell_count(1, nmz)?)?;
-        let Some((si, rt)) = self.map_level(level)? else {
-            return Ok(zeros);
-        };
+        let Some((si, rt)) = self.map_level(level)? else { return Ok(zeros) };
         if !(mz1 > mz0) || (log && mz0 <= 0.0) {
             return Ok(zeros);
         }
         let key = background_key(level, (mz0, mz1), (nmz, log));
-        if let Some((_, b)) = self
-            .cells
-            .background
-            .as_ref()
-            .filter(|b| b.0 == key && !mean && !self.cells.off)
-        {
+        if let Some((_, b)) = self.cells.background.as_ref().filter(|b| b.0 == key && !mean && !self.cells.off) {
             return Ok(b.clone());
         }
         let ns = rt.len();
         let (grp, ng) = scan_groups(ns);
         let size = cell_count(ng, nmz)?;
-        let (a, b) = (
-            self.idx.search(si, mz0, false)?,
-            self.idx.search(si, mz1, false)?,
-        );
+        let (a, b) = (self.idx.search(si, mz0, false)?, self.idx.search(si, mz1, false)?);
         let n_scans = counts((0..ns).map(|p| p / grp), ng);
-        let from_cells = if mean || log {
-            None
-        } else {
-            self.background_from_cells(level, (mz0, mz1), nmz, (a, b.max(a)), grp)?
-        };
+        let from_cells = if mean || log { None } else { self.background_from_cells(level, (mz0, mz1), nmz, (a, b.max(a)), grp)? };
         let mut axis = Axis::new((mz0, mz1), (nmz, log));
         let acc = match from_cells {
             Some(acc) => acc,
-            None if mean => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| {
-                Some(p / grp * nmz + axis.cell(mz))
-            })?,
+            None if mean => self.accumulate(si, (a, b.max(a)), size, mean, |p, mz| Some(p / grp * nmz + axis.cell(mz)))?,
             None => {
                 let mut maps = [run_groups(ns, nmz)?];
                 self.fill_cells(si, (a, b.max(a)), axis, &mut maps)?;
@@ -279,85 +174,37 @@ impl<R: ReadAt> Routes<R> {
 
     /// `data_extent`: RT of the first and the last scan that holds peaks, and the lowest and highest m/z; None when the level is empty.
     pub(crate) fn data_extent(&mut self, level: u8) -> Result<Option<((f64, f64), (f64, f64))>> {
-        let Some((si, rt)) = self.map_level(level)? else {
-            return Ok(None);
-        };
+        let Some((si, rt)) = self.map_level(level)? else { return Ok(None) };
         let sum = self.idx.arrays(si)?.sumint.clone();
         let on: Vec<usize> = (0..rt.len()).filter(|&p| sum[p] > 0.0).collect();
-        let (Some(&first), Some(&last)) = (on.first(), on.last()) else {
-            return Ok(None);
-        };
+        let (Some(&first), Some(&last)) = (on.first(), on.last()) else { return Ok(None) };
         Ok(self.idx.mz_range(si)?.map(|mz| ((rt[first], rt[last]), mz)))
     }
 
     /// `map_snap`: the most intense peak within ±`drt` minutes and ±`wm` bins of `dmz` around the click (RT of its scan, its m/z).
-    pub(crate) fn snap(
-        &mut self,
-        level: u8,
-        rt: f64,
-        mz: f64,
-        dmz: f64,
-        drt: f64,
-        wm: f64,
-    ) -> Result<Option<(f64, f64)>> {
-        let Some((si, rts)) = self.map_level(level)? else {
-            return Ok(None);
-        };
+    pub(crate) fn snap(&mut self, level: u8, rt: f64, mz: f64, dmz: f64, drt: f64, wm: f64) -> Result<Option<(f64, f64)>> {
+        let Some((si, rts)) = self.map_level(level)? else { return Ok(None) };
         let f = (mz / dmz).floor();
         let (lo, hi) = ((f - wm) * dmz, (f + 1.0 + wm) * dmz);
-        let (a, b) = (
-            self.idx.search(si, lo, false)?,
-            self.idx.search(si, hi, false)?,
-        );
+        let (a, b) = (self.idx.search(si, lo, false)?, self.idx.search(si, hi, false)?);
         let mut near: Vec<(f64, f64, f64)> = Vec::new();
-        self.idx
-            .each_peak(si, a, b.max(a), |p, m, y| near.push((rts[p], m, y)))?;
+        self.idx.each_peak(si, a, b.max(a), |p, m, y| near.push((rts[p], m, y)))?;
         Ok(apex(&near, rt, drt))
     }
 
     /// `Item.xic` for one level: the RT of every scan and the summed intensity within `mz ± tol` (empty when the level has no section).
-    pub(crate) fn xic_arrays(
-        &mut self,
-        mz: f64,
-        tol: f64,
-        level: u8,
-    ) -> Result<(Vec<f64>, Vec<f64>)> {
-        let Some(si) = self.idx.section_of(level, self.pol) else {
-            return Ok((vec![], vec![]));
-        };
-        let (a, b) = (
-            self.idx.search(si, mz - tol, false)?,
-            self.idx.search(si, mz + tol, true)?,
-        );
-        let y = if b <= a {
-            vec![0.0; self.idx.sections[si].n_scans]
-        } else {
-            self.idx.sum_window(si, a, b)?
-        };
+    pub(crate) fn xic_arrays(&mut self, mz: f64, tol: f64, level: u8) -> Result<(Vec<f64>, Vec<f64>)> {
+        let Some(si) = self.idx.section_of(level, self.pol) else { return Ok((vec![], vec![])) };
+        let (a, b) = (self.idx.search(si, mz - tol, false)?, self.idx.search(si, mz + tol, true)?);
+        let y = if b <= a { vec![0.0; self.idx.sections[si].n_scans] } else { self.idx.sum_window(si, a, b)? };
         Ok((self.idx.arrays(si)?.rt.clone(), y))
     }
 
     /// `map_points`: the points of a region, the `cap` most intense first (ties in table order).
-    pub(crate) fn sticks(
-        &mut self,
-        level: u8,
-        (rt0, rt1): (f64, f64),
-        (mz0, mz1): (f64, f64),
-        cap: usize,
-    ) -> Result<Sticks> {
-        let none = Sticks {
-            rt: vec![],
-            mz: vec![],
-            inten: vec![],
-            total: 0,
-        };
-        let Some((si, rts)) = self.map_level(level)? else {
-            return Ok(none);
-        };
-        let (a, b) = (
-            self.idx.search(si, mz0, false)?,
-            self.idx.search(si, mz1, true)?,
-        );
+    pub(crate) fn sticks(&mut self, level: u8, (rt0, rt1): (f64, f64), (mz0, mz1): (f64, f64), cap: usize) -> Result<Sticks> {
+        let none = Sticks { rt: vec![], mz: vec![], inten: vec![], total: 0 };
+        let Some((si, rts)) = self.map_level(level)? else { return Ok(none) };
+        let (a, b) = (self.idx.search(si, mz0, false)?, self.idx.search(si, mz1, true)?);
         let mut top = crate::maptop::Top::new(cap);
         self.idx.each_peak(si, a, b.max(a), |p, m, y| {
             if rts[p] >= rt0 && rts[p] <= rt1 {
@@ -366,8 +213,8 @@ impl<R: ReadAt> Routes<R> {
         })?;
         let (total, pts) = top.done();
         Ok(Sticks {
-            rt: pts.iter().map(|p| p.1 .0).collect(),
-            mz: pts.iter().map(|p| p.1 .1).collect(),
+            rt: pts.iter().map(|p| p.1.0).collect(),
+            mz: pts.iter().map(|p| p.1.1).collect(),
             inten: pts.iter().map(|p| p.0 as f32).collect(),
             total,
         })
@@ -396,11 +243,7 @@ fn run_groups(scans: usize, nmz: usize) -> Result<CellMax> {
 }
 
 /// The window a background of the run belongs to (it does not depend on the RT shown).
-fn background_key(
-    level: u8,
-    (mz0, mz1): (f64, f64),
-    (nmz, log): (usize, bool),
-) -> crate::mapzoom::Key {
+fn background_key(level: u8, (mz0, mz1): (f64, f64), (nmz, log): (usize, bool)) -> crate::mapzoom::Key {
     (level, mz0.to_bits(), mz1.to_bits(), nmz, log)
 }
 
@@ -426,9 +269,7 @@ pub(crate) fn clipped_cell(bin: usize, f: f64, nmz: usize) -> usize {
 
 /// The cascade and the map must agree even at floating-point bin boundaries.
 pub(crate) fn scan_bin(rt: f64, rt0: f64, span: f64, n: usize) -> usize {
-    ((rt - rt0) / span * n as f64)
-        .floor()
-        .clamp(0.0, (n - 1) as f64) as usize
+    ((rt - rt0) / span * n as f64).floor().clamp(0.0, (n - 1) as f64) as usize
 }
 
 /// RT bin of every scan: `clip(floor((rt - rt0) / span * n), 0, n - 1)`.
@@ -446,11 +287,7 @@ pub(crate) fn counts(bins: impl Iterator<Item = usize>, n: usize) -> Vec<usize> 
 fn finish(acc: Vec<f64>, mean: bool, n_scans: &[usize], nmz: usize) -> Result<Vec<f32>> {
     let mut out = crate::budget::try_vec(acc.len())?;
     if mean {
-        out.extend(
-            acc.iter()
-                .enumerate()
-                .map(|(i, v)| (v / n_scans[i / nmz].max(1) as f64) as f32),
-        );
+        out.extend(acc.iter().enumerate().map(|(i, v)| (v / n_scans[i / nmz].max(1) as f64) as f32));
     } else {
         out.extend(acc.iter().map(|&v| v as f32));
     }
@@ -474,12 +311,7 @@ mod apex_tests {
 
     #[test]
     fn slides_to_the_top_of_the_peak() {
-        let p = [
-            (5.00, 300.1, 10.0),
-            (5.02, 300.2, 90.0),
-            (5.04, 300.1, 40.0),
-            (5.30, 300.1, 500.0),
-        ];
+        let p = [(5.00, 300.1, 10.0), (5.02, 300.2, 90.0), (5.04, 300.1, 40.0), (5.30, 300.1, 500.0)];
         assert_eq!(apex(&p, 5.0, 0.05), Some((5.02, 300.2)));
         assert_eq!(apex(&p, 5.0, 0.4), Some((5.30, 300.1)));
     }
@@ -487,9 +319,6 @@ mod apex_tests {
     #[test]
     fn nothing_in_the_window_and_first_on_a_tie() {
         assert_eq!(apex(&[(9.0, 1.0, 5.0)], 5.0, 0.2), None);
-        assert_eq!(
-            apex(&[(5.0, 1.0, 7.0), (5.1, 2.0, 7.0)], 5.0, 0.2),
-            Some((5.0, 1.0))
-        );
+        assert_eq!(apex(&[(5.0, 1.0, 7.0), (5.1, 2.0, 7.0)], 5.0, 0.2), Some((5.0, 1.0)));
     }
 }

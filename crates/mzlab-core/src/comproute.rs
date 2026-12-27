@@ -32,11 +32,7 @@ fn peaks(text: Option<&str>) -> Option<Vec<(f64, f64)>> {
 
 /// `_weights`: `1,1,0.5` = (mass, isotopes, fragments); missing or bad = 1, 2, 1.
 fn weights(text: Option<&str>) -> (f64, f64, f64) {
-    let given: Option<Vec<f64>> = text
-        .unwrap_or("")
-        .split(',')
-        .map(|x| x.trim().parse::<f64>().ok().map(|v| v.max(0.0)))
-        .collect();
+    let given: Option<Vec<f64>> = text.unwrap_or("").split(',').map(|x| x.trim().parse::<f64>().ok().map(|v| v.max(0.0))).collect();
     let w = given.unwrap_or_default();
     let at = |i: usize, d: f64| w.get(i).copied().unwrap_or(d);
     (at(0, 1.0), at(1, 2.0), at(2, 1.0))
@@ -55,16 +51,8 @@ pub fn composition_try(q: &Query) -> Result<String> {
 /// The engine on a query whose spectrum is already prepared (`obs`, `frags`, `m1`, `m2` as numbers or peak lists).
 pub(crate) fn query_route(q: &Query) -> Result<String> {
     let bad = || Error::new("err.comp.query");
-    let mz: f64 = q
-        .get("mz")
-        .and_then(|s| s.trim().parse().ok())
-        .ok_or_else(bad)?;
-    let rdb: Option<Vec<f64>> = q
-        .some("rdb")
-        .unwrap_or("-1,100")
-        .split(',')
-        .map(|x| x.trim().parse().ok())
-        .collect();
+    let mz: f64 = q.get("mz").and_then(|s| s.trim().parse().ok()).ok_or_else(bad)?;
+    let rdb: Option<Vec<f64>> = q.some("rdb").unwrap_or("-1,100").split(',').map(|x| x.trim().parse().ok()).collect();
     let rdb = rdb.ok_or_else(bad)?;
     if rdb.len() < 2 {
         return Err(bad());
@@ -77,11 +65,7 @@ pub(crate) fn query_route(q: &Query) -> Result<String> {
         Some(s) => Some(s.trim().parse::<i32>().map_err(|_| bad())?),
         None => None,
     };
-    let max_results = q
-        .get("max")
-        .map_or(Some(10), |s| s.trim().parse::<i64>().ok())
-        .ok_or_else(bad)?
-        .min(200);
+    let max_results = q.get("max").map_or(Some(10), |s| s.trim().parse::<i64>().ok()).ok_or_else(bad)?.min(200);
     let o = Opts {
         elements,
         ion: q.some("ion").unwrap_or("[M+H]+"),
@@ -90,13 +74,7 @@ pub(crate) fn query_route(q: &Query) -> Result<String> {
         unit: q.get("unit").unwrap_or("ppm"),
         rdb: (rdb[0], rdb[1]),
         nitrogen: q.get("n").unwrap_or("none"),
-        rules: q
-            .some("rules")
-            .unwrap_or("")
-            .split(',')
-            .filter(|x| !x.is_empty())
-            .map(String::from)
-            .collect(),
+        rules: q.some("rules").unwrap_or("").split(',').filter(|x| !x.is_empty()).map(String::from).collect(),
         max_results: usize::try_from(max_results).map_err(|_| bad())?,
         parent: q.some("parent"),
         m1: maybe(q, "m1").ok_or_else(bad)?,
@@ -112,10 +90,7 @@ pub(crate) fn query_route(q: &Query) -> Result<String> {
         iso_noise_rel: float(q, "inoise", 1.0).ok_or_else(bad)?,
         min_fit: float(q, "minfit", 0.0).ok_or_else(bad)?,
         frag_ppm: maybe(q, "fppm").ok_or_else(bad)?,
-        norm: q
-            .some("norm")
-            .filter(|n| matches!(*n, "mono" | "max" | "sum"))
-            .unwrap_or("fit"),
+        norm: q.some("norm").filter(|n| matches!(*n, "mono" | "max" | "sum")).unwrap_or("fit"),
         ..Opts::default()
     };
     compose(mz, &o)

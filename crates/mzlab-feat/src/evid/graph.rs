@@ -324,9 +324,7 @@ pub fn build_graph(inp: &Inputs) -> Vec<Identity> {
 
 /// `ids` in the order of the graph.
 pub fn sort_graph(ids: &mut Vec<Identity>) {
-    crate::sortc::any_by(ids, |a, b| {
-        super::prepared::order(&super::prepared::Key::of(a), &super::prepared::Key::of(b))
-    });
+    crate::sortc::any_by(ids, |a, b| super::prepared::order(&super::prepared::Key::of(a), &super::prepared::Key::of(b)));
 }
 
 /// Everything that grades an identity: the proofs in a fixed order, the library MS2 proof apart, the detections and the filled cells.

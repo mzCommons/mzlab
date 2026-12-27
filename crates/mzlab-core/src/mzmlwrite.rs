@@ -36,14 +36,7 @@ pub struct Options {
 
 impl Default for Options {
     fn default() -> Self {
-        Options {
-            livello: ZLIB_LEVEL,
-            numpress: false,
-            thread: default_threads(),
-            dad: false,
-            dad_delay: crate::dad_delay::DadDelay::Off,
-            scrub_origin: false,
-        }
+        Options { livello: ZLIB_LEVEL, numpress: false, thread: default_threads(), dad: false, dad_delay: crate::dad_delay::DadDelay::Off, scrub_origin: false }
     }
 }
 
@@ -61,18 +54,11 @@ impl<W: Write> MzmlWriter<W> {
     fn start(out: W, h: &Header, opz: Options, indexed: bool) -> Result<Self> {
         let indexed = indexed && cfg!(any(not(target_family = "wasm"), feature = "indice"));
         let s = head_text(h, indexed, opz.scrub_origin);
-        let mut w = MzmlWriter {
-            out,
-            spectra: 0,
-            chroms: 0,
-            opz,
-            enc: Encoding::new(opz),
-            text: String::new(),
-            idx: indexed.then(index::Index::new),
-        };
+        let mut w = MzmlWriter { out, spectra: 0, chroms: 0, opz, enc: Encoding::new(opz), text: String::new(), idx: indexed.then(index::Index::new) };
         w.put(s.as_bytes())?;
         Ok(w)
     }
+
 
     /// The number of threads the writer encodes with (`Opzioni::thread`).
     pub fn thread(&self) -> usize {
@@ -80,10 +66,7 @@ impl<W: Write> MzmlWriter<W> {
     }
 
     pub fn open_spectra(&mut self, count: usize) -> Result<()> {
-        self.put(
-            format!("<spectrumList count=\"{count}\" defaultDataProcessingRef=\"conversion\">\n")
-                .as_bytes(),
-        )
+        self.put(format!("<spectrumList count=\"{count}\" defaultDataProcessingRef=\"conversion\">\n").as_bytes())
     }
 
     pub fn close_spectra(&mut self) -> Result<()> {
@@ -91,12 +74,7 @@ impl<W: Write> MzmlWriter<W> {
     }
 
     pub fn open_chromatograms(&mut self, count: usize) -> Result<()> {
-        self.put(
-            format!(
-                "<chromatogramList count=\"{count}\" defaultDataProcessingRef=\"conversion\">\n"
-            )
-            .as_bytes(),
-        )
+        self.put(format!("<chromatogramList count=\"{count}\" defaultDataProcessingRef=\"conversion\">\n").as_bytes())
     }
 
     pub fn close_chromatograms(&mut self) -> Result<()> {
@@ -138,18 +116,8 @@ impl<W: Write> MzmlWriter<W> {
 
     /// As `chromatogram`, with the polarity, the collision energy, the dwell and the window offsets of `terms`; what they leave out comes from the id.
     pub fn chromatogram_with(&mut self, c: &Chromatogram, terms: &ChromTerms) -> Result<()> {
-        let mut s = format!(
-            "<chromatogram index=\"{}\" id=\"{}\" defaultArrayLength=\"{}\">{}",
-            self.chroms,
-            esc(&c.id),
-            c.time.len(),
-            content::kind_term(c.kind, &c.id, &c.unit)
-        );
-        if matches!(
-            c.kind,
-            ChromKind::Pressure | ChromKind::Analog | ChromKind::Other | ChromKind::Pda
-        ) && !c.unit.is_empty()
-        {
+        let mut s = format!("<chromatogram index=\"{}\" id=\"{}\" defaultArrayLength=\"{}\">{}", self.chroms, esc(&c.id), c.time.len(), content::kind_term(c.kind, &c.id, &c.unit));
+        if matches!(c.kind, ChromKind::Pressure | ChromKind::Analog | ChromKind::Other | ChromKind::Pda) && !c.unit.is_empty() {
             s += &format!("<userParam name=\"unit\" value=\"{}\"/>", esc(&c.unit));
         }
         s += chromatogram_polarity(&c.id, terms);
@@ -161,8 +129,7 @@ impl<W: Write> MzmlWriter<W> {
         s += "<binaryDataArrayList count=\"2\">\n";
         self.enc.array(&mut s, "time", "time", Data::F64(&c.time))?;
         let (kind, unit) = content::values(c.kind, &c.unit);
-        self.enc
-            .array(&mut s, kind, unit, Data::F64(&c.intensity))?;
+        self.enc.array(&mut s, kind, unit, Data::F64(&c.intensity))?;
         s += "</binaryDataArrayList></chromatogram>\n";
         self.chroms += 1;
         self.mark(false, &c.id);
@@ -234,18 +201,7 @@ pub struct ProcStep {
 /// The `software` elements of the steps, `step1`, `step2`, ... (the first id the methods refer to).
 #[cfg(not(target_family = "wasm"))]
 fn step_software(steps: &[ProcStep]) -> String {
-    let one = |(i, p): (usize, &ProcStep)| {
-        format!(
-            "<software id=\"step{}\" version=\"{}\">{}</software>",
-            i + 1,
-            esc(&p.version),
-            cv(
-                "MS:1000799",
-                "custom unreleased software tool",
-                esc(&p.software)
-            )
-        )
-    };
+    let one = |(i, p): (usize, &ProcStep)| format!("<software id=\"step{}\" version=\"{}\">{}</software>", i + 1, esc(&p.version), cv("MS:1000799", "custom unreleased software tool", esc(&p.software)));
     steps.iter().enumerate().map(one).collect()
 }
 
@@ -255,17 +211,8 @@ fn step_methods(h: &Header) -> String {
     let first = 1 + h.centroided as usize;
     let mut s = String::new();
     for (i, p) in h.steps.iter().enumerate() {
-        s += &format!(
-            "</processingMethod><processingMethod order=\"{}\" softwareRef=\"step{}\">{}",
-            first + i,
-            i + 1,
-            cv(&p.accession, &p.name, "")
-        );
-        s += &p
-            .params
-            .iter()
-            .map(|(k, v)| format!("<userParam name=\"{}\" value=\"{}\"/>", esc(k), esc(v)))
-            .collect::<String>();
+        s += &format!("</processingMethod><processingMethod order=\"{}\" softwareRef=\"step{}\">{}", first + i, i + 1, cv(&p.accession, &p.name, ""));
+        s += &p.params.iter().map(|(k, v)| format!("<userParam name=\"{}\" value=\"{}\"/>", esc(k), esc(v))).collect::<String>();
     }
     s
 }
@@ -344,49 +291,20 @@ const INDEXED_OPEN: &str = "<indexedmzML xmlns=\"http://psi.hupo.org/ms/mzml\" x
 /// The header of the mzML up to the `userParam`s of `<run>`; not generic over the writer, so one copy whatever `W`.
 fn head_text(h: &Header, indexed: bool, scrub: bool) -> String {
     let mut s = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
-    if indexed {
-        s += INDEXED_OPEN;
-    }
+    if indexed { s += INDEXED_OPEN; }
     s += "<mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\" id=\"mzlab\">\n";
     s += &format!("<cvList count=\"2\"><cv id=\"MS\" fullName=\"Proteomics Standards Initiative Mass Spectrometry Ontology\" version=\"{CV_VERSION}\" URI=\"https://raw.githubusercontent.com/HUPO-PSI/psi-ms-CV/master/psi-ms.obo\"/><cv id=\"UO\" fullName=\"Unit Ontology\" version=\"09:04:2014\" URI=\"https://raw.githubusercontent.com/bio-ontology-research-group/unit-ontology/master/unit.obo\"/></cvList>\n");
-    let ms1 = if h.no_ms1 {
-        String::new()
-    } else {
-        cv("MS:1000579", "MS1 spectrum", "")
-    };
-    let content = ms1
-        + &h.content
-            .iter()
-            .map(|(a, n)| cv(a, n, ""))
-            .collect::<String>();
-    s += &format!(
-        "<fileDescription><fileContent>{content}</fileContent>{}{}</fileDescription>\n",
-        source_list(h),
-        h.opaque.contact_text()
-    );
+    let ms1 = if h.no_ms1 { String::new() } else { cv("MS:1000579", "MS1 spectrum", "") };
+    let content = ms1 + &h.content.iter().map(|(a, n)| cv(a, n, "")).collect::<String>();
+    s += &format!("<fileDescription><fileContent>{content}</fileContent>{}{}</fileDescription>\n", source_list(h), h.opaque.contact_text());
     if let Some((id, name)) = &h.sample {
-        s += &format!(
-            "<sampleList count=\"1\"><sample id=\"{}\" name=\"{}\"/></sampleList>\n",
-            xml_id(id),
-            esc(name)
-        );
+        s += &format!("<sampleList count=\"1\"><sample id=\"{}\" name=\"{}\"/></sampleList>\n", xml_id(id), esc(name));
     }
     s += &format!("<softwareList count=\"{}\"><software id=\"mzlab\" version=\"{}\">{}</software>{}</softwareList>\n", 1 + h.centroided as usize + h.extra_software.len() + h.steps.len(), esc(&h.software.1), cv("MS:1000799", "custom unreleased software tool", esc(&h.software.0)),
         h.extra_software.iter().enumerate().map(|(i, (a, n, v))| format!("<software id=\"acq{}\" version=\"{}\">{}</software>", i + 1, esc(v), header_term(a, n))).collect::<String>() + &if h.centroided { format!("<software id=\"mzlab-centroids\" version=\"{}\">{}</software>", esc(&h.software.1), cv("MS:1000799", "custom unreleased software tool", "mzLab centroids")) } else { String::new() } + &step_software(&h.steps));
     let many = h.configs.len() >= 2;
-    s += &format!(
-        "{}<instrumentConfigurationList count=\"{}\">",
-        h.opaque.settings_text(),
-        if many { h.configs.len() } else { 1 }
-    );
-    for (i, comps) in if many {
-        h.configs.iter().collect()
-    } else {
-        vec![&h.components]
-    }
-    .into_iter()
-    .enumerate()
-    {
+    s += &format!("{}<instrumentConfigurationList count=\"{}\">", h.opaque.settings_text(), if many { h.configs.len() } else { 1 });
+    for (i, comps) in if many { h.configs.iter().collect() } else { vec![&h.components] }.into_iter().enumerate() {
         s += &format!("<instrumentConfiguration id=\"IC{}\">", i + 1);
         s += &instrument_terms(h);
         s += &component_list(comps);
@@ -396,29 +314,17 @@ fn head_text(h: &Header, indexed: bool, scrub: bool) -> String {
     s += "<dataProcessingList count=\"1\"><dataProcessing id=\"conversion\"><processingMethod order=\"0\" softwareRef=\"mzlab\">";
     s += &cv("MS:1000544", "Conversion to mzML", "");
     if h.centroided {
-        s += &format!(
-            "</processingMethod><processingMethod order=\"1\" softwareRef=\"mzlab-centroids\">{}",
-            cv("MS:1000035", "peak picking", "")
-        );
+        s += &format!("</processingMethod><processingMethod order=\"1\" softwareRef=\"mzlab-centroids\">{}", cv("MS:1000035", "peak picking", ""));
     }
     s += &step_methods(h);
     s += &format!("</processingMethod></dataProcessing></dataProcessingList>\n<run id=\"{}\" defaultInstrumentConfigurationRef=\"IC1\"{}>\n", xml_id(&h.run), h.acquired.as_ref().map(|t| format!(" startTimeStamp=\"{}\"", esc(t))).unwrap_or_default());
     let run_at = s.rfind("<run ").unwrap_or(s.len());
-    for (k, v) in h
-        .run_params
-        .iter()
-        .filter(|(k, _)| !(scrub && crate::method_origin::is_identity_param(k)))
-    {
+    for (k, v) in h.run_params.iter().filter(|(k, _)| !(scrub && crate::method_origin::is_identity_param(k))) {
         let open = format!("<userParam name=\"{}\" value=\"", esc(k));
         // the readers of the document read DOC_MAX bytes after `<run`: a longer one is cut to that room, never lost whole (`method_fit`)
         let v = if k == crate::method::USERPARAM {
             let scrubbed;
-            let v = if scrub {
-                scrubbed = crate::method_origin::scrub(v);
-                &scrubbed
-            } else {
-                v
-            };
+            let v = if scrub { scrubbed = crate::method_origin::scrub(v); &scrubbed } else { v };
             let room = crate::method_fit::DOC_MAX.saturating_sub(s.len() - run_at + open.len() + 4);
             crate::method_fit::fit(v, room, &|d| esc(d).len())
         } else {
@@ -457,10 +363,7 @@ fn srm_windows(c: &Chromatogram, q1: f64, q3: f64, terms: &ChromTerms) -> String
 /// The target of an isolation window and the offsets the file gives.
 fn isolation(target: f64, offsets: [Option<f64>; 2]) -> String {
     let mut s = mz_cv("MS:1000827", "isolation window target m/z", target);
-    for (v, (acc, name)) in offsets.into_iter().zip([
-        ("MS:1000828", "isolation window lower offset"),
-        ("MS:1000829", "isolation window upper offset"),
-    ]) {
+    for (v, (acc, name)) in offsets.into_iter().zip([("MS:1000828", "isolation window lower offset"), ("MS:1000829", "isolation window upper offset")]) {
         s += &v.map_or(String::new(), |v| mz_cv(acc, name, v));
     }
     s
@@ -468,16 +371,9 @@ fn isolation(target: f64, offsets: [Option<f64>; 2]) -> String {
 
 /// The scan polarity of a chromatogram: that of its terms, or the one its id spells (`polarity=` or the sign of msconvert), else nothing.
 fn chromatogram_polarity(id: &str, terms: &ChromTerms) -> &'static str {
-    match Some(terms.polarity)
-        .filter(|p| *p != 0)
-        .or_else(|| crate::mzmlhead::chromid::id_polarity(id))
-    {
-        Some(1) => {
-            "<cvParam cvRef=\"MS\" accession=\"MS:1000130\" name=\"positive scan\" value=\"\"/>"
-        }
-        Some(-1) => {
-            "<cvParam cvRef=\"MS\" accession=\"MS:1000129\" name=\"negative scan\" value=\"\"/>"
-        }
+    match Some(terms.polarity).filter(|p| *p != 0).or_else(|| crate::mzmlhead::chromid::id_polarity(id)) {
+        Some(1) => "<cvParam cvRef=\"MS\" accession=\"MS:1000130\" name=\"positive scan\" value=\"\"/>",
+        Some(-1) => "<cvParam cvRef=\"MS\" accession=\"MS:1000129\" name=\"negative scan\" value=\"\"/>",
         _ => "",
     }
 }
@@ -485,10 +381,7 @@ fn chromatogram_polarity(id: &str, terms: &ChromTerms) -> &'static str {
 /// The dwell time (as for SRM) and the precursor of a SIM chromatogram: its Q1 as the isolation window target, with no activation (nothing is fragmented).
 fn sim_window(c: &Chromatogram, q1: f64, terms: &ChromTerms) -> String {
     let dwell = crate::mzmlsrm::dwell_param(&c.id, terms);
-    format!(
-        "{dwell}<precursor><isolationWindow>{}</isolationWindow><activation/></precursor>",
-        isolation(q1, terms.q1)
-    )
+    format!("{dwell}<precursor><isolationWindow>{}</isolationWindow><activation/></precursor>", isolation(q1, terms.q1))
 }
 
 /// The `sourceFileList` of the header; the schema wants at least one child, so no source means no list.
@@ -500,21 +393,13 @@ fn source_list(h: &Header) -> String {
     let named = source_terms::by_name(&h.sources);
     for (i, f) in h.sources.iter().enumerate() {
         let mut inner: String = match h.source_cv.is_empty() {
-            true => named[i]
-                .iter()
-                .filter(|(a, _)| !a.is_empty())
-                .map(|(a, n)| cv(a, n, ""))
-                .collect(),
+            true => named[i].iter().filter(|(a, _)| !a.is_empty()).map(|(a, n)| cv(a, n, "")).collect(),
             false => h.source_cv.iter().map(|(a, n)| cv(a, n, "")).collect(),
         };
         if let Some(x) = h.source_sha1.get(i) {
             inner += &cv("MS:1000569", "SHA-1", esc(x));
         }
-        s += &format!(
-            "<sourceFile id=\"SRC{}\" name=\"{}\" location=\"file:///\">{inner}</sourceFile>",
-            i + 1,
-            esc(f)
-        );
+        s += &format!("<sourceFile id=\"SRC{}\" name=\"{}\" location=\"file:///\">{inner}</sourceFile>", i + 1, esc(f));
     }
     s + "</sourceFileList>"
 }
@@ -522,30 +407,27 @@ fn source_list(h: &Header) -> String {
 mod content;
 pub(crate) use content::file_content;
 mod cvparam;
+use cvparam::{cv, cv_into, mz_cv, mz_cv_into, unit_cv_into, window_into};
 #[cfg(feature = "precursori")]
 use cvparam::unit_cv_str_into;
-use cvparam::{cv, cv_into, mz_cv, mz_cv_into, unit_cv_into, window_into};
 mod encoding;
 pub mod opaque;
 mod source_terms;
 /// The terms of the sources whose name says what they are, for the readers of a header (`scantable`).
 pub(crate) fn terms_by_name(names: &[String]) -> impl Iterator<Item = &'static str> {
-    source_terms::by_name(names)
-        .into_iter()
-        .flatten()
-        .map(|(a, _)| *a)
+    source_terms::by_name(names).into_iter().flatten().map(|(a, _)| *a)
 }
 mod compression;
 pub use compression::compression_options;
 mod matrix;
-mod thread;
 #[cfg(any(not(target_family = "wasm"), feature = "uv-out"))]
 mod uv;
-use encoding::{Data, Encoding};
+mod thread;
 pub use thread::default_threads;
-mod head;
+use encoding::{Encoding, Data};
 #[cfg(not(target_family = "wasm"))]
 mod pool;
+mod head;
 pub(crate) use head::{spectrum_head, spectrum_head_into, LEVEL_UNKNOWN};
 mod head_terms;
 pub(crate) use head_terms::spectrum_terms;
@@ -585,8 +467,6 @@ fn scan_into(s: &mut String, extra: &SpectrumExtra) {
     #[cfg(not(feature = "precursori"))]
     let _ = (s, extra);
 }
-#[cfg(feature = "mobility")]
-mod frame;
 #[cfg(any(not(target_family = "wasm"), feature = "indice"))]
 mod index;
 #[cfg(all(target_family = "wasm", not(feature = "indice")))]
@@ -595,31 +475,33 @@ mod index;
 #[cfg(not(target_family = "wasm"))]
 pub mod reindex;
 #[cfg(feature = "mobility")]
+mod frame;
+#[cfg(feature = "mobility")]
 pub(crate) use frame::unit_of;
 #[cfg(feature = "mobility")]
 pub use frame::{Column, Frame, ARRAYS as MOBILITY_ARRAYS, DRIFT as DRIFT_ARRAY};
 mod text;
 pub use text::{generic_name, generic_term, generic_user_name};
 // `xml_char` is used by the validator and `method_raw`; a module with neither (`wiffwrite`) leaves it unused
-use text::xml_id;
-use text::{component_list, header_term, instrument_terms};
 #[allow(unused_imports)]
 pub(crate) use text::{esc, esc_into, xml_char};
+use text::xml_id;
+use text::{component_list, header_term, instrument_terms};
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-mod tests_head_terms;
-#[cfg(test)]
 mod tests_index;
-#[cfg(all(test, not(target_family = "wasm")))]
-mod tests_pool;
 #[cfg(all(test, feature = "precursori"))]
 mod tests_precursors;
-#[cfg(test)]
-mod tests_units;
-#[cfg(test)]
-mod tests_xmlchar;
 #[cfg(test)]
 mod tests_xsd;
 #[cfg(test)]
 mod tests_xsd_instrument;
+#[cfg(test)]
+mod tests_xmlchar;
+#[cfg(test)]
+mod tests_head_terms;
+#[cfg(all(test, not(target_family = "wasm")))]
+mod tests_pool;
+#[cfg(test)]
+mod tests_units;

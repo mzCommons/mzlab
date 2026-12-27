@@ -5,7 +5,11 @@
 #![forbid(unsafe_code)]
 // the .wasm of `finder_edge` alone has no step that writes to a sink or reads the stored files
 #![cfg_attr(
-    not(any(feature = "detect", feature = "proofs", feature = "untargeted")),
+    not(any(
+        feature = "detect",
+        feature = "proofs",
+        feature = "untargeted"
+    )),
     allow(dead_code)
 )]
 use js_sys::{Array, Function, Uint8Array};
@@ -13,96 +17,70 @@ use js_sys::{Array, Function, Uint8Array};
 use mzlab_core::budget::MemBudget;
 use mzlab_core::budget::{Hashing, WriteAt};
 use mzlab_core::error::{Error, Result};
-#[cfg(any(
-    feature = "detect",
-    feature = "proofs",
-    feature = "untargeted",
-    feature = "flow_tab"
-))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_tab"))]
 use mzlab_core::idxread::Index;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::json::Out;
 use mzlab_feat::slabs::Stored;
 use wasm_bindgen::prelude::*;
-#[cfg(any(
-    feature = "detect",
-    feature = "proofs",
-    feature = "untargeted",
-    feature = "flow_ms2",
-    feature = "flow_tab"
-))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 mod blocks_js;
 #[cfg(feature = "finder_edge")]
 pub mod finder_edge;
 pub mod progress_js;
 // the plain modules live in `mzlab-ops`; re-exported under their old paths
+pub use mzlab_ops::run::feat::{estimate, run, run_evid, run_tp};
 #[cfg(any(feature = "detect", feature = "untargeted"))]
 pub use mzlab_ops::run::feat::cache;
+#[cfg(feature = "detect")]
+pub use mzlab_ops::run::feat::{family, run_estimate};
 #[cfg(feature = "interp")]
 pub use mzlab_ops::run::feat::interp;
 #[cfg(feature = "untargeted")]
 pub use mzlab_ops::run::feat::untargeted;
-pub use mzlab_ops::run::feat::{estimate, run, run_evid, run_tp};
-#[cfg(feature = "detect")]
-pub use mzlab_ops::run::feat::{family, run_estimate};
 #[cfg(any(feature = "detect", feature = "untargeted"))]
 mod cache_js;
+#[cfg(feature = "detect")]
+mod family_js;
+#[cfg(feature = "interp")]
+mod interp_js;
 #[cfg(feature = "detect")]
 mod estimate_js;
 #[cfg(feature = "detect")]
 mod estimate_opt_js;
 #[cfg(feature = "proofs")]
 mod evidence_js;
-#[cfg(feature = "detect")]
-mod family_js;
-#[cfg(feature = "interp")]
-mod interp_js;
 #[cfg(feature = "proofs")]
-pub use evidence_js::{
-    build_evidence, build_evidence_to, load_hypotheses, run_hypotheses, Hypotheses,
-};
+pub use evidence_js::{build_evidence, build_evidence_to, load_hypotheses, run_hypotheses, Hypotheses};
 #[cfg(feature = "proofs")]
 mod run_dig_js;
 #[cfg(feature = "proofs")]
 mod run_tp_js;
 #[cfg(feature = "proofs")]
 pub use mzlab_ops::run::feat::state;
-#[cfg(feature = "flow_tab")]
-pub mod run_compare;
-#[cfg(feature = "flow_tab")]
-pub mod run_kinclass;
 #[cfg(feature = "detect")]
 mod run_meta_js;
-#[cfg(feature = "flow_tab")]
-pub mod run_methods;
-#[cfg(feature = "flow_tab")]
-pub mod run_mrm;
+pub mod spill_js; pub mod series_js;
 #[cfg(any(feature = "flow_ms2", feature = "flow_formula"))]
 pub mod run_ms2;
-#[cfg(feature = "flow_ms2")]
-mod run_noise;
-#[cfg(feature = "flow_tab")]
-pub mod run_package;
-#[cfg(feature = "flow_tab")]
-pub mod run_pillars;
-#[cfg(feature = "flow_tab")]
-pub mod run_quant;
 #[cfg(any(feature = "flow_ms2", feature = "flow_formula", feature = "flow_tab"))]
 mod run_read;
-#[cfg(feature = "flow_tab")]
-pub mod run_reports;
-#[cfg(feature = "flow_tab")]
-pub mod run_scheme;
-#[cfg(feature = "flow_tab")]
-pub mod run_stat;
-#[cfg(feature = "flow_tab")]
-pub mod run_tab;
-#[cfg(feature = "flow_tab")]
-pub mod run_trend;
+#[cfg(feature = "flow_ms2")]
+mod run_noise;
 #[cfg(feature = "flow_ms2")]
 mod run_why;
-pub mod series_js;
-pub mod spill_js;
+#[cfg(feature = "flow_tab")] pub mod run_tab;
+#[cfg(feature = "flow_tab")] pub mod run_reports;
+#[cfg(feature = "flow_tab")] pub mod run_mrm;
+#[cfg(feature = "flow_tab")] pub mod run_stat;
+#[cfg(feature = "flow_tab")] pub mod run_compare;
+#[cfg(feature = "flow_tab")] pub mod run_kinclass;
+#[cfg(feature = "flow_tab")] pub mod run_pillars;
+#[cfg(feature = "flow_tab")] pub mod run_trend;
+#[cfg(feature = "flow_tab")] pub mod run_scheme;
+#[cfg(feature = "flow_tab")] pub mod run_methods;
+#[cfg(feature = "flow_tab")] pub mod run_package;
+#[cfg(feature = "flow_tab")] pub mod run_quant;
 
 /// Stable version of the bridge: the page checks that the loaded `.wasm` is the one it was built with.
 const BRIDGE: &str = "mzfeat-wasm/1";
@@ -162,30 +140,13 @@ impl ReadAt for JsReader {
     }
 }
 
-#[cfg(any(
-    feature = "detect",
-    feature = "proofs",
-    feature = "untargeted",
-    feature = "flow_ms2",
-    feature = "flow_tab"
-))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 /// Index `k` of `together` open at the same time (their blocks share one budget, `blocks_js::shape`).
-fn open_in(
-    read: &Function,
-    k: usize,
-    size: f64,
-    together: usize,
-) -> Result<Index<Box<dyn ReadAt>>> {
+fn open_in(read: &Function, k: usize, size: f64, together: usize) -> Result<Index<Box<dyn ReadAt>>> {
     Index::open(blocks_of(read, k, size, together), size as u64)
 }
 
-#[cfg(any(
-    feature = "detect",
-    feature = "proofs",
-    feature = "untargeted",
-    feature = "flow_ms2",
-    feature = "flow_tab"
-))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 /// The reader of index `k` that `open_in` opens: boxed, the one reader type of every index of this module (`lrscreen::Centroids` is boxed too).
 fn blocks_of(read: &Function, k: usize, size: f64, together: usize) -> Box<dyn ReadAt> {
     let r = JsReader {
@@ -195,13 +156,7 @@ fn blocks_of(read: &Function, k: usize, size: f64, together: usize) -> Box<dyn R
     Box::new(blocks_js::Blocks::over(r, size as u64, together))
 }
 
-#[cfg(any(
-    feature = "detect",
-    feature = "proofs",
-    feature = "untargeted",
-    feature = "flow_ms2",
-    feature = "flow_tab"
-))]
+#[cfg(any(feature = "detect", feature = "proofs", feature = "untargeted", feature = "flow_ms2", feature = "flow_tab"))]
 fn open_one(read: &Function, k: usize, size: f64) -> Result<Index<Box<dyn ReadAt>>> {
     open_in(read, k, size, 1)
 }
@@ -250,10 +205,7 @@ fn to_sink(
     write: Function,
     step: impl FnOnce(&mut Hashing<JsSink>) -> Result<()>,
 ) -> std::result::Result<String, JsValue> {
-    let mut sink = Hashing::new(JsSink {
-        write: Some(write),
-        held: Vec::new(),
-    });
+    let mut sink = Hashing::new(JsSink { write: Some(write), held: Vec::new() });
     step(&mut sink).map_err(js_err)?;
     let (_, n, sha) = sink.finish();
     Ok(written(n, &sha))
@@ -322,26 +274,12 @@ pub fn detect_file(
 #[wasm_bindgen]
 #[allow(clippy::too_many_arguments)] // signature of the page
 pub fn detect_file_to(
-    read: Function,
-    size: f64,
-    name: &str,
-    recipe: &str,
-    write: Function,
-    progress: Option<Function>,
-    budget_mb: Option<f64>,
-    original: Option<String>,
+    read: Function, size: f64, name: &str, recipe: &str, write: Function, progress: Option<Function>, budget_mb: Option<f64>, original: Option<String>,
 ) -> std::result::Result<String, JsValue> {
     let mut ix = open_one(&read, 0, size).map_err(js_err)?;
     let r = run::recipe_for(recipe, &mut ix).map_err(js_err)?;
-    estimate::detect_fits(
-        &mut ix,
-        &r,
-        mzlab_core::budget::MemBudget::from_request(budget_mb.unwrap_or(0.0)).cap(),
-    )
-    .map_err(js_err)?;
-    to_sink(write, |sink| {
-        progress_js::detect_to(&mut ix, (name, original), &r, sink, progress)
-    })
+    estimate::detect_fits(&mut ix, &r, mzlab_core::budget::MemBudget::from_request(budget_mb.unwrap_or(0.0)).cap()).map_err(js_err)?;
+    to_sink(write, |sink| progress_js::detect_to(&mut ix, (name, original), &r, sink, progress))
 }
 
 #[cfg(feature = "detect")]

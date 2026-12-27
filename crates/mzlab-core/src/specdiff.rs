@@ -76,11 +76,7 @@ impl Mean {
         match &self.b {
             Some(b) if self.points.is_some() => {
                 let (step, ppm) = self.points.unwrap_or_default();
-                let made = Made {
-                    scans: b.n.max(1),
-                    ppm: if b.n > 1 { ppm } else { 0.0 },
-                    own: b.own.as_ref(),
-                };
+                let made = Made { scans: b.n.max(1), ppm: if b.n > 1 { ppm } else { 0.0 }, own: b.own.as_ref() };
                 hr_peaks(&b.mz, &b.y, step, made, least)
             }
             Some(b) if self.unit => merge_unit(&b.mz, &b.y),
@@ -93,25 +89,15 @@ impl Mean {
 impl<R: ReadAt> Routes<R> {
     /// `None` = not this case (no background asked, or a request Python must answer).
     pub fn diff_request(&mut self, q: &Query) -> Result<Option<DiffReq>> {
-        let Some(bg_k) = q.some("bgk").and_then(|v| v.trim().parse::<usize>().ok()) else {
-            return Ok(None);
-        };
-        let (Some(rt0), Some(rt1), Some(b0), Some(b1)) = (
-            q.num("rt0")?,
-            q.num("rt1")?,
-            q.num("bgrt0")?,
-            q.num("bgrt1")?,
-        ) else {
-            return Ok(None);
-        };
+        let Some(bg_k) = q.some("bgk").and_then(|v| v.trim().parse::<usize>().ok()) else { return Ok(None) };
+        let (Some(rt0), Some(rt1), Some(b0), Some(b1)) = (q.num("rt0")?, q.num("rt1")?, q.num("bgrt0")?, q.num("bgrt1")?) else { return Ok(None) };
         let level = q.level();
         let hr_flag = q.get("hr") != Some("0");
         let precursor = q.num("precursor")?;
         let (tol, _) = self.window_tol(level, precursor, hr_flag);
         let rebin = match q.some("rebin") {
             Some(t) => {
-                let rule = Rule::parse(t)
-                    .ok_or_else(|| Error::new("err.spectrum.rebin").with("value", t.to_string()))?;
+                let rule = Rule::parse(t).ok_or_else(|| Error::new("err.spectrum.rebin").with("value", t.to_string()))?;
                 Some((rule, q.some("mzoff").map(String::from)))
             }
             None => None,
@@ -146,60 +132,32 @@ impl<R: ReadAt> Routes<R> {
         let hr = hr_profile(scans, level == 1, hr_flag);
         let on = hr.on && !profile;
         match precursor {
-            Some(p) if level > 1 && p != 0.0 && on => {
-                (crate::hrroutes::precursor_tol(p, hr.ppm), on)
-            }
+            Some(p) if level > 1 && p != 0.0 && on => (crate::hrroutes::precursor_tol(p, hr.ppm), on),
             _ => (0.6, on),
         }
     }
 
     /// `Item._binned` of a window with the tolerance on the precursor given: `None` = Python's.
-    pub fn mean_window(
-        &mut self,
-        r: &DiffReq,
-        (lo, hi): (f64, f64),
-        filt: Option<&str>,
-    ) -> Result<Option<Mean>> {
-        let Some((cell, hr_on)) = self.cell_rule(r)? else {
-            return Ok(None);
-        };
+    pub fn mean_window(&mut self, r: &DiffReq, (lo, hi): (f64, f64), filt: Option<&str>) -> Result<Option<Mean>> {
+        let Some((cell, hr_on)) = self.cell_rule(r)? else { return Ok(None) };
         let args = (r.precursor, r.tol);
         let hr = hr_profile(&self.idx.scans, r.level == 1, r.hr_flag);
         let points = match cell {
             Cell::Step(step) if hr.on => Some((step, hr.ppm)),
             _ => None,
         };
-        Ok(Some(Mean {
-            points,
-            b: self.binned_lines(r.level, (lo, hi), args, filt, |m| cell.of(m), cell.join())?,
-            hr_on,
-            unit: matches!(cell, Cell::Bin(_)),
-        }))
+        Ok(Some(Mean { points, b: self.binned_lines(r.level, (lo, hi), args, filt, |m| cell.of(m), cell.join())?, hr_on, unit: matches!(cell, Cell::Bin(_)) }))
     }
 
     /// The mean background: one window, or the two windows as one mean of all their scans (`n` = both counts summed; the scan counts apart).
     fn mean_bg(&mut self, r: &DiffReq) -> Result<Option<(Mean, [usize; 2])>> {
-        let Some(a) = self.mean_window(r, r.bg_window, None)? else {
-            return Ok(None);
-        };
+        let Some(a) = self.mean_window(r, r.bg_window, None)? else { return Ok(None) };
         let n1 = a.b.as_ref().map_or(0, |b| b.n);
-        let Some(w2) = r.bg_window2 else {
-            return Ok(Some((a, [n1, 0])));
-        };
-        let Some(b) = self.mean_window(r, w2, None)? else {
-            return Ok(None);
-        };
-        let Some((cell, _)) = self.cell_rule(r)? else {
-            return Ok(None);
-        };
+        let Some(w2) = r.bg_window2 else { return Ok(Some((a, [n1, 0]))) };
+        let Some(b) = self.mean_window(r, w2, None)? else { return Ok(None) };
+        let Some((cell, _)) = self.cell_rule(r)? else { return Ok(None) };
         let n2 = b.b.as_ref().map_or(0, |b| b.n);
-        Ok(Some((
-            Mean {
-                b: merge(a.b, b.b, cell),
-                ..a
-            },
-            [n1, n2],
-        )))
+        Ok(Some((Mean { b: merge(a.b, b.b, cell), ..a }, [n1, n2])))
     }
 
     /// How the peaks of a level are cut into cells (profile step, 3 ppm log cells at high resolution, `bin` Da), and whether that is high resolution.
@@ -207,16 +165,10 @@ impl<R: ReadAt> Routes<R> {
         let level = r.level;
         let pool_profile = {
             let of: Vec<_> = self.idx.scans.iter().filter(|s| s.level == level).collect();
-            if of.is_empty() {
-                self.idx.scans.iter().any(|s| s.profile)
-            } else {
-                of.iter().any(|s| s.profile)
-            }
+            if of.is_empty() { self.idx.scans.iter().any(|s| s.profile) } else { of.iter().any(|s| s.profile) }
         };
         if pool_profile {
-            let Some((_, step)) = self.profile_level(level)? else {
-                return Ok(None);
-            };
+            let Some((_, step)) = self.profile_level(level)? else { return Ok(None) };
             return Ok(Some((Cell::Step(step), false)));
         }
         let (_, hr_on) = self.window_tol(level, r.precursor, r.hr_flag);
@@ -246,11 +198,7 @@ impl Cell {
         }
     }
     fn join(self) -> Option<f64> {
-        if let Cell::Log(_, ppm) = self {
-            Some(ppm)
-        } else {
-            None
-        }
+        if let Cell::Log(_, ppm) = self { Some(ppm) } else { None }
     }
 }
 
@@ -273,10 +221,7 @@ fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell) -> Option<Binned> {
             c.1[i] = true;
         }
     }
-    let (mut mz, mut y): (Vec<f64>, Vec<f64>) = cells
-        .values()
-        .map(|c| (c.0.mz(), c.0.sy / n as f64))
-        .unzip();
+    let (mut mz, mut y): (Vec<f64>, Vec<f64>) = cells.values().map(|c| (c.0.mz(), c.0.sy / n as f64)).unzip();
     if let Some(ppm) = cell.join() {
         // the two means, seen as two scans: an ion on the border of a cell can be on one side in each
         let mut t = Together::default();
@@ -289,24 +234,11 @@ fn merge(a: Option<Binned>, b: Option<Binned>, cell: Cell) -> Option<Binned> {
     sel.extend(b.sel);
     let mut scan_ids = a.scan_ids;
     scan_ids.extend(b.scan_ids);
-    Some(Binned {
-        mz,
-        y,
-        n,
-        sel,
-        in_win: vec![],
-        scan_ids,
-        no: None,
-        own: a.own.or(b.own),
-    })
+    Some(Binned { mz, y, n, sel, in_win: vec![], scan_ids, no: None, own: a.own.or(b.own) })
 }
 
 /// The background of `req`: from the file `bg`, else the main file.
-fn background<R: ReadAt>(
-    main: &mut Routes<R>,
-    bg: Option<&mut Routes<R>>,
-    req: &DiffReq,
-) -> Result<Option<(Mean, [usize; 2])>> {
+fn background<R: ReadAt>(main: &mut Routes<R>, bg: Option<&mut Routes<R>>, req: &DiffReq) -> Result<Option<(Mean, [usize; 2])>> {
     match bg {
         Some(other) => other.mean_bg(req),
         None => main.mean_bg(req),
@@ -314,11 +246,7 @@ fn background<R: ReadAt>(
 }
 
 /// The answer for `req`: `bg` = the routes of the background file (`None` = the file itself).
-pub fn spectrum_diff<R: ReadAt>(
-    main: &mut Routes<R>,
-    bg: Option<&mut Routes<R>>,
-    req: &DiffReq,
-) -> Result<Option<String>> {
+pub fn spectrum_diff<R: ReadAt>(main: &mut Routes<R>, bg: Option<&mut Routes<R>>, req: &DiffReq) -> Result<Option<String>> {
     let before = std::mem::replace(&mut main.msn.opts.only, req.only);
     let m = main.mean_window(req, req.window, req.filt.as_deref());
     main.msn.opts.only = before;
@@ -329,9 +257,7 @@ pub fn spectrum_diff<R: ReadAt>(
     let (mut mz, mut y) = m.lines(LEAST);
     let (mut scans, mut clipped) = ([0, 0], (0usize, 0.0f64));
     if !mz.is_empty() {
-        let Some((r, n)) = background(main, bg, req)? else {
-            return Ok(None);
-        };
+        let Some((r, n)) = background(main, bg, req)? else { return Ok(None) };
         scans = n;
         // a background ion is taken off however low it is; what only the background has is listed from the same share as the peaks
         let (rmz, ry) = r.lines(0.0);
@@ -347,10 +273,7 @@ pub fn spectrum_diff<R: ReadAt>(
         }
     }
     let mut o = Out::default();
-    o.raw("{\"mode\":\"centroid\",\"diff\":true,\"mz\":")
-        .rounded(&mz, 4)
-        .raw(",\"y\":")
-        .means(&y);
+    o.raw("{\"mode\":\"centroid\",\"diff\":true,\"mz\":").rounded(&mz, 4).raw(",\"y\":").means(&y);
     match &m.b {
         Some(b) => {
             o.raw(",\"scans\":").int(b.n as i64);
@@ -360,24 +283,13 @@ pub fn spectrum_diff<R: ReadAt>(
             o.raw(",\"scans\":0,\"i0\":null,\"i1\":null,\"n\":0");
         }
     }
-    evidence(
-        &mut o,
-        req,
-        scans,
-        clipped,
-        (if m.exact() { "ppm" } else { "nominal" }, req.tol_ppm(&m)),
-    );
+    evidence(&mut o, req, scans, clipped, (if m.exact() { "ppm" } else { "nominal" }, req.tol_ppm(&m)));
     o.raw("}");
     Ok(Some(o.0))
 }
 
 /// Rows whose value is not zero; with `clip` only those above zero, the ones taken away counted with their summed (negative) value.
-fn keep<T>(
-    rows: Vec<T>,
-    val: impl Fn(&T) -> f64,
-    clip: bool,
-    clipped: &mut (usize, f64),
-) -> Vec<T> {
+fn keep<T>(rows: Vec<T>, val: impl Fn(&T) -> f64, clip: bool, clipped: &mut (usize, f64)) -> Vec<T> {
     let mut out = Vec::with_capacity(rows.len());
     for r in rows {
         let v = val(&r);
@@ -395,13 +307,7 @@ fn keep<T>(
 }
 
 /// `bgev=1`: the `bg` member, every choice of the subtraction written (`match`: `ppm` at high resolution, `nominal` mass, or the same `bin`).
-fn evidence(
-    o: &mut Out,
-    req: &DiffReq,
-    scans: [usize; 2],
-    (n, sum): (usize, f64),
-    (how, ppm): (&str, f64),
-) {
+fn evidence(o: &mut Out, req: &DiffReq, scans: [usize; 2], (n, sum): (usize, f64), (how, ppm): (&str, f64)) {
     if !req.ev {
         return;
     }
@@ -418,94 +324,43 @@ fn evidence(
     if req.bg_window2.is_some() {
         o.raw(",").int(scans[1] as i64);
     }
-    o.raw("],\"factor\":")
-        .num(req.factor)
-        .raw(",\"match\":\"")
-        .raw(how)
-        .raw("\",\"tol_ppm\":")
-        .num(ppm);
-    o.raw(",\"clip\":")
-        .raw(if req.clip { "true" } else { "false" })
-        .raw(",\"clipped\":")
-        .int(n as i64)
-        .raw(",\"clipped_sum\":");
+    o.raw("],\"factor\":").num(req.factor).raw(",\"match\":\"").raw(how).raw("\",\"tol_ppm\":").num(ppm);
+    o.raw(",\"clip\":").raw(if req.clip { "true" } else { "false" }).raw(",\"clipped\":").int(n as i64).raw(",\"clipped_sum\":");
     o.num((sum * 10.0).round() / 10.0).raw("}");
 }
 
 /// `rebin` with a background: the window and the blank are each cut into bins (each with its own `mzoff`, resolved on its own file) and the bins are
 /// subtracted, factor and clip as for lines. Cutting first is the point: at unit resolution the two files split one fragment between two integers
 /// differently, and a difference taken on the points leaves residues at the wrong bin. High resolution is `err.spectrum.rebin.hr`.
-fn binned_diff<R: ReadAt>(
-    main: &mut Routes<R>,
-    mut bg: Option<&mut Routes<R>>,
-    req: &DiffReq,
-    m: Mean,
-    (rule, mzoff): (Rule, Option<&str>),
-) -> Result<Option<String>> {
+fn binned_diff<R: ReadAt>(main: &mut Routes<R>, mut bg: Option<&mut Routes<R>>, req: &DiffReq, m: Mean, (rule, mzoff): (Rule, Option<&str>)) -> Result<Option<String>> {
     if m.hr_on {
         return Err(Error::new("err.spectrum.rebin.hr"));
     }
     let rb = main.rebin_with(rule, mzoff)?;
-    let a = m.b.as_ref().map_or_else(Vec::new, |b| {
-        nominalbin::rebin(&b.mz, &b.y, rule, rb.off.da)
-    });
+    let a = m.b.as_ref().map_or_else(Vec::new, |b| nominalbin::rebin(&b.mz, &b.y, rule, rb.off.da));
     let brb = match bg.as_deref_mut() {
         Some(other) => other.rebin_with(rule, mzoff)?,
         None => main.rebin_with(rule, mzoff)?,
     };
-    let Some((blank, scans)) = background(main, bg, req)? else {
-        return Ok(None);
-    };
+    let Some((blank, scans)) = background(main, bg, req)? else { return Ok(None) };
     if blank.hr_on {
         return Err(Error::new("err.spectrum.rebin.hr"));
     }
-    let b = blank
-        .b
-        .as_ref()
-        .filter(|b| b.n > 0)
-        .map_or_else(Vec::new, |b| {
-            nominalbin::rebin(&b.mz, &b.y, rule, brb.off.da)
-        });
+    let b = blank.b.as_ref().filter(|b| b.n > 0).map_or_else(Vec::new, |b| nominalbin::rebin(&b.mz, &b.y, rule, brb.off.da));
     let mut clipped = (0, 0.0);
-    let bins = keep(
-        nominalbin::subtract_bins(&a, &b, req.factor, false),
-        |b| b.y,
-        req.clip,
-        &mut clipped,
-    );
+    let bins = keep(nominalbin::subtract_bins(&a, &b, req.factor, false), |b| b.y, req.clip, &mut clipped);
     let mut x = Out::default();
-    x.raw(",\"diff\":true,\"order\":\"bin_then_subtract\",\"blank_mz_offset_da\":")
-        .num(brb.off.da)
-        .raw(",\"blank_mz_offset\":")
-        .raw(&brb.off.evidence_json());
-    x.raw(",\"blank_scans\":")
-        .int(blank.b.as_ref().map_or(0, |b| b.n) as i64);
+    x.raw(",\"diff\":true,\"order\":\"bin_then_subtract\",\"blank_mz_offset_da\":").num(brb.off.da).raw(",\"blank_mz_offset\":").raw(&brb.off.evidence_json());
+    x.raw(",\"blank_scans\":").int(blank.b.as_ref().map_or(0, |b| b.n) as i64);
     evidence(&mut x, req, scans, clipped, ("bin", req.tol_ppm(&m)));
-    Ok(Some(nominalbin::bins_doc(
-        m.b.as_ref().unwrap_or(&Binned::none()),
-        &rb,
-        &bins,
-        &x.0,
-    )))
+    Ok(Some(nominalbin::bins_doc(m.b.as_ref().unwrap_or(&Binned::none()), &rb, &bins, &x.0)))
 }
 
 /// `differenza.subtract_spectrum` with `(factor, unit, ppm)`: every line of the difference by m/z (zeros and negatives too: `keep` decides).
-fn subtract(
-    mz: &[f64],
-    y: &[f64],
-    (rmz, ry): (&[f64], &[f64]),
-    (factor, unit, ppm): (f64, bool, f64),
-) -> Vec<(f64, f64)> {
+fn subtract(mz: &[f64], y: &[f64], (rmz, ry): (&[f64], &[f64]), (factor, unit, ppm): (f64, bool, f64)) -> Vec<(f64, f64)> {
     let ry: Vec<f64> = ry.iter().map(|v| v * factor).collect();
-    let (om, oy) = if unit {
-        subtract_unit(mz, y, rmz, &ry)
-    } else {
-        subtract_hr(mz, y, rmz, &ry, ppm)
-    };
-    crate::specpeaks::order_by_f64(&om, false)
-        .into_iter()
-        .map(|i| (om[i], oy[i]))
-        .collect()
+    let (om, oy) = if unit { subtract_unit(mz, y, rmz, &ry) } else { subtract_hr(mz, y, rmz, &ry, ppm) };
+    crate::specpeaks::order_by_f64(&om, false).into_iter().map(|i| (om[i], oy[i])).collect()
 }
 
 /// The strongest line of each nominal mass (first one on a tie) of a list.
@@ -531,10 +386,7 @@ fn subtract_unit(mz: &[f64], y: &[f64], rmz: &[f64], ry: &[f64]) -> (Vec<f64>, V
         let (ma, ya) = a.get(&c).copied().unzip();
         let (mb, yb) = b.get(&c).copied().unzip();
         let (va, vb) = (ya.unwrap_or(0.0), yb.unwrap_or(0.0));
-        om.push(
-            ma.filter(|_| mb.is_none() || va >= vb)
-                .unwrap_or_else(|| mb.unwrap()),
-        );
+        om.push(ma.filter(|_| mb.is_none() || va >= vb).unwrap_or_else(|| mb.unwrap()));
         oy.push(va - vb);
     }
     (om, oy)
@@ -548,14 +400,8 @@ fn subtract_hr(mz: &[f64], y: &[f64], rmz: &[f64], ry: &[f64], ppm: f64) -> (Vec
     let mut oy = Vec::with_capacity(mz.len() + rm.len());
     for (&m, &v) in mz.iter().zip(y) {
         let w = m * ppm * 1e-6;
-        let (lo, hi) = (
-            rm.partition_point(|x| *x < m - w),
-            rm.partition_point(|x| *x <= m + w),
-        );
-        let top = rv[lo.min(hi)..hi]
-            .iter()
-            .copied()
-            .fold(None, |a: Option<f64>, x| Some(a.map_or(x, |a| a.max(x))));
+        let (lo, hi) = (rm.partition_point(|x| *x < m - w), rm.partition_point(|x| *x <= m + w));
+        let top = rv[lo.min(hi)..hi].iter().copied().fold(None, |a: Option<f64>, x| Some(a.map_or(x, |a| a.max(x))));
         covered[lo.min(hi)..hi].iter_mut().for_each(|c| *c = true);
         oy.push(v - top.unwrap_or(0.0));
     }

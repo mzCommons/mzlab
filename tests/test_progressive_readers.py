@@ -34,6 +34,14 @@ def entry_id(binding):
     return identifier[1]
 
 
+def own_lists():
+    """The readers with a list of their own: the rare instruments and the runs without mass spectra."""
+    rare = read(READERS / "rare/mod.rs").split("pub static ENTRIES:", 1)[1].split("];", 1)[0]
+    traces = read(READERS / "traces/mod.rs").split("pub fn entries()", 1)[1].split("];", 1)[0]
+    return ([entry_id("rare::" + path) for path in re.findall(r"(\w+::ENTRY),", rare)]
+            + [entry_id(f"traces::{name}::ENTRY") for name in re.findall(r"&(\w+)::ENTRY", traces)])
+
+
 class ProgressiveReaders(unittest.TestCase):
     def test_registered_readers_have_one_route_each(self):
         lib = read(READERS / "lib.rs")
@@ -55,12 +63,9 @@ class ProgressiveReaders(unittest.TestCase):
         self.assertEqual({"mzlab_core::" + path for path in direct},
                          {path for path in bindings.values() if path.startswith("mzlab_core::")})
         ids = [entry_id(path) for path in [bindings[name] for name in names] + direct_names]
-        self.assertIn(".chain(rare)", registry)      # the rare instruments and the readers of traces have their own lists
-        rare = read(READERS / "rare/mod.rs").split("pub static ENTRIES:", 1)[1].split("];", 1)[0]
-        ids += [entry_id("rare::" + path) for path in re.findall(r"(\w+::ENTRY),", rare)]
+        self.assertIn(".chain(rare)", registry)
         self.assertIn(".chain(of_traces())", registry)
-        listed = read(READERS / "traces/mod.rs").split("pub fn entries()", 1)[1].split("];", 1)[0]
-        ids += [entry_id(f"traces::{name}::ENTRY") for name in re.findall(r"&(\w+)::ENTRY", listed)]
+        ids += own_lists()
         self.assertTrue(ids)
         self.assertEqual(len(ids), len(set(ids)))
         rows = [line.strip("|").split("|") for line in read(ROOT / "docs/progressive-readers.md").splitlines()

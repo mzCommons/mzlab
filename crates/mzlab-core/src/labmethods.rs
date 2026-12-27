@@ -29,22 +29,13 @@ impl Lab {
         #[cfg(feature = "thermo")]
         if name.to_lowercase().ends_with(".meth") {
             let res = meth::read(name, data).map_err(|e| why(&e));
-            return Lab {
-                name: name.to_string(),
-                res,
-            };
+            return Lab { name: name.to_string(), res };
         }
         if name.to_lowercase().ends_with(".exp") {
-            return Lab {
-                name: name.to_string(),
-                res: exp::read(name, &data).map_err(|e| why(&e)),
-            };
+            return Lab { name: name.to_string(), res: exp::read(name, &data).map_err(|e| why(&e)) };
         }
         if name.to_lowercase().ends_with(".lcm") {
-            return Lab {
-                name: name.to_string(),
-                res: lcm::read(name, data).map_err(|e| why(&e)),
-            };
+            return Lab { name: name.to_string(), res: lcm::read(name, data).map_err(|e| why(&e)) };
         }
         let res = match read_methods(data, name) {
             Ok(mut v) if !v.is_empty() => {
@@ -55,44 +46,26 @@ impl Lab {
             Ok(_) => Err("no method in the file".to_string()),
             Err(e) => Err(why(&e)),
         };
-        Lab {
-            name: name.to_string(),
-            res,
-        }
+        Lab { name: name.to_string(), res }
     }
 
     /// A Thermo `.meth` named `name` from its `method/1` document (the site reads the file in the readers module and hands the document over).
     pub fn read_doc(name: &str, doc: &[u8]) -> Lab {
-        let res = json::parse(doc)
-            .and_then(|v| meth::from_doc(name, &v))
-            .map_err(|e| why(&e));
-        Lab {
-            name: name.to_string(),
-            res,
-        }
+        let res = json::parse(doc).and_then(|v| meth::from_doc(name, &v)).map_err(|e| why(&e));
+        Lab { name: name.to_string(), res }
     }
 
     /// The method for `method_kind`: an unreadable file only has its name.
     fn as_method(&self) -> Method {
         match &self.res {
-            Ok(m) => Method {
-                name: self.name.clone(),
-                ..m.clone()
-            },
-            Err(_) => Method {
-                name: self.name.clone(),
-                ..Default::default()
-            },
+            Ok(m) => Method { name: self.name.clone(), ..m.clone() },
+            Err(_) => Method { name: self.name.clone(), ..Default::default() },
         }
     }
 
     /// The row of `App.methods`: `{name, size, info}`.
     pub fn write_listed(&self, size: u64, o: &mut Out) {
-        o.raw("{\"name\":")
-            .str(&self.name)
-            .raw(",\"size\":")
-            .int(size as i64)
-            .raw(",\"info\":");
+        o.raw("{\"name\":").str(&self.name).raw(",\"size\":").int(size as i64).raw(",\"info\":");
         self.summary(o);
         o.raw("}");
     }
@@ -111,33 +84,17 @@ impl Lab {
             }
             o.raw("}}");
         };
-        let Ok(m) = &self.res else {
-            return msg(o, "load.method.unreadable", &[], false);
-        };
+        let Ok(m) = &self.res else { return msg(o, "load.method.unreadable", &[], false) };
         let ex = &m.experiments;
         if ex.is_empty() {
             o.raw("\"\"");
         } else if ex.iter().all(|e| matches!(e.kind, Kind::Mrm(_))) {
-            let n: usize = ex
-                .iter()
-                .map(|e| {
-                    if let Kind::Mrm(t) = &e.kind {
-                        t.len()
-                    } else {
-                        0
-                    }
-                })
-                .sum();
+            let n: usize = ex.iter().map(|e| if let Kind::Mrm(t) = &e.kind { t.len() } else { 0 }).sum();
             msg(o, "load.method.mrm", &[("n", n.to_string())], true);
         } else if ex.len() != 1 {
             msg(o, "load.method.scans", &[("n", ex.len().to_string())], true);
         } else if let Kind::Scan { range: Some(r), .. } = &ex[0].kind {
-            msg(
-                o,
-                "load.method.scanRange",
-                &[("lo", fmt_g(r[0])), ("hi", fmt_g(r[1]))],
-                false,
-            );
+            msg(o, "load.method.scanRange", &[("lo", fmt_g(r[0])), ("hi", fmt_g(r[1]))], false);
         } else {
             msg(o, "load.method.scan", &[], false);
         }
@@ -155,13 +112,8 @@ impl Lab {
                 o.raw("}");
             }
             Err(msg) => {
-                o.raw("{\"name\":")
-                    .str(&self.name)
-                    .raw(",\"error\":")
-                    .str(&format!("cannot read this file ({msg})"));
-                o.raw(",\"error_key\":\"err.dam.unreadable\",\"params\":{\"message\":")
-                    .str(msg)
-                    .raw("},\"source\":[],\"compound\":[],\"file\":{},\"check\":[]}");
+                o.raw("{\"name\":").str(&self.name).raw(",\"error\":").str(&format!("cannot read this file ({msg})"));
+                o.raw(",\"error_key\":\"err.dam.unreadable\",\"params\":{\"message\":").str(msg).raw("},\"source\":[],\"compound\":[],\"file\":{},\"check\":[]}");
             }
         }
     }
@@ -178,10 +130,7 @@ fn why(e: &Error) -> String {
     if let (true, Some((_, n))) = (e.key == "err.file.notDam", e.params.first()) {
         return format!("{n} is not an OLE2 file");
     }
-    e.params
-        .iter()
-        .find(|(k, _)| *k == "message")
-        .map_or_else(|| e.to_string(), |(_, v)| v.clone())
+    e.params.iter().find(|(k, _)| *k == "message").map_or_else(|| e.to_string(), |(_, v)| v.clone())
 }
 
 /// `Path(name).stem.lower()`.
@@ -195,25 +144,14 @@ fn stem(name: &str) -> String {
 
 fn pick_index(labs: &[Lab], rows: &[Vec<&'static str>], kind: &str, file: &str) -> Option<usize> {
     let names: Vec<String> = labs.iter().map(|l| l.name.to_lowercase()).collect();
-    let want = if ["full", "ms2", "mrm"].contains(&kind) {
-        kind
-    } else {
-        ""
-    };
-    let mut hit: Vec<usize> = (0..names.len())
-        .filter(|&i| !want.is_empty() && names[i].contains(want))
-        .collect();
+    let want = if ["full", "ms2", "mrm"].contains(&kind) { kind } else { "" };
+    let mut hit: Vec<usize> = (0..names.len()).filter(|&i| !want.is_empty() && names[i].contains(want)).collect();
     if hit.is_empty() && kind == "ms2" {
-        hit = (0..names.len())
-            .filter(|&i| names[i].contains("ms2"))
-            .collect();
+        hit = (0..names.len()).filter(|&i| names[i].contains("ms2")).collect();
     }
     let mut pick = hit.last().copied().or(names.len().checked_sub(1));
     if labs.len() > 1 {
-        let diffs: Vec<usize> = rows
-            .iter()
-            .map(|r| r.iter().filter(|s| **s == "diff").count())
-            .collect();
+        let diffs: Vec<usize> = rows.iter().map(|r| r.iter().filter(|s| **s == "diff").count()).collect();
         let best = diffs.iter().copied().min().unwrap_or(0);
         if pick.is_some_and(|p| diffs[p] > best) {
             pick = (0..diffs.len()).rfind(|&i| diffs[i] == best);
@@ -235,12 +173,7 @@ fn statuses(v: &Value, labs: &[Lab]) -> Vec<Vec<&'static str>> {
 /// The method preselected for a file (`lab_pick` of `App.method`); `data` is the JSON of `Item.method()`.
 pub fn pick(data: &str, labs: &[Lab], file: &str) -> Result<Option<usize>> {
     let v = json::parse(data.as_bytes())?;
-    Ok(pick_index(
-        labs,
-        &statuses(&v, labs),
-        v.get("kind").and_then(Value::str).unwrap_or(""),
-        file,
-    ))
+    Ok(pick_index(labs, &statuses(&v, labs), v.get("kind").and_then(Value::str).unwrap_or(""), file))
 }
 
 /// What `method_json` adds to an item when no method is loaded.
@@ -257,19 +190,13 @@ pub fn method_json(data: &str, labs: &[Lab], file: &str) -> Result<String> {
     let data = whole.as_deref().unwrap_or(data);
     let v = json::parse(data.as_bytes())?;
     let mut o = Out::default();
-    o.raw(data.strip_suffix('}').unwrap_or(data))
-        .raw(",\"lab\":[");
+    o.raw(data.strip_suffix('}').unwrap_or(data)).raw(",\"lab\":[");
     for (i, l) in labs.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" });
         l.write_checked(&v, &mut o);
     }
     o.raw("],\"lab_pick\":");
-    match pick_index(
-        labs,
-        &statuses(&v, labs),
-        v.get("kind").and_then(Value::str).unwrap_or(""),
-        file,
-    ) {
+    match pick_index(labs, &statuses(&v, labs), v.get("kind").and_then(Value::str).unwrap_or(""), file) {
         Some(p) => o.int(p as i64),
         None => o.raw("null"),
     };
@@ -279,26 +206,15 @@ pub fn method_json(data: &str, labs: &[Lab], file: &str) -> Result<String> {
 
 /// `method/1` of the loaded method preselected for `file` (`""` when there is none, or it cannot be read); `data` is the JSON of `Item.method()`.
 pub fn document(data: &str, labs: &[Lab], file: &str) -> Result<String> {
-    let Some(lab) = pick(data, labs, file)?.and_then(|i| labs.get(i)) else {
-        return Ok(String::new());
-    };
-    let Ok(m) = &lab.res else {
-        return Ok(String::new());
-    };
+    let Some(lab) = pick(data, labs, file)?.and_then(|i| labs.get(i)) else { return Ok(String::new()) };
+    let Ok(m) = &lab.res else { return Ok(String::new()) };
     let format = match m.maker {
         "Waters" => "waters-exp",
         "Thermo" => "thermo-meth",
         "Shimadzu" => "shimadzu-lcm",
         _ => "sciex-dam",
     };
-    let src = Source {
-        format,
-        files: vec![SrcFile {
-            name: lab.name.clone(),
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
+    let src = Source { format, files: vec![SrcFile { name: lab.name.clone(), ..Default::default() }], ..Default::default() };
     Ok(from_dam(m, &src))
 }
 
@@ -314,15 +230,8 @@ pub fn warnings_json(labs: &[Lab], have: &[String]) -> String {
     o.raw("{\"warnings\":[");
     let mut first = true;
     for l in labs {
-        let Some(g) = method_kind(&l.as_method()).filter(|g| !have.iter().any(|h| h == g)) else {
-            continue;
-        };
-        o.raw(if first { "" } else { "," })
-            .raw("{\"method\":")
-            .str(&l.name)
-            .raw(",\"expects\":")
-            .str(name(g).unwrap_or(g))
-            .raw(",\"files\":[");
+        let Some(g) = method_kind(&l.as_method()).filter(|g| !have.iter().any(|h| h == g)) else { continue };
+        o.raw(if first { "" } else { "," }).raw("{\"method\":").str(&l.name).raw(",\"expects\":").str(name(g).unwrap_or(g)).raw(",\"files\":[");
         for (i, h) in have.iter().filter_map(|h| name(h)).enumerate() {
             o.raw(if i > 0 { "," } else { "" }).str(h);
         }

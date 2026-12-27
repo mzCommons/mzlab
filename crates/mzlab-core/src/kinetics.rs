@@ -37,10 +37,7 @@ fn row(e: &[f64], ee: f64, yy: &[f64], clamp0: bool, w: &mut Vec<f64>) -> (f64, 
     if clamp0 {
         a = a.max(0.0);
     }
-    (
-        a,
-        psum_of(w, yy.iter().zip(e).map(|(y, v)| y - a * v).map(|r| r * r)),
-    )
+    (a, psum_of(w, yy.iter().zip(e).map(|(y, v)| y - a * v).map(|r| r * r)))
 }
 
 /// `row` of the profile `shape(k)`, left in `wk.e`.
@@ -73,10 +70,7 @@ impl Grid {
                 e
             })
             .collect();
-        let ee = e
-            .iter()
-            .map(|e| psum_of(&mut w, e.iter().map(|v| v * v)))
-            .collect();
+        let ee = e.iter().map(|e| psum_of(&mut w, e.iter().map(|v| v * v))).collect();
         Self { ks, e, ee }
     }
 }
@@ -84,14 +78,7 @@ impl Grid {
 /// Best `(scale, constant, sse)` for the profiles `shape(k)` with the closed-form scale per k: the best of the grid, then the zero of the
 /// slope of the sse between its two neighbours (`slope` is the derivative of the profile with k). A grid alone gives k in steps, and a bootstrap
 /// of small residuals then falls on one point: an interval of zero width (#6943).
-fn solve(
-    grid: &Grid,
-    yy: &[f64],
-    shape: Shape,
-    slope: Slope,
-    clamp0: bool,
-    wk: &mut Work,
-) -> (f64, f64, f64) {
+fn solve(grid: &Grid, yy: &[f64], shape: Shape, slope: Slope, clamp0: bool, wk: &mut Work) -> (f64, f64, f64) {
     wk.scale.clear();
     wk.sse.clear();
     for (e, ee) in grid.e.iter().zip(&grid.ee) {
@@ -108,13 +95,7 @@ fn solve(
         let (a, _) = row_at(k, yy, shape, clamp0, wk);
         slope(k, &wk.e, &mut d);
         let (e, w) = (&wk.e, &mut wk.w);
-        psum_of(
-            w,
-            yy.iter()
-                .zip(e)
-                .zip(&d)
-                .map(|((y, v), d)| -a * (y - a * v) * d),
-        )
+        psum_of(w, yy.iter().zip(e).zip(&d).map(|((y, v), d)| -a * (y - a * v) * d))
     };
     if !(rise(lo, wk) < 0.0 && rise(hi, wk) > 0.0) {
         return best;
@@ -144,10 +125,7 @@ const SOLVED: f64 = 1e-9;
 
 /// The 95 % interval of the constants of a bootstrap.
 fn interval(ks: &[f64]) -> Value {
-    floats(&[
-        percentile(ks, 2.5) * (1.0 - SOLVED),
-        percentile(ks, 97.5) * (1.0 + SOLVED),
-    ])
+    floats(&[percentile(ks, 2.5) * (1.0 - SOLVED), percentile(ks, 97.5) * (1.0 + SOLVED)])
 }
 
 /// `k span` of the slowest constant the grids hold: a product with it does not decay within the series.
@@ -167,16 +145,8 @@ const FASTEST: f64 = 5.0;
 fn rate_grid(t: &[f64], n: usize) -> Vec<f64> {
     let mut s = t.to_vec();
     crate::sortc::by(&mut s, f64::total_cmp);
-    let span = s
-        .last()
-        .zip(s.first())
-        .map_or(0.0, |(b, a)| b - a)
-        .max(1e-9);
-    let step = s
-        .windows(2)
-        .map(|w| w[1] - w[0])
-        .filter(|d| *d > 1e-6 * span)
-        .fold(span, f64::min);
+    let span = s.last().zip(s.first()).map_or(0.0, |(b, a)| b - a).max(1e-9);
+    let step = s.windows(2).map(|w| w[1] - w[0]).filter(|d| *d > 1e-6 * span).fold(span, f64::min);
     let mut ks = geomspace(SLOWEST / span, 50.0 / span, n);
     let ratio = ks[n - 1] / ks[n - 2];
     let mut k = ks[n - 1];
@@ -207,23 +177,12 @@ fn solve_decay(t: &[f64], yy: &[f64], first: &Grid, wk: &mut Work) -> (f64, f64,
 }
 
 /// Residual bootstrap: what `solve` returns for `n_boot` resamples of the residuals of `fit` against `y` (one copy for every model).
-fn bootstrap(
-    y: &[f64],
-    fit: &[f64],
-    n_boot: usize,
-    seed: u32,
-    solve: &mut dyn FnMut(&[f64]) -> f64,
-) -> Vec<f64> {
+fn bootstrap(y: &[f64], fit: &[f64], n_boot: usize, seed: u32, solve: &mut dyn FnMut(&[f64]) -> f64) -> Vec<f64> {
     let res: Vec<f64> = y.iter().zip(fit).map(|(a, b)| a - b).collect();
     let mut rng = Pcg64::new(seed);
     (0..n_boot)
         .map(|_| {
-            let yb: Vec<f64> = rng
-                .choice_replace(res.len(), res.len())
-                .iter()
-                .zip(fit)
-                .map(|(&i, f)| f + res[i])
-                .collect();
+            let yb: Vec<f64> = rng.choice_replace(res.len(), res.len()).iter().zip(fit).map(|(&i, f)| f + res[i]).collect();
             solve(&yb)
         })
         .collect()
@@ -265,22 +224,13 @@ pub fn fit_decay(t: &[f64], y: &[f64], n_boot: usize, seed: u32) -> Value {
     let (first, mut wk) = (decay_grid(t), Work::default());
     let (a, k, sse) = solve_decay(t, y, &first, &mut wk);
     let fit: Vec<f64> = t.iter().map(|x| a * libm::exp(-k * x)).collect();
-    let ks = bootstrap(y, &fit, n_boot, seed, &mut |yb| {
-        solve_decay(t, yb, &first, &mut wk).1
-    });
+    let ks = bootstrap(y, &fit, n_boot, seed, &mut |yb| solve_decay(t, yb, &first, &mut wk).1);
     let zero = zero_of(start, k);
     let o = Obj::new()
         .n("A", a * libm::exp(k * (start - zero)))
         .n("k", k)
         .n("sse", sse)
-        .n(
-            "half_life",
-            if k > 0.0 {
-                std::f64::consts::LN_2 / k
-            } else {
-                f64::INFINITY
-            },
-        )
+        .n("half_life", if k > 0.0 { std::f64::consts::LN_2 / k } else { f64::INFINITY })
         .i("n", t.len() as i64)
         .b("reliable", t.len() >= 5)
         .put("k_ci", interval(&ks));
@@ -296,10 +246,7 @@ fn consecutive_shape(t: &[f64], k1: f64, k2: f64, e: &mut Vec<f64>) {
         e.extend(t.iter().map(|x| k1 * x * libm::exp(-k1 * x)));
     } else {
         let slow = k1.min(k2);
-        e.extend(
-            t.iter()
-                .map(|x| -k1 / d.abs() * libm::exp(-slow * x) * libm::expm1(-d.abs() * x)),
-        );
+        e.extend(t.iter().map(|x| -k1 / d.abs() * libm::exp(-slow * x) * libm::expm1(-d.abs() * x)));
     }
 }
 
@@ -318,14 +265,7 @@ fn consecutive_slope(t: &[f64], k1: f64, k2: f64, d: &mut Vec<f64>) {
 }
 
 fn solve_consecutive(t: &[f64], k1: f64, k2s: &Grid, yy: &[f64], wk: &mut Work) -> (f64, f64, f64) {
-    solve(
-        k2s,
-        yy,
-        &|k2, e| consecutive_shape(t, k1, k2, e),
-        &|k2, _, d| consecutive_slope(t, k1, k2, d),
-        true,
-        wk,
-    )
+    solve(k2s, yy, &|k2, e| consecutive_shape(t, k1, k2, e), &|k2, _, d| consecutive_slope(t, k1, k2, d), true, wk)
 }
 
 /// Formation-decay of an intermediate B in A -> B -> C with `k1` known (the decay of the parent), scale and `k2` free.
@@ -340,14 +280,8 @@ pub fn fit_consecutive(t: &[f64], y: &[f64], k1: f64, n_boot: usize, seed: u32) 
     let mut fit = Vec::new();
     consecutive_shape(t, k1, k2, &mut fit);
     fit.iter_mut().for_each(|v| *v *= s);
-    let kk = bootstrap(y, &fit, n_boot, seed, &mut |yb| {
-        solve_consecutive(t, k1, &k2s, yb, &mut wk).1
-    });
-    let t_max = if k2 > 0.0 && (k2 - k1).abs() > 1e-9 {
-        libm::log(k2 / k1) / (k2 - k1)
-    } else {
-        1.0 / k1
-    };
+    let kk = bootstrap(y, &fit, n_boot, seed, &mut |yb| solve_consecutive(t, k1, &k2s, yb, &mut wk).1);
+    let t_max = if k2 > 0.0 && (k2 - k1).abs() > 1e-9 { libm::log(k2 / k1) / (k2 - k1) } else { 1.0 / k1 };
     let o = Obj::new()
         .n("s", s)
         .n("k2", k2)
@@ -388,15 +322,8 @@ pub fn kinetics(times: &[f64], parent_area: &[f64], ion_area: &[f64]) -> Value {
         warnings.push(msg("of.warn.fewSamplesCi", &[("n", int(n as i64))]));
     }
     let mx = |v: &[f64]| v.iter().copied().fold(f64::MIN, f64::max).max(1e-12);
-    let (pn, xn): (Vec<f64>, Vec<f64>) = (
-        p.iter().map(|v| v / mx(&p)).collect(),
-        x.iter().map(|v| v / mx(&x)).collect(),
-    );
-    let ratio: Vec<f64> = p
-        .iter()
-        .zip(&x)
-        .map(|(a, b)| if *a > 0.0 { b / a } else { f64::NAN })
-        .collect();
+    let (pn, xn): (Vec<f64>, Vec<f64>) = (p.iter().map(|v| v / mx(&p)).collect(), x.iter().map(|v| v / mx(&x)).collect());
+    let ratio: Vec<f64> = p.iter().zip(&x).map(|(a, b)| if *a > 0.0 { b / a } else { f64::NAN }).collect();
     out = out
         .put("times", floats(&t))
         .put("parent_norm", floats(&pn))
@@ -404,56 +331,32 @@ pub fn kinetics(times: &[f64], parent_area: &[f64], ion_area: &[f64]) -> Value {
         .put("ratio", floats(&ratio))
         .n("spearman_parent", wspearman(&x, &p, None))
         .n("kendall_parent", kendall_tau(&x, &p))
-        .n(
-            "p_spearman_parent",
-            perm_pvalue(Stat::Spearman, &x, &p, 4000, 0),
-        )
+        .n("p_spearman_parent", perm_pvalue(Stat::Spearman, &x, &p, 4000, 0))
         .n("spearman_time", wspearman(&t, &x, None))
         .n("kendall_time", kendall_tau(&t, &x));
     let (sl, _) = theil_sen(&t, &xn, 80);
-    out = out.n("slope_norm_per_min", sl).i(
-        "slope_sign",
-        if sl.is_finite() {
-            sl.signum() as i64 * (sl != 0.0) as i64
-        } else {
-            0
-        },
-    );
+    out = out.n("slope_norm_per_min", sl).i("slope_sign", if sl.is_finite() { sl.signum() as i64 * (sl != 0.0) as i64 } else { 0 });
     let dp = fit_decay(&t, &pn, 120, 0);
     let k1 = get(&dp, "k");
     out = out.put("parent_decay", dp);
-    let c = psum(&x.iter().zip(&p).map(|(a, b)| a * b).collect::<Vec<_>>())
-        / psum(&p.iter().map(|v| v * v).collect::<Vec<_>>()).max(1e-300);
+    let c = psum(&x.iter().zip(&p).map(|(a, b)| a * b).collect::<Vec<_>>()) / psum(&p.iter().map(|v| v * v).collect::<Vec<_>>()).max(1e-300);
     let sse = sum_sq(x.iter().zip(&p).map(|(a, b)| a - c * b));
-    let mut models = Obj::new().put(
-        "tracks_parent",
-        Obj::new()
-            .n("c", c)
-            .n("sse", sse)
-            .i("n_par", 1)
-            .n("aicc", aicc(sse, n, 1))
-            .done(),
-    );
+    let mut models = Obj::new().put("tracks_parent", Obj::new().n("c", c).n("sse", sse).i("n_par", 1).n("aicc", aicc(sse, n, 1)).done());
     let de = fit_decay(&t, &x, 120, 0);
     let decay = Obj::new()
-        .n("A", get(&de, "A"))
-        .n("k", get(&de, "k"))
-        .put("k_ci", de.get("k_ci").cloned().unwrap_or(Value::Null))
-        .n("sse", get(&de, "sse"))
-        .i("n_par", 2)
-        .n("aicc", aicc(get(&de, "sse"), n, 2));
+            .n("A", get(&de, "A"))
+            .n("k", get(&de, "k"))
+            .put("k_ci", de.get("k_ci").cloned().unwrap_or(Value::Null))
+            .n("sse", get(&de, "sse"))
+            .i("n_par", 2)
+            .n("aicc", aicc(get(&de, "sse"), n, 2));
     let zero = de.get("t_zero").and_then(Value::f64).unwrap_or(0.0);
     models = models.put("decay", with_zero(decay, zero).done());
     if k1 > 0.0 {
         let (fc, sse) = fit_consecutive(&t, &x, k1, 300, 0);
-        models = models.put(
-            "formation_decay",
-            fc.i("n_par", 2).n("aicc", aicc(sse, n, 2)).done(),
-        );
+        models = models.put("formation_decay", fc.i("n_par", 2).n("aicc", aicc(sse, n, 2)).done());
     }
-    out.put("models", models.done())
-        .put("warnings", Value::Arr(warnings))
-        .done()
+    out.put("models", models.done()).put("warnings", Value::Arr(warnings)).done()
 }
 
 #[cfg(test)]

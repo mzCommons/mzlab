@@ -13,9 +13,9 @@ mod aligned_members;
 mod aligned_meta;
 mod aligned_ops;
 mod aligned_perm;
-pub mod attrib;
 #[cfg(feature = "attributio")]
 pub mod attributio;
+pub mod attrib;
 pub mod axis;
 pub mod background;
 pub mod blank_fold;
@@ -38,7 +38,6 @@ pub mod dia;
 pub mod drift;
 pub mod estimate_opt;
 pub mod evid;
-mod evidence;
 pub mod export;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod export_inclusion;
@@ -58,9 +57,12 @@ pub mod filters_nts;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod finder_base;
 pub mod flow_compare;
+pub mod flow_reports;
+pub mod presence_noise;
 pub mod flow_drift;
 pub mod flow_export_annot;
 pub mod flow_fbmn;
+pub mod flow_semi;
 #[cfg(feature = "untargeted")]
 pub mod flow_formula_ms1;
 #[cfg(feature = "flow_formula")]
@@ -68,6 +70,7 @@ pub mod flow_formula_ms2;
 #[cfg(feature = "flow_formula")]
 pub mod flow_insilico;
 pub mod flow_kinetic_class;
+pub mod flow_trend;
 mod flow_kinetic_class_cells;
 pub mod flow_kinetic_cols;
 pub mod flow_level;
@@ -79,21 +82,18 @@ pub mod flow_pfas;
 mod flow_pfas_scans;
 pub mod flow_pillars;
 mod flow_pillars_judge;
-#[cfg(feature = "attributio")]
-pub mod flow_regulatory;
-pub mod flow_reports;
-#[cfg(all(feature = "attributio", any(feature = "record", feature = "crippen")))]
-pub mod flow_rtpredict;
 pub mod flow_scheme;
 mod flow_scheme_react;
 mod flow_scheme_svg;
 mod flow_scheme_tree;
+#[cfg(feature = "attributio")]
+pub mod flow_regulatory;
+#[cfg(all(feature = "attributio", any(feature = "record", feature = "crippen")))]
+pub mod flow_rtpredict;
 pub mod flow_screen_suspects;
-pub mod flow_semi;
 mod flow_src;
 pub mod flow_stat;
 pub mod flow_suspects;
-pub mod flow_trend;
 pub mod gapfill;
 pub mod groups;
 pub mod halogen;
@@ -109,12 +109,12 @@ pub mod ionnet;
 pub mod isotopes;
 pub mod kin_block;
 pub mod kin_decay;
-pub mod kin_series;
 pub mod kinetic;
 pub mod known;
 #[cfg(feature = "legacy")]
 pub mod legacy;
 pub mod lists;
+mod evidence;
 mod lrnoise;
 pub mod lrscreen;
 mod lrscreen_dedup;
@@ -123,21 +123,22 @@ pub mod lrscreen_recenter;
 pub mod massacc;
 pub mod methods;
 pub mod mrm;
+pub mod ms2links;
 pub mod ms2;
 mod ms2isomer;
-pub mod ms2links;
 mod ms2own;
 pub mod ms2spec;
-#[cfg(feature = "figura")]
-pub mod msnfigure;
 mod mzscatter;
 pub mod mztol;
+#[cfg(feature = "figura")]
+pub mod msnfigure;
 pub mod nature;
-pub mod nearest;
 pub mod netarcs;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod network;
+pub mod product_names;
 pub mod nominal_hint;
+pub mod nearest;
 pub mod norm;
 pub mod norm_propose;
 #[cfg(feature = "attributio")]
@@ -148,10 +149,10 @@ pub mod params_bands;
 pub mod params_drift;
 pub mod params_height;
 pub mod params_unit;
+pub(crate) mod peak_base;
 #[cfg(feature = "chem")]
 pub mod parent;
 pub mod parent_formula;
-pub(crate) mod peak_base;
 #[cfg(feature = "untargeted")]
 pub mod pfas;
 pub mod pipeline;
@@ -160,8 +161,6 @@ pub mod polarity_pair;
 #[cfg(any(feature = "legacy", feature = "interp"))]
 pub mod polpair;
 mod post;
-pub mod presence_noise;
-pub mod product_names;
 pub mod prof;
 mod prog;
 pub mod qc;
@@ -187,18 +186,19 @@ pub mod runorder;
 pub mod samples;
 pub mod series;
 pub mod series_parent;
-pub mod signals;
 mod slab_cuts;
 mod slab_route;
+pub mod signals;
 pub mod slabs;
+pub mod kin_series;
 pub mod slots;
 pub mod slots_link;
 pub mod slots_semi;
-pub mod spill;
 pub mod uvquery;
-pub use aligned::{evidence_word, EVIDENCE};
+pub mod spill;
 /// The evidence words of a cell (detected, forced, filled, absent), shared by every output that reports a value per file.
 pub use aligned_members::AddedRow;
+pub use aligned::{evidence_word, EVIDENCE};
 pub use mzlab_core::sortc;
 pub use recipe_lr::NOMINAL_GRID_TOUCH;
 mod chunked;
@@ -212,10 +212,10 @@ pub mod suspects;
 pub mod suspects_listings;
 mod sweep;
 pub mod tabcheck;
-pub mod table;
-pub mod tablediff;
-pub mod tables;
 pub mod tags;
+pub mod table;
+pub mod tables;
+pub mod tablediff;
 pub mod target;
 pub mod tp;
 mod tp_block;

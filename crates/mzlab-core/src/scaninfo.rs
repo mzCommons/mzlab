@@ -54,18 +54,12 @@ fn attrs(body: &str) -> Vec<(String, String)> {
         while j < s.len() && is_word(s[j]) {
             j += 1;
         }
-        if j + 1 < s.len()
-            && s[j] == '='
-            && s[j + 1] == '"'
-            && let Some(k) = s[j + 2..].iter().position(|&c| c == '"')
-        {
-            out.push((
-                s[i..j].iter().collect(),
-                s[j + 2..j + 2 + k].iter().collect(),
-            ));
-            i = j + 2 + k + 1;
-            continue;
-        }
+        if j + 1 < s.len() && s[j] == '=' && s[j + 1] == '"'
+            && let Some(k) = s[j + 2..].iter().position(|&c| c == '"') {
+                out.push((s[i..j].iter().collect(), s[j + 2..j + 2 + k].iter().collect()));
+                i = j + 2 + k + 1;
+                continue;
+            }
         i = j;
     }
     out
@@ -85,9 +79,7 @@ pub(crate) fn campi(head: &str) -> Vec<Field> {
     let mut rest = head;
     while let Some(p) = rest.find('<') {
         let tail = &rest[p + 1..];
-        let tag = ["cvParam", "userParam"]
-            .into_iter()
-            .find(|t| tail.starts_with(t));
+        let tag = ["cvParam", "userParam"].into_iter().find(|t| tail.starts_with(t));
         let boundary = tag.is_some_and(|t| !tail[t.len()..].chars().next().is_some_and(is_word));
         let Some(end) = tail.find('>').filter(|_| boundary) else {
             rest = tail;
@@ -96,12 +88,7 @@ pub(crate) fn campi(head: &str) -> Vec<Field> {
         let body = &tail[tag.unwrap().len()..end];
         let body = body.strip_suffix('/').unwrap_or(body);
         let a = attrs(body);
-        let get = |k: &str| {
-            a.iter()
-                .rev()
-                .find(|(n, _)| n == k)
-                .map(|(_, v)| unescape(v))
-        };
+        let get = |k: &str| a.iter().rev().find(|(n, _)| n == k).map(|(_, v)| unescape(v));
         if let Some(name) = get("name").filter(|n| !n.is_empty()) {
             out.push(Field {
                 name,
@@ -117,37 +104,18 @@ pub(crate) fn campi(head: &str) -> Vec<Field> {
 
 /// The JSON of `/api/scaninfo` for scan `sid` of `scans` (the rows of the index); the header fields come from the source (the mzML by offset). `timed`: the file states
 /// retention times (`Index::no_times`).
-pub fn scaninfo<M: Scansioni + ?Sized>(
-    scans: &[Scan],
-    timed: bool,
-    sid: usize,
-    mzml: &mut M,
-) -> Result<String> {
-    let sc = scans
-        .get(sid)
-        .ok_or_else(|| Error::new("err.scan.outside"))?;
-    let (peaks, fields): (Vec<_>, Vec<_>) = mzml
-        .scan_header(sc)?
-        .into_iter()
-        .partition(|f| [PEAK_RESOLUTION, PEAK_FLAGS].contains(&f.name.as_str()));
+pub fn scaninfo<M: Scansioni + ?Sized>(scans: &[Scan], timed: bool, sid: usize, mzml: &mut M) -> Result<String> {
+    let sc = scans.get(sid).ok_or_else(|| Error::new("err.scan.outside"))?;
+    let (peaks, fields): (Vec<_>, Vec<_>) = mzml.scan_header(sc)?.into_iter().partition(|f| [PEAK_RESOLUTION, PEAK_FLAGS].contains(&f.name.as_str()));
     let mut o = Out::default();
-    o.raw("{\"sid\":")
-        .int(sid as i64)
-        .raw(",\"no\":")
-        .int(sc.number(sid))
-        .raw(",\"filter\":")
-        .str(&sc.filter);
-    o.raw(",\"rt\":")
-        .opt(timed.then(|| round(sc.rt, 4)))
-        .raw(",\"level\":")
-        .int(sc.level as i64);
+    o.raw("{\"sid\":").int(sid as i64).raw(",\"no\":").int(sc.number(sid)).raw(",\"filter\":").str(&sc.filter);
+    o.raw(",\"rt\":").opt(timed.then(|| round(sc.rt, 4))).raw(",\"level\":").int(sc.level as i64);
     o.raw(",\"polarity\":").str(match sc.polarity {
         1 => "positive",
         -1 => "negative",
         _ => "?",
     });
-    o.raw(",\"profile\":")
-        .raw(if sc.profile { "true" } else { "false" });
+    o.raw(",\"profile\":").raw(if sc.profile { "true" } else { "false" });
     // the selected ion, else the centre of the window
     let prec = match (sc.iso, sc.precursor) {
         (_, Some(p)) if p != 0.0 => Some(p),
@@ -156,12 +124,7 @@ pub fn scaninfo<M: Scansioni + ?Sized>(
     };
     o.raw(",\"prec\":").opt(prec.map(|p| round(p, 5)));
     match sc.iso {
-        Some((a, b)) => o
-            .raw(",\"iso\":[")
-            .num(round(a, 4))
-            .raw(",")
-            .num(round(b, 4))
-            .raw("]"),
+        Some((a, b)) => o.raw(",\"iso\":[").num(round(a, 4)).raw(",").num(round(b, 4)).raw("]"),
         None => o.raw(",\"iso\":null"),
     };
     o.raw(",\"act\":");
@@ -169,30 +132,15 @@ pub fn scaninfo<M: Scansioni + ?Sized>(
         Some(a) => o.str(a),
         None => o.raw("null"),
     };
-    o.raw(",\"ce\":")
-        .opt(sc.collision_energy)
-        .raw(",\"res\":")
-        .opt(sc.res)
-        .raw(",\"analyzer\":");
+    o.raw(",\"ce\":").opt(sc.collision_energy).raw(",\"res\":").opt(sc.res).raw(",\"analyzer\":");
     match &sc.an {
         Some(a) => o.str(a),
         None => o.raw("null"),
     };
-    o.raw(",\"tic\":")
-        .num(sc.tic)
-        .raw(",\"key\":")
-        .str(&sc.key())
-        .raw(",\"pairs\":[");
+    o.raw(",\"tic\":").num(sc.tic).raw(",\"key\":").str(&sc.key()).raw(",\"pairs\":[");
     for (i, f) in fields.iter().enumerate() {
         let unit = f.unita.as_deref().unwrap_or("");
-        o.raw(if i > 0 { "," } else { "" })
-            .raw("{\"name\":")
-            .str(&f.name)
-            .raw(",\"value\":")
-            .str(&f.valore)
-            .raw(",\"unit\":")
-            .str(unit)
-            .raw("}");
+        o.raw(if i > 0 { "," } else { "" }).raw("{\"name\":").str(&f.name).raw(",\"value\":").str(&f.valore).raw(",\"unit\":").str(unit).raw("}");
     }
     o.raw("]");
     for f in &peaks {
@@ -208,32 +156,16 @@ pub fn scaninfo<M: Scansioni + ?Sized>(
 
 /// `,"peak_resolution":{"mz":[..],"resolution":[..]}` of a `PEAK_RESOLUTION` field.
 fn resolutions(o: &mut Out, text: &str) {
-    let pair = |p: &str| {
-        p.split_once(':')
-            .and_then(|(m, r)| Some((m.parse::<f64>().ok()?, r.parse::<f64>().ok()?)))
-    };
+    let pair = |p: &str| p.split_once(':').and_then(|(m, r)| Some((m.parse::<f64>().ok()?, r.parse::<f64>().ok()?)));
     let (mz, res): (Vec<_>, Vec<_>) = text.split(';').filter_map(pair).unzip();
-    o.raw(PEAK_KEYS[0])
-        .raw("{\"mz\":")
-        .floats(&mz)
-        .raw(",\"resolution\":")
-        .floats(&res)
-        .raw("}");
+    o.raw(PEAK_KEYS[0]).raw("{\"mz\":").floats(&mz).raw(",\"resolution\":").floats(&res).raw("}");
 }
 
 /// `,"peak_flags":{"mz":[..],"flags":["exception","merged+fragmented",..]}` of a `PEAK_FLAGS` field.
 fn flags(o: &mut Out, text: &str) {
-    let pair = |p: &'_ str| {
-        p.split_once(':')
-            .and_then(|(m, f)| Some((m.parse::<f64>().ok()?, f.to_string())))
-    };
+    let pair = |p: &'_ str| p.split_once(':').and_then(|(m, f)| Some((m.parse::<f64>().ok()?, f.to_string())));
     let (mz, names): (Vec<_>, Vec<_>) = text.split(';').filter_map(pair).unzip();
-    o.raw(PEAK_KEYS[1])
-        .raw("{\"mz\":")
-        .floats(&mz)
-        .raw(",\"flags\":")
-        .strs(&names)
-        .raw("}");
+    o.raw(PEAK_KEYS[1]).raw("{\"mz\":").floats(&mz).raw(",\"flags\":").strs(&names).raw("}");
 }
 
 #[cfg(test)]
@@ -243,17 +175,8 @@ mod tests {
     #[test]
     fn reads_pairs() {
         let h = r#"<spectrum><cvParam cvRef="MS" accession="MS:1" name="ms level" value="1"/><userParam name="x" value="a" unitName="s" /><cvParamX name="no"/><cvParam name=""/></spectrum>"#;
-        let p: Vec<_> = campi(h)
-            .into_iter()
-            .map(|c| (c.name, c.valore, c.unita, c.cv))
-            .collect();
-        assert_eq!(
-            p,
-            vec![
-                ("ms level".into(), "1".into(), None, Some("MS:1".into())),
-                ("x".into(), "a".into(), Some("s".into()), None)
-            ]
-        );
+        let p: Vec<_> = campi(h).into_iter().map(|c| (c.name, c.valore, c.unita, c.cv)).collect();
+        assert_eq!(p, vec![("ms level".into(), "1".into(), None, Some("MS:1".into())), ("x".into(), "a".into(), Some("s".into()), None)]);
     }
 
     #[test]
@@ -267,29 +190,18 @@ mod tests {
     fn the_resolutions_of_the_peaks_are_numbers() {
         let mut o = Out::default();
         resolutions(&mut o, "150.00012:60000;250.5:47100");
-        assert_eq!(
-            o.0,
-            r#","peak_resolution":{"mz":[150.00012,250.5],"resolution":[60000,47100]}"#
-        );
+        assert_eq!(o.0, r#","peak_resolution":{"mz":[150.00012,250.5],"resolution":[60000,47100]}"#);
     }
 
     #[test]
     fn the_flags_of_the_peaks_are_names() {
         let mut o = Out::default();
         flags(&mut o, "150.00012:exception;250.5:merged+fragmented");
-        assert_eq!(
-            o.0,
-            r#","peak_flags":{"mz":[150.00012,250.5],"flags":["exception","merged+fragmented"]}"#
-        );
+        assert_eq!(o.0, r#","peak_flags":{"mz":[150.00012,250.5],"flags":["exception","merged+fragmented"]}"#);
     }
 
     #[test]
     fn outside() {
-        assert_eq!(
-            scaninfo(&[], true, 0, &mut Vec::<u8>::new())
-                .unwrap_err()
-                .key,
-            "err.scan.outside"
-        );
+        assert_eq!(scaninfo(&[], true, 0, &mut Vec::<u8>::new()).unwrap_err().key, "err.scan.outside");
     }
 }
