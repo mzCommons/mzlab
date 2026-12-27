@@ -17,6 +17,8 @@ use crate::mzmlarray::Inflate;
 mod base;
 mod closes;
 mod opens;
+#[cfg(test)]
+mod req_tests;
 
 /// The pass stops after this many errors: a file that is wrong everywhere says so in the first thousand lines. Warnings never stop it, or a fault
 /// after them would go unread and the file would pass as valid: past this number they are only counted.
@@ -40,6 +42,17 @@ const REQUIRED: [(&str, &[&str]); 4] = [
     ("binaryDataArray", &["binary"]),
 ];
 
+/// Required-child bit for `(parent, child)`; `0` for elements without required children or non-required children.
+pub(super) fn required_bit(parent: &str, child: &str) -> u8 {
+    let Some((_, needed)) = REQUIRED.iter().find(|(p, _)| *p == parent) else {
+        return 0;
+    };
+    needed
+        .iter()
+        .position(|r| *r == child)
+        .map_or(0, |i| 1u8 << i)
+}
+
 struct Frame {
     name: String,
     /// `name`, or `name[index]` for a spectrum and a chromatogram.
@@ -47,7 +60,8 @@ struct Frame {
     /// Children that count for `count` (everything but the parameters).
     kids: usize,
     declared: Option<usize>,
-    seen: Vec<String>,
+    /// Bitmask of required children seen on this parent (`bit i` maps to `REQUIRED[parent][i]`).
+    seen_req: u8,
 }
 
 /// The spectrum or chromatogram being read.
