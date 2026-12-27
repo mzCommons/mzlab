@@ -26,18 +26,6 @@
     ],
     "seen": 1798393391
   },
-  "LECO-SIZE": {
-    "branch": "claude/project-thread-ehy9r3",
-    "checkout": "fd5f12cb9bbb4473a6432341dc863f10",
-    "created": 1798393939,
-    "expires": 1798408339,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "tools/moduli/lettori-misc.toml"
-    ],
-    "seen": 1798393939
-  },
   "LIP-RESOLUTION": {
     "branch": "codex/lipid-resolution",
     "checkout": "e8965271ebd14b1690bc7a977df46b66",
