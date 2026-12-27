@@ -57,6 +57,7 @@
       { "ext": ["mea"], "name": "MEA", "description": "G.A.S. ion mobility data", "mimeType": "application/x-mea", "role": "Viewer", "rank": "Default" },
       { "ext": ["t2d"], "name": "T2D", "description": "SCIEX TOF/TOF spectrum", "mimeType": "application/x-sciex-t2d", "role": "Viewer", "rank": "Default" },
       { "ext": ["xms"], "name": "XMS", "description": "Varian / Bruker triple quadrupole mass spectrometry data", "mimeType": "application/x-varian-xms", "role": "Viewer", "rank": "Default" },
+      { "ext": ["sms"], "name": "SMS", "description": "Varian ion trap mass spectrometry data", "mimeType": "application/x-varian-sms", "role": "Viewer", "rank": "Default" },
       { "ext": ["itm"], "name": "itm", "description": "IONTOF SIMS raw data", "mimeType": "application/x-iontof-itm", "role": "Viewer", "rank": "Default" },
       { "ext": ["ita"], "name": "ita", "description": "IONTOF SIMS analysis", "mimeType": "application/x-iontof-ita", "role": "Viewer", "rank": "Default" },
       { "ext": ["itmx"], "name": "itmx", "description": "IONTOF SIMS data set", "mimeType": "application/x-iontof-itmx", "role": "Viewer", "rank": "Default" },

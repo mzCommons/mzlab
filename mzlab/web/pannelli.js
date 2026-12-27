@@ -599,7 +599,7 @@ function corrActive(/** @type {Pannello} */ p) {
 }
 function corrInfo(/** @type {Pannello} */ p) {
   const on = corrActive(p), ttl = I18N.t(on ? "corr.info.titleOn" : "corr.info.title");
-  return `<span class="corrw ciw"><button type="button" data-o="cinfo" class="ci${on ? " act" : ""}" aria-haspopup="dialog" aria-expanded="false" title="${EH(ttl)}" aria-label="${EH(ttl)}">${CIC.sub}<i class="cidot" aria-hidden="true"${on ? "" : " hidden"}></i></button></span>`;
+  return `<span class="corrw ciw"><button type="button" data-o="cinfo" class="ci${on ? " act" : ""}" aria-haspopup="dialog" aria-expanded="${p.corrbar?.hidden === false}" title="${EH(ttl)}" aria-label="${EH(ttl)}">${CIC.sub}<i class="cidot" aria-hidden="true"${on ? "" : " hidden"}></i></button></span>`;
 }
 function corrInfoSync(/** @type {Pannello} */ p) {
   const b = p.el && p.el.querySelector('[data-o="cinfo"]'); if (!b) return;

@@ -44,7 +44,9 @@
 .wiffchoose .wc-cen input:disabled{opacity:var(--off)}.wiffchoose .wc-cen input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.wiffchoose .wc-cen input::after{transition:none}}
 .wiffchoose thead th{position:sticky;top:0;background:var(--panel);z-index:1;border-bottom:2px solid var(--line);vertical-align:middle}.wiffchoose th.wc-open{white-space:nowrap}.wiffchoose th.wc-open input{vertical-align:middle;margin:0 8px 0 0}
-.wiffchoose .wc-grp td{background:var(--soft);border-top:2px solid var(--accent);padding-top:6px;padding-bottom:6px}.wiffchoose .wc-grp label{display:flex;gap:10px;align-items:baseline;font-weight:600}
+/* File checkboxes can be indeterminate. Only individual samples get the selection tint. */
+.wiffchoose .wc-file tr:not(.wc-grp):has(input:checked) td{background:var(--sel)}
+.wiffchoose .wc-grp td{background:var(--soft);border-top:2px solid var(--line);padding-top:6px;padding-bottom:6px}.wiffchoose .wc-grp label{display:flex;gap:10px;align-items:baseline;font-weight:600}
 .wiffchoose .wc-fname{overflow-wrap:anywhere}.wiffchoose .wc-fn{color:var(--muted);font-weight:400;white-space:nowrap}
 
 /* panel number: a small neutral badge, first in the header; the link to the paired panel is a tiny two-node glyph with a lighter, smaller number */

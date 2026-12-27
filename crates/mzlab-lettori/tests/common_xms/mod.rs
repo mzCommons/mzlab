@@ -1,6 +1,8 @@
 //! A writer of `.xms` files with invented numbers (docs/agenti/varian-xms.md).
 #![allow(dead_code)]
 
+pub mod sms;
+
 /// Where the parts of a file start: its directory takes the bytes before.
 pub const MS_DATA: usize = 3238;
 /// The bytes of the head of `MSData`, of a scan and of the part of a segment before its events.

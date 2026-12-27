@@ -23,6 +23,7 @@
 | Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
 | Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`), or the `.d` folder of a flexImaging run (`.mcf` files) | reader module, fetched when needed |
 | Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |
+| Varian GC ion traps | `.sms` files of MS Workstation, full scan runs; MS/MS runs open without their precursor | reader module, fetched when needed |
 | UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |
 | MOBILion | `.mbi` files of the SLIM ion mobility instruments | reader module, fetched when needed |
 | TOFWERK | `.h5` files written by TofDaq (icpTOF, PTR-TOF and other TOF instruments) | reader module, fetched when needed |
@@ -31,7 +32,7 @@
 | MIBIscope | `.bin` files | reader module, fetched when needed |
 | Hyperion and other imaging mass cytometers | `.mcd` files | reader module, fetched when needed |
 | CAMECA NanoSIMS | `.im` images: one spectrum for each plane | reader module, fetched when needed |
-| Pfeiffer Quadera | Open a single `.qmp` measurement to see one trace per channel on its own clock. Channels without an unambiguous mass label keep their channel ID. If a truncation warning appears, compare the recovered traces with the original export. | reader module, fetched when needed |
+| Pfeiffer Quadera | Open one `.qmp` for a trace per channel on its own clock. Ambiguous labels use channel IDs. Check truncated traces against the original export. | reader module, fetched when needed |
 | Pfeiffer Quadstar | `.sac` scans | reader module, fetched when needed |
 | SHRIMP | `.op` files, and the `.xml` runs of the newer program: traces only | reader module, fetched when needed |
 | Nu Instruments ICP-TOF | the folder of a run, with `run.info`, `integrated.index` and `.integ` files | reader module, fetched when needed |

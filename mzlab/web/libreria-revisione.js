@@ -264,6 +264,7 @@ export function molecule(V, r, controller, delta) {
   const panel = controller((/** @type {any} */ p) => {
     if (!mol.isConnected || !d.open) return;
     info.replaceChildren();
+    if (p.stereoUnconfirmed) info.append(document.createTextNode(t("lw.view.stereo")));
     /** @param {string} key @param {Array<string|null>} items @param {string} [why] tooltip of the line */
     function add(key, items, why) {
       const values = items.filter(Boolean);
@@ -283,6 +284,8 @@ export function molecule(V, r, controller, delta) {
     if (!p.svg) { mol.hidden = true; if (!p.smiles) info.append(t("lw.view.unknown")); return; }
     info.title = p.engine.name + " " + p.engine.version;
     mol.hidden = false; mol.innerHTML = p.svg;
+    mol.setAttribute("role", "img");
+    mol.setAttribute("aria-label", t("lw.view.candidate"));
     if (typeof setView === "function" && window.TPDraw?.load) actions.append(button(t("lw.view.draw"), async () => {
       if (await panel.openDraw() && mol.isConnected && d.open) { d.close(); setView("draw"); }
     }));

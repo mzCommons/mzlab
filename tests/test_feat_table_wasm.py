@@ -327,3 +327,25 @@ def test_the_browser_gives_the_warning_of_a_gap_filled_standard(built):
     says = lambda counts: json.loads(run("node", "-e", js, str(pkg / "mzlab_feat_table_wasm.js"), json.dumps({"schema": "view/1", "counts": counts})))  # noqa: E731
     assert says({"rows": 2, "kept": 2, "discarded": []}) == []
     assert says({"rows": 2, "kept": 2, "discarded": [], "istd_filled": {"total": 1, "files": [{"id": 1, "file": "a.mzML", "ratio": 0.001}]}}) == ["warn.flow.filter.istdFilled"]
+
+
+def test_qc_keeps_injection_metadata_with_table_files(built):
+    root, idx, pkg, table = built
+    rows = json.loads(samples_json(idx, blank=0))["samples"]
+    rows[1]["kind"] = "pool"
+    for order, row in enumerate(reversed(rows), 1):
+        row["injection_order"] = order
+    sheet = root / "reordered.json"
+    sheet.write_text(json.dumps({"schema": "samples/1", "samples": rows[1:] + rows[:1]}))
+    expected = [(r["file"], "qc" if r["kind"] == "pool" else r["kind"], r["injection_order"]) for r in rows]
+    outputs = []
+    for name, cmd in (("native", ["target/release/examples/table"]), ("wasm", ["node", str(ROOT / "tests/feat_table_node.js"), str(pkg)])):
+        out = root / f"order-{name}"
+        out.mkdir()
+        run(*cmd, str(out), str(table), str(sheet), "-", "1", *idx)
+        qc = (out / "qc.json").read_bytes()
+        report = (out / "report.json").read_bytes()
+        assert json.loads(report)["qc"] == json.loads(qc)
+        assert [(f["file"], f["kind"], f["injection_order"]) for f in json.loads(qc)["file"]] == expected
+        outputs.append((qc, report))
+    assert outputs[0] == outputs[1]

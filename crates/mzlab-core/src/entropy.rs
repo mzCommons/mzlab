@@ -72,8 +72,15 @@ pub fn entropy_similarity(a_mz: &[f64], a_it: &[f64], b_mz: &[f64], b_it: &[f64]
     if !has(a_it) || !has(b_it) {
         return 0.0;
     }
-    let (pa, pb) = (weighted(a_it), weighted(b_it));
     let pairs = matches(a_mz, a_it, b_mz, b_it, tol);
+    if pairs.is_empty() {
+        return 0.0;
+    }
+    let (pa, pb) = (weighted(a_it), weighted(b_it));
+    // no matched probability mass means zero shared entropy (the formula alone can leave floating-point dust)
+    if pairs.iter().all(|&(i, j)| pa[i] == 0.0 || pb[j] == 0.0) {
+        return 0.0;
+    }
     let (mut ia, mut ib) = (vec![false; pa.len()], vec![false; pb.len()]);
     let mut m: Vec<f64> = Vec::new();
     for &(i, j) in &pairs {

@@ -12,8 +12,8 @@ pub(super) struct Doc {
     root_open: bool,
 }
 
-/// `None` when the event is well-formed at `depth` (the elements open before it), else the reason.
-pub(super) fn check(ev: &Event, depth: usize, doc: &mut Doc) -> Option<String> {
+/// Validate the event at the current depth and return the decoded character for a reference.
+pub(super) fn check(ev: &Event, depth: usize, doc: &mut Doc) -> Result<Option<char>, String> {
     // the arrays are base64: printable ASCII needs no decoding
     let plain = ev
         .bytes()
@@ -22,7 +22,7 @@ pub(super) fn check(ev: &Event, depth: usize, doc: &mut Doc) -> Option<String> {
         .then(|| ev.chars().find(|&c| !xml_char(c)))
         .flatten()
     {
-        return Some(format!(
+        return Err(format!(
             "character U+{:04X} is not allowed in XML 1.0",
             c as u32
         ));
@@ -31,35 +31,36 @@ pub(super) fn check(ev: &Event, depth: usize, doc: &mut Doc) -> Option<String> {
         Event::Start(e) | Event::Empty(e) => {
             if depth == 0 {
                 if doc.root_open {
-                    return Some("a second root element".into());
+                    return Err("a second root element".into());
                 }
                 doc.root_open = true;
             }
-            attributes(e)
+            attributes(e)?;
+            Ok(None)
         }
         Event::Text(t) if depth == 0 && !t.trim_matches(['\t', '\n', '\r', ' ']).is_empty() => {
-            Some("text outside the root element".into())
+            Err("text outside the root element".into())
         }
         Event::CData(_) | Event::GeneralRef(_) if depth == 0 => {
-            Some("content outside the root element".into())
+            Err("content outside the root element".into())
         }
         Event::Decl(_) | Event::DocType(_) if doc.root_open => {
-            Some("a declaration after the root element".into())
+            Err("a declaration after the root element".into())
         }
-        Event::GeneralRef(r) => reference(r),
-        _ => None,
+        Event::GeneralRef(r) => entity(r).map(Some),
+        _ => Ok(None),
     }
 }
 
 /// Every attribute parses (quoted, not repeated), holds no `<` and only known references to allowed characters.
-fn attributes(e: &BytesStart) -> Option<String> {
+fn attributes(e: &BytesStart) -> Result<(), String> {
     for a in e.attributes().with_checks(true) {
         let a = match a {
             Ok(a) => a,
-            Err(x) => return Some(format!("malformed attribute: {x}")),
+            Err(x) => return Err(format!("malformed attribute: {x}")),
         };
         if a.value.contains('<') {
-            return Some(format!(
+            return Err(format!(
                 "'<' in the value of attribute {}",
                 a.key.into_inner()
             ));
@@ -68,39 +69,45 @@ fn attributes(e: &BytesStart) -> Option<String> {
         while let Some(p) = rest.find('&') {
             let tail = &rest[p + 1..];
             let Some(end) = tail.find(';') else {
-                return Some(format!(
+                return Err(format!(
                     "'&' without ';' in attribute {}",
                     a.key.into_inner()
                 ));
             };
-            if let Some(why) = entity(&tail[..end]) {
-                return Some(why);
-            }
+            entity(&tail[..end])?;
             rest = &tail[end + 1..];
         }
     }
-    None
+    Ok(())
 }
 
-fn reference(r: &quick_xml::events::BytesRef) -> Option<String> {
-    entity(r)
-}
-
-/// `None` for one of the five predefined entities or a character reference to an allowed character.
-fn entity(name: &str) -> Option<String> {
-    if matches!(name, "lt" | "gt" | "amp" | "quot" | "apos") {
-        return None;
+/// Only the five predefined entities and XML 1.0 character references are allowed.
+fn entity(name: &str) -> Result<char, String> {
+    match name {
+        "lt" => return Ok('<'),
+        "gt" => return Ok('>'),
+        "amp" => return Ok('&'),
+        "quot" => return Ok('"'),
+        "apos" => return Ok('\''),
+        _ => {}
     }
+    // Rust accepts a leading plus sign, but XML requires digits only.
     let code = if let Some(h) = name.strip_prefix("#x") {
-        u32::from_str_radix(h, 16).ok()
+        h.bytes()
+            .all(|b| b.is_ascii_hexdigit())
+            .then(|| u32::from_str_radix(h, 16).ok())
+            .flatten()
     } else if let Some(d) = name.strip_prefix('#') {
-        d.parse::<u32>().ok()
+        d.bytes()
+            .all(|b| b.is_ascii_digit())
+            .then(|| d.parse::<u32>().ok())
+            .flatten()
     } else {
-        return Some(format!("unknown entity &{name};"));
+        return Err(format!("unknown entity &{name};"));
     };
     match code.and_then(char::from_u32) {
-        Some(c) if xml_char(c) => None,
-        _ => Some(format!(
+        Some(c) if xml_char(c) => Ok(c),
+        _ => Err(format!(
             "character reference &{name}; is not an XML 1.0 character"
         )),
     }
