@@ -17,12 +17,11 @@ impl<'a> Walk<'a> {
                 format!("{name} count is {d} and it holds {}", f.kids),
             );
         }
-        for (parent, needed) in REQUIRED {
-            for r in needed
-                .iter()
-                .filter(|r| name == parent && !f.seen.iter().any(|s| s == **r))
-            {
-                self.err(&path, "required", format!("{name} has no {r}"));
+        if let Some((_, needed)) = REQUIRED.iter().find(|(p, _)| *p == name) {
+            for (i, r) in needed.iter().enumerate() {
+                if f.seen_req & (1u8 << i) == 0 {
+                    self.err(&path, "required", format!("{name} has no {r}"));
+                }
             }
         }
         match name {
