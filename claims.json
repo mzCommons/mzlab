@@ -1,18 +1,4 @@
 {
-  "MZML-VALIDATE-GZIP": {
-    "branch": "codex/mzml-validate-gzip",
-    "checkout": "ee60c1a63698464fa48d96cf089fde6f",
-    "created": 1798359525,
-    "expires": 1798373925,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/mzml_validate/structure.rs",
-      "crates/mzlab-core/src/mzml_validate/tests.rs",
-      "crates/mzlab-core/src/mzml_validate/wellformed.rs"
-    ],
-    "seen": 1798359525
-  },
   "SRS-RGA": {
     "branch": "codex/srs-rga",
     "checkout": "0f833c1d939f48a3a7cde9e4e1daf440",
