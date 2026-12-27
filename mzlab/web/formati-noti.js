@@ -28,6 +28,7 @@ export const FORMATI = [
   { re: /\.t2d$/i, ext: ".t2d", vendors: ["SCIEX"], fmt: ".t2d", st: "read" },
   { re: /\.jpf$/i, ext: ".jpf", vendors: ["JEOL"], fmt: ".jpf", st: "read" },
   { re: /\.(jdx|jcamp)$/i, ext: ".jdx", vendors: ["IUPAC"], fmt: "JCAMP-DX", st: "read" },
+  { re: /\.(mgf|ms[12]|dta|pkl|xy)$/i, ext: ".mgf", vendors: ["Text"], fmt: "MGF, MS2, DTA, PKL, XY", st: "read" },
   { re: /\.spc$/i, ext: ".spc", vendors: ["GRAMS"], fmt: ".spc", st: "read" },
   { re: /\.gaml$/i, ext: ".gaml", vendors: ["Thermo"], fmt: "GAML", st: "read" },
   { re: /\.animl$/i, ext: ".animl", vendors: ["ASTM"], fmt: "AnIML", st: "read" },

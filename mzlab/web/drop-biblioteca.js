@@ -6,7 +6,9 @@ window.DROPLIB = (() => {
   const isLibrary = async (/** @type {File} */ f) => {
     // a .mzlib is a library by its name: the writer checks its header before it replaces a stored library (MZLIB-SAFE-ADD)
     if (/\.mzlib$/i.test(f.name)) return true;
-    if (/\.(msp|msl|mgf|jsonl|ndjson)$/i.test(f.name)) return true;
+    if (/\.(msp|msl|jsonl|ndjson)$/i.test(f.name)) return true;
+    // an MGF is the peak lists of a run when its spectra have a time and no compound (peak-text.md)
+    if (/\.mgf$/i.test(f.name)) { const t = await f.slice(0, 65536).text(); return !/^RTINSECONDS=/im.test(t) || /^(NAME|SMILES|INCHI|INCHIKEY|COMPOUND_?NAME|SPECTRUMID)=\s*[^\s]/im.test(t); }
     if (!/\.(json|txt)$/i.test(f.name)) return false;
     const t = (await f.slice(0, 4096).text()).replace(/^\uFEFF/, "");
     if (/"schema"\s*:\s*"msn-graph\//.test(t)) return false;     // a saved fragmentation graph has «peaks» too: it opens through its own reader

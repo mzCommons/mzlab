@@ -74,6 +74,8 @@ pub mod open;
 ))]
 pub mod order;
 pub mod pair;
+#[cfg(any(feature = "peaktext", feature = "tutte"))]
+pub mod peaktext;
 #[cfg(any(feature = "rare", feature = "tutte"))]
 pub mod rare;
 #[cfg(feature = "tutte")]
@@ -179,18 +181,6 @@ static ENTRY_BRUKER_TDF: ReaderEntry = bruker::tdf::ENTRY;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 static ENTRY_BRUKER_TSF: ReaderEntry = bruker::tdf::ENTRY_TSF;
 #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
-static ENTRY_BRUKER_BAF: ReaderEntry = brukerbaf::reader::ENTRY;
-#[cfg(any(feature = "brukerflex", feature = "tutte"))]
-static ENTRY_BRUKER_FLEX: ReaderEntry = brukerflex::reader::ENTRY;
-#[cfg(any(feature = "t2d", feature = "tutte"))]
-static ENTRY_T2D: ReaderEntry = t2d::reader::ENTRY;
-#[cfg(any(feature = "xms", feature = "tutte"))]
-static ENTRY_XMS: ReaderEntry = xms::reader::ENTRY;
-#[cfg(any(feature = "uimf", feature = "tutte"))]
-static ENTRY_UIMF: ReaderEntry = uimf::reader::ENTRY;
-#[cfg(any(feature = "brukeryep", feature = "tutte"))]
-static ENTRY_BRUKER_YEP: ReaderEntry = brukeryep::reader::ENTRY;
-#[cfg(any(feature = "brukerbaf", feature = "tutte"))]
 static ENTRY_BRUKER_LC: ReaderEntry = bruker::lc_only::ENTRY;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 static ENTRY_WATERS: ReaderEntry = waters::ENTRY;
@@ -291,6 +281,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &totalchrom::ENTRY,
         #[cfg(any(feature = "mzdb", feature = "tutte"))]
         &mzdb::ENTRY,
+        #[cfg(any(feature = "peaktext", feature = "tutte"))]
+        &peaktext::reader::ENTRY,
     ];
     entries.to_vec()
 }
@@ -315,17 +307,17 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         #[cfg(any(feature = "bruker", feature = "tutte"))]
         Some(&ENTRY_BRUKER_TSF),
         #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
-        Some(&ENTRY_BRUKER_BAF),
+        Some(&brukerbaf::reader::ENTRY),
         #[cfg(any(feature = "brukerflex", feature = "tutte"))]
-        Some(&ENTRY_BRUKER_FLEX),
+        Some(&brukerflex::reader::ENTRY),
         #[cfg(any(feature = "uimf", feature = "tutte"))]
-        Some(&ENTRY_UIMF),
+        Some(&uimf::reader::ENTRY),
         #[cfg(any(feature = "t2d", feature = "tutte"))]
-        Some(&ENTRY_T2D),
+        Some(&t2d::reader::ENTRY),
         #[cfg(any(feature = "xms", feature = "tutte"))]
-        Some(&ENTRY_XMS),
+        Some(&xms::reader::ENTRY),
         #[cfg(any(feature = "brukeryep", feature = "tutte"))]
-        Some(&ENTRY_BRUKER_YEP),
+        Some(&brukeryep::reader::ENTRY),
         #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
         Some(&ENTRY_BRUKER_LC),
         #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -494,6 +486,16 @@ pub fn estensioni() -> Vec<&'static str> {
         }
     }
     out
+}
+
+/// The extensions by which a run is found in a folder or among other files: a text of spectra is opened only when it is named, because the peak lists of a run stay beside it
+/// and a `.txt` is mostly something else.
+pub fn found_in_folders() -> Vec<&'static str> {
+    #[allow(unused_mut)]
+    let mut all = estensioni();
+    #[cfg(any(feature = "peaktext", feature = "tutte"))]
+    all.retain(|e| !peaktext::reader::ENTRY.estensioni.contains(e));
+    all
 }
 
 /// Why the engine does not do for sample `c` of `l`: `"srm"` when its SRM traces exist only as scans, `"variant"` when the file is of an instrument or a scan type the engine's reader

@@ -1,0 +1,30 @@
+# Spectra saved as plain text (MGF, MS1 / MS2, DTA, PKL, two columns)
+
+`crates/mzlab-lettori/src/peaktext/` (feature `peaktext`, in the `.wasm` module `misc`). Registry entry `peak-text`, extensions `.mgf`, `.ms1`, `.ms2`, `.dta`, `.pkl`, `.xy`, `.txt`. For many runs of older instruments these lists are all that is left. No code of another reader is used.
+
+## Which text it is (`kind.rs`, first 64 kB)
+- A line `BEGIN IONS`: MGF, whatever the name. A first line `=== "name.dta" ===`: many DTA in one file.
+- `.ms1` and `.ms2` start with a line `H` or `S`. `.dta` starts with two numbers, `.pkl` with three, the last one a charge.
+- Else two columns, with up to 60 lines of text above them, and nothing after.
+- **Two columns can be anything** (a trace, a UV spectrum, a diffraction pattern). They are a mass spectrum when the text above says `m/z` or `mass` (`TYPE MASSSPEC` of Data Explorer too) and the line right above them names no time and no wavelength; or, with no such words, when the first number is at least 10 and the steps are those of peaks (one more than three times another) or of a time-of-flight profile (they grow).
+- All else is `err.file.textNotSpectrum`, which says to write `m/z intensity` as the first line. A wrong guess would show a trace as a spectrum, so the doubt goes to the refusal.
+- A `.raw` with the two lines of Data Explorer (`TITLE`, `TYPE MASSSPEC`) is opened as `.xy`: `refusal.rs::open_kind`, and `openFormats` on the page.
+
+## What is read (`book.rs`)
+- The file is read in blocks: the index keeps the place of the points, not the points. Points are put in order of m/z. A number may have a decimal comma. What follows the intensity in a line is not read.
+- MGF: `PEPMASS` (m/z, intensity, charge), `CHARGE` (one charge; `2+ and 3+` stays a text), `RTINSECONDS` (the start of a range), `SCANS`, `TITLE`, `MSLEVEL` (else 2), `IONMODE`. The sign of the charge gives the polarity. Every other parameter stays with its spectrum; those before the first spectrum describe the run. Peaks before the first block are the masses of the MS1 of the same spot (GPS Explorer writes them so): one spectrum of level 1.
+- MS1 / MS2: `S` (scan, m/z of the precursor), `I RTime` or `RetTime` (minutes), `Z` (charge; two or more lines are two guesses, kept as the field `charges`), `H`.
+- DTA: the first line is the mass of the ion with one proton, whatever the charge: the m/z of the precursor is computed from it.
+- `scan=N` is the place in the file. The number the file gives is the field `scan`.
+- No time in the file: the mzML has none, and the reader says so (`no_times`).
+
+## Damaged and cut files
+A line among the points that is not one, or an MGF block that does not end, counts the spectrum as not read whole. A list with no point stays, empty.
+
+## Where it opens
+- By its name: `file convert run.mgf`, "Load file", a drop. **Not from a folder** (`found_in_folders`), and from a `.zip` only when it holds no run (`zipread::peak_list`: `.mgf`, `.ms1`, `.ms2`, `.pkl`): the lists of a run stay beside it and would be read as other runs, and a `.txt` is mostly something else.
+- An `.mgf` dropped on the page is a library, as before, unless its spectra have a time and no compound (`drop-biblioteca.js`).
+
+## Checks
+- Public files of PRIDE: nine MGF (65,700 spectra) give the same points, precursors, charges and times as MSConvert; eight PKL, an MGF with MS1 masses and a spot of Data Explorer give the numbers of a separate reading of their text. The MS1 and MS2 that MSConvert writes from an example of the site have its spectra and times. Not seen in a real file: DTA.
+- `tests/peak_text.rs`, `reader_mutations.rs`, the fuzz target `lettori_exchange`, `tests/test_lettori_parita_peak_text.py`, `tests_e2e/e2e_peak_text.py`, all on `tests/common_peak_text` with invented numbers.

@@ -15,12 +15,12 @@ const scansOf = (/** @type {string} */ name) => { const n = name.toLowerCase(); 
 const CartPP = (() => {
   const KEY = "cartella.puntata", MAXD = 3, CAP = 3000, POLL = 20000;
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
-  // Same registry as folder_cmd.rs. The page inflates mzXML.gz before handing it to the reader.
+  // Same registry as folder_cmd.rs: spectra saved as text (docs/agenti/peak-text.md) lie beside their run and are no runs. The page inflates mzXML.gz before handing it to the reader.
   /** @type {Record<string, {ext: string[]}>} */
   const families = typeof window !== "undefined" && window.LETTORI_FAM || {};
   const runs = new Set([".mzml", ".wiff", ".raw", ".mzxml.gz"]);
   for (const { ext } of Object.values(families)) for (const e of ext) {
-    if (![".d", ".meth", ".wiff.scan", ".ibd"].includes(e)) runs.add(e);
+    if (![".d", ".meth", ".wiff.scan", ".ibd", ".mgf", ".ms1", ".ms2", ".dta", ".pkl", ".xy", ".txt"].includes(e)) runs.add(e);
   }
   /** @type {[string, RegExp][]} */
   const TIPI = [["method", /\.(dam|exp|lcm)$/i], ["library", /\.(msp|msl|mgf|mzlib|jsonl|ndjson)$/i], ["table", /\.(csv|tsv)$/i]];

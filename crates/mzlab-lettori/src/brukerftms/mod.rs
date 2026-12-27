@@ -241,6 +241,7 @@ fn scan(s: &Settings, line: Line) -> Scan {
             width: i.width,
             energy: i.energy,
             method: i.method,
+            ..Isolated::default()
         };
     }
     if let Some(spot) = line.spot {
