@@ -157,3 +157,13 @@
 @media(prefers-reduced-motion:reduce){.flow-wait .uncounted b{animation:none;width:100%;opacity:.4}}
 :root[data-a11y-reduce] .flow-wait .uncounted b{animation:none;width:100%;opacity:.4}
 #flow-review details:not([open])>label{display:none}
+
+/* The selected reference sits alongside the mirror, below the time course. */
+.flow-match-card{min-width:0;overflow-wrap:anywhere}
+.flow-match-card [role=img] svg{display:block;max-width:100%;height:auto}
+.flow-match-card .lw-fields,.flow-match-card .lw-actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.flow-match-card .lw-meta{display:grid;gap:.35rem;margin-block:.5rem}
+.flow-match-card .lw-fields button svg{width:1em;height:1em}
+.flow-match-card .lw-manual{width:100%;box-sizing:border-box}
+.flow-match-card .lw-meta :is(h4,p){margin:0}
+.flow-match-card .lw-meta [role=status]:empty{display:none}

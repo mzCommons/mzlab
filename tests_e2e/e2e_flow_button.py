@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
-from lib_flow_drawing import check_drawing  # noqa: E402
+from lib_flow_drawing import PARENT_DRAW, check_drawing, check_parent_preview  # noqa: E402
 from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
@@ -40,10 +40,13 @@ const F = {
  batch:{
   fromData:async names=>((window.taken ??= []).push(names),{files:names.map(name=>({name,acquisition:"full",resolution:"hr",polarity:[1]}))}),
   preflight:async q=>{
-    const n = q.tp?.candidates.length, {name, formula} = q.tp?.candidates[0] || {};
-    const tp = q.tp && (n === 1 ? {state:"found",name,formula} : n ? {state:"ambiguous",candidates:q.tp.candidates} : {state:"unknown"});
-    const group = n === 1 ? {...g,tp:{status:"planned",adduct:q.tp.adduct || "[M+H]+",expected_mz:123.45678,kinetics:"no_times"}} : g;
-    return {doc:{tp,groups:q.files.length?[group]:[],left_out:[]},groups:window.most?[{group:"one",input_mb:900,budget_mb:1000,detect:window.most,high_mb:2000}]:[]};
+    const n = q.tp?.candidates.length, {name, formula, id, smiles} = q.tp?.candidates[0] || {};
+    const typed = q.tp?.query === "C[C@H](O)C(=O)O";
+    const tp = typed ? {state:"found",id:"",name:"",formula:"C3H6O3",structure:true}
+      : q.tp?.query === "C3H6O3" ? {state:"formula",formula:"C3H6O3",structure:false}
+      : q.tp && (n === 1 ? {state:"found",name,formula,id,structure:!!smiles} : n ? {state:"ambiguous",candidates:q.tp.candidates} : {state:"unknown"});
+    const group = typed || n === 1 ? {...g,tp:{status:"planned",adduct:q.tp.adduct || "[M+H]+",expected_mz:123.45678,kinetics:"no_times"}} : g;
+    return {doc:{tp,groups:typed?[group,{...group,group:"two",tp:{...group.tp,adduct:"[M-H]-"}}]:q.files.length?[group]:[],left_out:[]},groups:window.most?[{group:"one",input_mb:900,budget_mb:1000,detect:window.most,high_mb:2000}]:[]};
   },
   start:async(q,o)=>{
     if (window.full) throw new DOMException(window.full, "QuotaExceededError");
@@ -205,6 +208,7 @@ def check_molecule(pg, modal):
     field.press("Enter")
     expect(said).to_contain_text("No molecule has this name")
     expect(card).to_contain_text("Molecule not found")
+    preview = check_parent_preview(pg, modal, field, said)
     field.fill("Twin")
     field.press("Tab")
     said.get_by_role("button", name="Twin, C7H8O").click()
@@ -217,6 +221,12 @@ def check_molecule(pg, modal):
     expect(card).to_contain_text("Testamol")
     assert pg.evaluate("window.asked.tp") == {"query": "Testamol", "adduct": "", "confirmed": False, "candidates": [
         {"id": "1", "name": "Testamol", "formula": "C5H9NO2", "smiles": "C", "synonyms": ["Testamol"]}]}
+    expect(preview).to_be_visible()
+    assert pg.evaluate("window.drawn.at(-1)") == "C"
+    modal.get_by_label("All signals", exact=True).check()
+    expect(modal.locator(".flow-parent-preview img")).to_have_count(0)
+    modal.get_by_label("Transformation products of one molecule").check()
+    expect(preview).to_be_visible()
     modal.locator(".flow-goal select").select_option("[M+Na]+")
     expect(said).to_contain_text("[M+Na]+")
     modal.get_by_label("The roles and times of the files are right").check()
@@ -229,6 +239,7 @@ def check_molecule(pg, modal):
     pg.wait_for_function("!('profile' in window.asked.tp)")
     modal.get_by_text("Reset", exact=True).click()
     expect(field).to_have_value("")
+    expect(modal.locator(".flow-parent-preview img")).to_have_count(0)
     expect(field).to_be_hidden()
     pg.wait_for_function("!('tp' in window.asked)")
     # An m/z has no formula: the page says so, and nothing is searched as a molecule.
@@ -440,6 +451,8 @@ def check(browser, desktop, flag, width, height):
             return route.fulfill(json={"js": ["engine.js"]})
         if name == "manifest.json":
             return route.fulfill(json={"table": {"js": "table.js", "wasm": "test"}})
+        if name == "disegno-verifica.js":
+            return route.fulfill(content_type="text/javascript", body=PARENT_DRAW)
         if name in ("molecules-field.js", "molecules-archive.js"):
             return route.fulfill(body=FIELD if name == "molecules-field.js" else ARCHIVE, content_type="text/javascript")
         if name == "table.js" and desktop and "wasm-feat" in route.request.url:

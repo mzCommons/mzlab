@@ -396,6 +396,89 @@ try:
             run({"status": "store"}, True); assert "uip-build" not in pg.evaluate("DESKUPD.row()"), "the Microsoft Store alone updates its copy"
         step("with «Test builds» on the app installs a build of main as it does a release, and the switch takes the offer back", builds_install)
         step("build notice: none or an error shows nothing, closed stays closed for that commit, at most once a day", build_none_seen_daily)
+        def combined():
+            pg.reload()
+            pg.wait_for_function("__calls.includes('selfupdate_check')")
+            lite(False)
+            pg.set_viewport_size({"width": 360, "height": 620})
+            pg.emulate_media(reduced_motion="reduce")
+            pg.evaluate("""() => {
+              localStorage.removeItem("mzlab.build.on");
+              const invoke = __TAURI__.core.invoke;
+              window.pending = {};
+              __TAURI__.core.invoke = (cmd, args) => ["update_check","selfupdate_check","selfupdate_prefetch","update_apply"].includes(cmd)
+                ? new Promise(resolve => { pending[cmd] = result => { delete pending[cmd]; resolve(JSON.stringify(result)); }; })
+                : invoke(cmd, args);
+              window.manualCheck = () => {
+                const d = document.createElement('div'); d.innerHTML = DESKUPD.row(); document.body.append(d);
+                DESKUPD.bind(d); d.querySelector('#uip-upd').click();
+              };
+              manualCheck();
+            }""")
+            def finish(cmd, reply):
+                pg.wait_for_function("cmd => !!pending[cmd]", arg=cmd)
+                pg.evaluate("([cmd, r]) => pending[cmd](r)", [cmd, reply])
+            finish("update_check", {"status": "uptodate"})
+            pg.wait_for_selector("#appcheck")
+            assert "Up to date" in box() and "Checking" in pg.inner_text("#appcheck")
+            finish("selfupdate_check", {"status": "newer", "version": "9.0.0"})
+            pg.wait_for_function("!!pending.selfupdate_prefetch")
+            assert pg.locator("#desk-updates > .upd-section").count() == 2
+            def tick(total, sent):
+                pg.evaluate("([total,bytes])=>__handlers['selfupdate-progress']({payload:{total,bytes}})", [total, sent])
+            meter = pg.locator("#relbox progress")
+            tick(None, 50)
+            assert meter.get_attribute("value") is None and "%" not in pg.inner_text("#relbox")
+            tick(100, 50)
+            assert meter.get_attribute("value") == "50" and pg.inner_text("#relbox").count("50%") == 1
+            assert not pg.locator("#relbox [role=status] progress, #relbox [role=status] .upd-percent").count()
+            pg.focus("#relbox summary")
+            pg.keyboard.press("Enter")
+            tick(100, 100)
+            assert meter.get_attribute("value") is None and pg.locator("#relbox details[open]").count()
+            assert pg.locator("#relbox button").first.is_disabled()
+            assert pg.evaluate("document.activeElement.matches('#relbox summary') && document.querySelector('#desk-updates').scrollWidth <= 336")
+            finish("selfupdate_prefetch", {"status": "ready", "version": "9.0.0", "at_close": True})
+            pg.wait_for_selector("#relbox >> text=Keep working")
+            assert "when you close mzLab" in pg.inner_text("#relbox")
+            pg.click("#relbox >> text=Keep working")
+            pg.wait_for_selector("#updchip")
+            pg.evaluate("manualCheck()")
+            finish("selfupdate_check", {"status": "newer", "version": "9.0.1"})
+            finish("selfupdate_prefetch", {"status": "error", "detail": "mock verification failure"})
+            finish("update_check", {"status": "available"})
+            pg.wait_for_function("!!pending.update_apply")
+            pg.evaluate("__handlers['update-progress']({payload:{bytes:10,total_bytes:0}})")
+            assert pg.locator("#updbox progress").get_attribute("value") is None
+            assert "mock verification failure" in pg.inner_text("#relbox")
+            finish("update_apply", {"status": "ready"})
+            pg.wait_for_selector("#updbox >> text=Components ready")
+            assert "mock verification failure" in pg.inner_text("#relbox")
+            assert not pg.locator("#updbox [data-a=restart]").count()
+            pg.click("#relbox >> text=Try again")
+            finish("selfupdate_prefetch", {"status": "ready", "version": "9.0.1"})
+            pg.wait_for_selector("#relbox >> text=Ready to install")
+            assert not pg.evaluate("__calls.includes('selfupdate_install')")
+            pg.evaluate("manualCheck()")
+            finish("selfupdate_check", {"status": "error"})
+            finish("update_check", {"status": "uptodate"})
+            pg.wait_for_selector("#relbox >> text=Update check failed")
+            assert "Up to date" in box() and "Update check failed" in pg.inner_text("#relbox")
+            pg.evaluate("manualCheck()")
+            finish("update_check", {"status": "available"})
+            finish("update_apply", {"status": "ready"})
+            pg.wait_for_selector("#updbox >> text=Components ready")
+            assert not pg.locator("#updbox [data-a=restart]").count()
+            finish("selfupdate_check", {"status": "error"})
+            pg.wait_for_selector("#updbox button[data-a=restart]")
+            assert "Update check failed" in pg.inner_text("#relbox")
+            assert not pg.evaluate("__calls.includes('update_restart')")
+            pg.click("#relbox >> text=Try again")
+            pg.wait_for_selector("#appcheck")
+            assert not pg.locator("#updbox [data-a=restart]").count()
+            finish("selfupdate_check", {"status": "none"})
+            pg.wait_for_selector("#updbox button[data-a=restart]")
+        step("combined checks in either order, unknown totals, delayed verification, failure and installation timing", combined)
 finally:
     r.close()
 for s in steps: print(s)

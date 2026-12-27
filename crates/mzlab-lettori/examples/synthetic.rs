@@ -31,6 +31,8 @@ mod common_isodat;
 mod common_jcamp;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
+#[path = "../tests/common_peak_text/mod.rs"]
+mod common_peak_text;
 #[path = "../tests/common_rare/mod.rs"]
 mod common_rare;
 #[path = "../tests/common_sqlite/mod.rs"]
@@ -183,8 +185,12 @@ fn whole_folders(w: &dyn Fn(&str, Vec<u8>)) {
     }
 }
 
-/// The files of IONTOF, of the rare instruments and of TOFWERK.
+/// Text spectra and files of IONTOF, of the rare instruments and of TOFWERK.
 fn misc_files(w: &dyn Fn(&str, Vec<u8>)) {
+    // spectra saved as plain text, one for each layout
+    for (name, b) in common_peak_text::files() {
+        w(&format!("peak-text/{name}"), b);
+    }
     // the files of the IONTOF instruments
     for (name, b) in common_iontof::all() {
         w(&format!("iontof/{name}"), b);

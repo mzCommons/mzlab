@@ -178,7 +178,7 @@ fn input_error(path: &Path, e: impl std::fmt::Display) -> Error {
 /// files of one name (in two subfolders, say) are refused; a `.mzidx` beside the file it was built from (same folder and stem) is skipped,
 /// so that file is not integrated twice.
 fn files(inputs: &[PathBuf]) -> Result<Vec<PathBuf>> {
-    let mut known = mzlab_lettori::estensioni();
+    let mut known = mzlab_lettori::found_in_folders();
     known.extend([".mzml", ".mzidx"]);
     let mut out: Vec<PathBuf> = Vec::new();
     for p in inputs {

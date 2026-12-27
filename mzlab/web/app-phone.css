@@ -153,6 +153,7 @@ html:not(.flow-canvas) :is(#flow-back,#flow-group){display:none}
 #flow-review .flow-goal legend{padding:0;font-weight:600}
 #flow-review .flow-goal>.flow-check{display:inline-grid;min-height:36px;align-items:center;padding:0;margin-inline-end:1.25rem;cursor:pointer}
 #flow-review .flow-molecule:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:0 1.25rem;align-items:start}
+#flow-review .flow-parent-preview img{display:block;width:100%;max-width:18rem;height:7rem;margin-top:.5rem;object-fit:contain;background:white;border-radius:6px}
 #flow-review .flow-molecule>.flow-tp-said{grid-column:1/-1}
 #flow-review .flow-molecule p{margin:.4rem 0}
 #flow-review .flow-molecule label:not(.flow-check){padding:0;font-size:.875rem;font-weight:600}

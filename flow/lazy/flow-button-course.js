@@ -64,5 +64,109 @@
   /** The tabs of the table: the word and the rows of each. @param {any[]} files of the group @returns {[string, (x: any) => boolean][]} */
   const tabs = files => [...["rises", "both", "falls"].map(k => /** @type {[string, (x: any) => boolean]} */ ([t("tab." + k), x => x.course === k])),
     [t(read(files, "plausible/1")?.checks.some((/** @type {any} */ c) => c.count > c.rows.length) ? "tab.first" : "tab.odd"), x => x.odd.length > 0]];      // a check names its first rows only
-  U.course = { found, columns, line, words, tabs };
+  /** Keep original file indices across sorting and repeated injections. @param {any[]} files @param {any[]} cells @param {any[]} [parent] */
+  function series(files, cells, parent) {
+    /** @type {Map<number, any[]>} */
+    const groups = new Map();
+    for (const f of files) if (Number.isFinite(f.time)) {
+      if (!groups.has(f.time)) groups.set(f.time, []);
+      groups.get(f.time)?.push(f);
+    }
+    return [...groups].map(([time, group]) => {
+      const mean = (/** @type {any[]} */ source) => {
+        const values = group.map(f => source[f.i]?.area).filter(Number.isFinite);
+        return values.length ? values.reduce((a, b) => a + b) / values.length : null;
+      };
+      return { time, area: mean(cells), parent: parent ? mean(parent) : null,
+        readings: group.map(f => ({ file: f.file, area: cells[f.i]?.area, parent: parent?.[f.i]?.area })) };
+    });
+  }
+
+  /** Break lines at unmeasured times. @param {any[]} points @param {string} key @returns {any[][]} */
+  function segments(points, key) {
+    /** @type {any[][]} */
+    const parts = [[]];
+    for (const p of points) {
+      if (p[key] == null) parts.push([]);
+      else parts[parts.length - 1].push(p);
+    }
+    return parts.filter(part => part.length > 1);
+  }
+
+  /** @param {any} p @param {string} unit @param {boolean} parent */
+  function detail(p, unit, parent) {
+    const area = (/** @type {number} */ value) => Number.isFinite(value) ? String(value) : I18N.t("flow.trend.missing");
+    const values = (/** @type {any} */ r) => area(r.area) + (parent ? " · " + I18N.t("flow.trend.parent", { value: area(r.parent) }) : "");
+    const label = I18N.t(p.readings.length > 1 ? "flow.trend.mean" : "flow.trend.area", { value: values(p) });
+    return [p.time + " " + unit + " · " + label, ...p.readings.map((/** @type {any} */ r) => r.file + " · " + values(r))].join("\n");
+  }
+
+  /** One inspector across the table and the expanded graph, inside the active dialog.
+   * @param {SVGElement} svg @param {any[]} points @param {string} unit @param {(p:any)=>number} fraction @param {boolean} [parent] */
+  function inspect(svg, points, unit, fraction, parent = false) {
+    const tip = document.createElement("div");
+    tip.className = "flow-point";
+    tip.id = "flow-point-detail";
+    tip.setAttribute("role", "status");
+    svg.tabIndex = 0;
+    svg.classList.add("flow-inspect");
+    svg.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End Escape");
+    let index = 0;
+    const close = () => {
+      tip.remove();
+      svg.removeAttribute("aria-describedby");
+      svg.querySelector(".flow-current")?.classList.remove("flow-current");
+      if (dismiss === close) dismiss = null;
+    };
+    /** @param {number} n */
+    function show(n) {
+      if (tip.isConnected && index === n) return;
+      if (dismiss !== close) {
+        dismiss?.();
+        dismiss = close;
+        (svg.closest(".flow-one,dialog") || document.body).append(tip);
+        svg.setAttribute("aria-describedby", tip.id);
+      }
+      svg.querySelector(".flow-current")?.classList.remove("flow-current");
+      index = n;
+      const p = points[n], box = svg.getBoundingClientRect();
+      svg.querySelectorAll("circle")[n]?.classList.add("flow-current");
+      tip.textContent = detail(p, unit, parent);
+      tip.scrollTop = 0;
+      // Bounding boxes include CSS zoom. Percentages keep the offset in viewport coordinates.
+      const { width, height } = tip.getBoundingClientRect();
+      const left = box.left + fraction(p) * box.width - width / 2;
+      const top = box.top >= height + 4 ? box.top - height : Math.min(box.bottom, innerHeight - height - 4);
+      tip.style.left = 100 * Math.max(4, Math.min(left, innerWidth - width - 4)) / innerWidth + "%";
+      tip.style.top = 100 * Math.max(4, top) / innerHeight + "%";
+    }
+    /** @param {MouseEvent} e */
+    function nearest(e) {
+      const box = svg.getBoundingClientRect(), at = (e.clientX - box.left) / box.width;
+      const distance = (/** @type {number} */ i) => Math.abs(fraction(points[i]) - at);
+      show(points.reduce((best, _, i) => distance(i) < distance(best) ? i : best, 0));
+    }
+    svg.onpointermove = e => { if (e.pointerType !== "touch") nearest(e); };
+    svg.onclick = e => { e.stopPropagation(); if (e.detail) nearest(e); else show(index); };
+    svg.onfocus = () => show(index);
+    svg.onblur = close;
+    svg.onpointerleave = e => { if (e.pointerType !== "touch" && e.relatedTarget !== tip) close(); };
+    tip.onpointerleave = e => { if (e.pointerType !== "touch") close(); };
+    svg.onkeydown = e => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const last = points.length - 1;
+      const next = new Map([["ArrowLeft", Math.max(0, index - 1)], ["ArrowRight", Math.min(last, index + 1)], ["Home", 0], ["End", last], ["Enter", index]]).get(e.key);
+      if (next != null) { e.preventDefault(); e.stopPropagation(); show(next); }
+    };
+  }
+  /** @type {(() => void) | null} */
+  let dismiss = null;
+  window.addEventListener("keydown", e => {
+    if (e.key === "Escape" && dismiss) { e.preventDefault(); e.stopPropagation(); dismiss(); }
+  }, true);
+  window.addEventListener("pointerdown", e => { if (!(e.target instanceof Element && e.target.closest(".flow-point"))) dismiss?.(); }, true);
+  window.addEventListener("scroll", e => { if (!(e.target instanceof Element && e.target.closest(".flow-point"))) dismiss?.(); }, true);
+  window.addEventListener("resize", () => dismiss?.());
+
+  U.course = { series, segments, inspect, found, columns, line, words, tabs };
 })();

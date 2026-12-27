@@ -96,22 +96,54 @@ pub(super) fn analog_hits<S: Source>(
     missing(set, all, per, p.top_compounds)
 }
 
-/// Fills the identity fields `c` lacks; a stated one never changes.
-fn complete(c: &mut Compound, key: &str, formula: &str, smiles: &str) {
-    for (have, new) in [
-        (&mut c.inchikey14, key),
-        (&mut c.formula, formula),
-        (&mut c.smiles, smiles),
-    ] {
+/// Fills the connectivity key and formula `c` lacks for grouping/contaminant lookup; a stated value never changes.
+/// SMILES is never borrowed across grouped hits because siblings sharing connectivity or name can be different stereoisomers.
+fn complete(c: &mut Compound, key: &str, formula: &str) {
+    for (have, new) in [(&mut c.inchikey14, key), (&mut c.formula, formula)] {
         if have.is_empty() {
             new.clone_into(have);
         }
     }
 }
 
+/// True when `smiles` carries no tetrahedral or E/Z stereo markers and any full InChIKey has the flat `UHFFFAOYSA` stereo layer.
+fn is_unambiguous_achiral(smiles: &str, inchikey: &str) -> bool {
+    if smiles.contains(['@', '/', '\\']) {
+        return false;
+    }
+    let parts: Vec<&str> = inchikey.trim().split('-').collect();
+    parts.len() < 2 || parts[1].eq_ignore_ascii_case("UHFFFAOYSA")
+}
+
+/// Returns the single non-empty SMILES of a group only when all non-empty keys and SMILES agree and carry no stereochemical claim.
+fn unambiguous_smiles(spectra: &[SpectrumMatch]) -> Option<String> {
+    let mut key: Option<&str> = None;
+    let mut smiles: Option<&str> = None;
+    for s in spectra {
+        let ik = s.inchikey.trim();
+        if !ik.is_empty() {
+            match key {
+                None => key = Some(ik),
+                Some(prev) if !prev.eq_ignore_ascii_case(ik) => return None,
+                _ => {}
+            }
+        }
+        let smi = s.smiles.trim();
+        if !smi.is_empty() {
+            match smiles {
+                None => smiles = Some(smi),
+                Some(prev) if prev != smi => return None,
+                _ => {}
+            }
+        }
+    }
+    let smi = smiles?;
+    is_unambiguous_achiral(smi, key.unwrap_or("")).then(|| smi.to_string())
+}
+
 /// Groups the spectra by compound and orders them: badge, then best score. A spectrum that is the same compound as members of two groups joins them
-/// (as `groupOf` of livelli.js does); the compound takes the name, key and formula of the first spectrum found, and what that one
-/// does not state from the next (an own library without InChIKeys beside a package that has them).
+/// (as `groupOf` of livelli.js does); the compound takes the name, key, formula and SMILES of the first spectrum found, backfilling an absent
+/// key or formula from the next and an absent compound-level SMILES only when the group agrees on a single achiral structure. Per-spectrum fields stay exact.
 pub(super) fn group_by_compound<S: Source>(
     set: &LibSet<S>,
     found: Vec<(Badge, SpectrumMatch, Meta)>,
@@ -144,7 +176,7 @@ pub(super) fn group_by_compound<S: Source>(
         for &g in hit.iter().skip(1).rev() {
             let (c, keys) = groups.remove(g);
             let into = &mut groups[first];
-            complete(&mut into.0, &c.inchikey14, &c.formula, &c.smiles);
+            complete(&mut into.0, &c.inchikey14, &c.formula);
             into.0.badge = if c.badge.rank() < into.0.badge.rank() {
                 c.badge
             } else {
@@ -155,7 +187,7 @@ pub(super) fn group_by_compound<S: Source>(
             into.1.extend(keys);
         }
         let (c, keys) = &mut groups[first];
-        complete(c, &k.0, &meta.formula, &meta.smiles);
+        complete(c, &k.0, &meta.formula);
         if badge.rank() < c.badge.rank() {
             c.badge = badge;
         }
@@ -165,6 +197,11 @@ pub(super) fn group_by_compound<S: Source>(
     }
     let mut compounds: Vec<Compound> = groups.into_iter().map(|g| g.0).collect();
     for c in &mut compounds {
+        if c.smiles.is_empty()
+            && let Some(smi) = unambiguous_smiles(&c.spectra)
+        {
+            c.smiles = smi;
+        }
         c.spectra.sortc_by(|a, b| {
             is_analog(a)
                 .cmp(&is_analog(b))

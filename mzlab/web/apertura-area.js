@@ -6,7 +6,13 @@ const OPEN={files:/** @type {{ label: string, st: string }[]} */([]),msg:"",on:f
 const OPEN_ST=/** @type {Record<string, string>} */ ({wait:"open.st.wait",read:"open.st.read",boot:"open.st.boot",err:"open.st.err"});
 function openingRender(){const el=$("#opening");if(el.hidden)return;
   const first=OPEN.files[0];$("#opn-title").textContent=first?I18N.t("open.title",{file:first.label}):"";
-  $("#opn-msg").textContent=OPEN.msg;const bar=$("#opn-bar");bar.hidden=OPEN.pct==null;if(OPEN.pct!=null){bar.setAttribute("role","progressbar");bar.setAttribute("aria-valuenow",String(OPEN.pct));bar.firstElementChild.style.width=OPEN.pct+"%"}
+  const msg=$("#opn-msg"),bar=$("#opn-bar"),pc=OPEN.pct;
+  if(msg.textContent!==OPEN.msg)msg.textContent=OPEN.msg;
+  bar.hidden=pc==null&&!OPEN.msg;
+  $("#opn-pc").textContent=pc==null?"":pc+"%";
+  if(pc==null)bar.removeAttribute("aria-valuenow");
+  else bar.setAttribute("aria-valuenow",String(pc));
+  bar.firstElementChild.style.width=(pc??0)+"%";
   $("#opn-list").innerHTML=OPEN.files.map(f=>h`<li class="${f.st}"><span class="nm">${f.label}</span> <small>${I18N.t(OPEN_ST[f.st]||"open.st.wait")}</small></li>`).join("")}
 // the skeleton is shown or hidden by applyView; the tools and the file list wait for the session (inert), the charts stay hidden. #dpanels keeps its place (class opn: invisible, not
 // display:none) so the panels are built at their final size and nothing moves when they replace the skeleton, which fades in the content once (class opn-rev, opacity only)

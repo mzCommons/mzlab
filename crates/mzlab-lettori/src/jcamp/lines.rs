@@ -8,7 +8,7 @@ const BLOCK: usize = 256 << 10;
 /// The longest line read: a peak table of one line fits, a binary file with no line end stops here.
 const LINE_MAX: usize = 32 << 20;
 
-pub(super) struct Lines<'a> {
+pub(crate) struct Lines<'a> {
     data: &'a mut dyn ReadAt,
     /// The next byte to read, and the end of the part asked for.
     next: u64,
@@ -19,7 +19,7 @@ pub(super) struct Lines<'a> {
 }
 
 impl<'a> Lines<'a> {
-    pub(super) fn new(data: &'a mut dyn ReadAt, from: u64, end: u64) -> Self {
+    pub(crate) fn new(data: &'a mut dyn ReadAt, from: u64, end: u64) -> Self {
         Lines {
             data,
             next: from,
@@ -30,7 +30,7 @@ impl<'a> Lines<'a> {
     }
 
     /// Gives `each` every line with the place where it starts; CR, LF and CR LF all end a line (the last one leaves an empty line, which says nothing).
-    pub(super) fn each(mut self, mut each: impl FnMut(u64, &[u8]) -> Result<()>) -> Result<()> {
+    pub(crate) fn each(mut self, mut each: impl FnMut(u64, &[u8]) -> Result<()>) -> Result<()> {
         loop {
             let start = self.next - (self.held.len() - self.at) as u64;
             let rest = &self.held[self.at..];

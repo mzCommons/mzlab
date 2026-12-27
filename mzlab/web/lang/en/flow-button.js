@@ -376,6 +376,8 @@ I18N.add("en", {
   "flow.step.rest": "Other steps",
   "flow.step.groups": "The files make {n} groups. A setting changes every group that has the step.",
   "flow.step.canvas.only": "This value can be set only on the canvas (Advanced).",
+  "flow.tp.parent.preview": "Parent structure",
+  "flow.tp.parent.unavailable": "Parent structure preview unavailable.",
   "flow.tp.molecule": "Molecule to study",
   "flow.tp.no.match": "No molecule found",
   "flow.tp.matches": "{n} found",

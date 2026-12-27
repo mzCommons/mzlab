@@ -6,7 +6,7 @@ import { candidateFields, copyCss } from "./libreria-copia.js";
 import { mount, selected, explain } from "./libreria-revisione.js";
 import { reviewButton } from "./libreria-review.js";
 import { wireStrip, lossCands } from "./libreria-fascia.js"; import { wireZoom } from "./libreria-zoom.js";
-import { smilesSvg } from "./mol-svg.js";
+import { smilesSvg, hasStereo } from "./mol-svg.js";
 import { CSS } from "./libreria-finestra-css.js";
 import { whyBelow, noneAbove, tabLabel, rowWhy, detailNote } from "./libreria-sotto-soglia.js";
 import { phys, cleanName, UNNAMED, valOf, allRow, allHead, thSort, cmp, foldRows } from "./libreria-tutti-riga.js"; import { triage } from "./libreria-triage.js";
@@ -114,7 +114,6 @@ function rowKeys(/** @type {HTMLElement} */ box) {
 function sortBind(/** @type {HTMLElement} */ box, /** @type {any} */ so, /** @type {() => void} */ again) {
   box.querySelectorAll("[data-sort]").forEach(b => { const el = /** @type {HTMLElement} */ (b); el.onclick = () => { const k = String(el.dataset.sort); so.dir = so.key === k ? -so.dir : (k === "name" || k === "lib" || k === "type" || k === "dprec" || k === "rt" || k === "prec" ? 1 : -1); so.key = k; again(); const n = /** @type {HTMLElement | null} */ (box.querySelector(`[data-sort="${k}"]`)); if (n) n.focus(); }; });
 }
-
 // the peak pairs behind the score of the selected candidate (query peak, library peak, difference); `an` adds the column of the precursor shift
 function pairsTable(/** @type {any[][]} */ ps, /** @type {any} */ q, /** @type {any} */ l, /** @type {boolean} */ an) {
   if (!ps.length) return `<p class="muted">${t("lib.pairs.none")}</p>`;
@@ -124,7 +123,6 @@ function pairsTable(/** @type {any[][]} */ ps, /** @type {any} */ q, /** @type {
   }).join("");
   return `<table class="lib-pairs"><caption>${t("lib.pairs.title", { n: ps.length })}</caption><tr><th scope="col" class="num">${t("lib.pairs.q")}</th><th scope="col" class="num">${t("lib.pairs.l")}</th><th scope="col" class="num">&Delta;m/z</th><th scope="col" class="num">${t("lib.pairs.qi")}</th><th scope="col" class="num">${t("lib.pairs.li")}</th>${an ? `<th scope="col">${t("lib.pairs.shift")}</th>` : ""}</tr>${rows}</table>`;
 }
-
 // hover on the mirror: the peak nearest to the pointer (experimental above the axis, library below) with its m/z, intensity and partner
 function hover(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLElement} */ tip) {
   const hide = () => { tip.hidden = true; };
@@ -147,11 +145,9 @@ function hover(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLElement} */ t
     tip.style.left = Math.max(0, Math.min(x + 12, b.width - tip.offsetWidth - 4)) + "px"; tip.style.top = Math.max(0, y - 30) + "px";
   };
 }
-
 /** @typedef {{ peaks: number[][], isolation?: any, sid?: number, no?: number, prec: number | null, pol: number, f: any, rt: number | null, title: string }} Query */
 /** @typedef {{ q: Query, ctx: any, d: HTMLDialogElement, L: any, st: any, $: (s: string) => any, msg: (x?: string) => void }} View */
 const selOf = (/** @type {any} */ st) => { const A = st.sel.k === "an" ? st.an : st.res; return st.tab === st.sel.k && A && A.results[st.sel.i] ? A.results[st.sel.i] : null; };
-
 // the headline (badge + best candidate) and, behind «Details», the evidence and the chemist's decision
 function showVerdict(/** @type {View} */ V) {
   const { L, st, q, $ } = V;
@@ -178,7 +174,6 @@ function showVerdict(/** @type {View} */ V) {
   // the chemist's decision: 2b is only written here
   s.onchange = () => { const r = LV().decide(lv0, s.value); if (!r.ok) { s.value = lv0.decided || ""; $("#lv-msg").textContent = r.msg; } else { st.decided = lv0.decided || ""; showVerdict(V); $("#lv-dec").focus(); } };
 }
-
 const chargeLabel = (/** @type {any} */ r) => r.charge_check === "mismatch"
   ? t("lw.charge.different", { file: r.query_charge, library: r.library_charge }) : r.charge_check === "unknown" ? t("lw.charge.unknown") : "";
 const dp = (/** @type {any} */ r) => (r.dprec == null ? "–" : sgn(r.dprec, 1));
@@ -187,7 +182,6 @@ const idRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} *
   <td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.cos.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td title="${EHt(r.type)}">${EHt(r.type)}</td>${!k && libs.length > 1 ? `<td title="${EHt(libs.join(" · "))}">${EHt(t("lib.what.libsN", { n: libs.length }))}</td>` : `<td title="${EHt(r.lib)}">${EHt(r.lib)}</td>`}</tr>`;
 const anRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} */ i) => `<tr class="row${st.sel.k === "an" && st.sel.i === i ? " sel" : ""}" tabindex="0" data-k="an" data-i="${i}"${st.sel.k === "an" && st.sel.i === i ? ' aria-current="true"' : ""}><td class="nm" title="${EHt(r.name)}">${EHt(r.name)}</td><td class="num">${sgn(r.delta)}</td>
   <td data-dm="${i}" title="${EHt(deltaKnown(r.delta) || "")}">${EHt(deltaKnown(r.delta) || "")}</td><td class="num">${r.mcos.toFixed(2)}</td><td class="num" title="${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}">${r.matched}</td><td class="num">${r.shifted ?? "–"}</td></tr>`;
-
 // the left pane: the candidates (isomers grouped) or the analogs, sortable
 function showList(/** @type {View} */ V) {
   renderList(V); V.st.refreshView();
@@ -224,7 +218,6 @@ function renderList(/** @type {View} */ V) {
     showDetail(V); showVerdict(V);
   });
 }
-
 // the right pane: structure, mirror and, behind «Details», the rare fields
 function showDetail(/** @type {View} */ V) {
   const { st, L, $ } = V;
@@ -258,7 +251,6 @@ function showDetail(/** @type {View} */ V) {
   $("#lw-more-in").innerHTML = h`<dl>${kv.filter(([, v]) => v != null && v !== "").map(([k, v]) => raw(h`<dt>${k}</dt><dd>${v}</dd>`))}</dl><div>${raw(nls.length ? t("lib.what.nl", { list: nls.sort((a, b) => a - b).map(v => v.toFixed(4)).join(", ") }) : t("lib.what.nlNone"))}</div>${raw(attr + pairsTable(r.pairs || [], q2, lib, an))}`;
   selected(V, r);
 }
-
 // structures of the «Identify all» rows: drawn once per SMILES and size, only for the rows in view; a click enlarges one (the SMILES stays selectable)
 /** @type {Map<string, Promise<string | null>>} */ const thumbs = new Map();
 const thumb = (/** @type {string} */ smi, /** @type {number} */ w, /** @type {number} */ hh, /** @type {string} */ id) => {
@@ -284,7 +276,7 @@ function closeBig(/** @type {HTMLElement} */ d, back = true) {
 function bigStructure(/** @type {HTMLElement} */ d, /** @type {HTMLElement} */ from, /** @type {string} */ name) {
   closeBig(d, false); const smi = from.dataset.smi || ""; from.setAttribute("data-big", "1");
   const w = document.createElement("div"); w.className = "lw-big"; w.id = "li-big"; w.setAttribute("role", "dialog");
-  w.innerHTML = h`<div class="lw-bigsvg" role="img" aria-label="${t("lw.th.bigAria", { name })}"><span class="sm muted">…</span></div><code tabindex="0">${smi}</code><button type="button" id="li-big-x">${raw(t("common.close"))}</button>`;
+  w.innerHTML = h`<div class="lw-bigsvg" role="img" aria-label="${t("lw.th.bigAria", { name })}"><span class="sm muted">…</span></div><span class="sm">${hasStereo(smi) ? t("lw.view.stereo") + " · " : ""}${t("lw.view.reference")}</span><code tabindex="0">${smi}</code><button type="button" id="li-big-x">${raw(t("common.close"))}</button>`;
   d.appendChild(w); window.CLOSABLE?.add(w, () => closeBig(d), from);
   /** @type {HTMLElement} */ (w.querySelector("#li-big-x")).onclick = () => closeBig(d);
   /** @type {HTMLElement} */ (w.querySelector("#li-big-x")).focus();
@@ -292,7 +284,6 @@ function bigStructure(/** @type {HTMLElement} */ d, /** @type {HTMLElement} */ f
   const away = (/** @type {Event} */ e) => { if (!w.isConnected) { d.removeEventListener("click", away, true); return; } const tg = /** @type {Node} */ (e.target); if (!w.contains(tg) && !(/** @type {HTMLElement} */ (tg)).closest?.(".lw-th")) { closeBig(d, false); d.removeEventListener("click", away, true); } };
   setTimeout(() => d.addEventListener("click", away, true), 0);
 }
-
 // Copy and Excel of the download button
 function dlBind(/** @type {View} */ V) {
   const { q, ctx, st, $, msg } = V;
@@ -316,24 +307,23 @@ function dlBind(/** @type {View} */ V) {
       { name: t("lib.what.sheetAn"), head: analogHead, rows: an, widths: [5, 30, 10, 24, 12, 12, 10, 20] }], { p, table: "library-analogs", file, ...LIB().libraryWindow.windowMeta(q) });
   };
 }
-
 /** The windows of «Identify all the MS2» and of the «What is it?» of its rows: the precursor as the survey scans read it, the fragments as the product scans do
  * (an ion trap after a high-resolution survey: a few ppm and 0.5 Da). */
 function winOf(/** @type {any} */ f) {
   const q = LIB().profOf(f), s = !q.hr && W_.HR ? W_.HR.prof(f, 1) : null;
   return { ppm: q.hr ? q.v : s && s.hr ? s.tol : 10, frag: q.hr ? 0.01 : 0.5 };
 }
-
 /**
  * The «What is it?» view of one MS2 spectrum in the window: identity and analogs together, level and evidence.
  * `ctx.p` the spectrum panel (provenance, number of scans, scan window); `ctx.nScans` when known; `ctx.back` adds «← All MS²».
- * @param {Query} q @param {{ p?: any, k?: number, nScans?: number, charge?: number, back?: () => void, show?: () => void }} ctx
+ * @param {Query} q @param {{ flow?: any, p?: any, k?: number, nScans?: number, charge?: number, back?: () => void, show?: () => void }} ctx
  */
-function showQuery(q, ctx) {
-  const d = dialog(), L = LIB(), prof = L.profOf(q.f), win = winOf(q.f), top = q.peaks.reduce((x, y) => Math.max(x, y[0]), 0);
+export function showQuery(q, ctx) {
+  const d = dialog(), L = ctx.flow ? { ...LIB(), call: ctx.flow.call } : LIB(), prof = L.profOf(q.f), win = winOf(q.f), top = q.peaks.reduce((x, y) => Math.max(x, y[0]), 0);
   /** @type {any} */
   const st = { prec: q.prec != null ? +q.prec.toFixed(4) : null, v: win.ppm, frag: prof.hr ? Math.max(0.005, +(10e-6 * top).toFixed(4)) : win.frag, res: null, an: null, tab: "id", sel: { k: "id", i: 0 },
     n: ctx.nScans || 1, lo: null, decided: "", open: new Set(), why: false, sortId: { key: "ent", dir: -1 }, sortAn: { key: "mcos", dir: -1 }, tok: 0 };
+  if (ctx.flow) Object.assign(st, { prec: q.prec, v: ctx.flow.ppm, frag: ctx.flow.frag });
   const opts = `<label>${t("lib.search.tol")} (ppm) <input id="lw-tol" data-num=">0" inputmode="decimal" value="${st.v}"></label><label>${t("lib.search.peaksWithin")} (Da) <input id="lw-frag" data-num=">0" inputmode="decimal" value="${st.frag}"></label><hr>${thrHtml()}<p class="sm muted" id="lw-score">${t("lw.opt.scoring")}</p><hr><button type="button" id="lw-libs">${t("lib.libs")}</button>`;
   const dls = `<button type="button" id="lw-copy" title="${t("lib.copy.title")}">${t("lib.copy")}</button><button type="button" id="lw-xlsx">Excel</button>`;
   const whole = q.isolation?.source === "window_center", dia = q.isolation?.acquisition === "DIA";
@@ -357,7 +347,6 @@ function showQuery(q, ctx) {
     b.onkeydown = e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const o = /** @type {HTMLElement} */ (d.querySelector(`[data-tab="${b.dataset.tab === "id" ? "an" : "id"}"]`)); o.click(); o.focus(); } };
   });
   rowKeys($("#lw-list"));
-
   let search = 0;
   const run = async () => {
     const num = (/** @type {string} */ id) => numIt(String($(id).value));
@@ -375,6 +364,11 @@ function showQuery(q, ctx) {
       st.res = a; st.an = b; msg("");   // the counts are on the tabs: one datum, one place
       // no identity candidate: the analogs open first
       if (a.libs && (!a.results.length || st.tab === "an") && b && b.results.length) { st.tab = "an"; st.sel = { k: "an", i: 0 }; }
+      if (id === 1 && ctx.flow) {
+        const { selected, analog } = ctx.flow, k = analog ? "an" : "id";
+        const i = (analog ? b : a).results.findIndex((/** @type {any} */ r) => r.source === selected.source && r.index === selected.index);
+        if (i >= 0) { st.tab = k; st.sel = { k, i }; }
+      }
     } catch (e) { if (id !== search || !detail.isConnected) return; st.res = null; msg(t("lib.error", { message: /** @type {Error} */ (e).message })); }
     showVerdict(V); showList(V); showDetail(V);
   };
@@ -393,7 +387,6 @@ function showQuery(q, ctx) {
   if (k != null) J(`api/method?k=${k}`).then((/** @type {any} */ f) => { const sp = f && f.scan_params, lo = sp && sp.ms2 && sp.ms2.window_lo; if (lo > 0) { st.lo = lo; if (st.res) showVerdict(V); } }).catch(() => {});
   if (st.prec) run(); else msg(t("lib.typePrec"));
 }
-
 /** «What is it?» of the MS2 spectrum of the panel `p`, or of the peaks `q0` (the remainder of «A − B», spettro-residuo.js) with `p` = `{k}` of the file. */
 async function whatIs(/** @type {any} */ p, /** @type {Query} [q0] */ q0) {
   const q = q0 || LIB().queryOf(p);
@@ -413,7 +406,6 @@ async function noLibrary(/** @type {() => unknown} [again] */ again) {
   if (n) return false;
   toast(t("lib.loadFirstToast")); if (again) L.pending = again; L.open(); return true;
 }
-
 // «Identify all the MS2»: the MS2 of each scan are read in blocks of 60 (api/scanbin); the worker answers with the best library entry of each; the scans of
 // one precursor (10 ppm) and one peak (RT within 0.2 min) are one row; a row opens «What is it?» of its best scan in the same window, «← All MS²» comes back
 /** The MS2 of the file as library queries, read in blocks of 60 (api/scanbin) with their DDA targets (api/dda). */
@@ -518,5 +510,4 @@ function gotoScan(/** @type {string | number} */ sid, /** @type {HTMLDialogEleme
     W_.DDA.onFile(s1, k); W_.DDA.selectMs2(s2, sid); s2.el.scrollIntoView({ block: "center", behavior: FRAME.behavior() });
   } catch (_) { toast(t("lib.all.cantOpen")); }
 }
-
 W_.LIBWIN = { whatIs, identifyAll, winOf };

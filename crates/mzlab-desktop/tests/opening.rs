@@ -13,7 +13,7 @@ fn s(x: &std::path::Path) -> String {
 fn only_single_mzml_and_raw_files_are_taken() {
     let t = tempfile::tempdir().unwrap();
     let d = t.path();
-    for n in ["a.mzML", "b.mzml", "c.RAW", "d.txt", "e.dam"] {
+    for n in ["a.mzML", "b.mzml", "c.RAW", "d.pdf", "e.dam"] {
         std::fs::write(d.join(n), b"x").unwrap();
     }
     // a Waters folder is taken from the command line (no OS associates it, but «Open with» and `mzlab <folder>` work)
@@ -25,7 +25,7 @@ fn only_single_mzml_and_raw_files_are_taken() {
         "a.mzML",
         "b.mzml",
         "c.RAW",
-        "d.txt",
+        "d.pdf",
         "e.dam",
         "w.raw",
         "x.d",
