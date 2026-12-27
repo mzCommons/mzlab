@@ -54,6 +54,7 @@ struct Mass {
     mz: f64,
     /// The mass the first quadrupole selects, when it selects one.
     q1: Option<f64>,
+    mapped: bool,
     element: String,
     /// The time spent on it in a sweep, in seconds (0: not said).
     seconds: f64,
@@ -103,6 +104,7 @@ impl Method {
             let mass = |b: &str| Mass {
                 mz: number(b, "Mass").unwrap_or(0.0),
                 q1: None,
+                mapped: false,
                 element: tag(b, "Name").unwrap_or_default(),
                 seconds: number(b, "AccumulationTime").unwrap_or(0.0),
             };
@@ -134,6 +136,7 @@ impl Method {
                 let q = number(b, "PrecursorIonMZ").zip(number(b, "ProductIonMZ"));
                 if let (Some(m), Some((q1, q3))) = (masses.get_mut(k), q) {
                     (m.mz, m.q1) = (q3, both.then_some(q1));
+                    m.mapped = true;
                     paired = true;
                 }
             }
@@ -237,7 +240,14 @@ pub(super) fn open(name: &str, f: &Files, icp: Option<Run>) -> Result<AgilentD> 
     let cps = all
         .iter()
         .all(|r| list(r).is_some_and(|l| l.iter().all(|m| m.seconds > 0.0)));
-    let traced = method.traced(&all);
+    // With only part of the table, keep unresolved signals as channels. The
+    // profile numbers on a QQQ are positions, not masses.
+    let partial = method.triple
+        && !method.unpaired
+        && all
+            .iter()
+            .any(|r| list(r).is_none_or(|masses| masses.iter().any(|m| !m.mapped)));
+    let traced = partial || method.traced(&all);
     let mut inline = vec![(Vec::new(), Vec::new()); all.last().map_or(0, |r| r.ordinal + 1)];
     let mut traces: Vec<Trace> = Vec::new();
     for mut r in all {
@@ -256,7 +266,11 @@ pub(super) fn open(name: &str, f: &Files, icp: Option<Run>) -> Result<AgilentD> 
                 ..Mass::default()
             };
             let mass = list.map_or(&own, |l| &l[k]);
-            p.0 = mass.mz;
+            p.0 = if partial && !mass.mapped {
+                0.0
+            } else {
+                mass.mz
+            };
             if cps {
                 p.1 /= mass.seconds;
             }
@@ -292,22 +306,29 @@ pub(super) fn open(name: &str, f: &Files, icp: Option<Run>) -> Result<AgilentD> 
             "{PAIRS} is missing: the m/z are 1, 2, 3, the places of the masses in the method"
         ));
     }
+    if partial {
+        d.notes.push(format!(
+            "{PAIRS} is incomplete: channels without a mass mapping are numbered by position"
+        ));
+    }
     d.inline = Some(inline);
     d.icp_quads = if method.triple { 2 } else { 1 };
-    d.traces = named(traces, d.unit);
+    d.traces = named(traces, d.unit, partial);
     Ok(d)
 }
 
 /// The traces with their ids: `SIM SIC Q1=56 dwell=100 polarity=positive name=Fe`, or `SRM SIC Q1=75 Q3=91 …`; ` segment=` when the run has several (the steps of the
 /// tune), ` transition=` when a segment measures the same mass again.
-fn named(all: Vec<Trace>, unit: &str) -> Vec<Chromatogram> {
+fn named(all: Vec<Trace>, unit: &str, partial: bool) -> Vec<Chromatogram> {
     let several = all.iter().any(|t| t.segment != all[0].segment);
     let key = |t: &Trace| (t.segment, t.mass.mz, t.mass.q1);
     let again = |k: usize| 1 + all[..k].iter().filter(|t| key(t) == key(&all[k])).count();
     let again: Vec<usize> = (0..all.len()).map(again).collect();
     let one = |(t, again): (Trace, usize)| {
         let m = t.mass;
+        let unknown = partial && !m.mapped;
         let mut id = match m.q1 {
+            None if unknown => format!("ICP channel {}", m.mz),
             Some(q1) => format!("SRM SIC Q1={q1} Q3={}", m.mz),
             None => format!("SIM SIC Q1={}", m.mz),
         };
@@ -328,8 +349,12 @@ fn named(all: Vec<Trace>, unit: &str) -> Vec<Chromatogram> {
         Chromatogram {
             index: 0,
             id,
-            kind: m.q1.map_or(ChromKind::Sic, |_| ChromKind::Srm),
-            q1: m.q1.or(Some(m.mz)),
+            kind: if unknown {
+                ChromKind::Other
+            } else {
+                m.q1.map_or(ChromKind::Sic, |_| ChromKind::Srm)
+            },
+            q1: m.q1.or((!unknown).then_some(m.mz)),
             q3: m.q1.map(|_| m.mz),
             unit: unit.into(),
             time: t.time,

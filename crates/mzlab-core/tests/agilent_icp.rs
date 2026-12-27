@@ -186,6 +186,24 @@ fn a_triple_quadrupole_has_its_pairs() {
 }
 
 #[test]
+fn a_missing_product_keeps_the_signal_without_claiming_its_position_is_a_mass() {
+    let mut run = Icp::new(&[&THREE], 4, Some("MS_MS"));
+    let file = run.file("MSTS_XAddition.xml");
+    *file = String::from_utf8_lossy(file)
+        .replace("<ProductIonMZ>75</ProductIonMZ>", "")
+        .into_bytes();
+    let mut l = run.open();
+    let names = ids(&mut l);
+    assert!(names[2].starts_with("SRM SIC Q1=44 Q3=44 "));
+    assert!(names[3].starts_with("ICP channel 2 "));
+    assert!(names[4].starts_with("SRM SIC Q1=202 Q3=202 "));
+    let c = l.chromatogram(0, &names[3]).unwrap();
+    assert_eq!((c.kind, c.q1, c.q3), (ChromKind::Other, None, None));
+    assert_eq!(c.intensity, [1000.0, 1050.0, 1100.0, 1150.0]);
+    assert!(notes(&mut l).contains("MSTS_XAddition.xml is incomplete"));
+}
+
+#[test]
 fn the_first_quadrupole_that_lets_all_through_is_no_pair() {
     let mut l = Icp::new(&[&THREE], 4, Some("SingleQuad")).open();
     // the block says 1, 2, 3: the masses are in the method
