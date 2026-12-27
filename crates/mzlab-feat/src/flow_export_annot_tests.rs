@@ -226,3 +226,101 @@ fn the_lists_of_a_name_are_on_the_rows_of_that_name_only() {
     assert_eq!(listed(&with("AAAAAAAAAAAAAA-BBBBBBBBBB-N")), 2);
     assert_eq!(listed(&with("CCCCCCCCCCCCCC-DDDDDDDDDD-N")), 0);
 }
+
+#[test]
+fn standard_row_prefers_standard_inchikey_and_rejects_non_inchikey_entry() {
+    let tab = table();
+    let annot_non_ik = r#"{"format":"annot/1","rows":[{"id":"1","level":"1","why":"standard","entry":"ACC-123","standard":{"name":"StdA","adduct":"[M+H]+","gates":[]}}]}"#;
+    let csv_non_ik = export_made(
+        &params(10, "", ','),
+        &Inputs {
+            table: &tab,
+            annot: Some(("annot.json", annot_non_ik.as_bytes())),
+            ..Inputs::default()
+        },
+    )
+    .unwrap()
+    .csv;
+    let row = csv_non_ik.lines().nth(1).unwrap();
+    assert!(row.contains(",standard,1,StdA,,"), "{row}");
+
+    let annot_std_ik = r#"{"format":"annot/1","rows":[{"id":"1","level":"1","why":"standard","entry":"ACC-123","standard":{"name":"StdB","inchikey":"ABCDEFGHIJKLMN-RRRRRRRRRR-N","adduct":"[M+H]+","gates":[]}}]}"#;
+    let csv_std_ik = export_made(
+        &params(10, "", ','),
+        &Inputs {
+            table: &tab,
+            annot: Some(("annot.json", annot_std_ik.as_bytes())),
+            ..Inputs::default()
+        },
+    )
+    .unwrap()
+    .csv;
+    let row_b = csv_std_ik.lines().nth(1).unwrap();
+    assert!(
+        row_b.contains(",standard,1,StdB,ABCDEFGHIJKLMN-RRRRRRRRRR-N,"),
+        "{row_b}"
+    );
+}
+
+#[test]
+fn candidate_falls_back_to_reference_inchikey_and_scopes_listed_in() {
+    let tab = table();
+    let cands = concat!(
+        r#"{"format":"candidates/1","step":"spectra.match@1","algorithm":"cosine","hits":["#,
+        r#"{"query":"1","name":"IsoR","inchikey":"","score":0.95,"reference":{"inchikey":"ABCDEFGHIJKLMN-RRRRRRRRRR-N"}}, "#,
+        r#"{"query":"1","name":"IsoS","inchikey":"ABCDEFGHIJKLMN-SSSSSSSSSS-N","score":0.90},"#,
+        r#"{"query":"1","name":"ConnOnly","inchikey":"ABCDEFGHIJKLMN","score":0.85},"#,
+        r#"{"query":"1","name":"RawBad","inchikey":"NOT-A-KEY-123","score":0.80}"#,
+        r#"]}"#,
+    );
+    let annot_ik = r#"{"format":"annot/1","rows":[{"id":"1","level":"2a","why":"2a","entry":"ABCDEFGHIJKLMN-RRRRRRRRRR-N","regulatory":[{"match":"InChIKey","membership":{"list":"REG1"}}]}]}"#;
+    let csv = export_made(
+        &params(10, "", ','),
+        &Inputs {
+            table: &tab,
+            candidates: &[("lib.json", cands.as_bytes())],
+            annot: Some(("annot.json", annot_ik.as_bytes())),
+            ..Inputs::default()
+        },
+    )
+    .unwrap()
+    .csv;
+    let lines: Vec<&str> = csv.lines().skip(1).collect();
+    assert_eq!(lines.len(), 4, "{csv}");
+    assert!(
+        lines[0].contains(",IsoR,ABCDEFGHIJKLMN-RRRRRRRRRR-N,") && lines[0].contains(",REG1,"),
+        "{}",
+        lines[0]
+    );
+    assert!(
+        lines[1].contains(",IsoS,ABCDEFGHIJKLMN-SSSSSSSSSS-N,") && !lines[1].contains(",REG1,"),
+        "{}",
+        lines[1]
+    );
+    assert!(
+        lines[2].contains(",ConnOnly,ABCDEFGHIJKLMN,") && !lines[2].contains(",REG1,"),
+        "{}",
+        lines[2]
+    );
+    assert!(
+        lines[3].contains(",RawBad,NOT-A-KEY-123,") && !lines[3].contains(",REG1,"),
+        "{}",
+        lines[3]
+    );
+
+    // A non-InChIKey entry must never attach regulatory lists even if a candidate shares the text.
+    let cands_acc = r#"{"format":"candidates/1","step":"spectra.match@1","algorithm":"cosine","hits":[{"query":"1","name":"Acc","inchikey":"ACC-1","score":0.9}]}"#;
+    let annot_acc = r#"{"format":"annot/1","rows":[{"id":"1","level":"2a","why":"2a","entry":"ACC-1","regulatory":[{"match":"name","membership":{"list":"REG1"}}]}]}"#;
+    let csv_acc = export_made(
+        &params(10, "", ','),
+        &Inputs {
+            table: &tab,
+            candidates: &[("lib.json", cands_acc.as_bytes())],
+            annot: Some(("annot.json", annot_acc.as_bytes())),
+            ..Inputs::default()
+        },
+    )
+    .unwrap()
+    .csv;
+    assert!(!csv_acc.contains(",REG1,"), "{csv_acc}");
+}

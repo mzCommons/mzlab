@@ -137,6 +137,13 @@ fn fmt(v: Option<f64>, d: usize) -> String {
         .map_or(String::new(), |x| format!("{}", round(x, d) + 0.0))
 }
 
+/// True for a bare 14-letter connectivity key or a full 27-char InChIKey (`14-10-1`).
+fn is_inchikey(raw: &str) -> bool {
+    let s = raw.trim().to_ascii_uppercase();
+    mzlab_core::molecules::is_inchikey(&s)
+        || (s.len() == 14 && s.bytes().all(|b| b.is_ascii_uppercase()))
+}
+
 /// The feature a query id names: the id of a row of the table as text (`annot.level` keys its rows the same way); None for anything else.
 fn feature_of(id: &str, n: usize) -> Option<usize> {
     id.parse::<usize>()
@@ -194,15 +201,20 @@ fn read_annot(file: Option<Named>, n: usize, rows: &mut Vec<Row>) -> Result<Vec<
                     })
                     .and_then(|x| num(x, "value"))
             };
+            let std_ik = text(s, "inchikey");
+            let entry = text(r, "entry");
+            let inchikey = if !std_ik.trim().is_empty() {
+                std_ik
+            } else if text(r, "why") == "standard" && is_inchikey(&entry) {
+                entry
+            } else {
+                String::new()
+            };
             rows.push(Row {
                 feature: k,
                 method: 0,
                 name: text(s, "name"),
-                inchikey: if text(r, "why") == "standard" {
-                    text(r, "entry")
-                } else {
-                    String::new()
-                },
+                inchikey,
                 adduct: text(s, "adduct"),
                 score: gate("stdscore"),
                 score_name: if gate("stdscore_cos").is_some() {
@@ -236,11 +248,17 @@ fn read_candidates(files: &[Named], n: usize, rows: &mut Vec<Row>) -> Result<()>
             let joined = feature_of(&query, n);
             // a library hit has its ion beside the scan it matched, an in silico one in `ion`
             let ion = h.get("spectrum").map(|s| text(s, "adduct"));
+            let inchikey = match text(h, "inchikey") {
+                k if !k.trim().is_empty() => k,
+                _ => h
+                    .get("reference")
+                    .map_or(String::new(), |r| text(r, "inchikey")),
+            };
             rows.push(Row {
                 feature: joined.unwrap_or(0),
                 method: if silico { 2 } else { 1 },
                 name: text(h, "name"),
-                inchikey: text(h, "inchikey"),
+                inchikey,
                 formula: text(h, "formula"),
                 adduct: ion.unwrap_or_else(|| text(h, "ion")),
                 score: num(h, "score"),
@@ -412,11 +430,11 @@ pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
     read_candidates(inp.candidates, n, &mut rows)?;
     read_screen(inp.screen, n, &mut rows)?;
     read_formulas(inp.formulas, n, &mut rows)?;
-    // the lists go to the rows of the name they were looked up for, a suspect already has its own
+    // the lists go to the rows of the exact validated InChIKey they were looked up for, a suspect already has its own
     for r in rows.iter_mut().filter(|r| r.feature > 0 && r.method < 3) {
         if let Some(d) = &decisions[r.feature - 1]
-            && !d.entry.is_empty()
-            && d.entry.eq_ignore_ascii_case(&r.inchikey)
+            && is_inchikey(&d.entry)
+            && d.entry.trim().eq_ignore_ascii_case(r.inchikey.trim())
         {
             r.listed_in.clone_from(&d.listed);
         }
@@ -472,51 +490,9 @@ pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
     Ok(Made { csv, unjoined })
 }
 
-/// The files the page packs as `manifest` (a JSON list of `{"port","name","len"}`) over the concatenated bytes `blob`: port, name and bytes of each.
-pub fn unpack<'a>(manifest: &str, blob: &'a [u8]) -> Result<Vec<(String, String, &'a [u8])>> {
-    let bad = || Error::new("err.flow.annotations.manifest");
-    let list = json::parse(manifest.as_bytes())?;
-    let (mut at, mut files) = (0usize, Vec::new());
-    for f in list.arr() {
-        let len = num(f, "len").ok_or_else(bad)? as usize;
-        let bytes = at
-            .checked_add(len)
-            .and_then(|end| blob.get(at..end))
-            .ok_or_else(bad)?;
-        files.push((text(f, "port"), text(f, "name"), bytes));
-        at += len;
-    }
-    Ok(files)
-}
-
-/// The CSV text for the page: `params_json` (the resolved parameters), the table, and the other files packed as `manifest` (a JSON list of `{"port","name","len"}`, ports `candidates`,
-/// `screen`, `formulas`, `annot`) over the concatenated bytes `blob`, so that the names reach `source_file` as they do in `flow run`.
-pub fn export_text_packed(
-    params_json: &str,
-    table: &[u8],
-    manifest: &str,
-    blob: &[u8],
-) -> Result<String> {
-    let params = Params::from_params(&crate::flow_ms2::json_params(params_json)?);
-    let files = unpack(manifest, blob)?;
-    let of = |port: &str| -> Vec<Named> {
-        files
-            .iter()
-            .filter(|f| f.0 == port)
-            .map(|f| (f.1.as_str(), f.2))
-            .collect()
-    };
-    let (candidates, screen, formulas, annot) =
-        (of("candidates"), of("screen"), of("formulas"), of("annot"));
-    let inputs = Inputs {
-        table,
-        candidates: &candidates,
-        screen: &screen,
-        formulas: &formulas,
-        annot: annot.first().copied(),
-    };
-    Ok(export_made(&params, &inputs)?.csv)
-}
+#[path = "flow_export_annot_pack.rs"]
+mod pack;
+pub use pack::{export_text_packed, unpack};
 
 #[cfg(test)]
 #[path = "flow_export_annot_tests.rs"]
