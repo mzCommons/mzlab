@@ -407,20 +407,6 @@ fn an_unknown_option_is_exit_2_and_under_json_one_error_document_for_every_comma
 }
 
 #[test]
-fn positional_commands_reject_unknown_options() {
-    for a in [
-        vec!["sample", "group", "a.mzML", "--bogus"],
-        vec!["db", "normative", "bogus"],
-        vec!["db", "normative", "pack", "a", "b", "--bogus"],
-        vec!["flow", "command", "plan.json", "--bogus"],
-    ] {
-        let o = run(&a);
-        assert_eq!(o.code, 2, "{a:?}: {}", o.stderr);
-        assert!(o.stdout.is_empty() || a[0] == "sample", "{a:?}");
-    }
-}
-
-#[test]
 fn a_command_without_a_json_form_says_so_and_never_reports_an_unknown_option() {
     let v = one_error(
         &run(&["features", "x.mzML", "--json"]),

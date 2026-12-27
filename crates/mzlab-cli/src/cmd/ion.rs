@@ -30,7 +30,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mol cip", "mzlab-cli mol cip REQUEST.json|-   R/S and E/Z", crate::plain::mol_cip_cmd::run).schema("cip/1").exits(&[0, 2, 4, 6]),
     Entry::new("mol fukui", "mzlab-cli mol fukui REQUEST.json|-   Fukui indices", crate::plain::mol_fukui_cmd::run).schema("fukui-fixed/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol sites", "mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity", crate::plain::mol_fukui_sites_cmd::run).schema("fukui-sites/1").exits(&[0, 2, 4, 6]),
-    Entry::new("mol measure", "mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors", crate::plain::mol_measure_cmd::run).schema("descriptors/1").exits(&[0, 1, 2, 4, 6]),
+    Entry::new("mol measure", "mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds", crate::plain::mol_measure_cmd::run).schema("descriptors/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol parent", "mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card", crate::plain::mol_parent_cmd::run).schema("parent/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("mol parent-ms2", "mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check", crate::plain::mol_parent_ms2_cmd::run).schema("parentms2/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("mol hilite", "mzlab-cli mol hilite REQUEST.json|-   evidence atom colors", crate::plain::mol_hilite_cmd::run).schema("highlight/1").exits(&[0, 1, 2, 4, 6]),
