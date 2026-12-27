@@ -129,7 +129,7 @@ def _polarity(p: dict) -> str | None:
 
 def _precursor(pre, groups: dict) -> dict:
     # `parent`: the scan the ion was isolated from (`spectrumRef`; a link to another file has no such attribute)
-    out = {"parent": pre.get("spectrumRef") or None, "target": None, "low": None, "high": None, "selected": [], "charge": None, "activation": [], "ce": None}
+    out = {"parent": pre.get("spectrumRef") or None, "target": None, "low": None, "high": None, "selected": [], "charges": [], "charge": None, "activation": [], "ce": None}
     for ch in pre.iter():
         t = _local(ch.tag)
         if t == "isolationWindow":
@@ -141,14 +141,17 @@ def _precursor(pre, groups: dict) -> dict:
             p = _params(ch, groups)
             if MS_SEL_MZ in p and p[MS_SEL_MZ][0]:
                 out["selected"].append(float(p[MS_SEL_MZ][0]))
-            if MS_CHARGE in p and p[MS_CHARGE][0]:
-                out["charge"] = int(float(p[MS_CHARGE][0]))
+            # Keep the ion position even when its charge or selected mass is absent.
+            value = p[MS_CHARGE][0] if MS_CHARGE in p else None
+            out["charges"].append(int(float(value)) if value else None)
         elif t == "activation":
             p = _params(ch, groups)
             for acc in (MS_CE, "MS:1000138"):
                 if out["ce"] is None and acc in p and p[acc][0]:
                     out["ce"] = float(p[acc][0])
             out["activation"] = sorted(a for a in p if a not in ENERGY and a.startswith("MS:"))
+    if len(out["charges"]) == 1:
+        out["charge"] = out["charges"][0]  # Legacy single-ion field.
     return out
 
 
