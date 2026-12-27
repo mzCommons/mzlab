@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tp-structures/1",
+  "title": "tp-structures/1: the structures of a transformation product",
+  "description": "The answer of `mzlab-cli mol product`: every structure one change can give from the parent, with the probability its MS2 leaves it, and what the spectra allow to say. Code: crates/mzlab-feat/src/chem/tp_structures.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "product",
+    "positive",
+    "resolution",
+    "peaks",
+    "answer",
+    "structures",
+    "evidence",
+    "next",
+    "same_mass"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tp-structures/1"
+    },
+    "product": {
+      "type": "object",
+      "required": [
+        "formula",
+        "mz"
+      ],
+      "properties": {
+        "formula": {
+          "type": "string"
+        },
+        "mz": {
+          "type": "number"
+        }
+      }
+    },
+    "positive": {
+      "type": "boolean"
+    },
+    "resolution": {
+      "enum": [
+        "high",
+        "unit"
+      ]
+    },
+    "peaks": {
+      "type": "object",
+      "required": [
+        "product",
+        "parent"
+      ],
+      "properties": {
+        "product": {
+          "type": "integer"
+        },
+        "parent": {
+          "type": "integer"
+        }
+      }
+    },
+    "answer": {
+      "enum": [
+        "structure",
+        "zone",
+        "open",
+        "none"
+      ],
+      "description": "structure and zone need a probability of 0.9; none comes with reason"
+    },
+    "reason": {
+      "enum": [
+        "change",
+        "site"
+      ]
+    },
+    "zone": {
+      "type": "object",
+      "required": [
+        "atoms",
+        "probability",
+        "of"
+      ],
+      "properties": {
+        "atoms": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "probability": {
+          "type": "number"
+        },
+        "of": {
+          "type": "integer",
+          "description": "zones the change could sit in"
+        }
+      }
+    },
+    "structures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "smiles",
+          "kinds",
+          "atoms",
+          "probability",
+          "kept",
+          "unstable"
+        ],
+        "properties": {
+          "smiles": {
+            "type": "string"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "atoms": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "probability": {
+            "type": "number"
+          },
+          "kept": {
+            "type": "boolean"
+          },
+          "unstable": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "of",
+          "mz",
+          "height",
+          "log_odds"
+        ],
+        "properties": {
+          "of": {
+            "enum": [
+              "product",
+              "parent"
+            ]
+          },
+          "mz": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "log_odds": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "next": {
+      "type": "array",
+      "description": "What could separate the structures kept; empty when nothing is left to separate. Levels are not fitted.",
+      "items": {
+        "type": "object",
+        "required": [
+          "do",
+          "level",
+          "same_instrument"
+        ],
+        "properties": {
+          "do": {
+            "enum": [
+              "accurate_mass",
+              "product_ms2",
+              "parent_ms2",
+              "look_for_ions",
+              "deuterium_exchange",
+              "standard"
+            ]
+          },
+          "level": {
+            "enum": [
+              "decisive",
+              "useful"
+            ]
+          },
+          "same_instrument": {
+            "type": "boolean"
+          },
+          "ions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "mz",
+                "structures"
+              ],
+              "properties": {
+                "mz": {
+                  "type": "number"
+                },
+                "structures": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "description": "0-based positions in `structures`"
+                }
+              }
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "hydrogens",
+                "structures"
+              ],
+              "properties": {
+                "hydrogens": {
+                  "type": "integer",
+                  "description": "hydrogens on O, N and S"
+                },
+                "structures": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "description": "0-based positions in `structures`"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "same_mass": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "description": "Unit resolution: the other changes with the same nominal mass, one step first; null at high resolution",
+      "items": {
+        "type": "object",
+        "required": [
+          "change",
+          "formula",
+          "mz",
+          "steps"
+        ],
+        "properties": {
+          "change": {
+            "type": "string"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "mz": {
+            "type": "number"
+          },
+          "steps": {
+            "enum": [
+              1,
+              2
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -17,6 +17,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **A SCIEX `.wiff` without its `.wiff.scan` opens** with what it holds: the total trace, the pump and detector traces, the UV data and the method. There are no spectra, and a notice says which file is missing. On the site choose "Open without it"; the `.wiff.scan` can still be added later (WIFF-ALONE, #8767).
 - A run with a total trace and nothing else shows that trace. It was listed as empty.
 - The signals of the detectors and pumps of a Shimadzu `.lcd` or `.qgd` and of older Bruker runs open beside their mass spectra.
+- **The score weights are kept in the file**: a `.mzfeat` scored by `tp.link` now records which of the four sets of weights scored the run (structure of the parent yes or no, MS2 of the parent yes or no), and the transformation products report says it and says how many products have an MS2. Older files open as before and the report says that the weights are not recorded.
 
 ### Changed
 - **Desktop app: the restart after an update is automatic.** When the download ends the app restarts by itself and opens the same files, integrations and notes. It waits for running jobs and unsaved work, and "Not now" puts it off.

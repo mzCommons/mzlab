@@ -20,6 +20,8 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 |---|---|---|---|---|---|
 | thermo-raw | thermo | H | H | Thermo .raw file. Do not select this route from a Waters folder name. | `thermo_parent_lookup.rs` |
 | thermo-meth | thermo | – | – | .meth instrument method, no spectra. | `core/methreader_tests.rs` |
+| thermo-isodat | traces | N | R | .dxf, .cf, .did, .caf or .scn of an isotope-ratio instrument. Traces of the collectors, no spectra. | `isodat.rs` |
+| thermo-element | thermo | N | R | .dat of an ELEMENT ICP-MS. One trace for each mass and detector, no spectra. | `element.rs` |
 | sciex-wiff | sciex | N | R | .wiff with its matching .wiff.scan when required. Keep sample indices distinct. | `sciex_isolation.rs` |
 | sciex-t2d | bruker | N | R | .t2d spectrum of a TOF/TOF. One file is one spectrum, with no time. | `t2d.rs` |
 | agilent-d | agilent | N | R | Agilent .d. Check acquisition members and available scans. | `external_parity_agilent.rs` |

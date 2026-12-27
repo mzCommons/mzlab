@@ -257,3 +257,20 @@ fn a_run_with_no_model_has_the_parent_term() {
     let t = head_text(&Header::default(), false, false);
     assert!(t.contains("<instrumentConfiguration id=\"IC1\"><cvParam cvRef=\"MS\" accession=\"MS:1000031\" name=\"instrument model\""), "{t}");
 }
+
+#[test]
+fn large_array_keeps_the_prefix_and_reuses_the_output_buffer() {
+    let mut enc = Encoding::new(Options::default());
+    let values: Vec<_> = (0..8192).map(|i| 100.0 + i as f64 * 0.37).collect();
+    let mut text = String::from("<binaryDataArrayList>");
+    let start = text.len();
+    enc.array(&mut text, "mz", "mz", Data::F64(&values)).unwrap();
+    assert!(text.starts_with("<binaryDataArrayList>"));
+    let first = text[start..].to_owned();
+    assert!(first.len() > 8192);
+    let capacity = text.capacity();
+    text.truncate(start);
+    enc.array(&mut text, "mz", "mz", Data::F64(&values)).unwrap();
+    assert_eq!(&text[start..], first);
+    assert_eq!(text.capacity(), capacity);
+}

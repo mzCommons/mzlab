@@ -4,8 +4,10 @@
 #![cfg(feature = "tutte")]
 
 mod common;
+mod common_element;
 mod common_exchange;
 mod common_imzml;
+mod common_isodat;
 mod common_jcamp;
 mod common_sqlite;
 mod common_t2d;
@@ -344,19 +346,18 @@ fn imzml_mutated() {
 
 #[test]
 fn runs_of_one_file_mutated() {
-    let mbi = include_bytes!("data/hdf5/synth.mbi");
-    let plain = include_bytes!("data/hdf5/synth_plain.mbi");
     let mut files = common_exchange::files();
     files.extend(common_jcamp::files());
-    files.extend(common_traces::files());
+    files.extend([common_isodat::all(), common_traces::files()].concat());
     files.extend([
         ("x.t2d", common_t2d::ms().bytes()),
         ("x.t2d", common_t2d::msms().bytes()),
         ("x.xms", common_xms::mrm().bytes()),
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
-        ("x.mbi", mbi.to_vec()),
-        ("x.mbi", plain.to_vec()),
+        ("x.dat", common_element::run().bytes()),
+        ("x.mbi", include_bytes!("data/hdf5/synth.mbi").into()),
+        ("x.mbi", include_bytes!("data/hdf5/synth_plain.mbi").into()),
         ("fid.gcd", common::shimadzu_lss::gcd()),
     ]);
     for (name, b) in files {
