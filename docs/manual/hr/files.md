@@ -29,3 +29,11 @@ A Waters file converted to mzML can hold a lock mass that the file does not decl
 ## Large files
 
 On the site, files above 50 MB stay on disk and are read in blocks. The desktop app reads them with its native engine and is faster on large runs.
+
+## MZmine lipid annotations
+
+Import the MZmine feature table together with its annotations CSV. For example, if two rows with method `matchedlipid` refer to the same feature ID, both appear in the source table under `lipidAnnotations`. A blank name stays blank. Neither row assigns a confirmed structure or an identification level in mzLab.
+
+In a Flow package, open `import.json` (`flow-import/1`) and look under `table`. Each annotation carries the source file, its SHA-256 when supplied, the one-based data row, method, name, reported level, adduct and score as text. Pair `columns` with `values` to inspect other source fields. The zero-based `featureIndex` points into `table.features`, independent of sorting in the results. It is null for an absent, empty or repeated ID.
+
+The report counts these rows as retained evidence (`lipid_evidence`). The table statistics include unlinked rows in `lipidRowsRetained` and count them separately in `lipidRowsUnlinked`. Unmatched non-lipid rows remain in the loss count for `annotation_rows`. These fields document the import. They do not validate the source assignments.
