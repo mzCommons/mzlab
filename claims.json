@@ -1,4 +1,15 @@
 {
+  "ION-IMAGE-PNG": {
+    "branch": "codex/ion-image-png",
+    "created": 1798332606,
+    "expires": 1798347006,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "tests/test_cli_output_safety.py"
+    ],
+    "seen": 1798332606
+  },
   "IONTOF-ITM": {
     "branch": "claude/project-thread-r5b88n",
     "created": 1798332173,
