@@ -133,9 +133,12 @@
       svg.querySelectorAll("circle")[n]?.classList.add("flow-current");
       tip.textContent = detail(p, unit, parent);
       tip.scrollTop = 0;
-      const left = box.left + fraction(p) * box.width - tip.offsetWidth / 2;
-      tip.style.left = Math.max(4, Math.min(left, innerWidth - tip.offsetWidth - 4)) + "px";
-      tip.style.top = Math.max(4, box.top >= tip.offsetHeight + 4 ? box.top - tip.offsetHeight : Math.min(box.bottom, innerHeight - tip.offsetHeight - 4)) + "px";
+      // Bounding boxes include CSS zoom. Percentages keep the offset in viewport coordinates.
+      const { width, height } = tip.getBoundingClientRect();
+      const left = box.left + fraction(p) * box.width - width / 2;
+      const top = box.top >= height + 4 ? box.top - height : Math.min(box.bottom, innerHeight - height - 4);
+      tip.style.left = 100 * Math.max(4, Math.min(left, innerWidth - width - 4)) / innerWidth + "%";
+      tip.style.top = 100 * Math.max(4, top) / innerHeight + "%";
     }
     /** @param {MouseEvent} e */
     function nearest(e) {

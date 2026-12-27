@@ -37,6 +37,7 @@ def check(browser):
         for w, h, theme in [(1280, 800, "light"), (1440, 900, "dark"), (1180, 820, "light"), (820, 1180, "dark"), (390, 844, "light")]:
             page.set_viewport_size(dict(width=w, height=h))
             page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
+            page.evaluate("zoom => document.documentElement.style.zoom = zoom", 1.25 if w == 820 else 1)
             chart.scroll_into_view_if_needed()
             chart.locator("circle").nth(1).hover()
             expect(tip).to_contain_text("Mean area 12")
