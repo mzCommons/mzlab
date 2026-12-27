@@ -41,9 +41,14 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - SCIEX QSTAR `.wiff` files of about 2003: a run whose method lists the pump first shows its spectra, where it showed an MRM run without masses, and a run of several periods opens. The start time and the name of the instrument are right too.
 - SCIEX `.wiff` files that lack their last bytes (and some Shimadzu `.qgd`): what the copy still holds is read (transitions, names, method), with the notice that the file is cut short. One missing byte could be enough to refuse a `.wiff`, with a notice about a damaged index.
 - A SCIEX `.wiff` that was copied only in part, opened without its `.wiff.scan`: the notice says that the file is cut short. It asked for the `.wiff.scan`, which the oldest files do not have.
-- **Check again:** Waters `.raw` folders whose calibration was changed in MassLynx after the run: the m/z now include that change, as in MSConvert. mzLab ignored it without saying so, in every version so far. A file is affected if its `_HEADER.TXT` has a line `Cal Modification` with numbers other than 0 or 0,1: convert or integrate it again if you used it.
 - mzML files that hold the UV spectra of a diode array and no total trace of them, as MSConvert writes them: the UV trace, the map and the UV spectra are there. A file with UV spectra only was shown as empty.
 - A run with no mass spectra (GC-FID, HPLC-UV) opens on the chromatogram of its detector. The site and the app listed it and showed nothing.
+
+## [1.3.1] - 2026-12-27
+
+### Fixed
+- **Flow in the desktop app reads the files of the makers again**: in 1.3.0 it left out every Thermo and Waters `.raw` and every `.d` folder with "the file cannot be read". A file left out for real now has the reason beside it.
+- **Check again:** Waters `.raw` folders whose calibration was changed in MassLynx after the run: the m/z now include that change, as in MSConvert. mzLab ignored it without saying so, in every version so far. A file is affected if its `_HEADER.TXT` has a line `Cal Modification` with numbers other than 0 or 0,1. The m/z and areas taken from such a file, Q-TOF runs included, are wrong: open it again and repeat the conversion, the integration or the Flow run.
 
 ## [1.3.0] - 2026-12-26
 
