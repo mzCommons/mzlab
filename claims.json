@@ -48,6 +48,7 @@
   },
   "TP-LOSS-STRUCTURE": {
     "branch": "codex/tp-loss-structure",
+    "checkout": "a3e3e546b94a48f88acb36a7b7ee9f36",
     "created": 1798408965,
     "expires": 1798423365,
     "lease": 14400,
