@@ -200,5 +200,17 @@
       "tools/manual_cli.py"
     ],
     "seen": 1798333203
+  },
+  "WIFF-IDA-SLOT-PRECISION": {
+    "branch": "codex/wiff-ida-slot-precision",
+    "created": 1798333505,
+    "expires": 1798347905,
+    "lease": 14400,
+    "owner": "A",
+    "paths": [
+      "crates/mzlab-core/src/wiff/dad.rs",
+      "crates/mzlab-core/src/wiff/dad_tests.rs"
+    ],
+    "seen": 1798333505
   }
 }
