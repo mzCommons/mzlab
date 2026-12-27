@@ -1,1 +1,15 @@
-{}
+{
+  "FOLDER-LIST-LOST-CLICK": {
+    "branch": "codex/folder-list-lost-click",
+    "created": 1798354110,
+    "expires": 1798382910,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "CHANGELOG.md",
+      "mzlab/web/cartella-puntata.js",
+      "tests_e2e/e2e_cartella_puntata.py"
+    ],
+    "seen": 1798354110
+  }
+}
