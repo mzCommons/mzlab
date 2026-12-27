@@ -114,6 +114,25 @@ try:
                 expect(pg.locator("#lw-detail h4")).to_have_text(names[other], timeout=15000)
                 expect(pg.locator("#lw-mol svg")).to_be_visible()
                 pg.locator("#lw-x").click()
+                if k == 0:
+                    inspect = card.get_by_role("button", name="Inspect library match")
+                    dialog = pg.locator("#libwhat")
+                    for width, height in ((1440, 900), (768, 1024), (390, 844)):
+                        pg.set_viewport_size({"width": width, "height": height})
+                        for theme in ("light", "dark"):
+                            pg.evaluate("t => { document.documentElement.dataset.theme = t; document.body.style.zoom = '125%' }", theme)
+                            inspect.press("Enter")
+                            expect(dialog).to_be_visible()
+                            expect(dialog.locator("#lw-detail h4")).to_have_text(names[other])
+                            for item in (dialog, dialog.locator("#lw-x")):
+                                bounds = item.bounding_box()
+                                assert bounds and bounds["x"] >= 0 and bounds["y"] >= 0, bounds
+                                assert bounds["x"] + bounds["width"] <= width + 1, bounds
+                                assert bounds["y"] + bounds["height"] <= height + 1, bounds
+                            pg.keyboard.press("Escape")
+                            expect(inspect).to_be_focused()
+                    pg.evaluate("document.body.style.zoom = ''; document.documentElement.dataset.theme = 'light'")
+                    pg.set_viewport_size({"width": 1280, "height": 800})
                 fewer = place.locator("canvas.flow-mirror").evaluate("c => JSON.parse(c.dataset.lines).length"); assert 0 < fewer < lines, (lines, fewer)
                 expect(place.locator(".flow-ms2")).to_have_count(0)   # the same spectrum is not drawn twice
         step("with a library: the spectrum of the row against its name and against the next candidate", against)
