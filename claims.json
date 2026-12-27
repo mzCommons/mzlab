@@ -29,44 +29,6 @@
     ],
     "seen": 1798331019
   },
-  "IMS-MS2-MAP": {
-    "branch": "codex/ims-ms2-map",
-    "checkout": "1d07cee230c548f19662d45910e85687",
-    "created": 1798318492,
-    "expires": 1798332892,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/ims-map.js",
-      "tests_e2e/e2e_mobility_map.py"
-    ],
-    "seen": 1798318492
-  },
-  "IMS-REWRITE": {
-    "branch": "codex/ims-rewrite",
-    "checkout": "866779370c0d41c8b8313ef1b98eefe9",
-    "created": 1798319488,
-    "expires": 1798333888,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "tests/test_lettori_parita_rewrite.py"
-    ],
-    "seen": 1798319488
-  },
-  "MZML-ARRAY-RESERVE": {
-    "branch": "codex/mzml-array-reserve",
-    "checkout": "5d5a52d1399041319351ef3b53874dbe",
-    "created": 1798326203,
-    "expires": 1798340603,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite/matrix.rs",
-      "crates/mzlab-core/src/mzmlwrite/tests.rs"
-    ],
-    "seen": 1798326203
-  },
   "PFEIFFER-QMP": {
     "branch": "codex/pfeiffer-qmp",
     "checkout": "81b427e2373246b4aef88b5a45992055",
@@ -126,19 +88,5 @@
       "tests_e2e/e2e_isodat.py"
     ],
     "seen": 1798330704
-  },
-  "WASM-CONVERT-BLOCK": {
-    "branch": "codex/wasm-convert-block",
-    "checkout": "8165d4dd368447f18d34d60e8f532080",
-    "created": 1798324918,
-    "expires": 1798339318,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-lettori-wasm/src/reading/convert.rs",
-      "tests/lettori_parita_node.js",
-      "tests/test_lettori_parita_blocks.py"
-    ],
-    "seen": 1798324918
   }
 }
