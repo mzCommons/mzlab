@@ -18,6 +18,8 @@ pub struct Alt {
     pub source: String,
     /// Library entry (accession) when the source is a library spectrum.
     pub entry: Option<String>,
+    /// Full InChIKey when the source provides one, retained unchanged alongside `ik1`.
+    pub inchikey: Option<String>,
     pub ik1: Option<String>,
     pub smiles: Option<String>,
     /// Cosine of the library spectrum against the experimental one (`None` without a spectrum on either side).
@@ -44,10 +46,33 @@ fn canon(text: &str) -> Option<String> {
     (!f.is_empty()).then(|| fmt_formula(&f))
 }
 
-fn same_compound(a: &Alt, b: &Alt) -> bool {
-    match (&a.ik1, &b.ik1) {
-        (Some(x), Some(y)) => x == y,
-        _ => a.name.to_lowercase() == b.name.to_lowercase(),
+fn trimmed(s: Option<&str>) -> Option<&str> {
+    s.map(str::trim).filter(|x| !x.is_empty())
+}
+
+/// Two alternatives denote the same reference only when their strongest available structure identifiers agree.
+/// Never collapses distinct full InChIKeys or distinct SMILES that share a 14-char connectivity block or name.
+fn same_ref(a: &Alt, b: &Alt) -> bool {
+    if let (Some(ak), Some(bk)) = (
+        trimmed(a.inchikey.as_deref()),
+        trimmed(b.inchikey.as_deref()),
+    ) {
+        return ak == bk;
+    }
+    match (trimmed(a.smiles.as_deref()), trimmed(b.smiles.as_deref())) {
+        (Some(asmi), Some(bsmi)) => {
+            asmi == bsmi
+                && match (trimmed(a.ik1.as_deref()), trimmed(b.ik1.as_deref())) {
+                    (Some(x), Some(y)) => x == y,
+                    _ => true,
+                }
+        }
+        (Some(_), None) | (None, Some(_)) => false,
+        (None, None) => match (trimmed(a.ik1.as_deref()), trimmed(b.ik1.as_deref())) {
+            (Some(x), Some(y)) => x == y,
+            (None, None) => a.name.trim().eq_ignore_ascii_case(b.name.trim()),
+            _ => false,
+        },
     }
 }
 
@@ -83,13 +108,14 @@ fn from_library(formula: &str, lib: &LibraryIndex, s: &AltSources) -> Vec<Alt> {
                 },
                 source: format!("library: {}", file.label),
                 entry: Some(r.entry.clone()).filter(|e| !e.is_empty()),
+                inchikey: trimmed(Some(&r.inchikey)).map(str::to_string),
                 ik1: Some(r.ik1.clone()).filter(|e| !e.is_empty()),
                 smiles: Some(r.smiles.clone()).filter(|e| !e.is_empty()),
                 score: cmp.as_ref().map(|c| round_to(c.cos, 4)),
                 matched: cmp.as_ref().map(|c| c.matched),
                 logp: None,
             };
-            match out.iter_mut().find(|x| same_compound(x, &alt)) {
+            match out.iter_mut().find(|x| same_ref(x, &alt)) {
                 Some(x) if alt.score > x.score => *x = alt,
                 Some(_) => {}
                 None => out.push(alt),
@@ -111,6 +137,7 @@ fn from_csi(formula: &str, s: &AltSources) -> Vec<Alt> {
             },
             source: "CSI:FingerID".to_string(),
             entry: None,
+            inchikey: None,
             ik1: c.ik1.clone(),
             smiles: Some(c.smiles.clone()).filter(|x| !x.is_empty()),
             score: None,
@@ -120,27 +147,30 @@ fn from_csi(formula: &str, s: &AltSources) -> Vec<Alt> {
         .collect()
 }
 
-/// The alternatives with `formula` (neutral, any notation), best spectral score first, those without a score after, then by name. A library compound whose
-/// logP the CSI:FingerID candidates give (same first InChIKey block) takes it.
+/// The alternatives with `formula` (neutral, any notation), best spectral score first, those without a score after, then by name and full identifiers.
+/// A CSI:FingerID candidate merges its source label and logP into a library alternative only on a unique exact reference match (`same_ref`).
 pub fn same_formula(formula: &str, lib: &LibraryIndex, src: &AltSources) -> Vec<Alt> {
     let Some(want) = canon(formula) else {
         return Vec::new();
     };
     let csi = from_csi(&want, src);
     let mut out = from_library(&want, lib, src);
-    for a in out.iter_mut().filter(|a| a.logp.is_none()) {
-        a.logp = csi
+    let lib_len = out.len();
+    for (idx, c) in csi.iter().enumerate() {
+        let lib_hits: Vec<usize> = (0..lib_len).filter(|&i| same_ref(&out[i], c)).collect();
+        let csi_hits = csi
             .iter()
-            .find(|c| c.ik1.is_some() && c.ik1 == a.ik1)
-            .and_then(|c| c.logp);
-    }
-    for c in csi {
-        match out.iter_mut().find(|x| same_compound(x, &c)) {
-            Some(x) => {
-                x.source = format!("{} + CSI:FingerID", x.source);
-                x.logp = x.logp.or(c.logp);
-            }
-            None => out.push(c),
+            .enumerate()
+            .filter(|&(j, other)| {
+                j == idx || lib_hits.first().is_some_and(|&i| same_ref(&out[i], other))
+            })
+            .count();
+        if lib_hits.len() == 1 && csi_hits == 1 {
+            let x = &mut out[lib_hits[0]];
+            x.source = format!("{} + CSI:FingerID", x.source);
+            x.logp = x.logp.or(c.logp);
+        } else {
+            out.push(c.clone());
         }
     }
     out.sortc_by(|a, b| {
@@ -148,6 +178,8 @@ pub fn same_formula(formula: &str, lib: &LibraryIndex, src: &AltSources) -> Vec<
         key(a)
             .total_cmp(&key(b))
             .then(a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+            .then(a.inchikey.cmp(&b.inchikey))
+            .then(a.smiles.cmp(&b.smiles))
     });
     out
 }
