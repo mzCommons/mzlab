@@ -33,18 +33,6 @@
     ],
     "seen": 1798408324
   },
-  "NIGHT-READER-9019": {
-    "branch": "codex/night-reader-9019",
-    "checkout": "fc5930ed3ba04a26990b2708634eba49",
-    "created": 1798414478,
-    "expires": 1798428878,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lettore-esterno.js"
-    ],
-    "seen": 1798414478
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
