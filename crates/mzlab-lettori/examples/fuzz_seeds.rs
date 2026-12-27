@@ -11,6 +11,8 @@ mod common;
 mod common_axima;
 #[path = "../tests/common_baf/mod.rs"]
 mod common_baf;
+#[path = "../tests/common_element/mod.rs"]
+mod common_element;
 #[path = "../tests/common_exchange/mod.rs"]
 mod common_exchange;
 #[path = "../tests/common_flex/mod.rs"]
@@ -21,6 +23,8 @@ mod common_ftms;
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
 mod common_imzml;
+#[path = "../tests/common_isodat/mod.rs"]
+mod common_isodat;
 #[path = "../tests/common_jcamp/mod.rs"]
 mod common_jcamp;
 #[path = "../tests/common_seeds/mod.rs"]
