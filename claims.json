@@ -28,6 +28,7 @@
   },
   "ANNOT-EXPORT-CANDIDATES": {
     "branch": "ag/annot-export-candidates",
+    "checkout": "f68f84bd70334962b6fb0788478ebac5",
     "created": 1798379526,
     "expires": 1798393926,
     "lease": 14400,
