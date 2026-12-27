@@ -33,22 +33,6 @@
     ],
     "seen": 1798376883
   },
-  "PARENT-ALTERNATIVES": {
-    "branch": "codex/parent-alternatives",
-    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
-    "created": 1798395498,
-    "expires": 1798409898,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "flow/lazy/flow-button-compound.js",
-      "flow/lazy/flow-button-structures.js",
-      "mzlab/web/app-flow-results.css",
-      "mzlab/web/lang/en/flow-compound.js",
-      "tests_e2e/e2e_flow_compound.py"
-    ],
-    "seen": 1798395498
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
