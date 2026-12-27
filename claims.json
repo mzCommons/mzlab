@@ -1,6 +1,7 @@
 {
   "ASSIST-FREE-RELAY": {
     "branch": "claude/assist-demo-catalog-179832762230035",
+    "checkout": "4354c3d424954193803f40c3215c0306",
     "created": 1798331019,
     "expires": 1798338219,
     "lease": 7200,
