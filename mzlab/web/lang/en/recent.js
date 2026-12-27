@@ -8,7 +8,6 @@ I18N.add("en", {
   "recent.failed": "{name} could not be opened again.",
   "session.reopen": "Reopen last session ({n} files)",
   "session.reopen.one": "Reopen last session (1 file)",
-  "session.reopen.note": "Integrations, notes and panels come back too.",
   "session.drawing": "Reopen last drawing",
   "session.drawing.busy": "Draw already holds a structure. Save or clear it first.",
   "session.missing": "Not found, left out: {names}",
