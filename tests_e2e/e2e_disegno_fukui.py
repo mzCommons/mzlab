@@ -2,7 +2,7 @@
 highest atoms; index and view change without a new run; PNG, SVG, CSV and copy hold what the page shows; water, the user's 3D file, a flat file, cancel, an ion, a large molecule
 and an empty canvas; the tab fits the side panel at desktop and tablet widths. Run from the repo root: python3 tests_e2e/e2e_disegno_fukui.py"""
 # covers: mzlab/web/disegno-fukui.js, mzlab/web/disegno-fukui-map.js, mzlab/web/lang/en/draw-fukui.js, mzlab/web/disegno-riepilogo.js, mzlab/web/disegno-riquadri.js
-import os, struct, sys, tempfile
+import math, os, struct, sys, tempfile
 from pathlib import Path
 from lib import ROOT, Run, free_port, sync_playwright, wait_for_js, Steps
 
@@ -46,12 +46,30 @@ with sync_playwright() as pw:
         step("an empty canvas asks for a molecule", empty)
         def drawn():
             draw(pg, "Oc1ccccc1", "C6H6O"); wait_for_js(pg, DONE, 120000)
-            assert pg.locator("#fk-pic image").count() == 1 and pg.is_checked("input[name=fk-mode][value=density]"), "the density is the first view"
+            assert pg.locator("#fk-pic image").count() == 0 and pg.is_checked("input[name=fk-mode][value=atoms]"), "atom values open first"
+            assert pg.locator("#fk-pic circle").count() == 7
             assert len(top_atoms(pg)) == 3 and top_atoms(pg)[0].startswith("O1"), top_atoms(pg)
             assert "GFN2-xTB, gas phase" in pg.inner_text("#fk-meta") and "3D shape made by mzLab" in pg.inner_text("#fk-meta")
-            assert pg.inner_text("#fk-top").endswith("e/\u00C5\u00B2") and pg.inner_text("#fk-low").startswith("\u2212")
             if os.environ.get("FUKUI_SHOT"): pg.screenshot(path=os.environ["FUKUI_SHOT"])
+            pg.check("input[name=fk-mode][value=density]", force=True)
+            assert pg.locator("#fk-pic image").count() == 1
+            assert pg.inner_text("#fk-top").endswith("e/\u00C5\u00B2") and pg.inner_text("#fk-low").startswith("\u2212")
         step("a molecule drawn while the tab is open is computed by itself: picture, scale, highest atoms, method", drawn)
+        def mapping():
+            assert pg.evaluate("""async () => {
+                const {layoutAtoms, fukuiCsv} = await import('/static/disegno-fukui.js');
+                const atoms = [...'HCCOCCCCC'].map((el, i) => ({
+                    i, el, x:i, y:i*0.00001, z:i/2, q:0, f_minus:-i, f_plus:i, f_zero:0
+                }));
+                const bonds = [[0,3],[3,1],[1,2],[2,4],[4,5],[5,6],[6,7],[7,8],[8,5]].map(pair => [...pair,1]);
+                const v = {atoms,bonds,energy_eh:[0,0,0]}, before = fukuiCsv(v), flat = await layoutAtoms(v);
+                if (!flat || before !== fukuiCsv(v) || !flat.atoms.some(a => Math.abs(a.y) > 0.1)) return false;
+                for (const [i,a] of flat.atoms.entries()) {
+                    if (a.i !== i || a.el !== atoms[i].el || a.f_minus !== -i || a.f_plus !== i || a.f_zero !== 0) return false;
+                }
+                return await layoutAtoms({...v, atoms:atoms.slice().reverse()}) === null;
+            }""")
+        step("2D ring and chain retain signed values, explicit H and original CSV, reject inconsistent indices", mapping)
         def switch():
             pg.evaluate("window.__w = 0; const P = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, ...a) { if (m && m.source) window.__w++; return P.call(this, m, ...a); }; 0")
             image, atoms, name = pg.locator("#fk-pic image").get_attribute("href"), top_atoms(pg), pg.inner_text("#fk-name")
@@ -65,8 +83,9 @@ with sync_playwright() as pw:
         step("index and view change at once, with the keyboard too, without a new run", switch)
         def files():
             name, svg = download(pg, "svg"); svg = svg.decode()
-            assert name == "fukui-f-minus-atoms.svg" and "<svg" in svg and "GFN2-xTB" in svg and "Atom values" in svg, (name, svg[:300])
+            assert name == "fukui-f-minus-atoms.svg" and "<svg" in svg and "GFN2-xTB" in svg and "Atom values (2D)" in svg, (name, svg[:300])
             pg.check("input[name=fk-mode][value=density]", force=True)
+            assert b"Projected density" in download(pg, "svg")[1]
             name, png = download(pg, "png")
             assert name == "fukui-f-minus-density.png" and png[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">I", png[16:20])[0] >= 1900, (name, len(png))
             if os.environ.get("FUKUI_PNG"): Path(os.environ["FUKUI_PNG"]).write_bytes(png)
@@ -94,6 +113,15 @@ with sync_playwright() as pw:
             pg.set_input_files("#fk-file", str(tmp / "w.sdf")); wait_for_js(pg, DONE + " && document.querySelector('#fk-meta').textContent.includes('w.sdf')", 120000)
             assert len(top_atoms(pg)) == 1 and top_atoms(pg)[0].startswith("O1"), top_atoms(pg)
             assert "not stable" not in pg.inner_text("#fk-meta")
+            original = download(pg, "csv")[1]
+            pg.check("input[name=fk-mode][value=atoms]", force=True)
+            assert download(pg, "csv")[1] == original
+            # The engine rotates the file before projection. Check all three invariant distances.
+            xyz = [list(map(float, row.split(",")[-3:])) for row in original.decode().splitlines()[2:]]
+            source = [list(map(float, row.split()[:3])) for row in WATER.splitlines()[4:7]]
+            for a, b in ((0, 1), (0, 2), (1, 2)):
+                assert abs(math.dist(xyz[a], xyz[b]) - math.dist(source[a], source[b])) < 0.0002
+            pg.check("input[name=fk-mode][value=density]", force=True)
             pg.check("input[name=fk-index][value=f_plus]", force=True); assert "not stable" in pg.inner_text("#fk-meta"), "water does not hold one more electron"
             pg.check("input[name=fk-index][value=f_minus]", force=True)
             pg.set_input_files("#fk-file", str(tmp / "flat.sdf")); wait_for_js(pg, "document.querySelector('#fk-state').classList.contains('bad')", 60000)
@@ -125,9 +153,11 @@ with sync_playwright() as pw:
         try:
             touch = w <= 1024
             pg = run.page(pw, draw_cards=True, touch=touch, viewport={"width": w, "height": hgt})
+            if touch: pg.evaluate("document.documentElement.dataset.theme = 'dark'")
             def fits():
                 open_draw(pg); draw(pg, "Oc1ccccc1", "C6H6O")
                 (pg.tap if touch else pg.click)("#draw-reactivity"); wait_for_js(pg, DONE, 120000)
+                assert pg.locator("input[value=atoms] + span").first.inner_text() == "Atom values (2D)"
                 assert pg.evaluate("['#draw-sections', '#fk-grp', '#v-draw aside'].every(s => { const e = document.querySelector(s); return e.scrollWidth <= e.clientWidth + 1; })"), "something is cut or scrolls sideways"
                 box = pg.locator("#fk-pic svg").bounding_box(); assert box["width"] >= 230, box
                 low = 42 if touch and pg.evaluate("matchMedia('(pointer:coarse)').matches") else 32
@@ -135,6 +165,12 @@ with sync_playwright() as pw:
                 parts = pg.locator(".fk-seg").first.locator("span").evaluate_all("s => s.map(x => Math.round(x.getBoundingClientRect().width))")
                 assert max(parts) - min(parts) <= 2 and min(parts) > 60, parts
             step(f"the tab fits the side panel at {w} x {hgt}", fits)
+            def zoom():
+                pg.evaluate("document.body.style.zoom = '125%'")
+                pg.focus("input[name=fk-index][value=f_minus]"); pg.keyboard.press("ArrowRight"); pg.keyboard.press("ArrowRight")
+                assert pg.is_checked("input[name=fk-index][value=f_zero]")
+                assert pg.evaluate("document.querySelector('#fk-grp').scrollWidth <= document.querySelector('#fk-grp').clientWidth + 1")
+            step(f"zoom and keyboard at {w}", zoom)
             assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
         finally:
             run.close()
