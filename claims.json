@@ -17,6 +17,7 @@
   },
   "MET-QC-FILLED": {
     "branch": "codex/met-qc-filled",
+    "checkout": "1f2271744f80480491daa44007cd8085",
     "created": 1798373131,
     "expires": 1798387531,
     "lease": 14400,
