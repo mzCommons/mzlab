@@ -29,7 +29,8 @@ def library(mgf):
         prec, peaks = re.search(r"PEPMASS=([0-9.]+)", ion)[1], [line.split()[:2] for line in ion.splitlines() if re.match(r"[0-9]", line)]
         if len(peaks) < 6: continue
         for name, kept in ((f"Invented {k} all", peaks), (f"Invented {k} half", peaks[::2])):
-            out.append(f"NAME: {name}\nPRECURSORMZ: {prec}\nPRECURSORTYPE: [M+H]+\nIONMODE: Positive\nNum Peaks: {len(kept)}\n" + "\n".join(" ".join(x) for x in kept) + "\n")
+            smiles = "CCO" if name.endswith(" all") else "CCN"
+            out.append(f"NAME: {name}\nSMILES: {smiles}\nPRECURSORMZ: {prec}\nPRECURSORTYPE: [M+H]+\nIONMODE: Positive\nNum Peaks: {len(kept)}\n" + "\n".join(" ".join(x) for x in kept) + "\n")
     return "\n".join(out).encode()
 
 PORT = lib.free_port()
@@ -103,7 +104,16 @@ try:
                 picks = place.get_by_role("group", name="Library spectrum to compare with").get_by_role("button"); names = picks.all_inner_texts()
                 assert name in names and picks.nth(names.index(name)).get_attribute("aria-pressed") == "true", (name, names)
                 lines = canvas.evaluate("c => JSON.parse(c.dataset.lines).length"); assert lines >= 6, lines
+                card = place.locator(".flow-match-card")
+                expect(card.locator('[role="img"] svg').first).to_be_visible(timeout=15000)
+                expect(card.locator("h4")).to_have_text(name)
                 other = names.index(name.replace(" all", " half")); picks.nth(other).click()   # the same spectrum with half of its peaks
+                expect(card.locator("h4")).to_have_text(names[other])
+                expect(card.locator('[role="img"] svg')).to_be_visible()
+                card.get_by_role("button", name="Inspect library match").click()
+                expect(pg.locator("#lw-detail h4")).to_have_text(names[other], timeout=15000)
+                expect(pg.locator("#lw-mol svg")).to_be_visible()
+                pg.locator("#lw-x").click()
                 fewer = place.locator("canvas.flow-mirror").evaluate("c => JSON.parse(c.dataset.lines).length"); assert 0 < fewer < lines, (lines, fewer)
                 expect(place.locator(".flow-ms2")).to_have_count(0)   # the same spectrum is not drawn twice
         step("with a library: the spectrum of the row against its name and against the next candidate", against)

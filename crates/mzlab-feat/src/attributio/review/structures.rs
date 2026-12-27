@@ -51,15 +51,22 @@ impl Structures for GraphStructures {
 
 /// Candidate structures of a feature: `(label, smiles)` from CSI:FingerID and the libraries, without repeating a SMILES.
 pub fn structures_of(f: &Feature) -> Vec<(&'static str, String)> {
-    let cols: [(&'static str, Option<&str>); 4] = [
+    let fallback = match f.inchikey_source.as_deref() {
+        Some("SIRIUS") => Some("CSI:FingerID"),
+        Some("GNPS") | Some("mzMine-library") => Some("library"),
+        _ => None,
+    };
+    let mut cols: Vec<(&'static str, Option<&str>)> = vec![
         ("CSI:FingerID", f.csi.smiles.as_deref()),
         ("library", f.mzlib.smiles.as_deref()),
         ("library", f.gnps.smiles.as_deref()),
-        ("CSI:FingerID", f.smiles.as_deref()),
     ];
+    if let Some(label) = fallback {
+        cols.push((label, f.smiles.as_deref()));
+    }
     let mut out: Vec<(&'static str, String)> = Vec::new();
     for (label, s) in cols {
-        if let Some(s) = s.filter(|s| !s.trim().is_empty())
+        if let Some(s) = s.map(str::trim).filter(|s| !s.is_empty())
             && out.iter().all(|x| x.1 != s)
         {
             out.push((label, s.to_string()));

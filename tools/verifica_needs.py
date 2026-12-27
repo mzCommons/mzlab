@@ -36,6 +36,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_jcamp": {"sito"},
     "e2e_rare": {"sito"},
     "e2e_iontof": {"sito"},
+    "e2e_peak_text": {"sito"},
     "e2e_exchange": {"sito"},
     "e2e_axima": {"sito"},
     "e2e_bruker_ftms": {"sito"},

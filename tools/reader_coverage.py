@@ -34,7 +34,7 @@ import external_reference as er  # noqa: E402
 import reference_tree  # noqa: E402
 
 TABLE = ROOT / "docs" / "reader-coverage.md"
-FILE_EXT = (".wiff", ".wiff2", ".raw", ".lcd", ".qgd", ".lcdx", ".cdf", ".baf", ".yep", ".uimf", ".mbi", ".h5", ".t2d", ".xms", ".sms", ".jpf", ".jdx", ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".rhit", ".mcd", ".im", ".sac", ".op", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".qmp", ".mzdb", ".run", ".gcd", ".unt", ".u2", ".arw", ".cmbx", ".prm", ".dat", ".asc", ".res", ".result", ".dxf", ".cf", ".did", ".caf", ".scn", ".ch", ".uv", ".dx")
+FILE_EXT = (".wiff", ".wiff2", ".raw", ".lcd", ".qgd", ".lcdx", ".cdf", ".baf", ".yep", ".uimf", ".mbi", ".h5", ".t2d", ".xms", ".sms", ".jpf", ".jdx", ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".rhit", ".mcd", ".im", ".sac", ".op", ".jcamp", ".spc", ".gaml", ".animl", ".mea", ".qmp", ".mzdb", ".mgf", ".ms1", ".ms2", ".dta", ".pkl", ".xy", ".txt", ".run", ".gcd", ".unt", ".u2", ".arw", ".cmbx", ".prm", ".dat", ".asc", ".res", ".result", ".dxf", ".cf", ".did", ".caf", ".scn", ".ch", ".uv", ".dx")
 DIR_EXT = (".d", ".raw")
 # Keys of a refusal the program states for a format or instrument it does not read.
 UNSUPPORTED = {"err.file.wiffScanType", "err.file.wiffNeeds2", "err.file.notAccepted", "err.file.wiffNoScan",
@@ -305,8 +305,8 @@ def proof_class(e: str) -> str:
 
 EXPERIMENTS = ("Full scan (MS1)", "Product ion (MS2)", "MS3", "MRM / SRM", "SIM", "Precursor ion", "Neutral loss")
 MAKERS = {"Pfeiffer Vacuum": ("pfeiffer-qmp",),
-          "Agilent": ("agilent-d", "agilent-dx"), "Bruker": ("bruker-tdf", "bruker-tsf", "bruker-baf", "bruker-flex", "bruker-yep", "bruker-ftms", "varian-xms", "varian-sms", "bruker-lc"), "SCIEX": ("sciex-wiff", "wiff", "wiff2", "sciex-t2d"), "Shimadzu": ("shimadzu", "lcd"),
-          "Thermo": ("thermo-raw", "thermo-isodat", "thermo-element"), "Waters": ("waters-raw",), "PNNL (UIMF)": ("uimf",), "MOBILion": ("mbi",), "TOFWERK": ("tofwerk-h5",), "IONTOF": ("iontof",), "Rare instruments": ("atomprobe", "mibi", "imc-mcd", "cameca", "quadstar", "shrimp", "nu-tof"), "Any maker (JEOL .jpf, JCAMP-DX)": ("jcamp",), "Any maker (GRAMS .spc)": ("grams-spc",), "Any maker (GAML)": ("gaml",), "Any maker (AnIML)": ("animl",), "G.A.S.": ("gas-mea",), "PerkinElmer (TotalChrom)": ("totalchrom",), "Any maker (mzDB)": ("mzdb",), "Shimadzu (Axima)": ("axima-run",), "Any maker (ANDI-MS export)": ("andi-ms",)}
+"Agilent": ("agilent-d", "agilent-dx"), "Bruker": ("bruker-tdf", "bruker-tsf", "bruker-baf", "bruker-flex", "bruker-yep", "bruker-ftms", "varian-xms", "varian-sms", "bruker-lc"), "SCIEX": ("sciex-wiff", "wiff", "wiff2", "sciex-t2d"), "Shimadzu": ("shimadzu", "lcd"),
+          "Thermo": ("thermo-raw", "thermo-isodat", "thermo-element"), "Waters": ("waters-raw",), "PNNL (UIMF)": ("uimf",), "MOBILion": ("mbi",), "TOFWERK": ("tofwerk-h5",), "IONTOF": ("iontof",), "Rare instruments": ("atomprobe", "mibi", "imc-mcd", "cameca", "quadstar", "shrimp", "nu-tof"), "Any maker (JEOL .jpf, JCAMP-DX)": ("jcamp",), "Any maker (GRAMS .spc)": ("grams-spc",), "Any maker (GAML)": ("gaml",), "Any maker (AnIML)": ("animl",), "G.A.S.": ("gas-mea",), "Any maker (text)": ("peak-text",), "PerkinElmer (TotalChrom)": ("totalchrom",), "Any maker (mzDB)": ("mzdb",), "Shimadzu (Axima)": ("axima-run",), "Any maker (ANDI-MS export)": ("andi-ms",)}
 VERDICTS = ("equal", "different", "unsettled", "unchecked")
 NO_MAKER = ("d", "raw")  # a folder or file refused before its maker is known
 SECTION = "## By maker and type of experiment"

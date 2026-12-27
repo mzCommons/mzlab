@@ -466,7 +466,7 @@ impl Record {
 
 /// True for a file mzLab opens, a `.zip` included.
 fn opens(path: &str) -> bool {
-    zipread::known(path) || path.to_ascii_lowercase().ends_with(".zip")
+    zipread::known(path) || zipread::peak_list(path) || path.to_ascii_lowercase().ends_with(".zip")
 }
 
 /// The name of the run a file belongs to: its `.d` or `.raw` folder, its `.wiff`, its `.imzML`, or itself.

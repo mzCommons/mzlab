@@ -319,6 +319,7 @@
     "../../mzlab/web/libreria-match.js",
     "../../mzlab/web/libreria-find.js",
     "../../mzlab/web/libreria-flow.js",
+    "../../mzlab/web/libreria-flow-match.js",
     "../../mzlab/web/rust-msngrafo.js",
     "../../mzlab/web/rust-masscal.js",
     "../../mzlab/web/rust-ticfondo.js",

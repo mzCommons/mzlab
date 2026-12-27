@@ -1,6 +1,5 @@
-//! The readers of the vendor files, one module `.wasm` per family of formats (docs/agenti/readers-module.md): the engine (`mzlab-wasm`) carries none of this crate.
-//! The readers of a family sit in `src/<family>/` behind the Cargo feature of the same name and implement `mzlab_core::readers::Lettore`; variants of the readers that live
-//! in `mzlab-core` sit behind its `estesi` feature, which this crate turns on and the engine leaves off.
+//! Vendor readers compile into one WASM module per format family, separate from the web engine (docs/agenti/readers-module.md).
+//! Each family feature enables its `src/<family>/` implementations of `mzlab_core::readers::Lettore`. Core variants use `estesi`, off in the engine.
 use mzlab_core::error::Result;
 use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
 use mzlab_core::runfolder::holds_data;
@@ -76,6 +75,8 @@ pub mod open;
 ))]
 pub mod order;
 pub mod pair;
+#[cfg(any(feature = "peaktext", feature = "tutte"))]
+pub mod peaktext;
 #[cfg(any(feature = "rare", feature = "tutte"))]
 pub mod rare;
 #[cfg(feature = "tutte")]
@@ -181,16 +182,6 @@ static ENTRY_BRUKER_TDF: ReaderEntry = bruker::tdf::ENTRY;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 static ENTRY_BRUKER_TSF: ReaderEntry = bruker::tdf::ENTRY_TSF;
 #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
-static ENTRY_BRUKER_BAF: ReaderEntry = brukerbaf::reader::ENTRY;
-#[cfg(any(feature = "brukerflex", feature = "tutte"))]
-static ENTRY_BRUKER_FLEX: ReaderEntry = brukerflex::reader::ENTRY;
-#[cfg(any(feature = "t2d", feature = "tutte"))]
-static ENTRY_T2D: ReaderEntry = t2d::reader::ENTRY;
-#[cfg(any(feature = "uimf", feature = "tutte"))]
-static ENTRY_UIMF: ReaderEntry = uimf::reader::ENTRY;
-#[cfg(any(feature = "brukeryep", feature = "tutte"))]
-static ENTRY_BRUKER_YEP: ReaderEntry = brukeryep::reader::ENTRY;
-#[cfg(any(feature = "brukerbaf", feature = "tutte"))]
 static ENTRY_BRUKER_LC: ReaderEntry = bruker::lc_only::ENTRY;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 static ENTRY_WATERS: ReaderEntry = waters::ENTRY;
@@ -293,6 +284,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &totalchrom::ENTRY,
         #[cfg(any(feature = "mzdb", feature = "tutte"))]
         &mzdb::ENTRY,
+        #[cfg(any(feature = "peaktext", feature = "tutte"))]
+        &peaktext::reader::ENTRY,
     ];
     entries.to_vec()
 }
@@ -317,19 +310,19 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         #[cfg(any(feature = "bruker", feature = "tutte"))]
         Some(&ENTRY_BRUKER_TSF),
         #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
-        Some(&ENTRY_BRUKER_BAF),
+        Some(&brukerbaf::reader::ENTRY),
         #[cfg(any(feature = "brukerflex", feature = "tutte"))]
-        Some(&ENTRY_BRUKER_FLEX),
+        Some(&brukerflex::reader::ENTRY),
         #[cfg(any(feature = "uimf", feature = "tutte"))]
-        Some(&ENTRY_UIMF),
+        Some(&uimf::reader::ENTRY),
         #[cfg(any(feature = "t2d", feature = "tutte"))]
-        Some(&ENTRY_T2D),
+        Some(&t2d::reader::ENTRY),
         #[cfg(any(feature = "xms", feature = "tutte"))]
         Some(&xms::reader::ENTRY),
         #[cfg(any(feature = "xms", feature = "tutte"))]
         Some(&xms::reader::ENTRY_SMS),
         #[cfg(any(feature = "brukeryep", feature = "tutte"))]
-        Some(&ENTRY_BRUKER_YEP),
+        Some(&brukeryep::reader::ENTRY),
         #[cfg(any(feature = "brukerbaf", feature = "tutte"))]
         Some(&ENTRY_BRUKER_LC),
         #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -360,8 +353,7 @@ fn converted(v: &ReaderEntry) -> bool {
         || ["mzdata", "imzml", "mz5", "mzpeak", "andi-ms"].contains(&v.id)
 }
 
-/// The reader of `registro` that is surest of `fs` (the first among equals; like `readers::riconosci_in`, which takes a slice and not this list). In the
-/// folder of a run a converted copy is not the run (Bruker's export writes `analysis.mzXML` beside `analysis.baf`): its reader comes after every other.
+/// Pick the most confident reader, breaking ties by registry order. In run folders, try converted copies such as Bruker’s `analysis.mzXML` last.
 pub fn riconosci(fs: &mut FileSet) -> Option<&'static ReaderEntry> {
     // only the app and the CLI have both kinds of readers in one build
     let run =
@@ -476,8 +468,7 @@ pub fn open_bare_part(
     }
 }
 
-/// `open` for a route that reads the sample of id `id` only (`None`: the first): a SCIEX pair decodes the scan blocks of that injection alone (the others are listed and built when asked),
-/// any other format opens as `open` does.
+/// Like `open`, but decode only the requested SCIEX injection (first by default). List and build the others on demand.
 pub fn open_sample(fs: FileSet, limits: &Limits, id: Option<u32>) -> Result<Box<dyn Reader>> {
     Ok(Box::new(srm::SrmFromScans::new(open_as(
         fs,
@@ -498,8 +489,16 @@ pub fn estensioni() -> Vec<&'static str> {
     out
 }
 
-/// Why the engine does not do for sample `c` of `l`: `"srm"` when its SRM traces exist only as scans, `"variant"` when the file is of an instrument or a scan type the engine's reader
-/// was not written for (SCIEX other than the 3200 QTRAP, scheduled MRM), in sample `c` or in any other sample: the page hands the whole pair to one reader.
+/// Folder discovery excludes text peak lists, which are often sidecars.
+pub fn found_in_folders() -> Vec<&'static str> {
+    #[allow(unused_mut)]
+    let mut all = estensioni();
+    #[cfg(any(feature = "peaktext", feature = "tutte"))]
+    all.retain(|e| !peaktext::reader::ENTRY.estensioni.contains(e));
+    all
+}
+
+/// Report SRM-only scans or unsupported variants that require a different reader.
 pub fn reasons(l: &mut dyn Reader, c: usize) -> Vec<&'static str> {
     let mut m = Vec::new();
     if srm::has_srm_scans(l, c) {
@@ -512,8 +511,7 @@ pub fn reasons(l: &mut dyn Reader, c: usize) -> Vec<&'static str> {
     m
 }
 
-/// Why the engine does not do for the dataset `fs` (before it is opened): `"variant"` when it is an Agilent `.D` of a variant the engine's reader cannot read the
-/// points of (QqQ MRM, Q-TOF profile or time-of-flight spectra, compressed spectra), so that the page does not try the engine first.
+/// Return `"variant"` to route Agilent .D data beyond the engine (QqQ MRM, Q-TOF profile, time-of-flight or compressed spectra) directly to the reader.
 #[cfg(any(feature = "agilent", feature = "tutte"))]
 pub fn reasons_together(fs: &mut FileSet) -> Vec<&'static str> {
     let mut m = Vec::new();

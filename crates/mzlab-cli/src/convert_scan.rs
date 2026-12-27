@@ -68,7 +68,7 @@ pub(crate) fn gather(
     skip: &Path,
     repick: bool,
 ) -> Result<(Vec<PathBuf>, Vec<PathBuf>), String> {
-    let mut known = mzlab_lettori::estensioni();
+    let mut known = mzlab_lettori::found_in_folders();
     // with `--peaks` an mzML of a folder is read again to re-pick its peaks, so it stays a dataset
     if !repick {
         known.retain(|e| !e.eq_ignore_ascii_case(".mzml"));

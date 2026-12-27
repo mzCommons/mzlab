@@ -189,6 +189,8 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
     int(o, "index", m.index);
     txt(o, "accession", &m.accession);
     txt(o, "inchikey", &m.inchikey);
+    txt(o, "name", &m.name);
+    txt(o, "smiles", &m.smiles);
     flt(o, "score", m.score);
     if let Some(delta) = m.ccs_delta_pct {
         flt(o, "ccs_delta_pct", delta);
