@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
 from lib_flow_drawing import check_drawing  # noqa: E402
 from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
+from lib_ring import check_rings  # noqa: E402
 
 WEB = ROOT / "mzlab/web"
 # The page texts with their values, as mzlab/web/i18n.js fills them in.
@@ -138,6 +139,7 @@ def check_whole(modal):
 
 def check_results(modal):
     check_whole(modal)
+    check_rings(modal)
     # A run on a molecule opens on its products.
     expect(modal.get_by_text("TP (1)", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(modal.locator("tbody tr")).to_have_count(1)
@@ -470,7 +472,9 @@ def check(browser, desktop, flag, width, height):
     check_steps(pg, modal, width)
     tab(modal, "Identify").click()
     check_molecule(pg, modal)
+    check_rings(modal, 8)
     tab(modal, "Files").click()
+    check_rings(modal, 8)
     assert modal.evaluate("d=>d.scrollWidth<=d.clientWidth")
     pg.evaluate("""() => {
       ST.files[1].use = false;

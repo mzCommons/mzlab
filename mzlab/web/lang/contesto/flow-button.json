@@ -4,6 +4,7 @@
   "flow.left.copy": "Reason after flow.left.out; {other} = name of the file with the same content.",
   "flow.left.kind": "Reason after flow.left.out; {other} = kind of data the program read, such as uv.",
   "flow.left.out": "Settings of the Flow page, a file that cannot run; {file} = its name, {why} = one of the flow.left sentences.",
+  "flow.left.unreadable.why": "Reason after flow.left.out; {other} = why the engine could not read it, such as not open in Data.",
   "flow.libs.over": "Step Identify of the Flow page; {n} = most libraries in one search, {names} = file names of the installed libraries left out.",
   "flow.mass.count": "Guided Flow mass search. {n} is the number of matching families, each shown once.",
   "flow.mass.family": "Describes an observed ion in guided Flow. {name} is its family name or row identifier.",

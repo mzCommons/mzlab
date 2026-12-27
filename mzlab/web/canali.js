@@ -40,7 +40,7 @@
   async function traccia(k, c, o = {}) {
     if (c.family === "srm") {
       const t = (await getMrm(k)).find((/** @type {any} */ x) => srmIs(c, x));
-      return t ? { rt: t.rt, y: t.y } : null;
+      return t ? { rt: t.rt, y: t.y, intensityUnit: t.intensity_unit } : null;
     }
     if (!["tic", "bpc", "ms", "dd"].includes(c.family)) return null;
     const kind = c.family === "bpc" || o.kind === "bpc" ? "bpc" : "tic";
@@ -121,6 +121,31 @@
   // the short symbol of a unit an mzML names in full (`degree Celsius`), so an axis title is not cut
   const SYMBOL = /** @type {Record<string, string>} */ ({ "degree Celsius": "°C", "absorbance unit": "AU", "milliabsorbance unit": "mAU", "milliliter per minute": "mL/min", "microliter per minute": "µL/min", "percent": "%", "number of detector counts": "" });      // an mzML must name a unit: counts say that the file has none
   const unit = (/** @type {string | undefined} */ u) => SYMBOL[u || ""] ?? (u || "");
+  // An absent detector unit keeps the traditional axis. Mixed units belong on individual readings.
+  const traceUnit = (/** @type {Bag} */ s) => {
+    const u = (s.intensityUnit ?? s.unit)?.trim();
+    if (!u || u === "number of detector counts") return "";
+    return u === "counts per second" ? "cps" : unit(u);
+  };
+  const displayUnit = (/** @type {Bag} */ s) => traceUnit(s) || ("unit" in s ? "" : "cps");
+  const commonUnit = (/** @type {Bag[]} */ sr) => {
+    const first = displayUnit(sr[0]);
+    return sr.every(s => displayUnit(s) === first) ? first : null;
+  };
+  const signalLabel = (/** @type {string | null} */ u) => T("tdati.col.int") + (u ? ` (${u})` : "");
+  const yTitleI = (/** @type {Bag[]} */ sr) => {
+    const b = sr.some(s => s.cb), f = sr.some(s => s.cf), unit = commonUnit(sr);
+    if (b || f) return I18N.t(b && f ? "axis.sampBlankFondo" : b ? "axis.sampBlank" : "axis.intFondo", { suffix: unit ? ` (${unit})` : "" });
+    return unit === "cps" ? T("axis.intensity") : signalLabel(unit);
+  };
+  const valueLabel = (/** @type {Bag[]} */ sr) => {
+    const mixed = commonUnit(sr) === null;
+    return (/** @type {Bag} */ s, /** @type {number | null} */ v) => {
+      const u = mixed ? displayUnit(s) : traceUnit(s);
+      return v == null ? "–" : fmtA(v) + (u ? " " + u : "");
+    };
+  };
+  const columnTitle = (/** @type {Bag} */ s, /** @type {string} */ fallback) => traceUnit(s) ? signalLabel(traceUnit(s)) : fallback;
   /** a pressure is drawn in bar whatever pressure unit the file declares (`pressure_to_bar` of the engine) @param {string} u */
   const pressUnit = u => /^\s*((mega|kilo)?pascal|[mk]?pa|psi|pounds? per square inch|millibar|mbar|bar)\s*$/i.test(u) ? "bar" : unit(u);
   // a channel whose peaks have an area (UV, CAD, fluorescence...): every analog trace that is not a reading of a device (pressure, temperature, flow, composition)
@@ -394,7 +419,7 @@
         if (!c) { miss.push({ f, group }); return null; }
         const t = await traccia(f.k, c, { kind: p.kind, mz0: p.mz0, mz1: p.mz1 }); if (!t || !t.rt.length) return null;
         const et = c.label, sr = c.family === "sim" || c.family === "srm", st = sty(f, fi, group);
-        return { x: t.rt, y: t.y, k: f.k, key: `c|${f.k}|can|${group}`, ion: et, tk: grpKey.get(group) ?? group, time: f.time, color: st.color, dash: st.dash, w: st.w, name: one ? f.label : files.length > 1 ? (sr ? `${f.label} · ${et}` : `${et} · ${f.label}`) : et, tid_label: et };
+        return { x: t.rt, y: t.y, intensityUnit: t.intensityUnit, k: f.k, key: `c|${f.k}|can|${group}`, ion: et, tk: grpKey.get(group) ?? group, time: f.time, color: st.color, dash: st.dash, w: st.w, name: one ? f.label : files.length > 1 ? (sr ? `${f.label} · ${et}` : `${et} · ${f.label}`) : et, tid_label: et };
       }));
       got.forEach(s => { if (s) out.push(s); });
     }
@@ -428,5 +453,5 @@
   }
   /** the id of the channel with this group in file f (null: none, or no group; the scans of a precursor, "ms2:229.1", are the same words in every file) @param {any} f @param {string | null | undefined} group */
   const idOf = (f, group) => { if (group && group.startsWith("ms2:")) return group; const c = group && f ? find(f.k, group) : null; return c ? c.id : null; };
-  /** @type {any} */ (window).CANALI = { canali, cached, find, traccia, byGroup, albero, on, html, wire, series, legend, iniziale, tipo, xicGroup, idOf, ensure, chosen, anName, unit, isSignal, signalTrace, areaUnitOf };
+  /** @type {any} */ (window).CANALI = { canali, cached, find, traccia, byGroup, albero, on, html, wire, series, legend, iniziale, tipo, xicGroup, idOf, ensure, chosen, anName, unit, displayUnit, commonUnit, yTitleI, valueLabel, columnTitle, isSignal, signalTrace, areaUnitOf };
 })();

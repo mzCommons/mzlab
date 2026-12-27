@@ -11,7 +11,12 @@ def make_svg(pg):
     pg.route("**/*", lambda route: route.fulfill(content_type="text/html", body="<main></main>"))
     pg.goto("http://localhost/")
     pg.evaluate("window.I18N = {t: k => k}; window.EH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')")
+    # mirrorLabels is defined before the script finishes registering LIB.myLab.
+    errors = []
+    pg.on("pageerror", lambda error: errors.append(str(error)))
+    pg.add_script_tag(content=(WEB / "libreria.js").read_text())
     pg.add_script_tag(content=(WEB / "libreria-ms1.js").read_text())
+    assert not errors, errors
     src = (WEB / "ident-specchio.js").read_text()
     return pg.evaluate("""async src => {
       const {svgOf} = await import(URL.createObjectURL(new Blob([src], {type: 'text/javascript'})));

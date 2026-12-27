@@ -11,7 +11,7 @@ use mzlab_core::gradient::Gradient;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Out;
 use mzlab_core::labmethods::Lab;
-use mzlab_core::mzmlhead::Mzml;
+use mzlab_core::mzmlhead::{Chrom, Mzml};
 use mzlab_core::routes::{Query, Routes};
 use mzlab_core::{Error, Result};
 use serde_json::Value;
@@ -177,6 +177,8 @@ impl State {
                 self.attach_named(eng, slot, name);
                 text(out)
             }
+            // a transition: its traces are in the file, not in the index
+            "route" if s("path") == "/api/ionimage" && q().some("tr").is_some() => self.with_chroms(eng, p, |m, c| mzlab_core::ion_image::trace_image(m, c, &q())),
             "route" => match eng.idx.get_mut(&u("slot")) {
                 Some(r) => opt(mzlab_core::rawinfo::handle(r, s("path"), &q())?),
                 None => text(""),
@@ -216,22 +218,10 @@ impl State {
                 eng.idx.insert(slot, main);
                 opt(out?)
             }
-            "mrm" => {
-                let r = eng.idx.get_mut(&u("slot")).ok_or_else(bad_index)?;
-                let end = r.idx.scans.last().map_or(0, |s| s.end);
-                let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
-                let mut m = Mzml::new(rd, size);
-                let chroms = r.idx.layout.chromatograms(&mut m, end)?;
-                text(mzlab_core::fileroutes::mrm_transitions(&mut m, &chroms)?)
-            }
-            "mrmchrom" => {
-                let r = eng.idx.get_mut(&u("slot")).ok_or_else(bad_index)?;
-                let end = r.idx.scans.last().map_or(0, |s| s.end);
-                let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
-                let mut m = Mzml::new(rd, size);
-                let chroms = r.idx.layout.chromatograms(&mut m, end)?;
-                text(mzlab_core::itemroutes::mrm_chrom(&mut m, &chroms, if s("kind").is_empty() { "tic" } else { s("kind") })?)
-            }
+            "mrm" | "mrmchrom" => self.with_chroms(eng, p, |m, c| match op {
+                "mrm" => mzlab_core::fileroutes::mrm_transitions(m, c),
+                _ => mzlab_core::itemroutes::mrm_chrom(m, c, if s("kind").is_empty() { "tic" } else { s("kind") }),
+            }),
             "msngrafo" => self.op_msngraph(eng, p),
             "masscal" => self.op_masscal(eng, p),
             "canali" => self.op_channels(eng, p),
@@ -244,6 +234,17 @@ impl State {
             }
             _ => Err(Error::new("rpc.unknown")),
         }
+    }
+
+    /// The answer of `f` over the chromatograms of the mzML of a slot.
+    fn with_chroms(&self, eng: &mut Eng, p: &Value, f: impl FnOnce(&mut Mzml<Src>, &[Chrom]) -> Result<String>) -> Result<Answer> {
+        let u = |k: &str| p[k].as_u64().unwrap_or(0) as u32;
+        let r = eng.idx.get(&u("slot")).ok_or_else(bad_index)?;
+        let end = r.idx.scans.last().map_or(0, |s| s.end);
+        let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
+        let mut m = Mzml::new(rd, size);
+        let chroms = r.idx.layout.chromatograms(&mut m, end)?;
+        text(f(&mut m, &chroms)?)
     }
 
     /// api/channels: the channels of the scans plus the SRM/SIC chromatograms of the mzML (as `Engine::canali` of the wasm).
@@ -401,6 +402,7 @@ impl State {
             "natdefault" | "natlabels" => return crate::rpc_nat::nat_choose(op, p),                    // the sample chooser's engine answers (`readers::selection`), no file read
             "natsame" => return self.nat_same(p),                                           // the same dataset given again; below: an XIC from the scans while the index is built (`nat_xic.rs`), off the engine too
             "natxic" | "natxicstop" => return if op == "natxic" { self.nat_xic(p) } else { self.nat_xic_stop(p) }, "nat2mzml" => return self.nat_to_mzml(p), "mzpeak" => return self.write_mzpeak(p),
+            "sirius" => return text(mzlab_cli::cmd::sirius::delivery::deliver(p["ms"].as_str().unwrap_or(""))?),   // a `.ms` text to the SIRIUS open on this computer
             "natregistro" => return self.nat_registry(p),                                   // one series of the instrument log of a .raw, read on request
             "natsrm" => return self.nat_srm(p),                                             // the traces of a sample for mzFinder (no mzML)
             "mzml2cen" => return self.mzml_to_cen(p),                                       // a centroid copy of a profile mzML: long, it does not hold the engine

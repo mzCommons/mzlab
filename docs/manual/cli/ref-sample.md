@@ -63,7 +63,7 @@ See also: [`sample import`](#sample-import), [`sample pair`](#sample-pair), [`sa
 
 ## `sample roles`
 
-Roles from name words.
+Roles from names.
 
 ```
 mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]
@@ -84,7 +84,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `sample preview`
 
-Fields from file names.
+Fields of names.
 
 ```
 mzlab-cli sample preview (NAME... | --names FILE|-)
@@ -175,7 +175,7 @@ See also: [`sample select`](#sample-select), `file convert`, `file method`.
 
 ## `sample select`
 
-Which samples LIST picks.
+Samples LIST picks.
 
 ```
 mzlab-cli sample select FILE [--sample LIST]

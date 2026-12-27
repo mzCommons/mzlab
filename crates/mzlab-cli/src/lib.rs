@@ -20,7 +20,7 @@ mod catalog_strings_tests;
 mod catalog_tests;
 mod channels_cmd;
 pub mod citation;
-mod cmd;
+pub mod cmd;
 mod contract;
 #[cfg(test)]
 mod contract_tests;

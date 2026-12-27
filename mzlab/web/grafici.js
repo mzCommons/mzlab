@@ -118,7 +118,7 @@ async function rawSeries(p) {
     const key = trKey(t); if (!want(key)) return;
     // several samples: colour = the sample; one sample: colour = the ion (sim-ui.js style)
     const st = styOf(f, key);
-    out.push({ x: t.rt, y: t.y, k: f.k, key: `m|${f.k}|${t.id}`, ion: key, tk: key, q1: t.q1, q3: t.q3, tname: t.name || "", time: f.time, color: st.color, dash: st.dash, w: st.w,
+    out.push({ x: t.rt, y: t.y, intensityUnit: t.intensity_unit, k: f.k, key: `m|${f.k}|${t.id}`, ion: key, tk: key, q1: t.q1, q3: t.q3, tname: t.name || "", time: f.time, color: st.color, dash: st.dash, w: st.w,
       name: mf.length > 1 ? `${f.label} · ${lab(key)}` : `${lab(key)} ${t.name || ""}`.trim(), tid_label: `${lab(key)} ${t.name || ""}`.trim() });
   }));
   return out;
@@ -181,8 +181,7 @@ function syncView(p) {
   if (marg && (M.l !== L || M.r !== R)) drawSoon(p);                       // this panel was drawn with the old margins
 }
 const XT_RT = I18N.t("axis.rt"), YT_I = I18N.t("axis.intensity");
-const yTitleI = sr => { const b = sr.some(s => s.cb), f = sr.some(s => s.cf); return b || f ? I18N.t(b && f ? "axis.sampBlankFondo" : b ? "axis.sampBlank" : "axis.intFondo") : YT_I; };
-const analogTitle = (p, sr) => p.kind === "reg" ? REGISTRO.title(p, sr) : (p.kind === "press" ? I18N.t("axis.pressure") : `${(analogOf(E.files[sr[0].k] || {}, p.kind) || {}).id || p.kind.slice(3)}`) + (CANALI.unit(sr[0]?.unit) ? ` (${CANALI.unit(sr[0].unit)})` : "");
+const analogTitle = (p, sr) => CANALI.commonUnit(sr) === null ? I18N.t("tdati.col.value") : p.kind === "reg" ? REGISTRO.title(p, sr) : (p.kind === "press" ? I18N.t("axis.pressure") : `${(analogOf(E.files[sr[0].k] || {}, p.kind) || {}).id || p.kind.slice(3)}`) + (CANALI.unit(sr[0]?.unit) ? ` (${CANALI.unit(sr[0].unit)})` : "");
 async function draw(p) {
   if (!p.cv.clientWidth || p.cv.clientWidth < 30) { p._sz = ""; return; }   // no size: asked again after the data, a view hidden meanwhile has no real margins to share (syncView)
   if (p.type === "map") {                                          // gestures come faster than frames: at most one map redraw per frame, the last request wins
@@ -190,7 +189,7 @@ async function draw(p) {
     if (p._drawAt != null && t - p._drawAt < 12) { if (!p._drawQ) { p._drawQ = 1; FRAME.next(() => { p._drawQ = 0; draw(p); }); } return; }
     p._drawAt = t;
   }
-  p._sz = sizeKey(p); try { const r = p.type === "spec" && p.uv ? await (window.UVSPEC ||= await import("./uv-spettro.js")).draw(p) : p.type === "spec" ? await withWait(p, "spec.loading", drawSpec) : p.type === "map" ? await withWait(p, "map.loading", drawMap) : await drawLines(p); if (r === false || p.cv.clientWidth < 30) { p._sz = ""; return; } afterDraw(p); window.UVSPEC?.follow(p); syncView(p); if (p.tl) syncT(p); uiSave(); FRAME.fitDrawn(p); } catch (e_) { p._sz = ""; const e = /** @type {Lanciato} */ (e_); if (p.rd) p.rd.textContent = I18N.t("draw.error", { message: I18N.why(e) }); }
+  p._sz = sizeKey(p); try { const r = p.type === "spec" && p.uv ? await (window.UVSPEC ||= await import("./uv-spettro.js")).draw(p) : p.type === "spec" ? await withWait(p, "spec.loading", drawSpec) : p.type === "map" ? await withWait(p, "map.loading", drawMap) : await drawLines(p); if (r === false || p.cv.clientWidth < 30) { p._sz = ""; return; } afterDraw(p); window.UVSPEC?.follow(p); imageSync(p); syncView(p); if (p.tl) syncT(p); uiSave(); FRAME.fitDrawn(p); } catch (e_) { p._sz = ""; const e = /** @type {Lanciato} */ (e_); if (p.rd) p.rd.textContent = I18N.t("draw.error", { message: I18N.why(e) }); }
 }
 const MSG = { xic: I18N.t("msg.xic"), chrom: I18N.t("msg.chrom"), mrm: I18N.t("msg.mrm") }, msgOf = (/** @type {Pannello} */ p) => { const v = tabFiles(p.tab || E.tab).filter(f => f.vis); return !v.length ? I18N.t("msg.noFiles") : v.every(f => f.no_times) ? I18N.t("msg.noTimes") : MSG[p.type]; };
 const isHid = (p, s) => !!(p.hid && (p.hid[s.key] || (s.mz != null && p.hid["t" + s.mz])));
@@ -349,7 +348,8 @@ async function drawLines(p) {
   const yfull = [ymin, ymaxAuto];
   if (yzf) { ymin = p.zoomY[0]; ymax = p.zoomY[1]; }
   const lo10 = Math.pow(10, Math.max(0, Math.floor(Math.log10(ymax)) - 4));
-  const yt = nrm ? I18N.t("axis.relative") : stk ? (p.norm100 ? I18N.t("axis.rowsRel") : I18N.t("axis.rows")) : logy ? I18N.t("axis.logSuffix", { base: yTitleI(sr) }) : p.kind === "pda" && p.type === "chrom" ? I18N.t("export.col.pdaSignal") : isAnalog(p.kind) && p.type === "chrom" ? analogTitle(p, sr) : yTitleI(sr);
+  const reading = CANALI.valueLabel(sr), signalTitle = p.kind === "pda" && p.type === "chrom" ? I18N.t("export.col.pdaSignal") : isAnalog(p.kind) && p.type === "chrom" ? analogTitle(p, sr) : CANALI.yTitleI(sr);
+  const yt = nrm ? I18N.t("axis.relative") : stk ? (p.norm100 ? I18N.t("axis.rowsRel") : I18N.t("axis.rows")) : logy ? I18N.t("axis.logSuffix", { base: signalTitle }) : signalTitle;
   // waterfall: the traces are ordered by time (the first one in front), each moved up and a little to the right; the room is taken from the axes
   const pw0 = W - M.l - M.r, ph0 = H - M.t - M.b;
   const cs = cas ? sr.slice().sort((a, b) => ((E.files[a.k] || {}).time ?? 1e9) - ((E.files[b.k] || {}).time ?? 1e9) || a.k - b.k) : null;
@@ -358,7 +358,7 @@ async function drawLines(p) {
   if (cas) ymax = ymax * ph0 / (ph0 - dys * (cs.length - 1));
   p.cv._needR = window.GRADIENTE ? GRADIENTE.needR(p) : 0;               // room for the right axis of the gradient: the panels of a view share it (syncView)
   const { X, Y, yt: yticks } = axes(g, W, H, x0, x1v, ymax, fmt, { log: logy, lo: lo10, stack: stk, xt: XT_RT, yt, ymin });
-  p._a = { x0, x1: x1v, cas, X, Y, W, H, sr, ymax, ymin, yfull, U, stk, logy, nl: rowMax, nrow, full: [flo, fhi], yinv: py => ymin + (H - M.b - py) / ph0 * (ymax - ymin) };
+  p._a = { yTitle: yt, x0, x1: x1v, cas, X, Y, W, H, sr, ymax, ymin, yfull, U, stk, logy, nl: rowMax, nrow, full: [flo, fhi], yinv: py => ymin + (H - M.b - py) / ph0 * (ymax - ymin) };
   const frame = p._a, eligible = plainChrom(p, frame), withFondo = sr.some(s => s.cf);
   if ((ymin < 0 || withFondo) && !stk && !logy) zeroMarks(g, sr, X, Y, W, H, withFondo && !p._exp); if (!stk && !cas) FONDOPOLY.drawFit(g, sr, X, Y, U, x0, x1v);
   if (ibOf(p) && !p._exp) {                                    // grey band(s) of the internal blank, always visible
@@ -403,7 +403,7 @@ async function drawLines(p) {
       Object.assign(frame, { yticks, figurePaint: { ...M, ink:ecss("--ink").toLowerCase(), size:parseFloat(g.font) } }), (frame.chromLines ||= []).push({ v:w, width:g.lineWidth, color:g.strokeStyle });
     g.stroke(); g.globalAlpha = 1;
   }
-  g.restore(); g.setLineDash([]); if (frame.chromLines?.length !== sr.length) frame.chromLines = null; else if (stk) Object.assign(frame, { rowsTitle: yt, rowLine: ecss("--line").toLowerCase(), chromRows: sr.map((/** @type {Bag} */ s) => ({ y: Y(s.off), color: s.color })) });      // one ineligible trace declines the whole vector scene
+  g.restore(); g.setLineDash([]); if (frame.chromLines?.length !== sr.length) frame.chromLines = null; else if (stk) Object.assign(frame, { rowLine: ecss("--line").toLowerCase(), chromRows: sr.map((/** @type {Bag} */ s) => ({ y: Y(s.off), color: s.color })) });      // one ineligible trace declines the whole vector scene
   p._a.tri = [];
   if (p.ms2tri && p.tab === "full") for (const s of sr) {              // MS2 events of the same physical file: a small triangle at the top at every MS2 scan
     const base = (E.files[s.k] || {}).file; if (!base) continue;
@@ -443,8 +443,8 @@ async function drawLines(p) {
   if (window.GRADIENTE) { GRADIENTE.ensure(p); if (p.overlay) GRADIENTE.draw(p, g, p._a); } if (window.ETPK && !cas) ETPK.draw(p, g, sr, { X, Y, U, x0, x1, W });      if (amp) AMPLI.marks(p, g, X, x0, x1); if (window.RICMARCHE && !cas) RICMARCHE.draw(p, g, sr, { X, x0, x1, H });      // the gradient over the traces (PNG included); then RT + m/z or nm of the main peaks (etichette-picchi.js)
   if (eligible && p._a === frame && plainChrom(p, frame)) frame.chromFigure = () => p._chromDraw === ticket && plainChrom(p, frame) &&
     sr.every((/** @type {Bag} */ t) => { const f = E.files[t.k]; return t.key === `c|${t.k}|${p.kind}` && f && !f.gone && (sr.length > 1 || t.name === f.label); }) && sr.map((/** @type {Bag} */ t) => E.files[t.k]);
-  p._a.hov = (px, py) => { const bpm = (/** @type {Bag} */ s, /** @type {number} */ i) => { const m = s.bpmz && s.bpmz[i]; return m > 0 ? I18N.t("hov.bpmz", { v: m.toFixed(4) }) : ""; }, one1 = E.files.filter((/** @type {Bag} */ f) => !f.gone && f.vis).length < 2, x = xOf(p, px), num = (/** @type {number | null} */ v) => v == null ? "–" : fmtA(v), rows = sr.map(s => { const i = sampleAt(s.x, x); return { s, i, v: i < 0 ? null : s.ym[i], raw: s.yraw && i >= 0 ? s.yraw[i] : null }; }).sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity) || 0), ch = sr.length > 1 ? " · " + sr[0].name.split(" · ").pop() : "", one = !one1 && ch && sr.every(s => s.name.endsWith(ch) && s.name !== ch.slice(3)), nm = s => one ? s.name.slice(0, -ch.length) : hovName(s, sr.length, one1);      // one channel over several samples: named once, in the first line
-    return { px, rt: x, bar: { t: x.toFixed(2), v: sr.length === 1 ? num(rows[0].v) + (bpm(rows[0].s, rows[0].i) ? " \u00b7 " + bpm(rows[0].s, rows[0].i) : "") : "" }, solo: sr.length === 1 && oneFile() && !p.overlay && rows[0].raw == null, html: sr.length === 1 && one1 && !oneFile() && !p.overlay && rows[0].raw == null ? `<span class="tip1"><b>${I18N.t("hov.time", { v: x.toFixed(2) })}</b> <span>${num(rows[0].v)}</span>${bpm(rows[0].s, rows[0].i) ? ` <span class="sm">${bpm(rows[0].s, rows[0].i)}</span>` : ""}</span>` : `<b>${I18N.t("hov.time", { v: x.toFixed(2) })}${one ? EH(ch) : ""}</b>` + rows.slice(0, 8).map((r, k) => `<div${k ? "" : ` class="top" data-i="${sr.indexOf(r.s)}" style="--tc:${EH(r.s.color)}"`}><i style="background:${r.s.color}"></i>${EH(nm(r.s).length > 30 ? nm(r.s).slice(0, 29) + "…" : nm(r.s))} <b>${num(r.v)}</b>${bpm(r.s, r.i) ? ` <span class="sm">${bpm(r.s, r.i)}</span>` : ""}${r.raw != null ? ` <span class="sm">${I18N.t("tip.raw", { v: num(r.raw) })}</span>` : ""}</div>`).join("") + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") + (rows.length > 8 ? `<div class="sm">${I18N.t("tip.more", { n: rows.length - 8 })}</div>` : "") };
+  p._a.hov = (px, py) => { const bpm = (/** @type {Bag} */ s, /** @type {number} */ i) => { const m = s.bpmz && s.bpmz[i]; return m > 0 ? I18N.t("hov.bpmz", { v: m.toFixed(4) }) : ""; }, one1 = E.files.filter((/** @type {Bag} */ f) => !f.gone && f.vis).length < 2, x = xOf(p, px), rows = sr.map(s => { const i = sampleAt(s.x, x); return { s, i, v: i < 0 ? null : s.ym[i], raw: s.yraw && i >= 0 ? s.yraw[i] : null }; }).sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity) || 0), ch = sr.length > 1 ? " · " + sr[0].name.split(" · ").pop() : "", one = !one1 && ch && sr.every(s => s.name.endsWith(ch) && s.name !== ch.slice(3)), nm = s => one ? s.name.slice(0, -ch.length) : hovName(s, sr.length, one1);      // one channel over several samples: named once, in the first line
+    return { px, rt: x, bar: { t: x.toFixed(2), v: sr.length === 1 ? reading(rows[0].s, rows[0].v) + (bpm(rows[0].s, rows[0].i) ? " \u00b7 " + bpm(rows[0].s, rows[0].i) : "") : "" }, solo: sr.length === 1 && oneFile() && !p.overlay && rows[0].raw == null, html: sr.length === 1 && one1 && !oneFile() && !p.overlay && rows[0].raw == null ? `<span class="tip1"><b>${I18N.t("hov.time", { v: x.toFixed(2) })}</b> <span>${EH(reading(rows[0].s, rows[0].v))}</span>${bpm(rows[0].s, rows[0].i) ? ` <span class="sm">${bpm(rows[0].s, rows[0].i)}</span>` : ""}</span>` : `<b>${I18N.t("hov.time", { v: x.toFixed(2) })}${one ? EH(ch) : ""}</b>` + rows.slice(0, 8).map((r, k) => `<div${k ? "" : ` class="top" data-i="${sr.indexOf(r.s)}" style="--tc:${EH(r.s.color)}"`}><i style="background:${r.s.color}"></i>${EH(nm(r.s).length > 30 ? nm(r.s).slice(0, 29) + "…" : nm(r.s))} <b>${EH(reading(r.s, r.v))}</b>${bpm(r.s, r.i) ? ` <span class="sm">${bpm(r.s, r.i)}</span>` : ""}${r.raw != null ? ` <span class="sm">${I18N.t("tip.raw", { v: EH(reading(r.s, r.raw)) })}</span>` : ""}</div>`).join("") + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") + (rows.length > 8 ? `<div class="sm">${I18N.t("tip.more", { n: rows.length - 8 })}</div>` : "") };
   };
   legend(p, all, (p.type === "chrom" && !isAnalog(p.kind) && p.kind !== "pda" && (p.mz0 != null || p.mz1 != null) ? I18N.t("leg.note.mz", { lo: p.mz0 ?? "min", hi: p.mz1 ?? "max" }) : "") + (p.type === "chrom" && p.kind !== "pda" && p.prec && shown().some(f => f.kind === "ms2") ? I18N.t(shown().some(f => window.TITOLI?.fixedScan(f) === "PREC" && (f.precursors || []).some(v => Math.abs(v - p.prec) < 0.6)) ? "leg.note.prod" : "leg.note.prec", { prec: p.prec }) : "") + fondoCorrNote(all) + (stk ? (p.norm100 ? I18N.t("leg.note.rowNorm") : I18N.t("leg.note.rowScale", { h: fmt(G / 0.92) })) : ""));
 }

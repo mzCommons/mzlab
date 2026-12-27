@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 
 use super::{hex, Fingerprint};
 use crate::json::Value;
-use crate::runfolder::{container, CONTAINERS};
+use crate::runfolder::{container, nu, CONTAINERS, NU};
 
 /// The members of each kind of Bruker run, as the page takes them (`BrukerD.MEMBERS` of agilent-d.js).
 const TIMS: [&str; 6] = [
@@ -96,6 +96,7 @@ fn members_of(names: &[&str]) -> Vec<usize> {
         None
     };
     let containers = bruker.is_none() && has(CONTAINERS);
+    let of_nu = has(NU);
     let takes = |p: &str| {
         if hidden(p) {
             false
@@ -107,6 +108,8 @@ fn members_of(names: &[&str]) -> Vec<usize> {
             run.contains(&p) || (*run == FTMS && apex.is_some_and(|a| a == p))
         } else if containers {
             !p.contains('/') && container(p)
+        } else if of_nu {
+            !p.contains('/') && nu(p)
         } else {
             let (dir, file) = p.rsplit_once('/').unwrap_or(("", p));
             dir == "acqdata"

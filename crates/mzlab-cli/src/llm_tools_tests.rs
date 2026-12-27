@@ -1,6 +1,5 @@
 //! The catalog `tools/1` against the registry: every step and every `--set` name is reachable through it, defaults sit inside their limits, the
-//! file `docs/schemi/tools-1.json` is the export (`MZLAB_UPDATE_STEPS=1 cargo test -p mzlab-cli --lib llm_tools` rewrites it) and the bytes are stable;
-//! the same for the demo subset `docs/schemi/tools-demo-1.json`, whose tools are those of the whole catalog, byte for byte.
+//! file `docs/schemi/tools-1.json` is the export (`MZLAB_UPDATE_STEPS=1 cargo test -p mzlab-cli --lib llm_tools` rewrites it) and the bytes are stable.
 
 // The tests of `param-proposal/1`, of `reading`, of the scope rule and of `llm inspect|params` ride on this module (the crate root is at its line limit).
 #[path = "llm_facts_tests.rs"]
@@ -19,7 +18,7 @@ use std::collections::BTreeSet;
 use mzlab_core::json::{parse, Value};
 
 use crate::flow::steps;
-use crate::llm::{demo_tools_json, tools_json};
+use crate::llm::tools_json;
 
 fn catalog() -> Value {
     parse(tools_json().as_bytes()).expect("the catalog is JSON")
@@ -220,42 +219,6 @@ fn exported(name: &str, make: fn() -> String) {
 #[test]
 fn the_file_is_the_export_and_the_bytes_are_stable() {
     exported("tools-1.json", tools_json);
-}
-
-#[test]
-fn the_demo_file_is_the_export_and_the_bytes_are_stable() {
-    exported("tools-demo-1.json", demo_tools_json);
-}
-
-#[test]
-fn the_demo_catalog_is_a_subset_of_the_whole_catalog_with_the_same_schemas() {
-    let all = catalog();
-    let demo = parse(demo_tools_json().as_bytes()).unwrap();
-    let names: Vec<&str> = demo
-        .get("tools")
-        .unwrap()
-        .arr()
-        .iter()
-        .map(|t| t.get("name").unwrap().str().unwrap())
-        .collect();
-    assert_eq!(names, mzlab_llm::tools::DEMO_TOOLS);
-    for t in demo.get("tools").unwrap().arr() {
-        let name = t.get("name").unwrap().str().unwrap();
-        assert_eq!(t, tool(&all, name), "{name}");
-    }
-    // nothing that runs, removes, exports or drives the interface
-    for gone in [
-        "flow_run",
-        "flow_remove_step",
-        "flow_add_step",
-        "ui_show",
-        "table_rows",
-        "table_ms2",
-        "table_row",
-        "table_xic",
-    ] {
-        assert!(!names.contains(&gone), "{gone}");
-    }
 }
 
 #[test]

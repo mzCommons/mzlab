@@ -148,7 +148,7 @@ fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
 }
 
 /// A `.ms` file that is not of ChemStation (its first bytes are 01 32), such as the text SIRIUS reads, or a `.dx` that is neither of OpenLab (a zip) nor a JCAMP-DX text; the
-/// same for the endings of Clarity, EZChrom and UNICORN that other programs use. A `.dat` is not told here: the runs of one maker have no sign of their own.
+/// same for the endings of Clarity, EZChrom, Isodat and UNICORN that other programs use. A `.dat` is not told here: the runs of one maker have no sign of their own.
 fn foreign(name: &str, path: &Path) -> bool {
     use std::io::Read;
     let low = name.to_lowercase();
@@ -157,6 +157,7 @@ fn foreign(name: &str, path: &Path) -> bool {
         Some("dx") => &[*b"PK", *b"##"],
         Some("prm") => &[[0x5a, 0xa5]],
         Some("asc") => &[*b"Ve"],
+        Some("dxf" | "cf" | "did" | "caf" | "scn") => &[[0xff, 0xff]],
         Some("res" | "result") => &[[0x11, 0x47], *b"PK"],
         _ => return false,
     };

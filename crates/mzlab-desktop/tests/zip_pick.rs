@@ -36,10 +36,14 @@ fn the_archives_of_a_folder_open_like_the_files_they_hold() {
     let dir = t.path().join("download");
     std::fs::create_dir_all(dir.join("S2.d")).unwrap();
     let good = zip_stored(&[("a.mzML", b"<mzML></mzML>"), ("S1.d/x.bin", b"scan")]).unwrap();
+    let named = zip_stored(&[("c.mzML", b"<mzML></mzML>")]).unwrap();
     for (name, bytes) in [
         ("data.zip", good.as_slice()),
         ("b.mzML", b"<mzML/>"),
         ("bad.zip", b"no archive"),
+        // an archive under the name of a run, and a file of that name that is none
+        ("S3.raw", &named),
+        ("S4.raw", b"no archive"),
         // a file of a run, and what macOS leaves beside a file
         ("S2.d/method.zip", &good),
         ("._data.zip", b"fork"),
@@ -57,6 +61,8 @@ fn the_archives_of_a_folder_open_like_the_files_they_hold() {
     let want = [
         "download/._data.zip",
         "download/S2.d/method.zip",
+        "c.mzML",
+        "download/S4.raw",
         "download/b.mzML",
         "bad.zip err.zip.bad",
         "a.mzML",

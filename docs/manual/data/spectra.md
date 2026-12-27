@@ -22,6 +22,8 @@ On an MS² spectrum the menu is shorter: "Formulas", "Losses" and the library se
 
 A file recorded by direct infusion (syringe, flow injection, nanospray) opens on the mean spectrum of the whole run. The XIC is off, because no compound is separated in time. mzLab recognises a run with MS1 scans only when the file name says so (for example "infusion" or "syringe") or when the method has no LC and the run is short. "Peak table" gives one row per ion, and the same table comes from the command line with [spectrum ions](../cli/ref-spectrum.md#spectrum-ions).
 
+In a flow injection run the sample is a short plug in a stream of solvent. Right click on the chromatogram and choose "Injection spectrum": mzLab finds the plug nearest to the click, averages its scans and subtracts a stretch of the stream before it. The times of that stretch are in the header of the spectrum, where you can change them. The peak table then lists the ions of the plug only. An ion that does not rise over the stream is left out. In the CLI, [spectrum injections](../cli/ref-spectrum.md#spectrum-injections) lists the plugs and `spectrum ions --injection 1` gives the ions of the first.
+
 ## Options
 
 - Overlay the files: the spectra of all visible files. By default the spectrum shows one file at a time, because many overlaid spectra are hard to read.
@@ -30,6 +32,16 @@ A file recorded by direct infusion (syringe, flow injection, nanospray) opens on
 - Plot or List: the drawing, or the table of the peaks.
 - "Peak table": the peaks in a window, to copy or to download as CSV. For the mean of several scans it also says in how many scans each ion is, how much its intensity moves (RSD), its charge and its isotope.
 - "Options…" in the right-click menu: labels, decimals, the maximum of the intensity axis and the drawing style.
+
+## Ion images
+
+A MALDI or DESI imaging file has one spectrum for each point of the sample. For such a file the "Ion image" button above a chromatogram or an XIC shows the sample as a picture: the total ion current, or the m/z of the XIC. Type another m/z and its window to see where that ion is. "÷ TIC" divides each pixel by its total ion current. A file without retention times opens its image by itself.
+
+Click a pixel, or move with the arrow keys, to see its spectrum. A pixel that was not acquired has no colour. The top of the scale is the 99.5th percentile, so that a few very strong pixels do not hide the rest. "Table" gives the values and "PNG" saves the picture. In the CLI use `trace image`.
+
+A DESI run of a triple quadrupole (MRM) has no spectra. Its picture shows one transition, or the sum of all: choose it in the list of the box. A click on a pixel moves the cursor of the chromatogram to its time.
+
+mzLab reads the position of the pixels from imzML files, Bruker flexImaging and timsTOF MALDI folders, and Waters folders with a stage (DESI).
 
 ## Ion mobility
 

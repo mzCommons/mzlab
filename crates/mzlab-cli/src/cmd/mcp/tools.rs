@@ -34,6 +34,7 @@ pub(crate) const NOT_TOOLS: &[&str] = &[
     "file fetch",
     "spectrum get",
     "spectrum export",
+    "spectrum injections",
     "spectrum ions",
     "raw scan",
     "raw profile",

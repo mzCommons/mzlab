@@ -1,4 +1,4 @@
-# Desktop app: the window opens as it was closed
+# Desktop app: the window opens filling the screen
 
 Current state of how the app window is sized and placed (`crates/mzlab-desktop`). App only: no `.wasm` or CLI leg.
 
@@ -8,21 +8,19 @@ Current state of how the app window is sized and placed (`crates/mzlab-desktop`)
   Its own file, not `config.json`, so a window move never races with a settings write. A damaged file counts as a first start.
 - **Saved**: half a second after the first move or resize of a burst, at close, and at the exit of the app. A maximised, full-screen or minimised window keeps
   the normal rectangle it had; so does a rectangle that fills a whole work area (some systems report the size before the flag).
-- **First start**: maximised (fills the screen, not full screen). Underneath, for when it is restored: 80 % of the work area of the
-  primary screen, at most 1400 x 900 logical, never under 500 x 400 unless the screen is smaller, centred.
-- **Restore**: the screen that shows most of the rectangle, else the nearest one. The size is at least 500 x 400 logical and at most
-  the work area; a changed scale keeps the logical size. The place is kept unless under 120 x 40 logical px of the top strip are on
-  a screen: then the window is moved just inside the work area. Maximised and full screen come back as states.
-- **After the build**: the builder takes logical numbers; if a restored normal window did not land on the planned physical rectangle
-  (screens of different scale), it is put there once (`settle`).
+  A window that fills another screen moves the normal rectangle there.
+- **Every start**: maximised (the whole work area, not full screen) on the screen that shows most of the normal rectangle, else the
+  nearest one, at any resolution. Full screen only if it was closed in full screen (owner, 26 December 2026).
+- **Under the maximised window**: the kept rectangle, at least 500 x 400 logical, at most the work area and all inside it; a changed
+  scale keeps the logical size. First start: 80 % of the primary screen, at most 1400 x 900, centred.
+- **After the build**: the builder takes logical numbers; a window that did not open on the planned screen (screens of different
+  scale) is moved there and maximised again (`settle`).
 - **Why own code** and not `tauri-plugin-window-state`: the plugin has no first-start rule and its restore is not a pure function
   that can be tested without a window; this is about 150 lines with no new dependency.
-- **Tests**: `crates/mzlab-desktop/src/window_state_tests.rs` (first start, off-screen, too small, two screens, scale, states, file);
-  `crates/mzlab-desktop/tests/e2e_window_state.py` in `desktop.yml` `build (Linux)`: real window under xvfb and openbox, first start,
-  resize and reopen, maximised and reopen, a kept place on no screen.
-- **macOS and Windows**: `tests/e2e_smoke.py` starts the app twice and checks that a normal window written in `window.json` comes back
-  with its size (passed on a Mac, 21 December 2026). Not checked there: the place, maximised and full screen; the traffic-light position
-  and the page's maximise icon are set by the code that was there before and read the state at start.
+- **Tests**: `crates/mzlab-desktop/src/window_state_tests.rs` (first start, off-screen, too small, two screens, scale, full screen, file);
+  `crates/mzlab-desktop/tests/e2e_window_state.py` in `desktop.yml` `build (Linux)`: real window under xvfb and openbox.
+- **macOS and Windows**: `tests/e2e_smoke.py` starts the app twice and checks that the second window fills the screen although
+  `window.json` holds a small one. Not checked there: a second screen and full screen.
 
 ## First frame colours
 - The shim sends the page's computed background (`window_look`, after a change of `data-theme`/`data-tone`, of the system scheme, and at load); `window_look.rs` keeps it

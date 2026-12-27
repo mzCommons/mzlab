@@ -12,8 +12,10 @@
 | G.A.S. GC-IMS | `.mea` of the FlavourSpec: chromatograms only, since the instrument measures no mass | directly |
 | Shimadzu Axima (MALDI) | the `.run`, `.raw` and `.cal` of a spectrum | open the three files together, or their folder |
 | Thermo | `.raw` | directly, in the site and in the app |
+| Thermo isotope-ratio instruments | `.dxf`, `.cf`, `.did`, `.caf` and `.scn` files of Isodat: one trace for each collector, with the peak table and the delta values of Isodat in the Method view | reader module, fetched when needed |
+| Thermo ELEMENT ICP-MS | `.dat` files: one trace for each mass and detector | reader module, fetched when needed |
 | PerkinElmer TotalChrom | `.raw` of a gas chromatograph (FID, TCD): the chromatogram | directly |
-| SCIEX | `.wiff` with its `.wiff.scan` | directly; drop both files. Old QSTAR files are a single `.wiff`: drop it alone |
+| SCIEX | `.wiff` with its `.wiff.scan` | directly; drop both files. Old QSTAR files are a single `.wiff`: drop it alone. A `.wiff` whose `.wiff.scan` is lost opens with its total trace and the detector traces, without spectra |
 | SCIEX TOF/TOF | `.t2d` spectra of the 4700, 4800 and 5800 (MALDI) | reader module, fetched when needed |
 | Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, 6560 ion mobility, ICP-MS, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder |
 | Waters | `.raw` folders | reader module, fetched when needed |
@@ -23,6 +25,15 @@
 | Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |
 | UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |
 | MOBILion | `.mbi` files of the SLIM ion mobility instruments | reader module, fetched when needed |
+| TOFWERK | `.h5` files written by TofDaq (icpTOF, PTR-TOF and other TOF instruments) | reader module, fetched when needed |
+| IONTOF (TOF.SIMS and Orbitrap SIMS) | `.itm`, `.ita`, `.itmx` and `.itax` files of SurfaceLab | reader module, fetched when needed |
+| Atom probes | `.epos`, `.pos` and `.RHIT` files | reader module, fetched when needed |
+| MIBIscope | `.bin` files | reader module, fetched when needed |
+| Hyperion and other imaging mass cytometers | `.mcd` files | reader module, fetched when needed |
+| CAMECA NanoSIMS | `.im` images: one spectrum for each plane | reader module, fetched when needed |
+| Pfeiffer Quadstar | `.sac` scans | reader module, fetched when needed |
+| SHRIMP | `.op` files, and the `.xml` runs of the newer program: traces only | reader module, fetched when needed |
+| Nu Instruments ICP-TOF | the folder of a run, with `run.info`, `integrated.index` and `.integ` files | reader module, fetched when needed |
 | Chromatography without mass spectra | `.gcd` and `.lcd` (Shimadzu), `.ch` and `.uv` files or their `.D` folder (Agilent ChemStation), `.dx` (Agilent OpenLab CDS 2, with its mass spectra when the `.MSScan.bin` and `.MSPeak.bin` files are beside it), `.unt` and `.u2` (Bruker HyStar), `.arw` (text of Waters Empower), `.cmbx` (Chromeleon backup, one sample for each injection), `.prm` (DataApex Clarity), `.dat` and its text `.dat.asc` (EZChrom Elite), `.res` and the exported `.zip` (UNICORN of the ÄKTA systems) | the traces of the detectors and, where the file has them, the UV spectra |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 

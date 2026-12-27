@@ -23,14 +23,15 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd[1-4]\.ms)$/i.test(n))) return "agilent";
   if (names.length === 1 && /\.(ms|ch|uv)$/i.test(names[0])) return "agilent";      // the `data.ms` or a detector file of a ChemStation run, copied out of its folder under any name
-  if (/\.dx$/i.test(names[0])) return "agilent";      // an injection of OpenLab, with the files of its spectra (imzml-pair.js)
+  if (/\.dx$/i.test(names[0]) || names.some(n => /\.ms(scan|peak)\.bin$/i.test(n))) return "agilent";      // an injection of OpenLab, with the files of its spectra (imzml-pair.js)
   if (names.some(n => /(^|[/\\])[^/\\]+\.(unt|u2)$/i.test(n))) return "bruker";      // what HyStar measured, without mass data (bruker.md)
   if (names.some(n => /\.d[/\\][^/\\]+\.(ch|uv)$/i.test(n))) return "agilent";      // a ChemStation run without a mass spectrometer
   if (names.length === 1 && /\.(qgd|lcd|gcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd`, GC `.gcd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
-  if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5|mbi)$/i.test(names[0])) return "aperti";
-  if (names.length === 1 && /\.(jpf|jdx|jcamp|spc|gaml|animl|mea|mzdb|penx)$/i.test(names[0])) return "misc";
+  if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5|mbi|h5)$/i.test(names[0])) return "aperti";
+  if (names.length === 1 && /\.(it[am]x?|epos|pos|rhit|mcd|im|sac|op|bin|xml|jpf|jdx|jcamp|spc|gaml|animl|mea|mzdb|penx)$/i.test(names[0])) return "misc";
   if (names.length === 1 && /\.(arw|cmbx|prm|res|result)$/i.test(names[0])) return "traces";   // an LC without mass spectra (traces.md)
+  if (names.some(n => /(^|[/\\])integrated\.index$/i.test(n))) return "misc";      // a run of a Nu Instruments ICP-TOF (agilent-d.js `NuTof`)
   if (names.some(n => /\.run$/i.test(n))) return "misc";   // an Axima spectrum: settings, counts and calibration (imzml-pair.js)
   if (names.length === 2 && names.some(n => /\.imzml$/i.test(n)) && names.some(n => /\.ibd$/i.test(n))) return "aperti";   // an image: the text and its data (imzml-pair.js)
   if (names.length === 1 && /\.(dat|asc)$/i.test(names[0])) return "thermo";      // EZChrom Elite: the readers of a `.dat` are in one module, which tells them by the content (traces.md)

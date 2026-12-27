@@ -9,6 +9,8 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Maker | Files | Tried on |
 |---|---|---|
 | Thermo | `.raw` | Q Exactive family, Orbitrap XL, Velos and Eclipse, LTQ, TSQ Vantage, Quantiva and Altis |
+| Thermo | `.dxf`, `.cf`, `.did`, `.caf`, `.scn` of Isodat | isotope-ratio instruments: MAT 253, Delta series, 253 Ultra |
+| Thermo | `.dat` | sector field ICP-MS of the ELEMENT series |
 | SCIEX | `.wiff` with its `.wiff.scan` | API 4000, QTRAP 3200, 4000, 4500, 5500, 6500 and 6500+, Triple Quad 5500, TripleTOF 5600 and 6600: MRM, Q1, EMS, EPI, precursor and neutral loss scans |
 | SCIEX | `.t2d` | MALDI TOF/TOF 4700, 4800 and 5800: linear, reflector and MS/MS spectra |
 | Agilent | `.D` folders | 6410 triple quad, 6520 to 6550 Q-TOF, single quad |
@@ -22,6 +24,9 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Shimadzu | `.lcd`, `.qgd` and `.gcd` | LCMS-2020, LCMS-8060NX, LCMS-9030, LCMS-IT-TOF, GCMS-QP2010, GCMS-TQ8040, GCMS-TQ8050 |
 | PNNL | `.uimf` | drift tube and SLIM ion mobility instruments with a TOF |
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
+| TOFWERK | `.h5` of TofDaq | PTR-TOF and icpTOF |
+| IONTOF | `.itm`, `.ita`, `.itmx`, `.itax` of SurfaceLab 6 and 7 | TOF.SIMS 5 and hybrid SIMS with an Orbitrap |
+| Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
 | JEOL | `.jpf`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV |
 | Open formats | JCAMP-DX `.jdx`, `.dx` with mass spectra | any maker |
