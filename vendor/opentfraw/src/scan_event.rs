@@ -283,6 +283,12 @@ impl ScanEventPreamble {
         self.bytes.get(8).copied() == Some(0)
     }
 
+    /// Is a collision added to the electron transfer of the scan (`sa` in the filter: EThcD, ETciD, ETcaD)? 1 in every such scan of an LTQ Orbitrap and
+    /// of a Fusion, 0 in the others.
+    pub fn supplemental_activation(&self) -> bool {
+        self.bytes.get(120).copied() == Some(1)
+    }
+
     /// The FAIMS compensation voltage is on: byte 122 is 0 (1 off, 2 any). Seen on Eclipse and Lumos events whose filter carries `cv=`.
     pub fn compensation_voltage(&self) -> bool {
         self.bytes.get(122).copied() == Some(0)
@@ -424,9 +430,21 @@ impl ScanEvent {
         }
     }
 
-    /// The reaction of the final step: the last one with a precursor.
+    /// Is reaction `i` the collision added to the one before it? A Fusion lists it as a second reaction of the same precursor.
+    pub fn is_supplemental(&self, i: usize) -> bool {
+        let mz = |k: usize| self.reactions.get(k).map(|r| r.precursor_mz);
+        self.preamble.supplemental_activation() && i > 0 && mz(i) > Some(0.0) && mz(i) == mz(i - 1)
+    }
+
+    /// The reactions that isolate a precursor, with their place: not a collision added to the one before.
+    pub fn isolations(&self) -> impl DoubleEndedIterator<Item = (usize, &Reaction)> {
+        let all = self.reactions.iter().enumerate();
+        all.filter(|(i, r)| r.precursor_mz > 0.0 && !self.is_supplemental(*i))
+    }
+
+    /// The reaction of the final step: the last one that isolates a precursor.
     pub fn final_reaction(&self) -> Option<&Reaction> {
-        self.reactions.iter().rev().find(|r| r.precursor_mz > 0.0)
+        self.isolations().next_back().map(|(_, r)| r)
     }
 
     /// Activation from the preamble alone, for the codes of [`CONFIRMED_ACTIVATION_CODES`]: code 4 on an FTMS scan is CID (collisions in
@@ -560,9 +578,19 @@ impl ScanEvent {
         let tribrid_fc = body_size.saturating_sub(88);
         let tribrid_candidates;
         let legacy_candidates;
+        let several_candidates;
+        // several reactions in slots, in a table where every event has as many: the window follows the last slot and its own count
+        let slots = if is_tribrid_dep || preamble.bytes.get(6).is_none_or(|&b| b < 2) {
+            0
+        } else {
+            counted_reactions(&body).len()
+        };
         let candidates: &[usize] = if is_tribrid_dep {
             tribrid_candidates = [tribrid_fc, 8usize, 64, 128];
             &tribrid_candidates
+        } else if slots > 1 {
+            several_candidates = [8 + slots * COUNTED_STEP, 64, 8, 128];
+            &several_candidates
         } else {
             legacy_candidates = [64usize, 8, 128, body_size.saturating_sub(80)];
             &legacy_candidates
@@ -1109,6 +1137,27 @@ pub(crate) mod counted_tests {
         let got: Vec<f64> = ev.reactions.iter().map(|x| x.precursor_mz).collect();
         assert_eq!(got, [500.25, 400.5, 300.75, 200.125]);
         assert_eq!(ev.reactions[3].energy, 30.0);
+    }
+
+    /// The window, the coefficients and the voltages come after the last slot, wherever that is.
+    #[test]
+    fn a_fixed_event_of_two_reactions_keeps_what_follows_them() {
+        let mut bytes = fixed_event(208, 2, &[(500.25, 9), (500.25, 11)]);
+        let body = &mut bytes[136..];
+        let mut put = |at: usize, b: &[u8]| body[at..at + b.len()].copy_from_slice(b);
+        put(116, &1u32.to_le_bytes());
+        put(120, &150.0f64.to_le_bytes());
+        put(128, &900.0f64.to_le_bytes());
+        put(136, &2u32.to_le_bytes());
+        put(140, &7.5f64.to_le_bytes());
+        put(148, &8.5f64.to_le_bytes());
+        put(156, &1u32.to_le_bytes());
+        put(160, &12.0f64.to_le_bytes());
+        let ev = read_fixed(bytes, 208);
+        let w = &ev.fraction_collectors[0];
+        assert_eq!((w.low_mz, w.high_mz), (150.0, 900.0));
+        assert_eq!(ev.coefficients, [7.5, 8.5]);
+        assert_eq!(ev.voltages, [12.0]);
     }
 
     #[test]

@@ -169,15 +169,22 @@ fn a_reaction_time_is_not_a_collision_energy() {
         e
     };
     let etd = step(812.5, 4.0, 50.0, 9);
+    // a collision added to the electron transfer is a second reaction of the same precursor
+    let mut both = event(2, &[etd, step(812.5, 4.0, 15.0, 11)]);
+    both.supplemental = true;
     let events = [
         Event::ftms_full(false, LOW, HIGH, B),
         event(2, &[ptr]),
         event(2, &[etd]),
         event(3, &[ptr, hcd]),
+        both,
     ];
     let mut l = open(file(&events, |_, e| e.v66_counted()));
     let filter = l.index(0).unwrap()[3].filtro.clone();
     let tail = " ms3 812.5000@ptr6.00 845.2500@hcd70.00 [100.0000-900.0000]";
+    assert!(filter.ends_with(tail), "{filter}");
+    let filter = l.index(0).unwrap()[4].filtro.clone();
+    let tail = " sa Full ms2 812.5000@etd50.00 812.5000@hcd15.00 [100.0000-900.0000]";
     assert!(filter.ends_with(tail), "{filter}");
     let mut steps = |k: usize| -> Vec<_> {
         let s = l.scan(0, k).unwrap();
@@ -207,5 +214,9 @@ fn a_reaction_time_is_not_a_collision_energy() {
             (Some(845.25), Some(1.5), term("MS:1000422"), Some(70.0)),
             (Some(812.5), Some(2.0), None, None),
         ]
+    );
+    assert_eq!(
+        steps(4),
+        [(Some(812.5), Some(2.0), term("MS:1000598"), Some(15.0))]
     );
 }

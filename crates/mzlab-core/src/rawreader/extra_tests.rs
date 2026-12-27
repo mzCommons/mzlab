@@ -69,6 +69,31 @@ fn an_msn_chain_gives_one_precursor_per_step_with_the_trailer_ion_on_the_first()
 }
 
 #[test]
+fn an_added_collision_is_a_second_term_of_the_same_precursor() {
+    let step = |added| ReactionInfo {
+        activation: Some(Activation::ETD),
+        supplemental: Some(added),
+        supplemental_energy: Some(15.0),
+        ..rx(500.0, None, Some(1.6), false)
+    };
+    let terms = |added| {
+        let p = PrecursorInfo {
+            target_mz: Some(500.0),
+            collision_energy: Some(15.0),
+            activation: Some(Activation::ETD),
+            reactions: vec![step(added)],
+            ..Default::default()
+        };
+        let v = precursors(&p, None, None);
+        assert_eq!(v.len(), 1);
+        let ac = v[0].activation.iter().map(|a| a.0.clone());
+        ac.collect::<Vec<_>>()
+    };
+    assert_eq!(terms(Activation::HCD), ["MS:1000598", "MS:1002678"]);
+    assert_eq!(terms(Activation::CID), ["MS:1000598", "MS:1002679"]);
+}
+
+#[test]
 fn ms3_does_not_copy_the_final_charge_to_an_unmeasured_parent() {
     for parent_charge in [None, Some(3)] {
         let mut first = rx(800.0, None, None, false);
