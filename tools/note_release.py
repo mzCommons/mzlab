@@ -61,11 +61,9 @@ def testo(tag: str, repo: str, notes: str) -> str:
         "mzLab opens and compares LC-MS and GC-MS files. It is free, and your files stay on your computer. "
         "You can also use it in the [browser](https://mzcommons.github.io/mzlab/), with nothing to install.",
         "| System | Download |\n|---|---|\n"
-        f"| Windows (Intel, AMD) | {link('Installer', 'windows')} · {link('no internet', 'windows_offline')} · {link('portable', 'windows_portable')} |\n"
-        f"| Windows (ARM) | {link('Installer', 'windows_arm')} |\n"
-        f"| Mac (all) | {link('Disk image', 'mac')} |\n"
-        f"| Linux (Intel, AMD) | {link('AppImage', 'appimage')} · {link('.deb', 'deb')} |",
-        "The `mzlab-cli-…` files below are the command line, and `mzlab-mcp-…` are for AI assistants.",
+        f"| Windows (Intel, AMD) | {link('Installer', 'windows')} |\n"
+        f"| Mac | {link('Disk image', 'mac')} |\n"
+        f"| Linux (Intel, AMD) | {link('AppImage', 'appimage')} |",
         notes.strip(),
         f"[All changes](https://github.com/{repo}/blob/{tag}/CHANGELOG.md) · DOI [{DOI}](https://doi.org/{DOI})",
     ]
