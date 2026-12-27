@@ -36,7 +36,9 @@ const rpc = async ({ op, key, value }) => {
     if (op === "lr_kv_set") kv.set(key, value);
     return { info: JSON.stringify({ value: kv.get(key) }) };
 };
-const store = lossStore(rpc, missing, causes);
+const cut = { size: 501, sha256: "a".repeat(64) };
+const files = new Map([[name, cut]]);
+const store = lossStore(rpc, missing, causes, files);
 const reload = async () => { missing.clear(); causes.clear(); await store.load(); };
 await store.save();
 // The previous page only retained known warnings when zero scans were missing.
@@ -49,6 +51,16 @@ assert.equal(missing.get(name), 0);
 assert.equal(causes.get(name), cause);
 assert.equal(missing.get("other.mzML"), 2);
 
+// An older page replaced the file under the same name and left partialEnd alone.
+for (const replacement of [{ ...cut, sha256: "b".repeat(64) }, { ...cut, size: 517 }]) {
+    files.set(name, replacement);
+    await reload();
+    assert.equal(causes.has(name), false);
+    assert.equal(missing.has(name), false);
+    assert.equal(missing.get("other.mzML"), 2);
+}
+files.set(name, cut);
+await reload();
 const whole = new Blob();
 carryLoss(whole, { missing: 0, done: 7, report: "{}" });
 assert.equal(whole.mzlabReport, undefined);

@@ -2,7 +2,7 @@
 
 use super::{broken, f64_at, find, text, u16_at, u32_at, About, Sum};
 use mzlab_core::error::Result;
-use mzlab_core::readers::{Limits, Member};
+use mzlab_core::readers::{Limits, Member, ScanEntry};
 
 /// The starts of a `.peg`: the second is of ChromaTOF 4.60.
 pub const MAGIC: [&[u8]; 2] = [b"Hs&S", b"Is&S"];
@@ -42,6 +42,23 @@ struct Block {
 /// 13 bits of value and 3 of scale, in steps of eight times.
 fn counts(v: u16) -> f64 {
     f64::from(u32::from(v & 0x1FFF)) * f64::from(1u32 << (3 * (v >> 13)))
+}
+
+fn check_tables(limits: &Limits, spectra: usize, masses: usize) -> Result<()> {
+    let row = 2 * spectra as u64;
+    // The matrix length is a u32. Count the live buffers in u64 even on WASM.
+    // The sums outlive the row buffer and stay allocated while the index
+    // and its two strings per scan are built. A cached block can exist first.
+    let n = spectra as u64;
+    let matrix = row * masses as u64;
+    let cached = matrix.min(BLOCK);
+    let index = n * (size_of::<ScanEntry>() + 48) as u64;
+    let sums = n * size_of::<Sum>() as u64;
+    let rows = matrix.min(BLOCK.max(row));
+    // Loading a replacement block keeps the old block until the read succeeds.
+    let load = cached + row.min(BLOCK);
+    let peak = cached + (sums + rows.max(index)).max(index + load);
+    limits.fits_in(peak, limits.byte.min(isize::MAX as u64))
 }
 
 impl Peg {
@@ -92,6 +109,7 @@ impl Peg {
         if masses == 0 {
             return Err(broken("no mass is whole"));
         }
+        check_tables(limits, spectra, masses)?;
         let cut = held < whole;
         let mut date = [0u8; 8];
         if !cut && whole >= end + 8 {

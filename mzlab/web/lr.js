@@ -111,19 +111,27 @@ const NOTE_KEYS = {
   "warn.bruker.recalibration": "conv.row.recalibration",
 };
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */
-const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<string, number>} */ missing, /** @type {Map<string, string>} */ causes) => ({
+const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<string, number>} */ missing, /** @type {Map<string, string>} */ causes, /** @type {Map<string, {size: number, sha256: string}>} */ files) => ({
   async load() {
     // Older pages rewrite "partial" with only the causes they know. Keep cut ends apart.
     for (const key of ["partialEnd", "partial"]) try {
       const v = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key })).info).value || "{}");
-      for (const [n, [miss, cause]] of Object.entries(v)) { missing.set(n, miss); causes.set(n, cause); }
+      for (const [n, [miss, cause, size, sha]] of Object.entries(v)) {
+        // An older page may have replaced a file without touching partialEnd.
+        const file = files.get(n);
+        if (key === "partialEnd" && (!file || file.size !== size || file.sha256 !== sha)) continue;
+        missing.set(n, miss); causes.set(n, cause);
+      }
     } catch (_) { /* one unreadable record does not hide the other */ }
   },
   async save() {
     const partial = new Map(), partialEnd = new Map();
     for (const [n, miss] of missing) {
       const cause = causes.get(n) || "";
-      if (miss || BROKEN.has(cause)) (miss || cause !== "warn.file.cutEnd" ? partial : partialEnd).set(n, [miss, cause]);
+      if (!miss && cause === "warn.file.cutEnd") {
+        const file = files.get(n);
+        if (file) partialEnd.set(n, [miss, cause, file.size, file.sha256]);
+      } else if (miss || BROKEN.has(cause)) partial.set(n, [miss, cause]);
     }
     await Promise.all(Object.entries({ partial, partialEnd }).map(async ([key, entries]) => {
       try { await rpc({ op: "lr_kv_set", key, value: JSON.stringify(Object.fromEntries(entries)) }); } catch (_) { /* a full disk: the notice lasts until the reload */ }
@@ -153,6 +161,20 @@ const madeFrom = (/** @type {(m: any) => Promise<any>} */ rpc) => {
     },
   };
 };
+/** Rebuild the file list before checking the identity of saved cut-end warnings. */
+async function restoreEntries(rb, rpc, files, r) {
+  const list = JSON.parse(r.info);
+  for (const [name, file] of r.files || []) rb.noteUpload(name, file);
+  for (const f of list) {
+    if (METHOD.test(f.name)) continue;                                           // a method: read on demand
+    if (!/\.mzml$/i.test(f.name)) continue;
+    try {                                                                           // a file whose index was lost (a stopped upload) is indexed again
+      if (f.nat && rb.markNative) rb.markNative(f.name);                            // a sample of a maker's file: «Download .mzML» makes its mzML
+      if (!f.indexed) await rpc({ op: "lr_index", name: f.name });
+      files.set(f.name, JSON.parse((await rpc({ op: "lr_entry", name: f.name })).info));
+    } catch (_) { /* unreadable: it is left out of the list */ }
+  }
+}
 export function createLr({ rb, notify = () => {} }) {
   const files = new Map();               // name -> row of App.files() (as an object)
   let ended = 0, items = null;                      // Item.info() of every item (objects), null = no session
@@ -168,7 +190,7 @@ export function createLr({ rb, notify = () => {} }) {
     if (r.dead || r.error) throw Object.assign(new Error(r.error || "engine lost"), { raw: r.error, dead: !!r.dead, lost: !!r.dead && !r.error });
     return r;
   };
-  const losses = lossStore(m => rpc(m), missing, causes), json = (/** @type {any} */ obj, status = 200) => ({ status, text: JSON.stringify(obj) });
+  const losses = lossStore(m => rpc(m), missing, causes, files), json = (/** @type {any} */ obj, status = 200) => ({ status, text: JSON.stringify(obj) });
   const fail = (key, params = {}, text = key, status = 400) => json({ error: text, error_key: key, params }, status);
   const sorted = () => [...files.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const state = () => ({ error: null, phase: "start", app: true, workdir: WORKDIR, files: sorted(), methods: mr.list(), version: VERSION });
@@ -181,17 +203,9 @@ export function createLr({ rb, notify = () => {} }) {
 
   api.boot = async (fresh) => {                                          // fresh: «start from scratch» (the database may be held by another tab: it is not read)
     const r = await retryLost(rb, () => rpc({ op: "lr_boot", fresh }));
-    const list = JSON.parse(r.info);
-    for (const [name, file] of r.files || []) rb.noteUpload(name, file); if (!fresh) { await losses.load(); await origins.load(); }
-    for (const f of list) {
-      if (METHOD.test(f.name)) continue;                                           // a method: read on demand
-      if (!/\.mzml$/i.test(f.name)) continue;
-      try {                                                                           // a file whose index was lost (a stopped upload) is indexed again
-        if (f.nat && rb.markNative) rb.markNative(f.name);                            // a sample of a maker's file: «Download .mzML» makes its mzML
-        if (!f.indexed) await rpc({ op: "lr_index", name: f.name });
-        files.set(f.name, JSON.parse((await rpc({ op: "lr_entry", name: f.name })).info));
-      } catch (_) { /* unreadable: it is left out of the list */ }
-    }
+    if (!fresh) await origins.load();
+    await restoreEntries(rb, rpc, files, r);
+    if (!fresh) await losses.load();
     await methodsAgain();
     if (fresh) return;
     try {

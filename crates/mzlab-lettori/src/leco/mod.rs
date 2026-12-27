@@ -133,11 +133,13 @@ fn profiles_intact(file: &mut dyn ReadAt, size: u64) -> bool {
         if data > size - base || count == 0 || index.checked_add(entries) != Some(data) {
             return false;
         }
-        let mut word = [0; 8];
-        return file.read_at(base + index + 4, &mut word).is_ok()
-            && u64::from_le_bytes(word) == data
-            && file.read_at(base + data - 8, &mut word).is_ok()
-            && (data + 1..=size - base).contains(&u64::from_le_bytes(word));
+        // Bound the probe before allocating from an untrusted tile count.
+        if entries > peg::HEADER_MAX {
+            return false;
+        }
+        let mut table = vec![0; entries as usize];
+        return file.read_at(base + index, &mut table).is_ok()
+            && blob::products_fit(file, base, size - base, data, &mut table);
     }
     false
 }

@@ -84,3 +84,40 @@ fn text_mode_copy_restores_the_profile_index() {
     assert_eq!(reader.index(0).unwrap().len(), run.spectra);
     assert!(reader.scan_profile(0, 0).unwrap().is_some());
 }
+
+#[test]
+fn peg_checks_the_scan_table_while_the_sums_are_still_live() {
+    let run = Peg {
+        masses: 1,
+        spectra: 8192,
+        ..peg()
+    };
+    let byte = (run.spectra * size_of::<mzlab_core::readers::ScanEntry>()) as u64;
+    for (name, bytes) in [("run.peg", run.bytes()), ("run.smp", run.smp())] {
+        assert!((bytes.len() as u64) < byte);
+        assert_eq!(
+            open(name, bytes.clone()).index(0).unwrap().len(),
+            run.spectra
+        );
+        let file = Member {
+            name: name.into(),
+            dim: bytes.len() as u64,
+            data: Box::new(bytes),
+            sha1: None,
+        };
+        let limits = Limits {
+            byte,
+            ..Limits::sito()
+        };
+        let result = mzlab_lettori::open(
+            FileSet {
+                members: vec![file],
+            },
+            &limits,
+        );
+        assert_eq!(
+            result.err().expect("reject before indexing").key,
+            "error.memoryBudget"
+        );
+    }
+}

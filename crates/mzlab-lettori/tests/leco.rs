@@ -346,3 +346,43 @@ fn smp_rejects_nonfinite_steps_even_in_partial_rows() {
         same_points(&mut *l, &profiles().points()[100], 0, 0..266);
     }
 }
+
+#[test]
+fn profile_text_repair_checks_products_even_when_the_index_is_unchanged() {
+    let run = Smp {
+        spectra: 1,
+        bins: 32,
+        ..profiles()
+    };
+    for (count, step, copied) in [(3u32, [10, 10, 10, 63], true), (4, [13, 10, 13, 10], false)] {
+        let (mut bytes, data, _) = run.parts();
+        // One zero spectrum, one tile, two single-word zero vectors per product.
+        bytes[data - 40..data - 24].fill(0);
+        bytes[data - 24..data - 20].copy_from_slice(&count.to_le_bytes());
+        let end = (data - 200) as u64 + 20 * u64::from(count);
+        bytes[data - 8..data].copy_from_slice(&end.to_le_bytes());
+        bytes.truncate(data);
+        assert!(!bytes.contains(&b'\n'));
+        for _ in 0..count {
+            bytes.extend(1u32.to_le_bytes());
+            bytes.extend(1u32.to_le_bytes());
+            bytes.extend(step);
+        }
+        for _ in 0..2 * count {
+            bytes.extend(15u32.to_le_bytes());
+        }
+        bytes.extend([5; 100]);
+        if copied {
+            bytes = bytes
+                .into_iter()
+                .flat_map(|x| [b'\r', x].into_iter().skip(usize::from(x != b'\n')))
+                .collect();
+        }
+        let mut reader = open("run.smp", bytes).unwrap();
+        assert_eq!(
+            reader.losses(0).unwrap().cause == mzlab_core::readers::TEXT_COPY,
+            copied
+        );
+        assert_eq!(reader.index(0).unwrap().len(), 1);
+    }
+}

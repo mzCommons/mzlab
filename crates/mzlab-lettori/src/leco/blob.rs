@@ -4,6 +4,7 @@
 use super::vector::unpack;
 use super::{broken, f64_at, find, text, u32_at, u64_at, About, Sum};
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{Limits, Member, ScanEntry};
 
 /// The name of the part with the spectra, and how far from the start of the file it is looked for.
@@ -320,6 +321,56 @@ fn tables(
         .collect();
     drop(rows);
     Ok((tiles, sums))
+}
+
+/// Text conversion can shift the product headers without touching the index.
+/// Check both packed vectors against the next distinct physical offset, as in `sized`.
+pub(super) fn products_fit(
+    file: &mut dyn ReadAt,
+    base: u64,
+    size: u64,
+    data: u64,
+    table: &mut [u8],
+) -> bool {
+    let (entries, _) = table.as_chunks_mut::<ENTRY>();
+    let Some((last, tiles)) = entries.split_last_mut() else {
+        return false;
+    };
+    let end = u64_at(last, 4);
+    if end <= data || end > size || tiles.first().is_none_or(|e| u64_at(e, 4) != data) {
+        return false;
+    }
+    tiles.sort_unstable_by_key(|e| u64_at(e, 4));
+    let mut groups = tiles
+        .chunk_by(|a, b| u64_at(a, 4) == u64_at(b, 4))
+        .peekable();
+    while let Some(group) = groups.next() {
+        let at = u64_at(&group[0], 4);
+        let next = groups.peek().map_or(end, |g| u64_at(&g[0], 4));
+        if at < data || at > next || next > end {
+            return false;
+        }
+        // At a shared offset the longest descriptor list covers all shorter lists.
+        let count = group.iter().map(|e| u32_at(e, 0)).max().unwrap_or(0);
+        let headers = u64::from(count) * PRODUCT as u64;
+        if headers > next - at {
+            return false;
+        }
+        let mut left = next - at - headers;
+        let mut product = [0; PRODUCT];
+        for i in 0..count {
+            let offset = base + at + u64::from(i) * PRODUCT as u64;
+            if file.read_at(offset, &mut product).is_err() {
+                return false;
+            }
+            let words = u64::from(u32_at(&product, 0)) + u64::from(u32_at(&product, 4));
+            if words * 4 > left || !f32::from_le_bytes(super::array(&product, 8)).is_finite() {
+                return false;
+            }
+            left -= words * 4;
+        }
+    }
+    true
 }
 
 /// The tiles of the index. They are kept one after the other, not in its order: a tile ends where the next one starts.
