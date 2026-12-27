@@ -296,8 +296,7 @@
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
     const map = about.parent && searched ? U.overview.overview(products(doc), about.parent, about.arcs, (/** @type {any} */ r) => nameOf(r).name) : null;
     about.controls = map && U.overview.controls(doc.files, samples, measures, about.polarity);
-    if (map) host.append(map.box);
-    if (about.controls?.missing) host.append(node("small", about.controls.missing));
+    if (map) host.append(map.box, about.controls.missing ? node("small", about.controls.missing) : "");
     const { hits, clear, start } = massSearch(host, doc, find, filters, draw, digits === 1, about.change);
     const trend = trends(doc.files, samples);
     /** @param {any} r */
