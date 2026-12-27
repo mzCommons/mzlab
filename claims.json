@@ -1,6 +1,7 @@
 {
   "MZML-VALIDATE-GZIP": {
     "branch": "codex/mzml-validate-gzip",
+    "checkout": "ee60c1a63698464fa48d96cf089fde6f",
     "created": 1798361275,
     "expires": 1798375675,
     "lease": 14400,
