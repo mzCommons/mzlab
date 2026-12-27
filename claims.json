@@ -47,6 +47,18 @@
     ],
     "seen": 1798348754
   },
+  "FONDO-REMOVE": {
+    "branch": "codex/fondo-remove",
+    "created": 1798349320,
+    "expires": 1798363720,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/pannelli.js",
+      "tests_e2e/e2e_fondo_poly.py"
+    ],
+    "seen": 1798349320
+  },
   "MZML-VALIDATE-GZIP": {
     "branch": "codex/mzml-validate-gzip",
     "checkout": "ee60c1a63698464fa48d96cf089fde6f",
