@@ -28,6 +28,7 @@
       "crates/mzlab-core/tests/agilent_audit.rs",
       "crates/mzlab-core/tests/agilent_folder/mod.rs",
       "crates/mzlab-core/tests/agilent_icp.rs",
+      "crates/mzlab-desktop/src/rpc_lr.rs",
       "docs/agenti/agilent-icp.md",
       "docs/agenti/index/agilent-icp.md",
       "docs/agenti/wasm-caps-log.md",
