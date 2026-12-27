@@ -60,6 +60,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "cmbx" => "Chromeleon sequence backup (Thermo Fisher Scientific)",
         "ch" | "uv" => "ChemStation detector file (Agilent Technologies)",
         "xms" => "MS Workstation XMS run of a triple quadrupole (Varian, Bruker)",
+        "sms" => "MS Workstation SMS run of an ion trap (Varian)",
         "dxf" | "cf" | "did" | "caf" | "scn" => {
             "Isodat run of an isotope-ratio mass spectrometer (Thermo Fisher Scientific)"
         }

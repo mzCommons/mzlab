@@ -30,12 +30,12 @@ The head of `MSData` has 0xA26 bytes:
 - The vocabulary has a term for the instruments but none for the file format, so the mzML names the scan numbers only.
 
 ## Damaged and cut files
-- A scan whose record or peaks are not whole is left out and counted. A file cut among the peaks keeps the scans before the cut.
+- A scan whose record or peaks are not whole is left out and counted. A file cut among the peaks keeps the scans before the cut. The peaks of every scan are checked when the file opens, so a scan written over with zeros is counted there and not found empty later.
 - Anything else that does not add up is `err.file.xmsDamaged`.
 
 ## Checks
 - `tests/xms.rs`, `reader_mutations.rs` and the fuzz target `lettori_xms` use `tests/common_xms`, a writer with invented numbers. `tests/test_lettori_parita_xms.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_xms.py`.
 - Two public EI runs against the CDF of the maker's program: the same scans, times, masses and intensities.
 - One public ESI run of scheduled transitions in both polarities opens whole. There is no export of it to compare with.
-- Not seen: files of the Varian 300-MS, product, precursor and neutral loss scans, single ion events, profile data. The older `.sms` files of the ion traps are not read.
+- Not seen: files of the Varian 300-MS, product, precursor and neutral loss scans, single ion events, profile data. The older `.sms` files of the ion traps have their own guide, `varian-sms.md`.
 - The table of the compounds (`PeakTable`) is not read.

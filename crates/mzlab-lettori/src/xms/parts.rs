@@ -32,12 +32,35 @@ pub struct Parts {
     pub log: Vec<u8>,
 }
 
+/// The directory of a file: the name of a part gives where it starts and ends.
+pub struct Directory(Vec<u8>);
+
+impl Directory {
+    pub fn read(m: &mut Member, limits: &Limits) -> Result<Directory> {
+        Ok(Directory(bytes(m, 0, DIRECTORY as u64, limits)?))
+    }
+
+    /// The first part with something in it whose name, without its end marks, is `own`.
+    pub fn find(&self, own: impl Fn(&[u8]) -> bool) -> Option<(u64, u64)> {
+        let entries = self.0.get(ENTRIES..)?.chunks_exact(ENTRY);
+        let name = |e: &[u8]| e[NAME].split(|&c| c == 0).next().is_some_and(&own);
+        let place = |e: &[u8]| (u64::from(u32_at(e, 0)), u64::from(u32_at(e, 4)));
+        entries
+            .filter(|e| name(e))
+            .map(place)
+            .next()
+            .filter(|p| p.0 < p.1)
+    }
+}
+
 /// The bytes of the file from `from` to `to`, fewer when it ends before.
 pub fn bytes(m: &mut Member, from: u64, to: u64, limits: &Limits) -> Result<Vec<u8>> {
     let n = to.min(m.dim).saturating_sub(from);
     limits.fits(n)?;
     let mut out = vec![0; n as usize];
-    m.data.read_at(from, &mut out)?;
+    if n > 0 {
+        m.data.read_at(from, &mut out)?;
+    }
     Ok(out)
 }
 
@@ -50,17 +73,8 @@ pub fn wide(b: &[u8]) -> String {
 
 impl Parts {
     pub fn read(m: &mut Member, limits: &Limits) -> Result<Parts> {
-        let directory = bytes(m, 0, DIRECTORY as u64, limits)?;
-        let find = |name: &[u8]| {
-            let entries = directory.get(ENTRIES..)?.chunks_exact(ENTRY);
-            let mut own = entries.filter(|e| {
-                let n = &e[NAME];
-                n.starts_with(name) && n.get(name.len()) == Some(&0)
-            });
-            let e = own.next()?;
-            let (from, to) = (u64::from(u32_at(e, 0)), u64::from(u32_at(e, 4)));
-            (from < to).then_some((from, to))
-        };
+        let directory = Directory::read(m, limits)?;
+        let find = |name: &[u8]| directory.find(|n| n == name);
         let (from, end) = find(b"MSData").ok_or_else(|| broken("no part MSData"))?;
         let head = bytes(m, from, from + HEAD as u64, limits)?;
         if head.len() < HEAD {
