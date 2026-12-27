@@ -35,5 +35,16 @@
       "tests/test_untarget_veri.py"
     ],
     "seen": 1798365573
+  },
+  "UI-HARMONY-DATA": {
+    "branch": "codex/ui-data-plot",
+    "created": 1798365814,
+    "expires": 1798380214,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app-panels.css"
+    ],
+    "seen": 1798365814
   }
 }
