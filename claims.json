@@ -17,5 +17,17 @@
       "docs/agenti/cli.md"
     ],
     "seen": 1798355154
+  },
+  "TEXT-SPECTRA": {
+    "branch": "codex/text-spectra",
+    "created": 1798355350,
+    "expires": 1798384150,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_peak_text.py"
+    ],
+    "seen": 1798355350
   }
 }
