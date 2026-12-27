@@ -1,17 +1,4 @@
 {
-  "ATTRIBUTIO-ALTERNATIVES-SCOPE": {
-    "branch": "ag/attributio-alternatives-scope",
-    "checkout": "f68f84bd70334962b6fb0788478ebac5",
-    "created": 1798380225,
-    "expires": 1798394625,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/attributio/review/alternatives.rs",
-      "crates/mzlab-feat/tests/attributio_alternatives_scope.rs"
-    ],
-    "seen": 1798380225
-  },
   "ATTRIBUTIO-EXPORT-PAIRED-SOURCE": {
     "branch": "ag/attributio-export-paired-source",
     "created": 1798385560,
