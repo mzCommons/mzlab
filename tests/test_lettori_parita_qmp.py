@@ -66,5 +66,6 @@ def test_quadera_cut_keeps_the_surviving_channel(tools):
     cli = da_cli(tools, "qmp_cut", ds, code=3)
     wasm = da_wasm(tools, "misc", ds)
     assert cli.count(b"<chromatogram ") == 1
-    assert b'channel=2' in cli
+    assert b'id="Channel 2"' in cli
+    assert b"Q1=" not in cli
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))

@@ -107,6 +107,11 @@ fn decode(bytes: &[u8], limits: &Limits) -> Result<(One, usize)> {
             masses.remove(&(t, v.to_bits()));
         }
     }
+    // A missing row can hide another current with the same endpoint.
+    // Summary matches are only provable with the complete history.
+    if lost != 0 {
+        masses.clear();
+    }
     let mut traces = Vec::new();
     for (component, ch) in series {
         let &(t, v) = ch

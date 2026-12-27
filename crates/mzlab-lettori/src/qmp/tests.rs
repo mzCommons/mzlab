@@ -100,3 +100,32 @@ fn owned_pages_reveal_a_whole_page_cut_without_a_reliable_count() {
         }
     }
 }
+
+#[test]
+fn truncation_cannot_turn_an_ambiguous_summary_into_a_mass_assignment() {
+    let summary = || record(9, 1, Some(f64::MIN_POSITIVE), 100, 2.);
+    let current = |id| record(id, 1, None, 100, 2.);
+    let unique = database(&[summary(), current(2)]);
+    let (intact, _) = decode(&unique, &Limits::sito()).unwrap();
+    assert_eq!(intact.lost, 0);
+    assert_eq!(intact.traces[0].q1, Some(f64::MIN_POSITIVE));
+
+    // Jet stores the first row at the end of the page, so a one-byte cut
+    // loses the first current but leaves its summary and the other current.
+    let mut bytes = database(&[current(1), summary(), current(2)]);
+    let (full, _) = decode(&bytes, &Limits::sito()).unwrap();
+    assert_eq!(full.lost, 0);
+    assert_eq!(full.traces.len(), 2);
+    assert!(full.traces.iter().all(|trace| trace.q1.is_none()));
+
+    bytes.pop();
+    let (cut, damaged) = decode(&bytes, &Limits::sito()).unwrap();
+    assert_eq!(cut.lost, 1);
+    assert_eq!(damaged, 1);
+    assert_eq!(cut.traces.len(), 1);
+    let survivor = &cut.traces[0];
+    assert_eq!(survivor.time, [0.]);
+    assert_eq!(survivor.intensity, [2.]);
+    assert!(survivor.q1.is_none());
+    assert_eq!(survivor.id, "Channel 2");
+}
