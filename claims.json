@@ -160,6 +160,19 @@
     ],
     "seen": 1798376883
   },
+  "MANUAL-SEARCH-COMPACT": {
+    "branch": "ag/manual-search-compact",
+    "created": 1798381088,
+    "expires": 1798395488,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "docs/manual/search.js",
+      "tests/test_manual.py",
+      "tools/manual_search.py"
+    ],
+    "seen": 1798381088
+  },
   "MATCHRES-GROUP-SMILES": {
     "branch": "ag/matchres-group-smiles",
     "checkout": "f68f84bd70334962b6fb0788478ebac5",
