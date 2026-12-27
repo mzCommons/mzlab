@@ -1,1 +1,13 @@
-{}
+{
+  "THERMO-DDA-SELECTED-ION": {
+    "branch": "codex/thermo-dda-selected-ion",
+    "created": 1798336250,
+    "expires": 1798350650,
+    "lease": 14400,
+    "owner": "A",
+    "paths": [
+      "docs/agenti/readers-thermo-precursors.md"
+    ],
+    "seen": 1798336250
+  }
+}
