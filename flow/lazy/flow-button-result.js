@@ -107,32 +107,39 @@
     for (const [k, v] of Object.entries(at)) el.setAttribute(k, String(typeof v === "number" ? Number(v.toFixed(1)) : v));
     return el;
   }
-  /** The areas of a row in one small drawing, from zero to its own largest: a curve when the samples have a time, else a bar for each file. A file without the signal is at zero.
-   * Nothing for one file. @param {any[]} files @param {string} samples the text of samples/1 @returns {{head: string, draw: (cells?: any[]) => Node} | null} */
-  /** The drawing is narrow and tall, so the small changes of a curve are seen: 44 px high, at most 11 rem wide (the CSS), the baseline 3 px above the bottom. */
-  const HIGH = 44, BASE = HIGH - 3;
+  /** A time course, else a bar per file. @param {any[]} files @param {string} samples the text of samples/1 */
   function trends(files, samples) {
     if (files.length < 2) return null;
-    const { of: at, unit } = times(samples), places = inTime(files, samples), timed = places.filter(i => at.has(files[i].file)), series = [...new Set(timed.map(i => at.get(files[i].file)))];
+    const { of: at, unit } = times(samples), places = inTime(files, samples);
+    const ordered = places.map(i => ({ i, file: files[i].file, time: at.get(files[i].file) }));
+    const series = [...new Set(ordered.map(f => f.time).filter(Number.isFinite))];
     const curve = series.length > 1, from = series[0], span = (series.at(-1) - from) || 1;
-    const wide = Math.min(12, 88 / places.length);
-    // the replicates of one time are one point: their mean
-    const points = curve ? series.map(t => ({ x: 4 + 88 * (t - from) / span, name: t + " " + unit, of: timed.filter(i => at.get(files[i].file) === t) }))
-      : places.map((i, n) => ({ x: 4 + wide * n, name: files[i].file, of: [i] }));
+    const wide = Math.min(12, 88 / places.length), HIGH = 44, BASE = HIGH - 3;
+    const x = (/** @type {any} */ p) => 4 + 88 * (p.time - from) / span;
     return {
       head: curve ? I18N.t("flow.trend.time", { from, to: series.at(-1), unit }) : I18N.t("flow.trend.files"),
+      /** @param {any[]} [cells] */
       draw(cells = []) {
-        const areas = points.map(p => p.of.reduce((sum, i) => sum + (cells[i]?.area ?? 0), 0) / p.of.length), top = Math.max(...areas);
-        if (!(top > 0)) return document.createTextNode("—");
-        const said = I18N.t("flow.trend.top", { at: points[areas.indexOf(top)].name }), svg = mark("svg", { height: HIGH, role: "img", "aria-label": said, class: "flow-trend" }), y = (/** @type {number} */ a) => BASE - (BASE - 5) * Math.max(0, a) / top;
-        const title = mark("title", {});
-        title.textContent = said;
-        // the lines take the width of the cell, the points stay round
+        const points = curve ? U.course.series(ordered, cells) : ordered.map(f => ({ ...f, area: cells[f.i]?.area }));
+        const top = Math.max(...points.map((/** @type {any} */ p) => Number.isFinite(p.area) ? p.area : -Infinity));
+        if (!Number.isFinite(top)) return document.createTextNode("—");
+        const best = points.find((/** @type {any} */ p) => p.area === top);
+        const said = I18N.t("flow.trend.top", { at: curve ? best.time + " " + unit : best.file });
+        const svg = mark("svg", { height: HIGH, role: "img", "aria-label": said, class: "flow-trend" });
+        const y = (/** @type {number} */ a) => BASE - (BASE - 5) * Math.max(0, a) / (top || 1);
+        // The lines take the width of the cell, the points stay round.
         const plot = mark("svg", { viewBox: `0 0 96 ${HIGH}`, width: "100%", height: HIGH, preserveAspectRatio: "none" });
-        svg.append(title, plot);
-        if (curve) plot.append(mark("polyline", { points: points.map((p, n) => p.x.toFixed(1) + "," + y(areas[n]).toFixed(1)).join(" ") }));
-        for (const [n, p] of points.entries()) if (curve) svg.append(mark("circle", { cx: (p.x / .96).toFixed(1) + "%", cy: y(areas[n]), r: 2 }));
-          else plot.append(mark("rect", { x: p.x, y: Math.min(BASE - .5, y(areas[n])), width: Math.max(.5, wide - 1), height: Math.max(.5, BASE - y(areas[n])) }));
+        svg.append(plot);
+        if (curve) {
+          for (const part of U.course.segments(points, "area")) plot.append(mark("polyline", { points: part.map((/** @type {any} */ p) => x(p).toFixed(1) + "," + y(p.area).toFixed(1)).join(" ") }));
+          for (const p of points) svg.append(mark("circle", { cx: (x(p) / .96).toFixed(1) + "%", ...(p.area == null ? { visibility: "hidden" } : { cy: y(p.area) }), r: 2 }));
+          U.course.inspect(svg, points, unit, (/** @type {any} */ p) => x(p) / 96);
+        } else {
+          const title = mark("title", {});
+          title.textContent = said;
+          svg.prepend(title);
+          for (const [n, p] of points.entries()) if (Number.isFinite(p.area)) plot.append(mark("rect", { x: 4 + wide * n, y: Math.min(BASE - .5, y(p.area)), width: Math.max(.5, wide - 1), height: Math.max(.5, BASE - y(p.area)) }));
+        }
         return svg;
       },
     };

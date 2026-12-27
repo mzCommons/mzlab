@@ -45,16 +45,17 @@
   }
 
   /** The area over the times of the series, as a share of the largest area of the molecule; the molecule is dashed, on a scale of its own. Without the molecule the scale is the area.
-   * @param {number} w @param {number} h @param {{ time: number, area: number, parent?: number | null }[]} points @param {number | null} parentTop @param {string} [unit] of the times */
+   * @param {number} w @param {number} h @param {any[]} points @param {number | null} parentTop @param {string} [unit] of the times */
   function overTime(w, h, points, parentTop, unit = "min") {
-    const times = points.map(p => p.time), share = (/** @type {number} */ a) => parentTop ? a / parentTop * 100 : a, top = Math.max(...points.map(p => share(p.area))) * 1.1 || 1, ys = ticks(0, top, 4);
+    const times = points.map(p => p.time), share = (/** @type {number} */ a) => parentTop ? a / parentTop * 100 : a, top = Math.max(...points.filter(p => p.area != null).map(p => share(p.area))) * 1.1 || 1, ys = ticks(0, top, 4);
     // times too close to be written side by side keep the first one
     const room = (w - 80) / (times[times.length - 1] - times[0] || 1), xs = times.filter((t, i) => i === 0 || i === times.length - 1 || (t - times[i - 1]) * room > 24 && (times[times.length - 1] - t) * room > 24);
-    const { svg, X, Y } = plot({ w, h, left: parentTop ? 52 : 62, x: [times[0], times[times.length - 1]], y: [0, top], xs, ys, unit: I18N.t("flow.one.time", { unit }), yText: v => parentTop ? v + "%" : sci(v), label: I18N.t("flow.one.chart.time") + ": " + points.map(p => p.time + " " + unit + " " + (parentTop ? share(p.area).toFixed(1) + "%" : p.area.toPrecision(4))).join(", ") });
+    const { svg, X, Y } = plot({ w, h, left: parentTop ? 52 : 62, x: [times[0], times[times.length - 1]], y: [0, top], xs, ys, unit: I18N.t("flow.one.time", { unit }), yText: v => parentTop ? v + "%" : sci(v), label: I18N.t("flow.one.chart.time") + ": " + points.map(p => p.time + " " + unit + " " + (p.area == null ? I18N.t("flow.trend.missing") : parentTop ? share(p.area).toFixed(1) + "%" : p.area.toPrecision(4))).join(", ") });
     const most = Math.max(...points.map(p => p.parent ?? 0));
-    if (most > 0) svg.append(line(points.map(p => [X(p.time), Y((p.parent ?? 0) / most * top * .97)]), "var(--muted)", { "stroke-dasharray": "4 4" }));
-    svg.append(line(points.map(p => [X(p.time), Y(share(p.area))]), "var(--accent)", { "stroke-width": 2 }));
-    for (const p of points) svg.append(el("circle", { cx: X(p.time), cy: Y(share(p.area)), r: 3.2, fill: "var(--accent)" }));
+    if (most > 0) for (const part of U.course.segments(points, "parent")) svg.append(line(part.map((/** @type {any} */ p) => [X(p.time), Y(p.parent / most * top * .97)]), "var(--muted)", { "stroke-dasharray": "4 4" }));
+    for (const part of U.course.segments(points, "area")) svg.append(line(part.map((/** @type {any} */ p) => [X(p.time), Y(share(p.area))]), "var(--accent)", { "stroke-width": 2 }));
+    for (const p of points) svg.append(el("circle", { cx: X(p.time), ...(p.area == null ? { visibility: "hidden" } : { cy: Y(share(p.area)) }), r: 3.2, fill: "var(--accent)" }));
+    U.course.inspect(svg, points, unit, (/** @type {any} */ p) => X(p.time) / w, most > 0);
     return svg;
   }
 
