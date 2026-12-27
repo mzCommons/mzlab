@@ -415,3 +415,51 @@ fn a_package_gives_the_run_folder_back_and_the_names_of_the_run_stay_with_their_
         assert_eq!(find("ali.identities.json").is_some(), names);
     }
 }
+
+#[test]
+fn grouped_stereoisomers_reference_scope_and_analyst_provenance_round_trip() {
+    let candidates = concat!(
+        r#"{"format":"candidates/1","step":"spectra.match@1","algorithm":"modified_cosine","hits":["#,
+        r#"{"query":"1","id":"ACC-R","name":"Iso-R","inchikey":"ABCDEFGHIJKLMN-RRRRRRRRRR-N","smiles":"C[C@H](O)C(=O)O","formula":"C6H12O3","score":0.91,"reference":{"id":"ACC-R","name":"Iso-R","inchikey":"ABCDEFGHIJKLMN-RRRRRRRRRR-N","smiles":"C[C@H](O)C(=O)O","formula":"C6H12O3","adduct":"[M+H]+","connectivity_key":"ABCDEFGHIJKLMN"},"evidence_scope":{"supported_resolution":"connectivity","stereochemistry":"unconfirmed","basis":"exact_ms2","has_full_inchikey":true,"has_smiles":true}},"#,
+        r#"{"query":"1","id":"ACC-S","name":"Iso-S","inchikey":"ABCDEFGHIJKLMN-SSSSSSSSSS-N","smiles":"C[C@@H](O)C(=O)O","formula":"C6H12O3","score":0.89,"reference":{"id":"ACC-S","name":"Iso-S","inchikey":"ABCDEFGHIJKLMN-SSSSSSSSSS-N","smiles":"C[C@@H](O)C(=O)O","formula":"C6H12O3","adduct":"[M+H]+","connectivity_key":"ABCDEFGHIJKLMN"},"evidence_scope":{"supported_resolution":"connectivity","stereochemistry":"unconfirmed","basis":"exact_ms2","has_full_inchikey":true,"has_smiles":true}},"#,
+        r#"{"query":"2","id":"ACC-A","name":"Parent-Ref","inchikey":"OPQRSTUVWXYZAB-RRRRRRRRRR-N","smiles":"C[C@H](N)C(=O)O","formula":"C5H11NO2","score":0.78,"reference":{"id":"ACC-A","name":"Parent-Ref","inchikey":"OPQRSTUVWXYZAB-RRRRRRRRRR-N","smiles":"C[C@H](N)C(=O)O","formula":"C5H11NO2","adduct":"[M+H]+","connectivity_key":"OPQRSTUVWXYZAB"},"evidence_scope":{"supported_resolution":"analog","stereochemistry":"unconfirmed","basis":"analog_ms2","has_full_inchikey":true,"has_smiles":true}},"#,
+        r#"{"query":"3","id":"ACC-X","name":"Bad-Key","inchikey":"ABCDEFGHIJKLMN-","smiles":"","formula":"C6H12O3","score":0.62,"reference":{"id":"ACC-X","name":"Bad-Key","inchikey":"ABCDEFGHIJKLMN-","smiles":"","formula":"C6H12O3","adduct":"[M+H]+","connectivity_key":null},"evidence_scope":{"supported_resolution":"candidate","stereochemistry":"unconfirmed","basis":"exact_ms2","has_full_inchikey":false,"has_smiles":false}}"#,
+        r#"]}"#,
+    );
+    let libmatch = concat!(
+        r#"{"schema":"libmatch/1","compounds":[{"inchikey14":"ABCDEFGHIJKLMN","name":"Iso-R","smiles":"","spectra":["#,
+        r#"{"inchikey":"ABCDEFGHIJKLMN-RRRRRRRRRR-N","name":"Iso-R","smiles":"C[C@H](O)C(=O)O"},"#,
+        r#"{"inchikey":"ABCDEFGHIJKLMN-SSSSSSSSSS-N","name":"Iso-S","smiles":"C[C@@H](O)C(=O)O"}"#,
+        r#"]}]}"#,
+    );
+    let mut ps = parts();
+    ps.push(part(Role::Hits, "ali.json", candidates.as_bytes()));
+    ps.push(part(Role::Output, "match.json", libmatch.as_bytes()));
+    let zip = write(&ps).unwrap();
+    let reopened = read(&zip).unwrap();
+    // Re-packing the reopened parts produces byte-identical package output.
+    assert_eq!(write(&reopened.parts).unwrap(), zip);
+
+    let hits = reopened
+        .parts
+        .iter()
+        .find(|p| p.path() == "hits/ali.json")
+        .unwrap();
+    assert_eq!(hits.bytes, candidates.as_bytes());
+    let lm = reopened
+        .parts
+        .iter()
+        .find(|p| p.path() == "outputs/match.json")
+        .unwrap();
+    assert_eq!(lm.bytes, libmatch.as_bytes());
+
+    let files = folder::unfold(&reopened).unwrap();
+    let find = |n: &str| files.iter().find(|f| f.0 == n).map(|f| f.1.as_slice());
+    assert_eq!(find("ali.hits.json"), Some(candidates.as_bytes()));
+    assert_eq!(find("match.json"), Some(libmatch.as_bytes()));
+
+    let cands_csv = long::write(ATTRIB.as_bytes(), "candidates", false).unwrap();
+    assert!(cands_csv.contains("Beta") && cands_csv.contains("-Gamma"));
+    let decs_csv = long::write(ATTRIB.as_bytes(), "decisions", false).unwrap();
+    assert!(decs_csv.contains("user") && decs_csv.contains("r1-2") && decs_csv.contains("e1"));
+}
