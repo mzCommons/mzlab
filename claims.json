@@ -71,6 +71,7 @@
   },
   "RELEASE-8994": {
     "branch": "codex/release-three-downloads",
+    "checkout": "b9f5397a234d4cb7a9f50cb51bb0f2fb",
     "created": 1798407200,
     "expires": 1798421600,
     "lease": 14400,
