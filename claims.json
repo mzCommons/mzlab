@@ -1,18 +1,4 @@
 {
-  "MZML-VALIDATE-GZIP": {
-    "branch": "codex/mzml-validate-gzip",
-    "checkout": "602d9785a4ff437d864344b8868251d7",
-    "created": 1798372346,
-    "expires": 1798386746,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/validate.rs",
-      "crates/mzlab-cli/src/validate_tests.rs",
-      "docs/agenti/cli.md"
-    ],
-    "seen": 1798372346
-  },
   "UI-HARMONY-FILECTX": {
     "branch": "codex/ui-file-context",
     "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
