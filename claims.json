@@ -128,6 +128,25 @@
     ],
     "seen": 1798377509
   },
+  "TEXT-SPECTRA": {
+    "branch": "codex/text-spectra",
+    "created": 1798377891,
+    "expires": 1798392291,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/runname.rs",
+      "crates/mzlab-core/src/samples/time_token.rs",
+      "crates/mzlab-lettori/examples/synthetic.rs",
+      "crates/mzlab-lettori/src/lib.rs",
+      "mzlab/web/bug-report-testo.js",
+      "mzlab/web/ordine.js",
+      "tests/test_lettori_parita.py",
+      "tools/reader_coverage.py"
+    ],
+    "seen": 1798377891
+  },
   "UI-UPDATE": {
     "branch": "codex/ui-update-panel",
     "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
