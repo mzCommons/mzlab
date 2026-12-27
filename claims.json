@@ -1,17 +1,4 @@
 {
-  "MIRROR-OFFLINE-LIB": {
-    "branch": "codex/mirror-offline-lib",
-    "checkout": "c61f7132413e4e319bca0e2e09e5cd94",
-    "created": 1798336977,
-    "expires": 1798351377,
-    "lease": 14400,
-    "owner": "Codex-B",
-    "paths": [
-      "tests_e2e/e2e_mirror_labels.py",
-      "tests_e2e/e2e_mirror_svg_offline.py"
-    ],
-    "seen": 1798336977
-  },
   "THERMO-DDA-SELECTED-ION": {
     "branch": "codex/thermo-dda-selected-ion",
     "checkout": "bc3e43575a5740a6b16190db00c627fb",
