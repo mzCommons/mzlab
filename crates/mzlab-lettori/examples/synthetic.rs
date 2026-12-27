@@ -287,6 +287,7 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     for (name, b) in common_peak_text::files() {
         w(&format!("peak-text/{name}"), b);
     }
+    w("xms/trap.sms", common_xms::sms::run());
     // two runs of a MOBILion instrument, written by h5py
     let run: &[u8] = include_bytes!("../tests/data/hdf5/synth.mbi");
     let plain: &[u8] = include_bytes!("../tests/data/hdf5/synth_plain.mbi");

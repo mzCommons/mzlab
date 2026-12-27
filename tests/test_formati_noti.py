@@ -49,6 +49,7 @@ def node(js: str):
     ("run.mzDB", "ProFI mzDB", "read"),
     ("A1_MS_1.T2D", "SCIEX .t2d", "read"),
     ("run.xms", "Bruker / Varian .xms", "read"),
+    ("run.sms", "Varian .sms", "read"),
     ("run.dxf", "Thermo Isodat", "read"),
     ("run.CAF", "Thermo Isodat", "read"),
     ("run.cmbx", "Thermo .cmbx", "read"),

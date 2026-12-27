@@ -96,6 +96,7 @@ fn runs_of_one_file_mutated() {
         ("x.xms", common_xms::mrm().bytes()),
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
+        ("x.sms", common_xms::sms::run()),
         ("x.dat", common_element::run().bytes()),
         ("x.mbi", hdf5("synth.mbi")),
         ("x.mbi", hdf5("synth_plain.mbi")),

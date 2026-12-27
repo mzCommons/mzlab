@@ -316,6 +316,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&t2d::reader::ENTRY),
         #[cfg(any(feature = "xms", feature = "tutte"))]
         Some(&xms::reader::ENTRY),
+        #[cfg(any(feature = "xms", feature = "tutte"))]
+        Some(&xms::reader::ENTRY_SMS),
         #[cfg(any(feature = "brukeryep", feature = "tutte"))]
         Some(&brukeryep::reader::ENTRY),
         #[cfg(any(feature = "brukerbaf", feature = "tutte"))]

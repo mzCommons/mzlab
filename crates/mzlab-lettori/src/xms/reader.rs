@@ -1,9 +1,9 @@
-//! A `.xms` file as a `Reader`: the scans over a range are centroid spectra, the events of one ion or transition are chromatograms.
+//! A `.xms` or `.sms` file as a `Reader`: the scans over a range are centroid spectra, the events of one ion or transition are chromatograms.
 
 use super::log::Log;
 use super::parts::{Parts, MAGIC};
 use super::scans::{Scan, Scans, Window};
-use super::{broken, traces};
+use super::{broken, sms, traces};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::method::{self, obj, text, Source, SrcFile, V};
 use mzlab_core::method_fields::Field as MethodField;
@@ -15,9 +15,8 @@ use mzlab_core::readers::{
     ReaderEntry, Sample, ScanEntry, CONTRATTO, SPECTRUM_DAMAGED, TRUNCATED,
 };
 
-/// The `id` of `ENTRY`.
-const ID: &str = ENTRY.id;
 const EXTENSION: &str = ".xms";
+const TRAP_EXTENSION: &str = ".sms";
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "varian-xms",
@@ -25,6 +24,15 @@ pub const ENTRY: ReaderEntry = ReaderEntry {
     estensioni: &[EXTENSION],
     riconosci: recognize,
     open,
+};
+
+/// The older files of the ion traps.
+pub const ENTRY_SMS: ReaderEntry = ReaderEntry {
+    id: "varian-sms",
+    contratto: CONTRATTO,
+    estensioni: &[TRAP_EXTENSION],
+    riconosci: recognize_trap,
+    open: open_trap,
 };
 
 /// A file named `.xms` with the start of one; without it, it is a cut or damaged copy (`ONLY_HERE`).
@@ -35,11 +43,40 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
     }
 }
 
+fn recognize_trap(fs: &mut FileSet) -> Fiducia {
+    match fs.find(TRAP_EXTENSION) {
+        Some(i) if fs.testa(i, sms::MAGIC.len()) == sms::MAGIC => Fiducia::Si,
+        _ => Fiducia::No,
+    }
+}
+
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let i = fs.find(EXTENSION).ok_or_else(|| fs.not_accepted())?;
     let mut file = fs.members.remove(i);
     let parts = Parts::read(&mut file, limits)?;
-    let scans = Scans::read(&mut file, &parts, limits)?;
+    let run = sms::Run {
+        scans: Scans::read(&mut file, &parts, limits)?,
+        started: parts.started,
+        log: Log::read(&parts.log),
+        sample: parts.sample,
+    };
+    reader(ENTRY.id, file, run, limits)
+}
+
+fn open_trap(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
+    let i = fs.find(TRAP_EXTENSION).ok_or_else(|| fs.not_accepted())?;
+    let mut file = fs.members.remove(i);
+    let run = sms::Run::read(&mut file, limits)?;
+    reader(ENTRY_SMS.id, file, run, limits)
+}
+
+fn reader(
+    id: &'static str,
+    file: Member,
+    run: sms::Run,
+    limits: &Limits,
+) -> Result<Box<dyn Reader>> {
+    let scans = run.scans;
     if scans.list.is_empty() {
         return Err(broken("no scan is whole"));
     }
@@ -53,15 +90,16 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         size: None,
     }];
     Ok(Box::new(XmsReader {
+        id,
         samples,
         index: spectra.iter().map(entry).collect(),
         traces: traces::all(&spectra, &singles),
         read: scans.list.len(),
         lost: scans.lost,
         cut: scans.cut,
-        log: Log::read(&parts.log),
-        started: (parts.started > 0).then(|| timestamp(i64::from(parts.started)) + "Z"),
-        sample: parts.sample,
+        log: run.log,
+        started: (run.started > 0).then(|| timestamp(i64::from(run.started)) + "Z"),
+        sample: run.sample,
         limits: *limits,
         sha1: None,
         spectra,
@@ -84,6 +122,8 @@ fn entry(s: &Scan) -> ScanEntry {
 }
 
 struct XmsReader {
+    /// Of `ENTRY` or of `ENTRY_SMS`.
+    id: &'static str,
     file: Member,
     limits: Limits,
     spectra: Vec<Scan>,
@@ -101,6 +141,10 @@ struct XmsReader {
 }
 
 impl XmsReader {
+    fn trap(&self) -> bool {
+        self.id == ENTRY_SMS.id
+    }
+
     fn one(&self, c: usize) -> Result<()> {
         (c == 0)
             .then_some(())
@@ -124,7 +168,7 @@ impl XmsReader {
     fn document(&mut self) -> String {
         let files = self.files();
         let src = Source {
-            format: ID,
+            format: self.id,
             files,
             sample: None,
         };
@@ -157,11 +201,15 @@ impl XmsReader {
 
 impl Reader for XmsReader {
     fn format(&self) -> Format {
-        Format::Altro(ID)
+        Format::Altro(self.id)
     }
 
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
-        crate::not_carried::VARIAN_XMS
+        if self.trap() {
+            crate::not_carried::VARIAN_SMS
+        } else {
+            crate::not_carried::VARIAN_XMS
+        }
     }
 
     fn samples(&self) -> &[Sample] {
@@ -221,10 +269,10 @@ impl Reader for XmsReader {
             cv: None,
         };
         let place = usize::from(s.place) + 1;
-        let own = [
-            ("segment", s.segment.to_string()),
-            ("event", place.to_string()),
-        ];
+        let mut own = vec![("segment", s.segment.to_string())];
+        if s.trap.is_none() {
+            own.push(("event", place.to_string()));
+        }
         Ok(own.into_iter().map(field).collect())
     }
 
@@ -256,7 +304,11 @@ impl Reader for XmsReader {
         let files = self.files();
         let part = |(a, b, c): (&str, &str, &str)| (a.to_string(), b.to_string(), c.to_string());
         let source = self.log.source.map(|(a, n)| ("source", a, n));
-        let quadrupole = ("analyzer", "MS:1000081", "quadrupole");
+        let analyzers = if self.trap() {
+            vec![("analyzer", "MS:1000264", "ion trap")]
+        } else {
+            vec![("analyzer", "MS:1000081", "quadrupole"); 3]
+        };
         let detector = ("detector", "MS:1000253", "electron multiplier");
         let stem = &self.samples[0].name;
         let cut = stem.len().saturating_sub(EXTENSION.len());
@@ -271,7 +323,8 @@ impl Reader for XmsReader {
             source_sha1: files.into_iter().filter_map(|f| f.sha1).collect(),
             components: source
                 .into_iter()
-                .chain([quadrupole, quadrupole, quadrupole, detector])
+                .chain(analyzers)
+                .chain([detector])
                 .map(part)
                 .collect(),
             ..Header::default()
@@ -285,6 +338,13 @@ impl Reader for XmsReader {
         let Some(s) = self.spectra.get(k) else {
             return SpectrumExtra::default();
         };
+        if let Some(t) = s.trap {
+            return SpectrumExtra {
+                window: (t.high > 0.0).then_some((t.low, t.high)),
+                fill_ms: (t.fill_ms > 0.0).then_some(t.fill_ms),
+                ..SpectrumExtra::default()
+            };
+        }
         let window = match (s.q1, s.q3) {
             (_, Window::Range(a, b)) | (Window::Range(a, b), _) => Some((a, b)),
             _ => None,

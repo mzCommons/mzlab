@@ -23,6 +23,7 @@ SetCompressorDictSize 64
   !insertmacro ${DO} "mea" "MEA"
   !insertmacro ${DO} "t2d" "T2D"
   !insertmacro ${DO} "xms" "XMS"
+  !insertmacro ${DO} "sms" "SMS"
   !insertmacro ${DO} "itm" "itm"
   !insertmacro ${DO} "ita" "ita"
   !insertmacro ${DO} "itmx" "itmx"
