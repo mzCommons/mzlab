@@ -47,6 +47,7 @@
   },
   "NIGHT-DROP-9019": {
     "branch": "codex/night-drop-9019",
+    "checkout": "9b2d1b5e849f457c83a3ffbb5c06581e",
     "created": 1798413494,
     "expires": 1798427894,
     "lease": 14400,
