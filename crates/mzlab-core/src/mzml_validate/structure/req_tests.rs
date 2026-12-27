@@ -5,7 +5,7 @@ use crate::mzml_validate::elements::Attrs;
 use crate::mzml_validate::Severity;
 
 fn required_errors(xml: &str) -> Vec<String> {
-    let report = run(xml.as_bytes(), &mut |_| {}).unwrap();
+    let report = run(xml.as_bytes(), &mut |_| {}, usize::MAX).unwrap();
     report
         .problems
         .into_iter()
@@ -154,7 +154,7 @@ fn missing_present_and_duplicated_required_children_are_preserved() {
         r#"<softwareList count="1"><software id="s1" version="1"/></softwareList>"#,
         "<binary/>",
     );
-    let rep = run(with_many.as_bytes(), &mut |_| {}).unwrap();
+    let rep = run(with_many.as_bytes(), &mut |_| {}, usize::MAX).unwrap();
     assert!(
         rep.problems
             .iter()
@@ -170,7 +170,7 @@ fn missing_present_and_duplicated_required_children_are_preserved() {
         r#"<userParam name="p" value="1"/><spectrum index="5" id="scan=1""#,
         1,
     );
-    let ord_rep = run(bad_ord.as_bytes(), &mut |_| {}).unwrap();
+    let ord_rep = run(bad_ord.as_bytes(), &mut |_| {}, usize::MAX).unwrap();
     let ord = ord_rep
         .problems
         .iter()
