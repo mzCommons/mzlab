@@ -21,6 +21,15 @@ try:
             expect(page.locator("#flow-review")).to_contain_text("The result could not be opened.")
             expect(title).to_be_focused()
 
+        # A site without the optional package reader must offer recovery, not a raw worker error.
+        manifest = "**/wasm-feat/manifest.json*"
+        page.context.route(manifest, lambda route: route.fulfill(json={}))
+        open_result()
+        expect(page.locator("#flow-review")).to_contain_text(
+            "The part of Flow that saves and opens results could not load.")
+        expect(title).to_be_focused()
+        page.context.unroute(manifest)
+
         # Control completion of a successful read independently of the keyboard.
         page.evaluate("""() => {
             QTOOLS.guided.package.open = () => new Promise(resolve => {
