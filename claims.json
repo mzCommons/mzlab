@@ -95,6 +95,7 @@
   },
   "FLOW-ORDINAL-PRIORITY": {
     "branch": "codex/flow-ordinal-priority",
+    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
     "created": 1798382013,
     "expires": 1798396413,
     "lease": 14400,
