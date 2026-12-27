@@ -204,6 +204,17 @@ fn the_charge_is_the_one_of_the_ion_the_slot_names() {
         let head = [&n.to_le_bytes()[..], &mz.to_le_bytes(), &[0; 4]].concat();
         [&head[..], &z.to_le_bytes(), &[0; 58]].concat()
     };
+    let mass = 410.123456789_f64;
+    let rounded = f64::from(mass as f32);
+    let candidates = [vec![0; 32], ion(1, mass, 2), ion(3, mass, 4)].concat();
+    assert_eq!(candidate_charge(&slot(mass, 1), 0, &candidates), Some(2));
+    assert_eq!(candidate_charge(&slot(rounded, 1), 0, &candidates), Some(2));
+    // A different double that rounds to the same float is not a stored float.
+    assert_eq!(
+        candidate_charge(&slot(rounded + 1e-9, 1), 0, &candidates),
+        None
+    );
+    assert_eq!(candidate_charge(&slot(rounded, 2), 0, &candidates), None);
     let ex = [vec![0; 32], ion(1, 300.5, 0), ion(2, 410.25, 3)].concat();
     assert_eq!(candidate_charge(&slot(410.25, 2), 0, &ex), Some(3));
     // not known, a slot that took no ion, one past the list, another m/z, a list cut short
