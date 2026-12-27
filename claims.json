@@ -1,4 +1,15 @@
 {
+  "AGILENT-ICP-B": {
+    "branch": "claude/agilent-icp",
+    "created": 1798384746,
+    "expires": 1798399146,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "CHANGELOG.md"
+    ],
+    "seen": 1798384746
+  },
   "ANNOT-EXPORT-CANDIDATES": {
     "branch": "ag/annot-export-candidates",
     "checkout": "f68f84bd70334962b6fb0788478ebac5",
