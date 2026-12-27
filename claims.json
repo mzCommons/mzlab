@@ -9,6 +9,7 @@
     "paths": [
       "CHANGELOG.md",
       "mzlab/web/cartella-puntata.js",
+      "tests/test_caricamento_pagina.py",
       "tests_e2e/e2e_cartella_puntata.py"
     ],
     "seen": 1798354110
