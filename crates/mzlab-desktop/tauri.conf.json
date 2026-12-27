@@ -65,6 +65,7 @@
       { "ext": ["epos"], "name": "epos", "description": "Atom probe ions", "mimeType": "application/x-atom-probe-epos", "role": "Viewer", "rank": "Default" },
       { "ext": ["rhit"], "name": "rhit", "description": "Atom probe hits", "mimeType": "application/x-atom-probe-rhit", "role": "Viewer", "rank": "Default" },
       { "ext": ["mcd"], "name": "mcd", "description": "Hyperion imaging mass cytometry data", "mimeType": "application/x-hyperion-mcd", "role": "Viewer", "rank": "Default" },
+      { "ext": ["qmp"], "name": "qmp", "description": "Pfeiffer Quadera gas analysis traces", "mimeType": "application/x-pfeiffer-qmp", "role": "Viewer", "rank": "Default" },
       { "ext": ["sac"], "name": "sac", "description": "Quadstar gas analysis scans", "mimeType": "application/x-quadstar-sac", "role": "Viewer", "rank": "Default" },
       { "ext": ["raw"], "name": "raw", "description": "Thermo / Waters RAW mass spectrometry data", "mimeType": "application/x-thermo-raw", "role": "Editor", "rank": "Default" },
       { "ext": ["meth"], "name": "meth", "description": "Thermo instrument method", "mimeType": "application/x-thermo-meth", "role": "Editor", "rank": "Default" },

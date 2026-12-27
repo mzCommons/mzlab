@@ -33,6 +33,7 @@
 | MIBIscope | `.bin` files | reader module, fetched when needed |
 | Hyperion and other imaging mass cytometers | `.mcd` files | reader module, fetched when needed |
 | CAMECA NanoSIMS | `.im` images: one spectrum for each plane | reader module, fetched when needed |
+| Pfeiffer Quadera | Open one `.qmp` for a trace per channel on its own clock. Ambiguous labels use channel IDs. Check truncated traces against the original export. | reader module, fetched when needed |
 | Pfeiffer Quadstar | `.sac` scans | reader module, fetched when needed |
 | SHRIMP | `.op` files, and the `.xml` runs of the newer program: traces only | reader module, fetched when needed |
 | Nu Instruments ICP-TOF | the folder of a run, with `run.info`, `integrated.index` and `.integ` files | reader module, fetched when needed |
