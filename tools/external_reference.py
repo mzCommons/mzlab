@@ -118,6 +118,16 @@ def compare_parent(pa: dict, pb: dict, ids: tuple | None, where: str, res: Resul
     res.add("parent_ref", a == b and a in ids[0], f"{where}: {got} vs {b}")
 
 
+def _compare_charges(pa: dict, pb: dict, where: str, res: Result) -> None:
+    """Check only reference-reported charges, accepting legacy single-ion records."""
+    mine = pa.get("charges", (pa.get("charge"),))
+    reference = pb.get("charges", (pb.get("charge"),))
+    for i, expected in enumerate(reference):
+        if expected is not None:
+            actual = mine[i] if i < len(mine) else None
+            res.add("charge", actual == expected, f"{where} ion {i}: {actual} vs {expected}")
+
+
 def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool, nonzero: bool = False) -> None:
     """Header checks against `ref`; with `arrays`, also representation and points (the zeros of both sides dropped
     first with `nonzero`, for readers that do not keep zero-intensity records)."""
@@ -153,8 +163,7 @@ def compare_spectra(mine: list, ref: list, tol: dict, res: Result, arrays: bool,
                 abs(x - y) <= tol["precursor_mz"] for x, y in zip(pa["selected"], pb["selected"]))
             res.add("selected_ion", sel, f"{w}: {pa['selected']} vs {pb['selected']}")
             res.add("activation", pa["activation"] == pb["activation"], f"{w}: {pa['activation']} vs {pb['activation']}")
-            if pb["charge"] is not None:
-                res.add("charge", pa["charge"] == pb["charge"], f"{w}: {pa['charge']} vs {pb['charge']}")
+            _compare_charges(pa, pb, w, res)
             if pb["ce"] is not None:
                 res.add("collision_energy", _close(pa["ce"], pb["ce"], tol["collision_energy"]), f"{w}: {pa['ce']} vs {pb['ce']}")
         if arrays and (a.get("array_error") or b.get("array_error")):
