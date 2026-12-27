@@ -91,6 +91,15 @@ def test_the_release_keeps_one_program_for_the_store():
     assert (ROOT / ".github" / "workflows" / "store.yml").read_text(encoding="utf-8").count("--arch x64") == 2
 
 
+def test_the_package_takes_file_types_and_icons_of_the_version():
+    """Started from main for an older version: main may open more kinds of file than the program in the package."""
+    text = (ROOT / ".github" / "workflows" / "store.yml").read_text(encoding="utf-8")
+    used = [p.relative_to(ROOT).as_posix() for p in (store_msix.CONF, store_msix.TILES, store_msix.ICO)]
+    taken = text.split("git checkout -q FETCH_HEAD -- ")[1].split("\n")[0].split()
+    assert all(any(u == t or u.startswith(t + "/") for t in taken) for u in used)
+    assert text.index('git fetch -q --depth 1 origin "$sha"') < text.index("git checkout -q FETCH_HEAD") < text.index("python tools/store_msix.py")
+
+
 def test_layout_has_exe_manifest_and_tiles(tmp_path):
     exe = program(tmp_path / "mzlab.exe", 0x8664)
     assert store_msix.main(["--exe", str(exe), "--out", str(tmp_path / "out"), "--version", "1.2.3", "--no-pack"]) == 0
