@@ -138,6 +138,21 @@
     ],
     "seen": 1798332173
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/night-reds-2-27-dec",
+    "created": 1798332626,
+    "expires": 1798336226,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/commands.js",
+      "tests_e2e/e2e_flow_course.py",
+      "tests_e2e/e2e_flow_plain_words.py",
+      "tests_e2e/e2e_ion_image.py",
+      "tests_e2e/e2e_library_transport.py"
+    ],
+    "seen": 1798332626
+  },
   "UV-FIRST-TRACE-LABEL": {
     "branch": "codex/uv-first-trace-label",
     "checkout": "5e3d73c05559413db16a2fc8a27daf99",
