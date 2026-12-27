@@ -54,6 +54,7 @@
   },
   "UI-FILE-TRANSFER-PROGRESS": {
     "branch": "codex/ui-file-transfer-progress",
+    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
     "created": 1798375748,
     "expires": 1798390148,
     "lease": 14400,
