@@ -14,6 +14,7 @@
   },
   "WIFF-IDA-SLOT-PRECISION": {
     "branch": "codex/wiff-ida-slot-precision",
+    "checkout": "84dcfec57071449e808498e5426ca474",
     "created": 1798334730,
     "expires": 1798349130,
     "lease": 14400,
