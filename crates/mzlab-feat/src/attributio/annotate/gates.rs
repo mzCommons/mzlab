@@ -89,38 +89,59 @@ fn basis_of(f: &Feature) -> &'static str {
     }
 }
 
-fn skeleton(key: Option<&str>) -> Option<String> {
+fn legacy_prefix(key: Option<&str>) -> Option<String> {
     let k = key?.trim().to_uppercase();
     (k.chars().count() >= 14).then(|| k.chars().take(14).collect())
 }
 
-/// The connectivity block of the InChIKey of a source, as `inchikey_skeleton` of the reference tool gives it.
+fn skeleton(key: Option<&str>) -> Option<String> {
+    let s = key?.trim().to_ascii_uppercase();
+    let valid = mzlab_core::molecules::is_inchikey(&s)
+        || (s.len() == 14 && s.bytes().all(|b| b.is_ascii_uppercase()));
+    valid.then(|| s[..14].to_string())
+}
+
+/// The connectivity block of a well-formed InChIKey or 14-letter skeleton.
 pub fn inchikey_block(key: Option<&str>) -> Option<String> {
     skeleton(key)
 }
 
+fn trimmed(key: Option<&str>) -> Option<String> {
+    key.map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
 fn structure(f: &mut Feature) {
-    let sir = skeleton(f.csi.inchikey2d.as_deref());
-    let gn = skeleton(f.gnps.inchikey.as_deref().filter(|_| f.gnps.exact));
-    let mz = skeleton(f.mzlib.inchikey.as_deref());
-    f.inchikey_skeleton = sir.clone().or(gn.clone()).or(mz.clone());
-    f.smiles = if sir.is_some() {
-        f.csi.smiles.clone()
-    } else if gn.is_some() {
-        f.gnps.smiles.clone()
+    let sir_key = f.csi.inchikey2d.as_deref();
+    let gn_key = f.gnps.inchikey.as_deref().filter(|_| f.gnps.exact);
+    let mz_key = f.mzlib.inchikey.as_deref();
+
+    let (source, raw_key, block, smiles, exact_ok) = if let Some(b) = legacy_prefix(sir_key) {
+        (Some("SIRIUS"), sir_key, Some(b), f.csi.smiles.clone(), true)
+    } else if let Some(b) = legacy_prefix(gn_key) {
+        (Some("GNPS"), gn_key, Some(b), f.gnps.smiles.clone(), true)
+    } else if let Some(b) = legacy_prefix(mz_key) {
+        (
+            Some("mzMine-library"),
+            mz_key,
+            Some(b),
+            f.mzlib.smiles.clone(),
+            f.mzlib.exact,
+        )
     } else {
-        f.mzlib.smiles.clone()
+        (None, None, None, None, false)
     };
-    f.inchikey_source = if sir.is_some() {
-        Some("SIRIUS")
-    } else if gn.is_some() {
-        Some("GNPS")
-    } else if mz.is_some() {
-        Some("mzMine-library")
+
+    // Exact assignment identifier comes from the same winning source only, never a lower-priority fallback.
+    f.inchikey = if exact_ok && skeleton(raw_key).is_some() {
+        trimmed(raw_key)
     } else {
         None
-    }
-    .map(String::from);
+    };
+    f.inchikey_skeleton = block;
+    f.smiles = smiles;
+    f.inchikey_source = source.map(String::from);
 }
 
 fn where_detected(f: &mut Feature, c: &Campaign, sites: &[String]) -> Result<()> {
