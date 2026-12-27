@@ -17,6 +17,24 @@
     ],
     "seen": 1798375883
   },
+  "FLOW-TREND-POINT": {
+    "branch": "codex/flow-trend-point",
+    "created": 1798375931,
+    "expires": 1798390331,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-course.js",
+      "flow/lazy/flow-button-figures.js",
+      "flow/lazy/flow-button-result.js",
+      "mzlab/web/app-dialogs.css",
+      "mzlab/web/lang/contesto/flow-goal.json",
+      "mzlab/web/lang/en/flow-goal.js",
+      "tests_e2e/e2e_flow_trend_point.py"
+    ],
+    "seen": 1798375931
+  },
   "LIB-ENTROPY-ZERO": {
     "branch": "ag/lib-entropy-zero",
     "checkout": "f68f84bd70334962b6fb0788478ebac5",
