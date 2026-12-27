@@ -127,3 +127,67 @@ pub fn with_expected(o: &Options) -> Options {
     }
     o
 }
+
+/// How one candidate structure relates to a direct loss rule. Never a site assignment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LossSupport {
+    /// No structural predicate (e.g. dissociation of an ammonium adduct).
+    NoPredicate,
+    /// Missing structure or a different precursor composition.
+    Unchecked,
+    Compatible,
+    Incompatible,
+}
+
+/// Preserve the competing rules and their citations even when a candidate fails a
+/// predicate. Only check the neutral structure of the ion that actually fragmented.
+pub fn check_loss<'a>(
+    t: &'a Table,
+    ion: &mzlab_core::msngraph::DirectFragment<'_>,
+    candidate: Option<&Mol>,
+) -> Vec<(&'a Rule, LossSupport)> {
+    let hints = t.loss_hints(ion);
+    if hints.is_empty() {
+        return Vec::new();
+    }
+    let expected = candidate
+        .filter(|m| matches_precursor(m, ion))
+        .map(|m| expected_mol(m, t));
+    hints
+        .into_iter()
+        .map(|rule| {
+            let support = match &expected {
+                _ if !rule.structure_law() => LossSupport::NoPredicate,
+                None => LossSupport::Unchecked,
+                Some(rows)
+                    if rows
+                        .iter()
+                        .any(|a| !a.ione && a.rule == rule.id && a.formula == rule.formula) =>
+                {
+                    LossSupport::Compatible
+                }
+                Some(_) => LossSupport::Incompatible,
+            };
+            (rule, support)
+        })
+        .collect()
+}
+
+fn matches_precursor(m: &Mol, ion: &mzlab_core::msngraph::DirectFragment<'_>) -> bool {
+    use mzlab_core::elements::{fmt, parse_formula};
+    if m.atoms.iter().map(|a| i64::from(a.charge)).sum::<i64>() != 0 {
+        return false;
+    }
+    let Ok((counts, _)) = mzlab_core::ionpattern::ion_counts(&fmt(&m.formula()), ion.adduct) else {
+        return false;
+    };
+    let Ok(observed) = parse_formula(ion.precursor) else {
+        return false;
+    };
+    let predicted = counts
+        .into_iter()
+        .filter(|(_, n)| *n > 0)
+        .map(|(e, n)| (e, n as u64))
+        .collect();
+    fmt(&observed) == fmt(&predicted)
+}
