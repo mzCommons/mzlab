@@ -95,6 +95,7 @@
   },
   "FLOWPKG-ANNOT-ROUNDTRIP": {
     "branch": "ag/flowpkg-annot-roundtrip",
+    "checkout": "f68f84bd70334962b6fb0788478ebac5",
     "created": 1798382799,
     "expires": 1798397199,
     "lease": 14400,
