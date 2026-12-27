@@ -14,7 +14,7 @@
 #sb-panel-file #demochoice button{display:flex;align-items:center;padding-inline:6px;gap:7px;font-size:calc(15px * var(--tz,1));flex-wrap:wrap}
 #demochoice svg{display:none}#sb-panel-file #demochoice svg{display:block;color:var(--accent)}
 #sb-panel-file #demochoice button .muted{margin-inline-start:auto;font-size:calc(12px * var(--tz,1))}
-#sb-pane #dlrow{flex:none;justify-content:flex-start;gap:2px;margin:0 12px 8px;padding-top:6px;border-top:1px solid var(--line)}
+#sb-pane #dlrow{flex:none;justify-content:center;gap:2px;margin:0 12px 8px;padding-top:6px;border-top:1px solid var(--line)}
 #sb-pane #dlrow svg{flex:none}
 @media(min-width:820px){#start :is(#opening-options,#dlrow){display:none}}   /* examples and download live in the Files panel (placeOpeningOptions), never under the drop area */
 #wdata:has(>#wtable:not([hidden])) #start:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(240px,45%)),1fr));align-items:start;gap:8px}
