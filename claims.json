@@ -173,20 +173,6 @@
     ],
     "seen": 1798379197
   },
-  "MET-QC-FILLED": {
-    "branch": "codex/met-qc-filled",
-    "checkout": "1f2271744f80480491daa44007cd8085",
-    "created": 1798378625,
-    "expires": 1798393025,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/qc.rs",
-      "crates/mzlab-feat/tests/export_qc_rsd.rs",
-      "docs/agenti/mzfeat-table-view.md"
-    ],
-    "seen": 1798378625
-  },
   "PFEIFFER-QMP": {
     "branch": "codex/pfeiffer-qmp",
     "checkout": "81b427e2373246b4aef88b5a45992055",
