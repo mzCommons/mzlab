@@ -1,16 +1,4 @@
 {
-  "AGILENT-ICP-B": {
-    "branch": "claude/agilent-icp",
-    "checkout": "aef58fc02c304f7889a10e05448c74f3",
-    "created": 1798384746,
-    "expires": 1798399146,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "CHANGELOG.md"
-    ],
-    "seen": 1798384746
-  },
   "ATTRIBUTIO-ALTERNATIVES-SCOPE": {
     "branch": "ag/attributio-alternatives-scope",
     "checkout": "f68f84bd70334962b6fb0788478ebac5",
