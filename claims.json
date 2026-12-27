@@ -1,6 +1,7 @@
 {
   "SRS-RGA": {
     "branch": "codex/srs-rga",
+    "checkout": "0f833c1d939f48a3a7cde9e4e1daf440",
     "created": 1798359445,
     "expires": 1798373845,
     "lease": 14400,
