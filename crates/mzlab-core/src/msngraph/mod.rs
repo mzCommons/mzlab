@@ -44,7 +44,9 @@ pub use library::aggiungi;
 pub use read::{read, ReadDone};
 pub use root::{root_candidates, RootCandidate};
 pub use route::{from_request, graph_json};
-pub use rules::{read_table, table as tabella_regole, Rule, Table, Tipo};
+pub use rules::{
+    read_table, table as tabella_regole, Activation, DirectFragment, Rule, Table, Tipo,
+};
 pub use rules_evaluate::{valuta as valuta_regole, Evaluation, Expectation, RuleParams};
 pub use rules_json::{rules_json, with_rules};
 pub use search::{cerca, options_from_request as opzioni_cerca, Options as OpzioniCerca};
@@ -366,3 +368,6 @@ mod tests_search;
 mod tests_selection;
 #[cfg(test)]
 mod tests_view;
+
+#[cfg(test)]
+mod tests_loss_hints;

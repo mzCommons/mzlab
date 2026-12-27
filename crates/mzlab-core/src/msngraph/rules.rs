@@ -321,3 +321,55 @@ pub fn table() -> &'static Table {
     static T: OnceLock<Table> = OnceLock::new();
     T.get_or_init(|| read_table(TABLE).expect("the embedded fragrules table is valid"))
 }
+
+/// Acquisition of a direct, formula-resolved MS2 fragment. Use ion compositions,
+/// including the adduct, never a nominal mass or a parent-to-TP difference.
+pub struct DirectFragment<'a> {
+    pub precursor: &'a str,
+    pub product: &'a str,
+    pub adduct: &'a str,
+    pub product_charge: i8,
+    pub activation: Activation,
+}
+
+impl Table {
+    /// Competing explanations for one neutral loss, with the original predicates,
+    /// exclusions and sources. No structure or site is assigned. An empty list
+    /// means no applicable rule and says nothing about absence of a group.
+    pub fn loss_hints(&self, ion: &DirectFragment<'_>) -> Vec<&Rule> {
+        let Some((1, _, _, charge)) = crate::adduct_table::composition(ion.adduct) else {
+            return Vec::new();
+        };
+        if !matches!(charge, -1 | 1) || charge != ion.product_charge {
+            return Vec::new();
+        }
+        let Some(formula) = loss_formula(ion.precursor, ion.product) else {
+            return Vec::new();
+        };
+        self.rules
+            .iter()
+            .filter(|r| {
+                r.tipo == Tipo::Loss
+                    && r.formula == formula
+                    && r.after.is_empty()
+                    && !r.radicale
+                    && (r.polarita == 0 || r.polarita == charge)
+                    && (r.activation == Activation::Both || r.activation == ion.activation)
+                    && (r.ions.is_empty() || r.ions.iter().any(|a| a == ion.adduct))
+                    && r.refs
+                        .iter()
+                        .any(|source| matches!(source.check.as_str(), "text" | "abstract"))
+            })
+            .collect()
+    }
+}
+
+fn loss_formula(precursor: &str, product: &str) -> Option<String> {
+    let mut left = parse_formula(precursor).ok()?;
+    for (element, count) in parse_formula(product).ok()? {
+        let (_, available) = left.iter_mut().find(|(e, _)| *e == element)?;
+        *available = available.checked_sub(count)?;
+    }
+    left.retain(|(_, count)| *count != 0);
+    (!left.is_empty()).then(|| fmt(&left))
+}
