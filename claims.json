@@ -1,19 +1,4 @@
 {
-  "APP-REOPEN-NOTE": {
-    "branch": "codex/app-reopen-note",
-    "checkout": "5cc89a1126304d0e906bf28f4fdfc951",
-    "created": 1798393895,
-    "expires": 1798408295,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/shim/session-last.js",
-      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
-      "mzlab/web/lang/contesto/recent.json",
-      "mzlab/web/lang/en/recent.js"
-    ],
-    "seen": 1798393895
-  },
   "FLOW-KINETICS-STATE-CONTRACT": {
     "branch": "ag/flow-kinetics-state-contract",
     "created": 1798393391,
