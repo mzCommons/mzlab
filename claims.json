@@ -92,5 +92,19 @@
       "tests/test_livelli.py"
     ],
     "seen": 1798376883
+  },
+  "MZML-REQUIRED-CHILDREN": {
+    "branch": "ag/mzml-required-children",
+    "created": 1798377509,
+    "expires": 1798391909,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/mzml_validate/structure.rs",
+      "crates/mzlab-core/src/mzml_validate/structure/closes.rs",
+      "crates/mzlab-core/src/mzml_validate/structure/opens.rs",
+      "crates/mzlab-core/src/mzml_validate/structure/req_tests.rs"
+    ],
+    "seen": 1798377509
   }
 }
