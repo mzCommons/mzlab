@@ -40,3 +40,19 @@ An error of these formats is `err.file.exchangeDamaged`, with what does not add 
 ## Checks
 - `tests/exchange.rs`, `reader_mutations.rs` and the fuzz target `lettori_exchange` use `tests/common_exchange`, one invented run written in every format. `tests/test_lettori_parita_exchange.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_exchange.py`.
 - Public files read again by a separate program, all equal: 1,198 spectra of `.spc`, 1,152 of GAML, 34 of AnIML, 48 of mzDB, 45 chromatograms, the sums of a `.mea`, and the 47 traces of a public set of TotalChrom runs.
+
+## Pfeiffer Vacuum Quadera (`.qmp`, reader `pfeiffer-qmp`)
+
+Open the measurement file directly on the site or desktop, pass it to the MCP file tools, or run
+`mzlab-cli file convert invented.qmp --out converted`. The companion text export is optional.
+The reader recognizes the 29-column measurement history in a Jet 4 database. It joins blocks by
+component and sorts each channel independently. The first recorded point across all channels
+sets time zero. Divide the difference in 100 ns ticks by 600,000,000 for minutes in mzML,
+or by 10,000,000 for seconds in the text export. Compare each channel separately, including
+its last point. No interpolation or rounding is applied to the stored currents.
+
+A mass summary identifies a current by its final timestamp and value. Only unique matches
+receive a mass. Other channels retain their component number. Current is in amperes and
+voltage in volts. Instrument settings and display layout are omitted. Damaged rows and missing
+declared records count as losses. Complete blocks remain readable if the table definition and
+at least one channel survive. Unsupported schemas and files exceeding the reading limits fail.

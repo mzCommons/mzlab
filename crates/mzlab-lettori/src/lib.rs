@@ -29,6 +29,8 @@ pub mod brukerftms;
 pub mod brukeryep;
 #[cfg(any(feature = "jcamp", feature = "tutte"))]
 pub mod exchange;
+#[cfg(any(feature = "misc", feature = "tutte"))]
+pub mod qmp;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
@@ -249,6 +251,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &ENTRY_ANDI,
         #[cfg(any(feature = "jcamp", feature = "tutte"))]
         &jcamp::reader::ENTRY,
+        #[cfg(any(feature = "misc", feature = "tutte"))]
+        &qmp::ENTRY,
         #[cfg(any(feature = "spc", feature = "tutte"))]
         &spc::reader::ENTRY,
         #[cfg(any(feature = "markup", feature = "tutte"))]

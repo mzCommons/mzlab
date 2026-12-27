@@ -32,6 +32,7 @@ export const FORMATI = [
   { re: /\.gaml$/i, ext: ".gaml", vendors: ["Thermo"], fmt: "GAML", st: "read" },
   { re: /\.animl$/i, ext: ".animl", vendors: ["ASTM"], fmt: "AnIML", st: "read" },
   { re: /\.mea$/i, ext: ".mea", vendors: ["G.A.S."], fmt: ".mea", st: "read" },
+  { re: /\.qmp$/i, ext: ".qmp", vendors: ["Pfeiffer Vacuum"], fmt: "Quadera", st: "read" },
   { re: /\.mzdb$/i, ext: ".mzdb", vendors: ["ProFI"], fmt: "mzDB", st: "read" },
   { re: /\.run$/i, ext: ".run", vendors: ["Shimadzu"], fmt: "Axima .run", st: "read" },
   { re: /\.xms$/i, ext: ".xms", vendors: ["Bruker", "Varian"], fmt: ".xms", st: "read" },
