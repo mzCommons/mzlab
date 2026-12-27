@@ -1,6 +1,7 @@
 {
   "VARIAN-SMS": {
     "branch": "codex/varian-sms",
+    "checkout": "475ae800d7624c0293b0882a2ca09b3c",
     "created": 1798350494,
     "expires": 1798379294,
     "lease": 28800,
