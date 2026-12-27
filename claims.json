@@ -33,19 +33,6 @@
     ],
     "seen": 1798376883
   },
-  "MENU-AUDIT": {
-    "branch": "codex/menu-audit",
-    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
-    "created": 1798397408,
-    "expires": 1798411808,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-header.css",
-      "tests_e2e/e2e_barra_fit.py"
-    ],
-    "seen": 1798397408
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
