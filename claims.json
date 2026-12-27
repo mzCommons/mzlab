@@ -1,4 +1,16 @@
 {
+  "AGILENT-ICP-B": {
+    "branch": "claude/agilent-icp",
+    "created": 1798377829,
+    "expires": 1798392229,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/agilent/icp.rs",
+      "crates/mzlab-core/tests/agilent_icp.rs"
+    ],
+    "seen": 1798377829
+  },
   "FLOW-MATCH-TOOLS": {
     "branch": "codex/flow-match-tools",
     "checkout": "086814a22d9f4bbdad8b22c3d116ec68",
