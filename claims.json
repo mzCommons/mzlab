@@ -80,6 +80,7 @@
   },
   "FUKUI-2D-DEFAULT": {
     "branch": "codex/fukui-2d-default",
+    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
     "created": 1798383814,
     "expires": 1798398214,
     "lease": 14400,
