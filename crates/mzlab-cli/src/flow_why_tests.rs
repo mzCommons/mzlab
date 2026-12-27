@@ -116,11 +116,12 @@ fn two_sample_wiff_flow_missing_finds_index_and_detections() {
         let _ = std::fs::remove_dir_all(&dir);
         return;
     }
+    // wiff_riferimento.py v2 expected_scan scales raw 60000 to ~1.00e9 (max bin) / ~4.39e9 (9-bin sum).
     let plan = r#"{"format":"mzflow/2","inputs":[{"name":"run.wiff@1","type":"raw"},{"name":"run.wiff@2","type":"raw"}],"steps":[
         {"id":"imp","step":"import.raw@1","in":{"files":["file:run.wiff@1","file:run.wiff@2"]}},
         {"id":"idx","step":"index.mzidx@1","in":{"source":["imp.raw"]}},
         {"id":"est","step":"features.estimate@1","in":{"index":["idx.index"]}},
-        {"id":"det","step":"features.detect@3","in":{"index":["idx.index"]},"params":{"floor":500000.0,"min_height":2000000.0}},
+        {"id":"det","step":"features.detect@3","in":{"index":["idx.index"]},"params":{"floor":10000000000.0,"min_height":20000000000.0}},
         {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
         {"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}}]}"#;
     let plan_path = dir.join("plan.json");
