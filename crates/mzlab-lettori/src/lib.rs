@@ -380,10 +380,8 @@ pub fn riconosci(fs: &mut FileSet) -> Option<&'static ReaderEntry> {
     best.map(|(_, v)| v)
 }
 
-/// Opens `fs` with the reader that recognises it, as it is (the sessions of the modules: the engine decides itself what it does with SRM scans), except
-/// a Thermo `.raw` (a TSQ keeps its SRM transitions only as scans) and the formats only this crate reads: their reader gives such transitions as
-/// chromatograms (`srm::SrmFromScans`). Every reader
-/// answers through `finite::Finished`: a NaN or infinite number of the file is an error, not a value.
+/// Leave SRM handling to the engine except for Thermo RAW and crate-only formats, where `SrmFromScans` supplies chromatograms.
+/// All readers pass through `finite::Finished`, which rejects NaN and infinity.
 pub fn open_bare(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_as(fs, limits, false, None)
 }
