@@ -7,7 +7,7 @@ license.workspace = true
 
 [features]
 # the Thermo `.raw` reader (`raw`, `rawlettore`, `rawfilter`, `metodo_raw`, the `opentfraw` dependency): the engine (mzlab-wasm) leaves it off and reaches it through the `thermo` readers module
-default = ["thermo", "agilent-d", "wiff-reader", "wiff-method", "mappa-dad", "dad-analisi", "precursori", "mobility", "statcmp", "cascade-figure"]
+default = ["thermo", "agilent-d", "wiff-reader", "wiff-method", "mappa-dad", "dad-analisi", "precursori", "mobility", "statcmp", "cascade-figure", "deflate64"]
 thermo = ["dep:opentfraw"]
 # the Agilent `.D` reader in the registry (`readers::LETTORI`): the engine (mzlab-wasm) leaves it off and reaches it through the `agilent` readers module (`native_external`), as the Thermo reader
 agilent-d = ["precursori"]
@@ -19,6 +19,8 @@ wiff-method = []
 statcmp = []
 # the SVG of the map cascade (`api/mapcascade&fig=svg`, `mapcascade/figure.rs`): the app and the CLI have it; the engine (mzlab-wasm, at its size limit) leaves it off and answers `err.request.badValue` for `fig`
 cascade-figure = []
+# the Deflate64 entries of a `.zip` (`zipread/inflate64.rs`): the app, the CLI and the `pack` module, which unpack what a user gives; the readers modules that open a container of their format leave them off
+deflate64 = []
 # the precursor chain, activation and energy of `<precursorList>` in the mzML writer (`mzmlwrite/spectrum.rs`): the readers that fill `SpectrumExtra::precursors` turn it on; the engine and the other readers modules (under a size limit) leave it off
 precursori = []
 # the points with their ion mobility (`mzmlwrite/frame.rs`) in the mzML writer and between a readers module and the engine: the readers that fill `SpectrumExtra::frame` (bruker) and the engine turn it on; the other readers modules (under a size limit) leave it off

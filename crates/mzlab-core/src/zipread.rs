@@ -1,6 +1,7 @@
 //! Reading a `.zip` that holds mass-spectrometry files (`file unzip`, the page's drop of a `.zip`; docs/agenti/zip-open.md): the central directory, the plan
 //! of which entries are kept, and one entry at a time inflated into a `FileSink` with its CRC and size checked. The same code runs in the app, the CLI and the
-//! page's `.wasm`, so the files written are the same bytes. Stored and deflate entries, ZIP64; encrypted entries and other methods are refused.
+//! page's `.wasm`, so the files written are the same bytes. Stored, deflate and Deflate64 entries (Windows writes the last for a file over 2 GB),
+//! ZIP64; encrypted entries and other methods are refused.
 
 use std::io::{self, Write};
 
@@ -16,6 +17,7 @@ use crate::zip::Crc32;
 
 mod archive;
 mod bare;
+mod inflate64;
 mod known;
 mod result;
 pub use archive::Archive;
@@ -25,6 +27,11 @@ const MAX_ENTRIES: usize = 1_000_000;
 const MAX_DIRECTORY: u64 = 512 << 20;
 /// Deflate never gives more than 1032 bytes for one; with the slack of a header the declared size of an entry must stay under this.
 const RATIO: u64 = 1032;
+/// The same for Deflate64, whose longest match (65,538 bytes) takes 18 bits.
+const RATIO_64: u64 = 29_128;
+/// The methods of an entry: 0 is stored.
+const DEFLATE: u16 = 8;
+const DEFLATE64: u16 = 9;
 /// Kept files that together inflate past `FREELY` bytes and past `DENSE` times their packed size are refused, unless the limit was typed by hand. Measured on
 /// synthetic runs (raw arrays, unit m/z axis): 182 times with every intensity at zero, 30 to 70 with a few signals.
 const DENSE: u64 = 250;
@@ -121,7 +128,8 @@ fn one(d: &[u8], p: usize) -> Result<(Option<Entry>, usize)> {
     if flags & 1 != 0 {
         return Err(Error::new("err.zip.unsupported").with("detail", "encrypted"));
     }
-    if method != 0 && method != 8 {
+    let deflate64 = cfg!(feature = "deflate64") && method == DEFLATE64;
+    if !matches!(method, 0 | DEFLATE) && !deflate64 {
         return Err(Error::new("err.zip.unsupported").with("detail", format!("method {method}")));
     }
     let name = String::from_utf8_lossy(raw).replace('\\', "/");
@@ -131,10 +139,10 @@ fn one(d: &[u8], p: usize) -> Result<(Option<Entry>, usize)> {
     if name.ends_with('/') {
         return Ok((None, next));
     }
-    let impossible = if method == 0 {
-        size != csize
-    } else {
-        size > csize.saturating_mul(RATIO) + 1024
+    let impossible = match method {
+        0 => size != csize,
+        DEFLATE64 => size > csize.saturating_mul(RATIO_64) + (1 << 16),
+        _ => size > csize.saturating_mul(RATIO) + 1024,
     };
     if impossible {
         return Err(Error::new("err.zip.bomb").with("name", name));
@@ -378,11 +386,15 @@ fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Re
     };
     let (mut at, mut buf) = (0u64, vec![0u8; STEP]);
     let mut fail: Option<io::Error> = None;
+    let mut ended = e.method != DEFLATE;
+    if cfg!(feature = "deflate64") && e.method == DEFLATE64 {
+        fail = inflate64::entry(src, start, e.csize, &mut f).err();
+        at = e.csize;
+    }
     let mut st = InflateState::new_boxed(DataFormat::Raw);
     let mut o = vec![0u8; OUT];
-    let mut ended = e.method == 0;
     'read: while at < e.csize && fail.is_none() {
-        let k = ((e.csize - at) as usize).min(STEP);
+        let k = (e.csize - at).min(STEP as u64) as usize;
         src.read_at(start + at, &mut buf[..k])?;
         at += k as u64;
         if e.method == 0 {
