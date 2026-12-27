@@ -20,7 +20,9 @@ pub fn is_run(dir: &Path) -> bool {
 }
 
 /// The ends of a name that is a run of its own, a file or a folder.
-const RUN_ENDS: [&str; 7] = [".d", ".raw", ".cdf", ".mzml", ".mzxml", ".wiff", ".lcd"];
+const RUN_ENDS: [&str; 8] = [
+    ".d", ".raw", ".cdf", ".mzml", ".mzxml", ".wiff", ".lcd", ".dx",
+];
 
 fn named_as_run(p: &Path) -> bool {
     let n = lower(p);

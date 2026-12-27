@@ -44,7 +44,7 @@ const BANCO = (() => {
   // the file whose scan types the menu of a cell lists: the one of the cell, or the first visible one of its tab
   function fileOf(p) {
     if (p.type === "spec" && E.files[p.k] && !E.files[p.k].gone) return E.files[p.k];
-    return tabFiles(p.tab || E.tab).filter(f => f.vis !== false && f.kind !== "mrm")[0] || null;
+    return tabFiles(p.tab || E.tab).filter(f => f.vis !== false && ESP.scans(f))[0] || null;
   }
   const baseOf = f => (f.file || "").split("#")[0];
   // the menu lists every scan type of the file: choosing one of another experiment (survey / product ions) moves the cell to that experiment
@@ -148,7 +148,7 @@ const BANCO = (() => {
   const MAXR = 8;
   const filesFor = lv => {
     const seen = new Set(), out = [];
-    vis().forEach(f => { const b = baseOf(f); if (f.kind === "mrm" || seen.has(b)) return; seen.add(b); const sib = E.files.find(g => !g.gone && baseOf(g) === b && (lv > 1 ? g.kind === "ms2" : g.kind === "full")); if (sib) out.push({ f: sib, vis: f }); });
+    vis().forEach(f => { const b = baseOf(f); if (!ESP.scans(f) || seen.has(b)) return; seen.add(b); const sib = E.files.find(g => !g.gone && baseOf(g) === b && (lv > 1 ? g.kind === "ms2" : g.kind === "full")); if (sib) out.push({ f: sib, vis: f }); });
     return out;
   };
   const rangeLabel = r => r.label || ((r.kind === "xic" ? `XIC ${r.mz}` : r.kind.toUpperCase()) + (r.filt ? " · " + r.filt : r.flv > 1 ? " · MS" + r.flv : ""));

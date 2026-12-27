@@ -52,7 +52,7 @@ const FILE_W = [1, 1.7, 2.4, 0.65];
 const fround = (/** @type {FileAperto} */ f) => (f.type === "blank" || f.colorSet || f.rank != null || f.place == null ? 0 : Math.floor(f.place / PAL.length) % FILE_W.length);
 const fwidth = (/** @type {FileAperto} */ f) => FILE_W[!PLAIN && PALS[UIP.pal].dash && f.rank != null ? f.rank % 4 : fround(f)];
 /** a line of the file's colour and width for its row in the list, only while some file takes a colour for the second time ("" otherwise) @param {FileAperto} f */
-const lineMark = f => (E.files.some((/** @type {FileAperto} */ x) => !x.gone && fround(x)) ? `<span class="flw" aria-hidden="true" style="background:${EH(f.color || "")};height:${Math.round(3 * fwidth(f))}px"></span>` : "");
+const lineMark = f => (E.files.some((/** @type {FileAperto} */ x) => !x.gone && fround(x)) ? `<span class="file-line" aria-hidden="true" style="background:${EH(f.color || "")};height:${Math.round(3 * fwidth(f))}px"></span>` : "");
 /** Gives every file its place in the palette. The parts of one physical file (Full Scan and MS2 of a DDA or DIA) share it: counted apart, eight DDA files showed only four colours. A place stays with its file
  * when others are added or removed, and is saved with the session; a new file takes the first place that no open file has. Two parts of the same kind (two MS2 levels) keep two places, they can be drawn together.
  * A blank is grey and takes none. @returns {FileAperto[][]} the entries that share a place */

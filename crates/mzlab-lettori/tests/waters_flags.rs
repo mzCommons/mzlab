@@ -101,3 +101,87 @@ fn an_unknown_mark_with_the_calibration_bit_keeps_the_stored_mz() {
         "{m}"
     );
 }
+
+/// `flags_folder` with `lines` at the end of its header.
+fn with_lines(lines: &str) -> Vec<(String, Vec<u8>)> {
+    let mut f = flags_folder(0x4C);
+    f.iter_mut()
+        .find(|(n, _)| n == "_HEADER.TXT")
+        .unwrap()
+        .1
+        .extend(lines.as_bytes());
+    f
+}
+
+/// The first m/z of functions 1 and 2 of a folder, and what the header of the first scan of function 1 says of the calibration.
+fn first_mz(files: Vec<(String, Vec<u8>)>) -> (f64, f64, String) {
+    let mut l = mzlab_lettori::open_bare(file_set(files), &Limits::sito()).unwrap();
+    let ix = l.index(0).unwrap().to_vec();
+    let at = |n: &str| ix.iter().position(|v| v.id.starts_with(n)).unwrap();
+    let (a, b) = (at("function=1 "), at("function=2 "));
+    let head = l.scan_header(0, a).unwrap();
+    let label = head.iter().find(|f| f.name == "m/z calibration").unwrap();
+    let label = label.valore.clone();
+    (
+        l.scan(0, a).unwrap().mz[0],
+        l.scan(0, b).unwrap().mz[0],
+        label,
+    )
+}
+
+/// The calibration changed in MassLynx after the run: a second polynomial, of the calibrated m/z (`T0`) or of its root (`T1`). It is of one function, the last line of a
+/// function counts, and scans stored calibrated do not take it. Rules measured with MSConvert on folders with these lines.
+#[test]
+fn a_cal_modification_corrects_the_calibrated_mz() {
+    let (plain, raw) = (calibrated(stored(peaks(0)[0].0)), stored(peaks(0)[0].0));
+    let t1 = 0.001 + 1.0002 * plain.sqrt();
+    for (lines, want, said) in [
+        (
+            "$$ Cal Modification 1: -0.02,1.0,T0\r\n",
+            plain - 0.02,
+            true,
+        ),
+        ("$$ Cal Modification 1: 0.001,1.0002,T1\r\n", t1 * t1, true),
+        (
+            "$$ Cal Modification 1: 9.0,1.0,T0\r\n$$ Cal Modification 1: 0.5,1.0,T0\r\n",
+            plain + 0.5,
+            true,
+        ),
+        ("$$ Cal Modification 2: 9.0,1.0,T0\r\n", plain, false),
+        ("$$ Cal Modification 1: 0.0,T0\r\n", plain, false),
+    ] {
+        let (one, two, label) = first_mz(with_lines(lines));
+        assert!((one - want).abs() < 1e-9, "{lines}: {one} vs {want}");
+        assert_eq!(two, raw, "{lines}");
+        assert_eq!(label.contains("Cal Modification"), said, "{lines}: {label}");
+    }
+}
+
+/// Without its calibration line the function has nothing to modify: the m/z stay as stored, as in MSConvert.
+#[test]
+fn a_cal_modification_alone_is_not_applied() {
+    let mut f = flags_folder(0x4C);
+    let head = f.iter_mut().find(|(n, _)| n == "_HEADER.TXT").unwrap();
+    head.1 = b"$$ Acquired Name: FLAGS_001\r\n$$ Cal Modification 1: 9.0,1.0,T0\r\n".to_vec();
+    assert_eq!(first_mz(f).0, stored(peaks(0)[0].0));
+}
+
+#[test]
+fn an_unreadable_cal_modification_leaves_its_function_out() {
+    for (lines, left) in [
+        ("$$ Cal Modification 1: -0.02,1.0,T9\r\n", 3),
+        ("$$ Cal Modification 1: -0.02,1.", 3),
+        ("$$ Cal Modific", 0),
+    ] {
+        let opened = mzlab_lettori::open_bare(file_set(with_lines(lines)), &Limits::sito());
+        let Ok(mut l) = opened else {
+            assert_eq!(left, 0, "{lines}");
+            continue;
+        };
+        let ix = l.index(0).unwrap().to_vec();
+        assert_eq!(ix.len(), left, "{lines}");
+        assert!(ix.iter().all(|v| v.id.starts_with("function=2 ")));
+        let m = l.method(0).unwrap();
+        assert!(m.contains("no whole Cal Modification line"), "{m}");
+    }
+}

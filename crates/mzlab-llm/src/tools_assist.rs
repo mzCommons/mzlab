@@ -1,4 +1,4 @@
-//! The tools of the data assistant (`data_inspect`, `params_propose`, `table_check`, `table_rows`, `ask_user`): read or propose only, never an edit
+//! The tools of the data assistant (`data_inspect`, `params_propose`, `table_check`, `table_rows`, `table_ms2`, `table_row`, `table_xic`, `ask_user`): read or propose only, never an edit
 //! or a run. Their arguments are closed schemas; the answers are built by Rust (`inspection/1`, `param-proposal/1`, `tabcheck/1`). Used by `tools::catalog`.
 
 use crate::tools::{object, quote, s, step_refs, Class, Tool};
@@ -6,6 +6,12 @@ use mzlab_core::step::Step;
 
 /// The check ids of `tabcheck/1` (`docs/schemi/tabcheck-1.json`).
 const CHECKS: &str = "[\"size\",\"blank\",\"contaminants\",\"qc_cv\",\"qc_intensity\",\"rt_drift\",\"duplicates\",\"adducts\",\"isotopes\",\"insource\",\"long_traces\",\"homologous\",\"missing\",\"structure\",\"polarity_units\"]";
+
+/// The id of a row, as `table_rows` gives it.
+fn row_id() -> String {
+    "{\"type\":\"integer\",\"minimum\":0,\"description\":\"The id that table_rows gives.\"}"
+        .to_string()
+}
 
 fn list(item: &str, max: usize) -> String {
     format!("{{\"type\":\"array\",\"items\":{item},\"maxItems\":{max}}}")
@@ -40,12 +46,19 @@ fn filter() -> String {
     object(&props, &["column", "op", "value"])
 }
 
-/// The five tools, in catalog order; `steps` is sorted by id.
+/// The eight tools, in catalog order; `steps` is sorted by id.
 pub fn tools(steps: &[&Step]) -> Vec<Tool> {
     let alias = list(&s("Alias of an open file."), 50);
     let rows = format!(
         "{{\"type\":\"integer\",\"minimum\":1,\"maximum\":50,\"default\":20,\"description\":{}}}",
         quote("At most 50 rows.")
+    );
+    let row =
+        "{\"type\":\"integer\",\"minimum\":0,\"description\":\"The id that table_rows gives.\"}"
+            .to_string();
+    let peaks = format!(
+        "{{\"type\":\"integer\",\"minimum\":1,\"maximum\":50,\"default\":30,\"description\":{}}}",
+        quote("At most 50 peaks, the most intense.")
     );
     let step_ids = list(&format!("{{\"enum\":{}}}", step_refs(steps)), 40);
     let ids = list(&s("Row id."), 50);
@@ -55,6 +68,9 @@ pub fn tools(steps: &[&Step]) -> Vec<Tool> {
         Tool { name: "params_propose", class: Class::Propose, description: "Parameter values for the given steps from the rules of the program, each with its source, confidence and reason; shown as a proposal.", input_schema: object(&[("steps", step_ids)], &["steps"]) },
         Tool { name: "table_check", class: Class::Read, description: "The checks of the program on the feature table of the last run: flags and the numbers behind them.", input_schema: object(&[("checks", checks)], &[]) },
         Tool { name: "table_rows", class: Class::Read, description: "Reduced rows of the feature table, by id or by one filter; at most 50.", input_schema: object(&[("ids", ids), ("where", filter()), ("limit", rows)], &[]) },
+        Tool { name: "table_ms2", class: Class::Read, description: "The MS2 peaks of one row of the feature table (m/z, relative intensity, the precursor), at most 50; the user agrees to this once, on the page, because spectra leave the computer.", input_schema: object(&[("id", row), ("limit", peaks)], &["id"]) },
+        Tool { name: "table_row", class: Class::Read, description: "Everything the table knows about one row, reduced: quality, identity, the cells per file (area, apex RT, state) and, for a product, its status, kinship and change; no spectrum.", input_schema: object(&[("id", row_id())], &["id"]) },
+        Tool { name: "table_xic", class: Class::Read, description: "The XIC of one row in each file, reduced to apex RT, height and area per file; no trace points.", input_schema: object(&[("id", row_id())], &["id"]) },
         Tool { name: "ask_user", class: Class::Propose, description: "Ask the user up to 5 closed questions, never one the program can answer; the answer comes back as the tool result.", input_schema: object(&[("questions", format!("{{\"type\":\"array\",\"minItems\":1,\"maxItems\":5,\"items\":{}}}", question()))], &["questions"]) },
     ]
 }

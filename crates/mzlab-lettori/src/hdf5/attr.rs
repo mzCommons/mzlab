@@ -1,4 +1,4 @@
-//! The attributes of a group or dataset, kept as messages of its object header (versions 1 to 3).
+//! The attributes of a group or dataset, messages (versions 1 to 3) of its object header or, when they are many, of a heap.
 use super::object;
 use super::value::{parse_type, Val};
 use super::{bad, Cur, File};
@@ -27,7 +27,11 @@ impl File {
         for m in &msgs {
             match m.kind {
                 object::ATTRIBUTE => out.extend(self.attribute(&m.data, keep)?),
-                object::ATTRIBUTE_INFO => self.no_dense_attributes(&m.data)?,
+                object::ATTRIBUTE_INFO => {
+                    for a in self.dense_attributes(&m.data)? {
+                        out.extend(self.attribute(&a, keep)?);
+                    }
+                }
                 _ => {}
             }
         }
@@ -35,16 +39,17 @@ impl File {
         Ok(out)
     }
 
-    /// Attributes in a fractal heap are where this reader does not go.
-    fn no_dense_attributes(&self, m: &[u8]) -> Result<()> {
+    /// The messages of the attributes kept in a heap, when there are many.
+    fn dense_attributes(&mut self, m: &[u8]) -> Result<Vec<Vec<u8>>> {
         let mut c = Cur::new(m);
         c.skip(1)?;
         if c.u8()? & 1 != 0 {
             c.skip(2)?;
         }
-        match c.uint(self.osz)? == self.undefined() {
-            true => Ok(()),
-            false => Err(bad("dense attribute storage")),
+        let (heap, tree) = (c.uint(self.osz)?, c.uint(self.osz)?);
+        match heap == self.undefined() {
+            true => Ok(Vec::new()),
+            false => self.dense(heap, tree),
         }
     }
 

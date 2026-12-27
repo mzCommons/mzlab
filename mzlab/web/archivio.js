@@ -50,13 +50,18 @@ export async function exclusive(/** @type {string} */ kind, /** @type {string} *
   return L.request("mzlab-job:" + kind + "/" + name, { mode: "exclusive" }, () => fn());
 }
 
-// storage: persist() once (the first file); before a big write the room is checked (sources + their index take about 1.8 times the size)
-let asked = false;
-export async function persistOnce() {
-  if (asked) return;
-  asked = true;
-  try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (_) { /* optional */ }
+// Without persist() a browser may delete the samples and the work by itself. Only a window can ask (a worker has no persist()), so the page calls this; one question
+// per visit, unless `again` (a batch that needs more room, quota-lotto.js). Firefox asks the person: the promise stays open until the answer, so no loading waits for it
+let asking = /** @type {Promise<boolean> | null} */ (null), pending = false;
+export function persistOnce(again = false) {
+  if (asking && (pending || !again)) return asking;
+  pending = true;
+  return asking = (async () => {
+    const s = navigator.storage;
+    try { return !!(s && s.persist) && (await s.persisted() || await s.persist()); } catch (_) { return false; } finally { pending = false; }
+  })();
 }
+// before a big write the room is checked (sources + their index take about 1.8 times the size)
 export const BIG = 50 << 20, ROOM = 1.8;
 // room promised to the files being loaded (file + index), not yet written: several files loaded together do not count the same free space twice
 const held = new Map();

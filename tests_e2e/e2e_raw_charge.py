@@ -1,5 +1,5 @@
 # e2e_raw_charge: the charge a Thermo .raw gives each peak of an MS2 reaches the spectrum panel, and «Charge in the labels» writes it where the isotope
-# clusters give none (#4774). Synthetic .raw (crates/mzlab-lettori/examples/thermo_synthetic --charges: 0, 1, 2, 3, 0, ... along the peaks), no laboratory data.
+# clusters give none (#4774). Synthetic .raw (crates/mzlab-lettori/examples/thermo_synthetic --charges: 0, 1, 2, 3, 0, ... along the peaks; every third one flagged as an exception), no laboratory data.
 # Needs the site and cargo: python3 tools/prepara_sito.py, then python3 tests_e2e/e2e_raw_charge.py
 # covers: mzlab/web/spec-deconv.js, mzlab/web/peak-info.js, crates/mzlab-core/src/rawreader/labels.rs, crates/mzlab-core/src/rawreader/extra.rs
 import os, subprocess, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -43,6 +43,14 @@ try:
             assert pg.evaluate(f"({MS2})._a.lbls.filter(l => l.m).every(l => /resolution/.test(l.tip))"), "the boxes of the labels have it too"
             assert pg.evaluate("__asked") == 1, pg.evaluate("__asked")
         step("the box of a peak says the resolution of the instrument", resolution)
+        def flags():
+            # the same answer names the peaks the instrument flagged: one in three, and only those boxes say so
+            wrong = pg.evaluate(f"""(q=>{{const mz=Array.from(q._a.data[0].d.mz);
+              return q._a.lbls.filter(l=>l.m).map(l=>[l.m,mz.findIndex(m=>Math.abs(m-l.m)<1e-4)%3===0,/exception/.test(l.tip)]).filter(x=>x[1]!==x[2])}})({MS2})""")
+            assert not wrong, wrong
+            assert pg.evaluate(f"({MS2})._a.lbls.some(l => l.m && /exception/.test(l.tip))"), "one label at least is of a flagged peak"
+            assert pg.evaluate("__asked") == 1, pg.evaluate("__asked")
+        step("the box of a flagged peak says the flag of the instrument", flags)
 finally: r.close()
 for n, s in steps: print(("PASS " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else " -- " + s))
 bad = [e for e in r.errs if e[0] in ("pageerror", "console.error")]

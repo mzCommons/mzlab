@@ -1026,8 +1026,9 @@ if (window.BARRA && BARRA.late) BARRA.late();
   css.textContent = "#dpanels .pnl{resize:none;max-width:100%}.pnl .pgrip{position:absolute;left:12px;right:12px;height:24px;z-index:5;cursor:ns-resize;touch-action:none}" +
     // 24 px box (WCAG 2.5.8, axe target-size) clipped so that the top one ends where the header starts (border 1 + padding 3): the header stays draggable in every engine
     ".pnl .pgrip.t{top:-11px;clip-path:inset(0 0 10px 0)}.pnl .pgrip.b{bottom:-11px;clip-path:inset(8px 0 0 0)}.pnl .pgrip.t::after{top:10px}.pnl .pgrip.b::after{top:8px}.pnl .pgrip::after{content:'';position:absolute;left:50%;width:34px;height:4px;margin-left:-17px;border-radius:2px;background:var(--line);opacity:0;transition:opacity .15s}" +
-    ".pnl:hover .pgrip::after,.pnl .pgrip:focus-visible::after,.pnl .pgrip.on::after{opacity:1}.pnl .pgrip:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}@media (pointer:coarse){.pnl .pgrip::after{opacity:.8}}" +
-    "@media (prefers-reduced-motion:reduce){.pnl .pgrip::after{transition:none}}";
+    ".pnl:hover .pgrip::after,.pnl .pgrip:focus-visible::after,.pnl .pgrip.on::after{opacity:1}.pnl .pgrip:focus-visible{outline:2px solid transparent;outline-offset:-2px}.pnl .pgrip:focus-visible::after{width:68px;margin-left:-34px;background:var(--accent)}@media (pointer:coarse){.pnl .pgrip::after{opacity:.8}}" +
+    // the clip leaves only the corners of a ring: with the focus the bar itself turns long and blue
+    "@media (forced-colors:active){.pnl .pgrip:focus-visible::after{background:Highlight}}@media (prefers-reduced-motion:reduce){.pnl .pgrip::after{transition:none}}";
   document.head.appendChild(css);
   const host = () => document.getElementById("dpanels");
   const pOf = (/** @type {HTMLElement} */ el) => E.panels.find((/** @type {Pannello} */ q) => q.el === el);

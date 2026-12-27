@@ -152,9 +152,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="print the result as JSON")
     ap.add_argument("--from-json", metavar="FILE", help="a recorded API answer {tag, pulls} instead of the network")
     ap.add_argument("--branch", metavar="release/X.Y", help="only the PRs that this branch holds")
+    ap.add_argument("--version", metavar="X.Y.Z", help="this version instead of the proposed one")
     ap.add_argument("--changelog", default=str(ROOT / "CHANGELOG.md"), help="file to write (default CHANGELOG.md)")
     ap.add_argument("--date", default=None, help="date of the section, YYYY-MM-DD (default today, UTC)")
     a = ap.parse_args(argv)
+    if a.version and not TAG.match(f"v{a.version}"):
+        ap.error("--version must be X.Y.Z")
     try:
         data = json.loads(Path(a.from_json).read_text(encoding="utf-8")) if a.from_json else fetch(branch=a.branch)
     except Network as e:
@@ -164,6 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     text = path.read_text(encoding="utf-8")
     held, emptied = unreleased(text)
     res = build(data, held)
+    res["version"] = a.version or res["version"]
     if not data["pulls"] and not any(held.values()):
         print(f"ERROR nothing to release since {res['previous']}", file=sys.stderr)
         return 3

@@ -56,6 +56,7 @@ mod edit_set;
 mod edit_sprout;
 #[cfg(feature = "check")]
 mod edit_xy;
+pub mod fragment_tree;
 pub mod fragmenter;
 pub mod fragments;
 mod fukui;
@@ -105,3 +106,13 @@ pub mod structure_file;
 pub mod structures;
 #[cfg(feature = "sub")]
 pub mod substructure;
+#[cfg(feature = "record")]
+mod tp_explain;
+#[cfg(feature = "record")]
+mod tp_next;
+#[cfg(feature = "record")]
+pub mod tp_products;
+#[cfg(feature = "record")]
+pub mod tp_rank;
+#[cfg(feature = "record")]
+pub mod tp_structures;

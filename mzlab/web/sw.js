@@ -336,14 +336,24 @@ const llenar = async () => {
   } catch (_) { return false; }
 };
 let filled = false, retry = FILL_RETRY_MS, notBefore = 0;
+/** A reset (reset.js, or the browser's own) deleted the app cache, but the page it reloads can find this same worker still running: the open cache still answers with the files that were to go. Dropped, and filled again. */
+const comprobar = async () => {
+  if (!appCache || !await appCache.catch(() => null) || await caches.has(APP).catch(() => true)) return;
+  appCache = prevP = fill = null; filled = false; notBefore = 0; retry = FILL_RETRY_MS;
+};
 /** Starts the fill FILL_AFTER_MS after the worker started, so the page's own requests go first. A fill with a failed file is started again by
  * the first request after a pause that doubles each time (it fetches only what is still missing): otherwise one dropped file left the cache
  * incomplete, and the site broken offline, for the whole life of the worker. */
-const arrancar = () => fill || (Date.now() < notBefore ? Promise.resolve() : (fill = new Promise(r => setTimeout(r, Math.max(0, FILL_AFTER_MS - (Date.now() - T0)))).then(ligeraDe).then(async l => /** @type {boolean | "light"} */ (l ? "light" : await llenar())).then(done => {
-  if (done === "light") { fill = null; return; }                     // Light mode: nothing fetched ahead; the switch to off starts it (ponerLigera)
-  if (done) { filled = true; return; }
-  notBefore = Date.now() + retry; retry = Math.min(retry * 2, FILL_RETRY_MAX_MS); fill = null;
-})));
+const arrancar = () => {
+  if (fill || Date.now() < notBefore) return fill || Promise.resolve();
+  const mine = fill = new Promise(r => setTimeout(r, Math.max(0, FILL_AFTER_MS - (Date.now() - T0)))).then(ligeraDe).then(async l => /** @type {boolean | "light"} */ (l ? "light" : await llenar())).then(done => {
+    if (fill !== mine) return;                                       // the cache it filled is gone (`comprobar`)
+    if (done === "light") { fill = null; return; }                     // Light mode: nothing fetched ahead; the switch to off starts it (ponerLigera)
+    if (done) { filled = true; return; }
+    notBefore = Date.now() + retry; retry = Math.min(retry * 2, FILL_RETRY_MAX_MS); fill = null;
+  });
+  return mine;
+};
 sw.addEventListener("install", (/** @type {ExtendableEvent} */ e) => e.waitUntil((async () => {
   // nav=cache and an older version active: this one fills its whole cache now and waits; the pages of the older one keep their files, and the
   // next page load takes this one over (`navegar`). An incomplete fill fails the install: the next check starts it again (what is stored stays)
@@ -425,6 +435,7 @@ const app = async (/** @type {Request} */ req, /** @type {(p: Promise<unknown>) 
  * nav=cache: from this version's complete cache at once, the manifest checked in the background (a newer version is installed, filled and announced;
  * the next page load is that version: this worker hands over and the page comes from the network). */
 const navegar = async (/** @type {Request} */ req, /** @type {FetchEvent} */ e) => {
+  await comprobar();
   const cache = await abrirApp(), u = new URL(req.url), q = u.searchParams.get("nav");
   if (q === "cache" || q === "network") await impostaNav(q === "cache");
   const pre = Promise.resolve(e.preloadResponse).catch(() => undefined);

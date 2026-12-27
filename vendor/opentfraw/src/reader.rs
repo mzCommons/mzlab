@@ -18,6 +18,7 @@ use crate::seq_row::SeqRow;
 
 mod coherence;
 mod device_log;
+mod first;
 mod guess;
 mod head;
 mod pda;
@@ -534,7 +535,8 @@ impl RawFileReader {
         if let Ok(len) = r.length() {
             if let Ok(computed) = crate::head_checksum::compute(&mut r, len) {
                 let stored = head.header.audit_start.checksum;
-                if computed != stored {
+                // the versions before 50 leave the field empty
+                if computed != stored && !(stored == 0 && head.header.found_version < 50) {
                     head.warnings
                         .push(Warning::HeaderChecksum { stored, computed });
                 }
@@ -564,6 +566,7 @@ impl RawFileReader {
             scan_events,
             declared_events,
             method_events,
+            row_parameters,
             end_pos: _,
         } = head;
         let version = header.version;
@@ -575,13 +578,11 @@ impl RawFileReader {
             (inst_log_header, inst_log),
             status_log,
             schemas_addr,
-        ) = if num_scans == 0 {
+        ) = if num_scans == 0 || row_parameters.is_some() {
+            let parameters = row_parameters.unwrap_or_else(GenericRecordStream::empty);
             (
                 Vec::new(),
-                (
-                    GenericDataHeader { fields: Vec::new() },
-                    GenericRecordStream::empty(),
-                ),
+                (parameters.header().clone(), parameters),
                 (
                     GenericDataHeader { fields: Vec::new() },
                     std::sync::Arc::<[GenericRecord]>::from(Vec::new()),
@@ -1159,32 +1160,33 @@ impl RawFileReader {
         {
             return Ok(None);
         }
+        let at = r.position();
         // 8 bytes per sample (the value) or 16 (the value and, on Dionex UV and temperature channels, its time in minutes)
-        let stride = if rh.data_addr.checked_add(8 * n) == Some(rh.own_addr) {
-            8
+        let (n, stride, blocks) = if rh.data_addr.checked_add(8 * n) == Some(rh.own_addr) {
+            (n, 8, false)
         } else if rh.data_addr.checked_add(16 * n) == Some(rh.own_addr) {
-            16
+            (n, 16, false)
+        } else if let Some(samples) = self.block_samples(r, &rh, n) {
+            (samples, 16, true)
         } else {
             return Ok(None);
         };
-        let at = r.position();
         let strings = read_inst_id_strings(r, at, 9);
-        let name = strings
-            .first()
-            .map(|t| t.trim().to_string())
-            .unwrap_or_default();
-        if name.is_empty() {
-            return Err(Error::UnsupportedOperation(
-                "analog trace without a readable channel name",
-            ));
-        }
         // the channel label, or the title of the value axis on the pumps that leave the label empty
         let label = |i: usize| strings.get(i).map_or("", String::as_str);
-        let unit = match pda::channel_unit(label(8), &name) {
-            "" => pda::label_unit(label(7), &name),
-            u => u,
-        }
-        .to_string();
+        let named = label(0).trim();
+        let (name, unit) = if named.is_empty() {
+            pda::unnamed_detector(label(7)).ok_or(Error::UnsupportedOperation(
+                "analog trace without a readable channel name",
+            ))?
+        } else {
+            let unit = match pda::channel_unit(label(8), named) {
+                "" => pda::label_unit(label(7), named),
+                u => u,
+            };
+            (named, unit)
+        };
+        let (name, unit) = (name.to_string(), unit.to_string());
         r.seek_to(rh.data_addr)?;
         r.check_count(n, stride)?;
         let mut values = Vec::with_capacity(n as usize);
@@ -1196,7 +1198,10 @@ impl RawFileReader {
             }
         }
         // the second number of a 16-byte sample is not a time on every device (zero on some pumps): the index says it for all
-        let time_min = if let Some(indexed) = self.sample_times(r, &rh, n) {
+        let time_min = if blocks {
+            pda::in_time_order(&mut times, &mut values);
+            times
+        } else if let Some(indexed) = self.sample_times(r, &rh, n) {
             indexed
         } else if stride == 16 {
             times
@@ -1269,6 +1274,7 @@ impl RawFileReader {
                 profile: None,
                 peaks,
                 charges: Vec::new(),
+                flags: Vec::new(),
                 resolutions: Vec::new(),
                 noise_nodes: Vec::new(),
             });
@@ -1660,7 +1666,7 @@ impl RawFileReader {
                 .final_reaction()
                 .map(|r| r.energy)
                 .filter(|&e| e > 0.0),
-            params.and_then(|p| p.activation_energy()),
+            params.and_then(|p| p.activation_energy_with(Some(event))),
             params.is_some_and(|p| p.activation_energy_is_nce()),
             event
                 .reactions
@@ -2076,8 +2082,23 @@ impl<'a> ScanParams<'a> {
             .filter(|&v| v > 0.0)
     }
 
+    /// [`Self::activation_energy`] of a scan with this event. Of a stepped NCE the event holds the one value the instrument shows in the filter: on a
+    /// Q Exactive the mean of the steps, on a Tribrid the step in the middle, so a value among the steps that is not the mean is taken.
+    pub fn activation_energy_with(&self, event: Option<&ScanEvent>) -> Option<f64> {
+        let mean = self.activation_energy()?;
+        let steps = self.activation_energy_steps();
+        // the number of an ETD or proton transfer reaction is a time
+        let shown = event
+            .filter(|e| !e.activation().is_some_and(|a| a.energy_is_time()))
+            .and_then(|e| e.final_reaction())
+            .map(|r| r.energy)
+            .filter(|e| (e - mean).abs() > 0.01)
+            .filter(|e| steps.iter().any(|s| s <= e) && steps.iter().any(|s| s >= e));
+        Some(shown.unwrap_or(mean))
+    }
+
     /// The NCE the method set, from the NCE labels (0 means "not set" and is skipped): the single value, or for a stepped NCE (`"20,35,60"`) the
-    /// mean of its steps, which is the energy the instrument writes in the scan filter. Without it a stepped scan fell to the eV label.
+    /// mean of its steps, which is the energy a Q Exactive writes in the scan filter. Without it a stepped scan fell to the eV label.
     fn nce(&self) -> Option<f64> {
         ["HCD Energy:", "HCD Energy V:", "CE:"]
             .iter()
@@ -2743,6 +2764,29 @@ mod tests {
             params("20.00,40.00,90.00").activation_energy_steps(),
             [20.0, 40.0, 90.0]
         );
+        // what the filter shows is in the event: the mean (Q Exactive), or the step in the middle (Tribrid)
+        let with = |flags: u32, energy: f64| {
+            let event = ScanEvent {
+                preamble: ScanEventPreamble {
+                    bytes: vec![0; 136],
+                },
+                reactions: vec![crate::scan_event::Reaction {
+                    precursor_mz: 500.0,
+                    unknown_double: 1.0,
+                    energy,
+                    unknown_long1: flags,
+                    unknown_long2: 0,
+                }],
+                fraction_collectors: Vec::new(),
+                coefficients: Vec::new(),
+                voltages: Vec::new(),
+            };
+            params("20.00,40.00,90.00").activation_energy_with(Some(&event))
+        };
+        assert_eq!(with(11, 50.0), Some(50.0));
+        assert_eq!(with(11, 40.0), Some(40.0));
+        assert_eq!(with(11, 0.0), Some(50.0));
+        assert_eq!(with(9, 60.0), Some(50.0), "a time");
     }
 
     /// A v66 table of events that give their own lengths (a FAIMS voltage in each, an MS3 with two reactions) fits no fixed layout: it is read

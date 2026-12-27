@@ -67,7 +67,7 @@ What is measured and why it is not done; how the CI works: `ci-fast.md`.
 ## WebAssembly: discarded levers
 Measurements and build state in `wasm-potential.md` (§3 numbers, §4 browser support). Each one discarded; retry only with the condition written.
 - **Wasm threads**: in stable Rust `wasm32-unknown-unknown` has no `atomics` (needs nightly, `-Zbuild-std`, `wasm-bindgen-rayon`) and GitHub Pages sends no COOP/COEP (a `coi-serviceworker`-style worker needs a reload on first visit and `require-corp` everywhere). Between files the pool already scales x4 (1, 2, 4 workers in 444, 449, 456 ms). Retry if `atomics` arrives in stable and the hosting sends COOP/COEP.
-- **memory64**: Safari only Technology Preview; 64-bit pointers cost extra bounds checks; budget and spill are already under 4 GiB (`memory.md`). Retry if Safari ships it and a real file exceeds 4 GiB.
+- **memory64**: Safari 27.3 (minimum 16.4); 64-bit pointers cost extra bounds checks; budget and spill are already under 4 GiB (`memory.md`). Retry if Safari ships it and a real file exceeds 4 GiB.
 - **Relaxed SIMD**: results differ between CPUs (FMA, min/max, dot), breaks bit-for-bit determinism. Not retried.
 - **Exception handling**: needs `panic = "unwind"` and therefore `-Zbuild-std` (nightly). Retry with unwind in stable for wasm.
 - **Explicit SIMD** (`core::arch::wasm32`, `portable_simd`): the hot loops are XML/base64/inflate (not vectorial) and AsLS/centroids (sequential dependencies); `portable_simd` is nightly. Retry if a profile shows a vectorisable loop at the top.
@@ -91,3 +91,4 @@ Measurements and build state in `wasm-potential.md` (§3 numbers, §4 browser su
 | Side list: one row instead of the whole list (FILES-LIST-INCREMENTAL) | discarded | 200 files, Chromium profile: `renderFileList` 0.55 of 10 s (5 %); threshold 15 % | the list passes 15 % |
 | Index of a heavy `.raw` built beside its copy (user `File`, or a shared ring fed by the copy) (COPY-NO-HASH-WAIT) | discarded | over 1 GB, 4 vCPU, drop → ready 9.8 s: second reader of the `File` 19 s; ring 9.1-10.1 s, for 90 lines and 64 MB. The rest is CPU: hashes, decoding | hashing gets several times faster |
 | Zoom, spectrum and XIC of 350-600 MB files; 3D surface as strips (3D-MAP-SPEED) | nothing to do; adopted | 6-215 ms already; strips: same pixels, gain inside the noise with software WebGL (`map-3d.md`) | a file passes 300 ms; a real GPU to measure on |
+| Lighter downloads (DRAW-RARE-PARTS) | discarded | Ketcher bundled again: same size; LZMA packs: -7.5 %, one more decoder; Linux CLI with `--icf=all`, packed relocations: 10.97 → 10.90 MB, glibc 2.36 | - |

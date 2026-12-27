@@ -72,6 +72,7 @@ pub(super) fn precursor_of(st: &crate::spechead::Stage, refer: Option<Arc<str>>)
 }
 
 /// `_filter_path`: `(\d+\.\d+)@([a-z]+)(\d+\.\d+)` (case-insensitive) in a Thermo filter string.
+/// A collision added to an electron transfer (`sa`) has a clause of its own with the same m/z: one stage, `ETHCD` or `ETCID`, with the energy of the collision.
 pub(crate) fn filter_path(f: &str) -> Option<Vec<(f64, String, f64)>> {
     if !f.contains('@') {
         return None;
@@ -123,6 +124,15 @@ pub(crate) fn filter_path(f: &str) -> Option<Vec<(f64, String, f64)>> {
             continue;
         }
         i += 1;
+    }
+    if f.contains(" sa ") {
+        out.dedup_by(|added, step| {
+            let same = added.0 == step.0;
+            if same {
+                (step.1, step.2) = (format!("ET{}", added.1), added.2);
+            }
+            same
+        });
     }
     if out.is_empty() {
         None

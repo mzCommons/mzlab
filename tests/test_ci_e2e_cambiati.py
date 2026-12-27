@@ -166,7 +166,7 @@ def test_agent_tools_do_not_expand_browser_selection():
 def test_signature_includes_base_image_selection_tree_and_modes():
     tree = b"100644 blob ab\tapp.js\0"
     sig = ci.fingerprint(tree, "main", ["a"], "image")
-    for path in (b"README.md", b"AGENTS.md", b"CLAUDE.md", b".github/CONTRIBUTING.md"):
+    for path in (b"README.md", b"AGENTS.md", b".claude/CLAUDE.md", b".github/CONTRIBUTING.md"):
         assert ci.fingerprint(tree + b"100644 blob cd\t" + path + b"\0", "main", ["a"], "image") == sig
     for extra in (b"120000 blob cd\tREADME.md", b"100644 blob cd\ttests/test_fixture.py",
                   b"100644 blob cd\tdocs/schemi/a.json", b"100644 blob cd\ttools/build.py"):

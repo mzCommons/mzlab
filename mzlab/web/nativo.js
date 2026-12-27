@@ -16,9 +16,9 @@ const NATIVO = {
     return f;
   },
   // the size to show: the one of the sample or members
-  size(f) { return f && f.mzlabNat ? f.mzlabNat.size : f && f.mzlabModulo ? f.mzlabModulo.size : f.size + (f.mzlabIbd ? f.mzlabIbd.size : 0); },
-  // the members of a file of the list: itself, and the `.ibd` of an `.imzML` (imzml-pair.js)
-  members(f) { return [f, ...(f.mzlabIbd ? [f.mzlabIbd] : [])].map(b => ({ name: b.name, blob: b })); },
+  size(f) { return f && f.mzlabNat ? f.mzlabNat.size : f && f.mzlabModulo ? f.mzlabModulo.size : f.size + (f.mzlabParts || []).reduce((n, b) => n + b.size, 0); },
+  // the members of a file of the list: itself, and the `.ibd` of an `.imzML`, the spectra of a `.dx`, the counts and the calibration of a `.run` (imzml-pair.js)
+  members(f) { return [f, ...(f.mzlabParts || [])].map(b => ({ name: b.name, blob: b })); },
   // the engine of the page when it reads the files of a maker as they are, else null
   async engine() { const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null; return rb && !rb.disabled && rb.nativo ? rb : null; },
   // Thermo .raw files: each is one sample; the other files go on as they are
@@ -42,10 +42,10 @@ const NATIVO = {
   // reads (`exts`) or an mzML the native readers take (`maybe(f)`, then MS-Numpress: a plain one is refused) becomes the samples the native side lists (`samplesOf`), named as the module names its mzML (`nameOf`); one the list already holds (`known`) is left out
   async desktop(files, exts, maybe, samplesOf, nameOf, known = async (/** @type {{ name: string, blob: Blob }[]} */ _mem) => false) {
     // the questions to the native side go out together, a few at a time (one after the other they held up a list of 100 files for over a second); the names are given after, in the order of the list
-    const isOnly = (/** @type {any} */ f) => exts.some(e => f.name.toLowerCase().endsWith(e)), found = new Map(), todo = files.filter(f => !f.mzlabNat && !f.mzlabModulo);
+    const isXml = (/** @type {any} */ f) => /\.xml$/i.test(f.name), isOnly = (/** @type {any} */ f) => exts.some(e => f.name.toLowerCase().endsWith(e)), found = new Map(), todo = files.filter(f => !f.mzlabNat && !f.mzlabModulo);
     const ask = async () => {
       for (let f = todo.shift(); f; f = todo.shift()) {
-        if (!isOnly(f) && !(f.name.toLowerCase().endsWith(".mzml") && await maybe(f))) continue;
+        if (!isOnly(f) && !(/\.(mzml|xml)$/i.test(f.name) && await maybe(f))) continue;
         const mem = NATIVO.members(f); if (isOnly(f) && await known(mem)) { found.set(f, { again: true }); continue; }
         found.set(f, { mem, s: await samplesOf(mem).then(r => r.samples, () => null) });
       }
@@ -53,7 +53,7 @@ const NATIVO = {
     await Promise.all(Array.from({ length: Math.min(8, todo.length) }, ask));
     const out = [];
     for (const f of files) {
-      const { mem, s, again } = found.get(f) || {}, only = isOnly(f);
+      const { mem, s, again } = found.get(f) || {}, only = isOnly(f) || isXml(f);
       if (again) continue;
       if (!s || !s.length) { out.push(f); continue; }
       const key = NATIVO.key(f.name);

@@ -43,6 +43,21 @@ fn activation_terms(a: Activation) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The terms of a step and of the collision added to its electron transfer (EThcD, ETciD), named as msconvert names it.
+fn step_terms(a: Option<Activation>, added: Option<Activation>) -> Vec<(String, String)> {
+    let mut out = a.map(activation_terms).unwrap_or_default();
+    let (term, name) = match added {
+        Some(Activation::HCD) => (
+            "MS:1002678",
+            "supplemental beam-type collision-induced dissociation",
+        ),
+        Some(Activation::CID) => ("MS:1002679", "supplemental collision-induced dissociation"),
+        _ => return out,
+    };
+    out.push((term.to_string(), name.to_string()));
+    out
+}
+
 /// The energy of a step as msconvert writes it: `MS:1000045` collision energy, also when Thermo gives it normalized (owner's choice, 9 Dec 2026: the
 /// tools that read Thermo mzML expect the term msconvert uses).
 fn energy_term(v: f64) -> (String, f64) {
@@ -60,8 +75,8 @@ fn reaction_precursor(r: &opentfraw::ReactionInfo, spectrum_ref: Option<String>)
         iso_target: Some(r.precursor_mz),
         iso_lower: half,
         iso_upper: half,
-        activation: r.activation.map(activation_terms).unwrap_or_default(),
-        energy: r.energy.map(energy_term),
+        activation: step_terms(r.activation, r.supplemental),
+        energy: r.energy.or(r.supplemental_energy).map(energy_term),
         spectrum_ref,
         ms_level: None,
     }
@@ -129,7 +144,10 @@ fn precursors(
         iso_target: p.target_mz,
         iso_lower: half,
         iso_upper: half,
-        activation: p.activation.map(activation_terms).unwrap_or_default(),
+        activation: step_terms(
+            p.activation,
+            p.reactions.last().and_then(|r| r.supplemental),
+        ),
         energy: p.collision_energy.map(energy_term),
         spectrum_ref,
         ms_level: None,

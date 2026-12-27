@@ -13,7 +13,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli serve SITE_FOLDER --open"),
     r("--version", "version commit build release dev cite citation provenance which build is this how to cite a dev build", &["commands"])
         .ex("mzlab-cli --version --json"),
-    r("file figure", "export plot chart vector scene PDF pixels DPI print", &["spectrum export", "trace chrom"])
+    r("file figure", "export plot chart vector scene PDF PowerPoint slide pixels DPI print", &["spectrum export", "trace chrom"])
         .ex("mzlab-cli file figure scene.json --format pdf --out figure.pdf --json"),
     r("file list", "inventory folder directory what is there", &["file inventory", "file info", "sample list"]),
     r("file inventory", "inventory samples checksum", &["file list", "sample list"]),
@@ -60,9 +60,11 @@ pub(crate) static RELATED: &[Rel] = &[
     r("quant union", "one target list for many series conditions replicates polarities join merge feature tables campaign across series contaminant flag before acquisition", &["quant targets", "features"]),
     r("quant targets", "target list several samples of one wiff file choose samples sample ids per sample column windows many files batches internal standard reference rt drift shift align retention time correction mass offset shift per polarity negative positive calibration error many targets every file one call area snr integrate loop thousands of calls full scan low resolution xic table state detected forced absent weak noise signals controls matrix false positives threshold shape gate half height width symmetry min_half max_fwhm max_asym ions per target ion counts cps to ions factor of each file poisson snr in ions dwell fill time scan type", &["trace xic", "quant union", "raw xic", "peak table", "dad delay"])
         .ex("mzlab-cli quant targets --targets T.csv A.mzML B.mzML --blank-pattern 'blank*' --min-sn 5 --set min_half=3 --rt-ref auto --log log.json"),
-    r("table mobility", "ccs collision cross section column feature table every row ion mobility tims timstof 1/k0 all features csv with ccs", &["trace mobility", "ion ccs", "table row"]).ex("mzlab-cli table mobility series.mzfeat run1.d run2.d --set z=1 --format csv"),
+    r("table mobility", "ccs collision cross section column feature table every row ion mobility tims timstof 1/k0 all features csv with ccs --isomers split isomers separate mobility peaks", &["trace mobility", "ion ccs", "table row"]).ex("mzlab-cli table mobility series.mzfeat run1.d run2.d --set z=1 --format csv"),
+    r("lib edit", "msp library editor curate clean fix repair correct metadata precursor adduct duplicates merge filter in-house spectra peak order validate", &["lib find", "spectrum export", "spectrum match"]).ex("mzlab-cli lib edit mylab.msp --fix --duplicates --out clean.msp"),
     r("table spectra", "ms2 spectra of every row feature table export mgf gnps2 gnps fbmn molecular networking sirius ms file msms consensus", &["table attrib", "spectrum export", "table row"]).ex("mzlab-cli table spectra series.mzfeat --index idx --format sirius --out series.ms"),
     r("trace mobility", "ion mobility ims tims timstof pasef 1/k0 inverse reduced mobility drift time mobilogram map isomers same mass separated by mobility heatmap frame ramp", &["trace xic", "spectrum get", "file info"]).ex("mzlab-cli trace mobility run.d --mz 364.12 --ppm 15 --rt 5.1,5.4"),
+    r("trace image", "maldi desi mass spectrometry imaging msi ion image picture map of an m/z over the pixels tissue section spatial distribution imzml fleximaging raster heatmap where transition mrm", &["trace xic", "spectrum get", "file info"]).ex("mzlab-cli trace image section.imzML --mz 734.5 --ppm 10 --norm tic"),
     r("dad purity", "uv peak purity co-elution hidden compound shoulder impure peak spectra across the peak similarity angle threshold dad pda diode array", &["dad peaks", "dad spectrum", "dad delay"]).ex("mzlab-cli dad purity f.wiff --rt 4.1,4.6"),
     r("dad delay", "delay lag detector pda uv dad ms offset flow cell tubing synchronise align uv to ms time shift correction", &["dad peaks", "dad ms-at", "file convert"]),
     r("table compare", "blank reference ratio subtraction candidate products background contaminant carryover matrix blank", &["table.filter", "tp.dig_lr"]),
@@ -104,6 +106,7 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli spectrum get f.mzML --rt 6,7 --ms-level 2 --sum"),
     r("spectrum compare", "compare two ms2 spectra cosine similarity match sample against standard reference library fragments matched ions explained unmatched collision energy same ce product ion spectrum identity confirm calibration", &["spectrum get", "spectrum list", "spectra.match"]).ex("mzlab-cli spectrum compare sample.mzML std.mzML --a-rt 6.2 --b-rt 6.3 --a-precursor 253.1"),
     r("spectrum residual", "subtract reference ms2 spectrum minus standard what is left unexplained remainder residual mixture chimeric co-eluting two compounds parent product transformation shifted fragments scale explained shared left search the remainder", &["spectrum compare", "spectrum get", "spectra.match"]).ex("mzlab-cli spectrum residual mix.mzML std.mzML --a-rt 6.2 --b-rt 6.3"),
+    r("spectrum injections", "flow injection fia injection plug detect find replicate injections no column background stream carrier", &["spectrum ions", "spectrum get", "file info"]).ex("mzlab-cli spectrum injections fia.mzML"),
     r("spectrum ions", "direct infusion syringe flow injection nanospray fia table of ions one row per ion mean spectrum no chromatography rsd stability share of scans charge isotopes", &["spectrum get", "ion match", "features"]).ex("mzlab-cli spectrum ions infusion.mzML --min-rel 1 --format csv"),
     r("spectrum header", "scan info header metadata cvparam userparam trailer noise reaction isolation collision energy scaninfo", &["spectrum get", "spectrum list", "raw info"]).ex("mzlab-cli spectrum header run.raw --scan 1"),
     r("ion pattern", "isotope pattern chlorine bromine", &["features.group", "ion mz"]),
@@ -117,6 +120,8 @@ pub(crate) static RELATED: &[Rel] = &[
         .ex("mzlab-cli mol draw 'smiles:CCO' --format svg --out ethanol.svg"),
     r("mol parent", "parent compound card formula mass adducts isotope pattern logp pka prediction reference ms2 smiles molfile inchi", &["mol draw", "ion mz", "mol measure"]),
     r("mol parent-ms2", "reference ms2 scan check verify parent card spectrum exists missing sha256 hash peaks product ion vendor raw wiff agilent", &["mol parent", "spectrum get"]),
+    r("mol product", "transformation product structure elucidation position site of hydroxylation substitution where is the change isomers candidates smiles probability zone ms2 fragments low resolution triple quadrupole", &["tp.position", "mol frag-atoms", "tp.generate"])
+        .ex("mzlab-cli mol product request.json --out structures.json"),
     r("mol biot", "biotransformer metabolites metabolism prediction input file output file csv import export imported hypotheses enzyme reaction provenance", &["tp.generate", "mol parent", "mol link"])
         .ex("mzlab-cli mol biot 'smiles:CCO' --out parent.csv"),
     r("flow record", "provenance record reproducible replay a run rerun repeat reproduce the same run again", &["flow verify", "flow command", "flow report"]),

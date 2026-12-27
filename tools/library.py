@@ -12,122 +12,33 @@ of the private data repository, so any chat, cloud container or workflow can fet
 One item = one run: its files (a .raw; a .wiff with its .wiff.scan; a whole .d folder) or one conversion of it. The item's metadata
 (`library-item/1`, with the SHA-256 and size of every original file) is the asset `<id>.json`; its bytes are the assets `<id>.00`,
 `<id>.01`, ...: the file itself cut in parts under the 2 GB asset limit, or, for several files, an uncompressed tar of them. A release
-holds at most 1000 assets: when `library` is full, `add` opens `library-2` and so on, and every command reads them all. Nothing is
-ever rewritten: a fetched copy is accepted only when every file has its catalog SHA-256. Data on stdout, progress on stderr; exit 0 ok,
-1 a hash mismatch or a failed transfer, 2 usage, 3 not found. A dev tool (standard library + the `gh` command), not part of the program.
+holds at most 1000 assets: when `library` is full, `add` opens `library-2` and so on, and every command reads them all. `list` and `fetch`
+keep the list of the assets for an hour (`--fresh` reads it again): GitHub counts the requests of the whole account. Nothing is ever
+rewritten: a fetched copy is accepted only when every file has its catalog SHA-256. Data on stdout, progress on stderr; exit 0 ok, 1 a hash
+mismatch or a failed transfer, 2 usage, 3 not found. A dev tool (standard library + the `gh` command), not part of the program.
 """
 import argparse
 import datetime
-import hashlib
 import json
 import os
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
+
+from library_pack import PART, Fail, blob, cut, describe, digest, item_id, join, log, members, sha256_of
 
 REPO = os.environ.get("MZLAB_LIBRARY_REPO", "Freeesta/mzlab-dati")
 TAG = os.environ.get("MZLAB_LIBRARY_TAG", "library")
 CACHE = Path(os.environ.get("MZLAB_LIBRARY_CACHE") or Path.home() / ".cache" / "mzlab-library")
 SHELF = int(os.environ.get("MZLAB_LIBRARY_SHELF", "1000"))  # GitHub's cap of assets per release
-PART = 1_900_000_000          # under GitHub's 2 GiB per asset, with room for the request
-CHUNK = 8 << 20
+LIST_AGE = 3600               # seconds a saved list of the assets stays good for the commands that only read
 SCHEMA = "library-item/1"
 FIELDS = ("access", "vendor", "instrument", "mode", "polarity", "resolution", "source", "license", "notes")
-
-
-class Fail(Exception):
-    def __init__(self, msg: str, code: int = 1):
-        super().__init__(msg)
-        self.code = code
-
-
-def log(msg: str) -> None:
-    print(msg, file=sys.stderr, flush=True)
-
-
-def sha256_of(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        while b := f.read(CHUNK):
-            h.update(b)
-    return h.hexdigest()
-
-
-def members(paths: list[Path]) -> list[tuple[Path, str]]:
-    """Every file of the run with its name inside the item: a folder (.d) keeps its relative tree, a file its own name."""
-    out = []
-    for p in paths:
-        if p.is_dir():
-            out += [(f, f.relative_to(p.parent).as_posix()) for f in sorted(p.rglob("*")) if f.is_file()]
-        else:
-            out.append((p, p.name))
-    names = [n for _, n in out]
-    if len(set(names)) != len(names):
-        raise Fail("two files of the item have the same name", 2)
-    return out
-
-
-def describe(files: list[tuple[Path, str]]) -> list[dict]:
-    rows = []
-    for p, name in files:
-        log(f"hashing {name}")
-        rows.append({"path": name, "size": p.stat().st_size, "sha256": sha256_of(p)})
-    return rows
-
-
-def item_id(rows: list[dict]) -> str:
-    """The id comes from the bytes: the first 16 hex of the SHA-256 of one file, or of the sorted (path, sha256) list of several."""
-    if len(rows) == 1:
-        return rows[0]["sha256"][:16]
-    text = "\n".join(f"{r['path']}\t{r['sha256']}" for r in sorted(rows, key=lambda r: r["path"]))
-    return hashlib.sha256(text.encode()).hexdigest()[:16]
-
-
-def digest(a: dict) -> str:  # "" when GitHub gives none
-    return (a.get("digest") or "").removeprefix("sha256:")
-
-
-def blob(files: list[tuple[Path, str]], tmp: Path) -> Path:
-    """The bytes to upload: the file itself, or a plain tar (no compression, members unchanged, no dates: a second copy of the run makes the same tar) of several."""
-    if len(files) == 1:
-        return files[0][0]
-    out = tmp / "item.tar"
-    with tarfile.open(out, "w", format=tarfile.PAX_FORMAT) as t:
-        for p, name in files:
-            t.add(p, arcname=name, recursive=False, filter=lambda m: m.replace(mtime=0, uid=0, gid=0, uname="", gname="", mode=0o644, deep=False))
-    return out
-
-
-def cut(src: Path, iid: str, tmp: Path, part: int = PART) -> list[Path]:
-    """`<id>.00`, `<id>.01`, ... : byte ranges of `src`; one part is a link to the source, no copy."""
-    size = src.stat().st_size
-    if size <= part:
-        dst = tmp / f"{iid}.00"
-        os.symlink(src.resolve(), dst)
-        return [dst]
-    parts = []
-    with open(src, "rb") as f:
-        for i in range((size + part - 1) // part):
-            dst = tmp / f"{iid}.{i:02d}"
-            left = part
-            with open(dst, "wb") as o:
-                while left and (b := f.read(min(CHUNK, left))):
-                    o.write(b)
-                    left -= len(b)
-            parts.append(dst)
-    return parts
-
-
-def join(parts: list[Path], dst: Path) -> None:
-    with open(dst, "wb") as o:
-        for p in parts:
-            with open(p, "rb") as f:
-                while b := f.read(CHUNK):
-                    o.write(b)
 
 
 def gh_cmd() -> list[str]:
@@ -184,12 +95,26 @@ def assets_of(rel: dict) -> dict[str, dict]:
         page += 1
 
 
-def assets() -> dict[str, dict]:
-    """The assets of every shelf by name."""
+def saved_list() -> Path:
+    return CACHE / f"assets-{REPO.replace('/', '-')}-{TAG}.json"
+
+
+def assets(max_age: float = 0) -> dict[str, dict]:
+    """The assets of every shelf by name. The list takes some twenty requests of the hourly limit that every chat of the account shares, so
+    it is saved: a command that only reads gives `max_age`, the seconds a saved one stays good."""
+    path = saved_list()
+    if max_age and path.exists() and time.time() - path.stat().st_mtime < max_age:
+        return json.loads(path.read_text(encoding="utf-8"))
     have = shelves()
     if not have:
         raise Fail(f"no release {TAG} in {REPO} (or no access)", 3)
-    return {n: a for rel in have for n, a in assets_of(rel).items()}
+    keep = ("id", "name", "size", "state", "digest")
+    out = {n: {k: a[k] for k in keep if k in a} for rel in have for n, a in assets_of(rel).items()}
+    CACHE.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.part")
+    tmp.write_text(json.dumps(out), encoding="utf-8")
+    tmp.replace(path)
+    return out
 
 
 def download(asset: dict, dst: Path) -> None:
@@ -202,6 +127,7 @@ def download(asset: dict, dst: Path) -> None:
 
 
 def drop(asset: dict) -> None:
+    saved_list().unlink(missing_ok=True)
     gh("api", "-X", "DELETE", f"repos/{REPO}/releases/assets/{asset['id']}")
 
 
@@ -213,6 +139,7 @@ def upload(rel_id: int, path: Path, tries: int = 3) -> None:
         try:
             got = json.loads(gh("api", "-X", "POST", url, "-H", "Content-Type: application/octet-stream", "--input", str(path.resolve())))
             if got.get("state") == "uploaded" and got.get("size") == path.stat().st_size:
+                saved_list().unlink(missing_ok=True)
                 return
             log(f"{path.name}: {got.get('state')} {got.get('size')} bytes instead of {path.stat().st_size}")
         except Fail as e:
@@ -371,8 +298,18 @@ def cmd_add(a) -> int:
     return 0
 
 
+def read_only(work, fresh: bool):
+    """`work(assets)` on the saved list, and once more on a new one when something is not found with it: an item added or replaced since."""
+    if not fresh and saved_list().exists():
+        try:
+            return work(assets(LIST_AGE))
+        except Fail as e:
+            log(f"{e}; reading the list of the library again")
+    return work(assets())
+
+
 def cmd_list(a) -> int:
-    sel = [i for i in items() if (not a.vendor or a.vendor.lower() in i.get("vendor", "").lower())
+    sel = [i for i in read_only(items, a.fresh) if (not a.vendor or a.vendor.lower() in i.get("vendor", "").lower())
            and (not a.mode or a.mode.lower() in i.get("mode", "").lower()) and (not a.kind or i["kind"] == a.kind)]
     if a.json:
         print(json.dumps([{**i, "cached": place(i).exists() and not check(i, False)} for i in sel], indent=1))
@@ -385,17 +322,20 @@ def cmd_list(a) -> int:
 
 
 def cmd_fetch(a) -> int:
-    have = assets()
-    every = items(have)
-    chosen = pick(every, a.keys)
-    if a.with_conversions:
-        ids = {i["id"] for i in chosen}
-        chosen += [i for i in every if i.get("of") in ids and i not in chosen]
-    out = []
-    for i in chosen:
-        root = fetch(i, have)
-        out.append({"id": i["id"], "kind": i["kind"], "of": i.get("of"), "variant": i.get("variant"),
-                    "dir": str(root), "files": [str(root / f["path"]) for f in i["files"]]})
+    def work(have: dict[str, dict]) -> list[dict]:
+        every = items(have)
+        chosen = pick(every, a.keys)
+        if a.with_conversions:
+            ids = {i["id"] for i in chosen}
+            chosen += [i for i in every if i.get("of") in ids and i not in chosen]
+        out = []
+        for i in chosen:
+            root = fetch(i, have)
+            out.append({"id": i["id"], "kind": i["kind"], "of": i.get("of"), "variant": i.get("variant"),
+                        "dir": str(root), "files": [str(root / f["path"]) for f in i["files"]]})
+        return out
+
+    out = read_only(work, a.fresh)
     if a.json:
         print(json.dumps(out, indent=1))
     else:
@@ -468,16 +408,21 @@ def cmd_catalog(a) -> int:
     return 0
 
 
+FRESH = "read the list of the library from GitHub also when the saved one is less than an hour old"
+
+
 def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("list", help="the items of the library")
     p.add_argument("--vendor"), p.add_argument("--mode"), p.add_argument("--kind", choices=("original", "conversion"))
     p.add_argument("--json", action="store_true")
+    p.add_argument("--fresh", action="store_true", help=FRESH)
     p = sub.add_parser("fetch", help="download (or reuse) items, check every SHA-256, print the paths")
     p.add_argument("keys", nargs="+", help="id (or its start) or a file name")
     p.add_argument("--with-conversions", action="store_true", help="also the conversions of the items named")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--fresh", action="store_true", help=FRESH)
     p = sub.add_parser("verify", help="re-hash the cached copies; --remote: check the release itself, downloading nothing")
     p.add_argument("keys", nargs="*")
     p.add_argument("--remote", action="store_true", help="parts missing, unfinished or of another size, and stray assets")

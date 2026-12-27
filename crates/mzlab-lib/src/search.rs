@@ -162,6 +162,17 @@ pub struct Hit {
     pub spec: Spec,
 }
 
+/// An identity hit whose best score is under this says nothing: it is not listed (measured in `docs/agenti/library-floor.md`).
+pub const MIN_SCORE: f64 = 0.1;
+
+impl Hit {
+    /// No shared peak, or entropy, denoised entropy and cosine all under `MIN_SCORE`: only the precursor mass agrees.
+    pub fn is_weak(&self) -> bool {
+        let best = self.entropy.max(self.entropy_denoised).max(self.cosine);
+        self.pairs.is_empty() || best < MIN_SCORE
+    }
+}
+
 /// Every library spectrum with the query's polarity (or none known) and a precursor within the tolerance, best entropy first.
 pub fn identity<S: Source>(lib: &Library<S>, q: &Query, o: &IdentityOpts) -> Result<Vec<Hit>> {
     identity_with(lib, q, o, o.frag_da)

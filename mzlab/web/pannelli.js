@@ -267,7 +267,8 @@ function cleanupOrphanPanels() {
         }
       } else if ((p.type === "chrom" || p.type === "mrm" || p.type === "xic")) {
         const tab = p.tab || E.tab;
-        const fs = ms2PairFiles(p) || (tab && tab !== E.tab ? tabFiles(tab) : shownFor(p)).filter((/** @type {MzFile} */ f) => f.vis && !f.gone);
+        const own = p.type === "chrom" && tab === "trace";      // the chart of a detector stays while a file with that detector is shown
+        const fs = ms2PairFiles(p) || (own || tab && tab !== E.tab ? tabFiles(tab) : shownFor(p)).filter((/** @type {MzFile} */ f) => f.vis && !f.gone && (!own || holdsTrace(p, f)));
         if (fs.length === 0 && !ms2Rehome(p)) {
           toClose.push(p);
         }
@@ -705,7 +706,7 @@ function ctl(/** @type {Pannello} */ p) {
   const rtbar = p.type === "map" ? "" : `<label class="muted" title="${I18N.t("ctl.rt.title")}"><i>RT</i> ${I18N.t("ctl.range.from")} <input data-o="rt0" class="mzf" aria-label="RT ${I18N.t("ctl.range.from")}" inputmode="decimal" autocomplete="off" value="${p.zoom ? fmt2(p.zoom[0]) : ""}" placeholder="${I18N.t("ctl.rt.min")}"> ${I18N.t("ctl.range.to")} <input data-o="rt1" class="mzf" aria-label="RT ${I18N.t("ctl.range.to")}" inputmode="decimal" autocomplete="off" value="${p.zoom ? fmt2(p.zoom[1]) : ""}" placeholder="${I18N.t("ctl.rt.max")}"> min</label>`;
   const hasScan = sfl.length > 0, ms2s = TF.filter((/** @type {MzFile} */ x) => x.kind === "ms2"), UF = shownFor(p), hasPda = (p.kind === "pda" || !UF.length ? TF : UF).some((/** @type {MzFile} */ x) => x.pda);   // detectors of the files this panel shows (never of a hidden one: the panel would open empty); the one it plots now stays
   const firstPress = { done: false }, anKinds = [...new Map(TF.flatMap((/** @type {MzFile} */ x) => x.analog || []).map((/** @type {Bag} */ a) => [a.kind === "pressure" && !firstPress.done && (firstPress.done = true) ? "press" : "an:" + a.id, a])).entries()].filter(([v, a]) => v === p.kind || !UF.length || UF.some((/** @type {MzFile} */ x) => (x.analog || []).some((/** @type {Bag} */ b) => v === "press" ? b.kind === "pressure" : b.id === a.id)));  // [value, trace] of the analog traces of the files of the tab
-  if (p.type === "chrom" && ((!hasScan && p.kind === "bpc") || (!hasPda && p.kind === "pda") || (isAnalog(p.kind) && p.kind !== "reg" && !anKinds.some(([v]) => v === p.kind)) || (p.kind === "reg" && !(window.REGISTRO && REGISTRO.has(TF) !== false)))) p.kind = "tic";  // options that make no sense for these files are switched off
+  if (p.type === "chrom" && ((!hasScan && p.kind === "bpc") || (!hasPda && p.kind === "pda") || (isAnalog(p.kind) && p.kind !== "reg" && !anKinds.some(([v]) => v === p.kind)) || (p.kind === "reg" && !(window.REGISTRO && REGISTRO.has(TF) !== false)))) p.kind = T === "trace" ? ESP.segnale(UF[0] || TF[0]) : "tic";  // options that make no sense for these files are switched off
   const precs = [...new Set(ms2s.flatMap((/** @type {MzFile} */ x) => x.precursors))].sort((a, b) => a - b);
   const precSel = precs.length && p.kind !== "pda" ? `<select data-o="prec" style="flex:none;min-width:7em" title="${I18N.t("ctl.prec.title")}" aria-label="${I18N.t("ctl.prec.title")}"><option value="">${I18N.t("ctl.prec.all")}</option>${precs.map(v => `<option value="${v}" ${String(p.prec) === String(v) ? "selected" : ""}>${v}</option>`).join("")}</select>` : "";
     const blanks = TF.filter((/** @type {MzFile} */ x) => x.kind !== "mrm" || p.type === "mrm"), bkOn = p.bk !== "" && p.bk != null && E.files[+p.bk];
@@ -743,7 +744,7 @@ function ctl(/** @type {Pannello} */ p) {
     if (isF) mChips.push(I18N.t("corr.file.short", { label: (E.files[+mc.now.slice(1)] || {}).label || "" })); else if (mc.now === "tract") mChips.push(I18N.t("corr.tract")); else if (mc.now === "auto") mChips.push(I18N.t("corr.snip"));
     mChips.push(...MAPPA.optChips(p));
     const mPar = (/** @type {string} */ inner) => `<span class="cpar"><button class="bt cparl" type="button" data-a="cpar" aria-expanded="${!!p._parOpen}" title="${I18N.t("ctl.cpar.titleMap")}" aria-label="${I18N.t("ctl.cpar.map")}">${I18N.t("ctl.cpar.map.lab")} &#9662;</button>${mChips.map(t => `<button class="chip" type="button" data-a="cparchip" title="${I18N.t("ctl.cpar.titleMap")}">${EH(t)}</button>`).join("")}<span class="sp-pop cpop" ${p._parOpen ? "" : "hidden"}>${inner}</span></span>`;
-    const kindSel = cur.pda && pdaMapOk(cur) ? `<select data-o="mapKind" class="mzlv" title="${I18N.t("ctl.kind.pda.title")}" aria-label="${I18N.t("ctl.kind.pda.title")}"><option value="ms"${p.mapKind !== "pda" ? " selected" : ""}>MS</option><option value="pda"${p.mapKind === "pda" ? " selected" : ""}>${I18N.t("ctl.kind.pda")}</option></select>` : `<span class="muted mzlv" title="${I18N.t("ctl.map.level.title")}">MS<sup>${lvf}</sup></span>`;
+    const kindSel = cur.kind === "trace" ? `<span class="muted mzlv" title="${I18N.t("ctl.kind.pda.title")}">${I18N.t("ctl.kind.pda")}</span>` : cur.pda && pdaMapOk(cur) ? `<select data-o="mapKind" class="mzlv" title="${I18N.t("ctl.kind.pda.title")}" aria-label="${I18N.t("ctl.kind.pda.title")}"><option value="ms"${p.mapKind !== "pda" ? " selected" : ""}>MS</option><option value="pda"${p.mapKind === "pda" ? " selected" : ""}>${I18N.t("ctl.kind.pda")}</option></select>` : `<span class="muted mzlv" title="${I18N.t("ctl.map.level.title")}">MS<sup>${lvf}</sup></span>`;
     c.innerHTML = G(I18N.t("ctl.map.grp.file"), (sf.length < 2 ? "" : `<span class="mzfs">${mapNav(p, sf, fol, isF ? +mc.now.slice(1) : null, -1)}<select data-o="k" aria-label="${I18N.t("ctl.map.file")}" title="${fol ? I18N.t("ctl.map.follow") : I18N.t("ctl.map.file")}">${sf.map((/** @type {MzFile} */ x) => opt(x.k, fol ? E.cur : p.k, x.label)).join("")}</select>${mapNav(p, sf, fol, isF ? +mc.now.slice(1) : null, 1)}</span>`) + kindSel) + mCorr + corrInfo(p) +
       mPar(`<label class="muted" title="${isF ? "" : I18N.t("ctl.map.norm.need") + " "}${I18N.t("ctl.map.norm.title")}">${I18N.t("ctl.map.norm.lab")} <select data-o="norm"${isF ? "" : " disabled"}>${opt("abs", p.norm, I18N.t("ctl.map.norm.abs"))}${opt("max", p.norm, I18N.t("ctl.map.norm.max"))}${opt("tic", p.norm, I18N.t("ctl.map.norm.tic"))}${p.mapKind === "pda" ? opt("fit", p.norm, I18N.t("ctl.map.norm.fit")) : ""}</select></label>${p.mapKind === "pda" && window.MAPDAD ? MAPDAD.controls(p, num, opt, isF) : ""}<span data-mzslot="diff"></span>` +
         `<span data-mzslot="feat"></span><details class="mzcol"${p._colOpen ? " open" : ""}><summary>${I18N.t("ctl.map.colors")}</summary><label class="muted" title="${I18N.t("ctl.map.scale.title")}">${I18N.t("ctl.map.scale.lab")} <select data-o="scale">${opt("lin", p.scale, I18N.t("ctl.map.scale.lin"))}${opt("sqrt", p.scale, I18N.t("ctl.map.scale.sqrt"))}${opt("log", p.scale, I18N.t("ctl.map.scale.log"))}${opt("gamma", p.scale, I18N.t("ctl.map.scale.gamma"))}</select></label>` +
@@ -763,7 +764,7 @@ function ctl(/** @type {Pannello} */ p) {
     const idle = fol || ONEF;  // one file ticked: the spectrum follows it, so neither the file menu nor «Overlay files» can act and neither is shown
     c.innerHTML = (idle ? "" : `<select data-o="k" aria-label="${I18N.t("ctl.map.file")}">${(prodTab && fl.length ? fl : vf.length ? vf : f).map((/** @type {MzFile} */ x) => `<option value="${x.k}" ${x.k === p.k ? "selected" : ""}>${EH(x.label)}</option>`).join("")}</select>`) + (prodTab || idle ? "" : SPECBAR.overlay(p, p.level > 1, I18N.t("ctl.spec.overlayMs2"))) +
             (hasMs2 ? `<select data-o="level" aria-label="${I18N.t("ctl.spec.levelLab")}"${off(T0 === "ms2", I18N.t("ctl.spec.levelMs2"))}><option value="1" ${p.level === 1 ? "selected" : ""}>MS1</option><option value="${msn}" ${p.level > 1 ? "selected" : ""}>MS${msn}</option></select>` : "") +
-      corrWidget(p, { files: f.filter((/** @type {MzFile} */ x) => x.kind !== "mrm" && !(idle && x.k === act.k)), min: 0, cur: p.bg === "w" ? "tract" : p.bg === "x" ? "" : p.bg !== "" && p.bg != null && !(idle && +p.bg === act.k) ? "f" + p.bg : sref0 && !(idle && sref0.k === act.k) ? "f" + sref0.k : "", snip: false, dis: "", tractDesc: I18N.t("corr.tract.spec"), idle: "ssub" }) + corrInfo(p) +
+      corrWidget(p, { files: f.filter((/** @type {MzFile} */ x) => ESP.scans(x) && !(idle && x.k === act.k)), min: 0, cur: p.bg === "w" ? "tract" : p.bg === "x" ? "" : p.bg !== "" && p.bg != null && !(idle && +p.bg === act.k) ? "f" + p.bg : sref0 && !(idle && sref0.k === act.k) ? "f" + sref0.k : "", snip: false, dis: "", tractDesc: I18N.t("corr.tract.spec"), idle: "ssub" }) + corrInfo(p) +
       (p.bg === "w" ? FONDOSP.box(p) : "") +
       (p.level > 1 ? `<select data-o="prec" aria-label="${I18N.t("ctl.prec.title")}" style="min-width:7em"><option value="">${I18N.t("ctl.prec.all")}</option>${(prodTab ? precN : [...new Set(f.flatMap((/** @type {MzFile} */ x) => x.precursors))].sort((a, b) => a - b).map(v => ({ prec: v }))).map((/** @type {Bag} */ e) => `<option value="${e.prec}" ${String(p.prec) === String(e.prec) ? "selected" : ""}>${e.prec}</option>`).join("")}</select>` : "");
   }
@@ -845,7 +846,7 @@ const xicTraceFor = (/** @type {number} */ mz, /** @type {Pannello | null | unde
 };
 // over: a trace already made by the caller (button «XIC» of the spectrum, xic-spettro.js), else the default one
 /** @param {number} mz @param {Pannello | null} [after] @param {Pannello | null} [panel] @param {Bag} [over] */
-function xicDirect(mz, after, panel, over) {
+function xicDirect(mz, after, panel, over, view = {}) {
   if (!over && after && after.type === "spec" && after.level > 1 && window.XICBTN) {      // a fragment: its trace is in the scans of its precursor
     if (!panel && XICBTN.fragPeak(after, mz)) return null;
     if (panel) over = XICBTN.fragOne(after, mz) || undefined;
@@ -854,7 +855,7 @@ function xicDirect(mz, after, panel, over) {
   const tr = over || xicTraceFor(mz, panel);
   if (!(panel && E.panels.includes(panel))) window.XICBTN?.prefetch(tr);
   if (panel && E.panels.includes(panel)) { COMMANDS.run("xic.traces", panel, () => panel.traces.push(...[].concat(tr))); ctl(panel); draw(panel); reveal(panel); return panel; }
-  const np = openWithUndo(addPanel("xic", { traces: [].concat(tr) }));
+  const np = openWithUndo(addPanel("xic", { traces: [].concat(tr), ...view }));
   if (after && E.panels.includes(after)) {
     np.el.classList.add("drag"); np.y = after.y + after.h; np.el.style.top = np.y + "px"; void np.el.offsetHeight; np.el.classList.remove("drag");
     stackAfter(np, after); relayout(); fitHost();

@@ -10,7 +10,8 @@ try:
         wait_for_js(pg, "!!E.panels.find(p=>p.type==='spec'&&p._a&&p._a.hrp)")
         pg.evaluate("setActive(E.panels.find(p=>p.type==='spec'&&p._a&&p._a.hrp))"); drawer(pg, "cmp")
         pg.wait_for_selector("#cx-out table, #cx-out .muted", timeout=20000)
-        pg.fill("#cx-mz", "317.16425"); pg.wait_for_selector("#cx-out tr[data-i]", timeout=20000)
+        # the answer for the typed mass, not the table of the top peak that is already there
+        was = pg.inner_text("#cx-out"); pg.fill("#cx-mz", "317.16425"); pg.wait_for_function("was => document.querySelector('#cx-out tr[data-i]') && document.querySelector('#cx-out').innerText !== was", arg=was, timeout=20000)
         pg.evaluate("window.__rm = 0; new MutationObserver(m => { for (const x of m) window.__rm += x.removedNodes.length; }).observe(document.querySelector('#hri-body'), {childList: true, subtree: true}); 0")
         pg.evaluate("E.panels.find(p=>p.type==='spec'&&p._a&&p._a.hrp).el.scrollIntoView({block:'center'}); 0")
         bb = pg.locator(".pnl.spec canvas").first.bounding_box()

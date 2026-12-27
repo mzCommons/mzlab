@@ -1,7 +1,7 @@
 //! The agent contract on every command of the table: `--help`/`-h`, unknown options, `--json`, exit codes 4 and 5, `error/1`, a newline at the end of stdout; python3 builds the synthetic `.wiff` (`tools/wiff_grande.py`) and without it the test fails.
 use crate::cmd::entries;
 use crate::{
-    execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd_tests::MISSING as PACK,
+    execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd::tests::MISSING as PACK,
     raw_cmd::tests::MISSING as RAW, samples_import::tests::MISSING as IMPORT,
     samples_pair::tests::MISSING as PAIR, spectrum_cmd::match_tests::MISSING as MATCH,
     spectrum_cmd::residual_tests::MISSING as RESID, spectrum_cmd::HEADER_MISSING as HEADER,
@@ -17,6 +17,8 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["flow", "missing", "/nonexistent/run", "--mz", "100"],
     &["file", "sequence", "/nonexistent/x.sld"],
     &["lib", "default", "/no/x.mzML", "--catalog", "/no/c.json"],
+    &["lib", "edit", "/no/lib.msp"],
+    &["spectrum", "injections", "/no/x.mzML"],
     &["lib", "find", "x", "/no/lib.mgf"],
     &["lib", "manifest", "/no/lib.mgf"],
     &["campaign", "decide", "/nonexistent/c", "--decision", "{}"],
@@ -225,12 +227,14 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "open", "/nonexistent/f.cdxml"],
     &["mol", "cut", "/nonexistent/m.mol", "--set", "bonds=1-2"],
     &["mol", "mech", "/nonexistent/r.json"],
+    &["mol", "product", "/nonexistent/r.json"],
     &["file", "inventory", "/nonexistent/x.wiff"],
     &["db", "ref-list", "/nonexistent/l.csv"],
     &["dad", "subtract", "/no/x.mzML", "/no/y.mzML"],
     &["dad", "trace", "/nonexistent/x.mzML"],
     &["dad", "ms-at", "/nonexistent/x.mzML", "--rt", "1"],
     &["trace", "mobility", "/nonexistent/x.mzML"],
+    &["trace", "image", "/nonexistent/x.imzML"],
     &["table", "mobility", "/no/t.mzfeat", "/no/x.mzML"],
     &["table", "spectra", "/no/t.mzfeat", "--index", "/no"],
     &["dad", "delay", "/nonexistent/x.mzML"],
@@ -303,6 +307,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
 ];
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
+    "file fetch", // reads a public record, no file of the user
     "licenses",
     "report",
     "spectrum link",

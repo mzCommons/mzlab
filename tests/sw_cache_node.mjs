@@ -41,7 +41,7 @@ function mondo(net = { ...FILES }, man = manifest(), isolates = true, app = "abc
   const ctx = {
     self: sw, location: { origin: "https://x.test", href: O + "sw.js" }, Date: class extends Date { static now() { return Date.now() + st.skew; } }, URL, Headers, Response, Request, AbortController, crypto: crypto.webcrypto, console: { info() {}, warn() {} }, importScripts() {}, NOMI: { CACHE_APP: "mzlab-app-", CACHE_BIG: "mzlab-big-", CACHE_PREFIX: "mzlab-", ISOLATES: isolates },
     setTimeout: (f, ms) => { f.ms = ms; timers.push(f); return timers.length; },
-    caches: { open, keys: async () => [...stores.keys()], delete: async n => stores.delete(n), match: async (r, o) => { for (const n of o?.cacheName ? [o.cacheName].filter(x => stores.has(x)) : stores.keys()) { const hit = await (await open(n)).match(r, o); if (hit) return hit; } } },
+    caches: { open, keys: async () => [...stores.keys()], has: async n => stores.has(n), delete: async n => stores.delete(n), match: async (r, o) => { for (const n of o?.cacheName ? [o.cacheName].filter(x => stores.has(x)) : stores.keys()) { const hit = await (await open(n)).match(r, o); if (hit) return hit; } } },
     fetch: async (r, init) => {
       const u = new URL(typeof r === "string" ? r : r.url);
       st.fetches.push(u.pathname.slice(1));
@@ -110,6 +110,20 @@ function mondo(net = { ...FILES }, man = manifest(), isolates = true, app = "abc
   await w.get("static/app.js"); w.st.net["static/app.js"] = "changed()";
   assert.equal(await (await w.get("static/app.js")).text(), "app()");
   assert.equal(w.netCount("static/app.js"), 1);
+}
+{ // a reset deleted the caches, and the page it reloads finds this same worker: a deleted cache that is still open answers in a browser, so the worker must drop it, and fill the new one
+  const w = mondo();
+  await w.get("static/app.js");
+  const fill = async () => { for (const f of w.timers.splice(0).filter(f => f.ms <= 2500)) f(); await new Promise(r => setTimeout(r, 50)); };
+  await fill();
+  assert.ok(w.stores.get("mzlab-app-abc").has(O + ".fill-done"), "filled");
+  await (await w.ctx.caches.open("mzlab-app-abc")).put(O + "static/app.js", new Response("broken()"));
+  assert.equal(await (await w.get("static/app.js")).text(), "broken()", "the stored copy answers");
+  await w.ctx.caches.delete("mzlab-app-abc");
+  await w.get("", { mode: "navigate" });
+  assert.equal(await (await w.get("static/app.js")).text(), "app()", "not from the deleted cache");
+  await fill();
+  assert.ok(w.stores.get("mzlab-app-abc")?.has(O + ".fill-done"), "filled again");
 }
 { // a body that is not the one of the manifest is served but never stored
   const w = mondo({ ...FILES, "static/app.js": "other()" });

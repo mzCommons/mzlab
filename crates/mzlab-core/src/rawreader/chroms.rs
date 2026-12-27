@@ -22,7 +22,7 @@ pub(super) fn analog_kind(t: &opentfraw::AnalogTrace) -> ChromKind {
 }
 
 /// A pressure channel in pascal, as msconvert writes it (and the mzML says so with `UO:0000110`); a UV channel whose label names no unit is in mAU, as its detector
-/// writes it; any other channel as the file gives it.
+/// writes it; a conductivity channel without one is in µS; any other channel as the file gives it.
 pub(super) fn in_known_unit(
     kind: ChromKind,
     mut t: opentfraw::AnalogTrace,
@@ -32,8 +32,16 @@ pub(super) fn in_known_unit(
         t.unit = "pascal".into();
     } else if kind == ChromKind::Pda && t.unit.is_empty() {
         t.unit = "mAU".into();
+    } else if t.unit.is_empty() && is_conductivity(&t) {
+        t.unit = "µS".into();
     }
     t
+}
+
+/// A conductivity channel of a Dionex ion chromatograph (`CD_1`, `CD_1_Total` of a `CD-6000`). Chromeleon 6 labels it `µS`; the ICS-6000 driver leaves the unit of the
+/// label blank, with values on the same scale.
+fn is_conductivity(t: &opentfraw::AnalogTrace) -> bool {
+    t.name.starts_with("CD_") && t.model.starts_with("CD-")
 }
 
 /// Id, kind and samples of every analog channel; two channels with the same name get the number of their controller after it.

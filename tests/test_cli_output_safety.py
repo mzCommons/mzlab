@@ -31,6 +31,7 @@ def binary():
 # Exercise the real dispatcher, including commands with their own writers.
 # Keep arguments local and deterministic, with no vendor data or network.
 CASES = {
+    "lib edit": "small.msp --fix",
     "quant union": "targets.csv",
     "quant targets": "--targets targets.csv msn.mzML",
     "table pfas": "tablediff/a.mzfeat",
@@ -44,6 +45,7 @@ CASES = {
     "file sequence": "sequence/synthetic-v66.sld",
     "file functions": "msn.mzML",
     "file index": "msn.mzML",
+    "trace image": "pixel.mzML --format png",
     "trace cascade": "msn.mzML",
     "raw masscal": "msn.mzML",
     "raw cache": "msn.mzML",
@@ -56,6 +58,7 @@ CASES = {
     "spectrum list": "msn.mzML",
     "spectrum header": "msn.mzML --scan 1",
     "spectrum ions": "msn.mzML",
+    "spectrum injections": "msn.mzML",
     "estimate": "msn.mzML",
     "features": "msn.mzML --notes notes.json",
     "sample table": "msn.mzML",
@@ -107,8 +110,10 @@ ELSEWHERE = {
     "raw log": "needs a vendor file",
     "method check": "needs a vendor method",
     "db normative build": "downloads its sources",
+    "file fetch": "downloads from an archive (fetch_cmd_tests.rs writes the files, with invented answers)",
 }
 SMALL = {
+    "small.msp": "Name: Alpha\nPrecursorMZ: 177.1022\nNum Peaks: 2\n60.5 10\n50.5 100\n",
     "standards.csv": "id,conc\n1,10\n2,20\n",
     "areas.csv": "file,id,area,state\nmsn.mzML,1,10,detected\n",
     "design.json": '{"schema":"design/1","conditions":[{"name":"a","replicates":3,"levels":{}}],"reference":null,'
@@ -163,6 +168,11 @@ def test_keep_previous_output(binary, flow_run, tmp_path, command, mode):
     args = command.split() + [str(data / x) if "/" in x and not x.startswith("/") else x for x in words]
     small_files(tmp_path)
     shutil.copy(MZML, tmp_path / "msn.mzML")
+    if command == "trace image":
+        # Give the first scan a stage position so the PNG writer reaches the destination.
+        pixel = ('<scan><cvParam cvRef="IMS" accession="IMS:1000050" name="position x" value="1"/>'
+                 '<cvParam cvRef="IMS" accession="IMS:1000051" name="position y" value="1"/>')
+        (tmp_path / "pixel.mzML").write_text(MZML.read_text().replace("<scan>", pixel, 1))
     if command.startswith("quant "):
         (tmp_path / "targets.csv").write_text("id,mz,rt,rt_min,rt_max\n1,100,1,0,2\n")
     target = folder / "previous.json"

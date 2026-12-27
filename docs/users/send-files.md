@@ -9,20 +9,32 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Maker | Files | Tried on |
 |---|---|---|
 | Thermo | `.raw` | Q Exactive family, Orbitrap XL, Velos and Eclipse, LTQ, TSQ Vantage, Quantiva and Altis |
+| Thermo | `.dxf`, `.cf`, `.did`, `.caf`, `.scn` of Isodat | isotope-ratio instruments: MAT 253, Delta series, 253 Ultra |
+| Thermo | `.dat` | sector field ICP-MS of the ELEMENT series |
 | SCIEX | `.wiff` with its `.wiff.scan` | API 4000, QTRAP 3200, 4000, 4500, 5500, 6500 and 6500+, Triple Quad 5500, TripleTOF 5600 and 6600: MRM, Q1, EMS, EPI, precursor and neutral loss scans |
 | SCIEX | `.t2d` | MALDI TOF/TOF 4700, 4800 and 5800: linear, reflector and MS/MS spectra |
 | Agilent | `.D` folders | 6410 triple quad, 6520 to 6550 Q-TOF, single quad |
 | Waters | `.raw` folders | Xevo TQ family, Xevo G2 Q-TOF, Synapt G2-Si |
 | Bruker | `.d` folders with `analysis.tdf` or `.tsf` | timsTOF, timsTOF Pro, HT, Ultra and fleX |
 | Bruker | `.d` folders with `analysis.baf` | micrOTOF-Q, maXis 4G, maXis impact; FT-ICR: apex-Qe and solariX XR |
+| Bruker | `.d` folders with `ser` or `fid` and no `analysis.baf` | FT-ICR: solariX, spectra computed from the signal |
 | Bruker | Folders of spots, each with `fid` and `acqus` | MALDI-TOF of the flex series: microflex, autoflex, ultraflex, rapifleX |
 | Bruker | `.d` folders with `.mcf` files, from flexImaging | ultrafleXtreme |
 | Bruker | `.xms`, alone or inside a `.d` folder | EVOQ LC-TQ Elite and EVOQ GC-TQ Select: MRM and Q1 scans |
-| Shimadzu | `.lcd` and `.qgd` | LCMS-2020, LCMS-8060NX, LCMS-9030, LCMS-IT-TOF, GCMS-QP2010, GCMS-TQ8040, GCMS-TQ8050 |
+| Shimadzu | `.lcd`, `.qgd` and `.gcd` | LCMS-2020, LCMS-8060NX, LCMS-9030, LCMS-IT-TOF, GCMS-QP2010, GCMS-TQ8040, GCMS-TQ8050 |
 | PNNL | `.uimf` | drift tube and SLIM ion mobility instruments with a TOF |
 | LECO | `.peg`, `.smp` | Pegasus GC-MS and GCxGC-MS (Pegasus HT, 4D and BT), ChromaTOF 4 and 5 |
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
+| TOFWERK | `.h5` of TofDaq | PTR-TOF and icpTOF |
+| IONTOF | `.itm`, `.ita`, `.itmx`, `.itax` of SurfaceLab 6 and 7 | TOF.SIMS 5 and hybrid SIMS with an Orbitrap |
+| Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
+| JEOL | `.jpf`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV |
+| Open formats | JCAMP-DX `.jdx`, `.dx` with mass spectra | any maker |
+| Open formats | GAML `.gaml`, AnIML `.animl`, `.spc` of GRAMS, mzDB | converters of MassLynx and Xcalibur, AnIML 0.90, mzDB of a Q Exactive |
+| G.A.S. | `.mea` | FlavourSpec GC-IMS: chromatograms |
+| Shimadzu | `.run` with its `.raw` and `.cal` | Axima Resonance (MALDI): MS, MS2 and MS3 spectra |
+| PerkinElmer | `.raw` of TotalChrom | gas chromatographs with FID or TCD: chromatogram |
 
 For many of these models we have only one or two files, often with no independent check. A second file from the same model is useful too.
 
@@ -37,7 +49,7 @@ These are the files we would most like to see:
 - **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, and ion mobility runs.
 - **Any maker**: a file that mzLab opens with an error, opens in part, or opens with values that differ from the instrument software.
 
-Two kinds of files cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted, and Bruker FT-ICR folders without `analysis.baf`, which need the maker's own library. For these, export to mzML with the instrument software.
+One kind of file cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted. For it, export to mzML with the instrument software.
 
 ## How to offer a file
 

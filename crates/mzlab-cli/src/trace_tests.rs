@@ -377,3 +377,59 @@ mod thin;
 
 #[path = "trace_withmz_tests.rs"]
 mod trace_withmz_tests;
+
+/// A collector's userParam overrides the generic counts term required on its array.
+#[test]
+fn collector_units_reach_cli_and_mcp_and_only_common_units_label_the_sum() {
+    use crate::cmd::mcp::{tests as mcp, Share};
+    let mut server = mcp::server("trace_collector_units", Share::Summary);
+    let file = server.root.join("collectors.mzML");
+    let path = file.to_string_lossy();
+    let collector = |i: usize, unit: &str| {
+        let trace = chrom(
+            i,
+            &format!("SIM SIC name=cup{i}"),
+            "MS:1001472",
+            r#" unitName="number of detector counts""#,
+            [1., 2.],
+        );
+        if unit.is_empty() {
+            trace
+        } else {
+            trace.replace(
+                "<binaryDataArrayList",
+                &format!(r#"<userParam name="unit" value="{unit}"/><binaryDataArrayList"#),
+            )
+        }
+    };
+    let first = "sim:SIM SIC name=cup0";
+    for (a, b, expected, sum) in [
+        ("mV", "mV", "mV", "mV"),
+        ("mV", "counts per second", "mV", "mixed"),
+        ("", "mV", "counts", "mixed"),
+        ("", "", "counts", "counts"),
+    ] {
+        let xml = format!(
+            r#"<mzML><run><chromatogramList count="2">{}{}</chromatogramList></run></mzML>"#,
+            collector(0, a),
+            collector(1, b)
+        );
+        std::fs::write(&file, xml).unwrap();
+        for (id, unit) in [(first, expected), ("tic", sum)] {
+            let cli = text(run(&["trace", "chrom", &path, "--id", id, "--json"]));
+            let doc: serde_json::Value = serde_json::from_str(&cli).unwrap();
+            assert_eq!(doc["y_unit"], unit);
+            // The in-process MCP test cannot change the working directory.
+            let arg = path.replace('\\', "/");
+            let args =
+                serde_json::json!({"args":[arg.trim_start_matches("//?/")],"flags":{"id":id}});
+            let result = mcp::call(&mut server, "trace_chrom", &args.to_string());
+            let answer = mcp::text_of(&result);
+            assert_eq!(mcp::exit_of(&result), 0., "{answer}");
+            let payload: serde_json::Value = serde_json::from_str(&answer).unwrap();
+            assert_eq!(payload["y_unit"], unit, "{answer}");
+            assert_eq!(payload["points"], doc["points"]);
+        }
+    }
+    let _ = std::fs::remove_dir_all(server.root);
+}

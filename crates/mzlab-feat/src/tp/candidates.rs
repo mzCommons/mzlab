@@ -287,7 +287,7 @@ pub fn candidates_json(o: &mut Out, c: &[FitCandidate]) {
 }
 
 /// The keys a ranked candidate adds: `score`, `cuts` (null = no piece), `d_o`, `d_h`, `shared`, `losses`, `explained`, `m1`, `shape`, and `group` when the formula
-/// takes a conjugation group.
+/// takes a conjugation group, and `loss` when the MS2 of the row loses a conjugation group (glucuronide, sulfate).
 fn ranked_json(o: &mut Out, k: &Ranked) {
     let part = |v: Option<f64>| v.map(|v| round(v, 3));
     o.raw(",\"score\":").num(round(k.score, 2));
@@ -301,6 +301,9 @@ fn ranked_json(o: &mut Out, k: &Ranked) {
     o.raw(",\"shape\":").opt(part(k.shape));
     if let Some(g) = &k.group {
         o.raw(",\"group\":").str(g);
+    }
+    if let Some(l) = &k.loss {
+        o.raw(",\"loss\":").str(l);
     }
 }
 
@@ -328,6 +331,7 @@ pub fn candidates_from(a: &[Value]) -> Vec<FitCandidate> {
                 m1: f(x, "m1"),
                 shape: f(x, "shape"),
                 group: x.get("group").and_then(Value::str).map(str::to_string),
+                loss: x.get("loss").and_then(Value::str).map(str::to_string),
             }),
         })
         .collect()

@@ -27,11 +27,12 @@ pub fn flow_insilico_pieces(
     Ok(o.raw("]").0.clone())
 }
 
-/// `spectra.insilico` in the browser: the text `flow run` writes (`mzlab_feat::flow_insilico::insilico_text`). `suspects` is a CSV list, a `screen/1` text or the catalogue of the
+/// `spectra.insilico` in the browser: the text `flow run` writes (`mzlab_feat::flow_insilico::insilico_text`). `algorithm` is the id of the plan ("" = the default). `suspects` is a CSV list, a `screen/1` text or the catalogue of the
 /// package; for a package `piece(file) -> Uint8Array` gives the inflated CSV of a piece the page has already checked (only the ones `flow_insilico_pieces` named are asked for).
 /// Errors are JSON `{"error_key","params"}` texts.
 #[wasm_bindgen]
 pub fn flow_insilico(
+    algorithm: &str,
     params_json: &str,
     name: &str,
     mgf: &[u8],
@@ -49,6 +50,6 @@ pub fn flow_insilico(
         }
         Ok(Uint8Array::new(&v).to_vec())
     };
-    mzlab_feat::flow_insilico::insilico_text(&params, (name, mgf), suspects, &mut get)
+    mzlab_feat::flow_insilico::insilico_text(algorithm, &params, (name, mgf), suspects, &mut get)
         .map_err(js_err)
 }

@@ -36,8 +36,13 @@ try:
             """Screen position of the trace i at time x (min): the point a user clicks."""
             return pg.evaluate(f"(()=>{{const p={P},a=p._a,s=a.sr[{i}],q=p.cv.getBoundingClientRect(),j=nearIdx(s.x,{x});return {{x:q.left+a.X({x}),y:q.top+a.Y(a.U(s,s.ys[j])),strip:q.top+a.H-M.b}}}})()")
         pg.evaluate("(()=>{const f=QUALITA.click;window.__ck=0;QUALITA.click=async(...a)=>{try{return await f.apply(QUALITA,a)}finally{window.__ck++}}})()")      # counts the answers of the engine
+        def settle():
+            """The table of the integrations follows the windows a moment later and, for the first one, moves the page up (integrazioni-manuali.js, bringUp): a click aimed before that lands on
+            another panel, one aimed after it can be under the bar of the panel. So the table is waited for, then the panel goes back to the middle of the window."""
+            wait_for_js(pg, "(()=>{const n=E.panels.reduce((k,p)=>k+(p.ints||[]).length,0),h=document.querySelector('#manint-h');return n===(h&&h.closest('[hidden]')===null?+(h.textContent.match(/\\d+/)||[0])[0]:0)})()")
+            frames(pg, 2); pg.evaluate(f"{P}.el.scrollIntoView({{block:'center'}})"); frames(pg, 2)
         def click(i, x, alt=False):
-            c = xy(i, x); k0 = pg.evaluate("window.__ck")
+            settle(); c = xy(i, x); k0 = pg.evaluate("window.__ck")
             # a real mouse gives whole CSS pixels and Chromium snaps a fractional position (down or to the nearest, by build); a flat trace sits a fraction of a pixel above the x-axis strip
             # (py > H - M.b, where a drag zooms the axis and never calls the engine), so the click is kept 4 px inside the plot: the trace nearest the pointer is still a flat one
             cx, cy = round(c["x"]), min(math.floor(c["y"]), math.floor(c["strip"]) - 4)

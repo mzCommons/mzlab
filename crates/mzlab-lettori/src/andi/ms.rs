@@ -180,7 +180,7 @@ impl AndiReader {
         scale(&mut mz, m);
         scale(&mut it, y);
         plausible(&mz)?;
-        agrees_with_tic(&it, self.indice.get(k).map_or(f64::NAN, |e| e.tic))?;
+        agrees_with_tic(&mz, &it, self.indice.get(k).map_or(f64::NAN, |e| e.tic))?;
         if mz.windows(2).any(|w| w[0] > w[1]) {
             let mut p: Vec<(f64, f64)> = mz.iter().copied().zip(it.iter().copied()).collect();
             p.sort_by(|a, b| a.0.total_cmp(&b.0));

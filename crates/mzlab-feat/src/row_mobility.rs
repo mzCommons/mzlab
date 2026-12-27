@@ -14,7 +14,7 @@ use crate::samples::Sample;
 pub const SCHEMA: &str = "row-mobility/1";
 
 /// The mobility at the apex of a row, the width at half height and the CCS (A2), as far as they are known.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Row {
     pub mob: f64,
     pub width: Option<f64>,
@@ -97,15 +97,27 @@ impl Mobility {
 
 /// What to read for a row: the file with its tallest area, the time window of the peak there and the charge (0 = not known).
 #[derive(Clone, Copy)]
-struct Ask {
-    file: usize,
-    rt: (f64, f64),
-    z: u32,
+pub(crate) struct Ask {
+    pub file: usize,
+    pub rt: (f64, f64),
+    pub z: u32,
+}
+
+/// The time window of the peak of `row` in `file`: its width around its apex, else the range of the row in the times of the file.
+pub(crate) fn window(t: &Aligned, row: usize, file: usize) -> (f64, f64) {
+    let c = t.cell(row, file);
+    let (apex, half) = (f64::from(t.apex_rt[c]), f64::from(t.width[c]) / 2.0);
+    if apex.is_finite() && half.is_finite() {
+        return (apex - half, apex + half);
+    }
+    let edges = (!t.meta.is_empty()).then(|| t.range_in(row, file));
+    let edges = edges.filter(|e| e.0 <= e.1);
+    edges.unwrap_or((t.rt[row], t.rt[row]))
 }
 
 /// `None` for a row without a peak in any file. A peak the file detected comes before one that was filled in. `z0` is the charge the user gave for the rows
 /// that have none (0 = none given).
-fn ask_of(t: &Aligned, row: usize, z0: u32) -> Option<Ask> {
+pub(crate) fn ask_of(t: &Aligned, row: usize, z0: u32) -> Option<Ask> {
     let area = |k: usize| measured(t, row, k).filter(|a| *a > 0.0);
     let rank = |k: usize| area(k).map(|a| (t.state[t.cell(row, k)] == CELL_DETECTED, a));
     let mut best: Option<(usize, (bool, f64))> = None;
@@ -117,40 +129,47 @@ fn ask_of(t: &Aligned, row: usize, z0: u32) -> Option<Ask> {
         }
     }
     let (file, _) = best?;
-    let c = t.cell(row, file);
-    let (apex, half) = (f64::from(t.apex_rt[c]), f64::from(t.width[c]) / 2.0);
     let meta = (!t.meta.is_empty()).then(|| t.meta.get(row));
-    let edges = meta.map(|_| t.range_in(row, file));
-    let rt = match edges.filter(|e| e.0 <= e.1) {
-        _ if apex.is_finite() && half.is_finite() => (apex - half, apex + half),
-        Some(e) => e,
-        None => (t.rt[row], t.rt[row]),
-    };
     let own = meta.map_or(0, |m| u32::from(m.charge.unsigned_abs()));
     Some(Ask {
         file,
-        rt,
+        rt: window(t, row, file),
         z: if own > 0 { own } else { z0 },
     })
 }
 
-/// `{"files":[{"file":0,"name":...,"ions":[[id,mz,rt0,rt1,z],...]},...]}`: the `ions` of `/api/mobility` for each file that has a row to read, by
-/// time: a caller that asks in parts reads each scan about once.
+/// One ion to read: its id in the request, the row, where, and the band of mobility when it is not the whole ion.
+pub(crate) type Ion = (u32, usize, Ask, Option<[f64; 2]>);
+
 fn ask(t: &Aligned, samples: &[Sample], z0: u32) -> String {
+    let asks = (0..t.len()).filter_map(|r| Some((t.id(r), r, ask_of(t, r, z0)?, t.band.of(r))));
+    request(t, samples, asks.collect())
+}
+
+/// `{"files":[{"file":0,"name":...,"ions":[[id,mz,rt0,rt1,z],...]},...]}`: the `ions` of `/api/mobility` for each file that has a row to read, by
+/// time: a caller that asks in parts reads each scan about once. An ion with a band has its two ends at the end (null = open).
+pub(crate) fn request(t: &Aligned, samples: &[Sample], mut asks: Vec<Ion>) -> String {
     let mut per: BTreeMap<usize, Out> = BTreeMap::new();
-    let asks = (0..t.len()).filter_map(|r| ask_of(t, r, z0).map(|a| (r, a)));
-    let mut asks: Vec<(usize, Ask)> = asks.collect();
     crate::sortc::by(&mut asks, |a, b| {
-        a.1.rt.0.total_cmp(&b.1.rt.0).then(a.0.cmp(&b.0))
+        a.2.rt.0.total_cmp(&b.2.rt.0).then(a.0.cmp(&b.0))
     });
-    for (row, a) in asks {
+    for (id, row, a, band) in asks {
         let j = per.entry(a.file).or_default();
         j.raw(if j.0.is_empty() { "[" } else { ",[" });
-        j.int(i64::from(t.id(row)));
+        j.int(i64::from(id));
         for v in [t.mz[row], round(a.rt.0, 6), round(a.rt.1, 6)] {
             j.raw(",").num(v);
         }
-        j.raw(",").int(i64::from(a.z)).raw("]");
+        j.raw(",").int(i64::from(a.z));
+        for v in band.into_iter().flatten() {
+            j.raw(",");
+            if v.is_nan() {
+                j.raw("null");
+            } else {
+                j.num(v);
+            }
+        }
+        j.raw("]");
     }
     let mut j = Out::default();
     j.raw("{\"files\":[");
@@ -163,16 +182,17 @@ fn ask(t: &Aligned, samples: &[Sample], z0: u32) -> String {
     j.0
 }
 
-fn bad_answers() -> Error {
+pub(crate) fn bad_answers() -> Error {
     Error::new("err.request.badValue")
         .with("name", "answers")
         .with("value", "")
 }
 
 /// The answers by file, and why a file has none.
-type Answers = (BTreeMap<usize, Vec<Value>>, BTreeMap<usize, String>);
+pub(crate) type Got = BTreeMap<usize, Vec<Value>>;
+type Answers = (Got, BTreeMap<usize, String>);
 
-fn by_file(n_files: usize, answers: &[Value]) -> Result<Answers> {
+pub(crate) fn by_file(n_files: usize, answers: &[Value]) -> Result<Answers> {
     let bad = bad_answers;
     // a file can answer in parts
     let mut got: BTreeMap<usize, Vec<Value>> = BTreeMap::new();
@@ -200,17 +220,26 @@ fn by_file(n_files: usize, answers: &[Value]) -> Result<Answers> {
     Ok((got, missing))
 }
 
-/// The document from the answers of the files. A row of a file that could not be read, or with no signal in its window, has no values and is counted.
-fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<String> {
-    let (got, mut missing) = by_file(t.n_files, answers)?;
-    let text = |v: &Value, k: &str| v.get(k).and_then(Value::str).unwrap_or("").to_string();
+/// What the files answered: the unit, `[gas, temp, ppm]`, why a file gave nothing and each row of an answer with its file.
+pub(crate) struct Read<'a> {
+    pub unit: String,
+    pub set: [f64; 3],
+    pub missing: BTreeMap<usize, String>,
+    pub rows: Vec<(usize, u32, Row, &'a [Value])>,
+}
+
+pub(crate) fn text(v: &Value, k: &str) -> String {
+    v.get(k).and_then(Value::str).unwrap_or("").to_string()
+}
+
+pub(crate) fn read<'a>(got: &'a Got, mut missing: BTreeMap<usize, String>) -> Result<Read<'a>> {
     // the unit of the document is that of the first file, whatever the order of the answers
     let Some(first) = got.values().flatten().next() else {
         return Err(Error::new("err.mobility.none"));
     };
     let unit = text(first, "unit");
     let set = ["gas", "temp", "ppm"].map(|k| first.get(k).and_then(Value::f64).unwrap_or(0.0));
-    let mut found: BTreeMap<u32, Row> = BTreeMap::new();
+    let mut rows = Vec::new();
     for (k, v) in got.iter().flat_map(|(k, g)| g.iter().map(move |v| (k, v))) {
         // a column has one unit: a file with the other one is said, not mixed in
         if text(v, "unit") != unit {
@@ -223,22 +252,43 @@ fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<S
             let (Some(id), Some(mob)) = (at(0), at(1)) else {
                 return Err(bad_answers());
             };
-            found.insert(
-                id as u32,
-                Row {
-                    mob,
-                    width: at(2),
-                    ccs: at(3),
-                },
-            );
+            let (width, ccs) = (at(2), at(3));
+            let more = c.get(4..).unwrap_or(&[]);
+            rows.push((*k, id as u32, Row { mob, width, ccs }, more));
         }
     }
+    Ok(Read {
+        unit,
+        set,
+        missing,
+        rows,
+    })
+}
+
+/// The document from the answers of the files. A row of a file that could not be read, or with no signal in its window, has no values and is counted.
+fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<String> {
+    let (got, missing) = by_file(t.n_files, answers)?;
+    let a = read(&got, missing)?;
+    let found = a.rows.iter().map(|r| (r.1, r.2)).collect();
+    Ok(document(t, samples, z0, &a, &found, ""))
+}
+
+/// The text of the document; `more` are the keys that follow `empty`.
+pub(crate) fn document(
+    t: &Aligned,
+    samples: &[Sample],
+    z0: u32,
+    a: &Read,
+    found: &BTreeMap<u32, Row>,
+    more: &str,
+) -> String {
     let mut j = Out::default();
     j.raw("{\"schema\":")
         .str(SCHEMA)
         .raw(",\"unit\":")
-        .str(&unit);
-    for (k, v) in [",\"gas\":", ",\"temp\":", ",\"ppm\":"].iter().zip(set) {
+        .str(&a.unit);
+    let set = [",\"gas\":", ",\"temp\":", ",\"ppm\":"];
+    for (k, v) in set.iter().zip(a.set) {
         j.raw(k).num(v);
     }
     // the charge the user gave for the rows the table has none for: part of the result, so it is written
@@ -247,16 +297,16 @@ fn join(t: &Aligned, samples: &[Sample], z0: u32, answers: &[Value]) -> Result<S
         j.raw(if k > 0 { "," } else { "" }).str(&s.file);
     }
     j.raw("],\"missing\":{");
-    for (n, (k, why)) in missing.iter().enumerate() {
+    for (n, (k, why)) in a.missing.iter().enumerate() {
         j.raw(if n > 0 { ",\"" } else { "\"" })
             .raw(&k.to_string())
             .raw("\":")
             .str(why);
     }
     j.raw("},\"rows\":{");
-    let empty = write_rows(&mut j, t, z0, &found);
-    j.raw("},\"empty\":").int(empty).raw("}");
-    Ok(j.0)
+    let empty = write_rows(&mut j, t, z0, found);
+    j.raw("},\"empty\":").int(empty).raw(more).raw("}");
+    j.0
 }
 
 /// The rows that have a mobility; answers how many have none.
@@ -286,7 +336,7 @@ fn write_rows(j: &mut Out, t: &Aligned, z0: u32, found: &BTreeMap<u32, Row>) -> 
 }
 
 /// The route of the site (`table_mobility`), the app (`feat/table` `mobility`) and `mzlab-cli table mobility`: `req` is `{"op":"ask","z":N}`, or
-/// `{"op":"join","z":N,"answers":[{"file":0,"answer":<mobility-rows/1 text>} or {"file":0,"error":<key>},...]}`.
+/// `{"op":"join","z":N,"answers":[{"file":0,"answer":<mobility-rows/1 text>} or {"file":0,"error":<key>},...]}`. `parts` and `split` are of `row_split`.
 pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
     let bad = |name: &str| {
         Error::new("err.request.badValue")
@@ -298,14 +348,12 @@ pub fn route(t: &Aligned, samples: &[Sample], req: &str) -> Result<String> {
     if z.fract() != 0.0 || z > 1000.0 {
         return Err(bad("z"));
     }
+    let list = |k: &str| v.get(k).map_or(&[][..], Value::arr);
     match v.get("op").and_then(Value::str) {
         Some("ask") => Ok(ask(t, samples, z as u32)),
-        Some("join") => join(
-            t,
-            samples,
-            z as u32,
-            v.get("answers").map_or(&[][..], Value::arr),
-        ),
+        Some("join") => join(t, samples, z as u32, list("answers")),
+        // the isomers (`row_split`): the ions of every file for the rows with more than one top, then the table with a row for each
+        Some("parts") => crate::row_split::parts(t, samples, z as u32, list("answers")),
         _ => Err(bad("op")),
     }
 }

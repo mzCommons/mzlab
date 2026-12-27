@@ -2,12 +2,18 @@
 //! is a point of its chromatogram only in the scans where it was acquired) and the experiments of a sample may be several (one TIC each). A row of size 0
 //! (a cycle that acquired nothing) is left out, so that the TIC and every transition of a dense experiment keep the same times.
 
-use super::super::chromatograms::{Blocks, Cycles, RowBase};
-use super::super::{scan, Wiff};
+use super::super::chromatograms::{Blocks, Cycles, Mrm, RowBase};
+use super::super::{scan, Record, Wiff};
 use super::block_count;
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::mzml::{Chromatogram, Spectrum};
+
+/// The MRM block of `r`.
+fn mrm_of<R: ReadAt>(scan: &mut R, scan_len: u64, r: &Record) -> Result<Mrm<scan::Cols>> {
+    let block = scan::mrm_cols(scan, scan_len, r.at, r.size as usize)?;
+    Ok(block.counted(r, |c| c.points.iter().all(|p| p.1 == 0.0)))
+}
 
 impl Wiff {
     /// Gives the spectra one at a time to `on` (profile; the empty scans are left out) and returns the chromatograms of the MRM blocks.
@@ -47,9 +53,7 @@ impl Wiff {
                 if r.size == 0 && self.gives_rows(r.experiment) {
                     blocks.add_empty(i, r);
                 }
-            } else if let Some(c) =
-                blocks.take(scan::mrm_cols(scan, self.scan_len, r.at, r.size as usize)?)
-            {
+            } else if let Some(c) = blocks.take(mrm_of(scan, self.scan_len, r)?) {
                 blocks.add_cycle(i, r, c.width, c.points.into_iter());
             }
         }
@@ -69,8 +73,12 @@ impl Wiff {
             .records
             .iter()
             .enumerate()
-            .filter(|(_, r)| !r.cut(self.scan_len))
+            .filter(|(_, r)| self.alone() || !r.cut(self.scan_len))
         {
+            if self.alone() {
+                self.row_alone(&mut blocks, i, r);
+                continue;
+            }
             let count = match counts.and_then(|c| c.get(i)) {
                 Some(&c) => c,
                 None => block_count(scan, self.scan_len, r)?,
@@ -98,9 +106,7 @@ impl Wiff {
                 }
                 continue;
             }
-            if let Some(c) =
-                blocks.take(scan::mrm_cols(scan, self.scan_len, r.at, r.size as usize)?)
-            {
+            if let Some(c) = blocks.take(mrm_of(scan, self.scan_len, r)?) {
                 blocks.add_cycle(i, r, c.width, c.points.into_iter());
             }
         }

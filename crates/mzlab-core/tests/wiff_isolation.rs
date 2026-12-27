@@ -133,6 +133,29 @@ fn a_nan_cps_leaves_out_its_cycle_only_and_counts_it() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// A download that left a hole gives zeros: those cycles are lost, never a measured zero. A cycle whose index row states no counts is one.
+#[test]
+fn a_blank_mrm_cycle_is_lost_and_not_a_zero() {
+    let Some(d) = pairs("blank") else { return };
+    let mut l = open(&d, "mrm_blank");
+    let (_, traces) = content(l.as_mut(), 0);
+    let srm: Vec<_> = traces
+        .iter()
+        .filter(|t| t.id != "TIC" && t.id != "BPC")
+        .collect();
+    assert_eq!(srm.len(), 3);
+    for t in srm {
+        assert_eq!(t.time.len(), 8, "{}", t.id);
+        assert_eq!(t.intensity.iter().filter(|y| **y == 0.0).count(), 1);
+    }
+    let lost = l.losses(0).unwrap();
+    assert_eq!(
+        (lost.declared, lost.read, lost.cause, lost.unit),
+        (10, 8, DAMAGED, CYCLES)
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn a_cut_mrm_sample_counts_its_cycles() {
     let Some(d) = pairs("2") else { return };

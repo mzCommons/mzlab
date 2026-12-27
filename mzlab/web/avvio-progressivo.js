@@ -273,7 +273,13 @@ const AVVIO = (function () {
     return R.join("\n");
   }
 
-  /** the fixed banner at the top (not modal, role=alert): the message, «Copy details», «Delete everything»; the page stays visible */
+  /** The browser lacks a feature of the engine: deleting the saved work cannot help. The same key also covers an engine module that did not load, where it can. */
+  function browserTooOld() {
+    const c = typeof window !== "undefined" ? /** @type {any} */ (window).CAPACITA : null;
+    return chiave === "load.err.oldBrowser" || chiave === "load.err.engineMissing" && !!c && c.stato("motore") === "no";
+  }
+
+  /** the fixed banner at the top (not modal, role=alert): the message, «Copy details», «Delete everything» (not for a browser too old); the page stays visible */
   function mostraBanner() {
     if (typeof document === "undefined" || !document.body) return;
     let b = document.getElementById("avvio-errore");
@@ -290,6 +296,7 @@ const AVVIO = (function () {
       try { await navigator.clipboard.writeText(dettagli()); c.textContent = lab("diag.copied", "Copied"); } catch (_) { c.textContent = lab("diag.copyFail", "Copy failed"); }
     };
     b.appendChild(c);
+    if (browserTooOld()) return;
     const r = document.createElement("button");
     r.type = "button"; r.id = "avvio-reset"; r.className = "btn sec sm"; r.textContent = lab("reset.all.btn", "Delete everything");
     r.onclick = () => {

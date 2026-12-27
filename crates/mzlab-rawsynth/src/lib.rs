@@ -7,6 +7,7 @@ mod bytes;
 mod channel;
 pub mod checksum;
 mod event;
+mod first;
 mod head;
 mod index;
 mod logs;

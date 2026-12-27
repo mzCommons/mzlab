@@ -1,6 +1,5 @@
 //! The catalog `tools/1` against the registry: every step and every `--set` name is reachable through it, defaults sit inside their limits, the
-//! file `docs/schemi/tools-1.json` is the export (`MZLAB_UPDATE_STEPS=1 cargo test -p mzlab-cli --lib llm_tools` rewrites it) and the bytes are stable;
-//! the same for the demo subset `docs/schemi/tools-demo-1.json`, whose tools are those of the whole catalog, byte for byte.
+//! file `docs/schemi/tools-1.json` is the export (`MZLAB_UPDATE_STEPS=1 cargo test -p mzlab-cli --lib llm_tools` rewrites it) and the bytes are stable.
 
 // The tests of `param-proposal/1`, of `reading`, of the scope rule and of `llm inspect|params` ride on this module (the crate root is at its line limit).
 #[path = "llm_facts_tests.rs"]
@@ -19,7 +18,7 @@ use std::collections::BTreeSet;
 use mzlab_core::json::{parse, Value};
 
 use crate::flow::steps;
-use crate::llm::{demo_tools_json, tools_json};
+use crate::llm::tools_json;
 
 fn catalog() -> Value {
     parse(tools_json().as_bytes()).expect("the catalog is JSON")
@@ -61,7 +60,7 @@ fn branches(c: &Value) -> Vec<(String, BTreeSet<String>, Vec<&Value>)> {
 }
 
 #[test]
-fn the_nineteen_tools_are_there_in_order() {
+fn the_twenty_two_tools_are_there_in_order() {
     let c = catalog();
     let names: Vec<&str> = c
         .get("tools")
@@ -70,17 +69,20 @@ fn the_nineteen_tools_are_there_in_order() {
         .iter()
         .map(|t| t.get("name").unwrap().str().unwrap())
         .collect();
-    assert_eq!(names.len(), 19);
+    assert_eq!(names.len(), 22);
     assert_eq!(names[0], "flow_list_steps");
-    assert_eq!(names[18], "ui_show");
+    assert_eq!(names[21], "ui_show");
     assert_eq!(
-        &names[11..17],
+        &names[11..20],
         [
             "data_summary",
             "data_inspect",
             "params_propose",
             "table_check",
             "table_rows",
+            "table_ms2",
+            "table_row",
+            "table_xic",
             "ask_user"
         ]
     );
@@ -220,39 +222,6 @@ fn the_file_is_the_export_and_the_bytes_are_stable() {
 }
 
 #[test]
-fn the_demo_file_is_the_export_and_the_bytes_are_stable() {
-    exported("tools-demo-1.json", demo_tools_json);
-}
-
-#[test]
-fn the_demo_catalog_is_a_subset_of_the_whole_catalog_with_the_same_schemas() {
-    let all = catalog();
-    let demo = parse(demo_tools_json().as_bytes()).unwrap();
-    let names: Vec<&str> = demo
-        .get("tools")
-        .unwrap()
-        .arr()
-        .iter()
-        .map(|t| t.get("name").unwrap().str().unwrap())
-        .collect();
-    assert_eq!(names, mzlab_llm::tools::DEMO_TOOLS);
-    for t in demo.get("tools").unwrap().arr() {
-        let name = t.get("name").unwrap().str().unwrap();
-        assert_eq!(t, tool(&all, name), "{name}");
-    }
-    // nothing that runs, removes, exports or drives the interface
-    for gone in [
-        "flow_run",
-        "flow_remove_step",
-        "flow_add_step",
-        "ui_show",
-        "table_rows",
-    ] {
-        assert!(!names.contains(&gone), "{gone}");
-    }
-}
-
-#[test]
 fn a_set_param_call_of_the_catalog_passes_its_own_schema() {
     let c = catalog();
     let s = schema(&c, "flow_set_param");
@@ -278,6 +247,9 @@ fn the_assistant_tools_only_read_or_propose() {
         ("params_propose", "propose"),
         ("table_check", "read"),
         ("table_rows", "read"),
+        ("table_ms2", "read"),
+        ("table_row", "read"),
+        ("table_xic", "read"),
         ("ask_user", "propose"),
     ] {
         assert_eq!(
@@ -320,6 +292,15 @@ fn the_assistant_tools_take_closed_arguments() {
         br#"{"where":{"column":"area","op":"gt","value":1000}}"#
     ));
     assert!(!accepts("table_rows", br#"{"limit":51}"#));
+    assert!(accepts("table_ms2", br#"{"id":3,"limit":50}"#));
+    assert!(accepts("table_ms2", br#"{"id":0}"#));
+    assert!(accepts("table_row", br#"{"id":3}"#));
+    assert!(accepts("table_xic", br#"{"id":3}"#));
+    assert!(!accepts("table_row", br#"{}"#));
+    assert!(!accepts("table_xic", br#"{"id":3,"limit":5}"#));
+    assert!(!accepts("table_ms2", br#"{}"#));
+    assert!(!accepts("table_ms2", br#"{"id":3,"limit":51}"#));
+    assert!(!accepts("table_ms2", br#"{"id":3,"file":"a.mzML"}"#));
     assert!(!accepts(
         "table_rows",
         br#"{"where":{"column":"area","op":"like","value":1}}"#

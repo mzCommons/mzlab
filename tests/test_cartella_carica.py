@@ -116,3 +116,14 @@ def test_give_groups_the_datasets_of_a_mixed_list_and_leaves_loose_files_alone()
       await c.give([],'data');
       return got"""
     assert run("(async()=>{" + code + "})()") == [[["loose.mzML"], "data"], [["A.mzML", "W.mzML"], None]]
+
+
+def test_a_folder_opens_by_path_whatever_the_order_of_the_disk():
+    """The browser lists a folder in the order of the disk: files and vendor folders go on by path, 2 before 10, and the second name of a repeated file follows that order."""
+    web = str(JS.parent)
+    stubs = """global.naturalCmp=require(W+'/ordine.js').naturalCmp;global.plainName=require(W+'/conversione.js').plainName;global.I18N={t:k=>k};global.document={getElementById:()=>null};global.ST={files:[]};
+      global.givenRows=async()=>new Map();global.WatersRaw={...require(W+'/waters-raw.js'),toMzml:async l=>l};global.AgilentD={...require(W+'/agilent-d.js'),toMzml:async l=>l};"""
+    code = "(async()=>{const W=" + json.dumps(web) + ";" + stubs + """let got;global.upload=async l=>{got=l.map(x=>x.name)};
+      const runs=n=>[F('MSScan.bin','t/'+n+'.d/AcqData/'),F('MSPeak.bin','t/'+n+'.d/AcqData/')],raw=n=>F('_FUNC001.DAT','t/'+n+'.raw/');
+      await c.load([F('s10.mzML','t/'),...runs('r10'),raw('w3'),F('a.mzML','t/z/'),F('s2.mzML','t/'),...runs('r9'),raw('w1'),F('a.mzML','t/b/'),F('s1.mzML','t/')],'t');return got})()"""
+    assert run(code) == ["a.mzML", "s1.mzML", "s2.mzML", "s10.mzML", "a (z).mzML", "r9.d", "r10.d", "w1.raw", "w3.raw"]

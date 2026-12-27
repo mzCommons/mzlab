@@ -50,7 +50,7 @@ mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--role` | set | role words |
+| `--role` | set | role |
 | `--text` | bool | text table |
 | `--out` | path | output file |
 | `--names` | path | one a line |
@@ -63,7 +63,7 @@ See also: [`sample import`](#sample-import), [`sample pair`](#sample-pair), [`sa
 
 ## `sample roles`
 
-Roles from name words.
+Roles from names.
 
 ```
 mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]
@@ -142,8 +142,8 @@ mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--table` | string | feature table |
-| `--role` | set | role words |
+| `--table` | string | table |
+| `--role` | set | role |
 
 Output: JSON, schema `sample-pair/1`.
 
@@ -175,7 +175,7 @@ See also: [`sample select`](#sample-select), `file convert`, `file method`.
 
 ## `sample select`
 
-Which samples LIST picks.
+Samples LIST picks.
 
 ```
 mzlab-cli sample select FILE [--sample LIST]

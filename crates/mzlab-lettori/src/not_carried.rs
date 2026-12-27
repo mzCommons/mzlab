@@ -25,7 +25,7 @@ pub const BRUKER_BAF: &[(&str, &str)] = &[
         OUT_OF_MODEL,
     ),
     (
-        ".u2 traces, analysis.baf_xtr, .mcf and result files next to the data",
+        "analysis.baf_xtr, .mcf and result files next to the data",
         OUT_OF_MODEL,
     ),
 ];
@@ -68,6 +68,114 @@ pub const MBI: &[(&str, &str)] = &[
     ),
 ];
 
+/// Labelled text files (docs/agenti/jcamp.md).
+pub const JCAMP: &[(&str, &str)] = &[
+    ("blocks that are not mass spectra", OUT_OF_MODEL),
+    (
+        "labels that only describe how the points are written",
+        OUT_OF_MODEL,
+    ),
+    ("owner and origin", IDENTITY),
+];
+
+/// IONTOF files (docs/agenti/iontof.md).
+pub const IONTOF: &[(&str, &str)] = &[
+    (
+        "the pixel of each ion: the spectra add up the whole surface",
+        OUT_OF_MODEL,
+    ),
+    (
+        "images, depth profiles and peak lists of the maker's program, counts corrected for the dead time",
+        OUT_OF_MODEL,
+    ),
+    (
+        "readings of the instrument over the run (PropertyTrends)",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// TofDaq `.h5` files (docs/agenti/tofwerk.md).
+pub const TOFWERK: &[(&str, &str)] = &[
+    (
+        "readings of the instrument over the run (TwData: voltages, pressures, temperatures)",
+        OUT_OF_MODEL,
+    ),
+    (
+        "segments of a buffer that adds up many blocks: their sum is the spectrum",
+        OUT_OF_MODEL,
+    ),
+    (
+        "events of the detector (EventList), images and raw data of the acquisition card",
+        NOT_DECODED,
+    ),
+    (
+        "saturation warnings, integration limits of the peaks, the acquisition log and the configuration file",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.spc` files (docs/agenti/small-formats.md).
+pub const SPC: &[(&str, &str)] = &[
+    ("log of what the program did to the file", IDENTITY),
+    ("noise and peak point of each sub-file", OUT_OF_MODEL),
+];
+
+/// `.mea` files (docs/agenti/small-formats.md).
+pub const GAS_MEA: &[(&str, &str)] = &[(
+    "map of the signal over drift time and retention time",
+    OUT_OF_MODEL,
+)];
+
+/// `ser` and `fid` of the FT-ICR instruments (docs/agenti/bruker-ftms.md).
+pub const BRUKER_FTMS: &[(&str, &str)] = &[
+    (
+        "the signal itself: the spectrum computed from it is given",
+        OUT_OF_MODEL,
+    ),
+    (
+        "the ion chosen for each spectrum by a run that chooses them by itself (Auto MS/MS)",
+        OUT_OF_MODEL,
+    ),
+    (".mcf and result files next to the data", OUT_OF_MODEL),
+];
+
+/// `.run` files of the Axima instruments (docs/agenti/axima-run.md).
+pub const AXIMA_RUN: &[(&str, &str)] = &[
+    ("peaks and labels of the maker's program", OUT_OF_MODEL),
+    ("voltages and laser settings", NOT_DECODED),
+    ("points of the calibration", OUT_OF_MODEL),
+];
+
+/// `.raw` files of TotalChrom (docs/agenti/small-formats.md).
+pub const TOTALCHROM: &[(&str, &str)] = &[
+    ("settings of the chromatograph in the method", NOT_DECODED),
+    ("sums of the file", OUT_OF_MODEL),
+];
+
+/// `.mzDB` files (docs/agenti/small-formats.md).
+pub const MZDB: &[(&str, &str)] = &[
+    ("chromatograms of the file", NOT_DECODED),
+    ("half widths of the fitted peaks", OUT_OF_MODEL),
+    ("list of the programs that wrote the file", OUT_OF_MODEL),
+];
+
+/// `.gaml` files (docs/agenti/small-formats.md).
+pub const GAML: &[(&str, &str)] = &[
+    (
+        "table of the peaks found by the maker's program",
+        OUT_OF_MODEL,
+    ),
+    ("log of the state of the instrument", OUT_OF_MODEL),
+    ("traces and spectra of other techniques", OUT_OF_MODEL),
+];
+
+/// `.animl` files (docs/agenti/small-formats.md).
+pub const ANIML: &[(&str, &str)] = &[
+    ("tables of the method", OUT_OF_MODEL),
+    ("audit trail and signatures", IDENTITY),
+    ("results of other techniques", OUT_OF_MODEL),
+];
+
 /// `.xms` files (docs/agenti/varian-xms.md).
 pub const VARIAN_XMS: &[(&str, &str)] = &[
     (
@@ -105,6 +213,30 @@ pub const SCIEX_T2D: &[(&str, &str)] = &[
     ),
     (
         "header values with no known meaning, or known only in part (plate position, laser)",
+        NOT_DECODED,
+    ),
+];
+
+/// Isodat files (docs/agenti/isodat.md).
+pub const ISODAT: &[(&str, &str)] = &[
+    (
+        "ratio traces of the maker, computed from the intensities",
+        OUT_OF_MODEL,
+    ),
+    (
+        "methods, gas configuration, background and peak detection settings",
+        NOT_DECODED,
+    ),
+];
+
+/// ELEMENT `.dat` files (docs/agenti/element-dat.md).
+pub const ELEMENT: &[(&str, &str)] = &[
+    (
+        "each reading over the top of a peak: a point is their mean",
+        OUT_OF_MODEL,
+    ),
+    (
+        "method, tune parameters and names of the isotopes (.met, .tpf, .inf)",
         NOT_DECODED,
     ),
 ];
@@ -149,7 +281,6 @@ pub const SHIMADZU_ITTOF: &[(&str, &str)] = &[
         "charge of the precursor, collision energy and isolation width, method, tuning, temperature and error logs",
         NOT_DECODED,
     ),
-    ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
     ("operator, computer, paths and file names", IDENTITY),
 ];
 
@@ -160,6 +291,82 @@ pub const SHIMADZU_QTOF: &[(&str, &str)] = &[
         "collision energy and isolation width of the dependent scans, method, Acquisition Status, temperature and vacuum logs",
         NOT_DECODED,
     ),
-    ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
     ("operator, computer, paths and file names", IDENTITY),
+];
+
+/// `.epos` and `.pos` files of an atom probe (docs/agenti/rare.md, also for the formats below).
+pub const ATOMPROBE: &[(&str, &str)] = &[
+    (
+        "place of each ion in the specimen and on the detector, and its own m/z",
+        OUT_OF_MODEL,
+    ),
+    (
+        "flight time, voltages, pulses and multiplicity of each ion",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.bin` files of the MIBIscope.
+pub const MIBI: &[(&str, &str)] = &[
+    (
+        "spectrum of each pixel: a spectrum is a row of the image",
+        OUT_OF_MODEL,
+    ),
+    ("width and height of each pulse", OUT_OF_MODEL),
+];
+
+/// `.mcd` files of the imaging mass cytometers.
+pub const HYPERION: &[(&str, &str)] = &[
+    (
+        "pictures of the slide: panoramas, before and after the ablation",
+        OUT_OF_MODEL,
+    ),
+    ("place of the regions on the slide", OUT_OF_MODEL),
+];
+
+/// Runs of the ICP-TOF instruments of Nu Instruments.
+pub const NU: &[(&str, &str)] = &[
+    (
+        "raw samples, pulses and blanked masses (.raw, .pulse, .autob): the areas of the peaks are read",
+        OUT_OF_MODEL,
+    ),
+    ("the limits between which each peak was added up", OUT_OF_MODEL),
+    ("path of the laser (laser.info)", OUT_OF_MODEL),
+];
+
+/// `.im` files of the CAMECA ion microprobes.
+pub const CAMECA: &[(&str, &str)] = &[
+    (
+        "count of each pixel: a spectrum is a whole image of the depth profile",
+        OUT_OF_MODEL,
+    ),
+    ("settings of the magnet and of the detectors", NOT_DECODED),
+    (
+        "images of a detector that has no mass (secondary electrons)",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.sac` files of Quadstar.
+pub const QUADSTAR: &[(&str, &str)] = &[
+    (
+        "blocks of a cycle that are not a range of masses (state of the instrument, digital inputs)",
+        NOT_DECODED,
+    ),
+    (
+        "values over the full scale of the detector: the file has no number for them",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.op` and `.xml` files of the SHRIMP ion microprobes.
+pub const SHRIMP: &[(&str, &str)] = &[
+    (
+        "parts of a count: a point is the sum of the parts of one scan",
+        OUT_OF_MODEL,
+    ),
+    (
+        "settings of each mass beyond its value and its counting time",
+        OUT_OF_MODEL,
+    ),
 ];

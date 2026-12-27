@@ -41,6 +41,26 @@
     <comment>MOBILion ion mobility mass spectrometry data</comment>
     <glob pattern="*.mbi"/>
   </mime-type>
+  <mime-type type="application/x-jeol-jpf">
+    <comment>JEOL MassCenter spectrum</comment>
+    <glob pattern="*.jpf"/>
+  </mime-type>
+  <mime-type type="application/x-gaml">
+    <comment>GAML analytical data</comment>
+    <glob pattern="*.gaml"/>
+  </mime-type>
+  <mime-type type="application/x-animl">
+    <comment>AnIML analytical data</comment>
+    <glob pattern="*.animl"/>
+  </mime-type>
+  <mime-type type="application/x-mzdb">
+    <comment>mzDB mass spectrometry data</comment>
+    <glob pattern="*.mzdb"/>
+  </mime-type>
+  <mime-type type="application/x-mea">
+    <comment>G.A.S. ion mobility data</comment>
+    <glob pattern="*.mea"/>
+  </mime-type>
   <mime-type type="application/x-sciex-t2d">
     <comment>SCIEX TOF/TOF spectrum</comment>
     <glob pattern="*.t2d"/>
@@ -56,6 +76,38 @@
   <mime-type type="application/x-varian-xms">
     <comment>Varian / Bruker triple quadrupole mass spectrometry data</comment>
     <glob pattern="*.xms"/>
+  </mime-type>
+  <mime-type type="application/x-iontof-itm">
+    <comment>IONTOF SIMS raw data</comment>
+    <glob pattern="*.itm"/>
+  </mime-type>
+  <mime-type type="application/x-iontof-ita">
+    <comment>IONTOF SIMS analysis</comment>
+    <glob pattern="*.ita"/>
+  </mime-type>
+  <mime-type type="application/x-iontof-itmx">
+    <comment>IONTOF SIMS data set</comment>
+    <glob pattern="*.itmx"/>
+  </mime-type>
+  <mime-type type="application/x-iontof-itax">
+    <comment>IONTOF SIMS data views</comment>
+    <glob pattern="*.itax"/>
+  </mime-type>
+  <mime-type type="application/x-atom-probe-epos">
+    <comment>Atom probe ions</comment>
+    <glob pattern="*.epos"/>
+  </mime-type>
+  <mime-type type="application/x-atom-probe-rhit">
+    <comment>Atom probe hits</comment>
+    <glob pattern="*.rhit"/>
+  </mime-type>
+  <mime-type type="application/x-hyperion-mcd">
+    <comment>Hyperion imaging mass cytometry data</comment>
+    <glob pattern="*.mcd"/>
+  </mime-type>
+  <mime-type type="application/x-quadstar-sac">
+    <comment>Quadstar gas analysis scans</comment>
+    <glob pattern="*.sac"/>
   </mime-type>
   <mime-type type="application/x-thermo-raw">
     <comment>Thermo / Waters RAW mass spectrometry data</comment>
@@ -74,6 +126,18 @@
   <mime-type type="application/x-shimadzu-lcd">
     <comment>Shimadzu LCD data</comment>
     <glob pattern="*.lcd"/>
+  </mime-type>
+  <mime-type type="application/x-shimadzu-gcd">
+    <comment>Shimadzu GCD data</comment>
+    <glob pattern="*.gcd"/>
+  </mime-type>
+  <mime-type type="application/x-bruker-u2">
+    <comment>Bruker HyStar diode array spectra</comment>
+    <glob pattern="*.u2"/>
+  </mime-type>
+  <mime-type type="application/x-chromeleon-cmbx">
+    <comment>Chromeleon sequence backup</comment>
+    <glob pattern="*.cmbx"/>
   </mime-type>
   <mime-type type="application/x-shimadzu-qgd">
     <comment>Shimadzu QGD data</comment>

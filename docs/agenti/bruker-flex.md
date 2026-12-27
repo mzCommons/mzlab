@@ -11,7 +11,7 @@
 - A spectrum with no parameters, or with a `fid` of another length than `TD`, is counted as lost (`SPECTRUM_DAMAGED`); a sample with none to read is `err.file.brukerDamaged`.
 
 ## Files
-- `fid`: `TD` whole numbers of 32 bits, little endian (`BYTORDA` 0) or big endian (1). Every point is written, as msconvert does.
+- `fid`: `TD` whole numbers of 32 bits, little endian (`BYTORDA` 0) or big endian (1). mzLab writes every profile point. Compare the intensity array with the integers in `fid` and the default msconvert profile. Vendor peak picking can produce an empty centroid spectrum even for a complete profile. Report that difference separately and retain the acquired points.
 - `acqus`: `##$NAME= value` lines, Latin-1 (`params.rs`). The time of point `i` is `T = DELAY + i * DW`, in ns. `DELAY` is rounded to whole ns and `DW` to eight digits: the constants of the calibration in `NTBCal` start with the exact ones, which are used when they are less than 1 ns and 1 ppm away.
 
 ## m/z (`calib.rs`)

@@ -1,4 +1,4 @@
-"""Every tool of the two catalogs of the assistant (docs/schemi/tools-1.json, tools-demo-1.json) has a handler on the Flow page and the page has no other; the tools that read the last run give
+"""Every tool of the catalog of the assistant (docs/schemi/tools-1.json) has a handler on the Flow page and the page has no other; the tools that read the last run give
 at most 50 rows of the engine's table, refuse a column or a port that does not exist, and say the names of the files they read (stub page, invented numbers). Fails in CI without node."""
 import json
 import os
@@ -18,17 +18,16 @@ def names(catalog):
 
 @pytest.fixture(scope="module")
 def page():
-    p = subprocess.run(["node", str(ROOT / "tests" / "llm_tool_handlers_node.js"), str(ROOT), json.dumps(sorted({*names("tools-1.json"), *names("tools-demo-1.json")}))],
+    p = subprocess.run(["node", str(ROOT / "tests" / "llm_tool_handlers_node.js"), str(ROOT), json.dumps(sorted(names("tools-1.json")))],
                        capture_output=True, encoding="utf-8", cwd=ROOT)
     assert p.returncode == 0, p.stderr
     return json.loads(p.stdout)
 
 
-def test_the_page_answers_every_tool_of_the_catalogs_and_no_other(page):
+def test_the_page_answers_every_tool_of_the_catalog_and_no_other(page):
     missing = {n: e for n, e in page["errors"].items() if e in ("err.llm.tool.unknown", "err.llm.tool.unavailable")}
     assert not missing
     assert sorted(page["names"]) == sorted(names("tools-1.json"))
-    assert set(names("tools-demo-1.json")) <= set(page["names"])
 
 
 def test_the_rows_of_the_last_table(page):
@@ -60,3 +59,31 @@ def test_a_result_is_read_by_its_port_within_the_rows_asked(page):
 def test_the_files_of_a_table_are_said_for_hide_file_names(page):
     """The machine hides the names (tests_e2e/e2e_llm_names.py); a file that is no longer open is known only from the table that was read."""
     assert page["out"]["read_names"] == ["blank run", "day 5"]
+
+
+def test_the_ms2_of_a_row_needs_the_consent_and_never_names_a_file(page):
+    o = page["out"]
+    assert o["ms2_refused"]["bad"]["error_key"] == "err.llm.peaks.consent" and o["asked_before"] == 1, "no consent, no peaks"
+    m = o["ms2"]
+    assert (m["id"], m["ms2"], m["precursor_mz"], m["isolated_this_row"], m["peaks_total"]) == (1, True, 210.1235, True, 4)
+    assert m["peaks"] == [{"mz": 90.3, "rel": 25}, {"mz": 120.2, "rel": 100}, {"mz": 150.55, "rel": 50}], "the three most intense, by m/z, relative to the largest"
+    assert "day 5" not in json.dumps(m), "no file name"
+    assert o["ms2_none"]["ms2"] is False and o["ms2_row"]["bad"]["error_key"] == "err.llm.show.row"
+
+
+def test_the_rows_of_a_table_need_the_consent_of_the_free_assistant(page):
+    o = page["out"]
+    assert [x["bad"]["error_key"] for x in o["rows_refused"]] == ["err.llm.rows.consent"] * 5
+    assert "bad" not in o["log_allowed"], "the state of an output carries no row"
+
+
+def test_one_row_and_its_xic_are_read_without_file_names_or_points(page):
+    o = page["out"]
+    r = o["row"]
+    assert (r["id"], r["mz"], r["rt"], r["ms2_purity"]) == (1, 210.1235, 4.568, 0.9)
+    assert [c["area"] for c in r["cells"]] == [None, 81230] and r["cells"][1]["height"] == 9000
+    assert r["product"]["kinship"] == 2 and r["product"]["change"] == "+O"
+    assert "day 5" not in json.dumps(r) and o["row_missing"]["bad"]["error_key"] == "err.llm.show.row"
+    x = o["xic"]["files"]
+    assert x[1] == {"points": 3, "apex_rt": 4.5, "height": 100, "area": 3000}, "trapezes in counts x seconds"
+    assert x[0]["apex_rt"] is None and '"rt"' not in json.dumps(o["xic"]) and "day 5" not in json.dumps(o["xic"])

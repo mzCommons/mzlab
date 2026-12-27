@@ -41,10 +41,24 @@ def test_a_baf_folder_is_a_bruker_run_with_its_recalibration():
     assert run(code) == [[True, [], ["baf", "ami"], "baf"], [True, [], ["baf"], "baf"]]
 
 
+def test_a_signal_alone_goes_with_its_settings():
+    code = """(()=>{const g=a.group([['ser','t/f.d/'],['scan.xml','t/f.d/'],['SampleInfo.xml','t/f.d/'],['apexAcquisition.method','t/f.d/Z.m/'],['apexAcquisition.method','t/f.d/A.m/'],['Storage.mcf_idx','t/f.d/'],
+      ['fid','t/b.d/'],['analysis.baf','t/b.d/'],['apexAcquisition.method','t/b.d/A.m/'],['ser','t/n.d/']].map(([n,d])=>F(n,d)));
+      return g.runs.map(r=>[a.BrukerD.kind(r),a.BrukerD.taken(r),r.apex||null])})()"""
+    assert run(code) == [["ftms", ["ser", "scans", "sample", "apex"], "A.m/apexAcquisition.method"], ["baf", ["baf"], "A.m/apexAcquisition.method"], ["baf", [], None]]
+
+
 def test_what_the_lc_measured_goes_with_the_run():
     code = """(()=>a.group([['analysis.baf','t/b.d/'],['chromatography-data.sqlite','t/b.d/'],['analysis.tdf','t/s.d/'],['analysis.tdf_bin','t/s.d/'],['chromatography-data.sqlite','t/s.d/'],
       ['analysis.yep','t/y.d/'],['chromatography-data.sqlite','t/y.d/']].map(([n,d])=>F(n,d))).runs.map(r=>[r.bruker,a.BrukerD.taken(r)]))()"""
-    assert run(code) == [[True, ["baf", "lc"]], [True, ["tdf", "tdfbin", "lc"]], [True, ["yep"]]]
+    assert run(code) == [[True, ["baf", "lc"]], [True, ["tdf", "tdfbin", "lc"]], [True, ["yep", "lc"]]]
+
+
+def test_the_files_of_hystar_go_with_the_run_or_are_the_run():
+    code = """(()=>a.group([['analysis.baf','t/b.d/'],['b_1.unt','t/b.d/'],['b_1.u2','t/b.d/'],['c.unt','t/c.d/'],['c.unt','t/c.d/sub/'],['fid','t/f.d/'],['f.u2','t/f.d/'],['x.u2','t/']]
+      .map(([n,d])=>F(n,d))).runs.map(r=>[r.bruker,a.BrukerD.taken(r),r.missing]))()"""
+    # a run of the kinds that are not read stays refused
+    assert run(code) == [[True, ["baf", "x:b_1.unt", "x:b_1.u2"], []], [True, ["x:c.unt"], []], [True, [], []]]
 
 
 def test_a_recalibration_made_after_the_run_goes_with_the_folder():
@@ -67,7 +81,7 @@ def test_the_lc_method_of_a_timstof_run_is_taken_from_its_method_folder():
 def test_the_family_of_a_bruker_dataset_is_bruker_before_agilent():
     js = (WEB / "lettori-famiglie.js").read_text(encoding="utf-8").replace("export default LETTORI_FAM;", "").replace("window", "globalThis")
     names = ["x.d/analysis.tdf", "x.d/analysis.tdf_bin"]
-    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());return Object.keys(LETTORI_FAM).find(k=>m.some(x=>LETTORI_FAM[k].ext.some(e=>x.endsWith(e))||LETTORI_FAM[k].membri.some(p=>x.includes(p))))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus']),fam(['t.d/Analysis.yep']),fam(['i.d/ab_1.mcf','i.d/Storage.mcf_idx'])]))" % json.dumps(names)
+    code = js + "const fam=(n)=>{const m=n.map(x=>x.toLowerCase());const first=is=>Object.keys(LETTORI_FAM).find(k=>m.some(x=>is(LETTORI_FAM[k],x)));return first((f,x)=>f.membri.some(p=>x.includes(p)))||first((f,x)=>f.ext.some(e=>x.endsWith(e)))||''};console.log(JSON.stringify([fam(%s),fam(['y.D/AcqData/MSScan.bin']),fam(['z.d/analysis.baf']),fam(['mix/0_B1/1/1SRef/fid','mix/0_B1/1/1SRef/acqus']),fam(['t.d/Analysis.yep']),fam(['i.d/ab_1.mcf','i.d/Storage.mcf_idx'])]))" % json.dumps(names)
     out = subprocess.run(["node", "-e", re.sub(r"^// @ts-check", "", code)], check=True, capture_output=True, encoding="utf-8").stdout
     assert json.loads(out) == ["bruker", "agilent", "bruker", "bruker", "bruker", "bruker"]
 
@@ -92,6 +106,15 @@ def test_a_flex_sample_is_one_run_whatever_its_spots():
     runs, rest = run(code)
     assert runs[0] == ["mix", True, "flex", ["mix/0_B1/1/1SRef/fid", "mix/0_B1/1/1SRef/acqus", "mix/0_B2/1/650.5.LIFT/1SRef/fid", "mix/0_B2/1/650.5.LIFT/1SRef/acqu"], "mix.mzML"]
     assert runs[1][0] == "other" and rest == ["a.mzML"]
+
+
+def test_each_line_of_a_nu_image_is_a_run():
+    """A folder with `integrated.index`, whatever its name: the raw samples beside it (`1.raw`) are not taken for a Thermo file."""
+    code = """(()=>{const fs=['1.integ','1.raw','1.pulse','integrated.index','run.info'].flatMap(n=>[F(n,'t/img/00001/'),F(n,'t/img/00002/')]);
+      const g=a.group([...fs,F('laser.info','t/img/')]);return [g.runs.map(r=>[r.name,r.missing,r.flex.map(m=>m.name),a.mzmlName(r,[])]),g.rest.map(f=>f.name)]})()"""
+    runs, rest = run(code)
+    assert runs[0] == ["00001.D", [], ["00001.D/1.integ", "00001.D/integrated.index", "00001.D/run.info"], "00001.mzML"]
+    assert len(runs) == 2 and rest == ["laser.info"]
 
 
 def test_a_flex_spot_or_spectrum_picked_alone():

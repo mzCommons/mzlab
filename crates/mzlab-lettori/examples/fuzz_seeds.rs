@@ -7,16 +7,32 @@ use std::path::Path;
 mod agilent_synth;
 #[path = "../tests/common/mod.rs"]
 mod common;
+#[path = "../tests/common_axima/mod.rs"]
+mod common_axima;
 #[path = "../tests/common_baf/mod.rs"]
 mod common_baf;
+#[path = "../tests/common_element/mod.rs"]
+mod common_element;
+#[path = "../tests/common_exchange/mod.rs"]
+mod common_exchange;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
+#[path = "../tests/common_ftms/mod.rs"]
+mod common_ftms;
 #[path = "../tests/common_ims/mod.rs"]
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
 mod common_imzml;
+#[path = "../tests/common_iontof/mod.rs"]
+mod common_iontof;
+#[path = "../tests/common_isodat/mod.rs"]
+mod common_isodat;
+#[path = "../tests/common_jcamp/mod.rs"]
+mod common_jcamp;
 #[path = "../tests/common_leco/mod.rs"]
 mod common_leco;
+#[path = "../tests/common_rare/mod.rs"]
+mod common_rare;
 #[path = "../tests/common_seeds/mod.rs"]
 mod common_seeds;
 #[path = "../tests/common_sqlite/mod.rs"]
@@ -25,6 +41,8 @@ mod common_sqlite;
 mod common_t2d;
 #[path = "../tests/common_thermo_multi_uv/mod.rs"]
 mod common_thermo_multi_uv;
+#[path = "../tests/common_traces/mod.rs"]
+mod common_traces;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
 #[path = "../tests/common_waters/mod.rs"]

@@ -1,7 +1,7 @@
 import os, re, subprocess, time, sys, shutil, tempfile; from pathlib import Path
 from playwright.sync_api import sync_playwright
 from lib_xic import XIC_BTN, OPEN_XIC_JS, open_xic; from lib_export import export_click; from lib_steps import Steps; import lib_flow_page   # noqa: F401 (step() of the tests, lib_steps.py; the XIC entry, lib_xic.py; the Draw export dialog, lib_export.py)
-import lib_stuck   # noqa: F401 (where the test waits, when its time is up)
+import lib_stuck, lib_resize   # noqa: F401 (where the test waits, when its time is up; a new page size, laid out)
 # The page has a CSP without unsafe-eval: Playwright's wait_for_function evaluates strings with eval, so it is replaced by a polling version that
 # goes through page.evaluate (CDP, not blocked). Same signature for the cases used in the tests (expression string, timeout).
 def _wff(self, expression, arg=None, polling=None, timeout=30000):
@@ -442,7 +442,7 @@ class Run:
         if qaqc:       # QA/QC is hidden for now: only this switch (as ?qaqc=1) shows it
             pg.add_init_script("try{localStorage.setItem('mzlab.dev.qaqc','1');}catch(_){}")
         pg.on("pageerror", lambda e: None if "ResizeObserver loop" in str(e) else s.errs.append(("pageerror", str(e) + " @ " + " | ".join((getattr(e, "stack", "") or "").split("\n")[1:5]))))          # diagnostics: the first stack frames say which script threw. WebKit alone reports the ResizeObserver notice as an error; errori.js drops it too
-        pg.on("console", lambda m: s.errs.append(("console." + m.type, m.text)) if m.type in ("error", "warning") and "GL Driver Message" not in m.text and "using link preload but not used" not in m.text else None)       # not page errors: software-GL hints of the 3D viewer, and WebKit's note that a preloaded script was injected later than a few seconds after load; pg.context.on("console", lambda m: s.sw.append((m.type, m.text)) if m.page is None else None)       # the latter is the service worker: printed by report(), not an error of the page
+        pg.on("console", lambda m: s.errs.append(("console." + m.type, m.text)) if m.type in ("error", "warning") and "GL Driver Message" not in m.text and "using link preload but not used" not in m.text and "classified as a bounce tracker" not in m.text else None)       # not page errors: Firefox's own note on 127.0.0.1 when a page loads itself again; software-GL hints of the 3D viewer, and WebKit's note that a preloaded script was injected later than a few seconds after load; pg.context.on("console", lambda m: s.sw.append((m.type, m.text)) if m.page is None else None)       # the latter is the service worker: printed by report(), not an error of the page
         pg.on("requestfailed", lambda r: s.errs.append(("reqfail", r.url, r.failure))); pg.on("framenavigated", lambda f: s.navs.append(time.strftime("%H:%M:%S ") + f.url) if f == pg.main_frame else None)       # printed by report(): a page that started again under the test explains missing panels
         pg.on("response", lambda r: s.errs.append(("http%d" % r.status, r.url)) if r.status >= 400 else None)
         pg.goto(f"http://127.0.0.1:{s.port}/")

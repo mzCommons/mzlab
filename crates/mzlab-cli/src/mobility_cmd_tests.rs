@@ -86,6 +86,22 @@ fn the_map_and_its_csv() {
 }
 
 #[test]
+fn a_band_has_the_chromatogram_of_one_ion_and_its_spectrum() {
+    let f = write("band.mzML", false);
+    let ion = [f.as_str(), "--mz", "150.5", "--da", "0.01", "--band"];
+    let v = mzlab_core::json::parse(text(&run(&[&ion[..], &["1.05,1.2"]].concat())).as_bytes());
+    assert_eq!(
+        v.unwrap().get("schema").unwrap().str(),
+        Some("mobility-trace/1")
+    );
+    let csv = |band: &str| text(&run(&[&ion[..], &[band, "--format", "csv"]].concat()));
+    assert_eq!(csv("1.05,1.2"), "rt_min,intensity\n1,20\n2,20\n");
+    assert_eq!(csv("0.7,0.8"), "rt_min,intensity\n1,10\n2,10\n");
+    let s = text(&run(&[&f, "--band", "0.9,1.2", "--format", "csv"]));
+    assert_eq!(s, "mz,intensity\n150.5,40\n300.25,10\n");
+}
+
+#[test]
 fn a_file_without_mobility_is_a_data_error_and_wrong_options_are_usage() {
     let (f, plain) = (write("ok.mzML", false), write("plain.mzML", true));
     let o = run(&[&plain, "--json"]);
@@ -98,6 +114,8 @@ fn a_file_without_mobility_is_a_data_error_and_wrong_options_are_usage() {
         &["--mz", "150", "--da", "0.1", "--ppm", "5"],
         &["--mz-range", "100"],
         &["--set", "nmz=0"],
+        &["--band", "1"],
+        &["--band", "0.8,1", "--set", "nmz=4"],
         &["--polarity", "x"],
     ] {
         assert_eq!(run(&[&[f.as_str()], bad].concat()).code, 2, "{bad:?}");

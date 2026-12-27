@@ -108,6 +108,7 @@ pub fn build_evidence_to(
                 stored,
                 open: &mut open,
                 ranking: None,
+                ions: None,
             }),
             _ => None,
         };

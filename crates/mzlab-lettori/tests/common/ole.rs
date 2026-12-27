@@ -100,10 +100,8 @@ fn entries<'a>(streams: &'a [(&str, Vec<u8>)]) -> (Vec<Entry>, Vec<&'a Vec<u8>>)
     (v, data)
 }
 
-/// The container holding `flussi` (path, bytes).
-pub fn ole(streams: &[(&str, Vec<u8>)]) -> Vec<u8> {
-    let (mut v, data) = entries(streams);
-    // siblings: the first child of a parent is its `figlio`, each next one the `destro` of the one before
+/// Links the entries: the first child of a parent is its `child`, each next one the `right` of the one before.
+fn siblings(v: &mut [Entry]) {
     let mut last_one: std::collections::HashMap<usize, usize> = Default::default();
     for j in 1..v.len() {
         let p = v[j].parent;
@@ -112,6 +110,12 @@ pub fn ole(streams: &[(&str, Vec<u8>)]) -> Vec<u8> {
             Some(before) => v[before].right = j as u32,
         }
     }
+}
+
+/// The container holding `flussi` (path, bytes).
+pub fn ole(streams: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    let (mut v, data) = entries(streams);
+    siblings(&mut v);
     let nd = v.len().div_ceil(4);
     let setts = |n: usize| n.div_ceil(512);
     let ndata: usize = data.iter().map(|b| setts(b.len())).sum();
@@ -152,5 +156,75 @@ pub fn ole(streams: &[(&str, Vec<u8>)]) -> Vec<u8> {
     d.resize(nd * 512, 0);
     out.extend(d);
     out.extend(body);
+    out
+}
+
+/// `ole` as a program writes it while the run goes on: each long stream in blocks between the blocks of the others, each FAT sector just before the sectors it
+/// lists. With `late_directory` the last sector of the directory is the last of the file.
+pub fn ole_growing(streams: &[(&str, Vec<u8>)], late_directory: bool) -> Vec<u8> {
+    let (mut v, data) = entries(streams);
+    siblings(&mut v);
+    let blocks = |b: &[u8]| b.len().div_ceil(512);
+    // (place along the run, stream, block); a stream of one block is written at the start
+    let mut plan: Vec<(u64, usize, usize)> = data
+        .iter()
+        .enumerate()
+        .flat_map(|(k, b)| {
+            let n = blocks(b);
+            (0..n).map(move |j| {
+                (
+                    if n == 1 {
+                        0
+                    } else {
+                        (j as u64 + 1) * 1000 / n as u64
+                    },
+                    k,
+                    j,
+                )
+            })
+        })
+        .collect();
+    plan.sort_unstable();
+    let nd = v.len().div_ceil(4);
+    let (dir, body) = (data.len(), plan.into_iter().map(|p| (p.1, p.2)));
+    let late = usize::from(late_directory && nd > 1);
+    let mut order: Vec<(usize, usize)> = (0..nd - late).map(|j| (dir, j)).collect();
+    order.extend(body);
+    order.extend((nd - late..nd).map(|j| (dir, j)));
+    // the sectors, with a FAT sector at every 128th place
+    let mut place: std::collections::HashMap<(usize, usize), u32> = Default::default();
+    let mut at = 0u32;
+    for o in &order {
+        at += u32::from(at.is_multiple_of(128));
+        place.insert(*o, at);
+        at += 1;
+    }
+    let nf = (at as usize).div_ceil(128);
+    assert!(nf <= 109, "container too large for the test writer");
+    let mut fat = vec![FREE; nf * 128];
+    (0..nf).for_each(|i| fat[128 * i] = FATSECT);
+    for (&(k, j), &s) in &place {
+        fat[s as usize] = place.get(&(k, j + 1)).copied().unwrap_or(END);
+    }
+    for (k, e) in v.iter_mut().filter(|e| e.kind == 2).enumerate() {
+        e.dim = data[k].len() as u32;
+        e.start = place.get(&(k, 0)).copied().unwrap_or(END);
+    }
+    let mut table: Vec<u8> = v.iter().flat_map(entry).collect();
+    table.resize(nd * 512, 0);
+    let mut out = scan_header(nf, place[&(dir, 0)] as usize);
+    (0..nf).for_each(|i| put(&mut out, 0x4C + 4 * i, 128 * i as u32));
+    out.resize(512 * (at as usize + 1), 0);
+    let mut write = |s: usize, b: &[u8]| out[512 * (s + 1)..][..b.len()].copy_from_slice(b);
+    for (i, f) in fat.chunks(128).enumerate() {
+        write(
+            128 * i,
+            &f.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<_>>(),
+        );
+    }
+    for (&(k, j), &s) in &place {
+        let b = if k == dir { &table } else { data[k] };
+        write(s as usize, &b[512 * j..b.len().min(512 * (j + 1))]);
+    }
     out
 }

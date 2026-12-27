@@ -81,6 +81,17 @@ def test_filter_path_and_immediate_precursor(tmp_path):
     assert s[5].charge == 1 and s[4].charge is None
 
 
+def test_a_collision_added_to_an_electron_transfer_is_one_stage():
+    """EThcD: the filter names the precursor twice, the activation lists both methods."""
+    from mzlab.reader.mzml import _filter_path, _precursor_element
+    two = "FTMS + p NSI sa Full ms2 400.0000@etd20.00 400.0000@hcd15.00 [50.0000-500.0000]"
+    assert _filter_path(two) == ((400.0, "ETHCD", 15.0),)
+    assert len(_filter_path(two.replace(" sa ", " "))) == 2
+    e = "".join(f'<cvParam accession="{a}" name="x" value="{v}"/>' for a, v in (("MS:1000598", ""), ("MS:1000422", ""), ("MS:1002678", ""), ("MS:1000045", 20), ("MS:1002680", 15)))
+    p = _precursor_element(e, None)
+    assert (p["act"], p["ce"]) == ("EThcD", 15.0)
+
+
 def test_parent_is_the_scan_one_level_below_with_the_same_path(tmp_path):
     s = Run(_msn_file(tmp_path)).scans
     assert s[1].parent == 0                         # MS2: the Full Scan, as before

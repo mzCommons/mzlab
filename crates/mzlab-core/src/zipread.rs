@@ -1,6 +1,7 @@
 //! Reading a `.zip` that holds mass-spectrometry files (`file unzip`, the page's drop of a `.zip`; docs/agenti/zip-open.md): the central directory, the plan
 //! of which entries are kept, and one entry at a time inflated into a `FileSink` with its CRC and size checked. The same code runs in the app, the CLI and the
-//! page's `.wasm`, so the files written are the same bytes. Stored and deflate entries, ZIP64; encrypted entries and other methods are refused.
+//! page's `.wasm`, so the files written are the same bytes. Stored, deflate and Deflate64 entries (Windows writes the last for a file over 2 GB),
+//! ZIP64; encrypted entries and other methods are refused.
 
 use std::io::{self, Write};
 
@@ -14,13 +15,23 @@ use crate::pack_read::FileSink;
 use crate::runfolder::run_folder;
 use crate::zip::Crc32;
 
+mod archive;
 mod bare;
+mod inflate64;
+mod known;
+mod result;
+pub use archive::Archive;
 
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.
 const MAX_ENTRIES: usize = 1_000_000;
 const MAX_DIRECTORY: u64 = 512 << 20;
 /// Deflate never gives more than 1032 bytes for one; with the slack of a header the declared size of an entry must stay under this.
 const RATIO: u64 = 1032;
+/// The same for Deflate64, whose longest match (65,538 bytes) takes 18 bits.
+const RATIO_64: u64 = 29_128;
+/// The methods of an entry: 0 is stored.
+const DEFLATE: u16 = 8;
+const DEFLATE64: u16 = 9;
 /// Kept files that together inflate past `FREELY` bytes and past `DENSE` times their packed size are refused, unless the limit was typed by hand. Measured on
 /// synthetic runs (raw arrays, unit m/z axis): 182 times with every intensity at zero, 30 to 70 with a few signals.
 const DENSE: u64 = 250;
@@ -117,7 +128,8 @@ fn one(d: &[u8], p: usize) -> Result<(Option<Entry>, usize)> {
     if flags & 1 != 0 {
         return Err(Error::new("err.zip.unsupported").with("detail", "encrypted"));
     }
-    if method != 0 && method != 8 {
+    let deflate64 = cfg!(feature = "deflate64") && method == DEFLATE64;
+    if !matches!(method, 0 | DEFLATE) && !deflate64 {
         return Err(Error::new("err.zip.unsupported").with("detail", format!("method {method}")));
     }
     let name = String::from_utf8_lossy(raw).replace('\\', "/");
@@ -127,10 +139,10 @@ fn one(d: &[u8], p: usize) -> Result<(Option<Entry>, usize)> {
     if name.ends_with('/') {
         return Ok((None, next));
     }
-    let impossible = if method == 0 {
-        size != csize
-    } else {
-        size > csize.saturating_mul(RATIO) + 1024
+    let impossible = match method {
+        0 => size != csize,
+        DEFLATE64 => size > csize.saturating_mul(RATIO_64) + (1 << 16),
+        _ => size > csize.saturating_mul(RATIO) + 1024,
     };
     if impossible {
         return Err(Error::new("err.zip.bomb").with("name", name));
@@ -177,6 +189,14 @@ pub fn list(src: &mut dyn ReadAt, len: u64) -> Result<Vec<Entry>> {
     Ok(out)
 }
 
+/// A `.zip` under the name of a run (`S1.raw`, `S1.d`, `S1.wiff`), as some public archives and mail programs leave it: `start` gives the first bytes of the file, asked only for such a name. The page
+/// has the same rule (`openFormats` of `upload-helpers.js`). Formats that are archives themselves (`.dx`, `.mzpeak`) are not in it.
+pub fn named_as_run(name: &str, start: impl FnOnce() -> Vec<u8>) -> bool {
+    let end = name.rsplit('.').next().unwrap_or("");
+    let run = ["raw", "d", "wiff"];
+    run.iter().any(|e| end.eq_ignore_ascii_case(e)) && start().starts_with(b"PK\x03\x04")
+}
+
 /// A name that stays inside the folder it is written to.
 fn safe(n: &str) -> bool {
     !n.is_empty()
@@ -184,40 +204,6 @@ fn safe(n: &str) -> bool {
         && !n.contains('\0')
         && !n.split('/').any(|c| c == ".." || c.contains(':'))
 }
-
-/// Suffixes of the files the readers open (the page's table `formati-noti.js`, the readers' `estensioni`).
-const KNOWN: &[&str] = &[
-    ".mzml",
-    ".mzxml",
-    ".mzml.gz",
-    ".mzxml.gz",
-    ".mzdata",
-    ".mzdata.xml",
-    ".mzmlb",
-    ".mz5",
-    ".imzml",
-    ".ibd",
-    ".mzpeak",
-    ".raw",
-    ".meth",
-    ".wiff",
-    ".wiff.scan",
-    ".cdf",
-    ".nc",
-    ".lcd",
-    ".qgd",
-    ".uimf",
-    ".mbi",
-    ".t2d",
-    ".xms",
-    ".peg",
-    ".smp",
-    ".dam",
-    ".exp",
-    ".lcm",
-    "data.ms",
-    "msd1.ms",
-];
 
 /// An entry kept: a file the readers open, any file inside a `.d` or `.raw` folder (kept together), the files of a run whose folder has another name
 /// (`runfolder.rs`), or a spectrum of a Bruker flex sample with its parameters.
@@ -231,7 +217,7 @@ pub fn known(name: &str) -> bool {
     let (last, dirs) = c.split_last().unwrap_or((&"", &[]));
     dirs.iter()
         .any(|d| d.ends_with(".d") || d.ends_with(".raw"))
-        || KNOWN.iter().any(|k| last.ends_with(k))
+        || known::KNOWN.iter().any(|k| last.ends_with(k))
         || run_folder(&c).is_some()
         || (matches!(*last, "fid" | "acqus" | "acqu") && flex_sample(name).is_some())
 }
@@ -386,6 +372,9 @@ fn data_start(src: &mut dyn ReadAt, len: u64, e: &Entry) -> Result<u64> {
 }
 
 fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Result<()> {
+    if let Some(done) = result::copy(src, len, e, sink) {
+        return done;
+    }
     let start = data_start(src, len, e)?;
     let name = e.name.clone();
     let mut f = Fwd {
@@ -397,11 +386,15 @@ fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Re
     };
     let (mut at, mut buf) = (0u64, vec![0u8; STEP]);
     let mut fail: Option<io::Error> = None;
+    let mut ended = e.method != DEFLATE;
+    if cfg!(feature = "deflate64") && e.method == DEFLATE64 {
+        fail = inflate64::entry(src, start, e.csize, &mut f).err();
+        at = e.csize;
+    }
     let mut st = InflateState::new_boxed(DataFormat::Raw);
     let mut o = vec![0u8; OUT];
-    let mut ended = e.method == 0;
     'read: while at < e.csize && fail.is_none() {
-        let k = ((e.csize - at) as usize).min(STEP);
+        let k = (e.csize - at).min(STEP as u64) as usize;
         src.read_at(start + at, &mut buf[..k])?;
         at += k as u64;
         if e.method == 0 {
@@ -467,7 +460,10 @@ pub fn unzip(
     dry_run: bool,
 ) -> Result<(Vec<Entry>, Plan)> {
     let mut entries = list(src, len)?;
-    bare::mend(&mut entries, archive);
+    match result::whole(&entries, archive, len) {
+        Some(run) => entries = vec![run],
+        None => bare::mend(&mut entries, archive),
+    }
     let p = plan(&entries, len, limit)?;
     // a file replaced with `force` gives its room back, so only the new ones are asked for
     let (mut there, mut need) = (Vec::new(), 0u64);

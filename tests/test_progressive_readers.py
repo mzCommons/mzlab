@@ -34,19 +34,39 @@ def entry_id(binding):
     return identifier[1]
 
 
+def own_lists():
+    """The readers with a list of their own: the rare instruments and the runs without mass spectra."""
+    rare = read(READERS / "rare/mod.rs").split("pub static ENTRIES:", 1)[1].split("];", 1)[0]
+    traces = read(READERS / "traces/mod.rs").split("pub fn entries()", 1)[1].split("];", 1)[0]
+    return ([entry_id("rare::" + path) for path in re.findall(r"(\w+::ENTRY),", rare)]
+            + [entry_id(path if other else f"traces::{path}")     # `crate::`: a reader of another folder
+               for other, path in re.findall(r"&(crate::)?([\w:]+::ENTRY)\b", traces)])
+
+
 class ProgressiveReaders(unittest.TestCase):
     def test_registered_readers_have_one_route_each(self):
         lib = read(READERS / "lib.rs")
         bindings = dict(re.findall(r"static (ENTRY_\w+):\s*ReaderEntry\s*=\s*([\w:]+);", lib))
         registry = lib.split("pub fn registry()", 1)[1].split("\n}", 1)[0]
         names = re.findall(r"Some\(\s*&(ENTRY_\w+)\s*\)", registry)
+        direct_names = re.findall(r"Some\(\s*&([a-z]\w*(?:::\w+)+)\s*\)", registry)
+        self.assertEqual(len(names) + len(direct_names), registry.count("Some("))
+        # the open formats and the small ones have their own list, which the registry puts in
+        self.assertIn("open_and_small()", registry)
+        small = lib.split("fn open_and_small()", 1)[1].split("];", 1)[0].split("&[\n", 1)[1]
+        names += re.findall(r"^\s*&(ENTRY_\w+),", small, re.M)
+        direct_names += re.findall(r"^\s*&([a-z]\w*(?:::\w+)+),", small, re.M)
+        self.assertEqual(len(names) + len(direct_names), registry.count("Some(") + small.count("&"))
         self.assertCountEqual(names, bindings.keys())
         core = read(CORE / "readers.rs").split("pub static LETTORI:", 1)[1].split("];", 1)[0]
         direct = re.findall(r"crate::([\w:]+::ENTRY\w*)", core)
         self.assertTrue(direct)
         self.assertEqual({"mzlab_core::" + path for path in direct},
                          {path for path in bindings.values() if path.startswith("mzlab_core::")})
-        ids = [entry_id(bindings[name]) for name in names]
+        ids = [entry_id(path) for path in [bindings[name] for name in names] + direct_names]
+        self.assertIn(".chain(rare)", registry)
+        self.assertIn(".chain(of_traces())", registry)
+        ids += own_lists()
         self.assertTrue(ids)
         self.assertEqual(len(ids), len(set(ids)))
         rows = [line.strip("|").split("|") for line in read(ROOT / "docs/progressive-readers.md").splitlines()

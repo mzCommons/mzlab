@@ -47,7 +47,7 @@ const PROBE: &str = r#"(final => {
   /*FLOW-RUN*/
   window.__smoke = 1;
   const state = { failed: failed && String(failed), ready, opened, rust: !!window.MZLAB_RUST, url: location.href, ms: Math.round(performance.now()),
-    inner: [innerWidth, innerHeight], links: !!window.__smokeLinks,
+    inner: [innerWidth, innerHeight], avail: [screen.availWidth, screen.availHeight], links: !!window.__smokeLinks,
     storage: !!(navigator.storage && navigator.storage.getDirectory), list: list ? list.innerText.slice(0, 300) : null,
     // why nothing opened: the page's hand-over of the files and what it saw (a failed check says where it stopped)
     page: { deskdef: typeof window.DESKDEF, tofile: typeof window.MZLAB_TOFILE, upload: typeof window.upload, resetting: !!window.QQ_RESETTING,

@@ -96,6 +96,7 @@ mod readat;
 pub mod idxsearch;
 pub mod idxsource;
 pub mod idxwalk;
+pub mod ion_image;
 pub mod ionpattern;
 pub mod isofine;
 pub mod isolated_ion;
@@ -364,6 +365,7 @@ pub mod xlsx;
 pub mod zip;
 pub mod zipstream;
 pub mod zipread;
+pub mod publink;
 pub mod pack;
 pub mod pack_read;
 #[cfg(test)]

@@ -61,4 +61,11 @@ const ok = () => true;
     for (const none of [{}, { ui: null, session: null }, { ui: { files: "x" } }]) assert.deepEqual(await endRemovals(none, ["a.mzML"], free), []);
   } finally { if (locks) Object.defineProperty(globalThis, "navigator", locks); else delete globalThis.navigator; }
 }
+// a run with only detector traces has no resolution: it goes with a high-resolution file, and asks the engine nothing
+{
+  const e = { "fid.mzML": { kind: "analog", hr: false }, "uv.mzML": { kind: "pda", hr: false }, "high.mzML": { kind: "full", hr: true }, "low.mzML": { kind: "full", hr: false } };
+  const mixes = (...names) => mixesResolutions(() => assert.fail("no request"), names, () => true, n => e[n]);
+  assert.equal(await mixes("fid.mzML", "high.mzML", "uv.mzML"), false);
+  assert.equal(await mixes("low.mzML", "fid.mzML", "high.mzML"), true);
+}
 console.log("ok");

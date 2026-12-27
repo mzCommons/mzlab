@@ -57,6 +57,12 @@ impl DadData {
         let start = t_idx.checked_mul(n_ch)?;
         self.matrix_mau.get(start..start + n_ch)
     }
+    /// The absorbance of each point summed over the wavelengths: the total trace of a file that states none.
+    pub fn row_sums(&self) -> Vec<f64> {
+        let sum = |row: &[f32]| row.iter().map(|&v| f64::from(v)).sum();
+        let rows = self.matrix_mau.chunks_exact(self.channels().max(1));
+        rows.map(sum).collect()
+    }
     pub fn twc_chromatogram(&self, index: usize) -> Chromatogram {
         Chromatogram {
             index,
@@ -83,12 +89,20 @@ impl DadData {
     }
 }
 
-fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
+fn header_path(ole: &Ole, sample: u32) -> Option<String> {
     let prefix = format!("SampleSubtree/Sample{sample}/Devices/");
-    let h_path = ole
-        .paths_list()
-        .find(|p| p.starts_with(&prefix) && p.ends_with("/DAD/DADSampleHeader"))?
-        .to_string();
+    ole.paths_list()
+        .find(|p| p.starts_with(&prefix) && p.ends_with("/DAD/DADSampleHeader"))
+        .map(str::to_string)
+}
+
+/// The sample has a DAD storage (nothing of it is read).
+pub(super) fn present(ole: &Ole, sample: u32) -> bool {
+    header_path(ole, sample).is_some()
+}
+
+fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
+    let h_path = header_path(ole, sample)?;
     let h = ole.read(&h_path)?;
     let (n_pts, n_ch) = (
         usize::try_from(u32_at(&h, 34)?).ok()?,
@@ -327,7 +341,15 @@ pub struct DdeEntry {
 fn candidate_charge(b: &[u8], at: usize, ex: &[u8]) -> Option<u16> {
     let n = u32_at(b, at + 8).filter(|n| *n > 0)?;
     let row = ex.get(32..)?.chunks_exact(76).nth(n as usize - 1)?;
-    let same = u32_at(row, 0)? == n && f64_at(row, 4)? == f64_at(b, at)?;
+    let ion = f64_at(row, 4)?;
+    let slot = f64_at(b, at)?;
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "QTRAP 6500 slots can store the survey mass rounded to binary32"
+    )]
+    let rounded = f64::from(ion as f32);
+    let same =
+        u32_at(row, 0)? == n && slot.is_finite() && slot > 0.0 && (slot == ion || slot == rounded);
     u16_at(row, 16).filter(|z| same && *z > 0)
 }
 

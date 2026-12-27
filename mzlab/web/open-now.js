@@ -23,8 +23,8 @@ const OPENNOW = /** @type {any} */ ((() => {
   const coming = (/** @type {string} */ name) => q.includes(name) || cur === name || landed.has(name);
   const rowOf = (/** @type {string} */ name) => ST.files.find((/** @type {FileRiga} */ f) => f.name === name);
   let seen = /** @type {boolean | null} */ (null);      // the last world that had an open file
-  /** the world of the open files: true = high resolution, null = no file open */
-  const world = () => { const op = openNames(), r = ST.files.find((/** @type {FileRiga} */ f) => f.kind in GORD && op.has(f.name)); return r ? (seen = !!r.hr) : null; };
+  /** the world of the open files: true = high resolution, null = no file open, or only files of detector traces, that go with both */
+  const world = () => { const op = openNames(), r = ST.files.find((/** @type {FileRiga} */ f) => ofWorld(f) && op.has(f.name)); return r ? (seen = !!r.hr) : null; };
   // the time of a dark is negative whatever way it got here (name, table, old project)
   const sample = (/** @type {FileRiga} */ f) => { if (RUOLI.roleOf(f) === "dark") f.time = darkTime(f.time); return { file: f.name, time: f.time, type: f.type, conc: isCal(f) ? f.conc : null, cunit: CU[ST.unit][0], label: null }; };
   /** the row of the table as an entry of SAMPLES.apply */
@@ -73,14 +73,14 @@ const OPENNOW = /** @type {any} */ ((() => {
         const name = /** @type {string} */ (q.shift()), f = rowOf(name);
         if (!f || !(f.kind in GORD) || landed.has(name) || isOpen(name)) continue;
         if (held.has(name)) { f.use = false; continue; }
-        const w = world();
-        if (w !== null && !!f.hr !== w) { f.use = false; tally.m++; continue; }
-        if (w === null) { if (!hush) autoShown = false; hush = false; }      // the session was emptied: its next file shows itself, as the first one did
+        const w = world(), first = !openNames().size, own = ofWorld(f);
+        if (own && w !== null && !!f.hr !== w) { f.use = false; tally.m++; continue; }
+        if (first) { if (!hush) autoShown = false; hush = false; }      // the session was emptied: its next file shows itself, as the first one did
         // and a file of the other world is a switch: the files set aside for their resolution come in with it
-        if (w === null && seen === !f.hr) ST.files.forEach((/** @type {FileRiga} */ r) => { if (r !== f && r.kind in GORD && !!r.hr === !!f.hr && !q.includes(r.name)) q.push(r.name); });
+        if (own && w === null && seen === !f.hr) ST.files.forEach((/** @type {FileRiga} */ r) => { if (r !== f && ofWorld(r) && !!r.hr === !!f.hr && !q.includes(r.name)) q.push(r.name); });
         f.use = true; cur = name; t0 = Date.now();
         try {
-          if (w === null) { await post("api/explore", { samples: [sample(f)] }); await boot(); }
+          if (first) { await post("api/explore", { samples: [sample(f)] }); await boot(); }
           else { await post("api/explore", { samples: [sample(f)], append: true }); landed.add(name); if (Date.now() - last >= 500 || (!q.length && !UPBUSY)) await boot(); else late = true; }
           tally.n++;
         } catch (e_) { f.use = false; fail(e_); } finally { cur = ""; }
@@ -110,7 +110,7 @@ const OPENNOW = /** @type {any} */ ((() => {
     held.delete(f.name);
     if (!on) { f.use = false; openOf(f.name).forEach((/** @type {FileAperto} */ g) => removeFile(g)); return; }
     const w = world();
-    if (w !== null && !!f.hr !== w) { f.use = false; const b = /** @type {HTMLElement | null} */ (document.querySelector("#hrmix button:not([hidden])")); if (b) b.focus(); return; }
+    if (ofWorld(f) && w !== null && !!f.hr !== w) { f.use = false; const b = /** @type {HTMLElement | null} */ (document.querySelector("#hrmix button:not([hidden])")); if (b) b.focus(); return; }
     f.use = true;
     const gone = E.files.filter((/** @type {FileAperto} */ g) => g.gone && src(g.file) === f.name);
     if (gone.some((/** @type {any} */ g) => g.freeing)) { f.use = false; return; }      // its copy is going away now, and the row with it

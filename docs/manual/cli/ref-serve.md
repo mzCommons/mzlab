@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json serve`. Every command also has `--json
 
 ## `serve`
 
-MzLab site on this PC.
+Local mzLab site.
 
 ```
 mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]
@@ -19,7 +19,7 @@ mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--port` | int | a free one |
-| `--open` | bool | open browser |
+| `--open` | bool | open |
 | `--check` | bool | exit 1 if changed |
 
 Output: Text, schema `serve/1`.

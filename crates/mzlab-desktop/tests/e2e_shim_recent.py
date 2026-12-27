@@ -1,5 +1,5 @@
-"""The «Recent» list of the start page (shim -> mzlab/web/recent-list.js), in Chromium without Tauri and without the engine: the list the app gives is drawn under the
-drop area (a group in words, a missing entry greyed and removable), a click opens the entry through `recent_open` and hands the files to the page, «Clear recent» empties it.
+"""The «Recent files» menu beside «+» in the Files panel (shim -> mzlab/web/recent-list.js), in Chromium without Tauri and without the engine: the entries the app gives (a group in words,
+a missing entry greyed), a choice opens the entry through `recent_open` and hands the files to the page, «Clear recent» empties the list and hides the button.
 Run from the repository root:
   python3 tools/build_site.py && python3 crates/mzlab-desktop/prepare.py && python3 crates/mzlab-desktop/tests/e2e_shim_recent.py"""
 import json, re, sys
@@ -40,22 +40,26 @@ try:
         pg = ctx.new_page(); pg.on("pageerror", lambda e: steps.append(("pageerror", "FAIL " + str(e)[:200])))
         pg.goto("http://127.0.0.1:8864/index.html")
         pg.wait_for_function("window.MZLAB_DESKTOP === true && !!document.querySelector('header') && !!window.I18N", timeout=60000)
+        def menu(shot=""):
+            pg.wait_for_selector("#recent", timeout=15000); pg.focus("#recent"); pg.keyboard.press("Enter"); pg.wait_for_selector("#stmenu", timeout=10000)
+            if shot: pg.screenshot(path=shot)
+            return pg.locator("#stmenu button")
         def listed():
-            pg.wait_for_selector("#recent li", timeout=15000)
-            txt = pg.inner_text("#recent")
-            assert "Recent" in txt and "run-a.mzML" in txt and "3 files from batch" in txt and "5 files from 2 folders" in txt and "not found" in txt, txt
-            assert pg.is_disabled("#recent li:nth-child(3) .recent-open"), "a missing entry must not open"
-            assert not pg.is_disabled("#recent li:nth-child(1) .recent-open")
+            pg.wait_for_selector("#recent", timeout=15000)
+            assert not pg.locator("#sb-panel-file #recent, #opening-options #recent").count(), "the start page has no list"
+            got = [x.strip() for x in menu(sys.argv[1] if len(sys.argv) > 1 else "").all_inner_texts()]
+            assert got == ["run-a.mzML", "3 files from batch", "gone.mzML", "5 files from 2 folders", "Clear recent"], got
+            assert pg.locator("#stmenu [aria-disabled=true]").all_inner_texts() == ["gone.mzML"] and pg.get_attribute("#stmenu [aria-disabled=true]", "title") == "not found"
             assert pg.evaluate("[...I18N.late]") == [], "a key of the list was asked for before the rest of the catalog"
-            assert pg.query_selector("#recent li:nth-child(1) .recent-x") is None, "only a missing entry has a remove button"
-        step("the list is drawn: file, group in words, missing entry greyed", listed)
+            pg.keyboard.press("Escape"); assert not pg.locator("#stmenu").count() and pg.evaluate("document.activeElement.id") == "recent"
+        step("the menu lists the entries: file, group in words, missing entry greyed", listed)
         def opened():
             pg.evaluate("() => { window.upload = (files, into) => { window.__UP = [files.map(f => f.name), into, files.map(f => f.type)]; }; }")
-            pg.click("#recent li:nth-child(1) .recent-open")
+            menu().nth(0).click()
             pg.wait_for_function("!!window.__UP", timeout=10000)
             up = pg.evaluate("window.__UP"); assert up[0] == ["run-a.mzML"] and up[1] == "data" and "id=7" in up[2][0], up
             assert "recent_open" in pg.evaluate("window.__CALLS")
-        step("a click opens the entry again and hands its files to the page", opened)
+        step("a choice opens the entry again and hands its files to the page", opened)
         def from_menu():                                   # File > Open Recent (macOS): the engine sends the registered files as an event
             pg.evaluate("() => { window.__UP = null; }")
             pg.wait_for_function("!!(window.__LISTEN && window.__LISTEN['recent-opened'])", timeout=10000)
@@ -63,27 +67,32 @@ try:
             pg.wait_for_function("!!window.__UP", timeout=10000)
             up = pg.evaluate("window.__UP"); assert up[0] == ["menu.mzML"] and up[1] == "data" and "id=9" in up[2][0], up
         step("an entry chosen in File > Open Recent reaches the page like a drop", from_menu)
-        def moved():                                       # an opening since the list was drawn moved every entry down by one: the click still opens the entry it names
-            pg.evaluate("() => { window.__KEEP = window.__RECENT; window.__RECENT = [{ i: 0, name: 'newer.mzML', n: 1, parent: 'data', kind: 'file', opened: 1766000000, missing: false }, ...window.__RECENT.map(r => ({ ...r, i: r.i + 1 }))]; window.__UP = null; }")
-            assert "newer.mzML" not in pg.inner_text("#recent"), "the list was drawn again too early for this check"
-            pg.click("#recent li:nth-child(2) .recent-open")
-            pg.wait_for_function("!!window.__UP", timeout=10000)
+        def moved():                                       # an opening while the menu is open moves every entry down by one: the choice still opens the entry it names
+            rows = menu()
+            pg.evaluate("() => { window.__RECENT = [{ i: 0, name: 'newer.mzML', n: 1, parent: 'data', kind: 'file', opened: 1766000000, missing: false }, ...window.__RECENT.map(r => ({ ...r, i: r.i + 1 }))]; window.__UP = null; }")
+            rows.nth(1).click(); pg.wait_for_function("!!window.__UP", timeout=10000)
             assert pg.evaluate("window.__RECENT_I") == 2, pg.evaluate("window.__RECENT_I")
-            pg.wait_for_function("document.querySelector('#recent li').innerText.includes('newer.mzML')", timeout=10000)      # and the list follows
+            assert menu().first.inner_text().strip() == "newer.mzML"; pg.keyboard.press("Escape")      # and the menu follows
         step("an entry opens its own files after the list of the app changed", moved)
-        def told():                                        # the engine says that the list changed (a drop, a dialog): New session finds it up to date
-            pg.evaluate("() => { window.__RECENT = window.__KEEP; window.__LISTEN['recent-changed']({}); }")
-            pg.wait_for_function("!document.querySelector('#recent').innerText.includes('newer.mzML')", timeout=10000)
-        step("the list is drawn again when the app notes an opening", told)
-        def removed():
-            pg.click("#recent li:nth-child(3) .recent-x")
-            pg.wait_for_function("document.querySelectorAll('#recent li').length === 3", timeout=10000)
-            assert "gone.mzML" not in pg.inner_text("#recent")
-        step("a missing entry is removed by its ×", removed)
         def cleared():
-            pg.click("#recent .recent-head button")
+            menu().last.click()
             pg.wait_for_function("document.getElementById('recent').hidden", timeout=10000)
-        step("Clear recent empties the list and hides it", cleared)
+        step("Clear recent empties the list and hides the button", cleared)
+        def told():                                        # the engine says that the list changed (a drop, a dialog)
+            pg.evaluate("r => { window.__RECENT = [r]; window.__LISTEN['recent-changed']({}); }", LIST[0]); pg.wait_for_selector("#recent", timeout=10000)
+        step("the button comes back when the app notes an opening", told)
+        def public():
+            pg.evaluate("""() => { const run = (name, bytes) => ({ name, known: true, bytes, files: [{ path: name, url: 'x', bytes, md5: null }] });
+              window.__PUBLIC = { schema: 'public-files/1', archive: 'MassIVE', id: 'MSV000999999', page: 'https://massive.ucsd.edu/', title: '', license: '', wanted: null, scan: null, saved: false, runs: [run('raw/A.raw', 5e6), run('raw/B.raw', null)] };
+              window.__PUBLIC_FILES = [{ id: 77, name: 'A.raw', size: 5e6 }]; window.__GIVEN = []; CartCarica.give = async (files, into) => { window.__GIVEN.push(...files.map(f => [f.name, f.size, f.type, into])); }; }""")
+            pg.click("#linkpick"); pg.fill("#pl-in", "bad"); pg.keyboard.press("Enter")
+            pg.wait_for_function("document.querySelector('#pl-msg').classList.contains('bad')", timeout=10000)
+            pg.fill("#pl-in", "MSV000999999"); pg.keyboard.press("Enter")
+            pg.wait_for_selector("#pl-list li", timeout=10000); pg.check("#pl-list li:first-child input"); pg.click("#pl-go")
+            pg.wait_for_function("window.__GIVEN.length === 1", timeout=10000)
+            assert pg.evaluate("window.__PUBLIC_ASKED") == ["raw/A.raw"]
+            assert pg.evaluate("window.__GIVEN[0]") == ["A.raw", 5000000, "application/x-mzlab-file;id=77", "data"], pg.evaluate("window.__GIVEN[0]")
+        step("Open link: the engine of the app lists and downloads (MassIVE too), the page gets the files by number", public)
         b.close()
 finally:
     page.shutdown()

@@ -50,7 +50,7 @@ ureq = { version = "2", default-features = false, features = ["tls"] }
 # the signature of the web-part manifest (`update_sign.rs`): the minisign check of the updater, and the base64 of its key and signature files
 minisign-verify = "0.3"
 base64 = "0.23"
-tauri = { version = "2", optional = true , features = [] }
+tauri = { version = "2.13.1", optional = true , features = [] }
 tauri-plugin-dialog = { version = "2", optional = true }
 # a second launch (double click on a file with the app open) hands its arguments to the running window instead of opening another one
 tauri-plugin-single-instance = { version = "2.5.4", optional = true }
@@ -63,7 +63,7 @@ tauri-plugin-updater = { version = "2.14.1", optional = true }
 libc = "0.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-webkit2gtk = { version = "2.0.2", optional = true }
+webkit2gtk = { version = "3", optional = true }
 
 # macOS: the recent files in the menu of the Dock icon (`recent_os.rs`); the versions Tauri already uses
 [target.'cfg(target_os = "macos")'.dependencies]

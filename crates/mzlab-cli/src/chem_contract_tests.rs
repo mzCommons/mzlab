@@ -50,6 +50,7 @@ fn every_answer_opens_with_its_schema_and_none_has_a_format_key() {
     let mf = tmp("mf.json", &format!("{{\"molfile\":{:?}}}", MOL));
     let mol = tmp("x.mol", MOL);
     let link = tmp("link.json", r#"{"smiles":"CCO","part":false}"#);
+    let product = tmp("product.json", r#"{"smiles":"CCO","change":"-2H"}"#);
     let db = tmp("db.smi", "CCO eth\n");
     let tables = tmp(
         "t.json",
@@ -80,6 +81,7 @@ fn every_answer_opens_with_its_schema_and_none_has_a_format_key() {
         (vec!["mol", "link", &link], "link/1"),
         (vec!["mol", "cut", &mol, "--set", "bonds=0-1"], "cut/1"),
         (vec!["mol", "mech", &mf], "mechanism/1"),
+        (vec!["mol", "product", &product], "tp-structures/1"),
         (vec!["mol", "draw", "smiles:CCO", "--json"], "draw/1"),
         (vec!["mol", "open", &mol], "open/1"),
         (vec!["mol", "parent", "smiles:CCO", "--json"], "parent/1"),

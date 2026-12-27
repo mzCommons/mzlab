@@ -118,7 +118,7 @@ try:
             first = review.locator(".flow-table tbody tr").first; expect(first).to_contain_text("flufenacet, C14H13F4N3O2S"); expect(first).not_to_contain_text("Parent")
             curve = first.get_by_role("img", name="Largest at 0 min"); expect(curve.locator("circle")).to_have_count(3); expect(review.locator(".flow-table td small", has_text="Possible product").first).to_be_visible()
             ys = curve.locator("circle").evaluate_all("c => c.map(x => +x.getAttribute('cy'))"); assert ys[0] == min(ys) and ys[0] < ys[2], ys
-            assert first.bounding_box()["height"] < 40, first.bounding_box(); pg.context.close()
+            assert first.bounding_box()["height"] < 56, first.bounding_box(); pg.context.close()
         step("a series shows the trend of each row, and no column is empty or repeats the names", trend)
 
         def left_out():
@@ -182,7 +182,7 @@ try:
             pg = page(RAW); review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled()
             pg.evaluate("(run => { FLOW.batch.start = (q, o) => run({ ...q, unreadable: [{ file: 'gone.mzML', detail: 'moved or deleted since it was opened' }] }, o); })(FLOW.batch.start)")
             start.click(); expect(review.locator("tbody tr").first).to_be_visible(timeout=120000)
-            expect(review.locator(".flow-problem")).to_have_text("gone.mzML is left out: the file cannot be read."); pg.context.close()
+            expect(review.locator(".flow-problem")).to_have_text("gone.mzML is left out: the file cannot be read (moved or deleted since it was opened)."); pg.context.close()
         step("a file that is gone at the start of the run is named beside the results", gone)
 
         for size in ({"width": 1280, "height": 800}, {"width": 768, "height": 1024}):

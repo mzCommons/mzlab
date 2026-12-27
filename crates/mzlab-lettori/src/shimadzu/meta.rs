@@ -158,7 +158,6 @@ pub(super) fn collect(ole: &Ole, fam: Fam) -> Meta {
         "GC-2010 Instrument Parameters",
         "GC17A Instrument Parameters",
         "GCMS Configuration",
-        "LSS Raw Data",
         "GUMM_Information",
     ] {
         let n: u64 = ole
@@ -477,8 +476,10 @@ pub(super) fn header(id: (&str, u64, &str), fam: Fam, d: &Data, m: &Meta) -> Hea
     } else {
         ("MS:1000081", "quadrupole")
     };
-    h.components
-        .push(("analyzer".into(), first.0.into(), first.1.into()));
+    if fam != Fam::Lss {
+        h.components
+            .push(("analyzer".into(), first.0.into(), first.1.into()));
+    }
     if matches!(fam, Fam::QTof | Fam::ItTof) {
         h.components.push((
             "analyzer".into(),

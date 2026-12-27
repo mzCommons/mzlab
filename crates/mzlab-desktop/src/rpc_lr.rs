@@ -8,6 +8,7 @@ use mzlab_core::mzmlhead::{Chrom, Mzml};
 use mzlab_core::routes::Query;
 use mzlab_core::{Error, Result};
 use serde_json::{json, Value};
+use std::sync::Arc;
 
 use crate::engine::State;
 use crate::natives::Src;
@@ -38,12 +39,12 @@ impl State {
     }
 
     /// The chromatograms of the mzML of `name` and the reader to go on with.
-    pub(crate) fn chroms<'a>(&self, eng: &'a mut Eng, name: &str) -> Result<(Mzml<Src<'a>>, Vec<Chrom>, u32)> {
+    pub(crate) fn chroms<'a>(&self, eng: &'a mut Eng, name: &str) -> Result<(Mzml<Src<'a>>, Arc<Vec<Chrom>>, u32)> {
         let slot = self.open_lr(eng, name)?;
         let end = eng.idx[&slot].idx.scans.last().map_or(0, |s| s.end);
         let (r, size) = self.src_named(&mut eng.nat, slot, name)?;
         let mut m = Mzml::new(r, size);
-        let chroms = m.chromatograms(end)?;
+        let chroms = eng.idx[&slot].idx.layout.chromatograms(&mut m, end)?;
         Ok((m, chroms, slot))
     }
 
@@ -78,7 +79,7 @@ impl State {
         let end = eng.idx[&slot].idx.scans.last().map_or(0, |s| s.end);
         let (rd, size) = self.src_named(&mut eng.nat, slot, name)?;
         let mut m = Mzml::new(rd, size);
-        let chroms = m.chromatograms(end)?;
+        let chroms = eng.idx[&slot].idx.layout.chromatograms(&mut m, end)?;
         let po = mzlab_core::wiff::dad_peaks::PeakOpts::from_args(g("nm0"), g("nm1"));
         let mo = mzlab_core::pdapeaks::MsOpts::from_args(p["top"].as_u64().unwrap_or(0) as u32, p["level"].as_u64().unwrap_or(0) as u32, g("offset"));
         let r = eng.idx.get_mut(&slot).ok_or_else(bad_index)?;
@@ -100,7 +101,7 @@ impl State {
         let end = eng.idx[&slot].idx.scans.last().map_or(0, |s| s.end);
         let (rd, size) = self.src_named(&mut eng.nat, slot, name)?;
         let mut m = Mzml::new(rd, size);
-        let chroms = m.chromatograms(end)?;
+        let chroms = eng.idx[&slot].idx.layout.chromatograms(&mut m, end)?;
         let (delay, source) = match p["delay"].as_f64().filter(|d| d.is_finite()) {
             Some(d) => (d, "user"),
             None => {
@@ -366,7 +367,7 @@ impl State {
                 let end = eng.idx[&slot].idx.scans.last().map_or(0, |s| s.end);
                 let (rd, size) = self.src_named(&mut eng.nat, slot, name)?;
                 let mut m = Mzml::new(rd, size);
-                let chroms = m.chromatograms(end)?;
+                let chroms = eng.idx[&slot].idx.layout.chromatograms(&mut m, end)?;
                 let r = eng.idx.get_mut(&slot).ok_or_else(bad_index)?;
                 text(r.delay_item(&mut m, &chroms, s("name"))?)
             }

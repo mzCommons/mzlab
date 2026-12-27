@@ -55,6 +55,29 @@ impl Wiff {
             && all.into_iter().all(|e| !self.has_tic(e) || self.has_bpc(e))
     }
 
+    /// No byte of a `.wiff.scan` is there: what the index and the other streams of the `.wiff` hold is all there is to read.
+    pub(crate) fn alone(&self) -> bool {
+        self.scan_len == 0
+    }
+
+    /// The row of the TIC the index gives to block `i` when its points are not there (the cycles of an MRM have no sum in the index: no row).
+    pub(super) fn row_alone(&self, blocks: &mut Blocks, i: usize, r: &super::Record) {
+        if self.has_tic(r.experiment) {
+            match r.size {
+                0 => blocks.add_empty(i, r),
+                _ => blocks.add_row(i, r, None),
+            }
+        }
+    }
+
+    /// Without the `.wiff.scan` the sample still has a trace to show: its TIC, a device or the DAD.
+    pub(super) fn traces_alone(&self, ole: &crate::ole::Ole) -> bool {
+        let row = |r: &super::Record| r.size > 0 && self.has_tic(r.experiment);
+        self.records.iter().any(row)
+            || !self.devices.is_empty()
+            || super::dad::present(ole, self.sample)
+    }
+
     /// The `TIC` and `BPC` of the sample (one point for each row of `blocks`), one SRM chromatogram per transition that was acquired at least once, the device
     /// traces and the DAD TWC. A scheduled transition has the points of its detection window (`Experiment::trace`), as msconvert writes it.
     /// The BPC of the scan rows is known only when the scans were decoded: when it is not (`RowBase::later`), it is left out and the indexes after the TIC
@@ -79,7 +102,7 @@ impl Wiff {
             chroms.push(total(0, "TIC".into(), ChromKind::Tic, time.clone(), tic));
             if self.lists_bpc() && full {
                 chroms.push(total(1, "BPC".into(), ChromKind::Bpc, time, known));
-            } else if self.lists_bpc() {
+            } else if self.lists_bpc() && !self.alone() {
                 base.later = true;
             }
         }
@@ -250,7 +273,7 @@ pub(super) struct Blocks {
     pub(super) rows: Rows,
     pub(super) cycles: Cycles,
 }
-/// The MRM blocks (cycles) of a sample: read, and left out as damaged (a NaN or infinite cps, a sparse block that does not add up), counted by `losses`.
+/// The MRM blocks (cycles) of a sample: read, and left out as damaged (a NaN or infinite cps, a sparse block that does not add up, zeros where the index states counts), counted by `losses`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Cycles {
     pub read: usize,
@@ -262,6 +285,17 @@ pub(crate) enum Mrm<T> {
     Absent,
     Damaged,
     Read(T),
+}
+
+impl<T> Mrm<T> {
+    /// The block of `r`, damaged when `zero` says it holds no count and its index row states some: bytes written over with zeros (a download that
+    /// left a hole), never a cycle without signal.
+    pub(super) fn counted(self, r: &Record, zero: impl Fn(&T) -> bool) -> Mrm<T> {
+        match self {
+            Mrm::Read(v) if r.tic > 0.0 && zero(&v) => Mrm::Damaged,
+            m => m,
+        }
+    }
 }
 
 impl Blocks {
