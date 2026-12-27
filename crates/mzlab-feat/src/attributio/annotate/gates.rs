@@ -116,28 +116,32 @@ fn structure(f: &mut Feature) {
     let sir = skeleton(f.csi.inchikey2d.as_deref());
     let gn_key = f.gnps.inchikey.as_deref().filter(|_| f.gnps.exact);
     let gn = skeleton(gn_key);
-    let mz_key = f.mzlib.inchikey.as_deref().filter(|_| f.mzlib.exact);
-    let mz = skeleton(mz_key);
-    let (source, full, block, smiles) = if sir.is_some() {
-        (
-            Some("SIRIUS"),
-            trimmed(f.csi.inchikey2d.as_deref()),
-            sir,
-            f.csi.smiles.clone(),
-        )
+    let mz_ref_key = f.mzlib.inchikey.as_deref();
+    let mz_ref = skeleton(mz_ref_key);
+    let mz_exact_key = mz_ref_key.filter(|_| f.mzlib.exact);
+    let mz_exact = skeleton(mz_exact_key);
+
+    // Exact assignment identifier: never accepts a non-exact mzlib hit.
+    f.inchikey = if sir.is_some() {
+        trimmed(f.csi.inchikey2d.as_deref())
     } else if gn.is_some() {
-        (Some("GNPS"), trimmed(gn_key), gn, f.gnps.smiles.clone())
-    } else if mz.is_some() {
-        (
-            Some("mzMine-library"),
-            trimmed(mz_key),
-            mz,
-            f.mzlib.smiles.clone(),
-        )
+        trimmed(gn_key)
+    } else if mz_exact.is_some() {
+        trimmed(mz_exact_key)
     } else {
-        (None, None, None, None)
+        None
     };
-    f.inchikey = full;
+
+    // Legacy reference evidence fields (`loader_block` / `loader_source` in membri.json).
+    let (source, block, smiles) = if sir.is_some() {
+        (Some("SIRIUS"), sir, f.csi.smiles.clone())
+    } else if gn.is_some() {
+        (Some("GNPS"), gn, f.gnps.smiles.clone())
+    } else if mz_ref.is_some() {
+        (Some("mzMine-library"), mz_ref, f.mzlib.smiles.clone())
+    } else {
+        (None, None, None)
+    };
     f.inchikey_skeleton = block;
     f.smiles = smiles;
     f.inchikey_source = source.map(String::from);

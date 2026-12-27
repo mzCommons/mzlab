@@ -38,10 +38,17 @@ fn skeleton_rejects_malformed_text_and_uppercases_valid_blocks() {
 }
 
 #[test]
-fn non_exact_mzlib_never_populates_structure_or_smiles_fallback() {
-    let mut non_exact = Feature {
+fn non_exact_mzlib_keeps_reference_block_without_populating_exact_inchikey() {
+    let non_exact = Feature {
         pol: "POS".into(),
         id: 1,
+        gnps: GnpsEvidence {
+            name: Some("NonExactGnps".into()),
+            inchikey: Some(FULL_S.into()),
+            smiles: Some(SMILES_S.into()),
+            exact: false,
+            ..GnpsEvidence::default()
+        },
         mzlib: MzlibEvidence {
             name: Some("NonExact".into()),
             inchikey: Some(FULL_M.into()),
@@ -62,20 +69,18 @@ fn non_exact_mzlib_never_populates_structure_or_smiles_fallback() {
         },
         ..Feature::default()
     };
-    non_exact.gnps = GnpsEvidence {
-        name: Some("NonExactGnps".into()),
-        inchikey: Some(FULL_S.into()),
-        smiles: Some(SMILES_S.into()),
-        exact: false,
-        ..GnpsEvidence::default()
-    };
     let got = run(vec![non_exact, only_smiles]);
-    for f in &got {
-        assert_eq!(f.inchikey, None);
-        assert_eq!(f.inchikey_skeleton, None);
-        assert_eq!(f.smiles, None);
-        assert_eq!(f.inchikey_source, None);
-    }
+    // Non-exact mzlib preserves legacy loader_block/source reference parity, never sets exact Feature.inchikey.
+    assert_eq!(got[0].inchikey, None);
+    assert_eq!(got[0].inchikey_skeleton.as_deref(), Some("OPQRSTUVWXYZAB"));
+    assert_eq!(got[0].inchikey_source.as_deref(), Some("mzMine-library"));
+    assert_eq!(got[0].smiles.as_deref(), Some(SMILES_M));
+
+    // Unkeyed smiles-only entry never populates any structure or source field.
+    assert_eq!(got[1].inchikey, None);
+    assert_eq!(got[1].inchikey_skeleton, None);
+    assert_eq!(got[1].smiles, None);
+    assert_eq!(got[1].inchikey_source, None);
 }
 
 #[test]
