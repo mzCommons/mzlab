@@ -149,17 +149,37 @@ fn flow_match_disjoint_candidates_respect_ties_and_positive_cutoffs() {
 }
 
 #[cfg(feature = "flow")]
+fn mgf_record(label: &str, peaks: &[(f64, f64)]) -> String {
+    let mut s = format!(
+        "BEGIN IONS\nTITLE={label}\nNAME={label}\nPEPMASS=300.1234\nCHARGE=1+\nIONMODE=Positive\n"
+    );
+    for (mz, it) in peaks {
+        s.push_str(&format!("{mz:.4} {it:.1}\n"));
+    }
+    s.push_str("END IONS\n");
+    s
+}
+
+#[cfg(feature = "flow")]
 #[test]
 fn flow_match_keeps_weak_true_match_over_disjoint_controls_in_both_orders() {
-    let q_rec = "BEGIN IONS\nTITLE=Q\nNAME=Q\nPEPMASS=300.1234\nCHARGE=1+\nIONMODE=Positive\n100.1234 1.0\nEND IONS\n";
-    let w_rec = "BEGIN IONS\nTITLE=W\nNAME=W\nPEPMASS=300.1234\nCHARGE=1+\nIONMODE=Positive\n100.1234 1.0\n260.5678 1000000.0\nEND IONS\n";
-    let cand_a = "BEGIN IONS\nTITLE=A\nNAME=A\nPEPMASS=300.1234\nCHARGE=1+\nIONMODE=Positive\n140.2345 1.0\nEND IONS\n";
-    let cand_z = "BEGIN IONS\nTITLE=Z\nNAME=Z\nPEPMASS=300.1234\nCHARGE=1+\nIONMODE=Positive\n180.3456 1.0\n220.4567 1.0\nEND IONS\n";
+    // 20 equal-intensity peaks survive Flow's 1% cleaning gate; one shared peak scores 0.05 both ways.
+    let mut q_peaks = vec![(100.1234, 1.0)];
+    let mut w_peaks = vec![(100.1234, 1.0)];
+    for i in 0..19 {
+        q_peaks.push((102.1234 + f64::from(i) * 4.0, 1.0));
+        w_peaks.push((180.2345 + f64::from(i) * 4.0, 1.0));
+    }
+    let q_rec = mgf_record("Q", &q_peaks);
+    let w_rec = mgf_record("W", &w_peaks);
+    let cand_a = mgf_record("A", &[(260.3456, 1.0)]);
+    let cand_z = mgf_record("Z", &[(270.4567, 1.0), (280.5678, 1.0)]);
 
     let mut scores = Vec::new();
-    for (dir_label, query, target_name, target) in
-        [("Q_vs_W", q_rec, "W", w_rec), ("W_vs_Q", w_rec, "Q", q_rec)]
-    {
+    for (dir_label, query, target_name, target) in [
+        ("Q_vs_W", q_rec.as_str(), "W", w_rec.as_str()),
+        ("W_vs_Q", w_rec.as_str(), "Q", q_rec.as_str()),
+    ] {
         for (order_label, lib, first_disjoint) in [
             ("A_Z_T", format!("{cand_a}{cand_z}{target}"), "A"),
             ("Z_A_T", format!("{cand_z}{cand_a}{target}"), "Z"),
@@ -178,7 +198,7 @@ fn flow_match_keeps_weak_true_match_over_disjoint_controls_in_both_orders() {
                     "{dir_label} order={order_label} min_score={min_score:e} top_n={top_n}"
                 );
                 assert_eq!(hits[0].1, 1.0);
-                assert!(hits[0].2 > 0.0 && hits[0].2 < 0.2);
+                assert_eq!(hits[0].2, 0.05);
                 scores.push(hits[0].2);
                 for h in &hits[1..] {
                     assert_eq!((h.1, h.2, h.3), (0.0, 0.0, 0.0));
