@@ -112,6 +112,18 @@
     ],
     "seen": 1798382870
   },
+  "PFEIFFER-QMP": {
+    "branch": "codex/pfeiffer-qmp",
+    "created": 1798390045,
+    "expires": 1798418845,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lettori/src/qmp.rs",
+      "crates/mzlab-lettori/src/qmp/tests.rs"
+    ],
+    "seen": 1798390045
+  },
   "SIDEBAR-COLOR": {
     "branch": "codex/sidebar-color",
     "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
