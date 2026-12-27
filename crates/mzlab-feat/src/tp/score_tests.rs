@@ -358,3 +358,29 @@ fn the_loss_of_a_conjugation_group_in_the_ms2_is_noted() {
     c.rank(&mut b, -9.0);
     assert_eq!(b.fit_of(0)[0].ranked.as_ref().unwrap().loss, None);
 }
+
+#[test]
+fn the_set_of_weights_that_scored_the_run_is_kept_in_the_file_and_an_old_file_has_none() {
+    let mut c = Case::new(&["C12H14N2O2S"]);
+    let mut b = block(&[ST_UNEXPLAINED]);
+    assert_eq!(b.scale, None, "nothing scored yet");
+    // an invented structure (the pieces) and no MS2 of the parent: structure yes, MS2 no
+    c.rank(&mut b, -2.0);
+    assert_eq!(b.scale, Some((true, false)));
+    let back = |b: &TpBlock| {
+        TpBlock::from_meta(&mzlab_core::json::parse(b.meta_json().as_bytes()).unwrap())
+    };
+    assert_eq!(back(&b).scale, Some((true, false)));
+    // with the MS2 of the parent and without pieces
+    c.parent = Some(spec(&["C12H13N2OS"]));
+    c.pieces = Vec::new();
+    let mut b = block(&[ST_UNEXPLAINED]);
+    c.rank(&mut b, -2.0);
+    assert_eq!(b.scale, Some((false, true)));
+    assert_eq!(back(&b).scale, Some((false, true)));
+    // a file written before the key existed reads as none
+    let mut old = b.clone();
+    old.scale = None;
+    assert!(!old.meta_json().contains("\"scale\""));
+    assert_eq!(back(&old).scale, None);
+}

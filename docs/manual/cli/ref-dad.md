@@ -31,7 +31,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `dad spectrum`
 
-UV spectrum at a time.
+UV spectrum.
 
 ```
 mzlab-cli dad spectrum FILE ...
@@ -55,7 +55,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `dad trace`
 
-UV trace at a wavelength.
+UV trace.
 
 ```
 mzlab-cli dad trace FILE ...
@@ -80,7 +80,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `dad ms-at`
 
-MS linked to a DAD time.
+MS at a DAD time.
 
 ```
 mzlab-cli dad ms-at FILE ...

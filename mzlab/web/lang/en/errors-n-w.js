@@ -250,6 +250,7 @@ I18N.add("en", {
   "error.stats.param": "A parameter of the statistics is not valid (the floor must be zero or more).",
   "error.tpNoBlock": "The table has no block of transformation products for this parent compound.",
   "error.tpNoControls": "The table has no control files to compare with the treated ones: mark them.",
+  "error.tpStructures.request": "The request for the structures of a product is not valid.",
   "error.viewSpecOld": "This view was saved with the old key names and cannot be read: set the filters and the normalization again.",
   "warn.spectrum.ceDiffer": "The collision energies differ ({a} eV and {b} eV): the cosine compares spectra that were not fragmented the same way.",
   "warn.spectrum.ceMixed": "The {side} selection holds several collision energies ({ce_values} eV), so none is stated: narrow it to one scan.",
