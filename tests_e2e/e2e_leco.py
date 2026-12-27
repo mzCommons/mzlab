@@ -1,11 +1,11 @@
-"""A LECO run, one `.peg` file (invented numbers, the writer below), and the same run inside a `.smp` open on the site as native samples: the module `misc` alone reads them, the trace is the sum of the
+"""A LECO run, one `.peg` file (invented numbers, the shared fixture), and the same run inside a `.smp` open on the site as native samples: the module `misc` alone reads them, the trace is the sum of the
 masses, a cut copy opens with the masses it has and says it is cut, and one without spectra is told (lettori-famiglie.js; docs/agenti/leco.md). Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/formati-noti.js, crates/mzlab-lettori/src/leco
 import os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
 
-from leco_fixture import SPECTRA, peg, value
+from leco_fixture import MASSES, SPECTRA, peg, value
 
 PEG = peg()
 d = Path(tempfile.mkdtemp(prefix="e2e_leco_"))
