@@ -6,6 +6,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-27
+
 ### Added
 - **Send to SIRIUS** (desktop app and CLI): an MS2 spectrum, or the MS2 of a feature table or of a Flow result, goes to the SIRIUS 6 that is open on the same computer. SIRIUS needs an account with API access, logged in there. mzLab starts no search. In the CLI: `sirius status` and `sirius send`.
 - **Ion images as PNG**: save a scan or transition image with `trace image FILE --format png --out map.png` or the MCP tool `trace_image`. Missing pixels stay transparent.
@@ -25,9 +27,52 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A run with a total trace and nothing else shows that trace. It was listed as empty.
 - The signals of the detectors and pumps of a Shimadzu `.lcd` or `.qgd` and of older Bruker runs open beside their mass spectra.
 - **The score weights are kept in the file**: a `.mzfeat` scored by `tp.link` now records which of the four sets of weights scored the run (structure of the parent yes or no, MS2 of the parent yes or no), and the transformation products report says it and says how many products have an MS2. Older files open as before and the report says that the weights are not recorded.
+- MALDI images of Bruker flexImaging (`.d` folders with `.mcf` files) open with their spectra.
+- the `.t2d` spectra of the SCIEX TOF/TOF 4700, 4800 and 5800 (MALDI) open.
+- MOBILion `.mbi` ion mobility runs open on the site, in the app and from the command line.
+- `.xms` runs of Bruker and Varian triple quadrupoles open on the site, in the app and from the command line.
+- the box of a peak says when a Thermo Orbitrap flagged it (exception, reference, merged or split peak).
+- open JEOL .jpf, JCAMP-DX, GRAMS .spc, GAML, AnIML, G.A.S. .mea, mzDB, Shimadzu Axima and Bruker FT-ICR runs that hold only the raw signal.
+- an AI chatbot connected through MCP can read MS2 peaks when you start the server with `--peaks`, and the assistant in Flow can read the MS2 of one table row after you agree once.
+- "Send to SIRIUS" in the desktop app and `sirius send` in the CLI hand MS2 spectra to the SIRIUS 6 open on the same computer.
+- low-resolution Dig lists ions that appear only in the last samples as weak rows.
+- chromatography runs without mass spectra open on the site, in the app and in the CLI, with their traces and UV spectra: Shimadzu `.gcd` and `.lcd`, Agilent ChemStation and OpenLab, Bruker HyStar, EZChrom, Chromeleon, Empower, Clarity and UNICORN.
+- the image of an ion, or of an MRM transition, over the pixels of a MALDI or DESI imaging run.
+- articles and patents beside in silico candidates.
+- "Open link" opens public files from Zenodo, PRIDE, MetaboLights and Metabolomics Workbench; the desktop app and `mzlab-cli file fetch` also read MassIVE and Figshare.
+- a plot can be saved as a PowerPoint slide with lines and labels that can be edited.
+- `mzlab-cli mol product` lists the possible structures of a transformation product with their probability, from the MS2 of product and parent.
+- if the desktop app closed by itself, "Report a bug" now says when and how. You see it before you send it.
+- the assistant in Flow can read the card and the XIC summary of one table row.
+- a window to correct an MSP library: records, common faults and duplicates.
+- a product whose MS2 loses a glucuronide or a sulfate says so in the Flow products detail.
+- the transformation products report says how many products have an MS2 spectrum.
+- the spectrum of a flow injection without the stream, and its ions.
+- the files of the Thermo isotope-ratio instruments (Isodat) and of the ELEMENT ICP-MS open, with one trace for each collector or mass.
+- the transformation products report names the set of score weights that was used, and says when an older file does not record it.
+- Save an ion image as a PNG from the command line or MCP, with transparent gaps where no pixel was acquired.
+- the page of a compound in Flow shows the possible structures of a transformation product with their probability and its MS2 with the peaks linked to the pieces of the drawing.
+- files of TOFWERK, IONTOF, atom probes, MIBIscope, Hyperion, CAMECA NanoSIMS, Pfeiffer Quadstar, SHRIMP and Nu Instruments ICP-TOF open on the site, in the app and in the CLI.
+- Quality control reports show the sample role and injection order for each file.
+- per-feature QC variation and batch order to Flow drift reports.
+- per-feature counts of filled QC contributors to quality reports.
 
 ### Changed
 - **Desktop app: the restart after an update is automatic.** When the download ends the app restarts by itself and opens the same files, integrations and notes. It waits for running jobs and unsaved work, and "Not now" puts it off.
+- the first visit to the site is ready up to 40 % sooner
+- the first file opened right after a first visit to the site is ready sooner
+- Fragment traces of an MS² spectrum open in separate rows, each to its own maximum, so weak fragments stay readable under their precursor.
+- known transformation products that were hidden inside the row of another ion are now shown as rows of their own.
+- the desktop app opens the box of a new version once a week at most; in between it shows only the small notice in the bar.
+- exported tables and the Flow record name the exact build of the site.
+- in silico fragmentation in Flow ranks candidates with a fragment tree; the earlier score is still there as "Bond-wise fragmenter".
+- the first visit downloads about 0.8 MB less and Draw opens sooner; the 3D viewer, the monomer window and the OpenDyslexic font are downloaded on their first use.
+- the desktop app uses Tauri 2.13.1.
+- the products of a Flow run open by score, with a Score column; the head goes back to the network order.
+- the trend curves in the Flow results table are narrower and taller, so small changes are easier to see.
+- desktop app: after an update the app restarts by itself and opens the same files, integrations and notes. It waits for running jobs and unsaved work.
+- in Flow, the ticks of the file list choose which files are computed.
+- `mzlab-cli llm tools` no longer has the `--demo` option; the free assistant uses the whole catalog of tools.
 
 ### Fixed
 - A click on a file or button in the open folder list now takes effect even if the list refreshes during the press (#8856).
@@ -44,6 +89,166 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Check again:** Waters `.raw` folders whose calibration was changed in MassLynx after the run: the m/z now include that change, as in MSConvert. mzLab ignored it without saying so, in every version so far. A file is affected if its `_HEADER.TXT` has a line `Cal Modification` with numbers other than 0 or 0,1: convert or integrate it again if you used it.
 - mzML files that hold the UV spectra of a diode array and no total trace of them, as MSConvert writes them: the UV trace, the map and the UV spectra are there. A file with UV spectra only was shown as empty.
 - A run with no mass spectra (GC-FID, HPLC-UV) opens on the chromatogram of its detector. The site and the app listed it and showed nothing.
+- a file that ends early no longer counts as an area of zero in the kinetics of the products and in the means of the conditions.
+- a Flow plan saved from the site or the app runs in the CLI and through MCP directly on the maker's file it was made from.
+- a sample table without file extensions finds the runs of every format, and the labels no longer show `.lcd`, `.qgd`, `.uimf`, `.mzMLb` or `.mzML.gz`.
+- «Integrate peaks in all selected files» splits two touching peaks at the same valley in every file, and its log says where
+- UV peaks no longer take in the peak beside them, nor lose a part, on traces with many points
+- before a Flow run the size of a file with more samples counts once
+- `flow run` accepts a plan saved from the site on a run folder (`.d`, Waters `.raw`).
+- the UV peaks step of Flow no longer cuts a peak into pieces on traces with many points
+- a Bruker `.yep` or `.baf` file shared alone, under the name of its sample, opens as its run.
+- in the Libraries window the installed packages show what the current catalogue says of them, without opening the window again.
+- a folder of runs called `x.raw` or `x.d` is no longer read by the CLI as one mixed run, and a Waters folder without its first function opens.
+- the table, chart and report of transformation products say "not measured" for a file that ends before the product, not an area of 0; a control that did not measure the product no longer counts as clean.
+- each sample of a SCIEX .wiff has its own acquisition date and time; before, all the samples had the creation time of the file.
+- Flow on the site names a SCIEX `.wiff` by its own name in the plan, the record and the tables, when its sample has the same name.
+- an Agilent LC/MSD run has its acquisition date when the instrument PC wrote the time zone after it.
+- the automatic integration no longer cuts wide, noisy peaks in runs under 7,500 points
+- the full scans of a Waters LCT run that switches polarity, and the «MS2 Scan» functions of a Waters triple quadrupole, are read as MS1.
+- `mzlab-cli` accepts `.` inside the folder of a run.
+- the acquisition time of a `.cdf` file is shown and sorted like the one of every other format.
+- pictures and .sdf files of a drawing keep the Δ of its brackets, dative and hydrogen bonds are no longer saved as single bonds, and several files can be dropped on the drawing at once.
+- removing the file that a map or the session subtracts no longer makes another file take its place; quick undo keeps the marks of a map on their own file; a map is no longer stretched when its legend changes height.
+- a ChemStation `.ms` file opened without its folder keeps its name in the sample list and in the mzML.
+- the Libraries tab proposes the same confidence level as «What is it?», with the same sign of the mass error.
+- Bruker rapifleX images open, and a Bruker spectrum that starts with many counts is no longer lost.
+- files named .mzdata.xml open, a .zip can hold mzData, mzMLb, mz5 and mzPeak files, the app gives back the work done on a .zip at the next start, and Flow goes on when one of its files was moved.
+- an RT-m/z map is no longer stretched when the row of its controls folds.
+- panels shown again after the window changed size are as wide as the page, and panels put side by side stay so when a file of another type is added and after a reload.
+- Thermo LCQ runs of 2003 (format version 47) open with all their scans.
+- a run with profile surveys and centroid MS2 converts to a profile mzML.
+- transitions of Agilent GC triple quadrupoles (7000, 7010) have compound names and collision energies.
+- «Generate formula» finds ordinary drugs, halogens included, scores isotopes at the resolution of the file and offers doubly charged ions.
+- Thermo .raw files show the pressure and flow of Eksigent nanoLC pumps, open when the detector has no name, and give conductivity its unit.
+- the site opens Bruker flexImaging folders.
+- SCIEX QSTAR `.wiff` files of about 2003 show their spectra when the method lists the pump first or has several periods.
+- noise that comes in bursts over an almost constant floor no longer gets a huge S/N.
+- the site asks the browser to keep your samples and saved work, and a browser that is too old no longer offers to delete them.
+- the report inside an mzML written from a Thermo file no longer counts noise, baseline, resolutions and flags of the peaks as written, and says they are left out.
+- "What will be sent" in the assistant shows the whole request.
+- on Linux the computer no longer goes to sleep during a long calculation in the desktop app.
+- behind a proxy of a university or a company, the desktop app and the command line can download libraries and updates.
+- desktop app: when the files of the last session are not where they were, the start page opens empty with no message. The start page has one button for the earlier work; recent files are in a menu of the Files panel (File > Open Recent on macOS).
+- with more than eight files open, the line beside each file no longer turns into a coloured square after Flow; the polarity sign and the remove button line up with the file name.
+- the library search no longer lists matches with no shared peak or with a score under 0.1. "No valid match" is shown when nothing is left.
+- Drawing avoids suggesting a file name already used in the session, even when you type a numbered name.
+- Press Shift+Tab from the first search result to focus the star, then Enter or Space to pin or unpin your search.
+- after a print from the browser menu in the dark theme, a plot could keep its light colours.
+- Trace charts and exported tables now show each detector’s unit and avoid a misleading shared label for mixed signals.
+- The first UV wavelength now keeps its own name in runs without a diode array.
+- Smoothing an XIC for a sample with no scans now returns an empty trace without reporting a damaged index.
+- Closing one desktop session no longer breaks a pending table export in another session.
+- When exporting spectra, mzLab keeps recorded zero times and leaves missing times blank.
+
+### Other merged changes
+- Thermo: the resolution of each peak of a scan (THERMO-PEAK-RESOLUTION)
+- Store the last changes before a new file rebuilds the page (UNSAVED-LOST-ON-ADD)
+- A file with MS1 and MS2 is one file for its role, its MS2 panel and the arrows (ROLE-BOTH-PARTS)
+- Draw the icon of the Reset buttons in the Pipeline panel
+- No empty panels after an undo for a removed file; a removed part is not ticked (UNDO-NO-FILE, REMOVED-PART-TICKED)
+- Serve the legal notes as a page of the site and link the app and the CLI to it
+- An mzXML or mzData without retention times says so instead of 0 min (XML-NO-TIMES)
+- Read an imaging run, .imzML with its .ibd (IMZML-IBD)
+- imzML: an array declared longer than it is ends where the next one starts (IMZML-OVERLAP)
+- A chromatography .cdf shows its date and its sample name (CDF-CHROM-DATE)
+- Agilent MRM: a transition of two time segments with two energies is two chromatograms (AGILENT-MRM-SEGMENT)
+- Profile scans of a Thermo LCQ open with their points (THERMO-LCQ-PROFILE)
+- Runs of the first Thermo LTQs open with their points (THERMO-LTQ-LAYOUT-WORD)
+- e2e_flow_insilico: a stopped worker and Light mode do not hold the wait (E2E-QUIET-WORKER)
+- Site: a loaded folder opens its files by path, not in the order of the disk (FOLDER-NATURAL-ORDER)
+- Thermo .raw of format version 17 opens (THERMO-LCQ-V17)
+- A cut .qgd or .lcd opens with the scans it holds (OLE-CUT-SHIMADZU-PARTS)
+- Waters .raw: the rows around a damaged block of an index are read (WATERS-IDX-HOLE)
+- App and CLI: a run folder with a converted copy inside opens as the run (RUN-FOLDER-EXPORT-INSIDE)
+- Runs with only detector traces open on the Data page (TRACES-ONLY-OPEN)
+- An mzML with UV spectra and no total trace shows its UV (MZML-UV-SPECTRA-HIDDEN)
+- Test of the integration click: wait for the table that moves the page (E2E-INTCLICK-PAGE-MOVE)
+- Sweep: merge PRs that are already green, tell conflicts and a red main
+- Test that keeps ecotoxicity out, and a rule for fewer requests per chat
+- A .wiff copied in part says it is cut short, not that its .wiff.scan is missing
+- Read one band of ion mobility: the chromatogram or the spectrum of one of two isomers (IMS-BAND)
+- A SCIEX .wiff that lacks its last bytes opens with the tables it still holds (OLE-CUT-MINI-STREAM)
+- Count the parts of a file written over with zeros as damaged (BLANK-PARTS)
+- mzLab 1.3.0: the number, the changelog and the checklist on main (RELEASE-1.3.0)
+- Move the small root files where their tools look for them
+- Isomers in the feature table: a row for each mobility top (IMS-FEATURE-SPLIT)
+- Read the diode array and the history of a Chromeleon backup
+- Open TotalChrom .raw runs (TOTALCHROM-RAW)
+- Focus rings are whole in Flow and Data (UI-FOCUS-RING-CLIP)
+- Show the ion mobility map and band for MS2 spectra
+- [REF-BINARY-LENGTH] Reject incomplete mzML default arrays in reference comparisons
+- Check that compressed mzML rewrites preserve ion mobility
+- Move data/regulatory/ to mzlab/data/regulatory/
+- [RAW-MS2-EVENT-SCREEN] Read single Thermo v66 reactions at the counted offset
+- Restore the Thermo WASM bench and compare complete output checksums
+- Open a .zip that carries the name of a run (ZIP-OTHER-NAME)
+- Show signed CCS differences beside feature library matches
+- Desktop app opens filling the screen (APP-WINDOW-FILL)
+- Reject unsupported reference encodings and incompatible mzML time units
+- Validate Thermo selected ions using the reported reaction window
+- Open a .wiff without its .wiff.scan with the traces it holds (WIFF-ALONE)
+- Verify Thermo MS3 parent charge and account for SPS differences
+- Simpler open-folder list, with removal of files from it (FOLDER-LIST-SIMPLE)
+- Bound mzML sink transfers to 1 MiB in WASM readers
+- Verify stable peak ordering and explain Astral centroid differences
+- Explain Agilent SIM parity with trace-only MSConvert output
+- Document Bruker FID validation when vendor peak picking returns no points
+- Document a three-point smoothing difference in Shimadzu SRM references
+- Reserve the known Base64 payload size for large mzML arrays
+- Read EThcD spectra and stepped energies of a Thermo .raw as the instrument writes them (THERMO-ETHCD)
+- Verify segmented Agilent SIM against acquired scan records
+- Explain the 0.1 score floor in spectrum match help
+- Read the Deflate64 entries of a .zip that Windows wrote (ZIP-DEFLATE64)
+- Recover QTRAP IDA charges when slots store single-precision masses
+- Load the library dependency in standalone mirror tests
+- Document Thermo selected-ion selection and DDA verification
+- Validate gzip mzML streams and reject damaged trailers
+- Check single-row loading and remaining folder size in nightly Chromium
+- Keep the corrections trigger in sync when undo redraws the header
+- Read Agilent ICP-MS batches in acquisition order (AGILENT-ICP-B)
+- Open Varian SMS full scans and recover populated directory entries (VARIAN-SMS)
+- Open spectra saved as text through the shared reader (#8804)
+- Keep folder buttons clickable during a refresh (#8856)
+- Group split header actions and distinguish the current workspace
+- Read Pfeiffer Quadera QMP traces and report truncated channels
+- Highlight the active Data panel and group its Plot and List controls
+- Preserve MZmine lipid evidence separately from structural assignments
+- Pair the active Flow step with its settings and quiet repeated Add controls
+- Separate Drawing toolbar groups and mark selected tools
+- Distinguish active Adducts and Neutral losses tabs from settings
+- Highlight checked sample rows in the WIFF import dialog
+- Return exact zero entropy similarity for disjoint spectra (LIB-ENTROPY-ZERO)
+- Align file context menu actions in both themes
+- Show app and component progress in one desktop update panel
+- Show candidate connectivity without assigning library stereochemistry
+- Show sample, time and area at each Flow kinetic point
+- Keep file loading tracks visible and align measured percentages
+- Resolve multi-sample artifact roots in flow missing (#8835)
+- Disable automatic and incremental CodeRabbit reviews
+- Bound required-child tracking in streaming mzML validator (MZML-REQUIRED-CHILDREN)
+- Stop borrowing sibling SMILES in grouped matchres hits (MATCHRES-GROUP-SMILES)
+- Show one resolved parent structure below the Flow input
+- Separate reference metadata and evidence scope in candidates/1 (ANNOT-EXPORT-CANDIDATES)
+- Gate mzlib structure on exact and retain full InChIKey (ATTRIBUTIO-GATES-EXACT)
+- Preserve source attribution for fallback SMILES in review structures (ATTRIBUTIO-STRUCTURES-SOURCE)
+- Preserve distinct stereoisomers and exact logP matching in review alternatives (ATTRIBUTIO-ALTERNATIVES-SCOPE)
+- Show elapsed time and silent worker intervals on the Flow progress bar
+- Compact offline manual search index with lossless LZ77 (MANUAL-SEARCH-COMPACT)
+- Show the selected library structure and open the shared inspector in Flow
+- Keep Editor and Export in place when opening Draw tools
+- Rank scored Flow products and explain the formula score in details
+- Verify flowpkg/1 round-trip for grouped stereoisomers and evidence scope (FLOWPKG-ANNOT-ROUNDTRIP)
+- Add isolated .mea.gz reader reusing mzml_gz::inflate limits (MEA-GZ-READER)
+- Keep distinct references and evidence_scope in library-revision side (FLOW-REPORTS-SEARCH-SCOPE)
+- Draw: open Fukui results with verified 2D atom values
+- Validate InChIKeys and scope listed_in in export.annotations (FLOW-EXPORT-ANNOT-SCOPE)
+- Keep match_inchikey, match_smiles, and ref_uses on the same source (ATTRIBUTIO-EXPORT-PAIRED-SOURCE)
+- Fit the floating library inspector to the zoomed viewport
+- Give the empty Flow workspace one clear starting action
+- Keep a single colour cue in file rows when the palette repeats
+- Show confirmed non-detections and missing times distinctly in Flow curves
+- Add flow_reports::input state contract regression tests (#8979)
 
 ## [1.3.0] - 2026-12-26
 
