@@ -72,6 +72,7 @@
   },
   "LIP-RESOLUTION": {
     "branch": "codex/lipid-resolution",
+    "checkout": "e8965271ebd14b1690bc7a977df46b66",
     "created": 1798376883,
     "expires": 1798405683,
     "lease": 28800,
