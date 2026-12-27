@@ -120,7 +120,7 @@ fn two_sample_wiff_flow_missing_finds_index_and_detections() {
         {"id":"imp","step":"import.raw@1","in":{"files":["file:run.wiff@1","file:run.wiff@2"]}},
         {"id":"idx","step":"index.mzidx@1","in":{"source":["imp.raw"]}},
         {"id":"est","step":"features.estimate@1","in":{"index":["idx.index"]}},
-        {"id":"det","step":"features.detect@3","in":{"index":["idx.index"]},"params":{"floor":100000.0,"min_height":200000.0}},
+        {"id":"det","step":"features.detect@3","in":{"index":["idx.index"]},"params":{"floor":500000.0,"min_height":2000000.0}},
         {"id":"ali","step":"features.align@1","in":{"peaks":["det.peaks"]}},
         {"id":"gap","step":"features.gapfill@1","in":{"table":"ali.table","index":["idx.index"]}}]}"#;
     let plan_path = dir.join("plan.json");
