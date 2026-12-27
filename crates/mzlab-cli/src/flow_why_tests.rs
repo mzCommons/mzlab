@@ -107,6 +107,28 @@ fn file_roots_maps_multisample_labels_inputs_and_case_collisions() {
     let _ = std::fs::remove_dir_all(&empty);
 }
 
+fn assert_missing_case(out: &Path, mz: &str, want_case: &str, want_missing_index: bool) {
+    let res = flow_missing(&[p(out), "--mz", mz, "--da", "0.5", "--json"]);
+    assert_eq!(res.code, 0, "{}", res.stderr);
+    let doc = parse(&res.stdout).unwrap();
+    assert_eq!(
+        doc.get("schema").and_then(Value::str),
+        Some("why-missing/1")
+    );
+    assert_eq!(
+        doc.get("case").and_then(Value::str),
+        Some(want_case),
+        "{}",
+        String::from_utf8_lossy(&res.stdout)
+    );
+    let miss = missing_list(&doc);
+    if want_missing_index {
+        assert!(miss.contains(&"index"), "{miss:?}");
+    } else {
+        assert!(miss.is_empty(), "{miss:?}");
+    }
+}
+
 #[test]
 fn two_sample_wiff_flow_missing_finds_index_and_detections() {
     let dir = temp_dir("wiff");
@@ -140,55 +162,15 @@ fn two_sample_wiff_flow_missing_finds_index_and_detections() {
         assert!(out.join(f).is_file(), "missing {f}");
     }
 
-    let sig = flow_missing(&[p(&out), "--mz", "229.08", "--da", "0.5", "--json"]);
-    assert_eq!(sig.code, 0, "{}", sig.stderr);
-    let doc = parse(&sig.stdout).unwrap();
-    assert_eq!(
-        doc.get("schema").and_then(Value::str),
-        Some("why-missing/1")
-    );
-    assert_eq!(
-        doc.get("case").and_then(Value::str),
-        Some("below_floor"),
-        "{}",
-        String::from_utf8_lossy(&sig.stdout)
-    );
-    assert!(missing_list(&doc).is_empty(), "{:?}", missing_list(&doc));
-
-    let none = flow_missing(&[p(&out), "--mz", "350.0", "--da", "0.5", "--json"]);
-    assert_eq!(none.code, 0, "{}", none.stderr);
-    let doc_none = parse(&none.stdout).unwrap();
-    assert_eq!(
-        doc_none.get("case").and_then(Value::str),
-        Some("no_signal"),
-        "{}",
-        String::from_utf8_lossy(&none.stdout)
-    );
-    assert!(
-        missing_list(&doc_none).is_empty(),
-        "{:?}",
-        missing_list(&doc_none)
-    );
+    assert_missing_case(&out, "229.08", "below_floor", false);
+    assert_missing_case(&out, "350.0", "no_signal", false);
 
     // Removing the mapped indexes must not fall back to unrelated colliding bare-stem indexes.
     std::fs::copy(out.join("idx-run-1.mzidx"), out.join("idx-t0.mzidx")).unwrap();
     std::fs::copy(out.join("idx-run-2.mzidx"), out.join("idx-t60.mzidx")).unwrap();
     std::fs::remove_file(out.join("idx-run-1.mzidx")).unwrap();
     std::fs::remove_file(out.join("idx-run-2.mzidx")).unwrap();
-    let gone = flow_missing(&[p(&out), "--mz", "229.08", "--da", "0.5", "--json"]);
-    assert_eq!(gone.code, 0, "{}", gone.stderr);
-    let doc_gone = parse(&gone.stdout).unwrap();
-    assert_eq!(
-        doc_gone.get("case").and_then(Value::str),
-        Some("undecided"),
-        "{}",
-        String::from_utf8_lossy(&gone.stdout)
-    );
-    assert!(
-        missing_list(&doc_gone).contains(&"index"),
-        "{:?}",
-        missing_list(&doc_gone)
-    );
+    assert_missing_case(&out, "229.08", "undecided", true);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
