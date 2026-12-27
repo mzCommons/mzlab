@@ -152,39 +152,39 @@ pub struct FRow<'a> {
     pub rt_note: Option<String>,
 }
 
+fn non_empty(o: Option<&str>) -> Option<&str> {
+    o.map(str::trim).filter(|s| !s.is_empty())
+}
+
 impl FRow<'_> {
     pub fn matched_peaks(&self) -> Option<f64> {
         self.gp.shared_peaks.or(self.f.spec.peaks)
     }
     /// True when GNPS provides the primary match reference, keeping `inchikey`, `smiles`, and USI on the same source.
     fn uses_gnps_match(&self) -> bool {
-        let has = |o: Option<&str>| o.is_some_and(|s| !s.trim().is_empty());
-        has(self.gp.inchikey.as_deref())
-            || has(self.f.gnps.smiles.as_deref())
-            || has(self.gp.library_uses.as_deref())
+        non_empty(self.gp.inchikey.as_deref()).is_some()
+            || non_empty(self.f.gnps.smiles.as_deref()).is_some()
+            || non_empty(self.gp.library_uses.as_deref()).is_some()
     }
     pub fn match_inchikey(&self) -> Option<&str> {
-        let pick = |o: Option<&str>| o.map(str::trim).filter(|s| !s.is_empty());
         if self.uses_gnps_match() {
-            pick(self.gp.inchikey.as_deref())
+            non_empty(self.gp.inchikey.as_deref())
         } else {
-            pick(self.f.mzlib.inchikey.as_deref())
+            non_empty(self.f.mzlib.inchikey.as_deref())
         }
     }
     pub fn match_smiles(&self) -> Option<&str> {
-        let pick = |o: Option<&str>| o.map(str::trim).filter(|s| !s.is_empty());
         if self.uses_gnps_match() {
-            pick(self.f.gnps.smiles.as_deref())
+            non_empty(self.f.gnps.smiles.as_deref())
         } else {
-            pick(self.f.mzlib.smiles.as_deref())
+            non_empty(self.f.mzlib.smiles.as_deref())
         }
     }
     pub fn ref_uses(&self) -> Option<&str> {
-        let pick = |o: Option<&str>| o.map(str::trim).filter(|s| !s.is_empty());
         if self.uses_gnps_match() {
-            pick(self.gp.library_uses.as_deref())
+            non_empty(self.gp.library_uses.as_deref())
         } else {
-            pick(self.mz_uses.as_deref())
+            non_empty(self.mz_uses.as_deref())
         }
     }
 }
