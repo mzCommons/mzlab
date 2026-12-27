@@ -171,6 +171,7 @@ impl Loaded {
             .map(|(n, b)| (n.as_str(), b.as_slice()))
             .collect();
         let f = Files {
+            icp: false,
             ms_scan: self.get(main[0]).unwrap(),
             data_ms: self.get("data.ms"),
             data_name: "",

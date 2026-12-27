@@ -48,6 +48,20 @@ function cartFailed(/** @type {string} */ name, /** @type {string} */ message) {
   return /** @type {File} */ (Object.defineProperty(new File([], name), "mzlabZipError", { value: JSON.stringify({ message }) }));
 }
 
+// ---- reading (DataTransferItem.webkitGetAsEntry): the entries must be taken in the drop event itself, before any await
+function cartEntriesOf(dt) {
+  const es = (dt?.items ? [...dt.items] : []).map(i => (i.kind === "file" && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
+  return es.some(e => e.isDirectory) ? es : null;
+}
+
+/** @param {string[][]} batches */
+function cartApplyBatch(batches) {
+  if (batches.some(b => b.length)) {
+    ST.order = AgilentD.batchRows(ST.files.map(x => x.name), ST.order || [], batches);
+    sortFiles(); renderFiles();
+  }
+}
+
 const CartCarica = (() => {
   const OK = /\.(mzml(\.gz)?|mzxml(\.gz)?|mzdata(\.xml)?|mzmlb|mz5|imzml|ibd|mzpeak|cdf|nc|lcd|qgd|ms|uimf|mbi|h5|t2d|xms|sms|it[am]x?|epos|pos|rhit|mcd|im|sac|op|bin|penx|jpf|jdx|jcamp|spc|gaml|animl|mea|mzdb|run|cal|gcd|unt|u2|arw|cmbx|ch|uv|dx|prm|dat|asc|res|result|dxf|cf|did|caf|scn|dam|exp|lcm|raw|wiff|wiff\.scan|yep|baf|zip)$|[^/]\.ms(scan|peak|profile)\.bin$/i;      // a .zip goes on as when it is given alone (zip-open.js)
   const HIDDEN = n => n[0] === "." || n === "__MACOSX";
@@ -89,28 +103,28 @@ const CartCarica = (() => {
   // the list `l` by the path `path(x)` of each entry, 2 before 10: the browser gives a folder in the order of the disk, which on macOS and Linux is none
   const inOrder = (l, path) => l.sort((a, b) => naturalCmp(path(a), path(b)));
 
-  // ---- reading (DataTransferItem.webkitGetAsEntry): the entries must be taken in the drop event itself, before any await
-  function entriesOf(dt) {
-    const es = (dt?.items ? [...dt.items] : []).map(i => (i.kind === "file" && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
-    return es.some(e => e.isDirectory) ? es : null;
-  }
   const readEntries = (entries, onFile, base = "") => cartWalkEntries(entries, onFile, HIDDEN, setDir, base);
   const rootName = (entries, files) => (entries && entries.length === 1 && entries[0].isDirectory ? entries[0].name : (files[0] && dir(files[0]).split("/")[0]) || "");
   // ---- page part (only where there is a DOM)
   function note(text) { const n = document.getElementById("cartinfo"); if (!n) return; n.textContent = text; n.hidden = !text; }
   async function load(files, name) {
-    const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest), foreign = await Promise.all(mm.rest.map(AgilentD.foreignMs)), { ok, ignored } = split(mm.rest, new Set(mm.rest.filter((_, i) => foreign[i])));     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
+    const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest);
+    const logs = mm.rest.filter(f => /^batchlog\.csv$/i.test(f.name) && /\.b\/$/i.test(dir(f)) && !hiddenIn(f));
+    const foreign = await Promise.all(mm.rest.map(AgilentD.foreignMs)), { ok, ignored } = split(mm.rest, new Set(mm.rest.filter((_, i) => foreign[i])));     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
     inOrder(ok, f => dir(f) + f.name); for (const l of [ag.runs, wr.runs]) inOrder(l, r => r.root);
     const kept = mm.methods.filter(m => m.files.length), meth = kept.map(m => m.name); AgilentD.held.push(...kept);
-    const ig = (ignored.length ? " " + T(ignored.length === 1 ? "cart.ignored.one" : "cart.ignored", { n: ignored.length }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "");
+    const skipped = ignored.length - logs.length;     // Batch logs are metadata, never standalone runs
+    const ig = (skipped ? " " + T(skipped === 1 ? "cart.ignored.one" : "cart.ignored", { n: skipped }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "");
     const n = ok.filter(f => !/\.ms\w+\.bin$/i.test(f.name)).length + ag.runs.length + wr.runs.length; if (!n) { note(meth.length ? ig.trim() : T("cart.none", { name }) + ig); return; }
     const msg = T(n === 1 ? "cart.found.one" : "cart.found", { n, name }) + ig; note(msg);
     if (ag.runs.length && typeof AVVIO !== "undefined" && !(await AVVIO.pronto())) return;
+    const batches = logs.length ? await AgilentD.batchOrder(ag.runs, logs) : [];
     await upload([...uniqueNames(ok, (ST.files || []).map(x => x.name), await givenRows(ok)), ...await AgilentD.toMzml(ag.runs), ...await WatersRaw.toMzml(wr.runs)], null);
+    cartApplyBatch(batches);
     if (!ig && document.getElementById("cartinfo")?.textContent === msg) note("");      // loaded: «n files to load» is done; the summary of the ignored files and later notices stay
   }
   function fromDrop(e, /** @type {(() => void) | undefined} */ done) {                // true when the drop was a folder (read and loaded here); the entries are taken before any await
-    const es = entriesOf(e.dataTransfer);
+    const es = cartEntriesOf(e.dataTransfer);
     if (!es) { const n = [...(e.dataTransfer?.files || [])].filter(f => LOOSE_D.test(f.name)).length; if (n) note(I18N.t("cart.loose", { n })); return false; }
     note(I18N.t("cart.reading", { n: 0 }));
     // a failure of the walk or of the load shows its message; done() runs either way
@@ -126,6 +140,6 @@ const CartCarica = (() => {
     if (loose.length) await upload(loose, into);
     if (inFolder.length) await load(inFolder, [...new Set(inFolder.map(f => dir(f).split("/")[0]))].join(", "));
   }
-  return { give, renamed: cartRenamed, failed: cartFailed, dir, setDir, pairKey, split, inOrder, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
+  return { give, renamed: cartRenamed, failed: cartFailed, dir, setDir, pairKey, split, inOrder, byproduct: n => BYPRODUCT.test(n), uniqueNames, entriesOf: cartEntriesOf, readEntries, entryOfHandle: cartEntry, fromDrop, fromHandle, fromInput, note, load };
 })();
 if (typeof module !== "undefined") module.exports = CartCarica;
