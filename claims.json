@@ -35,6 +35,7 @@
   },
   "MENU-AUDIT": {
     "branch": "codex/menu-audit",
+    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
     "created": 1798397408,
     "expires": 1798411808,
     "lease": 14400,
