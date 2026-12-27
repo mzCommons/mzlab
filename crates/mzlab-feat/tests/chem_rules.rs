@@ -152,3 +152,43 @@ fn the_true_structure_expects_more_of_the_observed_losses_than_its_decoy() {
     assert_eq!(explained("Clc1ccc(cc1)[N+](=O)[O-]", &c), 3);
     assert!(explained("Clc1ccc(cc1)CCO", &c) < 3);
 }
+
+#[test]
+fn direct_ammonia_loss_checks_isomers_without_hiding_alternatives() {
+    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_feat::chem::rules::{check_loss, LossSupport::*};
+    let check = |smiles: Option<&str>, adduct: &str| {
+        let m = smiles.map(|s| Mol::parse(s).unwrap());
+        let ion = DirectFragment {
+            precursor: "C3H8NO",
+            product: "C3H5O",
+            adduct,
+            product_charge: 1,
+            activation: Activation::Beam,
+        };
+        check_loss(tabella_regole(), &ion, m.as_ref())
+            .into_iter()
+            .map(|(r, support)| (r.id.as_str(), support))
+            .collect::<Vec<_>>()
+    };
+    let pair = |amide, amine| vec![("loss_nh3_amide", amide), ("loss_nh3_amine", amine)];
+    assert_eq!(
+        check(Some("CCC(N)=O"), "[M+H]+"),
+        pair(Compatible, Incompatible)
+    );
+    assert_eq!(
+        check(Some("NCCC=O"), "[M+H]+"),
+        pair(Incompatible, Compatible)
+    );
+    assert_eq!(
+        check(Some("CC(=O)NC"), "[M+H]+"),
+        pair(Incompatible, Incompatible)
+    );
+    for s in [None, Some("CC(N)=O"), Some("CCC(=O)[NH3+]")] {
+        assert_eq!(check(s, "[M+H]+"), pair(Unchecked, Unchecked));
+    }
+    assert_eq!(
+        check(Some("C=CC=O"), "[M+NH4]+"),
+        [("loss_nh3_ammonium_adduct", NoPredicate)]
+    );
+}
