@@ -5,12 +5,11 @@ use super::line::{charge, decode, number, numbers, peak, words};
 use crate::exchange::by_mz;
 use crate::exchange::run::{Points, Scan};
 use crate::jcamp::lines::Lines;
+use mzlab_core::elements::PROTON;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::Limits;
 
-/// The mass of a proton: a DTA gives the mass of the ion with one, whatever its charge.
-const PROTON: f64 = 1.007_276_466_6;
 /// The most fields kept of one spectrum or of the file, and the longest value.
 const FIELDS_MAX: usize = 100;
 const VALUE_MAX: usize = 4096;
