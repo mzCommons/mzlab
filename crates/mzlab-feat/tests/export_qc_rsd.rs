@@ -122,3 +122,43 @@ fn the_sheet_rows_carry_the_same_columns_and_the_plain_sheet_is_unchanged() {
     let want = cv_percent(&[100.0, 110.0, 90.0]).unwrap();
     assert!(with.contains(&format!("{want}")), "{with}");
 }
+
+#[test]
+fn filled_qc_evidence_counts_only_measured_contributors_by_export_id() {
+    use mzlab_feat::table::{CELL_FILLED, CELL_TARGETED};
+    let (mut t, mut s) = (table(), samples());
+    t.state[1] = CELL_FILLED;
+    t.state[2] = CELL_TARGETED;
+    t.state[4] = CELL_FILLED; // sample
+    t.state[6] = CELL_FILLED; // filtered row
+    t.state[11] = CELL_FILLED;
+    t.state[12] = CELL_FILLED;
+    t.area[12] = 0.0;
+    let raw = t.area.clone();
+    let mut v = view::build(&t, &s, &Method::None, &[]).unwrap();
+    v.rows = vec![2, 0];
+    let evidence = |samples: &[Sample], view: Option<&view::View>| {
+        let json = mzlab_feat::qc::to_json(&t, samples, view);
+        mzlab_core::json::parse(json.as_bytes())
+            .unwrap()
+            .get("filled_qc")
+            .unwrap()
+            .clone()
+    };
+    let got = evidence(&s, Some(&v));
+    assert_eq!(got.arr().len(), 2);
+    for (row, id, n) in [(0, 3.0, 2.0), (1, 1.0, 3.0)] {
+        let item = got.at(row).unwrap();
+        assert_eq!(item.get("id").unwrap().f64(), Some(id));
+        assert_eq!(item.get("qc_n").unwrap().f64(), Some(n));
+        assert_eq!(item.get("filled").unwrap().f64(), Some(1.0));
+    }
+    assert_eq!(evidence(&s, None).arr().len(), 3);
+    s[1].kind = "sample".into();
+    assert!(evidence(&s, None).arr().is_empty());
+    for sample in &mut s {
+        sample.kind = "sample".into();
+    }
+    assert!(evidence(&s, None).arr().is_empty());
+    assert_eq!(t.area, raw);
+}
