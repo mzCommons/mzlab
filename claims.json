@@ -19,6 +19,7 @@
   },
   "FLOW-TREND-POINT": {
     "branch": "codex/flow-trend-point",
+    "checkout": "d1f7befc4801413c84fbaf534b0cafa1",
     "created": 1798375931,
     "expires": 1798390331,
     "lease": 14400,
