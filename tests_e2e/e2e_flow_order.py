@@ -1,4 +1,4 @@
-"""The products in the results of Flow open by score, best first, with a Score column (flow/lazy/flow-button-order.js), with the real engine: the molecule stays on top, the scores go down, a click on
+"""The products in the results of Flow open by score, best first, with a Priority column (flow/lazy/flow-button-order.js), with the real engine: the molecule stays on top, priority starts at one, a click on
 the head of the column goes back to the order of the network and a second click to the score. The table fits the desktop and the tablet in both orientations.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_order.py"""
 # covers: flow/lazy/flow-button-order.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-rows.js
@@ -40,24 +40,52 @@ try:
         pg.goto(URL); pg.wait_for_selector("#drop", state="attached"); pg.set_input_files("#pick", [str(DEMO / n) for n in names])
         pg.wait_for_function(f"typeof E !== 'undefined' && E.files && E.files.length >= {len(names)}"); pg.locator("#flow-start").click()
         review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(); start.click()
-        head = review.locator(".flow-table thead th", has_text="Score"); expect(head).to_be_visible()
+        head = review.locator(".flow-table thead th", has_text="Priority"); expect(head).to_be_visible(timeout=120000)
         scores = lambda: [c.inner_text() for c in review.locator(".flow-table tbody tr td:last-child").all()]
         names_ = lambda: [r.locator("td").first.inner_text() for r in review.locator(".flow-table tbody tr").all()]
         def by_score():
             got = scores(); assert got[0] == "\u2014", got      # the molecule has no score and stays on top
-            nums = [float(x) for x in got[1:] if x != "\u2014"]; assert len(nums) >= 2 and nums == sorted(nums, reverse=True), got
-            expect(head).to_have_attribute("aria-sort", "descending")
+            nums = [float(x) for x in got[1:] if x != "\u2014"]; assert len(nums) >= 2 and nums == list(range(1, len(nums) + 1)), got
+            expect(head).to_have_attribute("aria-sort", "ascending")
         step("opens by score, the molecule first", by_score)
+        def priority():
+            got = pg.evaluate("""() => {
+                const order = window.QTOOLS.guided.order;
+                const rows = [22, -3, null, 0, -3, 2].map((score, i) =>
+                    ({tp: i ? "tp" : "parent", proposal: {score}}));
+                function check(items) {
+                    const cols = order.columns(items, () => {});
+                    return [order.sort(items).map(r => rows.indexOf(r)),
+                            cols.length ? items.map(r => cols[0].cell(r).textContent) : []];
+                }
+                return [check(rows), check(rows.slice(1, 5)), check([rows[0], rows[2]])];
+            }""")
+            assert got == [[[0, 5, 3, 1, 4, 2], ["—", "3", "—", "2", "4", "1"]],
+                           [[3, 1, 4, 2], ["2", "—", "1", "3"]], [[0, 2], []]], got
+        step("highest score first, ties in network order, filtered subset and no scored product", priority)
         def network():
-            first = names_(); head.get_by_role("button").click(); expect(head).to_have_attribute("aria-sort", "none")
+            first = names_(); ranks = scores(); head.get_by_role("button").press("Enter"); expect(head).to_have_attribute("aria-sort", "none")
             assert names_()[0] == first[0] and sorted(names_()) == sorted(first)
-            head.get_by_role("button").click(); expect(head).to_have_attribute("aria-sort", "descending"); assert names_() == first
+            assert sorted(zip(first, ranks)) == sorted(zip(names_(), scores()))
+            head.get_by_role("button").click(); expect(head).to_have_attribute("aria-sort", "ascending"); assert names_() == first
         step("the head goes to the order of the network and back", network)
         def sizes():
             for w, h in ((1280, 800), (1440, 900), (820, 1180), (1180, 820)):
                 pg.set_viewport_size({"width": w, "height": h})
                 pg.wait_for_function("() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.flow-table')].filter(t => t.offsetParent).every(t => t.scrollWidth <= t.clientWidth + 1)")
         step("the table fits the four sizes", sizes)
+        def details():
+            for w, h, theme in ((1440, 900, "light"), (820, 1180, "dark")):
+                pg.set_viewport_size({"width": w, "height": h})
+                pg.evaluate("theme => {document.documentElement.dataset.theme = theme; document.body.style.zoom = '125%'}", theme)
+                review.locator(".flow-table tbody tr").nth(1).locator("button").first.press("Enter")
+                score = review.locator(".flow-one details", has_text="Formula score:")
+                score.locator("summary").press("Enter")
+                expect(score).to_contain_text("mass error")
+                expect(score.get_by_text("Blank and time-zero", exact=False)).to_be_visible()
+                pg.keyboard.press("Escape")
+                expect(head).to_be_visible()
+        step("formula score and screening in details at zoom", details)
         step("no error in the page", lambda: (_ for _ in ()).throw(AssertionError(errs)) if errs else None)
         b.close()
 finally:

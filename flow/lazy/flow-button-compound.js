@@ -170,6 +170,12 @@
   /** What waits closed. @param {HTMLElement} host @param {any} r @param {any} d */
   function closed(host, r, d) {
     const p = r.proposal || {}, others = [...new Set((r.tp === "parent" ? [] : p.others || []).map((/** @type {string} */ o) => o.split(" ")[0]))].filter(f => f !== p.formula).map(f => [formula(f)]);
+    if (r.tp !== "parent" && Number.isFinite(p.score)) {
+      more(host, I18N.t("flow.order.raw", { score: String(p.score) }), 0, [
+        node("p", I18N.t("flow.order.factors")),
+        node("p", I18N.t("flow.order.screening")),
+      ]);
+    }
     const fits = d.formulas(r).filter((/** @type {any} */ c) => c.neutral !== p.formula).slice(0, 5)
       .map((/** @type {any} */ c) => [U.chem(node("span"), I18N.t("flow.formulas.one", { formula: c.neutral, ppm: signed(c.error_ppm, 1), share: Math.round(c.confidence * 100) }), { formulas: [c.neutral] })]);
     const list = fits.length ? fits : others;      // the same question: what the user asked for says more
