@@ -40,17 +40,5 @@
       "tools/reader_coverage.py"
     ],
     "seen": 1798363585
-  },
-  "UI-HARMONY": {
-    "branch": "codex/ui-header-controls",
-    "checkout": "f74f1759deb44c20b0448b988863cd63",
-    "created": 1798363912,
-    "expires": 1798378312,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-header.css"
-    ],
-    "seen": 1798363912
   }
 }
