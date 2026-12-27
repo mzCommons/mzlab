@@ -5,12 +5,12 @@ from e2e_flow_button import BATCH, TABLE, WEB, expect, sync_playwright
 from e2e_flow_button_reports import serve_reports
 
 
-def check(browser):
+def check(browser, last_area, peak_time):
     page = browser.new_page(has_touch=True)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     serve_reports(page, [], errors, "")
-    injections = [("later", 17, 0), ("second", 2, 8), ("gap", 4, None),
+    injections = [("later", 17, last_area), ("second", 2, 8), ("gap", 4, None),
                   ("first", 2, 16), ("empty", 2, None), ("start", 0, 12)]
     files = [dict(file=f"{name}.mzML", time=time, time_unit="h", time_min=60*time) for name, time, _ in injections]
     cells = [dict(area=v, state="absent" if v is None else "detected") for _, _, v in injections]
@@ -30,7 +30,7 @@ def check(browser):
     page.evaluate("window.finish()")
     dialog.get_by_text("All (101)", exact=True).click()
     row = dialog.locator("tbody tr[data-uid]").first
-    mini = row.get_by_role("img", name="Largest at 0 h")
+    mini = row.get_by_role("img", name=f"Largest at {peak_time} h", exact=True)
     tip = dialog.locator(".flow-point")
 
     def hover_mean(chart):
@@ -66,7 +66,7 @@ def check(browser):
         chart.press("ArrowRight")
         expect(tip).to_contain_text("4 h · Area Not measured")
         chart.press("End")
-        expect(tip).to_contain_text("17 h · Area 0")
+        expect(tip).to_contain_text(f"17 h · Area {last_area}")
         chart.press("Escape")
         expect(tip).to_have_count(0)
         chart.locator("circle").nth(1).tap()
@@ -77,6 +77,7 @@ def check(browser):
     inspect(mini)
     row.get_by_role("button").first.click()
     expanded = dialog.locator(".flow-one .flow-inspect")
+    expect(dialog.locator(".flow-one").get_by_role("heading", name="Area over time", exact=True)).to_be_visible()
     inspect(expanded)
     expanded.press("Escape")
     expect(mini).to_be_visible()
@@ -86,5 +87,7 @@ def check(browser):
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
-        check(pw.chromium.launch())
+        browser = pw.chromium.launch()
+        check(browser, last_area=0, peak_time=0)
+        check(browser, last_area=24, peak_time=17)
     print("OK Flow trend point inspection")
