@@ -192,14 +192,15 @@ impl Service {
             text.trim().parse().ok()
         });
         let port = port.ok_or_else(|| Error::new("err.sirius.closed"))?;
+        let base = format!("http://127.0.0.1:{port}/api");
         Ok(Service {
-            base: format!("http://127.0.0.1:{port}/api"),
             // never through a proxy, never to another address: the spectra stay on this computer
-            agent: ureq::AgentBuilder::new()
+            agent: crate::network::agent(&base)
                 .timeout_connect(Duration::from_secs(3))
                 .timeout(TIMEOUT)
                 .redirects(0)
                 .build(),
+            base,
         })
     }
 
