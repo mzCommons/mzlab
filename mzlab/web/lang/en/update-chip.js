@@ -6,7 +6,6 @@ I18N.add("en", {
   "update.panel.retry": "Try again",
   "update.panel.failed": "Update check failed.",
   "update.panel.details": "Details",
-  "update.panel.current": "Up to date",
   "update.panel.relaunch": "Components ready for the next launch.",
   "selfupdate.chip": "New version available",
   "selfupdate.news": "What's new",

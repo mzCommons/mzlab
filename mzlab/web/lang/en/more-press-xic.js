@@ -29,7 +29,7 @@ I18N.add("en", {
   "update.settings.title": "Check for a newer version; one found is downloaded at once",
   "update.notice": "Update available",
   "update.checking": "Checking for updates…",
-  "update.uptodate": "The program is up to date.",
+  "update.uptodate": "Up to date",
   "update.download": "Download",
   "update.ready": "Update ready: restart the program to use it.",
   "update.restart": "Restart now",

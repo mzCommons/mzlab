@@ -75,7 +75,7 @@ window.DESKUPD = (() => {
   function offer(r, silent) {
     if (r.version) ver = r.version;
     // «Previous version» lives here, not in the settings: it is wanted only when an update works badly, right after a check by hand
-    if (r.status === "uptodate") { if (silent) return; show(EH(I18N.t(document.getElementById("appcheck") || document.getElementById("relbox") ? "update.panel.current" : "update.uptodate")), [...(prev ? [["back", I18N.t("update.back.button")]] : []), closeBtn()]); }
+    if (r.status === "uptodate") { if (silent) return; show(EH(I18N.t("update.uptodate")), [...(prev ? [["back", I18N.t("update.back.button")]] : []), closeBtn()]); }
     else if (r.status === "store") { store = true; if (silent) return; show(EH(I18N.t("update.store")), [closeBtn()]); }
     else if (r.status === "available") {
       if (silent && r.version && r.version === lsGet("upd.bad")) return;       // failed here: offered only on request
@@ -104,6 +104,17 @@ window.DESKUPD = (() => {
     busy = false;
   }
 
+  // A failed check offers no app installer. Keep its error visible and let the user
+  // restart the components explicitly, without scheduling an automatic restart.
+  function componentReady() {
+    if (document.querySelector("#appcheck, #updchip, #relbox:not([data-check-failed])")) {
+      show(EH(I18N.t("update.panel.relaunch")), [closeBtn()]);
+    } else {
+      show(EH(I18N.t("update.ready")), [["restart", I18N.t("update.restart")], closeBtn()]);
+    }
+    box.firstElementChild.dataset.componentReady = "";
+  }
+
   async function go() {
     if (busy) return;
     busy = true;
@@ -119,8 +130,7 @@ window.DESKUPD = (() => {
       const r = JSON.parse(await T().core.invoke("update_apply"));
       meter.end(); await after;
       if (r.status !== "ready") fail(r);
-      else if (document.querySelector("#appcheck, #relbox, #updchip")) show(EH(I18N.t("update.panel.relaunch")), [closeBtn()]);
-      else if (typeof DESKRESTART === "undefined") show(EH(I18N.t("update.ready")), [["restart", I18N.t("update.restart")], closeBtn()]);
+      else if (document.querySelector("#appcheck, #relbox, #updchip") || typeof DESKRESTART === "undefined") componentReady();
       else DESKRESTART.auto({ call, show, restart });      // by itself, once nothing runs and nothing is unsaved
     } catch (_) { meter.end(); fail({}); }
     if (un) un();
@@ -192,6 +202,7 @@ window.DESKUPD = (() => {
   // Not behind SITO_PUBBLICO.scaricaApp (what the public site shows its visitors): there it was off in the app too, and no installed copy ever offered a new version.
   function appError() {
     const d = corner("relbox", I18N.t("update.panel.failed"), "", "", "");
+    d.dataset.checkFailed = "";
     const retry = document.createElement("button"); retry.type = "button"; retry.textContent = I18N.t("update.panel.retry");
     retry.onclick = () => { d.remove(); checkApp(); };
     d.lastElementChild?.prepend(retry);
@@ -208,7 +219,9 @@ window.DESKUPD = (() => {
   function checkApp() {
     const status = document.createElement("div"); status.id = "appcheck"; status.setAttribute("role", "status");
     status.textContent = I18N.t("update.checking"); mount(status, I18N.t("update.panel.app"));
-    release(true, true).finally(() => status.remove());
+    const refresh = () => { if (box?.isConnected && box.querySelector("[data-component-ready]")) componentReady(); };
+    refresh();
+    release(true, true).finally(() => { status.remove(); refresh(); });
   }
   const release = (force, manual = false) => live()
     ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, transfer, panel, manual, appError, corner, getLink, seenOf, mb, T, REL_LATEST, BUILD_PAGE, bgOn, builds: buildOn(), daily: due("rel", force) }, force))

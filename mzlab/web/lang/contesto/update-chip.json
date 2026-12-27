@@ -6,7 +6,6 @@
   "update.panel.retry": "Retry a failed update check.",
   "update.panel.failed": "An application check failed independently of the component check.",
   "update.panel.details": "Expandable transfer size and version information.",
-  "update.panel.current": "Only the indicated part is current.",
   "update.panel.relaunch": "The application update takes precedence over a separate component restart.",
   "selfupdate.chip": "Label of the small pill at the bottom right of the desktop app while a newer version waits to be installed; clicking it reopens the update box.",
   "selfupdate.news": "Link in the update box: opens the page that lists what changed in the new version.",
