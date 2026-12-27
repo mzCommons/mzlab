@@ -1,4 +1,23 @@
 {
+  "ANNOT-REFERENCE": {
+    "branch": "codex/annotation-reference",
+    "created": 1798375428,
+    "expires": 1798389828,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/ident-assign.js",
+      "mzlab/web/lang/contesto/library-candidate.json",
+      "mzlab/web/lang/en/library-candidate.js",
+      "mzlab/web/libreria-copia.js",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/libreria-revisione.js",
+      "mzlab/web/libreria-struttura.js",
+      "mzlab/web/mol-svg.js",
+      "tests_e2e/e2e_libreria_struttura.py"
+    ],
+    "seen": 1798375428
+  },
   "LIB-ENTROPY-ZERO": {
     "branch": "ag/lib-entropy-zero",
     "checkout": "f68f84bd70334962b6fb0788478ebac5",
