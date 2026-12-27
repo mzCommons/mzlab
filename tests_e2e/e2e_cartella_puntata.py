@@ -66,7 +66,8 @@ try:
             pg.focus('.cprow:has-text("a.mzML")'); pg.keyboard.press("Delete")
             assert rows(pg) == ["c.mzML", "b.mzML"], rows(pg)
             assert pg.evaluate("document.activeElement.textContent.includes('c.mzML')"), "the focus stays on the list"
-            pg.click(".cpgx"); assert rows(pg) == ["c.mzML"] and not pg.query_selector(".cpgroup"), rows(pg)
+            # the list is asked to redraw while the button is pressed: the click still counts
+            pg.hover(".cpgx"); pg.mouse.down(); pg.evaluate("CartPunt.render()"); pg.mouse.up(); assert rows(pg) == ["c.mzML"] and not pg.query_selector(".cpgroup"), rows(pg)
             pg.reload(); pg.wait_for_selector("#cartrestore", timeout=60000); assert rows(pg) == ["c.mzML"], rows(pg)
             assert "2 files removed" in pg.inner_text("#cartbody")
             assert pg.evaluate("navigator.storage.getDirectory().then(r => r.getDirectoryHandle('prova')).then(d => d.getFileHandle('a.mzML')).then(() => true)")
