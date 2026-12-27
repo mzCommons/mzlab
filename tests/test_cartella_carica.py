@@ -30,6 +30,7 @@ def test_a_folder_keeps_every_single_file_format_of_the_readers():
     """An extension a readers family opens alone (`soloModulo` in lettori-famiglie.js) is never counted as «format not recognized» in an opened folder."""
     table = (JS.parent / "lettori-famiglie.js").read_text(encoding="utf-8")
     exts = {e for m in re.findall(r"soloModulo: \[([^\]]*)\]", table) for e in re.findall(r'"(\.[\w.]+)"', m)} - {".d", ".meth"}
+    exts -= {".mgf", ".ms1", ".ms2", ".dta", ".pkl", ".xy", ".txt"}  # spectra saved as text open when chosen, never from a folder, where they lie beside the run they come from
     assert {".mzpeak", ".mzdata.xml", ".mzmlb", ".lcd"} <= exts, exts
     files = ",".join(f"F('a{e}','t/')" for e in sorted(exts))
     assert run(f"c.split([{files}]).ignored.map(f=>f.name)") == []
