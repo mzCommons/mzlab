@@ -11,7 +11,12 @@ def exercise(pg):
     pg.route("**/*", lambda route: route.fulfill(content_type="text/html", body="<main></main>"))
     pg.goto("http://localhost/")
     pg.evaluate("window.I18N = {t: k => k}")
+    # mirrorLabels is defined before the script finishes registering LIB.myLab.
+    errors = []
+    pg.on("pageerror", lambda error: errors.append(str(error)))
+    pg.add_script_tag(content=(WEB / "libreria.js").read_text())
     pg.add_script_tag(content=(WEB / "libreria-ms1.js").read_text())
+    assert not errors, errors
     got = pg.evaluate("""() => {
       const g = {measureText: s => ({width: 7 * String(s).length})};   // 7 px per character, like the 12 px canvas font
       // the plot starts at x = 56; the base peak is 90 px to the right of it, under the caption «experimental», and its bar reaches the top
