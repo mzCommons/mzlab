@@ -3,8 +3,8 @@
 
 use super::vector::unpack;
 use super::{broken, f64_at, find, text, u32_at, u64_at, About, Sum};
-use mzlab_core::error::Result;
-use mzlab_core::readers::{Limits, Member};
+use mzlab_core::error::{Error, Result};
+use mzlab_core::readers::{Limits, Member, ScanEntry};
 
 /// The name of the part with the spectra, and how far from the start of the file it is looked for.
 const NAME: &[u8] = b"SATRFACT";
@@ -28,12 +28,15 @@ pub struct Blob {
     pub mz: Vec<f64>,
     /// The total and the highest point of every spectrum, from the table of the file.
     pub sums: Vec<Sum>,
+    /// Original scan numbers for the compact public index.
+    pub source: Vec<usize>,
+    pub damaged: bool,
     /// Along the time and along the bins.
     time: Axis,
     bins: Axis,
     /// Products, place and size of every tile; no size past the end of the file.
     tiles: Vec<Tile>,
-    /// The spectra with all their tiles; those after them, up to the end of `sums`, have some.
+    /// Number of usable spectra with all tiles.
     pub whole: usize,
     /// The file ends before the end of the spectra.
     pub cut: bool,
@@ -93,6 +96,7 @@ fn look(file: &mut Member, limits: &Limits) -> Result<(u64, Vec<u8>)> {
     while (head.len() as u64) < file.dim.min(LOOK) {
         let from = head.len();
         let n = (file.dim - from as u64).min(CHUNK as u64) as usize;
+        head.reserve_exact(n);
         head.resize(from + n, 0);
         file.data.read_at(from as u64, &mut head[from..])?;
         let back = from.saturating_sub(NAME.len());
@@ -107,6 +111,8 @@ fn look(file: &mut Member, limits: &Limits) -> Result<(u64, Vec<u8>)> {
 impl Blob {
     pub fn read(file: &mut Member, limits: &Limits) -> Result<Blob> {
         let (base, before) = look(file, limits)?;
+        let version = text::wide_version(&before);
+        drop(before);
         let mut h = [0u8; HEADER];
         if base + HEADER as u64 > file.dim {
             return Err(broken("the file ends in the header of the spectra"));
@@ -117,42 +123,7 @@ impl Blob {
         let (Some(time), Some(bins)) = (time, bins) else {
             return Err(broken("spectra, bins or tiles"));
         };
-        let count = time.tiles * bins.tiles;
-        if u64_at(&h, 168) != count as u64 {
-            return Err(broken("the tiles do not fit the spectra"));
-        }
-        limits.ok_entries(count as u64)?;
-        limits.fits(8 * (bins.len * (time.range(time.tiles - 1).len()).max(time.step)) as u64)?;
-        let mut table = |at: u64, len: usize| {
-            let from = base.saturating_add(at);
-            let mut b = vec![0u8; len];
-            let ends = from.checked_add(len as u64);
-            if ends.is_none_or(|e| e > file.dim) {
-                return Err(broken("the file ends in the tables of the spectra"));
-            }
-            file.data.read_at(from, &mut b)?;
-            Ok(b)
-        };
-        let rows = table(u64_at(&h, 28), time.len * ROW)?;
-        let index = table(u64_at(&h, 36), (count + 1) * ENTRY)?;
-        let tiles = sized(&index, file.dim.saturating_sub(base));
-        let largest = tiles.iter().filter_map(|t| t.size).max();
-        limits.fits(largest.unwrap_or(0) as u64)?;
-        let held = |t: usize| tiles[t * bins.tiles..(t + 1) * bins.tiles].iter();
-        let lacks = (0..time.tiles).find(|&t| held(t).any(|x| x.size.is_none()));
-        let none = (0..time.tiles).find(|&t| held(t).all(|x| x.size.is_none()));
-        let until = |t: Option<usize>| t.map_or(time.len, |t| time.range(t).start);
-        let mut sums: Vec<Sum> = rows
-            .chunks_exact(ROW)
-            .map(|r| (f64_at(r, 0), f64_at(r, 8)))
-            .collect();
-        sums.truncate(until(none));
-        if sums.is_empty() {
-            return Err(broken("no spectrum is whole"));
-        }
-        if sums.iter().any(|s| !(s.0 >= 0.0 && s.1 >= 0.0)) {
-            return Err(broken("the table of the spectra"));
-        }
+        let (tiles, sums) = tables(file, limits, base, &h, time, bins)?;
         let hertz = f64::from(u32_at(&h, 72));
         let mz = masses(&h, hertz, bins.len).ok_or_else(|| broken("the masses of the bins"))?;
         let interval = f64::from(u32_at(&h, 84)) * f64::from(u32_at(&h, 88)) / hertz;
@@ -160,15 +131,14 @@ impl Blob {
         if !(interval > 0.0 && interval < 1e4 && (0.0..1e6).contains(&start)) {
             return Err(broken("the times of the spectra"));
         }
-        let cut = lacks.is_some();
-        Ok(Blob {
+        let mut blob = Blob {
             about: About {
                 interval,
                 start,
                 masses: (mz[0], mz[mz.len() - 1]),
                 declared: time.len,
                 acquired: text::filetime(u64_at(&h, 120)),
-                version: text::wide_version(&before),
+                version,
                 ..About::default()
             },
             base,
@@ -176,15 +146,63 @@ impl Blob {
             sums,
             time,
             bins,
-            whole: until(lacks),
-            cut,
+            source: Vec::with_capacity(time.len),
+            damaged: false,
+            whole: 0,
+            cut: false,
             tiles,
             held: None,
-        })
+        };
+        blob.validate(file)?;
+        Ok(blob)
     }
 
-    /// The points of spectrum `k`; an error when they are not those the table of the file describes.
+    /// Check each row once before advertising spectra. A broken product
+    /// affects its entire row, a bad summary only its own spectrum.
+    fn validate(&mut self, file: &mut Member) -> Result<()> {
+        let width = self.bins.tiles;
+        for row in 0..self.time.tiles {
+            let covered = self.tiles[row * width..(row + 1) * width]
+                .iter()
+                .filter(|t| t.size.is_some())
+                .count();
+            let complete = covered == width;
+            self.cut |= !complete;
+            if covered == 0 {
+                continue;
+            }
+            let held = match self.load(file, row) {
+                Ok(h) => h,
+                Err(e) if e.key == "err.file.lecoDamaged" => {
+                    self.damaged = true;
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
+            for (k, line) in self
+                .time
+                .range(row)
+                .zip(held.values.chunks_exact(self.bins.len))
+            {
+                let told = self.sums[k];
+                if !usable(line, told, complete) {
+                    self.damaged = true;
+                    continue;
+                }
+                self.sums[self.source.len()] = told;
+                self.source.push(k);
+                self.whole += usize::from(complete);
+            }
+        }
+        self.sums.truncate(self.source.len());
+        if self.sums.is_empty() {
+            return Err(broken("no usable spectrum"));
+        }
+        Ok(())
+    }
+
     pub fn points(&mut self, file: &mut Member, k: usize) -> Result<Vec<f32>> {
+        let k = self.source[k];
         let row = self.time.tile_of(k);
         if self.held.as_ref().is_none_or(|h| h.row != row) {
             self.held = None;
@@ -193,17 +211,10 @@ impl Blob {
         let n = self.bins.len;
         let from = (k - self.time.range(row).start) * n;
         let values = self.held.as_ref().map_or(&[][..], |h| &h.values);
-        let one = values.get(from..from + n).unwrap_or_default();
-        let top = one.iter().copied().fold(0.0, f64::max);
-        let far = |v: f64, told: f64, points: usize| {
-            (v - told).abs() > told * APART.0 + APART.1 * points as f64
-        };
-        let told = self.sums.get(k).copied().unwrap_or_default();
-        let apart = far(one.iter().sum(), told.0, n) || far(top, told.1, 8);
-        if k < self.whole && apart {
-            return Err(broken(format!("the points of spectrum {}", k + 1)));
-        }
-        Ok(one.iter().map(|&v| v.max(0.0) as f32).collect())
+        Ok(values[from..from + n]
+            .iter()
+            .map(|&v| v.max(0.0) as f32)
+            .collect())
     }
 
     /// Row `row` of the tiles, as spectra one after the other.
@@ -215,9 +226,13 @@ impl Blob {
         for column in 0..self.bins.tiles {
             let tile = self.tiles[row * self.bins.tiles + column];
             let Some(size) = tile.size else { continue };
+            bytes.clear();
+            bytes.reserve_exact(size);
             bytes.resize(size, 0);
             file.data.read_at(self.base + tile.at, &mut bytes)?;
             let range = self.bins.range(column);
+            across.clear();
+            across.reserve_exact(range.len());
             across.resize(range.len(), 0.0);
             let lost = || broken("a tile is shorter than its products");
             let mut at = tile.products.saturating_mul(PRODUCT);
@@ -230,6 +245,9 @@ impl Blob {
                 unpack(part(u32_at(product, 0))?, &mut along)?;
                 unpack(part(u32_at(product, 4))?, &mut across)?;
                 let step = f64::from(f32::from_le_bytes(super::array(product, 8)));
+                if !step.is_finite() {
+                    return Err(broken("non-finite tile step"));
+                }
                 for (line, &a) in values.chunks_exact_mut(self.bins.len).zip(&along) {
                     let a = a * (step * step);
                     for (v, b) in line[range.clone()].iter_mut().zip(&across) {
@@ -242,24 +260,109 @@ impl Blob {
     }
 }
 
+/// Check both phases of allocation before retaining the scan and tile tables.
+fn tables(
+    file: &mut Member,
+    limits: &Limits,
+    base: u64,
+    h: &[u8],
+    time: Axis,
+    bins: Axis,
+) -> Result<(Vec<Tile>, Vec<Sum>)> {
+    let count = time
+        .tiles
+        .checked_mul(bins.tiles)
+        .ok_or_else(Error::memory_budget)?;
+    if u64_at(h, 168) != count as u64 {
+        return Err(broken("the tiles do not fit the spectra"));
+    }
+    limits.ok_entries(count as u64)?;
+    // While sizing the tiles we hold both file tables, sorted offsets and the decoded index.
+    let entries = count.checked_add(1).ok_or_else(Error::memory_budget)?;
+    let rows_len = time.len.checked_mul(ROW).ok_or_else(Error::memory_budget)?;
+    let index_len = entries
+        .checked_mul(ENTRY)
+        .ok_or_else(Error::memory_budget)?;
+    let tile_bytes = entries as u64 * size_of::<Tile>() as u64;
+    let check = |bytes: u64| limits.fits_in(bytes, limits.byte.min(isize::MAX as u64));
+    check(rows_len as u64 + index_len as u64 + entries as u64 * 8 + tile_bytes)?;
+    let mut table = |at: u64, len: usize| {
+        let from = base.saturating_add(at);
+        let ends = from.checked_add(len as u64);
+        if ends.is_none_or(|e| e > file.dim) {
+            return Err(broken("the file ends in the tables of the spectra"));
+        }
+        let mut b = vec![0u8; len];
+        file.data.read_at(from, &mut b)?;
+        Ok(b)
+    };
+    let rows = table(u64_at(h, 28), rows_len)?;
+    let index = table(u64_at(h, 36), index_len)?;
+    let tiles = sized(&index, file.dim.saturating_sub(base))?;
+    drop(index);
+    let largest = tiles.iter().filter_map(|t| t.size).max().unwrap_or(0);
+    // The last tile absorbs the remainder. Include the scan index and its
+    // strings, both axes, cached row, decoder scratch and probe profiles.
+    let high = time.range(time.tiles - 1).len() as u64;
+    let wide = bins.range(bins.tiles - 1).len() as u64;
+    let scans = time.len as u64
+        * (size_of::<ScanEntry>() + size_of::<usize>() + size_of::<Sum>() + 48) as u64;
+    let profiles = bins.len as u64 * (high + super::reader::PROBES as u64 + 3) * 8;
+    let scratch = (largest as u64).saturating_add((high + wide) * 8);
+    check(
+        tile_bytes
+            .saturating_add(scans + profiles)
+            .saturating_add(scratch),
+    )?;
+    let sums: Vec<Sum> = rows
+        .chunks_exact(ROW)
+        .map(|r| (f64_at(r, 0), f64_at(r, 8)))
+        .collect();
+    drop(rows);
+    Ok((tiles, sums))
+}
+
 /// The tiles of the index. They are kept one after the other, not in its order: a tile ends where the next one starts.
-fn sized(index: &[u8], end: u64) -> Vec<Tile> {
+fn sized(index: &[u8], end: u64) -> Result<Vec<Tile>> {
     let place = |e: &[u8]| u64_at(e, 4);
     let mut places: Vec<u64> = index.chunks_exact(ENTRY).map(place).collect();
     places.sort_unstable();
     places.dedup();
-    let size = |at: u64| {
-        let next = *places.get(places.partition_point(|&p| p <= at))?;
-        (next <= end).then_some((next - at) as usize)
+    let mut tiles = Vec::with_capacity(index.len() / ENTRY);
+    for e in index.chunks_exact(ENTRY).take(index.len() / ENTRY - 1) {
+        let at = place(e);
+        let next = places.get(places.partition_point(|&p| p <= at));
+        let size = match next {
+            Some(&n) if n <= end => {
+                Some(usize::try_from(n - at).map_err(|_| Error::memory_budget())?)
+            }
+            _ => None,
+        };
+        tiles.push(Tile {
+            products: u32_at(e, 0) as usize,
+            at,
+            size,
+        });
+    }
+    Ok(tiles)
+}
+
+fn usable(one: &[f64], (total, highest): Sum, complete: bool) -> bool {
+    if !total.is_finite()
+        || !highest.is_finite()
+        || total < 0.0
+        || highest < 0.0
+        || one.iter().any(|&v| !v.is_finite() || v > f32::MAX as f64)
+    {
+        return false;
+    }
+    // A partial row cannot be compared with the full acquisition.
+    let near = |v: f64, told: f64, points: usize| {
+        (v - told).abs() <= told * APART.0 + APART.1 * points as f64
     };
-    let tiles = index.chunks_exact(ENTRY).map(|e| Tile {
-        products: u32_at(e, 0) as usize,
-        at: place(e),
-        size: size(place(e)),
-    });
-    let mut tiles: Vec<Tile> = tiles.collect();
-    tiles.pop(); // the end of the last one
-    tiles
+    !complete
+        || (near(one.iter().sum(), total, one.len())
+            && near(one.iter().copied().fold(0.0, f64::max), highest, 8))
 }
 
 /// The mass of every bin, a polynomial of the flight time in ns; `None` unless they grow.

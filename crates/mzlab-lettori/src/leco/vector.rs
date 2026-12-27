@@ -64,6 +64,9 @@ impl Bits<'_> {
 
 /// The vector packed in `bytes`, in `out` (as long as the vector is).
 pub fn unpack(bytes: &[u8], out: &mut [f64]) -> Result<()> {
+    if bytes.len() > (usize::MAX - 64) / 8 {
+        return Err(mzlab_core::error::Error::memory_budget());
+    }
     out.fill(0.0);
     let mut bits = Bits::new(bytes);
     let (mut width, mut sum, mut at) = (START, 0i64, 0usize);

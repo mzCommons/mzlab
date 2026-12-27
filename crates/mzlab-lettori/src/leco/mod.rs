@@ -9,6 +9,7 @@ mod text;
 mod vector;
 
 use mzlab_core::error::Error;
+use mzlab_core::idxread::ReadAt;
 
 /// A part of the file that is damaged or in a layout this program does not know; `detail` is for the CLI.
 fn broken(detail: impl std::fmt::Display) -> Error {
@@ -69,3 +70,74 @@ impl About {
 
 /// The total and the highest value of a spectrum.
 type Sum = (f64, f64);
+
+/// A standalone PEG declares its exact length. For an embedded PEG the
+/// container can continue, so check the date at the declared end instead.
+pub(crate) fn intact(file: &mut dyn ReadAt, size: u64) -> bool {
+    let mut head = [0; 28];
+    if size < 28 || file.read_at(0, &mut head).is_err() {
+        return false;
+    }
+    let mut base = 0;
+    if head.starts_with(&[0xCE, 0xC0, 0xC0, 0x1E]) {
+        let inside = u64::from(u32_at(&head, 6));
+        if inside == 0 {
+            return profiles_intact(file, size);
+        }
+        base = inside + 4;
+        if base + 28 > size || file.read_at(base, &mut head).is_err() {
+            return false;
+        }
+    }
+    let [data, end, whole] = [12, 16, 24].map(|i| u64::from(u32_at(&head, i)));
+    if !peg::MAGIC.contains(&&head[..4])
+        || !(28..=peg::HEADER_MAX).contains(&data)
+        || end <= data + 4
+        || whole < end
+    {
+        return false;
+    }
+    if base == 0 {
+        return whole == size;
+    }
+    let mut date = [0; 8];
+    whole >= end + 8
+        && base + whole <= size
+        && file.read_at(base + whole - 8, &mut date).is_ok()
+        && text::days(f64::from_le_bytes(date)).is_some()
+}
+
+/// A profile SMP has no PEG. Its index points to the first tile and
+/// carries a final entry giving the end of the last tile.
+fn profiles_intact(file: &mut dyn ReadAt, size: u64) -> bool {
+    let mut chunk = vec![0; (size.min(1 << 16)) as usize];
+    let mut at = 0;
+    while at < size.min(peg::HEADER_MAX) {
+        let n = (size - at).min(chunk.len() as u64) as usize;
+        if n < 8 || file.read_at(at, &mut chunk[..n]).is_err() {
+            return false;
+        }
+        let Some(i) = find(&chunk[..n], b"SATRFACT") else {
+            at += (n - 7) as u64;
+            continue;
+        };
+        let base = at + i as u64;
+        let mut head = [0; 192];
+        if size - base < 192 || file.read_at(base, &mut head).is_err() {
+            return false;
+        }
+        let [index, data, count] = [36, 44, 168].map(|i| u64_at(&head, i));
+        let Some(entries) = count.checked_add(1).and_then(|n| n.checked_mul(12)) else {
+            return false;
+        };
+        if data > size - base || count == 0 || index.checked_add(entries) != Some(data) {
+            return false;
+        }
+        let mut word = [0; 8];
+        return file.read_at(base + index + 4, &mut word).is_ok()
+            && u64::from_le_bytes(word) == data
+            && file.read_at(base + data - 8, &mut word).is_ok()
+            && (data + 1..=size - base).contains(&u64::from_le_bytes(word));
+    }
+    false
+}

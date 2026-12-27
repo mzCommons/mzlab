@@ -113,14 +113,21 @@ const NOTE_KEYS = {
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */
 const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<string, number>} */ missing, /** @type {Map<string, string>} */ causes) => ({
   async load() {
-    try {
-      const v = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "partial" })).info).value || "{}");
+    // Older pages rewrite "partial" with only the causes they know. Keep cut ends apart.
+    for (const key of ["partialEnd", "partial"]) try {
+      const v = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key })).info).value || "{}");
       for (const [n, [miss, cause]] of Object.entries(v)) { missing.set(n, miss); causes.set(n, cause); }
-    } catch (_) { /* no record: the files open as they are */ }
+    } catch (_) { /* one unreadable record does not hide the other */ }
   },
   async save() {
-    const v = JSON.stringify(Object.fromEntries([...missing].filter(([n, miss]) => miss || BROKEN.has(causes.get(n) || "")).map(([n, miss]) => [n, [miss, causes.get(n) || ""]])));
-    try { await rpc({ op: "lr_kv_set", key: "partial", value: v }); } catch (_) { /* a full disk: the notice lasts until the reload */ }
+    const partial = new Map(), partialEnd = new Map();
+    for (const [n, miss] of missing) {
+      const cause = causes.get(n) || "";
+      if (miss || BROKEN.has(cause)) (miss || cause !== "warn.file.cutEnd" ? partial : partialEnd).set(n, [miss, cause]);
+    }
+    await Promise.all(Object.entries({ partial, partialEnd }).map(async ([key, entries]) => {
+      try { await rpc({ op: "lr_kv_set", key, value: JSON.stringify(Object.fromEntries(entries)) }); } catch (_) { /* a full disk: the notice lasts until the reload */ }
+    }));
   },
 });
 const base = (/** @type {any} */ n) => String(n || "").split(/[\\/]/).pop() || "";

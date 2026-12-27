@@ -121,7 +121,7 @@ struct LecoReader {
 }
 
 /// Profiles spread over the run that say how wide its peaks are.
-const PROBES: usize = 8;
+pub(super) const PROBES: usize = 8;
 /// Width of a peak (Da) of a run with too few of them to measure it: that of the unit resolution of a Pegasus.
 const WIDTH: f64 = 0.7;
 /// Least width of a peak, in steps of the grid.
@@ -151,22 +151,28 @@ impl LecoReader {
 
     fn rows(&mut self) -> Result<&[ScanEntry]> {
         if self.index.is_empty() {
-            let sums = match &mut self.data {
-                Data::Masses(p) => p.sums(&mut self.file)?,
-                Data::Profiles(b) => b.sums.clone(),
+            let owned;
+            let (sums, about, source) = match &mut self.data {
+                Data::Masses(p) => {
+                    owned = p.sums(&mut self.file)?;
+                    (&owned, &p.about, None)
+                }
+                Data::Profiles(b) => (&b.sums, &b.about, Some(&b.source)),
             };
-            let about = self.data.about();
-            let entry = |(i, &(tic, top)): (usize, &Sum)| ScanEntry {
-                id: format!("scan={}", i + 1),
-                rt: about.minutes(i),
-                livello: 1,
-                // electron ionization makes positive ions, and the netCDF exports say so
-                polarita: 1,
-                tic,
-                base_peak: Some(top),
-                filtro: "TOF MS".into(),
-                precursore: None,
-                position: None,
+            let entry = |(i, &(tic, top)): (usize, &Sum)| {
+                let i = source.map_or(i, |numbers| numbers[i]);
+                ScanEntry {
+                    id: format!("scan={}", i + 1),
+                    rt: about.minutes(i),
+                    livello: 1,
+                    // electron ionization makes positive ions, and the netCDF exports say so
+                    polarita: 1,
+                    tic,
+                    base_peak: Some(top),
+                    filtro: "TOF MS".into(),
+                    precursore: None,
+                    position: None,
+                }
             };
             self.index = sums.iter().enumerate().map(entry).collect();
         }
@@ -192,7 +198,10 @@ impl LecoReader {
         let probes = n.min(PROBES);
         // a damaged one says nothing of the others
         let seen: Vec<Vec<f64>> = (0..probes)
-            .filter_map(|i| self.profile((2 * i + 1) * n / (2 * probes)).ok()?)
+            .filter_map(|i| {
+                self.profile((((2 * i + 1) as u64 * n as u64) / (2 * probes) as u64) as usize)
+                    .ok()?
+            })
             .collect();
         let mz = match &self.data {
             Data::Masses(_) => &[],
@@ -363,8 +372,12 @@ impl Reader for LecoReader {
             Data::Masses(p) => Losses::complete(p.spectra()).with_cut_end(p.cut),
             Data::Profiles(b) => {
                 let listed = self.data.spectra();
-                Losses::of(b.about.declared, listed, TRUNCATED)
-                    .with_cut_end(b.cut || b.whole < listed)
+                let cause = if b.damaged {
+                    mzlab_core::readers::SPECTRUM_DAMAGED
+                } else {
+                    TRUNCATED
+                };
+                Losses::of(b.about.declared, listed, cause).with_cut_end(b.cut || b.whole < listed)
             }
         })
     }

@@ -49,7 +49,7 @@ Places from `SATRFACT`:
 ## Damaged and cut files
 - A cut `.peg` or old `.smp` loses the highest masses of every spectrum. All the spectra are there, the warning says that the file ends early, and `masses in the file` says how many are left.
 - A cut new `.smp`: spectra with no tile are left out. Those with only some of their masses are given, and `spectra with every mass` counts the others.
-- A spectrum whose total or highest point is more than 1 % from the table is damaged: it is left out and counted.
+- Before publishing the index, the reader decodes one row at a time. A broken product invalidates its row. For complete profiles, a total or maximum outside the table tolerance (1 % plus rounding) invalidates that spectrum alone. The index retains original scan IDs and times across gaps. Reading profiles again costs a second pass with one row cached.
 - A copy in text mode is repaired (`textcopy.rs`).
 - Anything else that does not add up is `err.file.lecoDamaged`.
 

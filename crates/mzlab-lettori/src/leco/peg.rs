@@ -15,7 +15,7 @@ const DELAY_MARK: [u8; 16] = [
 /// The bytes of the matrix held at once.
 const BLOCK: u64 = 16 << 20;
 /// The largest header and the most masses that are believed.
-const HEADER_MAX: u64 = 64 << 20;
+pub(super) const HEADER_MAX: u64 = 64 << 20;
 const MASSES_MAX: usize = 1 << 14;
 
 pub struct Peg {
@@ -195,9 +195,10 @@ fn spectra(bytes: u64, masses: usize, expected: f64) -> Option<usize> {
         (bytes.is_multiple_of(each) && bytes > 0).then_some((bytes / each) as usize)
     };
     let far = |n: &usize| (*n as f64 - expected).abs();
-    let nearest = |more: &mut dyn Iterator<Item = u64>| {
-        more.filter_map(count)
-            .min_by(|a, b| far(a).total_cmp(&far(b)))
-    };
-    nearest(&mut [4, 2].into_iter()).or_else(|| nearest(&mut (3..=16).map(|n| 2 * n)))
+    // The common widths win only when two counts are equally close.
+    [4, 2]
+        .into_iter()
+        .chain((6..=32).step_by(2))
+        .filter_map(count)
+        .min_by(|a, b| far(a).total_cmp(&far(b)))
 }

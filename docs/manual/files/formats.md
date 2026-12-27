@@ -38,7 +38,7 @@
 | Chromatography without mass spectra | `.gcd` and `.lcd` (Shimadzu), `.ch` and `.uv` files or their `.D` folder (Agilent ChemStation), `.dx` (Agilent OpenLab CDS 2, with its mass spectra when the `.MSScan.bin` and `.MSPeak.bin` files are beside it), `.unt` and `.u2` (Bruker HyStar), `.arw` (text of Waters Empower), `.cmbx` (Chromeleon backup, one sample for each injection), `.prm` (DataApex Clarity), `.dat` and its text `.dat.asc` (EZChrom Elite), `.res` and the exported `.zip` (UNICORN of the ÄKTA systems) | the traces of the detectors and, where the file has them, the UV spectra |
 | Archives | `.zip` with files of the formats above | unpacked by the site; for the command line, unpack them first |
 
-mzLab does not read SCIEX `.wiff2`, Shimadzu `.lcdx`, or LECO `.peg` and `.smp`. Export those to mzML with the instrument software.
+mzLab does not read SCIEX `.wiff2` or Shimadzu `.lcdx`. Export those to mzML with the instrument software.
 
 A Bruker, Agilent or Waters folder that lost its `.d` or `.raw` when it was renamed opens as well: mzLab knows it by the files inside. When the folder also holds a converted copy of the run (an exported `.mzXML`, for example), the app and the command line read the run, not the copy.
 

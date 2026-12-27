@@ -76,7 +76,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | tofwerk-h5 | aperti | N | R | .h5 run of TofDaq. One measured buffer is one spectrum. | `tofwerk.rs` |
 | mzpeak | aperti | N | R | .mzPeak archive or folder with its index. | `mzpeak_read.rs` |
 
-Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2, .lcdx, .peg and .smp. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
+Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2 and .lcdx. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
 
 ## Reading a row
 

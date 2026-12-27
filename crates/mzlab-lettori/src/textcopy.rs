@@ -67,7 +67,7 @@ impl Original {
     }
 
     /// The view over `copy`, and its size; the copy itself when a line feed has no CR.
-    fn over(mut copy: Box<dyn ReadAt>, size: u64) -> (Box<dyn ReadAt>, Option<u64>) {
+    fn over(mut copy: Box<dyn ReadAt>, size: u64, leco: bool) -> (Box<dyn ReadAt>, Option<u64>) {
         let (mut gone, mut n, mut before) = (Vec::new(), 0u64, 0u8);
         for k in 0..size.div_ceil(BLOCK) as usize {
             let Ok(b) = Self::block(&mut *copy, size, k) else {
@@ -88,8 +88,23 @@ impl Original {
         let whole = size - n;
         let held = None;
         #[rustfmt::skip]
-        let view = Original { copy, size, gone, held };
+        let mut view = Original { copy, size, gone, held };
+        if leco && !view.restores_leco(whole) {
+            return (view.copy, None);
+        }
         (Box::new(view), Some(whole))
+    }
+
+    // A matrix can contain arbitrary CR-LF words. Require the offsets to
+    // agree only after repair before substituting the view.
+    #[cfg(feature = "leco")]
+    fn restores_leco(&mut self, whole: u64) -> bool {
+        !crate::leco::intact(&mut self.copy, self.size) && crate::leco::intact(self, whole)
+    }
+
+    #[cfg(not(feature = "leco"))]
+    fn restores_leco(&mut self, _: u64) -> bool {
+        false
     }
 
     /// Where block `k` starts in the view.
@@ -139,6 +154,7 @@ impl ReadAt for Original {
 
 /// Does this build read one of `BINARY`? The SCIEX, Agilent and Waters modules of the site do not, and leave this code out.
 const READS_ONE: bool = cfg!(any(
+    feature = "leco",
     feature = "thermo",
     feature = "shimadzu",
     feature = "uimf",
@@ -160,7 +176,7 @@ pub fn undo(fs: &mut FileSet) -> Option<String> {
         }
         let m = &mut fs.members[i];
         let copy = std::mem::replace(&mut m.data, Box::new(Vec::new()));
-        let (view, size) = Original::over(copy, m.dim);
+        let (view, size) = Original::over(copy, m.dim, n.ends_with(".peg") || n.ends_with(".smp"));
         m.data = view;
         if let Some(size) = size {
             m.dim = size;
@@ -192,7 +208,7 @@ mod tests {
             copy.push(b);
         }
         let size = copy.len() as u64;
-        let (mut v, n) = Original::over(Box::new(copy), size);
+        let (mut v, n) = Original::over(Box::new(copy), size, false);
         assert_eq!(n, Some(whole.len() as u64));
         for step in [1usize, 777, 65_536, 200_000] {
             let mut got = vec![0u8; whole.len()];

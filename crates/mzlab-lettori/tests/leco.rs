@@ -11,6 +11,10 @@ use mzlab_core::readers::{FileSet, Limits, Member, Reader, CUT_END, TRUNCATED};
 use reader_text::mzml;
 
 fn open(name: &str, b: Vec<u8>) -> Result<Box<dyn Reader>, String> {
+    with_limits(name, b, Limits::sito())
+}
+
+fn with_limits(name: &str, b: Vec<u8>, limits: Limits) -> Result<Box<dyn Reader>, String> {
     let fs = FileSet {
         members: vec![Member {
             name: format!("day/{name}"),
@@ -19,7 +23,7 @@ fn open(name: &str, b: Vec<u8>) -> Result<Box<dyn Reader>, String> {
             sha1: None,
         }],
     };
-    mzlab_lettori::open(fs, &Limits::sito()).map_err(|e| e.to_string())
+    mzlab_lettori::open(fs, &limits).map_err(|e| e.to_string())
 }
 
 fn header(l: &mut dyn Reader, name: &str) -> Option<String> {
@@ -219,8 +223,29 @@ fn a_damaged_tile_loses_its_spectra_and_no_other() {
     let points = run.points();
     let mut l = open("run.smp", b).unwrap();
     same_points(&mut *l, &points[50], 50, 0..420);
-    let e = (100..230).find_map(|k| l.scan(0, k).err()).unwrap();
-    assert!(e.key.contains("err.file.lecoDamaged"), "{e:?}");
+    assert_eq!(l.index(0).unwrap().len(), 100);
+    let losses = l.losses(0).unwrap();
+    assert_eq!(
+        (losses.declared, losses.read, losses.cause),
+        (230, 100, mzlab_core::readers::SPECTRUM_DAMAGED)
+    );
+    for (k, line) in points.iter().take(100).enumerate() {
+        same_points(&mut *l, line, k, 0..420);
+    }
+    assert_eq!(l.scan(0, 100).unwrap_err().key, "error.badIndex");
+    assert_eq!(l.missing(0), 130);
+}
+
+#[test]
+fn smp_refuses_a_run_without_any_usable_row() {
+    let (mut b, data, _) = profiles().parts();
+    b[data + 8..data + 12].copy_from_slice(&f32::NAN.to_le_bytes());
+    let index = 200 + 400 + 16 * 230;
+    let at = index + 3 * 12 + 4;
+    let second = 200 + u64::from_le_bytes(b[at..at + 8].try_into().unwrap()) as usize;
+    b[second + 8..second + 12].copy_from_slice(&f32::NAN.to_le_bytes());
+    let error = open("run.smp", b).err().unwrap();
+    assert!(error.contains("err.file.lecoDamaged"), "{error}");
 }
 
 #[test]
@@ -274,5 +299,50 @@ fn a_run_is_not_taken_for_high_resolution() {
         assert!(!guess.hr("TOF MS"), "{name}");
         assert!(text.contains("value=\"TOF\""), "{name}");
         assert!(!text.contains("HRMS"), "{name}");
+    }
+}
+
+#[test]
+fn smp_checks_the_live_set_not_just_the_largest_buffer() {
+    let b = profiles().bytes();
+    let row = 130 * 420 * 8;
+    assert!(b.len() < row);
+    let limits = Limits {
+        byte: row as u64,
+        ..Limits::sito()
+    };
+    assert!(with_limits("run.smp", b, limits).is_err());
+}
+
+#[test]
+fn smp_omits_a_bad_summary_without_shifting_times_or_ids() {
+    let mut b = profiles().bytes();
+    let mut good = open("run.smp", b.clone()).unwrap();
+    let next = good.index(0).unwrap()[11].clone();
+    let offset = 200 + 400 + 10 * 16;
+    b[offset..offset + 8].copy_from_slice(&1e30f64.to_le_bytes());
+    let mut l = open("run.smp", b).unwrap();
+    assert_eq!(l.samples()[0].scansioni, 229);
+    let e = &l.index(0).unwrap()[10];
+    assert_eq!((&e.id, e.rt, e.tic), (&next.id, next.rt, next.tic));
+    assert_eq!(l.chromatogram(0, "TIC").unwrap().time[10], next.rt);
+    same_points(&mut *l, &profiles().points()[11], 10, 0..420);
+    assert_eq!(l.missing(0), 1);
+    assert_eq!(
+        l.losses(0).unwrap().cause,
+        mzlab_core::readers::SPECTRUM_DAMAGED
+    );
+}
+
+#[test]
+fn smp_rejects_nonfinite_steps_even_in_partial_rows() {
+    for step in [f32::NAN, f32::INFINITY] {
+        let (mut b, data, end) = profiles().parts();
+        b[data + 8..data + 12].copy_from_slice(&step.to_le_bytes());
+        b.truncate(end - 1);
+        let mut l = open("run.smp", b).unwrap();
+        assert_eq!(l.index(0).unwrap()[0].id, "scan=101");
+        assert_eq!(l.losses(0).unwrap().read, 130);
+        same_points(&mut *l, &profiles().points()[100], 0, 0..266);
     }
 }
