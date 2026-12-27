@@ -1,1 +1,16 @@
-{}
+{
+  "MET-QC-DRIFT": {
+    "branch": "codex/met-qc-drift",
+    "created": 1798370340,
+    "expires": 1798384740,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/flow_drift_tests.rs",
+      "crates/mzlab-feat/src/flow_drift.rs",
+      "crates/mzlab-feat/tests/drift.rs",
+      "docs/agenti/mzfeat-table.md"
+    ],
+    "seen": 1798370340
+  }
+}
