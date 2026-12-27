@@ -132,6 +132,28 @@
     ],
     "seen": 1798330480
   },
+  "TRACE-UNIT-AXIS": {
+    "branch": "codex/trace-unit-axis",
+    "created": 1798330704,
+    "expires": 1798345104,
+    "lease": 14400,
+    "owner": "Codex-C",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/trace_cmd.rs",
+      "crates/mzlab-cli/src/trace_tests.rs",
+      "crates/mzlab-core/src/mzmlhead/reading.rs",
+      "docs/agenti/traces.md",
+      "mzlab/web/canali.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/figure-scene.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/tdati-pannelli.js",
+      "tests_e2e/e2e_isodat.py"
+    ],
+    "seen": 1798330704
+  },
   "WASM-CONVERT-BLOCK": {
     "branch": "codex/wasm-convert-block",
     "checkout": "8165d4dd368447f18d34d60e8f532080",
