@@ -50,6 +50,7 @@ def node(js: str):
     ("run.xms", "Bruker / Varian .xms", "read"),
     ("run.PEG", "LECO .peg / .smp", "read"),
     ("run.smp", "LECO .peg / .smp", "read"),
+    ("run.sms", "Varian .sms", "read"),
     ("run.dxf", "Thermo Isodat", "read"),
     ("run.CAF", "Thermo Isodat", "read"),
     ("run.cmbx", "Thermo .cmbx", "read"),

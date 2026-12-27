@@ -247,3 +247,64 @@ fn a_cut_file_says_so() {
         assert!(kept > 0, "{name}");
     }
 }
+
+#[test]
+fn missing_scan_times_are_distinct_from_zero_in_both_writers() {
+    use mzlab_core::{mzmlwrite::Options, readers_mzml::write_with};
+    let source = String::from_utf8(animl()).unwrap();
+    let mut full = open("full.animl", animl()).unwrap();
+    let originals = ["TIC", "BPC"].map(|id| (id, trace(&mut *full, id).1));
+    let uv = trace(&mut *full, "UV 254");
+    for mask in 0..1 << SCANS {
+        let mut xml = source.clone();
+        let mut expected = Vec::new();
+        for k in 0..SCANS {
+            let t = minute(k);
+            let value = if k == 0 { 0.0 } else { t };
+            let present = mask & (1 << k) != 0;
+            let replacement = if present {
+                format!("<StartValue><D>{value}</D></StartValue>")
+            } else {
+                String::new()
+            };
+            xml = xml.replace(
+                &format!("<StartValue><D>{t}</D></StartValue>"),
+                &replacement,
+            );
+            expected.push(present.then_some(value));
+        }
+        let mut l = open("mixed.animl", xml.into_bytes()).unwrap();
+        assert_eq!(l.losses(0).unwrap().no_times, mask == 0);
+        for thread in [1, 4] {
+            let opt = Options {
+                thread,
+                ..Options::default()
+            };
+            let bytes = write_with(&mut *l, 0, Vec::new(), &mut |_, _| {}, opt).unwrap();
+            let text = String::from_utf8(bytes).unwrap();
+            let times: Vec<Option<f64>> = text
+                .split("<spectrum ")
+                .skip(1)
+                .map(|s| {
+                    let spectrum = s.split_once("</spectrum>").unwrap().0;
+                    spectrum
+                        .split_once("name=\"scan start time\" value=\"")
+                        .map(|(_, tail)| tail.split_once('"').unwrap().0.parse().unwrap())
+                })
+                .collect();
+            assert_eq!(times, expected, "mask {mask}, threads {thread}");
+        }
+        assert_eq!(trace(&mut *l, "UV 254"), uv);
+        for (id, values) in &originals {
+            if mask == 0 {
+                assert!(!ids(&mut *l).iter().any(|name| name == id));
+            } else {
+                let points = expected
+                    .iter()
+                    .zip(values)
+                    .filter_map(|(t, y)| t.map(|x| (x, *y)));
+                assert_eq!(trace(&mut *l, id), points.unzip());
+            }
+        }
+    }
+}

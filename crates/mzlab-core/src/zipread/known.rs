@@ -38,6 +38,7 @@ pub(super) const KNOWN: &[&str] = &[
     ".peg",
     ".smp",
     ".xms",
+    ".sms",
     ".itm",
     ".ita",
     ".itmx",

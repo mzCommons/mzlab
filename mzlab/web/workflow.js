@@ -15,7 +15,7 @@
 // In LR, only spectra with precursor, charge, RT, file name (no candidate annotations or names: principle 1).
 const WORKFLOW = (() => {
   const FORMAT = "mzflow/1";
-  const KNOWN_OPS = ["feature_pipeline", "samples", "export_all_ms2_mgf", "export_all_ms2_msp", "export_massbank_record", "export_sirius_ms", "export_mgf_spectrum", "export_msp_spectrum", "export_report", "export_workflow", "qaqc_measure", "qaqc_ratio", "stat_profile", "stat_blank", "stat_reference", "stat_pca", "attributio", "workflow_applied", "flow_edit", "flow_undo"];
+  const KNOWN_OPS = ["feature_pipeline", "samples", "export_all_ms2_mgf", "export_all_ms2_msp", "export_massbank_record", "export_sirius_ms", "send_sirius", "export_mgf_spectrum", "export_msp_spectrum", "export_report", "export_workflow", "qaqc_measure", "qaqc_ratio", "stat_profile", "stat_blank", "stat_reference", "stat_pca", "attributio", "workflow_applied", "flow_edit", "flow_undo"];
   // the operation «feature_pipeline» (schema docs/schemi/feature_pipeline-3.json, written by TP_Mine/js/35_pipeline_recipe.js): the problems of a record, [] when it can be re-applied
   const FEATURE_KEYS = ["schema", "crate_version", "recipe", "params", "inputs", "table_sha256", "rules", "levels", "suspects", "hypotheses", "runs"];
   function checkFeatureOp(o) {
@@ -209,6 +209,7 @@ const WORKFLOW = (() => {
     checkFeatureOp,
     engineExport: later("engineExport"),
     engineExportOptions: later("engineExportOptions"),
+    engineCall: later("engineCall"),
     exportSpectrumMgf: later("exportSpectrumMgf"),
     exportSpectrumMsp: later("exportSpectrumMsp"),
     exportQueriesMgf: later("exportQueriesMgf"),

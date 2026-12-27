@@ -129,6 +129,7 @@ pub fn to_json(t: &Aligned, samples: &[Sample], view: Option<&View>) -> String {
     j.raw("{\"schema\":\"qc/2\",\"file\":[");
     for (k, q) in per_file(t).iter().enumerate() {
         j.raw(if k > 0 { ",{\"file\":" } else { "{\"file\":" }).str(&samples[k].file);
+        j.raw(",\"kind\":").str(&samples[k].kind).raw(",\"injection_order\":").int(i64::from(samples[k].order));
         j.raw(",\"detected\":").int(q.detected as i64).raw(",\"targeted\":").int(q.targeted as i64);
         j.raw(",\"filled\":").int(q.filled as i64).raw(",\"absent\":").int(q.absent as i64);
         j.raw(",\"total_area\":").num(q.total).raw("}");

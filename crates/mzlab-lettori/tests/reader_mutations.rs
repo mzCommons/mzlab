@@ -98,6 +98,7 @@ fn runs_of_one_file_mutated() {
         ("x.peg", common_leco::old().bytes()),
         ("x.smp", common_leco::peg().smp()),
         ("x.smp", common_leco::profiles().bytes()),
+        ("x.sms", common_xms::sms::run()),
         ("x.dat", common_element::run().bytes()),
         ("x.mbi", hdf5("synth.mbi")),
         ("x.mbi", hdf5("synth_plain.mbi")),

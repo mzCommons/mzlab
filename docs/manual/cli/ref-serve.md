@@ -18,7 +18,7 @@ mzlab-cli serve SITE_FOLDER [--port N] [--open] [--check]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--port` | int | a free one |
+| `--port` | int | local port |
 | `--open` | bool | open |
 | `--check` | bool | exit 1 if changed |
 

@@ -74,7 +74,25 @@ fn the_tables_equal_those_of_the_js_readers() {
             Ok(t) => serde_json::from_str::<Value>(&table_json(&t)).unwrap(),
             Err(e) => serde_json::json!({ "error": e.key }),
         };
-        same(&got, &c["expect"], name);
+        // The frozen JS reader discarded one synthetic lipid. Specify the exact extension
+        // independently, then compare every other field against the untouched fixture.
+        let mut expected = c["expect"].clone();
+        if expected["stats"]["lipidRowsDropped"] == 1 {
+            let linked = name != "all_max3";
+            let stats = &mut expected["stats"];
+            stats["lipidRowsDropped"] = 0.into();
+            stats["lipidRowsRetained"] = 1.into();
+            stats["lipidRowsUnlinked"] = usize::from(!linked).into();
+            let mut lines = files[1].text.lines();
+            let columns = split_quoted(lines.next().unwrap(), b',');
+            let values = split_quoted(lines.nth(4).unwrap(), b',');
+            expected["lipidAnnotations"] = serde_json::json!([{
+                "columns":columns, "values":values, "id":"5", "featureIndex":linked.then_some(4),
+                "file":"annotazioni_pos.csv", "sha256":"abc", "row":5, "method":"matchedlipid",
+                "name":"FA 12:0", "score":"0.97", "adduct":"[M+H]+", "level":""
+            }]);
+        }
+        same(&got, &expected, name);
     }
 }
 

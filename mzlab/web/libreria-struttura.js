@@ -1,7 +1,7 @@
 // @ts-check
 // One controller per review surface. The host owns the layout and navigation.
 // Only pass reported properties already linked to this specific reference.
-import { ocl, smilesSvg } from "./mol-svg.js";
+import { ocl, smilesSvg, hasStereo } from "./mol-svg.js";
 import { logSImpossible } from "./solubility-check.js";
 
 let serial = 0;
@@ -86,7 +86,7 @@ export function structureController(render) {
 function profile(ref, reported) {
   return {
     accession: ref?.accession ?? null, library: ref?.lib ?? null, version: ref?.version ?? null,
-    smiles: ref?.smiles?.trim() || null, reportedFormula: ref?.formula ?? null,
+    stereoUnconfirmed: hasStereo(ref?.smiles || ""), smiles: ref?.smiles?.trim() || null, reportedFormula: ref?.formula ?? null,
     reported: ref ? structuredClone(reported) : [],
     svg: /** @type {string|null} */ (null),
     calculated: /** @type {NonNullable<ReturnType<typeof descriptors>>["calculated"]|null} */ (null),

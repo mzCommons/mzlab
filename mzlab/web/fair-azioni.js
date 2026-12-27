@@ -11,4 +11,6 @@ if (typeof AZIONI !== "undefined") {
   const run = (c, f) => loadScript("m:fair.js").then(() => FAIR[f](c.p));
   AZIONI.register({ id: "spec.exportMassbank", group: "lib", order: 3, views: ["spec"], menu: false, download: true, visible: ok, available: can, name: () => I18N.t("ctx.spec.exportMassbank"), run: /** @param {any} c */ c => run(c, "massbank") });
   AZIONI.register({ id: "spec.exportSirius", group: "lib", order: 3, views: ["spec"], menu: false, download: true, visible: ok, available: can, name: () => I18N.t("ctx.spec.exportSirius"), run: /** @param {any} c */ c => run(c, "sirius") });
+  // the app only (SIRIUS refuses web pages): the same dialog, because the adduct goes with the spectrum, with the focus on its Send button
+  AZIONI.register({ id: "spec.sendSirius", group: "lib", order: 3, views: ["spec"], menu: false, download: true, visible: /** @param {any} c */ c => !!window.MZLAB_DESKTOP && ok(c), available: can, name: () => I18N.t("fair.si.send") + "…", run: /** @param {any} c */ c => run(c, "sirius").then(() => document.getElementById("fa-send")?.focus()) });
 }

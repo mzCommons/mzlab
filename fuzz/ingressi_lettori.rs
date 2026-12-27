@@ -234,9 +234,9 @@ pub fn lettori_element(data: &[u8]) -> Found {
     file("x.dat", data)
 }
 
-/// A run of a Varian or Bruker triple quadrupole, `.xms`.
+/// A run of a Varian or Bruker triple quadrupole, `.xms`, or of a Varian ion trap, `.sms`.
 pub fn lettori_xms(data: &[u8]) -> Found {
-    file("x.xms", data)
+    file("x.xms", data).or(file("x.sms", data))
 }
 
 /// A file with the traces of an LC or a GC: Empower, Chromeleon, HyStar, ChemStation, LabSolutions, OpenLab, Clarity, EZChrom, UNICORN.

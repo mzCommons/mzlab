@@ -134,7 +134,7 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 20] = [
 
 /// The endings of the formats the vocabulary has no term for, read as numbered scans.
 const NUMBERED: [&str; 10] = [
-    ".smp", ".xms", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mzdb", ".run",
+    ".smp", ".xms", ".sms", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mzdb", ".run",
 ];
 const NUMBER: [(&str, &str); 2] = [("", ""), ("MS:1000776", "scan number only nativeID format")];
 

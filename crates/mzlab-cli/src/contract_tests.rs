@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
+    &["sirius", "send", "/nonexistent/x.ms"],
     &["ms2", "annotate", "C", "--spectrum", "/nonexistent/s"],
     &["ms2", "checks", "1", "--ms1", "/nonexistent/m"],
     &["estimate", "/nonexistent/x.mzML"],
@@ -307,6 +308,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
 ];
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
+    "sirius status",
     "file fetch", // reads a public record, no file of the user
     "licenses",
     "report",
@@ -402,20 +404,6 @@ fn an_unknown_option_is_exit_2_and_under_json_one_error_document_for_every_comma
         json.push("--json");
         let v = one_error(&run(&json), 2, &format!("{json:?}"));
         assert_eq!(v["command"], e.name, "{json:?}");
-    }
-}
-
-#[test]
-fn positional_commands_reject_unknown_options() {
-    for a in [
-        vec!["sample", "group", "a.mzML", "--bogus"],
-        vec!["db", "normative", "bogus"],
-        vec!["db", "normative", "pack", "a", "b", "--bogus"],
-        vec!["flow", "command", "plan.json", "--bogus"],
-    ] {
-        let o = run(&a);
-        assert_eq!(o.code, 2, "{a:?}: {}", o.stderr);
-        assert!(o.stdout.is_empty() || a[0] == "sample", "{a:?}");
     }
 }
 

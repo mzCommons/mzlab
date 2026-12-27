@@ -32,6 +32,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
 | leco | misc | N | R | LECO .peg and .smp. The older ones are a matrix kept by mass: the trace needs one pass over it; the newer ones have a table with the totals. | `leco.rs` |
 | varian-xms | bruker | N | R | .xms run of a triple quadrupole. Transitions are chromatograms, not scans. | `xms.rs` |
+| varian-sms | bruker | N | R | .sms run of an ion trap: every scan is a centroid MS1 spectrum. | `sms.rs` |
 | iontof | misc | N | R | .itm, .ita, .itmx, .itax of SIMS instruments. One scan over the surface is one spectrum. | `iontof.rs` |
 | leap-rhit | misc | N | R | .RHIT hits of an atom probe: the mass spectrum its program left in the file. | `rare.rs` |
 | atomprobe | misc | N | R | .epos, .pos ions of an atom probe, no time. A spectrum is a histogram of a group of ions. | `rare.rs` |

@@ -41,6 +41,7 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | Bruker YEP (ion traps) | `analysis.yep` | `bruker` module | native | every spectrum is inflated once at opening for its totals; points by block (`docs/agenti/bruker-yep.md`) |
 | LECO `.peg`, `.smp` | one file | `misc` module, read by the engine | native | integer masses: one pass for the totals, then blocks of 16 MB of spectra; profiles: the table and the index of the tiles at opening, then the tiles of 100 spectra, given as peaks (`docs/agenti/leco.md`) |
 | Bruker and Varian `.xms` | one file | `bruker` module (conversion) | native | the records of all scans at opening; the peaks of a scan by offset (`docs/agenti/varian-xms.md`) |
+| Varian `.sms` | one file | `bruker` module (conversion) | native | as `.xms` (`docs/agenti/varian-sms.md`) |
 | Isodat `.dxf`, `.cf`, `.did`, `.caf`, `.scn` and ELEMENT `.dat` | one file | `traces` module, `thermo` for the `.dat` (conversion) | native | the whole file at opening: it holds traces only (`docs/agenti/isodat.md`, `docs/agenti/element-dat.md`) |
 | UIMF (PNNL ion mobility) | `.uimf` | `bruker` module (conversion) | native | list of the scans at opening; the scans of a frame by row number (`docs/agenti/uimf.md`) |
 | MOBILion | `.mbi` | native sample through the `aperti` module (`SITE_NAT`) | native | attributes of every frame at opening; the counts of a frame when it is shown (`docs/agenti/mobilion-mbi.md`) |

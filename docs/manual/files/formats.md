@@ -24,6 +24,7 @@
 | Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`), or the `.d` folder of a flexImaging run (`.mcf` files) | reader module, fetched when needed |
 | LECO Pegasus (GC and GCxGC time-of-flight) | `.peg` and `.smp` files of ChromaTOF. Older files hold integer masses, newer ones (ChromaTOF 5) hold profiles, which mzLab opens as peaks | reader module, fetched when needed |
 | Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |
+| Varian GC ion traps | `.sms` files of MS Workstation, full scan runs; MS/MS runs open without their precursor | reader module, fetched when needed |
 | UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |
 | MOBILion | `.mbi` files of the SLIM ion mobility instruments | reader module, fetched when needed |
 | TOFWERK | `.h5` files written by TofDaq (icpTOF, PTR-TOF and other TOF instruments) | reader module, fetched when needed |
