@@ -6,6 +6,7 @@
 mod apex;
 mod build;
 mod change;
+pub mod comparability;
 pub mod comparison;
 pub mod drawing;
 pub mod edit;
