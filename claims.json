@@ -1,6 +1,7 @@
 {
   "EMPTY-XIC-SMOOTH": {
     "branch": "codex/empty-xic-smoothing",
+    "checkout": "082553df8f0e42de88717dcca2695c13",
     "created": 1798334365,
     "expires": 1798348765,
     "lease": 14400,
