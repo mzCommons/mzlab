@@ -1,17 +1,4 @@
 {
-  "DESKTOP-EXPORT-PARTS": {
-    "branch": "codex/desktop-export-parts",
-    "checkout": "b5a7037cd875469fa058c7d275321990",
-    "created": 1798334803,
-    "expires": 1798349203,
-    "lease": 14400,
-    "owner": "Codex-C",
-    "paths": [
-      "crates/mzlab-desktop/src/feat_export.rs",
-      "crates/mzlab-desktop/src/feat_export_tests.rs"
-    ],
-    "seen": 1798334803
-  },
   "SIRIUS-SEND": {
     "branch": "claude/sirius-send",
     "checkout": "b53e50c14f4942f581ba81e851ba1927",
