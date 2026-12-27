@@ -70,6 +70,7 @@
   },
   "FLOW-ACTIVITY": {
     "branch": "codex/flow-activity",
+    "checkout": "2f7f1d8d030f4a78a6abc66c9e63cb87",
     "created": 1798382911,
     "expires": 1798397311,
     "lease": 14400,
