@@ -112,4 +112,19 @@ fn disjoint_spectra_have_exact_entropy_similarity_zero() {
         0.02,
     );
     assert_eq!(zero_pair.to_bits(), 0.0_f64.to_bits());
+    // Weak true matches stay strictly positive in both operand orders without any hidden epsilon.
+    for (a_mz, a_it, b_mz, b_it) in [
+        (vec![100.1], vec![1.0], vec![100.1, 260.5], vec![1.0, 1.0e6]),
+        (
+            vec![100.1, 140.2],
+            vec![1.0, 1.0e24],
+            vec![100.1, 260.5],
+            vec![1.0, 1.0e24],
+        ),
+    ] {
+        let ab = super::entropy_similarity(&a_mz, &a_it, &b_mz, &b_it, 0.02);
+        let ba = super::entropy_similarity(&b_mz, &b_it, &a_mz, &a_it, 0.02);
+        assert!(ab > 0.0, "expected positive weak match, got {ab:e}");
+        assert_eq!(ab.to_bits(), ba.to_bits());
+    }
 }
