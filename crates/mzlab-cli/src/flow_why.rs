@@ -2,6 +2,7 @@
 //! table, the index and the detection of each file, the estimates, `flt.json` and `tpg.json` the run kept, and runs nothing again. The bytes are those of the
 //! browser (`table_why` of `table`) and of the app (`feat/table` `why`): one engine, `mzlab_ops::run::table::core::why_json`.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use mzlab_core::error::{Error, Result};
@@ -102,8 +103,97 @@ fn text_of(path: Option<PathBuf>) -> Option<String> {
     String::from_utf8(std::fs::read(path?).ok()?).ok()
 }
 
+/// Candidate file-name roots for each series column: `plan.json` (`file_roots`) joined with `prov.json` entity labels maps multi-sample inputs
+/// (`FILE.wiff@2` -> `FILE-2`) and case-colliding names to the exact artifact names written by `flow run`. A matched or ambiguous mapping never
+/// falls back to a bare `stem(name)` so a missing mapped artifact cannot borrow another sample's file; only truly unmapped names fall back.
+struct FileRoots {
+    by_label: HashMap<String, Option<String>>,
+    by_label_stem: HashMap<String, Option<String>>,
+    by_input: HashMap<String, String>,
+}
+
+fn record_root(map: &mut HashMap<String, Option<String>>, key: String, root: &str) {
+    map.entry(key)
+        .and_modify(|slot| {
+            if slot.as_deref() != Some(root) {
+                *slot = None;
+            }
+        })
+        .or_insert_with(|| Some(root.to_string()));
+}
+
+impl FileRoots {
+    fn load(dir: &Path) -> Self {
+        let mut by_input = HashMap::new();
+        let mut by_label_stem = HashMap::new();
+        if let Some(plan) = std::fs::read(dir.join("plan.json"))
+            .ok()
+            .and_then(|b| mzlab_core::flow::parse(&b).ok())
+        {
+            for (input, root) in plan.inputs.iter().zip(mzlab_core::flow::file_roots(&plan)) {
+                record_root(&mut by_label_stem, stem(&input.name), &root);
+                by_input.insert(input.name.clone(), root);
+            }
+        }
+        let mut by_label = HashMap::new();
+        if let Some(prov) = std::fs::read(dir.join("prov.json"))
+            .ok()
+            .and_then(|b| mzlab_core::json::parse(&b).ok())
+        {
+            let entities = prov.get("entity").map(Value::entries).unwrap_or(&[]);
+            for (key, val) in entities {
+                let Some(root) = key.strip_prefix("file:").and_then(|n| by_input.get(n)) else {
+                    continue;
+                };
+                let Some(label) = val.get("label").and_then(Value::str) else {
+                    continue;
+                };
+                record_root(&mut by_label, label.to_string(), root);
+                record_root(&mut by_label_stem, stem(label), root);
+            }
+        }
+        Self {
+            by_label,
+            by_label_stem,
+            by_input,
+        }
+    }
+
+    fn candidates(&self, name: &str) -> Vec<String> {
+        if let Some(slot) = self.by_label.get(name) {
+            return slot.iter().cloned().collect();
+        }
+        if let Some(r) = self.by_input.get(name) {
+            return vec![r.clone()];
+        }
+        let s = stem(name);
+        if let Some(slot) = self.by_label_stem.get(&s) {
+            return slot.iter().cloned().collect();
+        }
+        if s.is_empty() {
+            Vec::new()
+        } else {
+            vec![s]
+        }
+    }
+}
+
+fn find_artifact(
+    dir: &Path,
+    roots: &[String],
+    names: impl Fn(&str) -> [String; 2],
+) -> Option<PathBuf> {
+    for r in roots {
+        let pair = names(r);
+        if let Some(p) = first(dir, &pair) {
+            return Some(p);
+        }
+    }
+    None
+}
+
 /// The request of the engine: the ion, and the small documents of the run (`estimates` in the order of the files).
-fn request(p: &Parsed, dir: &Path, names: &[String]) -> std::result::Result<String, String> {
+fn request(p: &Parsed, dir: &Path, roots: &[Vec<String>]) -> std::result::Result<String, String> {
     let mut o = Out::default();
     o.raw("{");
     match (p.num("--mz")?, p.get("--formula")) {
@@ -122,12 +212,10 @@ fn request(p: &Parsed, dir: &Path, names: &[String]) -> std::result::Result<Stri
         .raw(",\"rt\":")
         .opt(p.num("--rt")?);
     o.raw(",\"estimates\":[");
-    for (k, n) in names.iter().enumerate() {
-        let s = stem(n);
-        let text = text_of(first(
-            dir,
-            &[format!("est-{s}.json"), format!("{s}.est.json")],
-        ));
+    for (k, cand) in roots.iter().enumerate() {
+        let text = text_of(find_artifact(dir, cand, |s| {
+            [format!("est-{s}.json"), format!("{s}.est.json")]
+        }));
         o.raw(if k > 0 { "," } else { "" });
         match text {
             Some(t) => o.str(&t),
@@ -169,11 +257,15 @@ fn answer(p: &Parsed) -> Result<String> {
         .or_else(|| plan_file(dir, "samples.json"));
     let (samples, _) = samples_of(given.as_deref(), &table)?;
     let names = series_names(&table, &samples)?;
+    let file_roots = FileRoots::load(dir);
+    let roots: Vec<Vec<String>> = names.iter().map(|n| file_roots.candidates(n)).collect();
     let req =
-        request(p, dir, &names).map_err(|d| Error::new("err.cli.usage").with("message", d))?;
+        request(p, dir, &roots).map_err(|d| Error::new("err.cli.usage").with("message", d))?;
     let index = |k: usize| -> Result<Option<Index<std::fs::File>>> {
-        let s = stem(names.get(k).map_or("", String::as_str));
-        let Some(path) = first(dir, &[format!("idx-{s}.mzidx"), format!("{s}.mzidx")]) else {
+        let cand = roots.get(k).map_or(&[][..], Vec::as_slice);
+        let Some(path) = find_artifact(dir, cand, |s| {
+            [format!("idx-{s}.mzidx"), format!("{s}.mzidx")]
+        }) else {
             return Ok(None);
         };
         let f = std::fs::File::open(&path)
@@ -182,8 +274,10 @@ fn answer(p: &Parsed) -> Result<String> {
         Index::open(f, n).map(Some)
     };
     let det = |k: usize| -> Result<Option<(Vec<u8>, u64)>> {
-        let s = stem(names.get(k).map_or("", String::as_str));
-        let Some(path) = first(dir, &[format!("det-{s}.mzfeatf"), format!("{s}.mzfeatf")]) else {
+        let cand = roots.get(k).map_or(&[][..], Vec::as_slice);
+        let Some(path) = find_artifact(dir, cand, |s| {
+            [format!("det-{s}.mzfeatf"), format!("{s}.mzfeatf")]
+        }) else {
             return Ok(None);
         };
         let bytes = read(&path)?;
@@ -242,3 +336,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "flow_why_tests.rs"]
+mod tests;
