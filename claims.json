@@ -10,6 +10,11 @@
         "at": 1798373191,
         "by": "Antigravity",
         "text": "Draft PR #8933 open at 5357c903dfeed75dca8c75335f7df435d90a3a15; awaiting CI + Codex C review/merge. Private mzlab-dati mailbox inaccessible (HTTP 404/403)."
+      },
+      {
+        "at": 1798374741,
+        "by": "Antigravity",
+        "text": "Draft PR #8933 updated to 7333a3ada6b207b6d03e9b5b5bc10f285a66a43d with weak true-match operand-order checks alongside disjoint controls."
       }
     ],
     "owner": "Antigravity",
