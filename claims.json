@@ -44,6 +44,7 @@
   },
   "ATTRIBUTIO-STRUCTURES-SOURCE": {
     "branch": "ag/attributio-structures-source",
+    "checkout": "f68f84bd70334962b6fb0788478ebac5",
     "created": 1798380167,
     "expires": 1798394567,
     "lease": 14400,
