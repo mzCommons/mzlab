@@ -218,6 +218,12 @@ pub fn lettori_t2d(data: &[u8]) -> Found {
     file("x.t2d", data)
 }
 
+/// A run of a LECO time-of-flight: `.peg`, or `.smp` when it starts as one.
+pub fn lettori_leco(data: &[u8]) -> Found {
+    let smp = data.first() == Some(&0xCE);
+    file(if smp { "x.smp" } else { "x.peg" }, data)
+}
+
 /// A file of an isotope-ratio instrument: the reader tells the kinds apart by what they hold.
 pub fn lettori_isodat(data: &[u8]) -> Found {
     file("x.dxf", data)

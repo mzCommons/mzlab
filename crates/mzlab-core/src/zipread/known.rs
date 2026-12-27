@@ -36,6 +36,8 @@ pub(super) const KNOWN: &[&str] = &[
     ".mzdb",
     ".run",
     ".cal",
+    ".peg",
+    ".smp",
     ".xms",
     ".sms",
     ".itm",

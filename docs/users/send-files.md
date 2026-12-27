@@ -24,6 +24,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Varian | `.sms` | one GC ion trap, full scans |
 | Shimadzu | `.lcd`, `.qgd` and `.gcd` | LCMS-2020, LCMS-8060NX, LCMS-9030, LCMS-IT-TOF, GCMS-QP2010, GCMS-TQ8040, GCMS-TQ8050 |
 | PNNL | `.uimf` | drift tube and SLIM ion mobility instruments with a TOF |
+| LECO | `.peg`, `.smp` | Pegasus GC-MS and GCxGC-MS (Pegasus HT, 4D and BT), ChromaTOF 4 and 5 |
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
 | TOFWERK | `.h5` of TofDaq | PTR-TOF and icpTOF |
 | IONTOF | `.itm`, `.ita`, `.itmx`, `.itax` of SurfaceLab 6 and 7 | TOF.SIMS 5 and hybrid SIMS with an Orbitrap |

@@ -3,7 +3,7 @@
 //! file it goes with, the one before it. A name with no known format gets none: no guess.
 
 /// (name ending, file format term, native ID format term), lower case.
-const BY_NAME: [(&str, [(&str, &str); 2]); 26] = [
+const BY_NAME: [(&str, [(&str, &str); 2]); 27] = [
     (
         ".raw",
         [
@@ -103,6 +103,13 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 26] = [
         ],
     ),
     (
+        ".peg",
+        [
+            ("MS:1003973", "LECO PEG format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
         ".mgf",
         [
             ("MS:1001062", "Mascot MGF format"),
@@ -175,8 +182,8 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 26] = [
 ];
 
 /// The endings of the formats the vocabulary has no term for, read as numbered scans.
-const NUMBERED: [&str; 10] = [
-    ".xms", ".sms", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mzdb", ".run",
+const NUMBERED: &[&str] = &[
+    ".smp", ".xms", ".sms", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mzdb", ".run",
 ];
 const NUMBER: [(&str, &str); 2] = [("", ""), ("MS:1000776", "scan number only nativeID format")];
 

@@ -39,6 +39,7 @@ A single engine worker serves ALL requests (`rust-worker.js` `handle`): a long c
 | Bruker `.d` FT-ICR, signal alone | folder with `ser` or `fid` and `*.m/apexAcquisition.method`, no `analysis.baf` | `misc` module | native | a spectrum is computed from its signal when asked (`docs/agenti/bruker-ftms.md`) |
 | Bruker flex (MALDI) | folder of spots, `fid` + `acqus` each | `bruker` module | native | parameters and totals of every spectrum at opening; points by file (`docs/agenti/bruker-flex.md`). An image in a `.d` of `.mcf` containers: the same, points by blob |
 | Bruker YEP (ion traps) | `analysis.yep` | `bruker` module | native | every spectrum is inflated once at opening for its totals; points by block (`docs/agenti/bruker-yep.md`) |
+| LECO `.peg`, `.smp` | one file | `misc` module, read by the engine | native | integer masses: one pass for the totals, then blocks of 16 MB of spectra; profiles: the table and the index of the tiles at opening, then the tiles of 100 spectra, given as peaks (`docs/agenti/leco.md`) |
 | Bruker and Varian `.xms` | one file | `bruker` module (conversion) | native | the records of all scans at opening; the peaks of a scan by offset (`docs/agenti/varian-xms.md`) |
 | Varian `.sms` | one file | `bruker` module (conversion) | native | as `.xms` (`docs/agenti/varian-sms.md`) |
 | Isodat `.dxf`, `.cf`, `.did`, `.caf`, `.scn` and ELEMENT `.dat` | one file | `traces` module, `thermo` for the `.dat` (conversion) | native | the whole file at opening: it holds traces only (`docs/agenti/isodat.md`, `docs/agenti/element-dat.md`) |

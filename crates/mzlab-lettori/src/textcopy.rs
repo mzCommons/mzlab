@@ -14,11 +14,11 @@ const ENOUGH: usize = 8;
 /// The bytes of the copy between two known places of the view.
 const BLOCK: u64 = 64 << 10;
 /// The formats of one binary file that only this crate reads (the text formats keep the line ends they have).
-const BINARY: [&str; 38] = [
+const BINARY: [&str; 40] = [
     ".raw", ".qgd", ".lcd", ".uimf", ".mbi", ".h5", ".cdf", ".nc", ".mzpeak", ".t2d", ".xms",
     ".sms", ".gcd", ".unt", ".u2", ".cmbx", ".ch", ".uv", ".dx", ".prm", ".dat", ".res", ".result",
     ".itm", ".ita", ".itmx", ".itax", ".epos", ".pos", ".rhit", ".mcd", ".im", ".sac", ".dxf",
-    ".cf", ".did", ".caf", ".scn",
+    ".cf", ".did", ".caf", ".scn", ".peg", ".smp",
 ];
 
 /// (line feeds, those not after a CR); `before` is the byte that precedes `b`.
@@ -67,7 +67,11 @@ impl Original {
     }
 
     /// The view over `copy`, and its size; the copy itself when a line feed has no CR.
-    fn over(mut copy: Box<dyn ReadAt>, size: u64) -> (Box<dyn ReadAt>, Option<u64>) {
+    fn over(
+        mut copy: Box<dyn ReadAt>,
+        size: u64,
+        leco: Option<u64>,
+    ) -> (Box<dyn ReadAt>, Option<u64>) {
         let (mut gone, mut n, mut before) = (Vec::new(), 0u64, 0u8);
         for k in 0..size.div_ceil(BLOCK) as usize {
             let Ok(b) = Self::block(&mut *copy, size, k) else {
@@ -88,8 +92,26 @@ impl Original {
         let whole = size - n;
         let held = None;
         #[rustfmt::skip]
-        let view = Original { copy, size, gone, held };
+        let mut view = Original { copy, size, gone, held };
+        if leco.is_some_and(|budget| !view.restores_leco(whole, budget)) {
+            return (view.copy, None);
+        }
         (Box::new(view), Some(whole))
+    }
+
+    // A matrix can contain arbitrary CR-LF words. Require the offsets to
+    // agree only after repair before substituting the view.
+    #[cfg(feature = "leco")]
+    fn restores_leco(&mut self, whole: u64, budget: u64) -> bool {
+        // The copy offsets and old, incoming and decoded blocks can coexist.
+        let remaining = budget.saturating_sub(self.gone.capacity() as u64 * 8 + 4 * BLOCK + 1);
+        crate::leco::intact(&mut self.copy, self.size, remaining) == Some(false)
+            && crate::leco::intact(self, whole, remaining) == Some(true)
+    }
+
+    #[cfg(not(feature = "leco"))]
+    fn restores_leco(&mut self, _: u64, _: u64) -> bool {
+        false
     }
 
     /// Where block `k` starts in the view.
@@ -139,6 +161,7 @@ impl ReadAt for Original {
 
 /// Does this build read one of `BINARY`? The SCIEX, Agilent and Waters modules of the site do not, and leave this code out.
 const READS_ONE: bool = cfg!(any(
+    feature = "leco",
     feature = "thermo",
     feature = "shimadzu",
     feature = "uimf",
@@ -148,7 +171,7 @@ const READS_ONE: bool = cfg!(any(
 ));
 
 /// Gives the members of `fs` that are copies in text mode their original bytes; the name of the first one, if any.
-pub fn undo(fs: &mut FileSet) -> Option<String> {
+pub fn undo(fs: &mut FileSet, budget: u64) -> Option<String> {
     if !READS_ONE {
         return None;
     }
@@ -160,7 +183,11 @@ pub fn undo(fs: &mut FileSet) -> Option<String> {
         }
         let m = &mut fs.members[i];
         let copy = std::mem::replace(&mut m.data, Box::new(Vec::new()));
-        let (view, size) = Original::over(copy, m.dim);
+        let (view, size) = Original::over(
+            copy,
+            m.dim,
+            (n.ends_with(".peg") || n.ends_with(".smp")).then_some(budget),
+        );
         m.data = view;
         if let Some(size) = size {
             m.dim = size;
@@ -192,7 +219,7 @@ mod tests {
             copy.push(b);
         }
         let size = copy.len() as u64;
-        let (mut v, n) = Original::over(Box::new(copy), size);
+        let (mut v, n) = Original::over(Box::new(copy), size, None);
         assert_eq!(n, Some(whole.len() as u64));
         for step in [1usize, 777, 65_536, 200_000] {
             let mut got = vec![0u8; whole.len()];
