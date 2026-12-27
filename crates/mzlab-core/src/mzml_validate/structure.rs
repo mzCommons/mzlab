@@ -85,7 +85,17 @@ struct Walk<'a> {
     sink: &'a mut dyn FnMut(Item),
 }
 
-pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Report> {
+pub(super) fn run<R: Read>(
+    reader: R,
+    sink: &mut dyn FnMut(Item),
+    event_limit: usize,
+) -> Result<Report> {
+    let too_large = || {
+        crate::error::Error::new("err.file.mzmlInvalid").with(
+            "detail",
+            format!("XML event or text exceeds {event_limit} bytes"),
+        )
+    };
     let mut xml = Reader::from_reader(Tee::new(reader));
     let mut buf = Vec::new();
     let mut w = Walk::new(sink);
@@ -93,7 +103,12 @@ pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Repo
     let mut doc = super::wellformed::Doc::default();
     loop {
         let pos = xml.buffer_position();
-        let ev = match xml.read_event_into(&mut buf) {
+        xml.get_mut().remaining = event_limit;
+        let event = xml.read_event_into(&mut buf);
+        if xml.get_ref().exceeded {
+            return Err(too_large());
+        }
+        let ev = match event {
             Ok(ev) => ev,
             Err(e) => {
                 w.fatal(format!("{e} at byte {}", xml.buffer_position()));
@@ -125,7 +140,12 @@ pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Repo
                     w.idx.list_ws_at = Some(pos); // an `indexListOffset` may point at the start of that line
                 }
                 if w.cap {
-                    w.text.push_str(&t.xml10_content());
+                    // Comments and references can split a single captured field.
+                    let text = t.xml10_content();
+                    if text.len() > event_limit.saturating_sub(w.text.len()) {
+                        return Err(too_large());
+                    }
+                    w.text.push_str(&text);
                 }
             }
             _ => {}

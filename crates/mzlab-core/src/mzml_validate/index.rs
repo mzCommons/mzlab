@@ -18,6 +18,10 @@ fn hex(h: Sha1) -> String {
 pub(super) struct Tee<R: Read> {
     inner: BufReader<R>,
     sha: Sha1,
+    // Bound what quick-xml can append during one read_event_into, including
+    // bytes already fetched by BufReader for the previous event.
+    pub(super) remaining: usize,
+    pub(super) exceeded: bool,
     /// The last consumed byte, held back so the hash of the prefix without it can be read too (ProteoWizard stops before the `>` of the tag).
     last: Option<u8>,
 }
@@ -27,6 +31,8 @@ impl<R: Read> Tee<R> {
         Tee {
             inner: BufReader::with_capacity(1 << 16, r),
             sha: Sha1::new(),
+            remaining: usize::MAX,
+            exceeded: false,
             last: None,
         }
     }
@@ -57,7 +63,15 @@ impl<R: Read> Read for Tee<R> {
 
 impl<R: Read> BufRead for Tee<R> {
     fn fill_buf(&mut self) -> io::Result<&[u8]> {
-        self.inner.fill_buf()
+        let available = self.inner.fill_buf()?;
+        if self.remaining == 0 && !available.is_empty() {
+            self.exceeded = true;
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "XML event too large",
+            ));
+        }
+        Ok(&available[..available.len().min(self.remaining)])
     }
 
     fn consume(&mut self, amt: usize) {
@@ -69,6 +83,7 @@ impl<R: Read> BufRead for Tee<R> {
             }
             self.sha.update(rest);
         }
+        self.remaining -= got.len();
         self.inner.consume(amt);
     }
 }

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
 use mzlab_core::gunzip::{self, Members};
-use mzlab_core::mzml_validate::{json_files, validate, Problem, Report};
+use mzlab_core::mzml_validate::{json_files, validate, validate_with_event_limit, Problem, Report};
 
 use crate::Outcome;
 
@@ -88,7 +88,7 @@ impl<R: Read> Read for CheckedGzip<R> {
     }
 }
 
-fn read_file(path: &Path, file: File) -> Result<Report, String> {
+fn read_file(path: &Path, file: File, event_limit: usize) -> Result<Report, String> {
     if !path
         .to_string_lossy()
         .to_ascii_lowercase()
@@ -101,7 +101,7 @@ fn read_file(path: &Path, file: File) -> Result<Report, String> {
         inner: Members::new(BufReader::new(file)).take(cap.saturating_add(1)),
         failure: None,
     };
-    let report = validate(&mut stream);
+    let report = validate_with_event_limit(&mut stream, event_limit);
     if let Some(error) = stream.failure {
         return Err(error);
     }
@@ -114,6 +114,11 @@ fn read_file(path: &Path, file: File) -> Result<Report, String> {
 }
 
 pub fn run(args: impl Iterator<Item = String>) -> Outcome {
+    // Per XML event, independent of the expansion limit for the entire file.
+    run_with_limit(args, 64 << 20)
+}
+
+pub(super) fn run_with_limit(args: impl Iterator<Item = String>, event_limit: usize) -> Outcome {
     let a = match parse(args) {
         Ok(Some(a)) => a,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
@@ -131,7 +136,7 @@ pub fn run(args: impl Iterator<Item = String>) -> Outcome {
         } else {
             File::open(f).map_err(|e| e.to_string())
         })
-        .and_then(|h| read_file(f, h));
+        .and_then(|h| read_file(f, h, event_limit));
         let r = match read {
             Ok(r) => r,
             Err(cause) => {

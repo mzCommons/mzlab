@@ -235,3 +235,54 @@ fn gzip_damage_is_unreadable_and_keeps_other_results() {
         );
     }
 }
+
+#[test]
+fn gzip_event_budget_retains_both_neighbors_and_resets_between_events() {
+    // Exercise the production path with a small budget, below Tee's read-ahead.
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name).to_str().unwrap().to_owned();
+    let plain = path("plain.mzML");
+    let bad = path("oversize.mzML.gz");
+    let good = path("many.mzML.gz");
+    let limit = 4096;
+    let mut xml = written(false);
+    let comment = format!("<!--{}-->", "x".repeat(limit - 7));
+    for _ in 0..64 {
+        xml.extend_from_slice(comment.as_bytes());
+    }
+    std::fs::write(&good, gzip(&xml)).unwrap();
+    xml.extend_from_slice(format!("<!--{}-->", "x".repeat(limit - 6)).as_bytes());
+    std::fs::write(&plain, &xml).unwrap();
+    for bytes in [
+        gzip(&xml),
+        gzip(&vec![b'x'; limit * 8]),
+        gzip(&[b"<mzML a=\"".as_slice(), &vec![b'x'; limit * 8]].concat()),
+        gzip(
+            format!(
+                "<mzML><binary>{0}<!--split-->{0}</binary></mzML>",
+                "x".repeat(limit / 2 + 1)
+            )
+            .as_bytes(),
+        ),
+    ] {
+        std::fs::write(&bad, bytes).unwrap();
+        let args = ["--json", &plain, &bad, &good]
+            .into_iter()
+            .map(str::to_owned);
+        let out = crate::validate::run_with_limit(args, limit);
+        assert_eq!(out.code, 4, "{}", out.stderr);
+        assert!(
+            out.stderr.contains("XML event or text exceeds"),
+            "{}",
+            out.stderr
+        );
+        let doc = mzlab_core::json::parse(&out.stdout).unwrap();
+        let files = doc.get("files").unwrap();
+        assert_eq!(files.arr().len(), 2);
+        for (i, name) in ["plain.mzML", "many.mzML.gz"].iter().enumerate() {
+            let file = files.at(i).unwrap();
+            assert_eq!(file.get("file").unwrap().str(), Some(*name));
+            assert_eq!(file.get("valid").unwrap().bool(), Some(true));
+        }
+    }
+}
