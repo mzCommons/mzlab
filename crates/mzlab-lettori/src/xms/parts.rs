@@ -45,11 +45,7 @@ impl Directory {
         let entries = self.0.get(ENTRIES..)?.chunks_exact(ENTRY);
         let name = |e: &[u8]| e[NAME].split(|&c| c == 0).next().is_some_and(&own);
         let place = |e: &[u8]| (u64::from(u32_at(e, 0)), u64::from(u32_at(e, 4)));
-        entries
-            .filter(|e| name(e))
-            .map(place)
-            .next()
-            .filter(|p| p.0 < p.1)
+        entries.filter(|e| name(e)).map(place).find(|p| p.0 < p.1)
     }
 }
 

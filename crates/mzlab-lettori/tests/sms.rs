@@ -160,3 +160,14 @@ fn a_damaged_file_loses_the_scan_or_is_refused_with_its_key() {
     let mut l = with(end(5) - 1, &[0xC0]).unwrap();
     assert_eq!(points(&mut *l, 5), read(3));
 }
+
+#[test]
+fn a_blank_directory_entry_does_not_hide_the_next_msdata_part() {
+    let mut file = run();
+    // Keep the original MSData record after the four entries and blank its first slot.
+    file.copy_within(38..88, 38 + 4 * 50);
+    file[38..46].fill(0);
+    let mut reader = open(file).unwrap();
+    assert_eq!(reader.index(0).unwrap().len(), EMPTY + FULL);
+    assert!(!points(&mut *reader, EMPTY + 4).is_empty());
+}
