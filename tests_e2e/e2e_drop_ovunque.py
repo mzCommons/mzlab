@@ -146,6 +146,17 @@ try:
             assert pg.locator("#drop-all").evaluate("el => getComputedStyle(el, '::before').content") == "none"
             assert "Not data files" in pg.inner_text("#drop-all") and pg.evaluate("ST.files.length") == 4
         step("a .txt dropped there is refused with a message, nothing opens", bad)
+        def text_routes():
+            routes = pg.evaluate(r"""async () => {
+                const files = [new File(["Notes for the next run"], "notes.txt"),
+                    new File(["Mass;Intensity\r\n1,1;5\n2;3\n3;2\n4;8\n5;1"], "peaks.TXT"),
+                    new File(["Name: Synthetic\nNum Peaks: 1\n1 2"], "library.txt")];
+                const names = a => a.map(f => f.name);
+                const { libs, rest } = await DROPLIB.split(files, true);
+                return [names(libs), names(rest), names((await DROPLIB.split(files)).rest)];
+            }""")
+            assert routes == [["library.txt"], ["peaks.TXT"], ["notes.txt", "peaks.TXT"]], routes
+        step("global text drops keep spectra and libraries, direct targets retain diagnostic input", text_routes)
         pg.wait_for_function("() => document.getElementById('drop-all').hidden", timeout=8000)
         def good():
             pg.evaluate(JS, ["Drop_all_1.mzML", B64, "drop", "body"])
