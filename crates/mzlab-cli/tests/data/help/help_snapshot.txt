@@ -1498,7 +1498,7 @@ mzlab-cli file validate: is the mzML valid (structure, PSI-MS vocabulary, index 
 
 usage: mzlab-cli file validate FILE.mzML... [--json] [--help]
 
-  FILE...   one or more mzML (plain or indexedmzML)
+  FILE...   one or more mzML (plain or indexedmzML, optionally compressed as .mzML.gz)
   --json    one document on the standard output: {"schema":"mzml-validation/1","files":[{file, valid, indexed, spectra, chromatograms, problems: [{severity, path, code, message}]}]}
 
 Without --json each finding is a line `error|warning PATH MESSAGE` (PATH is the XML path, MESSAGE starts with the code of the check); with

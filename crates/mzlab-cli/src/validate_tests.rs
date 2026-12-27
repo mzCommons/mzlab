@@ -150,3 +150,88 @@ fn usage_errors_exit_2_and_unreadable_files_exit_4() {
         .unwrap()
         .contains("usage: mzlab-cli file validate"));
 }
+
+fn gzip(xml: &[u8]) -> Vec<u8> {
+    use flate2::{write::GzEncoder, Compression};
+    use std::io::Write;
+
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
+    encoder.write_all(xml).unwrap();
+    encoder.finish().unwrap()
+}
+
+#[test]
+fn gzip_validates_plain_and_indexed_xml_across_members() {
+    let dir = tempfile::tempdir().unwrap();
+    for (name, indexed) in [("plain.mzML.gz", false), ("index.MZML.GZ", true)] {
+        let file = dir.path().join(name);
+        let xml = written(indexed);
+        let bytes = if indexed {
+            [gzip(&xml[..7]), gzip(&xml[7..])].concat()
+        } else {
+            gzip(&xml)
+        };
+        std::fs::write(&file, bytes).unwrap();
+        let o = run(&["file", "validate", file.to_str().unwrap(), "--json"]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        let doc = mzlab_core::json::parse(&o.stdout).unwrap();
+        let f = doc.get("files").unwrap().at(0).unwrap();
+        assert_eq!(f.get("indexed").unwrap().bool(), Some(indexed));
+        assert!(o.stderr.contains("2 spectra"));
+    }
+}
+
+#[test]
+fn gzip_preserves_index_checksum_findings() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("changed.mzML.gz");
+    let mut xml = written(true);
+    let tag = b"<fileChecksum>";
+    let pos = xml.windows(tag.len()).position(|w| w == tag).unwrap() + tag.len();
+    xml[pos] = if xml[pos] == b'0' { b'1' } else { b'0' };
+    std::fs::write(&file, gzip(&xml)).unwrap();
+    let o = run(&["file", "validate", file.to_str().unwrap()]);
+    assert_eq!(o.code, 1);
+    assert!(String::from_utf8(o.stdout)
+        .unwrap()
+        .contains("index.checksum"));
+}
+
+#[test]
+fn gzip_damage_is_unreadable_and_keeps_other_results() {
+    let dir = tempfile::tempdir().unwrap();
+    let good = dir.path().join("good.mzML");
+    let bad = dir.path().join("bad.mzML.gz");
+    let xml = written(true);
+    std::fs::write(&good, &xml).unwrap();
+    let z = gzip(&xml);
+    let mut crc = z.clone();
+    crc[z.len() - 8] ^= 1;
+    for bytes in [
+        z[..7].to_vec(),
+        z[..z.len() / 2].to_vec(),
+        z[..z.len() - 1].to_vec(),
+        crc,
+        [z.clone(), gzip(b"")[..12].to_vec()].concat(),
+        [gzip(b"<a></b>"), z[..7].to_vec()].concat(),
+    ] {
+        std::fs::write(&bad, bytes).unwrap();
+        let o = run(&[
+            "file",
+            "validate",
+            "--json",
+            bad.to_str().unwrap(),
+            good.to_str().unwrap(),
+        ]);
+        assert_eq!(o.code, 4, "{}", o.stderr);
+        assert!(o.stderr.contains("bad.mzML.gz: cannot be read"));
+        let doc = mzlab_core::json::parse(&o.stdout).unwrap();
+        assert_eq!(doc.get("error_key").unwrap().str(), Some("err.cli.file"));
+        let files = doc.get("report").unwrap().get("files").unwrap();
+        assert_eq!(files.arr().len(), 1);
+        assert_eq!(
+            files.at(0).unwrap().get("file").unwrap().str(),
+            Some("good.mzML")
+        );
+    }
+}
