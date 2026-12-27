@@ -61,19 +61,5 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798393473
-  },
-  "TP-LOSS-RULES": {
-    "branch": "codex/tp-loss-rules",
-    "checkout": "ae4da7a03b7448f28f5b8b1c612733eb",
-    "created": 1798395524,
-    "expires": 1798409924,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/msngraph/mod.rs",
-      "crates/mzlab-core/src/msngraph/rules.rs",
-      "crates/mzlab-core/src/msngraph/tests_loss_hints.rs"
-    ],
-    "seen": 1798395524
   }
 }
