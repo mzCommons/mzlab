@@ -159,6 +159,17 @@ impl Method {
 const MANY_SWEEPS: usize = 10;
 
 impl Method {
+    // With only part of the table, keep unresolved signals as channels. The
+    // profile numbers on a QQQ are positions, not masses.
+    fn partial_mapping(&self, all: &[ScanRec]) -> bool {
+        self.triple
+            && !self.unpaired
+            && all.iter().any(|r| {
+                self.of(r.segment, r.points as usize)
+                    .is_none_or(|masses| masses.iter().any(|m| !m.mapped))
+            })
+    }
+
     /// The run is read as one trace per mass: a segment has more sweeps than masses, or many, or selects pairs, which no spectrum shows. A few sweeps over a long list
     /// (the spectrum of a sample, its replicates) are spectra. One answer for the whole run: it is one experiment.
     fn traced(&self, all: &[ScanRec]) -> bool {
@@ -240,13 +251,7 @@ pub(super) fn open(name: &str, f: &Files, icp: Option<Run>) -> Result<AgilentD> 
     let cps = all
         .iter()
         .all(|r| list(r).is_some_and(|l| l.iter().all(|m| m.seconds > 0.0)));
-    // With only part of the table, keep unresolved signals as channels. The
-    // profile numbers on a QQQ are positions, not masses.
-    let partial = method.triple
-        && !method.unpaired
-        && all
-            .iter()
-            .any(|r| list(r).is_none_or(|masses| masses.iter().any(|m| !m.mapped)));
+    let partial = method.partial_mapping(&all);
     let traced = partial || method.traced(&all);
     let mut inline = vec![(Vec::new(), Vec::new()); all.last().map_or(0, |r| r.ordinal + 1)];
     let mut traces: Vec<Trace> = Vec::new();
