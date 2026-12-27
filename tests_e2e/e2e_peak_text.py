@@ -11,7 +11,7 @@ MS2 = "H\tExtractor\tx\nS\t5\t5\t450.75\nI\tRTime\t1.5\nZ\t2\t900.49\n101.5 10\n
 SPOT = 'TITLE "Invented #1"\r\nTYPE MASSSPEC\r\n' + "".join(f"{500 + i / 10:.1f}\t{y}\r\n" for i, y in enumerate([7, 30, 100, 31, 6]))
 TRACE = "".join(f"{k} {k % 9}\n" for k in range(60))
 d = Path(tempfile.mkdtemp(prefix="e2e_peak_text_"))
-for name, t in (("list.mgf", MGF), ("lib.mgf", LIBRARY), ("run.ms2", MS2), ("spot.raw", SPOT), ("trace.txt", TRACE)): (d / name).write_bytes(t.encode())
+for name, t in (("list.mgf", MGF), ("lib.mgf", LIBRARY), ("run.ms2", MS2), ("spot.raw", SPOT), ("trace.txt", TRACE), ("notes.txt", "notes"), ("peaks.txt", SPOT)): (d / name).write_bytes(t.encode())
 
 r = Run(port=free_port(), wd="/tmp/wd_peak_text")
 try:
@@ -20,12 +20,13 @@ try:
         asked = []
         pg.on("request", lambda q: asked.append(q.url) if "wasm-lettori/" in q.url else None)
         def load():
-            pg.set_input_files("#pick", [str(d / n) for n in ("list.mgf", "run.ms2", "spot.raw")])
-            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 3", timeout=120000)
-            f = pg.evaluate("ST.files.map(f => f.n_spectra || f.scans || 0).sort()"); assert f == [1, 1, 3], f
-        step("an MGF, an MS2 and the text named .raw are three samples", load)
+            pg.set_input_files("#pick", [str(d / n) for n in ("list.mgf", "run.ms2", "spot.raw", "notes.txt", "peaks.txt")])
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 4", timeout=120000)
+            f = pg.evaluate("ST.files.map(f => f.n_spectra || f.scans || 0).sort()"); assert f == [1, 1, 1, 3], f
+            assert "notes.txt" not in pg.inner_text("body")
+        step("an MGF, MS2, raw text and text spectrum load without the note", load)
         def opens():
-            pg.click("#opbtn"); pg.wait_for_function("E.files.length >= 3 && E.pending.length === 0", timeout=120000)
+            pg.click("#opbtn"); pg.wait_for_function("E.files.length >= 4 && E.pending.length === 0", timeout=120000)
             def scan(name, sid):
                 k = pg.evaluate("n => E.files.findIndex(f => f.file.startsWith(n))", name); assert k >= 0, name
                 s = pg.evaluate("(async ([k, i]) => (await (await fetch('api/scan?k=' + k + '&sid=' + i)).json()))", [k, sid])
@@ -33,6 +34,7 @@ try:
             assert scan("list", 1) == [11, 40, 5], scan("list", 1)
             assert scan("run", 0) == [10, 20], scan("run", 0)
             assert max(scan("spot", 0)) == 100
+            assert scan("peaks", 0) == scan("spot", 0)
         step("their spectra are read", opens)
         def trace():
             pg.set_input_files("#pick", str(d / "trace.txt"))
