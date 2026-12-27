@@ -99,14 +99,22 @@ const CartCarica = (() => {
   // ---- page part (only where there is a DOM)
   function note(text) { const n = document.getElementById("cartinfo"); if (!n) return; n.textContent = text; n.hidden = !text; }
   async function load(files, name) {
-    const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest), foreign = await Promise.all(mm.rest.map(AgilentD.foreignMs)), { ok, ignored } = split(mm.rest, new Set(mm.rest.filter((_, i) => foreign[i])));     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
+    const wr = WatersRaw.group(files), ag = AgilentD.group(wr.rest), T = (k, p) => I18N.t(k, p), mm = AgilentD.groupMethods(ag.rest);
+    const logs = mm.rest.filter(f => /^batchlog\.csv$/i.test(f.name) && /\.b\/$/i.test(dir(f)) && !hiddenIn(f));
+    const foreign = await Promise.all(mm.rest.map(AgilentD.foreignMs)), { ok, ignored } = split(mm.rest, new Set(mm.rest.filter((_, i) => foreign[i])));     // Agilent .D, Bruker .d and Bruker flex folders are read by agilent-d.js, Waters .raw folders by waters-raw.js, .m method folders are held there
     inOrder(ok, f => dir(f) + f.name); for (const l of [ag.runs, wr.runs]) inOrder(l, r => r.root);
     const kept = mm.methods.filter(m => m.files.length), meth = kept.map(m => m.name); AgilentD.held.push(...kept);
-    const ig = (ignored.length ? " " + T(ignored.length === 1 ? "cart.ignored.one" : "cart.ignored", { n: ignored.length }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "");
+    const skipped = ignored.length - logs.length;     // Batch logs are metadata, never standalone runs
+    const ig = (skipped ? " " + T(skipped === 1 ? "cart.ignored.one" : "cart.ignored", { n: skipped }) : "") + (meth.length ? " " + T(meth.length === 1 ? "cart.method.one" : "cart.method", { n: meth.length, name: meth.join(", ") }) : "");
     const n = ok.filter(f => !/\.ms\w+\.bin$/i.test(f.name)).length + ag.runs.length + wr.runs.length; if (!n) { note(meth.length ? ig.trim() : T("cart.none", { name }) + ig); return; }
     const msg = T(n === 1 ? "cart.found.one" : "cart.found", { n, name }) + ig; note(msg);
     if (ag.runs.length && typeof AVVIO !== "undefined" && !(await AVVIO.pronto())) return;
+    const batches = logs.length ? await AgilentD.batchOrder(ag.runs, logs) : [];
     await upload([...uniqueNames(ok, (ST.files || []).map(x => x.name), await givenRows(ok)), ...await AgilentD.toMzml(ag.runs), ...await WatersRaw.toMzml(wr.runs)], null);
+    if (batches.some(b => b.length)) {
+      ST.order = AgilentD.batchRows(ST.files.map(x => x.name), ST.order || [], batches);
+      sortFiles(); renderFiles();
+    }
     if (!ig && document.getElementById("cartinfo")?.textContent === msg) note("");      // loaded: «n files to load» is done; the summary of the ignored files and later notices stay
   }
   function fromDrop(e, /** @type {(() => void) | undefined} */ done) {                // true when the drop was a folder (read and loaded here); the entries are taken before any await

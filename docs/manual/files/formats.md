@@ -17,7 +17,7 @@
 | PerkinElmer TotalChrom | `.raw` of a gas chromatograph (FID, TCD): the chromatogram | directly |
 | SCIEX | `.wiff` with its `.wiff.scan` | directly; drop both files. Old QSTAR files are a single `.wiff`: drop it alone. A `.wiff` whose `.wiff.scan` is lost opens with its total trace and the detector traces, without spectra |
 | SCIEX TOF/TOF | `.t2d` spectra of the 4700, 4800 and 5800 (MALDI) | reader module, fetched when needed |
-| Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, 6560 ion mobility, ICP-MS, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder |
+| Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, 6560 ion mobility, ICP-MS, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder. For ICP-MS, drop the whole `.b` batch to use the run order in `BatchLog.csv`. |
 | Waters | `.raw` folders | reader module, fetched when needed |
 | Shimadzu | `.qgd`, `.lcd`, `.gcd` | reader module, fetched when needed |
 | Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |

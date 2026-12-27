@@ -136,6 +136,62 @@ const AgilentD = (() => {
     return { runs: [...list.filter(r => !agOuter(r, list)), ...flex.runs], rest: flex.rest };
   }
 
+  // BatchLog.csv is a hint about sibling runs only. Never open a path supplied by the log.
+  /** @param {File} f @returns {Promise<string[]>} */
+  async function loggedNames(f) {
+    if (f.size > 2 * 1024 * 1024) return [];
+    try {
+      if (/^application\/x-mzlab-file;id=/.test(f.type)) {
+        const rb = await window.MZLAB_RUST_READY;
+        return JSON.parse((await rb.rpc({ op: "lr_agilent_batch", blob: f })).info);
+      }
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(await f.arrayBuffer());
+      const names = []; let col = -1, begin = 0, quoted = false;
+      for (let i = 0; i <= text.length; i++) {
+        if (text[i] === '"') quoted = !quoted;
+        if (i < text.length && (quoted || text[i] !== "\n")) continue;
+        const row = tableCells(text.slice(begin, i), ","); begin = i + 1;
+        if (col < 0) { col = row.findIndex(v => v.trim().toLowerCase() === "file name"); continue; }
+        const name = (row[col] || "").split(/[\\/]/).pop()?.trim();
+        if (name && name.length > 2 && /\.d$/i.test(name)) names.push(name);
+      }
+      return names;
+    } catch (_) { return []; } // an unreadable log never prevents opening the runs
+  }
+
+  /** In the naturally sorted list, replace only the slots of runs in this batch.
+   * @param {any[]} runs @param {File[]} logs @returns {Promise<string[][]>} */
+  async function batchOrder(runs, logs) {
+    const batches = [];
+    for (const log of logs) {
+      const root = dirOf(log), slots = [];
+      for (const [i, r] of runs.entries()) if (!r.bruker && r.root === root + r.name + "/") slots.push(i);
+      if (!slots.length) continue;
+      const rank = new Map();
+      for (const name of await loggedNames(log)) if (!rank.has(name.toLowerCase())) rank.set(name.toLowerCase(), rank.size);
+      const group = slots.map(i => runs[i]);
+      if (!group.some(r => rank.has(r.name.toLowerCase()))) continue;
+      const pos = (/** @type {any} */ r) => rank.get(r.name.toLowerCase()) ?? rank.size;
+      group.sort((a, b) => pos(a) - pos(b));
+      const names = /** @type {string[]} */ ([]);
+      group.forEach((r, i) => { runs[slots[i]] = r; r.batchNames = names; });
+      batches.push(names);
+    }
+    return batches;
+  }
+
+  /** Keep manual rows and unrelated files in place. Only successful, newly named runs participate.
+   * @param {string[]} rows @param {string[]} manual @param {string[][]} batches */
+  function batchRows(rows, manual, batches) {
+    const prior = new Set(manual), at = new Map(rows.map((n, i) => [n, i]));
+    for (const batch of batches) {
+      const names = batch.filter(n => at.has(n) && !prior.has(n));
+      const slots = names.map(n => /** @type {number} */ (at.get(n))).sort((a, b) => a - b);
+      names.forEach((n, i) => { rows[slots[i]] = n; });
+    }
+    return rows;
+  }
+
   // method folders *.m outside any .D run (the acquisition method of a GC/MS, e.g. «Geosmin and MIB method for scan.m»): their files are not data and not «ignored»; they are held
   // here with their folder name, so the Method section can read them. { methods: [{ name, root, files: [File] }], rest }. Hidden files inside (.DS_Store) are dropped.
   const held = /** @type {{ name: string, root: string, files: File[] }[]} */ ([]);
@@ -171,6 +227,7 @@ const AgilentD = (() => {
     const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null;
     const taken = (ST.files || []).map(x => x.name);
     for (const r of runs) {
+      const first = out.files.length;
       if (r.bruker) await BrukerD.toModulo(r, out, T, mzmlName(r, [...taken, ...out.files.map(f => f.name)]), rb);
       else if (r.missing.length) out.errs.push([T(lackKey(r), { name: r.name, count: r.found.length, found: agFoundText(r) }), r.name]);
       else if (!rb || rb.disabled || !rb.nativeSamples) out.errs.push([T("err.file.agilentNoEngine", { name: r.name }), r.name]);
@@ -183,10 +240,11 @@ const AgilentD = (() => {
           (s.length ? s : [{ id: 1 }]).forEach((/** @type {any} */ x, /** @type {number} */ c) => out.files.push(NATIVO.sample(named(x), key, mem, c, x.id, false, s.length > 1 ? x.size : undefined)));
         } catch (e_) { const e = /** @type {Lanciato} */ (e_); const M = window.LETTORI_MOD, fam = M && e.json ? M.retriable(e.json.error || e.json.error_key) : ""; if (fam) { if (!NATIVO.cachedModulo(mem, ST.files || [])) out.files.push(M.stand(mzmlName(r, [...taken, ...out.files.map(f => f.name)]), mem, 0, fam)); } else out.errs.push([e.json ? I18N.err(e.json).message : e.message, r.name]); }   // a variant the engine refuses: the readers module tries it (shell.js moduloToMzml)
       }
+      if (r.batchNames) for (const file of out.files.slice(first)) r.batchNames.push(file.name);
     }
     return [...out.files, ...out.errs.map(([msg, nm]) => CartCarica.failed(nm, msg))];
   }
 
-  return { NEED, foreignMs: agForeignMs, BrukerD, BrukerFlex, locate, group, groupMethods, held, lackKey, mzmlName, toMzml };
+  return { NEED, foreignMs: agForeignMs, BrukerD, BrukerFlex, locate, group, batchOrder, batchRows, groupMethods, held, lackKey, mzmlName, toMzml };
 })();
 if (typeof module !== "undefined") module.exports = AgilentD;

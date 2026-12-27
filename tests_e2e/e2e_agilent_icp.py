@@ -9,7 +9,11 @@ step = steps = Steps()
 
 d = Path(tempfile.mkdtemp(prefix="e2e_icp_")) / "batch.b"
 write_icp(d, "001.d"); write_icp(d, "002.d", sweeps=2); write_icp(d, "003.d", pairs=True)
-(d / "BatchLog.csv").write_text("#,File Name\n")
+(d / "BatchLog.csv").write_text(
+    '#,Sample Name,File Name\n1,"sample, third",C:\\batch.b\\003.d\n2,first,001.d\n3,second,002.d\n',
+    encoding="utf-8-sig",
+)
+order = ["003.mzML", "001.mzML", "002.mzML"]
 
 r = Run(port=free_port(), wd="/tmp/wd_icp")
 try:
@@ -18,11 +22,13 @@ try:
         def drop():
             pg.set_input_files("#pickdir", str(d))
             pg.wait_for_function("UPBUSY === 0 && ST.files.length === 3", timeout=120000)
+            assert pg.evaluate("ST.files.map(f => f.name)") == order
             f = pg.evaluate("ST.files.map(f => [f.name, f.n_spectra || f.scans || 0]).sort()"); assert f == [["001.mzML", 0], ["002.mzML", 2], ["003.mzML", 0]], f
         step("the three runs of the batch are three samples", drop)
         def opens():
             pg.click("#opbtn"); pg.wait_for_selector(".pnl canvas", timeout=120000)
             pg.wait_for_function("E.files.length >= 3 && E.pending.length === 0", timeout=120000)
+            assert pg.evaluate("E.files.map(f => f.file)") == order
             k = pg.evaluate("E.files.findIndex(f => f.file === '001.mzML')")
             tic = pg.evaluate("(async k => (await (await fetch('api/chrom?k=' + k + '&level=1')).json()))", k)
             assert len(tic["y"]) == 12 and max(tic["y"]) == 60000, tic   # 6000 counts in 0.1 s

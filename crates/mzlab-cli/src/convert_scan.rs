@@ -21,7 +21,7 @@ fn wanted(p: &Path, known: &[&str]) -> bool {
         && !mzlab_lettori::pair::is_part_in_dir(p)
 }
 
-/// The datasets in the folder `dir` in name order (hidden names skipped, as `file list` does), and the mzML files left aside in `left`; the folder `skip` (the output) is not looked into.
+/// The datasets in the folder `dir` in name order except for logged Agilent runs (hidden names skipped, as `file list` does), and the mzML files left aside in `left`; the folder `skip` (the output) is not looked into.
 /// A link to a folder is followed; each real folder is looked into once, so links that go round end.
 pub(crate) fn scan(
     dir: &Path,
@@ -45,6 +45,7 @@ fn walk(
     let list = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut entries: Vec<PathBuf> = list.flatten().map(|e| e.path()).collect();
     entries.sort();
+    crate::folder_cmd::batch_order::conversion(&mut entries);
     for p in entries {
         if crate::folder_cmd::hidden(&lower(&p)) || p.canonicalize().is_ok_and(|c| c == skip) {
             continue;

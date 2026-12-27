@@ -135,3 +135,34 @@ def test_a_chemstation_file_outside_a_d_folder():
     assert rest == ["BLANK.MS", "data.ms"]
     assert runs == [["QC.D", "t/QC/", ["acqmeth", "datams"], []]]
     assert foreign == [False, True, True, False, False] + [False, True, False, True, False, False, True]
+
+
+def test_batch_log_orders_only_the_runs_beside_it():
+    """Use the site's tableCells (quoted commas, embedded quotes), including a multiline field."""
+    ordine = json.dumps(str(JS.with_name("ordine.js")))
+    code = r"""(async()=>{
+      global.tableCells=require('vm').runInNewContext(require('fs').readFileSync(ORDINE,'utf8')+'\ntableCells');
+      const log=(body,path='outer/b.B/')=>({name:'BatchLog.csv',size:body.length,webkitRelativePath:path+'BatchLog.csv',
+        arrayBuffer:async()=>new TextEncoder().encode(body)});
+      const csv='\ufeff#,Name,"fILe nAme"\r\n1,"a, ""b""\nline",C:\\dir\\THREE.D\r\n2,,outside.d\n3,,"dir/two,2.d"\n4,,three.d';
+      const runs=['one.d','two,2.d','other.d','three.d','unlisted.d'].map(name=>({name,
+        root:(name==='other.d'?'outer/c.b/':'outer/b.B/')+name+'/'}));
+      const order=await a.batchOrder(runs,[log(csv)]);
+      const manual=['old','one','three','other','two'], after=a.batchRows(manual,['old','three'],[['three','missing','two','one']]);
+      const fallback=await a.batchOrder(runs,[log('#,File Name\n'),log('missing header\n1,one.d')]);
+      return [runs.map(r=>r.name),order.length,after,fallback];
+    })()""".replace("ORDINE", ordine)
+    assert run(code) == [["three.d", "two,2.d", "other.d", "one.d", "unlisted.d"], 1,
+                         ["old", "two", "three", "other", "one"], []]
+
+
+def test_batch_log_desktop_and_size_limit():
+    code = r"""(async()=>{
+      const calls=[], log={name:'BatchLog.csv',type:'application/x-mzlab-file;id=2',webkitRelativePath:'B.b/BatchLog.csv'};
+      global.window={MZLAB_RUST_READY:{rpc:async m=>{calls.push([m.op,m.blob.type]);return {info:'["Y.d","x.d"]'}}}};
+      const runs=['x.d','y.d'].map(name=>({name,root:'B.b/'+name+'/'}));
+      const tooBig=await a.batchOrder(runs,[{...log,size:2097153}]);
+      await a.batchOrder(runs,[{...log,size:2097152}]);
+      return [tooBig,calls,runs.map(r=>r.name)];
+    })()"""
+    assert run(code) == [[], [["lr_agilent_batch", "application/x-mzlab-file;id=2"]], ["y.d", "x.d"]]

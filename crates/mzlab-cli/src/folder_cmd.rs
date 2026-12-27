@@ -11,6 +11,9 @@ use mzlab_core::runfolder::waters_data;
 
 use crate::Outcome;
 
+#[path = "batch_order.rs"]
+pub mod batch_order;
+
 pub const MAX_DEPTH: usize = 3;
 pub const CAP: usize = 3000;
 
@@ -22,7 +25,7 @@ usage: mzlab-cli file list DIR [--json] [--out PATH]
   --out PATH     write there instead of the standard output
 
 The answer is {\"schema\":\"folder/1\", \"root\", \"max_depth\", \"cap\", \"truncated\", \"items\": [{path, name, dir, kind, bundle, members, size, mtime}]},
-items in the order of their paths. kind: data (run files from the reader registry and the folders below), method (.dam .exp .lcm), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
+items in path order except that BatchLog.csv orders the .d runs of an Agilent .b folder. kind: data (run files from the reader registry and the folders below), method (.dam .exp .lcm), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
 scan (a .wiff.scan, an .ibd, the .MSScan.bin of a .dx or the .raw of an Axima, listed beside its .wiff, .imzML, .dx or .run). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
 loader says what is missing), \"waters-raw\" for a *.raw folder that holds a _FUNCnnn.DAT, \"bruker-flex\" for a MALDI sample (a folder of spots such as 0_B1); members = files inside a bundle (null for a file); size = bytes of
 the file or of all the members; mtime in ms since 1970 (latest member). Hidden names are skipped; depth 3, at most 3000 items (truncated tells).
@@ -181,7 +184,13 @@ fn members(dir: &Path, acc: &mut (u64, u64, u64)) {
     }
 }
 
-fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
+fn walk(
+    root: &Path,
+    rel: &str,
+    depth: usize,
+    out: &mut Vec<Item>,
+    logs: &mut Vec<(String, PathBuf)>,
+) {
     let Ok(rd) = fs::read_dir(root.join(rel)) else {
         return;
     };
@@ -196,6 +205,9 @@ fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
             continue;
         }
         let Ok(mut meta) = e.metadata() else { continue };
+        if meta.is_file() && name.eq_ignore_ascii_case("BatchLog.csv") {
+            logs.push((rel.to_owned(), e.path()));
+        }
         if meta.is_symlink() {
             // a linked file or acquisition has the size of what it leads to; a link to another folder is not followed (it may go round)
             match fs::metadata(e.path()) {
@@ -218,7 +230,7 @@ fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
                     mtime: acc.2,
                 });
             } else if depth < MAX_DEPTH {
-                walk(root, &format!("{rel}{name}/"), depth + 1, out);
+                walk(root, &format!("{rel}{name}/"), depth + 1, out, logs);
             }
         } else if let Some(mut kind) = kind_of(&name).filter(|_| !foreign(&name, &e.path())) {
             if mzlab_lettori::pair::is_part_in_dir(&e.path()) {
@@ -238,11 +250,15 @@ fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
     }
 }
 
-/// The items of the folder, in the order of their paths.
+/// Path order, except for sibling runs ordered by an Agilent batch log.
 pub fn list(root: &Path) -> Vec<Item> {
     let mut out = Vec::new();
-    walk(root, "", 0, &mut out);
+    let mut logs = Vec::new();
+    walk(root, "", 0, &mut out, &mut logs);
     out.sort_by(|a, b| a.path.cmp(&b.path));
+    for (dir, log) in logs {
+        batch_order::listing(&dir, &log, &mut out);
+    }
     out
 }
 
