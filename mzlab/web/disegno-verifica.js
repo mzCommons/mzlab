@@ -37,14 +37,15 @@ async function rpc(/** @type {string} */ kind, /** @type {string} */ request) {
   return x;
 }
 
-/** `check/1` (or, with kind `draw`, the molfile of `draw/1`; with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`; with kind `parent`, `parent/1`; with kind `biot`, the BioTransformer input file or `imported/1` of
+/** `check/1` (or, with kind `draw`, the molfile of `draw/1`; with kind `cip`, `cip/1`; with kind `hilite`, `highlight/1`; with kind `parent`, `parent/1`; with kind `tp_structures`, `tp-structures/1`; with kind `biot`, the BioTransformer input file or `imported/1` of
  * `mzlab-cli mol biot`) text of a request: the native engine in the app, the molkit .wasm on the site (`tp_biot` of the hr .wasm for biot) */
-export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent" | "biot" | "draw" | "descriptors"} */ kind = "check") {
+export async function ask(/** @type {string} */ request, /** @type {"check" | "cip" | "hilite" | "parent" | "biot" | "draw" | "descriptors" | "tp_structures"} */ kind = "check") {
   if (/** @type {any} */ (window).MZLAB_DESKTOP) return rpc(kind, request);
   if (kind === "biot") return (await hr()).tp_biot(request);
   const mod = await loadWasm();
   if (kind === "descriptors") return mod.descriptors(request);
   if (kind === "parent") return mod.parent(request);
+  if (kind === "tp_structures") return mod.tp_structures(request);
   return kind === "draw" ? mod.draw(request) : kind === "cip" ? mod.cip(request) : kind === "hilite" ? mod.hilite(request) : mod.check(request);
 }
 

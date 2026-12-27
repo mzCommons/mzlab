@@ -139,6 +139,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "spectrum get",
     "spectrum list",
     "spectrum header",
+    "spectrum injections",
     "spectrum ions",
     "spectrum compare",
     "spectrum residual",

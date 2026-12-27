@@ -107,6 +107,8 @@ pub mod structures;
 #[cfg(feature = "sub")]
 pub mod substructure;
 #[cfg(feature = "record")]
+mod tp_explain;
+#[cfg(feature = "record")]
 mod tp_next;
 #[cfg(feature = "record")]
 pub mod tp_products;

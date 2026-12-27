@@ -9,8 +9,8 @@ usage: mzlab-cli mol product REQUEST.json|- [--out PATH]
 
   REQUEST.json  {\"smiles\": the parent, \"change\": \"+O\" (or \"-CH2\", \"-2H\", \"Cl->OH\", ...) or \"product\": its formula,
                 \"ms2\": [[MZ, INTENSITY], ...] of the product, \"parent_ms2\": the same of the parent, \"positive\": true|false,
-                \"resolution\": \"high\"|\"unit\"}: only smiles and the change are needed; [M+H]+ or [M-H]- precursors; - reads the
-                standard input
+                \"resolution\": \"high\"|\"unit\"}: only smiles and the change are needed; [M+H]+ or [M-H]- precursors;
+                \"pieces\": true adds which piece of each structure kept explains each peak; - reads the standard input
   --out PATH    write there instead of the standard output
 
 The answer is {\"schema\": \"tp-structures/1\", \"product\", \"positive\", \"resolution\", \"peaks\", \"answer\", \"zone\", \"structures\", \"evidence\",
@@ -21,6 +21,10 @@ to the least probable: {smiles, kinds, atoms, probability, kept, unstable}; kept
 atoms are 0-based positions in the SMILES of the parent. evidence lists the peaks that say most, for (+) or against (-), in log odds.
 next names what could separate the structures kept (accurate_mass, product_ms2, parent_ms2, look_for_ions, deuterium_exchange, standard),
 decisive or useful. same_mass, at unit resolution, lists the other changes with the same nominal mass (steps: 1 or 2 changes).
+With pieces: spectra lists the peaks used; the first 12 structures kept also have change (its atoms the change touched), unexplained
+(the share of the signal of the product no piece explains) and explains
+({of, peak, log_odds over the average of the other structures} and, when a piece explains the peak, formula, error, hydrogens, cuts,
+atoms, as 0-based positions in its smiles).
 Exact positions on one ring (ortho, meta, para) are rarely told apart by MS2: they stay together in the list.";
 
 pub fn run(args: Vec<String>) -> Outcome {

@@ -126,6 +126,29 @@ fn a_zip_with_only_text_says_what_it_holds() {
         .any(|(k, v)| *k == "names" && v == "a.txt, b.csv"));
 }
 
+/// Windows writes a file over 2 GB with method 9.
+#[test]
+fn a_deflate64_entry_is_read_and_checked() {
+    let packed: Vec<u8> = vec![
+        0x73, 0x74, 0x1c, 0xbd, 0xff, 0x07, 0xa3, 0xf7, 0xff, 0xc0, 0x71, 0xf4, 0xfe, 0x1f, 0x38,
+        0x8e, 0x2e, 0x35, 0, 0,
+    ];
+    let mut z = zip(&[("run/a.mzML", 9, &packed)], 0);
+    let (size, crc) = (200_000u32, crate::zip::crc32(&vec![b'A'; 200_000]));
+    let cd = z.windows(4).position(|w| w == [0x50, 0x4B, 1, 2]).unwrap();
+    z[cd + 16..cd + 20].copy_from_slice(&crc.to_le_bytes());
+    z[cd + 24..cd + 28].copy_from_slice(&size.to_le_bytes());
+    let (mut m, l) = open(z);
+    let es = list(&mut m, l).unwrap();
+    let mut s = Sink::default();
+    extract(&mut m, l, &es[0], "a.mzML", &mut s).unwrap();
+    assert_eq!(s.files[0].1, vec![b'A'; 200_000]);
+    // a size the directory gets wrong is seen as for any entry
+    m.0[cd + 24] ^= 1;
+    let es = list(&mut m, l).unwrap();
+    assert!(extract(&mut m, l, &es[0], "a.mzML", &mut s).is_err());
+}
+
 #[test]
 fn a_bomb_is_stopped_by_the_declared_size_and_by_the_real_one() {
     // 100 MB of zeros in a few KB: the directory declares more than deflate can give

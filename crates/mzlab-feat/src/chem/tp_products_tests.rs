@@ -155,7 +155,7 @@ fn the_smiles_is_short_and_reads_back_as_the_same_structure() {
     ];
     for parent in parents {
         let rec = Record::from_smiles(parent).unwrap();
-        let back = Record::from_smiles(&short::smiles(&rec).unwrap()).unwrap();
+        let back = Record::from_smiles(&short::smiles(&rec).unwrap().0).unwrap();
         assert_eq!(back.can(), rec.can(), "{parent}");
         for p in CHANGES.iter().flat_map(|c| products(&rec, c.1)) {
             let back = Record::from_smiles(&p.smiles).unwrap();
@@ -171,5 +171,47 @@ fn the_smiles_is_short_and_reads_back_as_the_same_structure() {
         }
     }
     let radical = Record::from_smiles("C[CH2]").unwrap();
-    assert_eq!(short::smiles(&radical).unwrap(), "C[CH2]");
+    assert_eq!(short::smiles(&radical).unwrap().0, "C[CH2]");
+}
+
+#[test]
+fn the_elements_gained_weigh_what_the_mass_says_and_add_up_to_the_change() {
+    let parent = Record::from_smiles("COc1ccc(CC(=O)NC(C)C)cc1Cl").unwrap();
+    let all: Vec<&'static str> = changes().flat_map(|c| c.1.iter().copied()).collect();
+    let made = products(&parent, &all);
+    assert!(made.len() > 15);
+    let before = Mol::from_record(&parent, true).unwrap().formula();
+    for p in &made {
+        let mut sum: BTreeMap<&str, i64> = BTreeMap::new();
+        for (mass, list) in p.gain.iter().zip(&p.gained) {
+            let weighed: f64 = list
+                .iter()
+                .map(|(el, n)| mzlab_core::elements::mass_of(el).unwrap() * *n as f64)
+                .sum();
+            assert!((weighed - mass).abs() < 1e-6, "{}: {list:?}", p.smiles);
+            for (el, n) in list {
+                *sum.entry(el).or_default() += n;
+            }
+        }
+        for (el, n) in p.graph.formula() {
+            *sum.entry(Box::leak(el.into_boxed_str())).or_default() -= n as i64;
+        }
+        for (el, n) in &before {
+            *sum.entry(el).or_default() += *n as i64;
+        }
+        assert!(sum.values().all(|n| *n == 0), "{}: {sum:?}", p.smiles);
+    }
+}
+
+#[test]
+fn the_smiles_writes_the_atoms_in_the_order_it_says() {
+    let parent = Record::from_smiles("COc1ccc(CC(=O)NC(C)C)cc1Cl").unwrap();
+    for p in products(&parent, &["aromatic_oh", "demethyl", "dechloro_oh"]) {
+        let read = Record::from_smiles(&p.smiles).unwrap();
+        let there: Vec<&str> = read.atoms.iter().map(|a| a.el.as_str()).collect();
+        let said: Vec<&str> = (p.written.iter())
+            .map(|i| p.graph.atoms[*i as usize].el.as_str())
+            .collect();
+        assert_eq!(there, said, "{}", p.smiles);
+    }
 }
