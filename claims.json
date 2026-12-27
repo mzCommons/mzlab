@@ -1,17 +1,4 @@
 {
-  "EXCHANGE-MIXED-TIME": {
-    "branch": "codex/exchange-mixed-time",
-    "checkout": "9cf089b4293945079bc2b588a9a614dd",
-    "created": 1798365784,
-    "expires": 1798380184,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-lettori/src/exchange/run.rs",
-      "crates/mzlab-lettori/tests/exchange.rs"
-    ],
-    "seen": 1798365784
-  },
   "LIP-IMPORT-EVIDENCE": {
     "branch": "codex/mzmine-lipid-evidence",
     "checkout": "81b427e2373246b4aef88b5a45992055",
