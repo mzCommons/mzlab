@@ -35,6 +35,11 @@
         "at": 1798374741,
         "by": "Antigravity",
         "text": "Draft PR #8933 updated to 7333a3ada6b207b6d03e9b5b5bc10f285a66a43d with weak true-match operand-order checks alongside disjoint controls."
+      },
+      {
+        "at": 1798375493,
+        "by": "Antigravity",
+        "text": "Draft PR #8933 updated to e9c198a36e94580344f4801eb4b3a4ca66af1e20: 20 equal-intensity peaks for Flow weak-match test (score 0.05 both ways); awaiting CI + C re-review."
       }
     ],
     "owner": "Antigravity",
