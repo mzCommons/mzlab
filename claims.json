@@ -58,5 +58,17 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798393473
+  },
+  "TP-LOSS-SEQUENCE": {
+    "branch": "codex/tp-loss-sequence",
+    "created": 1798410718,
+    "expires": 1798425118,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/msngraph/rules.rs",
+      "crates/mzlab-core/src/msngraph/tests_loss_hints.rs"
+    ],
+    "seen": 1798410718
   }
 }
