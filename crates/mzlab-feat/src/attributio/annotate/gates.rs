@@ -89,6 +89,11 @@ fn basis_of(f: &Feature) -> &'static str {
     }
 }
 
+fn legacy_prefix(key: Option<&str>) -> Option<String> {
+    let k = key?.trim().to_uppercase();
+    (k.chars().count() >= 14).then(|| k.chars().take(14).collect())
+}
+
 fn skeleton(key: Option<&str>) -> Option<String> {
     let s = key?.trim();
     let b = s.as_bytes();
@@ -101,7 +106,7 @@ fn skeleton(key: Option<&str>) -> Option<String> {
     Some(s[..14].to_ascii_uppercase())
 }
 
-/// The connectivity block of the InChIKey of a source, as `inchikey_skeleton` of the reference tool gives it.
+/// The connectivity block of a well-formed InChIKey or 14-letter skeleton.
 pub fn inchikey_block(key: Option<&str>) -> Option<String> {
     skeleton(key)
 }
@@ -113,26 +118,28 @@ fn trimmed(key: Option<&str>) -> Option<String> {
 }
 
 fn structure(f: &mut Feature) {
-    let sir = skeleton(f.csi.inchikey2d.as_deref());
+    let sir_strict = skeleton(f.csi.inchikey2d.as_deref());
     let gn_key = f.gnps.inchikey.as_deref().filter(|_| f.gnps.exact);
-    let gn = skeleton(gn_key);
+    let gn_strict = skeleton(gn_key);
     let mz_ref_key = f.mzlib.inchikey.as_deref();
-    let mz_ref = skeleton(mz_ref_key);
     let mz_exact_key = mz_ref_key.filter(|_| f.mzlib.exact);
-    let mz_exact = skeleton(mz_exact_key);
+    let mz_exact_strict = skeleton(mz_exact_key);
 
-    // Exact assignment identifier: never accepts a non-exact mzlib hit.
-    f.inchikey = if sir.is_some() {
+    // Exact assignment identifier: requires a validated key and never accepts a non-exact mzlib hit.
+    f.inchikey = if sir_strict.is_some() {
         trimmed(f.csi.inchikey2d.as_deref())
-    } else if gn.is_some() {
+    } else if gn_strict.is_some() {
         trimmed(gn_key)
-    } else if mz_exact.is_some() {
+    } else if mz_exact_strict.is_some() {
         trimmed(mz_exact_key)
     } else {
         None
     };
 
-    // Legacy reference evidence fields (`loader_block` / `loader_source`).
+    // Legacy reference provenance fields (`loader_block` / `loader_source`) match the 14-char prefix rule.
+    let sir = legacy_prefix(f.csi.inchikey2d.as_deref());
+    let gn = legacy_prefix(gn_key);
+    let mz_ref = legacy_prefix(mz_ref_key);
     let (source, block, smiles) = if sir.is_some() {
         (Some("SIRIUS"), sir, f.csi.smiles.clone())
     } else if gn.is_some() {

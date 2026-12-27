@@ -149,3 +149,24 @@ fn winning_source_retains_full_inchikey_and_own_smiles_only() {
     assert_eq!(got[2].inchikey_skeleton.as_deref(), Some("ABCDEFGHIJKLMN"));
     assert_eq!(got[2].smiles, None, "must not borrow GNPS SMILES");
 }
+
+#[test]
+fn oversized_prefix_preserves_legacy_loader_block_without_exact_match() {
+    let oversized = "AAAAAAAAAAAAAAAAAAAAAAAAAA-UHFFFAOYSA-N";
+    assert_eq!(inchikey_block(Some(oversized)), None);
+    let feat = Feature {
+        pol: "POS".into(),
+        id: 2,
+        mzlib: MzlibEvidence {
+            name: Some("OversizedRef".into()),
+            inchikey: Some(oversized.into()),
+            exact: false,
+            ..MzlibEvidence::default()
+        },
+        ..Feature::default()
+    };
+    let got = run(vec![feat]);
+    assert_eq!(got[0].inchikey, None);
+    assert_eq!(got[0].inchikey_skeleton.as_deref(), Some("AAAAAAAAAAAAAA"));
+    assert_eq!(got[0].inchikey_source.as_deref(), Some("mzMine-library"));
+}
