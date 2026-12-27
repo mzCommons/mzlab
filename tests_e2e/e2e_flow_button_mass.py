@@ -31,10 +31,13 @@ def check(browser):
     page.wait_for_function("typeof window.finish === 'function'")
     page.evaluate("window.finish()")
     dialog.get_by_text("All (101)", exact=True).click()
+    dialog.locator(".flow-ion-search summary").first.click()
+    expect(dialog.locator(".tp-map")).to_have_count(0)
     mz = dialog.get_by_label("Ion m/z")
     mz.fill("201")
     mz.press("Enter")
     expect(dialog).to_contain_text("Matching rows: 2")
+    expect(dialog.locator(".flow-ion-search summary")).to_contain_text("201")
     assert page.evaluate("window.query") == [201, 5, None]
     rows = dialog.locator("tbody tr[data-uid]")
     expect(rows).to_have_count(2)

@@ -3,6 +3,8 @@
    "run": ["AcqData/DAD1.sd", "AcqData/MSPeak.bin", "AcqData/MSScan.bin", "AcqData/MSTS.xml", "checksum.xml"]},
   {"folder": "chemstation.D", "listed": ["runstart.txt", "ACQ.M/OTHER.TXT", "data.ms", "DAD1.UV", "ACQ.M/ACQ.MS", "acqmeth.txt", "RESULTS.CSV", "DAD1A.ch"],
    "run": ["ACQ.M/ACQ.MS", "DAD1.UV", "DAD1A.ch", "acqmeth.txt", "data.ms", "runstart.txt"]},
+  {"folder": "icp.d", "listed": ["001.csv", "MSTS_XAddition.xml", "AcqData/MSScan.bin", "AcqData/MSProfile.bin", "AcqData/MSTS_XSpecific.xml", "AcqData/Devices.xml"],
+   "run": ["AcqData/Devices.xml", "AcqData/MSProfile.bin", "AcqData/MSScan.bin", "AcqData/MSTS_XSpecific.xml", "MSTS_XAddition.xml"]},
   {"folder": "waters.raw", "listed": ["_HEADER.TXT", "_FUNC001.DAT", "sub/copy.txt", ".DS_Store", "_FUNC001.IDX", "_extern.inf"],
    "run": ["_FUNC001.DAT", "_FUNC001.IDX", "_HEADER.TXT", "_extern.inf"]},
   {"folder": "tims.d", "listed": ["analysis.tdf_bin", "123.m/microTOFQImpacTemAcquisition.method", "SampleInfo.xml", "analysis.tdf"],

@@ -1,6 +1,5 @@
-//! The readers of the vendor files, one module `.wasm` per family of formats (docs/agenti/readers-module.md): the engine (`mzlab-wasm`) carries none of this crate.
-//! The readers of a family sit in `src/<family>/` behind the Cargo feature of the same name and implement `mzlab_core::readers::Lettore`; variants of the readers that live
-//! in `mzlab-core` sit behind its `estesi` feature, which this crate turns on and the engine leaves off.
+//! Vendor readers compile into one WASM module per format family, separate from the web engine (docs/agenti/readers-module.md).
+//! Each family feature enables its `src/<family>/` implementations of `mzlab_core::readers::Lettore`. Core variants use `estesi`, off in the engine.
 use mzlab_core::error::Result;
 use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
 use mzlab_core::runfolder::holds_data;
@@ -44,6 +43,8 @@ pub mod mzdb;
 pub mod mzpeak;
 #[cfg(any(feature = "mzpeak-write", feature = "tutte"))]
 pub mod mzpeak_write;
+#[cfg(any(feature = "misc", feature = "tutte"))]
+pub mod qmp;
 mod refusal;
 pub use mzlab_core::readers_finite as finite;
 #[cfg(any(feature = "iontof", feature = "tutte"))]
@@ -269,6 +270,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &ENTRY_ANDI,
         #[cfg(any(feature = "jcamp", feature = "tutte"))]
         &jcamp::reader::ENTRY,
+        #[cfg(any(feature = "misc", feature = "tutte"))]
+        &qmp::ENTRY,
         #[cfg(any(feature = "spc", feature = "tutte"))]
         &spc::reader::ENTRY,
         #[cfg(any(feature = "markup", feature = "tutte"))]
@@ -354,8 +357,7 @@ fn converted(v: &ReaderEntry) -> bool {
         || ["mzdata", "imzml", "mz5", "mzpeak", "andi-ms"].contains(&v.id)
 }
 
-/// The reader of `registro` that is surest of `fs` (the first among equals; like `readers::riconosci_in`, which takes a slice and not this list). In the
-/// folder of a run a converted copy is not the run (Bruker's export writes `analysis.mzXML` beside `analysis.baf`): its reader comes after every other.
+/// Pick the most confident reader, breaking ties by registry order. In run folders, try converted copies such as Bruker’s `analysis.mzXML` last.
 pub fn riconosci(fs: &mut FileSet) -> Option<&'static ReaderEntry> {
     // only the app and the CLI have both kinds of readers in one build
     let run =
@@ -374,10 +376,8 @@ pub fn riconosci(fs: &mut FileSet) -> Option<&'static ReaderEntry> {
     best.map(|(_, v)| v)
 }
 
-/// Opens `fs` with the reader that recognises it, as it is (the sessions of the modules: the engine decides itself what it does with SRM scans), except
-/// a Thermo `.raw` (a TSQ keeps its SRM transitions only as scans) and the formats only this crate reads: their reader gives such transitions as
-/// chromatograms (`srm::SrmFromScans`). Every reader
-/// answers through `finite::Finished`: a NaN or infinite number of the file is an error, not a value.
+/// Leave SRM handling to the engine except for Thermo RAW and crate-only formats, where `SrmFromScans` supplies chromatograms.
+/// All readers pass through `finite::Finished`, which rejects NaN and infinity.
 pub fn open_bare(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     open_as(fs, limits, false, None)
 }
@@ -472,8 +472,7 @@ pub fn open_bare_part(
     }
 }
 
-/// `open` for a route that reads the sample of id `id` only (`None`: the first): a SCIEX pair decodes the scan blocks of that injection alone (the others are listed and built when asked),
-/// any other format opens as `open` does.
+/// Like `open`, but decode only the requested SCIEX injection (first by default). List and build the others on demand.
 pub fn open_sample(fs: FileSet, limits: &Limits, id: Option<u32>) -> Result<Box<dyn Reader>> {
     Ok(Box::new(srm::SrmFromScans::new(open_as(
         fs,

@@ -8,11 +8,15 @@ use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
 
+#[cfg(any(feature = "aperti", feature = "tutte"))]
+#[path = "mea_gz.rs"]
+pub mod gz;
+
 const EXTENSION: &str = ".mea";
 /// The header of a long run records its flows and pressures one by one.
-const LONGEST: usize = 1 << 20;
+pub(super) const LONGEST: usize = 1 << 20;
 /// Written by every version met.
-const MARK: &str = "Chunk sample count";
+pub(super) const MARK: &str = "Chunk sample count";
 const SECOND: f64 = 1.0 / 60.0;
 
 pub const ENTRY: ReaderEntry = ReaderEntry {
@@ -33,14 +37,14 @@ struct Line {
     unit: String,
 }
 
-struct Head {
+pub(super) struct Head {
     lines: Vec<Line>,
     /// Where the spectra start.
     data: u64,
 }
 
 impl Head {
-    fn read(b: &[u8]) -> Option<Head> {
+    pub(super) fn read(b: &[u8]) -> Option<Head> {
         let end = b.iter().position(|&c| c == 0)?;
         let text: String = match std::str::from_utf8(&b[..end]) {
             Ok(s) => s.into(),
@@ -104,7 +108,7 @@ impl Layout for NoScan {
     }
 }
 
-fn open(mut fs: FileSet, _limits: &Limits) -> Result<Box<dyn Reader>> {
+pub(super) fn open(mut fs: FileSet, _limits: &Limits) -> Result<Box<dyn Reader>> {
     let i = fs.find(EXTENSION).ok_or_else(|| fs.not_accepted())?;
     let head = Head::read(&fs.testa(i, LONGEST)).ok_or_else(|| fs.not_accepted())?;
     let mut file = fs.members.remove(i);

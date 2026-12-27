@@ -1,6 +1,8 @@
 // @ts-check
 // Style of the «What is it?» / «Identify all the MS2» window (libreria-finestra.js), kept apart so that file stays within its line limit.
-export const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:none;min-width:min(640px,96vw);min-height:420px;resize:both;overflow:hidden;padding:12px 14px;box-sizing:border-box}
+export const CSS = `#libwhat{resize:both;overflow:hidden;padding:12px 14px;box-sizing:border-box}
+/* Percentages follow the zoomed containing block, including for restored sizes. */
+#libwhat:not(.lw-dock){width:96%;height:92%;min-width:min(640px,96%);min-height:min(420px,92%);max-width:98%;max-height:98%}
 #libwhat[open]{display:flex;flex-direction:column;gap:6px}#libwhat .lw-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}#libwhat h3{margin:0;font-size:calc(16px*var(--tz,1))}
 #libwhat .lw-q{flex:1;min-width:120px}#libwhat .lw-prec input{width:96px}#libwhat button,#libwhat summary,#libwhat select,#libwhat input{min-height:24px}#libwhat input{margin:0}#libwhat input[type=checkbox]{width:auto}
 #libwhat .lw-pop{position:relative}#libwhat .lw-pop>summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:2px 8px;display:inline-flex;align-items:center;min-width:24px;background:var(--panel)}

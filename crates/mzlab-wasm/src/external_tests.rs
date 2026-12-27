@@ -287,6 +287,10 @@ fn the_losses_keep_the_cause_the_module_gives() {
     let l = |m: Says| ExternalReader::new(m).unwrap().losses(0).unwrap();
     assert_eq!(l(Says(3, "")), Losses::of(5, 2, TRUNCATED));
     assert_eq!(l(Says(3, TRUNCATED)), Losses::of(5, 2, TRUNCATED));
+    assert_eq!(
+        l(Says(0, TRUNCATED)),
+        Losses::complete(2).with_cut_end(true)
+    );
     assert_eq!(l(Says(1, EVENTS_REFUSED)), Losses::of(2, 1, EVENTS_REFUSED));
     // a scan whose data do not decode stays in the index with no points: read is one fewer than the rows
     assert_eq!(

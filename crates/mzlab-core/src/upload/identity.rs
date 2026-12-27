@@ -50,7 +50,7 @@ const NAMED: [&str; 20] = [
 ];
 
 /// What else it has beside the files of `AcqData` (`OTHER` of agilent-d.js), in lower case.
-const BESIDE: [&str; 8] = [
+const BESIDE: [&str; 9] = [
     "acqdata-cumulativeaudittrail.xml",
     "checksum.xml",
     "gc.ini",
@@ -59,6 +59,7 @@ const BESIDE: [&str; 8] = [
     "indexeddataconverter.log",
     "acq.m/acq.ms",
     "msacqinf.reg",
+    "msts_xaddition.xml",
 ];
 
 /// `path` (in lower case) as the page spells it.

@@ -396,6 +396,13 @@ impl State {
     /// The ops of long file work that must not hold the engine (`None`: not one of them).
     pub(crate) fn off_engine(&self, op: &str, p: &Value) -> Option<Result<Answer>> {
         match op {
+            "lr_agilent_batch" => {
+                let fid = p["fid"].as_u64().and_then(|id| u32::try_from(id).ok())?;
+                Some(self.picked(fid).and_then(|file| {
+                    let runs = mzlab_cli::folder_cmd::batch_order::logged_runs(&file.path);
+                    text(json!(runs).to_string())
+                }))
+            }
             "lr_put" => Some(self.lr_put(p)),
             "natscan" => Some(self.nat_scan(p)),                                       // one scan straight from the file, before its index (`early.rs`)
             "lr_kept" => Some(self.lr_kept(p)),                                        // the indexes kept between runs: their size, or emptied (`kept.rs`)

@@ -45,14 +45,6 @@
     for (const s of list) if (times.get(s.name) > 1) { const n = (seen.get(s.name) || 0) + 1; seen.set(s.name, n); s.name += " (" + n + ")"; }
     return list;
   }
-  /** Rises, falls, or both: where the largest area of the series is. @param {{ area: number }[]} points */
-  function course(points) {
-    const areas = points.map(p => p.area), top = Math.max(...areas), at = areas.indexOf(top);
-    if (points.length < 2 || !(top > 0)) return "";
-    if (Math.min(...areas) > top * .8) return t("steady");
-    return t(at === 0 ? "falls" : at === areas.length - 1 ? "rises" : "both");
-  }
-
   /** @param {string} name @param {(Node | string | null | false)[]} value @param {string} [tip] */
   function fact(name, value, tip) {
     const dt = el("dt", "", name === "m/z" ? el("i", "", name) : name);
@@ -277,7 +269,7 @@
     const where = node("div"), area = areas(m, shares), rest = el("div", "flow-more"), curve = points.length > 1 && points.some((/** @type {any} */ p) => p.area != null);
     rest.hidden = true;
     const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit));
-    const time = drawn && part([t("overTime"), d.course(r).course ? I18N.t("flow.course." + d.course(r).course) : course(points.filter((/** @type {any} */ p) => p.area != null))].filter(Boolean).join(": "), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
+    const time = drawn && part(t("overTime"), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
     box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name) }), t("copyAll")), !d.imported && at.data),
       facts(r, d, m), at.structures,
       el("div", "flow-cols", el("div", "", at.signal, at.fragments, at.library, el("div", "flow-pair", area, at.isotopes)), el("div", "", where, time, rest)));

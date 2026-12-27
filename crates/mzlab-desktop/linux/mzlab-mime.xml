@@ -109,6 +109,10 @@
     <comment>Hyperion imaging mass cytometry data</comment>
     <glob pattern="*.mcd"/>
   </mime-type>
+  <mime-type type="application/x-pfeiffer-qmp">
+    <comment>Pfeiffer Quadera gas analysis traces</comment>
+    <glob pattern="*.qmp"/>
+  </mime-type>
   <mime-type type="application/x-quadstar-sac">
     <comment>Quadstar gas analysis scans</comment>
     <glob pattern="*.sac"/>

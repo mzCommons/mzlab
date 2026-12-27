@@ -146,13 +146,17 @@ impl Layout {
 
     /// The layout of the three GC/MS runs (184 bytes).
     pub fn builtin() -> Layout {
+        Layout::of(SCAN_FIELDS, SPECTRUM_FIELDS)
+    }
+
+    /// The layout of the listed fields: those of the scan and those of its spectrum.
+    pub(crate) fn of(scan: &[(&str, Kind)], spectrum: &[(&str, Kind)]) -> Layout {
         let own = |l: &[(&str, Kind)]| {
             l.iter()
                 .map(|(n, k)| (n.to_string(), *k))
                 .collect::<Vec<_>>()
         };
-        Layout::new(&own(SCAN_FIELDS), &own(SPECTRUM_FIELDS))
-            .expect("the built-in layout is complete")
+        Layout::new(&own(scan), &own(spectrum)).expect("the built-in layout is complete")
     }
 }
 

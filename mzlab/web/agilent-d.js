@@ -106,15 +106,92 @@ const agForeignMs = async (/** @type {File} */ f) => {
 // a triple quadrupole of Bruker leaves its one `.xms` file in a `.d` folder: the file is the run, the rest of the folder says nothing of it (varian-xms.md)
 const agXms = (/** @type {File} */ f) => /\.xms$/i.test(f.name);
 
+const agDirOf = f => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : (f.webkitRelativePath || "").replace(/[^/]*$/, ""));
+
+const agBatch = (() => {
+  // BatchLog.csv is a hint about sibling runs only. Never open a path supplied by the log.
+  /** @param {File} f @returns {Promise<string[]>} */
+  async function loggedNames(f) {
+    if (f.size > 2 * 1024 * 1024) return [];
+    try {
+      if (/^application\/x-mzlab-file;id=/.test(f.type)) {
+        const rb = await window.MZLAB_RUST_READY;
+        return JSON.parse((await rb.rpc({ op: "lr_agilent_batch", blob: f })).info);
+      }
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(await f.arrayBuffer());
+      const names = []; let col = -1, begin = 0, quoted = false;
+      for (let i = 0; i <= text.length; i++) {
+        if (text[i] === '"') quoted = !quoted;
+        if (i < text.length && (quoted || text[i] !== "\n")) continue;
+        const row = tableCells(text.slice(begin, i), ","); begin = i + 1;
+        if (col < 0) { col = row.findIndex(v => v.trim().toLowerCase() === "file name"); continue; }
+        const name = (row[col] || "").split(/[\\/]/).pop()?.trim();
+        if (name && name.length > 2 && /\.d$/i.test(name)) names.push(name);
+      }
+      return names;
+    } catch (_) { return []; } // an unreadable log never prevents opening the runs
+  }
+
+  /** In the naturally sorted list, replace only the slots of runs in this batch.
+   * @param {any[]} runs @param {File[]} logs @returns {Promise<string[][]>} */
+  async function batchOrder(runs, logs) {
+    const batches = [];
+    for (const log of logs) {
+      const root = agDirOf(log), slots = [];
+      for (const [i, r] of runs.entries()) if (!r.bruker && r.root === root + r.name + "/") slots.push(i);
+      if (!slots.length) continue;
+      const rank = new Map();
+      for (const name of await loggedNames(log)) if (!rank.has(name.toLowerCase())) rank.set(name.toLowerCase(), rank.size);
+      const group = slots.map(i => runs[i]);
+      if (!group.some(r => rank.has(r.name.toLowerCase()))) continue;
+      const pos = (/** @type {any} */ r) => rank.get(r.name.toLowerCase()) ?? rank.size;
+      group.sort((a, b) => pos(a) - pos(b));
+      const names = /** @type {string[]} */ ([]);
+      group.forEach((r, i) => { runs[slots[i]] = r; r.batchNames = names; });
+      batches.push(names);
+    }
+    return batches;
+  }
+
+  /** Keep manual rows and unrelated files in place. Only successful, newly named runs participate.
+   * @param {string[]} rows @param {string[]} manual @param {string[][]} batches */
+  function batchRows(rows, manual, batches) {
+    const prior = new Set(manual), at = new Map(rows.map((n, i) => [n, i]));
+    for (const batch of batches) {
+      const names = batch.filter(n => at.has(n) && !prior.has(n));
+      const slots = names.map(n => /** @type {number} */ (at.get(n))).sort((a, b) => a - b);
+      names.forEach((n, i) => { rows[slots[i]] = n; });
+    }
+    return rows;
+  }
+
+  return {batchOrder, batchRows};
+})();
+
+// method folders *.m outside any .D run (the acquisition method of a GC/MS, e.g. «Geosmin and MIB method for scan.m»): their files are not data and not «ignored»; they are held
+// here with their folder name, so the Method section can read them. { methods: [{ name, root, files: [File] }], rest }. Hidden files inside (.DS_Store) are dropped.
+const agHeld = /** @type {{ name: string, root: string, files: File[] }[]} */ ([]);
+function agGroupMethods(files) {
+  const found = new Map(), rest = [];
+  for (const f of files) {
+    const parts = (agDirOf(f) + f.name).split("/"), i = parts.findIndex((p, k) => k < parts.length - 1 && /\.m$/i.test(p) && p.length > 2);
+    if (i < 0) { rest.push(f); continue; }
+    const root = parts.slice(0, i + 1).join("/") + "/", m = found.get(root) || { name: parts[i], root, files: [] };
+    found.set(root, m);
+    if (f.name[0] !== ".") m.files.push(f);
+  }
+  return { methods: [...found.values()], rest };
+}
+
 const AgilentD = (() => {
   // the files of a run that the engine takes, by the name of its argument; scan and peak are required unless there is a ChemStation file (data.ms, or MSD1.MS of an LC/MSD)
   const NEED = { scan: "AcqData/MSScan.bin", peak: "AcqData/MSPeak.bin", xsd: "AcqData/MSScan.xsd", ts: "AcqData/MSTS.xml", devices: "AcqData/Devices.xml", contents: "AcqData/Contents.xml", tree: "AcqData/MSTree2.bin", acqmeth: "acqmeth.txt", datams: "data.ms", datasim: "dataSim.ms", msd: "MSD1.MS", msd2: "MSD2.MS", msd3: "MSD3.MS", msd4: "MSD4.MS", profile: "AcqData/MSProfile.bin", masscal: "AcqData/MSMassCal.bin", defcal: "AcqData/DefaultMassCal.xml", acqxml: "AcqData/AcqMethod.xml", sampleinfo: "AcqData/sample_info.xml", sequence: "AcqData/sequence.xml" };
   // the small files beside AcqData that the reader keeps in the metadata (`OTHERS` of agilent/reader.rs), the detector files of a ChemStation run and the method of a GC triple quadrupole
-  const OTHER = /^(AcqData\/([^/]+\.m\/qqqacqmethod\.xml|[^/]+)|AcqData-CumulativeAuditTrail\.xml|checksum\.xml|GC\.ini|PRE_POST\.INI|runstart\.txt|IndexedDataConverter\.log|ACQ\.M\/ACQ\.MS|MSACQINF\.REG|[^/]+\.(uv|ch))$/i, relOf = /** @type {(k: string) => string} */ k => /** @type {any} */ (NEED)[k] || k.slice(2), dirOf = f => (typeof CartCarica !== "undefined" ? CartCarica.dir(f) : (f.webkitRelativePath || "").replace(/[^/]*$/, ""));
+  const OTHER = /^(AcqData\/([^/]+\.m\/qqqacqmethod\.xml|[^/]+)|AcqData-CumulativeAuditTrail\.xml|checksum\.xml|GC\.ini|PRE_POST\.INI|runstart\.txt|IndexedDataConverter\.log|ACQ\.M\/ACQ\.MS|MSACQINF\.REG|MSTS_XAddition\.xml|[^/]+\.(uv|ch))$/i, relOf = /** @type {(k: string) => string} */ k => /** @type {any} */ (NEED)[k] || k.slice(2);
 
   // where a file lies in a .D folder: { root: "a/b/x.D/", name: "x.D", rel: "AcqData/MSScan.bin" }, or null when no folder above it is called *.D. The innermost one is the run (x.D.zip extracted into a folder of its name)
   function locate(f) {
-    const parts = (dirOf(f) + f.name).split("/");
+    const parts = (agDirOf(f) + f.name).split("/");
     const i = parts.findLastIndex((p, k) => k < parts.length - 1 && /\.d$/i.test(p) && p.length > 2);
     if (i < 0) return null;
     return { root: parts.slice(0, i + 1).join("/") + "/", name: parts[i], rel: parts.slice(i + 1).join("/") };
@@ -122,9 +199,9 @@ const AgilentD = (() => {
 
   // the runs among the files, and the files that are not part of any .D folder. A run: { name, root, files: { scan, peak, ... }, missing: [names of required files not found; none when there is a data.ms, a MSD1.MS or a file of a detector] }
   function group(files) {
-    const runs = new Map(), rest = [], one = new Set(files.filter(agXms).map(f => locate(f)?.root)), bare = new Set(files.filter(f => !locate(f)).flatMap(f => agMain(dirOf(f) + f.name) || []));
+    const runs = new Map(), rest = [], one = new Set(files.filter(agXms).map(f => locate(f)?.root)), bare = new Set(files.filter(f => !locate(f)).flatMap(f => agMain(agDirOf(f) + f.name) || []));
     for (const f of files) {
-      const loc = locate(f) || agBare(dirOf(f) + f.name, bare);
+      const loc = locate(f) || agBare(agDirOf(f) + f.name, bare);
       if (!loc || one.has(loc.root)) { if (!loc || agXms(f)) rest.push(f); continue; }
       const r = runs.get(loc.root) || { name: loc.name, root: loc.root, files: {}, mcf: [], nu: [], seen: new Set(), found: [] };
       runs.set(loc.root, r);
@@ -132,23 +209,8 @@ const AgilentD = (() => {
       const hit = Object.entries({ ...NEED, ...BrukerD.BRUKER }).find(([, rel]) => rel.toLowerCase() === loc.rel.toLowerCase()); if (hit) r.files[hit[0]] = f; else if (BrukerD.HYSTAR.test(loc.rel)) { if (!r.hystar || loc.rel < r.hystar) { r.files.hystar = f; r.hystar = loc.rel; } } else if (BrukerD.APEX.test(loc.rel)) { if (!r.apex || loc.rel < r.apex) { r.files.apex = f; r.apex = loc.rel; } } else if (/^[^/]+\.mcf(_idx)?$/i.test(loc.rel)) r.mcf.push(f); else if (NuTof.is(loc.rel)) r.nu.push(f); else if ((OTHER.test(loc.rel) || BrukerD.LC.test(loc.rel)) && f.name[0] !== ".") r.files["x:" + loc.rel] = f;
     }
     const list = [...runs.values()].map(r => { const mcf = BrukerFlex.containers(r) || NuTof.members(r); return mcf ? { name: r.name, root: r.root, files: {}, found: r.found, bruker: true, missing: [], flex: mcf } : { name: r.name, root: r.root, files: r.files, hystar: r.hystar, apex: r.apex, found: r.found, bruker: BrukerD.is(r), missing: BrukerD.is(r) ? BrukerD.missing(r) : r.files.datams || Object.keys(r.files).some(k => /^(msd|x:[^/]+\.(uv|ch)$)/i.test(k)) ? [] : ["scan", "peak"].filter(k => !r.files[k] && !(k === "peak" && r.files.profile)).map(k => NEED[k]) }; });
-    const flex = BrukerFlex.group(rest, dirOf);
+    const flex = BrukerFlex.group(rest, agDirOf);
     return { runs: [...list.filter(r => !agOuter(r, list)), ...flex.runs], rest: flex.rest };
-  }
-
-  // method folders *.m outside any .D run (the acquisition method of a GC/MS, e.g. «Geosmin and MIB method for scan.m»): their files are not data and not «ignored»; they are held
-  // here with their folder name, so the Method section can read them. { methods: [{ name, root, files: [File] }], rest }. Hidden files inside (.DS_Store) are dropped.
-  const held = /** @type {{ name: string, root: string, files: File[] }[]} */ ([]);
-  function groupMethods(files) {
-    const found = new Map(), rest = [];
-    for (const f of files) {
-      const parts = (dirOf(f) + f.name).split("/"), i = parts.findIndex((p, k) => k < parts.length - 1 && /\.m$/i.test(p) && p.length > 2);
-      if (i < 0) { rest.push(f); continue; }
-      const root = parts.slice(0, i + 1).join("/") + "/", m = found.get(root) || { name: parts[i], root, files: [] };
-      found.set(root, m);
-      if (f.name[0] !== ".") m.files.push(f);
-    }
-    return { methods: [...found.values()], rest };
   }
 
   // the notice of a folder that is not whole: one missing file is named, with both the list of what arrived is shown
@@ -171,6 +233,7 @@ const AgilentD = (() => {
     const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null;
     const taken = (ST.files || []).map(x => x.name);
     for (const r of runs) {
+      const first = out.files.length;
       if (r.bruker) await BrukerD.toModulo(r, out, T, mzmlName(r, [...taken, ...out.files.map(f => f.name)]), rb);
       else if (r.missing.length) out.errs.push([T(lackKey(r), { name: r.name, count: r.found.length, found: agFoundText(r) }), r.name]);
       else if (!rb || rb.disabled || !rb.nativeSamples) out.errs.push([T("err.file.agilentNoEngine", { name: r.name }), r.name]);
@@ -183,10 +246,11 @@ const AgilentD = (() => {
           (s.length ? s : [{ id: 1 }]).forEach((/** @type {any} */ x, /** @type {number} */ c) => out.files.push(NATIVO.sample(named(x), key, mem, c, x.id, false, s.length > 1 ? x.size : undefined)));
         } catch (e_) { const e = /** @type {Lanciato} */ (e_); const M = window.LETTORI_MOD, fam = M && e.json ? M.retriable(e.json.error || e.json.error_key) : ""; if (fam) { if (!NATIVO.cachedModulo(mem, ST.files || [])) out.files.push(M.stand(mzmlName(r, [...taken, ...out.files.map(f => f.name)]), mem, 0, fam)); } else out.errs.push([e.json ? I18N.err(e.json).message : e.message, r.name]); }   // a variant the engine refuses: the readers module tries it (shell.js moduloToMzml)
       }
+      if (r.batchNames) for (const file of out.files.slice(first)) r.batchNames.push(file.name);
     }
     return [...out.files, ...out.errs.map(([msg, nm]) => CartCarica.failed(nm, msg))];
   }
 
-  return { NEED, foreignMs: agForeignMs, BrukerD, BrukerFlex, locate, group, groupMethods, held, lackKey, mzmlName, toMzml };
+  return { NEED, foreignMs: agForeignMs, BrukerD, BrukerFlex, locate, group, ...agBatch, groupMethods: agGroupMethods, held: agHeld, lackKey, mzmlName, toMzml };
 })();
 if (typeof module !== "undefined") module.exports = AgilentD;

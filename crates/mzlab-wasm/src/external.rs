@@ -442,6 +442,8 @@ impl<M: Module> Reader for ExternalReader<M> {
             DETECTOR_LOST => Losses::complete(n).with_detectors(lacking),
             BRUKER_RECALIBRATION => Losses::complete(n).with_lost_recalibration(true),
             SPECTRUM_DAMAGED => Losses::of(n, n.saturating_sub(lacking), SPECTRUM_DAMAGED),
+            // A trace-only file can end early without losing any indexed spectra.
+            TRUNCATED if lacking == 0 => Losses::complete(n).with_cut_end(true),
             TRACES_ONLY => Losses::complete(n).with_traces(lacking),
             CUT_END => Losses::complete(n).with_cut_end(true),
             WIFF_NO_MASSES => Losses::complete(n).with_unnamed(lacking),

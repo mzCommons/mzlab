@@ -1,4 +1,10 @@
 I18N.add("en", {
+  "flow.overview.unavailable": "No transformation links available. Select a signal to inspect its row.",
+  "flow.overview.unlinked": "No assigned link",
+  "flow.overview.show": "Show row for",
+  "flow.overview.less": "Show fewer",
+  "flow.overview.blank": "Blank",
+  "flow.overview.max": "max",
   "flow.one.back": "Results",
   "flow.one.place": "{n} of {of}",
   "flow.one.previous": "Previous compound",

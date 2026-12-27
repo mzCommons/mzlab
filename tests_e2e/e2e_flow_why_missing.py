@@ -44,6 +44,7 @@ def check(browser, app):
     page.wait_for_function("typeof window.finish === 'function'")
     page.evaluate("window.finish()")
     dialog.get_by_text("All (101)", exact=True).click()
+    dialog.locator(".flow-ion-search summary").first.click()
     mz = dialog.get_by_label("Ion m/z")
     rows = dialog.locator("tbody tr[data-uid]")
     # a row that is found needs no explanation

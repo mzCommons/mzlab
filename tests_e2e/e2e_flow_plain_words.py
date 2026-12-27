@@ -52,7 +52,18 @@ try:
             pg.locator("#flow-start").click()
             return pg
         def empty():
-            pg = page(); none = pg.locator("#flow-page .fp-none"); expect(none).to_contain_text("makes one table"); expect(none).to_contain_text("No file is open")
+            pg = page(); none = pg.locator("#flow-page .fp-none"); expect(none.locator("p:visible")).to_have_count(1); expect(none).to_contain_text("Open data files to build a table of compounds.")
+            expect(none.locator("svg")).to_have_attribute("aria-hidden", "true")
+            load = pg.locator("#flow-open")
+            expect(load).to_have_accessible_name("Import results, plans or tables…")
+            expect(none.get_by_role("button", name="Open files", exact=True)).to_have_class("fp-files")
+            expect(load).to_have_accessible_description(re.compile("saved result.*plan.*table"))
+            with pg.expect_file_chooser() as saved:
+                load.press("Enter")
+            assert saved.value.element.get_attribute("id") == "flow-open-file" and saved.value.is_multiple()
+            with pg.expect_file_chooser() as raw:
+                none.get_by_role("button", name="Open files", exact=True).press("Enter")
+            assert raw.value.element.get_attribute("id") == "pick" and raw.value.is_multiple()
             none.get_by_role("button", name="Try example files").press("Enter")
             expect(pg.locator("#demochoice")).to_be_visible(); expect(pg.locator("#demobtn")).to_be_focused(); expect(pg.locator("#demobtn")).to_have_attribute("aria-expanded", "true")
             pg.set_input_files("#pick", [str(RAW[0])]); pg.wait_for_function("typeof E !== 'undefined' && E.files && E.files.length"); pg.context.close()
@@ -61,7 +72,7 @@ try:
         def opening():
             pg = page(); pg.evaluate("E.files = [{file:'big.mzML', k:0, vis:true, _pre:true}]; document.dispatchEvent(new CustomEvent('filelist'))")
             none = pg.locator("#flow-page .fp-none"); expect(none).to_contain_text("still opening"); expect(pg.locator("#flow-page")).not_to_contain_text("cannot be read")
-            pg.evaluate("E.files = []"); expect(none).to_contain_text("No file is open")          # the loading failed: no event says it
+            pg.evaluate("E.files = []"); expect(none).to_contain_text("Open data files to build a table of compounds.")          # the loading failed: no event says it
             pg.set_input_files("#pick", [str(RAW[0])]); expect(pg.locator("#flow-review").get_by_role("button", name="Start", exact=True)).to_be_enabled(); pg.context.close()
         step("a file still opening is not a file that cannot be read", opening)
 

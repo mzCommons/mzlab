@@ -106,6 +106,15 @@ html.flow-canvas #v-data{display:block;padding:0}
 #flow-review .flow-saves small{flex:1 1 16rem;margin:0}
 #flow-page{padding:var(--sp-4);box-sizing:border-box;overflow-wrap:anywhere}
 #flow-page :is(.fp-hd,.fp-bar){display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+#flow-page:not([hidden]):has(.fp-empty:not([hidden])){display:flex;flex-direction:column;min-height:calc(100dvh - var(--hh,48px) - 12px)}
+#flow-page:has(.fp-empty:not([hidden])) h1{min-width:max-content}
+.fp-none:not(.fp-empty)>svg,.fp-empty>p:not([role]){display:none}
+.fp-empty:not([hidden]){margin:auto;text-align:center;padding-block:1.5rem 4rem}
+.fp-empty>svg{display:block;width:min(15rem,80%);margin:auto;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round}
+.fp-empty>svg path:first-child{opacity:.23}.fp-empty>svg path:nth-child(2){opacity:.5}
+.fp-empty p{font-size:1.125rem;font-weight:600;margin:1.25rem 0 1rem}
+#flow-page .fp-empty button{min-height:44px;padding:.5rem 1rem;margin:.25rem}
+#flow-page .fp-empty .fp-files{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
 #flow-page>.fp-hd{margin-bottom:.75rem}
 #flow-page h1{margin:0;font-size:calc(20px*var(--tz,1))}
 #flow-page .fp-hd h1{flex:1}
