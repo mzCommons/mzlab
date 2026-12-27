@@ -17,7 +17,7 @@
    * @param {any[]} plans @param {(step: string) => string} stage the card of a step */
   function track(plans, stage) {
     const all = plans.flatMap(p => p.plan.steps.map((/** @type {any} */ s) => ({
-      group: p.id, id: s.id, step: s.step.split("@")[0], card: stage(s.step), weight: (LONG.test(s.step) ? 4 : 1) * filesOf(p.plan), state: "waiting", part: 0, of: 0, share: 0, counted: false,
+      group: p.id, id: s.id, step: s.step.split("@")[0], card: stage(s.step), weight: (LONG.test(s.step) ? 4 : 1) * filesOf(p.plan), state: "waiting", reported: 0, part: 0, of: 0, share: 0, counted: false,
     })));
     let percent = 0;
     /** the step to name, of the ones at work: the longest @param {any[]} list */
@@ -37,12 +37,14 @@
       percent: () => percent,
       over: () => all.every(s => ENDED.test(s.state)),
       now: () => lead(all),
+      stopped: () => all.find(s => /^(error|refused|cancelled)$/.test(s.state))?.state,
       /** @param {any} ev */
       event(ev) {
         const s = all.find(x => x.group === ev.group && x.id === ev.passo);
         if (!s) return;
         const files = ev.di > 1;
-        Object.assign(s, { state: ev.stato, part: ev.parte || 0, of: ev.di || 0, counted: files || typeof ev.frac === "number" });
+        Object.assign(s, { reported: performance.now(), state: ev.stato, part: ev.parte || 0, of: ev.di || 0, counted: files || typeof ev.frac === "number" });
+        if (/^(error|refused|cancelled)$/.test(s.state)) return;
         s.share = ENDED.test(s.state) ? 1 : Math.min(1, Math.max(files ? s.part / s.of : 0, ev.frac || 0));      // between two files a step waits: what it read stays
         percent = Math.max(percent, Math.min(99, Math.floor(100 * share(all) + 1e-9)));      // a pass made again without a bad file does not go back
       },
@@ -83,6 +85,33 @@
     return { list, draw };
   }
 
+  /** Time is not progress. Only worker events change the meter or refresh the last report.
+   * @param {HTMLElement} bar @param {HTMLElement} stamp @param {any} run */
+  function activity(bar, stamp, run) {
+    const start = performance.now();
+    let finished = false, latest = start;
+    /** @param {number} ms */
+    const duration = ms => Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
+    function tick() {
+      if (finished) return;
+      const now = performance.now(), silence = now - (run.now()?.reported ?? latest);
+      const stale = silence >= 30000;
+      bar.dataset.activity = stale ? "stale" : "live";
+      stamp.textContent = " · " + I18N.t(stale ? "flow.wait.quiet" : "flow.wait.elapsed", {
+        time: duration(now - start), age: duration(silence),
+      });
+    }
+    const timer = setInterval(tick, 1000);
+    tick();
+    function end() {
+      finished = true;
+      clearInterval(timer);
+      delete bar.dataset.activity;
+      stamp.textContent = "";
+    }
+    return { end, report() { latest = performance.now(); if (run.over()) end(); else tick(); } };
+  }
+
   /** @param {any} guide the page @param {any} F @param {any} choice what the settings gave @param {() => void} cancel */
   function show(guide, F, choice, cancel) {
     const run = track(choice.plans, U.steps.stage), cards = board(F, run, choice.request.files.length), box = node("div"), drawing = U.signals(F, choice);
@@ -96,9 +125,14 @@
     progress.setAttribute("aria-label", "Flow");
     number.setAttribute("aria-live", "off");      // the bar has the value; only the name of the step is read out
     live.setAttribute("aria-live", "polite");
-    words.append(live, part, why);
+    const stamp = node("span");
+    stamp.className = "flow-clock";
+    words.append(live, part, stamp, why);
+    const clock = activity(bar, stamp, run);
     const stop = button(I18N.t("flow.start.cancel"), () => {
       stop.disabled = true;
+      clock.end();
+      box.classList.add("flow-stopped");
       say(I18N.t("flow.start.stopping.flow"));
       cancel();
     });
@@ -116,7 +150,10 @@
       progress.value = n / 100;
       cards.draw();
       if (stop.disabled) return;
-      if (run.over()) return say(I18N.t("flow.wait.results"));
+      if (run.over()) {
+        const stopped = run.stopped();
+        return say(I18N.t(stopped === "cancelled" ? "flow.wait.cancelled" : stopped ? "flow.page.failed.run" : "flow.wait.results"));
+      }
       if (!now) return;      // between two steps the last one stays
       const [name, , reason] = F.nameOf(now.step), group = choice.plans.length > 1 ? U.words.group({ group: now.group }, choice.plans) + ": " : "";
       say(group + name, counted(now), reason);
@@ -128,13 +165,16 @@
     place();
     document.addEventListener("tpview", place);
     if (guide.visible()) stop.focus();
+    let closed = false;
     return {
       /** @param {any} ev */
-      event(ev) { run.event(ev); draw(); drawing?.event(ev); },
+      event(ev) { if (!closed && !stop.disabled) { run.event(ev); clock.report(); draw(); drawing?.event(ev); } },
       /** The end: the focus goes to the results if the page is in view, else the bar says so and takes the user there.
        * @param {HTMLElement} title @param {string} text */
       end(title, text) {
         document.removeEventListener("tpview", place);
+        closed = true;
+        clock.end();
         drawing?.end();
         box.remove();
         if (guide.visible()) { bar.remove(); title.focus(); return; }

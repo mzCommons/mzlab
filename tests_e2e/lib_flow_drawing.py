@@ -22,6 +22,50 @@ def check_drawing(pg, page):
     pg.evaluate("window.both = false")
 
 
+def check_activity(pg):
+    """A silent worker never earns progress. Exercise the same bar in both shells."""
+    pg.evaluate("""() => {
+        const host = document.createElement("div");
+        document.body.append(host);
+        const guide = {host, visible: () => true};
+        const choice = {request:{files:[]}, plans:[{id:"one",plan:{steps:[{id:"link",step:"tp.link@1"}]}}]};
+        const F = {nameOf: () => ["Link product spectra"]};
+        window.beginLink = () => {
+            window.link = QTOOLS.guided.wait.show(guide, F, choice, () => window.cancelledLink = true);
+            link.event({group:"one", passo:"link", stato:"running", frac:.25});
+        };
+        window.endLink = () => link.end(host, "Finished");
+        beginLink();
+    }""")
+    bar = pg.locator("#flow-running")
+    expect(bar).to_have_attribute("data-activity", "live")
+    expect(bar.locator("output")).to_have_text("25 %")
+    pg.emulate_media(reduced_motion="reduce")
+    assert bar.evaluate("e=>getComputedStyle(e,'::after').animationName") == "none"
+    pg.evaluate("performance.now = () => Performance.prototype.now.call(performance) + 61000")
+    expect(bar).to_have_attribute("data-activity", "stale")
+    expect(bar).to_contain_text("No update for")
+    expect(bar.locator("output")).to_have_text("25 %")
+    assert bar.evaluate("e=>e.scrollWidth <= e.clientWidth")
+    pg.evaluate("link.event({group:'one',passo:'link',stato:'running',frac:.3})")
+    expect(bar).to_have_attribute("data-activity", "live")
+    expect(bar.locator("output")).to_have_text("30 %")
+    bar.get_by_role("button", name="Cancel").press("Enter")
+    assert pg.evaluate("window.cancelledLink")
+    expect(bar.locator(".flow-clock")).to_be_empty()
+    pg.evaluate("endLink()")
+    for state in ("done", "error", "cancelled", "refused"):
+        pg.evaluate("state=>{beginLink(); link.event({group:'one',passo:'link',stato:state})}", state)
+        expect(bar.locator(".flow-clock")).to_be_empty()
+        if state != "done":
+            expect(bar.locator("output")).to_have_text("25 %")
+            expect(bar).to_contain_text("Flow cancelled." if state == "cancelled" else "Flow could not finish.")
+        assert not bar.evaluate("e=>e.hasAttribute('data-activity')")
+        pg.evaluate("endLink()")
+        expect(bar).to_have_count(0)
+    pg.evaluate("delete performance.now")
+
+
 PARENT_DRAW = """
 export async function ask(request, kind) {
   const {spec} = JSON.parse(request);

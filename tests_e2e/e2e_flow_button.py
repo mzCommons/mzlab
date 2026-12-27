@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
-from lib_flow_drawing import PARENT_DRAW, check_drawing, check_parent_preview  # noqa: E402
+from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview  # noqa: E402
 from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
@@ -505,6 +505,7 @@ def check(browser, desktop, flag, width, height):
         expect(start).to_be_in_viewport(ratio=0.99)
         assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     check_run(pg, page, modal, start, desktop)
+    check_activity(pg)
     assert not errors, errors
     pg.close()
 
