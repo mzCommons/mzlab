@@ -188,17 +188,5 @@
       "tools/reader_coverage.py"
     ],
     "seen": 1798381483
-  },
-  "TEXT-SPECTRA": {
-    "branch": "codex/text-spectra",
-    "checkout": "54482d61be244b48853d97d8ebf3a371",
-    "created": 1798380270,
-    "expires": 1798394670,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "docs/manual/files/formats.md"
-    ],
-    "seen": 1798380270
   }
 }
