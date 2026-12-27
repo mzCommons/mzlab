@@ -64,3 +64,53 @@ def check_activity(pg):
         pg.evaluate("endLink()")
         expect(bar).to_have_count(0)
     pg.evaluate("delete performance.now")
+
+
+PARENT_DRAW = """
+export async function ask(request, kind) {
+  const {spec} = JSON.parse(request);
+  if (kind !== "draw") throw Error(kind);
+  (window.drawn ||= []).push(spec);
+  if (window.holdDrawing) await new Promise(resolve => window.finishDrawing = resolve);
+  if (window.drawError) throw Error("offline");
+  return JSON.stringify({svg:'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M0 0L20 20"/></svg>'});
+}"""
+
+
+def check_parent_preview(pg, modal, field, said):
+    """One drawing for both groups. A late draw cannot replace an edited parent."""
+    preview = modal.get_by_role("img", name="Parent structure")
+    typed = "C[C@H](O)C(=O)O"
+    field.fill(typed)
+    field.press("Tab")
+    expect(preview).to_be_visible()
+    expect(preview).to_have_count(1)
+    expect(said).to_contain_text("[M-H]-")
+    assert pg.evaluate("window.asked.tp.query") == typed
+    assert pg.evaluate("window.drawn.at(-1)") == "C[CH](O)C(=O)O"
+    pg.evaluate("""window.pickMolecule({id:"st", name:"Synthetic", formula:"C4H8", smiles:"C/C=C/C"})""")
+    pg.wait_for_function("window.drawn.at(-1) === 'C-C=C-C'")
+    assert pg.evaluate("window.asked.tp.candidates[0].smiles") == "C/C=C/C"
+    field.fill(typed)
+    field.press("Tab")
+    expect(preview).to_be_visible()
+    field.fill("C3H6O3")
+    expect(preview).to_have_count(0)
+    field.press("Tab")
+    expect(said).to_contain_text("Rules that need a structure are not used")
+    expect(preview).to_have_count(0)
+    pg.evaluate("window.holdDrawing = true")
+    field.fill(typed)
+    field.press("Tab")
+    pg.wait_for_function("!!window.finishDrawing")
+    field.fill("Twin")
+    pg.evaluate("window.holdDrawing = false; window.finishDrawing()")
+    field.press("Tab")
+    expect(said.get_by_role("button").first).to_be_visible()
+    expect(preview).to_have_count(0)
+    pg.evaluate("window.drawError = true")
+    field.fill(typed)
+    field.press("Tab")
+    expect(modal.get_by_text("Parent structure preview unavailable.")).to_be_visible()
+    pg.evaluate("window.drawError = false")
+    return preview

@@ -1,4 +1,12 @@
 I18N.add("en", {
+  "update.panel.transfer": "Downloading and verifying",
+  "update.panel.keep": "Keep working",
+  "update.panel.components": "Components",
+  "update.panel.app": "Application",
+  "update.panel.retry": "Try again",
+  "update.panel.failed": "Update check failed.",
+  "update.panel.details": "Details",
+  "update.panel.relaunch": "Components ready for the next launch.",
   "selfupdate.chip": "New version available",
   "selfupdate.news": "What's new",
   "selfupdate.chip.aria": "New version available: open the update box",
