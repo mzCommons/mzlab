@@ -102,8 +102,8 @@ fn blob(file: &[u8], value: &[u8], size: usize) -> Option<Vec<u8>> {
     let mut bytes = Vec::new();
     while id != 0 {
         let at = ((id >> 8) as usize).checked_mul(PAGE)?;
-        let page = file.get(at..)?.get(..PAGE)?;
-        if page[0] != 1 || &page[4..8] != b"LVAL" || !seen.insert(id) {
+        let page = file.get(at..)?.get(..(file.len() - at).min(PAGE))?;
+        if page.first()? != &1 || page.get(4..8)? != b"LVAL" || !seen.insert(id) {
             return None;
         }
         let chunk = row(page, (id & 255) as usize)?;
@@ -167,26 +167,75 @@ fn block(file: &[u8], record: &[u8]) -> Option<Block> {
     })
 }
 
-pub(super) fn read(file: &[u8], limit: usize) -> Option<(Vec<Block>, usize)> {
+// Jet 4 stores a row pointer to the table's owned-page map at byte 55.
+// An allocated page beyond EOF is evidence even if the row count is stale.
+// Allocation alone cannot identify a component or the number of lost rows.
+fn beyond(bits: &[u8], start: u64, pages: u64) -> bool {
+    bits.iter()
+        .rposition(|&b| b != 0)
+        .is_some_and(|i| start + i as u64 * 8 + u64::from(7 - bits[i].leading_zeros()) >= pages)
+}
+
+fn missing_page(file: &[u8], table: &[u8]) -> Option<bool> {
+    let pointer = word(table, 55)?;
+    if pointer == 0 {
+        return Some(false);
+    }
+    let pages = (file.len() / PAGE) as u64;
+    let mut data = file.chunks_exact(PAGE);
+    let map = row(data.nth((pointer >> 8) as usize)?, (pointer & 255) as usize)?;
+    match *map.first()? {
+        0 => Some(beyond(map.get(5..)?, word(map, 1)?.into(), pages)),
+        1 => {
+            for (i, entry) in map[1..].chunks_exact(4).enumerate() {
+                let number = word(entry, 0)? as usize;
+                if number == 0 {
+                    continue;
+                }
+                let bitmap = file.chunks_exact(PAGE).nth(number)?;
+                let start = (i * (PAGE - 4) * 8) as u64;
+                if bitmap[0] != 5 || beyond(&bitmap[4..], start, pages) {
+                    return Some(true);
+                }
+            }
+            Some(false)
+        }
+        _ => None,
+    }
+}
+
+#[derive(Default)]
+pub(super) struct History {
+    pub blocks: Vec<Block>,
+    pub lost: usize,
+    pub damaged: HashSet<u32>,
+}
+
+pub(super) fn read(file: &[u8], limit: usize) -> Option<History> {
     if file.get(..20)? != b"\x00\x01\x00\x00Standard Jet DB\x00" || word(file, 20)? != 1 {
         return None;
     }
     let table = file.chunks_exact(PAGE).position(history)?;
-    let declared = word(&file[table * PAGE..], 16)? as usize;
-    let mut blocks = Vec::new();
+    let definition = &file[table * PAGE..][..PAGE];
+    let declared = word(definition, 16)? as usize;
+    let cut = !file.len().is_multiple_of(PAGE) || missing_page(file, definition) != Some(false);
+    let mut result = History::default();
     let mut left = limit;
-    let mut lost = 0;
-    for page in file.chunks_exact(PAGE) {
-        if page[0] != 1 || word(page, 4)? as usize != table {
+
+    for page in file.chunks(PAGE) {
+        if page[0] != 1 || word(page, 4) != Some(table as u32) {
             continue;
         }
-        let count = u16_at(page, 12)?;
+        let count = u16_at(page, 12).unwrap_or_default();
         if count > (PAGE - 14) / 2 {
-            lost += 1;
+            result.lost += 1;
             continue;
         }
         for i in 0..count {
-            if u16_at(page, 14 + i * 2)? & 0x8000 != 0 {
+            let Some(offset) = u16_at(page, 14 + i * 2) else {
+                break;
+            };
+            if offset & 0x8000 != 0 {
                 continue;
             }
             let record = row(page, i);
@@ -198,14 +247,33 @@ pub(super) fn read(file: &[u8], limit: usize) -> Option<(Vec<Block>, usize)> {
             }
             if let Some(b) = record.and_then(|r| block(file, r)) {
                 left -= b.points.len();
-                blocks.push(b);
+                result.blocks.push(b);
             } else {
-                lost += 1;
+                result.lost += 1;
+                // Rows grow backwards. Even a cut first row can retain its
+                // fixed header, and later slots may still be complete.
+                let end = if i == 0 {
+                    PAGE
+                } else {
+                    u16_at(page, 12 + i * 2)? & 0x1fff
+                };
+                if offset >= 14 + count * 2
+                    && end <= PAGE
+                    && let Some(prefix) = page.get(offset..end.min(page.len()))
+                    && u16_at(prefix, 0) == Some(29)
+                    && word(prefix, 44) == Some(0)
+                    && let Some(id) = word(prefix, 6)
+                {
+                    result.damaged.insert(id);
+                }
             }
         }
     }
-    lost = lost.max(declared.saturating_sub(blocks.len()));
-    Some((blocks, lost))
+    result.lost = result
+        .lost
+        .max(declared.saturating_sub(result.blocks.len()))
+        .max(usize::from(cut));
+    Some(result)
 }
 
 #[cfg(test)]

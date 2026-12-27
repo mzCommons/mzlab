@@ -24,9 +24,13 @@ pub const ENTRY: ReaderEntry = ReaderEntry {
     open,
 };
 
-struct Traces;
+struct Traces(usize);
 
 impl Layout for Traces {
+    fn damaged_traces(&self) -> usize {
+        self.0
+    }
+
     fn points(&mut self, _: &mut dyn ReadAt, _: usize, k: usize) -> Result<Points> {
         Err(Error::new("error.badIndex").with("k", k))
     }
@@ -38,13 +42,13 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     limits.fits(file.dim)?;
     let mut bytes = vec![0; usize::try_from(file.dim).map_err(|_| broken("QMP file size"))?];
     file.data.read_at(0, &mut bytes)?;
-    let one = decode(&bytes, limits).map_err(|e| named(e, &file.name))?;
+    let (one, damaged) = decode(&bytes, limits).map_err(|e| named(e, &file.name))?;
     Ok(Run {
         id: ENTRY.id,
         not_carried: crate::not_carried::QMP,
         file,
         samples: vec![one],
-        layout: Box::new(Traces),
+        layout: Box::new(Traces(damaged)),
     }
     .boxed())
 }
@@ -55,12 +59,15 @@ struct Channel {
     points: Vec<(i64, f64)>,
 }
 
-fn decode(bytes: &[u8], limits: &Limits) -> Result<One> {
+fn decode(bytes: &[u8], limits: &Limits) -> Result<(One, usize)> {
     // Allow for the source, both long values, decoded pairs and output vectors.
     let free = limits.byte.saturating_sub(bytes.len() as u64);
     let limit = (free / 64).min(limits.entries as u64) as usize;
-    let (blocks, mut lost) =
-        jet::read(bytes, limit).ok_or_else(|| broken("QMP measurement history"))?;
+    let jet::History {
+        blocks,
+        mut lost,
+        mut damaged,
+    } = jet::read(bytes, limit).ok_or_else(|| broken("QMP measurement history"))?;
     let mut series = BTreeMap::<u32, Channel>::new();
     let mut masses = BTreeMap::new();
     for block in blocks {
@@ -77,6 +84,7 @@ fn decode(bytes: &[u8], limits: &Limits) -> Result<One> {
         }
         let ch = series.entry(block.component).or_default();
         if !ch.points.is_empty() && ch.unit != block.unit {
+            damaged.insert(block.component);
             lost += 1;
             continue;
         }
@@ -112,15 +120,18 @@ fn decode(bytes: &[u8], limits: &Limits) -> Result<One> {
             .filter(|_| ch.unit == 1);
         traces.push(trace(traces.len(), component, ch, start, mass));
     }
-    Ok(One {
-        traces,
-        lost,
-        about: About {
-            maker: Some("Pfeiffer Vacuum".into()),
-            ..About::default()
+    Ok((
+        One {
+            traces,
+            lost,
+            about: About {
+                maker: Some("Pfeiffer Vacuum".into()),
+                ..About::default()
+            },
+            ..One::default()
         },
-        ..One::default()
-    })
+        damaged.len(),
+    ))
 }
 
 fn trace(index: usize, component: u32, ch: Channel, start: i64, mass: Option<f64>) -> Chromatogram {

@@ -18,6 +18,11 @@ pub(crate) type Points = (Vec<f64>, Vec<f32>);
 
 /// The part of a format that reads the points of scan `k` of sample `c`, in the order of m/z.
 pub(crate) trait Layout {
+    /// Distinct damaged channels when a trace-only file identifies them.
+    fn damaged_traces(&self) -> usize {
+        0
+    }
+
     fn points(&mut self, data: &mut dyn ReadAt, c: usize, k: usize) -> Result<Points>;
 
     /// The SHA-1 of the file, for a format whose reader keeps the file itself.
@@ -348,7 +353,9 @@ impl Reader for Open {
         let s = self.one(c)?;
         if s.scans.is_empty() && !s.traces.is_empty() {
             // the file has traces alone: what is cut is theirs, no spectrum is missing
-            return Ok(Losses::complete(0).with_cut_end(s.lost > 0));
+            return Ok(Losses::complete(0)
+                .with_cut_end(s.lost > 0)
+                .with_traces(self.run.layout.damaged_traces().saturating_sub(1)));
         }
         let all = s.scans.len() + s.lost;
         Ok(Losses::of(all, all - s.short(), TRUNCATED).with_no_times(s.untimed()))

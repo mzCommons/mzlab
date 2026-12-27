@@ -29,3 +29,27 @@ fn registered_reader_preserves_complete_channels_after_a_cut() {
     assert_eq!(trace.intensity, [0.25]);
     assert!(reader.losses(0).unwrap().partial());
 }
+
+#[test]
+fn count_distinct_damaged_channels_including_a_partial_one() {
+    let data = database(&[
+        record(1, 1, None, 100, 0.25),
+        record(1, 1, None, 200, f64::NAN),
+        record(2, 1, None, 100, f64::NAN),
+        record(2, 1, None, 200, f64::NAN),
+        record(3, 1, Some(18.), 200, f64::NAN),
+    ]);
+    let fs = FileSet {
+        members: vec![Member {
+            name: "invented.QMP".into(),
+            dim: data.len() as u64,
+            data: Box::new(data),
+            sha1: None,
+        }],
+    };
+    let mut reader = mzlab_lettori::open(fs, &Limits::sito()).unwrap();
+    let loss = reader.losses(0).unwrap();
+    assert_eq!(loss.traces, 2);
+    assert_eq!(loss.cause, "warn.file.truncated");
+    assert_eq!(reader.chromatograms(0).unwrap().len(), 1);
+}
