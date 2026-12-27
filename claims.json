@@ -11,20 +11,5 @@
       "tests_e2e/e2e_carica_cartella.py"
     ],
     "seen": 1798344199
-  },
-  "MZML-VALIDATE-GZIP": {
-    "branch": "codex/mzml-validate-gzip",
-    "checkout": "ee60c1a63698464fa48d96cf089fde6f",
-    "created": 1798344285,
-    "expires": 1798358685,
-    "lease": 14400,
-    "owner": "A",
-    "paths": [
-      "crates/mzlab-cli/src/validate.rs",
-      "crates/mzlab-cli/src/validate_tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "docs/agenti/cli.md"
-    ],
-    "seen": 1798344285
   }
 }
