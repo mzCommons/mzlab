@@ -1,4 +1,26 @@
 {
+  "LIP-IMPORT-EVIDENCE": {
+    "branch": "codex/mzmine-lipid-evidence",
+    "created": 1798365335,
+    "expires": 1798379735,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/import/join.rs",
+      "crates/mzlab-feat/src/import/lipids.rs",
+      "crates/mzlab-feat/src/import/loss.rs",
+      "crates/mzlab-feat/src/import/mod.rs",
+      "crates/mzlab-feat/src/import/model.rs",
+      "crates/mzlab-feat/src/import/mzmine.rs",
+      "crates/mzlab-feat/tests/import_lipids.rs",
+      "crates/mzlab-feat/tests/import_parity.rs",
+      "docs/agenti/mzfinder-untargeted.md",
+      "docs/manual/hr/files.md",
+      "tests/test_flow_import_wasm.py",
+      "tests/test_untarget.py"
+    ],
+    "seen": 1798365335
+  },
   "MET-STUDY-BENCH": {
     "branch": "codex/met-study-bench",
     "checkout": "bebd1255c323412ab0521036f0a47f99",
