@@ -38,5 +38,16 @@
       "crates/mzlab-desktop/windows/associations.nsh"
     ],
     "seen": 1798367409
+  },
+  "UI-HARMONY-DRAW": {
+    "branch": "codex/ui-draw-tools",
+    "created": 1798367721,
+    "expires": 1798382121,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/disegno-tinta.js"
+    ],
+    "seen": 1798367721
   }
 }
