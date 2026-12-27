@@ -1,0 +1,81 @@
+"""Inspect grouped Flow results on both charts using invented, out-of-order injections."""
+# covers: flow/lazy/flow-button-course.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-figures.js, flow/lazy/flow-button-compound.js
+import json
+from e2e_flow_button import BATCH, TABLE, WEB, expect, sync_playwright
+from e2e_flow_button_reports import serve_reports
+
+
+def check(browser):
+    page = browser.new_page(has_touch=True)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    serve_reports(page, [], errors, "")
+    injections = [("later", 17, 0), ("second", 2, 8), ("gap", 4, None),
+                  ("first", 2, 16), ("empty", 2, None), ("start", 0, 12)]
+    files = [dict(file=f"{name}.mzML", time=time, time_unit="h", time_min=60*time) for name, time, _ in injections]
+    cells = [dict(area=v, state="absent" if v is None else "detected") for _, _, v in injections]
+    samples = json.dumps(dict(schema="samples/1", samples=files))
+    batch = BATCH.replace("record:{prov:", f"samples:JSON.stringify({samples}),record:{{prov:")
+    table = TABLE.split('rows,files:')[0] + 'rows,files:' + json.dumps(files) + ',measures:rows.map(r=>({id:r.id,cells:' + json.dumps(cells) + '})),review:[]});}'
+    page.route("**/engine.js", lambda route: route.fulfill(body=batch, content_type="text/javascript"))
+    page.route("**/table.js", lambda route: route.fulfill(body=table, content_type="text/javascript"))
+    page.goto("https://example.test/?flow=1")
+    for style in ("app-base.css", "app-dialogs.css"):
+        page.add_style_tag(path=WEB / style)
+    page.evaluate("""() => { E.files=[{file:"a"}]; document.dispatchEvent(new Event("filelist")); }""")
+    page.locator("#flow-start").click()
+    dialog = page.locator("#flow-review")
+    dialog.get_by_role("button", name="Start", exact=True).click()
+    page.wait_for_function("typeof window.finish === 'function'")
+    page.evaluate("window.finish()")
+    dialog.get_by_text("All (101)", exact=True).click()
+    row = dialog.locator("tbody tr[data-uid]").first
+    mini = row.get_by_role("img", name="Largest at 0 h")
+    tip = dialog.locator(".flow-point")
+
+    def inspect(chart):
+        for w, h, theme in [(1280, 800, "light"), (1440, 900, "dark"), (1180, 820, "light"), (820, 1180, "dark"), (390, 844, "light")]:
+            page.set_viewport_size(dict(width=w, height=h))
+            page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
+            chart.scroll_into_view_if_needed()
+            chart.locator("circle").nth(1).hover()
+            expect(tip).to_contain_text("Mean area 12")
+            assert tip.evaluate("el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }")
+            page.keyboard.press("Escape")
+        page.set_viewport_size(dict(width=1280, height=800))
+        chart.scroll_into_view_if_needed()
+        chart.locator("circle").nth(1).hover()
+        for text in ["2 h · Mean area 12", "first.mzML · 16", "second.mzML · 8", "empty.mzML · Not measured"]:
+            expect(tip).to_contain_text(text)
+        page.keyboard.press("Escape")
+        expect(tip).to_have_count(0)
+        chart.focus()
+        chart.press("Home")
+        expect(tip).to_contain_text("start.mzML · 12")
+        chart.press("ArrowRight")
+        expect(tip).to_contain_text("Mean area 12")
+        chart.press("ArrowRight")
+        expect(tip).to_contain_text("4 h · Area Not measured")
+        chart.press("End")
+        expect(tip).to_contain_text("17 h · Area 0")
+        chart.press("Escape")
+        expect(tip).to_have_count(0)
+        chart.locator("circle").nth(1).tap()
+        expect(tip).to_contain_text("second.mzML · 8")
+        chart.press("Escape")
+        expect(dialog).to_be_visible()
+
+    inspect(mini)
+    row.get_by_role("button").first.click()
+    expanded = dialog.locator(".flow-one .flow-inspect")
+    inspect(expanded)
+    expanded.press("Escape")
+    expect(mini).to_be_visible()
+    assert not errors, errors
+    page.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        check(pw.chromium.launch())
+    print("OK Flow trend point inspection")
