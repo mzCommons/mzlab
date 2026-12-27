@@ -70,6 +70,7 @@
   },
   "DRAW-EDITOR-TOGGLE": {
     "branch": "codex/draw-editor-toggle",
+    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
     "created": 1798381181,
     "expires": 1798395581,
     "lease": 14400,
