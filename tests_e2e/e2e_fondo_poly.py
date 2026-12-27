@@ -27,6 +27,8 @@ try:
         pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
         pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
         wait_for_js(pg, f"!!({CP}._a && {CP}._a.sr && {CP}._a.sr.length)", timeout=60000)      # the menu is used on a trace the engine has analysed (not seen red here: a precaution against a slow runner)
+        # The log lookup replaces the header controls when it finishes, closing an open menu.
+        wait_for_js(pg, "REGISTRO.has(E.files) !== undefined")
         def entry():
             pg.locator(f"{PANEL} [data-o=corr]").click()
             pg.wait_for_selector(f"{PANEL} .corrm [data-c=poly]", state="visible")      # the entry is in the background group
@@ -70,9 +72,20 @@ try:
             assert n, "fit = raw - corrected"
         step("«Show fit» keeps the raw trace and carries the fitted line", show)
         def undo():
+            bar = pg.locator(f"{PANEL} .corrbar")
+            trigger = pg.locator(f"{PANEL} [data-o=cinfo]")
+            # Escape dismisses the tooltip first, leaving the corrections open across undo.
+            pg.locator(f"{PANEL} [data-ib=ps]").hover()
+            pg.wait_for_selector("#qtip", state="visible")
             pg.keyboard.press("Escape"); ready(pg)
+            assert pg.locator("#qtip").is_hidden() and bar.is_visible()
+            pg.mouse.move(0, 0)
             pg.evaluate("HISTORY.undo()"); ready(pg)
             pg.wait_for_function(f"{CP}.fondo.show !== true", timeout=30000); pg.wait_for_function(f"{CP}.fondo.order === 8", timeout=30000)
+            # Undo replaces the trigger, but keeps the same open popover.
+            assert bar.is_visible() and trigger.get_attribute("aria-expanded") == "true"
+            pg.keyboard.press("Escape")
+            assert bar.is_hidden() and trigger.get_attribute("aria-expanded") == "false"
         step("one undo takes back the last change", undo)
         def saved():
             m = pg.evaluate(f"FONDO.migra({{fondo: JSON.parse(JSON.stringify({CP}.fondo))}})"); assert m["mode"] == "poly" and m["order"] == 8, m
