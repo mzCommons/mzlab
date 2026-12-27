@@ -83,8 +83,17 @@ fn an_ms2_keeps_its_charge_when_there_is_one() {
 }
 
 #[test]
+fn whitespace_inside_a_dta_does_not_turn_a_peak_into_a_header() {
+    let mut original = open("one.dta", DTA).unwrap();
+    let spaced = DTA.replace('\n', "\r\n \r\n");
+    let mut copy = open("one.dta", &spaced).unwrap();
+    assert_eq!(lines(&mut *copy), lines(&mut *original));
+    assert_eq!(points(&mut *copy, 0), points(&mut *original, 0));
+}
+
+#[test]
 fn a_dta_gives_the_m_z_of_its_ion() {
-    let proton = 1.007_276_466_6;
+    let proton = 1.007_276_466_88;
     let mz = (1000.5 + proton) / 2.0;
     let mut l = open("one.dta", DTA).unwrap();
     assert_eq!(lines(&mut *l), [(2, 0.0, 0, Some(mz))]);

@@ -3,7 +3,7 @@
 `crates/mzlab-lettori/src/peaktext/` (feature `peaktext`, in the `.wasm` module `misc`). Registry entry `peak-text`, extensions `.mgf`, `.ms1`, `.ms2`, `.dta`, `.pkl`, `.xy`, `.txt`. For many runs of older instruments these lists are all that is left. No code of another reader is used.
 
 ## Which text it is (`kind.rs`, first 64 kB)
-- A line `BEGIN IONS`: MGF, whatever the name. A first line `=== "name.dta" ===`: many DTA in one file.
+- A line `BEGIN IONS`: MGF, whatever the name. A first line `=== "name.dta" ===`: many DTA in one file. Repeat the marker before each spectrum. A blank line alone is whitespace. Without a marker, a second precursor and charge would be read as a peak because both rows contain two numbers.
 - `.ms1` and `.ms2` start with a line `H` or `S`. `.dta` starts with two numbers, `.pkl` with three, the last one a charge.
 - Else two columns, with up to 60 lines of text above them, and nothing after.
 - **Two columns can be anything** (a trace, a UV spectrum, a diffraction pattern). They are a mass spectrum when the text above says `m/z` or `mass` (`TYPE MASSSPEC` of Data Explorer too) and the line right above them names no time and no wavelength; or, with no such words, when the first number is at least 10 and the steps are those of peaks (one more than three times another) or of a time-of-flight profile (they grow).
