@@ -56,6 +56,7 @@ fn file_roots_maps_multisample_labels_inputs_and_case_collisions() {
     let plan = r#"{"format":"mzflow/2","inputs":[
         {"name":"run.wiff@1","type":"raw"},
         {"name":"run.wiff@2","type":"raw"},
+        {"name":"t0.mzML","type":"raw"},
         {"name":"A.mzML","type":"raw"},
         {"name":"a.mzML","type":"raw"},
         {"name":"same.wiff","type":"raw"},
@@ -73,15 +74,29 @@ fn file_roots_maps_multisample_labels_inputs_and_case_collisions() {
     std::fs::write(dir.join("prov.json"), prov).unwrap();
 
     let roots = FileRoots::load(&dir);
-    assert_eq!(roots.candidates("t0.wiff")[0], "run-1");
-    assert_eq!(roots.candidates("t60.wiff")[0], "run-2");
-    assert_eq!(roots.candidates("t0")[0], "run-1");
-    assert_eq!(roots.candidates("run.wiff@2")[0], "run-2");
-    assert_eq!(roots.candidates("A.mzML")[0], expected_roots[2]);
-    assert_eq!(roots.candidates("a.mzML")[0], expected_roots[3]);
-    assert_ne!(expected_roots[2], expected_roots[3]);
-    // Ambiguous label stem `dup` must not map to an arbitrary file root.
-    assert_eq!(roots.candidates("dup"), vec!["dup"]);
+    // Exact mapped names return only their mapped root, never falling back to a colliding bare stem.
+    assert_eq!(roots.candidates("t0.wiff"), vec!["run-1"]);
+    assert_eq!(roots.candidates("t60.wiff"), vec!["run-2"]);
+    assert_eq!(roots.candidates("t0.mzML"), vec!["t0"]);
+    assert_eq!(roots.candidates("t60"), vec!["run-2"]);
+    assert_eq!(roots.candidates("run.wiff@2"), vec!["run-2"]);
+    assert_eq!(roots.candidates("A.mzML"), vec![expected_roots[3].clone()]);
+    assert_eq!(roots.candidates("a.mzML"), vec![expected_roots[4].clone()]);
+    assert_ne!(expected_roots[3], expected_roots[4]);
+    // Colliding/ambiguous stems (`t0` between `t0.wiff` and `t0.mzML`, `dup` between `same.*`) stay empty.
+    assert!(roots.candidates("t0").is_empty());
+    assert!(roots.candidates("dup").is_empty());
+    // When the mapped index is removed, an unrelated colliding `idx-t0.mzidx` must not be picked.
+    std::fs::write(dir.join("idx-t0.mzidx"), b"unrelated").unwrap();
+    assert!(
+        super::find_artifact(&dir, &roots.candidates("t0.wiff"), |s| [
+            format!("idx-{s}.mzidx"),
+            format!("{s}.mzidx")
+        ])
+        .is_none()
+    );
+    // Truly unmapped names still fall back to their bare stem.
+    assert_eq!(roots.candidates("unmapped.mzML"), vec!["unmapped"]);
 
     let empty = temp_dir("empty");
     assert_eq!(
@@ -152,6 +167,26 @@ fn two_sample_wiff_flow_missing_finds_index_and_detections() {
         missing_list(&doc_none).is_empty(),
         "{:?}",
         missing_list(&doc_none)
+    );
+
+    // Removing the mapped indexes must not fall back to unrelated colliding bare-stem indexes.
+    std::fs::copy(out.join("idx-run-1.mzidx"), out.join("idx-t0.mzidx")).unwrap();
+    std::fs::copy(out.join("idx-run-2.mzidx"), out.join("idx-t60.mzidx")).unwrap();
+    std::fs::remove_file(out.join("idx-run-1.mzidx")).unwrap();
+    std::fs::remove_file(out.join("idx-run-2.mzidx")).unwrap();
+    let gone = flow_missing(&[p(&out), "--mz", "229.08", "--da", "0.5", "--json"]);
+    assert_eq!(gone.code, 0, "{}", gone.stderr);
+    let doc_gone = parse(&gone.stdout).unwrap();
+    assert_eq!(
+        doc_gone.get("case").and_then(Value::str),
+        Some("undecided"),
+        "{}",
+        String::from_utf8_lossy(&gone.stdout)
+    );
+    assert!(
+        missing_list(&doc_gone).contains(&"index"),
+        "{:?}",
+        missing_list(&doc_gone)
     );
     let _ = std::fs::remove_dir_all(&dir);
 }

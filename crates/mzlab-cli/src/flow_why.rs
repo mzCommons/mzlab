@@ -104,26 +104,38 @@ fn text_of(path: Option<PathBuf>) -> Option<String> {
 }
 
 /// Candidate file-name roots for each series column: `plan.json` (`file_roots`) joined with `prov.json` entity labels maps multi-sample inputs
-/// (`FILE.wiff@2` -> `FILE-2`) and case-colliding names to the exact artifact names written by `flow run`; `stem(name)` stays as fallback.
+/// (`FILE.wiff@2` -> `FILE-2`) and case-colliding names to the exact artifact names written by `flow run`. A matched or ambiguous mapping never
+/// falls back to a bare `stem(name)` so a missing mapped artifact cannot borrow another sample's file; only truly unmapped names fall back.
 struct FileRoots {
-    by_label: HashMap<String, String>,
+    by_label: HashMap<String, Option<String>>,
     by_label_stem: HashMap<String, Option<String>>,
     by_input: HashMap<String, String>,
+}
+
+fn record_root(map: &mut HashMap<String, Option<String>>, key: String, root: &str) {
+    map.entry(key)
+        .and_modify(|slot| {
+            if slot.as_deref() != Some(root) {
+                *slot = None;
+            }
+        })
+        .or_insert_with(|| Some(root.to_string()));
 }
 
 impl FileRoots {
     fn load(dir: &Path) -> Self {
         let mut by_input = HashMap::new();
+        let mut by_label_stem = HashMap::new();
         if let Some(plan) = std::fs::read(dir.join("plan.json"))
             .ok()
             .and_then(|b| mzlab_core::flow::parse(&b).ok())
         {
             for (input, root) in plan.inputs.iter().zip(mzlab_core::flow::file_roots(&plan)) {
+                record_root(&mut by_label_stem, stem(&input.name), &root);
                 by_input.insert(input.name.clone(), root);
             }
         }
         let mut by_label = HashMap::new();
-        let mut by_label_stem: HashMap<String, Option<String>> = HashMap::new();
         if let Some(prov) = std::fs::read(dir.join("prov.json"))
             .ok()
             .and_then(|b| mzlab_core::json::parse(&b).ok())
@@ -136,16 +148,8 @@ impl FileRoots {
                 let Some(label) = val.get("label").and_then(Value::str) else {
                     continue;
                 };
-                by_label.insert(label.to_string(), root.clone());
-                let ls = stem(label);
-                by_label_stem
-                    .entry(ls)
-                    .and_modify(|slot| {
-                        if slot.as_deref() != Some(root.as_str()) {
-                            *slot = None;
-                        }
-                    })
-                    .or_insert_with(|| Some(root.clone()));
+                record_root(&mut by_label, label.to_string(), root);
+                record_root(&mut by_label_stem, stem(label), root);
             }
         }
         Self {
@@ -156,24 +160,21 @@ impl FileRoots {
     }
 
     fn candidates(&self, name: &str) -> Vec<String> {
-        let s = stem(name);
-        let mut out = Vec::new();
-        let mut push = |r: &str| {
-            if !r.is_empty() && !out.iter().any(|x| x == r) {
-                out.push(r.to_string());
-            }
-        };
-        if let Some(r) = self.by_label.get(name) {
-            push(r);
+        if let Some(slot) = self.by_label.get(name) {
+            return slot.iter().cloned().collect();
         }
         if let Some(r) = self.by_input.get(name) {
-            push(r);
+            return vec![r.clone()];
         }
-        if let Some(Some(r)) = self.by_label_stem.get(&s) {
-            push(r);
+        let s = stem(name);
+        if let Some(slot) = self.by_label_stem.get(&s) {
+            return slot.iter().cloned().collect();
         }
-        push(&s);
-        out
+        if s.is_empty() {
+            Vec::new()
+        } else {
+            vec![s]
+        }
     }
 }
 
