@@ -38,5 +38,18 @@
       "tools/reader_coverage.py"
     ],
     "seen": 1798362111
+  },
+  "REF-SELECTED-ION-CHARGE": {
+    "branch": "codex/selected-ion-charges",
+    "created": 1798363046,
+    "expires": 1798377446,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "tests/test_reference_charges.py",
+      "tools/external_mzml.py",
+      "tools/external_reference.py"
+    ],
+    "seen": 1798363046
   }
 }
