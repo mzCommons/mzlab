@@ -44,8 +44,9 @@
     const first = /** @type {any[]} */ ([]), rest = /** @type {any[]} */ ([]), kept = Object.keys(params).some(k => k.endsWith("_contains") && params[k]);
     for (const c of doc.compounds) {
       const s = c.spectra.find((/** @type {any} */ x) => names.some(n => same(n.entry, x.accession)))
-        || (names.some(n => same(n.name, c.name)) && c.spectra[0]);
-      if (s) first.push({ ...s, name: c.name, compound: c }); else if (!kept) rest.push({ ...c.spectra[0], name: c.name, compound: c });
+        || c.spectra.find((/** @type {any} */ x) => names.some(n => same(n.name, x.name || c.name)));
+      const chosen = s || (!kept && c.spectra[0]);
+      if (chosen) (s ? first : rest).push({ ...chosen, name: chosen.name || c.name, compound: c });
     }
     return [...first, ...rest].slice(0, MOST);
   }
