@@ -83,8 +83,10 @@ fn cut_mea_gz_reports_missing_spectra_or_zlib_error() {
     let short_packed = gzip(&raw[..raw.len() - 24]);
     let mut short = open_gz(short_packed).unwrap();
     let loss = short.losses(0).unwrap();
-    assert_eq!(loss.traces, 2);
-    assert_eq!(loss.cause, mzlab_core::readers::TRUNCATED);
+    assert_eq!(
+        (loss.lost(), loss.traces, loss.cause),
+        (0, 1, mzlab_core::readers::TRUNCATED)
+    );
 
     // Cut inside the gzip header / magic bytes: recognized as damaged and rejected with err.file.zlib.
     let packed = gzip(&raw);
