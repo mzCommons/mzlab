@@ -51,3 +51,45 @@ fn trap_only_evidence_does_not_transfer_to_beam_cid() {
     assert!(ring(Activation::CidTrap).contains(&"loss_c3o2_ring_neg"));
     assert!(ring(Activation::Beam).is_empty());
 }
+
+#[test]
+fn linked_co_requires_a_supported_preceding_loss() {
+    let first = DirectFragment {
+        precursor: "C3H8NO",
+        product: "C3H5O",
+        adduct: "[M+H]+",
+        product_charge: 1,
+        activation: Activation::Beam,
+    };
+    let mut second = DirectFragment {
+        precursor: "H5C3O",
+        product: "C2H5",
+        adduct: "[M+H]+",
+        product_charge: 1,
+        activation: Activation::CidTrap,
+    };
+    let t = tabella_regole();
+    assert!(t.loss_hints(&second).is_empty());
+    let rows = t.sequential_loss_hints(&first, &second);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].0.id, "loss_co_acylium");
+    assert_eq!(rows[0].1.len(), 1);
+    assert_eq!(rows[0].1[0].id, "loss_nh3_amide");
+    second.product_charge = -1;
+    assert!(t.sequential_loss_hints(&first, &second).is_empty());
+    second.product_charge = 1;
+    second.adduct = "[M+NH4]+";
+    assert!(t.sequential_loss_hints(&first, &second).is_empty());
+    let salt = DirectFragment {
+        adduct: "[M+NH4]+",
+        ..first
+    };
+    assert!(!t.loss_hints(&salt).is_empty());
+    assert!(t.sequential_loss_hints(&salt, &second).is_empty());
+    second.adduct = first.adduct;
+    for (start, end) in [("C4H5O", "C3H5"), ("C3H5O", "C2H6"), ("C3H5O", "29")] {
+        second.precursor = start;
+        second.product = end;
+        assert!(t.sequential_loss_hints(&first, &second).is_empty());
+    }
+}
