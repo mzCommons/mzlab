@@ -220,3 +220,9 @@ pub const SHIMADZU_QTOF: &[(&str, &str)] = &[
     ),
     ("operator, computer, paths and file names", IDENTITY),
 ];
+
+/// Quadera measurement files (docs/agenti/small-formats.md).
+pub const QMP: &[(&str, &str)] = &[
+    ("instrument settings", NOT_DECODED),
+    ("display layout", OUT_OF_MODEL),
+];
