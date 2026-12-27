@@ -33,19 +33,27 @@ def check(browser):
     mini = row.get_by_role("img", name="Largest at 0 h")
     tip = dialog.locator(".flow-point")
 
+    def hover_mean(chart):
+        # ResizeObserver replaces the expanded SVG. Let it redraw, then allow the
+        # scroll event that dismisses old tooltips to fire before moving the pointer.
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        chart.evaluate("""svg => {
+            svg.scrollIntoView({block: "center", inline: "center", behavior: "instant"});
+            return new Promise(done => requestAnimationFrame(done));
+        }""")
+        chart.locator("circle").nth(1).hover()
+
     def inspect(chart):
         for w, h, theme in [(1280, 800, "light"), (1440, 900, "dark"), (1180, 820, "light"), (820, 1180, "dark"), (390, 844, "light")]:
             page.set_viewport_size(dict(width=w, height=h))
             page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
             page.evaluate("zoom => document.documentElement.style.zoom = zoom", 1.25 if w == 820 else 1)
-            chart.scroll_into_view_if_needed()
-            chart.locator("circle").nth(1).hover()
+            hover_mean(chart)
             expect(tip).to_contain_text("Mean area 12")
             assert tip.evaluate("el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }")
             page.keyboard.press("Escape")
         page.set_viewport_size(dict(width=1280, height=800))
-        chart.scroll_into_view_if_needed()
-        chart.locator("circle").nth(1).hover()
+        hover_mean(chart)
         for text in ["2 h · Mean area 12", "first.mzML · 16", "second.mzML · 8", "empty.mzML · Not measured"]:
             expect(tip).to_contain_text(text)
         page.keyboard.press("Escape")
