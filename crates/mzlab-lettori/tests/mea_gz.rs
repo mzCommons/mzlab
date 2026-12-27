@@ -5,6 +5,7 @@
 mod reader_text;
 
 mod common_exchange;
+mod common_sqlite;
 
 use std::io::Write;
 
