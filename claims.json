@@ -88,6 +88,31 @@
     ],
     "seen": 1798379176
   },
+  "LECO-PEG": {
+    "branch": "claude/project-thread-ehy9r3",
+    "created": 1798379440,
+    "expires": 1798393840,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/unzip_cmd.rs",
+      "crates/mzlab-core/src/mzmlwrite/source_terms.rs",
+      "crates/mzlab-core/src/runname.rs",
+      "crates/mzlab-core/src/samples/time_token.rs",
+      "crates/mzlab-lettori/src/not_carried.rs",
+      "crates/mzlab-lettori/src/refusal.rs",
+      "crates/mzlab-lettori/src/textcopy.rs",
+      "crates/mzlab-lettori/tests/reader_mutations.rs",
+      "mzlab/project.py",
+      "mzlab/web/cartella-carica.js",
+      "mzlab/web/lang/en/errors-file.js",
+      "mzlab/web/ordine.js",
+      "tests/test_formati_noti.py",
+      "tests/test_lettori_parita.py",
+      "tools/reader_coverage.py"
+    ],
+    "seen": 1798379440
+  },
   "LIP-RESOLUTION": {
     "branch": "codex/lipid-resolution",
     "checkout": "e8965271ebd14b1690bc7a977df46b66",
