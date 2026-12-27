@@ -1,1 +1,14 @@
-{}
+{
+  "SRS-RGA": {
+    "branch": "codex/srs-rga",
+    "created": 1798359445,
+    "expires": 1798373845,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lettori/src/srs.rs",
+      "crates/mzlab-lettori/src/srs/tests.rs"
+    ],
+    "seen": 1798359445
+  }
+}
