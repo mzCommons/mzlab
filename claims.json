@@ -33,18 +33,6 @@
     ],
     "seen": 1798408324
   },
-  "NIGHT-52180127766": {
-    "branch": "codex/night-hover-9019",
-    "checkout": "e5a8f594cb034c35b544a2e67f188d31",
-    "created": 1798413225,
-    "expires": 1798427625,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-panels.css"
-    ],
-    "seen": 1798413225
-  },
   "NIGHT-DROP-9019": {
     "branch": "codex/night-drop-9019",
     "checkout": "9b2d1b5e849f457c83a3ffbb5c06581e",
