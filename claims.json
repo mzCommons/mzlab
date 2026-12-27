@@ -141,6 +141,7 @@
   },
   "PFEIFFER-QMP": {
     "branch": "codex/pfeiffer-qmp",
+    "checkout": "81b427e2373246b4aef88b5a45992055",
     "created": 1798384712,
     "expires": 1798413512,
     "lease": 28800,
