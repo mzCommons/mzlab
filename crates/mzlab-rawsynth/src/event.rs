@@ -80,6 +80,8 @@ pub struct Event {
     pub source_fragmentation: bool,
     pub turbo: bool,
     pub compensation: bool,
+    /// A collision added to the electron transfer (byte 120: a real event writes 1 for on).
+    pub supplemental: bool,
 }
 
 impl Event {
@@ -103,6 +105,7 @@ impl Event {
             source_fragmentation: false,
             turbo: false,
             compensation: false,
+            supplemental: false,
         }
     }
 
@@ -200,7 +203,7 @@ impl Event {
                 p[112..120].copy_from_slice(&r.energy.to_le_bytes());
             }
         }
-        p[120] = isolation;
+        p[120] = if self.supplemental { 1 } else { isolation };
         p[121] = ANY;
         p[122] = on(self.compensation, absent);
         // how many values the voltage has: one, or not said

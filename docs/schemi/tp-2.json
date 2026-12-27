@@ -23,6 +23,15 @@
    "type": "number",
    "description": "m/z of the ion of the parent when it is a member of its row (the reference ion of the row is a fragment of it, stronger in the source); absent when the parent is the reference ion"
   },
+  "scale": {
+   "type": "object",
+   "required": ["structure", "ms2"],
+   "properties": {
+    "structure": {"type": "boolean", "description": "the parent had a structure (its pieces were used)"},
+    "ms2": {"type": "boolean", "description": "the parent had an MS2 spectrum"}
+   },
+   "description": "which of the four sets of weights scored the rows of the run; only when the rows were scored (tp.score) and the file kept it"
+  },
   "params": {
    "type": "object",
    "description": "the thresholds that were used",

@@ -78,6 +78,9 @@ jobs:
           sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$ver" --jq .sha)
           ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=mzlab-store-exe-$ver&per_page=100" \
             --jq "[.artifacts[] | select(.expired | not) | select(.workflow_run.head_sha == \"$sha\")][].id")
+          # started by hand from main: the file types and the icons are those of the version too, or the package claims files that this program cannot open
+          git fetch -q --depth 1 origin "$sha"
+          git checkout -q FETCH_HEAD -- crates/mzlab-desktop/tauri.conf.json crates/mzlab-desktop/icons
           [ -n "$ids" ] || { echo "::error::no artifact mzlab-store-exe-$ver of commit $sha (release.yml keeps it 30 days): run release.yml again for this version"; exit 1; }
           # a release run could keep the ARM64 program under the same name: take the x64 one, whatever the order
           found=""
@@ -87,6 +90,7 @@ jobs:
             if python tools/store_msix.py --exe store-in/mzlab.exe --out store-probe --version "$ver" --arch x64 --no-pack; then found="$id"; break; fi
           done
           [ -n "$found" ] || { echo "::error::no artifact mzlab-store-exe-$ver of commit $sha holds the x64 program"; exit 1; }
+          echo "file types of $ver:" $(grep -oE 'FileType>\.[a-z0-9.]+' store-probe/layout/AppxManifest.xml | cut -d'>' -f2)
           echo "VERSION=$ver" >> "$GITHUB_ENV"
       - name: Pack the MSIX with the Partner Center identity
         shell: bash

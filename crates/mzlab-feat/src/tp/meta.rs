@@ -53,6 +53,13 @@ impl TpBlock {
             }
             j.raw("]");
         }
+        if let Some((structure, ms2)) = self.scale {
+            j.raw(",\"scale\":{\"structure\":")
+                .raw(if structure { "true" } else { "false" })
+                .raw(",\"ms2\":")
+                .raw(if ms2 { "true" } else { "false" })
+                .raw("}");
+        }
         if !self.network.is_empty() {
             j.raw(",\"network\":[");
             for (i, x) in self.network.iter().enumerate() {
@@ -94,6 +101,12 @@ impl TpBlock {
                     .unwrap_or(false),
             },
             roles: v.get("roles").map(|o| roles_from(v, o)),
+            scale: v.get("scale").and_then(|o| {
+                Some((
+                    o.get("structure").and_then(Value::bool)?,
+                    o.get("ms2").and_then(Value::bool)?,
+                ))
+            }),
             fit_candidates: v
                 .get("fit_candidates")
                 .map(|a| a.arr())
