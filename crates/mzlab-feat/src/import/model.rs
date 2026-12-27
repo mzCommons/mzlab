@@ -118,6 +118,8 @@ pub struct Table {
     pub sha256: String,
     pub pol: i32,
     pub features: Vec<Feature>,
+    /// Source rows outside the identity candidates, linked by zero-based feature index when unique.
+    pub lipid_annotations: Vec<Rec>,
     pub by_id: HashMap<String, usize>,
     pub samples: Vec<String>,
     pub edges: Vec<Edge>,
@@ -185,6 +187,7 @@ impl Table {
             sha256: String::new(),
             pol,
             features: vec![],
+            lipid_annotations: vec![],
             by_id: HashMap::new(),
             samples: vec![],
             edges: vec![],
@@ -347,6 +350,14 @@ pub fn table_json(t: &Table) -> String {
     }
     o.raw("],\"samples\":");
     o.strs(&t.samples);
+    if !t.lipid_annotations.is_empty() {
+        o.raw(",\"lipidAnnotations\":[");
+        for (i, a) in t.lipid_annotations.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" });
+            rec(&mut o, a);
+        }
+        o.raw("]");
+    }
     o.raw(",\"edges\":[");
     for (i, e) in t.edges.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })

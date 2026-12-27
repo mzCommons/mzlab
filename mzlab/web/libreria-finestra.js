@@ -6,7 +6,7 @@ import { candidateFields, copyCss } from "./libreria-copia.js";
 import { mount, selected, explain } from "./libreria-revisione.js";
 import { reviewButton } from "./libreria-review.js";
 import { wireStrip, lossCands } from "./libreria-fascia.js"; import { wireZoom } from "./libreria-zoom.js";
-import { smilesSvg } from "./mol-svg.js";
+import { smilesSvg, hasStereo } from "./mol-svg.js";
 import { CSS } from "./libreria-finestra-css.js";
 import { whyBelow, noneAbove, tabLabel, rowWhy, detailNote } from "./libreria-sotto-soglia.js";
 import { phys, cleanName, UNNAMED, valOf, allRow, allHead, thSort, cmp, foldRows } from "./libreria-tutti-riga.js"; import { triage } from "./libreria-triage.js";
@@ -276,7 +276,7 @@ function closeBig(/** @type {HTMLElement} */ d, back = true) {
 function bigStructure(/** @type {HTMLElement} */ d, /** @type {HTMLElement} */ from, /** @type {string} */ name) {
   closeBig(d, false); const smi = from.dataset.smi || ""; from.setAttribute("data-big", "1");
   const w = document.createElement("div"); w.className = "lw-big"; w.id = "li-big"; w.setAttribute("role", "dialog");
-  w.innerHTML = h`<div class="lw-bigsvg" role="img" aria-label="${t("lw.th.bigAria", { name })}"><span class="sm muted">…</span></div><code tabindex="0">${smi}</code><button type="button" id="li-big-x">${raw(t("common.close"))}</button>`;
+  w.innerHTML = h`<div class="lw-bigsvg" role="img" aria-label="${t("lw.th.bigAria", { name })}"><span class="sm muted">…</span></div><span class="sm">${hasStereo(smi) ? t("lw.view.stereo") + " · " : ""}${t("lw.view.reference")}</span><code tabindex="0">${smi}</code><button type="button" id="li-big-x">${raw(t("common.close"))}</button>`;
   d.appendChild(w); window.CLOSABLE?.add(w, () => closeBig(d), from);
   /** @type {HTMLElement} */ (w.querySelector("#li-big-x")).onclick = () => closeBig(d);
   /** @type {HTMLElement} */ (w.querySelector("#li-big-x")).focus();

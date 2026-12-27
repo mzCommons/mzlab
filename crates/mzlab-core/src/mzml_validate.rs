@@ -114,12 +114,18 @@ impl Report {
 /// Reads the whole mzML once, calling `sink` for every spectrum and chromatogram in file order. An error is a read that failed; a malformed file is a
 /// `Problem` of the report.
 pub fn analyze<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Report> {
-    structure::run(reader, sink)
+    structure::run(reader, sink, usize::MAX)
 }
 
 /// `analizza` with nobody listening.
 pub fn validate<R: Read>(reader: R) -> Result<Report> {
     analyze(reader, &mut |_| {})
+}
+
+/// Like validate, but refuse an XML event or captured text field larger than
+/// the given byte budget. The budget resets between events, regardless of file size.
+pub fn validate_with_event_limit<R: Read>(reader: R, bytes: usize) -> Result<Report> {
+    structure::run(reader, &mut |_| {}, bytes)
 }
 
 /// The check every conversion makes on the mzML it has just written: `Ok` when the validator finds no error, else `err.file.mzmlInvalid` with the first

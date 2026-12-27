@@ -31,7 +31,7 @@ fn no_common_peaks_score_zero() {
     let a = sp(&[100.0, 150.0, 200.0], &[10.0, 5.0, 2.0], 0.0);
     let b = sp(&[101.0, 151.5, 300.0], &[10.0, 5.0, 2.0], 0.0);
     let r = pair_scores(&a, &b, 0.01);
-    assert!(r.cosine == 0.0 && r.entropy.abs() < 1e-12 && r.shared == 0 && r.explained == 0.0);
+    assert!(r.cosine == 0.0 && r.entropy == 0.0 && r.shared == 0 && r.explained == 0.0);
 }
 
 #[test]
