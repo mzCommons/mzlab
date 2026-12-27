@@ -9,7 +9,7 @@
 | GRAMS | `.spc` with mass spectra, a chromatogram or a diode array | directly |
 | GAML and AnIML | `.gaml`, `.animl` with mass spectra, chromatograms or a diode array | directly |
 | mzDB | `.mzdb` | directly |
-| Spectra saved as text | `.mgf`, `.ms1`, `.ms2`, `.dta`, `.pkl`, or two columns of m/z and intensity (`.xy`, `.txt`) | directly, one file at a time: not from a folder or a `.zip` |
+| Spectra saved as text | `.mgf`, `.ms1`, `.ms2`, `.dta`, `.pkl`, or two columns of m/z and intensity (`.xy`, `.txt`) | Select files directly. Folder scans ignore peak lists. A `.zip` can also supply MGF, MS1, MS2 and PKL if it contains no recognized run. For multiple DTA spectra, put a line like `=== "sample.dta" ===` before each spectrum. Blank lines alone do not separate spectra. |
 | G.A.S. GC-IMS | `.mea` of the FlavourSpec: chromatograms only, since the instrument measures no mass | directly |
 | Shimadzu Axima (MALDI) | the `.run`, `.raw` and `.cal` of a spectrum | open the three files together, or their folder |
 | Thermo | `.raw` | directly, in the site and in the app |
