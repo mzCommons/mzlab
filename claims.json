@@ -1,1 +1,13 @@
-{}
+{
+  "SIRIUS-SEND": {
+    "branch": "claude/sirius-send",
+    "created": 1798343254,
+    "expires": 1798357654,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/sirius_send.rs"
+    ],
+    "seen": 1798343254
+  }
+}
