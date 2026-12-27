@@ -90,6 +90,7 @@
       "tests/test_lettori_wasm.py",
       "tests_e2e/e2e_converti.py",
       "tests_e2e/e2e_leco.py",
+      "tests_e2e/leco_fixture.py",
       "tools/ci_prebuilt.py",
       "tools/controlla_i18n.py",
       "tools/moduli/lettori-misc.toml",
