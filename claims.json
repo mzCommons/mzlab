@@ -157,6 +157,20 @@
     ],
     "seen": 1798379197
   },
+  "MEA-GZ-READER": {
+    "branch": "ag/mea-gz-reader",
+    "created": 1798382870,
+    "expires": 1798397270,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-lettori/src/mea.rs",
+      "crates/mzlab-lettori/src/mea_gz.rs",
+      "crates/mzlab-lettori/src/open/mzml_gz.rs",
+      "crates/mzlab-lettori/tests/mea_gz.rs"
+    ],
+    "seen": 1798382870
+  },
   "PFEIFFER-QMP": {
     "branch": "codex/pfeiffer-qmp",
     "checkout": "81b427e2373246b4aef88b5a45992055",
