@@ -435,10 +435,10 @@ fn grouped_stereoisomers_reference_scope_and_analyst_provenance_round_trip() {
     let mut ps = parts();
     ps.push(part(Role::Hits, "ali.json", candidates.as_bytes()));
     ps.push(part(Role::Output, "match.json", libmatch.as_bytes()));
-    let zip = write(&ps).unwrap();
+    let zip = write(ps).unwrap();
     let reopened = read(&zip).unwrap();
     // Re-packing the reopened parts produces byte-identical package output.
-    assert_eq!(write(&reopened.parts).unwrap(), zip);
+    assert_eq!(write(reopened.parts.clone()).unwrap(), zip);
 
     let hits = reopened
         .parts
