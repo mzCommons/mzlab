@@ -13,5 +13,16 @@
       "tests/test_feat_table_wasm.py"
     ],
     "seen": 1798368567
+  },
+  "UI-HARMONY-WIFF": {
+    "branch": "codex/ui-wiff-selection",
+    "created": 1798369576,
+    "expires": 1798383976,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app-pbar.css"
+    ],
+    "seen": 1798369576
   }
 }
