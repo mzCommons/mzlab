@@ -25,20 +25,6 @@
     ],
     "seen": 1798367570
   },
-  "PFEIFFER-QMP": {
-    "branch": "codex/pfeiffer-qmp",
-    "checkout": "81b427e2373246b4aef88b5a45992055",
-    "created": 1798367409,
-    "expires": 1798381809,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-desktop/linux/mzlab-mime.xml",
-      "crates/mzlab-desktop/tauri.conf.json",
-      "crates/mzlab-desktop/windows/associations.nsh"
-    ],
-    "seen": 1798367409
-  },
   "UI-HARMONY-DRAW": {
     "branch": "codex/ui-draw-tools",
     "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
