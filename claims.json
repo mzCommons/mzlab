@@ -1,19 +1,4 @@
 {
-  "FOLDER-LIST-LOST-CLICK": {
-    "branch": "codex/folder-list-lost-click",
-    "checkout": "1b46d53532674b10ac500bbbe02c6b30",
-    "created": 1798354110,
-    "expires": 1798382910,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "CHANGELOG.md",
-      "mzlab/web/cartella-puntata.js",
-      "tests/test_caricamento_pagina.py",
-      "tests_e2e/e2e_cartella_puntata.py"
-    ],
-    "seen": 1798354110
-  },
   "MZML-VALIDATE-GZIP": {
     "branch": "codex/mzml-validate-gzip",
     "checkout": "ee60c1a63698464fa48d96cf089fde6f",
