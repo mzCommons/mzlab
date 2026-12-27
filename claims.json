@@ -190,33 +190,6 @@
     ],
     "seen": 1798378625
   },
-  "MZML-REQUIRED-CHILDREN": {
-    "branch": "ag/mzml-required-children",
-    "checkout": "f68f84bd70334962b6fb0788478ebac5",
-    "created": 1798377509,
-    "expires": 1798391909,
-    "lease": 14400,
-    "notes": [
-      {
-        "at": 1798377638,
-        "by": "Antigravity",
-        "text": "Draft PR #8954 open at 1dd33799884149e8d8244e23a9959b01cdcb3e2c; awaiting CI + Codex C review/merge."
-      },
-      {
-        "at": 1798378401,
-        "by": "Antigravity",
-        "text": "Draft PR #8954 updated to 89acfd69bb2fd55c95c966baea0898443e778adf after merging origin/main (#8871 3-arg structure::run)."
-      }
-    ],
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/mzml_validate/structure.rs",
-      "crates/mzlab-core/src/mzml_validate/structure/closes.rs",
-      "crates/mzlab-core/src/mzml_validate/structure/opens.rs",
-      "crates/mzlab-core/src/mzml_validate/structure/req_tests.rs"
-    ],
-    "seen": 1798377509
-  },
   "TEXT-SPECTRA": {
     "branch": "codex/text-spectra",
     "checkout": "54482d61be244b48853d97d8ebf3a371",
