@@ -309,12 +309,15 @@
       info: { status: statusOf(r), rivals: byId.get(String(r.id))?.rivals || [], decision: decisions.get(r.id), level: levelOf(r), said: other.get(String(r.id)) } });
     host.append(filters, view);
     /** @param {any[]} rows */
-    function draw(rows, extra = /** @type {any[]} */ ([])) {
+    function draw(rows, extra = /** @type {any[]} */ ([]), tp = false) {
       const grid = document.createElement("table"), head = grid.createTHead().insertRow(), cols = [...course, ...extra];
       for (const h of [...heads(levels, trend?.head), ...cols.map(c => c.head)]) {
         h.scope = "col";
         head.append(h);
       }
+      about.previews?.reset();
+      const previews = tp && about.previews;
+      if (previews) head.cells[0].after(previews.heading());
       const body = grid.createTBody();
       let limit = 0;
       const more = button(I18N.t("flow.start.show.more"), page);
@@ -328,6 +331,7 @@
           if (product(r)) map?.bind(r, show);
           chem(show, show.textContent || "", { formulas: [r.proposal?.formula] });
           const name = tr.insertCell();
+          if (previews) previews.cell(tr.insertCell(), r, known(r), show);
           ionNames(name, show, hits.get(String(r.id)) || [], r, digits);
           // a product without a formula says how far it is from the molecule
           const far = isTp(r) && !proposed(r) && about.parent ? r.mz - about.parent.mz : 0;
@@ -349,11 +353,11 @@
     /** @param {string} name @param {(r:any)=>boolean} match */
     function tab(name, match) {
       const rows = () => match === product ? U.order.sort(products(doc)) : doc.rows.filter(match);
-      const mine = match === product ? U.order.columns(products(doc), () => draw(rows(), mine)) : [];
+      const mine = match === product ? U.order.columns(products(doc), () => draw(rows(), mine, match === product)) : [];
       const b = button(name + " (" + rows().length + ")", () => {
         clear();
         for (const el of filters.children) { el.setAttribute("aria-pressed", String(el === b)); el.classList.toggle("was", el === b); }
-        draw(rows(), mine);
+        draw(rows(), mine, match === product);
       });
       b.setAttribute("aria-pressed", String(!filters.children.length));
       filters.append(b);
@@ -430,6 +434,10 @@
     const open = F.dataFiles?.() || [], change = open.length && g.files?.every((/** @type {any} */ f) => open.includes(f.file) || open.includes(F.diskOf(f.file))) ? (/** @type {any} */ set) => { U.goal = { group: g.group, ...set }; newRun(host, "find"); } : null;
     const arcs = schemeId && group?.files?.find((/** @type {any} */ f) => f.name === schemeId + ".csv")?.text;
     const about = { F, arcs, polarity: U.words.polarity(plan), change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
+    if (about.sites?.parent && doc.rows.some(isTp)) {
+      await G.TPLAZY.load("flow-button-previews.js");
+      Object.assign(about, { previews: U.productPreviews() });
+    }
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;

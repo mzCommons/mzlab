@@ -1,0 +1,88 @@
+"""Flow product structure column with synthetic evidence and a counted drawing service."""
+# covers: flow/lazy/flow-button-previews.js, flow/lazy/flow-button-result.js, flow/lazy/flow-button-structures.js, mzlab/web/app-flow-results.css
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+LAZY = ROOT / "flow/lazy"
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    page = browser.new_page(viewport={"width": 1280, "height": 720})
+    page.set_content('<div class="flow-table"><table><thead><tr><th>Signal</th></tr></thead><tbody></tbody></table></div>')
+    page.add_style_tag(path=ROOT / "mzlab/web/app-flow-results.css")
+    page.evaluate("""() => {
+      window.I18N = { t: key => key };
+      window.TPLAZY = {load: async () => {}};
+      window.QTOOLS = {guided: {
+        node: (tag, text) => Object.assign(document.createElement(tag), {textContent:text}),
+        button: (text, onclick) => Object.assign(document.createElement('button'), {onclick, textContent:text})
+      }};
+    }""")
+    for module in ("structures", "previews"):
+        page.add_script_tag(path=LAZY / f"flow-button-{module}.js")
+    page.evaluate("""() => {
+      const u = QTOOLS.guided, previews = u.productPreviews();
+      const rows = Array.from({length: 300}, (_,id) => ({
+        id, tp: id ? 'tp' : 'parent', ms2: id !== 3, proposal:{formula:'C',possible:id===4}
+      }));
+      const d = {parent:rows[0],sites:{parent:'P'}};
+      window.calls = [];
+      u.traces = {read: async () => ({doc:{ms2:{own:true}}})};
+      u.structures.answer = async r => ({said:{
+        answer:r.id === 2 ? 'zone' : r.id === 5 ? 'open' : 'structure',
+        zone:{atoms:[0]}, structures:Array(r.id===2?2:1).fill({smiles:'S'+r.id,explains:[],change:[0]})
+      }});
+      u.productPicture = async (spec, change) => {
+        calls.push(spec);
+        const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.dataset.spec = spec;
+        svg.dataset.change = change.join();
+        return {svg, at:[[10,10]], unit:4};
+      };
+      document.querySelector('tr').append(previews.heading());
+      window.fill = ids => {
+        previews.reset();
+        const body = document.querySelector('tbody');
+        body.replaceChildren();
+        for(const id of ids){
+          const row = body.insertRow(), show = u.button(String(id), () => window.opened = id);
+          row.insertCell().append(show);
+          previews.cell(row.insertCell(), rows[id], d, show);
+        }
+      };
+      fill(rows.map(r=>r.id));
+    }""")
+    cells = page.locator("td.tp-preview")
+    expect(cells.nth(1).locator("button svg")).to_have_attribute("data-spec", "S1")
+    expect(cells.nth(1).locator("button svg")).to_have_attribute("data-change", "0")
+    expect(cells.nth(2).locator("button path")).to_have_count(1)
+    expect(cells.nth(2).locator("button")).to_contain_text("×2")
+    expect(cells.nth(6).locator("button")).to_be_visible()
+    for i in (3, 4, 5):
+        expect(cells.nth(i)).to_be_empty()
+    assert len(page.evaluate("calls")) < 100
+    page.evaluate("fill([2,1,0])")
+    expect(cells.nth(2).locator("button svg")).to_have_attribute("data-spec", "P")
+    assert page.evaluate("calls.filter(x=>x==='S1').length") == 1
+    for theme in ("dark", "light"):
+        page.emulate_media(color_scheme=theme)
+        page.evaluate("document.documentElement.style.zoom='125%'")
+        link = cells.first.locator("button")
+        link.hover()
+        expect(cells.first.locator(".tp-enlarged")).to_be_visible()
+        page.mouse.move(700, 500)
+        page.locator("tbody button").first.focus()
+        page.keyboard.press("Tab")
+        expect(link).to_be_focused()
+        expect(cells.first.locator(".tp-enlarged")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(cells.first.locator(".tp-enlarged")).to_be_hidden()
+        page.keyboard.press("Enter")
+        assert page.evaluate("opened") == 2
+    page.set_viewport_size({"width": 820, "height": 1180})
+    expect(cells.first).to_be_hidden()
+    page.locator("tbody button").first.click()
+    assert page.evaluate("opened") == 2
+    browser.close()
