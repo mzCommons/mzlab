@@ -127,7 +127,10 @@ impl<R: ReadAt> Routes<R> {
         if path == "/api/scan_stats" {
             return Ok(Some(crate::scanstats::scan_stats_json(&self.idx.scans)));
         }
-        if !self.has_scans() {
+        // A smoothed XIC is still a trace when the sample has no scans. Let the
+        // normal route validate the query and smooth the same empty arrays as xic().
+        let smooth_xic = path == "/api/xic" && q.some("smooth").is_some();
+        if !self.has_scans() && !smooth_xic {
             return Ok(crate::mrmroutes::no_scans(path, q));
         }
         self.with_opts(q, |r| match path {
