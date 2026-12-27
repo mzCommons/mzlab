@@ -13,6 +13,7 @@
   },
   "LECO-QMP": {
     "branch": "claude/project-thread-ehy9r3",
+    "checkout": "fd5f12cb9bbb4473a6432341dc863f10",
     "created": 1798398198,
     "expires": 1798412598,
     "lease": 14400,
