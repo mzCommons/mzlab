@@ -99,6 +99,13 @@
     "created": 1798377509,
     "expires": 1798391909,
     "lease": 14400,
+    "notes": [
+      {
+        "at": 1798377638,
+        "by": "Antigravity",
+        "text": "Draft PR #8954 open at 1dd33799884149e8d8244e23a9959b01cdcb3e2c; awaiting CI + Codex C review/merge."
+      }
+    ],
     "owner": "Antigravity",
     "paths": [
       "crates/mzlab-core/src/mzml_validate/structure.rs",
