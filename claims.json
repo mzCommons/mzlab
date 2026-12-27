@@ -1,6 +1,7 @@
 {
   "MET-STUDY-BENCH": {
     "branch": "codex/met-study-bench",
+    "checkout": "bebd1255c323412ab0521036f0a47f99",
     "created": 1798364896,
     "expires": 1798379296,
     "lease": 14400,
