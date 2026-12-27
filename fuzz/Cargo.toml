@@ -163,6 +163,20 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_isodat"
+path = "fuzz_targets/lettori_isodat.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lettori_element"
+path = "fuzz_targets/lettori_element.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_xms"
 path = "fuzz_targets/lettori_xms.rs"
 test = false

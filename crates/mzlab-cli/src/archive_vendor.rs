@@ -52,11 +52,15 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "dx" if text_of(p) => "JCAMP-DX spectrum (IUPAC, open format)",
         "dx" => "OpenLab CDS injection (Agilent Technologies)",
         "prm" => "Clarity chromatogram (DataApex)",
-        "dat" | "asc" => "EZChrom Elite run or its text export (Agilent Technologies)",
+        "dat" => "EZChrom Elite run (Agilent Technologies) or ELEMENT ICP-MS run (Thermo Fisher Scientific)",
+        "asc" => "EZChrom Elite run as text (Agilent Technologies)",
         "res" | "result" => "UNICORN result of an ÄKTA system (Cytiva)",
         "cmbx" => "Chromeleon sequence backup (Thermo Fisher Scientific)",
         "ch" | "uv" => "ChemStation detector file (Agilent Technologies)",
         "xms" => "MS Workstation XMS run of a triple quadrupole (Varian, Bruker)",
+        "dxf" | "cf" | "did" | "caf" | "scn" => {
+            "Isodat run of an isotope-ratio mass spectrometer (Thermo Fisher Scientific)"
+        }
         "mbi" => "MOBILion MBI ion mobility run (MOBILion Systems)",
         "cdf" | "nc" => "ANDI-MS netCDF (ASTM E2077, open standard)",
         "mzxml" | "gz" => "mzXML (open format, Institute for Systems Biology)",
