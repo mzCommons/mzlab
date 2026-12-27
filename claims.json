@@ -51,5 +51,22 @@
       "crates/mzlab-lib/tests/entropy_zero.rs"
     ],
     "seen": 1798372815
+  },
+  "UI-FILE-TRANSFER-PROGRESS": {
+    "branch": "codex/ui-file-transfer-progress",
+    "created": 1798375748,
+    "expires": 1798390148,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/apertura-area.js",
+      "mzlab/web/app-landing.css",
+      "mzlab/web/conversione-carta.js",
+      "mzlab/web/index.html",
+      "mzlab/web/progresso.js",
+      "mzlab/web/upload-rows.js",
+      "tests_e2e/e2e_progresso.py"
+    ],
+    "seen": 1798375748
   }
 }
