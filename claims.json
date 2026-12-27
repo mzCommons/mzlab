@@ -1,18 +1,4 @@
 {
-  "AGILENT-ICP-B": {
-    "branch": "claude/agilent-icp",
-    "checkout": "aef58fc02c304f7889a10e05448c74f3",
-    "created": 1798378239,
-    "expires": 1798392639,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/agilent/icp.rs",
-      "crates/mzlab-core/tests/agilent_icp.rs"
-    ],
-    "seen": 1798378239
-  },
   "ANNOT-EXPORT-CANDIDATES": {
     "branch": "ag/annot-export-candidates",
     "checkout": "f68f84bd70334962b6fb0788478ebac5",
