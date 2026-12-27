@@ -18,7 +18,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage).
 
 ## `completions zsh`
 
-Zsh completion script.
+Zsh script.
 
 ```
 mzlab-cli completions zsh

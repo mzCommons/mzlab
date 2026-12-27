@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json file`. Every command also has `--json`
 
 ## `file list`
 
-What "Open folder" lists.
+Folder contents.
 
 ```
 mzlab-cli file list DIR [--out PATH]
@@ -28,7 +28,7 @@ See also: [`file inventory`](#file-inventory), [`file info`](#file-info), `sampl
 
 ## `file info`
 
-Samples, channels.
+Container, samples, channels.
 
 ```
 mzlab-cli file info FILE... [--sample LIST] [--out PATH]
@@ -98,7 +98,7 @@ See also: [`file list`](#file-list), `sample list`.
 
 ## `file verify`
 
-Output equals its sources?.
+Output equals sources?.
 
 ```
 mzlab-cli file verify OUT.wiff --against SRC.wiff...
@@ -249,7 +249,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage).
 
 ## `file validate`
 
-MzML validity check.
+Validity check.
 
 ```
 mzlab-cli file validate FILE.mzML...

@@ -226,7 +226,7 @@ See also: [`spectrum ions`](#spectrum-ions), [`spectrum get`](#spectrum-get), `f
 
 ## `spectrum ions`
 
-Ions of a mean spectrum.
+Mean-spectrum ions.
 
 ```
 mzlab-cli spectrum ions FILE [--rt A,B | --injection N] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]

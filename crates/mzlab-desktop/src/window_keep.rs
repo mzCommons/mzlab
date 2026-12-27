@@ -1,4 +1,4 @@
-//! The window opens where and how it was closed (rules and file: `mzlab_desktop::window_state`). Here the part that needs the window
+//! The window opens filling the screen it was closed on (rules and file: `mzlab_desktop::window_state`). Here the part that needs the window
 //! system: the screens of today, the builder, and the listener that notes every move and resize and writes it half a second later.
 
 use mzlab_desktop::window_state::{self as ws, Place, Rect, Saved, Screen, Seen};
@@ -7,8 +7,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{
-    App, AppHandle, Manager, PhysicalPosition, PhysicalSize, RunEvent, WebviewWindow,
-    WebviewWindowBuilder, WindowEvent,
+    App, AppHandle, Manager, PhysicalPosition, RunEvent, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent,
 };
 
 type Builder<'a> = WebviewWindowBuilder<'a, tauri::Wry, App>;
@@ -81,22 +81,22 @@ fn seen(win: &WebviewWindow) -> Option<Seen> {
 }
 
 /// The builder takes logical numbers, and with screens of different scale some systems place them by the scale of another screen:
-/// a normal window that did not land on the planned physical rectangle is put there once.
+/// a window that did not open on the planned screen is moved there and maximised again.
 fn settle(win: &WebviewWindow, p: &Place) {
-    if p.maximized || p.fullscreen {
+    if p.fullscreen {
         return;
     }
-    let Some(now) = seen(win) else { return };
-    let off = |a: i64, b: i64| (a - b).abs() > 2;
-    if off(i64::from(now.rect.w), i64::from(p.rect.w))
-        || off(i64::from(now.rect.h), i64::from(p.rect.h))
-    {
-        let _ = win.set_size(PhysicalSize::new(p.rect.w, p.rect.h));
-    }
-    if off(i64::from(now.rect.x), i64::from(p.rect.x))
-        || off(i64::from(now.rect.y), i64::from(p.rect.y))
-    {
+    let screens = screens_of(
+        win.available_monitors().unwrap_or_default(),
+        win.primary_monitor().ok().flatten(),
+    );
+    let Ok(Some(now)) = win.current_monitor() else {
+        return;
+    };
+    if ws::home(&p.rect, &screens).is_some_and(|s| *s != screen(&now)) {
+        let _ = win.unmaximize();
         let _ = win.set_position(PhysicalPosition::new(p.rect.x, p.rect.y));
+        let _ = win.maximize();
     }
 }
 
@@ -126,8 +126,7 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
 /// After the build: the listener. A drag sends hundreds of events: one write, half a second after the first of a burst, and one at close
 /// (one more at the exit of the app: `run_event`).
 pub fn start(win: &WebviewWindow, plan: Plan) {
-    // a restored saved window only: the first start is centred by the plan itself and a window manager may nudge it
-    if let (Some(p), Some(_)) = (&plan.place, &plan.saved) {
+    if let Some(p) = &plan.place {
         settle(win, p);
     }
     let Some(dir) = plan.dir else { return };
