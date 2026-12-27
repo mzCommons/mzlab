@@ -1,6 +1,7 @@
 {
   "MET-QC-DRIFT": {
     "branch": "codex/met-qc-drift",
+    "checkout": "5651b1e4b3684081aa8f6e04ef613c88",
     "created": 1798370340,
     "expires": 1798384740,
     "lease": 14400,
