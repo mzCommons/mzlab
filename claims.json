@@ -12,6 +12,18 @@
     ],
     "seen": 1798380225
   },
+  "ATTRIBUTIO-EXPORT-PAIRED-SOURCE": {
+    "branch": "ag/attributio-export-paired-source",
+    "created": 1798385560,
+    "expires": 1798399960,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-feat/src/attributio/export/ctx.rs",
+      "crates/mzlab-feat/tests/attributio_export_paired.rs"
+    ],
+    "seen": 1798385560
+  },
   "ATTRIBUTIO-GATES-EXACT": {
     "branch": "ag/attributio-gates-exact",
     "checkout": "f68f84bd70334962b6fb0788478ebac5",
