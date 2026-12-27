@@ -162,6 +162,7 @@
   },
   "MANUAL-SEARCH-COMPACT": {
     "branch": "ag/manual-search-compact",
+    "checkout": "f68f84bd70334962b6fb0788478ebac5",
     "created": 1798381088,
     "expires": 1798395488,
     "lease": 14400,
