@@ -48,6 +48,7 @@
   },
   "RELEASE-AUTO-PATCH": {
     "branch": "codex/release-auto-on",
+    "checkout": "a95634cd06af433c9b2d3c51f8c8aa3b",
     "created": 1798409917,
     "expires": 1798424317,
     "lease": 14400,
