@@ -1,6 +1,7 @@
 {
   "DESKTOP-EXPORT-PARTS": {
     "branch": "codex/desktop-export-parts",
+    "checkout": "b5a7037cd875469fa058c7d275321990",
     "created": 1798334803,
     "expires": 1798349203,
     "lease": 14400,
