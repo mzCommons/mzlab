@@ -147,24 +147,5 @@
       "tools/reader_coverage.py"
     ],
     "seen": 1798377891
-  },
-  "UI-UPDATE": {
-    "branch": "codex/ui-update-panel",
-    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
-    "created": 1798377786,
-    "expires": 1798392186,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/aggiorna-app.js",
-      "mzlab/web/aggiorna.js",
-      "mzlab/web/app-dialogs.css",
-      "mzlab/web/lang/contesto/more-press-xic.json",
-      "mzlab/web/lang/contesto/update-chip.json",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/lang/en/update-chip.js",
-      "tests_e2e/e2e_aggiorna.py"
-    ],
-    "seen": 1798377786
   }
 }
