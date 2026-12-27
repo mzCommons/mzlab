@@ -109,18 +109,6 @@
     ],
     "seen": 1798382013
   },
-  "LECO-PEG": {
-    "branch": "claude/project-thread-ehy9r3",
-    "checkout": "fd5f12cb9bbb4473a6432341dc863f10",
-    "created": 1798381413,
-    "expires": 1798395813,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-core/src/mzmlwrite/source_terms.rs"
-    ],
-    "seen": 1798381413
-  },
   "LIP-RESOLUTION": {
     "branch": "codex/lipid-resolution",
     "checkout": "e8965271ebd14b1690bc7a977df46b66",
