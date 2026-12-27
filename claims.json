@@ -13,5 +13,18 @@
       "tests_e2e/e2e_cartella_puntata.py"
     ],
     "seen": 1798354110
+  },
+  "MZML-VALIDATE-GZIP": {
+    "branch": "codex/mzml-validate-gzip",
+    "created": 1798355074,
+    "expires": 1798369474,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/mzml_validate/index.rs",
+      "crates/mzlab-core/src/mzml_validate/structure.rs",
+      "crates/mzlab-core/src/mzml_validate/tests.rs"
+    ],
+    "seen": 1798355074
   }
 }
