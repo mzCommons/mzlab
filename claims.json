@@ -47,6 +47,27 @@
     ],
     "seen": 1798398198
   },
+  "LIP-RESOLUTION": {
+    "branch": "codex/lipid-resolution",
+    "created": 1798408324,
+    "expires": 1798494724,
+    "lease": 86400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/export_mztab.rs",
+      "crates/mzlab-feat/src/export_mztab_evidence.rs",
+      "crates/mzlab-feat/src/flow_level",
+      "crates/mzlab-feat/src/import/mztab.rs",
+      "crates/mzlab-feat/src/import/mztab_text.rs",
+      "crates/mzlab-feat/tests/export_mztab_evidence.rs",
+      "crates/mzlab-feat/tests/lipid_resolution.rs",
+      "docs/users/lipid-resolution.md",
+      "mzlab/web/libreria-worker.js",
+      "mzlab/web/livelli.js",
+      "tests/test_livelli.py"
+    ],
+    "seen": 1798408324
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
