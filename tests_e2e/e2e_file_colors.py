@@ -1,6 +1,6 @@
 """File colours with many two-part files: a DDA file (Full Scan and MS2) has one colour, eight files have eight colours, the same in the list and in the chart; a colour stays
-with its file when others are removed or added and after a reload; from the ninth file on the line is thicker and the list shows that line. Synthetic DDA files, no laboratory data."""
-# covers: mzlab/web/sfumature.js
+with its file when others are removed or added and after a reload; from the ninth file on the plot line is thicker and only the checkbox carries the colour in the list. Synthetic DDA files, no laboratory data."""
+# covers: mzlab/web/sfumature.js, mzlab/web/lista-file.js, mzlab/web/app-files-panel.css
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shutil, tempfile
 from pathlib import Path
@@ -11,7 +11,7 @@ D, src = Path(tempfile.mkdtemp(prefix="file_colors_")), synth("file_colors") / d
 FILES = [str(shutil.copy(src, D / f"sample-{c}.mzML")) for c in "abcdefghij"]
 SHOTS = os.environ.get("SHOTS_COLORS")
 ROWS = """Object.fromEntries([...document.querySelectorAll('#flst .fl > input[data-k]')].map(b => { const f = E.files[+b.dataset.k], m = b.parentElement.querySelector('.file-line');
-  return [fileBase(f.file)[7], { list: b.style.getPropertyValue('--fc'), parts: [...new Set(sibsOf(f).map(x => x.color))], w: fwidth(f), mark: m ? m.getBoundingClientRect().height : 0 }]; }))"""
+  return [fileBase(f.file)[7], { list: b.style.getPropertyValue('--fc'), parts: [...new Set(sibsOf(f).map(x => x.color))], w: fwidth(f), mark: !!m }]; }))"""
 def rows(pg, n):
     wait_for_js(pg, f"document.querySelectorAll('#flst .fl > input[data-k]').length === {n} && E.files.every(f => !f._pre)", timeout=90000)
     return pg.evaluate(ROWS)
@@ -44,17 +44,46 @@ try:
             before = pg.evaluate(ROWS); pg.set_input_files("#pick", FILES[9:]); now = rows(pg, 9); j = now["j"]
             assert all(now[k]["list"] == before[k]["list"] and now[k]["w"] == 1 for k in before), now
             assert j["list"] == pg.evaluate("PAL[0]") and j["w"] > 1, j
-            assert all(x["mark"] > 0 for x in now.values()) and j["mark"] > max(now[k]["mark"] for k in before), now
+            assert not any(x["mark"] for x in now.values()), now
+            pg.evaluate("E.files.forEach(f => { f.vis = f.kind === 'full'; }); renderFileList(); redrawAll()")
+            wait_for_js(pg, "E.panels.some(q => q._a?.sr?.length === 9)")
+            plotted = pg.evaluate("Object.fromEntries(E.panels.find(q => q._a?.sr?.length === 9)._a.sr.map(s => [fileBase(E.files[s.k].file)[7], [s.color, s.w]]))")
+            assert plotted == {k: [x["list"], x["w"]] for k, x in now.items()}, plotted
             seen.clear(); seen.update(now)
             if SHOTS:
                 pg.evaluate("(() => { E.files.forEach(f => { f.vis = f.kind === 'full' && !f.gone; }); renderFileList(); redrawAll(); })()"); frames(pg, 30); pg.screenshot(path=f"{SHOTS}/nine.png")
                 pg.evaluate("UIP.theme = 'dark'; uipApply(); paintFiles(); renderFileList(); redrawAll()"); frames(pg, 30); pg.screenshot(path=f"{SHOTS}/nine-dark.png")
                 pg.evaluate("UIP.theme = 'light'; uipApply(); paintFiles(); renderFileList(); redrawAll()")
-        step("the ninth file: the first colour again, a thicker line, shown in the list too", ninth)
+        step("the ninth file: the first colour again, a thicker trace without a second sidebar mark", ninth)
+        def grouped():
+            pg.evaluate("E.files.forEach(f => { if (!f.gone) f.ugrp = 'Series'; }); renderFileList()")
+            assert pg.locator('#flst .fgh[data-ug="Series"]').count() == 1
+            first = pg.locator("#flst .fl > input[data-k]").nth(1)
+            for theme in ("dark", "light"):
+                pg.evaluate("t => { UIP.theme=t; uipApply(); paintFiles(); renderFileList(); redrawAll(); }", theme)
+                pg.click('#nav button[data-v="flow"]')
+                pg.click('#nav button[data-v="data"]')
+                frames(pg, 20)
+                assert first.is_checked(), theme
+                first.press("Space")
+                assert not first.is_checked(), theme
+                assert pg.locator("#flst .file-line").count() == 0
+                checks = pg.locator("#flst .fl > input[data-k]").evaluate_all("""boxes => boxes.map(b => {
+                  const s = getComputedStyle(b, '::before'), probe = document.createElement('span');
+                  probe.style.color = b.style.getPropertyValue('--fc'); b.parentNode.append(probe);
+                  const color = getComputedStyle(probe).color; probe.remove();
+                  return [b.checked, s.borderTopColor === color, s.backgroundColor === color];
+                })""")
+                assert len(checks) == 9 and {x[0] for x in checks} == {True, False}, checks
+                assert all(border and checked == fill for checked, border, fill in checks), checks
+                first.press("Space")
+                assert first.is_checked(), theme
+            pg.evaluate("E.files.forEach(f => { delete f.ugrp; }); renderFileList()")
+        step("grouped rows keep their checkbox colours and keyboard toggle after visiting Flow in both themes", grouped)
         def flow_sheet():
             pg.click('#nav button[data-v="flow"]'); wait_for_js(pg, "document.getElementById('fl-css')", timeout=60000)      # the sheet of the canvas stays in the page
             pg.click('#nav button[data-v="data"]'); assert rows(pg, 9) == seen, ("the stylesheet of Flow changed the line of the files", pg.evaluate(ROWS))
-        step("the line keeps its size after Flow has been open", flow_sheet)
+        step("plot widths and checkbox colours survive a visit to Flow", flow_sheet)
         def reload():
             pg.evaluate("async () => { uiSave(true); await nbSave(true); }"); pg.reload(); ready(pg)
             assert rows(pg, 9) == seen, pg.evaluate(ROWS)
