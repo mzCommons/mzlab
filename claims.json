@@ -11,5 +11,16 @@
       "crates/mzlab-core/src/routes.rs"
     ],
     "seen": 1798334365
+  },
+  "WIFF-IDA-SLOT-PRECISION": {
+    "branch": "codex/wiff-ida-slot-precision",
+    "created": 1798334506,
+    "expires": 1798348906,
+    "lease": 14400,
+    "owner": "A",
+    "paths": [
+      "crates/mzlab-core/src/wiff/dad.rs"
+    ],
+    "seen": 1798334506
   }
 }
