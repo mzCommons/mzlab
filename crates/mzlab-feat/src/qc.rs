@@ -123,6 +123,32 @@ pub fn isotope_ratio(t: &Aligned, view: Option<&View>) -> Option<(usize, f64, f6
     Some((v.len(), lo, median(v), hi))
 }
 
+/// Use raw measured QC cells like qc_n. Emit only rows with filled contributors.
+fn filled_qc(j: &mut Out, t: &Aligned, samples: &[Sample], view: Option<&View>) {
+    let qc = crate::qc_rsd::qc_files(samples);
+    if qc.is_empty() {
+        return;
+    }
+    let mut sep = "";
+    for i in 0..view.map_or(t.len(), |v| v.rows.len()) {
+        let row = view.map_or(i, |v| v.rows[i] as usize);
+        let (mut n, mut filled) = (0_i64, 0_i64);
+        for &k in &qc {
+            if measured(t, row, k).is_some() {
+                n += 1;
+                if t.state[row * t.n_files + k] == CELL_FILLED {
+                    filled += 1;
+                }
+            }
+        }
+        if filled > 0 {
+            j.raw(sep).raw("{\"id\":").int(i64::from(t.id(row)));
+            j.raw(",\"qc_n\":").int(n).raw(",\"filled\":").int(filled).raw("}");
+            sep = ",";
+        }
+    }
+}
+
 /// The `qc/2` document: per file the counts and the total, per condition the agreement of the replicates, and the stability of the standard.
 pub fn to_json(t: &Aligned, samples: &[Sample], view: Option<&View>) -> String {
     let mut j = Out::default();
@@ -158,6 +184,8 @@ pub fn to_json(t: &Aligned, samples: &[Sample], view: Option<&View>) -> String {
             j.raw(if i > 0 { ",{\"rule\":" } else { "{\"rule\":" }).str(r.name()).raw(",\"rows\":").int(n as i64).raw("}");
         }
     }
+    j.raw("],\"filled_qc\":[");
+    filled_qc(&mut j, t, samples, view);
     j.raw("]}");
     j.0
 }
