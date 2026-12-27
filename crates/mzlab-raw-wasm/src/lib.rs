@@ -111,8 +111,11 @@ routes! {
     /// answer of `mzlab-cli spectrum get --peak auto` (the apex, the window, the sides, the background and the spectrum).
     spec_peak => spec_peak_route;
 
-    /// `api/specions?[rt0=A&rt1=B][&level=..&precursor=..&scans=..&min_rel=..]`: the ions of a mean spectrum, as `mzlab-cli spectrum ions`.
+    /// `api/specions?[rt0=A&rt1=B][&level=..&precursor=..&scans=..&min_rel=..&bg0=..&bg1=..&injection=..]`: the ions of a mean spectrum, as `mzlab-cli spectrum ions`.
     spec_ions => spec_ions_route;
+
+    /// `api/injections?[level=..&precursor=..]`: the plugs of a flow injection run, as `mzlab-cli spectrum injections`.
+    injections => injections_route;
 
     /// `api/ionimage?[mz=M[&ppm=..|&tol=..]][&level=..&precursor=..&norm=none|tic]`: `ion-image/1`, the image of an ion over the pixels of an imaging
     /// run, as `mzlab-cli trace image`.

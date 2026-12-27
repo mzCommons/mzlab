@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json peak`. Every command also has `--json`
 
 ## `peak auto`
 
-High-resolution peaks.
+HR peaks.
 
 ```
 mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]
@@ -105,7 +105,7 @@ See also: [`peak noise`](#peak-noise), [`peak auto`](#peak-auto), `trace xic`.
 
 ## `peak qc`
 
-Control ion in a series.
+Control ion.
 
 ```
 mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]

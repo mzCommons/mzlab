@@ -190,7 +190,7 @@ fn a_file_without_a_block_is_an_error() {
 
 /// A node carries the score of the best formula fitted to its row, so that a page can order the products by it; a row without a fit, and the parent, have no key.
 #[test]
-fn a_node_has_the_score_of_its_best_formula_and_none_without_one() {
+fn a_node_has_the_score_and_the_loss_of_its_best_formula_and_none_without_one() {
     let cand = FitCandidate {
         neutral_formula: "C13H24N4O4S".into(),
         ion_formula: "C13H25N4O4S".into(),
@@ -201,6 +201,7 @@ fn a_node_has_the_score_of_its_best_formula_and_none_without_one() {
         total: 1.0,
         ranked: Some(Ranked {
             score: 1.234,
+            loss: Some("glucuronide".into()),
             ..Ranked::default()
         }),
     };
@@ -210,15 +211,20 @@ fn a_node_has_the_score_of_its_best_formula_and_none_without_one() {
     };
     let file = with_interp(&table_with(Some(tp)));
     let v = parse(run(&file, &samples()).unwrap().as_bytes()).unwrap();
-    let score = |id: f64| {
+    let of = |id: f64, key: &str| {
         let nodes = v.get("nodes").unwrap().arr();
         let node = nodes
             .iter()
             .find(|x| x.get("id").and_then(|i| i.f64()) == Some(id))
             .unwrap();
-        node.get("score").and_then(|s| s.f64())
+        node.get(key).cloned()
     };
+    let score = |id: f64| of(id, "score").and_then(|s| s.f64());
+    let loss = |id: f64| of(id, "loss").and_then(|s| s.str().map(str::to_string));
     assert_eq!(score(1.0), None, "the parent has no score");
     assert_eq!(score(2.0), Some(1.23));
     assert_eq!(score(3.0), None, "a row without a fit has none");
+    assert_eq!(loss(1.0), None);
+    assert_eq!(loss(2.0).as_deref(), Some("glucuronide"));
+    assert_eq!(loss(3.0), None);
 }

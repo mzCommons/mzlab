@@ -25,6 +25,8 @@ mod deconv_cmd;
 mod export_cmd;
 #[path = "spectrum_header.rs"]
 mod header_cmd;
+#[path = "spectrum_injections.rs"]
+mod injections_cmd;
 #[path = "spectrum_ions.rs"]
 mod ions_cmd;
 #[path = "spectrum_level.rs"]
@@ -48,6 +50,7 @@ mod window;
 pub use compare_cmd::compare;
 pub use export_cmd::export;
 pub use header_cmd::header;
+pub use injections_cmd::injections;
 pub use ions_cmd::ions;
 pub use list_cmd::list;
 pub use match_cmd::run as match_run;
