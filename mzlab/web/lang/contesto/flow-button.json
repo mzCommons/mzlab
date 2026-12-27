@@ -1,4 +1,5 @@
 {
+  "flow.page.import": "Empty Flow workspace. Import saved results, plans or external tables separately from raw data files.",
   "flow.canvas.own": "Flow page, above the steps: this group runs the plan built on the canvas; {group} = what its files have in common and the first of them.",
   "flow.group": "Before the name of a group on the Flow page, only if the run has more than one; {n} = number of the group.",
   "flow.left.copy": "Reason after flow.left.out; {other} = name of the file with the same content.",

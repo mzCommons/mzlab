@@ -475,7 +475,7 @@ def check(browser, desktop, flag, width, height):
     trigger.click()
     page = pg.locator("#flow-page")
     modal = pg.locator("#flow-review")
-    none = page.get_by_text(re.compile("^No file is (open|in use)"))
+    none = page.get_by_text(re.compile("^Open data files to build a table of compounds"))
     expect(none).to_be_visible()
     expect(modal).to_have_count(0)
     advanced = page.get_by_role("button", name="Advanced", exact=True)
