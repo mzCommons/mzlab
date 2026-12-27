@@ -46,6 +46,7 @@
   },
   "FONDO-REMOVE": {
     "branch": "codex/fondo-remove",
+    "checkout": "74dc83be64594052afc65861f0b8f5df",
     "created": 1798348772,
     "expires": 1798363172,
     "lease": 14400,
