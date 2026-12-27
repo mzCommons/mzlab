@@ -231,9 +231,12 @@ fn multi_uv_and_multi_pressure_channels_and_items() {
         .any(|a| a["id"] == "Pump_B" && a["kind"] == "pressure"));
 
     let chans = ch_json["channels"].as_array().unwrap();
-    let uv1 = chans.iter().find(|c| c["id"] == "uv:twc").unwrap();
+    assert!(!chans.iter().any(|c| c["id"] == "uv:twc"));
+    let uv1 = chans.iter().find(|c| c["id"] == "an:1").unwrap();
+    assert_eq!(uv1["has_spectra"], false);
+    assert!(uv1["label"].as_str().unwrap().contains("UV_VIS_1"));
     assert_eq!(uv1["family"], "uv");
-    assert_eq!(uv1["code"], "TWC");
+    assert_eq!(uv1["code"], "UV");
 
     let uv2_id = chans
         .iter()
@@ -291,9 +294,10 @@ fn uv_only_zero_ms_raw_opens_and_exposes_all_uv_channels() {
     assert_eq!(ch_json["kind"]["reason"], "uv_only");
     let chans = ch_json["channels"].as_array().unwrap();
     assert!(!chans.iter().any(|c| c["id"] == "tic"));
+    assert!(!chans.iter().any(|c| c["id"] == "uv:twc"));
     assert!(chans
         .iter()
-        .any(|c| c["id"] == "uv:twc" && c["family"] == "uv"));
+        .any(|c| c["id"] == "an:0" && c["family"] == "uv" && c["has_spectra"] == false));
     let uv2 = chans
         .iter()
         .find(|c| c["id"] == "an:1" && c["family"] == "uv" && c["code"] == "UV")

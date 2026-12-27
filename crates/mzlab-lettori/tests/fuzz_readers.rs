@@ -13,8 +13,10 @@ mod common_flex;
 mod common_ftms;
 mod common_ims;
 mod common_imzml;
+mod common_iontof;
 mod common_isodat;
 mod common_jcamp;
+mod common_rare;
 mod common_seeds;
 mod common_sqlite;
 mod common_t2d;
@@ -65,6 +67,8 @@ fn entries() -> Vec<Entry> {
         ("isodat", ingressi_lettori::lettori_isodat),
         ("element", ingressi_lettori::lettori_element),
         ("xms", ingressi_lettori::lettori_xms),
+        ("iontof", ingressi_lettori::lettori_iontof),
+        ("rare", ingressi_lettori::lettori_rare),
         ("traces", ingressi_lettori::lettori_traces),
         ("jcamp", ingressi_lettori::lettori_jcamp),
         ("axima", ingressi_lettori::lettori_axima),

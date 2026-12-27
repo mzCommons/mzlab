@@ -53,6 +53,8 @@ its last point. No interpolation or rounding is applied to the stored currents.
 
 A mass summary identifies a current by its final timestamp and value. Only unique matches
 receive a mass. Other channels retain their component number. Current is in amperes and
-voltage in volts. Instrument settings and display layout are omitted. Damaged rows and missing
-declared records count as losses. Complete blocks remain readable if the table definition and
-at least one channel survive. Unsupported schemas and files exceeding the reading limits fail.
+voltage in volts. Instrument settings and display layout are omitted. Damaged rows, partial pages and missing
+declared records count as losses. Complete rows on a partial page remain readable. A missing
+whole page can be detected from the allocation map or a row deficit. Without surviving evidence
+it is indistinguishable from a shorter file. Known damaged channels count once per component.
+If no affected component can be identified, the warning does not establish a channel count. Unsupported schemas and files exceeding the reading limits fail.

@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+NON_AREA_FILES = {"INDICE.md", "mappa.md"}  # The index itself and the generated code map.
 INDEX_ROW_MAX = 300   # characters per row of docs/agenti/INDICE.md
 SMALL_MINOR = 20       # an X.Y.0 with no more new functions than this needs no hand checklist (release_auto.py has the same number)
 MAX_COMMITS = 150  # a graphify map older than this many commits on the touched folders is stale
@@ -59,7 +60,7 @@ def check_area_files(root: Path) -> Result:
     return "area files in docs/agenti/INDICE.md", [
         f"docs/agenti/INDICE.md:1: docs/agenti/{p.name} is not cited -> add it to the row of its area"
         for p in sorted((root / "docs/agenti").glob("*.md"))
-        if p.name != "INDICE.md" and p.name not in cited
+        if p.name not in NON_AREA_FILES and p.name not in cited
     ]
 
 
@@ -85,7 +86,7 @@ def check_index_rows(root: Path) -> Result:
         row = part.read_text(encoding="utf-8").removesuffix("\n")
         target = f.parent / part.name
         shape = r"\| [^|\n]+ \| `docs/agenti/" + re.escape(part.name) + r"` \|"
-        if not re.fullmatch(shape, row) or len(row) > INDEX_ROW_MAX or part.name in names or not target.is_file() or part.name in {"INDICE.md", "mappa.md"}:
+        if not re.fullmatch(shape, row) or len(row) > INDEX_ROW_MAX or part.name in names or not target.is_file() or part.name in NON_AREA_FILES:
             errors.append(f"{part.relative_to(root)}:1: expected one unique row for {part.name}, at most {INDEX_ROW_MAX} characters")
     return "one sorted row per area file in INDICE.md", errors
 

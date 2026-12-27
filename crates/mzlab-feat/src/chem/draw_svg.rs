@@ -39,6 +39,8 @@ pub struct Figure {
     pub scale: f64,
     pub(super) prims: Vec<Prim>,
     pub labels: Vec<Label>,
+    /// Where each atom stands, in the frame of `x0` and `y0`.
+    pub atoms: Vec<[f64; 2]>,
 }
 
 pub struct Options {
@@ -151,6 +153,22 @@ pub fn wrapped(d: &Drawn, f: &Figure, png: bool, body: &[u8]) -> String {
             o.raw(",\"").raw(k).raw("\":").raw(&num(v - at));
         }
         o.raw("}");
+    }
+    o.raw("],\"atoms_px\":[");
+    for (i, p) in f.atoms.iter().enumerate() {
+        o.raw(if i > 0 { ",[" } else { "[" })
+            .raw(&num(p[0] - f.x0))
+            .raw(",")
+            .raw(&num(p[1] - f.y0))
+            .raw("]");
+    }
+    o.raw("],\"bonds\":[");
+    for (i, b) in d.mol.written_bonds().iter().enumerate() {
+        o.raw(if i > 0 { ",[" } else { "[" })
+            .int(i64::from(b.0))
+            .raw(",")
+            .int(i64::from(b.1))
+            .raw("]");
     }
     o.raw("]");
     for (key, list) in [("choices", &d.choices), ("warnings", &d.warnings)] {

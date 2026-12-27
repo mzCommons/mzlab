@@ -44,7 +44,10 @@ pub fn read_id(id: &str) -> Option<Reading> {
 
 /// `uv:twc` and one `an:<i>` per analog trace of the file (a file without a PDA has no `uv:`); roots, the derived `uv:<nm>±<bw>` is never listed.
 pub fn add(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts) {
-    if let (Some(c), Some((t0, t1, n))) = (chroms.iter().find(|c| c.kind == "pda"), facts.pda_rt) {
+    if facts.single_uv.is_none()
+        && let (Some(c), Some((t0, t1, n))) =
+            (chroms.iter().find(|c| c.kind == "pda"), facts.pda_rt)
+    {
         v.push(Channel {
             id: "uv:twc".into(),
             famiglia: Famiglia::Uv,
@@ -60,7 +63,7 @@ pub fn add(v: &mut Vec<Channel>, chroms: &[Chrom], facts: &Facts) {
             source: Source::Cromatogramma(c.index as i64),
         });
     }
-    for a in &facts.analog {
+    for a in facts.single_uv.iter().chain(&facts.analog) {
         // an mzML must name a unit: counts say that the file has none
         let unit = if a.unit.is_empty() || a.unit == "number of detector counts" {
             String::new()

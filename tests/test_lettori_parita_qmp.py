@@ -57,3 +57,14 @@ def test_quadera_equals_cli(tools):
     assert cli.count(b"<chromatogram ") == 2
     assert b"Q1=10" in cli and b"Q1=20" in cli
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_quadera_cut_keeps_the_surviving_channel(tools):
+    ds = tools["tmp"] / "short.QMP"
+    # The first Jet slot ends at the page boundary. The other slots survive.
+    ds.write_bytes(database()[:-1])
+    cli = da_cli(tools, "qmp_cut", ds, code=3)
+    wasm = da_wasm(tools, "misc", ds)
+    assert cli.count(b"<chromatogram ") == 1
+    assert b'channel=2' in cli
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))

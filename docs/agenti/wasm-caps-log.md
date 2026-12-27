@@ -68,11 +68,14 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-bruker` 921,600 -> 991,232 B (#8506): its toml.
 - `molkit` 827,392 -> 892,928 B (`tp_structures`, `tp-structures.md`, 26 Dec 2026): 787,142 -> 871,474 B, a new function that shares the structure graph and the record of the module; its own module would carry both again.
 - New module: `lettori-misc` (JEOL-JPF, #8618, 26 Dec 2026), 335,223 B, cap 352,256: JCAMP-DX and JEOL `.jpf`. Inside `aperti` 978,051 -> 1,001,508 B, over the tolerance. Later small formats of makers without a module go here too: its toml.
+- `lettori-aperti` 933,888 -> 1,024,000 B (TOFWERK-H5, 26 Dec 2026): 1,005,321 B; its toml.
 - `lettori-misc` 352,256 -> 499,712 B (#8650, #8633, #8647, #8632, 26 Dec 2026): GRAMS `.spc`, GAML, AnIML, G.A.S. `.mea` and mzDB, 474,566 B: its toml.
 - `lettori-misc` 499,712 -> 593,920 B (#8619, #8620, 26 Dec 2026): Shimadzu Axima, and the FT-ICR runs of Bruker whose spectra are computed from the signal (transform, settings, what the LC measured), 563,139 B: its toml.
+- `lettori-misc` 593,920 -> 806,912 B (IONTOF-ITM and the rare instruments, 26 Dec 2026): 765,709 B with ten more formats; its toml.
 - `lettori-thermo` 921,600 -> 950,272 B (#8603): its toml.
 - Traces without a mass spectrometer (26 Dec 2026, local builds), each in its toml: `lettori-agilent` 651,264 -> 716,288 B (#8609, #8625), the new module `lettori-traces`, 476,720 B, cap 503,808 (#8611, #8612, #8630, #8631; in `lettori-misc` they made it 704,504 B, over its cap), `lettori-bruker` 991,232 -> 1,064,960 B (#8613), `lettori-shimadzu` 417,792 -> 458,752 B (#8610), `lettori-thermo` 921,600 -> 995,328 B (#8628; its `[exception]` of 23 Dec goes, the rise is under 10 %). `lettori-agilent` stays 4.7 % over its new cap, inside the tolerance.
 - The diode array of a Chromeleon backup (26 Dec 2026, #8763, local build): `lettori-traces` 476,720 -> 483,911 B, cap unchanged (503,808).
 - `figure` 131,072 -> 143,360 B (FIGURE-PPTX, 26 Dec 2026): the PowerPoint slide (`figure_pptx`); 143,198 B in a local build, 123,442 B before. Half is the fixed XML of the file.
 - `librerie` 724,992 -> 794,624 B (MSP-EDITOR, 26 Dec 2026): the MSP editor (`mspedit`); 790,375 B in a local build. It reads, scores and cleans spectra with the code of the module, so a module of its own would carry all of that twice.
+- `pack` 167,936 -> 184,320 B (ZIP-DEFLATE64, 26 Dec 2026, #8831): the Deflate64 entries of a `.zip`; 175,532 B in a local build, 167,816 B before.
 - `lettori-traces` 503,808 -> 552,960 B (#8607, 26 Dec 2026): the traces of the isotope-ratio instruments (Isodat), 533,344 B: its toml. `lettori-thermo` takes the ELEMENT `.dat` (#8608) under its cap, 988,007 B.

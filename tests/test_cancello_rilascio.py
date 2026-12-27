@@ -144,6 +144,20 @@ def test_changelog_section_and_unreleased(tmp_path):
     assert rc == 1 and "no section '## [1.2.3]'" in out and "Unreleased still has entries" in out
 
 
+def test_generated_map_is_not_an_area_file(tmp_path):
+    root = tree(tmp_path)
+    area = root / "docs/agenti"
+    (area / "mappa.md").write_text("# Code map")
+    rc, out = run(root)
+    assert rc == 0, out
+
+    (area / "mappa-notes.md").write_text("# Notes")
+    rc, out = run(root)
+    assert rc != 0
+    assert "mappa-notes.md is not cited" in out
+    assert "mappa.md is not cited" not in out
+
+
 def test_independent_index_rows(tmp_path):
     root = tree(tmp_path)
     area = root / "docs/agenti"

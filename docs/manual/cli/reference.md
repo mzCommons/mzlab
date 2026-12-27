@@ -41,7 +41,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`sample`](ref-sample.md) | 12 | Sample names, roles, groups and designs. |
 | [`trace`](ref-trace.md) | 6 | Chromatograms, extracted ion chromatograms and background traces. |
 | [`dad`](ref-dad.md) | 7 | UV (diode array) data: spectra, traces and their link to the MS. |
-| [`spectrum`](ref-spectrum.md) | 10 | Single spectra, their comparison and export. |
+| [`spectrum`](ref-spectrum.md) | 11 | Single spectra, their comparison and export. |
 | [`lib`](ref-lib.md) | 4 | Spectral libraries: which packages to download for your files, and a lookup across installed libraries. |
 | [`layout`](ref-layout.md) | 2 | A saved arrangement of the Data panels. |
 | [`method`](ref-method.md) | 1 | An acquisition method against a data file. |
@@ -52,6 +52,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`search`](ref-search.md) | 2 | What a typed text is compatible with, as the search box answers it. |
 | [`mol`](ref-mol.md) | 22 | Structures: labels, checks, drawings and searches. |
 | [`db`](ref-db.md) | 6 | Reference lists and in-silico candidates. |
+| [`sirius`](ref-sirius.md) | 2 | Spectra handed to the SIRIUS that is open on this computer. |
 | [`completions`](ref-completions.md) | 3 | Shell completion scripts. |
 | [`commands`](ref-commands.md) | 1 | The list of every command, for people and for AI agents. |
 | [`schema`](ref-schema.md) | 1 | The JSON Schema of every output document. |

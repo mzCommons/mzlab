@@ -99,8 +99,8 @@ try:
             v = pg.evaluate(f"[...{CH}._ionImg.map.data].map(v => Number.isNaN(v) ? null : v)")
             assert v == [None if (x, y) == HOLE else 100.0 * (x + 1) for y in range(NY) for x in range(NX)], v
             assert f"{len(PIXELS)} pixels" in pg.inner_text(".im-st"), pg.inner_text(".im-st")
-            hole = pg.evaluate(f"""async () => {{ const s = {CH}._ionImg, m = (await import('./static/ion-image.js')).cellBox, d = devicePixelRatio, g = s.cv.getContext('2d');
-              return [5, 4].map(i => {{ const b = m({CH}, i); return g.getImageData((b.x + b.w / 2) * d, (b.y + b.h / 2) * d, 1, 1).data[3]; }}); }}""")
+            hole = pg.evaluate(f"""async () => {{ const s = {CH}._ionImg, m = (await import('./static/ion-image.js')).cellBox, d = devicePixelRatio, g = s.cv.getContext('2d'), all = g.getImageData(0, 0, s.cv.width, s.cv.height);      // one reading: Chromium warns at the second one
+              return [5, 4].map(i => {{ const b = m({CH}, i); return all.data[(Math.floor((b.y + b.h / 2) * d) * all.width + Math.floor((b.x + b.w / 2) * d)) * 4 + 3]; }}); }}""")
             assert hole == [0, 255], ("the pixel not acquired has no colour, its neighbour has one", hole)
         step("a typed m/z draws that ion; a pixel not acquired has no colour", typed)
 

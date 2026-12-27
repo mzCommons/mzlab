@@ -127,7 +127,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 ## `mol measure`
 
-LogP, TPSA, H-bonds, rotors.
+LogP, TPSA, H-bonds.
 
 ```
 mzlab-cli mol measure REQUEST.json|-

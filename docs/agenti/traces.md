@@ -2,6 +2,8 @@
 
 A file with the traces of an LC or a GC and no mass spectra is a sample with zero scans. Its traces have a name and a unit, and a diode array gives its matrix (`Reader::dad_data`, `dad.md`).
 
+The browser and desktop read the intensity unit of each collector from `api/mrm`. A common unit appears on the axis. When the units differ, hover values and exported columns identify them separately. A missing unit keeps the historical display. The CLI command `trace chrom` and MCP tool `trace_chrom` report the original unit in `y_unit`, using `counts` for an unspecified unit and `mixed` for a synthetic sum with different units. No values are converted.
+
 | File | Program | Reader | `.wasm` module | Guide |
 |---|---|---|---|---|
 | `.arw` | Empower, Millennium (Waters) | `empower-arw`, `mzlab-lettori/src/traces/empower.rs` | `traces` | below |

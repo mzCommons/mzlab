@@ -994,15 +994,15 @@ const LOCALE = "en-GB";           // dates in the exported files
 // data of a plot as columns side by side (each trace has its own x), one sheet with the units in the headers: for graphs and tables made in Excel
 function plotSheets(/** @type {Pannello} */ p) {
   const a = p._a; if (!a) return null;
-  const cols = [], yt = p.kind === "pda" ? I18N.t("export.col.pdaSignal") : isAnalog(p.kind) && a.sr?.[0] ? analogTitle(p, a.sr) : I18N.t("export.col.intensity");
+  const cols = [], yt = (/** @type {Bag} */ s) => p.kind === "pda" ? I18N.t("export.col.pdaSignal") : isAnalog(p.kind) ? analogTitle(p, [s]) : CANALI.columnTitle(s, I18N.t("export.col.intensity"));
   if (p.type === "spec" && a.uvd && a.uvd.ser && a.uvd.ser.length > 1) a.uvd.ser.forEach((/** @type {Bag} */ s) => { cols.push([`nm - ${s.label}`, s.nm], [`${I18N.t("tdati.col.mau")} - ${s.label}`, s.y]); });
   else if (p.type === "spec" && a.uvd) cols.push(["nm", a.uvd.nm], [I18N.t("tdati.col.mau"), a.uvd.y]);
   else if (p.type === "spec") a.data.forEach((/** @type {Bag} */ x) => { cols.push([`m/z - ${x.f.label}`, x.d.mz], [`${I18N.t("export.col.intensity")} - ${x.f.label}`, x.d.y0 || x.d.y]); });
   else if (a.sr) {
     // total chromatograms of one run type share the time axis: one RT column
     const same = p.type === "chrom" && a.sr.length > 1 && a.sr.every((/** @type {Bag} */ q) => q.x.length === a.sr[0].x.length && q.x.every((/** @type {number} */ v, /** @type {number} */ i) => v === a.sr[0].x[i]));
-    if (same) { cols.push(["RT (min)", a.sr[0].x]); a.sr.forEach((/** @type {Bag} */ sr) => cols.push([`${yt} - ${sr.name}`, sr.y])); }
-    else a.sr.forEach((/** @type {Bag} */ sr) => { cols.push([`RT (min) - ${sr.name}`, sr.x], [`${yt} - ${sr.name}`, sr.y]); });
+    if (same) { cols.push(["RT (min)", a.sr[0].x]); a.sr.forEach((/** @type {Bag} */ sr) => cols.push([`${yt(sr)} - ${sr.name}`, sr.y])); }
+    else a.sr.forEach((/** @type {Bag} */ sr) => { cols.push([`RT (min) - ${sr.name}`, sr.x], [`${yt(sr)} - ${sr.name}`, sr.y]); });
   }
   if (!cols.length) return null;
   const n = maxOf(cols.map(c => c[1].length)), rows = [];

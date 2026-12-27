@@ -85,6 +85,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [schema](cli/ref-schema.md)
 - [search](cli/ref-search.md)
 - [serve](cli/ref-serve.md)
+- [sirius](cli/ref-sirius.md)
 - [spectrum](cli/ref-spectrum.md)
 - [table](cli/ref-table.md)
 - [trace](cli/ref-trace.md)

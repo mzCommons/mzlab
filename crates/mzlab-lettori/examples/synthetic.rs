@@ -23,12 +23,16 @@ mod common_ftms;
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
 mod common_imzml;
+#[path = "../tests/common_iontof/mod.rs"]
+mod common_iontof;
 #[path = "../tests/common_isodat/mod.rs"]
 mod common_isodat;
 #[path = "../tests/common_jcamp/mod.rs"]
 mod common_jcamp;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
+#[path = "../tests/common_rare/mod.rs"]
+mod common_rare;
 #[path = "../tests/common_sqlite/mod.rs"]
 mod common_sqlite;
 #[path = "../tests/common_t2d/mod.rs"]
@@ -179,6 +183,37 @@ fn whole_folders(w: &dyn Fn(&str, Vec<u8>)) {
     }
 }
 
+/// The files of IONTOF, of the rare instruments and of TOFWERK.
+fn misc_files(w: &dyn Fn(&str, Vec<u8>)) {
+    // the files of the IONTOF instruments
+    for (name, b) in common_iontof::all() {
+        w(&format!("iontof/{name}"), b);
+    }
+    // the files of rare instruments
+    for (name, b) in common_rare::all() {
+        w(&format!("rare/{name}"), b);
+    }
+    for (name, b) in common_rare::nu() {
+        w(&format!("rare/line/{name}"), b);
+    }
+    // runs of a TOFWERK instrument: spectra, segments, blocks, the sum alone, the areas alone
+    for (name, b) in [
+        ("run", &include_bytes!("../tests/data/hdf5/synth.h5")[..]),
+        (
+            "segments",
+            include_bytes!("../tests/data/hdf5/synth_segments.h5"),
+        ),
+        (
+            "blocks",
+            include_bytes!("../tests/data/hdf5/synth_blocks.h5"),
+        ),
+        ("sum", include_bytes!("../tests/data/hdf5/synth_sum.h5")),
+        ("areas", include_bytes!("../tests/data/hdf5/synth_areas.h5")),
+    ] {
+        w(&format!("tofwerk/{name}.h5"), b.to_vec());
+    }
+}
+
 /// An `analysis.baf` with a spectrum of each kind and coding: with its recalibration, and with a copy of it cut short.
 fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     let mut c = common_baf::EASY;
@@ -225,6 +260,7 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     ] {
         w(&format!("xms/{name}.xms"), run.bytes());
     }
+    misc_files(w);
     // the kinds of file of an isotope-ratio instrument, and a run of a sector field ICP-MS
     for (name, b) in common_isodat::all() {
         w(&format!("isodat/{name}"), b);

@@ -1,6 +1,10 @@
 # Ion image of an imaging run (`api/ionimage`)
 Engine: `crates/mzlab-core/src/ion_image.rs` (`Routes::ion_image_route`, JSON, CSV). It needs only the index (a run of transitions: see below). The same function runs in the site (`ion_image` of the lazy `.wasm` `raw`), in the app (`rawinfo::handle`) and in `mzlab-cli trace image` (`image_cmd.rs`).
 
+## PNG export
+
+Use `mzlab-cli trace image FILE --format png --out map.png` or MCP `trace_image` with the file in `args` and `{"format":"png","out":"map.png"}` in `flags`. Both write the same PNG and return its format and byte count as JSON. The image uses the default viridis scale of the viewer, with the first row at the top. Missing pixels are transparent. A measured zero has the lowest colour. The physical step of each axis sets the aspect ratio in millimetres. Use the JSON or CSV output for quantitative work.
+
 ## Where a scan lies
 - A reader says the place of a scan with two parameters of `SpectrumExtra::params` (`scantable::place`). `PIXEL` holds the pixel numbers, under the names the open formats give to IMS:1000050 and IMS:1000051. `STAGE` holds the place of the stage in mm.
 - imzML: the `position x` and `position y` of the spectrum. Bruker flexImaging: the name of the spot, `R00X012Y034`. timsTOF: `XIndexPos` and `YIndexPos` of `MaldiFrameInfo` (`bruker/per_frame.rs`), not for `MaldiApplicationType` `SingleSpectra`. Waters: `Aim X Position` and `Aim Y Position` of the `.STS`, not for the lock mass.

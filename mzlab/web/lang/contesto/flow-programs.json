@@ -6,5 +6,7 @@
   "flow.programs.mztab": "Flow page, Export after the run: button that saves the table of a group; {name} = name of the group, for example g1.",
   "flow.programs.read": "Flow page, Identify, one line per result table that was added; {file} = kind of table, {n} = results on a row, {all} = results in the file.",
   "flow.programs.shared": "Flow page, detail of a row: peaks shared by the spectrum and the library; {n} = how many.",
-  "flow.programs.unknown": "Flow page, Identify: results not put on a row; {n} = how many, {ids} = the first row IDs."
+  "flow.programs.unknown": "Flow page, Identify: results not put on a row; {n} = how many, {ids} = the first row IDs.",
+  "flow.programs.sent": "Message after a delivery to SIRIUS from the Flow results: {n} = count of compounds, {project} = name of the project in SIRIUS.",
+  "flow.programs.skipped": "After flow.programs.sent: {n} = count of the compounds that were not delivered."
 }

@@ -1666,7 +1666,7 @@ impl RawFileReader {
                 .final_reaction()
                 .map(|r| r.energy)
                 .filter(|&e| e > 0.0),
-            params.and_then(|p| p.activation_energy()),
+            params.and_then(|p| p.activation_energy_with(Some(event))),
             params.is_some_and(|p| p.activation_energy_is_nce()),
             event
                 .reactions
@@ -2082,8 +2082,23 @@ impl<'a> ScanParams<'a> {
             .filter(|&v| v > 0.0)
     }
 
+    /// [`Self::activation_energy`] of a scan with this event. Of a stepped NCE the event holds the one value the instrument shows in the filter: on a
+    /// Q Exactive the mean of the steps, on a Tribrid the step in the middle, so a value among the steps that is not the mean is taken.
+    pub fn activation_energy_with(&self, event: Option<&ScanEvent>) -> Option<f64> {
+        let mean = self.activation_energy()?;
+        let steps = self.activation_energy_steps();
+        // the number of an ETD or proton transfer reaction is a time
+        let shown = event
+            .filter(|e| !e.activation().is_some_and(|a| a.energy_is_time()))
+            .and_then(|e| e.final_reaction())
+            .map(|r| r.energy)
+            .filter(|e| (e - mean).abs() > 0.01)
+            .filter(|e| steps.iter().any(|s| s <= e) && steps.iter().any(|s| s >= e));
+        Some(shown.unwrap_or(mean))
+    }
+
     /// The NCE the method set, from the NCE labels (0 means "not set" and is skipped): the single value, or for a stepped NCE (`"20,35,60"`) the
-    /// mean of its steps, which is the energy the instrument writes in the scan filter. Without it a stepped scan fell to the eV label.
+    /// mean of its steps, which is the energy a Q Exactive writes in the scan filter. Without it a stepped scan fell to the eV label.
     fn nce(&self) -> Option<f64> {
         ["HCD Energy:", "HCD Energy V:", "CE:"]
             .iter()
@@ -2749,6 +2764,29 @@ mod tests {
             params("20.00,40.00,90.00").activation_energy_steps(),
             [20.0, 40.0, 90.0]
         );
+        // what the filter shows is in the event: the mean (Q Exactive), or the step in the middle (Tribrid)
+        let with = |flags: u32, energy: f64| {
+            let event = ScanEvent {
+                preamble: ScanEventPreamble {
+                    bytes: vec![0; 136],
+                },
+                reactions: vec![crate::scan_event::Reaction {
+                    precursor_mz: 500.0,
+                    unknown_double: 1.0,
+                    energy,
+                    unknown_long1: flags,
+                    unknown_long2: 0,
+                }],
+                fraction_collectors: Vec::new(),
+                coefficients: Vec::new(),
+                voltages: Vec::new(),
+            };
+            params("20.00,40.00,90.00").activation_energy_with(Some(&event))
+        };
+        assert_eq!(with(11, 50.0), Some(50.0));
+        assert_eq!(with(11, 40.0), Some(40.0));
+        assert_eq!(with(11, 0.0), Some(50.0));
+        assert_eq!(with(9, 60.0), Some(50.0), "a time");
     }
 
     /// A v66 table of events that give their own lengths (a FAIMS voltage in each, an MS3 with two reactions) fits no fixed layout: it is read

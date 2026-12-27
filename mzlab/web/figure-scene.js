@@ -166,7 +166,7 @@ function capturePlot(p, chrom) {
     g.fillText(chrom ? I18N.t("axis.rt") : "m/z", (M.l + W - M.r) / 2, H - 6*z);
     if (primitives.length + layer.primitives.length + 1 > MAX_PRIMITIVES ||
         primitives.some(item => !(item.Label || item.Polyline).color)) return null;
-    const title = {at:[M.l*s, extra*0.7], text:chrom && a.stk && typeof a.rowsTitle === "string" ? a.rowsTitle : I18N.t("axis.intensity"), size:figurePaint.size*s, color:ink};
+    const title = {at:[M.l*s, extra*0.7], text:chrom && typeof a.yTitle === "string" ? a.yTitle : I18N.t("axis.intensity"), size:figurePaint.size*s, color:ink};
     if (title.at[0] + g.measureText(title.text).width*s > layer.width) return null;
     return { width:layer.width, height, extra, title, primitives:[...primitives, ...layer.primitives] };
   } catch { return null; } // A declined vector scene must never prevent the PNG preview.

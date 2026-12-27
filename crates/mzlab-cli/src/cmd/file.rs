@@ -46,7 +46,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("sample vars", "mzlab-cli sample vars NAME...   file names as variables", |a| crate::samples_cmd::run(pre("vars", a))),
     Entry::new("sample group", "mzlab-cli sample group NAME...   file names' group name", |a| crate::samples_cmd::run(pre("group", a))),
     Entry::new("sample table", "mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   table of file names", |a| crate::samples_cmd::run(pre("table", a))),
-    Entry::new("sample roles", "mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from names", |a| crate::samples_cmd::run(pre("roles", a))), Entry::new("sample preview", "mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names", |a| crate::samples_cmd::run(pre("preview", a))),
+    Entry::new("sample roles", "mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from names", |a| crate::samples_cmd::run(pre("roles", a))), Entry::new("sample preview", "mzlab-cli sample preview (NAME... | --names FILE|-)   fields of names", |a| crate::samples_cmd::run(pre("preview", a))),
     Entry::new("sample import", "mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV", |a| crate::samples_cmd::run(pre("import", a))).schema("sample-import/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("sample pair", "mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles", |a| crate::samples_cmd::run(pre("pair", a))).schema("sample-pair/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("sample list", "mzlab-cli sample list FILE...   samples of a file", |a| crate::samples_cmd::run(pre("list", a))).schema("sample-list/1").exits(&[0, 1, 2, 4, 8]),
@@ -70,7 +70,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("trace mobility", "mzlab-cli trace mobility FILE ...   mobility map or one band", crate::plain::mobility_cmd::run)
         .schema("mobility-map/1")
         .exits(&[0, 1, 2, 4, 5]),
-    Entry::new("trace image", "mzlab-cli trace image FILE ...   image of an ion", crate::plain::image_cmd::run)
+    Entry::new("trace image", "mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...   image of an ion", crate::plain::image_cmd::run)
         .schema("ion-image/1")
         .exits(&[0, 1, 2, 4, 5]),
     Entry::new("dad subtract", "mzlab-cli dad subtract FILE ...   DAD matrix A minus B", |a| crate::dad_cmd::run(pre("subtract", a))),
@@ -96,7 +96,8 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("spectrum list", "mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file", crate::spectrum_cmd::list)
         .schema("scanlist/1")
         .exits(&[0, 2, 4, 5, 6]),
-    Entry::new("spectrum ions", "mzlab-cli spectrum ions FILE [--rt A,B] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]   mean-spectrum ions", crate::spectrum_cmd::ions).schema("spectrum-ions/1").exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("spectrum injections", "mzlab-cli spectrum injections FILE [--ms-level N] [--precursor MZ] [--sample ID] [--out PATH]   injections of an FIA run", crate::spectrum_cmd::injections).schema("spectrum-injections/1").exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("spectrum ions", "mzlab-cli spectrum ions FILE [--rt A,B | --injection N] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]   mean-spectrum ions", crate::spectrum_cmd::ions).schema("spectrum-ions/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum header", "mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   one scan's header", crate::spectrum_cmd::header).schema("scaninfo/1").exits(&[0, 2, 4, 5, 6]),
     Entry::new("spectrum dda-window", "mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 in a window", crate::plain::dda_window_cmd::run),
     Entry::new("spectrum link", "mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand", crate::plain::ms2_link_cmd::run).schema("ms2links/1").exits(&[0, 2, 4, 6]),
