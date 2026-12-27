@@ -1,6 +1,7 @@
 {
   "LIP-IMPORT-EVIDENCE": {
     "branch": "codex/mzmine-lipid-evidence",
+    "checkout": "81b427e2373246b4aef88b5a45992055",
     "created": 1798365573,
     "expires": 1798379973,
     "lease": 14400,
