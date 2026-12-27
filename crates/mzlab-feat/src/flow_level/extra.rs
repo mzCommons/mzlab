@@ -140,7 +140,7 @@ pub fn read_standards(bytes: &[u8]) -> Result<Vec<Standard>> {
         }
         out.push(Standard {
             name: cell(n).to_string(),
-            key,
+            key: super::lipid::identity(cell(n), cell(k)).unwrap_or(key),
             rt,
             mz: m.and_then(|i| num(cell(i))),
             adduct: a.map(|i| cell(i).to_string()).unwrap_or_default(),

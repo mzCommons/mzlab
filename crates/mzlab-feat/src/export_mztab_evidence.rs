@@ -41,6 +41,7 @@ pub(crate) struct Hit {
 pub(crate) struct Identity {
     /// Position of the best hit with this name in `Evidence::hits`.
     pub hit: usize,
+    pub shorthand: Option<String>,
     pub reliability: &'static str,
 }
 
@@ -222,7 +223,15 @@ impl Evidence {
             if name.is_empty() || reliability == "4" {
                 continue;
             }
+            let lipid = a.get("lipid_resolution").is_some();
+            let sources = a.get("lipid_evidence").map(Value::arr).unwrap_or_default();
             let same = |h: &Hit| {
+                if lipid {
+                    return sources.iter().any(|s| {
+                        s.get("name").and_then(Value::str) == Some(&h.name)
+                            && s.get("inchikey").and_then(Value::str).unwrap_or("") == h.inchikey
+                    });
+                }
                 if key.is_empty() || h.inchikey.is_empty() {
                     h.name == name
                 } else {
@@ -231,7 +240,11 @@ impl Evidence {
             };
             let found = self.of_row[r].as_mut().and_then(|(range, identity)| {
                 let hit = range.clone().find(|&i| same(&self.hits[i]))?;
-                *identity = Some(Identity { hit, reliability });
+                *identity = Some(Identity {
+                    hit,
+                    reliability,
+                    shorthand: lipid.then(|| name.clone()),
+                });
                 Some(())
             });
             self.unproved += usize::from(found.is_none());
@@ -265,9 +278,9 @@ impl Evidence {
         Some((ids, code))
     }
 
-    pub(crate) fn identity(&self, r: usize) -> Option<(&Hit, &'static str)> {
+    pub(crate) fn identity(&self, r: usize) -> Option<(&Hit, &Identity)> {
         let i = self.of_row[r].as_ref()?.1.as_ref()?;
-        Some((&self.hits[i.hit], i.reliability))
+        Some((&self.hits[i.hit], i))
     }
 }
 
@@ -380,7 +393,15 @@ pub(crate) fn section(
     for n in 1..=e.measures.len() {
         let _ = write!(out, "\tid_confidence_measure[{n}]");
     }
-    out.push_str("\trank\n");
+    let lipids = e
+        .hits
+        .iter()
+        .any(|h| crate::flow_level::lipid::class(&h.name).is_some());
+    out.push_str(if lipids {
+        "\trank\topt_global_mzlab_inchikey\n"
+    } else {
+        "\trank\n"
+    });
     for &r in rows {
         let Some((range, _)) = &e.of_row[r] else {
             continue;
@@ -406,7 +427,11 @@ pub(crate) fn section(
                     out.push_str("\tnull");
                 }
             }
-            let _ = writeln!(out, "\t{}", h.rank);
+            let _ = write!(out, "\t{}", h.rank);
+            if lipids {
+                let _ = write!(out, "\t{}", clean(&or_null(&h.inchikey)));
+            }
+            out.push('\n');
             flush(out, emit);
         }
     }

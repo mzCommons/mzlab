@@ -60,6 +60,7 @@ pub fn level_text_with(p: &Params, inp: &Inputs) -> Result<String> {
             libs.push(doc);
         }
     }
+    let lipids = super::lipid::records(&libs);
     let mut rows = from_hits(&libs);
     let counts = formula_counts(inp.formulas)?;
     let suspects = extra::suspects_of(&screens);
@@ -107,6 +108,7 @@ pub fn level_text_with(p: &Params, inp: &Inputs) -> Result<String> {
             id,
             &a,
             st,
+            lipids.get(id.as_str()).map(Vec::as_slice),
             &rivals::rivals_of(e, profile_name, &over)?,
         );
     }
@@ -121,6 +123,7 @@ fn write_row(
     id: &str,
     a: &Assessment,
     st: Option<State>,
+    lipids: Option<&[&Value]>,
     rv: &[rivals::Rival],
 ) {
     out.raw(if k > 0 { "," } else { "" })
@@ -134,12 +137,19 @@ fn write_row(
         state::write(out, s);
     }
     let named = a.std.as_ref().filter(|_| a.why == "standard");
-    if let Some(s) = named {
+    let winner = named
+        .map(|s| &s.name)
+        .or_else(|| a.best.as_ref().map(|b| &b.name));
+    let lipid = winner.is_some_and(|name| super::lipid::class(name).is_some());
+    if let Some(records) = lipids {
+        super::lipid::write(out, records, lipid);
+    }
+    if let Some(s) = named.filter(|_| !lipid) {
         out.raw(",\"name\":")
             .str(&s.name)
             .raw(",\"entry\":")
             .str(&s.ik);
-    } else if let Some(b) = &a.best {
+    } else if let Some(b) = a.best.as_ref().filter(|_| !lipid) {
         out.raw(",\"name\":")
             .str(&b.name)
             .raw(",\"entry\":")

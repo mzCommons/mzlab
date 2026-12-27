@@ -174,6 +174,7 @@ impl Who {
 fn evidence(f: &File, source: &str) -> Vec<(f64, Rec)> {
     let p = &f.evidence;
     let who = Who::of(p);
+    let ik = p.col("opt_global_mzlab_inchikey");
     let scores: Vec<(usize, &str)> = p
         .numbered("id_confidence_measure", "")
         .iter()
@@ -196,6 +197,7 @@ fn evidence(f: &File, source: &str) -> Vec<(f64, Rec)> {
         .iter()
         .map(|r| {
             let mut a = who.rec(r, None, source);
+            a.set("ik", V::s(at(r, ik)));
             if let Some((v, name)) = scores
                 .iter()
                 .find_map(|(i, n)| Some((num(at(r, Some(*i)))?, *n)))
@@ -223,7 +225,9 @@ fn by_name(found: &[&(f64, Rec)]) -> Vec<Rec> {
     let mut out: Vec<Rec> = Vec::new();
     for a in order.iter().map(|i| &found[*i].1) {
         let same = |x: &&mut Rec| {
-            x.text("name") == a.text("name") && x.text("formula") == a.text("formula")
+            crate::flow_level::lipid::class(a.text("name")).is_none()
+                && x.text("name") == a.text("name")
+                && x.text("formula") == a.text("formula")
         };
         match out.iter_mut().find(same) {
             Some(x) => {

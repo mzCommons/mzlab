@@ -231,3 +231,19 @@ console.log(JSON.stringify({{ why: m.whyBelow(weak[0]), tab: m.tabLabel(weak), r
     assert r["tab"] == "Below the gates (2)" and r["none"] is True and r["row"].startswith("Does not pass: entropy 0.18")
     assert r["mixed"] == [False, "Candidates (2)", "", False, False]        # one hit passes: the table stays «Candidates»
     assert r["prec"] == "|Δ precursor| 7.3 ppm (needs ≤ 5.0 ppm)", r
+
+
+def test_lipid_hypotheses_keep_their_full_keys_and_separators():
+    worker = (WEB / "libreria-worker.js").read_text(encoding="utf-8")
+    helpers = worker[worker.index("  const nameKey ="):worker.index("  const rowOf =")]
+    result = run(helpers + """
+    const u = c(.99, 10, 0, "PC 16:0_18:1", "");
+    const s = c(.98, 10, 0, "PC 16:0/18:1", "");
+    const a = {...s, ik: "AAAAAAAAAAAAAA-BBBBBBBBBB-C"};
+    const b = {...a, ik: "AAAAAAAAAAAAAA-DDDDDDDDDD-E"};
+    const cases = [[u,s],[a,b],[a,{...b,name:"PC 18:1/16:0"}]];
+    console.log(JSON.stringify(cases.flatMap(([x,y]) => [[x,y],[y,x]]).map(([x,y]) =>
+      [L.same(x,y), L.ikKey(x) === L.ikKey(y), L.groupOf([x,y,{...x}]).length,
+       withAlt([x,y]).alt !== null, L.marginOf([x,y], "ent") < .02])));
+    """)
+    assert result == [[False, False, 2, True, True]] * 6

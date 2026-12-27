@@ -4,6 +4,7 @@
 //! Level 1 comes only from a standards file of the user (`extra`), and suspect fragments of a `screen/1` give 3a; without them every output is unchanged.
 
 mod extra;
+pub(crate) mod lipid;
 mod rivals;
 mod state;
 mod text;
@@ -112,8 +113,11 @@ pub(super) fn field(c: &Cand, campo: &str) -> Option<f64> {
     }
 }
 
-/// The first block of the InChIKey, else the name without punctuation: two hits with the same key are one structure.
+/// Lipid hypotheses retain their full label and key. Other hits use connectivity or the normalized name.
 pub(super) fn key(c: &Cand) -> String {
+    if let Some(id) = lipid::identity(&c.name, &c.ik) {
+        return id;
+    }
     let k: String = c.ik.chars().take(14).collect::<String>().to_uppercase();
     if !k.is_empty() {
         return k;
@@ -127,8 +131,11 @@ pub(super) fn key(c: &Cand) -> String {
     format!("n:{n}")
 }
 
-/// One compound: the same first InChIKey block, or the same name (`name_key`); libraries disagree on keys and spelling. JS twin: `same` of livelli.js.
+/// Compare lipid hypotheses before the ordinary compound fallback. JS twin: `same` of livelli.js.
 pub(super) fn same(a: &Cand, b: &Cand) -> bool {
+    if lipid::class(&a.name).is_some() || lipid::class(&b.name).is_some() {
+        return key(a) == key(b);
+    }
     let block = |c: &Cand| c.ik.chars().take(14).collect::<String>().to_uppercase();
     let x = block(a);
     if !x.is_empty() && x == block(b) {

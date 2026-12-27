@@ -106,3 +106,35 @@ fn hits_of_another_table_are_refused() {
     let e = write(Some(ANNOT), &[&other]).unwrap_err();
     assert_eq!(e, "err.flow.export.evidence");
 }
+
+#[test]
+fn lipid_summary_and_distinct_evidence_round_trip() {
+    let (t, _) = series();
+    let names = ["PC 16:0_18:1", "PC 16:0/18:1", "PC 16:0/18:1"];
+    let keys = [
+        "",
+        "AAAAAAAAAAAAAA-BBBBBBBBBB-C",
+        "AAAAAAAAAAAAAA-DDDDDDDDDD-E",
+    ];
+    let records=names.iter().zip(keys).map(|(name,key)|{
+        let mut h=hit(1,t.mz[0],name,key,"a.mzML:scan=7",0.0);
+        h.pop();
+        h.push_str(r#","shared":10,"library_peaks":10,"lipid_support":{"class":{"reference":"synthetic","label":"PC"}}}"#);
+        h
+    }).collect::<Vec<_>>();
+    let library = hits(&records);
+    let annot = mzlab_feat::flow_level::level_text(&[library.as_bytes()], &[]).unwrap();
+    let text = write(Some(&annot), &[&library]).unwrap();
+    let sml = rows(&text, "SML");
+    assert!(sml[0].contains(&"PC"));
+    assert!(!sml[0].contains(&names[0]));
+    assert_eq!(rows(&text, "SME").len(), 3);
+    let back = mzlab_feat::import::read_mztab(&text, "panel.mztab", 1).unwrap();
+    let ann = &back.features[0].ann;
+    assert_eq!(ann.len(), 4);
+    assert_eq!(ann[0].text("name"), "PC");
+    for (i, a) in ann[1..].iter().enumerate() {
+        assert_eq!(a.text("name"), names[i]);
+        assert_eq!(a.text("ik"), keys[i]);
+    }
+}

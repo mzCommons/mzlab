@@ -12,6 +12,24 @@ const suspectFragments = (sp, P, TT) => (sp && !P.cap && sp.matched > 0 && sp.ma
 const fewPeaks = (b, T) => T.few_peaks_max != null && b.nlib != null && b.explained != null && b.nlib <= T.few_peaks_max && b.shared >= T.few_shared_min && b.shared / b.nlib >= T.few_share_min && b.explained >= T.few_explained_min && Math.abs(b.dprec) <= T.precursor_ppm_max;
 // 3a for a match under weak noise: the entropy is the only source gate that fails, and it passes without the weak unmatched peaks of the query (entDn, given by the engine); never 2a
 const noisyMatch = (b, bad, T) => T.noisy_entropy_min != null && b.entDn != null && bad.every(g => g.id === "score") && b.entDn >= T.noisy_entropy_min;
+function levelCandidateKeys() {
+  // first InChIKey block (or the name)
+  const ikKey = c => { const k = String(c.ik || "").slice(0, 14).toUpperCase(); return lipidKey(c) || k || ("n:" + String(c.name || "").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, "")); };
+  // one compound: same first InChIKey block, or same name without appended adduct («… [M+H]+»), case and punctuation; «unknown» only by key (Rust: flow_level::same)
+  const nameKey = c => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
+  // A lipid with another shorthand or full key is a separate hypothesis (flow_level::lipid).
+  const lipidKey = (/** @type {{name?: string, ik?: string}} */ c) => {
+    const label = String(c.name || "").trim();
+    return /^(?:FA|MG|DG|TG|PA|PC|PE|PG|PI|PS|PIP|PIP2|PIP3|LPC|LPE|LPG|LPI|LPS|LPA|CL|MLCL|BMP|SM|Cer|HexCer|Hex2Cer|LacCer|GlcCer|GalCer|SHexCer|CerP|SPB|SPBP|CE|WE|MGDG|DGDG|SQDG)[ (].*:/i.test(label) ? "lipid:" + label + "|" + String(c.ik || "").trim().toUpperCase() : "";
+  };
+  const same = (a, b) => {
+    const lipid = lipidKey(a) || lipidKey(b);
+    if (lipid) return lipidKey(a) === lipidKey(b);
+    const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
+  const groupOf = list => list.reduce((gs, c) => { const hit = gs.filter(x => x.some(m => same(m, c))), rest = gs.filter(x => !hit.includes(x)); return [...rest, [...hit.flat(), c].sort((a, b) => list.indexOf(a) - list.indexOf(b))]; }, []).sort((a, b) => list.indexOf(a[0]) - list.indexOf(b[0]));   // groups of one compound, in list order; a candidate that links groups merges them
+  return { lipidKey, ikKey, same, groupOf };
+}
+
 const LIVELLI = (() => {
   const D = (typeof window !== "undefined" ? window : globalThis).LIVELLI_DATI;
   const KEY = NOMI.KEY("lib.thresholds"), ORDER = D.levels;
@@ -55,12 +73,7 @@ const LIVELLI = (() => {
     const txt = `${label} ${inf ? "∞" : num(v, dm)} vs ${num(thr, dm)}${unit} ${ok ? "✓" : "✗"}`;
     return { id: g.id, role: g.role || "", value: known ? v : null, thr, op: g.op, unit: g.unit || "", ok, txt };
   }
-  // first InChIKey block (or the name)
-  const ikKey = c => { const k = String(c.ik || "").slice(0, 14).toUpperCase(); return k || ("n:" + String(c.name || "").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, "")); };
-  // one compound: same first InChIKey block, or same name without appended adduct («… [M+H]+»), case and punctuation; «unknown» only by key (Rust: flow_level::same)
-  const nameKey = c => { const w = String(c.name || "").trim().split(/\s+/); if (w.length > 1 && /^(\[\d*[Mm][+\-\]].*|\d*M([+-]|([+-]\d*(FA|H[Aa]c|Ac|ACN|MeOH|DMSO|TFA|((Na|Cl|Br|Li|Si|Ca|Mg|Fe|Zn|Cs|Ag|[CHNOSPFIK])\d*)+))+\]?\d*[+*-]*))$/.test(w[w.length - 1])) w.pop(); const n = w.join("").toLowerCase().replace(/[^\p{Alphabetic}\p{N}]+/gu, ""); return /^(unknown.*|na|null)?$/.test(n) ? "" : n; };
-  const same = (a, b) => { const x = String(a.ik || "").slice(0, 14).toUpperCase(); if (x && x === String(b.ik || "").slice(0, 14).toUpperCase()) return true; const n = nameKey(a); return !!n && n === nameKey(b); };
-  const groupOf = list => list.reduce((gs, c) => { const hit = gs.filter(x => x.some(m => same(m, c))), rest = gs.filter(x => !hit.includes(x)); return [...rest, [...hit.flat(), c].sort((a, b) => list.indexOf(a) - list.indexOf(b))]; }, []).sort((a, b) => list.indexOf(a[0]) - list.indexOf(b[0]));   // groups of one compound, in list order; a candidate that links groups merges them
+  const { lipidKey, ikKey, same, groupOf } = levelCandidateKeys();
   function ranked(cands, field) { return [...(cands || [])].filter(c => c && c[field] != null).sort((a, b) => b[field] - a[field]); }
   // lead of the first candidate over the first one with another structure (∞ when there is none)
   function marginOf(list, field) {
@@ -74,7 +87,7 @@ const LIVELLI = (() => {
     const sf = (P.gates.find(g => g.id === "score") || { field: "ent" }).field, list = ranked(inp.cands, sf), best = list[0] || null;
     const res = /** @type {Record<string, any>} */ ({ proposed: P.without_proofs, decided: null, why: "none", best, gates: [], lines: [], decisive: "", std: null, profile: name || profileName() });
     const fin = (lv, why, decisive) => { res.proposed = lv; res.why = why; res.decisive = decisive; return res; };
-    const nm = c => c.name || "?", lb = c => (c.lib ? " " + c.lib : "");
+    const nm = c => lipidKey(c) ? (c.lipid_summary || "?") : (c.name || "?"), lb = c => (c.lib ? " " + c.lib : "");
     if (inp.std && P.standard.length) {                // level 1 only with the standard marked by the user
       const vals = { drt: inp.std.drt, ent: inp.std.ent ?? inp.std.cos, ppm: inp.std.dprec };
       res.std = P.standard.map(g => evalGate(stdGate(g, inp.std), vals, TT));
