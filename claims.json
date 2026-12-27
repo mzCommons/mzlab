@@ -1,4 +1,17 @@
 {
+  "MET-STUDY-BENCH": {
+    "branch": "codex/met-study-bench",
+    "created": 1798364896,
+    "expires": 1798379296,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/flow-quality.md",
+      "tests/test_flow_compare.py",
+      "tools/bench/flow_compare.py"
+    ],
+    "seen": 1798364896
+  },
   "PFEIFFER-QMP": {
     "branch": "codex/pfeiffer-qmp",
     "checkout": "81b427e2373246b4aef88b5a45992055",
