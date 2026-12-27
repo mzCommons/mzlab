@@ -185,8 +185,12 @@ fn whole_folders(w: &dyn Fn(&str, Vec<u8>)) {
     }
 }
 
-/// The files of IONTOF, of the rare instruments and of TOFWERK.
+/// Text spectra and files of IONTOF, of the rare instruments and of TOFWERK.
 fn misc_files(w: &dyn Fn(&str, Vec<u8>)) {
+    // spectra saved as plain text, one for each layout
+    for (name, b) in common_peak_text::files() {
+        w(&format!("peak-text/{name}"), b);
+    }
     // the files of the IONTOF instruments
     for (name, b) in common_iontof::all() {
         w(&format!("iontof/{name}"), b);
@@ -282,10 +286,6 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     }
     for (name, b) in common_exchange::files() {
         w(&format!("exchange/{name}"), b);
-    }
-    // spectra saved as plain text, one for each layout
-    for (name, b) in common_peak_text::files() {
-        w(&format!("peak-text/{name}"), b);
     }
     w("xms/trap.sms", common_xms::sms::run());
     // two runs of a MOBILion instrument, written by h5py

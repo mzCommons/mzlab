@@ -490,8 +490,7 @@ pub fn estensioni() -> Vec<&'static str> {
     out
 }
 
-/// The extensions by which a run is found in a folder or among other files: a text of spectra is opened only when it is named, because the peak lists of a run stay beside it
-/// and a `.txt` is mostly something else.
+/// Folder discovery excludes text peak lists, which are often sidecars.
 pub fn found_in_folders() -> Vec<&'static str> {
     #[allow(unused_mut)]
     let mut all = estensioni();
@@ -500,8 +499,7 @@ pub fn found_in_folders() -> Vec<&'static str> {
     all
 }
 
-/// Why the engine does not do for sample `c` of `l`: `"srm"` when its SRM traces exist only as scans, `"variant"` when the file is of an instrument or a scan type the engine's reader
-/// was not written for (SCIEX other than the 3200 QTRAP, scheduled MRM), in sample `c` or in any other sample: the page hands the whole pair to one reader.
+/// Report SRM-only scans or unsupported variants that require a different reader.
 pub fn reasons(l: &mut dyn Reader, c: usize) -> Vec<&'static str> {
     let mut m = Vec::new();
     if srm::has_srm_scans(l, c) {
