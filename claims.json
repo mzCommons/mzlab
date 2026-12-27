@@ -216,5 +216,16 @@
       "crates/mzlab-core/src/mzml_validate/structure/req_tests.rs"
     ],
     "seen": 1798377509
+  },
+  "TEXT-SPECTRA": {
+    "branch": "codex/text-spectra",
+    "created": 1798380270,
+    "expires": 1798394670,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "docs/manual/files/formats.md"
+    ],
+    "seen": 1798380270
   }
 }
