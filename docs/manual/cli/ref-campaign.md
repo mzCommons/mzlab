@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json campaign`. Every command also has `--j
 
 ## `campaign decide`
 
-Save a Banco decision.
+Save a decision.
 
 ```
 mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]
