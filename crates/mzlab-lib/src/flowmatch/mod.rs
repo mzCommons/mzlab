@@ -11,6 +11,7 @@ mod json;
 mod lookup;
 pub mod resolution;
 mod rival;
+mod scope;
 mod set;
 
 use self::analogue::analogues;
