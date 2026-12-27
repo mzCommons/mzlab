@@ -53,6 +53,14 @@ def check(browser):
         expect(page.locator("tr").nth(6).locator("button")).to_be_focused()
         page.locator("tr").nth(7).locator("button").focus()
         expect(box).to_contain_text("No assigned link")
+    page.evaluate("""() => {
+      const rows = [{id:1,tp:"parent"}, {id:2,tp:"tp"}];
+      const old = QTOOLS.guided.overview.overview(rows, rows[0], undefined, r=>r.tp);
+      old.refresh(rows, ()=>{});
+      document.querySelector(".tp-map").replaceWith(old.box);
+    }""")
+    expect(box).to_contain_text("No transformation links available")
+    expect(box.get_by_role("button")).to_have_count(2)
     assert not errors, errors
     page.close()
 
