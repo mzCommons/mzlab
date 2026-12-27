@@ -1,4 +1,22 @@
 {
+  "LECO-PEG": {
+    "branch": "claude/project-thread-ehy9r3",
+    "created": 1798374819,
+    "expires": 1798389219,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-lettori/src/leco/blob.rs",
+      "crates/mzlab-lettori/src/leco/mod.rs",
+      "crates/mzlab-lettori/src/leco/reader.rs",
+      "crates/mzlab-lettori/src/textcopy.rs",
+      "crates/mzlab-lettori/tests/leco.rs",
+      "crates/mzlab-lettori/tests/leco_peg.rs",
+      "mzlab/web/lr.js",
+      "tests/test_leco_cut.py"
+    ],
+    "seen": 1798374819
+  },
   "LIB-ENTROPY-ZERO": {
     "branch": "ag/lib-entropy-zero",
     "checkout": "f68f84bd70334962b6fb0788478ebac5",
