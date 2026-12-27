@@ -1,7 +1,7 @@
 //! The JSON face of the matcher for the `.wasm` of the site: parameters in as JSON, errors out as `{error_key, params}` texts; the same `match_text` the CLI calls.
 
 use super::set::Libs;
-use super::{evidence as ev, ion::Ion, match_text_set, rival, Cand, Fdr, MatchJob, Named};
+use super::{evidence as ev, ion::Ion, match_text_set, rival, scope, Cand, Fdr, MatchJob, Named};
 use crate::decoy::quantize;
 use crate::spec::Spectrum;
 use mzlab_core::error::{Error, Result};
@@ -107,6 +107,23 @@ pub(crate) fn write_cand(
     }
     o.raw(",\"mass_ppm\":").num(round(c.mass_ppm, 3));
     o.raw(",\"precursor_delta\":").num(round(c.delta, 4));
+    write_tail(o, libs, alg, &m, c, rt_delta, ion, fdr);
+    o.raw("}");
+    Ok(())
+}
+
+/// Writes the remaining optional metadata, additive reference/evidence_scope, rival, and decoy FDR fields.
+#[allow(clippy::too_many_arguments)]
+fn write_tail(
+    o: &mut Out,
+    libs: &Libs,
+    alg: &str,
+    m: &crate::spec::Meta,
+    c: &Cand,
+    rt_delta: Option<f64>,
+    ion: Option<&Ion>,
+    fdr: Option<&Fdr>,
+) {
     match &c.delta_formula {
         Some(df) => {
             o.raw(",\"delta_formula\":").str(&df.formula);
@@ -121,6 +138,7 @@ pub(crate) fn write_cand(
         o.raw(",\"rt_delta_min\":").num(round(d, 3));
     }
     o.raw(",\"source\":\"library\",\"algorithm\":").str(alg);
+    scope::write(o, m, c.delta != 0.0);
     // with several libraries: the file of the candidate and the other files that hold the same spectrum
     if libs.many() {
         o.raw(",\"library_file\":").str(libs.name(c.lib));
@@ -135,8 +153,6 @@ pub(crate) fn write_cand(
     }
     rival::write(o, &c.rival);
     write_fdr(o, c, fdr);
-    o.raw("}");
-    Ok(())
 }
 
 /// Only the best target of the query carries a q-value (the score the decoys were counted on).
