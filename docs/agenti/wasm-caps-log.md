@@ -76,3 +76,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `lettori-agilent` 716,288 -> 786,432 B (#8626): its toml.
 - `librerie` 724,992 -> 794,624 B (MSP-EDITOR, 26 Dec 2026): the MSP editor (`mspedit`); 790,375 B in a local build. It reads, scores and cleans spectra with the code of the module, so a module of its own would carry all of that twice.
 - `lettori-traces` 503,808 -> 552,960 B (#8607, 26 Dec 2026): the traces of the isotope-ratio instruments (Isodat), 533,344 B: its toml. `lettori-thermo` takes the ELEMENT `.dat` (#8608) under its cap, 988,007 B.
+- `lettori-misc` 593,920 -> 634,880 B (#8804, 26 Dec 2026): the mass spectra saved as text, 602,117 B: its toml.
