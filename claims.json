@@ -43,6 +43,11 @@
         "at": 1798377067,
         "by": "Antigravity",
         "text": "Draft PR #8952 open at 1fbc18213d133629d7684eb8e09a2d13bc045a88; awaiting CI + C review. Web parity deferred until FLOW-TREND-POINT releases flow-button-result.js."
+      },
+      {
+        "at": 1798378398,
+        "by": "Antigravity",
+        "text": "Draft PR #8952 updated to f2d9665d50d24ca635e0e6a27bd7c4496d09590b: removed unsafe stem fallback on mapped/ambiguous roots + collision tests."
       }
     ],
     "owner": "Antigravity",
