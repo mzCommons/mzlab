@@ -341,7 +341,13 @@ pub struct DdeEntry {
 fn candidate_charge(b: &[u8], at: usize, ex: &[u8]) -> Option<u16> {
     let n = u32_at(b, at + 8).filter(|n| *n > 0)?;
     let row = ex.get(32..)?.chunks_exact(76).nth(n as usize - 1)?;
-    let same = u32_at(row, 0)? == n && f64_at(row, 4)? == f64_at(b, at)?;
+    let ion = f64_at(row, 4)?;
+    let slot = f64_at(b, at)?;
+    // The QTRAP 6500 can store the survey mass rounded to binary32 in the binary64 slot.
+    let same = u32_at(row, 0)? == n
+        && slot.is_finite()
+        && slot > 0.0
+        && (slot == ion || slot == f64::from(ion as f32));
     u16_at(row, 16).filter(|z| same && *z > 0)
 }
 
