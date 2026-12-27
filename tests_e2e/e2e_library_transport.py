@@ -47,6 +47,15 @@ def msp(n, shift=0.0):
     return "\n".join(out)
 
 
+def entry_peaks(i):
+    """The peaks of entry `i` of `msp`, in m/z order: a query that shares nothing scores under 0.1 and gives no hit (LIB-SCORE-FLOOR)."""
+    rows = msp(i + 1).split("Num Peaks: 24\n")[-1].split("\n")
+    return sorted([float(v) for v in r.split("\t")] for r in rows if r)
+
+
+QUERIES = [(230.0, 41), (260.0, 82)]      # precursor, entry of `msp` within the tolerance
+
+
 def crc32c(data):
     c = 0xFFFFFFFF
     for b in data:
@@ -101,7 +110,7 @@ window.T = {
   read: async rel => { const u = new Uint8Array(await (await (await T.at(rel, false)).getFile()).arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); },
   write: async ([rel, b64]) => { const w = await (await T.at(rel, true)).createWritable(); await w.write(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); await w.close(); },
   download: async () => { const seen = []; try { await LIB.call("catalog"); const r = await LIB.call("download", { ids: ["test-pos"] }, p => seen.push([p.phase || "piece", p.bytes, p.total])); return { done: r.done, failed: r.failed.map(f => f.key), seen }; } catch (e) { return { done: [], failed: [e.key || String(e)], seen }; } },
-  search: async prec => { const r = await LIB.call("search", { peaks: [[60.5, 100], [90.1, 400], [120.2, 900], [150.3, 300]], prec, pol: 1, tol: { v: 5000, unit: "ppm" }, frag: 0.5 }); return JSON.stringify(r.results.map(({ lib, library, file, libs, ...x }) => x)); },
+  search: async ([prec, peaks]) => { const r = await LIB.call("search", { peaks, prec, pol: 1, tol: { v: 5000, unit: "ppm" }, frag: 0.5 }); return JSON.stringify(r.results.map(({ lib, library, file, libs, ...x }) => x)); },
 }; 0"""
 
 
@@ -140,7 +149,7 @@ class Bench:
             (OUT / k).parent.mkdir(parents=True, exist_ok=True); (OUT / k).write_bytes(v)
 
     def search(self):
-        return [self.pg.evaluate("T.search", p) for p in (230.0, 260.0)]
+        return [self.pg.evaluate("T.search", [p, entry_peaks(i)]) for p, i in QUERIES]
 
     def built(self, text):
         """The complete library the engine of the page makes from `text`, with the results of a search in it."""
@@ -195,7 +204,7 @@ def installs(t):
         srv.plan.update({p["file"]: (lambda k: "cut") for p in old["transport"]["pieces"]})
         r = pg.evaluate("T.download()"); assert r["done"] == [ID] and not srv.pieces(), (r, srv.hits)
         t.installed(full)
-        srv.offline = True; boot_offline = pg.evaluate("T.search", 230.0); assert boot_offline == t.found[0]
+        srv.offline = True; boot_offline = pg.evaluate("T.search", [QUERIES[0][0], entry_peaks(QUERIES[0][1])]); assert boot_offline == t.found[0]
     step("with every piece already here the install needs no piece of the network, and the installed library is searched without it", no_network)
 
 

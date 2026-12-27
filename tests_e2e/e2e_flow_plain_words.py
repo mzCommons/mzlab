@@ -182,7 +182,7 @@ try:
             pg = page(RAW); review = pg.locator("#flow-review"); start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled()
             pg.evaluate("(run => { FLOW.batch.start = (q, o) => run({ ...q, unreadable: [{ file: 'gone.mzML', detail: 'moved or deleted since it was opened' }] }, o); })(FLOW.batch.start)")
             start.click(); expect(review.locator("tbody tr").first).to_be_visible(timeout=120000)
-            expect(review.locator(".flow-problem")).to_have_text("gone.mzML is left out: the file cannot be read."); pg.context.close()
+            expect(review.locator(".flow-problem")).to_have_text("gone.mzML is left out: the file cannot be read (moved or deleted since it was opened)."); pg.context.close()
         step("a file that is gone at the start of the run is named beside the results", gone)
 
         for size in ({"width": 1280, "height": 800}, {"width": 768, "height": 1024}):
