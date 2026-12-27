@@ -61,6 +61,7 @@
   },
   "TP-LOSS-SEQUENCE": {
     "branch": "codex/tp-loss-sequence",
+    "checkout": "7f337f45bdbd4db39f722f2641e0652f",
     "created": 1798410718,
     "expires": 1798425118,
     "lease": 14400,
