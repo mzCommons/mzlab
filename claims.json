@@ -1,1 +1,18 @@
-{}
+{
+  "MZML-VALIDATE-GZIP": {
+    "branch": "codex/mzml-validate-gzip",
+    "created": 1798348693,
+    "expires": 1798363093,
+    "lease": 14400,
+    "owner": "A",
+    "paths": [
+      "crates/mzlab-cli/src/validate.rs",
+      "crates/mzlab-cli/src/validate_tests.rs",
+      "crates/mzlab-core/src/mzml_validate.rs",
+      "crates/mzlab-core/src/mzml_validate/index.rs",
+      "crates/mzlab-core/src/mzml_validate/structure.rs",
+      "docs/agenti/cli.md"
+    ],
+    "seen": 1798348693
+  }
+}
