@@ -13,9 +13,9 @@ use crate::ingressi_lettori::{
 };
 use crate::{
     common_axima, common_baf, common_element, common_exchange, common_flex, common_ftms,
-    common_ims, common_imzml, common_iontof, common_isodat, common_jcamp, common_leco, common_rare,
-    common_sqlite, common_t2d, common_thermo_multi_uv as multi, common_traces, common_uimf,
-    common_waters, common_xms, common_yep,
+    common_ims, common_imzml, common_iontof, common_isodat, common_jcamp, common_leco,
+    common_peak_text, common_rare, common_sqlite, common_t2d, common_thermo_multi_uv as multi,
+    common_traces, common_uimf, common_waters, common_xms, common_yep,
 };
 use mzlab_core::numpress::Np;
 
@@ -56,6 +56,7 @@ pub fn all() -> Vec<Seed> {
             vec![("signal", pack(BRUKER_FTMS, &common_ftms::folder("x.d", 2)))],
         ),
         ("exchange", common_exchange::files()),
+        ("exchange", common_peak_text::files()),
     ] {
         v.extend(seeds.into_iter().map(|(name, b)| (family, name, b)));
     }

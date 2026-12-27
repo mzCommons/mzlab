@@ -110,7 +110,8 @@ fn the_name_masshunter_gives_is_a_run() {
 #[test]
 fn a_zip_keeps_every_format_of_one_file() {
     let readers = mzlab_lettori::registry().into_iter();
-    let one_file = readers.filter(|r| r.id != "mzml-wrapped");
+    // a text of spectra is taken only from an archive without a run (`peak_list`)
+    let one_file = readers.filter(|r| r.id != "mzml-wrapped" && r.id != "peak-text");
     for ext in one_file.flat_map(|r| r.estensioni) {
         if !matches!(*ext, ".d" | ".ms") {
             let name = format!("run/S1{ext}");

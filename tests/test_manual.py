@@ -128,3 +128,80 @@ def test_a_generated_command_page_keeps_its_headings_and_a_clipped_body():
     assert run and len(run[0][4]) <= manual_search.GENERATED_BODY + 1 and run[0][4].endswith("…")
     full = manual_search.sections("data/x.md", body)
     assert max(len(r[4]) for r in full) > 1000   # a written page is never clipped
+
+
+def test_search_index_round_trip_unicode_cli_and_js(tmp_path):
+    """Lossless LZ77 round-trip across Unicode, escapes, overlaps, legacy format, and the real docs/manual/search.js reader."""
+    import json
+    import shutil
+    import subprocess
+
+    entries = [
+        ["cli/ref-x.html", "", "CLI — µg/L", "CLI — µg/L", "Use --json and --out with mzlab-cli flow run ± 0.5 Da; ~ literal ~~ double \"q\" \\s 🧪🧪🧪🧪🧪"],
+        ["cli/ref-x.html", "run-flag", "CLI — µg/L", "Run flag", "RepeatedRepeatedRepeatedRepeated aaaaaaaaaaaa café 日本語 … ° →"],
+        ["guide/y.html", "", "Guide", "Guide", "Use --json and --out with mzlab-cli flow run ± 0.5 Da; plain text."],
+    ]
+    data = manual_search.data_js(entries)
+    assert data.startswith("window.MZ_DOCS=[")
+    assert manual_search.read_js(data) == entries
+    legacy = "window.MZ_DOCS=" + json.dumps([entries[0], ["", "run-flag", "", "Run flag", entries[1][4]], entries[2]], ensure_ascii=False) + ";\n"
+    assert manual_search.read_js(legacy) == entries
+
+    node = shutil.which("node")
+    if node is None:
+        return
+    out = tmp_path / "docs"
+    assert build_manual.build(out) == []
+    script = out / "search-data.js"
+    raw = script.read_text(encoding="utf-8")
+    want = manual_search.read_js(raw)
+    js_check = (
+        "const fs=require('fs'),vm=require('vm');"
+        "function el(tag){return{tagName:tag.toUpperCase(),children:[],attrs:{},hidden:false,value:'',textContent:'',className:'',id:'',"
+        "setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},removeAttribute(k){delete this.attrs[k];},"
+        "appendChild(c){this.children.push(c);return c;},insertBefore(c){this.children.push(c);return c;},scrollIntoView(){},"
+        "addEventListener(t,f){(this._ev=this._ev||{})[t]=f;},querySelector(s){if(s==='.sp')return{};if(!this._q)this._q={};"
+        "return this._q[s]||(this._q[s]=el(s==='#res'?'ul':s==='#stat'?'div':'input'));},"
+        "set innerHTML(_){},focus(){},select(){}};}"
+        "const form=el('form'),header=el('header'),input=form.querySelector('#q'),list=form.querySelector('#res');"
+        "const doc={currentScript:el('script'),querySelector(s){return s==='header.top'?header:null;},"
+        "createElement(t){return t==='form'?form:el(t);},addEventListener(){}};"
+        "const ctx={window:{location:{href:''}},document:doc,JSON,Array,String,Math};ctx.window.document=doc;"
+        "vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8'),ctx);"
+        "vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),ctx);"
+        "input.value=process.argv[3];input._ev.input();"
+        "const hits=list.children.map(li=>({h:li.children[0]?.textContent||'',p:li.children[1]?.textContent||''}));"
+        "console.log(JSON.stringify({len:hits.length,hits,url:ctx.window.location.href}));"
+    )
+    res = subprocess.run([node, "-e", js_check, str(script), str(ROOT / "docs/manual/search.js"), "--json"], check=True, capture_output=True, text=True)
+    got = json.loads(res.stdout)
+    assert got["len"] > 0 and any(h["h"] for h in got["hits"]), got
+
+    # Also verify exact decoded entries match Python read_js byte-for-byte in the real JS decoder.
+    edge_file = tmp_path / "edge.js"
+    edge_file.write_text(data, encoding="utf-8")
+    js_decode = (
+        "const fs=require('fs'),vm=require('vm');"
+        "let captured=null;"
+        "const form=el('form'),header=el('header'),input=form.querySelector('#q'),list=form.querySelector('#res');"
+        "function el(tag){return{tagName:tag.toUpperCase(),children:[],attrs:{},hidden:false,value:'',textContent:'',className:'',id:'',"
+        "setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k]??null;},removeAttribute(k){delete this.attrs[k];},"
+        "appendChild(c){this.children.push(c);return c;},insertBefore(c){this.children.push(c);return c;},scrollIntoView(){},"
+        "addEventListener(t,f){(this._ev=this._ev||{})[t]=f;},querySelector(s){if(s==='.sp')return{};if(!this._q)this._q={};"
+        "return this._q[s]||(this._q[s]=el(s==='#res'?'ul':s==='#stat'?'div':'input'));},"
+        "set innerHTML(_){},focus(){},select(){}};}"
+        "const doc={currentScript:el('script'),querySelector(s){return s==='header.top'?header:null;},"
+        "createElement(t){return t==='form'?form:el(t);},addEventListener(){}};"
+        "const origParse=JSON.parse;const wrappedJSON={parse(s){const v=origParse(s);if(Array.isArray(v)&&Array.isArray(v[0]))captured=v;return v;}};"
+        "const ctx={window:{location:{href:''}},document:doc,JSON:wrappedJSON,Array,String,Math};ctx.window.document=doc;"
+        "vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8'),ctx);"
+        "vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),ctx);"
+        "for(let k=1;k<captured.length;k++)if(!captured[k][0]){captured[k][0]=captured[k-1][0];captured[k][2]=captured[k-1][2];}"
+        "const out={rows:captured};"
+        "if(process.argv[3]){input.value=process.argv[3];input._ev.input();out.hits=list.children.length;}"
+        "console.log(JSON.stringify(out));"
+    )
+    dec_edge = json.loads(subprocess.run([node, "-e", js_decode, str(edge_file), str(ROOT / "docs/manual/search.js"), "mzlab-cli"], check=True, capture_output=True, text=True).stdout)
+    assert dec_edge["rows"] == entries and dec_edge["hits"] >= 2, dec_edge
+    dec_full = json.loads(subprocess.run([node, "-e", js_decode, str(script), str(ROOT / "docs/manual/search.js"), "flow run"], check=True, capture_output=True, text=True).stdout)
+    assert dec_full["rows"] == want and dec_full["hits"] >= 1, dec_full["hits"]

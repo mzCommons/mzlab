@@ -45,11 +45,6 @@
     for (const s of list) if (times.get(s.name) > 1) { const n = (seen.get(s.name) || 0) + 1; seen.set(s.name, n); s.name += " (" + n + ")"; }
     return list;
   }
-  /** The mean area at each time. @param {any[]} files @param {any[]} cells @param {any[] | undefined} parent */
-  function series(files, cells, parent) {
-    const times = [...new Set(files.map(f => f.time).filter(v => v != null))], mean = (/** @type {any[]} */ of, /** @type {any[]} */ all) => of.reduce((sum, f) => sum + (all[f.i]?.area ?? 0), 0) / of.length;
-    return times.map(time => { const of = files.filter(f => f.time === time); return { time, area: mean(of, cells), parent: parent ? mean(of, parent) : null }; });
-  }
   /** Rises, falls, or both: where the largest area of the series is. @param {{ area: number }[]} points */
   function course(points) {
     const areas = points.map(p => p.area), top = Math.max(...areas), at = areas.indexOf(top);
@@ -175,6 +170,12 @@
   /** What waits closed. @param {HTMLElement} host @param {any} r @param {any} d */
   function closed(host, r, d) {
     const p = r.proposal || {}, others = [...new Set((r.tp === "parent" ? [] : p.others || []).map((/** @type {string} */ o) => o.split(" ")[0]))].filter(f => f !== p.formula).map(f => [formula(f)]);
+    if (r.tp !== "parent" && Number.isFinite(p.score)) {
+      more(host, I18N.t("flow.order.raw", { score: String(p.score) }), 0, [
+        node("p", I18N.t("flow.order.factors")),
+        node("p", I18N.t("flow.order.screening")),
+      ]);
+    }
     const fits = d.formulas(r).filter((/** @type {any} */ c) => c.neutral !== p.formula).slice(0, 5)
       .map((/** @type {any} */ c) => [U.chem(node("span"), I18N.t("flow.formulas.one", { formula: c.neutral, ppm: signed(c.error_ppm, 1), share: Math.round(c.confidence * 100) }), { formulas: [c.neutral] })]);
     const list = fits.length ? fits : others;      // the same question: what the user asked for says more
@@ -262,7 +263,7 @@
 
   /** The page of a row. @param {any} r @param {any} d what the table knows @param {{ back: () => void, step: (by: number) => void, n: number, of: number }} nav */
   function page(r, d, nav) {
-    const cells = d.measures.get(r.id) || [], files = samples(d), parentCells = d.parent && d.measures.get(d.parent.id), points = series(files, cells, r.tp === "parent" ? undefined : parentCells);
+    const cells = d.measures.get(r.id) || [], files = samples(d), parentCells = d.parent && d.measures.get(d.parent.id), points = U.course.series(files, cells, r.tp === "parent" ? undefined : parentCells);
     const parentTop = parentCells ? Math.max(0, ...parentCells.map((/** @type {any} */ c) => c.area ?? 0)) : 0, best = [...files].sort((a, b) => (cells[b.i]?.area ?? 0) - (cells[a.i]?.area ?? 0))[0], top = cells[best?.i]?.area ? best : null;
     const m = { files, cells, parentTop, top }, name = d.name(r), shares = r.tp !== "parent" && r.tp !== "none" && parentTop > 0;
     const title = node("h2", name.name), back = U.button(t("back"), nav.back), move = (/** @type {number} */ by, /** @type {string} */ key) => { const b = U.button(by < 0 ? "‹" : "›", () => nav.step(by)); b.dataset.go = String(by); b.setAttribute("aria-label", t(key)); b.title = t(key); b.disabled = nav.n + by < 0 || nav.n + by >= nav.of; return b; };
@@ -273,10 +274,10 @@
     at.said.setAttribute("role", "status");
     at.signal.append(el("div", "flow-part", node("h3", t("signal"))), at.said);
     // drawn once, when it is known that nothing else says it
-    const where = node("div"), area = areas(m, shares), rest = el("div", "flow-more"), curve = points.length > 1 && top;
+    const where = node("div"), area = areas(m, shares), rest = el("div", "flow-more"), curve = points.length > 1 && points.some((/** @type {any} */ p) => p.area != null);
     rest.hidden = true;
     const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit));
-    const time = drawn && part([t("overTime"), d.course(r).course ? I18N.t("flow.course." + d.course(r).course) : course(points)].filter(Boolean).join(": "), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
+    const time = drawn && part([t("overTime"), d.course(r).course ? I18N.t("flow.course." + d.course(r).course) : course(points.filter((/** @type {any} */ p) => p.area != null))].filter(Boolean).join(": "), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
     box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name) }), t("copyAll")), !d.imported && at.data),
       facts(r, d, m), at.structures,
       el("div", "flow-cols", el("div", "", at.signal, at.fragments, at.library, el("div", "flow-pair", area, at.isotopes)), el("div", "", where, time, rest)));

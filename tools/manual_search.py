@@ -67,20 +67,95 @@ def sections(page: str, source: str) -> list[list[str]]:
 
 
 HEAD = "window.MZ_DOCS="
+_ESC = "~"
+_ALPH = "".join(chr(c) for c in range(32, 127) if chr(c) not in ('"', "\\", _ESC))
+_BASE = len(_ALPH)
+_IDX = {c: i for i, c in enumerate(_ALPH)}
+_MAX_DIST = _BASE * _BASE
+_MAX_LEN = _BASE + 3
+
+
+def _lz_encode(text: str) -> str:
+    """Lossless character-level LZ77 using printable ASCII except quote, backslash and `~`."""
+    out: list[str] = []
+    table: dict[str, list[int]] = {}
+    i, n = 0, len(text)
+
+    def index(pos: int) -> None:
+        if pos + 4 <= n:
+            lst = table.setdefault(text[pos : pos + 4], [])
+            lst.append(pos)
+            if len(lst) > 32:
+                del lst[:-32]
+
+    while i < n:
+        best_len, best_dist = 0, 0
+        if i + 5 <= n:
+            cands = table.get(text[i : i + 4])
+            if cands:
+                lim = min(_MAX_LEN, n - i)
+                for pos in reversed(cands):
+                    dist = i - pos
+                    if dist > _MAX_DIST:
+                        break
+                    length = 4
+                    while length < lim and text[pos + length] == text[i + length]:
+                        length += 1
+                    if length > best_len:
+                        best_len, best_dist = length, dist
+                        if length == lim:
+                            break
+        if best_len >= 5:
+            d0 = best_dist - 1
+            out.append(_ESC + _ALPH[d0 // _BASE] + _ALPH[d0 % _BASE] + _ALPH[best_len - 4])
+            for k in range(i, i + best_len):
+                index(k)
+            i += best_len
+        else:
+            ch = text[i]
+            out.append(_ESC + _ESC if ch == _ESC else ch)
+            index(i)
+            i += 1
+    return "".join(out)
+
+
+def _lz_decode(encoded: str) -> str:
+    """Inverse of `_lz_encode`, mirroring `docs/manual/search.js`."""
+    out: list[str] = []
+    i, n = 0, len(encoded)
+    while i < n:
+        ch = encoded[i]
+        if ch != _ESC:
+            out.append(ch)
+            i += 1
+        elif i + 1 < n and encoded[i + 1] == _ESC:
+            out.append(_ESC)
+            i += 2
+        elif i + 3 < n:
+            dist = _IDX[encoded[i + 1]] * _BASE + _IDX[encoded[i + 2]] + 1
+            length = _IDX[encoded[i + 3]] + 4
+            for _ in range(length):
+                out.append(out[-dist])
+            i += 4
+        else:
+            raise ValueError("truncated LZ77 token in manual search index")
+    return "".join(out)
 
 
 def data_js(entries: list[list[str]]) -> str:
-    """The script. A page has many entries: only its first one carries the URL and the title, the others leave them empty."""
+    """The script. A page's URL and title are written once, then the JSON array is LZ77-packed into `window.MZ_DOCS=["..."]`."""
     rows, page = [], None
     for url, *rest in entries:
         rows.append(["", rest[0], "", *rest[2:]] if url == page else [url, *rest])
         page = url
-    return HEAD + json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + ";\n"
+    payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+    return HEAD + "[" + json.dumps(_lz_encode(payload), ensure_ascii=False) + "];\n"
 
 
 def read_js(data: str) -> list[list[str]]:
-    """The entries of a script written by data_js, whole again (docs/manual/search.js does the same in the browser)."""
-    rows = json.loads(data.removeprefix(HEAD).rstrip(";\n"))
+    """The entries of a script written by data_js (or a legacy plain-array file), whole again."""
+    raw = json.loads(data.removeprefix(HEAD).rstrip(";\n"))
+    rows = json.loads(_lz_decode(raw[0])) if raw and isinstance(raw[0], str) else raw
     for prev, row in zip(rows, rows[1:]):
         if not row[0]:
             row[0], row[2] = prev[0], prev[2]

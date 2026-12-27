@@ -1,4 +1,8 @@
 {
-  "flow.order.score": "Head of a column of the products. The number is the score of the best formula of the row; it only orders the rows.",
-  "flow.order.tip": "Tooltip of the head of the Score column."
+  "flow.order.score": "Ordinal position among scored products only.",
+  "flow.order.tip": "Column control when products are ranked.",
+  "flow.order.restore": "Column control in network order.",
+  "flow.order.raw": "Compound disclosure with the original signed formula score.",
+  "flow.order.factors": "Evidence used to order scored products.",
+  "flow.order.screening": "Distinguish screening from ranking."
 }

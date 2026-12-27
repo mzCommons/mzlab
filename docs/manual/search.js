@@ -6,6 +6,24 @@
   var me = document.currentScript;
   var top = document.querySelector("header.top");
   if (!docs || !me || !top) return;
+  function decode(raw) {
+    var alph = "";
+    for (var c = 32; c < 127; c++) {
+      var ch = String.fromCharCode(c);
+      if (ch !== '"' && ch !== "\\" && ch !== "~") alph += ch;
+    }
+    var base = alph.length, s = Array.from(raw), out = [];
+    for (var i = 0; i < s.length; ) {
+      if (s[i] !== "~") { out.push(s[i++]); continue; }
+      if (s[i + 1] === "~") { out.push("~"); i += 2; continue; }
+      var dist = alph.indexOf(s[i + 1]) * base + alph.indexOf(s[i + 2]) + 1;
+      var len = alph.indexOf(s[i + 3]) + 4;
+      for (var j = 0; j < len; j++) out.push(out[out.length - dist]);
+      i += 4;
+    }
+    return JSON.parse(out.join(""));
+  }
+  if (docs.length && typeof docs[0] === "string") docs = decode(docs[0]);
   // the index writes the URL and the title of a page once: its other entries take them from the one before
   for (var k = 1; k < docs.length; k++) if (!docs[k][0]) { docs[k][0] = docs[k - 1][0]; docs[k][2] = docs[k - 1][2]; }
   var root = me.getAttribute("data-root") || "";

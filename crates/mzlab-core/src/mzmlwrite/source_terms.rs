@@ -3,7 +3,7 @@
 //! file it goes with, the one before it. A name with no known format gets none: no guess.
 
 /// (name ending, file format term, native ID format term), lower case.
-const BY_NAME: [(&str, [(&str, &str); 2]); 20] = [
+const BY_NAME: [(&str, [(&str, &str); 2]); 27] = [
     (
         ".raw",
         [
@@ -109,7 +109,56 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 20] = [
             ("MS:1000776", "scan number only nativeID format"),
         ],
     ),
-    // the vocabulary has no term for these formats
+    (
+        ".mgf",
+        [
+            ("MS:1001062", "Mascot MGF format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".ms1",
+        [
+            ("MS:1002597", "MS1 format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".ms2",
+        [
+            ("MS:1001466", "MS2 format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".dta",
+        [
+            ("MS:1000613", "DTA format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".pkl",
+        [
+            ("MS:1000565", "Micromass PKL format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".xy",
+        [
+            ("MS:1001369", "text format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".txt",
+        [
+            ("MS:1001369", "text format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    // the vocabulary has no term for the format
     (
         ".h5",
         [("", ""), ("MS:1000776", "scan number only nativeID format")],

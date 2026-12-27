@@ -11,15 +11,60 @@ window.DESKUPD = (() => {
   const mb = b => I18N.fix(b / 1e6, 1);
   let box = null, busy = false, quiet = false, store = false, ver = "", prev = "";     // quiet: the check in flight is the silent one
 
+  // Keep the two native operations independent, but give their notices one home.
+  function panel() {
+    let host = document.getElementById("desk-updates");
+    if (!host) {
+      host = document.createElement("section"); host.id = "desk-updates";
+      host.setAttribute("aria-label", I18N.t("update.settings.label"));
+      const heading = document.createElement("strong"); heading.textContent = I18N.t("update.settings.label");
+      host.append(heading); document.body.append(host);
+    }
+    return host;
+  }
+  function mount(node, label) {
+    if (!node.hasAttribute("role")) node.setAttribute("role", "group");
+    node.classList.add("upd-section"); node.dataset.part = label; node.setAttribute("aria-label", label);
+    if (node.id === "relbox") document.getElementById("appcheck")?.remove();
+    if (node.id === "relbox" || node.id === "appcheck") panel().children[0].after(node);
+    else panel().append(node);
+  }
+  // Only the phase is live. The byte counter updates in place, outside that region.
+  function transfer(msg, version) {
+    msg.textContent = I18N.t("update.panel.transfer");
+    const meter = document.createElement("progress"), pct = document.createElement("span");
+    meter.max = 100; meter.setAttribute("aria-label", msg.textContent);
+    pct.className = "upd-percent"; pct.setAttribute("aria-hidden", "true");
+    const details = document.createElement("details"), summary = document.createElement("summary"), size = document.createElement("div");
+    summary.textContent = I18N.t("update.panel.details");
+    details.append(summary, size); details.hidden = !version; size.textContent = version;
+    msg.before(pct); msg.after(meter, details);
+    return {
+      tick(bytes, total) {
+        if (Number.isFinite(total) && total > 0 && bytes >= 0 && bytes < total) {
+          meter.value = Math.floor(100 * bytes / total); pct.textContent = meter.value + "%";
+        } else {
+          meter.removeAttribute("value"); pct.textContent = "";
+        }
+        details.hidden = false;
+        size.textContent = [version, mb(bytes) + " MB"].filter(Boolean).join(" · ");
+      },
+      end() { meter.remove(); pct.remove(); details.remove(); }
+    };
+  }
+
   function show(html, buttons, title) {
     if (!box || !box.isConnected) {
-      box = document.createElement("div"); box.id = "updbox"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite");
-      box.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:7000;max-width:360px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.2)";
-      document.body.appendChild(box);
+      box = document.createElement("div"); box.id = "updbox";
+      mount(box, I18N.t("update.panel.components"));
     }
-    box.innerHTML = (title ? `<div style="font-weight:600;margin-bottom:4px">${title}</div>` : "") + `<div>${html}</div>` +
-      `<div style="display:flex;gap:6px;margin-top:6px;justify-content:flex-end">${buttons.map(b => `<button type="button" data-a="${b[0]}">${b[1]}</button>`).join("")}</div>`;
+    box.innerHTML = (title ? `<div style="font-weight:600;margin-bottom:4px">${title}</div>` : "") + `<div role="status">${html}</div>` +
+      `<div class="upd-buttons">${buttons.map(b => `<button type="button" data-a="${b[0]}">${b[1]}</button>`).join("")}</div>`;
     box.querySelectorAll("button").forEach(b => { b.onclick = () => ACT[b.dataset.a](); });
+    if (box.querySelector("[data-a=copy]")) {
+      const retry = document.createElement("button"); retry.type = "button"; retry.textContent = I18N.t("update.panel.retry");
+      retry.onclick = () => check(false); box.lastElementChild.prepend(retry);
+    }
     return box;
   }
   const close = () => { if (typeof DESKRESTART !== "undefined") DESKRESTART.cancel(); if (box) { box.remove(); box = null; } };
@@ -55,8 +100,19 @@ window.DESKUPD = (() => {
       const r = JSON.parse(await T().core.invoke("update_check"));
       offer(r, quiet);
     }
-    catch (_) { if (!quiet) show(EH(I18N.t("update.error.io")), [closeBtn()]); }
+    catch (_) { if (!quiet) fail({}); }
     busy = false;
+  }
+
+  // A failed check offers no app installer. Keep its error visible and let the user
+  // restart the components explicitly, without scheduling an automatic restart.
+  function componentReady() {
+    if (document.querySelector("#appcheck, #updchip, #relbox:not([data-check-failed])")) {
+      show(EH(I18N.t("update.panel.relaunch")), [closeBtn()]);
+    } else {
+      show(EH(I18N.t("update.ready")), [["restart", I18N.t("update.restart")], closeBtn()]);
+    }
+    box.firstElementChild.dataset.componentReady = "";
   }
 
   async function go() {
@@ -64,19 +120,19 @@ window.DESKUPD = (() => {
     busy = true;
     show(EH(I18N.t("update.checking")), []);
     let un = null;
+    const meter = transfer(box.firstElementChild, ver);
     const after = loadScript("update-restart.js").catch(() => {});      // before the swap: this page keeps its own version of it
     try {
       if (T().event) un = await T().event.listen("update-progress", ev => {
         const p = ev.payload || {};
-        const all = p.total_bytes || 0, pct = all ? Math.min(100, Math.floor(100 * (p.bytes || 0) / all)) : 0;
-        show(EH(I18N.t("update.progress", { pct, size: mb(p.bytes || 0), total: mb(all) })), []);
+        meter.tick(p.bytes || 0, p.total_bytes);
       });
       const r = JSON.parse(await T().core.invoke("update_apply"));
-      await after;
+      meter.end(); await after;
       if (r.status !== "ready") fail(r);
-      else if (typeof DESKRESTART === "undefined") show(EH(I18N.t("update.ready")), [["restart", I18N.t("update.restart")], closeBtn()]);
+      else if (document.querySelector("#appcheck, #relbox, #updchip") || typeof DESKRESTART === "undefined") componentReady();
       else DESKRESTART.auto({ call, show, restart });      // by itself, once nothing runs and nothing is unsaved
-    } catch (_) { show(EH(I18N.t("update.error.io")), [closeBtn()]); }
+    } catch (_) { meter.end(); fail({}); }
     if (un) un();
     busy = false;
   }
@@ -96,7 +152,7 @@ window.DESKUPD = (() => {
   const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span>${I18N.t("update.settings.label")}</span><button id="uip-upd" class="imp-ib" type="button" aria-label="${I18N.t("update.settings.button")}" title="${I18N.t("update.settings.button")}">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</button></div>`
     + (window.IMPCOMP && !store ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
   const bind = d => {
-    const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); check(false); release(true); };
+    const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); checkBoth(); };
     const s = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-build"));
     if (s) s.onchange = () => {
       try { if (s.checked) localStorage.setItem(NOMI.KEY("build.on"), "1"); else localStorage.removeItem(NOMI.KEY("build.on")); } catch (_) { /* optional */ }
@@ -111,17 +167,15 @@ window.DESKUPD = (() => {
   // seenKey "" = nothing remembered (the update box): Close only calls `onClose` with who closed it ("time" = the timer). href "" = no link.
   function corner(id, text, href, seenKey, seenVal, onClose) {
     const old = document.getElementById(id); if (old) old.remove();
-    const d = document.createElement("div"); d.id = id; d.setAttribute("role", "status"); d.setAttribute("aria-live", "polite");
-    const up = id === "buildbox" && document.getElementById("relbox") ? 84 : 12;      // both at once: the build notice sits above the release one
-    d.style.cssText = `position:fixed;right:12px;bottom:${up}px;z-index:7000;max-width:320px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.2)`;
-    const msg = document.createElement("div"); msg.textContent = text;
-    const bar = document.createElement("div"); bar.style.cssText = "display:flex;gap:10px;margin-top:6px;justify-content:flex-end;align-items:center";
+    const d = document.createElement("div"); d.id = id;
+    const msg = document.createElement("div"); msg.textContent = text; msg.setAttribute("role", "status");
+    const bar = document.createElement("div"); bar.className = "upd-buttons";
     if (href) bar.append(getLink(href));
     const btn = document.createElement("button"); btn.type = "button"; btn.textContent = I18N.t("update.close");
     bar.append(btn); d.append(msg, bar);
-    document.body.appendChild(d);
+    mount(d, I18N.t("update.panel.app"));
     // the timer (not marked as seen: it comes back at the next check) and Close both end in one close, so `onClose` runs once
-    const shut = window.avvisoAuto ? avvisoAuto(d, { x: false, onClose: by => { if (onClose) onClose(by); } }) : () => { d.remove(); if (onClose) onClose("api"); };
+    const shut = window.avvisoAuto && !onClose && id !== "relbox" ? avvisoAuto(d, { x: false }) : () => { d.remove(); if (onClose) onClose("api"); };
     btn.onclick = () => { if (seenKey) try { localStorage.setItem(NOMI.KEY(seenKey), seenVal); } catch (_) { /* optional */ } shut(); };
     return d;
   }
@@ -146,9 +200,32 @@ window.DESKUPD = (() => {
   // The updater's own check (latest.json of the latest release, a plain download) runs at every start: a release published after the day's
   // check would otherwise wait up to 24 h. Only the fallback question to GitHub's API (rate-limited) stays once a day (`daily`).
   // Not behind SITO_PUBBLICO.scaricaApp (what the public site shows its visitors): there it was off in the app too, and no installed copy ever offered a new version.
-  const release = force => live()
-    ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, corner, getLink, seenOf, mb, T, REL_LATEST, BUILD_PAGE, bgOn, builds: buildOn(), daily: due("rel", force) }, force))
-      .then(s => s && s.builds ? undefined : build(force), () => {}) : Promise.resolve();
+  function appError() {
+    const d = corner("relbox", I18N.t("update.panel.failed"), "", "", "");
+    d.dataset.checkFailed = "";
+    const retry = document.createElement("button"); retry.type = "button"; retry.textContent = I18N.t("update.panel.retry");
+    retry.onclick = () => { d.remove(); checkApp(); };
+    d.lastElementChild?.prepend(retry);
+  }
+  function checkBoth() {
+    if (document.querySelector("#appcheck, #relbox progress, #relbox button:disabled")) return;
+    document.getElementById("relbox")?.remove();
+    document.getElementById("updchip")?.remove();
+    if (typeof DESKRESTART !== "undefined") DESKRESTART.cancel();
+    if (typeof DESKUPDAUTO !== "undefined") DESKUPDAUTO.cancel();
+    checkApp();
+    check(false);
+  }
+  function checkApp() {
+    const status = document.createElement("div"); status.id = "appcheck"; status.setAttribute("role", "status");
+    status.textContent = I18N.t("update.checking"); mount(status, I18N.t("update.panel.app"));
+    const refresh = () => { if (box?.isConnected && box.querySelector("[data-component-ready]")) componentReady(); };
+    refresh();
+    release(true, true).finally(() => { status.remove(); refresh(); });
+  }
+  const release = (force, manual = false) => live()
+    ? loadScript("aggiorna-app.js").then(() => DESKUPDAPP.release({ call, transfer, panel, manual, appError, corner, getLink, seenOf, mb, T, REL_LATEST, BUILD_PAGE, bgOn, builds: buildOn(), daily: due("rel", force) }, force))
+      .then(s => s && s.builds ? undefined : build(force), () => { if (manual) appError(); }) : Promise.resolve();
 
   // Opt-in (Settings switch, qqq.build.on, off by default): the builds of main of the pre-release app-prebuilt. The app installs them as it does a release
   // (selfupdate_check with `builds`); this link is for a copy that cannot: the native side (command build_check) compares the commit the binary was
@@ -167,7 +244,7 @@ window.DESKUPD = (() => {
     if (lsGet("upd.reopen")) loadScript("update-restart.js").then(() => DESKRESTART.reopen(), () => {});
     // every start (the check runs on a worker thread and never blocks; offline = silent); tests set the flag to drive the check themselves
     if (typeof MZLAB_NO_AUTO_UPD === "undefined" || !MZLAB_NO_AUTO_UPD) setTimeout(() => check(true), 1500);
-    setTimeout(() => release(false), 6000);
+    setTimeout(() => { if (!document.querySelector("#appcheck, #relbox, #updchip")) release(false); }, 6000);
   }
   if (document.readyState === "complete") auto(); else addEventListener("load", auto, { once: true });      // the load event can come before this script (carica.js, slices)
   return { row, bind, check, release, build, state, auto };

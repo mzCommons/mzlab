@@ -31,6 +31,8 @@ mod common_isodat;
 mod common_jcamp;
 #[path = "../tests/common_leco/mod.rs"]
 mod common_leco;
+#[path = "../tests/common_peak_text/mod.rs"]
+mod common_peak_text;
 #[path = "../tests/common_rare/mod.rs"]
 mod common_rare;
 #[path = "../tests/common_seeds/mod.rs"]

@@ -386,3 +386,21 @@ fn an_export_of_unicorn_is_written_whole() {
     assert_eq!(got(zip(&more, 0), "run 7.zip").unwrap()[0].0, "a.mzML");
     assert!(got(zip(&of[..2], 0), "run 7.zip").is_err());
 }
+
+/// The peak lists beside a run are not runs of their own; an archive of peak lists alone gives them all.
+#[test]
+fn peak_lists_are_kept_only_when_the_archive_has_no_run() {
+    let kept = |names: &[&str]| {
+        let e: Vec<_> = names.iter().map(|n| (*n, 0, b"x".as_slice())).collect();
+        let (mut m, l) = open(zip(&e, 0));
+        let all = list(&mut m, l).unwrap();
+        let p = plan(&all, l, Limit::Usual(1 << 20));
+        p.map(|p| p.keep.len()).map_err(|e| e.key)
+    };
+    assert_eq!(kept(&["run.mzML", "run.mgf", "notes.txt"]), Ok(1));
+    assert_eq!(
+        kept(&["a/one.MGF", "two.pkl", "notes.txt", "__MACOSX/._two.pkl"]),
+        Ok(2)
+    );
+    assert_eq!(kept(&["notes.txt", "s.1.1.2.dta"]), Err("err.zip.noKnown"));
+}
