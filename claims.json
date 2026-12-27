@@ -28,6 +28,18 @@
     ],
     "seen": 1798379526
   },
+  "ATTRIBUTIO-ALTERNATIVES-SCOPE": {
+    "branch": "ag/attributio-alternatives-scope",
+    "created": 1798380225,
+    "expires": 1798394625,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-feat/src/attributio/review/alternatives.rs",
+      "crates/mzlab-feat/tests/attributio_alternatives_scope.rs"
+    ],
+    "seen": 1798380225
+  },
   "ATTRIBUTIO-GATES-EXACT": {
     "branch": "ag/attributio-gates-exact",
     "checkout": "f68f84bd70334962b6fb0788478ebac5",
