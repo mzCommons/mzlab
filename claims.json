@@ -16,6 +16,7 @@
   },
   "UI-HARMONY-WIFF": {
     "branch": "codex/ui-wiff-selection",
+    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
     "created": 1798369576,
     "expires": 1798383976,
     "lease": 14400,
