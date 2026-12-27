@@ -92,17 +92,5 @@
       "tests/test_livelli.py"
     ],
     "seen": 1798376883
-  },
-  "REVIEW-CONFIG": {
-    "branch": "codex/review-config",
-    "checkout": "9fdedb34d3b749c5a838981ee1a1e3c5",
-    "created": 1798376964,
-    "expires": 1798391364,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      ".coderabbit.yaml"
-    ],
-    "seen": 1798376964
   }
 }
