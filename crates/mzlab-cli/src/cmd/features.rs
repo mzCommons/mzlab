@@ -376,7 +376,7 @@ Entry::new("table uv", "mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--bla
 .schema("feature-uv/1").exits(&[0, 1, 2, 4, 5, 6]),
 Entry::new(
     "table pair",
-    "mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs by mass, RT",
+    "mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs",
     crate::table_compare_cmd::pair::run_cmd,
 )
 .schema("pair/1")

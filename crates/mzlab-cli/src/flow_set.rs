@@ -71,7 +71,7 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()
 }
 
 /// The members of the dataset at `path` that its reader takes, as (logical name, file): the folder name leads the names of a folder (with
-/// the `.D` or `.raw` it lost: `lost_suffix`), a `.wiff` brings the `.wiff.scan` beside it, an `.imzML` its `.ibd`.
+/// the `.D` or `.raw` it lost: `lost_suffix`), a `.wiff` brings the `.wiff.scan` beside it, an `.imzML` its `.ibd`, a `.dx` its spectra.
 pub(crate) fn members(path: &Path) -> Result<Vec<(String, PathBuf)>> {
     use mzlab_lettori::folder;
     if let Some(runs) = folder::runs_of(path) {

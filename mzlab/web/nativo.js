@@ -16,9 +16,9 @@ const NATIVO = {
     return f;
   },
   // the size to show: the one of the sample or members
-  size(f) { return f && f.mzlabNat ? f.mzlabNat.size : f && f.mzlabModulo ? f.mzlabModulo.size : [f, f.mzlabIbd, ...(f.mzlabParts || [])].reduce((s, b) => s + (b ? b.size : 0), 0); },
-  // the members of a file of the list: itself, the `.ibd` of an `.imzML`, the counts and the calibration of a `.run` (imzml-pair.js)
-  members(f) { return [f, ...(f.mzlabIbd ? [f.mzlabIbd] : []), ...(f.mzlabParts || [])].map(b => ({ name: b.name, blob: b })); },
+  size(f) { return f && f.mzlabNat ? f.mzlabNat.size : f && f.mzlabModulo ? f.mzlabModulo.size : f.size + (f.mzlabParts || []).reduce((n, b) => n + b.size, 0); },
+  // the members of a file of the list: itself, and the `.ibd` of an `.imzML`, the spectra of a `.dx`, the counts and the calibration of a `.run` (imzml-pair.js)
+  members(f) { return [f, ...(f.mzlabParts || [])].map(b => ({ name: b.name, blob: b })); },
   // the engine of the page when it reads the files of a maker as they are, else null
   async engine() { const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null; return rb && !rb.disabled && rb.nativo ? rb : null; },
   // Thermo .raw files: each is one sample; the other files go on as they are

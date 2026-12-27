@@ -10,8 +10,8 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("index-build/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file inventory", "mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents", |a| crate::wiff_cmd::run(pre("list", a))),
-    Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   output vs sources", |a| crate::wiff_cmd::run(pre("verify", a))),
-    Entry::new("file items", "mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page's file view", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 5, 6]),
+    Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   output equals sources?", |a| crate::wiff_cmd::run(pre("verify", a))),
+    Entry::new("file items", "mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view of a file", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 5, 6]),
     Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1", crate::method_cmd::run)
         .schema("file_method/1")
         .exits(&[0, 2, 4, 5, 6]),
@@ -29,7 +29,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file check-pack", "mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend", verify_run).schema("verify-pack/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("file convert", "mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to mzML", crate::convert::run).schema("convert/1").exits(&[0, 1, 2, 3, 4, 5]),
     Entry::new("file mzpeak", "mzlab-cli file mzpeak INPUT... --out FOLDER [--force] [...]   files to mzPeak", mzpeak).schema("mzpeak-write/1").exits(&[0, 1, 2, 3, 4, 5, 6]),
-    Entry::new("raw info", "mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, ion quantum, grid", crate::raw_cmd::info_run)
+    Entry::new("raw info", "mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, grid", crate::raw_cmd::info_run)
         .schema("raw-info/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw cache", "mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   index cache", crate::raw_cache_cmd::cache_run) .schema("raw-cache/1") .exits(&[0, 1, 2, 4, 5, 6]),
@@ -42,7 +42,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("raw scan", "mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum", crate::raw_scan_cmd::scan_run)
         .schema("raw-scan/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw ms2", "mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product LIST] [--loss LIST] [--formula LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor", crate::raw_cmd::ms2::ms2_run) .schema("raw-ms2/1") .exits(&[0, 1, 2, 4, 5, 6]), Entry::new("raw where", "mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   where is this m/z", crate::raw_cmd::ms2::whr::where_run) .schema("raw-where/1") .exits(&[0, 1, 2, 4, 5, 6]), Entry::new("raw mdf", "mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   mass-defect-filtered trace", crate::raw_cmd::ms2::mdf::mdf_run) .schema("raw-mdf/1") .exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("raw ms2", "mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product LIST] [--loss LIST] [--formula LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor", crate::raw_cmd::ms2::ms2_run) .schema("raw-ms2/1") .exits(&[0, 1, 2, 4, 5, 6]), Entry::new("raw where", "mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   where is this m/z", crate::raw_cmd::ms2::whr::where_run) .schema("raw-where/1") .exits(&[0, 1, 2, 4, 5, 6]), Entry::new("raw mdf", "mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   mass-defect trace", crate::raw_cmd::ms2::mdf::mdf_run) .schema("raw-mdf/1") .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("sample vars", "mzlab-cli sample vars NAME...   file names as variables", |a| crate::samples_cmd::run(pre("vars", a))),
     Entry::new("sample group", "mzlab-cli sample group NAME...   file names' group name", |a| crate::samples_cmd::run(pre("group", a))),
     Entry::new("sample table", "mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   table of file names", |a| crate::samples_cmd::run(pre("table", a))),
@@ -67,8 +67,11 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("trace/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("trace background", "mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace", crate::plain::background_cmd::run),
-    Entry::new("trace mobility", "mzlab-cli trace mobility FILE ...   mobility map, mobilogram, or a band", crate::plain::mobility_cmd::run)
+    Entry::new("trace mobility", "mzlab-cli trace mobility FILE ...   mobility map or one band", crate::plain::mobility_cmd::run)
         .schema("mobility-map/1")
+        .exits(&[0, 1, 2, 4, 5]),
+    Entry::new("trace image", "mzlab-cli trace image FILE ...   image of an ion", crate::plain::image_cmd::run)
+        .schema("ion-image/1")
         .exits(&[0, 1, 2, 4, 5]),
     Entry::new("dad subtract", "mzlab-cli dad subtract FILE ...   DAD matrix A minus B", |a| crate::dad_cmd::run(pre("subtract", a))),
     Entry::new("dad spectrum", "mzlab-cli dad spectrum FILE ...   UV spectrum", |a| crate::dad_cmd::run(pre("spectrum", a))),
@@ -80,9 +83,10 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("spectrum get", "mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum", crate::spectrum_cmd::get)
         .schema("spectrum/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("spectrum compare", "mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass", crate::spectrum_cmd::compare).schema("spectrum-compare/1").exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("spectrum compare", "mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine", crate::spectrum_cmd::compare).schema("spectrum-compare/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum residual", "mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a reference", crate::spectrum_cmd::residual).schema("residual/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("lib default", "mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages", crate::lib_default_cmd::run).schema("lib-default/1").exits(&[0, 2, 3, 4, 6]),
+    Entry::new("lib edit", "mzlab-cli lib edit FILE.msp [--out PATH]   check, correct, filter an MSP library", crate::lib_find_cmd::edit::run).schema("msp-edit/1").exits(&[0, 2, 4, 6]),
     Entry::new("lib find", "mzlab-cli lib find ...   library lookup", crate::lib_find_cmd::run).schema("lib-find/1"),
     Entry::new("lib manifest", "mzlab-cli lib manifest ...   library list", crate::lib_manifest_cmd::run).schema("lib-manifest/1"),
     Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries", crate::spectrum_cmd::match_run)

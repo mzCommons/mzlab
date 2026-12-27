@@ -220,7 +220,7 @@ async function gzToEngine(/** @type {FileCarica[]} */ files,/** @type {CaricaRep
 async function numpressToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD;if(!rb||rb.disabled||!rb.nativo||window.MZLAB_DESKTOP||!M)return files;return NATIVO.numpress(files,async(/** @type {FileCarica} */ f)=>(await M.variante(f))==="aperti")}
 // the desktop app reads the formats of the readers modules natively (NATIVO.desktop): its Files are stubs, a module of the page would get no bytes; an mzML of the disk asks the native side, one of the page its first bytes
 // the site does the same for the one-file formats the engine reads through a module without an mzML in between (SITE_NAT); a file the module refuses (an `.lcd` with only UV data) goes on to rule R, which tells why
-const SITE_NAT=[".ms",".qgd",".lcd",".cdf",".nc",".mzpeak",".mzxml",".mzdata",".mzdata.xml",".mzmlb",".mz5",".mbi",".jpf",".jdx",".dx",".jcamp",".spc",".gaml",".animl",".mea",".mzdb",".run",".imzml"];
+const SITE_NAT=[".ms",".qgd",".lcd",".cdf",".nc",".mzpeak",".mzxml",".mzdata",".mzdata.xml",".mzmlb",".mz5",".mbi",".jpf",".jdx",".jcamp",".spc",".gaml",".animl",".mea",".mzdb",".penx",".run",".imzml",".gcd",".ch",".uv",".dx",".unt",".u2",".arw",".cmbx",".prm",".dat",".asc",".res",".result"];
 async function moduliToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD,desk=!!window.MZLAB_DESKTOP;if(!rb||rb.disabled||!rb.nativo||!M||(!desk&&(LETT_FORCE||!rb.nativeSamples)))return files;
   const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)],stub=(/** @type {FileCarica} */ f)=>/id=\d+/.test(f.type||"");
   return NATIVO.desktop(files,desk?M.extensions():SITE_NAT,async(/** @type {FileCarica} */ f)=>desk&&(stub(f)||(await M.variante(f))==="aperti"),async(/** @type {{ name: string, blob: Blob }[]} */ m)=>!desk&&await NATIVO.optical(m[0])?{samples:[]}:rb.nativeSamples(m),(/** @type {string} */ n)=>{const nm=M.mzmlName(n.replace(/\.gz$/i,""),taken);taken.push(nm);return nm},async(/** @type {{ name: string, blob: Blob }[]} */ m)=>NATIVO.cachedOne(rb,m,ST.files||[],()=>rb.nativeSamples(m)))}
@@ -235,17 +235,17 @@ async function wiffToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} 
   res.files=files.filter(f=>!isW(f));const T=/** @type {(k: string, p?: unknown) => string} */ ((k,p)=>I18N.t(k,p)),dropped=new Set();
   // two files of one name and kind in one loading (loose files of two folders): no folder tells which .wiff goes with which .wiff.scan, so neither pair is opened
   const kinds=new Set(),twins=new Set();
-  for(const f of files.filter(isW)){const sc=/\.scan$/i.test(f.name),stem=f.name.replace(/\.wiff(\.scan)?$/i,""),k=CartCarica.pairKey(f,stem),e=WIFF_WAIT.get(k)||{stem};if(kinds.has(k+sc))twins.add(k);kinds.add(k+sc);e[sc?"scan":"wiff"]=f;if(!sc)e.stem=stem;WIFF_WAIT.set(k,e);dropped.add(k)}
+  for(const f of files.filter(isW)){const sc=/\.scan$/i.test(f.name),stem=f.name.replace(/\.wiff(\.scan)?$/i,""),k=CartCarica.pairKey(f,stem),e=WIFF_WAIT.get(k)||{stem};if(kinds.has(k+sc))twins.add(k);kinds.add(k+sc);e[sc?"scan":"wiff"]=f;e.shown=false;if(!sc)e.stem=stem;WIFF_WAIT.set(k,e);dropped.add(k)}
   for(const k of twins){const e=WIFF_WAIT.get(k);WIFF_WAIT.delete(k);dropped.delete(k);res.errs.push([T("load.wiffTwin"),e.stem+".wiff"])}
   const taken=[...res.files.map((/** @type {FileRiga} */ x)=>x.name),...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name)],pairs=/** @type {any[]} */ ([]);
-  // a .wiff of the first programs holds its own spectra (wiff/embedded.rs): it is a dataset of one file and waits for no partner
-  for(const k of dropped){const e=WIFF_WAIT.get(k);if(e&&e.wiff&&!e.scan&&rb.wiffWhole)try{e.whole=await rb.wiffWhole(e.wiff)}catch(_){}}
+  // a .wiff of the first programs holds its own spectra (wiff/embedded.rs): it is a dataset of one file and waits for no partner (`part`: the user opens it without, wiff-pair.js)
+  for(const k of dropped){const e=WIFF_WAIT.get(k);if(e&&e.wiff&&!e.scan&&e.part)e.whole=true;else if(e&&e.wiff&&!e.scan&&rb.wiffWhole)try{e.whole=await rb.wiffWhole(e.wiff)}catch(_){}}
   const members=(/** @type {any} */ e)=>[e.wiff,...e.whole?[]:[e.scan]].map(f=>({name:f.name,blob:f}));
   // a pair is in the list as soon as its two files are together, before anything is read
   for(const [k,e] of [...WIFF_WAIT]){
     // a .wiff alone: after the loading it may turn out to be the method of an mzML (loneWiffs)
     if(!(e.wiff&&(e.scan||e.whole))){if(dropped.has(k)){if(e.wiff)(res.lone=res.lone||[]).push({e,rb});else res.errs.push([T("load.wiffWait"),e.scan.name])}continue}
-    WIFF_WAIT.delete(k);e.row=e.stem+".wiff";pairs.push(e);CONVROWS.add(e.row,"open",memDesc(members(e).map(m=>m.blob)))}
+    if(e.part&&!e.scan)WIFF_WAIT.set(k,{stem:e.stem,wiff:e.wiff,shown:true});else WIFF_WAIT.delete(k);e.row=e.stem+".wiff";pairs.push(e);CONVROWS.add(e.row,"open",memDesc(members(e).map(m=>m.blob)))}
   // a file with several samples: the user ticks which to open (wiff-choose.js; the engine lists them from the index; always asked, no setting); null = nothing to ask
   let pick=/** @type {any} */ (null);
   for(const e of pairs)e.nkey=NATIVO.key(e.stem);      // ONE key per dataset: the dialog's copies ahead and the opening land on the same stores
@@ -408,7 +408,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   files=await openFormats(await zipToFiles(files,rep));
   for(const f of files)if(f.mzlabFrom)rep.notes.push(I18N.t("load.note.openFormat",{from:f.mzlabFrom,to:f.name}));
   files=signRename(clashRename(files,rep),rep);
-  if(files.some(f=>/\.(imzml|ibd|run)$/i.test(f.name))){await loadScript("m:imzml-pair.js");const p=window.IMZMLPAIR(files,CartCarica.pairKey);files=p.files;for(const n of p.alone){const m=I18N.t("err.file.imzmlPair",{name:n});(rep.errs[m]=rep.errs[m]||[]).push(n)}}
+  if(files.some(f=>/\.(imzml|ibd|dx|run)$/i.test(f.name))){await loadScript("m:imzml-pair.js");const p=window.IMZMLPAIR(files,CartCarica.pairKey);files=p.files;for(const n of p.alone){const m=I18N.t("err.file.imzmlPair",{name:n});(rep.errs[m]=rep.errs[m]||[]).push(n)}}
   if(files.some(makerFile))loadScript("m:new-file-watch.js").catch(()=>{});      // a maker's file: its version may be new
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js); not in the app, which reads the files where they are
   if(window.MZLAB_BROWSER&&!window.MZLAB_DESKTOP&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(makerFile))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}

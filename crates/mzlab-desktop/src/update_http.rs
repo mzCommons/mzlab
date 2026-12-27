@@ -28,7 +28,7 @@ impl Http {
     }
     pub fn with_bases(bases: &[&str]) -> Self {
         let agent = |silent| {
-            ureq::AgentBuilder::new()
+            mzlab_cli::network::agent(bases[0])
                 .redirects(0)
                 .timeout_connect(Duration::from_secs(10))
                 .timeout_read(Duration::from_secs(silent))

@@ -11,7 +11,7 @@ use mzlab_core::gradient::Gradient;
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::Out;
 use mzlab_core::labmethods::Lab;
-use mzlab_core::mzmlhead::Mzml;
+use mzlab_core::mzmlhead::{Chrom, Mzml};
 use mzlab_core::routes::{Query, Routes};
 use mzlab_core::{Error, Result};
 use serde_json::Value;
@@ -177,6 +177,8 @@ impl State {
                 self.attach_named(eng, slot, name);
                 text(out)
             }
+            // a transition: its traces are in the file, not in the index
+            "route" if s("path") == "/api/ionimage" && q().some("tr").is_some() => self.with_chroms(eng, p, |m, c| mzlab_core::ion_image::trace_image(m, c, &q())),
             "route" => match eng.idx.get_mut(&u("slot")) {
                 Some(r) => opt(mzlab_core::rawinfo::handle(r, s("path"), &q())?),
                 None => text(""),
@@ -216,22 +218,10 @@ impl State {
                 eng.idx.insert(slot, main);
                 opt(out?)
             }
-            "mrm" => {
-                let r = eng.idx.get_mut(&u("slot")).ok_or_else(bad_index)?;
-                let end = r.idx.scans.last().map_or(0, |s| s.end);
-                let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
-                let mut m = Mzml::new(rd, size);
-                let chroms = r.idx.layout.chromatograms(&mut m, end)?;
-                text(mzlab_core::fileroutes::mrm_transitions(&mut m, &chroms)?)
-            }
-            "mrmchrom" => {
-                let r = eng.idx.get_mut(&u("slot")).ok_or_else(bad_index)?;
-                let end = r.idx.scans.last().map_or(0, |s| s.end);
-                let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
-                let mut m = Mzml::new(rd, size);
-                let chroms = r.idx.layout.chromatograms(&mut m, end)?;
-                text(mzlab_core::itemroutes::mrm_chrom(&mut m, &chroms, if s("kind").is_empty() { "tic" } else { s("kind") })?)
-            }
+            "mrm" | "mrmchrom" => self.with_chroms(eng, p, |m, c| match op {
+                "mrm" => mzlab_core::fileroutes::mrm_transitions(m, c),
+                _ => mzlab_core::itemroutes::mrm_chrom(m, c, if s("kind").is_empty() { "tic" } else { s("kind") }),
+            }),
             "msngrafo" => self.op_msngraph(eng, p),
             "masscal" => self.op_masscal(eng, p),
             "canali" => self.op_channels(eng, p),
@@ -244,6 +234,17 @@ impl State {
             }
             _ => Err(Error::new("rpc.unknown")),
         }
+    }
+
+    /// The answer of `f` over the chromatograms of the mzML of a slot.
+    fn with_chroms(&self, eng: &mut Eng, p: &Value, f: impl FnOnce(&mut Mzml<Src>, &[Chrom]) -> Result<String>) -> Result<Answer> {
+        let u = |k: &str| p[k].as_u64().unwrap_or(0) as u32;
+        let r = eng.idx.get(&u("slot")).ok_or_else(bad_index)?;
+        let end = r.idx.scans.last().map_or(0, |s| s.end);
+        let (rd, size) = self.src_slot(&mut eng.nat, u("slot"), u("fid"))?;
+        let mut m = Mzml::new(rd, size);
+        let chroms = r.idx.layout.chromatograms(&mut m, end)?;
+        text(f(&mut m, &chroms)?)
     }
 
     /// api/channels: the channels of the scans plus the SRM/SIC chromatograms of the mzML (as `Engine::canali` of the wasm).
@@ -282,7 +283,7 @@ impl State {
             },
             "filemethod" => text(mzlab_core::filemethod::document(p["sample"].as_u64().map(|x| x as u32), Some(s("method")).filter(|m| !m.is_empty()), s("items"))?), "rawprofile" => text(mzlab_core::rawprofile::route_text(s("answers"), s("samples"), s("query"))?),
             "ionfacts" => text(mzlab_core::ionfacts::read_json(s("method"), s("scan_type"))?), "ms2decide" => text(mzlab_feat::ms2links::decide_text(s("before").as_bytes(), s("decision").as_bytes())?),
-            "isofit" => match mzlab_core::isofit_json::fit_any(s("request"))? { (b, true) => text(String::from_utf8_lossy(&b)), (b, false) => Ok(Answer::Bytes(b)) }, "specdeconv" => text(mzlab_core::specdeconv::deconvolve_text(s("request"))?), "speccompare" => text(mzlab_lib::speccmp::compare_text(s("params"), s("sides"))?), "libmatch" => text(mzlab_lib::libmatch_req::match_files(&p["paths"].as_array().map_or_else(Vec::new, |a| a.iter().filter_map(|x| x.as_str().map(std::path::PathBuf::from)).collect::<Vec<_>>()), s("request")).map_err(mzlab_lib::error::to_core)?), "specresidual" => text(mzlab_lib::specresid::residual_text(s("params"), s("sides"))?), "specexport" => text(mzlab_lib::specexport::export_text(s("format"), s("params"), s("spectra"))?), "specexportoptions" => text(mzlab_lib::specexport::options_text(s("analyzers"))?), "libfind" => { let files = p["paths"].as_array().map_or_else(Vec::new, |a| a.iter().filter_map(|x| x.as_str()).map(|f| std::fs::read(f).map(|b| (f.to_string(), b)).map_err(|_| mzlab_core::error::Error::new("err.cli.file").with("path", f))).collect::<Vec<_>>()).into_iter().collect::<std::result::Result<Vec<_>, _>>()?; let named: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (n.as_str(), b.as_slice())).collect(); text(mzlab_lib::find::find_text(&mzlab_lib::flowmatch::params_of_json(s("request"))?, &named)?) }, "libmanifest" => { let files = p["paths"].as_array().map_or_else(Vec::new, |a| a.iter().filter_map(|x| x.as_str()).map(|f| std::fs::read(f).map(|b| (f.to_string(), b)).map_err(|_| mzlab_core::error::Error::new("err.cli.file").with("path", f))).collect::<Vec<_>>()).into_iter().collect::<std::result::Result<Vec<_>, _>>()?; let named: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (n.as_str(), b.as_slice())).collect(); text(mzlab_lib::manifest::manifest_named(&named, Some(s("against")).filter(|a| !a.trim().is_empty()))?) }, "libpick" => text(mzlab_lib::pick::pick_json(s("catalog"), s("counts")).map_err(mzlab_lib::error::to_core)?),
+            "isofit" => match mzlab_core::isofit_json::fit_any(s("request"))? { (b, true) => text(String::from_utf8_lossy(&b)), (b, false) => Ok(Answer::Bytes(b)) }, "specdeconv" => text(mzlab_core::specdeconv::deconvolve_text(s("request"))?), "speccompare" => text(mzlab_lib::speccmp::compare_text(s("params"), s("sides"))?), "libmatch" => text(mzlab_lib::libmatch_req::match_files(&p["paths"].as_array().map_or_else(Vec::new, |a| a.iter().filter_map(|x| x.as_str().map(std::path::PathBuf::from)).collect::<Vec<_>>()), s("request")).map_err(mzlab_lib::error::to_core)?), "specresidual" => text(mzlab_lib::specresid::residual_text(s("params"), s("sides"))?), "specexport" => text(mzlab_lib::specexport::export_text(s("format"), s("params"), s("spectra"))?), "specexportoptions" => text(mzlab_lib::specexport::options_text(s("analyzers"))?), "libfind" => { let files = p["paths"].as_array().map_or_else(Vec::new, |a| a.iter().filter_map(|x| x.as_str()).map(|f| std::fs::read(f).map(|b| (f.to_string(), b)).map_err(|_| mzlab_core::error::Error::new("err.cli.file").with("path", f))).collect::<Vec<_>>()).into_iter().collect::<std::result::Result<Vec<_>, _>>()?; let named: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (n.as_str(), b.as_slice())).collect(); text(mzlab_lib::find::find_text(&mzlab_lib::flowmatch::params_of_json(s("request"))?, &named)?) }, "libmanifest" => { let files = p["paths"].as_array().map_or_else(Vec::new, |a| a.iter().filter_map(|x| x.as_str()).map(|f| std::fs::read(f).map(|b| (f.to_string(), b)).map_err(|_| mzlab_core::error::Error::new("err.cli.file").with("path", f))).collect::<Vec<_>>()).into_iter().collect::<std::result::Result<Vec<_>, _>>()?; let named: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (n.as_str(), b.as_slice())).collect(); text(mzlab_lib::manifest::manifest_named(&named, Some(s("against")).filter(|a| !a.trim().is_empty()))?) }, "mspedit" => text(mzlab_lib::mspedit::edit_file(s("path"), s("plan"), p["file"].as_bool() == Some(true))?), "libpick" => text(mzlab_lib::pick::pick_json(s("catalog"), s("counts")).map_err(mzlab_lib::error::to_core)?),
             "ticbg" => opt(mzlab_core::ticbg_route::route_files(&mut eng.idx, u("slot"), p["blank"].as_i64().unwrap_or(-1), &q())?),
             "map" => {
                 let metas = session_items(s("items"))?;

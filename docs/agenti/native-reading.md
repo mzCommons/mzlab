@@ -70,5 +70,5 @@ Vendor files are read as they are: no intermediate mzML. "Download .mzML" writes
 
 ## Recognised formats
 - Single table by name in `mzlab/web/formati-noti.js` (`read` or `unsupported`). Read: SCIEX `.wiff`/`.wiff.scan` (3200 QTRAP by the engine; other QTRAPs by the `sciex` module, partial), Thermo `.raw`, Agilent `.D` (GC/MS by the engine, LC/MS by the module), Bruker `.d` TDF/TSF/BAF/YEP and flex samples, Waters `.raw`, Shimadzu `.qgd`/`.lcd`, ANDI `.cdf`, mzML (also gzip and numpress), mzXML, mzData, JEOL `.jpf` and JCAMP-DX mass spectra,
-  `.spc`, GAML, AnIML, `.mea` and mzDB, `.run` of Shimadzu Axima. Recognised and refused: SCIEX `.wiff2` and TOF, Shimadzu `.lcdx`, LECO; PerkinElmer and the binary runs of JEOL go through ANDI.
+  `.spc`, GAML, AnIML, `.mea` and mzDB, `.run` of Shimadzu Axima. Recognised and refused: SCIEX `.wiff2` and TOF, Shimadzu `.lcdx`, LECO; the mass runs of PerkinElmer and the binary runs of JEOL go through ANDI.
 - Each format read is converted to mzML with the same writer (`mzmlwrite`). In the native app each family is read without an intermediate mzML; on the site only the engine (3200, Agilent GC/MS, mzML) and Thermo do, the other families go through an mzML in OPFS (`parity.md`).

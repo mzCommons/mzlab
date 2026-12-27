@@ -2,8 +2,8 @@
 MZLAB_SMOKE set, reports whether the page's engine started and the file's TIC was drawn (crates/mzlab-desktop/src/smoke.rs), then quits.
 With MZLAB_SMOKE_FLOW as well it runs Flow on those files first (crates/mzlab-desktop/src/smoke_flow.rs) and the report says how each group ended.
 The same start follows one outside link of each kind (`_blank`, `window.open`, plain navigation; MZLAB_OPEN_LOG, so no browser starts): all three
-must reach the system opener and the page stay the app. On macOS (and on the Windows CI runner) a second start then checks that the window comes
-back with the size written in `window.json` (Linux has e2e_window_state.py). On Windows the first start also checks the title bar (`check_caption`).
+must reach the system opener and the page stay the app. On macOS (and on the Windows CI runner) a second start then checks that the window fills
+the screen although `window.json` holds a small one (Linux has e2e_window_state.py). On Windows the first start also checks the title bar (`check_caption`).
 No WebDriver, so it also runs on macOS, where none reaches WKWebView; e2e_window.py drives the Linux window through tauri-driver.
 
     python3 crates/mzlab-desktop/tests/e2e_smoke.py --app PATH [--timeout 180] [--site DIR]
@@ -148,7 +148,7 @@ def launch(app: Path, files: list[Path], env: dict, limit: float) -> tuple[int |
 
 
 def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeout: float) -> list[str]:
-    """A second start with a smaller normal window written in `window.json`: the page has that size."""
+    """A second start with a small normal window written in `window.json`: the window still fills the screen."""
     f = data_folder(app, home) / "window.json"
     if not f.exists():
         return ["the first start wrote no window.json"]
@@ -166,10 +166,12 @@ def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeo
         return [f"the second start did not quit within {timeout + 60:.0f} s (report written: {report.exists()}); stderr tail:\n{tail}"]
     if not report.exists():
         return [f"no report from the second start (exit code {code} after {time.monotonic() - t0:.1f} s); stderr tail:\n{tail}"]
-    inner = json.loads(report.read_text(encoding="utf-8"))["state"]["inner"]
-    print(f"page size at the second start: {inner}, asked {list(RESTORED)}", file=sys.stderr)
-    if any(abs(a - b) > 2 for a, b in zip(inner, RESTORED)):
-        return [f"the window did not come back with its size: page {inner}, window.json {list(RESTORED)}"]
+    state = json.loads(report.read_text(encoding="utf-8"))["state"]
+    inner, avail = state["inner"], state["avail"]
+    print(f"page size at the second start: {inner}, screen without its bars {avail}, window.json {list(RESTORED)}", file=sys.stderr)
+    # Windows keeps a few pixels of the resize frame around a maximised window
+    if any(abs(a - b) > 16 for a, b in zip(inner, avail)):
+        return [f"the window does not fill the screen: page {inner}, screen {avail}"]
     return []
 
 

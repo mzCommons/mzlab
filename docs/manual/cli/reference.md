@@ -39,10 +39,10 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`file`](ref-file.md) | 20 | Open, describe, convert and check files. |
 | [`raw`](ref-raw.md) | 13 | Questions about high-resolution raw data: masses, isotopes, windows. |
 | [`sample`](ref-sample.md) | 12 | Sample names, roles, groups and designs. |
-| [`trace`](ref-trace.md) | 5 | Chromatograms, extracted ion chromatograms and background traces. |
+| [`trace`](ref-trace.md) | 6 | Chromatograms, extracted ion chromatograms and background traces. |
 | [`dad`](ref-dad.md) | 7 | UV (diode array) data: spectra, traces and their link to the MS. |
 | [`spectrum`](ref-spectrum.md) | 10 | Single spectra, their comparison and export. |
-| [`lib`](ref-lib.md) | 3 | Spectral libraries: which packages to download for your files, and a lookup across installed libraries. |
+| [`lib`](ref-lib.md) | 4 | Spectral libraries: which packages to download for your files, and a lookup across installed libraries. |
 | [`layout`](ref-layout.md) | 2 | A saved arrangement of the Data panels. |
 | [`method`](ref-method.md) | 1 | An acquisition method against a data file. |
 | [`peak`](ref-peak.md) | 10 | Peak detection, limits, areas and signal-to-noise. |
@@ -50,7 +50,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`ion`](ref-ion.md) | 8 | Masses, isotope patterns and formulas. |
 | [`ms2`](ref-ms2.md) | 2 | Formulas of the peaks of an MS2 spectrum and the losses against a reference. |
 | [`search`](ref-search.md) | 2 | What a typed text is compatible with, as the search box answers it. |
-| [`mol`](ref-mol.md) | 21 | Structures: labels, checks, drawings and searches. |
+| [`mol`](ref-mol.md) | 22 | Structures: labels, checks, drawings and searches. |
 | [`db`](ref-db.md) | 6 | Reference lists and in-silico candidates. |
 | [`sirius`](ref-sirius.md) | 2 | Spectra handed to the SIRIUS that is open on this computer. |
 | [`completions`](ref-completions.md) | 3 | Shell completion scripts. |

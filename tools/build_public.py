@@ -122,7 +122,7 @@ def home() -> str:
     ])
     makers = ("<tr><th scope=row>Thermo</th><td><code>.raw</code></td></tr><tr><th scope=row>SCIEX</th><td><code>.wiff</code> with <code>.wiff.scan</code></td></tr>"
               "<tr><th scope=row>Agilent</th><td><code>.D</code> folders</td></tr><tr><th scope=row>Waters</th><td><code>.raw</code> folders</td></tr>"
-              "<tr><th scope=row>Shimadzu</th><td><code>.lcd</code>, <code>.qgd</code></td></tr><tr><th scope=row>Bruker</th><td><code>.d</code> folders</td></tr>"
+              "<tr><th scope=row>Shimadzu</th><td><code>.lcd</code>, <code>.qgd</code>, <code>.gcd</code></td></tr><tr><th scope=row>Bruker</th><td><code>.d</code> folders</td></tr>"
               "<tr><th scope=row>Open formats</th><td><code>.mzML</code>, <code>.mzXML</code>, <code>.cdf</code></td></tr>")
     return f"""<section class="hero">
 <div class="hero-text">
@@ -235,7 +235,7 @@ def download(assets: list[str] | None = None) -> str:
 <p>The installers are not signed yet, so the system asks for your confirmation the first time. Do this only for a file from the official release page.</p>
 <ul>
 <li><strong>Windows:</strong> if you see «Windows protected your PC», choose «More info», then «Run anyway».</li>
-<li><strong>Mac:</strong> open the <code>.dmg</code> and drag mzLab to Applications. Open it. If the Mac blocks it, choose «Open Anyway» in System Settings, Privacy &amp; Security. If the Mac says the app is damaged, {link(REPO + "/blob/main/DOWNLOAD.md#open-the-app-on-a-mac-unsigned", "check the file, then follow step 4")}.</li>
+<li><strong>Mac:</strong> open the <code>.dmg</code> and drag mzLab to Applications. Open it. If the Mac blocks it, choose «Open Anyway» in System Settings, Privacy &amp; Security. If the Mac says the app is damaged, {link(REPO + "/blob/main/docs/users/download.md#open-the-app-on-a-mac-unsigned", "check the file, then follow step 4")}.</li>
 <li><strong>Linux:</strong> run <code>chmod +x</code> on the AppImage, then start it. Or install the <code>.deb</code> with your package manager.</li>
 </ul>
 <p>The app checks for updates when it starts. Your files never leave your computer. {link(SITE + "docs/start/open.html", "More about opening mzLab")}</p>

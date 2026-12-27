@@ -5,6 +5,7 @@
   const T = window.__TAURI__;
   if (!T || !T.core) return;
   window.MZLAB_DESKTOP = true;
+  window.MZLAB_DISK_NAMES = true;      // the engine finds a maker's run by its name on the disk (`State::by_disk`): the first app with Flow does not, and its pages can be newer than it (`F.diskOf`)
   // the system class first of all: the header room for the macOS traffic lights (desktop-titlebar.css) must not depend on anything below
   const mac = /Macintosh/.test(navigator.userAgent), win = /Windows/.test(navigator.userAgent);
   document.documentElement.classList.add(mac ? "desk-mac" : "desk-custom");
@@ -116,10 +117,10 @@
     if (result) await openSaved(result);
   };
   const deliver = (files, into, show) => give(files.map(toFile), into, show);
-  // the «Recent» list of the start page (recent-list.js): a click opens the entry again like a file of the dialog
+  // the «Recent files» menu of the Files panel (recent-list.js): a choice opens the entry again like a file of the dialog
   addEventListener("DOMContentLoaded", () => { import("./recent-list.js").then(m => m.mount(T, toFile, files => give(files, "data"))).catch(() => { /* the app still opens files: only the list is lost */ }); });
 
-  // «Reopen last session» above the Recent list (session-last.js): one click registers the files of the last run again
+  // «Reopen last session» on the start page (session-last.js): one click registers the files of the last run again
   addEventListener("DOMContentLoaded", () => { import("./session-last.js").then(m => m.mount(T, toFile, files => give(files, "data"))).catch(() => { /* the app still opens files: only the button is lost */ }); });
 
   // «Scarica mzML»: the native save dialog for a converted mzML (by its number on the disk); resolves to the chosen path or null

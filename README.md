@@ -2,7 +2,7 @@
 
 mzLab is a free, open-source program for LC-MS and GC-MS data. It opens mzML files and the raw files of Thermo, SCIEX, Agilent, Waters, Shimadzu and Bruker instruments, with no vendor software. It runs in the browser, as a desktop app and from the command line. Your files stay on your computer.
 
-**[Open mzLab](https://mzcommons.github.io/mzlab/)** · [Download](DOWNLOAD.md) · [Documentation](https://mzcommons.github.io/mzlab/docs/) · [Questions](docs/manual/start/questions.md) · [Discussions](https://github.com/mzCommons/mzlab/discussions)
+**[Open mzLab](https://mzcommons.github.io/mzlab/)** · [Download](docs/users/download.md) · [Documentation](https://mzcommons.github.io/mzlab/docs/) · [Questions](docs/manual/start/questions.md) · [Discussions](https://github.com/mzCommons/mzlab/discussions)
 
 ![The Data view of mzLab: file list, total ion chromatogram and mass spectrum](docs/manual/img/data-overview.png)
 
@@ -22,8 +22,8 @@ Each result shows its parameters, scores and errors.
 | Where | How |
 |---|---|
 | Browser | Open [mzcommons.github.io/mzlab](https://mzcommons.github.io/mzlab/) in Chrome, Edge, Firefox or Safari, on a computer or a tablet. After the first visit it also works offline. |
-| Desktop app | [Download it](DOWNLOAD.md) for Windows, macOS or Linux. It opens large files faster. |
-| Command line | [Download `mzlab-cli`](DOWNLOAD.md) and read [its guide](docs/manual/cli/index.md). |
+| Desktop app | [Download it](docs/users/download.md) for Windows, macOS or Linux. It opens large files faster. |
+| Command line | [Download `mzlab-cli`](docs/users/download.md) and read [its guide](docs/manual/cli/index.md). |
 
 Drop your files on the window, or choose "Try example files". The [first look at a run](docs/manual/guides/first-look.md) and the [MRM tutorial](docs/users/tutorial-mrm.md) go step by step.
 
@@ -45,4 +45,4 @@ The engine is in Rust, compiled to WebAssembly for the browser. The interface is
 
 ## License
 
-[MIT](LICENSE). Third-party components keep their own licenses, listed in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). mzLab is research and teaching software, not a medical device, and is independent of every instrument maker: see the [legal notes](LEGAL.md).
+[MIT](LICENSE). Third-party components keep their own licenses, listed in [THIRD-PARTY-LICENSES.md](docs/licenses/THIRD-PARTY-LICENSES.md). mzLab is research and teaching software, not a medical device, and is independent of every instrument maker: see the [legal notes](LEGAL.md).

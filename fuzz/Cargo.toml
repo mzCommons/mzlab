@@ -170,6 +170,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_traces"
+path = "fuzz_targets/lettori_traces.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_axima"
 path = "fuzz_targets/lettori_axima.rs"
 test = false

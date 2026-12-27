@@ -12,6 +12,8 @@ pub(crate) mod ccs_cmd;
 pub(crate) mod dda_window_cmd;
 #[path = "elements_cmd.rs"]
 pub(crate) mod elements_cmd;
+#[path = "image_cmd.rs"]
+pub(crate) mod image_cmd;
 #[path = "ion_composition_cmd.rs"]
 pub(crate) mod ion_composition_cmd;
 #[path = "ion_mz_cmd.rs"]
@@ -54,6 +56,8 @@ pub(crate) mod mol_open_cmd;
 pub(crate) mod mol_parent_cmd;
 #[path = "mol_parent_ms2_cmd.rs"]
 pub(crate) mod mol_parent_ms2_cmd;
+#[path = "mol_product_cmd.rs"]
+pub(crate) mod mol_product_cmd;
 #[path = "mol_sel_cmd.rs"]
 pub(crate) mod mol_sel_cmd;
 #[path = "ms2_annotate_cmd.rs"]

@@ -136,7 +136,7 @@ fn a_file_with_no_mass_spectrum_says_why() {
         );
     }
     // `.dx` names other files too
-    let e = open("x.dx", *b"PK\x03\x04 not a text").err().unwrap();
+    let e = open("x.dx", *b"object 1 class array").err().unwrap();
     assert!(e.contains("err.file.not"), "{e}");
 }
 

@@ -1,6 +1,6 @@
-"""The small exchange formats (invented numbers): a GAML and an AnIML run and a `.mea` open on the site through the module `misc` alone, and a GAML of another technique is refused by name
+"""The small exchange formats (invented numbers): a GAML and an AnIML run, a `.mea` and a `.raw` of TotalChrom open on the site through the module `misc` alone, and a GAML of another technique is refused by name
 (lettori-famiglie.js; docs/agenti/small-formats.md). Needs the site and the modules: tools/prepara_sito.py."""
-# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/shell.js, mzlab/web/formati-noti.js, mzlab/web/cartella-carica.js, crates/mzlab-lettori/src/markup, crates/mzlab-lettori/src/mea.rs
+# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/shell.js, mzlab/web/formati-noti.js, mzlab/web/cartella-carica.js, crates/mzlab-lettori/src/markup, crates/mzlab-lettori/src/totalchrom.rs, mzlab/web/upload-helpers.js, crates/mzlab-lettori/src/mea.rs
 import base64, os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
@@ -28,8 +28,24 @@ ANIML = ('<AnIML version="0.90"><ExperimentStepSet><ExperimentStep name="MS" exp
          + series("X", "independent", "m/z", SPECTRA[0][0]) + series("Y", "dependent", "counts", SPECTRA[0][1]) + "</SeriesSet></Result></ExperimentStep></ExperimentStepSet></AnIML>")
 ROWS = [[0, 100, 5], [0, 60, 50], [0, 100, 5]]
 MEA = (b"Chunk averages = 5\nChunk sample count = 3\nChunk trigger repetition = 500 [ms]\nChunks count = 3\n\0" + b"".join(struct.pack("<3h", *r) for r in ROWS))
+FID = [1000, 5000, 9000, 1010]
+
+
+def text(t):
+    return struct.pack(">I", len(t)) + t + bytes(-len(t) % 4)
+
+
+def user():
+    return text(b"lab") + text(b"station 1") + bytes([0, 0, 0, 0, 1, 0, 7, 228, 1, 5, 4, 3])
+
+
+# the head of a `.raw` of TotalChrom (docs/agenti/small-formats.md), then the points, 25 for each second
+N = struct.pack(">I", len(FID))
+PENX = (b"PENX" + bytes(24) + text(b"a") + text(b"b") + user() * 2 + bytes(28 + 12 + 4) + text(b"lab") + text(b"day.seq") + bytes(4) + text(b"BUILT-IN") + bytes(12)
+        + struct.pack(">d", len(FID) / 1500) + bytes(4) + text(b"None") + bytes(4) + struct.pack(">d", 1) + bytes(4) + N + bytes(8) + text(b"A") + bytes(20)
+        + text(b"007") + text(b"gc.raw") + text(b"gc") + bytes(8) + text(b"oven") * 6 + bytes(80) + N + struct.pack(f">{len(FID)}i", *FID))
 d = Path(tempfile.mkdtemp(prefix="e2e_exchange_"))
-for name, body in (("run.gaml", GAML.encode()), ("one.animl", ANIML.encode()), ("ims.mea", MEA), ("nmr.gaml", NMR.encode())):
+for name, body in (("run.gaml", GAML.encode()), ("one.animl", ANIML.encode()), ("ims.mea", MEA), ("gc.raw", PENX), ("nmr.gaml", NMR.encode())):
     (d / name).write_bytes(body)
 
 r = Run(port=free_port(), wd="/tmp/wd_exchange")
@@ -52,6 +68,15 @@ try:
             assert scan("run", 1) == [5, 60, 7], scan("run", 1)
             assert scan("one", 0) == [10, 40], scan("one", 0)
         step("their spectra are read", opens)
+        def totalchrom():
+            pg.set_input_files("#pick", str(d / "gc.raw"))
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 4", timeout=60000)
+            assert pg.evaluate("ST.files.map(f => f.name)")[-1] == "gc.mzML", pg.evaluate("ST.files.map(f => f.name)")
+            pg.click("#opbtn"); pg.wait_for_function("E.files.some(f => f.file.startsWith('gc')) && E.pending.length === 0", timeout=60000)
+            k = pg.evaluate("E.files.findIndex(f => f.file.startsWith('gc'))")
+            t = pg.evaluate("(async k => (await (await fetch(`api/analog?k=${k}&i=${E.files[k].analog[0].i}&n=300`)).json()))", k)
+            assert t.get("y") == FID, t
+        step("a .raw of TotalChrom is told from a Thermo .raw by its first bytes and opens as the trace of its detector", totalchrom)
         def nmr():
             pg.set_input_files("#pick", str(d / "nmr.gaml"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('NMR')", timeout=60000)

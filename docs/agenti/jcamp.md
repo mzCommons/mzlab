@@ -2,7 +2,7 @@
 
 `crates/mzlab-lettori/src/jcamp/` (feature `jcamp`, in the `.wasm` module `misc`, the small formats rarely met: with it `aperti` went over its cap). Registry entry `jcamp`, extensions `.jpf`, `.jdx`, `.dx`, `.jcamp`. JCAMP-DX is the open format of IUPAC (Lampen et al., Appl. Spectrosc. 1994, 48, 1545 for mass spectrometry). `.jpf` is what MassCenter of JEOL exports: the same lines, with labels of its own. No code of another reader is used.
 
-`.dx` is also the ending of other files. A file is taken only when its first label is `TITLE`, `JCAMP-DX` or `JEOL-DX`.
+`.dx` is also the ending of other files, first of all of OpenLab, so on the site the module `agilent` reads a `.dx` of both. A file is taken only when its first label is `TITLE`, `JCAMP-DX` or `JEOL-DX`.
 
 ## Labels and blocks (`text.rs`)
 - A line is `##NAME=value`. Names are compared in capitals, without spaces, `-`, `/`, `_` and the first dot. `$$` starts a comment. A value can go on in the next lines.

@@ -35,7 +35,12 @@ pub(super) struct Table {
     pub(super) channels: Vec<Channel>,
     rec: usize,
     data: Vec<u8>,
+    /// The two columns of the stage say more than 0: an imaging run. Every `.STS` has them, 0 in both without a stage.
+    moved: bool,
 }
+
+/// The columns of the place of the stage at each scan, in mm.
+pub(super) const STAGE: [&str; 2] = ["Aim X Position", "Aim Y Position"];
 
 impl Table {
     /// The table of `b`; `None` for a file that is not one (the table is optional: the scans do not depend on it).
@@ -74,11 +79,21 @@ impl Table {
             return None;
         }
         let nrec = (b.len() - start) / rec;
-        Some(Table {
+        let mut t = Table {
             channels: canali,
             rec,
             data: b[start..start + nrec * rec].to_vec(),
-        })
+            moved: false,
+        };
+        let away = |v: Option<f64>| v.is_some_and(|v| v.is_finite() && v != 0.0);
+        t.moved = STAGE.iter().any(|n| (0..nrec).any(|k| away(t.value(n, k))));
+        Some(t)
+    }
+
+    /// Where the stage was at scan `k` of an imaging run (DESI), in mm.
+    pub(super) fn place(&self, k: usize) -> Option<[f64; 2]> {
+        let [x, y] = STAGE.map(|n| self.value(n, k).filter(|v| v.is_finite()));
+        x.zip(y).filter(|_| self.moved).map(|(x, y)| [x, y])
     }
 
     fn value_of(&self, c: &Channel, k: usize) -> Option<f64> {

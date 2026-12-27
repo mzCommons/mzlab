@@ -233,7 +233,7 @@ fn about(h: &Head) -> About {
         maker: Some("G.A.S.".into()),
         model: h.text("Machine type"),
         sample: h.text("Sample"),
-        components: Vec::new(),
         fields: fields.collect(),
+        ..About::default()
     }
 }

@@ -193,6 +193,9 @@ impl WiffReader {
     }
 }
 
+/// The name of the empty partner of a `.wiff` that came without its `.wiff.scan`.
+pub(super) const LOST: &str = "lost";
+
 /// The name of the `.wiff` of `fs`, its container read within `limits` and the index of its `.wiff.scan` member.
 pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String, Ole, usize)> {
     let wi = wiff_member(fs).ok_or_else(|| {
@@ -228,12 +231,20 @@ pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String,
         }
         (None, Some(si)) => si,
         (None, None) => {
-            return Err(match ole.cut_short() {
-                Some(needed) if super::embedded::cut_early(&ole) => {
-                    super::container::truncated(&name, ole.byte_len(), needed)
-                }
-                _ => no_scan(&name, Some(&ole)),
+            if let Some(needed) = ole.cut_short().filter(|_| super::embedded::cut_early(&ole)) {
+                return Err(super::container::truncated(&name, ole.byte_len(), needed));
+            }
+            if spectra_in_wiff2(&ole) || super::samples(&ole).is_empty() {
+                return Err(no_scan(&name, Some(&ole)));
+            }
+            // the traces of the `.wiff` can still be read (`Wiff::traces_alone`): an empty partner, told as a missing part (`losses.rs`)
+            fs.members.push(crate::readers::Member {
+                name: LOST.into(),
+                dim: 0,
+                data: Box::new(Vec::<u8>::new()),
+                sha1: None,
             });
+            fs.members.len() - 1
         }
     };
     // a copy cut so early that no sample is listed would read as an empty file: it is told as cut short, never opened with nothing
@@ -257,4 +268,12 @@ fn no_scan(name: &str, ole: Option<&Ole>) -> Error {
         true => Error::new("err.file.wiffNeeds2"),
         false => Error::new("err.file.wiffNoScan").with("name", name),
     }
+}
+
+/// `err.file.wiffNoScan` when a `.wiff` that came alone holds no trace to show without its partner.
+pub(super) fn partner_needed(needed: bool, name: &str) -> Result<()> {
+    if needed {
+        return Err(no_scan(name, None));
+    }
+    Ok(())
 }

@@ -1,5 +1,5 @@
 # Release: a tag `vX.Y.Z` builds the site as a zip, the installers (macOS, Windows, Linux), the SBOMs in one zip and SHA256SUMS, and prepares a DRAFT
-# release with a download table and the notes of CHANGELOG.md (English). Nothing is published by itself: the owner reads the draft and presses "Publish release"
+# release with a short page: download table, marked notes, link to CHANGELOG.md (English). Nothing is published by itself: the owner reads the draft and presses "Publish release"
 # (that is also what makes Zenodo archive it). Steps for the owner: docs/agenti/release.md.
 # Without a terminal: Actions > release > Run workflow on main (or on release/X.Y or release/X.Y.Z, the branch release-auto.yml makes), with the version typed twice. The draft is made from the head of that branch; the tag is
 # created when the owner publishes it. With the version left empty it is a dry run: everything is built and kept as artifacts, no release is made.
@@ -259,24 +259,24 @@ jobs:
         with:
           path: site/static/mzfinder/sospetti
           key: sospetti-${{ hashFiles('tools/genera_sospetti.py') }}
-      # the regulatory lists are committed text (data/regulatory/): packed natively, no network; the package is data downloaded on a click, never code in a .wasm
+      # the regulatory lists are committed text (mzlab/data/regulatory/): packed natively, no network; the package is data downloaded on a click, never code in a .wasm
       - name: Restore the regulatory-list package from the cache
         id: normcache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/normative
-          key: normative-${{ hashFiles('data/regulatory/lists/**', 'data/regulatory/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
+          key: normative-${{ hashFiles('mzlab/data/regulatory/lists/**', 'mzlab/data/regulatory/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
       - name: Pack the regulatory lists (mzlab-cli db normative pack, no network)
         if: steps.normcache.outputs.cache-hit != 'true'
         run: |
           cargo build --locked --release -p mzlab-cli
-          target/release/mzlab-cli db normative pack data/regulatory/ site/static/normative/
+          target/release/mzlab-cli db normative pack mzlab/data/regulatory/ site/static/normative/
       - name: Save the regulatory-list package in the cache
         if: steps.normcache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/static/normative
-          key: normative-${{ hashFiles('data/regulatory/lists/**', 'data/regulatory/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
+          key: normative-${{ hashFiles('mzlab/data/regulatory/lists/**', 'mzlab/data/regulatory/provenance.json', 'crates/mzlab-cli/src/normative/**', 'crates/mzlab-feat/src/suspects.rs', 'Cargo.lock') }}
       # the in-silico candidates are the PubChemLite structures in mass-range pieces, packed natively; downloaded by the user on a click, never code in a .wasm
       - name: Restore the in-silico candidate package from the cache
         id: inscache
@@ -648,7 +648,7 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/*
-      - name: Draft release (download table on top, then the notes of CHANGELOG.md)
+      - name: Draft release (short page with the download table, the marked notes and the link to CHANGELOG.md)
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.controllo.outputs.tag }}

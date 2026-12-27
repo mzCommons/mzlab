@@ -14,8 +14,11 @@ use crate::pack_read::FileSink;
 use crate::runfolder::run_folder;
 use crate::zip::Crc32;
 
+mod archive;
 mod bare;
 mod known;
+mod result;
+pub use archive::Archive;
 
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.
 const MAX_ENTRIES: usize = 1_000_000;
@@ -176,6 +179,14 @@ pub fn list(src: &mut dyn ReadAt, len: u64) -> Result<Vec<Entry>> {
         return Err(bad("entries overlap"));
     }
     Ok(out)
+}
+
+/// A `.zip` under the name of a run (`S1.raw`, `S1.d`, `S1.wiff`), as some public archives and mail programs leave it: `start` gives the first bytes of the file, asked only for such a name. The page
+/// has the same rule (`openFormats` of `upload-helpers.js`). Formats that are archives themselves (`.dx`, `.mzpeak`) are not in it.
+pub fn named_as_run(name: &str, start: impl FnOnce() -> Vec<u8>) -> bool {
+    let end = name.rsplit('.').next().unwrap_or("");
+    let run = ["raw", "d", "wiff"];
+    run.iter().any(|e| end.eq_ignore_ascii_case(e)) && start().starts_with(b"PK\x03\x04")
 }
 
 /// A name that stays inside the folder it is written to.
@@ -353,6 +364,9 @@ fn data_start(src: &mut dyn ReadAt, len: u64, e: &Entry) -> Result<u64> {
 }
 
 fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Result<()> {
+    if let Some(done) = result::copy(src, len, e, sink) {
+        return done;
+    }
     let start = data_start(src, len, e)?;
     let name = e.name.clone();
     let mut f = Fwd {
@@ -434,7 +448,10 @@ pub fn unzip(
     dry_run: bool,
 ) -> Result<(Vec<Entry>, Plan)> {
     let mut entries = list(src, len)?;
-    bare::mend(&mut entries, archive);
+    match result::whole(&entries, archive, len) {
+        Some(run) => entries = vec![run],
+        None => bare::mend(&mut entries, archive),
+    }
     let p = plan(&entries, len, limit)?;
     // a file replaced with `force` gives its room back, so only the new ones are asked for
     let (mut there, mut need) = (Vec::new(), 0u64);

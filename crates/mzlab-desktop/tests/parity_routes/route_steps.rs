@@ -218,6 +218,7 @@ pub fn raw_steps() -> Vec<Value> {
         ("/api/rawiso", "?mz=241&rt=2.5,3.5"),
         ("/api/rawcomp", "?mz=241&rt=2.5,3.5&mz_range=200,320"),
         ("/api/specions", "?level=1"),
+        ("/api/ionimage", "?mz=241.3"),
     ]
     .map(|(path, q)| json!({"op": "route", "slot": 0, "path": path, "query": q}));
     info.into_iter()

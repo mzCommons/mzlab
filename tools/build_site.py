@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import css_join  # noqa: E402
 import css_min  # noqa: E402
 import js_min  # noqa: E402
+import llms_txt  # noqa: E402
 import site_packs  # noqa: E402
 import startup_packs  # noqa: E402
 
@@ -377,6 +378,13 @@ def write_sw(out: Path) -> None:
     (out / "sw.js").write_text(js_min.minify(join_sw(sw, static).replace("__BIG__", big)), encoding="utf-8")
 
 
+def root_files(out: Path) -> None:
+    """The licences travel with the site (Apache-2.0, BSD-3, MPL-2.0 ask for the notices); llms.txt is the summary for AI assistants."""
+    for lic in ("LICENSE", "LEGAL.md", "docs/licenses/THIRD-PARTY-LICENSES.md", "docs/licenses/THIRD-PARTY-NOTICES.txt"):
+        shutil.copy2(ROOT / lic, out / Path(lic).name)
+    (out / "llms.txt").write_text(llms_txt.render(), encoding="utf-8")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=ROOT / "site")
@@ -399,9 +407,7 @@ def main() -> None:
     static = out / "static"
     shutil.copytree(ROOT / "mzlab" / "web", static)
     bundle_lang(static)
-    for lic in ("LICENSE", "THIRD-PARTY-LICENSES.md", "THIRD-PARTY-NOTICES.txt", "LEGAL.md", "llms.txt"):            # the licences travel with the site (Apache-2.0, BSD-3, MPL-2.0 ask for the notices); llms.txt is the summary for AI assistants
-        if (ROOT / lic).exists():
-            shutil.copy2(ROOT / lic, out / lic)
+    root_files(out)
     # the page: same index.html, plus the bridge that answers api/... without a server
     html = (static / "index.html").read_text(encoding="utf-8")
     # right after telefono.js (it decides whether this is a phone: then the engine is not started at all)
