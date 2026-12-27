@@ -267,6 +267,7 @@
     at.signal.append(el("div", "flow-part", node("h3", t("signal"))), at.said);
     // drawn once, when it is known that nothing else says it
     const where = node("div"), area = areas(m, shares), rest = el("div", "flow-more"), curve = points.length > 1 && points.some((/** @type {any} */ p) => p.area != null);
+    if (r.tp === "tp") { const detail = d.controls?.(r); if (detail) area.append(detail); }
     rest.hidden = true;
     const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit));
     const time = drawn && part(t("overTime"), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);

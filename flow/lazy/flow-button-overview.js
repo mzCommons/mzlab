@@ -44,22 +44,32 @@
       if (/^blank/i.test(s.kind || "")) groups[1].push(i);
       else if (!/^dark/i.test(s.kind || "") && (s.time_min ?? s.time) === 0) groups[0].push(i);
     });
-    return (/** @type {any} */ r) => {
-      const line = document.createElement("details");
-      line.className = "tp-controls";
-      const summary = node("summary");
-      line.append(summary);
-      const cells = measures.get(r.id) || [];
+    const keys = ["t₀", I18N.t("flow.overview.blank")];
+    const status = (/** @type {any} */ cell) => I18N.t(cell?.state === "absent" && cell.area === null ? "flow.report.emerging.not_detected" : "flow.trend.missing");
+    const missing = groups.flatMap((indexes, k) => indexes.length ? [] : [keys[k] + " · " + I18N.t("flow.trend.missing")]);
+    /** @param {any} r @param {HTMLDetailsElement} [detail] */
+    function summaryOf(r, detail) {
+      const cells = measures.get(r.id) || [], labels = [];
       for (const [k, indexes] of groups.entries()) {
-        const key = k ? I18N.t("flow.overview.blank") : "t₀", values = indexes.map(i => cells[i]?.area).filter(Number.isFinite);
-        const missing = (/** @type {number} */ i) => cells[i]?.state === "absent" && cells[i].area === null;
-        const status = (/** @type {boolean} */ absent) => I18N.t(absent ? "flow.report.emerging.not_detected" : "flow.trend.missing");
-        const value = values.length ? String(Number(Math.max(...values).toPrecision(4))) : status(!!indexes.length && indexes.every(missing));
-        summary.append((k ? " · " : "") + key + (indexes.length > 1 ? " " + I18N.t("flow.overview.max") : "") + " " + value);
-        for (const i of indexes) line.append(node("div", key + " · " + files[i].file + " · " + (cells[i]?.area ?? status(missing(i)))));
+        if (!indexes.length) continue;
+        const values = indexes.map(i => cells[i]?.area).filter(Number.isFinite);
+        if (!values.length && !detail) continue;
+        const absent = indexes.every(i => cells[i]?.state === "absent" && cells[i].area === null);
+        const value = values.length ? String(Number(Math.max(...values).toPrecision(4))) : status(absent ? cells[indexes[0]] : null);
+        labels.push(keys[k] + (indexes.length > 1 ? " " + I18N.t("flow.overview.max") : "") + " " + value);
+        if (detail) for (const i of indexes) detail.append(node("div", keys[k] + " · " + files[i].file + " · " + (cells[i]?.area ?? status(cells[i]))));
       }
+      return labels.join(" · ");
+    }
+    /** @param {any} r */
+    function detail(r) {
+      const line = document.createElement("details"), label = summaryOf(r, line);
+      if (!label) return null;
+      line.className = "tp-controls";
+      line.prepend(node("summary", label));
       return line;
-    };
+    }
+    return Object.assign(detail, { summaryOf, missing: missing.join(" · ") });
   }
 
   /** @param {any[]} products @param {any} parent @param {string} csv @param {(r:any)=>string} title */

@@ -295,8 +295,9 @@
     const decisions = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
     const map = about.parent && searched ? U.overview.overview(products(doc), about.parent, about.arcs, (/** @type {any} */ r) => nameOf(r).name) : null;
-    const controls = map && U.overview.controls(doc.files, samples, measures, about.polarity);
+    about.controls = map && U.overview.controls(doc.files, samples, measures, about.polarity);
     if (map) host.append(map.box);
+    if (about.controls?.missing) host.append(node("small", about.controls.missing));
     const { hits, clear, start } = massSearch(host, doc, find, filters, draw, digits === 1, about.change);
     const trend = trends(doc.files, samples);
     /** @param {any} r */
@@ -332,7 +333,8 @@
           // a product without a formula says how far it is from the molecule
           const far = isTp(r) && !proposed(r) && about.parent ? r.mz - about.parent.mz : 0;
           if (role(r)) name.append(node("small", role(r) + (far ? ", " + (far < 0 ? "\u2212" : "+") + Math.abs(far).toFixed(digits) + " Da" : "")));
-          if (controls && isTp(r)) name.append(controls(r));
+          const detected = isTp(r) && about.controls?.summaryOf(r);
+          if (detected) name.append(node("small", detected));
           if (line) name.append(line);
           evidenceLines(name, about, r);
           if (levels) tr.append(node("td", levelOf(r) ?? "—"));
