@@ -13,6 +13,7 @@
   },
   "FLOW-REVIEW-FOCUS": {
     "branch": "codex/flow-review-focus",
+    "checkout": "e5a8f594cb034c35b544a2e67f188d31",
     "created": 1798407219,
     "expires": 1798421619,
     "lease": 14400,
