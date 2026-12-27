@@ -41,6 +41,18 @@
     ],
     "seen": 1798380080
   },
+  "FLOW-EXPORT-ANNOT-SCOPE": {
+    "branch": "ag/flow-export-annot-scope",
+    "created": 1798384642,
+    "expires": 1798399042,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-feat/src/flow_export_annot.rs",
+      "crates/mzlab-feat/src/flow_export_annot_tests.rs"
+    ],
+    "seen": 1798384642
+  },
   "FLOW-MISSING-8835": {
     "branch": "ag/flow-missing-wiff",
     "checkout": "f68f84bd70334962b6fb0788478ebac5",
