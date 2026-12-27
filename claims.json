@@ -33,7 +33,9 @@
       "mzlab/web/aggiorna-app.js",
       "mzlab/web/aggiorna.js",
       "mzlab/web/app-dialogs.css",
+      "mzlab/web/lang/contesto/more-press-xic.json",
       "mzlab/web/lang/contesto/update-chip.json",
+      "mzlab/web/lang/en/more-press-xic.js",
       "mzlab/web/lang/en/update-chip.js",
       "tests_e2e/e2e_aggiorna.py"
     ],
