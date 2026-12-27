@@ -326,3 +326,58 @@ fn the_packed_form_gives_the_same_text() {
     assert!(revise_packed(&pack(&parts[..6])).is_err(), "no new library");
     assert!(revise_packed(b"bad").is_err());
 }
+
+#[test]
+fn side_keeps_distinct_stereoisomers_asymmetric_keys_and_scope_metadata() {
+    let hits = concat!(
+        r#"{"format":"candidates/1","hits":["#,
+        r#"{"query":"1","id":"ACC-R","name":"Iso","inchikey":"ABCDEFGHIJKLMN-RRRRRRRRRR-N","smiles":"C[C@H](O)C(=O)O","score":0.91,"reference":{"id":"ACC-R","inchikey":"ABCDEFGHIJKLMN-RRRRRRRRRR-N"},"evidence_scope":{"supported_resolution":"connectivity","stereochemistry":"unconfirmed"}},"#,
+        r#"{"query":"1","id":"ACC-S","name":"Iso","inchikey":"ABCDEFGHIJKLMN-SSSSSSSSSS-N","smiles":"C[C@@H](O)C(=O)O","score":0.89,"reference":{"id":"ACC-S","inchikey":"ABCDEFGHIJKLMN-SSSSSSSSSS-N"},"evidence_scope":{"supported_resolution":"connectivity","stereochemistry":"unconfirmed"}},"#,
+        r#"{"query":"1","id":"ACC-CONN","name":"Iso","inchikey":"ABCDEFGHIJKLMN","smiles":"","score":0.85},"#,
+        r#"{"query":"1","id":"ACC-NAME","name":"Iso","inchikey":"","smiles":"","score":0.80},"#,
+        r#"{"query":"1","id":"ACC-BAD","name":"BadKey","inchikey":"NOT-AN-INCHIKEY-123","smiles":"","score":0.70}"#,
+        r#"]}"#,
+    );
+    let found = side::compounds(hits, &side::Found::new()).unwrap();
+    let list = side::of(&found, "1");
+    assert_eq!(list.len(), 5, "distinct references must not collapse");
+    let cands = side::candidates(list);
+    let arr = cands.arr();
+    let keys: Vec<&str> = arr.iter().map(|c| word(c, "key")).collect();
+    assert_eq!(
+        keys,
+        [
+            "ABCDEFGHIJKLMN-RRRRRRRRRR-N",
+            "ABCDEFGHIJKLMN-SSSSSSSSSS-N",
+            "ABCDEFGHIJKLMN",
+            "name:iso",
+            "name:badkey",
+        ]
+    );
+    assert_eq!(word(&arr[0], "inchikey"), "ABCDEFGHIJKLMN-RRRRRRRRRR-N");
+    assert_eq!(word(&arr[0], "smiles"), "C[C@H](O)C(=O)O");
+    assert_eq!(
+        word(at(&arr[0], "evidence_scope"), "stereochemistry"),
+        "unconfirmed"
+    );
+    assert_eq!(word(at(&arr[0], "reference"), "id"), "ACC-R");
+    assert_eq!(
+        word(&arr[4], "inchikey"),
+        "NOT-AN-INCHIKEY-123",
+        "raw identifier preserved unchanged"
+    );
+}
+
+#[test]
+fn side_disambiguates_same_inchikey_with_conflicting_smiles() {
+    let hits = concat!(
+        r#"{"format":"candidates/1","hits":["#,
+        r#"{"query":"1","id":"ACC-1","name":"Conflict","inchikey":"ABCDEFGHIJKLMN-RRRRRRRRRR-N","smiles":"C[C@H](O)C(=O)O","score":0.9},"#,
+        r#"{"query":"1","id":"ACC-2","name":"Conflict","inchikey":"ABCDEFGHIJKLMN-RRRRRRRRRR-N","smiles":"C[C@@H](O)C(=O)O","score":0.8}"#,
+        r#"]}"#,
+    );
+    let found = side::compounds(hits, &side::Found::new()).unwrap();
+    let cands = side::candidates(side::of(&found, "1"));
+    assert_eq!(cands.arr().len(), 2);
+    assert_ne!(word(&cands.arr()[0], "key"), word(&cands.arr()[1], "key"));
+}
