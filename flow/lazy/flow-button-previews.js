@@ -15,7 +15,24 @@
     path.setAttribute("stroke-width", String(unit * .1));
     svg.append(path);
   }
-  U.productPreviews = () => {
+  /** @param {HTMLButtonElement} link @param {HTMLElement} large @param {SVGElement} svg @param {string} label */
+  function enlarge(link, large, svg, label) {
+    large.hidden = true;
+    large.setAttribute("aria-hidden", "true");
+    large.append(svg.cloneNode(true), label);
+    const hide = () => { large.hidden = true; };
+    const open = () => {
+      large.hidden = false;
+      const rect = link.getBoundingClientRect();
+      large.style.left = Math.max(0, Math.min(innerWidth - large.offsetWidth, rect.right + 4)) + "px";
+      large.style.top = Math.max(0, Math.min(innerHeight - large.offsetHeight, rect.top)) + "px";
+    };
+    link.addEventListener("focus", open);
+    link.addEventListener("mouseenter", open);
+    for (const event of ["blur", "mouseleave", "click"]) link.addEventListener(event, hide);
+    link.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") hide(); });
+  }
+  function productPreviews() {
     // Scope the cache to one result, including redraws of its sorted and filtered rows.
     const cache = new Map(), pending = new WeakMap();
     /** @type {Promise<any> | undefined} */ let parentTrace;
@@ -71,33 +88,23 @@
         link.append(svg.cloneNode(true));
         if (!parent) link.append(U.node("span", count > 1 ? "? ×" + count : "?"));
         large.className = "tp-enlarged";
-        large.popover = "manual";
-        large.setAttribute("aria-hidden", "true");
-        large.append(svg.cloneNode(true), region && r.proposal.name ? label + " · " + r.proposal.name : label);
-        const hide = () => large.hidePopover?.();
-        const open = () => {
-          if (!large.showPopover || large.matches(":popover-open")) return;
-          large.showPopover();
-          const rect = link.getBoundingClientRect();
-          large.style.left = Math.max(0, Math.min(innerWidth - large.offsetWidth, rect.right + 4)) + "px";
-          large.style.top = Math.max(0, Math.min(innerHeight - large.offsetHeight, rect.top)) + "px";
-        };
-        link.addEventListener("focus", open);
-        link.addEventListener("mouseenter", open);
-        for (const event of ["blur", "mouseleave", "click"]) link.addEventListener(event, hide);
-        link.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") hide(); });
+        enlarge(link, large, svg, region && r.proposal.name ? label + " · " + r.proposal.name : label);
         td.append(link, large);
       });
       observer.observe(td);
     }
     return {
-      cell, reset: () => observer.disconnect(),
-      heading() {
+      /** @param {HTMLTableRowElement | false} head */
+      begin(head) {
+        observer.disconnect();
+        if (!head) return;
         const h = U.node("th", I18N.t("draw.props.structure"));
         h.className = "tp-preview";
         h.scope = "col";
-        return h;
+        head.cells[0].after(h);
+        return cell;
       }
     };
-  };
+  }
+  U.productPreviews = productPreviews;
 })();

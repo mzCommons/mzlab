@@ -41,15 +41,16 @@ with sync_playwright() as pw:
         svg.dataset.change = change.join();
         return {svg, at:[[10,10]], unit:4};
       };
-      document.querySelector('tr').append(previews.heading());
+      const head = document.querySelector('tr');
       window.fill = ids => {
-        previews.reset();
+        head.querySelector(".tp-preview")?.remove();
+        const cell = previews.begin(head);
         const body = document.querySelector('tbody');
         body.replaceChildren();
         for(const id of ids){
           const row = body.insertRow(), show = u.button(String(id), () => window.opened = id);
           row.insertCell().append(show);
-          previews.cell(row.insertCell(), rows[id], d, show);
+          cell(row.insertCell(), rows[id], d, show);
         }
       };
       fill(rows.map(r=>r.id));
