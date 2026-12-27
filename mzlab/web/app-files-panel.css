@@ -68,3 +68,13 @@
 /* more files than colours: the line of the file, thicker from the ninth on (sfumature.js lineMark) */
 #flst .fl .file-line{flex:none;width:12px;border-radius:2px;forced-color-adjust:none}
 #flst .fl .fmeta{display:flex;align-items:center}#flst .fl .pol{display:flex;font-size:0}
+
+/* File-row actions only. The shared menu replaces its children on each open. */
+#ctx:has(>div>.ic>.file-action){border-radius:10px;padding:5px;box-shadow:0 5px 16px #0002;max-width:calc(100vw - 12px);box-sizing:border-box}
+#ctx>div:has(>.ic>.file-action){display:flex;align-items:center;min-height:28px;gap:10px;border-radius:6px;white-space:normal;overflow-wrap:anywhere}
+#ctx>div>.ic:has(>.file-action){margin:0;color:var(--muted);flex:none}
+#ctx>div:has(>.ic>.file-action)>.ck{margin-inline-start:auto;padding-inline-start:4px}
+#ctx>div:has(>.ic>.file-action):is(:hover,:focus-visible,[aria-expanded=true]){background:var(--sel)}
+#ctx>div:has(>.ic>.file-action):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#ctx:has(>div>.ic>.file-action)>hr{margin:4px 8px}
+@media(pointer:coarse){#ctx>div:has(>.ic>.file-action){min-height:44px}}

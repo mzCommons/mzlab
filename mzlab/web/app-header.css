@@ -5,6 +5,8 @@ html.i18n-wait body>:not(header){visibility:hidden}html.i18n-wait header{visibil
 /* a page that arrives in pieces: the buttons on the right wait for the last of them, or each one that comes would push the others */
 html.i18n-wait header:not(:has(>.hq)) :is(#np-set,#fs-btn){visibility:hidden}
 header .ib .ic{min-width:16px;min-height:16px}
+/* Mark the current workspace without changing tab widths or the keyboard focus ring. */
+header #nav button.on{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
 /* toolbar of the header */
 #stbar{flex:1 1 0;min-width:0;height:30px;min-height:30px;display:flex;align-items:center;justify-content:flex-end;gap:3px;overflow:hidden;white-space:nowrap}
 @media (max-width:760px){header{flex-wrap:wrap}#nav{flex-wrap:wrap}#stbar{flex:1 1 100%;order:20;justify-content:flex-start}}
@@ -12,8 +14,8 @@ header .ib .ic{min-width:16px;min-height:16px}
 /* a small laptop screen: tighter buttons, so every one keeps its word also with a wide system font */
 @media (min-width:1280px) and (max-width:1439px){#stbar{gap:1px}#stbar .tb{padding-inline:5px}}
 #stbar .tb:hover{background:var(--soft)}
-header #newrun{border-color:transparent;border-radius:var(--r-ctl)}
-header #newrun:hover{background:var(--soft)}
+header #newrun{border-color:transparent;border-radius:var(--r-ctl);color:var(--muted)}
+header #newrun:hover{background:var(--soft);color:var(--ink)}
 #stbar .tb[aria-expanded=true]{background:var(--tint);color:var(--accent)}
 #stbar .tb .ti{display:inline-flex;color:var(--accent)}
 #stbar .tb .tl{display:none}
@@ -26,7 +28,9 @@ header #newrun:hover{background:var(--soft)}
 header button:focus:not(:focus-visible),header a:focus:not(:focus-visible){outline:none}
 header button:focus-visible,header a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 header .hq:focus-visible{outline-offset:1px}header .hq[data-help=header]{border-color:transparent;background:none;cursor:pointer}header .hq[data-help=header]:hover{background:var(--accent)}
-#stbar .tb-split{display:inline-flex;flex:none}
+/* Pair the action and its menu without adding width to the measured toolbar. */
+#stbar .tb-split{display:inline-flex;flex:none;border-radius:var(--r-ctl);box-shadow:inset 0 0 0 1px var(--line)}
+#stbar .tb-split:not(.on) .tb-car{border-inline-start-color:var(--line)}
 #stbar .tb-split .tb-main{border-top-right-radius:0;border-bottom-right-radius:0}
 #stbar .tb-split .tb-car{border-top-left-radius:0;border-bottom-left-radius:0;padding:4px 3px;margin-left:-1px}
 #stbar .tb-sep{width:1px;align-self:stretch;margin:4px 3px;background:var(--line);flex:none}

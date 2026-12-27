@@ -154,7 +154,16 @@ fn engine(files: &[File], areas: &[Vec<f64>], method: Method) -> String {
             format!("[{}]", f.join(","))
         })
         .collect();
-    format!("{text},\"factor\":[{}]}}", rows.join(","))
+    let mut extra = mzlab_core::json::Out::default();
+    extra.raw(",\"cv_before\":").floats(&d.cv_before);
+    extra.raw(",\"cv_after\":").floats(&d.cv_after);
+    let labels: Vec<_> = files.iter().map(|f| format!("{:?}", f.2)).collect();
+    format!(
+        "{text}{},\"batch_by_column\":[{}],\"factor\":[{}]}}",
+        extra.0,
+        labels.join(","),
+        rows.join(",")
+    )
 }
 
 #[test]
@@ -167,6 +176,20 @@ fn the_plan_gives_the_factors_of_the_reference_and_the_engine_text() {
     assert_eq!(doc.get("schema").and_then(Value::str), Some("deriva/1"));
     let want = golden();
     let case = &want.get("cases").unwrap().arr()[0];
+    for field in ["cv_before", "cv_after"] {
+        let actual = doc.get(field).unwrap().arr();
+        let expected = case.get(field).unwrap().arr();
+        assert_eq!(actual.len(), expected.len());
+        for (r, (a, e)) in actual.iter().zip(expected).enumerate() {
+            match e.f64() {
+                Some(v) => assert!(
+                    (a.f64().unwrap() - v).abs() <= 1e-9 * v.abs().max(1.0),
+                    "{field} row {r}"
+                ),
+                None => assert!(a.is_null(), "{field} row {r}"),
+            }
+        }
+    }
     for (r, row) in case.get("factor").unwrap().arr().iter().enumerate() {
         for (k, w) in row.arr().iter().enumerate() {
             let g = doc.get("factor").unwrap().arr()[r].arr()[k].f64();
@@ -235,4 +258,47 @@ fn a_batch_without_enough_qc_or_qc_at_its_ends_is_refused() {
         f[1].0 = "qc".into();
     });
     assert!(ends.contains("error.drift.qcNotAtEnds"), "{ends}");
+}
+
+#[test]
+fn interleaved_batches_keep_column_order_and_unavailable_cv() {
+    let mut files = Vec::new();
+    let mut linear = Vec::new();
+    let mut sparse = Vec::new();
+    for order in 1..=6 {
+        let kind = if order == 3 { "blank" } else { "qc" };
+        for (label, slope) in [("Z", 2.0), ("A\"B", 3.0)] {
+            files.push((kind.into(), order, label.to_string()));
+            let area = if kind == "blank" {
+                1e6
+            } else {
+                100.0 + slope * f64::from(order)
+            };
+            linear.push(area);
+            sparse.push(if label == "Z" && order > 1 { 0.0 } else { area });
+        }
+    }
+    let areas = vec![linear, sparse, vec![0.0; files.len()]];
+    let d = dir("interleaved", &files, &areas);
+    let bytes = std::fs::read(d.join("table.mzfeat")).unwrap();
+    let text = run(&d, "{}");
+    assert_eq!(bytes, std::fs::read(d.join("table.mzfeat")).unwrap());
+    let doc = parse(text.as_bytes()).unwrap();
+    let labels = doc.get("batch_by_column").unwrap().arr();
+    assert_eq!(labels.len(), files.len());
+    for (label, file) in labels.iter().zip(&files) {
+        assert_eq!(label.str(), Some(file.2.as_str()));
+    }
+    let before = doc.get("cv_before").unwrap().arr();
+    let after = doc.get("cv_after").unwrap().arr();
+    assert!(before[0].f64().unwrap() > 1.0 && before[0].f64().unwrap() < 10.0);
+    assert!(after[0].f64().unwrap() < 1e-9);
+    assert!(before[1].f64().is_some() && after[1].is_null());
+    assert!(before[2].is_null() && after[2].is_null());
+    let factors = doc.get("factor").unwrap().arr();
+    for (k, factor) in factors[1].arr().iter().enumerate() {
+        assert_eq!(factor.is_null(), k % 2 == 0);
+    }
+    assert!(factors[2].arr().iter().all(Value::is_null));
+    let _ = std::fs::remove_dir_all(&d);
 }

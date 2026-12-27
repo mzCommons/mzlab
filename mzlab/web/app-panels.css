@@ -95,3 +95,13 @@ dialog:not(:modal){position:relative}dialog .row{display:flex;gap:8px;justify-co
 /* follow menu of a linked spectrum: second, quieter line with the file and trace of each panel */
 #ctx .ctx-two{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:min(300px,100vw - 16px)}#ctx .ctx-two>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}#ctx .ctx-note{color:var(--muted);font-size:.85em}
 dialog#vl-save .bt,dialog#vl-apply .bt{min-width:24px;min-height:24px}dialog#vl-apply li{margin:2px 0}dialog#vl-apply ul .bt{width:100%;text-align:left}@media (pointer:coarse){dialog#vl-save .bt,dialog#vl-apply .bt,dialog#vl-apply input[type=radio]{min-width:40px;min-height:40px}}
+
+/* The panel number follows the active plot, independently of its linked partner. */
+#dpanels .pnl.act > .hd > .pnum{background:var(--accent);color:var(--on-accent)}
+/* Plot and List can both be on. Group them without moving the adjacent tools. */
+#dpanels .pnl .hd .sl-modes{background:var(--soft);border-radius:var(--r-ctl)}
+#dpanels .pnl:not(.act) .hd .sl-modes button[aria-pressed=true]{background:var(--panel);border-color:var(--muted);color:var(--ink)}
+#dpanels .pnl .hd .sl-modes button[aria-pressed=false]:hover{background:var(--panel);color:var(--accent)}
+@media (forced-colors:active){
+  #dpanels .pnl.act > .hd > .pnum{outline:2px solid Highlight;outline-offset:-2px}
+}

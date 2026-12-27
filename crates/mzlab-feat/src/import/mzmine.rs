@@ -294,22 +294,35 @@ fn unread_annotations(c: &Cols, h: &[String]) -> Vec<String> {
     c.unread(h, &[])
 }
 
-/// The annotations file completes InChIKey / entry id of the SAME feature and name (else the same InChI); lipid rows are dropped.
+/// The annotations file completes InChIKey / entry id of the SAME feature and name (else the same InChI); lipid rows remain separate.
 pub fn merge_annotations(t: &mut Table, text: &str) -> Result<(), ImportError> {
-    let (mut dropped, mut merged, mut rows) = (0.0, 0.0, 0.0);
+    merge_source(t, text, ("", ""))
+}
+
+pub(super) fn merge_source(
+    t: &mut Table,
+    text: &str,
+    source: (&str, &str),
+) -> Result<(), ImportError> {
+    let (mut merged, mut rows, mut unlinked) = (0.0, 0.0, 0.0);
+    let mut ambiguous = None;
     let state = each_row(
         text,
         b',',
         None,
         |h| Ok((Cols::new(h), h.to_vec())),
-        |(c, _), r, _| {
+        |(c, headers), r, row| {
             let col = |k: &[&str]| c.pick(k);
             rows += 1.0;
             if txt(cell(r, col(&["method"])))
                 .to_lowercase()
                 .contains("matchedlipid")
             {
-                dropped += 1.0;
+                let id = txt(cell(r, col(&["id"])));
+                let link = super::lipids::link(t, id, &mut ambiguous);
+                unlinked += f64::from(link.is_none());
+                t.lipid_annotations
+                    .push(super::lipids::evidence(source, row, headers, r, link));
                 return Ok(());
             }
             let Some(fi) = t.feature(txt(cell(r, col(&["id"])))) else {
@@ -363,9 +376,7 @@ pub fn merge_annotations(t: &mut Table, text: &str) -> Result<(), ImportError> {
     if let Some((c, h)) = state.filter(|_| merged > 0.0) {
         t.leave(unread_annotations(&c, &h));
     }
-    t.stat("annotationRows", rows);
-    t.stat("lipidRowsDropped", dropped);
-    t.stat("annotationsMerged", merged);
+    super::lipids::totals(t, rows, merged, unlinked);
     check_structures(t);
     Ok(())
 }
