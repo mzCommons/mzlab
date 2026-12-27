@@ -85,7 +85,25 @@ struct Walk<'a> {
     sink: &'a mut dyn FnMut(Item),
 }
 
-pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Report> {
+fn too_large(limit: usize) -> crate::error::Error {
+    crate::error::Error::new("err.file.mzmlInvalid")
+        .with("detail", format!("XML event or text exceeds {limit} bytes"))
+}
+
+// All fragments of a captured field share one decoded byte budget.
+fn append(field: &mut String, limit: usize, fragment: &str) -> Result<()> {
+    if fragment.len() > limit.saturating_sub(field.len()) {
+        return Err(too_large(limit));
+    }
+    field.push_str(fragment);
+    Ok(())
+}
+
+pub(super) fn run<R: Read>(
+    reader: R,
+    sink: &mut dyn FnMut(Item),
+    event_limit: usize,
+) -> Result<Report> {
     let mut xml = Reader::from_reader(Tee::new(reader));
     let mut buf = Vec::new();
     let mut w = Walk::new(sink);
@@ -93,7 +111,12 @@ pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Repo
     let mut doc = super::wellformed::Doc::default();
     loop {
         let pos = xml.buffer_position();
-        let ev = match xml.read_event_into(&mut buf) {
+        xml.get_mut().begin_event(event_limit);
+        let event = xml.read_event_into(&mut buf);
+        if xml.get_ref().exceeded {
+            return Err(too_large(event_limit));
+        }
+        let ev = match event {
             Ok(ev) => ev,
             Err(e) => {
                 w.fatal(format!("{e} at byte {}", xml.buffer_position()));
@@ -101,11 +124,15 @@ pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Repo
                 break;
             }
         };
-        if let Some(why) = super::wellformed::check(&ev, w.stack.len(), &mut doc) {
-            w.fatal(format!("not well-formed XML: {why} (byte {pos})"));
-            stopped = true;
-            break;
-        }
+        match super::wellformed::check(&ev, w.stack.len(), &mut doc) {
+            Ok(Some(c)) if w.cap => append(&mut w.text, event_limit, c.encode_utf8(&mut [0; 4]))?,
+            Ok(_) => {}
+            Err(why) => {
+                w.fatal(format!("not well-formed XML: {why} (byte {pos})"));
+                stopped = true;
+                break;
+            }
+        };
         match ev {
             Event::Eof => break,
             Event::Start(ref e) | Event::Empty(ref e) => {
@@ -121,13 +148,15 @@ pub(super) fn run<R: Read>(reader: R, sink: &mut dyn FnMut(Item)) -> Result<Repo
             }
             Event::End(ref e) => w.end(e.name().into_inner()),
             Event::Text(ref t) => {
-                if w.idx.list_at.is_none() && t.xml10_content().chars().all(char::is_whitespace) {
+                let text = t.xml10_content();
+                if w.idx.list_at.is_none() && text.chars().all(char::is_whitespace) {
                     w.idx.list_ws_at = Some(pos); // an `indexListOffset` may point at the start of that line
                 }
                 if w.cap {
-                    w.text.push_str(&t.xml10_content());
+                    append(&mut w.text, event_limit, &text)?;
                 }
             }
+            Event::CData(ref t) if w.cap => append(&mut w.text, event_limit, &t.xml10_content())?,
             _ => {}
         }
         buf.clear();
