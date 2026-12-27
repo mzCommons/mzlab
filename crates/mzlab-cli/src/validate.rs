@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
 use mzlab_core::gunzip::{self, Members};
-use mzlab_core::mzml_validate::{json_files, validate, validate_with_event_limit, Problem, Report};
+use mzlab_core::mzml_validate::{json_files, validate_with_event_limit, Problem, Report};
 
 use crate::Outcome;
 
@@ -94,7 +94,7 @@ fn read_file(path: &Path, file: File, event_limit: usize) -> Result<Report, Stri
         .to_ascii_lowercase()
         .ends_with(".mzml.gz")
     {
-        return validate(file).map_err(|e| e.to_string());
+        return validate_with_event_limit(file, event_limit).map_err(|e| e.to_string());
     }
     let cap = gunzip::most(file.metadata().map_err(|e| e.to_string())?.len());
     let mut stream = CheckedGzip {

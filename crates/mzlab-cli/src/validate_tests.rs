@@ -251,8 +251,16 @@ fn gzip_event_budget_retains_both_neighbors_and_resets_between_events() {
         xml.extend_from_slice(comment.as_bytes());
     }
     std::fs::write(&good, gzip(&xml)).unwrap();
+    let at_limit = xml.clone();
     xml.extend_from_slice(format!("<!--{}-->", "x".repeat(limit - 6)).as_bytes());
     std::fs::write(&plain, &xml).unwrap();
+    // A 4097-byte event is valid at the production limit but exceeds the
+    // injected budget for both formats. Keep both neighbors at the boundary.
+    assert_eq!(run(&["file", "validate", &plain]).code, 0);
+    let over = crate::validate::run_with_limit([plain.clone()].into_iter(), limit);
+    assert_eq!(over.code, 4);
+    assert!(over.stderr.contains("XML event or text exceeds"));
+    std::fs::write(&plain, at_limit).unwrap();
     for bytes in [
         gzip(&xml),
         gzip(&vec![b'x'; limit * 8]),
@@ -280,6 +288,44 @@ fn gzip_event_budget_retains_both_neighbors_and_resets_between_events() {
         let files = doc.get("files").unwrap();
         assert_eq!(files.arr().len(), 2);
         for (i, name) in ["plain.mzML", "many.mzML.gz"].iter().enumerate() {
+            let file = files.at(i).unwrap();
+            assert_eq!(file.get("file").unwrap().str(), Some(*name));
+            assert_eq!(file.get("valid").unwrap().bool(), Some(true));
+        }
+    }
+}
+
+#[test]
+fn plain_binary_budget_preserves_neighbors() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name).to_str().unwrap().to_owned();
+    let first = path("first.mzML");
+    let bad = path("oversize.mzML");
+    let last = path("last.mzML.gz");
+    let limit = 4096;
+    let xml = written(false);
+    std::fs::write(&first, &xml).unwrap();
+    std::fs::write(&last, gzip(&xml)).unwrap();
+    for field in [
+        format!("<![CDATA[{}]]>", "A".repeat(limit + 1)),
+        "&#65;".repeat(limit + 1),
+        format!("<![CDATA[{0}]]>&#65;{0}", "A".repeat(limit / 2)),
+    ] {
+        std::fs::write(&bad, format!("<mzML><binary>{field}</binary></mzML>")).unwrap();
+        let args = ["--json", &first, &bad, &last]
+            .into_iter()
+            .map(str::to_owned);
+        let out = crate::validate::run_with_limit(args, limit);
+        assert_eq!(out.code, 4, "{}", out.stderr);
+        assert!(
+            out.stderr.contains("XML event or text exceeds"),
+            "{}",
+            out.stderr
+        );
+        let doc = mzlab_core::json::parse(&out.stdout).unwrap();
+        let files = doc.get("files").unwrap();
+        assert_eq!(files.arr().len(), 2);
+        for (i, name) in ["first.mzML", "last.mzML.gz"].iter().enumerate() {
             let file = files.at(i).unwrap();
             assert_eq!(file.get("file").unwrap().str(), Some(*name));
             assert_eq!(file.get("valid").unwrap().bool(), Some(true));
