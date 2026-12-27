@@ -56,6 +56,18 @@ try:
             assert table.get_by_role("button", name=re.compile("^TP ")).count() >= 3
         step("the table: the molecule has its name, each product its own, the trend has the times with their unit", named)
 
+        def overview():
+            scheme = pg.locator("#flow-review .tp-map")
+            expect(scheme).to_contain_text("Proposed products: 5")
+            expect(scheme).to_contain_text("→")
+            expect(pg.locator(".flow-ion-search form")).to_be_hidden()
+            link = scheme.get_by_role("button", name="Show row for TP 333", exact=True)
+            link.press("Enter")
+            expect(table.locator("tr.tp-current")).to_contain_text("TP 333")
+            expect(table.locator("tr.tp-current button").first).to_be_focused()
+            expect(scheme).to_contain_text("→ TP 333")
+        step("the scheme follows row identifiers and moves keyboard focus to the selected product", overview)
+
         def product():
             table.get_by_role("button", name=re.compile("^TP 333")).focus(); pg.keyboard.press("Enter"); read()
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
