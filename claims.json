@@ -1,1 +1,15 @@
-{}
+{
+  "FOLDER-ROW-NIGHT": {
+    "branch": "codex/folder-row-night",
+    "checkout": "74dc83be64594052afc65861f0b8f5df",
+    "created": 1798344199,
+    "expires": 1798354999,
+    "lease": 10800,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/data-folder.md",
+      "tests_e2e/e2e_carica_cartella.py"
+    ],
+    "seen": 1798344199
+  }
+}
