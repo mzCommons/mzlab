@@ -66,10 +66,14 @@
     const observer = new IntersectionObserver(entries => {
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting) continue;
-        observer.unobserve(target);
         queue = queue.then(() => {
-          if (target.isConnected && target.getClientRects().length) return pending.get(target)?.();
-          if (target.isConnected) observer.observe(target);
+          if (!target.isConnected || !pending.has(target)) return;
+          const rect = target.getBoundingClientRect();
+          if (!rect.width || rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) return;
+          observer.unobserve(target);
+          const paint = pending.get(target);
+          pending.delete(target);
+          return paint();
         }).catch(() => { /* The signal link still opens detail if the drawing is unavailable. */ });
       }
     });
