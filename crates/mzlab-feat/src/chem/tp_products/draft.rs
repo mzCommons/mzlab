@@ -1,8 +1,25 @@
-//! The parent with atoms and bonds changed, and the mass each atom of the product gained.
+//! The parent with atoms and bonds changed, and what each atom of the product gained: its mass and its elements.
 
 use crate::sortc::SortC;
 use mzlab_core::elements;
 use mzlab_mol::{Atom as RecAtom, Bond as RecBond, Mol as Record};
+
+/// Atoms gained (or lost, below zero) by element.
+pub(super) type Gained = Vec<(String, i64)>;
+
+/// The product: its record, and per atom the mass and the elements it gained over the atom of the parent it comes from.
+pub(super) struct Finished {
+    pub rec: Record,
+    pub gain: Vec<f64>,
+    pub gained: Vec<Gained>,
+}
+
+fn add(to: &mut Gained, el: &str, n: i64) {
+    match to.iter_mut().find(|x| x.0 == el) {
+        Some(x) => x.1 += n,
+        None => to.push((el.to_string(), n)),
+    }
+}
 
 /// The parent being changed. Atoms are only marked as gone until `finish`, so every index stays that of the parent (new atoms come after).
 #[derive(Clone)]
@@ -88,24 +105,41 @@ impl Draft {
         self
     }
 
-    /// The record of the product and the mass each of its atoms gained.
-    pub(super) fn finish(self, parent: &Record) -> Option<(Record, Vec<f64>)> {
+    pub(super) fn finish(self, parent: &Record) -> Option<Finished> {
         let h = elements::mass_of("H")?;
         let mass = |a: &RecAtom| elements::mass_of(&a.el).map(|m| m + f64::from(a.h) * h);
         let mut index = vec![u32::MAX; self.atoms.len()];
         let (mut atoms, mut gain, mut lost) = (vec![], vec![], 0.0);
+        let (mut gained, mut left): (Vec<Gained>, Gained) = (vec![], vec![]);
+        // the elements of an atom with its hydrogens, `n` times
+        let count = |to: &mut Gained, a: &RecAtom, n: i64| {
+            add(to, &a.el, n);
+            add(to, "H", n * i64::from(a.h));
+        };
         for (i, a) in self.atoms.iter().enumerate() {
             let before = parent.atoms.get(i).map_or(Some(0.0), mass)?;
             if self.gone[i] {
                 lost += before;
+                if let Some(was) = parent.atoms.get(i) {
+                    count(&mut left, was, -1);
+                }
                 continue;
             }
             index[i] = atoms.len() as u32;
             atoms.push(a.clone());
             gain.push(mass(a)? - before);
+            let mut g = vec![];
+            count(&mut g, a, 1);
+            if let Some(was) = parent.atoms.get(i) {
+                count(&mut g, was, -1);
+            }
+            gained.push(g);
         }
         if let Some(k) = self.keeper {
             gain[index[k] as usize] -= lost;
+            for (el, n) in &left {
+                add(&mut gained[index[k] as usize], el, *n);
+            }
         }
         let mut bonds: Vec<RecBond> = self
             .bonds
@@ -119,6 +153,13 @@ impl Draft {
             })
             .collect();
         bonds.sortc_by_key(|b| (b.a, b.b));
-        Some((Record::new(atoms, bonds, vec![], vec![]), gain))
+        for g in &mut gained {
+            g.retain(|x| x.1 != 0);
+        }
+        Some(Finished {
+            rec: Record::new(atoms, bonds, vec![], vec![]),
+            gain,
+            gained,
+        })
     }
 }

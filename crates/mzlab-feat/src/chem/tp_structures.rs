@@ -10,10 +10,13 @@ use mzlab_mol::Mol as Record;
 use super::fragment_tree::MAX_ATOMS;
 use super::fragments::{apply_delta, parse_delta};
 use super::graph::Mol;
+use super::tp_explain::{write_explained, write_spectra};
 use super::tp_next::{write_next, write_same_mass};
 use super::tp_products::{kinds_of, products, Product};
 use super::tp_rank::{answer, read, Answer, Reading, Resolution, Spectra};
 
+/// Structures whose pieces are told, from the most probable one.
+const EXPLAINED: usize = 12;
 /// Peaks shown as evidence, and the least a peak must say, in log odds.
 const EVIDENCE: usize = 10;
 const LEAST: f64 = 0.1;
@@ -26,6 +29,7 @@ struct Request {
     parent_ms2: Vec<(f64, f64)>,
     positive: bool,
     resolution: Resolution,
+    pieces: bool,
 }
 
 fn bad() -> Error {
@@ -55,6 +59,10 @@ fn request(text: &str) -> Result<Request> {
         None | Some(Value::Null) => Ok(""),
         Some(x) => x.str().map(str::trim).ok_or_else(bad),
     };
+    let flag = |k: &str, default: bool| match v.get(k) {
+        None | Some(Value::Null) => Ok(default),
+        Some(x) => x.bool().ok_or_else(bad),
+    };
     let smiles = word("smiles")?;
     if smiles.is_empty() {
         return Err(bad());
@@ -75,10 +83,8 @@ fn request(text: &str) -> Result<Request> {
         product,
         ms2: peaks(v.get("ms2"))?,
         parent_ms2: peaks(v.get("parent_ms2"))?,
-        positive: match v.get("positive") {
-            None | Some(Value::Null) => true,
-            Some(x) => x.bool().ok_or_else(bad)?,
-        },
+        positive: flag("positive", true)?,
+        pieces: flag("pieces", false)?,
         resolution: match word("resolution")? {
             "" | "high" => Resolution::High,
             "unit" => Resolution::Unit,
@@ -89,12 +95,13 @@ fn request(text: &str) -> Result<Request> {
     })
 }
 
-/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit"}`; only the SMILES and the
+/// `tp-structures/1` of a request `{"smiles", "change"|"product", "ms2", "parent_ms2", "positive", "resolution": "high"|"unit", "pieces"}`; only the SMILES and the
 /// change are needed. `answer` is `structure`, `zone`, `open` (the spectra do not decide) or `none` (`reason`: `change`, not one this module writes, or
 /// `site`, no place for it in this parent). `structures` go from the most to the least probable; `kept` marks those that hold 95% of the probability, the
 /// others are excluded. Atoms are 0-based positions in the SMILES of the parent. `evidence` lists the peaks that speak most for or against what is said,
 /// or for the structures kept when nothing is. `next` names what could separate the structures kept, `same_mass` the other changes of the same nominal mass
-/// at unit resolution; both come from `tp_next`.
+/// at unit resolution; both come from `tp_next`. With `pieces`, `spectra` lists the peaks used and each structure kept (the first `EXPLAINED`) says in
+/// `change` which of its atoms the change touched, in `unexplained` the share of the product's signal no piece explains and in `explains`, peak by peak, the piece it comes from and what the peak says for it against the average of the others.
 pub fn structures_json(text: &str) -> Result<String> {
     let r = request(text)?;
     let kinds = kinds_of(&r.graph.formula(), &r.product);
@@ -130,7 +137,7 @@ pub fn structures_json(text: &str) -> Result<String> {
         .raw("},\"answer\":");
     match &said {
         Some(a) => {
-            let place = found(&mut o, &list, &reading, a);
+            let place = found(&mut o, &list, &reading, a, r.pieces.then_some(&spectra));
             let mass = elements::mass(&r.product);
             write_next(&mut o, &list, &reading, a, &spectra, mass, &place);
         }
@@ -146,15 +153,21 @@ pub fn structures_json(text: &str) -> Result<String> {
     Ok(o.0)
 }
 
-fn atoms(o: &mut Out, list: &[usize]) {
+pub(super) fn atoms(o: &mut Out, list: &[usize]) {
     for (i, a) in list.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "[" }).int(*a as i64);
     }
     o.raw(if list.is_empty() { "[]" } else { "]" });
 }
 
-/// The answer with its structures and evidence; gives back where each structure of `list` stands in the answer.
-fn found(o: &mut Out, list: &[Product], r: &Reading, a: &Answer) -> Vec<usize> {
+/// The answer with its structures and evidence, and their pieces when `spectra` is given; gives back where each structure of `list` stands in the answer.
+fn found(
+    o: &mut Out,
+    list: &[Product],
+    r: &Reading,
+    a: &Answer,
+    spectra: Option<&Spectra>,
+) -> Vec<usize> {
     o.str(a.says).raw(",\"zone\":{\"atoms\":");
     atoms(o, &a.zone);
     o.raw(",\"probability\":")
@@ -183,7 +196,11 @@ fn found(o: &mut Out, list: &[Product], r: &Reading, a: &Answer) -> Vec<usize> {
             .raw(",\"kept\":")
             .raw(if a.kept[i] { "true" } else { "false" })
             .raw(",\"unstable\":")
-            .raw(if x.unstable { "true}" } else { "false}" });
+            .raw(if x.unstable { "true" } else { "false" });
+        if let Some(s) = spectra.filter(|_| n < EXPLAINED && a.kept[i]) {
+            write_explained(o, list, r, s, i);
+        }
+        o.raw("}");
     }
     o.raw("],\"evidence\":[");
     // what is said against the rest: the structure, its zone, or the structures kept while nothing is decided
@@ -209,6 +226,9 @@ fn found(o: &mut Out, list: &[Product], r: &Reading, a: &Answer) -> Vec<usize> {
             .raw("}");
     }
     o.raw("]");
+    if spectra.is_some() {
+        write_spectra(o, r);
+    }
     let mut place = vec![0; list.len()];
     for (n, &i) in order.iter().enumerate() {
         place[i] = n;

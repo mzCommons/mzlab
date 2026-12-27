@@ -66,7 +66,7 @@ pub fn telling_ions(
             let costs = sheet.costs(&products[i], |_, _| {}).map_or(vec![], |c| c.0);
             costs
                 .iter()
-                .map(|c| floor + (1.0 - floor) * libm::exp(-c.max(0.0)))
+                .map(|c| floor + (1.0 - floor) * libm::exp(-c.cost.max(0.0)))
                 .collect()
         })
         .collect();
