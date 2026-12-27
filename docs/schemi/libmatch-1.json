@@ -152,6 +152,8 @@
         "index": {"type": "integer", "minimum": 0},
         "accession": {"type": "string"},
         "inchikey": {"type": "string"},
+        "name": {"type": "string", "description": "Original name of this exact library spectrum, paired with its inchikey and smiles (additive field; older documents may omit it)."},
+        "smiles": {"type": "string", "description": "Original SMILES of this exact library spectrum, paired with its inchikey and name; never borrowed from sibling hits (additive field; older documents may omit it)."},
         "score": {"type": "number", "minimum": 0},
         "ccs_delta_pct": {"type": "number", "description": "100 times (row CCS minus library CCS) divided by library CCS, when both are known."},
         "score_kind": {"enum": ["entropy", "modified_cosine", "stein_cosine"]},

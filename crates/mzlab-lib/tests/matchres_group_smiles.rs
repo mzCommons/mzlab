@@ -1,4 +1,5 @@
-//! Grouped hits in `matchres` must never inherit a sibling's SMILES, including across opposite stereoisomers, name matches, and group merges (#8940).
+//! Grouped hits in `matchres` must keep each spectrum's original `(inchikey, name, smiles)` intact without borrowing a sibling's SMILES,
+//! across opposite stereoisomers, name matches, reordered hits, merged groups, and backward-compatible `libmatch/1` JSON (#8940).
 
 use mzlab_lib::build::{build_in_memory, BuildOpts};
 use mzlab_lib::frag_tol::FragTol;
@@ -8,6 +9,7 @@ use mzlab_lib::matchres::{match_query, MatchParams};
 use mzlab_lib::read::{Library, CACHE_BYTES};
 use mzlab_lib::search::{Query, Tol};
 use mzlab_lib::spec::{Meta, Spectrum};
+use serde_json::Value;
 
 const MZ: [f64; 6] = [60.1, 80.2, 100.3, 120.4, 150.5, 170.6];
 const IT_BEST: [f64; 6] = [100.0, 400.0, 900.0, 300.0, 700.0, 200.0];
@@ -60,34 +62,75 @@ fn run(set: &LibSet<Vec<u8>>) -> mzlab_lib::matchres::MatchResult {
     match_query(set, &q, &p).unwrap()
 }
 
+fn triples(r: &mzlab_lib::matchres::MatchResult) -> Vec<(&str, &str, &str)> {
+    r.compounds[0]
+        .spectra
+        .iter()
+        .map(|s| (s.inchikey.as_str(), s.name.as_str(), s.smiles.as_str()))
+        .collect()
+}
+
+fn json_triples(v: &Value) -> Vec<(&str, &str, &str)> {
+    v["compounds"][0]["spectra"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| {
+            (
+                s["inchikey"].as_str().unwrap(),
+                s["name"].as_str().unwrap(),
+                s["smiles"].as_str().unwrap(),
+            )
+        })
+        .collect()
+}
+
 #[test]
-fn grouped_stereoisomer_never_borrows_sibling_smiles() {
+fn grouped_stereoisomer_carries_per_spectrum_identity_without_borrowing() {
     let l0 = open(&[sp("Iso R", KEY_R, "", &IT_BEST)]);
     let l1 = open(&[sp("Iso S", KEY_S, SMI_S, &IT_SECOND)]);
     let set = LibSet::new(vec![l0, l1]).unwrap();
     let r = run(&set);
     assert_eq!(r.compounds.len(), 1);
-    let c = &r.compounds[0];
-    assert_eq!(c.name, "Iso R");
-    assert_eq!(c.smiles, "");
-    assert_eq!(c.spectra.len(), 2);
-    let mut keys: Vec<&str> = c.spectra.iter().map(|s| s.inchikey.as_str()).collect();
-    keys.sort();
-    assert_eq!(keys, vec![KEY_R, KEY_S]);
+    assert_eq!(r.compounds[0].name, "Iso R");
+    assert_eq!(r.compounds[0].smiles, "");
+    let want = vec![(KEY_R, "Iso R", ""), (KEY_S, "Iso S", SMI_S)];
+    assert_eq!(triples(&r), want);
+    let doc: Value = serde_json::from_str(&r.to_json()).unwrap();
+    assert_eq!(json_triples(&doc), want);
+    // Original library metadata remains untouched.
+    let m0 = set.lib(0).unwrap().meta(0).unwrap();
+    let m1 = set.lib(1).unwrap().meta(0).unwrap();
+    assert_eq!(
+        (m0.name.as_str(), m0.inchikey.as_str(), m0.smiles.as_str()),
+        ("Iso R", KEY_R, "")
+    );
+    assert_eq!(
+        (m1.name.as_str(), m1.inchikey.as_str(), m1.smiles.as_str()),
+        ("Iso S", KEY_S, SMI_S)
+    );
 }
 
 #[test]
-fn name_matched_hit_never_borrows_sibling_smiles() {
-    let l0 = open(&[sp("Invented", "", "", &IT_BEST)]);
-    let l1 = open(&[sp("Invented", KEY_S, SMI_S, &IT_SECOND)]);
-    let set = LibSet::new(vec![l0, l1]).unwrap();
+fn reordered_hits_keep_their_own_name_key_and_smiles() {
+    // Lower-scoring (S) sibling appears first in input library; matchres reorders spectra by score.
+    let l0 = open(&[
+        sp("Iso S", KEY_S, SMI_S, &IT_SECOND),
+        sp("Iso R", KEY_R, SMI_R, &IT_BEST),
+    ]);
+    let set = LibSet::new(vec![l0]).unwrap();
     let r = run(&set);
     assert_eq!(r.compounds.len(), 1);
-    assert_eq!(r.compounds[0].smiles, "");
+    let want = vec![(KEY_R, "Iso R", SMI_R), (KEY_S, "Iso S", SMI_S)];
+    assert_eq!(triples(&r), want);
+    assert_eq!(r.compounds[0].name, "Iso R");
+    assert_eq!(r.compounds[0].smiles, SMI_R);
+    let doc: Value = serde_json::from_str(&r.to_json()).unwrap();
+    assert_eq!(json_triples(&doc), want);
 }
 
 #[test]
-fn group_merge_never_borrows_absorbed_group_smiles() {
+fn name_matched_and_merged_groups_never_borrow_smiles() {
     let l0 = open(&[sp("Alpha", "", "", &IT_BEST)]);
     let l1 = open(&[sp("Beta", KEY_S, SMI_S, &IT_SECOND)]);
     let l2 = open(&[sp("Alpha", KEY_B, SMI_R, &IT_THIRD)]);
@@ -96,16 +139,51 @@ fn group_merge_never_borrows_absorbed_group_smiles() {
     assert_eq!(r.compounds.len(), 1);
     assert_eq!(r.compounds[0].name, "Alpha");
     assert_eq!(r.compounds[0].smiles, "");
-    assert_eq!(r.compounds[0].spectra.len(), 3);
+    let want = vec![
+        ("", "Alpha", ""),
+        (KEY_S, "Beta", SMI_S),
+        (KEY_B, "Alpha", SMI_R),
+    ];
+    assert_eq!(triples(&r), want);
+    let doc: Value = serde_json::from_str(&r.to_json()).unwrap();
+    assert_eq!(json_triples(&doc), want);
+
+    // Simple name-matched sibling without InChIKey on representative.
+    let nset = LibSet::new(vec![
+        open(&[sp("Invented", "", "", &IT_BEST)]),
+        open(&[sp("Invented", KEY_S, SMI_S, &IT_SECOND)]),
+    ])
+    .unwrap();
+    let nr = run(&nset);
+    assert_eq!(nr.compounds[0].smiles, "");
+    assert_eq!(
+        triples(&nr),
+        vec![("", "Invented", ""), (KEY_S, "Invented", SMI_S)]
+    );
 }
 
 #[test]
-fn representative_hit_keeps_its_own_smiles_unchanged() {
-    let l0 = open(&[sp("Iso R", KEY_R, SMI_R, &IT_BEST)]);
-    let l1 = open(&[sp("Iso S", KEY_S, SMI_S, &IT_SECOND)]);
-    let set = LibSet::new(vec![l0, l1]).unwrap();
-    let r = run(&set);
-    assert_eq!(r.compounds.len(), 1);
-    assert_eq!(r.compounds[0].name, "Iso R");
-    assert_eq!(r.compounds[0].smiles, SMI_R);
+fn schema_accepts_current_and_legacy_documents_without_spectrum_name_or_smiles() {
+    let schema: Value =
+        serde_json::from_str(include_str!("../../../docs/schemi/libmatch-1.json")).unwrap();
+    let item = &schema["properties"]["compounds"]["items"]["properties"]["spectra"]["items"];
+    assert_eq!(item["additionalProperties"], Value::Bool(false));
+    let req = item["required"].as_array().unwrap();
+    // Additive fields stay optional so older libmatch/1 documents keep validating.
+    assert!(!req.iter().any(|k| k == "name" || k == "smiles"));
+    assert_eq!(item["properties"]["name"]["type"], "string");
+    assert_eq!(item["properties"]["smiles"]["type"], "string");
+
+    let set = LibSet::new(vec![open(&[sp("Iso R", KEY_R, SMI_R, &IT_BEST)])]).unwrap();
+    let mut doc: Value = serde_json::from_str(&run(&set).to_json()).unwrap();
+    let props = item["properties"].as_object().unwrap();
+    for s in doc["compounds"][0]["spectra"].as_array_mut().unwrap() {
+        let obj = s.as_object_mut().unwrap();
+        assert!(obj.keys().all(|k| props.contains_key(k)));
+        assert!(req.iter().all(|k| obj.contains_key(k.as_str().unwrap())));
+        // Simulate a legacy document omitting the two additive fields.
+        obj.remove("name");
+        obj.remove("smiles");
+        assert!(req.iter().all(|k| obj.contains_key(k.as_str().unwrap())));
+    }
 }

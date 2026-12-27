@@ -69,6 +69,9 @@ pub struct SpectrumMatch {
     pub accession: String,
     /// The full InChIKey of this library spectrum (the compound's own is its first block): the tab links PubChem and CompTox with it.
     pub inchikey: String,
+    /// Original name and SMILES of this exact library spectrum, paired with `inchikey` (never borrowed across grouped hits).
+    pub name: String,
+    pub smiles: String,
     /// Reference from this spectrum's own name, before compounds are grouped.
     pub(crate) reference_ccs: Option<f64>,
     pub ccs_delta_pct: Option<f64>,
@@ -260,6 +263,8 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
         index,
         accession: meta.accession.clone(),
         inchikey: meta.inchikey.clone(),
+        name: meta.name.clone(),
+        smiles: meta.smiles.clone(),
         reference_ccs: reference_ccs(&meta.name),
         ccs_delta_pct: None,
         score: 0.0,
