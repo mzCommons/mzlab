@@ -30,6 +30,7 @@
   },
   "ATTRIBUTIO-ALTERNATIVES-SCOPE": {
     "branch": "ag/attributio-alternatives-scope",
+    "checkout": "f68f84bd70334962b6fb0788478ebac5",
     "created": 1798380225,
     "expires": 1798394625,
     "lease": 14400,
