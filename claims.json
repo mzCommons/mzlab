@@ -1,4 +1,16 @@
 {
+  "DATA-PANEL-FILL": {
+    "branch": "codex/data-panel-fill-9012",
+    "created": 1798412584,
+    "expires": 1798426984,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/tabs.js",
+      "tests_e2e/e2e_data_panel_fill.py"
+    ],
+    "seen": 1798412584
+  },
   "FLOW-KINETICS-STATE-CONTRACT": {
     "branch": "ag/flow-kinetics-state-contract",
     "created": 1798393391,
