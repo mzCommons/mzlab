@@ -1,19 +1,4 @@
 {
-  "MET-QC-FILES": {
-    "branch": "codex/met-qc-files",
-    "checkout": "dc383bacd7c34c8684c466f59f71d907",
-    "created": 1798368567,
-    "expires": 1798382967,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/qc.rs",
-      "crates/mzlab-feat/tests/view.rs",
-      "docs/agenti/mzfeat-table-view.md",
-      "tests/test_feat_table_wasm.py"
-    ],
-    "seen": 1798368567
-  },
   "UI-HARMONY-WIFF": {
     "branch": "codex/ui-wiff-selection",
     "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
