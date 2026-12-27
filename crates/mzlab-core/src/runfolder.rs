@@ -78,7 +78,7 @@ pub fn run_folder(parts: &[&str]) -> Option<usize> {
 }
 
 /// Whether the files `names` (with their path and size) hold the data of a run: a main file that is not empty, the index of the scans of a MassHunter one, the
-/// `.xms` of a Varian one, or the signal of a Bruker FT-ICR one with its method (`ser` and `fid` alone name files of other instruments too).
+/// `.xms` or `.sms` of a Varian one, or the signal of a Bruker FT-ICR one with its method (`ser` and `fid` alone name files of other instruments too).
 pub fn holds_data<'a>(names: impl IntoIterator<Item = (&'a str, u64)>) -> bool {
     let (mut signal, mut method) = (false, false);
     names
@@ -91,7 +91,8 @@ pub fn holds_data<'a>(names: impl IntoIterator<Item = (&'a str, u64)>) -> bool {
             signal |= is("ser") || is("fid");
             method |= is("apexAcquisition.method") && dir.to_ascii_lowercase().ends_with(".m");
             let scans = is("msscan.bin") && dir.eq_ignore_ascii_case("acqdata");
-            let xms = file.to_ascii_lowercase().ends_with(".xms");
-            scans || xms || main_file(file) || (signal && method)
+            let low = file.to_ascii_lowercase();
+            let varian = low.ends_with(".xms") || low.ends_with(".sms");
+            scans || varian || main_file(file) || (signal && method)
         })
 }

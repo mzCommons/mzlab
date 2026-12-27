@@ -191,16 +191,26 @@ pub(crate) fn base(name: &str) -> &str {
 impl One {
     /// The total and the highest point of the scans as the first traces, when the file has no total of its own; the traces get their numbers.
     fn complete(&mut self) {
-        if !self.scans.is_empty() && !self.traces.iter().any(|t| t.kind == ChromKind::Tic) {
-            let made = |(id, kind, y): (&str, ChromKind, fn(&Scan) -> f64)| Chromatogram {
-                index: 0,
-                id: id.into(),
-                kind,
-                q1: None,
-                q3: None,
-                unit: COUNTS.into(),
-                time: self.scans.iter().map(|s| s.time.unwrap_or(0.0)).collect(),
-                intensity: self.scans.iter().map(y).collect(),
+        if self.scans.iter().any(|s| s.time.is_some())
+            && !self.traces.iter().any(|t| t.kind == ChromKind::Tic)
+        {
+            let made = |(id, kind, y): (&str, ChromKind, fn(&Scan) -> f64)| {
+                // Missing times give no point on the time axis. A recorded zero is valid.
+                let (time, intensity) = self
+                    .scans
+                    .iter()
+                    .filter_map(|s| s.time.map(|t| (t, y(s))))
+                    .unzip();
+                Chromatogram {
+                    index: 0,
+                    id: id.into(),
+                    kind,
+                    q1: None,
+                    q3: None,
+                    unit: COUNTS.into(),
+                    time,
+                    intensity,
+                }
             };
             let mut own: Vec<Chromatogram> = vec![
                 made(("TIC", ChromKind::Tic, |s| s.total)),
@@ -446,7 +456,7 @@ impl Reader for Open {
         SpectrumExtra {
             params: own.map_or_else(Vec::new, |s| s.fields.clone()),
             precursors: own.and_then(Scan::chain).into_iter().collect(),
-            untimed: sample.is_some_and(One::untimed),
+            untimed: own.is_some_and(|scan| scan.time.is_none()),
             ..SpectrumExtra::default()
         }
     }

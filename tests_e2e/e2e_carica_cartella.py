@@ -1,4 +1,4 @@
-"""Loading screen: with a folder pointed at every file of the list has its own «Load» button and «Load all» is right under the folder; the same file
+"""Loading screen: each file row loads that file and «Load all» in the folder header loads the remaining files; the same file
 (name and size) chosen again, by click on the folder row, by the file picker or by drop, is not loaded twice: a short notice and its row lights up."""
 import sys, os, base64, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pathlib import Path
@@ -29,20 +29,45 @@ try:
         pg.evaluate(PUT, ["a.mzML", A]); pg.evaluate(PUT, ["b.mzML", B])
         def button():
             pg.click("#cartpick"); pg.wait_for_selector("#cartbody .cprow")
-            assert pg.locator("#cartbody .cpone").count() == 2 and pg.inner_text("#cartbody .cpone >> nth=0") == "Load"
-            assert pg.is_visible("#cartgo") and pg.inner_text("#cartgo") == "Load all"
-            b, l = pg.locator("#cartgo").bounding_box(), pg.locator("#cartbody .cprow").first.bounding_box()
-            assert b["y"] < l["y"], (b, l)                                  # above the list, right under the folder line
-            assert pg.get_attribute("#cartbody .cpone >> nth=0", "aria-label") == "Load a.mzML"
-            pg.click("#cartbody .cpone >> nth=0"); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length===1", timeout=90000)
-            pg.wait_for_function("document.querySelectorAll('#cartbody .cpone').length===1")        # the loaded one has no button any more
+            rows = pg.locator("#cartbody .cprow")
+            sizes = {name: (D / name).stat().st_size for name in ("a.mzML", "b.mzML")}
+            def size(n):
+                return f"{(n + 500) // 1000} kB"  # both fixtures and their sum are under 1 MB
+            def file_button(name):
+                return pg.locator("#cartbody").get_by_role("button", name=f"{name} {size(sizes[name])}", exact=True)
+            def load_all(n):
+                go = pg.locator("#cartbody .cphead #cartgo")
+                label = f"Load all ({size(n)})"
+                go.and_(pg.get_by_role("button", name=label, exact=True)).wait_for(state="visible")
+                assert go.inner_text() == label, go.inner_text()
+                b, l = go.bounding_box(), rows.first.bounding_box()
+                assert b["y"] + b["height"] <= l["y"], (b, l)
+                return go
+            load_all(sum(sizes.values()))  # folder stats arrive after the rows
+            assert rows.count() == 2
+            for name in sizes:
+                row = file_button(name)
+                assert row.count() == 1 and row.is_visible(), name
+                assert row.locator(".cpn").inner_text() == name
+                assert row.locator(".cpm").inner_text() == size(sizes[name])
+            assert not pg.locator("#cartbody .cpone, #cartbody .cpok").count()
+            assert not pg.locator("#cartbody").get_by_text("Load", exact=True).count()
+            file_button("a.mzML").click()
+            pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length===1", timeout=90000)
+            pg.wait_for_function("document.querySelectorAll('#cartbody .cprow.done .cpok[aria-label=loaded]').length===1")
+            assert pg.locator("#cartbody .cprow.done .cpn").inner_text() == "a.mzML"
+            assert pg.locator("#cartbody .cprow:not(.done) .cpn").inner_text() == "b.mzML"
+            assert pg.locator("#flist input[data-k=use]:checked").count() == 1
             # Before a session exists, + opens the file picker instead of the Files panel.
             pg.wait_for_function("!!S.sess && !S.opening && document.querySelector('#v-workspace').dataset.work === 'panels'", timeout=90000)
             pg.click("#addf"); pg.wait_for_selector("#cartgo", state="visible")      # the file is shown: «+» brings the loading screen back
-            pg.click("#cartgo"); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length===2", timeout=90000)
-            pg.wait_for_function("!document.querySelector('#cartgo') && !document.querySelector('#cartbody .cpone')")
+            load_all(sizes["b.mzML"]).click()
+            pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length===2", timeout=90000)
+            pg.wait_for_function("!document.querySelector('#cartgo') && document.querySelectorAll('#cartbody .cprow.done .cpok[aria-label=loaded]').length===2")
+            assert rows.count() == 2 and not pg.locator("#cartbody .cprow:not(.done)").count()
+            assert pg.locator("#flist input[data-k=use]:checked").count() == 2
             assert count(pg) == 2, count(pg)
-        step("each file has its own «Load», «Load all» is under the folder, nothing is loaded twice", button)
+        step("one row loads one file, «Load all» loads the rest once", button)
         r.b.close()  # The folder case is complete. Use a fresh browser for the duplicate checks.
         br2 = p.chromium.launch(); pg2 = br2.new_page(viewport={"width": 1280, "height": 1400}); pg2.add_init_script(PREFS)
         pg2.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
