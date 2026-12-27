@@ -227,7 +227,7 @@
           describe(status, plansBox, preview, plans, libraries, sign, () => view.open("identify", true));
           link.update(plans, preview.doc, libraries);
           const mine = new Set(preview.doc.groups.filter((/** @type {any} */ g) => g.own_plan).map((/** @type {any} */ g) => g.group));
-          U.steps.plan(view, preview, plans, sets, named.length, molecule.show(preview.doc), mine, tolerance);
+          U.steps.plan(view, preview, plans, sets, named.length, molecule.show(preview.doc, tp), mine, tolerance);
           U.steps.forms(F, known, view, plans.filter(p => !mine.has(p.id)), sets, update, tolerance);
           start.disabled = !plans.length || preview.doc.groups.some((/** @type {any} */ g) => g.state === "invalid");
           start.onclick = need.show(preview.doc.groups, () => { keep(q, form); U.mass = molecule.mass(); actions.remove(); resolve({ request, plans }); });
