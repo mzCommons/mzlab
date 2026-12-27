@@ -46,18 +46,6 @@
     ],
     "seen": 1798408324
   },
-  "RELEASE-AUTO-PATCH": {
-    "branch": "codex/release-auto-on",
-    "checkout": "a95634cd06af433c9b2d3c51f8c8aa3b",
-    "created": 1798409917,
-    "expires": 1798424317,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "docs/release/AUTO"
-    ],
-    "seen": 1798409917
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
