@@ -1,18 +1,4 @@
 {
-  "ATTRIBUTIO-GATES-EXACT": {
-    "branch": "ag/attributio-gates-exact",
-    "checkout": "f68f84bd70334962b6fb0788478ebac5",
-    "created": 1798380080,
-    "expires": 1798394480,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/attributio/annotate/gates.rs",
-      "crates/mzlab-feat/src/attributio/annotate/types.rs",
-      "crates/mzlab-feat/tests/attributio_gates_scope.rs"
-    ],
-    "seen": 1798380080
-  },
   "FLOW-EXPORT-ANNOT-SCOPE": {
     "branch": "ag/flow-export-annot-scope",
     "created": 1798384642,
