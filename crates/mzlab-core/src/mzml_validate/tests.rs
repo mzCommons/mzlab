@@ -355,3 +355,54 @@ fn delimiter_lookahead_is_only_for_text_and_cannot_extend_the_event() {
         }
     }
 }
+
+#[test]
+fn captured_fragments_share_one_decoded_byte_limit_in_plain_and_gzip_xml() {
+    use flate2::read::{GzEncoder, MultiGzDecoder};
+
+    const LIMIT: usize = 1024;
+    let xml = String::from_utf8(written(false, Options::default(), true)).unwrap();
+    let (before, rest) = xml.split_once("<binary>").unwrap();
+    let (data, after) = rest.split_once("</binary>").unwrap();
+    let check = |field: &str, gzip: bool| {
+        let doc = format!("{before}<binary>{field}</binary>{after}");
+        if gzip {
+            let compressed = GzEncoder::new(doc.as_bytes(), flate2::Compression::fast());
+            validate_with_event_limit(MultiGzDecoder::new(compressed), LIMIT)
+        } else {
+            validate_with_event_limit(doc.as_bytes(), LIMIT)
+        }
+    };
+    for gzip in [false, true] {
+        let bytes = data.as_bytes();
+        let mixed = format!(
+            "{}&#{};&#x{:X};<![CDATA[{}]]>",
+            &data[..1],
+            bytes[1],
+            bytes[2],
+            &data[3..]
+        );
+        let report = check(&mixed, gzip).unwrap();
+        assert!(errors(&report).is_empty(), "{}", show_all(&report));
+
+        for (last, len) in [
+            ("z", 1),
+            ("&#122;", 1),
+            ("&#xE9;", 2),
+            ("&amp;", 1),
+            ("<![CDATA[zz]]>", 2),
+        ] {
+            let prefix = format!("{}<![CDATA[y]]>&#120;", "x".repeat(LIMIT - len - 2));
+            check(&format!("{prefix}{last}"), gzip).unwrap();
+            let err = check(&format!("x{prefix}{last}"), gzip).unwrap_err();
+            assert_eq!(
+                err.params[0].1,
+                format!("XML event or text exceeds {LIMIT} bytes")
+            );
+        }
+        for bad in ["&#0;", "&#xD800;", "&#xZZ;", "&external;"] {
+            let report = check(bad, gzip).unwrap();
+            assert!(errors(&report).contains(&"xml"), "{}", show_all(&report));
+        }
+    }
+}
