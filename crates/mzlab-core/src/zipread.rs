@@ -128,7 +128,8 @@ fn one(d: &[u8], p: usize) -> Result<(Option<Entry>, usize)> {
     if flags & 1 != 0 {
         return Err(Error::new("err.zip.unsupported").with("detail", "encrypted"));
     }
-    if !matches!(method, 0 | DEFLATE | DEFLATE64) {
+    let deflate64 = cfg!(feature = "deflate64") && method == DEFLATE64;
+    if !matches!(method, 0 | DEFLATE) && !deflate64 {
         return Err(Error::new("err.zip.unsupported").with("detail", format!("method {method}")));
     }
     let name = String::from_utf8_lossy(raw).replace('\\', "/");
@@ -386,7 +387,7 @@ fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Re
     let (mut at, mut buf) = (0u64, vec![0u8; STEP]);
     let mut fail: Option<io::Error> = None;
     let mut ended = e.method != DEFLATE;
-    if e.method == DEFLATE64 {
+    if cfg!(feature = "deflate64") && e.method == DEFLATE64 {
         fail = inflate64::entry(src, start, e.csize, &mut f).err();
         at = e.csize;
     }
