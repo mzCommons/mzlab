@@ -26,6 +26,20 @@
     ],
     "seen": 1798378239
   },
+  "ANNOT-EXPORT-CANDIDATES": {
+    "branch": "ag/annot-export-candidates",
+    "created": 1798379526,
+    "expires": 1798393926,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-lib/src/flowmatch/json.rs",
+      "crates/mzlab-lib/src/flowmatch/mod.rs",
+      "crates/mzlab-lib/src/flowmatch/scope.rs",
+      "crates/mzlab-lib/tests/flowmatch_scope.rs"
+    ],
+    "seen": 1798379526
+  },
   "FLOW-MATCH-TOOLS": {
     "branch": "codex/flow-match-tools",
     "checkout": "086814a22d9f4bbdad8b22c3d116ec68",
