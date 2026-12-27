@@ -16,6 +16,7 @@ mod common_imzml;
 mod common_iontof;
 mod common_isodat;
 mod common_jcamp;
+mod common_peak_text;
 mod common_rare;
 mod common_seeds;
 mod common_sqlite;

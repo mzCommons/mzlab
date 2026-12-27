@@ -10,6 +10,7 @@ mod common_imzml;
 mod common_iontof;
 mod common_isodat;
 mod common_jcamp;
+mod common_peak_text;
 mod common_rare;
 mod common_sqlite;
 mod common_t2d;
@@ -87,6 +88,7 @@ fn runs_of_one_file_mutated() {
     let hdf5 = |f: &str| std::fs::read(format!("tests/data/hdf5/{f}")).unwrap();
     let mut files = common_exchange::files();
     files.extend(common_jcamp::files());
+    files.extend(common_peak_text::files());
     files.extend([common_isodat::all(), common_traces::files()].concat());
     files.extend([
         ("x.t2d", common_t2d::ms().bytes()),
@@ -120,11 +122,10 @@ fn nu_mutated() {
 
 #[test]
 fn shimadzu_mutated() {
-    let runs = [
+    for (name, b) in [
         ("x.qgd", common::shimadzu::qgd(8)),
         ("x.lcd", common::shimadzu::lcd2020(8)),
-    ];
-    for (name, b) in runs {
+    ] {
         require_none(explore(name, vec![(name.into(), b)], 0, false));
     }
 }

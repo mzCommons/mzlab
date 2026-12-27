@@ -27,9 +27,14 @@ def test_split_keeps_compatible_files_and_counts_the_others():
     assert r == [["a.mzML", "b.dam", "c.wiff", "c.wiff.scan", "d.raw"], 3]   # notes.txt is a tool by-product: not counted
 
 def test_a_folder_keeps_every_single_file_format_of_the_readers():
-    """An extension a readers family opens alone (`soloModulo` in lettori-famiglie.js) is never counted as «format not recognized» in an opened folder."""
+    """Run formats open from folders. Text spectra next to a run only open when chosen explicitly."""
     table = (JS.parent / "lettori-famiglie.js").read_text(encoding="utf-8")
     exts = {e for m in re.findall(r"soloModulo: \[([^\]]*)\]", table) for e in re.findall(r'"(\.[\w.]+)"', m)} - {".d", ".meth"}
+    text = {".mgf", ".ms1", ".ms2", ".dta", ".pkl", ".xy", ".txt"}
+    assert text <= exts
+    files = ",".join(f"F('a{e}','t/')" for e in sorted(text))
+    assert run(f"c.split([{files}]).ok.map(f=>f.name)") == []
+    exts -= text
     assert {".mzpeak", ".mzdata.xml", ".mzmlb", ".lcd"} <= exts, exts
     files = ",".join(f"F('a{e}','t/')" for e in sorted(exts))
     assert run(f"c.split([{files}]).ignored.map(f=>f.name)") == []

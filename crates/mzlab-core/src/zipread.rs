@@ -19,6 +19,7 @@ mod archive;
 mod bare;
 mod inflate64;
 mod known;
+pub use known::peak_list;
 mod result;
 pub use archive::Archive;
 
@@ -266,9 +267,16 @@ pub fn too_dense(packed: u64, bytes: u64) -> bool {
 
 /// `len`: the size of the archive, which the packed sizes cannot pass. An archive with no known file is `err.zip.noKnown` with its first names.
 pub fn plan(entries: &[Entry], len: u64, limit: Limit) -> Result<Plan> {
-    let keep: Vec<usize> = (0..entries.len())
-        .filter(|&i| known(&entries[i].name))
-        .collect();
+    let that = |of: &dyn Fn(&str) -> bool| -> Vec<usize> {
+        (0..entries.len())
+            .filter(|&i| of(&entries[i].name))
+            .collect()
+    };
+    // the peak lists of a run stay beside it: they are the measurement only when the archive holds no run
+    let mut keep = that(&known);
+    if keep.is_empty() {
+        keep = that(&peak_list);
+    }
     if keep.is_empty() {
         let first: Vec<&str> = entries.iter().take(3).map(|e| e.name.as_str()).collect();
         return Err(Error::new("err.zip.noKnown")

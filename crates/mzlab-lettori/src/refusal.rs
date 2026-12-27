@@ -51,6 +51,9 @@ pub(crate) fn open_kind(head: &[u8]) -> Option<&'static str> {
         Some("mzML")
     } else if head.starts_with(b"CDF\x01") || head.starts_with(b"CDF\x02") {
         Some("CDF")
+    } else if head.starts_with(b"TITLE ") && has("TYPE MASSSPEC") {
+        // two columns with the lines Data Explorer of the TOF/TOFs writes above them
+        Some("xy")
     } else {
         None
     }
@@ -92,6 +95,11 @@ pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
             return Error::new("err.file.renamed")
                 .with("name", short(&m.name))
                 .with("kind", kind);
+        }
+        #[cfg(any(feature = "peaktext", feature = "tutte"))]
+        if crate::peaktext::reader::named_so(&n) {
+            use crate::peaktext::reader::NOT_SPECTRUM;
+            return Error::new(NOT_SPECTRUM).with("name", short(&m.name));
         }
         if ONLY_HERE.contains(e) {
             // a `.wiff.scan` has no signature of its own: its pair is refused for the `.wiff` beside it, which is the file to name (only a build with

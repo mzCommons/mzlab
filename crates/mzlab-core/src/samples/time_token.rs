@@ -31,12 +31,12 @@ const TIME_WORDS: [(&str, &str); 22] = [
 /// Words that make a neighbouring duration something else than a sampling time: `30min_gradient`, `gradient_30min`, `rt_5min`.
 const NOT_SAMPLING: [&str; 6] = ["gradient", "grad", "method", "runtime", "rt", "retention"];
 /// Extensions of the files of the makers that stay in a sample name when two files of the folder share the rest of it.
-const MAKER_EXTENSIONS: [&str; 52] = [
+const MAKER_EXTENSIONS: [&str; 58] = [
     "wiff", "wiff2", "raw", "d", "dam", "cdf", "lcd", "qgd", "uimf", "mbi", "h5", "t2d", "jpf",
-    "jdx", "jcamp", "spc", "gaml", "animl", "mea", "mzdb", "run", "xms", "sms", "itm", "ita",
-    "itmx", "itax", "epos", "pos", "rhit", "mcd", "im", "sac", "op", "gcd", "unt", "u2", "arw",
-    "cmbx", "ch", "uv", "dx", "prm", "dat", "asc", "res", "result", "dxf", "cf", "did", "caf",
-    "scn",
+    "jdx", "jcamp", "spc", "gaml", "animl", "mea", "mzdb", "mgf", "ms1", "ms2", "dta", "pkl", "xy",
+    "run", "xms", "sms", "itm", "ita", "itmx", "itax", "epos", "pos", "rhit", "mcd", "im", "sac",
+    "op", "gcd", "unt", "u2", "arw", "cmbx", "ch", "uv", "dx", "prm", "dat", "asc", "res",
+    "result", "dxf", "cf", "did", "caf", "scn",
 ];
 /// Words that say the name holds a plate position, so `d1` is a well and not a day.
 const WELL_CONTEXT: [&str; 3] = ["plate", "well", "wells"];

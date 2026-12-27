@@ -220,7 +220,7 @@ async function gzToEngine(/** @type {FileCarica[]} */ files,/** @type {CaricaRep
 async function numpressToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD;if(!rb||rb.disabled||!rb.nativo||window.MZLAB_DESKTOP||!M)return files;return NATIVO.numpress(files,async(/** @type {FileCarica} */ f)=>(await M.variante(f))==="aperti")}
 // the desktop app reads the formats of the readers modules natively (NATIVO.desktop): its Files are stubs, a module of the page would get no bytes; an mzML of the disk asks the native side, one of the page its first bytes
 // the site does the same for the one-file formats the engine reads through a module without an mzML in between (SITE_NAT); a file the module refuses (an `.lcd` with only UV data) goes on to rule R, which tells why
-const SITE_NAT=[".ms",".qgd",".lcd",".cdf",".nc",".mzpeak",".mzxml",".mzdata",".mzdata.xml",".mzmlb",".mz5",".mbi",".jpf",".jdx",".jcamp",".itm",".ita",".itmx",".itax",".epos",".pos",".rhit",".mcd",".im",".sac",".op",".bin",".h5",".spc",".gaml",".animl",".mea",".mzdb",".penx",".run",".imzml",".gcd",".ch",".uv",".dx",".unt",".u2",".arw",".cmbx",".prm",".dat",".asc",".res",".result"];
+const SITE_NAT=[".ms",".qgd",".lcd",".cdf",".nc",".mzpeak",".mzxml",".mzdata",".mzdata.xml",".mzmlb",".mz5",".mbi",".jpf",".jdx",".jcamp",".itm",".ita",".itmx",".itax",".epos",".pos",".rhit",".mcd",".im",".sac",".op",".bin",".h5",".spc",".gaml",".animl",".mea",".mzdb",".penx",".mgf",".ms1",".ms2",".dta",".pkl",".xy",".txt",".run",".imzml",".gcd",".ch",".uv",".dx",".unt",".u2",".arw",".cmbx",".prm",".dat",".asc",".res",".result"];
 async function moduliToNat(/** @type {FileCarica[]} */ files){const rb=window.MZLAB_RUST_READY?await window.MZLAB_RUST_READY:null,M=window.LETTORI_MOD,desk=!!window.MZLAB_DESKTOP;if(!rb||rb.disabled||!rb.nativo||!M||(!desk&&(LETT_FORCE||!rb.nativeSamples)))return files;
   const taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.map(f=>f.name)],stub=(/** @type {FileCarica} */ f)=>/id=\d+/.test(f.type||"");
   return NATIVO.desktop(files,desk?M.extensions():SITE_NAT,async(/** @type {FileCarica} */ f)=>desk&&stub(f)||["misc",desk?"aperti":"misc"].includes(await M.variante(f)),async(/** @type {{ name: string, blob: Blob }[]} */ m)=>!desk&&await NATIVO.optical(m[0])?{samples:[]}:rb.nativeSamples(m),(/** @type {string} */ n)=>{const nm=M.mzmlName(n.replace(/\.gz$/i,""),taken);taken.push(nm);return nm},async(/** @type {{ name: string, blob: Blob }[]} */ m)=>NATIVO.cachedOne(rb,m,ST.files||[],()=>rb.nativeSamples(m)))}
@@ -305,7 +305,7 @@ async function moduloWants(/** @type {typeof LETTORI_MOD} */ M,/** @type {FileCa
   // a sample the engine reads is read by the engine, whatever was opened before. Only a pair of a .wiff has the module's answer (`probed`, once per pair: wiffToMzml), and a variant pair (`mod`) is read through the module with nothing to convert
   return !nat.mod&&nat.probed&&nat.probed.reasons.length>0?fam:""}
 // onFile(file, group): called for every file of the batch as soon as it is ready (a file the module does not take at once, a converted one when its conversion ends), so upload0 can read the first sample while the next ones convert
-async function moduloToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} */ box,/** @type {CaricaRep} */ rep,/** @type {((f: FileCarica, g: any) => void) | undefined} */ onFile,/** @type {AbortSignal | undefined} */ signal){
+async function moduloToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown} */ box,/** @type {CaricaRep} */ rep,/** @type {((f: FileCarica, g: any) => void) | undefined} */ onFile,/** @type {AbortSignal | undefined} */ signal,alone=true){
   const M=window.LETTORI_MOD;if(!M||!files.length)return files;
   const jobs=new Map();for(const f of files){const fam=await moduloWants(M,f);if(fam)jobs.set(f,fam)}if(!jobs.size){if(onFile)files.forEach(f=>onFile(f,null));return files}
   const g=ConvUI.group(signal),out=/** @type {any} */ ([]),taken=[...(ST.files||[]).map((/** @type {FileRiga} */ x)=>x.name),...files.filter(f=>!jobs.has(f)).map(f=>f.name)];
@@ -319,7 +319,7 @@ async function moduloToMzml(/** @type {FileCarica[]} */ files,/** @type {unknown
     let ready=null;CONVROWS.set(nm,"open");const ui=g.start(i,nm),dest=`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}.mzML`;
     try{const blob=await M.toMzml(jobs.get(f),mem,lot?lot.c:0,dest,(/** @type {{ scans: number, scansTotal: number, opened?: number }} */ p)=>{ui.update(p);if(p.opened!=null)CONVROWS.set(nm,"open",p.opened);else CONVROWS.set(nm,"run",p.scansTotal?Math.floor(100*p.scans/p.scansTotal):0)},ui.signal);
       ui.done();CONV.add(nm,blob,{fam:jobs.get(f),mem,c:lot?lot.c:0});M.note(nm,blob);ready=CartCarica.setDir(new File([blob],nm),FOLDERS.of(f));out.push(ready)}
-    catch(e_){const e=/** @type {Lanciato} */(e_);ui.done();if(!e.cancelled){const x=e.json?I18N.err(e.json):e,m=x.message,who=f.mzlabModulo?.shown||f.name;(rep.errs[m]=rep.errs[m]||[]).push(who);if(!(rep.diag||(rep.diag={}))[m])rep.diag[m]=DIAG.da(Object.assign(x,{fase:x.fase||"decode"}),{name:who,size:NATIVO.size(f)},await DIAG.leggiTesta(f.mzlabNat||f.mzlabModulo?new Blob([]):f))}}
+    catch(e_){const e=/** @type {Lanciato} */(e_);ui.done();if(!e.cancelled){const x=e.json?I18N.err(e.json):e,m=x.message,who=f.mzlabModulo?.shown||f.name;if(!alone&&/\.txt$/i.test(who)&&x.key==="err.file.textNotSpectrum")continue;(rep.errs[m]=rep.errs[m]||[]).push(who);if(!(rep.diag||(rep.diag={}))[m])rep.diag[m]=DIAG.da(Object.assign(x,{fase:x.fase||"decode"}),{name:who,size:NATIVO.size(f)},await DIAG.leggiTesta(f.mzlabNat||f.mzlabModulo?new Blob([]):f))}}
     finally{CONVROWS.drop(nm)}
     if(ready){given.add(nm);if(onFile)onFile(ready,g)}}
   // only the rows of files never handed on: a handed one has its own row again (onFile), with its count of missing spectra
@@ -455,7 +455,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   const early=piped?(/** @type {FileCarica} */ f,/** @type {any} */ g)=>{if(g)panel=g;if(!keep(f))return;PROGRESSO.begin(f.name,NATIVO.size(f));CONVROWS.add(f.name,"wait",f.mzlabNat?memDesc(f.mzlabNat.members.map(m=>({name:m.name,size:m.blob.size}))):"");CONVROWS.base(f.name,0);
     // browser: the engine's pool of workers queues the reads; desktop: one at a time
     if(window.MZLAB_BROWSER)runs.push(one(f));else chain=chain.then(()=>one(f))}:undefined;
-  files=await moduloToMzml(files,box,rep,early,signal);panel=/** @type {FileCarica[] & { panel?: typeof panel }} */ (files).panel||panel;
+  files=await moduloToMzml(files,box,rep,early,signal,alone);panel=/** @type {FileCarica[] & { panel?: typeof panel }} */ (files).panel||panel;
   if(piped){dedupeNotice();await Promise.all(runs);await chain;FILETAB.flush();await loneWiffs(wr,rep);if(panel)panel.end();reportLoad(rep);return}
   if(files.some(makerFile))await loadScript("m:formati-noti.js");
   files=files.filter(keep);
