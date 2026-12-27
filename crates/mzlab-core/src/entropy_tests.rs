@@ -93,3 +93,23 @@ fn an_empty_spectrum_has_similarity_zero() {
     }
     assert_eq!(super::entropy_similarity(&[], &[], &[], &[], 0.02), 0.0);
 }
+
+#[test]
+fn disjoint_spectra_have_exact_entropy_similarity_zero() {
+    for (b_mz, b_it) in [
+        (vec![150.0], vec![1.0]),
+        (vec![150.0, 200.0], vec![1.0, 1.0]),
+        (vec![150.0, 200.0, 250.0], vec![1.0, 2.0, 3.0]),
+    ] {
+        let s = super::entropy_similarity(&[100.0], &[1.0], &b_mz, &b_it, 0.02);
+        assert_eq!(s.to_bits(), 0.0_f64.to_bits(), "got {s:e} for {b_it:?}");
+    }
+    let zero_pair = super::entropy_similarity(
+        &[100.0, 150.0],
+        &[1.0, 0.0],
+        &[150.0, 200.0],
+        &[1.0, 1.0],
+        0.02,
+    );
+    assert_eq!(zero_pair.to_bits(), 0.0_f64.to_bits());
+}
