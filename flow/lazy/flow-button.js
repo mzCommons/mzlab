@@ -116,11 +116,12 @@
         body.prepend(line);
         if (away?.length) T.guided.package.follow(F, away, line);
       }
-      if (guide.visible()) title.focus();
     } catch (error) {
       body.replaceChildren(node("p", I18N.t(table ? "flow.import.failed" : "flow.package.cannot.open") + reason(error)));
       body.before(again);
     }
+    // Moving the toolbar into the review can blur Open. Keep any focus chosen during loading.
+    if (d.open && guide.visible() && document.activeElement === document.body) title.focus();
     if (d.open) await closed;
   };
 
