@@ -146,10 +146,10 @@ fn mrm_file_lists_its_uv_trace_as_a_root() {
     let v = channels_of(&d.join("B_MRM.mzML"));
     assert_eq!(
         ids(&v),
-        ["tic", "srm:364.1>194.1@20", "srm:364.1>152.1@20", "uv:twc"]
+        ["tic", "srm:364.1>194.1@20", "srm:364.1>152.1@20", "an:4"]
     );
     assert_eq!(proposed(&v), "lc-mrm");
-    let uv = ids(&v).iter().position(|i| i == "uv:twc").unwrap();
+    let uv = ids(&v).iter().position(|i| i == "an:4").unwrap();
     let c = &v.get("channels").unwrap().arr()[uv];
     assert!(matches!(c.get("generator"), Some(g) if g.f64().is_none()));
     assert_eq!(c.get("family").unwrap().str(), Some("uv"));
@@ -195,10 +195,7 @@ fn channels_of_the_synthetic_files() {
     assert_eq!(proposed(&v), "lc-dda");
     // the lab-like MS2 file: two precursors, no survey scan
     let v = channels_of(&d.join("B_MS2.mzML"));
-    assert_eq!(
-        ids(&v),
-        ["tic", "bpc", "ms:ms2 229", "ms:ms2 305", "uv:twc"]
-    );
+    assert_eq!(ids(&v), ["tic", "bpc", "ms:ms2 229", "ms:ms2 305", "an:2"]);
     assert_eq!((pts(&v, 2), pts(&v, 3)), (503.0, 502.0));
     // MRM + EPI: the triggered scans next to the transitions
     let v = channels_of(&d.join("C_MRM-EPI.mzML"));
