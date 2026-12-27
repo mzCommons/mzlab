@@ -323,3 +323,48 @@ fn the_site_gives_the_folder_to_the_agilent_module() {
     let run = Icp::new(&[&THREE], 4, None);
     assert!(mzlab_core::agilent::reader::variant(&mut run.set()));
 }
+
+#[test]
+fn a_second_segment_never_borrows_the_first_segments_pairs_or_times() {
+    for keep_times in [true, false] {
+        let second = [(123.0, "X", 0.25, None); 3];
+        let mut run = Icp::new(&[&THREE, &second], 4, Some("MS_MS"));
+        for file in ["MSTS_XAddition.xml", "MSTS_XSpecific.xml"] {
+            if keep_times && file == "MSTS_XSpecific.xml" {
+                continue;
+            }
+            let bytes = run.file(file);
+            let mut xml = String::from_utf8_lossy(bytes).into_owned();
+            let start = xml.find("TimeSegmentID=\"2\"").unwrap();
+            let end = xml.rfind("</").unwrap();
+            xml.replace_range(xml[..start].rfind('<').unwrap()..end, "");
+            *bytes = xml.into_bytes();
+        }
+        let mut l = run.open();
+        let names = ids(&mut l);
+        assert!(names[2].starts_with("SRM SIC Q1=44 Q3=44 segment=1 "));
+        assert!(names[5].starts_with("ICP channel 1 segment=2 "));
+        assert_eq!(names[5].contains("dwell=250"), keep_times);
+        assert_eq!(names[5].contains("name=X"), keep_times);
+        assert!(!names[5].contains("dwell=100"));
+        assert!(notes(&mut l).contains("incomplete in segment 2"));
+    }
+}
+
+#[test]
+fn sparse_reordered_pairs_survive_without_times() {
+    let mut run = Icp::new(&[&THREE], 4, Some("MS_MS")).without("MSTS_XSpecific.xml");
+    let file = run.file("MSTS_XAddition.xml");
+    *file = String::from_utf8_lossy(file)
+        .replace("<Index>3", "<Index>1")
+        .replacen("<Index>1", "<Index>3", 1)
+        .replace("<ProductIonMZ>75</ProductIonMZ>", "")
+        .into_bytes();
+    assert!(mzlab_core::agilent::reader::variant(&mut run.set()));
+    let mut l = run.open();
+    let names = ids(&mut l);
+    assert!(names[2].starts_with("SRM SIC Q1=202 Q3=202 "));
+    assert!(names[3].starts_with("ICP channel 2 "));
+    assert!(names[4].starts_with("SRM SIC Q1=44 Q3=44 "));
+    assert!(notes(&mut l).contains("incomplete in segment 1"));
+}

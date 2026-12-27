@@ -2,6 +2,8 @@
 //! `MSScan.bin` has a record per sweep, `MSProfile.bin` a block of 28 bytes per mass, `MSTS_XSpecific.xml` the element and the time spent on each mass, and
 //! `MSTS_XAddition.xml` the two masses of each pair of a triple quadrupole. The values are counts per second, as the CSV that the maker's program leaves in the run.
 
+use std::collections::BTreeMap;
+
 use super::lcmethod::{blocks, tag};
 use super::lcms::SCAN_MRM;
 use super::scan::{Kind, Layout, ScanRec};
@@ -63,7 +65,7 @@ struct Mass {
 /// What the two XML files say of the masses, by time segment.
 #[derive(Debug, Default)]
 pub(super) struct Method {
-    segments: Vec<(i32, Vec<Mass>)>,
+    segments: Vec<(i32, BTreeMap<usize, Mass>)>,
     /// The instrument is a triple quadrupole.
     triple: bool,
     /// The instrument numbers its masses 1, 2, 3 and the file with the pairs is not there.
@@ -108,7 +110,11 @@ impl Method {
                 element: tag(b, "Name").unwrap_or_default(),
                 seconds: number(b, "AccumulationTime").unwrap_or(0.0),
             };
-            let masses = blocks(segment, "Masses").into_iter().map(mass).collect();
+            let masses = blocks(segment, "Masses")
+                .into_iter()
+                .map(mass)
+                .enumerate()
+                .collect();
             out.segments.push((id, masses));
         }
         if !icp && out.segments.iter().all(|s| s.1.is_empty()) {
@@ -121,7 +127,7 @@ impl Method {
             let both = tag(segment, "ScanType").is_some_and(|t| t == "MS_MS");
             let at = out.segments.iter().position(|s| s.0 == id);
             let at = at.unwrap_or_else(|| {
-                out.segments.push((id, Vec::new()));
+                out.segments.push((id, BTreeMap::new()));
                 out.segments.len() - 1
             });
             let masses = &mut out.segments[at].1;
@@ -129,12 +135,16 @@ impl Method {
                 .into_iter()
                 .enumerate()
             {
-                let k = number(b, "Index").map_or(k, |n| (n as usize).wrapping_sub(1));
-                if k == masses.len() {
-                    masses.push(Mass::default());
-                }
-                let q = number(b, "PrecursorIonMZ").zip(number(b, "ProductIonMZ"));
-                if let (Some(m), Some((q1, q3))) = (masses.get_mut(k), q) {
+                // Keep sparse positions without allocating up to an untrusted index.
+                let k = match tag(b, "Index") {
+                    Some(n) => match n.parse::<usize>().ok().and_then(|v| v.checked_sub(1)) {
+                        Some(i) => i,
+                        None => continue,
+                    },
+                    None => k,
+                };
+                if let Some((q1, q3)) = number(b, "PrecursorIonMZ").zip(number(b, "ProductIonMZ")) {
+                    let m = masses.entry(k).or_default();
                     (m.mz, m.q1) = (q3, both.then_some(q1));
                     m.mapped = true;
                     paired = true;
@@ -146,13 +156,14 @@ impl Method {
         Some(out)
     }
 
-    /// The masses of a sweep of `n` in `segment`, when the method lists as many.
-    fn of(&self, segment: i32, n: usize) -> Option<&[Mass]> {
-        let own = self.segments.iter().find(|s| s.0 == segment);
-        let (_, list) =
-            own.or_else(|| self.segments.first().filter(|_| self.segments.len() == 1))?;
-        (list.len() == n && list.iter().all(|m| m.mz > 0.0)).then_some(list)
+    fn of(&self, r: &ScanRec) -> Option<&BTreeMap<usize, Mass>> {
+        let (_, list) = self.segments.iter().find(|s| s.0 == r.segment)?;
+        (self.triple || (complete(list, r) && list.values().all(|m| m.mz > 0.0))).then_some(list)
     }
+}
+
+fn complete(list: &BTreeMap<usize, Mass>, r: &ScanRec) -> bool {
+    list.len() == r.points as usize && list.keys().next_back().is_none_or(|&k| k < list.len())
 }
 
 /// So many sweeps are a run in time, however many masses there are.
@@ -161,13 +172,38 @@ const MANY_SWEEPS: usize = 10;
 impl Method {
     // With only part of the table, keep unresolved signals as channels. The
     // profile numbers on a QQQ are positions, not masses.
-    fn partial_mapping(&self, all: &[ScanRec]) -> bool {
-        self.triple
-            && !self.unpaired
-            && all.iter().any(|r| {
-                self.of(r.segment, r.points as usize)
-                    .is_none_or(|masses| masses.iter().any(|m| !m.mapped))
-            })
+    fn incomplete(&self, all: &[ScanRec]) -> Vec<i32> {
+        let mut ids = Vec::new();
+        if self.triple && !self.unpaired {
+            for r in all {
+                if !ids.contains(&r.segment)
+                    && self
+                        .of(r)
+                        .is_none_or(|l| !complete(l, r) || l.values().any(|m| !m.mapped))
+                {
+                    ids.push(r.segment);
+                }
+            }
+        }
+        ids
+    }
+
+    fn report(&self, d: &mut AgilentD, cps: bool, incomplete: &[i32]) {
+        if cps {
+            d.unit = CPS;
+        } else {
+            d.notes.push(format!("{TIMES} does not say how long each mass was measured: the values are counts of a sweep, not counts per second"));
+        }
+        if self.unpaired {
+            d.notes.push(format!(
+                "{PAIRS} is missing: the m/z are 1, 2, 3, the places of the masses in the method"
+            ));
+        }
+        for segment in incomplete {
+            d.notes.push(format!(
+            "{PAIRS} is incomplete in segment {segment}: channels without a mass mapping are numbered by position"
+        ));
+        }
     }
 
     /// The run is read as one trace per mass: a segment has more sweeps than masses, or many, or selects pairs, which no spectrum shows. A few sweeps over a long list
@@ -175,7 +211,7 @@ impl Method {
     fn traced(&self, all: &[ScanRec]) -> bool {
         self.segments
             .iter()
-            .any(|s| s.1.iter().any(|m| m.q1.is_some()))
+            .any(|s| s.1.values().any(|m| m.q1.is_some()))
             || all.iter().any(|r| {
                 let sweeps = all.iter().filter(|x| x.segment == r.segment).count();
                 sweeps >= MANY_SWEEPS.min(r.points as usize + 1)
@@ -243,15 +279,23 @@ pub(super) type Run = (Method, Vec<u8>);
 /// The run of a folder; with `icp`, its points are in counts per second: spectra, or traces, one for each mass (or pair) of each time segment.
 pub(super) fn open(name: &str, f: &Files, icp: Option<Run>) -> Result<AgilentD> {
     let mut d = AgilentD::open(name, f)?;
-    let Some((method, profile)) = icp else {
+    let Some((mut method, profile)) = icp else {
         return Ok(d);
     };
     let all = std::mem::take(&mut d.records);
-    let list = |r: &ScanRec| method.of(r.segment, r.points as usize);
-    let cps = all
-        .iter()
-        .all(|r| list(r).is_some_and(|l| l.iter().all(|m| m.seconds > 0.0)));
-    let partial = method.partial_mapping(&all);
+    // Only a single-segment run can safely tolerate different numbering.
+    if let ([one], Some(first)) = (method.segments.as_mut_slice(), all.first())
+        && all.iter().all(|r| r.segment == first.segment)
+    {
+        one.0 = first.segment;
+    }
+    let cps = all.iter().all(|r| {
+        method
+            .of(r)
+            .is_some_and(|l| complete(l, r) && l.values().all(|m| m.seconds > 0.0))
+    });
+    let incomplete = method.incomplete(&all);
+    let partial = !incomplete.is_empty();
     let traced = partial || method.traced(&all);
     let mut inline = vec![(Vec::new(), Vec::new()); all.last().map_or(0, |r| r.ordinal + 1)];
     let mut traces: Vec<Trace> = Vec::new();
@@ -260,7 +304,7 @@ pub(super) fn open(name: &str, f: &Files, icp: Option<Run>) -> Result<AgilentD> 
             d.damaged += 1;
             continue;
         };
-        let list = list(&r);
+        let list = method.of(&r);
         let at = traces
             .iter()
             .position(|t| t.segment == r.segment)
@@ -270,7 +314,7 @@ pub(super) fn open(name: &str, f: &Files, icp: Option<Run>) -> Result<AgilentD> 
                 mz: p.0,
                 ..Mass::default()
             };
-            let mass = list.map_or(&own, |l| &l[k]);
+            let mass = list.and_then(|l| l.get(&k)).unwrap_or(&own);
             p.0 = if partial && !mass.mapped {
                 0.0
             } else {
@@ -301,21 +345,7 @@ pub(super) fn open(name: &str, f: &Files, icp: Option<Run>) -> Result<AgilentD> 
     if d.records.is_empty() {
         return Err(Error::new("err.file.agilent").with("detail", "no sweep of masses is whole"));
     }
-    if cps {
-        d.unit = CPS;
-    } else {
-        d.notes.push(format!("{TIMES} does not say how long each mass was measured: the values are counts of a sweep, not counts per second"));
-    }
-    if method.unpaired {
-        d.notes.push(format!(
-            "{PAIRS} is missing: the m/z are 1, 2, 3, the places of the masses in the method"
-        ));
-    }
-    if partial {
-        d.notes.push(format!(
-            "{PAIRS} is incomplete: channels without a mass mapping are numbered by position"
-        ));
-    }
+    method.report(&mut d, cps, &incomplete);
     d.inline = Some(inline);
     d.icp_quads = if method.triple { 2 } else { 1 };
     d.traces = named(traces, d.unit, partial);
