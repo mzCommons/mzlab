@@ -41,6 +41,7 @@
   },
   "REF-SELECTED-ION-CHARGE": {
     "branch": "codex/selected-ion-charges",
+    "checkout": "abc8a415a9624d9a98ef635934d284f5",
     "created": 1798363046,
     "expires": 1798377446,
     "lease": 14400,
