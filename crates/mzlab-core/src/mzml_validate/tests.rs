@@ -406,3 +406,42 @@ fn captured_fragments_share_one_decoded_byte_limit_in_plain_and_gzip_xml() {
         }
     }
 }
+
+#[test]
+fn numeric_references_require_unsigned_digits_in_text_and_attributes() {
+    use flate2::read::{GzEncoder, MultiGzDecoder};
+
+    let xml = String::from_utf8(written(false, Options::default(), true)).unwrap();
+    for (reference, valid) in [
+        ("&#65;", true),
+        ("&#x41;", true),
+        ("&#x4a;", true),
+        ("&#+65;", false),
+        ("&#x+41;", false),
+    ] {
+        for element in [
+            format!("<userParam name=\"test\">{reference}</userParam>"),
+            format!("<userParam name=\"{reference}\"/>"),
+        ] {
+            let doc = xml.replacen("</run>", &format!("{element}</run>"), 1);
+            assert_ne!(doc, xml);
+            let compressed = GzEncoder::new(doc.as_bytes(), flate2::Compression::fast());
+            for r in [
+                report(doc.as_bytes()),
+                validate(MultiGzDecoder::new(compressed)).unwrap(),
+            ] {
+                if valid {
+                    assert!(errors(&r).is_empty(), "{element} {}", show_all(&r));
+                } else {
+                    assert!(
+                        r.problems.iter().any(|p| p.severity == Severity::Error
+                            && p.code == "xml"
+                            && p.message.contains(reference)),
+                        "{element} {}",
+                        show_all(&r)
+                    );
+                }
+            }
+        }
+    }
+}

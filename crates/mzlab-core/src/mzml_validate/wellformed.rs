@@ -91,10 +91,17 @@ fn entity(name: &str) -> Result<char, String> {
         "apos" => return Ok('\''),
         _ => {}
     }
+    // Rust accepts a leading plus sign, but XML requires digits only.
     let code = if let Some(h) = name.strip_prefix("#x") {
-        u32::from_str_radix(h, 16).ok()
+        h.bytes()
+            .all(|b| b.is_ascii_hexdigit())
+            .then(|| u32::from_str_radix(h, 16).ok())
+            .flatten()
     } else if let Some(d) = name.strip_prefix('#') {
-        d.parse::<u32>().ok()
+        d.bytes()
+            .all(|b| b.is_ascii_digit())
+            .then(|| d.parse::<u32>().ok())
+            .flatten()
     } else {
         return Err(format!("unknown entity &{name};"));
     };
