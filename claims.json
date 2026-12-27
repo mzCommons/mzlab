@@ -22,20 +22,6 @@
     ],
     "seen": 1798372815
   },
-  "MET-QC-FILLED": {
-    "branch": "codex/met-qc-filled",
-    "checkout": "1f2271744f80480491daa44007cd8085",
-    "created": 1798373131,
-    "expires": 1798387531,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/qc.rs",
-      "crates/mzlab-feat/tests/export_qc_rsd.rs",
-      "docs/agenti/mzfeat-table-view.md"
-    ],
-    "seen": 1798373131
-  },
   "UI-UPDATE": {
     "branch": "codex/ui-update-panel",
     "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
