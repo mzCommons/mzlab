@@ -159,6 +159,7 @@
   },
   "MEA-GZ-READER": {
     "branch": "ag/mea-gz-reader",
+    "checkout": "f68f84bd70334962b6fb0788478ebac5",
     "created": 1798382870,
     "expires": 1798397270,
     "lease": 14400,
