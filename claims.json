@@ -97,23 +97,5 @@
       ".coderabbit.yaml"
     ],
     "seen": 1798376964
-  },
-  "UI-FILE-TRANSFER-PROGRESS": {
-    "branch": "codex/ui-file-transfer-progress",
-    "checkout": "bf307c3c63df43aaba6a4cbef75af8ab",
-    "created": 1798375748,
-    "expires": 1798390148,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/apertura-area.js",
-      "mzlab/web/app-landing.css",
-      "mzlab/web/conversione-carta.js",
-      "mzlab/web/index.html",
-      "mzlab/web/progresso.js",
-      "mzlab/web/upload-rows.js",
-      "tests_e2e/e2e_progresso.py"
-    ],
-    "seen": 1798375748
   }
 }
