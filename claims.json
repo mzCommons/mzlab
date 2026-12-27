@@ -170,5 +170,23 @@
       "docs/agenti/mzfeat-table-view.md"
     ],
     "seen": 1798378625
+  },
+  "PFEIFFER-QMP": {
+    "branch": "codex/pfeiffer-qmp",
+    "created": 1798381778,
+    "expires": 1798410578,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/unzip_cmd.rs",
+      "crates/mzlab-core/src/samples/time_token.rs",
+      "docs/manual/files/formats.md",
+      "mzlab/project.py",
+      "mzlab/web/bug-report-testo.js",
+      "mzlab/web/cartella-carica.js",
+      "mzlab/web/ordine.js",
+      "tools/reader_coverage.py"
+    ],
+    "seen": 1798381778
   }
 }
