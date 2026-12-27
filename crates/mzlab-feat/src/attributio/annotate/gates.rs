@@ -132,7 +132,7 @@ fn structure(f: &mut Feature) {
         None
     };
 
-    // Legacy reference evidence fields (`loader_block` / `loader_source` in membri.json).
+    // Legacy reference evidence fields (`loader_block` / `loader_source`).
     let (source, block, smiles) = if sir.is_some() {
         (Some("SIRIUS"), sir, f.csi.smiles.clone())
     } else if gn.is_some() {
