@@ -39,7 +39,10 @@
       try {
         const kit = await app("disegno-verifica.js");
         if (turn !== revision) return;
-        const result = JSON.parse(await kit.ask(JSON.stringify({ spec: smiles, format: "svg", cip: "off", json: true }), "draw"));
+        // MS does not establish a configuration. Keep the original in the plan
+        // and strip only stereo markers from the drawing copy, retaining bracket H.
+        const spec = smiles.replace(/@(?:@|(?:TH|AL|SP|TB|OH)\d+)?/g, "").replace(/[/\\]/g, "-");
+        const result = JSON.parse(await kit.ask(JSON.stringify({ spec, format: "svg", cip: "off", json: true }), "draw"));
         if (turn !== revision) return;
         const image = new Image();
         image.alt = I18N.t("flow.tp.parent.preview");

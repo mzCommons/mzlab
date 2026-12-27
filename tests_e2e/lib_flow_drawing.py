@@ -42,7 +42,14 @@ def check_parent_preview(pg, modal, field, said):
     expect(preview).to_be_visible()
     expect(preview).to_have_count(1)
     expect(said).to_contain_text("[M-H]-")
-    assert pg.evaluate("window.drawn.at(-1)") == typed
+    assert pg.evaluate("window.asked.tp.query") == typed
+    assert pg.evaluate("window.drawn.at(-1)") == "C[CH](O)C(=O)O"
+    pg.evaluate("""window.pickMolecule({id:"st", name:"Synthetic", formula:"C4H8", smiles:"C/C=C/C"})""")
+    pg.wait_for_function("window.drawn.at(-1) === 'C-C=C-C'")
+    assert pg.evaluate("window.asked.tp.candidates[0].smiles") == "C/C=C/C"
+    field.fill(typed)
+    field.press("Tab")
+    expect(preview).to_be_visible()
     field.fill("C3H6O3")
     expect(preview).to_have_count(0)
     field.press("Tab")
