@@ -174,14 +174,18 @@ function fitAutomaticPlots() {
   });
   if (changed) { relayout(); fitHost(); } // the existing size observers redraw the canvases
 }
+let watchingPlotSize = false;
 function trackAutomaticPlots(/** @type {Pannello[]} */ plots) {
+  if (!watchingPlotSize) {
+    addEventListener("resize", schedulePlotFit);
+    document.addEventListener("fullscreenchange", schedulePlotFit);
+    FRAME.ro(Q("#v-workspace"), schedulePlotFit);
+    FRAME.ro(Q("#dpanels"), schedulePlotFit);
+    watchingPlotSize = true;
+  }
   for (const p of plots) autoPlotHeight.set(p, p.h);
   schedulePlotFit();
 }
-addEventListener("resize", schedulePlotFit);
-document.addEventListener("fullscreenchange", schedulePlotFit);
-FRAME.ro(Q("#v-workspace"), schedulePlotFit);
-FRAME.ro(Q("#dpanels"), schedulePlotFit);
 /** Where the panels of a new type of data start: at the top as always, but under a page with panels put side by side by hand, or they came in the middle of a row and broke it. */
 const newTop = () => { const st = stackOrder(); return st.some((/** @type {Pannello} */ q) => LAYOUT.inRiga(q, st)) ? maxOf(st.map((/** @type {Pannello} */ q) => q.y + q.h)) + 24 : 0; };
 function defaultLayoutTab(/** @type {string} */ t) {
