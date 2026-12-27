@@ -45,21 +45,6 @@
     ],
     "seen": 1798376883
   },
-  "PFEIFFER-QMP": {
-    "branch": "codex/pfeiffer-qmp",
-    "checkout": "81b427e2373246b4aef88b5a45992055",
-    "created": 1798390332,
-    "expires": 1798419132,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-lettori/src/qmp.rs",
-      "crates/mzlab-lettori/src/qmp/tests.rs",
-      "crates/mzlab-lettori/tests/qmp.rs",
-      "tests/test_lettori_parita_qmp.py"
-    ],
-    "seen": 1798390332
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
