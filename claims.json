@@ -1,4 +1,33 @@
 {
+  "ASSIST-FREE-RELAY": {
+    "branch": "claude/assist-demo-catalog-179832762230035",
+    "created": 1798331019,
+    "expires": 1798338219,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/cmd/db.rs",
+      "crates/mzlab-cli/src/llm.rs",
+      "crates/mzlab-cli/src/llm_scope_tests.rs",
+      "crates/mzlab-cli/src/llm_tools_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-desktop/src/llm.rs",
+      "crates/mzlab-llm/src/tools.rs",
+      "crates/mzlab-llm/src/tools_demo.rs",
+      "docs/agenti/assistant-proxy.md",
+      "docs/agenti/cli.md",
+      "docs/agenti/llm-subagents.md",
+      "docs/agenti/llm.md",
+      "docs/schemi/tools-demo-1.json",
+      "docs/schemi/tools-schema-1.json",
+      "mzlab/proxy/build-allowlist.mjs",
+      "mzlab/proxy/test/body.test.mjs",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/test_llm_tool_handlers.py"
+    ],
+    "seen": 1798331019
+  },
   "IMS-MS2-MAP": {
     "branch": "codex/ims-ms2-map",
     "checkout": "1d07cee230c548f19662d45910e85687",
