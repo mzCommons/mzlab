@@ -1,6 +1,7 @@
 {
   "FOLDER-LIST-LOST-CLICK": {
     "branch": "codex/folder-list-lost-click",
+    "checkout": "1b46d53532674b10ac500bbbe02c6b30",
     "created": 1798354110,
     "expires": 1798382910,
     "lease": 28800,
