@@ -64,7 +64,8 @@ try:
             expect(one.locator(".flow-tps .tp-molecule svg")).to_be_visible(timeout=60000)
             for title in ("Chromatogram", "Proposed structures", "Areas", "Isotopes"): expect(one.get_by_role("heading", name=title, exact=True)).to_have_count(1)
             assert one.locator(".flow-ms2, .flow-zone").count() == 0      # the same spectrum and the same place are not shown twice
-            assert one.locator(".flow-figure svg").count() >= 4 and one.get_by_role("heading", name="Area over time: rises").count() == 1
+            assert one.locator(".flow-figure svg").count() >= 4 and one.get_by_role("heading", name="Area over time", exact=True).count() == 1
+            expect(one.locator(".flow-inspect polyline[stroke-dasharray]")).to_be_visible()
             text = one.inner_text()
             for once in ("333.15", "15.99", "Hydroxylation", "Reaction", "glucuronide loss"): assert text.count(once) == 1, (once, text.count(once))
             for never in ("HRMS-", "Row ID", "undefined", "null", "NaN", " · "): assert never not in text, never

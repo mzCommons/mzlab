@@ -77,9 +77,29 @@
         const values = group.map(f => source[f.i]?.area).filter(Number.isFinite);
         return values.length ? values.reduce((a, b) => a + b) / values.length : null;
       };
-      return { time, area: mean(cells), parent: parent ? mean(parent) : null,
-        readings: group.map(f => ({ file: f.file, area: cells[f.i]?.area, parent: parent?.[f.i]?.area })) };
+      // A baseline is a drawing coordinate only. Never include it in a replicate mean.
+      const area = mean(cells), ref = parent ? mean(parent) : null;
+      const absent = (/** @type {any[]} */ source) => group.every(f => source[f.i]?.state === "absent" && source[f.i].area === null);
+      return { time, area, parent: ref, plotted: area ?? (absent(cells) ? 0 : null), reference: ref ?? (parent && absent(parent) ? 0 : null),
+        readings: group.map(f => ({ file: f.file, area: cells[f.i]?.area, parent: parent?.[f.i]?.area, state: cells[f.i]?.state, parentState: parent?.[f.i]?.state })) };
     });
+  }
+
+  /** @param {any} p @param {boolean} [ref] */
+  function missing(p, ref = false) {
+    const absent = ref ? p.reference === 0 || (p.parentState === "absent" && p.parent === null) : p.plotted === 0 || (p.state === "absent" && p.area === null);
+    return I18N.t(absent ? "flow.report.emerging.not_detected" : "flow.trend.missing");
+  }
+
+  /** @param {SVGElement} dot @param {any} p */
+  function marker(dot, p) {
+    if (p.area == null) {
+      dot.style.fill = "var(--panel)";
+      dot.setAttribute("stroke", p.plotted == null ? "var(--muted)" : "var(--accent)");
+      dot.setAttribute("stroke-width", "1.5");
+      if (p.plotted == null) dot.setAttribute("stroke-dasharray", "2 2");
+    }
+    return dot;
   }
 
   /** Break lines at unmeasured times. @param {any[]} points @param {string} key @returns {any[][]} */
@@ -95,8 +115,7 @@
 
   /** @param {any} p @param {string} unit @param {boolean} parent */
   function detail(p, unit, parent) {
-    const area = (/** @type {number} */ value) => Number.isFinite(value) ? String(value) : I18N.t("flow.trend.missing");
-    const values = (/** @type {any} */ r) => area(r.area) + (parent ? " · " + I18N.t("flow.trend.parent", { value: area(r.parent) }) : "");
+    const values = (/** @type {any} */ r) => (r.area ?? missing(r)) + (parent ? " · " + I18N.t("flow.trend.parent", { value: r.parent ?? missing(r, true) }) : "");
     const label = I18N.t(p.readings.length > 1 ? "flow.trend.mean" : "flow.trend.area", { value: values(p) });
     return [p.time + " " + unit + " · " + label, ...p.readings.map((/** @type {any} */ r) => r.file + " · " + values(r))].join("\n");
   }
@@ -168,5 +187,5 @@
   window.addEventListener("scroll", e => { if (!(e.target instanceof Element && e.target.closest(".flow-point"))) dismiss?.(); }, true);
   window.addEventListener("resize", () => dismiss?.());
 
-  U.course = { series, segments, inspect, found, columns, line, words, tabs };
+  U.course = { series, segments, marker, missing, inspect, found, columns, line, words, tabs };
 })();

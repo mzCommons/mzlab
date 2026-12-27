@@ -111,7 +111,8 @@
   function trends(files, samples) {
     if (files.length < 2) return null;
     const { of: at, unit } = times(samples), places = inTime(files, samples);
-    const ordered = places.map(i => ({ i, file: files[i].file, time: at.get(files[i].file) }));
+    const controls = new Set((samples && JSON.parse(samples).samples || []).filter((/** @type {any} */ s) => /^(blank|dark)/i.test(s.kind || "")).map((/** @type {any} */ s) => s.file));
+    const ordered = places.map(i => ({ i, file: files[i].file, time: controls.has(files[i].file) ? null : at.get(files[i].file) }));
     const series = [...new Set(ordered.map(f => f.time).filter(Number.isFinite))];
     const curve = series.length > 1, from = series[0], span = (series.at(-1) - from) || 1;
     const wide = Math.min(12, 88 / places.length), HIGH = 44, BASE = HIGH - 3;
@@ -131,8 +132,8 @@
         const plot = mark("svg", { viewBox: `0 0 96 ${HIGH}`, width: "100%", height: HIGH, preserveAspectRatio: "none" });
         svg.append(plot);
         if (curve) {
-          for (const part of U.course.segments(points, "area")) plot.append(mark("polyline", { points: part.map((/** @type {any} */ p) => x(p).toFixed(1) + "," + y(p.area).toFixed(1)).join(" ") }));
-          for (const p of points) svg.append(mark("circle", { cx: (x(p) / .96).toFixed(1) + "%", ...(p.area == null ? { visibility: "hidden" } : { cy: y(p.area) }), r: 2 }));
+          for (const part of U.course.segments(points, "plotted")) plot.append(mark("polyline", { points: part.map((/** @type {any} */ p) => x(p).toFixed(1) + "," + y(p.plotted).toFixed(1)).join(" ") }));
+          for (const p of points) svg.append(U.course.marker(mark("circle", { cx: (x(p) / .96).toFixed(1) + "%", cy: y(p.plotted ?? 0), r: p.area == null ? 2.5 : 2 }), p));
           U.course.inspect(svg, points, unit, (/** @type {any} */ p) => x(p) / 96);
         } else {
           const title = mark("title", {});

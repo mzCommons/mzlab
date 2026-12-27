@@ -50,11 +50,11 @@
     const times = points.map(p => p.time), share = (/** @type {number} */ a) => parentTop ? a / parentTop * 100 : a, top = Math.max(...points.filter(p => p.area != null).map(p => share(p.area))) * 1.1 || 1, ys = ticks(0, top, 4);
     // times too close to be written side by side keep the first one
     const room = (w - 80) / (times[times.length - 1] - times[0] || 1), xs = times.filter((t, i) => i === 0 || i === times.length - 1 || (t - times[i - 1]) * room > 24 && (times[times.length - 1] - t) * room > 24);
-    const { svg, X, Y } = plot({ w, h, left: parentTop ? 52 : 62, x: [times[0], times[times.length - 1]], y: [0, top], xs, ys, unit: I18N.t("flow.one.time", { unit }), yText: v => parentTop ? v + "%" : sci(v), label: I18N.t("flow.one.chart.time") + ": " + points.map(p => p.time + " " + unit + " " + (p.area == null ? I18N.t("flow.trend.missing") : parentTop ? share(p.area).toFixed(1) + "%" : p.area.toPrecision(4))).join(", ") });
+    const { svg, X, Y } = plot({ w, h, left: parentTop ? 52 : 62, x: [times[0], times[times.length - 1]], y: [0, top], xs, ys, unit: I18N.t("flow.one.time", { unit }), yText: v => parentTop ? v + "%" : sci(v), label: I18N.t("flow.one.chart.time") + ": " + points.map(p => p.time + " " + unit + " " + (p.area == null ? U.course.missing(p) : parentTop ? share(p.area).toFixed(1) + "%" : p.area.toPrecision(4))).join(", ") });
     const most = Math.max(...points.map(p => p.parent ?? 0));
-    if (most > 0) for (const part of U.course.segments(points, "parent")) svg.append(line(part.map((/** @type {any} */ p) => [X(p.time), Y(p.parent / most * top * .97)]), "var(--muted)", { "stroke-dasharray": "4 4" }));
-    for (const part of U.course.segments(points, "area")) svg.append(line(part.map((/** @type {any} */ p) => [X(p.time), Y(share(p.area))]), "var(--accent)", { "stroke-width": 2 }));
-    for (const p of points) svg.append(el("circle", { cx: X(p.time), ...(p.area == null ? { visibility: "hidden" } : { cy: Y(share(p.area)) }), r: 3.2, fill: "var(--accent)" }));
+    if (most > 0) for (const part of U.course.segments(points, "reference")) svg.append(line(part.map((/** @type {any} */ p) => [X(p.time), Y(p.reference / most * top * .97)]), "var(--muted)", { "stroke-dasharray": "4 4" }));
+    for (const part of U.course.segments(points, "plotted")) svg.append(line(part.map((/** @type {any} */ p) => [X(p.time), Y(share(p.plotted))]), "var(--accent)", { "stroke-width": 2 }));
+    for (const p of points) svg.append(U.course.marker(el("circle", { cx: X(p.time), cy: Y(share(p.plotted ?? 0)), r: 3.2, fill: "var(--accent)" }), p));
     U.course.inspect(svg, points, unit, (/** @type {any} */ p) => X(p.time) / w, most > 0);
     return svg;
   }
