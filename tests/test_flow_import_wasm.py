@@ -50,3 +50,9 @@ def test_the_browser_makes_the_files_of_the_cli(case, _import_pkg, tmp_path):
     assert (record.pop("agent")["platform"], native.pop("agent")["platform"]) == ("wasm", "native")
     assert record == native
     assert folder == ours
+    if case == "mzmine":
+        table = json.loads(folder["import.json"])["table"]
+        evidence, = table["lipidAnnotations"]
+        assert table["features"][evidence["featureIndex"]]["id"] == evidence["id"] == "5"
+        assert evidence["score"] == "0.97" and evidence["row"] == 5
+        assert table["stats"]["lipidRowsDropped"] == 0

@@ -7,6 +7,7 @@ mod delim;
 pub mod flow;
 mod gnps;
 mod join;
+mod lipids;
 mod loss;
 mod mgf;
 mod model;
