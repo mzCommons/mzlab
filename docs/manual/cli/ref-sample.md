@@ -84,7 +84,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `sample preview`
 
-Fields from file names.
+Fields of names.
 
 ```
 mzlab-cli sample preview (NAME... | --names FILE|-)

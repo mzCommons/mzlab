@@ -7,6 +7,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
+- **Send to SIRIUS** (desktop app and CLI): an MS2 spectrum, or the MS2 of a feature table or of a Flow result, goes to the SIRIUS 6 that is open on the same computer. SIRIUS needs an account with API access, logged in there. mzLab starts no search. In the CLI: `sirius status` and `sirius send`.
 - **Ion images as PNG**: save a scan or transition image with `trace image FILE --format png --out map.png` or the MCP tool `trace_image`. Missing pixels stay transparent.
 - **Open public files from a link**: "Open link" on the start page takes the address of a record, a DOI, a code (PXD, MSV, MTBLS, ST) or a USI, lists the files mzLab opens and loads the ones you tick. The site reads Zenodo, PRIDE, MetaboLights and Metabolomics Workbench. The desktop app and `mzlab-cli file fetch` also read MassIVE and Figshare. Each file is checked against the size and the checksum the archive gives.
 - **A plot as a PowerPoint slide**: «Export figure» and `file figure --format pptx` write a chromatogram or an MS1 spectrum as one slide with lines and labels that can be edited, not a picture.

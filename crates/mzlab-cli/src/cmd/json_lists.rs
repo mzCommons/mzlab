@@ -86,6 +86,8 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "flow record",
     "flow signals",
     "lib default",
+    "sirius status",
+    "sirius send",
     "lib edit",
     "lib find",
     "lib manifest",

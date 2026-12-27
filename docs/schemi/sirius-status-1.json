@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sirius-status/1",
+  "title": "sirius-status/1: the result of sirius status",
+  "description": "The SIRIUS 6 open on this computer that can take spectra. Code: crates/mzlab-cli/src/sirius_send.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "sirius",
+    "projects"
+  ],
+  "properties": {
+    "schema": {
+      "const": "sirius-status/1"
+    },
+    "sirius": {
+      "type": "string",
+      "description": "Version of SIRIUS"
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Names of the open projects"
+    }
+  },
+  "additionalProperties": false
+}

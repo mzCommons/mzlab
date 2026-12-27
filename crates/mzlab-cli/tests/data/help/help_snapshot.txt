@@ -87,7 +87,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   table of file names
        mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from names
-       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
+       mzlab-cli sample preview (NAME... | --names FILE|-)   fields of names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
@@ -129,11 +129,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link
-       mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   high-resolution peaks
+       mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   HR peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
        mzlab-cli peak candidates TRACE.csv|- [--set NAME=VALUE...]   real-elution peaks
-       mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion in a series
+       mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]   one peak, blank ratio
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
@@ -143,7 +143,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli msn complete GRAPH.json ...   adds missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs compared
        mzlab-cli msn figure GRAPH.json ...   graph figure
-       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add infusion to library
+       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add infusion
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build a library
        mzlab-cli msn lib export LIB.json   library spectra
        mzlab-cli msn lib search ...   tree library search
@@ -170,7 +170,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
        mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
-       mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
+       mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
        mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
@@ -198,6 +198,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   run context
        mzlab-cli llm replay REG.jsonl --conv CONV.json [--turn N] [--strict]   replay
        mzlab-cli llm eval CASES_DIR --replay DIR   score cases
+       mzlab-cli sirius status [--port N]   state
+       mzlab-cli sirius send FILE|- [--name NAME] [--dry-run] [--port N]   to SIRIUS
        mzlab-cli completions bash   bash script
        mzlab-cli completions zsh   zsh script
        mzlab-cli completions fish   fish script
@@ -299,7 +301,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   table of file names
        mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from names
-       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
+       mzlab-cli sample preview (NAME... | --names FILE|-)   fields of names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
@@ -341,11 +343,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link
-       mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   high-resolution peaks
+       mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   HR peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
        mzlab-cli peak candidates TRACE.csv|- [--set NAME=VALUE...]   real-elution peaks
-       mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion in a series
+       mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]   one peak, blank ratio
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
@@ -355,7 +357,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli msn complete GRAPH.json ...   adds missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs compared
        mzlab-cli msn figure GRAPH.json ...   graph figure
-       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add infusion to library
+       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add infusion
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build a library
        mzlab-cli msn lib export LIB.json   library spectra
        mzlab-cli msn lib search ...   tree library search
@@ -382,7 +384,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
        mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
-       mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
+       mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
        mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
@@ -410,6 +412,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   run context
        mzlab-cli llm replay REG.jsonl --conv CONV.json [--turn N] [--strict]   replay
        mzlab-cli llm eval CASES_DIR --replay DIR   score cases
+       mzlab-cli sirius status [--port N]   state
+       mzlab-cli sirius send FILE|- [--name NAME] [--dry-run] [--port N]   to SIRIUS
        mzlab-cli completions bash   bash script
        mzlab-cli completions zsh   zsh script
        mzlab-cli completions fish   fish script
@@ -511,7 +515,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   table of file names
        mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from names
-       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
+       mzlab-cli sample preview (NAME... | --names FILE|-)   fields of names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
@@ -553,11 +557,11 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link
-       mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   high-resolution peaks
+       mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   HR peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
        mzlab-cli peak candidates TRACE.csv|- [--set NAME=VALUE...]   real-elution peaks
-       mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion in a series
+       mzlab-cli peak qc FILE... --mz M --rt MIN [--win MIN] [--ppm P | --da D] [--roles R,...] [--ratio] [--thr T] [--ms-level N] [--sample LIST] [--out PATH]   control ion
        mzlab-cli peak edges TRACE.csv|- --at MIN [--noise mad|rms|manual] [--set NAME=VALUE...]   peak limits
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]   one peak, blank ratio
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
@@ -567,7 +571,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli msn complete GRAPH.json ...   adds missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs compared
        mzlab-cli msn figure GRAPH.json ...   graph figure
-       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add infusion to library
+       mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add infusion
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build a library
        mzlab-cli msn lib export LIB.json   library spectra
        mzlab-cli msn lib search ...   tree library search
@@ -594,7 +598,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
        mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
-       mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
+       mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
        mzlab-cli mol hilite REQUEST.json|-   evidence atom colors
@@ -622,6 +626,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli llm context RUNDIR|REQUEST.json [--budget N] [--hide-names]   run context
        mzlab-cli llm replay REG.jsonl --conv CONV.json [--turn N] [--strict]   replay
        mzlab-cli llm eval CASES_DIR --replay DIR   score cases
+       mzlab-cli sirius status [--port N]   state
+       mzlab-cli sirius send FILE|- [--name NAME] [--dry-run] [--port N]   to SIRIUS
        mzlab-cli completions bash   bash script
        mzlab-cli completions zsh   zsh script
        mzlab-cli completions fish   fish script
@@ -1187,7 +1193,7 @@ usage: mzlab-cli sample vars NAME...   file names as variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   table of file names
        mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from names
-       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
+       mzlab-cli sample preview (NAME... | --names FILE|-)   fields of names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   roles from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles
        mzlab-cli sample list FILE...   samples of a file
@@ -1416,7 +1422,7 @@ usage: mzlab-cli peak window TRACE.csv|- --end MIN --other MIN (--at MIN | --ste
 === mzlab-cli msn lib --help
 exit 0
 --- stdout
-usage: mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add infusion to library
+usage: mzlab-cli msn lib add LIB.json FILE.mzML --id ID --formula ION [--dry-run]   add infusion
        mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build a library
        mzlab-cli msn lib export LIB.json   library spectra
        mzlab-cli msn lib search ...   tree library search

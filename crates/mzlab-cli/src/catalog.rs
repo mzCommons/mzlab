@@ -240,7 +240,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--numpress", "MS-Numpress coding"),
     ("--zlib", "zlib level, 0-9"),
     ("--dir", "files folder"),
-    ("--port", "a free one"),
+    ("--port", "local port"),
     ("--open", "open"),
     ("--all", "every MS level"),
     ("--annotate", "annotate peaks"),
