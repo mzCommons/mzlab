@@ -22,5 +22,23 @@
       "tests_e2e/e2e_isodat.py"
     ],
     "seen": 1798330704
+  },
+  "UV-FIRST-TRACE-LABEL": {
+    "branch": "codex/uv-first-trace-label",
+    "created": 1798331641,
+    "expires": 1798346041,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/channels_tests.rs",
+      "crates/mzlab-cli/tests/raw_multi_uv_non_ms_cli.rs",
+      "crates/mzlab-core/src/channels_uv.rs",
+      "crates/mzlab-core/src/channels_uv/tests.rs",
+      "crates/mzlab-core/src/iteminfo/facts.rs",
+      "crates/mzlab-core/src/mzml_dad.rs",
+      "crates/mzlab-lettori/tests/thermo_multi_uv_non_ms.rs",
+      "tests/test_uv_first_trace.py"
+    ],
+    "seen": 1798331641
   }
 }
