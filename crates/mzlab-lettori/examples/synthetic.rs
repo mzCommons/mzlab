@@ -250,6 +250,10 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
         w(&format!("imzml/{name}.imzML"), x);
         w(&format!("imzml/{name}.ibd"), b);
     }
+    instrument_files(w);
+}
+
+fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
     // one-spectrum files of a TOF/TOF, MS and MS/MS
     for (name, one) in [("ms", common_t2d::ms()), ("msms", common_t2d::msms())] {
         w(&format!("t2d/{name}.t2d"), one.bytes());
