@@ -1,4 +1,16 @@
 {
+  "FLOW-KINETICS-STATE-CONTRACT": {
+    "branch": "ag/flow-kinetics-state-contract",
+    "created": 1798393391,
+    "expires": 1798407791,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-feat/src/flow_reports/input.rs",
+      "crates/mzlab-feat/src/flow_reports/input_states_tests.rs"
+    ],
+    "seen": 1798393391
+  },
   "LIP-RESOLUTION": {
     "branch": "codex/lipid-resolution",
     "checkout": "e8965271ebd14b1690bc7a977df46b66",
