@@ -1,6 +1,7 @@
 {
   "ANNOT-REFERENCE": {
     "branch": "codex/annotation-reference",
+    "checkout": "ce87f567d62d4a8b98b4056b4ee27732",
     "created": 1798375428,
     "expires": 1798389828,
     "lease": 14400,
