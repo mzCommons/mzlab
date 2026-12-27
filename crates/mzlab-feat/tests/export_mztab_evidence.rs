@@ -138,3 +138,56 @@ fn lipid_summary_and_distinct_evidence_round_trip() {
         assert_eq!(a.text("ik"), keys[i]);
     }
 }
+
+#[test]
+fn perfect_score_and_full_key_do_not_promote_class_support() {
+    let (t, _) = series();
+    let label = "PC 16:0/18:1";
+    let key = "AAAAAAAAAAAAAA-BBBBBBBBBB-C";
+    let mut record = hit(1, t.mz[0], label, key, "a.mzML:scan=7", 0.0)
+        .replace(r#""id":"""#, r#""id":"synthetic-ref""#)
+        .replace(r#""smiles":"""#, r#""smiles":"c1ccccc1""#)
+        .replace(r#""score":0.9"#, r#""score":1.0"#);
+    record.pop();
+    record.push_str(r#","shared":10,"library_peaks":10,"lipid_support":{"class":{"reference":"synthetic","label":"PC"}}}"#);
+    let library = hits(&[record]);
+    let annot = mzlab_feat::flow_level::level_text(&[library.as_bytes()], &[]).unwrap();
+    let text = write(Some(&annot), &[&library]).unwrap();
+    let sml = rows(&text, "SML");
+    assert_eq!(&sml[0][3..=7], &["null", "null", "null", "null", "PC"]);
+    let sme = rows(&text, "SME");
+    assert_eq!(&sme[0][3..=5], &["lib1:synthetic-ref", "C6H6", "c1ccccc1"]);
+    assert_eq!(sme[0][7], label);
+    assert!(sme[0].contains(&key));
+}
+
+#[test]
+fn repeating_one_scan_preserves_all_evidence_in_either_order() {
+    let (t, _) = series();
+    let record = |name| {
+        let mut h = hit(
+            1,
+            t.mz[0],
+            name,
+            "AAAAAAAAAAAAAA-BBBBBBBBBB-C",
+            "a.mzML:scan=7",
+            0.0,
+        );
+        h.pop();
+        h.push_str(r#","shared":10,"library_peaks":10,"lipid_support":{"class":{"reference":"synthetic","label":"PC"}}}"#);
+        h
+    };
+    let a = record("PC 16:0_18:1");
+    let b = record("PC 16:0/18:1");
+    let export = |records: &[String]| {
+        let library = hits(records);
+        let annot = mzlab_feat::flow_level::level_text(&[library.as_bytes()], &[]).unwrap();
+        let text = write(Some(&annot), &[&library]).unwrap();
+        assert_eq!(rows(&text, "SME").len(), 3);
+        assert_eq!(rows(&text, "SML")[0][7], "PC");
+        text
+    };
+    let forward = export(&[a.clone(), a.clone(), b.clone()]);
+    let reverse = export(&[b, a.clone(), a]);
+    assert_eq!(rows(&forward, "SML"), rows(&reverse, "SML"));
+}

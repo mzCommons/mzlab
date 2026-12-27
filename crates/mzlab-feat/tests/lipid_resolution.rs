@@ -112,3 +112,42 @@ fn conflicting_totals_and_unreferenced_claims_cannot_raise_resolution() {
     let unsupported = r#""class":{"label":"PC","reference":" "}"#;
     assert!(row(&[(S, A, unsupported)]).get("name").is_none());
 }
+
+#[test]
+fn one_key_does_not_merge_ordered_and_unordered_evidence() {
+    let class = proof("class", "PC");
+    let a = (U, A, class.as_str());
+    let b = (S, A, class.as_str());
+    for records in [[a, b, a], [b, a, a]] {
+        let r = row(&records);
+        assert_eq!(r.get("level").unwrap().str(), Some("3a"));
+        assert_eq!(r.get("name").unwrap().str(), Some("PC"));
+        assert_eq!(r.get("lipid_resolution").unwrap().str(), Some("class"));
+        assert_eq!(r.get("rivals").unwrap().arr().len(), 1);
+        assert_eq!(r.get("lipid_evidence").unwrap().arr().len(), 3);
+    }
+}
+
+#[test]
+fn geometry_requires_independent_position_support() {
+    let label = "PC 16:0/18:1(9Z)";
+    let mut tiers = vec![
+        proof("class", "PC"),
+        proof("sum", "PC 34:1"),
+        proof("chains", U),
+        proof("sn", S),
+        proof("geometry", label),
+    ];
+    for (position, expected) in [
+        (proof("positions", "PC 16:0/18:1(9)"), label),
+        (r#""positions":{"label":"PC 16:0/18:1(9)"}"#.to_owned(), S),
+        (String::new(), S),
+    ] {
+        if !position.is_empty() {
+            tiers.push(position);
+        }
+        let r = row(&[(label, A, &tiers.join(","))]);
+        assert_eq!(r.get("name").unwrap().str(), Some(expected));
+        tiers.truncate(5);
+    }
+}
