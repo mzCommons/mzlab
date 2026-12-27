@@ -217,7 +217,19 @@
     });
     const said = mk("p", "", "flow.page.none");
     said.setAttribute("role", "status");
-    none.append(mk("p", "", "flow.page.what"), said, mk("button", "", "flow.page.files", () => typeof pickFiles === "function" ? pickFiles() : openView("data")), " ", examples);
+    const raw = mk("button", "", "flow.page.files", () => typeof pickFiles === "function" ? pickFiles() : openView("data"));
+    raw.className = "fp-files";
+    const traces = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    traces.setAttribute("aria-hidden", "true");
+    traces.setAttribute("viewBox", "0 0 240 64");
+    for (const offset of [16, 8, 0]) {
+      const line = document.createElementNS(traces.namespaceURI, "path");
+      line.setAttribute("transform", `translate(0 ${offset})`);
+      line.setAttribute("d", "M2 46H39C50 46 50 29 55 29S60 46 70 46H93C107 46 107 3 115 3S123 46 136 46H155C163 46 166 21 171 21S177 46 186 46H238");
+      traces.append(line);
+    }
+    open.setAttribute("aria-description", open.title);
+    none.append(traces, mk("p", "", "flow.page.what"), said, raw, " ", examples);
     const offer = () => { examples.hidden = !document.getElementById("demobtn") || !!(typeof ST !== "undefined" && ST.files?.length); };   // the examples are for an empty list
     page.append(head, none, host);
     sec.append(page, canvasTitle, canvas);
@@ -288,6 +300,7 @@
     function reason(busy, ready) {
       const k = ready.length, n = allNames(ready).size, many = busy && n > 1;
       const key = many ? "flow.files.ready" : busy ? "load.flow.opening" : reg.guidedPlan ? "flow.plan.waits" : openFiles().length ? "flow.page.unused" : "flow.page.none", text = I18N.t(key, { name: reg.guidedPlan?.name, k, n });
+      none.classList.toggle("fp-empty", key === "flow.page.none");
       if (said.textContent !== text) said.textContent = text;
       use.hidden = !many || !k || k === n;
       use.textContent = I18N.t(k === 1 ? "flow.files.now.one" : "flow.files.now", { k });
@@ -331,6 +344,8 @@
       const stay = phase === "settings" && busy && mine.every(n => selected.includes(n)); wait = busy && !now && !next && phase !== "settings";
       none.hidden = !!selected.length && !wait || held();
       if (!none.hidden) reason(busy, selected);
+      const label = I18N.t(!next && !none.hidden && none.classList.contains("fp-empty") ? "flow.page.import" : "flow.page.open");
+      if (buttons.open.textContent !== label) buttons.open.textContent = label;
       guide.more?.(stay ? allNames(selected).size - mine.length : 0);
       if (phase === "settings") { if (key !== asked && !stay) guide.cancel?.(); return; }
       if (held() || (phase === "failed" && key === asked)) return;
