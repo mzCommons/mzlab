@@ -45,6 +45,7 @@ CASES = {
     "file sequence": "sequence/synthetic-v66.sld",
     "file functions": "msn.mzML",
     "file index": "msn.mzML",
+    "trace image": "pixel.mzML --format png",
     "trace cascade": "msn.mzML",
     "raw masscal": "msn.mzML",
     "raw cache": "msn.mzML",
@@ -166,6 +167,11 @@ def test_keep_previous_output(binary, flow_run, tmp_path, command, mode):
     args = command.split() + [str(data / x) if "/" in x and not x.startswith("/") else x for x in words]
     small_files(tmp_path)
     shutil.copy(MZML, tmp_path / "msn.mzML")
+    if command == "trace image":
+        # Give the first scan a stage position so the PNG writer reaches the destination.
+        pixel = ('<scan><cvParam cvRef="IMS" accession="IMS:1000050" name="position x" value="1"/>'
+                 '<cvParam cvRef="IMS" accession="IMS:1000051" name="position y" value="1"/>')
+        (tmp_path / "pixel.mzML").write_text(MZML.read_text().replace("<scan>", pixel, 1))
     if command.startswith("quant "):
         (tmp_path / "targets.csv").write_text("id,mz,rt,rt_min,rt_max\n1,100,1,0,2\n")
     target = folder / "previous.json"
