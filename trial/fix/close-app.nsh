@@ -13,7 +13,7 @@
 !endif
 !define MZLAB_TRIES 8            ; times that closing it may fail
 !define MZLAB_READS 40           ; ticks for a program that only reads the file: it can be written, but not always replaced
-!define MZLAB_LOCKS 240          ; ticks for one that locks it
+!define MZLAB_LOCKS 12          ; ticks for one that locks it
 
 ; $MzlabHeld: how many have the file open. $MzlabOwn: how many of them are mzLab, listed in $MzlabOwnList. $MzlabLocked: 1 when the file cannot be written.
 !macro MZLAB_WHO executablePath
@@ -167,28 +167,12 @@
       ${GetOptions} $R8 "/R" $R9
       ${IfNot} ${Errors}
       ${AndIf} $MzlabOwn = 0
-        FileOpen $R9 "C:\watch\who.txt" a
-        FileSeek $R9 0 END
-        FileWrite $R9 "MARK before RunAsUser$\r$\n"
-        FileClose $R9
         nsis_tauri_utils::RunAsUser "${executablePath}" ""
-        FileOpen $R9 "C:\watch\who.txt" a
-        FileSeek $R9 0 END
-        FileWrite $R9 "MARK after RunAsUser$\r$\n"
-        FileClose $R9
       ${EndIf}
     !endif
     ${IfNot} ${Silent}
     ${AndIf} $MzlabAsked <> -1
-        FileOpen $R9 "C:\watch\who.txt" a
-        FileSeek $R9 0 END
-        FileWrite $R9 "MARK before MessageBox$\r$\n"
-        FileClose $R9
       MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST $MzlabStop
-        FileOpen $R9 "C:\watch\who.txt" a
-        FileSeek $R9 0 END
-        FileWrite $R9 "MARK after MessageBox$\r$\n"
-        FileClose $R9
     ${EndIf}
     Abort $MzlabStop
   ${EndIf}

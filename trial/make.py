@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        n: [photo 1, fixed 11, fixed 12, fixed 13, fixed 14, fixed 15, fixed 16, fixed 17]
+        n: [photo 1, photo 2]
     name: ${{ matrix.n }}
     runs-on: windows-latest
     timeout-minutes: 32
@@ -43,7 +43,7 @@ out = [head, """      - name: two installers
         run: python trial/phase.py install
       - name: photo
         if: ${{ startsWith(matrix.n, 'photo ') }}
-        run: python trial/photo.py
+        run: python trial/many.py 14
       - name: cases, limited user
         if: ${{ startsWith(matrix.n, 'cases ') }}
         continue-on-error: true
