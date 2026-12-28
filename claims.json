@@ -53,35 +53,6 @@
     ],
     "seen": 1798456904
   },
-  "INSILICO-TREE": {
-    "branch": "claude/project-thread-4x0bgf",
-    "checkout": "81817705758d441cbf56153f12086085",
-    "created": 1798456794,
-    "expires": 1798485594,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-cli/src/flow_insilico_tests.rs",
-      "crates/mzlab-feat/src/attributio/ms2_engine/insilico.rs",
-      "crates/mzlab-feat/src/chem/fragment_tree.rs",
-      "crates/mzlab-feat/src/chem/fragment_tree_tests.rs",
-      "crates/mzlab-feat/src/flow_insilico.rs",
-      "crates/mzlab-feat/src/flow_insilico_tests.rs",
-      "crates/mzlab-feat/src/steps/ident_spectra.rs",
-      "crates/mzlab-feat/src/steps/records.rs",
-      "docs/agenti/cli-passi.md",
-      "docs/agenti/insilico.md",
-      "docs/schemi/records-1.json",
-      "docs/schemi/steps-attributio-1.json",
-      "docs/schemi/tools-1.json",
-      "flow/lazy/flow-views-attributio.js",
-      "tests/data/assist/reg/fs_pos.jsonl",
-      "tests/data/assist/reg/fuori_tema.jsonl",
-      "tests/flow_viste_tabui.js"
-    ],
-    "seen": 1798456794
-  },
   "JEOL-FASTFLIGHT": {
     "branch": "claude/project-thread-kyf08b",
     "created": 1798456668,
