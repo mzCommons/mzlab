@@ -15,7 +15,7 @@ pub struct ReactionInfo {
     /// Supplemental activation (EThcD: HCD; ETciD: CID).
     pub supplemental: Option<Activation>,
     pub energy: Option<f64>,
-    /// Reaction time (ms) of an ETD, NETD or proton transfer step, which has no energy of its own ([`Activation::energy_is_time`]).
+    /// Reaction time (ms) of an ETD, NETD, proton transfer or UVPD step, which has no energy of its own ([`Activation::energy_is_time`]).
     pub reaction_time: Option<f64>,
     /// True when the trailer says the energy is an NCE (dimensionless %); false means the unit is not known (not that it is eV).
     pub energy_is_nce: bool,
