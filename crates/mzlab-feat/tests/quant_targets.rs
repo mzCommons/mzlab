@@ -9,7 +9,7 @@ use mzlab_core::mzidx::build_mzml_to_vec;
 use mzlab_core::peakq_lrauto::{lr_auto_integrate, LrAutoParams, Split};
 use mzlab_core::routes::Routes;
 use mzlab_core::upload::prepare;
-use mzlab_feat::quant_targets::{plan, run, HEADER};
+use mzlab_feat::quant_targets::{self, plan, run, FilePass, Outcome, HEADER};
 
 mod common_quant;
 use common_quant::{mzml, mzml_of, mzml_pol, sample, sparse, Ion, SCANS, STEP, TARGETS};
@@ -65,14 +65,36 @@ fn rows(csv: &str) -> Vec<(String, Vec<String>)> {
         .collect()
 }
 
-fn run_table(
-    files: &[(&str, Vec<u8>)],
+/// The run, and the same with the pass of each file written as bytes and read back in another order, as the workers of the page do it: one answer.
+fn run_both(
+    open: &mut dyn FnMut(usize) -> mzlab_core::error::Result<Index<Vec<u8>>>,
+    names: &[String],
     targets: &str,
-    p: &[(&str, &str)],
-) -> mzlab_feat::quant_targets::Outcome {
+    p: &[(String, Value)],
+) -> Outcome {
+    let whole = run(open, names, targets.as_bytes(), p).unwrap();
+    let job = || quant_targets::prepare(names, targets.as_bytes(), p).unwrap();
+    let mut parts: Vec<Vec<u8>> = (0..names.len())
+        .rev()
+        .map(|k| {
+            let pass = job().with_workers(3).file(k, open(k).unwrap()).unwrap();
+            pass.to_bytes()
+        })
+        .collect();
+    parts.reverse();
+    for b in &parts {
+        assert!(FilePass::from_bytes(&b[..b.len() - 1]).is_err());
+        assert!(FilePass::from_bytes(&[&b[..], &[0]].concat()).is_err());
+    }
+    let passes = parts.iter().map(|b| FilePass::from_bytes(b).unwrap());
+    assert_eq!(job().finish(passes.collect()), whole);
+    whole
+}
+
+fn run_table(files: &[(&str, Vec<u8>)], targets: &str, p: &[(&str, &str)]) -> Outcome {
     let names: Vec<String> = files.iter().map(|f| f.0.to_string()).collect();
     let mut open = |k: usize| Ok(index_bytes(files[k].1.clone()));
-    run(&mut open, &names, targets.as_bytes(), &params(p)).unwrap()
+    run_both(&mut open, &names, targets, &params(p))
 }
 
 fn get<'a>(r: &'a [(String, Vec<String>)], key: &str) -> &'a [String] {
@@ -82,13 +104,10 @@ fn get<'a>(r: &'a [(String, Vec<String>)], key: &str) -> &'a [String] {
         .1
 }
 
-fn run_on(
-    files: &[(&str, Vec<Ion>, u64)],
-    p: &[(&str, &str)],
-) -> mzlab_feat::quant_targets::Outcome {
+fn run_on(files: &[(&str, Vec<Ion>, u64)], p: &[(&str, &str)]) -> Outcome {
     let names: Vec<String> = files.iter().map(|f| f.0.to_string()).collect();
     let mut open = |k: usize| Ok(index_of(&files[k].1, files[k].2));
-    run(&mut open, &names, TARGETS.as_bytes(), &params(p)).unwrap()
+    run_both(&mut open, &names, TARGETS, &params(p))
 }
 
 #[test]
@@ -164,6 +183,23 @@ fn offset_auto_is_measured_on_the_standard_row() {
         &[("da", "0.2"), ("offset", "0.3")],
     );
     assert_eq!(get(&rows(&f.csv), "s1.mzML|shifted")[6], "ok");
+}
+
+/// The ion scale and the RT reference fill the parts of a pass the other tests leave empty (`run_both` compares the two ways).
+#[test]
+fn a_pass_with_ions_and_an_rt_reference_crosses_as_bytes() {
+    let files = [("s1.mzML", sample(), 7), ("blank.mzML", vec![], 8)];
+    let set = [
+        ("ions", "true"),
+        ("scan_type", "sim"),
+        ("dwell_ms", "5"),
+        ("rt_ref", "auto"),
+        ("offset", "auto"),
+        ("blank_pattern", "blank*"),
+    ];
+    let out = run_on(&files, &set);
+    assert!(out.csv.contains(",method,sim"), "{}", out.csv);
+    assert!(out.log.contains("\"rt_ref\""), "{}", out.log);
 }
 
 #[test]
