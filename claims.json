@@ -192,6 +192,7 @@
   },
   "MSI-SPATIAL-QC": {
     "branch": "claude/project-thread-ffhm11",
+    "checkout": "8f4edf9de6134b1f8e39fb4be24f9aa3",
     "created": 1798457104,
     "expires": 1798485904,
     "lease": 28800,
