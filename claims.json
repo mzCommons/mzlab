@@ -1,19 +1,4 @@
 {
-  "AG-WASM-WEIGHT": {
-    "branch": "ag/wasm-weight-motore",
-    "created": 1798463309,
-    "expires": 1798477709,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/acquisition.rs",
-      "crates/mzlab-core/src/cespread.rs",
-      "crates/mzlab-core/src/ionpattern.rs",
-      "crates/mzlab-core/src/lockmass.rs",
-      "crates/mzlab-core/src/scantable/undeclared.rs"
-    ],
-    "seen": 1798463309
-  },
   "APP-MAC-LIGHTS": {
     "branch": "claude/mac-lights-179845017629646",
     "checkout": "9f8c6e15f5884bd8940b49e554f74c6b",
