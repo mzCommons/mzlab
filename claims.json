@@ -152,6 +152,7 @@
   },
   "UI-ROLLOUT-FLOW": {
     "branch": "codex/flow-progress-9090",
+    "checkout": "d57e8a2203564927a61d911a16e28f32",
     "created": 1798464829,
     "expires": 1798479229,
     "lease": 14400,
