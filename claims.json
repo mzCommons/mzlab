@@ -183,25 +183,6 @@
     ],
     "seen": 1798467743
   },
-  "READER-SILENT-DAMAGE": {
-    "branch": "claude/project-thread-9rgeur",
-    "checkout": "fac2707d2e0546ebb05146db479d6292",
-    "created": 1798467508,
-    "expires": 1798496308,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-lettori/src/open/np_rewrite.rs",
-      "crates/mzlab-lettori/tests/damage_told.rs",
-      "crates/mzlab-rawsynth/README.md",
-      "crates/mzlab-rawsynth/src/writer.rs",
-      "docs/agenti/test.md",
-      "tests/test_rawsynth_msconvert.py",
-      "tools/rawsynth_msconvert.py"
-    ],
-    "seen": 1798467508
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798462084,
