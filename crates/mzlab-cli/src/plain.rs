@@ -2,6 +2,8 @@
 
 #[path = "background_cmd.rs"]
 pub(crate) mod background_cmd;
+#[path = "tic_ion_cmd.rs"]
+pub(crate) mod tic_ion_cmd;
 #[path = "background_flag.rs"]
 pub(crate) mod background_flag;
 #[path = "cascade_cmd.rs"]

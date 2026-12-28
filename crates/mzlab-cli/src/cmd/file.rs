@@ -63,21 +63,24 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("trace chrom", "mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format json|csv] [--out PATH]   channel trace", crate::trace_cmd::chrom)
         .schema("trace/1")
         .exits(&[0, 2, 4, 5, 6]),
-    Entry::new("trace xic", "mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs of m/z lists", crate::trace_xic::xic)
+    Entry::new("trace xic", "mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]   XICs", crate::trace_xic::xic)
         .schema("trace/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("trace background", "mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace", crate::plain::background_cmd::run),
-    Entry::new("trace mobility", "mzlab-cli trace mobility FILE ...   mobility map or one band", crate::plain::mobility_cmd::run)
+    Entry::new("trace mobility", "mzlab-cli trace mobility FILE ...   mobility map, band", crate::plain::mobility_cmd::run)
         .schema("mobility-map/1")
         .exits(&[0, 1, 2, 4, 5]),
-    Entry::new("trace image", "mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...   image of an ion", crate::plain::image_cmd::run)
+    Entry::new("trace image", "mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...   ion image", crate::plain::image_cmd::run)
         .schema("ion-image/1")
         .exits(&[0, 1, 2, 4, 5]),
-    Entry::new("dad subtract", "mzlab-cli dad subtract FILE ...   DAD matrix A minus B", |a| crate::dad_cmd::run(pre("subtract", a))),
+    Entry::new("trace tic-ion", "mzlab-cli trace tic-ion FILE --rt MIN ...   ion of a TIC peak", crate::plain::tic_ion_cmd::run)
+        .schema("tic-ion/1")
+        .exits(&[0, 1, 2, 4, 5]),
+    Entry::new("dad subtract", "mzlab-cli dad subtract FILE ...   DAD A minus B", |a| crate::dad_cmd::run(pre("subtract", a))),
     Entry::new("dad spectrum", "mzlab-cli dad spectrum FILE ...   UV spectrum", |a| crate::dad_cmd::run(pre("spectrum", a))),
     Entry::new("dad trace", "mzlab-cli dad trace FILE ...   UV trace", |a| crate::dad_cmd::run(pre("trace", a))),
-    Entry::new("dad ms-at", "mzlab-cli dad ms-at FILE ...   MS at a DAD time", |a| crate::dad_cmd::run(pre("ms-at", a))),
-    Entry::new("dad delay", "mzlab-cli dad delay FILE ...   DAD-to-MS delay", |a| crate::dad_cmd::run(pre("delay", a))).schema("dad-delay/1"),
+    Entry::new("dad ms-at", "mzlab-cli dad ms-at FILE ...   MS at DAD time", |a| crate::dad_cmd::run(pre("ms-at", a))),
+    Entry::new("dad delay", "mzlab-cli dad delay FILE ...   DAD to MS delay", |a| crate::dad_cmd::run(pre("delay", a))).schema("dad-delay/1"),
     Entry::new("dad peaks", "mzlab-cli dad peaks FILE ...   UV peaks", |a| crate::dad_cmd::run(pre("peaks", a))),
     Entry::new("dad purity", "mzlab-cli dad purity FILE --rt START,END ...   UV peak purity", |a| crate::dad_cmd::run(pre("purity", a))).schema("dad-purity/1"),
     Entry::new("spectrum get", "mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum", crate::spectrum_cmd::get)
@@ -86,21 +89,21 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("spectrum compare", "mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine", crate::spectrum_cmd::compare).schema("spectrum-compare/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum residual", "mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a reference", crate::spectrum_cmd::residual).schema("residual/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("lib default", "mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages", crate::lib_default_cmd::run).schema("lib-default/1").exits(&[0, 2, 3, 4, 6]),
-    Entry::new("lib edit", "mzlab-cli lib edit FILE.msp [--out PATH]   check, correct, filter an MSP library", crate::lib_find_cmd::edit::run).schema("msp-edit/1").exits(&[0, 2, 4, 6]),
+    Entry::new("lib edit", "mzlab-cli lib edit FILE.msp [--out PATH]   check, fix an MSP library", crate::lib_find_cmd::edit::run).schema("msp-edit/1").exits(&[0, 2, 4, 6]),
     Entry::new("lib find", "mzlab-cli lib find ...   library lookup", crate::lib_find_cmd::run).schema("lib-find/1"),
     Entry::new("lib manifest", "mzlab-cli lib manifest ...   library list", crate::lib_manifest_cmd::run).schema("lib-manifest/1"),
-    Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries", crate::spectrum_cmd::match_run)
+    Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 library match", crate::spectrum_cmd::match_run)
         .schema("libmatch/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum export", "mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export", crate::spectrum_cmd::export),
-    Entry::new("spectrum list", "mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file", crate::spectrum_cmd::list)
+    Entry::new("spectrum list", "mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scan list", crate::spectrum_cmd::list)
         .schema("scanlist/1")
         .exits(&[0, 2, 4, 5, 6]),
-    Entry::new("spectrum injections", "mzlab-cli spectrum injections FILE [--ms-level N] [--precursor MZ] [--sample ID] [--out PATH]   injections of an FIA run", crate::spectrum_cmd::injections).schema("spectrum-injections/1").exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("spectrum ions", "mzlab-cli spectrum ions FILE [--rt A,B | --injection N] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]   mean-spectrum ions", crate::spectrum_cmd::ions).schema("spectrum-ions/1").exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("spectrum header", "mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   one scan's header", crate::spectrum_cmd::header).schema("scaninfo/1").exits(&[0, 2, 4, 5, 6]),
+    Entry::new("spectrum injections", "mzlab-cli spectrum injections FILE [--ms-level N] [--precursor MZ] [--sample ID] [--out PATH]   FIA injections", crate::spectrum_cmd::injections).schema("spectrum-injections/1").exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("spectrum ions", "mzlab-cli spectrum ions FILE [--rt A,B | --injection N] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]   mean ions", crate::spectrum_cmd::ions).schema("spectrum-ions/1").exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("spectrum header", "mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]   scan header", crate::spectrum_cmd::header).schema("scaninfo/1").exits(&[0, 2, 4, 5, 6]),
     Entry::new("spectrum dda-window", "mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 in a window", crate::plain::dda_window_cmd::run),
-    Entry::new("spectrum link", "mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand", crate::plain::ms2_link_cmd::run).schema("ms2links/1").exits(&[0, 2, 4, 6]),
+    Entry::new("spectrum link", "mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   link MS2", crate::plain::ms2_link_cmd::run).schema("ms2links/1").exits(&[0, 2, 4, 6]),
 ];
 
 // The commands that run nowhere in the wasm build are at the end of the file, so that the length of a function is not counted across the table above.
