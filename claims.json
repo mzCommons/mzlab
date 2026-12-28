@@ -13,6 +13,7 @@
   },
   "LIP-MS2-SCORE": {
     "branch": "codex/lipid-result-ties",
+    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
     "created": 1798434779,
     "expires": 1798449179,
     "lease": 14400,
