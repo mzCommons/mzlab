@@ -1,34 +1,4 @@
 {
-  "APP-MAC-LIGHTS": {
-    "branch": "claude/mac-lights-179845017629646",
-    "checkout": "9f8c6e15f5884bd8940b49e554f74c6b",
-    "created": 1798470334,
-    "expires": 1798499134,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/Cargo.toml",
-      "crates/mzlab-desktop/capabilities/default.json",
-      "crates/mzlab-desktop/prepare.py",
-      "crates/mzlab-desktop/shim/desktop-shim.js",
-      "crates/mzlab-desktop/shim/desktop-titlebar.css",
-      "crates/mzlab-desktop/shim/mac-lights.js",
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/lights.rs",
-      "crates/mzlab-desktop/src/lights_cmd.rs",
-      "crates/mzlab-desktop/src/lights_mac.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/src/selfupdate_app.rs",
-      "crates/mzlab-desktop/src/smoke.rs",
-      "crates/mzlab-desktop/src/smoke_lights.js",
-      "crates/mzlab-desktop/src/startup.rs",
-      "crates/mzlab-desktop/tests/e2e_shim_titlebar.py",
-      "crates/mzlab-desktop/tests/e2e_smoke.py",
-      "docs/agenti/rust-desktop.md",
-      "tests/test_desktop_titlebar.py"
-    ],
-    "seen": 1798470334
-  },
   "SIRIUS-SEND": {
     "branch": "claude/project-thread-4x0bgf",
     "checkout": "81817705758d441cbf56153f12086085",
