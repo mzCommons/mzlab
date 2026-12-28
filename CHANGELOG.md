@@ -14,6 +14,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Runs of the first JEOL AccuTOF (`MsData.FFC` with `MsData.FFT`) open on the site, in the app and in the CLI. The run has no mass calibration: write two or more known peaks in `MsData.mzcal` to get the spectra, otherwise only the total and base peak traces open (#8729).
 
 ### Fixed
+- Thermo `.raw` files of a TSQ 8000 or TSQ 9610 (GC-MS/MS): each scan now says if its peaks saturated the detector. Before, mzLab left this out and warned that the scan trailer was not found.
 - **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
