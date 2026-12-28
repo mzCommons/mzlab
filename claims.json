@@ -99,5 +99,25 @@
       "tests_e2e/e2e_flow_button_reports.py"
     ],
     "seen": 1798484799
+  },
+  "WATERS-BLANK-TOLD": {
+    "branch": "claude/waters-damage-told",
+    "created": 1798484848,
+    "expires": 1798513648,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/waters/analog.rs",
+      "crates/mzlab-lettori/src/waters/counts.rs",
+      "crates/mzlab-lettori/src/waters/idx.rs",
+      "crates/mzlab-lettori/src/waters/mend.rs",
+      "crates/mzlab-lettori/src/waters/mrm.rs",
+      "crates/mzlab-lettori/src/waters/reader.rs",
+      "crates/mzlab-lettori/tests/damage_told.rs",
+      "crates/mzlab-lettori/tests/waters_damaged.rs",
+      "docs/agenti/waters.md"
+    ],
+    "seen": 1798484848
   }
 }
