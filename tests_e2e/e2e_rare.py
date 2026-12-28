@@ -76,7 +76,7 @@ try:
         step("the .D of an ICP-MS ChemStation is a sample, a LabBook of Qtegra is told to be encrypted", icpms)
         def surface():
             pg.set_input_files("#pick", str(d / "surface.RAW"))
-            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 5", timeout=120000)
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 6", timeout=120000)
             f = pg.evaluate("ST.files.filter(f => f.name === 'surface.mzML').map(f => f.n_spectra || f.scans)"); assert f == [2], f
             assert all("/misc/" in u or "/misc." in u for u in asked), asked
         step("a .raw of a TRIFT is told from a Thermo .raw by its first bytes", surface)
@@ -85,7 +85,7 @@ try:
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('cut.sac')", timeout=60000)
             pg.set_input_files("#pick", str(d / "other.xml"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('other.xml')", timeout=60000)
-            assert pg.evaluate("ST.files.length") == 5
+            assert pg.evaluate("ST.files.length") == 6
         step("a cut file and an .xml of another program are told by name", told)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)
