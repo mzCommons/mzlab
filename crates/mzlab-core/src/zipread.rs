@@ -17,7 +17,7 @@ mod known;
 pub use known::peak_list;
 mod result;
 mod unxz;
-pub use archive::Archive;
+pub use archive::{entries, seek::Seek, Archive};
 pub use entry::extract;
 
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.

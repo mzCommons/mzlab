@@ -446,6 +446,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_NO_PROFILE,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
+        super::NO_CALIBRATION,
         BRUKER_RECALIBRATION,
         SHIMADZU_PROFILE,
         NO_ROOM,
