@@ -13,6 +13,8 @@ def check(browser, sample, count):
         page.click("text=Load data")
         ready(page)
         wait_for_js(page, f"stackOrder().length === {count}")
+        # an active integration tool keeps room under the chart on purpose (app-pbar.css): measured without it
+        page.evaluate("stackOrder().forEach(p => { if (p._mode) p._mode('zoom'); })")
         sizes = "stackOrder().map(p => p.h)"
         for height in (1250, 560, 720, 1060, 1250):
             page.set_viewport_size({"width": 1440, "height": height})

@@ -100,6 +100,21 @@ pub fn home<'a>(r: &Rect, screens: &'a [Screen]) -> Option<&'a Screen> {
     screens.iter().min_by_key(|s| r.apart(&s.work))
 }
 
+/// Whether a window seen at `r` fills the work area of `s`: no edge more than 4 logical pixels outside it, none more than 12 inside
+/// (a hidden task bar keeps a line for itself, macOS can leave a margin).
+pub fn fills(r: &Rect, s: &Screen) -> bool {
+    let w = &s.work;
+    let inside = [
+        i64::from(r.x) - i64::from(w.x),
+        i64::from(r.y) - i64::from(w.y),
+        w.right() - r.right(),
+        w.bottom() - r.bottom(),
+    ];
+    inside
+        .iter()
+        .all(|d| (-4.0 * s.scale..=12.0 * s.scale).contains(&(*d as f64)))
+}
+
 /// Where the window opens. `screens[0]` is the primary one; with no screen known the saved rectangle is used as it is.
 pub fn place(saved: Option<&Saved>, screens: &[Screen]) -> Option<Place> {
     let Some(sv) = saved else {

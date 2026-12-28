@@ -371,6 +371,12 @@ jobs:
           CC_x86_64_unknown_linux_musl=musl-gcc cargo build --locked --profile cli --target x86_64-unknown-linux-musl -p mzlab-cli
           mkdir -p crates/mzlab-desktop/cli-bin
           install -m 755 target/x86_64-unknown-linux-musl/cli/mzlab-cli crates/mzlab-desktop/cli-bin/mzlab-cli
+      # GTK, WebKitGTK and the others inside the AppImage: linuxdeploy leaves some without their licence text (tools/linux_notices.py)
+      - name: Licence texts of the system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          python tools/linux_notices.py --stage crates/mzlab-desktop/linux-notices --config crates/mzlab-desktop/notices.ci.json
+          echo "NOTICES_CONFIG=--config notices.ci.json" >> "$GITHUB_ENV"
       - name: Installer
         working-directory: crates/mzlab-desktop
         env:
@@ -380,7 +386,10 @@ jobs:
           # only macOS has exceptions to catch (crates/mzlab-desktop/src/panic_exit.rs); elsewhere a panic ends the app before any unwinding
           CARGO_PROFILE_DESKTOP_PANIC: ${{ runner.os == 'macOS' && 'unwind' || 'abort' }}
         # profile `desktop` of Cargo.toml (release with opt-level 3); tauri-cli reads `--profile` after `--` and takes the bundles from target/[triple/]desktop/
-        run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} --verbose -- --profile desktop
+        run: cargo tauri build --features app ${{ matrix.args }} ${{ env.UPDATER_CONFIG }} ${{ env.NOTICES_CONFIG }} --verbose -- --profile desktop
+      - name: Every library of the AppImage has its licence text (Linux)
+        if: runner.os == 'Linux'
+        run: python tools/linux_notices.py --check target/desktop/bundle/appimage/*.AppDir
       # the page is once in the bundle (tauri.macos.conf.json), not in each of the two programs of the universal binary
       - name: The page of the app is one file (macOS)
         if: runner.os == 'macOS'

@@ -83,11 +83,11 @@ def run(width, port):
             if SHOTS: pg.evaluate(f"{MRM}.el.scrollIntoView({{block: 'start'}})"); frames(pg, 2); pg.screenshot(path=f"{SHOTS}/linked-badge-{width}.png")
             pg.mouse.move(2, 2); frames(pg, 2)
             assert not pg.evaluate(f"{MRM}.el.classList.contains('pair-hi')") and lw() == "1px" and lc() == c0
-            bx = pg.evaluate(f"(() => {{ const r = {MRM}.el.querySelector('.ppair').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }})()")
+            bx = pg.evaluate(f"(() => {{ const t = {MRM}.el.querySelector('.ppair'); t.scrollIntoView({{block: 'center', behavior: 'instant'}}); const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }})()")
             pg.mouse.move(*bx); frames(pg, 2)                                                  # the badge of the source itself (CSS :has)
             assert lw() == "1px" and lc() != c0, (lw(), lc(), c0)
             pg.mouse.move(2, 2); frames(pg, 2)
-            bb = pg.evaluate(f"(() => {{ const r = {UV}.el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + 40]; }})()")
+            bb = pg.evaluate(f"(() => {{ {UV}.el.scrollIntoView({{block: 'nearest', behavior: 'instant'}}); const r = {UV}.el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + 40]; }})()")
             pg.mouse.move(*bb); frames(pg, 2)
             assert pg.evaluate(f"{MRM}.el.classList.contains('pair-hi')") and lw() == "1px" and lc() != c0, (lw(), lc(), c0)      # lit in colour, same thickness
             if SHOTS: pg.screenshot(path=f"{SHOTS}/linked-spectrum-{width}.png")
