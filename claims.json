@@ -1,17 +1,4 @@
 {
-  "AG-PROJECT-ROBUST": {
-    "branch": "ag/project-robust",
-    "created": 1798474998,
-    "expires": 1798489398,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-desktop/src/session_last.rs",
-      "crates/mzlab-desktop/src/session_work.rs",
-      "mzlab/web/session-away.js"
-    ],
-    "seen": 1798474998
-  },
   "PRO-DDA-SEARCH": {
     "branch": "claude/project-thread-41qhq0",
     "checkout": "88d3deba25ba4b6da56aceb0e665d550",
