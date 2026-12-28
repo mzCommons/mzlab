@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "early_scan/1",
+  "title": "early_scan/1: JSON header for one raw scan packet before indexing",
+  "description": "The length-prefixed JSON header preceding `n` little-endian f64 m/z values and `n` little-endian f64 intensities returned for an early scan read before the full index exists. Retention time is in minutes; collision energy (`ce`) is emitted for `level > 1` (`nce` marks normalized Thermo energy). Dependent product responses also include `parent`, `parentSource`, `prec`, `lo`, and `hi`. Code: crates/mzlab-core/src/early_scan.rs, crates/mzlab-core/src/iteminfo.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "k",
+    "scans",
+    "rt",
+    "level",
+    "polarity",
+    "profile",
+    "filter",
+    "id",
+    "no",
+    "window",
+    "prof",
+    "n"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "early_scan/1"
+    },
+    "k": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Zero-based scan row index."
+    },
+    "scans": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Total number of scans in the sample."
+    },
+    "rt": {
+      "type": "number",
+      "description": "Retention time (min)."
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "polarity": {
+      "type": "integer"
+    },
+    "profile": {
+      "type": "boolean"
+    },
+    "filter": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "no": {
+      "type": "integer"
+    },
+    "window": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": false
+        }
+      ],
+      "description": "Scan m/z range from the filter, or null when silent."
+    },
+    "prof": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "hr",
+            "an",
+            "dec",
+            "tol",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "hr": {
+              "type": "boolean"
+            },
+            "an": {
+              "type": "string"
+            },
+            "dec": {
+              "type": "integer"
+            },
+            "tol": {
+              "type": "number"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "from": {
+              "const": "data"
+            }
+          }
+        }
+      ]
+    },
+    "act": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Fragmentation activation method for `level > 1`."
+    },
+    "ce": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Collision energy for `level > 1`."
+    },
+    "nce": {
+      "type": "boolean",
+      "description": "Whether `ce` is normalized collision energy (present for `level > 1`)."
+    },
+    "parent": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Physical row index of the parent MS1 scan (product responses only)."
+    },
+    "parentSource": {
+      "type": "string"
+    },
+    "prec": {
+      "type": "number",
+      "description": "Precursor m/z (product responses only)."
+    },
+    "lo": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Lower isolation window m/z (product responses only)."
+    },
+    "hi": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Upper isolation window m/z (product responses only)."
+    },
+    "n": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of m/z and intensity pairs following the header."
+    }
+  },
+  "examples": [
+    {
+      "schema": "early_scan/1",
+      "k": 0,
+      "scans": 10,
+      "rt": 0.5,
+      "level": 1,
+      "polarity": 1,
+      "profile": false,
+      "filter": "FTMS + p NSI Full ms [100.00-1000.00]",
+      "id": "scan=1",
+      "no": 1,
+      "window": [
+        100.0,
+        1000.0
+      ],
+      "prof": {
+        "hr": true,
+        "an": "FTMS",
+        "dec": 4,
+        "tol": 5.0,
+        "unit": "ppm"
+      },
+      "n": 2
+    },
+    {
+      "schema": "early_scan/1",
+      "k": 1,
+      "scans": 10,
+      "rt": 0.52,
+      "level": 2,
+      "polarity": 1,
+      "profile": false,
+      "filter": "FTMS + p NSI d Full ms2 250.00@hcd30.00 [50.00-300.00]",
+      "id": "scan=2",
+      "no": 2,
+      "window": [
+        50.0,
+        300.0
+      ],
+      "prof": null,
+      "act": "HCD",
+      "ce": 30.0,
+      "nce": true,
+      "parent": 0,
+      "parentSource": "table",
+      "prec": 250.0,
+      "lo": 249.0,
+      "hi": 251.0,
+      "n": 3
+    }
+  ]
+}

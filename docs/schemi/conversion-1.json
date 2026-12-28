@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conversion/1",
+  "title": "conversion/1: reader conversion summary for one sample",
+  "description": "Reports the reader format, engine version, compressor, counts of CV-backed and user-only scan header fields (excluding `thermo:` label fields), declared vs read scan counts, partial-read metadata when incomplete, and static fields not carried into mzML. Code: crates/mzlab-core/src/conv.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "reader",
+    "version",
+    "compressor",
+    "cv_fields",
+    "user_fields",
+    "declared",
+    "read",
+    "partial",
+    "not_carried"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "conversion/1"
+    },
+    "reader": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "compressor": {
+      "type": "string"
+    },
+    "cv_fields": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "user_fields": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "declared": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "read": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "partial": {
+      "type": "boolean"
+    },
+    "loss": {
+      "type": "string",
+      "description": "Catalogue key explaining why fewer scans were read than declared (present when `partial` is true)."
+    },
+    "unit": {
+      "type": "string",
+      "description": "Count unit when not plain scans (e.g. MRM cycles; present only when `partial` is true and non-empty)."
+    },
+    "not_carried": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "field",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "conversion/1",
+      "reader": "thermo_raw",
+      "version": "1.4.0",
+      "compressor": "zlib-rs",
+      "cv_fields": 8,
+      "user_fields": 2,
+      "declared": 120,
+      "read": 120,
+      "partial": false,
+      "not_carried": [
+        {
+          "field": "trailer_extra",
+          "reason": "no CV term"
+        }
+      ]
+    },
+    {
+      "schema": "conversion/1",
+      "reader": "sciex_wiff",
+      "version": "1.4.0",
+      "compressor": "zlib-rs",
+      "cv_fields": 5,
+      "user_fields": 1,
+      "declared": 50,
+      "read": 42,
+      "partial": true,
+      "loss": "err.file.truncated",
+      "unit": "cycles",
+      "not_carried": []
+    }
+  ]
+}

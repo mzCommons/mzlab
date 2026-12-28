@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "samples_list/1",
+  "title": "samples_list/1: index-only listing of samples in a dataset",
+  "description": "Superset of the engine's sample listing carrying dataset byte sizes, optional companion scan file bounds, per-sample summary metadata (`kinds`, `types`, `polarity`, `rt`, `tic`, `method`, `missing`), and why a sample has nothing to show (`refused`, `inferred`, `empty`). Retention times are in minutes. Code: crates/mzlab-core/src/readers/listing.rs, error.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "format",
+    "bytes",
+    "samples"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "samples_list/1"
+    },
+    "format": {
+      "type": "string"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "scan": {
+      "type": "object",
+      "required": [
+        "bytes",
+        "indexed_end"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "indexed_end": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "samples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "scans"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "scans": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "ms",
+                "ms2",
+                "sim",
+                "mrm",
+                "dad"
+              ]
+            }
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "polarity": {
+            "enum": [
+              "+",
+              "-",
+              "both"
+            ]
+          },
+          "rt": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "items": false
+          },
+          "tic": {
+            "type": "object",
+            "required": [
+              "apex_rt",
+              "apex",
+              "sum"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "apex_rt": {
+                "type": "number"
+              },
+              "apex": {
+                "type": "number"
+              },
+              "sum": {
+                "type": "number"
+              }
+            }
+          },
+          "method": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "why": {
+            "enum": [
+              "refused",
+              "inferred",
+              "empty"
+            ]
+          },
+          "refused": {
+            "type": "object",
+            "required": [
+              "error_key",
+              "params"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "error_key": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "unindexed": {
+      "type": "object",
+      "required": [
+        "recovered",
+        "skipped"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "recovered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "samples_list/1",
+      "format": "SciexWiff",
+      "bytes": 4096,
+      "scan": {
+        "bytes": 1024,
+        "indexed_end": 1024
+      },
+      "samples": [
+        {
+          "id": 1,
+          "name": "Sample_A",
+          "scans": 10,
+          "size": 512,
+          "kinds": [
+            "ms"
+          ],
+          "types": [
+            "Full scan"
+          ],
+          "polarity": "+",
+          "rt": [
+            0.1,
+            1.0
+          ],
+          "tic": {
+            "apex_rt": 0.5,
+            "apex": 1000,
+            "sum": 5000
+          }
+        },
+        {
+          "id": 2,
+          "name": "Sample_Empty",
+          "scans": 0,
+          "size": 0,
+          "why": "empty"
+        },
+        {
+          "id": 3,
+          "name": "Sample_Refused",
+          "scans": 0,
+          "size": 0,
+          "why": "refused",
+          "refused": {
+            "error_key": "err.file.wiffScanType",
+            "params": {
+              "code": "16",
+              "experiment": "1",
+              "type": "EMC"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

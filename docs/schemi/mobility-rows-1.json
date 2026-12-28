@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mobility-rows/1",
+  "title": "mobility-rows/1: ion mobility, width, and CCS for requested feature rows",
+  "description": "Response of `/api/mobility` for a batch of ions in one file: unit (`k0` for 1/K0 or `ms` for drift time), extraction window `ppm`, gas mass (Da) and temperature (K), optional travelling-wave CCS `calibration`, and `rows` in request order. Each row starts with `[id, mobility, width, ccs]` (width and ccs may be null); optional `area=1` appends `[area, height, apex_rt]`, and optional `tops=1` appends `[valley_ends...]`. Code: crates/mzlab-core/src/mobility_rows.rs, ccs.rs, ccs_curve.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "unit",
+    "ppm",
+    "gas",
+    "temp",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "mobility-rows/1"
+    },
+    "unit": {
+      "type": "string",
+      "description": "Mobility axis unit (`k0` or `ms`)."
+    },
+    "ppm": {
+      "type": "number",
+      "description": "Extraction m/z tolerance (ppm)."
+    },
+    "gas": {
+      "type": "number",
+      "description": "Drift gas molar mass (Da)."
+    },
+    "temp": {
+      "type": "number",
+      "description": "Drift gas temperature (K)."
+    },
+    "calibration": {
+      "type": "object",
+      "required": [
+        "coefficient",
+        "exponent",
+        "t0"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "coefficient": {
+          "type": "number"
+        },
+        "exponent": {
+          "type": "number"
+        },
+        "t0": {
+          "type": "number"
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            ],
+            "items": false
+          },
+          {
+            "type": "array",
+            "minItems": 5,
+            "maxItems": 5,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            ],
+            "items": false
+          },
+          {
+            "type": "array",
+            "minItems": 7,
+            "maxItems": 7,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false
+          },
+          {
+            "type": "array",
+            "minItems": 8,
+            "maxItems": 8,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            ],
+            "items": false
+          }
+        ]
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "mobility-rows/1",
+      "unit": "k0",
+      "ppm": 20,
+      "gas": 28.0134,
+      "temp": 305,
+      "rows": [
+        [
+          1,
+          0.9,
+          0.02,
+          180.5
+        ],
+        [
+          2,
+          1.1,
+          null,
+          null
+        ]
+      ]
+    },
+    {
+      "schema": "mobility-rows/1",
+      "unit": "ms",
+      "ppm": 15,
+      "gas": 28.0134,
+      "temp": 300,
+      "calibration": {
+        "coefficient": 120.0,
+        "exponent": 0.5,
+        "t0": 0.1
+      },
+      "rows": [
+        [
+          1,
+          5.2,
+          0.3,
+          165.0,
+          1000.0,
+          500.0,
+          2.1,
+          [
+            5.0
+          ]
+        ]
+      ]
+    },
+    {
+      "schema": "mobility-rows/1",
+      "unit": "k0",
+      "ppm": 20,
+      "gas": 28.0134,
+      "temp": 305,
+      "rows": [
+        [
+          3,
+          0.85,
+          0.015,
+          172.0,
+          [
+            0.88
+          ]
+        ]
+      ]
+    }
+  ]
+}
