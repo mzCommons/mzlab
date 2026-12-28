@@ -168,6 +168,29 @@
     ],
     "seen": 1798434118
   },
+  "MSI-BRUKER-PIXEL": {
+    "branch": "claude/project-thread-ffhm11",
+    "created": 1798463973,
+    "expires": 1798492773,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/scantable.rs",
+      "crates/mzlab-core/src/scantable/raster.rs",
+      "crates/mzlab-lettori/src/bruker/header.rs",
+      "crates/mzlab-lettori/src/bruker/per_frame.rs",
+      "crates/mzlab-lettori/src/bruker/tables.rs",
+      "crates/mzlab-lettori/src/brukerflex/header.rs",
+      "crates/mzlab-lettori/src/brukerflex/listing.rs",
+      "crates/mzlab-lettori/tests/bruker_flex_containers.rs",
+      "crates/mzlab-lettori/tests/bruker_pixels.rs",
+      "crates/mzlab-lettori/tests/common_mcf/mod.rs",
+      "docs/agenti/ion-image.md",
+      "docs/manual/data/spectra.md",
+      "docs/schemi/ion-image-1.json"
+    ],
+    "seen": 1798463973
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798462084,
