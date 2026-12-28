@@ -22,6 +22,7 @@ from bench import flow_names as N  # noqa: E402
 from bench import flow_quality as Q  # noqa: E402
 from bench import flow_series as G  # noqa: E402
 from bench import flow_suite as U  # noqa: E402
+from bench import flow_suspects as P  # noqa: E402
 from bench import flow_tp as T  # noqa: E402
 from bench import identity_series as IS  # noqa: E402
 from bench import masscube_quality as C  # noqa: E402
@@ -210,6 +211,23 @@ def test_names_one_outcome_per_standard_and_rows_without_an_ms2_of_their_own():
     other = {**_hit(5, c), "ion": {"mz": 517.1265, "role": "adduct", "library": "[M+H]+"}}                         # the row at 500.1 is named by another of its ions
     whole = {"name": "whole", "mz": 517.1265, "rt": 9.0, "inchikey": c}
     assert N.score(rows, [other], [], [whole])["each"] == {"whole": "top1"} and N.score(rows, [], [], [whole])["each"] == {"whole": "no_row"}
+
+
+def test_suspects_count_each_kind_against_its_own_answer():
+    files = P.sequence()
+    assert [f["name"] for f in files if f["after"]] == [f"B{b}_{n}" for b in (1, 2) for n in ("Blank_wash", "Blank_end")]
+    known = [("spiked1", "spiked", True, 1.0), ("spiked2", "spiked", False, 2.0), ("contaminant1", "contaminant", False, 3.0), ("absent1", "absent", False, 4.0), ("absent2", "absent", False, 5.0)]
+    truth = {"instrument": "qtof", "seed": 0, "files": files, "suspects": [{"name": n, "what": w, "carried": c, "mz": 200.0, "rt": rt} for n, w, c, rt in known]}
+
+    def hit(row, name, rt, fold, pct=None):
+        return {"feature": row, "rt": rt, "adduct": "[M+H]+", "candidates": [{"name": name}], "presence": {"blank_fold": fold, "carryover": pct and {"pct": pct}}}
+    # spiked2 is found only at a wrong time, so it is not recovered; absent1 has a hit by chance
+    screen = {"hits": [hit(1, "spiked1", 1.05, 60.0, 3.5), hit(2, "spiked2", 7.0, None), hit(3, "contaminant1", 3.0, 1.1), hit(4, "absent1", 4.4, None)]}
+    areas = {f["name"]: 100.0 * f["spike"] for f in files}
+    r = P.score(truth, screen, {str(i): areas for i in range(1, 5)})
+    assert (r["recovery"], r["background_told"], r["spiked_as_background"], r["absent_with_a_hit"]) == (0.5, 1.0, 0.0, 1)
+    assert (r["carried"], r["carryover_measured"], r["carryover_error_pct"]) == (1, 1, 0.5)
+    assert {m: v["matrix_effect"] for m, v in r["matrices"].items()} == P.SUPPRESSION and r["broken"] == ["recovery"]
 
 
 def test_a_series_copy_keeps_the_mz_and_changes_heights_and_times(tmp_path):

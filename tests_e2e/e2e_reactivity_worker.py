@@ -1,5 +1,5 @@
 """The Fukui worker of Draw (mzlab/web/reactivity.js, reactivity-worker.js) in Chromium on the real modules `molkit` (3D gate) and `chem` (GFN2-xTB): an answer of `fukui-view/1` for a water
-molfile with its sum rules, the same request answered from the cache, a refused flat record with its key, a newer request making the running one stale, `cancel`, and a module with the
+molfile with its sum rules, the optional volume and its own cache entry, a refused flat record with its key, a newer request making the running one stale, `cancel`, and a module with the
 wrong SHA-256 that gives no number. Uses site/static/wasm-feat when built there, else builds both modules (cargo, wasm-bindgen); SKIP without cargo or wasm-bindgen.
 Run from the repo root: python3 tests_e2e/e2e_reactivity_worker.py"""
 # covers: mzlab/web/reactivity.js, mzlab/web/reactivity-worker.js, mzlab/web/feat-manifesto.js
@@ -70,6 +70,25 @@ try:
             o = run(WATER, True); assert o["ok"] and not o["cached"] and json.loads(o["text"])["solvent"] == "water", o
             assert pg.evaluate("R.fukuiCacheSize()") == 2
         step("the same request comes from the cache; water as solvent is another entry", cached)
+        def volume():
+            default = run(WATER)
+            assert default["cached"] and "volume" not in json.loads(default["text"])
+            request = "m => R.fukuiView({molfile: m}, {volume: true})"
+            answer = pg.evaluate(request, WATER)
+            assert answer["ok"] and not answer["cached"]
+            result = json.loads(answer["text"])
+            grid = result.pop("volume")
+            assert result == json.loads(default["text"]), "sampling changed the original geometry, values or maps"
+            nx, ny, nz = grid["n"]
+            assert grid["unit"] == "e/A3" and grid["step"] == 0.25
+            for name in ("f_plus", "f_minus"):
+                values = grid[name]
+                assert len(values) == nx * ny * nz and min(values) < 0 < max(values), name
+                assert abs(sum(values) * grid["step"] ** 3 - 1) < 0.01, name
+            again = pg.evaluate(request, WATER)
+            assert again["cached"] and again["text"] == answer["text"]
+            assert run(WATER) == default
+        step("signed volume is opt-in and cached separately from the original view", volume)
         def refused():
             o = run(FLAT); assert not o["ok"] and o["key"] == "error.fukui.notThreeD", o
         step("a flat record is refused by the gate with its key", refused)

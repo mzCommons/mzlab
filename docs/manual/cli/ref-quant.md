@@ -23,17 +23,17 @@ mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offse
 | `--min-sn` | string | min S/N |
 | `--offset` | string | m/z offset |
 | `--blank-pattern` | string | blank globs |
-| `--standards` | string | CSV id,conc or file names |
+| `--standards` | string | CSV id,conc or names |
 | `--rt-ref` | string | RT reference |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
 | `--log` | path | log |
 | `--format` | csv\|json | format |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--workers` | string | files at once |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | type |
+| `--scan-type` | string | scan-type |
 | `--cache` | path | sources folder |
 
 Output: Text, schema `quant-targets/1`.
@@ -62,9 +62,9 @@ mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecew
 | `--rt-gap` | string | min |
 | `--min-series` | string | in >=N series |
 | `--pad` | string | widen, min |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--origin` | on\|off | on adds an `origin` column (the series that hold the target, joined by `+`) to the list and `origin` and `origins` to --json (default off: the bytes of a run without it do not change) |
 | `--states` | list | for an aligned table (datafile:<F>:feature_state columns): each file is a series of the rows in these states, default detected,filled (words detected, filled, targeted, estimated); logged in `choices` |
 | `--blanks` | string | a feature table (.mzfeat) holding blank files, with --samples (its samples/1): the list gains the columns contaminant (yes, no, unknown), blank_fold, blank_value and rule of the inclusion list (`flow steps export.inclusion`); no row is removed |
@@ -90,10 +90,10 @@ mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol M
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | string | CSV id,conc or file names |
+| `--standards` | string | CSV id,conc or names |
 | `--targets` | list | CSV or JSON |
 | `--rt-tol` | string | window, min |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text. With `--json`: JSON.
 
@@ -113,10 +113,10 @@ mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | path | CSV id,conc or file names |
+| `--standards` | path | CSV id,conc or names |
 | `--unit` | string | conc. label |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Csv. With `--json`: JSON.
 
@@ -139,7 +139,7 @@ mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--o
 | `--samples` | path | samples/1 file |
 | `--set` | set | NAME=VALUE |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: CSV by default. `--json` returns `carryover/1`. `--dry-run` returns `carryover-plan/1`.
 

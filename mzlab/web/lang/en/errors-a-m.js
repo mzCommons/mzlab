@@ -113,6 +113,7 @@ I18N.add("en", {
   "err.sample.list": "“{text}” is not a list of samples: use numbers and ranges such as 1,3,5 or 2-4.",
   "err.sample.unknown": "This file has no sample {missing}: its samples are {ids}.",
   "err.function.unknown": "Function {function} of this file cannot be read that way. Functions open to correction: {have}.",
+  "err.lockMass.form": "“{text}” is not a choice for the lock mass correction: write on or off, or FILE:off for one file.",
   "err.function.form": "“{text}” is not a correction of a function: write 2=lock, 2=ms1 or 2=ms2, or FILE:2=lock for one file.",
   "err.sample.single": "--sample is for a file with several samples (.wiff): none of the inputs has more than one.",
   "err.cli.line": "The command line cannot be read: {message}.",

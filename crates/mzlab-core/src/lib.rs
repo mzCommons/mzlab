@@ -35,6 +35,7 @@ pub mod functions;
 pub mod nominal;
 pub mod pepsearch;
 pub mod peptide;
+pub mod peptide_panel;
 pub mod periodic;
 pub mod entropy;
 pub mod score_terms;
@@ -135,6 +136,7 @@ pub mod labmethods;
 pub mod kinetics;
 #[warn(clippy::unwrap_used, clippy::indexing_slicing, clippy::cast_possible_truncation)]
 pub mod jsonb;
+pub mod lock_mass;
 pub mod lockmass;
 pub mod lr;
 mod mapaxis;

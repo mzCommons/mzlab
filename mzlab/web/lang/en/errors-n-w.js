@@ -305,6 +305,8 @@ I18N.add("en", {
   "err.pair.request": "The pairing request is not JSON with a positive and a negative table.",
   "err.pair.empty": "Neither feature table has a row: give the table of each polarity.",
   "err.pair.table": "Row {row} of the table {table} cannot be used: {detail}. Each row needs mz and rt.",
+  "err.publink.whole": "{host} sends only whole files. Take the whole archive.",
+  "err.publink.notZip": "{name} is not a .zip. Only a .zip can be looked into.",
   "err.pair.param": "The value «{value}» of {name} cannot be used: see the range and the adduct forms in the help of table pair.",
   "warn.quant.targets.noBlank": "No file name matches the blank pattern: no row is flagged in_blank.",
   "warn.quant.targets.noStandard": "No file name matches the standard pattern: the ion ratios have no reference and are not judged.",
@@ -391,5 +393,7 @@ I18N.add("en", {
   "err.peptide.charge": "{charge} is not a charge an ion can have.",
   "err.peptide.noSite": "The peptide has no free site for all its modifications.",
   "err.peptide.noMass": "Residue {residue} at position {at} has no mass: write the mass of the gap after it, for example X[+113.084].",
-  "err.peptide.forms": "This peptide can be written in more than {limit} ways: give the site of some modifications."
+  "err.peptide.forms": "This peptide can be written in more than {limit} ways: give the site of some modifications.",
+  "err.peptidePanel.empty": "The peptide panel has no row.",
+  "err.peptidePanel.row": "Row {row} of the peptide panel cannot be used: {detail}. Each row needs peptide, charge and ion, for example y7."
 });

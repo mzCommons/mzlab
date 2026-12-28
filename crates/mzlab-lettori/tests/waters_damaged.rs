@@ -153,7 +153,9 @@ fn a_calibration_line_cut_leaves_out_its_function_never_uncalibrated() {
     let whole = read(flags_folder(0x4C));
     let mut f = flags_folder(0x4C);
     let (a, b) = FLAGS_CAL;
-    let cut = format!("$$ Acquired Name: FLAGS_001\r\n$$ Cal Function 1: {a},{b},T1\r\n$$ Cal Function 2: {a},1.00");
+    let cut = format!(
+        "$$ Acquired Name: FLAGS_001\r\n$$ Cal Function 1: {a},{b},T1\r\n$$ Cal Function 2: {a},1.00"
+    );
     *bytes(&mut f, "_HEADER.TXT") = cut.into_bytes();
     let r = read(f);
     let (n1, n2) = (of_function(&whole, 1).len(), of_function(&whole, 2).len());
@@ -426,4 +428,78 @@ fn a_subnormal_channel_mz_in_functns_inf_is_reported() {
         "{}",
         r.method
     );
+}
+
+/// `f` with the last bytes of the file `name`, from `at` on, never written.
+fn unwritten(f: &Files, name: &str, at: usize) -> Files {
+    let mut f = f.clone();
+    bytes(&mut f, name)[at..].fill(0);
+    f
+}
+
+/// The scans at the end of an index that was not written to its end have points but no time: they are lost, never read at 0 minutes.
+#[test]
+fn a_scan_whose_time_was_never_written_is_lost() {
+    let whole = read(folder_file());
+    assert!(!whole.losses.partial());
+    for (index, len) in [("_FUNC001.IDX", 3), ("_FUNC002.IDX", 3)] {
+        // the count and the TIC of the last row are there, its time is not, whole or in its upper bytes
+        for at in [56, 58] {
+            let r = read(unwritten(&folder_file(), index, at));
+            assert!(r.losses.partial(), "{index} from {at}");
+            let told = format!("1 of {len} scans damaged in {index}, left out");
+            assert!(r.method.contains(&told), "{}", r.method);
+            is_part(&r, &whole);
+        }
+    }
+}
+
+/// A channel of no counts is common, a scan of no counts next to a TIC is not.
+#[test]
+fn a_transition_scan_that_was_never_written_is_lost() {
+    for at in [0, 1, 9] {
+        let r = read(unwritten(&folder_file(), "_FUNC002.DAT", at));
+        let told = "function 2: 3 damaged scans left out";
+        let told = if at == 9 {
+            "function 2: 2 damaged scans left out"
+        } else {
+            told
+        };
+        assert!(r.method.contains(told), "from {at}: {}", r.method);
+    }
+}
+
+#[test]
+fn the_side_files_that_were_never_written_to_their_end_are_told() {
+    let mut f = folder_file();
+    with_traces(&mut f, &["Pressure A", "Pressure B"]);
+    let whole = read(f.clone());
+    let told = |f: Files, what: &str| {
+        assert!(!whole.method.contains(what), "{}", whole.method);
+        let r = read(f);
+        assert!(r.method.contains(what), "{what}: {}", r.method);
+    };
+    // the products of the two channels of function 2
+    told(
+        unwritten(&f, "_FUNCTNS.INF", 416 + 0x120),
+        "function 2: 2 channels without Q3 in _FUNCTNS.INF",
+    );
+    // from the name of the second trace on, and from its scale on
+    for at in [128 + 85, 128 + 85 + 22] {
+        told(
+            unwritten(&f, "_CHROMS.INF", at),
+            "no name, scale or unit for analog traces 2",
+        );
+    }
+    // every point, and the last three
+    for (at, n) in [(0, 5), (128 + 16, 3)] {
+        let what = format!("{n} damaged points left out");
+        told(unwritten(&f, "_CHRO001.DAT", at), &what);
+    }
+    // a header that ends at the end of a line, before the line of the calibration
+    let mut cut = f.clone();
+    let header = bytes(&mut cut, "_HEADER.TXT");
+    let at = header.windows(6).position(|w| w == b"$$ Cal").unwrap();
+    header.truncate(at);
+    told(cut, "function 1: no calibration line in _HEADER.TXT");
 }

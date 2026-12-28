@@ -255,6 +255,12 @@ impl Reader for Finished {
         }
         Ok(joined)
     }
+    // the rows hold no m/z that was corrected but the base peak: they are checked again
+    fn leave_lock_mass(&mut self, c: usize) -> Result<bool> {
+        self.seen.clear();
+        self.fixed.clear();
+        self.inner.leave_lock_mass(c)
+    }
     fn leave_profiles(&mut self) -> usize {
         self.seen.clear();
         self.fixed.clear();

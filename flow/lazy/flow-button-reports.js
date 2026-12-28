@@ -82,6 +82,7 @@
     function finish(/** @type {string} */ message) {
       if (worker) idle = window.setTimeout(stop, 60000);
       run.disabled = reopen.pick.disabled = false;
+      if (document.activeElement === cancel) run.focus();
       cancel.hidden = true;
       status.textContent = message;
     }
@@ -90,8 +91,10 @@
       if (!provenance || !data.samples) { abort(t("noManifest")); return; }
       const reports = Object.fromEntries([...selected].map(id => [id, {}]));
       status.textContent = t("loading");
-      run.disabled = reopen.pick.disabled = true;
       cancel.hidden = false;
+      // A report may start automatically while the user is reading another part of the dialog.
+      if (document.activeElement === run) cancel.focus();
+      run.disabled = reopen.pick.disabled = true;
       try {
         clearTimeout(idle);
         // in the app the native engine answers over `flow/reports`, with the same message in and out, so the package carries no report module (#7518)
@@ -108,10 +111,8 @@
           const kept = emerging && (emerging.result ?? emerging.payload ?? emerging.data);
           if (e.data.map && kept) kept.proposal = e.data.map;
           if (!result?.nodes || !result.inputs) { abort(because(e.data.failed)); return; }
-          const hadFocus = document.activeElement === cancel;
           finish(t("complete"));
           show(output, result, provenance, file, { ...data, doc: { ...data.doc, rows: [...(e.data.places || []), ...(data.doc?.rows || [])] } });
-          if (hadFocus) run.focus();
         };
         w.postMessage({ reports, provenance, samples: data.samples, attrib: data.doc, supplement: file.files?.[0] });
       } catch (_) { abort(t("failed")); }

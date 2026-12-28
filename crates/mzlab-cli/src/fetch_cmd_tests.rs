@@ -18,7 +18,16 @@ impl Net for Fake {
             None => Err(Error::new("err.publink.missing").with("host", "zenodo.org")),
         }
     }
+    fn from(&self, _: &str, _: u64) -> Result<Box<dyn Read>> {
+        panic!("no archive here")
+    }
+    fn size(&self, _: &str) -> Result<Option<u64>> {
+        panic!("no archive here")
+    }
 }
+
+#[path = "fetch_zip_tests.rs"]
+mod inside;
 
 fn fake() -> Fake {
     Fake(

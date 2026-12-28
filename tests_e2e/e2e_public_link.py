@@ -1,9 +1,10 @@
 # e2e_public_link: «Open link» on the start page (public-link.js, public-link-worker.js, the .wasm `publink`, mzlab_core::publink; docs/agenti/public-link.md).
 # An invented Zenodo record answered by the test: nothing is asked before the button is pressed; the list shows the files mzLab opens, with their sizes; the file opens like a dropped one;
 # a file that is not whole is refused; Cancel stops; an archive a browser cannot read says so without a request; no temporary file is left; the dialog fits a tablet.
+# «Look inside» lists a .zip and takes one file out of it with a small part of its bytes; a USI goes on to its MS2 scan; ?open= fills the field and asks nothing.
 # Needs the built site: python3 tools/prepara_sito.py
-# covers: mzlab/web/public-link, mzlab/web/zip-open, mzlab/web/shell.js, crates/mzlab-publink-wasm, crates/mzlab-core/src/publink
-import hashlib, json, os, shutil, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# covers: mzlab/web/public-link, mzlab/web/zip-open, mzlab/web/carica.js, mzlab/web/ricerca.js, crates/mzlab-publink-wasm, crates/mzlab-core/src/publink
+import hashlib, io, json, os, shutil, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mzml_grande   # before lib: lib puts tools/ first on the path, where a script of the same name lives
 from lib import *
 steps = []
@@ -16,15 +17,29 @@ TEMPS = """async () => { try { const c = await (await (await navigator.storage.g
 d = Path(tempfile.mkdtemp(prefix="e2e_publink_"))
 mz = d / "s.mzML"; mzml_grande.write(str(mz), n_ms1=60, n_ms2=0, peaks=40, seed=7, minutes=2.0)
 body = mz.read_bytes(); md5 = "md5:" + hashlib.md5(body).hexdigest()
+dda = d / "dda.mzML"; mzml_grande.write(str(dda), n_ms1=30, n_ms2=90, peaks=40, seed=9, minutes=3.0); dda = dda.read_bytes()
+z = io.BytesIO()
+with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:
+    f.writestr("day 1/big.raw", os.urandom(6 << 20)); f.writestr("day 1/inside.mzML", body); f.writestr("readme.txt", "x")
+z = z.getvalue()
 BASE = "https://zenodo.org/api/records/7000001"
 RECORD = json.dumps({"id": 7000001, "metadata": {"title": "Invented runs", "license": {"id": "cc-zero"}, "access_right": "open"}, "files": [
     {"key": "s.mzML", "size": len(body), "checksum": md5}, {"key": "bad.mzML", "size": len(body), "checksum": "md5:" + "0" * 32}, {"key": "slow.mzML", "size": len(body)}, {"key": "notes.pdf", "size": 4}]})
+TWO = "https://zenodo.org/api/records/7000002"
+SECOND = json.dumps({"id": 7000002, "metadata": {"title": "Invented archive"}, "files": [{"key": "dda.mzML", "size": len(dda)}, {"key": "runs.zip", "size": len(z)}]})
+taken = []
 asked, held = [], []
 
 def archive(route):
     u = route.request.url; asked.append(u)
     head = {"access-control-allow-origin": "*"}
     if u == BASE: route.fulfill(body=RECORD, headers=head, content_type="application/json")
+    elif u == TWO: route.fulfill(body=SECOND, headers=head, content_type="application/json")
+    elif u.endswith("/dda.mzML/content"): route.fulfill(body=dda, headers=head, content_type="application/octet-stream")
+    elif u.endswith("/runs.zip/content"):
+        if route.request.method == "OPTIONS": route.fulfill(status=204, headers={**head, "access-control-allow-headers": "range"}); return
+        a, b = map(int, route.request.headers["range"].removeprefix("bytes=").split("-")); taken.append(b + 1 - a)
+        route.fulfill(status=206, body=z[a:b + 1], headers=head, content_type="application/octet-stream")
     elif u.endswith("/slow.mzML/content"): held.append(route)
     elif u.startswith(BASE + "/files/"): route.fulfill(body=body, headers=head, content_type="application/octet-stream")
     else: route.fulfill(status=404, headers=head)
@@ -96,7 +111,35 @@ try:
             open_first(pg, timeout=240000); ready(pg, timeout=240000)
         step("a DOI gives the same record, and the file opens like a dropped one", loaded)
         step("no temporary file is left", lambda: wait_for_js(pg, TEMPS, timeout=60000))
-        step("only the archive of the link was asked", lambda: (_ for _ in ()).throw(AssertionError(asked)) if any(not u.startswith(BASE) for u in asked) else None)
+
+        def inside():
+            pg.click("#linkpick") if pg.is_visible("#linkpick") else pg.evaluate("PUBLINK.show()")
+            pg.fill("#pl-in", "zenodo:7000002"); pg.keyboard.press("Enter"); pg.wait_for_selector("#pl-list button", timeout=60000); shot(pg, "zip")
+            pg.focus("#pl-list button"); pg.keyboard.press("Enter"); pg.wait_for_selector("#pl-list ul li", timeout=60000); shot(pg, "inside")
+            assert pg.evaluate("[...document.querySelectorAll('#pl-list ul span')].map(x => x.textContent)") == ["day 1/big.raw", "day 1/inside.mzML"]
+            assert pg.evaluate("document.activeElement.closest('ul').getAttribute('aria-label')") == "runs.zip" and sum(taken) < 70000, taken
+            pg.check("#pl-list > li:nth-child(2) > label input"); pick("day 1/inside.mzML"); assert "Open 1 file (" in pg.inner_text("#pl-go")
+            pg.set_viewport_size({"width": 820, "height": 1180}); frames(pg, 3); shot(pg, "inside-820")
+            assert pg.evaluate("(l => l.scrollWidth <= l.clientWidth)(document.querySelector('#pl-list'))"); pg.set_viewport_size({"width": 1280, "height": 800})
+            pg.click("#pl-go"); pg.wait_for_function("UPBUSY === 0 && ST.files.some(f => f.name === 'inside.mzML')", timeout=240000); ready(pg, timeout=240000)
+            assert sum(taken) < 70000 + len(body), (taken, len(z))
+        step("Look inside lists a .zip and one file of it opens; the big one beside it is never downloaded", inside)
+
+        def usi():
+            pg.evaluate("PUBLINK.show()"); pg.fill("#pl-in", "mzspec:ZENODO-7000002:dda.mzML:scan:43"); pg.keyboard.press("Enter")
+            pg.wait_for_selector("#pl-list li", timeout=60000); pg.wait_for_function("!document.querySelector('#pl-go').disabled"); pg.click("#pl-go")
+            pg.wait_for_function("E.files.some(f => f.file.startsWith('dda.mzML') && f.vis)", timeout=60000)
+            wait_for_js(pg, "E.panels.some(q => q.type === 'spec' && q.dda && q.sid != null && E.files[q.k].file.startsWith('dda.mzML') && q.sid === 42)", timeout=60000); ready(pg, timeout=240000); shot(pg, "usi")
+        step("a USI opens its file and shows its MS2 scan", usi)
+        step("only the archive of the link was asked", lambda: (_ for _ in ()).throw(AssertionError(asked)) if any(not u.startswith((BASE, TWO)) for u in asked) else None)
+
+        def address():
+            n = len(asked); pg.goto(pg.url.split("?")[0].split("#")[0] + "?open=zenodo%3A7000002")
+            pg.wait_for_selector("#publinkdlg[open]", timeout=60000)
+            assert pg.input_value("#pl-in") == "zenodo:7000002" and pg.evaluate("document.activeElement.id") == "pl-go" and len(asked) == n, asked[n:]
+            pg.keyboard.press("Enter"); pg.wait_for_selector("#pl-list li", timeout=60000); pg.keyboard.press("Escape")
+            pg.wait_for_selector("#publinkdlg", state="hidden"); wait_for_js(pg, "!location.search.includes('open=')", timeout=10000)
+        step("?open= opens the dialog with the code in the field, asks nothing by itself and leaves the address after", address)
 finally:
     for h in held:
         try: h.abort()

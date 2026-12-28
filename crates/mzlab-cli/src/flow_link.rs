@@ -3,17 +3,20 @@
 //! interpreted (`interp::run::run_to_with`: modification, linked MS2, comparison with the parent). The `.mzfeat` that comes out holds the blocks
 //! `tp/2` and `interp/1` that `tp.network` reads. The table has to be one this plan made: its lineage gives the `.mzfeatf` of the files and the recipe.
 
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use mzlab_core::budget::MemBudget;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::Job;
+use mzlab_core::pace::Pace;
 use mzlab_feat::interp::ms2link::LinkParams;
 use mzlab_feat::interp::run::run_to_with;
 use mzlab_feat::parent::parent_of;
 use mzlab_feat::store::Slice;
 use mzlab_feat::tp::TpRoles;
+use mzlab_ops::run::feat::link_pace::{self, Part, Told};
 use mzlab_ops::run::feat::run_tp::{link_evidence, LinkParent, Series as LinkSeries};
 
 use crate::flow::{all_inputs, read_all, read_one, FileRunner, Lineage, Made};
@@ -85,7 +88,23 @@ fn link_bytes(
     let polarity = given_polarity(job);
     let clock = Instant::now();
     let (mut stored, mut again) = (Files(lin.peaks.clone()), Files(lin.peaks.clone()));
-    let mut reopen = |k: usize| ixs.get(k);
+    let gate = r.gate(job);
+    let mut tell = gate.pace();
+    let pace = RefCell::new(Pace::new(&mut tell));
+    let part = Cell::new(Part::Rows);
+    let said = |p: Part, k: usize| {
+        let done = link_pace::at(p, k, ixs.all().len());
+        pace.borrow_mut().at(done, link_pace::WHOLE);
+    };
+    let mut reopen = |k: usize| {
+        said(part.get(), k);
+        ixs.get(k)
+    };
+    let hypotheses_at = |k: usize| said(Part::Hypotheses, k);
+    let mut stored = Told {
+        peaks: &mut stored,
+        tell: &hypotheses_at,
+    };
     let mut laps = Vec::new();
     let made = link_evidence(
         rules.unwrap_or(RULES),
@@ -110,6 +129,7 @@ fn link_bytes(
         &MemBudget::mb(r.budget.job_mb()),
         &mut |_| laps.push(clock.elapsed()),
     )?;
+    part.set(Part::Interpretation);
     let mut infusion = made.infusion.map(|k| ixs.get(k)).transpose()?;
     let mut out = Vec::new();
     run_to_with(

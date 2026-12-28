@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::mzidx::Stats;
 use mzlab_core::readers::{Limits, Reader};
-use mzlab_core::{mzidx_par, readers_centroids, upload, Error};
+use mzlab_core::{mzidx_par, upload, Error};
 
 use crate::idx_progress::SCANS;
 use crate::idxbuild::{cancelled, IdxBuilder};
@@ -25,11 +25,12 @@ impl IdxBuilder {
             let files = snapshot(nat, stop)?;
             let opener = || open_nat(nat, files());
             let l = early_then_open(p, nat.c, files(), opener)?;
-            let mut par =
-                mzidx_par::parallel_reader(l.format(), nat.centroid).then(|| mzidx_par::Par {
+            let mut par = mzidx_par::parallel_reader(l.format(), nat.shape.centroid).then(|| {
+                mzidx_par::Par {
                     open: &opener,
                     decoders: mzidx_par::decoders(),
-                });
+                }
+            });
             // test aid: a wait at the first step of the scans (`early::test_index_pause`, none in the app)
             let mut waited = false;
             let mut step = |d: usize, t: usize| {
@@ -50,7 +51,7 @@ impl IdxBuilder {
             let taken = |v: &[upload::Fingerprint]| {
                 let sha1: Vec<_> = v.iter().map(|f| (f.dim, f.sha1.clone())).collect();
                 natives::remember_sha1(&nat.members, &sha1);
-                let w = natives::warm::WARM.start(nat.members.clone(), nat.centroid, nat.c);
+                let w = natives::warm::WARM.start(nat.members.clone(), nat.shape, nat.c);
                 *warm.lock().unwrap_or_else(|e| e.into_inner()) = Some(w);
             };
             upload::with_parallel_prints_then(
@@ -120,11 +121,7 @@ pub(crate) fn early_then_open(
 fn open_nat(nat: &Nat, mut fs: mzlab_core::readers::FileSet) -> Result<Box<dyn Reader>, Error> {
     upload::without_sha1(&mut fs);
     let l = mzlab_lettori::open_sample(fs, &Limits::desktop(), Some(nat.id))?;
-    Ok(if nat.centroid {
-        readers_centroids::centroidato(l)
-    } else {
-        l
-    })
+    Ok(nat.shape.of(l))
 }
 
 /// Bytes copied between two looks at the stop flag.

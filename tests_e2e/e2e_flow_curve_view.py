@@ -99,7 +99,9 @@ try:
             assert [len(g["table"]) for g in got] == [8, 8], got
             assert got[0]["table"][0] == ["std1", "L1", "0.5", "0.01829", "2", "yes", "", "0.01754", "0.0007461", "0.5305", "106.1", "detected", "20"], got[0]["table"][0]
             cap = pg.locator(".flx-res caption", has_text="Calibration lines of cu.json"); assert "2 of 2 rows" in cap.inner_text(), cap.inner_text()
-            lg = pg.locator(".flx-res caption", has_text="Automatic choices and exclusions of cu.json"); assert "2 of 2 rows" in lg.inner_text(), lg.inner_text()
+            lg = pg.locator(".flx-res caption", has_text="Automatic choices and exclusions of cu.json"); assert "3 of 3 rows" in lg.inner_text(), lg.inner_text()
+            # the blank of the invented series is a third of the lowest standard: the log says it in words
+            assert "blank over 20% of the lowest standard" in lg.locator("xpath=..").inner_text(), lg.locator("xpath=..").inner_text()
             has = pg.evaluate("[...document.querySelectorAll('.flx-res [data-cal=chart]')].every(s => s._tdBtn || s.closest('figure').querySelector('table'))")
             assert has, "every chart has its data table"
         step("each curve has its standards table with accuracy; the curves and the log are tables", tables)

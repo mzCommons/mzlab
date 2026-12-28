@@ -11,6 +11,8 @@
   "flow.tps.why.sharedTip": "Tooltip of that reason.",
   "flow.tps.why.peaks": "Reason: nothing in the spectrum can be compared with the structures.",
   "flow.tps.why.peaksTip": "Tooltip of that reason.",
+  "flow.tps.why.unit": "Reason: the run has unit-resolution data, which cannot tell whole structures apart.",
+  "flow.tps.why.unitTip": "Tooltip of that reason.",
   "flow.tps.why.change": "Reason: the change of formula is not in the list of known reactions.",
   "flow.tps.why.changeTip": "Tooltip of that reason.",
   "flow.tps.why.site": "Reason: the reaction is known, but no part of the parent fits its rule.",

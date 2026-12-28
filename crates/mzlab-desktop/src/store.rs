@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use crate::path_text::real;
+use crate::shape::Shape;
 use mzlab_core::Error;
 use serde_json::{json, Value};
 
@@ -325,20 +326,20 @@ pub(crate) fn stamp(path: &Path) -> Option<(u64, u64)> {
 }
 
 /// A sample of a maker's file: which sample (`c`) of which dataset (`ds`, one key for the samples that share the members), the members as
-/// `(name relative to the dataset, path)` and whether the profile scans are read as centroids.
+/// `(name relative to the dataset, path)` and how its scans are read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Nat {
     pub ds: String,
     pub c: usize,
     pub id: u32,
-    pub centroid: bool,
+    pub shape: Shape,
     pub members: Vec<(String, PathBuf)>,
 }
 
 impl Nat {
     fn to_json(&self) -> Value {
         let members: Vec<Value> = self.members.iter().map(|(n, p)| json!([n, p.to_string_lossy()])).collect();
-        json!({ "ds": self.ds, "c": self.c, "id": self.id, "centroid": self.centroid, "members": members })
+        json!({ "ds": self.ds, "c": self.c, "id": self.id, "centroid": self.shape.centroid, "measured": self.shape.measured, "members": members })
     }
 
     fn from_json(v: &Value) -> Option<Nat> {
@@ -347,7 +348,7 @@ impl Nat {
             ds: v["ds"].as_str().unwrap_or("").to_string(),
             c: v["c"].as_u64().unwrap_or(0) as usize,
             id: v["id"].as_u64().unwrap_or(0) as u32,
-            centroid: v["centroid"].as_bool().unwrap_or(false),
+            shape: Shape::from_json(v),
             members,
         })
     }

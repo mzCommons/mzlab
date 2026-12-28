@@ -119,6 +119,8 @@ try:
             assert d.locator("[data-k=batches]").count() == 0
             # accuracy 111.1, 77.8 and 111.1 % in the table: the middle one is outside 15 %
             assert "Standards 2/3 within limits" in d.locator("[data-qcal-checks]").inner_text(), d.inner_text()
+            # three standards: too few levels to judge the highest one; one transition: no ion ratio
+            assert "Highest standard" not in d.inner_text() and "Ion ratio 0" not in d.inner_text()
             pg.keyboard.press("Escape")
             pg.evaluate("""() => { const x = NB.sampleEx = NB.sampleEx || {};
                 E.files.forEach((f, i) => { const k = fileBase(f.file); x[k] = { ...(x[k] || {}), batch: i === 3 ? 'second' : 'first' }; }); }""")
@@ -139,6 +141,34 @@ try:
             pg.keyboard.press("Escape"); pg.locator("#manint [data-qcal]").click()
             pg.wait_for_function("document.querySelector('#qcal-dlg[open]') && document.querySelectorAll('#qcal-dlg .qcal-one').length === 1 && !document.querySelector('#qcal-dlg [data-k=batches]')", timeout=60000)
         step("a line for each batch, with the checks of the engine", batches)
+        def signs():
+            """A saturated highest standard and an ion ratio out of the band, on a table with invented areas for the files open here."""
+            pg.keyboard.press("Escape")
+            pg.evaluate("""async () => {
+                const roles = E.files.map(f => ({ role: f.role, conc: f.conc })), src = NB.qcal;
+                [1, 2, 4, 20].forEach((c, i) => Object.assign(E.files[i], { role: 'std', conc: c, cunit: 'ng/mL' }));
+                const name = i => E.files[i].file.replace(/\\.mzML$/i, ''), ratio = [0.5, 0.5, 0.5, 1];
+                const rows = [100, 200, 400, 1000].flatMap((a, i) => [`"${name(i)}",300>100,${a},,,,,`,
+                    `"${name(i)}",300>200,${a * ratio[i]},${ratio[i]},0.5,0.25,${i < 3 ? 'pass,pass' : 'fail,fail'}`]);
+                await QUANCURVE.open(['sample,channel,area,ion_ratio,ion_ratio_ref,ion_ratio_tol,ion_ratio_eu,ion_ratio_40\\n' + rows.join('\\n') + '\\n']);
+                window.__before = { roles, src };
+            }""")
+            d = pg.locator("#qcal-dlg[open]"); d.wait_for(timeout=60000)
+            line = d.locator("[data-qcal-checks]").first.inner_text()
+            assert "Highest standard reads 50%" in line and "Ion ratio 3/4 pass" in line, line
+            said = d.locator(".qcal-warn").inner_text()
+            assert "saturated" in said and "ion ratio more than 40%" in said and "blank" not in said, said
+            assert d.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+            if SHOT:
+                for w, h in ((1280, 900), (1440, 900), (1024, 768), (768, 1024)):
+                    pg.set_viewport_size({"width": w, "height": h})
+                    pg.screenshot(path=os.path.join(SHOT, f"quancurve-signs-{w}.png"), full_page=False)
+                pg.set_viewport_size({"width": 1280, "height": 900})
+            pg.keyboard.press("Escape")
+            pg.evaluate("""() => { __before.roles.forEach((v, i) => Object.assign(E.files[i], v)); NB.qcal = __before.src; renderFileList(); }""")
+            pg.locator("#manint [data-qcal]").click()
+            pg.wait_for_function("document.querySelector('#qcal-dlg[open]') && document.querySelectorAll('#qcal-dlg .qcal-pt').length === 3", timeout=60000)
+        step("a saturated standard and an ion ratio out of the band are said", signs)
         def model():
             pg.focus("#qcal-dlg [data-k=model]")
             pg.select_option("#qcal-dlg [data-k=model]", "quadratic")

@@ -55,7 +55,7 @@ mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)
 |---|---|---|
 | `--ms1` | path | ms1 |
 | `--request` | string | JSON |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `querychecks/1`.
 

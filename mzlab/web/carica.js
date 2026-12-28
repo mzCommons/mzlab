@@ -105,6 +105,8 @@
     if (!e.ctrlKey || !e.altKey || e.metaKey || (e.key !== "p" && e.key !== "P" && e.code !== "KeyP")) return;
     e.preventDefault(); var u = new URL(location.href); u.searchParams.set("perf", "1"); location.href = u.href;
   });
+  // ?open=LINK: the «Open link» window opens with the link in its field (public-link.js)
+  if (new URLSearchParams(location.search).get("open")) modules.push("m:public-link.js");
   if (window.MZLAB_DESKTOP) classic.push("aggiorna.js");   // the updater of the desktop app: in a browser it has nothing to do
   var rest = classic.concat(["upload-helpers.js","shell.js"], modules);
   var i = 0, all = [], release = function () {};

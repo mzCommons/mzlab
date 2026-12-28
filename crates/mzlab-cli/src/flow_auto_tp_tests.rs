@@ -24,6 +24,7 @@ fn f(name: &str, acq: &str, res: &str, pol: i8) -> Facts {
         samples: 1,
         sample: String::new(),
         container: String::new(),
+        lock_mass: String::new(),
         functions: String::new(),
         role: String::new(),
         time_min: None,

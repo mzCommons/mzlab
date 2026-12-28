@@ -108,6 +108,14 @@ pub(crate) fn index_job(r: &FileRunner, job: &Job) -> Result<Made> {
     Ok(made)
 }
 
+/// The choice of the plan (`lock_mass` of a step that reads the files of the makers) for this item.
+pub(crate) fn lock_mass_off(r: &FileRunner, job: &Job) -> Result<bool> {
+    let Some(text) = job.param("lock_mass").and_then(|v| v.str()) else {
+        return Ok(false);
+    };
+    mzlab_core::lock_mass::off_for(text, &r.source_name(&job.inputs[0].1[0]))
+}
+
 /// The corrections of the plan (`functions` of the step) written in the index of this item.
 fn read_as_planned(r: &FileRunner, job: &Job, index: &Path) -> Result<()> {
     let text = job.resolved.params.iter().find(|p| p.0 == "functions");
