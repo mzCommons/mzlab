@@ -23,14 +23,29 @@ pub struct View {
 }
 
 impl Last {
-    pub fn load(dir: &Path) -> Last {
-        let Ok(b) = std::fs::read(dir.join(FILE)) else {
-            return Last::default();
+    /// Reads `last-session.json` distinguishing missing (`Ok(None)`) from unreadable/damaged (`Err`).
+    pub(crate) fn load_checked(dir: &Path) -> std::io::Result<Option<Last>> {
+        let b = match std::fs::read(dir.join(FILE)) {
+            Ok(b) => b,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e),
         };
-        let mut l: Last = serde_json::from_slice(&b).unwrap_or_default();
+        let mut l: Last = serde_json::from_slice(&b)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
         let mut seen = std::collections::HashSet::new();
         l.paths.retain(|p| seen.insert(p.clone()));
-        l
+        Ok(Some(l))
+    }
+
+    pub fn load(dir: &Path) -> Last {
+        match Last::load_checked(dir) {
+            Ok(Some(l)) => l,
+            Ok(None) => Last::default(),
+            Err(e) => {
+                eprintln!("warning: could not read {FILE}: {e}");
+                Last::default()
+            }
+        }
     }
 
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
@@ -46,10 +61,19 @@ impl Last {
     }
 
     /// Whether a run that held `paths` becomes the last session: not a run that held none, nor one whose files are all gone from the disk while the earlier
-    /// session still has files there (the start page would hide its button and offer nothing to reopen). `exists` is the disk test.
+    /// session still has files there (or cannot be read, so a damaged file is not silently overwritten). `exists` is the disk test.
     pub fn replaced_by(dir: &Path, paths: &[PathBuf], exists: &dyn Fn(&Path) -> bool) -> bool {
-        !paths.is_empty()
-            && (paths.iter().any(|p| exists(p)) || !Last::load(dir).paths.iter().any(|p| exists(p)))
+        if paths.is_empty() {
+            return false;
+        }
+        if paths.iter().any(|p| exists(p)) {
+            return true;
+        }
+        match Last::load_checked(dir) {
+            Ok(Some(old)) => !old.paths.iter().any(|p| exists(p)),
+            Ok(None) => true,
+            Err(_) => false,
+        }
     }
 
     /// Like `keep`, under the rule of `replaced_by`.
