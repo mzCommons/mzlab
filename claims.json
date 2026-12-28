@@ -171,19 +171,6 @@
     ],
     "seen": 1798449955
   },
-  "TIM-J1": {
-    "branch": "codex/tim-j1",
-    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
-    "created": 1798452260,
-    "expires": 1798538660,
-    "lease": 86400,
-    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
-    "paths": [
-      "validazione/tp/timololo/j1.md",
-      "validazione/tp/timololo/j1.py"
-    ],
-    "seen": 1798452260
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
