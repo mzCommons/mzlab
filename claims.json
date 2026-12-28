@@ -45,18 +45,5 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798393473
-  },
-  "UI-8987": {
-    "branch": "codex/parent-region-brackets-8987",
-    "checkout": "e5a8f594cb034c35b544a2e67f188d31",
-    "created": 1798421535,
-    "expires": 1798435935,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "flow/lazy/parent-regions.js",
-      "tests_e2e/e2e_parent_regions.py"
-    ],
-    "seen": 1798421535
   }
 }
