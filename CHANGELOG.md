@@ -10,12 +10,15 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A damaged mzML with numpress arrays, where an element lost its end, no longer stops the reader: the error says that the file is damaged.
 - A copy of a Thermo `.raw` that stopped, but has the right length because its end is zeros, says that a part is missing. It opened with scans without points, MS2 shown as MS1 or detectors missing, and no notice (#9130).
 - Thermo `.raw` files of a TSQ 8000 or TSQ 9610 (GC-MS/MS): each scan now says if its peaks saturated the detector. Before, mzLab left this out and warned that the scan trailer was not found.
+- Thermo `.raw` files with ultraviolet photodissociation (UVPD): the time of the light, in milliseconds, is no longer shown and exported as a collision energy in eV. The scan filter of a Q Exactive UHMR gives the m/z range the method asked for (#9099).
 - **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
+- Shimadzu `.qgd` and `.lcd` files whose end is zeros, as a stopped download leaves them, open with the scans that arrived and a notice. They were refused as a whole. A Data Explorer `.t2d` that lacks its last bytes opens too, and a Shimadzu Q-TOF or IT-TOF copy that lost a method or a log says so (SHORT-COPY-REST, #8839).
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
 
 ### Added
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
+- A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
 - **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).
 
 ## [1.4.0] - 2026-12-28
@@ -94,7 +97,6 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Trace units**: charts, hover values, exported tables and command output now show the unit reported by each collector. Traces with different units no longer share a misleading axis label.
 - Thermo `.raw` files with EThcD or ETciD spectra: one precursor with its charge and the name of the method. On a Fusion or a Lumos such a scan was shown as two precursors isolated together (`msx`), and on an LTQ Orbitrap the added collision was not said. The spectra themselves were right. A `.raw` whose scans all isolate several precursors can now be converted with its profiles, and its source voltage is written.
 - Thermo `.raw` files of a Fusion, Lumos, Eclipse or Ascend with a stepped collision energy: the energy of a spectrum is the one the instrument shows in the scan filter, the step in the middle. It was the mean of the steps, as on a Q Exactive, so two energies could differ between the `.raw` and its mzML.
-- Thermo `.raw` files with ultraviolet photodissociation (UVPD): the time of the light, in milliseconds, is no longer shown and exported as a collision energy in eV. The scan filter of a Q Exactive UHMR gives the m/z range the method asked for (#9099).
 - A `.zip` that carries the name of a run (`S1.raw`, `S1.d` or `S1.wiff`, as some public archives give it) opens like any `.zip` on the site and in the app, and the CLI says to unzip it. It was called a damaged file (ZIP-OTHER-NAME, #8759).
 - **Library search leaves out matches that say nothing**: a library spectrum that shares no peak with yours, or whose entropy and cosine are both below 0.10, is not listed any more. When nothing is left, the window says "No valid match". `spectrum match --set min_shared=0` still lists them all, and the analog search does not change (LIB-SCORE-FLOOR).
 - SCIEX `.wiff` files with MRM, `.cdf` files and Waters `.raw` folders that lost a part to a stopped download, where the file holds zeros: the cycles and spectra of that part are counted as damaged, with a notice. They were shown as a measured zero (BLANK-PARTS, #8720).

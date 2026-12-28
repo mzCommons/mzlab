@@ -40,27 +40,37 @@ pub(super) fn zeros_from<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<Opti
     Ok((len - end >= FEWEST).then_some(end))
 }
 
+/// Whether the `n` bytes at `at` are all in the file and all 0.
+fn zeros_at<R: Read + Seek>(r: &mut BinaryReader<R>, at: u64, n: u64, len: u64) -> Result<bool> {
+    if at.saturating_add(n) > len {
+        return Ok(false);
+    }
+    r.seek_to(at)?;
+    Ok(r.read_bytes(n as usize)?.iter().all(|&b| b == 0))
+}
+
 /// Where the file stops, when the zeros at its end cover a run header, a row of a scan index or a scan event of a controller at `addrs`.
-/// The reader is left anywhere.
+/// The end of the file is read only when one of these structures is blank: the head of a whole file is read without it. The reader is left anywhere.
 pub(super) fn end_of_copy<R: Read + Seek>(
     r: &mut BinaryReader<R>,
     version: u32,
     addrs: &[u64],
 ) -> Result<Option<u64>> {
     let len = r.length()?;
-    let Some(end) = zeros_from(r)? else {
-        return Ok(None);
-    };
     let row = ScanIndexEntry::min_size_for_version(version);
     let event = ScanEventPreamble::size_for_version(version) as u64;
+    // where the last of the blank structures starts
+    let mut blank_from: Option<u64> = None;
     for &addr in addrs.iter().filter(|&&a| a != 0 && a < len) {
         r.seek_to(addr)?;
-        let header = RunHeader::read(r, version);
         // a structure past the end of the file is a plain cut, which the other checks already say
-        let Ok(h) = header else { continue };
+        let Ok(h) = RunHeader::read(r, version) else {
+            continue;
+        };
         // the last bytes of a header can be 0: its own address, near its end, never is
-        if end < r.position() && h.own_addr == 0 {
-            return Ok(Some(end));
+        if h.own_addr == 0 {
+            blank_from = blank_from.max(Some(r.position() - 1));
+            continue;
         }
         let scans = u64::from(compute_num_scans(
             h.sample_info.first_scan_number,
@@ -70,14 +80,23 @@ pub(super) fn end_of_copy<R: Read + Seek>(
         if scans == 0 || h.nsegs == 0 || h.scan_index_addr <= addr {
             continue;
         }
-        let rows = h.scan_index_addr.saturating_add(scans.saturating_mul(row));
+        let last_row = h
+            .scan_index_addr
+            .saturating_add((scans - 1).saturating_mul(row));
+        if zeros_at(r, last_row, row, len)? {
+            blank_from = blank_from.max(Some(last_row));
+        }
         let (events, trailer) = (h.scan_trailer_addr, h.scan_params_addr);
-        let blank_event = events > addr
-            && (events + event + 1..=len).contains(&trailer)
-            && end <= trailer - event;
-        if (rows <= len && end <= rows - row) || blank_event {
-            return Ok(Some(end));
+        if events > addr
+            && trailer > events.saturating_add(event)
+            && zeros_at(r, trailer - event, event, len)?
+        {
+            blank_from = blank_from.max(Some(trailer - event));
         }
     }
-    Ok(None)
+    let Some(from) = blank_from else {
+        return Ok(None);
+    };
+    // zeros in the middle of a file are damage of another kind
+    Ok(zeros_from(r)?.filter(|&end| end <= from))
 }

@@ -361,7 +361,12 @@ pub fn scan_profile(h: u32, c: u32, k: u32) -> Result<Option<Vec<u8>>, JsValue> 
     with_sessions(|s| s.scan_profile(h, c as usize, k as usize))
 }
 /// The points of a scan with their ion mobility, for the `mobility` module of the page (`mobility_frames`).
-#[cfg(any(feature = "aperti", feature = "bruker", feature = "agilent"))]
+#[cfg(any(
+    feature = "aperti",
+    feature = "bruker",
+    feature = "agilent",
+    feature = "waters"
+))]
 #[wasm_bindgen]
 pub fn frame(h: u32, c: u32, k: u32) -> Result<Vec<u8>, JsValue> {
     with_sessions(|s| s.frame(h, c as usize, k as usize))

@@ -29,7 +29,7 @@ def test_kinds_of_file():
 def test_reader_families_list_runs_without_opening_them():
     # The same module as the page, including native SCIEX companions and method files.
     names = ["a.mzXML", "b.CDF", "c.nc", "d.mzML.gz", "e.mzXML.gz", "f.mzData", "g.mzMLb",
-             "h.mz5", "i.mzpeak", "j.LCD", "k.qgd", "l.RAW", "m.wiff", "n.mzML"]
+             "h.mz5", "i.mzpeak", "j.LCD", "k.qgd", "l.RAW", "m.wiff", "n.mzML", "o.mea.gz"]
     r = run("""(async()=>{
       global.window={};
       const src=require('fs').readFileSync(%s,'utf8');
@@ -107,3 +107,11 @@ def test_desktop_side_opens_a_folder_dataset_as_all_its_files():
       return [ok,bad]})()""" % str(desk)
     out = subprocess.run(["node", "-e", "(async()=>{const r=await(" + code + ");console.log(JSON.stringify(r));process.exit(0)})()"], check=True, capture_output=True, encoding="utf-8").stdout
     assert json.loads(out) == [["sub/r.D/AcqData/MSScan.bin", "sub/r.D/GC.ini"], "gone"]
+
+
+def test_the_app_takes_every_packed_run_as_it_is():
+    """`moduliToNat` (shell.js) gives the native side of the app the files of these endings; one left out would ask for the page's own inflate, which the app has not."""
+    src = JS.with_name("lettori-famiglie.js").as_uri()
+    out = subprocess.run(["node", "--input-type=module", "-e", f"globalThis.window={{}};await import({src!r});console.log(JSON.stringify(Object.values(window.LETTORI_FAM).flatMap(f=>f.soloModulo).filter(e=>e.endsWith('.gz'))))"],
+                         check=True, capture_output=True, encoding="utf-8").stdout
+    assert sorted(json.loads(out)) == [".mea.gz", ".mzml.gz", ".mzxml.gz"]

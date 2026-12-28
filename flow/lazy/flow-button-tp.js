@@ -96,6 +96,7 @@
   /** The TP option of a request: the molecule picked, else every record that has the name typed.
    * @param {string} query @param {any} chosen @param {string} adduct @param {boolean} confirmed @param {string} profile */
   async function asked(query, chosen, adduct, confirmed, profile) {
+    if (!chosen) query = G.MOLUI.formulaInput(query);
     let candidates = chosen ? [chosen] : [];
     if (!chosen) {
       const typed = query.replace(/\s/g, "");
@@ -113,6 +114,7 @@
   async function searchBox(host, files, adduct, take) {
     const unit = files.some(f => f.resolution === "lr");
     let mass = 0;
+    if (!G.MOLUI) await app("molui.js");
     const m = await app("molecules-field.js"), { ion } = await app("molecules-archive.js");
     const input = m.field(host, {
       texts: { label: I18N.t("flow.tp.molecule"), placeholder: I18N.t("flow.goal.placeholder"), none: I18N.t("flow.tp.no.match"), count: (/** @type {number} */ n) => I18N.t("flow.tp.matches", { n }) },
