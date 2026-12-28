@@ -61,6 +61,14 @@ try:
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
             facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation")
             expect(facts.get_by_text("glucuronide loss in the MS2", exact=True)).to_have_count(1); expect(facts.get_by_text("Note", exact=True)).to_have_attribute("title", re.compile("does not change the score"))
+            panel = one.locator(".flow-tps")
+            expect(panel.locator(".tp-said")).to_be_visible(timeout=60000)
+            if not panel.locator(".tp-said").inner_text().startswith("One structure"):
+                select = panel.get_by_role("combobox", name="Alternative structures by relative support")
+                expect(select).to_have_value("")
+                expect(panel.locator(".tp-molecule")).to_contain_text("Choose an alternative")
+                expect(panel.locator(".tp-peaks, .tp-molecule svg, [aria-pressed=true]")).to_have_count(0)
+                select.select_option(index=0)
             expect(one.locator(".flow-tps .tp-molecule svg")).to_be_visible(timeout=60000)
             for title in ("Chromatogram", "Proposed structures", "Areas", "Isotopes"): expect(one.get_by_role("heading", name=title, exact=True)).to_have_count(1)
             assert one.locator(".flow-ms2, .flow-zone").count() == 0      # the same spectrum and the same place are not shown twice

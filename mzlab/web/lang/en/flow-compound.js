@@ -59,6 +59,7 @@ I18N.add("en", {
   "flow.one.chart.isotope": "{name} measured {seen}%, expected {due}%",
   "flow.tps.original": "Original parent",
   "flow.tps.alternatives": "Alternative structures by relative support",
+  "flow.tps.choose": "Choose an alternative to inspect its structure and fragments.",
   "flow.tps.relative": "Relative support among alternatives",
   "flow.tps.outside": "Excluded",
   "flow.tps.noAssignments": "No fragment assignments available for this alternative",

@@ -214,7 +214,7 @@
     scroll.setAttribute("aria-label", t("peaks"));
     list.setAttribute("role", "group");
     list.setAttribute("aria-label", t("title"));
-    /** @type {any} */ let sides = marks(said, kept[0] || { explains: [] });
+    /** @type {any} */ let sides = marks(said, { explains: [] });
     /** @type {any} */ let shown = null;      // the drawing
     /** @type {Map<string, any>} */ let rows = new Map();
     /** @type {{ peaks: Set<string>, atoms: number[], atom: number } | null} */ let pinned = null;
@@ -279,7 +279,12 @@
       box("div", "flow-part", node("h3", t("title")), verdict, figureCopy(spectrum)),
       o.contrary && box("p", "tp-contrary", t("contrary")),
       box("div", "tp-grid", spectrum, box("div", "tp-side", box("label", "tp-support", t("relative"), selector), box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)));
-    choose(kept[0] || best);
+    if (said.answer === "structure") choose(best);
+    else {
+      selector.selectedIndex = -1;
+      holder.textContent = t("choose");
+      for (const b of list.children) b.setAttribute("aria-pressed", "false");
+    }
     return whole;
   }
 
