@@ -56,6 +56,11 @@ pub(super) fn is_exp(head: &[u8]) -> bool {
 }
 
 fn block(b: &[u8], at: usize) -> Option<Block> {
+    head(b, at).filter(|k| k.points <= b.len().saturating_sub(k.at) / 8)
+}
+
+/// The block at `at` as its head tells it: the values may be cut.
+fn head(b: &[u8], at: usize) -> Option<Block> {
     let mut c = Cursor::new(b, at);
     if !c.skip(BLOCK) {
         return None;
@@ -65,7 +70,6 @@ fn block(b: &[u8], at: usize) -> Option<Block> {
     let (offset, clock, _day) = (c.f64()?, c.u32()?, c.u32()?);
     let (elapsed, points) = (c.f64()?, c.u32()? as usize);
     let at = c.at;
-    c.take(points.checked_mul(8)?)?;
     let sound = (segments, kind) == (1, 4) && offset.is_finite() && elapsed.is_finite();
     sound.then_some(Block {
         scan: 0,
@@ -138,10 +142,21 @@ pub(super) fn walk(b: &[u8], scans: usize, cycles: &[usize]) -> Walk {
         let later = cycles.iter().skip(next).position(sound);
         let skipped = later.unwrap_or(cycles.len().saturating_sub(next));
         out.lost += scans * skipped + scans - scan;
-        scan = 0;
+        let scan_cut = std::mem::take(&mut scan);
         match later {
             Some(k) => at = cycles[next + k],
-            None => return out,
+            None => {
+                // the values before the cut, when the block is as long as the same scan was before
+                let before = out.blocks.iter().rev().find(|k| k.scan == scan_cut);
+                let same = |k: &Block| before.is_some_and(|p| p.points == k.points);
+                let left = head(b, at).filter(same).map(|k| Block {
+                    scan: scan_cut,
+                    points: (b.len() - k.at) / 8,
+                    ..k
+                });
+                out.blocks.extend(left.filter(|k| k.points > 0));
+                return out;
+            }
         }
     }
     // the file ends where a cycle is not whole, or before cycles that the .exp lists

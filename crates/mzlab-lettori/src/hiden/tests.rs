@@ -228,6 +228,26 @@ fn cycles_that_the_program_wrote_over_are_counted() {
 }
 
 #[test]
+fn a_sweep_cut_in_the_middle_keeps_its_first_points() {
+    let [(_, dat), (_, list), (_, exp), _] = fixture::experiment("a");
+    for (cut, points) in [(0, 5), (12, 3), (32, 1), (40, 0)] {
+        let b = dat[..dat.len() - cut].to_vec();
+        let files = [
+            ("a.dat", b),
+            ("a.scn", list.clone()),
+            ("a.exp", exp.clone()),
+        ];
+        let mut r = opened(&files).unwrap();
+        let sweeps = r.index(0).unwrap().len();
+        assert_eq!(sweeps, if points > 0 { 3 } else { 2 }, "{cut}");
+        if points > 0 {
+            assert_eq!(r.scan(0, 2).unwrap().mz.len(), points);
+        }
+        assert_eq!(r.losses(0).unwrap().partial(), cut > 0, "{cut}");
+    }
+}
+
+#[test]
 fn no_cut_of_any_file_panics() {
     let d = three_cycles();
     let list = scn(7, &[parked("Neon", 20.0), parked("", 21.0)]);
