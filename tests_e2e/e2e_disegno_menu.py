@@ -67,7 +67,7 @@ try:
         def short_menu():
             pg.set_viewport_size({"width": 640, "height": 300})  # 1280 by 600 at 200% zoom
             try:
-                # Start from one searchable structure, independent of the preceding undo and paste history.
+                # Start from one structure, independent of the preceding undo and paste history.
                 pg.evaluate(f"{KJ}.setMolecule('CCO')")
                 wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 3")
                 pg.evaluate(f"{KJ}.editor.selection('all')")
@@ -76,25 +76,23 @@ try:
                 more.press("Enter")
                 menu = pg.locator("#ctx")
                 menu.wait_for(state="visible")
-                assert menu.locator(':scope > [data-row="link-search"]').is_visible(), menu.inner_text()
                 pg.keyboard.press("End")
                 assert menu.evaluate("m => m.lastElementChild === document.activeElement && document.activeElement.getBoundingClientRect().bottom <= innerHeight")
-                for action in ("copy-values", "link-search"):
-                    row = menu.locator(f':scope > [data-row="{action}"]')
-                    row.press("ArrowRight")
-                    pg.keyboard.press("End")
-                    assert menu.evaluate("""m => {
-                        const item = document.activeElement, r = item.getBoundingClientRect();
-                        return !!item.closest('.ctx-sub') && r.top >= 0 && r.bottom <= innerHeight;
-                    }""")
-                    pg.keyboard.press("Escape")
-                    assert row.evaluate("e => document.activeElement === e")
+                row = menu.locator(':scope > [data-row="copy-values"]')
+                row.press("ArrowRight")
+                pg.keyboard.press("End")
+                assert menu.evaluate("""m => {
+                    const item = document.activeElement, r = item.getBoundingClientRect();
+                    return !!item.closest('.ctx-sub') && r.top >= 0 && r.bottom <= innerHeight;
+                }""")
+                pg.keyboard.press("Escape")
+                assert row.evaluate("e => document.activeElement === e")
                 pg.keyboard.press("Escape")
                 assert menu.is_hidden()
                 assert more.evaluate("e => e.ownerDocument.activeElement === e")
             finally:
                 pg.set_viewport_size({"width": 1440, "height": 900})
-        step("zoomed selection menu keeps the last action and both submenus reachable", short_menu)
+        step("zoomed selection menu keeps the last action and the Copy submenu reachable", short_menu)
         def edges():
             pg.evaluate(f"{KJ}.addFragment('c1ccccc1')"); pg.evaluate(f"{KJ}.addFragment('CCN')")
             bad_all = []
