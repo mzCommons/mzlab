@@ -95,6 +95,7 @@
   },
   "TOUR-BUBBLE-OFFSCREEN": {
     "branch": "codex/tour-viewport-9140",
+    "checkout": "e6d180ef1efc412594f2f554a4862873",
     "created": 1798470486,
     "expires": 1798484886,
     "lease": 14400,
