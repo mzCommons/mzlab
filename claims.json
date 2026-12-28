@@ -124,5 +124,26 @@
       "tools/manual_shots_draw.py"
     ],
     "seen": 1798498523
+  },
+  "REOPEN-NAMES": {
+    "branch": "claude/project-thread-j0r3o5",
+    "created": 1798498634,
+    "expires": 1798513034,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-desktop/shim/desktop-titlebar.css",
+      "crates/mzlab-desktop/shim/session-last.js",
+      "crates/mzlab-desktop/src/session_cmd.rs",
+      "crates/mzlab-desktop/src/session_last.rs",
+      "crates/mzlab-desktop/src/session_last_tests.rs",
+      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
+      "crates/mzlab-desktop/tests/e2e_shim_session.py",
+      "docs/agenti/reset.md",
+      "mzlab/web/lang/contesto/recent.json",
+      "mzlab/web/lang/en/recent.js"
+    ],
+    "seen": 1798498634
   }
 }
