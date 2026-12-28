@@ -55,18 +55,6 @@
     ],
     "seen": 1798484772
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/flow-saved-rows-previews",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798484672,
-    "expires": 1798488272,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_flow_save_open.py"
-    ],
-    "seen": 1798484672
-  },
   "UI-ROLLOUT-CHART": {
     "branch": "codex/chart-menu-9078",
     "checkout": "f16994ce639b4a748b18b5ec86345e20",
