@@ -29,6 +29,7 @@
   },
   "LIP-MS2-SCORE-DECOYS": {
     "branch": "codex/lipid-class-decoys",
+    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
     "created": 1798445975,
     "expires": 1798532375,
     "lease": 86400,
