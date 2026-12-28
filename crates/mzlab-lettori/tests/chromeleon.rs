@@ -1,10 +1,11 @@
 //! The backup of a Chromeleon sequence: its injections, their channels in each way of packing, the spectra of a diode array, and what is left of a cut or damaged
-//! copy. Every value is invented.
+//! copy, the `.raw` of a mass spectrometer. Every value is invented.
 #![cfg(feature = "tutte")]
 
 use common_traces::read::*;
 use common_traces::*;
 use mzlab_core::mzml::ChromKind;
+use mzlab_core::readers::Reader;
 
 #[path = "../../mzlab-core/tests/agilent_synth/mod.rs"]
 mod agilent_synth;
@@ -102,4 +103,97 @@ fn damaged_spectra_leave_the_others() {
     let mut r = open("a.cmbx", &whole[..nm]).unwrap();
     assert_eq!(r.dad_data(0).unwrap().unwrap().time_min, [0.5]);
     assert_eq!(lost(&mut *r, 0), 1);
+}
+
+/// The `.raw` alone, as the backup names it.
+fn alone(b: &[u8]) -> Box<dyn Reader> {
+    open("4_101112004.raw", b).unwrap()
+}
+
+#[test]
+fn the_raw_of_a_mass_spectrometer_gives_its_spectra() {
+    let run = thermo();
+    let (mut one, mut r) = (alone(&run), open("a.cmbx", &cmbx_with(&run)).unwrap());
+    let kinds: Vec<_> = r.listing().samples.into_iter().map(|s| s.kinds).collect();
+    assert_eq!(kinds, [vec!["ms", "dad"], vec![]], "without reading them");
+    let rows = one.index(0).unwrap().to_vec();
+    assert!(!rows.is_empty());
+    assert_eq!(r.index(0).unwrap(), rows);
+    assert_eq!(r.samples()[0].scansioni, rows.len());
+    for k in 0..rows.len() {
+        let s = one.scan(0, k).unwrap();
+        assert_eq!(r.scan(0, k).unwrap(), s);
+        assert_eq!(r.scan_header(0, k).unwrap(), one.scan_header(0, k).unwrap());
+        assert_eq!(
+            r.scan_profile(0, k).unwrap(),
+            one.scan_profile(0, k).unwrap()
+        );
+        let extra = |r: &mut dyn Reader| format!("{:?}", r.scan_extra(0, k, &s));
+        assert_eq!(extra(&mut *r), extra(&mut *one));
+    }
+    // the traces of the run come first, then those of the backup
+    let names: Vec<_> = listed(&mut *r, 0).into_iter().map(|t| t.0).collect();
+    let mut both: Vec<_> = listed(&mut *one, 0).into_iter().map(|t| t.0).collect();
+    both.extend(["UV_VIS_1", "UV_VIS_2 254 nm", "Pump_Pressure", "DAD TWC"].map(String::from));
+    assert_eq!(names, both);
+    assert_eq!(points(&mut *r, 0, "TIC"), points(&mut *one, 0, "TIC"));
+    assert_eq!(points(&mut *r, 0, "UV_VIS_1").1, [0.5, 1.5, -0.25]);
+    assert_eq!(r.dad_data(0).unwrap().unwrap().time_min, [0.5, 1.0]);
+    assert_eq!((lost(&mut *r, 0), lost(&mut *r, 1)), (0, 0));
+    // the injection without a mass spectrometer has no scans
+    assert!(r.index(1).unwrap().is_empty() && r.scan(1, 0).is_err());
+}
+
+#[test]
+fn the_header_names_both_files_and_the_document_what_both_say() {
+    let run = thermo();
+    let (mut one, mut r) = (alone(&run), open("a.cmbx", &cmbx_with(&run)).unwrap());
+    let (of, h) = (one.mzml_header(0).unwrap(), r.mzml_header(0).unwrap());
+    let (of, h) = (of.unwrap(), h.unwrap());
+    assert_eq!(h.run, "Sample A");
+    assert_eq!(h.sources, ["4_101112004.raw", "a.cmbx"]);
+    assert_eq!(h.source_sha1.len(), 2);
+    assert_eq!(h.source_sha1[0], of.source_sha1[0]);
+    assert_eq!(h.instrument, of.instrument);
+    let doc: serde_json::Value = serde_json::from_str(&r.method(0).unwrap()).unwrap();
+    let was: serde_json::Value = serde_json::from_str(&one.method(0).unwrap()).unwrap();
+    assert_eq!(doc["origin"]["format"], "thermo-raw");
+    let fields = |d: &serde_json::Value| d["fields"].as_array().map_or(0, Vec::len);
+    let more = fields(&doc) - fields(&was);
+    assert!(more > 4 && doc.to_string().contains("Invented sequence"));
+    assert_eq!(doc["fields"][more], was["fields"][0]);
+}
+
+#[test]
+fn a_cut_or_damaged_raw_keeps_what_it_has() {
+    let (run, whole) = (thermo(), cmbx_with(&thermo()));
+    let at = |b: &[u8]| whole.windows(b.len()).position(|w| w == b).unwrap();
+    let start = at(b"4_101112004.raw") + 15;
+    let end = at(b"6_101112006.raw") - 30;
+    // the copy ends inside the `.raw`: the traces before it stay
+    let mut r = open("a.cmbx", &whole[..start + 40]).unwrap();
+    assert_eq!(points(&mut *r, 0, "UV_VIS_1").1, [0.5, 1.5, -0.25]);
+    assert!(r.index(0).unwrap().is_empty());
+    assert!(r.method(0).unwrap().contains("MSDevice (MSRawItem)"));
+    // the `.raw`, the second UV channel and the diode array
+    assert_eq!(lost(&mut *r, 0), 3);
+    // the `.raw` itself was cut before the backup was made: the same as alone
+    let cut = &run[..run.len() - 40];
+    let alone = open("4_101112004.raw", cut).map(|mut one| {
+        let l = one.losses(0).unwrap();
+        (one.index(0).unwrap().len(), l.shown(), l.shown_cause())
+    });
+    let mut r = open("a.cmbx", &cmbx_with(cut)).unwrap();
+    let l = r.losses(0).unwrap();
+    let found = (r.index(0).unwrap().len(), l.shown(), l.shown_cause());
+    match alone {
+        Ok(of) => assert_eq!(found, of),
+        Err(_) => assert_eq!(l.detectors, 1),
+    }
+    // a byte near the end of the packed data is wrong
+    let mut b = whole.clone();
+    b[end - 12] ^= 0x55;
+    let mut r = open("a.cmbx", &b).unwrap();
+    let l = r.losses(0).unwrap();
+    assert!(l.partial() || l.detectors > 0);
 }

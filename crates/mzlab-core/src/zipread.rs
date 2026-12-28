@@ -19,9 +19,11 @@ mod archive;
 mod bare;
 mod inflate64;
 mod known;
+mod random;
 pub use known::peak_list;
 mod result;
-pub use archive::Archive;
+use archive::data_start;
+pub use archive::{Archive, Opened};
 
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.
 const MAX_ENTRIES: usize = 1_000_000;
@@ -360,23 +362,6 @@ pub fn extract(
             Err(x)
         }
     }
-}
-
-/// Where the data of `e` starts, from its local header (the lengths of its name and extra field may differ from the directory's).
-fn data_start(src: &mut dyn ReadAt, len: u64, e: &Entry) -> Result<u64> {
-    let mut h = [0u8; 30];
-    if e.offset.checked_add(30).is_none_or(|x| x > len) {
-        return Err(bad("truncated"));
-    }
-    src.read_at(e.offset, &mut h)?;
-    if le(&h, 0, 4)? != 0x0403_4B50 {
-        return Err(bad("local header"));
-    }
-    let start = e.offset + 30 + le(&h, 26, 2)? + le(&h, 28, 2)?;
-    if start.checked_add(e.csize).is_none_or(|x| x > len) {
-        return Err(bad("truncated"));
-    }
-    Ok(start)
 }
 
 fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Result<()> {

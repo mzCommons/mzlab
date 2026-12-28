@@ -7,7 +7,7 @@ The browser and desktop read the intensity unit of each collector from `api/mrm`
 | File | Program | Reader | `.wasm` module | Guide |
 |---|---|---|---|---|
 | `.arw` | Empower, Millennium (Waters) | `empower-arw`, `mzlab-lettori/src/traces/empower.rs` | `traces` | below |
-| `.cmbx` | Chromeleon 7 (Thermo Fisher, Dionex) | `chromeleon-cmbx`, `mzlab-lettori/src/traces/chromeleon/` | `traces` | below |
+| `.cmbx` | Chromeleon 7 (Thermo Fisher, Dionex) | `chromeleon-cmbx`, `mzlab-lettori/src/traces/chromeleon/` | `thermo` | below, also with mass spectra |
 | `.prm` | Clarity (DataApex) | `clarity-prm`, `mzlab-lettori/src/traces/clarity.rs` | `traces` | below |
 | `.dat`, `.dat.asc` | EZChrom Elite (Agilent, also sold by Hitachi and VWR) | `ezchrom`, `mzlab-lettori/src/traces/ezchrom.rs` | `thermo` | below |
 | `.res`, or the `.zip` of an export | UNICORN (Cytiva, GE Healthcare) | `unicorn`, `mzlab-lettori/src/traces/unicorn/` | `traces` | below |
@@ -16,7 +16,7 @@ The browser and desktop read the intensity unit of each collector from `api/mrm`
 | `.dx`, also with its mass spectra beside it | OpenLab CDS 2 (Agilent) | `agilent-dx`, `mzlab-core/src/agilent/reader/dx.rs` | `agilent` | `agilent-detectors.md`, "OpenLab CDS 2" |
 | `.gcd`, or an `.lcd` with no masses | GCsolution, LabSolutions (Shimadzu) | `shimadzu`, `mzlab-lettori/src/shimadzu/lss.rs` | `shimadzu` | `shimadzu.md`, "Detectors" |
 
-`mzlab-lettori/src/traces/mod.rs` is the reader the first six share: a format gives a `Source` (the names of its samples, the traces of one of them, what the file says of it) and `TraceReader` does the rest. The traces of a sample are read when it is opened. A new format of this kind needs only its `Source`.
+`mzlab-lettori/src/traces/mod.rs` is the reader the first six share: a format gives a `Source` (the names of its samples, the traces of one of them, what the file says of it) and `TraceReader` does the rest. The traces of a sample are read when it is opened. `Run::masses` is the reader of a mass spectrometer whose file is inside the one of the traces: the scans, their headers and their losses are its own. A new format of this kind needs only its `Source`.
 
 Rules for all of them:
 - A pressure goes to pascal, an absorbance in AU to mAU. Other units stay as they are.
@@ -34,7 +34,7 @@ A text the user exports. No code of another reader was used.
 - Sony cameras use `.arw` for photos. A file with a zero byte in its first 4096 is not taken.
 
 ## `.cmbx` (Chromeleon 7)
-A backup of a sequence. The layout comes from the public documentation of rainbow and from the files. No code was copied. Checked on public backups of LC, GC and ion chromatography: one channel equals the CDF export of the maker's program, point by point, and the lowest and highest values of the UV channels and of the spectra are those the sequence says.
+A backup of a sequence. The layout comes from the public documentation of rainbow and from the files. No code was copied. Checked on public backups of LC, GC and ion chromatography: one channel equals the CDF export of the maker's program, point by point, the mass spectra of a backup equal those of the same `.raw` files published beside it, and the lowest and highest values of the UV channels and of the spectra are those the sequence says.
 - The file is a zip. The first file is a `.cmd` with the items of the sequence. Then come the raw files, one for each channel, and `header.xml` at the end, which says the raw file of each id. A copy that lost the end still opens: the files are found from their own heads and a raw file from the time in its id (`2024\01\02\101112013.raw` is `3_101112013.raw`).
 - **`.cmd`** (`items.rs`): a protocol-buffer message. Field 18 is the head of an item, 19 a body. Head: type at 3.3, id at 5, id of the parent at 6. Field 25 of a body is the id of its item. A sequence that keeps its history has more bodies than heads: the first body of an id is the current one, the others are older. The types used are `Sequence`, `Injection`, `Signal` and `SpectralField`. `CustomRawItem` is a store of the program, `AuditTrail` a log.
 - A signal: name at 28, id of the raw data at 5.6, number of points at 5.3.4, unit at 5.3.6.3, quantity at 5.3.6.4, wavelength at 5.3.7 (`WVL:254 nm`, added to the name). A field of spectra has the same under 5.4, with the unit at 5.4.7.3. An injection: name at 28, position at 19.5, volume at 19.6 (µL), time at 19.7.1, methods at 40.
@@ -45,7 +45,11 @@ A backup of a sequence. The layout comes from the public documentation of rainbo
   - `PtsLL2Df`: how many units of time are in a minute and of value in one (two `f64`), then pairs of numbers, time and value. The first pair is the first point, the second the step to the next point, each other the change of that step. A zero with a minus sign ends it. The DAD-3000 writes its channels so.
   - A number has 6 bits in its first byte and 7 in each of the others, the lowest first. Bit 7 says that another byte follows, bit 6 of the first byte is the sign.
 - **Spectra of a diode array** (`.sfd`, `points::spectra`): `3DRawSpc`, then `u32` 1, 0, the count of the spectra, 8. A spectrum is its time (`f64`, minutes), the bytes that follow (`u32`), a section `RawSpHdr` and a section `PtsLDiff` whose first axis is in nm.
-- **Not read**: a second diode array and a Thermo `.raw` inside the backup (`MSRawItem`). They count as detectors not read, and the method document names the `.raw`.
+- **Mass spectra**: an item `MSRawItem` is the Thermo `.raw` of the injection, whole and as the instrument wrote it. `rawreader` reads it, so a scan is the one of the same `.raw` opened alone. Its traces come first, then those of the backup. The method document and the header of the mzML are those of the `.raw`, with the fields of the sequence and the backup among the sources.
+  - The `.raw` is packed and can be bigger than the memory: `zipread/random.rs` unpacks it once, keeps the state of the inflate at regular places, and starts from the nearest one to read a scan. This happens when the injection is opened. The list of the samples says `ms` for it, with 0 scans until then.
+  - A `.raw` cut inside the backup is told as the same file cut alone. One that does not open counts as a detector not read, and the method document names it.
+  - The reader is in the module `thermo` for this: in `traces` it would need the whole Thermo reader a second time.
+- **Not read**: a second diode array, a second `.raw` in one injection. They count as detectors not read.
 
 ## `.prm` (Clarity)
 The layout comes from the public documentation of rainbow and from the files. Checked on four public runs: the signals equal the CDF export of the program, with the same count, first, last and highest value and unit.
