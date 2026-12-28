@@ -1,4 +1,15 @@
 {
+  "AG-WASM-WEIGHT": {
+    "branch": "ag/wasm-weight-2",
+    "created": 1798501555,
+    "expires": 1798515955,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "tools/cargo_wasm.sh"
+    ],
+    "seen": 1798501555
+  },
   "FLOW-CONDITIONS": {
     "branch": "claude/project-thread-6dba75",
     "checkout": "a6a03b27f6464de493767bdf150e87f9",
