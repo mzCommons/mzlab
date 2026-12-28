@@ -1,6 +1,7 @@
 {
   "ABOUT-MRM-LINK": {
     "branch": "claude/project-thread-luezio",
+    "checkout": "517998a281164b249c22287675db40b3",
     "created": 1798497444,
     "expires": 1798511844,
     "lease": 14400,
