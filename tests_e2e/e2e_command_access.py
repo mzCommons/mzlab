@@ -17,7 +17,7 @@ def inventory(pg, loaded=False):
     assert pg.evaluate("""() => BARRA.byId('labcont') === BARRA.byId('lists') &&
         ['pubchem', 'bio'].every(id => BARRA.byId(id).link) &&
         BARRA.byId('scan').items.join() === 'hdr,lst,alb,gra' &&
-        BARRA.byId('form').items.join() === 'cmp,iso,pep'""")
+        BARRA.byId('form').items.join() === 'cmp,iso'""")
     assert set("file calc addloss lists ptable search settings libs".split()) <= ids.keys()
     if loaded:
         for key in "hdr lst method report chrom spec map xic stat panel sideL sideR closeall".split():
