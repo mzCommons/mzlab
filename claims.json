@@ -163,6 +163,20 @@
     ],
     "seen": 1798457371
   },
+  "RELEASE-WHOLE-NIGHT": {
+    "branch": "claude/release-whole-night",
+    "created": 1798457618,
+    "expires": 1798461218,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/release.md",
+      "docs/release/AUTO",
+      "tests/test_release_auto.py",
+      "tools/release_auto.py"
+    ],
+    "seen": 1798457618
+  },
   "THERMO-TSQ8000-EVO": {
     "branch": "claude/tsq-gc-trailer",
     "checkout": "438db0cdde1344c89d653b5972cb3f2b",
