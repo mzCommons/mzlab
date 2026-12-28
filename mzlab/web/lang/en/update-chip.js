@@ -62,6 +62,7 @@ I18N.add("en", {
   "scorc.app.file.folder": "Open folder",
   "scorc.app.file.closeall": "Close all files",
   "scorc.app.view.data": "Data",
+  "scorc.app.view.flow": "Flow",
   "scorc.app.view.draw": "Draw",
   "scorc.app.view.sidebar": "Show or hide side panels",
   "scorc.app.view.zoom.in": "Zoom in",

@@ -5,6 +5,8 @@ window.__TAURI__ = { core: { invoke: async (cmd, a) => {
     if (cmd === "pick_files") return a.dam ? [] : (window.__PICK || __LR_PICK__);
     (window.__CALLS = window.__CALLS || []).push(cmd);
     if (cmd === "menu_keys") return window.__MENU_KEYS || [];
+    if (cmd === "menu_ids") return window.__MENU_IDS || [];
+    if (cmd === "menu_state") { for (const [id, on] of a.states) (window.__MENU_STATE = window.__MENU_STATE || {})[id] = on; return null; }
     if (cmd === "help_keys") return window.__HELP_KEYS || [];
     if (cmd === "update_check") { window.__UPD.calls.push(cmd); if (window.__UPD.delay) await new Promise(r => setTimeout(r, window.__UPD.delay)); return JSON.stringify(window.__UPD.check); }
     if (cmd === "update_apply") {
