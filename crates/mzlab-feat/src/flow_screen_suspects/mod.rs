@@ -4,7 +4,7 @@
 //! `include`). With a `samples/1` each hit also says in how many samples and blanks its row was seen (`presence`). Takes bytes and returns the text (`screen/1`): `flow run` (`mzlab-cli`) and the browser (the `table` .wasm) run this one function. Candidates, never a verdict.
 
 mod evidence;
-mod presence;
+pub(crate) mod presence;
 mod source;
 mod text;
 

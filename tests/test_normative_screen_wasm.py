@@ -23,7 +23,7 @@ const imp = read('imp.mzsus');
 const pack = fs_ => Buffer.concat(fs_.flatMap(f => { const h = Buffer.alloc(8); h.writeBigUInt64LE(BigInt(f.length), 0); return [h, f]; }));
 const names = JSON.stringify({ suspects: ['normative.mzsus'], imported: ['imp.mzsus'] });
 const s = a.flow_screen_suspects(JSON.stringify(prov.activity.s.params), read('table.mzfeat'), names, pack([pkg, imp]), new Uint8Array(0), new Uint8Array(0), read('samples.json'));
-const r = a.flow_regulatory(JSON.stringify(prov.activity.r.params), read('annot.json'), pkg, JSON.stringify(['imp.mzsus']), pack([imp]));
+const r = a.flow_regulatory(JSON.stringify(prov.activity.r.params), read('annot.json'), pkg, JSON.stringify(['imp.mzsus']), pack([imp]), read('table.mzfeat'), read('samples.json'));
 fs.writeFileSync(dir + '/s.wasm.json', s); fs.writeFileSync(dir + '/r.wasm.json', r);
 """
 
@@ -51,5 +51,5 @@ def test_mass_path_has_the_bytes_of_flow_run(made):
 
 def test_structure_path_has_the_bytes_of_flow_run(made):
     native = (made / "r.json").read_bytes()
-    assert b'"match":"InChIKey"' in native and (made / "r.wasm.json").read_bytes() == native
+    assert b'"match":"InChIKey"' in native and b'"matrix":"river"' in native and (made / "r.wasm.json").read_bytes() == native
     assert {l["id"] for l in json.loads(native)["regulatory"]["lists"]} == {"T_LIST_A", "T_LIST_C"}
