@@ -17,10 +17,10 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        n: [full 1, full 2, noapp 1, nouninstall 1, full 3, full 4, noapp 2, nouninstall 2, noapp 3, nouninstall 3, noapp 4, nouninstall 4]
+        n: [look 1, shut 1, look 2, shut 2, look 3, shut 3, look 4, shut 4]
     name: ${{ matrix.n }}
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 28
     defaults:
       run:
         shell: cmd
@@ -35,8 +35,9 @@ jobs:
           curl -sfLo setup.exe https://github.com/mzCommons/mzlab/releases/download/v1.4.0/mzLab-1.4.0-Windows.exe
           python trial/phase.py prepare
 '''
-out = [head]
+out = [head, "      - run: python trial/phase.py install\n"]
 for r in range(1, int(sys.argv[1]) + 1):
-    for phase, but in (("install", ""), ("start", "noapp"), ("again", ""), ("click", "noapp"), ("uninstall", "nouninstall")):
-        out.append(f"      - name: r{r} {phase}\n" + (f"        if: ${{{{ !startsWith(matrix.n, '{but} ') }}}}\n" if but else "") + f"        timeout-minutes: 3\n        run: python trial/phase.py {phase}\n")
+    for name, cmd in (("look", "rm.py look"), ("shut", "rm.py shut"), ("again", "phase.py again")):
+        when = f"        if: ${{{{ startsWith(matrix.n, '{name} ') }}}}\n" if name != "again" else ""
+        out.append(f"      - name: r{r} {name}\n{when}        timeout-minutes: 3\n        run: python trial/{cmd}\n")
 Path(__file__).resolve().parents[1].joinpath(".github/workflows/trial-installer-hang.yml").write_text("".join(out))

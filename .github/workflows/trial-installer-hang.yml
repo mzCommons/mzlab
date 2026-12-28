@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        n: [full 1, full 2, noapp 1, nouninstall 1, full 3, full 4, noapp 2, nouninstall 2, noapp 3, nouninstall 3, noapp 4, nouninstall 4]
+        n: [look 1, shut 1, look 2, shut 2, look 3, shut 3, look 4, shut 4]
     name: ${{ matrix.n }}
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 28
     defaults:
       run:
         shell: cmd
@@ -31,723 +31,664 @@ jobs:
           pip install --quiet numpy
           curl -sfLo setup.exe https://github.com/mzCommons/mzlab/releases/download/v1.4.0/mzLab-1.4.0-Windows.exe
           python trial/phase.py prepare
-      - name: r1 install
+      - run: python trial/phase.py install
+      - name: r1 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r1 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+        run: python trial/rm.py look
+      - name: r1 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r1 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r1 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r2 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r1 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r2 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r2 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r2 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r2 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r2 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r3 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r2 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r3 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r3 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r3 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r3 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r3 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r4 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r3 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r4 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r4 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r4 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r4 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r4 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r5 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r4 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r5 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r5 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r5 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r5 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r5 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r6 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r5 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r6 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r6 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r6 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r6 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r6 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r7 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r6 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r7 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r7 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r7 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r7 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r7 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r8 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r7 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r8 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r8 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r8 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r8 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r8 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r9 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r8 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r9 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r9 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r9 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r9 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r9 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r10 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r9 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r10 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r10 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r10 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r10 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r10 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r11 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r10 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r11 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r11 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r11 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r11 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r11 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r12 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r11 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r12 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r12 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r12 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r12 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r12 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r13 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r12 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r13 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r13 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r13 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r13 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r13 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r14 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r13 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r14 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r14 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r14 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r14 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r14 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r15 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r14 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r15 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r15 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r15 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r15 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r15 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r16 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r15 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r16 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r16 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r16 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r16 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r16 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r17 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r16 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r17 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r17 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r17 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r17 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r17 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r18 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r17 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r18 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r18 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r18 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r18 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r18 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r19 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r18 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r19 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r19 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r19 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r19 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r19 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r20 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r19 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r20 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r20 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r20 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r20 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r20 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r21 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r20 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r21 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r21 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r21 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r21 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r21 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r22 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r21 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r22 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r22 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r22 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r22 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r22 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r23 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r22 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r23 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r23 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r23 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r23 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r23 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r24 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r23 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r24 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r24 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r24 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r24 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r24 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r25 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r24 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r25 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r25 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r25 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r25 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r25 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r26 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r25 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r26 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r26 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r26 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r26 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r26 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r27 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r26 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r27 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r27 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r27 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r27 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r27 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r28 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r27 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r28 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r28 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r28 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r28 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r28 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r29 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r28 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r29 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r29 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r29 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r29 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r29 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r30 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r29 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r30 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r30 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r30 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r30 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r30 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r31 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r30 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r31 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r31 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r31 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r31 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r31 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r32 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r31 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r32 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r32 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r32 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r32 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r32 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r33 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r32 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r33 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r33 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r33 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r33 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r33 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r34 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r33 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r34 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r34 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r34 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r34 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r34 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r35 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r34 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r35 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r35 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r35 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r35 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r35 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r36 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r35 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r36 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r36 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r36 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r36 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r36 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r37 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r36 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r37 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r37 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r37 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r37 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r37 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r38 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r37 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r38 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r38 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r38 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r38 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r38 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r39 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r38 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r39 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r39 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r39 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r39 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r39 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r40 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r39 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r40 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
-      - name: r40 install
-        timeout-minutes: 3
-        run: python trial/phase.py install
-      - name: r40 start
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
-        timeout-minutes: 3
-        run: python trial/phase.py start
+        run: python trial/rm.py shut
       - name: r40 again
         timeout-minutes: 3
         run: python trial/phase.py again
-      - name: r40 click
-        if: ${{ !startsWith(matrix.n, 'noapp ') }}
+      - name: r41 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
         timeout-minutes: 3
-        run: python trial/phase.py click
-      - name: r40 uninstall
-        if: ${{ !startsWith(matrix.n, 'nouninstall ') }}
+        run: python trial/rm.py look
+      - name: r41 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
         timeout-minutes: 3
-        run: python trial/phase.py uninstall
+        run: python trial/rm.py shut
+      - name: r41 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r42 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r42 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r42 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r43 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r43 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r43 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r44 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r44 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r44 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r45 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r45 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r45 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r46 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r46 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r46 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r47 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r47 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r47 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r48 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r48 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r48 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r49 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r49 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r49 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r50 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r50 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r50 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r51 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r51 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r51 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r52 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r52 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r52 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r53 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r53 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r53 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r54 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r54 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r54 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r55 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r55 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r55 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r56 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r56 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r56 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r57 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r57 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r57 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r58 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r58 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r58 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r59 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r59 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r59 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r60 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r60 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r60 again
+        timeout-minutes: 3
+        run: python trial/phase.py again
