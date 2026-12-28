@@ -1,18 +1,1 @@
-{
-  "FLOW-STUDY-IMPORT": {
-    "branch": "codex/study-import-9064",
-    "checkout": "0054ba0ee7424c3ab073ee6a606bedd2",
-    "created": 1798483900,
-    "expires": 1798498300,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lang/contesto/more-lv-defaults.json",
-      "mzlab/web/lang/en/more-lv-defaults.js",
-      "mzlab/web/samples-panel.js",
-      "mzlab/web/samples.js",
-      "tests/test_samples.py"
-    ],
-    "seen": 1798483900
-  }
-}
+{}
