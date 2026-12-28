@@ -13,6 +13,7 @@
   },
   "ELEMENTAR-IARC": {
     "branch": "claude/project-thread-kbz7cj",
+    "checkout": "c564adc03b5f4607a7e567f59769ceef",
     "created": 1798459815,
     "expires": 1798488615,
     "lease": 28800,
