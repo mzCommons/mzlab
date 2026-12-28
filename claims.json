@@ -48,6 +48,18 @@
     ],
     "seen": 1798485708
   },
+  "FILE-COLOR-FOCUS": {
+    "branch": "codex/file-color-focus-9002",
+    "created": 1798487379,
+    "expires": 1798501779,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/lista-file-menu.js",
+      "tests_e2e/e2e_lista_colore.py"
+    ],
+    "seen": 1798487379
+  },
   "FLOW-STUDY-PREVIEW": {
     "branch": "codex/study-import-9064",
     "checkout": "0054ba0ee7424c3ab073ee6a606bedd2",
