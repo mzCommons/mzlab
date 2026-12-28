@@ -4,11 +4,11 @@ feature = "aperti"
 senza_default = true
 wasm_opt = "@estesi"
 parte = "lettori"
-tetto = 1024000
-misura = 1005321
-nota = "every open format: mzML with numpress or zstd, gzip mzML, mzXML, mzData, netCDF (ANDI), mzMLb, mz5, mzPeak and imzML, joined on 23 Dec 2026 (WASM-JOIN-OPEN, docs/agenti/wasm-join.md); zstd stays in the module `zstd`. TOFWERK `.h5` (TOFWERK-H5, #8616, 26 Dec 2026) is here since it is an HDF5 file: elsewhere it would repeat that reader; the cap rises by 9.6 % for it. Local build, binaryen as CI, with `mzlab-core` at `s`."
+tetto = 1126400
+misura = 1087733
+nota = "every open format: mzML with numpress or zstd, gzip mzML, mzXML, mzData, netCDF (ANDI), mzMLb, mz5, mzPeak and imzML, joined on 23 Dec 2026 (WASM-JOIN-OPEN, docs/agenti/wasm-join.md); zstd stays in the module `zstd`. TOFWERK `.h5` (TOFWERK-H5, #8616, 26 Dec 2026) is here since it is an HDF5 file: elsewhere it would repeat that reader; the cap rises by 9.6 % for it. Local build, binaryen as CI, with `mzlab-core` at `s`. Elementar `.iarc` (ELEMENTAR-IARC, #8853, 28 Dec 2026), a zip of HDF5 files, 1,007,916 -> 1,087,733 B (+79,817); in `traces`, beside Isodat, it cost 106,834 B, since that module has no HDF5 reader, and passed the 10 % rule. Cap 1,024,000 -> 1,126,400 B, the largest step within it."
 
 [exception]
-cap = 1024000
-date = "2026-12-26"
-reason = "owner request 23 Dec 2026: fewer modules, it replaces lettori-aperti, lettori-mzxml, lettori-andi, lettori-hdf5 and lettori-mzpeak; TOFWERK added on 26 Dec 2026"
+cap = 1126400
+date = "2026-12-28"
+reason = "owner request 23 Dec 2026: fewer modules, it replaces lettori-aperti, lettori-mzxml, lettori-andi, lettori-hdf5 and lettori-mzpeak; TOFWERK added on 26 Dec 2026, Elementar .iarc on 28 Dec 2026"
