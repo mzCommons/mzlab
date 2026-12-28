@@ -51,20 +51,6 @@
     ],
     "seen": 1798408324
   },
-  "NIGHT-COURSE-9019": {
-    "branch": "codex/night-course-9019",
-    "checkout": "fc5930ed3ba04a26990b2708634eba49",
-    "created": 1798417059,
-    "expires": 1798431459,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "flow/lazy/flow-button-compound.js",
-      "flow/lazy/flow-button-figures.js",
-      "tests_e2e/e2e_flow_course.py"
-    ],
-    "seen": 1798417059
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
