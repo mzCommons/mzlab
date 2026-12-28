@@ -99,18 +99,5 @@
       "tests_e2e/e2e_intestazioni.py"
     ],
     "seen": 1798497872
-  },
-  "SAMPLE-NUMBER-FEEDBACK": {
-    "branch": "codex/sample-number-feedback-9062",
-    "checkout": "948c3d043c4d4219b7e1492ab1ec961c",
-    "created": 1798497359,
-    "expires": 1798511759,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_sample_sort_time.py"
-    ],
-    "seen": 1798497359
   }
 }
