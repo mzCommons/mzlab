@@ -91,6 +91,7 @@
   },
   "HIDEN-MASSOFT": {
     "branch": "claude/project-thread-qwes0w",
+    "checkout": "8c04e8c3eae54a70815e7b1f38de5d6a",
     "created": 1798465099,
     "expires": 1798472299,
     "lease": 7200,
