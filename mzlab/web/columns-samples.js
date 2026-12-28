@@ -43,7 +43,7 @@ window.COLS = (() => {
   const sortButton = (/** @type {string} */ id, /** @type {string} */ text) => `<button type="button" class="colsort" data-colsort="${EH(id)}" aria-description="${EH(t("load.cols.sortable"))}" title="${EH(t("load.cols.sort", { name: text }))}">${EH(text)}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 6.5L5 3.5L8 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   const timeHead = (/** @type {string} */ units) => `<th scope="col" class="num"${sortOn("time") ? ` aria-sort="${sorted.dir}"` : ""}>${sortButton("time", t("load.table.time.col"))} ${units}</th>`;
 
-  // Only the presentation entries are reordered. Original indices still identify the cells to edit.
+  // The default view follows CONVROWS.rank (arrival). Sorting only the view keeps edit indices intact.
   /** @param {{ f: { time?: number | null, ugrp?: string, role?: string } }[]} entries */
   function orderTimes(entries) {
     if (!sortOn("time")) return;
