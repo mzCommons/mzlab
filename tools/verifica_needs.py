@@ -40,6 +40,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_peak_text": {"sito"},
     "e2e_exchange": {"sito"},
     "e2e_axima": {"sito"},
+    "e2e_hiden": {"sito"},
     "e2e_bruker_ftms": {"sito"},
     "e2e_budget_avvio": {"sito"},
     "e2e_carico_stabile": {"sito"},

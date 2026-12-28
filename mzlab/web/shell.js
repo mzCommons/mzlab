@@ -408,7 +408,7 @@ async function upload0(/** @type {FileCarica[]} */ files,/** @type {string | und
   files=await openFormats(await zipToFiles(files,rep));
   for(const f of files)if(f.mzlabFrom)rep.notes.push(I18N.t("load.note.openFormat",{from:f.mzlabFrom,to:f.name}));
   files=signRename(clashRename(files,rep),rep);
-  if(files.some(f=>/\.(imzml|ibd|dx|run)$/i.test(f.name))){await loadScript("m:imzml-pair.js");const p=window.IMZMLPAIR(files,CartCarica.pairKey);files=p.files;for(const n of p.alone){const m=I18N.t("err.file.imzmlPair",{name:n});(rep.errs[m]=rep.errs[m]||[]).push(n)}}
+  if(files.some(f=>/\.(imzml|ibd|dx|run|dat)$/i.test(f.name))){await loadScript("m:imzml-pair.js");const p=window.IMZMLPAIR(files,CartCarica.pairKey);files=p.files;for(const n of p.alone){const m=I18N.t("err.file.imzmlPair",{name:n});(rep.errs[m]=rep.errs[m]||[]).push(n)}}
   if(files.some(makerFile))loadScript("m:new-file-watch.js").catch(()=>{});      // a maker's file: its version may be new
   // a batch bigger than the room the browser gives this site asks once, before copying (quota-lotto.js); not in the app, which reads the files where they are
   if(window.MZLAB_BROWSER&&!window.MZLAB_DESKTOP&&files.reduce((s,f)=>s+NATIVO.size(f),0)>=50<<20){if(files.some(makerFile))await loadScript("m:formati-noti.js");await loadScript("m:quota-lotto.js");files=await QUOTALOTTO.prima(files,rep,into);if(!files.length)return}

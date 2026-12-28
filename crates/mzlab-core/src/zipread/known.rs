@@ -70,6 +70,8 @@ pub(super) const KNOWN: &[&str] = &[
     ".did",
     ".caf",
     ".scn",
+    // the instrument of a MASsoft run
+    ".env",
     ".dam",
     ".exp",
     ".lcm",

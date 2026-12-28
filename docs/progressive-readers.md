@@ -62,6 +62,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | peak-text | misc | N | R | Text of spectra: MGF, MS1, MS2, DTA, PKL, two columns. The index keeps the place of the points. | `peak_text.rs` |
 | pfeiffer-qmp | misc | N | R | Quadera mass currents and analog traces with independent clocks. | `qmp.rs` |
 | mzdb | misc | N | R | .mzdb database. The points of a spectrum lie in several blocks. | `exchange.rs` |
+| hiden-massoft | misc | N | R | Hiden MASsoft .dat with its .scn, .exp and .env. Traces with independent clocks, or a spectrum for each mass sweep. | `hiden.rs` |
 | axima-run | misc | N | R | .run of an Axima (MALDI) with its .raw and .cal. One spectrum, no time. | `axima.rs` |
 | bruker-ftms | misc | N | R | .d of an FT-ICR with ser or fid and no analysis.baf. Each spectrum is computed from its signal. | `bruker_ftms.rs` |
 | mzml-numpress | aperti | N | R | MS-Numpress arrays need decoding. | `open_numpress.rs` |

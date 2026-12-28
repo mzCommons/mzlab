@@ -173,7 +173,7 @@ pub fn plan_from_paths(paths: impl IntoIterator<Item = PathBuf>) -> Plan {
             if let Some(s) = scan {
                 add(&mut plan, s);
             }
-        } else if (low.ends_with(".run") || low.ends_with(".dx")) && p.is_file() {
+        } else if [".run", ".dx", ".dat"].iter().any(|e| low.ends_with(e)) && p.is_file() {
             let others = mzlab_lettori::pair::others_in_dir(&p);
             add(&mut plan, p);
             for o in others {
@@ -186,13 +186,13 @@ pub fn plan_from_paths(paths: impl IntoIterator<Item = PathBuf>) -> Plan {
     plan
 }
 
-/// `paths` with the other half of each `.imzML` or `.ibd`, and the other files of each `.run` or `.dx`, right after it, when it lies beside it and was not given: the user picks or drops one file, the app has the folder.
+/// `paths` with the other half of each `.imzML` or `.ibd`, and the other files of each `.run`, `.dx` or `.dat`, right after it, when it lies beside it and was not given: the user picks or drops one file, the app has the folder.
 pub fn with_image_half(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     use mzlab_lettori::pair::{half_of, others_in_dir, Half};
     let shared = |p: &Path| {
         let name = p.file_name().unwrap_or_default().to_string_lossy();
         let image = matches!(half_of(&name), Some(Half::Imzml | Half::Ibd));
-        let more = [".run", ".dx"]
+        let more = [".run", ".dx", ".dat"]
             .iter()
             .any(|e| name.to_lowercase().ends_with(e));
         (image || more) && p.is_file()

@@ -33,6 +33,15 @@ pub mod exchange;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
+#[cfg(any(feature = "misc", feature = "tutte"))]
+pub mod hiden;
+#[cfg(any(
+    feature = "misc",
+    feature = "thermo",
+    feature = "traces",
+    feature = "tutte"
+))]
+mod hiden_alone;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod mbi;
 #[cfg(any(feature = "mea", feature = "tutte"))]
@@ -272,6 +281,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &jcamp::reader::ENTRY,
         #[cfg(any(feature = "misc", feature = "tutte"))]
         &qmp::ENTRY,
+        #[cfg(any(feature = "misc", feature = "tutte"))]
+        &hiden::ENTRY,
         #[cfg(any(feature = "spc", feature = "tutte"))]
         &spc::reader::ENTRY,
         #[cfg(any(feature = "markup", feature = "tutte"))]
