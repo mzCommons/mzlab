@@ -35,9 +35,9 @@ In a flow injection run the sample is a short plug in a stream of solvent. Right
 
 ## Ion images
 
-A MALDI or DESI imaging file has one spectrum for each point of the sample. For such a file the "Ion image" button above a chromatogram or an XIC shows the sample as a picture: the total ion current, or the m/z of the XIC. Type another m/z and its window to see where that ion is. "÷ TIC" divides each pixel by its total ion current. A file without retention times opens its image by itself.
+A MALDI or DESI imaging file has one spectrum for each point of the sample. For such a file the "Ion image" button above a chromatogram or an XIC shows the sample as a picture: the total ion current, or the m/z of the XIC. Type another m/z and its window to see where that ion is. "÷ TIC" divides each pixel by its total ion current; "Table" then keeps the intensity before the division in its own column. When an imzML file states the size of its pixels, the picture has the proportions of the sample. A file with several sections (3D, or a depth profile) has the list "Section", and shows one at a time. A file without retention times opens its image by itself.
 
-Click a pixel, or move with the arrow keys, to see its spectrum. A pixel that was not acquired has no colour. The top of the scale is the 99.5th percentile, so that a few very strong pixels do not hide the rest. "Table" gives the values and "PNG" saves the picture. In the CLI use `trace image`.
+Click a pixel, or move with the arrow keys, to see its spectrum. A pixel that was not acquired has no colour. The top of the scale is the 99.5th percentile, so that a few very strong pixels do not hide the rest. "Table" gives the values and "PNG" saves the picture, with the ion, the window and the normalization written inside the file. In the CLI use `trace image`.
 
 A DESI run of a triple quadrupole (MRM) has no spectra. Its picture shows one transition, or the sum of all: choose it in the list of the box. A click on a pixel moves the cursor of the chromatogram to its time.
 
