@@ -61,6 +61,7 @@
     "flow-traits",
     "flow-why",
     "fondo-poly",
+    "glycan",
     "graph-msn",
     "groups",
     "help-header",

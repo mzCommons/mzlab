@@ -39,7 +39,7 @@ See also: `file channels`, `peak table`, [`trace xic`](#trace-xic).
 XICs of m/z lists.
 
 ```
-mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]
+mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set N=V...] [--dry-run]
 ```
 
 | Argument | Kind | Required |
@@ -82,7 +82,7 @@ See also: `peak table`, [`trace chrom`](#trace-chrom), `chrom.transitions`, `raw
 Background trace.
 
 ```
-mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]
+mzlab-cli trace background FILE [--sample ID] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -174,7 +174,7 @@ See also: [`trace xic`](#trace-xic), `spectrum get`, `file info`.
 Strong m/z traces.
 
 ```
-mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]
+mzlab-cli trace cascade FILE [--sample ID] [--set N=V...] [--figure PATH] [--out PATH]
 ```
 
 | Argument | Kind | Required |

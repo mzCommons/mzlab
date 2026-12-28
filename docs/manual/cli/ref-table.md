@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json table`. Every command also has `--json
 Feature vs reference.
 
 ```
-mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
+mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples S.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -41,7 +41,7 @@ See also: `table.filter`, `tp.dig_lr`.
 PFAS evidence per ion.
 
 ```
-mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]
+mzlab-cli table pfas TABLE [--ms2 FILE...] [--set N=V...] [--json] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -66,7 +66,7 @@ See also: [`table compare`](#table-compare), `spectrum get`.
 Row, ions, XICs, MS1, MS2.
 
 ```
-mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
+mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples S.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -370,7 +370,7 @@ See also: [`table slots`](#table-slots), `dad spectrum`, `dad delay`, [`table ca
 Polarity pairs.
 
 ```
-mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]
+mzlab-cli table pair POS.csv NEG.csv [--set N=V...] [--json] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -394,7 +394,7 @@ See also: `features.pair`, [`table polpair`](#table-polpair), `quant union`, `fe
 Same mass in ESI+/ESI-.
 
 ```
-mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]
+mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...] [--out PATH]
 ```
 
 | Argument | Kind | Required |

@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json search`. Every command also has `--jso
 Search box.
 
 ```
-mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]
+mzlab-cli search TEXT [--table FILE] [--set N=V...]
 ```
 
 | Argument | Kind | Required |

@@ -21,7 +21,7 @@ pub(crate) static TABLE: &[Entry] = &[
     .exits(&[0, 2, 3, 4, 6]),
     Entry::new(
     "quant carryover",
-    "mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over",
+    "mzlab-cli quant carryover CSV --samples FILE [--set N=V] [--dry-run] [--out PATH]   carry-over",
     quant_carryover_cmd::run,
 )
 .schema("carryover/1")

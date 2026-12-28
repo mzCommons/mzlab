@@ -11,6 +11,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
 
 ### Added
+- **Glycan compositions**: "Glycan compositions…" in the menu of a high-resolution spectrum, `ion glycan` in the CLI and the MCP tool `ion_glycan` list the monosaccharide compositions that fit an m/z, for native, permethylated, peracetylated and labelled glycans. With MS2 peaks each composition says which residues the fragments show and which it contradicts. Compositions with the same mass stay in the list, and the structure (sequence, branching, linkages) is always given as not determined.
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 
 ## [1.4.0] - 2026-12-28
