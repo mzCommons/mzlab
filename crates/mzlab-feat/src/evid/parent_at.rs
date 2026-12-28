@@ -4,6 +4,11 @@
 use super::graph::HYPOTHESIS_RT;
 use crate::table::{Aligned, CELL_DETECTED, ROLE_ISOTOPE};
 
+/// How many times weaker than another row of the same mass, in the files of time zero, a row must be to be only a trace beside the parent.
+const TRACE: f64 = 10.0;
+/// Two rows have the same mass when both fit one 5 ppm window. Wider windows (unit resolution) hold distinct ions, which are never compared by area.
+const SAME_MASS: f64 = 1e-5;
+
 /// A place of the ion of the parent: the row, the retention time of the ion and, when it is a member of the row, its own m/z.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Place {
@@ -14,6 +19,7 @@ pub struct Place {
 
 /// The places of the ion within `tol` (Da) of `mz` and, with `rt`, within 0.3 min of it, in the order of the rows. Only the best kind is given: a row with a
 /// peak in the files `t0` before one absent from them, then a reference ion before a member. An isotope peak is never the parent.
+/// A row that is a trace beside another of the same mass (`TRACE`: a split peak, a tail, an isomer) is left out, so that no step takes it for the parent.
 pub fn places(t: &Aligned, mz: f64, tol: f64, rt: Option<f64>, t0: &[usize]) -> Vec<Place> {
     let fits = |m: f64, at: f64| {
         (m - mz).abs() <= tol && rt.is_none_or(|rt| (at - rt).abs() <= HYPOTHESIS_RT)
@@ -46,7 +52,30 @@ pub fn places(t: &Aligned, mz: f64, tol: f64, rt: Option<f64>, t0: &[usize]) -> 
     let kind = |p: &Place| (!in_t0(p.row), p.member_mz.is_some());
     let all: Vec<Place> = (0..t.len()).filter_map(place).collect();
     let best = all.iter().map(kind).min();
-    all.into_iter().filter(|p| Some(kind(p)) == best).collect()
+    let mut found: Vec<Place> = all.into_iter().filter(|p| Some(kind(p)) == best).collect();
+    if found.len() > 1 && found[0].member_mz.is_none() {
+        let rows: Vec<(f64, f64)> = found
+            .iter()
+            .map(|p| (t.mz[p.row], start(t, p.row, t0)))
+            .collect();
+        let trace = |p: &Place| {
+            let (m, area) = (t.mz[p.row], start(t, p.row, t0));
+            rows.iter()
+                .any(|&(m2, a2)| a2 > 0.0 && area * TRACE <= a2 && (m - m2).abs() <= m * SAME_MASS)
+        };
+        found.retain(|p| !trace(p));
+    }
+    found
+}
+
+/// The largest area detected for a row in the files `t0`; 0 without one.
+pub fn start(t: &Aligned, row: usize, t0: &[usize]) -> f64 {
+    let seen = t0
+        .iter()
+        .map(|&k| row * t.n_files + k)
+        .filter(|&i| t.state.get(i) == Some(&CELL_DETECTED))
+        .filter_map(|i| t.area.get(i).copied());
+    seen.fold(0.0, f64::max)
 }
 
 /// The files of a t0 among `minutes` (time 0; a control has no time).
