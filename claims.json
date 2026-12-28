@@ -102,6 +102,17 @@
     ],
     "seen": 1798434118
   },
+  "LR-PROFILE-8837": {
+    "branch": "codex/lr-profile-8837",
+    "created": 1798454051,
+    "expires": 1798540451,
+    "lease": 86400,
+    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
+    "paths": [
+      "validazione/tp/rilevamento-lr/profilo"
+    ],
+    "seen": 1798454051
+  },
   "NIGHT-STABLE": {
     "branch": "claude/panel-fill-reds",
     "checkout": "1752d31940e447258fc541b46b5172d7",
