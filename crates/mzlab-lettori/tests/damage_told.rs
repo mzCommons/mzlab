@@ -47,9 +47,12 @@ const PLACES: usize = 48;
 /// Damage that says nothing, by family, member and damage. `NO_COUNT`: the format holds no count and no end mark, so a shorter file is a whole one.
 const NO_COUNT: &str = "nothing in the format says how much there was";
 const EMPTY: &str = "in a continuous image a pixel of zeros is an empty one (a processed one is told, open_imzml.rs)";
-const NO_END: &str = "cut right after a spectrum with all its points: some programs never write the end of a block";
+const NO_END: &str =
+    "cut right after a spectrum with all its points: some programs never write the end of a block";
 const QUIET: &str = "the invented counts have no noise, so zeros at the end are like the others (told in bruker_flex.rs, with noise)";
 const PLAIN: &str = "the invented frames are stored as they are; the packed ones of an instrument do not unpack from zeros, and are told";
+const COUNTS: &str = "counts of zero at the end are values too";
+const BY_HAND: &str = "a text the user writes: a number cut short is another number";
 const OPEN: &str = "to fix (READER-SILENT-DAMAGE, #9130)";
 #[rustfmt::skip]
 const KNOWN: &[(&str, &str, &str, &str)] = &[
@@ -61,7 +64,6 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("agilent", "data.ms", "blank", OPEN),
     ("agilent", "dataSim.ms", "blank", OPEN),
     ("andi", "cdf", "blank", OPEN),
-    ("axima", "cal", "blank", OPEN),
     ("bruker", "analysis.tdf_bin", "blank", PLAIN),
     ("bruker", "analysis.tsf_bin", "blank", PLAIN),
     ("brukerflex", "fid", "blank", QUIET),
@@ -71,16 +73,16 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("brukerftms", "scan.xml", "cut", OPEN),
     ("brukerftms", "ser", "blank", OPEN),
     ("exchange", "dta", "cut", NO_COUNT),
-    ("exchange", "mea", "blank", OPEN),
+    ("exchange", "mea", "blank", COUNTS),
     ("exchange", "mgf", "cut", NO_COUNT),
     ("exchange", "ms1", "cut", NO_COUNT),
     ("exchange", "ms2", "cut", NO_COUNT),
     ("exchange", "pkl", "cut", NO_COUNT),
-    ("exchange", "spc", "blank", OPEN),
+    ("exchange", "spc", "blank", COUNTS),
     ("exchange", "txt", "cut", NO_COUNT),
     ("exchange", "xy", "cut", NO_COUNT),
-    ("fastflight", "fft", "blank", OPEN),
-    ("fastflight", "mzcal", "cut", OPEN),
+    ("fastflight", "fft", "blank", COUNTS),
+    ("fastflight", "mzcal", "cut", BY_HAND),
     ("imzml", "ibd", "blank", EMPTY),
     ("iontof", "ita", "blank", OPEN),
     ("iontof", "ita", "cut", OPEN),
