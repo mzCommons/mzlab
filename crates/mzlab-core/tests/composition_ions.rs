@@ -168,3 +168,42 @@ fn the_isotope_pool_names_how_many_it_scored() {
         "no observed peaks: nothing is scored, nothing to report"
     );
 }
+
+#[test]
+fn non_finite_or_overflowing_mz_and_tol_are_refused() {
+    let base = Opts::default();
+    for (mz, want) in [
+        (f64::NAN, "err.comp.mz"),
+        (f64::INFINITY, "err.comp.mz"),
+        (f64::NEG_INFINITY, "err.comp.mz"),
+        (0.0, "err.comp.mz"),
+        (-1.0, "err.comp.mz"),
+        (1e20, "err.comp.query"),
+        (1e308, "err.comp.query"),
+    ] {
+        assert_eq!(compose(mz, &base).unwrap_err().key, want, "mz={mz}");
+    }
+    for tol in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.0] {
+        let o = Opts {
+            tol,
+            ..Opts::default()
+        };
+        assert_eq!(compose(180.0634, &o).unwrap_err().key, "err.comp.query");
+    }
+    let huge_tol = Opts {
+        tol: 1e308,
+        ..Opts::default()
+    };
+    assert_eq!(
+        compose(180.0634, &huge_tol).unwrap_err().key,
+        "err.comp.query"
+    );
+    let min_z = Opts {
+        z: Some(i32::MIN),
+        ..Opts::default()
+    };
+    assert_eq!(
+        compose(180.0634, &min_z).unwrap_err().key,
+        "err.comp.charge"
+    );
+}
