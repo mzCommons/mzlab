@@ -344,6 +344,18 @@ function remember(p, {mode, hidden, comma}, list) {
   NBP.rememberSpectrum(p, "view");
 }
 
+// Enter copies a single value on a cell but the whole row on its button.
+function captureListFocus(body) {
+  const active = document.activeElement;
+  const focused = body.contains(active);
+  const column = active instanceof HTMLTableCellElement ? active.cellIndex : -1;
+  return (state, focusKey, scroll) => {
+    if (!focused) return;
+    const cell = state.rows.get(focusKey)?.cells[column];
+    (cell && !cell.hidden ? cell : state.anchor || scroll).focus();
+  };
+}
+
 function restoreRowState(p, state, body, same, key, focusKey) {
   // The graph shares this line with the list. Leave a newer hover and its queued move alone.
   const marker = state.marker;
@@ -423,7 +435,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     if (!same && state.active) PEAKINFO.stick(p,null);
     state.data = x?.d;
     if (!candidate && previous && inputs.every((value,i) => value === previous[i])) return;
-    const focused = body.contains(document.activeElement);
+    const restoreFocus = captureListFocus(body);
     const key = same && state.active ? Number(state.active.dataset.j) : null;
     const focusKey = same && state.anchor ? Number(state.anchor.closest("tr")?.dataset.j) : null;
     const result = state.data ? TABPICCHI.indexedRows(p, 3) : {head:[], body:[], ix:[]};
@@ -439,7 +451,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     const inView = p.zoom && p.nrm !== "scan" && p.nrm !== "all";
     reference.textContent = rows.size ? t(inView ? "zoom" : "all") : "";
     if (key !== null) select(state.data,key);
-    if (focused) (state.anchor || scroll).focus();
+    restoreFocus(state, focusKey, scroll);
   }
   function setMode(next, save = true) {
     if (!modes.includes(next) || state.mode === next) return;
