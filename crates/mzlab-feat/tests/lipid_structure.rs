@@ -1,4 +1,4 @@
-//! Synthetic shorthand panel v1. Expectations are transcribed independently of the parser.
+//! Synthetic shorthand panel v2. Expectations are transcribed independently of the parser.
 use mzlab_core::flow::build_agent;
 use mzlab_feat::import::flow::run_folder;
 use serde_json::{json, Value};
@@ -28,14 +28,14 @@ fn panel(cases: &[(&str, &str)]) -> Vec<Value> {
         assert_eq!(row["name"], *name);
         assert_eq!(row["values"][2], *name);
         assert_eq!(row["level"], *level);
-        assert_eq!(row["structureFormat"], "lipid-structure/1");
+        assert_eq!(row["structureFormat"], "lipid-structure/2");
         assert!(row["featureIndex"].is_null());
     }
     rows.clone()
 }
 
 #[test]
-fn shorthand_v1() {
+fn shorthand_v2() {
     let rows = panel(&[
         (" PC O-34:1 ", ""),
         ("PE P-16:0_18:1", ""),
@@ -145,4 +145,216 @@ fn molecular_ceiling_removes_only_locants_from_oxygenated_bases() {
     }
     assert_eq!(rows[3]["chains"], json!(["18:1(4E);O3", "16:0"]));
     assert_eq!(rows[3]["bondPositions"], json!(["4E", ""]));
+}
+
+/// (reported name, reported level, structure level, standard name). A null name means none can be written honestly.
+const NAMES: [(&str, &str, &str, Option<&str>); 46] = [
+    ("PC", "", "class", Some("PC")),
+    ("PC 16:0/18:1(9Z)", "class", "class", Some("PC")),
+    (
+        "PC 16:0/18:1(9Z)",
+        "species_level",
+        "species",
+        Some("PC 34:1"),
+    ),
+    (
+        "PC 16:0/18:1(9Z)",
+        "molec_species_level",
+        "molecular",
+        Some("PC 16:0_18:1"),
+    ),
+    (
+        "PC 16:0/18:1(9Z)",
+        "Molecular species level",
+        "molecular",
+        Some("PC 16:0_18:1"),
+    ),
+    (
+        "PC 16:0/18:1(9Z)",
+        "sn-position level",
+        "sn",
+        Some("PC 16:0/18:1"),
+    ),
+    ("PC 16:0/18:1(9Z)", "", "sn", Some("PC 16:0/18:1(9Z)")),
+    ("PC 18:1/16:0", "", "sn", Some("PC 18:1/16:0")),
+    ("PC 18:1_16:0", "", "molecular", Some("PC 16:0_18:1")),
+    (
+        "TG 18:2_18:1_16:0",
+        "",
+        "molecular",
+        Some("TG 16:0_18:1_18:2"),
+    ),
+    // Ethers. A species name cannot hold the vinyl bond, a proven one can.
+    ("PC 18:1_O-16:0", "", "molecular", Some("PC O-16:0_18:1")),
+    ("PC O-16:0/18:1", "species", "species", Some("PC O-34:1")),
+    ("PC O-16:0_O-18:1", "species", "species", Some("PC dO-34:1")),
+    ("PC dO-34:1", "", "species", Some("PC dO-34:1")),
+    ("PE P-16:0_18:1", "", "molecular", Some("PE P-16:0_18:1")),
+    (
+        "PE P-16:0_18:1",
+        "species_level",
+        "species",
+        Some("PE O-34:2"),
+    ),
+    ("PE P-34:1", "", "species", Some("PE P-34:1")),
+    ("PE P-34:1", "species_level", "species", Some("PE O-34:2")),
+    ("LPE P-16:0", "species_level", "species", Some("LPE O-16:1")),
+    // Vacant positions make the order of the others known.
+    ("LPC 16:0/0:0", "", "sn", Some("LPC 16:0/0:0")),
+    ("LPC 0:0/16:0", "", "sn", Some("LPC 0:0/16:0")),
+    (
+        "LPC 0:0/16:0",
+        "molec_species_level",
+        "molecular",
+        Some("LPC 16:0"),
+    ),
+    ("MG 0:0/18:0/0:0", "", "sn", Some("MG 0:0/18:0/0:0")),
+    ("DG 18:1/16:0/0:0", "", "sn", Some("DG 18:1/16:0/0:0")),
+    (
+        "DG 18:1/16:0/0:0",
+        "molecular",
+        "molecular",
+        Some("DG 16:0_18:1"),
+    ),
+    ("DG 18:1/16:0", "", "molecular", Some("DG 16:0_18:1")),
+    (
+        "BMP 16:0/0:0/18:1/0:0",
+        "",
+        "sn",
+        Some("BMP 16:0/0:0/18:1/0:0"),
+    ),
+    (
+        "LCL 18:1/18:2/18:2/0:0",
+        "",
+        "sn",
+        Some("LCL 18:1/18:2/18:2/0:0"),
+    ),
+    (
+        "CL 18:2_18:1_18:2_18:2",
+        "",
+        "molecular",
+        Some("CL 18:1_18:2_18:2_18:2"),
+    ),
+    (
+        "CL 18:1/18:2/18:2/18:2",
+        "species",
+        "species",
+        Some("CL 72:7"),
+    ),
+    // Sphingoid bases: the old letters and the oxygen counts are one notation.
+    ("Cer d18:1/16:0", "", "molecular", Some("Cer 18:1;O2/16:0")),
+    (
+        "Cer 18:1;2O/16:0",
+        "",
+        "molecular",
+        Some("Cer 18:1;O2/16:0"),
+    ),
+    (
+        "Cer t18:0/24:0;O",
+        "",
+        "molecular",
+        Some("Cer 18:0;O3/24:0;O"),
+    ),
+    (
+        "Cer t18:0/24:0;O",
+        "species",
+        "species",
+        Some("Cer 42:0;O4"),
+    ),
+    ("Cer m18:1/16:0", "species", "species", Some("Cer 34:1;O")),
+    ("SM d34:1", "", "species", Some("SM 34:1;O2")),
+    (
+        "SM 18:1(4E);O2/16:0",
+        "molec_species_level",
+        "molecular",
+        Some("SM 18:1;O2/16:0"),
+    ),
+    (
+        "Hex2Cer 18:1;O2/16:0",
+        "",
+        "molecular",
+        Some("Hex2Cer 18:1;O2/16:0"),
+    ),
+    ("SPB 18:1;O2", "", "molecular", Some("SPB 18:1;O2")),
+    ("Cer 18:1/16:0", "", "molecular", None),
+    ("Cer 34:1", "", "species", None),
+    // Oxidised chains.
+    ("FA 18:1;O", "", "molecular", Some("FA 18:1;O")),
+    ("PC 16:0_20:4;2O", "species", "species", Some("PC 36:4;O2")),
+    ("CAR 18:1(9Z)", "species", "species", Some("CAR 18:1")),
+    ("CE 18:2", "", "molecular", Some("CE 18:2")),
+    ("PC 34:1 | PE 34:1", "", "ambiguous", None),
+];
+
+#[test]
+fn the_standard_name_stops_at_the_supported_level() {
+    let rows = panel(&NAMES.map(|n| (n.0, n.1)));
+    for (r, (name, level, structure, shorthand)) in rows.iter().zip(NAMES) {
+        assert_eq!(r["structureLevel"], structure, "{name} at {level:?}");
+        assert_eq!(r["shorthand"].as_str(), shorthand, "{name} at {level:?}");
+    }
+}
+
+/// A standard name read again gives itself and the same structure.
+#[test]
+fn the_standard_name_round_trips() {
+    let named = NAMES.map(|n| (n.3.unwrap_or("PC"), ""));
+    let (first, again) = (panel(&NAMES.map(|n| (n.0, n.1))), panel(&named));
+    for ((a, b), n) in first.iter().zip(&again).zip(NAMES) {
+        let Some(name) = n.3 else { continue };
+        assert_eq!(b["shorthand"], name);
+        for key in ["lipidClass", "totalCarbons", "totalDoubleBonds"] {
+            assert_eq!(a[key], b[key], "{key} of {name}");
+        }
+        // One chain is its own sum: the text cannot say which of the two was meant.
+        if a["structureLevel"] != "species" || b["chainOrder"] != "single" {
+            for key in ["structureLevel", "chainOrder"] {
+                assert_eq!(a[key], b[key], "{key} of {name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn vacant_positions_and_ethers_keep_their_place() {
+    let r = panel(&[
+        ("LPC 0:0/16:0", ""),
+        ("DG O-16:0/18:1(9Z)/0:0", ""),
+        ("DG O-16:0/18:1(9Z)/0:0", "molecular"),
+        ("PE P-16:0/18:1", "species"),
+    ]);
+    assert_eq!(r[0]["chains"], json!(["0:0", "16:0"]));
+    assert_eq!(r[0]["linkages"], json!(["vacant", "acyl"]));
+    assert_eq!(r[1]["linkages"], json!(["O-", "acyl", "vacant"]));
+    assert_eq!(r[1]["bondPositions"], json!(["", "9Z", ""]));
+    assert_eq!(r[2]["chains"], json!(["O-16:0", "18:1"]));
+    assert_eq!(r[3]["linkages"], json!(["O-"]));
+    assert_eq!(r[3]["totalDoubleBonds"], 2);
+}
+
+#[test]
+fn unsupported_precision_has_no_standard_name() {
+    for r in panel(
+        &[
+            "LPC 0:0/0:0",
+            "LPC 16:0/18:1",
+            "LPC 16:0_0:0",
+            "PC 0:0/16:0",
+            "DG 16:0/18:1/18:1",
+            "TG 16:0_36:2",
+            "PC tO-34:1",
+            "PC dO-16:0_18:1",
+            "FA O-16:0",
+            "FA 18:1;OH",
+            "FA 18:1;O1",
+            "FA 18:1;O0",
+            "Cer 18:1;1OH,3OH/16:0",
+            "SM[D9] 34:1;O2",
+            "PIP2 38:4",
+        ]
+        .map(|n| (n, "")),
+    ) {
+        assert_eq!(r["structureLevel"], "unsupported", "{}", r["name"]);
+        assert!(r["shorthand"].is_null() && r["totalCarbons"].is_null());
+    }
 }
