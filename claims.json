@@ -188,17 +188,5 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1798487965
-  },
-  "UI-ROLLOUT-DRAW": {
-    "branch": "codex/drawing-menu-height-9091",
-    "checkout": "948c3d043c4d4219b7e1492ab1ec961c",
-    "created": 1798487625,
-    "expires": 1798502025,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "tests_e2e/e2e_disegno_menu.py"
-    ],
-    "seen": 1798487625
   }
 }
