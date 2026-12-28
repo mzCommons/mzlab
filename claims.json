@@ -86,6 +86,7 @@
   },
   "PRO-PEPTIDE-CORE": {
     "branch": "claude/peptide-cli",
+    "checkout": "7fdb6094a2554b4fab81214f498b81e6",
     "created": 1798487965,
     "expires": 1798502365,
     "lease": 14400,
