@@ -16,6 +16,7 @@
   },
   "INSTALLER-HANG": {
     "branch": "claude/installer-closes-only-mzlab-179846833612998",
+    "checkout": "58b74e8907604742a94636c56fa3d09a",
     "created": 1798469830,
     "expires": 1798498630,
     "lease": 28800,
