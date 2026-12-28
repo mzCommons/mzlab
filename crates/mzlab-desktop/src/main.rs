@@ -462,7 +462,9 @@ fn main() {
             open::take_opened, open::page_again, quit_guard::quit_guard, quit_guard::quit_confirmed, quit_guard::quit_jobs_ok, quit_guard::quit_jobs_ask, menu::menu_keys, menu::help_keys,
             open::assoc_get,
             open::assoc_answer,
-            open::assoc_reset,
+            open::assoc_types,
+            open::assoc_set,
+            open::assoc_settings,
             window_look_cmd::window_look, smoke::smoke_report, smoke::smoke_mark, smoke::smoke_caption, smoke_quit::smoke_quit, caption_cmd::caption_place, caption_cmd::caption_menu, lights_cmd::mac_lights, lights_cmd::smoke_lights, zoom_app::ui_zoom, startup::export_saved_app::export_reveal, view_lost_app::view_back, view_lost_app::page_missing, view_lost_app::crash_notes
         ])
         .setup(startup::setup)

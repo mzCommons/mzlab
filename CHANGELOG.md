@@ -24,6 +24,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Runs of the first JEOL AccuTOF (`MsData.FFC` with `MsData.FFT`) open on the site, in the app and in the CLI. The run has no mass calibration: write two or more known peaks in `MsData.mzcal` to get the spectra, otherwise only the total and base peak traces open (#8729).
 - A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
 
+### Changed
+- **Open data files with mzLab** (app): one window lists the file types by maker, says which program opens each now, and turns them on for a double click with one button or one by one. A switch turned off gives the types back. It covers 38 types instead of 4, and on a Mac also Thermo `.raw`. Where Windows wants a confirmation, it opens the page of mzLab in its settings (#9271).
+
 ### Fixed
 - **Ion ratios in "Calibration"**: the quantifier lost its check when a second qualifier had no peak in that sample, or when two isomers share the precursor, and in rare cases it could show the check of the other isomer. A clean blank no longer gives the message that samples have no peak or are out of range (#8890).
 - **Flow on long Q-TOF series**: the ion grouping no longer stops for memory when tens of thousands of signals leave the column together. Past 5 million correlated pairs the report leaves out the edges that only say "correlated" and gives their number; groups, isotopes and ion species are complete (#9180).

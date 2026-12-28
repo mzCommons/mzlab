@@ -2,7 +2,7 @@
 //! `RunEvent::Opened` on macOS) and the commands the page calls (`predefinito.js`). The rules are in `opening.rs`.
 
 use super::{data_dir, register, save_config, PickedFile};
-use mzlab_desktop::assoc::{Applied, Standing};
+use mzlab_desktop::assoc::{self, Standing, Table};
 use mzlab_desktop::assoc_os;
 use mzlab_desktop::libraries;
 use mzlab_desktop::opening::{self, NoticeAnswer, Pending};
@@ -95,7 +95,7 @@ fn opened(app: &AppHandle) -> Opened {
             let mut c = libraries::read_config(&d);
             let ask = opening::record_opening(&mut c);
             let _ = libraries::write_config(&d, &c);
-            ask && standing(app) != Standing::Default
+            ask && standing(app) == Standing::Other
         });
     Opened {
         files,
@@ -120,59 +120,66 @@ fn hand_over(app: &AppHandle, plan: opening::Plan) {
 }
 
 fn standing(app: &AppHandle) -> Standing {
-    assoc_os::standing(&app.config().identifier)
+    assoc::standing_of(assoc_os::seen(&app.config().identifier).ok().as_deref())
 }
 
-/// The notice and the setting: `{answer, count}` as kept in `config.json` (the answer is "si", "mai" or null) and whether mzLab already opens these files
-/// (`standing`: "default", "other" or "unknown"). With `start` the page says it has just started: the start is counted once per process (a reload of the page is not
-/// another start) and `due` tells whether the question is due now (never when mzLab already opens the files).
-#[tauri::command]
+/// `due`: the question «Open data files with mzLab» is due at this start (never when mzLab already opens the usual files, or the system gives no answer).
+/// With `start` the page says it has just started: the start is counted once per process (a reload of the page is not another start).
+#[tauri::command(async)]
 pub fn assoc_get(app: AppHandle, start: Option<bool>) -> serde_json::Value {
     static COUNTED: AtomicBool = AtomicBool::new(false);
-    let dir = data_dir(&app);
-    let mut c = dir
-        .as_ref()
-        .map(|d| libraries::read_config(d))
-        .unwrap_or_default();
     let first = start == Some(true) && !COUNTED.swap(true, Ordering::Relaxed);
-    if first && c.risposta == Some(NoticeAnswer::Yes) {
-        assoc_os::follow();
-    }
-    let standing = standing(&app);
     let mut due = false;
-    if first {
-        due = opening::record_launch(&mut c) && standing != Standing::Default;
-        if let Ok(d) = &dir {
-            let _ = libraries::write_config(d, &c);
+    if let Some(d) = data_dir(&app).ok().filter(|_| first) {
+        let mut c = libraries::read_config(&d);
+        if c.risposta == Some(NoticeAnswer::Yes) {
+            assoc_os::follow();
         }
+        due = opening::record_launch(&mut c) && standing(&app) == Standing::Other;
+        let _ = libraries::write_config(&d, &c);
     }
-    serde_json::json!({ "answer": c.risposta, "count": c.aperture, "standing": standing, "due": due })
+    serde_json::json!({ "due": due })
 }
 
-/// The answer to the notice: "si" (does the setting for the system, as far as it lets a program do it: `assoc_os.rs`, and tells what was done), "mai" (never ask again)
-/// or "no" (not now: the counter goes on). "si" and "mai" end the notice.
+/// An answer to the question that changes no type: "mai" (never ask again) or "no" (not now: the counter goes on).
 #[tauri::command]
-pub async fn assoc_answer(app: AppHandle, answer: String) -> Result<Applied, String> {
+pub fn assoc_answer(app: AppHandle, answer: String) -> Result<(), String> {
     let r = match answer.as_str() {
-        "si" => Some(NoticeAnswer::Yes),
         "mai" => Some(NoticeAnswer::Never),
         "no" => None,
         _ => return Err("bad answer".into()),
     };
-    save_config(&app, |c| opening::answer_notice(c, r))?;
-    if r != Some(NoticeAnswer::Yes) {
-        return Ok(Applied::default());
-    }
-    let id = app.config().identifier.clone();
-    tauri::async_runtime::spawn_blocking(move || assoc_os::apply(&id))
-        .await
-        .map_err(|e| e.to_string())
+    save_config(&app, |c| opening::answer_notice(c, r))
 }
 
-/// The setting «ask again»: forgets the answer, so the next file opened from outside asks.
-#[tauri::command]
-pub fn assoc_reset(app: AppHandle) -> Result<(), String> {
-    save_config(&app, opening::ask_again)
+/// The groups of file types and who opens them now.
+#[tauri::command(async)]
+pub fn assoc_types(app: AppHandle) -> Result<Table, String> {
+    let seen = assoc_os::seen(&app.config().identifier)?;
+    Ok(assoc::table(assoc_os::SYSTEM, &seen, None))
+}
+
+/// Turns the groups `ids` on or off and gives the new table. A choice made here also ends the question.
+#[tauri::command(async)]
+pub fn assoc_set(app: AppHandle, ids: Vec<String>, on: bool) -> Result<Table, String> {
+    let id = app.config().identifier.clone();
+    let dir = data_dir(&app).map_err(|e| e.detail)?;
+    let mut before = libraries::read_config(&dir).opened_by;
+    let done = assoc_os::set(&id, &assoc::kinds_of(&ids), on, &mut before);
+    // kept also after an error: some types may have changed hands
+    save_config(&app, |c| {
+        c.opened_by = before;
+        opening::answer_notice(c, Some(NoticeAnswer::Yes));
+    })?;
+    done?;
+    let seen = assoc_os::seen(&id)?;
+    Ok(assoc::table(assoc_os::SYSTEM, &seen, Some((&ids, on))))
+}
+
+/// Windows: opens the page of mzLab in the default apps.
+#[tauri::command(async)]
+pub fn assoc_settings() -> Result<(), String> {
+    assoc_os::open_settings()
 }
 
 /// Registered first: a second launch (double click on a file with the app open) gives its arguments to this window and exits.
