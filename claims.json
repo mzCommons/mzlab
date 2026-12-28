@@ -1,6 +1,7 @@
 {
   "APP-WINDOW-ON-SCREEN": {
     "branch": "claude/project-thread-da4obs",
+    "checkout": "860dea2c1248460196e870e1da37a83b",
     "created": 1798453690,
     "expires": 1798482490,
     "lease": 28800,
