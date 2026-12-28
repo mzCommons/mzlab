@@ -103,7 +103,7 @@ fn the_ions_are_those_of_the_peptide_engine() {
                         .map(|(z, mz)| (series, number, z as u8 + 1, mz)),
                 );
             });
-            ours.sort_by(|a, b| (a.0, a.1, a.2).cmp(&(b.0, b.1, b.2)));
+            ours.sort_by_key(|a| (a.0, a.1, a.2));
             let mut hit = db.search(&[], 1).unwrap();
             assert!(hit.is_empty());
             hit.push(Hit {
@@ -363,7 +363,7 @@ fn foreign_spectra_do_not_pass() {
         for (i, t) in texts(db, false, 3).iter().enumerate() {
             let mut q = spectrum(t, 2);
             // some ions are missing, and there are peaks of other things
-            let keep = |j: &usize| (i + j * 7) % 3 != 0;
+            let keep = |j: &usize| !(i + j * 7).is_multiple_of(3);
             q.mz = (0..q.mz.len()).filter(keep).map(|j| q.mz[j]).collect();
             q.mz.extend((0..60).map(|j| 110.0 + ((i * 7919 + j * 104_729) % 9000) as f64 / 10.0));
             q.intensity = (0..q.mz.len())
