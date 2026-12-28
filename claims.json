@@ -31,6 +31,7 @@
   },
   "UI-ROLLOUT-DIALOGS": {
     "branch": "codex/dialog-focus-9089",
+    "checkout": "f0cbe276c7bb4d1a87f2a20e58bf5a31",
     "created": 1798482897,
     "expires": 1798497297,
     "lease": 14400,
