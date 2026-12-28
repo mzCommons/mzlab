@@ -18,8 +18,8 @@ case " $* " in
   *" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features sciex"*|*" -p mzlab-lettori-wasm "*"--features thermo"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
 esac
 # `raw` and `lettori-aperti` build mzlab-core at "s" (WASM-JOIN-RAW, WASM-JOIN-OPEN): 7 and 4 % smaller, the same time on real files (docs/agenti/wasm-join.md).
-# `peptide` too: 14 % smaller, the same time (wasm-caps-log.md).
-case " $* " in *" -p mzlab-raw-wasm "*|*" -p mzlab-peptide-wasm "*|*" -p mzlab-lettori-wasm "*"--features aperti"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
+# `peppanel` too: 14 % smaller, the same time (wasm-caps-log.md).
+case " $* " in *" -p mzlab-raw-wasm "*|*" -p mzlab-peppanel-wasm "*|*" -p mzlab-lettori-wasm "*"--features aperti"*) set -- --config 'profile.release.package.mzlab-core.opt-level="s"' "$@" ;; esac
 # `chem` builds mzlab-core at "z": it reads no file, only formulas and small JSON, and its time is all in the GFN2-xTB matrices (sci-form, mzlab-chem). 7 KB less (DRAW-REACTIVITY-TAB).
 # `search` stays at 3: at "z" it is 49 kB less after gzip, but a list of 3,000 ions or 1,000 sample names takes twice as long (docs/agenti/wasm-join.md).
 # `flowplan`: names and small JSON in, one call per plan; 23-24 % smaller, 1,000 files in 57 ms instead of 42 (section 15).

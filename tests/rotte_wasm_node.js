@@ -16,7 +16,7 @@ const RAW = { "/api/rawinfo": "raw_info", "/api/rawxic": "raw_xic", "/api/xicion
 let searchMod; const search = () => searchMod || (searchMod = require(path.join(process.argv[2], "mzlab_search_wasm.js")));
 let figMod; const cascadefig = () => figMod || (figMod = require(path.join(process.argv[2], "mzlab_figure_wasm.js")));   // the cascade figure (crates/mzlab-figure-wasm)
 let estMod; const estimate = () => estMod || (estMod = require(path.join(process.argv[2], "mzlab_filemethod_wasm.js")));   // estimate/1 of several files (crates/mzlab-filemethod-wasm)
-let pepMod; const peptide = () => pepMod || (pepMod = require(path.join(process.argv[2], "mzlab_peptide_wasm.js")));   // the peptide panel (crates/mzlab-peptide-wasm)
+let pepMod; const peptide = () => pepMod || (pepMod = require(path.join(process.argv[2], "mzlab_peppanel_wasm.js")));   // the peptide panel (crates/mzlab-peppanel-wasm)
 let slotPol = 0;
 // as rust-raw.js: a channel of `/api/specsum` is resolved by the engine (`/api/channel_scans`) before the lazy `raw`; "" = a channel with no scans
 const ionImage = s => raw().trace_image(e.trace_places(s.slot, mzml.length, rdMzml, s.query), s.query);      // `tr`: a transition, whose traces are in the file

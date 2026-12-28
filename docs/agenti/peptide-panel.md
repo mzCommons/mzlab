@@ -4,7 +4,7 @@ Engine: `crates/mzlab-core/src/peptide_panel.rs` and `peptide_panel/`. It reads 
 
 `route.rs` answers with `peptide-panel/1` (`docs/schemi/peptide-panel-1.json`) or CSV, the same bytes in `mzlab-cli quant peptides`, its MCP tool, the app (`rpc_lr.rs`) and the site (POST `api/peptide_panel`, op `lr_peptide_panel`). The page is `mzlab/web/peptide-panel.js`, in the reference window, opened from Search.
 
-The work has two halves, so that the engine `.wasm` does not carry the tables of the peptides. `Session::request` lists the precursors and products; `target_traces::answer` reads them in a run and gives the traces as bytes; `Session::add` measures them and keeps only the results. In the site the first half is in the engine and the second in the lazy module `peptide` (`rust-peptide-panel.js` joins them).
+The work has two halves, so that the engine `.wasm` does not carry the tables of the peptides. `Session::request` lists the precursors and products; `target_traces::answer` reads them in a run and gives the traces as bytes; `Session::add` measures them and keeps only the results. In the site the first half is in the engine and the second in the lazy module `peppanel` (`rust-peptide-panel.js` joins them).
 
 | File | What |
 |---|---|
