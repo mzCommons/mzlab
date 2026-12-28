@@ -94,19 +94,6 @@
     ],
     "seen": 1798469941
   },
-  "TP-COMPARABILITY-8985": {
-    "branch": "ag/tp-comparability-8985",
-    "created": 1798462084,
-    "expires": 1798476484,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/interp/comparability.rs",
-      "crates/mzlab-feat/src/interp/mod.rs",
-      "crates/mzlab-feat/tests/interp_comparability.rs"
-    ],
-    "seen": 1798462084
-  },
   "WATERS-IMS-CCS": {
     "branch": "claude/project-thread-j8v9rd",
     "checkout": "931856d684ce49148b22daa30ced0362",
