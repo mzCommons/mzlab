@@ -75,16 +75,23 @@ pub fn quan_curve(body: &str) -> std::result::Result<String, JsValue> {
     curve_route::route(body).map_err(js_err)
 }
 
-/// `kinetics_text` for the browser: `uv` is empty when the step has no UV input; the answer is `{"kinetics": <kinetics-series/1 text>, "warnings": [<warn.* keys>]}`.
+/// `kinetics_text` for the browser: `uv` is empty when the step has no UV input; the answer is `{"kinetics": <kinetics-series/1 text>, "warnings": [<warn.* keys>]}`. `progress(done, total)` (optional): at most once per 1 % of the ions.
 #[wasm_bindgen]
 pub fn flow_kinetics(
     params_json: &str,
     areas: &[u8],
     samples: &[u8],
     uv: &[u8],
+    progress: Option<js_sys::Function>,
 ) -> std::result::Result<String, JsValue> {
     let params = params_of(params_json)?;
-    let (json, warnings) = kinetics::kinetics_text(&params, areas, samples, uv).map_err(js_err)?;
+    let mut tell = |d: usize, t: usize| {
+        if let Some(f) = &progress {
+            let _ = f.call2(&JsValue::NULL, &(d as f64).into(), &(t as f64).into());
+        }
+    };
+    let (json, warnings) =
+        kinetics::kinetics_text_told(&params, areas, samples, uv, &mut tell).map_err(js_err)?;
     let mut o = Out::default();
     o.raw("{\"kinetics\":");
     o.str(&json);

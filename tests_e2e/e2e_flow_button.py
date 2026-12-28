@@ -370,8 +370,8 @@ def check_run(pg, page, modal, start, desktop):
     expect(running).not_to_contain_text("one")
     pg.evaluate("window.event({group:'one',passo:'det',stato:'running',parte:1,di:2})")
     expect(running).to_contain_text("1 of 2 files")
-    expect(running.locator("output")).to_have_text("40 %")
-    assert abs(running.get_by_role("progressbar").evaluate("p => p.value") - 0.4) < 1e-9
+    expect(running.locator("output")).to_have_text("10 %")
+    assert abs(running.get_by_role("progressbar").evaluate("p => p.value") - 0.1) < 1e-9
     assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     check_drawing(pg, page)
     # The same five steps say how far the run is.
@@ -382,7 +382,7 @@ def check_run(pg, page, modal, start, desktop):
     # The run goes on in Data; the bar says when it ends and leads back.
     pg.evaluate("setView('data')")
     expect(pg.locator("body > #flow-running")).to_be_in_viewport(ratio=0.99)
-    expect(running.locator("output")).to_have_text("80 %")
+    expect(running.locator("output")).to_have_text("20 %")
     pg.evaluate("setView('flow')")
     expect(page.locator("#flow-running")).to_have_count(1)
     pg.evaluate("setView('data')")

@@ -9,6 +9,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::json::Value;
 use mzlab_core::jsonb::{num, opt, text, Obj};
 use mzlab_core::kinetics::fit_decay;
+use mzlab_core::pace::Pace;
 use mzlab_core::stats::wspearman;
 use mzlab_core::tracestat::percentile;
 use mzlab_feat::samples::samples_of;
@@ -355,6 +356,17 @@ pub fn kinetics_text(
     samples: &[u8],
     uv: &[u8],
 ) -> Result<(String, Vec<String>)> {
+    kinetics_text_told(params, areas, samples, uv, &mut |_, _| {})
+}
+
+/// `kinetics_text` that calls `tell(done, total)` as the ions are fitted, at most once per 1 %; the same text.
+pub fn kinetics_text_told(
+    params: &[(String, Value)],
+    areas: &[u8],
+    samples: &[u8],
+    uv: &[u8],
+    tell: &mut dyn FnMut(usize, usize),
+) -> Result<(String, Vec<String>)> {
     let set = settings(params)?;
     let areas = parse_areas(areas)?;
     let uvp = if uv.iter().all(|b| b.is_ascii_whitespace()) {
@@ -375,8 +387,12 @@ pub fn kinetics_text(
     let per_ion = pts.len() / ids.len().max(1);
     let mut flags: Vec<&str> = Vec::new();
     let mut fits = vec![Value::Null; ids.len() * series.len()];
+    let mut pace = Pace::new(tell);
     for pass in [false, true] {
         for (i, id) in ids.iter().enumerate() {
+            if !pass {
+                pace.at(i, ids.len());
+            }
             let product = set.products.contains(id);
             for (j, sr) in series.iter().enumerate().filter(|_| product == pass) {
                 let own: Vec<&Pt> = pts[i * per_ion..(i + 1) * per_ion]

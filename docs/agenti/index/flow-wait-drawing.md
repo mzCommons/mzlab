@@ -1,1 +1,1 @@
-| the drawing of a Flow run that goes on (chromatograms and signals of each file, `signals/1`, `flow signals`) (`flow/lazy/flow-button-signals.js`, `crates/mzlab-feat/src/signals.rs`) | `docs/agenti/flow-wait-drawing.md` |
+| the page of Flow during a run: percentage, weights of the steps, what moves, drawing (chromatograms and signals of each file, `signals/1`, `flow signals`) (`flow/lazy/flow-button-wait.js`, `flow/lazy/flow-button-signals.js`, `crates/mzlab-feat/src/signals.rs`) | `docs/agenti/flow-wait-drawing.md` |
