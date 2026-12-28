@@ -105,6 +105,7 @@ const NOTE_KEYS = {
   "warn.agilent.damaged": "conv.row.leftOut",
   "warn.agilent.noPeaks": "conv.row.noPeaks",
   "warn.agilent.noProfile": "conv.row.noProfile",
+  "warn.agilent.massCal": "conv.row.massCal",
   "warn.bruker.noCalibration": "conv.row.noCalibration",
   "warn.file.noCalibration": "conv.row.noCalibration",
   "warn.shimadzu.profile": "conv.row.profileUnread",
