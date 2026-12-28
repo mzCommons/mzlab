@@ -215,7 +215,7 @@ fn form_json(o: &mut Out, p: &Peptide, f: &Form) {
             (from, to, m.text())
         })
         .collect();
-    sites.sort();
+    crate::sortc::slice_ord(&mut sites);
     list(o, sites, |o, (from, to, name)| {
         o.raw("{\"from\":").int(count(from));
         o.raw(",\"to\":").int(count(to));
