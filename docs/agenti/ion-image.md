@@ -3,7 +3,10 @@ Engine: `crates/mzlab-core/src/ion_image.rs` (`Routes::ion_image_route`, JSON, C
 
 ## PNG export
 
-Use `mzlab-cli trace image FILE --format png --out map.png` or MCP `trace_image` with the file in `args` and `{"format":"png","out":"map.png"}` in `flags`. Both write the same PNG and return its format and byte count as JSON. The image uses the default viridis scale of the viewer, with the first row at the top. Missing pixels are transparent. A measured zero has the lowest colour. The physical step of each axis sets the aspect ratio, in millimetres or from the size of a pixel. Text chunks hold `Title`, `Description` (the answer without its arrays: ion, window, normalization, raster) and `Software` with its version, never the file name. The PNG of the page has the same `Description` and the fields of `png-meta.js`. Use the JSON or CSV output for quantitative work.
+Use `mzlab-cli trace image FILE --format png --out map.png` or MCP `trace_image` with the file in `args` and `{"format":"png","out":"map.png"}` in `flags`. Both write the same PNG and return its format and byte count as JSON. The image uses the default viridis scale of the viewer, with the first row at the top. Missing pixels are transparent. A measured zero has the lowest colour. The physical step of each axis sets the aspect ratio, in millimetres or from the size of a pixel.
+
+Text chunks hold `Title`, `Description` (the answer without its arrays: ion, window, normalization, raster) and `Software` with its version, never the file name.
+The PNG of the page has the same `Description` and the fields of `png-meta.js`. Use the JSON or CSV output for quantitative work.
 
 ## Where a scan lies
 - A reader says the place of a scan with two parameters of `SpectrumExtra::params` (`scantable::place`). `PIXEL` holds the pixel numbers, under the names the open formats give to IMS:1000050 and IMS:1000051. `STAGE` holds the place of the stage in mm.

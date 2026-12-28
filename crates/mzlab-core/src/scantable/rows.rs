@@ -194,7 +194,10 @@ impl Rows {
             timed: 0,
             odd_untimed: 0,
             from_zero: false,
-            pixels: Pixels::default(),
+            pixels: Pixels {
+                size: head.pixel,
+                ..Pixels::default()
+            },
             head,
             rows: Vec::new(),
             refs: Vec::new(),
@@ -379,10 +382,7 @@ impl Rows {
             declared: head.declared.saturating_sub(optical.len()),
             optical,
             no_times,
-            pixels: Pixels {
-                size: head.pixel,
-                ..pixels
-            },
+            pixels,
         }
     }
 }

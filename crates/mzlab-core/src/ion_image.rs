@@ -226,26 +226,31 @@ impl<R: ReadAt> Routes<R> {
                 .num(round(tol, 6)),
             None => what.raw(",\"mz\":null,\"tol\":null"),
         };
-        let mut place = Out::default();
-        if let Some([x, y]) = places.size.filter(|_| !places.mm) {
-            place.raw(",\"pixel\":{\"x\":").num(x);
-            place.raw(",\"y\":").num(y).raw("}");
-        }
-        if let Some(z) = section {
-            place.raw(",\"z\":").num(z).raw(",\"sections\":[");
-            for (i, s) in sections.iter().enumerate() {
-                place.raw(["", ","][usize::from(i > 0)]).num(*s);
-            }
-            place.raw("]");
-        }
         let head = Head {
             what: what.0,
             tic: ask.tic,
             mm: places.mm,
-            place: place.0,
+            place: place_text(places.size.filter(|_| !places.mm), section, &sections),
         };
         Ok(Some(raster(&head, &points, None)))
     }
+}
+
+/// The members of the answer for the size of a pixel (µm) and the section, when the file has them.
+fn place_text(size: Option<[f64; 2]>, section: Option<f64>, sections: &[f64]) -> String {
+    let mut o = Out::default();
+    if let Some([x, y]) = size {
+        o.raw(",\"pixel\":{\"x\":").num(x);
+        o.raw(",\"y\":").num(y).raw("}");
+    }
+    if let Some(z) = section {
+        o.raw(",\"z\":").num(z).raw(",\"sections\":[");
+        for (i, s) in sections.iter().enumerate() {
+            o.raw(["", ","][usize::from(i > 0)]).num(*s);
+        }
+        o.raw("]");
+    }
+    o.0
 }
 
 /// The answer from the scans taken; `times` (of each of them) for a run whose scans the page cannot ask for.
