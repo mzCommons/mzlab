@@ -15,6 +15,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - The border of a peak near the lower edge of the window can be dragged without losing the chart.
 - The plots keep their size on tablets, where the buttons of a panel take two rows.
 - In Flow, «Last results» opened with the keyboard gives the focus to the title of the results.
+- After an MRM integration the buttons of the panel stay below the bar at the top when the page scrolls. They went under it.
+- The page does not jump when you press another panel after an integration.
+- In the guided tour, «Next» stays in the window when the panels move.
 
 ## [1.4.0] - 2026-12-28
 
