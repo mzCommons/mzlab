@@ -1,20 +1,4 @@
 {
-  "AG-WASM-WEIGHT": {
-    "branch": "ag/wasm-weight-motore",
-    "created": 1798463051,
-    "expires": 1798477451,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/adduct_table.rs",
-      "crates/mzlab-core/src/cespread.rs",
-      "crates/mzlab-core/src/origin.rs",
-      "crates/mzlab-core/src/readers/outcome.rs",
-      "crates/mzlab-core/src/readers/tests.rs",
-      "crates/mzlab-core/src/upload/identity.rs"
-    ],
-    "seen": 1798463051
-  },
   "FLOW-F1-AGGREGATION": {
     "branch": "codex/tim-f1-9069",
     "checkout": "6c5730a32e59422bbdbe5d7ad10e1af9",
