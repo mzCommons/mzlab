@@ -50,6 +50,18 @@
     ],
     "seen": 1798478152
   },
+  "UI-ROLLOUT-ICONS": {
+    "branch": "codex/icon-selection-9082",
+    "created": 1798478716,
+    "expires": 1798493116,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/app-header.css",
+      "tests_e2e/e2e_data_icons.py"
+    ],
+    "seen": 1798478716
+  },
   "UI-ROLLOUT-TABLE": {
     "branch": "codex/table-menu-9079",
     "checkout": "f784d0d788ef4038951c0df6e3bf3c8b",
