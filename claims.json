@@ -1,4 +1,16 @@
 {
+  "DATA-INTEGRATION-DRAG": {
+    "branch": "codex/integration-drag-9039",
+    "created": 1798429712,
+    "expires": 1798444112,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "tests_e2e/e2e_integrazioni.py"
+    ],
+    "seen": 1798429712
+  },
   "FLOW-KINETICS-STATE-CONTRACT": {
     "branch": "ag/flow-kinetics-state-contract",
     "created": 1798393391,
