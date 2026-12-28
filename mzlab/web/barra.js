@@ -46,10 +46,9 @@ const BARRA = (() => {
   let /** @type {HTMLElement | null} */ _opener = null;
   let /** @type {Element | null} */ _before = null;
   const _dropped = new Map();
-  /** @type {((bar: HTMLElement, dropped: Map<string, string>) => boolean) | undefined} */
-  let collapse;
-  let _compact = false;
-  let _lvl = "none";
+  /** @type {Record<"collapse" | "science", (bar: HTMLElement, dropped: Map<string, string>) => boolean> | undefined} */
+  let grouping;
+  let _compact = false, _lvl = "none";
   let _fitRaf = 0;
   const _fitStats = { n: 0, last: 0, max: 0 };
 
@@ -114,11 +113,10 @@ const BARRA = (() => {
     { id: "addloss", dom: "np-addloss", ic: () => QI("ad"), panel: "addloss", run: () => toggle("addloss") },
     { id: "lists", feature: "lists", bar: false, group: "tools", dom: "np-liste", ic: () => QI("liste"), panel: "lists", run: () => toggle("lists") },
     { id: "qaqc", feature: "qaqc", dom: "np-qaqc", ic: () => ICONS.qaqc, panel: "qaqc", visible: () => inData(), run: () => toggle("qaqc") },
-    
     { id: "ptable", dom: "np-pt", ic: () => QI("pt"), run: () => window.QQQRef && QQQRef.open("pt") },
     // HR only (after a separator): two menus and one direct button
     { id: "scan", hr: true, lr: () => scanFiles(), items: ["hdr", "lst", "alb", "gra"], ic: () => ICONS[_last.scan] },
-    { id: "form", hr: true, items: ["cmp", "iso"], ic: () => ICONS[_last.form] },
+    { id: "form", hr: true, items: ["cmp", "iso", "pep"], ic: () => ICONS[_last.form] },
     { id: "idn", hr: true, lr: eiFiles, whyHr: "why.hrEi", ic: () => ICONS.idn, panel: "idn", run: () => toggle("idn") },
     // items of the HR menus (panels of the drawer, bodies in banco.js)
     { id: "hdr", item: "scan", lr: () => scanFiles(), ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
@@ -129,6 +127,7 @@ const BARRA = (() => {
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
     // lr: without high-resolution data the palette command still opens the isotope form, as a small window on a spectrum (the other Bench tools stay out)
     { id: "iso", item: "form", lr: () => !!isoSpec(), ic: () => ICONS.iso, panel: "iso", run: () => { const p = isoSpec(); if (isHrMode() || !p) pick("form", "iso"); else /** @type {any} */ (window).isoAsk(p); } },
+    { id: "pep", bar: false, group: "tools", visible: () => !!window.QQQRef?.hasTab?.("pep"), ic: () => IC('<circle cx="3" cy="10.5" r="1.7"/><circle cx="8" cy="5.5" r="1.7"/><circle cx="13" cy="10.5" r="1.7"/><path d="m4.2 9.3 2.6-2.6M9.2 6.7l2.6 2.6"/>'), run: () => window.QQQRef && QQQRef.open("pep") },
     // display options of a chart (right click on a chromatogram or a spectrum): only in the palette, the panel is in the drawer
     { id: "disp", bar: false, group: "graphs", panel: "disp", hrOnly: true, visible: () => inData(), ic: () => IC('<path d="M2.5 4h6M11.5 4h2M2.5 8h2M7.5 8h6M2.5 12h8M13 12h.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="12" r="1.5"/>'), run: () => window.DISP && DISP.open() },
     // smoothing of the active chromatogram: also a button in its header, here for when the header has put it in the «⋯» menu
@@ -578,9 +577,9 @@ const BARRA = (() => {
     const common = CMD.filter(c => !c.hr && !c.item && c.bar !== false && c.bar !== "end" && (!c.feature || /** @type {Record<string, boolean>} */ (FEATURES)[c.feature]));
     const hr = CMD.filter(c => c.hr);
     const menu = (/** @type {string} */ id) => btnHtml({ id, menu: true, ic: () => ICONS[id] });
-    let h = common.map(c => btnHtml(c) + (c.id === "file" ? menu("libraries") + menu("chemistry") : "")).join("");
+    let h = common.map(c => btnHtml(c) + (c.id === "file" ? menu("libraries") : "")).join("");
     h += `<span class="tb-sep" role="separator" aria-orientation="vertical" data-hrgrp="1"></span>`;
-    h += hr.map(c => (c.items ? splitHtml(c) : btnHtml(c, "hrb"))).join("");
+    h += hr.map(c => (c.items ? splitHtml(c) : btnHtml(c, "hrb")) + (c.id === "scan" ? menu("chemistry") : "")).join("");
     h += menu("more") + `<span class="tb-sep" role="separator" aria-orientation="vertical" data-sep2="1"></span>`;
     h += CMD.filter(c => c.bar === "end").map(c => btnHtml(c)).join("");
     bar.innerHTML = h;
@@ -672,17 +671,19 @@ const BARRA = (() => {
     const bar = Q1("#stbar");
     if (!bar || !bar.offsetParent) return;
     const t0 = performance.now();
-    const active = document.activeElement;
-    const focus = bar.contains(active);
+    const active = document.activeElement, focus = bar.contains(active);
+    bar.toggleAttribute("data-bench", isHrMode());
+    delete bar.dataset.science;
     _dropped.clear();
     _compact = false;
     syncVisibility();
     for (const lv of (innerWidth < 600 ? ["none"] : LEVELS)) {
       setLevel(lv);
-      if (lv === "none") {
-        if (collapse) {
+      if (lv === "main" && grouping?.science(bar, _dropped)) syncVisibility();
+      else if (lv === "none") {
+        if (grouping) {
           for (const id of ["chemistry", "more"]) bar.querySelector(`[data-cmd="${id}"]`).hidden = false;
-          _compact = collapse(bar, _dropped);
+          _compact = grouping.collapse(bar, _dropped);
           syncVisibility();
         }
       } else {
@@ -706,7 +707,6 @@ const BARRA = (() => {
     const dt = performance.now() - t0;
     _fitStats.n++; _fitStats.last = dt; _fitStats.max = Math.max(_fitStats.max, dt);
   }
-
 
   // roving tabindex
   function items() { return [...document.querySelectorAll("#stbar .tb")].filter(b => !b.hidden && b.offsetParent !== null); }
@@ -1075,7 +1075,7 @@ const BARRA = (() => {
   return {
     init, primo, commands: CMD,
     openMenu, closeMenu,
-    setGrouping(/** @type {NonNullable<typeof collapse>} */ fn) { collapse = fn; if (_mounted) fit(); },
+    setGrouping(/** @type {NonNullable<typeof grouping>} */ group) { grouping = group; if (_mounted) fit(); },
     // Search also lists commands displaced into menus.
     notInBar: () => CMD.filter(c => c.run && visible(c) && _dropped.has(c.item || c.id)),
     late: lateCmds,
