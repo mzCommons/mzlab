@@ -369,11 +369,7 @@ const TOUR = (() => {
     const spot = getSpotlightEl();
     const dlg = getDialogEl();
 
-    if (FRAME.calm()) {
-      spot.style.transition = "none";
-    } else {
-      spot.style.transition = "top 150ms ease, left 150ms ease, width 150ms ease, height 150ms ease";
-    }
+    spot.style.transition = FRAME.calm() ? "none" : "top 150ms ease, left 150ms ease, width 150ms ease, height 150ms ease";
 
     const pad = 6;
     spot.style.top = Math.max(0, r.top - pad) + "px";
@@ -401,13 +397,7 @@ const TOUR = (() => {
     rafScroll = FRAME.next(updatePosition);
   };
 
-  const stopTryTimer = () => {
-    if (tryTimer) {
-      clearInterval(tryTimer);
-      tryTimer = null;
-    }
-    provaState = null;
-  };
+  const stopTryTimer = () => { clearInterval(tryTimer); tryTimer = provaState = null; };
 
   // a step of the story whose files are not open yet: the bubble stays where it is, says so and keeps «Skip tour»; the step is shown when they are
   const waitFiles = step => {

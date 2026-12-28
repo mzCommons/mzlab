@@ -74,17 +74,17 @@ try:
         steps.append(("the story starts from the examples and moves with the keyboard", "ok"))
 
         # panels that arrive after the step is shown push its target away: the page goes to it again, and «Next» stays in the window
-        pg.keyboard.press("ArrowLeft")
+        pg.click("#tour-btn-back")
         at(pg, 1)
-        pg.keyboard.press("ArrowRight")
+        pg.click("#tour-btn-next")
         at(pg, 2)
         pg.evaluate("document.querySelector('#dpanels').style.marginTop = '4000px'")
         inside = "(() => { const h = innerHeight, i = e => { const b = e.getBoundingClientRect(); return b.bottom > 0 && b.top < h; }; return i(TOURSTORY.steps[2].target()) && i(document.querySelector('#tour-btn-next')); })()"
         pg.wait_for_function(inside, timeout=10000)
         pg.evaluate("document.querySelector('#dpanels').style.marginTop = ''")
-        pg.keyboard.press("ArrowLeft")
+        pg.click("#tour-btn-back")
         at(pg, 1)
-        pg.keyboard.press("ArrowRight")
+        pg.click("#tour-btn-next")
         at(pg, 2)
         pg.wait_for_function(lit)
         steps.append(("a target pushed out of the window comes back with its step", "ok"))
