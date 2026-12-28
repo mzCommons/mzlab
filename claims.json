@@ -14,6 +14,21 @@
     ],
     "seen": 1798463309
   },
+  "INSTALLER-HANG": {
+    "branch": "claude/installer-closes-only-mzlab-179846833612998",
+    "created": 1798469830,
+    "expires": 1798498630,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/installer_check.py",
+      "crates/mzlab-desktop/windows/associations.nsh",
+      "crates/mzlab-desktop/windows/close-app.nsh",
+      "docs/agenti/desktop-default-app.md",
+      "tests/test_nsis_associations.py"
+    ],
+    "seen": 1798469830
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798462084,
