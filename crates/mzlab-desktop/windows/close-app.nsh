@@ -164,6 +164,8 @@
     !endif
     ${IfNot} ${Silent}
     ${AndIf} $MzlabAsked <> -1
+      ; the installer's own window on top of all: MB_TOPMOST alone is lost when the old version opens, and its window covers the message
+      System::Call 'user32::SetWindowPos(p $HWNDPARENT, p -1, i 0, i 0, i 0, i 0, i 0x13)'      ; HWND_TOPMOST, same place and size, not activated
       MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST $MzlabStop
     ${EndIf}
     Abort $MzlabStop
