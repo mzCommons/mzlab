@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mzlab_core::composition::isotope_ratios;
 use mzlab_core::elements::{parse_formula, Formula};
-use mzlab_core::peakq::local_evidence::Support;
+use mzlab_core::peakq::local_evidence::{across_files, measure, Evidence, Support};
 
 use super::candidates::{element_fit, formula_text, formulas_near, limits_of, sub_masses, KEPT};
 use super::{FitCandidate, Ranked, TpBlock, ST_TP, ST_UNEXPLAINED, VIA_FORMULA, VIA_IMPORTED};
@@ -421,7 +421,46 @@ fn quantile(sorted: &[f64], q: f64) -> Option<f64> {
     Some(sorted[((last as f64) * q).round() as usize])
 }
 
+/// A single extracted ion trace with flanks, in the acquisition clock of its file.
+/// The centre is the aligned retention time mapped back to that clock.
+pub struct LocalTrace<'a> {
+    pub time: &'a [f64],
+    pub signal: &'a [f64],
+    pub centre: f64,
+    pub radius: f64,
+}
+
 impl TpBlock {
+    /// Inspect every treatment file, even after finding a credible peak. Report
+    /// missing measurements explicitly and never use controls as positive support.
+    pub fn rank_with_traces<'a>(
+        &mut self,
+        inp: &Rank,
+        treated: &[usize],
+        mut trace: impl FnMut(usize, usize) -> Option<LocalTrace<'a>>,
+        mut inspect: impl FnMut(usize, usize, Option<Evidence>),
+    ) {
+        let mut support = vec![Support::Uncertain; self.status.len()];
+        let mut evidence = Vec::with_capacity(treated.len());
+        for (row, &status) in self.status.iter().enumerate() {
+            if !matches!(status, ST_TP | ST_UNEXPLAINED) {
+                continue;
+            }
+            evidence.clear();
+            for &file in treated {
+                let measured = if file < inp.aligned.n_files {
+                    trace(row, file).and_then(|x| measure(x.time, x.signal, x.centre, x.radius))
+                } else {
+                    None
+                };
+                inspect(row, file, measured);
+                evidence.push(measured);
+            }
+            support[row] = across_files(evidence.iter().copied());
+        }
+        self.rank_with_support(inp, &support);
+    }
+
     /// Scores the rows that formed and says which are products (see the module header). Nothing is done for a parent whose formula cannot be read or whose
     /// products are not searched as the protonated or deprotonated ion.
     pub fn rank(&mut self, inp: &Rank) {
