@@ -267,6 +267,7 @@ pub(super) struct Std {
     pub(super) unit: String,
     pub(super) role: &'static str,
     pub(super) dilution: f64,
+    pub(super) batch: String,
 }
 
 fn role_of(s: &str) -> Option<&'static str> {
@@ -307,8 +308,8 @@ fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
     let conc = csv
         .col("concentration")
         .ok_or_else(|| bad("no column concentration".into()))?;
-    let [analyte, level, unit, role, dil] =
-        ["analyte", "level", "unit", "role", "dilution"].map(|n| csv.col(n));
+    let [analyte, level, unit, role, dil, batch] =
+        ["analyte", "level", "unit", "role", "dilution", "batch"].map(|n| csv.col(n));
     let mut out: Vec<Std> = Vec::new();
     for (n, f) in &csv.rows {
         let r = cell(f, role);
@@ -326,6 +327,7 @@ fn parse_standards(bytes: &[u8]) -> Result<Vec<Std>> {
                 .num(cell(f, dil))
                 .map_err(|_| row_err("standards", *n, "dilution"))?
                 .unwrap_or(1.0),
+            batch: cell(f, batch).to_string(),
         };
         if s.sample.is_empty() {
             return Err(row_err("standards", *n, "sample"));

@@ -165,8 +165,9 @@ def test_concentration_units_of_a_table_are_never_guessed():
     keys = js("vm.runInContext('this.K=CONC_MGL',ctx);console.log(JSON.stringify(ctx.K))")
     assert keys == UNITS_MGL, "the page and the engine know the same units"
     seen = [("10 ng/mL", 10, "µg/L"), ("10 ppb", 10, "µg/L"), ("10 ug/L", 10, "µg/L"), ("10 \u03bcg/L", 10, "µg/L"), ("10 \u00b5g L-1", 10, "µg/L"), ("10 MG/L", 10, "mg/L"),
-            ("10 ug/mL", 10, "mg/L"), ("10 mcg/mL", 10, "mg/L"), ("10 pg/mL", 10, "ng/L"), ("10 mg/mL", 10, "g/L"), ("10 pg/L", 0.01, "ng/L"), ("0,5 ng/µL", 0.5, "mg/L")]
-    lost = ["10 nM", "10 ppq", "10 mg/kg", "10 xyz"]
+            ("10 ug/mL", 10, "mg/L"), ("10 mcg/mL", 10, "mg/L"), ("10 pg/mL", 10, "ng/L"), ("10 mg/mL", 10, "g/L"), ("10 pg/L", 0.01, "ng/L"), ("0,5 ng/µL", 0.5, "mg/L"),
+            ("10 nM", 10, "nM"), ("0,5 \u03bcM", 0.5, "µM"), ("20 nmol/L", 20, "nM"), ("3 mmol/L", 3, "mM")]
+    lost = ["10 nm", "10 ppq", "10 mg/kg", "10 xyz"]
     text = "filename;concentration;concentration_unit\n" + "".join(f"f{i}.mzML;{c.replace(' ', ';', 1)}\n" for i, c in enumerate([c for c, *_ in seen] + lost))
     p = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
     assert [(r["conc"], r["cunit"]) for r in p["rows"][:len(seen)]] == [(v, u) for _, v, u in seen]

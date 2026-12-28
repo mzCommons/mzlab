@@ -51,7 +51,8 @@ fn written(bytes: &[u8]) -> (Option<Value>, String, String, Option<f64>) {
             )
         }
         None => {
-            let line = text.lines().next().unwrap_or("").trim().to_string();
+            let line = text.lines().next().unwrap_or("").trim();
+            let line = mzlab_core::formula_any::typed_formula(line).into_owned();
             let is_formula =
                 elements::parse_formula(&line).is_ok_and(|f| elements::fmt(&f) == line);
             if is_formula {

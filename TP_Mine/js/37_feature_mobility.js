@@ -30,7 +30,7 @@
     /** @type {any} */ let doc = o.split ? o.split.doc : null;
     let run = 0;
     const why = () => (!o.session.mobility ? "This view cannot read the mobility" : !slots(o.names).size ? "Open in Data the files of this table that have ion mobility" : "");
-    const sync = () => { const w = why(); b.setAttribute("aria-disabled", String(!!w)); b.style.opacity = w ? ".55" : ""; b.title = w || "Read the ion mobility of each row at its peak, in the file where it is tallest. With the charge it gives the CCS (N₂, 305 K)";
+    const sync = () => { const w = why(); b.setAttribute("aria-disabled", String(!!w)); b.style.opacity = w ? ".55" : ""; b.title = w || "Read the ion mobility of each row at its peak, in the file where it is tallest. With the charge it gives the CCS (1/K₀: N₂, 305 K; drift time: the calibration in the run)";
       iso.setAttribute("aria-disabled", String(!!w)); iso.style.opacity = b.style.opacity; iso.title = w || "One row for each isomer: a row whose ion has two or more separate tops in its mobilogram. Each new row has its part of the area in every file"; };
     /** the answers of one file, in parts @param {any} f @param {number | undefined} k @param {(n: number) => void} tick @param {() => boolean} live @param {Record<string, string>} more */
     async function read(f, k, tick, live, more) {
@@ -83,8 +83,8 @@
       return (n.length ? `; ${n.length.toLocaleString("en")} split into ${m.toLocaleString("en")}` : "; no ion has two separate tops") + (d.whole.length ? `; ${d.whole.length.toLocaleString("en")} with isomers left whole: a file with their peak has no mobility here` : ""); };
     /** how many rows have a value, and what is missing with its reason @param {any} d */
     const note = d => {
-      const rows = Object.values(d.rows), no = rows.filter((/** @type {any} */ r) => r.why === "charge").length;
-      return `${rows.length.toLocaleString("en")} rows with a mobility` + (d.empty ? `, ${d.empty.toLocaleString("en")} without` : "") + (no ? `; ${no.toLocaleString("en")} have no charge, so no CCS` : "")
+      const rows = Object.values(d.rows), [no, time] = ["charge", "unit"].map(w => rows.filter((/** @type {any} */ r) => r.why === w).length);
+      return `${rows.length.toLocaleString("en")} rows with a mobility` + (d.empty ? `, ${d.empty.toLocaleString("en")} without` : "") + (no ? `; ${no.toLocaleString("en")} have no charge, so no CCS` : "") + (time ? `; ${time.toLocaleString("en")} have a drift time without a CCS calibration` : "")
         + isomers(d) + Object.entries(d.missing).map(([k, w]) => `; ${d.files[+k]}: ${WHY[/** @type {string} */ (w)] || w}`).join("");
     };
     b.addEventListener("click", () => go(false)); iso.addEventListener("click", () => go(true));

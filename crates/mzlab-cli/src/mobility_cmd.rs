@@ -20,13 +20,14 @@ usage: mzlab-cli trace mobility FILE [--rt A[,B]] [--mz M [--da D | --ppm P]] [-
   --mz-range LO,HI  the m/z range of the map or of the spectrum of a band; default that of the level
   --set NAME=VALUE  the cells of the map: nmz, columns of m/z (default 600, at most 2000), and nmob, the most rows of mobility (default 300, at most
                 1000). A row is a whole number of steps of the ramp (`steps`)
-  --set z=N     with --mz: the charge of the ion, so that the apex has its CCS in square angstrom; gas=G and temp=T as in `ion ccs`
+  --set z=N     with --mz: the charge of the ion, so that the apex has its CCS in square angstrom; gas=G and temp=T as in `ion ccs`.
+                A drift time has a CCS when the run carries its calibration (mob_cal.csv of a Waters .raw): the answer has `calibration` and no gas
   --ms-level N  default 1
   --format F    json (default) or csv: mz,mobility,intensity of the cells that are not empty, mobility,intensity for a mobilogram, rt_min,intensity or
                 mz,intensity for a band
   --out PATH    write there instead of the standard output
   output        mobility-map/1 {unit,rt0,rt1,scans,mz0,mz1,nmz,nmob,steps,sum,mob:[...],data} (data: nmob rows of nmz float32, little-endian, base64)
-                or mobilogram/1 {unit,rt0,rt1,scans,mz,tol,apex:{mob,y,width,ccs},mob:[...],y:[...]}; unit k0 is 1/K0 in V s/cm2, ms a drift time;
+                or mobilogram/1 {unit,rt0,rt1,scans,mz,tol,calibration,apex:{mob,y,width,ccs},mob:[...],y:[...]}; unit k0 is 1/K0 in V s/cm2, ms a drift time;
                 with --band mobility-trace/1 {..,mz,tol,mob0,mob1,rt:[...],y:[...]} or mobility-spectrum/1 {..,mob0,mob1,mz:[...],y:[...]}
 exit codes: 0 ok, 1 the file has no ion mobility or no scans of the level, 2 usage, 4 a file missing or unreadable, 5 a sample id the file does not have";
 

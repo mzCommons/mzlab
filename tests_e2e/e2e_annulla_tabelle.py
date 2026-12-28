@@ -56,6 +56,10 @@ try:
             undo(); assert std() == [[2000, "µg/L"], [5000, "µg/L"]], std()
             undo(); assert std() == [[2, "mg/L"], [5, "mg/L"]], std()
             pg.wait_for_function("document.querySelector('#cunit').value==='mgl'")
+            ev("(()=>{const s=document.querySelector('#cunit');s.value='nm';s.dispatchEvent(new Event('change'))})()"); tick()
+            assert std() == [[2, "nM"], [5, "nM"]], std()
+            undo(); assert std() == [[2, "mg/L"], [5, "mg/L"]], std()
+            pg.wait_for_function("document.querySelector('#cunit').value==='mgl'")
         step("the unit of the sample table reaches the open standards, undo", samples_unit)
         def settings():
             fresh()

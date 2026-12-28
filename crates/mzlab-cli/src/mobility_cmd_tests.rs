@@ -28,6 +28,7 @@ fn write(name: &str, plain: bool) -> String {
             intensity: vec![10.0, 20.0, 5.0].into(),
             mobility: vec![0.75, 1.125, 1.0].into(),
             array: 0,
+            curve: None,
         };
         let extra = SpectrumExtra {
             frame: (!plain).then_some(frame),
