@@ -43,7 +43,7 @@ pub use lib_export::{export_text, Format as LibFormato};
 pub use library::aggiungi;
 pub use read::{read, ReadDone};
 pub use root::{root_candidates, RootCandidate};
-pub use route::{from_request, graph_json};
+pub use route::{from_request, graph_json, graph_json_with_tree};
 pub use rules::{
     read_table, table as tabella_regole, Activation, DirectFragment, Rule, Table, Tipo,
 };
