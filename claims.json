@@ -1,16 +1,4 @@
 {
-  "CHANGELOG-TWO-LINES": {
-    "branch": "ag/changelog-two-lines",
-    "created": 1798471162,
-    "expires": 1798485562,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "tests/test_changelog_prs.py",
-      "tools/changelog_prs.py"
-    ],
-    "seen": 1798471162
-  },
   "FLOW-F1-AGGREGATION": {
     "branch": "codex/tim-f1-9069",
     "checkout": "6c5730a32e59422bbdbe5d7ad10e1af9",
