@@ -26,6 +26,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - An Agilent ion-mobility run whose mass calibration (`MSMassCal.bin`) lost a part, because the copy was cut or ends with zeros, now says how many frames have none. Before, the masses moved a little and nothing said so.
 - Shimadzu `.qgd` and `.lcd` files whose end is zeros, as a stopped download leaves them, open with the scans that arrived and a notice. They were refused as a whole. A Data Explorer `.t2d` that lacks its last bytes opens too, and a Shimadzu Q-TOF or IT-TOF copy that lost a method or a log says so (SHORT-COPY-REST, #8839).
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
+- A Bruker FT-ICR folder with the signal alone (`ser` or `fid`) now says when a copy lost the end of its method, of its list of the scans or of its signals, also when zeros are in its place. Before, an MS2 run could be shown as MS1, or the last spectra as empty, with no notice.
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
 
 ## [1.4.0] - 2026-12-28
