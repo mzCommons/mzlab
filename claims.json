@@ -177,6 +177,24 @@
     ],
     "seen": 1798472652
   },
+  "PRO-DDA-SEARCH": {
+    "branch": "claude/project-thread-41qhq0",
+    "created": 1798472679,
+    "expires": 1798515879,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/pepsearch",
+      "crates/mzlab-core/src/pepsearch.rs",
+      "docs/agenti/index/peptide-search.md",
+      "docs/agenti/peptide-search.md",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "tests/data/pepsearch"
+    ],
+    "seen": 1798472679
+  },
   "PRO-TARGET-PANEL": {
     "branch": "claude/peptide-panel",
     "checkout": "0b873ddcce2c417e9cf562cf2dc930b0",
