@@ -33,6 +33,19 @@
     ],
     "seen": 1798434118
   },
+  "LOSS-SOURCE-8986": {
+    "branch": "codex/loss-source-8986",
+    "created": 1798447753,
+    "expires": 1798462153,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-feat/src/chem/loss_report.rs",
+      "crates/mzlab-feat/src/chem/loss_report/observed.rs",
+      "crates/mzlab-feat/tests/chem_rules.rs"
+    ],
+    "seen": 1798447753
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
