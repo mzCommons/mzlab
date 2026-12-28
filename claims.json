@@ -144,6 +144,19 @@
     ],
     "seen": 1798470468
   },
+  "UI-ROLLOUT-HEADER": {
+    "branch": "codex/adaptive-header-9084",
+    "created": 1798470671,
+    "expires": 1798485071,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/barra.js",
+      "mzlab/web/tables.js",
+      "tests_e2e/e2e_command_access.py"
+    ],
+    "seen": 1798470671
+  },
   "UI-ROLLOUT-SPECTRUM": {
     "branch": "codex/spectrum-selection-9086",
     "checkout": "7fbef3f0d2dd46c19c3988503a83af3c",
