@@ -118,7 +118,9 @@ pub fn irradiation_series<'a>(
             unit,
         });
     }
-    points.sort_by(|a, b| a.minutes.total_cmp(&b.minutes).then(a.id.cmp(b.id)));
+    crate::sortc::slice_by(&mut points, |a, b| {
+        a.minutes.total_cmp(&b.minutes).then(a.id.cmp(b.id))
+    });
     let zero = points.first()?;
     if zero.minutes != 0.0
         || zero.concentration == 0.0
