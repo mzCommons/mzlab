@@ -250,6 +250,7 @@
   },
   "SHORT-COPY-REST": {
     "branch": "claude/short-copy-rest",
+    "checkout": "451c5dee9e084d6c9d5326a64b5d3098",
     "created": 1798457041,
     "expires": 1798471441,
     "lease": 14400,
