@@ -150,6 +150,7 @@
   },
   "MET-UNTARGET-ID": {
     "branch": "claude/project-thread-0e4301",
+    "checkout": "63bf981b1696494c9decdd2b475c96e9",
     "created": 1798472652,
     "expires": 1798501452,
     "lease": 28800,
