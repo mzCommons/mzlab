@@ -102,6 +102,7 @@ try:
             pg.wait_for_selector("#cmp-preview")
             assert "No matching file" in pg.inner_text("#cmp-preview") and "custom" in pg.inner_text("#cmp-preview")
             assert pg.evaluate("SAMPLES.rows()") == before
+            pg.wait_for_function("document.activeElement === document.querySelector('#cmp-preview button[autofocus]')")
             pg.keyboard.press("Escape")
             pg.wait_for_selector("#cmp-preview", state="detached")
             assert pg.evaluate("SAMPLES.rows()") == before

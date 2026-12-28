@@ -77,6 +77,12 @@ async function reviewImport(box, input, text) {
   const cancel = add("button", t("meta.cancel"));
   cancel.autofocus = true;
   cancel.onclick = () => dialog.close();
+  dialog.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dialog.close();
+  });
   add("button", t("meta.confirm")).onclick = () => dialog.close("apply");
   document.body.append(dialog);
   const closed = new Promise(resolve => dialog.addEventListener("close", resolve, { once: true }));
