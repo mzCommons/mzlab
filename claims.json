@@ -49,18 +49,6 @@
     ],
     "seen": 1798459575
   },
-  "FLOW-KINETICS-STATE-CONTRACT": {
-    "branch": "ag/flow-kinetics-state-contract",
-    "created": 1798393391,
-    "expires": 1798407791,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/flow_reports/input.rs",
-      "crates/mzlab-feat/src/flow_reports/input_states_tests.rs"
-    ],
-    "seen": 1798393391
-  },
   "FLOW-NAME-ROLES": {
     "branch": "codex/flow-name-roles-9113",
     "checkout": "b1bcd11339b442749cf55a5e6eccb85d",
