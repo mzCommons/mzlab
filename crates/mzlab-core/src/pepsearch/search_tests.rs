@@ -269,9 +269,13 @@ fn a_site_the_spectrum_does_not_show_is_shared() {
 
 #[test]
 fn equal_matches_are_told_and_the_decoy_wins() {
-    // GG and N have the same mass: without the ion between the two G the spectrum fits both peptides
-    let db = database(">P1\nSTGGVDELK\n>P2\nSTNVDELK\n", &settings(&[]));
-    let q = spectrum("STNVDELK", 2);
+    // the ions of the first bond, b1 and y8, are the only ones that tell AG from GA
+    let db = database(">P1\nAGSTVDELK\n>P2\nGASTVDELK\n", &settings(&[]));
+    let mut q = spectrum("GASTVDELK", 2);
+    let first = [58.029, 862.452];
+    q.mz.retain(|m| first.iter().all(|f| (m - f).abs() > 0.01));
+    assert_eq!(q.mz.len(), 14);
+    q.intensity.truncate(14);
     let hit = db.search(&[q], 1).unwrap().remove(0);
     assert_eq!((hit.decoy, hit.ties.len()), (false, 1));
     assert_eq!(hit.next, hit.score);

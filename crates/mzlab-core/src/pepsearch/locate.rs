@@ -4,7 +4,9 @@
 //! 10.1016/j.cell.2006.09.026; Taus et al. 2011, 10.1021/pr200611n).
 
 use super::database::Database;
-use super::matching::{fragment_charge, ions, ln_factorials, tallest, Hit, Peaks, Spectrum};
+use super::matching::{
+    fragment_charge, ions, ln_factorials, ln_tail, tallest, thinned, Hit, Peaks, Spectrum, WINDOW,
+};
 use super::place::{placements, Spot};
 use crate::peptide::Site;
 
@@ -18,34 +20,7 @@ pub struct SiteChance {
     pub chance: f64,
 }
 
-const WINDOW: f64 = 100.0;
 const DEPTHS: std::ops::RangeInclusive<usize> = 1..=10;
-
-/// ln of the probability to find `k` or more of `n` ions when each is found with probability `p`.
-fn ln_tail(n: usize, k: usize, p: f64, factorials: &[f64]) -> f64 {
-    if k == 0 {
-        return 0.0;
-    }
-    let term = |i: usize| {
-        factorials[n] - factorials[i] - factorials[n - i]
-            + i as f64 * libm::log(p)
-            + (n - i) as f64 * libm::log1p(-p)
-    };
-    let top = (k..=n).map(term).fold(f64::NEG_INFINITY, f64::max);
-    let sum: f64 = (k..=n).map(|i| libm::exp(term(i) - top)).sum();
-    (top + libm::log(sum)).min(0.0)
-}
-
-/// The `depth` tallest peaks of each window. `points` come from the tallest.
-fn thinned(points: &[(f64, f64)], depth: usize) -> Vec<(f64, f64)> {
-    let mut used = std::collections::BTreeMap::new();
-    let mut keep = |mz: f64| {
-        let n = used.entry((mz / WINDOW) as u32).or_insert(0usize);
-        *n += 1;
-        *n <= depth
-    };
-    points.iter().copied().filter(|p| keep(p.0)).collect()
-}
 
 impl Database {
     /// The chance of each site of the variable modifications of a target match. Empty for a decoy and for a match without them.

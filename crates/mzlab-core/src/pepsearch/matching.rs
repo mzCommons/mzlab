@@ -1,6 +1,7 @@
 //! The best peptide of one spectrum.
-//! Score: ln(n1!) + ln(n2!) + ln(1 + I1) + ln(1 + I2), with n the matched ions and I their intensity on the two sides of the chain (the hyperscore of
-//! X!Tandem, Fenyo and Beavis 2003, 10.1021/ac0258709).
+//! Score: -ln(P) + 10 ln(1 + I). P is the probability to find as many ions by chance (binomial, as the PTM score of Olsen et al. 2006,
+//! 10.1016/j.cell.2006.09.026), I the share of the used intensity that the ions explain. P knows how crowded the spectrum is and how wide the
+//! tolerance: one score works at high and at low resolution.
 
 use super::database::{Candidate, Database, Parts};
 use super::masses::{Ends, Masses, ISOTOPE};
@@ -45,6 +46,11 @@ pub struct Hit {
 /// The sum of the used intensities after the scaling: whole numbers, so that sums do not depend on their order.
 const TOTAL: f64 = 1e6;
 
+/// Weight of the explained intensity beside the probability.
+const SHARE: f64 = 10.0;
+/// The first and the last peak are not exactly the ends of the scan.
+const EDGE: f64 = 1.0;
+
 /// The peaks that are used, by m/z.
 pub(super) struct Peaks {
     pub mz: Vec<f64>,
@@ -78,6 +84,20 @@ impl Peaks {
         }
     }
 
+    /// Whether the spectrum was measured at `mz`.
+    fn reaches(&self, mz: f64) -> bool {
+        let ends = self.mz.first().zip(self.mz.last());
+        ends.is_some_and(|(a, b)| (a - EDGE..=b + EDGE).contains(&mz))
+    }
+
+    /// The part of the measured m/z that the tolerances of the peaks cover.
+    fn chance(&self) -> f64 {
+        let n = self.mz.len() as f64;
+        let mean = self.mz.iter().sum::<f64>() / n;
+        let span = self.mz.last().unwrap_or(&0.0) - self.mz.first().unwrap_or(&0.0);
+        (n * 2.0 * self.tolerance.at(mean) / span.max(1.0)).clamp(1e-4, 0.7)
+    }
+
     /// The tallest peak within the tolerance of `mz`.
     pub fn find(&self, mz: f64) -> Option<usize> {
         let t = self.tolerance.at(mz);
@@ -109,6 +129,35 @@ pub(super) fn tallest(s: &Spectrum) -> Vec<(f64, f64)> {
         b.1.total_cmp(&a.1).then(a.0.total_cmp(&b.0))
     });
     points
+}
+
+/// m/z of the window whose tallest peaks are kept.
+pub(super) const WINDOW: f64 = 100.0;
+
+/// ln of the probability to find `k` or more of `n` ions when each is found with probability `p`.
+pub(super) fn ln_tail(n: usize, k: usize, p: f64, factorials: &[f64]) -> f64 {
+    if k == 0 {
+        return 0.0;
+    }
+    let term = |i: usize| {
+        factorials[n] - factorials[i] - factorials[n - i]
+            + i as f64 * libm::log(p)
+            + (n - i) as f64 * libm::log1p(-p)
+    };
+    let top = (k..=n).map(term).fold(f64::NEG_INFINITY, f64::max);
+    let sum: f64 = (k..=n).map(|i| libm::exp(term(i) - top)).sum();
+    (top + libm::log(sum)).min(0.0)
+}
+
+/// The `depth` tallest peaks of each window. `points` come from the tallest.
+pub(super) fn thinned(points: &[(f64, f64)], depth: usize) -> Vec<(f64, f64)> {
+    let mut used = std::collections::BTreeMap::new();
+    let mut keep = |mz: f64| {
+        let n = used.entry((mz / WINDOW) as u32).or_insert(0usize);
+        *n += 1;
+        *n <= depth
+    };
+    points.iter().copied().filter(|p| keep(p.0)).collect()
 }
 
 /// Every ion of a chain: which side and series, how many residues, and its m/z at each charge.
@@ -156,6 +205,8 @@ pub(super) fn ln_factorials(most: usize) -> Vec<f64> {
 
 /// The search of one spectrum.
 struct Search<'a> {
+    /// The probability that an ion meets a peak by chance.
+    chance: f64,
     db: &'a Database,
     settings: &'a Settings,
     peaks: Peaks,
@@ -165,26 +216,25 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
+    /// The score, the ions found and the ions looked for: the ones between the first and the last peak, where the spectrum was measured.
     fn score(&self, chain: &Parts, letters: &[u8], charge: i32) -> (f64, usize, usize) {
-        let (mut count, mut sum) = ([0usize; 2], [0u64; 2]);
-        let mut all = 0;
-        ions(
-            &self.db.masses,
-            (chain, letters),
-            fragment_charge(charge),
-            |e, _, mz| {
-                all += 1;
-                let side = usize::from(!e.first);
-                let mut found = false;
-                for k in mz.filter_map(|mz| self.peaks.find(mz)) {
-                    found = true;
-                    sum[side] += self.peaks.intensity[k];
+        let (mut found, mut all, mut sum) = (0, 0, 0u64);
+        let z = fragment_charge(charge);
+        ions(&self.db.masses, (chain, letters), z, |_, _, mz| {
+            let (mut here, mut inside) = (false, false);
+            for mz in mz {
+                inside |= self.peaks.reaches(mz);
+                if let Some(k) = self.peaks.find(mz) {
+                    here = true;
+                    sum += self.peaks.intensity[k];
                 }
-                count[side] += usize::from(found);
-            },
-        );
-        let part = |i: usize| self.factorials[count[i]] + libm::log1p(sum[i] as f64);
-        (part(0) + part(1), count[0] + count[1], all)
+            }
+            found += usize::from(here);
+            all += usize::from(inside || here);
+        });
+        let share = sum as f64 / TOTAL;
+        let rare = -ln_tail(all, found, self.chance, self.factorials);
+        (rare + SHARE * libm::log1p(share), found, all)
     }
 
     /// Keep a match when it is better. At the same score a decoy wins, so that no error is hidden; then the simpler reading.
@@ -324,15 +374,16 @@ impl Database {
 
     fn search_one(&self, k: usize, s: &Spectrum, factorials: &[f64], loads: &[f64]) -> Option<Hit> {
         let settings = self.settings();
-        let mut points = tallest(s);
-        points.truncate(settings.peaks);
+        let points = thinned(&tallest(s), settings.depth);
         if points.len() < settings.min_ions || !s.precursor_mz.is_finite() {
             return None;
         }
+        let peaks = Peaks::new(points, settings.fragment);
         let mut search = Search {
+            chance: peaks.chance(),
             db: self,
             settings,
-            peaks: Peaks::new(points, settings.fragment),
+            peaks,
             factorials,
             loads,
             best: None,

@@ -87,8 +87,8 @@ pub struct Settings {
     /// Tried when the file does not give the charge.
     pub charges: (i32, i32),
     pub series: Vec<Series>,
-    /// Peaks of a spectrum that are used, the tallest ones.
-    pub peaks: usize,
+    /// Peaks of each 100 m/z that are used, the tallest ones.
+    pub depth: usize,
     /// Ions a match needs.
     pub min_ions: usize,
 }
@@ -115,7 +115,7 @@ impl Settings {
             isotopes: 2,
             charges: (2, 4),
             series: vec![Series::B, Series::Y],
-            peaks: 150,
+            depth: 8,
             min_ions: 4,
         })
     }
@@ -142,7 +142,7 @@ impl Settings {
             ("charges", self.charges.1 < self.charges.0),
             ("series", self.series.is_empty()),
             ("series", labelled && !self.series.iter().all(plain)),
-            ("peaks", self.peaks == 0 || self.peaks > 10_000),
+            ("depth", self.depth == 0 || self.depth > 100),
             ("min_ions", self.min_ions == 0),
         ];
         match wrong.iter().find(|(_, w)| *w) {
