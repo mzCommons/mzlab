@@ -202,6 +202,19 @@
     return made?.rows ?? new Map();
   }
 
+  /** Only a resolved structure can be selected before the user chooses.
+   * @param {any} said @param {HTMLSelectElement} selector @param {HTMLElement} holder
+   * @param {HTMLElement} list @param {(s:any)=>void} choose */
+  function initialChoice(said, selector, holder, list, choose) {
+    if (said.answer === "structure") {
+      choose(said.structures[0]);
+      return;
+    }
+    selector.selectedIndex = -1;
+    holder.textContent = t("choose");
+    for (const b of list.children) b.setAttribute("aria-pressed", "false");
+  }
+
   /** The part of the page. @param {any} found of `answer` @param {any} d @param {{ name: string, parent: string, contrary: boolean, tools: { copy: any, picture: any, legend: any } }} o */
   function part(found, d, o) {
     const { said, positive, raw } = found, charge = positive ? "+" : "\u2212", kept = said.structures.filter((/** @type {any} */ s) => s.explains), left = said.structures.length - said.structures.filter((/** @type {any} */ s) => s.kept).length;
@@ -279,12 +292,7 @@
       box("div", "flow-part", node("h3", t("title")), verdict, figureCopy(spectrum)),
       o.contrary && box("p", "tp-contrary", t("contrary")),
       box("div", "tp-grid", spectrum, box("div", "tp-side", box("label", "tp-support", t("relative"), selector), box("div", "tp-drawing", holder, smiles), legend([["key-change", t("change")], ["key-zone", t("piece")]]), list), box("div", "tp-table", keys, scroll)));
-    if (said.answer === "structure") choose(best);
-    else {
-      selector.selectedIndex = -1;
-      holder.textContent = t("choose");
-      for (const b of list.children) b.setAttribute("aria-pressed", "false");
-    }
+    initialChoice(said, selector, holder, list, choose);
     return whole;
   }
 
