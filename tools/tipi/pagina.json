@@ -212,6 +212,7 @@
     "../../mzlab/web/rapporto.js",
     "../../mzlab/web/rapporto-corpo.js",
     "../../mzlab/web/tavola-periodica.js",
+    "../../mzlab/web/peptide.js",
     "../../mzlab/web/tables.js",
     "../../mzlab/web/barra.js",
     "../../mzlab/web/ricerca.js",

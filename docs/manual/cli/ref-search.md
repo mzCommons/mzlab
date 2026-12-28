@@ -45,7 +45,7 @@ mzlab-cli search commands TEXT --items FILE|- [--recent IDS]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--items` | path | commands JSON |
-| `--recent` | string | ids, newest first |
+| `--recent` | string | newest first |
 | `--out` | path | output |
 
 Output: JSON, schema `cmd-fuzzy/1`.

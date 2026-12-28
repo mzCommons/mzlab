@@ -29,7 +29,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--minus-sample` | string | blank |
 | `--minus-rt` | string | blank RT, min |
 | `--bin` | string | bin |
-| `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--deconvolve` | bool | z to mass |
 | `--format` | json\|csv | format |
 | `--out` | path | output |

@@ -332,7 +332,7 @@ fn out_failure(to: &std::path::Path, e: &std::io::Error) -> Outcome {
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "features",
-    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFF] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table",
+    "mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFF] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   feature table",
     run,
 ), Entry::new(
     "table compare",
@@ -343,7 +343,7 @@ pub(crate) static TABLE: &[Entry] = &[Entry::new(
 .exits(&[0, 2, 4, 5, 6]),
 Entry::new(
     "table pfas",
-    "mzlab-cli table pfas TABLE [--ms2 FILE...] [--set N=V...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion",
+    "mzlab-cli table pfas TABLE [--ms2 FILE...] [--set N=V...] [--json] [--dry-run] [--out PATH]   PFAS evidence",
     crate::table_pfas_cmd::run,
 )
 .schema("pfas/1")
@@ -357,7 +357,7 @@ Entry::new(
 .exits(&[0, 2, 3, 4, 5, 6]),
 Entry::new(
     "table slots",
-    "mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]   a feature's slots",
+    "mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]   slots",
     table_slots_cmd::run,
 )
 .schema("feature-slots/1")
@@ -369,12 +369,12 @@ table_attrib_cmd::ENTRY, table_spectra_cmd::ENTRY,
 table_long_cmd::ENTRY, table_products_cmd::ENTRY, table_qc_cmd::ENTRY,
 Entry::new(
     "table kinetics",
-    "mzlab-cli table kinetics TABLE.mzfeat --id N   a feature over time",
+    "mzlab-cli table kinetics TABLE.mzfeat --id N   feature over time",
     table_kinetics_cmd::run,
 )
 .schema("kin-series/1")
 .exits(&[0, 2, 4, 5, 6]),
-Entry::new("table uv", "mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum", table_uv_cmd::run)
+Entry::new("table uv", "mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum", table_uv_cmd::run)
 .schema("feature-uv/1").exits(&[0, 1, 2, 4, 5, 6]),
 Entry::new(
     "table pair",
@@ -384,7 +384,7 @@ Entry::new(
 .schema("pair/1")
 .exits(&[0, 2, 3, 4, 6]),
 Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]   same mass in ESI+/ESI-", table_polpair_cmd::run).schema("polpair/1").exits(&[0, 1, 2, 4, 6]),
-Entry::new("table diff", "mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables, row by row", table_diff_cmd::run).schema("tablediff/1"),
+Entry::new("table diff", "mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row", table_diff_cmd::run).schema("tablediff/1"),
 Entry::new(
     "quant targets",
     "mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set N=V...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file",
@@ -394,7 +394,7 @@ Entry::new(
 .exits(&[0, 2, 4, 6]),
 Entry::new(
     "quant union",
-    "mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series tables as targets",
+    "mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set N=V...] [--out PATH]   series as targets",
     crate::quant_union_cmd::run,
 )
 .schema("union/1")

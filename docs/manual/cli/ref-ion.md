@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json ion`. Every command also has `--json` 
 
 ## `ion mz`
 
-M/z of an ion, shift.
+Ion m/z, shift.
 
 ```
 mzlab-cli ion mz TEXT [--adduct A]
@@ -45,6 +45,31 @@ mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A
 Output: Text, schema `ccs/1`.
 
 Exit codes: 0 (ok), 2 (usage), 6 (output write or external source failure).
+
+## `ion peptide`
+
+Peptide masses, ions.
+
+```
+mzlab-cli ion peptide TEXT ...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TEXT` | value | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--set` | set | NAME=VALUE |
+| `--format` | json\|csv | format |
+| `--out` | path | output |
+
+Output: JSON, schema `peptide/1`.
+
+Exit codes: 0 (ok), 2 (usage), 6 (output write or external source failure).
+
+See also: [`ion pattern`](#ion-pattern), `spectrum get`, [`ion match`](#ion-match).
 
 ## `ion pattern`
 

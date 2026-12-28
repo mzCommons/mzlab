@@ -5,20 +5,20 @@ use super::{pre, Entry};
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new(
         "msn graph",
-        "mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   MSn fragment graph",
+        "mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   fragment graph",
         |a| crate::msn_graph::cmd(a.into_iter()),
     )
     .schema("msn-graph/1")
     .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new(
         "msn complete",
-        "mzlab-cli msn complete GRAPH.json ...   adds missing nodes",
+        "mzlab-cli msn complete GRAPH.json ...   add nodes",
         |a| crate::msn_graph::cmd(pre("complete", a).into_iter()),
     )
     .exits(&[0, 1, 2, 4, 6]),
     Entry::new(
         "msn compare",
-        "mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs compared",
+        "mzlab-cli msn compare GRAPH.json GRAPH.json ...   compare graphs",
         |a| crate::msn_graph::cmd(pre("compare", a).into_iter()),
     )
     .exits(&[0, 1, 2, 4, 6]),
@@ -38,21 +38,21 @@ pub(crate) static TABLE: &[Entry] = &[
     .exits(&[0, 1, 2, 4, 6]),
     Entry::new(
         "msn lib build",
-        "mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build a library",
+        "mzlab-cli msn lib build MANIFEST.tsv [--dry-run]   build",
         |a| crate::msn_lib::cmd(pre("build", a)),
     )
     .schema("msn-lib-op/1")
     .exits(&[0, 1, 2, 4, 6]),
     Entry::new(
         "msn lib export",
-        "mzlab-cli msn lib export LIB.json   library spectra",
+        "mzlab-cli msn lib export LIB.json   spectra",
         |a| crate::msn_lib::cmd(pre("export", a)),
     )
     .schema("msn-lib-export/1")
     .exits(&[0, 1, 2, 4, 6]),
     Entry::new(
         "msn lib search",
-        "mzlab-cli msn lib search ...   tree library search",
+        "mzlab-cli msn lib search ...   tree search",
         |a| crate::msn_lib::cmd(pre("search", a)),
     )
     .schema("msn-search/1")
