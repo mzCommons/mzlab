@@ -30,6 +30,17 @@
     ],
     "seen": 1798457735
   },
+  "FLOW-STUDY-SAMPLES": {
+    "branch": "codex/sample-entry-9063",
+    "created": 1798458742,
+    "expires": 1798473142,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "tests_e2e/e2e_flow_sample_entry.py"
+    ],
+    "seen": 1798458742
+  },
   "FLOW-TP-PEAK-EVIDENCE": {
     "branch": "codex/peak-evidence-9009",
     "checkout": "43589e418cee4052bb77ef5a6acef296",
