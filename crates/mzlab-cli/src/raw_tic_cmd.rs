@@ -32,7 +32,7 @@ fn which_of(v: &str) -> Option<Which> {
 /// The reader of sample `id` (the first when `None`) and its position: no SHA-1 is read for it (`without_sha1`), the trace and the scan never use it.
 fn reader(mut fs: FileSet, id: Option<u32>) -> Result<(Box<dyn Reader>, usize)> {
     mzlab_core::upload::without_sha1(&mut fs);
-    let l = mzlab_lettori::open_sample(fs, &Limits::desktop(), id)?;
+    let l = crate::lock_mass_opt::open_sample(fs, &Limits::desktop(), id)?;
     let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();
     let Some(id) = id else { return Ok((l, 0)) };
     mzlab_core::readers::selection::resolve(&ids, &[id])?;

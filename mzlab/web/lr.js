@@ -19,7 +19,7 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
   "err.iso.adductTooMany": "the adduct removes more atoms than there are",
 }[k] || k);
 
-import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet } from "./lr-functions.js";
+import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet, lockMassSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
 import { endRemovals, inOrder, itemsOf, mixesResolutions, onlyTraces, sessionFiles } from "./lr-sessione.js";
@@ -352,7 +352,11 @@ export function createLr({ rb, notify = () => {} }) {
       const body = JSON.parse(t || "{}");
       { const r = await mr.post(path, body); if (r !== undefined) return r; }
       if (path === "/api/explore") return await explore(body);
-      if (path === "/api/meta") return meta(body);  if (path === "/api/functions") return await functionsSet(safeName(body.name), String(body.set || ""), { rpc, files, items: () => items, take: next => { items = next; rb.noteExplore({ samples: next.map(it => ({ file: it.file })) }); } });
+      if (path === "/api/meta") return meta(body);
+      if (path === "/api/functions" || path === "/api/lock-mass") {
+        const env = { rpc, files, items: () => items, take: (/** @type {any[]} */ next) => { items = next; rb.noteExplore({ samples: next.map(it => ({ file: it.file })) }); } };
+        return path === "/api/functions" ? await functionsSet(safeName(body.name), String(body.set || ""), env) : await lockMassSet(safeName(body.name), !!body.off, env);
+      }
       if (path === "/api/remove") return (await mr.removeMeth(body.name, () => json({ files: sorted(), methods: mr.list() }))) || await remove(body);
       if (path === "/api/new") return await fresh(body);
       return null;

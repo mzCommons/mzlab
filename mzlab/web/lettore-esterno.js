@@ -49,7 +49,7 @@ function loadError(/** @type {string} */ fam, /** @type {any} */ e) {
 /** the methods of a session, each through `g` */
 const wrap = (/** @type {(f: Function) => Function} */ g, /** @type {Record<string, Function>} */ o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, g(f)]));
 
-/** a session on module `w`, by what it has: the parts of a pair, the SHA-1 of the members the page knows, or neither */
+/** a session on module `w` (`read.measured`: the module gives the m/z without the lock mass correction, reading.rs), by what it has: the parts of a pair, the SHA-1 of the members the page knows, or neither */
 const openOn = (/** @type {any} */ w, /** @type {string[]} */ names, /** @type {Float64Array} */ sizes, /** @type {Function} */ read, /** @type {string[]} */ sums, /** @type {number} */ part) =>
   w.open_part ? w.open_part(names, sizes, read, sums, part) : w.open_with_sha1 && sums.some(Boolean) ? w.open_with_sha1(names, sizes, read, sums) : w.open(names, sizes, read);
 
@@ -110,7 +110,7 @@ export function createEsterno(native_external, table = false) {
     // the module reads the members with the engine's own `read`; the SHA-1 of a member the page knows is not read again
     // a call that traps forgets the module here and in carica-modulo.js: the next `prepara` loads a fresh instance
     const g = (/** @type {Function} */ f) => trapGuard(fam, f, () => loaded.delete(fam)), traces = told.of(read);
-    const lean = /** @type {any} */ (read).lean, mine = !lean && (part === undefined || part === -1) ? early.take(names, sizes, sums, read, w) : null, h = mine ? mine.h : g(() => openOn(w, names, sizes, read, sums, part ?? -1))(); if (lean) g(() => leave(w, h, lean))();
+    const lean = /** @type {any} */ (read).lean, mine = !lean && !/** @type {any} */ (read).measured && (part === undefined || part === -1) ? early.take(names, sizes, sums, read, w) : null, h = mine ? mine.h : g(() => openOn(w, names, sizes, read, sums, part ?? -1))(); if (lean) g(() => leave(w, h, lean))();
     return wrap(g, {
       // the version of the binary transport of the index and the scans (a module of an older build has none)
       protocol: () => (w.protocol ? w.protocol() : 1),

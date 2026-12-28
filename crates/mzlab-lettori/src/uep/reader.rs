@@ -8,6 +8,7 @@ use super::package::{read_until, read_xml, Injection, Package, MAGIC};
 use super::run::{self, Run};
 use crate::tof_frames;
 use mzlab_core::error::{Error, Result};
+use mzlab_core::lock_mass::{OFF, PARAM as LOCK};
 use mzlab_core::method::{self, SrcFile};
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
@@ -49,6 +50,8 @@ struct UepReader {
     samples: Vec<Sample>,
     /// The injection read last: the rows of its scans.
     run: Option<(usize, Run)>,
+    /// The m/z are given as measured (`leave_lock_mass`).
+    uncorrected: bool,
     sha1: Option<Option<String>>,
     /// The version of UNIFI, the same for the whole package.
     version: Option<String>,
@@ -117,6 +120,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         shots,
         samples,
         run: None,
+        uncorrected: false,
         sha1: None,
         model: None,
     }))
@@ -143,7 +147,9 @@ impl UepReader {
             self.run = None;
             let p = &mut self.package;
             let channels = channels_of(p, &shot.parts, true, &self.limits)?;
-            self.run = Some((c, Run::read(p, channels, &self.limits)?));
+            let mut run = Run::read(p, channels, &self.limits)?;
+            run.uncorrected = self.uncorrected;
+            self.run = Some((c, run));
         }
         match &self.run {
             Some((_, r)) => Ok(r),
@@ -238,6 +244,14 @@ impl Reader for UepReader {
         &self.samples
     }
 
+    fn leave_lock_mass(&mut self, c: usize) -> Result<bool> {
+        self.uncorrected = true;
+        if let Some((_, run)) = &mut self.run {
+            run.uncorrected = true;
+        }
+        Ok(self.run(c)?.lock.is_some())
+    }
+
     fn missing(&mut self, c: usize) -> usize {
         self.run(c).map_or(0, |r| r.lost)
     }
@@ -324,6 +338,9 @@ impl Reader for UepReader {
             };
             out.push(field(by, ppm(r).to_string(), Some("ppm")));
         }
+        if run.left_out(k) {
+            out.push(field(LOCK, OFF.into(), None));
+        }
         Ok(out)
     }
 
@@ -340,6 +357,9 @@ impl Reader for UepReader {
         }
         if let Some(r) = run.ratio(k) {
             params.push(("lock mass correction (ppm)".into(), ppm(r).to_string()));
+        }
+        if run.left_out(k) {
+            params.push((LOCK.into(), OFF.into()));
         }
         SpectrumExtra {
             window: run.channels.functions[row.function].range,

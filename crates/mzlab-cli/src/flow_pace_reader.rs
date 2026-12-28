@@ -21,6 +21,7 @@ pub(super) fn index_reader(
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
     let snapshot = flow_set::Snapshot::open(path)?;
     let join = crate::idx_cache::joins(); // `open` also runs on the threads of the decoders
+    let off = crate::lock_mass_opt::current();
     let open = || {
         if up(stop) {
             return Err(cancelled());
@@ -42,9 +43,13 @@ pub(super) fn index_reader(
             return Err(cancelled());
         }
         let mut reader = reader?;
-        if join {
+        if join || off.is_some() {
             let ids: Vec<u32> = reader.samples().iter().map(|s| s.id).collect();
-            reader.join_moving_windows(flow_set::sample_index(label, &ids)?)?;
+            let c = flow_set::sample_index(label, &ids)?;
+            if join {
+                reader.join_moving_windows(c)?;
+            }
+            crate::lock_mass_opt::apply(&mut *reader, c, off.as_ref())?;
         }
         Ok(reader)
     };
