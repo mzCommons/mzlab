@@ -80,6 +80,7 @@ fn the_ms2_files_carry_the_charge_of_the_row_and_weak_intensities() {
     };
     let one = || {
         Some(Ms2 {
+            window: None,
             mz: vec![100.0, 150.5],
             it: vec![1.0, 0.04],
             files: 1,
@@ -119,6 +120,7 @@ fn a_row_of_unknown_charge_takes_the_one_its_ms2_declares() {
     };
     let said = |charge| {
         Some(Ms2 {
+            window: None,
             mz: vec![100.0, 150.5],
             it: vec![1.0, 2.0],
             files: 1,
