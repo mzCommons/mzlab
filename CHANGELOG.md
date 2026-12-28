@@ -6,6 +6,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Fixed
+- Thermo `.raw` files of a TSQ 8000 or TSQ 9610 (GC-MS/MS): each scan now says if its peaks saturated the detector. Before, mzLab left this out and warned that the scan trailer was not found.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

@@ -616,8 +616,15 @@ impl RawFileReader {
                 } else {
                     None
                 };
-                let found =
-                    GenericDataHeader::find_forward(&mut r, scan_distance, expected_record_size)?;
+                let one = GenericDataHeader::find_one_field(&mut r, scan_distance, tail, num_scans)?;
+                let found = match one {
+                    Some(hdr) => Some(hdr),
+                    None => GenericDataHeader::find_forward(
+                        &mut r,
+                        scan_distance,
+                        expected_record_size,
+                    )?,
+                };
                 if found.is_some() {
                     schemas_addr = r.position();
                 }
