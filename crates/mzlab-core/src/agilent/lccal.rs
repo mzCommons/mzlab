@@ -95,7 +95,10 @@ impl Calibration {
 /// a run all end with the same unused coefficients, so one that ends with more zeros than each of the others was not written whole.
 fn drop_part(scans: &mut [Option<[f64; 10]>]) {
     let zeros = |r: &[f64; 10]| {
-        let bytes = r.iter().rev().flat_map(|v| v.to_le_bytes().into_iter().rev());
+        let bytes = r
+            .iter()
+            .rev()
+            .flat_map(|v| v.to_le_bytes().into_iter().rev());
         bytes.take_while(|b| *b == 0).count()
     };
     let Some(last) = scans.iter().rposition(Option::is_some) else {

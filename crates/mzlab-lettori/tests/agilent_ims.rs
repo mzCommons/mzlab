@@ -183,7 +183,11 @@ fn a_copy_cut_short_keeps_the_whole_frames() {
 fn a_calibration_that_lost_records_is_said() {
     let whole = folder(&frames(), 1);
     let len = 72 + 84 * CAL.len();
-    let note = |l: &mut dyn Reader| l.method(0).unwrap().contains("the calibration of 2 of 4 frames");
+    let note = |l: &mut dyn Reader| {
+        l.method(0)
+            .unwrap()
+            .contains("the calibration of 2 of 4 frames")
+    };
     let mut l = open(&whole);
     assert!(!note(&mut *l) && !l.losses(0).unwrap().partial());
     let first = |i: usize| (CAL[0].0 * (X0 + i as f64 * DX - CAL[0].1)).powi(2);
@@ -203,7 +207,10 @@ fn a_calibration_that_lost_records_is_said() {
             let want = frames()[0].sum();
             let got = counts(&s);
             assert_eq!(got.len(), want.len());
-            assert!(got.iter().zip(want.keys()).all(|(g, i)| close(g.0, first(*i))));
+            assert!(got
+                .iter()
+                .zip(want.keys())
+                .all(|(g, i)| close(g.0, first(*i))));
         }
     }
     for at in [0, 72, 80] {

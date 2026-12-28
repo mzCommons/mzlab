@@ -15,7 +15,9 @@ use mzlab_core::readers::{
     BRUKER_RECALIBRATION, CHECKSUM, EVENTS_REFUSED, HEADER_REBUILT, MEMBER_MISSING, RAW_DAMAGED,
     SPECTRUM_DAMAGED, TRUNCATED,
 };
-use mzlab_core::readers::{AGILENT_MASS_CAL, CUT_END, DETECTOR_LOST, TEXT_COPY, TRACES_ONLY, WIFF_NO_MASSES};
+use mzlab_core::readers::{
+    AGILENT_MASS_CAL, CUT_END, DETECTOR_LOST, TEXT_COPY, TRACES_ONLY, WIFF_NO_MASSES,
+};
 use mzlab_core::transport::{decode_dad, decode_extra, decode_index, decode_scansione, PROTOCOLLO};
 
 /// The session interface of a module, as the engine uses it: JSON texts, and the index and the scans as bytes. An error is the `Error` of the module (same key).
