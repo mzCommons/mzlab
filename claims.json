@@ -48,6 +48,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/notice-clear-of-data",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798451119,
     "expires": 1798454719,
     "lease": 3600,
