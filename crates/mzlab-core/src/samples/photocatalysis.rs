@@ -62,16 +62,78 @@ fn removal<'a>(start: Observation<'a>, end: Observation<'a>) -> Option<Removal<'
     })
 }
 
+fn eligible(r: &Observation<'_>) -> bool {
+    !r.reinjection && !r.reconstructed && !r.reactor.trim().is_empty() && !r.id.trim().is_empty()
+}
+
+/// A concentration point on the irradiation clock. Preserve the source identifier even
+/// when the end of adsorption was explicitly marked as the start of irradiation.
+#[derive(Debug, PartialEq)]
+pub struct LightPoint<'a> {
+    pub id: &'a str,
+    pub minutes: f64,
+    pub concentration: f64,
+    pub unit: &'a str,
+}
+
+/// Prepare a single reactor for physical fitting. A distinct light zero takes precedence
+/// over a shared endpoint, even if the distinct measurement is unusable. Never substitute
+/// an adsorption duration for irradiation time or select an ambiguous zero by row order.
+pub fn irradiation_series<'a>(
+    rows: &[Observation<'a>],
+    reactor: &str,
+) -> Option<Vec<LightPoint<'a>>> {
+    let observations = rows
+        .iter()
+        .filter(|r| r.reactor == reactor && !r.reinjection);
+    let separate = observations
+        .clone()
+        .any(|r| r.phase == Phase::Light && r.irradiation_min == Some(0.0));
+    let mut points = Vec::new();
+    let mut ids = std::collections::BTreeSet::new();
+    for r in observations {
+        let shared = !separate && r.phase == Phase::Adsorbed && r.irradiation_min == Some(0.0);
+        if !shared && r.phase != Phase::Light {
+            continue;
+        }
+        let minutes = r.irradiation_min?;
+        let Basis::Concentration(unit) = r.basis else {
+            return None;
+        };
+        let concentration = r.measured?;
+        if !eligible(r)
+            || !ids.insert(r.id)
+            || unit.trim().is_empty()
+            || !minutes.is_finite()
+            || minutes < 0.0
+            || !concentration.is_finite()
+            || concentration < 0.0
+        {
+            return None;
+        }
+        points.push(LightPoint {
+            id: r.id,
+            minutes,
+            concentration,
+            unit,
+        });
+    }
+    points.sort_by(|a, b| a.minutes.total_cmp(&b.minutes).then(a.id.cmp(b.id)));
+    let zero = points.first()?;
+    if zero.minutes != 0.0
+        || zero.concentration == 0.0
+        || points.get(1)?.minutes == 0.0
+        || points.iter().any(|p| p.unit != zero.unit)
+    {
+        return None;
+    }
+    Some(points)
+}
+
 /// Return one report per input row. Ambiguous baselines are never chosen by input order.
 /// Missing light endpoints cannot turn dark-only loss into a light-phase result.
 pub fn reports<'a>(rows: &[Observation<'a>]) -> Vec<Report<'a>> {
     let mut endpoints = BTreeMap::new();
-    let eligible = |r: &Observation<'_>| {
-        !r.reinjection
-            && !r.reconstructed
-            && !r.reactor.trim().is_empty()
-            && !r.id.trim().is_empty()
-    };
     for &r in rows.iter().filter(|r| eligible(r)) {
         if matches!(r.phase, Phase::Initial | Phase::Adsorbed) {
             endpoints

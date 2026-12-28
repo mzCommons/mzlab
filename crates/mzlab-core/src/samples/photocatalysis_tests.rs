@@ -119,3 +119,95 @@ fn dark_only_signal_loss_is_relative() {
         .iter()
         .all(|r| r.light_removal.is_none() && r.total_removal.is_none()));
 }
+
+#[test]
+fn light_clock_uses_shared_zero_only_when_confirmed_and_needed() {
+    let end = row("end", Phase::Adsorbed, 80.0);
+    let shared = Observation {
+        irradiation_min: Some(0.0),
+        ..end
+    };
+    let light = row("late", Phase::Light, 40.0);
+    let zero = Observation {
+        id: "zero",
+        measured: Some(75.0),
+        irradiation_min: Some(0.0),
+        ..light
+    };
+    let earlier = Observation {
+        id: "early",
+        irradiation_min: Some(5.0),
+        ..light
+    };
+    let dark = row("parallel", Phase::ParallelDark, 65.0);
+    let other = Observation {
+        reactor: "B",
+        ..zero
+    };
+    let repeat = Observation {
+        reinjection: true,
+        ..light
+    };
+    assert!(irradiation_series(&[end, light], "A").is_none());
+    let points = irradiation_series(&[light, dark, other, repeat, shared, earlier], "A").unwrap();
+    assert_eq!(
+        points.iter().map(|p| (p.id, p.minutes)).collect::<Vec<_>>(),
+        [("end", 0.0), ("early", 5.0), ("late", 10.0)]
+    );
+    assert_eq!(shared.adsorption_min, Some(30.0));
+    let distinct = irradiation_series(&[light, shared, zero], "A").unwrap();
+    assert_eq!(distinct.len(), 2);
+    assert_eq!((distinct[0].id, distinct[0].concentration), ("zero", 75.0));
+}
+
+#[test]
+fn physical_series_requires_unambiguous_compatible_measurements() {
+    let light = row("late", Phase::Light, 40.0);
+    let zero = Observation {
+        id: "zero",
+        irradiation_min: Some(0.0),
+        ..light
+    };
+    let shared = Observation {
+        phase: Phase::Adsorbed,
+        id: "end",
+        ..zero
+    };
+    for bad in [
+        Observation {
+            measured: Some(0.0),
+            ..zero
+        },
+        Observation {
+            measured: None,
+            ..zero
+        },
+        Observation {
+            reconstructed: true,
+            ..zero
+        },
+        Observation {
+            basis: Basis::RelativeSignal,
+            ..zero
+        },
+        Observation {
+            basis: Basis::Concentration("g/L"),
+            ..zero
+        },
+    ] {
+        assert!(irradiation_series(&[shared, bad, light], "A").is_none());
+    }
+    assert!(irradiation_series(
+        &[
+            zero,
+            Observation {
+                id: "second",
+                ..zero
+            },
+            light
+        ],
+        "A"
+    )
+    .is_none());
+    assert!(irradiation_series(&[zero, light, light], "A").is_none());
+}
