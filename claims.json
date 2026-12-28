@@ -1,6 +1,7 @@
 {
   "ANNOT-SCOPE": {
     "branch": "claude/project-thread-5jtfl0",
+    "checkout": "1500f5de5da74378808fa0fe01545bde",
     "created": 1798453637,
     "expires": 1798475237,
     "lease": 21600,
