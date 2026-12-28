@@ -221,6 +221,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/map-marker-in-view",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798473548,
     "expires": 1798477148,
     "lease": 3600,
