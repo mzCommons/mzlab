@@ -4,7 +4,7 @@
 
 use super::Entry;
 use mzlab_core::elements::{fmt, parse_formula, Formula};
-use mzlab_core::json::Out;
+use mzlab_core::json::{round, Out};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Balance {
@@ -56,10 +56,15 @@ pub fn balance(formula: &str, parent: &str) -> Option<Balance> {
     })
 }
 
-/// `"formula_basis"` and `"balance"` of a row: the parent's formula was given by the user, the one of a candidate is a hypothesis of the rules or the lists (at
+/// `"observed_mz"` and `"observed_delta_mz"` (the centroid of the row and its distance from the one of the parent, `seen`: what was measured, not the masses of the
+/// formulas), then `"formula_basis"` and `"balance"`: the parent's formula was given by the user, the one of a candidate is a hypothesis of the rules or the lists (at
 /// unit resolution the mass does not prove it), an unexpected ion has none.
-pub fn json(o: &mut Out, e: &Entry, parent: &str) {
+pub fn json(o: &mut Out, e: &Entry, parent: &str, seen: Option<f64>) {
     let given = e.id == 0;
+    o.raw(",\"observed_mz\":")
+        .opt(e.observed.map(|v| round(v, 4)))
+        .raw(",\"observed_delta_mz\":")
+        .opt(e.observed.zip(seen).map(|(v, p)| round(v - p, 2)));
     o.raw(",\"formula_basis\":");
     match (e.formula.is_empty(), given) {
         (true, _) => o.raw("null"),

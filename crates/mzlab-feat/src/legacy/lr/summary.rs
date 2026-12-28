@@ -159,13 +159,8 @@ fn row_json(o: &mut Out, d: &LrDig, r: &Row, tp_name: &str, parent_formula: &str
     o.raw(",\"generation\":");
     o.opt_str(e.generation);
     o.raw(",\"delta_mz\":").num(round(e.mz - p_mz, 2));
-    // the measured difference: centroid of the row minus centroid of the parent, not the masses of the formulas
     let seen = d.entries.first().and_then(|p| p.observed);
-    o.raw(",\"observed_mz\":")
-        .opt(e.observed.map(|v| round(v, 4)))
-        .raw(",\"observed_delta_mz\":")
-        .opt(e.observed.zip(seen).map(|(v, p)| round(v - p, 2)));
-    balance::json(o, e, parent_formula);
+    balance::json(o, e, parent_formula, seen);
     o.raw(",\"isf\":");
     match r.isf {
         Some(v) => isf::verdict_json(o, v),
