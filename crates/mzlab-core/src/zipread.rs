@@ -1,6 +1,6 @@
 //! Reading a `.zip` that holds mass-spectrometry files (`file unzip`, the page's drop of a `.zip`; docs/agenti/zip-open.md): the central directory, the plan
 //! of which entries are kept, and one entry at a time inflated into a `FileSink` with its CRC and size checked. The same code runs in the app, the CLI and the
-//! page's `.wasm`, so the files written are the same bytes. Stored, deflate and Deflate64 entries (Windows writes the last for a file over 2 GB),
+//! page's `.wasm`, so the files written are the same bytes. Stored, deflate, Deflate64 (Windows writes it for a file over 2 GB) and XZ entries,
 //! ZIP64; encrypted entries and other methods are refused.
 
 use std::io::{self, Write};
@@ -21,6 +21,7 @@ mod inflate64;
 mod known;
 pub use known::peak_list;
 mod result;
+mod unxz;
 pub use archive::Archive;
 
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.
@@ -30,9 +31,12 @@ const MAX_DIRECTORY: u64 = 512 << 20;
 const RATIO: u64 = 1032;
 /// The same for Deflate64, whose longest match (65,538 bytes) takes 18 bits.
 const RATIO_64: u64 = 29_128;
+/// The same for XZ: at the best odds its longest match (273 bytes) takes a third of a bit.
+const RATIO_XZ: u64 = 7_200;
 /// The methods of an entry: 0 is stored.
 const DEFLATE: u16 = 8;
 const DEFLATE64: u16 = 9;
+const XZ: u16 = 95;
 /// Kept files that together inflate past `FREELY` bytes and past `DENSE` times their packed size are refused, unless the limit was typed by hand. Measured on
 /// synthetic runs (raw arrays, unit m/z axis): 182 times with every intensity at zero, 30 to 70 with a few signals.
 const DENSE: u64 = 250;
@@ -130,7 +134,8 @@ fn one(d: &[u8], p: usize) -> Result<(Option<Entry>, usize)> {
         return Err(Error::new("err.zip.unsupported").with("detail", "encrypted"));
     }
     let deflate64 = cfg!(feature = "deflate64") && method == DEFLATE64;
-    if !matches!(method, 0 | DEFLATE) && !deflate64 {
+    let xz = cfg!(feature = "zip-xz") && method == XZ;
+    if !matches!(method, 0 | DEFLATE) && !deflate64 && !xz {
         return Err(Error::new("err.zip.unsupported").with("detail", format!("method {method}")));
     }
     let name = String::from_utf8_lossy(raw).replace('\\', "/");
@@ -143,6 +148,7 @@ fn one(d: &[u8], p: usize) -> Result<(Option<Entry>, usize)> {
     let impossible = match method {
         0 => size != csize,
         DEFLATE64 => size > csize.saturating_mul(RATIO_64) + (1 << 16),
+        XZ => size > csize.saturating_mul(RATIO_XZ),
         _ => size > csize.saturating_mul(RATIO) + 1024,
     };
     if impossible {
@@ -399,6 +405,10 @@ fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Re
         fail = inflate64::entry(src, start, e.csize, &mut f).err();
         at = e.csize;
     }
+    if cfg!(feature = "zip-xz") && e.method == XZ {
+        fail = unxz::entry(src, start, (e.csize, e.size), &mut f).err();
+        at = e.csize;
+    }
     let mut st = InflateState::new_boxed(DataFormat::Raw);
     let mut o = vec![0u8; OUT];
     'read: while at < e.csize && fail.is_none() {
@@ -443,6 +453,8 @@ fn run(src: &mut dyn ReadAt, len: u64, e: &Entry, sink: &mut dyn FileSink) -> Re
     if let Some(x) = fail {
         return Err(if x.to_string() == "bomb" {
             Error::new("err.zip.bomb").with("name", name)
+        } else if x.kind() == io::ErrorKind::Unsupported {
+            Error::new("err.zip.unsupported").with("detail", x)
         } else {
             Error::new("err.zip.bad").with("detail", format!("{name}: {x}"))
         });
