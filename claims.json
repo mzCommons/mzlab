@@ -93,19 +93,6 @@
     ],
     "seen": 1798480388
   },
-  "UI-ROLLOUT-PANELS": {
-    "branch": "codex/panel-keyboard-9085",
-    "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
-    "created": 1798479889,
-    "expires": 1798494289,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/panel-header.js",
-      "tests_e2e/e2e_intestazioni.py"
-    ],
-    "seen": 1798479889
-  },
   "UI-ROLLOUT-TABLE": {
     "branch": "codex/table-menu-9079",
     "checkout": "f784d0d788ef4038951c0df6e3bf3c8b",
