@@ -1,17 +1,1 @@
-{
-  "UI-ROLLOUT-HEADER": {
-    "branch": "codex/adaptive-header-9084",
-    "checkout": "220ef903b0064745b781a003fad2b71d",
-    "created": 1798463975,
-    "expires": 1798478375,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/app-data-toolbar.css",
-      "mzlab/web/barra.js",
-      "mzlab/web/toolbar-groups.js",
-      "tests_e2e/e2e_header_science.py"
-    ],
-    "seen": 1798463975
-  }
-}
+{}
