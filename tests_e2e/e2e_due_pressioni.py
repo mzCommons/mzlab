@@ -24,10 +24,10 @@ try:
             assert "press" in kinds and any(k.startswith("an:") for k in kinds), kinds
         step("the chromatogram selector offers the first pressure and the second one apart", selector)
         def one_row():
-            for n in ("ONE_A", "ONE_B"): ds.full_scan(D / f"{n}.mzML", 0, np.random.default_rng(4), pressure=True)
+            for i, n in enumerate(("ONE_A", "ONE_B")): ds.full_scan(D / f"{n}.mzML", 0, np.random.default_rng(4 + i), pressure=True)
             q = r.page(p); q.set_input_files("#pick", [str(D / "ONE_A.mzML"), str(D / "ONE_B.mzML")]); q.wait_for_selector("#pick", state="attached")
             q.click("text=Load data"); ready(q)
-            q.evaluate("addPanel('chrom',{tab:'full',kind:'tic'})"); ready(q)
+            q.evaluate("E.files.forEach(f => { f.vis = true; }); renderFileList(); redrawAll()"); q.evaluate("addPanel('chrom',{tab:'full',kind:'tic'})"); ready(q)
             P = "E.panels.find(p=>p.type==='chrom'&&p.tab==='full')"
             rows = f"[...{P}.el.querySelectorAll('.can-row[data-kind]')].map(o=>o.dataset.kind).filter(k=>k==='press'||k.startsWith('an:'))"
             assert q.evaluate("E.files.length") == 2 and q.evaluate(rows) == ["press"], q.evaluate(rows)

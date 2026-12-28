@@ -4,8 +4,9 @@ What the Data view calls what a Thermo `.raw` recorded besides the scans, and ho
 
 ## Names
 - The page composes the names. The ids and the engine `label` of `file channels` and `api/channels` do not change (`tic`, `bpc`, `ms:…`, `dd:N`; `TIC`, `MS¹`, `MS² DDA`), so CLI and MCP keep their words.
-- «TIC, MS¹ + MS²» and «Base Peak, MS¹ + MS²» when level rows sit beside them («MS¹–MS⁴» from three levels, «all scans» with one level that is not the whole of TIC). Hover text: every scan added, all MS levels together.
-- Order: MS¹, the other levels, then the sums. With more than six level rows (DIA windows, MSn precursors) the sums stay on top.
+- A row draws the scans it names. A panel with no list (`p.channels` empty) plots the MS¹ scans, so its tick is on the MS¹ row; with several MS¹ rows (two polarities, functions, FAIMS voltages) that trace has a row of its own, «TIC, all MS¹ full scans» (`@ms1`, never saved). The sum of the levels is `p.channels = ["tic"]`. «Base Peak, MS¹» is the MS¹ base peak, alone or beside other traces.
+- «TIC, MS¹ + MS²» when level rows sit beside it («MS¹–MS⁴» from three levels, «all scans» with one level that is not the whole of TIC). Hover text: every scan added, all MS levels together.
+- Order: MS¹, the other levels, then the sums. With more than six level rows (DIA windows, precursors) the sums follow MS¹.
 - One level that is the whole of TIC (same points and same time span) gives one plain «TIC» row (and «Base Peak»), with that scan mode in its column. The level row is listed only while a saved choice holds it, so a saved panel still shows its tick.
 - A level row says what its scans are: «TIC, MS¹ full scans (+)», «TIC, MS² fragment scans (+)» (mode DDA in its own column). A row with a precursor keeps the engine's name («TIC, MS² 125 (+)»); precursor ion, neutral loss and lock-mass scans get no such words. Different polarities stay separate rows.
 

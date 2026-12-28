@@ -146,9 +146,9 @@ try:
             assert mrm["heads"] == ["Channel", "Points"] and mrm["rows"][0][2] == "", mrm
             assert mrm["rows"][1][1:] == ["123>55", "0", "0 points"], mrm
             assert mixed["heads"] == ["Channel", "Acquisition mode", "Scans"], mixed
-            assert [r[:2] for r in mixed["rows"][1:]] == [["2", "TIC, MS² 125 (+)"], ["1", "TIC, MS¹ full scans (−)"], ["1", "TIC, MS¹ + MS²"]], mixed
-            assert mixed["rows"][0][:2] == ["1", "TIC, MS¹ full scans (+)"], mixed
-            assert mixed["titles"][:2] == ["TIC of the MS¹ scans only", "TIC of the MS² 125 scans only"], mixed["titles"]
+            assert [r[:2] for r in mixed["rows"][2:]] == [["2", "TIC, MS² 125 (+)"], ["1", "TIC, MS¹ full scans (−)"], ["1", "TIC, MS¹ + MS²"]], mixed
+            assert [r[:2] for r in mixed["rows"][:2]] == [["1", "TIC, all MS¹ full scans"], ["1", "TIC, MS¹ full scans (+)"]], mixed      # two polarities: the plain TIC is the sum of their MS¹ scans
+            assert mixed["titles"][1:3] == ["TIC of the MS¹ scans only", "TIC of the MS² 125 scans only"], mixed["titles"]
             assert uv["groups"] == ["UV/Vis"] and not uv["heads"], uv
             assert temp["groups"] == ["Instrument"] and temp["rows"][0][3] == "CC_Temp · °C", temp
             assert pressure["groups"] == ["Instrument"] and pressure["rows"][0][3] == "Pump A · bar", pressure
@@ -192,6 +192,25 @@ try:
             assert button.is_visible() and pg.locator(".can-pop .can-row:visible").count() > 0
             assert pg.evaluate(f"{CH}.el.querySelector('.can-pop').getBoundingClientRect().right <= innerWidth")
         step("an open picker does not push itself into hidden panel options on refit", fit_picker)
+        def levels():
+            # a DDA file: every row draws the scans it names (the plain TIC of the panel is the MS¹ one, never listed as the sum of the levels)
+            H = D / "DDA.mzML"; ds.hr_dda(H, np.random.default_rng(5))
+            q = r.page(p); q.set_input_files("#pick", [str(H)]); q.wait_for_selector("#pick", state="attached"); q.click("text=Load data"); ready(q)
+            wait_for_js(q, f"{CH}._a?.sr?.length && CANALI.cached(0)")
+            n = {g: c for g, c in q.evaluate("CANALI.cached(0).channels.map(c => [c.group, c.n_points])")}; ms1 = next(g for g in n if g.startswith("ms|1"))
+            state = lambda: q.evaluate(f"[{CH}.kind, {CH}.channels ?? null, {CH}._a.sr.map(s => s.x.length)]")
+            assert state() == ["tic", None, [n[ms1]]] and 0 < n[ms1] < n["tic"], (state(), n)
+            q.click(".pnl.chrom [data-o=kind]"); wait_for_js(q, "document.querySelector('.can-pop:not([hidden]) .can-row')")
+            listed = lambda: q.evaluate("[...document.querySelectorAll('.can-pop:not([hidden]) .can-row[data-group]')].map(e => [e.querySelector('.can-et').textContent, e.getAttribute('aria-selected')])")
+            got = listed(); assert got[:3] == [["TIC, MS¹ + MS²", "false"], ["Base Peak, MS¹", "false"], ["TIC, MS¹ full scans (+)", "true"]] and all(on == "false" for _, on in got[3:]), got
+            def click(g): q.click(f'.can-pop:not([hidden]) .can-row[data-group="{g}"]'); ready(q); frames(q, 6)
+            click("tic"); assert sorted(state()[2]) == [n[ms1], n["tic"]] and sorted(state()[1]) == [ms1, "tic"], state()
+            click(ms1); assert state() == ["tic", ["tic"], [n["tic"]]], state()
+            assert q.evaluate(f"{CH}.el.querySelector('[data-o=kind] .can-bt').textContent") == "TIC, MS¹ + MS²"
+            click("bpc"); assert state()[2] == [n["tic"], n[ms1]], state()
+            click("tic"); assert state() == ["bpc", None, [n[ms1]]], state()
+            click(ms1); click("bpc"); assert state() == ["tic", None, [n[ms1]]], state()
+        step("in a DDA file every row draws the scans it names", levels)
         def miss():
             assert pg.evaluate("(window.MZLAB_LR_MISS||[]).length") == 0, pg.evaluate("window.MZLAB_LR_MISS")
         step("no request left unanswered", miss)

@@ -40,6 +40,7 @@ I18N.add("en", {
   "canali.allScans": "all scans",
   "canali.level": "TIC, {name}",
   "canali.fullScans": "{name} full scans",
+  "canali.allFull": "all {name} full scans",
   "canali.fragScans": "{name} fragment scans",
   "canali.pump": "Pump pressure, {name}",
   "canali.temps": "Temperatures",

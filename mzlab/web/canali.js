@@ -36,7 +36,7 @@
   /** the MRM transition of the file that an srm channel names @param {Canale} c @param {any} t */
   const srmIs = (c, t) => trKey(t) === srmKey(c) && (!/@/.test(c.id) || Math.abs(+c.id.split("@")[1] - (t.ce ?? 0)) < 0.5);
 
-  /** the trace of channel c of file k: { rt, y }, or null for a channel the engine has no trace for @param {number} k @param {Canale} c @param {{ kind?: string, mz0?: number | null, mz1?: number | null }} [o] */
+  /** the trace of channel c of file k: { rt, y }, or null for a channel the engine has no trace for @param {number} k @param {Canale} c @param {{ kind?: string, ms1?: boolean, mz0?: number | null, mz1?: number | null }} [o] */
   async function traccia(k, c, o = {}) {
     if (c.family === "srm") {
       const t = (await getMrm(k)).find((/** @type {any} */ x) => srmIs(c, x));
@@ -44,8 +44,9 @@
     }
     if (!["tic", "bpc", "ms", "dd"].includes(c.family)) return null;
     const kind = c.family === "bpc" || o.kind === "bpc" ? "bpc" : "tic";
-    const url = `api/chrom?k=${k}&channel=${encodeURIComponent(c.id)}&kind=${kind}` + (o.mz0 != null ? `&mz0=${o.mz0}` : "") + (o.mz1 != null ? `&mz1=${o.mz1}` : "");
-    const d = await memo(`can${k}|${c.id}|${kind}|${o.mz0 ?? ""}|${o.mz1 ?? ""}`, () => J(url));
+    // a base peak chromatogram beside other traces is the one drawn alone: the MS¹ scans
+    const from = c.family === "bpc" && o.ms1 ? "level=1" : `channel=${encodeURIComponent(c.id)}`, url = `api/chrom?k=${k}&${from}&kind=${kind}` + (o.mz0 != null ? `&mz0=${o.mz0}` : "") + (o.mz1 != null ? `&mz1=${o.mz1}` : "");
+    const d = await memo(`can${k}|${from}|${kind}|${o.mz0 ?? ""}|${o.mz1 ?? ""}`, () => J(url));
     return { rt: d.rt, y: d.y };
   }
 
@@ -170,9 +171,10 @@
   function msTree(tree) {
     const l = tree.filter(n => ["tic", "bpc", "ms", "dd", "srm"].includes(n.family))
       .map(n => n.group === "tic" ? { ...n, kids: [] } : n.up === "tic" ? { ...n, up: null } : n);
-    // MS¹ first, the sums of all levels after the levels; a long list (DIA windows, MSn precursors) keeps the sums on top, in sight
+    // MS¹ first, the sums of all levels after the levels; in a long list (DIA windows, precursors) the sums follow MS¹, in sight (an MS¹ row with rows under it keeps them, after the sums)
     const levels = l.filter(isLevel), sums = l.filter(n => n.group === "tic" || n.group === "bpc");
-    return levels.length > 6 ? l : [...levels, ...sums, ...l.filter(n => !levels.includes(n) && !sums.includes(n))];
+    const first = levels.length > 6 ? levels.filter(n => n.level === 1 && !n.kids.length) : levels, head = [...first, ...sums];
+    return [...head, ...l.filter(n => !head.includes(n))];
   }
   /** a row of the scans of one level @param {Nodo} n */
   const isLevel = n => n.family === "ms" || n.family === "dd";
@@ -180,6 +182,23 @@
   function levelsOf(tree) {
     const l = [...new Set(tree.filter(n => isLevel(n) && n.level > 0).map(n => n.level))].sort((a, b) => a - b).map(v => "MS" + [...String(v)].map(d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]).join(""));
     return l.length > 2 ? `${l[0]}–${l[l.length - 1]}` : l.length === 2 ? l.join(" + ") : "";
+  }
+  // A panel with no list of channels plots the MS¹ scans (`rawSeries` asks for the level of the file), not the sum of the levels: the rows say so.
+  const ALL1 = "@ms1";      // the row of that trace when the MS¹ scans have several rows (two polarities, functions, FAIMS voltages); of the page only, never saved
+  /** the MS¹ rows whose sum is the trace of a panel with no list; [] when the files have one level or the panel is of another level @param {any} p @param {Nodo[]} tree */
+  const plainRows = (p, tree) => !ESP.mrm(p) && filesOf(p).every((/** @type {any} */ f) => (p.flv ?? f.lv ?? 1) === 1) && tree.some(n => isLevel(n) && n.level > 1) ? tree.filter(n => isLevel(n) && n.level === 1) : [];
+  /** the tree of a chromatogram panel: Base Peak counts the MS¹ scans it draws, and several MS¹ rows get the row of their sum @param {any} p @param {Nodo[]} raw @returns {Nodo[]} */
+  function panelTree(p, raw) {
+    const tree = msTree(raw), l = plainRows(p, tree); if (!l.length) return tree;
+    const sum = { n: l.reduce((a, n) => a + n.n, 0), rt_start_min: Math.min(...l.map(n => n.rt_start_min)), rt_end_min: Math.max(...l.map(n => n.rt_end_min)) };
+    const out = tree.map(n => n.group === "bpc" ? { ...n, ...sum, level: 1 } : n);
+    if (l.length > 1) out.unshift({ ...l[0], ...sum, group: ALL1, family: "ms", label: "MS¹", code: "", polarity: 0, files: Math.max(...l.map(n => n.files)), ids: [], kids: [], up: null });
+    return out;
+  }
+  /** the ticked rows of a panel that plots scans @param {any} p @param {Nodo[]} tree @returns {string[]} */
+  function picked(p, tree) {
+    const l = p.channels && p.channels.length || p.kind === "bpc" ? [] : plainRows(p, tree.filter(n => n.group !== ALL1));
+    return l.length ? [l.length > 1 ? ALL1 : l[0].group] : chosen(p);
   }
   /** the one row of scans that is the whole of TIC (one level, same points and span), so «all scans» and that row would draw the same line; null otherwise @param {Nodo[]} tree @returns {Nodo | null} */
   function soleLevel(tree) {
@@ -189,6 +208,8 @@
   /** the row's name: «TIC, MS¹ + MS²» for the sum of the levels beside it, plain «TIC» when it stands alone; a level row says what its scans are,
    * unless they have a precursor or are neither full scans nor fragment scans (precursor ion, neutral loss, lock mass) @param {Nodo} n @param {Nodo[]} tree @param {boolean} [plain] */
   function signal(n, tree, plain = false) {
+    if (n.group === ALL1) return T("canali.level", { name: T("canali.allFull", { name: n.label }) });
+    if (n.group === "bpc" && n.level === 1) return T("canali.allLevels", { name: label(n), levels: "MS¹" });
     if (n.group === "tic" || n.group === "bpc") return n.scans && !plain ? T("canali.allLevels", { name: label(n), levels: levelsOf(tree) || T("canali.allScans") }) : label(n);
     if (!isLevel(n)) return label(n);
     const pol = n.polarity > 0 ? " (+)" : n.polarity < 0 ? " (−)" : "", name = bare(n), known = /^MS[⁰¹²³⁴⁵⁶⁷⁸⁹]+$/.test(name) && !["PREC", "NL", "NG", "LOCK"].includes(n.code);
@@ -211,7 +232,7 @@
   function summary(p, tree, cx) {
     if (p.kind === "pda" && p.mz0 != null && window.TITOLI) return TITOLI.di({ type: "chrom", kind: "pda", mz0: p.mz0, mz1: p.mz1 });      // one wavelength band: its nm, not the name of the total trace
     if (isOther(p)) { const all = others(cx).flat(), r = (p.kind === "reg" && all.find(x => x[0] === "reg:" + p.reg)) || all.find(x => x[0] === p.kind); return r ? r[1] : String(p.kind); }
-    const ids = chosen(p), one = (/** @type {string} */ o) => { const n = tree.find(x => x.group === o); return n ? (n.level && !isTr(n) ? signal(n, tree) : label(n)) : o === "bpc" ? T("ctl.kind.bpc") : o === "tic" ? T("ctl.kind.tic") : tree.length && filesOf(p).every((/** @type {any} */ f) => cached(f.k)) ? T("canali.gone") : T("canali.btn"); };      // a saved channel these files do not have never shows its engine id
+    const ids = chosen(p), one = (/** @type {string} */ o) => { const n = tree.find(x => x.group === o); return n ? (ids === p.channels ? signal(n, tree, !!soleLevel(tree)) : label(n)) : o === "bpc" ? T("ctl.kind.bpc") : o === "tic" ? T("ctl.kind.tic") : tree.length && filesOf(p).every((/** @type {any} */ f) => cached(f.k)) ? T("canali.gone") : T("canali.btn"); };      // a saved channel these files do not have never shows its engine id
     return ids.length > 1 ? `${one(ids[0])} + ${ids.length - 1}` : one(ids[0]);
   }
   /** the hover text of a row: what the channel is (time range and points have their own columns) @param {Nodo} n */
@@ -280,7 +301,7 @@
   const nodeKey = n => srmKey(/** @type {any} */ ({ id: n.ids[0], group: n.group }));
   /** the byGroup that the panel shows as ticked @param {any} p @param {Nodo[]} tree */
   function ticked(p, tree) {
-    if (!ESP.mrm(p)) return isOther(p) ? new Set() : new Set(chosen(p));
+    if (!ESP.mrm(p)) return isOther(p) ? new Set() : new Set(picked(p, tree));
     const tr = mrmSel(p.tr, tree.filter(isTr).map(nodeKey)), all = !tr, want = new Set(Array.isArray(tr) ? tr : [tr]);
     return new Set(tree.filter(n => isTr(n) && (all || want.has(nodeKey(n)))).map(n => n.group));
   }
@@ -292,7 +313,7 @@
     if (cx) { p.kind = pressKind(p.kind, files); cx = { ...cx, an: cx.an.filter(([v]) => pressKind(v, files) === v) }; }
     const only = ESP.mrm(p), raw = albero(files), ms2 = !!(cx && cx.ms2);
     if (only && !raw.some(isTr)) return "";
-    const tree = only ? raw : msTree(raw), sel = ticked(p, tree), open = !!p._canOpen, sim = only && isSim(tree);
+    const tree = only ? raw : panelTree(p, raw), sel = ticked(p, tree), open = !!p._canOpen, sim = only && isSim(tree);
     // the how-to reaches screen readers (aria-describedby) and the hover text of the list; on screen the rows speak for themselves
     const hint = `can-hint-${EH(String(p.id))}`, nTr = tree.filter(isTr).length;
     // All / None: one slim row between the trees (buttons are not tree children), with the name of the ion group at its left when other kinds (PDA, DAD) stand above it
@@ -321,9 +342,12 @@
     return sel.size < tr.length ? `${base} (${sel.size}/${tr.length})` : base;
   }
 
-  /** the channels ticked in the picker: one channel of scans that is TIC or BPC is the kind, anything else a list @param {any} p @param {string[]} order */
-  function setMs(p, order) {
-    if (order.length === 1 && (order[0] === "tic" || order[0] === "bpc")) { p.kind = order[0]; p.channels = undefined; } else { p.kind = "tic"; p.channels = order; }
+  /** the channels ticked in the picker: one channel of scans that is TIC or BPC is the kind, anything else a list @param {any} p @param {string[]} order @param {Nodo[]} tree */
+  function setMs(p, order, tree) {
+    const l = plainRows(p, tree), one = order.length === 1 ? order[0] : "";
+    // the MS¹ row alone is the plain TIC of the panel (background, m/z of the base peak and MS² marks work on it); the sum of the levels is a list of its own
+    if (l.length === 1 && one === l[0].group) { p.kind = "tic"; p.channels = undefined; return; }
+    if ((one === "tic" && !l.length) || one === "bpc") { p.kind = order[0]; p.channels = undefined; } else { p.kind = "tic"; p.channels = order; }
   }
   /** a click on a row of scans: the channel is ticked or not (the first click after another kind starts again from that channel); in a transition / SIM picker
    * solo plots that channel alone, and the last ticked channel cannot be unticked (an empty choice would plot them all) @param {any} p @param {string} group @param {Nodo[]} tree @param {boolean} [solo] */
@@ -336,9 +360,10 @@
       return;
     }
     COMMANDS.run("panel.source", p, () => {
-      const cur = new Set(isOther(p) ? [] : chosen(p)); if (cur.has(group)) cur.delete(group); else cur.add(group);
+      if (group === ALL1) { p.kind = "tic"; p.channels = undefined; return; }
+      const cur = new Set(isOther(p) ? [] : picked(p, tree)); cur.delete(ALL1); if (cur.has(group)) cur.delete(group); else cur.add(group);
       const order = tree.map(n => n.group).filter(o => cur.has(o));
-      if (order.length) setMs(p, order);
+      if (order.length) setMs(p, order, tree.filter(n => n.group !== ALL1));
     });
     ctl(p); draw(p); uiSave();
     window.PBAR?.sync();   // the chip of the panel bar names what the panel plots now (TIC → Base peak)
@@ -378,7 +403,7 @@
     const b = /** @type {HTMLElement | null} */ (c.querySelector('[data-o="canali"],[data-o="kind"]')), pop = /** @type {HTMLElement | null} */ (c.querySelector(".can-pop"));
     if (!b || !pop) return;
     // a transition / SIM panel lists its own rows (msTree keeps only the families the chromatogram draws, no SIM ion)
-    const only = ESP.mrm(p), tree = only ? albero(filesOf(p)) : msTree(albero(filesOf(p)));
+    const only = ESP.mrm(p), tree = only ? albero(filesOf(p)) : panelTree(p, albero(filesOf(p)));
     [[".can-all", pickAll], [".can-none", pickNone]].forEach(([q, f]) => { const x = /** @type {HTMLElement | null} */ (pop.querySelector(/** @type {string} */ (q))); if (x) { x.onclick = () => /** @type {Function} */ (f)(p); x.onkeydown = e => { if (e.key === " " || e.key === "Enter") e.stopPropagation(); }; } });
     const place = () => { if (pop.hidden) return; const op = /** @type {HTMLElement} */ (pop.offsetParent || p.el), pr = op.getBoundingClientRect(), br = b.getBoundingClientRect(); const vw = document.documentElement.clientWidth, l = br.left - pr.left; /* then inside the screen too (phone): shift left, never past its left edge */ pop.style.left = Math.max(4 - pr.left, Math.min(l, vw - 4 - pop.offsetWidth - pr.left)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px"; };
     const rowsOf = () => [...pop.querySelectorAll(".can-row")].filter(x => /** @type {HTMLElement} */ (x).offsetParent);
@@ -431,7 +456,7 @@
   async function series(p, files) {
     const list = chosen(p).filter((/** @type {string} */ o) => !(p.kind === "bpc" && o === "tic")), miss = [];
     await Promise.all(files.map((/** @type {any} */ f) => canali(f.k).catch(() => null)));
-    const one = list.length === 1, out = [], sims = window.SIMUI ? SIMUI : null, tr = albero(files).filter(isTr), grpKey = new Map(tr.map(n => [n.group, nodeKey(n)])), allSr = tr.map(nodeKey);
+    const one = list.length === 1, out = [], sims = window.SIMUI ? SIMUI : null, all = albero(files), tr = all.filter(isTr), ms1 = plainRows(p, msTree(all)).length > 0, grpKey = new Map(tr.map(n => [n.group, nodeKey(n)])), allSr = tr.map(nodeKey);
     // SIM / SRM: the line comes from SIMUI.style with the place of the ion among ALL the ions of the panel (one sample: colour = ion; several: colour = sample); the other channels keep a slot of the panel (the first ticked takes the first colour)
     const ions = sims ? sims.ions(p).map((/** @type {any} */ x) => x.key) : [], keys = ions.length && allSr.every(k => ions.includes(k)) ? ions : allSr, nOn = sims ? sims.inPlay(keys.length, files.length, list.length) : keys.length;
     const slots = /** @type {Map<string, number>} */ (p._slot ||= new Map()), slot = (/** @type {string} */ g) => { if (!slots.has(g)) slots.set(g, slots.size); return /** @type {number} */ (slots.get(g)); };
@@ -448,7 +473,7 @@
       const got = await Promise.all(files.map(async (/** @type {any} */ f, /** @type {number} */ fi) => {
         const c = find(f.k, group);
         if (!c) { miss.push({ f, group }); return null; }
-        const t = await traccia(f.k, c, { kind: p.kind, mz0: p.mz0, mz1: p.mz1 }); if (!t || !t.rt.length) return null;
+        const t = await traccia(f.k, c, { ms1, kind: p.kind, mz0: p.mz0, mz1: p.mz1 }); if (!t || !t.rt.length) return null;
         const et = c.label, sr = c.family === "sim" || c.family === "srm", st = sty(f, fi, group);
         return { x: t.rt, y: t.y, intensityUnit: t.intensityUnit, k: f.k, key: `c|${f.k}|can|${group}`, ion: et, tk: grpKey.get(group) ?? group, time: f.time, color: st.color, dash: st.dash, w: st.w, name: one ? f.label : files.length > 1 ? (sr ? `${f.label} · ${et}` : `${et} · ${f.label}`) : et, tid_label: et };
       }));
