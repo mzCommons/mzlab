@@ -62,6 +62,18 @@
     ],
     "seen": 1798489947
   },
+  "FLOW-STUDY-TIP": {
+    "branch": "codex/study-import-9064",
+    "created": 1798490041,
+    "expires": 1798504441,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/tooltip.js",
+      "tests_e2e/e2e_statistica.py"
+    ],
+    "seen": 1798490041
+  },
   "PRO-PEPTIDE-CORE": {
     "branch": "claude/peptide-cli",
     "checkout": "7fdb6094a2554b4fab81214f498b81e6",
