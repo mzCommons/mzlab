@@ -34,6 +34,9 @@ try:
         step("adjacent peak accepted, shared border", touch)
         def drag():
             assert add(15.6, 16.2) is True
+            # The first results card scrolls on the next frame. Measure after it opens.
+            pg.locator("#manint-h").wait_for(state="visible")
+            frames(pg, 3)
             c = xy(15.6); y = c["yb"] - 30
             pg.mouse.move(c["x"], y); pg.mouse.down()
             t = xy(14.0); pg.mouse.move(t["x"], y, steps=8); pg.mouse.up(); frames(pg, 3)
@@ -92,15 +95,21 @@ try:
             before = pg.evaluate(end)
             start = xy(before)
             target = xy(before + 0.5)
-            above = pg.evaluate(f"{XP}.cv.getBoundingClientRect().top - 12")
+            canvas = pg.locator(".pnl.xic canvas").first
+            y = start["yb"] - 30
+            scroll = pg.evaluate("scrollY")
             pg.mouse.move(start["x"], start["yb"] - 30)
             pg.mouse.down()
-            pg.mouse.move(target["x"], above)
+            canvas.evaluate("cv => scrollBy(0, -cv.getBoundingClientRect().height)")
+            frames(pg, 3)
+            assert canvas.bounding_box()["y"] > y
+            pg.mouse.move(target["x"], y)
             pg.mouse.up()
             frames(pg, 3)
             after = pg.evaluate(end)
             assert after > before + 0.4
-            canvas = pg.locator(".pnl.xic canvas").first
+            pg.evaluate("top => scrollTo(0, top)", scroll)
+            frames(pg, 3)
             canvas.evaluate("""cv => cv.addEventListener('pointerdown', e => {
                 window.borderPointer = e.pointerId;
             }, {once:true})""")
