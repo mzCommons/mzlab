@@ -41,6 +41,7 @@
   },
   "DRAW-EXPORT-DOT-TEXT": {
     "branch": "claude/project-thread-kcg8lz",
+    "checkout": "1bf5aef95a8f478ca4c93c7d4b8488b6",
     "created": 1798501189,
     "expires": 1798511989,
     "lease": 10800,
