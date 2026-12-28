@@ -1,1 +1,14 @@
-{}
+{
+  "FLOW-STUDY-SAMPLES": {
+    "branch": "codex/sample-entry-9063",
+    "created": 1798452289,
+    "expires": 1798466689,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "flow/lazy/flow-button-files.js",
+      "tests_e2e/e2e_flow_sample_entry.py"
+    ],
+    "seen": 1798452289
+  }
+}
