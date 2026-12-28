@@ -381,6 +381,19 @@ pub const QUADSTAR: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.datx` files of the Advion expression CMS.
+pub const ADVION: &[(&str, &str)] = &[
+    (
+        "points of zero between the first and the last of a run of them",
+        OUT_OF_MODEL,
+    ),
+    ("log of the run", OUT_OF_MODEL),
+    (
+        "traces the maker's program computes (.scalar)",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// `.op` and `.xml` files of the SHRIMP ion microprobes.
 pub const SHRIMP: &[(&str, &str)] = &[
     (

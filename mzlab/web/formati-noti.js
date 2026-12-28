@@ -60,6 +60,7 @@ export const FORMATI = [
   { re: /\.mcd$/i, ext: ".mcd", vendors: ["Standard BioTools"], fmt: ".mcd", st: "read" },
   { re: /\.im$/i, ext: ".im", vendors: ["CAMECA"], fmt: ".im", st: "read" },
   { re: /\.sac$/i, ext: ".sac", vendors: ["Pfeiffer Vacuum"], fmt: ".sac", st: "read" },
+  { re: /\.datx$/i, ext: ".datx", vendors: ["Advion"], fmt: ".datx", st: "read" },
   { re: /\.op$/i, ext: ".op", vendors: ["SHRIMP"], fmt: ".op", st: "read" },
   { re: /\.mz5$/i, ext: ".mz5", vendors: ["PSI"], fmt: "mz5", st: "read" },
   { re: /\.imzml$/i, ext: ".imzml", vendors: ["Imaging"], fmt: "imzML", st: "read" },

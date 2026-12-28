@@ -73,6 +73,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "mcd" => "imaging mass cytometry (Hyperion)",
         "im" => "NanoSIMS image (CAMECA)",
         "sac" => "Quadstar gas analysis (Pfeiffer)",
+        "datx" => "Advion expression CMS run",
         "op" => "SHRIMP analysis",
         "h5" => "TofDaq HDF5 run (TOFWERK)",
         "cdf" | "nc" => "ANDI-MS netCDF (ASTM E2077, open standard)",

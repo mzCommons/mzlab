@@ -71,8 +71,8 @@ t2d = ["mzlab-core/precursori"]
 xms = ["mzlab-core/precursori", "mzlab-core/cv-extra"]
 # `.itm`, `.ita`, `.itmx` and `.itax`, the secondary ion mass spectrometers of IONTOF
 iontof = ["mzlab-core/precursori"]
-# the small formats of `rare/`: atom probe, imaging mass cytometry, MIBIscope, NanoSIMS
-rare = []
+# the small formats of `rare/`: atom probe, imaging mass cytometry, MIBIscope, NanoSIMS, the Advion expression CMS
+rare = ["markup"]
 # `Analysis.yep`, the ion traps esquire, HCT and amaZon
 brukeryep = ["brukerbaf"]
 # an mzML inside .bz2, one-entry .zip or a nested .gz (app and CLI; the site follows): bzip2-rs (MIT or Apache-2.0, pure Rust) is the bzip2 decoder

@@ -36,6 +36,7 @@
 | CAMECA NanoSIMS | `.im` images: one spectrum for each plane | reader module, fetched when needed |
 | Pfeiffer Quadera | Open one `.qmp` for a trace per channel on its own clock. Ambiguous labels use channel IDs. Check truncated traces against the original export. | reader module, fetched when needed |
 | Pfeiffer Quadstar | `.sac` scans | reader module, fetched when needed |
+| Advion expression CMS | `.datx`, also cut short: every whole scan as a profile, with polarity, source and tune settings | reader module, fetched when needed |
 | SHRIMP | `.op` files, and the `.xml` runs of the newer program: traces only | reader module, fetched when needed |
 | Nu Instruments ICP-TOF | the folder of a run, with `run.info`, `integrated.index` and `.integ` files | reader module, fetched when needed |
 | Chromatography without mass spectra | `.gcd` and `.lcd` (Shimadzu), `.ch` and `.uv` files or their `.D` folder (Agilent ChemStation), `.dx` (Agilent OpenLab CDS 2, with its mass spectra when the `.MSScan.bin` and `.MSPeak.bin` files are beside it), `.unt` and `.u2` (Bruker HyStar), `.arw` (text of Waters Empower), `.cmbx` (Chromeleon backup, one sample for each injection), `.prm` (DataApex Clarity), `.dat` and its text `.dat.asc` (EZChrom Elite), `.res` and the exported `.zip` (UNICORN of the ÄKTA systems) | the traces of the detectors and, where the file has them, the UV spectra |

@@ -6,6 +6,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Added
+- Advion expression CMS `.datx` runs open on the site, in the app and in the CLI: the profile of every scan, with polarity, source and tune settings. A copy cut short opens with the scans it has (#8727).
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

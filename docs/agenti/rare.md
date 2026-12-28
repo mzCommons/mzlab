@@ -1,4 +1,4 @@
-# Readers of rare instruments (atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, SHRIMP, Nu Instruments)
+# Readers of rare instruments (atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, SHRIMP, Nu Instruments, Advion)
 
 `crates/mzlab-lettori/src/rare/` (feature `rare`, in the `.wasm` module `misc`). Each file finds the runs of one format and decodes their spectra. `plain.rs` is the `Reader` of all of them: a reader gives a list of `Part` (one for each sample) and its `Points`. A new small format goes here, of one file or of a folder (`PlainReader::folder`). The layouts were worked out from public files and from the free programs named below: no code of theirs and no maker library is used.
 
@@ -12,6 +12,7 @@
 | `quadstar` | `.sac` | Pfeiffer (Balzers, Inficon) Quadstar | a range of masses of a cycle | yadg |
 | `nu-tof` | a folder with `integrated.index` | Nu Instruments ICP-TOF (Vitesse) | the areas of the peaks of some acquisitions | SPCal |
 | `shrimp` | `.op`, `.xml` with `<prawn_file` | SHRIMP ion microprobes | none: a sample for each spot, a trace for each mass and for its beam | Squid |
+| `advion-datx` | `.datx` | Advion expression CMS, a small quadrupole for LC and TLC | a scan, profile | worked out here from public runs |
 
 ## Records
 - `.RHIT` is a ROOT file (`rare/root.rs`: keys, deflated objects). The spectrum is its histogram `pMass`, which the program of the instrument fills after its corrections for voltage and flight path. The single hits are in the tree `nth`, but the classes with the corrections (`CBowl`, `CVoltage`, `CCalibMass`) have no public description, so no m/z is computed from them. A file that was never closed is read record after record; one cut before `pMass` is refused.
@@ -22,6 +23,20 @@
 - Quadstar: 0xc8 bytes, then 9 for each block of a cycle: kind, place of its description, place of its values in the first cycle. Kind 0x11 is a range. Its values start with a `u32`, an `i16` that is the exponent of the full scale, then `f32`. A value above the full scale is written as the highest number and is left out.
 - SHRIMP `.op`: lines that end with a return, as listed in `op()`. It has no masses, so the traces are numbered. The `.xml` has them.
 - Nu Instruments: `run.info` is the settings in JSON, `integrated.index` the number of the first spectrum of each `N.integ`. A spectrum has four `u32` (cycle, segment, acquisition, number of peaks), then 13 bytes for each peak: `f32` time in samples of 0.5 ns, `f32` area, five zeros. √(m/z) = c0 + c1 · (time + delay of the segment). The minutes are the acquisitions done, by their period. The newer programs pack an `.integ` with gzip under the same name. The `1.raw` beside it holds raw samples: it is no Thermo file. An image has a folder for each line of the laser: each is a run.
+
+## `.datx` of the Advion expression CMS (`advion.rs`, `advion_scan.rs`)
+A zip: `.scans` (XML: points of a scan, date, versions, then time in seconds, place, size and total of each scan), `.masses` (`f32`, one axis for the run), `.spectra`, `.ion`, `.tune`, `.method` and `.meta` (XML: which source and tune file each stretch of the run used), `.log`. A scan of `.spectra`:
+- `u8` bits of a run length, `u8` bits of a value, then `u32` each: values, runs, bytes of the bitmap;
+- the bitmap, a bit for each run: 1 is a run of zeros, 0 a run of the next value;
+- the run lengths, then the values, packed from the least significant bit, each list from a new byte;
+- `u32` number of small steps, 4 bits for each value (how many steps follow it), then the steps, `i8`: a point within 127 counts of the one before is written as their difference and is in no run.
+
+The parts fill the scan and give a value to each point of the axis: a scan that does not is refused, alone. A scan with too many counts to get smaller is a plain `u32` for each point: its size is 4 times the points. The values are the intensities without decimals, so their sum is below the total of the file by about half a count for each point: the index has the sum.
+- `.spectra` is not held in memory: `mzlab_core::zipread::Seek` keeps the state of the inflate every 4 MB and reads from the nearest one.
+- A run of zeros gives its first and last point.
+- A copy cut short has lost the list of the zip: its files are found by their headers, and the scans that are whole are read. In a long run `.spectra` is the last file and its packed size is written after it.
+- A scan the program could not write is in the list all the same, and the next one starts at its place, before its end: it is left out and counted as lost (`SPECTRUM_DAMAGED` when the file is not cut).
+- Not seen: `storeAsFloat` true (refused), selected ions (SIM), polarity switching, more than one `.scans` in a file, more than one step after a value (read as a chain).
 
 ## Pixels
 A pixel is `IMS:1000050 position x` and `IMS:1000051 position y` in the mzML, from 1 (`ion-image.md`). A row of the MIBIscope has x = 1 and its number as y.

@@ -40,6 +40,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | imc-mcd | misc | N | R | .mcd of an imaging mass cytometer. A region is a sample, a pixel a spectrum. | `rare.rs` |
 | cameca | misc | N | R | .im of a NanoSIMS, no time. One plane is one spectrum. | `rare.rs` |
 | quadstar | misc | N | R | .sac scans of a gas analyser. | `rare.rs` |
+| advion-datx | misc | N | R | .datx of the expression CMS. The packed profiles are unpacked one at a time. | `advion.rs` |
 | nu-tof | misc | N | R | Folder with integrated.index. Peak areas, one spectrum for some acquisitions. | `rare.rs` |
 | shrimp | misc | N | R | .op or .xml. A spot is a sample with traces alone, no spectra. | `rare.rs` |
 | bruker-lc | bruker | N | R | .unt or .u2 of HyStar without mass data. Traces and UV matrix, no scans. | `traces_only.rs` |

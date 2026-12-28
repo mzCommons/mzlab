@@ -117,6 +117,10 @@
     <comment>Quadstar gas analysis scans</comment>
     <glob pattern="*.sac"/>
   </mime-type>
+  <mime-type type="application/x-advion-datx">
+    <comment>Advion expression CMS mass spectrometry data</comment>
+    <glob pattern="*.datx"/>
+  </mime-type>
   <mime-type type="application/x-thermo-raw">
     <comment>Thermo / Waters RAW mass spectrometry data</comment>
     <glob pattern="*.raw"/>

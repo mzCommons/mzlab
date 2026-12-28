@@ -43,18 +43,7 @@ impl FileSink for Held {
 
 impl Archive {
     pub fn open(mut data: Box<dyn ReadAt>, len: u64, limits: &Limits) -> Result<Archive> {
-        let list = super::list(&mut *data, len);
-        let listed = list.is_ok();
-        let entries = match list {
-            Ok(all) => all,
-            Err(e) => {
-                let found = walk(&mut *data, len, limits);
-                if found.is_empty() {
-                    return Err(e);
-                }
-                found
-            }
-        };
+        let (entries, listed) = entries(&mut *data, len, limits)?;
         Ok(Archive {
             data,
             len,
@@ -83,6 +72,20 @@ impl Archive {
     }
 }
 
+/// The files of a zip, and whether they come from its list: a cut copy has lost it, and gives those before the cut.
+pub fn entries(data: &mut dyn ReadAt, len: u64, limits: &Limits) -> Result<(Vec<Entry>, bool)> {
+    match super::list(data, len) {
+        Ok(all) => Ok((all, true)),
+        Err(e) => {
+            let found = walk(data, len, limits);
+            if found.is_empty() {
+                return Err(e);
+            }
+            Ok((found, false))
+        }
+    }
+}
+
 /// The files of a zip without its list, from the header each one has before it.
 fn walk(data: &mut dyn ReadAt, len: u64, limits: &Limits) -> Vec<Entry> {
     let mut out = Vec::new();
@@ -96,8 +99,13 @@ fn walk(data: &mut dyn ReadAt, len: u64, limits: &Limits) -> Vec<Entry> {
         let four = |k: usize| u32::from_le_bytes([h[k], h[k + 1], h[k + 2], h[k + 3]]);
         let (packed, size) = (u64::from(four(18)), u64::from(four(22)));
         let mut name = vec![0; usize::from(two(26))];
-        let sizes_after = two(6) & 8 != 0; // written after the data: where the next file starts is not known
-        if sizes_after || data.read_at(at + LOCAL_HEAD as u64, &mut name).is_err() {
+        // the packed size is after the data: where the next file starts is not known, and this one is the last if its own size is here
+        let last = two(6) & 8 != 0;
+        if last && size == 0 {
+            break;
+        }
+        let packed = if last { len - at } else { packed };
+        if data.read_at(at + LOCAL_HEAD as u64, &mut name).is_err() {
             break;
         }
         out.push(Entry {
@@ -108,6 +116,9 @@ fn walk(data: &mut dyn ReadAt, len: u64, limits: &Limits) -> Vec<Entry> {
             crc: four(14),
             offset: at,
         });
+        if last {
+            break;
+        }
         at += (LOCAL_HEAD + name.len()) as u64 + u64::from(two(28)) + packed;
     }
     out
