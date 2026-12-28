@@ -70,7 +70,7 @@ fn an_annotated_row_says_how_its_structure_matched() {
 /// A `presence` with this fold, two blanks and as many of them that do not reach the row.
 fn presence(fold: &str, unread: u32) -> String {
     format!(
-        r#"{{"samples":{{"files":3,"detected":3,"filled":0,"not_measured":0}},"blanks":{{"files":2,"detected":0,"filled":0,"not_measured":{unread}}},"blank_fold":{fold},"carryover":null,"matrices":[]}}"#
+        r#"{{"samples":{{"files":3,"detected":3,"filled":0,"not_measured":0}},"blanks":{{"files":2,"detected":0,"filled":0,"not_measured":{unread}}},"blank_fold":{fold},"carryover":{{"pct":5}},"matrices":[]}}"#
     )
 }
 
@@ -120,8 +120,9 @@ fn both_paths_say_how_a_candidate_compares_with_the_blanks() {
             .map(|r| r.get("blanks").and_then(Value::str).unwrap())
             .collect();
         assert_eq!(said, want);
-        // the measures of the step are in the row as they were
-        let first = parse(presence("1.25", 0).as_bytes()).unwrap();
+        // the measures of the step are in the row as they were, but for the carry-over
+        let first = presence("1.25", 0).replace(r#""carryover":{"pct":5},"#, "");
+        let first = parse(first.as_bytes()).unwrap();
         assert_eq!(rows[0].get("presence"), Some(&first));
     }
 }
