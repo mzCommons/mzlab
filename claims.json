@@ -81,6 +81,7 @@
   },
   "MENU-HAS-COST": {
     "branch": "claude/menu-title-class",
+    "checkout": "79cd12f179d64621b165524f518012b8",
     "created": 1798472224,
     "expires": 1798479424,
     "lease": 7200,
