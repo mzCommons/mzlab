@@ -84,6 +84,7 @@
   },
   "FLOW-TP-HYPOTHESES": {
     "branch": "claude/project-thread-mxgy6b",
+    "checkout": "c273da78045c4facb26f2d6651999e25",
     "created": 1798473420,
     "expires": 1798487820,
     "lease": 14400,
