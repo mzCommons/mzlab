@@ -135,25 +135,37 @@ try:
                         render([], {an:[['press',{id:'Pump A',unit:'bar'}]]}), render([]),
                         render([tic,{...ms,n_points:3}], {hasScan:true}),
                         render([{...tic,n_points:3},{...ms,n_points:3}], {hasScan:true}),
-                        render([{...tic,n_points:3},{...ms,n_points:3}], {hasScan:true}, ['ms|1'])];
+                        render([{...tic,n_points:3},{...ms,n_points:3}], {hasScan:true}, ['ms|1']),
+                        render([], {an:[['press',{id:'Pump A',unit:'bar',kind:'pressure'}],['an:Pump B',{id:'Pump B',unit:'bar',kind:'pressure'}]]}),
+                        render([tic,{...ms,label:'MS²',ms_level:2},{...ms,id:'ms:nl',group:'ms|nl',label:'MS² NL',ms_level:2,code:'NL'}], {hasScan:true}),
+                        render([], {regTemps:[{id:'status:a/Oven',name:'Oven',group:'a',unit:'°C'},{id:'status:a/Tray',name:'Tray',group:'a',unit:'°C'}]}),
+                        render([], {regTemps:[{id:'status:a/Oven',name:'Oven',group:'a',unit:'°C'}]})];
               } finally { data.channels = saved; }
             }""")
-            mrm, mixed, uv, temp, pressure, empty, ms1only, same, sameSaved = cases
+            mrm, mixed, uv, temp, pressure, empty, ms1only, same, sameSaved, pumps, kinds, closed, lone = cases
             assert mrm["heads"] == ["Channel", "Points"] and mrm["rows"][0][2] == "", mrm
             assert mrm["rows"][1][1:] == ["123>55", "0", "0 points"], mrm
             assert mixed["heads"] == ["Channel", "Acquisition mode", "Scans"], mixed
-            assert [r[:2] for r in mixed["rows"][1:]] == [["1", "TIC · MS¹ (+) only"], ["2", "TIC · MS² 125 (+) only"], ["1", "TIC · MS¹ (−) only"]], mixed
-            assert mixed["titles"][1:3] == ["TIC of the MS¹ scans only", "TIC of the MS² 125 scans only"], mixed["titles"]
+            assert [r[:2] for r in mixed["rows"][1:]] == [["2", "TIC, MS² 125 (+)"], ["1", "TIC, MS¹ full scans (−)"], ["1", "TIC, MS¹ + MS²"]], mixed
+            assert mixed["rows"][0][:2] == ["1", "TIC, MS¹ full scans (+)"], mixed
+            assert mixed["titles"][:2] == ["TIC of the MS¹ scans only", "TIC of the MS² 125 scans only"], mixed["titles"]
             assert uv["groups"] == ["UV/Vis"] and not uv["heads"], uv
             assert temp["groups"] == ["Instrument"] and temp["rows"][0][3] == "CC_Temp · °C", temp
             assert pressure["groups"] == ["Instrument"] and pressure["rows"][0][3] == "Pump A · bar", pressure
             assert not any(empty.values()), empty
             # MS¹ only: the aggregate row and the MS¹ row stay apart (nothing proves them equal here), each with its own count; no mode, so no empty «Acquisition mode» column
             assert ms1only["heads"] == ["Channel", "Scans"] and ms1only["groups"] == ["Mass spectrometry"], ms1only
-            assert [r[1] for r in ms1only["rows"]] == ["TIC · all scans", "TIC · MS¹ (+) only"] and ms1only["rows"][1][2] == "3", ms1only
+            assert [r[1] for r in ms1only["rows"]] == ["TIC, MS¹ full scans (+)", "TIC, all scans"] and ms1only["rows"][0][2] == "3", ms1only
             # one level that is the whole of TIC (same points, same span): the TIC row stands alone, plain «TIC», and the row of that level is not listed twice; a saved choice of it keeps it listed
             assert [r[1] for r in same["rows"]] == ["TIC"] and same["rows"][0][2] == "3", same
-            assert [r[1] for r in sameSaved["rows"]] == ["TIC", "TIC · MS¹ (+) only"], sameSaved
+            assert [r[1] for r in sameSaved["rows"]] == ["TIC, MS¹ full scans (+)", "TIC"], sameSaved
+            # two pumps say which is which; one pump is plain «Pump pressure»
+            assert [r[1] for r in pumps["rows"]] == ["Pump pressure, Pump A", "Pump pressure, Pump B"] and pressure["rows"][0][1] == "Pump pressure", pumps
+            # a fragment level, a neutral loss level (no «fragment scans»)
+            assert [r[1] for r in kinds["rows"]] == ["TIC, MS² fragment scans (+)", "TIC, MS² (+)", "TIC, all scans"], kinds
+            # several temperatures of the status log: one closed row, open when one of them is plotted
+            assert [r[1] for r in closed["rows"]] == ["Temperatures"] and closed["rows"][0][3] == "2 readings", closed
+            assert [r[1] for r in lone["rows"]] == ["Oven"], lone
         def saved_choice():
             # a saved channel that the files shown do not have: the button never shows its engine id, and the saved list is kept
             v = pg.evaluate("""() => {
