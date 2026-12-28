@@ -1,16 +1,4 @@
 {
-  "DATA-RESIZE-ONCE": {
-    "branch": "codex/data-resize-once-9044",
-    "checkout": "31d059830ee54478b319d01bcec73874",
-    "created": 1798435095,
-    "expires": 1798449495,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/tabs.js"
-    ],
-    "seen": 1798435095
-  },
   "FLOW-KINETICS-STATE-CONTRACT": {
     "branch": "ag/flow-kinetics-state-contract",
     "created": 1798393391,
