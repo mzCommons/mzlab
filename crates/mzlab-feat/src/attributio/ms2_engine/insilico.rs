@@ -218,54 +218,19 @@ pub fn rank_ion(
         if ppm.abs() > o.db_ppm {
             continue;
         }
-        if let Some(depth) = o.tree_depth {
-            // a structure that cannot be held (too large) stays in the list, unexplained
-            let quality = FragmentTree::new(&c.smiles)
-                .map(|t| t.explain(depth, pol, &mz, tol))
-                .unwrap_or_else(|| vec![0.0; mz.len()]);
-            let score = fragment_tree::weigh(peaks, &quality);
-            out.push(Ranked {
-                candidate: c.clone(),
-                score,
-                explained: mz
-                    .iter()
-                    .zip(&quality)
-                    .filter(|x| *x.1 > 0.0)
-                    .map(|x| *x.0)
-                    .collect(),
-                mass_ppm: ppm,
-                terms: o.terms.then(|| {
-                    ScoreTerms::over_pairs(
-                        "fragment_tree_score",
-                        score,
-                        fragment_tree::contributions(peaks, &quality),
-                        6,
-                        "score/fragment_tree",
-                    )
-                }),
-                fragments: None,
-            });
-            continue;
-        }
-        let Ok(fr) = fragment_molecule(&c.smiles, pol, &mz, o.frag_ppm, o.max_bonds) else {
+        let found = match o.tree_depth {
+            Some(depth) => Some(by_tree(&c.smiles, depth, pol, peaks, tol, o.terms)),
+            None => by_cuts(&c.smiles, pol, peaks, o),
+        };
+        let Some((score, explained, terms)) = found else {
             continue;
         };
-        let explained: Vec<f64> = fr.explained.iter().map(|e| e.peak).collect();
         out.push(Ranked {
             candidate: c.clone(),
-            score: fragmenter_score(peaks, &explained),
-            terms: o.terms.then(|| {
-                let c = fragmenter_contributions(peaks, &explained);
-                ScoreTerms::over_pairs(
-                    "fragmenter_score",
-                    fragmenter_score(peaks, &explained),
-                    c,
-                    6,
-                    "score/fragmenter",
-                )
-            }),
+            score,
             explained,
             mass_ppm: ppm,
+            terms,
             fragments: None,
         });
     }
@@ -281,6 +246,51 @@ pub fn rank_ion(
         }
     }
     out
+}
+
+/// Score, explained peaks and terms of a structure.
+type Scored = (f64, Vec<f64>, Option<ScoreTerms>);
+
+/// By `chem::fragment_tree`; a structure that cannot be held (too large) stays in the list, unexplained.
+fn by_tree(
+    smiles: &str,
+    depth: usize,
+    pol: &str,
+    peaks: &[(f64, f64)],
+    tol: Tolerance,
+    terms: bool,
+) -> Scored {
+    let mz: Vec<f64> = peaks.iter().map(|p| p.0).collect();
+    let quality = FragmentTree::new(smiles)
+        .map(|t| t.explain(depth, pol, &mz, tol))
+        .unwrap_or_else(|| vec![0.0; mz.len()]);
+    let score = fragment_tree::weigh(peaks, &quality);
+    let explained = mz.iter().zip(&quality).filter(|x| *x.1 > 0.0);
+    let explained = explained.map(|x| *x.0).collect();
+    let terms = terms.then(|| {
+        let parts = fragment_tree::contributions(peaks, &quality);
+        ScoreTerms::over_pairs(
+            "fragment_tree_score",
+            score,
+            parts,
+            6,
+            "score/fragment_tree",
+        )
+    });
+    (score, explained, terms)
+}
+
+/// By the single cuts of `fragmenter`; `None` for a structure it cannot read.
+fn by_cuts(smiles: &str, pol: &str, peaks: &[(f64, f64)], o: &InSilicoOpts) -> Option<Scored> {
+    let mz: Vec<f64> = peaks.iter().map(|p| p.0).collect();
+    let fr = fragment_molecule(smiles, pol, &mz, o.frag_ppm, o.max_bonds).ok()?;
+    let explained: Vec<f64> = fr.explained.iter().map(|e| e.peak).collect();
+    let score = fragmenter_score(peaks, &explained);
+    let terms = o.terms.then(|| {
+        let parts = fragmenter_contributions(peaks, &explained);
+        ScoreTerms::over_pairs("fragmenter_score", score, parts, 6, "score/fragmenter")
+    });
+    Some((score, explained, terms))
 }
 
 /// The fragments that explain the peaks, by the algorithm that ranked the candidate.
