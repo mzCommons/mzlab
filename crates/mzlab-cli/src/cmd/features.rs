@@ -367,12 +367,12 @@ table_attrib_cmd::ENTRY, table_spectra_cmd::ENTRY,
 table_long_cmd::ENTRY, table_products_cmd::ENTRY,
 Entry::new(
     "table kinetics",
-    "mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   a feature over time",
+    "mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   feature over time",
     table_kinetics_cmd::run,
 )
 .schema("kin-series/1")
 .exits(&[0, 2, 4, 5, 6]),
-Entry::new("table uv", "mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   a row's UV spectrum", table_uv_cmd::run)
+Entry::new("table uv", "mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum", table_uv_cmd::run)
 .schema("feature-uv/1").exits(&[0, 1, 2, 4, 5, 6]),
 Entry::new(
     "table pair",
@@ -382,7 +382,7 @@ Entry::new(
 .schema("pair/1")
 .exits(&[0, 2, 3, 4, 6]),
 Entry::new("table polpair", "mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same mass in ESI+/ESI-", table_polpair_cmd::run).schema("polpair/1").exits(&[0, 1, 2, 4, 6]),
-Entry::new("table diff", "mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   two tables, row by row", table_diff_cmd::run).schema("tablediff/1"),
+Entry::new("table diff", "mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   two tables by row", table_diff_cmd::run).schema("tablediff/1"),
 Entry::new(
     "quant targets",
     "mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file",
