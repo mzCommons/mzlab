@@ -132,6 +132,7 @@
   },
   "SMALL-FORMATS-BLANK-TOLD": {
     "branch": "claude/small-formats-told",
+    "checkout": "842a4fb0adde49c5b659b0959bd0515a",
     "created": 1798497930,
     "expires": 1798526730,
     "lease": 28800,
