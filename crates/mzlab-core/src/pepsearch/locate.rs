@@ -21,8 +21,8 @@ pub struct SiteChance {
     pub chance: f64,
 }
 
-/// Ions that must speak for the best way against another; one more when all of them are the lighter ones.
-const SEPARATING: usize = 2;
+/// Ions that must speak for the best way against another.
+const SEPARATING: usize = 3;
 
 /// Two ions closer than this are the same ion.
 const SAME_MASS: f64 = 1e-6;
@@ -119,8 +119,9 @@ impl Database {
     }
 }
 
-/// Whether the spectrum tells `best` from `other`, by the ions that differ. Each heavier ion of the other way takes one from the best way. Lighter ions
-/// alone say less: an ion that lost its modification has the same mass (a phosphate leaves as HPO3).
+/// Whether the spectrum tells `best` from `other`, by the ions that differ: `SEPARATING` for the best way, one of them the heavier of the two, plus
+/// one for each heavier ion of the other. The lighter ions alone are no proof: an ion that lost its modification has the same mass (a phosphate
+/// leaves as HPO3). Two sites side by side differ by one bond, two ions, so they always stay together.
 /// Both lists have the same ions in the same order, each at `charges` charges.
 fn separated(peaks: &Peaks, best: &[f64], other: &[f64], charges: usize) -> bool {
     let met = |ion: &[f64]| usize::from(ion.iter().any(|mz| peaks.find(*mz).is_some()));
@@ -134,10 +135,5 @@ fn separated(peaks: &Peaks, best: &[f64], other: &[f64], charges: usize) -> bool
             against += met(b);
         }
     }
-    let least = if heavier > 0 {
-        SEPARATING
-    } else {
-        SEPARATING + 1
-    };
-    heavier + lighter >= least + against
+    heavier > 0 && heavier + lighter >= SEPARATING + against
 }

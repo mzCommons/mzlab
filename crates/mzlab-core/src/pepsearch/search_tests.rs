@@ -240,59 +240,52 @@ fn modifications_isotope_and_unknown_charge() {
 
 #[test]
 fn a_site_the_spectrum_does_not_show_is_shared() {
-    let db = database(">P\nAGSTVDELK\n", &settings(&["Phospho@S,T"]));
-    let text = "AGS[Phospho]TVDELK";
+    // the chance of the serine, and of the threonine
+    let chances = |q: &Spectrum, text: &str| {
+        let db = database(&format!(">P\n{text}\n"), &settings(&["Phospho@S,T"]));
+        let hit = db.search(std::slice::from_ref(q), 1).unwrap().remove(0);
+        assert_eq!(db.sequence(hit.peptide, false), text);
+        let sites = db.site_chances(q, &hit);
+        assert_eq!(sites.len(), 2);
+        assert_eq!(sites[0].site, Site::Residue(2));
+        (sites[0].chance, sites[1].chance)
+    };
+    let even = |c: (f64, f64)| (c.0 - 0.5).abs() < 1e-9 && (c.1 - 0.5).abs() < 1e-9;
+    let text = "AGS[Phospho]VTDELK";
     let whole = spectrum(text, 2);
-    let hit = db
-        .search(std::slice::from_ref(&whole), 1)
-        .unwrap()
-        .remove(0);
-    assert_eq!(db.text(&hit), text);
-    let sure = db.site_chances(&whole, &hit);
-    assert_eq!(sure.len(), 2);
-    assert_eq!(sure[0].site, Site::Residue(2));
-    assert!(sure[0].chance > 0.99, "{sure:?}");
-    // without b3 and y6, the ions of the bond between the two residues, nothing tells them apart
-    let apart = [3, 6].map(|n| {
-        let p = Peptide::parse(text).unwrap();
-        let f = p
-            .fragments(&p.forms().unwrap(), &FragmentOpts::default())
-            .unwrap();
-        let series = if n == 3 { Series::B } else { Series::Y };
-        f.iter()
-            .find(|f| f.series == series && f.number == n)
-            .unwrap()
-            .mz
-    });
-    let mut less = whole.clone();
-    less.mz.retain(|m| !apart.contains(m));
-    less.intensity.truncate(less.mz.len());
-    let hit = db.search(std::slice::from_ref(&less), 1).unwrap().remove(0);
-    let shared = db.site_chances(&less, &hit);
-    assert!(
-        shared.iter().all(|s| (s.chance - 0.5).abs() < 1e-9),
-        "{shared:?}"
-    );
-    // one of the two is not enough: a peak can be there by chance
-    let mut one = whole.clone();
-    one.mz.retain(|m| *m != apart[0]);
-    one.intensity.truncate(one.mz.len());
-    let shared = db.site_chances(&one, &hit);
-    assert!(
-        shared.iter().all(|s| (s.chance - 0.5).abs() < 1e-9),
-        "{shared:?}"
-    );
-    // both, but also the heavier y6 of the other site
-    let phosphate = 79.966_33;
+    assert!(chances(&whole, "AGSVTDELK").0 > 0.99);
+    // the ions that tell the two sites apart: b3 and b4 carry the phosphate, y5 and y6 do not
+    let p = Peptide::parse(text).unwrap();
+    let all = p
+        .fragments(&p.forms().unwrap(), &FragmentOpts::default())
+        .unwrap();
+    let ion = |series, n| {
+        let f = all.iter().find(|f| f.series == series && f.number == n);
+        f.unwrap().mz
+    };
+    let [b3, b4] = [3, 4].map(|n| ion(Series::B, n));
+    let [y5, y6] = [5, 6].map(|n| ion(Series::Y, n));
+    let without = |gone: &[f64]| {
+        let mut q = whole.clone();
+        q.mz.retain(|m| !gone.contains(m));
+        q.intensity.truncate(q.mz.len());
+        q
+    };
+    assert!(chances(&without(&[b3]), "AGSVTDELK").0 > 0.99);
+    for gone in [&[b3, b4, y5, y6][..], &[b3, y6], &[b3, b4]] {
+        assert!(even(chances(&without(gone), "AGSVTDELK")), "{gone:?}");
+    }
+    // all four, and also two heavier ions of the other site
     let mut both = whole.clone();
-    let at = both.mz.partition_point(|m| *m < apart[1] + phosphate);
-    both.mz.insert(at, apart[1] + phosphate);
-    both.intensity.push(1.0);
-    let shared = db.site_chances(&both, &hit);
-    assert!(
-        shared.iter().all(|s| (s.chance - 0.5).abs() < 1e-9),
-        "{shared:?}"
-    );
+    for mz in [y5, y6].map(|m| m + 79.966_33) {
+        let at = both.mz.partition_point(|m| *m < mz);
+        both.mz.insert(at, mz);
+        both.intensity.push(1.0);
+    }
+    assert!(even(chances(&both, "AGSVTDELK")));
+    // side by side only two ions tell them apart, and that is not enough
+    let beside = spectrum("AGS[Phospho]TVDELK", 2);
+    assert!(even(chances(&beside, "AGSTVDELK")));
 }
 
 #[test]
