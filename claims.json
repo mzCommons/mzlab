@@ -23,6 +23,21 @@
     ],
     "seen": 1798393391
   },
+  "LIP-MS2-SCORE": {
+    "branch": "codex/lipid-coisolation",
+    "created": 1798443166,
+    "expires": 1798529566,
+    "lease": 86400,
+    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
+    "paths": [
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "crates/mzlab-lib/src/libmatch_req/coisolation.rs",
+      "crates/mzlab-lib/tests/window_search.rs",
+      "docs/schemi/libmatch-1.json",
+      "docs/schemi/libmatch-coisolation-1.json"
+    ],
+    "seen": 1798443166
+  },
   "LIP-RESOLUTION": {
     "branch": "codex/lipid-resolution",
     "checkout": "e8965271ebd14b1690bc7a977df46b66",
