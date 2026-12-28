@@ -201,9 +201,9 @@ fn plain_scans_are_read_and_those_never_written_are_counted() {
         (lost.declared, lost.read, lost.cause),
         (4, 2, SPECTRUM_DAMAGED)
     );
-    for k in 0..2 {
-        assert_eq!(whole(&mut *l, k), heights(&SCANS[k]));
-        assert_eq!(l.index(0).unwrap()[k].rt, SCANS[k].0 / 60.0);
+    for (k, scan) in SCANS.iter().enumerate().take(2) {
+        assert_eq!(whole(&mut *l, k), heights(scan));
+        assert_eq!(l.index(0).unwrap()[k].rt, scan.0 / 60.0);
     }
     // the runs of zeros give their ends only
     assert!(l.scan(0, 0).unwrap().mz.len() < POINTS);

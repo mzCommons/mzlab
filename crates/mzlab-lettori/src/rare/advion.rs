@@ -260,12 +260,7 @@ fn places(head: Node, held: u64) -> Places {
 }
 
 /// Adds the settings of the source and of the tune, which may change during the run: each stretch of `meta` names its files. Returns the polarity from each start in seconds.
-fn sources(
-    zip: &mut Zip,
-    stem: &str,
-    meta: Option<Node>,
-    a: &mut About,
-) -> Result<Vec<(f64, i8)>> {
+fn sources(zip: &mut Zip, stem: &str, meta: Option<Node>, a: &mut About) -> Result<Vec<(f64, i8)>> {
     let folder = &stem[..stem.len() - super::plain::short(stem).len()];
     let stretch = |s: Node| {
         let start = s.first("startTime").and_then(Node::number).unwrap_or(0.0);
