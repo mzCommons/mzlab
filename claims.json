@@ -291,5 +291,22 @@
       "tools/waters_sintetico.py"
     ],
     "seen": 1798472389
+  },
+  "WIFF-BLANK-END": {
+    "branch": "claude/wiff-blank-end",
+    "created": 1798472905,
+    "expires": 1798501705,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/ole/blank.rs",
+      "crates/mzlab-core/src/wiff/container.rs",
+      "crates/mzlab-core/src/wiff/container_partial_tests.rs",
+      "crates/mzlab-core/src/wiff/dad.rs",
+      "crates/mzlab-lettori/tests/damage_told.rs",
+      "crates/mzlab-lettori/tests/sciex_dad_method.rs"
+    ],
+    "seen": 1798472905
   }
 }
