@@ -289,6 +289,7 @@
   },
   "UI-ROLLOUT-COMMANDS": {
     "branch": "codex/command-contract-9081",
+    "checkout": "16b76dd5427646a6966c65e85539e96f",
     "created": 1798453666,
     "expires": 1798468066,
     "lease": 14400,
