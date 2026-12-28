@@ -14,7 +14,10 @@ One colour, one meaning. Read before you add or change a colour in the site or t
 6. **Polarity labels**: neutral, the sign says it.
 7. **Gradient curve** over a chromatogram: grey (`--muted`), dashed, never a data colour (`GRADIENTE.colorOf`).
 8. **Unchanged by design**: integrations (trace colour, dashed when manual), identification levels (Okabe-Ito with the level code), RT-m/z maps (viridis, cividis), periodic table and drawing highlights, the six palettes of the settings (only the default changed).
-9. **Themes**: the default light theme is «Luce» with the Slate tint (`data-tone=slate`, slate-blue accent `#2f4b7c`, `--bg` `#f2f5f9`; the other tints in Settings are Paper (`#845a0f`), Sage (`#32512c`), Daylight (`#157171`, `--bg` `#f7f7f5`), Lavender (`#5a5294`), Graphite (`#262b35`): six at most, accents at least 7.5 apart (OKLab x100, `tests/test_tinte_chiare.py`), and a saved Sky, now removed, opens as Slate; the tint never changes the fixed file palette; settings saved before Slate became the default move once to Slate); every colour has a light and a dark version; high contrast uses black on white (white in the dark theme).
+9. **Themes**: the default light theme is «Luce» with the Slate tint (`data-tone=slate`, accent `#2f4b7c`, `--bg` `#f2f5f9`). Every colour has a light and a dark version; high contrast uses black on white (white in the dark theme).
+10. **Tints**: six at most, light theme only: Slate, Paper (`#845a0f`), Sage (`#32512c`), Daylight (`#157171`, `:root` with no `data-tone`), Lavender (`#5a5294`), Graphite (`#262b35`).
+   The accents stay at least 7.5 apart (OKLab x100) and the dot in Settings is the accent, lightened in the dark theme (`tests/test_tinte_chiare.py`). The tint never changes the file palette.
+   A saved Sky (removed) and the settings saved before Slate became the default open as Slate.
 
 ## Checks
 `python3 -m pytest tests/test_palette_file.py`; many files: `tests_e2e/e2e_file_colors.py`; MRM colours: `tests_e2e/e2e_sim_colore_file.py`.
