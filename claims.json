@@ -114,6 +114,18 @@
     ],
     "seen": 1798434118
   },
+  "SAMPLE-TRACE-LIST": {
+    "branch": "claude/sample-trace-lists",
+    "created": 1798466727,
+    "expires": 1798481127,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/layout.rs",
+      "crates/mzlab-lettori/tests/sample_layout.rs"
+    ],
+    "seen": 1798466727
+  },
   "THERMO-BLANK-END": {
     "branch": "claude/thermo-blank-end",
     "checkout": "fac2707d2e0546ebb05146db479d6292",
