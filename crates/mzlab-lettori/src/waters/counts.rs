@@ -3,7 +3,7 @@
 //! missing `_HEADER.TXT`.
 //! Nothing is guessed: the notice names what is absent. `losses` counts the scans of the index that are not read, with the key of the cause (`Reader::losses`).
 
-use super::inf::Extern;
+use super::inf::{Extern, WatersHeader};
 use super::load::Fun;
 use mzlab_core::readers::{Losses, MEMBER_MISSING, RECORD_WIDTH, TRUNCATED, WATERS_DAMAGED};
 
@@ -89,6 +89,13 @@ fn channel_notes(f: &Fun) -> Vec<String> {
             "function {k}: {inf} channels in _FUNCTNS.INF, {n} in _FUNC{k:03}.IDX"
         ));
     }
+    // a blank end of the record: every transition has a product
+    let no_q3 = chans.iter().filter(|c| c.0 > 0.0 && c.1 == 0.0).count();
+    if no_q3 > 0 && n > 0 {
+        v.push(format!(
+            "function {k}: {no_q3} channels without Q3 in _FUNCTNS.INF"
+        ));
+    }
     let bad_mz = chans
         .iter()
         .filter(|&&(q1, q3, _)| {
@@ -104,7 +111,12 @@ fn channel_notes(f: &Fun) -> Vec<String> {
 }
 
 /// The notices of folder `name`, as (key, where).
-pub(super) fn notes(name: &str, funs: &[Fun], ext: &Extern, header: bool) -> Vec<(String, String)> {
+pub(super) fn notes(
+    name: &str,
+    funs: &[Fun],
+    ext: &Extern,
+    header: Option<&WatersHeader>,
+) -> Vec<(String, String)> {
     let mut v: Vec<String> = funs
         .iter()
         .filter(|f| f.f.mirato())
@@ -155,9 +167,22 @@ pub(super) fn notes(name: &str, funs: &[Fun], ext: &Extern, header: bool) -> Vec
         ));
     }
     // without `_HEADER.TXT` there is no calibration polynomial: the m/z of a scanning function are the uncalibrated ones of the DAT
-    if !header && funs.iter().any(|f| f.cod.is_some()) {
+    if header.is_none() && funs.iter().any(|f| f.cod.is_some()) {
         v.push("_HEADER.TXT missing: m/z without the calibration polynomial".into());
     }
+    // MassLynx writes a line for each function: without it the header was cut at the end of a line
+    let raw = |f: &Fun| {
+        let line = format!("Cal Function {}", f.f.indice);
+        f.cod.is_some()
+            && f.righe.iter().any(|r| r.count > 0 && !r.calibrated())
+            && header.is_some_and(|h| h.get(&line).is_none())
+    };
+    v.extend(funs.iter().filter(|f| raw(f)).map(|f| {
+        format!(
+            "function {}: no calibration line in _HEADER.TXT, m/z without the calibration polynomial",
+            f.f.indice
+        )
+    }));
     let mut out: Vec<(String, String)> = v
         .into_iter()
         .map(|a| (KEY.to_string(), format!("{name}: {a}")))
