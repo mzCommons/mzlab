@@ -307,6 +307,23 @@
     ],
     "seen": 1798450925
   },
+  "THERMO-TSQ8000-EVO": {
+    "branch": "claude/tsq-gc-trailer",
+    "created": 1798456883,
+    "expires": 1798471283,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/tests/thermo_tune.rs",
+      "docs/agenti/reader-coverage.md",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/generic_data.rs",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/reader/tune.rs"
+    ],
+    "seen": 1798456883
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
