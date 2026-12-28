@@ -158,6 +158,7 @@ try:
             wait_for_js(pg, "!document.querySelector('.areacopied.show')", timeout=4000)      # the notice of «Copy table» has gone
             csv = [l.split(",") for l in pg.evaluate("MANINT.state().csv").strip().split("\n")]
             head = csv[0]; row = [x for x in csv[1:] if x[head.index("origin")] == "manual"][0]
+            pg.evaluate(OWN_ROW0 + ".scrollIntoView({block: 'center', behavior: 'instant'})"); frames(pg, 2)      # the panels fill the window: the table is below the fold
             cells = pg.evaluate("[..." + OWN_ROW0 + ".querySelectorAll('[data-cp]')].map(c => { const r = c.getBoundingClientRect(); return [c.dataset.cp, c.getAttribute('role'), c.tabIndex, c.getAttribute('aria-label'), c.title, r.width, r.height, r.x + r.width / 2, r.y + r.height / 2]; })")
             need([c[0] for c in cells] == [row[head.index(k)] for k in ("apex_rt_min", "area", "height")], (cells, row))   # the apex sits right after the name, then the area
             need(all(c[1] == "button" and c[2] == 0 and c[3] and c[4] and c[5] >= 24 and c[6] >= 24 for c in cells), cells)

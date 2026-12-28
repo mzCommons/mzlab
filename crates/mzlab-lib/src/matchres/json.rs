@@ -183,6 +183,27 @@ fn pairs(o: &mut String, pairs: &[PeakPair]) {
     o.push(']');
 }
 
+fn fragment_evidence(o: &mut String, e: &FragmentEvidence) {
+    field(o, "fragment_evidence");
+    o.push('{');
+    int(o, "library_polarity", e.library_polarity);
+    for (key, indices) in [
+        ("supporting_pairs", &e.supporting_pairs),
+        ("contradictory_absent", &e.contradictory_absent),
+    ] {
+        field(o, key);
+        o.push('[');
+        for (i, index) in indices.iter().enumerate() {
+            if i > 0 {
+                o.push(',');
+            }
+            let _ = write!(o, "{index}");
+        }
+        o.push(']');
+    }
+    o.push('}');
+}
+
 fn spectrum(o: &mut String, m: &SpectrumMatch) {
     o.push('{');
     int(o, "library", m.lib);
@@ -191,6 +212,12 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
     txt(o, "inchikey", &m.inchikey);
     txt(o, "name", &m.name);
     txt(o, "smiles", &m.smiles);
+    field(o, "evidence_scope");
+    o.push('{');
+    txt(o, "supported_resolution", m.scope.resolution);
+    txt(o, "stereochemistry", crate::evidence_scope::STEREO);
+    txt(o, "basis", m.scope.basis);
+    o.push('}');
     flt(o, "score", m.score);
     if let Some(delta) = m.ccs_delta_pct {
         flt(o, "ccs_delta_pct", delta);
@@ -237,6 +264,9 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
         o.push('}');
     }
     pairs(o, &m.pairs);
+    if let Some(e) = &m.fragment_evidence {
+        fragment_evidence(o, e);
+    }
     field(o, "specific");
     match m.specific {
         Some(n) => o.push_str(&n.to_string()),
