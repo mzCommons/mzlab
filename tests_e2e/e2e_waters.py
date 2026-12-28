@@ -103,6 +103,16 @@ try:
             assert r.returncode == 0, r.stderr[-400:]
             assert got.count(b'"MS:1000804"') >= 10 and got == (tmp / "cli" / "uv.mzML").read_bytes(), (len(got), got.count(b'"MS:1000804"'))
         step("«Include DAD spectra» of a run with a diode array: the bytes of `--set conv.dad=true`", uv)
+        def drift():
+            """The mobility map of an ion-mobility folder, read in place through the module `waters`, is the one of the CLI. A page of its own: a high resolution run is set aside in a low resolution session."""
+            run = waters_sintetico.write_drift(tmp / "drift"); own = b.new_page(); own.goto(pg.url); own.wait_for_selector("#drop", timeout=120000)
+            own.set_input_files("#pickdir", str(run.parent)); own.wait_for_function("E.pending.length === 0 && E.files.some(f => String(f.file).startsWith('drift') && f.ims?.unit === 'ms')", timeout=120000)
+            k = own.evaluate("E.files.find(f => String(f.file).startsWith('drift')).k")
+            got = own.evaluate("async p => { const r = await fetch(p); return [r.status, await r.text()]; }", f"api/mobility?k={k}&level=1")
+            r = subprocess.run([*cli_command(), "trace", "mobility", str(run), "--ms-level", "1", "--polarity", "+"], capture_output=True, text=True, timeout=600)
+            assert r.returncode == 0 and got == [200, r.stdout.strip()], (got[0], got[1][:300], r.stderr[-300:])
+            own.close()
+        step("the mobility map of an ion-mobility folder is the one of the CLI", drift)
         b.close()
 finally:
     srv.terminate()

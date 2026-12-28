@@ -80,3 +80,4 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `librerie` 724,992 -> 794,624 B (MSP-EDITOR, 26 Dec 2026): the MSP editor (`mspedit`); 790,375 B in a local build. It reads, scores and cleans spectra with the code of the module, so a module of its own would carry all of that twice.
 - `pack` 167,936 -> 184,320 B (ZIP-DEFLATE64, 26 Dec 2026, #8831): the Deflate64 entries of a `.zip`; 175,532 B in a local build, 167,816 B before.
 - `lettori-traces` 503,808 -> 552,960 B (#8607, 26 Dec 2026): the traces of the isotope-ratio instruments (Isodat), 533,344 B: its toml. `lettori-thermo` takes the ELEMENT `.dat` (#8608) under its cap, 988,007 B.
+- `lettori-waters` 413,696 -> 438,272 B (WATERS-IMS-DRIFT, #9065, 28 Dec 2026): the drift times of the ion-mobility functions (`drift.rs`, LZRW3) and the frames of a scan (feature `mobility`, export `frame`); 432,839 B in a local build, 416,042 B before.
