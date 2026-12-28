@@ -156,5 +156,29 @@
       "tests_e2e/e2e_functions.py"
     ],
     "seen": 1798465059
+  },
+  "ZIP-METHOD-XZ": {
+    "branch": "claude/zip-method-xz",
+    "created": 1798466549,
+    "expires": 1798473749,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/Cargo.toml",
+      "crates/mzlab-core/src/zipread.rs",
+      "crates/mzlab-core/src/zipread/archive.rs",
+      "crates/mzlab-core/src/zipread/entry.rs",
+      "crates/mzlab-core/src/zipread/tests.rs",
+      "crates/mzlab-core/src/zipread/unxz.rs",
+      "crates/mzlab-core/src/zipread/unxz/lzma.rs",
+      "crates/mzlab-core/src/zipread/unxz_tests.rs",
+      "crates/mzlab-pack-wasm/Cargo.toml",
+      "docs/agenti/wasm-caps-log.md",
+      "docs/agenti/zip-open.md",
+      "tests/test_parita_zip.py",
+      "tools/moduli/pack.toml"
+    ],
+    "seen": 1798466549
   }
 }
