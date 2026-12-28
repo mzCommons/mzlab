@@ -217,5 +217,17 @@
       "tests_e2e/e2e_figure_preview.py"
     ],
     "seen": 1798463417
+  },
+  "UI-ROLLOUT-ICONS": {
+    "branch": "codex/toolbar-icons-9082",
+    "created": 1798464566,
+    "expires": 1798478966,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/app-header.css",
+      "tests_e2e/e2e_data_icons.py"
+    ],
+    "seen": 1798464566
   }
 }
