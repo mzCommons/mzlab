@@ -68,6 +68,14 @@ function hdMoreInit(/** @type {Pannello} */ p) {
   const close = (/** @type {boolean} */ back) => { m.hidden = true; mb.setAttribute("aria-expanded", "false"); if (back) mb.focus(); };
   mb.onclick = (/** @type {MouseEvent} */ e) => { e.stopPropagation(); if (m.hidden) { m.hidden = false; mb.setAttribute("aria-expanded", "true"); hdMorePlace(p); } else close(false); };
   m.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") { e.stopPropagation(); close(true); } });
+  // Leaving by keyboard should preserve the new focus. A header refit can temporarily detach controls.
+  const leave = (/** @type {FocusEvent} */ e) => {
+    const next = e.relatedTarget;
+    if (m.hidden || !(next instanceof Element) || mb.contains(next) || m.contains(next)) return;
+    if (!next.closest(".corrbar,.corrm,.cpop,#fpop,#ctx,#subpop")) close(false);
+  };
+  mb.addEventListener("focusout", leave);
+  m.addEventListener("focusout", leave);
   p._moreAway = (/** @type {Event} */ e) => { if (!m.hidden && p.el.isConnected && !/** @type {Element} */ (e.target).closest(".hmore") && !/** @type {Element} */ (e.target).closest('[data-a="more"]') && !/** @type {Element} */ (e.target).closest(".corrm,.cpop,#fpop,#ctx")) close(false); };
   document.addEventListener("pointerdown", p._moreAway, { capture: true, signal: p._ac.signal });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !m.hidden && p.el.isConnected) { close(true); } }, { signal: p._ac.signal });
