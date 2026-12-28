@@ -22,6 +22,20 @@ def check_drawing(pg, page):
     pg.evaluate("window.both = false")
 
 
+def check_progress_text(running):
+    assert running.evaluate("""bar => {
+        const text = bar.querySelector("p"), step = text.querySelector("strong");
+        const original = step.textContent;
+        try {
+            step.textContent = "SampleGroup".repeat(6) + ": " + original;
+            return text.scrollWidth <= text.clientWidth + 1 &&
+                text.getBoundingClientRect().right <= bar.querySelector("button").getBoundingClientRect().left;
+        } finally {
+            step.textContent = original;
+        }
+    }"""), "long group names must wrap before Cancel"
+
+
 def check_activity(pg):
     """A silent worker never earns progress. Exercise the same bar in both shells."""
     pg.evaluate("""() => {

@@ -3,7 +3,7 @@
 
 use super::candidates::elementi;
 use super::{annotate, Graph, Ione, Options, Warning};
-use crate::elements::{embedded_adduct, parse_formula, Formula};
+use crate::elements::{embedded_adduct, parse_formula, plain_counts, Formula};
 
 /// What an adduct adds to the neutral (`+1`) or takes from it (`-1`), and its polarity: the adducts of `elements::adducts`, then
 /// acetate (written `[M+CH3COO]-` or `+CH3COO`), which that table does not list.
@@ -21,7 +21,7 @@ const ADDOTTI: [(&str, &str, i8, i8); 9] = [
 
 /// The adduct of a typed ion (`[M+H]+` for `C8H11N4O2+`, `C8H10N4O2+Na`...); `None` for `[M]+`/`[M]-`, the ion itself.
 pub(super) fn addotto(text: &str, pol: i8) -> Option<&'static str> {
-    let t: String = text.split_whitespace().collect();
+    let t: String = plain_counts(text).split_whitespace().collect();
     if t.ends_with("[M]+") || t.ends_with("[M]-") {
         return None;
     }
@@ -69,7 +69,7 @@ pub(super) fn warning(g: &mut Graph, key: &'static str, node: Option<usize>) {
 /// `warn.msngrafo.*` key: an unreadable formula, or an ion of the other polarity.
 pub(super) fn ione(text: &str, pol: i8) -> Result<Formula, &'static str> {
     // `[M]+` / `[M]-`: the formula is the ion itself
-    let t: String = text.split_whitespace().collect();
+    let t: String = plain_counts(text).split_whitespace().collect();
     let testo = match t.strip_suffix("[M]+").or(t.strip_suffix("[M]-")) {
         Some(f) => format!("{f}{}", &t[t.len() - 1..]),
         None => t,

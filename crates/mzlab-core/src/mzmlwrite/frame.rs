@@ -102,6 +102,8 @@ pub struct Frame {
     pub mobility: Column,
     /// Which array of `ARRAYS` the mobility is.
     pub array: u8,
+    /// The CCS calibration of the run when `mobility` is a drift time: for the routes of the mobility, neither the mzML nor `encode_extra` has it.
+    pub curve: Option<crate::ccs::Curve>,
 }
 
 /// The frame of `extra` when it is the one of `sp`: what the writer puts in place of its points.

@@ -109,6 +109,7 @@ pub(super) fn warnings(run: &Run<'_>) -> Vec<String> {
         "warn.flow.curve.ambiguous",
         "warn.flow.curve.unmatched",
         "warn.flow.curve.several",
+        "warn.flow.curve.batches",
     ];
     let on = [
         run.warn[0],
@@ -123,6 +124,7 @@ pub(super) fn warnings(run: &Run<'_>) -> Vec<String> {
         reason("ambiguous_root"),
         reason("unmatched_peak"),
         reason("several_peaks"),
+        reason("batches_together"),
     ];
     keys.iter()
         .zip(on)

@@ -29,6 +29,8 @@ pub struct ScanHead {
     pub(super) row_parameters: Option<GenericRecordStream>,
     /// Where the reading stopped: [`RawFileReader::from_head`] goes on from there, as `open` does.
     pub(super) end_pos: u64,
+    /// Where a copy that was not written to its end stops (`blank`).
+    pub(super) copy_end: Option<u64>,
 }
 
 /// The detail of the warning for a second MS controller: its run header is sound.
@@ -78,7 +80,7 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
 }
 
 fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
-    let file_len = r.length()?;
+    let mut file_len = r.length()?;
     let mut warnings: Vec<Warning> = Vec::new();
 
     // 1. FileHeader
@@ -88,21 +90,21 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         return super::first::read(r, header, file_len);
     }
     let version = header.version;
-    let stage = |name: &'static str, e: Error| robust::stage_error(name, version, file_len, e);
+    let in_head = |name: &'static str, e: Error| robust::stage_error(name, version, file_len, e);
 
     // 2. SeqRow
-    let seq_row = SeqRow::read(r, version).map_err(|e| stage("SeqRow", e))?;
+    let seq_row = SeqRow::read(r, version).map_err(|e| in_head("SeqRow", e))?;
 
     // 3. ASInfo (autosampler): 24-byte preamble and a text, kept as they are
-    let as_preamble = r.read_bytes(24).map_err(|e| stage("ASInfo", e))?;
-    let as_text = r.read_pascal_string().map_err(|e| stage("ASInfo", e))?;
+    let as_preamble = r.read_bytes(24).map_err(|e| in_head("ASInfo", e))?;
+    let as_text = r.read_pascal_string().map_err(|e| in_head("ASInfo", e))?;
     let as_info = AsInfo {
         preamble: as_preamble,
         text: as_text,
     };
 
     // 4. RawFileInfo
-    let raw_file_info = RawFileInfo::read(r, version).map_err(|e| stage("RawFileInfo", e))?;
+    let raw_file_info = RawFileInfo::read(r, version).map_err(|e| in_head("RawFileInfo", e))?;
 
     // 5. Extract addresses
     let data_addr = raw_file_info.preamble.data_addr;
@@ -118,6 +120,13 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             file_len,
         });
     }
+    if let Some(end) =
+        super::blank::end_of_copy(r, version, &raw_file_info.preamble.run_header_addrs)?
+    {
+        r.stop_at(end);
+        file_len = end;
+    }
+    let stage = |name: &'static str, e: Error| robust::stage_error(name, version, file_len, e);
 
     // 6. Select the MS controller RunHeader, or fall back to an analog/UV controller on 0-MS files.
     // Multi-controller files (e.g. UV + MS) have one RunHeader per controller.
@@ -278,6 +287,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             method_events: false,
             row_parameters: None,
             end_pos: run_header_end,
+            copy_end: r.stop,
         });
     }
     let declared_scans = num_scans;
@@ -545,6 +555,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         method_events,
         row_parameters: None,
         end_pos: r.position(),
+        copy_end: r.stop,
     })
 }
 
@@ -624,6 +635,9 @@ impl RawFileReader {
     pub fn from_head<R: Read + Seek>(head: ScanHead, source: R) -> Result<Self> {
         let mut r = BinaryReader::new(source);
         r.pos = head.end_pos;
+        if let Some(end) = head.copy_end {
+            r.stop_at(end);
+        }
         Self::rest(head, r)
     }
 }

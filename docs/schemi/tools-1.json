@@ -2032,7 +2032,19 @@
             "properties":{
               "step":{"const":"quant.curve@1"},
               "name":{
-                "enum":["signal","area","model","weight","zero","istd","exclude","istd_literal","exclude_json","states"]
+                "enum":[
+                  "signal",
+                  "area",
+                  "model",
+                  "weight",
+                  "zero",
+                  "istd",
+                  "exclude",
+                  "batches",
+                  "istd_literal",
+                  "exclude_json",
+                  "states"
+                ]
               },
               "value":{
                 "anyOf":[
@@ -2062,6 +2074,11 @@
                     "type":"string",
                     "default":"",
                     "description":"analyte|sample|reason separated by semicolons; * as analyte = every analyte; each one is logged."
+                  },
+                  {
+                    "enum":["together","separate"],
+                    "default":"together",
+                    "description":"separate: every batch of the sample table gets the line of its own standards."
                   },
                   {
                     "type":"string",
