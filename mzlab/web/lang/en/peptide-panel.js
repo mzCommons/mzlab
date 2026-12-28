@@ -1,7 +1,7 @@
 I18N.add("en", {
   "ppan.title": "Peptide panel",
   "ppan.list": "Peptide list…",
-  "ppan.list.tip": "CSV with one row per transition: peptide, charge, ion (y7), and when known q1, q3, rt, window, quantifier, amount",
+  "ppan.list.tip": "CSV with peptide, charge and ion (y7); also q1, q3, rt, window, quantifier, amount",
   "ppan.example": "Example",
   "ppan.example.tip": "Save a small list to fill in",
   "ppan.levels": "Calibration…",
