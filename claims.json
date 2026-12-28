@@ -52,6 +52,7 @@
   },
   "UI-ROLLOUT-ICONS": {
     "branch": "codex/icon-selection-9082",
+    "checkout": "26cecb5d31674effba30a506fc39fa12",
     "created": 1798478716,
     "expires": 1798493116,
     "lease": 14400,
