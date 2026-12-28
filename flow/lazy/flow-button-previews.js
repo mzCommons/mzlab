@@ -56,7 +56,7 @@
     if (p.tentative || !p.net) return;
     const net = p.net === "—" ? "0" : p.net;
     const link = U.button("", () => show.click());
-    link.setAttribute("aria-label", [show.textContent, I18N.t("flow.one.change"), net].join(", "));
+    link.setAttribute("aria-label", [show.textContent, I18N.t("flow.card.pil.col.change"), net].join(", "));
     link.append(U.chem(U.node("span"), net, { formulas: net.split(/(?=[+−])/).map(x => x.slice(1).trim()) }));
     td.append(link);
   }
