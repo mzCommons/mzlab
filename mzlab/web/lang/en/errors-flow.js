@@ -175,6 +175,7 @@ I18N.add("en", {
   "warn.flow.fbmn.mgf": "A spectrum record of the MGF never ended, or began inside another: it was left out and the other spectra were kept.",
   "warn.flow.fbmn.edges": "Some ion identity edges were changed or left out: an edge with no score is written with score 0 (the pairs file needs a number), and an edge whose row is not in the table is dropped.",
   "warn.flow.group.corrFiles": "Correlating rows needs at least as many files as min_corr_samples (3 unless you change it): with fewer files none was computed, so there are no correlation edges. Isotopes and ion species stay.",
+  "warn.flow.group.corrMany": "More than 5 million pairs of rows correlate. The correlation edges are left out and counted; groups, isotopes and ion species are complete.",
   "warn.flow.kinetics.fewPoints": "A rate rests on fewer than five points: its interval is wide, the fit says how wide.",
   "warn.flow.kinetics.forced": "Some areas come from peaks the table calls forced: they are used and counted in the fit.",
   "warn.flow.kinetics.missing": "Some files have no peak for an ion: they are left out or taken as zero as the parameter says, the points list shows which.",

@@ -498,3 +498,27 @@ fn a_table_of_the_other_polarity_is_not_put_on_the_rows() {
     assert_eq!(rep.get("mismatch").unwrap().f64(), Some(1.0));
     assert_eq!(rep.get("mismatch_ids").unwrap().arr()[0].f64(), Some(1.0));
 }
+
+#[test]
+fn the_formula_table_of_sirius_and_the_row_names_of_a_ms_file_are_read() {
+    let t = two_rows();
+    let req = r#"{"op":"return","files":["mappingFeatureId\tionMass\tmolecularFormula\tadduct\tSiriusScoreNormalized\nfeature_2\t\tC9H9\t[M+H]+\t0.83\nfeature_x\t\tC8H8\t\t0.1\n"]}"#;
+    let out = attrib::route(&t, &samples(&FILES), req).unwrap();
+    let v = parse(out.as_bytes()).unwrap();
+    let [h] = v.get("hits").unwrap().arr() else {
+        panic!("{out}")
+    };
+    let s = |k: &str| h.get(k).unwrap().str().unwrap();
+    assert_eq!((s("query"), s("formula")), ("2", "C9H9"));
+    assert_eq!(
+        (s("source"), s("algorithm")),
+        ("insilico", "sirius_formula")
+    );
+    assert_eq!(h.get("score").unwrap().f64(), Some(0.83));
+    let r = &v.get("report").unwrap().arr()[0];
+    assert_eq!(
+        r.get("file").unwrap().str(),
+        Some("formula_identifications")
+    );
+    assert_eq!(r.get("unknown").unwrap().f64(), Some(1.0));
+}
