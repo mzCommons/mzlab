@@ -17,6 +17,7 @@
   },
   "EXP-SUSPECT-QC": {
     "branch": "claude/project-thread-2oy63m",
+    "checkout": "2b5f5816d0dc4124a67ebe882f49463a",
     "created": 1798477117,
     "expires": 1798484317,
     "lease": 7200,
