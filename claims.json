@@ -33,6 +33,7 @@
   },
   "PRO-DDA-SEARCH": {
     "branch": "claude/project-thread-41qhq0",
+    "checkout": "88d3deba25ba4b6da56aceb0e665d550",
     "created": 1798480388,
     "expires": 1798494788,
     "lease": 14400,
