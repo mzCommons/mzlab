@@ -62,19 +62,6 @@
     ],
     "seen": 1798489947
   },
-  "FLOW-STUDY-TIP": {
-    "branch": "codex/study-import-9064",
-    "checkout": "0054ba0ee7424c3ab073ee6a606bedd2",
-    "created": 1798490041,
-    "expires": 1798504441,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/tooltip.js",
-      "tests_e2e/e2e_statistica.py"
-    ],
-    "seen": 1798490041
-  },
   "UI-ROLLOUT-DIALOGS": {
     "branch": "codex/busy-dialog-focus-9089",
     "checkout": "f0cbe276c7bb4d1a87f2a20e58bf5a31",
