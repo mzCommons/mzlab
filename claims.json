@@ -1,4 +1,27 @@
 {
+  "FLOW-NOMINAL-TENTATIVE": {
+    "branch": "claude/project-thread-3t1y31",
+    "created": 1798471996,
+    "expires": 1798500796,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
+      "crates/mzlab-feat/src/legacy/lr/balance.rs",
+      "crates/mzlab-feat/src/legacy/lr/balance_tests.rs",
+      "crates/mzlab-feat/src/legacy/lr/mod.rs",
+      "crates/mzlab-feat/src/legacy/lr/summary.rs",
+      "crates/mzlab-finder-lr-wasm/tests/lr_dig.rs",
+      "docs/agenti/flow-button.md",
+      "docs/agenti/mzfinder-lr.md",
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-button-rows.js",
+      "mzlab/web/lang/en/flow-compound.js",
+      "tests_e2e/e2e_flow_tentative.py"
+    ],
+    "seen": 1798471996
+  },
   "INSTALLER-HANG": {
     "branch": "claude/installer-closes-only-mzlab-179846833612998",
     "checkout": "58b74e8907604742a94636c56fa3d09a",
