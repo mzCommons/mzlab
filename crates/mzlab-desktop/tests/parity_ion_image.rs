@@ -3,14 +3,14 @@
 //! of a run without places. A run of transitions: the engine's `trace_places` and `trace_image` of `raw` against the app's one step.
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
-use mzlab_core::scantable::{place, PIXEL};
+use mzlab_core::scantable::{place, PIXEL, SECTION, SIZE};
 use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 use std::path::Path;
 use std::process::Command;
 
-const QUERIES: [&str; 7] = [
+const QUERIES: [&str; 9] = [
     "?k=0",
     "?mz=300.1&ppm=30",
     "?mz=450.2&tol=0.01&norm=tic&level=1",
@@ -18,11 +18,21 @@ const QUERIES: [&str; 7] = [
     "?mz=-1",
     "?norm=x",
     "?level=2",
+    "?mz=300.1&norm=tic&z=2",
+    "?z=7",
 ];
 
 /// Twelve scans on a raster of 4 x 4 pixels, every fourth one missing; two ions.
 fn run(places: bool) -> Vec<u8> {
-    let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
+    let head = Header {
+        run_params: [
+            (SIZE[0].into(), "50".into()),
+            (SIZE[1].into(), "25.5".into()),
+        ]
+        .into(),
+        ..Header::default()
+    };
+    let mut w = MzmlWriter::new(Vec::new(), &head).unwrap();
     w.open_spectra(12).unwrap();
     let cells = (0..16u8).filter(|c| c % 4 != c / 4).map(f64::from);
     for (i, c) in cells.enumerate() {
@@ -35,11 +45,14 @@ fn run(places: bool) -> Vec<u8> {
             intensity: vec![100.0 + 7.0 * i as f32, 3.0],
             ..Spectrum::default()
         };
+        let mut params = Vec::new();
+        if places {
+            params.extend(place(PIXEL, 5.0 + c % 4.0, 9.0 + (c / 4.0).floor()));
+            // the last scan is of another section
+            params.push((SECTION.into(), if i < 11 { "1" } else { "2" }.into()));
+        }
         let extra = SpectrumExtra {
-            params: match places {
-                true => place(PIXEL, 5.0 + c % 4.0, 9.0 + (c / 4.0).floor()).to_vec(),
-                false => Vec::new(),
-            },
+            params,
             ..SpectrumExtra::default()
         };
         w.spectrum_with(&s, &extra).unwrap();
@@ -57,8 +70,9 @@ fn the_image_is_the_same_in_the_app_and_in_the_wasm() {
     let map: Value = serde_json::from_str(seen[1]["s"].as_str().unwrap()).unwrap();
     assert_eq!(
         (map["schema"].as_str(), map["pixels"].as_i64()),
-        (Some("ion-image/1"), Some(12))
+        (Some("ion-image/1"), Some(11))
     );
+    assert_eq!((&map["pixel"]["y"], &map["z"]), (&json!(25.5), &json!(1)));
     let none = same(&pkg, &run(false), &QUERIES);
     assert!(
         none[1]["e"].as_str().unwrap().contains("err.image.none"),

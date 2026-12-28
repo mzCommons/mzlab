@@ -1,6 +1,8 @@
 //! The window opens filling the screen it was closed on (rules and file: `mzlab_desktop::window_state`). Here the part that needs the window
 //! system: the screens of today, the builder, and the listener that notes every move and resize and writes it half a second later.
 
+pub mod check;
+
 use mzlab_desktop::window_state::{self as ws, Place, Rect, Saved, Screen, Seen};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -81,9 +83,10 @@ fn seen(win: &WebviewWindow) -> Option<Seen> {
 }
 
 /// The builder takes logical numbers, and with screens of different scale some systems place them by the scale of another screen:
-/// a window that did not open on the planned screen is moved there and maximised again.
+/// a window that did not open on the planned screen is moved there and maximised again. Not on macOS: the zoom of the builder is still waiting there,
+/// and a second one would undo it (`check` looks later).
 fn settle(win: &WebviewWindow, p: &Place) {
-    if p.fullscreen {
+    if p.fullscreen || cfg!(target_os = "macos") {
         return;
     }
     let screens = screens_of(
@@ -128,6 +131,7 @@ pub fn run_event(app: &AppHandle, event: &RunEvent) {
 pub fn start(win: &WebviewWindow, plan: Plan) {
     if let Some(p) = &plan.place {
         settle(win, p);
+        check::start(win, p);
     }
     let Some(dir) = plan.dir else { return };
     let keep = Arc::new(Keep {
