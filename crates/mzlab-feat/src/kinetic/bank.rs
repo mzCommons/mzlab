@@ -116,17 +116,33 @@ impl Bank {
         for (i, r) in self.rows.iter().enumerate() {
             let s = &self.s[i * self.t..(i + 1) * self.t];
             let (mut smax, mut ss, mut sy) = (0.0f64, 0.0f64, 0.0f64);
-            if whole {
-                for (&v, &w) in s.iter().zip(yt) {
-                    smax = smax.max(v);
-                    ss += v * v;
-                    sy += v * w;
+            let mut add = |v: f64, w: f64| {
+                smax = smax.max(v);
+                ss += v * v;
+                sy += v * w;
+            };
+            // Give the compiler a fixed bound for short courses, including the
+            // leave-one-out draws. Accumulate in draw order even for repeats.
+            let mut short = |n: usize| {
+                for k in 0..n {
+                    add(s[cols[k]], yt[k]);
                 }
-            } else {
-                for (k, &j) in cols.iter().enumerate() {
-                    smax = smax.max(s[j]);
-                    ss += s[j] * s[j];
-                    sy += s[j] * yt[k];
+            };
+            match cols.len() {
+                4 => short(4),
+                5 => short(5),
+                6 => short(6),
+                7 => short(7),
+                8 => short(8),
+                _ if whole => {
+                    for (&v, &w) in s.iter().zip(yt) {
+                        add(v, w);
+                    }
+                }
+                _ => {
+                    for (k, &j) in cols.iter().enumerate() {
+                        add(s[j], yt[k]);
+                    }
                 }
             }
             let hit = if smax > 0.0 {
