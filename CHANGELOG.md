@@ -16,6 +16,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
 
 ### Fixed
+- **Flow on long Q-TOF series**: the ion grouping no longer stops for memory when tens of thousands of signals leave the column together. Past 5 million correlated pairs the report leaves out the edges that only say "correlated" and gives their number; groups, isotopes and ion species are complete (#9180).
 - A damaged mzML with numpress arrays, where an element lost its end, no longer stops the reader: the error says that the file is damaged.
 - Thermo `.raw` files of a TSQ 8000 or TSQ 9610 (GC-MS/MS): each scan now says if its peaks saturated the detector. Before, mzLab left this out and warned that the scan trailer was not found.
 - Thermo `.raw` files with ultraviolet photodissociation (UVPD): the time of the light, in milliseconds, is no longer shown and exported as a collision energy in eV. The scan filter of a Q Exactive UHMR gives the m/z range the method asked for (#9099).
