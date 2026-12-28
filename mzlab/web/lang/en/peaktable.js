@@ -76,7 +76,7 @@ I18N.add("en", {
   "ims.mz.tip": "m/z of the mobilogram; a click on the map writes it, empty = the sum of the map",
   "ims.mz.none": "all",
   "ims.ppm.tip": "Half width of the m/z window",
-  "ims.z.tip": "Charge of the ion: with it the top of the mobilogram has its CCS (1/K₀: nitrogen, 305 K; drift time: the calibration in the run)",
+  "ims.z.tip": "Charge of the ion: with it the top of the mobilogram has its CCS",
   "ims.table": "Table",
   "ims.axis.k0": "1/K₀ (V·s/cm²)",
   "ims.axis.ms": "Drift time (ms)",
