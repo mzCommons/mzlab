@@ -175,31 +175,5 @@
       "tests/test_flow_import_wasm.py"
     ],
     "seen": 1798499120
-  },
-  "UI-TINTS-SIX": {
-    "branch": "claude/project-thread-p1ilug",
-    "checkout": "45c15b42c1f34d6da46d50a4819db8fb",
-    "created": 1798499063,
-    "expires": 1798513463,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-desktop/tauri.conf.json",
-      "docs/agenti/colori.md",
-      "mzlab/web/app-base.css",
-      "mzlab/web/disegno-tinta.js",
-      "mzlab/web/impostazioni-comp.css",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/en/settings.js",
-      "mzlab/web/ricerca-impostazioni.js",
-      "mzlab/web/settings.js",
-      "tests/test_tinte_chiare.py",
-      "tests_e2e/e2e_a11y_focus_kept.py",
-      "tests_e2e/e2e_colori_default.py",
-      "tests_e2e/e2e_tema_morbido.py",
-      "tests_e2e/e2e_tinte.py"
-    ],
-    "seen": 1798499063
   }
 }
