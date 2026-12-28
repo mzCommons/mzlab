@@ -189,7 +189,7 @@ const DAMAGED: Error = Error::UnsupportedOperation("optical controller of an unk
 impl RawFileReader {
     /// The diode-array field of the file (the first one with spectra), `None` without one. An error names a field that is there and cannot be read.
     pub fn pda_field<R: Read + Seek>(&self, source: &mut R) -> Result<Option<PdaField>> {
-        self.pda_field_in(&mut BinaryReader::new(source))
+        self.pda_field_in(&mut self.bounded(source))
     }
 
     pub(super) fn pda_field_in<R: Read + Seek>(
@@ -276,7 +276,7 @@ impl RawFileReader {
 
     /// The absorbances of `field` in mAU, one spectrum after the other (`channels` values each).
     pub fn pda_matrix<R: Read + Seek>(&self, source: &mut R, field: &PdaField) -> Result<Vec<f32>> {
-        let mut r = BinaryReader::new(source);
+        let mut r = self.bounded(source);
         let n = field.time_min.len();
         r.seek_to(field.first)?;
         r.check_count(n as u64, field.stride)?;
