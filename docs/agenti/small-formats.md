@@ -1,6 +1,6 @@
 # Small exchange formats (`.spc`, GAML, AnIML, `.mea`, mzDB, TotalChrom `.raw`)
 
-Six formats in the `.wasm` module `misc`, built on `crates/mzlab-lettori/src/exchange/`: `run.rs` is the reader they share (samples, scans, traces, diode array, losses), and a format gives it only what is in the file and a `Layout` that reads the points of one spectrum. No code of another reader is used. The formats were read from their published descriptions and from public files.
+Six formats in the `.wasm` module `misc` (TotalChrom, a trace alone, in `traces`), built on `crates/mzlab-lettori/src/exchange/`: `run.rs` is the reader they share (samples, scans, traces, diode array, losses), and a format gives it only what is in the file and a `Layout` that reads the points of one spectrum. No code of another reader is used. The formats were read from their published descriptions and from public files.
 
 An error of these formats is `err.file.exchangeDamaged`, with what does not add up in the detail. A file of another technique (NMR, infrared) is `err.file.notMass`, with its axis or technique.
 

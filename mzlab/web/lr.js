@@ -4,7 +4,7 @@
 // What this module cannot answer it returns null for: browser.js then answers with the error `err.route.unavailable`.
 //
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
-const VERSION = "1.4.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
+const VERSION = "1.4.1";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
 const METHOD = /\.(dam|exp|lcm)$/i, ACCEPT = /\.(mzml|dam|exp|lcm)$/i;
 
@@ -106,6 +106,7 @@ const NOTE_KEYS = {
   "warn.agilent.noPeaks": "conv.row.noPeaks",
   "warn.agilent.noProfile": "conv.row.noProfile",
   "warn.agilent.massCal": "conv.row.massCal",
+  "warn.file.settingsCut": "conv.row.settingsCut",
   "warn.bruker.noCalibration": "conv.row.noCalibration",
   "warn.file.noCalibration": "conv.row.noCalibration",
   "warn.shimadzu.profile": "conv.row.profileUnread",

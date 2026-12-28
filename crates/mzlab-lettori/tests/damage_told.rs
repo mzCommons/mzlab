@@ -53,25 +53,17 @@ const QUIET: &str = "the invented counts have no noise, so zeros at the end are 
 const PLAIN: &str = "the invented frames are stored as they are; the packed ones of an instrument do not unpack from zeros, and are told";
 const COUNTS: &str = "counts of zero at the end are values too";
 const BY_HAND: &str = "a text the user writes: a number cut short is another number";
+/// The damage is seen where most of nine scans keep the total that their record states (`agilent/points_check.rs`): these runs have two.
+const FEW_SCANS: &str = "too few scans to know that the points add up to the total";
 const OPEN: &str = "to fix (READER-SILENT-DAMAGE, #9130)";
 #[rustfmt::skip]
 const KNOWN: &[(&str, &str, &str, &str)] = &[
-    ("agilent", "IMSFrame.bin", "blank", OPEN),
-    ("agilent", "MSD1.MS", "blank", OPEN),
-    ("agilent", "MSPeak.bin", "blank", OPEN),
-    ("agilent", "MSProfile.bin", "blank", OPEN),
-    ("agilent", "MSScan.bin", "blank", OPEN),
-    ("agilent", "data.ms", "blank", OPEN),
-    ("agilent", "dataSim.ms", "blank", OPEN),
+    ("agilent", "MSPeak.bin", "blank", FEW_SCANS),
+    ("agilent", "MSProfile.bin", "blank", FEW_SCANS),
     ("andi", "cdf", "blank", OPEN),
     ("bruker", "analysis.tdf_bin", "blank", PLAIN),
     ("bruker", "analysis.tsf_bin", "blank", PLAIN),
     ("brukerflex", "fid", "blank", QUIET),
-    ("brukerftms", "apexAcquisition.method", "blank", OPEN),
-    ("brukerftms", "apexAcquisition.method", "cut", OPEN),
-    ("brukerftms", "scan.xml", "blank", OPEN),
-    ("brukerftms", "scan.xml", "cut", OPEN),
-    ("brukerftms", "ser", "blank", OPEN),
     ("exchange", "dta", "cut", NO_COUNT),
     ("exchange", "mea", "blank", COUNTS),
     ("exchange", "mgf", "cut", NO_COUNT),

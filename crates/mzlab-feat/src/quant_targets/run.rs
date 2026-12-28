@@ -246,8 +246,8 @@ pub struct Job {
 
 /// The rows and the log entry of one file.
 pub struct FilePass {
-    rows: Sides,
-    log: FileLog,
+    pub(super) rows: Sides,
+    pub(super) log: FileLog,
 }
 
 pub(super) fn warn(w: &str, list: &mut Vec<String>) {

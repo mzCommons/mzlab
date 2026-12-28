@@ -381,6 +381,8 @@ pub mod similarity;
 pub mod ratio;
 pub mod pca;
 pub mod qaqc;
+#[cfg(feature = "ms2annot")]
+pub mod glycan;
 pub mod glob;
 pub mod statistics;
 pub mod statmat;

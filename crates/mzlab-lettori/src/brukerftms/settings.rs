@@ -87,6 +87,23 @@ impl Masses {
     }
 }
 
+/// Whether an XML file stops before its root element is closed, as a copy cut short or with zeros at its end does.
+pub fn stops(bytes: &[u8]) -> bool {
+    // without the zeros the letters of a file in UTF-16 are together
+    let text = |part: Vec<u8>| String::from_utf8_lossy(&part).into_owned();
+    let letters = || bytes.iter().copied().filter(|b| *b != 0);
+    let head = text(letters().take(4096).collect());
+    let mut tail: Vec<u8> = letters().rev().take(256).collect();
+    tail.reverse();
+    let mut names = head.split('<').skip(1);
+    let root = names.find(|t| t.starts_with(|c: char| c.is_alphabetic()));
+    let name = root.and_then(|t| {
+        t.split(|c: char| c.is_whitespace() || "/>".contains(c))
+            .next()
+    });
+    name.is_none_or(|n| !text(tail).contains(&format!("</{n}>")))
+}
+
 /// How the ions were chosen and broken, for a run with an isolation.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Isolation {
@@ -293,6 +310,19 @@ mod tests {
         let d = date("Feb_5_2019 13:44:41.642");
         assert_eq!(d.as_deref(), Some("2019-02-05T13:44:41"));
         assert_eq!(date("yesterday"), None);
+    }
+
+    #[test]
+    fn a_file_whose_root_is_not_closed_stops() {
+        let whole =
+            "<?xml version=\"1.0\"?>\n<!-- a list -->\n<list n=\"1\"><scan>2</scan></list>\r\n";
+        assert!(!stops(whole.as_bytes()));
+        let wide: Vec<u8> = whole.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        assert!(!stops(&wide));
+        let mut cut = whole.as_bytes()[..whole.len() - 5].to_vec();
+        assert!(stops(&cut));
+        cut.resize(whole.len(), 0);
+        assert!(stops(&cut) && stops(&[]));
     }
 
     #[test]

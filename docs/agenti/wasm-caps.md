@@ -52,6 +52,7 @@ Every module's cap (`tetto`, bytes after `wasm-opt -O3`) and its last measuremen
   Its other keys: `mobility` (`mobility-map.md`), `ticfondo` (`tic_background`, `ticbg_route::route_pair`, opens the `.mzidx` of the file and of the blank by itself; `rust-ticfondo.js`) and `dad` (`dad.md`).
 - **`spectrum`** (`mzlab-spectrum-wasm`): what one spectrum says, asked from the libraries and the MS2 panel; one key for each function: `isofit` (`iso_fit`, `isotope-fit.md`), `specdeconv` (`spec_deconv`, `spectrum-deconv.md`), `querychk` (the check of a query spectrum) and `ms2annot`.
   `ms2annot`: `ms2_annotate(request)` (`composition::annot_route::route`, `ms2-annotate.md`): the formulas of MS2 peaks as sub-formulas of the precursor, losses against any reference peak and the noise cuts; loaded by `rust-ms2annot.js` at the first annotation.
+  `glycan`: `glycan(request)` (`glycan::route`, `glycan.md`): glycan compositions and their MS2 evidence; loaded by `rust-glycan.js` at the first search.
 - **`attributio-all`** also imports an official regulatory list (key `normative`), only from the Library window. **`chem`**, **`finder-lr`**: see `rust.md` and their own area files.
 
 ## What costs the most
