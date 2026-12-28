@@ -42,6 +42,7 @@ export const FORMATI = [
   { re: /\.dx$/i, ext: ".dx", vendors: ["Agilent", "IUPAC"], fmt: ".dx", st: "read" },
   { re: /\.(ch|uv)$/i, ext: ".ch", vendors: ["Agilent"], fmt: ".ch / .uv", st: "read" },
   { re: /\.(unt|u2)$/i, ext: ".unt", vendors: ["Bruker"], fmt: ".unt / .u2", st: "read" },
+  { re: /\.uep$/i, ext: ".uep", vendors: ["Waters"], fmt: ".uep", st: "read" },
   { re: /\.arw$/i, ext: ".arw", vendors: ["Waters"], fmt: ".arw", st: "read" },
   { re: /\.cmbx$/i, ext: ".cmbx", vendors: ["Thermo"], fmt: ".cmbx", st: "read" },
   { re: /\.prm$/i, ext: ".prm", vendors: ["DataApex"], fmt: "Clarity .prm", st: "read" },

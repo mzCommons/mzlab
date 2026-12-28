@@ -95,6 +95,7 @@ mod textcopy;
     feature = "uimf",
     feature = "iontof",
     feature = "rare",
+    feature = "uep",
     feature = "tutte"
 ))]
 mod tof_frames;
@@ -112,6 +113,8 @@ mod tracerun;
     feature = "tutte"
 ))]
 pub mod traces;
+#[cfg(feature = "uep")]
+pub mod uep;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -261,6 +264,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &ENTRY_TOFWERK,
         #[cfg(any(feature = "iontof", feature = "tutte"))]
         &ENTRY_IONTOF,
+        #[cfg(feature = "uep")]
+        &uep::reader::ENTRY,
         #[cfg(any(feature = "leco", feature = "tutte"))]
         &leco::reader::ENTRY,
         #[cfg(any(feature = "mzpeak", feature = "tutte"))]

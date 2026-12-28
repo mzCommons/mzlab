@@ -7,14 +7,15 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Added
-- **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
+- **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).
 - Advion expression CMS `.datx` runs open on the site, in the app and in the CLI: the profile of every scan, with polarity, source and tune settings. A copy cut short opens with the scans it has (#8727).
+- **Waters UNIFI packages (`.uep`)** open on the site, in the app and in the CLI: each injection is a run of its own, with its low and high energy spectra, the lock mass channel, the traces and the lock mass correction, which the header of a scan tells. A package that was cut opens with what it holds. A package with ion mobility is told: mzLab does not read its drift times yet (#8738).
 
 ### Fixed
-- **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
 - **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
+- **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
 
 ## [1.4.0] - 2026-12-28
 

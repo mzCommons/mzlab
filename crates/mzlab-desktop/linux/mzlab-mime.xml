@@ -69,6 +69,10 @@
     <comment>LECO GC time-of-flight mass spectrometry data</comment>
     <glob pattern="*.peg"/>
   </mime-type>
+  <mime-type type="application/x-waters-uep">
+    <comment>Waters UNIFI mass spectrometry data</comment>
+    <glob pattern="*.uep"/>
+  </mime-type>
   <mime-type type="application/x-leco-smp">
     <comment>LECO GC time-of-flight mass spectrometry data</comment>
     <glob pattern="*.smp"/>

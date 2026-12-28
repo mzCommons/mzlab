@@ -30,6 +30,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-baf | bruker | N | R | .d with analysis.baf (Q-TOF before timsTOF, FT-ICR). | `bruker_baf.rs` |
 | bruker-flex | bruker | N | R | Folder of MALDI spots, fid with acqus. The spots are not one run in time. | `bruker_flex.rs` |
 | bruker-yep | bruker | N | R | .d folder with analysis.yep (ion traps). | `bruker_yep.rs` |
+| waters-uep | misc | N | R | Waters UNIFI .uep package, one sample for each injection. The rows of the scans hold the totals, so the trace needs no spectrum. | `uep.rs` |
 | leco | misc | N | R | LECO .peg and .smp. The older ones are a matrix kept by mass: the trace needs one pass over it; the newer ones have a table with the totals. | `leco.rs` |
 | varian-xms | bruker | N | R | .xms run of a triple quadrupole. Transitions are chromatograms, not scans. | `xms.rs` |
 | varian-sms | bruker | N | R | .sms run of an ion trap: every scan is a centroid MS1 spectrum. | `sms.rs` |

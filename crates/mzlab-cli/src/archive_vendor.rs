@@ -61,6 +61,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "cmbx" => "Chromeleon sequence backup (Thermo Fisher Scientific)",
         "ch" | "uv" => "ChemStation detector file (Agilent Technologies)",
         "peg" => "LECO PEG run (Pegasus GC time-of-flight, ChromaTOF)",
+        "uep" => "Waters UNIFI package (UEP)",
         "smp" => "LECO SMP run (Pegasus GC time-of-flight, ChromaTOF)",
         "xms" => "MS Workstation XMS run of a triple quadrupole (Varian, Bruker)",
         "sms" => "MS Workstation SMS run of an ion trap (Varian)",

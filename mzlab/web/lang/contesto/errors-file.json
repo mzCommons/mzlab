@@ -81,6 +81,8 @@
   "err.file.notMass": "Same formats. {name} = the file name, {kind} = the kind of data the file states for itself, as written in it, such as NMR SPECTRUM or INFRARED SPECTRUM.",
   "err.file.t2dDamaged": "No placeholder in the text. The error carries {detail} (the header value, the calibration or the packed counts that do not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.lecoDamaged": "No placeholder in the text. The error carries {detail} (the part of the file that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
+  "err.file.uepDamaged": "No placeholder in the text. The error carries {detail} (the part of the package that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
+  "err.file.uepChannels": "UNIFI is the Waters program that writes .uep packages. {channels} = the kinds of channels as the package names them, such as MS_SCANNING_BLOCKED, separated by commas.",
   "err.file.xmsDamaged": "No placeholder in the text. The error carries {detail} (the part of the file or the scan that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.iontofDamaged": "No placeholder in the text. The error carries {detail} (the part of the file that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.iontofNoSpectra": "{name} is the file. IONTOF writes the results of an Orbitrap run in an .itax that only refers to the .itmx with the spectra.",
