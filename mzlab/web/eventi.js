@@ -121,6 +121,10 @@ function attach(p) {
   if (p.type === "spec" && window.PEAKINFO) PEAKINFO.attach(p);
   cv.addEventListener("pointerdown", () => { cv.dataset.ptr = "1"; });                       // a click gives the canvas focus: no ring for as long as the click keeps it (arrow keys and +/- on it must not draw a box); Tab to it later shows the ring
   cv.onmouseleave = e => { if (p.type === "map" && window.MAPPA) MAPPA.leave(p); if (p.type === "spec" && window.XICLENS) XICLENS.leave(p, e); if (p._mk != null) { p._mk = null; drawSoon(p); } axisHint(null, {}); pendHint(p, {}); hideHover(p); lb.hidden = true; if (p.rd) p.rd.textContent = p._msg && p.cur != null ? p._msg : ""; };   // the map clears its chip and dot first, so a throw below cannot leave them on; no leftover "m/z 289.2": only the useful scan message stays while the cursor is there
+  // A result card can scroll the plot away from the mouse mid-drag.
+  // Capture only after mousedown has resolved the gesture to a peak border.
+  let mouseId = -1;
+  cv.addEventListener("pointerdown", e => { mouseId = e.pointerType === "mouse" ? e.pointerId : -1; });
   cv.onmousedown = e => {
     if (e.button !== 0 || !p._a) return; const bb = cv.getBoundingClientRect(), px = e.clientX - bb.left, py = e.clientY - bb.top, a = p._a;
     if (e.shiftKey) { e.preventDefault(); drag = { pan: true, x0: px, y0: py, g: ASSE.gest(true), z: [a.x0, a.x1], zy: a.map ? [a.y0, a.y1] : null, zo: p.zoom ? [...p.zoom] : null, zyo: p.zoomY ? [...p.zoomY] : null }; return; }
@@ -128,6 +132,7 @@ function attach(p) {
     if (yAxisZone(px, py)) { drag = { ya: true, y0: Math.max(M.t, Math.min(a.H - M.b, py)), y: py }; e.preventDefault(); return; }
     if (xAxisZone(px, py)) { drag = { xa: true, x0: px, x: px }; e.preventDefault(); return; }
     const fw = p.type !== "spec" && p.type !== "map" && FONDOP.gripAt(p, px, py), ed = edgeAt(px); if (fw) e.preventDefault(); drag = fw ? { fw: FONDOP.begin(p, xd(px)) } : ed ? { edge: ed } : onCur(px) && !p.imode ? { cursor: true, x0: px, x: px, y0: py } : { x0: px, x: px, y0: py, y: py, alt: e.altKey };
+    if (drag.edge && mouseId !== -1) cv.setPointerCapture(mouseId);
   };
   p._up = e => {
     if (!drag) return; const d = drag; drag = null; zr.hidden = true; if (d.ax !== undefined && window.MAPPA) MAPPA.guide(p, null);

@@ -85,6 +85,21 @@ try:
             pg.evaluate(f"(()=>{{const p={XP},i=p.ints[0];p.ints.push({{...i,id:E.seq++,a:i.a+0.1,b:i.b+0.1}});draw(p)}})()"); wait_for_js(pg, "document.querySelectorAll('#manint-x tbody tr').length===3", timeout=60000)
         step("old overlapping integrations load and are listed", legacy)
         pg.screenshot(path="tests_e2e/shots/integrazioni.png")
+        def outside():
+            pg.evaluate(f"{XP}.el.scrollIntoView({{block:'center'}})")
+            frames(pg, 4)
+            end = f"Math.max(...{XP}.ints.map(i => i.b))"
+            before = pg.evaluate(end)
+            start = xy(before)
+            target = xy(before + 0.5)
+            above = pg.evaluate(f"{XP}.cv.getBoundingClientRect().top - 12")
+            pg.mouse.move(start["x"], start["yb"] - 30)
+            pg.mouse.down()
+            pg.mouse.move(target["x"], above)
+            pg.mouse.up()
+            frames(pg, 3)
+            assert pg.evaluate(end) > before + 0.4
+        step("dragging a border continues outside the canvas", outside)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()
