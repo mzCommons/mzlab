@@ -158,6 +158,7 @@
   },
   "UI-ROLLOUT-HEADER": {
     "branch": "codex/adaptive-header-9084",
+    "checkout": "220ef903b0064745b781a003fad2b71d",
     "created": 1798458474,
     "expires": 1798472874,
     "lease": 14400,
