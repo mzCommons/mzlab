@@ -137,28 +137,6 @@
     ],
     "seen": 1798499120
   },
-  "REOPEN-NAMES": {
-    "branch": "claude/project-thread-j0r3o5",
-    "checkout": "73fad896df9b43a5889563e1b84f7fca",
-    "created": 1798498634,
-    "expires": 1798513034,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-desktop/shim/desktop-titlebar.css",
-      "crates/mzlab-desktop/shim/session-last.js",
-      "crates/mzlab-desktop/src/session_cmd.rs",
-      "crates/mzlab-desktop/src/session_last.rs",
-      "crates/mzlab-desktop/src/session_last_tests.rs",
-      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
-      "crates/mzlab-desktop/tests/e2e_shim_session.py",
-      "docs/agenti/reset.md",
-      "mzlab/web/lang/contesto/recent.json",
-      "mzlab/web/lang/en/recent.js"
-    ],
-    "seen": 1798498634
-  },
   "UI-TINTS-SIX": {
     "branch": "claude/project-thread-p1ilug",
     "checkout": "45c15b42c1f34d6da46d50a4819db8fb",
