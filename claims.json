@@ -1,6 +1,7 @@
 {
   "BRUKER-FTICR-MCF": {
     "branch": "claude/project-thread-j3op9r",
+    "checkout": "29a161f833054e0aa8f5f8d0571af34b",
     "created": 1798462706,
     "expires": 1798477106,
     "lease": 14400,
