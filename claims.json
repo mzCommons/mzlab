@@ -67,18 +67,6 @@
     ],
     "seen": 1798478152
   },
-  "LIP-QUANT-PANEL": {
-    "branch": "claude/project-thread-8svdvi",
-    "checkout": "c89cbd6e0a714f86a0d2f7573fb9754f",
-    "created": 1798479099,
-    "expires": 1798486299,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/calibration.md"
-    ],
-    "seen": 1798479099
-  },
   "UI-ROLLOUT-ICONS": {
     "branch": "codex/icon-selection-9082",
     "checkout": "26cecb5d31674effba30a506fc39fa12",
