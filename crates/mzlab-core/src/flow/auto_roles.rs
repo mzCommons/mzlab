@@ -64,7 +64,12 @@ pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>, Optio
         p.sample.acquired = Some(f.acquired.clone()).filter(|t| !t.is_empty());
         list.push(p.sample);
     }
-    let note = samples::Sample::follow_start(&mut list).map(|(why, of)| order_note(why, &of));
+    let no_order = samples::Sample::follow_start(&mut list);
+    // only a series with a blank or a QC beside other files has something to read along the order
+    let reads = |r: &Role| matches!(r.role.as_str(), "blank" | "qc" | "pool");
+    let note = no_order
+        .filter(|_| roles.iter().any(reads) && !roles.iter().all(reads))
+        .map(|(why, of)| order_note(why, &of));
     (list, roles, note)
 }
 

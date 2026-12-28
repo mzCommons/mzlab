@@ -388,7 +388,7 @@ pub(super) fn group(
         .collect();
     notes.extend(given_notes(&plan, def, members, opts));
     super::auto_roles::role_notes(members, &roles_list, &mut notes);
-    notes.extend(no_order.filter(|_| members.len() > 1));
+    notes.extend(no_order);
     if let Some(f) = members
         .iter()
         .find(|f| f.samples > 1 && !f.name.contains('@'))

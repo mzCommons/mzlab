@@ -20,7 +20,7 @@ pub struct FileLr {
     /// The condition (`series` of `samples/1`); empty = shared.
     pub cond: String,
     pub replica: Option<u32>,
-    /// Position of the injection (`injection_order`) when `samples/1` gave it, 0 when unknown.
+    /// Position of the injection (`injection_order`) when `samples/1` gave it, else the place in its list; 0 without a `samples/1`. It only orders the conditions.
     pub order: u32,
 }
 
@@ -242,8 +242,12 @@ pub fn files(files_json: &str) -> Res<Vec<FileLr>> {
                 order: 0,
                 name,
             };
-            if let Some(c) = camp.iter().find(|c| c.file == x.name) {
-                apply_sample(&mut x, c);
+            if let Some(k) = camp.iter().position(|c| c.file == x.name) {
+                apply_sample(&mut x, &camp[k]);
+                // no place in the run: the conditions follow the order of the list
+                if x.order == 0 {
+                    x.order = k as u32 + 1;
+                }
             }
             x
         })
