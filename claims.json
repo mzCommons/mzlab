@@ -15,24 +15,6 @@
     ],
     "seen": 1798470654
   },
-  "STANDARD-STEREO": {
-    "branch": "claude/standard-stereo-8940",
-    "checkout": "f9657d37af1e4a1fb4856a01162a2cbc",
-    "created": 1798470635,
-    "expires": 1798492235,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/export_mztab.rs",
-      "crates/mzlab-feat/src/export_mztab_evidence.rs",
-      "crates/mzlab-feat/src/flow_level/extra.rs",
-      "crates/mzlab-feat/src/flow_level/text.rs",
-      "crates/mzlab-feat/tests/export_mztab_evidence.rs",
-      "crates/mzlab-feat/tests/flow_level_standard_stereo.rs",
-      "docs/agenti/levels.md"
-    ],
-    "seen": 1798470635
-  },
   "TOUR-BUBBLE-OFFSCREEN": {
     "branch": "codex/tour-viewport-9140",
     "checkout": "e6d180ef1efc412594f2f554a4862873",
