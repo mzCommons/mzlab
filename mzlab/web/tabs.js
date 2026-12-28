@@ -166,9 +166,15 @@ function fitAutomaticPlots() {
   const room = Math.floor((innerHeight - rect.top - scrollY) / scale - padding - 16 - 4 - gaps);
   const n = plots.length, base = Math.max(190, Math.floor(room / n));
   const extra = Math.max(0, room - base * n);
+  // Wrapped touch controls can leave less than the canvas minimum inside the
+  // clipped card. Measure before writing heights and let the page scroll.
+  const floors = plots.map(p => {
+    const min = parseFloat(getComputedStyle(p.cv).minHeight) || 0;
+    return Math.ceil(p.cv.offsetTop + min + p.el.offsetHeight - p.el.clientHeight);
+  });
   let changed = false;
   plots.forEach((p, i) => {
-    const h = base + (i < extra ? 1 : 0);
+    const h = Math.max(floors[i], base + (i < extra ? 1 : 0));
     if (p.h === h) return;
     p.h = h; autoPlotHeight.set(p, h); changed = true;
   });
