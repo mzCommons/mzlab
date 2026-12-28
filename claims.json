@@ -1,26 +1,4 @@
 {
-  "AG-LINUX-FLAKY": {
-    "branch": "ag/linux-flaky",
-    "created": 1798473179,
-    "expires": 1798487579,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-desktop/tests/e2e_shim_a11y.py",
-      "crates/mzlab-desktop/tests/e2e_shim_finder.py",
-      "crates/mzlab-desktop/tests/e2e_shim_keys.py",
-      "crates/mzlab-desktop/tests/e2e_shim_look.py",
-      "crates/mzlab-desktop/tests/e2e_shim_manners.py",
-      "crates/mzlab-desktop/tests/e2e_shim_peaks.py",
-      "crates/mzlab-desktop/tests/e2e_shim_quit.py",
-      "crates/mzlab-desktop/tests/e2e_shim_recent.py",
-      "crates/mzlab-desktop/tests/e2e_shim_reopen.py",
-      "crates/mzlab-desktop/tests/e2e_shim_restart.py",
-      "crates/mzlab-desktop/tests/e2e_shim_session.py",
-      "crates/mzlab-desktop/tests/e2e_shim_titlebar.py"
-    ],
-    "seen": 1798473179
-  },
   "BRUKER-FTICR-MCF": {
     "branch": "claude/project-thread-j3op9r",
     "checkout": "29a161f833054e0aa8f5f8d0571af34b",
