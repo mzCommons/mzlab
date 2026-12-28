@@ -19,6 +19,8 @@ mod common_exchange;
 mod common_flex;
 #[path = "../tests/common_ftms/mod.rs"]
 mod common_ftms;
+#[path = "../src/hiden/fixture.rs"]
+mod common_hiden;
 #[path = "../tests/common_iarc/mod.rs"]
 mod common_iarc;
 #[path = "../tests/common_ims/mod.rs"]
@@ -301,6 +303,9 @@ fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
     // the other small formats: the same spectra, traces and diode array in each
     for (name, b) in common_axima::set("Spot0001") {
         w(&format!("axima/{name}"), b);
+    }
+    for (name, b) in common_hiden::experiment("gas") {
+        w(&format!("hiden/{name}"), b);
     }
     for (name, b) in common_ftms::folder("run.d", 3) {
         w(&format!("ftms/{name}"), b);

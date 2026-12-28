@@ -14,7 +14,7 @@ export function pairImzml(files, keyOf) {
   const data = new Map(), stem = (/** @type {FileCarica} */ f) => keyOf(f, f.name.replace(HALF, ""));
   for (const f of files) if (/\.ibd$/i.test(f.name)) data.set(stem(f), [...(data.get(stem(f)) || []), f]);
   const out = [], alone = [];
-  files = runParts(files, keyOf);
+  files = runParts(runParts(files, keyOf, /\.run$/i, /\.(raw|cal)$/i), keyOf, /\.dat$/i, /\.(scn|exp|env)$/i);
   for (const f of files) {
     if (/\.ibd$/i.test(f.name)) continue;
     if (!/\.imzml$/i.test(f.name) || f.mzlabNat || f.mzlabModulo || f.mzlabParts) { out.push(f); continue; }
@@ -42,13 +42,13 @@ function withSpectra(files, keyOf) {
   return files.filter(f => !taken.has(f));
 }
 
-/** a spectrum of an Axima is three files: the `.raw` (counts) and the `.cal` (calibration) leave the list and travel on the `.run` of their name (`mzlabParts`); one that lacks a file goes on, and its reader says so
- * @param {FileCarica[]} files @param {(f: FileCarica, stem: string) => string} keyOf */
-function runParts(files, keyOf) {
-  const PART = /\.(raw|cal)$/i, RUN = /\.run$/i;
+/** a spectrum of an Axima is three files: the `.raw` (counts) and the `.cal` (calibration) leave the list and travel on the `.run` of their name (`mzlabParts`); one that lacks a file goes on, and its reader says so.
+ * A Hiden MASsoft run the same: the `.dat` takes its `.scn`, `.exp` and `.env`
+ * @param {FileCarica[]} files @param {(f: FileCarica, stem: string) => string} keyOf @param {RegExp} RUN the file that leads @param {RegExp} PART the others */
+function runParts(files, keyOf, RUN, PART) {
   /** @type {Map<string, FileCarica>} */
   const runs = new Map(), parts = new Set();
-  for (const f of files) if (RUN.test(f.name)) runs.set(keyOf(f, f.name.replace(RUN, "")), f);
+  for (const f of files) if (RUN.test(f.name) && !f.mzlabNat && !f.mzlabModulo) runs.set(keyOf(f, f.name.replace(RUN, "")), f);
   /** @type {Map<FileCarica, FileCarica[]>} */
   const of = new Map();
   for (const f of files) {

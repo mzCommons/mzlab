@@ -56,7 +56,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "dx" if text_of(p) => "JCAMP-DX spectrum (IUPAC, open format)",
         "dx" => "OpenLab CDS injection (Agilent Technologies)",
         "prm" => "Clarity chromatogram (DataApex)",
-        "dat" => "EZChrom Elite run (Agilent Technologies) or ELEMENT ICP-MS run (Thermo Fisher Scientific)",
+        "dat" => "EZChrom Elite run (Agilent Technologies), ELEMENT ICP-MS run (Thermo Fisher Scientific) or MASsoft run (Hiden Analytical)",
         "asc" => "EZChrom Elite run as text (Agilent Technologies)",
         "res" | "result" => "UNICORN result of an ÄKTA system (Cytiva)",
         "cmbx" => "Chromeleon sequence backup (Thermo Fisher Scientific)",

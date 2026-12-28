@@ -56,6 +56,7 @@ def node(js: str):
     ("run.PEG", "LECO .peg / .smp", "read"),
     ("run.smp", "LECO .peg / .smp", "read"),
     ("run.sms", "Varian .sms", "read"),
+    ("gas.dat", "Agilent / Thermo / Hiden Analytical EZChrom / ELEMENT / MASsoft", "read"),
     ("run.dxf", "Thermo Isodat", "read"),
     ("run.CAF", "Thermo Isodat", "read"),
     ("run.cmbx", "Thermo .cmbx", "read"),

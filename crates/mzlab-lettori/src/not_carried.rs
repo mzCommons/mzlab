@@ -435,3 +435,13 @@ pub const QMP: &[(&str, &str)] = &[
     ("instrument settings", NOT_DECODED),
     ("display layout", OUT_OF_MODEL),
 ];
+
+/// Hiden MASsoft experiments (docs/agenti/small-formats.md).
+pub const HIDEN: &[(&str, &str)] = &[
+    (
+        "sweeps over a quantity that is not the mass: a trace has the sum of each",
+        OUT_OF_MODEL,
+    ),
+    ("ranges of the amplifier", NOT_DECODED),
+    ("notes and look of the plots (.ann)", NOT_DECODED),
+];

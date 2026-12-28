@@ -75,6 +75,7 @@
   "err.file.mbiDamaged": "No placeholder in the text. The error carries {detail} (the table, the part of the HDF5 file or the scan that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.tofwerkDamaged": "No placeholder in the text. The error carries {detail} (the part of the HDF5 file that does not add up, in English from the reader): the CLI writes it in parentheses after the key, the page does not.",
   "err.file.imzmlPair": "Error for an .imzML opened without its .ibd, or the reverse. {name} = the file that was given, or the scan whose data are missing.",
+  "err.file.massoftSet": "Error for a .dat of a Hiden MASsoft run opened without its .scn, or for a .scn without its .dat. {name} = the file given, {missing} = the extension of the file not given, such as .scn.",
   "err.file.aximaSet": "Error for a .run of a Shimadzu Axima (MALDI) opened without its .raw or .cal, or for a .raw without its .run. {name} = the file given, {missing} = the extensions of the files not given, such as .run, .cal.",
   "err.file.imzmlOther": "Error for a pair whose two files carry different UUIDs. {name} = the .imzML, {other} = the .ibd.",
   "err.file.textNotSpectrum": "Error for a .txt, .xy, .mgf, .ms2, .dta or .pkl that holds no mass spectrum, or two columns that do not say what they are. {name} = the file name.",

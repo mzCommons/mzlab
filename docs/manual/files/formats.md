@@ -37,6 +37,7 @@
 | CAMECA NanoSIMS | `.im` images: one spectrum for each plane | reader module, fetched when needed |
 | Pfeiffer Quadera | Open one `.qmp` for a trace per channel on its own clock. Ambiguous labels use channel IDs. Check truncated traces against the original export. | reader module, fetched when needed |
 | Agilent ICP-MS ChemStation (7500 and older) | `.icp`, alone or in its `.d` folder: a trace for each mass in counts per second, or the spectra of a scan | reader module, fetched when needed |
+| Hiden MASsoft | the `.dat`, `.scn`, `.exp` and `.env` of a run: a trace for each mass or gauge, a spectrum for each mass sweep | open the files together, or their folder |
 | Pfeiffer Quadstar | `.sac` scans | reader module, fetched when needed |
 | SHRIMP | `.op` files, and the `.xml` runs of the newer program: traces only | reader module, fetched when needed |
 | Nu Instruments ICP-TOF | the folder of a run, with `run.info`, `integrated.index` and `.integ` files | reader module, fetched when needed |

@@ -36,6 +36,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /(^|[/\\])data\d+\.icp$/i.test(n))) return "misc";      // a run of the ICP-MS ChemStation (agilent-d.js `IcpChem`)
   if (names.some(n => /(^|[/\\])integrated\.index$/i.test(n))) return "misc";      // a run of a Nu Instruments ICP-TOF (agilent-d.js `NuTof`)
   if (names.some(n => /\.run$/i.test(n))) return "misc";   // an Axima spectrum: settings, counts and calibration (imzml-pair.js)
+  if (/^[^/\\]+\.dat$/i.test(names[0]) && names.some(n => /\.(scn|exp)$/i.test(n))) return "misc";   // a MASsoft run: the values, the list of scans, the cycles and the instrument (imzml-pair.js)
   if (names.length === 2 && names.some(n => /\.imzml$/i.test(n)) && names.some(n => /\.ibd$/i.test(n))) return "aperti";   // an image: the text and its data (imzml-pair.js)
   if (names.length === 1 && /\.(dat|asc)$/i.test(names[0])) return "thermo";      // EZChrom Elite: the readers of a `.dat` are in one module, which tells them by the content (traces.md)
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";

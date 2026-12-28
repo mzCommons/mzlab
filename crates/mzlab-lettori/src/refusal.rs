@@ -73,6 +73,10 @@ pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
         if let Some(e) = crate::axima_alone::refusal(&mut fs.members, i) {
             return e;
         }
+        #[cfg(any(feature = "thermo", feature = "traces", feature = "tutte"))]
+        if let Some(e) = crate::hiden_alone::refusal(fs, i) {
+            return e;
+        }
         // the page and the app open what the archive holds; here the command says to unzip it
         #[cfg(feature = "tutte")]
         let name = fs.members[i].name.clone();
