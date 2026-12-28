@@ -229,19 +229,6 @@
     ],
     "seen": 1798459974
   },
-  "TP-COMPARABILITY-8985": {
-    "branch": "ag/tp-comparability-8985",
-    "created": 1798393473,
-    "expires": 1798407873,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-feat/src/interp/comparability.rs",
-      "crates/mzlab-feat/src/interp/mod.rs",
-      "crates/mzlab-feat/tests/interp_comparability.rs"
-    ],
-    "seen": 1798393473
-  },
   "TP-EVIDENCE-PORT": {
     "branch": "codex/tp-evidence-port-8984",
     "checkout": "dc2aaf487f554b70afa481a22d9b361f",
