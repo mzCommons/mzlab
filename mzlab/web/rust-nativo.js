@@ -88,7 +88,7 @@ export async function buildNative(/** @type {Function} */ build_mzidx_native, /*
   // the members are read from their copies in OPFS through read-only handles (a Blob where there is none), closed when the build ends
   const fonti = await Promise.all(j.files.map((f, i) => openSource("files", j.st.members[i].store, f)));
   const rd = reader(j.files, (i, end) => { if (end > high[i]) high[i] = end; tell(false); }, fonti);
-  Object.assign(rd, { lean: j.st.lean, measured: j.st.measured });
+  if (j.st.lean || j.st.measured) Object.assign(rd, { lean: j.st.lean, measured: j.st.measured });
   // the helpers of a big file (idxpool.js) order the rounds of the index; those of a single `.raw` decode its scans too, once the builder has its handles
   const help = await helpers, one = help?.workers.length && !writeCen && j.files.length === 1 && /\.raw$/i.test(j.st.members[0].name);
   // two of the cores hash the member meanwhile: the scans get the helpers left, never fewer than one
