@@ -177,12 +177,23 @@ const SAMPLES = (() => {
     if (!lines.length) return { rows: [], cols: [], warnings: ["empty"] };
     const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
     const head = tableCells(lines[0], sep).map(h => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+    const seen = new Map();
+    for (const [i, name] of head.entries()) {
+      if (!name || seen.has(name)) {
+        const columns = name ? [seen.get(name), i + 1] : [i + 1];
+        return { rows: [], cols: head, warnings: [], headerError: columns.join(", ") };
+      }
+      seen.set(name, i + 1);
+    }
     const col = n => head.indexOf(n);
     if (col("filename") < 0) return { rows: [], cols: head, warnings: ["filename"] };
     const num = (s, signed = false) => { const v = parseDecimal(s, signed); return v == null || Number.isNaN(v) ? null : v; };
     const rows = [];
-    lines.slice(1).forEach((ln, i) => {
-      const raw = tableCells(ln, sep), c = raw.map(s => s.trim()), g = n => (col(n) < 0 ? "" : c[col(n)] || "");
+    const records = lines.slice(1).map(line => tableCells(line, sep));
+    const broken = records.findIndex(cells => cells.length !== head.length);
+    if (broken >= 0) return { rows: [], cols: head, warnings: [], widthError: broken + 1 };
+    records.forEach((raw, i) => {
+      const c = raw.map(s => s.trim()), g = n => (col(n) < 0 ? "" : c[col(n)] || "");
       if (!g("filename")) return;
       const ty = g("sample_type").toLowerCase();
       let type = null;
@@ -281,6 +292,7 @@ const SAMPLES = (() => {
   // table imported from TSV -> the open files; returns {changed, unknown: [filenames without a file], warnings, bare: [units given to numbers without one]}. A concentration with a unit the program does not know is left out. An empty cell empties its field, a column the table does not have leaves it alone
   function importTsv(text) {
     const p = parseTsv(text);
+    if (p.headerError || p.widthError) return { changed: 0, unknown: [], bare: [], ...p };
     const open = files();
     const { matches, ambiguous } = matchTableFiles(open.map(f => f.file), p.rows.map(r => r.filename));
     if (ambiguous.length) return { changed: 0, unknown: [], warnings: p.warnings, ambiguous };

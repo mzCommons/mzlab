@@ -55,6 +55,8 @@ function mount(box) {
       FILESICURI.readText(file).then(tx => {
         const r = COMMANDS.run("samples.meta", COMMANDS.GLOBAL, () => importTsv(tx));
         paint(box);
+        if (r.headerError) return msg(box, t("meta.import.header", { columns: r.headerError }), true);
+        if (r.widthError) return msg(box, t("meta.import.width", { row: r.widthError }), true);
         if (r.ambiguous) return msg(box, t("err.file.ambiguousTable", { list: r.ambiguous.join(", ") }), true);
         const more = [r.unknown.length && t("meta.unknown", { list: r.unknown.join(", ") }), r.warnings.length && t("meta.imported.skip", { list: r.warnings.join(", ") }), r.bare.length && t("meta.imported.bare", { unit: r.bare.join(", ") })];
         msg(box, r.changed ? [t("meta.imported", { n: r.changed }), ...more].filter(Boolean).join(" ") : t("meta.imported.none"), !r.changed || r.warnings.length > 0);
