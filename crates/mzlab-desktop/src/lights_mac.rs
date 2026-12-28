@@ -1,13 +1,14 @@
 //! macOS: keeps the three window buttons on the line of the page's header (`lights.rs` has the numbers, `shim/mac-lights.js` measures the line).
-//! The system lays its title bar out again whenever it likes (a new size, title, theme, key window, the end of full screen) and puts the lights back
-//! in its own corner, so the app listens to their frame as well and moves them again within the same turn, before anything is drawn.
+//! The system lays its title bar out again whenever it likes (a new title, size, theme, the end of full screen) and puts the lights back in its own
+//! corner, not always with a note. So the app looks at them at the end of each turn of the main loop and moves them again before that turn is drawn.
 
 use mzlab_desktop::lights;
+use objc2::msg_send;
 use objc2::rc::Retained;
-use objc2::runtime::{AnyObject, NSObject};
-use objc2::{class, define_class, msg_send, sel, ClassType};
-use objc2_foundation::{NSPoint, NSRect, NSString};
-use std::cell::{Cell, RefCell};
+use objc2::runtime::AnyObject;
+use objc2_foundation::{NSPoint, NSRect};
+use std::cell::RefCell;
+use std::ffi::c_void;
 use std::sync::mpsc::channel;
 use tauri::WebviewWindow;
 
@@ -16,34 +17,46 @@ const FULL_SCREEN: usize = 1 << 14;
 /// Closer than this (points) is the same place.
 const SAME: f64 = 0.25;
 
-define_class!(
-    // SAFETY: NSObject asks nothing of its subclasses, and there is no Drop
-    #[unsafe(super(NSObject))]
-    #[name = "MzlabLights"]
-    struct Listener;
+/// `kCFRunLoopBeforeWaiting`: the turn is over.
+const BEFORE_WAITING: usize = 1 << 5;
+/// Core Animation hands the drawing of the turn over at 2,000,000. The first look comes before it, so the system's corner is never seen; the
+/// second one is for a layout made while drawing.
+const LOOKS: [isize; 2] = [1_999_000, 2_100_000];
 
-    impl Listener {
-        #[unsafe(method(mzlabLights:))]
-        fn moved(&self, _note: *mut AnyObject) {
-            again();
+#[link(name = "CoreFoundation", kind = "framework")]
+extern "C" {
+    static kCFRunLoopCommonModes: *const c_void;
+    fn CFRunLoopGetMain() -> *const c_void;
+    fn CFRunLoopAddObserver(rl: *const c_void, observer: *const c_void, mode: *const c_void);
+    fn CFRunLoopObserverCreate(
+        allocator: *const c_void,
+        activities: usize,
+        repeats: u8,
+        order: isize,
+        callout: extern "C" fn(*const c_void, usize, *mut c_void),
+        context: *const c_void,
+    ) -> *const c_void;
+}
+
+extern "C" fn turn_ends(_observer: *const c_void, _activity: usize, _info: *mut c_void) {
+    KEPT.with(|k| {
+        // borrowed already: the lights are being moved right now
+        if let Some(kept) = k.try_borrow_mut().ok().as_mut().and_then(|k| k.as_mut()) {
+            // SAFETY: getters and setters of AppKit on the main thread, on the views the window has now
+            unsafe { kept.place() };
         }
-    }
-);
+    });
+}
 
 struct Kept {
     window: Retained<AnyObject>,
-    listener: Retained<Listener>,
     /// The line of the header, in points under the top of the window.
     y: f64,
-    /// The first light and the bar that holds them, as last listened to: the system can build new ones.
-    heard: Option<[Retained<AnyObject>; 2]>,
     moves: u32,
 }
 
 thread_local! {
     static KEPT: RefCell<Option<Kept>> = const { RefCell::new(None) };
-    /// True while the lights are being moved: their own notes are not news.
-    static BUSY: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Once the window exists, before it is drawn.
@@ -55,7 +68,7 @@ pub fn start(win: &WebviewWindow) {
 pub fn ask(win: &WebviewWindow, css: Option<f64>) -> Option<f64> {
     with(win, move |window, zoom| {
         let y = lights::line(css.unwrap_or(lights::FIRST), zoom)?;
-        let (step, light) = put(window, Some(y))?;
+        let (step, light) = put(window, y)?;
         Some(lights::end(step, light, zoom))
     })?
 }
@@ -80,28 +93,15 @@ fn with<T: Send + 'static>(
     hear.recv().ok()
 }
 
-/// The system moved something: the lights go back to the line.
-fn again() {
-    let window = KEPT.with(|k| Some(k.try_borrow().ok()?.as_ref()?.window.clone()));
-    if let Some(w) = window {
-        put(&w, None);
-    }
-}
-
-/// Puts the lights on the line (a new one with `y`): their step and size, None in full screen (the system shows them in a bar of its own).
-fn put(window: &AnyObject, y: Option<f64>) -> Option<(f64, f64)> {
-    if BUSY.replace(true) {
-        return None;
-    }
-    let out = KEPT.with(|k| {
-        let mut k = k.borrow_mut();
+/// Puts the lights on a new line: their step and size, None in full screen (the system shows them in a bar of its own).
+fn put(window: &AnyObject, y: f64) -> Option<(f64, f64)> {
+    KEPT.with(|k| {
+        let mut k = k.try_borrow_mut().ok()?;
         let kept = k.get_or_insert_with(|| Kept::new(window));
-        kept.y = y.unwrap_or(kept.y);
-        // SAFETY: getters and setters of AppKit on the main thread, on the views the window has now
+        kept.y = y;
+        // SAFETY: as in `turn_ends`
         unsafe { kept.place() }
-    });
-    BUSY.set(false);
-    out
+    })
 }
 
 /// The close, minimise and zoom buttons.
@@ -120,25 +120,16 @@ unsafe fn above(view: &AnyObject) -> Option<&AnyObject> {
 
 impl Kept {
     fn new(window: &AnyObject) -> Kept {
-        // SAFETY: plain notes of the window; the listener lives as long as the app
+        // SAFETY: plain calls of Core Foundation with a function that lives as long as the app; the window is kept alive
         unsafe {
-            let listener: Retained<Listener> = msg_send![Listener::class(), new];
-            for name in [
-                "NSWindowDidResizeNotification",
-                "NSWindowDidEndLiveResizeNotification",
-                "NSWindowDidExitFullScreenNotification",
-                "NSWindowDidBecomeKeyNotification",
-                "NSWindowDidResignKeyNotification",
-                "NSWindowDidChangeBackingPropertiesNotification",
-            ] {
-                listen(&listener, name, window);
+            for order in LOOKS {
+                let none = std::ptr::null();
+                let look = CFRunLoopObserverCreate(none, BEFORE_WAITING, 1, order, turn_ends, none);
+                CFRunLoopAddObserver(CFRunLoopGetMain(), look, kCFRunLoopCommonModes);
             }
-            let window: Retained<AnyObject> = msg_send![window, self];
             Kept {
-                window,
-                listener,
+                window: msg_send![window, self],
                 y: lights::FIRST,
-                heard: None,
                 moves: 0,
             }
         }
@@ -153,7 +144,6 @@ impl Kept {
         let all = buttons(&window)?;
         let bar = above(all[0])?;
         let holder = above(bar)?;
-        self.hear([all[0], holder]);
         let win: NSRect = msg_send![&*window, frame];
         let [first, second] = [all[0], all[1]].map(|b| {
             let f: NSRect = msg_send![b, frame];
@@ -187,35 +177,6 @@ impl Kept {
         }
         Some((step, light.width))
     }
-
-    /// Listens to the frames of the views the window has now.
-    unsafe fn hear(&mut self, views: [&AnyObject; 2]) {
-        let same = |old: &[Retained<AnyObject>; 2]| {
-            old.iter().zip(views).all(|(a, b)| std::ptr::eq(&**a, b))
-        };
-        if self.heard.as_ref().is_some_and(same) {
-            return;
-        }
-        let center: Retained<AnyObject> = msg_send![class!(NSNotificationCenter), defaultCenter];
-        let name = NSString::from_str(FRAME);
-        for old in self.heard.iter().flatten() {
-            let _: () =
-                msg_send![&*center, removeObserver: &*self.listener, name: &*name, object: &**old];
-        }
-        for v in views {
-            let _: () = msg_send![v, setPostsFrameChangedNotifications: true];
-            listen(&self.listener, FRAME, v);
-        }
-        self.heard = Some(views.map(|v| msg_send![v, self]));
-    }
-}
-
-const FRAME: &str = "NSViewFrameDidChangeNotification";
-
-unsafe fn listen(to: &Listener, name: &str, of: &AnyObject) {
-    let center: Retained<AnyObject> = msg_send![class!(NSNotificationCenter), defaultCenter];
-    let name = NSString::from_str(name);
-    let _: () = msg_send![&*center, addObserver: to, selector: sel!(mzlabLights:), name: &*name, object: of];
 }
 
 pub fn look(win: &WebviewWindow) -> serde_json::Value {
