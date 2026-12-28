@@ -36,7 +36,7 @@ A pixel is `IMS:1000050 position x` and `IMS:1000051 position y` in the mzML, fr
 What is before the cut is read, and the spectra or traces that are not whole are counted. `.mcd` needs the text at its end. A file with nothing to read is `err.file.exchangeDamaged`, with the part that does not add up in the detail.
 
 ## On the page
-`.bin`, `.pos`, `.im` and `.op` are endings of other files too. A reader takes one only when its start makes sense. An `.xml` goes to the module only when it has `<prawn_file` (`variante` in `lettori-modulo.js`). A `.raw` that starts with `SOFH` takes the ending `.trift` on the page, as `.penx` in `small-formats.md`; the reader gives the name back. The app opens `.epos`, `.mcd` and `.sac` with a double click, not the common endings.
+`.bin`, `.pos`, `.im` and `.op` are endings of other files too. A reader takes one only when its start makes sense. An `.xml` goes to the module only when it has `<prawn_file` (`variante` in `lettori-modulo.js`). A `.raw` that starts with `SOFH` takes the ending `.trift` on the page (`.TRIFT` for `.RAW`), as `.penx` in `small-formats.md`; the reader gives the name back. The app opens `.epos`, `.mcd` and `.sac` with a double click, not the common endings.
 
 ## Checks
 - `tests/rare.rs`, `reader_mutations.rs` and the fuzz target `lettori_rare` use the writers of `tests/common_rare` (invented numbers). `tests/test_lettori_parita_rare.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_rare.py`.

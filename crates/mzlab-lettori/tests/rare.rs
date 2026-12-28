@@ -192,7 +192,13 @@ fn a_cut_shrimp_file_says_what_is_missing() {
 
 #[test]
 fn a_pass_of_the_beam_of_a_trift_is_a_spectrum() {
-    for name in ["a.raw", "a.RAW", "a.trift"] {
+    let names = [
+        ("a.raw", "a.raw"),
+        ("a.RAW", "a.RAW"),
+        ("a.trift", "a.raw"),
+        ("a.TRIFT", "a.RAW"),
+    ];
+    for (name, disk) in names {
         let mut l = read(name, rare::trift()).unwrap();
         assert_eq!(l.format().id(), "trift");
         assert_eq!(lost(&mut *l), 0);
@@ -214,7 +220,9 @@ fn a_pass_of_the_beam_of_a_trift_is_a_spectrum() {
         let h = l.mzml_header(0).unwrap().unwrap();
         assert_eq!(h.acquired.as_deref(), Some("2020-01-02T03:04:05"));
         let text = mzml(&mut *l);
-        assert!(!text.contains(".trift"));
+        // the name on the disk, and no word of Thermo
+        assert!(text.contains(&format!("{disk}\"")), "{disk}");
+        assert!(!text.contains("Thermo"));
         assert!(text.contains("MS:1000129"), "negative");
     }
 }

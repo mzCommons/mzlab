@@ -11,7 +11,9 @@ use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRAT
 const FORMAT: &str = "WinCadence";
 const EXTENSIONS: [&str; 1] = [".raw"];
 /// The ending the page gives to such a file, so that it does not choose the module of Thermo (`openFormats` of `upload-helpers.js`).
-const ON_THE_PAGE: &str = ".trift";
+const ON_THE_PAGE: [&str; 2] = [".trift", ".TRIFT"];
+/// The endings it had, in the same order: the program of the instrument writes capitals.
+const ON_DISK: [&str; 2] = [".raw", ".RAW"];
 const MAGIC: &[u8] = b"SOFH";
 const END: &str = "EOFH";
 /// The head is filled with spaces to `HeaderSize`.
@@ -44,14 +46,16 @@ pub const ENTRY: ReaderEntry = ReaderEntry {
 };
 
 fn member(fs: &FileSet) -> Option<usize> {
-    fs.find(EXTENSIONS[0]).or_else(|| fs.find(ON_THE_PAGE))
+    fs.find(EXTENSIONS[0]).or_else(|| fs.find(ON_THE_PAGE[0]))
 }
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let i = member(&fs).ok_or_else(|| fs.not_accepted())?;
     let mut m = fs.members.remove(i);
-    if let Some(stem) = m.name.strip_suffix(ON_THE_PAGE) {
-        m.name = format!("{stem}{}", EXTENSIONS[0]);
+    for (page, disk) in ON_THE_PAGE.into_iter().zip(ON_DISK) {
+        if let Some(stem) = m.name.strip_suffix(page) {
+            m.name = format!("{stem}{disk}");
+        }
     }
     let reader = PlainReader::open(ENTRY.id, crate::not_carried::TRIFT, m, |file, name| {
         let (part, points) = find(file, name, limits)?;
@@ -287,6 +291,8 @@ fn find(file: &mut File, name: &str, limits: &Limits) -> Result<(Part, Passes)> 
         ("source", "MS:1000402", "secondary ionization"),
         ("analyzer", "MS:1000084", "time-of-flight"),
     ];
+    // by its ending it would be a file of Thermo
+    p.about.source = vec![("MS:1000776", "scan number only nativeID format")];
     p.about.acquired = head.date();
     let field = |(k, v): &(String, String)| {
         let f = Field::new("wincadence", k, v);
