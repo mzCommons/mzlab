@@ -62,7 +62,7 @@ function recordAssignment(a, r, res, q, p, excluded, reviewerName) {
     decidedLevel:a.level || null, reviewer:reviewerName, checks:p?.res?.gates, warnings:res.flags,
     proposalSubject:p?.res?.best?.name,
     massError:r.dprec, massErrorUnit:res.unit, tolerancePpm:res.unit === "ppm" && !res.whole ? res.tolv : null,
-    thresholds:LV()?.thresholds?.(), excludedPeaks:excluded });
+    thresholds:LV()?.thresholds?.(), excludedPeaks:excluded, evidenceScope:r.scope });
   sessionLedger.append(scope, { ...row, updated:a.on, status:row.mode === "analog" ? "analog" : "assigned" });
   clearRecord.set(a, () => sessionLedger.append(scope, { ...row, status:"cleared", decidedLevel:null }));
 }
@@ -78,12 +78,12 @@ export function wireAssign(/** @type {HTMLElement} */ b, /** @type {any} */ res,
     const sel = /** @type {HTMLSelectElement | null} */ (root.querySelector("#idn-lvl")), p = proposal(res, r);
     /** @type {Assignment} */ const a = { key: res.key, name: String(r.name || ""), ik: String(r.ik || ""), formula: String(r.formula || ""), smiles: smi, adduct: String(r.type || ""), lib: String(r.lib || ""), accession: String(r.accession || ""),
       ent: r.ent, cos: r.cos, shared: r.shared, level: sel ? sel.value : "", proposed: p ? p.proposed : "", on: new Date().toISOString() };
-    if (!camp) { DONE.set(res.key, a); recordAssignment(a, r, res, q, p, excluded, null); log("library_assign", { ...a, key: undefined }); redraw(); return; }
+    if (!camp) { DONE.set(res.key, a); recordAssignment(a, r, res, q, p, excluded, null); log("library_assign", { ...a, key: undefined, evidenceScope: r.scope }); redraw(); return; }
     // in a campaign the engine decides whether the decision is valid: nothing is marked until it has been saved
     const by = /** @type {HTMLInputElement | null} */ (root.querySelector("#idn-by")), msg = root.querySelector("#idn-asg-msg"), say = (/** @type {string} */ t) => { if (msg) msg.textContent = t; };
     const who = by ? by.value.trim() : ""; if (!who) { say(I18N.t("bn.idn.asg.needBy")); if (by) by.focus(); return; }
     rememberReviewer(who); go.disabled = true; say(I18N.t("bn.idn.asg.saving"));
-    saveAssignment(camp, r, a.level, res.mode === "analog", who).then(x => { DONE.set(res.key, a); recordAssignment(a, r, res, q, p, excluded, who); log("library_assign", { ...a, key: undefined, campaign: camp.root }); redraw(); const m = b.querySelector("#idn-asg-msg"); if (m) m.textContent = I18N.t(x.wrote ? "bn.idn.asg.saved" : "bn.idn.asg.downloaded", { path: x.path }); },
+    saveAssignment(camp, r, a.level, res.mode === "analog", who).then(x => { DONE.set(res.key, a); recordAssignment(a, r, res, q, p, excluded, who); log("library_assign", { ...a, key: undefined, evidenceScope: r.scope, campaign: camp.root }); redraw(); const m = b.querySelector("#idn-asg-msg"); if (m) m.textContent = I18N.t(x.wrote ? "bn.idn.asg.saved" : "bn.idn.asg.downloaded", { path: x.path }); },
       (/** @type {any} */ e) => { go.disabled = false; say(I18N.t("bn.idn.asg.notSaved", { why: String((e && e.params && e.params.detail) || (e && e.message) || e) })); });
   };
   const clr = /** @type {HTMLElement | null} */ (root.querySelector("#idn-asg-clear"));

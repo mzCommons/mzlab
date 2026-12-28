@@ -123,6 +123,7 @@ fn an_exact_spectrum_leads_its_compound_before_a_better_scored_analogue() {
     );
     assert_eq!(c["spectra"][0]["score_kind"], "entropy");
     assert_eq!(c["spectra"][1]["score_kind"], "modified_cosine");
+    assert!(c["spectra"][1].get("fragment_evidence").is_none());
     // the next compound is only an analogue: its score is of another kind and gives no lead
     assert_eq!(v["compounds"][1]["badge"], "analog");
     assert_eq!(v["flags"]["items"], json!([]));
@@ -183,6 +184,12 @@ fn the_result_limit_keeps_all_tied_alternatives_in_either_input_order() {
         assert_eq!(names(&result), labels);
         for compound in result["compounds"].as_array().unwrap() {
             assert_eq!(&compound["spectra"][0]["score"], score);
+            let evidence = &compound["spectra"][0]["fragment_evidence"];
+            assert_eq!(evidence["contradictory_absent"], json!([]));
+            assert_eq!(
+                evidence["supporting_pairs"].as_array().unwrap().len(),
+                PEAKS.len()
+            );
         }
         records.reverse();
     }
@@ -237,4 +244,70 @@ fn equal_scores_from_different_match_kinds_do_not_extend_the_cutoff() {
     assert_eq!(names(&both), ["Exact", "Analogue"]);
     let first = ask(&records, prec, json!({"top": 1, "analogs": true}));
     assert_eq!(names(&first), ["Exact"]);
+}
+
+#[test]
+fn fragment_evidence_stays_with_each_reference_and_polarity() {
+    let mut records = [rec("Alpha", 'A'), rec("Alpha", 'A'), rec("Beta", 'B')];
+    let prec = records[0].prec;
+    records[1].adduct = "[M+Na]+";
+    records[1].peaks[1].0 = (PEAKS[0].0 + PEAKS[1].0) / 2.0;
+    records[2].mode = "Negative";
+    records[2].adduct = "[M-H]-";
+    for _ in 0..2 {
+        let v = ask(&records, prec, json!({}));
+        assert_eq!(names(&v), ["Alpha"]);
+        let spectra = v["compounds"][0]["spectra"].as_array().unwrap();
+        assert_eq!(spectra.len(), 2);
+        for s in spectra {
+            let e = &s["fragment_evidence"];
+            assert_eq!(e["library_polarity"], 1);
+            let pairs = s["pairs"].as_array().unwrap();
+            let indices: Vec<_> = (0..pairs.len()).collect();
+            assert_eq!(e["supporting_pairs"], json!(indices));
+            assert!(pairs.iter().all(|p| p["kind"] == "direct"));
+            if s["adduct"] == "[M+Na]+" {
+                assert_eq!(pairs.len(), PEAKS.len() - 1);
+                assert_eq!(e["contradictory_absent"], json!([1]));
+            } else {
+                assert_eq!(s["adduct"], "[M+H]+");
+                assert_eq!(pairs.len(), PEAKS.len());
+                assert_eq!(e["contradictory_absent"], json!([]));
+            }
+        }
+        let negative = ask(&records, prec, json!({"pol": -1}));
+        assert_eq!(names(&negative), ["Beta"]);
+        let s = &negative["compounds"][0]["spectra"][0];
+        assert_eq!(s["adduct"], "[M-H]-");
+        assert_eq!(s["fragment_evidence"]["library_polarity"], -1);
+        records.reverse();
+    }
+}
+
+#[test]
+fn an_extra_isolation_window_peak_is_not_a_contradiction() {
+    let mut r = rec("Alpha", 'A');
+    let prec = r.prec;
+    // A weak library-only peak and an unrelated query-only peak.
+    r.peaks[0] = ((PEAKS[0].0 + PEAKS[1].0) / 2.0, PEAKS[2].1 / 20.0);
+    let v = ask(
+        &[r],
+        prec,
+        json!({
+            "acquisition": "DIA", "ms1_mz": prec,
+            "window_lo": prec.floor(), "window_hi": prec.ceil(), "frag_ppm": 10
+        }),
+    );
+    assert_eq!(v["isolation"]["source"], "ms1_peak");
+    let s = &v["compounds"][0]["spectra"][0];
+    assert_eq!(s["matched"], PEAKS.len() - 1);
+    assert_eq!(v["query"]["mz"].as_array().unwrap().len(), PEAKS.len());
+    assert_eq!(s["fragment_evidence"]["contradictory_absent"], json!([]));
+    assert_eq!(
+        s["fragment_evidence"]["supporting_pairs"]
+            .as_array()
+            .unwrap()
+            .len(),
+        PEAKS.len() - 1
+    );
 }
