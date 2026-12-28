@@ -28,3 +28,5 @@ def test_the_installer_closes_only_mzlab_and_before_it_changes_anything():
     close = re.search(r"^!macro MZLAB_CLOSE_OWN\n(.*?)^!macroend", ours, re.S | re.M)[1]
     assert ours.count("RmShutdown(") == close.count("RmShutdown(") == 1
     assert "RestartManager_RegisterFile" not in close      # with the file, Windows would close whoever has it open
+    say = ours.index("MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST $MzlabStop")
+    assert ours.index("nsis_tauri_utils::RunAsUser") < ours.index("SetWindowPos(p $HWNDPARENT, p -1") < say      # the old version is open again and does not cover the message
