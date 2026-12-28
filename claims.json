@@ -151,25 +151,6 @@
     ],
     "seen": 1798500874
   },
-  "TARGETS-SATURATED": {
-    "branch": "claude/project-thread-xtz020",
-    "created": 1798500536,
-    "expires": 1798514936,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_quant_targets.rs",
-      "crates/mzlab-cli/src/quant_targets_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-feat/src/quant_targets/gates.rs",
-      "crates/mzlab-feat/src/quant_targets/run.rs",
-      "crates/mzlab-feat/tests/quant_targets.rs",
-      "docs/agenti/quant-targets.md",
-      "docs/schemi/steps-cli-1.json",
-      "mzlab/web/lang/en/errors-n-w.js"
-    ],
-    "seen": 1798500536
-  },
   "TPTAB-NO-TIMES-ZERO": {
     "branch": "claude/project-thread-2ozqd3",
     "checkout": "dbedc5bc018e4cf0a8c7747d66ec2137",
