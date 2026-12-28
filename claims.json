@@ -1,4 +1,20 @@
 {
+  "AG-WASM-WEIGHT": {
+    "branch": "ag/wasm-weight-motore",
+    "created": 1798463051,
+    "expires": 1798477451,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/adduct_table.rs",
+      "crates/mzlab-core/src/cespread.rs",
+      "crates/mzlab-core/src/origin.rs",
+      "crates/mzlab-core/src/readers/outcome.rs",
+      "crates/mzlab-core/src/readers/tests.rs",
+      "crates/mzlab-core/src/upload/identity.rs"
+    ],
+    "seen": 1798463051
+  },
   "CHROMELEON-RAW-INSIDE": {
     "branch": "claude/project-thread-cbilaj",
     "checkout": "6dbae9c4f75242979aaa002bc77314fc",
