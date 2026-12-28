@@ -6,6 +6,12 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Added
+- **In silico fragmentation in Flow names the fragments**: for each peak that a candidate structure explains, a second table gives the formula of the fragment ion, its theoretical m/z, the error and the neutral loss. Turn it off with "Name the fragments" in the step (#8594).
+
+### Fixed
+- In silico fragmentation no longer explains a peak with an ion that would have fewer than zero hydrogens. The score of a candidate can go down slightly where that happened (#8594).
+
 ## [1.4.0] - 2026-12-28
 
 ### Added
