@@ -13,6 +13,7 @@
   },
   "LIP-MS2-SUPPORT": {
     "branch": "codex/lipid-support",
+    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
     "created": 1798448522,
     "expires": 1798534922,
     "lease": 86400,
