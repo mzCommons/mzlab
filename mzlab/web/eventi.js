@@ -329,6 +329,7 @@ function newSpec(from, r0, r1, k, link = from.id, extra = {}) {
   s.el.classList.remove("drag");
   
   stackAfter(s, from); relayout(); fitHost();
+  if (s.uv && from.type === "mrm") fitAddedPlot(s);
   // Do NOT reveal(s) so the viewport does not shift randomly
   return openWithUndo(s, frozen);
 }
@@ -492,7 +493,16 @@ Q("#np-map").onclick = () => {
   if (d) { reveal(openWithUndo(addPanel("map", { k: d.k, tab: suTab("trace"), mapKind: "pda" }))); return; }
   const f = scanFiles(tabFiles("full").filter(x => x.vis))[0] || scanFiles(tabFiles("full"))[0]; reveal(openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full" })));
 };
-Q("#np-mrm").onclick = () => reveal(openWithUndo(addPanel("mrm", { imode: "man", intf: "all", intfFixed: true })));
+// Only register the new row. Existing manual heights must still veto auto-fit.
+function fitAddedPlot(/** @type {Pannello} */ p) {
+  trackAutomaticPlots([p]);
+  fitPlotHeightsNow();
+}
+Q("#np-mrm").onclick = () => {
+  const p = addPanel("mrm", { imode: "man", intf: "all", intfFixed: true });
+  fitAddedPlot(p);
+  reveal(openWithUndo(p));
+};
 const closeAllBtn = Q("#np-closeall");
 if (closeAllBtn) closeAllBtn.onclick = () => closeAllPanels();
 let rzRaf = 0; addEventListener("resize", () => { fitWidth(); if (!rzRaf) rzRaf = FRAME.next(() => { rzRaf = 0; tabPanels().forEach(drawSized); }); });
