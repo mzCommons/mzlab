@@ -77,6 +77,7 @@
   },
   "UI-ROLLOUT-CHART": {
     "branch": "codex/chart-menu-9078",
+    "checkout": "f16994ce639b4a748b18b5ec86345e20",
     "created": 1798486369,
     "expires": 1798500769,
     "lease": 14400,
