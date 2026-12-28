@@ -69,5 +69,19 @@
       "tests_e2e/e2e_normative_screen.py"
     ],
     "seen": 1798488017
+  },
+  "UI-ROLLOUT-DRAW": {
+    "branch": "codex/drawing-menu-height-9091",
+    "created": 1798488570,
+    "expires": 1798502970,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/app-panels.css",
+      "mzlab/web/disegno-menu.js",
+      "tests_e2e/e2e_disegno_menu.py",
+      "tests_e2e/e2e_menu_link.py"
+    ],
+    "seen": 1798488570
   }
 }
