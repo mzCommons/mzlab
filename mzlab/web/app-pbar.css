@@ -73,6 +73,8 @@ html.sito-nodl #dlrow{display:none}   /* set by sito.js in the head: help.js rem
 /* the tools row of Data (back, file, undo, + panels, Method) stays in view under the header while the panels scroll; #pbar sticks under it (pbar.js sets --tbh). Above the panels (front() counts up from 10), below the header (6000) and the expanded panel (9000). */
 #tools{overflow-y:hidden}   /* a bar that scrolls sideways must not scroll up and down: with the pointer over it the wheel moved its content and cut it, instead of the page */
 #v-workspace[data-work=panels] #tools{position:sticky;top:var(--hh,40px);z-index:5600;background:var(--bg);box-shadow:0 4px 0 var(--bg)}
+/* Keep MRM actions below the two sticky rows while scrolling to manual results. */
+#v-workspace:has(> #manint:not([hidden])) .pnl.mrm > .hd{position:sticky;top:calc(var(--hh,40px) + var(--pbh,0px));z-index:4;background:var(--panel)}
 .xbl-pop{position:fixed;z-index:60;max-width:min(520px,calc(100vw - 16px));overflow:auto;overscroll-behavior:contain;touch-action:manipulation}.xbl-pop p{margin:0}.xbl-pop .xbl-h,.xbl-pop .xbl-win,.xbl-pop .xbl-none{color:var(--muted)}.xbl-skip{margin:0;padding-left:16px}.xbl-tab .xbl-ratio{font-weight:600}.xbl-tab .xbl-why{color:var(--muted)}
 .xbl-tab th,.xbl-tab td{white-space:nowrap;font-variant-numeric:tabular-nums}.xbl-pop .xb-row{justify-content:flex-start}
 .xbl-pop select{min-height:24px}@media (pointer:coarse){.xbl-pop select{min-height:40px}}
