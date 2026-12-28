@@ -13,6 +13,10 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 - **Bruker FT-ICR images** (solariX) whose spectra are in `.mcf` files, with no `analysis.baf`, open on the site, in the app and in the CLI. The masses are those of the instrument's own calibration (#8739).
 - **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).
+- "Open link" with a USI opens the file at its scan.
+- **One file out of a public .zip**: in "Open link", "Look inside" lists the files of an archive, and only the ones you tick are downloaded. In the CLI: `file fetch LINK --in FILE.zip`.
+- An address of the site with `?open=` and a code (`?open=PXD000001`) opens the "Open link" window with the code in the field.
+- "Go to scan" in the search box shows an MS2 scan in the MS2 panel, beside its Full Scan.
 - Advion expression CMS `.datx` runs open on the site, in the app and in the CLI: the profile of every scan, with polarity, source and tune settings. A copy cut short opens with the scans it has (#8727).
 - **Waters UNIFI packages (`.uep`)** open on the site, in the app and in the CLI: each injection is a run of its own, with its low and high energy spectra, the lock mass channel, the traces and the lock mass correction, which the header of a scan tells. A package that was cut opens with what it holds. A package with ion mobility is told: mzLab does not read its drift times yet (#8738).
 - **Lock mass correction on or off** for Waters UNIFI packages: a row in the «Scan functions» menu of the file, `--lock-mass off` in the CLI and in the MCP tools, `lock_mass` in a Flow plan. Off, the m/z are as the instrument measured them (#8738).

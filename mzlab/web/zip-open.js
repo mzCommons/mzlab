@@ -74,7 +74,8 @@ async function sweep() {
   if (!names.length) return;
   try {
     const dir = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("mzlab")).getDirectoryHandle("conv");
-    for (const t of names) await dir.removeEntry(t).catch(() => {});
+    // a file still held by a worker that was just closed waits for the next sweep
+    for (const t of names) await dir.removeEntry(t).catch(e => { if (e?.name !== "NotFoundError") temps.push(t); });
   } catch (_) { /* gone, or a later start removes them */ }
 }
 

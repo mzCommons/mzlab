@@ -18,8 +18,8 @@ mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.jso
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--axis` | da\|ppm | da\|ppm |
-| `--polarity` | string | + or - |
+| `--axis` | da\|ppm | axis |
+| `--polarity` | string | polarity |
 | `--emit-set` | path | plan instances |
 | `--out` | path | output |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
