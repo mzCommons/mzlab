@@ -140,6 +140,8 @@ Output: JSON, schema `glycan/1`.
 
 Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
+See also: [`ion formula`](#ion-formula), `ms2 annotate`.
+
 ## `ion read`
 
 Reads text or rows.

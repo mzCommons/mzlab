@@ -98,7 +98,7 @@ See also: [`table compare`](#table-compare), `spectrum get`, `file index`.
 A feature's slots.
 
 ```
-mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]
+mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]
 ```
 
 | Argument | Kind | Required |
@@ -110,9 +110,9 @@ mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]
 | `--id` | string | step or channel id |
 | `--links` | string | ms2links/1 file |
 | `--pillars` | string | pillars/1 file |
-| `--out` | path | output file |
 | `--samples` | path | samples/1 file |
 | `--estimates` | string | quant.semi_estimate CSV |
+| `--out` | path | output file |
 
 Output: JSON, schema `feature-slots/1`.
 
@@ -125,7 +125,7 @@ See also: [`table row`](#table-row), `dad spectrum`, `features.ms2_link`, `tp.pi
 Feature HTML card.
 
 ```
-mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]
+mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json]
 ```
 
 | Argument | Kind | Required |
@@ -273,7 +273,7 @@ See also: [`table attrib`](#table-attrib), `spectrum export`, [`table row`](#tab
 Attribution CSV.
 
 ```
-mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]
+mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv]
 ```
 
 | Argument | Kind | Required |
@@ -296,7 +296,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 Transformation products.
 
 ```
-mzlab-cli table products TABLE.mzfeat [--samples FILE.json] [--out PATH]
+mzlab-cli table products TABLE.mzfeat [--samples FILE.json]
 ```
 
 | Argument | Kind | Required |
@@ -314,12 +314,36 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 See also: `tp.link`, `tp.pillars`, `quant.kinetics`, [`table kinetics`](#table-kinetics).
 
+## `table qc`
+
+Quality control.
+
+```
+mzlab-cli table qc TABLE.mzfeat
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--samples` | path | samples/1 file |
+| `--view` | path | what to show |
+| `--out` | path | output file |
+
+Output: JSON, schema `qc/2`.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: `table.drift`, `peak qc`, `quant carryover`.
+
 ## `table kinetics`
 
 A feature over time.
 
 ```
-mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]
+mzlab-cli table kinetics TABLE.mzfeat --id N
 ```
 
 | Argument | Kind | Required |
@@ -329,8 +353,8 @@ mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--id` | string | step or channel id |
-| `--out` | path | output file |
 | `--samples` | path | samples/1 file |
+| `--out` | path | output file |
 
 Output: JSON, schema `kin-series/1`.
 
@@ -394,7 +418,7 @@ See also: `features.pair`, [`table polpair`](#table-polpair), `quant union`, `fe
 Same mass in ESI+/ESI-.
 
 ```
-mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...] [--out PATH]
+mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -418,7 +442,7 @@ See also: [`table pair`](#table-pair), [`table row`](#table-row).
 Two tables, row by row.
 
 ```
-mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]
+mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]
 ```
 
 | Argument | Kind | Required |
@@ -435,6 +459,6 @@ mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|c
 
 Output: JSON, schema `tablediff/1`.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).
 
 See also: [`table compare`](#table-compare), `features.align`.

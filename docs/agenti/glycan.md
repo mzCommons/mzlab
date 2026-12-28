@@ -10,7 +10,8 @@ MS2 evidence, `wurcs.rs` text form, `answer.rs` order, confidence and JSON out),
 - `composition.confidence` and `structure.confidence` are separate. The second is always `unresolved`, with the list of what stays open.
 - `composition.confidence`: `mass_only` (no residue class shown by a peak), `partial` (some shown, or MS2 at nominal mass), `fragments` (three peaks or more,
   every class shown, a fifth of the intensity explained), `contradicted` (two different marker ions of a class that the composition lacks).
-- `status`: `none`, `single` (one candidate leads), `ambiguous` (several lead), `contradicted` (none is left). A candidate leads when it explains at least 0.9 of the
+- `status`: `none`, `single` (one candidate leads), `ambiguous` (several lead), `contradicted` (none is left). `among: residues_searched` says beside it that
+  the verdict covers only the residues named in the request. A candidate leads when it explains at least 0.9 of the
   best explained share, or is within 0.03 of it.
 - `same_formula` names the other compositions with the same atoms. Hex + NeuAc and dHex + NeuGc are one example: no mass accuracy separates them, only fragments.
 - `class_hints` (N-glycan core, high mannose, core fucose, sialylated) say `composition` or `fragments` as their basis. They are possible classes, not proof.

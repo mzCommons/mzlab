@@ -9,6 +9,7 @@ use serde_json::Value;
 const LOW: f64 = 100.0;
 const HIGH: f64 = 500.0;
 const GAP: u32 = 0;
+const BOOL: u32 = 3;
 const F32: u32 = 10;
 
 fn schema(fields: &[(u32, &str)]) -> Vec<(u32, String)> {
@@ -17,6 +18,15 @@ fn schema(fields: &[(u32, &str)]) -> Vec<(u32, String)> {
 
 /// One full scan; `tune`: the voltages of the records of the tune data, two per record.
 fn file(tune: &[f32]) -> Vec<u8> {
+    let trailer = schema(&[
+        (F32, "Ion Injection Time (ms):"),
+        (F32, "Elapsed Scan Time (sec):"),
+    ]);
+    let record: Vec<u8> = [3.0f32, 0.5].iter().flat_map(|v| v.to_le_bytes()).collect();
+    file_with(tune, &trailer, &record)
+}
+
+fn file_with(tune: &[f32], trailer: &[(u32, String)], record: &[u8]) -> Vec<u8> {
     let p = FtPacket {
         low: LOW as f32,
         high: HIGH as f32,
@@ -50,25 +60,19 @@ fn file(tune: &[f32]) -> Vec<u8> {
         ];
         ms.tune(&fields, records);
     }
-    let trailer = schema(&[
-        (F32, "Ion Injection Time (ms):"),
-        (F32, "Elapsed Scan Time (sec):"),
-    ]);
     let tail = MsTail {
-        schema: &trailer,
+        schema: trailer,
         instrument: Instrument::EXPLORIS,
         times: (0.0, 0.01),
         mass: (LOW, HIGH),
     };
     let event = Event::ftms_full(true, LOW, HIGH, 4.0e12);
-    let record: Vec<u8> = [3.0f32, 0.5].iter().flat_map(|v| v.to_le_bytes()).collect();
-    ms.finish(&tail, |_| event.v66(), |_| record.clone())
+    ms.finish(&tail, |_| event.v66(), |_| record.to_vec())
         .unwrap();
     f.bytes_with(None, Checksum::Right)
 }
 
-/// `origin key=value unit` of the fields that come from the tune data.
-fn tune_fields(b: Vec<u8>) -> Vec<String> {
+fn method(b: Vec<u8>) -> Value {
     let set = FileSet {
         members: vec![Member {
             name: "tune.raw".into(),
@@ -78,10 +82,18 @@ fn tune_fields(b: Vec<u8>) -> Vec<String> {
         }],
     };
     let mut r = mzlab_lettori::open(set, &Limits::sito()).unwrap();
-    let doc: Value = serde_json::from_str(&r.method(0).unwrap()).unwrap();
+    serde_json::from_str(&r.method(0).unwrap()).unwrap()
+}
+
+/// `origin key=value unit` of the fields that come from the tune data, after those of the trailer (`of_trailer`: one of its keys).
+fn tune_fields(b: Vec<u8>) -> Vec<String> {
+    tune_fields_after("Ion Injection Time (ms)", &method(b))
+}
+
+fn tune_fields_after(of_trailer: &str, doc: &Value) -> Vec<String> {
     let s = |v: &Value| v.as_str().unwrap_or("-").to_string();
     let fields = doc["fields"].as_array().unwrap();
-    assert!(fields.iter().any(|f| f["key"] == "Ion Injection Time (ms)"));
+    assert!(fields.iter().any(|f| f["key"] == of_trailer));
     fields
         .iter()
         .filter(|f| s(&f["origin"]).starts_with("thermo-raw:TuneData"))
@@ -111,4 +123,16 @@ fn the_tune_values_are_fields_named_by_their_titles() {
 fn a_file_without_tune_data_or_with_a_cut_record_has_no_tune_fields() {
     assert!(tune_fields(file(&[])).is_empty());
     assert!(tune_fields(file(&[41.5])).is_empty());
+}
+
+/// A GC triple quadrupole writes one flag per scan as its whole trailer: it is read, and the tune data after it too.
+#[test]
+fn a_trailer_of_one_flag_is_read_and_does_not_hide_the_tune_data() {
+    let flag = schema(&[(BOOL, "Scan Has Saturated Peaks:")]);
+    let doc = method(file_with(&[41.5, -37.5], &flag, &[1]));
+    assert_eq!(tune_fields_after("Scan Has Saturated Peaks", &doc).len(), 2);
+    assert!(
+        !doc["warnings"].to_string().contains("Scan trailer"),
+        "{doc}"
+    );
 }

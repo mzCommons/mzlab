@@ -9,6 +9,7 @@
     "settings",
     "assumptions",
     "status",
+    "among",
     "n_found",
     "n_leading",
     "truncated",
@@ -115,6 +116,10 @@
         "contradicted"
       ],
       "description": "`single`: one composition leads among the residues searched (`settings.residues`), not among all glycans; `ambiguous`: several do."
+    },
+    "among": {
+      "const": "residues_searched",
+      "description": "What `status` speaks of: the compositions of the residues in `settings.residues`, not all glycans. A residue left out is never proposed."
     },
     "n_found": {
       "type": "integer",

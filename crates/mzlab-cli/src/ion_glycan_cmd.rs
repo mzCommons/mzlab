@@ -38,7 +38,7 @@ usage: mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set NAME=VALUE...] | --re
   --json         the only format (accepted so that the command reads like the others)
   --out PATH     write there instead of the standard output
 
-The answer is `glycan/1`: {settings, assumptions, status (none|single|ambiguous|contradicted), n_found, n_leading, truncated, ms2, candidates: [{name, counts,
+The answer is `glycan/1`: {settings, assumptions, status (none|single|ambiguous|contradicted), among (residues_searched), n_found, n_leading, truncated, ms2, candidates: [{name, counts,
 formula, adduct, err_ppm, composition: {confidence (fragments|partial|mass_only|contradicted), same_formula, shown, not_shown, against, explained_share},
 structure: {confidence (always unresolved), open, class_hints, wurcs}, fragments}]}. Exit codes: 0 also with no candidate; 2 a bad option, number or
 request; 4 a file that cannot be read; 6 --out.

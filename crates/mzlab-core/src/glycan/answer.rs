@@ -387,6 +387,8 @@ pub fn run(r: &Request) -> Result<String> {
     write_settings(j, r, &adducts);
     names(j, "assumptions", &assumptions(r, p.nominal(), used > 0));
     word(j, "status", status);
+    // said beside the verdict: a residue left out of the search is never proposed
+    word(j, "among", "residues_searched");
     int(j, "n_found", n_found);
     int(j, "n_leading", lead);
     flag(j, "truncated", cut);
