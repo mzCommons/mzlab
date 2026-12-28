@@ -61,7 +61,25 @@ fn always_written(ole: &Ole) -> Vec<(String, usize)> {
         (size >= 32 + row).then(|| (p.to_string(), size - row))
     };
     let tables = ole.paths_list().filter_map(rows);
-    tables.chain(super::dad::last_rows(ole)).collect()
+    tables.chain(dad_rows(ole)).collect()
+}
+
+/// The last row of each DAD matrix: a row for every time its header gives, then some zeros.
+fn dad_rows(ole: &Ole) -> impl Iterator<Item = (String, usize)> + '_ {
+    let u32_at = |h: &[u8], at: usize| -> Option<usize> {
+        let b = h.get(at..at + 4)?.try_into().ok()?;
+        usize::try_from(u32::from_le_bytes(b)).ok()
+    };
+    let headers = ole
+        .paths_list()
+        .filter(|p| p.ends_with("/DAD/DADSampleHeader"));
+    headers.filter_map(move |p| {
+        let h = ole.read(p)?;
+        let (times, wavelengths) = (u32_at(&h, 34)?, u32_at(&h, 38)?);
+        let rows = times.checked_sub(1)?.checked_mul(wavelengths)?;
+        let at = rows.checked_mul(4)?.checked_add(32)?;
+        Some((p.replace("DADSampleHeader", "DADRealTimeData"), at))
+    })
 }
 
 #[inline(never)]

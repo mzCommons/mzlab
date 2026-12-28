@@ -101,19 +101,6 @@ pub(super) fn present(ole: &Ole, sample: u32) -> bool {
     header_path(ole, sample).is_some()
 }
 
-/// The byte where the last row of values of each DAD starts: a detector writes a row for every time, then some zeros.
-pub(super) fn last_rows(ole: &Ole) -> impl Iterator<Item = (String, usize)> + '_ {
-    let paths = ole
-        .paths_list()
-        .filter(|p| p.ends_with("/DAD/DADSampleHeader"));
-    paths.filter_map(|p| {
-        let h = ole.read(p)?;
-        let (n_pts, n_ch) = (u32_at(&h, 34)? as usize, u32_at(&h, 38)? as usize);
-        let at = span(32, n_ch.checked_mul(4)?, n_pts.checked_sub(1)?)?;
-        Some((p.replace("DADSampleHeader", "DADRealTimeData"), at))
-    })
-}
-
 fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
     let h_path = header_path(ole, sample)?;
     let h = ole.read(&h_path)?;
@@ -137,10 +124,8 @@ fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
     if ole.is_lost(&rtd_path) {
         // a copy cut short keeps the rows it holds; its last sector may be written in part
         let held = rtd.iter().rposition(|&b| b != 0)? + 1;
-        n_pts = n_pts.min(held.saturating_sub(32) / n_ch.checked_mul(4)?);
-        if n_pts == 0 {
-            return None;
-        }
+        let rows = held.saturating_sub(32) / n_ch.checked_mul(4)?;
+        n_pts = Some(rows.min(n_pts)).filter(|&n| n > 0)?;
     }
     if idx.len() < span(32, 8, n_pts)? {
         return None;
