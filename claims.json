@@ -275,6 +275,7 @@
   },
   "UI-ROLLOUT-CAPABILITIES": {
     "branch": "codex/source-capabilities-9083",
+    "checkout": "441745af85a34061a20cca7cafcb348b",
     "created": 1798453755,
     "expires": 1798468155,
     "lease": 14400,
