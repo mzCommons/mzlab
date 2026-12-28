@@ -1,1 +1,15 @@
-{}
+{
+  "IMS-MS2-PARITY": {
+    "branch": "codex/ms2-parity-8586",
+    "created": 1798476607,
+    "expires": 1798491007,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/tests/parity_mobility.rs",
+      "crates/mzlab-desktop/tests/parity_mobility/dia.rs",
+      "tests_e2e/dia_fixture.py"
+    ],
+    "seen": 1798476607
+  }
+}
