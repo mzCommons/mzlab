@@ -222,19 +222,6 @@
     ],
     "seen": 1798459378
   },
-  "UI-ROLLOUT-DIALOGS": {
-    "branch": "codex/dialog-controls-9089",
-    "checkout": "384286a7b46c4c20b2c30dcf773000f9",
-    "created": 1798456754,
-    "expires": 1798471154,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/app-dialogs.css",
-      "tests_e2e/e2e_dialog_comune.py"
-    ],
-    "seen": 1798456754
-  },
   "UI-ROLLOUT-HEADER": {
     "branch": "codex/adaptive-header-9084",
     "checkout": "220ef903b0064745b781a003fad2b71d",
