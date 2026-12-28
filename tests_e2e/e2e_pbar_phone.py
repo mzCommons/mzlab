@@ -83,6 +83,13 @@ try:
             assert box[0] >= 0 and box[1] <= box[3] and abs(box[2] - box[4]) < 2, ("sheet at the bottom", box)
             assert pg.evaluate("[...document.querySelectorAll('#pbar .pbtools [data-a]')].filter(b=>!b.hidden).every(b=>b.offsetParent!==null && b.getBoundingClientRect().height>=44)"), "all tools in the sheet, 44 px"
             assert not pg.evaluate("document.documentElement.scrollWidth>document.documentElement.clientWidth"), "page scrolls sideways with the sheet"
+            assert pg.locator("#pbar .pbtools").evaluate("""sheet => {
+                const rows = [...sheet.querySelectorAll('.tbg')].filter(g => g.getClientRects().length);
+                return sheet.scrollWidth <= sheet.clientWidth && rows.length > 1 && rows.every((g, i) =>
+                    g.offsetLeft === rows[0].offsetLeft &&
+                    (i === 0 || (parseFloat(getComputedStyle(g).borderTopWidth) > 0 &&
+                        g.offsetTop > rows[i-1].offsetTop + rows[i-1].offsetHeight)));
+            }"""), "aligned tool groups with separators and no sideways sheet scroll"
             bad = pg.evaluate(RUN); assert not bad, bad
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#pbar').dataset.more")
             wait_for_js(pg, "document.activeElement===document.querySelector('#pbar .pbmore')")

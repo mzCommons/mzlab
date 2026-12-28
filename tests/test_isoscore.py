@@ -91,10 +91,10 @@ def test_compose_sorts_by_the_combined_score_and_lists_the_terms():
 
 
 def test_halogenated_candidate_wins_with_the_full_pattern():
-    c = {"C": 12, "H": 11, "Cl": 2, "N": 3, "O": 1}
+    c = {"C": 12, "H": 12, "Cl": 2, "N": 3, "O": 1}                    # the protonated ion of C12H11Cl2N3O
     mz = ion_mass(c, 1)
     r = compose(mz, elements=parse_elements("C:0-20,H:0-30,N:0-5,O:0-4,S:0-2,Cl:0-3"), tol=10, obs=_obs(c, noise=0.04), max_results=10)
-    assert r["results"][0]["formula"] == "C12H11Cl2N3O"
+    assert r["results"][0]["formula"] == "C12H12Cl2N3O" and r["results"][0]["neutral"] == "C12H11Cl2N3O"
 
 
 def test_api_passes_peaks_and_weights():

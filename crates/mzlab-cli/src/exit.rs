@@ -186,6 +186,10 @@ const DATA_KEYS: &[&str] = &[
     "error.polpair.files",
     "err.tablediff.files",
     "err.flow.review.user_decision",
+    "err.sirius.refused",
+    "err.sirius.count",
+    "err.sirius.which",
+    "err.sirius.noresult",
 ];
 
 /// The input keys of `chem_code`.

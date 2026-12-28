@@ -50,6 +50,8 @@ The report (`qc/2`) has, for each file, its type and injection order, the number
 
 A high `carryover_pct` in the first blank after a concentrated sample, and a low one in the next blank, points to carryover. A similar area in every blank points to a contaminant of the solvent or the system. The previous injection is the previous file of the table: if you left a file out, the percentage refers to the wrong injection.
 
+In the site and the app, Flow shows this list above the feature table as "Possible carryover", highest percentage first. A click on a feature opens its row.
+
 The Flow step "Correct drift" (`table.drift`) writes one factor per feature and file from the QC files of each batch. Multiply the area by the factor to get the corrected area. A batch needs at least 5 QC files, one of them first and one last (blanks and dark controls do not count), otherwise the step stops and names the batch. The document lists:
 
 - `cv_before` and `cv_after`: the variation of the QC areas of each feature, in percent, before and after the correction. The value is `null` with fewer than 3 QC areas; `cv_after` is also `null` when a QC area has no factor.
@@ -60,5 +62,7 @@ The Flow step "Correct drift" (`table.drift`) writes one factor per feature and 
 | `too_few_qc` | The feature has too few QC peaks in the batch: 3 are needed for the line, 5 for the local curve (LOESS). | Fill the gaps of the table, or leave the feature out of comparisons between batches. |
 | `outside_qc` | The file was injected before the first or after the last QC peak of the feature. | Check why the feature is missing in that QC file. |
 | `curve_not_positive` | The curve through the QC areas falls to zero or below. | Look for a QC area far from the others. |
+
+Flow shows the uncorrected areas as "Areas not corrected", above the feature table of the run and in the result of the step.
 
 `cv_after` is measured on the same QC files that make the curve, so it is lower than the variation of an independent sample. To test the correction, enter one QC file as a sample and compare its corrected area with the other QC files.

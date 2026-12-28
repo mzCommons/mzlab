@@ -163,6 +163,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_uep"
+path = "fuzz_targets/lettori_uep.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_leco"
 path = "fuzz_targets/lettori_leco.rs"
 test = false
@@ -200,6 +207,13 @@ bench = false
 [[bin]]
 name = "lettori_traces"
 path = "fuzz_targets/lettori_traces.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lettori_fastflight"
+path = "fuzz_targets/lettori_fastflight.rs"
 test = false
 doc = false
 bench = false

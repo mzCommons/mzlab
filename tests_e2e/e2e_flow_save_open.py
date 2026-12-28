@@ -191,6 +191,7 @@ try:
             sirius = "mappingFeatureId\tname\tmolecularFormula\tsmiles\tInChIkey2D\tConfidenceScoreExact\tConfidenceScoreApproximate\n" + f"{ids[0]}\tInvented S\tC9H9\tC\tAAAAAAAAAAAAAA\t-Infinity\t0.71\n999999\tNobody\tC\tC\tB\t0.1\t0.1\n"
             gnps = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n" + f"{ids[1]}\tInvented G\t0.93\t8\t0.0001\t{mz[1]}\n"
             files = [{"name": n, "mimeType": "text/plain", "buffer": t.encode()} for n, t in (("structure_identifications.tsv", sirius), ("merged_results_with_gnps.tsv", gnps))]
+            ask = panel.get_by_role("button", name="Read results from SIRIUS"); expect(ask).to_be_disabled(); expect(ask).to_have_attribute("title", re.compile("desktop app"))   # SIRIUS answers no web page
             panel.locator("section input[type=file]").set_input_files(files)
             expect(panel).to_contain_text("structure_identifications: 1 of 2 results are on a row"); expect(panel).to_contain_text("Left out: 1 with a row ID that this table does not have (999999)")
             def back(pg):

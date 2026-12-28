@@ -10,6 +10,7 @@ mod common_axima;
 mod common_baf;
 mod common_element;
 mod common_exchange;
+mod common_fastflight;
 mod common_flex;
 mod common_ftms;
 mod common_ims;
@@ -25,6 +26,7 @@ mod common_sqlite;
 mod common_t2d;
 mod common_thermo_multi_uv;
 mod common_traces;
+mod common_uep;
 mod common_uimf;
 mod common_waters;
 mod common_xms;
@@ -77,6 +79,8 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("exchange", "spc", "blank", OPEN),
     ("exchange", "txt", "cut", NO_COUNT),
     ("exchange", "xy", "cut", NO_COUNT),
+    ("fastflight", "fft", "blank", OPEN),
+    ("fastflight", "mzcal", "cut", OPEN),
     ("imzml", "ibd", "blank", OPEN),
     ("iontof", "ita", "blank", OPEN),
     ("iontof", "ita", "cut", OPEN),
@@ -102,7 +106,6 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("shimadzu", "lcd", "blank", OPEN),
     ("shimadzu", "lcd", "cut", IN_WORK),
     ("shimadzu", "qgd", "blank", OPEN),
-    ("thermo", "raw", "blank", OPEN),
     ("traces", "arw", "cut", NO_COUNT),
     ("traces", "ch", "blank", OPEN),
     ("traces", "gcd", "blank", OPEN),
@@ -186,6 +189,7 @@ fn folder(family: &str) -> &'static [&'static str] {
         "brukerflex" => names::BRUKER_FLEX,
         "brukerftms" => names::BRUKER_FTMS,
         "brukeryep" => names::BRUKER_YEP,
+        "fastflight" => names::FASTFLIGHT,
         "imzml" => names::IMZML,
         "sciex" => names::SCIEX,
         "waters" => names::WATERS,

@@ -38,6 +38,12 @@ After the first integration the "Integrations" table appears below the panels: f
 
 With at least two files marked as Standard with a concentration, "Calibration" above the table opens a window that fits a linear or quadratic line, with a weight (1/x, 1/x² and others), through zero or not, on area or height, and with an internal standard if you have one. It shows the equation, R², LOD and LOQ, the accuracy of each standard and the amount in each sample. A result outside the range of the standards is marked. To leave a standard out you must write the reason, which goes in the log of the Excel file.
 
+Under each line, mzLab counts the standards and the QC samples whose calculated amount is close to the nominal one: within 15%, or 20% for the lowest standard, as in the ICH M10 guideline. A standard you left out counts as outside. The same line gives the bias and the spread (CV) of the QCs, the signal of the worst blank as a percentage of the lowest standard, and the spread of the internal standard. A high value does not change the result: you decide if the batch is good.
+
+If the files come from several batches, write the batch of each file in the "Batch" column of the sample table (button "Columns"). The "Batches" menu then lets you fit one line for all, or one for each batch with its own standards. Choose one line each when the response of the instrument changed between batches. A batch without standards gets no amounts. "QC across batches" compares the QCs of the same level in all the batches.
+
+These checks do not find a saturated detector or a compound that interferes with the analyte. A saturated standard shows as a high standard that falls short of its nominal amount. For interference, look at the [ion ratio](mrm.md).
+
 "Carry-over in the blanks after each file" measures the area left in each blank as a percentage of the injection before it.
 
 Every area is computed on the raw signal, whatever smoothing the plot shows. Ctrl/⌘+Z undoes the last integration.

@@ -185,9 +185,9 @@ def test_a_unit_that_is_not_known_never_becomes_mg_per_l():
     const at = i => [E.files[i].conc ?? null, E.files[i].cunit ?? null];
     E.files = ["a.mzML","b.mzML","c.mzML","d.mzML"].map(file => ({file, type:"standard"}));
     Object.assign(E.files[1], {conc:7, cunit:"µg/L"});
-    const r = samples.importTsv("filename\tconcentration\tconcentration_unit\na\t10\tng/mL\nb\t10\tnM\nc\t10\t\nd\t\tnM\n");
+    const r = samples.importTsv("filename\tconcentration\tconcentration_unit\na\t10\tng/mL\nb\t10\tnmol/g\nc\t10\t\nd\t\tnM\n");
     assert.deepEqual([at(0), at(1), at(2), at(3)], [[10,"µg/L"], [7,"µg/L"], [10,"mg/L"], [null,null]]);
-    assert.deepEqual([...r.warnings], ["b.mzML: 10 nM".replace(".mzML","")]);
+    assert.deepEqual([...r.warnings], ["b.mzML: 10 nmol/g".replace(".mzML","")]);
     assert.deepEqual([...r.bare], ["mg/L"]);
     // a saved table: the units of the engine in the units of the menu, one that is not known as written
     const saved = u => { const x = SAMPLES_DOC.fields({kind:"std", concentration:10, concentration_unit:u}); return [x.conc, x.cunit]; };
@@ -195,4 +195,16 @@ def test_a_unit_that_is_not_known_never_becomes_mg_per_l():
     samples.importState([{name:"a.mzML", role:"std", concentration:3, conc_unit:"nM"}]);
     assert.deepEqual(at(0), [3,"nM"]);
     assert.equal(SAMPLES_DOC.entry(E.files[0], 0).concentration_unit, "nM");
+    """)
+
+
+def test_document_replicates_distinguish_concentration_units():
+    run(r"""
+    const rows = ["mg/L", "µg/L", "mg/L", "µg/L", undefined].map((cunit, i) =>
+      ({file:"std-" + i + ".mzML", role:"std", conc:1, cunit, cx:{series:"A"}}));
+    const saved = SAMPLES_DOC.doc(rows).samples;
+    assert.deepEqual(saved.map(s => s.replicate), [1, 1, 2, 2, 3]);
+    assert.deepEqual(saved.map(s => s.concentration_unit), ["mg/L", "µg/L", "mg/L", "µg/L", "mg/L"]);
+    const reopened = saved.map(s => ({file:s.file, ...SAMPLES_DOC.fields(s)}));
+    assert.deepEqual(SAMPLES_DOC.session(reopened).map(s => s.replicate), [1, 1, 2, 2, 3]);
     """)

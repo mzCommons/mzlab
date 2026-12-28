@@ -1,11 +1,12 @@
 //! The drift times of an ion-mobility function (HDMSe, HDDDA, Cyclic IMS): `_funcNNN.ind`, the sizes and the points of every drift bin of every frame, and
 //! `_funcNNN.cdt`, the points themselves (`docs/agenti/waters.md`). `_FUNCnnn.DAT` holds the same frames summed over the bins, with their m/z: a frame is used
-//! only when its channels are the points of the DAT, so the spectrum stays the one of the DAT and each m/z is its own. The collision cross section is not computed.
+//! only when its channels are the points of the DAT, so the spectrum stays the one of the DAT and each m/z is its own. The CCS comes from `mobcal.rs`.
 
 use super::folder::{f32_at, u32_at, Folder};
 use super::inf::Extern;
 use super::load::Fun;
 use super::lzrw3::unpack;
+use super::mobcal::Calibration;
 use mzlab_core::mzmlwrite::{Frame, DRIFT_ARRAY};
 
 /// The header of `_funcNNN.ind`: version, bins, then seven settings of the flight tube that are not needed.
@@ -33,6 +34,8 @@ pub(super) struct Drift {
     pub(super) bins: usize,
     /// Drift time of a bin (ms).
     pub(super) step: f64,
+    /// The CCS calibration of the folder.
+    pub(super) cal: Option<Calibration>,
     /// The frame of each row of the index: its number and where its points begin; `None` when the files have none for it.
     rows: Vec<Option<(u32, u64)>>,
 }
@@ -184,6 +187,7 @@ fn frame(p: &Points, step: f64, mz: &[f64], intensity: &mut [f32]) -> Option<Fra
         intensity: own.into(),
         mobility: drift.into(),
         array: DRIFT_ARRAY,
+        curve: None,
     })
 }
 
@@ -219,6 +223,7 @@ impl Drift {
             packed,
             bins,
             step,
+            cal: None,
             rows,
         }))
     }
@@ -293,12 +298,12 @@ impl Drift {
             self.bins,
         );
         c.limits.ok_entries(n).ok()?;
-        frame(
-            &points(&rec, &b, self.bins, self.packed)?,
-            self.step,
-            mz,
-            intensity,
-        )
+        let p = points(&rec, &b, self.bins, self.packed)?;
+        let f = frame(&p, self.step, mz, intensity)?;
+        Some(Frame {
+            curve: self.cal.map(|c| c.curve),
+            ..f
+        })
     }
 }
 

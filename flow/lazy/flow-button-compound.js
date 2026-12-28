@@ -51,15 +51,18 @@
     if (tip) dt.title = tip;
     return el("div", "", dt, el("dd", "", ...value));
   }
+  /** `−C2H3 +O3` with its numbers set as in a formula. @param {string} net */
+  const change = net => chem(node("span"), net, { formulas: net.split(/(?=[+\u2212])/).map(x => x.slice(1).trim()) });
   /** What stands under the name. @param {any} r @param {any} d @param {any} m measured */
   function facts(r, d, m) {
     const p = r.proposal || {}, product = r.tp !== "parent" && (!!p.net || r.tp === "tp"), over = d.info.decision?.decided || d.info.level;
     const traits = d.traits(r), course = d.course(r), shift = p.dm ?? (d.parent && r.mz != null ? r.mz - d.parent.mz : null);
+    const net = p.tentative ? "" : p.net;      // a tentative formula has a part of its own
     return el("dl", "flow-facts",
       r.mz != null && fact("m/z", [d.mass(r) + (r.adduct && d.digits > 1 ? NB : ""), r.adduct && d.digits > 1 ? chem(node("span"), r.adduct, { ions: [r.adduct] }) : null, copy(t("copy", { what: "m/z" }), () => ({ "text/plain": d.mass(r) }))]),
       r.rt != null && fact("RT", [r.rt.toFixed(2) + NB + "min"]),
-      product && (p.net || shift != null) && fact(t("change"), [p.net && chem(node("span"), p.net, { formulas: p.net.split(/(?=[+\u2212])/).map((/** @type {string} */ x) => x.slice(1).trim()) }), shift != null && (p.net ? ", " : "") + signed(shift, d.digits) + NB + "Da"]),
-      product && p.change && fact(t("reaction"), [p.change]),
+      product && (net || shift != null) && fact(t("change"), [net && change(net), shift != null && (net ? ", " : "") + signed(shift, d.digits) + NB + "Da"]),
+      product && !p.tentative && p.change && fact(t("reaction"), [p.change]),
       product && p.loss && fact(t("note"), [t("loss", { group: p.loss })], t("lossTip")),
       course.link.length && fact(I18N.t("flow.course.link"), [U.course.words(course)]),
       course.half != null && fact(I18N.t("flow.course.half"), [course.half.toPrecision(3) + NB + "min"]),
@@ -168,6 +171,14 @@
         node("p", I18N.t("flow.order.screening")),
       ]);
     }
+    if (p.tentative && r.tp !== "parent") {
+      const foreign = p.balance?.new_elements || [];
+      more(host, t("tentative"), 0, [Object.assign(node("p", t("tentativeWhy")), { className: "flow-tentative" }), el("dl", "flow-facts",
+        fact(I18N.t("flow.one.formulaName"), [formula(p.formula)]),
+        p.net && fact(t("change"), [change(p.net)], t("balanceTip")),
+        foreign.length > 0 && fact(t("foreign"), [foreign.join(", ")]),
+        p.change && fact(t("reaction"), [p.change]))]);
+    }
     const fits = d.formulas(r).filter((/** @type {any} */ c) => c.neutral !== p.formula).slice(0, 5)
       .map((/** @type {any} */ c) => [U.chem(node("span"), I18N.t("flow.formulas.one", { formula: c.neutral, ppm: signed(c.error_ppm, 1), share: Math.round(c.confidence * 100) }), { formulas: [c.neutral] })]);
     const list = fits.length ? fits : others;      // the same question: what the user asked for says more
@@ -212,11 +223,16 @@
 
   /** The structures the product can have with its MS2, or the MS2 alone and where the molecule changed. What the two methods say of the place is shown once, unless they disagree. @param {any} at @param {any} r @param {any} d @param {any} doc */
   async function spectra(at, r, d, doc) {
-    const parentDoc = r.tp !== "parent" && d.parent && doc.ms2 ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc : null, found = await U.structures.answer(r, d, doc, parentDoc).catch(() => null);
-    const contrary = !!found && U.structures.contrary(found.said, pointed(r, d));
-    if (found) at.structures.replaceWith(U.structures.part(found, d, { name: d.name(r).name, parent: d.parent ? d.name(d.parent).name : "", contrary, tools: { copy, picture, legend } }));
+    const parentDoc = r.tp !== "parent" && d.parent && doc.ms2 ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc : null, answer = await U.structures.answer(r, d, doc, parentDoc).catch((/** @type {any} */ error) => ({ why: "failed", error })), found = answer?.said ? answer : null;
+    const contrary = !!found && U.structures.contrary(found.said, pointed(r, d)), held = at.structures.contains(document.activeElement);
+    const next = found ? U.structures.part(found, d, { name: d.name(r).name, parent: d.parent ? d.name(d.parent).name : "", contrary, tools: { copy, picture, legend } })
+      : answer && r.tp === "tp" ? U.reasons.part(answer, r, () => spectra(at, r, d, doc)) : node("div");
+    at.structures.replaceWith(next);
+    at.structures = next;
+    if (held) { const to = next.querySelector(".flow-part>button") || next.querySelector("h3"); to.tabIndex = to.tagName === "H3" ? -1 : 0; to.focus(); }      // Try again went away with its answer
     at.zone(!found || contrary);
     if (!found) await fragments(at.fragments, r, d, doc, parentDoc);
+    else for (const e of at.library.parentElement.querySelectorAll(".flow-ms2")) e.remove();      // drawn while there was no answer
   }
 
   /** The figures that need the raw files. @param {any} at the places @param {any} r @param {any} d @param {any} m */
@@ -240,8 +256,8 @@
     } catch (error) { at.zone(); at.said.textContent = I18N.t("flow.traces.failed") + U.reason(error); }
   }
 
-  /** Everything of a row as text, for a sheet or a notebook. @param {HTMLElement} page @param {any} name */
-  const wordsOf = (page, name) => [[t("name"), name.name], ...(name.formula ? [[t("formula"), name.formula]] : []), ...[...page.querySelectorAll(".flow-facts>div")].map(x => [x.children[0].textContent, (x.children[1].textContent || "").replace(/\s+/g, " ").replace(" ,", ",").trim()])].map(x => x.join("\t")).join("\n");
+  /** Everything of a row as text, for a sheet or a notebook; a tentative formula says so. @param {HTMLElement} page @param {any} name @param {string[][]} tentative */
+  const wordsOf = (page, name, tentative) => [[t("name"), name.name], ...(name.formula ? [[t("formula"), name.formula]] : []), ...[...page.querySelectorAll(".flow-facts>div")].filter(x => !x.closest("details")).map(x => [x.children[0].textContent, (x.children[1].textContent || "").replace(/\s+/g, " ").replace(" ,", ",").trim()]), ...tentative].map(x => x.join("\t")).join("\n");
 
   /** The XIC of the row in Data, from every sample that is open there. @param {any} r @param {any} m */
   function toData(r, m) {
@@ -272,7 +288,7 @@
     const course = curve && d.course(r).course;
     const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit, course ? I18N.t("flow.course." + course) : ""));
     const time = drawn && part(t("overTime"), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
-    box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name) }), t("copyAll")), !d.imported && at.data),
+    box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name, r.tp !== "parent" && r.proposal?.tentative ? [[t("tentative"), r.proposal.formula]] : []) }), t("copyAll")), !d.imported && at.data),
       facts(r, d, m), at.structures,
       el("div", "flow-cols", el("div", "", at.signal, at.fragments, at.library, el("div", "flow-pair", area, at.isotopes)), el("div", "", where, time, rest)));
     /** @type {HTMLElement} */ let place = where;
@@ -284,7 +300,7 @@
 
   /** Opens the page of `rows[at]` over the dialog of the results, and gives the table back at the end. @param {HTMLElement} from the button of the row @param {any[]} rows as the table shows them @param {number} at @param {(r: any) => any} known what the table knows of a row */
   async function open(from, rows, at, known) {
-    await G.TPLAZY.load("flow-button-figures.js", "flow-button-structures.js", "flow-evidence.js", "flow-button-traces.js");
+    await G.TPLAZY.load("flow-button-figures.js", "flow-button-structures.js", "flow-button-reasons.js", "flow-evidence.js", "flow-button-traces.js");
     const host = /** @type {HTMLElement} */ (from.closest("dialog")), scroller = /** @type {HTMLElement} */ (document.scrollingElement), kept = scroller.scrollTop;
     /** @type {HTMLElement | null} */ let shown = null;
     const back = () => {

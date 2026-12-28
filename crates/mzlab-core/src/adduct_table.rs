@@ -67,6 +67,7 @@ pub fn names() -> impl Iterator<Item = &'static str> {
 
 /// Composition of a catalogue adduct: molecules `k` of M, the formula added, the formula removed (both may be empty) and the charge.
 pub fn composition(name: &str) -> Option<(u8, &'static str, &'static str, i8)> {
+    let name = &*crate::formula_any::plain_counts(name);
     CATALOG
         .iter()
         .find(|a| a.name == name)
@@ -76,6 +77,7 @@ pub fn composition(name: &str) -> Option<(u8, &'static str, &'static str, i8)> {
 /// The terms of a catalogue adduct for the neutral mass of an ion: molecules `k` of M, the signed mass the adduct adds (electrons included) and the
 /// charge, so that m/z = (k * M + shift) / |z|. `None` for a name the catalogue does not hold.
 pub fn ion_terms(name: &str) -> Option<(u8, f64, i8)> {
+    let name = &*crate::formula_any::plain_counts(name);
     let a = CATALOG.iter().find(|a| a.name == name)?;
     Some((a.k, shift(a).ok()?, a.z))
 }
