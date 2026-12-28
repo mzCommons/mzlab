@@ -239,6 +239,8 @@ pub fn folder(frames: &[Frame], gate: u8) -> Members {
                 ("IsolationStartMz", a),
                 ("IsolationMz", t),
                 ("IsolationEndMz", z),
+                // the byte where its record starts in MSMassCal.bin: the two records in turn
+                ("MassCalOffset", (72 + 84 * (k % CAL.len())) as f64),
             ],
         ));
     }

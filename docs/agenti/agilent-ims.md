@@ -18,6 +18,7 @@
 - `DriftBin` 0 is the stored sum of the frame. It is used when its ion current is that of the bins. A few frames of a real run have some counts in the sum that no bin has: those are added from the bins, so the screen and the mzML agree.
 - Drift time = (`DriftBin` - 1) * `FrameDtPeriod`.
 - All frames take one calibration, the mean of the records of `MSMassCal.bin` (`Calibration::average`), as msconvert does. With the record of each frame the masses differ by some ppm.
+- `MassCalOffset` of a frame is the byte where its record starts (0: it has none, and the run may have no `MSMassCal.bin`). Records lost to a cut or to zeros stay out of the mean and are a note of the run (`mobility::calibrate`); with none left each frame is `err.file.agilentCalibration`.
 - A multiplexed gate that nothing has taken apart (`ImsGateMode` 2, `ImsMuxProcessing` 1): a bin is not a drift time, so the spectra are written without it and `meta.notDecoded` says so.
 
 ## Damaged and cut copies

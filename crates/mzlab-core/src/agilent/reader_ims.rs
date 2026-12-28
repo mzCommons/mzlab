@@ -45,6 +45,18 @@ pub(super) fn open_run<'a>(
     Ims::open(name, scan, &own, files, files.ms_profile_len)
 }
 
+/// Gives every frame the mean calibration of the run. A copy that lost some of the records has another mean: the masses move by some ppm, so it is said.
+pub(super) fn calibrate(d: &mut AgilentD) {
+    let at = d.extra_names.iter().position(|n| n == "MassCalOffset");
+    let of = |r: &ScanRec| at.and_then(|k| r.extra.get(k).copied()).unwrap_or(0.0);
+    let lost = d.calibration.average(d.records.iter().map(of));
+    let n = d.records.len();
+    // with none left each frame is an error of its own (`to_mz`)
+    if lost > 0 && lost < n {
+        d.notes.push(format!("MSMassCal.bin: the calibration of {lost} of {n} frames (all of them take the mean of the ones left)"));
+    }
+}
+
 /// Names `MSPeak.bin` as not decoded: the peaks the maker's program found over the whole run.
 pub(super) fn note_peaks(d: &mut AgilentD, fs: &FileSet) {
     let bytes = find(fs, PEAK).map_or(0, |i| fs.members[i].dim);

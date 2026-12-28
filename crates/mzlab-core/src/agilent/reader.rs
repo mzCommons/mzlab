@@ -328,7 +328,7 @@ fn open_as(
     let mut d = small::with_scans(d, scans, peak_len > 0)?;
     name::own_source(&fs, &mut d.file_sha1);
     if ims.is_some() {
-        d.calibration.average();
+        mobility::calibrate(&mut d);
         mobility::note_peaks(&mut d, &fs);
     }
     limits.ok_entries(d.records.len() as u64)?;
