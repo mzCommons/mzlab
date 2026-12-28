@@ -203,6 +203,7 @@
     "../../mzlab/web/mappa-feat.js",
     "../../mzlab/web/uv-spettro.js",
     "../../mzlab/web/ms2-annotations.js",
+    "../../mzlab/web/glycan.js",
     "../../mzlab/web/mappa-dad.js",
     "../../mzlab/web/mappa-dad-ms.js",
     "../../mzlab/web/xwc.js",

@@ -150,7 +150,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Parent card.
 
 ```
-mzlab-cli mol parent SPEC [--set NAME=VALUE...]
+mzlab-cli mol parent SPEC [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -304,7 +304,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 Drawing formats.
 
 ```
-mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]
+mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -370,7 +370,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Bond-cut pieces.
 
 ```
-mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]
+mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
