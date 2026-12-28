@@ -4,5 +4,5 @@ chiavi = { isofit = 34, specdeconv = 29, ms2annot = 6, glycan = 39, querychk = 1
 wasm_opt = "@motore"
 parte = "a"
 tetto = 319488
-misura = 319469
-nota = "the answers about one spectrum: isotope fit, deconvolution, MS2 formulas, glycan compositions, checks of a query; lazy, one instance for all; WASM-JOIN-2: four modules in one (195,551, 100,564, 148,202 and 91,151 B apart), 274,193 B; with glycan 319,469 B, cap + 10 %, 4 KiB"
+misura = 326073
+nota = "the answers about one spectrum: isotope fit, deconvolution, MS2 formulas, glycan compositions, checks of a query; lazy, one instance for all; WASM-JOIN-2: four modules in one (195,551, 100,564, 148,202 and 91,151 B apart), 274,193 B; with glycan 326,073 B, 2 % over the cap of + 10 %"
