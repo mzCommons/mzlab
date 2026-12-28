@@ -326,6 +326,16 @@ impl Ole {
         self.src.len() + self.blank
     }
 
+    /// Bytes of the container file before the end that was never written: all of them for every other file.
+    pub fn held_len(&self) -> u64 {
+        self.src.len()
+    }
+
+    /// True when a part of the FAT or of the directory is past the end of the copy: a stream that is not listed may have been there.
+    pub fn tables_lost(&self) -> bool {
+        self.hole > self.src.len()
+    }
+
     /// The zeros at the end of a copy that was not written to its end, 0 for every other file.
     pub fn blank_end(&self) -> u64 {
         self.blank

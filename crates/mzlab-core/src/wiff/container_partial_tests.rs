@@ -135,6 +135,15 @@ fn a_copy_whose_end_was_never_written_is_a_copy_cut_there() {
             Some("err.file.wiffTruncated"),
             "blank from {at}"
         );
+        // the size is what the copy holds, never the size it needs
+        let told = partial(&blank(at)).err().unwrap();
+        let of = |k: &str| {
+            told.params
+                .iter()
+                .find(|p| p.0 == k)
+                .map(|p| p.1.to_string())
+        };
+        assert_ne!(of("size"), of("needed"), "blank from {at}");
     }
     // the zeros at the end of a stream that has started can be what the detector gave
     assert_eq!(partial(&blank(9000)).unwrap().lost_streams(), 0);
@@ -182,4 +191,17 @@ fn a_hole_in_the_part_of_a_stream_that_is_always_written_is_a_loss() {
     assert_eq!(open(&last, true).0, 1);
     // nobody says that this stream is always written: its zeros can be values
     assert_eq!(open(&blank, false).0, 0);
+}
+
+/// Zeros over all its only stream: the directory is whole and lists no sample table, so what is missing to this file is its `.wiff.scan`.
+#[test]
+fn a_blank_stream_does_not_hide_that_the_partner_is_missing() {
+    let mut f = long_file();
+    f[1536..].fill(0);
+    let o = partial(&f).unwrap();
+    assert!(o.cut_short().is_some() && !o.tables_lost());
+    assert!(!super::super::embedded::opens_alone(f.clone(), "x.wiff"));
+    // without its directory nobody knows what the file listed
+    f[700..].fill(0);
+    assert!(super::super::embedded::opens_alone(f, "x.wiff"));
 }

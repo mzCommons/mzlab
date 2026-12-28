@@ -37,13 +37,17 @@ pub fn container_partial(
 ) -> Result<Ole> {
     // a copy of the right length whose end is zeros needs all of its length (a file of another format is not one: it has no OLE2 magic)
     let ole = Ole::header_cut_at(&mut src, 8).is_some();
-    let blank = (ole && crate::ole::written(&mut *src, len) < len).then_some(len);
-    let cut = Ole::header_cut_at(&mut src, len).or(blank);
+    let held = if ole {
+        crate::ole::written(&mut *src, len)
+    } else {
+        len
+    };
+    let cut = Ole::header_cut_at(&mut src, len).or((held < len).then_some(len));
     finish(
         Ole::open_written(src, len, name, limits, always_written),
         cut,
         name,
-        len,
+        held,
         true,
     )
 }
@@ -95,6 +99,7 @@ fn finish(ole: Result<Ole>, cut: Option<u64>, name: &str, size: u64, partial: bo
     }
 }
 
+/// `size` is what the copy holds, up to the end that was never written.
 pub(super) fn truncated(name: &str, size: u64, needed: u64) -> Error {
     Error::new("err.file.wiffTruncated")
         .with("name", name)
