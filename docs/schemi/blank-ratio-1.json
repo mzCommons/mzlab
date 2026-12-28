@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "blank-ratio/1",
+  "title": "blank-ratio/1: sample against procedural blanks over the same RT bounds, `mzlab-cli peak area --blank`",
+  "description": "One area for the sample and one per procedural blank over `[from, to]` (min) using the same baseline mode (`edges`, `zero`, or `line`), with the ratio `sample / blank`. No subtraction is performed. When a trace cannot be measured or a blank area is zero or below, `reason` explains why no ratio is returned. Areas are in counts x s; a ratio is dimensionless and is a measure, never proof of identity. Code: crates/mzlab-core/src/blank_ratio.rs, crates/mzlab-cli/src/blank_ratio_cmd.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "from",
+    "to",
+    "baseline",
+    "sample",
+    "blanks",
+    "note"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "blank-ratio/1"
+    },
+    "from": {
+      "type": "number",
+      "description": "Start retention time bound (min)."
+    },
+    "to": {
+      "type": "number",
+      "description": "End retention time bound (min)."
+    },
+    "baseline": {
+      "enum": [
+        "edges",
+        "zero",
+        "line"
+      ],
+      "description": "Baseline mode used for the blank traces (and for the sample unless an own baseline overrides it)."
+    },
+    "sample": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "area": {
+          "type": "number",
+          "description": "Sample peak area (counts x s), present when finite."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why the sample area could not be measured."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "area"
+          ]
+        },
+        {
+          "required": [
+            "reason"
+          ]
+        }
+      ]
+    },
+    "blanks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "number",
+            "description": "Blank peak area (counts x s), present when finite."
+          },
+          "ratio": {
+            "type": "number",
+            "description": "Dimensionless ratio sample area / blank area."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why no ratio was produced for this blank."
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "area",
+              "ratio"
+            ]
+          },
+          {
+            "required": [
+              "reason"
+            ]
+          }
+        ]
+      }
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "examples": [
+    {
+      "schema": "blank-ratio/1",
+      "from": 1.0,
+      "to": 1.5,
+      "baseline": "edges",
+      "sample": {
+        "name": "Sample_A",
+        "area": 12000.0
+      },
+      "blanks": [
+        {
+          "name": "Blank_A",
+          "area": 600.0,
+          "ratio": 20.0
+        },
+        {
+          "name": "Blank_Empty",
+          "reason": "blank empty"
+        }
+      ],
+      "note": "ratio only; not an identity test"
+    }
+  ]
+}

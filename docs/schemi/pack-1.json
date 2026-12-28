@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pack/1",
+  "title": "pack/1: manifest written for a split stored-ZIP file pack",
+  "description": "The manifest on disk (`NAME.pack.json`) describing files packed into one stored-ZIP stream split into fixed-size parts, with byte offsets, sizes and lowercase hex SHA-256 hashes for every file and every part. `parse_manifest` requires non-empty `name`, `part_size >= 1`, non-empty `parts` summing to `stream_bytes`, valid safe paths, and 64-char lowercase hex SHA-256 digests. The companion `pack-run/1` answer reports dry-run plans where hashes are null. Code: crates/mzlab-core/src/pack.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "tool",
+    "name",
+    "part_size",
+    "stream_bytes",
+    "files",
+    "parts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "pack/1"
+    },
+    "tool": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "mzlab"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "part_size": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Configured maximum part size in bytes."
+    },
+    "stream_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Total length of the stored-ZIP stream in bytes."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "size",
+          "offset",
+          "sha256"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Byte offset of the file payload in the concatenated stream."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "size",
+          "sha256"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "pack/1",
+      "tool": {
+        "name": "mzlab",
+        "version": "0.1.0"
+      },
+      "name": "run_demo",
+      "part_size": 1024,
+      "stream_bytes": 160,
+      "files": [
+        {
+          "path": "sample.txt",
+          "size": 12,
+          "offset": 40,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "parts": [
+        {
+          "name": "run_demo.part0001",
+          "size": 160,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ]
+    }
+  ]
+}

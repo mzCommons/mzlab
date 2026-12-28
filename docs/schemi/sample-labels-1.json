@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sample-labels/1",
+  "title": "sample-labels/1: disambiguated display labels for sample members",
+  "description": "Output of the `sample_labels` route (shared by the WASM engine, desktop RPC, and CLI): for an ordered list of `{file, id, sample}` members, returns one `{label, kind}` entry per member in the same order. `kind` records how the label was formed: `own` (already unique), `tie` (qualified with file and run id), or `numbered` (suffixed with `[2]`, `[3]`, ...). Code: crates/mzlab-core/src/readers/label.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "labels"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "sample-labels/1"
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "label",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "own",
+              "tie",
+              "numbered"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "sample-labels/1",
+      "labels": [
+        {
+          "label": "Sample_A.mzML",
+          "kind": "own"
+        },
+        {
+          "label": "Sample_B (Run_1 #2).wiff",
+          "kind": "tie"
+        },
+        {
+          "label": "Sample_B (Run_1 #2) [2].wiff",
+          "kind": "numbered"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wiffpair/1",
+  "title": "wiffpair/1: companion file lookup, `mzlab-cli file pair`",
+  "description": "Result of locating the companion half of two-file runs (SCIEX `.wiff` + `.wiff.scan`, imaging `.imzML` + `.ibd`) by name in each input file's directory without opening or reading file contents. `ok` is true when every companion was found; exit code is 0 if `ok` and 1 if any companion is missing. Code: crates/mzlab-cli/src/pair_cmd.rs, crates/mzlab-lettori/src/pair.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "ok",
+    "pairs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "wiffpair/1"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "pairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "input",
+          "half",
+          "wanted",
+          "found",
+          "size",
+          "looked_in"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "type": "string",
+            "description": "Input file path as provided."
+          },
+          "half": {
+            "enum": [
+              "wiff",
+              "scan",
+              "imzml",
+              "ibd"
+            ],
+            "description": "Which half of the pair the input file represents."
+          },
+          "wanted": {
+            "type": "string",
+            "description": "Expected companion filename."
+          },
+          "found": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Path to the matched companion file, or null when missing."
+          },
+          "size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Companion file size in bytes when found and stat-able, else null."
+          },
+          "looked_in": {
+            "type": "string",
+            "description": "Directory searched for the companion file."
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "wiffpair/1",
+      "ok": false,
+      "pairs": [
+        {
+          "input": "data/demo.wiff",
+          "half": "wiff",
+          "wanted": "demo.wiff.scan",
+          "found": "data/demo.wiff.scan",
+          "size": 2048,
+          "looked_in": "data"
+        },
+        {
+          "input": "data/missing.imzML",
+          "half": "imzml",
+          "wanted": "missing.ibd",
+          "found": null,
+          "size": null,
+          "looked_in": "data"
+        }
+      ]
+    }
+  ]
+}
