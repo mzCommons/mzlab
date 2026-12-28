@@ -17,6 +17,7 @@
   },
   "AGILENT-BLANK-TOLD": {
     "branch": "claude/agilent-blank-told",
+    "checkout": "ff1d9d7c17044216800914871b8895ed",
     "created": 1798487718,
     "expires": 1798516518,
     "lease": 28800,
