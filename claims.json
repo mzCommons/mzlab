@@ -137,6 +137,18 @@
     ],
     "seen": 1798462084
   },
+  "UI-ROLLOUT-DIALOGS": {
+    "branch": "codex/dialog-controls-9089",
+    "created": 1798464773,
+    "expires": 1798479173,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/app-dialogs.css",
+      "tests_e2e/e2e_dialog_comune.py"
+    ],
+    "seen": 1798464773
+  },
   "UI-ROLLOUT-ICONS": {
     "branch": "codex/toolbar-icons-9082",
     "checkout": "2e5b680117964839a8e343eb7d592251",
