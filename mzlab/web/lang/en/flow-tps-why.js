@@ -8,7 +8,7 @@ I18N.add("en", {
   "flow.tps.why.ms2": "No MS² spectrum",
   "flow.tps.why.ms2Tip": "Only an MS² can tell the possible structures apart",
   "flow.tps.why.shared": "The MS² is of another ion",
-  "flow.tps.why.sharedTip": "Another ion was isolated together with this one: its peaks prove nothing here",
+  "flow.tps.why.sharedTip": "Another ion was isolated together with this one: the peaks are its own",
   "flow.tps.why.peaks": "The MS² has no usable peak",
   "flow.tps.why.peaksTip": "Usable peaks are below the precursor and at least 1% of the highest",
   "flow.tps.why.change": "No rule for this change of formula",
