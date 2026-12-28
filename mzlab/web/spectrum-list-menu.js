@@ -53,10 +53,11 @@ function navigate(e, root, input, list, filter) {
 // Keep the panel renderer, its disabled reasons, shortcuts and submenu handlers.
 // Only the command nodes move when filtering. Never reorder or hide data rows.
 export function listMenu(ev, items, {cols, headers}, copies, t) {
-  menu(ev, items);
   const root = document.getElementById("ctx");
+  if (!root) return;
+  menu(ev, items);
   const panel = [...root.children].filter(row => row.tagName !== "HR");
-  const actions = panel.filter(row => ["panel.dl", "panel.tabp"].includes(row.getAttribute("data-azione")));
+  const actions = panel.filter(row => ["panel.dl", "panel.tabp"].includes(row.getAttribute("data-azione") ?? ""));
   const view = panel.filter(row => !actions.includes(row));
   for (const label of cols.querySelectorAll("label")) {
     view.push(command(root, label.textContent, label.querySelector("input")));
