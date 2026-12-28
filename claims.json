@@ -11,6 +11,23 @@
     ],
     "seen": 1798393391
   },
+  "FLOW-TP-STRUCTURE-COLUMN": {
+    "branch": "codex/flow-structure-column-9010",
+    "created": 1798427445,
+    "expires": 1798441845,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-button-previews.js",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-button-structures.js",
+      "mzlab/web/app-flow-results.css",
+      "tests_e2e/e2e_flow_compound.py",
+      "tests_e2e/e2e_flow_previews.py"
+    ],
+    "seen": 1798427445
+  },
   "LIP-RESOLUTION": {
     "branch": "codex/lipid-resolution",
     "checkout": "e8965271ebd14b1690bc7a977df46b66",
