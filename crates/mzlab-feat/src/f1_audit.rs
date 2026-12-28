@@ -49,10 +49,11 @@ pub fn compare(cells: &[Observation], tolerance: f64) -> Comparison {
     let flags = cells.iter().fold(0, |a, c| a | c.reasons);
     let mut supported = Vec::new();
     for c in cells {
-        if c.reasons & !REASON_BROAD == 0 && c.retention.is_finite() {
-            if let Some(time) = c.minutes.filter(|t| t.is_finite() && *t > 0.0) {
-                supported.push((c, time));
-            }
+        if c.reasons & !REASON_BROAD != 0 || !c.retention.is_finite() {
+            continue;
+        }
+        if let Some(time) = c.minutes.filter(|t| t.is_finite() && *t > 0.0) {
+            supported.push((c, time));
         }
     }
     let distinct_times = tolerance.is_finite()
