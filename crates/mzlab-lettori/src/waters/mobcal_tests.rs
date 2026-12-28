@@ -17,6 +17,17 @@ fn the_curve_and_its_error_are_read() {
 }
 
 #[test]
+fn a_file_saved_by_a_spreadsheet_is_the_same() {
+    let commas = |l: &str| match l.starts_with('*') && !l.contains("tc,OmegaC") {
+        true => format!("{l},,\n"),
+        false => format!("{l}\n"),
+    };
+    let again: String = WHOLE.lines().map(commas).collect();
+    assert_ne!(again, WHOLE);
+    assert_eq!(read(&again), read(WHOLE));
+}
+
+#[test]
 fn a_file_cut_anywhere_gives_its_curve_or_a_reason() {
     let whole = read(WHOLE).unwrap();
     let title = WHOLE.find("tc,OmegaC,m/z").unwrap() + "tc,OmegaC,m/z".len();

@@ -46,11 +46,9 @@ fn read(t: &str) -> Result<Calibration, String> {
     let value = |name: &str| {
         let line = head.lines().filter_map(|l| l.strip_prefix('*'));
         let mut v = line.filter_map(|l| l.trim().strip_prefix(name)?.strip_prefix(':'));
-        v.next()?
-            .trim()
-            .parse()
-            .ok()
-            .filter(|v: &f64| v.is_finite())
+        // a spreadsheet that saved the file again ends each line with the commas of the table
+        let v = v.next()?.trim_end().trim_end_matches(',');
+        v.trim().parse().ok().filter(|v: &f64| v.is_finite())
     };
     let need = |name: &str| value(name).ok_or_else(|| format!("{FILE} without {name}"));
     let curve = Curve {
