@@ -91,7 +91,9 @@ try:
             step(tag + "reduced motion: no animation, only the jump", calm)
         def edge():
             # 390 px and a window shorter than the stack: hold the TIC near the bottom edge and keep still; the page scrolls by itself
-            pg.set_viewport_size({"width": 390, "height": 560}); pg.evaluate("scrollTo(0, 0)"); wait_for_js(pg, settled)
+            pg.set_viewport_size({"width": 390, "height": 560}); wait_for_js(pg, settled)
+            # automatic heights shrink with the window: the user keeps two high panels
+            pg.evaluate("(() => { stackOrder().forEach(p => { p.h = 420; }); relayout(); fitHost(); scrollTo(0, 0); })()"); wait_for_js(pg, settled)
             assert pg.evaluate("document.documentElement.scrollHeight > innerHeight + 200"), "the stack is not taller than the window"
             sc = lambda: pg.evaluate("document.scrollingElement.scrollTop")
             # scroll made over n frames (the edge scroll runs on FRAME: frames, not milliseconds)
