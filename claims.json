@@ -133,6 +133,7 @@
   },
   "MEA-GZ": {
     "branch": "claude/mea-gz-hits",
+    "checkout": "9f2d04a03b5240b1a0683cf7e0f03ca4",
     "created": 1798463165,
     "expires": 1798477565,
     "lease": 14400,
