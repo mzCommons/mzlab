@@ -1,20 +1,4 @@
 {
-  "AG-BIGFILE-MEM": {
-    "branch": "ag/bigfile-mem",
-    "created": 1798499735,
-    "expires": 1798514135,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/file_index_cmd.rs",
-      "crates/mzlab-cli/src/flow_pace.rs",
-      "crates/mzlab-cli/src/idx_cache.rs",
-      "crates/mzlab-cli/src/idx_sum.rs",
-      "crates/mzlab-cli/src/idx_sum_tests.rs",
-      "crates/mzlab-cli/src/raw_cache_cmd.rs"
-    ],
-    "seen": 1798499735
-  },
   "APP-UPDATE-ONE": {
     "branch": "claude/project-thread-ngy610",
     "checkout": "6cd1a43be873402ca43ee047b249ba64",
