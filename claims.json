@@ -57,6 +57,7 @@
   },
   "CHROM-MENU-LABELS": {
     "branch": "claude/project-thread-a0ghvj",
+    "checkout": "72b4530d86b248eb815de2560387471d",
     "created": 1798500334,
     "expires": 1798514734,
     "lease": 14400,
