@@ -123,7 +123,7 @@
   "err.zip.bomb": "An entry inflates to more bytes than the archive declares (a zip bomb) or declares more than deflate can give; {name} = the entry.",
   "err.zip.crc": "An entry of the .zip fails its CRC-32; {name} = the entry.",
   "err.zip.unsafe": "An entry name leaves the folder it is written to (.., an absolute path, a drive colon); {name} = the entry.",
-  "err.zip.unsupported": "An encrypted entry, a compression method other than stored, deflate, Deflate64 and XZ, or an XZ stream with a filter or a dictionary that is not read; {detail} = which.",
+  "err.zip.unsupported": "An encrypted entry or a compression method other than stored and deflate; {detail} = which.",
   "err.zip.duplicate": "Two kept entries would get one name (case ignored) once the folders of the archive are dropped; {name} = that name.",
   "err.zip.bad": "Not a zip, cut short or with a bad directory; {detail} = what, in English.",
   "err.publink.unread": "The text the user gave to open a public file is no address, accession or USI; {text} = it.",
