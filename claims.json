@@ -1,1 +1,27 @@
-{}
+{
+  "SHORT-COPY-REST": {
+    "branch": "claude/short-copy-rest",
+    "created": 1798465348,
+    "expires": 1798472548,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/ole.rs",
+      "crates/mzlab-core/src/ole/blank.rs",
+      "crates/mzlab-lettori/src/shimadzu/dir.rs",
+      "crates/mzlab-lettori/src/shimadzu/ittof/mod.rs",
+      "crates/mzlab-lettori/src/shimadzu/ittof/reader.rs",
+      "crates/mzlab-lettori/src/shimadzu/mod.rs",
+      "crates/mzlab-lettori/src/shimadzu/qtof/mod.rs",
+      "crates/mzlab-lettori/src/shimadzu/qtof/reader.rs",
+      "crates/mzlab-lettori/src/shimadzu/reader.rs",
+      "crates/mzlab-lettori/src/t2d/spectrum.rs",
+      "crates/mzlab-lettori/tests/cuts_warned.rs",
+      "crates/mzlab-lettori/tests/t2d.rs",
+      "docs/agenti/sciex-t2d.md",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798465348
+  }
+}
