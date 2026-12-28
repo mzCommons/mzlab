@@ -63,6 +63,7 @@
   },
   "RELEASE-1.4.1": {
     "branch": "claude/release-1.4.1-main",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798489172,
     "expires": 1798492772,
     "lease": 3600,
