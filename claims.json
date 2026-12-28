@@ -116,28 +116,6 @@
     ],
     "seen": 1798498616
   },
-  "FUKUI-READABLE": {
-    "branch": "claude/project-thread-kcg8lz",
-    "checkout": "1bf5aef95a8f478ca4c93c7d4b8488b6",
-    "created": 1798498523,
-    "expires": 1798512923,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/reactivity.md",
-      "docs/manual/img/draw-reactivity.png",
-      "docs/manual/tools/draw-reactivity.md",
-      "mzlab/web/disegno-fukui-3d.js",
-      "mzlab/web/disegno-fukui-map.js",
-      "mzlab/web/disegno-fukui-volume.js",
-      "mzlab/web/disegno-fukui.js",
-      "mzlab/web/lang/contesto/draw-fukui.json",
-      "mzlab/web/lang/en/draw-fukui.js",
-      "tests_e2e/e2e_disegno_fukui.py",
-      "tools/manual_shots_draw.py"
-    ],
-    "seen": 1798498523
-  },
   "HOVER-BOX-TIME": {
     "branch": "claude/project-thread-hf0czw",
     "checkout": "cd92845ee43549988d23ae0a44cfc202",
