@@ -57,7 +57,7 @@ pub fn fft() -> Vec<u8> {
 }
 
 pub fn ffc() -> Vec<u8> {
-    let mut out = 3600u32.to_le_bytes().to_vec();
+    let mut out = 500u32.to_le_bytes().to_vec();
     let bytes = spectrum(0).len();
     for k in 0..SPECTRA {
         // the length of the first record is too long, as in the files of the instrument

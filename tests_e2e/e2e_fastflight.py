@@ -12,7 +12,7 @@ def spectrum(clock):
     return words(0xFFFFFF, 0xFF0000 | 0xC000 | len(body) + 2, *body)
 ONE = len(spectrum(0)); HEAD = 64
 fft = bytes(HEAD) + b"".join(spectrum(400 * k) for k in (1, 2, 3))
-ffc = struct.pack("<i", 3600) + b"".join(struct.pack("<iiiqqq", 0, 400 * (k + 1), ONE, 1400, HEAD + k * ONE, 0) for k in range(3))
+ffc = struct.pack("<i", 500) + b"".join(struct.pack("<iiiqqq", 0, 400 * (k + 1), ONE, 1400, HEAD + k * ONE, 0) for k in range(3))
 d = Path(tempfile.mkdtemp(prefix="e2e_fastflight_"))
 for stem in ("Whole", "Bare", "Lone"):
     (d / f"{stem}.FFC").write_bytes(ffc)
