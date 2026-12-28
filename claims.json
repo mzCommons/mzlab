@@ -112,6 +112,7 @@
   },
   "INSTALLER-CHECK-LIMIT": {
     "branch": "claude/installer-check-limit-1798461705",
+    "checkout": "a11a8edba27f4b7bb1011567d6707163",
     "created": 1798461866,
     "expires": 1798490666,
     "lease": 28800,
