@@ -1,6 +1,7 @@
 {
   "CHROMELEON-RAW-INSIDE": {
     "branch": "claude/project-thread-cbilaj",
+    "checkout": "6dbae9c4f75242979aaa002bc77314fc",
     "created": 1798458304,
     "expires": 1798487104,
     "lease": 28800,
