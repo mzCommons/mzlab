@@ -34,7 +34,7 @@ fn facts(dir: &Path, name: &str) -> Value {
     let info = cli(&["file", "info", &path, "--json"]);
     let f = mzlab_core::flow::facts_of_info(name, "mzml", None, &info).unwrap();
     json!({ "name": f.name, "sha256": "", "bytes": -1, "kind": f.kind, "acquisition": f.acquisition, "resolution": f.resolution,
-        "polarity": f.polarity, "lc": f.lc, "windows_ok": f.windows_ok, "samples": f.samples, "sample": f.sample, "functions": f.functions })
+        "polarity": f.polarity, "lc": f.lc, "windows_ok": f.windows_ok, "acquired": f.acquired, "samples": f.samples, "sample": f.sample, "functions": f.functions })
 }
 
 fn tree(root: &Path) -> BTreeMap<String, Vec<u8>> {

@@ -88,7 +88,7 @@ fn batch(st: &State, root: &Path) -> PathBuf {
     let library =
         json!({ "name": "lib.mgf", "sha256": sha256_hex(library.as_bytes()), "text": library });
     let facts = json!({ "name": f.name, "sha256": "", "bytes": -1, "kind": f.kind, "acquisition": f.acquisition, "resolution": f.resolution,
-        "polarity": f.polarity, "lc": f.lc, "windows_ok": f.windows_ok, "samples": f.samples, "sample": f.sample, "functions": f.functions });
+        "polarity": f.polarity, "lc": f.lc, "windows_ok": f.windows_ok, "acquired": f.acquired, "samples": f.samples, "sample": f.sample, "functions": f.functions });
     let request = json!({ "files": [facts], "preset": "auto", "sets": [], "libraries": [library] });
     st.rpc("flow/batch/start", &request, &[]).unwrap();
 

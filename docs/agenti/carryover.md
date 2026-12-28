@@ -7,10 +7,11 @@ For each ion of an area table and each blank of a `samples/1`, the area left in 
 - CLI: `crates/mzlab-cli/src/quant_carryover_cmd.rs`, entry in `cmd/quant.rs`: `mzlab-cli quant carryover AREAS.csv --samples FILE [--set threshold_pct=N] [--json] [--dry-run] [--out PATH]`.
 - App: op `lr_samples` with `cop` `carryover` (`samples::route_app`). Site: `api/samples/carryover` in the `rotte` `.wasm` (`samples` export), the same bytes.
 - Page: the bars button of the card «Integrations» (`integrazioni-manuali.js` `carryBtn`) loads `carryover.js` (module, lazy) and shows a dialog with the table and a CSV download; it sends the windows of the transitions (`api/manint`) and of the traces (`api/mantraces`) as two tables.
-- The button is grey with its reason in the tooltip while no open file is a Blank, or no blank comes after a file that is not one (order = order of the open files, roles = the sample table, `SAMPLES_DOC`).
+- The button is grey with its reason in the tooltip while no open file is a Blank, or every open file is a Blank (roles = the sample table, `SAMPLES_DOC`).
 
 ## Rules
-- Order: `injection_order` of the samples when every one has one (the page writes 1..n in the order of the files), else the order of the document; `order_source` says which.
+- Order: `injection_order` when every sample has a place of its own (`order_source` = `injection_order`). Otherwise `unknown`: every blank is listed with `position` 0, no `previous` and reason `order_unknown`, never paired by the order of the list.
+- The card of the page sends the start time of each file (`COLS.started`) with place 0, so the engine numbers them. When a file has no time, or two are equal, it sends the order of the list. A line in the dialog says which order was used.
 - A blank = role `blank` (any `blank_kind`: solvent, procedure, wash); every other role is a loaded injection. `position` counts the blanks since that injection (1, 2, ...). A blank before any injection: `previous` null, reason `no_previous`.
 - Table columns (header case ignored; `,`, `;` or tab): `area` (required), `file` (else `sample`), `id` (else `channel` and `label` joined by ` / `), optional `state` (else `detected` with an area, `absent` without). Skip manual totals with empty bounds. A sample named `sum` with measured bounds is an injection. Match repeated windows by their bounds. For duplicate keys the first row wins and the report counts the rest in `duplicates`.
 - Match full paths before basenames and stems. Supply `sub_sample` when a literal filename could also be a `file@sub_sample` shortcut. Keep quoted spaces in names. Unmatched files appear in `unmatched_files`.
