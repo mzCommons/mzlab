@@ -112,6 +112,24 @@
     ],
     "seen": 1798434118
   },
+  "SYNTH-DAMAGE-TOLD": {
+    "branch": "claude/project-thread-9rgeur",
+    "created": 1798458502,
+    "expires": 1798487302,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/open/np_rewrite.rs",
+      "crates/mzlab-lettori/tests/damage_told.rs",
+      "crates/mzlab-rawsynth/README.md",
+      "crates/mzlab-rawsynth/src/writer.rs",
+      "docs/agenti/test.md",
+      "tests/test_rawsynth_msconvert.py",
+      "tools/rawsynth_msconvert.py"
+    ],
+    "seen": 1798458502
+  },
   "THERMO-TSQ8000-EVO": {
     "branch": "claude/tsq-gc-trailer",
     "checkout": "438db0cdde1344c89d653b5972cb3f2b",
