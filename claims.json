@@ -48,19 +48,6 @@
     ],
     "seen": 1798485708
   },
-  "FILE-COLOR-FOCUS": {
-    "branch": "codex/file-color-focus-9002",
-    "checkout": "26cecb5d31674effba30a506fc39fa12",
-    "created": 1798487379,
-    "expires": 1798501779,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/lista-file-menu.js",
-      "tests_e2e/e2e_lista_colore.py"
-    ],
-    "seen": 1798487379
-  },
   "UI-ROLLOUT-CHART": {
     "branch": "codex/chart-menu-9078",
     "checkout": "f16994ce639b4a748b18b5ec86345e20",
