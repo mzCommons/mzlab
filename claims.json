@@ -15,21 +15,6 @@
     ],
     "seen": 1798476884
   },
-  "FLOW-STUDY-IMPORT": {
-    "branch": "codex/study-import-9064",
-    "checkout": "0054ba0ee7424c3ab073ee6a606bedd2",
-    "created": 1798483738,
-    "expires": 1798498138,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/lang/en/more-lv-defaults.js",
-      "mzlab/web/samples-panel.js",
-      "mzlab/web/samples.js",
-      "tests/test_samples.py"
-    ],
-    "seen": 1798483738
-  },
   "FLOW-WAIT-SHARES": {
     "branch": "claude/project-thread-mmq9yl",
     "checkout": "873ad405454b42a39166fe44b2980159",
