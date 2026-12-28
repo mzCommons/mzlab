@@ -243,7 +243,7 @@ pub use outcome::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, NO_ROOM, SHIMADZU_PROFIL
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
 pub use shown::{CUT_END, TEXT_COPY, TRACES_ONLY};
 pub use sim::filter_with_ions;
-pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
+pub use skips::{damages_one, Skips, NO_CALIBRATION, SPECTRUM_DAMAGED};
 
 /// A reader of one dataset. Random access: `indice` is read once, `scansione` reads only the bytes of one scan; streaming is `scansione(c, 0..n)`.
 /// An error is a key (`err.file.*`), never a panic; what a file lacks is absent from the answer, not an error.

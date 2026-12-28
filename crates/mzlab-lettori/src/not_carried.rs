@@ -152,6 +152,13 @@ pub const AXIMA_RUN: &[(&str, &str)] = &[
     ("points of the calibration", OUT_OF_MODEL),
 ];
 
+/// `MsData.FFC` and `MsData.FFT` of the first AccuTOF (docs/agenti/fastflight.md).
+pub const FASTFLIGHT: &[(&str, &str)] = &[
+    ("tables of the run (AcquisitionData)", NOT_DECODED),
+    ("analog traces (Analog1, Analog2)", NOT_DECODED),
+    ("settings of the digitizer", NOT_DECODED),
+];
+
 /// `.raw` files of TotalChrom (docs/agenti/small-formats.md).
 pub const TOTALCHROM: &[(&str, &str)] = &[
     ("settings of the chromatograph in the method", NOT_DECODED),

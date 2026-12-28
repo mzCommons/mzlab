@@ -212,6 +212,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "lettori_fastflight"
+path = "fuzz_targets/lettori_fastflight.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "lettori_axima"
 path = "fuzz_targets/lettori_axima.rs"
 test = false

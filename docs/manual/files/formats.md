@@ -35,6 +35,7 @@
 | MIBIscope | `.bin` files | reader module, fetched when needed |
 | Hyperion and other imaging mass cytometers | `.mcd` files | reader module, fetched when needed |
 | CAMECA NanoSIMS | `.im` images: one spectrum for each plane | reader module, fetched when needed |
+| First JEOL AccuTOF (FastFlight digitizer) | `MsData.FFC` with `MsData.FFT`: open the two together, or their folder. The run has no mass calibration: without one mzLab reads only the total and base peak traces. Write `MsData.mzcal` beside them, with one line `channel m/z` for each of two or more known peaks. The Method view lists the channels of the strongest peaks. | reader module, fetched when needed |
 | Pfeiffer Quadera | Open one `.qmp` for a trace per channel on its own clock. Ambiguous labels use channel IDs. Check truncated traces against the original export. | reader module, fetched when needed |
 | Pfeiffer Quadstar | `.sac` scans | reader module, fetched when needed |
 | Advion expression CMS | `.datx`, also cut short: every whole scan as a profile, with polarity, source and tune settings | reader module, fetched when needed |

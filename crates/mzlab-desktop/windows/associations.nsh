@@ -34,6 +34,7 @@ SetCompressorDictSize 64
   !insertmacro ${DO} "epos" "epos"
   !insertmacro ${DO} "rhit" "rhit"
   !insertmacro ${DO} "mcd" "mcd"
+  !insertmacro ${DO} "ffc" "ffc"
   !insertmacro ${DO} "qmp" "qmp"
   !insertmacro ${DO} "sac" "sac"
   !insertmacro ${DO} "datx" "datx"

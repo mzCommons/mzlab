@@ -24,6 +24,7 @@ pub const AGILENT: &[&str] = &[
     "x.D/dataSim.ms",
     "x.D/MSD1.MS",
 ];
+pub const FASTFLIGHT: &[&str] = &["x.ffc", "x.fft", "x.mzcal"];
 pub const AXIMA: &[&str] = &["x.run", "x.raw", "x.cal"];
 pub const BRUKER_FTMS: &[&str] = &[
     "x.d/ser",
@@ -284,6 +285,11 @@ pub fn lettori_exchange(data: &[u8]) -> Found {
     names
         .into_iter()
         .fold(None, |found, n| file(n, data).or(found))
+}
+
+/// A run of a FastFlight digitizer: index, spectra and calibration, packed.
+pub fn lettori_fastflight(data: &[u8]) -> Found {
+    read(&unpack(FASTFLIGHT, data))
 }
 
 /// A spectrum of an Axima: the three files, packed.

@@ -29,6 +29,8 @@ pub mod brukeryep;
 pub mod element;
 #[cfg(any(feature = "jcamp", feature = "rare", feature = "tutte"))]
 pub mod exchange;
+#[cfg(any(feature = "misc", feature = "tutte"))]
+pub mod fastflight;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
@@ -276,6 +278,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &jcamp::reader::ENTRY,
         #[cfg(any(feature = "misc", feature = "tutte"))]
         &qmp::ENTRY,
+        #[cfg(any(feature = "misc", feature = "tutte"))]
+        &fastflight::ENTRY,
         #[cfg(any(feature = "spc", feature = "tutte"))]
         &spc::reader::ENTRY,
         #[cfg(any(feature = "markup", feature = "tutte"))]

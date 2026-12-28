@@ -44,6 +44,10 @@ console.log(JSON.stringify([r.files.map(f => [f.dir + f.name, (f.mzlabParts || [
     return json.loads(r.stdout)
 
 
+def test_the_spectra_and_the_calibration_travel_on_the_index_of_a_fastflight_run():
+    assert parts("p/MsData.FFT", "p/MsData.FFC", "p/msdata.mzcal", "q/MsData.FFT") == [[["p/MsData.FFC", ["p/MsData.FFT", "p/msdata.mzcal"]], ["q/MsData.FFT", []]], []]
+
+
 def test_the_counts_and_the_calibration_travel_on_the_run_of_an_axima():
     assert parts("p/a.raw", "p/A.run", "p/a.CAL", "q/a.raw") == [[["p/A.run", ["p/a.raw", "p/a.CAL"]], ["q/a.raw", []]], []]
     assert parts("b.run", "c.raw") == [[["b.run", []], ["c.raw", []]], []]

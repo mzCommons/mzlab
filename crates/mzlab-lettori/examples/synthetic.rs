@@ -15,6 +15,8 @@ mod common_baf;
 mod common_element;
 #[path = "../tests/common_exchange/mod.rs"]
 mod common_exchange;
+#[path = "../tests/common_fastflight/mod.rs"]
+mod common_fastflight;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
 #[path = "../tests/common_ftms/mod.rs"]
@@ -312,6 +314,9 @@ fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
     w("jcamp/library.jdx", common_jcamp::library());
     w("jcamp/series.jdx", common_jcamp::series());
     // the other small formats: the same spectra, traces and diode array in each
+    for (name, b) in common_fastflight::set("MsData") {
+        w(&format!("fastflight/{name}"), b);
+    }
     for (name, b) in common_axima::set("Spot0001") {
         w(&format!("axima/{name}"), b);
     }
