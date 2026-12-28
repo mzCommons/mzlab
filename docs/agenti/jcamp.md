@@ -20,6 +20,7 @@
 - `OWNER` and `ORIGIN` go only in the identity fields of the method.
 
 ## Damaged and cut files
+- A block ends with `##END=`. A file that ends without it was cut, or has zeros there: the last spectrum read counts as short (`Blocks::mark`). Some programs never write it: many blocks with no `##END=` at all, or one spectrum with all the points it states, say nothing.
 A spectrum with fewer points than `NPOINTS`, or with a word among its points, keeps the points before and is counted as not read whole. A spectrum with no point is left out and counted.
 
 ## Checks

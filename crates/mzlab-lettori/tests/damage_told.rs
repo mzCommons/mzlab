@@ -46,6 +46,8 @@ const PLACES: usize = 48;
 
 /// Damage that says nothing, by family, member and damage. `NO_COUNT`: the format holds no count and no end mark, so a shorter file is a whole one.
 const NO_COUNT: &str = "nothing in the format says how much there was";
+const EMPTY: &str = "in a continuous image a pixel of zeros is an empty one (a processed one is told, open_imzml.rs)";
+const NO_END: &str = "cut right after a spectrum with all its points: some programs never write the end of a block";
 const OPEN: &str = "to fix (READER-SILENT-DAMAGE, #9130)";
 #[rustfmt::skip]
 const KNOWN: &[(&str, &str, &str, &str)] = &[
@@ -77,17 +79,17 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("exchange", "xy", "cut", NO_COUNT),
     ("fastflight", "fft", "blank", OPEN),
     ("fastflight", "mzcal", "cut", OPEN),
-    ("imzml", "ibd", "blank", OPEN),
+    ("imzml", "ibd", "blank", EMPTY),
     ("iontof", "ita", "blank", OPEN),
     ("iontof", "ita", "cut", OPEN),
     ("iontof", "itm", "blank", OPEN),
     ("iontof", "itm", "cut", OPEN),
     ("iontof", "itmx", "blank", OPEN),
     ("iontof", "itmx", "cut", OPEN),
-    ("jcamp", "jdx", "blank", OPEN),
-    ("jcamp", "jdx", "cut", OPEN),
     ("leco", "peg", "blank", OPEN),
     ("leco", "smp", "blank", OPEN),
+    ("jcamp", "jdx", "blank", NO_END),
+    ("jcamp", "jdx", "cut", NO_END),
     ("rare", "bin", "blank", OPEN),
     ("rare", "epos", "blank", OPEN),
     ("rare", "im", "blank", OPEN),
