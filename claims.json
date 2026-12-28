@@ -33,24 +33,6 @@
     ],
     "seen": 1798408324
   },
-  "LIP-STRUCTURE": {
-    "branch": "codex/lipid-structure",
-    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
-    "created": 1798426992,
-    "expires": 1798516969,
-    "lease": 86400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/import/lipid_structure.rs",
-      "crates/mzlab-feat/src/import/lipids.rs",
-      "crates/mzlab-feat/src/import/mod.rs",
-      "crates/mzlab-feat/tests/import_parity.rs",
-      "crates/mzlab-feat/tests/lipid_structure.rs",
-      "docs/users/lipid-structure.md",
-      "tests/test_flow_import_wasm.py"
-    ],
-    "seen": 1798430569
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
