@@ -28,6 +28,29 @@ const cleanMenu = items => {
   if (out[out.length - 1] === "-") out.pop();
   return out;
 };
+/** @param {string} state */
+const pendingTools = state => ({ trace: state, scans: state, hr: state, transitions: state, uv: state, uvMap: state, level: null });
+// The trace decides whether the panel can use mass scans, transitions or a UV spectrum.
+/** @param {MzFile} f @param {any} p @param {number} defaultLevel
+ * @param {any} row @param {any[]} [rows] */
+function traceTools(f, p, defaultLevel, row, rows) {
+  const family = row?.family;
+  const uv = row ? family === "uv" : !!(p?.uv || p?.kind === "pda" || p?.mapKind === "pda" || p?._a?.pda || (ESP.traces(f) && f.pda && !p?.kind));
+  const aux = row ? family === "an" : !!p?.kind && isAnalog(p.kind);
+  if (!row && aux && p.kind !== "reg" && !analogOf(f, p.kind)) return pendingTools("unavailable");
+  if (!row && uv && !f.pda) return pendingTools("unavailable");
+  const transitions = row ? family === "sim" || family === "srm" : !uv && !aux && (ESP.mrm(p || {}) || (!ESP.scans(f) && !ESP.traces(f)));
+  // channels/1 marks even a scan-backed TIC and BPC as having no spectra. Match CANALI.albero.
+  const scanFile = rows ? rows.some((/** @type {{family: string}} */ x) => ["ms", "dd", "bpc"].includes(x.family)) : ESP.voce(f.kind)?.spettri;
+  const scans = !uv && !aux && !transitions && (row && family !== "tic" && family !== "bpc" ? row.has_spectra : scanFile);
+  const level = scans ? row?.ms_level || defaultLevel : null;
+  /** @param {boolean} ok */
+  const state = ok => ok ? "available" : "unsupported";
+  const matrix = uv && f.pda;
+  return { trace: "available", level, scans: state(scans), hr: state(scans && HR.isHr(f, level)),
+    transitions: state(transitions), uv: state(uv && (row ? row.has_spectra : f.pda)),
+    uvMap: matrix && f._pdaMap === undefined ? "unavailable" : matrix && f._pdaMap === null ? "loading" : state(matrix && f._pdaMap) };
+}
 // What the open files allow, ONE table for every button and entry that needs it (the bar and its menus, Search, the panel bar, the right-click menu, the work-area bar):
 // need -> [i18n key of the reason, test]. A command the files cannot do stays in its place, grey (aria-disabled), with the reason as its tooltip; it never hides or fails.
 const NEEDS = (() => {
@@ -46,14 +69,34 @@ const NEEDS = (() => {
     const drawn = plotFiles(p).filter(f => !f.gone);
     return drawn.find(f => f.k === E.cur) ?? drawn[0];
   }
+  /** @param {Context | undefined} c @param {MzFile} f */
+  const scanLevel = (c, f) => (c?.view === "spec" ? c.p?.level : c?.p?.flv) ?? f.lv ?? 1;
   // Resolve on demand so changing a filter, removing a sibling or undoing removal needs no invalidation.
   /** @param {Context} [c] @param {MzFile} [f] */
   function capabilities(c, f = panelFile(c)) {
     if (!f || f.gone) return null;
-    const level = (c?.view === "spec" ? c.p?.level : c?.p?.flv) ?? f.lv ?? 1;
+    const level = scanLevel(c, f);
     const hr = !!G.HR?.isHr(f, level), hrProduct = level > 1 ? hr : !!G.HR?.isHr(f, 2);
     const product = f.file && G.DDA?.ms2Item?.(f);
     return { file: f, level, hr, hrProduct, ms2: !!product && !product.gone };
+  }
+  // Read-only preview for the bench, sidebar and panel-kind menu. No channel loads or PDA probes here.
+  // Pass the pointed channel group for a multi-trace panel. A missing selection cannot borrow a sibling's scans.
+  /** @param {Context} c @param {string} [group] */
+  function sourceTools(c, group) {
+    const p = c.p, ks = p?.ks;
+    const pinned = c.view !== "spec" && c.k == null && p?.k == null && !p?._a?.sr && ks?.length;
+    const f = pinned ? E.files[ks.includes(E.cur) ? E.cur : ks[0]] : panelFile(c);
+    if (!f || f.gone) return pendingTools("unavailable");
+    if (f._pre) return pendingTools("loading");
+    const groups = G.CANALI?.on(p || {}) ? p.channels : null;
+    if (group == null && groups?.length > 1) return pendingTools("unavailable");
+    const key = group ?? groups?.[0], rows = G.CANALI?.cached(f.k)?.channels;
+    if (key != null && !rows) return pendingTools("loading");
+    const row = key == null ? null : G.CANALI.find(f.k, key);
+    if (key != null && !row) return pendingTools("unavailable");
+
+    return traceTools(f, p, scanLevel(c, f), row, rows);
   }
   /** @type {Record<string, [string, (f?: MzFile, c?: Context, action?: Action) => boolean]>} */
   const T = {
@@ -82,7 +125,7 @@ const NEEDS = (() => {
   };
   /** @param {string | undefined | null} need @param {MzFile} [f] @param {Context} [c] @param {Action} [action] */
   const lacks = (need, f, c, action) => { const n = need ? T[need] : null; return !n || n[1](f, c, action) ? "" : I18N.t(n[0]); };
-  return { T, lacks, capabilities };
+  return { T, lacks, capabilities, sourceTools };
 })();
 const AZIONI = (() => {
   // the order of the groups in every menu: one table for all the panels
