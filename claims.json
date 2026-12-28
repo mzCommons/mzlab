@@ -81,6 +81,7 @@
   },
   "FLOW-STUDY-REUSE": {
     "branch": "codex/tim-time-9072",
+    "checkout": "d3e35606bac54366924e09670d211692",
     "created": 1798465646,
     "expires": 1798552046,
     "lease": 86400,
