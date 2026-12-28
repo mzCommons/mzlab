@@ -29,22 +29,6 @@
     ],
     "seen": 1798480846
   },
-  "UI-ROLLOUT-FIGURE": {
-    "branch": "codex/figure-format-availability-9087",
-    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
-    "created": 1798481063,
-    "expires": 1798495463,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/figure-scene.js",
-      "mzlab/web/lang/contesto/figure-preview.json",
-      "mzlab/web/lang/en/figure-preview.js",
-      "tests_e2e/e2e_figure_preview_race.py"
-    ],
-    "seen": 1798481063
-  },
   "UI-ROLLOUT-TABLE": {
     "branch": "codex/table-menu-9079",
     "checkout": "f784d0d788ef4038951c0df6e3bf3c8b",
