@@ -199,19 +199,6 @@ async fn release_check() -> String {
         .unwrap_or_else(|_| r#"{"status":"none"}"#.to_string())
 }
 
-/// Opt-in: is there a build of main newer than this binary? JSON `{status:"newer", commit, date, url}` or `{status:"none"}`; never an error.
-#[tauri::command]
-async fn build_check() -> String {
-    if msstore::store_install() {
-        return r#"{"status":"none"}"#.to_string();
-    }
-    tauri::async_runtime::spawn_blocking(|| {
-        release::check_build(release::BUILD_API, release::binary_commit())
-    })
-    .await
-    .unwrap_or_else(|_| r#"{"status":"none"}"#.to_string())
-}
-
 #[tauri::command]
 fn update_restart(app: AppHandle) {
     mzlab_desktop::crash_note::closed();
@@ -442,7 +429,6 @@ fn main() {
             update_restart,
             update_watch::trial_report, update_watch::prev_state, update_watch::prev_restore,
             release_check,
-            build_check,
             selfupdate_app::selfupdate_check,
             selfupdate_app::selfupdate_install, selfupdate_app::selfupdate_prefetch, selfupdate_wait::selfupdate_install_alone, selfupdate_wait::selfupdate_busy, selfupdate_wait::selfupdate_install_now, selfupdate_wait::selfupdate_install_when_idle, selfupdate_wait::selfupdate_wait_cancel,
             selfupdate_app::selfupdate_ok,

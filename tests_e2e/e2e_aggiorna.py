@@ -354,69 +354,13 @@ try:
             run({"status": "available", "files": 2, "bytes": 1000, "version": "ccc333"}, True); assert pg.query_selector("#updbox [data-a=go]"), "a newer version is offered again"
             pg.evaluate("localStorage.removeItem('mzlab.upd.bad')")
         step("an automatic return after a failed update is told once, and that version is not offered again by the silent check", rolled_notice)
-        C1 = "0123456789ab"
-        def bld(reply, force=True):
-            pg.evaluate("document.getElementById('buildbox')?.remove()")
-            pg.evaluate("r=>{window.__calls=[];window.__reply={build_check:r}}", reply)
-            pg.evaluate(f"DESKUPD.build({str(force).lower()})")
-        def bld_calls(): return pg.evaluate("__calls.filter(c => c === 'build_check')")
-        def build_off_by_default():
-            pg.evaluate("localStorage.removeItem('mzlab.build.on'); localStorage.removeItem('mzlab.build.seen')")
-            bld({"status": "newer", "commit": C1, "date": "2026-12-05"})
-            assert bld_calls() == [] and pg.query_selector("#buildbox") is None, "the build notice is opt-in"
-            assert 'id="uip-build"' in pg.evaluate("DESKUPD.row()") and " checked" not in pg.evaluate("DESKUPD.row()").split('id="uip-build"')[1][:20]
-        step("the build notice is off until the user turns it on; the switch is in Settings", build_off_by_default)
-        def build_switch_on():
-            pg.evaluate("window.__calls=[];window.__reply={build_check:{status:'newer',commit:'%s',date:'2026-12-05'}}" % C1)
-            pg.evaluate("['updbox','relbox','updchip'].forEach(i => document.getElementById(i)?.remove())")      # boxes of the earlier steps sit over the fake settings row
-            pg.evaluate("(() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
-            pg.click("#fake-set #uip-build"); pg.wait_for_selector("#buildbox")
-            assert pg.evaluate("localStorage.getItem('mzlab.build.on')") == "1"
-            t = pg.inner_text("#buildbox"); assert C1 in t and "2026-12-05" in t, t
-            a = pg.query_selector("#buildbox a"); assert a.get_attribute("href") == "https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt" and a.get_attribute("rel") == "noopener noreferrer"
-            pg.click("#fake-set #uip-build")
-            assert pg.evaluate("localStorage.getItem('mzlab.build.on')") is None and pg.query_selector("#buildbox") is None
-            pg.click("#fake-set #uip-build"); pg.wait_for_selector("#buildbox"); pg.evaluate("document.getElementById('fake-set').remove()")
-        step("turning the switch on asks at once and shows the notice with the pre-release link; off hides it", build_switch_on)
-        def build_none_seen_daily():
-            bld({"status": "none"}); pg.wait_for_function("__calls.includes('build_check')"); assert pg.query_selector("#buildbox") is None
-            bld("throw"); pg.wait_for_function("__calls.includes('build_check')"); assert pg.query_selector("#buildbox") is None
-            bld({"status": "newer", "commit": "<b>x</b>", "date": "2026-12-05"}); pg.wait_for_function("__calls.includes('build_check')"); pg.evaluate("new Promise(r => setTimeout(r, 50))")
-            assert pg.query_selector("#buildbox") is None, "a malformed commit is ignored"
-            bld({"status": "newer", "commit": C1, "date": "2026-12-05"}); pg.wait_for_selector("#buildbox"); pg.click("#buildbox button")
-            assert pg.evaluate("localStorage.getItem('mzlab.build.seen')") == C1
-            bld({"status": "newer", "commit": C1, "date": "2026-12-05"}); pg.wait_for_function("__calls.includes('build_check')"); pg.evaluate("new Promise(r => setTimeout(r, 50))")
-            assert pg.query_selector("#buildbox") is None, "closed for that build: not shown again"
-            pg.evaluate("localStorage.setItem('mzlab.build.last',String(Date.now()))")
-            bld({"status": "newer", "commit": "ba9876543210", "date": "2026-12-06"}, False)
-            assert bld_calls() == [], "asked twice in a day"
-            pg.evaluate("localStorage.setItem('mzlab.build.last','1')")
-            bld({"status": "newer", "commit": "ba9876543210", "date": "2026-12-06"}, False); pg.wait_for_selector("#buildbox")
-            assert bld_calls() == ["build_check"]
-            pg.evaluate("localStorage.removeItem('mzlab.build.on')")
-        def builds_install():
-            V, C2 = "8.0.1-main.203001020304", "abcdefabcdef"
-            pg.evaluate("localStorage.setItem('mzlab.build.on','1'); localStorage.removeItem('mzlab.build.seen'); document.getElementById('buildbox')?.remove()")
-            su({"status": "newer", "version": V, "builds": True}, {"status": "error", "detail": "no space"}, extra={"selfupdate_prefetch": {"status": "ready", "version": V}, "build_check": {"status": "newer", "commit": C2, "date": "2030-01-02"}})
-            pg.wait_for_function("document.getElementById('relbox')?.innerText.includes('Ready to install')")
-            assert "test 2030-01-02 03:04" in pg.inner_text("#relbox") and "-main." not in pg.inner_text("#relbox"), pg.inner_text("#relbox")
-            assert pg.evaluate("__args.selfupdate_check") == {"silent": False, "builds": True}
-            assert "build_check" not in pg.evaluate("__calls") and pg.query_selector("#buildbox") is None, "the app installs it: no link"
-            pg.click("#relbox button"); pg.wait_for_selector("#relbox a")
-            assert pg.query_selector("#relbox a").get_attribute("href") == "https://github.com/mzCommons/mzlab/releases/tag/app-prebuilt", "only after a failure"
-            # an app that cannot install them (an older program, or one without the key) keeps the link
-            su({"status": "none"}, extra={"build_check": {"status": "newer", "commit": C2, "date": "2030-01-02"}}); pg.wait_for_selector("#buildbox")
-            # off: what was on offer goes, and the app is told
-            pg.evaluate("(() => { const d = document.createElement('div'); d.id = 'fake-set'; d.innerHTML = DESKUPD.row(); document.body.appendChild(d); DESKUPD.bind(d); })()")
-            su({"status": "newer", "version": V, "builds": True}, extra={"selfupdate_prefetch": {"status": "ready", "version": V}}); pg.wait_for_selector("#relbox")
-            pg.evaluate("window.__calls = []; window.__reply = {selfupdate_check: {status: 'none'}}; document.getElementById('uip-build').click()")
-            pg.wait_for_function("__calls.includes('selfupdate_check')"); pg.evaluate("new Promise(r => setTimeout(r, 100))")
-            assert pg.evaluate("__args.selfupdate_check.builds") is False and pg.evaluate("localStorage.getItem('mzlab.build.on')") is None
-            assert not any(pg.query_selector(s) for s in ("#relbox", "#updchip", "#buildbox"))
-            pg.evaluate("document.getElementById('fake-set').remove(); localStorage.setItem('mzlab.build.on','1')")
-            run({"status": "store"}, True); assert "uip-build" not in pg.evaluate("DESKUPD.row()"), "the Microsoft Store alone updates its copy"
-        step("with «Test builds» on the app installs a build of main as it does a release, and the switch takes the offer back", builds_install)
-        step("build notice: none or an error shows nothing, closed stays closed for that commit, at most once a day", build_none_seen_daily)
+        def no_test_builds():
+            pg.evaluate("['build.on', 'build.last', 'build.seen'].forEach(k => localStorage.setItem('mzlab.' + k, '1'))")
+            pg.reload(); pg.wait_for_function("__calls.includes('selfupdate_check')")
+            assert pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('mzlab.build.'))") == [], "the old switch is forgotten"
+            assert pg.evaluate("__args.selfupdate_check.builds") is False, "a program that had it on is told to go back to the releases"
+            pg.click("#np-set"); pg.wait_for_selector("#uipset #uip-upd"); assert "Test builds" not in pg.inner_text("#uipset"); pg.keyboard.press("Escape")
+        step("no «Test builds» in the settings: a copy that had it on goes back to the releases by itself", no_test_builds)
         def combined():
             pg.reload()
             pg.wait_for_function("__calls.includes('selfupdate_check')")
@@ -424,7 +368,6 @@ try:
             pg.set_viewport_size({"width": 360, "height": 620})
             pg.emulate_media(reduced_motion="reduce")
             pg.evaluate("""() => {
-              localStorage.removeItem("mzlab.build.on");
               const invoke = __TAURI__.core.invoke;
               window.pending = {};
               __TAURI__.core.invoke = (cmd, args) => ["update_check","selfupdate_check","selfupdate_prefetch","update_apply"].includes(cmd)
