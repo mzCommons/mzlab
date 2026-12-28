@@ -40,6 +40,26 @@
     ],
     "seen": 1798462997
   },
+  "FLOW-NAME-ROLES": {
+    "branch": "codex/flow-name-roles-9113",
+    "created": 1798465432,
+    "expires": 1798551832,
+    "lease": 86400,
+    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
+    "paths": [
+      "crates/mzlab-core/src/flow/auto_name_tests.rs",
+      "crates/mzlab-core/src/flow/auto_plan.rs",
+      "crates/mzlab-core/src/flow/auto_roles.rs",
+      "crates/mzlab-core/src/project.rs",
+      "crates/mzlab-core/src/samples/blank_words.rs",
+      "crates/mzlab-core/src/samples/dose.rs",
+      "crates/mzlab-core/src/samples/letter_times.rs",
+      "crates/mzlab-core/src/samples/mod.rs",
+      "crates/mzlab-core/src/samples/names.rs",
+      "mzlab/project.py"
+    ],
+    "seen": 1798465432
+  },
   "FLOW-STUDY-PARENT": {
     "branch": "codex/parent-evidence-9068",
     "checkout": "dc3ebf94c1714eedbde6f3b78895be6a",
