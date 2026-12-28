@@ -1,19 +1,4 @@
 {
-  "ABOUT-MRM-LINK": {
-    "branch": "claude/project-thread-luezio",
-    "checkout": "517998a281164b249c22287675db40b3",
-    "created": 1798497444,
-    "expires": 1798511844,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/help-about.js",
-      "mzlab/web/lang/contesto/help-header.json",
-      "mzlab/web/lang/en/help-header.js",
-      "tests_e2e/e2e_docs_panel.py"
-    ],
-    "seen": 1798497444
-  },
   "FLOW-9009": {
     "branch": "codex/flow-9009",
     "checkout": "63b3c52493ec4968af64a740ee0eb38a",
