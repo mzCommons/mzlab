@@ -391,5 +391,7 @@ I18N.add("en", {
   "err.peptide.charge": "{charge} is not a charge an ion can have.",
   "err.peptide.noSite": "The peptide has no free site for all its modifications.",
   "err.peptide.noMass": "Residue {residue} at position {at} has no mass: write the mass of the gap after it, for example X[+113.084].",
-  "err.peptide.forms": "This peptide can be written in more than {limit} ways: give the site of some modifications."
+  "err.peptide.forms": "This peptide can be written in more than {limit} ways: give the site of some modifications.",
+  "err.peptidePanel.empty": "The peptide panel has no row.",
+  "err.peptidePanel.row": "Row {row} of the peptide panel cannot be used: {detail}. Each row needs peptide, charge and ion, for example y7."
 });

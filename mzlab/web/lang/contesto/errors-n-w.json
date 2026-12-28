@@ -264,5 +264,7 @@
   "err.peptide.charge": "Peptide error; {charge} = the number given.",
   "err.peptide.noSite": "Peptide error; No placeholders.",
   "err.peptide.noMass": "Peptide error; {residue} = one-letter code (X); {at} = position in the sequence, from 1.",
-  "err.peptide.forms": "Peptide error; {limit} = the most forms listed."
+  "err.peptide.forms": "Peptide error; {limit} = the most forms listed.",
+  "err.peptidePanel.empty": "Peptide panel error; the CSV list of transitions is empty. No placeholders.",
+  "err.peptidePanel.row": "Peptide panel error; {row} = line of the CSV file, 1 = the header; {detail} = the column, or a fixed word: no_such_ion, open_site, repeated, same_label."
 }
