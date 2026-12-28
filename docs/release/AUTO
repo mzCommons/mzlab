@@ -1,4 +1,4 @@
-off
+on
 # Switch of the automatic releases (.github/workflows/release-auto.yml, tools/release_auto.py). The first line decides:
 #   on                       a version goes out by itself after 10 changes, or 3 days with at least one, at most one a day (docs/agenti/release.md, 3d)
 #   off                      no automatic release until this line changes
