@@ -101,6 +101,14 @@ try:
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
             facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation")
             expect(facts.get_by_text("glucuronide loss in the MS2", exact=True)).to_have_count(1); expect(facts.get_by_text("Note", exact=True)).to_have_attribute("title", re.compile("does not change the score"))
+            panel = one.locator(".flow-tps")
+            expect(panel.locator(".tp-said")).to_be_visible(timeout=60000)
+            if not panel.locator(".tp-said").inner_text().startswith("One structure"):
+                select = panel.get_by_role("combobox", name="Alternative structures by relative support")
+                expect(select).to_have_value("")
+                expect(panel.locator(".tp-molecule")).to_contain_text("Choose an alternative")
+                expect(panel.locator(".tp-peaks, .tp-molecule svg, [aria-pressed=true]")).to_have_count(0)
+                select.select_option(index=0)
             expect(one.locator(".flow-tps .tp-molecule svg")).to_be_visible(timeout=60000)
             for title in ("Chromatogram", "Proposed structures", "Areas", "Isotopes"): expect(one.get_by_role("heading", name=title, exact=True)).to_have_count(1)
             assert one.locator(".flow-ms2, .flow-zone").count() == 0      # the same spectrum and the same place are not shown twice
@@ -131,6 +139,29 @@ try:
             assert part.locator(".tp-molecule svg").evaluate("s => s.outerHTML") != first and part.locator(".tp-peaks").inner_text() != before
             buttons.first.click()
         step("the structures: a peak lights its piece, an atom its peaks, with the pointer and the keys; each structure has its own", structures)
+
+        def alternatives():
+            parent = one.locator(".tp-parent svg")
+            expect(parent).to_have_accessible_name("Original parent")
+            expect(parent.locator(".tp-change, .tp-atom, .tp-piece")).to_have_count(0)
+            original = parent.evaluate("s => s.outerHTML")
+            select = one.get_by_role("combobox", name="Alternative structures by relative support")
+            expect(one.locator(".tp-support")).to_contain_text("Relative support")
+            expect(one.locator(".flow-facts")).to_contain_text("Reaction hypothesis")
+            options = select.locator("option")
+            excluded = options.filter(has_text="Excluded").count()
+            assert excluded > 0 and options.count() == one.locator(".tp-list button").count() + excluded
+            select.press("End")
+            expect(select).to_be_focused()
+            expect(select.locator("option:checked")).to_contain_text("Excluded")
+            expect(one.locator(".tp-scroll")).to_contain_text("No fragment assignments available")
+            expect(one.locator(".tp-molecule svg")).to_be_visible()
+            expect(one.locator(".tp-molecule .tp-atom, .tp-peaks")).to_have_count(0)
+            assert parent.evaluate("s => s.outerHTML") == original
+            select.press("Home")
+            expect(one.locator(".tp-list button").first).to_have_attribute("aria-pressed", "true")
+            expect(one.locator(".tp-peaks")).to_be_visible()
+        step("all alternatives stay accessible without assigning a site to the original parent", alternatives)
 
         def scheme():
             part = one.locator("details", has=pg.locator("summary", has_text="Transformation scheme")); expect(part).to_have_count(1); assert not part.evaluate("d => d.open")
