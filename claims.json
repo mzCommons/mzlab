@@ -93,6 +93,31 @@
     ],
     "seen": 1798434118
   },
+  "MET-QC-SHOW": {
+    "branch": "claude/project-thread-zdxwpt",
+    "created": 1798468243,
+    "expires": 1798497043,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "TP_Mine/js/34_pipeline_run.js",
+      "TP_Mine/js/36_feature_qc.js",
+      "TP_Mine/js/36_feature_qc_lists.js",
+      "TP_Mine/js/37_feature_table.js",
+      "docs/agenti/mzfeat-table-view.md",
+      "docs/manual/data/qaqc.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-views-drift.js",
+      "flow/lazy/flow-views-features.js",
+      "mzlab/web/lang/contesto/flow-rows.json",
+      "mzlab/web/lang/en/flow-rows.js",
+      "tests/test_pipeline_contract.py",
+      "tests_e2e/e2e_flow_web_drift.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1798468243
+  },
   "NIGHT-STABLE": {
     "branch": "claude/slow-open-roles",
     "checkout": "1752d31940e447258fc541b46b5172d7",
