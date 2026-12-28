@@ -183,6 +183,17 @@
     ],
     "seen": 1798465843
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/first-paint-warm",
+    "created": 1798465998,
+    "expires": 1798469598,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_primo_disegno.py"
+    ],
+    "seen": 1798465998
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798462084,
