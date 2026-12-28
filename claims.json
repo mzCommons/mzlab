@@ -120,6 +120,22 @@
     ],
     "seen": 1798498996
   },
+  "LIP-STRUCTURE": {
+    "branch": "claude/project-thread-e87kf8",
+    "created": 1798499120,
+    "expires": 1798513520,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/import/lipid_structure.rs",
+      "crates/mzlab-feat/tests/import_parity.rs",
+      "crates/mzlab-feat/tests/lipid_structure.rs",
+      "docs/manual/hr/files.md",
+      "docs/users/lipid-structure.md",
+      "tests/test_flow_import_wasm.py"
+    ],
+    "seen": 1798499120
+  },
   "REOPEN-NAMES": {
     "branch": "claude/project-thread-j0r3o5",
     "checkout": "73fad896df9b43a5889563e1b84f7fca",
