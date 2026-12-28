@@ -116,6 +116,7 @@
   },
   "READERS-DAMAGED-OUT-OF-INDEX": {
     "branch": "claude/losses-out-of-index",
+    "checkout": "29a161f833054e0aa8f5f8d0571af34b",
     "created": 1798466574,
     "expires": 1798473774,
     "lease": 7200,
