@@ -155,5 +155,22 @@
       "tests_e2e/e2e_disegno_barra.py"
     ],
     "seen": 1798476493
+  },
+  "WIFF-BLANK-END": {
+    "branch": "claude/wiff-blank-end",
+    "created": 1798476673,
+    "expires": 1798505473,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/ole/blank.rs",
+      "crates/mzlab-core/src/wiff/container.rs",
+      "crates/mzlab-core/src/wiff/container_partial_tests.rs",
+      "crates/mzlab-core/src/wiff/dad.rs",
+      "crates/mzlab-lettori/tests/damage_told.rs",
+      "crates/mzlab-lettori/tests/sciex_dad_method.rs"
+    ],
+    "seen": 1798476673
   }
 }
