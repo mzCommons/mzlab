@@ -65,18 +65,6 @@
     ],
     "seen": 1798434118
   },
-  "MAILBOX-QUEUES": {
-    "branch": "claude/project-thread-in48nc",
-    "checkout": "f288fd005cd14c098cd2d529559fc63c",
-    "created": 1798449338,
-    "expires": 1798463738,
-    "lease": 14400,
-    "owner": "claude-mailbox",
-    "paths": [
-      "docs/agenti/agent-mail.md"
-    ],
-    "seen": 1798449338
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
