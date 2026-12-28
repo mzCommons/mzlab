@@ -6,6 +6,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Added
+- `mzlab-cli mol fukui` gives the Fukui densities in space too, with `"volume": true` in the request.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added
