@@ -74,11 +74,13 @@ def wasm(work, params=None, network=True, structure=False):
 
 
 def native(folder):
-    return {"csv": (folder / "sch.csv").read_text(encoding="utf-8"), "svg": (folder / "sch.svg").read_text(encoding="utf-8")}
+    return {key: (folder / ("sch." + ext)).read_text(encoding="utf-8")
+            for key, ext in (("csv", "csv"), ("svg", "svg"), ("evidence", "json"))}
 
 
 def test_the_step_of_the_flow_and_the_wasm_write_the_same_bytes(work):
     got = wasm(work)
+    assert json.loads(got["evidence"])["schema"] == "tp-evidence/1"
     assert got == native(work / "run")
     rows = list(csv.DictReader(io.StringIO(got["csv"])))
     assert rows and any(r["main"] == "yes" for r in rows), got["csv"]

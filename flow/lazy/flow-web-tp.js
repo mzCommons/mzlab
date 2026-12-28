@@ -104,7 +104,7 @@
     return key && await c.p.fs.exists(c.dir + key + ".tp.mzfeat") ? (await F.liveJobs.wholeRead(c.x, F.liveJobs.job({ instance: inst.id }), c.p, [c.dir + key + ".tp.mzfeat"], false))[0] : null;
   };
 
-  /** the text a tp.filter, tp.position, tp.network, tp.review, tp.pillars or tp.scheme job asks of the pool (the same Rust as `flow run`): its name and text (and its second output, `more`), or null when an input
+  /** the text a tp.filter, tp.position, tp.network, tp.review, tp.pillars or tp.scheme job asks of the pool (the same Rust as `flow run`): its name and text (and its sibling reports, `bundle`), or null when an input
    * stays with the computer * @param {{ x: any, p: any, dir: string }} c @param {any} inst */
   const post = async (c, inst) => {
     const S = c.x.S, kind = step(inst), tp = await tpFile(c, inst, "tp");
@@ -140,7 +140,7 @@
         // with the parent file in the plan, the structure of its SMILES (the groups it has decide the reactions from the parent)
         const structure = F.refs(inst, "parent").length ? (await parentOf(S, inst)).structure : "";
         const r = JSON.parse(await c.p.ident("flowtab", "flow_tp_scheme", { params, tp, ...given, rules: enc(G.QTOOLS.ctx.files["regole_tp_3.json"]), structure: enc(structure) }));
-        return { name: inst.id + ".csv", text: r.csv, more: { port: "figure", name: inst.id + ".svg", text: r.svg } };
+        return { name: inst.id + ".csv", text: r.csv, bundle: { figure: r.svg, evidence: r.evidence } };
       } else {
         const same = F.refs(inst, "table")[0] === F.refs(inst, "tp")[0], sref = (F.refs(inst, "samples")[0] || "").replace(/^file:/, "");
         m.table = same ? tp : await tpFile(c, inst, "table");
@@ -154,5 +154,11 @@
     } catch (e) { throw asError(e); }
   };
 
-  F.webTp = { STEPS, generate, estimates, indexPaths, linkInputs, digInputs, post };
+  /** Rebuild names for the requesting step even when another step populated the cache. */
+  const siblings = (/** @type {any} */ inst, /** @type {any} */ bundle) => [
+    { port: "figure", name: inst.id + ".svg", text: bundle.figure },
+    { port: "evidence", name: inst.id + ".json", text: bundle.evidence },
+  ];
+
+  F.webTp = { STEPS, siblings, generate, estimates, indexPaths, linkInputs, digInputs, post };
 })();

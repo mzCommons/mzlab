@@ -49,4 +49,6 @@ def test_a_cached_text_takes_the_name_of_the_step_that_asks():
     assert got["fbmn"] == {"fb": "fb.fbmn.quant.csv", "fb.mgf": "fb.fbmn.mgf", "fb.pairs": "fb.fbmn.pairs.csv"}
     assert got["semi"] == {"est": "est.semi.csv", "est.model": "est.semi.json"}
     assert got["second"] == "two.union.json" and got["asKept"] == "first.union.json"
-    assert got["kept"] == ["flt.json", "lr.json", "fb.fbmn.quant.csv", "fb.fbmn.mgf", "fb.fbmn.pairs.csv", "est.semi.csv", "est.semi.json"]
+    assert got["partial"] == {}
+    assert got["scheme"] == {"sch": "sch.csv", "sch.figure": "sch.svg", "sch.evidence": "sch.json"}
+    assert got["kept"] == ["sch.csv", "sch.svg", "sch.json", "flt.json", "lr.json", "fb.fbmn.quant.csv", "fb.fbmn.mgf", "fb.fbmn.pairs.csv", "est.semi.csv", "est.semi.json"]

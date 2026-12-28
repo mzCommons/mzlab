@@ -13,7 +13,7 @@ globalThis.FLOW = {
   webMsn: { keep: async name => { written.push(name); } },
   webIdent: { textOf: async () => ({ name: "in", text: "x" }) },
 };
-for (const f of ["flow-live-jobs.js", "flow-web-fbmn.js", "flow-web-semi.js"]) new Function(fs.readFileSync(path.join(root, "flow/lazy", f), "utf8")).call(globalThis);
+for (const f of ["flow-web-tp.js", "flow-live-jobs.js", "flow-web-fbmn.js", "flow-web-semi.js"]) new Function(fs.readFileSync(path.join(root, "flow/lazy", f), "utf8")).call(globalThis);
 const F = globalThis.FLOW, J = F.liveJobs;
 const session = steps => ({ files: new Map(), notes: new Map(), S: { reg: {} }, inst: id => steps.find(s => s.id === id), tableKey: () => "table", call: async () => {} });
 const spec = { instance: "", item: null, key: "plan" };
@@ -26,6 +26,12 @@ const hit = async (inst, run, kept) => {
 };
 (async () => {
   const out = {};
+  const scheme = { id: "sch", step: "tp.scheme@1", in: {} };
+  const arc = { name: "other.csv", text: "a", bundle: { figure: "<svg/>" } };
+  F.webTp.post = async () => null;
+  out.partial = await hit(scheme, J["tp.scheme"], arc);
+  arc.bundle.evidence = "{}";
+  out.scheme = await hit(scheme, J["tp.scheme"], arc);
   out.filter = await hit({ id: "flt", step: "tp.filter@2", in: {} }, J["tp.filter"], { name: "other.filtri.json", text: "{}" });
   out.dig = await hit({ id: "lr", step: "tp.dig_lr@1", in: {} }, J["tp.dig_lr"], { name: "lr.dig.json", text: "{}" });
   J.tableOf = async () => ({ key: "table", read: async () => new Uint8Array() });

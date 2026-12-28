@@ -18,6 +18,7 @@ pub(super) fn scheme() -> Step {
         outs: vec![
             Port::new("arcs", DataType::Report, "One line per arc: reaction, change of formula and mass, source, generation, evidence (CSV)").format("tp-scheme/1"),
             Port::new("figure", DataType::Report, "The scheme (SVG)"),
+            Port::new("evidence", DataType::Report, "Observed differences and structural hypotheses by product in this group (JSON)").format("tp-evidence/1"),
         ],
         params: vec![
             Param::choice("arcs", "Arcs drawn", &["main", "all"]).default_str("main").doc("main: the best supported arrow into each product; all: the others too, thin and with no words"),

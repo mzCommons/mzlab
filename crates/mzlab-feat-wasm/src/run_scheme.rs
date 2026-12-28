@@ -4,7 +4,7 @@ use mzlab_core::json::Out;
 use mzlab_feat::flow_ms2::json_params;
 use wasm_bindgen::prelude::*;
 
-/// `{"csv","svg"}` of `tp.scheme` on `tp` (the bytes of the `.mzfeat` of a `tp.link`), with an optional `rete/1` and `annot/1` (empty = none) and the transformation
+/// `{"csv","svg","evidence"}` of `tp.scheme` on `tp` (the bytes of the `.mzfeat` of a `tp.link`), with an optional `rete/1` and `annot/1` (empty = none) and the transformation
 /// table `rules` (`regole_tp/3`, the file the page holds) and the `grafo/1` of the parent (empty = its structure is not known). Errors are JSON `{"error_key","params"}` texts.
 #[wasm_bindgen]
 pub fn flow_tp_scheme(
@@ -26,11 +26,14 @@ pub fn flow_tp_scheme(
         Some(structure).filter(|b| given(b)),
     )
     .map_err(crate::js_err)?;
+    let evidence = mzlab_feat::flow_scheme::evidence_json(tp).map_err(crate::js_err)?;
     let mut o = Out::default();
     o.raw("{\"csv\":")
         .str(&made.csv)
         .raw(",\"svg\":")
         .str(&made.svg)
+        .raw(r#","evidence":"#)
+        .str(&evidence)
         .raw("}");
     Ok(o.0)
 }
