@@ -23,14 +23,27 @@ try:
         pg.evaluate("(()=>{const t=" + TRIO + ";t.s1.mk=0;draw(t.s1)})()")        # the markers off: only the triangle of the peak under the pointer shows
         wait_for_js(pg, "(()=>{const t=" + TRIO + ";return (t.s1._a.lbls||[]).length>1&&t.s1.mk===0})()")
         # the flag pushed farthest from its peak: its triangle is the one the pointer has to travel to
-        info = pg.evaluate("(()=>{const t=" + TRIO + ";const l=t.s1._a.lbls.filter(b=>b.fl!=null&&b.tx!=null).map(b=>({k:(" + KEY + ")(b),d:Math.abs(b.tx-b.peakX)}));l.sort((u,v)=>v.d-u.d);return l[0]})()")
-        K = info["k"]
+        def farthest():
+            return pg.evaluate("(()=>{const t=" + TRIO + ";const l=t.s1._a.lbls.filter(b=>b.fl!=null&&b.tx!=null).map(b=>({k:(" + KEY + ")(b),d:Math.abs(b.tx-b.peakX)}));l.sort((u,v)=>v.d-u.d);return l[0]})()")
+        K = farthest()["k"]
         def where():       # screen points: on the peak (the strip of the triangle's row), on the triangle
             return pg.evaluate("(k=>{const t=" + TRIO + ";const r=t.s1.cv.getBoundingClientRect(),b=t.s1._a.lbls.find(b=>(b.fl!=null||b.nb)&&(" + KEY + ")(b)===k);const y=r.top+b.ty-4;return {a:{x:r.left+b.peakX,y},z:{x:r.left+b.tx,y},d:Math.abs(b.tx-b.peakX)}})", K)
         w = where()
         def mk(): return pg.evaluate("(()=>{const t=" + TRIO + ";return t.s1._mk})()")
         def on_peak():
             pg.mouse.move(w["a"]["x"], w["a"]["y"]); wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s1._mk===" + repr(K) + "})()", 3000)
+        def centered():
+            assert w["d"] == 0, ("expected a centered flag in the tall plot", w["d"])
+            on_peak()
+        step("a centered triangle responds in the tall automatic layout", centered)
+
+        # Keep the same scan. A shorter plot makes the triangles compete with peak labels.
+        pg.mouse.move(2, 2)
+        pg.set_viewport_size({"width": 1500, "height": 1080})
+        frames(pg, 8)
+        ready(pg)
+        K = farthest()["k"]
+        w = where()
         step("the pointer on the peak shows its triangle", on_peak)
         def walk():
             assert w["d"] > 3, ("the flag is not pushed aside in this scan", w["d"])
