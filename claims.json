@@ -45,5 +45,17 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798393473
+  },
+  "UI-HARMONY-FILTERS": {
+    "branch": "codex/active-advanced-filters-8927",
+    "created": 1798418918,
+    "expires": 1798433318,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "TP_Mine/js/37_feature_table.js",
+      "tests_e2e/e2e_tabui_tags.py"
+    ],
+    "seen": 1798418918
   }
 }
