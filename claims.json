@@ -1,4 +1,16 @@
 {
+  "DATA-DDA-CLOSE": {
+    "branch": "codex/dda-close-9047",
+    "created": 1798498335,
+    "expires": 1798512735,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/pannelli.js",
+      "tests_e2e/e2e_pannelli_chiudi.py"
+    ],
+    "seen": 1798498335
+  },
   "FLOW-INJECTION-ORDER": {
     "branch": "claude/injection-order-9232",
     "checkout": "6bb041c0b5774f25985c71e68884e311",
