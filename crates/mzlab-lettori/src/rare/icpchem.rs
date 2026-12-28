@@ -219,7 +219,7 @@ fn elements(b: &[u8], first: usize) -> Vec<(u16, String)> {
     let one = |r: &[u8]| {
         let name = super::latin1(&r[3..11]);
         let word = !name.is_empty() && name.bytes().all(|c| c.is_ascii_alphabetic());
-        Some((u16_at(r, 0)?, name)).filter(|_| word)
+        word.then_some((u16_at(r, 0)?, name))
     };
     table.chunks_exact(ELEMENT).filter_map(one).collect()
 }
