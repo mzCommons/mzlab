@@ -172,7 +172,14 @@ fn a_hole_in_the_part_of_a_stream_that_is_always_written_is_a_loss() {
     blank[13_000..].fill(0);
     let (lost, held) = open(&blank, true);
     assert_eq!(lost, 1);
-    assert!(all.starts_with(&held) && held.len() > 10 * 512 && held.len() < size);
+    // the last sector it keeps was written in part
+    assert!(held.len() > 10 * 512 && held.len() < size);
+    assert!(all.starts_with(&held[..held.len() - 512]));
+    // zeros in the last sector only: the end of the stream is in it when the sectors follow each other
+    let mut last = long_file();
+    let at = last.len() - 300;
+    last[at..].fill(0);
+    assert_eq!(open(&last, true).0, 1);
     // nobody says that this stream is always written: its zeros can be values
     assert_eq!(open(&blank, false).0, 0);
 }

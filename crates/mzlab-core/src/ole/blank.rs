@@ -61,10 +61,13 @@ impl Ole {
         let lost = Self::header_cut_at(&mut *src, up).is_some();
         let o = Self::open_at(src, up, name, limits)?;
         let lost = lost || o.hole > up || o.starts_past(end, &full(&o));
-        if up == len {
-            return Ok(o);
-        }
-        let end = if lost { up } else { len };
+        let end = match (lost, up < len) {
+            (false, false) => return Ok(o),
+            (false, true) => len,
+            (true, true) => up,
+            // the zeros are all in the last sector
+            (true, false) => end,
+        };
         let mut o = Self::open_at(o.src.0.into_inner(), end, name, limits)?;
         o.blank = len - end;
         Ok(o)

@@ -135,8 +135,9 @@ fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
     let rtd_path = h_path.replace("DADSampleHeader", "DADRealTimeData");
     let rtd = ole.read(&rtd_path)?;
     if ole.is_lost(&rtd_path) {
-        // a copy cut short keeps the rows it holds
-        n_pts = n_pts.min(rtd.len().saturating_sub(32) / n_ch.checked_mul(4)?);
+        // a copy cut short keeps the rows it holds; its last sector may be written in part
+        let held = rtd.iter().rposition(|&b| b != 0)? + 1;
+        n_pts = n_pts.min(held.saturating_sub(32) / n_ch.checked_mul(4)?);
         if n_pts == 0 {
             return None;
         }
