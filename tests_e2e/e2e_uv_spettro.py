@@ -53,7 +53,7 @@ try:
             assert "UV" in t and "m/z" not in t, t
         step("the table of the data has nm and mAU; the description speaks of the UV spectrum", table)
         def uv_lens():
-            b = pg.evaluate(f"(()=>{{const p={UV},c=p.cv.getBoundingClientRect(),a=p._a;return {{x:c.x+a.X(260),y:c.y+M.t+(a.H-M.t-M.b)/2}}}})()")
+            b = pg.evaluate(f"(()=>{{const p={UV};p.el.scrollIntoView({{block:'center',behavior:'instant'}});const c=p.cv.getBoundingClientRect(),a=p._a;return {{x:c.x+a.X(260),y:c.y+M.t+(a.H-M.t-M.b)/2}}}})()")
             pg.mouse.move(b["x"] - 30, b["y"]); pg.mouse.move(b["x"], b["y"], steps=3)
             pg.wait_for_function("!!document.querySelector('.pnl .xl:not([hidden])')", timeout=5000)
             t = pg.evaluate(f"XICLENS.trace({UV})"); assert t and len(t["rt"]) == 40, t and len(t["rt"])
@@ -175,7 +175,7 @@ try:
         def wl_from_uv():
             n0 = n_wl()
             pg.evaluate(f"({UV}).zoom=null"); frames(pg, 2)
-            box = pg.evaluate(f"(()=>{{const p={UV},b=p.cv.getBoundingClientRect(),a=p._a;return {{x:b.x+a.X(255),y:b.y+M.t+(a.H-M.t-M.b)/2}}}})()")
+            box = pg.evaluate(f"(()=>{{const p={UV};p.el.scrollIntoView({{block:'center',behavior:'instant'}});const b=p.cv.getBoundingClientRect(),a=p._a;return {{x:b.x+a.X(255),y:b.y+M.t+(a.H-M.t-M.b)/2}}}})()")
             pg.mouse.click(box["x"], box["y"], button="right")
             wait_for_js(pg, "!!document.querySelector('#ctx [data-azione=\"uv.wlAt\"]')")
             ids = pg.evaluate("[...document.querySelectorAll('#ctx [data-azione]')].map(d=>d.dataset.azione)")
