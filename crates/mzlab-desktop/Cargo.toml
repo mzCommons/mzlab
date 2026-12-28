@@ -65,11 +65,11 @@ libc = "0.2"
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = { version = "3", optional = true }
 
-# macOS: the recent files in the menu of the Dock icon (`recent_os.rs`); the versions Tauri already uses
+# macOS: the recent files in the menu of the Dock icon (`recent_os.rs`), the place of the window buttons (`lights_mac.rs`); the versions Tauri already uses
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "0.6", optional = true }
 objc2-app-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "NSDocumentController"] }
-objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSString", "NSURL"] }
+objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSGeometry", "NSString", "NSURL", "objc2-core-foundation"] }
 
 # Windows: the Snap Layouts, the system menu and the inactive look of a title bar drawn by the page (`caption_win.rs`), the jump list (`recent_os.rs`); the version Tauri already uses
 [target.'cfg(windows)'.dependencies]

@@ -174,6 +174,10 @@ static PREFETCHING: AtomicBool = AtomicBool::new(false);
 /// starts again at the next check. JSON `{status: "ready", version, alone, at_close}` (`alone`: the app may relaunch by itself, `at_close`: it installs when it closes), `busy`, `none`, `off` or `error` with `detail`.
 #[tauri::command]
 pub async fn selfupdate_prefetch(app: AppHandle) -> String {
+    // the start check tries the program it was given: a newer release kept here would replace it at close, and the next start would try that one
+    if super::smoke::report_file().is_some() && std::env::var_os(TEST_ENDPOINT).is_none() {
+        return off("build");
+    }
     let (Some(d), Ok(at)) = (dir(&app), ready(&app)) else {
         return off("build");
     };
