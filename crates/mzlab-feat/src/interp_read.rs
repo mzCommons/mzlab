@@ -11,6 +11,8 @@ use crate::store_read::{open, Opened};
 /// The block of a `.mzfeat` open for many rows: the meta of the file, which grows with the rows, is parsed and checked once and not at every row.
 pub struct Rows {
     open: Opened,
+    offsets: Vec<u32>,
+    start: u64,
     /// The ids of the interpreted rows, ascending.
     pub ids: Vec<u32>,
 }
@@ -23,7 +25,26 @@ impl Rows {
             return Ok(None);
         }
         let ids = open.col(r, size, "interp_id", "u32", None, u32::from_le_bytes)?;
-        Ok(Some(Rows { open, ids }))
+        let (count, start) = open.entry("interp", "u8")?;
+        let (n, _) = open.entry("interp_off", "u32")?;
+        if ids.len().checked_add(1) != Some(n)
+            || start.checked_add(count as u64).is_none_or(|end| end > size)
+        {
+            return Err(bad());
+        }
+        let offsets = open.col(r, size, "interp_off", "u32", None, u32::from_le_bytes)?;
+        if offsets.first() != Some(&0)
+            || offsets.last().copied().map(|v| v as usize) != Some(count)
+            || !offsets.is_sorted()
+        {
+            return Err(bad());
+        }
+        Ok(Some(Rows {
+            open,
+            ids,
+            offsets,
+            start,
+        }))
     }
 
     /// The meta key `interp`.
@@ -36,10 +57,19 @@ impl Rows {
         let Ok(k) = self.ids.binary_search(&id) else {
             return Ok(None);
         };
-        let (o, at) = (&self.open, Some((k, k + 2)));
-        let off = o.col(r, size, "interp_off", "u32", at, u32::from_le_bytes)?;
-        let (a, b) = (off[0] as usize, off[1] as usize);
-        let bytes = o.col(r, size, "interp", "u8", Some((a, b)), |x: [u8; 1]| x[0])?;
+        let &[a, b] = self.offsets.get(k..k + 2).ok_or_else(bad)? else {
+            return Err(bad());
+        };
+        if self.start + u64::from(b) > size {
+            return Err(bad());
+        }
+        let mut bytes = mzlab_core::budget::try_vec::<u8>((b - a) as usize)?;
+        bytes.resize((b - a) as usize, 0);
+        let mut at = self.start + u64::from(a);
+        for piece in bytes.chunks_mut(crate::store_base::PIECE) {
+            r.read_at(at, piece)?;
+            at += piece.len() as u64;
+        }
         String::from_utf8(bytes).map(Some).map_err(|_| bad())
     }
 }
@@ -115,3 +145,7 @@ mod tests {
         );
     }
 }
+
+#[cfg(all(test, feature = "interp"))]
+#[path = "interp_batch_tests.rs"]
+mod batch;

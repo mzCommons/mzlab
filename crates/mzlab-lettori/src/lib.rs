@@ -29,6 +29,8 @@ pub mod brukeryep;
 pub mod element;
 #[cfg(any(feature = "jcamp", feature = "rare", feature = "tutte"))]
 pub mod exchange;
+#[cfg(any(feature = "misc", feature = "tutte"))]
+pub mod fastflight;
 pub mod folder;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 pub mod hdf5;
@@ -95,6 +97,7 @@ mod textcopy;
     feature = "uimf",
     feature = "iontof",
     feature = "rare",
+    feature = "uep",
     feature = "tutte"
 ))]
 mod tof_frames;
@@ -112,6 +115,8 @@ mod tracerun;
     feature = "tutte"
 ))]
 pub mod traces;
+#[cfg(feature = "uep")]
+pub mod uep;
 #[cfg(any(feature = "uimf", feature = "tutte"))]
 pub mod uimf;
 #[cfg(any(feature = "waters", feature = "tutte"))]
@@ -261,6 +266,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &ENTRY_TOFWERK,
         #[cfg(any(feature = "iontof", feature = "tutte"))]
         &ENTRY_IONTOF,
+        #[cfg(feature = "uep")]
+        &uep::reader::ENTRY,
         #[cfg(any(feature = "leco", feature = "tutte"))]
         &leco::reader::ENTRY,
         #[cfg(any(feature = "mzpeak", feature = "tutte"))]
@@ -271,6 +278,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &jcamp::reader::ENTRY,
         #[cfg(any(feature = "misc", feature = "tutte"))]
         &qmp::ENTRY,
+        #[cfg(any(feature = "misc", feature = "tutte"))]
+        &fastflight::ENTRY,
         #[cfg(any(feature = "spc", feature = "tutte"))]
         &spc::reader::ENTRY,
         #[cfg(any(feature = "markup", feature = "tutte"))]
@@ -283,6 +292,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &axima::ENTRY,
         #[cfg(any(feature = "mea", feature = "tutte"))]
         &mea::ENTRY,
+        #[cfg(feature = "tutte")]
+        &mea::gz::ENTRY,
         #[cfg(any(feature = "totalchrom", feature = "tutte"))]
         &totalchrom::ENTRY,
         #[cfg(any(feature = "mzdb", feature = "tutte"))]

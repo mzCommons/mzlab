@@ -206,6 +206,7 @@ pub(crate) fn facts_with<M: ReadAt>(
                 | "bruker-tdf"
                 | "agilent-d"
                 | "uimf"
+                | "waters-raw"
                 | "mbi"
         )
     {

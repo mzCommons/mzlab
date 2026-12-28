@@ -52,8 +52,10 @@ try:
         step("the switch is remembered", remembered)
         pos = lambda i: pg.evaluate(f"(() => {{ const p = {M}, d = p._mz.fmc.dots[{i}], c = p.cv.getBoundingClientRect(); return [c.left + d.x, c.top + d.y]; }})()")
         def click_marker():
-            for _ in range(4):      # the markers are redrawn while the layout settles: read the position again before each click
-                frames(pg, 3); x, y = pos(0); pg.mouse.click(x, y)
+            # the markers are redrawn while the layout settles: read the position again before each click. A Playwright click that has to retry (the switch of the bar, on a slow
+            # runner) scrolls its button to the bottom edge of the window: the map is then below it, and a mouse click there reaches nothing
+            for _ in range(4):
+                pg.evaluate(M + ".cv.scrollIntoView({block:'center',behavior:'instant'})"); frames(pg, 3); x, y = pos(0); pg.mouse.click(x, y)
                 try: wait_for_js(pg, "window.__opened.length > 0", timeout=4000); break
                 except Exception: pass
             wait_for_js(pg, "window.__opened.length > 0"); wait_for_js(pg, "window.MAPEX && MAPEX.numbers(" + M + ")")

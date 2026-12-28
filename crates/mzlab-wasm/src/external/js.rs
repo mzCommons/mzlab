@@ -150,6 +150,14 @@ impl Module for JsModule {
             .and_then(|v| v.as_f64())
             .map_or(0, |v| v as u32))
     }
+    fn declared(&mut self, c: usize) -> Result<Option<u32>> {
+        // a session of an older module has no such function
+        Ok(self
+            .call("declared", &[(c as f64).into()])
+            .ok()
+            .and_then(|v| v.as_f64())
+            .map(|v| v as u32))
+    }
     fn cause(&mut self, c: usize) -> Result<String> {
         // a session of an older module has no such function
         Ok(self
