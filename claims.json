@@ -25,6 +25,7 @@
   },
   "LIP-MS2-SCORE": {
     "branch": "codex/lipid-coisolation",
+    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
     "created": 1798443166,
     "expires": 1798529566,
     "lease": 86400,
