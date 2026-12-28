@@ -42,6 +42,19 @@ pub const BRUKER_FLEX: &[(&str, &str)] = &[
     ),
 ];
 
+/// Gaps of the reader of the FT-ICR runs kept in `.mcf` containers (docs/agenti/bruker-mcf.md).
+pub const BRUKER_MCF: &[(&str, &str)] = &[
+    ("lines of a spectrum that has a profile", OUT_OF_MODEL),
+    (
+        "parameters of each spectrum beyond spot, precursor and polarity",
+        OUT_OF_MODEL,
+    ),
+    (
+        "results of the maker's programs next to the data (the containers after the raw ones, peaks.sqlite)",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// `.UIMF` files (docs/agenti/uimf.md).
 pub const UIMF: &[(&str, &str)] = &[
     ("spectrum and drift time of each single scan", OUT_OF_MODEL),

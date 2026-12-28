@@ -137,6 +137,10 @@ def check_list(pg, table):
     assert selected.evaluate("b => b === document.activeElement")
     assert selected.get_attribute("tabindex") == "0" and first.get_attribute("tabindex") == "-1"
     assert selected.get_attribute("aria-pressed") == "true"
+    assert selected.evaluate("""b => {
+        return getComputedStyle(b).outlineStyle === 'dashed' &&
+            getComputedStyle(b.closest('tr')).outlineStyle === 'solid';
+    }"""), "keyboard focus must be distinct from the peak selection"
     assert pg.evaluate(f"""() => {{
         const p = {SPEC}, j = {expected['ix'][1]}, mark = p._pkhi;
         return mark && !mark.hidden && Math.abs(parseFloat(mark.style.left) - p.cv.offsetLeft - p._a.X(p._a.data[0].d.mz[j])) < 1;

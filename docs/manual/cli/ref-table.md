@@ -231,6 +231,9 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 | `--annot` | path | annot.level output |
 | `--hits` | path | library hits |
 | `--return` | path | SIRIUS or GNPS2 table |
+| `--from-sirius` | bool | ask the open SIRIUS |
+| `--name` | string | name; convert: file/sample |
+| `--port` | int | local port |
 | `--actor` | string | user, auto, agent |
 | `--samples` | path | samples/1 file |
 | `--order` | table\|evidence | the order of the rows: table (default) or evidence (the rows detected in two or more files first, then the others; the highest first in both) |

@@ -51,8 +51,10 @@ const BrukerD = {
 // A Bruker flex (MALDI) sample is a folder with any name: below it one folder for each spot (`0_B1`), run and spectrum, with `fid` and `acqus` (docs/agenti/bruker-flex.md).
 // The same rule as `flexname.rs` of the engine and `folder.rs` of the readers.
 const BrukerFlex = {
-  /** the members of an imaging run of the same instruments, whose spectra are in `.mcf` containers: none when the run `r` has data of its own (its containers then hold results alone) */
-  containers: (/** @type {any} */ r) => BrukerD.is(r) || !r.mcf.some((/** @type {File} */ f) => /^storage\.mcf_idx$/i.test(f.name)) ? null : r.mcf.map((/** @type {File} */ f) => ({ name: r.name + "/" + f.name, blob: f })),
+  /** the run `r` without the empty signal that an imaging run of an FT-ICR leaves beside its containers (docs/agenti/bruker-mcf.md) */
+  filled: (/** @type {any} */ r) => ({ files: Object.fromEntries(Object.entries(r.files).filter(([k, f]) => !(BrukerD.LEGACY.includes(k) && f.size === 0))) }),
+  /** the members of an imaging run of these instruments or of an FT-ICR, whose spectra are in `.mcf` containers: none when the run `r` has data of its own (its containers then hold results alone) */
+  containers: (/** @type {any} */ r) => BrukerD.is(BrukerFlex.filled(r)) || !r.mcf.some((/** @type {File} */ f) => /^storage\.mcf_idx$/i.test(f.name)) ? null : r.mcf.map((/** @type {File} */ f) => ({ name: r.name + "/" + f.name, blob: f })),
   SPOT: /^\d+_[A-Z][A-Z\d]*\d$/,
   /** the sample folder of the spectrum folder `dir` («plate/mix/0_B1/1/1SRef/»): above the spot, the spot itself when nothing is above it, `dir` when there is no spot */
   root(/** @type {string} */ dir) {

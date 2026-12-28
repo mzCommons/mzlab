@@ -33,6 +33,7 @@ pub mod elements;
 pub mod formula_any;
 pub mod functions;
 pub mod nominal;
+pub mod pepsearch;
 pub mod peptide;
 pub mod periodic;
 pub mod entropy;

@@ -9,6 +9,7 @@ use crate::exchange::run::{base, About, Isolated, Layout, One, Points, Run, Scan
 use mzlab_core::error::Result;
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Member, Reader, ReaderEntry, CONTRATTO};
+use mzlab_core::runfolder::CONTAINERS;
 use settings::{Line, Settings};
 
 const METHOD: &str = ".m/apexacquisition.method";
@@ -30,7 +31,10 @@ pub const ENTRY: ReaderEntry = ReaderEntry {
     estensioni: &[".d"],
     riconosci: |fs| {
         let computed = COMPUTED.iter().any(|n| fs.find(n).is_some());
-        match (computed, signals(fs), method(fs)) {
+        // an imaging run that keeps the spectra in `.mcf` containers leaves an empty `ser`: `brukerflex::icr` reads it
+        let empty = |i: &usize| fs.members[*i].dim == 0 && called(fs, CONTAINERS).is_some();
+        let signal = signals(fs).filter(|i| !empty(i));
+        match (computed, signal, method(fs)) {
             (false, Some(_), Some(_)) => Fiducia::Si,
             _ => Fiducia::No,
         }

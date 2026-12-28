@@ -15,6 +15,7 @@ from cargo_util import cli_bin
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools"))
 from bench import dilution_quality as D  # noqa: E402
+from bench import flow_identity as I  # noqa: E402
 from bench import flow_study as S  # noqa: E402
 from bench import flow_large as L  # noqa: E402
 from bench import flow_names as N  # noqa: E402
@@ -22,6 +23,7 @@ from bench import flow_quality as Q  # noqa: E402
 from bench import flow_series as G  # noqa: E402
 from bench import flow_suite as U  # noqa: E402
 from bench import flow_tp as T  # noqa: E402
+from bench import identity_series as IS  # noqa: E402
 from bench import masscube_quality as C  # noqa: E402
 from bench import run_flow as F  # noqa: E402
 
@@ -289,6 +291,45 @@ def test_flow_tp_reference_of_the_public_series(tmp_path):
     files = {"0mV": points(("C10H12O", 9000), ("C10H10O2", 400)), "1000mV": points(("C10H12O2", 500), ("C10H10O2", 900), ("C9H9NO", 900))}
     got = T.etplib(T.read_library(lib), files, points(("C10H12O2", 100)))
     assert {k: [p["formula"] for p in v["products"]] for k, v in got.items()} == {"A": ["C10H12O2"]}
+
+
+def _identity_case():
+    """Two molecules and their rows: one named, with its sodium ion joined; one with no record that got the name of an isomer, and its sodium ion as a row."""
+    a, b = "AAAAAAAAAAAAAA-UHFFFAOYSA-N", "BBBBBBBBBBBBBB-UHFFFAOYSA-N"
+    comp = [{"id": "1", "class": "weak", "formula": "C9H9NO", "inchikey": a, "mz": 200.1, "rt": 3.0, "ions": [{}, {"mz": 222.08, "adduct": "[M+Na]+"}]},
+            {"id": "2", "class": "absent", "formula": "C8H9NO2", "inchikey": b, "mz": 300.1, "rt": 5.0, "ions": [{}, {"mz": 322.08, "adduct": "[M+Na]+"}]}]
+    rows = [{"id": i, "mz": mz, "rt": rt, "state": {"r1": "DETECTED", "r2": last}} for i, mz, rt, last in (("1", 200.1, 3.0, "UNKNOWN"), ("2", 300.1, 5.0, "DETECTED"), ("3", 322.08, 5.0, "DETECTED"))]
+    hits = [{**_hit(1, "A" * 14), "formula": "C9H9NO"}, {**_hit(2, "C" * 14), "formula": "C8H9NO2"}]
+    ions = {"id": ["1", "2", "3"], "ion": ["[M+H]+", "[M+K]+", None]}
+    m = I.score({"instrument": "orbitrap", "compounds": comp, "files": ["r1", "r2"]}, rows, hits, [{"id": "1", "level": "3"}, {"id": "2", "level": "2a"}], ions,
+                {"1": ["C1", "C9H9NO"], "2": ["C1"]}, {"1": ["C9H9NO"], "2": ["C1"]})
+    return {"series": "s", "instrument": "orbitrap", **m}
+
+
+def test_identity_counts_names_false_names_formulas_ions_and_gaps():
+    m = _identity_case()
+    assert m["names"] == {"weak": {"top1": 1}} and m["false"] == {"count": 1, "isomer": 1, "sure": 1} and m["false_names"] == 1.0
+    assert (m["formulas"]["ms1"], m["formulas"]["ms2"]) == ({"count": 2, "top1": 0.0, "top5": 0.5}, {"count": 2, "top1": 0.5, "top5": 0.5})
+    assert m["ions"] == {"count": 2, "joined": 1, "loose": 1} and m["false_labels"] == 1 and m["gaps"] == {"empty": 1}
+
+
+def test_identity_limits_name_the_series_and_what_could_not_be_measured():
+    m = _identity_case()
+    said = " ".join(I.failed(m))
+    assert all(k in said for k in ("s: false_names 1.0", "twins_kept None", "ions_joined 0.5", "ms2_top5 0.5")) and "recall_top5" not in said and "gaps" not in said
+    good = {**m, "false_names": 0.0, "twins": {"count": 2, "kept": 2}, "ions": {"count": 2, "joined": 2}, "false_labels": 0, "formulas": {k: {"count": 2, "top1": 1.0, "top5": 1.0} for k in ("ms1", "ms2")}}
+    assert I.failed(good) == [] and I.failed({**good, "gaps": {"detected": 1}}) and I.failed({"series": "s", "error": "no table"}) == ["s: no table"]
+
+
+@pytest.mark.skipif(shutil.which("cargo") is None, reason="needs cargo to build mzlab-cli")
+def test_identity_runs_the_same_mixture_in_dda_and_in_dia(tmp_path, monkeypatch):
+    monkeypatch.setattr(IS, "COUNT", {"known": 6, "twin": 1, "coeluting": 1, "weak": 1, "absent": 2, "absent_isomer": 1})
+    done = I.one(tmp_path, "orbitrap", 1, cli_bin())
+    assert [r["mode"] for r in done] == ["dda", "dia"] and not any("error" in r for r in done), done
+    for r in done:
+        assert r["false_names"] == 0 and r["recall_top5"] >= 0.8 and r["formulas"]["ms2"]["count"] >= 11, r
+    truth = json.loads((tmp_path / "orbitrap-1" / "truth.json").read_text(encoding="utf-8"))
+    assert IS.build("orbitrap", 1)[0]["compounds"] == truth["compounds"]                                       # same seed, same mixture
 
 
 def _study_run(name, before, after, protocol="p", **over):
