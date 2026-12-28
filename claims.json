@@ -152,35 +152,6 @@
     ],
     "seen": 1798457371
   },
-  "PRO-PEPTIDE-CORE": {
-    "branch": "claude/peptide-core",
-    "checkout": "7fdb6094a2554b4fab81214f498b81e6",
-    "created": 1798456855,
-    "expires": 1798471255,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/peptide.rs",
-      "crates/mzlab-core/src/peptide/atoms.rs",
-      "crates/mzlab-core/src/peptide/bracket.rs",
-      "crates/mzlab-core/src/peptide/forms.rs",
-      "crates/mzlab-core/src/peptide/fragments.rs",
-      "crates/mzlab-core/src/peptide/fragments_tests.rs",
-      "crates/mzlab-core/src/peptide/mods.rs",
-      "crates/mzlab-core/src/peptide/read.rs",
-      "crates/mzlab-core/src/peptide/residues.rs",
-      "crates/mzlab-core/src/peptide/tests.rs",
-      "crates/mzlab-core/src/peptide/write.rs",
-      "docs/agenti/index/peptide.md",
-      "docs/agenti/peptide.md",
-      "mzlab/web/lang/contesto/errors-n-w.json",
-      "mzlab/web/lang/en/errors-n-w.js",
-      "tests/data/peptide/reference.json",
-      "tools/peptide_reference.py"
-    ],
-    "seen": 1798456855
-  },
   "THERMO-TSQ8000-EVO": {
     "branch": "claude/tsq-gc-trailer",
     "checkout": "438db0cdde1344c89d653b5972cb3f2b",
