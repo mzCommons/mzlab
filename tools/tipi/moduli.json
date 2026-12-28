@@ -253,6 +253,7 @@
     "../../mzlab/web/injections.js",
     "../../mzlab/web/spectrum-ions.js",
     "../../mzlab/web/spectrum-list.js",
+    "../../mzlab/web/spectrum-list-menu.js",
     "../../mzlab/web/spettro-ident.js",
     "../../mzlab/web/figure-chrom.js",
     "../../mzlab/web/figure-preview.js",
