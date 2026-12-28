@@ -46,6 +46,7 @@ const PLACES: usize = 48;
 
 /// Damage that says nothing, by family, member and damage. `NO_COUNT`: the format holds no count and no end mark, so a shorter file is a whole one.
 const NO_COUNT: &str = "nothing in the format says how much there was";
+const OFF: &str = "zeros at the end of a trace are values too: whole runs have them after the detector goes off, or in a transition with no ions";
 /// The damage is seen where most of nine scans keep the total that their record states (`agilent/points_check.rs`): these runs have two.
 const FEW_SCANS: &str = "too few scans to know that the points add up to the total";
 const OPEN: &str = "to fix (READER-SILENT-DAMAGE, #9130)";
@@ -53,7 +54,7 @@ const OPEN: &str = "to fix (READER-SILENT-DAMAGE, #9130)";
 const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("agilent", "MSPeak.bin", "blank", FEW_SCANS),
     ("agilent", "MSProfile.bin", "blank", FEW_SCANS),
-    ("andi", "cdf", "blank", OPEN),
+    ("andi", "cdf", "blank", OFF),
     ("axima", "cal", "blank", OPEN),
     ("bruker", "analysis.tdf_bin", "blank", OPEN),
     ("bruker", "analysis.tsf_bin", "blank", OPEN),
@@ -91,14 +92,12 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("rare", "sac", "blank", OPEN),
     ("rare", "xml", "blank", OPEN),
     ("rare", "xml", "cut", OPEN),
-    ("shimadzu", "lcd", "blank", OPEN),
-    ("shimadzu", "qgd", "blank", OPEN),
     ("traces", "arw", "cut", NO_COUNT),
-    ("traces", "ch", "blank", OPEN),
-    ("traces", "gcd", "blank", OPEN),
-    ("traces", "res", "blank", OPEN),
+    ("traces", "ch", "blank", OFF),
+    ("traces", "gcd", "blank", OFF),
+    ("traces", "res", "blank", OFF),
     ("waters", "_CHRO001.DAT", "cut", NO_COUNT),
-    ("xms", "xms", "blank", OPEN),
+    ("xms", "xms", "blank", OFF),
 ];
 
 /// What a reader gave: the points of every scan and trace by name, and whether it said that something is missing.
