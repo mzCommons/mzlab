@@ -141,6 +141,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_metodo": {"sito"},
     "e2e_mobility_map": {"sito"},
     "e2e_ion_image": {"sito"},
+    "e2e_tic_ion": {"sito"},
     "e2e_modulo_irraggiungibile": {"sito"},
     "e2e_ms2_annotations": {"wasm"},  # the MS² annotation worker loads the standalone ms2annot module
     "e2e_ms2links_slot_page": {"wasm"},
