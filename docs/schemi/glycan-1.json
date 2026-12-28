@@ -114,7 +114,7 @@
         "ambiguous",
         "contradicted"
       ],
-      "description": "`single`: one composition leads; `ambiguous`: several do."
+      "description": "`single`: one composition leads among the residues searched (`settings.residues`), not among all glycans; `ambiguous`: several do."
     },
     "n_found": {
       "type": "integer",

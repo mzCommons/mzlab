@@ -51,7 +51,7 @@ try:
         rows = dlg.locator("tbody tr").all_inner_texts()
         assert len(rows) == 2 and rows[0].startswith("Hex2NeuAc1") and "Fragments show every residue" in rows[0], rows
         assert "Contradicted by NeuAc" in rows[1] and "Hex2NeuAc1" in rows[1], rows  # the isomer with the same atoms stays listed, with the reason
-        assert "Hex2NeuAc1 is the only composition" in status.inner_text() and "linkages are not determined" in status.inner_text()
+        assert "Hex2NeuAc1 is the only composition left among the residues searched" in status.inner_text() and "linkages are not determined" in status.inner_text()
         print("MS² scan: composition, contradicted isomer and open structure OK")
 
         for w, hgt in [(1280, 800), (1440, 900), (1180, 820), (820, 1180), (390, 844)]:

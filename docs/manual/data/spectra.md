@@ -20,7 +20,7 @@ On an MS² spectrum the menu is shorter: "Formulas", "Losses" and the library se
 
 ## Glycan compositions
 
-"Glycan compositions…" in the right-click menu of a high-resolution spectrum lists the numbers of each type of monosaccharide that fit an ion. Choose the adducts, the derivatization, the reducing end and the residues to look for. On an MS² spectrum the table also says which residues the fragments show, and a click on a composition lists its fragments. Different compositions can have the same mass, and some have the same atoms: the table keeps them all. A residue that you do not list is never proposed. Sequence, branching and linkages are not determined. In the CLI use [ion glycan](../cli/ref-ion.md#ion-glycan).
+"Glycan compositions…" in the right-click menu of a high-resolution spectrum lists the numbers of each type of monosaccharide that fit an ion. Choose the adducts, the derivatization, the reducing end and the residues to look for. On an MS² spectrum the table also says which residues the fragments show, and a click on a composition lists its fragments. Different compositions can have the same mass, and some have the same atoms: the table keeps them all. A residue that you do not list is never proposed, so "the only composition" means the only one among the residues searched. The method was checked on public spectra, but for large glycans an independent check is still missing. Sequence, branching and linkages are not determined. In the CLI use [ion glycan](../cli/ref-ion.md#ion-glycan).
 
 ## Direct infusion
 

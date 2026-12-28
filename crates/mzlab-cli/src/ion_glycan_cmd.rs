@@ -41,7 +41,8 @@ usage: mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set NAME=VALUE...] | --re
 The answer is `glycan/1`: {settings, assumptions, status (none|single|ambiguous|contradicted), n_found, n_leading, truncated, ms2, candidates: [{name, counts,
 formula, adduct, err_ppm, composition: {confidence (fragments|partial|mass_only|contradicted), same_formula, shown, not_shown, against, explained_share},
 structure: {confidence (always unresolved), open, class_hints, wurcs}, fragments}]}. Exit codes: 0 also with no candidate; 2 a bad option, number or
-request; 4 a file that cannot be read; 6 --out.";
+request; 4 a file that cannot be read; 6 --out.
+A `single` is the only composition among the residues searched, not the only one possible: a residue that you do not name is never proposed.";
 
 /// `(request, --out)`.
 fn parse(args: Vec<String>) -> Result<(String, Option<PathBuf>), Outcome> {
