@@ -43,6 +43,7 @@ I18N.add("en", {
   "files.fun.row": "Function {n}: {r}",
   "files.fun.auto": "Function {n}: {r} (automatic)",
   "files.fun.done": "Function {n} is read as {r}, set by you.",
+  "files.lock.row": "Lock mass correction", "files.lock.wait": "Reading the file again…", "files.lock.on": "Lock mass correction on.", "files.lock.off": "Lock mass correction off: m/z as measured.",
   "files.fun.back": "Function {n} is read as {r}, the automatic reading.",
   "files.type.qc.title": "Quality control",
   "files.ions.positive": "Positive ions",

@@ -15,7 +15,7 @@ mzlab-cli sirius status [--port N]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--port` | int | local port |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `sirius-status/1`.
 
@@ -40,7 +40,7 @@ mzlab-cli sirius send FILE|- [--name NAME] [--dry-run] [--port N]
 | `--name` | string | name; convert: file/sample |
 | `--dry-run` | bool | check only |
 | `--port` | int | local port |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `sirius-send/1`.
 

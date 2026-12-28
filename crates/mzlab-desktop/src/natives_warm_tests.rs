@@ -29,7 +29,8 @@ impl Case {
     }
 
     fn start(&self) -> super::Build {
-        self.shelf.start(self.members.clone(), false, 0)
+        self.shelf
+            .start(self.members.clone(), crate::shape::Shape::default(), 0)
     }
 
     /// Waits up to 20 s for the warm source, with its reader open or not.
@@ -53,12 +54,20 @@ fn the_entry_takes_the_reader_with_the_guscio() {
     let t = Case::new();
     let _build = t.start();
     t.wait(true);
-    let (c, g, reader) = t.shelf.take(&t.members, false).unwrap();
-    let mut l = crate::natives::open(&t.members, false).unwrap();
+    let (c, g, reader) = t
+        .shelf
+        .take(&t.members, crate::shape::Shape::default())
+        .unwrap();
+    let mut l = crate::natives::open(&t.members, Default::default()).unwrap();
     assert_eq!(c, 0);
     assert_eq!(*g, mzlab_core::readers_mzml::guscio(&mut *l, 0).unwrap());
     assert!(reader.is_some());
-    assert!(t.shelf.take(&t.members, false).is_none(), "taken twice");
+    assert!(
+        t.shelf
+            .take(&t.members, crate::shape::Shape::default())
+            .is_none(),
+        "taken twice"
+    );
 }
 
 #[test]
@@ -86,7 +95,7 @@ fn a_file_that_leaves_the_list_and_a_newer_build_close_the_reader() {
     let _build = t.start();
     t.wait(true);
     let other = vec![("no.raw".to_string(), t.dir.path().join("no.raw"))];
-    let _newer = t.shelf.start(other, false, 0);
+    let _newer = t.shelf.start(other, crate::shape::Shape::default(), 0);
     t.closed();
 }
 
@@ -98,7 +107,7 @@ fn a_reader_by_position_gives_the_same_guscio() {
     t.wait(true);
     std::fs::write(&t.members[0].1, &t.bytes).unwrap();
     let made = |way| {
-        let mut l = super::Open::new(&t.members, false, way).unwrap();
+        let mut l = super::Open::new(&t.members, Default::default(), way).unwrap();
         mzlab_core::readers_mzml::guscio(&mut *l.l.0, 0).unwrap()
     };
     assert_eq!(made(super::WAY), made(None));

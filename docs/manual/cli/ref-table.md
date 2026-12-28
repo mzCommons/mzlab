@@ -27,7 +27,7 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | `--index` | list | .mzidx folder |
 | `--format` | json\|csv | format |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--response-band` | string | a file whose response (median of its persistent ions over their series median) is under B or over 1/B is named in `warnings` (default 0.5); evidence only, nothing is normalized |
 
 Output: Text, schema `compare/1`.
@@ -53,7 +53,7 @@ mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry
 | `--ms2` | path | MS2 mzML |
 | `--set` | set | NAME=VALUE |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `pfas/1`.
 
@@ -84,7 +84,7 @@ mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--sa
 | `--index` | path | .mzidx folder |
 | `--ppm` | string | ppm |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--iso` | bool | with --traces: print only the spectra of an isotope batch, {"spectra":[..]}: the MS1 at the apex of each row in each file with a peak, labeled `ID · FILE`; pipe it to `mzlab-cli ion fit - --set 'formula=F,adduct=[M+H]+'` (iso-fit-batch/1, `format=csv\|xlsx`) |
 
 Output: JSON, schema `row/2`.
@@ -112,7 +112,7 @@ mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]
 | `--pillars` | string | pillars/1 file |
 | `--samples` | path | samples/1 file |
 | `--estimates` | string | quant.semi_estimate CSV |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `feature-slots/1`.
 
@@ -141,7 +141,7 @@ mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR]
 | `--ppm` | string | ppm |
 | `--decisions` | string | feature-decisions/1 |
 | `--uv` | string | feature-uv/1 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `feature-card/1`.
 
@@ -172,7 +172,7 @@ mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] 
 | `--tags` | path | tags/1 file |
 | `--actor` | string | user, auto, agent |
 | `--samples` | path | samples/1 file |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `tags/1`.
 
@@ -199,7 +199,7 @@ mzlab-cli table mobility TABLE FILE...
 | `--isomers` | string | new .mzfeat |
 | `--dry-run` | bool | check only |
 | `--format` | json\|csv | format |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `row-mobility/1`.
 
@@ -227,7 +227,7 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 | `--reason` | string | why |
 | `--date` | string | date to record |
 | `--decisions` | path | feature-decisions/1 |
-| `--identities` | path | identities JSON |
+| `--identities` | path | JSON |
 | `--annot` | path | annot.level output |
 | `--hits` | path | library hits |
 | `--return` | path | SIRIUS or GNPS2 table |
@@ -238,7 +238,7 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 | `--samples` | path | samples/1 file |
 | `--order` | table\|evidence | the order of the rows: table (default) or evidence (the rows detected in two or more files first, then the others; the highest first in both) |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `attrib/1`.
 
@@ -263,7 +263,7 @@ mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]
 | `--samples` | path | samples/1 file |
 | `--set` | set | NAME=VALUE |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `table-spectra/1`.
 
@@ -288,7 +288,7 @@ mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table 
 | `--kind` | areas\|cells\|candidates\|decisions\|fbmn | which file |
 | `--table` | string | table |
 | `--tsv` | bool | tabs |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text.
 
@@ -309,7 +309,7 @@ mzlab-cli table products TABLE.mzfeat [--samples FILE.json]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--samples` | path | samples/1 file |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `tptab/1`.
 
@@ -333,7 +333,7 @@ mzlab-cli table qc TABLE.mzfeat
 |---|---|---|
 | `--samples` | path | samples/1 file |
 | `--view` | path | what to show |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `qc/2`.
 
@@ -357,7 +357,7 @@ mzlab-cli table kinetics TABLE.mzfeat --id N
 |---|---|---|
 | `--id` | string | step or channel id |
 | `--samples` | path | samples/1 file |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `kin-series/1`.
 
@@ -380,11 +380,11 @@ mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--id` | string | step or channel id |
-| `--pda` | path | run with DAD |
+| `--pda` | path | DAD run |
 | `--blank` | path | blank |
 | `--delay` | string | minutes |
 | `--samples` | path | samples/1 file |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `feature-uv/1`.
 
@@ -408,7 +408,7 @@ mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `pair/1`.
 
@@ -432,7 +432,7 @@ mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `polpair/1`.
 
@@ -458,7 +458,7 @@ mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|c
 | `--samples` | string | samples/1 file |
 | `--set` | set | NAME=VALUE |
 | `--format` | json\|csv | format |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `tablediff/1`.
 

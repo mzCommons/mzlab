@@ -222,6 +222,9 @@ impl Whole {
             o.raw(",\"functions\":")
                 .str(&crate::functions::text(&fixes));
         }
+        if let Some(state) = crate::lock_mass::of_run(run) {
+            o.raw(",\"lock_mass\":").str(state);
+        }
         self.write_mobility(o);
         // only for electron ionisation, so every other file keeps its bytes: Flow reads the polarity from it when no scan declares one
         if self.ei {

@@ -32,7 +32,8 @@ fn method(f: &Path, name: &str, id: Option<u32>) -> Result<String> {
         let doc = m.method(name, mzlab_core::method_fit::DOC_MAX as u64)?;
         return Ok(doc.unwrap_or_default());
     }
-    let mut l = mzlab_lettori::open_sample(crate::flow_set::file_set(f)?, &Limits::desktop(), id)?;
+    let mut l =
+        crate::lock_mass_opt::open_sample(crate::flow_set::file_set(f)?, &Limits::desktop(), id)?;
     let k = id.and_then(|id| l.samples().iter().position(|s| s.id == id));
     l.method(k.unwrap_or(0))
 }

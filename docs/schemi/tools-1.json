@@ -604,7 +604,7 @@
           {
             "properties":{
               "step":{"const":"convert.mzml@1"},
-              "name":{"enum":["peaks","spectrum","zlib_level","numpress","keep_origin","dad","dad_delay"]},
+              "name":{"enum":["peaks","spectrum","zlib_level","numpress","keep_origin","dad","dad_delay","lock_mass"]},
               "value":{
                 "anyOf":[
                   {
@@ -642,6 +642,10 @@
                   {
                     "type":"string",
                     "description":"Move the UV / PDA traces onto the MS clock: auto (the dad delay estimate, 0 with a warning when no UV peak matches the TIC) or signed minutes (MS time = UV time + delay); absent or off: the times as acquired. Written in the run of the mzML (mzLab dad delay)"
+                  },
+                  {
+                    "type":"string",
+                    "description":"off or FILE:off, comma-separated: the m/z as measured, without the lock mass correction of a Waters UNIFI file; empty: corrected"
                   }
                 ]
               }
@@ -1825,7 +1829,7 @@
           {
             "properties":{
               "step":{"const":"index.mzidx@1"},
-              "name":{"enum":["budget","functions"]},
+              "name":{"enum":["budget","functions","lock_mass"]},
               "value":{
                 "anyOf":[
                   {
@@ -1837,6 +1841,10 @@
                   {
                     "type":"string",
                     "description":"Your reading of a Waters function, [FILE:]N=lock or [FILE:]N=ms2, comma-separated; empty: the automatic reading"
+                  },
+                  {
+                    "type":"string",
+                    "description":"off or FILE:off, comma-separated: the m/z as measured, without the lock mass correction of a Waters UNIFI file; empty: corrected"
                   }
                 ]
               }
@@ -2517,7 +2525,7 @@
           {
             "properties":{
               "step":{"const":"spectra.centroid@1"},
-              "name":{"enum":["fwhm","threshold"]},
+              "name":{"enum":["fwhm","threshold","lock_mass"]},
               "value":{
                 "anyOf":[
                   {
@@ -2530,6 +2538,10 @@
                     "minimum":0,
                     "default":3,
                     "description":"A peak is kept when it stands this many sigma over the background (Poisson Z for counts); left out, the value of the mode of the file"
+                  },
+                  {
+                    "type":"string",
+                    "description":"off or FILE:off, comma-separated: the m/z as measured, without the lock mass correction of a Waters UNIFI file; empty: corrected"
                   }
                 ]
               }

@@ -88,6 +88,7 @@ fn facts_of_sample(
         sample: String::new(),
         container: String::new(),
         functions: text("functions"),
+        lock_mass: text("lock_mass"),
         role: String::new(),
         time_min: None,
     }

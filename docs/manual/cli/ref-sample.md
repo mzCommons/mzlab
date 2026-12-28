@@ -52,7 +52,7 @@ mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]
 |---|---|---|
 | `--role` | set | role |
 | `--text` | bool | text table |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--names` | path | one a line |
 
 Output: JSON.
@@ -119,7 +119,7 @@ mzlab-cli sample import META.csv FILE|DIR... [--dry-run]
 |---|---|---|
 | `--dry-run` | bool | check only |
 | `--samples` | path | samples/1 file |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `sample-import/1`.
 
@@ -211,7 +211,7 @@ mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--samples` | path | samples/1 file |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `design_proposal/1`.
 
@@ -251,7 +251,7 @@ mzlab-cli sample design canonical DESIGN.json [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `design_canonical/1`.
 
