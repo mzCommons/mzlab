@@ -145,6 +145,7 @@
   },
   "SIRIUS-SEND": {
     "branch": "claude/project-thread-4x0bgf",
+    "checkout": "81817705758d441cbf56153f12086085",
     "created": 1798476708,
     "expires": 1798491108,
     "lease": 14400,
