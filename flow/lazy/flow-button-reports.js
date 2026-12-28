@@ -229,11 +229,18 @@
   /** @param {HTMLElement} out @param {any} result @param {string} prefix @param {Map<string, any>} at the attrib row of each row key */
   function rows(out, result, prefix, at) {
     const search = document.createElement("input"), list = node("div"), count = node("p");
-    const back = button(t("previous"), () => { offset -= size; draw(); });
-    const next = button(t("next"), () => { offset += size; draw(); });
+    const back = button(t("previous"), () => turn(-size));
+    const next = button(t("next"), () => turn(size));
     const sort = button(t("order"), () => { reversed = !reversed; toSelected(); draw(); });
     const size = 25, all = result.inputs.rows;
     let offset = 0, reversed = false, selected = "", shown = all;
+    function turn(/** @type {number} */ step) {
+      // The new rows precede the pager, and a page change can disable the focused button.
+      const keyboard = (step < 0 ? back : next).matches(":focus-visible");
+      offset += step;
+      draw();
+      if (keyboard) list.querySelector("button")?.focus();
+    }
     search.type = "search";
     search.setAttribute("aria-label", t("filter"));
     search.placeholder = t("filter");

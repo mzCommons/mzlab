@@ -91,6 +91,7 @@
     "og",
     "palette",
     "peaktable",
+    "peptide",
     "pfas",
     "phone",
     "pick",

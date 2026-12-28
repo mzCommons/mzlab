@@ -317,6 +317,7 @@ const NO_FILE: &[&str] = &[
     "report",
     "spectrum link",
     "ion elements",
+    "ion peptide",
     "flow recipe",
     "sample vars",
     "sample group",

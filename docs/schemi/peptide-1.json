@@ -1,0 +1,265 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "peptide/1",
+  "title": "peptide/1: masses, isotopes and expected fragments of a peptide",
+  "description": "The answer of `mzlab-cli ion peptide` and of api/peptide of the page (crates/mzlab-core/src/peptide/route.rs, same bytes in the site, the app and the CLI) for one peptide written in PSI ProForma. Masses in Da, m/z with 6 decimals. No intensities.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model",
+    "notation",
+    "text",
+    "sequence",
+    "residues",
+    "charge",
+    "molecules",
+    "forms",
+    "fragments"
+  ],
+  "properties": {
+    "schema": {
+      "const": "peptide/1"
+    },
+    "model": {
+      "type": "string",
+      "description": "tables and rules of the calculation: it changes when a mass, a site or a rule changes"
+    },
+    "notation": {
+      "type": "string",
+      "description": "the notation the text was read with"
+    },
+    "text": {
+      "type": "string",
+      "description": "the peptide as the engine read it, written back in ProForma"
+    },
+    "sequence": {
+      "type": "string",
+      "description": "the residues alone"
+    },
+    "residues": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "charge": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "protons of the ion: that of the isotope pattern"
+    },
+    "molecules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "formula",
+          "mass",
+          "ions",
+          "isotopes"
+        ],
+        "properties": {
+          "formula": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Hill order; null when part of the mass is only a number"
+          },
+          "mass": {
+            "type": "number",
+            "description": "neutral monoisotopic mass, Da"
+          },
+          "ions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "z",
+                "mz"
+              ],
+              "properties": {
+                "z": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "mz": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "isotopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mz",
+                "rel"
+              ],
+              "properties": {
+                "mz": {
+                  "type": "number"
+                },
+                "rel": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "% of the tallest"
+                }
+              }
+            },
+            "description": "null when the formula is null"
+          }
+        }
+      },
+      "minItems": 1,
+      "description": "one, or one for each composition B and Z allow"
+    },
+    "forms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "sites"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "ProForma, without the charge"
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "from",
+                "to",
+                "mod"
+              ],
+              "properties": {
+                "from": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "residue, from 1; 0 is the start of the chain, one more than `residues` its end"
+                },
+                "to": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "as `from`, or the last residue of a part whose residues have no known order"
+                },
+                "mod": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "what the residues and the ends carry, the modifications of a rule too; not what is lost first ({Hex})"
+          }
+        }
+      },
+      "minItems": 1,
+      "description": "every peptide the text stands for, with nothing left open"
+    },
+    "fragments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "series",
+        "max_charge",
+        "losses",
+        "ions"
+      ],
+      "properties": {
+        "series": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "a",
+              "b",
+              "c",
+              "x",
+              "y",
+              "z",
+              "z.",
+              "z'"
+            ]
+          }
+        },
+        "max_charge": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "losses": {
+          "type": "boolean"
+        },
+        "ions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "series",
+              "number",
+              "z",
+              "loss",
+              "mz",
+              "forms"
+            ],
+            "properties": {
+              "series": {
+                "enum": [
+                  "a",
+                  "b",
+                  "c",
+                  "x",
+                  "y",
+                  "z",
+                  "z.",
+                  "z'"
+                ],
+                "description": "z. has one hydrogen more than z, z' has two"
+              },
+              "number": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "residues, counted from the end of the series"
+              },
+              "z": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "loss": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "formula of the neutral loss"
+              },
+              "mz": {
+                "type": "number"
+              },
+              "forms": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "positions in `forms` that give this fragment; null: all of them"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

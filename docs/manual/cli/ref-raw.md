@@ -82,7 +82,7 @@ See also: `qc.mass_accuracy`, [`raw info`](#raw-info), [`raw xic`](#raw-xic).
 
 ## `raw log`
 
-One .raw log series.
+.raw log series.
 
 ```
 mzlab-cli raw log FILE --series ID [--out PATH]
@@ -94,7 +94,7 @@ mzlab-cli raw log FILE --series ID [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--series` | string | status:, device:, trailer: |
+| `--series` | string | status:\|device:\|trailer:... |
 | `--out` | path | output |
 
 Output: JSON, schema `raw-log/1`.
@@ -145,7 +145,7 @@ mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity
 | `--da` | string | Da |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
-| `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--limit` | string | rows (50) |
@@ -183,7 +183,7 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | `--channel` | string | id |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
-| `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--limit` | string | rows (50) |
@@ -296,7 +296,7 @@ See also: [`raw xic`](#raw-xic), [`raw where`](#raw-where), [`raw scan`](#raw-sc
 
 ## `raw isotopes`
 
-M+1, M+2 vs a formula.
+M+1, M+2 vs formula.
 
 ```
 mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set N=V,...] [--figure PATH]
@@ -317,7 +317,7 @@ mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set
 | `--bin` | string | bin |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
-| `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--dry-run` | bool | check only |
 | `--out` | path | output |
@@ -330,7 +330,7 @@ See also: `ion pattern`, [`raw xic`](#raw-xic), [`raw scan`](#raw-scan).
 
 ## `raw companions`
 
-Masses moving with M.
+Coeluting masses.
 
 ```
 mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set N=V,...]
@@ -349,7 +349,7 @@ mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
-| `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--limit` | string | rows (50) |
 | `--dry-run` | bool | check only |
@@ -385,7 +385,7 @@ mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|he
 | `--da` | string | Da |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
-| `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output |
 

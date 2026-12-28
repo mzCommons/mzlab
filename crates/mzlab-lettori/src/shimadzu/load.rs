@@ -83,6 +83,8 @@ pub(super) struct Data {
     pub products: Vec<Product>,
     pub records: usize,
     pub unreadable: usize,
+    /// Records that stay and whose points and TIC do not agree (`Data::compare`): one of the two was not written.
+    pub unlike: usize,
     /// The m/z axis of the profile scans of a single quadrupole, when the file confirms it.
     pub axis: Option<Axis>,
     /// Of the unreadable records, the profile scans of a single quadrupole (`rec::is_profile`) with no confirmed axis: they are whole.
@@ -92,6 +94,13 @@ pub(super) struct Data {
 }
 
 impl Data {
+    /// The instrument writes the sum of the points of a record as its TIC. Points beside a TIC of zero, or the contrary, are the end of a copy that did not
+    /// arrive; so is any difference in the last record, which can be written in part.
+    fn compare(&mut self, last: bool, points: impl Iterator<Item = u64>, tic: f64) {
+        let sum = points.fold(0, u64::saturating_add) as f64;
+        self.unlike += usize::from(sum != tic && (last || sum == 0.0 || tic == 0.0));
+    }
+
     /// Drops the profile scans of a confirmed axis from the index and counts them among the records not read; their TIC stays in the trace of the run.
     pub fn leave_profiles(&mut self) -> usize {
         let Some(axis) = self.axis.take() else {
@@ -199,6 +208,10 @@ pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Da
         }
         scans(&mut d, (fam, &raw, &offs, &rt, &tic), n, &mut srm, limits)?
     };
+    if ole.is_gone(&format!("{g}/TIC Data")) {
+        // the copy lost the TIC, not the points: it is told as a lost stream
+        d.unlike = 0;
+    }
     if !tic.is_empty() {
         d.cromat.push(Chromatogram {
             index: 0,
@@ -260,6 +273,9 @@ fn tlm(
             d.unreadable += 1;
             continue;
         };
+        if !tic.is_empty() {
+            d.compare(i + 1 == n, pts.iter().map(|p| p.2), tic_at(tic, i));
+        }
         let (event, pol) = (mrm::event_tlm(&r), mrm::polarity_tlm(&r));
         for (place, (q1, q3, y)) in pts.into_iter().enumerate() {
             let c = Channel {
@@ -318,6 +334,10 @@ fn scans(
             d.profiles += usize::from(fam == Fam::Lc && r.is_some_and(rec::is_profile));
             continue;
         };
+        if axis.is_none() && !tic.is_empty() {
+            let y = (0..f.npk).map(|j| rec::point(r, &f, j).2);
+            d.compare(i + 1 == n, y, tic_at(tic, i));
+        }
         let t = moment(rt, i);
         if f.mrm {
             for j in 0..f.npk {
