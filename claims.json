@@ -200,6 +200,25 @@
     ],
     "seen": 1798454051
   },
+  "MET-QC-REPORT": {
+    "branch": "claude/project-thread-zdxwpt",
+    "created": 1798456811,
+    "expires": 1798485611,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/flow_drift_tests.rs",
+      "crates/mzlab-core/src/samples/carryover.rs",
+      "crates/mzlab-feat/src/flow_drift.rs",
+      "crates/mzlab-feat/src/qc.rs",
+      "crates/mzlab-feat/tests/qc_study.rs",
+      "docs/agenti/mzfeat-table-view.md",
+      "docs/agenti/mzfeat-table.md",
+      "docs/manual/data/qaqc.md",
+      "tests/test_feat_table_wasm.py"
+    ],
+    "seen": 1798456811
+  },
   "NIGHT-STABLE": {
     "branch": "claude/panel-fill-reds",
     "checkout": "1752d31940e447258fc541b46b5172d7",
