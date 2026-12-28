@@ -1,6 +1,7 @@
 //! `/api/peptide` and `mzlab-cli ion peptide`: everything the engine knows about one peptide text, as `peptide/1` or as the CSV of its fragments. The
 //! site, the app and the CLI answer with these bytes.
 
+use super::atoms::Atoms;
 use super::{
     Form, Fragment, FragmentOpts, Peptide, Place, Placed, Series, Site, Spot, MODEL, NOTATION,
 };
@@ -165,7 +166,85 @@ fn place(spot: Spot, residues: usize) -> (usize, usize) {
     }
 }
 
-/// `peptide/1`. A fragment with `forms` null is given by every form.
+fn count(n: usize) -> i64 {
+    i64::try_from(n).unwrap_or(i64::MAX)
+}
+
+fn molecule_json(o: &mut Out, a: &Asked, m: &Atoms) -> Result<()> {
+    o.raw("{\"formula\":");
+    // a mass written as a number has no atoms: no formula and no pattern
+    let pattern = match m.formula() {
+        Some(f) => {
+            o.str(&f);
+            Some(m.isotopes(a.charge, a.min_rel)?)
+        }
+        None => {
+            o.raw("null");
+            None
+        }
+    };
+    o.raw(",\"mass\":")
+        .num(round(m.mass(), 6))
+        .raw(",\"ions\":");
+    list(o, 1..=a.charge.max(CHARGES), |o, z| {
+        o.raw("{\"z\":").int(i64::from(z));
+        o.raw(",\"mz\":").num(round(m.mz(z), 6)).raw("}");
+    });
+    o.raw(",\"isotopes\":");
+    match pattern {
+        None => {
+            o.raw("null");
+        }
+        Some(peaks) => list(o, peaks, |o, peak| {
+            o.raw("{\"mz\":").num(round(peak.mz, 6));
+            o.raw(",\"rel\":").num(round(peak.rel, 3)).raw("}");
+        }),
+    }
+    o.raw("}");
+    Ok(())
+}
+
+fn form_json(o: &mut Out, p: &Peptide, f: &Form) {
+    o.raw("{\"text\":").str(&p.settled(f).to_string());
+    o.raw(",\"sites\":");
+    let mut sites: Vec<(usize, usize, String)> = p
+        .carried(f)
+        .iter()
+        .map(|(spot, m)| {
+            let (from, to) = place(*spot, f.residues.len());
+            (from, to, m.text())
+        })
+        .collect();
+    sites.sort();
+    list(o, sites, |o, (from, to, name)| {
+        o.raw("{\"from\":").int(count(from));
+        o.raw(",\"to\":").int(count(to));
+        o.raw(",\"mod\":").str(&name).raw("}");
+    });
+    o.raw("}");
+}
+
+/// `forms` is null when every form gives the fragment.
+fn fragment_json(o: &mut Out, f: &Fragment, forms: usize) {
+    o.raw("{\"series\":").str(f.series.name());
+    o.raw(",\"number\":").int(count(f.number));
+    o.raw(",\"z\":").int(i64::from(f.charge)).raw(",\"loss\":");
+    match f.loss {
+        Some(l) => o.str(l),
+        None => o.raw("null"),
+    };
+    o.raw(",\"mz\":").num(round(f.mz, 6)).raw(",\"forms\":");
+    if f.forms.len() == forms {
+        o.raw("null");
+    } else {
+        list(o, &f.forms, |o, k| {
+            o.int(count(*k));
+        });
+    }
+    o.raw("}");
+}
+
+/// `peptide/1`.
 fn json(a: &Asked) -> Result<String> {
     let p = &a.peptide;
     let forms = p.forms()?;
@@ -176,68 +255,18 @@ fn json(a: &Asked) -> Result<String> {
     o.raw(",\"text\":").str(&p.to_string());
     o.raw(",\"sequence\":")
         .str(&String::from_utf8_lossy(&p.residues));
-    o.raw(",\"residues\":")
-        .int(i64::try_from(p.residues.len()).unwrap_or(0));
+    o.raw(",\"residues\":").int(count(p.residues.len()));
     o.raw(",\"charge\":").int(i64::from(a.charge));
     o.raw(",\"molecules\":");
-    let mut patterns = vec![];
-    let molecules = p.molecules()?;
-    for m in &molecules {
-        // a mass written as a number has no atoms: no pattern, and the formula is null too
-        patterns.push(match m.formula() {
-            Some(_) => Some(m.isotopes(a.charge, a.min_rel)?),
-            None => None,
-        });
-    }
-    list(
-        &mut o,
-        molecules.iter().zip(&patterns),
-        |o, (m, pattern)| {
-            o.raw("{\"formula\":");
-            match m.formula() {
-                Some(f) => o.str(&f),
-                None => o.raw("null"),
-            };
-            o.raw(",\"mass\":")
-                .num(round(m.mass(), 6))
-                .raw(",\"ions\":");
-            list(o, 1..=a.charge.max(CHARGES), |o, z| {
-                o.raw("{\"z\":").int(i64::from(z));
-                o.raw(",\"mz\":").num(round(m.mz(z), 6)).raw("}");
-            });
-            o.raw(",\"isotopes\":");
-            match pattern {
-                None => {
-                    o.raw("null");
-                }
-                Some(peaks) => list(o, peaks, |o, peak| {
-                    o.raw("{\"mz\":").num(round(peak.mz, 6));
-                    o.raw(",\"rel\":").num(round(peak.rel, 3)).raw("}");
-                }),
-            }
-            o.raw("}");
-        },
-    );
-    o.raw(",\"forms\":");
-    list(&mut o, &forms, |o, f| {
-        o.raw("{\"text\":").str(&p.settled(f).to_string());
-        o.raw(",\"sites\":");
-        let mut sites: Vec<(usize, usize, String)> = p
-            .carried(f)
-            .iter()
-            .map(|(spot, m)| {
-                let (from, to) = place(*spot, f.residues.len());
-                (from, to, m.text())
-            })
-            .collect();
-        sites.sort();
-        list(o, sites, |o, (from, to, name)| {
-            o.raw("{\"from\":").int(i64::try_from(from).unwrap_or(0));
-            o.raw(",\"to\":").int(i64::try_from(to).unwrap_or(0));
-            o.raw(",\"mod\":").str(&name).raw("}");
-        });
-        o.raw("}");
+    let mut done = Ok(());
+    list(&mut o, &p.molecules()?, |o, m| {
+        if done.is_ok() {
+            done = molecule_json(o, a, m);
+        }
     });
+    done?;
+    o.raw(",\"forms\":");
+    list(&mut o, &forms, |o, f| form_json(o, p, f));
     o.raw(",\"fragments\":{\"series\":");
     list(&mut o, &a.opts.series, |o, s| {
         o.str(s.name());
@@ -247,25 +276,7 @@ fn json(a: &Asked) -> Result<String> {
         .raw(",\"losses\":")
         .raw(if a.opts.losses { "true" } else { "false" })
         .raw(",\"ions\":");
-    list(&mut o, &fragments, |o, f| {
-        o.raw("{\"series\":").str(f.series.name());
-        o.raw(",\"number\":")
-            .int(i64::try_from(f.number).unwrap_or(0));
-        o.raw(",\"z\":").int(i64::from(f.charge)).raw(",\"loss\":");
-        match f.loss {
-            Some(l) => o.str(l),
-            None => o.raw("null"),
-        };
-        o.raw(",\"mz\":").num(round(f.mz, 6)).raw(",\"forms\":");
-        if f.forms.len() == forms.len() {
-            o.raw("null");
-        } else {
-            list(o, &f.forms, |o, k| {
-                o.int(i64::try_from(*k).unwrap_or(0));
-            });
-        }
-        o.raw("}");
-    });
+    list(&mut o, &fragments, |o, f| fragment_json(o, f, forms.len()));
     o.raw("}}");
     Ok(o.0)
 }

@@ -1,6 +1,8 @@
 # Peptides (`peptide-model/1`)
 
-Engine: `crates/mzlab-core/src/peptide.rs` and `peptide/`. It reads one linear peptide written in PSI ProForma 2.1 (final, 9 June 2026), writes it back, and gives its forms, composition, masses, isotopes and expected fragments. `route.rs` answers with `peptide/1` (`docs/schemi/peptide-1.json`) or the CSV of the fragments, the same bytes in `mzlab-cli ion peptide`, the MCP tool made from it, the site (POST `api/peptide`, op `lr_peptide`, `.wasm` `search`) and the app (`rpc_lr.rs`). The window is `mzlab/web/peptide.js`, in the reference dialog of `tables.js` (`QQQRef.open("pep")`).
+Engine: `crates/mzlab-core/src/peptide.rs` and `peptide/`. It reads one linear peptide written in PSI ProForma 2.1 (final, 9 June 2026), writes it back, and gives its forms, composition, masses, isotopes and expected fragments.
+
+`route.rs` answers with `peptide/1` (`docs/schemi/peptide-1.json`) or the CSV of the fragments, the same bytes in `mzlab-cli ion peptide`, the MCP tool made from it, the site (POST `api/peptide`, op `lr_peptide`, `.wasm` `peptide` of `mzlab-peptide-wasm`) and the app (`rpc_lr.rs`). The window is `mzlab/web/peptide.js`, in the reference dialog of `tables.js` (`QQQRef.open("pep")`).
 
 | File | What |
 |---|---|
@@ -33,7 +35,6 @@ Engine: `crates/mzlab-core/src/peptide.rs` and `peptide/`. It reads one linear p
 - An a or x ion shares the CO carbon with the residue before the bond, a c or z ion the nitrogen of the residue after it. When that residue has only heavy atoms of the element (`K[Label:13C(6)15N(2)]`), the shared atom is heavy.
 - Losses, one for each ion: H2O from S, T, E, D, and from every y ion with a free acid; NH3 from R, K, N, Q without a modification (a, b and y only), and the losses of the table (H3PO4 from phosphoserine and phosphothreonine, CH4OS from oxidised methionine, SO3).
 - Charges are from 1 to the one asked. Whether the fragment can hold them is not checked. There are no intensities.
-
 - z' is z. with one hydrogen more. MaxQuant uses the same name.
 - Forms times residues over 400,000: `err.peptide.forms`, or the fragments would take minutes.
 

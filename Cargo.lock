@@ -2582,6 +2582,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-peptide-wasm"
+version = "1.4.0"
+dependencies = [
+ "mzlab-bridge",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-picchi"
 version = "1.4.0"
 dependencies = [

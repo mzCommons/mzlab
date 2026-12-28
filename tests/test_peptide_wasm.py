@@ -1,4 +1,4 @@
-"""The peptide calculation in the site: the lazy .wasm `search` (crates/mzlab-search-wasm, `peptide`, the call rust-worker.js makes for `api/peptide`) answers
+"""The peptide calculation in the site: the lazy .wasm `peptide` (crates/mzlab-peptide-wasm, `peptide`, the call rust-worker.js makes for `api/peptide`) answers
 tests/data/peptide/route.json byte for byte, the file that the app and the core are held to (crates/mzlab-desktop/tests/parity_peptide.rs), and `mzlab-cli ion peptide`
 prints the same bytes. The wasm leg must fail, not skip, in CI when its tools are missing (the canary below)."""
 import json
@@ -16,7 +16,7 @@ CASES = json.loads((ROOT / "tests" / "data" / "peptide" / "route.json").read_tex
 @pytest.fixture(scope="module")
 def pkg(tmp_path_factory):
     d = tmp_path_factory.mktemp("peptide")
-    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-search-wasm")))
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-peptide-wasm")))
     return d / "pkg"
 
 

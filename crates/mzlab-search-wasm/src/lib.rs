@@ -36,12 +36,6 @@ pub fn read(input: &str) -> Result<String, JsValue> {
     text(mzlab_core::textread::route(input))
 }
 
-/// The `peptide/1` document (or the CSV of the fragments) of a peptide in ProForma, as `mzlab-cli ion peptide` prints it.
-#[wasm_bindgen]
-pub fn peptide(req: &str) -> Result<String, JsValue> {
-    text(mzlab_core::peptide::route::route_body(req))
-}
-
 /// `reflist/1`: a CSV of reference ions as items and line-numbered errors.
 #[wasm_bindgen]
 pub fn reflist_parse(req: &str) -> Result<String, JsValue> {
