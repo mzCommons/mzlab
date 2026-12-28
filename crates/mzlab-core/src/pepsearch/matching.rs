@@ -1,0 +1,349 @@
+//! The best peptide of one spectrum.
+//! Score: ln(n1!) + ln(n2!) + ln(1 + I1) + ln(1 + I2), with n the matched ions and I their intensity on the two sides of the chain (the hyperscore of
+//! X!Tandem, Fenyo and Beavis 2003, 10.1021/ac0258709).
+
+use super::database::{Candidate, Database, Parts};
+use super::masses::{Ends, Masses, ISOTOPE};
+use super::place::{placements, Spot};
+use super::settings::{Settings, Tolerance};
+use crate::error::Result;
+
+/// One MS2 spectrum.
+#[derive(Debug, Clone, Default)]
+pub struct Spectrum {
+    pub precursor_mz: f64,
+    /// None or 0 when the file does not say it.
+    pub charge: Option<i32>,
+    pub mz: Vec<f64>,
+    pub intensity: Vec<f64>,
+}
+
+/// The best match of a spectrum, a target or a decoy.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Hit {
+    /// Index of the spectrum in the list searched.
+    pub spectrum: usize,
+    /// Index in the `Database`; the decoy has the index of its peptide.
+    pub peptide: usize,
+    pub decoy: bool,
+    pub charge: i32,
+    /// How many 13C the selected peak has.
+    pub isotope: u8,
+    /// Its variable modifications. The spectrum may not tell their sites apart: see `Database::site_chances`.
+    pub spots: Vec<Spot>,
+    pub score: f64,
+    /// The best score of another peptide, 0 when no other one has enough ions.
+    pub next: f64,
+    /// Other peptides, or decoys, with the very same score: the spectrum does not choose between them.
+    pub ties: Vec<(usize, bool)>,
+    /// Ions found, and ions looked for.
+    pub ions: (usize, usize),
+    /// Measured minus computed mass of the precursor, ppm.
+    pub error_ppm: f64,
+}
+
+/// The sum of the used intensities after the scaling: whole numbers, so that sums do not depend on their order.
+const TOTAL: f64 = 1e6;
+
+/// The peaks that are used, by m/z.
+pub(super) struct Peaks {
+    pub mz: Vec<f64>,
+    pub intensity: Vec<u64>,
+    /// For each whole m/z, the first peak at or above it.
+    index: Vec<u32>,
+    tolerance: Tolerance,
+}
+
+impl Peaks {
+    pub fn new(mut points: Vec<(f64, f64)>, tolerance: Tolerance) -> Peaks {
+        crate::sortc::by(&mut points, |a, b| a.0.total_cmp(&b.0));
+        let sum: f64 = points.iter().map(|p| p.1).sum();
+        let last = points.last().map_or(0.0, |p| p.0);
+        let mut index = vec![0u32; last as usize + 2];
+        let mut k = 0;
+        for (whole, first) in index.iter_mut().enumerate() {
+            while k < points.len() && points[k].0 < whole as f64 {
+                k += 1;
+            }
+            *first = k as u32;
+        }
+        Peaks {
+            mz: points.iter().map(|p| p.0).collect(),
+            intensity: points
+                .iter()
+                .map(|p| (p.1 / sum * TOTAL).round() as u64)
+                .collect(),
+            index,
+            tolerance,
+        }
+    }
+
+    /// The tallest peak within the tolerance of `mz`.
+    pub fn find(&self, mz: f64) -> Option<usize> {
+        let t = self.tolerance.at(mz);
+        let from = (mz - t).max(0.0);
+        let mut k = *self.index.get(from as usize)? as usize;
+        while k < self.mz.len() && self.mz[k] < from {
+            k += 1;
+        }
+        let mut best: Option<usize> = None;
+        while k < self.mz.len() && self.mz[k] <= mz + t {
+            if best.is_none_or(|b| self.intensity[k] > self.intensity[b]) {
+                best = Some(k);
+            }
+            k += 1;
+        }
+        best
+    }
+}
+
+/// The good points of a spectrum, the tallest first.
+pub(super) fn tallest(s: &Spectrum) -> Vec<(f64, f64)> {
+    let mut points: Vec<(f64, f64)> =
+        s.mz.iter()
+            .zip(&s.intensity)
+            .map(|(m, i)| (*m, *i))
+            .filter(|(m, i)| m.is_finite() && *m > 0.0 && *m < 1e5 && i.is_finite() && *i > 0.0)
+            .collect();
+    crate::sortc::by(&mut points, |a, b| {
+        b.1.total_cmp(&a.1).then(a.0.total_cmp(&b.0))
+    });
+    points
+}
+
+/// Every ion of a chain: which side and series, how many residues, and its m/z at each charge.
+pub(super) fn ions(
+    m: &Masses,
+    (chain, letters): (&Parts, &[u8]),
+    max_charge: i32,
+    mut each: impl FnMut(&Ends, usize, &mut dyn Iterator<Item = f64>),
+) {
+    let n = chain.residues.len();
+    let whole: f64 = chain.residues.iter().sum();
+    let mut before = 0.0;
+    for cut in 1..n {
+        before += chain.residues[cut - 1];
+        for e in &m.ends {
+            if e.not_before_proline && letters[cut] == b'P' {
+                continue;
+            }
+            let (side, number) = match e.first {
+                true => (chain.first + before, cut),
+                false => (chain.last + whole - before, n - cut),
+            };
+            let mass = side + e.mass;
+            let mut mz = (1..=max_charge).map(|z| mass / f64::from(z) + m.proton);
+            each(e, number, &mut mz);
+        }
+    }
+}
+
+/// Fragments keep up to one charge less than the precursor, and not more than this.
+const MAX_FRAGMENT_CHARGE: i32 = 2;
+
+pub(super) fn fragment_charge(precursor: i32) -> i32 {
+    (precursor - 1).clamp(1, MAX_FRAGMENT_CHARGE)
+}
+
+/// ln(n!), for every count a chain can give.
+pub(super) fn ln_factorials(most: usize) -> Vec<f64> {
+    let mut out = vec![0.0; most + 1];
+    for n in 2..=most {
+        out[n] = out[n - 1] + libm::log(n as f64);
+    }
+    out
+}
+
+/// The search of one spectrum.
+struct Search<'a> {
+    db: &'a Database,
+    settings: &'a Settings,
+    peaks: Peaks,
+    factorials: &'a [f64],
+    loads: &'a [f64],
+    best: Option<Hit>,
+}
+
+impl Search<'_> {
+    fn score(&self, chain: &Parts, letters: &[u8], charge: i32) -> (f64, usize, usize) {
+        let (mut count, mut sum) = ([0usize; 2], [0u64; 2]);
+        let mut all = 0;
+        ions(
+            &self.db.masses,
+            (chain, letters),
+            fragment_charge(charge),
+            |e, _, mz| {
+                all += 1;
+                let side = usize::from(!e.first);
+                let mut found = false;
+                for k in mz.filter_map(|mz| self.peaks.find(mz)) {
+                    found = true;
+                    sum[side] += self.peaks.intensity[k];
+                }
+                count[side] += usize::from(found);
+            },
+        );
+        let part = |i: usize| self.factorials[count[i]] + libm::log1p(sum[i] as f64);
+        (part(0) + part(1), count[0] + count[1], all)
+    }
+
+    /// Keep a match when it is better. At the same score a decoy wins, so that no error is hidden; then the simpler reading.
+    fn offer(&mut self, hit: Hit) {
+        let Some(best) = &mut self.best else {
+            self.best = Some(hit);
+            return;
+        };
+        let same = (best.peptide, best.decoy) == (hit.peptide, hit.decoy);
+        if hit.score < best.score {
+            if !same {
+                best.next = best.next.max(hit.score);
+            }
+            return;
+        }
+        let key = |h: &Hit| (!h.decoy, h.isotope, h.spots.len(), h.peptide, h.charge);
+        let tie = hit.score == best.score;
+        let wins = !tie || key(&hit) < key(best);
+        let mut ties = if tie {
+            std::mem::take(&mut best.ties)
+        } else {
+            vec![]
+        };
+        let next = match (same, tie) {
+            (true, _) => best.next,
+            (false, _) => best.score,
+        };
+        let (mut kept, other) = if wins {
+            (hit, (best.peptide, best.decoy))
+        } else {
+            (best.clone(), (hit.peptide, hit.decoy))
+        };
+        if tie && !same && !ties.contains(&other) {
+            ties.push(other);
+        }
+        let own = (kept.peptide, kept.decoy);
+        ties.retain(|t| *t != own);
+        kept.ties = ties;
+        kept.next = next;
+        self.best = Some(kept);
+    }
+
+    /// Every peptide whose mass fits, at one charge and one isotope of the precursor.
+    fn at(&mut self, k: usize, precursor: f64, charge: i32, isotope: u8) {
+        let mass = (precursor - self.db.masses.proton) * f64::from(charge);
+        let first = mass - f64::from(isotope) * ISOTOPE;
+        let t = self.settings.precursor.at(first);
+        for load in &self.db.loads {
+            let range = self
+                .db
+                .between(first - load.mass - t, first - load.mass + t);
+            for peptide in range {
+                let Some(sites) = self.db.sites_for(peptide, load) else {
+                    continue;
+                };
+                let c = self.db.candidate(peptide);
+                let error_ppm = (first - c.mass - load.mass) / first * 1e6;
+                placements(&load.rules, &sites, |spots| {
+                    for decoy in [false, true] {
+                        if let Some(mut hit) = self.one(&c, spots, charge, decoy) {
+                            hit.spectrum = k;
+                            hit.peptide = peptide;
+                            hit.isotope = isotope;
+                            hit.error_ppm = error_ppm;
+                            self.offer(hit);
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    fn one(&self, c: &Candidate<'_>, spots: &[Spot], charge: i32, decoy: bool) -> Option<Hit> {
+        let (chain, letters) = c.chain(spots, self.loads, decoy);
+        let (score, found, all) = self.score(&chain, &letters, charge);
+        (found >= self.settings.min_ions).then(|| Hit {
+            spectrum: 0,
+            peptide: 0,
+            decoy,
+            charge,
+            isotope: 0,
+            spots: if decoy {
+                c.turned(spots)
+            } else {
+                spots.to_vec()
+            },
+            score,
+            next: 0.0,
+            ties: vec![],
+            ions: (found, all),
+            error_ppm: 0.0,
+        })
+    }
+}
+
+impl Database {
+    /// The mass each variable modification adds.
+    pub(super) fn added(&self) -> Vec<f64> {
+        let v = self.settings().variable.iter();
+        v.map(|r| r.modification.atoms.mass()).collect()
+    }
+
+    fn factorials(&self) -> Vec<f64> {
+        ln_factorials(self.settings().length.1 * self.settings().series.len())
+    }
+
+    /// The best match of each spectrum that has one, in the order of the spectra. `threads` is how many work together (1 in the browser).
+    pub fn search(&self, spectra: &[Spectrum], threads: usize) -> Result<Vec<Hit>> {
+        let (factorials, loads) = (self.factorials(), self.added());
+        let part = |from: usize, step: usize| -> Vec<Hit> {
+            let mine = spectra.iter().enumerate().skip(from).step_by(step);
+            mine.filter_map(|(k, s)| self.search_one(k, s, &factorials, &loads))
+                .collect()
+        };
+        let threads = threads.clamp(1, spectra.len().max(1));
+        if threads == 1 {
+            return Ok(part(0, 1));
+        }
+        let part = &part;
+        let mut out: Vec<Hit> = std::thread::scope(|sc| {
+            let work: Vec<_> = (0..threads)
+                .map(|t| sc.spawn(move || part(t, threads)))
+                .collect();
+            work.into_iter()
+                .map(|w| {
+                    w.join()
+                        .map_err(|_| crate::Error::work_stopped("peptide search"))
+                })
+                .collect::<Result<Vec<_>>>()
+        })?
+        .into_iter()
+        .flatten()
+        .collect();
+        crate::sortc::slice_by_key(&mut out, |h| h.spectrum);
+        Ok(out)
+    }
+
+    fn search_one(&self, k: usize, s: &Spectrum, factorials: &[f64], loads: &[f64]) -> Option<Hit> {
+        let settings = self.settings();
+        let mut points = tallest(s);
+        points.truncate(settings.peaks);
+        if points.len() < settings.min_ions || !s.precursor_mz.is_finite() {
+            return None;
+        }
+        let mut search = Search {
+            db: self,
+            settings,
+            peaks: Peaks::new(points, settings.fragment),
+            factorials,
+            loads,
+            best: None,
+        };
+        let known = s.charge.filter(|z| *z > 0).map(|z| (z, z));
+        let (low, high) = known.unwrap_or(settings.charges);
+        for charge in low..=high {
+            for isotope in 0..=settings.isotopes {
+                search.at(k, s.precursor_mz, charge, isotope);
+            }
+        }
+        search.best
+    }
+}
