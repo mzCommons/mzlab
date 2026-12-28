@@ -137,19 +137,6 @@
     ],
     "seen": 1798462084
   },
-  "UI-ROLLOUT-FIGURE": {
-    "branch": "codex/figure-controls-9087",
-    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
-    "created": 1798463417,
-    "expires": 1798477817,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/figure-preview.css",
-      "tests_e2e/e2e_figure_preview.py"
-    ],
-    "seen": 1798463417
-  },
   "UI-ROLLOUT-ICONS": {
     "branch": "codex/toolbar-icons-9082",
     "checkout": "2e5b680117964839a8e343eb7d592251",
