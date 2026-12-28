@@ -17,6 +17,7 @@
   },
   "FLOW-GROUP-MEMORY": {
     "branch": "claude/project-thread-zdxwpt",
+    "checkout": "61a4c79df2da46d3bfbb64dfba8ef21e",
     "created": 1798477469,
     "expires": 1798506269,
     "lease": 28800,
