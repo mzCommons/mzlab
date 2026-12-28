@@ -1,18 +1,4 @@
 {
-  "AG-SESSION-MEM": {
-    "branch": "ag/session-mem",
-    "created": 1798472024,
-    "expires": 1798486424,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "mzlab/web/canali.js",
-      "mzlab/web/file-index.js",
-      "mzlab/web/rust-worker.js",
-      "tests/test_perf_web6.py"
-    ],
-    "seen": 1798472024
-  },
   "FLOW-NOMINAL-TENTATIVE": {
     "branch": "claude/project-thread-3t1y31",
     "checkout": "857c484fb5e443d8bb4b83fc5c7378aa",
