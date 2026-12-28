@@ -111,6 +111,7 @@ try:
                 assert pg.evaluate(visible), "Restore auto hidden after a per-file noise pick"
                 x, y = pg.evaluate(f"""() => {{
                     const p = {M}, b = p._a.lbls.find(l => l.copy != null && l.int === {target});
+                    p.el.scrollIntoView({{block: 'center', behavior: 'instant'}});
                     const r = p.cv.getBoundingClientRect();
                     return [r.left + b.x + b.w / 2, r.top + b.y + b.h / 2];
                 }}""")
