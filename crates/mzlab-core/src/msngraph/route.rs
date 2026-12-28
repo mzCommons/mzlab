@@ -146,42 +146,6 @@ pub fn graph_json_with_tree<M: Scansioni + ?Sized>(
 mod tests {
     use super::*;
 
-    #[test]
-    fn retained_tree_matches_the_request_and_preserves_graph_bytes() {
-        use std::fs::File;
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../tests/golden/ref/msntree_rotta");
-        let file = File::open(dir.join("msn.mzidx")).unwrap();
-        let size = file.metadata().unwrap().len();
-        let scans = crate::idxread::Index::open(file, size).unwrap().scans;
-        let source = ("msn.mzML", "synthetic");
-        let open = || File::open(dir.join(source.0)).unwrap();
-        let options = Options::default();
-        for energies in [true, false] {
-            let grouping = Grouping {
-                energies,
-                ..Grouping::default()
-            };
-            let args = (&options, &grouping);
-            let (_, expected) = graph_json(&scans, &mut open(), source, args).unwrap();
-            let (graph, bytes, tree) =
-                graph_json_with_tree(&scans, &mut open(), source, args).unwrap();
-            assert_eq!(bytes, expected);
-            assert_eq!(tree, crate::msntree_build::tree(&scans, &grouping));
-            let mut linked = false;
-            for measurement in graph.edges.iter().flat_map(|edge| &edge.misure) {
-                let node = tree
-                    .nodes
-                    .iter()
-                    .find(|node| node.id == measurement.tree)
-                    .unwrap();
-                assert_eq!(node.scans.len(), measurement.n_scans);
-                linked |= node.level == 3 && node.parent.is_some();
-            }
-            assert!(linked);
-        }
-    }
-
     fn con(q: &'static str) -> Result<(Options, Grouping)> {
         let q = crate::routes::Query::parse(q);
         from_request(&|k| q.get(k).map(String::from))
@@ -231,5 +195,56 @@ mod tests {
             con("ppm_formula=x").err().unwrap().key,
             "err.request.badNumber"
         );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn retained_tree_matches_the_request_and_preserves_graph_bytes() {
+    use std::fs::File;
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/golden/ref/msntree_rotta");
+    let file = File::open(dir.join("msn.mzidx")).unwrap();
+    let size = file.metadata().unwrap().len();
+    let scans = crate::idxread::Index::open(file, size).unwrap().scans;
+    let source = ("msn.mzML", "synthetic");
+    let open = || File::open(dir.join(source.0)).unwrap();
+    let options = Options::default();
+    for energies in [true, false] {
+        let grouping = Grouping {
+            energies,
+            ..Grouping::default()
+        };
+        let args = (&options, &grouping);
+        let (_, expected) = graph_json(&scans, &mut open(), source, args).unwrap();
+        let (graph, bytes, tree) = graph_json_with_tree(&scans, &mut open(), source, args).unwrap();
+        assert_eq!(bytes, expected);
+        // With energy grouping off, the tree uses NaN for every omitted energy.
+        let comparable = |mut t: Tree| {
+            for node in &mut t.nodes {
+                for (_, _, energy) in &mut node.key {
+                    if !energies {
+                        assert!(energy.is_nan());
+                        *energy = 0.0;
+                    }
+                }
+            }
+            t
+        };
+        assert_eq!(
+            comparable(tree.clone()),
+            comparable(crate::msntree_build::tree(&scans, &grouping))
+        );
+        let mut linked = false;
+        for measurement in graph.edges.iter().flat_map(|edge| &edge.misure) {
+            let node = tree
+                .nodes
+                .iter()
+                .find(|node| node.id == measurement.tree)
+                .unwrap();
+            assert_eq!(node.scans.len(), measurement.n_scans);
+            linked |= node.level == 3 && node.parent.is_some();
+        }
+        assert!(linked);
     }
 }
