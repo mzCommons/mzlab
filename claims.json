@@ -66,6 +66,7 @@
   },
   "PBAR-DISABLED-FOCUS": {
     "branch": "codex/pbar-disabled-focus-9082",
+    "checkout": "f0cbe276c7bb4d1a87f2a20e58bf5a31",
     "created": 1798496178,
     "expires": 1798510578,
     "lease": 14400,
