@@ -45,6 +45,8 @@ const PLACES: usize = 48;
 /// Damage that says nothing, by family, member and damage. `NO_COUNT`: the format holds no count and no end mark, so a shorter file is a whole one.
 const NO_COUNT: &str = "nothing in the format says how much there was";
 const OPEN: &str = "to fix (READER-SILENT-DAMAGE, #9130)";
+/// A branch that is not merged yet stops this one: listed or gone, the test passes. The line goes when the branch is in.
+const IN_WORK: &str = "SHORT-COPY-REST, #8839";
 #[rustfmt::skip]
 const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("agilent", "IMSFrame.bin", "blank", OPEN),
@@ -98,7 +100,7 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("rare", "xml", "blank", OPEN),
     ("rare", "xml", "cut", OPEN),
     ("shimadzu", "lcd", "blank", OPEN),
-    ("shimadzu", "lcd", "cut", OPEN),
+    ("shimadzu", "lcd", "cut", IN_WORK),
     ("shimadzu", "qgd", "blank", OPEN),
     ("thermo", "raw", "blank", OPEN),
     ("traces", "arw", "cut", NO_COUNT),
@@ -289,7 +291,13 @@ fn a_damaged_run_is_told_or_known() {
         .map(|(f, m, d, _)| (f.to_string(), m.to_string(), d.to_string()))
         .collect();
     let new: Vec<_> = found.iter().filter(|(k, _)| !known.contains(*k)).collect();
-    let gone: Vec<_> = known.iter().filter(|k| !found.contains_key(*k)).collect();
+    let gone: Vec<_> = KNOWN
+        .iter()
+        .filter(|(f, m, d, why)| {
+            let key = (f.to_string(), m.to_string(), d.to_string());
+            *why != IN_WORK && !found.contains_key(&key)
+        })
+        .collect();
     assert!(new.is_empty(), "silent, not in KNOWN: {new:#?}");
     assert!(
         gone.is_empty(),
