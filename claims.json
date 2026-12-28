@@ -1,4 +1,19 @@
 {
+  "FLOW-WAIT-TEXT": {
+    "branch": "claude/project-thread-mmq9yl",
+    "created": 1798470851,
+    "expires": 1798485251,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button-wait.js",
+      "mzlab/web/app-flow-results.css",
+      "mzlab/web/lang/contesto/flow-button.json",
+      "mzlab/web/lang/en/flow-button.js",
+      "tests_e2e/lib_flow_drawing.py"
+    ],
+    "seen": 1798470851
+  },
   "INSTALLER-HANG": {
     "branch": "claude/installer-closes-only-mzlab-179846833612998",
     "checkout": "58b74e8907604742a94636c56fa3d09a",
