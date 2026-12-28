@@ -3,6 +3,8 @@
 
 #[path = "shared/reader_text.rs"]
 mod reader_text;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 mod common_baf;
 mod common_mcf;
@@ -123,6 +125,7 @@ fn a_damaged_pixel_is_counted_and_the_others_are_read() {
     // counts that do not decode to what the file declares
     p[1].most = Some(4999);
     let whole = run("img.d", &p);
+    via_session::loses_the_same(|| open(&whole));
     let mut l = open(&whole);
     let loss = l.losses(0).unwrap();
     assert_eq!(
@@ -135,6 +138,7 @@ fn a_damaged_pixel_is_counted_and_the_others_are_read() {
     let k = cut.iter().position(|m| m.0.ends_with("_1.mcf")).unwrap();
     let n = cut[k].1.len();
     cut[k].1.truncate(n - 20);
+    via_session::loses_the_same(|| open(&cut));
     let mut l = open(&cut);
     assert_eq!((l.index(0).unwrap().len(), l.missing(0)), (2, 1));
     // and one with nothing left

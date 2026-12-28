@@ -133,6 +133,8 @@ export function createEsterno(native_external, table = false) {
       file_header: (/** @type {number} */ c) => (mine && mine.c === c ? mine.header : table && w.table_header ? w.table_header(h, c) : w.file_header(h, c)),
       // the spectra a truncated file declares but does not hold (a module of an older build has none)
       missing: (/** @type {number} */ c) => (w.missing ? w.missing(h, c) : 0),
+      // the spectra the file declares, read or not: whether the missing ones have a row (undefined for a module of an older build)
+      declared: (/** @type {number} */ c) => (w.declared ? w.declared(h, c) : undefined),
       // why: `warn.file.truncated`, `warn.raw.eventsRefused`, `warn.raw.damaged` (empty for a module of an older build)
       cause: (/** @type {number} */ c) => (w.cause ? w.cause(h, c) : ""),
       // the `read-report/1` of the sample, the document `mzlab-cli file info` gives as `read_report` (a module of an older build has none: null)
