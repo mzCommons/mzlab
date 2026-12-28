@@ -202,3 +202,15 @@ def test_the_family_of_the_engine_modules_follows_the_member_names(tmp_path):
     """)
     # a SCIEX pair is of the `sciex` family, and so is a lone .wiff (one that holds its own spectra); only a pair the page marks a variant (`prepara(..., "sciex")`) is opened on the module
     assert r == ["", "aperti", "aperti", "", "thermo", "thermo", "thermo", "sciex", "sciex", "agilent"]
+
+
+def test_samples_of_one_name_in_two_files_get_a_name_each(tmp_path):
+    r = esm(tmp_path, ["lettori-modulo.js"], """
+      globalThis.window = globalThis; window.LETTORI_FAM = {};
+      globalThis.Worker = class { postMessage() {} terminate() {} };
+      const { mzmlName } = (await import("./lettori-modulo.js")).default, taken = [];
+      for (const n of ["Blank", "blank", "Blank", "a.raw", "a.mzXML", "a.mzXML"]) taken.push(mzmlName(n, taken));
+      console.log(JSON.stringify(taken));
+      process.exit(0);
+    """)
+    assert r == ["Blank.mzML", "blank (2).mzML", "Blank (3).mzML", "a.mzML", "a.mzXML.mzML", "a (2).mzML"]

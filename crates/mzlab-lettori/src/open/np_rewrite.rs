@@ -57,6 +57,10 @@ pub trait Externals {
     fn damaged(&self) -> (usize, &'static str) {
         (0, "")
     }
+    /// What the file says of the run that the mzML written has no other place for (`Header::run_params`).
+    fn run_params(&self) -> Vec<(String, String)> {
+        Vec::new()
+    }
     /// Takes out of `rows` the spectra whose arrays are past the end of the file that holds them; true when that file is cut.
     fn leave_out(&mut self, _xml: &mut dyn ReadAt, _rows: &mut Vec<Row>) -> Result<bool> {
         Ok(false)

@@ -192,7 +192,7 @@ fn ridge_lines_join_the_same_maxima_as_the_all_pairs_search() {
                     .collect()
             })
             .collect();
-        let (new, old) = (ridge_lines(&c, &widths), old_ridge_lines(&c, &widths));
+        let (new, old) = (ridge_lines(&c, &widths, None), old_ridge_lines(&c, &widths));
         assert!(same(&new, &old), "case {case}");
         long += new.iter().filter(|r| r.pos.len() >= 3).count();
     }
