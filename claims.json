@@ -72,6 +72,7 @@
   },
   "UI-ROLLOUT-DRAW": {
     "branch": "codex/drawing-menu-height-9091",
+    "checkout": "948c3d043c4d4219b7e1492ab1ec961c",
     "created": 1798488570,
     "expires": 1798502970,
     "lease": 14400,
