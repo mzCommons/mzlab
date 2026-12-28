@@ -67,10 +67,18 @@ pub struct Grouping {
     pub charge: Vec<i8>,
     pub iso: Vec<u8>,
     pub edges: Vec<Edge>,
+    /// Correlating pairs that got no edge because the table has more than `MOST_CORR` of them.
+    pub left_out: usize,
 }
 
 /// The warning of a table with fewer files than `min_corr_samples`: no pair can be tested, so no correlation edge is written.
 pub const WARN_CORR_FILES: &str = "warn.flow.group.corrFiles";
+
+/// The warning of a table with more than `MOST_CORR` correlating pairs: the edges that only say "correlated" are left out and counted.
+pub const WARN_CORR_MANY: &str = "warn.flow.group.corrMany";
+
+/// The most correlating pairs whose edges are written (about 450 MB of text, close to the longest text a browser reads). The same on every computer.
+pub const MOST_CORR: usize = 5_000_000;
 
 /// Bytes the step holds per row (the columns of the result and of its text), per correlating pair (the pair and its sorted copy) and per
 /// correlation edge (the edge, its sorted copy and its text, about 90 characters); the estimate of the refusal `error.memoryBudget` (phase `group`).
@@ -92,19 +100,33 @@ pub fn corr_tested(t: &Aligned, p: &Params) -> bool {
 
 /// Groups the rows of `t` (any row count; a family-mode table is read by its reference ions).
 pub fn group(t: &Aligned, p: &Params) -> Grouping {
-    group_within(t, p, usize::MAX).unwrap_or_default()
+    group_within(t, p, usize::MAX, MOST_CORR).unwrap_or_default()
 }
 
-/// `group` under a cap on the correlating pairs; `Err(count)` past it.
-fn group_within(t: &Aligned, p: &Params, cap: usize) -> std::result::Result<Grouping, usize> {
+/// `group` under a cap on the pairs held in memory, `Err(count)` past it, with the correlation edges left out past `most` pairs.
+pub fn group_within(
+    t: &Aligned,
+    p: &Params,
+    cap: usize,
+    most: usize,
+) -> std::result::Result<Grouping, usize> {
     let n = t.len();
-    let corr = pairs::all(t, p, cap)?;
+    let (corr, corr_group, many) = match pairs::all(t, p, cap, most)? {
+        pairs::Pairs::All(v) => {
+            let g = net::components(n, v.iter().map(|c| (c.a, c.b)));
+            (v, g, 0)
+        }
+        pairs::Pairs::Many {
+            fits,
+            corr_group,
+            count,
+        } => (fits, corr_group, count),
+    };
     let (mut iso, mut charge) = (vec![0u8; n], vec![0i8; n]);
     let (iso_edges, left) = iso::isotopes(t, p, &corr, &mut iso, &mut charge);
     let (mut ion, mut neutral) = (vec![None; n], vec![f64::NAN; n]);
     let ion_edges = net::identities(t, p, &corr, &iso, &charge, &mut ion, &mut neutral);
     let group = net::components(n, iso_edges.iter().chain(&ion_edges).map(|e| (e.a, e.b)));
-    let corr_group = net::components(n, corr.iter().map(|c| (c.a, c.b)));
     let mut edges: Vec<Edge> = ion_edges.into_iter().chain(iso_edges).chain(left).collect();
     // the pairs already linked, sorted for a binary search: a scan of `edges` per pair grew as rows^4 (12 730 rows took minutes);
     // `pairs::all` gives each pair once, so the correlation edges pushed below never need to join the list
@@ -112,7 +134,14 @@ fn group_within(t: &Aligned, p: &Params, cap: usize) -> std::result::Result<Grou
         edges.iter().map(|e| (e.a.min(e.b), e.a.max(e.b))).collect();
     crate::sortc::by(&mut linked, |x, y| x.cmp(y));
     // with fewer files than `min_corr_samples` no pair is tested: the pairs still lead the isotopes, ions and `corr_group`, but are no edge
-    let shown = if corr_tested(t, p) { &corr[..] } else { &[] };
+    let tested = corr_tested(t, p);
+    let shown = if tested && many == 0 { &corr[..] } else { &[] };
+    linked.dedup();
+    let left_out = if tested {
+        many.saturating_sub(linked.len())
+    } else {
+        0
+    };
     for c in shown {
         if linked.binary_search(&(c.a, c.b)).is_err() {
             edges.push(Edge {
@@ -138,6 +167,7 @@ fn group_within(t: &Aligned, p: &Params, cap: usize) -> std::result::Result<Grou
         charge,
         iso,
         edges,
+        left_out,
     })
 }
 
@@ -174,7 +204,7 @@ pub fn params_of(params: &[(String, Value)], file_polarity: i8) -> Result<(Param
 }
 
 /// The `ionnet/1` text of the `.mzfeat` `table` under the parameters of the step, within `budget`: past it the refusal `error.memoryBudget`
-/// (phase `group`) with the estimate of the whole step, counted without holding the pairs.
+/// (phase `group`) with the estimate of the whole step, counted without holding the pairs. Past `MOST_CORR` pairs only those with a mass relation count.
 pub fn group_text(params: &[(String, Value)], table: &[u8], budget: &MemBudget) -> Result<Grouped> {
     let (t, meta) = read_table(table)?;
     let pol: i64 = origin_from_meta(&meta)
@@ -187,16 +217,18 @@ pub fn group_text(params: &[(String, Value)], table: &[u8], budget: &MemBudget) 
     let per_pair = PAIR + if tested { EDGE } else { 0 };
     let rows = t.len().saturating_mul(ROW);
     let cap = budget.left().saturating_sub(rows) / per_pair;
-    let g = group_within(&t, &p, cap).map_err(|count| {
+    let g = group_within(&t, &p, cap, MOST_CORR).map_err(|count| {
         budget.refuse("group", rows.saturating_add(count.saturating_mul(per_pair)))
     })?;
+    let mut warnings = Vec::new();
+    if !tested {
+        warnings.push(WARN_CORR_FILES);
+    } else if g.left_out > 0 {
+        warnings.push(WARN_CORR_MANY);
+    }
     Ok(Grouped {
         text: to_json(&t, &p, positive, &g),
-        warnings: if tested {
-            Vec::new()
-        } else {
-            vec![WARN_CORR_FILES]
-        },
+        warnings,
     })
 }
 
@@ -260,7 +292,11 @@ pub fn to_json(t: &Aligned, p: &Params, positive: bool, g: &Grouping) -> String 
         o.raw(if r > 0 { "," } else { "" });
         o.rounded_or_null(t.rt[r], 3);
     }
-    o.raw("],\"edges\":[");
+    o.raw("]");
+    if g.left_out > 0 {
+        o.raw(",\"corr_left_out\":").int(g.left_out as i64);
+    }
+    o.raw(",\"edges\":[");
     for (k, e) in g.edges.iter().enumerate() {
         o.raw(if k > 0 { "," } else { "" })
             .raw("{\"ID1\":")

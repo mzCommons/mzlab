@@ -144,6 +144,7 @@
       "error.featMemory": `Not enough memory for the «${q.fase}» phase (about ${q.stima_mb} MB needed of ${q.budget_mb} MB).`,
       "warn.flow.companions.corrFiles": "Correlating rows needs at least as many files as min_corr_samples (3 unless you change it): with fewer files no pair was tested, so there are no edges. The mass relations that fit are listed as weak, with their numbers.",
       "warn.flow.group.corrFiles": "Correlating rows needs at least as many files as min_corr_samples (3 unless you change it): with fewer files none was computed, so there are no correlation edges. Isotopes and ion species stay.",
+      "warn.flow.group.corrMany": "More than 5 million pairs of rows correlate. The correlation edges are left out and counted; groups, isotopes and ion species are complete.",
       "err.flow.mrm.noTransitions": "No file of the step has an SRM transition (a chromatogram with Q1 and Q3). For SIM channels use the Transition table step.",
       "warn.flow.mrm.noTransitions": "Some files hold no SRM transition (a chromatogram with Q1 and Q3): their cells are absent.",
       "warn.flow.mrm.repeated": "Some transitions were acquired more than once in the same file (e.g. at two collision energies): each acquisition has its own row.",
