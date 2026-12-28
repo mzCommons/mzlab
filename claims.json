@@ -1,1 +1,13 @@
-{}
+{
+  "FLOW-STUDY-PARENT": {
+    "branch": "codex/parent-evidence-9068",
+    "created": 1798470540,
+    "expires": 1798484940,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-ops/src/run/feat/parent_check.rs"
+    ],
+    "seen": 1798470540
+  }
+}
