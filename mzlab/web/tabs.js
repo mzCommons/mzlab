@@ -175,9 +175,16 @@ function fitAutomaticPlots() {
   if (changed) { relayout(); fitHost(); } // the existing size observers redraw the canvases
 }
 let watchingPlotSize = false;
+// Crossing the dock breakpoint can paint before the window resize listener.
+function fitPlotHeightsNow() {
+  if (!watchingPlotSize) return;
+  FRAME.cancel(plotFitFrame);
+  fitAutomaticPlots();
+}
 function trackAutomaticPlots(/** @type {Pannello[]} */ plots) {
   if (!watchingPlotSize) {
-    addEventListener("resize", schedulePlotFit);
+    // Fit heights alongside fitWidth, before drawSized paints the next frame.
+    addEventListener("resize", fitPlotHeightsNow);
     document.addEventListener("fullscreenchange", schedulePlotFit);
     FRAME.ro(Q("#v-workspace"), schedulePlotFit);
     FRAME.ro(Q("#dpanels"), schedulePlotFit);
