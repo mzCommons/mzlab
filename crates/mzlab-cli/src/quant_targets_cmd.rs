@@ -18,6 +18,7 @@ use batch::{finish_failed, integrate, FailedFile, Item};
 
 #[path = "quant_targets_read.rs"]
 mod list;
+pub(crate) use list::read as read_list;
 use list::read_targets;
 
 pub const HELP: &str = "mzlab-cli quant targets: every target of a table integrated in every file, one pass per file.

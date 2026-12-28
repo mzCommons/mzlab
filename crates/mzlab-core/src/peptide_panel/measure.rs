@@ -56,6 +56,7 @@ fn nothing(trace: Option<usize>) -> Measured {
         area: 0.0,
         height: 0.0,
         sn: 0.0,
+        noise: 0.0,
         rt: 0.0,
         points: 0,
         r: None,
@@ -83,6 +84,7 @@ fn one(r: &Read, trace: Option<usize>, leader: &Read, peak: &Peak, p: &Params) -
         area: (i.area + i.below).max(0.0) * 60.0,
         height,
         sn: height / r.noise,
+        noise: r.noise,
         rt: t[i.apex],
         points: b - a + 1,
         ..nothing(trace)
@@ -109,18 +111,9 @@ fn one(r: &Read, trace: Option<usize>, leader: &Read, peak: &Peak, p: &Params) -
 }
 
 fn ratio(g: &Group, channel: usize, standard: usize, all: &[ChannelResult]) -> Option<Ratio> {
-    let named = g
-        .channels
-        .iter()
-        .flat_map(|c| c.transitions.iter().flatten())
-        .any(|t| t.quantifier);
-    let wanted = |i: usize| {
-        !named
-            || (g.channels.iter()).any(|c| c.transitions[i].as_ref().is_some_and(|t| t.quantifier))
-    };
     let pairs: Vec<(f64, f64, bool)> = (all[channel].ions.iter().zip(&all[standard].ions))
         .enumerate()
-        .filter(|(i, _)| wanted(*i))
+        .filter(|(i, _)| g.counts(*i))
         .filter_map(|(_, (a, s))| Some((a.as_ref()?, s.as_ref()?)))
         .filter(|(a, s)| a.state == State::Detected && s.state == State::Detected && s.area > 0.0)
         .map(|(a, s)| (a.area, s.area, a.flags.is_empty() && s.flags.is_empty()))
@@ -184,14 +177,7 @@ fn flags(
     out
 }
 
-fn group(
-    g: &Group,
-    at: usize,
-    run: &[Trace],
-    places: &Assigned,
-    reference: Option<&Shares>,
-    p: &Params,
-) -> GroupResult {
+fn group(g: &Group, at: usize, run: &[Trace], places: &Assigned, p: &Params) -> GroupResult {
     let traces = &places.traces[at];
     let mut reads = vec![];
     for (c, ions) in traces.iter().enumerate() {
@@ -210,7 +196,7 @@ fn group(
         (Some(peak), Some(leader), Some(r)) => one(r, traces[c][i], leader, peak, p),
         _ => nothing(traces[c][i]),
     };
-    let mut channels: Vec<ChannelResult> = (g.channels.iter().enumerate())
+    let channels: Vec<ChannelResult> = (g.channels.iter().enumerate())
         .map(|(c, ch)| ChannelResult {
             ions: (ch.transitions.iter().enumerate())
                 .map(|(i, t)| t.as_ref().map(|_| measured(c, i)))
@@ -218,22 +204,8 @@ fn group(
             ratio: None,
         })
         .collect();
-    let beside = standard.map(|s| areas(&channels[s].ions));
-    for (c, ch) in channels.iter_mut().enumerate() {
-        let partner = beside.as_deref().filter(|_| standard != Some(c));
-        let Some(r) = partner.or_else(|| reference?.get(at, c)) else {
-            continue;
-        };
-        let noise: Vec<f64> = (0..ch.ions.len())
-            .map(|i| read(c, i).map_or(f64::INFINITY, |r| r.noise))
-            .collect();
-        judge(&mut ch.ions, r, &noise, p);
-    }
     let mut flags = flags(g, &reads, leader, peak.as_ref(), p);
     if let Some(s) = standard {
-        for c in (0..channels.len()).filter(|c| *c != s) {
-            channels[c].ratio = ratio(g, c, s, &channels);
-        }
         let seen = |m: &Measured| m.state == State::Detected;
         if peak.is_some() && !channels[s].ions.iter().flatten().any(seen) {
             flags.push(GroupFlag::StandardLow);
@@ -249,22 +221,52 @@ fn group(
     }
 }
 
-/// One result for each group of the panel. `reference` gives the shares of a pure standard, asked where a channel has no labelled partner.
-pub fn measure(
-    panel: &Panel,
-    run: &[Trace],
-    places: &Assigned,
-    reference: Option<&Shares>,
-    p: &Params,
-) -> Vec<GroupResult> {
+/// One result for each group of the panel. A version with a labelled standard is compared with it.
+pub fn measure(panel: &Panel, run: &[Trace], places: &Assigned, p: &Params) -> Vec<GroupResult> {
     let labelled = panel.labelled();
     (panel.groups.iter().enumerate())
         .map(|(k, g)| {
-            let mut r = group(g, k, run, places, reference, p);
+            let mut r = group(g, k, run, places, p);
             if labelled && g.standard().is_none() {
                 r.flags.push(GroupFlag::NoStandard);
+            }
+            if let Some(s) = g.standard() {
+                let beside = areas(&r.channels[s].ions);
+                for (_, ch) in (r.channels.iter_mut().enumerate()).filter(|(c, _)| *c != s) {
+                    judge(&mut ch.ions, &beside, p);
+                }
+                ratios(g, s, &mut r);
             }
             r
         })
         .collect()
+}
+
+fn ratios(g: &Group, standard: usize, r: &mut GroupResult) {
+    for c in (0..r.channels.len()).filter(|c| *c != standard) {
+        r.channels[c].ratio = ratio(g, c, standard, &r.channels);
+    }
+}
+
+/// Compares what has no labelled partner in the run (a peptide without a standard, and the standard itself) with the shares of a pure standard, once.
+pub fn compare(panel: &Panel, run: &mut [GroupResult], shares: &Shares, p: &Params) {
+    for (k, (g, r)) in panel.groups.iter().zip(run).enumerate() {
+        let alone = g.standard().unwrap_or(0);
+        let (Some(ch), Some(reference)) = (r.channels.get_mut(alone), shares.get(k, alone)) else {
+            continue;
+        };
+        judge(&mut ch.ions, reference, p);
+        if let Some(s) = g.standard() {
+            ratios(g, s, r);
+        }
+    }
+}
+
+/// The areas found of a version, summed over the ions that count: what is calibrated when there is no standard to divide by.
+pub(super) fn whole_area(g: &Group, c: &ChannelResult) -> Option<f64> {
+    let found = (c.ions.iter().enumerate())
+        .filter(|(i, _)| g.counts(*i))
+        .filter_map(|(_, m)| m.as_ref().filter(|m| m.state == State::Detected));
+    let sum: f64 = found.map(|m| m.area).sum();
+    (sum > 0.0).then_some(sum)
 }

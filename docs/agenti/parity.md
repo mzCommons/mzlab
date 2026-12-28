@@ -38,6 +38,7 @@ Rule (`AGENTS.md`): every function exists in the site (`.wasm` + OPFS) and in th
 | QA/QC of one ion (`/api/qaqc`; `qaqc/1` in the CLI) | engine `.wasm` `qaqc_ion` | `rpc.rs` `qaqc` | `peak qc` | `parity_routes.rs` (`.wasm` = app = CLI), `peak_qc_cmd_tests.rs` (CLI = core) |
 | Background mass (`masscal`) | yes (`rust-masscal.js`, `hr` `mass_accuracy`) | `rpc_masscal.rs` | `raw masscal` | `parity_masscal.rs` (app = CLI), `tests/test_masscal_wasm.py` (site = CLI) |
 | Masses, isotopes and fragments of a peptide (`peptide/1`, `lr_peptide`) | `peptide` `.wasm` | `rpc_lr.rs` | `ion peptide` | `parity_peptide.rs` (app = core = fixture), `tests/test_peptide_wasm.py` (`.wasm` = CLI = fixture) |
+| Peptides of a list in SRM and PRM runs (`peptide-panel/1`, `lr_peptide_panel`) | the engine reads (`target_traces`), the `peptide` `.wasm` measures (`rust-peptide-panel.js`) | `rpc_lr.rs` | `quant peptides` | `parity_peptide_panel.rs` (app = CLI; engine + `peptide` `.wasm` = app, run by `tests/test_parita_rotte_app.py`) |
 | Copyable command, short line (`lr_flow_command`, `flow/line`) | `.wasm` `rotte` | `rpc_lr.rs`, `flow/line` | `flow run` | `parity_flow_command.rs` |
 | Step defaults, `step-params/1` (`lr_flow_defaults`) | `.wasm` `rotte` | `rpc_lr.rs` | `flow defaults` | `parity_flow_defaults.rs` |
 | Series union, `union/1` (`lr_union`) | `.wasm` `rotte` (`union_tables`) | `rpc_lr.rs` | `quant union` | `parity_union.rs` |

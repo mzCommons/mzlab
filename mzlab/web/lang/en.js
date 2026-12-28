@@ -92,6 +92,7 @@
     "palette",
     "peaktable",
     "peptide",
+    "peptide-panel",
     "pfas",
     "phone",
     "pick",

@@ -335,24 +335,29 @@ impl<M: ReadAt> Traces for MzmlTraces<'_, M> {
     /// Straight from the headers: the units of the other chromatograms are not read.
     fn srm(&mut self) -> Result<Vec<crate::srm::Trace>> {
         let list = self.lista()?.to_vec();
-        let mut out = Vec::new();
-        let srm: Vec<_> = list
-            .iter()
-            .filter(|c| c.kind == "srm" && c.q1.is_some() && c.q3.is_some())
-            .collect();
-        self.m.chromatograms_each(&srm, |c, (t, y)| {
-            out.push(crate::srm::Trace {
-                q1: c.q1.unwrap_or_default(),
-                q3: c.q3.unwrap_or_default(),
-                ce: c.ce,
-                name: c.name.clone(),
-                pol: crate::mzmlhead::chromid::id_polarity(&c.id).unwrap_or(0),
-                t,
-                y,
-            });
-        })?;
-        Ok(out)
+        srm_of(self.m, &list)
     }
+}
+
+/// The transitions with Q1 and Q3 among the chromatograms `list` of the file.
+pub fn srm_of<M: ReadAt>(m: &mut Mzml<M>, list: &[Chrom]) -> Result<Vec<crate::srm::Trace>> {
+    let mut out = Vec::new();
+    let srm: Vec<_> = list
+        .iter()
+        .filter(|c| c.kind == "srm" && c.q1.is_some() && c.q3.is_some())
+        .collect();
+    m.chromatograms_each(&srm, |c, (t, y)| {
+        out.push(crate::srm::Trace {
+            q1: c.q1.unwrap_or_default(),
+            q3: c.q3.unwrap_or_default(),
+            ce: c.ce,
+            name: c.name.clone(),
+            pol: crate::mzmlhead::chromid::id_polarity(&c.id).unwrap_or(0),
+            t,
+            y,
+        });
+    })?;
+    Ok(out)
 }
 
 /// Sample `c` of a reader: the rows of its index (vendor-file index) carry `k`, the number of the scan in `Lettore::index(c)`.
