@@ -26,10 +26,12 @@ pub struct Ctx<'a> {
 impl Ctx<'_> {
     /// Rows to write, ascending.
     pub fn rows(&self) -> Vec<usize> {
-        self.view.map_or_else(
-            || (0..self.table.len()).collect(),
-            |v| v.rows.iter().map(|&r| r as usize).collect(),
-        )
+        self.row_iter().collect()
+    }
+
+    pub(crate) fn row_iter(&self) -> impl Iterator<Item = usize> + '_ {
+        let n = self.view.map_or(self.table.len(), |v| v.rows.len());
+        (0..n).map(|i| self.view.map_or(i, |v| v.rows[i] as usize))
     }
 
     /// Area of a cell: normalised when there is a view, else as measured; None where the file has no peak.
@@ -238,7 +240,7 @@ fn csv_rows(
     };
     let mut out = String::new();
     head_line(&mut out, &head, ',');
-    for &r in &c.rows() {
+    for r in c.row_iter() {
         let (lo, hi, charge) = edges(c, r);
         let _ = write!(out, "{},", t.id(r));
         write_fix(&mut out, t.mz[r], 5);
@@ -328,7 +330,7 @@ pub fn quant_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
     );
     let mut out = String::new();
     head_line(&mut out, &head, ',');
-    for &r in &c.rows() {
+    for r in c.row_iter() {
         let named = !t.ident.is_empty() && t.ident.src[r] >> 1 != 0;
         let ion = if named {
             names
@@ -457,7 +459,7 @@ fn xlsx_rows_with(c: &Ctx, qc_rsd: bool, emit: &mut dyn FnMut(&str)) {
     }
     o.raw("]");
     let mut row = Vec::new();
-    for &r in &c.rows() {
+    for r in c.row_iter() {
         sheet_row(c, r, &mut row, qc_rsd.then_some(&qc[..]));
         o.0.push_str(",[");
         for (j, cell) in row.iter().enumerate() {
@@ -499,7 +501,7 @@ pub fn csv_semicolon_to(c: &Ctx, emit: &mut dyn FnMut(&str)) {
         .collect();
     head_line(&mut out, &head, ';');
     let mut row = Vec::new();
-    for &r in &c.rows() {
+    for r in c.row_iter() {
         sheet_row(c, r, &mut row, None);
         for (j, cell) in row.iter().enumerate() {
             if j > 0 {
