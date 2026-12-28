@@ -79,8 +79,9 @@
 #ctx .menu-title :is(b,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ctx .menu-title small,#fpop .fgh{font-size:.87em;color:var(--muted)}
 #ctx:has(>.menu-title) hr{margin:6px 0}
+#ctx:has(>.menu-title) [role^=menuitem]{display:flex;align-items:center;gap:12px;padding:4px 11px}
 #ctx:has(>.menu-title) [role^=menuitem],#fpop label{
-  box-sizing:border-box;display:flex;align-items:center;min-height:var(--menu-row);gap:12px;padding:4px 11px;
+  box-sizing:border-box;min-height:var(--menu-row);
   border-radius:9px;white-space:normal;overflow-wrap:anywhere
 }
 #ctx:has(>.menu-title) .ctxsub{cursor:default}
@@ -88,13 +89,16 @@
 #ctx:has(>.menu-title) .ctxsub .ck{padding-left:0}
 #ctx:has(>.menu-title) .ic,#ctx svg.file-action{width:18px;height:18px;flex:none;margin:0}
 #ctx:has(>.menu-title) .ck,#ctx:has(>.menu-title) [data-key]::after,#ctx .menu-trace{margin-inline-start:auto}
-#ctx .menu-trace,#fpop i:empty{border-radius:50%;width:12px;height:12px;flex:none;box-shadow:0 0 0 1px var(--line)}
+#ctx .menu-trace{border-radius:50%;width:12px;height:12px}
+#ctx .menu-trace,#fpop i:empty{flex:none;box-shadow:0 0 0 1px var(--line)}
 #ctx:has(>.menu-title) [role^=menuitem]:is(:hover,:focus-visible,[aria-expanded=true]):not(.dim),#fpop label:is(:hover,:focus-within){background:var(--soft)}
 #ctx:has(>.menu-title) [role^=menuitem]:focus-visible,#fpop label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 #ctx:has(>.menu-title) .dim{font-style:italic}
 #ctx:has(>.menu-title)>div:has(.remove){color:var(--bad)}
 #fpop .fpb{padding:4px 30px 9px 11px;border-bottom:1px solid var(--line)}
-#fpop .fpb button{min-height:var(--menu-row);border-radius:9px;flex:1}
+#fpop .fpb button{border-radius:9px;flex:1}
+@media(pointer:fine){#fpop .fpb button{min-height:var(--menu-row)}}
+#fpop label{padding-inline:11px;column-gap:12px}
 #fpop .fgh{padding:6px 11px;overflow-wrap:anywhere}
 #fpop label:has(:checked){font-weight:600}
 #fpop .fn{min-width:0}
