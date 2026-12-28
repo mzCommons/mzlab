@@ -46,6 +46,24 @@
     ],
     "seen": 1798434118
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/panel-fill-reds",
+    "created": 1798452807,
+    "expires": 1798463607,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-flow-results.css",
+      "mzlab/web/tabs.js",
+      "tests_e2e/e2e12.py",
+      "tests_e2e/e2e_affianca.py",
+      "tests_e2e/e2e_affianca_vivo.py",
+      "tests_e2e/e2e_apertura_fluida.py",
+      "tests_e2e/e2e_area_copia.py",
+      "tests_e2e/e2e_tutti.py"
+    ],
+    "seen": 1798452807
+  },
   "RUN-FOLDER-FOREIGN-FILE": {
     "branch": "claude/run-folder-foreign-file-9100",
     "checkout": "906db0df7c41484c8682b88b7bbab937",
