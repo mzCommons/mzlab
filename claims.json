@@ -60,6 +60,7 @@
   },
   "DAMAGE-TOLD-MODS": {
     "branch": "claude/damage-told-seeds",
+    "checkout": "718afd41f5a04292b1889a3629d883c2",
     "created": 1798473397,
     "expires": 1798480597,
     "lease": 7200,
