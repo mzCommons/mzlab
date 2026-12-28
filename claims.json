@@ -62,19 +62,6 @@
     ],
     "seen": 1798486304
   },
-  "FLOW-STUDY-SAMPLES": {
-    "branch": "codex/blank-session-9063",
-    "checkout": "0490c4b3a35c4a1ba7b458f7dba1e4c6",
-    "created": 1798485770,
-    "expires": 1798500170,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/samples-doc.js",
-      "tests_e2e/e2e_samples_save.py"
-    ],
-    "seen": 1798485770
-  },
   "UI-ROLLOUT-CHART": {
     "branch": "codex/chart-menu-9078",
     "checkout": "f16994ce639b4a748b18b5ec86345e20",
