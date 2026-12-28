@@ -91,5 +91,37 @@
       "tests_e2e/e2e_pbar_phone.py"
     ],
     "seen": 1798496178
+  },
+  "SMALL-FORMATS-BLANK-TOLD": {
+    "branch": "claude/small-formats-told",
+    "created": 1798496353,
+    "expires": 1798525153,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-lettori/src/axima.rs",
+      "crates/mzlab-lettori/src/brukerflex/listing.rs",
+      "crates/mzlab-lettori/src/brukerflex/reader.rs",
+      "crates/mzlab-lettori/src/jcamp/text.rs",
+      "crates/mzlab-lettori/src/leco/peg.rs",
+      "crates/mzlab-lettori/src/open/imzml.rs",
+      "crates/mzlab-lettori/src/spc/reader.rs",
+      "crates/mzlab-lettori/src/spc/subs.rs",
+      "crates/mzlab-lettori/tests/axima.rs",
+      "crates/mzlab-lettori/tests/bruker_flex.rs",
+      "crates/mzlab-lettori/tests/damage_told.rs",
+      "crates/mzlab-lettori/tests/exchange.rs",
+      "crates/mzlab-lettori/tests/jcamp.rs",
+      "crates/mzlab-lettori/tests/leco.rs",
+      "crates/mzlab-lettori/tests/open_imzml.rs",
+      "docs/agenti/axima-run.md",
+      "docs/agenti/bruker-flex.md",
+      "docs/agenti/imzml.md",
+      "docs/agenti/jcamp.md",
+      "docs/agenti/leco.md",
+      "docs/agenti/small-formats.md"
+    ],
+    "seen": 1798496353
   }
 }
