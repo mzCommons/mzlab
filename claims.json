@@ -11,23 +11,6 @@
     ],
     "seen": 1798393391
   },
-  "LIP-MS2-SCORE": {
-    "branch": "codex/lipid-fragment-evidence",
-    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
-    "created": 1798439598,
-    "expires": 1798525998,
-    "lease": 86400,
-    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
-    "paths": [
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/src/matchres/compare.rs",
-      "crates/mzlab-lib/src/matchres/json.rs",
-      "crates/mzlab-lib/tests/match_compounds.rs",
-      "docs/agenti/spectral-match.md",
-      "docs/schemi/libmatch-1.json"
-    ],
-    "seen": 1798439598
-  },
   "LIP-RESOLUTION": {
     "branch": "codex/lipid-resolution",
     "checkout": "e8965271ebd14b1690bc7a977df46b66",
