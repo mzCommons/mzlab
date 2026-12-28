@@ -46,6 +46,8 @@ const PLACES: usize = 48;
 
 /// Damage that says nothing, by family, member and damage. `NO_COUNT`: the format holds no count and no end mark, so a shorter file is a whole one.
 const NO_COUNT: &str = "nothing in the format says how much there was";
+const QUIET: &str = "the invented counts have no noise, so zeros at the end are like the others (told in bruker_flex.rs, with noise)";
+const PLAIN: &str = "the invented frames are stored as they are; the packed ones of an instrument do not unpack from zeros, and are told";
 const OPEN: &str = "to fix (READER-SILENT-DAMAGE, #9130)";
 #[rustfmt::skip]
 const KNOWN: &[(&str, &str, &str, &str)] = &[
@@ -58,9 +60,9 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("agilent", "dataSim.ms", "blank", OPEN),
     ("andi", "cdf", "blank", OPEN),
     ("axima", "cal", "blank", OPEN),
-    ("bruker", "analysis.tdf_bin", "blank", OPEN),
-    ("bruker", "analysis.tsf_bin", "blank", OPEN),
-    ("brukerflex", "fid", "blank", OPEN),
+    ("bruker", "analysis.tdf_bin", "blank", PLAIN),
+    ("bruker", "analysis.tsf_bin", "blank", PLAIN),
+    ("brukerflex", "fid", "blank", QUIET),
     ("brukerftms", "apexAcquisition.method", "blank", OPEN),
     ("brukerftms", "apexAcquisition.method", "cut", OPEN),
     ("brukerftms", "scan.xml", "blank", OPEN),
@@ -86,8 +88,6 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("iontof", "itmx", "cut", OPEN),
     ("jcamp", "jdx", "blank", OPEN),
     ("jcamp", "jdx", "cut", OPEN),
-    ("leco", "peg", "blank", OPEN),
-    ("leco", "smp", "blank", OPEN),
     ("rare", "bin", "blank", OPEN),
     ("rare", "epos", "blank", OPEN),
     ("rare", "im", "blank", OPEN),
