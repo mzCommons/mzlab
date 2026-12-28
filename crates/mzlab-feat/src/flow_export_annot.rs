@@ -428,6 +428,18 @@ fn cells_of(r: &Row, d: Option<&Decision>, rank: usize, table: &Aligned) -> [Str
     ]
 }
 
+fn ranked_indices(rows: &[Row]) -> Vec<usize> {
+    // stable sort: feature, method, then the score; rank counts inside (feature, method)
+    // sortc::by needs Copy data: sort the indices, then walk the rows in that order
+    let key = |r: &Row| (r.feature.wrapping_sub(1), r.method);
+    let mut order: Vec<usize> = (0..rows.len()).collect();
+    sortc::by(&mut order, |&a, &b| {
+        let (x, y) = (&rows[a], &rows[b]);
+        key(x).cmp(&key(y)).then_with(|| best_first(x, y))
+    });
+    order
+}
+
 /// `export.annotations`: the CSV of the inputs under `p`.
 pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
     let min =
@@ -454,14 +466,6 @@ pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
             r.listed_in.clone_from(&d.listed);
         }
     }
-    // stable sort: feature, method, then the score; rank counts inside (feature, method)
-    // sortc::by needs Copy data: sort the indices, then walk the rows in that order
-    let key = |r: &Row| (r.feature.wrapping_sub(1), r.method);
-    let mut order: Vec<usize> = (0..rows.len()).collect();
-    sortc::by(&mut order, |&a, &b| {
-        let (x, y) = (&rows[a], &rows[b]);
-        key(x).cmp(&key(y)).then_with(|| best_first(x, y))
-    });
     let sep = p.separator;
     let mut csv = HEADER.join(&sep.to_string());
     let has_isomers = rows.iter().any(|r| !r.isomers.is_empty());
@@ -471,18 +475,14 @@ pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
     }
     csv.push('\n');
     let (mut unjoined, mut last, mut rank) = (0, (usize::MAX, usize::MAX, ""), 0);
-    for &i in &order {
+    for i in ranked_indices(&rows) {
         let r = &rows[i];
         let d = (r.feature > 0)
             .then(|| decisions[r.feature - 1].as_ref())
             .flatten();
-        if r.feature > 0 {
-            if let Some(m) = min
-                && !d.and_then(|d| level_rank(&d.level)).is_some_and(|k| k <= m)
-            {
-                continue;
-            }
-        } else if min.is_some() {
+        if let Some(m) = min
+            && !d.and_then(|d| level_rank(&d.level)).is_some_and(|k| k <= m)
+        {
             continue;
         }
         let key = (
