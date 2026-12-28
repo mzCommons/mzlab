@@ -5,14 +5,14 @@ use crate::Outcome;
 
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file list", "mzlab-cli file list DIR [--out PATH]   folder contents", |a| crate::folder_cmd::run(pre("list", a))).schema("folder/1"),
-    Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels", crate::file_info_cmd::run).schema("file_info/1").exits(&[0, 2, 3, 4, 5]),
+    Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   samples, channels", crate::file_info_cmd::run).schema("file_info/1").exits(&[0, 2, 3, 4, 5]),
     Entry::new("file index", "mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache", crate::file_index_cmd::run)
         .schema("index-build/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file inventory", "mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents", |a| crate::wiff_cmd::run(pre("list", a))),
     Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   output equals sources?", |a| crate::wiff_cmd::run(pre("verify", a))),
     Entry::new("file items", "mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view of a file", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 5, 6]),
-    Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1", crate::method_cmd::run)
+    Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   precursor, CE, DP, Q1", crate::method_cmd::run)
         .schema("file_method/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file sequence", "mzlab-cli file sequence FILE.sld [--out PATH]   Thermo sequence rows", crate::sequence_cmd::run)
@@ -23,7 +23,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file channels", "mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON", crate::channels_cmd::run).schema("channels/1"),
     Entry::new("file pair", "mzlab-cli file pair FILE...   SCIEX companion file", crate::pair_cmd::run).exits(&[0, 1, 2]),
-    Entry::new("file validate", "mzlab-cli file validate FILE.mzML...   validity check", validate).schema("mzml-validation/1").exits(&[0, 1, 2, 4]),
+    Entry::new("file validate", "mzlab-cli file validate FILE.mzML...   validity", validate).schema("mzml-validation/1").exits(&[0, 1, 2, 4]),
     Entry::new("file pack", "mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-run] [--force]   split into parts", pack_run).schema("pack-run/1").exits(&[0, 2, 3, 4, 6, 8]),
     Entry::new("file unpack", "mzlab-cli file unpack MANIFEST --out DIR [--parts DIR] [--dry-run] [--force]   rebuild files", unpack_run).schema("unpack-run/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("file check-pack", "mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend", verify_run).schema("verify-pack/1").exits(&[0, 1, 2, 3, 4]),
@@ -67,7 +67,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("trace/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("trace background", "mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]   background trace", crate::plain::background_cmd::run),
-    Entry::new("trace mobility", "mzlab-cli trace mobility FILE ...   mobility map, band", crate::plain::mobility_cmd::run)
+    Entry::new("trace mobility", "mzlab-cli trace mobility FILE ...   mobility map", crate::plain::mobility_cmd::run)
         .schema("mobility-map/1")
         .exits(&[0, 1, 2, 4, 5]),
     Entry::new("trace image", "mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...   ion image", crate::plain::image_cmd::run)
@@ -80,7 +80,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("dad spectrum", "mzlab-cli dad spectrum FILE ...   UV spectrum", |a| crate::dad_cmd::run(pre("spectrum", a))),
     Entry::new("dad trace", "mzlab-cli dad trace FILE ...   UV trace", |a| crate::dad_cmd::run(pre("trace", a))),
     Entry::new("dad ms-at", "mzlab-cli dad ms-at FILE ...   MS at DAD time", |a| crate::dad_cmd::run(pre("ms-at", a))),
-    Entry::new("dad delay", "mzlab-cli dad delay FILE ...   DAD to MS delay", |a| crate::dad_cmd::run(pre("delay", a))).schema("dad-delay/1"),
+    Entry::new("dad delay", "mzlab-cli dad delay FILE ...   DAD-MS delay", |a| crate::dad_cmd::run(pre("delay", a))).schema("dad-delay/1"),
     Entry::new("dad peaks", "mzlab-cli dad peaks FILE ...   UV peaks", |a| crate::dad_cmd::run(pre("peaks", a))),
     Entry::new("dad purity", "mzlab-cli dad purity FILE --rt START,END ...   UV peak purity", |a| crate::dad_cmd::run(pre("purity", a))).schema("dad-purity/1"),
     Entry::new("spectrum get", "mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum", crate::spectrum_cmd::get)

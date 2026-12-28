@@ -103,7 +103,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `dad delay`
 
-DAD to MS delay.
+DAD-MS delay.
 
 ```
 mzlab-cli dad delay FILE ...

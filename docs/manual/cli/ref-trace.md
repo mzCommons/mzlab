@@ -103,7 +103,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `trace mobility`
 
-Mobility map, band.
+Mobility map.
 
 ```
 mzlab-cli trace mobility FILE ...
