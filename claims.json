@@ -93,6 +93,18 @@
     ],
     "seen": 1798469941
   },
+  "UI-ROLLOUT-FIGURE": {
+    "branch": "codex/figure-controls-9087",
+    "created": 1798470468,
+    "expires": 1798484868,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/figure-preview.css",
+      "tests_e2e/e2e_figure_preview.py"
+    ],
+    "seen": 1798470468
+  },
   "WATERS-IMS-CCS": {
     "branch": "claude/project-thread-j8v9rd",
     "checkout": "931856d684ce49148b22daa30ced0362",
