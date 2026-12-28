@@ -223,6 +223,7 @@ pub fn folder(frames: &[Frame], gate: u8) -> Members {
             prof.extend(b);
         }
         let (a, t, z) = f.isolation.unwrap_or_default();
+        let of_bins: f64 = f.bins.iter().map(|p| tic(p)).sum();
         frame.extend(record(
             &FRAME,
             &[
@@ -233,11 +234,7 @@ pub fn folder(frames: &[Frame], gate: u8) -> Members {
                 ("FragClass", f64::from(f.class)),
                 ("FragEnergy", f64::from(f.energy)),
                 ("FrameScanTime", f.time),
-                // of the bins, not of the sum
-                (
-                    "FrameTic",
-                    f.dropped + f.bins.iter().map(|p| tic(p)).sum::<f64>(),
-                ),
+                ("FrameTic", f.dropped + of_bins),
                 ("IsolationStartMz", a),
                 ("IsolationMz", t),
                 ("IsolationEndMz", z),

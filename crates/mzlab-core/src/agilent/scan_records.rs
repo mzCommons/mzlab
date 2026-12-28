@@ -72,11 +72,9 @@ pub fn parse(
             out.push(rec);
         }
     }
-    if fragment || no_time > 0 || past > 0 {
-        // the end of the file is already told
-    } else if ends_blank(&bytes[start..start + whole * n], layout) && out.pop().is_some() {
-        damaged += 1;
-    }
+    // the last record is told already when the file is cut or its last records are no scans
+    let told = fragment || no_time > 0 || past > 0;
+    damaged += usize::from(!told && drop_blank(&mut out, &bytes[start..start + whole * n], layout));
     let attese = scans.unwrap_or(0).max(whole + usize::from(fragment));
     let astray = crate::agilent::points_check::leave_out_of_time(&mut out);
     Ok((out, attese - whole + past, damaged + no_time + astray))
@@ -91,6 +89,11 @@ const OF_IONS: [&str; 6] = [
     "SpectrumOffset",
     "ByteCount",
 ];
+
+/// Takes out the scan of the last record of `rows` when that ends blank.
+fn drop_blank(out: &mut Vec<ScanRec>, rows: &[u8], layout: &Layout) -> bool {
+    ends_blank(rows, layout) && out.pop().is_some()
+}
 
 /// The end of the last record of `rows` is blank (a disk that reserved the space first): it still has its time, and no place of its points. Its zeros go back over
 /// `PointCount`, and it has a signal or lacks a setting (the mass range, the cycle) that every other record states. A scan without ions states them and has no signal.
