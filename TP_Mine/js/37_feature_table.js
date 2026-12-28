@@ -278,6 +278,20 @@
     return ids ? base.filter(r => ids.has(r.id)) : base;
   }
 
+  /** @param {(s: string) => any} q */
+  function bindAdvancedFilters(q) {
+    const more = q("#ft-more"), trigger = q("#ft-moreb");
+    const indicate = () => {
+      const active = numericRules(q).length > 0;
+      trigger.querySelector("span").hidden = !active;
+      if (active) trigger.setAttribute("aria-label", "More filters, active");
+      else trigger.removeAttribute("aria-label");
+    };
+    more.addEventListener("input", indicate);
+    more.addEventListener("change", indicate);
+    trigger.addEventListener("click", () => { more.hidden = !more.hidden; trigger.setAttribute("aria-expanded", String(!more.hidden)); });
+  }
+
   /** mounts the step in `box`. o = { extraCols (columns added after the built-in ones), extraTabs ([{key, label, fill(panel, row)}] tabs added to the open row; `redraw()` of the result draws the rows again), session (PIPEQC.open), names, gate, say, cs (samples/1 or null), ppm(), levels (Map id → level, or null), identsOf(id) → [identity of evid/1] } */
   function mount(/** @type {HTMLElement} */ box, /** @type {any} */ o) {
     box.innerHTML = html();
@@ -354,16 +368,7 @@
       const k = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.fc), on = !chips.has(k); if (on) chips.add(k); else chips.delete(k);
       b.setAttribute("aria-pressed", String(on)); clearTimeout(timer); timer = window.setTimeout(update, 0);
     }));
-    const more = q("#ft-more"), trigger = q("#ft-moreb");
-    const indicate = () => {
-      const active = numericRules(q).length > 0;
-      trigger.querySelector("span").hidden = !active;
-      if (active) trigger.setAttribute("aria-label", "More filters, active");
-      else trigger.removeAttribute("aria-label");
-    };
-    more.addEventListener("input", indicate);
-    more.addEventListener("change", indicate);
-    trigger.addEventListener("click", () => { more.hidden = !more.hidden; trigger.setAttribute("aria-expanded", String(!more.hidden)); });
+    bindAdvancedFilters(q);
     // the 2D map of Data draws these rows as markers (mappa-feat.js) and chooses a row here when a marker is clicked
     G.FEATMAP = { names: o.names, roles: o.cs ? o.cs.map((/** @type {any} */ c) => (c ? c.kind : "")) : null, kin: o.kin ? { ref: o.kin.ref } : null, groups: !!o.groups, bg: o.bg ? { get ready() { return o.bg.state() === "ready"; } } : null, rows: () => markers, open: (/** @type {number} */ id) => T.open(id), openId: () => T.openId, alive: () => box.isConnected };
     update();
