@@ -56,7 +56,22 @@ try:
             open_kind(pg, kind); ready(pg); wait_for_js(pg, P + "&&" + P + "._a")
             pg.evaluate("(()=>{if(window.__menuAt!==undefined)return;window.__menuAt=null;const m=window.menu;window.menu=(ev,items)=>{window.__menuAt=[ev.clientX,ev.clientY];return m(ev,items)}})()")     # where the menu was asked for
             keyboard(P); kb = pg.evaluate(LABELS); at = pg.evaluate("window.__menuAt")
+            ids = "[...document.querySelectorAll('#ctx [data-azione]')].map(d=>d.dataset.azione)"
+            expected = pg.evaluate(ids)
+            scroll = pg.evaluate("[scrollX,scrollY]")
             close(); assert pg.evaluate(f"document.activeElement==={P}.cv"), "Esc gives the focus back to the graph"
+            trigger = pg.locator("#pbar .pbmenu[aria-haspopup=menu][aria-controls=ctx]")
+            assert trigger.is_visible() and trigger.get_attribute("aria-label")
+            for key in ("Enter", "Space"):
+                # Restoring focus to the toolbar can scroll the page. Start each comparison at the same viewport.
+                pg.evaluate("([x,y])=>window.scrollTo({left:x,top:y,behavior:'instant'})", scroll)
+                trigger.evaluate("b=>b.focus({preventScroll:true})")
+                pg.keyboard.press(key); wait_for_js(pg, OPEN)
+                assert pg.evaluate(LABELS) == kb and pg.evaluate(ids) == expected, key
+                assert pg.evaluate("window.__menuAt") == at, (key, at, pg.evaluate("window.__menuAt"))
+                assert pg.evaluate("document.querySelector('#ctx').contains(document.activeElement)")
+                close(); assert trigger.evaluate("b=>b===document.activeElement"), key
+            pg.evaluate("([x,y])=>window.scrollTo({left:x,top:y,behavior:'instant'})", scroll)
             b = pg.evaluate(f"(()=>{{const r={P}.cv.getBoundingClientRect();return [r.left,r.top]}})()")
             right_at(P, at[0] - b[0], at[1] - b[1]); ms = pg.evaluate(LABELS); close()
             assert kb and kb == ms, (kb, ms)

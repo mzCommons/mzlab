@@ -8,7 +8,7 @@
 // Expand is in the bar (Output) and in the header, close only in the header. A panel whose smoothing or log scale is not the default shows a small dot chip in its header (the state of the others stays visible).
 // Phone (under 600 px, PHONE_W of barra.js): one scrollable row with the 4 tools of the kind that matter most (PRI, in that order, 44 px targets) and a «More» button; the rest of the tools are the same buttons shown in a bottom sheet (CSS, data-more), so state and handlers are never copied.
 // Keyboard: Shift+P (registry action pbar.focus) moves the focus into the bar, arrows move, Esc closes the sheet or gives the focus back to the chart of the selected panel (ESC priority 25). The panel is announced in #sb-live when the selection changes.
-// Classic script, uses by name: E, Q, setActive, tabPanels, plotFiles, ptitleP, fitHdSoon, fitHdNow, LAYOUT, AZIONI, I18N, FRAME.
+// Classic script, uses by name: E, Q, setActive, tabPanels, plotFiles, ptitleP, fitHdSoon, fitHdNow, LAYOUT, AZIONI, I18N, FRAME, kbdMenu.
 (() => {
   /** @typedef {any} Pannello */
   const T = (/** @type {string} */ k, /** @type {any} */ a = {}) => I18N.t(k, a);
@@ -19,7 +19,7 @@
     wrap: (/** @type {string} */ k, /** @type {string} */ t, /** @type {string} */ s, /** @type {number} */ n) => h`<span class="tbg" role="group" data-pg="${k}" aria-label="${T(t)}">${raw(s)}</span>` };   // enlarge is in the panel header only, so «Output» can hold one button: a label over a single icon says nothing
   /** the tools of the row at phone width, by kind, in order (the first ROW that are shown win); every other tool is in the sheet */
   const PRI = /** @type {Record<string, string[]>} */ ({ chrom: ["fit", "iauto", "xic", "dl", "smooth"], xic: ["fit", "iauto", "dl", "smooth"], mrm: ["fit", "iauto", "dl", "smooth"], spec: ["fit", "xicb", "rul", "dl"], map: ["fit", "mapzin", "mapzout", "dl"] }), ROW = 4;
-  const PHONE = matchMedia("(max-width:599px)"), SEL = ".pbtools button, .pbtools select, .pbmore";
+  const PHONE = matchMedia("(max-width:599px)"), SEL = ".pbmenu, .pbtools button, .pbtools select, .pbmore";
   /** @type {Pannello | null} */ let shown = null;
   let raf = 0, said = "", more = false, hintXic = false, hov = false;
   /** Top of a popup of panel `p`, in panel coordinates: 4 px under `bottom` (a viewport y), never behind the bar when the panel header is scrolled under it (the four bar popups). */
@@ -115,6 +115,19 @@
     shown = p; said = p ? said : ""; more = false; delete b.dataset.more;
     if (!p) { hintXic = scanOk(); b.innerHTML = h`<span class="pbhint">${T("pbar.hint")}</span>${raw(hintXic ? `<button type="button" class="bt pbxic" data-a="xic">${T("ctx.chrom.xic")}</button>` : "")}`; const x = b.querySelector(".pbxic"); if (x) x.onclick = () => AZIONI.run("data.xic", { view: "data", p: null }); b.setAttribute("aria-label", T("pbar.aria.none")); delete b.dataset.pair; return; }
     b.innerHTML = h`<span class="pbrow"><span class="pbchip" title="${T("pbar.chip.title")}"></span><span class="pbtools" id="pbtools"></span></span><button type="button" class="bt pbmore" hidden aria-expanded="false" aria-controls="pbtools" title="${T("pbar.more.title")}">${T("pbar.more")}</button><button type="button" class="bt pbend" hidden tabindex="-1"></button><div class="pbscrim" hidden></div>`;
+    if (["chrom", "xic", "mrm", "spec"].includes(p.type)) {
+      const open = document.createElement("button");
+      open.type = "button"; open.className = "bt pbmenu"; open.textContent = "⋯";
+      open.title = T("ctx.more"); open.setAttribute("aria-label", open.title);
+      open.setAttribute("aria-haspopup", "menu"); open.setAttribute("aria-controls", "ctx");
+      open.onkeydown = e => {
+        if (e.key !== " " && e.key !== "Enter") return;
+        e.preventDefault(); e.stopPropagation();
+        if (!e.repeat) open.click();
+      };
+      open.onclick = e => { e.stopPropagation(); open.focus({ preventScroll: true }); kbdMenu(p); };
+      b.querySelector(".pbrow")?.append(open);
+    }
     AZIONI.bar({ view: p.type, p }, /** @type {HTMLElement} */ (b.querySelector(".pbtools")), GRP);
     paintChip(p); AZIONI.refresh({ view: p.type, p }); paint(p); rove(null);
     read(p, undefined);
