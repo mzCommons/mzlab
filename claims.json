@@ -50,6 +50,7 @@
   },
   "FILE-COLOR-FOCUS": {
     "branch": "codex/file-color-focus-9002",
+    "checkout": "26cecb5d31674effba30a506fc39fa12",
     "created": 1798487379,
     "expires": 1798501779,
     "lease": 14400,
