@@ -88,8 +88,9 @@ def test_the_family_of_a_bruker_dataset_is_bruker_before_agilent():
 
 def test_a_member_keeps_the_capitals_it_has_on_the_disk():
     code = """(()=>a.group([F('Analysis.yep','t/y.d/'),F('analysis.baf','t/b.d/'),F('calibrator.ami','t/b.d/'),F('B_1.u2','t/b.d/')])
-      .runs.map(r=>a.BrukerD.taken(r).map(n=>a.BrukerD.member(r,n))))()"""
-    assert run(code) == [["Analysis.yep"], ["analysis.baf", "calibrator.ami", "B_1.u2"]]
+      .runs.map(r=>a.BrukerD.taken(r)
+      .map(n=>a.BrukerD.member(r,n))).concat(a.BrukerD.member({files:{yep:{name:'S1.yep'}}},'yep')))()"""
+    assert run(code) == [["Analysis.yep"], ["analysis.baf", "calibrator.ami", "B_1.u2"], "analysis.yep"]
 
 
 def test_an_ion_trap_folder_is_a_run_of_its_kind():

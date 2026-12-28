@@ -21,8 +21,11 @@ const BrukerD = {
   MEMBERS: /** @type {Record<string, string[]>} */ ({ tims: ["tdf", "tdfbin", "tdfwal", "tsf", "tsfbin", "tsfwal", "cal", "lc", "hystar"], baf: ["baf", "ami", "cal", "lc"], yep: ["yep", "lc"], ftms: ["ser", "fid", "scans", "imaging", "sample", "lc", "apex"], lc: [] }),
   /** the members the module takes (a BAF beside timsTOF files is not the run) */
   taken: (/** @type {any} */ r) => { const kind = BrukerD.kind(r), own = BrukerD.MEMBERS[kind].filter(k => r.files[k]); return own.length || kind === "lc" ? [...own, ...Object.keys(r.files).filter(k => BrukerD.LC.test(k))] : own; },
-  /** the path of the member `n` in the run, with the capitals it has on the disk (`Analysis.yep`): the mzML names it, as the app and the CLI do */
-  member: (/** @type {any} */ r, /** @type {string} */ n) => n === "hystar" || n === "apex" ? r[n] : BrukerD.BRUKER[n] ? r.files[n].name || BrukerD.BRUKER[n] : n.slice(2),
+  /** the path of the member `n` in the run, with the capitals it has on the disk (`Analysis.yep`): the mzML names it, as the app and the CLI do; a data file given alone has the name of its sample, and takes the one of the member */
+  member: (/** @type {any} */ r, /** @type {string} */ n) => {
+    const own = r.files[n].name, plain = BrukerD.BRUKER[n];
+    return n === "hystar" || n === "apex" ? r[n] : !plain ? n.slice(2) : own && own.toLowerCase() === plain.toLowerCase() ? own : plain;
+  },
   kind: (/** @type {any} */ r) => r.flex ? "flex" : r.files.tdf || r.files.tsf ? "tims" : r.files.yep && !r.files.baf ? "yep" : !r.files.baf && r.files.apex && BrukerD.LEGACY.some(k => r.files[k]) ? "ftms" : r.files.baf || BrukerD.LEGACY.some(k => r.files[k]) ? "baf" : "lc",
   /** the missing half of a database and bin pair (as `bruker::tdf_aiuti::riconosci`) */
   missing: (/** @type {any} */ r) => [["tdf", "tdfbin"], ["tsf", "tsfbin"]].flatMap(([a, b]) => r.files[a] && !r.files[b] ? [b] : !r.files[a] && r.files[b] ? [a] : []).map(k => BrukerD.BRUKER[k]),
