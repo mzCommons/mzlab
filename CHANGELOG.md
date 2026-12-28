@@ -17,9 +17,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Fixed
 - A damaged mzML with numpress arrays, where an element lost its end, no longer stops the reader: the error says that the file is damaged.
-- A copy of a SCIEX `.wiff` that has the right length but ends with zeros, as a stopped download leaves it, says that a part is missing. It opened as an empty run, or with a UV detector (DAD) that fell to zero. The detector of a cut `.wiff` keeps the times that arrived; it was left out.
 - Thermo `.raw` files of a TSQ 8000 or TSQ 9610 (GC-MS/MS): each scan now says if its peaks saturated the detector. Before, mzLab left this out and warned that the scan trailer was not found.
 - Thermo `.raw` files with ultraviolet photodissociation (UVPD): the time of the light, in milliseconds, is no longer shown and exported as a collision energy in eV. The scan filter of a Q Exactive UHMR gives the m/z range the method asked for (#9099).
+- A copy of a SCIEX `.wiff` that has the right length but ends with zeros, as a stopped download leaves it, says that a part is missing. It opened as an empty run, or with a UV detector (DAD) that fell to zero. The detector of a cut `.wiff` keeps the times that arrived; it was left out.
 - **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
 - Shimadzu `.qgd` and `.lcd` files whose end is zeros, as a stopped download leaves them, open with the scans that arrived and a notice. They were refused as a whole. A Data Explorer `.t2d` that lacks its last bytes opens too, and a Shimadzu Q-TOF or IT-TOF copy that lost a method or a log says so (SHORT-COPY-REST, #8839).
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
