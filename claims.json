@@ -79,6 +79,17 @@
     ],
     "seen": 1798471470
   },
+  "MENU-HAS-COST": {
+    "branch": "claude/menu-title-class",
+    "created": 1798472224,
+    "expires": 1798479424,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-files-panel.css"
+    ],
+    "seen": 1798472224
+  },
   "TOUR-BUBBLE-OFFSCREEN": {
     "branch": "codex/tour-viewport-9140",
     "checkout": "e6d180ef1efc412594f2f554a4862873",
