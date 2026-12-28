@@ -201,6 +201,10 @@ def check_copy_click(pg, table):
     row.get_by_role("button").focus()
     pg.keyboard.press("ArrowRight")
     pg.keyboard.press("ArrowRight")
+    peak = row.get_attribute("data-j")
+    for delta in (1, -1):  # Rebuild the list without changing its custom sort or dropping the focused peak.
+        pg.evaluate(f"delta => {{const p={SPEC}; p._tp.max += delta; p._spectrumList.sync()}}", delta)
+        assert pg.evaluate("[document.activeElement.closest('tr')?.dataset.j, document.activeElement.cellIndex]") == [peak, 2]
     assert pg.evaluate("document.activeElement.tagName") == "TD"
     pg.keyboard.press("Enter")
     wait_for_js(pg, f"navigator.clipboard.readText().then(s => s === {cells[2]!r})")
