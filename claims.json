@@ -79,6 +79,7 @@
   },
   "SHIMADZU-BLANK-TOLD": {
     "branch": "claude/shimadzu-blank-told",
+    "checkout": "65cc0ab4e6c94d0eb168cac3c85eb3e4",
     "created": 1798494991,
     "expires": 1798523791,
     "lease": 28800,
