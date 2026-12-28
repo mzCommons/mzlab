@@ -269,7 +269,8 @@
     const where = node("div"), area = areas(m, shares), rest = el("div", "flow-more"), curve = points.length > 1 && points.some((/** @type {any} */ p) => p.area != null);
     if (r.tp === "tp") { const detail = d.controls?.(r); if (detail) area.append(detail); }
     rest.hidden = true;
-    const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit));
+    const course = curve && d.course(r).course;
+    const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit, course ? I18N.t("flow.course." + course) : ""));
     const time = drawn && part(t("overTime"), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
     box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name) }), t("copyAll")), !d.imported && at.data),
       facts(r, d, m), at.structures,
