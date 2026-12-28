@@ -31,44 +31,6 @@ struct Entry {
     more: Vec<(String, String, String, DataType)>,
 }
 
-/// The second output of a cached job, kept again and checked against its SHA-256: `Some(None)` when the entry has none, `None` when a missing or changed file fails the whole entry.
-fn take_extra(
-    r: &FileRunner,
-    job: &Job,
-    work: &Path,
-    extra: &Option<(String, String, String, DataType)>,
-) -> Option<Option<(&'static str, Artifact)>> {
-    let Some((port, file, sha, ty)) = extra else {
-        return Some(None);
-    };
-    let a = r
-        .keep(work.join(file), *ty)
-        .ok()
-        .filter(|a| a.sha256 == *sha)?;
-    Some(Some((
-        job.step.outs.iter().find(|p| p.name == *port)?.name,
-        a,
-    )))
-}
-
-/// The outputs after the second of a cached job, kept again and checked like `take_extra`; `None` when one is missing or changed.
-fn take_more(
-    r: &FileRunner,
-    job: &Job,
-    work: &Path,
-    more: &[(String, String, String, DataType)],
-) -> Option<Vec<(&'static str, Artifact)>> {
-    more.iter()
-        .map(|(port, file, sha, ty)| {
-            let a = r
-                .keep(work.join(file), *ty)
-                .ok()
-                .filter(|a| a.sha256 == *sha)?;
-            Some((job.step.outs.iter().find(|p| p.name == *port)?.name, a))
-        })
-        .collect()
-}
-
 /// Whether every output of `e` is a file under the run folder: an entry that names another place is not used, and nothing of it is deleted.
 fn stays_in(e: &Entry) -> bool {
     std::iter::once(&e.file)
@@ -188,6 +150,13 @@ impl Cache {
     /// What the cache holds for `key`, when its file is still the one it made; the file is registered in `r` with its lineage.
     pub fn take(&self, r: &FileRunner, job: &Job, key: &str) -> Option<Made> {
         let e = self.old.get(key)?;
+        // Earlier schemes cached only the CSV and SVG.
+        if job.step.id == "tp.scheme"
+            && (!matches!(&e.extra, Some((port, ..)) if port == "figure")
+                || !e.more.iter().any(|(port, ..)| port == "evidence"))
+        {
+            return None;
+        }
         let a: Artifact = r.keep(self.work.join(&e.file), e.ty).ok()?;
         if a.sha256 != e.sha256 {
             // the file is not the one the key was made for (changed by hand, or half written by a run that died): the step runs again
@@ -211,6 +180,17 @@ impl Cache {
             l.item = job.item;
             r.trace(&a, l);
         }
+        // Verify every sibling before accepting the entry, including the original second port.
+        let sibling = |(port, file, sha, ty): &(String, String, String, DataType)| {
+            let name = job.step.outs.iter().find(|p| p.name == *port)?.name;
+            let artifact = r.keep(self.work.join(file), *ty).ok()?;
+            (artifact.sha256 == *sha).then_some((name, artifact))
+        };
+        let extra = match &e.extra {
+            Some(output) => Some(sibling(output)?),
+            None => None,
+        };
+        let more = e.more.iter().map(sibling).collect::<Option<Vec<_>>>()?;
         let port = job.step.outs.iter().find(|p| p.name == e.port)?.name;
         let mut now = self.now.lock().unwrap_or_else(|p| p.into_inner());
         now.push((key.to_string(), e.clone()));
@@ -222,8 +202,8 @@ impl Cache {
             preset: e.preset.as_deref().and_then(crate::flow_made::preset_id),
             file: e.said.clone(),
             mem: None,
-            extra: take_extra(r, job, &self.work, &e.extra)?,
-            more: take_more(r, job, &self.work, &e.more)?,
+            extra,
+            more,
         })
     }
 
