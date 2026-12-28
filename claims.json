@@ -59,28 +59,5 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1798479355
-  },
-  "WIFF-BLANK-END": {
-    "branch": "claude/wiff-blank-end",
-    "checkout": "8ae3b67d1bf1423eaa58e3895d536605",
-    "created": 1798482860,
-    "expires": 1798511660,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-core/src/ole.rs",
-      "crates/mzlab-core/src/ole/blank.rs",
-      "crates/mzlab-core/src/wiff/container.rs",
-      "crates/mzlab-core/src/wiff/container_partial_tests.rs",
-      "crates/mzlab-core/src/wiff/dad.rs",
-      "crates/mzlab-core/src/wiff/embedded.rs",
-      "crates/mzlab-core/src/wiff/listing.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-lettori/tests/damage_told.rs",
-      "crates/mzlab-lettori/tests/sciex_dad_method.rs",
-      "mzlab/web/lang/en/errors-file.js"
-    ],
-    "seen": 1798482860
   }
 }
