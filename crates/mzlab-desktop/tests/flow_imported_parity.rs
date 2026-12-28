@@ -6,8 +6,8 @@ use mzlab_desktop::rpc::Answer;
 use mzlab_desktop::State;
 use serde_json::{json, Value};
 
-const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"table.mzfeat","type":"table"},{"name":"annot.json","type":"annot"},{"name":"normative.mzsus","type":"regulatory"},{"name":"imp.mzsus","type":"regulatory"}],"steps":[
-    {"id":"s","step":"screen.suspects@1","in":{"table":"file:table.mzfeat","suspects":["file:normative.mzsus"],"imported_lists":["file:imp.mzsus"]},"params":{"include":"proposal"}},
+const PLAN: &str = r#"{"format":"mzflow/2","inputs":[{"name":"table.mzfeat","type":"table"},{"name":"annot.json","type":"annot"},{"name":"samples.json","type":"samples"},{"name":"normative.mzsus","type":"regulatory"},{"name":"imp.mzsus","type":"regulatory"}],"steps":[
+    {"id":"s","step":"screen.suspects@1","in":{"table":"file:table.mzfeat","suspects":["file:normative.mzsus"],"imported_lists":["file:imp.mzsus"],"samples":"file:samples.json"},"params":{"include":"proposal"}},
     {"id":"r","step":"annot.regulatory@1","in":{"annot":"file:annot.json","lists":"file:normative.mzsus","imported_lists":["file:imp.mzsus"]},"params":{"lists":"T_LIST_A,T_LIST_C"}}]}"#;
 
 /// Standard base64 with padding.
@@ -36,16 +36,22 @@ fn the_app_gives_the_bytes_of_the_native_run_with_imported_lists() {
         return;
     };
     let dir = Path::new(&dir);
-    let files: Value = ["table.mzfeat", "annot.json", "normative.mzsus", "imp.mzsus"]
-        .iter()
-        .map(|n| {
-            (
-                n.to_string(),
-                json!(format!("b64:{}", b64(&std::fs::read(dir.join(n)).unwrap()))),
-            )
-        })
-        .collect::<serde_json::Map<_, _>>()
-        .into();
+    let files: Value = [
+        "table.mzfeat",
+        "annot.json",
+        "samples.json",
+        "normative.mzsus",
+        "imp.mzsus",
+    ]
+    .iter()
+    .map(|n| {
+        (
+            n.to_string(),
+            json!(format!("b64:{}", b64(&std::fs::read(dir.join(n)).unwrap()))),
+        )
+    })
+    .collect::<serde_json::Map<_, _>>()
+    .into();
     let data = tempfile::tempdir().unwrap();
     let st = State::new();
     st.set_data_folder(data.path().join("app"));

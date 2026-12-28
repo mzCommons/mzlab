@@ -10,5 +10,7 @@ I18N.add("en", {
   "flow.suspects.more": "and {n} more",
   "flow.suspects.rt": "RT {min} min from the list",
   "flow.suspects.fragments": "{n} of {all} fragments found",
-  "flow.suspects.formula": "formula supported by the isotopes"
+  "flow.suspects.formula": "formula supported by the isotopes",
+  "flow.suspects.blank": "{fold} times the blanks",
+  "flow.suspects.blank.none": "not in the blanks"
 });
