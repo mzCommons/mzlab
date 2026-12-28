@@ -132,6 +132,31 @@
     ],
     "seen": 1798472271
   },
+  "MOLAR-UNITS-PAGE": {
+    "branch": "claude/molar-units-page",
+    "created": 1798474440,
+    "expires": 1798503240,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/samples.md",
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/open-now.js",
+      "mzlab/web/ordine.js",
+      "mzlab/web/ruoli-carica.js",
+      "mzlab/web/samples.js",
+      "mzlab/web/sfumature.js",
+      "mzlab/web/shell.js",
+      "tests/test_ordine.py",
+      "tests/test_sample_file_identity.py",
+      "tests/test_samples.py",
+      "tests_e2e/e2e15.py",
+      "tests_e2e/e2e_annulla_tabelle.py",
+      "tests_e2e/e2e_statistica.py"
+    ],
+    "seen": 1798474440
+  },
   "PRO-DDA-SEARCH": {
     "branch": "claude/project-thread-41qhq0",
     "checkout": "88d3deba25ba4b6da56aceb0e665d550",
