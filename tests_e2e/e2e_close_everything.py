@@ -90,6 +90,8 @@ try:
         check(pg, "keyboard shortcuts", lambda pg: (pg.evaluate("document.activeElement && document.activeElement.blur()"), pg.keyboard.press("?")), "#scorc")
         def data_table(pg):
             pg.evaluate(f"{CHROM}.cv.focus()"); pg.keyboard.press("t")
+            if not shown(pg, "#tdati"):      # the table opens within the key press: what the page had instead
+                print("data table not open:", pg.evaluate(f"(() => {{ const p = {CHROM}, a = document.activeElement; return [a && a.outerHTML.slice(0, 200), a === p.cv, (p._a?.sr || []).length, document.querySelector('#tdati-live')?.textContent]; }})()"), flush=True)
         check(pg, "data table of a chart", data_table, "#tdati")
         check(pg, "menu: move or place side by side", click("[aria-label='Move or place side by side']"), ".arrange-menu", x=False)
         check(pg, "menu: integrate every peak", bar_btn(CHROM, "iall"), "#ctx", x=False)

@@ -78,9 +78,9 @@ pub fn run_folder(parts: &[&str]) -> Option<usize> {
 }
 
 /// Whether the files `names` (with their path and size) hold the data of a run: a main file that is not empty, the index of the scans of a MassHunter one, the
-/// `.xms` or `.sms` of a Varian one, or the signal of a Bruker FT-ICR one with its method (`ser` and `fid` alone name files of other instruments too).
+/// `.xms` or `.sms` of a Varian one, or the signal of a Bruker one with its method (FT-ICR) or its parameters (flex): `ser` and `fid` alone name files of other instruments too.
 pub fn holds_data<'a>(names: impl IntoIterator<Item = (&'a str, u64)>) -> bool {
-    let (mut signal, mut method) = (false, false);
+    let (mut signal, mut method, mut fid, mut acqu) = (false, false, false, false);
     names
         .into_iter()
         .filter(|(_, size)| *size > 0)
@@ -88,11 +88,13 @@ pub fn holds_data<'a>(names: impl IntoIterator<Item = (&'a str, u64)>) -> bool {
             let mut parts = path.rsplit(['/', '\\']);
             let (file, dir) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
             let is = |name: &str| file.eq_ignore_ascii_case(name);
-            signal |= is("ser") || is("fid");
+            fid |= is("fid");
+            acqu |= is("acqus") || is("acqu");
+            signal |= is("ser") || fid;
             method |= is("apexAcquisition.method") && dir.to_ascii_lowercase().ends_with(".m");
             let scans = is("msscan.bin") && dir.eq_ignore_ascii_case("acqdata");
             let low = file.to_ascii_lowercase();
             let varian = low.ends_with(".xms") || low.ends_with(".sms");
-            scans || varian || main_file(file) || (signal && method)
+            scans || varian || main_file(file) || (signal && method) || (fid && acqu)
         })
 }
