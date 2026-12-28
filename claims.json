@@ -47,5 +47,17 @@
       "tests_e2e/e2e_normative_screen.py"
     ],
     "seen": 1798485708
+  },
+  "FLOW-STUDY-SAMPLES": {
+    "branch": "codex/blank-session-9063",
+    "created": 1798485770,
+    "expires": 1798500170,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/samples-doc.js",
+      "tests_e2e/e2e_samples_save.py"
+    ],
+    "seen": 1798485770
   }
 }
