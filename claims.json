@@ -49,32 +49,5 @@
       "docs/agenti/peptide-search.md"
     ],
     "seen": 1798474383
-  },
-  "PRO-TARGET-PANEL": {
-    "branch": "claude/peptide-panel",
-    "checkout": "0b873ddcce2c417e9cf562cf2dc930b0",
-    "created": 1798474960,
-    "expires": 1798489360,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/peptide_panel.rs",
-      "crates/mzlab-core/src/peptide_panel/curve.rs",
-      "crates/mzlab-core/src/peptide_panel/list.rs",
-      "crates/mzlab-core/src/peptide_panel/measure.rs",
-      "crates/mzlab-core/src/peptide_panel/pick.rs",
-      "crates/mzlab-core/src/peptide_panel/prm.rs",
-      "crates/mzlab-core/src/peptide_panel/result.rs",
-      "crates/mzlab-core/src/peptide_panel/shares.rs",
-      "crates/mzlab-core/src/peptide_panel/tests.rs",
-      "crates/mzlab-core/src/peptide_panel/traces.rs",
-      "crates/mzlab-core/src/reflist.rs",
-      "docs/agenti/index/peptide-panel.md",
-      "docs/agenti/peptide-panel.md",
-      "mzlab/web/lang/contesto/errors-n-w.json",
-      "mzlab/web/lang/en/errors-n-w.js"
-    ],
-    "seen": 1798474960
   }
 }
