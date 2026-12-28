@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "tests" / "data" / "untargeted"
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
 CASES = {
+    "lipids": (["mzmine/tabella_pos.csv"], "positive"),
     "msdial": (["msdial/allineamento.txt"], "negative"),
     "mzmine": (["mzmine/tabella_pos.csv", "mzmine/annotazioni_pos.csv"], "positive"),
     "gnps2": (["mzmine/fbmn_quant.csv", "mzmine/fbmn.mgf", "mzmine/fbmn_edges.csv", "gnps/biblioteca.tsv", "gnps/rete.tsv"], ""),
@@ -33,6 +34,12 @@ def unpack(b):
 def test_the_browser_makes_the_files_of_the_cli(case, _import_pkg, tmp_path):
     names, polarity = CASES[case]
     files = [DATA / n for n in names]
+    if case == "lipids":
+        panel = tmp_path / "panel.csv"
+        panel.write_text("id,method,compound_name\n1,matchedlipid,PC O-34:1\n"
+                         '1,matchedlipid,"PE 16:0/18:2(9Z,12Z)"\n2,matchedlipid,Cer d18:1/16:0\n'
+                         "absent,matchedlipid,PC 34:1 | PE 34:1\n", encoding="utf-8")
+        files.append(panel)
     body = tmp_path / "body"
     body.write_bytes(b"".join(struct.pack("<HI", len(f.name), f.stat().st_size) + f.name.encode() + f.read_bytes() for f in files))
 
@@ -56,3 +63,9 @@ def test_the_browser_makes_the_files_of_the_cli(case, _import_pkg, tmp_path):
         assert table["features"][evidence["featureIndex"]]["id"] == evidence["id"] == "5"
         assert evidence["score"] == "0.97" and evidence["row"] == 5
         assert table["stats"]["lipidRowsDropped"] == 0
+    if case == "lipids":
+        rows = json.loads(folder["import.json"])["table"]["lipidAnnotations"]
+        assert [r["structureLevel"] for r in rows] == ["species", "sn", "molecular", "ambiguous"]
+        assert rows[1]["bondPositions"] == ["", "9Z,12Z"]
+        assert rows[2]["chainOrder"] == "roles"
+        assert rows[3]["featureIndex"] is None
