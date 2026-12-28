@@ -30,7 +30,7 @@ with sync_playwright() as pw:
       const d = {parent:rows[0],sites:{parent:'P'}};
       window.calls = [];
       u.traces = {read: async () => ({doc:{ms2:{own:true}}})};
-      u.structures.answer = async r => ({said:{
+      u.structures.answer = async r => r.id === 6 ? {why:'unit', zone:{atoms:[0]}} : r.id === 7 ? {why:'unit', zone:null} : ({said:{
         answer:r.id === 2 ? 'zone' : r.id === 5 ? 'open' : 'structure',
         zone:{atoms:[0]}, structures:Array(r.id===2?2:1).fill({smiles:'S'+r.id,explains:[],change:[0]})
       }});
@@ -60,8 +60,12 @@ with sync_playwright() as pw:
     expect(cells.nth(1).locator("button svg")).to_have_attribute("data-change", "0")
     expect(cells.nth(2).locator("button path")).to_have_count(1)
     expect(cells.nth(2).locator("button")).to_contain_text("×2")
-    expect(cells.nth(6).locator("button")).to_be_visible()
-    for i in (3, 4, 5):
+    # unit resolution: the zone on the parent with no count of structures, or nothing
+    expect(cells.nth(6).locator("button svg")).to_have_attribute("data-spec", "P")
+    expect(cells.nth(6).locator("button path")).to_have_count(1)
+    expect(cells.nth(6).locator("button span")).to_have_text("?")
+    expect(cells.nth(8).locator("button")).to_be_visible()
+    for i in (3, 4, 5, 7):
         expect(cells.nth(i)).to_be_empty()
     assert len(page.evaluate("calls")) < 100
     page.evaluate("fill([2,1,0])")
