@@ -151,21 +151,6 @@
     ],
     "seen": 1798500874
   },
-  "SPECTRUM-INTENSITY-REFERENCE": {
-    "branch": "codex/spectrum-intensity-reference-9086",
-    "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
-    "created": 1798500019,
-    "expires": 1798514419,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/lang/en/spectrum-list.js",
-      "mzlab/web/spectrum-list.css",
-      "mzlab/web/spectrum-list.js",
-      "tests_e2e/spectrum_list_filters.py"
-    ],
-    "seen": 1798500019
-  },
   "TARGETS-SATURATED": {
     "branch": "claude/project-thread-xtz020",
     "created": 1798500536,
