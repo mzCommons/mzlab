@@ -189,7 +189,7 @@ mzlab-cli trace tic-ion FILE --rt MIN ...
 | `--polarity` | string | + or - |
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `tic-ion/1`.
 

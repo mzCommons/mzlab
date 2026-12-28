@@ -350,7 +350,7 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--compression` | string | standard (zlib level 2, default), smallest (zlib and MS-Numpress) or none (uncompressed): the short form of the two options below |
 | `--zlib` | string | zlib level, 0-9 |
-| `--numpress` | bool | MS-Numpress coding |
+| `--numpress` | bool | MS-Numpress |
 | `--keep-origin` | bool | keep the folder, computer and user names of the file in the mzML; default: the file name only |
 | `--peaks` | string | the peaks written: file (those of the file, default; a profile file keeps its points and the run warns), profile (the points of the profile) or mzlab (centroids of mzLab) |
 | `--spectrum` | string | peaks file |

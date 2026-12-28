@@ -61,10 +61,11 @@ pub(crate) fn take_flag(name: &str, args: &mut Vec<String>) -> std::result::Resu
 
 /// `reader` as `off` asks, for its sample at `c`.
 pub(crate) fn apply(reader: &mut dyn Reader, c: usize, off: Option<&Off>) -> Result<()> {
-    if let Some(used) = off {
-        if c < reader.samples().len() && reader.leave_lock_mass(c)? {
-            used.store(true, Ordering::Relaxed);
-        }
+    let Some(used) = off.filter(|_| c < reader.samples().len()) else {
+        return Ok(());
+    };
+    if reader.leave_lock_mass(c)? {
+        used.store(true, Ordering::Relaxed);
     }
     Ok(())
 }

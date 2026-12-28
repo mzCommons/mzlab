@@ -93,7 +93,7 @@ mod tests {
 
     #[test]
     fn a_group_names_its_files_only_when_they_differ() {
-        let of = |v: &[(&'static str, &'static str)]| of_files(v.to_vec().into_iter());
+        let of = |v: &[(&'static str, &'static str)]| of_files(v.iter().copied());
         assert_eq!(of(&[("a", APPLIED), ("b", "")]), "");
         assert_eq!(of(&[("a", OFF), ("b", OFF)]), "off");
         assert_eq!(of(&[("a", OFF), ("b", APPLIED), ("c", OFF)]), "a:off,c:off");

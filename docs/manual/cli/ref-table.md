@@ -227,7 +227,7 @@ mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
 | `--reason` | string | why |
 | `--date` | string | date to record |
 | `--decisions` | path | feature-decisions/1 |
-| `--identities` | path | identities JSON |
+| `--identities` | path | JSON |
 | `--annot` | path | annot.level output |
 | `--hits` | path | library hits |
 | `--return` | path | SIRIUS or GNPS2 table |
