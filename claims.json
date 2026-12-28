@@ -118,6 +118,18 @@
     ],
     "seen": 1798470468
   },
+  "UI-ROLLOUT-SPECTRUM": {
+    "branch": "codex/spectrum-selection-9086",
+    "created": 1798470509,
+    "expires": 1798484909,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/spectrum-list.css",
+      "tests_e2e/e2e_spectrum_list.py"
+    ],
+    "seen": 1798470509
+  },
   "WATERS-IMS-CCS": {
     "branch": "claude/project-thread-j8v9rd",
     "checkout": "931856d684ce49148b22daa30ced0362",
