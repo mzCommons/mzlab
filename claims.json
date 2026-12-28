@@ -1,19 +1,4 @@
 {
-  "AG-CLI-SCHEMA-2": {
-    "branch": "ag/cli-schema-2",
-    "created": 1798491643,
-    "expires": 1798506043,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "docs/schemi/blank-ratio-1.json",
-      "docs/schemi/pack-1.json",
-      "docs/schemi/sample-labels-1.json",
-      "docs/schemi/wiffpair-1.json"
-    ],
-    "seen": 1798491643
-  },
   "FLOW-CADS": {
     "branch": "codex/flow-cads-9067",
     "checkout": "8b3ae2c1ff594b5a9720e40780a9916c",
