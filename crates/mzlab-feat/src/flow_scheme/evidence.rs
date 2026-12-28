@@ -1,5 +1,6 @@
 //! Optional group-local sidecar. Do not infer positions from a reaction label,
 //! a candidate drawing, or the absence of a fragment.
+mod mapping;
 use super::{read_table, visit_products, Rows, Slice, NO_PARENT};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, write_value, Out, Value};
@@ -55,6 +56,8 @@ fn row(o: &mut Out, id: u32, delta: f64, doc: Option<&Value>) -> Result<()> {
         o.raw(",").str(name).raw(":");
         write_value(o, doc.and_then(|v| v.get(key)).unwrap_or(&Value::Null));
     }
+    o.raw(",\"parent_mapping\":");
+    mapping::write(o, doc);
     o.raw("}");
     Ok(())
 }
