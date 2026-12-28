@@ -59,6 +59,7 @@
   },
   "DATA-LINKED-AUTOFIT": {
     "branch": "codex/linked-fit-9050",
+    "checkout": "ba414f9962c0479d95995795e6a69653",
     "created": 1798459575,
     "expires": 1798473975,
     "lease": 14400,
