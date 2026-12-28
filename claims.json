@@ -1,18 +1,4 @@
 {
-  "AG-CLI-ROBUST": {
-    "branch": "ag/cli-robust",
-    "created": 1798470673,
-    "expires": 1798485073,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-cli/src/ion_composition_cmd.rs",
-      "crates/mzlab-core/src/composition.rs",
-      "crates/mzlab-core/src/composition/search.rs",
-      "crates/mzlab-core/tests/composition_ions.rs"
-    ],
-    "seen": 1798470673
-  },
   "LIP-QUANT-PANEL": {
     "branch": "claude/project-thread-8svdvi",
     "checkout": "c89cbd6e0a714f86a0d2f7573fb9754f",
