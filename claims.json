@@ -58,19 +58,5 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798393473
-  },
-  "TP-EVIDENCE-8984": {
-    "branch": "codex/tp-evidence-8984",
-    "checkout": "f0d73334ef4a4e898c7a8da28570c561",
-    "created": 1798423475,
-    "expires": 1798437875,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/flow_scheme.rs",
-      "crates/mzlab-feat/src/flow_scheme/evidence.rs",
-      "crates/mzlab-feat/tests/scheme.rs"
-    ],
-    "seen": 1798423475
   }
 }
