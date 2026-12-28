@@ -137,7 +137,15 @@ impl State {
     pub(crate) fn drawing_back(&self) -> mzlab_core::Result<String> {
         let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
         let dir = st.data_dir()?;
-        let kept = stored(&dir, FILE)?.remove(LONE).unwrap_or(json!({}));
+        let kept = match stored(&dir, FILE)?.remove(LONE) {
+            None | Some(Value::Null) => json!({}),
+            Some(v @ Value::Object(_)) => v,
+            Some(_) => {
+                return Err(Error::new("err.store.damaged")
+                    .with("name", FILE)
+                    .with("detail", "drawing is not an object"));
+            }
+        };
         Ok(json!({ "drawing": kept }).to_string())
     }
 
@@ -147,19 +155,26 @@ impl State {
         let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
         let dir = st.data_dir()?;
         let last = stored(&dir, FILE)?;
-        let (Some(files), Some(kv)) = (last.get("files"), last.get("kv")) else {
+        let (Some(files_v), Some(kv_v)) = (last.get("files"), last.get("kv")) else {
             return Ok(json!({ "n": 0 }).to_string());
         };
+        let (Some(files_obj), Some(kv_obj)) = (files_v.as_object(), kv_v.as_object()) else {
+            return Err(Error::new("err.store.damaged")
+                .with("name", FILE)
+                .with("detail", "files or kv is not an object"));
+        };
         // the archives first: when one cannot be unpacked again the store stays as it is and the page tells it
-        let zips: Zips = last.get("zips").map_or_else(Zips::new, |z| {
-            serde_json::from_value(z.clone()).unwrap_or_default()
-        });
-        zip_back::unpack_again(&zips, &paths_in(files))?;
+        let zips: Zips = match last.get("zips") {
+            None | Some(Value::Null) => Zips::new(),
+            Some(z) => serde_json::from_value(z.clone()).map_err(|e| {
+                Error::new("err.store.damaged")
+                    .with("name", FILE)
+                    .with("detail", e.to_string())
+            })?,
+        };
+        zip_back::unpack_again(&zips, &paths_in(files_v))?;
         st.entries_kept(); // reads the store first: a damaged file is set aside, not replaced
-        let (mut files, mut kv) = (
-            files.as_object().cloned().unwrap_or_default(),
-            kv.as_object().cloned().unwrap_or_default(),
-        );
+        let (mut files, mut kv) = (files_obj.clone(), kv_obj.clone());
         files.extend(stored(&dir, FILES)?);
         let mut now = stored(&dir, KV)?;
         let text = |v: Option<Value>| v.and_then(|v| v.as_str().map(String::from));
@@ -233,5 +248,47 @@ mod tests {
         let now = json!({"ket": r#"{"root":{"nodes":[]}}"#}).to_string();
         let got: Value = serde_json::from_str(&notebook(&kept, &now, 20)).unwrap();
         assert_eq!(got, json!({"ket": KET, "drawName": "mine", "_t": 20}));
+    }
+
+    #[test]
+    fn damaged_last_session_is_refused_without_overwriting_store_or_itself() {
+        let t = tempfile::tempdir().unwrap();
+        let d = t.path();
+        std::fs::write(d.join(FILES), b"{\"keep\":1}").unwrap();
+        std::fs::write(d.join(KV), b"{\"notebook\":\"{}\"}").unwrap();
+        let st = State::new();
+        st.set_data_folder(d.to_path_buf());
+
+        // 1. truncated last-session.json: refused and not replaced by missing paths
+        std::fs::write(d.join(FILE), b"{\"paths\":[\"").unwrap();
+        assert!(!crate::session_last::Last::replaced_by(
+            d,
+            &["missing.mzML".into()],
+            &|_| false
+        ));
+        assert_eq!(st.session_back("").unwrap_err().key, "err.store.read");
+        assert_eq!(std::fs::read(d.join(FILES)).unwrap(), b"{\"keep\":1}");
+
+        // 2. non-object files / kv: refused with err.store.damaged
+        std::fs::write(d.join(FILE), b"{\"paths\":[],\"files\":[],\"kv\":{}}").unwrap();
+        assert_eq!(st.session_back("").unwrap_err().key, "err.store.damaged");
+        std::fs::write(d.join(FILE), b"{\"paths\":[],\"files\":{},\"kv\":null}").unwrap();
+        assert_eq!(st.session_back("").unwrap_err().key, "err.store.damaged");
+
+        // 3. malformed zips: refused with err.store.damaged
+        std::fs::write(
+            d.join(FILE),
+            b"{\"paths\":[],\"files\":{},\"kv\":{},\"zips\":\"bad\"}",
+        )
+        .unwrap();
+        assert_eq!(st.session_back("").unwrap_err().key, "err.store.damaged");
+
+        // 4. non-object drawing: refused with err.store.damaged
+        std::fs::write(d.join(FILE), b"{\"paths\":[],\"drawing\":[]}").unwrap();
+        assert_eq!(st.drawing_back().unwrap_err().key, "err.store.damaged");
+
+        // store stayed untouched across every bad input
+        assert_eq!(std::fs::read(d.join(FILES)).unwrap(), b"{\"keep\":1}");
+        assert_eq!(std::fs::read(d.join(KV)).unwrap(), b"{\"notebook\":\"{}\"}");
     }
 }
