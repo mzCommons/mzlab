@@ -32,6 +32,24 @@
     for (const event of ["blur", "mouseleave", "click"]) link.addEventListener(event, hide);
     link.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") hide(); });
   }
+  /** @param {WeakMap<Element, () => Promise<void>>} pending */
+  function observePreviews(pending) {
+    let queue = Promise.resolve();
+    return new IntersectionObserver((entries, observer) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        queue = queue.then(() => {
+          if (!target.isConnected || !pending.has(target)) return;
+          const rect = target.getBoundingClientRect();
+          if (!rect.width || rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) return;
+          observer.unobserve(target);
+          const paint = pending.get(target);
+          pending.delete(target);
+          return paint?.().finally(() => target.removeAttribute("aria-busy"));
+        }).catch(() => { /* The signal link still opens detail if the drawing is unavailable. */ });
+      }
+    });
+  }
   function productPreviews() {
     // Scope the cache to one result, including redraws of its sorted and filtered rows.
     const cache = new Map(), pending = new WeakMap();
@@ -42,7 +60,8 @@
       await G.TPLAZY.load("flow-button-structures.js", "flow-button-traces.js");
       let smiles = d.sites.parent, change = [], region = false, count = 0;
       if (!parent) {
-        const { doc } = await U.traces.read(d.F, d.o, r);
+        const { doc, away } = await U.traces.read(d.F, d.o, r);
+        if (away?.length) return "missing-files";
         if (!doc?.ms2 || doc.ms2.own === false) return;
         parentTrace ??= U.traces.read(d.F, d.o, d.parent).catch(() => null);
         const found = await U.structures.answer(r, d, doc, (await parentTrace)?.doc);
@@ -62,30 +81,21 @@
       const label = I18N.t(parent ? "flow.tps.parent" : region ? "flow.one.zone" : "flow.tps.title");
       return { svg: drawing.svg, label, count, region };
     }
-    let queue = Promise.resolve();
-    const observer = new IntersectionObserver(entries => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
-        queue = queue.then(() => {
-          if (!target.isConnected || !pending.has(target)) return;
-          const rect = target.getBoundingClientRect();
-          if (!rect.width || rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) return;
-          observer.unobserve(target);
-          const paint = pending.get(target);
-          pending.delete(target);
-          return paint();
-        }).catch(() => { /* The signal link still opens detail if the drawing is unavailable. */ });
-      }
-    });
+    const observer = observePreviews(pending);
     /** @param {HTMLTableCellElement} td @param {any} r @param {any} d @param {HTMLButtonElement} show */
     function cell(td, r, d, show) {
       td.className = "tp-preview";
       const parent = r.tp === "parent";
       if (!parent && (!d.parent || !r.ms2 || !r.proposal?.formula || r.proposal.possible)) return;
+      td.setAttribute("aria-busy", "true");
       pending.set(td, async () => {
         if (!cache.has(r)) cache.set(r, render(r, d));
         const result = await cache.get(r);
         if (!result || !td.isConnected) return;
+        if (result === "missing-files") {
+          td.textContent = I18N.t("flow.preview.missingFiles");
+          return;
+        }
         const { svg, label, count, region } = result;
         const link = U.button("", () => show.click()), large = document.createElement("div");
         link.setAttribute("aria-label", [show.textContent, label, count || "", parent ? "" : I18N.t("msngrafo.v.hyp")].filter(Boolean).join(", "));
