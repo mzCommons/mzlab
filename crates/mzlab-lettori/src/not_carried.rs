@@ -251,6 +251,18 @@ pub const ISODAT: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.iarc` files (docs/agenti/iarc.md).
+pub const IARC: &[(&str, &str)] = &[
+    (
+        "methods, tuning of the source, amplifier offsets, integration settings and messages of the run",
+        NOT_DECODED,
+    ),
+    (
+        "signals of the elemental analyser that the archive names without their points",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// ELEMENT `.dat` files (docs/agenti/element-dat.md).
 pub const ELEMENT: &[(&str, &str)] = &[
     (

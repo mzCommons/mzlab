@@ -70,6 +70,7 @@ pub(super) const KNOWN: &[&str] = &[
     ".did",
     ".caf",
     ".scn",
+    ".iarc",
     ".dam",
     ".exp",
     ".lcm",

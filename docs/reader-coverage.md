@@ -22,6 +22,7 @@ Counted from the rows below, so only from real public files. **equal**: the data
 | MOBILion | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | LECO | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | TOFWERK | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Elementar | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | IONTOF | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | Rare instruments | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | Any maker (JEOL .jpf, JCAMP-DX) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |

@@ -67,6 +67,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "dxf" | "cf" | "did" | "caf" | "scn" => {
             "Isodat run of an isotope-ratio mass spectrometer (Thermo Fisher Scientific)"
         }
+        "iarc" => "ionOS or IonVantage sequence of an isotope-ratio mass spectrometer (Elementar, Isoprime)",
         "mbi" => "MOBILion MBI ion mobility run (MOBILion Systems)",
         "itm" | "ita" | "itmx" | "itax" => "SurfaceLab SIMS file (IONTOF)",
         "epos" | "pos" => "atom probe ions",

@@ -29,6 +29,7 @@
 | UIMF | `.uimf` files of the ion mobility instruments of PNNL | reader module, fetched when needed |
 | MOBILion | `.mbi` files of the SLIM ion mobility instruments | reader module, fetched when needed |
 | TOFWERK | `.h5` files written by TofDaq (icpTOF, PTR-TOF and other TOF instruments) | reader module, fetched when needed |
+| Elementar and Isoprime isotope-ratio instruments | `.iarc` files of ionOS and IonVantage: each sample of the sequence with one trace for each collector. The delta values of the program are in the Method view | reader module, fetched when needed |
 | IONTOF (TOF.SIMS and Orbitrap SIMS) | `.itm`, `.ita`, `.itmx` and `.itax` files of SurfaceLab | reader module, fetched when needed |
 | Atom probes | `.epos`, `.pos` and `.RHIT` files | reader module, fetched when needed |
 | MIBIscope | `.bin` files | reader module, fetched when needed |

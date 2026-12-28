@@ -50,6 +50,7 @@ export const FORMATI = [
   { re: /\.uimf$/i, ext: ".uimf", vendors: ["PNNL"], fmt: "UIMF", st: "read" },
   { re: /\.mbi$/i, ext: ".mbi", vendors: ["MOBILion"], fmt: "MBI", st: "read" },
   { re: /\.h5$/i, ext: ".h5", vendors: ["TOFWERK"], fmt: "TofDaq", st: "read" },
+  { re: /\.iarc$/i, ext: ".iarc", vendors: ["Elementar", "Isoprime"], fmt: ".iarc", st: "read" },
   { re: /\.itm$/i, ext: ".itm", vendors: ["IONTOF"], fmt: ".itm", st: "read" },
   { re: /\.ita$/i, ext: ".ita", vendors: ["IONTOF"], fmt: ".ita", st: "read" },
   { re: /\.itmx$/i, ext: ".itmx", vendors: ["IONTOF"], fmt: ".itmx", st: "read" },

@@ -19,6 +19,8 @@ mod common_exchange;
 mod common_flex;
 #[path = "../tests/common_ftms/mod.rs"]
 mod common_ftms;
+#[path = "../tests/common_iarc/mod.rs"]
+mod common_iarc;
 #[path = "../tests/common_ims/mod.rs"]
 mod common_ims;
 #[path = "../tests/common_imzml/mod.rs"]
@@ -285,6 +287,7 @@ fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
     for (name, b) in common_isodat::all() {
         w(&format!("isodat/{name}"), b);
     }
+    w("iarc/run.iarc", common_iarc::run());
     w("element/run.dat", common_element::run().bytes());
     traces(w);
     // spectra as labelled text: a profile of JEOL, a library, the scans of a run

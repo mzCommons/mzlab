@@ -77,6 +77,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | mz5 | aperti | N | R | .mz5 HDF5 tables. | `hdf5_mz5.rs` |
 | mbi | aperti | N | R | .mbi ion mobility run on HDF5. One frame is one spectrum. | `mbi.rs` |
 | tofwerk-h5 | aperti | N | R | .h5 run of TofDaq. One measured buffer is one spectrum. | `tofwerk.rs` |
+| elementar-iarc | aperti | N | R | .iarc archive of an isotope-ratio instrument. One sample for each line of the sequence, traces alone, no spectra. | `iarc.rs` |
 | mzpeak | aperti | N | R | .mzPeak archive or folder with its index. | `mzpeak_read.rs` |
 
 Recognised names without a reader in `mzlab/web/formati-noti.js` include .wiff2 and .lcdx. Keep the refusal rather than attempting a partial chart. The Zstandard decoder is a codec, not a separate acquisition.
