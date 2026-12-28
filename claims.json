@@ -48,6 +48,18 @@
     ],
     "seen": 1798488017
   },
+  "FLOW-STUDY-ESC": {
+    "branch": "codex/study-import-9064",
+    "created": 1798489083,
+    "expires": 1798503483,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/samples-panel.js",
+      "tests_e2e/e2e_statistica.py"
+    ],
+    "seen": 1798489083
+  },
   "UI-ROLLOUT-DRAW": {
     "branch": "codex/drawing-menu-height-9091",
     "checkout": "948c3d043c4d4219b7e1492ab1ec961c",
