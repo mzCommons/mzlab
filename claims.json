@@ -122,6 +122,7 @@
   },
   "LIP-STRUCTURE": {
     "branch": "claude/project-thread-e87kf8",
+    "checkout": "19aa73a3100f48a2a92eb41db048a419",
     "created": 1798499120,
     "expires": 1798513520,
     "lease": 14400,
