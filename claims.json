@@ -116,6 +116,22 @@
     ],
     "seen": 1798498616
   },
+  "FLOW-PARENT-DOMINANT": {
+    "branch": "claude/parent-dominant-9267",
+    "created": 1798498996,
+    "expires": 1798520596,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/evid/parent_at.rs",
+      "crates/mzlab-feat/src/evid/parent_at_tests.rs",
+      "crates/mzlab-ops/src/run/feat/parent_check.rs",
+      "crates/mzlab-ops/src/run/feat/parent_check_tests.rs",
+      "mzlab/web/lang/contesto/errors-flow.json",
+      "mzlab/web/lang/en/errors-flow.js"
+    ],
+    "seen": 1798498996
+  },
   "HOVER-BOX-TIME": {
     "branch": "claude/project-thread-hf0czw",
     "checkout": "cd92845ee43549988d23ae0a44cfc202",
