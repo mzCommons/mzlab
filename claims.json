@@ -219,5 +219,17 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798462084
+  },
+  "UI-ROLLOUT-FIGURE": {
+    "branch": "codex/figure-controls-9087",
+    "created": 1798463417,
+    "expires": 1798477817,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/figure-preview.css",
+      "tests_e2e/e2e_figure_preview.py"
+    ],
+    "seen": 1798463417
   }
 }
