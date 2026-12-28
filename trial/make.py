@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        n: [photo a1, photo b1, photo a2, photo b2]
+        n: [photo c1, photo d1, photo c2, photo d2]
     name: ${{ matrix.n }}
     runs-on: windows-latest
     timeout-minutes: 32
@@ -38,7 +38,7 @@ jobs:
 out = [head, """      - name: two installers
         if: ${{ startsWith(matrix.n, 'cases ') || startsWith(matrix.n, 'photo ') || startsWith(matrix.n, 'fixed ') }}
         env:
-          KIND: ${{ startsWith(matrix.n, 'photo b') && 'b' || 'a' }}
+          KIND: ${{ endsWith(matrix.n, 'c1') && 'c1' || endsWith(matrix.n, 'c2') && 'c2' || endsWith(matrix.n, 'd1') && 'd1' || endsWith(matrix.n, 'd2') && 'd2' || '' }}
         run: python trial/bundle.py
       - name: first install
         if: ${{ startsWith(matrix.n, 'fixed ') }}

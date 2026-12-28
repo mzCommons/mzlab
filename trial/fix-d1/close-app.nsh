@@ -172,20 +172,6 @@
         FileWrite $R9 "MARK before RunAsUser$\r$\n"
         FileClose $R9
         nsis_tauri_utils::RunAsUser "${executablePath}" ""
-        StrCpy $R9 0
-        ${Do}
-          System::Call 'user32::FindWindowW(w "Tauri Window", p 0) p .R8'
-          ${If} $R8 <> 0
-            System::Call 'user32::IsWindowVisible(p R8) i .R8'
-          ${EndIf}
-          ${If} $R8 <> 0
-          ${OrIf} $R9 >= 80
-            ${ExitDo}
-          ${EndIf}
-          Sleep 250
-          IntOp $R9 $R9 + 1
-        ${Loop}
-        Sleep 1000
         FileOpen $R9 "C:\watch\who.txt" a
         FileSeek $R9 0 END
         FileWrite $R9 "MARK after RunAsUser$\r$\n"
@@ -198,7 +184,8 @@
         FileSeek $R9 0 END
         FileWrite $R9 "MARK before MessageBox$\r$\n"
         FileClose $R9
-      MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST|MB_SETFOREGROUND $MzlabStop
+      System::Call 'user32::SetWindowPos(p $HWNDPARENT, p -1, i 0, i 0, i 0, i 0, i 0x13) i .r9'
+      MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST $MzlabStop
     ${EndIf}
     Abort $MzlabStop
   ${EndIf}
