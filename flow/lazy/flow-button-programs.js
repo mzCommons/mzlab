@@ -9,7 +9,7 @@
   /** @type {Record<string, string>} */
   const PROGRAMS = { sirius: "SIRIUS", gnps2: "GNPS2" };
   /** @type {Record<string, string>} */
-  const KINDS = { csi_fingerid: "flow.programs.predicted", sirius_similarity: "flow.programs.library", cosine: "flow.programs.library", modified_cosine: "flow.programs.analogue" };
+  const KINDS = { csi_fingerid: "flow.programs.predicted", sirius_formula: "flow.programs.formula", sirius_similarity: "flow.programs.library", cosine: "flow.programs.library", modified_cosine: "flow.programs.analogue" };
   /** @param {any} hit */
   const nameOf = hit => hit.name || hit.formula || hit.inchikey || "—";
 
@@ -133,14 +133,23 @@
       save(o.prefix + o.name + "-quant.csv", await words(await pool.tableFile({ table, samples: o.samples, sha: await hex(table), kind: "quant", paths })));
     }));
     const remove = button(t("remove"), () => work(async () => { await o.keep(null); show(null); input.focus(); }));
-    input.onchange = () => work(async () => {
-      const files = await Promise.all([...input.files || []].map(f => f.text()));
-      input.value = "";                                      // the same file can be chosen again
-      if (!files.length) return;
+    /** Puts the texts of result tables on the rows. @param {string[]} files */
+    const add = async files => {
       const text = await o.engine({ op: "return", files }) + "\n";      // the bytes `table attrib --return --out` writes
       await o.keep(text);
       show(text);
+    };
+    input.onchange = () => work(async () => {
+      const files = await Promise.all([...input.files || []].map(f => f.text()));
+      input.value = "";                                      // the same file can be chosen again
+      if (files.length) await add(files);
     });
+    const ask = button(t("fetch"), () => work(async () => {
+      await G.loadScript("m:fair.js");
+      await add((await G.FAIR.fromSirius()).files);
+    }));
+    ask.disabled = !G.MZLAB_DESKTOP;
+    ask.title = t(G.MZLAB_DESKTOP ? "fetchtip" : "fetchApp");
     /** What was read, and what was not put on a row and why. @param {string | null} text */
     function show(text) {
       report.replaceChildren();
@@ -155,7 +164,7 @@
         }
       }
     }
-    box.append(node("h3", t("title")), node("p", t("how")), spectra("sirius", ".ms", ">compound"), document.createTextNode(" "), send, document.createTextNode(" "), spectra("mgf", ".mgf", "BEGIN IONS"), document.createTextNode(" "), areas, node("p", t("again")), label, document.createTextNode(" "), remove, said, report);
+    box.append(node("h3", t("title")), node("p", t("how")), spectra("sirius", ".ms", ">compound"), document.createTextNode(" "), send, document.createTextNode(" "), spectra("mgf", ".mgf", "BEGIN IONS"), document.createTextNode(" "), areas, node("p", t("again")), ask, document.createTextNode(" "), label, document.createTextNode(" "), remove, said, report);
     show(o.hits);
     host.append(box);
   }

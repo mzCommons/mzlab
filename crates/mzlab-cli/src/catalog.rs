@@ -200,6 +200,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--clear", "row id"),
     ("--identities", "identities JSON"),
     ("--return", "SIRIUS or GNPS2 table"),
+    ("--from-sirius", "ask the open SIRIUS"),
     ("--kind", "which file"),
     ("--tsv", "tabs"),
     ("--annot", "annot.level output"),
