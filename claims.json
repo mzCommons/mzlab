@@ -235,24 +235,6 @@
     ],
     "seen": 1798459974
   },
-  "THERMO-TSQ8000-EVO": {
-    "branch": "claude/tsq-gc-trailer",
-    "checkout": "438db0cdde1344c89d653b5972cb3f2b",
-    "created": 1798462322,
-    "expires": 1798469522,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-lettori/tests/thermo_tune.rs",
-      "docs/agenti/reader-coverage.md",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/generic_data.rs",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/reader/tune.rs"
-    ],
-    "seen": 1798462322
-  },
   "TIC-HOVER-ION": {
     "branch": "claude/project-thread-30xemh",
     "checkout": "1721f359153b4740965605038f523729",
