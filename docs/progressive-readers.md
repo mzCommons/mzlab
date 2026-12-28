@@ -47,7 +47,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-lc | bruker | N | R | .unt or .u2 of HyStar without mass data. Traces and UV matrix, no scans. | `traces_only.rs` |
 | agilent-dx | agilent | N | R | .dx of OpenLab, with the .MSScan.bin and .MSPeak.bin beside it when it has mass spectra. | `traces_only.rs` |
 | empower-arw | traces | N | R | .arw text of Empower. One trace or a UV matrix, no scans. | `traces_only.rs` |
-| chromeleon-cmbx | traces | N | R | .cmbx backup. One sample for each injection, no scans. | `traces_only.rs` |
+| chromeleon-cmbx | thermo | N | R | .cmbx backup. One sample for each injection, with the scans of its Thermo .raw when it holds one. | `chromeleon.rs` |
 | clarity-prm | traces | N | R | .prm of Clarity. Traces and a UV matrix, no scans. | `traces_only.rs` |
 | ezchrom | thermo | N | R | .dat of EZChrom Elite and its .asc text. Traces, no scans. | `traces_only.rs` |
 | unicorn | traces | N | R | .res and exported .zip of UNICORN. One sample for each chromatogram, no scans. | `traces_only.rs` |
