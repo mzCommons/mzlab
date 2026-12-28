@@ -74,6 +74,31 @@
     ],
     "seen": 1798434118
   },
+  "SHORT-COPY-REST": {
+    "branch": "claude/short-copy-rest",
+    "created": 1798450925,
+    "expires": 1798465325,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/ole.rs",
+      "crates/mzlab-core/src/ole/blank.rs",
+      "crates/mzlab-lettori/src/shimadzu/dir.rs",
+      "crates/mzlab-lettori/src/shimadzu/ittof/mod.rs",
+      "crates/mzlab-lettori/src/shimadzu/ittof/reader.rs",
+      "crates/mzlab-lettori/src/shimadzu/mod.rs",
+      "crates/mzlab-lettori/src/shimadzu/qtof/mod.rs",
+      "crates/mzlab-lettori/src/shimadzu/qtof/reader.rs",
+      "crates/mzlab-lettori/src/shimadzu/reader.rs",
+      "crates/mzlab-lettori/src/t2d/spectrum.rs",
+      "crates/mzlab-lettori/tests/cuts_warned.rs",
+      "crates/mzlab-lettori/tests/t2d.rs",
+      "docs/agenti/sciex-t2d.md",
+      "docs/agenti/shimadzu.md"
+    ],
+    "seen": 1798450925
+  },
   "TIC-HOVER-ION": {
     "branch": "claude/project-thread-30xemh",
     "checkout": "1721f359153b4740965605038f523729",
