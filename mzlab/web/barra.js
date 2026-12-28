@@ -46,10 +46,9 @@ const BARRA = (() => {
   let /** @type {HTMLElement | null} */ _opener = null;
   let /** @type {Element | null} */ _before = null;
   const _dropped = new Map();
-  /** @type {((bar: HTMLElement, dropped: Map<string, string>) => boolean) | undefined} */
-  let collapse;
-  let _compact = false;
-  let _lvl = "none";
+  /** @type {Record<"collapse" | "science", (bar: HTMLElement, dropped: Map<string, string>) => boolean> | undefined} */
+  let grouping;
+  let _compact = false, _lvl = "none";
   let _fitRaf = 0;
   const _fitStats = { n: 0, last: 0, max: 0 };
 
@@ -578,9 +577,9 @@ const BARRA = (() => {
     const common = CMD.filter(c => !c.hr && !c.item && c.bar !== false && c.bar !== "end" && (!c.feature || /** @type {Record<string, boolean>} */ (FEATURES)[c.feature]));
     const hr = CMD.filter(c => c.hr);
     const menu = (/** @type {string} */ id) => btnHtml({ id, menu: true, ic: () => ICONS[id] });
-    let h = common.map(c => btnHtml(c) + (c.id === "file" ? menu("libraries") + menu("chemistry") : "")).join("");
+    let h = common.map(c => btnHtml(c) + (c.id === "file" ? menu("libraries") : "")).join("");
     h += `<span class="tb-sep" role="separator" aria-orientation="vertical" data-hrgrp="1"></span>`;
-    h += hr.map(c => (c.items ? splitHtml(c) : btnHtml(c, "hrb"))).join("");
+    h += hr.map(c => (c.items ? splitHtml(c) : btnHtml(c, "hrb")) + (c.id === "scan" ? menu("chemistry") : "")).join("");
     h += menu("more") + `<span class="tb-sep" role="separator" aria-orientation="vertical" data-sep2="1"></span>`;
     h += CMD.filter(c => c.bar === "end").map(c => btnHtml(c)).join("");
     bar.innerHTML = h;
@@ -672,17 +671,19 @@ const BARRA = (() => {
     const bar = Q1("#stbar");
     if (!bar || !bar.offsetParent) return;
     const t0 = performance.now();
-    const active = document.activeElement;
-    const focus = bar.contains(active);
+    const active = document.activeElement, focus = bar.contains(active);
+    bar.toggleAttribute("data-bench", isHrMode());
+    delete bar.dataset.science;
     _dropped.clear();
     _compact = false;
     syncVisibility();
     for (const lv of (innerWidth < 600 ? ["none"] : LEVELS)) {
       setLevel(lv);
-      if (lv === "none") {
-        if (collapse) {
+      if (lv === "main" && grouping?.science(bar, _dropped)) syncVisibility();
+      else if (lv === "none") {
+        if (grouping) {
           for (const id of ["chemistry", "more"]) bar.querySelector(`[data-cmd="${id}"]`).hidden = false;
-          _compact = collapse(bar, _dropped);
+          _compact = grouping.collapse(bar, _dropped);
           syncVisibility();
         }
       } else {
@@ -706,7 +707,6 @@ const BARRA = (() => {
     const dt = performance.now() - t0;
     _fitStats.n++; _fitStats.last = dt; _fitStats.max = Math.max(_fitStats.max, dt);
   }
-
 
   // roving tabindex
   function items() { return [...document.querySelectorAll("#stbar .tb")].filter(b => !b.hidden && b.offsetParent !== null); }
@@ -1075,7 +1075,7 @@ const BARRA = (() => {
   return {
     init, primo, commands: CMD,
     openMenu, closeMenu,
-    setGrouping(/** @type {NonNullable<typeof collapse>} */ fn) { collapse = fn; if (_mounted) fit(); },
+    setGrouping(/** @type {NonNullable<typeof grouping>} */ group) { grouping = group; if (_mounted) fit(); },
     // Search also lists commands displaced into menus.
     notInBar: () => CMD.filter(c => c.run && visible(c) && _dropped.has(c.item || c.id)),
     late: lateCmds,

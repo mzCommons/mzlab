@@ -64,6 +64,30 @@
 #v-draw #ex-smi{min-width:0;min-height:32px;box-sizing:border-box;padding:6px 8px;font:inherit}#v-draw .card>.rq-h{margin:0}#v-draw .rq-b{margin-top:6px}#v-draw .rq-tg,#v-draw .rq-s{display:flex;align-items:center;gap:6px;width:100%;min-height:24px;box-sizing:border-box;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;list-style:none}#v-draw .rq-s::-webkit-details-marker{display:none}#v-draw .rq-chev{margin-left:auto;flex:none}#v-draw .rq-tg[aria-expanded=false] .rq-chev,#v-draw details.card:not([open])>.rq-s .rq-chev{transform:rotate(-90deg)}#v-draw .rq-tg:focus-visible,#v-draw .rq-s:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media (pointer:coarse){#v-draw .rq-tg,#v-draw .rq-s{min-height:40px}}   /* Draw cards fold one by one (disegno-riquadri.js) */
 #v-draw aside>.card:not(#exp-card){border-color:transparent;background:none;padding-inline:2px}#v-draw .rq-grp{border:1px solid var(--line);border-radius:8px;margin-bottom:var(--sp-4);overflow:hidden}#v-draw .rq-gh{padding:8px 10px 6px;font-size:calc(11px*var(--tz,1));font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}#v-draw .rq-grp>.card{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:7px 10px;background:none}   /* Draw column: few cards in view, the analysis tools and the editor settings as compact lists */
 #v-draw summary{min-height:24px;display:list-item}
+/* Keep the scientific groups readable as utility labels give way to icons. */
+#stbar[data-science] .tb .tl{display:inline}
+#stbar[data-science]:not([data-science=full]) :is([data-cmd=file],[data-cmd=search]) .tl,
+#stbar[data-science=tools] .tb[data-cmd=libraries] .tl{display:none}
+@media (760px < width < 1100px){
+  #stbar[data-science] .tb:is([data-cmd=file],[data-cmd=search]) .tl{display:none}
+  #stbar[data-bench] ~ #session-btn-wrap #newrun .sb{position:absolute;clip-path:inset(50%);white-space:nowrap}
+}
+@media (760px < width < 900px){
+  header:has(#stbar[data-bench]) #sb-toggle{min-inline-size:var(--hdr-h)!important;padding-inline:0}
+  header:has(#stbar[data-bench]) #sb-toggle .tl{position:absolute;clip-path:inset(50%);white-space:nowrap}
+  header:has(#stbar[data-bench]) #nav #flow-start svg{display:none}
+  header:has(#stbar[data-bench]) #nav button[data-v]{padding-inline:4px}
+  header:has(#stbar[data-bench]){column-gap:3px}
+  header #stbar[data-bench]{gap:1px}
+  #stbar[data-science] .tb[data-cmd=libraries] .tl{display:none}
+}
+@media (760px < width < 900px) and (pointer:coarse){
+  header #stbar[data-bench] .tb{padding-inline:3px;gap:2px}
+  header #stbar[data-bench] .tb-sep{margin-inline:0}
+}
+@media (pointer:fine){
+  #stbar[data-science] .tb[data-cmd][aria-haspopup=menu]::after{content:"";width:4px;height:4px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-1px) rotate(45deg);margin-inline:2px}
+}
 header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #kframe{scroll-margin-top:var(--hh,48px)}
 /* the panels of a file still being indexed (tic-provvisorio.js): the tools keep their place and light up with the index */

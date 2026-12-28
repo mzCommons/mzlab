@@ -38,7 +38,31 @@ function collapse(bar, dropped) {
   return !fits(); // omit the last decorative separator at the minimum width
 }
 
-BARRA.setGrouping(collapse);
+// Group chemistry before dropping scientific labels. The ordinary icon-only
+// fallback still owns the narrowest widths and unusually long translations.
+/** @param {HTMLElement} bar @param {Map<string,string>} dropped */
+function science(bar, dropped) {
+  if (!bar.querySelector('[data-cmd="form"]:not([hidden])')) return false;
+  const chemistry = /** @type {HTMLElement} */ (bar.querySelector('[data-cmd="chemistry"]'));
+  const group = bar.querySelectorAll(':is([data-cmd="addloss"],[data-cmd="ptable"],[data-cmd="form"]):not([hidden])');
+  chemistry.hidden = false;
+  for (const b of group) b.setAttribute("hidden", "");
+  const first = bar.querySelector('[data-cmd="file"]'), last = bar.querySelector('[data-cmd="search"]');
+  // Only the optional utility labels change between these measurements.
+  for (const level of ["full", "libraries", "tools"]) {
+    bar.dataset.science = level;
+    if (first && last && last.getBoundingClientRect().right - first.getBoundingClientRect().left <= bar.clientWidth) {
+      for (const b of group) dropped.set(/** @type {string} */ (b.getAttribute("data-cmd")), "chemistry");
+      return true;
+    }
+  }
+  delete bar.dataset.science;
+  chemistry.hidden = true;
+  for (const b of group) b.removeAttribute("hidden");
+  return false;
+}
+
+BARRA.setGrouping({ collapse, science });
 
 // Keep the real Add buttons (including their undo paths and disabled reasons).
 // Their order changes with the active files. Read it again when opening the menu.
