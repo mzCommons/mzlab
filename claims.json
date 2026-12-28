@@ -133,6 +133,7 @@
   },
   "TIM-J1": {
     "branch": "codex/tim-j1",
+    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
     "created": 1798452260,
     "expires": 1798538660,
     "lease": 86400,
