@@ -48,6 +48,7 @@
   },
   "RELEASE-WHOLE-NIGHT": {
     "branch": "claude/release-whole-night",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798450425,
     "expires": 1798454025,
     "lease": 3600,
