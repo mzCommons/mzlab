@@ -8,6 +8,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Added
 - **Calibration by batch**: with a batch written in the sample table, "Calibration" and the step `quant.curve` can fit one line for each batch. Before, the standards of all batches always made one line, with wrong amounts if the instrument response had changed; mzLab now says when this happens. Under each line you find how many standards and QCs are near their nominal amount, their bias and CV, the blank and the spread of the internal standard (#8890).
+- **Calibration says when a signal is doubtful**: a highest standard that reads low on the line of the others (a saturated detector), a blank over 20% of the lowest standard, and amounts whose ion ratio is outside ±40%. Each has a message and a row in the log; no amount is changed or hidden (#8890).
 - **Carryover and drift lists in Flow**: above the feature table, "Possible carryover" lists the peaks found in blanks with the injection before each blank, and "Areas not corrected" says why the drift correction left some areas as they were. Until now only the CLI showed them (#9152).
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 - **Bruker FT-ICR images** (solariX) whose spectra are in `.mcf` files, with no `analysis.baf`, open on the site, in the app and in the CLI. The masses are those of the instrument's own calibration (#8739).
@@ -19,12 +20,14 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
 
 ### Fixed
+- **Ion ratios in "Calibration"**: the quantifier lost its check when a second qualifier had no peak in that sample, or when two isomers share the precursor, and in rare cases it could show the check of the other isomer. A clean blank no longer gives the message that samples have no peak or are out of range (#8890).
 - **Flow on long Q-TOF series**: the ion grouping no longer stops for memory when tens of thousands of signals leave the column together. Past 5 million correlated pairs the report leaves out the edges that only say "correlated" and gives their number; groups, isotopes and ion species are complete (#9180).
 - **Formulas with subscript counts**: `C₁₂H₂₂O₁₁`, as copied from a page or a paper, reads as `C12H22O11` in the engine, so also in the CLI, in Flow and in library search. An adduct such as `[M+NH₄]+` reads too (#9013).
 - A damaged mzML with numpress arrays, where an element lost its end, no longer stops the reader: the error says that the file is damaged.
 - A copy of a Thermo `.raw` that stopped, but has the right length because its end is zeros, says that a part is missing. It opened with scans without points, MS2 shown as MS1 or detectors missing, and no notice (#9130).
 - Thermo `.raw` files of a TSQ 8000 or TSQ 9610 (GC-MS/MS): each scan now says if its peaks saturated the detector. Before, mzLab left this out and warned that the scan trailer was not found.
 - Thermo `.raw` files with ultraviolet photodissociation (UVPD): the time of the light, in milliseconds, is no longer shown and exported as a collision energy in eV. The scan filter of a Q Exactive UHMR gives the m/z range the method asked for (#9099).
+- A copy of a SCIEX `.wiff` that has the right length but ends with zeros, as a stopped download leaves it, says that a part is missing. It opened as an empty run, or with a UV detector (DAD) that fell to zero. The detector of a cut `.wiff` keeps the times that arrived; it was left out.
 - **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
 - An Agilent ion-mobility run whose mass calibration (`MSMassCal.bin`) lost a part, because the copy was cut or ends with zeros, now says how many frames have none. Before, the masses moved a little and nothing said so.
 - An Agilent run whose `MSScan.bin`, `data.ms`, `MSD1.MS` or `IMSFrame.bin` ends with zeros says that its last scan is damaged. Before, the last scan or the last point of an MRM trace was lost and nothing said so (#9130).

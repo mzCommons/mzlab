@@ -288,7 +288,7 @@ export function checkDesktopFormats(format, dialog) {
     if (option("tiff")) await desktopTiff(new Uint8Array(4), 1, 1, 96, signal).catch(() => option("tiff")?.remove());
     if (dialog.open && (option("svg") || format.querySelectorAll("option").length > 1)) next.before(label);
   };
-  probe().catch(() => {});
+  return probe().catch(() => {});
 }
 
 // This module doubles as the dialog's short-lived encoding worker. Never send

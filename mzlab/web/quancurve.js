@@ -126,11 +126,14 @@ function caption(c) {
   return h`<p class="qcal-cap">${eq} · R² ${fx(c.r2, 5)} · n ${String(c.n)} · ${t("qcal.range")} ${fx(c.range && c.range[0], 3)}–${fx(c.range && c.range[1], 3)} ${c.unit || ""}${raw(c.istd && !istdPick(c.analyte) ? h` · ${t("qcal.istd")} ${c.istd}` : "")} ${raw(lim(c.lod, "qcal.lod"))} ${raw(lim(c.loq, "qcal.loq"))}</p>`;
 }
 
-/** The checks of a line in words: standards and QCs near their nominal amount, the blank against the lowest standard, the spread of the internal standard. */
+/** The checks of a line in words: standards and QCs near their nominal amount, a highest standard that answers too little, the ion ratios, the blank against the lowest standard, the spread of the internal standard. */
 function checks(c) {
   const k = c.checks; if (!k || c.error) return "";
   const signed = v => (v > 0 ? "+" : "") + fx(v, 1), of = (n, all) => `${n}/${all}`, bits = [];
   if (k.standards.n) bits.push(h`<span title="${t("qcal.chk.std.tip")}">${t("qcal.chk.std", { n: of(k.standards.within, k.standards.n) })}</span>`);
+  if (k.highest && k.highest.pct < 85) bits.push(h`<span title="${t("qcal.chk.high.tip")}">${t("qcal.chk.high", { v: fx(k.highest.pct, 1) })}</span>`);
+  const r = k.ion_ratio;
+  if (r && r.n) bits.push(h`<span title="${t("qcal.chk.ratio.tip", { n: r.n - r.checked })}">${t("qcal.chk.ratio", { n: of(r.checked - r.fail_40, r.checked) })}</span>`);
   for (const q of k.qc) bits.push(h`<span title="${t("qcal.chk.qc.tip", { tol: q.tol_pct })}">${t("qcal.chk.qc", { x: fx(q.x), unit: c.unit || "", n: of(q.within, q.n) })}${q.bias_pct == null ? "" : ", " + t("qcal.chk.bias", { v: signed(q.bias_pct) })}${q.cv_pct == null ? "" : ", " + t("qcal.chk.cv", { v: fx(q.cv_pct, 1) })}</span>`);
   const blank = hi(k.blanks.map(b => b.lloq_pct).filter(v => v != null));
   if (Number.isFinite(blank)) bits.push(h`<span title="${t("qcal.chk.blank.tip")}">${t("qcal.chk.blank", { v: fx(blank, 1) })}</span>`);
@@ -185,13 +188,13 @@ function xlsx() {
   const num = v => v !== "" && Number.isFinite(+v) ? +v : v, all = csvRows(last.csv);
   const { model, weight, zero } = last.cal, limit = (l, k) => (l || []).find(v => v.method.startsWith(k))?.value;
   const curves = (last.cal.curves || []).map(c => [c.analyte, c.istd || "", c.unit || "", c.a, c.b, c.c, c.n, c.r2, c.s_yx, c.range ? c.range[0] : "", c.range ? c.range[1] : "", c.error || "",
-    model, weight, String(!!zero), limit(c.lod, "ich_"), limit(c.loq, "ich_"), limit(c.lod, "sn_"), limit(c.loq, "sn_"), c.batch, c.checks?.standards.n, c.checks?.standards.within].map(v => v == null ? "" : v));
+    model, weight, String(!!zero), limit(c.lod, "ich_"), limit(c.loq, "ich_"), limit(c.lod, "sn_"), limit(c.loq, "sn_"), c.batch, c.checks?.standards.n, c.checks?.standards.within, c.checks?.highest?.pct, c.checks?.ion_ratio?.checked, c.checks?.ion_ratio?.fail_40].map(v => v == null ? "" : v));
   const QC = ["x", "n", "measured", "within", "tol_pct", "mean", "bias_pct", "cv_pct"];
   const qc = (last.cal.curves || []).flatMap(c => (c.checks?.qc || []).map(q => [c.analyte, c.batch || "", c.unit || "", ...QC.map(k => q[k] ?? "")]));
   const log = (last.cal.log || []).map(l => [l.analyte, l.sample, l.choice, l.reason, l.note, l.batch || ""]);
   G.dlx(t("qcal.xlsx.file"), [
     { name: t("qcal.xlsx.results"), head: all[0] || [], rows: all.slice(1).map(r => r.map((v, i) => ["level", "signal", "istd_signal", "response", "concentration", "accuracy_pct", "sn", "ion_ratio", "ion_ratio_ref", "ion_ratio_tol"].includes(all[0][i]) ? num(v) : v)), widths: (all[0] || []).map(() => 14) },
-    { name: t("qcal.xlsx.curves"), head: ["analyte", "istd", "unit", "a", "b", "c", "n", "r2", "s_yx", "range_min", "range_max", "error", "model", "weight", "through_zero", "lod_ich", "loq_ich", "lod_sn", "loq_sn", "batch", "standards", "standards_within"], rows: curves, widths: Array(22).fill(14) },
+    { name: t("qcal.xlsx.curves"), head: ["analyte", "istd", "unit", "a", "b", "c", "n", "r2", "s_yx", "range_min", "range_max", "error", "model", "weight", "through_zero", "lod_ich", "loq_ich", "lod_sn", "loq_sn", "batch", "standards", "standards_within", "highest_standard_pct", "ion_ratios_checked", "ion_ratios_fail_40"], rows: curves, widths: Array(25).fill(14) },
     ...(qc.length ? [{ name: t("qcal.xlsx.qc"), head: ["analyte", "batch", "unit", ...QC], rows: qc, widths: Array(11).fill(14) }] : []),
     { name: t("qcal.xlsx.log"), head: ["analyte", "sample", "choice", "reason", "note", "batch"], rows: log, widths: [14, 16, 20, 24, 30, 14] },
   ], { table: "calibration" });
