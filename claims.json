@@ -196,6 +196,7 @@
   },
   "WATERS-IMS-DRIFT": {
     "branch": "claude/project-thread-j8v9rd",
+    "checkout": "931856d684ce49148b22daa30ced0362",
     "created": 1798463892,
     "expires": 1798474692,
     "lease": 10800,
