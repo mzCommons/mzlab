@@ -28,6 +28,18 @@
   /** @param {any} p */
   function wipe(p) { const c = CV.get(p); if (c) c.remove(); CV.delete(p); }
 
+  /** the m/z beside the line, under the tag of the time (guida.js), on the side and the row where it covers no label of a peak @param {CanvasRenderingContext2D} g @param {any} a @param {number} x @param {string} text */
+  function label(g, a, x, text) {
+    g.font = fpx(12, "bold "); const n = g.measureText(text).width, box = (a.lbls || []).filter((/** @type {any} */ l) => l.w);
+    let tx = 0, ty = 0;
+    for (const dy of [34, 52, 70]) for (const l of [x + 8, x - 8 - n]) {
+      if (ty || l < M.l || l + n > a.W - M.r || box.some((/** @type {any} */ b) => l < b.x + b.w && b.x < l + n && b.y < M.t + dy + 4 && M.t + dy - 12 < b.y + b.h)) continue;
+      tx = l; ty = M.t + dy;
+    }
+    if (!ty) { tx = x + 8 + n > a.W - M.r ? x - 8 - n : x + 8; ty = M.t + 34; }
+    g.textAlign = "left"; g.lineWidth = 4; g.lineJoin = "round"; g.strokeStyle = ecss("--panel"); g.fillStyle = ecss("--ink");
+    g.strokeText(text, tx, ty); g.fillText(text, tx, ty);
+  }
   /** @param {any} p @param {Want} w @param {Trace} t */
   function paint(p, w, t) {
     const a = p._a, s = w.s; if (!a || a !== w.a) return wipe(p);
@@ -47,16 +59,9 @@
       g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore();
     }
     const text = I18N.t("tic.ion", { v: w.mz.toFixed(HR.isHr(s._f, s._f.lv) ? 4 : 1) }), x = a.X(w.rt);
-    g.font = fpx(12, "bold "); const n = g.measureText(text).width, box = (a.lbls || []).filter((/** @type {any} */ l) => l.w);
-    // under the tag of the time (guida.js), on the side and the line where it covers no label of a peak
-    let tx = 0, ty = 0;
-    for (const dy of [34, 52, 70]) for (const l of [x + 8, x - 8 - n]) {
-      if (ty || l < M.l || l + n > a.W - M.r || box.some((/** @type {any} */ b) => l < b.x + b.w && b.x < l + n && b.y < M.t + dy + 4 && M.t + dy - 12 < b.y + b.h)) continue;
-      tx = l; ty = M.t + dy;
-    }
-    if (!ty) { tx = x + 8 + n > a.W - M.r ? x - 8 - n : x + 8; ty = M.t + 34; }
-    g.textAlign = "left"; g.lineWidth = 4; g.lineJoin = "round"; g.strokeStyle = ecss("--panel"); g.fillStyle = ecss("--ink");
-    g.strokeText(text, tx, ty); g.fillText(text, tx, ty);
+    // the box of the pointer covers the plot: the ion is its last line, else it is written beside the line
+    if (!w.line && p.tip && !p.tip.hidden) { p.tip.querySelector(".tic-ion-mz")?.remove(); const d = document.createElement("div"); d.className = "tic-ion-mz"; const b = document.createElement("b"); b.textContent = text; d.append(b); p.tip.append(d); }
+    else label(g, a, x, text);
     const h = w.line && p.ch; if (h) h.setAttribute("aria-valuetext", `${(h.getAttribute("aria-valuetext") || "").split(", m/z")[0]}, ${text}`);
     p._tion = { mz: w.mz, i: w.i, y: t.y[k] }; done(w);
   }
