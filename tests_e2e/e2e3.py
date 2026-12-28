@@ -54,6 +54,7 @@ try:
         def split_merge():
             pg.locator('.pnl.xic [data-o="split"]').first.click(); wait_for_js(pg, "E.panels.filter(p=>p.type==='xic').length===2")
             n = pg.evaluate("E.panels.filter(p=>p.type==='xic').length"); assert n == 2, n
+            wait_still(pg, ".pnl.xic")      # the page brings the two panels into view a moment later: a slow runner measured the place before it
         step("split XIC", split_merge)
         def integrate():
             xi = pg.evaluate("E.panels.findIndex(p=>p.type==='xic')")
