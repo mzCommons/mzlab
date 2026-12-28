@@ -1,7 +1,7 @@
 ; The step of the Tauri installer that closes a running mzLab, written again (included by NSIS_HOOK_PREINSTALL, after the template's own macro and before
-; its first use). The template asks Windows who has mzlab.exe open and closes every answer by force. A service that is only checking a new program is among
-; the answers: with the rights of an administrator it was stopped, and without them the update gave up. Here only mzLab is closed; the others get time to
-; finish. Issue 9153, upstream tauri-apps/tauri 16809. Check: `held` in crates/mzlab-desktop/tests/installer_check.py.
+; its first use). The template asks Windows who has mzlab.exe open and closes every answer by force, also a program that is only reading the file. Here only
+; mzLab is closed; the others get time to finish, and if they do not the installer gives up before it changes anything. Issue 9153; for the services of
+; Windows that check a new program see tauri-apps/tauri 16809. Check: `busy` and `holder` in crates/mzlab-desktop/tests/installer_check.py.
 
 !macroundef CheckIfAppIsRunning
 
@@ -143,7 +143,7 @@
     ${EndIf}
 
     ${If} $MzlabTicks >= ${MZLAB_LOCKS}
-      StrCpy $MzlabStop "Windows or another program is still using ${executablePath}. Nothing was changed. Wait a minute, then try again."
+      StrCpy $MzlabStop "${productName} was not changed: Windows or another program is still using ${executablePath}.$\n$\nTry again in a minute. If it happens again, restart the computer."
       ${ExitDo}
     ${EndIf}
     ${If} $MzlabTicks = 4
@@ -159,8 +159,20 @@
   ${If} $MzlabStop != ""
     ${If} ${Silent}
       !insertmacro WriteErrorToConsole "$MzlabStop$\n"
-    ${ElseIf} $MzlabAsked <> -1
-      MessageBox MB_OK|MB_ICONEXCLAMATION $MzlabStop
+    ${EndIf}
+    !ifndef __UNINSTALL__
+      ; an update asked for in the app, which closed for it (/R: start it again at the end): the old version comes back, before the message, which can wait for hours
+      ${GetParameters} $R8
+      ClearErrors
+      ${GetOptions} $R8 "/R" $R9
+      ${IfNot} ${Errors}
+      ${AndIf} $MzlabOwn = 0
+        nsis_tauri_utils::RunAsUser "${executablePath}" ""
+      ${EndIf}
+    !endif
+    ${IfNot} ${Silent}
+    ${AndIf} $MzlabAsked <> -1
+      MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST $MzlabStop
     ${EndIf}
     Abort $MzlabStop
   ${EndIf}

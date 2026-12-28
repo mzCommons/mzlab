@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        n: [cases 1, fixed 1, fixed 2, fixed 3, fixed 4, fixed 5, fixed 6, fixed 7, fixed 8]
+        n: [photo 1, fixed 11, fixed 12, fixed 13, fixed 14, fixed 15, fixed 16, fixed 17]
     name: ${{ matrix.n }}
     runs-on: windows-latest
     timeout-minutes: 32
@@ -32,11 +32,14 @@ jobs:
           curl -sfLo setup.exe https://github.com/mzCommons/mzlab/releases/download/v1.4.0/mzLab-1.4.0-Windows.exe
           python trial/phase.py prepare
       - name: two installers
-        if: ${{ startsWith(matrix.n, 'cases ') || startsWith(matrix.n, 'fixed ') }}
+        if: ${{ startsWith(matrix.n, 'cases ') || startsWith(matrix.n, 'photo ') || startsWith(matrix.n, 'fixed ') }}
         run: python trial/bundle.py
       - name: first install
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         run: python trial/phase.py install
+      - name: photo
+        if: ${{ startsWith(matrix.n, 'photo ') }}
+        run: python trial/photo.py
       - name: cases, limited user
         if: ${{ startsWith(matrix.n, 'cases ') }}
         continue-on-error: true
@@ -62,7 +65,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r1 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r1 click
@@ -90,7 +93,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r2 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r2 click
@@ -118,7 +121,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r3 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r3 click
@@ -146,7 +149,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r4 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r4 click
@@ -174,7 +177,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r5 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r5 click
@@ -202,7 +205,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r6 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r6 click
@@ -230,7 +233,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r7 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r7 click
@@ -258,7 +261,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r8 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r8 click
@@ -286,7 +289,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r9 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r9 click
@@ -314,7 +317,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r10 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r10 click
@@ -342,7 +345,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r11 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r11 click
@@ -370,7 +373,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r12 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r12 click
@@ -398,7 +401,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r13 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r13 click
@@ -426,7 +429,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r14 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r14 click
@@ -454,7 +457,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r15 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r15 click
@@ -482,7 +485,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r16 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r16 click
@@ -510,7 +513,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r17 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r17 click
@@ -538,7 +541,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r18 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r18 click
@@ -566,7 +569,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r19 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r19 click
@@ -594,7 +597,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r20 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r20 click
@@ -622,7 +625,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r21 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r21 click
@@ -650,7 +653,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r22 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r22 click
@@ -678,7 +681,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r23 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r23 click
@@ -706,7 +709,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r24 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r24 click
@@ -734,7 +737,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r25 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r25 click
@@ -762,7 +765,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r26 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r26 click
@@ -790,7 +793,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r27 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r27 click
@@ -818,7 +821,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r28 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r28 click
@@ -846,7 +849,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r29 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r29 click
@@ -874,7 +877,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r30 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r30 click
@@ -902,7 +905,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r31 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r31 click
@@ -930,7 +933,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r32 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r32 click
@@ -958,7 +961,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r33 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r33 click
@@ -986,7 +989,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r34 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r34 click
@@ -1014,7 +1017,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r35 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r35 click
@@ -1042,7 +1045,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r36 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r36 click
@@ -1070,7 +1073,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r37 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r37 click
@@ -1098,7 +1101,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r38 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r38 click
@@ -1126,7 +1129,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r39 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r39 click
@@ -1154,7 +1157,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r40 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r40 click
@@ -1182,7 +1185,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r41 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r41 click
@@ -1210,7 +1213,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r42 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r42 click
@@ -1238,7 +1241,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r43 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r43 click
@@ -1266,7 +1269,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r44 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r44 click
@@ -1294,7 +1297,7 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py start
       - name: r45 again
-        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py again
       - name: r45 click
