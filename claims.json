@@ -255,20 +255,5 @@
       "mzlab/web/lang/en/flow-button.js"
     ],
     "seen": 1798501263
-  },
-  "TPTAB-NO-TIMES-ZERO": {
-    "branch": "claude/project-thread-2ozqd3",
-    "checkout": "dbedc5bc018e4cf0a8c7747d66ec2137",
-    "created": 1798500931,
-    "expires": 1798522531,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/table_products_cmd.rs",
-      "crates/mzlab-feat/src/tp/table.rs",
-      "crates/mzlab-feat/tests/tp_table.rs",
-      "docs/schemi/tptab-1.json"
-    ],
-    "seen": 1798500931
   }
 }
