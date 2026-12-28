@@ -35,7 +35,7 @@
   /** @param {WeakMap<Element, () => Promise<void>>} pending */
   function observePreviews(pending) {
     let queue = Promise.resolve();
-    return new IntersectionObserver(entries => {
+    return new IntersectionObserver((entries, observer) => {
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting) continue;
         queue = queue.then(() => {
