@@ -26,7 +26,7 @@ one = lambda t, y: f'<measurement>{par("time_stamp_sec", t)}<data name="a">{y}</
 head = "SOFH\r\nFileType: RDSSM\r\nMass/Time: 1.0\r\nMassOffset: 0.0\r\nSpecBinSize: 0.5\r\nSecIonPolarity: +\r\nRawFileFormatVersion: 3.0\r\nHeaderSize: 512\r\nEOFH\r\n"
 ions = [(1 << 31 | 2000000, 5), (1 << 31 | 2000000, 6), (1 << 31, 1 << 30), (1 << 31 | 3000000, 5)]
 block = lambda kind, ms, v: struct.pack("<HI6xI", kind, ms, 8 * len(v)) + b"".join(struct.pack("<2I", *i) for i in v)
-(d / "surface.raw").write_bytes(head.encode().ljust(512) + block(1, 900, ions) + block(0, 1000, []))
+(d / "surface.RAW").write_bytes(head.encode().ljust(512) + block(1, 900, ions) + block(0, 1000, []))
 
 # a line of a Nu Instruments image, with the raw samples beside it
 nu = d / "img" / "00001"; nu.mkdir(parents=True)
@@ -59,7 +59,7 @@ try:
             f = pg.evaluate("ST.files.filter(f => f.name === '00001.mzML').map(f => f.n_spectra || f.scans)"); assert f == [2], f
         step("the folder of an ICP-TOF line is a sample", folder)
         def surface():
-            pg.set_input_files("#pick", str(d / "surface.raw"))
+            pg.set_input_files("#pick", str(d / "surface.RAW"))
             pg.wait_for_function("UPBUSY === 0 && ST.files.length === 5", timeout=120000)
             f = pg.evaluate("ST.files.filter(f => f.name === 'surface.mzML').map(f => f.n_spectra || f.scans)"); assert f == [2], f
             assert all("/misc/" in u or "/misc." in u for u in asked), asked
