@@ -207,11 +207,10 @@ fn write_row(
         o.raw("}");
     }
     o.raw("]");
-    let named = row.get("id").and_then(Value::str);
-    if let (false, Some(p), Some(id)) = (found.is_empty(), presence, named) {
-        if let Some(r) = p.row(id) {
-            p.write(o, r);
-        }
+    let id = row.get("id").and_then(Value::str).unwrap_or("");
+    let listed = presence.filter(|_| !found.is_empty());
+    if let Some((p, r)) = listed.and_then(|p| Some((p, p.row(id)?))) {
+        p.write(o, r);
     }
     o.raw("}");
 }
