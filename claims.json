@@ -11,18 +11,6 @@
     ],
     "seen": 1798441026
   },
-  "DDA-HOVER-HEIGHT": {
-    "branch": "codex/dda-hover-height-9051",
-    "checkout": "f0d73334ef4a4e898c7a8da28570c561",
-    "created": 1798440688,
-    "expires": 1798455088,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "tests_e2e/e2e_dda_flag_hover.py"
-    ],
-    "seen": 1798440688
-  },
   "FLOW-KINETICS-STATE-CONTRACT": {
     "branch": "ag/flow-kinetics-state-contract",
     "created": 1798393391,
