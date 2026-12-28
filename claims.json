@@ -187,6 +187,7 @@
   },
   "UI-ROLLOUT-ICONS": {
     "branch": "codex/toolbar-icons-9082",
+    "checkout": "c77bc19e748f4003bdc59160f8052ed6",
     "created": 1798454906,
     "expires": 1798469306,
     "lease": 14400,
