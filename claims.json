@@ -199,19 +199,6 @@
     ],
     "seen": 1798474114
   },
-  "UI-ROLLOUT-PANELS": {
-    "branch": "codex/panel-tool-groups-9085",
-    "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
-    "created": 1798473778,
-    "expires": 1798488178,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/panel-header.js",
-      "tests_e2e/e2e_intestazioni.py"
-    ],
-    "seen": 1798473778
-  },
   "WATERS-IMS-CCS": {
     "branch": "claude/project-thread-j8v9rd",
     "checkout": "931856d684ce49148b22daa30ced0362",
