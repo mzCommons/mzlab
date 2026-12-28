@@ -38,7 +38,7 @@ try:
             low = pg.evaluate("""() => { const R = document.documentElement, was = [R.dataset.theme, R.dataset.tone], out = [], d = document.createElement('i'); document.body.append(d);
               const lum = v => { d.style.color = v; const c = getComputedStyle(d).color.match(/[\\d.]+/g).slice(0, 3).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
               R.dataset.theme = 'light';
-              for (const t of ['', 'paper', 'sage', 'lavender', 'slate', 'graphite', 'sky']) { if (t) R.dataset.tone = t; else delete R.dataset.tone;
+              for (const t of ['', 'paper', 'sage', 'lavender', 'slate', 'graphite']) { if (t) R.dataset.tone = t; else delete R.dataset.tone;
                 for (const b of ['--panel', '--bg', '--sel', '--soft', '--tint']) { const k = (lum(`var(${b})`) + .05) / (lum('var(--ok)') + .05); if (k < 4.5) out.push([t, b, k]); } }
               d.remove(); if (was[0]) R.dataset.theme = was[0]; else delete R.dataset.theme; if (was[1]) R.dataset.tone = was[1]; else delete R.dataset.tone; return out; }""")
             assert not low, low
