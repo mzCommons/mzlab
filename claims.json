@@ -35,6 +35,7 @@
   },
   "LOSS-SOURCE-8986": {
     "branch": "codex/loss-source-8986",
+    "checkout": "f0d73334ef4a4e898c7a8da28570c561",
     "created": 1798447753,
     "expires": 1798462153,
     "lease": 14400,
