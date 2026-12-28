@@ -121,6 +121,7 @@
   },
   "THERMO-BLANK-END": {
     "branch": "claude/thermo-blank-end",
+    "checkout": "fac2707d2e0546ebb05146db479d6292",
     "created": 1798472564,
     "expires": 1798501364,
     "lease": 28800,
