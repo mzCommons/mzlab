@@ -57,6 +57,10 @@ pub trait Externals {
     fn damaged(&self) -> (usize, &'static str) {
         (0, "")
     }
+    /// What the file says of the run that the mzML written has no other place for (`Header::run_params`).
+    fn run_params(&self) -> Vec<(String, String)> {
+        Vec::new()
+    }
     /// Takes out of `rows` the spectra whose arrays are past the end of the file that holds them; true when that file is cut.
     fn leave_out(&mut self, _xml: &mut dyn ReadAt, _rows: &mut Vec<Row>) -> Result<bool> {
         Ok(false)
@@ -136,6 +140,10 @@ fn block<'a>(b: &'a str, expected: usize, limits: &Limits) -> Result<Cow<'a, str
     while let Some(rel) = b[da..].find("<cvParam") {
         let a = da + rel;
         let mut fine = a + b[a..].find('>').ok_or_else(|| error("unclosed cvParam"))? + 1;
+        // a damaged term with no end of its own would run into the array that follows it
+        if b[a + 1..fine].contains('<') {
+            return Err(error("unclosed cvParam"));
+        }
         let acc = attribute(&b[a..fine], " accession=\"").unwrap_or("");
         // some writers close the term with a tag of its own: it goes with the term
         if !b[a..fine].ends_with("/>") {
@@ -298,5 +306,14 @@ mod crafted {
         let xml =
             "<spectrum é defaultArrayLength=\"3\"><cvParam accession=\"MS:1002312\"/></spectrum>";
         let _ = rewrite(xml.as_bytes(), &Limits::sito());
+    }
+
+    #[test]
+    fn a_term_that_runs_into_the_array_is_an_error() {
+        for acc in ["MS:1002312", "MS:1003780"] {
+            let xml = format!("<spectrum defaultArrayLength=\"3\"><binaryDataArray><cvParam accession=\"{acc}\" name=\"<binary>AAAA</binary></binaryDataArray></spectrum>");
+            let e = rewrite(xml.as_bytes(), &Limits::sito()).unwrap_err();
+            assert_eq!(e.key, "err.file.xml", "{acc}");
+        }
     }
 }

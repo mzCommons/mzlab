@@ -241,9 +241,9 @@ pub use outcome::{
 };
 pub use outcome::{AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, NO_ROOM, SHIMADZU_PROFILE};
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
-pub use shown::{TEXT_COPY, TRACES_ONLY};
+pub use shown::{CUT_END, TEXT_COPY, TRACES_ONLY};
 pub use sim::filter_with_ions;
-pub use skips::{damages_one, Skips, SPECTRUM_DAMAGED};
+pub use skips::{damages_one, Skips, NO_CALIBRATION, SPECTRUM_DAMAGED};
 
 /// A reader of one dataset. Random access: `indice` is read once, `scansione` reads only the bytes of one scan; streaming is `scansione(c, 0..n)`.
 /// An error is a key (`err.file.*`), never a panic; what a file lacks is absent from the answer, not an error.
@@ -319,7 +319,7 @@ pub trait Reader {
     #[rustfmt::skip]    fn centroids_note(&self, _c: usize) -> Option<String> { None } // `centroids::Note::json` of the profile scans of sample `c` this reader has reduced so far (`Centroidato`): its index keeps it
     #[rustfmt::skip]    fn missing(&mut self, _c: usize) -> usize { 0 } // scans of sample `c` the index lists beyond the end of the data file (a truncated copy): not in the index
     #[rustfmt::skip]    fn refused(&mut self, _c: usize) -> Option<Error> { None } // why sample `c` will not be read (its method, a damaged block): the listing carries it; a wrapper forwards it
-    /// The scans of sample `c` the file declares and the ones read (`ReadOutcomes` pairs them with the data). A reader that drops scans for another reason than a cut file overrides this; a wrapper forwards it. Default: the rows of `index_without_tic` plus `missing`.
+    /// The scans of sample `c` the file declares and the ones read (`ReadOutcomes` pairs them with the data). A reader that drops scans for another reason than a cut file overrides this; a wrapper forwards it. `declared` counts every scan of the file; `read` those with their points; a scan not read may keep a row of the index with no points or have none, whatever the cause: the site gets `declared` too (`external.rs`). Default: the rows of `index_without_tic` plus `missing`.
     fn losses(&mut self, c: usize) -> Result<Losses> {
         outcome::default_losses(self, c)
     }

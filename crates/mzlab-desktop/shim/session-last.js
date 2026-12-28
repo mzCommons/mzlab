@@ -66,8 +66,10 @@ export function mount(tau, toFile, give) {
     if (!v.n) return;
     const b = document.createElement("button");
     b.type = "button"; b.className = "bt"; b.style.minHeight = "24px"; b.textContent = v.n === 1 ? t("session.reopen.one") : t("session.reopen", { n: v.n });
-    const more = gone.length - NAMES;
-    b.title = [v.work && t("session.reopen.note"), gone.length && t(more > 0 ? "session.missing.more" : "session.missing", { names: gone.slice(0, NAMES).join(", "), n: more })].filter(Boolean).join(" ");
+    if (gone.length) {
+      const more = gone.length - NAMES;
+      b.title = t(more > 0 ? "session.missing.more" : "session.missing", { names: gone.slice(0, NAMES).join(", "), n: more });
+    }
     b.onclick = async () => {
       b.disabled = true;
       try {

@@ -64,7 +64,7 @@ const LETTORI_MOD = {
   missing: /** @type {Map<string, number>} */ (new Map()),
   report: /** @type {Map<string, string>} */ (new Map()),   // name -> the `read-report/1` text of a file that lacks some scans
   read: /** @type {Map<string, number>} */ (new Map()),   // name -> the scans read of a file that lacks some (the other half of `missing`)
-  longSpectrum, note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole (`archiveCause`), also when every scan was read
+  longSpectrum, note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole, also when every scan was read
   /** true once the worker has been started (a probe is asked only then, or when it is needed) */
   get loaded() { return !!worker; },
   /** the extensions only the modules read (every family's `soloModulo`) */
@@ -96,10 +96,14 @@ const LETTORI_MOD = {
     // the members first: a `.dat` is a run of one maker, and also a part of the folder of another
     return first((f, x) => f.membri.some(m => x.includes(m))) || first((f, x) => f.ext.some(e => x.endsWith(e))) || "";
   },
-  /** the name of the mzML made from `name`: "x.ext" -> "x.mzML", or "x.ext.mzML" when that name is taken (names in any case) */
+  /** the name of the mzML made from `name`: "x.ext" -> "x.mzML", or "x.ext.mzML" when that name is taken, then "x (2).mzML" (names in any case) */
   mzmlName(/** @type {string} */ name, /** @type {string[]} */ taken) {
     const base = name.replace(/(\.mzdata)?\.[^./]+$/i, ""), used = new Set(taken.map(n => n.toLowerCase()));
-    return used.has((base + ".mzML").toLowerCase()) ? name + ".mzML" : base + ".mzML";
+    const free = (/** @type {string} */ n) => !used.has(n.toLowerCase());
+    // a sample has no extension: two files with a sample of one name (`Blank`) need a number, or the second one replaces the first
+    let out = [base, name].map(n => n + ".mzML").find(free) || "";
+    for (let k = 2; !out; k++) if (free(`${base} (${k}).mzML`)) out = `${base} (${k}).mzML`;
+    return out;
   },
   /** the File that stands for a sample the engine refused, in the list of the files until `shell.js moduloToMzml` converts it (members: [{ name, blob }]);
    *  `shown`: the file the user dropped, when the stand-in is the whole of it and not one of its samples (an error of the module is told under that name) */
@@ -151,15 +155,15 @@ async function written(/** @type {any} */ msg, /** @type {((p: any) => void) | u
   try { return await ask(msg, onProgress, id); } finally { if (signal) signal.removeEventListener("abort", onAbort); }
 }
 
-/** the cause key of a read report whose archive has members missing or damaged (`Losses::members`) or whose file was copied in text mode, "" for any other */
-function archiveCause(/** @type {string} */ report) {
-  try { const l = report ? JSON.parse(report).losses : null; return l && (l.members || l.cause === "warn.file.textCopy") ? String(l.cause || "") : ""; } catch (_) { return ""; }
+/** The report can describe damage even when the index lists every scan. */
+function reportedLoss(/** @type {string} */ report) {
+  try { return report ? JSON.parse(report).losses : null; } catch (_) { return null; }
 }
 
 /** what the conversion `r` lost, on the blob it made: the page keeps it with `noteLoss` once the blob has its name in the list */
 function carryLoss(/** @type {Blob} */ out, /** @type {any} */ r) {
-  const cause = archiveCause(r.report);
-  if (!r.missing && !cause && !/"version":\s*\{/.test(r.report || "")) return;      // a version no real file verified (new-file-watch.js) is told as well
+  const l = reportedLoss(r.report), cause = l && (l.members || l.cause === "warn.file.textCopy") ? String(l.cause || "") : "";
+  if (!r.missing && !cause && l?.cause !== "warn.file.truncated" && !/"version":\s*\{/.test(r.report || "")) return;      // a version no real file verified (new-file-watch.js) is told as well
   for (const [key, value] of Object.entries({ mzlabMissing: r.missing, mzlabRead: r.done || 0, mzlabReport: r.report || "", mzlabCause: cause })) Object.defineProperty(out, key, { value });
 }
 

@@ -24,7 +24,7 @@ pub(super) fn evidence(
 ) -> Rec {
     let c = Cols::new(headers);
     let field = |names: &[&str]| V::s(cell(cells, c.pick(names)));
-    Rec(vec![
+    let mut row = Rec(vec![
         ("file", V::s(source.0)),
         ("sha256", V::s(source.1)),
         ("row", V::Num(row as f64)),
@@ -45,7 +45,12 @@ pub(super) fn evidence(
         ("score", field(&["score", "msms_score", "ms_ms_score"])),
         ("columns", V::List(headers.to_vec())),
         ("values", V::List(cells.to_vec())),
-    ])
+    ]);
+    row.0.extend(super::lipid_structure::fields(
+        row.text("name"),
+        row.text("level"),
+    ));
+    row
 }
 
 pub(super) fn link(t: &Table, id: &str, repeated: &mut Option<HashSet<String>>) -> Option<usize> {

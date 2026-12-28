@@ -38,5 +38,6 @@
   "draw.fukui.useWater": "Link button: compute again in implicit water.",
   "draw.fukui.useGas": "Link button: compute again without solvent.",
   "draw.fukui.useFile": "Link button: take the 3D shape from a SDF or MOL file of the user.",
-  "draw.fukui.useDrawing": "Link button: go back from the 3D file to the drawn molecule."
+  "draw.fukui.useDrawing": "Link button: go back from the 3D file to the drawn molecule.",
+  "error.fukui.volume": "Fukui densities in space; {points} = points of the grid asked for, {max} = most points allowed."
 }

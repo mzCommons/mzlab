@@ -12,6 +12,7 @@ const OPENNOW = /** @type {any} */ ((() => {
   const held = new Set();      // «Choose» of a large folder: these files stay unticked until the student ticks them
   const sent = new Set();      // files whose roles and times went to the open files once
   const landed = new Set();      // files the engine has and E.files not yet: the next boot brings them in (`late`)
+  const opening = new Set();      // files on their way to E.files with the role and time they had when they were asked: until `commit` the row is the newer one
   const tally = { n: 0, m: 0 };      // files opened and set aside since the last note of the side list
   let busy = 0, last = 0, late = false, again = 0, autoShown = false, hush = false, batchShown = false, cur = "", t0 = 0;      // cur = the file being opened now, since t0; hush = the next first file must not show itself (the tour)
   /** @type {(() => void)[]} */ let calm = [];
@@ -40,6 +41,7 @@ const OPENNOW = /** @type {any} */ ((() => {
     const op = openNames(), fresh = ST.files.filter((/** @type {FileRiga} */ f) => !sent.has(f.name) && op.has(f.name));
     fresh.forEach((/** @type {FileRiga} */ f) => sent.add(f.name));
     if (fresh.length) RUOLI.commit(fresh);
+    op.forEach(n => opening.delete(n));
     showFirst();
     /** @type {any} */ (window).TICPROV?.settle();      // the provisional TIC not taken over by the first layout (an MS2 or MRM file, another file first) goes
     applyView(); FILETAB.soon(); uiSave();
@@ -78,12 +80,12 @@ const OPENNOW = /** @type {any} */ ((() => {
         if (first) { if (!hush) autoShown = false; hush = false; }      // the session was emptied: its next file shows itself, as the first one did
         // and a file of the other world is a switch: the files set aside for their resolution come in with it
         if (own && w === null && seen === !f.hr) ST.files.forEach((/** @type {FileRiga} */ r) => { if (r !== f && ofWorld(r) && !!r.hr === !!f.hr && !q.includes(r.name)) q.push(r.name); });
-        f.use = true; cur = name; t0 = Date.now();
+        f.use = true; cur = name; t0 = Date.now(); opening.add(name);
         try {
           if (first) { await post("api/explore", { samples: [sample(f)] }); await boot(); }
           else { await post("api/explore", { samples: [sample(f)], append: true }); landed.add(name); if (Date.now() - last >= 500 || (!q.length && !UPBUSY)) await boot(); else late = true; }
           tally.n++;
-        } catch (e_) { f.use = false; fail(e_); } finally { cur = ""; }
+        } catch (e_) { f.use = false; opening.delete(name); fail(e_); } finally { cur = ""; }
       }
       // files still being read bring more: the boot of the last ones waits its turn, in the timer below, so two never run together
       if (late && (!UPBUSY || Date.now() - last >= 500)) try { await boot(); } catch (e_) { fail(e_); }
@@ -149,7 +151,7 @@ const OPENNOW = /** @type {any} */ ((() => {
   const many = async (/** @type {number} */ n) => (await rare()).many(n);
   /** a removed file is asked for again while its undo is still open: it comes back. False when there is nothing to bring back @param {string} name */
   const regive = name => { const f = rowOf(name); if (!f || isOpen(name) || coming(name) || !E.files.some((/** @type {FileAperto} */ g) => g.gone && src(g.file) === name)) return false; tick(f, true); return true; };
-  return { add, hold, given, regive, held: (/** @type {string} */ n) => held.has(n), release: (/** @type {string} */ n) => { held.delete(n); return coming(n); },      // true: still on its way in, nothing to add
+  return { add, hold, given, regive, held: (/** @type {string} */ n) => held.has(n), opening: (/** @type {string} */ n) => opening.has(n), release: (/** @type {string} */ n) => { held.delete(n); return coming(n); },      // true: still on its way in, nothing to add
     /** the files on their way in (renderNav keeps their place) */
     incoming: () => [...new Set([...CONVROWS.running().filter((/** @type {ConvRow} */ r) => r.state !== "choose").map((/** @type {ConvRow} */ r) => r.name), ...q, ...landed, ...(cur ? [cur] : [])])].filter(n => !isOpen(n) && !held.has(n)),
     idle, tick, edit, unit, sync, toWorld, note, many, isOpen, coming, world, busy: () => busy + q.length + (late ? 1 : 0), batchShown: () => batchShown, noAuto: () => { autoShown = hush = true; },

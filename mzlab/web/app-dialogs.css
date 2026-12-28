@@ -1,3 +1,18 @@
+/* Shared questions, confirmations and alerts */
+#askdlg{box-sizing:border-box;border-radius:14px;padding:16px}
+#askdlg>.dlgx{width:32px;height:32px}
+#askdlg>.dlgx:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#askdlg #asktxt{overflow-wrap:anywhere;line-height:1.4;min-height:24px;padding-right:32px}
+#askdlg #askin{min-height:34px;margin-block:8px 0}
+#askdlg .asksug{margin-block:4px 0}
+#askdlg>.row{justify-content:flex-end;margin-top:14px}
+#askdlg>.row button{min-width:5em}
+@media (pointer:coarse){
+  #askdlg>.dlgx{width:44px;height:44px}
+  #askdlg #asktxt{min-height:36px;padding-right:44px}
+  #askdlg #askin{min-height:44px}
+}
+
 /* Point inspection in the Flow results dialog */
 .flow-inspect{cursor:crosshair}
 .flow-inspect:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -90,6 +105,8 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .cadd-more:focus-visible,.cadd-diffs summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .cadd-match{margin:4px 0;font-weight:600}.cadd-match.muted{font-weight:400}
 .cadd-diffs{margin-top:12px}.cadd-diffs summary{cursor:pointer;min-height:28px;font-weight:600}
+/* Keep collapsed controls out of layout even when the browser retains their boxes. */
+.cadd-diffs:not([open]) > :not(summary){display:none}
 /* «What can this number be?»: small, muted and scrollable under the calculator; the same groups in the Adducts and Neutral losses panels */
 .cq{margin-top:var(--sp-3);font-size:calc(12px*var(--tz,1));color:var(--muted)}
 #calcout{max-height:40vh;overflow-y:auto}

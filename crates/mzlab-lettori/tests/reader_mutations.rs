@@ -10,11 +10,13 @@ mod common_imzml;
 mod common_iontof;
 mod common_isodat;
 mod common_jcamp;
+mod common_leco;
 mod common_peak_text;
 mod common_rare;
 mod common_sqlite;
 mod common_t2d;
 mod common_traces;
+mod common_uep;
 mod common_waters;
 mod common_xms;
 #[path = "shared/mutants.rs"]
@@ -96,6 +98,13 @@ fn runs_of_one_file_mutated() {
         ("x.xms", common_xms::mrm().bytes()),
         ("x.xms", common_xms::full().bytes()),
         ("x.xms", common_xms::kinds().bytes()),
+        (
+            "x.uep",
+            common_uep::package(&[common_uep::pair().remove(0)], common_uep::Ending::Index),
+        ),
+        ("x.peg", common_leco::old().bytes()),
+        ("x.smp", common_leco::peg().smp()),
+        ("x.smp", common_leco::profiles().bytes()),
         ("x.sms", common_xms::sms::run()),
         ("x.dat", common_element::run().bytes()),
         ("x.mbi", hdf5("synth.mbi")),

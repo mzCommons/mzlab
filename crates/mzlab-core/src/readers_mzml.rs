@@ -314,6 +314,8 @@ impl Conversion<'_> {
             return Err(Error::new("error.badIndex").with("c", c));
         }
         let mut h = file_header(l, c)?;
+        // a reader that picks the peaks itself says so of its scans, not of the points of the file
+        h.centroided &= self.peaks != Peaks::Profilo;
         // scans with centroids only among those of a profile mzML
         let mixed = self.peaks == Peaks::Profilo
             && profile_kinds(l, c)?.ok_or_else(|| Error::new("err.conv.noProfile"))?;

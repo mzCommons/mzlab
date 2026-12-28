@@ -152,6 +152,13 @@ pub const AXIMA_RUN: &[(&str, &str)] = &[
     ("points of the calibration", OUT_OF_MODEL),
 ];
 
+/// `MsData.FFC` and `MsData.FFT` of the first AccuTOF (docs/agenti/fastflight.md).
+pub const FASTFLIGHT: &[(&str, &str)] = &[
+    ("tables of the run (AcquisitionData)", NOT_DECODED),
+    ("analog traces (Analog1, Analog2)", NOT_DECODED),
+    ("settings of the digitizer", NOT_DECODED),
+];
+
 /// `.raw` files of TotalChrom (docs/agenti/small-formats.md).
 pub const TOTALCHROM: &[(&str, &str)] = &[
     ("settings of the chromatograph in the method", NOT_DECODED),
@@ -194,6 +201,32 @@ pub const VARIAN_XMS: &[(&str, &str)] = &[
     ),
     (
         "tables of the tuning and method of the chromatograph",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.uep` packages (docs/agenti/waters-uep.md).
+pub const UEP: &[(&str, &str)] = &[
+    ("flags of each point", NOT_DECODED),
+    (
+        "methods of the instruments, mass calibration and tuning",
+        OUT_OF_MODEL,
+    ),
+    (
+        "peaks, components and results of the maker's program",
+        OUT_OF_MODEL,
+    ),
+];
+
+/// `.peg` and `.smp` files (docs/agenti/leco.md).
+pub const LECO: &[(&str, &str)] = &[
+    ("status of each spectrum", NOT_DECODED),
+    (
+        "methods of the chromatograph and of the autosampler, mass calibration and tuning",
+        OUT_OF_MODEL,
+    ),
+    (
+        "peaks, compounds and results of the maker's program",
         OUT_OF_MODEL,
     ),
 ];
@@ -368,6 +401,19 @@ pub const QUADSTAR: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.datx` files of the Advion expression CMS.
+pub const ADVION: &[(&str, &str)] = &[
+    (
+        "points of zero between the first and the last of a run of them",
+        OUT_OF_MODEL,
+    ),
+    ("log of the run", OUT_OF_MODEL),
+    (
+        "traces the maker's program computes (.scalar)",
+        OUT_OF_MODEL,
+    ),
+];
+
 /// `.op` and `.xml` files of the SHRIMP ion microprobes.
 pub const SHRIMP: &[(&str, &str)] = &[
     (
@@ -378,4 +424,10 @@ pub const SHRIMP: &[(&str, &str)] = &[
         "settings of each mass beyond its value and its counting time",
         OUT_OF_MODEL,
     ),
+];
+
+/// Quadera measurement files (docs/agenti/small-formats.md).
+pub const QMP: &[(&str, &str)] = &[
+    ("instrument settings", NOT_DECODED),
+    ("display layout", OUT_OF_MODEL),
 ];

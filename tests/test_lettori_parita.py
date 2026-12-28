@@ -77,6 +77,8 @@ def members(p: Path):
         out.append((p.stem + ".ibd", p.with_suffix(".ibd")))
     if p.suffix == ".run":
         out += [(p.stem + e, p.with_suffix(e)) for e in (".raw", ".cal")]
+    if p.suffix == ".FFC":
+        out += [(p.stem + e, p.with_suffix(e)) for e in (".FFT", ".mzcal")]
     return out
 
 
@@ -85,7 +87,7 @@ def sha(b: bytes) -> str:
 
 
 # the open formats are one module of the page, the Bruker runs, UIMF and T2D another
-MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), "isodat": "traces", "element": "thermo", "jcamp": "misc", "exchange": "misc", "peak-text": "misc", "axima": "misc", "brukerftms": "misc", **dict.fromkeys(("iontof", "rare"), "misc"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms", "sms"), "bruker")}
+MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), "isodat": "traces", "element": "thermo", "jcamp": "misc", "exchange": "misc", "peak-text": "misc", "axima": "misc", "fastflight": "misc", "brukerftms": "misc", **dict.fromkeys(("iontof", "rare", "leco", "waters-uep"), "misc"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms", "sms"), "bruker")}
 
 
 def da_wasm(tools, fam, ds: Path, zstd: bool = False) -> bytes:

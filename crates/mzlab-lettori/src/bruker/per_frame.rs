@@ -5,6 +5,7 @@ use super::sqlite_min::Sqlite;
 use super::tables::{rows, side, Data};
 use mzlab_core::error::Result;
 use mzlab_core::readers::Limits;
+use mzlab_core::scantable::raster::{self, Stop};
 use mzlab_core::scantable::{place, PIXEL};
 use std::collections::HashMap;
 
@@ -19,14 +20,30 @@ impl Data {
             return Ok(());
         }
         let mut at = Pixels::new();
-        let columns = ["Frame", "XIndexPos", "YIndexPos"];
+        let mut stops = Vec::new();
+        let columns = [
+            "Frame",
+            "XIndexPos",
+            "YIndexPos",
+            "RegionNumber",
+            "MotorPositionX",
+            "MotorPositionY",
+        ];
         let r = rows(db, limits, "MaldiFrameInfo", &columns, |r| {
             if let (Some(f), Some(x), Some(y)) = (r[0].i64(), r[1].i64(), r[2].i64()) {
                 at.insert(f, (x, y));
+                if let (Some(a), Some(b)) = (r[4].f64(), r[5].f64()) {
+                    stops.push(Stop {
+                        region: r[3].i64().unwrap_or(0),
+                        at: [x as f64, y as f64],
+                        motor: [a, b],
+                    });
+                }
             }
         });
         side(&mut self.damaged, "MaldiFrameInfo", r)?;
         self.pixels = at;
+        self.pixel_size = raster::step(&stops);
         Ok(())
     }
 

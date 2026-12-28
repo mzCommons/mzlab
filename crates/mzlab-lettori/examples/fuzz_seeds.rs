@@ -15,6 +15,8 @@ mod common_baf;
 mod common_element;
 #[path = "../tests/common_exchange/mod.rs"]
 mod common_exchange;
+#[path = "../tests/common_fastflight/mod.rs"]
+mod common_fastflight;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
 #[path = "../tests/common_ftms/mod.rs"]
@@ -29,6 +31,8 @@ mod common_iontof;
 mod common_isodat;
 #[path = "../tests/common_jcamp/mod.rs"]
 mod common_jcamp;
+#[path = "../tests/common_leco/mod.rs"]
+mod common_leco;
 #[path = "../tests/common_peak_text/mod.rs"]
 mod common_peak_text;
 #[path = "../tests/common_rare/mod.rs"]
@@ -43,6 +47,8 @@ mod common_t2d;
 mod common_thermo_multi_uv;
 #[path = "../tests/common_traces/mod.rs"]
 mod common_traces;
+#[path = "../tests/common_uep/mod.rs"]
+mod common_uep;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
 #[path = "../tests/common_waters/mod.rs"]

@@ -38,5 +38,6 @@ I18N.add("en", {
   "draw.fukui.useWater": "Use water",
   "draw.fukui.useGas": "Use gas phase",
   "draw.fukui.useFile": "Use my 3D file…",
-  "draw.fukui.useDrawing": "Use the drawing"
+  "draw.fukui.useDrawing": "Use the drawing",
+  "error.fukui.volume": "The 3D volume would have {points} points, more than the limit of {max}. Ask for a larger step."
 });

@@ -1,7 +1,7 @@
 //! Quality control of an aligned table, numbers only: what each file contributes, how well the replicates agree and how stable the standard is. It
 //! judges nothing; the thresholds, if any, are the user's. Cells that count are those of `norm::measured`.
 
-use mzlab_core::json::Out;
+use mzlab_core::json::{round, Out};
 
 use crate::aligned::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_TARGETED};
 use crate::norm::{measured, Method};
@@ -149,6 +149,37 @@ fn filled_qc(j: &mut Out, t: &Aligned, samples: &[Sample], view: Option<&View>) 
     }
 }
 
+/// Rows with a measured peak in a blank: the highest one, against the injection before it (the rule of `carryover/1`). Raw areas and columns of the table;
+/// the percentage is a measure, not proof that the peak was carried over: a contaminant of the solvent gives one too.
+fn blank_peaks(j: &mut Out, t: &Aligned, samples: &[Sample], view: Option<&View>) {
+    let mut cols: Vec<usize> = (0..samples.len()).collect();
+    crate::sortc::by(&mut cols, |&a, &b| samples[a].order.cmp(&samples[b].order));
+    let blank: Vec<bool> = cols.iter().map(|&k| samples[k].kind == "blank").collect();
+    let pairs = mzlab_core::samples::carryover::pairs(&blank);
+    let mut sep = "";
+    for i in 0..view.map_or(t.len(), |v| v.rows.len()) {
+        let row = view.map_or(i, |v| v.rows[i] as usize);
+        let (mut n, mut top) = (0_i64, None);
+        for &(b, pos, prev) in &pairs {
+            let Some(a) = measured(t, row, cols[b]).filter(|a| *a > 0.0) else { continue };
+            n += 1;
+            // on equal areas the first injected blank stays
+            if top.is_none_or(|(_, _, _, best)| a > best) {
+                top = Some((cols[b], pos, prev.map(|p| cols[p]), a));
+            }
+        }
+        let Some((blank, pos, prev, area)) = top else { continue };
+        let before = prev.and_then(|p| measured(t, row, p));
+        j.raw(sep).raw("{\"id\":").int(i64::from(t.id(row))).raw(",\"blank_n\":").int(n);
+        j.raw(",\"column\":").int(blank as i64).raw(",\"position\":").int(i64::from(pos));
+        j.raw(",\"previous_column\":").opt(prev.map(|p| p as f64)).raw(",\"area\":").num(area);
+        j.raw(",\"filled\":").raw(if t.state[row * t.n_files + blank] == CELL_FILLED { "true" } else { "false" });
+        j.raw(",\"previous_area\":").opt(before);
+        j.raw(",\"carryover_pct\":").opt(before.filter(|p| *p > 0.0).map(|p| round(area / p * 100.0, 2))).raw("}");
+        sep = ",";
+    }
+}
+
 /// The `qc/2` document: per file the counts and the total, per condition the agreement of the replicates, and the stability of the standard.
 pub fn to_json(t: &Aligned, samples: &[Sample], view: Option<&View>) -> String {
     let mut j = Out::default();
@@ -187,6 +218,8 @@ pub fn to_json(t: &Aligned, samples: &[Sample], view: Option<&View>) -> String {
     }
     j.raw("],\"filled_qc\":[");
     filled_qc(&mut j, t, samples, view);
+    j.raw("],\"blank_peaks\":[");
+    blank_peaks(&mut j, t, samples, view);
     j.raw("]}");
     j.0
 }

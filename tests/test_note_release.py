@@ -14,9 +14,28 @@ def test_names_are_uniform_and_sort_after_the_installers():
     assert sorted(n.values()).index(n["sbom"]) > sorted(n.values()).index(n["mac"])
 
 
-def test_the_page_is_short_and_links_every_installer():
+def test_desktop_asset_names():
+    n = note_release.nomi("1.0.0")
+    for key, suffix in {
+        "windows": "Windows.exe",
+        "windows_arm": "Windows-ARM64.exe",
+        "windows_offline": "Windows-offline.exe",
+        "windows_portable": "Windows-portable.zip",
+        "mac": "Mac.dmg",
+        "appimage": "Linux.AppImage",
+        "deb": "Linux.deb",
+    }.items():
+        assert n[key] == "mzLab-1.0.0-" + suffix
+
+
+def test_the_page_links_one_download_per_system():
     t = note_release.testo("v1.0.0", "mzCommons/mzlab", "**Known problems:**\n- x\n")
-    for k in ("windows", "windows_arm", "windows_offline", "windows_portable", "mac", "appimage", "deb"):
+    assert t.count("/releases/download/") == 3
+    assert "Other downloads" not in t and "mzlab-cli" not in t and "mzlab-mcp" not in t
+    assert [line.split("|")[1].strip() for line in t.splitlines() if line.startswith("| ")] == [
+        "System", "Windows (Intel, AMD)", "Mac", "Linux (Intel, AMD)"
+    ]
+    for k in ("windows", "mac", "appimage"):
         assert f"https://github.com/mzCommons/mzlab/releases/download/v1.0.0/{note_release.nomi('1.0.0')[k]})" in t
     assert "\n\n**Known problems:**\n- x\n\n[All changes](https://github.com/mzCommons/mzlab/blob/v1.0.0/CHANGELOG.md)" in t      # the tag: main has the version later
     assert len(t.splitlines()) < 20 and "\n\n\n" not in note_release.testo("v1.0.0", "mzCommons/mzlab", "")

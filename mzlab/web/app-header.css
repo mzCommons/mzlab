@@ -13,11 +13,23 @@ header #nav button.on{text-decoration:underline;text-decoration-color:var(--acce
 #stbar .tb{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;min-height:30px;flex:none;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);cursor:pointer;font-size:calc(13px*var(--tz,1));justify-content:center}
 /* a small laptop screen: tighter buttons, so every one keeps its word also with a wide system font */
 @media (min-width:1280px) and (max-width:1439px){#stbar{gap:1px}#stbar .tb{padding-inline:5px}}
-#stbar .tb:hover{background:var(--soft)}
+#stbar .tb:where(:enabled:not([aria-disabled=true])):hover{background:var(--soft)}
+#stbar .tb:where(:enabled:not([aria-disabled=true])):active{background:var(--tint)}
 header #newrun{border-color:transparent;border-radius:var(--r-ctl);color:var(--muted)}
 header #newrun:hover{background:var(--soft);color:var(--ink)}
 #stbar .tb[aria-expanded=true]{background:var(--tint);color:var(--accent)}
-#stbar .tb .ti{display:inline-flex;color:var(--accent)}
+#stbar .tb .ti{display:inline-flex;align-items:center;justify-content:center;flex:none;color:inherit}
+#stbar .tb .ti svg[stroke] > :is(path,rect,circle,line,polyline):not([stroke-width]){
+ vector-effect:non-scaling-stroke;stroke-width:1.55px;stroke-linecap:round;stroke-linejoin:round
+}
+/* Keep the small cells in the periodic table optically separate. */
+#stbar .tb[data-cmd=ptable] .ti svg[stroke] > rect{stroke-width:1.1px}
+/* Pair the state tint with a line that also works when the label is hidden. */
+#stbar .tb:is(.on,[aria-pressed=true],[aria-expanded=true]),#stbar .tb-split.on .tb-car{
+ box-shadow:inset 0 -2px var(--accent)
+}
+#stbar .tb:is([aria-expanded=true],:focus-visible) .ti svg{color:var(--accent)}
+#stbar .tb:focus-visible{position:relative;z-index:1}
 #stbar .tb .tl{display:none}
 /* label levels, chosen by barra.js from the measured space: lab-all (words on every button), lab-main (only on the main tools), none */
 #stbar.lab-all .tb .tl,#stbar.lab-main .tb[data-main] .tl{display:inline}
@@ -54,7 +66,8 @@ header .hq:focus-visible{outline-offset:1px}header .hq[data-help=header]{border-
 @media (pointer:coarse){#pal-l li{min-height:44px}.pal-f input,.pal-f select{min-height:44px}}
 #stmenu{position:fixed;z-index:7100;min-width:190px;max-width:min(340px,calc(100vw - 16px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px;display:flex;flex-direction:column;gap:1px}
 #stmenu button{display:flex;align-items:center;gap:8px;text-align:left;border:0;background:transparent;padding:6px 10px;border-radius:var(--r-ctl);color:var(--ink);cursor:pointer;font-size:calc(13px*var(--tz,1));white-space:normal;min-height:30px}
-#stmenu button:hover,#stmenu button:focus-visible{background:var(--sel);outline:none}
+#stmenu button:hover,#stmenu button:focus-visible{background:var(--sel)}
+#stmenu button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 #stmenu button .mi{display:inline-flex;color:var(--accent);flex:none;width:16px}
 #stmenu button[aria-checked=true]{font-weight:700}
 #stmenu button.dim{color:var(--muted);cursor:default}#stmenu button.dim .mi{color:inherit}#stmenu button.dim:hover{background:none}

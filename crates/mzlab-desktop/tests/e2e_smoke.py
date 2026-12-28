@@ -3,7 +3,8 @@ MZLAB_SMOKE set, reports whether the page's engine started and the file's TIC wa
 With MZLAB_SMOKE_FLOW as well it runs Flow on those files first (crates/mzlab-desktop/src/smoke_flow.rs) and the report says how each group ended.
 The same start follows one outside link of each kind (`_blank`, `window.open`, plain navigation; MZLAB_OPEN_LOG, so no browser starts): all three
 must reach the system opener and the page stay the app. On macOS (and on the Windows CI runner) a second start then checks that the window fills
-the screen although `window.json` holds a small one (Linux has e2e_window_state.py). On Windows the first start also checks the title bar (`check_caption`).
+the work area although `window.json` holds a small one shifted down, and a third that a window pushed off the screen comes back (Linux has e2e_window_state.py). On Windows the first start also checks
+the title bar (`check_caption`), on macOS the place of the window buttons (`check_lights`).
 No WebDriver, so it also runs on macOS, where none reaches WKWebView; e2e_window.py drives the Linux window through tauri-driver.
 
     python3 crates/mzlab-desktop/tests/e2e_smoke.py --app PATH [--timeout 180] [--site DIR]
@@ -147,19 +148,67 @@ def launch(app: Path, files: list[Path], env: dict, limit: float) -> tuple[int |
             return None, tail() + stacks
 
 
-def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeout: float) -> list[str]:
-    """A second start with a small normal window written in `window.json`: the window still fills the screen."""
+def check_lights(state: dict) -> list[str]:
+    """macOS: the three window buttons are level with the controls of the header and clear of them, after everything that lays the title bar out again (src/smoke_lights.js)."""
+    seen = state.get("lights")
+    if state.get("lightsError") or not seen:
+        return [f"the window buttons were not checked: {state.get('lightsError')}, {json.dumps(seen)}"]
+    for s in seen:
+        print(f"window buttons: {json.dumps(s)}", file=sys.stderr)
+    bad = [f"{s['name']}: {s['error']}" for s in seen if "error" in s]
+    for s in seen:
+        if s.get("skip") or "error" in s:
+            continue
+        if not s["at"] or any(abs(y - s["line"]) > 1 for _, y in s["at"]):
+            bad.append(f"{s['name']}: the window buttons are at {s['at']}, the controls of the header at {s['line']:.1f}")
+        elif s["at"][2][0] + 7 / s["zoom"] + 8 > s["first"]:
+            bad.append(f"{s['name']}: the last window button at {s['at'][2][0]:.1f} touches the first control at {s['first']:.1f}")
+    names = {s["name"] for s in seen}
+    if not {"start", "zoom in", "zoom out", "tall header", "full screen and back", "still"} <= names:
+        bad.append(f"checks missing: {sorted(names)}")
+    still = seen[-1]
+    if still.get("moves", 0) - still.get("before", 0) > 2:
+        bad.append(f"the window buttons are moved again and again with nothing happening: {still}")
+    return bad
+
+
+def check_place(w: dict | None, pushed: bool) -> list[str]:
+    """Where the window ended (src/window_keep/check.rs), in physical pixels: its visible part on the work area, and the small window under it kept and all on the screen.
+    `pushed`: the app was asked to push its own window down once, so it must also have put it back."""
+    print(f"window{' pushed down' if pushed else ''}: {json.dumps(w)}", file=sys.stderr)
+    if not w:
+        return ["the report does not say where the window is"]
+    edges = lambda r: (r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"])  # noqa: E731
+    k, work, under = w["scale"], edges(w["work"]), edges(w["restored"])
+    fails = []
+    if not w["maximized"] or any(abs(a - b) > 12 * k for a, b in zip(edges(w["frame"]), work)):
+        fails.append(f"the window is not on the work area of its screen: {w}")
+    if pushed and not w["fixes"]:
+        fails.append("the window pushed off the screen was not put back")
+    if any(abs(w["restored"][side] - want * k) > 4 * k for side, want in zip("wh", RESTORED)):
+        fails.append(f"the restore button does not give the kept size {list(RESTORED)}: {w}")
+    # Windows counts the unseen resize borders in the outer position
+    if under[0] < work[0] - 16 * k or under[1] < work[1] - 16 * k or under[2] > work[2] + 16 * k or under[3] > work[3] + 16 * k:
+        fails.append(f"the restored window hangs off the screen: {w}")
+    return fails
+
+
+def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeout: float, own: bool = True, pushed: bool = False) -> list[str]:
+    """Another start with a small normal window written in `window.json`, shifted down so that it hangs off the bottom of the screen: the window still fills the screen.
+    `own`: the binary is of this source and reports its place (the gate of pages.yml runs a published one). `pushed`: the maximised window is itself pushed down once after the start."""
     f = data_folder(app, home) / "window.json"
     if not f.exists():
         return ["the first start wrote no window.json"]
     saved = json.loads(f.read_text(encoding="utf-8"))
     print(f"window.json after the first start: {json.dumps(saved)}", file=sys.stderr)
     scale = saved["scale"]
-    saved["normal"].update(w=round(RESTORED[0] * scale), h=round(RESTORED[1] * scale))
+    saved["normal"].update(y=saved["normal"]["y"] + round(RESTORED[1] * scale * 0.7), w=round(RESTORED[0] * scale), h=round(RESTORED[1] * scale))
     saved.update(maximized=False, fullscreen=False)
     f.write_text(json.dumps(saved), encoding="utf-8")
     report.unlink()
-    env = {k: v for k, v in env.items() if k not in ("MZLAB_OPEN_LOG", "MZLAB_SMOKE_WEB")} | {"MZLAB_SMOKE_FILES": "1"}
+    env = {k: v for k, v in env.items() if k not in ("MZLAB_OPEN_LOG", "MZLAB_SMOKE_WEB")} | {"MZLAB_SMOKE_FILES": "1", "MZLAB_SMOKE_WINDOW": "1"}
+    if pushed:
+        env["MZLAB_SMOKE_SHIFT"] = "1"
     t0 = time.monotonic()
     code, tail = launch(app, [lr], env, timeout + 60)
     if code is None:
@@ -172,7 +221,7 @@ def check_window(app: Path, lr: Path, env: dict, home: Path, report: Path, timeo
     # Windows keeps a few pixels of the resize frame around a maximised window
     if any(abs(a - b) > 16 for a, b in zip(inner, avail)):
         return [f"the window does not fill the screen: page {inner}, screen {avail}"]
-    return []
+    return check_place(state.get("window"), pushed) if own else []
 
 
 def check_start_again(app: Path, lr: Path, env: dict, report: Path, timeout: float) -> list[str]:
@@ -295,13 +344,17 @@ def run(app: Path, timeout: float, site: Path | None = None) -> list[str]:
         fails = check_links(state, tmp / "open.log")
         if not site:
             fails += check_flow(state.get("flow"))
+        if sys.platform == "darwin" and not site:
+            fails += check_lights(state)
         if sys.platform == "win32" and not site:
             fails += check_caption(state.get("caption"))
             fails += check_jump_list(lrs)
         if not site:          # that gate runs the published binary, which may be older than the note
             fails += check_recent(data_folder(app, home), lrs)
         if sys.platform == "darwin" or (sys.platform == "win32" and os.environ.get("GITHUB_ACTIONS")):
-            fails += check_window(app, lrs[0], env, home, report, timeout)
+            fails += check_window(app, lrs[0], env, home, report, timeout, own=not site)
+            if not site:
+                fails += check_window(app, lrs[0], env, home, report, timeout, pushed=True)
         if not site:
             fails += check_start_again(app, lrs[0], env, report, timeout)
         return fails

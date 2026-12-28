@@ -146,6 +146,7 @@ try:
             ran.get_by_role("button", name="Last results").click(); rows(ran)
             other = page(); pick(other, "kept.flowpkg", made["pkg"]); rows(other)
             for pg in (ran, other):
+                pg.locator(".flow-ion-search summary").first.click()
                 pg.get_by_label("Ion m/z").fill(str(first["mz"])); pg.get_by_label("Ion m/z").press("Enter")
                 expect(pg.locator("#flow-review")).to_contain_text(f"Matching rows: {len(want)}")
                 assert first["row_uid"] in [r[0] for r in rows(pg)]

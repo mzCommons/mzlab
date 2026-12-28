@@ -20,6 +20,7 @@ An error of these formats is `err.file.exchangeDamaged`, with what does not add 
 - GC-IMS (FlavourSpec): no mass is measured. Lines `name = value [unit]`, a zero byte, then a row of 16-bit integers over the drift time for each moment.
 - A row takes (`Chunk averages` + 1) × `Chunk trigger repetition`.
 - It opens as traces: the sum of each row, its highest point, the reactant ion peak, and the flows and pressures. The map over drift time and retention time is not shown.
+- `.mea.gz` (`mea/gz.rs`, id `gas-mea-gz`, app and CLI): inflated as a `.mzML.gz` is, then the same reader. The page inflates it into its storage first, as a `.mzXML.gz` (`readers-open.md`), and the module `misc` reads the `.mea`. A public one, read with both, gives the mzML of its `.mea` byte for byte.
 
 ## mzDB (`mzdb.rs`, id `mzdb`)
 - An SQLite database, read with the reader of the Bruker files (`bruker/sqlite_min`). `bounding_box` has the points in blocks: a slice of m/z of a few spectra in a row. A block says the number of each spectrum and of its points.
@@ -40,3 +41,21 @@ An error of these formats is `err.file.exchangeDamaged`, with what does not add 
 ## Checks
 - `tests/exchange.rs`, `reader_mutations.rs` and the fuzz target `lettori_exchange` use `tests/common_exchange`, one invented run written in every format. `tests/test_lettori_parita_exchange.py` compares the module with the CLI byte for byte. Browser: `tests_e2e/e2e_exchange.py`.
 - Public files read again by a separate program, all equal: 1,198 spectra of `.spc`, 1,152 of GAML, 34 of AnIML, 48 of mzDB, 45 chromatograms, the sums of a `.mea`, and the 47 traces of a public set of TotalChrom runs.
+
+## Pfeiffer Vacuum Quadera (`.qmp`, reader `pfeiffer-qmp`)
+
+Open the measurement file directly on the site or desktop, pass it to the MCP file tools, or run
+`mzlab-cli file convert invented.qmp --out converted`. The companion text export is optional.
+The reader recognizes the 29-column measurement history in a Jet 4 database. It joins blocks by
+component and sorts each channel independently. The first recorded point across all channels
+sets time zero. Divide the difference in 100 ns ticks by 600,000,000 for minutes in mzML,
+or by 10,000,000 for seconds in the text export. Compare each channel separately, including
+its last point. No interpolation or rounding is applied to the stored currents.
+
+A mass summary identifies a current by its final timestamp and value. Only unique matches
+receive a mass. Other channels retain their component number. Current is in amperes and
+voltage in volts. Instrument settings and display layout are omitted. Damaged rows, partial pages and missing
+declared records count as losses. Complete rows on a partial page remain readable. A missing
+whole page can be detected from the allocation map or a row deficit. Without surviving evidence
+it is indistinguishable from a shorter file. Known damaged channels count once per component.
+If no affected component can be identified, the warning does not establish a channel count. Unsupported schemas and files exceeding the reading limits fail.

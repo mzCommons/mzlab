@@ -15,6 +15,8 @@ mod common_baf;
 mod common_element;
 #[path = "../tests/common_exchange/mod.rs"]
 mod common_exchange;
+#[path = "../tests/common_fastflight/mod.rs"]
+mod common_fastflight;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
 #[path = "../tests/common_ftms/mod.rs"]
@@ -29,6 +31,8 @@ mod common_iontof;
 mod common_isodat;
 #[path = "../tests/common_jcamp/mod.rs"]
 mod common_jcamp;
+#[path = "../tests/common_leco/mod.rs"]
+mod common_leco;
 #[path = "../tests/common_mcf/mod.rs"]
 mod common_mcf;
 #[path = "../tests/common_peak_text/mod.rs"]
@@ -41,6 +45,8 @@ mod common_sqlite;
 mod common_t2d;
 #[path = "../tests/common_traces/mod.rs"]
 mod common_traces;
+#[path = "../tests/common_uep/mod.rs"]
+mod common_uep;
 #[path = "../tests/common_uimf/mod.rs"]
 mod common_uimf;
 #[path = "../tests/common_xms/mod.rs"]
@@ -254,6 +260,10 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
         w(&format!("imzml/{name}.imzML"), x);
         w(&format!("imzml/{name}.ibd"), b);
     }
+    instrument_files(w);
+}
+
+fn instrument_files(w: &dyn Fn(&str, Vec<u8>)) {
     // one-spectrum files of a TOF/TOF, MS and MS/MS
     for (name, one) in [("ms", common_t2d::ms()), ("msms", common_t2d::msms())] {
         w(&format!("t2d/{name}.t2d"), one.bytes());
@@ -265,6 +275,32 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
         ("kinds", common_xms::kinds()),
     ] {
         w(&format!("xms/{name}.xms"), run.bytes());
+    }
+    // runs of a LECO time-of-flight: integer masses alone and inside a `.smp`, GCxGC, and the profiles of the newer files
+    for (name, b) in [
+        ("run.peg", common_leco::peg().bytes()),
+        ("inside.smp", common_leco::gcxgc().smp()),
+        ("profiles.smp", common_leco::profiles().bytes()),
+    ] {
+        w(&format!("leco/{name}"), b);
+    }
+    // a package of UNIFI with one injection, the same cut short, and one with two
+    let one = [common_uep::pair().remove(1)];
+    for (name, b) in [
+        (
+            "one.uep",
+            common_uep::package(&one, common_uep::Ending::Index),
+        ),
+        (
+            "cut.uep",
+            common_uep::package(&one, common_uep::Ending::Cut),
+        ),
+        (
+            "two.uep",
+            common_uep::package(&common_uep::pair(), common_uep::Ending::Index),
+        ),
+    ] {
+        w(&format!("uep/{name}"), b);
     }
     misc_files(w);
     // the kinds of file of an isotope-ratio instrument, and a run of a sector field ICP-MS
@@ -278,6 +314,9 @@ fn baf_folders(w: &dyn Fn(&str, Vec<u8>)) {
     w("jcamp/library.jdx", common_jcamp::library());
     w("jcamp/series.jdx", common_jcamp::series());
     // the other small formats: the same spectra, traces and diode array in each
+    for (name, b) in common_fastflight::set("MsData") {
+        w(&format!("fastflight/{name}"), b);
+    }
     for (name, b) in common_axima::set("Spot0001") {
         w(&format!("axima/{name}"), b);
     }

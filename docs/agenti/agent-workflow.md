@@ -4,6 +4,8 @@ The coordinator takes only the PRs assigned by the owner. Keep a separate list o
 
 Each worker gets one checkout, one task and its acceptance tests. Report the PR number, exact head, checks and remaining decisions. Read only failed job summaries and the relevant review threads. Fix common causes once. Group related fixes into one push and let incremental review run.
 
+Before marking any PR that changes the page layout ready for review, run the full browser suite with `python3 tools/verifica.py` on the proposed head. Report the head, results and any failures or unverified cases. Changed tests, smoke checks and the cloud preflight alone do not satisfy this rule.
+
 ## Merge order
 
 1. Check prerequisites first, then independent green changes. For overlapping branches admit only one at a time. Reconsider the next head after the earlier merge.

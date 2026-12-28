@@ -117,6 +117,7 @@ try:
             review.get_by_label("All signals").check(); ready()
             for limit, press in ((None, "click"), ("2000000", "Enter")):
                 start.click(); expect(review.locator("tbody tr").first).to_be_visible(timeout=240000)
+                review.locator(".flow-ion-search summary").first.click()
                 review.get_by_text(re.compile(r"^All \(")).click(); mz = review.get_by_label("Ion m/z")
                 mz.fill("365.106"); mz.press("Enter")      # in the example files, under the minimum height
                 change = review.get_by_role("button", name="Change det.min_height"); expect(change).to_be_enabled()

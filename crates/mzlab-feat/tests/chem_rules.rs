@@ -152,3 +152,311 @@ fn the_true_structure_expects_more_of_the_observed_losses_than_its_decoy() {
     assert_eq!(explained("Clc1ccc(cc1)[N+](=O)[O-]", &c), 3);
     assert!(explained("Clc1ccc(cc1)CCO", &c) < 3);
 }
+
+#[test]
+fn direct_ammonia_loss_checks_isomers_without_hiding_alternatives() {
+    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_feat::chem::rules::{check_loss, LossSupport::*};
+    let check = |smiles: Option<&str>, adduct: &str| {
+        let m = smiles.map(|s| Mol::parse(s).unwrap());
+        let ion = DirectFragment {
+            precursor: "C3H8NO",
+            product: "C3H5O",
+            adduct,
+            product_charge: 1,
+            activation: Activation::Beam,
+        };
+        check_loss(tabella_regole(), &ion, m.as_ref())
+            .into_iter()
+            .map(|(r, support)| (r.id.as_str(), support))
+            .collect::<Vec<_>>()
+    };
+    let pair = |amide, amine| vec![("loss_nh3_amide", amide), ("loss_nh3_amine", amine)];
+    assert_eq!(
+        check(Some("CCC(N)=O"), "[M+H]+"),
+        pair(Compatible, Incompatible)
+    );
+    assert_eq!(
+        check(Some("NCCC=O"), "[M+H]+"),
+        pair(Incompatible, Compatible)
+    );
+    assert_eq!(
+        check(Some("CC(=O)NC"), "[M+H]+"),
+        pair(Incompatible, Incompatible)
+    );
+    for s in [None, Some("CC(N)=O"), Some("CCC(=O)[NH3+]")] {
+        assert_eq!(check(s, "[M+H]+"), pair(Unchecked, Unchecked));
+    }
+    assert_eq!(
+        check(Some("C=CC=O"), "[M+NH4]+"),
+        [("loss_nh3_ammonium_adduct", NoPredicate)]
+    );
+}
+
+#[test]
+fn linked_co_checks_only_the_supported_first_step_against_the_original_structure() {
+    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_feat::chem::rules::{check_linked_loss, LossSupport::*};
+    let first = DirectFragment {
+        precursor: "C3H8NO",
+        product: "C3H5O",
+        adduct: "[M+H]+",
+        product_charge: 1,
+        activation: Activation::Beam,
+    };
+    let mut next = DirectFragment {
+        precursor: "C3H5O",
+        product: "C2H5",
+        activation: Activation::CidTrap,
+        ..first
+    };
+    for (smiles, expected) in [
+        (Some("CCC(N)=O"), Compatible),
+        (Some("NCCC=O"), Incompatible),
+        (Some("C=CC=O"), Unchecked),
+        (None, Unchecked),
+    ] {
+        let candidate = smiles.map(|s| Mol::parse(s).unwrap());
+        let rows = check_linked_loss(tabella_regole(), &first, &next, candidate.as_ref());
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].dependent.id, "loss_co_acylium");
+        assert_eq!(rows[0].first_steps.len(), 1);
+        assert_eq!(rows[0].first_steps[0].0.id, "loss_nh3_amide");
+        assert_eq!(rows[0].first_steps[0].1, expected);
+    }
+    next.precursor = "C4H5O";
+    assert!(check_linked_loss(tabella_regole(), &first, &next, None).is_empty());
+}
+
+#[test]
+fn gas_loss_report_keeps_one_ion_with_alternatives_and_linked_sources() {
+    use mzlab_core::json::parse;
+    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_feat::chem::loss_report::{report, Observation::*};
+    let first = Resolved(DirectFragment {
+        precursor: "C3H8NO",
+        product: "C3H5O",
+        adduct: "[M+H]+",
+        product_charge: 1,
+        activation: Activation::Beam,
+    });
+    let next = Resolved(DirectFragment {
+        precursor: "C3H5O",
+        product: "C2H5",
+        adduct: "[M+H]+",
+        product_charge: 1,
+        activation: Activation::CidTrap,
+    });
+    let m = Mol::parse("NCCC=O").unwrap();
+    let text = report(&first, Some(&next), Some(&m));
+    let doc = parse(text.as_bytes()).unwrap();
+    assert_eq!(doc.get("schema").unwrap().str(), Some("gas-loss/1"));
+    let rows = doc.get("direct").unwrap().arr();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].get("support").unwrap().str(), Some("incompatible"));
+    assert_eq!(rows[1].get("support").unwrap().str(), Some("compatible"));
+    for row in rows {
+        let r = row.get("rule").unwrap();
+        assert!(!r.get("refs").unwrap().arr().is_empty());
+        // The engine serializes NH3 in Hill order for a carbon-free formula.
+        assert_eq!(r.get("loss").unwrap().str(), Some("H3N"));
+    }
+    assert_eq!(
+        rows[0].get("rule").unwrap().get("refs").unwrap().arr()[0]
+            .get("doi")
+            .unwrap()
+            .str(),
+        Some("10.1016/j.chroma.2010.02.049")
+    );
+    let paths = doc.get("sequential").unwrap().arr();
+    assert_eq!(paths.len(), 1);
+    let ids = paths[0].get("after").unwrap().arr();
+    assert_eq!(ids.len(), 1);
+    assert_eq!(ids[0].str(), Some("loss_nh3_amide"));
+    for (a, b, n) in [
+        (&Nominal, Some(&next), 0),
+        (&first, Some(&Nominal), 2),
+        (&first, None, 2),
+        (&first, Some(&first), 2),
+    ] {
+        let d = parse(report(a, b, None).as_bytes()).unwrap();
+        assert_eq!(d.get("direct").unwrap().arr().len(), n);
+        assert!(d.get("sequential").unwrap().arr().is_empty());
+    }
+}
+
+fn gas_path_fixture(
+    a: &str,
+    b: &str,
+    c: &str,
+) -> (mzlab_core::msngraph::Graph, mzlab_core::msntree_build::Tree) {
+    use mzlab_core::elements::{mass, parse_formula, ELECTRON};
+    use mzlab_core::msngraph::{build, Input, Options, Spettro};
+    use mzlab_core::msntree_build::{tree_of, Grouping};
+    let ion = |f: &str| mass(&parse_formula(f).unwrap()) - ELECTRON;
+    let path = [
+        (ion(a), "HCD".to_owned(), 25.0),
+        (ion(b), "CID".to_owned(), 30.0),
+    ];
+    let tree = tree_of(
+        [(1, None), (2, Some(&path[..1])), (3, Some(&path[..]))],
+        &Grouping::default(),
+    );
+    let peak = |f| Spettro {
+        mz: vec![ion(f)],
+        rel: vec![100.0],
+    };
+    let graph = build(
+        &Input {
+            tree: &tree,
+            ms1: Some(&peak(a)),
+            spettri: &[peak(b), peak(c)],
+            widths: &[],
+            polarita: 1,
+        },
+        &Options {
+            formula: Some("C3H7NO+H".into()),
+            ..Options::default()
+        },
+    );
+    (graph, tree)
+}
+
+#[test]
+fn loss_report_requires_measured_edges_and_matching_scan_ancestry() {
+    use mzlab_core::json::parse;
+    use mzlab_core::msngraph::{Activation, DirectFragment, Graph};
+    use mzlab_core::msntree_build::Tree;
+    use mzlab_feat::chem::loss_report::{observed_report, Acquired};
+    let (a, b, c) = ("C3H8NO", "C3H5O", "C2H5");
+    let (graph, tree) = gas_path_fixture(a, b, c);
+    let edge = |level| {
+        graph
+            .edges
+            .iter()
+            .position(|e| e.misure.iter().any(|m| m.level == level))
+            .unwrap()
+    };
+    let first = || Acquired {
+        edge: edge(2),
+        spectrum: 0,
+        ion: DirectFragment {
+            precursor: a,
+            product: b,
+            adduct: "[M+H]+",
+            product_charge: 1,
+            activation: Activation::Beam,
+        },
+    };
+    let next = || Acquired {
+        edge: edge(3),
+        spectrum: 1,
+        ion: DirectFragment {
+            precursor: b,
+            product: c,
+            activation: Activation::CidTrap,
+            ..first().ion
+        },
+    };
+    let check = |g: &Graph, t: &Tree, second| {
+        let text = observed_report(g, t, first(), Some(second), None).unwrap();
+        let doc = parse(text.as_bytes()).unwrap();
+        assert_eq!(doc.get("direct").unwrap().arr().len(), 2);
+        let linked = doc.get("linked").is_some();
+        assert_eq!(
+            doc.get("sequential").unwrap().arr().len(),
+            usize::from(linked)
+        );
+        linked
+    };
+    assert!(check(&graph, &tree, next()));
+    let mut other = tree.clone();
+    other.nodes[1].key[0].2 += 1.0;
+    assert!(!check(&graph, &other, next()));
+    other = tree.clone();
+    other.nodes[1].parent = None;
+    assert!(!check(&graph, &other, next()));
+    assert!(!check(&graph, &tree, first()));
+    let mut absent = graph.clone();
+    absent.edges[edge(3)].misure[0].rel = 0.0;
+    assert!(!check(&absent, &tree, next()));
+    let mut wrong = first();
+    wrong.ion.adduct = "[M+Na]+";
+    assert!(observed_report(&graph, &tree, wrong, None, None).is_none());
+    let mut wrong = first();
+    wrong.ion.product = c;
+    assert!(observed_report(&graph, &tree, wrong, None, None).is_none());
+    let mut wrong = first();
+    wrong.ion.product_charge = -1;
+    assert!(observed_report(&graph, &tree, wrong, None, None).is_none());
+    let mut wrong = first();
+    wrong.ion.activation = Activation::CidTrap;
+    assert!(observed_report(&graph, &tree, wrong, None, None).is_none());
+}
+
+#[test]
+fn gas_path_checks_the_source_and_each_contributing_scan() {
+    use mzlab_core::idxread::Scan;
+    use mzlab_core::json::parse;
+    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_feat::chem::loss_report::{source_report, Acquired, Source};
+    let (a, b, c) = ("C3H8NO", "C3H5O", "C2H5");
+    let (graph, tree) = gas_path_fixture(a, b, c);
+    let sha = "a".repeat(64);
+    let scan = |level| Scan {
+        level,
+        polarity: 1,
+        ..Scan::default()
+    };
+    let mut scans = [scan(1), scan(2), scan(3)];
+    let run = |rows: &[Scan], actual: &str, assigned: &str| {
+        let source = Source {
+            graph: &graph,
+            tree: &tree,
+            scans: rows,
+            sha256_idx: actual,
+        };
+        let ion = |level, precursor, product, activation| Acquired {
+            edge: graph
+                .edges
+                .iter()
+                .position(|e| e.misure.iter().any(|m| m.level == level))
+                .unwrap(),
+            spectrum: usize::from(level - 2),
+            ion: DirectFragment {
+                precursor,
+                product,
+                adduct: "[M+H]+",
+                product_charge: 1,
+                activation,
+            },
+        };
+        source_report(
+            &source,
+            assigned,
+            ion(2, a, b, Activation::Beam),
+            Some(ion(3, b, c, Activation::CidTrap)),
+            None,
+        )
+    };
+    let linked = |rows: &[Scan]| {
+        let text = run(rows, &sha, &sha).unwrap();
+        let doc = parse(text.as_bytes()).unwrap();
+        assert_eq!(doc.get("direct").unwrap().arr().len(), 2);
+        doc.get("linked").is_some()
+    };
+    assert!(linked(&scans));
+    assert!(run(&scans, &sha, &"b".repeat(64)).is_none());
+    assert!(run(&scans, "", "").is_none());
+    assert!(run(&scans[..1], &sha, &sha).is_none());
+    assert!(!linked(&scans[..2]));
+    scans[2].polarity = -1;
+    assert!(!linked(&scans));
+    scans[2] = scan(2);
+    assert!(!linked(&scans));
+    scans[1].charge = Some(2);
+    assert!(run(&scans, &sha, &sha).is_none());
+    scans[1] = scan(2);
+    scans[1].polarity = 0;
+    assert!(run(&scans, &sha, &sha).is_none());
+}

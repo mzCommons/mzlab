@@ -371,12 +371,7 @@ pub(super) fn group(
         .map(|p| (p.instance, p.error_key.to_string()))
         .collect();
     notes.extend(given_notes(&plan, def, members, opts));
-    if roles_list.iter().any(|r| r.doubtful) {
-        notes.push(
-            "some roles are doubtful: no word of the name decided them, those files are samples"
-                .to_string(),
-        );
-    }
+    super::auto_roles::role_notes(members, &roles_list, &mut notes);
     if let Some(f) = members
         .iter()
         .find(|f| f.samples > 1 && !f.name.contains('@'))
