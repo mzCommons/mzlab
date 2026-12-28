@@ -66,6 +66,7 @@
   },
   "LIP-MS2-SCORE": {
     "branch": "codex/lipid-fragment-refresh",
+    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
     "created": 1798454805,
     "expires": 1798541205,
     "lease": 86400,
