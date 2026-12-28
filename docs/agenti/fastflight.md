@@ -1,6 +1,6 @@
 # JEOL AccuTOF with a FastFlight digitizer (`MsData.FFC` with `MsData.FFT`)
 
-`crates/mzlab-lettori/src/fastflight/` (feature `misc`, `.wasm` module `misc`, registry entry `jeol-fastflight`). A run is a folder. The layout comes from two public files and from from pyccutof (Adam Birdsall, MIT), a Python program that describes it; no code of it is copied.
+`crates/mzlab-lettori/src/fastflight/` (feature `misc`, `.wasm` module `misc`, registry entry `jeol-fastflight`). A run is a folder. The layout comes from two public files and from pyccutof (Adam Birdsall, MIT), a Python program that describes it; no code of it is copied.
 
 ## The files
 - `.FFC` (index) leads, `.FFT` (spectra) is needed: without it `err.file.fastflightSet`. `pair.rs` finds the others for the CLI and the app, `imzml-pair.js` for the page. The Access tables (`AcquisitionData.7dd`, with the mass range) and the analog traces (`Analog1.7an`) are not read: no public file.
@@ -9,7 +9,7 @@
 ## Index (`.FFC`)
 An i32 that is not the number of spectra held, then records of 36 bytes, little endian: protocol i32, time i32, length i32, total i64, offset i64, multiplier 8 bytes.
 - The length of the first record is too long: a spectrum ends at its last frame, never by this number.
-- The time counts ticks of 2.5 ms when the multiplier is zero. Another multiplier was never seen: its unit is unknown, so those spectra have no time.
+- The time counts ticks of 2.5 ms when the multiplier is zero. pyccutof notes 5 ms for a computer without the signal processor of the digitizer: the run does not say which, so such a run would have half its times. Another multiplier was never seen: its unit is unknown, so those spectra have no time.
 - The total is what the digitizer computed above its background. It is the total of the scan in mzLab.
 
 ## Spectra (`.FFT`)
@@ -32,5 +32,5 @@ The Method view and `method/1` list the channels of the ten strongest peaks. A t
 
 ## Checks
 - `tests/fastflight.rs` and the fuzz target `lettori_fastflight` use `tests/common_fastflight`, with invented numbers. `tests/test_lettori_parita_fastflight.py`: the module and the CLI write the same mzML. Browser: `tests_e2e/e2e_fastflight.py`.
-- One public run of 10 spectra: all points, times and totals equal those of pyccutof (its `readffc` does not run on NumPy 2: the index was read with its record type). With DMSO as calibrant (its two protonated ions) the isotope peaks fall where they should.
+- Two public files: all channels, times and totals equal those of pyccutof (its `readffc` does not run on NumPy 2: the index was read with its record type). Calibrated on two known ions, the isotope peaks fall where they should.
 - Not seen: a whole run folder, a compressed spectrum (tested on invented numbers), more than one protocol, the `.jmc` text.
