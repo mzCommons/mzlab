@@ -6,6 +6,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Fixed
+- A damaged mzML with numpress arrays, where an element lost its end, no longer stops the reader: the error says that the file is damaged.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added
