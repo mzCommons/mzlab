@@ -1,16 +1,4 @@
 {
-  "AG-OPEN-SPEED": {
-    "branch": "ag/open-speed",
-    "created": 1798474191,
-    "expires": 1798488591,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/mzml/build.rs",
-      "crates/mzlab-core/src/mzmlarray.rs"
-    ],
-    "seen": 1798474191
-  },
   "FLOW-STUDY-PARENT": {
     "branch": "codex/parent-evidence-9068",
     "checkout": "dc3ebf94c1714eedbde6f3b78895be6a",
