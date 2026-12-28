@@ -1,6 +1,7 @@
 {
   "DATA-DDA-CLOSE": {
     "branch": "codex/dda-close-9047",
+    "checkout": "b9897e64b6844ad38c1bbffa1f4e7118",
     "created": 1798439184,
     "expires": 1798453584,
     "lease": 14400,
