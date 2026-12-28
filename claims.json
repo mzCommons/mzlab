@@ -1,6 +1,7 @@
 {
   "ASSIST-TRIAL-CAP": {
     "branch": "claude/project-thread-fqoaey",
+    "checkout": "fb38066f680c4c10aa162f4b433f505d",
     "created": 1798502079,
     "expires": 1798530879,
     "lease": 28800,
