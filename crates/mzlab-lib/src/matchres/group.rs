@@ -19,9 +19,21 @@ fn is_analog(m: &SpectrumMatch) -> bool {
 /// one compound can fill the shortlist and leave out the rival that says the match is not distinct.
 pub(super) fn missing<S: Source, T>(
     set: &LibSet<S>,
+    hits: Vec<SetHit<T>>,
+    per: usize,
+    top: usize,
+) -> Result<Vec<SetHit<T>>> {
+    shortlist(set, hits, per, top, |_| None)
+}
+
+// Keep the spectrum budget for repeated observations of a compound. A different
+// compound with the same evidence at the boundary must still reach grouping.
+fn shortlist<S: Source, T>(
+    set: &LibSet<S>,
     mut hits: Vec<SetHit<T>>,
     per: usize,
     top: usize,
+    score: impl Fn(&T) -> Option<f64>,
 ) -> Result<Vec<SetHit<T>>> {
     let rest = hits.split_off(per.min(hits.len()));
     let id = |h: &SetHit<T>| -> Result<Id> {
@@ -36,6 +48,7 @@ pub(super) fn missing<S: Source, T>(
             known.push(k);
         }
     }
+    let mut boundary = hits.last().and_then(|h| score(&h.hit));
     let first = known.len();
     let mut listed = vec![0; first];
     for h in rest {
@@ -43,7 +56,8 @@ pub(super) fn missing<S: Source, T>(
         match known.iter().position(|x| same(x, &k)) {
             Some(n) if n >= first && listed[n] < PER_MISSING => listed[n] += 1,
             Some(_) => continue,
-            None if known.len() < top => {
+            None if known.len() < top || boundary.is_some() && score(&h.hit) == boundary => {
+                boundary = score(&h.hit);
                 known.push(k);
                 listed.push(1);
             }
@@ -52,6 +66,40 @@ pub(super) fn missing<S: Source, T>(
         hits.push(h);
     }
     Ok(hits)
+}
+
+/// Probe one spectrum beyond the wider limit. Only a tie across that
+/// boundary needs another search. Raw library callers keep their strict caps.
+fn ranked<S: Source, T>(
+    set: &LibSet<S>,
+    per: usize,
+    top: usize,
+    mut search: impl FnMut(usize) -> Result<Vec<SetHit<T>>>,
+    score: impl Fn(&T) -> Option<f64>,
+) -> Result<Vec<SetHit<T>>> {
+    let hits = search(per)?;
+    if hits.len() < per {
+        return Ok(hits);
+    }
+    drop(hits);
+    let mut limit = per * WIDER;
+    loop {
+        let mut all = search(limit + 1)?;
+        if all.len() <= limit {
+            return shortlist(set, all, per, top, score);
+        }
+        let next = all.pop().and_then(|h| score(&h.hit));
+        let last = all.last().and_then(|h| score(&h.hit));
+        if next.is_none() || next != last {
+            return shortlist(set, all, per, top, score);
+        }
+        // A tie entirely below the shortlist cannot change the result.
+        let selected = shortlist(set, all, per, top, &score)?;
+        if !selected.iter().any(|h| score(&h.hit) == next) {
+            return Ok(selected);
+        }
+        limit *= 2;
+    }
 }
 
 /// The spectra of the exact window (none in the analogue mode), `io.top` of them and those of the missing compounds. With `min_shared` 1 the ones that only
@@ -66,15 +114,21 @@ pub(super) fn identity_hits<S: Source>(
     if !p.identity {
         return Ok(Vec::new());
     }
-    let mut hits = set.identity_lenient(q, io, p.frag, p.mask, damaged)?;
-    if hits.len() >= io.top {
-        let wide = IdentityOpts {
-            top: io.top * WIDER,
-            ..io.clone()
-        };
-        let all = set.identity_lenient(q, &wide, p.frag, p.mask, damaged)?;
-        hits = missing(set, all, io.top, p.top_compounds)?;
-    }
+    let mut hits = ranked(
+        set,
+        io.top,
+        p.top_compounds,
+        |top| {
+            set.identity_lenient(
+                q,
+                &IdentityOpts { top, ..io.clone() },
+                p.frag,
+                p.mask,
+                damaged,
+            )
+        },
+        |h| (p.min_shared == 0 || !h.is_weak()).then_some(h.entropy),
+    )?;
     hits.retain(|h| p.min_shared == 0 || !h.hit.is_weak());
     Ok(hits)
 }
@@ -87,13 +141,13 @@ pub(super) fn analog_hits<S: Source>(
     (pol, per): (i8, usize),
     damaged: &mut Vec<u16>,
 ) -> Result<Vec<SetHit<AnalogHit>>> {
-    let hits = set.analogs_lenient(q, &analog_opts(p, q, pol, per), p.mask, damaged)?;
-    if hits.len() < per {
-        return Ok(hits);
-    }
-    let wide = analog_opts(p, q, pol, per * WIDER);
-    let all = set.analogs_lenient(q, &wide, p.mask, damaged)?;
-    missing(set, all, per, p.top_compounds)
+    ranked(
+        set,
+        per,
+        p.top_compounds,
+        |top| set.analogs_for_compounds(q, &analog_opts(p, q, pol, top), p.mask, damaged),
+        |h| Some(h.mc.cosine),
+    )
 }
 
 /// Fills the connectivity key and formula `c` lacks for grouping/contaminant lookup; a stated value never changes.
@@ -211,12 +265,29 @@ pub(super) fn group_by_compound<S: Source>(
         });
     }
     compounds.sortc_by(|a, b| {
-        a.badge
-            .rank()
-            .cmp(&b.badge.rank())
-            .then(is_analog(&a.spectra[0]).cmp(&is_analog(&b.spectra[0])))
-            .then(b.spectra[0].score.total_cmp(&a.spectra[0].score))
+        rank(a, b)
             .then(a.name.cmp(&b.name))
+            .then(a.inchikey14.cmp(&b.inchikey14))
     });
     compounds
+}
+
+/// Display order breaks ties by name, but names are not supporting evidence.
+fn rank(a: &Compound, b: &Compound) -> std::cmp::Ordering {
+    a.badge
+        .rank()
+        .cmp(&b.badge.rank())
+        .then(is_analog(&a.spectra[0]).cmp(&is_analog(&b.spectra[0])))
+        .then(b.spectra[0].score.total_cmp(&a.spectra[0].score))
+}
+
+/// Extend the requested positive rank only through its tied peers.
+pub(super) fn limit(compounds: &mut Vec<Compound>, top: usize) {
+    if let Some(boundary) = compounds.get(top - 1) {
+        let tied = compounds[top..]
+            .iter()
+            .take_while(|c| rank(boundary, c).is_eq())
+            .count();
+        compounds.truncate(top + tied);
+    }
 }
