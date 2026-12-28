@@ -1,4 +1,26 @@
 {
+  "FLOW-TP-HYPOTHESES": {
+    "branch": "claude/project-thread-mxgy6b",
+    "created": 1798475226,
+    "expires": 1798489626,
+    "lease": 14400,
+    "owner": "claude",
+    "paths": [
+      "crates/mzlab-feat/src/chem/tp_structures_tests.rs",
+      "docs/agenti/tp-structures.md",
+      "flow/js/flow-tool.js",
+      "flow/lazy/flow-button-compound.js",
+      "flow/lazy/flow-button-reasons.js",
+      "flow/lazy/flow-button-structures.js",
+      "mzlab/web/app-flow-results.css",
+      "mzlab/web/lang/contesto/flow-tps-why.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/flow-tps-why.js",
+      "tests_e2e/e2e_flow_compound.py",
+      "tests_e2e/e2e_flow_reasons.py"
+    ],
+    "seen": 1798475226
+  },
   "PRO-DDA-SEARCH": {
     "branch": "claude/project-thread-41qhq0",
     "checkout": "88d3deba25ba4b6da56aceb0e665d550",
