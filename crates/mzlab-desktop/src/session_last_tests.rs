@@ -50,7 +50,23 @@ fn missing_files_are_counted_out_and_named() {
         (v.n, v.missing.as_slice()),
         (2, ["gone.mzML".to_string()].as_slice())
     );
+    assert_eq!(v.names, ["a.mzML", "c.mzML"]);
     assert_eq!(l.present(&here), [p("/d/a.mzML"), p("/d/c.mzML")]);
+}
+
+#[test]
+fn a_wiff_and_its_scan_are_one_file_on_the_start_page() {
+    let l = Last {
+        paths: vec![p("/d/a.wiff"), p("/d/a.wiff.scan"), p("/d/b.wiff.scan")],
+    };
+    let v = l.view(&|_| true);
+    assert_eq!(v.names, ["a.wiff", "b.wiff.scan"]);
+    assert_eq!(v.n, 2);
+    assert_eq!(
+        l.present(&|_| true).len(),
+        3,
+        "all three are registered again"
+    );
 }
 
 #[test]
