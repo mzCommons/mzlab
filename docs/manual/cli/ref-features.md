@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json features`. Every command also has `--j
 Non-targeted feature table.
 
 ```
-mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]
+mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFF] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]
 ```
 
 | Argument | Kind | Required |

@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "glycan/1",
+  "title": "glycan/1: glycan compositions of an ion",
+  "description": "The answer of `mzlab-cli ion glycan` and of the site and app route `glycan`: the numbers of each monosaccharide class that fit an m/z, with what the MS2 peaks say about each. Confidence is given apart for the composition and for the structure, which stays unresolved. Candidates and evidence, never an identification. Code: crates/mzlab-core/src/glycan.",
+  "type": "object",
+  "required": [
+    "schema",
+    "settings",
+    "assumptions",
+    "status",
+    "among",
+    "n_found",
+    "n_leading",
+    "truncated",
+    "ms2",
+    "candidates"
+  ],
+  "properties": {
+    "schema": {
+      "const": "glycan/1"
+    },
+    "tag": {
+      "description": "The `tag` of the request, returned untouched."
+    },
+    "settings": {
+      "type": "object",
+      "required": [
+        "mz",
+        "adducts",
+        "deriv",
+        "end",
+        "residues",
+        "tol",
+        "unit",
+        "ms2_tol",
+        "ms2_unit",
+        "minrel",
+        "max"
+      ],
+      "properties": {
+        "mz": {
+          "type": "number"
+        },
+        "adducts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deriv": {
+          "enum": [
+            "native",
+            "permethylated",
+            "peracetylated"
+          ]
+        },
+        "end": {
+          "enum": [
+            "free",
+            "reduced",
+            "2-AB",
+            "2-AA",
+            "PA",
+            "procainamide",
+            "RFMS"
+          ]
+        },
+        "residues": {
+          "type": "string"
+        },
+        "tol": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "ppm",
+            "mda"
+          ]
+        },
+        "ms2_tol": {
+          "type": "number"
+        },
+        "ms2_unit": {
+          "enum": [
+            "ppm",
+            "mda"
+          ]
+        },
+        "minrel": {
+          "type": "number"
+        },
+        "max": {
+          "type": "integer"
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "residues_inside_limits",
+          "underivatized",
+          "derivatization_complete",
+          "fragment_end_unknown",
+          "nominal_ms2"
+        ]
+      },
+      "description": "What the answer takes for granted."
+    },
+    "status": {
+      "enum": [
+        "none",
+        "single",
+        "ambiguous",
+        "contradicted"
+      ],
+      "description": "`single`: one composition leads among the residues searched (`settings.residues`), not among all glycans; `ambiguous`: several do."
+    },
+    "among": {
+      "const": "residues_searched",
+      "description": "What `status` speaks of: the compositions of the residues in `settings.residues`, not all glycans. A residue left out is never proposed."
+    },
+    "n_found": {
+      "type": "integer",
+      "description": "Compositions that fit the precursor, before `max`."
+    },
+    "n_leading": {
+      "type": "integer"
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "The search was cut."
+    },
+    "ms2": {
+      "type": "object",
+      "required": [
+        "peaks",
+        "used",
+        "markers"
+      ],
+      "properties": {
+        "peaks": {
+          "type": "integer",
+          "description": "Peaks given."
+        },
+        "used": {
+          "type": "integer",
+          "description": "Peaks over the noise cut, without the precursor."
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Residue classes with a marker ion that no other class gives."
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "byonic",
+          "counts",
+          "formula",
+          "neutral",
+          "adduct",
+          "mz",
+          "err_ppm",
+          "composition",
+          "structure",
+          "fragments"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Residue counts, `Hex5HexNAc4NeuAc2`."
+          },
+          "byonic": {
+            "type": "string",
+            "description": "The same as `Hex(5)HexNAc(4)NeuAc(2)`."
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "formula": {
+            "type": "string",
+            "description": "Neutral formula with the derivatization and the reducing end."
+          },
+          "neutral": {
+            "type": "number",
+            "description": "Its monoisotopic mass."
+          },
+          "adduct": {
+            "type": "string"
+          },
+          "mz": {
+            "type": "number",
+            "description": "Calculated m/z."
+          },
+          "err_ppm": {
+            "type": "number",
+            "description": "Observed minus calculated."
+          },
+          "composition": {
+            "type": "object",
+            "required": [
+              "confidence",
+              "leading",
+              "same_formula",
+              "shown",
+              "not_shown",
+              "against",
+              "explained_peaks",
+              "explained_share"
+            ],
+            "properties": {
+              "confidence": {
+                "enum": [
+                  "fragments",
+                  "partial",
+                  "mass_only",
+                  "contradicted"
+                ],
+                "description": "`fragments`: three peaks or more with a fifth of the intensity are explained and each residue class is needed by one of them; `partial`: some classes are, or the MS2 tolerance is nominal; `mass_only`: no class is; `contradicted`: two marker ions of a class the composition does not have."
+              },
+              "leading": {
+                "type": "boolean",
+                "description": "Not told apart from the best candidate."
+              },
+              "same_formula": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Compositions with the same atoms: no mass accuracy separates them."
+              },
+              "shown": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "not_shown": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "against": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "residue",
+                    "mz"
+                  ],
+                  "properties": {
+                    "residue": {
+                      "type": "string"
+                    },
+                    "mz": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "explained_peaks": {
+                "type": "integer"
+              },
+              "explained_share": {
+                "type": "number",
+                "description": "Part of the intensity of the peaks used, 0 to 1."
+              }
+            }
+          },
+          "structure": {
+            "type": "object",
+            "required": [
+              "confidence",
+              "open",
+              "class_hints",
+              "wurcs"
+            ],
+            "properties": {
+              "confidence": {
+                "const": "unresolved"
+              },
+              "open": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "What the data do not settle."
+              },
+              "class_hints": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "class",
+                    "basis"
+                  ],
+                  "properties": {
+                    "class": {
+                      "enum": [
+                        "n_glycan_core",
+                        "high_mannose",
+                        "core_fucose",
+                        "sialylated"
+                      ]
+                    },
+                    "basis": {
+                      "enum": [
+                        "composition",
+                        "fragments"
+                      ]
+                    }
+                  }
+                },
+                "description": "Possible classes, never proven."
+              },
+              "wurcs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "WURCS 2.0 of the composition with every bond open; null for a labelled or reduced end and for residues other than Hex, HexNAc, dHex, NeuAc, NeuGc."
+              }
+            }
+          },
+          "fragments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "mz",
+                "y",
+                "ion",
+                "part",
+                "loss",
+                "charge",
+                "calc",
+                "err_ppm",
+                "others"
+              ],
+              "properties": {
+                "mz": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "ion": {
+                  "enum": [
+                    "B",
+                    "C",
+                    "Y",
+                    "Z",
+                    "B/Z",
+                    "C/Y",
+                    "marker"
+                  ]
+                },
+                "part": {
+                  "type": "string",
+                  "description": "Residues of the fragment."
+                },
+                "loss": {
+                  "type": "string"
+                },
+                "charge": {
+                  "type": "integer"
+                },
+                "calc": {
+                  "type": "number"
+                },
+                "err_ppm": {
+                  "type": "number"
+                },
+                "others": {
+                  "type": "integer",
+                  "description": "Other residue counts of this composition that explain the same peak."
+                }
+              }
+            },
+            "description": "The explained peaks, most intense first, at most 40."
+          }
+        }
+      }
+    }
+  }
+}

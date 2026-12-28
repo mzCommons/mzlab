@@ -18,6 +18,10 @@ Hover a peak to read its m/z and intensity; a click copies the m/z. Drag to zoom
 
 On an MS² spectrum the menu is shorter: "Formulas", "Losses" and the library search are at the top, the rest is under "More tools".
 
+## Glycan compositions
+
+"Glycan compositions…" in the right-click menu of a high-resolution spectrum lists the numbers of each type of monosaccharide that fit an ion. Choose the adducts, the derivatization, the reducing end and the residues to look for. On an MS² spectrum the table also says which residues the fragments show, and a click on a composition lists its fragments. Different compositions can have the same mass, and some have the same atoms: the table keeps them all. A residue that you do not list is never proposed, so "the only composition" means the only one among the residues searched. The method was checked on public spectra, but for large glycans an independent check is still missing. Sequence, branching and linkages are not determined. In the CLI use [ion glycan](../cli/ref-ion.md#ion-glycan).
+
 ## Direct infusion
 
 A file recorded by direct infusion (syringe, flow injection, nanospray) opens on the mean spectrum of the whole run. The XIC is off, because no compound is separated in time. mzLab recognises a run with MS1 scans only when the file name says so (for example "infusion" or "syringe") or when the method has no LC and the run is short. "Peak table" gives one row per ion, and the same table comes from the command line with [spectrum ions](../cli/ref-spectrum.md#spectrum-ions).
