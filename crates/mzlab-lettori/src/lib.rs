@@ -1,8 +1,7 @@
 //! Vendor readers compile into one WASM module per format family, separate from the web engine (docs/agenti/readers-module.md).
 //! Each family feature enables its `src/<family>/` implementations of `mzlab_core::readers::Lettore`. Core variants use `estesi`, off in the engine.
 use mzlab_core::error::Result;
-use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
-use mzlab_core::runfolder::holds_data;
+use mzlab_core::readers::{self, FileSet, Limits, Reader, ReaderEntry};
 
 #[cfg(any(feature = "andi", feature = "tutte"))]
 pub mod andi;
@@ -361,32 +360,6 @@ fn of_traces() -> Vec<&'static ReaderEntry> {
     v
 }
 
-/// Whether `v` reads an open format, which a converter may have written from a run.
-fn converted(v: &ReaderEntry) -> bool {
-    v.id.starts_with("mzml")
-        || v.id.starts_with("mzxml")
-        || ["mzdata", "imzml", "mz5", "mzpeak", "andi-ms"].contains(&v.id)
-}
-
-/// Pick the most confident reader, breaking ties by registry order. In run folders, try converted copies such as Bruker’s `analysis.mzXML` last.
-pub fn riconosci(fs: &mut FileSet) -> Option<&'static ReaderEntry> {
-    // only the app and the CLI have both kinds of readers in one build
-    let run =
-        cfg!(feature = "tutte") && holds_data(fs.members.iter().map(|m| (m.name.as_str(), m.dim)));
-    let mut best: Option<((bool, Fiducia), &'static ReaderEntry)> = None;
-    for v in registry()
-        .into_iter()
-        .filter(|v| v.contratto == readers::CONTRATTO)
-    {
-        let f = (v.riconosci)(fs);
-        let sure = (!(run && converted(v)), f);
-        if f > Fiducia::No && best.is_none_or(|(b, _)| sure > b) {
-            best = Some((sure, v));
-        }
-    }
-    best.map(|(_, v)| v)
-}
-
 /// Leave SRM handling to the engine except for Thermo RAW and crate-only formats, where `SrmFromScans` supplies chromatograms.
 /// All readers pass through `finite::Finished`, which rejects NaN and infinity.
 pub fn open_bare(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
@@ -513,6 +486,8 @@ pub fn found_in_folders() -> Vec<&'static str> {
     all
 }
 
+mod pick;
+pub use pick::riconosci;
 mod reasons;
 pub use reasons::reasons;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
