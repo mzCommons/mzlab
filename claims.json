@@ -27,6 +27,17 @@
     ],
     "seen": 1798491722
   },
+  "LR-WEAK-8837": {
+    "branch": "codex/lr-weak-8837",
+    "created": 1798491889,
+    "expires": 1798506289,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "crates/mzlab-feat/tests/lr_weak_recovery.rs"
+    ],
+    "seen": 1798491889
+  },
   "SHIMADZU-BLANK-TOLD": {
     "branch": "claude/shimadzu-blank-told",
     "checkout": "65cc0ab4e6c94d0eb168cac3c85eb3e4",
