@@ -58,30 +58,6 @@
     ],
     "seen": 1798472629
   },
-  "FLOW-NOMINAL-TENTATIVE": {
-    "branch": "claude/project-thread-3t1y31",
-    "checkout": "857c484fb5e443d8bb4b83fc5c7378aa",
-    "created": 1798471996,
-    "expires": 1798500796,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/tests/data/dig/dig_gates.json",
-      "crates/mzlab-feat/src/legacy/lr/balance.rs",
-      "crates/mzlab-feat/src/legacy/lr/balance_tests.rs",
-      "crates/mzlab-feat/src/legacy/lr/mod.rs",
-      "crates/mzlab-feat/src/legacy/lr/summary.rs",
-      "crates/mzlab-finder-lr-wasm/tests/lr_dig.rs",
-      "docs/agenti/flow-button.md",
-      "docs/agenti/mzfinder-lr.md",
-      "flow/lazy/flow-button-compound.js",
-      "flow/lazy/flow-button-result.js",
-      "flow/lazy/flow-button-rows.js",
-      "mzlab/web/lang/en/flow-compound.js",
-      "tests_e2e/e2e_flow_tentative.py"
-    ],
-    "seen": 1798471996
-  },
   "FLOW-STUDY-PARENT": {
     "branch": "codex/parent-evidence-9068",
     "checkout": "dc3ebf94c1714eedbde6f3b78895be6a",
