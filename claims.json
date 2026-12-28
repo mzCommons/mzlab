@@ -1,17 +1,4 @@
 {
-  "FLOW-STUDY-PARENT": {
-    "branch": "codex/parent-evidence-9068",
-    "checkout": "dc3ebf94c1714eedbde6f3b78895be6a",
-    "created": 1798473939,
-    "expires": 1798488339,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-ops/src/run/feat/parent_check.rs",
-      "crates/mzlab-ops/src/run/feat/parent_check_tests.rs"
-    ],
-    "seen": 1798473939
-  },
   "FLOW-WAIT-SHARES": {
     "branch": "claude/project-thread-mmq9yl",
     "checkout": "873ad405454b42a39166fe44b2980159",
