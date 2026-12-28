@@ -6,7 +6,7 @@ CLI), from `cargo metadata` (all targets) and the licence files in each crate. O
     python3 tools/third_party_notices.py --check    # exit 1 when Cargo.lock changed after the file was written (cheap, no network)
     python3 tools/third_party_notices.py --json     # the same list as JSON on stdout (crates + licence groups), nothing written
 
-The npm packages inside the Ketcher bundle follow, from tools/ketcher-npm.json (written by tools/ketcher_npm.py, which needs the network); --check
+The code copied into the repository and the WebView2 loader follow (OTHERS), then the npm packages inside the Ketcher bundle, from tools/ketcher-npm.json (written by tools/ketcher_npm.py, which needs the network); --check
 also fails when the bundle changed after that list was made, or the list after this file was written.
 
 Exit codes: 0 ok, 1 stale (--check), 4 cargo metadata failed."""
@@ -22,6 +22,11 @@ BEGIN, END = "=== mzlab:crates ===", "=== mzlab:text ==="      # exact lines; cr
 NPM_BEGIN, NPM_END = "=== mzlab:npm ===", "=== mzlab:npm-text ==="      # the npm packages of Ketcher: other separators, so the CLI's crate list stays crates only
 NPM = ROOT / "tools" / "ketcher-npm.json"
 NPM_MARK = "ketcher-npm-sha256: "
+OTHER = "=== mzlab:other ==="                         # compiled code that is no registry crate, or whose crate leaves out a text: (what it is, file with the text)
+OTHERS = (("OpenTFRaw 2.0.0, changed by mzLab (vendor/opentfraw/MODIFICHE-MZLAB.md)", "vendor/opentfraw/LICENSE"),
+          ("sci-form 3.3.0, embedding files changed by mzLab (vendor/sci-form-embed/MZLAB-CHANGES.md)", "vendor/sci-form-embed/LICENSE"),
+          ("OpenReadout BAF module, rules written anew in crates/mzlab-lettori/src/brukerbaf/", "crates/mzlab-lettori/src/brukerbaf/LICENSE-OPENREADOUT"),
+          ("Microsoft Edge WebView2 loader, inside the crate webview2-com-sys and the Windows app", "docs/licenses/LICENSE-WebView2.txt"))
 
 
 def npm_digest() -> str:
@@ -48,6 +53,13 @@ def render_npm() -> list[str]:
         out.append(NPM_BEGIN)
         out += [f"{p['name']} {p['version']} ({p['license']})" for p in members]
         out += [NPM_END, "\n\n".join(d["texts"][t] for t in ts) or "(this package ships no licence file: the licence expression above applies)", ""]
+    return out
+
+
+def render_others() -> list[str]:
+    out = [""]
+    for what, path in OTHERS:
+        out += [OTHER, what, "", (ROOT / path).read_text(encoding="utf-8").replace("\r\n", "\n").strip(), ""]
     return out
 
 
@@ -102,7 +114,7 @@ def render(cs):
         head.append(BEGIN)
         head += [f"{c['name']} {c['version']} ({c['license']})" for c in members]
         head += [END, text or "(this crate ships no licence file: the licence expression above applies)", ""]
-    return "\n".join(head + render_npm())
+    return "\n".join(head + render_others() + render_npm())
 
 
 def main(a):
