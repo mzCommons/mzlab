@@ -186,7 +186,6 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 #desk-updates:has(>.upd-section){width:min(360px,100vw - 24px);max-height:calc(100vh - 24px);box-sizing:border-box;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 5px 18px #0003;padding:14px}
 #desk-updates:has(>.upd-section) #updchip{margin-top:10px}
 #desk-updates .upd-section{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
-#desk-updates .upd-section::before{content:attr(data-part);display:block;color:var(--muted);margin-bottom:6px;font-weight:600}
 #desk-updates .upd-buttons{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:8px}
 #desk-updates .upd-buttons:empty{display:none}
 #desk-updates button{white-space:normal;min-height:32px;max-width:100%;overflow-wrap:anywhere}
