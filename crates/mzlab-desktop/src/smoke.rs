@@ -304,6 +304,11 @@ fn finish(app: &AppHandle, ok: bool, mut state: serde_json::Value) {
     if let (Some(o), Some(p)) = (state.as_object_mut(), app.try_state::<Pending>()) {
         o.insert("queued".into(), p.len().into());
     }
+    if let (Some(o), Some(win)) = (state.as_object_mut(), app.get_webview_window("main"))
+        && let Some(w) = crate::window_keep::check::look(&win)
+    {
+        o.insert("window".into(), w);
+    }
     if write_report(ok, state) {
         app.exit(if ok { 0 } else { 1 });
     }
