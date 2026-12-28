@@ -113,6 +113,31 @@
     ],
     "seen": 1798452807
   },
+  "PUBLICATION-LEGAL": {
+    "branch": "claude/project-thread-kwql8a",
+    "created": 1798453396,
+    "expires": 1798482196,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/desktop.yml",
+      ".gitignore",
+      "crates/mzlab-cli/src/cmd/licenses.rs",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "docs/agenti/rust-desktop.md",
+      "docs/licenses/LICENSE-WebView2.txt",
+      "docs/licenses/THIRD-PARTY-LICENSES.md",
+      "docs/licenses/THIRD-PARTY-NOTICES.txt",
+      "docs/manual/cli/ref-licenses.md",
+      "docs/schemi/licenses-1.json",
+      "tests/test_linux_notices.py",
+      "tests/test_third_party_notices.py",
+      "tools/linux_notices.py",
+      "tools/manual_cli.py",
+      "tools/third_party_notices.py"
+    ],
+    "seen": 1798453396
+  },
   "RUN-FOLDER-FOREIGN-FILE": {
     "branch": "claude/run-folder-foreign-file-9100",
     "checkout": "906db0df7c41484c8682b88b7bbab937",
