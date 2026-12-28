@@ -112,7 +112,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
-       mzlab-cli lib edit FILE.msp [--out PATH]   check, correct, filter an MSP library
+       mzlab-cli lib edit FILE.msp [--out PATH]   check, correct, filter MSP
        mzlab-cli lib find ...   library lookup
        mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries
@@ -129,7 +129,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
-       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE.zip] [--file NAME] [--all] [--force]   public files by link
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE] [--file NAME] [--all] [--force]   public files
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   HR peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
@@ -327,7 +327,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
-       mzlab-cli lib edit FILE.msp [--out PATH]   check, correct, filter an MSP library
+       mzlab-cli lib edit FILE.msp [--out PATH]   check, correct, filter MSP
        mzlab-cli lib find ...   library lookup
        mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries
@@ -344,7 +344,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
-       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE.zip] [--file NAME] [--all] [--force]   public files by link
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE] [--file NAME] [--all] [--force]   public files
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   HR peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
@@ -542,7 +542,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
-       mzlab-cli lib edit FILE.msp [--out PATH]   check, correct, filter an MSP library
+       mzlab-cli lib edit FILE.msp [--out PATH]   check, correct, filter MSP
        mzlab-cli lib find ...   library lookup
        mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries
@@ -559,7 +559,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   layout panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method against a file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
-       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE.zip] [--file NAME] [--all] [--force]   public files by link
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE] [--file NAME] [--all] [--force]   public files
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   HR peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N

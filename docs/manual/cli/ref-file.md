@@ -450,10 +450,10 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 
 ## `file fetch`
 
-Public files by link.
+Public files.
 
 ```
-mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE.zip] [--file NAME] [--all] [--force]
+mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE] [--file NAME] [--all] [--force]
 ```
 
 | Argument | Kind | Required |
