@@ -19,6 +19,8 @@ try:
             # the element itself, not a point read before: after an undo the panels still move, and Playwright clicks once the grip is in view and stable
             pg.evaluate_handle("(i) => { const q = stackOrder().at(i - 3); q.el.dispatchEvent(new MouseEvent('mouseover')); return q.el.querySelector('.arrange-grip'); }", i).as_element().click()
         def drag_to_right_of(src, dst):
+            # the panels fill the window: the target is brought to the top, with the header of the panel under it still in view
+            pg.evaluate("(i) => stackOrder().at(i - 3).el.scrollIntoView({block: 'center', behavior: 'instant'})", dst); frames(pg, 2)
             b = grip_box(src)
             t = pg.evaluate("(i) => { const r = stackOrder().at(i - 3).el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }", dst)
             pg.mouse.move(b[0], b[1]); pg.mouse.down(); pg.mouse.move(b[0] + 20, b[1] + 20, steps=3)

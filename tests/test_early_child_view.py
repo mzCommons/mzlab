@@ -18,7 +18,7 @@ for (const n of [2,3]) {
       const [c,s] = firstPlotHeights(height,gap,n===3);
       assert.ok(c>=190 && s>=190);
       const used = c+(n-1)*(s+gap);
-      const expected = Math.min(330+(n-1)*(310+gap), Math.max(height,190*n+(n-1)*gap));
+      const expected = Math.max(height,190*n+(n-1)*gap);
       assert.equal(used,expected);
     }
   }
