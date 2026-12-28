@@ -102,6 +102,7 @@
   },
   "WATERS-BLANK-TOLD": {
     "branch": "claude/waters-damage-told",
+    "checkout": "8ae3b67d1bf1423eaa58e3895d536605",
     "created": 1798484848,
     "expires": 1798513648,
     "lease": 28800,
