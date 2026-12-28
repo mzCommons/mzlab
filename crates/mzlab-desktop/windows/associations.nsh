@@ -34,6 +34,7 @@ SetCompressorDictSize 64
   !insertmacro ${DO} "rhit" "rhit"
   !insertmacro ${DO} "mcd" "mcd"
   !insertmacro ${DO} "qmp" "qmp"
+  !insertmacro ${DO} "ffc" "ffc"
   !insertmacro ${DO} "sac" "sac"
   !insertmacro ${DO} "raw" "raw"
   !insertmacro ${DO} "meth" "meth"

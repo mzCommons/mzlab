@@ -58,6 +58,8 @@ I18N.add("en", {
   "err.file.mbiDamaged": "This .mbi file cannot be read: it is damaged, cut short, or written in a layout this program does not read, so nothing was loaded. Copy the file again; if the notice remains, export the run to mzML and open that file.",
   "err.file.tofwerkDamaged": "This .h5 file cannot be read: it is not a run of the TOFWERK program TofDaq, or it is damaged, cut short or written in a layout this program does not read, so nothing was loaded. Copy the file again; if the notice remains, export the run to mzML and open that file.",
   "err.file.imzmlPair": "An imzML is two files, the .imzML and the .ibd with its spectra: open both together, with the same name and from the same folder ({name}).",
+  "err.file.fastflightSet": "{name} is the index of a JEOL AccuTOF run and was opened without its spectra, the .FFT of the same name. Open the two together, or their folder.",
+  "err.file.fastflightCalibration": "The calibration {name} cannot be used. Write one line for each known peak, its channel and its m/z, with at least two peaks; or one line that starts with polynomial, then the coefficients from the highest power down.",
   "err.file.aximaSet": "{name} is one of the three files of an Axima spectrum (.run, .raw and .cal, with the same name) and was opened without {missing}. Open the three together, from the same folder.",
   "err.file.imzmlOther": "{other} belongs to another image: its identifier is not the one of {name}. Look for the .ibd that was saved with this .imzML.",
   "err.file.textNotSpectrum": "{name} is a text in which no mass spectrum was found. If it holds two columns of m/z and intensity, write «m/z intensity» as its first line and open it again.",

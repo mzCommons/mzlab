@@ -15,6 +15,8 @@ mod common_baf;
 mod common_element;
 #[path = "../tests/common_exchange/mod.rs"]
 mod common_exchange;
+#[path = "../tests/common_fastflight/mod.rs"]
+mod common_fastflight;
 #[path = "../tests/common_flex/mod.rs"]
 mod common_flex;
 #[path = "../tests/common_ftms/mod.rs"]

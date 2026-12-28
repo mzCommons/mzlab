@@ -9,6 +9,7 @@ mod common_axima;
 mod common_baf;
 mod common_element;
 mod common_exchange;
+mod common_fastflight;
 mod common_flex;
 mod common_ftms;
 mod common_ims;
@@ -74,6 +75,7 @@ fn entries() -> Vec<Entry> {
         ("rare", ingressi_lettori::lettori_rare),
         ("traces", ingressi_lettori::lettori_traces),
         ("jcamp", ingressi_lettori::lettori_jcamp),
+        ("fastflight", ingressi_lettori::lettori_fastflight),
         ("axima", ingressi_lettori::lettori_axima),
         ("brukerftms", ingressi_lettori::lettori_brukerftms),
         ("exchange", ingressi_lettori::lettori_exchange),
