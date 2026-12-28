@@ -39,6 +39,7 @@
   },
   "FIGURE-VECTOR-PARITY": {
     "branch": "codex/figure-vector-parity-9087",
+    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
     "created": 1798501723,
     "expires": 1798516123,
     "lease": 14400,
