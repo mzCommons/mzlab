@@ -1,17 +1,4 @@
 {
-  "DATA-DDA-CLOSE": {
-    "branch": "codex/dda-close-9047",
-    "checkout": "41fe7709d57b4c1094456cda2173d6da",
-    "created": 1798498335,
-    "expires": 1798512735,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/pannelli.js",
-      "tests_e2e/e2e_pannelli_chiudi.py"
-    ],
-    "seen": 1798498335
-  },
   "FLOW-9071": {
     "branch": "codex/flow-9071",
     "checkout": "8b3ae2c1ff594b5a9720e40780a9916c",
