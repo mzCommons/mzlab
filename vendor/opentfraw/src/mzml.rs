@@ -286,7 +286,7 @@ pub fn scan_metadata_with(
                     .as_ref()
                     .map(|p| p.activation_energy_is_nce())
                     .unwrap_or(false);
-            // the number of an ETD or proton transfer reaction is a time, not an energy
+            // the number of an ETD, proton transfer or UVPD step is a time, not an energy
             let timed = |a: Option<Activation>| a.is_some_and(Activation::energy_is_time);
             let own_energy = reaction
                 .filter(|r| !timed(r.activation()))
