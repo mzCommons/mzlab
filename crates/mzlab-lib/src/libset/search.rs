@@ -145,7 +145,7 @@ impl<S: Source> LibSet<S> {
 
     /// Analogue search in the libraries of the mask (accumulators shared), best `o.top` by modified cosine.
     pub fn analogs(&self, q: &Query, o: &AnalogOpts, mask: u16) -> Result<Vec<SetHit<AnalogHit>>> {
-        self.analogs_in(q, o, mask, None, None)
+        self.analogs_in(q, o, mask, None, None, false)
     }
 
     /// `analogs` over the spectra `keep` admits (see `identity_where`).
@@ -156,7 +156,7 @@ impl<S: Source> LibSet<S> {
         mask: u16,
         keep: Keep,
     ) -> Result<Vec<SetHit<AnalogHit>>> {
-        self.analogs_in(q, o, mask, None, Some(keep))
+        self.analogs_in(q, o, mask, None, Some(keep), false)
     }
 
     /// `analogs` that drops a damaged library and lists it in `damaged` (see `identity_lenient`).
@@ -167,7 +167,17 @@ impl<S: Source> LibSet<S> {
         mask: u16,
         damaged: &mut Vec<u16>,
     ) -> Result<Vec<SetHit<AnalogHit>>> {
-        self.analogs_in(q, o, mask, Some(damaged), None)
+        self.analogs_in(q, o, mask, Some(damaged), None, false)
+    }
+
+    pub(crate) fn analogs_for_compounds(
+        &self,
+        q: &Query,
+        o: &AnalogOpts,
+        mask: u16,
+        damaged: &mut Vec<u16>,
+    ) -> Result<Vec<SetHit<AnalogHit>>> {
+        self.analogs_in(q, o, mask, Some(damaged), None, true)
     }
 
     fn analogs_in(
@@ -177,6 +187,7 @@ impl<S: Source> LibSet<S> {
         mask: u16,
         damaged: Option<&mut Vec<u16>>,
         keep: Option<Keep>,
+        ties: bool,
     ) -> Result<Vec<SetHit<AnalogHit>>> {
         let lenient = damaged.is_some();
         let mut all = Vec::new();
@@ -186,7 +197,11 @@ impl<S: Source> LibSet<S> {
             let admits = keep.map(|f| move |i: u32| f(k as u16, i));
             let admits = admits.as_ref().map(|f| f as &dyn Fn(u32) -> bool);
             let hits = self.tolerant(lenient, k, &mut bad, &mut first, |l| {
-                analogs_kept(l, q, o, &mut acc, admits)
+                if ties {
+                    crate::search::analog_candidates(l, q, o, &mut acc, None, true)
+                } else {
+                    analogs_kept(l, q, o, &mut acc, admits)
+                }
             })?;
             for h in hits {
                 let i = h.index;

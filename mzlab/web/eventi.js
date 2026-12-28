@@ -13,7 +13,51 @@ document.addEventListener("click", e => { if (!e.detail) /** @type {any} */ (e).
 // too. Not a blur: focus that goes to another element for a moment and is given back by code (a panel drawn again) is still the focus of the click
 document.addEventListener("keydown", e => { if (e.key === "Tab") document.querySelectorAll("canvas[data-ptr]").forEach(c => c.removeAttribute("data-ptr")); }, true);
 document.addEventListener("pointerdown", e => { document.querySelectorAll("canvas[data-ptr]").forEach(c => { if (c !== e.target) c.removeAttribute("data-ptr"); }); }, true);
+// A result card can scroll the plot away from the mouse mid-drag. Capture
+// only after mousedown has resolved the gesture to a peak border.
+/** @param {HTMLCanvasElement} cv @param {() => void} done */
+function borderCapture(cv, done) {
+  let mouseId = -1;
+  cv.addEventListener("pointerdown", e => { mouseId = e.pointerType === "mouse" ? e.pointerId : -1; });
+  const finish = (/** @type {PointerEvent} */ e) => {
+    if (e.pointerId !== mouseId) return;
+    mouseId = -1;
+    done();
+  };
+  cv.addEventListener("lostpointercapture", finish);
+  cv.addEventListener("pointercancel", finish);
+  return () => { if (mouseId !== -1) cv.setPointerCapture(mouseId); };
+}
+function chartKeys(p) {
+  const cv = p.cv;
+  // no dragging needed (WCAG 2.5.7): on the focused chart + and - zoom, [ and ] move the visible range, 0 shows everything
+  cv.addEventListener("keydown", e => {
+    const a = p._a; if (e.ctrlKey || e.metaKey || e.altKey || !a || !a.full || p.type === "map" || e.target !== cv) return;
+    const span = a.x1 - a.x0, c = p.cur != null && p.cur >= a.x0 && p.cur <= a.x1 ? p.cur : (a.x0 + a.x1) / 2;
+    const z = e.key === "+" || e.key === "=" ? [c - (c - a.x0) / 2, c + (a.x1 - c) / 2] : e.key === "-" || e.key === "_" ? [a.x0 - span / 2, a.x1 + span / 2]
+      : e.key === "[" ? [a.x0 - span / 4, a.x1 - span / 4] : e.key === "]" ? [a.x0 + span / 4, a.x1 + span / 4] : e.key === "0" ? [a.full[0], a.full[1]] : null;
+    if (!z) return;
+    e.preventDefault(); pushZh(p); p.zoom = clampView(z[0], z[1], a.full[0], a.full[1]); draw(p); uiSave();
+  });
+  cv.addEventListener("keydown", e => {        // Shift+F10 and the Menu key: the menu of the right click (WCAG 2.1.1); the map has its own (mappa.js)
+    if (e.target !== cv || p.type === "map" || !(e.key === "ContextMenu" || e.key === "F10" && e.shiftKey)) return;
+    e.preventDefault(); e.stopPropagation(); kbdMenu(p);
+  });
+}
+// Keep the scroll room in sync even when a tool is restored without a toolbar click.
+/** @param {Pannello} p */
+function trackIntegrationMode(p) {
+  let mode = p.imode;
+  const sync = () => p.el.classList.toggle("integrating", mode === "auto" || mode === "man");
+  Object.defineProperty(p, "imode", {
+    configurable: true, enumerable: true,
+    get() { return mode; },
+    set(value) { mode = value; sync(); }
+  });
+  sync();
+}
 function attach(p) {
+  if (p._mode) trackIntegrationMode(p);
   const cv = p.cv;
   let drag = null;
   // pixel -> axis value, always inside the real range of the data (no negative RT, nothing beyond the last scan): selection, zoom, integration, cursor
@@ -121,6 +165,7 @@ function attach(p) {
   if (p.type === "spec" && window.PEAKINFO) PEAKINFO.attach(p);
   cv.addEventListener("pointerdown", () => { cv.dataset.ptr = "1"; });                       // a click gives the canvas focus: no ring for as long as the click keeps it (arrow keys and +/- on it must not draw a box); Tab to it later shows the ring
   cv.onmouseleave = e => { if (p.type === "map" && window.MAPPA) MAPPA.leave(p); if (p.type === "spec" && window.XICLENS) XICLENS.leave(p, e); if (p._mk != null) { p._mk = null; drawSoon(p); } axisHint(null, {}); pendHint(p, {}); hideHover(p); lb.hidden = true; if (p.rd) p.rd.textContent = p._msg && p.cur != null ? p._msg : ""; };   // the map clears its chip and dot first, so a throw below cannot leave them on; no leftover "m/z 289.2": only the useful scan message stays while the cursor is there
+  const captureBorder = borderCapture(cv, () => { if (drag && drag.edge) p._up(null); });
   cv.onmousedown = e => {
     if (e.button !== 0 || !p._a) return; const bb = cv.getBoundingClientRect(), px = e.clientX - bb.left, py = e.clientY - bb.top, a = p._a;
     if (e.shiftKey) { e.preventDefault(); drag = { pan: true, x0: px, y0: py, g: ASSE.gest(true), z: [a.x0, a.x1], zy: a.map ? [a.y0, a.y1] : null, zo: p.zoom ? [...p.zoom] : null, zyo: p.zoomY ? [...p.zoomY] : null }; return; }
@@ -128,6 +173,7 @@ function attach(p) {
     if (yAxisZone(px, py)) { drag = { ya: true, y0: Math.max(M.t, Math.min(a.H - M.b, py)), y: py }; e.preventDefault(); return; }
     if (xAxisZone(px, py)) { drag = { xa: true, x0: px, x: px }; e.preventDefault(); return; }
     const fw = p.type !== "spec" && p.type !== "map" && FONDOP.gripAt(p, px, py), ed = edgeAt(px); if (fw) e.preventDefault(); drag = fw ? { fw: FONDOP.begin(p, xd(px)) } : ed ? { edge: ed } : onCur(px) && !p.imode ? { cursor: true, x0: px, x: px, y0: py } : { x0: px, x: px, y0: py, y: py, alt: e.altKey };
+    if (!fw && ed) captureBorder();
   };
   p._up = e => {
     if (!drag) return; const d = drag; drag = null; zr.hidden = true; if (d.ax !== undefined && window.MAPPA) MAPPA.guide(p, null);
@@ -216,19 +262,7 @@ function attach(p) {
     if (!p.sel && ds && e.timeStamp - ds[1] < 800 && x >= ds[0][0] && x <= ds[0][1]) { p.sel = ds[0]; draw(p); }      // the first click of the pair cleared the range it was in: the double click is for that range
     await AZIONI.doubleClick({ view: p.type, p, x, k: p.type === "spec" ? 0 : nearestFile(p, x), near: hit && hit.ann, e, dbl: true, a: p._a, m: null, has: false });
   };
-  // no dragging needed (WCAG 2.5.7): on the focused chart + and - zoom, [ and ] move the visible range, 0 shows everything
-  cv.addEventListener("keydown", e => {
-    const a = p._a; if (e.ctrlKey || e.metaKey || e.altKey || !a || !a.full || p.type === "map" || e.target !== cv) return;
-    const span = a.x1 - a.x0, c = p.cur != null && p.cur >= a.x0 && p.cur <= a.x1 ? p.cur : (a.x0 + a.x1) / 2;
-    const z = e.key === "+" || e.key === "=" ? [c - (c - a.x0) / 2, c + (a.x1 - c) / 2] : e.key === "-" || e.key === "_" ? [a.x0 - span / 2, a.x1 + span / 2]
-      : e.key === "[" ? [a.x0 - span / 4, a.x1 - span / 4] : e.key === "]" ? [a.x0 + span / 4, a.x1 + span / 4] : e.key === "0" ? [a.full[0], a.full[1]] : null;
-    if (!z) return;
-    e.preventDefault(); pushZh(p); p.zoom = clampView(z[0], z[1], a.full[0], a.full[1]); draw(p); uiSave();
-  });
-  cv.addEventListener("keydown", e => {        // Shift+F10 and the Menu key: the menu of the right click (WCAG 2.1.1); the map has its own (mappa.js)
-    if (e.target !== cv || p.type === "map" || !(e.key === "ContextMenu" || e.key === "F10" && e.shiftKey)) return;
-    e.preventDefault(); e.stopPropagation(); kbdMenu(p);
-  });
+  chartKeys(p);
   cv.oncontextmenu = e => { if (p.type === "map" && window.MAPPA && MAPPA.ctx(p, e, rect(e), recty(e))) return; if (p.type === "spec" && p._a && measCtx(p, rect(e), recty(e))) { e.preventDefault(); hideHover(p); return; } hideHover(p); const pk = window.ETPK && ETPK.hit(p, rect(e), recty(e)); if (pk) ctxFor(p, e, pk.rt, pk.ax, pk.ay); else ctxFor(p, e, xd(rect(e)), rect(e), recty(e)); };   // map: right click locks (mappa.js)
   if (p.type === "map" && window.MAPPA) MAPPA.init(p);
 }

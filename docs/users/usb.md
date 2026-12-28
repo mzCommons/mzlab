@@ -36,7 +36,9 @@ If the PC has no WebView2 and you cannot install it, put a copy on the stick (ab
 mzLab finds the copy at the next start. This copy does not update itself: replace it now and then with a newer one. It does not work from a network folder.
 
 ## Older PCs
-Windows 7, Windows 8.1 and old Linux systems cannot run the app. Use the [site](https://mzcommons.github.io/mzlab/) in a browser, or the command line program, which has no dependencies.
+Windows 7, Windows 8.1 and old Linux systems cannot run the app.
+- **Windows 7 and 8.1**: use the [site](https://mzcommons.github.io/mzlab/) in Firefox 115 ESR, the last Firefox for these systems. Chrome and Edge stop at version 109 there: some colours are missing. The command line program does not start on Windows 7, so the steps below do not work there. A package for a Windows 7 PC with no internet is [in preparation](https://github.com/mzCommons/mzlab/issues/8711).
+- **Old Linux**: use the site, or the command line program, which has no dependencies.
 
 To run the site from the stick with no internet:
 1. Unzip the `*-sito.zip` of the release and copy the command line program to the stick.

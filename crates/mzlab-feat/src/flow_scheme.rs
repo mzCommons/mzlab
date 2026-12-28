@@ -3,6 +3,9 @@
 //! network. Of the arcs that reach a product one is its main arc (`flow_scheme_tree`): it gives the column of the product and is the one the figure labels.
 //! Bytes in, two texts out: `flow run` and the `.wasm` `flowscheme` write the same bytes.
 
+mod evidence;
+pub use evidence::evidence_json;
+
 use std::collections::HashMap;
 
 use mzlab_core::error::{Error, Result};
@@ -141,6 +144,20 @@ fn add_network(
 /// The rows `tp.link` calls products, each with the change the interpretation gives it.
 fn changes(tp: &[u8], interp: &Rows, t: &Aligned) -> Result<Vec<(usize, Option<Value>)>> {
     let mut rows = Vec::new();
+    visit_products(tp, interp, t, |r, v| {
+        let change = v.and_then(|v| v.get("change").filter(|c| !c.is_null()).cloned());
+        rows.push((r, change));
+        Ok(())
+    })?;
+    Ok(rows)
+}
+
+fn visit_products(
+    tp: &[u8],
+    interp: &Rows,
+    t: &Aligned,
+    mut visit: impl FnMut(usize, Option<&Value>) -> Result<()>,
+) -> Result<()> {
     for r in (0..t.len())
         .filter(|&r| r != t.tp.parent_row as usize && t.tp.status.get(r) == Some(&ST_TP))
     {
@@ -152,10 +169,9 @@ fn changes(tp: &[u8], interp: &Rows, t: &Aligned) -> Result<Vec<(usize, Option<V
         if v.as_ref().is_some_and(|v| !text(v, "hidden").is_empty()) {
             continue;
         }
-        let change = v.and_then(|v| v.get("change").filter(|c| !c.is_null()).cloned());
-        rows.push((r, change));
+        visit(r, v.as_ref())?;
     }
-    Ok(rows)
+    Ok(())
 }
 
 /// The arcs of the interpretation: each product from the parent, or from the row the network tied it to.

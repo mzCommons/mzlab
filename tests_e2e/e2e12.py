@@ -54,9 +54,11 @@ with sync_playwright() as p:
         n = pg.evaluate(f"[E.panels[{xi}].ints.length, E.panels[{xi}]._a.sr.length]"); assert n[0] == n[1] and n[0] > 1, n
         pg.screenshot(path=SH + "122_integr.png")
         pg.evaluate(f"E.panels[{xi}].ints=[]"); bar_pick(pg, ".pnl.xic", "intf", index=2)
+        xbox = xp.locator("canvas").bounding_box()      # the first integration opened the table of the results, and the page moved to show it
         pg.mouse.click(xbox["x"] + xx, xbox["y"] + 120); pg.wait_for_timeout(600)
         assert pg.evaluate(f"E.panels[{xi}].ints.length") == 1
         bar(pg, ".pnl.xic", "iauto"); bar(pg, ".pnl.xic", "iman")
+        xbox = xp.locator("canvas").bounding_box()
         pg.mouse.move(xbox["x"] + pg.evaluate(f"E.panels[{xi}]._a.X(5)"), xbox["y"] + 100); pg.mouse.down(); pg.mouse.move(xbox["x"] + pg.evaluate(f"E.panels[{xi}]._a.X(6)"), xbox["y"] + 100, steps=5); pg.mouse.up(); pg.wait_for_timeout(500)
         assert pg.evaluate(f"E.panels[{xi}].ints.length") == 2 and pg.locator(".pnl.xic [data-a=itab], #pbar [data-a=itab]").count() == 0
         bar(pg, ".pnl.xic", "iman")

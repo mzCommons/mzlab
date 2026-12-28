@@ -78,6 +78,7 @@
     return { svg, at, unit, light: (/** @type {number[]} */ atoms) => paint(halo, atoms, 1, PIECE, "tp-piece") };
   }
 
+  U.productPicture = picture;
   /** The table of the peaks, by what they say, and the buttons that name the marks of the figure and go to their peaks. @param {any[][]} sides @param {number} digits @param {string} charge @param {(key: string, keep: boolean) => void} light @param {number} unexplained */
   function table(sides, digits, charge, light, unexplained) {
     const keys = /** @type {HTMLElement[]} */ ([]), out = box("table", "tp-peaks"), head = out.createTHead().insertRow(), two = sides[1].length > 0, rows = new Map();
