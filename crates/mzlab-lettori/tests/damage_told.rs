@@ -48,6 +48,8 @@ const PLACES: usize = 48;
 const NO_COUNT: &str = "nothing in the format says how much there was";
 const EMPTY: &str = "in a continuous image a pixel of zeros is an empty one (a processed one is told, open_imzml.rs)";
 const NO_END: &str = "cut right after a spectrum with all its points: some programs never write the end of a block";
+const QUIET: &str = "the invented counts have no noise, so zeros at the end are like the others (told in bruker_flex.rs, with noise)";
+const PLAIN: &str = "the invented frames are stored as they are; the packed ones of an instrument do not unpack from zeros, and are told";
 const OPEN: &str = "to fix (READER-SILENT-DAMAGE, #9130)";
 #[rustfmt::skip]
 const KNOWN: &[(&str, &str, &str, &str)] = &[
@@ -60,9 +62,9 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("agilent", "dataSim.ms", "blank", OPEN),
     ("andi", "cdf", "blank", OPEN),
     ("axima", "cal", "blank", OPEN),
-    ("bruker", "analysis.tdf_bin", "blank", OPEN),
-    ("bruker", "analysis.tsf_bin", "blank", OPEN),
-    ("brukerflex", "fid", "blank", OPEN),
+    ("bruker", "analysis.tdf_bin", "blank", PLAIN),
+    ("bruker", "analysis.tsf_bin", "blank", PLAIN),
+    ("brukerflex", "fid", "blank", QUIET),
     ("brukerftms", "apexAcquisition.method", "blank", OPEN),
     ("brukerftms", "apexAcquisition.method", "cut", OPEN),
     ("brukerftms", "scan.xml", "blank", OPEN),
@@ -86,8 +88,6 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("iontof", "itm", "cut", OPEN),
     ("iontof", "itmx", "blank", OPEN),
     ("iontof", "itmx", "cut", OPEN),
-    ("leco", "peg", "blank", OPEN),
-    ("leco", "smp", "blank", OPEN),
     ("jcamp", "jdx", "blank", NO_END),
     ("jcamp", "jdx", "cut", NO_END),
     ("rare", "bin", "blank", OPEN),
