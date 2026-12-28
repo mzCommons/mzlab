@@ -89,7 +89,10 @@ fn the_tables_equal_those_of_the_js_readers() {
             expected["lipidAnnotations"] = serde_json::json!([{
                 "columns":columns, "values":values, "id":"5", "featureIndex":linked.then_some(4),
                 "file":"annotazioni_pos.csv", "sha256":"abc", "row":5, "method":"matchedlipid",
-                "name":"FA 12:0", "score":"0.97", "adduct":"[M+H]+", "level":""
+                "name":"FA 12:0", "score":"0.97", "adduct":"[M+H]+", "level":"",
+                "structureFormat":"lipid-structure/1", "structureLevel":"molecular",
+                "lipidClass":"FA", "totalCarbons":12, "totalDoubleBonds":0,
+                "chainOrder":"single", "chains":["12:0"], "linkages":["free"], "bondPositions":[""]
             }]);
         }
         same(&got, &expected, name);

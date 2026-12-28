@@ -284,3 +284,179 @@ fn gas_loss_report_keeps_one_ion_with_alternatives_and_linked_sources() {
         assert!(d.get("sequential").unwrap().arr().is_empty());
     }
 }
+
+fn gas_path_fixture(
+    a: &str,
+    b: &str,
+    c: &str,
+) -> (mzlab_core::msngraph::Graph, mzlab_core::msntree_build::Tree) {
+    use mzlab_core::elements::{mass, parse_formula, ELECTRON};
+    use mzlab_core::msngraph::{build, Input, Options, Spettro};
+    use mzlab_core::msntree_build::{tree_of, Grouping};
+    let ion = |f: &str| mass(&parse_formula(f).unwrap()) - ELECTRON;
+    let path = [
+        (ion(a), "HCD".to_owned(), 25.0),
+        (ion(b), "CID".to_owned(), 30.0),
+    ];
+    let tree = tree_of(
+        [(1, None), (2, Some(&path[..1])), (3, Some(&path[..]))],
+        &Grouping::default(),
+    );
+    let peak = |f| Spettro {
+        mz: vec![ion(f)],
+        rel: vec![100.0],
+    };
+    let graph = build(
+        &Input {
+            tree: &tree,
+            ms1: Some(&peak(a)),
+            spettri: &[peak(b), peak(c)],
+            widths: &[],
+            polarita: 1,
+        },
+        &Options {
+            formula: Some("C3H7NO+H".into()),
+            ..Options::default()
+        },
+    );
+    (graph, tree)
+}
+
+#[test]
+fn loss_report_requires_measured_edges_and_matching_scan_ancestry() {
+    use mzlab_core::json::parse;
+    use mzlab_core::msngraph::{Activation, DirectFragment, Graph};
+    use mzlab_core::msntree_build::Tree;
+    use mzlab_feat::chem::loss_report::{observed_report, Acquired};
+    let (a, b, c) = ("C3H8NO", "C3H5O", "C2H5");
+    let (graph, tree) = gas_path_fixture(a, b, c);
+    let edge = |level| {
+        graph
+            .edges
+            .iter()
+            .position(|e| e.misure.iter().any(|m| m.level == level))
+            .unwrap()
+    };
+    let first = || Acquired {
+        edge: edge(2),
+        spectrum: 0,
+        ion: DirectFragment {
+            precursor: a,
+            product: b,
+            adduct: "[M+H]+",
+            product_charge: 1,
+            activation: Activation::Beam,
+        },
+    };
+    let next = || Acquired {
+        edge: edge(3),
+        spectrum: 1,
+        ion: DirectFragment {
+            precursor: b,
+            product: c,
+            activation: Activation::CidTrap,
+            ..first().ion
+        },
+    };
+    let check = |g: &Graph, t: &Tree, second| {
+        let text = observed_report(g, t, first(), Some(second), None).unwrap();
+        let doc = parse(text.as_bytes()).unwrap();
+        assert_eq!(doc.get("direct").unwrap().arr().len(), 2);
+        let linked = doc.get("linked").is_some();
+        assert_eq!(
+            doc.get("sequential").unwrap().arr().len(),
+            usize::from(linked)
+        );
+        linked
+    };
+    assert!(check(&graph, &tree, next()));
+    let mut other = tree.clone();
+    other.nodes[1].key[0].2 += 1.0;
+    assert!(!check(&graph, &other, next()));
+    other = tree.clone();
+    other.nodes[1].parent = None;
+    assert!(!check(&graph, &other, next()));
+    assert!(!check(&graph, &tree, first()));
+    let mut absent = graph.clone();
+    absent.edges[edge(3)].misure[0].rel = 0.0;
+    assert!(!check(&absent, &tree, next()));
+    let mut wrong = first();
+    wrong.ion.adduct = "[M+Na]+";
+    assert!(observed_report(&graph, &tree, wrong, None, None).is_none());
+    let mut wrong = first();
+    wrong.ion.product = c;
+    assert!(observed_report(&graph, &tree, wrong, None, None).is_none());
+    let mut wrong = first();
+    wrong.ion.product_charge = -1;
+    assert!(observed_report(&graph, &tree, wrong, None, None).is_none());
+    let mut wrong = first();
+    wrong.ion.activation = Activation::CidTrap;
+    assert!(observed_report(&graph, &tree, wrong, None, None).is_none());
+}
+
+#[test]
+fn gas_path_checks_the_source_and_each_contributing_scan() {
+    use mzlab_core::idxread::Scan;
+    use mzlab_core::json::parse;
+    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_feat::chem::loss_report::{source_report, Acquired, Source};
+    let (a, b, c) = ("C3H8NO", "C3H5O", "C2H5");
+    let (graph, tree) = gas_path_fixture(a, b, c);
+    let sha = "a".repeat(64);
+    let scan = |level| Scan {
+        level,
+        polarity: 1,
+        ..Scan::default()
+    };
+    let mut scans = [scan(1), scan(2), scan(3)];
+    let run = |rows: &[Scan], actual: &str, assigned: &str| {
+        let source = Source {
+            graph: &graph,
+            tree: &tree,
+            scans: rows,
+            sha256_idx: actual,
+        };
+        let ion = |level, precursor, product, activation| Acquired {
+            edge: graph
+                .edges
+                .iter()
+                .position(|e| e.misure.iter().any(|m| m.level == level))
+                .unwrap(),
+            spectrum: usize::from(level - 2),
+            ion: DirectFragment {
+                precursor,
+                product,
+                adduct: "[M+H]+",
+                product_charge: 1,
+                activation,
+            },
+        };
+        source_report(
+            &source,
+            assigned,
+            ion(2, a, b, Activation::Beam),
+            Some(ion(3, b, c, Activation::CidTrap)),
+            None,
+        )
+    };
+    let linked = |rows: &[Scan]| {
+        let text = run(rows, &sha, &sha).unwrap();
+        let doc = parse(text.as_bytes()).unwrap();
+        assert_eq!(doc.get("direct").unwrap().arr().len(), 2);
+        doc.get("linked").is_some()
+    };
+    assert!(linked(&scans));
+    assert!(run(&scans, &sha, &"b".repeat(64)).is_none());
+    assert!(run(&scans, "", "").is_none());
+    assert!(run(&scans[..1], &sha, &sha).is_none());
+    assert!(!linked(&scans[..2]));
+    scans[2].polarity = -1;
+    assert!(!linked(&scans));
+    scans[2] = scan(2);
+    assert!(!linked(&scans));
+    scans[1].charge = Some(2);
+    assert!(run(&scans, &sha, &sha).is_none());
+    scans[1] = scan(2);
+    scans[1].polarity = 0;
+    assert!(run(&scans, &sha, &sha).is_none());
+}

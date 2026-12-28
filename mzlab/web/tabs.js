@@ -166,18 +166,31 @@ function fitAutomaticPlots() {
   const room = Math.floor((innerHeight - rect.top - scrollY) / scale - padding - 16 - 4 - gaps);
   const n = plots.length, base = Math.max(190, Math.floor(room / n));
   const extra = Math.max(0, room - base * n);
+  // Wrapped touch controls can leave less than the canvas minimum inside the
+  // clipped card. Measure before writing heights and let the page scroll.
+  const floors = plots.map(p => {
+    const min = parseFloat(getComputedStyle(p.cv).minHeight) || 0;
+    return Math.ceil(p.cv.offsetTop + min + p.el.offsetHeight - p.el.clientHeight);
+  });
   let changed = false;
   plots.forEach((p, i) => {
-    const h = base + (i < extra ? 1 : 0);
+    const h = Math.max(floors[i], base + (i < extra ? 1 : 0));
     if (p.h === h) return;
     p.h = h; autoPlotHeight.set(p, h); changed = true;
   });
   if (changed) { relayout(); fitHost(); } // the existing size observers redraw the canvases
 }
 let watchingPlotSize = false;
+// Crossing the dock breakpoint can paint before the window resize listener.
+function fitPlotHeightsNow() {
+  if (!watchingPlotSize) return;
+  FRAME.cancel(plotFitFrame);
+  fitAutomaticPlots();
+}
 function trackAutomaticPlots(/** @type {Pannello[]} */ plots) {
   if (!watchingPlotSize) {
-    addEventListener("resize", schedulePlotFit);
+    // Fit heights alongside fitWidth, before drawSized paints the next frame.
+    addEventListener("resize", fitPlotHeightsNow);
     document.addEventListener("fullscreenchange", schedulePlotFit);
     FRAME.ro(Q("#v-workspace"), schedulePlotFit);
     FRAME.ro(Q("#dpanels"), schedulePlotFit);
