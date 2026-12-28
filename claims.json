@@ -139,23 +139,6 @@
     ],
     "seen": 1798453396
   },
-  "RUN-FOLDER-FOREIGN-FILE": {
-    "branch": "claude/run-folder-foreign-file-9100",
-    "checkout": "906db0df7c41484c8682b88b7bbab937",
-    "created": 1798452926,
-    "expires": 1798474526,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/runfolder.rs",
-      "crates/mzlab-lettori/src/lib.rs",
-      "crates/mzlab-lettori/src/pick.rs",
-      "crates/mzlab-lettori/tests/run_folder_export.rs",
-      "docs/agenti/readers-module.md",
-      "docs/manual/files/formats.md"
-    ],
-    "seen": 1798452926
-  },
   "SHORT-COPY-REST": {
     "branch": "claude/short-copy-rest",
     "checkout": "451c5dee9e084d6c9d5326a64b5d3098",
