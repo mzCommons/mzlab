@@ -19,7 +19,16 @@
   const shift = (/** @type {Ctx} */ c) => !!(c.e && c.e.shiftKey), uv = (/** @type {Ctx} */ c) => !!c.p.uv, xw = (/** @type {Ctx} */ c) => xwc().then((/** @type {any} */ m) => m.press(c.p, shift(c))), lens = (/** @type {Ctx} */ c) => !!window.XICBTN && XICBTN.lens.ok(c.p);
   const pop = (/** @type {Ctx} */ c) => xwc().then((/** @type {any} */ m) => m.pop(c.p, c.b)), B = ' type="button"', P = ' aria-haspopup="dialog"';
   const W = (/** @type {string} */ n) => /** @type {any} */ (window)[n];
-  const mode = (/** @type {string} */ m) => (/** @type {Ctx} */ c) => c.p._mode(m);
+  const mode = (/** @type {string} */ m) => (/** @type {Ctx} */ c) => {
+    const p = c.p;
+    p._mode(m);
+    if (p.imode !== m || m === "zoom") return;
+    // The shared toolbar stays visible when a new panel pushes the chart below the fold.
+    const r = p.cv.getBoundingClientRect();
+    if (r.bottom > innerHeight || r.top < hdrH()) {
+      p.cv.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    }
+  };
   const XU = (/** @type {Ctx} */ c) => window.XICBTN ? XICBTN.ui(c.p) : { vis: !c.p.uv, off: false, pend: false, tip: T("xicbtn.title"), ion: null };   // the XIC button of a spectrum (xic-spettro.js)
   const zoomed = (/** @type {Ctx} */ c) => !!(c.p._a && (c.p.zoom || c.p.zoomY)), full = (/** @type {Ctx} */ c) => !!c.p.el?.classList.contains("max"), dw = (/** @type {Ctx} */ c) => c.p._dwUi;
   /** @typedef {any} Ctx
