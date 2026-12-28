@@ -1,4 +1,5 @@
 """macOS desktop app: the header leaves room for the traffic lights (overlay title bar) in the page that prepare.py really builds."""
+import json
 import re
 from pathlib import Path
 
@@ -88,6 +89,17 @@ def test_empty_header_drags_and_double_click_zooms():
     assert "header-drag.js" in (ROOT / "crates/mzlab-desktop/prepare.py").read_text(encoding="utf-8")
     cap = (ROOT / "crates/mzlab-desktop/capabilities/default.json").read_text(encoding="utf-8")
     assert "core:window:allow-start-dragging" in cap and "core:window:allow-toggle-maximize" in cap
+
+
+def test_every_window_call_of_the_shim_is_allowed():
+    """The window of the shim tests is a fake that allows everything: the real one refuses a call with no permission, and F11 did nothing on Windows and Linux."""
+    app = ROOT / "crates/mzlab-desktop"
+    allowed = json.loads((app / "capabilities/default.json").read_text(encoding="utf-8"))["permissions"]
+    js = "\n".join(p.read_text(encoding="utf-8") for p in sorted((app / "shim").glob("*.js")))
+    calls = set(re.findall(r"\b(?:W|win|getCurrentWindow\(\))\.([a-z][A-Za-z]+)\(", js)) - {"onResized"}   # listening to events is in core:default
+    assert {"setFullscreen", "close", "minimize", "startDragging"} <= calls
+    missing = {c for c in calls if "core:window:allow-" + re.sub("[A-Z]", lambda m: "-" + m[0].lower(), c) not in allowed}
+    assert not missing, f"no permission in capabilities/default.json: {sorted(missing)}"
 
 
 def test_free_space_of_tab_strip_and_toolbar_drags():
