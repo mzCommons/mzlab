@@ -42,22 +42,5 @@
       "tests_e2e/e2e_docs_panel.py"
     ],
     "seen": 1798482897
-  },
-  "UI-ROLLOUT-TABLE": {
-    "branch": "codex/table-menu-9079",
-    "checkout": "f784d0d788ef4038951c0df6e3bf3c8b",
-    "created": 1798479355,
-    "expires": 1798493755,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/lang/contesto/spectrum-list.json",
-      "mzlab/web/lang/en/spectrum-list.js",
-      "mzlab/web/spectrum-list-menu.js",
-      "mzlab/web/spectrum-list.js",
-      "tests_e2e/e2e_spectrum_list_menu.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1798479355
   }
 }
