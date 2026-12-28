@@ -39,6 +39,31 @@
     ],
     "seen": 1798500251
   },
+  "FLOW-CONDITIONS": {
+    "branch": "claude/project-thread-6dba75",
+    "created": 1798501527,
+    "expires": 1798515927,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/data/flow-presets-1.json",
+      "crates/mzlab-core/src/flow/auto_conditions.rs",
+      "crates/mzlab-core/src/flow/auto_conditions_tests.rs",
+      "crates/mzlab-core/src/flow/auto_rows.rs",
+      "crates/mzlab-core/src/flow/batch_own.rs",
+      "crates/mzlab-feat-wasm/src/run_conditions.rs",
+      "crates/mzlab-feat/src/flow_conditions.rs",
+      "crates/mzlab-feat/tests/conditions.rs",
+      "docs/agenti/flow-conditions.md",
+      "docs/schemi/conditions-1.json",
+      "flow/lazy/flow-button-conditions.js",
+      "flow/lazy/flow-button-dialog.js",
+      "flow/lazy/flow-button-files.js",
+      "flow/lazy/flow-button-result.js",
+      "flow/lazy/flow-web-stat.js"
+    ],
+    "seen": 1798501527
+  },
   "FLOW-KINETICS-PARALLEL": {
     "branch": "claude/project-thread-ngfgrp",
     "checkout": "8ae411928f374bd6b3cac79ce91988fc",
