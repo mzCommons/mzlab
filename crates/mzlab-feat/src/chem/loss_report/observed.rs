@@ -102,3 +102,53 @@ pub fn observed_report(
         candidate,
     ))
 }
+
+/// The scan table and index identity used to build this graph and tree.
+pub struct Source<'a> {
+    pub graph: &'a Graph,
+    pub tree: &'a Tree,
+    pub scans: &'a [mzlab_core::idxread::Scan],
+    pub sha256_idx: &'a str,
+}
+
+impl Source<'_> {
+    fn matches(&self, a: &Acquired<'_>) -> bool {
+        let Some(node) = self.tree.nodes.get(a.spectrum) else {
+            return false;
+        };
+        // A consensus node can pool scans with the same path across polarities.
+        // The graph's majority sign cannot resolve such a mixture.
+        node.scans.iter().all(|&i| {
+            self.scans.get(i).is_some_and(|s| {
+                s.level == node.level
+                    && s.polarity == self.graph.polarita
+                    && s.charge.is_none_or(|z| z.unsigned_abs() == 1)
+            })
+        })
+    }
+}
+
+/// Bind one independently assigned path to its original index. A scan charge
+/// describes the selected precursor only. Product charge still comes from the assignment.
+pub fn source_report(
+    source: &Source<'_>,
+    assigned_sha256_idx: &str,
+    first: Acquired<'_>,
+    next: Option<Acquired<'_>>,
+    candidate: Option<&Mol>,
+) -> Option<String> {
+    if assigned_sha256_idx.len() != 64
+        || !assigned_sha256_idx.bytes().all(|b| b.is_ascii_hexdigit())
+        || assigned_sha256_idx != source.sha256_idx
+        || !source.matches(&first)
+    {
+        return None;
+    }
+    observed_report(
+        source.graph,
+        source.tree,
+        first,
+        next.filter(|a| source.matches(a)),
+        candidate,
+    )
+}
