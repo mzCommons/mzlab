@@ -39,26 +39,6 @@
     ],
     "seen": 1798500251
   },
-  "CHROM-MENU-LABELS": {
-    "branch": "claude/project-thread-a0ghvj",
-    "checkout": "72b4530d86b248eb815de2560387471d",
-    "created": 1798500334,
-    "expires": 1798514734,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "docs/agenti/instrument-log.md",
-      "mzlab/web/canali.js",
-      "mzlab/web/lang/contesto/channels.json",
-      "mzlab/web/lang/en/channels.js",
-      "tests_e2e/e2e_canali.py",
-      "tests_e2e/e2e_canali_selettore.py",
-      "tests_e2e/e2e_due_pressioni.py",
-      "tests_e2e/e2e_registro.py"
-    ],
-    "seen": 1798500334
-  },
   "FLOW-CONDITIONS": {
     "branch": "claude/project-thread-6dba75",
     "checkout": "a6a03b27f6464de493767bdf150e87f9",
