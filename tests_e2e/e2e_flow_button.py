@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lib  # noqa: F401, E402
-from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview  # noqa: E402
+from lib_flow_drawing import PARENT_DRAW, check_activity, check_drawing, check_parent_preview, check_progress_text  # noqa: E402
 from lib_flow_files import check_ends, check_files, check_slow_download  # noqa: E402
 from lib_ring import check_rings  # noqa: E402
 
@@ -352,20 +352,6 @@ def check_full_disk(pg, modal, start, desktop):
     expect(modal.get_by_text("Use the desktop app.")).to_have_count(0 if desktop else 1)
     pg.evaluate("window.full = ''")
     modal.get_by_role("button", name="New run").click()
-
-
-def check_progress_text(running):
-    assert running.evaluate("""bar => {
-        const text = bar.querySelector("p"), step = text.querySelector("strong");
-        const original = step.textContent;
-        try {
-            step.textContent = "SampleGroup".repeat(6) + ": " + original;
-            return text.scrollWidth <= text.clientWidth + 1 &&
-                text.getBoundingClientRect().right <= bar.querySelector("button").getBoundingClientRect().left;
-        } finally {
-            step.textContent = original;
-        }
-    }"""), "long group names must wrap before Cancel"
 
 
 def check_run(pg, page, modal, start, desktop):
