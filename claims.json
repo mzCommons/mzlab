@@ -237,6 +237,7 @@
   },
   "ZIP-METHOD-XZ": {
     "branch": "claude/zip-method-xz",
+    "checkout": "765d8f3ea0d84d17bd9518ff7325dfcb",
     "created": 1798463125,
     "expires": 1798470325,
     "lease": 7200,
