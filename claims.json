@@ -125,34 +125,6 @@
     ],
     "seen": 1798463309
   },
-  "THERMO-BLANK-END": {
-    "branch": "claude/thermo-blank-end",
-    "checkout": "fac2707d2e0546ebb05146db479d6292",
-    "created": 1798468653,
-    "expires": 1798497453,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-lettori/src/open/np_rewrite.rs",
-      "crates/mzlab-lettori/tests/damage_told.rs",
-      "crates/mzlab-lettori/tests/thermo_blank_end.rs",
-      "crates/mzlab-rawsynth/README.md",
-      "crates/mzlab-rawsynth/src/writer.rs",
-      "docs/agenti/test.md",
-      "tests/test_rawsynth_msconvert.py",
-      "tools/rawsynth_msconvert.py",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/reader/blank.rs",
-      "vendor/opentfraw/src/reader/device_log.rs",
-      "vendor/opentfraw/src/reader/first.rs",
-      "vendor/opentfraw/src/reader/head.rs",
-      "vendor/opentfraw/src/reader/pda.rs",
-      "vendor/opentfraw/src/reader/tune.rs"
-    ],
-    "seen": 1798468653
-  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798462084,
