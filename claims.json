@@ -12,36 +12,5 @@
       "tests_e2e/dia_fixture.py"
     ],
     "seen": 1798476607
-  },
-  "MET-UNTARGET-ID": {
-    "branch": "claude/project-thread-0e4301",
-    "checkout": "63bf981b1696494c9decdd2b475c96e9",
-    "created": 1798477437,
-    "expires": 1798506237,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_formula_web_tests.rs",
-      "crates/mzlab-core/src/composition/score.rs",
-      "crates/mzlab-core/tests/composition_ions.rs",
-      "crates/mzlab-feat/src/flow_formula_ms2.rs",
-      "crates/mzlab-feat/src/untargeted/formula_id.rs",
-      "crates/mzlab-feat/tests/untargeted_formula_id.rs",
-      "docs/agenti/attributio-isotopi.md",
-      "docs/agenti/flow-quality.md",
-      "docs/agenti/rust-flow.md",
-      "docs/manual/hr/formulas.md",
-      "mzlab/chem/composition.py",
-      "tests/golden/e2e/e2e_lr.json.gz",
-      "tests/golden/ref/composizione.json",
-      "tests/golden/ref/composizione_rotta.json",
-      "tests/test_bench_flow.py",
-      "tests/test_composition.py",
-      "tests/test_isoscore.py",
-      "tools/bench/flow_identity.py",
-      "tools/bench/identity_series.py",
-      "tools/bench/run_flow.py"
-    ],
-    "seen": 1798477437
   }
 }
