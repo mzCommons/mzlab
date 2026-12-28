@@ -58,6 +58,7 @@ window.DESKUPD = (() => {
       box = document.createElement("div"); box.id = "updbox";
       mount(box, I18N.t("update.panel.components"));
     }
+    const hadFocus = box.contains(document.activeElement);
     box.innerHTML = (title ? `<div style="font-weight:600;margin-bottom:4px">${title}</div>` : "") + `<div role="status">${html}</div>` +
       `<div class="upd-buttons">${buttons.map(b => `<button type="button" data-a="${b[0]}">${b[1]}</button>`).join("")}</div>`;
     box.querySelectorAll("button").forEach(b => { b.onclick = () => ACT[b.dataset.a](); });
@@ -65,9 +66,21 @@ window.DESKUPD = (() => {
       const retry = document.createElement("button"); retry.type = "button"; retry.textContent = I18N.t("update.panel.retry");
       retry.onclick = () => check(false); box.lastElementChild.prepend(retry);
     }
+    // Follow the manual check through redraws only while focus remains here.
+    if (hadFocus) focusNotice();
     return box;
   }
-  const close = () => { if (typeof DESKRESTART !== "undefined") DESKRESTART.cancel(); if (box) { box.remove(); box = null; } };
+  function focusNotice() {
+    box.tabIndex = -1;
+    (box.querySelector("[data-a=close]") || box).focus();
+  }
+  function close() {
+    if (typeof DESKRESTART !== "undefined") DESKRESTART.cancel();
+    if (!box) return;
+    const restore = box.hasAttribute("data-from-settings");
+    box.remove(); box = null;
+    if (restore) document.getElementById("np-set")?.focus();
+  }
   const closeBtn = () => ["close", I18N.t("update.close")];
   // errors: lazy (aggiorna-errore.js)
   const fail = r => loadScript("aggiorna-errore.js").then(() => DESKUPDERR.fail({ show, closeBtn, box: () => box, ver: () => ver }, r), () => show(EH(I18N.t("update.error.io")), [closeBtn()]));
@@ -152,7 +165,13 @@ window.DESKUPD = (() => {
   const row = () => live() ? `<div class="imp-fld" title="${I18N.t("update.settings.title")}"><span>${I18N.t("update.settings.label")}</span><button id="uip-upd" class="imp-ib" type="button" aria-label="${I18N.t("update.settings.button")}" title="${I18N.t("update.settings.button")}">${window.IMPCOMP ? IMPCOMP.GICON.update : ""}</button></div>`
     + (window.IMPCOMP && !store ? IMPCOMP.sw(I18N.t("build.settings.label"), I18N.t("build.settings.title"), 'id="uip-build"', buildOn(), "") : "") : "";
   const bind = d => {
-    const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => { d.remove(); checkBoth(); };
+    const b = d.querySelector("#uip-upd"); if (b) b.onclick = () => {
+      d.remove(); checkBoth();
+      if (box?.isConnected) {
+        box.setAttribute("data-from-settings", "");
+        focusNotice();
+      } else document.getElementById("np-set")?.focus();
+    };
     const s = /** @type {HTMLInputElement | null} */ (d.querySelector("#uip-build"));
     if (s) s.onchange = () => {
       try { if (s.checked) localStorage.setItem(NOMI.KEY("build.on"), "1"); else localStorage.removeItem(NOMI.KEY("build.on")); } catch (_) { /* optional */ }
