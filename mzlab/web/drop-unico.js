@@ -64,7 +64,7 @@ const DROP = (() => {
       if (CartCarica.fromDrop({ dataTransfer: { files, items } })) { if (anywhere) setView("data"); return; }
       // a drop on a data target with no file that could be a library keeps the direct upload (no script to load first)
       if (!anywhere && !files.some(f => /\.(msp|msl|mgf|jsonl|ndjson|json|txt|mzlib)$/i.test(f.name))) { upload(files, "data"); return; }
-      loadScript("drop-biblioteca.js").then(() => window.DROPLIB.split(files)).catch(() => ({ libs: [], rest: files })).then(({ libs, rest }) => {
+      loadScript("drop-biblioteca.js").then(() => window.DROPLIB.split(files, anywhere)).catch(() => ({ libs: [], rest: files })).then(({ libs, rest }) => {
         if (libs.length) window.DROPLIB.add(libs);
         else if (!rest.length) { show("none"); return; }
         if (!rest.length) return;
@@ -73,7 +73,7 @@ const DROP = (() => {
         const ok = rest.filter(f => /\.(mzml|mzxml|raw|wiff|scan|gz|json|zip|dam)$/i.test(f.name) || ext.some((/** @type {string} */ s) => f.name.toLowerCase().endsWith(s)));
         if (!ok.length) { show("none"); return; }
         setView("data"); upload(ok, "data");
-        const n = rest.length - ok.length;
+        const n = files.length - libs.length - ok.length;
         if (n) window.toast(I18N.t(n === 1 ? "cart.ignored.one" : "cart.ignored", { n }));
       });
     };

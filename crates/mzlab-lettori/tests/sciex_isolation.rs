@@ -108,6 +108,15 @@ fn the_module_leaves_out_a_nan_cycle_and_counts_it() {
 }
 
 #[test]
+fn the_module_leaves_out_the_blank_cycles_and_keeps_a_measured_zero() {
+    let Some(d) = pairs("blank") else { return };
+    let (_, traces, lost) = result(open(&d, "mrm_blank").as_mut(), 0).unwrap();
+    assert!(!traces.is_empty() && traces.iter().all(|t| t.1.len() == 8 && t.1.contains(&0.0)));
+    assert_eq!((lost.declared, lost.read, lost.cause), (10, 8, DAMAGED));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
 fn the_module_gives_no_spectrum_from_zeroed_rows_and_keeps_a_sample_at_position_zero() {
     let Some(d) = pairs("zeri") else { return };
     let (scans, _, lost) = result(open(&d, "zeri").as_mut(), 1).unwrap();

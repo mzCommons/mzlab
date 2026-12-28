@@ -10,6 +10,7 @@ pub const NOT_DECODED: &str = "layout not decoded";
 pub const WITHOUT_TERM: &str = "no mzML term";
 pub const IDENTITY: &str = "identity, kept out of the mzML";
 pub const IN_METHOD: &str = "kept in method/1, not in the mzML";
+pub const IN_SCAN: &str = "kept in the header of a scan, not in the mzML";
 pub const UNTRIED: &str = "no file at hand to validate";
 pub const OUT_OF_MODEL: &str = "outside the mzML model";
 /// Left out unless the conversion asks for it: the file grows a lot.
@@ -26,6 +27,8 @@ pub const THERMO: &[(&str, &str)] = &[
         IN_METHOD,
     ),
     ("ion trap experiment settings (Scan Event N)", IN_METHOD),
+    ("noise and baseline of FT scans", IN_SCAN),
+    ("resolution and flags of each peak of FT scans", IN_SCAN),
     (
         "Q1 and Q3 isolation widths of the SRM transitions",
         IN_METHOD,
@@ -45,6 +48,10 @@ pub const AGILENT_EXT: &[(&str, &str)] = &[
     ),
 ];
 
+/// The header fields that come from the labels of an FT scan (`rawreader/labels.rs`): noise, baseline, resolutions and flags. The mzML does not write them, so they
+/// are not counted (`THERMO` declares them).
+const LABELS: &str = "thermo:";
+
 /// Scans looked at to count the fields: the first MS1 and the first MSn among the first rows.
 const ROWS: usize = 64;
 
@@ -62,7 +69,8 @@ pub(crate) fn resoconto(l: &mut dyn Reader, c: usize) -> Result<String> {
     }
     let mut fields: Vec<Field> = Vec::new();
     for k in ks {
-        fields.extend(l.scan_header(c, k)?);
+        let head = l.scan_header(c, k)?;
+        fields.extend(head.into_iter().filter(|f| !f.name.starts_with(LABELS)));
     }
     let mut names: Vec<&str> = Vec::new();
     for f in &fields {

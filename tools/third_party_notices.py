@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes THIRD-PARTY-NOTICES.txt: name, version, licence expression and licence text of every crate compiled into mzLab (site .wasm, desktop app,
+"""Writes docs/licenses/THIRD-PARTY-NOTICES.txt: name, version, licence expression and licence text of every crate compiled into mzLab (site .wasm, desktop app,
 CLI), from `cargo metadata` (all targets) and the licence files in each crate. One union file for the three products; each distinct licence file text is written once.
 
     python3 tools/third_party_notices.py            # write the file (needs the registry sources: cargo fetches them)
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-OUT = ROOT / "THIRD-PARTY-NOTICES.txt"
+OUT = ROOT / "docs" / "licenses" / "THIRD-PARTY-NOTICES.txt"
 LICENSE_FILE = re.compile(r"^(LICEN[CS]E|COPYING|UNLICENSE|NOTICE)", re.I)
 MARK = "lock-sha256: "
 BEGIN, END = "=== mzlab:crates ===", "=== mzlab:text ==="      # exact lines; crates/mzlab-cli/src/cmd/licenses.rs reads the crate list between them

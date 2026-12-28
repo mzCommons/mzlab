@@ -52,8 +52,19 @@ try:
             wait_for_js(pg, "document.getElementById('flx-llm-log').textContent.includes('Seven full-scan files from the recording')")
             assert "Explain these files" in pg.inner_text("#flx-llm-log")
             sent = pg.evaluate("document.getElementById('flx-llm-sent').textContent")
-            assert "proxy.invalid/v1/messages" in sent and '"flow_run"' not in sent and '"flow_propose_plan"' in sent, sent[:300]
+            assert "proxy.invalid/v1/messages" in sent and '"flow_run"' in sent and '"table_ms2"' in sent and "Explain these files" in sent, sent[:300]
         step("demo: «Try assistant» asks the consent, opens L1 with two chips, a chip sends its fixed text", demo_try)
+        def demo_late():
+            # the rows of a table and the MS2 peaks of a row are asked on their own, with their words, for this visit
+            for cls, words in (("rows", "Rows of your tables"), ("peaks", "MS2 peaks of a row")):
+                pg.evaluate("""c => { window.__late = null; import(new URL("static/llm/llm-consenso.js", document.baseURI).href).then(m => m.askConsent({ provider: "mzlab-demo", host: "x", model: "m",
+                    local: false, cost: "", classes: [c], T: (k, q) => I18N.t(k, q || {}) })).then(v => { window.__late = v; }); }""", cls)
+                pg.wait_for_selector("dialog[open]"); t = pg.inner_text("dialog[open]")
+                assert "Send this data too?" in t and words in t and "Cloudflare" in t and "this visit only" in t and "Turn the assistant on" not in t, t
+                if os.environ.get("SHOT"): pg.screenshot(path=os.environ["SHOT"] + cls + ".png")
+                pg.keyboard.press("Escape"); wait_for_js(pg, "window.__late === false")
+                assert cls not in pg.evaluate("sessionStorage.getItem('mzlab.llm.consensus')"), "a refusal is not stored"
+        step("demo: rows and MS2 peaks have a consent of their own", demo_late)
         def course_flow():
             # a context of its own without the service worker (it would serve settings.js past the route), with the switch of settings.js turned off
             c = r.b.new_context(service_workers="block", viewport={"width": 1500, "height": 1200}); q = c.new_page(); urls = []

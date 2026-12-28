@@ -12,7 +12,7 @@ button.x::before{content:"";display:block;width:12px;height:12px;background:curr
 .zl::after{content:attr(data-v);position:absolute;white-space:nowrap;font-size:calc(10.5px*var(--tz,1));color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 5px}.zl[data-v=""]::after{display:none}
 .zl.v::after{left:calc(100% + 8px);top:50%;transform:translateY(-50%)}.zl.h::after{left:calc(100% + 8px);top:-3px}
 .zl.hint{background:color-mix(in srgb,var(--zc) 8%,transparent);border:0;width:auto}.zl.hint.v{width:auto}.pnl .vl,.pnl .cl{position:absolute;width:0;border-left:1px dashed var(--muted);pointer-events:none;z-index:2}.pnl .vlt{position:absolute;top:0;left:4px;white-space:nowrap;font-size:calc(11px*var(--tz,1));line-height:1.3;padding:0 4px;border-radius:3px;color:var(--muted);background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);pointer-events:none}.pnl .vlt.lft{left:auto;right:4px}.pnl .vlt[hidden]{display:none}
-.pnl.pair-hi .cl,.pnl:has(.ppair:hover,.ppair:focus-visible) .cl{border-left-color:var(--accent)}   /* the pair lights in colour only: a thicker line read as a different cursor (owner, Dec 2026) */.pnl.pair-hi .clh,.pnl:has(.ppair:hover,.ppair:focus-visible) .clh{outline:2px solid var(--accent)}
+.pnl.pair-hi .cl,.pnl>.hd:has(>.ppair:is(:hover,:focus-visible))~.cl{border-left-color:var(--accent)}   /* the pair lights in colour only: a thicker line read as a different cursor (owner, Dec 2026) */.pnl.pair-hi .clh,.pnl>.hd:has(>.ppair:is(:hover,:focus-visible))~.clh{outline:2px solid var(--accent)}
 .pnl .pkhi{position:absolute;z-index:3;width:1px;background:var(--accent);opacity:.6;pointer-events:none}.pnl .pkhi[hidden]{display:none}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 dialog.tdati{max-width:min(92vw,820px);width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
@@ -95,3 +95,13 @@ dialog:not(:modal){position:relative}dialog .row{display:flex;gap:8px;justify-co
 /* follow menu of a linked spectrum: second, quieter line with the file and trace of each panel */
 #ctx .ctx-two{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:min(300px,100vw - 16px)}#ctx .ctx-two>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}#ctx .ctx-note{color:var(--muted);font-size:.85em}
 dialog#vl-save .bt,dialog#vl-apply .bt{min-width:24px;min-height:24px}dialog#vl-apply li{margin:2px 0}dialog#vl-apply ul .bt{width:100%;text-align:left}@media (pointer:coarse){dialog#vl-save .bt,dialog#vl-apply .bt,dialog#vl-apply input[type=radio]{min-width:40px;min-height:40px}}
+
+/* The panel number follows the active plot, independently of its linked partner. */
+#dpanels .pnl.act > .hd > .pnum{background:var(--accent);color:var(--on-accent)}
+/* Plot and List can both be on. Group them without moving the adjacent tools. */
+#dpanels .pnl .hd .sl-modes{background:var(--soft);border-radius:var(--r-ctl)}
+#dpanels .pnl:not(.act) .hd .sl-modes button[aria-pressed=true]{background:var(--panel);border-color:var(--muted);color:var(--ink)}
+#dpanels .pnl .hd .sl-modes button[aria-pressed=false]:hover{background:var(--panel);color:var(--accent)}
+@media (forced-colors:active){
+  #dpanels .pnl.act > .hd > .pnum{outline:2px solid Highlight;outline-offset:-2px}
+}

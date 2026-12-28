@@ -34,6 +34,7 @@ fn words(code: &str) -> &'static str {
         "repeated_ids" => "external id(s) on more than one row",
         "polarity" => "table without a polarity: give it with --polarity",
         "annotation_rows" => "annotation row(s) that match no feature and name",
+        "lipid_evidence" => "source lipid annotation(s) kept separately from identities",
         "lipid_rows" => "lipid annotation(s)",
         "library_rows" => "library match(es) of a feature that is not in the table",
         "propagated" => "name(s) propagated by the network",
@@ -131,11 +132,13 @@ pub fn losses(t: &Table, a: &Aligned, repeated: usize) -> Vec<Loss> {
         one("polarity", usize::from(t.pol == 0), false),
         one(
             "annotation_rows",
-            stat("annotationRows")
-                .saturating_sub(stat("annotationsMerged") + stat("lipidRowsDropped")),
+            stat("annotationRows").saturating_sub(
+                stat("annotationsMerged") + stat("lipidRowsDropped") + stat("lipidRowsRetained"),
+            ),
             false,
         ),
         one("no_ms2_names", t.left.unproven, false),
+        one("lipid_evidence", stat("lipidRowsRetained"), true),
         one("lipid_rows", stat("lipidRowsDropped"), false),
         one("library_rows", stat("gnpsUnmatched"), false),
         one("propagated", stat("gnpsPropagated"), false),

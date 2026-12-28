@@ -9,7 +9,7 @@ import { mountMolecule } from "./disegno-scheda.js"; import { ask as askRust } f
 import { shownPiece, mountSummary } from "./disegno-riepilogo.js";
 import { applyFont, mountFont, redrawHidden } from "./disegno-font.js";
 import { sideAutoHide, sideSlide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js"; import { mountVariable, variablesOf } from "./disegno-variabile.js";
-import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
+import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { rareParts } from "./disegno-rari.js"; import { watchLoad } from "./disegno-avvio.js";
 import { initCerca, nameToSmiles, laidOut, beside, addUndoable, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine, fragmentPreview } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
 import { labelMenu, copyRows } from "./disegno-copia.js"; import { logSImpossible } from "./solubility-check.js";
@@ -270,7 +270,7 @@ function applyTools() {
     let st = d.getElementById("tp-tools"); if (!st) { st = d.createElement("style"); st.id = "tp-tools"; d.head.appendChild(st); }
     st.textContent = off.length ? off.join(",") + "{display:none!important}" : "";
     // a group of the side toolbars whose buttons are all hidden would stay as an empty white box: it is hidden too
-    const w = /** @type {Window} */ (d.defaultView);
+    const w = /** @type {Window} */ (d.defaultView); rareParts(w, ch);
     d.querySelectorAll('[class*="LeftToolbar-module_buttons"] > *, [class*="RightToolbar-module_buttons"] > *').forEach((/** @type {HTMLElement} */ g) => {
       g.style.display = "";
       const bs = g.matches("[data-testid]") ? [g] : [...g.querySelectorAll("[data-testid]")];          // a bare button (periodic table) is its own group

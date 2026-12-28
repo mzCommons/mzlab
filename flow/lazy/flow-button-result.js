@@ -107,30 +107,40 @@
     for (const [k, v] of Object.entries(at)) el.setAttribute(k, String(typeof v === "number" ? Number(v.toFixed(1)) : v));
     return el;
   }
-  /** The areas of a row in one small drawing, from zero to its own largest: a curve when the samples have a time, else a bar for each file. A file without the signal is at zero.
-   * Nothing for one file. @param {any[]} files @param {string} samples the text of samples/1 @returns {{head: string, draw: (cells?: any[]) => Node} | null} */
+  /** A time course, else a bar per file. @param {any[]} files @param {string} samples the text of samples/1 */
   function trends(files, samples) {
     if (files.length < 2) return null;
-    const { of: at, unit } = times(samples), places = inTime(files, samples), timed = places.filter(i => at.has(files[i].file)), series = [...new Set(timed.map(i => at.get(files[i].file)))];
+    const { of: at, unit } = times(samples), places = inTime(files, samples);
+    const controls = new Set((samples && JSON.parse(samples).samples || []).filter((/** @type {any} */ s) => /^(blank|dark)/i.test(s.kind || "")).map((/** @type {any} */ s) => s.file));
+    const ordered = places.map(i => ({ i, file: files[i].file, time: controls.has(files[i].file) ? null : at.get(files[i].file) }));
+    const series = [...new Set(ordered.map(f => f.time).filter(Number.isFinite))];
     const curve = series.length > 1, from = series[0], span = (series.at(-1) - from) || 1;
-    const wide = Math.min(12, 88 / places.length);
-    // the replicates of one time are one point: their mean
-    const points = curve ? series.map(t => ({ x: 4 + 88 * (t - from) / span, name: t + " " + unit, of: timed.filter(i => at.get(files[i].file) === t) }))
-      : places.map((i, n) => ({ x: 4 + wide * n, name: files[i].file, of: [i] }));
+    const wide = Math.min(12, 88 / places.length), HIGH = 44, BASE = HIGH - 3;
+    const x = (/** @type {any} */ p) => 4 + 88 * (p.time - from) / span;
     return {
       head: curve ? I18N.t("flow.trend.time", { from, to: series.at(-1), unit }) : I18N.t("flow.trend.files"),
+      /** @param {any[]} [cells] */
       draw(cells = []) {
-        const areas = points.map(p => p.of.reduce((sum, i) => sum + (cells[i]?.area ?? 0), 0) / p.of.length), top = Math.max(...areas);
-        if (!(top > 0)) return document.createTextNode("—");
-        const said = I18N.t("flow.trend.top", { at: points[areas.indexOf(top)].name }), svg = mark("svg", { height: 24, role: "img", "aria-label": said, class: "flow-trend" }), y = (/** @type {number} */ a) => 21 - 18 * Math.max(0, a) / top;
-        const title = mark("title", {});
-        title.textContent = said;
-        // the lines take the width of the cell, the points stay round
-        const plot = mark("svg", { viewBox: "0 0 96 24", width: "100%", height: 24, preserveAspectRatio: "none" });
-        svg.append(title, plot);
-        if (curve) plot.append(mark("polyline", { points: points.map((p, n) => p.x.toFixed(1) + "," + y(areas[n]).toFixed(1)).join(" ") }));
-        for (const [n, p] of points.entries()) if (curve) svg.append(mark("circle", { cx: (p.x / .96).toFixed(1) + "%", cy: y(areas[n]), r: 2 }));
-          else plot.append(mark("rect", { x: p.x, y: Math.min(20.5, y(areas[n])), width: Math.max(.5, wide - 1), height: Math.max(.5, 21 - y(areas[n])) }));
+        const points = curve ? U.course.series(ordered, cells) : ordered.map(f => ({ ...f, area: cells[f.i]?.area }));
+        const top = Math.max(...points.map((/** @type {any} */ p) => Number.isFinite(p.area) ? p.area : -Infinity));
+        if (!Number.isFinite(top)) return document.createTextNode("—");
+        const best = points.find((/** @type {any} */ p) => p.area === top);
+        const said = I18N.t("flow.trend.top", { at: curve ? best.time + " " + unit : best.file });
+        const svg = mark("svg", { height: HIGH, role: "img", "aria-label": said, class: "flow-trend" });
+        const y = (/** @type {number} */ a) => BASE - (BASE - 5) * Math.max(0, a) / (top || 1);
+        // The lines take the width of the cell, the points stay round.
+        const plot = mark("svg", { viewBox: `0 0 96 ${HIGH}`, width: "100%", height: HIGH, preserveAspectRatio: "none" });
+        svg.append(plot);
+        if (curve) {
+          for (const part of U.course.segments(points, "plotted")) plot.append(mark("polyline", { points: part.map((/** @type {any} */ p) => x(p).toFixed(1) + "," + y(p.plotted).toFixed(1)).join(" ") }));
+          for (const p of points) svg.append(U.course.marker(mark("circle", { cx: (x(p) / .96).toFixed(1) + "%", cy: y(p.plotted ?? 0), r: p.area == null ? 2.5 : 2 }), p));
+          U.course.inspect(svg, points, unit, (/** @type {any} */ p) => x(p) / 96);
+        } else {
+          const title = mark("title", {});
+          title.textContent = said;
+          svg.prepend(title);
+          for (const [n, p] of points.entries()) if (Number.isFinite(p.area)) plot.append(mark("rect", { x: 4 + wide * n, y: Math.min(BASE - .5, y(p.area)), width: Math.max(.5, wide - 1), height: Math.max(.5, BASE - y(p.area)) }));
+        }
         return svg;
       },
     };
@@ -159,9 +169,13 @@
     submit.textContent = I18N.t("flow.mass.find");
     const reset = button(I18N.t("flow.mass.clear"), () => { form.reset(); shown(); mz.focus(); });
     form.append(submit, " ", reset, " ", note);
-    host.append(form);
+    const search = document.createElement("details"), action = node("summary", I18N.t("flow.mass.find"));
+    search.className = "flow-ion-search";
+    search.append(action, form);
+    host.append(search);
     function clear() {
       generation++;
+      action.textContent = I18N.t("flow.mass.find");
       note.textContent = "";
       hits.clear();
     }
@@ -171,6 +185,7 @@
     form.onsubmit = async event => {
       event.preventDefault();
       const run = ++generation;
+      action.textContent = I18N.t("flow.mass.find") + " · " + mz.value;
       for (const el of filters.children) el.setAttribute("aria-pressed", "false");
       note.textContent = I18N.t("flow.mass.busy");
       try {
@@ -200,7 +215,7 @@
       }
     };
     /** the m/z typed in the settings in the place of a molecule */
-    const start = () => { if (U.mass) { mz.value = U.mass; form.requestSubmit(); } };
+    const start = () => { if (U.mass) { search.open = true; mz.value = U.mass; form.requestSubmit(); } };
     return { hits, clear, start };
   }
   /** @param {HTMLElement} name @param {HTMLButtonElement} show @param {any[]} ions @param {any} r @param {number} digits */
@@ -249,9 +264,7 @@
   const nameOf = (r, status) => ({ name: (U.steps.named(r) && r.name) || proposed(r) && r.proposal.name || status || I18N.t("flow.start.signal") + " " + r.id, formula: r.proposal?.formula || "" });
   /** The box of the table: on a narrow screen it scrolls sideways, also from the keyboard. */
   function sideways() {
-    const box = node("div");
-    box.className = "flow-table";
-    box.tabIndex = 0;
+    const box = Object.assign(node("div"), { className: "flow-table", tabIndex: 0 });
     box.setAttribute("role", "region");
     box.setAttribute("aria-label", I18N.t("flow.start.flow.results"));
     return box;
@@ -265,6 +278,13 @@
     }
     return byId;
   }
+  /** @param {HTMLElement} name @param {any} about @param {any} r */
+  function evidenceLines(name, about, r) {
+    if (about.suspects(r).length) name.append(U.suspects.line(about.suspects(r)));
+    if (about.lists(r).length) name.append(U.lists.line(about.lists(r)));
+    if (about.others(r).length) name.append(U.pairs.line(about.others(r)));
+    name.append(U.traits.line(about.traits(r)) || "", U.course.line(about.course(r)) || "");
+  }
   /** @param {HTMLElement} host @param {any} doc @param {string} annot @param {number} digits decimals of m/z @param {Map<string, any>} other what SIRIUS and GNPS2 say of a row
    * @param {any} find the search by mass in the table @param {any} about what the page of a row needs of the run @param {string} samples the text of samples/1 */
   function table(host, doc, annot, digits, other, find, about, samples) {
@@ -272,61 +292,68 @@
     const filters = node("div"), view = sideways(), searched = doc.rows.some((/** @type {any} */ r) => r.tp && r.tp !== "none");
     const decisions = new Map(doc.review.map((/** @type {any} */ r) => [r.id, r]));
     const measures = new Map(doc.measures.map((/** @type {any} */ r) => [r.id, r.cells]));
+    const map = about.parent && searched ? U.overview.overview(products(doc), about.parent, about.arcs, (/** @type {any} */ r) => nameOf(r).name) : null;
+    about.controls = map && U.overview.controls(doc.files, samples, measures, about.polarity);
+    if (map) host.append(map.box, about.controls.missing ? node("small", about.controls.missing) : "");
     const { hits, clear, start } = massSearch(host, doc, find, filters, draw, digits === 1, about.change);
     const trend = trends(doc.files, samples);
     /** @param {any} r */
     const levelOf = r => decisions.get(r.id)?.decided || (byId.get(String(r.id))?.state === "clue" || r.level === "0" ? null : r.level);
     const course = U.course.columns(doc.rows, about.course);
-    // a column that would be empty, or repeat the names, is left out
     const levels = doc.rows.some(levelOf), statusOf = (/** @type {any} */ r) => statusText(byId.get(String(r.id))?.state);
     /** @param {any} r */
     const known = r => ({ ...about, doc, digits, samples, measures, role, name: (/** @type {any} */ x) => nameOf(x, statusOf(x)), mass: (/** @type {any} */ x) => massOf(x, digits),
       info: { status: statusOf(r), rivals: byId.get(String(r.id))?.rivals || [], decision: decisions.get(r.id), level: levelOf(r), said: other.get(String(r.id)) } });
     host.append(filters, view);
     /** @param {any[]} rows */
-    function draw(rows) {
-      const grid = document.createElement("table"), head = grid.createTHead().insertRow();
-      for (const h of [...heads(levels, trend?.head), ...course.map(c => c.head)]) {
+    function draw(rows, extra = /** @type {any[]} */ ([]), tp = false) {
+      const grid = document.createElement("table"), head = grid.createTHead().insertRow(), cols = [...course, ...extra];
+      for (const h of [...heads(levels, trend?.head), ...cols.map(c => c.head)]) {
         h.scope = "col";
         head.append(h);
       }
+      const previews = about.previews?.begin(tp && about.sites?.parent && head);
       const body = grid.createTBody();
       let limit = 0;
       const more = button(I18N.t("flow.start.show.more"), page);
+      map?.clear();
       view.replaceChildren(grid, more);
       function page() {
         for (const [i, r] of rows.slice(limit, limit + 100).entries()) {
           const tr = body.insertRow(), at = limit + i, said = other.get(String(r.id)), line = said && U.programs.line(said);
           tr.dataset.uid = r.row_uid;
           const show = button(titleOf(r, statusOf(r)), () => G.TPLAZY.load("flow-button-compound.js").then(() => U.compound.open(show, rows, at, known)));
+          if (product(r)) map?.bind(r, show);
           chem(show, show.textContent || "", { formulas: [r.proposal?.formula] });
           const name = tr.insertCell();
+          previews?.(tr.insertCell(), r, known(r), show);
           ionNames(name, show, hits.get(String(r.id)) || [], r, digits);
           // a product without a formula says how far it is from the molecule
           const far = isTp(r) && !proposed(r) && about.parent ? r.mz - about.parent.mz : 0;
           if (role(r)) name.append(node("small", role(r) + (far ? ", " + (far < 0 ? "\u2212" : "+") + Math.abs(far).toFixed(digits) + " Da" : "")));
+          const detected = isTp(r) && about.controls?.summaryOf(r);
+          if (detected) name.append(node("small", detected));
           if (line) name.append(line);
-          if (about.suspects(r).length) name.append(U.suspects.line(about.suspects(r)));
-          if (about.lists(r).length) name.append(U.lists.line(about.lists(r)));
-          if (about.others(r).length) name.append(U.pairs.line(about.others(r)));
-          name.append(U.traits.line(about.traits(r)) || "", U.course.line(about.course(r)) || "");
+          evidenceLines(name, about, r);
           if (levels) tr.append(node("td", levelOf(r) ?? "—"));
           tr.append(...values(r, digits, largest(doc.files, measures.get(r.id))));
           if (trend) tr.insertCell().append(trend.draw(measures.get(r.id)));
-          tr.append(...course.map(c => c.cell(r)));
+          tr.append(...cols.map(c => c.cell(r)));
         }
         limit += 100;
         more.hidden = limit >= rows.length;
       }
       page();
+      map?.refresh(rows, page);
     }
     /** @param {string} name @param {(r:any)=>boolean} match */
     function tab(name, match) {
-      const rows = match === product ? products(doc) : doc.rows.filter(match);
-      const b = button(name + " (" + rows.length + ")", () => {
+      const rows = () => match === product ? U.order.sort(products(doc)) : doc.rows.filter(match);
+      const mine = match === product ? U.order.columns(products(doc), () => draw(rows(), mine, true)) : [];
+      const b = button(name + " (" + rows().length + ")", () => {
         clear();
         for (const el of filters.children) { el.setAttribute("aria-pressed", String(el === b)); el.classList.toggle("was", el === b); }
-        draw(rows);
+        draw(rows(), mine, match === product);
       });
       b.setAttribute("aria-pressed", String(!filters.children.length));
       filters.append(b);
@@ -401,7 +428,8 @@
     const schemeId = plan?.plan.steps.find((/** @type {any} */ s) => s.step.startsWith("tp.scheme@"))?.id, scheme = schemeId && (group?.files || []).find((/** @type {any} */ f) => f.name === schemeId + ".svg")?.text;
     // a new run with the same choices, and Advanced on the setting (flow-button-canvas.js); null when the files of this result are not open
     const open = F.dataFiles?.() || [], change = open.length && g.files?.every((/** @type {any} */ f) => open.includes(f.file) || open.includes(F.diskOf(f.file))) ? (/** @type {any} */ set) => { U.goal = { group: g.group, ...set }; newRun(host, "find"); } : null;
-    const about = { F, change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
+    const arcs = schemeId && group?.files?.find((/** @type {any} */ f) => f.name === schemeId + ".csv")?.text;
+    const about = { previews: parent && U.productPreviews(), F, arcs, polarity: U.words.polarity(plan), change, order, parent, imported: group?.origin, scheme, sites: json('"schema":"sites/1"'), family: json('"format":"ionnet/1"'), formulas, suspects, traits, course: U.course.found(group?.files || [], doc.rows), courses: U.course.tabs(group?.files || []), lists: U.lists.found(group?.files || []), others: both.found(g.group), partner: both.row, o: { files, samples, unit, table: bytes, row, libraries, search: searched } };
     const draw = () => {
       const other = hits ? U.programs.index(hits) : new Map();
       doc.returned = other.size;
@@ -429,8 +457,9 @@
    * @param {HTMLElement} host @param {any} result @param {any} F @param {any[]} plans */
   async function results(host, result, F, plans) {
     const view = U.steps.row(true), files = view.panel("files"), out = view.panel("export"), tables = [];
+    view.box.classList.add("flow-complete");
     host.append(view.box);
-    await G.TPLAZY.load("flow-button-programs.js", "flow-button-export.js", "flow-button-methods.js", "flow-button-pairs.js");
+    await G.TPLAZY.load("flow-button-overview.js", "flow-button-previews.js", "flow-button-programs.js", "flow-button-export.js", "flow-button-methods.js", "flow-button-pairs.js");
     const both = await U.pairs.read(F, result.doc);
     U.words.signs(result.doc, plans);
     const partial = result.doc.groups.some((/** @type {any} */ g) => g.state === "partial");

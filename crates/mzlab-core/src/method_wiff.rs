@@ -471,6 +471,7 @@ mod log;
 mod model;
 mod sample_time;
 use filetime::filetime;
+pub use filetime::timestamp;
 use model::{field, find_ci, model_of};
 
 #[cfg(test)]

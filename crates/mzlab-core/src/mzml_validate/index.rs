@@ -18,6 +18,11 @@ fn hex(h: Sha1) -> String {
 pub(super) struct Tee<R: Read> {
     inner: BufReader<R>,
     sha: Sha1,
+    // Bound what quick-xml can append during one read_event_into, including
+    // bytes already fetched by BufReader for the previous event.
+    remaining: usize,
+    first: Option<u8>,
+    pub(super) exceeded: bool,
     /// The last consumed byte, held back so the hash of the prefix without it can be read too (ProteoWizard stops before the `>` of the tag).
     last: Option<u8>,
 }
@@ -27,8 +32,16 @@ impl<R: Read> Tee<R> {
         Tee {
             inner: BufReader::with_capacity(1 << 16, r),
             sha: Sha1::new(),
+            remaining: usize::MAX,
+            first: None,
+            exceeded: false,
             last: None,
         }
+    }
+
+    pub(super) fn begin_event(&mut self, limit: usize) {
+        self.remaining = limit;
+        self.first = None;
     }
 
     /// The SHA-1 (hex) of the bytes consumed so far.
@@ -57,18 +70,38 @@ impl<R: Read> Read for Tee<R> {
 
 impl<R: Read> BufRead for Tee<R> {
     fn fill_buf(&mut self) -> io::Result<&[u8]> {
-        self.inner.fill_buf()
+        let available = self.inner.fill_buf()?;
+        if self.exceeded || (self.remaining == 0 && !available.is_empty()) {
+            // quick-xml ends text by peeking at the next markup or reference.
+            // Do not expose an extra byte inside a tag, comment or reference.
+            if !self.exceeded
+                && self.first.is_some_and(|b| !matches!(b, b'<' | b'&'))
+                && matches!(available.first(), Some(b'<' | b'&'))
+            {
+                return Ok(&available[..1]);
+            }
+            self.exceeded = true;
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "XML event too large",
+            ));
+        }
+        Ok(&available[..available.len().min(self.remaining)])
     }
 
     fn consume(&mut self, amt: usize) {
         let b = self.inner.buffer();
         let got = &b[..amt.min(b.len())];
         if let Some((end, rest)) = got.split_last() {
+            self.first.get_or_insert(got[0]);
             if let Some(held) = self.last.replace(*end) {
                 self.sha.update([held]);
             }
             self.sha.update(rest);
         }
+        // A peek is free only if the delimiter stays in the buffer.
+        self.exceeded |= got.len() > self.remaining;
+        self.remaining = self.remaining.saturating_sub(got.len());
         self.inner.consume(amt);
     }
 }

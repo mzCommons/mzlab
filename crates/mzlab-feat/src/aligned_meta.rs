@@ -106,7 +106,11 @@ impl RowMeta {
     }
 
     pub fn heap_bytes(&self) -> usize {
-        (self.rt_lo.capacity() * 4) * 6 + self.charge.capacity() + self.qreason.capacity() + self.ms2_file.capacity() * 4 + self.iso_m1.capacity() * 4
+        (self.rt_lo.capacity() * 4) * 6
+            + self.charge.capacity()
+            + self.qreason.capacity()
+            + self.ms2_file.capacity() * 4
+            + self.iso_m1.capacity() * 4
     }
 }
 
@@ -134,5 +138,34 @@ impl RowIdent {
 
     pub fn heap_bytes(&self) -> usize {
         self.neutral.capacity() * 8 + self.ion.capacity() + self.src.capacity()
+    }
+}
+
+/// The band of ion mobility of each row (`row_split`: the isomers of one ion, a row each), in the unit of the files; NaN = open on that side, and on both
+/// for a row that is the whole ion. Empty for a table that was not split.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MobBand {
+    pub lo: Vec<f64>,
+    pub hi: Vec<f64>,
+}
+
+impl MobBand {
+    pub fn is_empty(&self) -> bool {
+        self.lo.is_empty()
+    }
+
+    pub fn push(&mut self, band: [f64; 2]) {
+        self.lo.push(band[0]);
+        self.hi.push(band[1]);
+    }
+
+    /// The band of `row`, `None` for the whole ion.
+    pub fn of(&self, row: usize) -> Option<[f64; 2]> {
+        let b = [*self.lo.get(row)?, *self.hi.get(row)?];
+        b.iter().any(|x| !x.is_nan()).then_some(b)
+    }
+
+    pub fn heap_bytes(&self) -> usize {
+        (self.lo.capacity() + self.hi.capacity()) * 8
     }
 }

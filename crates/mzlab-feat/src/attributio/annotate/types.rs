@@ -126,6 +126,8 @@ pub struct Feature {
     pub level_label: String,
     pub level_flag: Option<String>,
     pub high_conf_struct: bool,
+    /// Full InChIKey from the winning exact validated source (`SIRIUS`, exact `GNPS`, or exact `mzMine-library`), kept separate from legacy `inchikey_skeleton` reference parity.
+    pub inchikey: Option<String>,
     pub inchikey_skeleton: Option<String>,
     pub smiles: Option<String>,
     pub inchikey_source: Option<String>,

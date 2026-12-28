@@ -51,6 +51,17 @@ def exercise(page):
       const stereo = 'C[C@H](O)Cl';
       await ctrl.select({...ref, smiles:stereo});
       const ok = await ctrl.openDraw();
+      const {smilesSvg} = await import('/mol-svg.js');
+      const draw = s => smilesSvg(s, 260, 145, 'same');
+      for (const [left, right, plain] of [
+        [stereo, 'C[C@@H](O)Cl', 'CC(O)Cl'],
+        ['C/C=C/C', 'C/C=C' + String.fromCharCode(92) + 'C', 'CC=CC']
+      ]) {
+        const neutral = await draw(plain);
+        if (!neutral || await draw(left) !== neutral || await draw(right) !== neutral)
+          throw Error('Candidate drawing implies reference stereochemistry');
+      }
+      if (current.smiles !== stereo) throw Error('Reference changed');
       const values = [];
       for (const smiles of ['[13CH3]CO','[NH4+]','[Na+].[Cl-]','C1',null]) {
         await ctrl.select({...ref, smiles}, [{key:'x',value:1,source:'A'}, {key:'x',value:2,source:'B'}]);

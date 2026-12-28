@@ -3,6 +3,7 @@
 //!
 //! Request: `{"prec": 301.1, "pol": 1, "mz": [...], "it": [...], "tol": 10, "tol_unit": "ppm"|"da", "frag_da": 0.01, "frag_ppm": 0, "top": 15,
 //! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_sigma`, `ri_window` can be given (`matchres/ei.rs`); the defaults are listed in the schema notes of `libraries.md`.
+//! With `min_shared=1` (default), exact hits need a shared peak and a best score of at least 0.1. Set `min_shared=0` to remove both filters.
 
 use crate::error::{Error, Result};
 use crate::frag_tol::FragTol;
@@ -247,6 +248,17 @@ fn extras(
 ) -> Result<()> {
     if let Some(c) = crate::matchres::contam::parse(v) {
         crate::matchres::contam::tag(r, &c, identity);
+    }
+    if !v["ccs"].is_null() {
+        let observed = num(v, "ccs", 0.0)?;
+        if observed <= 0.0 {
+            return Err(bad("ccs"));
+        }
+        for hit in r.compounds.iter_mut().flat_map(|c| &mut c.spectra) {
+            hit.ccs_delta_pct = hit
+                .reference_ccs
+                .and_then(|n| crate::matchres::ccs_delta_pct(observed, n));
+        }
     }
     polymer_tag(r, v);
     compare_tag(r, v, frag)?;

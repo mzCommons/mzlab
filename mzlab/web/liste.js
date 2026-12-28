@@ -279,12 +279,12 @@ const LISTE = (() => {
       if (typeof indexedDB === "undefined") return res(null);
       try {
         // the schema is written once (qqq-db.js)
-        const { DB_NAME, DB_VER, upgrade } = await import("./qqq-db.js");
+        const { DB_NAME, DB_VER, upgrade, whenBlocked } = await import("./qqq-db.js");
         const req = indexedDB.open(DB_NAME, DB_VER);
         req.onupgradeneeded = () => upgrade(req.result);
         req.onsuccess = () => { const db = req.result; db.onversionchange = () => db.close(); res(db); };
         req.onerror = () => res(null);
-        req.onblocked = () => window.dispatchEvent(new Event("mzlab:db-blocked"));     // browser.js shows the same message as for the engine's own open
+        whenBlocked(req, () => window.dispatchEvent(new Event("mzlab:db-blocked")));     // browser.js shows the same message as for the engine's own open
       } catch (_) { res(null); }
     });
   }

@@ -68,7 +68,7 @@ try:
             text = review.inner_text()
             for l in doc["loss"]: assert l["code"] == "polarity" or f"{l['count']} {l['text']}" in text, l
             assert "--" not in text, "an option of the CLI on the page"
-            review.get_by_role("button", name="Cancel").click(); expect(go).to_have_count(0); expect(pg.locator("#flow-page")).to_contain_text("No file is open"); pick(*MZMINE)
+            review.get_by_role("button", name="Cancel").click(); expect(go).to_have_count(0); expect(pg.locator("#flow-page")).to_contain_text("Open data files to build a table of compounds."); pick(*MZMINE)
         step("the report says what the table holds and what it loses, before anything is made", reported)
 
         def opened():

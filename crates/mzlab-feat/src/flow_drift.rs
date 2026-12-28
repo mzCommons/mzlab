@@ -36,7 +36,18 @@ pub fn drift_text(
     let mut text = d.summary_json(&cols);
     text.pop();
     let mut o = Out::default();
-    o.raw(",\"factor\":[");
+    // The pooled QC CVs follow feature rows. The sorted batch summary
+    // alone cannot identify which batch supplied each factor column.
+    o.raw(",\"cv_before\":").floats(&d.cv_before);
+    o.raw(",\"cv_after\":").floats(&d.cv_after);
+    o.raw(",\"batch_by_column\":[");
+    for (k, label) in d.batch.iter().enumerate() {
+        if k > 0 {
+            o.raw(",");
+        }
+        o.str(label);
+    }
+    o.raw("],\"factor\":[");
     for r in 0..t.len() {
         o.raw(if r > 0 { "," } else { "" })
             .floats(&d.factor[r * t.n_files..(r + 1) * t.n_files]);

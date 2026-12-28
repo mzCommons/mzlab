@@ -11,6 +11,9 @@ use mzlab_core::runfolder::waters_data;
 
 use crate::Outcome;
 
+#[path = "batch_order.rs"]
+pub mod batch_order;
+
 pub const MAX_DEPTH: usize = 3;
 pub const CAP: usize = 3000;
 
@@ -22,8 +25,8 @@ usage: mzlab-cli file list DIR [--json] [--out PATH]
   --out PATH     write there instead of the standard output
 
 The answer is {\"schema\":\"folder/1\", \"root\", \"max_depth\", \"cap\", \"truncated\", \"items\": [{path, name, dir, kind, bundle, members, size, mtime}]},
-items in the order of their paths. kind: data (run files from the reader registry and the folders below), method (.dam .exp .lcm), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
-scan (a .wiff.scan or an .ibd, listed beside its .wiff or .imzML). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
+items in path order except that BatchLog.csv orders the .d runs of an Agilent .b folder. kind: data (run files from the reader registry and the folders below), method (.dam .exp .lcm), library (.msp .msl .mgf .mzlib .jsonl .ndjson), table (.csv .tsv),
+scan (a .wiff.scan, an .ibd, the .MSScan.bin of a .dx or the .raw of an Axima, listed beside its .wiff, .imzML, .dx or .run). bundle: null for a file; \"d\" for an Agilent .D or Bruker .d folder (any folder called *.d, whole or not: the
 loader says what is missing), \"waters-raw\" for a *.raw folder that holds a _FUNCnnn.DAT, \"bruker-flex\" for a MALDI sample (a folder of spots such as 0_B1); members = files inside a bundle (null for a file); size = bytes of
 the file or of all the members; mtime in ms since 1970 (latest member). Hidden names are skipped; depth 3, at most 3000 items (truncated tells).
 A bundle is one row and is not entered. Exit codes: 0 done; 2 usage; 4 DIR missing or not a folder.";
@@ -70,13 +73,14 @@ impl Item {
 }
 
 // Use the reader registry mirrored by lettori-famiglie.js. A folder, a method
-// and a scan companion are not standalone runs. Wrapped mzML is native only.
+// and a scan companion are not standalone runs. Wrapped mzML is native only. The
+// peak lists of a run stay beside it: they are runs only when named one by one.
 fn run_extensions() -> &'static [&'static str] {
     static RUNS: std::sync::OnceLock<Vec<&str>> = std::sync::OnceLock::new();
     RUNS.get_or_init(|| {
         mzlab_lettori::registry()
             .into_iter()
-            .filter(|r| r.id != "mzml-wrapped")
+            .filter(|r| !matches!(r.id, "mzml-wrapped" | "peak-text"))
             .flat_map(|r| r.estensioni.iter().copied())
             .filter(|e| !matches!(*e, ".d" | ".meth" | ".wiff.scan" | ".ibd"))
             .collect()
@@ -86,7 +90,7 @@ fn run_extensions() -> &'static [&'static str] {
 pub fn kind_of(name: &str) -> Option<&'static str> {
     let n = name.to_lowercase();
     let ends = |s: &[&str]| s.iter().any(|e| n.ends_with(e));
-    if ends(&[".wiff.scan", ".ibd"]) {
+    if ends(&[".wiff.scan", ".ibd"]) || mzlab_lettori::pair::is_dx_part(name) {
         Some("scan")
     } else if ends(run_extensions()) {
         Some("data")
@@ -147,12 +151,23 @@ fn bundle_of(name: &str, dir: &Path) -> Option<&'static str> {
     mzlab_lettori::folder::has_spots(dir).then_some("bruker-flex")
 }
 
-/// A `.ms` file that is not of ChemStation (its first bytes are 01 32), such as the text SIRIUS reads.
-fn foreign_ms(name: &str, path: &Path) -> bool {
+/// A `.ms` file that is not of ChemStation (its first bytes are 01 32), such as the text SIRIUS reads, or a `.dx` that is neither of OpenLab (a zip) nor a JCAMP-DX text; the
+/// same for the endings of Clarity, EZChrom, Isodat and UNICORN that other programs use. A `.dat` is not told here: the runs of one maker have no sign of their own.
+fn foreign(name: &str, path: &Path) -> bool {
     use std::io::Read;
+    let low = name.to_lowercase();
+    let signs: &[[u8; 2]] = match low.rsplit('.').next() {
+        Some("ms") => &[[0x01, 0x32]],
+        Some("dx") => &[*b"PK", *b"##"],
+        Some("prm") => &[[0x5a, 0xa5]],
+        Some("asc") => &[*b"Ve"],
+        Some("dxf" | "cf" | "did" | "caf" | "scn") => &[[0xff, 0xff]],
+        Some("res" | "result") => &[[0x11, 0x47], *b"PK"],
+        _ => return false,
+    };
     let mut head = [0u8; 2];
     let read = |b: &mut [u8]| fs::File::open(path).and_then(|mut f| f.read_exact(b));
-    name.to_lowercase().ends_with(".ms") && (read(&mut head).is_err() || head != [0x01, 0x32])
+    read(&mut head).is_err() || !signs.contains(&head)
 }
 
 /// Number of files, bytes and latest date of everything inside a bundle (hidden names skipped, as the loader does).
@@ -170,7 +185,13 @@ fn members(dir: &Path, acc: &mut (u64, u64, u64)) {
     }
 }
 
-fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
+fn walk(
+    root: &Path,
+    rel: &str,
+    depth: usize,
+    out: &mut Vec<Item>,
+    logs: &mut Vec<(String, PathBuf)>,
+) {
     let Ok(rd) = fs::read_dir(root.join(rel)) else {
         return;
     };
@@ -185,6 +206,9 @@ fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
             continue;
         }
         let Ok(mut meta) = e.metadata() else { continue };
+        if meta.is_file() && name.eq_ignore_ascii_case("BatchLog.csv") {
+            logs.push((rel.to_owned(), e.path()));
+        }
         if meta.is_symlink() {
             // a linked file or acquisition has the size of what it leads to; a link to another folder is not followed (it may go round)
             match fs::metadata(e.path()) {
@@ -207,9 +231,12 @@ fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
                     mtime: acc.2,
                 });
             } else if depth < MAX_DEPTH {
-                walk(root, &format!("{rel}{name}/"), depth + 1, out);
+                walk(root, &format!("{rel}{name}/"), depth + 1, out, logs);
             }
-        } else if let Some(kind) = kind_of(&name).filter(|_| !foreign_ms(&name, &e.path())) {
+        } else if let Some(mut kind) = kind_of(&name).filter(|_| !foreign(&name, &e.path())) {
+            if mzlab_lettori::pair::is_part_in_dir(&e.path()) {
+                kind = "scan";
+            }
             out.push(Item {
                 path: format!("{rel}{name}"),
                 name,
@@ -224,11 +251,15 @@ fn walk(root: &Path, rel: &str, depth: usize, out: &mut Vec<Item>) {
     }
 }
 
-/// The items of the folder, in the order of their paths.
+/// Path order, except for sibling runs ordered by an Agilent batch log.
 pub fn list(root: &Path) -> Vec<Item> {
     let mut out = Vec::new();
-    walk(root, "", 0, &mut out);
+    let mut logs = Vec::new();
+    walk(root, "", 0, &mut out, &mut logs);
     out.sort_by(|a, b| a.path.cmp(&b.path));
+    for (dir, log) in logs {
+        batch_order::listing(&dir, &log, &mut out);
+    }
     out
 }
 

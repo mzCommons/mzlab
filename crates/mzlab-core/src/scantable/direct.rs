@@ -78,6 +78,7 @@ impl Rows {
             rt_end: extra.rt_end.filter(|_| extra.combination.is_some()),
             detail: (!detail.is_empty()).then(|| Box::new(detail)),
         };
+        self.pixels.of_params(self.rows.len(), &extra.params);
         self.timed += usize::from(!extra.untimed);
         self.from_zero |= self.rows.is_empty() && extra.untimed;
         self.rows.push(row);

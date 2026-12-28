@@ -40,14 +40,16 @@ def test_counts_of_the_real_export_and_the_import_time():
     code = f"""globalThis.window = globalThis; const store = {{}}; globalThis.localStorage = {{ getItem: k => (k in store ? store[k] : null), setItem: (k, v) => {{ store[k] = String(v); }} }};
       globalThis.NOMI = require({str(WEB / 'nomi.js')!r}); require({str(WEB / 'livelli-1.js')!r}); require({str(WEB / 'livelli.js')!r}); const U = require({str(JS / '25_untarget.js')!r}); const fs = require('fs'); const P = {json.dumps({k: str(v) for k, v in paths.items()})};
       const rd = k => fs.readFileSync(P[k], 'utf8'); const out = {{}};
-      let t0 = Date.now(); const q = U.readMzmineQuant(rd('quant'), {{ pol: 1 }}); out.quant = q.features.length; out.quantMs = Date.now() - t0;
-      t0 = Date.now(); const t = U.readMzmineFull(rd('full'), {{ pol: 1 }}); out.full = t.features.length; out.fullMs = Date.now() - t0;
-      U.mergeMzmineAnnotations(t, rd('ann')); out.lipids = t.stats.lipidRowsDropped;
-      U.readGnpsLibrary(q, rd('gnps')); out.gnpsRows = q.stats.gnpsRows; out.gnpsAnalogs = q.stats.gnpsAnalogs;
+      const load = (...keys) => U.build(keys.map(k => ({{name: require('path').basename(P[k]), text: rd(k)}})), {{pol: 1}});
+      let t0 = Date.now(); const q = load('quant', 'gnps'); out.quant = q.features.length; out.quantMs = Date.now() - t0;
+      t0 = Date.now(); const t = load('full', 'ann'); out.full = t.features.length; out.fullMs = Date.now() - t0;
+      out.lipids = t.stats.lipidRowsRetained; out.saved = t.lipidAnnotations.length; out.dropped = t.stats.lipidRowsDropped;
+      out.gnpsRows = q.stats.gnpsRows; out.gnpsAnalogs = q.stats.gnpsAnalogs;
       console.log(JSON.stringify(out));"""
     t0 = time.time()
     p = subprocess.run(["node", "--max-old-space-size=4096", "-e", code], check=True, capture_output=True, encoding="utf-8")
     r = json.loads(p.stdout)
     assert r["quant"] == 16367 and r["gnpsRows"] == 1128 and r["gnpsAnalogs"] == 1006 and r["lipids"] == 52, r
+    assert r["saved"] == r["lipids"] and r["dropped"] == 0, r
     assert r["full"] == r["quant"], r
     print("import of the full table:", r["fullMs"], "ms; total", round(time.time() - t0, 1), "s")

@@ -472,3 +472,7 @@ pub(super) fn rows_by_uid(inputs: &Value) -> Result<std::collections::BTreeMap<&
     }
     Ok(out)
 }
+
+#[cfg(test)]
+#[path = "input_states_tests.rs"]
+mod states_tests;

@@ -143,7 +143,7 @@ fn the_configuration_names_the_model_and_the_firmware_only_its_family() {
 }
 
 #[test]
-fn pda_only_is_refused_with_a_key() {
+fn a_run_whose_detectors_do_not_read_is_refused_with_a_key() {
     let e = open("p.lcd", lcd_pda_only()).err().expect("refused");
     assert_eq!(e.key, "err.file.shimadzu");
 }

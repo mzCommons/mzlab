@@ -72,9 +72,9 @@ fn a_refused_sample_carries_its_reason_and_an_empty_one_stays_empty() {
     );
 }
 
-/// A `.wiff` with no `.wiff.scan` and no SCIEX OS sample info just misses its partner: the text asks for the `.wiff.scan`.
+/// A `.wiff` with no `.wiff.scan` opens with the traces it holds, and its scans are told as in a missing part; a refused sample keeps its reason.
 #[test]
-fn a_wiff_without_its_scan_and_without_wiff2_info_asks_for_the_scan() {
+fn a_wiff_without_its_scan_lists_its_samples_and_tells_the_missing_part() {
     let Some((wiff, _)) = pair() else { return };
     let fs = FileSet {
         members: vec![Member {
@@ -84,6 +84,9 @@ fn a_wiff_without_its_scan_and_without_wiff2_info_asks_for_the_scan() {
             sha1: None,
         }],
     };
-    let e = readers::open(fs, &Limits::sito()).err().unwrap();
-    assert_eq!(e.key, "err.file.wiffNoScan");
+    let mut l = readers::open(fs, &Limits::sito()).unwrap();
+    let lost = l.losses(0).unwrap();
+    assert_eq!((lost.read, lost.cause), (0, "warn.file.memberMissing"));
+    assert_eq!(lost.declared, 1);
+    assert_eq!(l.refused(2).unwrap().key, "err.file.wiffScanType");
 }

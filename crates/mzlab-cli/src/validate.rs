@@ -3,10 +3,12 @@
 //! file that cannot be read.
 
 use std::fs::File;
-use std::path::PathBuf;
+use std::io::{self, BufReader, Read};
+use std::path::{Path, PathBuf};
 
 use mzlab_core::error::Error;
-use mzlab_core::mzml_validate::{json_files, validate, Problem, Report};
+use mzlab_core::gunzip::{self, Members};
+use mzlab_core::mzml_validate::{json_files, validate_with_event_limit, Problem, Report};
 
 use crate::Outcome;
 
@@ -14,7 +16,7 @@ pub const HELP: &str = "mzlab-cli file validate: is the mzML valid (structure, P
 
 usage: mzlab-cli file validate FILE.mzML... [--json] [--help]
 
-  FILE...   one or more mzML (plain or indexedmzML)
+  FILE...   one or more mzML (plain or indexedmzML, optionally compressed as .mzML.gz)
   --json    one document on the standard output: {\"schema\":\"mzml-validation/1\",\"files\":[{file, valid, indexed, spectra, chromatograms, problems: [{severity, path, code, message}]}]}
 
 Without --json each finding is a line `error|warning PATH MESSAGE` (PATH is the XML path, MESSAGE starts with the code of the check); with
@@ -69,7 +71,54 @@ fn summary(file: &str, r: &Report) -> String {
     )
 }
 
+// The XML parser turns read failures into findings. Keep decoder failures separate
+// so a bad gzip is reported as unreadable even when the XML itself was complete.
+struct CheckedGzip<R> {
+    inner: R,
+    failure: Option<String>,
+}
+
+impl<R: Read> Read for CheckedGzip<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.inner.read(buf).inspect_err(|e| {
+            if e.kind() != io::ErrorKind::Interrupted {
+                self.failure = Some(e.to_string());
+            }
+        })
+    }
+}
+
+fn read_file(path: &Path, file: File, event_limit: usize) -> Result<Report, String> {
+    if !path
+        .to_string_lossy()
+        .to_ascii_lowercase()
+        .ends_with(".mzml.gz")
+    {
+        return validate_with_event_limit(file, event_limit).map_err(|e| e.to_string());
+    }
+    let cap = gunzip::most(file.metadata().map_err(|e| e.to_string())?.len());
+    let mut stream = CheckedGzip {
+        inner: Members::new(BufReader::new(file)).take(cap.saturating_add(1)),
+        failure: None,
+    };
+    let report = validate_with_event_limit(&mut stream, event_limit);
+    if let Some(error) = stream.failure {
+        return Err(error);
+    }
+    // Validation can stop early. Still check every member and its trailer.
+    io::copy(&mut stream.inner, &mut io::sink()).map_err(|e| e.to_string())?;
+    if stream.inner.limit() == 0 {
+        return Err(gunzip::huge(cap).to_string());
+    }
+    report.map_err(|e| e.to_string())
+}
+
 pub fn run(args: impl Iterator<Item = String>) -> Outcome {
+    // Per XML event, independent of the expansion limit for the entire file.
+    run_with_limit(args, 64 << 20)
+}
+
+pub(super) fn run_with_limit(args: impl Iterator<Item = String>, event_limit: usize) -> Outcome {
     let a = match parse(args) {
         Ok(Some(a)) => a,
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
@@ -87,7 +136,7 @@ pub fn run(args: impl Iterator<Item = String>) -> Outcome {
         } else {
             File::open(f).map_err(|e| e.to_string())
         })
-        .and_then(|h| validate(h).map_err(|e| e.to_string()));
+        .and_then(|h| read_file(f, h, event_limit));
         let r = match read {
             Ok(r) => r,
             Err(cause) => {

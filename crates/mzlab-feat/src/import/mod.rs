@@ -7,6 +7,8 @@ mod delim;
 pub mod flow;
 mod gnps;
 mod join;
+mod lipid_structure;
+mod lipids;
 mod loss;
 mod mgf;
 mod model;

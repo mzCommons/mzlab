@@ -103,6 +103,20 @@ pub fn table_json_cond(
     table_json_with(t, s, rows, cond, &[])
 }
 
+/// `controls` (how many files are t0 and blank) and, when the file keeps it, `scale`: the set of weights that scored the run.
+fn controls_json(o: &mut Out, (t0, blank): (usize, usize), scale: Option<(bool, bool)>) {
+    o.raw(",\"controls\":{\"t0\":")
+        .int(t0 as i64)
+        .raw(",\"blank\":")
+        .int(blank as i64)
+        .raw("}");
+    if let Some((structure, ms2)) = scale {
+        o.raw(&format!(
+            ",\"scale\":{{\"structure\":{structure},\"ms2\":{ms2}}}"
+        ));
+    }
+}
+
 /// `table_json_cond` with the modification of the rows (`interp_read::changes`, by id): each goes after `blank_ratio`, and a row not in the list has no such key.
 pub fn table_json_with(
     t: &Aligned,
@@ -129,11 +143,12 @@ pub fn table_json_with(
     );
     o.raw(",\"times\":");
     o.floats(&treated.iter().map(|x| x.0).collect::<Vec<_>>());
-    o.raw(",\"controls\":{\"t0\":")
-        .int(t0.len() as i64)
-        .raw(",\"blank\":")
-        .int(blank.len() as i64)
-        .raw("},\"rows\":[");
+    controls_json(
+        &mut o,
+        (t0.len(), blank.len()),
+        t.tp.scale.filter(|_| has_block),
+    );
+    o.raw(",\"rows\":[");
     let courses = super::tmax::courses(t, s);
     let mut first = true;
     let all = rows.is_none().then(|| default_rows(t));

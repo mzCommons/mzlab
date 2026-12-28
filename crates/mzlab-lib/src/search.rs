@@ -162,6 +162,17 @@ pub struct Hit {
     pub spec: Spec,
 }
 
+/// An identity hit whose best score is under this says nothing: it is not listed (measured in `docs/agenti/library-floor.md`).
+pub const MIN_SCORE: f64 = 0.1;
+
+impl Hit {
+    /// No shared peak, or entropy, denoised entropy and cosine all under `MIN_SCORE`: only the precursor mass agrees.
+    pub fn is_weak(&self) -> bool {
+        let best = self.entropy.max(self.entropy_denoised).max(self.cosine);
+        self.pairs.is_empty() || best < MIN_SCORE
+    }
+}
+
 /// Every library spectrum with the query's polarity (or none known) and a precursor within the tolerance, best entropy first.
 pub fn identity<S: Source>(lib: &Library<S>, q: &Query, o: &IdentityOpts) -> Result<Vec<Hit>> {
     identity_with(lib, q, o, o.frag_da)
@@ -317,6 +328,19 @@ pub fn analogs_kept<S: Source>(
     acc: &mut FlashAcc,
     keep: Option<&dyn Fn(u32) -> bool>,
 ) -> Result<Vec<AnalogHit>> {
+    analog_candidates(lib, q, o, acc, keep, false)
+}
+
+/// Compound matching needs every candidate tied at the hybrid preselection
+/// boundary before it can compare modified cosine scores.
+pub(crate) fn analog_candidates<S: Source>(
+    lib: &Library<S>,
+    q: &Query,
+    o: &AnalogOpts,
+    acc: &mut FlashAcc,
+    keep: Option<&dyn Fn(u32) -> bool>,
+    ties: bool,
+) -> Result<Vec<AnalogHit>> {
     let pol = if o.pol != 0 { o.pol } else { q.pol };
     let ranges = lib.ranges(pol, q.prec - o.max_delta, q.prec + o.max_delta)?;
     let light = lib.light()?;
@@ -329,7 +353,21 @@ pub fn analogs_kept<S: Source>(
                     >= o.min_delta
         })
     };
-    let mut sc = best(Some(o.candidates))?;
+    let mut sc = if ties && o.candidates > 0 {
+        let mut probe = best(Some(o.candidates.saturating_add(1)))?;
+        if let Some(extra) = probe.get(o.candidates).map(|s| s.score) {
+            if probe[o.candidates - 1].score == extra {
+                probe = best(None)?;
+                let end = probe.partition_point(|s| s.score >= extra);
+                probe.truncate(end);
+            } else {
+                probe.truncate(o.candidates);
+            }
+        }
+        probe
+    } else {
+        best(Some(o.candidates))?
+    };
     if let Some(keep) = keep {
         let n = sc.len();
         sc.retain(|s| keep(s.index));

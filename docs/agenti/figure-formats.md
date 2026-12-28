@@ -52,6 +52,12 @@ Both families declare SIL OFL 1.1 in their metadata and the accompanying `mzlab/
 
 The production Rust encoder still uses base Helvetica. This experiment verifies extraction on supported strings only. A release requires a reviewed fallback or complete font, deterministic subsetting and Unicode mapping in Rust, measured memory, label bounds and matching desktop, CLI and WASM output.
 
+## PowerPoint slide
+
+`crates/mzlab-core/src/figure_pptx.rs` writes the frozen scene as one 16:9 slide: a group "Plot" with a freeform for each line and a text box for each label, no picture. Consecutive two-point lines with the same pen are one freeform, so a spectrum of thousands of sticks stays quick to open. The plot keeps its proportions and fills the slide inside a margin of half an inch. The font is the one of the theme (Arial), so the user changes all the labels at once.
+
+The package is stored, not deflated: the same bytes on the site, in the app and in the CLI. It holds the smallest set of parts that PowerPoint accepts (theme, master, blank layout, slide) and the citation of mzLab in its properties. `Open-XML-SDK` (`OpenXmlValidator`, MIT) finds no error for Office 2010 and Microsoft 365. python-pptx and LibreOffice open it. It is in the menu of the figure dialog wherever SVG is.
+
 ## TIFF in the figure dialog (#4901)
 
 `?figuretiff=1` adds TIFF to the format menu of the figure dialog, beside PNG and SVG. It is off by default until peak memory is measured on a physical tablet. SVG and PDF stay vector-only and TIFF is raster-only, so a vector-only dialog never offers it.

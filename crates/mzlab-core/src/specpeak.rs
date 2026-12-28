@@ -16,6 +16,8 @@ use crate::specsum::fill_of;
 mod cells;
 #[path = "specpeak_floor.rs"]
 mod floor;
+#[path = "injections.rs"]
+mod injections;
 #[path = "specions.rs"]
 mod ions;
 #[path = "specpeak_out.rs"]

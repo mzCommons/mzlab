@@ -1,6 +1,8 @@
 """Centroid layer against the completed MS1 draw and the PNG of that exact frame."""
 # covers: mzlab/web/figure-scene.js, mzlab/web/picchi.js
+import io
 import re
+import zipfile
 import xml.etree.ElementTree as ET
 
 from lib import ROOT, Run, frames, free_port, ready, sync_playwright, wait_for_js
@@ -235,6 +237,30 @@ def export_svg(page, labels, touch):
     assert page.evaluate(snapshot) == before
 
 
+def export_pptx(page, labels, touch):
+    page.evaluate("""async () => {
+        const {openSpectrumFigure} = await import('/static/figure-preview.js');
+        openSpectrumFigure(E.panels.find(q => q.type === 'spec'), (blob,name)=>{window.savedPptx={blob,name}}, .01);
+    }""")
+    dialog = page.locator("dialog.figure-preview")
+    dialog.locator("[name=format]").select_option("pptx")
+    dialog.locator("img").wait_for()
+    assert "16:9" in dialog.locator("output").inner_text()
+    assert dialog.locator("[name=scale]").is_hidden()
+    assert dialog.get_by_role("button", name="Copy SVG").is_hidden()
+    save = dialog.get_by_role("button", name="Save PowerPoint")
+    save.tap() if touch else save.press("Enter")
+    dialog.wait_for(state="detached")
+    name, data = page.evaluate("async () => [savedPptx.name, [...new Uint8Array(await savedPptx.blob.arrayBuffer())]]")
+    assert name == "figure.pptx"
+    with zipfile.ZipFile(io.BytesIO(bytes(data))) as z:
+        assert z.testzip() is None
+        slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
+    texts = [n.text for n in slide.iter("{http://schemas.openxmlformats.org/drawingml/2006/main}t")]
+    assert "m/z" in texts and all(label in texts for label in labels)
+    assert not [n for n in slide.iter() if n.tag.endswith("}pic")]
+
+
 def export_pdf(page, labels, touch):
     page.evaluate("""async () => {
         const url = new URL(location.href);
@@ -289,7 +315,7 @@ DESKTOP = """async () => {
     window.fetch = async (path, init) => {
         if (path !== 'mzlab://localhost/rpc' && path !== 'http://mzlab.localhost/rpc') return fetchWeb(path, init);
         const {op, body} = JSON.parse(init.body);
-        if (init.method !== 'POST' || !['lr_figure_svg','lr_figure_pdf'].includes(op)) throw Error('wrong route');
+        if (init.method !== 'POST' || !['lr_figure_svg','lr_figure_pdf','lr_figure_pptx'].includes(op)) throw Error('wrong route');
         const chunks = [];
         encoder[op.slice(3)](body, (_, bytes) => chunks.push(bytes.slice()));
         const blob = new Blob(chunks, {type:'application/octet-stream'});
@@ -312,11 +338,14 @@ with sync_playwright() as pw:
             zoomed = page.evaluate(CHECK, True)
             export_svg(page, zoomed[2], touch)
             export_pdf(page, zoomed[2], touch)
+            export_pptx(page, zoomed[2], touch)
             if not touch:
                 page.evaluate(DESKTOP)
                 export_svg(page, zoomed[2], touch)
-                assert page.evaluate("nativeCalls.every(c => c.op === 'lr_figure_svg')")
-                assert page.evaluate("async () => await nativeCalls.at(-1).blob.text() === await savedSvg.blob.text()")
+                assert page.evaluate("nativeCalls.every(c => ['lr_figure_svg','lr_figure_pptx'].includes(c.op))")
+                assert page.evaluate("async () => await nativeCalls.findLast(c => c.op === 'lr_figure_svg').blob.text() === await savedSvg.blob.text()")
+                export_pptx(page, zoomed[2], touch)
+                assert page.evaluate("async () => nativeCalls.at(-1).op === 'lr_figure_pptx' && await nativeCalls.at(-1).blob.text() === await savedPptx.blob.text()")
                 export_pdf(page, zoomed[2], touch)
                 assert page.evaluate("""async () => {
                     const pdf = nativeCalls.at(-1), svg = nativeCalls.at(-2);

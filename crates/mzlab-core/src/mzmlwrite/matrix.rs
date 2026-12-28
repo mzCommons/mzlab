@@ -187,6 +187,12 @@ impl Encoding {
         } else {
             let _ = write!(s, "<cvParam cvRef=\"MS\" accession=\"{cv}\" name=\"{label}\" value=\"{value}\"/><binary>");
         }
+        // The Base64 encoder appends in chunks. Grow once for a large payload,
+        // leaving room for the closing tags and the next array header.
+        const MARKUP: usize = 1024;
+        if len > MARKUP && len > s.capacity() - s.len() {
+            s.reserve(len + MARKUP);
+        }
         base64::engine::general_purpose::STANDARD.encode_string(&self.packed, s);
         s.push_str("</binary></binaryDataArray>\n");
         Ok(())
@@ -211,6 +217,7 @@ fn unit_term(unit: &str) -> (&'static str, &'static str) {
         "au" => ("UO:0000269", "absorbance unit"),
         "pascal" => ("UO:0000110", "pascal"),
         "ul/min" => ("UO:0000271", "microliters per minute"),
+        "cps" => ("MS:1000814", "counts per second"),
         "percent" => ("UO:0000187", "percent"),
         "celsius" => ("UO:0000027", "degree Celsius"),
         "kelvin" => ("UO:0000012", "kelvin"),

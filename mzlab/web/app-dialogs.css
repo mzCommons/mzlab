@@ -1,3 +1,9 @@
+/* Point inspection in the Flow results dialog */
+.flow-inspect{cursor:crosshair}
+.flow-inspect:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.flow-inspect .flow-current{stroke:var(--ink);stroke-width:2}
+.flow-point{position:fixed;z-index:10;box-sizing:border-box;width:max-content;max-width:min(32rem,100% - 12px);max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:6px 10px;border:1px solid var(--muted);border-radius:6px;background:var(--panel);color:var(--ink);font-size:.875rem;line-height:1.5;font-variant-numeric:tabular-nums}
+.flow-point::first-line{font-weight:600}
 /* Peak detection dialog (picchi.js) */
 .pk-intro{margin:0 0 6px}.pk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 12px;align-items:start}
 .pk-stack{display:flex;flex-direction:column;gap:6px;min-width:0}.pk-sec{border:1px solid var(--line);border-radius:6px;margin:0;padding:2px 10px 6px;min-width:0}
@@ -81,7 +87,7 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .cadt tr.hit{background:color-mix(in srgb,var(--accent) 14%,transparent)}.cadt tr.hit td,.cadt tr.hit th{font-weight:700}
 .cadt .cxic{min-width:28px;min-height:26px;padding:0 4px;font-size:calc(11px*var(--tz,1))}
 .cadd-more{background:none;border:0;padding:0 4px;min-height:28px;color:var(--accent);font:inherit;font-size:calc(12px*var(--tz,1));cursor:pointer;text-decoration:underline}
-.cadd-more:focus-visible,.cadd-diffs summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cadd-more:focus-visible,.cadd-diffs summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .cadd-match{margin:4px 0;font-weight:600}.cadd-match.muted{font-weight:400}
 .cadd-diffs{margin-top:12px}.cadd-diffs summary{cursor:pointer;min-height:28px;font-weight:600}
 /* «What can this number be?»: small, muted and scrollable under the calculator; the same groups in the Adducts and Neutral losses panels */
@@ -114,7 +120,7 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 #calcres-wrap #calcres{min-height:0}
 #calcres-wrap .calc-nl-btn{justify-content:center;box-sizing:border-box;margin:0;width:auto!important;flex:none;min-height:32px}
 #calcdlg.sb-docked #calcsum{min-height:0}
-#calcdlg.sb-docked .cpad{gap:4px;margin:4px 0}
+#calcdlg.sb-docked .cpad{gap:4px;margin:4px 0}#calcdlg.sb-docked button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#calcdlg.sb-docked .eq:focus-visible{outline-color:var(--on-accent)}
 #calcdlg.sb-docked .cpad button{min-height:34px;font-size:calc(17px*var(--z,1))}
 #calcdlg.sb-docked #calctape{max-height:5.5em;overflow:auto}
 #al-find{margin:2px 0 4px}#al-find .sb-search-box{flex:1}#al-find input{width:100%;box-sizing:border-box;min-height:28px}
@@ -122,6 +128,14 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .cq-tolf{flex-direction:row!important;align-items:center;gap:6px!important;flex:none!important}
 .cq-tolf input{width:6ch!important;min-width:0;text-align:right;margin:0!important;min-height:32px;box-sizing:border-box;font-variant-numeric:tabular-nums}
 #al-tabs{display:flex;flex-wrap:wrap;margin:4px 0 2px}#al-tabs button{flex:1 1 0;min-height:32px;line-height:1.15;padding:2px 4px}
+/* The tabs choose a result list. Keep the filled segments for unit and polarity. */
+#al-tabs button[aria-selected=true]{
+  background:var(--panel);color:var(--accent);box-shadow:inset 0 -3px currentColor
+}
+#al-tabs button[aria-selected=true]:focus-visible{box-shadow:inset 0 -5px var(--accent)}
+@media (forced-colors:active){
+  #al-tabs button[aria-selected=true]{text-decoration:underline 2px;text-underline-offset:3px}
+}
 .al-body .cq-flat .cq-l{margin-left:0;list-style:none}.al-body .cq-flat .cq-l li{border-bottom:1px solid var(--line);padding:4px 2px;margin:0}
 .cq-sub{font-weight:600;margin:6px 0 2px;font-size:calc(12px*var(--tz,1))}
 @media (pointer:coarse){.al-calc-tg,#al-tabs button,.cq-tolf input{min-height:40px}#calcdlg.sb-docked .cpad button{min-height:40px}}
@@ -141,3 +155,32 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .pnl .ovb{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;border:1px solid transparent;border-radius:4px;color:var(--muted);cursor:pointer}
 .pnl .ovb.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--tint)}
 .pnl .ovb.dis{opacity:var(--off);cursor:default}.pnl .ovb:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+/* «Open link» (public-link.js): the files of a public record */
+#publinkdlg{width:min(560px,94vw);max-width:94vw;box-sizing:border-box}#publinkdlg h1{margin:0 0 10px;font-size:calc(17px * var(--tz,1));font-weight:600}
+#pl-list{list-style:none;margin:0 0 8px;padding:2px;max-height:min(320px,42vh);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:6px}
+#pl-list li[hidden]{display:none}#pl-list label{display:flex;align-items:center;gap:4px;min-height:28px;padding:0 6px;border-radius:4px;cursor:pointer}#pl-list label:hover{background:var(--soft)}
+#pl-list span{flex:1;min-width:0;overflow-wrap:anywhere}#pl-list small{flex:none;color:var(--muted);font-variant-numeric:tabular-nums}
+#pl-title a{color:var(--accent)}#pl-title{margin:2px 0 6px;overflow-wrap:anywhere}#pl-msg{margin:0 0 8px;min-height:1.4em;color:var(--muted);overflow-wrap:anywhere}#pl-msg.bad{color:var(--bad,#b3261e)}#pl-bar{width:100%;margin:0 0 10px}
+@media (pointer:coarse){#publinkdlg button,#pl-list label{min-height:44px}}
+
+/* The two desktop update channels share a single, scrollable surface. */
+#desk-updates{position:fixed;z-index:7000;inset:auto 12px 12px auto;color:var(--ink);overflow-wrap:anywhere}
+#desk-updates:not(:has(>.upd-section, #updchip)),#desk-updates:not(:has(>.upd-section))>strong{display:none}
+#desk-updates:has(>.upd-section){width:min(360px,100vw - 24px);max-height:calc(100vh - 24px);box-sizing:border-box;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 5px 18px #0003;padding:14px}
+#desk-updates:has(>.upd-section) #updchip{margin-top:10px}
+#desk-updates .upd-section{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#desk-updates .upd-section::before{content:attr(data-part);display:block;color:var(--muted);margin-bottom:6px;font-weight:600}
+#desk-updates .upd-buttons{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:8px}
+#desk-updates .upd-buttons:empty{display:none}
+#desk-updates button{white-space:normal;min-height:32px;max-width:100%;overflow-wrap:anywhere}
+#desk-updates .upd-buttons>button:first-child:not(:only-child):not([data-a=copy]){background:var(--sel);border-color:var(--accent)}
+#desk-updates .upd-percent{float:right;margin-inline-start:10px;font-variant-numeric:tabular-nums;font-weight:600}
+#desk-updates progress{display:block;clear:both;width:100%;height:10px;accent-color:var(--accent);margin:8px 0}
+#desk-updates progress[value]{appearance:none;border:0;border-radius:5px;overflow:hidden;background:var(--line)}
+#desk-updates progress[value]::-webkit-progress-bar{background:transparent}
+#desk-updates progress[value]::-webkit-progress-value{background:var(--accent);border-radius:5px}
+#desk-updates progress[value]::-moz-progress-bar{background:var(--accent);border-radius:5px}
+#desk-updates summary{cursor:pointer;color:var(--muted);padding:4px 0}
+#desk-updates :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(pointer:coarse){#desk-updates button,#desk-updates summary{min-height:44px}}
+@media(prefers-reduced-motion:reduce){#desk-updates progress:indeterminate{appearance:none;border:0;border-radius:5px;background:var(--sel)}#desk-updates progress:indeterminate::-webkit-progress-bar{background:var(--sel)}}

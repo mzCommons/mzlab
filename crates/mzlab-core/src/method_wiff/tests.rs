@@ -158,6 +158,8 @@ fn a_component_that_only_says_mass_spectrometer_leaves_the_model_to_the_record()
         ),
         ("QTRAP 6500+ Low Mass", "QTRAP 6500+", "QTRAP 6500+"),
         ("", "5500+ MASS SPECTROMETER", "5500+ MASS SPECTROMETER"),
+        ("API QStar Pulsar", "API 365", "API QStar Pulsar"),
+        ("QSTAR XL System", "QStar XL", "QStar XL"),
     ] {
         assert_eq!(model_of(&rec(name, id)), Some(want), "{name} / {id}");
     }

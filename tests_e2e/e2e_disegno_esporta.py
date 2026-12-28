@@ -1,7 +1,7 @@
 """Disegno with the trimmed Ketcher bundle (no macromolecules mode, empty monomer library): a structure is drawn from SMILES, a bond is added with the editor,
 and the result exports as SMILES, molfile V2000 and .ket, and through the MOL / SDF buttons (Rust writer, sdf/1) as one .mol and one SDF record
 per structure with its data items; the macromolecules switch is not in the page."""
-# covers: mzlab/web/disegno-esporta.js, mzlab/web/disegno-etichette.js
+# covers: mzlab/web/disegno-nomi.js, mzlab/web/disegno-esporta.js, mzlab/web/disegno-etichette.js
 import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
@@ -86,6 +86,16 @@ try:
             assert int(mol.split("\n")[3][:3]) == 14, mol.split("\n")[3]
             assert pg.evaluate("document.querySelector('#ex-warn').hidden"), pg.inner_text("#ex-warn")
         step("MOL and SDF are written by the engine: one record per structure with formula, ion, m/z and hash", mol_sdf)
+        def numbered_names():
+            for stem, expected in [("sample", "sample"), ("sample-2", "sample-2"), ("sample", "sample-3"),
+                                   ("sample-3", "sample-3-2"), ("sample", "sample-4")]:
+                with pg.expect_download() as download:
+                    export_click(pg, "ket", name=stem)
+                assert download.value.suggested_filename == expected + ".ket", download.value.suggested_filename
+            with pg.expect_download() as download:
+                export_click(pg, "mol", name="sample")
+            assert download.value.suggested_filename == "sample.mol"
+        step("typed and automatic suffixes stay distinct within each export format", numbered_names)
         def dative():
             ket = json.loads(pg.evaluate(f"{K}.getKet()")); mol = {**ket["mol0"], "atoms": [{"label": "N", "location": [5, -5, 0]}, {"label": "B", "location": [6, -5, 0]}], "bonds": [{"type": 9, "atoms": [0, 1]}]}
             pg.evaluate(f"k => {K}.setMolecule(k).then(() => 1)", json.dumps({"root": {"nodes": [{"$ref": "mol0"}]}, "mol0": mol}))

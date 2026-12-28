@@ -17,9 +17,9 @@ use std::collections::{HashMap, HashSet};
 
 mod cols;
 use cols::{record_in, value};
-#[cfg(any(feature = "uimf", feature = "tutte"))]
+#[cfg(any(feature = "uimf", feature = "mzdb", feature = "tutte"))]
 mod seek;
-#[cfg(any(feature = "uimf", feature = "tutte"))]
+#[cfg(any(feature = "uimf", feature = "mzdb", feature = "tutte"))]
 pub use seek::Range;
 mod walk;
 
@@ -164,6 +164,14 @@ impl Sqlite {
             }
         }
         Ok(())
+    }
+
+    /// Is the file shorter than the pages its header counts?
+    #[cfg(any(feature = "mzdb", feature = "tutte"))]
+    pub fn short(&mut self) -> bool {
+        let mut b = [0u8; 4];
+        let read = self.main.read_at(28, &mut b).is_ok();
+        read && u64::from(u32::from_be_bytes(b)) * self.page as u64 > self.dim
     }
 
     /// The main file, for a reader that goes on with it after the tables.

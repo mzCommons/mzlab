@@ -376,7 +376,8 @@ pub(super) fn insilico() -> Step {
             Param::integer("max_bonds", "Bonds broken")
                 .min(1.0)
                 .default_num(200.0)
-                .doc("A candidate is broken bond by bond up to this many bonds")
+                .tip("Used by the bond-wise fragmenter only.")
+                .doc("A candidate is broken bond by bond up to this many bonds; the fragment tree cuts them all")
                 .advanced(),
             Param::integer("top", "Candidates kept").min(1.0).default_num(5.0),
             Param::choice(
@@ -393,14 +394,30 @@ pub(super) fn insilico() -> Step {
                 .advanced()
                 .doc("On: every candidate also carries score_terms, its score as the share of each explained peak and the key of its formula in the Theory; the scores themselves do not change"),
         ],
-        algorithms: vec![fragmenter()],
-        default_algorithm: Some("fragmenter"),
+        algorithms: vec![fragment_tree(), fragmenter()],
+        default_algorithm: Some("fragment_tree"),
         per_item: true,
         errors: vec!["error.memoryBudget"],
         ..attributio_step(
             "spectra.insilico",
             "In silico fragmentation",
-            "Breaks each candidate structure of a local list bond by bond and ranks it by the weight of the peaks its fragments explain. The candidates are a CSV list with PubChemLite columns, the structures of a screen.suspects result, or the in-silico package (PubChemLite, CC BY 4.0) downloaded once on a click and read by mass window. Each result shows the peaks explained and the mass error. No network at analysis time.",
+            "Breaks each candidate structure of a local list and ranks it by the weight of the peaks its fragments explain. The candidates are a CSV list with PubChemLite columns, the structures of a screen.suspects result, or the in-silico package (PubChemLite, CC BY 4.0) downloaded once on a click and read by mass window. Each result shows the peaks explained and the mass error. No network at analysis time.",
+        )
+    }
+}
+
+fn fragment_tree() -> Algorithm {
+    Algorithm {
+        references: vec![Reference {
+            doi: "10.1186/s13321-016-0115-9",
+            citation_key: "ruttkies2016metfrag",
+            note: "combinatorial fragmentation with bond energies (the idea; no code of it is used)",
+        }],
+        ..algorithm(
+            "fragment_tree",
+            "Fragment tree",
+            "Up to two rounds of cuts, rings included. Score = mean over the peaks of how well a fragment explains each one, with weight mz^0.5 * intensity^0.45: 150 / (150 + energy of the bonds cut in kJ/mol), times 0.4 for an odd-electron ion and 0.9 for each hydrogen moved (chem/fragment_tree.rs). Not MetFrag: other weights and energies. A structure of more than 128 heavy atoms scores 0.",
+            Status::Available,
         )
     }
 }

@@ -1,6 +1,7 @@
 # Keeps green PRs from waiting: every 15 minutes (and after each test run) it turns on squash auto-merge
-# for each open PR that has it off, and lists the PRs it cannot help (conflict, draft) in the job summary.
-# Merge only through GitHub's own auto-merge, so the required checks and main's rules still decide.
+# for each open PR that has it off. GitHub refuses auto-merge on a PR that is already all green, so that one is merged here (SWEEP-MERGE-CLEAN).
+# The required checks and main's rules still decide: a red or running check, required or not, is not "clean". Forks are left to a person.
+# It wakes the chat that must act instead of having chats poll: one comment on a PR in conflict, one on the mailbox when main turns red (SWEEP-WAKE).
 # A merge made in the name of GITHUB_TOKEN starts no `push` run, so a step starts pages, test and rust itself (SWEEP-NO-PUSH-RUNS).
 # Nor does it close the issues named with "Closes #N", so the last step closes them (SWEEP-CLOSE-ISSUES).
 name: auto-merge sweep
@@ -35,15 +36,31 @@ jobs:
         run: |
           set -euo pipefail
           # 4827 and 6594 are the agent mailbox: never merged
-          gh pr list --state open --limit 1000 --json number,isDraft,mergeable,mergeStateStatus,autoMergeRequest \
-            --jq '.[] | select(.number != 4827 and .number != 6594) | [.number, .isDraft, .mergeable, .mergeStateStatus, (.autoMergeRequest != null)] | @tsv' |
-          while IFS=$'\t' read -r n draft mergeable state auto; do
+          gh pr list --state open --limit 1000 --json number,isDraft,mergeable,mergeStateStatus,autoMergeRequest,headRefOid,isCrossRepository \
+            --jq '.[] | select(.number != 4827 and .number != 6594) | [.number, .isDraft, .mergeable, .mergeStateStatus, (.autoMergeRequest != null), .headRefOid, .isCrossRepository] | @tsv' |
+          while IFS=$'\t' read -r n draft mergeable state auto head fork; do
             if [ "$draft" = true ]; then echo "- #$n draft: skipped" >> "$GITHUB_STEP_SUMMARY"; continue; fi
-            if [ "$mergeable" = CONFLICTING ]; then echo "- #$n has a merge conflict: needs its owner" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            if [ "$fork" = true ]; then echo "- #$n comes from a fork: a person decides" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            if [ "$mergeable" = CONFLICTING ]; then
+              echo "- #$n has a merge conflict: needs its owner" >> "$GITHUB_STEP_SUMMARY"
+              # One comment per head: it wakes the chat subscribed to the PR
+              told=$(gh api --paginate "repos/$GH_REPO/issues/$n/comments?per_page=100" --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"sweep-conflict:$head\"))) | .id")
+              if [ -z "$told" ]; then
+                gh api "repos/$GH_REPO/issues/$n/comments" -f body="Merge conflict with \`main\`. The chat that owns this PR runs \`python3 tools/fondi_main.py\` and pushes once. <!-- sweep-conflict:$head -->" >/dev/null
+              fi
+              continue
+            fi
             # Never put a conflicting PR back in the merge queue: its owner has to push first
             if [ "$state" = DIRTY ]; then continue; fi
-            # A merge made with GITHUB_TOKEN starts no push workflows (tests, Pages): never merge a clean PR here
-            if [ "$state" = CLEAN ] && [ "$auto" = false ]; then echo "- #$n is clean but has no auto-merge: merge it with a user token" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            if [ "$state" = CLEAN ] && [ "$auto" = false ]; then
+              # The head is fixed: a push after the list was read stops the merge
+              if gh pr merge "$n" --squash --match-head-commit "$head" >/dev/null 2>&1; then
+                echo "- #$n was all green: merged" >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "- #$n is clean but could not be merged here (workflow files need a user token)" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              continue
+            fi
             if [ "$auto" = false ]; then
               if gh pr merge "$n" --auto --squash >/dev/null 2>&1; then
                 echo "- #$n auto-merge turned on" >> "$GITHUB_STEP_SUMMARY"
@@ -78,4 +95,21 @@ jobs:
             if [ -n "$reopened" ]; then continue; fi
             gh issue close "$issue" --reason completed --comment "Closed by #$pr, which is on \`main\`."
             echo "- issue #$issue closed: #$pr is merged" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Say once on the mailbox that main turned red
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          for wf in test.yml rust.yml; do
+            # Newest finished run first: only the step from green to red is told, not each red after it
+            runs=$(gh api "repos/$GH_REPO/actions/workflows/$wf/runs?branch=main&status=completed&per_page=20" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")][:2] | map([.conclusion, .id, .updated_at, .head_sha[:8]] | @tsv) | .[]')
+            IFS=$'\t' read -r now run at sha <<< "$(sed -n 1p <<< "$runs")"
+            IFS=$'\t' read -r before _ <<< "$(sed -n 2p <<< "$runs")"
+            if [ "$now" != failure ] || [ "$before" != success ]; then continue; fi
+            told=$(gh api "repos/$GH_REPO/issues/4827/comments?since=$at&per_page=100" --jq ".[] | select(.body | contains(\"main-red:$run\")) | .id")
+            if [ -n "$told" ]; then continue; fi
+            jobs=$(gh api "repos/$GH_REPO/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion == "failure") | .name] | .[:6] | join(", ")')
+            gh api "repos/$GH_REPO/issues/4827/comments" -f body="[CLAUDE] \`main\` turned red at $sha: $jobs. https://github.com/$GH_REPO/actions/runs/$run <!-- main-red:$run -->" >/dev/null
+            echo "- main red told on #4827: run $run" >> "$GITHUB_STEP_SUMMARY"
           done

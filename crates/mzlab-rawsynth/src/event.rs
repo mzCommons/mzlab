@@ -15,7 +15,9 @@ const HYBRID_COEFFICIENTS: usize = 7;
 /// Bytes of a preamble.
 fn preamble_len(version: u32) -> usize {
     match version {
-        0..=60 => 80,
+        0..=47 => 32,
+        48..=50 => 40,
+        51..=60 => 80,
         61..=62 => 120,
         63..=65 => PREAMBLE_V64,
         _ => 136,
@@ -78,6 +80,8 @@ pub struct Event {
     pub source_fragmentation: bool,
     pub turbo: bool,
     pub compensation: bool,
+    /// A collision added to the electron transfer (byte 120: a real event writes 1 for on).
+    pub supplemental: bool,
 }
 
 impl Event {
@@ -101,6 +105,7 @@ impl Event {
             source_fragmentation: false,
             turbo: false,
             compensation: false,
+            supplemental: false,
         }
     }
 
@@ -198,7 +203,7 @@ impl Event {
                 p[112..120].copy_from_slice(&r.energy.to_le_bytes());
             }
         }
-        p[120] = isolation;
+        p[120] = if self.supplemental { 1 } else { isolation };
         p[121] = ANY;
         p[122] = on(self.compensation, absent);
         // how many values the voltage has: one, or not said
@@ -272,7 +277,7 @@ impl Event {
         e
     }
 
-    /// An event of version 57 to 64 of an ion trap or a hybrid.
+    /// An event of version 47 to 64 of an ion trap or a hybrid.
     pub fn before_v66(&self, version: u32) -> Vec<u8> {
         assert!(version < 66);
         self.hybrid(false).record(version, Family::Trap, "")

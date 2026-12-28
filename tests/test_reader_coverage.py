@@ -1,6 +1,7 @@
 """The reader coverage tool (tools/reader_coverage.py): how it finds inputs, names a dataset, classifies an outcome and
 decides that two readers agree; without data it says so and exits 0."""
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -107,6 +108,17 @@ def test_the_matrix_counts_only_what_the_rows_prove():
     assert rc.experiments("ms2, MS2, EPI MRM") == {"Product ion (MS2)", "MRM / SRM"}
     assert [rc.verdict(p) for p in ("second reader agrees", "second reader differs: m/z", "reference: differs in count")] == ["equal", "unsettled", "different"]
     assert rc.experiments("infusion, MS2, MRM") == {"MRM / SRM"}
+
+
+def test_table_counts_unreadable_peg_and_smp_files_under_leco(tmp_path, capsys):
+    failed = _rec(conv_exit=1, info=[], items=[{"error": "damaged"}])
+    rows = [dict(failed, rel=f"x/a.{ext}", info_exit=1) for ext in ("peg", "SMP", "raw", "d")]
+    (tmp_path / "sweep.jsonl").write_text("\n".join(map(json.dumps, rows)))
+    assert rc.main(["table", "--work", str(tmp_path)]) == 0
+    page = capsys.readouterr().out
+    leco = next(line for line in page.splitlines() if line.startswith("| LECO |"))
+    assert leco.endswith(" | 2 |")
+    assert "2 more inputs" in page
 
 
 def test_the_public_matrix_is_the_one_of_its_rows():

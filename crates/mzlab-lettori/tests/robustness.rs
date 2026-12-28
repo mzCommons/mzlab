@@ -87,7 +87,8 @@ fn reader_extensions_are_in_the_page_table() {
         .filter(|v| v.id != "mzxml-gz" && v.id != "mzml-wrapped")
     {
         let in_table = [
-            "agilent", "sciex", "thermo", "aperti", "waters", "shimadzu", "bruker",
+            "agilent", "sciex", "thermo", "aperti", "waters", "shimadzu", "bruker", "misc",
+            "traces",
         ]
         .iter()
         .any(|f| {

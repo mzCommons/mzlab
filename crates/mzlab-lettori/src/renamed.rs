@@ -32,7 +32,7 @@ pub(crate) fn by_content(fs: &mut FileSet) -> Option<&'static ReaderEntry> {
         return None;
     }
     let head = fs.testa(0, 4096);
-    let kind = bruker(&head, end).or_else(|| crate::open_kind(&head))?;
+    let kind = bruker(&head, end).or_else(|| crate::refusal::open_kind(&head))?;
     let base = given.rfind(['/', '\\']).map_or(0, |i| i + 1);
     let stem = given[base..]
         .rfind('.')

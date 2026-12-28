@@ -3,7 +3,7 @@
 //! reader does not read are counted, with the key of the cause (a DAT cut short, a function without its DAT, a record width that is not decoded).
 mod common_waters;
 use common_waters::*;
-use mzlab_core::readers::{Limits, Losses, TRUNCATED};
+use mzlab_core::readers::{Limits, Losses, TRUNCATED, WATERS_DAMAGED};
 
 fn losses(files: Vec<(String, Vec<u8>)>) -> Losses {
     let mut l = mzlab_lettori::open_bare(file_set(files), &Limits::sito())
@@ -143,6 +143,26 @@ fn a_damaged_mrm_scan_leaves_every_channel_and_is_counted() {
         doc.contains("function 1: 1 damaged scans left out"),
         "{doc}"
     );
+}
+
+/// A diode array next to the MRM gives no mass spectra: the scans stay cycles.
+#[test]
+fn blank_mrm_scans_next_to_a_diode_array_are_counted_as_cycles() {
+    let mut f = mrm_only();
+    let uv = function_record(0x0C, 0x24, 0.0, &[(210.0, 214.0, 0.0)]);
+    f[0].1.extend(uv);
+    let mut dat = Vec::new();
+    for j in 0..2u8 {
+        // 100 counts at 192 and 224 nm: mantissa 0.75 or 0.875 of 2^8
+        dat.extend([100, 0, 8 << 4, 0, 0, 0xC0 | j << 5]);
+    }
+    f.push(("_FUNC002.DAT".into(), dat));
+    f.push(("_FUNC002.IDX".into(), idx_row(0, 2, 200.0, 0.1)));
+    assert_eq!(losses_of_cycles(f.clone()), Losses::complete(0));
+    // two of the three scans written over with zeros: most of the function
+    f[1].1[8..].fill(0);
+    let x = losses_of_cycles(f);
+    assert_eq!(x, Losses::of(3, 1, WATERS_DAMAGED).in_cycles());
 }
 
 #[test]

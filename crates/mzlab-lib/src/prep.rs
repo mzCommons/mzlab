@@ -18,6 +18,9 @@ struct EntropyScratch {
 
 /// Entropy similarity for given pairs: `1 - (2 S_AB - S_A - S_B) / ln 4`, clipped to [0, 1]; 0 when a spectrum has no intensity.
 pub fn entropy_from_pairs(a_it: &[f64], b_it: &[f64], pairs: &[(usize, usize)]) -> f64 {
+    if pairs.is_empty() {
+        return 0.0;
+    }
     let pa = weighted(a_it);
     let ha = entropy(&pa);
     entropy_with_query(&pa, ha, b_it, pairs, &mut EntropyScratch::default())
@@ -54,10 +57,16 @@ fn entropy_with_query(
     pairs: &[(usize, usize)],
     s: &mut EntropyScratch,
 ) -> f64 {
+    if pairs.is_empty() {
+        return 0.0;
+    }
     weighted_into(b_it, &mut s.pb);
     let pb = &s.pb;
-    // a spectrum with no intensity is all zeros here: it shares nothing (the formula alone would give 0.5), as ms_entropy
-    if pa.iter().all(|&v| v == 0.0) || pb.iter().all(|&v| v == 0.0) {
+    // a spectrum with no intensity, or no matched probability mass, shares nothing (the formula alone can give 0.5 or rounding dust)
+    if pa.iter().all(|&v| v == 0.0)
+        || pb.iter().all(|&v| v == 0.0)
+        || pairs.iter().all(|&(i, j)| pa[i] == 0.0 || pb[j] == 0.0)
+    {
         return 0.0;
     }
     s.ia.clear();

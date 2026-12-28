@@ -1,6 +1,6 @@
 //! Object headers (versions 1 and 2) and the messages this reader understands: dataspace, datatype, layout, filter pipeline, symbol table and link.
 use super::{bad, Cur, File};
-use mzlab_core::error::Result;
+use mzlab_core::error::{Error, Result};
 
 pub(crate) struct Msg {
     pub kind: u16,
@@ -13,12 +13,25 @@ pub(crate) const DATATYPE: u16 = 0x03;
 pub(crate) const LINK: u16 = 0x06;
 pub(crate) const LAYOUT: u16 = 0x08;
 pub(crate) const PIPELINE: u16 = 0x0B;
+pub(crate) const ATTRIBUTE: u16 = 0x0C;
 const CONTINUATION: u16 = 0x10;
 pub(crate) const SYMBOL_TABLE: u16 = 0x11;
+pub(crate) const ATTRIBUTE_INFO: u16 = 0x15;
 
 impl File {
     /// Every message of the object header at `addr`, continuations followed.
     pub(crate) fn messages(&mut self, addr: u64) -> Result<Vec<Msg>> {
+        let mut lost = None;
+        let out = self.messages_held(addr, &mut lost)?;
+        lost.map_or(Ok(out), Err)
+    }
+
+    /// The same of a file that may have been cut: a continuation past its end goes to `lost`, and the messages are those of the other blocks.
+    pub(super) fn messages_held(
+        &mut self,
+        addr: u64,
+        lost: &mut Option<Error>,
+    ) -> Result<Vec<Msg>> {
         let probe = self.read(addr, 8.min(self.size_left(addr)))?;
         let mut out = Vec::new();
         // blocks still to read: (address, length)
@@ -52,7 +65,13 @@ impl File {
             if blocks > 4096 {
                 return Err(bad("too many header continuation blocks"));
             }
-            let block = self.read(at, len)?;
+            let block = match self.read(at, len) {
+                Err(e) if blocks > 1 => {
+                    *lost = Some(e);
+                    continue;
+                }
+                b => b?,
+            };
             let mut c = Cur::new(&block);
             if v2 && block.get(..4) == Some(b"OCHK") {
                 c.skip(4)?;
@@ -200,19 +219,48 @@ pub(crate) enum Layout {
         addr: u64,
         size: u64,
     },
-    /// B-tree address and the chunk size in elements of the first dimension (rank 1 only).
+    /// B-tree address and the elements of a chunk along each dimension.
     Chunked {
         tree: u64,
-        chunk: u64,
-        rank: usize,
+        chunk: Vec<u64>,
     },
+}
+
+/// The rest of a layout message of version 1 or 2, which HDF5 wrote up to 1.6.2 and tools of that time still do.
+fn old_layout(mut c: Cur, osz: usize) -> Result<Layout> {
+    let dims = c.u8()? as usize;
+    let class = c.u8()?;
+    c.skip(5)?;
+    let addr = if class == 0 { 0 } else { c.uint(osz)? };
+    let sizes: Vec<u64> = (0..dims)
+        .map(|_| c.u32().map(u64::from))
+        .collect::<Result<_>>()?;
+    match class {
+        0 => {
+            let n = c.u32()? as usize;
+            Ok(Layout::Compact(c.take(n)?.to_vec()))
+        }
+        // the sizes may be cut to 32 bits: the range read is checked against the file
+        1 => Ok(Layout::Contiguous {
+            addr,
+            size: u64::MAX,
+        }),
+        // the last is the size of an element
+        2 if dims > 1 => Ok(Layout::Chunked {
+            tree: addr,
+            chunk: sizes[..dims - 1].to_vec(),
+        }),
+        k => Err(bad(format!("data layout class {k}"))),
+    }
 }
 
 pub(crate) fn layout(m: &[u8], osz: usize, lsz: usize) -> Result<Layout> {
     let mut c = Cur::new(m);
     let version = c.u8()?;
-    if version != 3 {
-        return Err(bad(format!("data layout version {version}")));
+    match version {
+        1 | 2 => return old_layout(c, osz),
+        3 => {}
+        v => return Err(bad(format!("data layout version {v}"))),
     }
     match c.u8()? {
         0 => {
@@ -226,13 +274,14 @@ pub(crate) fn layout(m: &[u8], osz: usize, lsz: usize) -> Result<Layout> {
         2 => {
             let dims = c.u8()? as usize;
             let tree = c.uint(osz)?;
-            if dims != 2 {
-                return Err(bad("chunked dataset with more than one dimension"));
+            if !(2..=33).contains(&dims) {
+                return Err(bad("chunks without dimensions"));
             }
+            // the last is the size of an element
+            let chunk = (1..dims).map(|_| c.u32().map(u64::from));
             Ok(Layout::Chunked {
                 tree,
-                chunk: u64::from(c.u32()?),
-                rank: dims - 1,
+                chunk: chunk.collect::<Result<_>>()?,
             })
         }
         k => Err(bad(format!("data layout class {k}"))),

@@ -41,6 +41,17 @@ function carte() {
   return [...by].map(([k, n]) => `${k} ×${n}`).join(", ") || "none";
 }
 
+/** Notes of the runs of the app that ended by an error (crash_note.rs), newest last: «time text», those of the last 30 days. The site has none. */
+async function crashes() {
+  const tau = W.__TAURI__;
+  if (!tau || !tau.core) return undefined;
+  try {
+    const from = Date.now() / 1000 - 30 * 86400, all = /** @type {string[]} */ (await tau.core.invoke("crash_notes"));
+    return all.map(l => /** @type {RegExpMatchArray} */ (l.match(/^(\d+) (.*)$/) || ["", "0", ""])).filter(m => +m[1] >= from).slice(-3)
+      .map(m => new Date(+m[1] * 1000).toISOString().slice(0, 16) + "Z " + m[2]);
+  } catch (_) { return undefined; }      // a program older than the page has no such command
+}
+
 /** the raw snapshot; `suggestion` asks for the short one: the other fields are not even read */
 export async function istantanea(suggestion = false) {
   const hash = (location.hash.match(/^#\/[A-Za-z0-9/_-]*/) || ["#/"])[0], view = `${glob(() => S.view) || "?"} (${hash})`;
@@ -55,7 +66,7 @@ export async function istantanea(suggestion = false) {
     opfs: !!(navigator.storage && typeof navigator.storage.getDirectory === "function"),
     engine: await motore(), tool: act && act.type ? String(act.type) : "none", cards: carte(), files: glob(() => E.files) || [],
     settings: Object.keys(def).filter(k => JSON.stringify(ui[k]) !== JSON.stringify(def[k])), sw: await swState(), storage: await archivio(),
-    errors: W.ERRORI && W.ERRORI.ultimi ? W.ERRORI.ultimi(20) : [], actions: W.ERRORI && W.ERRORI.azioni ? W.ERRORI.azioni(15) : [],
+    crashes: await crashes(), errors: W.ERRORI && W.ERRORI.ultimi ? W.ERRORI.ultimi(20) : [], actions: W.ERRORI && W.ERRORI.azioni ? W.ERRORI.azioni(15) : [],
   };
 }
 

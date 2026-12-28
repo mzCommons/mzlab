@@ -168,6 +168,9 @@ pub fn build_filter_with(
     {
         out.push_str("w ");
     }
+    if p.supplemental_activation() {
+        out.push_str("sa ");
+    }
 
     // Scan type
     match p.scan_type() {
@@ -263,6 +266,12 @@ pub fn build_filter_with(
                 }
                 out.push(' ');
                 let _ = write!(out, "{}", Mz(mz, mz_decimals));
+                if event.is_supplemental(i) {
+                    // the collision added to the step before it: a clause of its own, with its own energy
+                    let name = rx.activation().map_or("", |a| activation_str(analyzer, a));
+                    let _ = write!(out, "@{name}{:.2}", rx.energy);
+                    continue;
+                }
                 // a step whose activation is not known gets no `@<activation>` clause (the chain does not lend it the final step's)
                 let own = step.next().and_then(|s| s.activation);
                 if let Some(a) = own {
@@ -849,6 +858,22 @@ mod tests {
         let own = ftms_event(2, 1, vec![rxn(400.0, 27.0, 11), rxn(410.0, 33.0, 11)]);
         assert!(build_filter(&own, &idx, Some(410.0), Some(30.0), None)
             .contains(" 400.0000@hcd27.00 410.0000@hcd33.00 "));
+    }
+
+    #[test]
+    fn an_added_collision_is_named_sa_with_a_clause_of_its_own() {
+        let idx = make_index(50.0, 500.0);
+        let mut e = ftms_event(2, 1, vec![rxn(400.0, 20.0, 9), rxn(400.0, 15.0, 11)]);
+        e.preamble.bytes[120] = 1;
+        assert_eq!(
+            build_filter(&e, &idx, Some(400.0), Some(30.0), None),
+            "FTMS + c NSI d sa Full ms2 400.0000@etd20.00 400.0000@hcd15.00 [50.0000-500.0000]"
+        );
+        e.reactions.pop();
+        assert_eq!(
+            build_filter(&e, &idx, Some(400.0), None, None),
+            "FTMS + c NSI d sa Full ms2 400.0000@etd20.00 [50.0000-500.0000]"
+        );
     }
 
     /// An earlier step activated by proton transfer (reaction code 8) has its own clause, as msconvert writes it (invented values).

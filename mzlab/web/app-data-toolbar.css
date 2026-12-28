@@ -144,8 +144,11 @@ header>:not(#stbar){flex-shrink:0}header .hq{width:24px;height:24px}
 #v-draw #quick-card .molc{min-width:0;flex:1}
 #v-draw #quick-card .molc li{font-size:14px}
 #v-draw aside [role=tabpanel] .rq-tg[aria-expanded=true]::after,#v-draw aside [role=tabpanel] details[open]>.rq-s::after{transform:rotate(45deg)}
-#draw-footer:has(#draw-editor-body:not([hidden])){flex-wrap:wrap;position:relative}
-#v-draw #draw-footer #ed-grp:has(#draw-editor-body:not([hidden])){order:-1;flex:0 0 100%;max-width:100%}
+/* Expand above the two controls so a second click still hits Editor. */
+#draw-footer:has(#draw-editor-body:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;position:relative}
+#draw-footer #draw-editor-body{grid-column:1/-1}
+#draw-footer #draw-editor{justify-self:start}
+#v-draw #draw-footer #ed-grp:has(#draw-editor-body:not([hidden])){display:contents}
 @media(pointer:coarse){
  #v-draw #quick-card #ex-smi{font-size:16px}
  #v-draw #ds-precision{font-size:16px;width:110px}

@@ -30,4 +30,4 @@ new_sqlite_classes = ["Ledger"]
 [[ratelimits]]
 name = "RATE"
 namespace_id = "1001"
-simple = { limit = 12, period = 60 }
+simple = { limit = 30, period = 60 }

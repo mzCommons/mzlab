@@ -3,7 +3,7 @@
 //! without a JSON tree or a second copy of the coordinates.
 
 use super::{
-    pdf, Anchor, Point, Primitive, Rgb, Scene, MAX_LABEL_BYTES, MAX_POINTS, MAX_PRIMITIVES,
+    pdf, pptx, Anchor, Point, Primitive, Rgb, Scene, MAX_LABEL_BYTES, MAX_POINTS, MAX_PRIMITIVES,
     MAX_TEXT_BYTES,
 };
 use crate::error::{Error, Result};
@@ -378,17 +378,28 @@ pub fn encode_pdf(input: &str) -> Result<Export> {
     })
 }
 
+// The size of the SVG and of the slide does not depend on the DPI: it is only checked, for the summary.
+fn unscaled(dpi: u32, file: std::result::Result<Vec<u8>, super::SceneError>) -> Result<Vec<u8>> {
+    if !(1..=u32::from(u16::MAX)).contains(&dpi) {
+        return Err(invalid("page_size"));
+    }
+    file.map_err(|e| match e {
+        super::SceneError::Limit => Error::memory_budget(),
+        _ => syntax(),
+    })
+}
+
 /// Keep canvas pixels in the SVG. DPI is validated summary metadata only.
 pub fn encode_svg(input: &str) -> Result<Export> {
     encode(input, |scene, dpi| {
-        if !(1..=u32::from(u16::MAX)).contains(&dpi) {
-            return Err(invalid("page_size"));
-        }
-        crate::figure_svg::encode(scene)
-            .map(String::into_bytes)
-            .map_err(|e| match e {
-                super::SceneError::Limit => Error::memory_budget(),
-                _ => syntax(),
-            })
+        unscaled(
+            dpi,
+            crate::figure_svg::encode(scene).map(String::into_bytes),
+        )
     })
+}
+
+/// One PowerPoint slide of shapes that can be edited. The plot fills the slide: DPI is validated summary metadata only.
+pub fn encode_pptx(input: &str) -> Result<Export> {
+    encode(input, |scene, dpi| unscaled(dpi, pptx::encode(scene)))
 }

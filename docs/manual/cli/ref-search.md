@@ -18,7 +18,7 @@ mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--table` | path | feature table |
+| `--table` | path | table |
 | `--set` | set | NAME=VALUE |
 | `--spectrum` | path | peaks file |
 | `--file` | string | file name |

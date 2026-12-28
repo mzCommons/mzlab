@@ -13,9 +13,10 @@ const RIVALS: usize = 7;
 /// Spectra looked at for the rivals: more than one compound has in the public libraries.
 pub(super) const SEARCHED: usize = 128;
 
-/// The JSON of the best hit with `alt` and `rivals`, or `null` without a hit.
+/// The JSON of the best hit with `alt` and `rivals`, or `null` without a hit that is not weak (`Hit::is_weak`).
 pub(super) fn best<S: Source>(lib: &Library<S>, q: &Query, o: &IdentityOpts) -> Result<String> {
-    let hits = identity(lib, q, o)?;
+    let mut hits = identity(lib, q, o)?;
+    hits.retain(|h| !h.is_weak());
     let Some((first, rest)) = hits.split_first() else {
         return Ok("null".into());
     };
@@ -108,4 +109,22 @@ fn a_compound_with_many_spectra_does_not_hide_its_rival() {
         (rivals[RIVALS]["name"].as_str(), v["alt"]["name"].as_str()),
         (Some("Beta"), Some("Beta"))
     );
+}
+
+#[test]
+fn a_hit_that_only_matches_the_mass_is_no_best() {
+    use mzlab_lib::build::{build_in_memory, BuildOpts};
+    use mzlab_lib::parse::{parse_all, Format};
+    let text = "Name: Alpha\nPrecursorMZ: 201.1\nIon_mode: P\nNum Peaks: 4\n80.05 2\n96.06 100\n111.07 100\n126.08 100\n\n";
+    let spectra = parse_all(Format::Msp, text.as_bytes()).0;
+    let bytes = build_in_memory(&spectra, BuildOpts::default()).unwrap().0;
+    let lib = Library::open(bytes, 1 << 20).unwrap();
+    let q = Query::new(201.1, 1, &[80.05, 95.06, 110.07], &[100.0; 3]).unwrap();
+    let o = IdentityOpts {
+        prec_tol: mzlab_lib::search::Tol::Ppm(5.0),
+        frag_da: 0.01,
+        pol: 1,
+        top: SEARCHED,
+    };
+    assert_eq!(best(&lib, &q, &o).unwrap(), "null");
 }

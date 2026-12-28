@@ -348,5 +348,5 @@
     return el("div", { class: "fl-results" }, pick, refs.length ? F.btn("import", "Choose library file", () => pick.click(), "Library file…") : "", installed("pos", "ESI+"), installed("neg", "ESI−"), say);
   });
 
-  F.webIdent = { ms2, lookup, match, tableMatch, ms1Formula, ms2Formula, level, textOf, passes, STEPS };
+  F.webIdent = { algorithmOf, ms2, lookup, match, tableMatch, ms1Formula, ms2Formula, level, textOf, passes, STEPS };
 })();

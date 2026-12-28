@@ -37,9 +37,10 @@ fn a_parent_inside_the_row_of_another_ion_gives_its_products() {
     let got = run(&dir, params).unwrap();
     let (t, _) = read_table_from(&mut Slice(&got), got.len() as u64).unwrap();
     let row = t.tp.parent_row as usize;
+    // the family member has a row of its own since #7902, so the parent is the reference ion of a row made from its family
     assert!(
-        (t.mz[row] - MEMBER.1).abs() > 1.0,
-        "the reference ion of the row is another one"
+        (t.mz[row] - MEMBER.1).abs() < 2e-3,
+        "the parent has its own row"
     );
     assert!((t.tp.parent_ion_mz(&t) - MEMBER.1).abs() < 2e-3);
     assert_eq!(t.tp.status[row], ST_PARENT);

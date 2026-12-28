@@ -187,7 +187,7 @@ impl Gather<'_> {
     fn input(&mut self, name: &str, p: PathBuf) {
         let path = format!("inputs/{name}");
         let scan = p.is_dir()
-            || mzlab_lettori::estensioni()
+            || mzlab_lettori::found_in_folders()
                 .iter()
                 .any(|e| name.to_ascii_lowercase().ends_with(e));
         if p.is_file() && name.to_ascii_lowercase().ends_with(".mzml.gz") {

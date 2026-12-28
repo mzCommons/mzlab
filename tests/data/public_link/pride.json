@@ -1,0 +1,20 @@
+[
+ {
+  "fileName": "run A.raw",
+  "fileSizeBytes": 7,
+  "publicFileLocations": [
+   {
+    "value": "ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2099/01/PXD999999/run A.raw"
+   }
+  ]
+ },
+ {
+  "fileName": "notes.txt",
+  "fileSizeBytes": 3,
+  "publicFileLocations": [
+   {
+    "value": "ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2099/01/PXD999999/notes.txt"
+   }
+  ]
+ }
+]

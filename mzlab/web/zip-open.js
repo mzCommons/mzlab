@@ -78,6 +78,10 @@ async function sweep() {
   } catch (_) { /* gone, or a later start removes them */ }
 }
 
-export const ZIPOPEN = { expand, sweep };
+/** the name of the next temporary files of this page, for a download that ends like an archive (public-link.js); `adopt` leaves them to the next sweep */
+const tag = () => { hold(); return `${SID}~${++n}`; };
+const adopt = (/** @type {string[]} */ names) => { temps.push(...names); };
+
+export const ZIPOPEN = { expand, sweep, tag, adopt };
 /** @type {any} */ (window).ZIPOPEN = ZIPOPEN;
 export default ZIPOPEN;

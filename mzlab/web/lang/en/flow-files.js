@@ -2,6 +2,8 @@ I18N.add("en", {
   "flow.files.one": "The open file",
   "flow.files.all": "All {n} open files",
   "flow.files.some": "{k} of {n} open files",
+  "flow.files.tick": "Use {name} in Flow",
+  "flow.files.tick.group": "Use the group in Flow",
   "flow.files.left": "left out",
   "flow.files.ready": "{k} of {n} files are ready. The settings appear when all are open.",
   "flow.files.now": "Go on with the {k} ready files",

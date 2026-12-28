@@ -93,15 +93,21 @@ def _precursor_element(e: str, ref: str | None) -> dict:
     tgt, off_lo, off_hi, ch = v.get("MS:1000827"), v.get("MS:1000828"), v.get("MS:1000829"), v.get("MS:1000041")
     return {"target": tgt, "lo": None if tgt is None or off_lo is None else tgt - off_lo, "hi": None if tgt is None or off_hi is None else tgt + off_hi,
             "selected": v.get("MS:1000744"), "charge": int(ch) if ch else None, "ref": ref,
-            "act": "HCD" if 'accession="MS:1000422"' in e else "CID" if 'accession="MS:1000133"' in e else "ETD" if 'accession="MS:1000598"' in e else None,
-            "ce": v.get("MS:1000045"), "pint": v.get("MS:1000042")}
+            "act": "EThcD" if 'accession="MS:1002678"' in e else "ETciD" if 'accession="MS:1002679"' in e else "HCD" if 'accession="MS:1000422"' in e else "CID" if 'accession="MS:1000133"' in e else "ETD" if 'accession="MS:1000598"' in e else None,
+            "ce": _float(_cv(e, "MS:1002680")) or v.get("MS:1000045"), "pint": v.get("MS:1000042")}
 
 
 def _filter_path(filt: str):
     """Fragmentation path of a Thermo filter string ("... ms3 317.0000@cid25.00 261.0000@cid30.00 [..]"): ((m/z, "CID", 25.0), ...), or None."""
     if "@" not in filt:
         return None
-    return tuple((float(a), b.upper(), float(c)) for a, b, c in _RX_PATH.findall(filt)) or None
+    out = []
+    for a, b, c in _RX_PATH.findall(filt):
+        if " sa " in filt and out and out[-1][0] == float(a):      # a collision added to an electron transfer: the same stage
+            out[-1] = (float(a), "ET" + b.upper(), float(c))
+        else:
+            out.append((float(a), b.upper(), float(c)))
+    return tuple(out) or None
 
 
 def _immediate(precs: list, path, level: int, level_of: dict):

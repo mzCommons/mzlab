@@ -1,0 +1,14 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "../tools/tipi/pagina.json"
+    },
+    {
+      "path": "../tools/tipi/moduli.json"
+    },
+    {
+      "path": "../tools/tipi/worker.json"
+    }
+  ]
+}

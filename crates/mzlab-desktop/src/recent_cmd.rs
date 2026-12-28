@@ -106,17 +106,6 @@ pub(crate) fn open_from_menu(app: &AppHandle, i: usize) {
     });
 }
 
-/// Removes entry `i` (a «not found» entry the user does not want any more).
-#[tauri::command]
-pub(crate) fn recent_remove(app: AppHandle, i: usize) {
-    if let Some(d) = dir(&app) {
-        change(&d, |r| {
-            r.remove(i);
-        });
-        crate::menu::refresh_recent(&app);
-    }
-}
-
 #[tauri::command]
 pub(crate) fn recent_clear(app: AppHandle) {
     clear(&app);

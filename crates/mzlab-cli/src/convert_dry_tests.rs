@@ -176,3 +176,26 @@ fn an_out_that_names_an_mzml_file_is_refused_and_writes_nothing() {
     std::fs::create_dir(&out).unwrap();
     assert_ne!(convert(&[&i, "--out", &o]).code, 2);
 }
+
+#[test]
+fn batch_log_orders_discovered_runs_but_not_explicit_inputs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let batch = tmp.path().join("acquisition.b");
+    let runs = ["a.d", "b.D", "c.d"].map(|name| batch.join(name));
+    for run in &runs {
+        std::fs::create_dir_all(run).unwrap();
+    }
+    std::fs::write(
+        batch.join("BatchLog.csv"),
+        "File Name\nc.D\nmissing.d\na.d\nc.d\n",
+    )
+    .unwrap();
+    let gather = |paths: &[std::path::PathBuf]| {
+        crate::convert_scan::gather(paths, &tmp.path().join("out"), false)
+            .unwrap()
+            .0
+    };
+    let [a, b, c] = &runs;
+    assert_eq!(gather(&[batch]), [c.clone(), a.clone(), b.clone()]);
+    assert_eq!(gather(&runs), runs);
+}

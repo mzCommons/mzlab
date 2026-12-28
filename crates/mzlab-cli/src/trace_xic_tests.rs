@@ -337,3 +337,52 @@ fn an_empty_trace_is_named_and_not_silent() {
     );
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn smoothing_keeps_an_empty_wiff_sample_empty() {
+    crate::extract::with_tmp("empty_xic", |dir| {
+        let tools = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+        assert!(std::process::Command::new("python3")
+            .arg(tools.join("wiff_tipi.py"))
+            .arg(dir)
+            .status()
+            .unwrap()
+            .success());
+        let file = dir.join("tipi.wiff");
+        let mut sample = crate::extract::open_sample(&file, Some(3), dir)?;
+        let plain = sample.routes.xic(321.0, 0.25, 1)?;
+        assert_eq!(plain, r#"{"rt":[],"y":[]}"#);
+        let args = [
+            "trace",
+            "xic",
+            file.to_str().unwrap(),
+            "--sample",
+            "3",
+            "--mz",
+            "321",
+            "--da",
+            "0.25",
+            "--format",
+            "csv",
+        ];
+        let control = run(&args);
+        assert!(control.stderr.contains("is empty (no scans in section)"));
+        let csv = text(control);
+        assert_eq!(csv.trim(), "rt_min,intensity");
+        for width in ["3", "5"] {
+            let mut a = args.to_vec();
+            a.extend(["--smooth", width]);
+            let out = run(&a);
+            assert_eq!(out.code, 0, "{}", out.stderr);
+            assert!(out.stderr.contains("is empty (no scans in section)"));
+            assert_eq!(text(out), csv);
+            let q = Query::parse(&format!("mz=321&tol=0.25&level=1&smooth={width}"));
+            assert_eq!(
+                sample.routes.handle("/api/xic", &q)?.as_deref(),
+                Some(plain.as_str())
+            );
+        }
+        Ok(())
+    })
+    .unwrap();
+}

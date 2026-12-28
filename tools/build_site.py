@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import css_join  # noqa: E402
 import css_min  # noqa: E402
 import js_min  # noqa: E402
+import llms_txt  # noqa: E402
 import site_packs  # noqa: E402
 import startup_packs  # noqa: E402
 
@@ -229,8 +230,10 @@ def write_manifest(out: Path, version: str) -> None:
 
 # The page reads the texts from the bundles of `bundle_lang`; their sources stay in the site and out of the offline copy
 LANG_SOURCES = ("static/lang/en/", "static/lang/contesto/")
-# The examples, the in-silico candidates and the suspect index with its CAS sidecar: large packages the page asks for on request, never at start
-ON_REQUEST = ("static/esempi/", "static/insilico/", "static/mzfinder/sospetti/", "static/normative/")
+# The examples, the in-silico candidates and the suspect index with its CAS sidecar: large packages the page asks for on request, never at start.
+# The optional font for dyslexia, and the pictures that no page shows: the browser takes the icons when the site is installed, the chat apps the preview.
+ON_REQUEST = ("static/esempi/", "static/insilico/", "static/mzfinder/sospetti/", "static/normative/", "static/fonts/OpenDyslexic-",
+              "static/app-icon-512.png", "static/app-icon-maskable-512.png", "static/anteprima.png", "static/logo.png")
 
 
 def drop_unserved(out: Path) -> None:
@@ -375,6 +378,13 @@ def write_sw(out: Path) -> None:
     (out / "sw.js").write_text(js_min.minify(join_sw(sw, static).replace("__BIG__", big)), encoding="utf-8")
 
 
+def root_files(out: Path) -> None:
+    """The licences travel with the site (Apache-2.0, BSD-3, MPL-2.0 ask for the notices); llms.txt is the summary for AI assistants."""
+    for lic in ("LICENSE", "LEGAL.md", "docs/licenses/THIRD-PARTY-LICENSES.md", "docs/licenses/THIRD-PARTY-NOTICES.txt"):
+        shutil.copy2(ROOT / lic, out / Path(lic).name)
+    (out / "llms.txt").write_text(llms_txt.render(), encoding="utf-8")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=ROOT / "site")
@@ -397,9 +407,7 @@ def main() -> None:
     static = out / "static"
     shutil.copytree(ROOT / "mzlab" / "web", static)
     bundle_lang(static)
-    for lic in ("LICENSE", "THIRD-PARTY-LICENSES.md", "THIRD-PARTY-NOTICES.txt", "LEGAL.md", "llms.txt"):            # the licences travel with the site (Apache-2.0, BSD-3, MPL-2.0 ask for the notices); llms.txt is the summary for AI assistants
-        if (ROOT / lic).exists():
-            shutil.copy2(ROOT / lic, out / lic)
+    root_files(out)
     # the page: same index.html, plus the bridge that answers api/... without a server
     html = (static / "index.html").read_text(encoding="utf-8")
     # right after telefono.js (it decides whether this is a phone: then the engine is not started at all)
@@ -431,8 +439,6 @@ def main() -> None:
     pack_mzfinder(static)
     # the catalog of assistant tools beside its page (the module `llm/` reads it on first use)
     shutil.copy2(ROOT / "docs" / "schemi" / "tools-1.json", static / "llm" / "tools-1.json")
-    # the subset of the public demo (provider `mzlab-demo`), the catalog the proxy allows; and the one constant of its host
-    shutil.copy2(ROOT / "docs" / "schemi" / "tools-demo-1.json", static / "llm" / "tools-demo-1.json")
     check_proxy_host(static)
     # the provider registry beside the transport: its iframe derives the origin each key may reach from it, never from the page
     shutil.copy2(ROOT / "crates" / "mzlab-llm" / "data" / "fornitori-1.json", static / "llm" / "fornitori-1.json")
@@ -445,7 +451,8 @@ def main() -> None:
     write_sw(out)
     kdir = static / "vendor" / "ketcher"
     if kdir.is_dir():
-        kfiles = sorted(f.relative_to(kdir).as_posix() for f in kdir.rglob("*") if f.is_file() and f.suffix.lower() in (".js", ".css", ".wasm"))
+        kfiles = sorted(p for f in kdir.rglob("*") if f.is_file() and f.suffix.lower() in (".js", ".css", ".wasm")
+                        and not (site_packs.DRAW + (p := f.relative_to(kdir).as_posix())).startswith(site_packs.ON_USE))
         (static / "ketcher-files.json").write_text(json.dumps(kfiles), encoding="utf-8")
     # comments and indentation are for the reader of the sources: the visitor downloads the scripts without them (the app copies this site; sw.js, at the root, is sealed by its text)
     before, after = js_min.shrink_site(static)

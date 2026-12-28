@@ -12,6 +12,7 @@ Every command prints {"result", "text"} and exits 0: the caller acts on `result`
 from __future__ import annotations
 
 import argparse
+import calendar
 import json
 import os
 import sys
@@ -27,7 +28,8 @@ UPSTREAM, PACKAGE = "microsoft/winget-pkgs", "mzCommons.mzLab"
 FOLDER = "manifests/m/mzCommons/mzLab"
 # Store submissions on their way to the public; in every other state an open submission waits for a person
 MOVING = {"CommitStarted", "PreProcessing", "Certification", "Release", "PendingPublication", "Publishing"}
-DONE, QUIET = {"sent", "already"}, {"first"}      # what closes the issue; what needs no issue
+DONE, QUIET = {"sent", "already"}, {"first", "later"}      # what closes the issue; what needs no issue
+WINGET_DAYS = 7      # people review every winget pull request: one version a week is enough, `releases/latest` has the others
 
 
 def call(method: str, url: str, headers: dict | None = None, data: bytes | None = None) -> tuple[int, dict | list]:
@@ -83,7 +85,7 @@ def store(product: str, env: dict, sent: bool = False, call=call, sleep=time.sle
             return answer("error", f"A submission is open and the Store did not give its state (HTTP {code}). Run the workflow store again.")
         if not sent:
             if status in MOVING:
-                return answer("busy", f"The previous version is still on its way ({status}). When it is in the Store, run the workflow store with this version.")
+                return answer("later", f"The previous version is still on its way ({status}): the next release sends the newest one.")
             return answer("open", f"A submission is open in Partner Center ({status}) and waits for a person. Send it or delete it there, then run the workflow store with this version.")
         if status in MOVING - {"CommitStarted"}:
             return answer("sent", f"The Store has the new version ({status}). Certification takes up to three working days.")
@@ -102,6 +104,21 @@ def github(token: str, call=call):
     return gh
 
 
+def winget_waits(version: str, read) -> str:
+    """Why winget skips this version: another of ours is under review, or the last one went in less than WINGET_DAYS ago. No answer from GitHub = no reason to wait."""
+    query = urllib.parse.quote(f"repo:{UPSTREAM} is:pr is:open in:title {PACKAGE}")
+    code, found = read("GET", f"search/issues?q={query}&per_page=20")
+    for p in found.get("items", []) if code == 200 else []:
+        if PACKAGE in p["title"] and not p["title"].endswith(f" {version}"):
+            return f"A version is still under review ({p['html_url']}): the next release sends the newest one."
+    code, commits = read("GET", f"repos/{UPSTREAM}/commits?path={FOLDER}&per_page=1")
+    if code == 200 and commits:
+        days = (time.time() - calendar.timegm(time.strptime(commits[0]["commit"]["committer"]["date"], "%Y-%m-%dT%H:%M:%SZ"))) / 86400
+        if days < WINGET_DAYS:
+            return f"winget got a version {days:.0f} days ago: one every {WINGET_DAYS} days, the next release sends the newest one."
+    return ""
+
+
 def winget(version: str, files: dict[str, str], read, write=None) -> dict[str, str]:
     """`files`: name -> text of the three manifests. `read` and `write` are github() callers; no `write` = no WINGET_TOKEN."""
     code, _ = read("GET", f"repos/{UPSTREAM}/contents/{FOLDER}")
@@ -111,6 +128,9 @@ def winget(version: str, files: dict[str, str], read, write=None) -> dict[str, s
         return answer("error", f"GitHub did not list the versions in winget (HTTP {code}). Run the workflow packaging again.")
     if read("GET", f"repos/{UPSTREAM}/contents/{FOLDER}/{version}")[0] == 200:
         return answer("already", f"winget already has {version}.")
+    wait = winget_waits(version, read)
+    if wait:
+        return answer("later", wait)
     if write is None:
         return answer("by_hand", f"The files are ready in the artifact packaging-v{version}, but there is no WINGET_TOKEN to send them.")
     code, me = write("GET", "user")

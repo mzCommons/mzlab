@@ -511,3 +511,6 @@ fn an_overlong_chromatography_name_is_refused() {
     let e = b.set_chrom(&"c".repeat(MAX_CHROM_CHARS + 1)).unwrap_err();
     assert_eq!(e.key, "lib.err.tooLarge");
 }
+
+#[path = "matchres/ccs.rs"]
+mod ccs;

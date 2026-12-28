@@ -166,3 +166,75 @@ fn a_compound_whose_best_spectrum_has_no_key_takes_it_from_the_next() {
         (&json!("C12H12N2O"), &json!("CC"))
     );
 }
+
+#[test]
+fn the_result_limit_keeps_all_tied_alternatives_in_either_input_order() {
+    // More than the initial shortlist, the wider search and its pruning window.
+    let labels: Vec<_> = (0..120)
+        .map(|i| format!("Lipid candidate {i:03}"))
+        .collect();
+    let mut records: Vec<_> = labels.iter().map(|name| rec(name, ' ')).collect();
+    let prec = records[0].prec;
+    let all = ask(&records, prec, json!({"top": 100}));
+    let score = &all["compounds"][0]["spectra"][0]["score"];
+    assert!(score.is_number());
+    for _ in 0..2 {
+        let result = ask(&records, prec, json!({"top": 1}));
+        assert_eq!(names(&result), labels);
+        for compound in result["compounds"].as_array().unwrap() {
+            assert_eq!(&compound["spectra"][0]["score"], score);
+        }
+        records.reverse();
+    }
+}
+
+#[test]
+fn a_tie_at_the_compound_cutoff_does_not_admit_lower_scores() {
+    let mut records = [
+        rec("Leader", 'A'),
+        rec("First", 'B'),
+        rec("Second", 'C'),
+        rec("Last", 'D'),
+    ];
+    records[1].peaks[0].1 *= 2.0;
+    records[2].peaks[0].1 *= 2.0;
+    records[3].peaks[0].1 *= 5.0;
+    let prec = records[0].prec;
+    for _ in 0..2 {
+        assert_eq!(names(&ask(&records, prec, json!({"top": 1}))), ["Leader"]);
+        assert_eq!(
+            names(&ask(&records, prec, json!({"top": 2}))),
+            ["Leader", "First", "Second"]
+        );
+        records.reverse();
+    }
+}
+
+#[test]
+fn analogue_ties_survive_the_hybrid_candidate_window() {
+    let labels: Vec<_> = (0..305).map(|i| format!("Lipid analogue {i:03}")).collect();
+    let mut records: Vec<_> = labels.iter().map(|name| rec(name, ' ')).collect();
+    let prec = records[0].prec;
+    for record in &mut records {
+        record.prec += 1.0;
+    }
+    for _ in 0..2 {
+        let result = ask(&records, prec, json!({"top": 1, "analogs": true}));
+        assert_eq!(names(&result).len(), labels.len());
+        assert_eq!(names(&result), labels);
+        records.reverse();
+    }
+}
+
+#[test]
+fn equal_scores_from_different_match_kinds_do_not_extend_the_cutoff() {
+    let exact = rec("Exact", 'A');
+    let mut analogue = rec("Analogue", 'B');
+    let prec = exact.prec;
+    analogue.prec += 1.0;
+    let records = [analogue, exact];
+    let both = ask(&records, prec, json!({"top": 2, "analogs": true}));
+    assert_eq!(names(&both), ["Exact", "Analogue"]);
+    let first = ask(&records, prec, json!({"top": 1, "analogs": true}));
+    assert_eq!(names(&first), ["Exact"]);
+}

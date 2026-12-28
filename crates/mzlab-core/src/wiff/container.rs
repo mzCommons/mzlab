@@ -23,9 +23,7 @@ pub fn container_at(
     name: &str,
     limits: &crate::readers::Limits,
 ) -> Result<Ole> {
-    let mut head = vec![0u8; usize::try_from(len.min(512)).unwrap_or(512)];
-    src.read_at(0, &mut head)?;
-    let cut = Ole::header_cut(&head);
+    let cut = Ole::header_cut_at(&mut src, len);
     finish(Ole::open_at(src, len, name, limits), cut, name, len, false)
 }
 
@@ -37,9 +35,7 @@ pub fn container_partial(
     name: &str,
     limits: &crate::readers::Limits,
 ) -> Result<Ole> {
-    let mut head = vec![0u8; usize::try_from(len.min(512)).unwrap_or(512)];
-    src.read_at(0, &mut head)?;
-    let cut = Ole::header_cut(&head);
+    let cut = Ole::header_cut_at(&mut src, len);
     finish(Ole::open_at(src, len, name, limits), cut, name, len, true)
 }
 

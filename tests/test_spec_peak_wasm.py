@@ -100,6 +100,7 @@ def test_a_refused_value_has_the_same_error_key(work):
     ("MS2.mzML", ["--rt", "5,9", "--ms-level", "2", "--precursor", "229.1"], "level=2&rt0=5&rt1=9&precursor=229.1"),
     ("HR.mzML", ["--rt", "13,15.6"], "level=1&rt0=13&rt1=15.6"),
     ("HR_profile.mzML", ["--rt", "13,15.6"], "level=1&rt0=13&rt1=15.6"),
+    ("HR.mzML", ["--rt", "13,15.6", "--minus-rt", "1,2,3,4"], "level=1&rt0=13&rt1=15.6&bg0=1&bg1=2&bg2=3&bg3=4"),
 ])
 def test_the_ions_of_the_wasm_are_the_rows_of_the_cli(work, name, flags, query):
     """`/api/specions` (`spec_ions` of the same module) is what `spectrum ions` prints after the file and the window."""
@@ -107,3 +108,11 @@ def test_the_ions_of_the_wasm_are_the_rows_of_the_cli(work, name, flags, query):
     text = got["s"]
     doc = cli("spectrum", "ions", str(work / name), *flags).stdout.strip()
     assert doc.endswith("," + text[1:]) and json.loads(text)["n_ions"] > 0, f"{name}:\nwasm {text[:400]}\ncli  {doc[:400]}"
+
+
+@pytest.mark.parametrize("name", ["FS.mzML", "HR.mzML"])
+def test_the_injections_of_the_wasm_are_those_of_the_cli(work, name):
+    """`/api/injections` (`injections` of the same module) is what `spectrum injections` prints after the file."""
+    [got] = answers(work, name, ["level=1"], fn="injections")
+    doc = cli("spectrum", "injections", str(work / name)).stdout.strip()
+    assert doc.endswith("," + got["s"][1:]), f"{name}:\nwasm {got['s'][:400]}\ncli  {doc[:400]}"

@@ -6,7 +6,7 @@ Your files never leave your computer ([privacy](privacy.md)). Do not send us you
 
 ## The task
 
-1. Open <https://mzcommons.github.io/mzlab/>. If you prefer an app, the downloads are listed in [`DOWNLOAD.md`](../../DOWNLOAD.md). The first visit takes a minute; later visits are faster.
+1. Open <https://mzcommons.github.io/mzlab/>. If you prefer an app, the downloads are listed in [the download page](download.md). The first visit takes a minute; later visits are faster.
 2. Drag your `.wiff` file onto the window together with its `.wiff.scan` file (same name). mzLab makes one mzML per sample.
 3. Press "+ MRM transitions" in the row above the plots and look for one transition you know.
 4. Integrate one peak (automatic integration, then fix the edges by hand if they are wrong). The table of areas appears below the plots: save it with "Download xlsx".

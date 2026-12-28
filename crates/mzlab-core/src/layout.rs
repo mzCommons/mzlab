@@ -1,7 +1,7 @@
 //! The mzML layout the open routes share: the chromatogram list and the facts of the file, read once per index
 //! (`lr_entry`, `lr_items` and `canali` each scanned the whole tail of the file for them). The slots of one file share one cache.
 use crate::idxread::ReadAt;
-use crate::iteminfo::{add_mrm, facts_with, Facts};
+use crate::iteminfo::{add_mrm, facts_with, scanless, Facts};
 use crate::mzmlhead::{Chrom, Mzml};
 use crate::Result;
 use std::sync::{Arc, Mutex};
@@ -12,6 +12,8 @@ struct Held {
     /// `facts_from(.., need_mrm = false)` (its `n_chromatograms` is the argument of each ask), and the header polarity and SRM range `need_mrm` adds.
     base: Option<Facts>,
     mrm: Option<Facts>,
+    /// How many scans the index has; `None` for a layout made without one.
+    scans: Option<usize>,
 }
 
 /// Shared by clones (`Index::over`); a rebuilt index starts empty.
@@ -44,8 +46,15 @@ impl Layout {
 
     /// The layout for the file with this `sha256` (of `source` in the index), `n_scans` scans ending at `scans_end`; a fresh one without a hash.
     pub fn of(sha: &str, n_scans: usize, scans_end: u64) -> Layout {
+        let fresh = || {
+            let scans = Some(n_scans);
+            Self(Arc::new(Mutex::new(Held {
+                scans,
+                ..Held::default()
+            })))
+        };
         if sha.is_empty() {
-            return Layout::default();
+            return fresh();
         }
         let key = format!("{sha}:{n_scans}:{scans_end}");
         let mut v = RECENT.lock().unwrap_or_else(|e| e.into_inner());
@@ -55,7 +64,7 @@ impl Layout {
             v.insert(0, hit);
             return l;
         }
-        let l = Layout::default();
+        let l = fresh();
         v.insert(0, (key, l.clone()));
         v.truncate(KEEP);
         l
@@ -106,7 +115,12 @@ impl Layout {
             Some(f) => f,
             None => {
                 let chroms = self.chromatograms(m, scans_end)?;
-                let f = facts_with(m, &chroms, scans_end, 0, false)?;
+                let scans = self.lock().scans;
+                let none = match scans {
+                    Some(n) => n == 0,
+                    None => scanless(m, scans_end)?,
+                };
+                let f = facts_with(m, &chroms, (scans_end, none), 0, false)?;
                 self.lock().base = Some(f.clone());
                 f
             }

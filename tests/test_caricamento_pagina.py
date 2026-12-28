@@ -46,7 +46,7 @@ def test_visible_matches_the_old_rule_and_is_fast(tmp_path):
       const old=(items,pair)=>items.filter(x=>x.kind!=="scan"||!items.some(w=>/\\.wiff$/i.test(w.name)&&pair(items,w)===x));
       const mk=n=>{const it=[];for(let i=0;i<n;i++){const d='d'+(i%7)+'/',nm='S'+i+'.wiff';it.push({path:d+nm,name:nm,dir:d,kind:'data'});if(i%3)it.push({path:d+nm+'.scan',name:nm+'.scan',dir:d,kind:'scan'});}
         it.push({path:'x/lone.wiff.scan',name:'lone.wiff.scan',dir:'x/',kind:'scan'},{path:'x/A.WIFF',name:'A.WIFF',dir:'x/',kind:'data'},{path:'x/a.wiff.SCAN',name:'a.wiff.SCAN',dir:'x/',kind:'scan'});return it};
-      const small=mk(60),same=JSON.stringify(c.visible(small).map(x=>x.path))===JSON.stringify(old(small,c.pairScan).map(x=>x.path));
+      const small=mk(60),same=JSON.stringify(c.visible(small).map(x=>x.path))===JSON.stringify(old(small,(i,w)=>c.pairScans(i,w)[0]).map(x=>x.path));
       const big=mk(1000),t=Date.now(),v=c.visible(big);return [same,v.length,Date.now()-t]})()""", tmp_path)
     assert r[0] is True
     assert r[1] > 1000
@@ -95,9 +95,26 @@ def test_stats_are_read_in_parallel_and_keep_their_order(tmp_path):
 def test_no_redraw_while_the_pointer_is_down_on_the_list(tmp_path):
     r = run("""(()=>{
       S.handle={};S.perm='granted';S.name='r';S.items=[{path:'a.mzML',name:'a.mzML',dir:'',kind:'data',h:fileH('a')}];
-      c.render();const n0=box.renders;handlers.pointerdown({target:{closest:()=>({})}});c.render();const held=box.renders;handlers.pointerup();
-      return [held-n0,box.renders-n0]})()""", tmp_path)
-    assert r == [0, 1]
+      const pending=new Map();let next=0;
+      global.setTimeout=f=>{pending.set(++next,f);return next};
+      global.clearTimeout=id=>pending.delete(id);
+      const flush=()=>{for(const [id,f] of pending){pending.delete(id);f()}};
+      c.render();
+      return ["click","no-click","pointercancel","blur"].map(end=>{
+        const start=box.renders;
+        handlers.pointerdown({target:{closest:()=>({})}});
+        c.render();c.render();
+        const counts=[box.renders-start];
+        if(end==="click"||end==="no-click"){
+          handlers.pointerup();counts.push(box.renders-start);
+          if(end==="click"){handlers.click();counts.push(box.renders-start)}
+        }else handlers[end]();
+        flush();counts.push(box.renders-start);
+        return counts;
+      })})()""", tmp_path)
+    # Keep the target through click dispatch, then flush exactly once even without a click.
+    assert r == [[0, 0, 0, 1], [0, 0, 1], [0, 1], [0, 1]]
+
 
 
 def esm(tmp_path, files, code):

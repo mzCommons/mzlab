@@ -13,6 +13,8 @@
     "height_px",
     "px_per_angstrom",
     "labels",
+    "atoms_px",
+    "bonds",
     "choices",
     "warnings"
   ],
@@ -45,6 +47,26 @@
     },
     "px_per_angstrom": {
       "type": "number"
+    },
+    "atoms_px": {
+      "type": "array",
+      "description": "where each atom stands, by atom",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "bonds": {
+      "type": "array",
+      "description": "the two atoms of each bond",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        }
+      }
     },
     "labels": {
       "type": "array",

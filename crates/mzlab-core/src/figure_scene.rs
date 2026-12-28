@@ -6,6 +6,8 @@
 pub mod input;
 #[path = "figure_pdf.rs"]
 pub mod pdf;
+#[path = "figure_pptx.rs"]
+pub mod pptx;
 
 /// Same area budget as the panel preview, with an independent edge limit.
 pub const MAX_AREA: u32 = 16_777_216;

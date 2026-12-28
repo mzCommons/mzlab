@@ -41,13 +41,16 @@ export function inOrder(items, names) {
   return [...items].sort((a, b) => (at.get(a.file) ?? names.length) - (at.get(b.file) ?? names.length));
 }
 
+/** a run with no mass spectra, only the traces of a detector (UV, FID): it has no resolution, so it goes with both @param {any} e */
+export const onlyTraces = e => e?.kind === "pda" || e?.kind === "analog";
+
 /** True when the names are of both resolutions (a list opened file by file is judged before its first file replaces the session). A file whose entry (`lr_entry`) is not split in parts
  *  is judged by the entry's `hr` (the same facts as its one item); only a mixed file asks the engine for its items, whose parts can differ in resolution. */
 export async function mixesResolutions(rpc, names, ok, entry = /** @type {(n: string) => any} */ (() => null)) {
   const kinds = new Set();
   for (const n of names) {
     if (!ok(n)) continue;
-    const e = entry(n);
+    const e = entry(n); if (onlyTraces(e)) continue;
     if (e && typeof e.hr === "boolean" && !(Array.isArray(e.mixed) && e.mixed.length > 1)) kinds.add(e.hr);
     else kinds.add(JSON.parse((await rpc({ op: "lr_items", name: n, sample: {} })).info).some(it => it.hr));
   }

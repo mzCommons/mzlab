@@ -4,7 +4,7 @@
 import { makeProxy } from "../assist-proxy.js";
 import { ledgerOps } from "../ledger-core.js";
 
-export function memoryProxy({ rust, allow, upstream, secrets = {}, vars = { PHASE: "0" }, now = () => Date.now(), random, rate = { limit: 12, period: 60_000 }, caps }) {
+export function memoryProxy({ rust, allow, upstream, secrets = {}, vars = { PHASE: "0" }, now = () => Date.now(), random, rate = { limit: 30, period: 60_000 }, caps, place = { country: "IT" } }) {
   const rnd = random || ((n) => crypto.getRandomValues(new Uint8Array(n)));
   const ops = ledgerOps(rust, rnd);
   let state = "";
@@ -36,5 +36,5 @@ export function memoryProxy({ rust, allow, upstream, secrets = {}, vars = { PHAS
     return true;
   };
   const proxy = makeProxy({ allow, ledger, secret: (n) => secrets[n], vars, rateLimit, upstream, caps });
-  return { handle: proxy.handle, ledger, state: () => state };
+  return { handle: (request, ip, at = place) => proxy.handle(request, ip, at), ledger, state: () => state };
 }

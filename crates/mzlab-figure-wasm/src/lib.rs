@@ -1,4 +1,4 @@
-//! wasm-bindgen bridge of the figure files (`mzlab_core::figure_scene` as PDF and SVG, `figure_tiff`), the bytes `mzlab-cli figure` writes. A `.wasm` of its own:
+//! wasm-bindgen bridge of the figure files (`mzlab_core::figure_scene` as PDF, SVG and PowerPoint, `figure_tiff`), the bytes `mzlab-cli figure` writes. A `.wasm` of its own:
 //! exporting a figure is rare, and its short-lived worker (`mzlab/web/figure-scene.js`) needs nothing else of `rotte`. `cascade` is the figure of the cascade. Errors are JSON `{"error_key", "params"}` strings.
 #![forbid(unsafe_code)]
 use mzlab_bridge::error_json;
@@ -35,6 +35,12 @@ pub fn figure_pdf(input: &str, write: js_sys::Function) -> Result<usize, JsValue
 #[wasm_bindgen]
 pub fn figure_svg(input: &str, write: js_sys::Function) -> Result<usize, JsValue> {
     write_figure(mzlab_core::figure_scene::input::encode_svg(input), write)
+}
+
+/// Same synchronous sink contract as figure_pdf: a PowerPoint file with one slide of editable shapes.
+#[wasm_bindgen]
+pub fn figure_pptx(input: &str, write: js_sys::Function) -> Result<usize, JsValue> {
+    write_figure(mzlab_core::figure_scene::input::encode_pptx(input), write)
 }
 
 fn write_figure(

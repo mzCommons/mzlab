@@ -303,3 +303,145 @@ fn an_optical_spectrum_is_profile_and_needs_no_ms_level() {
     let r = report(&b);
     assert!(errors(&r).is_empty(), "{}", show_all(&r));
 }
+
+#[test]
+fn text_event_limit_excludes_the_next_tag_even_across_reads() {
+    struct Chunks<'a>(&'a [u8], usize);
+    impl Read for Chunks<'_> {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let n = self.1.min(buf.len());
+            self.0.read(&mut buf[..n])
+        }
+    }
+
+    const LIMIT: usize = 1024;
+    let xml = String::from_utf8(written(false, Options::default(), true)).unwrap();
+    let (before, after) = xml.rsplit_once("</mzML>").unwrap();
+    for size in [LIMIT - 1, LIMIT, LIMIT + 1] {
+        let doc = format!("{}{}</mzML>{after}", before.trim_end(), " ".repeat(size));
+        for chunk in [usize::MAX, 17, 1] {
+            let result = validate_with_event_limit(Chunks(doc.as_bytes(), chunk), LIMIT);
+            if size <= LIMIT {
+                let report = result.unwrap();
+                assert!(errors(&report).is_empty(), "{}", show_all(&report));
+            } else {
+                let err = result.unwrap_err();
+                assert_eq!(err.key, "err.file.mzmlInvalid");
+                assert_eq!(
+                    err.params[0].1,
+                    format!("XML event or text exceeds {LIMIT} bytes")
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn delimiter_lookahead_is_only_for_text_and_cannot_extend_the_event() {
+    use std::io::BufRead;
+    for prefix in ["<tag", "<!--", "&amp", "text"] {
+        for delimiter in ["<", "&"] {
+            let input = format!("{prefix}{delimiter}more");
+            let mut tee = index::Tee::new(input.as_bytes());
+            tee.begin_event(prefix.len());
+            tee.read_exact(&mut [0; 4]).unwrap();
+            if prefix == "text" {
+                assert_eq!(tee.fill_buf().unwrap(), delimiter.as_bytes());
+                assert!(!tee.exceeded);
+                tee.consume(1);
+            }
+            assert!(tee.fill_buf().is_err());
+            assert!(tee.exceeded);
+        }
+    }
+}
+
+#[test]
+fn captured_fragments_share_one_decoded_byte_limit_in_plain_and_gzip_xml() {
+    use flate2::read::{GzEncoder, MultiGzDecoder};
+
+    const LIMIT: usize = 1024;
+    let xml = String::from_utf8(written(false, Options::default(), true)).unwrap();
+    let (before, rest) = xml.split_once("<binary>").unwrap();
+    let (data, after) = rest.split_once("</binary>").unwrap();
+    let check = |field: &str, gzip: bool| {
+        let doc = format!("{before}<binary>{field}</binary>{after}");
+        if gzip {
+            let compressed = GzEncoder::new(doc.as_bytes(), flate2::Compression::fast());
+            validate_with_event_limit(MultiGzDecoder::new(compressed), LIMIT)
+        } else {
+            validate_with_event_limit(doc.as_bytes(), LIMIT)
+        }
+    };
+    for gzip in [false, true] {
+        let bytes = data.as_bytes();
+        let mixed = format!(
+            "{}&#{};&#x{:X};<![CDATA[{}]]>",
+            &data[..1],
+            bytes[1],
+            bytes[2],
+            &data[3..]
+        );
+        let report = check(&mixed, gzip).unwrap();
+        assert!(errors(&report).is_empty(), "{}", show_all(&report));
+
+        for (last, len) in [
+            ("z", 1),
+            ("&#122;", 1),
+            ("&#xE9;", 2),
+            ("&amp;", 1),
+            ("<![CDATA[zz]]>", 2),
+        ] {
+            let prefix = format!("{}<![CDATA[y]]>&#120;", "x".repeat(LIMIT - len - 2));
+            check(&format!("{prefix}{last}"), gzip).unwrap();
+            let err = check(&format!("x{prefix}{last}"), gzip).unwrap_err();
+            assert_eq!(
+                err.params[0].1,
+                format!("XML event or text exceeds {LIMIT} bytes")
+            );
+        }
+        for bad in ["&#0;", "&#xD800;", "&#xZZ;", "&external;"] {
+            let report = check(bad, gzip).unwrap();
+            assert!(errors(&report).contains(&"xml"), "{}", show_all(&report));
+        }
+    }
+}
+
+#[test]
+fn numeric_references_require_unsigned_digits_in_text_and_attributes() {
+    use flate2::read::{GzEncoder, MultiGzDecoder};
+
+    let xml = String::from_utf8(written(false, Options::default(), true)).unwrap();
+    for (reference, valid) in [
+        ("&#65;", true),
+        ("&#x41;", true),
+        ("&#x4a;", true),
+        ("&#+65;", false),
+        ("&#x+41;", false),
+    ] {
+        for element in [
+            format!("<userParam name=\"test\">{reference}</userParam>"),
+            format!("<userParam name=\"{reference}\"/>"),
+        ] {
+            let doc = xml.replacen("</run>", &format!("{element}</run>"), 1);
+            assert_ne!(doc, xml);
+            let compressed = GzEncoder::new(doc.as_bytes(), flate2::Compression::fast());
+            for r in [
+                report(doc.as_bytes()),
+                validate(MultiGzDecoder::new(compressed)).unwrap(),
+            ] {
+                if valid {
+                    assert!(errors(&r).is_empty(), "{element} {}", show_all(&r));
+                } else {
+                    assert!(
+                        r.problems.iter().any(|p| p.severity == Severity::Error
+                            && p.code == "xml"
+                            && p.message.contains(reference)),
+                        "{element} {}",
+                        show_all(&r)
+                    );
+                }
+            }
+        }
+    }
+}

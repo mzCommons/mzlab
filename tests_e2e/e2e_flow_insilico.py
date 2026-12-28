@@ -4,7 +4,7 @@ shows the size (the catalogue only), the second stores the pieces in the Cache S
 `candidates/1` is the file `mzlab-cli flow run` writes for the same plan, byte for byte; a run with the network cut after a reload still reads the pieces from the cache; the
 engine had no route it could not serve; axe finds nothing serious on the button. Builds the site and the .wasm (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
 Run from the repo root: python3 tests_e2e/e2e_flow_insilico.py"""
-import hashlib, json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
+import hashlib, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -76,9 +76,11 @@ CATTEXT = (pack / "catalogo.json").read_text()
 # 2. native: the catalogue is the suspects file, its pieces are next to it
 for f in pack.iterdir(): shutil.copy2(f, run / f.name)
 PLAN = {"format": "mzflow/2", "inputs": inputs([{"name": "catalogo.json", "sha256": hashlib.sha256(CATTEXT.encode()).hexdigest(), "type": "candidates"}]), "steps": BASE + [
-    {"id": "ins", "step": "spectra.insilico@1", "in": {"spectra": "ms2.spectra", "suspects": "file:catalogo.json"}, "params": {"top": 5}}]}
+    {"id": "ins", "step": "spectra.insilico@1", "in": {"spectra": "ms2.spectra", "suspects": "file:catalogo.json"}, "params": {"top": 5}},
+    {"id": "old", "step": "spectra.insilico@1", "algorithm": "fragmenter", "in": {"spectra": "ms2.spectra", "suspects": "file:catalogo.json"}, "params": {"top": 5}}]}
 out = native(PLAN, "plan")
-NAT = (out / "ins.json").read_bytes()
+NAT = (out / "ins.json").read_bytes(); NATIVE = {"ins": NAT, "old": (out / "old.json").read_bytes()}
+assert [json.loads(NATIVE[k])["algorithm"] for k in ("ins", "old")] == ["fragment_tree", "fragmenter"]
 hits = json.loads(NAT)["hits"]
 assert hits and all(h["source"] == "insilico" for h in hits), "no hypothesis from the package"
 WEB = json.loads(json.dumps(PLAN))
@@ -143,8 +145,15 @@ try:
         b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce", service_workers="block"); pg = ctx.new_page()
         pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');localStorage.setItem('mzlab.admin','1');}catch(_){}")
         pg.on("pageerror", lambda e: errs.append(str(e) + " " + str(getattr(e, "stack", ""))[:400]))
-        pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "GL Driver" not in m.text else None)
+        pg.on("console", lambda m: errs.append(m.text + " " + (m.location or {}).get("url", "")) if m.type == "error" and "GL Driver" not in m.text else None)
         pg.route("**/static/insilico/**", count)
+        going, seen = {}, []
+        pg.on("request", lambda q: (going.update({} if "worker" in q.url.rsplit("/", 1)[-1] else {q: q.url}), seen.append(q.url)))      # a worker stopped while its script loads never ends its request
+        for end in ("requestfinished", "requestfailed"): pg.on(end, lambda q: going.pop(q, None))
+        def quiet():
+            """the page fetches the editor of Draw ahead, in the background: a file still on its way when the network is cut is an error in the console (Light mode, chosen on two cores, fetches nothing ahead)"""
+            t0, still = time.monotonic(), 0
+            while still < 5: lib.hold(pg, 100); still = 0 if going or not (any(u.endswith("/ketcher-files.json") for u in seen) or pg.evaluate("LEGGERA.on()")) else still + 1; assert time.monotonic() - t0 < 60, (list(going.values())[:5], len(seen))
         def open_flow():
             pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
             pg.wait_for_function("window.QTOOLS", timeout=120000)
@@ -186,18 +195,20 @@ try:
         def first():
             pg.evaluate("document.dispatchEvent(new Event('flow:changed'))")
             r = pg.evaluate(RUN, WEB); assert not r.get("err"), (r["err"], r["ev"][-4:])
-            for i in ("ins",):
+            for i in NATIVE:
                 assert any(e["passo"] == i and (e["stato"] == "done" or e.get("modo") == "reused") and e["via"] == "browser" for e in r["ev"]), (i, [e for e in r["ev"] if e["passo"] == i][-3:])
-            kept = pg.evaluate(KEPT); assert "ins.json" in kept, (list(kept), [e for e in r["ev"] if e["passo"] == "ins"])
-            web = kept["ins.json"].encode(); at = next((i for i, (x, y) in enumerate(zip(NAT, web)) if x != y), min(len(NAT), len(web)))
-            assert sha(web) == sha(NAT), ("first difference at", at, len(NAT), len(web), NAT[max(0, at - 80):at + 80], web[max(0, at - 80):at + 80])
+            kept = pg.evaluate(KEPT)
+            for k, nat in NATIVE.items():
+                assert k + ".json" in kept, (list(kept), [e for e in r["ev"] if e["passo"] == k])
+                web = kept[k + ".json"].encode(); at = next((i for i, (x, y) in enumerate(zip(nat, web)) if x != y), min(len(nat), len(web)))
+                assert sha(web) == sha(nat), (k, "first difference at", at, len(nat), len(web), nat[max(0, at - 80):at + 80], web[max(0, at - 80):at + 80])
         step("ms2 -> insilico in this browser is the candidates/1 of mzlab-cli flow run, byte for byte", first)
         def again():
             r = pg.evaluate(RUN, WEB)
             assert any(e["passo"] == "ins" and e.get("modo") == "reused" for e in r["ev"]), [e for e in r["ev"] if e["passo"] == "ins"]
         step("a second run takes it from OPFS", again)
         def offline():
-            open_flow(); asked.clear()
+            seen.clear(); open_flow(); asked.clear()
             try:
                 pg.evaluate(MOUNT, [WEB, SAMPLES])
                 pg.get_by_role("button", name="Use stored package", exact=True).click(timeout=20000)
@@ -208,6 +219,7 @@ try:
                         if s_["id"] == "ins": s_["params"] = {"top": top}      # another key: the pieces are read again
                     return v
                 r = pg.evaluate(RUN, variant(3)); assert not r.get("err"), r["err"]          # online: loads the .wasm of the step
+                quiet()
                 ctx.set_offline(True)
                 r = pg.evaluate(RUN, variant(2)); assert not r.get("err"), r["err"]
                 assert any(e["passo"] == "ins" and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), [e for e in r["ev"] if e["passo"] == "ins"]

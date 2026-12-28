@@ -3,7 +3,7 @@
 //! file it goes with, the one before it. A name with no known format gets none: no guess.
 
 /// (name ending, file format term, native ID format term), lower case.
-const BY_NAME: [(&str, [(&str, &str); 2]); 12] = [
+const BY_NAME: [(&str, [(&str, &str); 2]); 27] = [
     (
         ".raw",
         [
@@ -88,7 +88,104 @@ const BY_NAME: [(&str, [(&str, &str); 2]); 12] = [
             ("MS:1002532", "UIMF nativeID format"),
         ],
     ),
+    (
+        ".mbi",
+        [
+            ("MS:1001185", "Mobilion MBI format"),
+            ("MS:1001186", "Mobilion MBI nativeID format"),
+        ],
+    ),
+    (
+        ".jpf",
+        [
+            ("MS:1003974", "JEOL JPF format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".peg",
+        [
+            ("MS:1003973", "LECO PEG format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".mgf",
+        [
+            ("MS:1001062", "Mascot MGF format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".ms1",
+        [
+            ("MS:1002597", "MS1 format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".ms2",
+        [
+            ("MS:1001466", "MS2 format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".dta",
+        [
+            ("MS:1000613", "DTA format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".pkl",
+        [
+            ("MS:1000565", "Micromass PKL format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".xy",
+        [
+            ("MS:1001369", "text format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    (
+        ".txt",
+        [
+            ("MS:1001369", "text format"),
+            ("MS:1000776", "scan number only nativeID format"),
+        ],
+    ),
+    // the vocabulary has no term for the format
+    (
+        ".h5",
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
+    ),
+    (
+        ".itm",
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
+    ),
+    (
+        ".ita",
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
+    ),
+    (
+        ".itmx",
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
+    ),
+    (
+        ".itax",
+        [("", ""), ("MS:1000776", "scan number only nativeID format")],
+    ),
 ];
+
+/// The endings of the formats the vocabulary has no term for, read as numbered scans.
+const NUMBERED: &[&str] = &[
+    ".smp", ".xms", ".sms", ".jdx", ".dx", ".jcamp", ".spc", ".gaml", ".animl", ".mzdb", ".run",
+];
+const NUMBER: [(&str, &str); 2] = [("", ""), ("MS:1000776", "scan number only nativeID format")];
 
 const NONE: [(&str, &str); 2] = [("", ""), ("", "")];
 
@@ -101,6 +198,8 @@ pub(super) fn by_name(names: &[String]) -> Vec<&'static [(&'static str, &'static
             let n = n.to_ascii_lowercase();
             if let Some((_, t)) = BY_NAME.iter().find(|(end, _)| n.ends_with(end)) {
                 last = t;
+            } else if NUMBERED.iter().any(|end| n.ends_with(end)) {
+                last = &NUMBER;
             }
             last
         })

@@ -110,6 +110,7 @@ mod ident;
 mod json;
 mod lines;
 mod num;
+pub(crate) mod one;
 mod pol;
 mod rec;
 mod scan;
@@ -118,6 +119,7 @@ use num::{
     comma_peak_pair, decimal_comma, find_number_c, next_number, parse_float_noted,
     parse_float_with, CommaEvidence, CommaMode,
 };
+pub(crate) use rec::is_placeholder;
 use rec::{finish, norm_key, Rec, K};
 use scan::{scan_comma_evidence, CommaScanner};
 

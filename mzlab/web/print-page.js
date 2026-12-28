@@ -20,8 +20,10 @@ const PRINTPAGE = (() => {
   }
   function back() {
     R.classList.remove("print-panels", "print-flip");
+    const turned = theme !== null;
     if (theme !== null) { if (theme) R.setAttribute("data-theme", theme); else R.removeAttribute("data-theme"); theme = null; }
     if (drawn) { drawn = false; EXPORTING = false; paintFiles(); redraw(); }
+    else if (turned && isDark()) redraw();      // a plot drawn during the print (a new size, a late answer) has the light colours
   }
   addEventListener("beforeprint", () => {
     if (!usable()) return;

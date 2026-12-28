@@ -91,14 +91,21 @@ const PROGRESSO = (() => {
     /** draws THE bar in `box` (a div) and keeps it up to date; returns the function that removes it */
     mount(box) {
       const el = document.createElement("div"); el.className = "loadbar";
-      el.innerHTML = `<div class="muted sm cp-num" data-r="txt" role="status" aria-live="polite"></div><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>`;
+      el.innerHTML = `<div class="muted sm cp-num load-phase"><span data-r="txt" role="status" aria-live="polite"></span><span data-r="pc" aria-hidden="true"></span></div><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>`;
       box.appendChild(el);
-      const txt = el.querySelector("[data-r=txt]"), bar = el.querySelector(".prog"), fill = bar.querySelector("i");
+      const txt = el.querySelector("[data-r=txt]"), num = el.querySelector("[data-r=pc]"), bar = el.querySelector(".prog"), fill = bar.querySelector("i");
       let last = -1;
       const draw = s => {
         const lab = I18N.t(PROG_PHASE_KEY[s.phase] || "load.ph.index"), t = s.n > 1 ? `${lab} · ${I18N.t("load.prog.count", { done: s.done, n: s.n })}` : lab;
         if (txt.textContent !== t) txt.textContent = t;
-        if (s.pc !== last) { last = s.pc; bar.setAttribute("aria-valuenow", String(s.pc)); fill.style.width = s.pc + "%"; }
+        const pc = s.n ? s.pc : -1;
+        if (pc !== last) {
+          last = pc;
+          num.textContent = pc < 0 ? "" : pc + "%";
+          if (pc < 0) bar.removeAttribute("aria-valuenow");
+          else bar.setAttribute("aria-valuenow", String(pc));
+          fill.style.width = Math.max(0, pc) + "%";
+        }
         bar.setAttribute("aria-label", lab);
       };
       // a finished batch is not shown again

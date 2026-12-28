@@ -113,6 +113,43 @@ try:
                     if tx.startswith("Queued"): assert "%" not in tx, (name, tx)                      # queued: no percent
                     assert queued or pc == 100 or pc2 != pc or t2 - t <= 400, (name, t, pc, tx, t2 - t)      # 100: read, waiting to open
         step("five mzML: no row stays at the same percent for more than 400 ms unless queued", no_stall)
+        def loading_views():
+            p5.emulate_media(reduced_motion="reduce")
+            values = p5.evaluate("""() => {
+                const host = document.createElement("div");
+                host.className = "tp";
+                host.style.width = "280px";
+                document.body.append(host);
+                PROGRESSO.reset();
+                const off = PROGRESSO.mount(host);
+                const read = (bar, num) => [bar.getAttribute("aria-valuenow"), num.textContent,
+                    !!num.closest('[role=status]')];
+                const shared = () => read(host.querySelector(".prog"), host.querySelector("[data-r=pc]"));
+                const out = [shared()];
+                PROGRESSO.begin("Demo", 100);
+                PROGRESSO.set("Demo", .42, "read");
+                out.push(shared());
+                PROGRESSO.end("Demo");
+                out.push(shared());
+                off();
+                CONVROWS.add("Pending.mzML", "wait");
+                host.innerHTML = UPROWS.html();
+                const track = host.querySelector(".fl.up .prog");
+                out.push(track.offsetWidth > 0 && track.offsetWidth === track.parentElement.clientWidth);
+                host.remove();
+                document.querySelector("#opening").hidden = false;
+                OPEN.msg = "Reading";
+                for (const value of [42, null]) {
+                    OPEN.pct = value;
+                    openingRender();
+                    out.push(read(document.querySelector("#opn-bar"), document.querySelector("#opn-pc")));
+                }
+                return out;
+            }""")
+            unknown = [None, "", False]
+            assert values == [unknown, ["42", "42%", False], ["100", "100%", False], True,
+                              ["42", "42%", False], unknown], values
+        step("loading indicators keep the full track and show only known percentages outside status", loading_views)
         c5.close()
         assert not errs, errs
         b.close()

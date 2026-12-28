@@ -278,6 +278,39 @@ fn the_map_holds_every_intensity_of_the_window() {
     );
 }
 
+/// The two ions of m/z 100 have a chromatogram each; the bands add up to the whole ramp, and the whole ramp to the scans.
+#[test]
+fn a_band_reads_one_of_two_ions_of_one_mz() {
+    let b = two_isomers();
+    let trace = |band: &str| mobility(&b, &format!("of=trace&mz=100&tol=0.01{band}")).unwrap();
+    let (low, high, all) = (trace("&mob1=0.9"), trace("&mob0=1.1&mob1=1.3"), trace(""));
+    assert_eq!(
+        (&low["schema"], &low["rt"]),
+        (&"mobility-trace/1".into(), &serde_json::json!([1, 2, 3]))
+    );
+    assert_eq!(low["y"], serde_json::json!([10, 10, 10]));
+    assert_eq!(high["y"], serde_json::json!([20, 20, 20]));
+    assert_eq!(all["y"], serde_json::json!([30, 30, 30]));
+    assert_eq!(
+        (&low["mob0"], low["mob1"].as_f64()),
+        (&serde_json::Value::Null, Some(0.9))
+    );
+    let every = mobility(&b, "of=trace").unwrap();
+    assert_eq!(every["y"], serde_json::json!([60, 60, 60]));
+    let v = mobility(&b, "of=spectrum&mob0=1.3&mob1=0.9&rt0=1&rt1=2").unwrap();
+    assert_eq!(v["schema"], "mobility-spectrum/1");
+    assert_eq!(
+        (&v["mz"], &v["y"]),
+        (&serde_json::json!([100, 300]), &serde_json::json!([40, 60]))
+    );
+    let none = mobility(&b, "of=spectrum&mob0=5&mob1=6").unwrap();
+    assert_eq!(none["mz"], serde_json::json!([]));
+    assert_eq!(
+        mobility(&b, "of=other").unwrap_err().key,
+        "err.request.badValue"
+    );
+}
+
 #[test]
 fn a_window_between_two_scans_takes_the_nearest() {
     let v = mobility(&two_isomers(), "rt0=2.2&rt1=2.3&mz=300&tol=0.01").unwrap();

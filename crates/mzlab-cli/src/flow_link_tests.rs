@@ -14,7 +14,9 @@ use mzlab_feat::hypo::{generate, HypoParams, Inputs, Rules};
 use mzlab_feat::interp::ms2link::LinkParams;
 use mzlab_feat::interp::run::run_to_with;
 use mzlab_feat::interp::store;
+use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{read_table_from, Slice};
+use mzlab_feat::table::Aligned;
 use mzlab_feat::tp::TpRoles;
 use mzlab_ops::run::feat::run::{self, RowSources};
 use mzlab_ops::run::feat::run_tp;
@@ -125,6 +127,23 @@ fn by_hand(dir: &Path, tune: &dyn Fn(&mut HypoParams), rules: &[u8]) -> Vec<u8> 
     by_hand_with(dir, tune, rules, &[])
 }
 
+/// The table "per ion" the run gives to `tp.link`, made by hand.
+fn ions_by_hand(recipe: &Recipe, peaks: &[PathBuf], idx: &[PathBuf]) -> Option<Aligned> {
+    let open = |k: usize| {
+        let f = std::fs::File::open(&idx[k]).unwrap();
+        let n = f.metadata().unwrap().len();
+        Index::open(f, n)
+    };
+    let budget = MemBudget::mb(mzlab_core::budget_auto::native_auto_mb());
+    mzlab_ops::run::feat::run_ions::family_ions(
+        recipe,
+        &mut Files(peaks.to_vec()),
+        &mut |k| open(k),
+        &budget,
+    )
+    .unwrap()
+}
+
 /// `by_hand` with the compounds of imported lists among the hypotheses (`flow_link_biot_tests.rs`).
 pub(crate) fn by_hand_with(
     dir: &Path,
@@ -172,8 +191,9 @@ pub(crate) fn by_hand_with(
         min_score: mzlab_feat::tp::SCORE_MIN,
     };
     let mut with_tp = Vec::new();
-    let mut again = Files(peaks);
+    let mut again = Files(peaks.clone());
     let mut reopen = |k: usize| open(&idx[k]);
+    let ions = ions_by_hand(&recipe, &peaks, &idx);
     run::evidence_sources_to(
         &mut Slice(&table),
         table.len() as u64,
@@ -187,6 +207,7 @@ pub(crate) fn by_hand_with(
             stored: &mut again,
             open: &mut reopen,
             ranking: Some(&ranking),
+            ions: ions.as_ref(),
         }),
         &mut with_tp,
     )

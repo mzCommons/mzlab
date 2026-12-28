@@ -4,6 +4,7 @@
 use super::folder::Folder;
 use super::idx;
 use super::idx::Row;
+use super::mend::skewed;
 use mzlab_core::error::{Error, Result};
 
 /// A copy cut short in the IDX or DAT of a function. `None`: rows read in the wrong variant, whose offsets go back or lie far past any DAT. Else the scans not whole
@@ -23,9 +24,7 @@ pub(super) fn cuts(
         }
         None => ha_idx && dat_len > 0,
     };
-    let skewed = rows.windows(2).any(|w| w[1].offset < w[0].offset)
-        || rows.iter().any(|r| r.offset >> 40 != 0);
-    if ha_dat && skewed {
+    if ha_dat && skewed(rows) {
         return None;
     }
     let mut cut = 0;

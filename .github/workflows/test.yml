@@ -13,7 +13,7 @@ on:
   # merge queue of main: GitHub starts this run on the temporary merge branch; like a push it runs every job (ci_base.py gives no merge base),
   # so the required names report on the queued commit. The cache saves stay on main (ref is gh-readonly-queue/..., not refs/heads/main).
   merge_group:
-  # release-auto.yml starts it on its bump PR (a PR opened by GITHUB_TOKEN starts no run by itself); no base, so every job runs
+  # release-auto.yml starts it on the branch of a version (a push of GITHUB_TOKEN starts no run by itself); no base, so every job runs
   workflow_dispatch:
 
 permissions:

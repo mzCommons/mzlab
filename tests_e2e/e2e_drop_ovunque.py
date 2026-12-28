@@ -26,17 +26,17 @@ try:
         pg.wait_for_selector("#drop", timeout=60000)
         wait_for_js(pg, "typeof setView === 'function' && typeof upload === 'function'")
         def layout():
-            # Separate controls inside one surface. The file picker also covers the space around Open folder.
+            # Separate controls inside one surface, Open folder and Open link side by side in its middle. The file picker also covers the space around Open folder.
             assert pg.locator("#dropwrap").evaluate("el => getComputedStyle(el).borderTopStyle") == "none"
             for w, h in ((1280, 800), (1024, 768), (768, 1024)):
                 pg.set_viewport_size({"width": w, "height": h})
                 frames(pg, 3)
                 g = pg.evaluate("""() => { const d = document.querySelector('#drop').getBoundingClientRect(), b = document.querySelector('#cartpick').getBoundingClientRect();
-                    const w = document.querySelector('#dropwrap').getBoundingClientRect();
+                    const w = document.querySelector('#dropwrap').getBoundingClientRect(), l = document.querySelector('#linkpick').getBoundingClientRect();
                     const full = [w.left + 12, w.right - 12].every(x => [w.top + 12, w.bottom - 12].every(y =>
                         document.elementFromPoint(x, y)?.closest('#drop')));
                     const folder = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('#cartpick');
-                    return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, centered: Math.abs(b.left + b.width / 2 - w.left - w.width / 2) < 1, full: full && !!folder && d.bottom <= b.top, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
+                    return { inside: b.top >= w.top && b.bottom <= w.bottom && b.left >= w.left && b.right <= w.right, centered: Math.abs((b.left + l.right) / 2 - w.left - w.width / 2) < 1 && b.top === l.top, full: full && !!folder && d.bottom <= b.top, nested: !!document.querySelector('#drop #cartpick'), over: document.documentElement.scrollWidth > innerWidth } }""")
                 assert g["inside"] and g["centered"] and g["full"] and not g["nested"] and not g["over"], (w, g)
             pg.set_viewport_size({"width": 820, "height": 1180})
             pg.wait_for_selector("#sb-panel-file #demo")
@@ -146,6 +146,17 @@ try:
             assert pg.locator("#drop-all").evaluate("el => getComputedStyle(el, '::before').content") == "none"
             assert "Not data files" in pg.inner_text("#drop-all") and pg.evaluate("ST.files.length") == 4
         step("a .txt dropped there is refused with a message, nothing opens", bad)
+        def text_routes():
+            routes = pg.evaluate(r"""async () => {
+                const files = [new File(["Notes for the next run"], "notes.txt"),
+                    new File(["Mass;Intensity\r\n1,1;5\n2;3\n3;2\n4;8\n5;1"], "peaks.TXT"),
+                    new File(["Name: Synthetic\nNum Peaks: 1\n1 2"], "library.txt")];
+                const names = a => a.map(f => f.name);
+                const { libs, rest } = await DROPLIB.split(files, true);
+                return [names(libs), names(rest), names((await DROPLIB.split(files)).rest)];
+            }""")
+            assert routes == [["library.txt"], ["peaks.TXT"], ["notes.txt", "peaks.TXT"]], routes
+        step("global text drops keep spectra and libraries, direct targets retain diagnostic input", text_routes)
         pg.wait_for_function("() => document.getElementById('drop-all').hidden", timeout=8000)
         def good():
             pg.evaluate(JS, ["Drop_all_1.mzML", B64, "drop", "body"])

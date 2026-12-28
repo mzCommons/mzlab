@@ -57,6 +57,11 @@ impl AgilentD {
         }
     }
 
+    /// The points come from the data file of `AcqData` (else from `data.ms`).
+    pub(crate) fn of_data_file(&self) -> bool {
+        self.inline.is_none() || self.icp_quads > 0
+    }
+
     /// The spectrum number `n` (of the listed scans) from its record and its points.
     pub(crate) fn spectrum_of(
         &self,
@@ -119,6 +124,9 @@ impl AgilentD {
 
     /// The TIC and the BPC of the survey scans, from the records alone.
     pub(crate) fn survey_chromatograms(&self) -> Vec<Chromatogram> {
+        if self.records.is_empty() {
+            return Vec::new(); // a run of detectors alone
+        }
         let survey: Vec<_> = self.records.iter().filter(|r| r.level <= 1).collect();
         // a run of MRM visits has no survey scan: its TIC and BPC have a point per visit
         let survey: Vec<_> = if survey.is_empty() {
@@ -132,7 +140,7 @@ impl AgilentD {
             kind,
             q1: None,
             q3: None,
-            unit: "number of detector counts".into(),
+            unit: self.unit.into(),
             time: survey.iter().map(|r| r.time_min).collect(),
             intensity: survey.iter().map(|r| f(r)).collect(),
         };
@@ -169,6 +177,9 @@ impl AgilentD {
 
     /// What the file holds (`fileContent`): the kinds of spectra and the two chromatograms.
     fn content(&self) -> Vec<(String, String)> {
+        if self.records.is_empty() {
+            return Vec::new(); // what its traces and UV spectra are is written with them
+        }
         let mut content = vec![
             ("MS:1000127".into(), "centroid spectrum".into()),
             ("MS:1000235".into(), "total ion current chromatogram".into()),
@@ -209,21 +220,32 @@ impl AgilentD {
         let tof = low.contains("tof") || low.contains("timeofflight");
         if tof {
             add("analyzer", "MS:1000084", "time-of-flight");
-        } else if low.contains("quad") || low.contains("qqq") {
+        } else if self.icp_quads == 0 && (low.contains("quad") || low.contains("qqq")) {
             add("analyzer", "MS:1000081", "quadrupole");
+        }
+        if self.icp_quads > 0 {
+            add("source", "MS:1000059", "inductively coupled plasma");
+            for _ in 0..self.icp_quads {
+                add("analyzer", "MS:1000081", "quadrupole");
+            }
+            add("detector", "MS:1000253", "electron multiplier");
         }
         if self.is_gc() && low.contains("quad") && !tof {
             add("detector", "MS:1000253", "electron multiplier");
         }
         let mut sources: Vec<(String, String)> = self.file_sha1.clone();
-        if self.inline.is_none() {
-            let member = self.data_file;
+        if self.of_data_file() {
+            // an OpenLab run has the files of its scans beside it, under its own name
+            let own = |f: &str| match &self.beside {
+                Some(run) => f.replacen("AcqData/", &format!("{run}."), 1),
+                None => f.to_string(),
+            };
             let at = 1.min(sources.len());
             if self.two_files {
                 let profile = super::reader::PROFILE;
-                sources.insert(at, (profile.into(), profile_sha1.into()));
+                sources.insert(at, (own(profile), profile_sha1.into()));
             }
-            sources.insert(at, (member.into(), peak_sha1.into()));
+            sources.insert(at, (own(self.data_file), peak_sha1.into()));
         }
         let document = self.document(&sources);
         Header {

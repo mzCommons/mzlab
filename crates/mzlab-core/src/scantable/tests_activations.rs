@@ -78,3 +78,31 @@ fn a_collision_energy_in_a_user_param_is_read() {
     assert_eq!(energy(&format!("{user}{term}")), Some(27.0));
     assert_eq!(energy(&user.replace("31", "high")), None);
 }
+
+/// An electron transfer with a collision added to it, as msconvert and mzLab write it: one method, and the energy of the collision.
+#[test]
+fn an_added_collision_names_the_method_and_gives_its_energy() {
+    let cv = |a: &str, v: &str| format!("<cvParam accession=\"{a}\" value=\"{v}\"/>");
+    let of = |terms: &[(&str, &str)]| {
+        let all: String = terms.iter().map(|(a, v)| cv(a, v)).collect();
+        let xml = wrapped(&format!("<activation>{all}</activation>"));
+        let head = crate::spechead::parse(&xml, &Default::default()).unwrap_or_default();
+        let p = head.precursors.first().expect("one precursor");
+        (p.method(), p.energy())
+    };
+    let beam = [
+        ("MS:1000598", ""),
+        ("MS:1000422", ""),
+        ("MS:1002678", ""),
+        ("MS:1000045", "20"),
+        ("MS:1002680", "15"),
+    ];
+    assert_eq!(of(&beam), (Some("EThcD"), Some(15.0)));
+    let trap = [("MS:1000598", ""), ("MS:1002679", "")];
+    assert_eq!(of(&trap), (Some("ETciD"), None));
+    let path = crate::scantable::filter_path;
+    let two = "FTMS + p NSI sa Full ms2 400.0000@etd20.00 400.0000@hcd15.00 [50.0000-500.0000]";
+    assert_eq!(path(two), Some(vec![(400.0, "ETHCD".into(), 15.0)]));
+    // without the mark they are two precursors
+    assert_eq!(path(&two.replace(" sa ", " ")).map(|p| p.len()), Some(2));
+}

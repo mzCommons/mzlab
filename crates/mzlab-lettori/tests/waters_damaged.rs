@@ -86,6 +86,18 @@ fn a_damaged_record_leaves_out_its_scan_only() {
     );
 }
 
+/// Zeros in the place of a scan (a download that left a hole) are no scan without points: it is left out and counted.
+#[test]
+fn a_blank_scan_is_left_out_and_counted() {
+    let whole = read(flags_folder(0x4C));
+    let mut f = flags_folder(0x4C);
+    bytes(&mut f, "_FUNC001.DAT")[24..48].fill(0);
+    let r = read(f);
+    let n = whole.scans.len();
+    assert_eq!(r.losses, Losses::of(n, n - 1, WATERS_DAMAGED));
+    is_part(&r, &whole);
+}
+
 #[test]
 fn an_index_cut_inside_a_row_reads_its_whole_rows() {
     let whole = read(flags_folder(0x4C));

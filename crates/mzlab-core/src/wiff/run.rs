@@ -159,9 +159,7 @@ impl Wiff {
                 if r.size == 0 && self.gives_rows(r.experiment) {
                     blocks.add_empty(i, r);
                 }
-            } else if let Some(v) =
-                blocks.take(dense_mrm(scan, self.scan_len, r.at, r.size as usize / 4)?)
-            {
+            } else if let Some(v) = blocks.take(dense_mrm(scan, self.scan_len, r)?) {
                 blocks.add_cycle(i, r, v.len(), super::chromatograms::nonzero(v));
             }
         }
@@ -243,8 +241,12 @@ impl Wiff {
             .records
             .iter()
             .enumerate()
-            .filter(|(_, r)| !r.cut(self.scan_len))
+            .filter(|(_, r)| self.alone() || !r.cut(self.scan_len))
         {
+            if self.alone() {
+                self.row_alone(&mut blocks, i, r);
+                continue;
+            }
             let count = match counts.and_then(|c| c.get(i)) {
                 Some(&c) => c,
                 None => block_count(scan, self.scan_len, r)?,
@@ -263,8 +265,7 @@ impl Wiff {
                 }
                 continue;
             }
-            if let Some(v) = blocks.take(dense_mrm(scan, self.scan_len, r.at, r.size as usize / 4)?)
-            {
+            if let Some(v) = blocks.take(dense_mrm(scan, self.scan_len, r)?) {
                 blocks.add_cycle(i, r, v.len(), super::chromatograms::nonzero(v));
             }
         }
@@ -343,21 +344,21 @@ fn triple_quad(model: &str) -> bool {
 fn dense_mrm<R: ReadAt>(
     scan: &mut R,
     scan_len: u64,
-    at: u64,
-    n: usize,
+    r: &super::Record,
 ) -> Result<super::chromatograms::Mrm<Vec<f64>>> {
     use super::chromatograms::Mrm;
-    let Some(v) = scan::read_mrm(scan, scan_len, at, n)? else {
+    let Some(v) = scan::read_mrm(scan, scan_len, r.at, r.size as usize / 4)? else {
         return Ok(Mrm::Absent);
     };
     if v.first().is_some_and(|x| scan::sparse_head(*x)) {
         return Err(crate::error::Error::new("err.file.wiff").with("detail", "sparse MRM block"));
     }
-    Ok(if v.iter().all(|x| x.is_finite()) {
+    let block = if v.iter().all(|x| x.is_finite()) {
         Mrm::Read(v)
     } else {
         Mrm::Damaged
-    })
+    };
+    Ok(block.counted(r, |v| v.iter().all(|x| *x == 0.0)))
 }
 
 /// The point count of the block of `r` as the reader's index takes it (`scan::Block::count`).

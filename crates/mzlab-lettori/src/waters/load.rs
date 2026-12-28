@@ -73,9 +73,11 @@ impl Loading<'_> {
             return Ok(self.left_out(f, rows.len(), why, cut_idx));
         };
         let k = cut + rows.iter().filter(|r| r.count > 0).count();
-        let lost = self.header_cut && f.scanning() && dat.is_some();
+        let changed = self.tars.unread.contains(&n);
+        let lost = (self.header_cut || changed) && f.scanning() && dat.is_some();
         if lost && k > 0 && !self.tars.tarature.contains_key(&n) {
-            let why = "no whole Cal Function line in _HEADER.TXT".to_string();
+            let line = ["Cal Function", "Cal Modification"][usize::from(changed)];
+            let why = format!("no whole {line} line in _HEADER.TXT");
             let e = in_file(c, "err.file.headerCut", "_HEADER.TXT");
             return Ok(self.left_out(f, k, why, e));
         }

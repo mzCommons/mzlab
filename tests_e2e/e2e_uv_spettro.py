@@ -1,7 +1,7 @@
 """UV spectrum of the DAD: a double click on the PDA map or on the PDA trace of a SCIEX .wiff opens the UV spectrum (nm, mAU) of that time under the graph, with its
 table of the data; a file with only the PDA trace (no optical matrix) answers with a clear message and opens nothing. Synthetic pair (tools/wiff_riferimento.py); the demo FullScan-10min.mzML carries its matrix in the TWC chromatogram."""
 # covers: mzlab/web/uv-spettro.js, mzlab/web/uv-azioni.js, mzlab/web/lr-method.js
-import sys, os, math, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import base64, re, sys, os, math, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from pathlib import Path
 import numpy as np
@@ -14,6 +14,15 @@ w = wr.Writer(); blocks = [("scan", [(100 + k, 50 + k)], 1000.0 * k, 50.0 + k) f
 ts = [0.05 * k for k in range(40)]; rows = [[10 + 400 * math.exp(-((j - 60) / 12) ** 2) * math.exp(-((t - 1.0) / 0.2) ** 2) for j in range(201)] for t in ts]
 w.sample(1, blocks, {"Experiment0/ExperimentHeader": wr.header(15, 30.0)}, dad=(ts, 200.0, 1.0, rows)); w.save(D, "uv")
 T0 = D / "SOLOTRACCIA_t0.mzML"; ds.full_scan(T0, 0, np.random.default_rng(5))
+def uv_row(i, t):
+    """An optical spectrum of an mzML: 201 wavelengths from 200 nm, a band at 260 nm that is highest at 10 min."""
+    arr = lambda v, term, name: f'<binaryDataArray encodedLength="{4 * ((8 * len(v) + 2) // 3)}"><cvParam cvRef="MS" accession="MS:1000523" name="64-bit float"/><cvParam cvRef="MS" accession="MS:1000576" name="no compression"/><cvParam cvRef="MS" accession="{term}" name="{name}"/><binary>{base64.b64encode(np.asarray(v, "<f8").tobytes()).decode()}</binary></binaryDataArray>'
+    y = [10 + 400 * math.exp(-((j - 60) / 12) ** 2) * math.exp(-(t - 10) ** 2) for j in range(201)]
+    return (f'<spectrum index="{i}" id="scan={i + 1}" defaultArrayLength="201"><cvParam cvRef="MS" accession="MS:1000804" name="electromagnetic radiation spectrum"/><scanList count="1"><scan><cvParam cvRef="MS" accession="MS:1000016" name="scan start time" value="{t}" unitCvRef="UO" unitAccession="UO:0000031" unitName="minute"/></scan></scanList>'
+            f'<binaryDataArrayList count="2">{arr([200 + j for j in range(201)], "MS:1000617", "wavelength array")}{arr(y, "MS:1000515", "intensity array")}</binaryDataArrayList></spectrum>')
+# the same run as msconvert writes it: the UV spectra after the scans, no total trace of them
+SPECTRA = D / "SPECTRA_t0.mzML"; xml = re.sub(r'<chromatogram [^>]*id="TWC".*?</chromatogram>', "", T0.read_text(), flags=re.S)
+SPECTRA.write_text(re.sub(r"<indexList.*?</indexList>|</?indexedmzML[^>]*>|<indexListOffset>.*?</indexListOffset>|<fileChecksum>.*?</fileChecksum>", "", xml, flags=re.S).replace("</spectrumList>", "".join(uv_row(9000 + k, k * 0.1) for k in range(200)) + "</spectrumList>"))
 UV = "E.panels.find(q=>q.type==='spec'&&q.uv)"
 def dbl(pg, sel_js, rt):
     """double click on the panel `sel_js` (a JS expression) at the time `rt` of its x axis, in the middle of the plot"""
@@ -226,6 +235,18 @@ try:
             assert bar_of(pg, "E.panels.find(q=>q.type==='chrom')", "xic").is_hidden(), "a TWC-only file has no XWC button"
             assert pg.evaluate("E.panels.filter(q=>q.type==='chrom').length") == 1
         step("a file with only the PDA trace: a clear message, no XWC button, no panel", no_matrix)
+        pg.close()
+        pg = r.page(p)
+        stage(pg, [SPECTRA]); pg.click("text=Load data"); ready(pg)
+        def spectra_only():
+            assert pg.evaluate("E.files[0].pda") is True
+            pick_kind(pg, "pda"); ready(pg); c = "E.panels.find(q=>q.type==='chrom')"
+            wait_for_js(pg, f"{c}._a && {c}.kind==='pda'")
+            top = pg.evaluate("fetch('api/chrom?k=0&kind=pda').then(r=>r.json()).then(j=>[j.rt.length, j.rt[j.y.indexOf(Math.max(...j.y))]])")
+            assert top == [200, 10], top
+            dbl(pg, c, 10); wait_for_js(pg, f"!!({UV} && {UV}._a && {UV}._a.uvd)")
+            mx = pg.evaluate(f"{UV}._a.uvd.nm[{UV}._a.uvd.y.indexOf(Math.max(...{UV}._a.uvd.y))]"); assert mx == 260, mx
+        step("a file with UV spectra and no total trace of them: the trace is their sum, a double click opens the UV spectrum", spectra_only)
         pg.close()
         pg = r.page(p)
         stage(pg, [ROOT / "mzlab" / "web" / "esempi" / "FullScan-10min.mzML"]); pg.click("text=Load data"); ready(pg)

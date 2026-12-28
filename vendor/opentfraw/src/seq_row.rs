@@ -38,7 +38,10 @@ const UNKNOWN_TEXT_TAIL: [&str; 15] = [
 ];
 
 impl SeqRow {
-    pub(crate) fn read<R: Read + Seek>(r: &mut BinaryReader<R>, version: u32) -> Result<Self> {
+    /// The 64 bytes that open the row in every version, with the two numbers nobody decoded.
+    pub(crate) fn read_injection<R: Read + Seek>(
+        r: &mut BinaryReader<R>,
+    ) -> Result<(InjectionData, Vec<(&'static str, u32)>)> {
         // InjectionData: 64 bytes
         let unk1 = r.read_u32()?;
         let row_number = r.read_u32()?;
@@ -59,6 +62,11 @@ impl SeqRow {
             istd_amount,
             dilution_factor,
         };
+        Ok((injection, vec![("unk1", unk1), ("unk2", unk2)]))
+    }
+
+    pub(crate) fn read<R: Read + Seek>(r: &mut BinaryReader<R>, version: u32) -> Result<Self> {
+        let (injection, mut unknown_numbers) = Self::read_injection(r)?;
 
         // PascalString fields
         let unk_a = r.read_pascal_string()?;
@@ -75,7 +83,6 @@ impl SeqRow {
         let path = r.read_pascal_string()?;
         let vial = r.read_pascal_string()?;
 
-        let mut unknown_numbers = vec![("unk1", unk1), ("unk2", unk2)];
         let mut unknown_texts = vec![("unk_a", unk_a), ("unk_b", unk_b)];
 
         if version >= 57 {

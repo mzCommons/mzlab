@@ -29,7 +29,7 @@ try:
         step("the tab has the switch Exact | Analog, Exact pressed", setup)
         def exact_nothing():
             pg.click("#idn-go"); pg.wait_for_function("document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'", timeout=20000)
-            assert "No candidates" in pg.inner_text("#idn-res") and pg.locator("#idn-res tbody tr").count() == 0, pg.inner_text("#idn-res")
+            assert "No valid match" in pg.inner_text("#idn-res") and pg.locator("#idn-res tbody tr").count() == 0, pg.inner_text("#idn-res")
         step("Exact: the +O analogue is not an identity hit, no candidate", exact_nothing)
         def analog():
             pg.click("button[data-mode=analog]"); pg.wait_for_selector("#idn-res tbody tr", timeout=20000)

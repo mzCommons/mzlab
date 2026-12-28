@@ -54,6 +54,7 @@ try:
         tab = lambda review, name: review.get_by_role("tab", name=re.compile("^" + name))
         go = lambda review: review.get_by_role("button", name="Start", exact=True)
         head = lambda review, name: review.locator(".flow-table thead th", has_text=re.compile("^" + name + "$"))
+        RUN = 120000      # the engine computes the whole run before the first table: longer than the 5 s of `expect` on a busy machine
         HR = ["HRMS-0min.mzML", "HRMS-10min.mzML"]
         def one_time():
             pg, review = visit(HR[:1]); tab(review, "Identify").click(); box = review.get_by_role("group", name="Also look for")
@@ -66,7 +67,7 @@ try:
             tab(review, "Find").click(); field = review.get_by_label("m/z tolerance", exact=True).first
             expect(field).to_have_attribute("placeholder", "from the files"); field.fill("7"); field.press("Tab"); expect(go(review)).to_be_enabled()
             expect(tab(review, "Find")).to_contain_text("1 setting changed")
-            go(review).click(); expect(review.locator(".flow-table").first).to_be_visible()
+            go(review).click(); expect(review.locator(".flow-table").first).to_be_visible(timeout=RUN)
             done = json.loads(read(pg, "prov.json"))["activity"]; got = {k: done[k]["params"] for k in ("det", "ali", "gap")}
             assert (got["det"]["mz_tol"], got["ali"]["ppm"], got["gap"]["ppm"]) == (7, 7, 12), got
             pg.close()
@@ -74,7 +75,7 @@ try:
         def confirmed():
             pg, review = visit(HR, True); review.get_by_role("checkbox", name=re.compile("onfirm|roles")).last.check(); expect(go(review)).to_be_enabled(); tab(review, "Identify").click(); box = review.get_by_role("group", name="Also look for")
             box.get_by_role("checkbox", name="Rising and falling signals").check(); box.get_by_role("checkbox", name="Values to check").check(); expect(tab(review, "Identify")).to_contain_text("trend, values to check"); expect(go(review)).to_be_enabled()
-            go(review).click(); expect(head(review, "Course")).to_be_visible(); expect(head(review, "Evidence")).to_be_visible()
+            go(review).click(); expect(head(review, "Course")).to_be_visible(timeout=RUN); expect(head(review, "Evidence")).to_be_visible()
             classes = json.loads(read(pg, "tpo.json"))["rows"]; links = json.loads(read(pg, "tpe.json"))["rows"]; assert classes and links
             assert {c["class"] for c in classes} & set(WORDS), "no class in the example"
             rises = review.get_by_role("button", name=re.compile(r"^Rise \((\d+)\)")); rises.click(); rows = review.locator(".flow-table tbody tr"); expect(rows.first).to_contain_text("rises")
@@ -83,6 +84,13 @@ try:
                 pg.wait_for_function("() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.flow-table')].filter(t => t.offsetParent).every(t => t.scrollWidth <= t.parentElement.clientWidth + 1)", timeout=5000)
                 if SHOTS: pg.screenshot(path=f"{SHOTS}/course-{w}.png")
             pg.set_viewport_size({"width": 1280, "height": 800}); rows.first.get_by_role("button").first.click(); one = review.locator(".flow-one"); expect(one).to_contain_text("rises")
+            chart = one.get_by_role("img", name=re.compile("^Area over time"))
+            expect(chart).to_have_accessible_description("rises")
+            expect(one.get_by_role("heading", name="Area over time", exact=True)).to_be_visible()
+            chart.press("Home")
+            expect(chart).to_have_attribute("aria-describedby", "flow-point-detail")
+            chart.press("Escape")
+            expect(chart).to_have_accessible_description("rises")
             if SHOTS: pg.screenshot(path=f"{SHOTS}/course-one.png")
             pg.close()
         step("confirmed times: the columns, their tabs, the four sizes", confirmed)
@@ -94,7 +102,7 @@ try:
             pg.close()
         step("the reports are the bytes of the command", bytes_)
         def not_confirmed():
-            pg, review = visit(HR, True); go(review).click(); expect(review.locator(".flow-table tbody tr").first).to_be_visible()
+            pg, review = visit(HR, True); go(review).click(); expect(review.locator(".flow-table tbody tr").first).to_be_visible(timeout=RUN)
             expect(head(review, "Course")).to_have_count(0); expect(head(review, "Evidence")).to_have_count(0); pg.close()
         step("without the confirmation there is no such column", not_confirmed)
         step("no error in the page", lambda: (_ for _ in ()).throw(AssertionError(errs)) if errs else None)

@@ -233,3 +233,36 @@ fn export_peak() {
         hwm() - base
     );
 }
+
+#[test]
+fn pending_exports_are_isolated_between_states() {
+    let start = |rows| {
+        let table = big(rows, 2);
+        let sha = sha_hex(&table);
+        let st = State::new();
+        st.feat_lock().table = Some(table);
+        let head: Value = serde_json::from_str(&as_text(answer(
+            &st,
+            json!({"kind": "export", "samples": samples_text(2), "sha256": sha, "export_kind": "full"}),
+        )))
+        .unwrap();
+        (st, head)
+    };
+    let check = |st: &State, head: &Value| {
+        let reply = answer(
+            st,
+            json!({"kind": "export_bytes", "part": head["part"], "off": 0, "len": head["bytes"]}),
+        );
+        let Answer::Bytes(bytes) = reply else {
+            panic!("expected export bytes");
+        };
+        assert_eq!(sha_hex(&bytes), head["sha256"]);
+    };
+    let (first, a) = start(12);
+    let (second, b) = start(19);
+    assert_ne!(a["sha256"], b["sha256"]);
+    check(&first, &a);
+    check(&second, &b);
+    drop(first);
+    check(&second, &b);
+}

@@ -42,7 +42,7 @@
       },
       "minItems": 2,
       "maxItems": 2,
-      "description": "stretch averaged, min; null = the whole file"
+      "description": "stretch asked for, min; null = the whole file, or the injection"
     },
     "ms_level": {
       "type": "integer"
@@ -50,6 +50,30 @@
     "scans": {
       "type": "integer",
       "description": "scans averaged"
+    },
+    "injection": {
+      "type": "object",
+      "required": [
+        "n",
+        "rt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "type": "integer",
+          "description": "number of the injection, from 1, in order of time"
+        },
+        "rt": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "its scans averaged, min"
+        }
+      },
+      "description": "only with --injection"
     },
     "mode": {
       "enum": [
@@ -78,6 +102,37 @@
       "type": "integer",
       "description": "ions under min_rel, not listed"
     },
+    "background": {
+      "type": "object",
+      "required": [
+        "rt",
+        "scans",
+        "n_ions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "rt": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "stretches of the background, min"
+        },
+        "scans": {
+          "type": "integer"
+        },
+        "n_ions": {
+          "type": "integer",
+          "description": "ions that are not over the background by three times its scan-to-scan deviation, not listed"
+        }
+      },
+      "description": "only when a background is taken off"
+    },
     "ions": {
       "type": "array",
       "items": {
@@ -101,7 +156,11 @@
           },
           "intensity": {
             "type": "number",
-            "description": "mean intensity over the scans, counts; a scan without the ion counts as 0"
+            "description": "mean intensity over the scans, counts; a scan without the ion counts as 0, without the background when there is one"
+          },
+          "background": {
+            "type": "number",
+            "description": "mean of the background at this ion, taken off `intensity`; only when a background is taken off"
           },
           "rel": {
             "type": "number",

@@ -33,26 +33,29 @@
   /** the second intensity of the box, in the other unit than the first line @param {any} p @param {any} b */
   const relOf = (p, b) => ` <span class="sm">(${I18N.num((b.y0 ?? b.y) / top(p) * 100, 1)} %)</span>`;
 
-  /** the resolution the instrument gave each peak of a scan (api/scaninfo, Thermo FT scans); null = the scan has none, undefined = not here yet */
-  /** @type {Map<string, { mz: number[], resolution: number[] } | null | undefined>} */ const RES = new Map();
+  /** what the instrument said of the peaks of a scan (api/scaninfo, Thermo FT scans): the resolution of each and the flags of some; null = nothing, undefined = not here yet */
+  /** @type {Map<string, { res?: { mz: number[], resolution: number[] }, flags?: { mz: number[], flags: string[] } } | null | undefined>} */ const RES = new Map();
   /** the scan of one series of the drawing, or "" for a mean of scans @param {any} x */
   const scanOf = x => (x && x.d.sid != null && x.d.scans === 1 ? `${x.f.k}|${x.d.sid}|${x.f.sha256 || x.f.file}` : "");
-  /** asks once for the resolutions of the scans drawn. Only an open box asks: a drawing also writes the box of each label, and a walk through the scans must not read a header a step @param {any} p */
+  /** asks once for what the instrument said of the peaks of the scans drawn. Only an open box asks: a drawing also writes the box of each label, and a walk through the scans must not read a header a step @param {any} p */
   function askResolution(p) {
     if (p._a.hrp && !p.tip.hidden) for (const x of p._a.data) {
       const key = scanOf(x); if (!key || RES.has(key)) continue;
       RES.set(key, undefined); if (RES.size > 40) RES.delete(/** @type {string} */ (RES.keys().next().value));
-      J(`api/scaninfo?k=${x.f.k}&sid=${x.d.sid}`).then(h => { RES.set(key, h.peak_resolution || null); if (h.peak_resolution) again(p); }).catch(() => RES.set(key, null));
+      J(`api/scaninfo?k=${x.f.k}&sid=${x.d.sid}`).then(h => { const got = h.peak_resolution || h.peak_flags; RES.set(key, got ? { res: h.peak_resolution, flags: h.peak_flags } : null); if (got) again(p); }).catch(() => RES.set(key, null));
     }
   }
-  /** @param {any} p @param {any} b */
-  function resolution(p, b) {
-    const r = RES.get(scanOf(p._a.data.find((/** @type {any} */ x) => x.f === b.f))); if (!r) return 0;
-    const j = lowerIdx(r.mz, b.m - EPS); return j < r.mz.length && Math.abs(r.mz[j] - b.m) < EPS ? r.resolution[j] : 0;
+  /** the lines of the box with the resolution and the flags of the instrument @param {any} p @param {any} b */
+  function said(p, b) {
+    const r = RES.get(scanOf(p._a.data.find((/** @type {any} */ x) => x.f === b.f))); if (!r) return "";
+    /** @template V @param {number[] | undefined} mz @param {V[] | undefined} v */
+    const at = (mz, v) => { if (!mz || !v) return undefined; const j = lowerIdx(mz, b.m - EPS); return j < mz.length && Math.abs(mz[j] - b.m) < EPS ? v[j] : undefined; };
+    const res = at(r.res?.mz, r.res?.resolution), flags = at(r.flags?.mz, r.flags?.flags);
+    return (res ? `<div class="sm">${T("pk.res", { r: I18N.num(res, 0) })}</div>` : "") + (flags || "").split("+").filter(Boolean).map(f => `<div class="sm">${T("pk.flag." + f)}</div>`).join("");
   }
   /** the box of the peak j of the first series @param {any} a @param {number} j */
   const boxOf = (a, j) => { const x = a.data[0], d = x.d; return a.tipOf({ m: d.mz[j], y: d.y[j], y0: (d.y0 || d.y)[j], f: x.f, multi: x.multi, prec: x.prec }); };
-  /** the boxes written before the resolutions came, once more: the labels of the drawing and the open box (on the peak the keys chose, or under the pointer) @param {any} p */
+  /** the boxes written before the resolutions and the flags came, once more: the labels of the drawing and the open box (on the peak the keys chose, or under the pointer) @param {any} p */
   function again(p) {
     const a = p._a, mz = a.data[0].d.mz, at = (/** @type {number} */ m) => { const j = lowerIdx(mz, m - EPS); return j < mz.length && Math.abs(mz[j] - m) < EPS ? j : -1; };
     for (const l of a.lbls || []) if (typeof l.m === "number" && !l.ann && at(l.m) >= 0) l.tip = boxOf(a, at(l.m)).html;
@@ -66,7 +69,7 @@
     const prec = precOf(p, b);
     if (prec && window.TITOLI?.fixedScan(a.data[0].f) === "PREC") h += `<div class="sm">${T("pk.precLoss", { prec: I18N.num(prec, dec(a)), nl: I18N.num(dmz(b.m, prec), dec(a)) })}</div>`;
     else if (prec) { const v = dmz(b.m, prec); h += `<div class="sm">${T("pk.loss", { d: (v < 0 ? "−" : "+") + I18N.num(Math.abs(v), dec(a)), prec: I18N.num(prec, dec(a)), nl: I18N.num(nl(b.m, prec), dec(a)) })}</div>`; }
-    const res = resolution(p, b); if (res) h += `<div class="sm">${T("pk.res", { r: I18N.num(res, 0) })}</div>`;
+    h += said(p, b);
     const fo = (p.fm || []).find((/** @type {any} */ z) => Math.abs(z.m - b.m) < EPS); if (fo) h += `<div><i>${EH(fo.text)}</i></div>`;
     for (const n of p.anns || []) if (Math.abs(n.x - b.m) < 0.7 && b.f === a.data[0].f) h += `<div>${EH(n.text)}</div>`;
     if (a.ms2 && typeof ms2Annotations !== "undefined" && ms2Annotations) h += ms2Annotations.peakInfo(p, b.m);       // MS² formulas: theoretical m/z, RDB, delta

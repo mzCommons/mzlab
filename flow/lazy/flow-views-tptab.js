@@ -19,7 +19,7 @@
       head: ["Row", "Areas by time", "Notes", "Formula candidates", "Conditions"],
       rows: (j.rows || []).map((/** @type {any} */ r) => [String(r.row),
         (r.series || []).map((/** @type {number | null} */ a, /** @type {number} */ i) => `${fx(times[i], 1)}: ${areaText(a)}`).join("; "),
-        r.notes ? NOTES.filter(([b]) => r.notes & b).map(x => x[1]).join(", ") : "",
+        [...(r.notes ? NOTES.filter(([b]) => r.notes & b).map(x => x[1]) : []), ...(r.fit_candidates?.[0]?.loss ? [`${r.fit_candidates[0].loss} loss in the MS2`] : [])].join(", "),
         (r.fit_candidates || []).slice(0, SHOWN).map((/** @type {any} */ c) => `${c.neutral_formula} (${fx(c.ppm, 1)} ppm, ${fx(c.total, 2)})`).join("; "), cond(r)]),
       ids: (j.rows || []).map((/** @type {any} */ r) => r.row),
     };

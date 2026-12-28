@@ -327,7 +327,7 @@ impl Precursors {
             let level = |r: &usize| self.level[*r].or_else(|| of(self.index[*r].as_ref()?));
             let last = of(k).filter(|l| *l > 2).map(|l| l - 1);
             if last.is_some() && rows.iter().any(|r| level(r) == last) {
-                rows.sort_by_key(level);
+                mzlab_core::sortc::slice_by_key(rows, level);
             }
         }
         self

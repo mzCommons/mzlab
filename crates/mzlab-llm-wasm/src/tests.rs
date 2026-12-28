@@ -309,7 +309,7 @@ fn repo(rel: &str) -> String {
 #[test]
 fn the_demo_body_of_the_site_is_the_one_the_app_sends() {
     // the digest of tests/data/llm/demo/body.sha256 is the app's (crates/mzlab-desktop/src/llm_tests.rs)
-    let l = Llm::new(&repo("docs/schemi/tools-demo-1.json")).unwrap();
+    let l = Llm::new(&repo("docs/schemi/tools-1.json")).unwrap();
     let r = l.build(&repo("tests/data/llm/demo/conv.json")).unwrap();
     let sha = mzlab_core::budget::sha256_hex(r.body.as_bytes());
     assert_eq!(repo("tests/data/llm/demo/body.sha256").trim(), sha);

@@ -1,0 +1,1 @@
+| Runs with no mass spectra: `.arw` (Empower), `.cmbx` (Chromeleon), `.prm` (Clarity), `.dat` and `.asc` (EZChrom), `.res` and `.zip` (UNICORN), and where the other traces-only files are read | `docs/agenti/traces.md` |

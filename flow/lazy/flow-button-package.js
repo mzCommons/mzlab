@@ -61,6 +61,11 @@
       if (!data.error) { resolve(data); return; }
       let e = null;
       try { e = JSON.parse(data.error); } catch (_) { /* not an error of the engine */ }
+      // A failed reader can return browser diagnostics instead of a catalog key.
+      if (job.op === "open" && !e?.error_key && !/^[\w-]+(?:\.[\w-]+)+$/.test(data.error)) {
+        reject(Object.assign(Error("flow.package.failed"), { cause: data.error }));
+        return;
+      }
       reject(Object.assign(Error(e?.error_key || data.error), { key: e?.error_key, params: e?.params }));
     });
     w.postMessage(job, [job.body.buffer]);

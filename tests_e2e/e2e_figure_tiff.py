@@ -202,7 +202,7 @@ def run_case(pw, width, kind):
             dialog = open_dialog(pg)
             names = dialog.locator("[name=format] option").all_inner_texts()
             vector = "SVG" in names
-            assert names[0] == "PNG" and names[-1] == "TIFF" and set(names) <= {"PNG", "SVG", "TIFF"}, names
+            assert names[0] == "PNG" and names[-1] == "TIFF" and set(names) <= {"PNG", "SVG", "PowerPoint", "TIFF"}, names
             out, preview, download = save_tiff(pg, dialog, scale, transparent)
             assert download.suggested_filename == "figure.tiff"
             tiff = read_tiff(download.path().read_bytes())

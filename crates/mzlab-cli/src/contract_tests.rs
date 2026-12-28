@@ -1,7 +1,7 @@
 //! The agent contract on every command of the table: `--help`/`-h`, unknown options, `--json`, exit codes 4 and 5, `error/1`, a newline at the end of stdout; python3 builds the synthetic `.wiff` (`tools/wiff_grande.py`) and without it the test fails.
 use crate::cmd::entries;
 use crate::{
-    execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd_tests::MISSING as PACK,
+    execute, ion_pattern_cmd::fit::tests::MISSING as FIT, pack_cmd::tests::MISSING as PACK,
     raw_cmd::tests::MISSING as RAW, samples_import::tests::MISSING as IMPORT,
     samples_pair::tests::MISSING as PAIR, spectrum_cmd::match_tests::MISSING as MATCH,
     spectrum_cmd::residual_tests::MISSING as RESID, spectrum_cmd::HEADER_MISSING as HEADER,
@@ -11,12 +11,15 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
+    &["sirius", "send", "/nonexistent/x.ms"],
     &["ms2", "annotate", "C", "--spectrum", "/nonexistent/s"],
     &["ms2", "checks", "1", "--ms1", "/nonexistent/m"],
     &["estimate", "/nonexistent/x.mzML"],
     &["flow", "missing", "/nonexistent/run", "--mz", "100"],
     &["file", "sequence", "/nonexistent/x.sld"],
     &["lib", "default", "/no/x.mzML", "--catalog", "/no/c.json"],
+    &["lib", "edit", "/no/lib.msp"],
+    &["spectrum", "injections", "/no/x.mzML"],
     &["lib", "find", "x", "/no/lib.mgf"],
     &["lib", "manifest", "/no/lib.mgf"],
     &["campaign", "decide", "/nonexistent/c", "--decision", "{}"],
@@ -225,12 +228,14 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "open", "/nonexistent/f.cdxml"],
     &["mol", "cut", "/nonexistent/m.mol", "--set", "bonds=1-2"],
     &["mol", "mech", "/nonexistent/r.json"],
+    &["mol", "product", "/nonexistent/r.json"],
     &["file", "inventory", "/nonexistent/x.wiff"],
     &["db", "ref-list", "/nonexistent/l.csv"],
     &["dad", "subtract", "/no/x.mzML", "/no/y.mzML"],
     &["dad", "trace", "/nonexistent/x.mzML"],
     &["dad", "ms-at", "/nonexistent/x.mzML", "--rt", "1"],
     &["trace", "mobility", "/nonexistent/x.mzML"],
+    &["trace", "image", "/nonexistent/x.imzML"],
     &["table", "mobility", "/no/t.mzfeat", "/no/x.mzML"],
     &["table", "spectra", "/no/t.mzfeat", "--index", "/no"],
     &["dad", "delay", "/nonexistent/x.mzML"],
@@ -303,6 +308,8 @@ pub(crate) const MISSING: &[&[&str]] = &[
 ];
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[
+    "sirius status",
+    "file fetch", // reads a public record, no file of the user
     "licenses",
     "report",
     "spectrum link",
@@ -397,20 +404,6 @@ fn an_unknown_option_is_exit_2_and_under_json_one_error_document_for_every_comma
         json.push("--json");
         let v = one_error(&run(&json), 2, &format!("{json:?}"));
         assert_eq!(v["command"], e.name, "{json:?}");
-    }
-}
-
-#[test]
-fn positional_commands_reject_unknown_options() {
-    for a in [
-        vec!["sample", "group", "a.mzML", "--bogus"],
-        vec!["db", "normative", "bogus"],
-        vec!["db", "normative", "pack", "a", "b", "--bogus"],
-        vec!["flow", "command", "plan.json", "--bogus"],
-    ] {
-        let o = run(&a);
-        assert_eq!(o.code, 2, "{a:?}: {}", o.stderr);
-        assert!(o.stdout.is_empty() || a[0] == "sample", "{a:?}");
     }
 }
 

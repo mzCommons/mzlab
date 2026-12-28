@@ -2,6 +2,7 @@
 // Reactivity tab of Draw (docs/agenti/reactivity.md): the Fukui indices of the drawn molecule, computed on this computer when the tab is open. reactivity.js asks the
 // engine (`fukui-view/1`), disegno-fukui-map.js draws the picture. A new molecule, a change of solvent or leaving the tab stops the run in progress; to switch index or view
 // nothing is computed again. The user's own 3D file can take the place of the shape that mzLab builds.
+import { ask } from "./disegno-verifica.js";
 import { fukuiView, cancelFukui, closeFukui } from "./reactivity.js";
 import { INDICES, pictureSvg, scaleOf, scaleCss, highest, covered, signed } from "./disegno-fukui-map.js";
 import { shownPiece } from "./disegno-riepilogo.js";
@@ -19,7 +20,7 @@ const SIGN = { f_minus: "f\u207B", f_plus: "f\u207A", f_zero: "f\u2070" };
 /** Above this many heavy atoms a run takes tens of seconds: it waits for a click. */
 const LARGE = 45;
 
-const S = { index: /** @type {Index} */ ("f_minus"), mode: /** @type {Mode} */ ("density"), water: false, open: false,
+const S = { index: /** @type {Index} */ ("f_minus"), mode: /** @type {Mode} */ ("atoms"), flat: /** @type {View | null} */ (null), water: false, open: false,
   own: /** @type {{ name: string, text: string } | null} */ (null), answer: /** @type {View | null} */ (null), key: "" };
 let box = /** @type {HTMLElement | null} */ (null), timer = 0;
 
@@ -80,14 +81,49 @@ function stop() { clearTimeout(timer); cancelFukui(); $("#fk-cancel").hidden = t
 /** a drawing in progress changes at every stroke: the run starts when it rests */
 function later() { stop(); clearTimeout(timer); timer = window.setTimeout(() => run(), 500); }
 
+/** draw/1 preserves record order. Build the record directly from the result,
+ * including explicit H, never from an independently parsed input. @param {View} v */
+export async function layoutAtoms(v) {
+  const { atoms, bonds } = v;
+  if (!atoms.length || atoms.length > 999 || bonds.length > 999 ||
+      atoms.some((a, i) => a.i !== i || !/^[A-Z][a-z]?$/.test(a.el))) return null;
+  const field = (/** @type {number} */ n) => String(n).padStart(3);
+  const record = ["Fukui", "  mzLab", "", field(atoms.length) + field(bonds.length) + "  0  0  0  0  0  0  0  0999 V2000",
+    ...atoms.map(a => "    0.0000    0.0000    0.0000 " + a.el.padEnd(3) + " 0  0  0  0  0  0  0  0  0  0  0  0"),
+    ...bonds.map(([a, b, o]) => field(a + 1) + field(b + 1) + field(o) + "  0"), "M  END", ""].join("\n");
+  try {
+    const scene = JSON.parse(await ask(JSON.stringify({ spec: "molfile:" + record, format: "scene", layout: "new" }), "draw"));
+    if (scene.schema !== "draw/1" || scene.atoms.length !== atoms.length || scene.bonds.length !== bonds.length) return null;
+    const edge = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ o) => [Math.min(a, b), Math.max(a, b), o].join(":");
+    const expected = new Set(bonds.map(([a, b, o]) => edge(a, b, o)));
+    // draw/1 may write aromatic edges as alternating single and double bonds.
+    for (const { a, b, o } of scene.bonds) {
+      if (expected.delete(edge(a, b, o))) continue;
+      if ((o !== 1 && o !== 2) || !expected.delete(edge(a, b, 4))) return null;
+    }
+    const points = new Set();
+    for (const [i, { i: id, el, x_a, y_a }] of scene.atoms.entries()) {
+      if (id !== i || el !== atoms[i].el || !Number.isFinite(x_a) || !Number.isFinite(y_a)) return null;
+      points.add([x_a, y_a].join(":"));
+    }
+    if (points.size !== atoms.length) return null;
+    if (expected.size) return null;
+    return { ...v, atoms: atoms.map(a => ({ ...a, x: scene.atoms[a.i].x_a, y: scene.atoms[a.i].y_a })) };
+  } catch { return null; }
+}
+
+const displayed = () => S.mode === "atoms" && S.flat ? S.flat : S.answer;
+
 function paint() {
-  const v = S.answer;
+  const v = displayed();
   $("#fk-name").textContent = t(SITES[S.index]);
   $("#fk-out").hidden = !v;
   $("#fk-water").textContent = t(S.water ? "draw.fukui.useGas" : "draw.fukui.useWater");
   $("#fk-own").textContent = t(S.own ? "draw.fukui.useDrawing" : "draw.fukui.useFile");
-  $("#fk-meta").textContent = v ? [phase(v), shapeText(v), v.open_stereo ? t("draw.fukui.openStereo", { n: v.open_stereo }) : "", covered(v) ? t("draw.fukui.covered") : "", S.index !== "f_minus" && unbound(v) ? t("draw.fukui.unbound") : ""].filter(Boolean).join(" ") : "";
+  $("#fk-meta").textContent = v ? [phase(v), shapeText(v), v.open_stereo ? t("draw.fukui.openStereo", { n: v.open_stereo }) : "", v !== S.flat && covered(v) ? t("draw.fukui.covered") : "", S.index !== "f_minus" && unbound(v) ? t("draw.fukui.unbound") : ""].filter(Boolean).join(" ") : "";
   if (!v) return;
+  const label = $("#fk-grp input[value=atoms] + span");
+  label.textContent = t(S.flat ? "draw.fukui.flat" : "draw.fukui.atoms");
   const top = highest(v, S.index), scale = scaleOf(v, S.mode), css = scaleCss(scale);
   const atoms = top.map(a => `${a.el}${a.i + 1} ${signed(a[S.index], 3)}`).join(", ");
   $("#fk-pic").innerHTML = pictureSvg(v, S.index, S.mode, { label: t("draw.fukui.picture", { index: SIGN[S.index], atoms }) });
@@ -103,7 +139,7 @@ async function run(asked = false) {
   const piece = shownPiece(), source = S.own ? { molfile: S.own.text } : piece ? { drawn: piece.molfile } : null;
   const key = JSON.stringify([source, S.water]);
   if (S.answer && key === S.key) { paint(); return; }
-  stop(); S.answer = null; S.key = key; paint();
+  stop(); S.flat = null; S.answer = null; S.key = key; paint();
   $("#fk-run").hidden = true;
   if (!source) { say(t("draw.fukui.none")); return; }
   if (!asked && heavyAtoms(source.molfile || source.drawn || "") > LARGE) { say(t("draw.fukui.large")); $("#fk-run").hidden = false; return; }
@@ -112,13 +148,17 @@ async function run(asked = false) {
   if ("stale" in o || S.key !== key) return;
   $("#fk-cancel").hidden = true;
   if (o.ok !== true) { say(t(o.key, o.params), true); return; }
-  S.answer = /** @type {View} */ (JSON.parse(o.text));
+  const original = /** @type {View} */ (JSON.parse(o.text));
+  const flat = await layoutAtoms(original);
+  if (S.key !== key || !S.open) return;
+  S.flat = flat;
+  S.answer = original;
   say(""); paint();
 }
 
 /** The picture with its title, scale and method, to leave the page. @param {"png" | "svg"} kind @returns {Promise<Blob>} */
 async function picture(kind) {
-  const v = /** @type {View} */ (S.answer), name = `${SIGN[S.index]} \u00B7 ${t(S.mode === "density" ? "draw.fukui.density" : "draw.fukui.atoms")}`;
+  const v = /** @type {View} */ (displayed()), name = `${SIGN[S.index]} \u00B7 ${t(S.mode === "density" ? "draw.fukui.density" : S.flat ? "draw.fukui.flat" : "draw.fukui.atoms")}`;
   const { softwareFields, svgMetadata, pngWithMeta } = await import("./png-meta.js"), fields = [["Title", name], ...softwareFields()];
   const svg = pictureSvg(v, S.index, S.mode, { w: 480, label: name, bar: name, note: `${phase(v)} ${shapeText(v)}` }).replace(/(<svg\b[^>]*>)/, `$1${svgMetadata(fields)}`);
   if (kind === "svg") return new Blob([svg], { type: "image/svg+xml" });

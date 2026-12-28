@@ -200,6 +200,7 @@ fn centroid_event(ms2: bool, mz: f64) -> Event {
         source_fragmentation: false,
         turbo: false,
         compensation: false,
+        supplemental: false,
     }
 }
 

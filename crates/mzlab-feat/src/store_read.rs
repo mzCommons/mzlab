@@ -9,7 +9,7 @@ use crate::facts::FileFacts;
 use crate::kin_block::KinBlock;
 pub use crate::store_base::Want;
 use crate::store_base::{bad, Origin, ALIGN, MAGIC, PIECE};
-use crate::table::{Aligned, FileFeatures, IsoBlock, RowIdent, RowMeta};
+use crate::table::{Aligned, FileFeatures, IsoBlock, MobBand, RowIdent, RowMeta};
 use crate::tp_block::TpBlock;
 
 /// Bytes in memory as a `ReadAt`.
@@ -326,6 +326,14 @@ pub fn read_table_from<R: ReadAt>(r: &mut R, size: u64) -> Result<(Aligned, Valu
             o.col(r, size, "q3", "f64", rows, f64::from_le_bytes)?
         } else {
             Vec::new()
+        },
+        band: if o.has("mob_lo") {
+            MobBand {
+                lo: o.col(r, size, "mob_lo", "f64", rows, f64::from_le_bytes)?,
+                hi: o.col(r, size, "mob_hi", "f64", rows, f64::from_le_bytes)?,
+            }
+        } else {
+            MobBand::default()
         },
         member_start: o.col(r, size, "member_start", "u32", rows, u32::from_le_bytes)?,
         member_mz: o.col(r, size, "member_mz", "f64", rows, f64::from_le_bytes)?,

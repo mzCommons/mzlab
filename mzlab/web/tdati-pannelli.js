@@ -23,17 +23,19 @@ function pick(x, lo, hi) {
 function lineData(p) {
   const a = p._a; if (!a || !a.sr) return null;
   const rows = [], dec = p.kind === "press" ? 1 : 0, reg = p.kind === "reg";
+  const mixed = a.sr.length && CANALI.commonUnit(a.sr) === null;
   a.sr.forEach(s => {
-    pick(s.x, a.x0, a.x1).forEach(i => rows.push([s.name, nm(s.x[i], 4), reg ? nm(s.y[i], 6) : dec ? nm(s.y[i], dec) : val(s.y[i])]));
-    if (window.ETPK) ETPK.rows(p, s).forEach(r => rows.push([`${s.name} · ${T("tdati.etpk", { v: r.text })}`, nm(r.rt, 4), val(s.y[r.apex])]));
+    const name = mixed && CANALI.displayUnit(s) ? `${s.name} (${CANALI.displayUnit(s)})` : s.name;
+    pick(s.x, a.x0, a.x1).forEach(i => rows.push([name, nm(s.x[i], 4), reg ? nm(s.y[i], 6) : dec ? nm(s.y[i], dec) : val(s.y[i])]));
+    if (window.ETPK) ETPK.rows(p, s).forEach(r => rows.push([`${name} · ${T("tdati.etpk", { v: r.text })}`, nm(r.rt, 4), val(s.y[r.apex])]));
     (p.ints || []).filter(it => it.key === s.key).forEach(it => {
       let b = -1; for (let i = 0; i < s.x.length; i++) if (s.x[i] >= it.a && s.x[i] <= it.b && (b < 0 || s.y[i] > s.y[b])) b = i;
-      if (b >= 0) rows.push([`${s.name} · ${T("tdati.apex", { a: nm(it.a, 2), b: nm(it.b, 2) })}`, nm(s.x[b], 4), val(s.y[b])]);
+      if (b >= 0) rows.push([`${name} · ${T("tdati.apex", { a: nm(it.a, 2), b: nm(it.b, 2) })}`, nm(s.x[b], 4), val(s.y[b])]);
       const W = /** @type {any} */ (window).INTEND, w = { ...it, a: iLo(it), b: iHi(it) };        // the two ends where the area meets its baseline (integra-estremi.js), as dragged
-      if (W) [["a", "tdati.int.a"], ["b", "tdati.int.b"]].forEach(([e, k]) => { const t = W.shown(s, w, e); rows.push([`${s.name} · ${T(k, { a: nm(w.a, 2), b: nm(w.b, 2) })}`, nm(t, 4), val(W.baseY(s, w, t))]); });
+      if (W) [["a", "tdati.int.a"], ["b", "tdati.int.b"]].forEach(([e, k]) => { const t = W.shown(s, w, e); rows.push([`${name} · ${T(k, { a: nm(w.a, 2), b: nm(w.b, 2) })}`, nm(t, 4), val(W.baseY(s, w, t))]); });
     });
   });
-  const unit = p.type === "chrom" && p.kind === "pda" ? T("tdati.col.mau") : !reg && isAnalog(p.kind) && a.sr[0] ? analogTitle(p, a.sr) : reg ? `${T("tdati.col.value")}${a.sr[0] && a.sr[0].unit ? " (" + a.sr[0].unit + ")" : ""}` : T("tdati.col.int");
+  const unit = p.type === "chrom" && p.kind === "pda" ? T("tdati.col.mau") : !reg && isAnalog(p.kind) && a.sr[0] ? analogTitle(p, a.sr) : reg && !mixed ? `${T("tdati.col.value")}${a.sr[0] && a.sr[0].unit ? " (" + a.sr[0].unit + ")" : ""}` : mixed || !a.sr.length ? T("tdati.col.int") : CANALI.columnTitle(a.sr[0], T("tdati.col.int"));
   return { title: ptitle(p), head: [T("tdati.col.trace"), T("tdati.col.rt"), unit], rows, rowHeader: true, note: T("tdati.note.line", { a: nm(a.x0, 2), b: nm(a.x1, 2), n: MAXROWS }) };
 }
 function specData(p) {

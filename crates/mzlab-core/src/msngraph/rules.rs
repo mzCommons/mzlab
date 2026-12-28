@@ -321,3 +321,92 @@ pub fn table() -> &'static Table {
     static T: OnceLock<Table> = OnceLock::new();
     T.get_or_init(|| read_table(TABLE).expect("the embedded fragrules table is valid"))
 }
+
+/// Acquisition of a direct, formula-resolved MS2 fragment. Use ion compositions,
+/// including the adduct, never a nominal mass or a parent-to-TP difference.
+pub struct DirectFragment<'a> {
+    pub precursor: &'a str,
+    pub product: &'a str,
+    pub adduct: &'a str,
+    pub product_charge: i8,
+    pub activation: Activation,
+}
+
+impl Table {
+    /// Competing explanations for one neutral loss, with the original predicates,
+    /// exclusions and sources. No structure or site is assigned. An empty list
+    /// means no applicable rule and says nothing about absence of a group.
+    pub fn loss_hints(&self, ion: &DirectFragment<'_>) -> Vec<&Rule> {
+        self.match_loss(ion, |r| r.after.is_empty())
+    }
+
+    /// Follow an observed MS2 product into its linked MS3 scan. The caller must
+    /// establish scan ancestry independently. Never pass two peaks of one scan.
+    /// Both edges use the original adduct as context and their own activation.
+    /// Each dependent rule appears once, with all compatible first steps.
+    pub fn sequential_loss_hints(
+        &self,
+        first: &DirectFragment<'_>,
+        next: &DirectFragment<'_>,
+    ) -> Vec<(&Rule, Vec<&Rule>)> {
+        let canonical = |f: &str| parse_formula(f).ok().map(|v| fmt(&v));
+        if first.adduct != next.adduct
+            || first.product_charge != next.product_charge
+            || canonical(first.product) != canonical(next.precursor)
+        {
+            return Vec::new();
+        }
+        let prior = self.loss_hints(first);
+        if prior.is_empty() {
+            return Vec::new();
+        }
+        self.match_loss(next, |r| !r.after.is_empty())
+            .into_iter()
+            .filter_map(|r| {
+                let sources: Vec<_> = prior
+                    .iter()
+                    .copied()
+                    .filter(|p| r.after.contains(&p.id))
+                    .collect();
+                (!sources.is_empty()).then_some((r, sources))
+            })
+            .collect()
+    }
+
+    fn match_loss(&self, ion: &DirectFragment<'_>, eligible: impl Fn(&Rule) -> bool) -> Vec<&Rule> {
+        let Some((1, _, _, charge)) = crate::adduct_table::composition(ion.adduct) else {
+            return Vec::new();
+        };
+        if !matches!(charge, -1 | 1) || charge != ion.product_charge {
+            return Vec::new();
+        }
+        let Some(formula) = loss_formula(ion.precursor, ion.product) else {
+            return Vec::new();
+        };
+        self.rules
+            .iter()
+            .filter(|r| {
+                r.tipo == Tipo::Loss
+                    && r.formula == formula
+                    && eligible(r)
+                    && !r.radicale
+                    && (r.polarita == 0 || r.polarita == charge)
+                    && (r.activation == Activation::Both || r.activation == ion.activation)
+                    && (r.ions.is_empty() || r.ions.iter().any(|a| a == ion.adduct))
+                    && r.refs
+                        .iter()
+                        .any(|source| matches!(source.check.as_str(), "text" | "abstract"))
+            })
+            .collect()
+    }
+}
+
+fn loss_formula(precursor: &str, product: &str) -> Option<String> {
+    let mut left = parse_formula(precursor).ok()?;
+    for (element, count) in parse_formula(product).ok()? {
+        let (_, available) = left.iter_mut().find(|(e, _)| *e == element)?;
+        *available = available.checked_sub(count)?;
+    }
+    left.retain(|(_, count)| *count != 0);
+    (!left.is_empty()).then(|| fmt(&left))
+}

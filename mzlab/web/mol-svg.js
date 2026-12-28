@@ -12,12 +12,18 @@ export function ocl() {
   return loading;
 }
 
+export function hasStereo(/** @type {string} */ smi) { return /[@/\\]/.test(smi); }
+
 /** The SVG text of the SMILES `smi` (`w`×`h`, element ids prefixed by `id`), themed by MOLUI; null when it cannot be read or OpenChemLib is missing. */
+// Only for spectrum candidates. Retain the original atom order for fragment
+// highlights. Strip stereo last because layout can recreate wedge bonds.
 export async function smilesSvg(/** @type {string} */ smi, /** @type {number} */ w, /** @type {number} */ h, /** @type {string} */ id) {
   const o = smi ? await ocl() : null;
   if (!o) return null;
   try {
-    const m = o.Molecule.fromSmiles(smi); m.inventCoordinates();
+    const m = o.Molecule.fromSmiles(smi.replace(/[/\\]/g, "-"));
+    m.inventCoordinates();
+    m.stripStereoInformation();
     const w_ = /** @type {any} */ (window), raw = m.toSVG(w, h, id, w_.MOLUI ? w_.MOLUI.SVG_OPTS : { suppressChiralText: true, suppressCIPParity: true, suppressESR: true });
     return w_.MOLUI ? w_.MOLUI.svg(raw) : raw;
   } catch (_) { return null; }

@@ -167,7 +167,8 @@ impl State {
         move |id| {
             let held = self.queue.list();
             let rows = held["jobs"].as_array().map_or(&[][..], Vec::as_slice);
-            let queued = |r: &&Value| r["name"].as_str() == id.item.as_deref();
+            let item = id.item.as_deref().map(|n| self.data_name(n));
+            let queued = |r: &&Value| r["name"].as_str() == item.as_deref();
             steps.contains(&id.instance)
                 && rows
                     .iter()
@@ -185,7 +186,7 @@ impl State {
                 continue;
             };
             for id in run.jobs_of("convert.mzml") {
-                if id.item.as_deref() != Some(name) {
+                if id.item.as_deref().is_none_or(|n| self.data_name(n) != name) {
                     continue;
                 }
                 match row["state"].as_str() {

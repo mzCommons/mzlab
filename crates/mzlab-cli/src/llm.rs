@@ -7,9 +7,7 @@ use std::path::PathBuf;
 use mzlab_llm::conv::{Conversation, Role};
 use mzlab_llm::fake::Replay;
 use mzlab_llm::provider::{builtin, request};
-use mzlab_llm::tools::{
-    catalog, catalog_json, catalog_json_with, demo_catalog_json, demo_catalog_json_with, UI_TOOLS,
-};
+use mzlab_llm::tools::{catalog, catalog_json, catalog_json_with, UI_TOOLS};
 
 use crate::flow::{executable, steps};
 use crate::{emit, Outcome};
@@ -20,7 +18,7 @@ pub(crate) mod facts;
 #[path = "llm_params_set.rs"]
 pub(crate) mod params_set;
 
-const HELP: &str = "mzlab-cli llm tools [--demo] [--compact] [--out FILE]   the catalog tools/1 of the assistant tools (stdout, or FILE); --demo: the subset of the public demo;
+const HELP: &str = "mzlab-cli llm tools [--compact] [--out FILE]   the catalog tools/1 of the assistant tools (stdout, or FILE);
   --compact: tools-compact/1, per tool the name, class and the names of its inputs, no prose
 mzlab-cli llm replay REG.jsonl --conv CONV.json [--turn N] [--strict]   replay/1: the normalized events of a recording (stdout);
   the turn defaults to the number of assistant messages of the conversation; --strict also compares the SHA-256 of the request
@@ -46,11 +44,6 @@ pub fn tools_json() -> String {
     catalog_json(&steps(), UI_TOOLS, &executable)
 }
 
-/// The demo catalog text, the one `docs/schemi/tools-demo-1.json` holds.
-pub fn demo_tools_json() -> String {
-    demo_catalog_json(&steps(), UI_TOOLS, &executable)
-}
-
 pub(crate) fn run(args: Vec<String>) -> Outcome {
     let mut it = args.into_iter();
     match it.next().as_deref() {
@@ -63,12 +56,10 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         _ => return Outcome::fail(&format!("usage: {HELP}")),
     }
     let mut out: Option<PathBuf> = None;
-    let mut demo = false;
     let mut compact = false;
     while let Some(a) = it.next() {
         match a.as_str() {
             "--help" | "-h" => return verb_help("tools"),
-            "--demo" => demo = true,
             "--compact" => compact = true,
             "--out" => match it.next() {
                 Some(p) => out = Some(p.into()),
@@ -78,18 +69,14 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
         }
     }
     if compact {
-        return emit(compact_json(demo), &out);
+        return emit(compact_json(), &out);
     }
     // `citation` and `cli_catalog` are CLI-only keys, written with the document: the files of docs/schemi and the catalog of the site stay as they are
     let extra = format!(
         "{},\"cli_catalog\":\"mzlab-cli commands --json\"",
         crate::citation::member_plain()
     );
-    let text = if demo {
-        demo_catalog_json_with(&steps(), UI_TOOLS, &executable, &extra)
-    } else {
-        catalog_json_with(&steps(), UI_TOOLS, &executable, &extra)
-    };
+    let text = catalog_json_with(&steps(), UI_TOOLS, &executable, &extra);
     // the full catalog is large: the standard error points to the compact form (the bytes of the answer stay the same)
     let hint = format!("llm tools: {} bytes of full tool descriptions; --compact gives tools-compact/1 (names, classes, input names) in a few KB\n", text.len());
     let mut o = emit(text, &out);
@@ -100,15 +87,10 @@ pub(crate) fn run(args: Vec<String>) -> Outcome {
 }
 
 /// `tools-compact/1`: the tools of the catalog by name and class with the names of their inputs; the full text stays one call away.
-fn compact_json(demo: bool) -> String {
+fn compact_json() -> String {
     use mzlab_core::json::{parse, Value};
     use mzlab_core::jsonb::{text, write, Obj};
-    let src = if demo {
-        demo_tools_json()
-    } else {
-        tools_json()
-    };
-    let doc = parse(src.as_bytes()).unwrap_or(Value::Null);
+    let doc = parse(tools_json().as_bytes()).unwrap_or(Value::Null);
     let tools = doc
         .get("tools")
         .map(|t| t.arr().to_vec())

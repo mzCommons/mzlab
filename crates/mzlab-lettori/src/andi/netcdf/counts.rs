@@ -40,7 +40,7 @@ impl Cdf {
             }
             spans.extend((need > 0).then_some((v.begin, end)));
         }
-        spans.sort_unstable();
+        mzlab_core::sortc::slice_ord(&mut spans);
         if spans.windows(2).any(|w| w[1].0 < w[0].1) {
             return Err(broken("the data of two variables overlap"));
         }

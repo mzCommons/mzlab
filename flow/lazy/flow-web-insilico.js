@@ -43,7 +43,7 @@
       cat = got.catalog; read = m.reader(cat);
     }
     await x.call("started", { job: j });
-    const t0 = performance.now(), params = paramsOf(x, inst);
+    const t0 = performance.now(), params = paramsOf(x, inst), alg = F.webIdent.algorithmOf(x, inst);
     return J().detached(x, spec, inst, async () => {
       /** @type {Record<string, Uint8Array>} */ const pieces = {};
       try {
@@ -54,7 +54,7 @@
             x.call("progress", { job: j, frac: (k + 1) / (need.length + 1) }).catch(() => {});
           }
         }
-        const text = await p.ident("attributio_ms2", "flow_insilico", { params, name: spectra.name, mgf: enc(spectra.text), suspects: enc(suspects.text), pieces });
+        const text = await p.ident("attributio_ms2", "flow_insilico", { algorithm: alg, params, name: spectra.name, mgf: enc(spectra.text), suspects: enc(suspects.text), pieces });
         const r = { name: inst.id + ".json", text };
         await F.webMsn.keep(r.name, r.text); await J().remember(p, key, r);
         x.files.set(inst.id, { id: inst.id, ...r });

@@ -79,7 +79,7 @@ fn catalogue(what: &str) -> Result<String> {
 
 #[cfg(not(target_family = "wasm"))]
 fn remote(what: &str) -> Result<String> {
-    let r = ureq::AgentBuilder::new()
+    let r = crate::network::agent(what)
         .timeout(std::time::Duration::from_secs(60))
         .build()
         .get(what)

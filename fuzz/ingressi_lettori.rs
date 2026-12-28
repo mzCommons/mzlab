@@ -24,6 +24,12 @@ pub const AGILENT: &[&str] = &[
     "x.D/dataSim.ms",
     "x.D/MSD1.MS",
 ];
+pub const AXIMA: &[&str] = &["x.run", "x.raw", "x.cal"];
+pub const BRUKER_FTMS: &[&str] = &[
+    "x.d/ser",
+    "x.d/scan.xml",
+    "x.d/Test.m/apexAcquisition.method",
+];
 pub const IMZML: &[&str] = &["x.imzML", "x.ibd"];
 pub const SCIEX: &[&str] = &["x.wiff", "x.wiff.scan"];
 pub const WATERS: &[&str] = &[
@@ -212,10 +218,85 @@ pub fn lettori_t2d(data: &[u8]) -> Found {
     file("x.t2d", data)
 }
 
-/// The formats on HDF5: mzMLb and mz5.
+/// A run of a LECO time-of-flight: `.peg`, or `.smp` when it starts as one.
+pub fn lettori_leco(data: &[u8]) -> Found {
+    let smp = data.first() == Some(&0xCE);
+    file(if smp { "x.smp" } else { "x.peg" }, data)
+}
+
+/// A file of an isotope-ratio instrument: the reader tells the kinds apart by what they hold.
+pub fn lettori_isodat(data: &[u8]) -> Found {
+    file("x.dxf", data)
+}
+
+/// A run of a sector field ICP-MS, `.dat`.
+pub fn lettori_element(data: &[u8]) -> Found {
+    file("x.dat", data)
+}
+
+/// A run of a Varian or Bruker triple quadrupole, `.xms`, or of a Varian ion trap, `.sms`.
+pub fn lettori_xms(data: &[u8]) -> Found {
+    file("x.xms", data).or(file("x.sms", data))
+}
+
+/// A file with the traces of an LC or a GC: Empower, Chromeleon, HyStar, ChemStation, LabSolutions, OpenLab, Clarity, EZChrom, UNICORN.
+pub fn lettori_traces(data: &[u8]) -> Found {
+    let names = [
+        "x.cmbx", "x.unt", "x.u2", "x.ch", "x.uv", "x.gcd", "x.dx", "x.prm", "x.dat", "x.asc",
+        "x.res", "x.result",
+    ];
+    let first = file("x.arw", data);
+    names.iter().fold(first, |found, n| found.or(file(n, data)))
+}
+
+/// Spectra as labelled text: `.jpf` of JEOL and JCAMP-DX.
+pub fn lettori_jcamp(data: &[u8]) -> Found {
+    let a = file("x.jpf", data);
+    let b = file("x.jdx", data);
+    a.or(b)
+}
+
+/// The files of the IONTOF instruments: what they hold says which of the four it is, not the name.
+pub fn lettori_iontof(data: &[u8]) -> Found {
+    file("x.itm", data)
+}
+
+/// The files of rare instruments, each told by its ending.
+pub fn lettori_rare(data: &[u8]) -> Found {
+    [
+        "x.epos", "x.pos", "x.rhit", "x.bin", "x.mcd", "x.im", "x.sac", "x.op", "x.xml",
+    ]
+    .iter()
+    .fold(None, |found, name| found.or(file(name, data)))
+}
+
+/// The small exchange formats: `.spc`, GAML, AnIML, `.mea`, mzDB, TotalChrom, spectra saved as plain text. The bytes of one are nothing for the others.
+pub fn lettori_exchange(data: &[u8]) -> Found {
+    let names = [
+        "x.spc", "x.gaml", "x.animl", "x.mea", "x.mzdb", "x.raw", "x.mgf", "x.ms2", "x.dta",
+        "x.pkl", "x.txt",
+    ];
+    names
+        .into_iter()
+        .fold(None, |found, n| file(n, data).or(found))
+}
+
+/// A spectrum of an Axima: the three files, packed.
+pub fn lettori_axima(data: &[u8]) -> Found {
+    read(&unpack(AXIMA, data))
+}
+
+/// An FT-ICR run with its signal alone: the files of the folder, packed.
+pub fn lettori_brukerftms(data: &[u8]) -> Found {
+    read(&unpack(BRUKER_FTMS, data))
+}
+
+/// The formats on HDF5: mzMLb, mz5 and the runs of MOBILion and TOFWERK.
 pub fn lettori_hdf5(data: &[u8]) -> Found {
     let b = file("x.mzMLb", data);
     b.or(file("x.mz5", data))
+        .or(file("x.mbi", data))
+        .or(file("x.h5", data))
 }
 
 /// mzPeak, a ZIP of Parquet files.

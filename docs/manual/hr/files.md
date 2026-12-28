@@ -12,6 +12,8 @@ Orbitrap and Q-TOF files hold survey scans (MS1) and fragmentation scans (MS²) 
 - XIC windows are set in ppm, in Settings, not in Da.
 - Hovering a peak shows "Compatible with a known contaminant" when its m/z matches a list within the tolerance.
 
+**MZmine lipids.** Import a feature table with its annotations CSV. Two `matchedlipid` rows for one ID remain separate in `import.json` under `table.lipidAnnotations`. Each keeps its source row, name, level, score and adduct. The zero-based `featureIndex` is null for missing or repeated IDs. These are source reports, not confirmed structures.
+
 ## Profile or centroid
 
 Centroided data (the vendor's peak picking) are the right input and are much lighter than profile data. With MSConvert (ProteoWizard) from a Thermo file:

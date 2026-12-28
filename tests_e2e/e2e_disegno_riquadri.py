@@ -47,6 +47,28 @@ try:
             assert pg.evaluate("document.activeElement.id") == "draw-editor" and not pg.is_visible("#lb-f")
             pg.evaluate("localStorage.removeItem('mzlab.draw.tabs')")
         step("the Editor menu holds the rare cards and Escape restores focus", footer)
+        def repeat_editor():
+            size = pg.viewport_size
+            try:
+                pg.set_viewport_size({"width": 1280, "height": 520})
+                editor = pg.locator("#draw-editor")
+                editor.scroll_into_view_if_needed()
+                rect = editor.bounding_box()
+                point = rect["x"] + rect["width"] / 2, rect["y"] + rect["height"] / 2
+                pg.mouse.click(*point)
+                pg.wait_for_selector("#draw-editor-body")
+                pg.mouse.click(*point)
+                assert editor.get_attribute("aria-expanded") == "false"
+                assert not pg.is_visible("#ex-dlg")
+                editor.press("Enter")
+                pg.wait_for_selector("#draw-editor-body")
+                pg.click("#ex-open")
+                pg.wait_for_selector("#ex-dlg[open]")
+                pg.keyboard.press("Escape")
+                pg.wait_for_selector("#ex-dlg", state="hidden")
+            finally:
+                pg.set_viewport_size(size)
+        step("short window: repeat Editor in place and open Export deliberately", repeat_editor)
         def no_prose():
             for cid, key in (("cut-card", "draw.cut.help"), ("mech-card", "draw.mech.help"), ("chk-card", "draw.check.intro"), ("cip-card", "draw.cip.intro")):
                 txt = pg.evaluate(f"I18N.t('{key}')")

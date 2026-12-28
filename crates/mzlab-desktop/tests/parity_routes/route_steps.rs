@@ -136,7 +136,8 @@ fn comp_steps() -> Vec<Value> {
     .to_vec()
 }
 
-/// `spectrum ions` (`/api/specions`): the whole file, a window with a floor, a list of scans, a product-ion level, a bad value and a window with no scan
+/// `spectrum ions` (`/api/specions`): the whole file, a window with a floor, a list of scans, a product-ion level, a bad value, a window with no scan;
+/// a background, an injection and one that is not there; and the injections (`/api/injections`)
 fn ions_steps() -> Vec<Value> {
     [
         "?level=1",
@@ -146,8 +147,17 @@ fn ions_steps() -> Vec<Value> {
         "?level=1&min_rel=200",
         "?rt0=900&rt1=901&level=1",
     ]
-    .map(|q| json!({"op": "route", "slot": 0, "path": "/api/specions", "query": q}))
-    .to_vec()
+    .map(|q| ("/api/specions", q))
+    .into_iter()
+    .chain([
+        ("/api/specions", "?rt0=2&rt1=4&level=1&bg0=0&bg1=1"),
+        ("/api/specions", "?level=1&injection=1"),
+        ("/api/specions", "?level=1&injection=99"),
+        ("/api/injections", "?level=1"),
+        ("/api/injections", "?level=7"),
+    ])
+    .map(|(path, q)| json!({"op": "route", "slot": 0, "path": path, "query": q}))
+    .collect()
 }
 
 /// `raw info`, `raw xic`, `raw scan`, `raw ms2`, `raw isotopes` and `raw companions` on the index of slot 0 (`/api/rawinfo`, `/api/rawxic`, `/api/rawscan`, `/api/rawms2`, `/api/rawiso`, `docs/agenti/raw-access.md`): a short probe, a measured offset, a probe
@@ -218,6 +228,7 @@ pub fn raw_steps() -> Vec<Value> {
         ("/api/rawiso", "?mz=241&rt=2.5,3.5"),
         ("/api/rawcomp", "?mz=241&rt=2.5,3.5&mz_range=200,320"),
         ("/api/specions", "?level=1"),
+        ("/api/ionimage", "?mz=241.3"),
     ]
     .map(|(path, q)| json!({"op": "route", "slot": 0, "path": path, "query": q}));
     info.into_iter()

@@ -25,7 +25,7 @@ def test_header_and_tools():
     assert CATALOG["schema"] == "tools/1"
     # the file carries no hash of the registry: it would be rewritten by every change of the registry
     assert set(CATALOG) == {"schema", "tools"}
-    assert len(CATALOG["tools"]) == 19
+    assert len(CATALOG["tools"]) == 22
     for t in CATALOG["tools"]:
         assert set(t) == {"name", "class", "description", "input_schema"}
         assert t["class"] in {"read", "propose", "edit", "run", "ui"}

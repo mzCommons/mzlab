@@ -13,14 +13,15 @@ fn lower(p: &Path) -> String {
         .map_or(String::new(), |n| n.to_string_lossy().to_lowercase())
 }
 
-/// Is the file `p` one a reader of the registry takes (a `.wiff.scan` comes with its `.wiff`, an `.ibd` with its `.imzML`)?
+/// Is the file `p` one a reader of the registry takes (a `.wiff.scan` comes with its `.wiff`, an `.ibd` with its `.imzML`, the `.raw` of an Axima with its `.run`)?
 fn wanted(p: &Path, known: &[&str]) -> bool {
     let n = lower(p);
     mzlab_lettori::pair::half_of(&n).is_none_or(|h| h.leads())
         && known.iter().any(|e| n.ends_with(e))
+        && !mzlab_lettori::pair::is_part_in_dir(p)
 }
 
-/// The datasets in the folder `dir` in name order (hidden names skipped, as `file list` does), and the mzML files left aside in `left`; the folder `skip` (the output) is not looked into.
+/// The datasets in the folder `dir` in name order except for logged Agilent runs (hidden names skipped, as `file list` does), and the mzML files left aside in `left`; the folder `skip` (the output) is not looked into.
 /// A link to a folder is followed; each real folder is looked into once, so links that go round end.
 pub(crate) fn scan(
     dir: &Path,
@@ -44,6 +45,7 @@ fn walk(
     let list = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut entries: Vec<PathBuf> = list.flatten().map(|e| e.path()).collect();
     entries.sort();
+    crate::folder_cmd::batch_order::conversion(&mut entries);
     for p in entries {
         if crate::folder_cmd::hidden(&lower(&p)) || p.canonicalize().is_ok_and(|c| c == skip) {
             continue;
@@ -67,7 +69,7 @@ pub(crate) fn gather(
     skip: &Path,
     repick: bool,
 ) -> Result<(Vec<PathBuf>, Vec<PathBuf>), String> {
-    let mut known = mzlab_lettori::estensioni();
+    let mut known = mzlab_lettori::found_in_folders();
     // with `--peaks` an mzML of a folder is read again to re-pick its peaks, so it stays a dataset
     if !repick {
         known.retain(|e| !e.eq_ignore_ascii_case(".mzml"));

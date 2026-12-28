@@ -283,7 +283,7 @@ impl BafReader {
             });
         }
         out.extend(self.recal.file());
-        out.extend(self.lc.file());
+        out.extend(self.lc.files());
         out
     }
 }

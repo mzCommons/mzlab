@@ -265,3 +265,28 @@ fn a_table_of_one_file_keeps_its_order() {
     let s = &samples()[1..2];
     assert_eq!(view::from_spec(&t, s, br#"{"order":"evidence"}"#).unwrap().rows, vec![0, 1, 2]);
 }
+
+#[test]
+fn qc_keeps_roles_and_injection_order_with_the_raw_file_counts() {
+    let (mut t, mut s) = (table(), samples());
+    t.state[1] = CELL_FILLED;
+    let raw = t.area.clone();
+    for (sample, (kind, order)) in s.iter_mut().zip([("blank", 3), ("qc", 1), ("sample", 4), ("qc", 2)]) {
+        sample.kind = kind.into();
+        sample.order = order;
+    }
+    let v = view::build(&t, &s, &Method::Sum, &[Rule::MinDetected(2)]).unwrap();
+    for scope in [None, Some(&v)] {
+        let doc = parse(mzlab_feat::qc::to_json(&t, &s, scope).as_bytes()).unwrap();
+        let files = doc.get("file").unwrap().arr();
+        assert_eq!(files.len(), s.len());
+        for (file, sample) in files.iter().zip(&s) {
+            assert_eq!(file.get("file").unwrap().str(), Some(sample.file.as_str()));
+            assert_eq!(file.get("kind").unwrap().str(), Some(sample.kind.as_str()));
+            assert_eq!(file.get("injection_order").unwrap().f64(), Some(sample.order.into()));
+        }
+        assert_eq!(files[1].get("filled").unwrap().f64(), Some(1.0));
+        assert_eq!(files[1].get("total_area").unwrap().f64(), Some(raw[1] + raw[5] + raw[9]));
+    }
+    assert_eq!(t.area, raw);
+}

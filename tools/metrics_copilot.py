@@ -16,7 +16,7 @@ MIN_PRS = 10        # fewer Copilot PRs than this: no verdict
 SMALL_FILES = 5     # the comparison group: chat PRs of at most this many files
 REVIEW_BOT = "copilot-pull-request-reviewer"
 SENSITIVE = (".github/", "tools/", "Cargo.toml", "Cargo.lock", "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock",
-             "pyproject.toml", "requirements.txt", "rust-toolchain.toml", "deny.toml")
+             "pyproject.toml", "requirements.txt", "rust-toolchain.toml", ".cargo/deny.toml")
 SAME_BAND = 0.2     # medians within 20 % of each other are "same"
 
 

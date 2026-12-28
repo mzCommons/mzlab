@@ -117,11 +117,26 @@ fn uv_answer(s: &mut Sample, id: &str, thin: Cap, win: Option<(f64, f64)>) -> Re
     })
 }
 
+/// mzML uses detector counts when the source declared no specific unit.
+fn trace_unit(unit: &str) -> &str {
+    match unit.trim() {
+        "" | "number of detector counts" => "counts",
+        u => u,
+    }
+}
+
 /// The sum of the SRM traces by time (what `file channels` calls `tic` for a file with no TIC of its own).
-fn srm_sum(s: &mut Sample) -> Result<(Vec<f64>, Vec<f64>)> {
+fn srm_sum(s: &mut Sample) -> Result<(Vec<f64>, Vec<f64>, String)> {
     let mut pts: Vec<(f64, f64)> = Vec::new();
-    for ch in s.chroms.clone().iter().filter(|x| x.kind == "srm") {
-        let (t, y) = s.mzml.chromatogram(ch)?;
+    let mut common = None;
+    for ch in s.chroms.iter().filter(|x| x.kind == "srm") {
+        let (t, y, unit) = s.mzml.chromatogram_with_unit(ch)?;
+        let unit = trace_unit(&unit);
+        match &common {
+            None => common = Some(unit.to_string()),
+            Some(u) if u != unit => common = Some("mixed".to_string()),
+            _ => {}
+        }
         pts.extend(t.into_iter().zip(y));
     }
     pts.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -132,7 +147,8 @@ fn srm_sum(s: &mut Sample) -> Result<(Vec<f64>, Vec<f64>)> {
             _ => sum.push((t, y)),
         }
     }
-    Ok(sum.into_iter().unzip())
+    let (t, y) = sum.into_iter().unzip();
+    Ok((t, y, common.unwrap_or_else(|| "counts".into())))
 }
 
 /// The trace of channel `id`: the route of the page for scan channels, the chromatogram of the mzML for transitions, UV and analog channels.
@@ -167,28 +183,26 @@ fn chrom_answer(
         c.livello,
         c.pol
     );
-    let counts = "counts".to_string();
     match (c.famiglia, &c.source) {
         (_, Source::Cromatogramma(i)) => {
             let ch = s
                 .chroms
                 .iter()
                 .find(|x| x.index as i64 == *i)
-                .ok_or_else(unknown)?
-                .clone();
-            let (t, y) = s.mzml.chromatogram(&ch)?;
+                .ok_or_else(unknown)?;
+            let (t, y, unit) = s.mzml.chromatogram_with_unit(ch)?;
             Ok(Answer {
                 text: rounded_trace(&t, &y),
-                y_unit: counts,
+                y_unit: trace_unit(&unit).to_string(),
                 evidence: family_ev("mzml:chromatogram", id, &meta),
                 schema: "trace/1",
             })
         }
         (_, Source::Somma) => {
-            let (t, y) = srm_sum(s)?;
+            let (t, y, y_unit) = srm_sum(s)?;
             Ok(Answer {
                 text: rounded_trace(&t, &y),
-                y_unit: counts,
+                y_unit,
                 evidence: family_ev("sum:srm", id, &meta),
                 schema: "trace/1",
             })
@@ -219,7 +233,7 @@ fn chrom_answer(
             );
             Ok(Answer {
                 text,
-                y_unit: counts,
+                y_unit: "counts".into(),
                 evidence: ev,
                 schema: "trace/1",
             })

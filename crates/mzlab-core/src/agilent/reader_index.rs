@@ -128,3 +128,12 @@ pub(super) fn document(l: &AgilentReader) -> String {
         sample: None,
     })
 }
+
+fn field(name: &str, value: impl ToString, unit: Option<&str>, cv: Option<&str>) -> Field {
+    Field {
+        name: name.into(),
+        valore: value.to_string(),
+        unita: unit.map(str::to_string),
+        cv: cv.map(str::to_string),
+    }
+}

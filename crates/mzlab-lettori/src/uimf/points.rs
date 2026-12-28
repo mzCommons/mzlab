@@ -1,11 +1,9 @@
 //! The points of one scan: its `Intensities` are LZF-compressed 32-bit numbers, one per bin of the flight time; a negative one skips as many bins.
 
 use super::broken;
+use crate::tof_frames::Point;
 use mzlab_core::error::Result;
 use mzlab_core::readers::Limits;
-
-/// A bin, the scan it comes from and its counts.
-pub type Point = (u32, u32, i32);
 
 /// The LZF decompression: a control byte under 32 announces that many literals plus one; any other a copy of what is already written.
 fn lzf(b: &[u8], limits: &Limits) -> Result<Vec<u8>> {
@@ -59,30 +57,6 @@ pub fn decode(b: &[u8], scan: u32, limits: &Limits, out: &mut Vec<Point>) -> Res
     limits.fits(out.len() as u64 * size_of::<Point>() as u64)
 }
 
-/// The points of a frame, sorted by bin, with a point of no counts on the empty bins beside them: a profile starts and ends every peak at zero.
-/// The added points take the scan of their neighbour.
-pub fn with_zeros(points: &[Point]) -> Vec<Point> {
-    let mut out: Vec<Point> = Vec::with_capacity(points.len() * 2);
-    for &(bin, scan, y) in points {
-        match out.last().copied() {
-            Some((last, _, _)) if bin <= last + 1 => {}
-            Some((last, s, _)) => {
-                out.push((last + 1, s, 0));
-                if bin > last + 2 {
-                    out.push((bin - 1, scan, 0));
-                }
-            }
-            None if bin > 0 => out.push((bin - 1, scan, 0)),
-            None => {}
-        }
-        out.push((bin, scan, y));
-    }
-    if let Some(&(bin, scan, _)) = out.last() {
-        out.push((bin.saturating_add(1), scan, 0));
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -116,23 +90,5 @@ mod tests {
         let mut out = Vec::new();
         decode(&b, 4, &Limits::sito(), &mut out).unwrap();
         assert_eq!(out, [(10, 4, 5), (12, 4, 6)]);
-    }
-
-    #[test]
-    fn every_peak_starts_and_ends_at_zero() {
-        let p = [(0, 1, 3), (1, 1, 4), (3, 2, 5), (9, 1, 6), (9, 2, 7)];
-        let bins: Vec<(u32, i32)> = with_zeros(&p).iter().map(|x| (x.0, x.2)).collect();
-        let want = [
-            (0, 3),
-            (1, 4),
-            (2, 0),
-            (3, 5),
-            (4, 0),
-            (8, 0),
-            (9, 6),
-            (9, 7),
-            (10, 0),
-        ];
-        assert_eq!(bins, want);
     }
 }

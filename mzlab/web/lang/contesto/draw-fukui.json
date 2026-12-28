@@ -13,6 +13,7 @@
   "draw.fukui.view": "Hidden label of the choice between the density and the atom values.",
   "draw.fukui.density": "Button: the picture shows the density of the index.",
   "draw.fukui.densityTip": "Tooltip of the Density button.",
+  "draw.fukui.flat": "Atom values (2D)",
   "draw.fukui.atoms": "Button: the picture shows one value for each atom.",
   "draw.fukui.atomsTip": "Tooltip of the Atom values button.",
   "draw.fukui.picture": "Text of the picture for a screen reader; {index} = f−, f+ or f0, {atoms} = list such as O3 0.126, N4 0.061.",

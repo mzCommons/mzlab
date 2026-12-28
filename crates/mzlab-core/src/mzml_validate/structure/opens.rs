@@ -13,8 +13,8 @@ impl<'a> Walk<'a> {
             if !is_param {
                 p.kids += 1;
                 ordinal = p.kids - 1;
+                p.seen_req |= super::required_bit(&p.name, name);
             }
-            p.seen.push(name.to_string());
         } else {
             self.root = Some(name.to_string());
             if !matches!(name, "mzML" | "indexedmzML") {
@@ -54,7 +54,7 @@ impl<'a> Walk<'a> {
             label,
             kids: 0,
             declared: a.num("count"),
-            seen: Vec::new(),
+            seen_req: 0,
         });
         self.open(name, a, pos, ordinal);
     }

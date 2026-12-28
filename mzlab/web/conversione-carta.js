@@ -8,7 +8,7 @@ const CONV_W = 0.75;         // share of the bar taken by the conversion; the re
 const FIG = "\u2007";        // figure space: as wide as a digit
 const convPad = (/** @type {string | number | null} */ s, /** @type {number} */ w) => String(s).padStart(w, FIG);
 const CONV_CARD = `<div class="cp-head"><b data-r="file"></b> <button type="button" class="sec sm" data-r="cancel"></button></div>
-      <div class="cp-phase"><span data-r="phase" role="status" aria-live="polite"></span> <span class="cp-beat muted" data-r="beat" role="status" aria-live="polite"></span></div>
+      <div class="cp-phase load-phase"><span data-r="phase" role="status" aria-live="polite"></span> <span class="cp-beat muted" data-r="beat" role="status" aria-live="polite"></span><span data-r="pc" aria-hidden="true"></span></div>
       <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" data-r="bar"><i></i></div><div class="muted sm cp-num" data-r="detail"></div>`;
 function group(/** @type {HTMLElement} */ box, /** @type {number[]} */ sizes, /** @type {Map<string, AbortController>} */ stops) {
   /** @param {string} k @param {Bag} [p] */ const T = (k, p) => I18N.t(k, p), n = sizes.length, ctl = new AbortController(), t0 = Date.now();
@@ -19,7 +19,9 @@ function group(/** @type {HTMLElement} */ box, /** @type {number[]} */ sizes, /*
   cancel.onclick = () => { cancel.disabled = true; q("phase").textContent = T("conv.cancelling"); ctl.abort(); };
   box.appendChild(el);
   const bar = q("bar"), fill = bar.querySelector("i");
-  const setBar = (/** @type {number | null | undefined} */ pc) => { if (pc == null) { bar.removeAttribute("aria-valuenow"); fill.style.transform = "scaleX(0)"; } else { bar.setAttribute("aria-valuenow", String(pc)); fill.style.transform = `scaleX(${pc / 100})`; } };
+  const setBar = (/** @type {number | null | undefined} */ pc) => {
+    q("pc").textContent = pc == null ? "" : pc + "%";
+    if (pc == null) { bar.removeAttribute("aria-valuenow"); fill.style.transform = "scaleX(0)"; } else { bar.setAttribute("aria-valuenow", String(pc)); fill.style.transform = `scaleX(${pc / 100})`; } };
   let beatStage = "", cur = -1, /** @type {Bag | null} */ last = null, doneFrac = 0, stage = "converting", beat = "", changed = t0, key = "", phaseKey = "", indexed = new Map(), nIdx = 0, /** @type {any} */ timer = null, maxPc = 0;
   const idxMean = () => nIdx ? [...indexed.values()].reduce((a, b) => a + b, 0) / (100 * nIdx) : 0;
   const show = () => {
@@ -34,10 +36,10 @@ function group(/** @type {HTMLElement} */ box, /** @type {number[]} */ sizes, /*
     // one count and one clock for the whole loading: the same line as the group over the table
     if (stage === "indexing") d = CONVROWS.rows.length ? T("conv.detail.elapsed", { elapsed }) : T("conv.detail.indexed", { done: [...indexed.values()].filter(v => v >= 100).length, total: nIdx, elapsed });
     else if (last && last.copied != null) d = T("conv.detail.handover", { done: convMB(last.copied), total: convMB(last.size), elapsed });
-    else if (last && last.pc != null) d = [last.pc + "%", T("conv.detail.elapsed", { elapsed })].join(" · ");      // the writing of an mzPeak: a percent alone
+    else if (last && last.pc != null) d = T("conv.detail.elapsed", { elapsed });
     else if (last && last.scansTotal) {
-      const w = String(Math.round(last.scansTotal)).length, fp = convPercent(last);
-      const parts = [convPad(fp, 3) + "%", ...(last.several ? [] : [T("conv.detail.scans", { done: convPad(I18N.fix(last.scans, 0), w + Math.floor((w - 1) / 3)), total: I18N.fix(last.scansTotal, 0) })]),
+      const w = String(Math.round(last.scansTotal)).length;
+      const parts = [...(last.several ? [] : [T("conv.detail.scans", { done: convPad(I18N.fix(last.scans, 0), w + Math.floor((w - 1) / 3)), total: I18N.fix(last.scansTotal, 0) })]),
         T("conv.detail.written", { mb: convPad(convMB(last.written), 6) }), T("conv.detail.elapsed", { elapsed: convPad(elapsed, 5) })];
       d = parts.join(" · ");
     } else d = T("conv.detail.wait", { elapsed });

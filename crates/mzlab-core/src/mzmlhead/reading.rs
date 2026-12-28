@@ -64,6 +64,16 @@ impl<R: ReadAt> Mzml<R> {
         .into())
     }
 
+    /// The points and intensity unit of one trace, read together as in `chromatograms_with_unit`.
+    /// As for `chromatogram`, propagate damage to the caller requesting this specific trace.
+    pub fn chromatogram_with_unit(&mut self, c: &Chrom) -> Result<(Vec<f64>, Vec<f64>, String)> {
+        let chunk = self.read(c.start, c.end)?;
+        let groups = self.groups_of(&chunk)?;
+        let mut unit = String::new();
+        let (t, y) = trace_of(&chunk, c, &groups, true, Some(&mut unit))?;
+        Ok((t, y, unit))
+    }
+
     /// The time axis (minutes) of a chromatogram, decoding only the time array; `None` when the declared length does not equal the decoded one (the caller then reads both arrays).
     pub fn chromatogram_times(&mut self, c: &Chrom) -> Result<Option<Vec<f64>>> {
         let chunk = self.read(c.start, c.end)?;

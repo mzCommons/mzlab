@@ -25,6 +25,8 @@ pub struct ScanHead {
     pub(super) declared_events: u32,
     /// The events are the ones of the method (`templates`), not written scan by scan.
     pub(super) method_events: bool,
+    /// The per-scan parameters, when the scan index holds them (`first`); else `open` reads the trailer.
+    pub(super) row_parameters: Option<GenericRecordStream>,
     /// Where the reading stopped: [`RawFileReader::from_head`] goes on from there, as `open` does.
     pub(super) end_pos: u64,
 }
@@ -82,6 +84,9 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
     // 1. FileHeader
     let header =
         FileHeader::read(r).map_err(|e| robust::stage_error("FileHeader", 0, file_len, e))?;
+    if header.found_version == super::first::VERSION {
+        return super::first::read(r, header, file_len);
+    }
     let version = header.version;
     let stage = |name: &'static str, e: Error| robust::stage_error(name, version, file_len, e);
 
@@ -271,6 +276,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             scan_events: ScanEventTable::with_capacity(0),
             declared_events: 0,
             method_events: false,
+            row_parameters: None,
             end_pos: run_header_end,
         });
     }
@@ -355,7 +361,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
     }
 
     // Flat-peak (TSQ/SRM) layout: a run without scan events, or a first record too small to be a packet.
-    let lcq = header.found_version == crate::scan_legacy::VERSION;
+    let lcq = crate::scan_legacy::VERSIONS.contains(&header.found_version);
     // the first LCQ files (50) and the later ones of the same trap share the records; only the first also have scan events of their own
     let peak_list = lcq || crate::scan_legacy::is_peak_list(&scan_index);
     let flat_peaks = !peak_list
@@ -373,7 +379,6 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         crate::scan_format::ScanDataFormat::detect(version, flat_peaks)
     };
 
-    // Scans whose data the file does not hold whole (a copy or an acquisition that stopped early) are left out of the index.
     let streams = [
         run_header.scan_index_addr,
         run_header.inst_log_addr,
@@ -382,65 +387,18 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         run_header.scan_trailer_addr,
         run_header.scan_params_addr,
     ];
-    let (whole, cut_at, mut damaged) =
-        robust::kept_prefix(&scan_index, scan_format, data_addr, &streams, file_len);
-    if let Some(&first) = damaged.first() {
-        let at = scan_index
-            .get(first as usize)
-            .map_or(0, |e| data_addr.saturating_add(e.offset));
-        warnings.push(Warning::Skipped {
-            stage: "ScanData",
-            offset: at,
-            detail: format!(
-                "{} of {} scans point past the end of the file: left without data",
-                damaged.len(),
-                num_scans
-            ),
-        });
-    }
-    if let Some(cut_at) = cut_at {
-        if whole == 0 {
-            return Err(Error::Truncated {
-                stage: "ScanData",
-                file_len,
-                needed: cut_at,
-                readable: 0,
-                declared: num_scans,
-            });
-        }
-        warnings.retain(|w| !matches!(w, Warning::Truncated { .. }));
-        warnings.push(Warning::Truncated {
-            file_len,
-            cut_at,
-            scans_declared: num_scans,
-            scans_readable: whole as u32,
-        });
-        scan_index.truncate(whole);
-    }
+    let mut damaged = drop_lost(
+        &mut scan_index,
+        &mut warnings,
+        (scan_format, data_addr, run_header.scan_index_addr),
+        &streams,
+        file_len,
+    )?;
     let num_scans = scan_index.len() as u32;
-    // a scan whose index entry was overwritten (zero bytes, a time that falls back) keeps its row and reads no points: it is counted, never believed
-    let misplaced = robust::misplaced(&scan_index);
-    if !misplaced.is_empty() {
-        warnings.push(Warning::Skipped {
-            stage: "ScanData",
-            offset: run_header.scan_index_addr,
-            detail: format!(
-                "{} of {num_scans} scans have an index entry that is blank or out of time order: left without data",
-                misplaced.len()
-            ),
-        });
-        damaged.extend(misplaced);
-        damaged.sort_unstable();
-        damaged.dedup();
-    }
 
     // 8. Scan event trailer. Without it the scans keep their index (time, size) and lose level, polarity and filter.
-    // the first LCQ files (50) share the container of 57 but write their scan events in a layout of their own
-    let events_version = if lcq {
-        crate::scan_legacy::VERSION
-    } else {
-        version
-    };
+    // the first LCQ files (47, 50) share the container of 57 but write their scan events in a layout of their own
+    let events_version = if lcq { header.found_version } else { version };
     let events_start = r.seek_to(run_header.scan_trailer_addr).and_then(|()| {
         if version >= 64 {
             // v64+: first u32 is a preamble (not count); use ntrailer from RunHeader
@@ -585,8 +543,73 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         scan_events,
         declared_events,
         method_events,
+        row_parameters: None,
         end_pos: r.position(),
     })
+}
+
+/// Leaves out of `index` the scans whose data the file does not hold whole (a copy or an acquisition that stopped early), with a word in `warnings`, and
+/// gives the positions of those kept without data. `at`: the format of the records, where the data and the index start; `streams`: the other addresses.
+pub(super) fn drop_lost(
+    scan_index: &mut Vec<ScanIndexEntry>,
+    warnings: &mut Vec<Warning>,
+    (scan_format, data_addr, index_addr): (crate::scan_format::ScanDataFormat, u64, u64),
+    streams: &[u64],
+    file_len: u64,
+) -> Result<Vec<u32>> {
+    let num_scans = scan_index.len() as u32;
+    let (whole, cut_at, mut damaged) =
+        robust::kept_prefix(scan_index, scan_format, data_addr, streams, file_len);
+    if let Some(&first) = damaged.first() {
+        let at = scan_index
+            .get(first as usize)
+            .map_or(0, |e| data_addr.saturating_add(e.offset));
+        warnings.push(Warning::Skipped {
+            stage: "ScanData",
+            offset: at,
+            detail: format!(
+                "{} of {} scans point past the end of the file: left without data",
+                damaged.len(),
+                num_scans
+            ),
+        });
+    }
+    if let Some(cut_at) = cut_at {
+        if whole == 0 {
+            return Err(Error::Truncated {
+                stage: "ScanData",
+                file_len,
+                needed: cut_at,
+                readable: 0,
+                declared: num_scans,
+            });
+        }
+        warnings.retain(|w| !matches!(w, Warning::Truncated { .. }));
+        warnings.push(Warning::Truncated {
+            file_len,
+            cut_at,
+            scans_declared: num_scans,
+            scans_readable: whole as u32,
+        });
+        scan_index.truncate(whole);
+    }
+    let num_scans = scan_index.len() as u32;
+    // a scan whose index entry was overwritten (zero bytes, a time that falls back) keeps its row and reads no points: it is counted, never believed
+    let misplaced = robust::misplaced(scan_index);
+    if !misplaced.is_empty() {
+        warnings.push(Warning::Skipped {
+            stage: "ScanData",
+            offset: index_addr,
+            detail: format!(
+                "{} of {num_scans} scans have an index entry that is blank or out of time order: left without data",
+                misplaced.len()
+            ),
+        });
+        damaged.extend(misplaced);
+        damaged.sort_unstable();
+        damaged.dedup();
+    }
+    Ok(damaged)
 }
 
 impl RawFileReader {

@@ -195,7 +195,8 @@
       tr = tr[tr.length - 1]; add = true;
       if (old.traces.some((/** @type {any} */ t) => t.channel === tr.channel && t.mz === tr.mz && t.w === tr.w)) { reveal(old); return; }
     }
-    if (!xp) { xp = s.xp = xicDirect(sel.m, p, null, tr); await xp.ready; }
+    // the precursor is often 10-100 times higher than its fragments: one row each, each to its own maximum, or the fragments lie flat on the axis
+    if (!xp) { xp = s.xp = xicDirect(sel.m, p, null, tr, q && tr.length > 1 ? { mode: "stk", norm100: true } : {}); await xp.ready; }
     else {
       COMMANDS.run("xic.traces", xp, () => { if (!add) { xp.ints = []; xp.traces = []; } xp.traces.push(...[].concat(tr)); });
       ctl(xp); reveal(xp); await draw(xp);
@@ -230,6 +231,7 @@
     if (typeof cursorLine === "function") cursorLine(xp);
     if (xp.band) draw(xp);
     const tok = ++s.tok;
+    if (xp.traces.some((/** @type {any} */ t) => String(t.channel || "").startsWith("ms2:"))) { xp.el.querySelector(".xb-info")?.remove(); return; }      // fragments: the box would cover their rows; the mouse box gives the values
     const lines = await apexLines(p, xp, rt);
     if (tok !== s.tok) return;
     info(xp).innerHTML = lines.join("<br>");

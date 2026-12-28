@@ -201,6 +201,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("ms2 of a feature table for sirius", "table spectra"),
     ("ion mobility of a timstof run", "trace mobility"),
     ("separate two isomers by drift time", "trace mobility"),
+    ("maldi image of an m/z", "trace image"),
+    ("where is this ion in the tissue section", "trace image"),
     ("sim snr", "peak table"),
     ("integrate peaks", "peak table"),
     ("peak table in one call", "peak table"),

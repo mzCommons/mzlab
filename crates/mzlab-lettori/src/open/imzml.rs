@@ -45,7 +45,7 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
     match (fs.find(".imzml"), fs.find(".ibd")) {
         (Some(i), _) => {
             let head = fs.testa(i, 4096);
-            if crate::open_kind(&head) == Some("mzML") {
+            if crate::refusal::open_kind(&head) == Some("mzML") {
                 Fiducia::Si
             } else {
                 Fiducia::No
@@ -229,7 +229,7 @@ fn arrays(text: &str) -> impl Iterator<Item = Place> + '_ {
 /// another scan, so the start of the next array is where one ends.
 fn overlap(places: &[Place]) -> Vec<u64> {
     let mut starts: Vec<u64> = places.iter().map(|p| p.offset).collect();
-    starts.sort_unstable();
+    mzlab_core::sortc::slice_ord(&mut starts);
     starts.dedup();
     let over = places.iter().any(|p| p.end() > next(&starts, p.offset));
     if over {

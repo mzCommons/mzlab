@@ -29,7 +29,8 @@ def library(mgf):
         prec, peaks = re.search(r"PEPMASS=([0-9.]+)", ion)[1], [line.split()[:2] for line in ion.splitlines() if re.match(r"[0-9]", line)]
         if len(peaks) < 6: continue
         for name, kept in ((f"Invented {k} all", peaks), (f"Invented {k} half", peaks[::2])):
-            out.append(f"NAME: {name}\nPRECURSORMZ: {prec}\nPRECURSORTYPE: [M+H]+\nIONMODE: Positive\nNum Peaks: {len(kept)}\n" + "\n".join(" ".join(x) for x in kept) + "\n")
+            smiles = "CCO" if name.endswith(" all") else "CCN"
+            out.append(f"NAME: {name}\nSMILES: {smiles}\nPRECURSORMZ: {prec}\nPRECURSORTYPE: [M+H]+\nIONMODE: Positive\nNum Peaks: {len(kept)}\n" + "\n".join(" ".join(x) for x in kept) + "\n")
     return "\n".join(out).encode()
 
 PORT = lib.free_port()
@@ -76,7 +77,10 @@ try:
             return cells, place
         def edges(place):
             """Apex and edges of the peak, as the description of the XIC says them."""
-            said = place.locator(".flow-figure svg").first.get_attribute("aria-label", timeout=30000); m = re.search(r"top at ([0-9.]+) min, peak from ([0-9.]+) to ([0-9.]+) min", said); assert m, said[:600]
+            # the figure is drawn one frame after its text goes: until then the first drawing of the page is the one of the areas
+            fig = place.locator(".flow-figure svg[aria-label^='Chromatogram of each sample']")
+            expect(fig, "no signal: " + " / ".join(place.get_by_role("status").all_inner_texts())).to_have_count(1, timeout=30000)
+            said = fig.get_attribute("aria-label"); m = re.search(r"top at ([0-9.]+) min, peak from ([0-9.]+) to ([0-9.]+) min", said); assert m, said[:600]
             return [float(x) for x in m.groups()]
         ran, made = page(HR), {}
 
@@ -100,7 +104,35 @@ try:
                 picks = place.get_by_role("group", name="Library spectrum to compare with").get_by_role("button"); names = picks.all_inner_texts()
                 assert name in names and picks.nth(names.index(name)).get_attribute("aria-pressed") == "true", (name, names)
                 lines = canvas.evaluate("c => JSON.parse(c.dataset.lines).length"); assert lines >= 6, lines
+                card = place.locator(".flow-match-card")
+                expect(card.locator('[role="img"] svg').first).to_be_visible(timeout=15000)
+                expect(card.locator("h4")).to_have_text(name)
                 other = names.index(name.replace(" all", " half")); picks.nth(other).click()   # the same spectrum with half of its peaks
+                expect(card.locator("h4")).to_have_text(names[other])
+                expect(card.locator('[role="img"] svg')).to_be_visible()
+                card.get_by_role("button", name="Inspect library match").click()
+                expect(pg.locator("#lw-detail h4")).to_have_text(names[other], timeout=15000)
+                expect(pg.locator("#lw-mol svg")).to_be_visible()
+                pg.locator("#lw-x").click()
+                if k == 0:
+                    inspect = card.get_by_role("button", name="Inspect library match")
+                    dialog = pg.locator("#libwhat")
+                    for width, height in ((1440, 900), (768, 1024), (390, 844)):
+                        pg.set_viewport_size({"width": width, "height": height})
+                        for theme in ("light", "dark"):
+                            pg.evaluate("t => { document.documentElement.dataset.theme = t; document.body.style.zoom = '125%' }", theme)
+                            inspect.press("Enter")
+                            expect(dialog).to_be_visible()
+                            expect(dialog.locator("#lw-detail h4")).to_have_text(names[other])
+                            for item in (dialog, dialog.locator("#lw-x")):
+                                bounds = item.bounding_box()
+                                assert bounds and bounds["x"] >= 0 and bounds["y"] >= 0, bounds
+                                assert bounds["x"] + bounds["width"] <= width + 1, bounds
+                                assert bounds["y"] + bounds["height"] <= height + 1, bounds
+                            pg.keyboard.press("Escape")
+                            expect(inspect).to_be_focused()
+                    pg.evaluate("document.body.style.zoom = ''; document.documentElement.dataset.theme = 'light'")
+                    pg.set_viewport_size({"width": 1280, "height": 800})
                 fewer = place.locator("canvas.flow-mirror").evaluate("c => JSON.parse(c.dataset.lines).length"); assert 0 < fewer < lines, (lines, fewer)
                 expect(place.locator(".flow-ms2")).to_have_count(0)   # the same spectrum is not drawn twice
         step("with a library: the spectrum of the row against its name and against the next candidate", against)

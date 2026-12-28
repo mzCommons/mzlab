@@ -79,7 +79,7 @@ See also: `peak table`, [`trace chrom`](#trace-chrom), `chrom.transitions`, `raw
 
 ## `trace background`
 
-Background trace JSON.
+Background trace.
 
 ```
 mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]
@@ -103,7 +103,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `trace mobility`
 
-Mobility map or mobilogram.
+Mobility map or one band.
 
 ```
 mzlab-cli trace mobility FILE ...
@@ -120,6 +120,7 @@ mzlab-cli trace mobility FILE ...
 | `--mz` | string | m/z |
 | `--da` | string | Da |
 | `--ppm` | string | ppm |
+| `--band` | string | mobility A,B |
 | `--mz-range` | string | m/z range |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
@@ -131,6 +132,39 @@ mzlab-cli trace mobility FILE ...
 Output: JSON, schema `mobility-map/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+
+See also: [`trace xic`](#trace-xic), `spectrum get`, `file info`.
+
+## `trace image`
+
+Image of an ion.
+
+```
+mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE` | path | yes |
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--format` | json\|csv\|png | format |
+| `--out` | path | output file |
+| `--mz` | string | m/z |
+| `--da` | string | Da |
+| `--ppm` | string | ppm |
+| `--id` | string | step or channel id |
+| `--norm` | none\|tic | none (default) or tic: each scan divided by its total ion current (MRM: by the sum of its transitions) |
+| `--ms-level` | string | MS level (1) |
+| `--precursor` | string | m/z |
+| `--polarity` | string | + or - |
+| `--sample` | string | ids: 1,3,5 or 2-4 |
+
+Output: JSON, schema `ion-image/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: [`trace xic`](#trace-xic), `spectrum get`, `file info`.
 

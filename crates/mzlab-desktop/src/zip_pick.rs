@@ -14,6 +14,7 @@ use mzlab_core::pack_read::FileSink;
 use mzlab_core::zipread::{self, Limit};
 
 use crate::engine::{Result, State};
+use crate::opening;
 use crate::zip_back::{self, Zips};
 
 /// The most the kept files may inflate to (`err.zip.tooBig` beyond), as the command's default.
@@ -116,7 +117,7 @@ pub(crate) fn is_unpacked(p: &Path, temp: &Path) -> bool {
 /// A file of a folder (`(number, name, size)`), or a `.zip` in it that could not be opened.
 pub type Listed = std::result::Result<(u32, String, u64), (PathBuf, Error)>;
 
-/// Is the `.zip` of this name (its path from the picked folder, with `/`) one to open? Not inside a dataset folder (`x.d`, `x.raw`), whose files stay
+/// Is the file of this name (its path from the picked folder, with `/`) where a `.zip` is opened? Not inside a dataset folder (`x.d`, `x.raw`), whose files stay
 /// together, nor a hidden one (`._x.zip`, `__MACOSX/`).
 fn opens(name: &str) -> bool {
     let (folders, base) = name.rsplit_once('/').unwrap_or(("", name));
@@ -124,7 +125,7 @@ fn opens(name: &str) -> bool {
         let f = f.to_lowercase();
         f.ends_with(".d") || f.ends_with(".raw") || f.starts_with('.') || f == "__macosx"
     };
-    base.to_lowercase().ends_with(".zip") && !base.starts_with('.') && !folders.split('/').any(shut)
+    !base.starts_with('.') && !folders.split('/').any(shut)
 }
 
 impl State {
@@ -132,11 +133,11 @@ impl State {
     pub fn pick_tree(&self, dir: &Path) -> Result<Vec<Listed>> {
         let mut all = Vec::new();
         for (id, name, size) in self.pick_folder(dir)? {
-            if !opens(&name) {
+            let zip = dir.parent().unwrap_or(dir).join(&name);
+            if !opens(&name) || !opening::is_zip(&zip) {
                 all.push(Ok((id, name, size)));
                 continue;
             }
-            let zip = dir.parent().unwrap_or(dir).join(&name);
             match self.pick_zip(&zip) {
                 Ok(v) => all.extend(v.into_iter().map(Ok)),
                 Err(e) => all.push(Err((zip, e))),

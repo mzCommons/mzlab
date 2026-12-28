@@ -3,8 +3,8 @@
     python3 tools/versione.py                  # all the files say the same version
     python3 tools/versione.py --tag v0.2.0     # ... and it is the one of the tag
     python3 tools/versione.py --tag v0.2.0 also runs the release gate (tools/gate_release.py); there is no way to skip it
-    python3 tools/versione.py --note v0.2.0    # prints the notes of that version: docs/release/NOTES-v0.2.0.md if it exists, else its section of
-                                              # CHANGELOG.md (fails if missing, empty or too long for a GitHub release)
+    python3 tools/versione.py --note v0.2.0    # prints the notes of that version: docs/release/NOTES-v0.2.0.md if it exists, else the entries of
+                                              # its section of CHANGELOG.md marked «Check again:» or «Known problem:» (nothing if none is; fails without the section)
 Stdlib only. Used by tests/test_versione.py (required pytest job) and by .github/workflows/release.yml."""
 from __future__ import annotations
 
@@ -53,8 +53,18 @@ def controlla(root: Path = ROOT, tag: str | None = None) -> list[str]:
     return errors
 
 
+MARKS = {"Check again": "**Check these results again:**", "Known problem": "**Known problems:**"}
+
+
+def short_notes(section: str) -> str:
+    """What the page of a release says of its section of CHANGELOG.md: the entries that start with a mark of MARKS, in bold or not. The others are behind its link."""
+    entries = [" ".join(e.split()) for e in re.findall(r"^- (.*(?:\n[ \t]+\S.*)*)", section, re.M)]
+    found = {k: [m[1] for e in entries if (m := re.match(rf"(?:\*\*)?{k}:(?:\*\*)?\s*(.+)", e))] for k in MARKS}
+    return "\n\n".join(f"{MARKS[k]}\n" + "\n".join(f"- {x[0].upper()}{x[1:]}" for x in v) for k, v in found.items() if v)
+
+
 def nota(versione: str, root: Path = ROOT) -> str:
-    """The text for users of docs/release/NOTES-vX.Y.Z.md, else the section '## [X.Y.Z]' of CHANGELOG.md (Keep a Changelog) without the title line."""
+    """The text for users of docs/release/NOTES-vX.Y.Z.md, else the marked entries of the section '## [X.Y.Z]' of CHANGELOG.md (short_notes)."""
     v = versione[1:] if versione.startswith("v") else versione
     text = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     m = re.search(rf"^## \[{re.escape(v)}\][^\n]*\n(.*?)(?=^## \[|^\[[^\]]+\]:\s|\Z)", text, re.M | re.S)
@@ -62,11 +72,10 @@ def nota(versione: str, root: Path = ROOT) -> str:
     if not body:
         raise SystemExit(f"CHANGELOG.md has no notes for {v}: write the section '## [{v}] - AAAA-MM-GG' before the tag")
     short = root / "docs" / "release" / f"NOTES-v{v}.md"
-    if short.is_file():
-        body = short.read_text(encoding="utf-8").strip()
+    body = short.read_text(encoding="utf-8").strip() if short.is_file() else short_notes(body)
     if len(body) > MAX_NOTE:  # checked in the first job: a release refused at the last step wastes every build
         raise SystemExit(f"the notes of {v} have {len(body)} characters, the limit is {MAX_NOTE}: write a short text for users in docs/release/{short.name}")
-    return body + "\n"
+    return body + "\n" if body else ""
 
 
 def main(argv: list[str] | None = None) -> int:

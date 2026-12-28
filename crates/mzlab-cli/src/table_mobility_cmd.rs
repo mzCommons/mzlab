@@ -15,12 +15,17 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli table mobility: the ion mobility and the CCS of the rows of a feature table (row-mobility/1).
 
-usage: mzlab-cli table mobility TABLE.mzfeat FILE... [--ppm P] [--set z=N,gas=G,temp=T] [--samples FILE.json] [--format json|csv] [--json] [--out PATH]
+usage: mzlab-cli table mobility TABLE.mzfeat FILE... [--ppm P] [--set z=N,gas=G,temp=T] [--samples FILE.json] [--isomers NEW.mzfeat] [--dry-run] [--format json|csv] [--json] [--out PATH]
 
   TABLE.mzfeat  a feature table; it is read only and never changed
   FILE...       the files the table was made from (a timsTOF .d folder, or an mzML or mzPeak with a mobility array), found in the table by their name without the extension
   --ppm P       half the m/z window around the row (default 20 ppm)
   --set z=N     the charge of the rows that have none in the table; without it such a row has a mobility but no CCS. gas=G and temp=T as in `ion ccs` (N2, 305 K)
+  --isomers NEW also write a table where a row whose ion has two or more separate tops in its mobilogram (isomers) is one row for each top, each with its part of the
+                area in every file. The document and the CSV are then those of the new table; `split` has the new ids of each old row, `whole` the rows with several tops
+                left as they were (a file with a peak that was not given, or without signal). With no such row NEW has the bytes of TABLE. --set valley=0.3 is the highest
+                signal between two tops, as a part of the lower one, and top=0.1 the smallest top, as a part of the highest
+  --dry-run     with --isomers: write no table, only the document
   --samples F   a samples/1 document, as in `table row` (default: proposed from the file names)
   --format F    json (default), or csv: the CSV of the whole table (`id,mz,rt,...`, area, height and state per file) with the columns mobility_k0 (or
                 mobility_ms), mobility_width and ccs at the end
@@ -41,6 +46,13 @@ pub(super) const ENTRY: Entry = Entry::new(
 .schema("row-mobility/1")
 .exits(&[0, 1, 2, 4, 6]);
 
+/// The table the isomers are written in, and what makes a top separate.
+struct Split {
+    to: PathBuf,
+    dry: bool,
+    query: Vec<(String, String)>,
+}
+
 struct Job {
     table: PathBuf,
     files: Vec<PathBuf>,
@@ -49,11 +61,19 @@ struct Job {
     samples: Option<PathBuf>,
     csv: bool,
     out: Option<PathBuf>,
+    split: Option<Split>,
 }
 
 fn job(args: Vec<String>) -> std::result::Result<Option<Job>, String> {
-    let valued = ["--ppm", "--set", "--samples", "--format", "--out"];
-    let Some(p) = extract::parse(args, &valued, &[])? else {
+    let valued = [
+        "--ppm",
+        "--set",
+        "--samples",
+        "--format",
+        "--out",
+        "--isomers",
+    ];
+    let Some(p) = extract::parse(args, &valued, &["--dry-run"])? else {
         return Ok(None);
     };
     let (table, files) = match p.pos.split_first() {
@@ -61,7 +81,7 @@ fn job(args: Vec<String>) -> std::result::Result<Option<Job>, String> {
         Some((_, [])) => return Err("table mobility needs the files of the table".into()),
         Some((t, files)) => (t.into(), files.iter().map(PathBuf::from).collect()),
     };
-    let (mut z, mut query) = (0, Vec::new());
+    let (mut z, mut query, mut tops) = (0, Vec::new(), Vec::new());
     if let Some(v) = p.num("--ppm")? {
         if v <= 0.0 {
             return Err("--ppm needs a number above 0".into());
@@ -78,8 +98,21 @@ fn job(args: Vec<String>) -> std::result::Result<Option<Job>, String> {
                     .ok_or("z needs a charge (a whole number)")?;
             }
             Some((k @ ("gas" | "temp"), v)) => query.push((k.into(), v.into())),
-            _ => return Err(format!("--set takes z=N, gas=G or temp=T, not {one}")),
+            Some((k @ ("valley" | "top"), v)) => {
+                let part = v.parse::<f64>().ok().filter(|v| *v > 0.0 && *v <= 1.0);
+                part.ok_or(format!("{k} needs a part from 0 to 1"))?;
+                tops.push((k.into(), v.into()));
+            }
+            _ => {
+                return Err(format!(
+                    "--set takes z=N, gas=G, temp=T, valley=V or top=T, not {one}"
+                ))
+            }
         }
+    }
+    let (split, dry) = (p.get("--isomers").map(PathBuf::from), p.flag("--dry-run"));
+    if split.is_none() && (dry || !tops.is_empty()) {
+        return Err("--dry-run, valley and top need --isomers NEW.mzfeat".into());
     }
     // a wrong gas is a usage error, said before any file is read
     mzlab_core::ccs::Gas::of(&Query(query.clone())).map_err(|_| "--set: gas or temp is wrong")?;
@@ -91,6 +124,11 @@ fn job(args: Vec<String>) -> std::result::Result<Option<Job>, String> {
         samples: p.get("--samples").map(Into::into),
         csv: p.csv()?,
         out: p.out(),
+        split: split.map(|to| Split {
+            to,
+            dry,
+            query: tops,
+        }),
     }))
 }
 
@@ -112,43 +150,40 @@ fn answer_of(file: &Path, ions: &str, query: &[(String, String)]) -> Result<Stri
     })
 }
 
-/// The document, and the notes on the files that were not given.
-fn answer(
+/// The `[{"file":K,"answer":...},...]` of the files `asked` for by the engine; `notes` gets the files that were not given.
+fn answers(
     j: &Job,
-    table: &[u8],
-    samples: &str,
+    asked: &str,
+    more: &[(&str, &str)],
     at: &[Option<&PathBuf>],
-) -> Result<(String, String)> {
-    let run =
-        |req: &str| core::mobility_json(&mut table.to_vec(), table.len() as u64, samples, req);
-    let asked = run(&format!("{{\"op\":\"ask\",\"z\":{}}}", j.z))?;
+    notes: &mut String,
+) -> Result<String> {
+    let mut query = j.query.clone();
+    query.extend(more.iter().map(|(k, v)| (k.to_string(), v.to_string())));
     let v = parse(asked.as_bytes())?;
-    let (mut req, mut notes) = (Out::default(), String::new());
-    req.raw("{\"op\":\"join\",\"z\":").int(i64::from(j.z));
-    req.raw(",\"answers\":[");
-    for (n, f) in v
-        .get("files")
-        .map_or(&[][..], Value::arr)
-        .iter()
-        .enumerate()
-    {
+    let mut req = Out::default();
+    let files = v.get("files").map_or(&[][..], Value::arr);
+    for (n, f) in files.iter().enumerate() {
         let k = f.get("file").and_then(Value::f64).unwrap_or(0.0) as usize;
         let name = f.get("name").and_then(Value::str).unwrap_or("");
-        req.raw(if n > 0 { ",{\"file\":" } else { "{\"file\":" })
+        req.raw(if n > 0 { ",{\"file\":" } else { "[{\"file\":" })
             .int(k as i64);
         let got = match at.get(k).copied().flatten() {
             Some(p) => {
                 let ions = f.get("ions").map(ions_text).unwrap_or_default();
-                match answer_of(p, &ions, &j.query) {
+                match answer_of(p, &ions, &query) {
                     // a file of the series without mobility is said in the document; any other failure stops the command
                     Err(e) if e.key == "err.mobility.none" => Err(e.key),
                     other => Ok(other?),
                 }
             }
             None => {
-                notes += &format!(
+                let note = format!(
                     "note.table.mobility.file: {name} was not given: its rows have no mobility\n"
                 );
+                if !notes.contains(&note) {
+                    *notes += &note;
+                }
                 Err("err.cli.file")
             }
         };
@@ -158,8 +193,34 @@ fn answer(
         };
         req.raw("}");
     }
-    req.raw("]}");
-    Ok((run(&req.0)?, notes))
+    req.raw(if files.is_empty() { "[]" } else { "]" });
+    Ok(req.0)
+}
+
+/// The document, the new table of `--isomers` (`None` when no row was split) and the notes on the files that were not given.
+fn answer(
+    j: &Job,
+    table: &[u8],
+    samples: &str,
+    at: &[Option<&PathBuf>],
+) -> Result<(String, Option<Vec<u8>>, String)> {
+    let size = table.len() as u64;
+    let run = |req: &str| core::mobility_json(&mut table.to_vec(), size, samples, req);
+    let asked = run(&format!("{{\"op\":\"ask\",\"z\":{}}}", j.z))?;
+    let (z, mut notes) = (j.z, String::new());
+    let Some(split) = &j.split else {
+        let a = answers(j, &asked, &[], at, &mut notes)?;
+        let doc = run(&format!("{{\"op\":\"join\",\"z\":{z},\"answers\":{a}}}"))?;
+        return Ok((doc, None, notes));
+    };
+    let mut tops = vec![("tops", "1")];
+    tops.extend(split.query.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+    let a = answers(j, &asked, &tops, at, &mut notes)?;
+    let asked = run(&format!("{{\"op\":\"parts\",\"z\":{z},\"answers\":{a}}}"))?;
+    let b = answers(j, &asked, &[("area", "1")], at, &mut notes)?;
+    let req = format!("{{\"op\":\"split\",\"z\":{z},\"answers\":{a},\"parts\":{b}}}");
+    let made = core::mobility_split(&mut table.to_vec(), size, samples, &req)?;
+    Ok((made.doc, made.table, notes))
 }
 
 fn ions_text(v: &Value) -> String {
@@ -168,12 +229,21 @@ fn ions_text(v: &Value) -> String {
     for (n, r) in v.arr().iter().enumerate() {
         o.raw(if n > 0 { ",[" } else { "[" });
         for (i, x) in r.arr().iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" })
-                .num(x.f64().unwrap_or(0.0));
+            o.raw(if i > 0 { "," } else { "" }).raw(&number(x));
         }
         o.raw("]");
     }
     o.raw("]");
+    o.0
+}
+
+/// A number of the request, `null` for the open end of a band.
+fn number(v: &Value) -> String {
+    let mut o = Out::default();
+    match v.f64() {
+        Some(x) => o.num(x),
+        None => o.raw("null"),
+    };
     o.0
 }
 
@@ -195,7 +265,12 @@ fn made(j: &Job) -> std::result::Result<(String, String), Outcome> {
             return Err(Outcome::fail(&format!("{} was given twice", names[k])));
         }
     }
-    let (doc, notes) = answer(j, &table, &samples, &at).map_err(fail)?;
+    let (doc, new, notes) = answer(j, &table, &samples, &at).map_err(fail)?;
+    // without isomers the new table is the old one, byte for byte
+    let table = new.unwrap_or(table);
+    if let Some(s) = j.split.as_ref().filter(|s| !s.dry) {
+        crate::emit::save(&s.to, &table).map_err(|e| Outcome::fail_error(&e))?;
+    }
     if !j.csv {
         return Ok((doc + "\n", notes));
     }
@@ -212,6 +287,17 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok(None) => return Outcome::ok(format!("{HELP}\n").into_bytes()),
         Err(e) => return Outcome::fail(&e),
     };
+    let ins = std::iter::once(&j.table).chain(&j.files);
+    let ins: Vec<String> = ins.map(|p| p.to_string_lossy().into_owned()).collect();
+    let new = j.split.as_ref().map(|s| s.to.clone());
+    if new.is_some() && new == j.out {
+        return Outcome::fail("--isomers and --out need two files");
+    }
+    for to in [&j.out, &new] {
+        if let Some(o) = crate::emit::over_input(to, ins.iter().map(String::as_str)) {
+            return o;
+        }
+    }
     match made(&j) {
         Err(o) => o,
         Ok((text, notes)) => {

@@ -32,7 +32,11 @@ try:
         auto = pg.evaluate(HASH, "lock.mzML")
         def automatic():
             assert pg.evaluate(PARTS)[:2] + pg.evaluate(PARTS)[4:] == ["lock.mzML#LOCK", "lock.mzML#MS1", "mse.mzML#MS1", "mse.mzML#MS2"], pg.evaluate(PARTS)
-            open_menu(pg, "lock.mzML"); pg.locator("#ctx > *").filter(has_text="Scan functions").first.hover(); pg.wait_for_selector("#ctx .ctxsub [role=menuitemcheckbox]", state="visible", timeout=10000)
+            open_menu(pg, "lock.mzML")
+            actions = pg.locator("#ctx > [role=menuitem]")
+            assert actions.count() == actions.locator(":scope > .ic[aria-hidden=true] > svg.file-action").count() > 0
+            assert not pg.locator("#ctx > hr:is(:first-child, :last-child), #ctx > hr + hr").count()
+            pg.locator("#ctx > *").filter(has_text="Scan functions").first.hover(); pg.wait_for_selector("#ctx .ctxsub [role=menuitemcheckbox]", state="visible", timeout=10000)
             assert pg.evaluate(ROWS) == [["Function 2: MS2", "false"], ["Function 2: lock mass (automatic)", "true"]], pg.evaluate(ROWS)
             shot(pg, "menu-1280"); pg.keyboard.press("Escape"); pg.keyboard.press("Escape")
         step("The automatic reading is the checked row", automatic)

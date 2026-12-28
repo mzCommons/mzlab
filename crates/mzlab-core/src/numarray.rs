@@ -7,6 +7,12 @@ pub const BASE64: base64::engine::GeneralPurpose = base64::engine::GeneralPurpos
         .with_decode_padding_mode(base64::engine::DecodePaddingMode::Indifferent),
 );
 
+/// `bytes` as base64, with the `=` at the end.
+pub fn base64_of(bytes: &[u8]) -> String {
+    use base64::Engine;
+    BASE64.encode(bytes)
+}
+
 /// MS:1000521 / 1000523 floats, MS:1000519 / 1000522 integers.
 #[derive(PartialEq, Clone, Copy)]
 pub enum Num {

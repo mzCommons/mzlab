@@ -4,7 +4,7 @@
 // Principle 1) and the user can change it; the program never assigns by itself. A card under the mirror shows the 2D structure, the InChIKey and the SMILES with a copy
 // button. The decision is logged (WORKFLOW.logOp). Opened from a feature of a campaign (ident-campagna.js) «Assign» also saves the decision into `feature_decisions.csv`.
 import { sessionLedger } from "./libreria-registro.js";
-import { smilesSvg } from "./mol-svg.js";
+import { smilesSvg, hasStereo } from "./mol-svg.js";
 import { wireAtoms } from "./ident-atoms.js";
 import { CAMPAIGN_LEVELS, saveAssignment, reviewer, rememberReviewer } from "./ident-campagna.js";
 
@@ -41,7 +41,7 @@ export function assignHtml(/** @type {any} */ res, /** @type {number} */ pick, /
   const note = p && !p.mine ? h`<div class="sm muted">${I18N.t("bn.idn.asg.notBest")}</div>` : "";
   const id = (/** @type {string} */ k, /** @type {string} */ lab, /** @type {string} */ v) => v ? h`<div class="sm"><span class="muted">${lab}</span> <span class="sel-text" data-copy="${k}">${v}</span> <button type="button" data-asg-cp="${k}" title="${I18N.t("bn.idn.asg.copyTip", { what: lab })}">${I18N.t("bn.idn.asg.copy")}</button></div>` : "";
   return h`<div id="idn-asg" class="idn-asg"><div class="idn-row"><button type="button" id="idn-assign" title="${I18N.t(camp ? "bn.idn.asg.goCampTip" : "bn.idn.asg.goTip")}">${I18N.t("bn.idn.asg.go")}</button>${raw(sel)}${raw(by)}${raw(state)}</div>${raw(note)}
-    <div class="idn-card"><div id="idn-mol" class="idn-mol" aria-label="${I18N.t("bn.idn.asg.mol")}"></div><div>${raw(id("ik", I18N.t("bn.idn.asg.ik"), String(r.ik || "")))}${raw(id("smiles", I18N.t("bn.idn.asg.smiles"), String(r.smiles || "")))}</div></div></div>`;
+    <div class="idn-card"><div id="idn-mol" class="idn-mol" role="img" aria-label="${I18N.t("bn.idn.asg.mol")}"></div><div><div class="sm">${r.ik || r.smiles ? I18N.t("lw.view.reference") : ""}${hasStereo(r.smiles || "") ? " · " + I18N.t("lw.view.stereo") : ""}</div>${raw(id("ik", I18N.t("bn.idn.asg.ik"), String(r.ik || "")))}${raw(id("smiles", I18N.t("bn.idn.asg.smiles"), String(r.smiles || "")))}</div></div></div>`;
 }
 
 // Clear must refer to the committed candidate, even after the analyst browses another row.

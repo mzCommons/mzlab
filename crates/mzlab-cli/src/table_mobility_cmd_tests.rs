@@ -14,17 +14,25 @@ fn run(args: &[&str]) -> crate::Outcome {
 
 /// One ion at m/z 241.3 with its peak at 3 min, on a ramp of nine steps with the apex at 1.0; `scale` is the height, `plain` leaves the mobility out.
 fn mzml(scale: f64, plain: bool) -> Vec<u8> {
+    let steps: Vec<f64> = (0..9).map(|k| 0.8 + 0.05 * f64::from(k)).collect();
+    ions(&steps, &[(1.0, scale, 0.05, 3.0)], plain)
+}
+
+/// The ions of m/z 241.3 `(mobility, height, sigma, retention time)` on the ramp `steps`.
+fn ions(steps: &[f64], ions: &[(f64, f64, f64, f64)], plain: bool) -> Vec<u8> {
     let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
     let n = 120;
     w.open_spectra(n).unwrap();
     for i in 0..n {
         let rt = 0.5 + 0.05 * i as f64;
-        let y = scale * (-0.5 * ((rt - 3.0) / 0.07).powi(2)).exp() + 10.0;
-        let steps: Vec<f64> = (0..9).map(|k| 0.8 + 0.05 * f64::from(k)).collect();
-        let part = |m: f64| (y * (-0.5 * ((m - 1.0) / 0.05).powi(2)).exp()).round();
+        let of = |m: f64, (at, scale, sigma, apex): &(f64, f64, f64, f64)| {
+            let y = scale * (-0.5 * ((rt - apex) / 0.07).powi(2)).exp() + 10.0;
+            y * (-0.5 * ((m - at) / sigma).powi(2)).exp()
+        };
+        let part = |m: f64| ions.iter().map(|i| of(m, i)).sum::<f64>().round();
         let extra = SpectrumExtra {
             frame: (!plain).then(|| Frame {
-                mz: vec![241.3; 9],
+                mz: vec![241.3; steps.len()],
                 intensity: steps
                     .iter()
                     .map(|m| part(*m) as f32)
@@ -54,13 +62,14 @@ fn mzml(scale: f64, plain: bool) -> Vec<u8> {
 
 /// `a.mzML` (small) and `b.mzML` (tall) with their table `t.mzfeat`.
 fn case(tag: &str, plain: bool) -> (PathBuf, impl Fn(&str) -> String) {
+    series(tag, mzml(1e6, plain), mzml(3e6, plain))
+}
+
+fn series(tag: &str, a: Vec<u8>, b: Vec<u8>) -> (PathBuf, impl Fn(&str) -> String) {
     let dir = std::env::temp_dir().join(format!("mzlab_cli_tmob_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let files = vec![
-        ("a.mzML".to_string(), mzml(1e6, plain)),
-        ("b.mzML".to_string(), mzml(3e6, plain)),
-    ];
+    let files = vec![("a.mzML".to_string(), a), ("b.mzML".to_string(), b)];
     for (n, b) in &files {
         std::fs::write(dir.join(n), b).unwrap();
     }
@@ -145,4 +154,96 @@ fn what_is_missing_is_said() {
         &p("b.mzML"),
     ]);
     assert_eq!(o.code, 1, "{}", o.stderr);
+}
+
+/// Two isomers, at 0.95 and at 1.05, in `a`; only the first in `b`, where the ion is lower.
+fn isomers(tag: &str) -> (PathBuf, impl Fn(&str) -> String) {
+    let steps: Vec<f64> = (0..200).map(|k| 0.9 + 0.001 * f64::from(k)).collect();
+    let a = [(0.95, 3e6, 0.008, 3.0), (1.05, 1e6, 0.008, 3.05)];
+    let b = [(0.95, 1e6, 0.008, 3.0)];
+    series(tag, ions(&steps, &a, false), ions(&steps, &b, false))
+}
+
+fn table(path: &str) -> mzlab_feat::table::Aligned {
+    let bytes = std::fs::read(path).unwrap();
+    mzlab_feat::store::read_table(&bytes).unwrap().0
+}
+
+#[test]
+fn two_isomers_become_two_rows_that_add_up_to_the_old_one() {
+    let (_, p) = isomers("split");
+    let (t, a, b, n) = (p("t.mzfeat"), p("a.mzML"), p("b.mzML"), p("n.mzfeat"));
+    let dry = json(&run(&[
+        "table",
+        "mobility",
+        &t,
+        &a,
+        &b,
+        "--isomers",
+        &n,
+        "--dry-run",
+    ]));
+    assert!(!std::path::Path::new(&n).exists());
+    let doc = json(&run(&["table", "mobility", &t, &a, &b, "--isomers", &n]));
+    assert_eq!(dry, doc);
+    assert_eq!(doc["split"], serde_json::json!({"1": [1, 2]}));
+    assert_eq!(doc["whole"], serde_json::json!([]));
+    let mob = |id: &str| doc["rows"][id]["mob"].as_f64().unwrap();
+    assert!((mob("1") - 0.95).abs() < 0.002 && (mob("2") - 1.05).abs() < 0.002);
+    let (old, new) = (table(&t), table(&n));
+    assert_eq!((old.len(), new.len()), (1, 2));
+    // file a: three parts to one, and the later peak of the second isomer
+    let part = new.area[0] / old.area[0];
+    assert!((part - 0.75).abs() < 0.01, "{part}");
+    for k in 0..2 {
+        let sum = new.area[k] + new.area[2 + k];
+        assert!((sum / old.area[k] - 1.0).abs() < 1e-9);
+    }
+    assert!(new.apex_rt[2] > new.apex_rt[0]);
+    // the band stays in the table: read again, each row has its own top
+    let again = json(&run(&["table", "mobility", &n, &a, &b]));
+    assert_eq!(again["rows"]["1"]["mob"], doc["rows"]["1"]["mob"]);
+    assert_eq!(again["rows"]["2"]["mob"], doc["rows"]["2"]["mob"]);
+    let m = p("m.mzfeat");
+    let twice = json(&run(&["table", "mobility", &n, &a, &b, "--isomers", &m]));
+    assert_eq!(twice["split"], serde_json::json!({}));
+    assert_eq!(std::fs::read(&m).unwrap(), std::fs::read(&n).unwrap());
+    // the CSV is that of the new table
+    let o = run(&[
+        "table",
+        "mobility",
+        &t,
+        &a,
+        &b,
+        "--isomers",
+        &n,
+        "--format",
+        "csv",
+    ]);
+    assert_eq!(String::from_utf8(o.stdout).unwrap().lines().count(), 3);
+}
+
+#[test]
+fn a_row_stays_whole_when_a_file_does_not_say_its_shares() {
+    let (_, p) = isomers("whole");
+    let (t, a, n) = (p("t.mzfeat"), p("a.mzML"), p("n.mzfeat"));
+    let doc = json(&run(&["table", "mobility", &t, &a, "--isomers", &n]));
+    assert_eq!(doc["whole"], serde_json::json!([1]));
+    assert_eq!(std::fs::read(&t).unwrap(), std::fs::read(&n).unwrap());
+    // one ion: the same bytes
+    let (_, p) = case("one", false);
+    let (t, a, b, n) = (p("t.mzfeat"), p("a.mzML"), p("b.mzML"), p("n.mzfeat"));
+    let doc = json(&run(&["table", "mobility", &t, &a, &b, "--isomers", &n]));
+    assert_eq!(doc["split"], serde_json::json!({}));
+    assert_eq!(std::fs::read(&t).unwrap(), std::fs::read(&n).unwrap());
+    for more in [
+        &["--isomers", t.as_str()][..],
+        &["--isomers", &n, "--out", &n],
+        &["--isomers", &n, "--set", "valley=2"],
+        &["--set", "top=0.2"],
+        &["--dry-run"],
+    ] {
+        let o = run(&[&["table", "mobility", &t, &a, &b], more].concat());
+        assert_eq!(o.code, 2, "{more:?} {}", o.stderr);
+    }
 }

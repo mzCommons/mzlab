@@ -243,6 +243,96 @@ fn the_course_of_the_products_is_the_one_of_the_command() {
     }
 }
 
+/// Every file or folder under `at`, as the page names the members of a dataset (`RUN.D/AcqData/MSScan.bin`).
+fn members(st: &State, top: &Path, at: &Path, out: &mut Vec<Value>) {
+    if at.is_dir() {
+        for e in std::fs::read_dir(at).unwrap() {
+            members(st, top, &e.unwrap().path(), out);
+        }
+        return;
+    }
+    let name = at.strip_prefix(top).unwrap().display().to_string();
+    let (fid, _) = st.pick(at.to_path_buf()).unwrap();
+    out.push(json!({ "name": name.replace('\\', "/"), "fid": fid }));
+}
+
+/// Runs of a maker, which Data lists as `RUN.mzML` and the plan names as they are on the disk (`RUN.D`): the page's batch is the command's on those files.
+fn makers_runs_as_the_command(root: &Path, disk: &Path, runs: &[&str]) {
+    let st = State::new();
+    st.set_data_folder(root.join("app"));
+    st.set_flow_folder(root.join("flow"));
+    st.set_convert_folder(root.join("mzml"));
+    let mut list = Vec::new();
+    for run in runs {
+        let mut all = Vec::new();
+        members(&st, disk, &disk.join(run), &mut all);
+        if run.ends_with(".wiff") {
+            members(&st, disk, &disk.join(format!("{run}.scan")), &mut all);
+        }
+        let nat = json!({ "key": run, "c": 0, "id": 0, "centroid": false, "members": all });
+        let page = Path::new(run).with_extension("mzML").display().to_string();
+        st.rpc("lr_put", &json!({ "name": page, "nat": nat }), &[])
+            .unwrap();
+        let mut f = facts(disk, run);
+        f["kind"] = "raw".into();
+        list.push(f);
+    }
+    let q = json!({ "files": list, "preset": "auto", "sets": [], "libraries": [], "unreadable": [], "tp": null });
+    let got = call(&st, "start", &q);
+    let doc: Value = serde_json::from_str(&got).unwrap();
+    assert_eq!(doc["left_out"], json!([]), "{got}");
+    assert_eq!(doc["groups"][0]["state"], "complete", "{got}");
+    let room: Value = serde_json::from_str(&call(&st, "room", &json!({}))).unwrap();
+    let mut args = vec!["flow".to_string(), "batch".into()];
+    args.extend(runs.iter().map(|r| disk.join(r).display().to_string()));
+    for (k, v) in [
+        ("--budget-mb", &room["mb"]),
+        ("--workers", &room["workers"]),
+    ] {
+        args.extend([k.to_string(), v.to_string()]);
+    }
+    let out = root.join("cli").display().to_string();
+    args.extend(["--out".into(), out, "--json".into()]);
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    assert_eq!(got, String::from_utf8(cli(&args)).unwrap());
+    let (app, want) = (tree(&root.join("flow/batch")), tree(&root.join("cli")));
+    for (n, bytes) in &want {
+        let timed = n.ends_with("prov.json") || n.ends_with("report.json");
+        assert!(timed || app[n] == *bytes, "{n} differs");
+    }
+}
+
+#[test]
+fn the_runs_of_a_maker_are_found_by_their_name_on_the_disk() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let disk = dir.path().join("disk");
+    let tool = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/agilent_sintetico.py");
+    let runs = ["river_0min.D", "river_10min.D"];
+    for (run, scans) in runs.iter().zip(["120", "110"]) {
+        let mut c = std::process::Command::new("python3");
+        c.arg("-I").arg(&tool).arg(&disk).args([run, scans]);
+        assert!(c.output().unwrap().status.success());
+    }
+    makers_runs_as_the_command(dir.path(), &disk, &runs);
+}
+
+/// The same with real files: `MZLAB_FLOW_RUNS=/folder/A.raw,B.raw`.
+#[test]
+fn real_runs_of_a_maker_as_the_command() {
+    let Ok(given) = std::env::var("MZLAB_FLOW_RUNS") else {
+        return;
+    };
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let (disk, runs) = given.rsplit_once('/').unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    makers_runs_as_the_command(
+        dir.path(),
+        Path::new(disk),
+        &runs.split(',').collect::<Vec<_>>(),
+    );
+}
+
 #[test]
 fn a_file_the_app_does_not_hold_is_left_out_with_the_reason() {
     let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());

@@ -21,7 +21,7 @@ async function askMore() {
   const s = navigator.storage;
   try {
     if (!s || !s.persist || await s.persisted()) return false;
-    const answer = s.persist().catch(() => false), late = (/** @type {number} */ ms) => new Promise(r => setTimeout(() => r(null), ms));
+    const answer = (await import("./archivio.js")).persistOnce(true), late = (/** @type {number} */ ms) => new Promise(r => setTimeout(() => r(null), ms));
     if (await Promise.race([answer, late(400)]) === null) { W.MZLAB_NOTE?.("load.quota.browserAsks"); await Promise.race([answer, late(ANSWER_MS)]); }
     return true;
   } catch (_) { return false; }

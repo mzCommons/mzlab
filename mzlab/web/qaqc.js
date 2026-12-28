@@ -24,7 +24,7 @@ const QAQC = (() => {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...st, roles: {} })); } catch (_) { /* no storage */ } };
 
   // ---------------------------------------------------------------- the series and the type of each file
-  const series = () => (typeof E !== "undefined" && E.files ? E.files : []).filter(f => !f.gone && (f.lv || 1) === 1 && f.kind !== "mrm" && f.kind !== "empty");
+  const series = () => (typeof E !== "undefined" && E.files ? E.files : []).filter(f => !f.gone && (f.lv || 1) === 1 && ESP.scans(f) && f.kind !== "empty");
   function guessRole(f) {
     const n = String(f.file || "") + " " + String(f.label || "");
     if (/(^|[_\-\s.])(qc|pool|pooled)([_\-\s.\d]|$)/i.test(n)) return "qc";

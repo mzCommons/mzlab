@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::scaninfo::RESOLUTION_KEY;
+use mzlab_core::scaninfo::PEAK_KEYS;
 
 use super::level::start;
 use super::{one_file, scan_index, At};
@@ -19,7 +19,7 @@ usage: mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--i
   --ms-level N  MS level for --rt (default: the file's only level, else 1)
   --id CHANNEL  restrict --rt lookup to an ms:<key> or dd:<level> channel
   --sample ID   sample id of a multi-sample file (.wiff); default first
-  --resolutions  add `peak_resolution` {mz, resolution}: what the instrument gave each centroid (Thermo Orbitrap .raw; absent when the scan has none)
+  --resolutions  add `peak_resolution` {mz, resolution} and `peak_flags` {mz, flags} (only the flagged peaks: exception, reference, merged, fragmented): what the instrument gave each centroid (Thermo Orbitrap .raw; absent when the scan has none)
   --out PATH    write there instead of stdout
 exit codes: 0 ok, 2 usage, 4 input missing or unreadable, 5 scan, sample or channel not found, 6 --out not writable";
 
@@ -31,7 +31,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
 
 const VALUES: &[&str] = &["--scan", "--rt", "--ms-level", "--id", "--sample", "--out"];
 
-/// The resolutions are thousands of numbers a header rarely needs: written only on request.
+/// The resolutions (and, with them, the flags) are thousands of numbers a header rarely needs: written only on request.
 const PEAKS: &str = "--resolutions";
 
 fn at_of(p: &Parsed) -> std::result::Result<At, String> {
@@ -67,7 +67,8 @@ fn one_header(
         let sid =
             scan_index(&mut s, at, lv, chan)?.ok_or_else(|| Error::new("err.scan.outside"))?;
         let mut raw = s.routes.scaninfo(sid, &mut s.mzml.r)?;
-        if let Some(at) = raw.rfind(RESOLUTION_KEY).filter(|_| !peaks) {
+        let lists = PEAK_KEYS.iter().filter_map(|k| raw.rfind(k)).min();
+        if let Some(at) = lists.filter(|_| !peaks) {
             raw.truncate(at);
             raw.push('}');
         }

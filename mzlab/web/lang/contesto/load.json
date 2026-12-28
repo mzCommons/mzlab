@@ -42,6 +42,8 @@
   "load.wiffTwin": "Reason in the single notice after the .wiff name (unopen.err.one) for two same-named pairs that arrived without a folder in the same load.",
   "wiffpair.need": "Notice under a loaded .wiff or .wiff.scan whose other half was not loaded; {name} = the missing file name.",
   "wiffpair.needMany": "Same notice for several pairs; {name} = the missing file names, comma separated.",
+  "wiffpair.part": "Button: opens a .wiff without its .wiff.scan, with the traces it holds and no spectra.",
+  "wiffpair.alone": "Desktop app, notice when the .wiff.scan is not beside the .wiff; {name} = missing file names, comma separated.",
   "wiffpair.allow": "Button: lets the page read the remembered folder; {folder} = its name.",
   "wiffpair.remembered": "Notice: the missing file was seen in the remembered folder, which needs one click of permission; {name} = missing file names, {folder} = the folder name.",
   "wiffpair.found": "Status after the folder was read; {names} = the file names found, {size} = their total size such as 3 MB, {folder} = the folder name.",

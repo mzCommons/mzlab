@@ -11,7 +11,7 @@ use mzlab_core::readers::{
 use super::load::Fam;
 use mzlab_core::wiff::dad::DadData;
 
-use super::{meta, mrm, pda, rec, refusal, ShimadzuReader};
+use super::{meta, mrm, rec, refusal, ShimadzuReader};
 
 impl Reader for ShimadzuReader {
     fn format(&self) -> Format {
@@ -41,7 +41,7 @@ impl Reader for ShimadzuReader {
             }
             _ => Losses::of(n + bad, n, cause),
         };
-        Ok(pda::told(l, self.uv.as_ref(), self.cut))
+        Ok(self.lss.told(l, self.cut))
     }
 
     fn leave_profiles(&mut self) -> usize {
@@ -63,7 +63,6 @@ impl Reader for ShimadzuReader {
         use mzlab_core::conv::{IDENTITY, NOT_DECODED};
         &[
             ("oven and injector programs, GCMS Configuration, embedded .qgm method, Status curves, MS Status Data, Mass Parameters", NOT_DECODED),
-            ("UV of single wavelengths (LSS Raw Data)", NOT_DECODED),
             ("operator, computer, paths and file names", IDENTITY),
         ]
     }
@@ -178,7 +177,7 @@ impl Reader for ShimadzuReader {
 
     fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
         self.one(c)?;
-        Ok(self.uv.as_ref().map(|p| p.data.clone()))
+        Ok(self.lss.matrix())
     }
 
     fn method(&mut self, c: usize) -> Result<String> {

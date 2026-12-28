@@ -17,7 +17,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+NON_AREA_FILES = {"INDICE.md", "mappa.md"}  # The index itself and the generated code map.
 INDEX_ROW_MAX = 300   # characters per row of docs/agenti/INDICE.md
+SMALL_MINOR = 20       # an X.Y.0 with no more new functions than this needs no hand checklist (release_auto.py has the same number)
 MAX_COMMITS = 150  # a graphify map older than this many commits on the touched folders is stale
 Result = tuple[str, list[str]]  # (check name, problems "file:line: text -> remedy")
 
@@ -58,7 +60,7 @@ def check_area_files(root: Path) -> Result:
     return "area files in docs/agenti/INDICE.md", [
         f"docs/agenti/INDICE.md:1: docs/agenti/{p.name} is not cited -> add it to the row of its area"
         for p in sorted((root / "docs/agenti").glob("*.md"))
-        if p.name != "INDICE.md" and p.name not in cited
+        if p.name not in NON_AREA_FILES and p.name not in cited
     ]
 
 
@@ -84,7 +86,7 @@ def check_index_rows(root: Path) -> Result:
         row = part.read_text(encoding="utf-8").removesuffix("\n")
         target = f.parent / part.name
         shape = r"\| [^|\n]+ \| `docs/agenti/" + re.escape(part.name) + r"` \|"
-        if not re.fullmatch(shape, row) or len(row) > INDEX_ROW_MAX or part.name in names or not target.is_file() or part.name in {"INDICE.md", "mappa.md"}:
+        if not re.fullmatch(shape, row) or len(row) > INDEX_ROW_MAX or part.name in names or not target.is_file() or part.name in NON_AREA_FILES:
             errors.append(f"{part.relative_to(root)}:1: expected one unique row for {part.name}, at most {INDEX_ROW_MAX} characters")
     return "one sorted row per area file in INDICE.md", errors
 
@@ -107,15 +109,15 @@ def check_guides(root: Path) -> Result:
     known = known_commands(root)
     bad: list[str] = []
     if not known:
-        return "commands in llms.txt / for-agents.md", []
-    for rel in ("llms.txt", "docs/agenti/for-agents.md"):
+        return "commands in for-agents.md", []
+    for rel in ("docs/agenti/for-agents.md",):
         for n, line in enumerate(_lines(root / rel), 1):
             for a, b in re.findall(r"mzlab-cli ([a-z][a-z-]*)(?: ([a-z][a-z-]*))?", line):
                 if a not in known:
                     bad.append(f"{rel}:{n}: `mzlab-cli {a}` does not exist -> fix the guide or the command")
                 elif a == "flow" and b and b not in known and not b.isupper():
                     bad.append(f"{rel}:{n}: `mzlab-cli flow {b}` does not exist -> fix the guide or the command")
-    return "commands in llms.txt / for-agents.md", bad
+    return "commands in for-agents.md", bad
 
 
 def check_readme(root: Path) -> Result:
@@ -154,10 +156,27 @@ def is_minor(v: str) -> bool:
     return bool(re.match(r"^\d+\.\d+\.0$", v))
 
 
+def added_in(root: Path, v: str) -> int:
+    """New functions of a version: the lines under «### Added» of its changelog section."""
+    kind, here, n = "", False, 0
+    for ln in _lines(root / "CHANGELOG.md"):
+        if ln.startswith("## "):
+            here = ln.startswith(f"## [{v}]")
+        elif ln.startswith("### "):
+            kind = ln[4:].strip()
+        elif here and kind == "Added" and ln.startswith("- "):
+            n += 1
+    return n
+
+
 def check_checklist(root: Path, version: str | None = None) -> Result:
     v = version or version_of(root)
     if not is_minor(v):
         return "release checklist: skipped (patch release)", []
+    if not (root / f"docs/release/CHECKLIST-v{v}.md").is_file():
+        added = added_in(root, v)
+        if 0 < added <= SMALL_MINOR:
+            return f"release checklist: skipped (small release, {added} new functions)", []
     rel = f"docs/release/CHECKLIST-v{v}.md"
     lines = _lines(root / rel)
     if not lines:

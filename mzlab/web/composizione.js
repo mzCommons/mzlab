@@ -2,16 +2,35 @@
 "use strict";
 // «Formule compatibili»: elemental composition of an ion from its exact m/z (Rust engine, /api/composition). High-resolution world only.
 // The answer is a list of CANDIDATES with their errors and checks, never an identification. Classic script, read on its first use (loadScript from composizione-voci.js).
-const COMP = (() => {
-  // saved presets of the elements in use (localStorage, this browser only)
+// ---------------------------------------------------------------- the settings (localStorage, this browser only) and what a request takes from them
+const COMP_SET = (() => {
   const KEY = NOMI.KEY("comp");
+  // the settings saved before `v: 2` hold the first defaults, written at each calculation and not chosen: narrow elements, 0.1 % and 30 %, one resolution for every file
+  const OLD_ELS = "C:0-13,H:0-25,N:0-4,O:0-3,S:0-1";
+  const rd = () => {
+    const s = lsObj(KEY); if (s.v === 2) return s;
+    delete s.r200; if (s.els === OLD_ELS) delete s.els; if (s.ithr === 0.1 && s.sint === 30) { delete s.ithr; delete s.sint; }
+    return s;
+  };
+  const wr = o => { try { localStorage.setItem(KEY, JSON.stringify({ ...o, v: 2 })); } catch (e) { /* not available */ } };
+  // the threshold (% of the highest peak) and the expected intensity error (%) of the engine, the CLI and Flow
+  const DEF = { ithr: 1, sint: 10, minfit: 0, sn: 0, ftol: 5, norm: "fit", cent: "file", rep: false };
+  // the ion as the engine takes it: a doubly charged one is [M+H]+ or [M-H]- at charge 2
+  const ionQ = /** @type {(ion: string) => any} */ (ion => (ion === "[M+2H]2+" ? { ion: "[M+H]+", z: 2 } : ion === "[M-2H]2-" ? { ion: "[M-H]-", z: 2 } : { ion }));
+  // the resolving power at m/z 200 the file declares for the level of a spectrum panel (0: none, as in time-of-flight files), and the one the score uses:
+  // the file's, else the last one typed, else a usual one for the analyser. The same peaks scored at the wrong value put the right formula lower.
+  const spFile = (/** @type {any} */ sp) => sp?._a?.data?.[0]?.f;
+  const fileR = (/** @type {any} */ sp) => { const f = spFile(sp); return (f && (sp.level > 1 ? f.res2 : f.res1)) || 0; };
+  const r200Of = (/** @type {any} */ sp, /** @type {any} */ s) => { const f = spFile(sp); return fileR(sp) || s.r200 || ((sp?.level > 1 ? f?.prof2 : f?.prof1)?.an === "TOFMS" ? 30000 : 70000); };
+  return { rd, wr, DEF, ionQ, fileR, r200Of };
+})();
+const COMP = (() => {
+  const { rd, wr, DEF, ionQ, fileR, r200Of } = COMP_SET;
   const P_CHNO = I18N.t("comp.preset.chnosp"), BUILTIN = { [I18N.t("comp.preset.organic")]: "C:0-60,H:0-120,N:0-10,O:0-12", [P_CHNO]: "C:0-60,H:0-120,N:0-10,O:0-12,S:0-3,P:0-3",
     [I18N.t("comp.preset.halogens")]: "C:0-60,H:0-120,N:0-10,O:0-12,S:0-3,P:0-3,F:0-6,Cl:0-3,Br:0-2" };
-  const IONS = [["[M+H]+", "[M+H]⁺"], ["[M+NH4]+", "[M+NH₄]⁺"], ["[M+Na]+", "[M+Na]⁺"], ["[M+K]+", "[M+K]⁺"], ["[M+H-H2O]+", "[M+H−H₂O]⁺"], ["[M]+", I18N.t("comp.ion.plus")], ["M+.", I18N.t("comp.ion.radical")],
-    ["[M-H]-", "[M−H]⁻"], ["[M+Cl]-", "[M+Cl]⁻"], ["[M+HCOO]-", "[M+HCOO]⁻"], ["[M+CH3COO]-", "[M+CH₃COO]⁻"], ["[M]-", I18N.t("comp.ion.minus")]];
+  const IONS = [["[M+H]+", "[M+H]⁺"], ["[M+NH4]+", "[M+NH₄]⁺"], ["[M+Na]+", "[M+Na]⁺"], ["[M+K]+", "[M+K]⁺"], ["[M+H-H2O]+", "[M+H−H₂O]⁺"], ["[M+2H]2+", "[M+2H]²⁺"], ["[M]+", I18N.t("comp.ion.plus")], ["M+.", I18N.t("comp.ion.radical")],
+    ["[M-H]-", "[M−H]⁻"], ["[M-2H]2-", "[M−2H]²⁻"], ["[M+Cl]-", "[M+Cl]⁻"], ["[M+HCOO]-", "[M+HCOO]⁻"], ["[M+CH3COO]-", "[M+CH₃COO]⁻"], ["[M]-", I18N.t("comp.ion.minus")]];
   const RULES = [["HC", I18N.t("comp.rule.HC")], ["NC", I18N.t("comp.rule.NC")], ["OC", I18N.t("comp.rule.OC")], ["PC", I18N.t("comp.rule.PC")], ["SC", I18N.t("comp.rule.SC")], ["FC", I18N.t("comp.rule.FC")], ["ClC", I18N.t("comp.rule.ClC")], ["BrC", I18N.t("comp.rule.BrC")], ["LEWIS", "Lewis"], ["SENIOR", "Senior"]];
-  const rd = () => { return lsObj(KEY); };
-  const wr = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* not available */ } };
   const num = v => { const x = numIt(v); return Number.isFinite(x) ? x : null; };
   // the MS2 spectrum on screen (active panel first) as "mz intensity" lines; "" when there is none
   function ms2Text() {
@@ -27,9 +46,9 @@ const COMP = (() => {
   const specText = d => d.mz.map((m, i) => m + "\t" + d.y[i]).join("\n");
   // the parameters of the preparation, of the isotope score and of the fragment constraint, from the saved settings `s`; q gets the raw spectrum and the MS2 text as they are
   function scoreParams(q, d, ms2, s) {
-    s = s || {};
-    const sint = (s.sint ?? 30) / 100;
-    Object.assign(q, { r200: s.r200 ?? 70000, sppm: s.sppm ?? 3, sint, isotol: sint, imin: s.ithr ?? 0.1, inoise: s.ithr ?? 0.1, fppm: s.ftol || "", norm: s.norm && s.norm !== "fit" ? s.norm : "",
+    s = { ...DEF, ...s };
+    const sint = s.sint / 100;
+    Object.assign(q, { r200: s.r200 ?? 70000, sppm: s.sppm ?? 3, sint, isotol: 2 * sint, imin: s.ithr, inoise: s.ithr, fppm: s.ftol || "", norm: s.norm && s.norm !== "fit" ? s.norm : "",
       w: [s.w0 ?? 1, s.w1 ?? 2, s.w2 ?? 1].join(","), spec: d && d.mz ? specText(d) : "", ms2: ms2 || "", cent: s.cent === "max" ? "max" : "", sn: s.sn > 0 ? s.sn : "", minfit: s.minfit > 0 ? s.minfit : "" });
     return q;
   }
@@ -37,7 +56,6 @@ const COMP = (() => {
   let turn = 0;
   /** @returns {[HTMLElement, () => boolean]} */
   const output = (/** @type {string} */ sel) => { const out = Q(sel), mine = ++turn; return [out, () => mine !== turn || !out.isConnected]; };
-  const DEF = { ithr: 0.1, sint: 30, minfit: 0, sn: 0, ftol: 5, norm: "fit", cent: "file", rep: false };
   function open(o = {}) {
     const st = { ...DEF, ...rd() }, pol = o.polarity === "negative" ? "-" : "+", presets = { ...BUILTIN, ...(st.presets || {}) };
     const f4 = v => (v == null ? "" : (+v).toFixed(4));
@@ -71,7 +89,7 @@ const COMP = (() => {
         <h4>${I18N.t("cx.pat")}</h4>
         <div class="cmp-grid"><label>${I18N.t("cx.ithr")} <input id="cmp-ithr" data-num="0:100" value="${st.ithr}" style="width:52px"></label>
           <label>${I18N.t("cx.itol")} <input id="cmp-sint" data-num="0:100" value="${st.sint}" style="width:44px"></label>
-          <label>${I18N.t("comp.sc.r200")} <input id="cmp-r200" data-num=">0" value="${st.r200 ?? o.r200 ?? 70000}" style="width:70px"></label>
+          <label>${I18N.t("comp.sc.r200")} <input id="cmp-r200" data-num=">0" value="${r200Of(o.sp, st)}" style="width:70px"></label>
           <label>${I18N.t("comp.sc.sppm")} <input id="cmp-sppm" data-num=">0" value="${st.sppm ?? 3}" style="width:44px"></label>
           <span>${I18N.t("comp.sc.weights")} <label>${I18N.t("comp.sc.wm")} <input id="cmp-w0" data-num="0:" value="${st.w0 ?? 1}" style="width:36px"></label>
           <label>${I18N.t("comp.sc.wi")} <input id="cmp-w1" data-num="0:" value="${st.w1 ?? 2}" style="width:36px"></label>
@@ -94,9 +112,9 @@ const COMP = (() => {
       const go = async () => {
         const [out, late] = output("#cmp-out");
         const rules = [...document.querySelectorAll("#bigbody [data-r]")].filter(x => x.checked).map(x => x.dataset.r);
-        const q = { mz: num($("#cmp-mz").value), ion: $("#cmp-ion").value, tol: num($("#cmp-tol").value) ?? 5, unit: $("#cmp-unit").value, max: parseInt($("#cmp-max").value) || 10,
+        const ion = $("#cmp-ion").value, q = { mz: num($("#cmp-mz").value), ...ionQ(ion), tol: num($("#cmp-tol").value) ?? 5, unit: $("#cmp-unit").value, max: parseInt($("#cmp-max").value) || 10,
           n: $("#cmp-n").value, rdb: `${num($("#cmp-r0").value) ?? -1},${num($("#cmp-r1").value) ?? 100}`, elements: $("#cmp-els").value.replace(/\s+/g, ""), rules: rules.join(","), parent: $("#cmp-par").value.trim(), m1: num($("#cmp-m1").value), m2: num($("#cmp-m2").value) };
-        const sNow = { ...DEF, ...rd(), r200: num($("#cmp-r200").value) ?? 70000, sppm: num($("#cmp-sppm").value) ?? 3, sint: num($("#cmp-sint").value) ?? 30, ithr: num($("#cmp-ithr").value) ?? 0.1, minfit: num($("#cmp-minfit").value) ?? 0, sn: num($("#cmp-sn").value) ?? 0,
+        const sNow = { ...DEF, ...rd(), r200: num($("#cmp-r200").value) ?? r200Of(o.sp, {}), sppm: num($("#cmp-sppm").value) ?? 3, sint: num($("#cmp-sint").value) ?? DEF.sint, ithr: num($("#cmp-ithr").value) ?? DEF.ithr, minfit: num($("#cmp-minfit").value) ?? 0, sn: num($("#cmp-sn").value) ?? 0,
           ftol: num($("#cmp-ftol").value) ?? 5, norm: $("#cmp-norm").value, cent: $("#cmp-cent").value, rep: $("#cmp-rep").checked, w0: num($("#cmp-w0").value), w1: num($("#cmp-w1").value), w2: num($("#cmp-w2").value) };
         const sc = { r200: sNow.r200, sppm: sNow.sppm, sint: sNow.sint / 100 };
         scoreParams(q, o.spec, $("#cmp-ms2").value, sNow);
@@ -105,7 +123,8 @@ const COMP = (() => {
         if (window.LISTE) await LISTE.ready();
         if (late()) return;
         { const kn = window.LISTE && o.polarity ? LISTE.textFor(q.mz, o.polarity, UIP.hrPpm) : ""; $("#cmp-known").innerHTML = kn ? `<b>${I18N.t("comp.known")}</b> ${EH(kn)} <span class="muted">${I18N.t("comp.known.note")}</span>` : ""; }
-        wr({ ...sNow, tol: q.tol, unit: q.unit, max: q.max, n: q.n, r0: num($("#cmp-r0").value), r1: num($("#cmp-r1").value), els: $("#cmp-els").value, rules, ["ion" + (o.polarity === "negative" ? "-" : "+")]: q.ion });
+        // a resolution the file declares is its own: only one typed for a file without it is kept for the next
+        wr({ ...sNow, r200: fileR(o.sp) ? rd().r200 : sNow.r200, tol: q.tol, unit: q.unit, max: q.max, n: q.n, r0: num($("#cmp-r0").value), r1: num($("#cmp-r1").value), els: $("#cmp-els").value, rules, ["ion" + (o.polarity === "negative" ? "-" : "+")]: ion });
         out.textContent = I18N.t("comp.calculating");
         try {
           const j = await J("api/composition?" + qs(q));
@@ -121,7 +140,7 @@ const COMP = (() => {
             const det = i => {
               const r = j.results[i], pk = r.iso.peaks || [];
               out.querySelectorAll("tr[data-i]").forEach(t => { t.style.background = +t.dataset.i === i ? "var(--sel, rgba(120,160,255,.2))" : ""; });
-              $("#cmp-det").innerHTML = `<div><b>${fmtFormula(r.formula)}</b>: ${I18N.t("comp.det.title")}</div><div class="muted sm">${I18N.t("comp.det.limits", { r: sc.r200, p: sc.sppm, s: Math.round(sc.sint * 100), mn: 1, w: q.w || "1,2,1" })}</div>
+              $("#cmp-det").innerHTML = `<div><b>${fmtFormula(r.formula)}</b>: ${I18N.t("comp.det.title")}</div><div class="muted sm">${I18N.t("comp.det.limits", { r: sc.r200, p: sc.sppm, s: Math.round(sc.sint * 100), mn: sNow.ithr, w: q.w || "1,2,1" })}</div>
                 <table class="lct"><tr><th class="num">m/z</th><th class="num">${I18N.t("comp.det.th")}</th><th class="num">${I18N.t("comp.det.obs")}</th><th class="num">Δ ppm</th><th class="num">${I18N.t("comp.det.tm")}</th><th class="num">${I18N.t("comp.det.ti")}</th><th class="num">${I18N.t("comp.det.w")}</th><th class="num">${I18N.t("comp.det.contrib")}</th></tr>
                 ${pk.map(x => `<tr><td class="num">${x.mz.toFixed(4)}</td><td class="num">${x.rel.toFixed(1)}</td><td class="num">${x.obs_rel == null ? I18N.t("comp.det.missing") : x.obs_rel.toFixed(1)}</td><td class="num">${x.d_ppm == null ? "" : x.d_ppm.toFixed(1)}</td><td class="num">${f2(x.t_mass)}</td><td class="num">${f2(x.t_int)}</td><td class="num">${f2(x.w)}</td><td class="num">${f2(x.w * x.t)}</td></tr>`).join("")}
                 ${(r.iso.extra || []).map(x => `<tr><td class="num">${x.mz.toFixed(4)}</td><td class="num">–</td><td class="num">${x.rel.toFixed(1)}</td><td></td><td colspan="3" class="muted sm">${I18N.t("comp.det.extra")}</td><td class="num">${f2(x.w)}</td></tr>`).join("")}</table>`;
@@ -132,7 +151,7 @@ const COMP = (() => {
           $("#cmp-xlsx").onclick = () => dlx(I18N.t("comp.xlsx.prefix") + (+q.mz).toFixed(4) + ".xlsx", [{ name: I18N.t("comp.xlsx.sheet"), head: ["#", I18N.t("comp.col.ion"), I18N.t("comp.col.neutral"), I18N.t("comp.col.rdb"), "Δ mDa", "Δ ppm", "M+1/M (%)", "M+2/M (%)", I18N.t("comp.col.iso"), I18N.t("comp.col.score"), I18N.t("comp.sc.wm"), I18N.t("comp.sc.wi"), I18N.t("comp.sc.wf"), I18N.t("comp.col.frag"), I18N.t("comp.col.failed")],
             rows: j.results.map((r, i) => [i + 1, r.formula, r.neutral || "", r.rdb, r.delta_mda, r.delta_ppm, +(r.iso.m1 * 100).toFixed(2), +(r.iso.m2 * 100).toFixed(2), r.iso.ok == null ? "" : r.iso.ok ? I18N.t("comp.compatible") : I18N.t("comp.incompatible"),
               r.score ? r.score.total : "", r.score ? r.score.mass : "", r.score && r.score.iso != null ? r.score.iso : "", r.score && r.score.frag != null ? r.score.frag : "", r.frag && r.frag.explained != null ? `${(r.frag.explained * 100).toFixed(0)} % (${r.frag.n_explained}/${r.frag.n_peaks})` : "", r.rules_failed.join(", ")]), widths: [5, 24, 22, 8, 10, 10, 12, 12, 16, 10, 8, 8, 8, 14, 30] },
-            { name: I18N.t("lib.all.sheetPar"), head: [I18N.t("lib.all.parameter"), I18N.t("lib.all.value")], rows: [["m/z", q.mz], [I18N.t("comp.ion"), q.ion], [I18N.t("comp.tol"), `${q.tol} ${q.unit}`], [I18N.t("comp.xlsx.elements"), q.elements], [I18N.t("comp.col.rdb"), q.rdb], [I18N.t("comp.nitrogen"), q.n], [I18N.t("comp.filters"), q.rules || ""], [I18N.t("comp.parent"), q.parent || ""], [I18N.t("lib.all.level"), I18N.t("comp.xlsx.level")]], widths: [28, 60] }], { table: "composition" });
+            { name: I18N.t("lib.all.sheetPar"), head: [I18N.t("lib.all.parameter"), I18N.t("lib.all.value")], rows: [["m/z", q.mz], [I18N.t("comp.ion"), ion], [I18N.t("comp.tol"), `${q.tol} ${q.unit}`], [I18N.t("comp.xlsx.elements"), q.elements], [I18N.t("comp.col.rdb"), q.rdb], [I18N.t("comp.nitrogen"), q.n], [I18N.t("comp.filters"), q.rules || ""], [I18N.t("comp.parent"), q.parent || ""], [I18N.t("lib.all.level"), I18N.t("comp.xlsx.level")]], widths: [28, 60] }], { table: "composition" });
         } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (!late()) out.innerHTML = `<span class="fail">${EH(e.message)}</span>`; }
       };
       $("#cmp-go").onclick = go;
@@ -181,6 +200,6 @@ const COMP = (() => {
       if (dda) import("./msn-elenco.js").then(m => m.tabs(f, go)).catch(() => { Q("#mt-ptree").hidden = false; go(); }); else go();
     });
   }
-  return { open, tree, rd, wr, num, IONS, BUILTIN, qs, scoreParams };
+  return { open, tree, rd, wr, num, IONS, BUILTIN, qs, scoreParams, ionQ, r200Of };
 })();
 window.COMP = COMP;

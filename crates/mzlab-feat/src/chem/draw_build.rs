@@ -303,6 +303,7 @@ fn frame(g: &Geo, labels: Vec<Label>, prims: Vec<Prim>, s: f64) -> (Figure, f64)
         scale: s,
         prims,
         labels,
+        atoms: g.pos.clone(),
     };
     (fig, w.max(h))
 }

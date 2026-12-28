@@ -1,4 +1,4 @@
-# Advisories of RustSec for the dependencies (cargo-deny, deny.toml). The list changes every day, so this check is NOT part of the pull
+# Advisories of RustSec for the dependencies (cargo-deny, .cargo/deny.toml). The list changes every day, so this check is NOT part of the pull
 # requests (`rust-ok` in rust.yml covers licences and sources): it runs every day and by hand, and it is red when a new advisory appears.
 # The second job does the same for the JavaScript of mzlab/web/vendor/.
 name: advisories

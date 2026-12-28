@@ -24,10 +24,12 @@ the larger local archive on the owner's computer: section "Real vendor files for
   Every command reads all of them; nothing to do by hand.
 - `add --link URL` keeps no copy: only the record goes up (path, size, SHA-256, source, licence, URL), for a public file whose licence does not
   let us copy it. `fetch` takes it from its source and refuses it when the hash differs.
+- `list` and `fetch` save the list of the assets and use it for an hour, because reading it takes some twenty requests of the hourly limit
+  that every chat of the account shares. A name or an asset not found with the saved list reads it again by itself; `--fresh` always does.
 - Cache: `~/.cache/mzlab-library` or `MZLAB_LIBRARY_CACHE`; repo and tag: `MZLAB_LIBRARY_REPO`, `MZLAB_LIBRARY_TAG`.
 - Cloud sessions can download assets (about 25 MB/s) but cannot create releases or upload: `add` runs on the owner's Mac (a Remote
   Control session) or in a workflow. `gh` porcelain needs GraphQL (refused in cloud sessions): the tool uses `gh api` REST only.
-- Test: `tests/test_library.py` (a fake `gh` keeps the release in a folder).
+- Test: `tests/test_library.py` (a fake `gh` keeps the release in a folder). The files of an item, their hashes and parts are in `tools/library_pack.py`.
 
 ## Cold and warm bench (`tools/bench_cold.py`)
 - `python3 tools/bench_cold.py FILE|ID... [--steps read,info,index,convert,raw_times] [--mbps 40] [--iops 0] [--runs 3]` (Linux and macOS).

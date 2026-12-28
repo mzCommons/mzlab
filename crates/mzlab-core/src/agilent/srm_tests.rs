@@ -99,3 +99,48 @@ fn the_id_ends_with_the_compound_of_the_method() {
         "SRM SIC Q1=300 Q3=100 polarity=negative name=alfa beta"
     );
 }
+
+/// Rows are numbered again in each time segment: the same number and masses with another energy, or after a segment without them, are another transition.
+#[test]
+fn the_same_row_of_two_time_segments_is_one_trace_only_when_it_goes_on() {
+    let mut s = Srm::default();
+    for (q1, visits) in [
+        // the energy changes at the border
+        (300.0, [(1, 10.0), (1, 10.0), (2, 12.0), (2, 12.0)]),
+        // goes on with the same energy
+        (400.0, [(1, 10.0), (1, 10.0), (2, 10.0), (2, 10.0)]),
+        // a segment in between has no such row
+        (500.0, [(1, 10.0), (1, 10.0), (3, 10.0), (3, 10.0)]),
+    ] {
+        for (k, (segment, ce)) in visits.into_iter().enumerate() {
+            let mut r = visit(q1, 0, k as f64);
+            r.segment = segment;
+            s.add(&r, 1, &[100.0], &[1.0], &|_| Some(ce));
+        }
+    }
+    let v = s.finish(0, &[]);
+    let got: Vec<_> = v.iter().map(|c| (c.id.as_str(), c.time.clone())).collect();
+    let row = |q1, rest| format!("SRM SIC Q1={q1} Q3=100{rest} polarity=positive");
+    assert_eq!(
+        got,
+        [
+            (
+                row(300, " method=1 segment=1 ce=10").as_str(),
+                vec![0.0, 1.0]
+            ),
+            (
+                row(300, " method=1 segment=2 ce=12").as_str(),
+                vec![2.0, 3.0]
+            ),
+            (row(400, " ce=10").as_str(), vec![0.0, 1.0, 2.0, 3.0]),
+            (
+                row(500, " method=1 segment=1 ce=10").as_str(),
+                vec![0.0, 1.0]
+            ),
+            (
+                row(500, " method=1 segment=3 ce=10").as_str(),
+                vec![2.0, 3.0]
+            ),
+        ]
+    );
+}

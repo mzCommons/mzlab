@@ -43,8 +43,10 @@
     const same = (/** @type {any} */ a, /** @type {any} */ b) => !!a && !!b && String(a).toLowerCase() === String(b).toLowerCase();
     const first = /** @type {any[]} */ ([]), rest = /** @type {any[]} */ ([]), kept = Object.keys(params).some(k => k.endsWith("_contains") && params[k]);
     for (const c of doc.compounds) {
-      const s = c.spectra.find((/** @type {any} */ x) => names.some(n => same(n.name, c.name) || same(n.entry, x.accession)));
-      if (s) first.push({ ...s, name: c.name }); else if (!kept) rest.push({ ...c.spectra[0], name: c.name });
+      const s = c.spectra.find((/** @type {any} */ x) => names.some(n => same(n.entry, x.accession)))
+        || c.spectra.find((/** @type {any} */ x) => names.some(n => same(n.name, x.name || c.name)));
+      const chosen = s || (!kept && c.spectra[0]);
+      if (chosen) (s ? first : rest).push({ ...chosen, name: chosen.name || c.name, compound: c });
     }
     return [...first, ...rest].slice(0, MOST);
   }
@@ -63,17 +65,27 @@
     if (!names.length || !o.search) return;
     if (!o.libraries?.length) { box.append(node("p", t("noLibrary"))); return; }
     if (!matchers.has(o.libraries)) matchers.set(o.libraries, matcher(o.libraries));
-    const doc = await /** @type {any} */ (matchers.get(o.libraries))(await request(F, o, traces.ms2, traces.polarity || 0)), found = candidates(doc, names, o.search.params || {});
+    const search = /** @type {any} */ (matchers.get(o.libraries)), query = await request(F, o, traces.ms2, traces.polarity || 0);
+    const doc = await search(query), found = candidates(doc, names, o.search.params || {});
     if (!found.length) { box.append(node("p", t("noMatch"))); return; }
     const pick = node("div"), view = node("div");
     pick.setAttribute("role", "group");
     pick.setAttribute("aria-label", t("compare"));
+    const side = box.closest(".flow-cols")?.lastElementChild, card = node("section");
+    card.className = "flow-match-card";
+    const tools = import(/* webpackIgnore: true */ new URL("libreria-flow-match.js", G.QTOOLS.ctx.base).href);
     const choose = (/** @type {any} */ s) => {
       for (const [i, b] of [...pick.children].entries()) b.setAttribute("aria-pressed", String(found[i] === s));
       mirror(view, doc, s, o, traces.ms2.prec);
+      const slot = node("div");
+      card.replaceChildren(slot);
+      tools.then(m => {
+        if (slot.isConnected) m.flowMatch(slot, doc, s, query, search, traces);
+      }).catch(() => { slot.textContent = t("toolsFailed"); });
     };
     if (found.length > 1) pick.append(...found.map((/** @type {any} */ s) => button(s.name, () => choose(s))));
     box.append(node("h3", t("title")), pick, view);
+    (side || box).append(card);
     choose(found[0]);
   }
 

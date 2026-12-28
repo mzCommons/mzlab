@@ -73,6 +73,7 @@ impl Folder {
             .collect();
         let files = Files {
             ms_scan: &self.scan,
+            icp: false,
             data_ms: None,
             data_name: "",
             data_sim: None,

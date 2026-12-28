@@ -46,6 +46,8 @@ try:
                 if fn != "motore": open_example(pg)                               # everything that is not the engine's: Data works
                 if fn == "motore":
                     wait_for_js(pg, "window.MZLAB_RUST && window.MZLAB_RUST.disabled === true"); wait_for_js(pg, "document.getElementById('cap-live')")
+                    if cap != "opfsSync":                                         # known before the start: the banner is there, and deleting the saved work is not offered
+                        wait_for_js(pg, "document.getElementById('avvio-errore-msg')"); assert pg.locator("#avvio-copia").count() == 1 and pg.locator("#avvio-reset").count() == 0
                 elif fn == "cartella":
                     pg.evaluate("LIB.open()"); wait_for_js(pg, "document.getElementById('lib-fchoose') && !document.getElementById('lib-fchoose').hidden")
                     assert pg.get_attribute("#lib-fchoose", "aria-disabled") == "true"

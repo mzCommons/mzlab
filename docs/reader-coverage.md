@@ -11,6 +11,7 @@ Counted from the rows below, so only from real public files. **equal**: the data
 
 | Maker | Full scan (MS1) | Product ion (MS2) | MS3 | MRM / SRM | SIM | Precursor ion | Neutral loss | Not read |
 |---|---|---|---|---|---|---|---|---|
+| Pfeiffer Vacuum | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | Agilent | 10 read: 8 equal, 2 unchecked | 3 read: 3 equal | not tested | 6 read: 3 equal, 3 unchecked | not tested | not tested | not tested | 0 |
 | Bruker | 14 read: 5 unsettled, 9 unchecked | 83 read (1 in part): 1 equal, 1 different, 5 unsettled, 76 unchecked | not tested | not tested | not tested | not tested | not tested | 0 |
 | SCIEX | 8 read: 4 equal, 1 different, 3 unsettled | 8 read: 3 equal, 2 different, 3 unsettled | not tested | 20 read: 15 equal, 4 different, 1 unchecked | not tested | 2 read: 2 equal | 2 read: 2 equal | 7 |
@@ -18,6 +19,20 @@ Counted from the rows below, so only from real public files. **equal**: the data
 | Thermo | 11 read: 10 equal, 1 unsettled | 17 read: 15 equal, 1 different, 1 unsettled | 3 read: 3 equal | 10 read: 9 equal, 1 different | 2 read: 1 equal, 1 different | not tested | not tested | 0 |
 | Waters | 6 read: 4 equal, 1 different, 1 unchecked | 6 read: 3 equal, 1 different, 2 unchecked | not tested | 6 read: 1 equal, 5 unchecked | not tested | not tested | not tested | 0 |
 | PNNL (UIMF) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| MOBILion | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| LECO | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| TOFWERK | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| IONTOF | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Rare instruments | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (JEOL .jpf, JCAMP-DX) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (GRAMS .spc) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (GAML) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (AnIML) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| G.A.S. | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (text) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| PerkinElmer (TotalChrom) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Any maker (mzDB) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
+| Shimadzu (Axima) | not tested | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 | Any maker (ANDI-MS export) | 3 read: 3 unchecked | not tested | not tested | not tested | not tested | not tested | not tested | 0 |
 
 15 more inputs (`.d`, `.raw`) were not read before their maker was known.

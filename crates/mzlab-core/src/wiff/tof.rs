@@ -95,7 +95,7 @@ pub(super) fn read_block(
     let mut bytes = vec![0u8; len];
     scan.read_at(r.at, &mut bytes)?;
     if !keep {
-        return Ok(match count_tof_block(&bytes, t.old) {
+        return Ok(match count_tof_block(&bytes, t.old, t.step) {
             Ok(n) => Block::Counted { n, version: 2 },
             Err(_) => Block::Damaged,
         });

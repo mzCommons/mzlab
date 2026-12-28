@@ -4,7 +4,7 @@
 //! run header, instrument strings, status-log fields and records, error log, for an MS run also the method events, the trailer fields and the tune
 //! fields and values, then the index, the scan events and the trailer records.
 use crate::bytes::{pascal, put_u32};
-use crate::channel::{analog_inputs, uv_channels, Analog, Channel, Pda};
+use crate::channel::{analog_inputs, sample_blocks, uv_channels, Analog, Channel, Pda};
 use crate::checksum::{seal_stream, Checksum};
 use crate::head::{file_info, header, Controller, Device, HEADER_LEN};
 use crate::index::{index_entry, run_header, Addresses, PacketKind, RunFacts};
@@ -234,6 +234,16 @@ impl<W: Read + Write + Seek> RawWriter<W> {
         self.channel(&analog_inputs(points, Some(axis)))
     }
 
+    /// Writes a nanoLC pump: each item of `rows` is the samples (time, value) of one index row, `label` the unit and the code that ends `name` (`psi Pc`).
+    pub fn sample_blocks(
+        &mut self,
+        name: &str,
+        label: &str,
+        rows: &[Vec<(f64, f64)>],
+    ) -> std::io::Result<u64> {
+        self.channel(&sample_blocks(name, label, rows))
+    }
+
     fn channel(&mut self, c: &Channel<'_>) -> std::io::Result<u64> {
         let place = self.controllers.len() as u32;
         let (bytes, rh) = c.chain(self.version, self.pos, place);
@@ -336,11 +346,23 @@ impl<W: Read + Write + Seek> MsWriter<'_, W> {
     /// Writes the record of the next scan of a triple quadrupole before version 66 ([`crate::FlatPeaks`]).
     pub fn flat_scan(&mut self, p: &crate::FlatPeaks, row: IndexRow) -> std::io::Result<()> {
         let bytes = p.bytes(self.f.version, self.size);
-        self.f.put(&bytes)?;
         // the entry points at the segment records after the peaks and counts them
-        let segments = self.size + p.peak_bytes();
-        self.rows
-            .push((segments, p.segments(), PacketKind::Flat, row));
+        self.record(
+            &bytes,
+            (p.peak_bytes(), p.segments(), PacketKind::Flat),
+            row,
+        )
+    }
+
+    /// Writes a record without a packet header; its index entry points `before` bytes after its start and says `size` and `kind`.
+    pub(crate) fn record(
+        &mut self,
+        bytes: &[u8],
+        (before, size, kind): (u64, u32, PacketKind),
+        row: IndexRow,
+    ) -> std::io::Result<()> {
+        self.f.put(bytes)?;
+        self.rows.push((self.size + before, size, kind, row));
         self.size += bytes.len() as u64;
         Ok(())
     }

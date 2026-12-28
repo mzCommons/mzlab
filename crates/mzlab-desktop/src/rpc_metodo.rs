@@ -39,9 +39,10 @@ impl State {
             "lr_metodo_wiff" => self.metodo_wiff(eng, p["fid"].as_u64().unwrap_or(0) as u32),
             "lr_metodo_wiff_whole" => {
                 let fid = p["fid"].as_u64().unwrap_or(0) as u32;
+                let name = &self.picked(fid)?.name;
                 let whole = self
-                    .lone_wiff(fid, &self.picked(fid)?.name)?
-                    .is_some_and(|ole| mzlab_core::wiff::embedded::holds_spectra(&ole));
+                    .lone_bytes(fid)?
+                    .is_some_and(|b| mzlab_core::wiff::embedded::opens_alone(b, name));
                 text(whole.to_string())
             }
             "lr_metodo_m" => {
@@ -132,13 +133,19 @@ impl State {
 
     /// The container of the `.wiff` picked as `fid`; `None` when it does not open as one, or is too big to be read whole.
     fn lone_wiff(&self, fid: u32, name: &str) -> Result<Option<Ole>> {
+        let bytes = self.lone_bytes(fid)?;
+        Ok(bytes.and_then(|b| Ole::open(b, name, &Limits::held()).ok()))
+    }
+
+    /// The bytes of the `.wiff` picked as `fid`; `None` when it is too big to be read whole.
+    fn lone_bytes(&self, fid: u32) -> Result<Option<Vec<u8>>> {
         let (mut w, n) = self.mzml_of(fid)?;
         if n > WIFF_MAX {
             return Ok(None);
         }
         let mut b = vec![0u8; n as usize];
         mzlab_core::idxread::ReadAt::read_at(&mut w, 0, &mut b)?;
-        Ok(Ole::open(b, name, &Limits::held()).ok())
+        Ok(Some(b))
     }
 
     /// The sample of the `.wiff` with SHA-1 `sha` that the mzML `name` says it was made from (`None`: it names another file, or no sample).

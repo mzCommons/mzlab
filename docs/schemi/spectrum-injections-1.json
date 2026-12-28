@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spectrum-injections/1",
+  "title": "spectrum-injections/1: the injections of a flow injection run, `mzlab-cli spectrum injections` (the members after `sample` are the answer of `/api/injections`)",
+  "type": "object",
+  "required": [
+    "schema",
+    "file",
+    "sample",
+    "ms_level",
+    "base",
+    "injections"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "spectrum-injections/1"
+    },
+    "file": {
+      "type": "string"
+    },
+    "sample": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "ms_level": {
+      "type": "integer"
+    },
+    "base": {
+      "type": "number",
+      "description": "total ion current of the stream"
+    },
+    "injections": {
+      "type": "array",
+      "description": "in order of time; empty for a steady signal",
+      "items": {
+        "type": "object",
+        "required": [
+          "n",
+          "apex",
+          "height",
+          "span",
+          "window",
+          "scans",
+          "background"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "n": {
+            "type": "integer"
+          },
+          "apex": {
+            "type": "number",
+            "description": "min"
+          },
+          "height": {
+            "type": "number",
+            "description": "over `base`"
+          },
+          "span": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "the plug above a tenth of its height, min"
+          },
+          "window": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "above half its height: the scans to average, min"
+          },
+          "scans": {
+            "type": "integer",
+            "description": "scans of `window`"
+          },
+          "background": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "stretch of the stream before the plug, or after it, min"
+          }
+        }
+      }
+    }
+  }
+}

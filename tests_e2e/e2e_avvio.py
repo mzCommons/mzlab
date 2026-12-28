@@ -42,6 +42,9 @@ try:
             pg.goto(URL + "?ripresa=4000")
             pg.wait_for_function("sessionStorage.getItem('blocked')", timeout=90000)
             assert pg.evaluate("JSON.parse(sessionStorage.getItem('blocked'))") == [True, False, True], "the message is on screen, no veil: the page stays visible"
+            # Chrome tells only the first open that waits: a page loaded again (here by the test, on a first visit by itself) must find out without the event (#8588)
+            pg.wait_for_function("window.crossOriginIsolated", timeout=60000)
+            pg.reload()
             pg.wait_for_selector("#avvio-errore #avvio-reset", timeout=60000)
             assert pg.get_attribute("#avvio-errore", "role") == "alert"
             assert "is not answering" in pg.inner_text("#avvio-errore-msg") and "Delete everything" in pg.inner_text("#avvio-errore"), pg.inner_text("#avvio-errore")

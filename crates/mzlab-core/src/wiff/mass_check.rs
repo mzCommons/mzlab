@@ -19,7 +19,12 @@ pub(super) fn check(ole: &Ole, no: u32, experiments: &[Experiment]) -> Result<()
         else {
             continue;
         };
-        if let Some(d) = ole.read(&format!("{exp}MassRangeEx/MassRangeEx")) {
+        let table = format!("{exp}MassRangeEx/MassRangeEx");
+        // a copy cut short lost a part of this table: the method tells it (`damaged`) and the copy itself is told, so the other experiments are read
+        if ole.is_lost(&table) {
+            continue;
+        }
+        if let Some(d) = ole.read(&table) {
             mass_range::parse(&d, n).map_err(|why| {
                 Error::new("err.file.wiffMassRange")
                     .with("experiment", i + 1)

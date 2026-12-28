@@ -40,6 +40,15 @@ pub fn row_json(r: &RowInterp, parent: &Parent) -> String {
         Some(s) => o.str(s),
         None => o.raw("null"),
     };
+    // flow_tab reads the stored graph order without linking the chemistry engine.
+    if let Some(site) = &r.site
+        && matches!(site.confidence, "site" | "region")
+        && site.informative >= super::site::MIN_INFORMATIVE
+        && let Some(smiles) = &parent.smiles
+        && let Ok(mol) = crate::chem::graph::Mol::parse(smiles)
+    {
+        o.raw(r#","atom_count":"#).int(mol.atoms.len() as i64);
+    }
     o.raw(",\"ion_formula\":")
         .str(&mzlab_core::elements::fmt(&parent.ion))
         .raw(",\"mz\":")

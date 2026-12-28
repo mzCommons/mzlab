@@ -33,25 +33,25 @@
   }
  },
  "tauri-cli": {
-  "2.12.3": {
+  "2.13.1": {
    "linux-x86_64": {
-    "url": "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.12.3/cargo-tauri-x86_64-unknown-linux-gnu.tgz",
-    "sha256": "2f635874cbb0103878cd04794aab9f1fec9adf3950ca7c4b1be7f1d845244501",
+    "url": "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.1/cargo-tauri-x86_64-unknown-linux-gnu.tgz",
+    "sha256": "a7ce5f42f83c7c6d943b64497969a36d496ca7a10f5be1c4e231e4c29684a245",
     "member": "cargo-tauri"
    },
    "macos-aarch64": {
-    "url": "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.12.3/cargo-tauri-aarch64-apple-darwin.zip",
-    "sha256": "35e3b339bfb5f2061023bf5646dc969e5fa53b6fc4347daf467e7f6743692494",
+    "url": "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.1/cargo-tauri-aarch64-apple-darwin.zip",
+    "sha256": "226c0e0983c7f94df459997f673a8a118c63771b0175f6acf5a21b9307f2f468",
     "member": "cargo-tauri"
    },
    "macos-x86_64": {
-    "url": "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.12.3/cargo-tauri-x86_64-apple-darwin.zip",
-    "sha256": "333987e244ef46152c107d3e922313fd09cfd8e43cd851512609c2264348fc9b",
+    "url": "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.1/cargo-tauri-x86_64-apple-darwin.zip",
+    "sha256": "e6e9fbb485e76150007e0977da7739195d1ff001b1eb9d0c59449871db4f9bc7",
     "member": "cargo-tauri"
    },
    "windows-x86_64": {
-    "url": "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.12.3/cargo-tauri-x86_64-pc-windows-msvc.zip",
-    "sha256": "563cb2aef280c393688cebaff1a9fd4a2f6df4fdb9be2c665ff3c798a4ffe7c2",
+    "url": "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.1/cargo-tauri-x86_64-pc-windows-msvc.zip",
+    "sha256": "b4ecddd30c3150e0c9ca829a2b65d8c56e03adfb94bb9bb2437cafb2c0b32f3c",
     "member": "cargo-tauri"
    }
   }

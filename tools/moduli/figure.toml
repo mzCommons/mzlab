@@ -3,12 +3,6 @@ pacchetto = "mzlab-figure-wasm"
 chiavi = { figure = 30, cascadefig = 9 }
 wasm_opt = "@motore"
 parte = "a"
-tetto = 131072
-misura = 123682
-nota = "figure files PDF, SVG and TIFF (`figure_scene`, `figure_tiff`, `mzlab-cli figure`); lazy, loaded by the export worker of figure-scene.js, which fetched and compiled the whole `rotte` before (#7064); NEW module, 103,891 B local build with the binaryen of the CI, cap = measurement x 1.10 rounded up to 4 KiB; WASM-JOIN-2: with `cascadefig` (107,634 and 65,128 B apart), 123,682 B, cap 114,688 -> 131,072 (x 1.05, 4 KiB)"
-
-# the 1.10 x rule of `tools/moduli.py --verify --base` waived for exactly this cap and nothing else
-[exception]
-cap = 131072
-date = "2026-12-25"
-reason = "owner request 23 Dec 2026: fewer modules, it replaces figure and cascadefig"
+tetto = 143360
+misura = 143198
+nota = "figure files PDF, SVG, PowerPoint and TIFF (`figure_scene`, `figure_tiff`, `mzlab-cli figure`); lazy, loaded by the export worker of figure-scene.js, which fetched and compiled the whole `rotte` before (#7064); NEW module, 103,891 B local build with the binaryen of the CI, cap = measurement x 1.10 rounded up to 4 KiB; WASM-JOIN-2: with `cascadefig` (107,634 and 65,128 B apart), 123,682 B, cap 114,688 -> 131,072 (x 1.05, 4 KiB); FIGURE-PPTX: the PowerPoint slide, 123,442 -> 143,198 B in the same local build, cap -> 143,360 (+9.4 %)"

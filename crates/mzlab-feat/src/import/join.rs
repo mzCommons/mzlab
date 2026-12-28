@@ -97,10 +97,11 @@ pub fn detect(name: &str, head: &str) -> &'static str {
     }
 }
 
-fn side(t: &mut Table, kind: &str, text: &str) -> Result<bool, ImportError> {
+fn side(t: &mut Table, kind: &str, f: &InFile) -> Result<bool, ImportError> {
+    let text = f.text.as_str();
     match kind {
         "mgf" => drop(mgf::attach_ms2(t, &mgf::read_mgf(text))),
-        "mzmine-annotations" => mzmine::merge_annotations(t, text)?,
+        "mzmine-annotations" => mzmine::merge_source(t, text, (&f.name, &f.sha256))?,
         "mzmine-edges" => drop(mzmine::read_edges(t, text)?),
         "gnps-library" => gnps::read_gnps_library(t, text)?,
         "gnps-network" => drop(gnps::read_gnps_network(t, text)?),
@@ -141,7 +142,7 @@ pub fn build(files: &[InFile], pol: i32, max_features: usize) -> Result<Table, I
     name_left(&mut t, &main.name);
     t.used.push(main.name.clone());
     for (i, f) in files.iter().enumerate().filter(|(i, _)| *i != mi) {
-        match side(&mut t, kinds[i], &f.text) {
+        match side(&mut t, kinds[i], f) {
             Ok(true) => t.used.push(f.name.clone()),
             Ok(false) => t.ignored.push(f.name.clone()),
             Err(e) => {

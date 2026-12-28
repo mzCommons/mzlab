@@ -42,7 +42,7 @@ They run in the `.wasm` `hr`, `interp` and `chem` with their ceilings written as
   One `processingMethod` (with its own `software`, user parameters from `ProcStep::params`) after the conversion for each entry of `Header::steps`. Spectra and chromatograms are the bytes of `scrivi_con`; the same bytes on every run. `write` and `scrivi_con` (site, desktop, golden tests) still write the plain file with CV 4.1.163 and one conversion method.
 - Parameter `peaks` (`file` default, `profile`, `mzlab`) is `readers_mzml::Picchi`.
   `file`: the scans of the reader; a profile sample stays profile and the run records `warn.flow.profile` in `warnings` of `prov/1` and `run-report/2` (also when taken from the cache), the next step picks the peaks.
-  `profile`: the profile points (`scansione_profilo`, else the profile scans of the reader, else `err.conv.noProfile`).
+  `profile`: the profile points (`scan_profile`, else the scan as it is; `err.conv.noProfile` when no scan of the sample has any).
   `mzlab`: our centroids of the profile points (`readers_mzml::profile_of`: `scan_profile` where the reader keeps the maker's centroids apart, as Thermo does, else the scan when it is profile), estimated by `readers_centroids::stima` on at most 64 of them, then `picchi` scan by scan; the file says `MS:1000035` and the parameters in the userParam `mzLab centroids`, with `w_basis`. A sample with no profile refuses (`err.conv.mzlabNoProfile`): the maker's centroids are never written as ours.
   The warning key is shown as it is by `rapporto-flow.js` (it has no `lang/` text).
 - Tests of `peaks`: `cargo test -p mzlab-core --test readers_mzml_peaks` (gaussian profile at known centres), `cargo test -p mzlab-cli picchi` (`--set c.peaks=…`, the warning).

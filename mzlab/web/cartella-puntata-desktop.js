@@ -21,7 +21,7 @@ const CartPuntDesk = (() => {
     S = state; draw = render; await rescan().catch(() => { S.items = []; });
     clearInterval(timer); timer = setInterval(() => { if (!document.hidden && S.name) rescan().catch(() => {}); }, POLL);
   }
-  async function choose() { const n = await T().invoke("data_choose_dir"); if (n) { S.opened.clear(); await rescan(); } }
+  async function choose() { const n = await T().invoke("data_choose_dir"); if (n) { S.opened.clear(); await rescan(); } return !!n; }
   async function forget() { await T().invoke("data_forget"); clearInterval(timer); }
   // a stub File carrying its number in `type`, as the shim makes it for the system dialog
   async function fileOf(x) {

@@ -12,7 +12,7 @@ use mzlab_core::wiff::dad::DadData;
 use super::record;
 use super::{IttofReader, Row};
 use crate::shimadzu::load::{Fam, UNITS};
-use crate::shimadzu::{meta, pda, refusal};
+use crate::shimadzu::{meta, refusal};
 
 impl IttofReader {
     fn one(&self, c: usize) -> Result<()> {
@@ -51,7 +51,7 @@ impl Reader for IttofReader {
         self.one(c)?;
         let (n, cause) = (self.rows.len(), [SPECTRUM_DAMAGED, TRUNCATED]);
         let l = Losses::of(n + self.missing, n, cause[usize::from(self.cut)]);
-        Ok(pda::told(l, self.uv.as_ref(), self.cut))
+        Ok(self.lss.told(l, self.cut))
     }
 
     fn missing(&mut self, _c: usize) -> usize {
@@ -133,19 +133,16 @@ impl Reader for IttofReader {
             unita: UNITS.into(),
             terms: Default::default(),
         };
-        let uv = self.uv.as_ref().map(|p| entry(p.trace(1)));
-        Ok([Some(tic), uv].into_iter().flatten().collect())
+        let others = self.lss.traces(1).into_iter().map(entry);
+        Ok(std::iter::once(tic).chain(others).collect())
     }
 
     /// The TIC of the survey scans (of every scan in a run with none).
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<Chromatogram> {
         self.one(c)?;
         if id != "TIC" {
-            let uv = self.uv.as_ref().map(|p| p.trace(1));
-            if let Some(t) = uv.filter(|t| t.id == id) {
-                return Ok(t);
-            }
-            return Err(Error::new("err.channel.unknown").with("id", id));
+            let other = self.lss.trace(id);
+            return other.ok_or_else(|| Error::new("err.channel.unknown").with("id", id));
         }
         let survey = self.index.iter().any(|e| e.livello == 1);
         let rows = || self.index.iter().filter(|e| !survey || e.livello == 1);
@@ -163,7 +160,7 @@ impl Reader for IttofReader {
 
     fn dad_data(&mut self, c: usize) -> Result<Option<DadData>> {
         self.one(c)?;
-        Ok(self.uv.as_ref().map(|p| p.data.clone()))
+        Ok(self.lss.matrix())
     }
 
     fn method(&mut self, c: usize) -> Result<String> {

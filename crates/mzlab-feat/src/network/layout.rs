@@ -45,15 +45,22 @@ pub(super) fn nodes(all: &[&NetworkRow], arcs: &[(usize, usize)], tp: &TpBlock) 
     }
     let mut out: Vec<Node> = (0..n)
         .filter(|&k| step[k].is_some())
-        .map(|k| Node {
-            row: all[k].clone(),
-            kinship: if k == 0 {
-                0
-            } else {
-                tp.kinship.get(all[k].row).copied().unwrap_or(0)
-            },
-            step: step[k].unwrap_or(0),
-            pos: 0,
+        .map(|k| {
+            let ranked = (k > 0)
+                .then(|| tp.fit_of(all[k].row).first()?.ranked.as_ref())
+                .flatten();
+            Node {
+                row: all[k].clone(),
+                kinship: if k == 0 {
+                    0
+                } else {
+                    tp.kinship.get(all[k].row).copied().unwrap_or(0)
+                },
+                score: ranked.map(|r| r.score),
+                loss: ranked.and_then(|r| r.loss.clone()),
+                step: step[k].unwrap_or(0),
+                pos: 0,
+            }
         })
         .collect();
     out.sortc_by(|a, b| {

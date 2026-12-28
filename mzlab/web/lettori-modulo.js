@@ -55,6 +55,8 @@ async function srmAlone(/** @type {Blob} */ f, /** @type {string} */ text) {
   if (at < 0 || !text.includes('accession="MS:1000583"', at) || text.includes("<spectrumDescription")) return false;      // a draft before mzML 1.0 stays with the engine
   return !/SRM SIC |accession="MS:1001473"/.test(await f.slice(Math.max(at, f.size - HEAD)).text());
 }
+/** true when the bytes the module looks at (`mzml_enc.rs` recognize, 64 KB) are all ASCII */
+const asciiHead = async (/** @type {Blob} */ f) => new Uint8Array(await f.slice(0, HEAD).arrayBuffer()).every(b => b < 128);
 const cancelled = () => Object.assign(new Error("cancelled"), { cancelled: true });
 
 const LETTORI_MOD = {
@@ -62,22 +64,24 @@ const LETTORI_MOD = {
   missing: /** @type {Map<string, number>} */ (new Map()),
   report: /** @type {Map<string, string>} */ (new Map()),   // name -> the `read-report/1` text of a file that lacks some scans
   read: /** @type {Map<string, number>} */ (new Map()),   // name -> the scans read of a file that lacks some (the other half of `missing`)
-  longSpectrum, note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole (`archiveCause`), also when every scan was read
+  longSpectrum, note: noteLoss, causes: /** @type {Map<string, string>} */ (new Map()),   // name -> why an archive with members missing or damaged is not whole, also when every scan was read
   /** true once the worker has been started (a probe is asked only then, or when it is needed) */
   get loaded() { return !!worker; },
   /** the extensions only the modules read (every family's `soloModulo`) */
   extensions: () => Object.values(FAM).flatMap(f => f.soloModulo),
   /** the family whose module takes an error of the engine (`err.file.agilent` -> "agilent"), or "" */
   retriable: (/** @type {string | undefined} */ key) => Object.keys(FAM).find(k => FAM[k].errori.includes(String(key))) || "",
-  /** the family whose module takes an mzML the engine cannot decode ("aperti" for a numpress array before the end of the first long spectrum, or for SRM scans without their traces), or "" */
+  /** the family whose module takes an mzML the engine cannot decode ("aperti" for a numpress array before the end of the first long spectrum, for SRM scans without their traces), "misc" for an `.xml` that is a SHRIMP run, or "" */
   async variante(/** @type {Blob & { name?: string }} */ f) {
+    if (/\.xml$/i.test(f.name || "") && !/\.mzdata\.xml$/i.test(f.name || "")) return f.slice(0, 2048).text().then(t => t.includes("<prawn_file") ? "misc" : "", () => "");
     if (!/\.mzml$/i.test(f.name || "")) return "";
     try {
       // UTF-16 (BOM or `<` with a zero byte) or a prolog that names another encoding: the module transcodes it first
       const h = new Uint8Array(await f.slice(0, 256).arrayBuffer());
       if ((h[0] === 255 && h[1] === 254) || (h[0] === 254 && h[1] === 255) || (h[0] === 60 && h[1] === 0) || (h[0] === 0 && h[1] === 60)) return "aperti";
       const enc = /^[^>]*<\?xml[^>]*encoding\s*=\s*["']([^"']+)/i.exec(String.fromCharCode(...h));
-      if (enc && !/^(utf-?8|us-ascii|ascii)$/i.test(enc[1])) return "aperti";
+      // a Latin label over ASCII bytes (OpenMS, the first ProteoWizard) and a UTF-16 label over plain bytes stay with the engine: the module refuses them (`mzml_enc.rs`)
+      if (enc && !/^(utf-?8|us-ascii|ascii|utf-16(le|be)?)$/i.test(enc[1]) && !(/^(iso[-_]8859-1|latin-?1|windows-1252|cp1252)$/i.test(enc[1]) && await asciiHead(f))) return "aperti";
       for (let n = HEAD; ; n = Math.min(n * 2, HEAD_MAX)) {
         const text = await f.slice(0, n).text();
         if (NUMPRESS.test(text) || (n === HEAD && await srmAlone(f, text))) return text.includes("<mzML") ? "aperti" : "";
@@ -88,7 +92,9 @@ const LETTORI_MOD = {
   /** the family of a dataset from the names of its members (extension, or a part of the path), or "" */
   famigliaDi(/** @type {string[]} */ names) {
     const n = names.map(x => x.toLowerCase());
-    return Object.keys(FAM).find(k => n.some(x => FAM[k].ext.some(e => x.endsWith(e)) || FAM[k].membri.some(m => x.includes(m)))) || "";
+    const first = (/** @type {(f: { ext: string[], membri: string[] }, x: string) => boolean} */ is) => Object.keys(FAM).find(k => n.some(x => is(FAM[k], x)));
+    // the members first: a `.dat` is a run of one maker, and also a part of the folder of another
+    return first((f, x) => f.membri.some(m => x.includes(m))) || first((f, x) => f.ext.some(e => x.endsWith(e))) || "";
   },
   /** the name of the mzML made from `name`: "x.ext" -> "x.mzML", or "x.ext.mzML" when that name is taken (names in any case) */
   mzmlName(/** @type {string} */ name, /** @type {string[]} */ taken) {
@@ -145,15 +151,15 @@ async function written(/** @type {any} */ msg, /** @type {((p: any) => void) | u
   try { return await ask(msg, onProgress, id); } finally { if (signal) signal.removeEventListener("abort", onAbort); }
 }
 
-/** the cause key of a read report whose archive has members missing or damaged (`Losses::members`) or whose file was copied in text mode, "" for any other */
-function archiveCause(/** @type {string} */ report) {
-  try { const l = report ? JSON.parse(report).losses : null; return l && (l.members || l.cause === "warn.file.textCopy") ? String(l.cause || "") : ""; } catch (_) { return ""; }
+/** The report can describe damage even when the index lists every scan. */
+function reportedLoss(/** @type {string} */ report) {
+  try { return report ? JSON.parse(report).losses : null; } catch (_) { return null; }
 }
 
 /** what the conversion `r` lost, on the blob it made: the page keeps it with `noteLoss` once the blob has its name in the list */
 function carryLoss(/** @type {Blob} */ out, /** @type {any} */ r) {
-  const cause = archiveCause(r.report);
-  if (!r.missing && !cause && !/"version":\s*\{/.test(r.report || "")) return;      // a version no real file verified (new-file-watch.js) is told as well
+  const l = reportedLoss(r.report), cause = l && (l.members || l.cause === "warn.file.textCopy") ? String(l.cause || "") : "";
+  if (!r.missing && !cause && l?.cause !== "warn.file.truncated" && !/"version":\s*\{/.test(r.report || "")) return;      // a version no real file verified (new-file-watch.js) is told as well
   for (const [key, value] of Object.entries({ mzlabMissing: r.missing, mzlabRead: r.done || 0, mzlabReport: r.report || "", mzlabCause: cause })) Object.defineProperty(out, key, { value });
 }
 

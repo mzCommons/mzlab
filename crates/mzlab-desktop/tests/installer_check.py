@@ -239,8 +239,10 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
     if old and state:
         if json.loads(settings.read_text(encoding="utf-8")).get("risposta") != "mai":
             fails.append("the settings of the old version were lost")
-        if any(abs(a - b) > 2 for a, b in zip(state.get("inner", (0, 0)), RESTORED)):
-            fails.append(f"the window lost its size at the update: {state.get('inner')}, saved {list(RESTORED)}")
+        kept = json.loads((data_dir(home) / "window.json").read_text(encoding="utf-8"))
+        size = [kept["normal"]["w"] / kept["scale"], kept["normal"]["h"] / kept["scale"]]
+        if any(abs(a - b) > 2 for a, b in zip(size, RESTORED)):
+            fails.append(f"the window lost its size under the maximised one at the update: {size}, saved {list(RESTORED)}")
     fails += double_click(lr, home, report, timeout)
     fails += check_recent(data_dir(home), [lr])
     if WIN and (quiet := listed("QuietUninstallString")).lower() != (want := f'"{app.parent}\\uninstall.exe" /S').lower():

@@ -235,4 +235,4 @@ async function exportQueriesMsp(queries, f) {
   dl(`${safeName}_all_ms2.msp`, text, "text/plain");
   logOp("export_all_ms2_msp", { file: fn, n: spectra.length });
 }
-export { exportWorkflow, applyWorkflow, engineExport, engineExportOptions, exportSpectrumMgf, exportSpectrumMsp, exportQueriesMgf, exportQueriesMsp, windowSpecData, windowScans };
+export { exportWorkflow, applyWorkflow, engineExport, engineExportOptions, engineCall, exportSpectrumMgf, exportSpectrumMsp, exportQueriesMgf, exportQueriesMsp, windowSpecData, windowScans };

@@ -58,11 +58,14 @@ def test_the_table_can_be_looked_up_by_id():
     assert js("const t = U.build([F('mzmine/tabella_pos.csv')], {pol: 1}); return [t.byId.get('1').mz, t.byId.has('99')]") == [184.1332, False]
 
 
-def test_mzmine_annotations_complete_the_same_feature_and_name_and_drop_lipids():
-    t = js("const t = U.build([F('mzmine/tabella_pos.csv'), F('mzmine/annotazioni_pos.csv')], {pol: 1}); return {a1: t.features[0].ann, a5: t.features[4].ann, st: t.stats}")
+def test_mzmine_annotations_complete_the_same_feature_and_name_and_keep_lipids_separate():
+    t = js("const t = U.build([F('mzmine/tabella_pos.csv'), F('mzmine/annotazioni_pos.csv')], {pol: 1}); return {a1: t.features[0].ann, a5: t.features[4].ann, st: t.stats, evidence: t.lipidAnnotations}")
     assert len(t["a1"]) == 1 and t["a1"][0]["ik"] == "AAAAAAAAAAAAAA-UHFFFAOYSA-N" and t["a1"][0]["entry"] == "E-1"          # name matched without case; the other name of the same feature is not used
     assert t["a5"][0]["ik"] == "FFFFFFFFFFFFFF-UHFFFAOYSA-N"
-    assert t["st"]["lipidRowsDropped"] == 1 and t["st"]["annotationsMerged"] == 3
+    assert t["st"]["lipidRowsDropped"] == 0 and t["st"]["annotationsMerged"] == 3
+    assert t["st"]["lipidRowsRetained"] == len(t["evidence"]) == 1
+    assert t["st"]["lipidRowsUnlinked"] == 0
+    assert t["evidence"][0]["featureIndex"] == 4 and t["evidence"][0]["name"] == "FA 12:0"
 
 
 def test_library_structure_must_explain_the_precursor():

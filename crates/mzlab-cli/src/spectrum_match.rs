@@ -24,7 +24,8 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
   --lib PATH    a .mzlib file, or a folder of them (their .mzlib files by name); repeat the option; at most 16 libraries. Each library is named by its file name
   --set N=V     tol (precursor window, default 10), tol_unit (ppm or da, default ppm: use da with a unit-resolution file), frag_da (default 0.01),
                 frag_ppm (a ppm window for the fragments, replaces frag_da), top (compounds kept, default 15), analogs (true: add the analogue search, default false),
-                min_shared (0 or 1, default 1: a candidate with no shared peak, matching only the precursor mass, is left out; 0 keeps it),
+                min_shared (default 1) requires a shared peak and a best score of at least 0.1 for exact matches.
+                Use --set min_shared=0 to include all exact hits within the precursor window, subject to top,
                 adduct (the ion of the spectrum is this adduct, e.g. [M+Na]+: it is searched as the polarity's [M+H]+ / [M-H]- of the same compound),
                 mask (libraries searched, bit k = the k-th --lib file, default all),
                 chrom (the chromatography of the file, as the libraries name theirs: a library that states the same one gets `drt`, the retention time of the
@@ -37,6 +38,7 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
   --mode M      exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula`
   --contaminants FILE  the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered.
                 `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level
+  --set ccs=N   row CCS in square angstroms. Report ccs_delta_pct for library names with [CCS=N], without changing scores.
   --set polymers=true  flag a polymer series in the query: peaks spaced by PEG (44.0262), PPG, PTMEG or PDMS; adds `polymer` {name,unit,delta,steps,mz}; `polymer_steps=N` (default 2) is the shortest chain
   --set compare=KEY1+KEY2[+KEY3]  the `inchikey14` of 2 or 3 compounds of the answer: adds `compare` with, per compound, the query peaks only it matches (`only`) and its strong library peaks the query lacks (`absent_mz`, `absent_it`); information only; a key not in the answer is refused
   --set flags=true  warning flags under the best compound (`flags`: `checked` and `items`, information only): `lead` (ahead of the next structure by under 0.05),
@@ -49,7 +51,7 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --rt A,B [--precursor MZ] | --s
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 22] = [
+const NAMES: [&str; 23] = [
     "ms1_mz",
     "mode",
     "adduct",
@@ -62,6 +64,7 @@ const NAMES: [&str; 22] = [
     "min_shared",
     "mask",
     "chrom",
+    "ccs",
     "ei",
     "ri",
     "ri_sigma",

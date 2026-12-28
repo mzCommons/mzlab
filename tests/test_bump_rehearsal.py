@@ -20,10 +20,11 @@ VERSION_FILES = [
 # files that may name any version and are not a fixture the tests compare with the build
 ALLOWED = {
     "Cargo.lock": "lists the workspace crates",
+    "tools/banco_wasm/Cargo.lock": "release_bump updates local crates for the locked benchmark check",
     "fuzz/Cargo.lock": "lists the workspace crates the fuzz targets use; cargo rewrites their versions at the next build",
     "CHANGELOG.md": "one section per version",
     "codemeta.json": "generated from CITATION.cff by tools/metadati_software.py, whose check fails until a bump is regenerated",
-    "THIRD-PARTY-NOTICES.txt": "lists the registry crates; the dependency `typeid` has a version equal to the mzLab one by chance",
+    "docs/licenses/THIRD-PARTY-NOTICES.txt": "lists the registry crates; the dependency `typeid` has a version equal to the mzLab one by chance",
     "tools/ketcher-npm.json": "the npm packages inside Ketcher: several have versions like 1.0.4 or 1.0.5 by chance",
     "tools/fukui_valida/Cargo.lock": "the dependency `equivalent` has a version equal to the mzLab one by chance",
     "crates/mzlab-desktop/tests/release.rs": "invented tags for the update notice",
@@ -34,9 +35,11 @@ ALLOWED = {
     "tests_e2e/fixtures/msngrafo_grande.json": "stored graph, `motore` is read by no test",
     "tests_e2e/fixtures/msngrafo_grande.py": "builder of the stored graph",
     "crates/mzlab-desktop/src/selfupdate_tests.rs": "invented versions for the self-update notice",
+    "crates/mzlab-desktop/src/selfupdate_pending_tests.rs": "invented versions of an update waiting to be installed",
+    "tools/wasm_opt.sh": "the version of the npm package wasm-opt",
     "crates/mzlab-lettori/tests/rosina/sintetico.mzML": "schema location of the mzML standard, which is also 1.1.0",
     "tools/mzml_msconvert_synthetic.py": "schema location of the mzML standard, which is also 1.1.0",
-    "DOWNLOAD.md": "names the release a download first came with",
+    "docs/users/download.md": "names the release a download first came with",
     "tests/test_changelog_prs.py": "recorded pull requests: the version proposed after 1.2.0",
     ".github/workflows/packaging.yml": "example tag in the text of an input",
     "tools/package_indexes.py": "example version in the usage text",
@@ -77,12 +80,19 @@ def test_the_version_files_are_the_ones_listed():
 
 
 # The mzML schema is also 1.1.0: its namespace/version attribute and file names are the standard's, not the build's.
-STANDARD = re.compile(rb"ms/mzml\\?\"?\s+version=\\?\"1\.1\.0|mzML1\.1\.0|ms/mzml\\?\"[^>]{0,60}?version=\\?\"1\.1\.0")
+# A success criterion of WCAG (1.4.1, use of colour) looks like a version too.
+STANDARD = re.compile(rb"WCAG(?: 2\.\d)?(?: SC)? \d\.\d\.\d+|ms/mzml\\?\"?\s+version=\\?\"1\.1\.0|mzML1\.1\.0|ms/mzml\\?\"[^>]{0,60}?version=\\?\"1\.1\.0")
 
 
-def test_no_fixture_holds_the_current_version():
-    v = versione.versioni()["Cargo.toml"]
-    pat = re.compile(rb"(?<![\d.])" + re.escape(v.encode()) + rb"(?![\d])")
+def _to_check(v):
+    """The version of the build and the ones a release can take next: a clash is found here, on a normal PR, not on the night of the release."""
+    x, y, z = map(int, v.split("."))
+    return [v, f"{x}.{y}.{z + 1}", f"{x}.{y + 1}.0", f"{x}.{y + 1}.1"]
+
+
+def test_no_fixture_holds_the_current_version_or_the_next():
+    v = _to_check(versione.versioni()["Cargo.toml"])
+    pat = re.compile(rb"(?<![\d.])(?:" + b"|".join(re.escape(x.encode()) for x in v) + rb")(?![\d])")
     found = []
     for f in _tracked():
         if f in VERSION_FILES or f in ALLOWED or f.startswith(ALLOWED_PREFIXES):
@@ -91,6 +101,21 @@ def test_no_fixture_holds_the_current_version():
         if p.is_file() and not p.is_symlink() and pat.search(STANDARD.sub(b"", p.read_bytes())):
             found.append(f)
     assert not found, (
-        f"these files name the version {v}, so a bump would need them regenerated: {found}. Compare with the version taken out "
+        f"these files name one of the versions {v}, so a bump would need them regenerated: {found}. Compare with the version taken out "
         "(`version_free` for .mzfeat in Rust, the `{VERSION}` placeholder in text) or add the file to ALLOWED with the reason."
     )
+
+
+def test_bench_lock_follows_workspace_versions(tmp_path):
+    import release_bump
+
+    bench = "tools/banco_wasm/Cargo.lock"
+    for path in [bench, *(name for name, _ in release_bump.PATTERNS)]:
+        dest = tmp_path / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes((ROOT / path).read_bytes())
+    version = versione.versioni()["Cargo.toml"]
+    assert bench in release_bump.bump(tmp_path, version, "9.9.9", "2030-01-02")
+    text = (tmp_path / bench).read_text(encoding="utf-8")
+    for name in ("mzlab-core", "mzlab-picchi"):
+        assert f'name = "{name}"\nversion = "9.9.9"' in text

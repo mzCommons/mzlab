@@ -20,3 +20,11 @@ Rules:
 - Seeds 1-3 are for development. Seeds 7, 11 and 13 only measure: the suite refuses `--param` on them. Choose a preset value on `dev`, then run `test` once.
 - A preset changes only if coverage, linearity and pairs fall by no more than 2 points in every series and the unexplained rows stay under 1 %.
 - The heights and errors of the synthetic instruments are assumptions. A good number here does not replace real files.
+
+## Comparing synthetic studies
+
+Run `python3 tools/bench/flow_compare.py BASE/report.json CANDIDATE/report.json`. The two `flow-quality/1` reports must use the same split and matching tolerances. Archive both source reports and any failed attempts. Keep retry records separately. The comparison rejects incomplete, failed or duplicate series, altered compound counts and parameters on the held-out split. A report cannot establish that a held-out set has never been used before.
+
+The `flow-comparison/1` JSON lists versions and parameters in baseline, candidate order. Each series shows raw counts, percentage-point changes, candidate failures, wall and CPU seconds and peak memory in MB. Coverage, linearity and isotope pair recovery use all reference compounds as denominator. Missing cell share is the complement of detected cells among covered compounds in positive-level dilution injections. It is null for yeast and for zero coverage. Timing and missingness are descriptive.
+
+Exit 0 means every series meets the rules above, 1 means at least one regression or too many unexplained candidate rows, and 2 means invalid input with a diagnostic on stderr. This comparison does not establish performance on independent experimental data.

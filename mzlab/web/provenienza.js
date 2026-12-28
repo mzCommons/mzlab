@@ -2,11 +2,14 @@
 // Provenance of an exported table (schema provenance/1). The Rust engine (api/provenance, mzlab-core::provenance) writes the first line
 // «# mzLab x.y.z · file=... · background=... · ...»; this file only collects what the page knows (files, background, SNIP, smoothing, tolerance)
 // and puts the result in the three places a table leaves the program: dl() (CSV/TSV: the line, first row), dlx() (.xlsx: a last sheet) and the clipboard (PROV.tsv).
+// A build that is not a release names itself (build=x.y.z+commit).
 // The line starts with «#»: pandas skips it (read_csv(..., comment="#")), R too (comment.char = "#"); Excel shows it as row 1 (delete it, or Data > From Text/CSV and start at row 2).
 // Every CSV/TSV and .xlsx goes through dl()/dlx() and gets it by default; an export adds the fields it knows ({table, file, p = panel}); the files of mzFinder, made for other programs, pass false.
 const PROV = (() => {
   /** the fields of the line, in this order; anything else the page collects is left out */
-  const ORDER = ["file", "background", "snip", "smooth", "tolerance", "polarity", "acquisition", "window_lo", "window_hi", "precursor_source", "search_mz", "precursor", "charge", "activation", "ce", "rt", "scan", "table", "date", "note"];
+  const ORDER = ["build", "file", "background", "snip", "smooth", "tolerance", "polarity", "acquisition", "window_lo", "window_hi", "precursor_source", "search_mz", "precursor", "charge", "activation", "ce", "rt", "scan", "table", "date", "note"];
+  /** the exact build when it is not a release: the site is published many times under one version, and its numbers can change @returns {Record<string, string>} */
+  const build = () => (window.MZLAB_BUILD && window.MZLAB_BUILD !== window.MZLAB_VERSION ? { build: window.MZLAB_BUILD } : {});
   /** the time shown, when the panel stands on one scan @param {any} p @returns {Record<string, string>} */
   const at = p => (p.r0 != null && p.r1 != null && p.r1 - p.r0 < 0.01 ? { rt: `${((p.r0 + p.r1) / 2).toFixed(3)} min` } : {});
   /** what the page knows of the scan behind an MS2/MSn spectrum; unknown fields are left out (an average or several precursors give no single scan) @param {any} p @returns {Record<string, string>} */
@@ -51,7 +54,7 @@ const PROV = (() => {
     const drawn = p ? imageFiles(p) : [];      // the table of a panel comes from the files it draws, not from every file of the tab
     const names = (drawn.length ? drawn : (E.files || []).filter(/** @param {any} f */ f => !f.gone && f.kind === E.tab)).map(/** @param {any} f */ f => f.label || f.file);
     /** @type {Record<string, string>} */
-    const o = { file: names.length > 3 ? names.slice(0, 3).join(", ") + ` (+${names.length - 3})` : names.join(", "), ...ofPanel(panel), date: new Date().toISOString().slice(0, 19) + "Z" };
+    const o = { ...build(), file: names.length > 3 ? names.slice(0, 3).join(", ") + ` (+${names.length - 3})` : names.join(", "), ...ofPanel(panel), date: new Date().toISOString().slice(0, 19) + "Z" };
     if (typeof UIP !== "undefined" && UIP.hrPpm != null && E.tab === "hr") o.tolerance = `${UIP.hrPpm} ppm`;
     for (const [k, v] of Object.entries(mine)) if (v != null) o[k] = String(v);
     return Object.fromEntries(ORDER.filter(k => o[k] != null).map(k => [k, o[k]]));

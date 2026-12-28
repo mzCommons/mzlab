@@ -7,10 +7,10 @@
 use super::*;
 use crate::readers::Limits;
 
-const NONE: u32 = 0xFFFF_FFFF;
+pub(super) const NONE: u32 = 0xFFFF_FFFF;
 
 /// One directory entry: name, type (5 root, 1 storage, 2 stream), left, right and child.
-fn entry(name: &str, typ: u8, left: u32, right: u32, child: u32) -> [u8; 128] {
+pub(super) fn entry(name: &str, typ: u8, left: u32, right: u32, child: u32) -> [u8; 128] {
     let mut e = [0u8; 128];
     let units: Vec<u16> = name.encode_utf16().collect();
     for (i, u) in units.iter().enumerate() {
@@ -26,7 +26,7 @@ fn entry(name: &str, typ: u8, left: u32, right: u32, child: u32) -> [u8; 128] {
 }
 
 /// A file with the FAT sectors first and then the directory, as many sectors as the entries need.
-fn file(shift: u16, entries: &[[u8; 128]]) -> Vec<u8> {
+pub(super) fn file(shift: u16, entries: &[[u8; 128]]) -> Vec<u8> {
     let ss = 1usize << shift;
     let per = ss / 128;
     let dirs = entries.len().div_ceil(per);
@@ -296,6 +296,13 @@ fn a_large_file_opens_whole_and_is_told_cut_at_every_length() {
             "err.file.wiffTruncated"
         };
         assert_eq!(key, want, "cut at {cut} of {}", f.len());
+        // read at offsets, the DIFAT sectors past the header count too: the length asked for is never one the copy already has
+        let need = Ole::header_cut_at(&mut f[..cut].to_vec(), cut as u64);
+        assert_eq!(need, Ole::header_cut(&f[..cut]), "cut at {cut}");
+        assert!(
+            need.is_none_or(|n| n > cut as u64),
+            "cut at {cut}: {need:?}"
+        );
     }
 }
 
@@ -412,11 +419,14 @@ fn entries_that_damage_puts_out_of_reach_are_counted() {
     assert_eq!(damaged("Sample", 0x42, 9), 1);
 }
 
-/// `chain_bytes` as it is written in the format: one sector after another.
+/// `chain_bytes` as it is written in the format: one sector after another, up to the first one that the file does not hold whole.
 fn by_sector(o: &Ole, start: u32, cap: usize) -> Vec<u8> {
     let (mut out, mut sid, mut seen) = (Vec::new(), start, 0);
     while sid < END && out.len() < cap && seen <= o.fat.len().min(o.len() / o.ss) {
         out.extend(o.sector(sid));
+        if (sid as usize + 2) * o.ss > o.len() {
+            break;
+        }
         sid = o.fat.get(sid as usize).copied().unwrap_or(END);
         seen += 1;
     }

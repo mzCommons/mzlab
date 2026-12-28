@@ -211,6 +211,7 @@
   "warn.raw.profile.sameName": "Warning of raw profile: the file has the name of several samples or of another file of the question and no SHA-256 tells them apart, so it has no row; {file} = the file.",
   "warn.raw.labelMismatch": "raw info warning: the spectrum type the file declares is not what the probed data show. {file} = the file name, {label} = the declared type (profile, centroid, mixed), {data} = the type the data show, {runs_share} = the share of points in continuous runs (0-1).",
   "warn.raw.noQuantum": "raw info warning: the probed intensities have no ion quantum (an analog detector or processed data), so ions cannot be counted. {file} = the file name.",
+  "err.spec.injection": "Error of spectrum ions --injection and of api/specions: {n} = the number asked for, {found} = how many injections (plugs of a flow injection run) were found.",
   "err.spec.peak": "Usage error of spectrum get --peak auto --set and of api/specpeak: a parameter value out of range or not a number; {name} = the parameter (factor, side_min, gap_min, min_sn, min_points, tol_ppm, min_net), {value} = the text given.",
   "warn.raw.isotopes.formulaMismatch": "raw isotopes warning: the formula's ion is more than half a mass away from --mz; {file} = the file, {mz} = the mass asked, {formula_mz} = the mass of the formula's ion.",
   "warn.raw.isotopes.interference": "raw isotopes warning: M+1 is not correlated with M over the peak; {file} = the file, {r} = the correlation, {min_r} = the least accepted.",

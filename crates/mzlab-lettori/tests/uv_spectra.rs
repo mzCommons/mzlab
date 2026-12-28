@@ -159,3 +159,27 @@ fn the_official_example_has_its_uv_spectra() {
     assert_eq!(again.matrix_mau, d.matrix_mau);
     assert_eq!(again.time_min, d.time_min);
 }
+
+#[test]
+fn a_file_with_no_total_trace_gets_the_sum_of_its_spectra() {
+    let want: Vec<f64> = (0..5)
+        .map(|row| (0..5).map(|k| absorbance(row, k)).sum())
+        .collect();
+    let coded = mzml_with_uv(Cod::Zstd, false);
+    for (name, b) in [("run.mzpeak", UV), ("run.mzML", &coded[..])] {
+        let mut l = open(name, b);
+        let traces = l.chromatograms(0).unwrap();
+        let uv: Vec<_> = traces.iter().filter(|c| c.id == "TWC").collect();
+        assert_eq!(uv.len(), 1, "{name}");
+        let t = l.chromatogram(0, "TWC").unwrap();
+        assert_eq!(t.time, [0.05, 0.15, 0.25, 0.35, 0.45], "{name}");
+        for (y, w) in t.intensity.iter().zip(&want) {
+            assert!((y - w).abs() < 0.01, "{name}: {y} {w}");
+        }
+        let d = l.dad_data(0).unwrap().unwrap();
+        assert!(
+            d.twc_mau.is_empty(),
+            "{name}: the trace is no trace of the file"
+        );
+    }
+}

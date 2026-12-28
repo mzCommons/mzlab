@@ -21,7 +21,7 @@ If the stick is read-only, mzLab uses the normal folders of the PC.
 ## macOS
 1. Copy `mzLab.app` to the stick.
 2. Make an empty file `portable` in the same folder as the `.app`, not inside it. The app finds it also when macOS opens a freshly downloaded app from a hidden folder.
-3. Open the app. If the Mac blocks it, follow the [steps for the Mac](../../DOWNLOAD.md#open-the-app-on-a-mac-unsigned).
+3. Open the app. If the Mac blocks it, follow the [steps for the Mac](download.md#open-the-app-on-a-mac-unsigned).
 
 ## Windows
 1. Download `mzLab-<version>-Windows-portable.zip` from the [Releases](https://github.com/mzCommons/mzlab/releases) page and unzip it on the stick.

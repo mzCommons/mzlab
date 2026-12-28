@@ -83,6 +83,8 @@ fn the_mzml_names_the_containers_and_the_method_the_calibration() {
         "name=\"img.d/Storage.mcf_idx\"",
         "name=\"laser shots\" value=\"250\"",
         "name=\"spot\" value=\"R00X012Y034\"",
+        "name=\"IMS:1000050 position x\" value=\"12\"",
+        "name=\"IMS:1000051 position y\" value=\"34\"",
     ] {
         assert!(t.contains(want), "{want}");
     }

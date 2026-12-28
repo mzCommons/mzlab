@@ -69,6 +69,11 @@ function palKeys(/** @type {KeyboardEvent} */ e, /** @type {any} */ combo, /** @
   const eat = () => { e.preventDefault(); e.stopPropagation(); };
   if (e.key === "Escape") { eat(); close(); return true; }
   if (palA.on) { if (e.key !== "ArrowLeft") return false; eat(); palA.on = false; paint(palA.back.blocks); combo.mark(palA.back.at, true); return true; }
+  // Back out of the first result to the star. Other rows keep their previous-row key.
+  if (e.key === "Tab" && e.shiftKey && combo.index <= 0) {
+    const pin = document.getElementById("pal-pin");
+    if (pin && !pin.hidden) { eat(); pin.focus(); return true; }
+  }
   const end = input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
   if (!((e.key === "ArrowRight" && end) || (e.key === "Tab" && !e.shiftKey))) return false;
   const row = combo.rows[combo.index], acts = palActRows(row, input, render);
@@ -84,6 +89,9 @@ function palMount(/** @type {HTMLInputElement} */ input, /** @type {() => void} 
   if (!window.SEARCHACT || document.getElementById("pal-pin")) return;
   input.setAttribute("aria-description", I18N.t("pal.act.keys"));
   const p = SEARCHACT.mountPin(input, again); p.button.id = "pal-pin"; p.sync();
+  p.button.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
+    if (e.key === "Tab") { e.preventDefault(); input.focus(); }
+  });
 }
 
 // blocks [{title, rows}] -> the rows of the combobox (a group title only with several blocks or an empty query, as a heading row) and the «nothing found» line
@@ -195,6 +203,9 @@ const PALETTE = (() => {
     prev = document.activeElement;
     box.hidden = false; const pb = /** @type {HTMLElement | null} */ (box.querySelector(".pal-b")); if (pb) { window.CLOSABLE?.add(pb, () => close(true)); pb.style.paddingRight = "0"; if (input) { input.style.width = `calc(100% - ${matchMedia("(pointer:coarse)").matches ? 44 : 34}px)`; input.style.borderBottomWidth = "0"; } if (combo.list) combo.list.style.borderTop = "1px solid var(--line)"; }      // the box keeps no side room: the X sits right of the field (no overlap), and the line under the field is the top border of the list, so it spans the whole window like the results
     input.value = "";
+    // Clearing the field here emits no input event. Do not offer a pin for an empty search.
+    const pin = document.getElementById("pal-pin");
+    if (pin) pin.hidden = true;
     render("");
     input.focus();
     return Promise.resolve();

@@ -16,6 +16,7 @@ pub(crate) fn server(tag: &str, share: Share) -> Server {
         log: super::log::McpLog::new(&root),
         root,
         share,
+        peaks: false,
     }
 }
 
@@ -358,6 +359,7 @@ fn config_prints_the_registration_for_both_clients_and_starts_nothing() {
         true,
         "/work",
         "summary",
+        false,
     )
     .unwrap();
     let via: serde_json::Value = serde_json::from_str(&via).unwrap();

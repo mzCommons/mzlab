@@ -161,6 +161,32 @@ pub(crate) fn stima_profile(l: &mut dyn Reader, c: usize) -> Result<Option<centr
     centroids::estimate_run(&refs, high).map(Some)
 }
 
+/// What a profile mzML of sample `c` holds: `None` when no scan has profile points; else whether a scan among 64 equally spaced ones has centroids only. The
+/// other scans are looked at only while no profile is found. A scan that does not decode says nothing.
+pub(crate) fn profile_kinds(l: &mut dyn Reader, c: usize) -> Result<Option<bool>> {
+    let len = l.index_without_tic(c)?.len();
+    if len == 0 {
+        return Ok(Some(false));
+    }
+    let n = len.min(64);
+    let (mut profile, mut centroid, mut err) = (false, false, None);
+    let spaced = (0..n).map(|i| (true, i * len / n));
+    for (probe, k) in spaced.chain((0..len).map(|k| (false, k))) {
+        if profile && (centroid || !probe) {
+            break;
+        }
+        match crate::readers_mzml::profile_of(l, c, k) {
+            Ok(Some(_)) => profile = true,
+            Ok(None) => centroid = true,
+            Err(e) => err = err.or(Some(e)),
+        }
+    }
+    match err {
+        Some(e) if !profile && !centroid => Err(e),
+        _ => Ok(profile.then_some(centroid)),
+    }
+}
+
 /// The estimate of the peak picking of sample `c` on at most 64 equally spaced profile scans of its index (`peaks` 0: the width is the fallback).
 pub(crate) fn stima(l: &mut dyn Reader, c: usize) -> Result<centroids::Estimate> {
     Ok(stima_profile(l, c)?.unwrap_or_else(|| centroids::estimate(&[], 0.7)))

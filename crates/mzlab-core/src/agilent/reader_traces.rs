@@ -34,7 +34,7 @@ pub(super) fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
         return Ok(h);
     }
     if let Some(k) = l.d.traces.iter().position(|h| h.id == id) {
-        let index = 2 + l.sim_ions().len() + l.srm()?.len() + k;
+        let index = l.survey() + l.sim_ions().len() + l.srm()?.len() + k;
         return l.d.module_trace(k, index).ok_or_else(bad);
     }
     if id.starts_with("SRM SIC ") {
@@ -50,11 +50,11 @@ pub(super) fn trace(l: &mut AgilentReader, id: &str) -> Result<Chromatogram> {
         .and_then(|t| t.parse().ok())
         .ok_or_else(bad)?;
     let key = (mz * 100.0).round() as i64;
-    let index = 2 + l
-        .sim_ions()
-        .iter()
-        .position(|&k| k == key)
-        .ok_or_else(bad)?;
+    let index = l.survey()
+        + l.sim_ions()
+            .iter()
+            .position(|&k| k == key)
+            .ok_or_else(bad)?;
     if l.sic.is_none() {
         let mut sic = SicTraces::new();
         for i in l.scans.clone() {

@@ -85,9 +85,12 @@ fn cli_exposes_multi_uv_and_multi_pressure_channels() {
 
     let ch_multi = json(&cli(&["file", "channels", "multi.raw", "--json"], d));
     let chans = ch_multi["channels"].as_array().unwrap();
-    assert!(chans
-        .iter()
-        .any(|c| c["id"] == "uv:twc" && c["family"] == "uv" && c["code"] == "TWC"));
+    assert!(!chans.iter().any(|c| c["id"] == "uv:twc"));
+    assert!(chans.iter().any(|c| c["id"] == "an:1"
+        && c["family"] == "uv"
+        && c["code"] == "UV"
+        && c["has_spectra"] == false
+        && c["label"].as_str().unwrap().contains("UV_VIS_1")));
     let uv2 = chans
         .iter()
         .find(|c| c["label"].as_str().is_some_and(|s| s.contains("UV_VIS_2")))
@@ -165,9 +168,10 @@ fn cli_exposes_and_converts_uv_only_zero_ms_raw() {
     assert_eq!(ch_uv["kind"]["reason"], "uv_only");
     let uv_chans = ch_uv["channels"].as_array().unwrap();
     assert!(!uv_chans.iter().any(|c| c["id"] == "tic"));
+    assert!(!uv_chans.iter().any(|c| c["id"] == "uv:twc"));
     assert!(uv_chans
         .iter()
-        .any(|c| c["id"] == "uv:twc" && c["family"] == "uv"));
+        .any(|c| c["id"] == "an:0" && c["family"] == "uv" && c["has_spectra"] == false));
     assert!(uv_chans.iter().any(|c| c["family"] == "uv"
         && c["code"] == "UV"
         && c["id"].as_str().is_some_and(|id| id.starts_with("an:"))));

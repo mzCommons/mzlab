@@ -59,7 +59,7 @@ pub fn fetch_latest(url: &str) -> Option<Vec<u8>> {
 
 /// The same request; a release asset is served through a redirect to GitHub's file host, so the build check allows a few.
 fn fetch(url: &str, redirects: u32) -> Option<Vec<u8>> {
-    let agent = ureq::AgentBuilder::new()
+    let agent = mzlab_cli::network::agent(url)
         .redirects(redirects)
         .timeout(Duration::from_secs(5))
         .user_agent("mzlab-desktop")

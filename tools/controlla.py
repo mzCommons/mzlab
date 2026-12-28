@@ -52,7 +52,7 @@ def misura() -> dict[str, dict[str, int]]:
                 funcs[k] = max(funcs.get(k, 0), length)
     long_lines: dict[str, int] = {}
     big: dict[str, int] = {}
-    docs = [indice.ROOT / "AGENTS.md", indice.ROOT / "CLAUDE.md"] + sorted((indice.ROOT / "docs" / "agenti").glob("*.md"))
+    docs = [indice.ROOT / "AGENTS.md", indice.ROOT / ".claude" / "CLAUDE.md"] + sorted((indice.ROOT / "docs" / "agenti").glob("*.md"))
     for d in docs:
         if d.name in DOC_SKIP or not d.exists():
             continue
@@ -91,7 +91,7 @@ def neighbors() -> list[str]:
         n = (indice.ROOT / f).read_text(encoding="utf-8", errors="replace").count("\n") + 1
         if NEAR_FILE <= n <= MAX_FILE:
             out.append(f"{f} has {n} lines (limit {MAX_FILE})")
-    docs = [indice.ROOT / "AGENTS.md", indice.ROOT / "CLAUDE.md"] + sorted((indice.ROOT / "docs" / "agenti").glob("*.md"))
+    docs = [indice.ROOT / "AGENTS.md", indice.ROOT / ".claude" / "CLAUDE.md"] + sorted((indice.ROOT / "docs" / "agenti").glob("*.md"))
     for d in docs:
         if d.name in DOC_SKIP or d.name in SIZE_EXEMPT or not d.exists():
             continue
@@ -120,7 +120,7 @@ def hot_neighbors(tocchi: dict[str, int]) -> list[str]:
         p = indice.ROOT / f
         if t <= HOT_TOUCHES or not p.is_file() or Path(f).name in DOC_SKIP | SIZE_EXEMPT:
             continue
-        if f in {"AGENTS.md", "CLAUDE.md"} or f.startswith("docs/agenti/") and f.endswith(".md"):
+        if f in {"AGENTS.md", ".claude/CLAUDE.md"} or f.startswith("docs/agenti/") and f.endswith(".md"):
             if len(p.read_bytes()) >= HOT_FRACTION * MAX_DOC_BYTES:
                 out.append(f"{f} is {len(p.read_bytes()) / 1024:.1f} KB and was touched by {t} of the last {HOT_MERGES} merges (limit 25 KB)")
         elif f.endswith((".js", ".py", ".rs")) and not any(k in f for k in indice.SKIP):

@@ -16,6 +16,46 @@
   /** the modules of the page are ES modules at the root of the site @param {string} name */
   const app = name => import(/* webpackIgnore: true */ new URL(name, G.QTOOLS.ctx?.base || document.baseURI).href);
 
+  // The plan confirms a structure but only returns its record ID. Use the exact
+  // request it resolved, including any stereochemistry in the original input.
+  function parentPreview() {
+    const view = node("div");
+    view.className = "flow-parent-preview";
+    let revision = 0, current = "";
+    function clear() {
+      revision++;
+      current = "";
+      view.replaceChildren();
+    }
+    /** @param {any} tp @param {any} request */
+    async function render(tp, request) {
+      const smiles = tp?.state === "found" && tp.structure && request
+        ? (tp.id ? request.candidates.find((/** @type {any} */ c) => c.id === tp.id)?.smiles : request.query) : "";
+      if (!smiles) return clear();
+      if (smiles === current) return;
+      clear();
+      current = smiles;
+      const turn = revision;
+      try {
+        const kit = await app("disegno-verifica.js");
+        if (turn !== revision) return;
+        // MS does not establish a configuration. Keep the original in the plan
+        // and strip only stereo markers from the drawing copy, retaining bracket H.
+        const spec = smiles.replace(/@(?:@|(?:TH|AL|SP|TB|OH)\d+)?/g, "").replace(/[/\\]/g, "-");
+        const result = JSON.parse(await kit.ask(JSON.stringify({ spec, format: "svg", cip: "off", json: true }), "draw"));
+        if (turn !== revision) return;
+        const image = new Image();
+        image.alt = I18N.t("flow.tp.parent.preview");
+        image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(result.svg);
+        await image.decode();
+        if (turn === revision) view.replaceChildren(image);
+      } catch {
+        if (turn === revision) view.replaceChildren(node("p", I18N.t("flow.tp.parent.unavailable")));
+      }
+    }
+    return { view, clear, render };
+  }
+
   const found = (/** @type {any} */ tp) => tp.state === "found" || tp.state === "formula";
   /** What the engine read in the text, and what each group does with it, as lines @param {any} doc flowbatch/1 @param {string} ion @param {(c: any) => void} choose */
   function reading(doc, ion, choose) {
@@ -125,11 +165,15 @@
     const profile = () => sets.find(x => x.input.checked)?.id || PROFILES[0][0];
     /** @type {HTMLInputElement | null} */ let input = null;
     /** @type {any} */ let chosen = null;
-    let text = example;
+    const preview = parentPreview();
+    let text = example, edited = false, choice = 0;
+    function invalidate() { choice++; preview.clear(); }
     const layout = () => { area.hidden = !one.checked; options.hidden = !text; confirm.hidden = true; if (input) input.value = text; };
     /** @param {string} typed @param {any} [record] */
     const take = (typed, record = null) => {
-      if (typed === text && !record) return;
+      if (typed === text && !record && !edited) return;
+      edited = false;
+      invalidate();
       text = typed;
       chosen = record;
       said.replaceChildren();
@@ -137,21 +181,22 @@
       note();
       changed();
     };
-    box.oninput = e => { if (e.target === input) e.stopPropagation(); };   // a letter is not a molecule yet: the plan waits for the whole word
-    all.onchange = one.onchange = () => { layout(); note(); if (one.checked) input?.focus(); };
+    box.oninput = e => { if (e.target === input) { edited = true; invalidate(); e.stopPropagation(); } };   // a letter is not a molecule yet: the plan waits for the whole word
+    all.onchange = one.onchange = () => { invalidate(); layout(); note(); if (one.checked) input?.focus(); };
     ion.onchange = sure.onchange = () => note();
     for (const x of sets) x.input.onchange = () => note();
     layout();
     const adduct = () => ion.value || (files.some(f => f.polarity.some((/** @type {number} */ p) => p > 0)) ? IONS[0] : IONS[3]);
-    const ready = searchBox(host, files, adduct, take).then(found => { input = found; layout(); }).catch(() => { host.textContent = I18N.t("flow.tp.unavailable"); });
+    const ready = searchBox(host, files, adduct, take).then(found => { input = found; host.append(preview.view); layout(); }).catch(() => { host.textContent = I18N.t("flow.tp.unavailable"); });
 
     /** the TP option of the request, or nothing without a molecule */
     const ask = async () => one.checked && text && !massIn(text) ? asked(text, chosen, ion.value, sure.checked, profile()) : undefined;
     /** What the engine read, and what each group does with it. Returns the line of the card.
-     * @param {any} doc flowbatch/1 */
-    function show(doc) {
+     * @param {any} doc flowbatch/1 @param {any} request */
+    function show(doc, request) {
       const tp = doc.tp;
-      if (!one.checked) return "";
+      if (!one.checked || (input && input.value.trim() !== text)) return "";
+      preview.render(tp, request);
       if (!tp) { said.replaceChildren(node("p", I18N.t(text ? "flow.goal.mass" : "flow.goal.empty"))); return ""; }
       const { lines, groups } = reading(doc, ion.value, choose), planned = groups.filter((/** @type {any} */ g) => g.tp.status === "planned");
       confirm.hidden = !planned.length;
@@ -161,11 +206,14 @@
     }
     /** one of the molecules with the same name @param {any} c */
     async function choose(c) {
+      const turn = ++choice;
       const record = await (await app("molecules-archive.js")).getMolecule(c.id).catch(() => null);
-      take(c.name, { ...c, ...record, id: c.id });
+      if (turn === choice) take(c.name, { ...c, ...record, id: c.id });
     }
     /** @param {{ one: boolean, text: string, chosen: any, ion: string, sure: boolean, profile?: string }} was what `keep` gave, for the next visit on the same files */
     function restore(was) {
+      invalidate();
+      edited = false;
       ({ text, chosen } = was);
       ion.value = was.ion;
       for (const x of sets) x.input.checked = x.id === (was.profile || PROFILES[0][0]);

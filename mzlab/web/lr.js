@@ -4,7 +4,7 @@
 // What this module cannot answer it returns null for: browser.js then answers with the error `err.route.unavailable`.
 //
 // The answers have the JSON of mzlab/api.py, the reference of the tests (tests_e2e/e2e_lr.py, tests/golden/).
-const VERSION = "1.2.0";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
+const VERSION = "1.3.1";                 // mzlab.__version__ (tests/test_lr_version.py keeps the two equal)
 const WORKDIR = "/work/sessione";
 const METHOD = /\.(dam|exp|lcm)$/i, ACCEPT = /\.(mzml|dam|exp|lcm)$/i;
 
@@ -22,7 +22,7 @@ const formulaText = ({ error_key: k, params: p = /** @type {any} */ ({}) }) => (
 import { originRoute } from "./lr-origin.js"; import { functionsGet, functionsSet } from "./lr-functions.js";
 import { engineRoute, statRoute } from "./lr-map.js";
 import { createMethodRoutes } from "./lr-method.js";
-import { endRemovals, inOrder, itemsOf, mixesResolutions, sessionFiles } from "./lr-sessione.js";
+import { endRemovals, inOrder, itemsOf, mixesResolutions, onlyTraces, sessionFiles } from "./lr-sessione.js";
 import { RESET_FILES } from "./qqq-db.js";
 import { W } from "./nativo-fasi.js";
 import { validaMzml } from "./valida-mzml.js";
@@ -60,6 +60,9 @@ function copiesOf() {
   return n;
 }
 
+/** after the first sample or work in the browser storage: ask the browser to keep it (archivio.js). Never awaited; the app keeps its work in a folder */
+const keepStored = () => { if (!W.MZLAB_DESKTOP) import("./archivio.js").then(m => m.persistOnce()).catch(() => {}); };
+
 /** the page shows how far the loading of `name` has got (event mzlab-index, shell.js upload); `p` = { done, total } scans of the sample, `wait` = queued for a free builder */
 const tellIndex = (/** @type {string} */ name, /** @type {number} */ frac, /** @type {string | undefined} */ phase, /** @type {any} */ p = {}) => {
   if (p && p.early_tic) earlyTics.set(name, p.early_tic);
@@ -78,17 +81,19 @@ function convertedCause(/** @type {string} */ name) {
   try {
     const l = JSON.parse(window.LETTORI_MOD?.report?.get(name) || "{}").losses;
     // only chromatograms were damaged (`Losses::shown_cause`): the row counts them, not scans
-    return l?.traces && l.read === l.declared && l.cause === "warn.file.damaged" ? "warn.file.damagedTrace" : l?.cause || "";
+    if (l?.traces && l.read === l.declared && l.cause === "warn.file.damaged") return "warn.file.damagedTrace";
+    return l?.cause === "warn.file.truncated" && l.read === l.declared ? "warn.file.cutEnd" : l?.cause || "";
   } catch (_) { return ""; }
 }
-/** The causes the file list says although every scan was read: an archive with a member missing or damaged, a file copied in text mode. */
-const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing", "warn.file.textCopy"]);
+/** The causes the file list says although every scan was read: an archive with a member missing or damaged, a file copied in text mode, one that ends early. */
+const BROKEN = new Set(["warn.file.checksum", "warn.file.memberMissing", "warn.file.textCopy", "warn.file.cutEnd"]);
 /** cause of a loss (`Losses::cause`) -> text of the row of the file; one cause a line, by format @type {Record<string, string>} */
 const NOTE_KEYS = {
   "warn.raw.eventsRefused": "conv.row.noEvent",
   "warn.raw.damaged": "conv.row.damaged",
   "warn.file.damaged": "conv.row.damaged",
   "warn.file.damagedTrace": "conv.row.damagedTrace",
+  "warn.file.cutEnd": "conv.row.cutEnd",
   "warn.file.arrayWidth": "conv.row.arrayWidth",
   "warn.wiff.noMasses": "conv.row.noMasses",
   "warn.wiff.directory": "conv.row.wiffParts",
@@ -106,16 +111,35 @@ const NOTE_KEYS = {
   "warn.bruker.recalibration": "conv.row.recalibration",
 };
 /** What the reads lost, kept with the session's files: after a reload the file list still says it. */
-const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<string, number>} */ missing, /** @type {Map<string, string>} */ causes) => ({
-  async load() {
-    try {
-      const v = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key: "partial" })).info).value || "{}");
-      for (const [n, [miss, cause]] of Object.entries(v)) { missing.set(n, miss); causes.set(n, cause); }
-    } catch (_) { /* no record: the files open as they are */ }
+const lossStore = (/** @type {(m: any) => Promise<any>} */ rpc, /** @type {Map<string, number>} */ missing, /** @type {Map<string, string>} */ causes, /** @type {Map<string, {size: number, sha256: string}>} */ files) => ({
+  pending: new Map(),
+  async load(/** @type {Set<string>} */ failed) {
+    this.pending.clear();
+    // Older pages rewrite "partial" with only the causes they know. Keep cut ends apart.
+    for (const key of ["partialEnd", "partial"]) try {
+      const v = JSON.parse(JSON.parse((await rpc({ op: "lr_kv_get", key })).info).value || "{}");
+      for (const [n, [miss, cause, size, sha]] of Object.entries(v)) {
+        // Preserve the original identity through unrelated saves until the next boot.
+        if (key === "partialEnd" && failed.has(n)) { this.pending.set(n, [miss, cause, size, sha]); continue; }
+        // An older page may have replaced a file without touching partialEnd.
+        const file = files.get(n);
+        if (key === "partialEnd" && (!file || file.size !== size || file.sha256 !== sha)) continue;
+        missing.set(n, miss); causes.set(n, cause);
+      }
+    } catch (_) { /* one unreadable record does not hide the other */ }
   },
   async save() {
-    const v = JSON.stringify(Object.fromEntries([...missing].filter(([n, miss]) => miss || BROKEN.has(causes.get(n) || "")).map(([n, miss]) => [n, [miss, causes.get(n) || ""]])));
-    try { await rpc({ op: "lr_kv_set", key: "partial", value: v }); } catch (_) { /* a full disk: the notice lasts until the reload */ }
+    const partial = new Map(), partialEnd = new Map(this.pending);
+    for (const [n, miss] of missing) {
+      const cause = causes.get(n) || "";
+      if (!miss && cause === "warn.file.cutEnd") {
+        const file = files.get(n);
+        if (file) partialEnd.set(n, [miss, cause, file.size, file.sha256]);
+      } else if (miss || BROKEN.has(cause)) partial.set(n, [miss, cause]);
+    }
+    await Promise.all(Object.entries({ partial, partialEnd }).map(async ([key, entries]) => {
+      try { await rpc({ op: "lr_kv_set", key, value: JSON.stringify(Object.fromEntries(entries)) }); } catch (_) { /* a full disk: the notice lasts until the reload */ }
+    }));
   },
 });
 const base = (/** @type {any} */ n) => String(n || "").split(/[\\/]/).pop() || "";
@@ -141,6 +165,21 @@ const madeFrom = (/** @type {(m: any) => Promise<any>} */ rpc) => {
     },
   };
 };
+/** Rebuild the file list before checking the identity of saved cut-end warnings. */
+async function restoreEntries(rb, rpc, files, r) {
+  const list = JSON.parse(r.info), failed = /** @type {Set<string>} */ (new Set());
+  for (const [name, file] of r.files || []) rb.noteUpload(name, file);
+  for (const f of list) {
+    if (METHOD.test(f.name)) continue;                                           // a method: read on demand
+    if (!/\.mzml$/i.test(f.name)) continue;
+    try {                                                                           // a file whose index was lost (a stopped upload) is indexed again
+      if (f.nat && rb.markNative) rb.markNative(f.name);                            // a sample of a maker's file: «Download .mzML» makes its mzML
+      if (!f.indexed) await rpc({ op: "lr_index", name: f.name });
+      files.set(f.name, JSON.parse((await rpc({ op: "lr_entry", name: f.name })).info));
+    } catch (_) { failed.add(f.name); }
+  }
+  return failed;
+}
 export function createLr({ rb, notify = () => {} }) {
   const files = new Map();               // name -> row of App.files() (as an object)
   let ended = 0, items = null;                      // Item.info() of every item (objects), null = no session
@@ -156,30 +195,22 @@ export function createLr({ rb, notify = () => {} }) {
     if (r.dead || r.error) throw Object.assign(new Error(r.error || "engine lost"), { raw: r.error, dead: !!r.dead, lost: !!r.dead && !r.error });
     return r;
   };
-  const losses = lossStore(m => rpc(m), missing, causes), json = (/** @type {any} */ obj, status = 200) => ({ status, text: JSON.stringify(obj) });
+  const losses = lossStore(m => rpc(m), missing, causes, files), json = (/** @type {any} */ obj, status = 200) => ({ status, text: JSON.stringify(obj) });
   const fail = (key, params = {}, text = key, status = 400) => json({ error: text, error_key: key, params }, status);
   const sorted = () => [...files.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const state = () => ({ error: null, phase: "start", app: true, workdir: WORKDIR, files: sorted(), methods: mr.list(), version: VERSION });
   const session = () => ({ session: items, app: true, workdir: WORKDIR, files: sorted(), methods: mr.list(), version: VERSION, commit: "dev" });
   const num = v => (v === null || v === undefined || v === "" ? null : Number(v));
 
-  api.reset = async (scope = "all") => { const a = await rpc(scope === "files" ? { op: "lr_clear", scope, drop: RESET_FILES } : scope === "cold" ? { op: "lr_clear", keep: true } : { op: "lr_clear" }); files.clear(); missing.clear(); causes.clear(); mr.clear(); items = null; hr = lr = false; if (rb.clearNative) rb.clearNative(); return !JSON.parse(a.info || "{}").stay; }; api.reorder = (/** @type {string[]} */ names) => { if (items) { items = inOrder(items, names); rb.noteOrder({ samples: items.map(it => ({ file: it.file })) }); } };      // reorder: the list of the page was put in another order (file-index.js). "files": the reset «Files» finished by the new page (?riparti=file); RESET_FILES travels along for the desktop app's native store. False = the desktop app could not put the last session aside (a full disk): nothing was cleared, the page opens it
+  api.reset = async (scope = "all") => { const a = await rpc(scope === "files" ? { op: "lr_clear", scope, drop: RESET_FILES } : scope === "cold" ? { op: "lr_clear", keep: true } : { op: "lr_clear" }); files.clear(); missing.clear(); causes.clear(); losses.pending.clear(); mr.clear(); items = null; hr = lr = false; if (rb.clearNative) rb.clearNative(); return !JSON.parse(a.info || "{}").stay; }; api.reorder = (/** @type {string[]} */ names) => { if (items) { items = inOrder(items, names); rb.noteOrder({ samples: items.map(it => ({ file: it.file })) }); } };      // reorder: the list of the page was put in another order (file-index.js). "files": the reset «Files» finished by the new page (?riparti=file); RESET_FILES travels along for the desktop app's native store. False = the desktop app could not put the last session aside (a full disk): nothing was cleared, the page opens it
 
   const methodsAgain = () => mr.refresh().catch((/** @type {any} */ e) => told(notify, e.raw));      // their module may not download (no connection): files and notebook open all the same, the next request tries again
 
   api.boot = async (fresh) => {                                          // fresh: «start from scratch» (the database may be held by another tab: it is not read)
     const r = await retryLost(rb, () => rpc({ op: "lr_boot", fresh }));
-    const list = JSON.parse(r.info);
-    for (const [name, file] of r.files || []) rb.noteUpload(name, file); if (!fresh) { await losses.load(); await origins.load(); }
-    for (const f of list) {
-      if (METHOD.test(f.name)) continue;                                           // a method: read on demand
-      if (!/\.mzml$/i.test(f.name)) continue;
-      try {                                                                           // a file whose index was lost (a stopped upload) is indexed again
-        if (f.nat && rb.markNative) rb.markNative(f.name);                            // a sample of a maker's file: «Download .mzML» makes its mzML
-        if (!f.indexed) await rpc({ op: "lr_index", name: f.name });
-        files.set(f.name, JSON.parse((await rpc({ op: "lr_entry", name: f.name })).info));
-      } catch (_) { /* unreadable: it is left out of the list */ }
-    }
+    if (!fresh) await origins.load();
+    const failed = await restoreEntries(rb, rpc, files, r);
+    if (!fresh) await losses.load(failed);
     await methodsAgain();
     if (fresh) return;
     try {
@@ -201,13 +232,14 @@ export function createLr({ rb, notify = () => {} }) {
       for (const [nm, file] of put.files || []) rb.noteUpload(nm, file);
       if (METHOD.test(n)) await mr.refresh();                          // a method: no index, the worker reads it when asked
       else { fase = "index"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "start", 0), "start");      /* the copy is over: the next stage starts */ const made = hit || await rpc({ op: "lr_index", name: n, cen: false }, p => tellIndex(n, nat ? p.frac : mzF(p.size || blob.size, p.phase, p.frac), p.phase, p)), ix = hit || JSON.parse(made.info || "{}"); for (const [nm, file] of made.files || []) rb.noteUpload(nm, file);      /* files: the index did not fit beside the copy, the file is read in place */
-        fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); const was = causes.get(n) || ""; causes.set(n, ix.cause || window.LETTORI_MOD?.causes?.get(n) || convertedCause(n)); if (had || missing.get(n) || BROKEN.has(was) || BROKEN.has(causes.get(n) || "")) await losses.save(); await origins.note(n, nat || typeof CONV === "undefined" ? null : CONV.sources.get(n)); }
+        fase = "open"; if (!nat && !hit) tellIndex(n, mzF(blob.size, "list", 0), "list"); files.set(n, JSON.parse((await rpc({ op: "lr_entry", name: n })).info)); const had = missing.get(n); missing.set(n, (ix.missing || 0) + (window.LETTORI_MOD?.missing?.get(n) || 0)); const was = causes.get(n) || ""; causes.set(n, ix.cause || window.LETTORI_MOD?.causes?.get(n) || convertedCause(n)); if (losses.pending.delete(n) || had || missing.get(n) || BROKEN.has(was) || BROKEN.has(causes.get(n) || "")) await losses.save(); await origins.note(n, nat || typeof CONV === "undefined" ? null : CONV.sources.get(n)); }
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);
       let key = "err.engine.index", params = {}; try { const j = JSON.parse(e.raw); key = j.error_key || key; params = j.params || {}; } catch (__) { const _ = /** @type {Lanciato} */ (__); /* not an engine error */ }
       const raw = String(e && (e.raw || e.message || e) || "").slice(0, 600);      // the original text for the diagnosis (the page cuts paths out)
       if (key === "err.load.cancelled" || key === "err.file.gone" || /^error\.quota/.test(key)) { try { await rpc({ op: "lr_remove", name: n }); } catch (_) { /* nothing was kept */ } files.delete(n); }      // «Cancel», no room, or a file that changed while it was read: no half file stays to fill the browser and be indexed at the next start
       return fail(key, { name: n, ...(key === "error.memoryBudget" ? {} : { fase }), ...params, tappa: fase, raw }, `cannot read the file: ${n}`);      // a memory refusal keeps its own phase (or none: I18N.err picks the text by it); `tappa` is where the loading stopped, for the diagnosis
     } finally { earlyTics.delete(n); }      // the index ends below 100%: the early TIC is not needed once the real one is served
+    keepStored();
     return json({ files: sorted(), methods: mr.list() });
   }
 
@@ -227,6 +259,7 @@ export function createLr({ rb, notify = () => {} }) {
     for (const r of rows) {
       const out = await itemsOf(rpc, r);
       for (const it of out) add.push(it.info);
+      if (out.every(it => onlyTraces(it.info))) continue;
       if (out.some(it => it.hr)) h = true; else l = true;
       if (h && l) return fail("err.hr.mix", {}, "low- and high-resolution files cannot be mixed");
     }
@@ -258,6 +291,7 @@ export function createLr({ rb, notify = () => {} }) {
     const n = safeName(body.name);
     if (!n) return fail("err.file.notAccepted", { name: body.name }, `file type not accepted: ${body.name}`);
     await rpc({ op: "lr_remove", name: n });
+    if (losses.pending.delete(n)) await losses.save();
     files.delete(n); earlyTics.delete(n); await methodsAgain();
     if (items) {
       items = items.filter(it => base(it.file.split("#")[0]) !== n);      // a mixed file's items are named `file#tag`
@@ -271,7 +305,7 @@ export function createLr({ rb, notify = () => {} }) {
   async function fresh(body) {
     items = null; hr = lr = false;
     earlyTics.clear();
-    if (body.fresh) { await rpc({ op: "lr_clear" }); files.clear(); mr.clear(); if (rb.clearNative) rb.clearNative(); }
+    if (body.fresh) { await rpc({ op: "lr_clear" }); files.clear(); missing.clear(); causes.clear(); losses.pending.clear(); mr.clear(); if (rb.clearNative) rb.clearNative(); }
     rb.noteNew(!!body.fresh);
     return json(state());
   }
@@ -313,7 +347,7 @@ export function createLr({ rb, notify = () => {} }) {
       if (path === "/api/spazio") return { status: 200, text: (await rpc({ op: "lr_space", free: u.searchParams.get("derivati") ? "derived" : true })).info };
       if (t === null) return null;
       { const r = await statRoute(path, t, { rpc }); if (r !== undefined) return r; }                       // the statistics of the series: the Rust engine, no file needed
-      if (path === "/api/notebook") { await rpc({ op: "lr_kv_set", key: "notebook", value: t }); return json({ ok: true }); }
+      if (path === "/api/notebook") { await rpc({ op: "lr_kv_set", key: "notebook", value: t }); keepStored(); return json({ ok: true }); }
       const body = JSON.parse(t || "{}");
       { const r = await mr.post(path, body); if (r !== undefined) return r; }
       if (path === "/api/explore") return await explore(body);

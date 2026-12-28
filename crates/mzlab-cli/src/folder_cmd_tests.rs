@@ -78,6 +78,34 @@ fn a_chemstation_file_is_told_from_a_text_of_its_extension() {
     assert_eq!(rows(d.path()), ["QC:data:d", "blank.MS:data:-"]);
 }
 
+/// The runs of Clarity, EZChrom, Isodat and UNICORN, and the files of other programs with their endings.
+#[test]
+fn the_runs_of_other_programs_are_told_by_their_first_bytes() {
+    let d = tree(&[]);
+    let files: [(&str, &[u8]); 9] = [
+        ("a.prm", b"\x5a\xa5\0"),
+        ("a.dat.asc", b"Version:\t3"),
+        ("a.res", b"\x11\x47\x11\x47"),
+        ("a.Result", b"PK\x03\x04"),
+        ("b.dxf", b"\xff\xff\x01"),
+        ("plan.dxf", b"  0\r\nSECTION"),
+        ("model.prm", b"param 1"),
+        ("grid.asc", b"ncols 4"),
+        ("solver.res", b"1 2 3"),
+    ];
+    for (name, b) in files {
+        std::fs::write(d.path().join(name), b).unwrap();
+    }
+    let ours = [
+        "a.Result:data:-",
+        "a.dat.asc:data:-",
+        "a.prm:data:-",
+        "a.res:data:-",
+        "b.dxf:data:-",
+    ];
+    assert_eq!(rows(d.path()), ours);
+}
+
 #[test]
 fn the_command_prints_folder_1_and_has_exit_codes() {
     let d = tree(&["a.mzML", "r.D/data.ms"]);
@@ -151,4 +179,111 @@ fn a_path_without_a_name_gets_the_one_of_its_run() {
     assert_eq!(from("Blank 1.d/.."), None);
     assert_eq!(from("Blank 1.d"), None);
     assert_eq!(named_run(""), None);
+}
+
+#[test]
+fn batch_log_orders_sibling_runs_in_the_cli_and_mcp() {
+    use crate::cmd::mcp::{
+        tests::{call, server, text_of},
+        Share,
+    };
+
+    let mut s = server("batch_order", Share::Tables);
+    let dir = s.root.join("set.B");
+    for name in ["a.d", "c.D", "d,1.d", "e.d"] {
+        fs::create_dir_all(dir.join(name)).unwrap();
+    }
+    fs::write(dir.join("b.csv"), "notes").unwrap();
+    let log = dir.join("batchLOG.CSV");
+    fs::write(
+        &log,
+        concat!(
+            "\u{feff}\"Sample\",\"fILE nAME\"\r\n",
+            "\"two\r\nlines\",\"C:\\batch\\D,1.D\"\r\n",
+            "missing,not-found.d\r\n",
+            "second,/export/c.d\r\n",
+            "duplicate,c.D\r\n",
+            "not a run,b.csv\r\n"
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        batch_order::logged_runs(&log),
+        ["D,1.D", "not-found.d", "c.d"]
+    );
+    let cli = crate::execute(&[
+        "file".into(),
+        "list".into(),
+        dir.to_string_lossy().into_owned(),
+        "--json".into(),
+    ]);
+    assert_eq!(cli.code, 0, "{}", cli.stderr);
+    let doc: Value = serde_json::from_slice(&cli.stdout).unwrap();
+    let names: Vec<_> = doc["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        ["d,1.d", "b.csv", "batchLOG.CSV", "c.D", "a.d", "e.d"]
+    );
+    let reply = call(&mut s, "file_list", r#"{"args":["set.B"]}"#);
+    let mcp: Value = serde_json::from_str(&text_of(&reply)).unwrap();
+    assert_eq!(mcp["items"], doc["items"]);
+}
+
+#[test]
+fn batch_log_fallback_preserves_path_order_and_stays_inside_its_batch() {
+    let d = tree(&[
+        "first.b/a.d/x",
+        "first.b/z.d/x",
+        "second.b/a.d/x",
+        "second.b/z.d/x",
+        "plain/a.d/x",
+        "plain/z.d/x",
+    ]);
+    let names = || {
+        list(d.path())
+            .into_iter()
+            .filter(|i| i.bundle.is_some())
+            .map(|i| i.path)
+            .collect::<Vec<_>>()
+    };
+    let before = names();
+    let log = d.path().join("first.b/BatchLog.csv");
+    for text in [
+        "Sample\nz.d",
+        "File Name\nunknown.d",
+        &format!("File Name\nz.d\n{}", " ".repeat(2 * 1024 * 1024)),
+    ] {
+        fs::write(&log, text).unwrap();
+        assert_eq!(names(), before);
+    }
+    for name in ["first.b", "plain"] {
+        fs::write(d.path().join(name).join("BatchLog.csv"), "File Name\nz.d").unwrap();
+    }
+    assert_eq!(
+        names(),
+        [
+            "first.b/z.d",
+            "first.b/a.d",
+            "plain/a.d",
+            "plain/z.d",
+            "second.b/a.d",
+            "second.b/z.d"
+        ]
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn batch_log_never_follows_a_link() {
+    let d = tree(&["set.b/a.d/x", "set.b/z.d/x"]);
+    let target = d.path().join("other.csv");
+    fs::write(&target, "File Name\nz.d").unwrap();
+    let log = d.path().join("set.b/BatchLog.csv");
+    std::os::unix::fs::symlink(target, &log).unwrap();
+    assert!(batch_order::logged_runs(&log).is_empty());
 }

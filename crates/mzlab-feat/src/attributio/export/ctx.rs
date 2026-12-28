@@ -152,25 +152,40 @@ pub struct FRow<'a> {
     pub rt_note: Option<String>,
 }
 
+fn non_empty(o: Option<&str>) -> Option<&str> {
+    o.map(str::trim).filter(|s| !s.is_empty())
+}
+
 impl FRow<'_> {
     pub fn matched_peaks(&self) -> Option<f64> {
         self.gp.shared_peaks.or(self.f.spec.peaks)
     }
+    /// True when GNPS provides the primary match reference, keeping `inchikey`, `smiles`, and USI on the same source.
+    fn uses_gnps_match(&self) -> bool {
+        non_empty(self.gp.inchikey.as_deref()).is_some()
+            || non_empty(self.f.gnps.smiles.as_deref()).is_some()
+            || non_empty(self.gp.library_uses.as_deref()).is_some()
+    }
     pub fn match_inchikey(&self) -> Option<&str> {
-        self.gp
-            .inchikey
-            .as_deref()
-            .or(self.f.mzlib.inchikey.as_deref())
+        if self.uses_gnps_match() {
+            non_empty(self.gp.inchikey.as_deref())
+        } else {
+            non_empty(self.f.mzlib.inchikey.as_deref())
+        }
     }
     pub fn match_smiles(&self) -> Option<&str> {
-        self.f
-            .gnps
-            .smiles
-            .as_deref()
-            .or(self.f.mzlib.smiles.as_deref())
+        if self.uses_gnps_match() {
+            non_empty(self.f.gnps.smiles.as_deref())
+        } else {
+            non_empty(self.f.mzlib.smiles.as_deref())
+        }
     }
     pub fn ref_uses(&self) -> Option<&str> {
-        self.gp.library_uses.as_deref().or(self.mz_uses.as_deref())
+        if self.uses_gnps_match() {
+            non_empty(self.gp.library_uses.as_deref())
+        } else {
+            non_empty(self.mz_uses.as_deref())
+        }
     }
 }
 

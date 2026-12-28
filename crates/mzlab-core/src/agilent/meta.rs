@@ -222,7 +222,7 @@ pub fn collect(files: &[(&str, &[u8])]) -> Vec<Item> {
     for (name, bytes) in files {
         let lower = name.to_ascii_lowercase();
         let before = out.len();
-        if lower.ends_with(".xml") {
+        if lower.ends_with(".xml") || lower.ends_with(".acmd") {
             if let Some(t) = tree(&text_of(bytes)) {
                 emit(&t, "", name, &mut out);
             }

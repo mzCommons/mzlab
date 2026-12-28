@@ -6,7 +6,7 @@ use mzlab_core::budget::sha256_hex;
 use mzlab_core::error::Result;
 use mzlab_core::flow::value_text;
 use mzlab_core::json::{parse, Value};
-use mzlab_lib::compound::{key_block, name_key, same, Id};
+use mzlab_lib::compound::name_key;
 
 use super::{list, object, text, word};
 use crate::flow_level::{assess, Evidence};
@@ -14,23 +14,92 @@ use crate::flow_level::{assess, Evidence};
 /// The compounds of each query, best first.
 pub(super) type Found = BTreeMap<String, Vec<Compound>>;
 
-/// The best hit of one compound on one query.
+/// Exact structural identity used to keep distinct references separate across library revisions.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct RefId {
+    inchikey: String,
+    smiles: String,
+    name_key: String,
+}
+
+/// The best hit of one reference on one query.
 #[derive(Clone)]
 pub(super) struct Compound {
-    id: Id,
+    id: RefId,
     key: String,
     name: String,
+    inchikey: String,
+    smiles: String,
+    reference: Option<Value>,
+    evidence_scope: Option<Value>,
     score: f64,
     spectrum: String,
     evidence: String,
 }
 
-/// A key that stays the same when a library is built again: the structure, else the name, else the record.
-pub(super) fn key_of(id: &Id, record: &str) -> String {
-    match (id.0.as_str(), id.1.as_str()) {
-        ("", "") => format!("record:{record}"),
-        ("", name) => format!("name:{name}"),
-        (block, _) => block.to_string(),
+/// Returns uppercase bare 14-letter connectivity key or full 27-char InChIKey (`14-10-1`); empty otherwise.
+fn valid_inchikey(raw: &str) -> String {
+    let s = raw.trim();
+    let b = s.as_bytes();
+    let alpha = |range: &[u8]| range.iter().all(u8::is_ascii_alphabetic);
+    let ok = (b.len() == 14 && alpha(b))
+        || (b.len() == 27
+            && alpha(&b[..14])
+            && b[14] == b'-'
+            && alpha(&b[15..25])
+            && b[25] == b'-'
+            && alpha(&b[26..]));
+    if ok {
+        s.to_ascii_uppercase()
+    } else {
+        String::new()
+    }
+}
+
+fn non_null(v: &Value, k: &str) -> Option<Value> {
+    v.get(k).filter(|x| *x != &Value::Null).cloned()
+}
+
+fn ref_id_of(hit: &Value) -> RefId {
+    let pick = |k: &str| match word(hit, k).trim() {
+        "" => hit.get("reference").map_or("", |r| word(r, k).trim()),
+        s => s,
+    };
+    RefId {
+        inchikey: valid_inchikey(pick("inchikey")),
+        smiles: pick("smiles").to_string(),
+        name_key: name_key(word(hit, "name")),
+    }
+}
+
+fn same_ref(a: &RefId, b: &RefId) -> bool {
+    if !a.inchikey.is_empty() || !b.inchikey.is_empty() {
+        let same_ik = !a.inchikey.is_empty() && a.inchikey == b.inchikey;
+        if !same_ik {
+            return false;
+        }
+        return if a.inchikey.len() == 27 {
+            a.smiles.is_empty() || b.smiles.is_empty() || a.smiles == b.smiles
+        } else {
+            a.smiles == b.smiles
+        };
+    }
+    if !a.smiles.is_empty() || !b.smiles.is_empty() {
+        return !a.smiles.is_empty() && a.smiles == b.smiles;
+    }
+    !a.name_key.is_empty() && a.name_key == b.name_key
+}
+
+/// A key that stays the same when a library is built again without collapsing distinct stereoisomers or unkeyed names.
+pub(super) fn key_of(id: &RefId, record: &str) -> String {
+    if !id.inchikey.is_empty() {
+        id.inchikey.clone()
+    } else if !id.smiles.is_empty() {
+        format!("smiles:{}", id.smiles)
+    } else if !id.name_key.is_empty() {
+        format!("name:{}", id.name_key)
+    } else {
+        format!("record:{record}")
     }
 }
 
@@ -52,26 +121,45 @@ pub(super) fn evidence_of(hit: &Value) -> String {
     sha256_hex(value_text(&Value::Obj(own.collect())).as_bytes())
 }
 
-/// The compounds of each query of a `candidates/1`, best first; a compound named before keeps the key it had in `known`.
+/// The references of each query of a `candidates/1`, best first; a reference seen before keeps the key it had in `known`.
 pub(super) fn compounds(hits: &str, known: &Found) -> Result<Found> {
     let doc = parse(hits.as_bytes())?;
     let mut out = Found::new();
     for h in list(&doc, "hits") {
         let query = word(h, "query");
         let mine = out.entry(query.to_string()).or_default();
-        let id: Id = (key_block(word(h, "inchikey")), name_key(word(h, "name")));
-        if mine.iter().any(|c| same(&c.id, &id)) {
+        let id = ref_id_of(h);
+        if mine.iter().any(|c| same_ref(&c.id, &id)) {
             continue;
         }
         let before = of(known, query);
-        let old = before.iter().find(|c| same(&c.id, &id));
-        let key = old.map_or_else(|| key_of(&id, word(h, "id")), |c| c.key.clone());
-        if mine.iter().any(|c| c.key == key) {
-            continue;
+        let old = before.iter().find(|c| same_ref(&c.id, &id));
+        let reserved = |k: &str| {
+            mine.iter().any(|c| c.key == k)
+                || before.iter().any(|c| c.key == k && !same_ref(&c.id, &id))
+        };
+        let mut key = old.map_or_else(|| key_of(&id, word(h, "id")), |c| c.key.clone());
+        if reserved(&key) {
+            let suffix = if !id.smiles.is_empty() {
+                id.smiles.as_str()
+            } else {
+                word(h, "id")
+            };
+            key = format!("{key}|{suffix}");
+            if reserved(&key) {
+                key = format!("{key}|{}", word(h, "id"));
+            }
+            if reserved(&key) {
+                continue;
+            }
         }
         mine.push(Compound {
             key,
             name: word(h, "name").to_string(),
+            inchikey: word(h, "inchikey").trim().to_string(),
+            smiles: word(h, "smiles").trim().to_string(),
+            reference: non_null(h, "reference"),
+            evidence_scope: non_null(h, "evidence_scope"),
             score: h.get("score").and_then(Value::f64).unwrap_or(0.0),
             spectrum: match word(h, "id") {
                 "" => word(h, "name").to_string(),
@@ -92,7 +180,7 @@ pub(super) fn of<'a>(all: &'a Found, query: &str) -> &'a [Compound] {
 pub(super) fn candidates(list: &[Compound]) -> Value {
     let rank = |s: f64| 1 + list.iter().filter(|c| c.score > s).count();
     let one = |c: &Compound| {
-        object(vec![
+        let mut fields = vec![
             ("key", text(&c.key)),
             ("name", text(&c.name)),
             ("score", Value::Num(c.score)),
@@ -106,7 +194,20 @@ pub(super) fn candidates(list: &[Compound]) -> Value {
                 }),
             ),
             ("evidence", text(&c.evidence)),
-        ])
+        ];
+        if !c.inchikey.is_empty() {
+            fields.push(("inchikey", text(&c.inchikey)));
+        }
+        if !c.smiles.is_empty() {
+            fields.push(("smiles", text(&c.smiles)));
+        }
+        if let Some(r) = &c.reference {
+            fields.push(("reference", r.clone()));
+        }
+        if let Some(s) = &c.evidence_scope {
+            fields.push(("evidence_scope", s.clone()));
+        }
+        object(fields)
     };
     Value::Arr(list.iter().map(one).collect())
 }

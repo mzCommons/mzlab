@@ -63,7 +63,7 @@ See also: [`table compare`](#table-compare), `spectrum get`.
 
 ## `table row`
 
-Row, ions by mass, XICs, MS1, MS2.
+Row, ions, XICs, MS1, MS2.
 
 ```
 mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]
@@ -165,9 +165,9 @@ mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] 
 |---|---|---|
 | `--id` | string | step or channel id |
 | `--add` | string | tag word |
-| `--remove` | string | tag word |
+| `--remove` | string | remove |
 | `--undo` | bool | last edit |
-| `--list` | bool | list names |
+| `--list` | bool | list |
 | `--dry-run` | bool | check only |
 | `--tags` | path | tags/1 file |
 | `--actor` | string | user, auto, agent |
@@ -196,6 +196,8 @@ mzlab-cli table mobility TABLE FILE...
 | `--ppm` | string | ppm |
 | `--set` | set | NAME=VALUE |
 | `--samples` | path | samples/1 file |
+| `--isomers` | string | new .mzfeat |
+| `--dry-run` | bool | check only |
 | `--format` | json\|csv | format |
 | `--out` | path | output file |
 
@@ -281,7 +283,7 @@ mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--kind` | areas\|cells\|candidates\|decisions\|fbmn | which file |
-| `--table` | string | feature table |
+| `--table` | string | table |
 | `--tsv` | bool | tabs |
 | `--out` | path | output file |
 
@@ -365,7 +367,7 @@ See also: [`table slots`](#table-slots), `dad spectrum`, `dad delay`, [`table ca
 
 ## `table pair`
 
-Polarity pairs by mass, RT.
+Polarity pairs.
 
 ```
 mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]

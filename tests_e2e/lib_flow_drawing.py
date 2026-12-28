@@ -20,3 +20,97 @@ def check_drawing(pg, page):
     pg.evaluate("window.both = true; window.event({group:'one',passo:'det',stato:'running',parte:2,di:2})")
     expect(canvas).to_have_accessible_name("2,400 signals in 2 of 2 files")
     pg.evaluate("window.both = false")
+
+
+def check_activity(pg):
+    """A silent worker never earns progress. Exercise the same bar in both shells."""
+    pg.evaluate("""() => {
+        const host = document.createElement("div");
+        document.body.append(host);
+        const guide = {host, visible: () => true};
+        const choice = {request:{files:[]}, plans:[{id:"one",plan:{steps:[{id:"link",step:"tp.link@1"}]}}]};
+        const F = {nameOf: () => ["Link product spectra"]};
+        window.beginLink = () => {
+            window.link = QTOOLS.guided.wait.show(guide, F, choice, () => window.cancelledLink = true);
+            link.event({group:"one", passo:"link", stato:"running", frac:.25});
+        };
+        window.endLink = () => link.end(host, "Finished");
+        beginLink();
+    }""")
+    bar = pg.locator("#flow-running")
+    expect(bar).to_have_attribute("data-activity", "live")
+    expect(bar.locator("output")).to_have_text("25 %")
+    pg.emulate_media(reduced_motion="reduce")
+    assert bar.evaluate("e=>getComputedStyle(e,'::after').animationName") == "none"
+    pg.evaluate("performance.now = () => Performance.prototype.now.call(performance) + 61000")
+    expect(bar).to_have_attribute("data-activity", "stale")
+    expect(bar).to_contain_text("No update for")
+    expect(bar.locator("output")).to_have_text("25 %")
+    assert bar.evaluate("e=>e.scrollWidth <= e.clientWidth")
+    pg.evaluate("link.event({group:'one',passo:'link',stato:'running',frac:.3})")
+    expect(bar).to_have_attribute("data-activity", "live")
+    expect(bar.locator("output")).to_have_text("30 %")
+    bar.get_by_role("button", name="Cancel").press("Enter")
+    assert pg.evaluate("window.cancelledLink")
+    expect(bar.locator(".flow-clock")).to_be_empty()
+    pg.evaluate("endLink()")
+    for state in ("done", "error", "cancelled", "refused"):
+        pg.evaluate("state=>{beginLink(); link.event({group:'one',passo:'link',stato:state})}", state)
+        expect(bar.locator(".flow-clock")).to_be_empty()
+        if state != "done":
+            expect(bar.locator("output")).to_have_text("25 %")
+            expect(bar).to_contain_text("Flow cancelled." if state == "cancelled" else "Flow could not finish.")
+        assert not bar.evaluate("e=>e.hasAttribute('data-activity')")
+        pg.evaluate("endLink()")
+        expect(bar).to_have_count(0)
+    pg.evaluate("delete performance.now")
+
+
+PARENT_DRAW = """
+export async function ask(request, kind) {
+  const {spec} = JSON.parse(request);
+  if (kind !== "draw") throw Error(kind);
+  (window.drawn ||= []).push(spec);
+  if (window.holdDrawing) await new Promise(resolve => window.finishDrawing = resolve);
+  if (window.drawError) throw Error("offline");
+  return JSON.stringify({svg:'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path d="M0 0L20 20"/></svg>'});
+}"""
+
+
+def check_parent_preview(pg, modal, field, said):
+    """One drawing for both groups. A late draw cannot replace an edited parent."""
+    preview = modal.get_by_role("img", name="Parent structure")
+    typed = "C[C@H](O)C(=O)O"
+    field.fill(typed)
+    field.press("Tab")
+    expect(preview).to_be_visible()
+    expect(preview).to_have_count(1)
+    expect(said).to_contain_text("[M-H]-")
+    assert pg.evaluate("window.asked.tp.query") == typed
+    assert pg.evaluate("window.drawn.at(-1)") == "C[CH](O)C(=O)O"
+    pg.evaluate("""window.pickMolecule({id:"st", name:"Synthetic", formula:"C4H8", smiles:"C/C=C/C"})""")
+    pg.wait_for_function("window.drawn.at(-1) === 'C-C=C-C'")
+    assert pg.evaluate("window.asked.tp.candidates[0].smiles") == "C/C=C/C"
+    field.fill(typed)
+    field.press("Tab")
+    expect(preview).to_be_visible()
+    field.fill("C3H6O3")
+    expect(preview).to_have_count(0)
+    field.press("Tab")
+    expect(said).to_contain_text("Rules that need a structure are not used")
+    expect(preview).to_have_count(0)
+    pg.evaluate("window.holdDrawing = true")
+    field.fill(typed)
+    field.press("Tab")
+    pg.wait_for_function("!!window.finishDrawing")
+    field.fill("Twin")
+    pg.evaluate("window.holdDrawing = false; window.finishDrawing()")
+    field.press("Tab")
+    expect(said.get_by_role("button").first).to_be_visible()
+    expect(preview).to_have_count(0)
+    pg.evaluate("window.drawError = true")
+    field.fill(typed)
+    field.press("Tab")
+    expect(modal.get_by_text("Parent structure preview unavailable.")).to_be_visible()
+    pg.evaluate("window.drawError = false")
+    return preview

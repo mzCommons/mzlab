@@ -53,7 +53,7 @@ mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--ms1` | path | MS1 |
+| `--ms1` | path | ms1 |
 | `--request` | string | JSON |
 | `--out` | path | output file |
 

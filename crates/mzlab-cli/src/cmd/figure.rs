@@ -3,7 +3,9 @@ use std::fs::File;
 use std::io::Read;
 
 use mzlab_core::error::{Error, Result};
-use mzlab_core::figure_scene::input::{encode_pdf, encode_svg, Export, MAX_INPUT_BYTES};
+use mzlab_core::figure_scene::input::{
+    encode_pdf, encode_pptx, encode_svg, Export, MAX_INPUT_BYTES,
+};
 use mzlab_core::figure_tiff::{Layout, TiffError};
 use mzlab_core::jsonb::{text, write, Obj};
 
@@ -12,7 +14,7 @@ use crate::Outcome;
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "file figure",
-    "mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file",
+    "mzlab-cli file figure INPUT --format pdf|svg|pptx|tiff [--width W --height H --dpi N] --out PATH [--json]   frozen figure file",
     run,
 )
 .schema("figure-export/1")
@@ -20,12 +22,13 @@ pub(crate) static TABLE: &[Entry] = &[Entry::new(
 
 const HELP: &str = r#"mzlab-cli file figure: export one vector scene or frozen RGBA8 raster.
 
-usage: mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]
+usage: mzlab-cli file figure SCENE.json --format pdf|svg|pptx --out PATH [--json]
        mzlab-cli file figure PIXELS.rgba --format tiff --width W --height H --dpi N --out PATH [--json]
 
   SCENE.json  UTF-8 JSON (up to 8 MiB), with dpi and scene. Positions are canvas pixels from the top left.
   --format pdf  PDF 1.4 with printable ASCII labels. Each pixel is 72 / dpi points.
   --format svg  UTF-8 SVG in canvas pixels. DPI (1 to 65535) does not rescale the viewBox. Fonts resolve locally.
+  --format pptx  PowerPoint, one 16:9 slide. Lines and labels are shapes that can be edited, scaled to fill the slide.
   --format tiff  LZW TIFF, or uncompressed when LZW would be larger. PIXELS.rgba contains exactly
                  W * H * 4 bytes, top row first, straight RGBA8, with no header or padding.
                  The file has no alpha channel when every pixel is opaque. DPI sets both
@@ -116,8 +119,9 @@ fn run(args: Vec<String>) -> Outcome {
     let format = match p.all("--format").as_slice() {
         ["pdf"] => "pdf",
         ["svg"] => "svg",
+        ["pptx"] => "pptx",
         ["tiff"] => "tiff",
-        _ => return Outcome::fail("file figure needs --format pdf, svg or tiff"),
+        _ => return Outcome::fail("file figure needs --format pdf, svg, pptx or tiff"),
     };
     // The global output guard checks input aliases for positional paths.
     if src.is_empty() || src.starts_with('-') {
@@ -146,10 +150,10 @@ fn run(args: Vec<String>) -> Outcome {
         {
             return Outcome::fail("--width, --height and --dpi are only for TIFF");
         }
-        let encode = if format == "svg" {
-            encode_svg
-        } else {
-            encode_pdf
+        let encode = match format {
+            "svg" => encode_svg,
+            "pptx" => encode_pptx,
+            _ => encode_pdf,
         };
         read_scene(src).and_then(|s| encode(&s))
     };
@@ -205,6 +209,14 @@ fn figure_pdf_keeps_the_summary_separate_and_rejects_bad_input_before_writing() 
     assert!(xml.starts_with("<svg ") && xml.contains("<polyline "));
     assert_eq!(summary["format"], "svg");
     assert_eq!(summary["bytes"], xml.len());
+    let slides = dir.path().join("plot.pptx");
+    let saved = export("pptx", slides.to_str().unwrap());
+    assert_eq!(saved.code, 0, "{}", saved.stderr);
+    let summary: serde_json::Value = serde_json::from_slice(&saved.stdout).unwrap();
+    let bytes = std::fs::read(slides).unwrap();
+    assert!(bytes.starts_with(b"PK"));
+    assert_eq!(summary["format"], "pptx");
+    assert_eq!(summary["bytes"], bytes.len());
     let ok = export("pdf", output);
     assert_eq!(ok.code, 0, "{}", ok.stderr);
     let bytes = std::fs::read(&pdf).unwrap();

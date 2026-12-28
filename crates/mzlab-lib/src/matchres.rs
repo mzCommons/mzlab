@@ -69,6 +69,12 @@ pub struct SpectrumMatch {
     pub accession: String,
     /// The full InChIKey of this library spectrum (the compound's own is its first block): the tab links PubChem and CompTox with it.
     pub inchikey: String,
+    /// Original name and SMILES of this exact library spectrum, paired with `inchikey` (never borrowed across grouped hits).
+    pub name: String,
+    pub smiles: String,
+    /// Reference from this spectrum's own name, before compounds are grouped.
+    pub(crate) reference_ccs: Option<f64>,
+    pub ccs_delta_pct: Option<f64>,
     pub score: f64,
     pub score_kind: &'static str,
     pub reverse: f64,
@@ -150,7 +156,7 @@ pub struct MatchParams {
     pub analogs: bool,
     pub analog_max_delta: f64,
     pub min_matched: usize,
-    /// Fewest shared peaks for an identity candidate, 0 or 1: a spectrum that only matches the precursor mass (no shared peak) is not a candidate; 0 keeps them.
+    /// Identity hits normally need a shared peak and a best score of at least 0.1. Set to 0 to keep weak hits too.
     pub min_shared: usize,
     pub lib_names: Vec<String>,
     /// Retention time (minutes) and chromatography of the query: they only give a retention hint, never a filter.
@@ -224,12 +230,43 @@ impl MatchResult {
     }
 }
 
+/// The [CCS=...] annotation retained in library names (also recognised by Attributio).
+pub fn reference_ccs(name: &str) -> Option<f64> {
+    let (_, tail) = name.split_once("[CCS=")?;
+    let (value, rest) = tail.split_once(']')?;
+    if rest.contains("[CCS=") {
+        return None;
+    }
+    ccs_value(value)
+}
+
+pub(crate) fn ccs_value(value: &str) -> Option<f64> {
+    let value = value.trim();
+    let n = value
+        .strip_suffix("Å²")
+        .unwrap_or(value)
+        .trim()
+        .parse::<f64>()
+        .ok()?;
+    (n.is_finite() && n > 0.0).then_some(n)
+}
+
+/// Signed error relative to the library value. Only evidence, never a ranking term.
+pub fn ccs_delta_pct(observed: f64, reference: f64) -> Option<f64> {
+    let delta = (observed - reference) / reference * 100.0;
+    (observed > 0.0 && reference > 0.0 && delta.is_finite()).then_some(delta)
+}
+
 fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
     SpectrumMatch {
         lib,
         index,
         accession: meta.accession.clone(),
         inchikey: meta.inchikey.clone(),
+        name: meta.name.clone(),
+        smiles: meta.smiles.clone(),
+        reference_ccs: reference_ccs(&meta.name),
+        ccs_delta_pct: None,
         score: 0.0,
         score_kind: "",
         reverse: 0.0,
@@ -296,7 +333,7 @@ fn lib_kind<S: Source>(set: &LibSet<S>, k: u16) -> Kind {
 }
 
 /// Searches the libraries of `p.mask` (identity in the exact window, then analogues) and groups the spectra by compound: exact first, then analogues,
-/// then in silico, each by best score; at most `p.top_compounds` compounds.
+/// then in silico, each by best score; keep all compounds tied at the requested rank.
 pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Result<MatchResult> {
     let pol = if p.pol != 0 { p.pol } else { q.pol };
     let per = p.top_compounds.max(1) * 3;
@@ -351,7 +388,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         }
     }
     let mut compounds = group_by_compound(set, found);
-    compounds.truncate(p.top_compounds.max(1));
+    group::limit(&mut compounds, p.top_compounds.max(1));
     specific::fill(set, p, pol, &mut compounds)?;
     let libraries = lib_refs(set, p);
     damaged.sortc_by(|a, b| a.cmp(b));

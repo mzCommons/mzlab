@@ -83,9 +83,14 @@ fn ions(b: &[u8], at: usize) -> Vec<(f64, f64)> {
     (0..PLACES).map_while(ion).collect()
 }
 
-/// The curves of the positive and of the negative scans, from the first tuning that has them.
+/// The curves of the positive and of the negative scans, from the first tuning that has them. A tuning that a copy cut short holds in part is not used: its table would
+/// lack ions, and the curve would be another.
 pub(super) fn read(ole: &Ole) -> [Option<Calibration>; 2] {
-    let results: Vec<Vec<u8>> = STREAMS.iter().filter_map(|n| ole.read(n)).collect();
+    let results: Vec<Vec<u8>> = STREAMS
+        .iter()
+        .filter(|n| !ole.is_lost(n))
+        .filter_map(|n| ole.read(n))
+        .collect();
     [TABLE, TABLE + POLARITY].map(|at| {
         let mut curves = results.iter().map(|b| Calibration::through(&ions(b, at)));
         curves.find_map(|c| c)

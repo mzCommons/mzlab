@@ -48,12 +48,26 @@ function setTab(t, quiet, motivo) {
 function ensureLayout() {
   // every type with a visible file gets its block, placed under the ones already there (also the type just opened by a click in the list)
   if (lrTog()) ensureBlocks();
+  // high resolution: the experiments share their panels, only the ones of the detector traces are apart
+  else if (E.panels.some((/** @type {Pannello} */ p) => p.tab === "trace")) ensureBlocks([E.tab]);
   // a block is made only for a type with a visible file: no empty panels
   else if (tabFiles().some((/** @type {MzFile} */ f) => f.vis) && !E.panels.some((/** @type {Pannello} */ p) => p.tab === E.tab)) defaultLayoutTab(E.tab);
+  ensureTraces();
+}
+/** does the file hold the trace this chromatogram plots (the UV, the trace of a detector)? */
+const holdsTrace = (/** @type {Pannello} */ p, /** @type {MzFile} */ f) => p.kind === "pda" ? !!f.pda : !!analogOf(f, p.kind);
+// the files with only detector traces: runs with the same detector share a chromatogram, one with another detector gets its own under it
+function ensureTraces() {
+  E.files.filter((/** @type {MzFile} */ f) => f.vis && !f.gone && ESP.traces(f)).forEach((/** @type {MzFile} */ f) => {
+    if (E.panels.some((/** @type {Pannello} */ p) => p.type === "chrom" && p.tab === "trace" && holdsTrace(p, f))) return;
+    const y = E.panels.reduce((/** @type {number} */ m, /** @type {Pannello} */ q) => Math.max(m, q.y + q.h + 24), 0);
+    STATO.conScheda("trace", () => addPanel("chrom", { tab: "trace", kind: ESP.segnale(f), x: 0, y, w: hostWidth(), h: 420, full: true }), "blocks");
+  });
 }
 // every experiment type that has files gets its block (its starting layout) under the ones already on the page
-function ensureBlocks() {
-  ESP.ids.forEach((/** @type {string} */ t) => {
+function ensureBlocks(ids = ESP.ids) {
+  ids.forEach((/** @type {string} */ t) => {
+    if (t === "trace") return;      // ensureTraces()
     // a type whose files are all closed has no block until one of them is opened
     if (!tabFiles(t).some((/** @type {MzFile} */ f) => f.vis) || E.panels.some((/** @type {Pannello} */ p) => p.tab === t)) return;
     const before = new Set(E.panels);
@@ -130,23 +144,61 @@ function ticSpecHeights(trio = false) {
   const dp = Q("#dpanels"), top = dp.offsetParent ? dp.getBoundingClientRect().top + scrollY : Q("header").getBoundingClientRect().height + 84;
   return firstPlotHeights(innerHeight - top - 42, pnlGap(), trio);
 }
-/** The plots of each automatic layout with the heights it gave them. @type {{ plots: Pannello[], h: number[] }[]} */
-const TILED = [];
-/** A tablet turned: the plots still at their automatic heights take those of the new position, as a file opened in it. One resized by hand, closed or put beside another keeps its group as it is. */
-function turnHeights() {
-  let changed = false;
-  for (const g of TILED.splice(0)) {
-    const st = stackOrder();
-    if (g.plots.some((p, i) => !E.panels.includes(p) || p.h !== g.h[i] || LAYOUT.inRiga(p, st))) continue;
-    const [chart, spectrum] = ticSpecHeights(g.plots.length > 2);
-    g.plots.forEach((p, i) => { p.h = i ? spectrum : chart; });
-    TILED.push({ plots: g.plots, h: g.plots.map(p => p.h) }); changed = true;
-  }
-  if (!changed) return;
-  relayout(); fitHost(); uiSave();      // each plot is drawn again by its size observer
+// Only the panels created by a default layout participate. A saved or hand-sized
+// layout keeps its own geometry. Never use a previous expansion as the baseline.
+/** @type {WeakMap<Pannello, number>} */
+const autoPlotHeight = new WeakMap();
+let plotFitFrame = 0;
+function schedulePlotFit() {
+  if (!plotFitFrame) plotFitFrame = FRAME.next(fitAutomaticPlots);
 }
-// screen.orientation, not the shape of the window: the keyboard on the screen makes an upright tablet wider than tall. The wait lets the bars and the page take their new size
-globalThis.screen?.orientation?.addEventListener?.("change", () => setTimeout(turnHeights, 300));
+function fitAutomaticPlots() {
+  plotFitFrame = 0;
+  const dp = Q("#dpanels");
+  /** @type {Pannello[]} */ const plots = stackOrder();
+  if (!dp.offsetParent || !plots.length || plots.length !== E.panels.length) return;
+  if (plots.some(p => autoPlotHeight.get(p) !== p.h || LAYOUT.inRiga(p, plots) || p.el.classList.contains("max"))) return;
+  const rect = dp.getBoundingClientRect(), scale = rect.width / dp.offsetWidth;
+  if (!scale) return;
+  // Keep 4px of bare page below the 16px fitHost gutter for outside taps on iPad.
+  const padding = parseFloat(getComputedStyle(Q("#v-data")).paddingBottom) || 0;
+  const gaps = plots.slice(1).reduce((sum, p, i) => sum + gapAfter(plots[i], p), 0);
+  const room = Math.floor((innerHeight - rect.top - scrollY) / scale - padding - 16 - 4 - gaps);
+  const n = plots.length, base = Math.max(190, Math.floor(room / n));
+  const extra = Math.max(0, room - base * n);
+  // Wrapped touch controls can leave less than the canvas minimum inside the
+  // clipped card. Measure before writing heights and let the page scroll.
+  const floors = plots.map(p => {
+    const min = parseFloat(getComputedStyle(p.cv).minHeight) || 0;
+    return Math.ceil(p.cv.offsetTop + min + p.el.offsetHeight - p.el.clientHeight);
+  });
+  let changed = false;
+  plots.forEach((p, i) => {
+    const h = Math.max(floors[i], base + (i < extra ? 1 : 0));
+    if (p.h === h) return;
+    p.h = h; autoPlotHeight.set(p, h); changed = true;
+  });
+  if (changed) { relayout(); fitHost(); } // the existing size observers redraw the canvases
+}
+let watchingPlotSize = false;
+// Crossing the dock breakpoint can paint before the window resize listener.
+function fitPlotHeightsNow() {
+  if (!watchingPlotSize) return;
+  FRAME.cancel(plotFitFrame);
+  fitAutomaticPlots();
+}
+function trackAutomaticPlots(/** @type {Pannello[]} */ plots) {
+  if (!watchingPlotSize) {
+    // Fit heights alongside fitWidth, before drawSized paints the next frame.
+    addEventListener("resize", fitPlotHeightsNow);
+    document.addEventListener("fullscreenchange", schedulePlotFit);
+    FRAME.ro(Q("#v-workspace"), schedulePlotFit);
+    FRAME.ro(Q("#dpanels"), schedulePlotFit);
+    watchingPlotSize = true;
+  }
+  for (const p of plots) autoPlotHeight.set(p, p.h);
+  schedulePlotFit();
+}
 /** Where the panels of a new type of data start: at the top as always, but under a page with panels put side by side by hand, or they came in the middle of a row and broke it. */
 const newTop = () => { const st = stackOrder(); return st.some((/** @type {Pannello} */ q) => LAYOUT.inRiga(q, st)) ? maxOf(st.map((/** @type {Pannello} */ q) => q.y + q.h)) + 24 : 0; };
 function defaultLayoutTab(/** @type {string} */ t) {
@@ -155,7 +207,7 @@ function defaultLayoutTab(/** @type {string} */ t) {
     const nodi = !!ESP.voce(t)?.nodi, f0 = tabFiles(t)[0];
     // chromatogram + linked spectrum must both fit in the window (a laptop at 1280x720 would push the spectrum below the fold and the arrows need both in view)
     const trio = !nodi && !!window.DDA && DDA.trio(f0);
-    const dp = Q("#dpanels"), g = pnlGap(), [hc, hs] = ticSpecHeights(trio), top = newTop();
+    const g = pnlGap(), [hc, hs] = ticSpecHeights(trio), top = newTop();
     // the panels drawn while the file was indexed (tic-provvisorio.js) become these: same canvases, zoom and cursor
     const early = !nodi && /** @type {any} */ (window).TICPROV?.adopt(t, f0, w, hc, hs, trio);
     const c = early?.c || addPanel("chrom", { tab: t, x: 0, y: top, w, h: hc, full: true });
@@ -163,26 +215,7 @@ function defaultLayoutTab(/** @type {string} */ t) {
     const product = early?.s2 || (trio ? DDA.make(c, sp) : null);
     // an MSn infusion starts on its richest node (the TIC of the node and its mean spectrum)
     if (nodi) INF.layout(c, sp, f0); else if (!(/** @type {any} */ (window).TICPROV?.spectrumAt(c, sp, f0))) apexSpectrum(c, sp);      // spectrumAt: the scan chosen on the provisional TIC
-    // once the graphs are on screen the real top of the page is known (a wrapped toolbar moves it): correct the heights then
-    let tries = 0;
-    const plots = product ? [c, sp, product] : [c, sp], initial = plots.map(p => p.h), tiled = { plots, h: initial };
-    // a layout whose plots are all closed is let go: the list held every panel of a long session
-    for (const g of TILED.splice(0)) if (g.plots.some(p => E.panels.includes(p))) TILED.push(g);
-    TILED.push(tiled);
-    const fix = () => {
-      // the student already resized them
-      if (plots.some((p, i) => !E.panels.includes(p) || p.h !== initial[i])) return;
-      if (!dp.offsetParent) { if (++tries < 60) FRAME.next(fix); return; }
-      const av = innerHeight - (dp.getBoundingClientRect().top + scrollY) - 14;
-      const gap = pnlGap();
-      if (plots.reduce((sum, p) => sum + p.h, 0) + gap * (plots.length - 1) <= av) return;
-      const [chart, spectrum] = firstPlotHeights(av, gap, !!product);
-      c.h = chart; sp.h = spectrum;
-      if (product) product.h = spectrum;
-      tiled.h = plots.map(p => p.h);
-      relayout(); fitHost(); plots.forEach(p => draw(p));
-    };
-    FRAME.next(fix);
+    trackAutomaticPlots(product ? [c, sp, product] : [c, sp]);
     // high-resolution bench: product ions that are not a DDA (infusion MSn, PRM) get their own cells under the survey
     if (window.BANCO) BANCO.afterLayout();
   } else if (t === "ms2") {
@@ -190,7 +223,7 @@ function defaultLayoutTab(/** @type {string} */ t) {
     // ONE pair (chromatogram + spectrum) for the first precursor of a shown file (one of a hidden file draws nothing); the list on the left switches it
     const e0 = exps.find(e => e.files.has(f0.k));
     const list = e0 ? [{ ...e0, k: f0.k }] : exps.length ? exps.slice(0, 1) : [{ prec: null, k: f0.k }];
-    list.forEach(e => { addMs2Pair(e, y); y += 550; });
+    list.forEach(e => { const c = addMs2Chrom(e, y); trackAutomaticPlots([c, addMs2Spec(c, e, y + 260)]); y += 550; });
   } else if (t === "mrm") {
     if (E._mrmLoading) return; E._mrmLoading = true;
     calLoad().catch(() => {}).then(async () => {
@@ -204,6 +237,7 @@ function defaultLayoutTab(/** @type {string} */ t) {
       // the student's last choice of channels when the samples shown have some of them, otherwise the quantifier / qualifier
       const w2 = hostWidth(), keys = [CAL.quant, CAL.qual].filter(Boolean), mem = mrmRecall(shown);
       const pn = addPanel("mrm", { tab: "mrm", tr: mem ?? (keys.length ? keys : ""), title: window.SIMUI && SIMUI.allSim() ? "@sim" : PT.mrm, x: 0, y: newTop(), w: w2, h: 420, full: true, imode: "man", intf: "all", intfFixed: true });
+      trackAutomaticPlots([pn]);
       pn._trAuto = pn.tr;   // what the layout chose is not the student's choice: it is not remembered
       relayout(); fitHost(); uiSave();
     });

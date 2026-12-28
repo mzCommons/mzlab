@@ -1,6 +1,7 @@
 """Garbage sweep of the typed numeric fields (mzlab/web/campi.js): every visible field of a scope gets letters, 1e999, «12abc», «1,2.3», empty, a number
 outside its bounds, a decimal where a whole number is due and a «from» above its «to»; each must be refused with one note (role=status), the old value
 back, aria-invalid set and the state given by `state` (a JS expression) unchanged."""
+import json
 from lib import wait_for_js
 
 NOTE = """(x => { const box = x.closest('.cpop, .sp-pop') || x.closest('.pnl'); const m = box ? box.querySelector(':scope > .xr-msg')
@@ -40,7 +41,9 @@ def sweep(pg, scope, state="''"):
             assert any(msg.startswith(t) for t in texts), f"{scope} {sel} {g!r}: note {msg!r}"
             assert pg.locator(sel).input_value() == before, f"{scope} {sel} {g!r}: value {pg.locator(sel).input_value()!r}, was {before!r}"
             assert pg.get_attribute(sel, "aria-invalid") == "true", f"{scope} {sel} {g!r}: aria-invalid"
-            assert pg.evaluate(state) == st0, f"{scope} {sel} {g!r}: the state changed"
+            # «11» in a field up to 10 is a good «1» for a moment: a live view may work on it, and must come back to the old value with the field
+            try: wait_for_js(pg, f"JSON.stringify(({state}) ?? null) === JSON.stringify({json.dumps(st0)})", 5000)
+            except TimeoutError: raise AssertionError(f"{scope} {sel} {g!r}: the state changed: {st0!r} -> {pg.evaluate(state)!r}")
     return len(fs)
 
 

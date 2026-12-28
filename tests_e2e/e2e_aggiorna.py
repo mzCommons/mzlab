@@ -67,6 +67,38 @@ try:
             assert pg.evaluate("__calls").count("update_restart") == 1
             assert "update-progress" not in pg.evaluate("Object.keys(__handlers)"), "the progress listener must be removed"
         step("Download applies the update, then Restart restarts", apply)
+        def restarts(): return pg.evaluate("__calls.filter(c => c === 'update_restart').length")
+        def polls(n): pg.wait_for_function("n => __calls.filter(c => c === 'selfupdate_busy').length >= n", arg=n, timeout=20000)      # the app looks at its jobs once a second
+        def ready(busy):
+            # downloaded, with the jobs the app would report
+            pg.evaluate("document.getElementById('updbox')?.remove()")
+            pg.evaluate("b=>{window.__calls=[];window.__reply={update_check:{status:'available',files:1,bytes:1000},update_apply:{status:'ready'},selfupdate_busy:b}}", busy)
+            pg.evaluate("DESKUPD.check(false)"); pg.wait_for_function("(document.getElementById('updbox')?.innerText || '').includes('Update ready')")
+        def alone():
+            ready({"total": 0}); assert "restarts by itself" in box(), box()
+            pg.wait_for_function("__calls.includes('update_restart')", timeout=15000); assert restarts() == 1
+            assert pg.evaluate("localStorage.getItem('mzlab.upd.reopen')") is None, "nothing was open: nothing to bring back"
+        step("with nothing at work the app restarts by itself after the download", alone)
+        def waits():
+            ready({"total": 1}); pg.wait_for_function("document.getElementById('updbox').innerText.includes('work in progress')", timeout=10000)
+            assert pg.query_selector("#updbox [data-a=restart]") is None, "no button that cuts a running job"
+            polls(5); assert restarts() == 0, "restarted during a job"
+            pg.evaluate("window.__end = LAVORI.hold('flow'); window.__reply.selfupdate_busy = { total: 0 }"); polls(9); assert restarts() == 0, "a job of the page counts too"
+            pg.evaluate("__end()"); pg.wait_for_function("__calls.includes('update_restart')", timeout=10000)
+        step("a running job is waited for, then the app restarts", waits)
+        def unsaved():
+            pg.evaluate("import(new URL('static/dirty-registry.js', location.href).href).then(m => { window.__dirty = true; m.register({ id: 'try', label: 'Try', refresh: async () => window.__dirty, save: async () => true, confirm: async () => false }); })")
+            ready({"total": 0}); pg.wait_for_function("document.getElementById('updbox').innerText.includes('work is saved')", timeout=10000)
+            pg.click("#updbox [data-a=restart]"); polls(pg.evaluate("__calls.filter(c => c === 'selfupdate_busy').length") + 2); assert restarts() == 0, "the user chose to stay"
+            pg.evaluate("window.__dirty = false"); pg.wait_for_function("__calls.includes('update_restart')", timeout=15000)
+        step("unsaved work is waited for and a click asks about it first", unsaved)
+        def not_now():
+            ready({"total": 0}); pg.click("#updbox [data-a=close]"); pg.evaluate("new Promise(r => setTimeout(r, 5000))")
+            assert restarts() == 0 and box() == "", "«Not now» stops the restart"
+            ready({}); pg.wait_for_function("document.getElementById('updbox').innerText.includes('restart the program')", timeout=10000); pg.evaluate("new Promise(r => setTimeout(r, 4000))")
+            assert restarts() == 0, "an app that cannot tell its jobs waits for the click"
+            pg.click("#updbox [data-a=close]")
+        step("«Not now» stops the restart; an older app keeps the button", not_now)
         def apply_error():
             manual({"status": "available", "files": 1, "bytes": 1000}, {"status": "error", "error_key": "update.error.hash"})
             pg.wait_for_selector("#updbox [data-a=close]")      # the error text comes from a lazy module: wait for it, not a fixed time
@@ -197,6 +229,11 @@ try:
             assert pg.query_selector("#updchip") is None
             pg.click("#relbox button:last-child"); pg.wait_for_selector("#updchip")
             su({"status": "newer", "version": "8.1.0"}, force=False); pg.wait_for_selector("#updchip"); assert pg.query_selector("#relbox") is None, "box seen: next start shows the chip"
+            su({"status": "newer", "version": "8.1.1"}, force=False); pg.wait_for_selector("#updchip"); assert pg.query_selector("#relbox") is None, "a version in the week of the last box: only the chip"
+            assert pg.evaluate("localStorage.getItem('mzlab.rel.box.seen')") == "8.1.0", "8.1.1 had no box yet"
+            pg.evaluate("localStorage.setItem('mzlab.rel.box.at', String(Date.now() - 8 * 864e5))")
+            su({"status": "newer", "version": "8.1.1"}, force=False); pg.wait_for_selector("#relbox")   # a week later the box comes back
+            pg.click("#relbox button:last-child"); pg.wait_for_selector("#updchip")
             su({"status": "none"}); pg.evaluate("new Promise(r => setTimeout(r, 100))")
             assert pg.query_selector("#updchip") is None and pg.evaluate("localStorage.getItem('mzlab.rel.pending')") is None
             lite(False)
@@ -359,6 +396,89 @@ try:
             run({"status": "store"}, True); assert "uip-build" not in pg.evaluate("DESKUPD.row()"), "the Microsoft Store alone updates its copy"
         step("with «Test builds» on the app installs a build of main as it does a release, and the switch takes the offer back", builds_install)
         step("build notice: none or an error shows nothing, closed stays closed for that commit, at most once a day", build_none_seen_daily)
+        def combined():
+            pg.reload()
+            pg.wait_for_function("__calls.includes('selfupdate_check')")
+            lite(False)
+            pg.set_viewport_size({"width": 360, "height": 620})
+            pg.emulate_media(reduced_motion="reduce")
+            pg.evaluate("""() => {
+              localStorage.removeItem("mzlab.build.on");
+              const invoke = __TAURI__.core.invoke;
+              window.pending = {};
+              __TAURI__.core.invoke = (cmd, args) => ["update_check","selfupdate_check","selfupdate_prefetch","update_apply"].includes(cmd)
+                ? new Promise(resolve => { pending[cmd] = result => { delete pending[cmd]; resolve(JSON.stringify(result)); }; })
+                : invoke(cmd, args);
+              window.manualCheck = () => {
+                const d = document.createElement('div'); d.innerHTML = DESKUPD.row(); document.body.append(d);
+                DESKUPD.bind(d); d.querySelector('#uip-upd').click();
+              };
+              manualCheck();
+            }""")
+            def finish(cmd, reply):
+                pg.wait_for_function("cmd => !!pending[cmd]", arg=cmd)
+                pg.evaluate("([cmd, r]) => pending[cmd](r)", [cmd, reply])
+            finish("update_check", {"status": "uptodate"})
+            pg.wait_for_selector("#appcheck")
+            assert "Up to date" in box() and "Checking" in pg.inner_text("#appcheck")
+            finish("selfupdate_check", {"status": "newer", "version": "9.0.0"})
+            pg.wait_for_function("!!pending.selfupdate_prefetch")
+            assert pg.locator("#desk-updates > .upd-section").count() == 2
+            def tick(total, sent):
+                pg.evaluate("([total,bytes])=>__handlers['selfupdate-progress']({payload:{total,bytes}})", [total, sent])
+            meter = pg.locator("#relbox progress")
+            tick(None, 50)
+            assert meter.get_attribute("value") is None and "%" not in pg.inner_text("#relbox")
+            tick(100, 50)
+            assert meter.get_attribute("value") == "50" and pg.inner_text("#relbox").count("50%") == 1
+            assert not pg.locator("#relbox [role=status] progress, #relbox [role=status] .upd-percent").count()
+            pg.focus("#relbox summary")
+            pg.keyboard.press("Enter")
+            tick(100, 100)
+            assert meter.get_attribute("value") is None and pg.locator("#relbox details[open]").count()
+            assert pg.locator("#relbox button").first.is_disabled()
+            assert pg.evaluate("document.activeElement.matches('#relbox summary') && document.querySelector('#desk-updates').scrollWidth <= 336")
+            finish("selfupdate_prefetch", {"status": "ready", "version": "9.0.0", "at_close": True})
+            pg.wait_for_selector("#relbox >> text=Keep working")
+            assert "when you close mzLab" in pg.inner_text("#relbox")
+            pg.click("#relbox >> text=Keep working")
+            pg.wait_for_selector("#updchip")
+            pg.evaluate("manualCheck()")
+            finish("selfupdate_check", {"status": "newer", "version": "9.0.1"})
+            finish("selfupdate_prefetch", {"status": "error", "detail": "mock verification failure"})
+            finish("update_check", {"status": "available"})
+            pg.wait_for_function("!!pending.update_apply")
+            pg.evaluate("__handlers['update-progress']({payload:{bytes:10,total_bytes:0}})")
+            assert pg.locator("#updbox progress").get_attribute("value") is None
+            assert "mock verification failure" in pg.inner_text("#relbox")
+            finish("update_apply", {"status": "ready"})
+            pg.wait_for_selector("#updbox >> text=Components ready")
+            assert "mock verification failure" in pg.inner_text("#relbox")
+            assert not pg.locator("#updbox [data-a=restart]").count()
+            pg.click("#relbox >> text=Try again")
+            finish("selfupdate_prefetch", {"status": "ready", "version": "9.0.1"})
+            pg.wait_for_selector("#relbox >> text=Ready to install")
+            assert not pg.evaluate("__calls.includes('selfupdate_install')")
+            pg.evaluate("manualCheck()")
+            finish("selfupdate_check", {"status": "error"})
+            finish("update_check", {"status": "uptodate"})
+            pg.wait_for_selector("#relbox >> text=Update check failed")
+            assert "Up to date" in box() and "Update check failed" in pg.inner_text("#relbox")
+            pg.evaluate("manualCheck()")
+            finish("update_check", {"status": "available"})
+            finish("update_apply", {"status": "ready"})
+            pg.wait_for_selector("#updbox >> text=Components ready")
+            assert not pg.locator("#updbox [data-a=restart]").count()
+            finish("selfupdate_check", {"status": "error"})
+            pg.wait_for_selector("#updbox button[data-a=restart]")
+            assert "Update check failed" in pg.inner_text("#relbox")
+            assert not pg.evaluate("__calls.includes('update_restart')")
+            pg.click("#relbox >> text=Try again")
+            pg.wait_for_selector("#appcheck")
+            assert not pg.locator("#updbox [data-a=restart]").count()
+            finish("selfupdate_check", {"status": "none"})
+            pg.wait_for_selector("#updbox button[data-a=restart]")
+        step("combined checks in either order, unknown totals, delayed verification, failure and installation timing", combined)
 finally:
     r.close()
 for s in steps: print(s)

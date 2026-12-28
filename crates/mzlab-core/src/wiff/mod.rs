@@ -393,6 +393,13 @@ impl Wiff {
     pub fn open_or_refuse(ole: &Ole, name: &str, scan_len: u64, sample: u32) -> Result<Wiff> {
         match open_wiff(ole, name, Some(scan_len), sample, false) {
             Err(e) if e.key.starts_with("err.file.wiff") && e.key != "err.file.wiffNoScan" => {
+                // a table a copy cut short lost is not a layout the reader does not know
+                let e = match ole.cut_short() {
+                    Some(n) if matches!(e.key, "err.file.wiff" | "err.file.wiffMassRange") => {
+                        container::truncated(name, ole.byte_len(), n)
+                    }
+                    _ => e,
+                };
                 Ok(Wiff::refused(sample, scan_len, e))
             }
             other => other,

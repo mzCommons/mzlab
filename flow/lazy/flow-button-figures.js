@@ -45,16 +45,22 @@
   }
 
   /** The area over the times of the series, as a share of the largest area of the molecule; the molecule is dashed, on a scale of its own. Without the molecule the scale is the area.
-   * @param {number} w @param {number} h @param {{ time: number, area: number, parent?: number | null }[]} points @param {number | null} parentTop @param {string} [unit] of the times */
-  function overTime(w, h, points, parentTop, unit = "min") {
-    const times = points.map(p => p.time), share = (/** @type {number} */ a) => parentTop ? a / parentTop * 100 : a, top = Math.max(...points.map(p => share(p.area))) * 1.1 || 1, ys = ticks(0, top, 4);
+   * @param {number} w @param {number} h @param {any[]} points @param {number | null} parentTop @param {string} [unit] of the times
+   * @param {string} [course] localized summary from the same report as the table */
+  function overTime(w, h, points, parentTop, unit = "min", course = "") {
+    const times = points.map(p => p.time), share = (/** @type {number} */ a) => parentTop ? a / parentTop * 100 : a, top = Math.max(...points.filter(p => p.area != null).map(p => share(p.area))) * 1.1 || 1, ys = ticks(0, top, 4);
     // times too close to be written side by side keep the first one
     const room = (w - 80) / (times[times.length - 1] - times[0] || 1), xs = times.filter((t, i) => i === 0 || i === times.length - 1 || (t - times[i - 1]) * room > 24 && (times[times.length - 1] - t) * room > 24);
-    const { svg, X, Y } = plot({ w, h, left: parentTop ? 52 : 62, x: [times[0], times[times.length - 1]], y: [0, top], xs, ys, unit: I18N.t("flow.one.time", { unit }), yText: v => parentTop ? v + "%" : sci(v), label: I18N.t("flow.one.chart.time") + ": " + points.map(p => p.time + " " + unit + " " + (parentTop ? share(p.area).toFixed(1) + "%" : p.area.toPrecision(4))).join(", ") });
+    const { svg, X, Y } = plot({ w, h, left: parentTop ? 52 : 62, x: [times[0], times[times.length - 1]], y: [0, top], xs, ys, unit: I18N.t("flow.one.time", { unit }), yText: v => parentTop ? v + "%" : sci(v), label: I18N.t("flow.one.chart.time") + ": " + points.map(p => p.time + " " + unit + " " + (p.area == null ? U.course.missing(p) : parentTop ? share(p.area).toFixed(1) + "%" : p.area.toPrecision(4))).join(", ") });
+    if (course) {
+      svg.prepend(el("desc", {}, course));
+      svg.setAttribute("aria-description", course);
+    }
     const most = Math.max(...points.map(p => p.parent ?? 0));
-    if (most > 0) svg.append(line(points.map(p => [X(p.time), Y((p.parent ?? 0) / most * top * .97)]), "var(--muted)", { "stroke-dasharray": "4 4" }));
-    svg.append(line(points.map(p => [X(p.time), Y(share(p.area))]), "var(--accent)", { "stroke-width": 2 }));
-    for (const p of points) svg.append(el("circle", { cx: X(p.time), cy: Y(share(p.area)), r: 3.2, fill: "var(--accent)" }));
+    if (most > 0) for (const part of U.course.segments(points, "reference")) svg.append(line(part.map((/** @type {any} */ p) => [X(p.time), Y(p.reference / most * top * .97)]), "var(--muted)", { "stroke-dasharray": "4 4" }));
+    for (const part of U.course.segments(points, "plotted")) svg.append(line(part.map((/** @type {any} */ p) => [X(p.time), Y(share(p.plotted))]), "var(--accent)", { "stroke-width": 2 }));
+    for (const p of points) svg.append(U.course.marker(el("circle", { cx: X(p.time), cy: Y(share(p.plotted ?? 0)), r: 3.2, fill: "var(--accent)" }), p));
+    U.course.inspect(svg, points, unit, (/** @type {any} */ p) => X(p.time) / w, most > 0);
     return svg;
   }
 
@@ -106,9 +112,52 @@
     return svg;
   }
 
-  /** A box that holds a figure as wide as itself. @param {(w: number) => Node} draw */
+  /** A formula with its numbers lowered and the charge raised. @param {number} x @param {number} y @param {string} formula @param {string} charge */
+  function ion(x, y, formula, charge) {
+    const text = el("text", { x, y, "text-anchor": "middle", class: "said" });
+    let low = 0;
+    for (const part of formula.split(/(\d+)/).filter(Boolean)) { const down = /\d/.test(part) ? 3 : 0; text.append(el("tspan", { dy: down - low, ...(down ? { class: "small" } : {}) }, part)); low = down; }
+    text.append(el("tspan", { dy: -4 - low, class: "small" }, charge));
+    return text;
+  }
+  /** The MS2 of a product over the one of its parent, each peak marked by what it says for one structure (`tp-structures/1` with its pieces). The peaks the engine did not use stay faint.
+   * @param {number} w @param {number} h @param {{ raw: { mz: number[], y: number[] }, peaks: { mz: number, height: number, state: string, formula?: string }[], title: string }[]} sides the product, then the parent when it has a spectrum
+   * @param {number} digits @param {string} charge @returns {{ svg: SVGElement, places: { side: number, k: number, x: number }[], middle: number }} */
+  function annotated(w, h, sides, digits, charge) {
+    const all = sides.flatMap(s => [...s.raw.mz, ...s.peaks.map(p => p.mz)]), from = Math.min(...all), to = Math.max(...all), pad = (to - from) * .04 || 1, floor = h - BOTTOM, two = sides.length > 1, middle = two ? floor / 2 : floor, tall = middle - 46;
+    const { svg, X } = plot({ w, h, left: 14, x: [from - pad, to + pad], y: [0, 1], xs: ticks(from, to, w / 110), unit: "m/z", label: sides.map(s => s.title).join(", ") }), places = /** @type {{ side: number, k: number, x: number }[]} */ ([]);
+    for (const [side, s] of sides.entries()) {
+      const up = side ? -1 : 1, top = s.raw.y.reduce((a, v) => Math.max(a, v), 0) || 1, Y = (/** @type {number} */ high) => middle - up * Math.sqrt(high) * tall, used = /** @type {number[]} */ ([]);
+      for (const [i, mz] of s.raw.mz.entries()) if (s.raw.y[i] / top >= .002) svg.append(el("path", { d: `M${X(mz).toFixed(1)} ${middle}V${Y(s.raw.y[i] / top).toFixed(1)}`, class: "peak unused" }));
+      const drawn = s.peaks.map((p, k) => {
+        const x = X(p.mz), y = Y(p.height / 100), g = el("g", { class: "tp-peak " + p.state, "data-side": side, "data-k": k });
+        g.append(el("path", { d: `M${x.toFixed(1)} ${middle}V${y.toFixed(1)}`, class: "peak" }));
+        if (p.state === "against") g.append(el("path", { d: `M${(x - 4).toFixed(1)} ${(y - 4).toFixed(1)}l8 8m0 -8l-8 8`, class: "peak" }));
+        else if (p.state === "for") g.append(el("circle", { cx: x, cy: y, r: 3.5 }));
+        svg.append(g);
+        places.push({ side, k, x });
+        return { p, x, y, g };
+      });
+      // the peaks that say most get their name first, then the highest
+      const rank = (/** @type {string} */ state) => ["for", "against", "fits", "none"].indexOf(state);
+      for (const { p, x, y, g } of [...drawn].filter(d => d.p.height > 2).sort((a, b) => rank(a.p.state) - rank(b.p.state) || b.p.height - a.p.height)) {
+        const room = Math.max(8 * digits + 24, p.formula ? p.formula.length * 7 + 14 : 0), edge = Math.min(w - GAP - room / 2, Math.max(14 + room / 2, x));
+        if (used.length > 9 || used.some(o => Math.abs(o - edge) < room)) continue;
+        used.push(edge);
+        svg.append(g);      // no other peak runs over a name
+        const near = side ? y + 18 : y - 8;
+        g.append(el("text", { x: edge, y: near, "text-anchor": "middle", class: "said" }, p.mz.toFixed(digits)));
+        if (p.formula) g.append(ion(edge, side ? near + 15 : near - 14, p.formula, charge));
+      }
+    }
+    if (two) svg.append(el("path", { d: `M14 ${middle}H${w - GAP}`, class: "axis" }));
+    for (const [side, s] of (two ? sides : []).entries()) svg.append(el("text", { x: w - GAP, y: side ? floor - 6 : GAP + 4, "text-anchor": "end" }, s.title));
+    return { svg, places, middle };
+  }
+
+  /** A box that holds a figure as wide as itself; `redraw` draws it again when what it shows changed. @param {(w: number) => Node} draw */
   function fluid(draw) {
-    const box = document.createElement("div");
+    const box = Object.assign(document.createElement("div"), { redraw: () => { if (last) box.replaceChildren(draw(last)); } });
     let last = 0;
     box.className = "flow-figure";
     new ResizeObserver(() => { const w = Math.floor(box.clientWidth); if (w > 60 && w !== last) { last = w; box.replaceChildren(draw(w)); } }).observe(box);
@@ -133,5 +182,5 @@
     g.drawImage(image, 0, 0, canvas.width, canvas.height);
     return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error("png")), "image/png"));
   }
-  U.figures = { signal, overTime, isotopes, spectrum, fluid, png };
+  U.figures = { signal, overTime, isotopes, spectrum, annotated, fluid, png };
 })();

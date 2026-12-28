@@ -5,7 +5,7 @@
 Writes into OUT/ (layout and writer of tools/wiff_riferimento.py, invented numbers, no laboratory data):
 `sano`: three samples of three full scans each; `guasto`: the same bytes with every block of sample 1 marked `ffffffff` (a TOF block, damaged);
 `mrm`: two MRM samples (10 and 4 cycles of 3 transitions); `mrm_nan`: the same with one f32 of cycle 5 of sample 1 a NaN; `mrm_taglio`: one MRM
-sample of 10 cycles whose `.wiff.scan` ends inside cycle 7; `zeri`: sample 1 two full scans, sample 2 one scan block whose Idx rows are all zero;
+sample of 10 cycles whose `.wiff.scan` ends inside cycle 7; `mrm_blank`: one of 10 cycles, 5 and 6 written over with zeros, 8 a true zero; `zeri`: sample 1 two full scans, sample 2 one scan block whose Idx rows are all zero;
 `vuoto0`: sample 1 in the sample table at position 0 with no Idx stream (it acquired nothing), sample 2 two full scans; `mrm_base`: one MRM sample with
 its method whose Idx rows hold the highest value of each cycle where a scan row holds its point count (newer acquisition software).
 """
@@ -48,6 +48,12 @@ def mrm(out: Path):
                 vals[4][1] = bad
             w.sample(n, [("mrm", v, 500.0 * (c + 1), sum(x for x in v if x == x)) for c, v in enumerate(vals)])
         w.save(out, name)
+    w = Writer()
+    vals = mrm_values(10, 1)
+    vals[7] = [0.0] * 3  # a cycle that measured nothing: its Idx row says so
+    w.sample(1, [("mrm", v, 500.0 * (c + 1), sum(v)) for c, v in enumerate(vals)])
+    w.scan[44 + 12 * 4:44 + 12 * 6] = bytes(24)  # cycles 5 and 6 blank, their Idx rows as before
+    w.save(out, "mrm_blank")
     w = Writer()
     w.sample(1, [("mrm", v, 500.0 * (c + 1), sum(v)) for c, v in enumerate(mrm_values(10, 1))])
     del w.scan[44 + 12 * 6 + 5:]  # cycles 1-6 whole, cycle 7 cut after 5 of its 12 bytes, 8-10 missing
