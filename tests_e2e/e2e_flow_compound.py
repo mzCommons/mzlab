@@ -160,7 +160,7 @@ try:
             pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = () => { s.answer = real; return Promise.reject(Error('worker')); }; }")
             one.get_by_role("button", name="Previous compound").click(); one.get_by_role("button", name="Next compound").click()
             again = one.get_by_role("button", name="Try again"); expect(one.locator(".flow-tps")).to_contain_text("The calculation did not finish"); expect(one.locator(".flow-ms2")).to_be_visible(); expect(one.locator(".flow-areas")).to_be_visible()
-            again.press("Enter"); expect(one.locator(".flow-tps .tp-molecule svg")).to_be_visible(timeout=60000)
+            again.press("Enter"); expect(one.locator(".flow-tps .tp-grid")).to_be_visible(timeout=60000)
             expect(again).to_have_count(0); expect(one.locator(".flow-ms2")).to_have_count(0); assert one.locator(".flow-tps").count() == 1 and pg.evaluate("!!document.activeElement.closest('.flow-tps')")
             # without its spectrum the same product keeps the structures that fit its formula, with no share
             pg.evaluate("() => { const u = QTOOLS.guided, read = u.traces.read; u.traces.read = async (...x) => { u.traces.read = read; const got = await read(...x); return { ...got, doc: { ...got.doc, ms2: null } }; }; }")
