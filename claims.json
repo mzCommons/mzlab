@@ -153,6 +153,7 @@
   },
   "TPTAB-NO-TIMES-ZERO": {
     "branch": "claude/project-thread-2ozqd3",
+    "checkout": "dbedc5bc018e4cf0a8c7747d66ec2137",
     "created": 1798500931,
     "expires": 1798522531,
     "lease": 21600,
