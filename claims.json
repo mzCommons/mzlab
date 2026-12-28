@@ -1,6 +1,7 @@
 {
   "WATERS-UEP": {
     "branch": "claude/project-thread-ta6ngk",
+    "checkout": "ab23946c45724102bda57b9b120fb0d2",
     "created": 1798459936,
     "expires": 1798474336,
     "lease": 14400,
