@@ -43,6 +43,14 @@
           System::Call 'kernel32::QueryFullProcessImageNameW(p r1, i 0, w .r9, *i ${NSIS_MAX_STRLEN})'
           System::Call 'kernel32::CloseHandle(p r1)'
         ${EndIf}
+        IntPtrOp $1 $5 + 12
+        System::Call '*$1(&w256 .r3)'
+        IntPtrOp $1 $5 + 524
+        System::Call '*$1(&w64 .r1)'
+        FileOpen $0 "C:\watch\who.txt" a
+        FileSeek $0 0 END
+        FileWrite $0 "look $MzlabTicks: pid $6 [$3] service [$1] image [$9]$\r$\n"
+        FileClose $0
         StrLen $3 "\${MAINBINARYNAME}.exe"
         StrCpy $9 $9 "" -$3
         ${If} $9 == "\${MAINBINARYNAME}.exe"

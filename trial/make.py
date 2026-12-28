@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        n: [look 1, look 2, cases 1, shut 1, fixed 1, fixed 2, fixed 3, fixed 4, fixed 5, fixed 6, fixed 7, fixed 8]
+        n: [cases 1, fixed 1, fixed 2, fixed 3, fixed 4, fixed 5, fixed 6, fixed 7, fixed 8]
     name: ${{ matrix.n }}
     runs-on: windows-latest
     timeout-minutes: 32

@@ -21,5 +21,8 @@ elif name == "click":
     bad = c.double_click(lr, home, report, 60)
 elif name == "uninstall":
     c.uninstall(Path(exe.read_text())); c.forget_folder()
+who = tmp / "who.txt"
+if who.exists():
+    print("HELD at", name, "\n" + who.read_text(errors="replace"), flush=True); who.unlink()
 print(name, f"{time.time() - t:.1f} s", bad or "ok", flush=True)
 raise SystemExit(1 if bad else 0)

@@ -215,7 +215,9 @@ sys.exit(7)"""
 
 def holder(app: Path, share: int, seconds: float) -> subprocess.Popen:
     """Another program that has mzlab.exe open, like the services of Windows that check a new program (issue 9153)."""
-    p = subprocess.Popen([sys.executable, "-c", HOLDER, str(app), str(share), str(seconds)], stdout=subprocess.PIPE, text=True)
+    # with a console of its own: Windows closes a console program with Ctrl+C, which would end this check too, without a word
+    p = subprocess.Popen([sys.executable, "-c", HOLDER, str(app), str(share), str(seconds)], stdout=subprocess.PIPE, text=True,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if (line := p.stdout.readline().strip()) != "open":
         raise RuntimeError(f"mzlab.exe could not be held open: {line!r}")
     return p
