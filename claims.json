@@ -197,6 +197,24 @@
     ],
     "seen": 1798499590
   },
+  "LIP-IMPORT-EVIDENCE": {
+    "branch": "claude/project-thread-hx5igc",
+    "created": 1798500226,
+    "expires": 1798514626,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/import/join.rs",
+      "crates/mzlab-feat/src/import/lipids.rs",
+      "crates/mzlab-feat/src/import/loss.rs",
+      "crates/mzlab-feat/src/import/mzmine.rs",
+      "crates/mzlab-feat/tests/import_lipids.rs",
+      "docs/agenti/mzfinder-untargeted.md",
+      "docs/manual/hr/files.md",
+      "tests/test_flow_import_wasm.py"
+    ],
+    "seen": 1798500226
+  },
   "SPECTRUM-INTENSITY-REFERENCE": {
     "branch": "codex/spectrum-intensity-reference-9086",
     "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
