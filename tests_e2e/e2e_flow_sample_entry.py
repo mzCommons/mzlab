@@ -5,8 +5,14 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import expect, sync_playwright
 
-from lib import Run, free_port, loaded
+from lib import ROOT, Run, build_feat, free_port, loaded
 from synth import write_full
+
+# The Files step needs the Flow planner. A site with only the reader routes also has a manifest.
+static = ROOT / "site" / "static"
+manifest = static / "wasm-feat" / "manifest.json"
+if not (manifest.is_file() and '"feat"' in manifest.read_text(encoding="utf-8")):
+    build_feat(static)
 
 r = Run(port=free_port(), wd="/tmp/wd_flow_sample_entry")
 try:
