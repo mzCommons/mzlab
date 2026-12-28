@@ -94,7 +94,7 @@ export function listMenu(ev, items, {cols, headers}, copies, t) {
   reset.observe(root, {childList:true, attributes:true, attributeFilter:["hidden"]});
   root.replaceChildren(head, list, empty);
 
-  function filter() {
+  const filter = () => {
     const q = input.value.trim().toLocaleLowerCase();
     list.replaceChildren();
     function group(name, entries) {
@@ -115,7 +115,7 @@ export function listMenu(ev, items, {cols, headers}, copies, t) {
     empty.hidden = !!list.childElementCount;
     empty.textContent = empty.hidden ? "" : t("empty");
     root.scrollTop = 0;
-  }
+  };
   input.oninput = filter;
   head.onkeydown = list.onkeydown = e => navigate(e, root, input, list, filter);
   filter();
