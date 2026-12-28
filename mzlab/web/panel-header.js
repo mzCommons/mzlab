@@ -21,6 +21,7 @@ function fitHd(/** @type {Pannello} */ p) {
   const hd = el.querySelector(".hd"), more = el.querySelector(".hmore"), mb = el.querySelector('[data-a="more"]'); if (!hd || !more || !mb) return;
   p._fitBusy = true;
   const top = p.cv && p.cv.offsetTop;
+  const at = document.activeElement, held = at instanceof HTMLElement && at !== el && el.contains(at) ? at : null;      // a control that moves, or «⋯» hidden for the measure, loses the keyboard focus
   try {
     const open = !more.hidden;
     hdRestore(p);
@@ -57,7 +58,10 @@ function fitHd(/** @type {Pannello} */ p) {
     if (!wraps && whole && setup && hd.contains(setup) && setup.offsetWidth && hdSp(setup)) put(setup);   // its word, cut by the tight header, reads better whole in «⋯» (a formula it carries stays in sight, cut)
     if (!p._hm.some((/** @type {HTMLElement & Bag} */ n) => n._ph)) mb.hidden = true;
     else if (open) { more.hidden = false; mb.setAttribute("aria-expanded", "true"); hdMorePlace(p); }
-  } finally { p._fitBusy = false; FRAME.fitDrawn(p); if (p.cv && p.cv.offsetTop !== top) placeLeg(p); }  // the header took or gave back a row: the legend follows the canvas
+  } finally {
+    if (held && document.activeElement !== held) { held.focus({ preventScroll: true }); if (document.activeElement !== held && !mb.hidden) mb.focus({ preventScroll: true }); }
+    p._fitBusy = false; FRAME.fitDrawn(p); if (p.cv && p.cv.offsetTop !== top) placeLeg(p);  // the header took or gave back a row: the legend follows the canvas
+  }
 }
 function fitHdSoon(/** @type {Pannello} */ p) { FRAME.cancel(p._fitRaf); p._fitRaf = FRAME.next(() => fitHd(p)); clearTimeout(p._fitT); p._fitT = setTimeout(() => fitHd(p), 300); }  // second pass: late widgets (fonts, async header parts)
 // Fit in the same frame as the width change (observer callbacks run after layout and before paint): no frame shows the header at the old arrangement.

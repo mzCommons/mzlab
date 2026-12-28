@@ -141,9 +141,10 @@ KEYS = """async () => {
   for await (const [n, h] of d.entries()) if (n.endsWith(".cen.key")) out.push(await (await h.getFile()).text());
   return out;
 }"""
-# a formula that fits a row of the table, looked for in the page, so no identity of an example file is written in the repository
+# a formula that fits the strongest row of the first file, looked for in the page, so no identity of an example file is written in the repository
 FORMULA = """async csv => {
   const a = await import(new URL('molecules-archive.js', QTOOLS.ctx.base).href), [head, ...rows] = csv.trim().split('\\n').map(l => l.split(',')), at = head.findIndex(h => /^"?mz"?$/.test(h.trim()));
+  const first = head.findIndex(h => /:area"?$/.test(h.trim())); rows.sort((x, y) => y[first] - x[first]);      // the parent is in the first file, the one at time zero
   for (const row of rows) { const hit = +row[at] > 120 && (await a.search((row[at] - 1.00728).toFixed(4), 1, 4))[0]; if (hit && hit.formula) return hit.formula; }
   return null;
 }"""
