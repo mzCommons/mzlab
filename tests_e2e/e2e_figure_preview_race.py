@@ -26,8 +26,8 @@ SETUP = """async () => {
     };
     window.race = {
         saved, pending, hold(stage) { pause = stage; },
-        open() {
-            const d = openFigure({cv}, labels, (blob, name) => saved.push({blob, name}), this.source);
+        open(vectorOnly = false) {
+            const d = openFigure({cv}, labels, (blob, name) => saved.push({blob, name}), this.source, vectorOnly);
             this.save = d.querySelector('button[type=button]');
         }
     };
@@ -60,6 +60,25 @@ def desktop_case(page, dialog, press, ready, save, image):
     ready()
     assert not dialog.locator("[name=format]").count()
     assert page.evaluate("race.calls.length === 1 && !race.calls[0].body.includes('axis')")
+    press(dialog.locator("button[value=cancel]"))
+    dialog.wait_for(state="hidden")
+    # A stack may contain labels on the canvas. No raster fallback after a failed probe.
+    page.evaluate("race.calls.length = 0; race.open(true)")
+    wait_for_js(page, "race.calls.length > 0")
+    frames(page, 5)
+    dialog.locator("[name=scale]").select_option("2")
+    frames(page, 8)
+    assert save.is_disabled() and image.is_hidden() and not image.get_attribute("src")
+    assert page.evaluate("race.calls.length === 1 && !race.calls[0].body.includes('axis')")
+    assert "Vector export" in dialog.locator("output").inner_text()
+    assert save.inner_text() == "Save SVG"
+    assert dialog.locator(".figure-copy").is_hidden()
+    press(dialog.locator("button[value=cancel]"))
+    dialog.wait_for(state="hidden")
+    page.evaluate("race.native = true; race.open(true)")
+    ready()
+    assert dialog.locator("[name=format]").input_value() == "svg"
+    assert not dialog.locator("option[value=png]").count()
     press(dialog.locator("button[value=cancel]"))
     dialog.wait_for(state="hidden")
     page.evaluate("race.native = true; race.open()")
