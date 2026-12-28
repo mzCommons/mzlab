@@ -113,6 +113,17 @@
     ],
     "seen": 1798458502
   },
+  "TIC-HOVER-ION": {
+    "branch": "claude/project-thread-30xemh",
+    "created": 1798458902,
+    "expires": 1798469702,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/tic-ion.js"
+    ],
+    "seen": 1798458902
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
