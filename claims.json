@@ -13,20 +13,6 @@
     ],
     "seen": 1798489947
   },
-  "UI-ROLLOUT-DIALOGS": {
-    "branch": "codex/busy-dialog-focus-9089",
-    "checkout": "f0cbe276c7bb4d1a87f2a20e58bf5a31",
-    "created": 1798490068,
-    "expires": 1798504468,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/aggiorna-app.js",
-      "mzlab/web/aggiorna-lavori.js",
-      "tests_e2e/e2e_aggiorna.py"
-    ],
-    "seen": 1798490068
-  },
   "UI-ROLLOUT-FIGURE": {
     "branch": "codex/figure-copy-feedback-9087",
     "checkout": "ce9dddc119794aaa809da34afa8f71b7",
