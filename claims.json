@@ -353,21 +353,6 @@
     ],
     "seen": 1798458608
   },
-  "UI-ROLLOUT-HEADER": {
-    "branch": "codex/adaptive-header-9084",
-    "checkout": "220ef903b0064745b781a003fad2b71d",
-    "created": 1798458474,
-    "expires": 1798472874,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/app-data-toolbar.css",
-      "mzlab/web/barra.js",
-      "mzlab/web/toolbar-groups.js",
-      "tests_e2e/e2e_header_science.py"
-    ],
-    "seen": 1798458474
-  },
   "UI-ROLLOUT-SPECTRUM": {
     "branch": "codex/spectrum-selection-9086",
     "checkout": "7fbef3f0d2dd46c19c3988503a83af3c",
