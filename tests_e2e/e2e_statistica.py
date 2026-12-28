@@ -98,11 +98,14 @@ try:
             keep = pg.evaluate("E.files.filter(f => /^S_t[36]0/.test(f.file)).map(f => ({ file: f.file, conc: f.conc ?? null, cunit: f.cunit ?? null }))")
             confirm = pg.locator("#cmp-preview").get_by_role("button", name="Apply metadata")
             before = pg.evaluate("SAMPLES.rows()")
+            pg.hover("#sb-toggle")
+            pg.wait_for_selector("#qtip", state="visible", timeout=5000)
             pg.set_input_files("#cmp-imp", {"name": "review.csv", "mimeType": "text/csv", "buffer": b"filename,time,custom\nS_t30.mzML,0,x\nmissing.mzML,2,y\n"})
             pg.wait_for_selector("#cmp-preview")
             assert "No matching file" in pg.inner_text("#cmp-preview") and "custom" in pg.inner_text("#cmp-preview")
             assert pg.evaluate("SAMPLES.rows()") == before
             pg.wait_for_function("document.activeElement === document.querySelector('#cmp-preview button[autofocus]')")
+            assert pg.is_hidden("#qtip"), "a tooltip behind the modal must not intercept Escape"
             pg.keyboard.press("Escape")
             pg.wait_for_selector("#cmp-preview", state="detached")
             assert pg.evaluate("SAMPLES.rows()") == before
