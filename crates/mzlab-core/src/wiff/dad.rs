@@ -101,10 +101,23 @@ pub(super) fn present(ole: &Ole, sample: u32) -> bool {
     header_path(ole, sample).is_some()
 }
 
+/// The byte where the last row of values of each DAD starts: a detector writes a row for every time, then some zeros.
+pub(super) fn last_rows(ole: &Ole) -> impl Iterator<Item = (String, usize)> + '_ {
+    let paths = ole
+        .paths_list()
+        .filter(|p| p.ends_with("/DAD/DADSampleHeader"));
+    paths.filter_map(|p| {
+        let h = ole.read(p)?;
+        let (n_pts, n_ch) = (u32_at(&h, 34)? as usize, u32_at(&h, 38)? as usize);
+        let at = span(32, n_ch.checked_mul(4)?, n_pts.checked_sub(1)?)?;
+        Some((p.replace("DADSampleHeader", "DADRealTimeData"), at))
+    })
+}
+
 fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
     let h_path = header_path(ole, sample)?;
     let h = ole.read(&h_path)?;
-    let (n_pts, n_ch) = (
+    let (mut n_pts, n_ch) = (
         usize::try_from(u32_at(&h, 34)?).ok()?,
         usize::try_from(u32_at(&h, 38)?).ok()?,
     );
@@ -119,6 +132,15 @@ fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
         return None;
     }
     let idx = ole.read(&h_path.replace("DADSampleHeader", "DADIdx"))?;
+    let rtd_path = h_path.replace("DADSampleHeader", "DADRealTimeData");
+    let rtd = ole.read(&rtd_path)?;
+    if ole.is_lost(&rtd_path) {
+        // a copy cut short keeps the rows it holds
+        n_pts = n_pts.min(rtd.len().saturating_sub(32) / n_ch.checked_mul(4)?);
+        if n_pts == 0 {
+            return None;
+        }
+    }
     if idx.len() < span(32, 8, n_pts)? {
         return None;
     }
@@ -127,7 +149,6 @@ fn read_dad(ole: &Ole, sample: u32) -> Option<DadData> {
         time_min.push(f64::from(f32_at(&idx, 32 + 8 * i)?));
         twc_mau.push(f64::from(f32_at(&idx, 36 + 8 * i)?));
     }
-    let rtd = ole.read(&h_path.replace("DADSampleHeader", "DADRealTimeData"))?;
     let total = n_pts.checked_mul(n_ch)?;
     let raw = rtd.get(32..span(32, 4, total)?)?;
     let mut matrix_mau = Vec::with_capacity(total);

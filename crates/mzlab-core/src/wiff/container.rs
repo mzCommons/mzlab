@@ -28,15 +28,40 @@ pub fn container_at(
 }
 
 /// `container_at` for the reader of a pair: a copy cut short whose header, directory and FAT are whole opens, and the streams past the cut read short
-/// (`Ole::lost_streams`, told as `warn.file.truncated` by the reader). One whose header, directory or FAT is cut is still refused (`err.file.wiffTruncated`).
+/// (`Ole::lost_streams`, told as `warn.file.truncated` by the reader); so does one whose end was never written (`Ole::open_written`). One whose header, directory or FAT is cut is still refused (`err.file.wiffTruncated`).
 pub fn container_partial(
     mut src: Box<dyn crate::idxread::ReadAt>,
     len: u64,
     name: &str,
     limits: &crate::readers::Limits,
 ) -> Result<Ole> {
-    let cut = Ole::header_cut_at(&mut src, len);
-    finish(Ole::open_at(src, len, name, limits), cut, name, len, true)
+    // a copy of the right length whose end is zeros needs all of its length (a file of another format is not one: it has no OLE2 magic)
+    let ole = Ole::header_cut_at(&mut src, 8).is_some();
+    let blank = (ole && crate::ole::written(&mut *src, len) < len).then_some(len);
+    let cut = Ole::header_cut_at(&mut src, len).or(blank);
+    finish(
+        Ole::open_written(src, len, name, limits, always_written),
+        cut,
+        name,
+        len,
+        true,
+    )
+}
+
+/// The streams an instrument fills to their last row, and where that row starts: the scan index of each sample, the table of the samples, the matrix of a DAD.
+fn always_written(ole: &Ole) -> Vec<(String, usize)> {
+    let rows = |p: &str| {
+        let row = match p.rsplit('/').next()? {
+            "Idx" => 54,
+            "SampleIdxTable" => 16,
+            _ => return None,
+        };
+        let size = usize::try_from(ole.size_of(p)?).ok()?;
+        // a header of 32 bytes comes before the rows
+        (size >= 32 + row).then(|| (p.to_string(), size - row))
+    };
+    let tables = ole.paths_list().filter_map(rows);
+    tables.chain(super::dad::last_rows(ole)).collect()
 }
 
 #[inline(never)]

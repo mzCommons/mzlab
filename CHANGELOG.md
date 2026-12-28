@@ -9,6 +9,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ### Fixed
 - A damaged mzML with numpress arrays, where an element lost its end, no longer stops the reader: the error says that the file is damaged.
 - Shimadzu `.qgd` and `.lcd` files whose end is zeros, as a stopped download leaves them, open with the scans that arrived and a notice. They were refused as a whole. A Data Explorer `.t2d` that lacks its last bytes opens too, and a Shimadzu Q-TOF or IT-TOF copy that lost a method or a log says so (SHORT-COPY-REST, #8839).
+- A copy of a SCIEX `.wiff` that has the right length but ends with zeros, as a stopped download leaves it, says that a part is missing. It opened as an empty run, or with a UV detector (DAD) that fell to zero. The detector of a cut `.wiff` keeps the times that arrived; it was left out.
 
 ## [1.4.0] - 2026-12-28
 
