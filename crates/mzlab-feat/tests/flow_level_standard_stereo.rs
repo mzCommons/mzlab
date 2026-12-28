@@ -108,3 +108,30 @@ fn the_row_says_that_the_stereochemistry_is_not_confirmed() {
     assert_eq!(text(scope, "supported_resolution"), "connectivity");
     assert_eq!(text(scope, "stereochemistry"), "unconfirmed");
 }
+
+/// A labelled standard shares the first block too, but its precursor tells it apart.
+#[test]
+fn a_labelled_standard_is_not_an_isomer() {
+    let r = row(
+        &[("Invented (R)", R, 0.95)],
+        &format!(
+            "name,inchikey,rt,mz,adduct\nInvented (R),{R},5.01,200.1,[M+H]+\nInvented-d3,{S},4.98,203.1,[M+H]+\n"
+        ),
+    );
+    assert_eq!(text(&r, "entry"), R);
+    assert!(r.get("standard").unwrap().get("isomers").is_none());
+}
+
+/// The library hit behind the score stays visible when its key is another one.
+#[test]
+fn the_library_hit_is_named_only_when_it_is_another_isomer() {
+    let list = format!("name,inchikey,rt\nInvented (R),{R},5.05\n");
+    let r = row(&[("Invented (S)", S, 0.95)], &list);
+    let hit = r.get("standard").unwrap().get("library_hit").unwrap();
+    assert_eq!(
+        (text(hit, "name"), text(hit, "inchikey")),
+        ("Invented (S)", S)
+    );
+    let r = row(&[("Invented (R)", R, 0.95)], &list);
+    assert!(r.get("standard").unwrap().get("library_hit").is_none());
+}
