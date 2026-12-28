@@ -17,6 +17,7 @@ try:
         pg = r.page(p, viewport={"width": 1280, "height": 900})
         pg.set_input_files("#pick", samples)
         pg.wait_for_function("ST.files.length === 2")
+        pg.wait_for_function("typeof E !== 'undefined' && E.files.filter(f => !f.gone).length === 2")
         loaded(pg)
         pg.locator("#flow-start").click()
         files = pg.locator(".flow-files")
