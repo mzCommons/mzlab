@@ -19,7 +19,7 @@ impl RawFileReader {
         if self.schemas_addr == 0 || len > MAX_BYTES {
             return Vec::new();
         }
-        let mut r = BinaryReader::new(source);
+        let mut r = self.bounded(source);
         let block = r
             .seek_to(self.schemas_addr)
             .and_then(|()| r.read_bytes(len as usize));

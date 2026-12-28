@@ -27,7 +27,7 @@ pub struct DeviceLogs {
 
 impl RawFileReader {
     pub fn device_logs<R: Read + Seek>(&self, source: &mut R) -> DeviceLogs {
-        let mut r = BinaryReader::new(source);
+        let mut r = self.bounded(source);
         let mut out = DeviceLogs::default();
         let addrs = &self.raw_file_info.preamble.run_header_addrs;
         for (controller, &addr) in addrs.iter().enumerate() {

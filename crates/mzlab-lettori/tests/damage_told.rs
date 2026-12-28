@@ -102,7 +102,6 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("shimadzu", "lcd", "blank", OPEN),
     ("shimadzu", "lcd", "cut", IN_WORK),
     ("shimadzu", "qgd", "blank", OPEN),
-    ("thermo", "raw", "blank", OPEN),
     ("traces", "arw", "cut", NO_COUNT),
     ("traces", "ch", "blank", OPEN),
     ("traces", "gcd", "blank", OPEN),

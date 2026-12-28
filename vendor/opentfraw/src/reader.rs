@@ -16,6 +16,7 @@ use crate::scan_event::{ScanEvent, ScanEventPreamble, ScanEventTable};
 use crate::scan_index::ScanIndexEntry;
 use crate::seq_row::SeqRow;
 
+mod blank;
 mod coherence;
 mod device_log;
 mod first;
@@ -39,6 +40,8 @@ pub(crate) struct BinaryReader<R> {
     /// avoids repeated end-of-stream seeks in allocation-size checks that can
     /// run once per record in a large loop.
     total_len: Option<u64>,
+    /// No byte is read from here on ([`Self::stop_at`]).
+    stop: Option<u64>,
 }
 
 impl<R: Read + Seek> BinaryReader<R> {
@@ -47,6 +50,7 @@ impl<R: Read + Seek> BinaryReader<R> {
             inner,
             pos: 0,
             total_len: None,
+            stop: None,
         }
     }
 
@@ -85,8 +89,20 @@ impl<R: Read + Seek> BinaryReader<R> {
         Ok(buf)
     }
 
+    /// The file is read as if it stopped at byte `end` (`blank`).
+    pub(crate) fn stop_at(&mut self, end: u64) {
+        self.total_len = Some(end);
+        self.stop = Some(end);
+    }
+
     pub fn read_bytes_into(&mut self, buf: &mut [u8]) -> Result<()> {
         let n = buf.len();
+        if self.stop.is_some_and(|end| self.pos + n as u64 > end) {
+            return Err(Error::UnexpectedEof {
+                offset: self.pos,
+                needed: n,
+            });
+        }
         self.inner.read_exact(buf).map_err(|e| {
             if e.kind() == std::io::ErrorKind::UnexpectedEof {
                 Error::UnexpectedEof {
@@ -398,6 +414,8 @@ pub struct RawFileReader {
     pub warnings: Vec<Warning>,
     /// Positions in `scan_index` of the scans whose own entry points past the end of the file among sound ones (`robust::kept_prefix`): in the index, never read.
     pub damaged: Vec<u32>,
+    /// Where a copy that was not written to its end stops (`blank`).
+    copy_end: Option<u64>,
     /// Number of scans read into `scan_index` (after truncation).
     pub num_scans: u32,
     /// Number of scans declared in the RunHeader before truncation.
@@ -568,6 +586,7 @@ impl RawFileReader {
             method_events,
             row_parameters,
             end_pos: _,
+            copy_end,
         } = head;
         let version = header.version;
 
@@ -629,6 +648,19 @@ impl RawFileReader {
                         )
                     }
                     Some(hdr) => {
+                        let size = hdr.fixed_record_size();
+                        // the zeros of a copy that was not written to its end are no values
+                        if blank::blank_record(
+                            &mut r,
+                            run_header.scan_params_addr,
+                            num_scans,
+                            size,
+                        )? {
+                            return Err(Error::UnexpectedEof {
+                                offset: run_header.scan_params_addr,
+                                needed: size * num_scans as usize,
+                            });
+                        }
                         let params = GenericRecordStream::new(
                             &mut r,
                             &hdr,
@@ -858,6 +890,7 @@ impl RawFileReader {
             version,
             warnings,
             damaged,
+            copy_end,
             num_scans,
             declared_scans,
             declared_events,
@@ -910,7 +943,7 @@ impl RawFileReader {
         }
         if reader.num_scans == 0 {
             // not `&mut source`: it would compile the readers of these controllers a second time
-            let mut r = BinaryReader::new(source);
+            let mut r = reader.bounded(source);
             let (traces, _) = reader.analog_traces_in(&mut r);
             if traces.is_empty() && !matches!(reader.pda_field_in(&mut r), Ok(Some(_))) {
                 let file_len = r.into_inner().seek(SeekFrom::End(0)).unwrap_or(0);
@@ -1029,6 +1062,15 @@ impl RawFileReader {
         out
     }
 
+    /// A reader of `source` that stops where the open found the end of the copy.
+    fn bounded<R: Read + Seek>(&self, source: R) -> BinaryReader<R> {
+        let mut r = BinaryReader::new(source);
+        if let Some(end) = self.copy_end {
+            r.stop_at(end);
+        }
+        r
+    }
+
     /// Open a RAW file from a path.
     pub fn open_path(path: impl AsRef<std::path::Path>) -> Result<Self> {
         let file = std::fs::File::open(path)?;
@@ -1047,7 +1089,7 @@ impl RawFileReader {
     /// For single-controller files (the common case), this returns a
     /// one-element vec with the MS controller.
     pub fn controllers<R: Read + Seek>(&self, source: &mut R) -> Result<Vec<ControllerInfo>> {
-        let mut r = BinaryReader::new(source);
+        let mut r = self.bounded(source);
         let addrs = &self.raw_file_info.preamble.run_header_addrs;
         let mut infos = Vec::with_capacity(addrs.len());
         for (i, &addr) in addrs.iter().enumerate() {
@@ -1096,7 +1138,7 @@ impl RawFileReader {
         &self,
         source: &mut R,
     ) -> (Vec<AnalogTrace>, Vec<Warning>) {
-        self.analog_traces_in(&mut BinaryReader::new(source))
+        self.analog_traces_in(&mut self.bounded(source))
     }
 
     fn analog_traces_in<R: Read + Seek>(
@@ -1104,6 +1146,10 @@ impl RawFileReader {
         r: &mut BinaryReader<R>,
     ) -> (Vec<AnalogTrace>, Vec<Warning>) {
         let (mut out, mut skipped_traces) = (Vec::new(), Vec::new());
+        // the first files have one controller, and a run header too short for the reader below
+        if self.header.found_version == first::VERSION {
+            return (out, skipped_traces);
+        }
         let addrs = &self.raw_file_info.preamble.run_header_addrs;
         for (controller, &addr) in addrs.iter().enumerate() {
             if addr == 0 || self.unread_header(addr) {
