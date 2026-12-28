@@ -1,0 +1,42 @@
+# Trial only, never merge: how often the installer check of Windows hangs, and who moves the window buttons of macOS.
+name: trial-installer-hang
+on:
+  push:
+    branches: [claude/diag-installer-hang]
+permissions:
+  contents: read
+jobs:
+  lights:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: |
+          sw_vers; swiftc -O trial/lights.swift -o /tmp/lights
+          for m in none notes loop both; do echo "=== $m"; /tmp/lights $m & p=$!; ( sleep 40; kill $p 2>/dev/null ) & wait $p || true; done
+  hang:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    name: hang ${{ matrix.n }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - name: Many times
+        shell: bash
+        timeout-minutes: 20
+        run: |
+          b=https://github.com/mzCommons/mzlab/releases/download/v1.4.0
+          curl -sfLo setup.exe $b/mzLab-1.4.0-Windows.exe; curl -sfLo portable.zip $b/mzLab-1.4.0-Windows-portable.zip
+          python tools/portable_zip_check.py portable.zip > first.log 2>&1 || tail -5 first.log
+          n=0; while [ $SECONDS -lt 780 ]; do
+            n=$((n+1)); echo "### round $n at $SECONDS s"
+            python crates/mzlab-desktop/tests/installer_check.py --installer setup.exe --old setup.exe --limit 200 > round.log 2>&1 && tail -1 round.log || { echo "### RED in round $n"; cut -c1-700 round.log; }
+          done
+          echo "### $n rounds"
