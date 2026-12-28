@@ -55,5 +55,17 @@
       "tools/moduli/lettori-traces.toml"
     ],
     "seen": 1798490856
+  },
+  "FLOW-CADS": {
+    "branch": "codex/flow-cads-9067",
+    "created": 1798491722,
+    "expires": 1798506122,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/samples/photocatalysis.rs",
+      "crates/mzlab-core/src/samples/photocatalysis_tests.rs"
+    ],
+    "seen": 1798491722
   }
 }
