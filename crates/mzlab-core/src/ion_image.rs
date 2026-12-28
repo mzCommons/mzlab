@@ -22,18 +22,27 @@ struct Axis {
     from: f64,
     step: f64,
     n: usize,
+    /// The distance between two pixels of the file, when `step` is larger to keep the image under `SIDE`.
+    own: Option<f64>,
 }
 
 impl Axis {
     fn new(v: &[f64], step: f64) -> Axis {
         let lo = v.iter().copied().fold(f64::INFINITY, f64::min);
         let hi = v.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        let step = step.max((hi - lo) / (SIDE - 1) as f64);
+        let own = step;
+        let step = own.max((hi - lo) / (SIDE - 1) as f64);
+        let own = (step > own).then_some(own);
         let step = if step > 0.0 { step } else { 1.0 };
         // `step` keeps the count under `SIDE`
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let n = ((hi - lo) / step).round() as usize + 1;
-        Axis { from: lo, step, n }
+        Axis {
+            from: lo,
+            step,
+            n,
+            own,
+        }
     }
 
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a place of the axis: from 0 to `n - 1`
@@ -86,6 +95,8 @@ struct Ask {
     precursor: Option<f64>,
     /// Divided by the total of the scan.
     tic: bool,
+    /// The section, of an image of several.
+    z: Option<f64>,
 }
 
 fn bad(name: &str, v: impl std::fmt::Display) -> Error {
@@ -110,6 +121,7 @@ fn ask(q: &Query) -> Result<Ask> {
         ion,
         precursor: positive("precursor")?,
         tic: share(q)?,
+        z: q.num("z")?,
     })
 }
 
@@ -127,7 +139,9 @@ struct Cell {
     scan: usize,
     x: f64,
     y: f64,
+    /// Its intensity, and its share of `total` with `norm=tic`.
     v: f64,
+    total: f64,
 }
 
 /// What the answer says before the raster.
@@ -137,11 +151,13 @@ struct Head {
     tic: bool,
     /// The places are in mm.
     mm: bool,
+    /// The members after `unit`: the size of a pixel and the section.
+    place: String,
 }
 
 impl<R: ReadAt> Routes<R> {
-    /// `/api/ionimage?[mz=M[&ppm=20|&tol=DA]][&level=N][&precursor=P][&norm=none|tic]`: without `mz` the total ion current. The level defaults to the
-    /// lowest one that has scans with a place.
+    /// `/api/ionimage?[mz=M[&ppm=20|&tol=DA]][&level=N][&precursor=P][&norm=none|tic][&z=N]`: without `mz` the total ion current. The level defaults to the
+    /// lowest one that has scans with a place, the section `z` of an image of several to the first.
     pub fn ion_image_route(&mut self, q: &Query) -> Result<Option<String>> {
         let places = self
             .idx
@@ -157,6 +173,11 @@ impl<R: ReadAt> Routes<R> {
             }
         };
         let ask = ask(q)?;
+        let sections = places.sections();
+        let section = match ask.z {
+            Some(z) if !sections.contains(&z) => return Err(bad("z", z)),
+            z => z.or(sections.first().copied()),
+        };
         let none = || Error::new("err.dad.msNoLevel").with("level", level);
         let si = self.idx.trace_section(level, self.pol).ok_or_else(none)?;
         let y = match ask.ion {
@@ -172,24 +193,24 @@ impl<R: ReadAt> Routes<R> {
                 continue;
             };
             let at = (places.xy.get(2 * k), places.xy.get(2 * k + 1));
-            let (Some(&x), Some(&z)) = at else { continue };
+            let (Some(&x), Some(&w)) = at else { continue };
             let other = |p: f64| {
                 let own = self.idx.scans.get(k).and_then(|s| s.precursor);
                 own.is_none_or(|v| (v - p).abs() > 0.01)
             };
-            if !(x.is_finite() && z.is_finite()) || ask.precursor.is_some_and(other) {
+            let aside = |z: f64| places.z.get(k).is_none_or(|own| f64::from(*own) != z);
+            if !(x.is_finite() && w.is_finite())
+                || section.is_some_and(aside)
+                || ask.precursor.is_some_and(other)
+            {
                 continue;
             }
-            let v = match (ask.tic, total[i]) {
-                (false, _) => y[i],
-                (true, t) if t > 0.0 => y[i] / t,
-                (true, _) => 0.0,
-            };
             points.push(Cell {
                 scan: k,
                 x: f64::from(x),
-                y: f64::from(z),
-                v,
+                y: f64::from(w),
+                v: y[i],
+                total: total[i],
             });
         }
         if points.is_empty() {
@@ -209,9 +230,27 @@ impl<R: ReadAt> Routes<R> {
             what: what.0,
             tic: ask.tic,
             mm: places.mm,
+            place: place_text(places.size.filter(|_| !places.mm), section, &sections),
         };
         Ok(Some(raster(&head, &points, None)))
     }
+}
+
+/// The members of the answer for the size of a pixel (µm) and the section, when the file has them.
+fn place_text(size: Option<[f64; 2]>, section: Option<f64>, sections: &[f64]) -> String {
+    let mut o = Out::default();
+    if let Some([x, y]) = size {
+        o.raw(",\"pixel\":{\"x\":").num(x);
+        o.raw(",\"y\":").num(y).raw("}");
+    }
+    if let Some(z) = section {
+        o.raw(",\"z\":").num(z).raw(",\"sections\":[");
+        for (i, s) in sections.iter().enumerate() {
+            o.raw(["", ","][usize::from(i > 0)]).num(*s);
+        }
+        o.raw("]");
+    }
+    o.0
 }
 
 /// The answer from the scans taken; `times` (of each of them) for a run whose scans the page cannot ask for.
@@ -229,22 +268,29 @@ fn raster(head: &Head, points: &[Cell], times: Option<&[f32]>) -> String {
     let (ax, ay) = (along(|p| p.x), along(|p| p.y));
     let cells = ax.n * ay.n;
     let (mut sum, mut many, mut first) = (vec![0f64; cells], vec![0u32; cells], vec![-1f32; cells]);
+    // with `norm=tic` the intensities go beside their shares
+    let mut raw = vec![0f64; if head.tic { cells } else { 0 }];
     for p in points {
         let c = ay.at(p.y) * ax.n + ax.at(p.x);
-        sum[c] += p.v;
+        if head.tic {
+            raw[c] += p.v;
+            sum[c] += if p.total > 0.0 { p.v / p.total } else { 0.0 };
+        } else {
+            sum[c] += p.v;
+        }
         many[c] += 1;
         if many[c] == 1 {
             first[c] = p.scan as f32;
         }
     }
-    let data: Vec<f32> = sum
-        .iter()
-        .zip(&many)
-        .map(|(s, n)| match n {
+    let mean = |sum: &[f64]| -> Vec<f32> {
+        let each = sum.iter().zip(&many).map(|(s, n)| match n {
             0 => f32::NAN,
             n => (s / f64::from(*n)) as f32,
-        })
-        .collect();
+        });
+        each.collect()
+    };
+    let data = mean(&sum);
     let max = data.iter().copied().fold(0f32, f32::max);
     let mut o = Out::default();
     o.raw("{\"schema\":\"ion-image/1\",\"level\":")
@@ -252,16 +298,25 @@ fn raster(head: &Head, points: &[Cell], times: Option<&[f32]>) -> String {
     o.raw(",\"norm\":")
         .str(if head.tic { "tic" } else { "none" });
     o.raw(",\"unit\":").str(if head.mm { "mm" } else { "px" });
-    o.raw(",\"x\":");
+    o.raw(&head.place).raw(",\"x\":");
     ax.write(&mut o);
     o.raw(",\"y\":");
     ay.write(&mut o);
+    if ax.own.or(ay.own).is_some() {
+        let own = |a: &Axis| round(a.own.unwrap_or(a.step), DEC);
+        o.raw(",\"merged\":{\"x\":").num(own(&ax));
+        o.raw(",\"y\":").num(own(&ay)).raw("}");
+    }
     o.raw(",\"scans\":")
         .int(points.len() as i64)
         .raw(",\"pixels\":")
         .int(many.iter().filter(|n| **n > 0).count() as i64);
     o.raw(",\"max\":").num(f64::from(max)).raw(",\"data\":\"");
     encode_f32(&data, &mut o.0);
+    if head.tic {
+        o.raw("\",\"raw\":\"");
+        encode_f32(&mean(&raw), &mut o.0);
+    }
     o.raw("\",\"scan\":\"");
     encode_f32(&first, &mut o.0);
     if let Some(t) = times {
@@ -278,6 +333,7 @@ fn raster(head: &Head, points: &[Cell], times: Option<&[f32]>) -> String {
 }
 
 /// An answer of the route as CSV: `x,y,intensity,scan` of every pixel that has a scan, row by row; `scan` is the place of its (first) scan in the file, from 0.
+/// With `norm=tic` a last column `raw`: the intensity before the division.
 pub fn csv(answer: &str) -> Result<String> {
     use std::fmt::Write;
     let broken = || bad("answer", "ionimage");
@@ -290,13 +346,19 @@ pub fn csv(answer: &str) -> Result<String> {
     let cells = |name: &str| v.get(name).and_then(Value::str).and_then(decode_f32);
     let (x, y) = axis("x").zip(axis("y")).ok_or_else(broken)?;
     let (data, scan) = cells("data").zip(cells("scan")).ok_or_else(broken)?;
-    let mut o = String::from("x,y,intensity,scan\n");
+    let raw = cells("raw");
+    let mut o = String::from("x,y,intensity,scan");
+    o.push_str(if raw.is_some() { ",raw\n" } else { "\n" });
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a count this module wrote
     let n = (x.0 as usize).max(1);
     for (c, (value, k)) in data.iter().zip(&scan).enumerate() {
         if !value.is_nan() {
             let place = |a: (f64, f64, f64), i: usize| round(a.1 + i as f64 * a.2, DEC);
-            let _ = writeln!(o, "{},{},{value},{k}", place(x, c % n), place(y, c / n));
+            let _ = write!(o, "{},{},{value},{k}", place(x, c % n), place(y, c / n));
+            if let Some(v) = raw.as_ref().and_then(|r| r.get(c)) {
+                let _ = write!(o, ",{v}");
+            }
+            o.push('\n');
         }
     }
     Ok(o)

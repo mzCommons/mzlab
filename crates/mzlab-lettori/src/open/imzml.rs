@@ -5,7 +5,7 @@
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
-use mzlab_core::scantable::Row;
+use mzlab_core::scantable::{Row, SIZE};
 
 use super::external::{cv_value, drop_term, each_array, with_data, ZLIB};
 use super::mzml_numpress::open_data;
@@ -85,6 +85,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let (xml, dim) = take(x);
     let (data, size) = take(b);
     let ibd = Ibd {
+        pixel: pixel_size(&head),
         data,
         size,
         most: limits.byte,
@@ -119,8 +120,36 @@ fn same_uuid(text: &str, start: &[u8]) -> bool {
     u == start[..16]
 }
 
+/// The value of the term `acc` of `head`: a length in micrometres, the unit of a file that names none.
+fn length(head: &str, acc: &str) -> Option<f64> {
+    let at = head.find(&format!("accession=\"{acc}\""))?;
+    let tag = &head[head[..at].rfind('<')?..];
+    let tag = &tag[..=tag.find('>')?];
+    let v: f64 = cv_value(tag, acc)?.trim().parse().ok()?;
+    let unit = match tag {
+        t if t.contains("\"UO:0000016\"") => 1000.0, // mm
+        t if t.contains("\"UO:0000018\"") => 0.001,  // nm
+        _ => 1.0,
+    };
+    Some(v * unit).filter(|v| v.is_finite() && *v > 0.0)
+}
+
+/// Width and height of a pixel (µm): IMS:1000046 and IMS:1000047. A file with the first alone has square pixels, and some of those give their area: the
+/// size of the whole image (IMS:1000044) over its columns (IMS:1000042) tells which.
+fn pixel_size(head: &str) -> Option<[f64; 2]> {
+    let x = length(head, "IMS:1000046")?;
+    if head.contains("\"IMS:1000047\"") {
+        return Some([x, length(head, "IMS:1000047")?]);
+    }
+    let whole = length(head, "IMS:1000044").zip(length(head, "IMS:1000042"));
+    let area = whole.is_some_and(|(all, n)| (all / n - x.sqrt()).abs() < (all / n - x).abs());
+    Some([if area { x.sqrt() } else { x }; 2])
+}
+
 /// The binary half of the pair.
 struct Ibd {
+    /// The size of a pixel (`pixel_size`).
+    pixel: Option<[f64; 2]>,
     data: Box<dyn ReadAt>,
     size: u64,
     /// The most bytes of one array (`Limits::byte`).
@@ -137,6 +166,12 @@ fn number(block: &str, acc: &str) -> Option<u64> {
 }
 
 impl Externals for Ibd {
+    fn run_params(&self) -> Vec<(String, String)> {
+        let one = |(n, v): (&str, f64)| (n.to_string(), v.to_string());
+        let sizes = self.pixel.into_iter().flatten();
+        SIZE.into_iter().zip(sizes).map(one).collect()
+    }
+
     fn fill(&mut self, xml: Vec<u8>) -> Result<Vec<u8>> {
         let mut points = None;
         let own: Vec<Place> = match self.starts.is_empty() {
