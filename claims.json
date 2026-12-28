@@ -116,26 +116,6 @@
     ],
     "seen": 1798457164
   },
-  "MET-QC-REPORT": {
-    "branch": "claude/project-thread-zdxwpt",
-    "checkout": "61a4c79df2da46d3bfbb64dfba8ef21e",
-    "created": 1798456811,
-    "expires": 1798485611,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/flow_drift_tests.rs",
-      "crates/mzlab-core/src/samples/carryover.rs",
-      "crates/mzlab-feat/src/flow_drift.rs",
-      "crates/mzlab-feat/src/qc.rs",
-      "crates/mzlab-feat/tests/qc_study.rs",
-      "docs/agenti/mzfeat-table-view.md",
-      "docs/agenti/mzfeat-table.md",
-      "docs/manual/data/qaqc.md",
-      "tests/test_feat_table_wasm.py"
-    ],
-    "seen": 1798456811
-  },
   "MSI-SPATIAL-QC": {
     "branch": "claude/project-thread-ffhm11",
     "checkout": "8f4edf9de6134b1f8e39fb4be24f9aa3",
