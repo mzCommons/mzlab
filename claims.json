@@ -156,6 +156,20 @@
     ],
     "seen": 1798456754
   },
+  "UI-ROLLOUT-HEADER": {
+    "branch": "codex/adaptive-header-9084",
+    "created": 1798458474,
+    "expires": 1798472874,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/app-data-toolbar.css",
+      "mzlab/web/barra.js",
+      "mzlab/web/toolbar-groups.js",
+      "tests_e2e/e2e_header_science.py"
+    ],
+    "seen": 1798458474
+  },
   "WATERS-IMS-DRIFT": {
     "branch": "claude/project-thread-j8v9rd",
     "checkout": "931856d684ce49148b22daa30ced0362",
