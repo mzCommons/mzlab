@@ -62,6 +62,7 @@
   },
   "TP-MAP-8984": {
     "branch": "codex/tp-map-8984",
+    "checkout": "f0d73334ef4a4e898c7a8da28570c561",
     "created": 1798432583,
     "expires": 1798446983,
     "lease": 14400,
