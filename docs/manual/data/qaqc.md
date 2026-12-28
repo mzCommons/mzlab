@@ -35,7 +35,15 @@ The type of each file (sample, blank, QC, standard, dark control) comes from its
 
 The checks above follow one ion. For a [feature table](../cli/features.md) the engine writes two JSON documents that cover every feature. In both, `id` is the first column of the exported table and the measured areas stay as they are.
 
-The quality control report (`qc/2`) has, for each file, its type and injection order, the number of peaks found, filled and missing, and the total area. For the features:
+The quality control report comes from [`table qc`](../cli/ref-table.md#table-qc):
+
+```
+mzlab-cli table qc features.mzfeat --samples samples.json
+```
+
+`samples.json` is the output of [`sample table`](../cli/ref-sample.md#sample-table): it says which files are blanks and QC files and in what order they were injected. `--view` takes the output of the Flow step `table.filter` and reports only the features it keeps.
+
+The report (`qc/2`) has, for each file, its type and injection order, the number of peaks found, filled and missing, and the total area. For the features:
 
 - `filled_qc`: features whose QC areas include filled gaps. `qc_n` is the number of QC areas and `filled` the number of filled ones.
 - `blank_peaks`: features with a peak in a blank. The entry gives the highest blank peak and the injection before that blank. `carryover_pct` is the blank area divided by the area in that injection, in percent. `column` and `previous_column` count the files from 0.

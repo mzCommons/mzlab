@@ -352,3 +352,4 @@ def test_qc_keeps_injection_metadata_with_table_files(built):
         assert peaks and all((p["column"], p["previous_column"], p["position"]) == (0, 1, 1) for p in peaks)
         outputs.append((qc, report))
     assert outputs[0] == outputs[1]
+    assert cli("table", "qc", str(table), "--samples", str(sheet)).stdout.encode() == outputs[0][0] + b"\n"
