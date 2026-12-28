@@ -172,3 +172,24 @@ def test_concentration_units_of_a_table_are_never_guessed():
     assert [(r["conc"], r["cunit"]) for r in p["rows"][:len(seen)]] == [(v, u) for _, v, u in seen]
     assert all(r["conc"] is None and r["bad"] for r in p["rows"][len(seen):])
     assert p["warnings"] == [f"f{len(seen) + i}.mzML: {c}" for i, c in enumerate(lost)]
+
+
+@needs_node
+def test_replicates_stay_in_their_experiment():
+    result = js("""
+    ctx.window = {};
+    const files = ['A|1', 'B', 'A|1', '', null].map((series, i) =>
+      ({file: 'f'+i, time: 2, cx: series == null ? {} : {series}, ugrp: String(i)}));
+    const groups = xs => C.groups(xs, ()=>'sample').map(g => g.files.map(f=>f.file));
+    const auto = groups(files), saved = JSON.parse(JSON.stringify(files)).reverse();
+    saved.forEach(f => f.ugrp = 'same');
+    const named = files.map(f => ({...f, rep:'R1'}));
+    named[2].time = 3;
+    if (C.repLabel(C.repOf(named[0])) !== 'A|1 · R1' || C.shownRep(named[0]) !== 'R1'
+        || C.shownRep(files[0]) !== 'A|1 · sample 2 ' || C.shownRep({file:'x'}) !== '') throw Error('label');
+    const keys = [files[0], {...files[0], rep:'sample|2|'}, {file:'x'}, {rep:'#x'},
+                  {cx:{series:'A'}, rep:'1|R1'}, named[0]].map(C.repOf);
+    console.log(JSON.stringify([auto, groups(saved), groups(named), new Set(keys).size]));
+    """)
+    expected = [["f0", "f2"], ["f1"], ["f3", "f4"]]
+    assert result == [expected, [["f4", "f3"], ["f2", "f0"], ["f1"]], expected, 6]

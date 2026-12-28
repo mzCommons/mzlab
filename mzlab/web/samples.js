@@ -173,9 +173,15 @@ const SAMPLES = (() => {
   const baseName = runLabel;
   // replicate group of a file: the one typed, else files of the same type, time and concentration (a file with neither is alone)
   function repKey(f, role) {
-    if (f.rep) return String(f.rep);
-    if (f.time == null && f.conc == null) return "#" + (f.file || f.label || "");
-    return `${role}|${f.time ?? ""}|${f.conc ?? ""}${f.conc != null ? "|" + (f.cunit || "") : ""}`;
+    const series = f.cx?.series || "";
+    if (f.rep) return JSON.stringify([series, "manual", String(f.rep)]);
+    if (f.time == null && f.conc == null) return JSON.stringify([series, "file", f.file || f.label || ""]);
+    return JSON.stringify([series, "auto", role, f.time ?? "", f.conc ?? "", ...(f.conc != null ? [f.cunit || ""] : [])]);
+  }
+  // Analysis keys are opaque. Show the original text, including separators typed in a name.
+  function repLabel(key) {
+    const [series, kind, ...parts] = JSON.parse(key);
+    return (series ? series + " · " : "") + (kind === "file" ? "#" : "") + parts.join(" ");
   }
   // [{key, files: [f...]}] in the order of the first appearance of each group
   function groups(list, roleOf) {
@@ -200,7 +206,7 @@ const SAMPLES = (() => {
   const kindOf = f => SAMPLES_DOC.kindOf(f);                                              // role of samples/1
   const roleName = r => t("qaqc.role." + r);
   const repOf = f => repKey(f, roleOf(f));
-  const shownRep = f => (f.rep ? f.rep : f.time == null && f.conc == null ? "" : repKey(f, roleOf(f)).replace(/\|/g, " "));
+  const shownRep = f => (f.rep ? f.rep : f.time == null && f.conc == null ? "" : repLabel(repOf(f)));
   /** value of the role select of a file: sample, blank, dark, infusion, std, qc */
   const selVal = f => kindOf(f);
 
@@ -301,7 +307,7 @@ const SAMPLES = (() => {
   /** what a file keeps when the list is rebuilt (a file added later) */
   const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx, oldId: old.oldId, ugrp: old.ugrp, place: old.place, ...(old.colorSet ? { color: old.color, colorSet: true } : {}) } : {});
 
-  return { TYPES, COLS, KIND, toTsv, parseTsv, baseName, repKey, groups, timeFrac, files, roleOf, kindOf, roleName, repOf, rows, apply, importTsv, gradientLegend, selVal, shownRep, exportState, importState, docNow, importDoc, restore, keep };
+  return { TYPES, COLS, KIND, toTsv, parseTsv, baseName, repKey, repLabel, groups, timeFrac, files, roleOf, kindOf, roleName, repOf, rows, apply, importTsv, gradientLegend, selVal, shownRep, exportState, importState, docNow, importDoc, restore, keep };
 })();
 if (typeof window !== "undefined") window.SAMPLES = SAMPLES;
 if (typeof module !== "undefined") module.exports = SAMPLES;
