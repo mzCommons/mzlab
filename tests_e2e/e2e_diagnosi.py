@@ -61,6 +61,15 @@ try:
                 assert r["j"]["error_key"] == "err.load.failed" and r["j"]["params"]["fase"] == "decode" and "injected-boom" in r["j"]["params"]["raw"], r
                 assert r["miss"] == [], r
             step(f"{lang}: an exception of a route gives err.load.failed with the original text, MZLAB_LR_MISS stays empty", exception_has_cause)
+            def dismiss_notice():
+                pg.focus("#np-set")
+                assert pg.evaluate("document.activeElement === document.querySelector('#np-set')")
+                pg.locator("#unopen [data-a=diagdet]").first.focus()
+                pg.locator("#unopen [data-a=close]").focus()
+                pg.keyboard.press("Escape")
+                assert pg.locator("#unopen").is_hidden()
+                assert pg.evaluate("document.activeElement === document.querySelector('#np-set')")
+            step("Escape returns focus to the control used before entering the notice", dismiss_notice)
             c.close()
         assert not errs, errs
         b.close()
