@@ -18,8 +18,9 @@ const CQREAD = (() => {
     if (!t) return none("");
     const k = slot(t, ans), had = seen.get(k);
     if (had) return had;
-    const r = await C.calcRead(t, ans);
-    const a = r.kind === "formula" ? { kind: /** @type {"formula"} */ ("formula"), v: NaN, text: t }
+    const query = (typeof MOLUI === "undefined" ? require("./molui.js") : MOLUI).formulaInput(t);
+    const r = await C.calcRead(query, ans);
+    const a = r.kind === "formula" ? { kind: /** @type {"formula"} */ ("formula"), v: NaN, text: query }
       : r.kind === "expr" && r.v != null && isFinite(r.v) ? { kind: /** @type {"num"} */ ("num"), v: r.v, text: t } : { ...none(t), err: r.err };
     if (r.kind === "none") return a;                                                       // the reader is not there: ask again next time
     if (seen.size > 200) seen.clear();

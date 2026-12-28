@@ -332,7 +332,8 @@ export function historyButton(V, ledger) {
     const replaced = new Set(all.map((/** @type {any} */ r) => r.previous));
     /** @param {any} r */
     const include = r => (scope.value === "all" || !replaced.has(r.id)) &&
-      [r.name,r.library,r.file,r.formula,r.status,r.accession].some(x => String(x ?? "").toLowerCase().includes(search.value.trim().toLowerCase()));
+      ([r.name,r.library,r.file,r.status,r.accession].some(x => String(x ?? "").toLowerCase().includes(search.value.trim().toLowerCase())) ||
+        String(r.formula ?? "").toLowerCase().includes(window.MOLUI.formulaInput(search.value.trim()).toLowerCase()));
     /** @param {"json"|"tsv"} ext */
     function download(ext) {
       const out = ledger.exportRows(include);
