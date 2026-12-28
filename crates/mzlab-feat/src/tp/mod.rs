@@ -35,7 +35,7 @@ pub use groups::{
 pub use network::{
     arcs, arcs_in, explain_by_arcs, explain_by_arcs_in, next_generation, Arc, NetParams,
 };
-pub use score::{LocalTrace, Rank, Scale, SCORE_MIN};
+pub use score::{Rank, Scale, SCORE_MIN};
 #[cfg(feature = "interp")]
 pub(crate) use table::measured;
 pub use table::{role_of, table_json, table_json_cond, table_json_with, Role, TABLE_SCHEMA};
@@ -224,4 +224,12 @@ fn run_gates(inp: &TpInputs, roles: Option<&TpRoles>) -> Result<Option<TpBlock>>
     }
     kinship::kinship(inp, &mut b);
     Ok(Some(b))
+}
+/// A single extracted ion trace with flanks, in the acquisition clock of its file.
+/// The centre is the aligned retention time mapped back to that clock.
+pub struct LocalTrace<'a> {
+    pub time: &'a [f64],
+    pub signal: &'a [f64],
+    pub centre: f64,
+    pub radius: f64,
 }

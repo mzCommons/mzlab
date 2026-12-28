@@ -15,7 +15,9 @@ use mzlab_core::elements::{parse_formula, Formula};
 use mzlab_core::peakq::local_evidence::{across_files, measure, Evidence, Support};
 
 use super::candidates::{element_fit, formula_text, formulas_near, limits_of, sub_masses, KEPT};
-use super::{FitCandidate, Ranked, TpBlock, ST_TP, ST_UNEXPLAINED, VIA_FORMULA, VIA_IMPORTED};
+use super::{
+    FitCandidate, LocalTrace, Ranked, TpBlock, ST_TP, ST_UNEXPLAINED, VIA_FORMULA, VIA_IMPORTED,
+};
 use crate::aligned::Aligned;
 use crate::evid::producers::{neutral_of, Peaks};
 use crate::hypo::Hypothesis;
@@ -419,15 +421,6 @@ fn shown_rows(scores: &[(usize, f64)], min_score: f64) -> BTreeSet<usize> {
 fn quantile(sorted: &[f64], q: f64) -> Option<f64> {
     let last = sorted.len().checked_sub(1)?;
     Some(sorted[((last as f64) * q).round() as usize])
-}
-
-/// A single extracted ion trace with flanks, in the acquisition clock of its file.
-/// The centre is the aligned retention time mapped back to that clock.
-pub struct LocalTrace<'a> {
-    pub time: &'a [f64],
-    pub signal: &'a [f64],
-    pub centre: f64,
-    pub radius: f64,
 }
 
 impl TpBlock {
