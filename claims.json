@@ -83,6 +83,7 @@
   },
   "LIB-ISOTOPE-WINDOW": {
     "branch": "claude/project-thread-y3gikj",
+    "checkout": "764265ea91794d64bef4f659cc6f815f",
     "created": 1798502051,
     "expires": 1798530851,
     "lease": 28800,
