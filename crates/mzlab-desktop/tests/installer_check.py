@@ -273,7 +273,7 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
 def programs(since: float) -> str:
     """The programs started since then and the windows on the screen: a question nobody answers shows here."""
     if not WIN:
-        cmd = ["ps", "-eo", "pid,ppid,stat,etime,args"]
+        cmd = ["ps", "-A", "-ww", "-o", "pid,ppid,stat,etime,args"]          # -ww: whole lines, else 80 characters without a terminal
     else:
         age = int(time.time() - since) + 5
         cmd = ["powershell", "-NoProfile", "-Command", f"$t = (Get-Date).AddSeconds(-{age}); Get-CimInstance Win32_Process | Where-Object {{ $_.CreationDate -gt $t }} | "
