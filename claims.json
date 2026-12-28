@@ -138,6 +138,18 @@
     ],
     "seen": 1798500226
   },
+  "MORE-FOCUS-9085": {
+    "branch": "codex/more-focus-9085",
+    "created": 1798500874,
+    "expires": 1798515274,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/panel-header.js",
+      "tests_e2e/e2e_intestazioni.py"
+    ],
+    "seen": 1798500874
+  },
   "SPECTRUM-INTENSITY-REFERENCE": {
     "branch": "codex/spectrum-intensity-reference-9086",
     "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
