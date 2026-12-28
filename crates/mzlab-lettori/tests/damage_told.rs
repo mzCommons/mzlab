@@ -105,14 +105,7 @@ const KNOWN: &[(&str, &str, &str, &str)] = &[
     ("traces", "ch", "blank", OPEN),
     ("traces", "gcd", "blank", OPEN),
     ("traces", "res", "blank", OPEN),
-    ("waters", "_CHRO001.DAT", "blank", OPEN),
-    ("waters", "_CHRO001.DAT", "cut", OPEN),
-    ("waters", "_CHROMS.INF", "blank", OPEN),
-    ("waters", "_FUNC001.IDX", "blank", OPEN),
-    ("waters", "_FUNC002.DAT", "blank", OPEN),
-    ("waters", "_FUNC002.IDX", "blank", OPEN),
-    ("waters", "_FUNCTNS.INF", "blank", OPEN),
-    ("waters", "_HEADER.TXT", "cut", OPEN),
+    ("waters", "_CHRO001.DAT", "cut", NO_COUNT),
     ("xms", "xms", "blank", OPEN),
 ];
 
