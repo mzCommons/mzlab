@@ -98,6 +98,10 @@ fn contract_and_rows_of_python() {
             "cond",
             "by_cond",
             "checks",
+            "observed_mz",
+            "observed_delta_mz",
+            "formula_basis",
+            "balance",
         ];
         same_shape(&without(row, &keys), &g["row"], "row");
         for k in row["kinetics"].as_array().unwrap() {
@@ -133,6 +137,35 @@ fn contract_and_rows_of_python() {
             serde_json::from_str(&detail(&d, id, |k| Ok(open(&idxs[k]))).unwrap()).unwrap();
         detail_like_python(&det, &g, id);
         states_beside_snr(&det);
+    }
+}
+
+/// The formula of a candidate is a hypothesis with its atom balance; the difference from the parent is the one of the centroids, which the shift of the file does not move.
+#[test]
+fn a_candidate_says_the_measured_difference_and_what_its_formula_is() {
+    let (files, idxs) = series();
+    let d = dig(&files, &idxs);
+    let s: Value = serde_json::from_str(&summary(&d, "{}")).unwrap();
+    let rows = s["rows"].as_array().unwrap();
+    assert_eq!(rows[0]["formula_basis"], "given");
+    assert_eq!(rows[0]["observed_delta_mz"], 0.0);
+    assert!(rows[0]["balance"].is_null());
+    let oxidised = rows
+        .iter()
+        .find(|r| r["label"] == "strong" && (r["mz"].as_f64().unwrap() - 257.06).abs() < 0.1)
+        .unwrap();
+    assert_eq!(oxidised["formula_basis"], "hypothesis");
+    assert_eq!(oxidised["balance"]["gained"], "O");
+    assert_eq!(oxidised["balance"]["kind"], "gain");
+    assert!((oxidised["observed_delta_mz"].as_f64().unwrap() - 16.0).abs() < 0.2);
+    let seen = oxidised["observed_mz"].as_f64().unwrap();
+    assert!(
+        (seen - oxidised["mz"].as_f64().unwrap()).abs() > 0.1,
+        "{seen}"
+    );
+    for r in rows.iter().filter(|r| r["kind"] == "unexpected") {
+        assert!(r["formula_basis"].is_null() && r["balance"].is_null());
+        assert!(r["observed_delta_mz"].is_number());
     }
 }
 
