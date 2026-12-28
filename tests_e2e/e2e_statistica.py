@@ -96,7 +96,17 @@ try:
         step("TSV export in the mzmine columns; import converts the unit and reports unknown files", tsv)
         def units():
             keep = pg.evaluate("E.files.filter(f => /^S_t[36]0/.test(f.file)).map(f => ({ file: f.file, conc: f.conc ?? null, cunit: f.cunit ?? null }))")
+            confirm = pg.locator("#cmp-preview").get_by_role("button", name="Apply metadata")
+            before = pg.evaluate("SAMPLES.rows()")
+            pg.set_input_files("#cmp-imp", {"name": "review.csv", "mimeType": "text/csv", "buffer": b"filename,time,custom\nS_t30.mzML,0,x\nmissing.mzML,2,y\n"})
+            pg.wait_for_selector("#cmp-preview")
+            assert "No matching file" in pg.inner_text("#cmp-preview") and "custom" in pg.inner_text("#cmp-preview")
+            assert pg.evaluate("SAMPLES.rows()") == before
+            pg.keyboard.press("Escape")
+            pg.wait_for_selector("#cmp-preview", state="detached")
+            assert pg.evaluate("SAMPLES.rows()") == before
             load = lambda text: (pg.set_input_files("#cmp-imp", {"name": "conc.csv", "mimeType": "text/csv", "buffer": ("filename;concentration;concentration_unit\n" + text).encode()}),
+                                 confirm.click(), pg.wait_for_selector("#cmp-preview", state="detached"),
                                  pg.wait_for_function("document.querySelector('#cmp-msg').textContent !== ''"), ready(pg), pg.inner_text("#cmp-msg"))[-1]
             got = "['S_t30.mzML','S_t60.mzML'].map(n => { const f = E.files.find(f => f.file === n); return [f.conc ?? null, f.cunit ?? null]; })"
             m = load("S_t30.mzML;10;ng/mL\nS_t60.mzML;10;nmol/g\n")
@@ -104,6 +114,7 @@ try:
             assert "S_t60.mzML: 10 nmol/g" in m and pg.is_visible("#cmp-msg.bad"), m
             # the plain CSV of a spreadsheet on Windows (windows-1252, a «sep=;» line) keeps the µ
             pg.set_input_files("#cmp-imp", {"name": "w.csv", "mimeType": "text/csv", "buffer": "sep=;\r\nfilename;concentration;concentration_unit\r\nS_t30.mzML;12;µg/L\r\n".encode("cp1252")})
+            confirm.click()
             pg.wait_for_function("E.files.find(f => f.file === 'S_t30.mzML').conc === 12")
             assert pg.evaluate(got)[0] == [12, "µg/L"], pg.evaluate(got)
             ready(pg)
