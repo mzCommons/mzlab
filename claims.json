@@ -78,6 +78,7 @@
   },
   "MET-STUDY-BENCH": {
     "branch": "claude/project-thread-zdxwpt",
+    "checkout": "61a4c79df2da46d3bfbb64dfba8ef21e",
     "created": 1798474226,
     "expires": 1798503026,
     "lease": 28800,
