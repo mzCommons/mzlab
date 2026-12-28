@@ -135,7 +135,7 @@
     ${EndIf}
 
     ${If} $MzlabTicks >= ${MZLAB_LOCKS}
-      StrCpy $MzlabStop "Windows or another program is still using ${executablePath}. Nothing was changed. Wait a minute, then try again."
+      StrCpy $MzlabStop "${productName} was not changed: Windows or another program is still using ${executablePath}.$\n$\nTry again in a minute. If it happens again, restart the computer."
       ${ExitDo}
     ${EndIf}
     ${If} $MzlabTicks = 4
@@ -151,8 +151,20 @@
   ${If} $MzlabStop != ""
     ${If} ${Silent}
       !insertmacro WriteErrorToConsole "$MzlabStop$\n"
-    ${ElseIf} $MzlabAsked <> -1
-      MessageBox MB_OK|MB_ICONEXCLAMATION $MzlabStop
+    ${EndIf}
+    !ifndef __UNINSTALL__
+      ; an update asked for in the app, which closed for it (/R: start it again at the end): the old version comes back, before the message, which can wait for hours
+      ${GetParameters} $R8
+      ClearErrors
+      ${GetOptions} $R8 "/R" $R9
+      ${IfNot} ${Errors}
+      ${AndIf} $MzlabOwn = 0
+        nsis_tauri_utils::RunAsUser "${executablePath}" ""
+      ${EndIf}
+    !endif
+    ${IfNot} ${Silent}
+    ${AndIf} $MzlabAsked <> -1
+      MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST $MzlabStop
     ${EndIf}
     Abort $MzlabStop
   ${EndIf}
