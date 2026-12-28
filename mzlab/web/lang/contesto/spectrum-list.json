@@ -1,3 +1,4 @@
 {
+  "slist.sortBy": "Action in the spectrum list menu. {column} is the visible name of a sortable column.",
   "slist.order": "Screen reader announcement after sorting the spectrum table. {name} is the column heading and {order} is the localized ascending or descending order."
 }
