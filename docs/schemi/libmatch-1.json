@@ -206,6 +206,16 @@
           }
          }
         },
+        "fragment_evidence": {
+         "type": "object", "additionalProperties": false,
+         "description": "Identity only. Zero-based indices refer to this spectrum, including when several alternatives share a compound. Missing strong fragments are counterevidence, not exclusions. Unpaired query ions alone do not establish interference.",
+         "required": ["library_polarity", "supporting_pairs", "contradictory_absent"],
+         "properties": {
+          "library_polarity": {"enum": [-1, 0, 1], "description": "Reference polarity, zero when unknown."},
+          "supporting_pairs": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true, "description": "Direct matches in pairs."},
+          "contradictory_absent": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true, "description": "Indices in library_mz and library_it with relative intensity at least 0.1, neither paired nor observed within fragment tolerance."}
+         }
+        },
         "specific": {"type": ["integer", "null"], "description": "Number of direct pairs whose frag_df is at most 0.01 (rare fragments); null when frag_df was not computed."}
        }
       }
