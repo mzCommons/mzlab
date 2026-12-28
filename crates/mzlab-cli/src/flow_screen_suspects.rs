@@ -7,7 +7,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::{Artifact, Job};
 use mzlab_core::step::DataType;
 use mzlab_feat::flow_regulatory::{regulatory_text, Params as RegParams};
-use mzlab_feat::flow_screen_suspects::{screen_text, Params};
+use mzlab_feat::flow_screen_suspects::{screen_text_in, Params};
 
 pub(crate) fn screen_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     let params = Params::from_params(&job.resolved.params);
@@ -29,12 +29,18 @@ pub(crate) fn screen_job(r: &FileRunner, job: &Job) -> Result<Artifact> {
     } else {
         Vec::new()
     };
-    let text = screen_text(
+    let samples = if has("samples") {
+        Some(read_one(r, job, "samples")?.1)
+    } else {
+        None
+    };
+    let text = screen_text_in(
         &params,
         &table,
         (&named(&lists), &named(&imported)),
         spectra.as_deref(),
         &blobs(&formulas),
+        samples.as_deref(),
     )?;
     write_made(r, job, text, DataType::Candidates)
 }

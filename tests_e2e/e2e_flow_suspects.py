@@ -56,10 +56,15 @@ try:
         def run():
             start.click(); tab = review.get_by_role("button", name=re.compile(r"^Suspects \(\d+\)")); expect(tab).to_be_visible(timeout=120000)
             sus = json.loads(read("prov.json"))["activity"]["sus"]; assert sus["step"] == "screen.suspects@1" and sus["params"]["ppm"] == 5, sus
-            hits = json.loads(read("sus.json"))["hits"]; tab.click(); expect(rows).to_have_count(len({h["feature"] for h in hits}))
+            hits = json.loads(read("sus.json"))["hits"]; assert all(h["presence"]["samples"]["files"] == 2 and h["presence"]["blanks"]["files"] == 0 for h in hits), hits[0]; tab.click(); expect(rows).to_have_count(len({h["feature"] for h in hits}))
             expect(rows.first).to_contain_text("2 suspects"); name = rows.first.get_by_role("button").first; assert "Alpha" not in name.inner_text(), "a mass was used as the name of the signal"
             name.click(); review.locator(".flow-more summary", has_text="Suspects with this mass").click(); expect(review.locator(".flow-more li", has_text=re.compile(r"^Alpha / Beta, C2H6O, \[M.*\].?, [+\u2212]?\d\.\d\sppm$")).first).to_be_visible(); pg.keyboard.press("Escape"); expect(review.locator(".flow-one")).to_have_count(0)
         step("the run records the step, its rows have a tab, and the page of a compound names the suspects", run)
+        def blanks():
+            said = pg.evaluate("""() => [[1.24, 0], [31.6, 0], [null, 0], [null, 2]].map(([blank_fold, not_measured]) => QTOOLS.guided.suspects.one({ formula: "C2H6O", adduct: "[M+H]+", delta_ppm: 0, level: 5,
+                candidates: [{ name: "Alpha", fragments_listed: 0 }], presence: { blanks: { files: 2, not_measured }, blank_fold } }).textContent.split("ppm")[1])""")
+            assert said == [", 1.2 times the blanks", ", 32 times the blanks", ", not in the blanks", ""], said
+        step("a suspect says what the blanks have of it, and nothing when no blank measured it", blanks)
         def off():
             again.first.click(); card.click(); expect(card).to_contain_text("suspects"); assert pick.evaluate("p => p.files[0].name") == "list.csv"
             review.get_by_role("button", name="Reset").click(); expect(card).not_to_contain_text("suspects"); expect(start).to_be_enabled()
