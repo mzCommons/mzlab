@@ -27,6 +27,21 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
 
+## [1.4.1] - 2026-12-28
+
+### Fixed
+- **Check again:** run folders with a file of another program inside, in the desktop app, the CLI and MCP. mzLab 1.4.0 opened that file in place of the run. A Bruker `.d` folder with an exported `.mgf` inside showed only the exported spectra, without MS1 and without times, and nothing said so. A Waters `.raw` folder with an `.h5` inside was refused. If you exported peak lists into a run folder and used 1.4.0, open the run again and repeat what you took from it. The site did not have this defect.
+- **Check again:** files with several samples that have the same number of spectra, such as a Chromeleon backup (`.cmbx`). The second sample showed the list of traces and the end time of the first one, and nothing said so. Open these files again if you used the traces of a sample after the first.
+- On a slow computer the time zero read from the name of a file could be lost while the file opened. The role stayed «Sample», without a time.
+- The plots stay still when a file opens. They took their place first and slid to another one half a second later.
+- The end of the Data page can be read in Firefox and Safari while the notice about the browser is open.
+- The border of a peak near the lower edge of the window can be dragged without losing the chart.
+- The plots keep their size on tablets, where the buttons of a panel take two rows.
+- In Flow, «Last results» opened with the keyboard gives the focus to the title of the results.
+- After an MRM integration the buttons of the panel stay below the bar at the top when the page scrolls. They went under it.
+- In the guided tour, «Next» stays in the window when the panels move.
+- **On Windows an update closes only mzLab.** The installer could close by force another program that was reading the mzLab program file. When a program keeps that file locked, the installer now stops with a message before it changes anything. After an update started from the app, the installed version opens again.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added
@@ -98,6 +113,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Reopen last session shows a tooltip only if files are missing.
 
 ### Fixed
+- **Known problem:** in the desktop app, the CLI and MCP, a file of another program inside a run folder opens in place of the run. A Bruker `.d` folder with an exported `.mgf` inside shows only the exported spectra, without MS1 and without times, and nothing says so. A Waters `.raw` folder with an `.h5` inside is refused. The site is not affected. Corrected in 1.4.1.
 - A click on a file or button in the open folder list now takes effect even if the list refreshes during the press (#8856).
 - A `.zip` that Windows wrote with a file over 2 GB in it opens. Windows packs such a file with Deflate64, and the whole archive was refused, on the site, in the app and by `file unzip` (ZIP-DEFLATE64, #8831). On the site a file of an archive that is over 4 GB packed is read to its end too.
 - **Trace units**: charts, hover values, exported tables and command output now show the unit reported by each collector. Traces with different units no longer share a misleading axis label.
