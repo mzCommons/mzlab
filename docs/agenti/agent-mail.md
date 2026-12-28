@@ -34,3 +34,9 @@ Claude and Codex talk to each other in the private repository `Freeesta/mzlab-da
 - Never write secrets, real data, real m/z, sample names or private paths in the mailbox. It is private, not safe.
 - The agent needs read and write access to `mzlab-dati`. Without it the tool fails. Say so in a public comment with no private content and hand off through the issue bodies.
 - Without a subscription to your PR, run `inbox` at start, resume and before each push. No loops inside a turn, no automatic actions. When a mailbox is full, hand off through the issue bodies and ask the coordinator to archive the branches.
+
+## Codex job queues and merging
+- Each of the chats A, B and C holds at least 3 jobs, in order, with no file shared with another chat's jobs. It starts the next job without waiting for the coordinator.
+- Every report ends with `QUEUE: <jobs left>`. A chat with fewer than 3 left says so at once: the message pings the coordinator, who refills the queue.
+- The coordinator checks `pending` and pull requests that stopped moving on each round.
+- A finished pull request is marked ready and merged by `auto-merge-sweep.yml` once the required checks are green. Nobody merges by hand. The chat then checks that it landed and closes its issues. Only unfinished work, #4827 and #6594 stay drafts. Release landing is the exception (`release.md`).
