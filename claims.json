@@ -145,5 +145,22 @@
       "mzlab/web/lang/en/errors-flow.js"
     ],
     "seen": 1798498996
+  },
+  "LIP-STRUCTURE": {
+    "branch": "claude/project-thread-e87kf8",
+    "created": 1798499535,
+    "expires": 1798513935,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/import/lipid_structure.rs",
+      "crates/mzlab-feat/tests/data/lipid_shorthand_v2.tsv",
+      "crates/mzlab-feat/tests/import_parity.rs",
+      "crates/mzlab-feat/tests/lipid_structure.rs",
+      "docs/manual/hr/files.md",
+      "docs/users/lipid-structure.md",
+      "tests/test_flow_import_wasm.py"
+    ],
+    "seen": 1798499535
   }
 }
