@@ -182,3 +182,11 @@
 #flow-review details.tp-controls,#flow-review details.flow-ion-search{margin:.3rem 0;padding:0;border:0;background:none}
 #flow-review .tp-controls summary{font-weight:400;color:var(--muted);white-space:normal}
 #flow-review .flow-ion-search summary{width:fit-content;color:var(--accent);padding-block:.5rem}
+
+/* A shortcut to the same compound page as Signal. Leave the kinetics column intact. */
+.flow-table .tp-preview{width:6rem}
+.flow-table .tp-preview button{display:flex;align-items:center;gap:.2rem;padding:0 .2rem;white-space:nowrap}
+.flow-table .tp-preview svg{display:block;background:white;width:4rem;height:2.5rem}
+.flow-table .tp-enlarged{position:fixed;z-index:10;background:var(--panel);color:var(--ink);padding:.5rem;border:1px solid var(--line);border-radius:.4rem;inset:auto;margin:0;width:min(20rem,85vw);pointer-events:none;white-space:normal}
+.flow-table .tp-enlarged svg{width:100%;height:min(13rem,50vh)}
+@media(max-width:960px){.flow-table .tp-preview{display:none}}

@@ -68,6 +68,34 @@ try:
             expect(scheme).to_contain_text("→ TP 333")
         step("the scheme follows row identifiers and moves keyboard focus to the selected product", overview)
 
+        def preview():
+            # Use the actual renderer: paths capture orientation and circles locate the changed atoms.
+            pg.set_viewport_size({"width": 1440, "height": 1050})
+            table.locator("tbody tr").last.scroll_into_view_if_needed()
+            link = table.locator("td.tp-preview button").filter(has_text="×").first
+            expect(link).to_be_visible(timeout=60000)
+            row = link.locator("xpath=ancestor::tr")
+            signal = row.locator("td:first-child button").first
+            geometry = """svg => [svg.getAttribute('viewBox'),
+              [...svg.querySelectorAll('path')].map(p => p.getAttribute('d')),
+              [...svg.querySelectorAll('circle.tp-change')].map(c => [c.getAttribute('cx'),c.getAttribute('cy')])]"""
+            thumb = link.locator("svg").evaluate(geometry)
+            assert thumb[0] and thumb[2]
+            link.focus()
+            large = row.locator(".tp-enlarged")
+            expect(large).to_be_visible()
+            assert large.locator("svg").evaluate(geometry) == thumb
+            link.press("Escape")
+            expect(large).to_be_hidden()
+            link.press("Enter")
+            detail = one.locator(".tp-molecule svg")
+            expect(detail).to_be_visible(timeout=60000)
+            assert detail.evaluate(geometry) == thumb
+            one.locator("h2").press("Escape")
+            expect(signal).to_be_focused()
+            pg.set_viewport_size({"width": 1280, "height": 800})
+        step("a product preview keeps the drawing orientation and highlights through keyboard navigation", preview)
+
         def product():
             table.get_by_role("button", name=re.compile("^TP 333")).focus(); pg.keyboard.press("Enter"); read()
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
