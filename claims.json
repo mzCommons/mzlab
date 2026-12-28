@@ -35,6 +35,7 @@
   },
   "RELEASE-CHECKLIST-140": {
     "branch": "codex/checklist-140-9028",
+    "checkout": "f0d73334ef4a4e898c7a8da28570c561",
     "created": 1798421441,
     "expires": 1798435841,
     "lease": 14400,
