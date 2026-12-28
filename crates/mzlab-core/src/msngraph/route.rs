@@ -8,7 +8,7 @@ use super::{
 use crate::error::{Error, Result};
 use crate::idxread::Scan;
 use crate::json::parse;
-use crate::msntree_build::{Grouping, Tol};
+use crate::msntree_build::{Grouping, Tol, Tree};
 use crate::source::Scansioni;
 
 fn number(get: &dyn Fn(&str) -> Option<String>, k: &str, por: f64) -> Result<f64> {
@@ -111,6 +111,18 @@ pub fn graph_json<M: Scansioni + ?Sized>(
     (name, sha): (&str, &str),
     (o, r): (&Options, &Grouping),
 ) -> Result<(Graph, String)> {
+    let (graph, json, _) = graph_json_with_tree(scans, m, (name, sha), (o, r))?;
+    Ok((graph, json))
+}
+
+/// Keep the acquisition tree behind the graph's measurements for scan-path checks.
+/// The tree moves out of the same read that populated the graph and stays out of the JSON.
+pub fn graph_json_with_tree<M: Scansioni + ?Sized>(
+    scans: &[Scan],
+    m: &mut M,
+    (name, sha): (&str, &str),
+    (o, r): (&Options, &Grouping),
+) -> Result<(Graph, String, Tree)> {
     let l = read(scans, m, r, o.budget)?;
     let g = build(
         &Input {
@@ -127,12 +139,48 @@ pub fn graph_json<M: Scansioni + ?Sized>(
         Some(p) => with_rules(&j, &g, o, p),
         None => j,
     };
-    Ok((g, j))
+    Ok((g, j, l.tree))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn retained_tree_matches_the_request_and_preserves_graph_bytes() {
+        use std::fs::File;
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/golden/ref/msntree_rotta");
+        let file = File::open(dir.join("msn.mzidx")).unwrap();
+        let size = file.metadata().unwrap().len();
+        let scans = crate::idxread::Index::open(file, size).unwrap().scans;
+        let source = ("msn.mzML", "synthetic");
+        let open = || File::open(dir.join(source.0)).unwrap();
+        let options = Options::default();
+        for energies in [true, false] {
+            let grouping = Grouping {
+                energies,
+                ..Grouping::default()
+            };
+            let args = (&options, &grouping);
+            let (_, expected) = graph_json(&scans, &mut open(), source, args).unwrap();
+            let (graph, bytes, tree) =
+                graph_json_with_tree(&scans, &mut open(), source, args).unwrap();
+            assert_eq!(bytes, expected);
+            assert_eq!(tree, crate::msntree_build::tree(&scans, &grouping));
+            let mut linked = false;
+            for measurement in graph.edges.iter().flat_map(|edge| &edge.misure) {
+                let node = tree
+                    .nodes
+                    .iter()
+                    .find(|node| node.id == measurement.tree)
+                    .unwrap();
+                assert_eq!(node.scans.len(), measurement.n_scans);
+                linked |= node.level == 3 && node.parent.is_some();
+            }
+            assert!(linked);
+        }
+    }
 
     fn con(q: &'static str) -> Result<(Options, Grouping)> {
         let q = crate::routes::Query::parse(q);
