@@ -22,7 +22,7 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | `--blank` | string | blank |
 | `--samples` | path | samples/1 file |
 | `--quantity` | area\|height | area or height |
-| `--factor` | string | ratio threshold |
+| `--factor` | string | min ratio |
 | `--pseudocount` | string | rule or number |
 | `--index` | list | .mzidx folder |
 | `--format` | json\|csv | format |
@@ -38,7 +38,7 @@ See also: `table.filter`, `tp.dig_lr`.
 
 ## `table pfas`
 
-PFAS evidence per ion.
+PFAS evidence.
 
 ```
 mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]
@@ -95,7 +95,7 @@ See also: [`table compare`](#table-compare), `spectrum get`, `file index`.
 
 ## `table slots`
 
-A feature's slots.
+Slots.
 
 ```
 mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]
@@ -122,7 +122,7 @@ See also: [`table row`](#table-row), `dad spectrum`, `features.ms2_link`, `tp.pi
 
 ## `table card`
 
-Feature HTML card.
+HTML card.
 
 ```
 mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json]
@@ -209,7 +209,7 @@ See also: `trace mobility`, `ion ccs`, [`table row`](#table-row).
 
 ## `table attrib`
 
-Attribution table.
+Attributions.
 
 ```
 mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]
@@ -296,7 +296,7 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 Transformation products.
 
 ```
-mzlab-cli table products TABLE.mzfeat [--samples FILE.json]
+mzlab-cli table products TABLE.mzfeat [--samples S.json]
 ```
 
 | Argument | Kind | Required |
@@ -340,7 +340,7 @@ See also: `table.drift`, `peak qc`, `quant carryover`.
 
 ## `table kinetics`
 
-A feature over time.
+Feature over time.
 
 ```
 mzlab-cli table kinetics TABLE.mzfeat --id N
@@ -364,7 +364,7 @@ See also: [`table slots`](#table-slots), `quant.kinetics`.
 
 ## `table uv`
 
-A row's UV spectrum.
+Row UV spectrum.
 
 ```
 mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]
@@ -439,7 +439,7 @@ See also: [`table pair`](#table-pair), [`table row`](#table-row).
 
 ## `table diff`
 
-Two tables, row by row.
+Two tables by row.
 
 ```
 mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]

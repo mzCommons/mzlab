@@ -29,7 +29,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--minus-sample` | string | blank sample |
 | `--minus-rt` | string | blank RT, min |
 | `--bin` | string | nominal or 0.1 |
-| `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--deconvolve` | bool | z to mass |
 | `--format` | json\|csv | format |
 | `--out` | path | output file |
@@ -273,7 +273,7 @@ mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANN
 | `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--resolutions` | bool | centroid resolutions |
+| `--resolutions` | bool | resolutions |
 | `--out` | path | output file |
 
 Output: JSON, schema `scaninfo/1`.

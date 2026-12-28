@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json db`. Every command also has `--json` a
 
 ## `db normative build`
 
-EU, US regulatory lists.
+EU, US lists.
 
 ```
 mzlab-cli db normative build --cache DIR --out DIR
@@ -106,7 +106,7 @@ mzlab-cli db ref-list FILE.csv [--name N] [--match X]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--name` | string | name; convert: file/sample |
+| `--name` | string | name, or file/sample |
 | `--match` | string | list compatible |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |

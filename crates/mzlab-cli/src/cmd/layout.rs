@@ -5,7 +5,7 @@ use super::Entry;
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new(
         "layout check",
-        "mzlab-cli layout check FILE [--data FILE...] [--out PATH]   check a layout",
+        "mzlab-cli layout check FILE [--data FILE...] [--out PATH]   check",
         crate::layout_cmd::run,
     )
     .exits(&[0, 1, 2, 3, 4, 6]),

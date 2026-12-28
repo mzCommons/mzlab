@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json search`. Every command also has `--jso
 Search box.
 
 ```
-mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]
+mzlab-cli search TEXT [--table FILE] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -45,7 +45,7 @@ mzlab-cli search commands TEXT --items FILE|- [--recent IDS]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--items` | path | commands JSON |
-| `--recent` | string | ids, newest first |
+| `--recent` | string | newest first |
 | `--out` | path | output file |
 
 Output: JSON, schema `cmd-fuzzy/1`.

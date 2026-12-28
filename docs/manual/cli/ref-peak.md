@@ -228,7 +228,7 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--tr` | string | transition index |
+| `--tr` | string | transition no |
 | `--a` | string | start, min |
 | `--b` | string | end, min |
 | `--baseline` | zero\|edges\|line | baseline |

@@ -37,7 +37,7 @@ mzlab-cli sirius send FILE|- [--name NAME] [--dry-run] [--port N]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--name` | string | name; convert: file/sample |
+| `--name` | string | name, or file/sample |
 | `--dry-run` | bool | check only |
 | `--port` | int | local port |
 | `--out` | path | output file |

@@ -23,7 +23,7 @@ mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offse
 | `--min-sn` | string | min S/N |
 | `--offset` | string | m/z offset |
 | `--blank-pattern` | string | blank globs |
-| `--standards` | string | CSV id,conc or file names |
+| `--standards` | string | CSV id,conc or names |
 | `--rt-ref` | string | RT reference |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
@@ -44,7 +44,7 @@ See also: `trace xic`, [`quant union`](#quant-union), `raw xic`, `peak table`, `
 
 ## `quant union`
 
-Series tables as targets.
+Series as targets.
 
 ```
 mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]
@@ -90,7 +90,7 @@ mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol M
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | string | CSV id,conc or file names |
+| `--standards` | string | CSV id,conc or names |
 | `--targets` | list | CSV or JSON |
 | `--rt-tol` | string | window, min |
 | `--out` | path | output file |
@@ -113,7 +113,7 @@ mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--standards` | path | CSV id,conc or file names |
+| `--standards` | path | CSV id,conc or names |
 | `--unit` | string | conc. label |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
