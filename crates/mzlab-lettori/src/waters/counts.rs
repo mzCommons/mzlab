@@ -110,6 +110,18 @@ fn channel_notes(f: &Fun) -> Vec<String> {
     v
 }
 
+/// The scanning functions without their line in `header`: MassLynx writes one for each function, so the header was cut at the end of a line.
+fn uncalibrated(funs: &[Fun], header: &WatersHeader) -> Vec<String> {
+    let raw = |f: &&Fun| f.cod.is_some() && f.righe.iter().any(|r| r.count > 0 && !r.calibrated());
+    let lines = funs.iter().filter(raw).map(|f| f.f.indice);
+    lines
+        .filter(|k| header.get(&format!("Cal Function {k}")).is_none())
+        .map(|k| {
+            format!("function {k}: no calibration line in _HEADER.TXT, m/z without the calibration polynomial")
+        })
+        .collect()
+}
+
 /// The notices of folder `name`, as (key, where).
 pub(super) fn notes(
     name: &str,
@@ -170,19 +182,7 @@ pub(super) fn notes(
     if header.is_none() && funs.iter().any(|f| f.cod.is_some()) {
         v.push("_HEADER.TXT missing: m/z without the calibration polynomial".into());
     }
-    // MassLynx writes a line for each function: without it the header was cut at the end of a line
-    let raw = |f: &Fun| {
-        let line = format!("Cal Function {}", f.f.indice);
-        f.cod.is_some()
-            && f.righe.iter().any(|r| r.count > 0 && !r.calibrated())
-            && header.is_some_and(|h| h.get(&line).is_none())
-    };
-    v.extend(funs.iter().filter(|f| raw(f)).map(|f| {
-        format!(
-            "function {}: no calibration line in _HEADER.TXT, m/z without the calibration polynomial",
-            f.f.indice
-        )
-    }));
+    v.extend(header.map_or(Vec::new(), |h| uncalibrated(funs, h)));
     let mut out: Vec<(String, String)> = v
         .into_iter()
         .map(|a| (KEY.to_string(), format!("{name}: {a}")))
