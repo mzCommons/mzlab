@@ -129,6 +129,7 @@
   },
   "TIC-HOVER-ION": {
     "branch": "claude/project-thread-30xemh",
+    "checkout": "1721f359153b4740965605038f523729",
     "created": 1798453010,
     "expires": 1798481810,
     "lease": 28800,
