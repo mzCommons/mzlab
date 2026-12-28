@@ -78,6 +78,7 @@ pub mod hashio;
 pub mod hrscanbin;
 pub mod nominalbin;
 pub mod hrscans;
+mod tic_ion;
 pub mod error;
 pub mod provenance;
 pub mod gradient;

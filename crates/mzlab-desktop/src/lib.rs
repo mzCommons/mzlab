@@ -62,6 +62,7 @@ pub mod insilico;
 pub mod kept;
 mod kept_nat;
 pub mod libraries;
+pub mod lights;
 pub mod links;
 mod llm;
 pub mod mapped;

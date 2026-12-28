@@ -70,7 +70,7 @@
   });
 
   /** the text `<id>.json` this browser kept for a step of the run (`mzlab/flow/`, where features.ms2_link and tp.pillars write it); null when there is none @param {string} id */
-  const kept = async (/** @type {string} */ id) => {
+  const kept = F.keptText = async (/** @type {string} */ id) => {
     try {
       let d = await navigator.storage.getDirectory();
       for (const s of ["mzlab", "flow"]) d = await d.getDirectoryHandle(s);
@@ -230,6 +230,11 @@
       // with blanks in the list the filter «Not in blank» is on from the start
       const chip = /** @type {HTMLButtonElement | null} */ (box.querySelector('[data-fc="blank"]'));
       if (cs && chip && !chip.disabled && chip.getAttribute("aria-pressed") !== "true") chip.click();
+      // the peaks in the blanks and, with a table.drift step on this table, the areas it did not correct: above the table, closed; a click on a feature opens its row
+      const checks = el("div", {}), made = await runMade(item, "table.drift", "table").catch(() => null), doc = made && F.driftDoc(made.text), openRow = (/** @type {number} */ id) => table.openRow(id);
+      if (cs) G.PIPEQCL.mount(checks, G.PIPEQCL.carryover(await session.qc("")), { key: "carryover", num: 3, open: openRow });
+      if (doc) G.PIPEQCL.mount(checks, G.PIPEQCL.drift(doc), { key: "drift", num: 2, open: openRow });
+      box.prepend(checks);
       // the ms2links/1 of features.ms2_link for this table, chosen beside it: the view opens again with it
       const T = (/** @type {string} */ k) => (G.I18N ? G.I18N.t(k) : k), pick = el("input", { type: "file", hidden: true, accept: ".json", "aria-label": T("flow.ms2links.slotChoose"), "data-ms2links": "pick", onchange: async (/** @type {any} */ e) => {
         const f = e.target.files && e.target.files[0]; if (!f) return;

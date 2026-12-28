@@ -2,6 +2,9 @@
 //! the table of that file (m/z within the window and the apex RT of the cell), and the edges, the charge, the quality, the M+1/M and the best
 //! MS2 are taken from there. The files are read in blocks of rows (the table is sorted by m/z) so that the scratch stays small whatever the series.
 
+#[path = "f1_audit.rs"]
+pub mod f1_audit;
+
 use mzlab_core::error::Result;
 
 use crate::axis::half;
@@ -74,6 +77,15 @@ pub fn compute(table: &mut Aligned, load: &mut dyn FnMut(usize, (f64, f64)) -> R
 
 /// `compute` with another window (at unit resolution, a window in Da, M+1/M is left undefined).
 pub(crate) fn compute_in(table: &mut Aligned, win: Window, load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>) -> Result<()> {
+    summarize(table, win, load, |_, _, _, _| {})
+}
+
+fn summarize(
+    table: &mut Aligned,
+    win: Window,
+    load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>,
+    mut matched: impl FnMut(usize, usize, &FileFeatures, usize),
+) -> Result<()> {
     debug_assert!(table.is_id_ordered(), "the rows are sorted before their summaries are computed");
     let (rows, nf) = (table.len(), table.n_files);
     let mut meta = RowMeta::default();
@@ -104,6 +116,7 @@ pub(crate) fn compute_in(table: &mut Aligned, win: Window, load: &mut dyn FnMut(
                 for (q, v) in cols.iter().enumerate() {
                     grid[q * n * nf + g] = *v;
                 }
+                matched(r, k, &f, j);
                 qreason[i] |= f.qreason[j];
                 let e = &mut best[i];
                 if f.area[j] > e.0 {
