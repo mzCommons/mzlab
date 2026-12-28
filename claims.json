@@ -120,25 +120,6 @@
     ],
     "seen": 1798501009
   },
-  "LIP-IMPORT-EVIDENCE": {
-    "branch": "claude/project-thread-hx5igc",
-    "checkout": "183485ed6ce7409ab0fbb507bc990561",
-    "created": 1798500226,
-    "expires": 1798514626,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/import/join.rs",
-      "crates/mzlab-feat/src/import/lipids.rs",
-      "crates/mzlab-feat/src/import/loss.rs",
-      "crates/mzlab-feat/src/import/mzmine.rs",
-      "crates/mzlab-feat/tests/import_lipids.rs",
-      "docs/agenti/mzfinder-untargeted.md",
-      "docs/manual/hr/files.md",
-      "tests/test_flow_import_wasm.py"
-    ],
-    "seen": 1798500226
-  },
   "MORE-FOCUS-9085": {
     "branch": "codex/more-focus-9085",
     "checkout": "a15c0f8d1f8648a8ac4ae11a765eedf7",
