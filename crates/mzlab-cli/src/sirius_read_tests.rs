@@ -6,18 +6,19 @@ use super::*;
 use mzlab_core::json::parse;
 
 /// Feature 1 has a structure whose formula is the first one, 2 only a formula, 3 a structure of another formula, `run_x` is a single spectrum of no table,
-/// 4 was not computed.
+/// 4 was not computed, 5 a structure whose formula has another id than the first one.
 const PAGE_ONE: &str = r#"{"content":[
 {"alignedFeatureId":"11","externalFeatureId":"feature_1","ionMass":251.1,"topAnnotations":{
- "formulaAnnotation":{"molecularFormula":"C9H9","adduct":"[M+H]+","siriusScoreNormalized":0.9},
- "structureAnnotation":{"inchiKey":"AAAAAAAAAAAAAA-BBBBBBBBBB-N","smiles":"CC","structureName":"Invented \"S\"\t1","molecularFormula":"C9H9"},
+ "formulaAnnotation":{"formulaId":"71","molecularFormula":"C9H9","adduct":"[M+H]+","siriusScoreNormalized":0.9},
+ "structureAnnotation":{"inchiKey":"AAAAAAAAAAAAAA-BBBBBBBBBB-N","smiles":"CC","structureName":"Invented \"S\"\t1","formulaId":"71"},
  "confidenceExactMatch":null,"confidenceApproxMatch":0.71,
  "compoundClassAnnotation":{"npcPathway":{"name":"Alkaloids","probability":0.8},"npcSuperclass":null,
   "classyFireLineage":[{"level":"Kingdom","name":"Organic"},{"level":"Superclass","name":"Rings","probability":0.6},{"level":"Class","name":"Big rings","probability":0.5}]}}},
 {"externalFeatureId":"2","ionMass":300.2,"topAnnotations":{"formulaAnnotation":{"molecularFormula":"C8H8","adduct":"[M+H]+","siriusScoreNormalized":0.4},"structureAnnotation":null}},
 {"externalFeatureId":"feature_3","ionMass":310.2,"topAnnotations":{"formulaAnnotation":{"molecularFormula":"C7H7"},"structureAnnotation":{"smiles":"C","molecularFormula":"C6H6"}}},
 {"externalFeatureId":"run_x","ionMass":99.5,"topAnnotations":{"formulaAnnotation":{"molecularFormula":"C5H5"}}},
-{"externalFeatureId":"feature_4","ionMass":320.2,"topAnnotations":null}],"page":{"totalPages":2}}"#;
+{"externalFeatureId":"feature_4","ionMass":320.2,"topAnnotations":{}},
+{"externalFeatureId":"feature_5","ionMass":330.2,"topAnnotations":{"formulaAnnotation":{"formulaId":"81","molecularFormula":"C4H4"},"structureAnnotation":{"smiles":"CCC","formulaId":"82"}}}],"page":{"totalPages":2}}"#;
 /// Feature 1 sent and computed a second time.
 const PAGE_TWO: &str = r#"{"content":[{"externalFeatureId":"2","ionMass":300.2,"topAnnotations":{"formulaAnnotation":{"molecularFormula":"C8H8","adduct":"[M+H]+","siriusScoreNormalized":0.4}}}],"page":{"totalPages":2}}"#;
 const FIRST: &str =
@@ -46,13 +47,19 @@ fn the_best_formula_structure_and_classes_come_back_as_the_tables_of_sirius() {
         structures.lines().skip(1).collect::<Vec<_>>(),
         [
             "1\t251.1\t\"Invented \"\"S\"\" 1\"\tC9H9\tCC\tAAAAAAAAAAAAAA\t\t0.71",
-            "3\t310.2\t\tC6H6\tC\t\t\t"
+            "3\t310.2\t\tC6H6\tC\t\t\t",
+            // the structure of another formula than the first, which SIRIUS does not write: no formula is said for it
+            "5\t330.2\t\t\tCCC\t\t\t"
         ]
     );
     // the formula said with a structure is not said twice, nor is the feature that was sent twice
     assert_eq!(
         formulas.lines().skip(1).collect::<Vec<_>>(),
-        ["2\t300.2\tC8H8\t[M+H]+\t0.4", "3\t310.2\tC7H7\t\t"]
+        [
+            "2\t300.2\tC8H8\t[M+H]+\t0.4",
+            "3\t310.2\tC7H7\t\t",
+            "5\t330.2\tC4H4\t\t"
+        ]
     );
     assert_eq!(
         classes.lines().nth(1).unwrap(),

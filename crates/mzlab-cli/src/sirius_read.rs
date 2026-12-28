@@ -108,13 +108,18 @@ pub fn tables(features: &[Value]) -> Vec<String> {
         let get = |k: &str| best.and_then(|b| at(b, &[k]));
         let best = best.filter(|_| get("smiles").or(get("inchiKey")).is_some());
         let sum = |v: Option<&Value>| cell(v.and_then(|v| v.get("molecularFormula")));
-        let (own, first) = (sum(best), sum(top.get("formulaAnnotation")));
+        let (mut own, first) = (sum(best), sum(top.get("formulaAnnotation")));
+        // SIRIUS 6.6 names the formula of a structure only by its id: the first formula is the one of the structure unless the two ids differ
+        let rank_one = at(top, &["formulaAnnotation", "formulaId"]).and_then(Value::str);
+        let other = get("formulaId").and_then(Value::str).zip(rank_one);
+        if own.is_empty() && other.is_none_or(|(a, b)| a == b) {
+            own.clone_from(&first);
+        }
         if best.is_some() {
             // the key of the constitution, the only part a spectrum can tell
             let key: String = cell(get("inchiKey")).chars().take(14).collect();
-            let of = if own.is_empty() { &first } else { &own };
             let line = format!(
-                "{head}\t{}\t{of}\t{}\t{key}\t{}\t{}",
+                "{head}\t{}\t{own}\t{}\t{key}\t{}\t{}",
                 cell(get("structureName")),
                 cell(get("smiles")),
                 number(top.get("confidenceExactMatch")),
@@ -123,7 +128,7 @@ pub fn tables(features: &[Value]) -> Vec<String> {
             add(&mut structures, line);
         }
         // the formula of the structure is already said with it
-        if !first.is_empty() && (best.is_none() || (!own.is_empty() && own != first)) {
+        if !first.is_empty() && (best.is_none() || own != first) {
             let a = |k: &str| at(top, &["formulaAnnotation", k]);
             let (adduct, score) = (cell(a("adduct")), number(a("siriusScoreNormalized")));
             add(&mut formulas, format!("{head}\t{first}\t{adduct}\t{score}"));
