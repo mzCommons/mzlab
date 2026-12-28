@@ -57,7 +57,7 @@ pub fn extract(
 }
 
 /// Where the data of `e` starts, from its local header (the lengths of its name and extra field may differ from the directory's).
-fn data_start(src: &mut dyn ReadAt, len: u64, e: &Entry) -> Result<u64> {
+pub(super) fn data_start(src: &mut dyn ReadAt, len: u64, e: &Entry) -> Result<u64> {
     let mut h = [0u8; 30];
     if e.offset.checked_add(30).is_none_or(|x| x > len) {
         return Err(bad("truncated"));
