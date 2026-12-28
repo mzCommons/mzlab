@@ -20,7 +20,7 @@ const PANEL_VIEW = (() => {
     below: t("ppan.f.below"), above: t("ppan.f.above") });
   const say = (/** @type {string[]} */ flags) => { const W = FLAGS(); return flags.map(f => W[f] || f); };
   const four = (/** @type {number | null} */ v) => (v === null ? "–" : String(Number(v.toPrecision(4))));
-  const share = (/** @type {number | null} */ v) => (v === null ? "" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(0)} %`);
+  const share = (/** @type {number | null} */ v) => (v === null ? "" : `${Math.abs(v) < 0.005 ? "" : v > 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(0)} %`);
   const charge = (/** @type {number} */ z) => `<sup>${z > 1 ? z : ""}+</sup>`;
   const STUCK = "position:sticky;left:0;background:var(--panel)";
 
@@ -93,7 +93,7 @@ const PANEL_ASK = (() => {
     ["y4", "y5", "y6"].map(i => `AGLTSVEK[Label:13C(6)15N(2)],2,${i},10,2,50\n`).join("");
 
   /** the open files, each once: a file with several items has one entry for each of them */
-  const files = () => [...new Set(E.files.filter((/** @type {any} */ f) => f && !f.gone).map((/** @type {any} */ f) => String(f.name).split("#")[0]))];
+  const files = () => [...new Set(E.files.filter((/** @type {any} */ f) => f && !f.gone).map((/** @type {any} */ f) => String(f.file).split("#")[0]))];
   /** @param {string} b @returns {Promise<string>} the text of the answer; an error of the engine is thrown in words */
   async function ask(b) {
     const r = await fetch("api/peptide_panel", { method: "POST", body: b }), text = await r.text();

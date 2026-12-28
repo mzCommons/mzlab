@@ -30,6 +30,7 @@ def ratios(pg):
     pg.click("[data-cell='2,0,0']"); assert pg.evaluate("document.activeElement.dataset.cell") == "2,0,0"
     assert pg.locator("#ppan-ions tbody tr").count() == 6 and "sample.mzML" in pg.inner_text("#ppan-detail h4")
 def calibration(pg):
+    pg.select_option("#ppan-what", "amount")
     pg.set_input_files("#ppan-levels-file", at("standards.csv")); wait_for_js(pg, "!document.querySelector('#ppan-table')"); measure(pg)
     got = pg.evaluate("parseFloat(document.querySelector('[data-cell=\"2,0,0\"]').textContent.replace('!',''))"); assert abs(got / 20 - 1) < .05, got
 def csv(pg):
