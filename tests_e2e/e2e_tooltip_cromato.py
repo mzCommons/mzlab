@@ -56,6 +56,7 @@ try:
                     T("touchStart", c["l"] + c["a"]); [T("touchMove", c["l"] + c["a"] + (c["b"] - c["a"]) * k / 8) for k in range(1, 9)]; T("touchEnd", 0); frames(pg, 3); ready(pg)
                 else: pg.mouse.move(c["l"] + c["a"], c["t"] + c["y"]); pg.mouse.down(); pg.mouse.move(c["l"] + c["b"], c["t"] + c["y"], steps=8); pg.mouse.up(); frames(pg, 3)
                 wait_for_js(pg, f"{XP}.el.querySelectorAll('.ibh').length === 2", timeout=5000)      # the handles come from barre-maniglie.js, loaded on demand when the first window exists: under load it lands a few frames later
+                pg.locator("#manint-x tbody tr").first.wait_for(state="visible"); wait_still(pg, ".pnl.xic")      # the first row of the results brings itself into view and moves the chart
                 got = pg.evaluate(f"[{XP}.ints.length, {XP}.el.querySelectorAll('.ibh').length, {XP}.imode, {XP}.cur]"); assert got[:2] == [1, 2], got
                 x0 = pg.evaluate(f"{XP}.ints[0].a")
                 for rt in (x0 + 0.05, x0 + 0.1):     # next to the left bar, where its 44 px handle (a transparent circle) lies under the box

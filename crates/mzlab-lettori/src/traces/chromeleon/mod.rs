@@ -1,5 +1,5 @@
 //! `.cmbx`, the backup Chromeleon 7 (Thermo Fisher, Dionex) writes of its sequences: a zip with the items of the sequence (`items.rs`) and the raw data of each
-//! channel (`points.rs`). Every injection is a sample; its channels are read when it is opened. Written from the description of the format in the documentation
+//! channel (`points.rs`), with the Thermo `.raw` of a mass spectrometer. Every injection is a sample; its channels are read when it is opened. Written from the description of the format in the documentation
 //! of rainbow and from the files themselves (docs/agenti/traces.md).
 mod items;
 mod lzma2;
@@ -11,7 +11,10 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::method::{sha1_dyn, SrcFile};
 use mzlab_core::mzml::{ChromKind, Chromatogram};
 use mzlab_core::pressure_unit::pascal_per;
-use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRATTO};
+use mzlab_core::rawreader::ENTRY as RAW;
+use mzlab_core::readers::{
+    Fiducia, FileSet, Limits, Member, Reader, ReaderEntry, Summary, CONTRATTO,
+};
 use mzlab_core::wiff::dad::DadData;
 use mzlab_core::zipread::{Archive, Entry};
 
@@ -51,7 +54,10 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let cmd = cmd.cloned().ok_or_else(|| refusal("no sequence in it"))?;
     let (cmd, whole) = zip.read(&cmd)?;
     let mut injections = items::read(&cmd);
-    injections.retain(|i| !(i.channels.is_empty() && i.fields.is_empty() && i.unread.is_empty()));
+    injections.retain(|i| {
+        let detectors = i.channels.len() + i.fields.len() + i.unread.len();
+        detectors > 0 || i.masses.is_some()
+    });
     if injections.is_empty() {
         return Err(refusal(match whole {
             true => "the sequence holds no channel",
@@ -65,6 +71,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         zip,
         injections,
         whole,
+        limits: *limits,
     };
     let files = vec![SrcFile {
         name: m.name,
@@ -99,6 +106,7 @@ struct Backup {
     injections: Vec<Injection>,
     /// The list of the sequence is whole: channels past its damage are not known.
     whole: bool,
+    limits: Limits,
 }
 
 impl Backup {
@@ -168,6 +176,40 @@ impl Backup {
         let any = !field.rows.is_empty();
         Ok((any.then(|| matrix(field.nm, field.rows)), lost))
     }
+
+    /// The reader of the `.raw` of injection `k`, and whether the backup holds all of it. A `.raw` that does not open joins the detectors not read.
+    fn masses(&mut self, k: usize) -> (Option<Box<dyn Reader>>, bool) {
+        let Some(c) = self.injections[k].masses.take() else {
+            return (None, true);
+        };
+        let opened = self.entry(&c).and_then(|e| self.raw(&e).ok());
+        match opened {
+            Some((reader, whole)) => {
+                self.injections[k].masses = Some(c);
+                (Some(reader), whole)
+            }
+            None => {
+                self.injections[k]
+                    .unread
+                    .push(format!("{} (MSRawItem)", c.name));
+                (None, true)
+            }
+        }
+    }
+
+    fn raw(&self, e: &Entry) -> Result<(Box<dyn Reader>, bool)> {
+        let file = self.zip.open_file(e)?;
+        let member = Member {
+            name: e.name.clone(),
+            dim: file.len,
+            data: file.data,
+            sha1: None,
+        };
+        let set = FileSet {
+            members: vec![member],
+        };
+        Ok(((RAW.open)(set, &self.limits)?, file.whole))
+    }
 }
 
 impl Source for Backup {
@@ -175,9 +217,39 @@ impl Source for Backup {
         self.injections.iter().map(|i| i.name.clone()).collect()
     }
 
+    fn known(&self) -> Vec<Summary> {
+        let one = |i: &Injection| {
+            let (ms, dad) = (i.masses.is_some(), !i.fields.is_empty());
+            let kinds = [("ms", ms), ("dad", dad)];
+            Summary {
+                kinds: kinds.iter().filter(|k| k.1).map(|k| k.0).collect(),
+                // to count its scans the whole `.raw` would be unpacked
+                empty: ms.then_some(false),
+                ..Summary::default()
+            }
+        };
+        self.injections.iter().map(one).collect()
+    }
+
+    fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
+        let any = self.injections.iter().any(|i| i.masses.is_some());
+        if any {
+            mzlab_core::conv::THERMO
+        } else {
+            &[]
+        }
+    }
+
     fn run(&mut self, k: usize) -> Result<Run> {
+        let (mut masses, mut there) = self.masses(k);
+        // a cut `.raw` says itself what it lacks
+        if let Some(m) = masses.as_mut().filter(|_| !there) {
+            there = m.losses(0)?.partial();
+        }
+        let lost = self.injections[k].unread.len() + usize::from(!self.whole);
         let mut run = Run {
-            lost: self.injections[k].unread.len() + usize::from(!self.whole),
+            masses,
+            lost: lost + usize::from(!there),
             ..Run::default()
         };
         for n in 0..self.injections[k].channels.len() {
