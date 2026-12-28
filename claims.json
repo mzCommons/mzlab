@@ -144,19 +144,6 @@
     ],
     "seen": 1798476189
   },
-  "UI-ROLLOUT-SHELL": {
-    "branch": "codex/sidebar-touch-9088",
-    "checkout": "b7524fd800fd49ffb3ce3762d076afda",
-    "created": 1798475594,
-    "expires": 1798489994,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/app-sidebar.css",
-      "tests_e2e/e2e_safari_ipad.py"
-    ],
-    "seen": 1798475594
-  },
   "WATERS-IMS-CCS": {
     "branch": "claude/project-thread-j8v9rd",
     "checkout": "931856d684ce49148b22daa30ced0362",
