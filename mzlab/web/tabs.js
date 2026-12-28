@@ -175,6 +175,7 @@ function fitAutomaticPlots() {
   if (changed) { relayout(); fitHost(); } // the existing size observers redraw the canvases
 }
 let watchingPlotSize = false;
+// Crossing the dock breakpoint can paint before the window resize listener.
 function fitPlotHeightsNow() {
   if (!watchingPlotSize) return;
   FRAME.cancel(plotFitFrame);
