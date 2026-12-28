@@ -109,7 +109,7 @@ fn candidate(reads: &[Read], seed: (&Read, &LrAutoPeak), standard: Option<usize>
             continue;
         };
         let weight = if first(r) { 1.0 } else { ANALYTE };
-        score += weight * p.sn.clamp(1.0, ENOUGH).log10();
+        score += weight * libm::log10(p.sn.clamp(1.0, ENOUGH));
         if (first(r), p.sn) > (lead.0, lead.2.sn) {
             lead = (first(r), r, p);
         }
