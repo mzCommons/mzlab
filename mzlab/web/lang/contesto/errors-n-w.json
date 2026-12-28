@@ -190,6 +190,8 @@
   "err.pair.request": "Error of table pair and of the pair route: the request is not a JSON object with a positive and a negative table.",
   "err.pair.empty": "Error of table pair and of features.pair: neither table has a row.",
   "err.pair.table": "Error of table pair and of features.pair: a table cannot be used; {table} = its name, {row} = its line in the CSV (1 = the header), {detail} = the field and the reason (bad_mz, bad_rt, no_column_mz, no_column_rt, empty).",
+  "err.publink.whole": "One file out of a public .zip: the server does not send parts of a file; {host} = the server.",
+  "err.publink.notZip": "Command line, --in: {name} = the file named, which is not an archive.",
   "err.pair.param": "Error of table pair and of features.pair: a parameter value out of range, an adduct that is neither in the adduct table nor LABEL:SHIFT, an adduct of the wrong charge sign for its table, or a parameter that does not exist; {name} = the parameter (rt_tol, mass_tol, mass_unit, pos_adducts, neg_adducts), {value} = the text given.",
   "err.raw.probe": "Usage error of raw info (--probe) and of probe= on api/rawinfo: not a whole number from 1 to {max}. {max} = the largest number of probe scans.",
   "err.raw.isotopes.adductNeedsFormula": "Usage error of raw isotopes and of api/rawiso: an adduct was given without a formula.",

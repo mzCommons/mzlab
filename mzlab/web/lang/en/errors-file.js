@@ -145,8 +145,6 @@ I18N.add("en", {
   "err.publink.net": "{host} cannot be reached ({detail}). Check the internet connection and try again.",
   "err.publink.damaged": "The file {name} did not arrive whole (its size or checksum is not the one of the archive), so it was not kept. Try again.",
   "err.publink.browser": "A web page cannot read {archive}. Use the desktop app, or download the file from {page} and drop it here.",
-  "err.publink.whole": "{host} sends only whole files. Take the whole archive.",
-  "err.publink.notZip": "{name} is not a .zip. Only a .zip can be looked into.",
   "err.publink.cancelled": "The download was stopped.",
   "err.pack.growing": "The file {path} changed size while it was read, so it is probably still being written. Wait until it is complete, then pack again.",
   "warn.file.arrayWidth": "Some spectra of the file label their arrays as 32-bit or 64-bit, but the bytes hold the other width (old 0.99 drafts do this). They were read at the width the bytes prove, and nothing is lost.",
