@@ -25,7 +25,8 @@ def xic(pg, mz):
     wait_for_js(pg, "(()=>{const p=E.panels.find(q=>q.type==='xic');return !!(p&&p._a&&p._a.sr&&p._a.sr.length)})()")
 
 def click_at(pg, rt):
-    v = pg.evaluate(f"(()=>{{const p=E.panels.find(q=>q.type==='xic'),r=p.cv.getBoundingClientRect();return {{x:r.left+p._a.X({rt}),y:r.top+r.height*0.5}}}})()")
+    # the panels opened first fill the window and this one is under them; a Playwright click on the sticky bar takes the page back to the top, a hand does not
+    v = pg.evaluate(f"(()=>{{const p=E.panels.find(q=>q.type==='xic');p.cv.scrollIntoView({{block:'nearest',behavior:'instant'}});const r=p.cv.getBoundingClientRect();return {{x:r.left+p._a.X({rt}),y:r.top+r.height*0.5}}}})()")
     pg.mouse.click(v["x"], v["y"])
 
 for kind in ("hr", "lr"):
