@@ -273,5 +273,17 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798393473
+  },
+  "UI-ROLLOUT-CAPABILITIES": {
+    "branch": "codex/source-capabilities-9083",
+    "created": 1798453635,
+    "expires": 1798468035,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/source-capabilities.js",
+      "tests/test_source_capabilities.py"
+    ],
+    "seen": 1798453635
   }
 }
