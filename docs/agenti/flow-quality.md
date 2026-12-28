@@ -40,7 +40,7 @@ python3 tools/bench/flow_study.py compare tools/bench/studies/pr002464-1.json OU
 
 - The protocol (`flow-study-protocol/1`) holds the series, their split (`dev`, `test`, `holdout`) and the limits of each instrument. Write and commit it before any result. After a result it never changes: a new question needs a new protocol with a new id.
 - `run` writes `OUT/SERIES_ID.json`, also when a side fails, and never overwrites one. Run a series again only for a cause outside mzLab, and keep the first file.
-- `compare` prints one block per series: standards found, linear rows, labelled pairs, versions, failures, cells, seconds and peak memory. A series fails when a share falls by more than 2 points, and on `holdout` also when the new build is under a limit. A missing series fails.
+- `compare` prints one block per series: standards found, linear rows, labelled pairs, versions, failures, cells, seconds and peak memory. A series fails when a share falls by more than 2 points, and on `holdout` also when the new build is under a limit. A missing series fails, and so does a run that ends with an error; if its table was written, the numbers are still shown.
 - `cells` counts only the points where the raw file shows the ion. `filled` is never added to `detected`.
 - `STANDARDS.csv` has `name,formula`, from the design sheet of the project. Each series needs the MS1 runs of vials 1-12, 23, 24 and 39-41 of one batch. Vial 39 is injected twice: take the first injection, the second one has fragment scans and `flow auto` puts it in a group of its own.
 - A held-out series is held out once. After a change of preset or engine made with these results in view, choose a new series.

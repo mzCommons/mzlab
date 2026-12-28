@@ -292,7 +292,7 @@ def test_flow_tp_reference_of_the_public_series(tmp_path):
 
 
 def _study_run(name, before, after, protocol="p", **over):
-    side = lambda v, m: {"version": v, "sha256": v, "run": {"seconds": 1.0, "cpu_s": 1.0, "peak_mb": 10.0},  # noqa: E731
+    side = lambda v, m: {"version": v, "sha256": v, "run": {"code": 0, "seconds": 1.0, "cpu_s": 1.0, "peak_mb": 10.0},  # noqa: E731
                          "measure": {"rows": 9, "standards": {"visible": 100, "found": m[0], "raw_linear": 50, "linear": m[1]}, "pairs": {"visible": 200, "found": m[2], "decoy": 4},
                                      "cells": {"visible": 4, "detected": 2, "filled": 1, "empty": 1}}}
     return {"format": "flow-study-run/1", "protocol": protocol, "series": name, "sides": {"base": side("1", before), "candidate": side("2", after), **over}}
@@ -315,6 +315,10 @@ def test_a_study_never_drops_a_missing_or_failed_series():
     r = S.compare(STUDY, [full, _study_run("b", (90, 30, 90), (0, 0, 0), candidate={"version": "2", "sha256": "2", "error": "no table"})])
     assert r["verdict"] == "fail" and r["series"][1]["failures"] == ["candidate run failed"]
     assert S.compare(STUDY, [full])["series"][1]["failures"] == ["not run"]
+    late = _study_run("b", (90, 30, 90), (90, 30, 90))                       # the table was written, then a later step failed
+    late["sides"]["candidate"]["run"]["code"] = 1
+    row = S.compare(STUDY, [full, late])["series"][1]
+    assert row["failures"] == ["candidate run ended with exit 1"] and row["shares"]["found"]["candidate"] == 90
 
 
 @pytest.mark.parametrize("runs", [

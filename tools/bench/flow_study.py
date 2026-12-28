@@ -7,7 +7,7 @@ The protocol (`flow-study-protocol/1`, tools/bench/studies/) names the series, t
 (`flow-study-run/1`), also for a run that fails, and refuses to overwrite one: move the old file away and keep it. `compare` prints `flow-study-comparison/1`.
 
 - `found`: standards with a detected row, of the visible ones. `linear`: standards whose areas follow the dilution, of those that do so in the raw points. `pairs`: 12C/13C pairs, of the visible ones.
-- A series fails when a share falls by more than `max_drop_pp` points; on the `holdout` split the candidate must also reach the limits of its instrument. A missing series or a failed run fails too.
+- A series fails when a share falls by more than `max_drop_pp` points; on the `holdout` split the candidate must also reach the limits of its instrument. A missing series fails too, and so does a run that ends with an error, also when its table was written.
 - `cells`: the cells of the found standards where the raw file shows the ion, detected, filled or empty. Described, never judged; a filled cell is not a detection.
 - Seconds and peak memory are described. Exit 0 = pass, 1 = fail, 2 = input that cannot be compared."""
 from __future__ import annotations
@@ -58,7 +58,9 @@ def run(protocol: dict, name: str, folder: Path, standards: Path, out: Path, cli
         groups = json.loads(report.read_text(encoding="utf-8"))["groups"] if report.is_file() else []
         if len(groups) == 1 and groups[0]["table"]:
             tables[side] = Path(groups[0]["table"])
-            about["run"] = {k: groups[0][k] for k in ("seconds", "cpu_s", "peak_mb")}
+            about["run"] = {k: groups[0][k] for k in ("code", "seconds", "cpu_s", "peak_mb")}
+            for big in (p for kind in ("cen-*.mzML", "idx-*.mzidx") for p in tables[side].parent.glob(kind)):
+                big.unlink()    # twice the size of the series, for each side: a real Q-TOF series fills the disk before the second side ends
         else:
             about["error"] = f"{len(groups)} groups, no single table: " + (done.stderr or done.stdout)[-300:]
         doc["sides"][side] = about
@@ -106,6 +108,8 @@ def compare(protocol: dict, runs: list[dict]) -> dict:
                 row["failures"].append(f"{side} run failed")
         if row["failures"]:
             continue
+        # the table can be complete although a later step failed: its numbers are shown, the series does not pass
+        row["failures"] += [f"{side} run ended with exit {sides[side]['run']['code']}" for side in SIDES if sides[side]["run"]["code"]]
         before, after = (_counts(sides[side]["measure"]) for side in SIDES)
         row["shares"] = {}
         for key in SHARES:
