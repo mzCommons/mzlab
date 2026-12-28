@@ -347,5 +347,8 @@ def test_qc_keeps_injection_metadata_with_table_files(built):
         report = (out / "report.json").read_bytes()
         assert json.loads(report)["qc"] == json.loads(qc)
         assert [(f["file"], f["kind"], f["injection_order"]) for f in json.loads(qc)["file"]] == expected
+        # the reversed order puts the blank (column 0) last: the injection before it is the file of column 1
+        peaks = json.loads(qc)["blank_peaks"]
+        assert peaks and all((p["column"], p["previous_column"], p["position"]) == (0, 1, 1) for p in peaks)
         outputs.append((qc, report))
     assert outputs[0] == outputs[1]

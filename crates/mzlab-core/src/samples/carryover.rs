@@ -189,6 +189,21 @@ pub fn plan(samples: &[Sample], text: &str) -> Result<Report> {
     build(samples, text, None, true)
 }
 
+/// Every blank of a sequence in injection order (`true` = blank) as (index, position after the last loaded injection, that injection).
+pub fn pairs(blank: &[bool]) -> Vec<(usize, u32, Option<usize>)> {
+    let (mut last, mut pos) = (None, 0);
+    let mut out = Vec::new();
+    for (i, &b) in blank.iter().enumerate() {
+        if b {
+            pos += 1;
+            out.push((i, pos, last));
+        } else {
+            (last, pos) = (Some(i), 0);
+        }
+    }
+    out
+}
+
 fn build(samples: &[Sample], text: &str, threshold: Option<f64>, dry_run: bool) -> Result<Report> {
     let mut order: Vec<&Sample> = samples.iter().collect();
     let by_order = !order.is_empty() && order.iter().all(|s| s.order > 0);
@@ -206,17 +221,9 @@ fn build(samples: &[Sample], text: &str, threshold: Option<f64>, dry_run: bool) 
         }
     }
     let cell = |si: usize, ii: usize| t.fileof[si].and_then(|fi| t.cells.get(&(fi, ii))).cloned();
-    let (mut last, mut pos) = (None::<usize>, 0u32);
-    let mut blanks = Vec::new();
+    let kinds: Vec<bool> = order.iter().map(|s| s.kind == "blank").collect();
+    let blanks = pairs(&kinds);
     let mut rows = Vec::new();
-    for (si, s) in order.iter().enumerate() {
-        if s.kind != "blank" {
-            (last, pos) = (Some(si), 0);
-            continue;
-        }
-        pos += 1;
-        blanks.push((si, pos, last));
-    }
     let name = |i: usize| injection(&order[i].file, &order[i].sub);
     let measured = if dry_run { &[][..] } else { t.ids.as_slice() };
     for (ii, id) in measured.iter().enumerate() {
