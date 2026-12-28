@@ -381,6 +381,7 @@ I18N.add("en", {
   "err.read.inchi": "“{text}” is not an InChI: it starts InChI=1S/ (or 1/) and a formula layer.",
   "err.pepsearch.fasta": "This is not a FASTA file with proteins: each one needs a line that starts with > and its residues below.",
   "err.pepsearch.empty": "No peptide comes out of these proteins with these settings. Check the enzyme and the length.",
+  "err.pepsearch.noMs2": "This file has no MS2 spectra, so there is nothing to search for peptides.",
   "err.pepsearch.setting": "The peptide search cannot use this value: {name}.",
   "err.pepsearch.modRule": "«{text}» is not a modification with its sites. Write for example Oxidation@M or Acetyl@protein:N-term.",
   "err.peptide.syntax": "The peptide cannot be read at character {at} («{found}»). Write one-letter residues with each modification in brackets, for example EM[Oxidation]EVK.",

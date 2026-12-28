@@ -23,6 +23,8 @@
     "../../mzlab/web/steady-source.js",
     "../../mzlab/web/una-passata.js",
     "../../mzlab/web/una-passata-lettore.js",
+    "../../mzlab/web/pepsearch-worker.js",
+    "../../mzlab/web/rust-pepsearch.js",
     "../../mzlab/web/rust-lease-plan.js",
     "../../mzlab/web/llm/llm-worker.js",
     "../../mzlab/web/libreria-worker.js",

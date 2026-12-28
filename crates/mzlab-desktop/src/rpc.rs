@@ -396,9 +396,9 @@ impl State {
                 if stopped { crate::job_signal::note_cancel(); }                            // the stop is the user's: the batch ends without a sign
                 return text("{}");
             }
+            "lr_pepsearch" | "lr_pepsearch_at" | "lr_pepsearch_csv" | "lr_pepsearch_stop" => return self.pepsearch(op, p),      // the peptides of a FASTA file in a run (`rpc_pepsearch.rs`): long, it does not hold the engine
             "lr_warm" => return self.lr_warm(p),                                            // the index of a file of the pointed folder, built ahead (`rpc_warm.rs`): it does not hold the engine
-            "lr_warm_claim" => return self.lr_warm_claim(p),
-            "natsamples" => return self.nat_samples(p),                                     // reading a container takes its time: it does not hold the engine either
+            "lr_warm_claim" => return self.lr_warm_claim(p), "natsamples" => return self.nat_samples(p),                                     // reading a container takes its time: it does not hold the engine either
             "natdefault" | "natlabels" => return crate::rpc_nat::nat_choose(op, p),                    // the sample chooser's engine answers (`readers::selection`), no file read
             "natsame" => return self.nat_same(p),                                           // the same dataset given again; below: an XIC from the scans while the index is built (`nat_xic.rs`), off the engine too
             "natxic" | "natxicstop" => return if op == "natxic" { self.nat_xic(p) } else { self.nat_xic_stop(p) }, "nat2mzml" => return self.nat_to_mzml(p), "mzpeak" => return self.write_mzpeak(p),

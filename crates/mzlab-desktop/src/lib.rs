@@ -98,6 +98,7 @@ mod rpc_msn;
 mod rpc_mzpeak;
 mod rpc_nat;
 mod rpc_peaks;
+mod rpc_pepsearch;
 mod rpc_pfas;
 mod rpc_sequence;
 mod rpc_source;

@@ -2583,6 +2583,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-pepsearch-wasm"
+version = "1.4.1"
+dependencies = [
+ "js-sys",
+ "mzlab-bridge",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-peptide-wasm"
 version = "1.4.1"
 dependencies = [

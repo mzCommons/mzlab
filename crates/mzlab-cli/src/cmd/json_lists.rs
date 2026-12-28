@@ -156,6 +156,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "ion fit",
     "ion mz",
     "ion peptide",
+    "search peptides",
     "ion match",
     "ion read",
     "trace background",
