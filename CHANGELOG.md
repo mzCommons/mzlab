@@ -13,6 +13,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
 
 ### Added
+- **Carryover and drift lists in Flow**: above the feature table, "Possible carryover" lists the peaks found in blanks with the injection before each blank, and "Areas not corrected" says why the drift correction left some areas as they were. Until now only the CLI showed them (#9152).
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 - **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).
 
