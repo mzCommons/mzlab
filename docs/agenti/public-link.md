@@ -14,7 +14,7 @@ A person gives an address, a DOI, an accession or a USI and gets the files of th
 A run is what opens as one item: a file, a `.d` or `.raw` folder, a `.wiff` with its `.wiff.scan`, an `.imzML` with its `.ibd`.
 
 ## One file out of a `.zip`
-`publink/inside.rs` and `zipread/far.rs`. `Look` reads the directory of the archive from its last 64 kB (one more request when it is longer) and gives a `Record` of what is inside: same runs, same picks, same document, with `inside` naming the archive. Then only the bytes of the chosen files are asked, in the order they lie in the archive; a gap under 1 MB is read through, a larger one starts a new request. A connection lost in the middle is taken up from the byte it stopped at.
+`publink/inside.rs` and `publink/far.rs`. `Look` reads the directory of the archive from its last 64 kB (one more request when it is longer) and gives a `Record` of what is inside: same runs, same picks, same document, with `inside` naming the archive. Then only the bytes of the chosen files are asked, in the order they lie in the archive; a gap under 1 MB is read through, a larger one starts a new request. A connection lost in the middle is taken up from the byte it stopped at.
 - CLI and app (`fetch_zip.rs`): the entries are inflated as they come, by `zipread::extract`, which checks size and CRC. In the app they go to a folder with the name of the archive.
 - Site: the worker writes the bytes of one run and a directory of their own (`Far::cut`) as a small `.zip`, and `zip-open.js` unpacks it like a dropped one.
 - The server must answer 206 (`err.publink.whole` when it sends the whole file). Measured on 28 December 2026: Zenodo, PRIDE, MetaboLights, Metabolomics Workbench and the stores of Figshare do. MassIVE answered 429, not known.

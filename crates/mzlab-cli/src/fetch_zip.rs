@@ -7,8 +7,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::ReadAt;
 use mzlab_core::pack_read::FileSink;
-use mzlab_core::publink::{Look, Record, Remote};
-use mzlab_core::zipread::{extract, Far};
+use mzlab_core::publink::{Far, Look, Record, Remote};
+use mzlab_core::zipread::extract;
 
 use super::{lost, Net};
 

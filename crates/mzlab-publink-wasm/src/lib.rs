@@ -3,8 +3,7 @@
 //! given. Errors are JSON `{"error_key", "params"}` strings, as in the engine.
 #![forbid(unsafe_code)]
 use mzlab_bridge::error_json;
-use mzlab_core::publink::{allowed, read, Check, Look, Record};
-use mzlab_core::zipread::Cut;
+use mzlab_core::publink::{allowed, read, Check, Cut, Look, Record};
 use wasm_bindgen::prelude::*;
 
 mzlab_bridge::bridge!("publink/1");

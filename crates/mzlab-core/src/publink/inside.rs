@@ -1,10 +1,9 @@
 //! The files inside a `.zip` of a record, without the whole archive: only its directory is read, in one or two small requests, and later the bytes of the files chosen
-//! (`zipread::Far`). The result is a `Record` like the one of the archive, so picks, runs and the document are the same.
+//! (`Far`). The result is a `Record` like the one of the archive, so picks, runs and the document are the same.
 
-use super::{opens, Record, Remote, Run};
+use super::{opens, Cut, Far, Record, Remote, Run};
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
-use crate::zipread::{Cut, Far};
 
 /// The bytes read so far; a read outside them is kept as what to ask next.
 #[derive(Default)]

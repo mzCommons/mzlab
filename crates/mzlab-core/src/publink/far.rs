@@ -1,9 +1,9 @@
 //! An archive that stays where it is (a public record, docs/agenti/public-link.md): what its directory says, which bytes hold the entries asked for, and the small archive those
 //! bytes make with a directory of their own, which opens like any other `.zip`. No network here: the caller reads the bytes.
 
-use super::{bare, directory, list, Entry};
 use crate::error::Result;
 use crate::idxread::ReadAt;
+use crate::zipread::Entry;
 
 /// Bytes between two entries that are read and thrown away rather than asked for in a second request.
 const GAP: u64 = 1 << 20;
@@ -27,9 +27,7 @@ pub struct Cut {
 impl Far {
     /// `archive` is the name of the file, `len` its size.
     pub fn read(src: &mut dyn ReadAt, len: u64, archive: &str) -> Result<Far> {
-        let mut entries = list(src, len)?;
-        let dir = directory(src, len)?.2;
-        bare::mend(&mut entries, archive);
+        let (entries, dir) = Entry::all(src, len, archive)?;
         let mut at: Vec<u64> = entries.iter().map(|e| e.offset).collect();
         crate::sortc::slice_ord(&mut at);
         let end = |e: &Entry| {

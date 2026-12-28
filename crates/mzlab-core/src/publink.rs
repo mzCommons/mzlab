@@ -4,12 +4,14 @@
 
 use crate::error::{Error, Result};
 use crate::json::{self, Out, Value};
-use crate::zipread::{self, Far};
+use crate::zipread;
 
 mod check;
+mod far;
 mod inside;
 mod link;
 pub use check::Check;
+pub use far::{Cut, Far};
 pub use inside::Look;
 pub use link::{read, Archive, Link};
 
