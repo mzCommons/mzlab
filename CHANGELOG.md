@@ -17,6 +17,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Added
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
+- **Calibration by batch**: with a batch written in the sample table, "Calibration" and the step `quant.curve` can fit one line for each batch. Before, the standards of all batches always made one line, with wrong amounts if the instrument response had changed; mzLab now says when this happens. Under each line you find how many standards and QCs are near their nominal amount, their bias and CV, the blank and the spread of the internal standard (#8890).
 - A `.zip` whose files are packed with XZ (7-Zip and WinZip can write it, and some public archives use it) opens on the site, in the app and with `file unzip` (#8832).
 - **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).
 

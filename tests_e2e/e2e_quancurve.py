@@ -113,6 +113,32 @@ try:
             others = pg.locator("#qcal-dlg .qcal-tab tbody tr", has_text="cal_b").first.locator("td").nth(4).inner_text()
             assert "×" not in others, others
         step("the dilution factor of the sample table multiplies the amount and is shown", dilution)
+        def batches():
+            """Two batches in the sample table: the menu appears, each batch gets its own section, the checks of the engine are shown."""
+            d = pg.locator("#qcal-dlg")
+            assert d.locator("[data-k=batches]").count() == 0
+            # accuracy 111.1, 77.8 and 111.1 % in the table: the middle one is outside 15 %
+            assert "Standards 2/3 within limits" in d.locator("[data-qcal-checks]").inner_text(), d.inner_text()
+            pg.keyboard.press("Escape")
+            pg.evaluate("""() => { const x = NB.sampleEx = NB.sampleEx || {};
+                E.files.forEach((f, i) => { const k = fileBase(f.file); x[k] = { ...(x[k] || {}), batch: i === 3 ? 'second' : 'first' }; }); }""")
+            pg.locator("#manint [data-qcal]").click()
+            pg.wait_for_selector("#qcal-dlg[open] [data-k=batches]", timeout=120000)
+            assert d.locator(".qcal-one").count() == 1
+            pg.select_option("#qcal-dlg [data-k=batches]", "separate")
+            pg.wait_for_function("document.querySelectorAll('#qcal-dlg .qcal-one').length === 2", timeout=60000)
+            heads = d.locator(".qcal-one h4").all_inner_texts()
+            assert heads[0].endswith("(first)") and heads[1].endswith("(second)"), heads
+            assert [d.locator(".qcal-one").nth(i).locator("tbody tr").count() for i in (0, 1)] == [3, 1]
+            # the batch without standards has no amount, and says why
+            assert "no line" in d.locator(".qcal-one").nth(1).locator("tbody tr").inner_text()
+            assert pg.evaluate("NB.qcal.batches") == "separate"
+            if SHOT:
+                pg.screenshot(path=os.path.join(SHOT, "quancurve-batches.png"), full_page=False)
+            pg.evaluate("Object.values(NB.sampleEx).forEach(x => delete x.batch)")
+            pg.keyboard.press("Escape"); pg.locator("#manint [data-qcal]").click()
+            pg.wait_for_function("document.querySelector('#qcal-dlg[open]') && document.querySelectorAll('#qcal-dlg .qcal-one').length === 1 && !document.querySelector('#qcal-dlg [data-k=batches]')", timeout=60000)
+        step("a line for each batch, with the checks of the engine", batches)
         def model():
             pg.focus("#qcal-dlg [data-k=model]")
             pg.select_option("#qcal-dlg [data-k=model]", "quadratic")
