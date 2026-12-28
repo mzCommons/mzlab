@@ -102,6 +102,7 @@
   },
   "FORMULA-UNICODE-INPUT": {
     "branch": "claude/project-thread-2kquzt",
+    "checkout": "c9e811593a39442087ebf21cb0a155aa",
     "created": 1798473256,
     "expires": 1798487656,
     "lease": 14400,
