@@ -32,6 +32,24 @@
     for (const event of ["blur", "mouseleave", "click"]) link.addEventListener(event, hide);
     link.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") hide(); });
   }
+  /** @param {WeakMap<Element, () => Promise<void>>} pending */
+  function observePreviews(pending) {
+    let queue = Promise.resolve();
+    return new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        queue = queue.then(() => {
+          if (!target.isConnected || !pending.has(target)) return;
+          const rect = target.getBoundingClientRect();
+          if (!rect.width || rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) return;
+          observer.unobserve(target);
+          const paint = pending.get(target);
+          pending.delete(target);
+          return paint?.().finally(() => target.removeAttribute("aria-busy"));
+        }).catch(() => { /* The signal link still opens detail if the drawing is unavailable. */ });
+      }
+    });
+  }
   function productPreviews() {
     // Scope the cache to one result, including redraws of its sorted and filtered rows.
     const cache = new Map(), pending = new WeakMap();
@@ -63,21 +81,7 @@
       const label = I18N.t(parent ? "flow.tps.parent" : region ? "flow.one.zone" : "flow.tps.title");
       return { svg: drawing.svg, label, count, region };
     }
-    let queue = Promise.resolve();
-    const observer = new IntersectionObserver(entries => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
-        queue = queue.then(() => {
-          if (!target.isConnected || !pending.has(target)) return;
-          const rect = target.getBoundingClientRect();
-          if (!rect.width || rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) return;
-          observer.unobserve(target);
-          const paint = pending.get(target);
-          pending.delete(target);
-          return paint().finally(() => target.removeAttribute("aria-busy"));
-        }).catch(() => { /* The signal link still opens detail if the drawing is unavailable. */ });
-      }
-    });
+    const observer = observePreviews(pending);
     /** @param {HTMLTableCellElement} td @param {any} r @param {any} d @param {HTMLButtonElement} show */
     function cell(td, r, d, show) {
       td.className = "tp-preview";
