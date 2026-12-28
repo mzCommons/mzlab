@@ -32,6 +32,7 @@
   },
   "FLOW-STUDY-SAMPLES": {
     "branch": "codex/sample-entry-9063",
+    "checkout": "f0d73334ef4a4e898c7a8da28570c561",
     "created": 1798458742,
     "expires": 1798473142,
     "lease": 14400,
