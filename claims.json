@@ -76,6 +76,7 @@
   },
   "UI-ROLLOUT-DRAW": {
     "branch": "codex/drawing-dismiss-tools-9091",
+    "checkout": "948c3d043c4d4219b7e1492ab1ec961c",
     "created": 1798492732,
     "expires": 1798507132,
     "lease": 14400,
