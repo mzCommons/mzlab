@@ -80,6 +80,7 @@
   },
   "MET-TARGET-PANEL": {
     "branch": "claude/project-thread-ocu9lj",
+    "checkout": "b18957b28e9f416798be9a4307d7df39",
     "created": 1798472271,
     "expires": 1798501071,
     "lease": 28800,
