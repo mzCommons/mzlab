@@ -1,5 +1,6 @@
 //! `zipread` on archives built here: nested folders, stored and deflate entries, a bomb, an archive with only text, damaged ones.
 use super::*;
+use std::io::Write;
 use flate2::write::DeflateEncoder;
 use flate2::Compression;
 
