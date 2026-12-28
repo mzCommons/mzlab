@@ -66,6 +66,7 @@ def test_the_browser_makes_the_files_of_the_cli(case, _import_pkg, tmp_path):
     if case == "lipids":
         rows = json.loads(folder["import.json"])["table"]["lipidAnnotations"]
         assert [r["structureLevel"] for r in rows] == ["species", "sn", "molecular", "ambiguous"]
+        assert [r["shorthand"] for r in rows] == ["PC O-34:1", "PE 16:0/18:2(9Z,12Z)", "Cer 18:1;O2/16:0", None]
         assert rows[1]["bondPositions"] == ["", "9Z,12Z"]
         assert rows[2]["chainOrder"] == "roles"
         assert rows[3]["featureIndex"] is None
