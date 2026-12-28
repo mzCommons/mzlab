@@ -114,7 +114,8 @@ pub fn empty_ids(l: &mut dyn Reader) -> Vec<u32> {
 fn write(l: &mut dyn Reader, rich: bool) -> String {
     let (found, skipped) = l.unindexed();
     let n = l.samples().len();
-    let facts = if rich {
+    // the readers of the modules say there which samples are not empty, without reading them
+    let facts = if rich || matches!(l.format(), super::Format::Altro(_)) {
         l.listing()
     } else {
         Listing::default()

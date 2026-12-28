@@ -20,14 +20,17 @@ def test_a_run_of_traces_equals_cli(tools, module, name, traces):
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
 
 
-def test_the_first_injection_of_a_backup_equals_cli(tools):
-    """A `.cmbx` holds two injections: the CLI writes an mzML of each, the module the one it is asked."""
+@pytest.mark.parametrize("name, traces, light, masses", [("backup.cmbx", 4, 2, False), ("masses.cmbx", 5, 2, True)])
+def test_the_first_injection_of_a_backup_equals_cli(tools, name, traces, light, masses):
+    """A `.cmbx` holds two injections: the CLI writes an mzML of each, the module the one it is asked. `masses.cmbx` holds the Thermo `.raw` of the first."""
     base = tools["tmp"] / "in_traces"
     synthetic(base)
-    ds, out = base / "synthetic/traces/backup.cmbx", tools["tmp"] / "cli_cmbx"
+    ds, out = base / "synthetic/traces" / name, tools["tmp"] / ("cli_" + name)
     r = run([str(tools["cli"]), "file", "convert", str(ds), "--out", str(out), "--fresh", "--workers", "1", "--set", "conv.dad=true"])
     files = sorted(out.glob("*.mzML"))
     assert len(files) == 2, r.stderr[-1500:]
-    first, wasm = next(b for f in files if b"UV_VIS_1" in (b := f.read_bytes()) and b"Pump_Pressure" in b), da_wasm(tools, "traces", ds)
-    assert (first.count(b"<chromatogram "), first.count(b"<spectrum ")) == (4, 2)
+    first, wasm = next(b for f in files if b"UV_VIS_1" in (b := f.read_bytes()) and b"Pump_Pressure" in b), da_wasm(tools, "thermo", ds)
+    spectra = first.count(b"<spectrum ")
+    assert (first.count(b"<chromatogram "), first.count(b"MS:1000804") - 1) == (traces, light)
+    assert (spectra > light) == masses
     assert sha(wasm) == sha(first), (len(wasm), len(first), first_diff(wasm, first))

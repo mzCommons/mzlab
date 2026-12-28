@@ -40,6 +40,22 @@ window.COLS = (() => {
   // the Time column is there when a file carries a time (read from its name or typed) or the user asked for it in the Columns dialog; a choice made there wins either way
   const evidence = () => typeof ST !== "undefined" && ST.files.some((/** @type {{ time?: number | null }} */ f) => f.time != null);
   const timeShown = (/** @type {boolean} */ ev) => { const c = st().time; return c === null ? ev : c; };
+  const sortButton = (/** @type {string} */ id, /** @type {string} */ text) => `<button type="button" class="colsort" data-colsort="${EH(id)}" aria-description="${EH(t("load.cols.sortable"))}" title="${EH(t("load.cols.sort", { name: text }))}">${EH(text)}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 6.5L5 3.5L8 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  const timeHead = (/** @type {string} */ units) => `<th scope="col" class="num"${sortOn("time") ? ` aria-sort="${sorted.dir}"` : ""}>${sortButton("time", t("load.table.time.col"))} ${units}</th>`;
+
+  // The default view follows CONVROWS.rank (arrival). Sorting only the view keeps edit indices intact.
+  /** @param {{ f: { time?: number | null, ugrp?: string, role?: string } }[]} entries */
+  function orderTimes(entries) {
+    if (!sortOn("time")) return;
+    const groups = new Map(), direction = sorted.dir === "ascending" ? 1 : -1;
+    for (const { f } of entries) if (!groups.has(f.ugrp || "")) groups.set(f.ugrp || "", groups.size);
+    entries.sort(({ f: a }, { f: b }) => {
+      const group = groups.get(a.ugrp || "") - groups.get(b.ugrp || "");
+      if (group) return group;
+      if (a.time == null || b.time == null) return Number(a.time == null) - Number(b.time == null);
+      return Number(b.role === "dark") - Number(a.role === "dark") || direction * (a.time - b.time);
+    });
+  }
   /** the header cells, put before the last (empty) one @param {string} head */
   const head = head => {
     const cols = active(), at = head.lastIndexOf("<th></th></tr>");
@@ -47,7 +63,7 @@ window.COLS = (() => {
     // the last header cell holds «+» (the same chooser as «Columns…»), sticky at the right edge while the table scrolls sideways
     const plus = `<th class="colplus"><button type="button" class="sec sm" id="colsplus" aria-haspopup="dialog" aria-label="${EH(t("load.cols.plus"))}" title="${EH(t("load.cols.plus"))}">+</button></th></tr>`;
     // a sortable header keeps its name in a button (aria-sort on the th, the state is also told by one message per sort); the others stay plain text
-    const name = (/** @type {Col} */ c) => c.id !== "acq" ? EH(label(c)) : `<button type="button" class="colsort" data-colsort="${EH(c.id)}" aria-description="${EH(t("load.cols.sortable"))}" title="${EH(t("load.cols.sort", { name: c.name }))}">${EH(label(c))}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 6.5L5 3.5L8 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+    const name = (/** @type {Col} */ c) => c.id !== "acq" ? EH(label(c)) : sortButton(c.id, label(c));
     return head.slice(0, at) + cols.map(c => `<th scope="col"${c.type === "number" ? ' class="num"' : ""}${c.id === "acq" && sortOn(c.id) ? ` aria-sort="${sorted.dir}"` : ""} style="white-space:normal">${name(c)} <button type="button" class="sec sm colhide" style="min-width:28px;min-height:28px;padding:0 4px;margin-left:2px;border-color:transparent;background:none" data-colhide="${EH(c.id)}" aria-label="${EH(t("load.cols.hide", { name: c.name }))}" title="${EH(t("load.cols.hide", { name: c.name }))}">&times;</button></th>`).join("") + plus + head.slice(at + "<th></th></tr>".length);
   };
   /** the cells of a row, put before its last (buttons) one @param {{ name: string }} f @param {string} h */
@@ -187,6 +203,15 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
   }
   /** the rows of the table by a column: the first click oldest first, the next ones turn it round; a row with no value goes last either way @param {string} id */
   async function sortBy(id) {
+    if (id === "time") {
+      const on = sortOn(id);
+      sorted.id = on && sorted.dir === "descending" ? "" : id;
+      sorted.dir = on && sorted.dir === "ascending" ? "descending" : "ascending";
+      sorted.sig = JSON.stringify(ST.order || null);
+      renderFiles();
+      document.querySelector('[data-colsort="time"]')?.focus();
+      return;
+    }
     await Promise.all(ST.files.map((/** @type {{ name: string }} */ x) => readOne(x.name)));      // a file still unread would go last
     const dir = sortOn(id) && sorted.dir === "ascending" ? "descending" : "ascending", f = dir === "ascending" ? 1 : -1;
     const col = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }), rows = ST.files.map((/** @type {{ name: string }} */ x) => ({ n: x.name, v: acqOf(x.name) }));
@@ -259,5 +284,5 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     }).join("\n");
   }
   const api = { st, save, values, redraw, def };
-  return { n, timeShown, evidence, head, row, wire, button, tsv, widest, open, api };
+  return { n, timeShown, timeHead, orderTimes, evidence, head, row, wire, button, tsv, widest, open, api };
 })();

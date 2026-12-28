@@ -39,6 +39,12 @@
     const edit = () => { write(); draw(); changed(); };
     box.className = "flow-files";
     box.append(title);
+    const table = document.createElement("button");
+    table.type = "button";
+    table.className = "sec sm";
+    table.textContent = I18N.t("files.samples.btn");
+    table.onclick = () => document.getElementById("samptab")?.click();
+    box.append(table);
     for (const f of files) {
       const text = facts(f), row = node("div"), label = node("label"), input = document.createElement("input"), set = U.setting(f.name);
       input.type = "checkbox";

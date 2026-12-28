@@ -1,5 +1,5 @@
 """Flow «This browser» tp.filter@2, tp.position, tp.network, tp.pillars and tp.scheme (flow/lazy/flow-web-tp.js `post`, flow-live-jobs.js): over the synthetic identity series the plan of e2e_flow_tp_link.py goes on with the five steps after tp.link; the
-browser makes the same texts (`filtri/1`, `sites/1`, `rete/1`, `pillars/1`, the table and the figure of the scheme) that `mzlab-cli flow run` makes of the same plan, byte for byte; a second run takes them from OPFS. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
+browser makes the same texts (`filtri/1`, `sites/1`, `rete/1`, `pillars/1`, the table, figure and evidence of the scheme) that `mzlab-cli flow run` makes of the same plan, byte for byte; a second run takes them from OPFS. Builds the site and the .wasm of mzFinder (needs cargo, wasm-bindgen, python3 and numpy: SKIP without).
 Run from the repo root: python3 tests_e2e/e2e_flow_tp_link.py"""
 import json, os, shutil, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
@@ -71,7 +71,17 @@ RUN = """async ([plan, samples, parent, parent2]) => {
 # the texts the run kept in OPFS (mzlab/flow/msn/<key>.json = {name, text}), by name
 KEPT = """async () => {
   const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab')).getDirectoryHandle('flow'), msn = await d.getDirectoryHandle('msn'), out = {};
-  for await (const [n, h] of msn.entries()) if (n !== 'index.json') { const j = JSON.parse(await (await h.getFile()).text()); out[j.name] = j.text; }
+  for await (const [n, h] of msn.entries()) if (n !== 'index.json') { const j = JSON.parse(await (await h.getFile()).text()); out[j.name] = j.text;
+    if (j.bundle && j.bundle.figure) {
+      const stem = j.name.slice(0, -4);
+      out[stem + ".svg"] = j.bundle.figure;
+      out[stem + ".json"] = j.bundle.evidence;
+    }
+  }
+  for (const id of ["sch", "sc2"]) for (const ext of [".csv", ".svg", ".json"]) {
+    const name = id + ext, file = await (await d.getFileHandle(name)).getFile();
+    if (await file.text() !== out[name]) throw Error("Published report differs from cache " + name);
+  }
   return out;
 }"""
 PORT = lib.free_port()
@@ -97,7 +107,7 @@ try:
             r = pg.evaluate(RUN, [PLAN, SAMPLES, PARENT, PARENT2]); assert not r.get("err"), (r.get("err"), r["ev"][-4:])
             for i in ("flt", "pos", "net", "pil", "sch", "sc2"): assert any(e["passo"] == i and e["stato"] == "done" and e["via"] == "browser" for e in r["ev"]), (i, r["ev"][-6:])
             kept = pg.evaluate(KEPT)
-            for i, n in (("flt", 1), ("pos", 1), ("net", 1), ("pil", 1), ("sch", 2), ("sc2", 2)):
+            for i, n in (("flt", 1), ("pos", 1), ("net", 1), ("pil", 1), ("sch", 3), ("sc2", 3)):
                 nat = [x for x in (run / "out").iterdir() if x.name.startswith(i) and not x.name.endswith(".mzidx")]
                 assert len(nat) == n, (i, nat)
                 for f in nat:
@@ -107,6 +117,7 @@ try:
 
         def again():
             r = pg.evaluate(RUN, [PLAN, SAMPLES, PARENT, PARENT2]); assert not r.get("err"), r
+            pg.evaluate(KEPT)
             assert not [e for e in r["ev"] if e["passo"] in ("flt", "pos", "net", "pil", "sch", "sc2") and e["stato"] == "running"], r["ev"]
         step("a second run takes the texts from OPFS", again)
         b.close()

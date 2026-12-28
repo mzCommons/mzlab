@@ -1,8 +1,8 @@
 """Runs of an LC or a GC without mass spectra (invented numbers, written below) open on the site: each file is a sample with no scans whose traces are drawn, a diode array has its map and its UV spectra,
-a Chromeleon backup is a sample for each injection, a cut file opens with what it has and its row says so (shell.js SITE_NAT, lettore-esterno.js, agilent-d.js; docs/agenti/traces.md).
+a Chromeleon backup is a sample for each injection, with its mass spectra when it holds the Thermo .raw, a cut file opens with what it has and its row says so (shell.js SITE_NAT, lettore-esterno.js, agilent-d.js; docs/agenti/traces.md).
 Needs the site and the modules: tools/prepara_sito.py."""
 # covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettore-esterno.js, mzlab/web/agilent-d.js, mzlab/web/shell.js, crates/mzlab-lettori/src/traces/mod.rs, crates/mzlab-lettori/src/traces/empower.rs, crates/mzlab-lettori/src/traces/chromeleon, crates/mzlab-lettori/src/traces/clarity.rs, crates/mzlab-lettori/src/traces/ezchrom.rs, crates/mzlab-lettori/src/traces/unicorn, crates/mzlab-core/src/zipread/result.rs, crates/mzlab-lettori/src/bruker/lc_only.rs
-import gzip, io, os, shutil, struct, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gzip, io, os, shutil, struct, subprocess, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
 
@@ -48,8 +48,8 @@ def number(v):
     return bytes(out)
 
 
-def cmbx(path):
-    """A sequence of two injections with a UV channel each."""
+def cmbx(path, masses=b""):
+    """A sequence of two injections with a UV channel each; `masses`: the `.raw` of the mass spectrometer of the first."""
     head = lambda kind, i, parent: msg((3, msg((3, kind))), (5, bytes([i]) * 18), (6, bytes([parent]) * 18))
     items, raws = [(head(b"Sequence", 1, 0), msg((28, b"Invented")))], []
     for k in (1, 2):
@@ -59,7 +59,10 @@ def cmbx(path):
         raw = b"".join(struct.pack("<dd", n / 10, k * (n % 6)) for n in range(30))
         body = number(1) + number(0) + number(len(raw)) + number(len(raw) + 4) + b"\x08\x01" + struct.pack(">H", len(raw) - 1) + raw + b"\0"
         raws.append((f"{k}_1{k}0000001.raw", b"PtsDDCmp" + struct.pack("<Q", 16 + len(body)) + body))
-    with zipfile.ZipFile(path, "w") as z:
+    if masses:
+        items.append((head(b"MSRawItem", 30, 11), msg((5, msg((6, b"2024\\01\\02\\190000001.raw"))), (28, b"MSDevice"))))
+        raws.append(("9_190000001.raw", masses))
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("s.cmd", msg(*((18, a) for a, _ in items), *((19, b) for _, b in items)))
         for n, b in raws: z.writestr(n, b)
         z.writestr("header.xml", "<ChromeleonHeader/>")
@@ -159,6 +162,21 @@ try:
             got = pg.evaluate("E.files.slice(-3).map(f => (f.pda ? ['pda'] : []).concat((f.analog || []).map(a => a.id)))")
             assert sorted(got) == [["ELSD"], ["pda"], ["pda", "Volume"]], got
         step("Clarity, EZChrom and the zip of UNICORN open", later)
+        def mixed():
+            n = len(pg.evaluate("ST.files")); (d / "mixed").mkdir(); f = d / "mixed" / "run.raw"
+            subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", str(f), "--scans", "60", "--peaks", "40"], cwd=ROOT, check=True)
+            cmbx(d / "mixed" / "masses.cmbx", f.read_bytes())
+            pg.set_input_files("#pick", [str(f), str(d / "mixed" / "masses.cmbx")])
+            pg.wait_for_function("n => UPBUSY === 0 && ST.files.length === n + 3", arg=n, timeout=120000)
+            pg.wait_for_function("n => E.files.length === n + 3 && E.pending.length === 0", arg=n, timeout=120000)
+            got = pg.evaluate("n => E.files.slice(n).map(f => [f.file, !!f.pda, f.scans || 0])", n)
+            alone = next(g for g in got if g[0] == "run.mzML"); inside = [g for g in got if g is not alone]
+            assert alone[2] == 60 and sorted(g[1:] for g in inside) == [[True, 0], [True, 60]], got
+            name = next(g[0] for g in inside if g[2])
+            pg.evaluate("n => soloFile(E.files.find(f => f.file === n))", name)
+            pg.wait_for_function("n => E.panels.some(p => p.type === 'chrom' && p._a?.sr?.length && E.files[p._a.sr[0].k].file === n && p._a.sr[0].x.length > 5)", arg=name, timeout=30000)
+            assert not pg.evaluate("!!document.querySelector('#np-spec').dataset.why")
+        step("the .raw in a backup gives its injection the mass spectra beside the UV", mixed)
         def grid():
             n = len(pg.evaluate("ST.files")); pg.set_input_files("#pick", str(d / "grid.asc"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('grid.asc')", timeout=60000)
