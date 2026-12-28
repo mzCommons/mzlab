@@ -50,7 +50,8 @@ try:
             pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(URL); pg.wait_for_selector("#drop", state="attached")
-            if slow: pg.evaluate(SLOW)
+            if slow:
+                pg.wait_for_function("window.qqReady === true"); pg.evaluate(SLOW)
             pg.set_input_files("#pick", [str(f) for f in names])
             lib.loaded(pg)
             pg.locator("#flow-start").click()
@@ -79,7 +80,8 @@ try:
         step("a series C0, C2, C5 gives the time zero and the times", series)
 
         def slow_open():
-            pg = page(SERIES, slow=True)
+            pg = page(SERIES, slow=True); got = [row(pg, n) for n in ("C0_Lamp", "C2_Lamp", "C5_Lamp")]
+            assert got == [["sample", 0], ["sample", 2], ["sample", 5]], ("the table of Data", got)
             expect(role(pg, "C0_Lamp")).to_have_value("t0"); expect(time(pg, "C5_Lamp")).to_have_value("5")
             pg.context.close()
         step("on a slow computer the times read from the names while the files open are kept", slow_open)
