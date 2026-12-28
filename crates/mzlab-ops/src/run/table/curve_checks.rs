@@ -183,22 +183,7 @@ impl<'a> Run<'a> {
             .int(above.len() as i64);
         o.raw(",\"within\":").int(good.count() as i64);
         o.raw("},\"qc\":[");
-        let mine = &self.qcs[first..];
-        for (k, x) in levels(mine).into_iter().enumerate() {
-            let all: Vec<&Qc> = mine.iter().filter(|q| same(q.x, x)).collect();
-            let got: Vec<f64> = all.iter().filter_map(|q| q.back).collect();
-            let tol = tolerance(x, range.0);
-            o.raw(if k > 0 { ",{\"x\":" } else { "{\"x\":" }).num(x);
-            o.raw(",\"n\":").int(all.len() as i64);
-            o.raw(",\"measured\":").int(got.len() as i64);
-            o.raw(",\"within\":")
-                .int(got.iter().filter(|b| within(**b, x, tol)).count() as i64);
-            o.raw(",\"tol_pct\":").num(tol);
-            o.raw(",\"mean\":").opt(mean(&got));
-            o.raw(",\"bias_pct\":")
-                .opt(mean(&got).map(|m| accuracy(m, x) - 100.0));
-            o.raw(",\"cv_pct\":").opt(cv(&got)).raw("}");
-        }
+        write_levels(o, &self.qcs[first..], range.0);
         o.raw("],\"blanks\":[");
         let signal = |a: &str, s: &str| self.peak(a, s).and_then(|r| r.signal);
         let role = |s: &str| self.info(a, s).role;
@@ -292,6 +277,25 @@ impl<'a> Run<'a> {
             o.raw("]");
         }
         Ok(())
+    }
+}
+
+/// The elements of `qc`: one for each nominal concentration of the QCs of a line.
+fn write_levels(o: &mut Out, mine: &[Qc], lloq: f64) {
+    for (k, x) in levels(mine).into_iter().enumerate() {
+        let all: Vec<&Qc> = mine.iter().filter(|q| same(q.x, x)).collect();
+        let got: Vec<f64> = all.iter().filter_map(|q| q.back).collect();
+        let tol = tolerance(x, lloq);
+        o.raw(if k > 0 { ",{\"x\":" } else { "{\"x\":" }).num(x);
+        o.raw(",\"n\":").int(all.len() as i64);
+        o.raw(",\"measured\":").int(got.len() as i64);
+        o.raw(",\"within\":")
+            .int(got.iter().filter(|b| within(**b, x, tol)).count() as i64);
+        o.raw(",\"tol_pct\":").num(tol);
+        o.raw(",\"mean\":").opt(mean(&got));
+        o.raw(",\"bias_pct\":")
+            .opt(mean(&got).map(|m| accuracy(m, x) - 100.0));
+        o.raw(",\"cv_pct\":").opt(cv(&got)).raw("}");
     }
 }
 
