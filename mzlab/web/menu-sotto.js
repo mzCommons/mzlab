@@ -31,8 +31,16 @@ window.MENUSUB = {
     };
     const open = (/** @type {boolean} */ v) => {
       if (v === !sm.hidden) return;
-      if (v) { fill(); sm.hidden = false; PLACE.sub(sm, d); }
-      else { sm.hidden = true; it.sub().forEach((/** @type {Bag} */ r) => r.hover && r.hover(false)); }
+      if (v) {
+        fill(); sm.style.position = ""; sm.hidden = false; PLACE.sub(sm, d);
+        // Keep the child outside the clipping region of a scrolling menu.
+        if (m.scrollHeight > m.clientHeight) {
+          const r = d.getBoundingClientRect();
+          sm.style.position = "fixed";
+          sm.style.left = parseFloat(sm.style.left) + r.left + "px";
+          sm.style.top = parseFloat(sm.style.top) + r.top + "px";
+        }
+      } else { sm.hidden = true; it.sub().forEach((/** @type {Bag} */ r) => r.hover && r.hover(false)); }
       d.setAttribute("aria-expanded", String(v));
     };
     d.onclick = (/** @type {MouseEvent} */ ev) => { ev.stopPropagation(); if (/** @type {HTMLElement} */ (ev.target).closest(".ctxsub")) return; open(!!ev.detail || !!sm.hidden);      // a pointer click keeps what its hover opened; the keyboard toggles
