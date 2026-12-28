@@ -68,6 +68,17 @@
     ],
     "seen": 1798471996
   },
+  "FLOW-STUDY-PARENT": {
+    "branch": "codex/parent-evidence-9068",
+    "created": 1798473118,
+    "expires": 1798487518,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-ops/src/run/feat/parent_check.rs"
+    ],
+    "seen": 1798473118
+  },
   "INSTALLER-HANG": {
     "branch": "claude/installer-closes-only-mzlab-179846833612998",
     "checkout": "58b74e8907604742a94636c56fa3d09a",
