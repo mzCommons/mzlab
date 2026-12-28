@@ -116,6 +116,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/slow-open-roles",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798467639,
     "expires": 1798471239,
     "lease": 3600,
