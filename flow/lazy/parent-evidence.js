@@ -1,18 +1,21 @@
 // @ts-check
 /**
- * Read optional evidence from one group's producing scheme step. The caller
- * binds the reader to that step; neither filenames nor row IDs are global.
+ * Read optional evidence from one group's producing scheme step. The runner
+ * resolves the artifact. Row IDs are local to this group and step.
  * Leave the signal table alone if the sidecar cannot be trusted. Keep the
  * producer's alternatives intact, without inferring atom positions.
  *
+ * @template Group, Step
+ * @param {Group} group
+ * @param {Step} step
  * @param {number} parentId
- * @param {(name: string) => Promise<string | null | undefined>} readStepFile
+ * @param {(group: Group, step: Step) => Promise<string | null | undefined>} readEvidence
  */
-export async function loadParentEvidence(parentId, readStepFile) {
-  if (!Number.isSafeInteger(parentId) || parentId < 0) return null;
+export async function loadParentEvidence(group, step, parentId, readEvidence) {
+  if (group == null || step == null || !Number.isSafeInteger(parentId) || parentId < 0) return null;
   let doc;
   try {
-    const text = await readStepFile("tp-evidence.json");
+    const text = await readEvidence(group, step);
     if (!text) return null;
     doc = JSON.parse(text);
   } catch {
