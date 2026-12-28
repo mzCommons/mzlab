@@ -7,6 +7,7 @@ use super::index::Names;
 use super::params::{epoch_ms, Params, MAX_SIZE};
 use mzlab_core::error::Result;
 use mzlab_core::readers::{Limits, Member, ScanEntry};
+use mzlab_core::scantable::raster::Stop;
 use mzlab_core::scantable::{place, PIXEL};
 use std::collections::BTreeMap;
 
@@ -33,6 +34,8 @@ pub struct Row {
     polarity: i8,
     pub parent: Option<f64>,
     pub spot: Option<String>,
+    /// `MOTPOS`, the place of the target in micrometres: `(-1250.0,300.0)`.
+    motor: Option<[f64; 2]>,
     pub shots: Option<String>,
     pub date: Option<String>,
     epoch: Option<i64>,
@@ -73,6 +76,12 @@ pub fn sample_folder(name: &str) -> String {
     parts[..n].join("/")
 }
 
+/// `(-1250.0,300.0)`
+fn pair(t: &str) -> Option<[f64; 2]> {
+    let (x, y) = t.strip_prefix('(')?.strip_suffix(')')?.split_once(',')?;
+    Some([x.trim().parse().ok()?, y.trim().parse().ok()?])
+}
+
 fn content(m: &mut Member, most: u64) -> Result<Vec<u8>> {
     if m.dim > most {
         return Err(broken(format!("{} is too large", m.name)));
@@ -82,19 +91,34 @@ fn content(m: &mut Member, most: u64) -> Result<Vec<u8>> {
     Ok(b)
 }
 
-/// The pixel a spot of an image stands for: flexImaging names it by the region, the column and the row, `R00X012Y034`.
-pub fn pixel(spot: &str) -> Option<[(String, String); 2]> {
+/// Region, column and row of a spot of an image: `R00X012Y034`.
+fn cell(spot: &str) -> Option<[u32; 3]> {
     let (region, at) = spot.split_once('X')?;
     let (x, y) = at.split_once('Y')?;
-    let number = |s: &str| s.parse::<u32>().ok().map(f64::from);
-    number(region.strip_prefix('R')?)?;
-    Some(place(PIXEL, number(x)?, number(y)?))
+    let number = |s: &str| s.parse::<u32>().ok();
+    Some([number(region.strip_prefix('R')?)?, number(x)?, number(y)?])
+}
+
+/// The pixel a spot of an image stands for: flexImaging names it by the region, the column and the row.
+pub fn pixel(spot: &str) -> Option<[(String, String); 2]> {
+    let [_, x, y] = cell(spot)?;
+    Some(place(PIXEL, x.into(), y.into()))
 }
 
 impl Row {
     /// The pixel of an image.
     pub fn pixel(&self) -> Option<[(String, String); 2]> {
         pixel(self.spot.as_deref()?)
+    }
+
+    /// The pixel with the place of the target.
+    pub fn stop(&self) -> Option<Stop> {
+        let [region, x, y] = cell(self.spot.as_deref()?)?;
+        Some(Stop {
+            region: region.into(),
+            at: [x.into(), y.into()],
+            motor: self.motor?,
+        })
     }
 
     pub fn read(members: &mut [Member], files: Pair, sample: &str, limits: &Limits) -> Result<Row> {
@@ -168,6 +192,7 @@ impl Row {
             },
             parent: p.number("Parent").filter(|m| lift && *m > 0.0),
             spot: p.text("SPOTNO").map(str::to_string),
+            motor: p.text("MOTPOS").and_then(pair),
             shots: p.text("NoSHOTS").filter(|n| *n != "0").map(str::to_string),
             date: p.text("AQ_DATE").map(str::to_string),
             epoch: p.text("AQ_DATE").and_then(epoch_ms),

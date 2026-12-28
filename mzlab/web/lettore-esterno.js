@@ -29,14 +29,15 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.length === 1 && /\.(qgd|lcd|gcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd`, GC `.gcd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   // the open formats of one file (shell.js SITE_NAT): ANDI/netCDF, mzPeak, mzXML, mzData, and the HDF5 ones (mzMLb, mz5)
   if (names.length === 1 && /\.(cdf|nc|mzpeak|mzxml|mzdata(\.xml)?|mzmlb|mz5|mbi|h5)$/i.test(names[0])) return "aperti";
-  if (names.length === 1 && /\.(it[am]x?|epos|pos|rhit|mcd|im|sac|op|bin|xml|jpf|jdx|jcamp|spc|gaml|animl|mea|qmp|mzdb|penx|peg|smp)$/i.test(names[0])) return "misc";
+  if (names.length === 1 && /\.(it[am]x?|epos|pos|rhit|mcd|im|sac|datx|op|bin|xml|jpf|jdx|jcamp|spc|gaml|animl|mea|qmp|mzdb|penx|peg|smp|uep)$/i.test(names[0])) return "misc";
   // Peak lists are opened explicitly. A text member alone cannot identify a vendor folder.
   if (names.length === 1 && /^[^/\\]+\.(mgf|ms[12]|dta|pkl|xy|txt)$/i.test(names[0])) return "misc";
-  if (names.length === 1 && /\.(arw|cmbx|prm|res|result)$/i.test(names[0])) return "traces";   // an LC without mass spectra (traces.md)
+  if (names.length === 1 && /\.(arw|prm|res|result)$/i.test(names[0])) return "traces";   // an LC without mass spectra (traces.md)
   if (names.some(n => /(^|[/\\])integrated\.index$/i.test(n))) return "misc";      // a run of a Nu Instruments ICP-TOF (agilent-d.js `NuTof`)
+  if (names.some(n => /\.ffc$/i.test(n))) return "misc";   // a JEOL AccuTOF run: index, spectra and calibration (imzml-pair.js)
   if (names.some(n => /\.run$/i.test(n))) return "misc";   // an Axima spectrum: settings, counts and calibration (imzml-pair.js)
   if (names.length === 2 && names.some(n => /\.imzml$/i.test(n)) && names.some(n => /\.ibd$/i.test(n))) return "aperti";   // an image: the text and its data (imzml-pair.js)
-  if (names.length === 1 && /\.(dat|asc)$/i.test(names[0])) return "thermo";      // EZChrom Elite: the readers of a `.dat` are in one module, which tells them by the content (traces.md)
+  if (names.length === 1 && /\.(dat|asc|cmbx)$/i.test(names[0])) return "thermo";      // a backup of Chromeleon, with the `.raw` in it, and EZChrom Elite: the readers of a `.dat` are in one module, which tells them by the content (traces.md)
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }
 
@@ -131,9 +132,8 @@ export function createEsterno(native_external, table = false) {
       chromatogram: (/** @type {number} */ c, /** @type {string} */ id) => traces.trace(c, id, () => w.chromatogram(h, c, id)),
       method: (/** @type {number} */ c) => w.method(h, c),
       file_header: (/** @type {number} */ c) => (mine && mine.c === c ? mine.header : table && w.table_header ? w.table_header(h, c) : w.file_header(h, c)),
-      // the spectra a truncated file declares but does not hold (a module of an older build has none)
-      missing: (/** @type {number} */ c) => (w.missing ? w.missing(h, c) : 0),
-      // why: `warn.file.truncated`, `warn.raw.eventsRefused`, `warn.raw.damaged` (empty for a module of an older build)
+      // the spectra not read, how many the file declares (undefined from an older module) and why: `warn.file.truncated`, `warn.raw.damaged` (empty from an older module)
+      missing: (/** @type {number} */ c) => (w.missing ? w.missing(h, c) : 0), declared: (/** @type {number} */ c) => (w.declared ? w.declared(h, c) : undefined),
       cause: (/** @type {number} */ c) => (w.cause ? w.cause(h, c) : ""),
       // the `read-report/1` of the sample, the document `mzlab-cli file info` gives as `read_report` (a module of an older build has none: null)
       read_report: (/** @type {number} */ c) => (w.read_report ? w.read_report(h, c) : null),

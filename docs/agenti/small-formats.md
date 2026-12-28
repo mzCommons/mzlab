@@ -20,6 +20,7 @@ An error of these formats is `err.file.exchangeDamaged`, with what does not add 
 - GC-IMS (FlavourSpec): no mass is measured. Lines `name = value [unit]`, a zero byte, then a row of 16-bit integers over the drift time for each moment.
 - A row takes (`Chunk averages` + 1) × `Chunk trigger repetition`.
 - It opens as traces: the sum of each row, its highest point, the reactant ion peak, and the flows and pressures. The map over drift time and retention time is not shown.
+- `.mea.gz` (`mea/gz.rs`, id `gas-mea-gz`, app and CLI): inflated as a `.mzML.gz` is, then the same reader. The page inflates it into its storage first, as a `.mzXML.gz` (`readers-open.md`), and the module `misc` reads the `.mea`. A public one, read with both, gives the mzML of its `.mea` byte for byte.
 
 ## mzDB (`mzdb.rs`, id `mzdb`)
 - An SQLite database, read with the reader of the Bruker files (`bruker/sqlite_min`). `bounding_box` has the points in blocks: a slice of m/z of a few spectra in a row. A block says the number of each spectrum and of its points.

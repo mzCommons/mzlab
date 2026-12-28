@@ -59,8 +59,8 @@ pub use json3::{table_digest, table_from_json, table_from_value, table_to_json};
 pub use model::{apply_model, Applied};
 pub use name_preview::route as name_preview_route;
 pub use names::{
-    give_time, propose, propose_explained, propose_explained_with_words, propose_with_roles,
-    propose_with_words, role_and_minutes, table_kind_of_name,
+    dose_signals, give_time, propose, propose_explained, propose_explained_with_words,
+    propose_with_roles, propose_with_words, role_and_minutes, table_kind_of_name,
 };
 pub use order::order_like;
 pub use positions::{proposals_json, Position, Proposal};

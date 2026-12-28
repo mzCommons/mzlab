@@ -38,4 +38,25 @@ def test_a_process_left_behind_does_not_hold_the_check(tmp_path, monkeypatch, ap
     start = time.monotonic()
     code, tail = launch(pathlib.Path(sys.executable), [app], dict(os.environ, MZLAB_SMOKE=str(tmp_path / "report.json")), 20 if app_quits else 3)
     assert (code, "from the app" in tail) == (0 if app_quits else None, True)
-    assert time.monotonic() - start < 30
+    assert time.monotonic() - start < 100          # the list of programs takes a while on Windows
+
+
+def test_a_check_that_hangs_says_where_and_does_not_hold_the_job(tmp_path, monkeypatch, capfd):
+    """A child that never ends: `watch` gives its lines, its stack and the programs, and answers at the limit."""
+    monkeypatch.syspath_prepend(str(TOOL.parent))
+    from installer_check import watch
+    child = tmp_path / "child.py"
+    child.write_text("import faulthandler, time\nfaulthandler.dump_traceback_later(1)\nprint('new version: starts')\n\ndef waits_here():\n    time.sleep(300)\n\nwaits_here()\n", encoding="utf-8")
+    start = time.monotonic()
+    assert watch([sys.executable, str(child)], 3) == 1
+    assert time.monotonic() - start < 100          # the list of programs takes a while on Windows
+    out = capfd.readouterr().out
+    assert "new version: starts" in out and "in waits_here" in out and "not over after 3 s" in out and "child.py" in out.split("Programs since its start:")[1]
+
+
+def test_the_exit_code_and_every_line_of_the_check_come_through(tmp_path, monkeypatch, capfd):
+    monkeypatch.syspath_prepend(str(TOOL.parent))
+    from installer_check import watch
+    assert watch([sys.executable, "-c", "print('one'); print('two'); raise SystemExit(1)"], 30) == 1
+    assert capfd.readouterr().out.splitlines() == ["one", "two"]
+    assert watch([sys.executable, "-c", "pass"], 30) == 0
