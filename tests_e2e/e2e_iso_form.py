@@ -42,6 +42,23 @@ try:
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#isodlg').open")
             assert pg.evaluate(SPEC + ".iso.view") == "overlay", "Esc closes without changing the pattern"
         step("keyboard only: Tab walks the fields, Esc closes and changes nothing", keyboard)
+        def subscript_paste():
+            from_menu()
+            pg.fill(F, "")
+            pg.keyboard.type("C₆H₁₂O₆")
+            pg.keyboard.press("Control+a")
+            pg.keyboard.press("Control+c")
+            pg.keyboard.press("Backspace")
+            pg.keyboard.press("Control+v")
+            wait_for_js(pg, f"document.querySelector('{F}').value === 'C₆H₁₂O₆'")
+            assert pg.locator(F).evaluate("el => el.selectionStart === el.value.length && el.selectionEnd === el.value.length")
+            pg.keyboard.type("+Na")
+            pg.keyboard.press("Enter")
+            wait_for_js(pg, "!document.querySelector('#isodlg').open")
+            ready(pg)
+            ion = pg.evaluate(SPEC + ".iso")
+            assert ion["formula"] == "C6H12O6" and ion["ad"] == "[M+Na]+", ion
+        step("subscript counts survive copy and paste, then Enter reads the formula and adduct", subscript_paste)
         def charged_and_last():
             from_menu(); pg.fill(F, "C10H14N+"); pg.click("#isodlg [data-k=go]"); wait_for_js(pg, f"!document.querySelector('#isodlg').open"); ready(pg)
             i = pg.evaluate(SPEC + ".iso"); assert i["formula"] == "C10H14N" and i["ad"] == "[M]+", i

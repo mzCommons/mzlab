@@ -35,7 +35,7 @@ async function fileCtx(e, f) {
   const grp = f.vis && ugBases().size > 1, own = f.ugrp;
   const live = E.files.filter(g => !g.gone);
   // Only fixed outline paths go into the decorative icon slot of the shared menu.
-  const icon = (/** @type {string} */ path) => `<svg class="file-action" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+  const icon = (/** @type {string} */ path, kind = "") => `<svg class="file-action ${kind}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
   const mzml = /\.mzml$/i.test(f.file);
   menu(e, [
     { label: I18N.t("files.ctx.rename"), icon: icon("M14 5l5 5M4 20l5-1L21 7l-5-5L4 14z"), fn: () => renameFile(f) },
@@ -43,7 +43,7 @@ async function fileCtx(e, f) {
     ...(grp ? [{ label: I18N.t("files.ctx.group"), icon: icon("M3 4h7v7H3zM14 4h7v7h-7zM8 15h8v6H8z"), fn: groupFiles }] : []),
     ...(own ? [{ label: I18N.t("files.ctx.ungroup"), icon: icon("M3 3h6v6H3zM15 15h6v6h-6zM15 3h6v6M9 21H3v-6"), fn: () => loadScript("groups.js").then(() => GROUPS.ungroup(own)) }] : []),
     "-",
-    { label: I18N.t("files.ctx.color"), icon: icon("M12 2Q4 12 4 15a8 8 0 0 0 16 0Q20 12 12 2zM8 15q0 3 3 3"), fn: () => colorFile(f, e) },
+    { label: I18N.t("files.ctx.color"), icon: icon("M12 2Q4 12 4 15a8 8 0 0 0 16 0Q20 12 12 2zM8 15q0 3 3 3", "trace"), fn: () => colorFile(f, e) },
     { label: I18N.t("files.ctx.resetColors"), icon: icon("M3 5v6h6M3 11a9 9 0 1 1 2 7"), fn: resetColors },
     ...(mzml || fun.length ? ["-"] : []),
     ...(mzml ? [
@@ -51,8 +51,22 @@ async function fileCtx(e, f) {
       { label: I18N.t("files.ctx.mzpeak"), icon: icon("M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6"), tip: I18N.t("conv.fmt.mzpeak.title"), fn: () => loadScript("m:save-mzpeak.js").then(() => /** @type {any} */ (window).MZPEAK.save([f.file])) }
     ] : []),
     ...fun.map((/** @type {Bag} */ item) => ({ ...item, icon: icon("M3 6h6m4 0h8M3 18h10m4 0h4M9 3v6m8 6v6") })),
-    ...(live.length > 1 ? ["-", { label: I18N.t("files.ctx.removeAll"), icon: icon("M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7"), fn: () => removeAllFiles() }] : [])
+    ...(live.length > 1 ? ["-", { label: I18N.t("files.ctx.removeAll"), icon: icon("M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M7 12h10", "remove"), fn: () => removeAllFiles() }] : [])
   ]);
+  // The shared renderer clears the children on every open, including this heading.
+  const m = Q("#ctx"), head = document.createElement("span");
+  head.className = "menu-title"; head.title = f.label;
+  const group = fileMenuGroup(grpOf(f), [f]);
+  head.innerHTML = h`<span aria-hidden="true">${raw(icon("M14 2H5v20h14V7zM14 2v6h5M9 12h6M9 16h4"))}</span><span><b>${f.label}</b><small>${group}</small></span>`;
+  m.prepend(head, document.createElement("hr"));
+  const dot = document.createElement("span"); dot.className = "menu-trace"; dot.style.backgroundColor = f.color;
+  m.querySelector(".trace")?.closest("[role=menuitem]")?.appendChild(dot);
+  const off = document.documentElement.classList.contains("touch") ? 16 : 0;
+  PLACE.at(m, e.clientX + off, e.clientY + off, e.clientY);
+}
+function fileMenuGroup(/** @type {string} */ group, /** @type {any[]} */ files) {
+  // @ts-ignore grpLabel is a classic script global outside the strict project.
+  return grpLabel(group, files);
 }
 // quick file chooser opened from a graph header: tick/untick files (same switch as the list on the left), click a name to show only that file
 function fileMenu(btn) {
@@ -61,8 +75,7 @@ function fileMenu(btn) {
   const d = document.createElement("div"); d.id = "fpop";
   const paint = () => {
     const gs = []; tabFiles().forEach(f => { const g = grpOf(f); let G = gs.find(x => x.g === g); if (!G) gs.push(G = { g, fs: [] }); G.fs.push(f); });
-    // @ts-ignore grpLabel is a top-level const of explore.js (classic script): the page project sees it, the strict project does not
-    d.innerHTML = h`<div class="fpb"><button data-all="1">${raw(I18N.t("files.pop.all"))}</button><button data-all="0">${raw(I18N.t("files.pop.none"))}</button></div>` + gs.map(G => h`<div class="fgh"><span>${grpLabel(G.g, G.fs)}</span></div>${raw(G.fs.map(f => h`<label><input type="checkbox" data-k="${f.k}" ${raw(f.vis ? "checked" : "")}><i style="background:${f.color}"></i><span class="fn" data-k="${f.k}">${f.label}</span></label>`).join(""))}`).join("");
+    d.innerHTML = h`<div class="fpb"><button data-all="1">${raw(I18N.t("files.pop.all"))}</button><button data-all="0">${raw(I18N.t("files.pop.none"))}</button></div>` + gs.map(G => h`<div class="fgh"><span>${fileMenuGroup(G.g, G.fs)}</span></div>${raw(G.fs.map(f => h`<label><input type="checkbox" data-k="${f.k}" ${raw(f.vis ? "checked" : "")}><i style="background:${f.color}"></i><span class="fn" data-k="${f.k}">${f.label}</span></label>`).join(""))}`).join("");
     const done = () => { renderFileList(); renderNav(); redrawAll(); uiSave(); };
     d.querySelectorAll("[data-all]").forEach(b => b.onclick = () => { fileTicks(() => withParts(tabFiles()).forEach(f => f.vis = b.dataset.all === "1")); if (b.dataset.all === "0") cleanupOrphanPanels(); paint(); done(); });
     d.querySelectorAll("input").forEach(i => i.onchange = () => { fileTicks(() => { sibsOf(E.files[+i.dataset.k]).forEach(f => { f.vis = i.checked; }); }); if (!i.checked) cleanupOrphanPanels(); done(); });
