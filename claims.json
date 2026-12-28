@@ -47,6 +47,7 @@
   },
   "WATERS-UEP-LOCK": {
     "branch": "claude/uep-lock-off",
+    "checkout": "ab23946c45724102bda57b9b120fb0d2",
     "created": 1798480144,
     "expires": 1798483744,
     "lease": 3600,
