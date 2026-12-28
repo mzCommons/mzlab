@@ -1,4 +1,10 @@
 I18N.add("en", {
+  "slist.commands": "Table commands",
+  "slist.search": "Search commands",
+  "slist.view": "View",
+  "slist.actions": "Actions",
+  "slist.empty": "No matching commands",
+  "slist.sortBy": "Sort by {column}",
   "slist.mode": "Spectrum view",
   "slist.plot": "Plot",
   "slist.list": "List",
