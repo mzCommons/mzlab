@@ -1,6 +1,6 @@
 //! Bytes at any place of one packed file of an archive, without holding the file: the state of the inflate is kept every few MB, and a read starts from the last one before it.
 
-use super::{data_start, Entry, DEFLATE, STEP};
+use super::super::{data_start, Entry, DEFLATE, STEP};
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use miniz_oxide::inflate::stream::{inflate, InflateState};

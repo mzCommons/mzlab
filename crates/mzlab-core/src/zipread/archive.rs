@@ -1,6 +1,8 @@
 //! A zip that is itself the file of a run (`.cmbx`, `.dx`): its files are read one at a time, and a copy cut short gives those before the cut, the last one as far
 //! as it goes. The list of the files is at the end of a zip, so a cut copy has lost it: they are then found by the header each one has before it.
 
+pub mod seek;
+
 use super::Entry;
 use crate::error::Result;
 use crate::idxread::ReadAt;

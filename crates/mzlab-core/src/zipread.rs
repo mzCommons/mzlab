@@ -21,9 +21,7 @@ mod inflate64;
 mod known;
 pub use known::peak_list;
 mod result;
-mod seek;
-pub use archive::{entries, Archive};
-pub use seek::Seek;
+pub use archive::{entries, seek::Seek, Archive};
 
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.
 const MAX_ENTRIES: usize = 1_000_000;

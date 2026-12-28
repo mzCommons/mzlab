@@ -2,7 +2,7 @@
 
 use super::advion_scan::decode;
 use super::broken;
-use super::plain::{File, Part, Peaks, PlainReader, Points};
+use super::plain::{About, File, Part, Peaks, PlainReader, Points};
 use crate::markup::xml::{Document, Node};
 use mzlab_core::error::Result;
 use mzlab_core::method_fields::Field;
@@ -218,24 +218,18 @@ fn settings(n: Node, origin: &str, key: &str, out: &mut Vec<Field>) {
     }
 }
 
-fn find(zip: &mut Zip, stem: &str, name: &str, limits: &Limits) -> Result<(Part, Profiles)> {
-    let list = zip.xml(&format!("{stem}{SCANS}"))?;
-    let head = list
-        .root()
-        .ok_or_else(|| broken(FORMAT, "no list of scans"))?;
-    let number = |key: &str| head.first(key).and_then(Node::number);
-    if head.text_of("storeAsFloat") == "true" {
-        let detail = "intensities stored as decimal numbers (storeAsFloat), a form never met";
-        return Err(broken(FORMAT, detail));
-    }
-    let points = number("samplesPerScan").filter(|n| *n >= 1.0);
-    let points = points.ok_or_else(|| broken(FORMAT, "no number of points"))? as usize;
-    let axis = zip.bytes(&format!("{stem}.masses"))?;
-    let four = |c: &[u8]| f64::from(f32::from_le_bytes([c[0], c[1], c[2], c[3]]));
-    let masses: Vec<f64> = axis.chunks_exact(4).take(points).map(four).collect();
-    if masses.len() < points || masses.iter().any(|m| !m.is_finite()) {
-        return Err(broken(FORMAT, "the m/z axis is not whole"));
-    }
+/// Where the scans are, without those that are not in the file.
+struct Places {
+    /// How many the list has.
+    declared: usize,
+    /// The last ones are past the end of the copy.
+    cut: bool,
+    times: Vec<f64>,
+    places: Vec<(u64, u64)>,
+}
+
+/// The list of the scans against the `held` bytes of the spectra.
+fn places(head: Node, held: u64) -> Places {
     let row = |s: Node| {
         let of = |key: &str| s.first(key).and_then(Node::number).unwrap_or(0.0);
         (of("time"), (of("index") as u64, of("size") as u64))
@@ -249,55 +243,36 @@ fn find(zip: &mut Zip, stem: &str, name: &str, limits: &Limits) -> Result<(Part,
         k += 1;
         next.get(k - 1).is_none_or(|b| b < at || b - at >= *n)
     });
-    let (times, mut places): (Vec<f64>, Vec<(u64, u64)>) = scans.into_iter().unzip();
-    let spectra = zip.seek(&format!("{stem}.spectra"))?;
-    let (mut seek, size) = spectra.ok_or_else(|| broken(FORMAT, "no spectra"))?;
-    let held = match zip.whole {
-        true => size,
-        false => seek.held(zip.file)?,
+    let listed = scans.len();
+    let there = |s: &&(f64, (u64, u64))| {
+        let (at, n) = s.1;
+        n > 0 && at.checked_add(n).is_some_and(|e| e <= held)
     };
-    let there = |p: &&(u64, u64)| p.1 > 0 && p.0.checked_add(p.1).is_some_and(|e| e <= held);
-    let listed = places.len();
-    let widest = places.iter().map(|p| p.1).filter(|n| *n <= held).max();
-    limits.fits(widest.unwrap_or(0))?;
-    places.truncate(places.iter().take_while(there).count());
+    scans.truncate(scans.iter().take_while(there).count());
+    let cut = scans.len() < listed;
+    let (times, places) = scans.into_iter().unzip();
+    Places {
+        declared,
+        cut,
+        times,
+        places,
+    }
+}
 
-    let mut p = Part::new(name.to_string(), places.len(), limits)?;
-    p.declared = declared;
-    if places.len() == listed {
-        p.cause = SPECTRUM_DAMAGED;
-    }
-    p.profile = head.text_of("dataType") == "continuum";
-    p.times(|k| times[k] / 60.0);
-    let meta = zip.xml(&format!("{stem}.meta"))?;
-    let method = zip.xml(&format!("{stem}.method"))?;
-    let mode = meta.root().and_then(|m| m.first("scanModeIndex")?.number());
-    let mode = method
-        .root()
-        .and_then(|m| m.all("scanMode").nth(mode.unwrap_or(0.0) as usize));
-    p.window = mode.and_then(|m| Some((m.first("start")?.number()?, m.first("end")?.number()?)));
-
-    let a = &mut p.about;
-    a.maker = "Advion";
-    a.model = "expression CMS".into();
-    if let Some(kind) = meta.root().map(|m| m.text_of("hardwareType")) {
-        a.model = format!("expression {kind}");
-    }
-    a.software = format!("Mass Express {}", head.text_of("softwareVersion"));
-    a.acquired = date(&head.text_of("date"));
-    a.serial = head.text_of("hardwareID");
-    for key in ["softwareVersion", "firmwareVersion", "hardwareID"] {
-        a.fields
-            .extend(setting("advion:scans", key, key, head.text_of(key)));
-    }
-    // the settings of the source may change during the run: each stretch names its file
+/// Adds the settings of the source and of the tune, which may change during the run: each stretch of `meta` names its files. Returns the polarity from each start in seconds.
+fn sources(
+    zip: &mut Zip,
+    stem: &str,
+    meta: Option<Node>,
+    a: &mut About,
+) -> Result<Vec<(f64, i8)>> {
     let folder = &stem[..stem.len() - super::plain::short(stem).len()];
     let stretch = |s: Node| {
         let start = s.first("startTime").and_then(Node::number).unwrap_or(0.0);
         let named = |key: &str| Some(s.text_of(key)).filter(|n| !n.is_empty());
         (start, named("ionSourceFile"), named("tuneParamsFile"))
     };
-    let mut stretches: Vec<_> = (meta.root().into_iter())
+    let mut stretches: Vec<_> = (meta.into_iter())
         .flat_map(|m| m.all("segment"))
         .map(stretch)
         .collect();
@@ -335,6 +310,71 @@ fn find(zip: &mut Zip, stem: &str, name: &str, limits: &Limits) -> Result<(Part,
             settings(n, &origin("tune"), "", &mut a.fields);
         }
     }
+    Ok(polarity)
+}
+
+fn find(zip: &mut Zip, stem: &str, name: &str, limits: &Limits) -> Result<(Part, Profiles)> {
+    let list = zip.xml(&format!("{stem}{SCANS}"))?;
+    let head = list
+        .root()
+        .ok_or_else(|| broken(FORMAT, "no list of scans"))?;
+    let number = |key: &str| head.first(key).and_then(Node::number);
+    if head.text_of("storeAsFloat") == "true" {
+        let detail = "intensities stored as decimal numbers (storeAsFloat), a form never met";
+        return Err(broken(FORMAT, detail));
+    }
+    let points = number("samplesPerScan").filter(|n| *n >= 1.0);
+    let points = points.ok_or_else(|| broken(FORMAT, "no number of points"))? as usize;
+    let axis = zip.bytes(&format!("{stem}.masses"))?;
+    let four = |c: &[u8]| f64::from(f32::from_le_bytes([c[0], c[1], c[2], c[3]]));
+    let masses: Vec<f64> = axis.chunks_exact(4).take(points).map(four).collect();
+    if masses.len() < points || masses.iter().any(|m| !m.is_finite()) {
+        return Err(broken(FORMAT, "the m/z axis is not whole"));
+    }
+    let spectra = zip.seek(&format!("{stem}.spectra"))?;
+    let (mut seek, size) = spectra.ok_or_else(|| broken(FORMAT, "no spectra"))?;
+    let held = match zip.whole {
+        true => size,
+        false => seek.held(zip.file)?,
+    };
+    let Places {
+        declared,
+        cut,
+        times,
+        places,
+    } = places(head, held);
+    let widest = places.iter().map(|p| p.1).max();
+    limits.fits(widest.unwrap_or(0))?;
+
+    let mut p = Part::new(name.to_string(), places.len(), limits)?;
+    p.declared = declared;
+    if !cut {
+        p.cause = SPECTRUM_DAMAGED;
+    }
+    p.profile = head.text_of("dataType") == "continuum";
+    p.times(|k| times[k] / 60.0);
+    let meta = zip.xml(&format!("{stem}.meta"))?;
+    let method = zip.xml(&format!("{stem}.method"))?;
+    let mode = meta.root().and_then(|m| m.first("scanModeIndex")?.number());
+    let mode = method
+        .root()
+        .and_then(|m| m.all("scanMode").nth(mode.unwrap_or(0.0) as usize));
+    p.window = mode.and_then(|m| Some((m.first("start")?.number()?, m.first("end")?.number()?)));
+
+    let a = &mut p.about;
+    a.maker = "Advion";
+    a.model = "expression CMS".into();
+    if let Some(kind) = meta.root().map(|m| m.text_of("hardwareType")) {
+        a.model = format!("expression {kind}");
+    }
+    a.software = format!("Mass Express {}", head.text_of("softwareVersion"));
+    a.acquired = date(&head.text_of("date"));
+    a.serial = head.text_of("hardwareID");
+    for key in ["softwareVersion", "firmwareVersion", "hardwareID"] {
+        a.fields
+            .extend(setting("advion:scans", key, key, head.text_of(key)));
+    }
+    let polarity = sources(zip, stem, meta.root(), a)?;
     a.components.push(("analyzer", "MS:1000081", "quadrupole"));
     if let Some(n) = method.root() {
         settings(n, "advion:method", "", &mut a.fields);
