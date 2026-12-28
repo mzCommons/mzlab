@@ -364,13 +364,17 @@ struct Ion {
 
 impl Ion {
     fn of(mz: f64, o: &Opts) -> Result<Ion> {
-        if mz.is_nan() || mz <= 0.0 {
+        if !mz.is_finite() || mz <= 0.0 {
             return Err(Error::new("err.comp.mz"));
+        }
+        if !o.tol.is_finite() || o.tol < 0.0 {
+            return Err(Error::new("err.comp.query"));
         }
         let Some(&(_, add, ch)) = ADDUCT_ATOMS.iter().find(|(n, _, _)| *n == o.ion) else {
             return Err(Error::new("err.comp.ion").with("ion", o.ion));
         };
         let z = match o.z {
+            Some(i32::MIN) => return Err(Error::new("err.comp.charge")),
             Some(z) if z != 0 => z.abs() * if ch > 0 { 1 } else { -1 },
             _ => ch,
         };
@@ -391,12 +395,17 @@ impl Ion {
         } else {
             o.tol / 1000.0
         };
-        Ok(Ion {
-            z,
-            add,
-            t: mz * zf.abs() + zf * ELECTRON,
-            tol_da: tol * zf.abs(),
-        })
+        let t = mz * zf.abs() + zf * ELECTRON;
+        let tol_da = tol * zf.abs();
+        // keep t and tol_da safely inside exact f64 integers so atom upper bounds never overflow i64
+        if !t.is_finite()
+            || !tol_da.is_finite()
+            || t >= (1i64 << 52) as f64
+            || tol_da >= (1i64 << 52) as f64
+        {
+            return Err(Error::new("err.comp.query"));
+        }
+        Ok(Ion { z, add, t, tol_da })
     }
 }
 

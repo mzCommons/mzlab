@@ -41,6 +41,8 @@ pub(crate) struct Hit {
 pub(crate) struct Identity {
     /// Position of the best hit with this name in `Evidence::hits`.
     pub hit: usize,
+    /// The name of the standard of the user when the hit is another stereoisomer: the row then has no identifier or SMILES of the library.
+    pub standard: Option<String>,
     pub reliability: &'static str,
 }
 
@@ -226,12 +228,23 @@ impl Evidence {
                 if key.is_empty() || h.inchikey.is_empty() {
                     h.name == name
                 } else {
-                    h.inchikey == key
+                    h.inchikey.eq_ignore_ascii_case(&key)
                 }
             };
+            // a standard is joined to the library by connectivity
+            let by_standard = text(a, "why") == "standard";
+            let isomer = |h: &Hit| match (h.inchikey.get(..14), key.get(..14)) {
+                (Some(x), Some(y)) => by_standard && x.eq_ignore_ascii_case(y),
+                _ => false,
+            };
             let found = self.of_row[r].as_mut().and_then(|(range, identity)| {
-                let hit = range.clone().find(|&i| same(&self.hits[i]))?;
-                *identity = Some(Identity { hit, reliability });
+                let exact = range.clone().find(|&i| same(&self.hits[i]));
+                let hit = exact.or_else(|| range.clone().find(|&i| isomer(&self.hits[i])))?;
+                *identity = Some(Identity {
+                    hit,
+                    standard: exact.is_none().then(|| name.clone()),
+                    reliability,
+                });
                 Some(())
             });
             self.unproved += usize::from(found.is_none());
@@ -265,9 +278,9 @@ impl Evidence {
         Some((ids, code))
     }
 
-    pub(crate) fn identity(&self, r: usize) -> Option<(&Hit, &'static str)> {
+    pub(crate) fn identity(&self, r: usize) -> Option<(&Hit, &Identity)> {
         let i = self.of_row[r].as_ref()?.1.as_ref()?;
-        Some((&self.hits[i.hit], i.reliability))
+        Some((&self.hits[i.hit], i))
     }
 }
 
