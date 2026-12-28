@@ -35,7 +35,7 @@ try:
         step("its counts are above the constant of the digitizer", points)
         def bare():
             pg.set_input_files("#pick", [str(d / n) for n in ("Bare.FFC", "Bare.FFT")])
-            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 2 && document.body.innerText.includes('without a usable m/z calibration')", timeout=120000)
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 2 && !!document.querySelector('[data-partial=\"3\"][title*=\"without a usable m/z calibration\"]')", timeout=120000)
         step("without a calibration the row says that the spectra are left out", bare)
         def alone():
             pg.set_input_files("#pick", str(d / "Lone.FFC"))
