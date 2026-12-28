@@ -174,21 +174,5 @@
       "tests_e2e/lib_flow_drawing.py"
     ],
     "seen": 1798465282
-  },
-  "UI-ROLLOUT-MENU": {
-    "branch": "codex/shared-menu-9076",
-    "checkout": "adf5b20c1062413d8ea1602636b1bd36",
-    "created": 1798465059,
-    "expires": 1798479459,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/app-files-panel.css",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/lista-file-menu.js",
-      "mzlab/web/menu-sotto.js",
-      "tests_e2e/e2e_functions.py"
-    ],
-    "seen": 1798465059
   }
 }
