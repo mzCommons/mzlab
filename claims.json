@@ -32,6 +32,7 @@
   },
   "FLOW-WAIT-SHARES": {
     "branch": "claude/project-thread-mmq9yl",
+    "checkout": "873ad405454b42a39166fe44b2980159",
     "created": 1798483810,
     "expires": 1798487410,
     "lease": 3600,
