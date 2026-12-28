@@ -140,6 +140,7 @@
   },
   "MORE-FOCUS-9085": {
     "branch": "codex/more-focus-9085",
+    "checkout": "a15c0f8d1f8648a8ac4ae11a765eedf7",
     "created": 1798500874,
     "expires": 1798515274,
     "lease": 14400,
