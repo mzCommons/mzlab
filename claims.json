@@ -36,6 +36,7 @@
   },
   "UI-ROLLOUT-MENU": {
     "branch": "codex/shared-menu-9076",
+    "checkout": "adf5b20c1062413d8ea1602636b1bd36",
     "created": 1798453668,
     "expires": 1798468068,
     "lease": 14400,
