@@ -12,13 +12,14 @@ pub mod quadstar;
 mod rhit;
 mod root;
 pub mod shrimp;
+pub mod trift;
 
 use mzlab_core::error::Error;
 use mzlab_core::json::Value;
 use mzlab_core::method_fields::Field;
 use mzlab_core::readers::ReaderEntry;
 
-pub static ENTRIES: [ReaderEntry; 9] = [
+pub static ENTRIES: [ReaderEntry; 10] = [
     atomprobe::ENTRY,
     rhit::ENTRY,
     mibi::ENTRY,
@@ -28,6 +29,7 @@ pub static ENTRIES: [ReaderEntry; 9] = [
     quadstar::ENTRY,
     shrimp::ENTRY,
     icpchem::ENTRY,
+    trift::ENTRY,
 ];
 
 /// A part of a file of `format` that is damaged or in a layout this program does not know; `detail` is for the CLI.

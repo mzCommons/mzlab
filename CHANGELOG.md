@@ -17,7 +17,8 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 - Runs of the Agilent 7500 ICP-MS and of the older ones with the ICP-MS ChemStation (`.icp`, alone or in its `.d` folder) open on the site, in the app and in the CLI: a trace for each mass in counts per second, or the spectra of a scan (#8730).
 - `.iarc` files of Elementar and Isoprime isotope-ratio instruments open on the site, in the app and in the CLI, with one trace for each collector and the delta values saved by the instrument program (#8853).
-- Runs of **Hiden MASsoft** open on the site, in the app and in the CLI: its `.dat`, `.scn`, `.exp` and `.env` files are one run, with a trace for each mass or gauge and a spectrum for each mass sweep.
+- Runs of **Hiden MASsoft** open on the site, in the app and in the CLI: its `.dat`, `.scn`, `.exp` and `.env` files are one run, with a trace for each mass or gauge and a spectrum for each mass sweep (#8726).
+- `.raw` files of ULVAC-PHI TRIFT instruments (TOF-SIMS, WinCadence raw format 3.0) open on the site, in the app and in the CLI, with one spectrum for each pass over the surface (#8877).
 - A Thermo Qtegra `.imexp` is recognized. The file is encrypted, so mzLab says to export the LabBook as CSV from Qtegra (#8733).
 - **Bruker FT-ICR images** (solariX) whose spectra are in `.mcf` files, with no `analysis.baf`, open on the site, in the app and in the CLI. The masses are those of the instrument's own calibration (#8739).
 - **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).

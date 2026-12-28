@@ -35,6 +35,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "d" => "Agilent MassHunter .d folder (Agilent Technologies)",
         "raw" if p.is_dir() => "Waters MassLynx .raw folder (Waters)",
         "raw" if starts(p, b"PENX") => "TotalChrom run (PerkinElmer)",
+        "raw" if starts(p, b"SOFH") => "TOF-SIMS run (ULVAC-PHI)",
         "raw" => "Thermo RAW (Thermo Fisher Scientific)",
         _ if has("integrated.index") => "ICP-TOF run folder (Nu Instruments)",
         _ if mzlab_lettori::folder::is_flex(p) => "Bruker flex sample folder (Bruker)",

@@ -353,6 +353,50 @@ pub fn prawn() -> Vec<u8> {
     .into_bytes()
 }
 
+/// The flight times in nanoseconds of the ions of `trift`, pass by pass. The first of the second pass has no m/z.
+pub const FLIGHTS: [&[u32]; 3] = [&[3000, 2000, 3000], &[500, 4000], &[2000]];
+
+/// The head of a TRIFT `.raw` in version `version` of the layout: √(m/z) = microseconds - 1, bins of 0.5 ns.
+pub fn trift_head(version: &str) -> Vec<u8> {
+    let text = format!("SOFH\r\nTechnique: +TofSIMS\r\nFileType: RDSSM\r\nSoftwareVersion: WINCADENCE V4.2\r\nAcqFilename: invented.RAW\r\nAcqFileDate:  20  1  2  3: 4: 5\r\nOperator: someone\r\nCalibrated: no\r\nMass/Time: 1.0\r\nMassOffset: -1.0\r\nSpecBinSize: 0.50000\r\nSecIonPolarity: -\r\nRawFileFormatVersion: {version}\r\nHeaderSize: 512\r\nEOFH\r\n");
+    let mut b = text.into_bytes();
+    b.resize(512, b' ');
+    b
+}
+
+/// A block of a TRIFT `.raw`, written `ms` after the start.
+fn trift_block(kind: u16, ms: u32, records: &[[u32; 2]]) -> Vec<u8> {
+    let mut b = kind.to_le_bytes().to_vec();
+    b.extend(ms.to_le_bytes());
+    b.extend([0xad; 6]);
+    b.extend((8 * records.len() as u32).to_le_bytes());
+    b.extend(records.iter().flatten().flat_map(|v| v.to_le_bytes()));
+    b
+}
+
+/// A `.raw` of a TRIFT: three passes in two blocks, the marks of a pass that ends between them, and the block that ends the file.
+pub fn trift() -> Vec<u8> {
+    let ion = |t: &u32| [(1 << 31) | (t * 1000), (3 << 11) | 7];
+    let mut list: Vec<[u32; 2]> = Vec::new();
+    for (k, pass) in FLIGHTS.iter().enumerate() {
+        if k > 0 {
+            list.push([1 << 31, 1 << 30]);
+        }
+        list.extend(pass.iter().map(ion));
+    }
+    // the second pass starts in the first block and ends in the last one
+    let (a, b) = list.split_at(5);
+    [
+        trift_head("3.0"),
+        trift_block(1, 600, a),
+        trift_block(2, 900, &[]),
+        trift_block(3, 900, &[]),
+        trift_block(1, 1500, b),
+        trift_block(0, 1800, &[]),
+    ]
+    .concat()
+}
+
 /// Every file above by name.
 pub fn all() -> Vec<(&'static str, Vec<u8>)> {
     vec![
@@ -368,6 +412,7 @@ pub fn all() -> Vec<(&'static str, Vec<u8>)> {
         ("prawn.xml", prawn()),
         ("metals.icp", icp(6)),
         ("replicates.icp", icp(3)),
+        ("surface.raw", trift()),
     ]
 }
 

@@ -191,6 +191,106 @@ fn a_cut_shrimp_file_says_what_is_missing() {
 }
 
 #[test]
+fn a_pass_of_the_beam_of_a_trift_is_a_spectrum() {
+    let names = [
+        ("a.raw", "a.raw"),
+        ("a.RAW", "a.RAW"),
+        ("a.trift", "a.raw"),
+        ("a.TRIFT", "a.RAW"),
+    ];
+    for (name, disk) in names {
+        let mut l = read(name, rare::trift()).unwrap();
+        assert_eq!(l.format().id(), "trift");
+        assert_eq!(lost(&mut *l), 0);
+        // √(m/z) = microseconds - 1; the ion at 0.5 has no m/z
+        assert_eq!(peaks(&mut *l, 0), [(1.0, 1.0), (4.0, 2.0)]);
+        assert_eq!(peaks(&mut *l, 1), [(9.0, 1.0)]);
+        assert_eq!(peaks(&mut *l, 2), [(1.0, 1.0)]);
+        // the moment of the block before the one with the start of the pass
+        assert_eq!(seconds(&mut *l), [0.0, 0.0, 0.9]);
+        let s = l.scan(0, 0).unwrap();
+        assert!(s.profile && s.polarity == -1);
+        assert!(s.mz.windows(2).all(|w| w[0] < w[1]), "{:?}", s.mz);
+        let notes = l.scan_header(0, 0).unwrap();
+        let of = |k: &str| notes.iter().find(|f| f.name == k).map(|f| f.valore.clone());
+        assert_eq!(of("ions of the run with no m/z").as_deref(), Some("1"));
+        assert!(of("mass scale").unwrap().contains("not calibrated"));
+        // the point of the surface is not told: how it lies is not known
+        assert_eq!(of("position x"), None);
+        let h = l.mzml_header(0).unwrap().unwrap();
+        assert_eq!(h.acquired.as_deref(), Some("2020-01-02T03:04:05"));
+        let text = mzml(&mut *l);
+        // the name on the disk, and no word of Thermo
+        assert!(text.contains(&format!("{disk}\"")), "{disk}");
+        assert!(!text.contains("Thermo"));
+        assert!(text.contains("MS:1000129"), "negative");
+    }
+}
+
+/// Wherever a file breaks off, the ions before are read and one spectrum is missing or not whole.
+#[test]
+fn a_cut_trift_file_keeps_the_ions_before_the_cut() {
+    let whole = rare::trift();
+    let ions = |b: Vec<u8>| {
+        let mut l = read("a.raw", b).unwrap();
+        let n = tics(&mut *l).iter().sum::<f64>();
+        (n, lost(&mut *l))
+    };
+    assert_eq!(ions(whole.clone()), (5.0, 0));
+    // the block that ends the file, then the last ion
+    assert_eq!(ions(whole[..whole.len() - 1].to_vec()), (5.0, 1));
+    assert_eq!(ions(whole[..whole.len() - 16 - 3].to_vec()), (4.0, 1));
+    // a block of an unknown kind, or whose length is not one of whole ions
+    let last = whole.len() - 16 - 3 * 8 - 16;
+    for (at, v) in [(0, 9), (12, 25)] {
+        let mut b = whole.clone();
+        b[last + at] = v;
+        assert_eq!(ions(b), (3.0, 1), "byte {at}");
+    }
+    // nothing but the head, or not even that
+    for n in [512, 512 + 16, 200] {
+        let e = read("a.raw", whole[..n].to_vec()).err().unwrap();
+        assert_eq!(e.key, "err.file.exchangeDamaged", "{n}");
+    }
+}
+
+/// A copy in text mode has a CR more before each LF: the head has its own already.
+#[test]
+fn a_trift_file_copied_in_text_mode_is_the_same_run() {
+    let mut copy = Vec::new();
+    for b in rare::trift() {
+        if b == b'\n' {
+            copy.push(b'\r');
+        }
+        copy.push(b);
+    }
+    let mut l = read("a.raw", copy).unwrap();
+    assert_eq!((tics(&mut *l), lost(&mut *l)), (vec![3.0, 1.0, 1.0], 0));
+}
+
+#[test]
+fn a_record_of_a_trift_that_is_no_ion_is_counted() {
+    let mut b = rare::trift();
+    // the first ion loses its highest bit
+    b[512 + 16 + 3] &= 0x7f;
+    let mut l = read("a.raw", b).unwrap();
+    assert_eq!(tics(&mut *l), [2.0, 1.0, 1.0]);
+    let notes = l.scan_header(0, 0).unwrap();
+    let one = (notes.iter()).find(|f| f.name == "records of the run not understood");
+    assert_eq!(one.unwrap().valore, "1");
+}
+
+#[test]
+fn another_version_of_a_trift_file_is_refused_with_its_number() {
+    let mut b = rare::trift();
+    b[..512].copy_from_slice(&rare::trift_head("4.0"));
+    let e = read("a.raw", b).err().unwrap();
+    assert_eq!(e.key, "err.file.exchangeDamaged");
+    let detail = e.params.iter().find(|p| p.0 == "detail").unwrap();
+    assert!(format!("{detail:?}").contains("RawFileFormatVersion is '4.0'"));
+}
+
+#[test]
 fn a_file_of_another_program_with_the_same_ending_is_not_taken() {
     let text = b"position list\n1 2 3\n".repeat(40);
     for name in [

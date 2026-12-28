@@ -39,6 +39,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Hiden Analytical | `.dat` of MASsoft with its `.scn`, `.exp` and `.env` | HAL RC gas analysers: traces and mass sweeps |
 | Shimadzu | `.run` with its `.raw` and `.cal` | Axima Resonance (MALDI): MS, MS2 and MS3 spectra |
 | Any maker | spectra saved as text: MGF, MS2, DTA, PKL, two columns | peak lists of older instruments, MALDI spectra |
+| ULVAC-PHI | `.raw` of WinCadence | TRIFT TOF-SIMS: one file |
 | PerkinElmer | `.raw` of TotalChrom | gas chromatographs with FID or TCD: chromatogram |
 
 For many of these models we have only one or two files, often with no independent check. A second file from the same model is useful too.
