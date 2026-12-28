@@ -65,7 +65,7 @@ pub fn compare(cells: &[Observation], tolerance: f64) -> Comparison {
             })
         });
     let mut supported_files: Vec<_> = supported.iter().map(|(c, _)| c.file).collect();
-    supported_files.sort_unstable();
+    crate::sortc::ord(&mut supported_files);
     supported_files.dedup();
     Comparison {
         original_flags: flags,
