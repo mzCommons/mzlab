@@ -196,6 +196,37 @@
     ],
     "seen": 1798454051
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/panel-fill-reds",
+    "created": 1798456713,
+    "expires": 1798460313,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "flow/lazy/flow-button.js",
+      "mzlab/web/app-flow-results.css",
+      "mzlab/web/app-panels.css",
+      "mzlab/web/azioni-esc.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/tabs.js",
+      "tests/test_early_child_view.py",
+      "tests_e2e/e2e12.py",
+      "tests_e2e/e2e_affianca.py",
+      "tests_e2e/e2e_affianca_vivo.py",
+      "tests_e2e/e2e_area_copia.py",
+      "tests_e2e/e2e_data_panel_fill.py",
+      "tests_e2e/e2e_ident_contaminant.py",
+      "tests_e2e/e2e_integra_tutti.py",
+      "tests_e2e/e2e_linked_spectrum.py",
+      "tests_e2e/e2e_mobility_map.py",
+      "tests_e2e/e2e_ricerca_calcolo.py",
+      "tests_e2e/e2e_sim_wiff.py",
+      "tests_e2e/e2e_trace_key_panels.py",
+      "tests_e2e/e2e_tutti.py",
+      "tests_e2e/e2e_uv_spettro.py"
+    ],
+    "seen": 1798456713
+  },
   "SHORT-COPY-REST": {
     "branch": "claude/short-copy-rest",
     "checkout": "451c5dee9e084d6c9d5326a64b5d3098",
