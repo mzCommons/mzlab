@@ -43,14 +43,6 @@
           System::Call 'kernel32::QueryFullProcessImageNameW(p r1, i 0, w .r9, *i ${NSIS_MAX_STRLEN})'
           System::Call 'kernel32::CloseHandle(p r1)'
         ${EndIf}
-        IntPtrOp $1 $5 + 12
-        System::Call '*$1(&w256 .r3)'
-        IntPtrOp $1 $5 + 524
-        System::Call '*$1(&w64 .r1)'
-        FileOpen $0 "C:\watch\who.txt" a
-        FileSeek $0 0 END
-        FileWrite $0 "look $MzlabTicks: pid $6 [$3] service [$1] image [$9]$\r$\n"
-        FileClose $0
         StrLen $3 "\${MAINBINARYNAME}.exe"
         StrCpy $9 $9 "" -$3
         ${If} $9 == "\${MAINBINARYNAME}.exe"
@@ -167,23 +159,13 @@
       ${GetOptions} $R8 "/R" $R9
       ${IfNot} ${Errors}
       ${AndIf} $MzlabOwn = 0
-        FileOpen $R9 "C:\watch\who.txt" a
-        FileSeek $R9 0 END
-        FileWrite $R9 "MARK before RunAsUser$\r$\n"
-        FileClose $R9
         nsis_tauri_utils::RunAsUser "${executablePath}" ""
-        FileOpen $R9 "C:\watch\who.txt" a
-        FileSeek $R9 0 END
-        FileWrite $R9 "MARK after RunAsUser$\r$\n"
-        FileClose $R9
       ${EndIf}
     !endif
     ${IfNot} ${Silent}
     ${AndIf} $MzlabAsked <> -1
-        FileOpen $R9 "C:\watch\who.txt" a
-        FileSeek $R9 0 END
-        FileWrite $R9 "MARK before MessageBox$\r$\n"
-        FileClose $R9
+      ; the installer's own window on top of all: MB_TOPMOST alone is lost when the old version opens, and its window covers the message
+      System::Call 'user32::SetWindowPos(p $HWNDPARENT, p -1, i 0, i 0, i 0, i 0, i 0x13)'      ; HWND_TOPMOST, same place and size, not activated
       MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST $MzlabStop
     ${EndIf}
     Abort $MzlabStop

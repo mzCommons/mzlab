@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        n: [photo c1, photo d1, photo c2, photo d2]
+        n: [photo 1, fixed 21, fixed 22, fixed 23]
     name: ${{ matrix.n }}
     runs-on: windows-latest
-    timeout-minutes: 32
+    timeout-minutes: 60
     defaults:
       run:
         shell: cmd
@@ -34,14 +34,14 @@ jobs:
       - name: two installers
         if: ${{ startsWith(matrix.n, 'cases ') || startsWith(matrix.n, 'photo ') || startsWith(matrix.n, 'fixed ') }}
         env:
-          KIND: ${{ endsWith(matrix.n, 'c1') && 'c1' || endsWith(matrix.n, 'c2') && 'c2' || endsWith(matrix.n, 'd1') && 'd1' || endsWith(matrix.n, 'd2') && 'd2' || '' }}
+          KIND: ""
         run: python trial/bundle.py
       - name: first install
         if: ${{ startsWith(matrix.n, 'fixed ') }}
         run: python trial/phase.py install
       - name: photo
         if: ${{ startsWith(matrix.n, 'photo ') }}
-        run: python trial/many.py 11
+        run: python trial/photo.py
       - name: cases, limited user
         if: ${{ startsWith(matrix.n, 'cases ') }}
         continue-on-error: true
@@ -79,6 +79,678 @@ jobs:
         timeout-minutes: 3
         run: python trial/phase.py uninstall
       - name: r1 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r2 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r2 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r2 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r2 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r2 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r2 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r2 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r3 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r3 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r3 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r3 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r3 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r3 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r3 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r4 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r4 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r4 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r4 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r4 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r4 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r4 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r5 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r5 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r5 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r5 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r5 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r5 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r5 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r6 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r6 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r6 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r6 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r6 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r6 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r6 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r7 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r7 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r7 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r7 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r7 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r7 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r7 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r8 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r8 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r8 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r8 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r8 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r8 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r8 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r9 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r9 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r9 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r9 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r9 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r9 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r9 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r10 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r10 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r10 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r10 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r10 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r10 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r10 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r11 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r11 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r11 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r11 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r11 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r11 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r11 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r12 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r12 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r12 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r12 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r12 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r12 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r12 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r13 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r13 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r13 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r13 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r13 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r13 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r13 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r14 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r14 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r14 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r14 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r14 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r14 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r14 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r15 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r15 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r15 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r15 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r15 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r15 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r15 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r16 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r16 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r16 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r16 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r16 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r16 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r16 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r17 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r17 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r17 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r17 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r17 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r17 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r17 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r18 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r18 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r18 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r18 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r18 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r18 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r18 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r19 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r19 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r19 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r19 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r19 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r19 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r19 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r20 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r20 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r20 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r20 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r20 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r20 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r20 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r21 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r21 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r21 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r21 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r21 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r21 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r21 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r22 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r22 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r22 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r22 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r22 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r22 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r22 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r23 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r23 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r23 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r23 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r23 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r23 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r23 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r24 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r24 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r24 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r24 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r24 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r24 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r24 install
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py install
+      - name: r25 look
+        if: ${{ startsWith(matrix.n, 'look ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py look
+      - name: r25 shut
+        if: ${{ startsWith(matrix.n, 'shut ') }}
+        timeout-minutes: 3
+        run: python trial/rm.py shut
+      - name: r25 start
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py start
+      - name: r25 again
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py again
+      - name: r25 click
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py click
+      - name: r25 uninstall
+        if: ${{ startsWith(matrix.n, 'fixed ') }}
+        timeout-minutes: 3
+        run: python trial/phase.py uninstall
+      - name: r25 install
         if: ${{ startsWith(matrix.n, 'fixed ') }}
         timeout-minutes: 3
         run: python trial/phase.py install
