@@ -80,20 +80,5 @@
       "docs/agenti/peptide-search.md"
     ],
     "seen": 1798474383
-  },
-  "UI-ROLLOUT-PANELS": {
-    "branch": "codex/panel-tool-groups-9085",
-    "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
-    "created": 1798474267,
-    "expires": 1798488667,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/app-pbar.css",
-      "mzlab/web/panel-header.js",
-      "tests_e2e/e2e_intestazioni.py",
-      "tests_e2e/e2e_pbar_phone.py"
-    ],
-    "seen": 1798474267
   }
 }
