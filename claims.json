@@ -58,6 +58,7 @@
   },
   "FLOW-CADS": {
     "branch": "codex/flow-cads-9067",
+    "checkout": "8b3ae2c1ff594b5a9720e40780a9916c",
     "created": 1798491722,
     "expires": 1798506122,
     "lease": 14400,
