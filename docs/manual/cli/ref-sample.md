@@ -153,7 +153,7 @@ See also: [`sample table`](#sample-table), [`sample import`](#sample-import), `t
 
 ## `sample list`
 
-Samples.
+Samples of a file.
 
 ```
 mzlab-cli sample list FILE...
