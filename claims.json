@@ -180,5 +180,18 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1798489970
+  },
+  "UI-ROLLOUT-DIALOGS": {
+    "branch": "codex/busy-dialog-focus-9089",
+    "created": 1798490068,
+    "expires": 1798504468,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/aggiorna-app.js",
+      "mzlab/web/aggiorna-lavori.js",
+      "tests_e2e/e2e_aggiorna.py"
+    ],
+    "seen": 1798490068
   }
 }
