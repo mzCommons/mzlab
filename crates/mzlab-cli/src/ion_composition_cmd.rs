@@ -146,5 +146,19 @@ mod tests {
             run(&["ion", "formula", "1", "--spectrum", "/nonexistent/s.txt"]).code,
             4
         );
+        for bad in [
+            vec!["ion", "formula", "inf", "--json"],
+            vec!["ion", "formula", "1e20", "--json"],
+            vec!["ion", "formula", "1e308", "--json"],
+            vec!["ion", "formula", "99999999999999999999999", "--json"],
+            vec!["ion", "formula", "180.0634", "--set", "tol=inf", "--json"],
+            vec!["ion", "formula", "180.0634", "--set", "tol=NaN", "--json"],
+            vec!["ion", "formula", "180.0634", "--set", "tol=-1", "--json"],
+        ] {
+            let o = run(&bad);
+            assert_eq!(o.code, 2, "{bad:?}");
+            let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+            assert_eq!(v["schema"], "error/1", "{bad:?}");
+        }
     }
 }
