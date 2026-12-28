@@ -6,7 +6,7 @@ import installer_check as c  # noqa: E402
 
 faulthandler.dump_traceback_later(100, exit=True)
 name, tmp = sys.argv[1], Path(r"C:\watch"); home = tmp / "home"; home.mkdir(parents=True, exist_ok=True)
-lr, report, exe, setup = tmp / "Full scan 1.mzML", tmp / "report.json", tmp / "exe.txt", Path("setup.exe").resolve()
+lr, report, exe, setup = tmp / "Full scan 1.mzML", tmp / "report.json", tmp / "exe.txt", Path("fixed.exe" if Path("fixed.exe").exists() else "setup.exe").resolve()
 (tmp / "beat").write_text(name)
 t, bad = time.time(), []
 if name == "prepare":

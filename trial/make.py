@@ -17,10 +17,10 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        n: [look 1, shut 1, look 2, shut 2, look 3, shut 3, look 4, shut 4]
+        n: [look 1, look 2, cases 1, shut 1, fixed 1, fixed 2, fixed 3, fixed 4, fixed 5, fixed 6, fixed 7, fixed 8]
     name: ${{ matrix.n }}
     runs-on: windows-latest
-    timeout-minutes: 28
+    timeout-minutes: 32
     defaults:
       run:
         shell: cmd
@@ -35,9 +35,27 @@ jobs:
           curl -sfLo setup.exe https://github.com/mzCommons/mzlab/releases/download/v1.4.0/mzLab-1.4.0-Windows.exe
           python trial/phase.py prepare
 '''
-out = [head, "      - run: python trial/phase.py install\n"]
+out = [head, """      - name: two installers
+        if: ${{ startsWith(matrix.n, 'cases ') || startsWith(matrix.n, 'fixed ') }}
+        run: python trial/bundle.py
+      - name: first install
+        if: ${{ !startsWith(matrix.n, 'cases ') }}
+        run: python trial/phase.py install
+      - name: cases, limited user
+        if: ${{ startsWith(matrix.n, 'cases ') }}
+        continue-on-error: true
+        run: python trial/limited.py
+      - name: cases, with the fix
+        if: ${{ startsWith(matrix.n, 'cases ') }}
+        continue-on-error: true
+        run: python crates/mzlab-desktop/tests/installer_check.py --installer fixed.exe --old setup.exe
+      - name: cases, without the fix
+        if: ${{ startsWith(matrix.n, 'cases ') }}
+        continue-on-error: true
+        run: python crates/mzlab-desktop/tests/installer_check.py --installer old.exe --old setup.exe
+"""]
 for r in range(1, int(sys.argv[1]) + 1):
-    for name, cmd in (("look", "rm.py look"), ("shut", "rm.py shut"), ("again", "phase.py again")):
-        when = f"        if: ${{{{ startsWith(matrix.n, '{name} ') }}}}\n" if name != "again" else ""
-        out.append(f"      - name: r{r} {name}\n{when}        timeout-minutes: 3\n        run: python trial/{cmd}\n")
+    for name, kind, cmd in (("look", "look", "rm.py look"), ("shut", "shut", "rm.py shut"), ("start", "fixed", "phase.py start"), ("again", "", "phase.py again"), ("click", "fixed", "phase.py click"), ("uninstall", "fixed", "phase.py uninstall"), ("install", "fixed", "phase.py install")):
+        when = f"startsWith(matrix.n, '{kind} ')" if kind else "!startsWith(matrix.n, 'cases ')"
+        out.append(f"      - name: r{r} {name}\n        if: ${{{{ {when} }}}}\n        timeout-minutes: 3\n        run: python trial/{cmd}\n")
 Path(__file__).resolve().parents[1].joinpath(".github/workflows/trial-installer-hang.yml").write_text("".join(out))
