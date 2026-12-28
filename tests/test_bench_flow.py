@@ -15,6 +15,7 @@ from cargo_util import cli_bin
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools"))
 from bench import dilution_quality as D  # noqa: E402
+from bench import flow_study as S  # noqa: E402
 from bench import flow_large as L  # noqa: E402
 from bench import flow_names as N  # noqa: E402
 from bench import flow_quality as Q  # noqa: E402
@@ -177,6 +178,7 @@ def test_dilution_files_give_standards_lines_and_pairs(tmp_path):
     assert m["standards"] == {"visible": 2, "found": 1, "share": 0.5, "linear": 1, "raw_linear": 2}
     assert (m["linearity"]["spike"]["rows"], m["linearity"]["spike"]["linear"], m["linearity"]["yeast"]["rows"]) == (1, 1, 0)
     assert (m["pairs"]["visible"], m["pairs"]["found"], m["pairs"]["decoy"]) == (1, 1, 0)
+    assert m["cells"] == {"visible": 4, "detected": 4, "filled": 0, "empty": 0}
     assert m["labels"] == {"39": 0.9, "40": 0.0, "41": 0.0}                             # vial 39 holds the sample: its name is wrong
 
 
@@ -287,3 +289,46 @@ def test_flow_tp_reference_of_the_public_series(tmp_path):
     files = {"0mV": points(("C10H12O", 9000), ("C10H10O2", 400)), "1000mV": points(("C10H12O2", 500), ("C10H10O2", 900), ("C9H9NO", 900))}
     got = T.etplib(T.read_library(lib), files, points(("C10H12O2", 100)))
     assert {k: [p["formula"] for p in v["products"]] for k, v in got.items()} == {"A": ["C10H12O2"]}
+
+
+def _study_run(name, before, after, protocol="p", **over):
+    side = lambda v, m: {"version": v, "sha256": v, "run": {"seconds": 1.0, "cpu_s": 1.0, "peak_mb": 10.0},  # noqa: E731
+                         "measure": {"rows": 9, "standards": {"visible": 100, "found": m[0], "raw_linear": 50, "linear": m[1]}, "pairs": {"visible": 200, "found": m[2], "decoy": 4},
+                                     "cells": {"visible": 4, "detected": 2, "filled": 1, "empty": 1}}}
+    return {"format": "flow-study-run/1", "protocol": protocol, "series": name, "sides": {"base": side("1", before), "candidate": side("2", after), **over}}
+
+
+STUDY = {"format": "flow-study-protocol/1", "id": "p", "max_drop_pp": 2, "limits": {"orbitrap": {"found": 90, "linear": 60, "pairs": 45}}, "ppm": {"orbitrap": 10},
+         "series": [{"id": "a", "instrument": "orbitrap", "split": "dev"}, {"id": "b", "instrument": "orbitrap", "split": "holdout"}]}
+
+
+def test_a_study_falls_only_past_the_limits_of_its_protocol():
+    good = (90, 30, 90)                                                      # the limits themselves: 90 %, 60 %, 45 %
+    r = S.compare(STUDY, [_study_run("a", (50, 10, 50), (48, 9, 46)), _study_run("b", good, good)])
+    assert r["verdict"] == "pass" and r["series"][0]["shares"]["linear"]["delta_pp"] == -2.0 and r["series"][0]["shares"]["found"]["limit_pct"] is None
+    r = S.compare(STUDY, [_study_run("a", (50, 10, 50), (47, 8, 45)), _study_run("b", (89, 29, 89), (89, 29, 89))])
+    assert [x["failures"] for x in r["series"]] == [["found fell", "linear fell", "pairs fell"], ["found under the limit", "linear under the limit", "pairs under the limit"]]
+
+
+def test_a_study_never_drops_a_missing_or_failed_series():
+    full = _study_run("a", (90, 30, 90), (90, 30, 90))
+    r = S.compare(STUDY, [full, _study_run("b", (90, 30, 90), (0, 0, 0), candidate={"version": "2", "sha256": "2", "error": "no table"})])
+    assert r["verdict"] == "fail" and r["series"][1]["failures"] == ["candidate run failed"]
+    assert S.compare(STUDY, [full])["series"][1]["failures"] == ["not run"]
+
+
+@pytest.mark.parametrize("runs", [
+    [_study_run("a", (1, 1, 1), (1, 1, 1), protocol="other")],
+    [_study_run("z", (1, 1, 1), (1, 1, 1))],
+    [_study_run("a", (1, 1, 1), (1, 1, 1))] * 2,
+    [_study_run("a", (1, 1, 1), (1, 1, 1)), _study_run("b", (1, 1, 1), (1, 1, 1), base={"version": "0", "sha256": "0", "error": "x"})],
+])
+def test_a_study_refuses_runs_it_cannot_compare(runs):
+    with pytest.raises(ValueError):
+        S.compare(STUDY, runs)
+
+
+def test_the_frozen_study_has_a_limit_for_each_instrument_and_a_held_out_series():
+    p = S.load_protocol(ROOT / "tools" / "bench" / "studies" / "pr002464-1.json")
+    assert {s["instrument"] for s in p["series"] if s["split"] == "holdout"} == set(p["limits"]) == set(p["ppm"])
+    assert all(set(x) == set(S.SHARES) for x in p["limits"].values())
