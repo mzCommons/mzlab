@@ -1,6 +1,7 @@
 {
   "DATA-INTEGRATION-DRAG": {
     "branch": "codex/integration-drag-9039",
+    "checkout": "759908649cf049389eb3d72f76e93921",
     "created": 1798431817,
     "expires": 1798446217,
     "lease": 14400,
