@@ -189,4 +189,4 @@
 .flow-table .tp-preview svg{display:block;background:white;width:4rem;height:2.5rem}
 .flow-table .tp-enlarged{position:fixed;z-index:10;background:var(--panel);color:var(--ink);padding:.5rem;border:1px solid var(--line);border-radius:.4rem;inset:auto;margin:0;width:min(20rem,85vw);pointer-events:none;white-space:normal}
 .flow-table .tp-enlarged svg{width:100%;height:min(13rem,50vh)}
-@media(max-width:960px){.flow-table .tp-preview{display:none}}
+@media(max-width:1239px){.flow-table .tp-preview{display:none}}   /* beside the list of results a narrower window has no room for it: the table went past its edge */
