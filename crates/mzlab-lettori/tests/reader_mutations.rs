@@ -6,9 +6,9 @@
 mod common;
 mod common_element;
 mod common_exchange;
+mod common_iarc;
 mod common_imzml;
 mod common_iontof;
-mod common_iarc;
 mod common_isodat;
 mod common_jcamp;
 mod common_leco;
