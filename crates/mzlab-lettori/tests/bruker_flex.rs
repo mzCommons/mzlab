@@ -4,6 +4,8 @@
 
 #[path = "shared/reader_text.rs"]
 mod reader_text;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 mod common_flex;
 
@@ -126,6 +128,7 @@ fn a_damaged_spectrum_is_counted_and_the_others_are_read() {
     m[k].1.truncate(999);
     let k = at(&m, "mix/0_B2/1/1SRef/acqus");
     m.remove(k);
+    via_session::loses_the_same(|| open(&m));
     let mut l = open(&m);
     assert_eq!((l.index(0).unwrap().len(), l.missing(0)), (2, 2));
     let loss = l.losses(0).unwrap();

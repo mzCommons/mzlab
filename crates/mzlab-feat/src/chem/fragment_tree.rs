@@ -6,7 +6,7 @@
 
 use super::graph::Mol;
 use crate::sortc::SortC;
-use mzlab_core::elements;
+use mzlab_core::elements::{self, Formula};
 use std::collections::BTreeMap;
 
 /// Heavy atoms a structure can have: a piece is a set of bits.
@@ -81,6 +81,15 @@ pub(super) struct Piece<'a> {
     pub rings: u8,
 }
 
+/// The piece that explains a peak best, with the hydrogens it took (or lost, below 0) and the m/z of its ion.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Fragment {
+    pub quality: f64,
+    pub mz: f64,
+    atoms: u128,
+    moved: i32,
+}
+
 struct Bond {
     a: usize,
     b: usize,
@@ -93,6 +102,8 @@ pub struct FragmentTree {
     next: Vec<Vec<(usize, usize)>>,
     mass: Vec<f64>,
     odd: Vec<bool>,
+    /// Element and hydrogens of each atom.
+    atoms: Vec<(String, u32)>,
 }
 
 /// Average energy of a bond in kJ/mol; an aromatic one lies halfway between single and double.
@@ -227,10 +238,10 @@ impl FragmentTree {
             next[b.b].push((b.a, k));
         }
         let h = elements::mass_of("H")?;
-        let mass = m
-            .atoms
+        let atoms: Vec<(String, u32)> = m.atoms.iter().map(|a| (a.el.clone(), a.h)).collect();
+        let mass = atoms
             .iter()
-            .map(|a| elements::mass_of(&a.el).map(|x| x + f64::from(a.h) * h))
+            .map(|(el, n)| elements::mass_of(el).map(|x| x + f64::from(*n) * h))
             .collect::<Option<Vec<f64>>>()?;
         let odd = m
             .atoms
@@ -242,6 +253,7 @@ impl FragmentTree {
             next,
             mass,
             odd,
+            atoms,
         })
     }
 
@@ -328,18 +340,54 @@ impl FragmentTree {
         all
     }
 
+    fn hydrogens(&self, piece: u128) -> i32 {
+        let held = |i: &usize| (piece >> i) & 1 == 1;
+        let h = |i: usize| self.atoms[i].1 as i32;
+        (0..self.atoms.len()).filter(held).map(h).sum()
+    }
+
+    /// Formula of the ion of a fragment, its charge left out.
+    pub fn ion_formula(&self, f: &Fragment, pol: &str) -> Formula {
+        let mut out: Formula = Vec::new();
+        let mut add = |el: &str, n: u64| match out.iter_mut().find(|x| x.0 == el) {
+            Some(x) => x.1 += n,
+            None => out.push((el.into(), n)),
+        };
+        let held = |i: usize| (f.atoms >> i) & 1 == 1;
+        for (_, (el, _)) in self.atoms.iter().enumerate().filter(|x| held(x.0)) {
+            add(el, 1);
+        }
+        let z = if pol == "POS" { 1 } else { -1 };
+        add("H", (self.hydrogens(f.atoms) + f.moved + z).max(0) as u64);
+        out
+    }
+
     /// How well the pieces explain each peak, 0 (not at all) to 1, in the order of `peaks`.
     pub fn explain(&self, depth: usize, pol: &str, peaks: &[f64], tol: Tolerance) -> Vec<f64> {
+        let found = self.fragments(depth, pol, peaks, tol);
+        found.iter().map(|f| f.map_or(0.0, |f| f.quality)).collect()
+    }
+
+    /// The fragment that explains each peak best, in the order of `peaks`; of two equally good ones the nearer in m/z.
+    pub fn fragments(
+        &self,
+        depth: usize,
+        pol: &str,
+        peaks: &[f64],
+        tol: Tolerance,
+    ) -> Vec<Option<Fragment>> {
         let mut sorted: Vec<(f64, usize)> = peaks.iter().copied().zip(0..).collect();
         sorted.sortc_by(|a, b| a.0.total_cmp(&b.0));
-        let mut best = vec![0.0f64; peaks.len()];
+        let mut best: Vec<Option<Fragment>> = vec![None; peaks.len()];
         let z = if pol == "POS" { 1.0 } else { -1.0 };
         let h = elements::mass_of("H").unwrap_or(0.0);
         for (piece, cost) in self.pieces(depth) {
             let (mass, odd) = self.weight(piece);
             let ion = mass + z * elements::PROTON;
             let shifts = cost.cuts.min(MAX_SHIFT);
-            for moved in -shifts..=shifts {
+            // an ion cannot give away more hydrogens than the piece has
+            let most = self.hydrogens(piece) + z as i32;
+            for moved in (-shifts).max(-most)..=shifts {
                 let mz = ion + f64::from(moved) * h;
                 let within = tol.da + mz * tol.ppm * 1e-6;
                 let start = sorted.partition_point(|p| p.0 < mz - within);
@@ -349,7 +397,18 @@ impl FragmentTree {
                     * if radical { ODD_ELECTRON } else { 1.0 }
                     * libm::pow(PER_HYDROGEN, f64::from(moved.abs()));
                 for p in sorted[start..].iter().take_while(|p| p.0 <= mz + within) {
-                    best[p.1] = best[p.1].max(quality);
+                    let better = best[p.1].is_none_or(|b| {
+                        let nearer = (p.0 - mz).abs() < (p.0 - b.mz).abs();
+                        quality > b.quality || (quality == b.quality && nearer)
+                    });
+                    if better {
+                        best[p.1] = Some(Fragment {
+                            quality,
+                            mz,
+                            atoms: piece,
+                            moved,
+                        });
+                    }
                 }
             }
         }

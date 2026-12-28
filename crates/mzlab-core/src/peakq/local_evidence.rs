@@ -14,6 +14,8 @@ pub struct Evidence {
     pub neighbours: [Option<Neighbour>; 2],
     /// Typical interval across the supplied trace, including flanks.
     pub median_step: f64,
+    /// A sampled window bracketed by at least two scans on either side.
+    pub covered: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -80,6 +82,13 @@ pub fn measure(time: &[f64], signal: &[f64], aligned: f64, radius: f64) -> Optio
         height: residuals[i],
     };
     let flanks = (0..start).chain(end..time.len());
+    let median_step = median(time.windows(2).map(|w| w[1] - w[0]).collect());
+    let covered = start >= 2
+        && time.len() - end >= 2
+        && end - start >= 3
+        && time[start - 1..=end]
+            .windows(2)
+            .all(|w| w[1] - w[0] <= 1.5 * median_step);
     Some(Evidence {
         offset: time[apex] - aligned,
         height: residuals[apex],
@@ -88,7 +97,8 @@ pub fn measure(time: &[f64], signal: &[f64], aligned: f64, radius: f64) -> Optio
             (apex > start).then(|| neighbour(apex - 1)),
             (apex + 1 < end).then(|| neighbour(apex + 1)),
         ],
-        median_step: median(time.windows(2).map(|w| w[1] - w[0]).collect()),
+        median_step,
+        covered,
     })
 }
 
@@ -142,3 +152,51 @@ fn unknown_when_coverage_is_missing_or_invalid() {
     assert!(measure(&[0., 1., 1.], &t, 1., 0.).is_none());
     assert!(measure(&t, &[0., f64::NAN, 0.], 1., 0.).is_none());
 }
+
+/// Local observations only. An isolated scan is not proof of background.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Support {
+    Coherent,
+    Uncertain,
+    NoProminence,
+}
+
+impl Evidence {
+    /// Require a neighbouring rise above the flank variation for positive
+    /// support. A gap or an isolated apex cannot justify removing a row.
+    pub fn support(&self) -> Support {
+        let adjacent = |n: &Neighbour| n.separation <= 1.5 * self.median_step;
+        if self.height > self.flank_error
+            && self
+                .neighbours
+                .iter()
+                .flatten()
+                .any(|n| adjacent(n) && n.height > self.flank_error)
+        {
+            return Support::Coherent;
+        }
+        if self.height <= 0.0 && self.covered && self.flank_error == 0.0 {
+            return Support::NoProminence;
+        }
+        Support::Uncertain
+    }
+}
+
+/// Any credible observation wins. Only unanimous measured background can
+/// exclude automatic promotion. An empty series has no negative evidence.
+pub fn across_files(files: impl IntoIterator<Item = Option<Evidence>>) -> Support {
+    let mut result = None;
+    for evidence in files {
+        match evidence.map(|e| e.support()) {
+            Some(Support::Coherent) => return Support::Coherent,
+            Some(Support::NoProminence) if result.is_none() => result = Some(Support::NoProminence),
+            Some(Support::NoProminence) => {}
+            _ => result = Some(Support::Uncertain),
+        }
+    }
+    result.unwrap_or(Support::Uncertain)
+}
+
+#[cfg(test)]
+#[path = "support_tests.rs"]
+mod support_tests;

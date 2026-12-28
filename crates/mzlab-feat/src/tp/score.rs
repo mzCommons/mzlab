@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mzlab_core::composition::isotope_ratios;
 use mzlab_core::elements::{parse_formula, Formula};
+use mzlab_core::peakq::local_evidence::Support;
 
 use super::candidates::{element_fit, formula_text, formulas_near, limits_of, sub_masses, KEPT};
 use super::{FitCandidate, Ranked, TpBlock, ST_TP, ST_UNEXPLAINED, VIA_FORMULA, VIA_IMPORTED};
@@ -424,6 +425,12 @@ impl TpBlock {
     /// Scores the rows that formed and says which are products (see the module header). Nothing is done for a parent whose formula cannot be read or whose
     /// products are not searched as the protonated or deprotonated ion.
     pub fn rank(&mut self, inp: &Rank) {
+        self.rank_with_support(inp, &[]);
+    }
+
+    /// Keep candidate scores for inspection, including rows ineligible for
+    /// automatic promotion. Missing evidence does not change eligibility.
+    pub fn rank_with_support(&mut self, inp: &Rank, support: &[Support]) {
         let plain = if inp.polarity < 0 { "[M-H]-" } else { "[M+H]+" };
         if inp.hyps.first().is_some_and(|h| h.adduct != plain) {
             return;
@@ -446,6 +453,7 @@ impl TpBlock {
                 self.fit_candidates.push((r as u32, c));
             }
         }
+        scores.retain(|(r, _)| support.get(*r) != Some(&Support::NoProminence));
         let own = |r: usize| !inp.family.get(r).copied().unwrap_or(false);
         let alone: Vec<(usize, f64)> = scores.iter().copied().filter(|x| own(x.0)).collect();
         let mut shown = shown_rows(&alone, inp.min_score);
@@ -464,6 +472,9 @@ impl TpBlock {
                 self.via[r] |= VIA_FORMULA;
             } else if self.via[r] & VIA_IMPORTED == 0 {
                 self.status[r] = ST_UNEXPLAINED;
+                if support.get(r) == Some(&Support::NoProminence) {
+                    self.via[r] &= !VIA_FORMULA;
+                }
             }
         }
     }

@@ -17,6 +17,7 @@ fn name_of(code: u16) -> &'static str {
         0x09 => "Aim X Position",
         0x0a => "Aim Y Position",
         0x3e => "Collision Energy",
+        0x4c => "Pusher Frequency",
         0x4d => "Set Mass",
         _ => "",
     }

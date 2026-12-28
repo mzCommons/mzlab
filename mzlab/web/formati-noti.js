@@ -3,8 +3,8 @@
 // a known format we cannot open from an unknown file with it. Lazy (loadScript), shared by the site and the desktop; checked against order.rs and
 // converti.py by tests/test_formati_noti.py. Facts per format: docs/agenti/native-reading.md.
 
-/** st: "read" = a reader opens it (the notice appears only where that reader could not run), "unsupported" = recognised, no reader and no converter yet.
- * @typedef {{ re: RegExp, ext: string, vendors: string[], fmt: string, st: "read" | "unsupported" }} Formato */
+/** st: "read" = a reader opens it (the notice appears only where that reader could not run), "unsupported" = recognised, no reader and no converter yet; `why` = the error that says what to do in place of it.
+ * @typedef {{ re: RegExp, ext: string, vendors: string[], fmt: string, st: "read" | "unsupported", why?: string }} Formato */
 /** @type {Formato[]} */
 export const FORMATI = [
   { re: /\.raw$/i, ext: ".raw", vendors: ["Thermo", "Waters"], fmt: ".raw", st: "read" },
@@ -32,8 +32,9 @@ export const FORMATI = [
   { re: /\.spc$/i, ext: ".spc", vendors: ["GRAMS"], fmt: ".spc", st: "read" },
   { re: /\.gaml$/i, ext: ".gaml", vendors: ["Thermo"], fmt: "GAML", st: "read" },
   { re: /\.animl$/i, ext: ".animl", vendors: ["ASTM"], fmt: "AnIML", st: "read" },
-  { re: /\.mea$/i, ext: ".mea", vendors: ["G.A.S."], fmt: ".mea", st: "read" },
+  { re: /\.mea(\.gz)?$/i, ext: ".mea", vendors: ["G.A.S."], fmt: ".mea", st: "read" },
   { re: /\.qmp$/i, ext: ".qmp", vendors: ["Pfeiffer Vacuum"], fmt: "Quadera", st: "read" },
+  { re: /\.(ffc|fft)$/i, ext: ".ffc", vendors: ["JEOL"], fmt: "AccuTOF FastFlight", st: "read" },
   { re: /\.mzdb$/i, ext: ".mzdb", vendors: ["ProFI"], fmt: "mzDB", st: "read" },
   { re: /\.run$/i, ext: ".run", vendors: ["Shimadzu"], fmt: "Axima .run", st: "read" },
   { re: /\.xms$/i, ext: ".xms", vendors: ["Bruker", "Varian"], fmt: ".xms", st: "read" },
@@ -42,6 +43,7 @@ export const FORMATI = [
   { re: /\.dx$/i, ext: ".dx", vendors: ["Agilent", "IUPAC"], fmt: ".dx", st: "read" },
   { re: /\.(ch|uv)$/i, ext: ".ch", vendors: ["Agilent"], fmt: ".ch / .uv", st: "read" },
   { re: /\.(unt|u2)$/i, ext: ".unt", vendors: ["Bruker"], fmt: ".unt / .u2", st: "read" },
+  { re: /\.uep$/i, ext: ".uep", vendors: ["Waters"], fmt: ".uep", st: "read" },
   { re: /\.arw$/i, ext: ".arw", vendors: ["Waters"], fmt: ".arw", st: "read" },
   { re: /\.cmbx$/i, ext: ".cmbx", vendors: ["Thermo"], fmt: ".cmbx", st: "read" },
   { re: /\.prm$/i, ext: ".prm", vendors: ["DataApex"], fmt: "Clarity .prm", st: "read" },
@@ -56,10 +58,13 @@ export const FORMATI = [
   { re: /\.itax$/i, ext: ".itax", vendors: ["IONTOF"], fmt: ".itax", st: "read" },
   { re: /\.epos$/i, ext: ".epos", vendors: ["CAMECA"], fmt: ".epos", st: "read" },
   { re: /\.rhit$/i, ext: ".rhit", vendors: ["CAMECA"], fmt: ".RHIT", st: "read" },
+  // the raw words of the timing electronics: no mass, no public description (docs/agenti/rare.md)
+  { re: /\.hits$/i, ext: ".hits", vendors: ["CAMECA"], fmt: ".HITS", st: "unsupported", why: "err.file.atomHits" },
   { re: /\.pos$/i, ext: ".pos", vendors: ["CAMECA"], fmt: ".pos", st: "read" },
   { re: /\.mcd$/i, ext: ".mcd", vendors: ["Standard BioTools"], fmt: ".mcd", st: "read" },
   { re: /\.im$/i, ext: ".im", vendors: ["CAMECA"], fmt: ".im", st: "read" },
   { re: /\.sac$/i, ext: ".sac", vendors: ["Pfeiffer Vacuum"], fmt: ".sac", st: "read" },
+  { re: /\.datx$/i, ext: ".datx", vendors: ["Advion"], fmt: ".datx", st: "read" },
   { re: /\.op$/i, ext: ".op", vendors: ["SHRIMP"], fmt: ".op", st: "read" },
   { re: /\.mz5$/i, ext: ".mz5", vendors: ["PSI"], fmt: "mz5", st: "read" },
   { re: /\.imzml$/i, ext: ".imzml", vendors: ["Imaging"], fmt: "imzML", st: "read" },
@@ -71,7 +76,7 @@ export const FORMATI = [
  * @param {string} name */
 export function classify(name) {
   const f = FORMATI.find(x => x.re.test(name));
-  return f ? { ext: f.ext, label: `${f.vendors.join(" / ")} ${f.fmt}`, st: f.st } : null;
+  return f ? { ext: f.ext, label: `${f.vendors.join(" / ")} ${f.fmt}`, st: f.st, why: f.why } : null;
 }
 
 /** @type {any} */ (window).FORMATI_NOTI = { FORMATI, classify };

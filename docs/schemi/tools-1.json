@@ -2588,7 +2588,7 @@
           {
             "properties":{
               "step":{"const":"spectra.insilico@1"},
-              "name":{"enum":["algorithm","db_ppm","frag_ppm","max_bonds","top","adduct","score_terms"]},
+              "name":{"enum":["algorithm","db_ppm","frag_ppm","max_bonds","top","adduct","fragments","score_terms"]},
               "value":{
                 "anyOf":[
                   {"enum":["fragment_tree","fragmenter"]},
@@ -2610,6 +2610,11 @@
                     "enum":["auto","[M+Na]+","[M+NH4]+","[M+K]+","[M+Cl]-","[M+HCOO]-"],
                     "default":"auto",
                     "description":"auto: the ADDUCT of each spectrum when it names an ion of this list, else the protonated (+) or deprotonated (-) ion; a name applies to the spectra of its polarity, the others keep the default. A hit names the ion used (ion) when it is not the default"
+                  },
+                  {
+                    "type":"boolean",
+                    "default":true,
+                    "description":"On: every candidate also carries fragments, the best fragment of each explained peak: the formula of its ion, theoretical m/z, error and neutral loss; scores and order do not change"
                   },
                   {
                     "type":"boolean",

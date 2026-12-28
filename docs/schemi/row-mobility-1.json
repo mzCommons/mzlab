@@ -30,11 +30,37 @@
     },
     "gas": {
       "type": "number",
-      "description": "mean molecular mass of the gas, Da"
+      "description": "mean molecular mass of the gas, Da; not used for a file of `calibrations`"
     },
     "temp": {
       "type": "number",
-      "description": "temperature of the gas, K"
+      "description": "temperature of the gas, K; not used for a file of `calibrations`"
+    },
+    "calibrations": {
+      "type": "object",
+      "description": "by file: the CCS calibration the run carries, for a drift time; absent when no file has one",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "coefficient",
+          "exponent",
+          "t0"
+        ],
+        "properties": {
+          "coefficient": {
+            "type": "number"
+          },
+          "exponent": {
+            "type": "number"
+          },
+          "t0": {
+            "type": "number",
+            "description": "ms, added to the drift time"
+          }
+        },
+        "description": "CCS = coefficient (t + t0)^exponent z / sqrt(mu), mu the reduced mass of the ion and nitrogen in Da"
+      }
     },
     "ppm": {
       "type": "number",
@@ -103,7 +129,7 @@
               "charge",
               "unit"
             ],
-            "description": "why the CCS is null"
+            "description": "why the CCS is null: no charge, or a drift time that no calibration turns into a CCS"
           }
         }
       }

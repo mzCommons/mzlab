@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use super::json_text::{chromatograms_json, fields_json, header_json, rows, samples_json};
 use mzlab_core::json::Out;
 use mzlab_core::mzml::Spectrum;
-use mzlab_core::readers::Reader;
+use mzlab_core::readers::{Reader, Skips};
 use mzlab_core::transport::{encode_extra, encode_index, encode_scan};
 use mzlab_core::Result;
 
@@ -93,7 +93,11 @@ impl Sessions {
         let l = self.reader(h)?;
         let s = match kept {
             Some(s) => s,
-            None => l.scan_data(c, k)?,
+            // a scan that does not decode keeps what its row says (`Skips`), as in the app
+            None => {
+                let s = l.scan_data(c, k);
+                Skips::default().take(&mut **l, (c, k), s)?
+            }
         };
         let e = if row {
             l.row_extra(c, k, &s)
@@ -106,7 +110,12 @@ impl Sessions {
     }
 
     /// Scan `k` of sample `c` with the mobility of its points (`mobility_frames::pack`).
-    #[cfg(any(feature = "aperti", feature = "bruker", feature = "agilent"))]
+    #[cfg(any(
+        feature = "aperti",
+        feature = "bruker",
+        feature = "agilent",
+        feature = "waters"
+    ))]
     pub fn frame(&mut self, h: u32, c: usize, k: usize) -> Result<Vec<u8>> {
         mzlab_core::mobility_frames::pack(&mut **self.reader(h)?, c, k)
     }
@@ -137,6 +146,11 @@ impl Sessions {
     /// The spectra of sample `c` the file declares beyond the ones read, or its lost detectors or damaged chromatograms when only they are (`Losses::shown`).
     pub fn missing(&mut self, h: u32, c: usize) -> Result<usize> {
         Ok(self.reader(h)?.losses(c)?.shown())
+    }
+
+    /// The spectra sample `c` declares, read or not (`Losses::declared`).
+    pub fn declared(&mut self, h: u32, c: usize) -> Result<usize> {
+        Ok(self.reader(h)?.losses(c)?.declared)
     }
 
     /// The key of why sample `c` has scans `missing` (`Losses::shown_cause`), empty when none.

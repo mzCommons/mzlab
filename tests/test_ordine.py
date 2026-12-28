@@ -44,7 +44,22 @@ def test_standards_by_concentration_units_converted():
     fs = [f("s_a", conc=1, cunit="mg/L"), f("s_b", conc=500, cunit="µg/L"), f("s_c", conc=2, cunit="mg/L"), f("s_d", conc=0.4, cunit="g/L")]
     assert order(fs) == ["s_b", "s_a", "s_c", "s_d"]
     assert order([f("p", conc=1, cunit="ppb"), f("q", conc=1, cunit="ppm")]) == ["p", "q"]
-    assert order([f("a", conc=9, cunit="pg/mL"), f("b", conc=1, cunit="ng/mL"), f("c", conc=1, cunit="nM")]) == ["a", "b", "c"], "a unit that is not known has no place on the scale"
+    assert order([f("a", conc=9, cunit="pg/mL"), f("b", conc=1, cunit="ng/mL"), f("c", conc=1, cunit="nM")]) == ["a", "b", "c"], "an amount has no place on the scale of the masses"
+    assert order([f("a", conc=1, cunit="µM"), f("b", conc=50, cunit="nM"), f("c", conc=2, cunit="nmol/L"), f("d", conc=3, cunit="xyz")]) == ["c", "b", "a", "d"]
+
+
+@needs_node
+def test_mass_and_molar_units_never_mix():
+    """The rule of `molar_factor` and `conc_in` of the engine (samples/variable_classes.rs): amounts convert among themselves, never to a mass."""
+    units = ["M", "mM", "µM", "\u03bcM", "uM", "nM", " pM ", "fM", "mol/L", "µmol/L", "nmol mL-1", "NMOL/L", "pmol/µL"]
+    assert run(f"console.log(JSON.stringify({json.dumps(units)}.map(o.molarFactor)))") == [1, 1e-3, 1e-6, 1e-6, 1e-6, 1e-9, 1e-12, 1e-15, 1, 1e-6, 1e-6, 1e-9, 1e-6]
+    other = ["nm", "mm", "nmol", "nmol/g", "nM-1", "ppb", "mg/L", "GM", "", None]
+    assert run(f"console.log(JSON.stringify({json.dumps(other)}.map(o.molarFactor)))") == [None] * len(other)
+    pairs = [(0.7, "µM", "nM"), (1500, "nmol/L", "µM"), (500, "ppb", "mg/L"), (3, "xyz", "xyz"), (1, "nM", "µg/L"), (1, "mg/L", "mM"), (1, "nM", "xyz")]
+    assert run(f"console.log(JSON.stringify({json.dumps(pairs)}.map(p=>o.concIn(...p))))") == [700, 1.5, 0.5, 3, None, None, None]
+    read = [(5, "nmol/L"), (20, "pM"), (2, "M"), (0.3, "umol/L"), (7, "mmol L-1")]
+    got = run(f"console.log(JSON.stringify({json.dumps(read)}.map(p=>Object.values(o.concRead(...p)))))")
+    assert got == [[5, "nM"], [0.02, "nM"], [2000, "mM"], [0.3, "µM"], [7, "mM"]]
 
 
 @needs_node

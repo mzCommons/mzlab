@@ -15,7 +15,7 @@ Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV), `mobility_ba
 
 ## Answer
 - `mobility-map/1`: `unit`, `level`, `rt0`, `rt1`, `scans`, `mz0`, `mz1`, `nmz`, `nmob`, `steps`, `sum`, `mob`, `data` (`nmob` rows of `nmz` float32, little-endian, base64). The intensity of a cell is the sum of its points over the scans. `sum` is the sum of the spectra in the m/z range.
-- `mobilogram/1`: `unit`, `level`, `rt0`, `rt1`, `scans`, `mz`, `tol`, with `z` also `z`, `gas`, `temp`; `apex` (`mob`, `y`, `width`, `ccs`, or null), `mob`, `y`. The apex is the highest step, not a fit. `width` is the full width at half height, null when the signal does not go under the half on both sides. A drift time in ms gives no `ccs`: it needs the calibration of the instrument.
+- `mobilogram/1`: `unit`, `level`, `rt0`, `rt1`, `scans`, `mz`, `tol`, with `z` also `z`, and `gas`, `temp` or `calibration`; `apex` (`mob`, `y`, `width`, `ccs`, or null), `mob`, `y`. The apex is the highest step, not a fit. `width` is the full width at half height, null when the signal does not go under the half on both sides. A drift time in ms has a `ccs` only when the run carries its calibration.
 - `mobility-trace/1`: the head, `mz` and `tol` of the ion, `mob0`, `mob1` (null = open), `rt`, `y`: one value for each scan with a mobility. The bands of a ramp add up to the trace without a band, and that to the sums of the spectra.
 - `mobility-spectrum/1`: the head, `mob0`, `mob1`, `mz`, `y`. Points within 2 ppm of the first of a group are added at their weighted mean m/z: the temperature moves the masses of a frame by less, and two bins of the detector are farther apart. A peak keeps one point per bin, as the spectrum shown.
 - CSV (`--format csv`): the cells that are not empty (m/z at the centre of the cell), every step of a mobilogram, or the points of a band.
@@ -24,10 +24,16 @@ Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV), `mobility_ba
 ## CCS
 `crates/mzlab-core/src/ccs.rs`, the Mason-Schamp equation: `CCS = 3/16 (2 pi / (mu k T))^(1/2) z e / (N0 K0)`, `mu` the reduced mass of the ion (`mz` times `z`) and the gas, `N0` the number density at 273.15 K and 101325 Pa. `mzlab-cli ion ccs` (`ccs/1`) computes the CCS from 1/K0 or 1/K0 from the CCS without a file. In the site and the app the charge field of the box asks for it.
 
+A drift time has a CCS when the run carries its calibration (`ccs::Curve`): `CCS = coefficient (t + t0)^exponent z / sqrt(mu)`, `t` in ms, `mu` in Da with nitrogen. Today only a Waters folder with `mob_cal.csv` does (`waters.md`).
+- The curve goes with the points: `Frame::curve`, `SpectrumPoints::curve`, and 24 bytes after the block of `mobility_frames::pack`. `encode_extra` and the mzML do not carry it, so an mzML converted from the folder has drift times and no CCS.
+- `mobilogram/1` then has `calibration` in place of `gas` and `temp`. `mobility-rows/1` has `calibration`, `row-mobility/1` has `calibrations` by file: each file uses its own, and `gas` and `temp` have no part in those rows.
+- The mass is that of the ion, `mz` times `z`. ProteoWizard passes the m/z to the Waters library as if it were the mass, so its CCS of an ion with more than one charge is another number.
+- A time below `-t0` has no CCS. A time outside the standards has one, extrapolated as the Waters library does.
+
 ## Rows of a feature table (`row-mobility/1`)
 - With `ions` (a JSON list of `[id, mz, rt0, rt1, z]`, `z` 0 = not known) `api/mobility` answers `mobility-rows/1`: `[id, mobility, width, ccs]` for each ion with a signal, as its mobilogram gives them (`mobility_rows.rs`). A scan is read once and dropped when no later window needs it.
 - The table's side is `crates/mzlab-feat/src/row_mobility.rs` (`.wasm` `table` `table_mobility`, `feat/table` `mobility`, `mzlab-cli table mobility`). `ask` gives the ions of each file: a row is read in the file where its area is largest (a detected peak before a filled one), over its peak there. `join` makes the document from the answers.
-- The charge is that of the table. `z` is the charge the user gives for the rows that have none, and the document repeats it. A row without a charge has a mobility, no CCS and `why: charge`.
+- The charge is that of the table. `z` is the charge the user gives for the rows that have none, and the document repeats it. A row without a charge has a mobility, no CCS and `why: charge`; a drift time without a calibration has `why: unit`.
 - The document lives beside the table, never in the `.mzfeat`. It is the `mobility` key of a view spec: the CSV full and the sheet get `mobility_k0` (or `mobility_ms`), `mobility_width`, `ccs`, before `tags`. A view without it keeps its bytes and its digest.
 - An ion of the request can have a band after its charge, `lo, hi` (null = open): only the points with lo <= mobility < hi are read. With `area=1` a row of the answer goes on with the area, the height and the time of the apex of its chromatogram in the window. With `tops=1` it ends with the list of the ends between the separate tops (`mobility_tops.rs`), empty for one top.
 - Page: `TP_Mine/js/37_feature_mobility.js` (`PIPEMOB`), button "Mobility and CCS" of the Feature table. It reads the files open in Data that have a mobility, found by name, 300 ions at a time. The document stays for the session of the view only.
@@ -46,7 +52,7 @@ Engine: `crates/mzlab-core/src/mobility_map.rs` (route, JSON, CSV), `mobility_ba
 ## Sources
 - An mzML with a mobility array, or with one mobility per scan, is read from the file by offset (`Scansioni::mobility_points`). The points are those before the sum of equal m/z.
 - An mzPeak, mzMLb, numpress or gz mzML gives its frames through its reader (`SpectrumExtra::frame`), in the site too. The array says the unit: `k0`, `ms` or none.
-- The site reads an mzPeak, an mzMLb, a `.uimf`, a `.mbi`, an Agilent ion-mobility `.d` and a timsTOF `.d` in place too: the readers module gives a scan with the mobility of its points as one block of bytes (`mobility_frames::pack`, the form of the transport, export `frame`) and the module `mobility` reads it back (`Frames`). No mzML is written for it: that of a 240 MB folder takes 1 GB of the browser's storage.
+- The site reads an mzPeak, an mzMLb, a `.uimf`, a `.mbi`, an Agilent ion-mobility `.d`, a Waters ion-mobility `.raw` and a timsTOF `.d` in place too: the readers module gives a scan with the mobility of its points as one block of bytes (`mobility_frames::pack`, the form of the transport, export `frame`) and the module `mobility` reads it back (`Frames`). No mzML is written for it: that of a 240 MB folder takes 1 GB of the browser's storage.
 - A timsTOF `.d` folder gives its frame to the app and the CLI (`bruker.md`). A run where only the MS1 scans have it is told by the first scan with points (`source::point_mobility`).
 
 ## Interface

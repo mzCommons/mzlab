@@ -1,0 +1,74 @@
+use super::*;
+use crate::table::{CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA, CELL_TARGETED};
+
+fn check(rows: usize, state: [u8; 4], values: [f64; 4], rt: f64) -> Assessment {
+    let mut t = Aligned::with_capacity(4, rows);
+    for i in 0..rows {
+        t.mz.push(100.0);
+        t.rt.push(1.0);
+        t.state.extend(state);
+        t.area.extend(values.map(|x| x * (i + 1) as f64));
+    }
+    let roles = TpRoles {
+        t0: vec![0],
+        blank: vec![1],
+        treated: vec![3, 2],
+        minutes: vec![0.0, f64::NAN, 1.0, 2.0],
+        ..Default::default()
+    };
+    assess(&t, &roles, 100.0, 0.001, rt, 0.5)
+}
+
+#[test]
+fn distinguish_missing_incompatible_and_competing_parents() {
+    let inspect = |n, rt| check(n, [CELL_DETECTED; 4], [10., 1., 3., 1.], rt);
+    assert_eq!(inspect(0, 1.).decision, Decision::Missing);
+    assert_eq!(inspect(1, 3.).decision, Decision::IncompatibleRetention);
+    for n in 2..12 {
+        let a = inspect(n, 1.);
+        assert_eq!(a.decision, Decision::Ambiguous);
+        assert_eq!(a.rows.len(), n);
+    }
+}
+
+#[test]
+fn decline_uses_time_order_and_never_imputes_absence() {
+    let mut state = [CELL_DETECTED; 4];
+    for i in 1..=20 {
+        let scale = f64::from(i);
+        let values = [100., 1., 5., 2.].map(|v| v * scale);
+        assert_eq!(check(1, state, values, 1.).decision, Decision::Decline);
+    }
+    assert_eq!(
+        check(1, state, [100., 1., 2., 99.], 1.).decision,
+        Decision::NoDecline
+    );
+    assert_eq!(
+        check(1, state, [100., 1., 100., 100.], 1.).decision,
+        Decision::Flat
+    );
+    state[2] = CELL_ABSENT;
+    state[3] = CELL_NA;
+    let a = check(1, state, [100., 1., 0., 0.], 1.);
+    assert_eq!(a.decision, Decision::NoObservedTreatment);
+    assert_eq!(a.treated, vec![(3, Cell::NotMeasured), (2, Cell::Absent)]);
+}
+
+#[test]
+fn only_observed_blanks_can_contradict_the_baseline() {
+    let values = [100., 120., 5., 2.];
+    let mut state = [CELL_DETECTED; 4];
+    assert_eq!(
+        check(1, state, values, 1.).decision,
+        Decision::BlankDominated
+    );
+    for kind in [CELL_TARGETED, CELL_FILLED, CELL_ABSENT, CELL_NA] {
+        state[1] = kind;
+        assert_eq!(check(1, state, values, 1.).decision, Decision::Decline);
+    }
+    state[0] = CELL_FILLED;
+    assert_eq!(
+        check(1, state, values, 1.).decision,
+        Decision::NoObservedBaseline
+    );
+}

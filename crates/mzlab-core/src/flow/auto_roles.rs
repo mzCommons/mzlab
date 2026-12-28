@@ -65,3 +65,25 @@ pub(super) fn roles(files: &[&Facts]) -> (Vec<samples::Sample>, Vec<Role>) {
     }
     (list, roles)
 }
+
+pub(super) fn role_notes(files: &[&Facts], roles: &[Role], notes: &mut Vec<String>) {
+    if roles.iter().any(|r| r.doubtful) {
+        notes.push(
+            "some roles are doubtful: no word of the name decided them, those files are samples"
+                .to_string(),
+        );
+    }
+    for (name, role) in columns(files).iter().zip(roles) {
+        if let Some(signs) = samples::dose_signals(name) {
+            let source = if role.chosen { "user input" } else { "name" };
+            notes.push(format!(
+                "{name}: saw {signs}, chose {} ({source})",
+                role.role
+            ));
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "auto_name_tests.rs"]
+mod tests;

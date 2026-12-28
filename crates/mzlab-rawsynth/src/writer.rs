@@ -65,12 +65,12 @@ impl<'a> Instrument<'a> {
     }
 }
 
-/// The decimals of an m/z in the filter strings of an instrument: 3 on a triple quadrupole, 4 on the others written here.
+/// The decimals of an m/z in the filter strings of an instrument: 3 on a triple quadrupole, 2 on an LCQ, 4 on the others written here.
 pub(crate) fn filter_decimals(name: &str) -> u32 {
-    if name.starts_with("TSQ") {
-        3
-    } else {
-        4
+    match name {
+        n if n.starts_with("TSQ") => 3,
+        n if n.starts_with("LCQ") => 2,
+        _ => 4,
     }
 }
 

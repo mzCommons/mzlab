@@ -18,6 +18,7 @@ fn frame() -> Frame {
         intensity: vec![10.0, 20.0, 5.0].into(),
         mobility: vec![1.25, 1.5, 0.75].into(),
         array: 0,
+        curve: None,
     }
 }
 
@@ -108,6 +109,7 @@ fn wide_intensities_are_compared_at_full_width() {
         intensity: vec![16_777_216.0, 1.0].into(),
         mobility: vec![1.0, 0.9].into(),
         array: 0,
+        curve: None,
     };
     assert!(f.belongs(&sp));
 }

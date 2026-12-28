@@ -108,6 +108,7 @@ pub fn points(
             .collect::<Vec<f32>>()
             .into(),
         array: 0,
+        curve: None,
     }
 }
 
