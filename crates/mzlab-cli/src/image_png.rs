@@ -75,10 +75,10 @@ impl Grid {
         let axis = |key: &str| {
             let a = &v[key];
             let n = usize::try_from(a["n"].as_u64()?).ok()?;
-            let step = if v["unit"] == "mm" {
-                a["step"].as_f64()?
-            } else {
-                1.
+            let step = match v["pixel"][key].as_f64() {
+                Some(size) => a["step"].as_f64()? * size,
+                None if v["unit"] == "mm" => a["step"].as_f64()?,
+                None => 1.,
             };
             let span = n as f64 * step;
             ((1..=LIMIT).contains(&n) && span.is_finite() && span > 0.).then_some((n, span))
@@ -199,6 +199,37 @@ fn chunk(out: &mut Vec<u8>, key: &[u8; 4], data: &[u8]) {
     out.extend_from_slice(&mzlab_core::zip::crc32(&out[start..]).to_be_bytes());
 }
 
+/// What the image shows and how it was made, for whoever finds the file alone: the answer without its arrays. No file name (`png-meta.js` has the same rule).
+fn texts(v: &serde_json::Value) -> [(&'static str, String); 3] {
+    let mut what = v.clone();
+    if let Some(m) = what.as_object_mut() {
+        for k in ["data", "raw", "scan", "rt"] {
+            m.remove(k);
+        }
+    }
+    [
+        ("Title", "Ion image".into()),
+        ("Description", what.to_string()),
+        ("Software", format!("mzLab {}", env!("CARGO_PKG_VERSION"))),
+    ]
+}
+
+/// The text of a PNG chunk is Latin-1: any other character (a compound name) is an escape of the JSON.
+fn latin(text: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(text.len());
+    for c in text.chars() {
+        if c.is_ascii() {
+            out.push(c as u8);
+        } else {
+            let mut two = [0; 2];
+            for u in c.encode_utf16(&mut two) {
+                out.extend(format!("\\u{u:04x}").bytes());
+            }
+        }
+    }
+    out
+}
+
 pub(super) fn render(answer: &str) -> Result<Vec<u8>, String> {
     let v: serde_json::Value = serde_json::from_str(answer).map_err(|e| e.to_string())?;
     let grid = Grid::read(&v).ok_or("invalid ion image dimensions")?;
@@ -207,6 +238,7 @@ pub(super) fn render(answer: &str) -> Result<Vec<u8>, String> {
         .and_then(mzlab_core::json::decode_f32)
         .filter(|d| d.len() == grid.nx * grid.ny && !d.iter().any(|v| v.is_infinite()))
         .ok_or("invalid ion image raster")?;
+    let texts = texts(&v);
     drop(v);
     let mut z = ZlibEncoder::new(Vec::new(), Compression::fast());
     z.write_all(&raster(&grid, &data))
@@ -218,6 +250,13 @@ pub(super) fn render(answer: &str) -> Result<Vec<u8>, String> {
     header[8..10].copy_from_slice(&[8, 6]); // 8-bit RGBA
     let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
     chunk(&mut png, b"IHDR", &header);
+    for (key, text) in &texts {
+        chunk(
+            &mut png,
+            b"tEXt",
+            &[key.as_bytes(), &[0], &latin(text)[..]].concat(),
+        );
+    }
     chunk(&mut png, b"IDAT", &compressed);
     chunk(&mut png, b"IEND", &[]);
     Ok(png)
@@ -235,6 +274,10 @@ mod tests {
         v["unit"] = "px".into();
         let px = Grid::read(&v).unwrap();
         assert_eq!((px.width, px.height), (512, 256));
+        // a pixel twice as tall as it is wide, every second one along x
+        let v = serde_json::json!({"unit":"px","pixel":{"x":50,"y":100},"x":{"n":4,"step":2},"y":{"n":2,"step":1}});
+        let sized = Grid::read(&v).unwrap();
+        assert_eq!((sized.width, sized.height), (512, 256));
     }
 
     #[test]
@@ -245,9 +288,10 @@ mod tests {
             render(r#"{"unit":"px","x":{"n":2},"y":{"n":2},"data":"AADAfwAAAAAAAIA/AAAAQA=="}"#)
                 .unwrap();
         assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
-        let len = u32::from_be_bytes(bytes[33..37].try_into().unwrap()) as usize;
+        let at = bytes.windows(4).position(|w| w == b"IDAT").unwrap();
+        let len = u32::from_be_bytes(bytes[at - 4..at].try_into().unwrap()) as usize;
         let mut rows = vec![];
-        flate2::read::ZlibDecoder::new(&bytes[41..41 + len])
+        flate2::read::ZlibDecoder::new(&bytes[at + 4..at + 4 + len])
             .read_to_end(&mut rows)
             .unwrap();
         let pixel = |x: usize, y: usize| {
@@ -260,6 +304,20 @@ mod tests {
         assert_eq!(pixel(520, 8), pixel(256, 256));
         assert_eq!(pixel(520, 187), pixel(256, 0));
         assert_eq!(pixel(538, 8), [27, 35, 47, 255]);
+    }
+
+    #[test]
+    fn the_text_of_the_png_says_what_it_shows() {
+        let png = render(r#"{"mz":200.1,"norm":"tic","unit":"px","transition":{"name":"\u00b5"},"x":{"n":1},"y":{"n":1},"data":"AACAPw==","raw":"AACAPw=="}"#).unwrap();
+        let text = String::from_utf8_lossy(&png);
+        let at = text.find("Description\0").unwrap();
+        let json = &text[at + 12..at + 12 + text[at..].find("}}").unwrap_or(0)];
+        assert!(
+            json.contains("\"mz\":200.1") && json.contains("\\u00b5"),
+            "{json}"
+        );
+        assert!(!text.contains("AACAPw"), "{json}");
+        assert!(text.contains(&format!("Software\0mzLab {}", env!("CARGO_PKG_VERSION"))));
     }
 
     #[test]

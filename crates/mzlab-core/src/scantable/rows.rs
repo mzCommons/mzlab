@@ -23,6 +23,8 @@ pub(super) struct Head {
     declared: usize,
     /// The `referenceableParamGroup`s of the file header.
     groups: Groups,
+    /// The size of a pixel of an imaging run (`pixels::SIZE`).
+    pixel: Option<[f64; 2]>,
 }
 
 impl Head {
@@ -66,12 +68,18 @@ impl Head {
         } else {
             Groups::new()
         };
+        let pixel = super::pixels::size_of(|n| {
+            let from = run_text.find(&format!("name=\"{n}\""))?;
+            let tag = &run_text[from..];
+            attr(&tag[..tag.find('>')?], "value")
+        });
         Head {
             nce,
             ic,
             default_ic,
             declared,
             groups,
+            pixel,
         }
     }
 
@@ -129,6 +137,10 @@ impl Head {
             default_ic: Some("run".to_string()),
             declared: 0,
             groups: Groups::new(),
+            pixel: super::pixels::size_of(|n| {
+                let mut all = h.run_params.iter();
+                all.find(|(k, _)| k == n).map(|(_, v)| v.as_str())
+            }),
         })
     }
 
@@ -367,7 +379,10 @@ impl Rows {
             declared: head.declared.saturating_sub(optical.len()),
             optical,
             no_times,
-            pixels,
+            pixels: Pixels {
+                size: head.pixel,
+                ..pixels
+            },
         }
     }
 }

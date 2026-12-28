@@ -6,6 +6,13 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Added
+- **Ion images with the proportions of the sample**: when an imzML states the size of its pixels, the image, its PNG and the mzML written from it keep it. "÷ TIC" now gives the intensity before the division too, in "Table" and in the CSV and JSON of `trace image`, and the saved PNG says the ion, the window and the normalization it was made with (#8898).
+
+### Fixed
+- An imaging file with several sections (3D, or a depth profile) showed the mean of all of them as one image. Each section is now an image of its own: choose it in "Section", or with `trace image --z N` (#8898).
+- An ion image over 2500 pixels long is averaged to fit: the page and the CLI now say so (#8898).
+
 ## [1.4.0] - 2026-12-28
 
 ### Added
