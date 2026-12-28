@@ -53,6 +53,9 @@ pub fn start(win: &WebviewWindow) {
 
 /// On the main thread (`with_webview`): the line of the page, or the usual one with no page yet.
 pub fn ask(win: &WebviewWindow, css: Option<f64>) -> Option<f64> {
+    if std::env::var_os("MZLAB_LIGHTS_OLD").is_some() {
+        return None;
+    }
     with(win, move |window, zoom| {
         let y = lights::line(css.unwrap_or(lights::FIRST), zoom)?;
         let (step, light) = put(window, Some(y))?;

@@ -126,6 +126,9 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             .hidden_title(true)
             // the first press on an inactive window reaches the page: the header drags it at once, as a system title bar does
             .accept_first_mouse(true);
+        if std::env::var_os("MZLAB_LIGHTS_OLD").is_some() {
+            win = win.traffic_light_position(tauri::LogicalPosition::new(24.0, 23.0));
+        }
     }
     // Windows and Linux: no system bar either; the page draws minimise / maximise / close on the right of its toolbar (desktop-shim.js); on Windows caption_win.rs gives them the manners of the system's
     #[cfg(not(target_os = "macos"))]
