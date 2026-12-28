@@ -44,17 +44,5 @@
       "crates/mzlab-feat/src/tp/parent_evidence_tests.rs"
     ],
     "seen": 1798493613
-  },
-  "LR-WEAK-8837": {
-    "branch": "codex/lr-weak-8837",
-    "checkout": "d7a039b1822b499aafb988b30cadc71f",
-    "created": 1798491889,
-    "expires": 1798506289,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-feat/tests/lr_weak_recovery.rs"
-    ],
-    "seen": 1798491889
   }
 }
