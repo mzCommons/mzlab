@@ -441,10 +441,10 @@ fn search(rt: &[f64], y: &[f64], params: Params) -> Detection {
     let ridges = ridge_lines(&c, &widths, None);
     let found = ridge_apexes(&ridges, &widths, &ys, noise, params.snr);
     let peaks = peaks_of(found, rt, &yc, &ys, noise, &params);
-    if params.scale_to_width {
-        if let Some(d) = search_full_run(rt, y, &params, k, &peaks) {
-            return d;
-        }
+    if params.scale_to_width
+        && let Some(d) = search_full_run(rt, y, &params, k, &peaks)
+    {
+        return d;
     }
     Detection {
         yc,

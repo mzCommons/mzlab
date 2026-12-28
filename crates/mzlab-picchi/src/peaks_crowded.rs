@@ -13,7 +13,7 @@ const GAP: usize = 3;
 const EVEN: f64 = 0.3;
 /// The least median width at half height, in points: spikes of a point or two are single ions, not peaks.
 const WIDE: usize = 6;
-/// The least noise over the tallest point: a trace with none has traces of the baseline fit in its valleys.
+/// The least noise over the tallest point: a trace without noise still has marks of the baseline fit in its valleys.
 const LEAST: f64 = 0.004;
 /// Noise of a Ricker coefficient over the one of a point, at every scale: the square root of 3/4 sqrt(pi).
 const RICKER_NOISE: f64 = 1.153;
@@ -59,8 +59,7 @@ fn may_be_full(ys: &[f64]) -> bool {
     tops.len() + 1 >= MANY && tops.len() * 2 * WIDE <= ys.len() && closed(tops, ys.len(), 2 * GAP)
 }
 
-/// The search on a run full of peaks; `None` where they do not fill it or are fewer than the
-/// `known` ones. `k` is the `width_scale` of `y`.
+/// The search on a run full of peaks; `None` where they do not fill it or are fewer than the `known` ones. `k` is the `width_scale` of `y`.
 pub(super) fn search_full_run(
     rt: &[f64],
     y: &[f64],
