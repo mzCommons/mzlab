@@ -275,7 +275,7 @@ fn isomers_of(s: &Standard, all: &[Standard], far: &dyn Fn(&Standard) -> f64) ->
         .iter()
         .filter(|o| o.key == s.key && structure(o).is_some_and(|k| k != own) && !labelled(o))
         .collect();
-    rows.sort_by(|a, b| {
+    crate::sortc::by(&mut rows, |a, b| {
         far(a)
             .total_cmp(&far(b))
             .then_with(|| (&a.ik, &a.name).cmp(&(&b.ik, &b.name)))
