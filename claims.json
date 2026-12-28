@@ -63,6 +63,23 @@
     ],
     "seen": 1798393391
   },
+  "FLOW-NAME-ROLES": {
+    "branch": "codex/flow-name-roles-9113",
+    "created": 1798457651,
+    "expires": 1798544051,
+    "lease": 86400,
+    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
+    "paths": [
+      "crates/mzlab-core/src/flow/auto_name_tests.rs",
+      "crates/mzlab-core/src/flow/auto_plan.rs",
+      "crates/mzlab-core/src/flow/auto_roles.rs",
+      "crates/mzlab-core/src/samples/blank_words.rs",
+      "crates/mzlab-core/src/samples/dose.rs",
+      "crates/mzlab-core/src/samples/letter_times.rs",
+      "crates/mzlab-core/src/samples/names.rs"
+    ],
+    "seen": 1798457651
+  },
   "FLOW-TP-PEAK-EVIDENCE": {
     "branch": "codex/peak-evidence-9009",
     "checkout": "43589e418cee4052bb77ef5a6acef296",
