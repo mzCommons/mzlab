@@ -1,6 +1,7 @@
 {
   "FLOW-8987": {
     "branch": "codex/flow-parent-regions-8987",
+    "checkout": "8b3ae2c1ff594b5a9720e40780a9916c",
     "created": 1798500790,
     "expires": 1798515190,
     "lease": 14400,
