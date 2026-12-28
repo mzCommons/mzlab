@@ -49,7 +49,7 @@ fn demo_state() -> State {
     let tools = catalog(&steps(), UI_TOOLS, &executable);
     let mut s = State::new(
         p,
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         tools,
         steps(),
         Level::L1,

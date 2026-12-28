@@ -7,13 +7,13 @@ import { supported } from "./regions.js";
 
 export const UPSTREAM = "https://api.anthropic.com/v1/messages";
 export const ORIGINS = new Set(["https://mzcommons.github.io", "https://freeesta.github.io", "mzlab://localhost", "http://mzlab.localhost"]);
-export const MODELS = new Set(["claude-sonnet-5-5", "claude-haiku-5-5"]);
+export const MODELS = new Set(["claude-sonnet-5-6", "claude-haiku-5-5"]);
 export const LIMITS = { bodyBytes: 480 * 1024, messages: 150, userChars: 2000 };
 const DOLLAR = 1_000_000;
-/** Micro-dollars. `ip` 0 = no IP counter (the owner). 31 days at the public day cap stay under the monthly credit of 200 $, whatever day the credit renews. */
+/** Micro-dollars. `ip` 0 = no IP counter (the owner). The month counter is one for everybody, the owner included: the trial never costs more than 20 $ a month. */
 export const CAPS = {
-  owner: { session: 2 * DOLLAR, ip: 0, day: 10 * DOLLAR, month: 180 * DOLLAR },
-  public: { session: 1.5 * DOLLAR, ip: 1.5 * DOLLAR, day: 6 * DOLLAR, month: 180 * DOLLAR },
+  owner: { session: 2 * DOLLAR, ip: 0, day: 5 * DOLLAR, month: 20 * DOLLAR },
+  public: { session: 1 * DOLLAR, ip: 1 * DOLLAR, day: 2 * DOLLAR, month: 20 * DOLLAR },
 };
 const SOFT_PERCENT = 80;
 const SESSION = /^[A-Za-z0-9_-]{8,64}$/;
@@ -349,7 +349,7 @@ export function makeProxy(deps) {
     try {
       up = await deps.upstream(UPSTREAM, {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "text/event-stream", "x-api-key": deps.secret("ANTHROPIC_KEY") || "", "anthropic-version": "2023-06-01" },
+        headers: { "content-type": "application/json", accept: "text/event-stream", "x-api-key": deps.secret("ANTHROPIC_KEY").trim(), "anthropic-version": "2023-06-01" },
         body: bytes,
       });
     } catch {
@@ -384,7 +384,8 @@ export function makeProxy(deps) {
     if (url.pathname !== "/v1/messages" || (request.method !== "POST" && request.method !== "OPTIONS")) return fail(404, "err.llm.proxy.body", { field: "path" }, origin);
     if (!ORIGINS.has(origin)) return fail(403, "err.llm.proxy.origin", {}, "");
     if (request.method === "OPTIONS") return preflight(origin);
-    if (flag("ASSIST_OFF")) return fail(503, "err.llm.proxy.off", {}, origin);
+    // no key = not switched on yet: the owner switches the assistant on by adding it
+    if (flag("ASSIST_OFF") || !deps.secret("ANTHROPIC_KEY")) return fail(503, "err.llm.proxy.off", {}, origin);
     if (!supported(place)) return fail(403, "err.llm.proxy.region", {}, origin);
     const owner = await isOwner(request);
     if (deps.vars?.PHASE !== "1" && !owner) return fail(403, "err.llm.proxy.closed", {}, origin);

@@ -123,6 +123,42 @@ fn every_step_is_in_the_add_step_enum() {
 }
 
 #[test]
+fn the_catalog_a_provider_gets_is_short_and_has_no_union_at_the_root() {
+    let c = catalog();
+    let mut bytes = 0;
+    for t in c.get("tools").unwrap().arr() {
+        let mut o = mzlab_core::json::Out::default();
+        mzlab_llm::tools::value(&mut o, t.get("input_schema").unwrap());
+        let sent = mzlab_llm::tools::sent_schema(&o.0).into_owned();
+        let v = parse(sent.as_bytes()).unwrap();
+        let name = t.get("name").and_then(Value::str).unwrap();
+        // Anthropic answers 400 without a root `type` or with a root union
+        assert_eq!(v.get("type").and_then(Value::str), Some("object"), "{name}");
+        for k in ["oneOf", "anyOf", "allOf"] {
+            assert!(v.get(k).is_none(), "{name}: {k}");
+        }
+        bytes += sent.len();
+    }
+    assert!(bytes < 18_000, "{bytes} bytes in every request");
+}
+
+#[test]
+fn a_refused_call_names_what_the_whole_schema_refuses() {
+    use mzlab_llm::tools::args_problem;
+    let c = catalog();
+    let mut o = mzlab_core::json::Out::default();
+    mzlab_llm::tools::value(&mut o, schema(&c, "flow_set_param"));
+    let why = |a: &str| args_problem(&o.0, &parse(a.as_bytes()).unwrap());
+    let call = |name: &str, value: &str| {
+        format!(r#"{{"instance":"a","step":"annot.level@1","name":"{name}","value":{value}}}"#)
+    };
+    assert_eq!(why(&call("spec_sim_min", "0.8")), None);
+    assert!(why(&call("no_such_name", "0.8")).unwrap().contains("name"));
+    assert!(why(&call("spec_sim_min", "-3")).unwrap().contains("value"));
+    assert!(why(r#"{"step":"annot.level@1"}"#).is_some());
+}
+
+#[test]
 fn set_param_names_are_exactly_the_set_names() {
     let c = catalog();
     let got = branches(&c);
