@@ -63,5 +63,17 @@
       "tests/dati/role_words.json"
     ],
     "seen": 1798494971
+  },
+  "PANEL-FILE-FOCUS": {
+    "branch": "codex/panel-file-focus-9002",
+    "created": 1798495421,
+    "expires": 1798509821,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/lista-file-menu.js",
+      "tests_e2e/e2e_panel_file_chooser.py"
+    ],
+    "seen": 1798495421
   }
 }
