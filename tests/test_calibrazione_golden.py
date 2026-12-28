@@ -88,6 +88,11 @@ def test_the_golden_json_and_csv_agree_with_an_independent_weighted_fit():
         near = lambda s: abs(back_of(s) / s["conc"] - 1) <= (0.2 if s["conc"] <= lo else 0.15)  # noqa: E731
         above = [s for s in stds if s["role"] == "standard" and s["conc"] > 0]
         assert c["checks"]["standards"] == {"n": len(above), "within": sum(near(s) for s in used if s["conc"] > 0)}
+        # the highest standard on the line of those under it
+        under = [i for i, xi in enumerate(x) if xi < max(x)]
+        g = _fit([x[i] for i in under], [y[i] for i in under])
+        top = [yi for xi, yi in zip(x, y) if xi == max(x)]
+        _close(c["checks"]["highest"]["pct"], 100 * (sum(top) / len(top) - g["a"]) / g["b"] / max(x), f"{an} highest")
         for level in c["checks"]["qc"]:
             qcs = [s for s in stds if s["role"] == "qc" and s["conc"] == level["x"]]
             assert (level["n"], level["within"]) == (len(qcs), sum(map(near, qcs)))

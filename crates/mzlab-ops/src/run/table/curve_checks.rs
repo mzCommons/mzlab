@@ -7,6 +7,8 @@ use super::*;
 /// ICH M10 (2022) §3.2.4, §3.2.5.2, §3.3.2: a back-calculated value within 15 % of the nominal one, 20 % at the lowest standard.
 const TOL: f64 = 15.0;
 const TOL_LLOQ: f64 = 20.0;
+/// ICH M10 (2022) §3.2.1: the most a blank may answer, in percent of the lowest standard.
+const BLANK: f64 = 20.0;
 
 /// One QC of one analyte: its nominal concentration in the unit of the line and what the line gives (`None`: no value, or left out by the user).
 pub(super) struct Qc<'a> {
@@ -164,13 +166,37 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// The `checks` of a line: `standards`, `qc` by level, `blanks`, `istd`. `first` = the first QC of this line in `qcs`.
-    pub(super) fn write_checks(
-        &self,
+    /// What the highest standard comes back as, in percent, on the line of the standards under it. A detector near its ceiling answers less than that
+    /// line says, and with the flattened standard in the fit the line bends to it and hides it. `None` for a quadratic, which follows the bend, and
+    /// with fewer than three levels under it.
+    fn highest(&self, points: &[Point]) -> Option<(f64, f64)> {
+        let used = || points.iter().filter(|p| p.out.is_none());
+        let x = used().map(|p| p.x).fold(0.0, f64::max);
+        let (top, under): (Vec<&Point>, Vec<&Point>) = used().partition(|p| same(p.x, x));
+        let mut seen: Vec<f64> = Vec::new();
+        for p in &under {
+            if !seen.iter().any(|v| same(*v, p.x)) {
+                seen.push(p.x);
+            }
+        }
+        if x <= 0.0 || seen.len() < 3 || self.set.model != Model::Linear {
+            return None;
+        }
+        let of = |f: fn(&Point) -> Option<f64>| under.iter().filter_map(|p| f(p)).collect();
+        let (xs, ys, ws): (Vec<f64>, Vec<f64>, Vec<f64>) =
+            (of(|p| Some(p.x)), of(|p| p.y), of(|p| p.w));
+        let f = fit(&xs, &ys, &ws, Model::Linear, self.set.zero).ok()?;
+        let y = mean(&top.iter().filter_map(|p| p.y).collect::<Vec<f64>>())?;
+        let back = f.inverse_on(y, 0.0, x).filter(|_| f.b > 0.0)?;
+        Some((x, accuracy(back, x)))
+    }
+
+    /// `standards` and `highest`, the start of the checks. A highest standard that answers too little stays in the line, with a row of the log.
+    fn write_standards(
+        &mut self,
         o: &mut Out,
-        (a, istd): (&str, Option<&str>),
+        a: &str,
         (f, range, points): (Option<&Fit>, (f64, f64), &[Point]),
-        first: usize,
     ) {
         // a standard left out counts among all of them: a line that passes only without its bad points must say how many it lost
         let above: Vec<&Point> = points.iter().filter(|p| p.x > 0.0).collect();
@@ -182,7 +208,30 @@ impl<'a> Run<'a> {
         o.raw(",\"checks\":{\"standards\":{\"n\":")
             .int(above.len() as i64);
         o.raw(",\"within\":").int(good.count() as i64);
-        o.raw("},\"qc\":[");
+        o.raw("},\"highest\":");
+        match f.and_then(|_| self.highest(points)) {
+            Some((x, pct)) => {
+                o.raw("{\"x\":").num(x);
+                o.raw(",\"pct\":").num(pct).raw("}");
+                if pct < 100.0 - TOL {
+                    self.note(a, "", "kept", "highest_standard_low", &format!("{pct}"));
+                }
+            }
+            None => _ = o.raw("null"),
+        }
+    }
+
+    /// The `checks` of a line: `standards`, `highest`, `ion_ratio`, `qc` by level, `blanks`, `istd`. `first` = the first QC of this line in `qcs`.
+    pub(super) fn write_checks(
+        &mut self,
+        o: &mut Out,
+        (a, istd): (&str, Option<&str>),
+        (f, range, points): (Option<&Fit>, (f64, f64), &[Point]),
+        first: usize,
+    ) {
+        self.write_standards(o, a, (f, range, points));
+        self.write_tally(o, a);
+        o.raw(",\"qc\":[");
         write_levels(o, &self.qcs[first..], range.0);
         o.raw("],\"blanks\":[");
         let signal = |a: &str, s: &str| self.peak(a, s).and_then(|r| r.signal);
@@ -203,41 +252,32 @@ impl<'a> Run<'a> {
             .collect();
         let mid = median(known.clone());
         let pct = |v: Option<f64>, of: Option<f64>| v.zip(of).map(|(v, of)| 100.0 * v / of);
+        let mut loud: Vec<(&str, f64)> = Vec::new();
         for (k, s) in here.iter().filter(|s| role(s) == "blank").enumerate() {
+            let of_low = pct(signal(a, s), low);
+            let left_out = self.set.user_excluded(a, s).is_some();
+            loud.extend(of_low.filter(|v| *v > BLANK && !left_out).map(|v| (*s, v)));
             o.raw(if k > 0 {
                 ",{\"sample\":"
             } else {
                 "{\"sample\":"
             })
             .str(s);
-            o.raw(",\"lloq_pct\":").opt(pct(signal(a, s), low));
+            o.raw(",\"lloq_pct\":").opt(of_low);
             o.raw(",\"istd_pct\":").opt(pct(is_of(s), mid)).raw("}");
         }
         o.raw("],\"istd\":");
-        if istd.is_none() {
-            o.raw("null}");
-            return;
+        if istd.is_some() {
+            let used: Vec<&str> = here.into_iter().filter(|s| role(s) != "blank").collect();
+            let seen = used.iter().filter_map(|s| Some((*s, is_of(s)?)));
+            write_istd(o, used.len(), &seen.collect::<Vec<_>>(), &known);
+        } else {
+            o.raw("null");
         }
-        let used: Vec<&str> = here.into_iter().filter(|s| role(s) != "blank").collect();
-        let seen: Vec<(&str, f64)> = used.iter().filter_map(|s| Some((*s, is_of(s)?))).collect();
-        o.raw("{\"n\":").int(used.len() as i64);
-        o.raw(",\"missing\":").int((used.len() - seen.len()) as i64);
-        o.raw(",\"cv_pct\":").opt(cv(&known));
-        let by = |a: &&(&str, f64), b: &&(&str, f64)| a.1.total_cmp(&b.1);
-        for (key, hit) in [
-            ("lowest", seen.iter().min_by(by)),
-            ("highest", seen.iter().max_by(by)),
-        ] {
-            o.raw(",\"").raw(key).raw("\":");
-            match hit {
-                Some((s, v)) => {
-                    o.raw("{\"sample\":").str(s);
-                    o.raw(",\"pct\":").opt(pct(Some(*v), mid)).raw("}")
-                }
-                None => o.raw("null"),
-            };
+        o.raw("}");
+        for (s, v) in loud {
+            self.note(a, s, "kept", "blank_high", &format!("{v}"));
         }
-        o.raw("}}");
     }
 
     /// `qc_batches`: the QC levels measured in two batches or more, with the variation inside the batches and in total. Absent without any.
@@ -278,6 +318,29 @@ impl<'a> Run<'a> {
         }
         Ok(())
     }
+}
+
+/// The internal standard of a line: `seen` = its signal in the `n` files that are not blanks, `known` = in the standards and QCs among them.
+fn write_istd(o: &mut Out, n: usize, seen: &[(&str, f64)], known: &[f64]) {
+    o.raw("{\"n\":").int(n as i64);
+    o.raw(",\"missing\":").int((n - seen.len()) as i64);
+    o.raw(",\"cv_pct\":").opt(cv(known));
+    let mid = median(known.to_vec());
+    let by = |a: &&(&str, f64), b: &&(&str, f64)| a.1.total_cmp(&b.1);
+    for (key, hit) in [
+        ("lowest", seen.iter().min_by(by)),
+        ("highest", seen.iter().max_by(by)),
+    ] {
+        o.raw(",\"").raw(key).raw("\":");
+        match hit {
+            Some((s, v)) => {
+                o.raw("{\"sample\":").str(s);
+                o.raw(",\"pct\":").opt(mid.map(|m| 100.0 * v / m)).raw("}")
+            }
+            None => o.raw("null"),
+        };
+    }
+    o.raw("}");
 }
 
 /// The elements of `qc`: one for each nominal concentration of the QCs of a line.
