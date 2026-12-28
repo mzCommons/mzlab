@@ -155,18 +155,6 @@
     ],
     "seen": 1798470654
   },
-  "MENU-HAS-COST": {
-    "branch": "claude/menu-title-class",
-    "checkout": "79cd12f179d64621b165524f518012b8",
-    "created": 1798472224,
-    "expires": 1798479424,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-files-panel.css"
-    ],
-    "seen": 1798472224
-  },
   "MET-TARGET-PANEL": {
     "branch": "claude/project-thread-ocu9lj",
     "checkout": "b18957b28e9f416798be9a4307d7df39",
