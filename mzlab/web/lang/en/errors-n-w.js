@@ -376,5 +376,16 @@ I18N.add("en", {
   "err.read.mzLow": "The m/z {mz} is below 1: no ion has such a mass.",
   "err.read.rtForm": "“{text}” is not a time: after rt write one number or a range such as 4-5.",
   "err.zip.dense": "The files in this .zip would unpack from {packed} to {need} bytes, far more than measurement files do, so nothing was written. If you trust the archive, unzip it with another tool and open the files inside.",
-  "err.read.inchi": "“{text}” is not an InChI: it starts InChI=1S/ (or 1/) and a formula layer."
+  "err.read.inchi": "“{text}” is not an InChI: it starts InChI=1S/ (or 1/) and a formula layer.",
+  "err.peptide.syntax": "The peptide cannot be read at character {at} («{found}»). Write one-letter residues with each modification in brackets, for example EM[Oxidation]EVK.",
+  "err.peptide.unsupported": "mzLab does not read this part of the peptide notation yet: {feature}.",
+  "err.peptide.modification": "«{name}» is not a modification mzLab knows. Write its formula, [Formula:C2H2O], or its mass, [+42.0106].",
+  "err.peptide.differ": "The descriptions in [{text}] have different masses: keep one.",
+  "err.peptide.group": "The group #{label} must have one modification and at least one site, each site once.",
+  "err.peptide.negative": "The modifications take away more {element} than the peptide has.",
+  "err.peptide.noFormula": "Part of this peptide is written as a mass, so it has no formula and no isotope pattern.",
+  "err.peptide.charge": "{charge} is not a charge an ion can have.",
+  "err.peptide.noSite": "The peptide has no free site for all its modifications.",
+  "err.peptide.noMass": "Residue {residue} at position {at} has no mass: write the mass of the gap after it, for example X[+113.084].",
+  "err.peptide.forms": "This peptide can be written in more than {limit} ways: give the site of some modifications."
 });

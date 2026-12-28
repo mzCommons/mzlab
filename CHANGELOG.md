@@ -6,7 +6,12 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Fixed
+- **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
+- **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
+
 ### Added
+- Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 - **Waters UNIFI packages (`.uep`)** open on the site, in the app and in the CLI: each injection is a run of its own, with its low and high energy spectra, the lock mass channel, the traces and the lock mass correction, which the header of a scan tells. A package that was cut opens with what it holds. A package with ion mobility is told: mzLab does not read its drift times yet (#8738).
 
 ## [1.4.0] - 2026-12-28
