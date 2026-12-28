@@ -60,5 +60,27 @@
       "tests_e2e/e2e_statistica.py"
     ],
     "seen": 1798489083
+  },
+  "RELEASE-1.4.1": {
+    "branch": "claude/release-1.4.1-main",
+    "created": 1798489172,
+    "expires": 1798492772,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "CITATION.cff",
+      "Cargo.lock",
+      "Cargo.toml",
+      "codemeta.json",
+      "crates/mzlab-desktop/tauri.conf.json",
+      "docs/biotools.json",
+      "mzlab/__init__.py",
+      "mzlab/web/lr.js",
+      "mzlab/web/version.js",
+      "pyproject.toml",
+      "tools/banco_wasm/Cargo.lock"
+    ],
+    "seen": 1798489172
   }
 }
