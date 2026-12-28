@@ -203,6 +203,57 @@ def raw_owner(set_to: str | None = None) -> str:
         return ""
 
 
+# opens the file of argv[1] for reading, lets others do what argv[2] says (1 read, 2 write, 4 delete), and ends by itself with 7 after argv[3] seconds
+HOLDER = """import ctypes, sys, time
+f = ctypes.windll.kernel32.CreateFileW
+f.restype = ctypes.c_void_p
+h = f(sys.argv[1], 0x80000000, int(sys.argv[2]), None, 3, 0, None)
+print("no" if h in (None, ctypes.c_void_p(-1).value) else "open", flush=True)
+time.sleep(float(sys.argv[3]))
+sys.exit(7)"""
+
+
+def holder(app: Path, share: int, seconds: float) -> subprocess.Popen:
+    """Another program that has mzlab.exe open, like the services of Windows that check a new program (issue 9153)."""
+    # with a console of its own: Windows closes a console program with Ctrl+C, which would end this check too, without a word
+    p = subprocess.Popen([sys.executable, "-c", HOLDER, str(app), str(share), str(seconds)], stdout=subprocess.PIPE, text=True,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if (line := p.stdout.readline().strip()) != "open":
+        raise RuntimeError(f"mzlab.exe could not be held open: {line!r}")
+    return p
+
+
+def types_of_mzlab() -> list[str]:
+    import winreg
+    got = []
+    for ext in (".mzML", ".wiff", ".raw"):
+        try:
+            got.append(winreg.QueryValue(winreg.HKEY_CURRENT_USER, CLASSES + "\\" + ext))
+        except OSError:
+            got.append("")
+    return got
+
+
+def busy(pkg: Path, app: Path) -> list[str]:
+    """The program file is locked for good: the installer gives up, says so with its exit code, and leaves the installed version and its file types as they are."""
+    fails, was, types = [], app.read_bytes(), types_of_mzlab()
+    p = holder(app, 1, 600)
+    try:
+        code = subprocess.run([str(pkg), "/S"], timeout=300).returncode
+        if p.poll() is not None:
+            fails.append("the installer closed another program that had mzlab.exe open")
+    finally:
+        p.kill()
+        p.wait()
+    if code == 0:
+        fails.append("the program file was locked and the installer said that all went well")
+    if app.read_bytes() != was:
+        fails.append("an installer that gave up changed the program")
+    if (now := types_of_mzlab()) != types:
+        fails.append(f"an installer that gave up changed the file types from {types} to {now}")
+    return fails
+
+
 def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
     fails: list[str] = []
     lr, report = tmp / "Full scan 1.mzML", tmp / "report.json"
@@ -234,7 +285,13 @@ def run(new: Path, old: Path | None, tmp: Path, timeout: float) -> list[str]:
         (data_dir(home) / "window.json").write_text(json.dumps(saved), encoding="utf-8")
         conf = json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else {}
         settings.write_text(json.dumps(conf | {"risposta": "mai"}), encoding="utf-8")
+    reader = None
+    if WIN and old:
+        fails += busy(new, before)
+        reader = holder(before, 7, 6)
     app = install(new)
+    if reader and (code := reader.wait(60)) != 7:
+        fails.append(f"the installer closed another program that had mzlab.exe open (its exit code: {code})")
     if not app.is_file():
         return fails + [f"the installer left no {app}"]
     if WIN and (keys := copies()) != ["mzLab"]:
