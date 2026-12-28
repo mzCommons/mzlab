@@ -41,7 +41,7 @@ window.DESKDEF = (() => {
   const bind = (/** @type {HTMLElement} */ s) => {
     const b = /** @type {HTMLButtonElement | null} */ (s.querySelector("#uip-predef")), st = s.querySelector("#uip-predef-st");
     if (b) b.onclick = () => { s.remove(); dialog().then(w => w.ask(), () => {}); };
-    if (st) Promise.all([dialog(), T().core.invoke("assoc_types")]).then(([w, t]) => { st.textContent = w.status(t); }, () => {});
+    if (st) Promise.all([dialog(), T().core.invoke("assoc_get")]).then(([w, t]) => { if (t.groups) st.textContent = w.status(t); }, () => {});
   };
 
   if (live()) {

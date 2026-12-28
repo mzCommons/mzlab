@@ -5,14 +5,14 @@ of the system (done, Windows settings, macOS, nobody else, errors), the question
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
-FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__open = {files: [], ask: false}; window.__handlers = {}; window.__ups = []; window.__sys = 'win'; window.__stuck = []; window.__fail = ''; window.__types = {open: [10, 10, ''], thermo: [0, 1, 'Photo viewer'], sciex: [1, 3, ''], other: [0, 2, 'Scan tool']}; window.__left = [];
+FAKE = """window.MZLAB_DESKTOP = true; window.__calls = []; window.__open = {files: [], ask: false}; window.__handlers = {}; window.__ups = []; window.__sys = 'win'; window.__old = null; window.__stuck = []; window.__fail = ''; window.__types = {open: [10, 10, ''], thermo: [0, 1, 'Photo viewer'], sciex: [1, 3, ''], other: [0, 2, 'Scan tool']}; window.__left = [];
 window.__table = () => ({system: window.__sys, groups: Object.entries(window.__types).map(([id, [on, n, by]]) => ({id, kinds: Array.from({length: n}, (_, i) => '.' + id + i), on, by: by && on < n ? [by] : []})), left: window.__left});
 window.__start = false; window.__starts = 0; 
 window.MZLAB_TOFILE = f => ({ fake: f.name, id: f.id });
 window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push(a && a.answer ? c + ':' + a.answer : a && a.ids ? c + ':' + a.ids.join('+') + ':' + a.on : c);
     if (c === 'take_opened') { const o = window.__open; window.__open = {files: [], ask: false}; return o; }
-    if (c.startsWith('assoc_') && c !== 'assoc_get' && window.__fail) throw window.__fail;
-    if (c === 'assoc_types') return {...window.__table(), left: []};
+    if (c.startsWith('assoc_') && !(a && a.start) && window.__fail) throw window.__fail;
+    if (c === 'assoc_get' && !(a && a.start)) return window.__old || {...window.__table(), left: []};
     if (c === 'assoc_set') { window.__left = []; for (const id of a.ids) { const g = window.__types[id]; if (window.__stuck.includes(id)) window.__left.push('.' + id + '0'); else g[0] = a.on ? g[1] : 0; } return window.__table(); }
     if (c === 'assoc_get' && a && a.start) window.__starts++;
     if (c === 'assoc_get') return {due: !!(a && a.start && window.__start)};
@@ -110,7 +110,7 @@ try:
             assert t(key, types=".thermo0") in pg.inner_text("#predef-msg"), pg.inner_text("#predef-msg")
             assert pg.is_checked(sw("thermo")) == (not on), "the switch shows what the system says"
         def windows():
-            stuck("win", True, "predef.left.win"); pg.click(B("predef.win.open")); called("assoc_settings")
+            stuck("win", True, "predef.left.win"); pg.click(B("predef.win.open")); called("assoc_answer:settings")
             pg.evaluate("() => { window.__types.thermo[0] = 1; dispatchEvent(new Event('focus')); }")
             pg.wait_for_function("document.getElementById('predef-msg').textContent === ''"); assert pg.is_checked(sw("thermo"))
             pg.click(B("predef.done")); gone()
@@ -123,13 +123,13 @@ try:
             pg.keyboard.press("Escape"); gone(); pg.evaluate("() => { window.__sys = 'win'; }")
         step("macOS and Linux: what did not change is named, with the reason", others)
         def errors():
-            for why, key in (("no mzlab.desktop file", "predef.cannot"), ("Command assoc_types not found", "predef.old"), ("access denied", None)):
-                pg.evaluate("w => { window.__fail = w; }", why); pg.evaluate("DESKDEF.ask()")
+            for why, key in (("no mzlab.desktop file", "predef.cannot"), ("old", "predef.old"), ("access denied", None)):
+                pg.evaluate("w => { window.__fail = w === 'old' ? '' : w; window.__old = w === 'old' ? {answer: null, count: 0, standing: 'other'} : null; }", why); pg.evaluate("DESKDEF.ask()")
                 assert dlg() is None, "no question when there is nothing to choose"
                 pg.evaluate("loadScript('predefinito-dialogo.js').then(() => DESKDEFDLG.ask())"); pg.wait_for_selector("#predefdlg[open]")
                 assert (t(key) if key else t("predef.error", detail=why)) in pg.inner_text("#predefdlg")
                 pg.click(B("predef.done")); gone()
-            pg.evaluate("() => { window.__fail = ''; }")
+            pg.evaluate("() => { window.__fail = ''; window.__old = null; }")
         step("a copy that is not installed, an older app and an error each say so", errors)
         def at_start():
             pg.wait_for_function("window.__starts > 0")   # the page asks by itself 3 s after the load: let that go by, or it shows a second dialog in the middle of this step
@@ -154,7 +154,7 @@ try:
         step("the settings row names what opens with mzLab and opens the same window, without the question", settings_row)
         def settings_row_silent():
             types(thermo=[0, 1, ""]); pg.evaluate("window.__calls = []")
-            pg.click("#np-set"); pg.wait_for_selector("#uip-predef"); called("assoc_types"); frames(pg, 2)
+            pg.click("#np-set"); pg.wait_for_selector("#uip-predef"); called("assoc_get"); frames(pg, 2)
             assert pg.evaluate("(e => [e.textContent, e.offsetHeight])(document.getElementById('uip-predef-st'))") == ["", 0], "a row with nothing to say draws an empty box"
             pg.keyboard.press("Escape")
         step("when nothing opens with mzLab the settings row shows no empty box", settings_row_silent)

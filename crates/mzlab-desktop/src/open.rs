@@ -123,40 +123,46 @@ fn standing(app: &AppHandle) -> Standing {
     assoc::standing_of(assoc_os::seen(&app.config().identifier).ok().as_deref())
 }
 
-/// `due`: the question «Open data files with mzLab» is due at this start (never when mzLab already opens the usual files, or the system gives no answer).
-/// With `start` the page says it has just started: the start is counted once per process (a reload of the page is not another start).
+/// The groups of file types and who opens them now. With `start` the page says it has just started, and the answer is `due`: the question
+/// «Open data files with mzLab» is due (never when mzLab already opens the usual files, or the system gives no answer).
 #[tauri::command(async)]
-pub fn assoc_get(app: AppHandle, start: Option<bool>) -> serde_json::Value {
-    static COUNTED: AtomicBool = AtomicBool::new(false);
-    let first = start == Some(true) && !COUNTED.swap(true, Ordering::Relaxed);
-    let mut due = false;
-    if let Some(d) = data_dir(&app).ok().filter(|_| first) {
-        let mut c = libraries::read_config(&d);
-        if c.risposta == Some(NoticeAnswer::Yes) {
-            assoc_os::follow();
-        }
-        due = opening::record_launch(&mut c) && standing(&app) == Standing::Other;
-        let _ = libraries::write_config(&d, &c);
+pub fn assoc_get(app: AppHandle, start: Option<bool>) -> Result<serde_json::Value, String> {
+    if start == Some(true) {
+        return Ok(serde_json::json!({ "due": started(&app) }));
     }
-    serde_json::json!({ "due": due })
-}
-
-/// An answer to the question that changes no type: "mai" (never ask again) or "no" (not now: the counter goes on).
-#[tauri::command]
-pub fn assoc_answer(app: AppHandle, answer: String) -> Result<(), String> {
-    let r = match answer.as_str() {
-        "mai" => Some(NoticeAnswer::Never),
-        "no" => None,
-        _ => return Err("bad answer".into()),
-    };
-    save_config(&app, |c| opening::answer_notice(c, r))
-}
-
-/// The groups of file types and who opens them now.
-#[tauri::command(async)]
-pub fn assoc_types(app: AppHandle) -> Result<Table, String> {
     let seen = assoc_os::seen(&app.config().identifier)?;
-    Ok(assoc::table(assoc_os::SYSTEM, &seen, None))
+    serde_json::to_value(assoc::table(assoc_os::SYSTEM, &seen, None)).map_err(|e| e.to_string())
+}
+
+/// Counts the start once per process (a reload of the page is not another start) and says whether the question is due.
+fn started(app: &AppHandle) -> bool {
+    static COUNTED: AtomicBool = AtomicBool::new(false);
+    if COUNTED.swap(true, Ordering::Relaxed) {
+        return false;
+    }
+    let Ok(d) = data_dir(app) else {
+        return false;
+    };
+    let mut c = libraries::read_config(&d);
+    if c.risposta == Some(NoticeAnswer::Yes) {
+        assoc_os::follow();
+    }
+    let due = opening::record_launch(&mut c);
+    let _ = libraries::write_config(&d, &c);
+    due && standing(app) == Standing::Other
+}
+
+/// The buttons that change no type: "mai" (never ask again), "no" (not now: the counter goes on), "settings" (Windows: the page of mzLab in the default apps).
+#[tauri::command(async)]
+pub fn assoc_answer(app: AppHandle, answer: String) -> Result<(), String> {
+    match answer.as_str() {
+        "mai" => save_config(&app, |c| {
+            opening::answer_notice(c, Some(NoticeAnswer::Never))
+        }),
+        "no" => Ok(()),
+        "settings" => assoc_os::open_settings(),
+        _ => Err("bad answer".into()),
+    }
 }
 
 /// Turns the groups `ids` on or off and gives the new table. A choice made here also ends the question.
@@ -174,12 +180,6 @@ pub fn assoc_set(app: AppHandle, ids: Vec<String>, on: bool) -> Result<Table, St
     done?;
     let seen = assoc_os::seen(&id)?;
     Ok(assoc::table(assoc_os::SYSTEM, &seen, Some((&ids, on))))
-}
-
-/// Windows: opens the page of mzLab in the default apps.
-#[tauri::command(async)]
-pub fn assoc_settings() -> Result<(), String> {
-    assoc_os::open_settings()
 }
 
 /// Registered first: a second launch (double click on a file with the app open) gives its arguments to this window and exits.
