@@ -1,17 +1,4 @@
 {
-  "CAL-9060": {
-    "branch": "codex/qualifier-9060",
-    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
-    "created": 1798450369,
-    "expires": 1798536769,
-    "lease": 86400,
-    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
-    "paths": [
-      "crates/mzlab-ops/src/run/table/curve_ratio.rs",
-      "crates/mzlab-ops/src/run/table/curve_ratio_tests.rs"
-    ],
-    "seen": 1798450369
-  },
   "FLOW-KINETICS-STATE-CONTRACT": {
     "branch": "ag/flow-kinetics-state-contract",
     "created": 1798393391,
