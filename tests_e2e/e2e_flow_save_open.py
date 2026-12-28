@@ -2,7 +2,7 @@
 the same run folder; Last results after a reload and Open a result in a browser that never ran it show the same rows and keys; without the raw files the page says so; a decision of `table attrib` comes back; a damaged file and one dropped on Data. The spectra for SIRIUS and GNPS2 carry the row IDs of the table and are the files of `mzlab-cli table spectra`, and their result tables (invented) come back on those rows, in the saved file too.
 Builds the site and the .wasm (needs cargo and wasm-bindgen: SKIP without). Run from the repo root: python3 tests_e2e/e2e_flow_save_open.py"""
 # covers: flow/lazy/flow-button-package.js, flow/lazy/flow-button-programs.js, flow/lazy/worker-flow-package.js, flow/lazy/worker-flow-wasm.js, flow/lazy/flow-button-result.js, mzlab/web/tpmine-loader.js
-import base64, json, os, re, shutil, subprocess, sys, tempfile, threading, urllib.request
+import base64, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
@@ -58,11 +58,18 @@ try:
             if files: pg.get_by_label("All signals").check()   # the example files propose their molecule
             return pg
         def rows(pg):
-            """Every row of the table: its key and what the user reads."""
+            """Every row of the table: its key and what the user reads. The drawings of the second column come later, one at a time and only in view: `drawings` compares them."""
             expect(pg.locator("#flow-review .flow-table tbody tr").first).to_be_visible(timeout=120000)
             more = pg.get_by_role("button", name="Show more")
             while more.is_visible(): more.click()
-            return pg.locator("#flow-review .flow-table tbody tr").evaluate_all("all => all.map(r => [r.dataset.uid, ...[...r.cells].map(c => c.innerText + '|' + c.title)])")
+            return pg.locator("#flow-review .flow-table tbody tr").evaluate_all("all => all.map(r => [r.dataset.uid, ...[...r.cells].filter(c => !c.matches('.tp-preview')).map(c => c.innerText + '|' + c.title)])")
+        def drawings(one, two):
+            """Both pages end with the same drawings beside the same rows."""
+            said = lambda pg: pg.locator("#flow-review td.tp-preview > button").evaluate_all("all => all.map(b => [b.closest('tr').dataset.uid, b.getAttribute('aria-label')])")
+            for pg in (one, two): pg.locator("#flow-review .flow-table tbody tr").first.scroll_into_view_if_needed()
+            end = time.monotonic() + 60
+            while (not said(one) or said(one) != said(two)) and time.monotonic() < end: lib.frames(one); lib.frames(two)
+            assert said(one) and said(one) == said(two), (said(one), said(two))
         def save(pg):
             pg.get_by_role("tab", name="Export").click()
             with pg.expect_download() as d: pg.get_by_role("button", name="Save result").click()
@@ -122,7 +129,7 @@ try:
             word = json.loads((folder / "parent.json").read_text())["name"]; assert word and before[0][1].startswith(word), before[0]
             o = cli("flow", "save", folder / "run", "--out", tmp / "tp.flowpkg", "--json"); assert o.returncode == 0, o.stderr[-900:]
             assert data == (tmp / "tp.flowpkg").read_bytes(), "Save result does not give the file of flow save"
-            other = page(); pick(other, "kept.flowpkg", data); assert rows(other) == before; assert save(other)[1] == data
+            other = page(); pick(other, "kept.flowpkg", data); assert rows(other) == before; drawings(pg, other); assert save(other)[1] == data
             pg.context.close(); other.context.close()
         step("a search for products opens again with the name of its molecule", molecule)
 
