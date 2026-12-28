@@ -251,5 +251,16 @@
   "err.read.mzLow": "Engine error message of the text reader; {mz} = the m/z read.",
   "err.read.rtForm": "Engine error message of the text reader; {text} = the text typed.",
   "err.zip.dense": "The kept files would inflate to more than 4 GiB and 250 times their packed size, as no measurement file does; {packed} and {need} are numbers of bytes. In `file unzip`, --max-bytes lifts it.",
-  "err.read.inchi": "Engine error message of the text reader; {text} = the text typed."
+  "err.read.inchi": "Engine error message of the text reader; {text} = the text typed.",
+  "err.peptide.syntax": "Peptide error; {at} = position of the character, from 1; {found} = the character, empty at the end of the text.",
+  "err.peptide.unsupported": "Peptide error; {feature} = a fixed word of docs/agenti/peptide.md (crosslink, chimeric, adduct, negativeCharge...), not translated.",
+  "err.peptide.modification": "Peptide error; {name} = the text between the brackets.",
+  "err.peptide.differ": "Peptide error; {text} = the text between the brackets.",
+  "err.peptide.group": "Peptide error; {label} = the label written by the user, without #.",
+  "err.peptide.negative": "Peptide error; {element} = element symbol.",
+  "err.peptide.noFormula": "Peptide error; No placeholders.",
+  "err.peptide.charge": "Peptide error; {charge} = the number given.",
+  "err.peptide.noSite": "Peptide error; No placeholders.",
+  "err.peptide.noMass": "Peptide error; {residue} = one-letter code (X); {at} = position in the sequence, from 1.",
+  "err.peptide.forms": "Peptide error; {limit} = the most forms listed."
 }

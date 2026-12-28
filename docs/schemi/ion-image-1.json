@@ -100,6 +100,37 @@
       ],
       "description": "px: the pixel numbers of the file; mm: the place of the stage"
     },
+    "pixel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "description": "only when the file states it (imzML): width and height of a pixel in micrometres; a step of n is n pixels",
+      "properties": {
+        "x": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "y": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "z": {
+      "type": "number",
+      "description": "only in an image of several sections (3D, depth profile): the section shown"
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "number"
+      },
+      "description": "only in an image of several sections: all of them, in order"
+    },
     "x": {
       "type": "object",
       "additionalProperties": false,
@@ -144,6 +175,25 @@
         }
       }
     },
+    "merged": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "description": "only when the image is over 2500 columns or rows: the step of the file, smaller than that of x or y. A value is then the mean of the pixels put together",
+      "properties": {
+        "x": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "y": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
     "scans": {
       "type": "integer",
       "minimum": 1,
@@ -161,6 +211,11 @@
       "type": "string",
       "contentEncoding": "base64",
       "description": "intensity of each pixel, the mean of its scans; NaN where nothing was acquired"
+    },
+    "raw": {
+      "type": "string",
+      "contentEncoding": "base64",
+      "description": "only with norm tic: the intensity before the division, laid out as data"
     },
     "scan": {
       "type": "string",
