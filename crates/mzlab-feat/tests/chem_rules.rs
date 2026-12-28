@@ -285,16 +285,15 @@ fn gas_loss_report_keeps_one_ion_with_alternatives_and_linked_sources() {
     }
 }
 
-#[test]
-fn loss_report_requires_measured_edges_and_matching_scan_ancestry() {
+fn gas_path_fixture(
+    a: &str,
+    b: &str,
+    c: &str,
+) -> (mzlab_core::msngraph::Graph, mzlab_core::msntree_build::Tree) {
     use mzlab_core::elements::{mass, parse_formula, ELECTRON};
-    use mzlab_core::json::parse;
-    use mzlab_core::msngraph::{build, Activation, DirectFragment, Graph, Input, Options, Spettro};
-    use mzlab_core::msntree_build::{tree_of, Grouping, Tree};
-    use mzlab_feat::chem::loss_report::{observed_report, Acquired};
-
+    use mzlab_core::msngraph::{build, Input, Options, Spettro};
+    use mzlab_core::msntree_build::{tree_of, Grouping};
     let ion = |f: &str| mass(&parse_formula(f).unwrap()) - ELECTRON;
-    let (a, b, c) = ("C3H8NO", "C3H5O", "C2H5");
     let path = [
         (ion(a), "HCD".to_owned(), 25.0),
         (ion(b), "CID".to_owned(), 30.0),
@@ -320,6 +319,17 @@ fn loss_report_requires_measured_edges_and_matching_scan_ancestry() {
             ..Options::default()
         },
     );
+    (graph, tree)
+}
+
+#[test]
+fn loss_report_requires_measured_edges_and_matching_scan_ancestry() {
+    use mzlab_core::json::parse;
+    use mzlab_core::msngraph::{Activation, DirectFragment, Graph};
+    use mzlab_core::msntree_build::Tree;
+    use mzlab_feat::chem::loss_report::{observed_report, Acquired};
+    let (a, b, c) = ("C3H8NO", "C3H5O", "C2H5");
+    let (graph, tree) = gas_path_fixture(a, b, c);
     let edge = |level| {
         graph
             .edges
