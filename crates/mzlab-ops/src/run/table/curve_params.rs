@@ -6,6 +6,7 @@ use mzlab_core::error::{Error, Result};
 use mzlab_core::flow::states;
 use mzlab_core::json::Value;
 
+use super::curve_read::{Resp, Std};
 use super::quant::param;
 
 /// The resolved parameters.
@@ -217,6 +218,24 @@ impl Settings {
     pub(super) fn exclusions_of(&self, a: &str) -> Vec<(String, String)> {
         let hits = self.exclude.iter().filter(|(ea, _, _)| ea == a);
         hits.map(|(_, s, why)| (s.clone(), why.clone())).collect()
+    }
+}
+
+/// Only the historical pipe syntax of `exclude` allowed padding. Exact sample names win.
+pub(super) fn trim_excluded(
+    params: &[(String, Value)],
+    set: &mut Settings,
+    resp: &[Resp],
+    stds: &[Std],
+) {
+    let piped = |(k, v): &(String, Value)| k == "exclude" && v.str().is_some_and(|s| !s.is_empty());
+    if !params.iter().any(piped) {
+        return;
+    }
+    for (_, sample, _) in &mut set.exclude {
+        if !resp.iter().any(|r| r.sample == *sample) && !stds.iter().any(|s| s.sample == *sample) {
+            *sample = sample.trim().to_owned();
+        }
     }
 }
 

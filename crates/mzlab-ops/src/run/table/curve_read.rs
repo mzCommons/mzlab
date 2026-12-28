@@ -112,20 +112,12 @@ pub(super) struct Resp {
 }
 
 impl Resp {
-    /// `n` integrated peaks of one analyte in one sample.
-    fn several(analyte: String, sample: String, n: usize) -> Resp {
-        Resp {
-            ratio: Default::default(),
-            precursor: None,
-            analyte,
-            sample,
-            signal: None,
-            snr: None,
-            peak: None,
-            bad_snr: None,
-            several: n,
-            seen_snr: None,
-        }
+    /// One more integrated peak of this analyte in this sample: nothing says which one is the analyte. It stays a channel of its precursor.
+    fn again(&mut self) {
+        self.several = self.several.max(1) + 1;
+        self.ratio = Default::default();
+        (self.signal, self.snr, self.bad_snr, self.seen_snr) = (None, None, None, None);
+        self.peak = None;
     }
 }
 
@@ -222,7 +214,7 @@ pub(super) fn parse_responses(
         if let Some(r) = twin {
             // a table of integrations (it has bounds) holds every peak of a channel, an isomer too; a table written by hand has one row each
             if bounds[0].is_some() {
-                *r = Resp::several(analyte, s, r.several.max(1) + 1);
+                r.again();
                 continue;
             }
             return Err(Error::new("err.flow.curve.duplicate")

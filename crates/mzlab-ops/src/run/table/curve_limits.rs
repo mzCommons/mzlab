@@ -110,6 +110,9 @@ pub(super) fn warnings(run: &Run<'_>) -> Vec<String> {
         "warn.flow.curve.unmatched",
         "warn.flow.curve.several",
         "warn.flow.curve.batches",
+        "warn.flow.curve.highest",
+        "warn.flow.curve.blank",
+        "warn.flow.curve.ionRatio",
     ];
     let on = [
         run.warn[0],
@@ -125,6 +128,9 @@ pub(super) fn warnings(run: &Run<'_>) -> Vec<String> {
         reason("unmatched_peak"),
         reason("several_peaks"),
         reason("batches_together"),
+        reason("highest_standard_low"),
+        reason("blank_high"),
+        reason("ion_ratio_failed"),
     ];
     keys.iter()
         .zip(on)

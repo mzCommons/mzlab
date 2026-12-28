@@ -103,5 +103,8 @@ I18N.add("en", {
 "flow.cal.why.ambiguousRoot": "two concentrations match",
 "flow.cal.why.unitConverted": "unit converted to the line's",
 "flow.cal.why.batchesTogether": "one line for the standards of several batches",
-"flow.cal.why.noBatch": "no batch in the sample table"
+"flow.cal.why.noBatch": "no batch in the sample table",
+"flow.cal.why.highestLow": "highest standard reads low on the line of the others",
+"flow.cal.why.blankHigh": "blank over 20% of the lowest standard",
+"flow.cal.why.ionRatio": "ion ratio outside ±40%"
 });
