@@ -1,16 +1,4 @@
 {
-  "FLOW-F1-AGGREGATION": {
-    "branch": "codex/tim-f1-9069",
-    "checkout": "6c5730a32e59422bbdbe5d7ad10e1af9",
-    "created": 1798471139,
-    "expires": 1798485539,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/f1_audit.rs"
-    ],
-    "seen": 1798471139
-  },
   "INSTALLER-HANG": {
     "branch": "claude/installer-closes-only-mzlab-179846833612998",
     "checkout": "58b74e8907604742a94636c56fa3d09a",
