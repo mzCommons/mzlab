@@ -59,19 +59,5 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798393473
-  },
-  "TP-MAP-8984": {
-    "branch": "codex/tp-map-8984",
-    "checkout": "f0d73334ef4a4e898c7a8da28570c561",
-    "created": 1798432439,
-    "expires": 1798446839,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-feat/src/flow_scheme/evidence.rs",
-      "crates/mzlab-feat/src/flow_scheme/evidence/mapping.rs",
-      "crates/mzlab-feat/tests/scheme.rs"
-    ],
-    "seen": 1798432439
   }
 }
