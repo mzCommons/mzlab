@@ -74,11 +74,10 @@ fn a_damaged_record_leaves_out_its_scan_only() {
     let r = read(f);
     let n = whole.scans.len();
     assert_eq!(r.losses, Losses::of(n, n - 1, WATERS_DAMAGED));
-    assert!(
-        !r.scans
-            .iter()
-            .any(|s| s.id == "function=1 process=0 scan=2")
-    );
+    assert!(!r
+        .scans
+        .iter()
+        .any(|s| s.id == "function=1 process=0 scan=2"));
     is_part(&r, &whole);
     assert!(
         r.method.contains("function 1: 1 damaged scans left out"),
@@ -380,18 +379,14 @@ fn a_list_shorter_than_the_traces_is_told() {
         "{method}"
     );
     f.retain(|m| m.0 != "_CHROMS.INF");
-    assert!(
-        read(f.clone())
-            .method
-            .contains("_CHROMS.INF missing, left out: _CHRO001.DAT, _CHRO002.DAT")
-    );
+    assert!(read(f.clone())
+        .method
+        .contains("_CHROMS.INF missing, left out: _CHRO001.DAT, _CHRO002.DAT"));
     // a gap in the numbers does not hide the traces after it
     f.retain(|m| m.0 != "_CHRO001.DAT");
-    assert!(
-        read(f)
-            .method
-            .contains("_CHROMS.INF missing, left out: _CHRO002.DAT")
-    );
+    assert!(read(f)
+        .method
+        .contains("_CHROMS.INF missing, left out: _CHRO002.DAT"));
 }
 
 #[test]
