@@ -114,7 +114,7 @@ def test_a_red_night_needs_its_cause_and_a_green_second_run():
 
 
 def test_red_tests_alone_prove_nothing_when_the_product_changed():
-    """1.4.0 went out on a commit that no whole night had seen: only the red tests of an older night had run on it."""
+    """A version went out on a commit that no whole night had seen: only the red tests of an older night had run on it."""
     told = {"night": night("failure"), "stops": [issue("closed", "night:70")]}
     other = {MAIN: ["mzlab/web/tabs.js"], HEAD: ["mzlab/web/tabs.js"]}
     for over in ({"reds": [again()]}, {"reds": []}, {"reds": [again()], "product": {}}):
