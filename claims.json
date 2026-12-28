@@ -1,15 +1,4 @@
 {
-  "AG-MAP-MEM-STRIP": {
-    "branch": "ag/map-mem-strip",
-    "created": 1798501865,
-    "expires": 1798516265,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/maptiles.rs"
-    ],
-    "seen": 1798501865
-  },
   "FIGURE-VECTOR-PARITY": {
     "branch": "codex/figure-vector-parity-9087",
     "checkout": "ce9dddc119794aaa809da34afa8f71b7",
