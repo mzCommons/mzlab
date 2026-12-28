@@ -15,23 +15,24 @@ integrity; 4 input missing or unreadable; 5 selector not found (sample, channel,
 
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference
-       mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
+       mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions, XICs, MS1, MS2
-       mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots
-       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   feature HTML card
+       mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]   a feature's slots
+       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json]   feature HTML card
        mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--dry-run]   tags on rows
        mzlab-cli table mobility TABLE FILE...   rows' CCS
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
        mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]   MS2 for GNPS2, SIRIUS
-       mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
-       mzlab-cli table products TABLE.mzfeat [--samples FILE.json] [--out PATH]   transformation products
-       mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   feature over time
+       mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv]   attribution CSV
+       mzlab-cli table products TABLE.mzfeat [--samples FILE.json]   transformation products
+       mzlab-cli table qc TABLE.mzfeat   quality control
+       mzlab-cli table kinetics TABLE.mzfeat --id N   feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs
-       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same mass in ESI+/ESI-
-       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   two tables by row
+       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...]   same mass in ESI+/ESI-
+       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
-       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]   series tables as targets
+       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]   series as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
@@ -60,7 +61,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels
        mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
-       mzlab-cli file verify OUT.wiff --against SRC.wiff...   output equals sources?
+       mzlab-cli file verify OUT.wiff --against SRC.wiff...   equals sources?
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--out PATH]   Thermo sequence rows
@@ -128,7 +129,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method vs file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
-       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   HR peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
@@ -170,7 +171,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
-       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
@@ -230,23 +231,24 @@ integrity; 4 input missing or unreadable; 5 selector not found (sample, channel,
 
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference
-       mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
+       mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions, XICs, MS1, MS2
-       mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots
-       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   feature HTML card
+       mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]   a feature's slots
+       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json]   feature HTML card
        mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--dry-run]   tags on rows
        mzlab-cli table mobility TABLE FILE...   rows' CCS
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
        mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]   MS2 for GNPS2, SIRIUS
-       mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
-       mzlab-cli table products TABLE.mzfeat [--samples FILE.json] [--out PATH]   transformation products
-       mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   feature over time
+       mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv]   attribution CSV
+       mzlab-cli table products TABLE.mzfeat [--samples FILE.json]   transformation products
+       mzlab-cli table qc TABLE.mzfeat   quality control
+       mzlab-cli table kinetics TABLE.mzfeat --id N   feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs
-       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same mass in ESI+/ESI-
-       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   two tables by row
+       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...]   same mass in ESI+/ESI-
+       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
-       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]   series tables as targets
+       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]   series as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
@@ -275,7 +277,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels
        mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
-       mzlab-cli file verify OUT.wiff --against SRC.wiff...   output equals sources?
+       mzlab-cli file verify OUT.wiff --against SRC.wiff...   equals sources?
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--out PATH]   Thermo sequence rows
@@ -343,7 +345,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method vs file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
-       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   HR peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
@@ -385,7 +387,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
-       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
@@ -445,23 +447,24 @@ integrity; 4 input missing or unreadable; 5 selector not found (sample, channel,
 
 usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset OFFSET] [--rt-ref MZ@RT[:S]] [--report PATH] [--dry-run] [--out PATH] [--notes PATH] [--preset auto|pos|neg | --params FILE.json]   non-targeted feature table
        mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]   feature vs reference
-       mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence per ion
+       mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry-run] [--out PATH]   PFAS evidence
        mzlab-cli table row TABLE.mzfeat (--id N|LIST|all | --mz VALUE) [--rt MIN] [--samples FILE.json] [--links F] [--traces --index DIR] [--ppm P] [--dry-run] [--out PATH]   row, ions, XICs, MS1, MS2
-       mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F] [--out PATH]   a feature's slots
-       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json] [--out PATH]   feature HTML card
+       mzlab-cli table slots TABLE.mzfeat --id N [--links F] [--pillars F]   a feature's slots
+       mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR] [--ppm P] [--decisions F] [--uv F] [--json]   feature HTML card
        mzlab-cli table tag TABLE.mzfeat [--id N] [--add WORD] [--remove WORD] [--undo] [--list] [--dry-run]   tags on rows
        mzlab-cli table mobility TABLE FILE...   rows' CCS
        mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table
        mzlab-cli table spectra TABLE --index DIR [--format mgf|unit|sirius] [--json]   MS2 for GNPS2, SIRIUS
-       mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv] [--out PATH]   attribution CSV
-       mzlab-cli table products TABLE.mzfeat [--samples FILE.json] [--out PATH]   transformation products
-       mzlab-cli table kinetics TABLE.mzfeat --id N [--out PATH]   feature over time
+       mzlab-cli table long FILE --kind areas|cells|candidates|decisions|fbmn [--table NAME] [--tsv]   attribution CSV
+       mzlab-cli table products TABLE.mzfeat [--samples FILE.json]   transformation products
+       mzlab-cli table qc TABLE.mzfeat   quality control
+       mzlab-cli table kinetics TABLE.mzfeat --id N   feature over time
        mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]   row UV spectrum
        mzlab-cli table pair POS.csv NEG.csv [--set NAME=VALUE...] [--json] [--out PATH]   polarity pairs
-       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]   same mass in ESI+/ESI-
-       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv] [--out PATH]   two tables by row
+       mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...]   same mass in ESI+/ESI-
+       mzlab-cli table diff FILE_A FILE_B [--samples F] [--set N=V...] [--format json|csv]   two tables by row
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--standards GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets per file
-       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]   series tables as targets
+       mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--out PATH]   series as targets
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--out PATH]   parameters from data
        mzlab-cli quant ion-ratio FILE... --standards NAMES [--targets LIST | --rt-tol MIN] [--json] [--out PATH]   Ion-ratio 2002/657
        mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitation
@@ -490,7 +493,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels
        mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache
        mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents
-       mzlab-cli file verify OUT.wiff --against SRC.wiff...   output equals sources?
+       mzlab-cli file verify OUT.wiff --against SRC.wiff...   equals sources?
        mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   page view of a file
        mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1
        mzlab-cli file sequence FILE.sld [--out PATH]   Thermo sequence rows
@@ -558,7 +561,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]   panels as CSV
        mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   method vs file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
-       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files by link
+       mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]   public files
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   HR peaks
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   SIM/MRM peaks
        mzlab-cli peak noise TRACE.csv|- [--rt A,B] [--set NAME=VALUE...] [--ions] [--scan-type K]   noise floor, S/N
@@ -600,7 +603,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol check REQUEST.json|-   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z
        mzlab-cli mol fukui REQUEST.json|-   Fukui indices
-       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   changed sites vs reactivity
+       mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]   sites vs reactivity
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds
        mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card
        mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 check
