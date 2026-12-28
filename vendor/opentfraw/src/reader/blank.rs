@@ -56,10 +56,12 @@ pub(super) fn end_of_copy<R: Read + Seek>(
     for &addr in addrs.iter().filter(|&&a| a != 0 && a < len) {
         r.seek_to(addr)?;
         let header = RunHeader::read(r, version);
-        if end < r.position() {
+        // a structure past the end of the file is a plain cut, which the other checks already say
+        let Ok(h) = header else { continue };
+        // the last bytes of a header can be 0: its own address, near its end, never is
+        if end < r.position() && h.own_addr == 0 {
             return Ok(Some(end));
         }
-        let Ok(h) = header else { continue };
         let scans = u64::from(compute_num_scans(
             h.sample_info.first_scan_number,
             h.sample_info.last_scan_number,
@@ -70,7 +72,9 @@ pub(super) fn end_of_copy<R: Read + Seek>(
         }
         let rows = h.scan_index_addr.saturating_add(scans.saturating_mul(row));
         let (events, trailer) = (h.scan_trailer_addr, h.scan_params_addr);
-        let blank_event = events > addr && trailer > events + event && end <= trailer - event;
+        let blank_event = events > addr
+            && (events + event + 1..=len).contains(&trailer)
+            && end <= trailer - event;
         if (rows <= len && end <= rows - row) || blank_event {
             return Ok(Some(end));
         }
