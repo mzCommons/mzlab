@@ -82,9 +82,37 @@
     // under the bonds, over the white ground the engine draws first
     const ground = svg.querySelector("rect");
     if (ground && ground.parentNode === svg) ground.after(halo, edit); else svg.prepend(halo, edit);
-    return { svg, at, unit, light: (/** @type {number[]} */ atoms) => paint(halo, atoms, 1, PIECE, "tp-piece") };
+    return { svg, at, unit, bonds: doc.bonds, light: (/** @type {number[]} */ atoms) => paint(halo, atoms, 1, PIECE, "tp-piece") };
   }
 
+  /** @param {any} drawing @param {number[]} atoms */
+  function bracket({ svg, at, unit, bonds }, atoms) {
+    if (!atoms.length || !(unit > 0 && Number.isFinite(unit))) return;
+    if (atoms.some(i => !Number.isInteger(i) || !Number.isFinite(at[i]?.[0]) || !Number.isFinite(at[i]?.[1]))) return;
+    // Never span disjoint alternatives with a single bracket.
+    const remaining = new Set(atoms), stack = [atoms[0]];
+    while (stack.length) {
+      const i = stack.pop();
+      if (i === undefined || !remaining.delete(i)) continue;
+      for (const [a, b] of bonds || []) {
+        if (a === i && remaining.has(b)) stack.push(b);
+        if (b === i && remaining.has(a)) stack.push(a);
+      }
+    }
+    if (remaining.size) return;
+    const xs = atoms.map(i => at[i][0]), ys = atoms.map(i => at[i][1]);
+    const pad = unit * .55, x = Math.min(...xs) - pad, y = Math.min(...ys) - pad;
+    const right = Math.max(...xs) + pad, bottom = Math.max(...ys) + pad;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M${x + pad} ${y}H${x}V${bottom}h${pad} M${right - pad} ${y}H${right}V${bottom}h${-pad}`);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#924400");
+    path.setAttribute("stroke-width", String(unit * .1));
+    path.setAttribute("stroke-dasharray", unit * .25 + " " + unit * .15);
+    path.setAttribute("pointer-events", "none");
+    path.setAttribute("aria-hidden", "true");
+    svg.append(path);
+  }
   U.productPicture = picture;
   /** The table of the peaks, by what they say, and the buttons that name the marks of the figure and go to their peaks. @param {any[][]} sides @param {number} digits @param {string} charge @param {(key: string, keep: boolean) => void} light @param {number} unexplained */
   function table(sides, digits, charge, light, unexplained) {
@@ -307,5 +335,5 @@
   /** Whether the atoms the other method points at (`sites/1`) all lie outside what is said here. @param {any} said @param {number[]} atoms */
   const contrary = (said, atoms) => atoms.length > 0 && said.answer !== "open" && !atoms.some(i => said.zone.atoms.includes(i));
 
-  U.structures = { answer, part, contrary, parentDrawing };
+  U.structures = { answer, part, contrary, parentDrawing, bracket };
 })();
