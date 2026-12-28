@@ -28,7 +28,7 @@ fn answer(more: &str, files: &[(&str, f64)]) -> String {
     s.answer()
 }
 
-fn version<'a>(doc: &'a Value, run: usize, k: usize) -> &'a Value {
+fn version(doc: &Value, run: usize, k: usize) -> &Value {
     let peptide = doc.get("runs").unwrap().at(run).unwrap();
     let peptide = peptide.get("peptides").unwrap().at(0).unwrap();
     peptide.get("versions").unwrap().at(k).unwrap()

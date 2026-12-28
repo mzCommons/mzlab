@@ -81,7 +81,7 @@ fn runs(p: &Parsed) -> Result<(Vec<Picked>, String)> {
     if files.is_empty() {
         return Err(usage("quant peptides needs one or more files"));
     }
-    for f in files.iter().filter(|f| !f.exists()) {
+    if let Some(f) = files.iter().find(|f| !f.exists()) {
         return Err(Error::new("err.session.fileNotFound").with("name", f.display()));
     }
     let Some(list) = p.get("--sample") else {
