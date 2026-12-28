@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        n: [photo 1, photo 2]
+        n: [photo a1, photo b1, photo a2, photo b2]
     name: ${{ matrix.n }}
     runs-on: windows-latest
     timeout-minutes: 32
@@ -37,13 +37,15 @@ jobs:
 '''
 out = [head, """      - name: two installers
         if: ${{ startsWith(matrix.n, 'cases ') || startsWith(matrix.n, 'photo ') || startsWith(matrix.n, 'fixed ') }}
+        env:
+          KIND: ${{ startsWith(matrix.n, 'photo b') && 'b' || 'a' }}
         run: python trial/bundle.py
       - name: first install
         if: ${{ startsWith(matrix.n, 'fixed ') }}
         run: python trial/phase.py install
       - name: photo
         if: ${{ startsWith(matrix.n, 'photo ') }}
-        run: python trial/many.py 14
+        run: python trial/many.py 11
       - name: cases, limited user
         if: ${{ startsWith(matrix.n, 'cases ') }}
         continue-on-error: true

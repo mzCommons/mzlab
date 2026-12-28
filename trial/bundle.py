@@ -12,6 +12,8 @@ for name in ("old", "fixed"):
     if name == "fixed":
         for f in (root / "trial/fix").iterdir():
             shutil.copy(f, app / "windows" / f.name)
+        if os.environ.get("KIND") == "b":
+            shutil.copy(root / "trial/fix-b/close-app.nsh", app / "windows/close-app.nsh")
     shutil.rmtree(root / "target/release/bundle", ignore_errors=True)
     subprocess.run("npx --yes @tauri-apps/cli@2.13.1 bundle --bundles nsis --features app --no-sign", shell=True, check=True, cwd=app, env=dict(os.environ, NSIS_PATH="none", CI="true"))
     got, = (root / "target/release/bundle/nsis").glob("*-setup.exe")
