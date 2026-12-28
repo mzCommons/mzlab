@@ -116,6 +116,7 @@
   },
   "READER-SILENT-DAMAGE": {
     "branch": "claude/project-thread-9rgeur",
+    "checkout": "fac2707d2e0546ebb05146db479d6292",
     "created": 1798467508,
     "expires": 1798496308,
     "lease": 28800,
