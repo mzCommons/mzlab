@@ -47,6 +47,17 @@
     ],
     "seen": 1798434118
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/integra-hr-in-view",
+    "created": 1798449787,
+    "expires": 1798453387,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_integra_hr.py"
+    ],
+    "seen": 1798449787
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
