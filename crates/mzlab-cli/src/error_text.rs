@@ -8,6 +8,7 @@ const CATALOG: &str = concat!(
     include_str!("../../../mzlab/web/lang/en/errors-flow.js"),
     include_str!("../../../mzlab/web/lang/en/errors-llm.js"),
     include_str!("../../../mzlab/web/lang/en/errors-n-w.js"),
+    include_str!("../../../mzlab/web/lang/en/sirius.js"),
 );
 
 /// The people's names of the memory phases (`memory.phase.<id>`), the ones the page puts in the same sentence.

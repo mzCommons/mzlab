@@ -186,6 +186,10 @@ const DATA_KEYS: &[&str] = &[
     "error.polpair.files",
     "err.tablediff.files",
     "err.flow.review.user_decision",
+    "err.sirius.refused",
+    "err.sirius.count",
+    "err.sirius.which",
+    "err.sirius.noresult",
 ];
 
 /// The chemistry keys that are not usage, one rule: content that cannot be read (a request, a molfile, a structure list) is input (4); a valid
