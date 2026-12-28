@@ -1,6 +1,7 @@
 {
   "DETECT-FULL-RUN": {
     "branch": "claude/peaks-full-run",
+    "checkout": "29a161f833054e0aa8f5f8d0571af34b",
     "created": 1798456810,
     "expires": 1798485610,
     "lease": 28800,
