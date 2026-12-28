@@ -42,6 +42,23 @@ def check(browser):
         expect(line.locator("summary")).to_have_text(f"t₀ {value} · Blank max {maximum}")
         line.locator("summary").press("Enter")
         assert [word + str(k) for k in range(3)] == [s.split(" · ")[1] for s in line.locator("div").all_text_contents()]
+    compact = page.evaluate("""() => {
+      const controls = QTOOLS.guided.overview.controls;
+      const samples = ["positive","negative"].flatMap(p => ["sample","blank","blank"].map(
+        (kind,i) => ({file:p+i,kind,time_min:0,polarity:p})));
+      const row = {id:1};
+      const cells = [0,12,9,null,3,7].map(area=>({area,state:area===null?"absent":"detected"}));
+      const read = (files, values, polarity) => controls(files,JSON.stringify({samples}),new Map([[1,values]]),polarity);
+      const absent = {area:null,state:"absent"};
+      const none = read(samples,[absent,absent,{}],"positive");
+      const partial = read(samples.slice(0,1),[absent],"positive");
+      const empty = read([],[],"negative");
+      return [read(samples,cells,"positive").summaryOf(row), read(samples,cells,"negative").summaryOf(row),
+              none.summaryOf(row), none.missing, none(row).lastChild.textContent,
+              partial.summaryOf(row), partial.missing, empty(row) === null];
+    }""")
+    assert compact == ["t₀ 0 · Blank max 12", "Blank max 7", "", "", "Blank · positive2 · Not measured",
+                       "", "Blank · Not measured", True], compact
     box = page.locator(".tp-map")
     expect(box).to_contain_text("Parent → Candidate")
     box.locator("[aria-expanded]").press("Enter")
