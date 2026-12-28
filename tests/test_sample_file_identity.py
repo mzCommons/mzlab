@@ -196,3 +196,15 @@ def test_a_unit_that_is_not_known_never_becomes_mg_per_l():
     assert.deepEqual(at(0), [3,"nM"]);
     assert.equal(SAMPLES_DOC.entry(E.files[0], 0).concentration_unit, "nM");
     """)
+
+
+def test_document_replicates_distinguish_concentration_units():
+    run(r"""
+    const rows = ["mg/L", "µg/L", "mg/L", "µg/L", undefined].map((cunit, i) =>
+      ({file:"std-" + i + ".mzML", role:"std", conc:1, cunit, cx:{series:"A"}}));
+    const saved = SAMPLES_DOC.doc(rows).samples;
+    assert.deepEqual(saved.map(s => s.replicate), [1, 1, 2, 2, 3]);
+    assert.deepEqual(saved.map(s => s.concentration_unit), ["mg/L", "µg/L", "mg/L", "µg/L", "mg/L"]);
+    const reopened = saved.map(s => ({file:s.file, ...SAMPLES_DOC.fields(s)}));
+    assert.deepEqual(SAMPLES_DOC.session(reopened).map(s => s.replicate), [1, 1, 2, 2, 3]);
+    """)
