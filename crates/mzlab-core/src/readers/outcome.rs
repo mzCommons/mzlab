@@ -158,23 +158,6 @@ impl Losses {
             self
         }
     }
-    /// What the line of a read says when every m/z is of another calibration than the one of the run.
-    fn other_mz(&self) -> Option<&'static str> {
-        match self.cause {
-            BRUKER_RECALIBRATION => Some(", m/z of the acquisition calibration"),
-            AGILENT_MASS_CAL => Some(", m/z of a calibration that lost a part"),
-            SETTINGS_CUT => Some(", a file with the settings or the list of the scans is cut short"),
-            _ => None,
-        }
-    }
-    /// The same read with a file of the settings or of the list of the scans cut short: every spectrum is there, what that file says of it may not be.
-    pub fn with_settings_cut(self, cut: bool) -> Losses {
-        if cut {
-            self.with_other_mz(SETTINGS_CUT)
-        } else {
-            self
-        }
-    }
     /// The same read with every m/z of another calibration than the one of the run, for `cause` (`BRUKER_RECALIBRATION`, `AGILENT_MASS_CAL`).
     pub fn with_other_mz(self, cause: &'static str) -> Losses {
         Losses {
@@ -467,7 +450,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_NO_PEAKS,
         AGILENT_NO_PROFILE,
         AGILENT_MASS_CAL,
-        SETTINGS_CUT,
+        super::shown::SETTINGS_CUT,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         super::NO_CALIBRATION,
@@ -482,9 +465,6 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
 
 /// Cause of an Agilent ion-mobility run whose `MSMassCal.bin` lost records: every frame is read, with the mean calibration of the ones left.
 pub const AGILENT_MASS_CAL: &str = "warn.agilent.massCal";
-
-/// Cause of a run whose spectra are read and whose method, or list of the scans, is cut short: level, polarity, times or totals may be missing.
-pub const SETTINGS_CUT: &str = "warn.file.settingsCut";
 
 /// Cause of the profile scans left out because the browser has no room for them (`Reader::leave_profiles`): whole in the file.
 pub const NO_ROOM: &str = "warn.profile.noRoom";
