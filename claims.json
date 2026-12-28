@@ -1,1 +1,36 @@
-{}
+{
+  "ANNOT-SCOPE": {
+    "branch": "claude/project-thread-5jtfl0",
+    "created": 1798453637,
+    "expires": 1798475237,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-feat/src/attributio/review/bench_json.rs",
+      "crates/mzlab-feat/src/attributio/review/feature.rs",
+      "crates/mzlab-feat/src/attributio/review/structures.rs",
+      "crates/mzlab-feat/tests/attributio_structures_source.rs",
+      "crates/mzlab-lib-wasm/src/lib.rs",
+      "crates/mzlab-lib/src/evidence_scope.rs",
+      "crates/mzlab-lib/src/flowmatch/json.rs",
+      "crates/mzlab-lib/src/flowmatch/mod.rs",
+      "crates/mzlab-lib/src/flowmatch/scope.rs",
+      "crates/mzlab-lib/src/lib.rs",
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/tests/matchres_group_smiles.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/schemi/libmatch-1.json",
+      "mzlab/web/ident-assign.js",
+      "mzlab/web/ident-campagna.js",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/libreria-registro.js",
+      "mzlab/web/libreria-review.js",
+      "tests/ident_campagna_node.mjs",
+      "tests/test_ident_campagna.py",
+      "tests_e2e/e2e_ident_assign.py"
+    ],
+    "seen": 1798453637
+  }
+}
