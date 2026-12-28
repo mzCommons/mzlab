@@ -161,6 +161,8 @@
       document.addEventListener("fullscreenchange", fs);
       try { W.onResized(fs); } catch (_) { /* optional */ }
       fs();
+      // the traffic lights stay level with the controls of the header (mac-lights.js)
+      import("./mac-lights.js").then(m => m.mount((c, a) => T.core.invoke(c, a), de)).catch(() => { /* the lights keep the line of the usual header */ });
     }
     // the header drags the window and a double click zooms it, from the first second (header-drag.js)
     if (W) import("./header-drag.js").then(m => m.mount(W, de)).catch(() => { /* the window buttons still work: only the drag is lost */ });

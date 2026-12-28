@@ -85,6 +85,9 @@
     return { list, draw };
   }
 
+  /** Some steps give no count and can work for a minute or more: only a silence well beyond that is worth a word. */
+  const SILENT = 180000;
+
   /** Time is not progress. Only worker events change the meter or refresh the last report.
    * @param {HTMLElement} bar @param {HTMLElement} stamp @param {any} run */
   function activity(bar, stamp, run) {
@@ -95,7 +98,7 @@
     function tick() {
       if (finished) return;
       const now = performance.now(), silence = now - (run.now()?.reported ?? latest);
-      const stale = silence >= 30000;
+      const stale = silence >= SILENT;
       bar.dataset.activity = stale ? "stale" : "live";
       stamp.textContent = " · " + I18N.t(stale ? "flow.wait.quiet" : "flow.wait.elapsed", {
         time: duration(now - start), age: duration(silence),
@@ -116,7 +119,7 @@
   function show(guide, F, choice, cancel) {
     const run = track(choice.plans, U.steps.stage), cards = board(F, run, choice.request.files.length), box = node("div"), drawing = U.signals(F, choice);
     box.className = "flow-wait";
-    box.append(cards.list, ...(drawing ? [drawing.box] : []), node("p", I18N.t("flow.page.running")));
+    box.append(cards.list, ...(drawing ? [drawing.box] : []));
 
     const bar = node("aside"), number = node("output"), words = node("p"), live = node("strong", I18N.t("flow.start.starting.flow")), part = node("span"), why = node("small");
     const progress = document.createElement("progress");

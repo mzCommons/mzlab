@@ -50,7 +50,7 @@ def branch(version="4.5.7", date="2026-12-15T20:00:00Z", **runs):
 
 def facts(**over):
     f = {"now": NOW, "switch_file": "on\n", "switch_var": "", "main_sha": MAIN, "last": {"tag": "v4.5.6", "published_at": "2026-12-14T21:30:00Z"}, "landed": True,
-         "branches": [], "stops": [], "night": night(), "reds": [], "changelog": changes()}
+         "branches": [], "stops": [], "night": night(), "reds": [], "product": {MAIN: [], HEAD: []}, "changelog": changes()}
     return f | over
 
 
@@ -111,6 +111,33 @@ def test_a_red_night_needs_its_cause_and_a_green_second_run():
     both = [issue("closed", "night:70"), issue("closed", "night:71", "2026-12-15T13:00:00Z", number=6)]
     assert ra.decide(facts(**red, reds=[again("failure")], stops=both))["do"] == "reds"
     assert ra.decide(facts(**red, reds=[again(created="2026-12-15T14:00:00Z", n=72), again("failure")], stops=both))["sha"] == HEAD
+
+
+def test_red_tests_alone_prove_nothing_when_the_product_changed():
+    """A version went out on a commit that no whole night had seen: only the red tests of an older night had run on it."""
+    told = {"night": night("failure"), "stops": [issue("closed", "night:70")]}
+    other = {MAIN: ["mzlab/web/tabs.js"], HEAD: ["mzlab/web/tabs.js"]}
+    for over in ({"reds": [again()]}, {"reds": []}, {"reds": [again()], "product": {}}):
+        s = ra.decide(facts(**{"product": other, **told, **over}))
+        assert (s["do"], s["sha"]) == ("night", MAIN), over
+    s = ra.decide(facts(**told, product=other, night_going="https://x/runs/80"))
+    assert s["do"] == "nothing" and "https://x/runs/80" in s["reason"]
+    s = ra.decide(facts(**told, product=other, now="2026-12-15T17:30:00Z"))
+    assert s["do"] == "nothing" and "20:00" in s["reason"]
+    assert ra.decide(facts(stops=[issue("closed")], product=other))["do"] == "night"      # green, then a defect was corrected
+    assert ra.decide(facts(product=other))["sha"] == C      # the commit of a green night needs nothing more
+
+
+def test_what_counts_as_the_product(monkeypatch):
+    def answer(*names, status="ahead"):
+        monkeypatch.setattr(ra, "api", lambda path: {"status": status, "files": [{"filename": n} for n in names]})
+        return ra.product_changes("o/r", C, HEAD)
+    assert answer("tests/test_x.py", "tests_e2e/e2e_x.py", "docs/agenti/x.md", "docs/release/AUTO", "crates/mzlab-core/tests/x.rs", "crates/mzlab-cli/src/flow_level_tests.rs", "CHANGELOG.md") == []
+    for n in ("mzlab/web/tabs.js", "crates/mzlab-core/src/lib.rs", "Cargo.lock", "tools/build_site.py", ".github/workflows/release.yml", "docs/users/x.md"):
+        assert answer(n, "tests/test_x.py") == [n]
+    assert answer(*[f"tests/test_{i}.py" for i in range(ra.COMPARE_MAX)])      # cut: unknown is a change
+    assert answer(status="diverged")
+    assert ra.product_changes("o/r", C, C) == []
 
 
 def test_after_a_defect_is_corrected_the_release_starts_from_newer_code():

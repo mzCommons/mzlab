@@ -4,10 +4,18 @@
 // Classic script: window.MOLUI in the page, module.exports for the node tests.
 (function (root) {
   // ---- formulas: composition = {element: count}; the order of the elements never matters
+  // Work on the request only. Never fold charge superscripts or unrelated text.
+  function formulaInput(/** @type {string} */ text) {
+    if (!/[₀-₉]/.test(text)) return text;
+    const compact = text.replace(/\s/g, "");
+    if (!/[A-Z]/.test(compact) || !/^(?:[A-Z][a-z]?|[0-9₀-₉()[\]·.*+⁺⁻⁰¹²³⁴-⁹-])+$/.test(compact) ||
+        /(?:^|[^A-Za-z0-9₀-₉)\]])[₀-₉]/.test(compact)) return text;
+    return text.replace(/[₀-₉]/g, digit => String(digit.charCodeAt(0) - 0x2080));
+  }
   const SYM = /^[A-Z][a-z]?/;
   function parse(/** @type {unknown} */ text) {
     // a trailing charge does not change the composition
-    const s = String(text || "").replace(/\s+/g, "").replace(/\]?[+-]\d*$/, "");
+    const s = formulaInput(String(text || "")).replace(/\s+/g, "").replace(/\]?[+-]\d*$/, "");
     if (!s) return null;
     let total = /** @type {Record<string, number>} */ ({});
     for (const part of s.split(/[·.*]/)) {       // hydrates / adducts: CuSO4·5H2O -> CuSO4 + 5 H2O
@@ -103,6 +111,6 @@
   }
   // OpenChemLib toSVG options: keep wedges and hashes, drop the «abs» flag and the CIP letters that read as stray text
   const SVG_OPTS = { suppressChiralText: true, suppressCIPParity: true, suppressESR: true };
-  const api = { parse, hill, hillOf, compare, mismatchText, cap, svg, css, SVG_OPTS, LIGHT, DARK };
+  const api = { formulaInput, parse, hill, hillOf, compare, mismatchText, cap, svg, css, SVG_OPTS, LIGHT, DARK };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.MOLUI = api;
 })(typeof window !== "undefined" ? window : globalThis);

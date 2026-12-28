@@ -116,7 +116,7 @@ See also: [`spectrum compare`](#spectrum-compare), [`spectrum get`](#spectrum-ge
 
 ## `spectrum match`
 
-MS2 against libraries.
+MS2 library match.
 
 ```
 mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]
@@ -177,7 +177,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `spectrum list`
 
-Scans of a file.
+Scan list.
 
 ```
 mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]
@@ -201,7 +201,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 ## `spectrum injections`
 
-Injections of an FIA run.
+FIA injections.
 
 ```
 mzlab-cli spectrum injections FILE [--ms-level N] [--precursor MZ] [--sample ID] [--out PATH]
@@ -226,7 +226,7 @@ See also: [`spectrum ions`](#spectrum-ions), [`spectrum get`](#spectrum-get), `f
 
 ## `spectrum ions`
 
-Mean-spectrum ions.
+Mean ions.
 
 ```
 mzlab-cli spectrum ions FILE [--rt A,B | --injection N] [--ms-level N] [--precursor MZ] [--min-rel PCT] [--sample ID] [--format json|csv] [--out PATH]
@@ -256,7 +256,7 @@ See also: [`spectrum get`](#spectrum-get), `ion match`, `features`.
 
 ## `spectrum header`
 
-One scan's header.
+Scan header.
 
 ```
 mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANNEL] [--sample ID] [--resolutions] [--out PATH]
@@ -307,7 +307,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `spectrum link`
 
-MS2 link by hand.
+Link MS2.
 
 ```
 mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]

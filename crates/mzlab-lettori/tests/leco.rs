@@ -3,6 +3,8 @@
 
 #[path = "shared/reader_text.rs"]
 mod reader_text;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 mod common_leco;
 
@@ -220,6 +222,7 @@ fn a_damaged_tile_loses_its_spectra_and_no_other() {
     for x in &mut b[end - 60..end - 20] {
         *x ^= 0x5A;
     }
+    via_session::loses_the_same(|| open("run.smp", b.clone()).unwrap());
     let points = run.points();
     let mut l = open("run.smp", b).unwrap();
     same_points(&mut *l, &points[50], 50, 0..420);
@@ -327,6 +330,7 @@ fn smp_omits_a_bad_summary_without_shifting_times_or_ids() {
     let next = good.index(0).unwrap()[11].clone();
     let offset = 200 + 400 + 10 * 16;
     b[offset..offset + 8].copy_from_slice(&1e30f64.to_le_bytes());
+    via_session::loses_the_same(|| open("run.smp", b.clone()).unwrap());
     let mut l = open("run.smp", b).unwrap();
     assert_eq!(l.samples()[0].scansioni, 229);
     let e = &l.index(0).unwrap()[10];

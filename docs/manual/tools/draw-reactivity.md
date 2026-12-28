@@ -40,4 +40,4 @@ The calculation uses the molecule alone. The other reagent, steric hindrance and
 
 ## From the command line
 
-`mzlab-cli mol fukui` gives the same numbers as JSON: see [mzlab-cli mol](../cli/ref-mol.md).
+`mzlab-cli mol fukui` gives the same numbers as JSON. With `"volume": true` in the request it also gives the two densities in space, for a 3D viewer of your own: see [mzlab-cli mol](../cli/ref-mol.md).

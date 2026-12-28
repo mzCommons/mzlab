@@ -10,6 +10,8 @@ use std::io::Read;
 pub const MAGIC: [u8; 8] = [0xF1, 0xB6, 0xA4, 0x00, 0x34, 0x12, 0x5A, 0xA5];
 /// Where the stream starts: what comes before is the header.
 const DATA: usize = 484;
+/// The bytes of the checksum that ends a stream. Zeros in all of them are a part that was never written.
+const BLANK: usize = 4;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind {
@@ -117,10 +119,22 @@ impl T2d {
         }
         let calibration = Calibration::read(&b, 0x15C)?;
         let held = (m.dim - DATA as u64).min(packed.into());
-        let cut = held < u64::from(packed);
+        let mut cut = held < u64::from(packed);
         let mut stream = vec![0; held as usize];
         m.data.read_at(DATA as u64, &mut stream)?;
-        let counts = unpack(&stream, points, cut)?;
+        let counts = match unpack(&stream, points, cut) {
+            Err(e) => {
+                // a copy that was not written to its end: read on, the zeros would unpack to counts nobody measured
+                let end = stream.iter().rposition(|&v| v != 0).map_or(0, |i| i + 1);
+                if stream.len() - end < BLANK {
+                    return Err(e);
+                }
+                stream.truncate(end);
+                cut = true;
+                unpack(&stream, points, cut)?
+            }
+            read => read?,
+        };
         let time = |i: usize| start + i as f64 * step;
         let point = |(i, y): (usize, f32)| Some((calibration.mz(time(i))?, y));
         let (mz, intensity): (Vec<f64>, Vec<f32>) =
@@ -150,7 +164,7 @@ impl T2d {
     }
 }
 
-/// The counts of `stream`; fewer than `points` only when the file is `cut` inside it.
+/// The counts of `stream`; fewer than `points` only when the file is `cut` inside it. A cut that took only the checksum leaves them all.
 fn unpack(stream: &[u8], points: usize, cut: bool) -> Result<Vec<f32>> {
     let mut raw = Vec::new();
     // one byte more than declared: the end of the stream, with its checksum, is read too
@@ -158,7 +172,7 @@ fn unpack(stream: &[u8], points: usize, cut: bool) -> Result<Vec<f32>> {
         .take(4 * points as u64 + 1)
         .read_to_end(&mut raw);
     let whole = read.is_ok() && raw.len() == 4 * points;
-    if !whole && !(cut && raw.len() < 4 * points) {
+    if !whole && !(cut && raw.len() <= 4 * points) {
         return Err(broken(format!(
             "{} bytes unpacked for {points} points",
             raw.len()

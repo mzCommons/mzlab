@@ -140,6 +140,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "trace xic",
     "trace mobility",
     "trace image",
+    "trace tic-ion",
     "spectrum get",
     "spectrum list",
     "spectrum header",

@@ -17,7 +17,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("ion pattern", "mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern", crate::ion_pattern_cmd::run).schema("ion_pattern/1").exits(&[0, 1, 2, 6]),
     Entry::new("ion fit", "mzlab-cli ion fit SPEC.json|- [--set N=V,...]   pattern vs spectrum", crate::ion_pattern_cmd::fit::run).schema("iso-fit/1").exits(&[0, 1, 2, 4]),
     Entry::new("ion formula", "mzlab-cli ion formula MZ   formulas of an m/z", crate::plain::ion_composition_cmd::run).exits(&[0, 2, 4, 6]),
-    Entry::new("ion glycan", "mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)   glycan compositions", crate::plain::ion_glycan_cmd::run).schema("glycan/1").exits(&[0, 2, 4, 6]),
+    Entry::new("ion glycan", "mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)   glycans of an m/z", crate::plain::ion_glycan_cmd::run).schema("glycan/1").exits(&[0, 2, 4, 6]),
     Entry::new("ms2 annotate", "mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request F)   MS2 peak formulas", crate::plain::ms2_annotate_cmd::run_cmd).schema("ms2-annot/1").exits(&[0, 2, 4, 6]),
     Entry::new("ms2 checks", "mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity", crate::plain::ms2_checks_cmd::run_cmd).schema("querychecks/1").exits(&[0, 2, 4, 6]),
     Entry::new("ion read", "mzlab-cli ion read TEXT [--set N=V...]   reads text or rows", crate::plain::ion_read_cmd::run).schema("read/1").exits(&[0, 2, 4, 6]),

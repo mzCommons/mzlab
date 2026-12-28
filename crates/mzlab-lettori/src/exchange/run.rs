@@ -7,7 +7,8 @@ use mzlab_core::method_fields::Field as MethodField;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{activation_from_name, Header, Precursore, SpectrumExtra};
 use mzlab_core::readers::{
-    ChromatogramEntry, Field, Format, Losses, Member, Reader, Sample, ScanEntry, TRUNCATED,
+    ChromatogramEntry, Field, Format, Losses, Member, Reader, Sample, ScanEntry, NO_CALIBRATION,
+    TRUNCATED,
 };
 use mzlab_core::wiff::dad::DadData;
 
@@ -20,6 +21,11 @@ pub(crate) type Points = (Vec<f64>, Vec<f32>);
 pub(crate) trait Layout {
     /// Distinct damaged channels when a trace-only file identifies them.
     fn damaged_traces(&self) -> usize {
+        0
+    }
+
+    /// Spectra whose m/z nothing in the run gives: they leave the list and are counted, their traces stay.
+    fn uncalibrated(&self) -> usize {
         0
     }
 
@@ -56,6 +62,8 @@ pub(crate) struct Scan {
     pub(crate) isolated: Isolated,
     pub(crate) profile: bool,
     pub(crate) total: f64,
+    /// `total` is a number of the instrument, not the sum of the points.
+    pub(crate) stated: bool,
     pub(crate) top: f64,
     /// Some of its points are missing from the file.
     pub(crate) partial: bool,
@@ -264,6 +272,9 @@ impl Run {
     pub(crate) fn boxed(mut self) -> Box<dyn Reader> {
         for s in &mut self.samples {
             s.complete();
+            if self.layout.uncalibrated() > 0 {
+                s.lost += std::mem::take(&mut s.scans).len();
+            }
         }
         let (_, file) = run_of(&self.file.name);
         let all = self.samples.iter().enumerate();
@@ -367,6 +378,9 @@ impl Reader for Open {
     /// A spectrum cut inside its points keeps those before: it counts as declared and not read.
     fn losses(&mut self, c: usize) -> Result<Losses> {
         let s = self.one(c)?;
+        if self.run.layout.uncalibrated() > 0 {
+            return Ok(Losses::of(s.lost, 0, NO_CALIBRATION));
+        }
         if s.scans.is_empty() && !s.traces.is_empty() {
             // the file has traces alone: what is cut is theirs, no spectrum is missing
             return Ok(Losses::complete(0)
@@ -469,6 +483,7 @@ impl Reader for Open {
         SpectrumExtra {
             params: own.map_or_else(Vec::new, |s| s.fields.clone()),
             precursors: own.and_then(Scan::chain).into_iter().collect(),
+            tic: own.filter(|s| s.stated).map(|s| s.total),
             untimed: own.is_some_and(|scan| scan.time.is_none()),
             ..SpectrumExtra::default()
         }

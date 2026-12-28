@@ -119,7 +119,7 @@ See also: [`ion pattern`](#ion-pattern), `raw isotopes`.
 
 ## `ion glycan`
 
-Glycan compositions.
+Glycans of an m/z.
 
 ```
 mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)
