@@ -113,35 +113,6 @@
     ],
     "seen": 1798454898
   },
-  "FUKUI-VOLUME-8975": {
-    "branch": "claude/fukui-volume-8975",
-    "checkout": "f9657d37af1e4a1fb4856a01162a2cbc",
-    "created": 1798459239,
-    "expires": 1798466439,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-chem-wasm/src/lib.rs",
-      "crates/mzlab-chem/src/view.rs",
-      "crates/mzlab-chem/src/view/volume.rs",
-      "crates/mzlab-chem/src/xtb/map.rs",
-      "crates/mzlab-chem/tests/view_volume.rs",
-      "crates/mzlab-cli/src/exit.rs",
-      "crates/mzlab-cli/src/mol_fukui_cmd.rs",
-      "crates/mzlab-cli/src/mol_fukui_cmd_tests.rs",
-      "crates/mzlab-desktop/src/feat_graph.rs",
-      "crates/mzlab-desktop/tests/fukui_fixed.rs",
-      "docs/agenti/reactivity.md",
-      "docs/manual/tools/draw-reactivity.md",
-      "docs/schemi/fukui-view-1.json",
-      "mzlab/web/lang/contesto/draw-fukui.json",
-      "mzlab/web/lang/en/draw-fukui.js",
-      "tests/dati/fukui_view_volume.json",
-      "tests_e2e/e2e_chem_tempo.py"
-    ],
-    "seen": 1798459239
-  },
   "INSILICO-TREE": {
     "branch": "claude/project-thread-4x0bgf",
     "checkout": "81817705758d441cbf56153f12086085",
