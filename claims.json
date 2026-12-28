@@ -1,4 +1,17 @@
 {
+  "AG-XIC-SPEED": {
+    "branch": "ag/xic-speed",
+    "created": 1798471557,
+    "expires": 1798485957,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/idxwalk.rs",
+      "crates/mzlab-core/src/json.rs",
+      "crates/mzlab-core/src/maptiles.rs"
+    ],
+    "seen": 1798471557
+  },
   "INSTALLER-HANG": {
     "branch": "claude/installer-closes-only-mzlab-179846833612998",
     "checkout": "58b74e8907604742a94636c56fa3d09a",
