@@ -212,7 +212,9 @@ fn the_damaged_headers_of_a_read_come_back_from_the_cache_sidecar() {
 #[test]
 fn a_cause_without_missing_scans_comes_back_from_the_cache_sidecar() {
     use crate::partial_read::{from_text, to_text, Partial};
-    use mzlab_core::readers::{Losses, AGILENT_MASS_CAL, BRUKER_RECALIBRATION, HEADER_REBUILT, SETTINGS_CUT};
+    use mzlab_core::readers::{
+        Losses, AGILENT_MASS_CAL, BRUKER_RECALIBRATION, HEADER_REBUILT, SETTINGS_CUT,
+    };
     let whole = Losses::complete(400);
     for (lost, cause) in [
         (whole.with_rebuilt_header(true), HEADER_REBUILT),
