@@ -75,6 +75,7 @@
   },
   "FLOW-KINETICS-PARALLEL": {
     "branch": "claude/project-thread-ngfgrp",
+    "checkout": "8ae411928f374bd6b3cac79ce91988fc",
     "created": 1798501009,
     "expires": 1798522609,
     "lease": 21600,
