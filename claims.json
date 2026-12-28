@@ -76,29 +76,5 @@
       "tests/dati/role_words.json"
     ],
     "seen": 1798494971
-  },
-  "NIGHT-STABLE": {
-    "branch": "claude/night-reds-28-dec",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798497872,
-    "expires": 1798501472,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-print.css",
-      "mzlab/web/app-sidebar.css",
-      "mzlab/web/avviso-capacita.js",
-      "mzlab/web/panel-header.js",
-      "mzlab/web/scroll.js",
-      "mzlab/web/tic-ion.js",
-      "tests/test_ci_sito_pages.py",
-      "tests/test_perf_web6.py",
-      "tests_e2e/e2e_cut_copy.py",
-      "tests_e2e/e2e_flow_button.py",
-      "tests_e2e/e2e_flow_web_batch.py",
-      "tests_e2e/e2e_flow_web_prov.py",
-      "tests_e2e/e2e_intestazioni.py"
-    ],
-    "seen": 1798497872
   }
 }
