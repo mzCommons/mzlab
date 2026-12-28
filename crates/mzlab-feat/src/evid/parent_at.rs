@@ -19,7 +19,8 @@ pub struct Place {
 
 /// The places of the ion within `tol` (Da) of `mz` and, with `rt`, within 0.3 min of it, in the order of the rows. Only the best kind is given: a row with a
 /// peak in the files `t0` before one absent from them, then a reference ion before a member. An isotope peak is never the parent.
-/// A row that is a trace beside another of the same mass (`TRACE`: a split peak, a tail, an isomer) is left out, so that no step takes it for the parent.
+/// When all the others are traces (`TRACE`: a split peak, a tail, an isomer) of one row of the same mass, only that row is given, so that no step takes a
+/// trace for the parent.
 pub fn places(t: &Aligned, mz: f64, tol: f64, rt: Option<f64>, t0: &[usize]) -> Vec<Place> {
     let fits = |m: f64, at: f64| {
         (m - mz).abs() <= tol && rt.is_none_or(|rt| (at - rt).abs() <= HYPOTHESIS_RT)
@@ -53,19 +54,23 @@ pub fn places(t: &Aligned, mz: f64, tol: f64, rt: Option<f64>, t0: &[usize]) -> 
     let all: Vec<Place> = (0..t.len()).filter_map(place).collect();
     let best = all.iter().map(kind).min();
     let mut found: Vec<Place> = all.into_iter().filter(|p| Some(kind(p)) == best).collect();
-    if found.len() > 1 && found[0].member_mz.is_none() {
-        let rows: Vec<(f64, f64)> = found
-            .iter()
-            .map(|p| (t.mz[p.row], start(t, p.row, t0)))
-            .collect();
-        let trace = |p: &Place| {
-            let (m, area) = (t.mz[p.row], start(t, p.row, t0));
-            rows.iter()
-                .any(|&(m2, a2)| a2 > 0.0 && area * TRACE <= a2 && (m - m2).abs() <= m * SAME_MASS)
-        };
-        found.retain(|p| !trace(p));
+    if let Some(k) = dominant(t, &found, t0) {
+        found = vec![found[k]];
     }
     found
+}
+
+/// The candidate of which all the others are traces. Members are not compared: they have no area of their own.
+fn dominant(t: &Aligned, found: &[Place], t0: &[usize]) -> Option<usize> {
+    if found.iter().any(|p| p.member_mz.is_some()) {
+        return None;
+    }
+    let area = |p: &Place| start(t, p.row, t0);
+    let k = (0..found.len()).max_by(|&a, &b| area(&found[a]).total_cmp(&area(&found[b])))?;
+    let (m, top) = (t.mz[found[k].row], area(&found[k]));
+    let trace = |p: &Place| area(p) * TRACE <= top && (t.mz[p.row] - m).abs() <= m * SAME_MASS;
+    let all = found.iter().enumerate().all(|(i, p)| i == k || trace(p));
+    (top > 0.0 && all).then_some(k)
 }
 
 /// The largest area detected for a row in the files `t0`; 0 without one.
