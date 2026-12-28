@@ -194,7 +194,7 @@ export function pictureSvg(v, k, mode, o) {
       let best = -Infinity, at = [1, 0];
       for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const cx = p.x + ux * (from + fs * 0.45), cy = p.y + uy * (from + fs * 0.5);
-        const room = Math.min(fs * 0.8, ...V.filter(b => b !== a).map(b => Math.hypot(P[b.i].x - cx, P[b.i].y - cy) - fs * 0.5), ...taken.map(b => Math.hypot(b.x - cx, b.y - cy) - b.r), ...near[a.i].filter(b => shown[b]).map(b => Math.hypot((P[b].x + p.x) / 2 - cx, (P[b].y + p.y) / 2 - cy)));
+        const room = minOf([fs * 0.8, ...V.filter(b => b !== a).map(b => Math.hypot(P[b.i].x - cx, P[b.i].y - cy) - fs * 0.5), ...taken.map(b => Math.hypot(b.x - cx, b.y - cy) - b.r), ...near[a.i].filter(b => shown[b]).map(b => Math.hypot((P[b].x + p.x) / 2 - cx, (P[b].y + p.y) / 2 - cy))]);
         if (room > best + 0.5) { best = room; at = [ux, uy]; }
       }
       const [ux, uy] = at;
