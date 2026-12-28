@@ -55,6 +55,7 @@ function navigate(e, root, input, list, filter) {
 export function listMenu(ev, items, {cols, headers}, copies, t) {
   const root = document.getElementById("ctx");
   if (!root) return;
+  const opener = document.activeElement;
   menu(ev, items);
   const panel = [...root.children].filter(row => row.tagName !== "HR");
   const actions = panel.filter(row => ["panel.dl", "panel.tabp"].includes(row.getAttribute("data-azione") ?? ""));
@@ -89,10 +90,16 @@ export function listMenu(ev, items, {cols, headers}, copies, t) {
   const reset = new MutationObserver(() => {
     if (head.parentNode === root && !root.hidden) return;
     reset.disconnect();
+    if (root.querySelector(":scope > header.menu-title") && !root.hidden) return;
+    window.CLOSABLE?.remove(root);
     if (root.getAttribute("aria-label") === t("commands")) root.removeAttribute("aria-label");
   });
   reset.observe(root, {childList:true, attributes:true, attributeFilter:["hidden"]});
   root.replaceChildren(head, list, empty);
+  window.CLOSABLE?.add(root, () => {
+    root.hidden = true;
+    AZIONI.menuBack(root);
+  }, opener, {x:false});
 
   const filter = () => {
     const q = input.value.trim().toLocaleLowerCase();
