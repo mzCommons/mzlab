@@ -3,7 +3,7 @@
 use mzlab_core::json::{parse, Value};
 use mzlab_core::samples::{to_json, Sample};
 use mzlab_feat::facts::FileFacts;
-use mzlab_feat::flow_screen_suspects::{screen_text, screen_text_in, Params};
+use mzlab_feat::flow_screen_suspects::{screen_text, screen_text_in, Named, Params};
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::store::{write_table, Origin};
 use mzlab_feat::table::{Aligned, CELL_ABSENT, CELL_DETECTED, CELL_FILLED, CELL_NA};
@@ -76,7 +76,7 @@ fn samples(order: [u32; 5]) -> String {
 
 fn screen(samples: Option<&str>) -> String {
     let p = Params::from_params(&[]);
-    let lists: (&[(&str, &[u8])], &[(&str, &[u8])]) = (&[("list.csv", LIST)], &[]);
+    let lists: (&[Named], &[Named]) = (&[("list.csv", LIST)], &[]);
     screen_text_in(&p, &table(), lists, None, &[], samples.map(str::as_bytes)).unwrap()
 }
 
@@ -141,7 +141,7 @@ fn no_samples_no_change_and_unknown_samples_are_refused() {
     assert!(!old.contains("presence") && !old.contains("roles"));
     let other = samples([1, 2, 3, 4, 5]).replace(".mzML", ".raw");
     let other = (0..5).fold(other, |s, k| s.replace(&sha(k), &sha(k + 40)));
-    let list: (&[(&str, &[u8])], &[(&str, &[u8])]) = (&[("list.csv", LIST)], &[]);
+    let list: (&[Named], &[Named]) = (&[("list.csv", LIST)], &[]);
     let e = screen_text_in(&p, &table(), list, None, &[], Some(other.as_bytes()));
     assert_eq!(e.unwrap_err().key, "error.badSamples");
 }

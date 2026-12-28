@@ -209,6 +209,23 @@ def test_names_one_outcome_per_standard_and_rows_without_an_ms2_of_their_own():
     assert N.score(rows, [other], [], [whole])["each"] == {"whole": "top1"} and N.score(rows, [], [], [whole])["each"] == {"whole": "no_row"}
 
 
+def test_suspects_count_each_kind_against_its_own_answer():
+    files = P.sequence()
+    assert [f["name"] for f in files if f["after"]] == [f"B{b}_{n}" for b in (1, 2) for n in ("Blank_wash", "Blank_end")]
+    known = [("spiked1", "spiked", True, 1.0), ("spiked2", "spiked", False, 2.0), ("contaminant1", "contaminant", False, 3.0), ("absent1", "absent", False, 4.0), ("absent2", "absent", False, 5.0)]
+    truth = {"instrument": "qtof", "seed": 0, "files": files, "suspects": [{"name": n, "what": w, "carried": c, "mz": 200.0, "rt": rt} for n, w, c, rt in known]}
+
+    def hit(row, name, rt, fold, pct=None):
+        return {"feature": row, "rt": rt, "adduct": "[M+H]+", "candidates": [{"name": name}], "presence": {"blank_fold": fold, "carryover": pct and {"pct": pct}}}
+    # spiked2 is found only at a wrong time, so it is not recovered; absent1 has a hit by chance
+    screen = {"hits": [hit(1, "spiked1", 1.05, 60.0, 3.5), hit(2, "spiked2", 7.0, None), hit(3, "contaminant1", 3.0, 1.1), hit(4, "absent1", 4.4, None)]}
+    areas = {f["name"]: 100.0 * f["spike"] for f in files}
+    r = P.score(truth, screen, {str(i): areas for i in range(1, 5)})
+    assert (r["recovery"], r["background_told"], r["spiked_as_background"], r["absent_with_a_hit"]) == (0.5, 1.0, 0.0, 1)
+    assert (r["carried"], r["carryover_measured"], r["carryover_error_pct"]) == (1, 1, 0.5)
+    assert {m: v["matrix_effect"] for m, v in r["matrices"].items()} == P.SUPPRESSION and r["broken"] == ["recovery"]
+
+
 def test_a_series_copy_keeps_the_mz_and_changes_heights_and_times(tmp_path):
     b64 = lambda x, kind: base64.b64encode(np.array(x, kind).tobytes()).decode()  # noqa: E731
     mz, it = b64([100.5, 200.5], "<f8"), b64([1000, 2000], "<f4")
@@ -288,20 +305,3 @@ def test_flow_tp_reference_of_the_public_series(tmp_path):
     files = {"0mV": points(("C10H12O", 9000), ("C10H10O2", 400)), "1000mV": points(("C10H12O2", 500), ("C10H10O2", 900), ("C9H9NO", 900))}
     got = T.etplib(T.read_library(lib), files, points(("C10H12O2", 100)))
     assert {k: [p["formula"] for p in v["products"]] for k, v in got.items()} == {"A": ["C10H12O2"]}
-
-
-def test_suspects_count_each_kind_against_its_own_answer():
-    files = P.sequence()
-    assert [f["name"] for f in files if f["after"]] == [f"B{b}_{n}" for b in (1, 2) for n in ("Blank_wash", "Blank_end")]
-    known = [("spiked1", "spiked", True, 1.0), ("spiked2", "spiked", False, 2.0), ("contaminant1", "contaminant", False, 3.0), ("absent1", "absent", False, 4.0), ("absent2", "absent", False, 5.0)]
-    truth = {"instrument": "qtof", "seed": 0, "files": files, "suspects": [{"name": n, "what": w, "carried": c, "mz": 200.0, "rt": rt} for n, w, c, rt in known]}
-
-    def hit(row, name, rt, fold, pct=None):
-        return {"feature": row, "rt": rt, "adduct": "[M+H]+", "candidates": [{"name": name}], "presence": {"blank_fold": fold, "carryover": pct and {"pct": pct}}}
-    # spiked2 is found only at a wrong time, so it is not recovered; absent1 has a hit by chance
-    screen = {"hits": [hit(1, "spiked1", 1.05, 60.0, 3.5), hit(2, "spiked2", 7.0, None), hit(3, "contaminant1", 3.0, 1.1), hit(4, "absent1", 4.4, None)]}
-    areas = {f["name"]: 100.0 * f["spike"] for f in files}
-    r = P.score(truth, screen, {str(i): areas for i in range(1, 5)})
-    assert (r["recovery"], r["background_told"], r["spiked_as_background"], r["absent_with_a_hit"]) == (0.5, 1.0, 0.0, 1)
-    assert (r["carried"], r["carryover_measured"], r["carryover_error_pct"]) == (1, 1, 0.5)
-    assert {m: v["matrix_effect"] for m, v in r["matrices"].items()} == P.SUPPRESSION and r["broken"] == ["recovery"]
