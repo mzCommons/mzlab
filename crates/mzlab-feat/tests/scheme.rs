@@ -293,3 +293,56 @@ fn evidence_preserves_ambiguous_sites_and_rejects_misbound_rows() {
     assert!(first.get("drawing").is_none());
     assert!(evidence_json(&fixture(4)).is_err());
 }
+
+#[test]
+fn parent_mapping_keeps_symmetry_and_never_selects_a_drawing() {
+    use mzlab_core::json::parse;
+    use mzlab_feat::flow_scheme::evidence_json;
+    let fixture = r#"{"id":2,"parent":{"smiles":"CCC","atom_count":3},"site":{"confidence":"site","informative":4,"classes":[{"atoms":[0,2],"status":"supported","n_support":2,"n_against":0},{"atoms":[1],"status":"excluded"}],"region":{"atoms":[0,1,2]}},"drawing":{"highlight":[1]}}"#;
+    let mapping = |record: &str| {
+        let raw = table(false);
+        let mut bytes = Vec::new();
+        append(
+            &mut Slice(&raw),
+            raw.len() as u64,
+            &mut bytes,
+            r#"{"version":1}"#,
+            &[(2, record.to_owned())],
+        )
+        .unwrap();
+        let report = evidence_json(&bytes).unwrap();
+        let v = parse(report.as_bytes()).unwrap();
+        let rows = v.get("rows").unwrap().arr();
+        assert!(rows[1].get("parent_mapping").unwrap().is_null());
+        rows[0].get("parent_mapping").unwrap().clone()
+    };
+    assert_eq!(
+        mapping(fixture),
+        parse(br#"{"basis":"parent.smiles","kind":"site","atoms":[0,2]}"#).unwrap()
+    );
+    let region = fixture
+        .replace(r#""confidence":"site""#, r#""confidence":"region""#)
+        .replace("excluded", "undistinguished");
+    assert_eq!(
+        mapping(&region),
+        parse(br#"{"basis":"parent.smiles","kind":"region","atoms":[0,1,2]}"#).unwrap()
+    );
+    assert!(mapping(&region.replace("[0,1,2]", "[0,2]")).is_null());
+    for (from, to) in [
+        ("CCC", "CC"),
+        ("atom_count", "missing"),
+        (r#""atom_count":3"#, r#""atom_count":2"#),
+        ("[0,2]", "[0,0]"),
+        ("[0,2]", "[0,0.5]"),
+        ("excluded", "undistinguished"),
+        ("supported", "excluded"),
+        ("informative\":4", "informative\":0"),
+        ("n_against\":0", "n_against\":1"),
+        (r#""confidence":"site""#, r#""confidence":"uncertain""#),
+    ] {
+        assert!(
+            mapping(&fixture.replace(from, to)).is_null(),
+            "{from} -> {to}"
+        );
+    }
+}
