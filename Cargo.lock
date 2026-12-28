@@ -2441,6 +2441,7 @@ dependencies = [
 name = "mzlab-flowcal-wasm"
 version = "1.4.1"
 dependencies = [
+ "js-sys",
  "mzlab-core",
  "mzlab-ops",
  "wasm-bindgen",

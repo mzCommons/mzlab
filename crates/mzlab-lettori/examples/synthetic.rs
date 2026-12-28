@@ -181,6 +181,10 @@ fn whole_folders(w: &dyn Fn(&str, Vec<u8>)) {
     for (name, bytes) in common_mcf::run("invented.d", &common_mcf::image()) {
         w(&format!("bruker_flex_image/{name}"), bytes);
     }
+    // an image of an FT-ICR in the same containers
+    for (name, bytes) in common_mcf::icr::run("invented.d", &common_mcf::icr::image()) {
+        w(&format!("bruker_mcf/{name}"), bytes);
+    }
     // an Agilent run with ion mobility: four frames of six drift bins
     for (name, bytes) in common_ims::folder(&common_ims::frames(), 1) {
         w(&format!("agilent_ims/{name}"), bytes);

@@ -133,11 +133,20 @@ pub(super) fn whole_rows(b: &[u8], dat_len: u64) -> usize {
 /// The rows of an index that may be cut short, and whether it was. As written when they fit the DAT (`fits`); else, next to a DAT, the whole rows of the
 /// variant whose rows fit (an index cut inside a row, even one whose size happens to be a whole number of rows of the other variant); else, with a damaged
 /// block, the rows around it (`mend`); else as written, for `cuts` to judge. `None`: a size no whole number of rows of either variant, and no whole row that fits.
+/// The last rows whose time was never written (`mend::ends_blank`) stay in their place as lost.
 pub(super) fn read_cut(
     b: &[u8],
     limits: &Limits,
     dat_len: u64,
 ) -> Result<Option<(Vec<Row>, bool)>> {
+    let mut v = best_rows(b, limits, dat_len)?;
+    if let Some((rows, _)) = &mut v {
+        mend::ends_blank(rows, dat_len);
+    }
+    Ok(v)
+}
+
+fn best_rows(b: &[u8], limits: &Limits, dat_len: u64) -> Result<Option<(Vec<Row>, bool)>> {
     let fit = |r: &[Row]| fits(r.iter().map(|x| (x.offset, x.count)), dat_len);
     let written = read(b, limits, dat_len)?;
     if written.as_deref().is_none_or(|r| !fit(r)) && dat_len > 0 {

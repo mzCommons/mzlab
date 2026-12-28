@@ -112,6 +112,7 @@ pub mod session_last;
 #[cfg(test)]
 mod session_last_tests;
 pub mod session_work;
+mod shape;
 pub mod store;
 pub mod sys_command;
 mod temp_mzml;

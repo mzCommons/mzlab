@@ -305,6 +305,8 @@ I18N.add("en", {
   "err.pair.request": "The pairing request is not JSON with a positive and a negative table.",
   "err.pair.empty": "Neither feature table has a row: give the table of each polarity.",
   "err.pair.table": "Row {row} of the table {table} cannot be used: {detail}. Each row needs mz and rt.",
+  "err.publink.whole": "{host} sends only whole files. Take the whole archive.",
+  "err.publink.notZip": "{name} is not a .zip. Only a .zip can be looked into.",
   "err.pair.param": "The value «{value}» of {name} cannot be used: see the range and the adduct forms in the help of table pair.",
   "warn.quant.targets.noBlank": "No file name matches the blank pattern: no row is flagged in_blank.",
   "warn.quant.targets.noStandard": "No file name matches the standard pattern: the ion ratios have no reference and are not judged.",
@@ -377,6 +379,10 @@ I18N.add("en", {
   "err.read.rtForm": "“{text}” is not a time: after rt write one number or a range such as 4-5.",
   "err.zip.dense": "The files in this .zip would unpack from {packed} to {need} bytes, far more than measurement files do, so nothing was written. If you trust the archive, unzip it with another tool and open the files inside.",
   "err.read.inchi": "“{text}” is not an InChI: it starts InChI=1S/ (or 1/) and a formula layer.",
+  "err.pepsearch.fasta": "This is not a FASTA file with proteins: each one needs a line that starts with > and its residues below.",
+  "err.pepsearch.empty": "No peptide comes out of these proteins with these settings. Check the enzyme and the length.",
+  "err.pepsearch.setting": "The peptide search cannot use this value: {name}.",
+  "err.pepsearch.modRule": "«{text}» is not a modification with its sites. Write for example Oxidation@M or Acetyl@protein:N-term.",
   "err.peptide.syntax": "The peptide cannot be read at character {at} («{found}»). Write one-letter residues with each modification in brackets, for example EM[Oxidation]EVK.",
   "err.peptide.unsupported": "mzLab does not read this part of the peptide notation yet: {feature}.",
   "err.peptide.modification": "«{name}» is not a modification mzLab knows. Write its formula, [Formula:C2H2O], or its mass, [+42.0106].",
@@ -387,5 +393,7 @@ I18N.add("en", {
   "err.peptide.charge": "{charge} is not a charge an ion can have.",
   "err.peptide.noSite": "The peptide has no free site for all its modifications.",
   "err.peptide.noMass": "Residue {residue} at position {at} has no mass: write the mass of the gap after it, for example X[+113.084].",
-  "err.peptide.forms": "This peptide can be written in more than {limit} ways: give the site of some modifications."
+  "err.peptide.forms": "This peptide can be written in more than {limit} ways: give the site of some modifications.",
+  "err.peptidePanel.empty": "The peptide panel has no row.",
+  "err.peptidePanel.row": "Row {row} of the peptide panel cannot be used: {detail}. Each row needs peptide, charge and ion, for example y7."
 });

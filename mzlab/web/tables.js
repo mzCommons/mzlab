@@ -183,6 +183,7 @@
 
   window.QQQRef = {
     open, massOf, ionCounts, ADD,
+    hasTab: (/** @type {string} */ id) => TABS.some(tab => tab[0] === id),
     lossName: (/** @type {Bag} */ l) => `<b>${fl(l.f)}</b>`, lossDet,
     mountLosses, lossTab, bindLoss
   };

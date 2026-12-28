@@ -62,7 +62,7 @@ pub(crate) fn open_label<'a>(
 ) -> Result<(Box<dyn Reader>, usize, Source<'a>)> {
     let source = Source::open(path)?;
     let label = label.unwrap_or("");
-    let reader = mzlab_lettori::open_sample(
+    let reader = crate::lock_mass_opt::open_sample(
         crate::flow_set::file_set(path)?,
         &Limits::desktop(),
         crate::flow_set::split_sample(label).1,

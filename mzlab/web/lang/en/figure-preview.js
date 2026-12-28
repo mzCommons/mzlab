@@ -4,6 +4,7 @@ I18N.add("en", {
   "figure.title": "Export figure",
   "figure.format": "Format",
   "figure.saveSvg": "Save SVG",
+  "figure.vectorUnavailable": "Vector export is unavailable. Switch to an overlaid plot to save a PNG.",
   "figure.copySvg": "Copy SVG",
   "figure.copied": "SVG copied. Paste it into a vector editor.",
   "figure.copyError": "Copy blocked by the browser. Use Save SVG.",

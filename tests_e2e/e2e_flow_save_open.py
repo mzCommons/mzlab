@@ -113,16 +113,34 @@ try:
                 pg.context.close()
         step("in a browser that never ran it: the same rows, the raw files named, the same file saved again", elsewhere)
 
+        def product_rows(pg):
+            rows(pg)  # Expand the table before scrolling lazy previews into view.
+            cells = pg.locator("#flow-review .flow-table tbody td.tp-preview")
+            expect(cells.first.locator("button svg").first).to_be_visible(timeout=120000)
+            for cell in cells.all():
+                cell.scroll_into_view_if_needed()
+                expect(cell).not_to_have_attribute("aria-busy", "true", timeout=120000)
+            return rows(pg)
+
         def molecule():
             pg = page(RAW); review = pg.locator("#flow-review"); pg.get_by_label("Transformation products of one molecule").check()
-            start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(timeout=120000); start.click(); before = rows(pg); name, data = save(pg)
+            start = review.get_by_role("button", name="Start", exact=True); expect(start).to_be_enabled(timeout=120000); start.click(); before = product_rows(pg); name, data = save(pg)
             folder = tmp / "tp"
             for path, text in pg.evaluate(FOLDER).items():
                 to = folder / path; to.parent.mkdir(parents=True, exist_ok=True); to.write_bytes(base64.b64decode(text))
             word = json.loads((folder / "parent.json").read_text())["name"]; assert word and before[0][1].startswith(word), before[0]
             o = cli("flow", "save", folder / "run", "--out", tmp / "tp.flowpkg", "--json"); assert o.returncode == 0, o.stderr[-900:]
             assert data == (tmp / "tp.flowpkg").read_bytes(), "Save result does not give the file of flow save"
-            other = page(); pick(other, "kept.flowpkg", data); assert rows(other) == before; assert save(other)[1] == data
+            other = page(); pick(other, "kept.flowpkg", data)
+            after = product_rows(other)
+            assert any("?" in row[2] for row in before[1:])
+            assert len(after) == len(before)
+            assert after[0] == before[0]  # The stored parent drawing is unchanged.
+            for original, reopened in zip(before[1:], after[1:]):
+                expected = original.copy()
+                expected[2] = "Open raw files|"
+                assert reopened == expected, (original, reopened)
+            assert save(other)[1] == data
             pg.context.close(); other.context.close()
         step("a search for products opens again with the name of its molecule", molecule)
 
@@ -191,6 +209,7 @@ try:
             sirius = "mappingFeatureId\tname\tmolecularFormula\tsmiles\tInChIkey2D\tConfidenceScoreExact\tConfidenceScoreApproximate\n" + f"{ids[0]}\tInvented S\tC9H9\tC\tAAAAAAAAAAAAAA\t-Infinity\t0.71\n999999\tNobody\tC\tC\tB\t0.1\t0.1\n"
             gnps = "#Scan#\tCompound_Name\tMQScore\tSharedPeaks\tMassDiff\tSpecMZ\n" + f"{ids[1]}\tInvented G\t0.93\t8\t0.0001\t{mz[1]}\n"
             files = [{"name": n, "mimeType": "text/plain", "buffer": t.encode()} for n, t in (("structure_identifications.tsv", sirius), ("merged_results_with_gnps.tsv", gnps))]
+            ask = panel.get_by_role("button", name="Read results from SIRIUS"); expect(ask).to_be_disabled(); expect(ask).to_have_attribute("title", re.compile("desktop app"))   # SIRIUS answers no web page
             panel.locator("section input[type=file]").set_input_files(files)
             expect(panel).to_contain_text("structure_identifications: 1 of 2 results are on a row"); expect(panel).to_contain_text("Left out: 1 with a row ID that this table does not have (999999)")
             def back(pg):

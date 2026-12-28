@@ -28,6 +28,22 @@ pub(super) fn starts_blank(rows: &[Row]) -> bool {
         || record(rows).is_some_and(|w| u64::from(first.count).saturating_mul(w) != next.offset)
 }
 
+/// Marks as lost the rows at the end of an index whose time is blank: the end of the index was never written, and its scans have no time. In a run only the
+/// first scan can be at 0 minutes.
+pub(super) fn ends_blank(rows: &mut [Row], dat_len: u64) {
+    // the byte of the sign and of the exponent comes last
+    let timed = |r: &Row| r.rt.to_bits() >> 24 != 0;
+    let n = rows.iter().rposition(timed).map_or(0, |k| k + 1);
+    if n == 0 {
+        return;
+    }
+    let (whole, lost) = rows.split_at_mut(n);
+    let width = idx::width(whole, dat_len).unwrap_or(0);
+    let last = whole[n - 1];
+    let at = last.offset + u64::from(last.count).saturating_mul(width);
+    lost.fill(Row::unreadable(at.min(dat_len.max(last.offset))));
+}
+
 fn blank(r: &Row) -> bool {
     r.offset == 0 && r.count == 0 && r.mark == 0 && r.rt == 0.0
 }

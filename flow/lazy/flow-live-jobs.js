@@ -111,6 +111,14 @@
         E.key = ""; await bootSession(); const now = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name); if (now) it.idx = now; F.live.change();      // the index is another one: the steps after it take new keys
       } } catch (e) { await x.call("started", { job: j }); await fail(x, spec, inst, e); return {}; }
     }
+    // the same for the lock mass correction of its reader: the index is made again with the choice of the plan
+    const lock = it && it.idx ? F.lockMassOf(inst.params?.lock_mass, it.input) : "", file = lock && E.files.find((/** @type {any} */ f) => fileBase(f.file) === it.file);
+    if (file?.lock_mass && (file.lock_mass === "off") !== (lock === "off")) {
+      try {
+        const r = await (await fetch("api/lock-mass", { method: "POST", body: JSON.stringify({ name: it.file, off: lock === "off" }) })).json(); if (r.error_key) throw Object.assign(new Error(r.error), { key: r.error_key, params: r.params });
+        E.key = ""; await bootSession(); const now = (await kit().listIdx()).find((/** @type {any} */ f) => f.name === it.idx.name); if (now) it.idx = now; F.live.change();
+      } catch (e) { await x.call("started", { job: j }); await fail(x, spec, inst, e); return {}; }
+    }
     if (it && it.idx) { await x.call("cached", { job: j }); return {}; }
     if (it && x.loading.has(it.stem)) { await x.call("started", { job: j }); x.observing.set(x.jk(spec), spec); return {}; }
     await x.call("block", { job: j, by: "input.missing" }); x.waitingInput.add(x.jk(spec));
@@ -453,11 +461,11 @@
     return detached(x, spec, inst, async () => {
       const paths = up.map(u => u.path), [table, ...peaks] = await wholeRead(x, spec, p, [DIR + alKey + ".mzfeat", ...up.map(u => DIR + u.key + ".mzfeatf")]);
       const given = (inst.params || {}).polarity, step = F.stepOf(x.S.reg, inst);
-      const ev = await p.linkEvidence({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), minScore: inst.params?.min_score ?? NaN, budgetMb: safeMb(), peaks, paths });
-      const out = await p.linkInterp({ table: ev.table, parent: ev.parent, registry: ev.registry, polarity: ev.polarity, params: JSON.stringify({ ...F.defaults(inst, step), ...(inst.params || {}) }), infusion: ev.infusion, paths });
-      await p.fs.write(path, out.slice());
-      await p.fs.write(notes, new TextEncoder().encode(ev.pairing));
-      keepNotes(ev.pairing);
+      const made = await p.link({ table, rules: inp.rules, parent: inp.text, structure: inp.structure, hypotheses: inp.hypotheses, samples: inp.samples, recipe: await k.recipeOf(x.plan, x.registry, t, false), polarity: given == null ? NaN : Number(given), minScore: inst.params?.min_score ?? NaN, budgetMb: safeMb(), peaks, paths },
+        JSON.stringify({ ...F.defaults(inst, step), ...(inst.params || {}) }), (/** @type {number} */ frac) => { x.call("progress", { job: j, frac }).catch(() => {}); });
+      await p.fs.write(path, made.table.slice());
+      await p.fs.write(notes, new TextEncoder().encode(made.pairing));
+      keepNotes(made.pairing);
       await x.call("finished", { job: j, result: { ms: performance.now() - t0 } });
     });
   };

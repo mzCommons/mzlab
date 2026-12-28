@@ -4,7 +4,7 @@ Check the loaded toolbar at mouse and touch sizes, including the spectrum crossh
 import re
 
 from playwright.sync_api import expect
-from lib import Run, frames, mz, open_first, ready, stage, sync_playwright
+from lib import BROWSER, Run, frames, mz, open_first, ready, stage, sync_playwright
 
 GEOMETRY = """() => {
   const issues = [];
@@ -58,6 +58,30 @@ COLORS = """() => {
   return issues;
 }"""
 
+def forced_marker(page, toggle, pressed):
+    button = page.locator("#stbar [data-cmd=file]")
+    expect(button).to_be_visible()
+    expect(button).to_have_attribute("aria-pressed", pressed)
+    size = button.evaluate("b => [b.offsetWidth, b.offsetHeight]")
+    page.emulate_media(forced_colors="active")
+    try:
+        frames(page)
+        assert page.evaluate("matchMedia('(forced-colors: active)').matches")
+        for target in (button, toggle):
+            target.focus()
+            expect(target).to_be_focused()
+            marked = button.evaluate("""b => {
+                const mark = getComputedStyle(b, '::after');
+                return mark.content !== 'none' && mark.borderBlockEndStyle === 'solid' &&
+                    parseFloat(mark.borderBlockEndWidth) >= 2 && mark.borderBlockEndColor === getComputedStyle(b).color;
+            }""")
+            assert marked == (pressed == "true"), (pressed, target, marked)
+            assert button.evaluate("b => [b.offsetWidth, b.offsetHeight]") == size
+    finally:
+        page.emulate_media(forced_colors="none")
+        frames(page)
+
+
 with sync_playwright() as pw:
     for touch, widths in [(False, (1440, 1280, 500)), (True, (1024, 768))]:
         run = Run(port=8986, wd="/tmp/wd_data_icons")
@@ -96,6 +120,8 @@ with sync_playwright() as pw:
                         frames(page)
                         issues = page.evaluate(COLORS)
                         assert not issues, (width, pressed, theme, bg, issues)
+                    if BROWSER == "chromium" and not touch:
+                        forced_marker(page, toggle, pressed)
             assert not [e for e in run.errs if e[0] in ("pageerror", "console.error")], run.errs
         finally:
             run.close()

@@ -134,9 +134,9 @@
     const site = r.ms2 && d.digits > 1 && d.sites?.rows.find((/** @type {any} */ x) => x.id === r.id)?.site;
     return [...new Set((site?.classes || []).filter((/** @type {any} */ c) => c.status === "supported").flatMap((/** @type {any} */ c) => c.atoms))];
   }
-  /** Where the molecule changed. @param {any} r @param {any} d */
-  function zone(r, d) {
-    const atoms = pointed(r, d);
+  /** Where the molecule changed. @param {any} r @param {any} d @param {{ atoms: number[], probability: number } | null} [said] what the engine of the structures says, at unit resolution */
+  function zone(r, d, said) {
+    const atoms = said?.atoms || pointed(r, d);
     if (!atoms.length) return null;
     const box = el("div", "flow-zone");
     const draw = async () => {
@@ -147,7 +147,7 @@
       svg.setAttribute("aria-label", t("zone"));
       box.append(svg);
     };
-    const whole = part(t("zone"), [picture(box)], box, el("p", "flow-keys", el("span", "", el("i", "key-zone"), t("zoneHere"))));
+    const whole = part(t("zone"), [said && el("p", "tp-said", el("b", "", I18N.t("flow.tps.zone", { p: Math.round(said.probability * 100) + "%" }))), picture(box)], box, el("p", "flow-keys", el("span", "", el("i", "key-zone"), t("zoneHere"))));
     draw().catch(() => whole.remove());
     return whole;
   }
@@ -230,7 +230,7 @@
     at.structures.replaceWith(next);
     at.structures = next;
     if (held) { const to = next.querySelector(".flow-part>button") || next.querySelector("h3"); to.tabIndex = to.tagName === "H3" ? -1 : 0; to.focus(); }      // Try again went away with its answer
-    at.zone(!found || contrary);
+    at.zone(!found || contrary, answer?.zone);
     if (!found) await fragments(at.fragments, r, d, doc, parentDoc);
     else for (const e of at.library.parentElement.querySelectorAll(".flow-ms2")) e.remove();      // drawn while there was no answer
   }
@@ -289,10 +289,10 @@
     const drawn = curve && U.figures.fluid((/** @type {number} */ w) => U.figures.overTime(w, 240, points, shares ? parentTop : null, U.times(d.samples).unit, course ? I18N.t("flow.course." + course) : ""));
     const time = drawn && part(t("overTime"), [shares && legend([["key-dash", t("parent")]], t("parentScale")), picture(drawn)], drawn);
     box.append(el("div", "flow-top", back, title, name.formula && el("span", "flow-formula", formula(name.formula), copy(t("copy", { what: t("formula") }), () => ({ "text/plain": name.formula }))), role && el("small", "", role), el("span", "flow-nav", move(-1, "previous"), el("span", "", t("place", { n: nav.n + 1, of: nav.of })), move(1, "next")), copy("", () => ({ "text/plain": wordsOf(box, name, r.tp !== "parent" && r.proposal?.tentative ? [[t("tentative"), r.proposal.formula]] : []) }), t("copyAll")), !d.imported && at.data),
-      facts(r, d, m), at.structures,
+      r.tp === "tp" && d.sites?.parent ? el("div", "tp-context", U.structures.parentDrawing(d.sites.parent), facts(r, d, m)) : facts(r, d, m), at.structures,
       el("div", "flow-cols", el("div", "", at.signal, at.fragments, at.library, el("div", "flow-pair", area, at.isotopes)), el("div", "", where, time, rest)));
     /** @type {HTMLElement} */ let place = where;
-    at.zone = (shown = true) => { const next = (shown && zone(r, d)) || node("div"); place.replaceWith(next); place = next; };
+    at.zone = (shown = true, said = null) => { const next = (shown && zone(r, d, said)) || node("div"); place.replaceWith(next); place = next; };
     closed(rest, r, d);
     read(at, r, d, m);
     return box;

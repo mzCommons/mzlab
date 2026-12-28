@@ -1,5 +1,5 @@
 // Runs `to_mzml` of one readers module (wasm-bindgen --target nodejs) over a dataset on the disk and writes the mzML it sends to its sink; see tests/test_lettori_parita.py.
-// usage: node lettori_parita_node.js <pkg dir> <plan.json {members:[{name,path}], out}>
+// usage: node lettori_parita_node.js <pkg dir> <plan.json {members:[{name,path}], out, measured?}>
 const fs = require("fs");
 const path = require("path");
 const w = require(path.join(process.argv[2], "mzlab_lettori_wasm.js"));
@@ -14,6 +14,7 @@ const read = (i, off, n) => {
   fs.readSync(fds[i], b, 0, n, off);
   return new Uint8Array(b);
 };
+if (plan.measured) read.measured = true;      // the m/z without the lock mass correction, as the page asks for it (rust-nativo.js)
 const parts = [];
 try {
   w.to_mzml(plan.members.map(m => m.name), sizes, read, 0, p => {

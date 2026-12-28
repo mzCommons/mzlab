@@ -90,10 +90,10 @@ def sha(b: bytes) -> str:
 MODULE = {**dict.fromkeys(("mzxml", "andi", "hdf5", "mzpeak"), "aperti"), "isodat": "traces", "element": "thermo", "jcamp": "misc", "exchange": "misc", "peak-text": "misc", "axima": "misc", "fastflight": "misc", "brukerftms": "misc", **dict.fromkeys(("iontof", "rare", "leco", "waters-uep"), "misc"), **dict.fromkeys(("brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms", "sms"), "bruker")}
 
 
-def da_wasm(tools, fam, ds: Path, zstd: bool = False) -> bytes:
+def da_wasm(tools, fam, ds: Path, zstd: bool = False, **more) -> bytes:
     piano = tools["tmp"] / f"piano_{fam}.json"
     out = tools["tmp"] / f"wasm_{fam}.mzML"
-    piano.write_text(json.dumps({"members": [{"name": n, "path": str(f)} for n, f in members(ds)], "out": str(out)}))
+    piano.write_text(json.dumps({"members": [{"name": n, "path": str(f)} for n, f in members(ds)], "out": str(out), **more}))
     r = run(["node", str(ROOT / "tests/lettori_parita_node.js"), str(package(tools, MODULE.get(fam, fam))), str(piano), *([str(package(tools, "zstd"))] if zstd else [])])
     assert r.returncode == 0, r.stderr[-2000:]
     return out.read_bytes()

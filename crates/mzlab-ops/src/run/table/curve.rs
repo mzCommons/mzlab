@@ -15,7 +15,7 @@ use mzlab_core::json::{Out, Value};
 use mzlab_core::samples::{conc_in, main_unit};
 use mzlab_feat::value_state::under_loq;
 
-use super::curve_params::{bad_param, settings, Settings};
+use super::curve_params::{bad_param, settings, trim_excluded, Settings};
 use super::curve_read::{parse_responses, standards_of, state_of, Resp, Skipped, Std};
 use super::curve_write::{
     accuracy, limits, opt_csv, sn_limit, write_log, write_points, Log, Point,
@@ -77,6 +77,8 @@ struct Run<'a> {
     warn: [bool; 3],
     /// the batch the lines are fitted for now, when each batch has its own
     batch: Option<&'a str>,
+    /// the ion ratios behind the concentrations of the line of now
+    tally: ratio::Tally,
     /// every QC with a nominal concentration, in the order of the rows
     qcs: Vec<checks::Qc<'a>>,
 }
@@ -123,6 +125,7 @@ impl<'a> Run<'a> {
             log: Vec::new(),
             warn: [false; 3],
             batch: None,
+            tally: Default::default(),
             qcs: Vec::new(),
         };
         for (a, sample, line, why) in skipped {
@@ -395,10 +398,12 @@ impl<'a> Run<'a> {
             Ok(b) if b > range.1 => "above_range",
             Ok(_) => "ok",
         };
-        self.warn[1] |= note.ends_with("_range") && t.role != "standard";
-        self.warn[2] |= matches!(note, "no_response" | "no_istd" | "no_root");
+        // a blank under the range or without a peak is what a blank should be
+        self.warn[1] |= note.ends_with("_range") && matches!(t.role, "qc" | "sample");
+        self.warn[2] |= matches!(note, "no_response" | "no_istd" | "no_root") && t.role != "blank";
         let conc = back.ok().map(|b| b * t.dilution);
         let acc = (back.ok().zip(known(t, unit))).map(|(b, n)| accuracy(b, n));
+        self.count_ratio(a, s, t.role, note);
         self.note_qc(a, s, (t, unit), back.ok().filter(|_| why.is_none()));
         let cells = [
             quoted(a),
@@ -423,19 +428,6 @@ impl<'a> Run<'a> {
         csv.push_str(&opt_csv(sn));
         self.ratio(a, s).csv(csv);
         self.end_row(csv);
-    }
-}
-
-/// Only the historical pipe syntax of `exclude` allowed padding. Exact sample names win.
-fn trim_excluded(params: &[(String, Value)], set: &mut Settings, resp: &[Resp], stds: &[Std]) {
-    let piped = |(k, v): &(String, Value)| k == "exclude" && v.str().is_some_and(|s| !s.is_empty());
-    if !params.iter().any(piped) {
-        return;
-    }
-    for (_, sample, _) in &mut set.exclude {
-        if !resp.iter().any(|r| r.sample == *sample) && !stds.iter().any(|s| s.sample == *sample) {
-            *sample = sample.trim().to_owned();
-        }
     }
 }
 
@@ -509,3 +501,7 @@ mod tests;
 #[cfg(test)]
 #[path = "curve_ratio_tests.rs"]
 mod ratio_tests;
+
+#[cfg(test)]
+#[path = "curve_signs_tests.rs"]
+mod signs_tests;

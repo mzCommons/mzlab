@@ -101,6 +101,14 @@ try:
             title = one.get_by_role("heading", level=2); expect(title).to_have_text("TP 333"); expect(title).to_be_focused(); assert table.is_hidden()
             facts = one.locator(".flow-facts"); expect(facts).to_contain_text("+O, +15.99"); expect(facts).to_contain_text("Hydroxylation")
             expect(facts.get_by_text("glucuronide loss in the MS2", exact=True)).to_have_count(1); expect(facts.get_by_text("Note", exact=True)).to_have_attribute("title", re.compile("does not change the score"))
+            panel = one.locator(".flow-tps")
+            expect(panel.locator(".tp-said")).to_be_visible(timeout=60000)
+            if not panel.locator(".tp-said").inner_text().startswith("One structure"):
+                select = panel.get_by_role("combobox", name="Alternative structures by relative support")
+                expect(select).to_have_value("")
+                expect(panel.locator(".tp-molecule")).to_contain_text("Choose an alternative")
+                expect(panel.locator(".tp-peaks, .tp-molecule svg, [aria-pressed=true]")).to_have_count(0)
+                select.select_option(index=0)
             expect(one.locator(".flow-tps .tp-molecule svg")).to_be_visible(timeout=60000)
             for title in ("Chromatogram", "Proposed structures", "Areas", "Isotopes"): expect(one.get_by_role("heading", name=title, exact=True)).to_have_count(1)
             assert one.locator(".flow-ms2, .flow-zone").count() == 0      # the same spectrum and the same place are not shown twice
@@ -131,6 +139,29 @@ try:
             assert part.locator(".tp-molecule svg").evaluate("s => s.outerHTML") != first and part.locator(".tp-peaks").inner_text() != before
             buttons.first.click()
         step("the structures: a peak lights its piece, an atom its peaks, with the pointer and the keys; each structure has its own", structures)
+
+        def alternatives():
+            parent = one.locator(".tp-parent svg")
+            expect(parent).to_have_accessible_name("Original parent")
+            expect(parent.locator(".tp-change, .tp-atom, .tp-piece")).to_have_count(0)
+            original = parent.evaluate("s => s.outerHTML")
+            select = one.get_by_role("combobox", name="Alternative structures by relative support")
+            expect(one.locator(".tp-support")).to_contain_text("Relative support")
+            expect(one.locator(".flow-facts")).to_contain_text("Reaction hypothesis")
+            options = select.locator("option")
+            excluded = options.filter(has_text="Excluded").count()
+            assert excluded > 0 and options.count() == one.locator(".tp-list button").count() + excluded
+            select.press("End")
+            expect(select).to_be_focused()
+            expect(select.locator("option:checked")).to_contain_text("Excluded")
+            expect(one.locator(".tp-scroll")).to_contain_text("No fragment assignments available")
+            expect(one.locator(".tp-molecule svg")).to_be_visible()
+            expect(one.locator(".tp-molecule .tp-atom, .tp-peaks")).to_have_count(0)
+            assert parent.evaluate("s => s.outerHTML") == original
+            select.press("Home")
+            expect(one.locator(".tp-list button").first).to_have_attribute("aria-pressed", "true")
+            expect(one.locator(".tp-peaks")).to_be_visible()
+        step("all alternatives stay accessible without assigning a site to the original parent", alternatives)
 
         def scheme():
             part = one.locator("details", has=pg.locator("summary", has_text="Transformation scheme")); expect(part).to_have_count(1); assert not part.evaluate("d => d.open")
@@ -170,8 +201,14 @@ try:
             for w, h in ((1440, 900), (1024, 768), (768, 1024)):
                 pg.set_viewport_size({"width": w, "height": h}); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
             pg.set_viewport_size({"width": 1280, "height": 800})
-            if os.environ.get("MZLAB_SHOT"): one.locator(".flow-tps").screenshot(path=os.environ["MZLAB_SHOT"])
-        step("no structure: the page says why, and asks again when the calculation broke", broken)
+            # at unit resolution the page keeps the MS2 and marks on the parent the part that changed, with no structure of the product
+            pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = async () => { s.answer = real; return { why: 'unit', zone: { atoms: [0, 1], probability: .95 } }; }; }")
+            one.get_by_role("button", name="Previous compound").click(); read(); pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = async () => { s.answer = real; return { why: 'unit', zone: { atoms: [0, 1], probability: .95 } }; }; }")
+            one.get_by_role("button", name="Next compound").click(); read(); expect(one.locator(".flow-tps .tp-said")).to_have_text("Not proposed at unit resolution", timeout=60000)
+            where = one.locator("section", has=pg.locator(".flow-zone")); expect(where.locator(".tp-said")).to_have_text("One part of the molecule, 95%"); expect(where.locator(".flow-zone svg")).to_be_visible()
+            expect(one.locator(".flow-tps :is(svg, button)")).to_have_count(0); expect(one.locator(".flow-ms2")).to_be_visible()
+            if os.environ.get("MZLAB_SHOT"): one.screenshot(path=os.environ["MZLAB_SHOT"])
+        step("no structure: the page says why, asks again when the calculation broke, and at unit resolution marks only where the parent changed", broken)
 
         def data():
             one.get_by_role("button", name="Open in Data").click()

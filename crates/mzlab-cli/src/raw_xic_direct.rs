@@ -32,7 +32,7 @@ pub(super) fn read(f: &Path, sample: Option<u32>, a: &XicAsk) -> Result<Option<(
     let open = || -> Result<Box<dyn Reader>> {
         let mut fs = flow_set::file_set(f)?;
         mzlab_core::upload::without_sha1(&mut fs);
-        mzlab_lettori::open_sample(fs, &Limits::desktop(), sample)
+        crate::lock_mass_opt::open_sample(fs, &Limits::desktop(), sample)
     };
     let l = open()?;
     let ids: Vec<u32> = l.samples().iter().map(|s| s.id).collect();

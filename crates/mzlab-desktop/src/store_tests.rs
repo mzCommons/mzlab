@@ -15,7 +15,7 @@ fn removing_one_sample_keeps_the_files_of_its_siblings() {
         ds: "d".into(),
         c,
         id: 0,
-        centroid: false,
+        shape: Default::default(),
         members: vec![
             ("x.wiff".into(), wiff.clone()),
             ("x.wiff.scan".into(), scan.clone()),
