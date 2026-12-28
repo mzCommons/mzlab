@@ -30,19 +30,23 @@ impl Calibration {
             })
             .unwrap_or_default();
         drop_part(&mut scans);
-        Calibration { defaults, scans }
+        Calibration {
+            defaults,
+            scans,
+            lost: 0,
+        }
     }
 
     /// One record for the whole run, the mean of the ones of `MSMassCal.bin`: how the frames of an ion-mobility run are calibrated (`ims.rs`).
-    /// `offsets`: the `MassCalOffset` of each frame, the byte where its record starts (0: it has none). The answer is how many of these records are
-    /// not in the file: the mean is of the ones left.
-    pub(super) fn average(&mut self, offsets: impl Iterator<Item = f64>) -> usize {
+    /// `offsets`: the `MassCalOffset` of each frame, the byte where its record starts (0: it has none). `lost` counts the ones that
+    /// are not in the file: the mean is of the others.
+    pub(super) fn average(&mut self, offsets: impl Iterator<Item = f64>) {
         let lost = offsets.filter(|o| *o > 0.0).filter(|o| {
             let at = (*o as usize).checked_sub(MASS_CAL_HEAD);
             let row = at.and_then(|a| self.scans.get(a / MASS_CAL_REC));
             row.is_none_or(Option::is_none)
         });
-        let lost = lost.count();
+        self.lost = lost.count();
         let n = self.scans.iter().flatten().count();
         let mean = (n > 0).then(|| {
             let mut v = [0f64; 10];
@@ -52,7 +56,6 @@ impl Calibration {
             v
         });
         self.scans = vec![mean];
-        lost
     }
 
     pub fn is_empty(&self) -> bool {
@@ -172,6 +175,8 @@ struct DefaultCal {
 pub struct Calibration {
     defaults: Vec<DefaultCal>,
     scans: Vec<Option<[f64; 10]>>,
+    /// Frames of an ion-mobility run whose record is not in the file (`average`).
+    pub(super) lost: usize,
 }
 
 fn between<'a>(s: &'a str, open: &str, close: &str) -> Option<&'a str> {

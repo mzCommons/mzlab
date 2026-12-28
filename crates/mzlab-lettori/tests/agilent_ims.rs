@@ -184,7 +184,8 @@ fn a_calibration_that_lost_records_is_said() {
     let whole = folder(&frames(), 1);
     let len = 72 + 84 * CAL.len();
     let note = |l: &mut dyn Reader| l.method(0).unwrap().contains("the calibration of 2 of 4 frames");
-    assert!(!note(&mut *open(&whole)));
+    let mut l = open(&whole);
+    assert!(!note(&mut *l) && !l.losses(0).unwrap().partial());
     let first = |i: usize| (CAL[0].0 * (X0 + i as f64 * DX - CAL[0].1)).powi(2);
     // between the two records, after the slope of the second, inside its last value that is not zero
     for at in [156, 168, 191] {
@@ -195,6 +196,9 @@ fn a_calibration_that_lost_records_is_said() {
             b.resize(if blank { len } else { at }, 0);
             let mut l = open(&m);
             assert!(note(&mut *l), "{at} {blank}");
+            let losses = l.losses(0).unwrap();
+            assert_eq!((losses.lost(), losses.cause), (0, "warn.agilent.massCal"));
+            assert!(losses.partial());
             let s = l.scan(0, 0).unwrap();
             let want = frames()[0].sum();
             let got = counts(&s);
