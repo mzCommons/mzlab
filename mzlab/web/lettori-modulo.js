@@ -96,10 +96,14 @@ const LETTORI_MOD = {
     // the members first: a `.dat` is a run of one maker, and also a part of the folder of another
     return first((f, x) => f.membri.some(m => x.includes(m))) || first((f, x) => f.ext.some(e => x.endsWith(e))) || "";
   },
-  /** the name of the mzML made from `name`: "x.ext" -> "x.mzML", or "x.ext.mzML" when that name is taken (names in any case) */
+  /** the name of the mzML made from `name`: "x.ext" -> "x.mzML", or "x.ext.mzML" when that name is taken, then "x (2).mzML" (names in any case) */
   mzmlName(/** @type {string} */ name, /** @type {string[]} */ taken) {
     const base = name.replace(/(\.mzdata)?\.[^./]+$/i, ""), used = new Set(taken.map(n => n.toLowerCase()));
-    return used.has((base + ".mzML").toLowerCase()) ? name + ".mzML" : base + ".mzML";
+    const free = (/** @type {string} */ n) => !used.has(n.toLowerCase());
+    // a sample has no extension: two files with a sample of one name (`Blank`) need a number, or the second one replaces the first
+    let out = [base, name].map(n => n + ".mzML").find(free) || "";
+    for (let k = 2; !out; k++) if (free(`${base} (${k}).mzML`)) out = `${base} (${k}).mzML`;
+    return out;
   },
   /** the File that stands for a sample the engine refused, in the list of the files until `shell.js moduloToMzml` converts it (members: [{ name, blob }]);
    *  `shown`: the file the user dropped, when the stand-in is the whole of it and not one of its samples (an error of the module is told under that name) */
