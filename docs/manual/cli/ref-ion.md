@@ -19,7 +19,7 @@ mzlab-cli ion mz TEXT [--adduct A]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--adduct` | string | adduct or shift |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `ion_mz/1`.
 
@@ -40,7 +40,7 @@ mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A
 | Flag | Type | Meaning |
 |---|---|---|
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `ccs/1`.
 
@@ -62,7 +62,7 @@ mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--mass` | string | whole-ion m/z |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `ion_pattern/1`.
 
@@ -109,7 +109,7 @@ mzlab-cli ion formula MZ
 | `--spectrum` | path | peaks file |
 | `--ms2` | path | MS2 mzML |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON.
 
@@ -134,7 +134,7 @@ mzlab-cli ion glycan (MZ [--spectrum FILE|-] [--set N=V...] | --request F)
 | `--spectrum` | path | peaks file |
 | `--set` | set | NAME=VALUE |
 | `--request` | string | JSON |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `glycan/1`.
 
@@ -157,7 +157,7 @@ mzlab-cli ion read TEXT [--set N=V...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--rows` | path | TEXT filters the rows of this table (CSV, TSV or `;`, first line = names; - = standard input), as the filter fields of the page do |
 | `--format` | json\|csv | format |
 
@@ -183,7 +183,7 @@ mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]
 | `--spectrum` | string | peaks file |
 | `--set` | set | NAME=VALUE |
 | `--traces` | path | JSON |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `mz-match/1`.
 
@@ -201,7 +201,7 @@ mzlab-cli ion elements
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `elements/1`.
 

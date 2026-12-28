@@ -339,6 +339,12 @@ impl Budget {
             .store(workers.max(1), std::sync::atomic::Ordering::Relaxed);
     }
 
+    /// The working memory in MB of a step that a run starts once, not once per file: it is not shared. The automatic budget is a quarter of the RAM,
+    /// so a file step that runs beside it still fits.
+    pub(crate) fn whole_mb(&self) -> f64 {
+        self.mb
+    }
+
     /// The working memory in MB of one job.
     pub(crate) fn job_mb(&self) -> f64 {
         if self.given {

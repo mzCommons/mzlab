@@ -333,6 +333,19 @@ def exercise(pg, touch):
                 return [img.naturalWidth, g.getImageData(0, 0, 1, 1).data[3]];
             }""") == [2 * width, 0]
         if action == "cancel":
+            viewport = pg.viewport_size
+            try:
+                pg.set_viewport_size({"width": 320, "height": 640})
+                frames(pg, 3)
+                assert dialog.evaluate("""d => {
+                    const box = name => d.querySelector('select[name=' + name + ']').getBoundingClientRect();
+                    const scale = box('scale'), background = box('background');
+                    return d.scrollWidth <= d.clientWidth + 1 && scale.bottom < background.top &&
+                        scale.left === background.left && scale.right === background.right;
+                }"""), "narrow preview controls must align without horizontal scrolling"
+            finally:
+                pg.set_viewport_size(viewport)
+                frames(pg, 3)
             pg.keyboard.press("Escape")
         else:
             save_png(pg, dialog, action == "identified", identifiers, note)

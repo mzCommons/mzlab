@@ -1,5 +1,5 @@
-//! Results of other programs read back into the rows of a table: the tables of SIRIUS 6 (`structure_identifications.tsv`, `canopus_structure_summary.tsv`,
-//! `spectral_matches.tsv`) and of GNPS2 (`merged_results_with_gnps.tsv`), each given as text and known by its columns. The answer is a `candidates/1`
+//! Results of other programs read back into the rows of a table: the tables of SIRIUS 6 (`structure_identifications.tsv`, `formula_identifications.tsv`,
+//! `canopus_structure_summary.tsv`, `spectral_matches.tsv`) and of GNPS2 (`merged_results_with_gnps.tsv`), each given as text and known by its columns. The answer is a `candidates/1`
 //! whose hits say where they come from (`program`, `source`); the feature id of both programs is the row id, so nothing is matched by m/z and RT.
 //! A CSI:FingerID structure is a prediction (`source: insilico`): the level step never reads it as library evidence, so it cannot raise a level alone.
 //! The readers of the Attributio campaign (`attributio::readers`) parse the same columns from a folder; they live behind a feature this module must not
@@ -100,12 +100,12 @@ impl Table {
             .filter(|v| v.is_finite())
     }
 
-    /// The feature id of a row: a whole number, from the first of the columns the table has.
+    /// The feature id of a row: a whole number, from the first of the columns the table has. `feature_7`, the name of a row in a `.ms` file, is 7.
     fn id(&self, r: usize, cols: &[&str]) -> Option<i64> {
         let c = cols.iter().find(|c| self.has(c))?;
-        self.num(r, c)
-            .filter(|v| v.fract() == 0.0)
-            .map(|v| v as i64)
+        let text = self.text(r, c)?;
+        let v: f64 = text.strip_prefix("feature_").unwrap_or(text).parse().ok()?;
+        (v.is_finite() && v.fract() == 0.0).then_some(v as i64)
     }
 }
 
@@ -113,12 +113,15 @@ impl Table {
 #[derive(Clone, Copy)]
 enum Kind {
     Structure,
+    Formula,
     Canopus,
     Spectral,
     Gnps,
 }
 
 const SIRIUS_ID: [&str; 2] = ["mappingFeatureId", "SIRIUS_mappingFeatureId"];
+/// The score columns of the formula table: the first is on 0 to 1, older versions of SIRIUS 6 have only the second.
+const SCORE: [&str; 2] = ["SiriusScoreNormalized", "SiriusScore"];
 
 impl Kind {
     fn of(t: &Table) -> Option<Kind> {
@@ -132,6 +135,8 @@ impl Kind {
             Some(Kind::Spectral)
         } else if t.has("molecularFormula") && t.has("smiles") {
             Some(Kind::Structure)
+        } else if t.has("molecularFormula") && SCORE.iter().any(|c| t.has(c)) {
+            Some(Kind::Formula)
         } else {
             None
         }
@@ -140,6 +145,7 @@ impl Kind {
     fn name(self) -> &'static str {
         match self {
             Kind::Structure => "structure_identifications",
+            Kind::Formula => "formula_identifications",
             Kind::Canopus => "canopus_structure_summary",
             Kind::Spectral => "spectral_matches",
             Kind::Gnps => "merged_results_with_gnps",
@@ -287,6 +293,17 @@ fn structure(t: &Table, r: usize, id: i64) -> Hit {
     }
 }
 
+/// The molecular formula SIRIUS ranks first, a prediction with no name and no structure.
+fn formula(t: &Table, r: usize, id: i64) -> Hit {
+    Hit {
+        source: "insilico",
+        algorithm: "sirius_formula",
+        formula: t.text(r, "molecularFormula").unwrap_or("").to_string(),
+        score: t.num(r, "SiriusScoreNormalized"),
+        ..base(id, Kind::Formula, t, r)
+    }
+}
+
 fn spectral(t: &Table, r: usize, id: i64) -> Hit {
     Hit {
         name: t.text(r, "referenceName").unwrap_or("").to_string(),
@@ -372,7 +389,7 @@ fn class_entry(o: &mut Out, t: &Table, r: usize, id: i64) {
 }
 
 /// A `candidates/1` from the texts of result tables of SIRIUS and GNPS2. `n_rows` is the size of the table the ids must belong to; an id outside it is
-/// counted and named in `report`, never dropped in silence. A text that is none of the four tables is `err.attrib.return`.
+/// counted and named in `report`, never dropped in silence. A text that is none of the five tables is `err.attrib.return`.
 /// `mz_ok(row_id, mz)` says whether `mz` is a precursor of that row of the table (its own m/z, or one of the ions of its family): a hit whose file names a precursor
 /// that the row does not have is counted as `mismatch` and not returned, so a table of the other polarity cannot put its names on the wrong rows.
 pub fn candidates_from(
@@ -413,6 +430,7 @@ pub fn candidates_from(
             }
             match kind {
                 Kind::Structure => hits.push(structure(&t, r, id)),
+                Kind::Formula => hits.push(formula(&t, r, id)),
                 Kind::Spectral => found.push((spectral(&t, r, id), true)),
                 Kind::Gnps => found.push(gnps(&t, r, id)),
                 Kind::Canopus => {

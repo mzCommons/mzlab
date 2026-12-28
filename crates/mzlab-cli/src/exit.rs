@@ -80,9 +80,11 @@ const OUTPUT_KEYS: &[&str] = &[
     "err.publink.busy",
     "err.publink.answer",
     "err.publink.damaged",
+    "err.publink.whole",
 ];
 const SELECTOR_KEYS: &[&str] = &[
     "err.publink.file",
+    "err.publink.notZip",
     "err.pack.flowTable",
     "err.sample.unknown",
     "err.function.unknown",
@@ -186,6 +188,10 @@ const DATA_KEYS: &[&str] = &[
     "error.polpair.files",
     "err.tablediff.files",
     "err.flow.review.user_decision",
+    "err.sirius.refused",
+    "err.sirius.count",
+    "err.sirius.which",
+    "err.sirius.noresult",
 ];
 
 /// The input keys of `chem_code`.

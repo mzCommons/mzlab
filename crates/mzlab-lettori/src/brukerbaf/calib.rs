@@ -48,21 +48,7 @@ pub fn parse(p: &[u8]) -> Option<Calibration> {
     let kind = u16_at(p, 0)?;
     if !matches!(kind, 3 | 10) {
         let n = f64::from(u32_at(p, 36)?);
-        let (c2, c3, high) = (d(16)?, d(24)?, d(52)?);
-        // mode 5 (a scimaX) has a second-order term, and its shift is written with the other sign
-        let (c1, c2) = match u32_at(p, 4)? {
-            4 => (0.0, c2),
-            5 => (d(8)?, -c2),
-            _ => return None,
-        };
-        let real = c3 * c3 + 4.0 * c1 * (high + c2) > 0.0;
-        return (n > 0.0 && real).then_some(Calibration::Ft {
-            c1,
-            c2,
-            c3,
-            n,
-            high,
-        });
+        return Calibration::ft(u32_at(p, 4)?, [d(8)?, d(16)?, d(24)?], n, d(52)?);
     }
     let mut c = Tof {
         kind,
@@ -100,6 +86,24 @@ pub fn parse(p: &[u8]) -> Option<Calibration> {
 }
 
 impl Calibration {
+    /// The FT-ICR law of `mode` (4 or 5) with its three constants as the maker writes them, for a spectrum of `n` points up to the frequency `high`.
+    pub fn ft(mode: u32, [c1, c2, c3]: [f64; 3], n: f64, high: f64) -> Option<Calibration> {
+        // mode 5 (a scimaX) has a second-order term, and its shift is written with the other sign
+        let (c1, c2) = match mode {
+            4 => (0.0, c2),
+            5 => (c1, -c2),
+            _ => return None,
+        };
+        let real = c3 * c3 + 4.0 * c1 * (high + c2) > 0.0;
+        (n > 0.0 && real).then_some(Calibration::Ft {
+            c1,
+            c2,
+            c3,
+            n,
+            high,
+        })
+    }
+
     pub fn mz(&self, index: f64) -> f64 {
         match self {
             Calibration::Tof(c) => c.mz(index),

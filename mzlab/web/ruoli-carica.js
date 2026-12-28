@@ -82,21 +82,21 @@ const RUOLI = /** @type {any} */ ((() => {
   const mgL = (/** @type {any} */ v, /** @type {any} */ unit) => v == null ? NaN : v * (concFactor(unit) ?? NaN);
   function byName(/** @type {any} */ f, /** @type {any} */ c, /** @type {boolean} */ first) {
     if (!f.gC || c.concentration == null) return false;
-    const cur = mgL(f.conc, CU[ST.unit][0]), now = c.concentration_unit ? mgL(c.concentration, c.concentration_unit) : cur;
+    const cur = f.conc == null && f.alt ? mgL(f.alt[0], f.alt[1]) : mgL(f.conc, CU[ST.unit][0]), now = c.concentration_unit ? mgL(c.concentration, c.concentration_unit) : cur;
     if (first) read.set(f.name, cur);
     const was = read.get(f.name);
     if (was == null || !(now >= 0) || !near(cur, was) || near(now, was)) return false;
-    read.set(f.name, now); moved.set(f.name, { was, now }); f.conc = inTableUnit(now, "mg/L");
+    read.set(f.name, now); moved.set(f.name, { was, now }); rowConc(f, now, "mg/L");
     return true;
   }
   /** once the files are open, the ones that still hold the value of the name alone take the one of the series */
   function toOpen(/** @type {any[]} */ rows) {
     const open = SAMPLES.files().filter((/** @type {any} */ g) => { const m = moved.get(g.file); return m && near(mgL(g.conc, g.cunit), m.was); });
-    const es = open.map((/** @type {any} */ g) => ({ file: g.file, conc: inTableUnit(moved.get(g.file)?.now ?? 0, "mg/L"), cunit: CU[ST.unit][0] }));
+    const es = open.map((/** @type {any} */ g) => { const now = moved.get(g.file)?.now ?? 0, conc = inTableUnit(now, "mg/L"); return { file: g.file, conc: conc ?? now, cunit: conc == null ? "mg/L" : CU[ST.unit][0] }; });
     moved.clear();
     if (!es.length) return;
     SAMPLES.apply(es);
-    for (const e of es) { const f = rows.find(x => x.name === e.file); if (f) f.conc = e.conc; }
+    for (const e of es) { const f = rows.find(x => x.name === e.file); if (f) rowConc(f, e.conc, e.cunit); }
     sortFiles(); renderFiles();
   }
   /** the roles and times of the table go to the files just opened (SAMPLES.apply is the only writer) */

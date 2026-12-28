@@ -232,7 +232,7 @@ pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String,
         (None, Some(si)) => si,
         (None, None) => {
             if let Some(needed) = ole.cut_short().filter(|_| super::embedded::cut_early(&ole)) {
-                return Err(super::container::truncated(&name, ole.byte_len(), needed));
+                return Err(super::container::truncated(&name, ole.held_len(), needed));
             }
             if spectra_in_wiff2(&ole) || super::samples(&ole).is_empty() {
                 return Err(no_scan(&name, Some(&ole)));
@@ -249,7 +249,7 @@ pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String,
     };
     // a copy cut so early that no sample is listed would read as an empty file: it is told as cut short, never opened with nothing
     if let Some(needed) = ole.cut_short().filter(|_| super::samples(&ole).is_empty()) {
-        return Err(super::container::truncated(&name, ole.byte_len(), needed));
+        return Err(super::container::truncated(&name, ole.held_len(), needed));
     }
     Ok((name, ole, si))
 }

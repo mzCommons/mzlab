@@ -66,7 +66,7 @@
     return J().detached(x, spec, inst, async () => {
       let out;
       try {
-        out = await p.ident("flowtab", "flow_quant_targets", { paths: files.map((/** @type {any} */ f) => f.src.path), names: JSON.stringify(files.map((/** @type {any} */ f) => f.name)), targets: enc(targets), params }, true);
+        out = await p.ident("flowtab", "flow_quant_targets", { paths: files.map((/** @type {any} */ f) => f.src.path), names: JSON.stringify(files.map((/** @type {any} */ f) => f.name)), targets: enc(targets), params }, true, (/** @type {number} */ d, /** @type {number} */ n) => { x.call("progress", { job: j, frac: d / n }).catch(() => {}); });
       } catch (e) { throw asError(e); }
       const warnings = out.warnings || [], hints = out.hints || [], r = { name: inst.id + ".csv", text: out.text, logName: inst.id + ".log.json", log: out.log, warnings };
       await keepBoth(r);

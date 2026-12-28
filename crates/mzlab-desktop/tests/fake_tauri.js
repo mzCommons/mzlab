@@ -17,7 +17,8 @@ window.__TAURI__ = { core: { invoke: async (cmd, a) => {
     if (cmd === "window_look") { (window.__LOOK = window.__LOOK || []).push(a.css); return null; }
     if (cmd === "register_paths") return window.__DROPPED || [];
     if (cmd === "public_list") { if (a.link === "bad") throw JSON.stringify({ error_key: "err.publink.unread", params: { text: "bad" } }); return JSON.stringify(window.__PUBLIC); }
-    if (cmd === "public_open") { window.__PUBLIC_ASKED = a.names; return window.__PUBLIC_FILES; }
+    if (cmd === "public_look") return JSON.stringify(window.__PUBLIC_INSIDE);
+    if (cmd === "public_open") { window.__PUBLIC_ASKED = a.asked; return window.__PUBLIC_FILES; }
     if (cmd === "recent_list") return window.__RECENT || [];
     if (cmd === "session_last") return window.__SESSION || { n: 0, missing: [] };
     if (cmd === "session_reopen") return window.__REOPENED || { files: [], missing: [] };

@@ -196,6 +196,14 @@ impl WatersReader {
             }
         }
         self.last = None;
+        if self.funs.iter().any(|f| f.drift.is_some()) {
+            let cal = super::mobcal::of(&mut self.c).unwrap_or_else(|why| {
+                notes.push(format!("CCS calibration, {why}"));
+                None
+            });
+            let with = self.funs.iter_mut().filter_map(|f| f.drift.as_mut());
+            with.for_each(|d| d.cal = cal);
+        }
         let name = &self.c.name;
         let told = notes
             .into_iter()

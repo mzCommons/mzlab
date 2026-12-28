@@ -13,3 +13,14 @@ def test_a_unifi_package_equals_cli(tools, name, code):
     wasm = da_wasm(tools, "waters-uep", ds)
     assert (cli.count(b"<spectrum "), cli.count(b"<chromatogram ")) == (8, 4)
     assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+
+
+def test_without_the_lock_mass_correction_equals_cli(tools):
+    """The same choice in both, and it changes the masses."""
+    base = tools["tmp"] / "in_uep_lock"
+    synthetic(base)
+    ds = base / "synthetic/uep/one.uep"
+    cli = da_cli(tools, "uep_as_measured", ds, "--lock-mass", "off")
+    wasm = da_wasm(tools, "waters-uep", ds, measured=True)
+    assert sha(wasm) == sha(cli), (len(wasm), len(cli), first_diff(wasm, cli))
+    assert cli != da_cli(tools, "uep_corrected", ds)

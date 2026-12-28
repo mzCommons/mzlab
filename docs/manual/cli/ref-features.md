@@ -24,7 +24,7 @@ mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz-offset
 | `--rt-ref` | string | RT reference |
 | `--report` | path | features-report/1 |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--notes` | path | features-notes/1 |
 | `--preset` | auto\|pos\|neg | preset (default auto) |
 | `--params` | path | numbers |

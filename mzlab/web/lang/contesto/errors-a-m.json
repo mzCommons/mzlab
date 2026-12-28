@@ -99,6 +99,7 @@
   "err.sample.list": "Error message of --sample and the site's sample selection; {text} = the text given.",
   "err.sample.unknown": "Error message of --sample and the site's sample selection; {missing} = requested sample ids not in the file, {ids} = the sample ids the file has.",
   "err.function.unknown": "Error of the correction of a Waters function (--function, the file menu): {function} = the function number asked for, {have} = the numbers of the functions that can be corrected, or -.",
+  "err.lockMass.form": "Error of the choice of the lock mass correction (--lock-mass, the step of a Flow plan): {text} = the text given. on and off stay as they are.",
   "err.function.form": "Error of the correction of a Waters function: {text} = the text given. lock = lock mass, ms2 = spectra of the sample; both words stay as they are.",
   "err.sample.single": "Error message of --sample of the convert CLI when no input has several samples.",
   "err.cli.line": "Engine error message; {message} = message.",

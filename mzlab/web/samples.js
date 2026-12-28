@@ -96,9 +96,33 @@ function sendSamples(files) {
   fetch("api/meta", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: rows }) }).catch(() => {});
 }
 
+/** Concentration of a row of the loading table; what its unit cannot say (5 mg/L in a table in nM) stays in `alt` as it was given, and the cell shows it as a hint.
+ * @param {any} row @param {number} conc @param {any} unit */
+function rowConc(row, conc, unit) {
+  row.conc = inTableUnit(conc, unit); row.alt = row.conc == null ? [conc, unit] : null;
+}
+/** `alt` of a new row: the mass read from its name, in a table in a molar unit. @param {any} f @returns {[number, string] | null} */
+function altFrom(f) {
+  if (!concNamed(f) || concFactor(f.cunit) == null || inTableUnit(f.conc, f.cunit) != null) return null;
+  const r = concRead(f.conc, f.cunit); return [r.conc, String(r.cunit)];
+}
+/** The person picked the unit of the table and the open files still have only values it cannot say: it stays, although they all have one other unit.
+ * @param {Map<string, any>} open */
+const unitKept = open => !!ST.picked && ST.files.every((/** @type {any} */ f) => open.get(f.name)?.conc == null || (f.conc == null && f.alt));
+/** The loading table in another concentration unit. Between a mass and a molar unit nothing is converted: with `chosen` (the menu of the table) the typed numbers
+ *  take the unit chosen, as in Sample metadata; a value read from a file name keeps its own. @param {string} k @param {boolean} [chosen] */
+function unitTo(k, chosen = false) {
+  const was = CU[ST.unit][0]; ST.unit = k;
+  for (const f of ST.files) {
+    if (f.conc == null ? !f.alt : chosen && !f.gC && inTableUnit(f.conc, was) == null) continue;
+    if (f.conc == null) rowConc(f, f.alt[0], f.alt[1]); else rowConc(f, f.conc, was);
+  }
+}
+
 /** The row of the loading table says the saved values: OPENNOW writes the row on a file it has just opened. @param {any} row @param {any} x the fields of the saved entry */
 function savedRow(row, x) {
-  Object.assign(row, { role: x.role, type: x.type, time: x.time, conc: x.conc == null ? null : inTableUnit(x.conc, x.cunit || "mg/L"), ed: 1, gR: false, gT: false, gC: false });
+  Object.assign(row, { role: x.role, type: x.type, time: x.time, conc: null, alt: null, ed: 1, gR: false, gT: false, gC: false });
+  if (x.conc != null) { rowConc(row, x.conc, x.cunit || "mg/L"); ST.picked = 0; }
 }
 
 /** Role, subtype, confirmation and the fields the table does not edit; a file the engine opened as a new one (its name was another) also takes type, time and
@@ -119,6 +143,12 @@ function restoreSamples(open, saved) {
   const fresh = refused.filter(e => !samplesTold.has(e)); fresh.forEach(e => samplesTold.add(e));
   if (fresh.length) sampleFileWarning("session.unmatchedRoles", [...new Set(fresh.map(e => e.file))]);
   return new Set(pairs.values());
+}
+
+/** Show the original text, including separators typed in a name. @param {string} key */
+function sampleRepLabel(key) {
+  const [series, kind, ...parts] = JSON.parse(key);
+  return (series ? series + " · " : "") + (kind === "file" ? "#" : "") + parts.join(" ");
 }
 
 const SAMPLES = (() => {
@@ -162,7 +192,7 @@ const SAMPLES = (() => {
       let time = num(g("time"), type === "dark");
       if (ty === "t0" && time == null) time = 0;
       if (time != null) { if (TIME_UNITS[tu]) time = timeStored(time, tu); else { warn.push(`${g("filename")}: ${tu}`); time = null; } }
-      const cu = g("concentration_unit"), cc = concRead(num(g("concentration")), cu), bad = cc.conc != null && cu && concFactor(cu) == null;
+      const cu = g("concentration_unit"), cc = concRead(num(g("concentration")), cu), bad = cc.conc != null && cu && concFactor(cu) == null && molarFactor(cu) == null;
       if (bad) warn.push(`${g("filename")}: ${cc.conc} ${cu}`);
       const tc = g("time_confirmed").toLowerCase();
       rows.push({ filename: raw[col("filename")], type, time, conc: bad ? null : cc.conc, cunit: bad ? null : cc.cunit, bad: !!bad, rep: g("replicate") || null, tconf: ["yes", "no"].includes(tc) ? tc === "yes" : null, line: i + 2 });
@@ -173,9 +203,10 @@ const SAMPLES = (() => {
   const baseName = runLabel;
   // replicate group of a file: the one typed, else files of the same type, time and concentration (a file with neither is alone)
   function repKey(f, role) {
-    if (f.rep) return String(f.rep);
-    if (f.time == null && f.conc == null) return "#" + (f.file || f.label || "");
-    return `${role}|${f.time ?? ""}|${f.conc ?? ""}${f.conc != null ? "|" + (f.cunit || "") : ""}`;
+    const series = f.cx?.series || "";
+    if (f.rep) return JSON.stringify([series, "manual", String(f.rep)]);
+    if (f.time == null && f.conc == null) return JSON.stringify([series, "file", f.file || f.label || ""]);
+    return JSON.stringify([series, "auto", role, f.time ?? "", f.conc ?? "", ...(f.conc != null ? [f.cunit || ""] : [])]);
   }
   // [{key, files: [f...]}] in the order of the first appearance of each group
   function groups(list, roleOf) {
@@ -200,7 +231,7 @@ const SAMPLES = (() => {
   const kindOf = f => SAMPLES_DOC.kindOf(f);                                              // role of samples/1
   const roleName = r => t("qaqc.role." + r);
   const repOf = f => repKey(f, roleOf(f));
-  const shownRep = f => (f.rep ? f.rep : f.time == null && f.conc == null ? "" : repKey(f, roleOf(f)).replace(/\|/g, " "));
+  const shownRep = f => (f.rep ? f.rep : f.time == null && f.conc == null ? "" : sampleRepLabel(repOf(f)));
   /** value of the role select of a file: sample, blank, dark, infusion, std, qc */
   const selVal = f => kindOf(f);
 
@@ -301,7 +332,7 @@ const SAMPLES = (() => {
   /** what a file keeps when the list is rebuilt (a file added later) */
   const keep = old => (old ? { role: old.role, tconf: old.tconf, cx: old.cx, oldId: old.oldId, ugrp: old.ugrp, place: old.place, ...(old.colorSet ? { color: old.color, colorSet: true } : {}) } : {});
 
-  return { TYPES, COLS, KIND, toTsv, parseTsv, baseName, repKey, groups, timeFrac, files, roleOf, kindOf, roleName, repOf, rows, apply, importTsv, gradientLegend, selVal, shownRep, exportState, importState, docNow, importDoc, restore, keep };
+  return { TYPES, COLS, KIND, toTsv, parseTsv, baseName, repKey, repLabel: sampleRepLabel, groups, timeFrac, files, roleOf, kindOf, roleName, repOf, rows, apply, importTsv, gradientLegend, selVal, shownRep, exportState, importState, docNow, importDoc, restore, keep };
 })();
 if (typeof window !== "undefined") window.SAMPLES = SAMPLES;
 if (typeof module !== "undefined") module.exports = SAMPLES;

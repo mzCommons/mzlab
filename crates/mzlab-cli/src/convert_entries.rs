@@ -30,7 +30,7 @@ type Row = (u32, bool, bool, String);
 /// value is the name of the only sample of a dataset that has one (what `--name sample` writes).
 /// With `sel`, only those samples are looked at (the others are never read) and one the dataset does not have is `err.sample.unknown`.
 fn sample_ids(p: &Path, sel: Option<&[u32]>) -> Result<(Vec<Row>, Option<String>)> {
-    let opened = file_set(p).and_then(|fs| mzlab_lettori::open(fs, &Limits::desktop()));
+    let opened = file_set(p).and_then(|fs| crate::lock_mass_opt::open(fs, &Limits::desktop()));
     let found: Vec<u32> = opened
         .as_ref()
         .map_or(Vec::new(), |l| l.samples().iter().map(|s| s.id).collect());

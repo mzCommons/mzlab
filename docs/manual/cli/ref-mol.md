@@ -18,7 +18,7 @@ mzlab-cli mol label REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `label/1`.
 
@@ -38,7 +38,7 @@ mzlab-cli mol anal REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `analysis/1`.
 
@@ -58,7 +58,7 @@ mzlab-cli mol check REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `check/1`.
 
@@ -78,7 +78,7 @@ mzlab-cli mol cip REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `cip/1`.
 
@@ -98,7 +98,7 @@ mzlab-cli mol fukui REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `fukui-fixed/1`.
 
@@ -119,7 +119,7 @@ mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--reactivity` | path | parent reatt/1 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `fukui-sites/1`.
 
@@ -139,7 +139,7 @@ mzlab-cli mol measure REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `descriptors/1`.
 
@@ -164,7 +164,7 @@ mzlab-cli mol parent SPEC [--set N=V...]
 | `--ms2` | path | MS2 mzML |
 | `--scan` | string | scan |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `parent/1`.
 
@@ -189,7 +189,7 @@ mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]
 | `--scan` | string | scan |
 | `--card` | string | parent/1 card |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text, schema `parentms2/1`.
 
@@ -211,7 +211,7 @@ mzlab-cli mol hilite REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `highlight/1`.
 
@@ -231,7 +231,7 @@ mzlab-cli mol frag-atoms REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `frag-atoms/1`.
 
@@ -251,7 +251,7 @@ mzlab-cli mol biot SPEC|OUT.csv
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text. With `--json`: JSON.
 
@@ -273,7 +273,7 @@ mzlab-cli mol sel REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `selection/1`.
 
@@ -293,7 +293,7 @@ mzlab-cli mol link REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `link/1`.
 
@@ -315,7 +315,7 @@ mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set N=V...
 |---|---|---|
 | `--format` | molfile\|scene\|ket\|cdxml\|svg\|png | format |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text. With `--json`: JSON.
 
@@ -338,7 +338,7 @@ mzlab-cli mol export MOLFILE|-
 | Flag | Type | Meaning |
 |---|---|---|
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: Text.
 
@@ -359,7 +359,7 @@ mzlab-cli mol open FILE|- [--check]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--check` | bool | exit 1 if changed |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `open/1`.
 
@@ -380,7 +380,7 @@ mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set N=V...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `cut/1`.
 
@@ -400,7 +400,7 @@ mzlab-cli mol mech REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `mechanism/1`.
 
@@ -420,7 +420,7 @@ mzlab-cli mol product REQUEST.json|-
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `tp-structures/1`.
 
@@ -445,7 +445,7 @@ mzlab-cli mol find QUERY [--db FILE]
 | `--db` | path | catalog CSV |
 | `--user` | path | molecules/1 or CSV |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 
 Output: JSON, schema `mol-find/1`.
 
@@ -469,7 +469,7 @@ mzlab-cli mol search --sub QUERY TARGET...
 |---|---|---|
 | `--sub` | string | substructure |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--db` | list | catalog CSV |
 
 Output: JSON.
