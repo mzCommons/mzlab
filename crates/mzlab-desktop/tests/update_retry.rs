@@ -1,7 +1,7 @@
 //! A stale or damaged download of `update::apply`: one retry with the manifest version, then `update.error.hash` with the detail; a republished site restarts the diff once.
 
 use mzlab_desktop::update::{
-    apply, stage_refetch, sha256_hex, Entry, Manifest, Source, UpdateError, MANIFEST,
+    apply, sha256_hex, stage_refetch, Entry, Manifest, Source, UpdateError, MANIFEST,
 };
 use std::collections::BTreeMap;
 use std::fs;

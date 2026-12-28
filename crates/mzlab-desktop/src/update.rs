@@ -345,11 +345,7 @@ pub fn patch_index(html: &str) -> Result<String, UpdateError> {
             "browser.js tag not found",
         ));
     }
-    let out = out.replacen(
-        BROWSER_TAG,
-        &format!("{SHIM_TAG}{BROWSER_TAG}"),
-        1,
-    );
+    let out = out.replacen(BROWSER_TAG, &format!("{SHIM_TAG}{BROWSER_TAG}"), 1);
     // the title bar styles (the room for the macOS traffic lights): without this link an updated page drew them over the logo
     Ok(out.replacen(APP_CSS, &format!("{APP_CSS}{TITLEBAR_CSS}"), 1))
 }
@@ -378,8 +374,7 @@ pub fn recover(data: &Path, native: &str) {
         return;
     }
     let usable = |w: &Path| {
-        validate_web(w)
-            && folder_manifest(w).is_some_and(|m| native_ok(native, &m.desktop_min))
+        validate_web(w) && folder_manifest(w).is_some_and(|m| native_ok(native, &m.desktop_min))
     };
     if web.is_dir() && !usable(&web) {
         let _ = fs::remove_dir_all(&bad);
