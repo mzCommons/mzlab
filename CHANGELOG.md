@@ -7,12 +7,11 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 ## [Unreleased]
 
 ### Fixed
-- In silico fragmentation no longer explains a peak with an ion that would have fewer than zero hydrogens. The score of a candidate can go down slightly where that happened (#8594).
+- Thermo `.raw` files of a TSQ 8000 or TSQ 9610 (GC-MS/MS): each scan now says if its peaks saturated the detector. Before, mzLab left this out and warned that the scan trailer was not found.
 - **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
 
 ### Added
-- **In silico fragmentation in Flow names the fragments**: for each peak that a candidate structure explains, a second table gives the formula of the fragment ion, its theoretical m/z, the error and the neutral loss. Turn it off with "Name the fragments" in the step (#8594).
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 
 ## [1.4.0] - 2026-12-28
