@@ -107,34 +107,6 @@
     ],
     "seen": 1798501527
   },
-  "FLOW-KINETICS-PARALLEL": {
-    "branch": "claude/project-thread-ngfgrp",
-    "checkout": "8ae411928f374bd6b3cac79ce91988fc",
-    "created": 1798501009,
-    "expires": 1798522609,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-worker.js",
-      "crates/mzlab-cli/src/flow_kinetics.rs",
-      "crates/mzlab-core/src/kinetics.rs",
-      "crates/mzlab-core/src/kinetics_tests.rs",
-      "crates/mzlab-flowcal-wasm/src/lib.rs",
-      "crates/mzlab-ops/src/run/table/kinetics.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_fits.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_formation.rs",
-      "crates/mzlab-ops/src/run/table/kinetics_tests.rs",
-      "crates/mzlab-ops/src/run/table/mod.rs",
-      "docs/agenti/flow-wait-drawing.md",
-      "docs/agenti/kinetics-series.md",
-      "flow/lazy/flow-button-wait.js",
-      "flow/lazy/flow-web-quant.js",
-      "tests/flowkin_node.js",
-      "tests/test_flow_wait.py",
-      "tests/test_flowkin_wasm.py"
-    ],
-    "seen": 1798501009
-  },
   "LIB-ISOTOPE-WINDOW": {
     "branch": "claude/project-thread-y3gikj",
     "checkout": "764265ea91794d64bef4f659cc6f815f",
