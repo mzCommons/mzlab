@@ -59,19 +59,6 @@
     ],
     "seen": 1798500334
   },
-  "FLOW-8984": {
-    "branch": "codex/flow-evidence-8984",
-    "checkout": "63b3c52493ec4968af64a740ee0eb38a",
-    "created": 1798499870,
-    "expires": 1798514270,
-    "lease": 14400,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-feat/src/flow_scheme/evidence/mapping.rs",
-      "crates/mzlab-feat/tests/scheme.rs"
-    ],
-    "seen": 1798499870
-  },
   "FLOW-CONDITIONS": {
     "branch": "claude/project-thread-6dba75",
     "checkout": "a6a03b27f6464de493767bdf150e87f9",
