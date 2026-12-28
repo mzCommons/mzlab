@@ -35,6 +35,7 @@
   },
   "LIP-STRUCTURE": {
     "branch": "codex/lipid-structure",
+    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
     "created": 1798426992,
     "expires": 1798513392,
     "lease": 86400,
