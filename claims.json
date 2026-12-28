@@ -1,4 +1,18 @@
 {
+  "FLOW-9072": {
+    "branch": "codex/flow-9072",
+    "created": 1798496328,
+    "expires": 1798510728,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/kinetic/bank.rs",
+      "crates/mzlab-feat/src/kinetic/forms.rs",
+      "crates/mzlab-feat/src/kinetic/resample.rs",
+      "crates/mzlab-feat/tests/kinetic_parity.rs"
+    ],
+    "seen": 1798496328
+  },
   "FLOW-INJECTION-ORDER": {
     "branch": "claude/injection-order-9232",
     "checkout": "6bb041c0b5774f25985c71e68884e311",
