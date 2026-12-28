@@ -7,6 +7,7 @@ mod agilent_synth;
 mod common_baf;
 mod common_flex;
 mod common_ftms;
+mod common_mcf;
 mod common_peak_text;
 mod common_rare;
 mod common_sqlite;
@@ -98,6 +99,10 @@ fn runs() -> Vec<(&'static str, Files)> {
         (
             "agilent-icp",
             vec![("x.D/DATA01.ICP".into(), common_rare::icp(3))],
+        ),
+        (
+            "bruker-mcf",
+            common_mcf::icr::run("x.d", &common_mcf::icr::image()),
         ),
         (
             "nu-tof",

@@ -21,7 +21,7 @@
 | Agilent | `.D` folders (LC/MS, QqQ MRM, Q-TOF, 6560 ion mobility, ICP-MS, and ChemStation GC/MS through `DATA.MS`) | directly; drop the folder. For ICP-MS, drop the whole `.b` batch to use the run order in `BatchLog.csv`. |
 | Waters | `.raw` folders | reader module, fetched when needed |
 | Shimadzu | `.qgd`, `.lcd`, `.gcd` | reader module, fetched when needed |
-| Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
+| Bruker | `.d` folders (timsTOF, TSF, `analysis.baf` of micrOTOF, maXis, impact, compact, apex and solariX, `ser` or `fid` of an FT-ICR without `analysis.baf`, `.mcf` files of an FT-ICR image, and `analysis.yep` of the esquire, HCT and amaZon ion traps) | reader module, fetched when needed |
 | Bruker flex (MALDI) | the folder of a sample, with one folder for each spot (`fid` and `acqus`), or the `.d` folder of a flexImaging run (`.mcf` files) | reader module, fetched when needed |
 | LECO Pegasus (GC and GCxGC time-of-flight) | `.peg` and `.smp` files of ChromaTOF. Older files hold integer masses, newer ones (ChromaTOF 5) hold profiles, which mzLab opens as peaks | reader module, fetched when needed |
 | Bruker and Varian triple quadrupoles | `.xms` files of MS Workstation, tried with EVOQ instruments, also inside their `.d` folder | reader module, fetched when needed |

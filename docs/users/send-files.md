@@ -20,6 +20,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | Bruker | `.d` folders with `ser` or `fid` and no `analysis.baf` | FT-ICR: solariX, spectra computed from the signal |
 | Bruker | Folders of spots, each with `fid` and `acqus` | MALDI-TOF of the flex series: microflex, autoflex, ultraflex, rapifleX |
 | Bruker | `.d` folders with `.mcf` files, from flexImaging | ultrafleXtreme |
+| Bruker | `.d` folders with `.mcf` files and no `analysis.baf` | FT-ICR images: solariX XR |
 | Bruker | `.xms`, alone or inside a `.d` folder | EVOQ LC-TQ Elite and EVOQ GC-TQ Select: MRM and Q1 scans |
 | Varian | `.sms` | one GC ion trap, full scans |
 | Shimadzu | `.lcd`, `.qgd` and `.gcd` | LCMS-2020, LCMS-8060NX, LCMS-9030, LCMS-IT-TOF, GCMS-QP2010, GCMS-TQ8040, GCMS-TQ8050 |
