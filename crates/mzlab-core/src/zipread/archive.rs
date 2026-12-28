@@ -4,19 +4,21 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use super::random::{Packed, Stored};
-use super::{bad, le, Entry, DEFLATE};
+use super::{bad, data_start, Entry, DEFLATE};
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::pack_read::FileSink;
 use crate::readers::Limits;
+
+mod random;
+use random::{Packed, Stored};
 
 /// What starts each file, and the bytes before its name.
 const LOCAL: [u8; 4] = *b"PK\x03\x04";
 const LOCAL_HEAD: usize = 30;
 
 /// The bytes of an archive, also held by its files read at any offset.
-pub(super) type Shared = Rc<RefCell<Box<dyn ReadAt>>>;
+type Shared = Rc<RefCell<Box<dyn ReadAt>>>;
 
 /// A file of an archive read at any offset.
 pub struct Opened {
@@ -100,7 +102,12 @@ impl Archive {
 
     /// `e` read at any offset, for a file too big to hold. The last file of a cut copy ends with the copy.
     pub fn open_file(&self, e: &Entry) -> Result<Opened> {
-        let start = data_place(&mut **self.data.borrow_mut(), self.len, e)?;
+        // its bytes may end with the copy: only its header must be there
+        let head = Entry {
+            csize: 0,
+            ..e.clone()
+        };
+        let start = data_start(&mut **self.data.borrow_mut(), self.len, &head)?;
         let there = e.csize.min(self.len.saturating_sub(start));
         let src = Stored {
             src: Rc::clone(&self.data),
@@ -152,26 +159,4 @@ fn walk(data: &mut dyn ReadAt, len: u64, limits: &Limits) -> Vec<Entry> {
         at += (LOCAL_HEAD + name.len()) as u64 + u64::from(two(28)) + packed;
     }
     out
-}
-
-/// Where the data of `e` starts, from its local header (the lengths of its name and extra field may differ from the directory's).
-fn data_place(src: &mut dyn ReadAt, len: u64, e: &Entry) -> Result<u64> {
-    let mut h = [0u8; 30];
-    if e.offset.checked_add(30).is_none_or(|x| x > len) {
-        return Err(bad("truncated"));
-    }
-    src.read_at(e.offset, &mut h)?;
-    if le(&h, 0, 4)? != 0x0403_4B50 {
-        return Err(bad("local header"));
-    }
-    Ok(e.offset + 30 + le(&h, 26, 2)? + le(&h, 28, 2)?)
-}
-
-/// `data_place`, for an entry whose bytes are all there.
-pub(super) fn data_start(src: &mut dyn ReadAt, len: u64, e: &Entry) -> Result<u64> {
-    let start = data_place(src, len, e)?;
-    if start.checked_add(e.csize).is_none_or(|x| x > len) {
-        return Err(bad("truncated"));
-    }
-    Ok(start)
 }

@@ -4,7 +4,7 @@
 use miniz_oxide::inflate::stream::{inflate, InflateState};
 use miniz_oxide::{DataFormat, MZError, MZFlush, MZStatus};
 
-use super::archive::Shared;
+use super::Shared;
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::readat::read_error;

@@ -11,7 +11,7 @@ license.workspace = true
 aperti = ["mzxml", "andi", "hdf5", "mzpeak"]
 # small formats rarely met, of makers without a module of their own: together, so that `aperti` and `bruker` do not grow for them; an FT-ICR run has the UV of its LC in the mzML (`uv-out`)
 misc = ["leco", "jcamp", "peaktext", "spc", "markup", "mea", "mzdb", "totalchrom", "axima", "brukerftms", "iontof", "rare", "mzlab-core/uv-out"]
-# the runs of an LC without mass spectra that Empower, Clarity and UNICORN save (docs/agenti/traces.md)
+# the runs of an LC without mass spectra that Empower, Chromeleon, Clarity and UNICORN save (docs/agenti/traces.md)
 traces = ["isodat", "mzlab-core/precursori", "mzlab-core/uv-out"]
 # mzXML and mzData
 mzxml = ["mzlab-core/precursori", "mzlab-core/uv-out"]
@@ -45,7 +45,7 @@ mzpeak = ["mzlab-core/precursori", "mzlab-core/uv-out", "mobility", "dep:mzlab-p
 mzpeak-write = ["mzlab-core/valida", "dep:mzlab-parquet", "mzlab-parquet?/write", "dep:quick-xml", "dep:sha1", "dep:sha2"]
 # the points of an ion mobility frame with the mobility of each one (`SpectrumExtra::frame`)
 mobility = ["mzlab-core/mobility"]
-# with the UV spectra and the detector delay in the mzML it writes (`uv-out`, `dad-delay`), and the backups of Chromeleon, which hold a `.raw`
+# with the UV spectra and the detector delay in the mzML it writes (`uv-out`, `dad-delay`)
 thermo = ["element", "mzlab-core/thermo", "mzlab-core/precursori", "mzlab-core/uv-out", "mzlab-core/dad-delay"]
 # the traces of the isotope-ratio instruments of Thermo (`.dxf`, `.cf`, `.did`, `.caf`, `.scn`), in the module `traces`
 isodat = []
