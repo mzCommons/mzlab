@@ -27,7 +27,7 @@ exit 0 answered, 1 the reader failed on the series (a damaged stream), 2 usage (
 
 /// The reader of the file, as the app opens it for each request (`natives::open_one`): the first sample, as the site asks (`chromatogram(0, id)`).
 pub(super) fn open(f: &Path) -> Result<Box<dyn mzlab_core::readers::Reader>> {
-    mzlab_lettori::open(crate::flow_set::file_set(f)?, &Limits::desktop())
+    crate::lock_mass_opt::open(crate::flow_set::file_set(f)?, &Limits::desktop())
 }
 
 fn series(f: &Path, id: &str) -> Result<String> {

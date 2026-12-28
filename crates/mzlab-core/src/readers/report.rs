@@ -75,6 +75,10 @@ fn headers(l: &Losses) -> Option<Value> {
         let used = "acquisition calibration: the recalibration (Calibrator.ami, calibration.sqlite) cannot be used";
         return Some(part("m/z calibration", ASSUMED, used, l.cause));
     }
+    if l.cause == super::AGILENT_MASS_CAL {
+        let used = "mean of the calibration records left in MSMassCal.bin: the others are lost";
+        return Some(part("m/z calibration", ASSUMED, used, l.cause));
+    }
     let detail = l.headers_text(" scans");
     (l.headers > 0).then(|| part("headers", NOT_DECODED, &detail, l.cause))
 }

@@ -40,7 +40,7 @@ const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#eced
 #tp-bar .tpb-g{position:relative}
 #tp-bar button{cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit}
 #tp-bar button:hover{background:var(--k-tint,#ecedf0);color:var(--k-acc,#4a4f5a)}
-#tp-bar button.tp-sel{background:var(--tpb-sel)}
+#tp-bar button.tp-sel{background:var(--tpb-sel);color:var(--k-acc,inherit)}
 #tp-bar button:focus-visible{outline:2px solid var(--tpb-focus);outline-offset:1px}
 #tp-bar button svg{width:24px;height:24px;flex:none}
 #tp-bar .tpb-caret{position:absolute;right:1px;bottom:1px;width:7px!important;height:7px!important}   /* the corner triangle of Ketcher's own menus */

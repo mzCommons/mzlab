@@ -165,6 +165,37 @@ fn a_run_without_the_table_is_corrected_with_its_own_reference() {
 }
 
 #[test]
+fn the_correction_can_be_left_out() {
+    let one = pair().remove(0);
+    let mut on = whole(std::slice::from_ref(&one));
+    let mut off = whole(std::slice::from_ref(&one));
+    let corrected = on.scan(0, 6).unwrap().mz;
+    off.scan(0, 6).unwrap();
+    assert!(
+        off.leave_lock_mass(0).unwrap(),
+        "also after a scan was read"
+    );
+    let measured = off.scan(0, 6).unwrap().mz;
+    let by = ratio(on.index(0).unwrap()[6].rt);
+    assert!((by - 1.0).abs() > 1e-6);
+    for (a, b) in corrected.iter().zip(&measured) {
+        assert!((a / b - by).abs() < 1e-9, "{a} {b}");
+    }
+    assert_eq!(on.scan(0, 0).unwrap().mz, off.scan(0, 0).unwrap().mz);
+    assert_eq!(header(&mut *off, 6, "lock mass correction").unwrap(), "off");
+    assert_eq!(header(&mut *off, 0, "lock mass correction"), None);
+    assert!(off.method(0).unwrap().contains("turned off by the user"));
+    let out = mzml(&mut *off);
+    let line = out.lines().find(|l| l.contains("\"lock mass correction\""));
+    assert!(line.unwrap().contains("value=\"off\""), "{line:?}");
+    assert!(!out.contains("lock mass correction (ppm)"));
+    let mut bare = one;
+    bare.table.clear();
+    bare.functions.remove(0);
+    assert!(!whole(&[bare]).leave_lock_mass(0).unwrap());
+}
+
+#[test]
 fn the_chromatograms_leave_the_reference_out_and_the_pressure_is_in_pascal() {
     let one = pair().remove(0);
     let mut l = whole(std::slice::from_ref(&one));

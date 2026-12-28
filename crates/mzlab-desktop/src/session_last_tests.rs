@@ -83,7 +83,7 @@ fn the_store_listing_gives_the_registration_order_without_the_app_own_files() {
         ds: "d".into(),
         c: 0,
         id: 0,
-        centroid: false,
+        shape: Default::default(),
         members: vec![
             ("x.wiff".into(), p("/d/x.wiff")),
             ("x.wiff.scan".into(), p("/d/x.wiff.scan")),
@@ -121,7 +121,7 @@ fn nat_entry(members: &[(&str, &str)], seq: u64) -> crate::store::Entry {
             ds: "d".into(),
             c: 0,
             id: 1,
-            centroid: false,
+            shape: Default::default(),
             members,
         }),
         size: 1,

@@ -60,12 +60,19 @@
   const many = (/** @type {any[]} */ hits) => hits.reduce((n, h) => n + h.candidates.length, 0);
   /** The line under the name of a row. @param {any[]} hits */
   const line = hits => node("small", many(hits) === 1 ? I18N.t("flow.suspects.fits.one") : t("fits", { n: many(hits) }));
+  /** What the blanks say of a hit: how many times its best sample is above them, or that they have none of it; nothing without a blank that measured the row. @param {any} h */
+  function blank({ presence }) {
+    if (!presence) return "";
+    const { files, not_measured: unread } = presence.blanks, fold = presence.blank_fold;
+    if (fold != null) return t("blank", { fold: fold < 10 ? fold.toFixed(1) : Math.round(fold) });
+    return files > unread ? I18N.t("flow.suspects.blank.none") : "";
+  }
   /** One formula: its suspects, then what supports them. @param {any} h */
   function one(h) {
     const names = h.candidates.map((/** @type {any} */ c) => c.name || c.inchikey || c.smiles || "—"), best = h.candidates.reduce((/** @type {any} */ a, /** @type {any} */ b) => (b.fragments_matched > a.fragments_matched ? b : a));
     const rt = h.candidates.length === 1 && best.rt_diff_min != null && t("rt", { min: Math.abs(best.rt_diff_min).toFixed(2) });
     const fragments = best.fragments_listed > 0 && t("fragments", { n: best.fragments_matched, all: best.fragments_listed });
-    const text = [names.slice(0, 5).join(" / ") + (names.length > 5 ? " " + t("more", { n: names.length - 5 }) : ""), h.formula, h.adduct, (h.delta_ppm < 0 ? "\u2212" : "+") + Math.abs(h.delta_ppm).toFixed(1) + "\u00a0ppm", rt, fragments, h.level === 4 && t("formula")];
+    const text = [names.slice(0, 5).join(" / ") + (names.length > 5 ? " " + t("more", { n: names.length - 5 }) : ""), h.formula, h.adduct, (h.delta_ppm < 0 ? "\u2212" : "+") + Math.abs(h.delta_ppm).toFixed(1) + "\u00a0ppm", rt, fragments, h.level === 4 && t("formula"), blank(h)];
     return U.chem(node("span"), text.filter(Boolean).join(", "), { ions: [h.adduct], formulas: [h.formula].filter(Boolean) });
   }
   U.suspects = { picker: suspects, found, line, one };

@@ -44,6 +44,8 @@ pub struct Facts {
     pub container: String,
     /// The readings of its Waters functions the user set (`2=ms2`, `functions::text`); empty: the automatic ones.
     pub functions: String,
+    /// The lock mass correction of its reader: `applied`, `off` (the user left it out) or empty (`lock_mass`).
+    pub lock_mass: String,
     /// The role the user gave the file (`sample`, `t0`, `blank`, `qc`, ...; `samples::known_role`); empty: the file name decides.
     pub role: String,
     /// The sampling time the user gave a sample, in minutes (`Some(None)`: it has none); None: the file name decides.

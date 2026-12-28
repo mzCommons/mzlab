@@ -326,8 +326,12 @@ fn both_paths_run_in_one_plan_for_the_wasm_parity() {
     std::fs::write(d.join("annot.json"), ANNOT).unwrap();
     let imp = super::imported_tests::imported();
     std::fs::write(d.join("imp.mzsus"), &imp).unwrap();
-    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"table.mzfeat","type":"table"},{"name":"annot.json","type":"annot"},{"name":"normative.mzsus","type":"regulatory"},{"name":"imp.mzsus","type":"regulatory"}],"steps":[
-        {"id":"s","step":"screen.suspects@1","in":{"table":"file:table.mzfeat","suspects":["file:normative.mzsus"],"imported_lists":["file:imp.mzsus"]},"params":{"include":"proposal"}},
+    let mut file = mzlab_core::samples::Sample::new("a.mzML", &"aa".repeat(32), 1);
+    file.matrix = "river".into();
+    let roles = mzlab_core::samples::to_json(&[file]);
+    std::fs::write(d.join("samples.json"), roles).unwrap();
+    let plan = r#"{"format":"mzflow/2","inputs":[{"name":"table.mzfeat","type":"table"},{"name":"annot.json","type":"annot"},{"name":"samples.json","type":"samples"},{"name":"normative.mzsus","type":"regulatory"},{"name":"imp.mzsus","type":"regulatory"}],"steps":[
+        {"id":"s","step":"screen.suspects@1","in":{"table":"file:table.mzfeat","suspects":["file:normative.mzsus"],"imported_lists":["file:imp.mzsus"],"samples":"file:samples.json"},"params":{"include":"proposal"}},
         {"id":"r","step":"annot.regulatory@1","in":{"annot":"file:annot.json","lists":"file:normative.mzsus","imported_lists":["file:imp.mzsus"]},"params":{"lists":"T_LIST_A,T_LIST_C"}}]}"#;
     let (_, prov) =
         crate::flow::run_plan_cached(plan.as_bytes(), &d, &d.join("work"), 1, None, Some(false))
@@ -340,6 +344,7 @@ fn both_paths_run_in_one_plan_for_the_wasm_parity() {
     );
     let out = std::fs::read_to_string(d.join("work/s.json")).unwrap();
     assert!(out.contains("\"imported\":true"), "{out}");
+    assert!(out.contains("\"matrix\":\"river\""), "{out}");
     if let Some(out) = std::env::var_os("MZLAB_PARITA_NORMATIVE") {
         let out = PathBuf::from(out);
         std::fs::create_dir_all(&out).unwrap();
@@ -348,6 +353,7 @@ fn both_paths_run_in_one_plan_for_the_wasm_parity() {
             "normative.mzsus",
             "imp.mzsus",
             "annot.json",
+            "samples.json",
             "work/s.json",
             "work/r.json",
         ] {
