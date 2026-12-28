@@ -191,6 +191,12 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
     txt(o, "inchikey", &m.inchikey);
     txt(o, "name", &m.name);
     txt(o, "smiles", &m.smiles);
+    field(o, "evidence_scope");
+    o.push('{');
+    txt(o, "supported_resolution", m.scope.resolution);
+    txt(o, "stereochemistry", crate::evidence_scope::STEREO);
+    txt(o, "basis", m.scope.basis);
+    o.push('}');
     flt(o, "score", m.score);
     if let Some(delta) = m.ccs_delta_pct {
         flt(o, "ccs_delta_pct", delta);

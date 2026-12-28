@@ -3,6 +3,8 @@
 use super::set::Libs;
 use super::{evidence as ev, ion::Ion, match_text_set, rival, scope, Cand, Fdr, MatchJob, Named};
 use crate::decoy::quantize;
+use crate::evidence_scope::Scope;
+use crate::search::Tol;
 use crate::spec::Spectrum;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{round, Out, Value};
@@ -60,7 +62,7 @@ pub(crate) fn write_cand(
     o: &mut Out,
     libs: &Libs,
     (qid, spectrum): (&str, Option<&Spectrum>),
-    alg: &str,
+    (alg, tol): (&str, Tol),
     c: &Cand,
     fdr: Option<&Fdr>,
     rt_delta: Option<f64>,
@@ -107,7 +109,7 @@ pub(crate) fn write_cand(
     }
     o.raw(",\"mass_ppm\":").num(round(c.mass_ppm, 3));
     o.raw(",\"precursor_delta\":").num(round(c.delta, 4));
-    write_tail(o, (libs, alg, &m, c), (rt_delta, ion, fdr));
+    write_tail(o, (libs, alg, &m, c), tol, (rt_delta, ion, fdr));
     o.raw("}");
     Ok(())
 }
@@ -116,6 +118,7 @@ pub(crate) fn write_cand(
 fn write_tail(
     o: &mut Out,
     (libs, alg, m, c): (&Libs, &str, &crate::spec::Meta, &Cand),
+    tol: Tol,
     (rt_delta, ion, fdr): (Option<f64>, Option<&Ion>, Option<&Fdr>),
 ) {
     match &c.delta_formula {
@@ -132,7 +135,8 @@ fn write_tail(
         o.raw(",\"rt_delta_min\":").num(round(d, 3));
     }
     o.raw(",\"source\":\"library\",\"algorithm\":").str(alg);
-    scope::write(o, m, c.delta != 0.0);
+    let kind = libs.lib(c.lib).info().kind;
+    scope::write(o, m, Scope::ms2(&m.inchikey, c.delta != 0.0, kind, tol));
     // with several libraries: the file of the candidate and the other files that hold the same spectrum
     if libs.many() {
         o.raw(",\"library_file\":").str(libs.name(c.lib));

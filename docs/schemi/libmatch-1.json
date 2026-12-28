@@ -154,6 +154,17 @@
         "inchikey": {"type": "string"},
         "name": {"type": "string", "description": "Original name of this exact library spectrum, paired with its inchikey and smiles (additive field; older documents may omit it)."},
         "smiles": {"type": "string", "description": "Original SMILES of this exact library spectrum, paired with its inchikey and name; never borrowed from sibling hits (additive field; older documents may omit it)."},
+        "evidence_scope": {
+         "type": "object",
+         "description": "What this match supports of the reference structure, whatever the score, the level or the choice of the analyst (additive field; older documents may omit it). `candidate`: one structure among those the evidence cannot tell apart; `analog`: a related structure, never the reference.",
+         "additionalProperties": false,
+         "required": ["supported_resolution", "stereochemistry", "basis"],
+         "properties": {
+          "supported_resolution": {"enum": ["connectivity", "candidate", "analog"]},
+          "stereochemistry": {"const": "unconfirmed"},
+          "basis": {"enum": ["exact_ms2", "nominal_ms2", "in_silico_ms2", "analog_ms2", "ei"]}
+         }
+        },
         "score": {"type": "number", "minimum": 0},
         "ccs_delta_pct": {"type": "number", "description": "100 times (row CCS minus library CCS) divided by library CCS, when both are known."},
         "score_kind": {"enum": ["entropy", "modified_cosine", "stein_cosine"]},
