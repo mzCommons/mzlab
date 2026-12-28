@@ -23,4 +23,6 @@ A peptide with an unknown site stands for more than one form. Choose the form ab
 
 mzLab does not predict intensities. It refuses crosslinked peptides, two peptides in one text, metal adducts and glycan compositions, and says which part it does not read.
 
+The masses were compared with public CID, HCD and ETD spectra. Three things have not been tested on measured spectra: x ions, labelled peptides and the losses of phosphorylated peptides.
+
 From the command line, `mzlab-cli ion peptide 'PEPT[Phospho]IDEK/2'` gives the same numbers as JSON, and `--format csv` the table of the fragments. See the [command reference](../cli/ref-ion.md).
