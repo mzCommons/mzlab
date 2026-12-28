@@ -141,7 +141,7 @@ impl State {
             None | Some(Value::Null) => json!({}),
             Some(v @ Value::Object(_)) => v,
             Some(_) => {
-                return Err(Error::new("err.store.damaged")
+                return Err(Error::new("err.store.read")
                     .with("name", FILE)
                     .with("detail", "drawing is not an object"));
             }
@@ -159,7 +159,7 @@ impl State {
             return Ok(json!({ "n": 0 }).to_string());
         };
         let (Some(files_obj), Some(kv_obj)) = (files_v.as_object(), kv_v.as_object()) else {
-            return Err(Error::new("err.store.damaged")
+            return Err(Error::new("err.store.read")
                 .with("name", FILE)
                 .with("detail", "files or kv is not an object"));
         };
@@ -167,7 +167,7 @@ impl State {
         let zips: Zips = match last.get("zips") {
             None | Some(Value::Null) => Zips::new(),
             Some(z) => serde_json::from_value(z.clone()).map_err(|e| {
-                Error::new("err.store.damaged")
+                Error::new("err.store.read")
                     .with("name", FILE)
                     .with("detail", e.to_string())
             })?,
@@ -269,23 +269,23 @@ mod tests {
         assert_eq!(st.session_back("").unwrap_err().key, "err.store.read");
         assert_eq!(std::fs::read(d.join(FILES)).unwrap(), b"{\"keep\":1}");
 
-        // 2. non-object files / kv: refused with err.store.damaged
+        // 2. non-object files / kv: refused with err.store.read (store untouched)
         std::fs::write(d.join(FILE), b"{\"paths\":[],\"files\":[],\"kv\":{}}").unwrap();
-        assert_eq!(st.session_back("").unwrap_err().key, "err.store.damaged");
+        assert_eq!(st.session_back("").unwrap_err().key, "err.store.read");
         std::fs::write(d.join(FILE), b"{\"paths\":[],\"files\":{},\"kv\":null}").unwrap();
-        assert_eq!(st.session_back("").unwrap_err().key, "err.store.damaged");
+        assert_eq!(st.session_back("").unwrap_err().key, "err.store.read");
 
-        // 3. malformed zips: refused with err.store.damaged
+        // 3. malformed zips: refused with err.store.read (store untouched)
         std::fs::write(
             d.join(FILE),
             b"{\"paths\":[],\"files\":{},\"kv\":{},\"zips\":\"bad\"}",
         )
         .unwrap();
-        assert_eq!(st.session_back("").unwrap_err().key, "err.store.damaged");
+        assert_eq!(st.session_back("").unwrap_err().key, "err.store.read");
 
-        // 4. non-object drawing: refused with err.store.damaged
+        // 4. non-object drawing: refused with err.store.read (store untouched)
         std::fs::write(d.join(FILE), b"{\"paths\":[],\"drawing\":[]}").unwrap();
-        assert_eq!(st.drawing_back().unwrap_err().key, "err.store.damaged");
+        assert_eq!(st.drawing_back().unwrap_err().key, "err.store.read");
 
         // store stayed untouched across every bad input
         assert_eq!(std::fs::read(d.join(FILES)).unwrap(), b"{\"keep\":1}");
