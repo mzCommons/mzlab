@@ -2,7 +2,7 @@
 //! one core busy for seconds on a processor with no SHA instructions. So the file is read front to back in pieces, each hashed on the thread that read it,
 //! and the checksum is the SHA-256 of the length and of the hashes of the pieces in order.
 
-use std::io::{Read, Result};
+use std::io::{Read, Result, Write};
 use std::sync::Mutex;
 
 use mzlab_core::budget::{sha256, sha256_hex, sha256_hex_read};
@@ -36,6 +36,14 @@ impl<R: Read> Source<R> {
     }
 }
 
+/// The final checksum from `(bytes, piece_hashes)` in order.
+fn finish(bytes: u64, mut all: Vec<(usize, [u8; 32])>) -> String {
+    all.sort_unstable_by_key(|(k, _)| *k);
+    let mut list = bytes.to_le_bytes().to_vec();
+    list.extend(all.iter().flat_map(|(_, h)| h));
+    format!("{TAG}{}", sha256_hex(&list))
+}
+
 /// The checksum of everything `r` gives in pieces of `piece` bytes, the same with any number of `threads`.
 fn sum_on<R: Read + Send>(r: R, piece: usize, threads: usize) -> Result<String> {
     let source = Mutex::new(Source {
@@ -58,7 +66,7 @@ fn sum_on<R: Read + Send>(r: R, piece: usize, threads: usize) -> Result<String> 
             }
         }
     };
-    let mut all = std::thread::scope(|s| {
+    let all = std::thread::scope(|s| {
         let others: Vec<_> = (1..threads).map(|_| s.spawn(work)).collect();
         let mut all = work()?;
         for t in others {
@@ -69,11 +77,48 @@ fn sum_on<R: Read + Send>(r: R, piece: usize, threads: usize) -> Result<String> 
         }
         Ok::<_, std::io::Error>(all)
     })?;
-    all.sort_unstable_by_key(|(k, _)| *k);
     let bytes = source.into_inner().unwrap_or_else(|e| e.into_inner()).bytes;
-    let mut list = bytes.to_le_bytes().to_vec();
-    list.extend(all.iter().flat_map(|(_, h)| h));
-    Ok(format!("{TAG}{}", sha256_hex(&list)))
+    Ok(finish(bytes, all))
+}
+
+/// Copies `r` into `w` in `PIECE` chunks while computing the exact checksum `sum` produces (one pass, 4 MiB buffer).
+pub(crate) fn copy_and_sum(r: impl Read, mut w: impl Write) -> Result<String> {
+    let mut src = Source {
+        r,
+        piece: PIECE,
+        pieces: 0,
+        bytes: 0,
+    };
+    let (mut buf, mut all) = (Vec::with_capacity(PIECE), Vec::new());
+    while let Some(k) = src.next(&mut buf)? {
+        w.write_all(&buf)?;
+        all.push((k, sha256(&buf)));
+    }
+    w.flush()?;
+    Ok(finish(src.bytes, all))
+}
+
+/// Writes `src` to `entry` and its checksum to `sum_dst` atomically via `tmp`/`tmp_sum` (`in_place`: `tmp == src`, no copy).
+pub(crate) fn write_entry(
+    (src, tmp, entry): (&std::path::Path, &std::path::Path, &std::path::Path),
+    (tmp_sum, sum_dst): (&std::path::Path, &std::path::Path),
+    in_place: bool,
+) -> Result<()> {
+    let made = std::fs::File::open(src)
+        .and_then(|r| {
+            if in_place {
+                sum(r)
+            } else {
+                std::fs::File::create(tmp).and_then(|w| copy_and_sum(r, w))
+            }
+        })
+        .and_then(|s| std::fs::write(tmp_sum, s))
+        .and_then(|_| std::fs::rename(tmp_sum, sum_dst))
+        .and_then(|_| std::fs::rename(tmp, entry));
+    if made.is_err() {
+        let _ = (std::fs::remove_file(tmp), std::fs::remove_file(tmp_sum));
+    }
+    made
 }
 
 /// The checksum of an entry just written.

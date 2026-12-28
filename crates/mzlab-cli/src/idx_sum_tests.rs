@@ -80,3 +80,17 @@ fn a_read_that_fails_is_an_error_on_every_thread() {
         assert!(sum_on(Slow(&b, 700, true), 1000, t).is_err());
     }
 }
+
+#[test]
+fn copy_and_sum_matches_sum_and_copies_every_byte() {
+    for n in [0, 1, PIECE - 1, PIECE, PIECE + 5, 2 * PIECE + 77] {
+        let b = bytes(n);
+        let mut out = Vec::new();
+        let got = copy_and_sum(Slow(&b, (PIECE / 3).max(1), false), &mut out).unwrap();
+        assert_eq!(out, b, "copied bytes differ for {n}");
+        assert_eq!(got, sum(&b[..]).unwrap(), "checksum differs for {n}");
+    }
+    let b = bytes(PIECE + 17);
+    let mut out = Vec::new();
+    assert!(copy_and_sum(Slow(&b, 1024, true), &mut out).is_err());
+}

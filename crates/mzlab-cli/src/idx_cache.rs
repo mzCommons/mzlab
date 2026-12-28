@@ -131,10 +131,10 @@ pub(crate) fn take_flag(args: &mut Vec<String>) -> std::result::Result<(), Strin
         args.drain(i..i + 2);
         found = Some(store::folder(&v)?);
     }
-    let env = match std::env::var_os("MZLAB_CACHE").filter(|v| !v.is_empty()) {
-        Some(v) => Some(store::folder(&v.to_string_lossy())?),
-        None => None,
-    };
+    let env = std::env::var_os("MZLAB_CACHE")
+        .filter(|v| !v.is_empty())
+        .map(|v| store::folder(&v.to_string_lossy()))
+        .transpose()?;
     set(found.or(env).map(|dir| Ctx {
         dir,
         notes: Arc::default(),
@@ -237,19 +237,21 @@ pub(crate) fn sum_of(entry: &Path) -> PathBuf {
     entry.with_extension("mzidx.sum")
 }
 
-/// `idx` copied to `entry` with its checksum, each renamed into place whole so that no reader sees half of either.
-pub(crate) fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> {
+/// Writes `src` into `entry` with its checksum (`in_place`: `src` is a temp file in `dir`, renamed with no copy).
+fn keep_entry(dir: &Path, src: &Path, entry: &Path, in_place: bool) -> std::io::Result<()> {
     sweep(dir);
-    let (tmp, tmp_sum) = (tmp_in(dir), tmp_in(dir));
-    let made = std::fs::copy(idx, &tmp)
-        .and_then(|_| sum::sum(File::open(&tmp)?))
-        .and_then(|sum| std::fs::write(&tmp_sum, sum))
-        .and_then(|_| std::fs::rename(&tmp_sum, sum_of(entry)))
-        .and_then(|_| std::fs::rename(&tmp, entry));
-    if made.is_err() {
-        let _ = (std::fs::remove_file(&tmp), std::fs::remove_file(&tmp_sum));
-    }
-    made
+    let tmp = if in_place {
+        src.to_path_buf()
+    } else {
+        tmp_in(dir)
+    };
+    let (tmp_sum, dst_sum) = (tmp_in(dir), sum_of(entry));
+    sum::write_entry((src, &tmp, entry), (&tmp_sum, &dst_sum), in_place)
+}
+
+/// `idx` copied to `entry` with its checksum computed in the same pass, each renamed into place whole so that no reader sees half of either.
+pub(crate) fn keep(dir: &Path, idx: &Path, entry: &Path) -> std::io::Result<()> {
+    keep_entry(dir, idx, entry, false)
 }
 
 /// `sound_as` for a caller that has no better name than the entry's own.
@@ -269,15 +271,18 @@ fn sound_as(entry: &Path, file: &Path) -> bool {
     let Ok(size) = f.metadata().map(|m| m.len()) else {
         return false;
     };
-    let whole = (f.try_clone()).and_then(|g| sum::holds(crate::idx_wait::checked(g, file), &want));
+    let whole = f
+        .try_clone()
+        .and_then(|g| sum::holds(crate::idx_wait::checked(g, file), &want));
     whole.unwrap_or(false) && Head::read(&mut f, size).is_ok()
 }
 
 /// The entry name of the dataset of SHA-256 `sha` and sample `label`: file, sample, index format and program version, and the m/z left as measured (`--lock-mass off`).
 pub(crate) fn key_of(sha: &str, label: &str) -> String {
-    let measured = match crate::lock_mass_opt::current() {
-        Some(_) => "-measured",
-        None => "",
+    let measured = if crate::lock_mass_opt::current().is_some() {
+        "-measured"
+    } else {
+        ""
     };
     format!(
         "{sha}-{}{measured}-f{}-e{}.mzidx",
@@ -318,33 +323,34 @@ pub(crate) fn peek(dir: &Path, path: &Path, label: &str) -> Result<(&'static str
     let sha = sha_of(path)?;
     let key = key_of(&sha, label);
     let entry = dir.join(&key);
-    let status = match (entry.exists(), entry.exists() && sound_as(&entry, path)) {
-        (false, _) => "missing",
-        (true, true) => "reused",
-        (true, false) => "stale",
+    let status = if !entry.exists() {
+        "missing"
+    } else if sound_as(&entry, path) {
+        "reused"
+    } else {
+        "stale"
     };
     Ok((status, key, sha))
 }
 
-/// Keeps the index just built as `entry` and writes the record of its completeness; an entry that cannot be kept is an error only with `strict`.
+/// Keeps the index just built as `entry` (`in_place`: already in a temp file in `dir`) and writes its completeness record.
 fn settle(
     dir: &Path,
     idx: &Path,
     entry: &Path,
     name: &str,
     strict: bool,
-    from_app: bool,
+    in_place: bool,
     seen: usize,
 ) -> Result<()> {
-    if from_app {
-        return Ok(());
-    }
-    match keep(dir, idx, entry).map_err(|e| cache_error("cannot keep the index", dir, e)) {
+    let kept = keep_entry(dir, idx, entry, in_place)
+        .map_err(|e| cache_error("cannot keep the index", dir, e));
+    match kept {
         Ok(()) => {
             note(format!("index built: {name}"));
-            // the record of completeness goes after the entry: a call between the two finds none and rebuilds
+            // completeness record goes after the entry so a crash between the two forces a rebuild
             let lost = crate::partial_read::since(seen).pop();
-            let side = PathBuf::from(format!("{}.partial", entry.display()));
+            let side = entry.with_extension("mzidx.partial");
             let _ = std::fs::write(&side, crate::partial_read::to_text(lost.as_ref()));
         }
         // an entry that cannot be replaced (another process has it open) costs only this call's keeping
@@ -357,15 +363,48 @@ fn settle(
     Ok(())
 }
 
-/// Puts the index of (`path`, `label`) at `idx`: the entry of `dir` when there is a sound one, else what `build` writes there, which is then kept.
-/// With `strict` a cache that cannot be read or written is an error (exit 6); without it the index is built and kept nowhere, and stderr says so.
-pub(crate) fn make(
+/// Checks whether `entry` is a sound cached index for `name` (copying to `out` when requested).
+fn check_hit(
+    entry: &Path,
+    out: Option<&Path>,
+    key: &str,
+    name: &str,
+) -> Option<Option<crate::partial_read::Partial>> {
+    if !entry.exists() {
+        return None;
+    }
+    let known = std::fs::read_to_string(entry.with_extension("mzidx.partial"))
+        .ok()
+        .and_then(|t| crate::partial_read::from_text(&t));
+    let Some(known) = known else {
+        note(format!(
+            "warn.cache.stale: {name}: entry {key} has no record of its completeness; index rebuilt"
+        ));
+        return None;
+    };
+    let hit = match out {
+        Some(idx) => reuse(entry, idx, name),
+        None => sound_as(entry, Path::new(name))
+            .then(|| note(format!("index reused: {name}")))
+            .is_some(),
+    };
+    if hit {
+        return Some(known.partial);
+    }
+    note(format!(
+        "warn.cache.stale: {name}: entry {key} is damaged or cannot be read; index rebuilt"
+    ));
+    None
+}
+
+/// Puts the index of (`path`, `label`) at `idx` (`make`) or only ensures the cache holds it (`ensure`).
+fn make_inner(
     dir: &Path,
     path: &Path,
     label: &str,
-    idx: &Path,
+    idx: Option<&Path>,
     strict: bool,
-    build: impl FnOnce() -> Result<()>,
+    build: impl FnOnce(&Path) -> Result<()>,
 ) -> Result<Entry> {
     let name = path
         .file_name()
@@ -374,10 +413,10 @@ pub(crate) fn make(
     std::fs::metadata(path).map_err(|e| {
         Error::new("err.flow.io").with("detail", format!("{}: {e}", path.display()))
     })?;
-    let prepared = std::fs::create_dir_all(dir)
+    let sha = match std::fs::create_dir_all(dir)
         .map_err(|e| cache_error("cannot create", dir, e))
-        .and_then(|_| sha_of(path));
-    let sha = match prepared {
+        .and_then(|_| sha_of(path))
+    {
         Ok(s) => s,
         Err(e) if strict => return Err(e),
         Err(e) => {
@@ -386,54 +425,68 @@ pub(crate) fn make(
                 crate::error_text::human_error(&e)
             ));
             crate::flow_out::limit::guard()?;
-            build()?;
+            if let Some(target) = idx {
+                build(target)?;
+            }
             return Ok(Entry::default());
         }
     };
     let key = key_of(&sha, label);
     let entry = dir.join(&key);
-    // an entry with no record of its completeness is rebuilt: it may hold a cut file that a reader would take for a whole one
-    let side = PathBuf::from(format!("{}.partial", entry.display()));
-    let known = if entry.exists() {
-        std::fs::read_to_string(&side)
-            .ok()
-            .and_then(|t| crate::partial_read::from_text(&t))
-    } else {
-        None
+    let out = |reused| {
+        Ok(Entry {
+            reused,
+            key: key.clone(),
+            sha256: sha.clone(),
+        })
     };
-    if entry.exists() && known.is_none() {
-        note(format!(
-            "warn.cache.stale: {name}: entry {key} has no record of its completeness; index rebuilt"
-        ));
-    } else if entry.exists() {
-        if reuse(&entry, idx, &name) {
-            if let Some(p) = known.and_then(|k| k.partial) {
-                crate::partial_read::restore(p, &name);
-            }
-            return Ok(Entry {
-                reused: true,
-                key,
-                sha256: sha,
-            });
+    if let Some(partial) = check_hit(&entry, idx, &key, &name) {
+        if let Some(p) = partial {
+            crate::partial_read::restore(p, &name);
         }
-        note(format!(
-            "warn.cache.stale: {name}: entry {key} is damaged or cannot be read; index rebuilt"
-        ));
+        return out(true);
     }
     let seen = crate::partial_read::count();
-    let from_app = label.is_empty() && from_app(dir, path, idx, &entry);
+    let in_place = idx.is_none();
+    let tmp = in_place.then(|| tmp_in(dir));
+    let target = idx.or(tmp.as_deref()).unwrap_or(entry.as_path());
+    let from_app = label.is_empty() && from_app(dir, path, target, &entry);
     if from_app {
+        let _ = tmp.as_deref().map(std::fs::remove_file);
         note(format!("index reused: {name} (kept by the app)"));
-    } else {
-        crate::flow_out::limit::guard()?;
-        build()?;
+        return out(true);
     }
-    settle(dir, idx, &entry, &name, strict, from_app, seen)?;
-    Ok(Entry {
-        reused: from_app,
-        key,
-        sha256: sha,
-    })
+    crate::flow_out::limit::guard()?;
+    if let Err(e) = build(target) {
+        let _ = tmp.as_deref().map(std::fs::remove_file);
+        return Err(e);
+    }
+    settle(dir, target, &entry, &name, strict, in_place, seen)?;
+    out(false)
+}
+
+/// Puts the index of (`path`, `label`) at `idx`: the entry of `dir` when sound, else `build` kept there.
+/// With `strict` an unusable cache is exit 6; without it the index is built and kept nowhere, and stderr says so.
+pub(crate) fn make(
+    dir: &Path,
+    path: &Path,
+    label: &str,
+    idx: &Path,
+    strict: bool,
+    build: impl FnOnce() -> Result<()>,
+) -> Result<Entry> {
+    make_inner(dir, path, label, Some(idx), strict, |_| build())
+}
+
+/// Ensures `dir` holds a sound entry for (`path`, `label`) without copying through a throwaway temp file.
+pub(crate) fn ensure(
+    dir: &Path,
+    path: &Path,
+    label: &str,
+    strict: bool,
+    build: impl FnOnce(&Path) -> Result<()>,
+) -> Result<Entry> {
+    make_inner(dir, path, label, None, strict, build)
 }
 
 /// The store the desktop app shares (`--cache app`).

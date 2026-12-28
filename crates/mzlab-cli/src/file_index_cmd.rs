@@ -28,19 +28,16 @@ fn one(dir: &std::path::Path, file: &std::path::Path, sample: Option<u32>) -> Re
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
     let label = sample.map_or(String::new(), |id| format!("{name}@{id}"));
     crate::idx_wait::sweep();
-    let e = extract::with_tmp("index", |tmp| {
-        let idx = tmp.join("0.mzidx");
-        crate::idx_cache::make(dir, file, &label, &idx, true, || {
-            crate::flow_pace::build_index_with(
-                file,
-                &label,
-                &idx,
-                mzlab_core::budget_auto::native_index_budget(),
-                &mut crate::idx_wait::on_stderr(&name),
-                &None,
-            )
-            .map(|_| ())
-        })
+    let e = crate::idx_cache::ensure(dir, file, &label, true, |idx| {
+        crate::flow_pace::build_index_with(
+            file,
+            &label,
+            idx,
+            mzlab_core::budget_auto::native_index_budget(),
+            &mut crate::idx_wait::on_stderr(&name),
+            &None,
+        )
+        .map(|_| ())
     })?;
     let bytes = std::fs::metadata(dir.join(&e.key))
         .map_err(|x| Error::new("err.run.output").with("detail", x))?

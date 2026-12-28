@@ -80,19 +80,16 @@ fn one(
     let (status, key, sha) = if check {
         crate::idx_cache::peek(dir, f, &label)?
     } else {
-        let e = extract::with_tmp("rawcache", |tmp| {
-            let idx = tmp.join("0.mzidx");
-            crate::idx_cache::make(dir, f, &label, &idx, true, || {
-                crate::flow_pace::build_index_with(
-                    f,
-                    &label,
-                    &idx,
-                    mzlab_core::budget_auto::native_index_budget(),
-                    &mut crate::idx_wait::on_stderr(&name),
-                    &None,
-                )
-                .map(|_| ())
-            })
+        let e = crate::idx_cache::ensure(dir, f, &label, true, |idx| {
+            crate::flow_pace::build_index_with(
+                f,
+                &label,
+                idx,
+                mzlab_core::budget_auto::native_index_budget(),
+                &mut crate::idx_wait::on_stderr(&name),
+                &None,
+            )
+            .map(|_| ())
         })?;
         (if e.reused { "reused" } else { "built" }, e.key, e.sha256)
     };

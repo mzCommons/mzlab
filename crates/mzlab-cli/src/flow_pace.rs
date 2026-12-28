@@ -272,7 +272,8 @@ fn index_steady(
             .map_err(io)?;
         let built = build_mzml_late(
             &table,
-            BufReader::new(
+            BufReader::with_capacity(
+                256 << 10,
                 Counted::new(File::open(path).map_err(io)?, size, &mut pace).stopping(stop),
             ),
             &mut out,
