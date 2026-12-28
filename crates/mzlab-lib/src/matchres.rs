@@ -3,6 +3,7 @@
 //! Flow, the side panel and the CLI. The confidence level is not computed: the field stays null for the cascade, which reads `experimental`, `hr`, scores and peaks.
 
 use crate::error::Result;
+use crate::evidence_scope::Scope;
 use crate::frag_tol::FragTol;
 use crate::io::Source;
 use crate::libinfo::Kind;
@@ -80,6 +81,8 @@ pub struct SpectrumMatch {
     /// Original name and SMILES of this exact library spectrum, paired with `inchikey` (never borrowed across grouped hits).
     pub name: String,
     pub smiles: String,
+    /// How far this match supports that structure, whatever its score.
+    pub scope: Scope,
     /// Reference from this spectrum's own name, before compounds are grouped.
     pub(crate) reference_ccs: Option<f64>,
     pub ccs_delta_pct: Option<f64>,
@@ -275,6 +278,7 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
         inchikey: meta.inchikey.clone(),
         name: meta.name.clone(),
         smiles: meta.smiles.clone(),
+        scope: Scope::ei(), // `match_query` states its own
         reference_ccs: reference_ccs(&meta.name),
         ccs_delta_pct: None,
         score: 0.0,
@@ -384,6 +388,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
             Badge::Exact
         };
         let mut base = spectrum_of(lib, index, libs, &meta);
+        base.scope = Scope::ms2(&meta.inchikey, analog, Some(lib_kind(set, lib)), p.exact);
         base.drt = rthint::delta(set, p, &hints, lib, index);
         found.push((badge, f(base), meta));
         Ok(())
