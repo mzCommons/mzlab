@@ -1,5 +1,8 @@
 //! Gas-phase evidence for one observed fragment path, independent of TP changes and scoring.
 //! The caller supplies one record per observed ion, not one record per candidate rule.
+mod observed;
+pub use observed::{observed_report, Acquired};
+
 use super::graph::Mol;
 use super::rules::{check_loss, LossSupport};
 use mzlab_core::json::Out;
