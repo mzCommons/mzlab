@@ -190,9 +190,9 @@
   /** the tree of a chromatogram panel: Base Peak counts the MS¹ scans it draws, and several MS¹ rows get the row of their sum @param {any} p @param {Nodo[]} raw @returns {Nodo[]} */
   function panelTree(p, raw) {
     const tree = msTree(raw), l = plainRows(p, tree); if (!l.length) return tree;
-    const sum = { n: l.reduce((a, n) => a + n.n, 0), rt_start_min: Math.min(...l.map(n => n.rt_start_min)), rt_end_min: Math.max(...l.map(n => n.rt_end_min)) };
+    const sum = { n: l.reduce((a, n) => a + n.n, 0), rt_start_min: minOf(l.map(n => n.rt_start_min)), rt_end_min: maxOf(l.map(n => n.rt_end_min)) };
     const out = tree.map(n => n.group === "bpc" ? { ...n, ...sum, level: 1 } : n);
-    if (l.length > 1) out.unshift({ ...l[0], ...sum, group: ALL1, family: "ms", label: "MS¹", code: "", polarity: 0, files: Math.max(...l.map(n => n.files)), ids: [], kids: [], up: null });
+    if (l.length > 1) out.unshift({ ...l[0], ...sum, group: ALL1, family: "ms", label: "MS¹", code: "", polarity: 0, files: maxOf(l.map(n => n.files)), ids: [], kids: [], up: null });
     return out;
   }
   /** the ticked rows of a panel that plots scans @param {any} p @param {Nodo[]} tree @returns {string[]} */
