@@ -4,7 +4,7 @@
 - a text that cannot be read says why, empties the result and disables Copy and CSV;
 - the CSV is the one of `mzlab-cli ion peptide --format csv` (tests/data/peptide/route.json);
 - the window never scrolls sideways: a wide table scrolls in its own region, which the keyboard reaches."""
-# covers: mzlab/web/peptide.js, mzlab/web/tables.js
+# covers: mzlab/web/peptide.js, mzlab/web/tables.js, mzlab/web/barra.js
 import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = Steps()
@@ -13,7 +13,8 @@ def fill(pg, seq, **more):
     pg.fill("#pep-seq", seq)
     for k, v in more.items(): (pg.select_option if k == "frag" else pg.fill)(f'#refbody [data-k="{k}"]', v)
 def open_window(pg):
-    pg.evaluate("QQQRef.open('pep')"); wait_for_js(pg, "document.querySelectorAll('#pep-ions tbody tr').length > 0")
+    pg.keyboard.press("Control+k"); pg.wait_for_selector("#pal-in:focus"); pg.fill("#pal-in", "peptide")
+    pg.locator("#pal-l .pal-t").get_by_text("Peptide", exact=True).click(); wait_for_js(pg, "document.querySelectorAll('#pep-ions tbody tr').length > 0")
 def known_site(pg):
     open_window(pg); fill(pg, "SAGTEK", z="1", frag="cid")
     wait_for_js(pg, "document.querySelectorAll('#pep-ions tbody tr').length === 6")
