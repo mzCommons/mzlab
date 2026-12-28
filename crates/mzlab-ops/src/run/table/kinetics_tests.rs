@@ -346,7 +346,7 @@ fn fits_made_in_shares_give_the_same_text() {
         r#"{"boot":50,"seed":7,"use_t0":false}"#,
         r#"{"missing":"zero","uv_mode":"check"}"#,
         r#"{"products":"late","parent":"parent","boot":50}"#,
-        r#"{"products":"late;parent","parent":"parent","boot":50}"#,
+        r#"{"products":"late;other","k1":0.03,"boot":50}"#,
     ] {
         let (u, s) = (series(false).1, samples());
         let whole = kinetics_text(&params(p), a.as_bytes(), &s, u.as_bytes()).unwrap();
