@@ -46,32 +46,5 @@
       "tests_e2e/e2e_normative_screen.py"
     ],
     "seen": 1798489333
-  },
-  "FLOW-TARGETS-PARALLEL": {
-    "branch": "claude/project-thread-mmq9yl",
-    "checkout": "873ad405454b42a39166fe44b2980159",
-    "created": 1798489309,
-    "expires": 1798492909,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-worker.js",
-      "crates/mzlab-feat-wasm/src/run_quant.rs",
-      "crates/mzlab-feat/src/quant_targets/mod.rs",
-      "crates/mzlab-feat/src/quant_targets/polarity.rs",
-      "crates/mzlab-feat/src/quant_targets/run.rs",
-      "crates/mzlab-feat/src/quant_targets/wire.rs",
-      "crates/mzlab-feat/tests/quant_targets.rs",
-      "docs/agenti/flow-wait-drawing.md",
-      "docs/agenti/quant-targets.md",
-      "flow/lazy/flow-button-wait.js",
-      "flow/lazy/flow-web-quanttargets.js",
-      "tests/test_flow_wait.py",
-      "tests/test_quant_targets_ions_wasm.py",
-      "tests/test_quant_targets_sample_wasm.py",
-      "tests/test_quant_targets_wasm.py",
-      "tools/api_byte_ammesse.txt"
-    ],
-    "seen": 1798489309
   }
 }
