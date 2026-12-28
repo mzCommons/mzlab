@@ -208,6 +208,10 @@ pub(super) fn load(ole: &Ole, fam: Fam, cut: bool, limits: &Limits) -> Result<Da
         }
         scans(&mut d, (fam, &raw, &offs, &rt, &tic), n, &mut srm, limits)?
     };
+    if ole.is_gone(&format!("{g}/TIC Data")) {
+        // the copy lost the TIC, not the points: it is told as a lost stream
+        d.unlike = 0;
+    }
     if !tic.is_empty() {
         d.cromat.push(Chromatogram {
             index: 0,
