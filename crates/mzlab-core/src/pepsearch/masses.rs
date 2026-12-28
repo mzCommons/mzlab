@@ -10,7 +10,6 @@ pub(super) const ISOTOPE: f64 = 1.003_354_835;
 /// What the ions of a series have beyond the residues on their side.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Ends {
-    pub series: Series,
     /// The side of the first residue.
     pub first: bool,
     /// Neutral mass beyond the residues.
@@ -73,7 +72,6 @@ impl Masses {
             // an ion of the first side of GA holds G: the same m/z as in GG
             let first = ion(b"GA", *series)? == Some(mz);
             ends.push(Ends {
-                series: *series,
                 first,
                 mass: mz - proton - g,
                 not_before_proline: ion(b"GP", *series)?.is_none(),

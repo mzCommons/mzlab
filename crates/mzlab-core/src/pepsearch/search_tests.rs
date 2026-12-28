@@ -90,9 +90,17 @@ fn the_ions_are_those_of_the_peptide_engine() {
             let (chain, letters) = c.chain(&[], &[], decoy);
             let mut ours = vec![];
             ions(&db.masses, (&chain, &letters), 2, |e, number, mz| {
+                let k = db
+                    .masses
+                    .ends
+                    .iter()
+                    .position(|x| std::ptr::eq(x, e))
+                    .unwrap();
+                let series = s.series[k];
+
                 ours.extend(
                     mz.enumerate()
-                        .map(|(z, mz)| (e.series, number, z as u8 + 1, mz)),
+                        .map(|(z, mz)| (series, number, z as u8 + 1, mz)),
                 );
             });
             ours.sort_by(|a, b| (a.0, a.1, a.2).cmp(&(b.0, b.1, b.2)));

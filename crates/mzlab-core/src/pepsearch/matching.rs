@@ -170,10 +170,10 @@ pub(super) fn ions(
     let n = chain.residues.len();
     let whole: f64 = chain.residues.iter().sum();
     let mut before = 0.0;
-    for cut in 1..n {
+    for (cut, next) in letters.iter().enumerate().skip(1) {
         before += chain.residues[cut - 1];
         for e in &m.ends {
-            if e.not_before_proline && letters[cut] == b'P' {
+            if e.not_before_proline && *next == b'P' {
                 continue;
             }
             let (side, number) = match e.first {
