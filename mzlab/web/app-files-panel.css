@@ -69,7 +69,7 @@
 
 /* The menu title opts the shared renderer into the file menu surface. */
 :is(#ctx:has(>.menu-title),#ctx:has(>.menu-title) .ctxsub,#fpop){
-  --menu-row:39px;box-sizing:border-box;width:302px;min-width:0;max-width:calc(100vw - 16px);
+  box-sizing:border-box;width:302px;min-width:0;max-width:calc(100vw - 16px);
   padding:7px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
   font-size:calc(15px*var(--tz,1));line-height:1.35;box-shadow:0 22px 50px -14px #20152636,0 3px 9px #19132414
 }
@@ -81,7 +81,7 @@
 #ctx:has(>.menu-title) hr{margin:6px 0}
 #ctx:has(>.menu-title) [role^=menuitem]{display:flex;align-items:center;gap:12px;padding:4px 11px}
 #ctx:has(>.menu-title) [role^=menuitem],#fpop label{
-  box-sizing:border-box;min-height:var(--menu-row);
+  box-sizing:border-box;min-height:var(--menu-row,39px);
   border-radius:9px;white-space:normal;overflow-wrap:anywhere
 }
 #ctx:has(>.menu-title) .ctxsub{cursor:default}
@@ -97,7 +97,7 @@
 #ctx:has(>.menu-title)>div:has(.remove){color:var(--bad)}
 #fpop .fpb{padding:4px 30px 9px 11px;border-bottom:1px solid var(--line)}
 #fpop .fpb button{border-radius:9px;flex:1}
-@media(pointer:fine){#fpop .fpb button{min-height:var(--menu-row)}}
+@media(pointer:fine){#fpop .fpb button{min-height:var(--menu-row,39px)}}
 #fpop label{padding-inline:11px;column-gap:12px}
 #fpop .fgh{padding:6px 11px;overflow-wrap:anywhere}
 #fpop label:has(:checked){font-weight:600}
