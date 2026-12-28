@@ -140,7 +140,6 @@
 #flow-running progress::-moz-progress-bar{background:var(--accent);border-radius:3px}
 .flow-wait #flow-running{position:static;width:auto;margin-bottom:1rem;padding:.75rem 1rem;box-shadow:none}
 .flow-wait #flow-running output{font-size:calc(30px*var(--tz,1));line-height:1}
-.flow-wait>p{margin:0;color:var(--muted)}
 @media(pointer:coarse){#flow-running button{min-height:44px}}
 @media(max-width:700px){.flow-wait #flow-running small{min-height:4.2em}}      /* three lines: the cards stay still when the step changes */
 .flow-wait .flow-steps i{position:absolute;inset:auto 0 0;height:3px;overflow:hidden;border-radius:0 0 7px 7px}

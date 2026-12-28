@@ -53,7 +53,7 @@ I18N.add("en", {
   "files.row.damaged": "Damaged",
   "files.row.repaired": "Repaired",
   "files.row.partial.tip": "{n} scans could not be read. Click to donate this file.",
-  "files.ctx.removeAll": "Remove all files",
+  "files.ctx.removeAll": "Remove all files from session",
   "files.ctx.removeGroup": "Remove group from session…",
   "files.ugrp.name": "Group {n}",
   "files.ugrp.toggle": "Show or hide the files of the group {g}",

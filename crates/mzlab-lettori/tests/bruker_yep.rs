@@ -4,6 +4,8 @@
 
 #[path = "shared/reader_text.rs"]
 mod reader_text;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 mod common_yep;
 
@@ -162,6 +164,7 @@ fn a_damaged_spectrum_is_counted_and_the_others_are_read() {
     let p = at(&b, 0x13B, 2, 2010);
     b[p + 60] ^= 0xFF;
     b[p + 61] ^= 0xFF;
+    via_session::loses_the_same(|| open(b.clone()));
     let mut l = open(b);
     let ids: Vec<_> = l.index(0).unwrap().iter().map(|e| e.id.clone()).collect();
     assert_eq!(ids, ["scan=1", "scan=3", "scan=4", "scan=5"]);
