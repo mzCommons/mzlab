@@ -214,5 +214,17 @@
       "tests/test_flow_import_wasm.py"
     ],
     "seen": 1798499535
+  },
+  "TABLE-SEARCH-9079": {
+    "branch": "codex/table-search-9079",
+    "created": 1798499930,
+    "expires": 1798514330,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/spectrum-list-menu.js",
+      "tests_e2e/e2e_spectrum_list_menu.py"
+    ],
+    "seen": 1798499930
   }
 }
