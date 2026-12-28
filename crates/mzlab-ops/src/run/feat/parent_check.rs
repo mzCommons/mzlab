@@ -79,7 +79,7 @@ mod tests {
         assert_eq!(resolve(&t, None).unwrap_err(), "err.flow.link.parentBlank");
         t.state[1] = CELL_FILLED;
         assert_eq!(resolve(&t, None).unwrap(), 1.);
-        t.area[2..].fill(20.);
+        t.area = vec![20., 30., 20., 20.];
         assert_eq!(
             resolve(&t, Some(1.)).unwrap_err(),
             "err.flow.link.parentFlat"
