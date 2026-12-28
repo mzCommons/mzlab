@@ -106,6 +106,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/flow-saved-rows-previews",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798484672,
     "expires": 1798488272,
     "lease": 3600,
