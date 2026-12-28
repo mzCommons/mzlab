@@ -16,6 +16,7 @@ Write the residues with one letter each and every modification in brackets after
 - **Fragmentation** picks the series: b and y for CID, with a for HCD; c, y, z• and z' for ETD. z' has one hydrogen more than z•, and measured ETD spectra often show both.
 - **Fragment charge up to**: left empty, it is one less than the charge of the peptide.
 - **Losses** adds the fragments without water, without ammonia or without a part of a modification, such as the phosphoric acid of phosphoserine.
+- **Isotopes** are listed from 1% of the tallest peak. The command goes down to 0.1%.
 - "Copy" takes the table as you see it. "CSV" saves the fragments of all the forms.
 
 A peptide with an unknown site stands for more than one form. Choose the form above the table: the fragments in bold are given by some of the forms only, so they are the ones to look for in the spectrum.
