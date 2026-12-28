@@ -1,22 +1,4 @@
 {
-  "APP-WINDOW-ON-SCREEN": {
-    "branch": "claude/project-thread-da4obs",
-    "checkout": "860dea2c1248460196e870e1da37a83b",
-    "created": 1798453690,
-    "expires": 1798482490,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/smoke.rs",
-      "crates/mzlab-desktop/src/window_keep.rs",
-      "crates/mzlab-desktop/src/window_keep/check.rs",
-      "crates/mzlab-desktop/src/window_state.rs",
-      "crates/mzlab-desktop/src/window_state_tests.rs",
-      "crates/mzlab-desktop/tests/e2e_smoke.py",
-      "docs/agenti/rust-desktop-window-state.md"
-    ],
-    "seen": 1798453690
-  },
   "CAL-9060": {
     "branch": "codex/qualifier-9060",
     "checkout": "03ecad4bc7734a9cb414305a1db93b29",
