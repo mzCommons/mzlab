@@ -113,6 +113,7 @@ pub(crate) static RELATED: &[Rel] = &[
     r("sirius send", "send a spectrum a peak a feature to sirius csi fingerid canopus structure formula search import .ms open program", &["sirius status", "spectrum export", "table attrib"]),
     r("ion pattern", "isotope pattern chlorine bromine", &["features.group", "ion mz"]),
     r("ion fit", "isotope pattern fit spectrum measured observed theoretical difference stick m+1 m+2 chlorine bromine confirm formula score unit high resolution excel xlsx figure svg batch many formulas times", &["ion pattern", "spectrum get", "raw isotopes"]).ex("mzlab-cli spectrum get f.mzML --rt 6,7 | mzlab-cli ion fit - --set 'formula=C10H12Cl2N2O,adduct=[M+H]+'"),
+    r("ion peptide", "peptide proteomics proforma amino acid sequence modification phosphorylation oxidation carbamidomethyl mass charge b y c z ions fragment ladder etd hcd theoretical spectrum site isotope", &["ion pattern", "spectrum get", "ion match"]).ex("mzlab-cli ion peptide 'SAGT[Phospho]EK/2' --set loss=1 --format csv"),
     r("ion formula", "elemental composition molecular formula candidates exact mass high resolution raw spectrum centroid noise cut isotope fit", &["ion pattern", "raw isotopes"]),
     r("ion match", "adduct neutral loss contaminant", &["features.group", "features.companions", "ion mz"]),
     r("msn graph", "fragmentation tree fragment graph neutral loss infusion", &["msn rules", "ion match"]),

@@ -154,6 +154,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run]   time courses
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion, shift
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
+       mzlab-cli ion peptide TEXT [--set NAME=VALUE...] [--format json|csv]   peptide masses, fragments
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
@@ -368,6 +369,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run]   time courses
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion, shift
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
+       mzlab-cli ion peptide TEXT [--set NAME=VALUE...] [--format json|csv]   peptide masses, fragments
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z
@@ -582,6 +584,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run]   time courses
        mzlab-cli ion mz TEXT [--adduct A]   m/z of an ion, shift
        mzlab-cli ion ccs MZ --set z=N,k0=V|ccs=A   CCS or 1/K0
+       mzlab-cli ion peptide TEXT [--set NAME=VALUE...] [--format json|csv]   peptide masses, fragments
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ   formulas of an m/z

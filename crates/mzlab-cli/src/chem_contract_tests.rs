@@ -71,6 +71,17 @@ fn every_answer_opens_with_its_schema_and_none_has_a_format_key() {
             "mz-match/1",
         ),
         (vec!["ion", "elements", "--json"], "elements/1"),
+        (vec!["ion", "peptide", "AB[Methyl]K/3"], "peptide/1"),
+        (
+            vec![
+                "ion",
+                "peptide",
+                "X[+99.5]S[Phospho#g]T[#g]K",
+                "--set",
+                "loss=1",
+            ],
+            "peptide/1",
+        ),
         (vec!["mol", "label", &label], "label/1"),
         (vec!["mol", "anal", &anal], "analysis/1"),
         (vec!["mol", "check", &mf], "check/1"),

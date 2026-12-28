@@ -19,6 +19,7 @@ embed!(
     "biot-input-1.json",
     "bp4nta-1.json",
     "ccs-1.json",
+    "peptide-1.json",
     "assist-roles-1.json",
     "carryover-1.json",
     "channels-1.json",

@@ -245,6 +245,8 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ("does the measured spectrum fit the isotope pattern of this formula", "ion fit"),
     ("isotope pattern of many formulas against a spectrum as excel", "ion fit"),
     ("figure svg of the isotope pattern fit", "ion fit"),
+    ("b and y ions of a phosphorylated peptide", "ion peptide"),
+    ("mass of a peptide with oxidation", "ion peptide"),
     ("cosine of two ms2 spectra", "spectrum compare"),
     ("compare ms2 spectra from different calibrations", "spectrum compare"),
     ("link the ms2 of a separate injection file to the feature rows", "features.ms2_link"),

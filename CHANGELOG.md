@@ -11,6 +11,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
 
 ### Added
+- **Peptide** (site, app and `ion peptide`): masses, isotopes and expected fragments of a peptide written in ProForma, with 41 modifications by name and any other by mass or formula. When the site of a modification is unknown, it lists every form and the fragments that tell them apart.
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 
 ## [1.4.0] - 2026-12-28
