@@ -82,18 +82,6 @@
     ],
     "seen": 1798434118
   },
-  "LR-PROFILE-8837": {
-    "branch": "codex/lr-profile-8837",
-    "checkout": "03ecad4bc7734a9cb414305a1db93b29",
-    "created": 1798454051,
-    "expires": 1798540451,
-    "lease": 86400,
-    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
-    "paths": [
-      "validazione/tp/rilevamento-lr/profilo"
-    ],
-    "seen": 1798454051
-  },
   "THERMO-TSQ8000-EVO": {
     "branch": "claude/tsq-gc-trailer",
     "checkout": "438db0cdde1344c89d653b5972cb3f2b",
