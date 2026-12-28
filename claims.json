@@ -61,34 +61,6 @@
     ],
     "seen": 1798480479
   },
-  "PRO-DDA-SEARCH": {
-    "branch": "claude/project-thread-41qhq0",
-    "checkout": "88d3deba25ba4b6da56aceb0e665d550",
-    "created": 1798480388,
-    "expires": 1798494788,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/pepsearch.rs",
-      "crates/mzlab-core/src/pepsearch/database.rs",
-      "crates/mzlab-core/src/pepsearch/digest.rs",
-      "crates/mzlab-core/src/pepsearch/digest_tests.rs",
-      "crates/mzlab-core/src/pepsearch/fasta.rs",
-      "crates/mzlab-core/src/pepsearch/fdr.rs",
-      "crates/mzlab-core/src/pepsearch/locate.rs",
-      "crates/mzlab-core/src/pepsearch/masses.rs",
-      "crates/mzlab-core/src/pepsearch/matching.rs",
-      "crates/mzlab-core/src/pepsearch/place.rs",
-      "crates/mzlab-core/src/pepsearch/search_tests.rs",
-      "crates/mzlab-core/src/pepsearch/settings.rs",
-      "docs/agenti/index/peptide-search.md",
-      "docs/agenti/peptide-search.md",
-      "mzlab/web/lang/contesto/errors-n-w.json",
-      "mzlab/web/lang/en/errors-n-w.js"
-    ],
-    "seen": 1798480388
-  },
   "PRO-PEPTIDE-CORE": {
     "branch": "claude/peptide-cli",
     "checkout": "7fdb6094a2554b4fab81214f498b81e6",
