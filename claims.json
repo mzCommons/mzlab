@@ -43,6 +43,35 @@
     ],
     "seen": 1798454898
   },
+  "INSILICO-TREE": {
+    "branch": "claude/project-thread-4x0bgf",
+    "created": 1798458437,
+    "expires": 1798472837,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-cli/src/flow_insilico_tests.rs",
+      "crates/mzlab-feat/src/attributio/ms2_engine/insilico.rs",
+      "crates/mzlab-feat/src/chem/fragment_tree.rs",
+      "crates/mzlab-feat/src/chem/fragment_tree_tests.rs",
+      "crates/mzlab-feat/src/flow_insilico.rs",
+      "crates/mzlab-feat/src/flow_insilico_tests.rs",
+      "crates/mzlab-feat/src/steps/ident_spectra.rs",
+      "crates/mzlab-feat/src/steps/records.rs",
+      "docs/agenti/cli-passi.md",
+      "docs/agenti/insilico.md",
+      "docs/schemi/records-1.json",
+      "docs/schemi/steps-attributio-1.json",
+      "docs/schemi/tools-1.json",
+      "flow/lazy/flow-views-attributio.js",
+      "tests/data/assist/reg/fs_pos.jsonl",
+      "tests/data/assist/reg/fuori_tema.jsonl",
+      "tests/data/llm/demo/body.sha256",
+      "tests/flow_viste_tabui.js"
+    ],
+    "seen": 1798458437
+  },
   "LIP-MS2-SCORE": {
     "branch": "codex/lipid-fragment-refresh",
     "checkout": "03ecad4bc7734a9cb414305a1db93b29",
