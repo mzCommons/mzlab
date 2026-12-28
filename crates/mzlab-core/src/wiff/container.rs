@@ -28,15 +28,62 @@ pub fn container_at(
 }
 
 /// `container_at` for the reader of a pair: a copy cut short whose header, directory and FAT are whole opens, and the streams past the cut read short
-/// (`Ole::lost_streams`, told as `warn.file.truncated` by the reader). One whose header, directory or FAT is cut is still refused (`err.file.wiffTruncated`).
+/// (`Ole::lost_streams`, told as `warn.file.truncated` by the reader); so does one whose end was never written (`Ole::open_written`). One whose header, directory or FAT is cut is still refused (`err.file.wiffTruncated`).
 pub fn container_partial(
     mut src: Box<dyn crate::idxread::ReadAt>,
     len: u64,
     name: &str,
     limits: &crate::readers::Limits,
 ) -> Result<Ole> {
-    let cut = Ole::header_cut_at(&mut src, len);
-    finish(Ole::open_at(src, len, name, limits), cut, name, len, true)
+    // a copy of the right length whose end is zeros needs all of its length (a file of another format is not one: it has no OLE2 magic)
+    let ole = Ole::header_cut_at(&mut src, 8).is_some();
+    let held = if ole {
+        crate::ole::written(&mut *src, len)
+    } else {
+        len
+    };
+    let cut = Ole::header_cut_at(&mut src, len).or((held < len).then_some(len));
+    finish(
+        Ole::open_written(src, len, name, limits, always_written),
+        cut,
+        name,
+        held,
+        true,
+    )
+}
+
+/// The streams an instrument fills to their last row, and where that row starts: the scan index of each sample, the table of the samples, the matrix of a DAD.
+fn always_written(ole: &Ole) -> Vec<(String, usize)> {
+    let rows = |p: &str| {
+        let row = match p.rsplit('/').next()? {
+            "Idx" => 54,
+            "SampleIdxTable" => 16,
+            _ => return None,
+        };
+        let size = usize::try_from(ole.size_of(p)?).ok()?;
+        // a header of 32 bytes comes before the rows
+        (size >= 32 + row).then(|| (p.to_string(), size - row))
+    };
+    let tables = ole.paths_list().filter_map(rows);
+    tables.chain(dad_rows(ole)).collect()
+}
+
+/// The last row of each DAD matrix: a row for every time its header gives, then some zeros.
+fn dad_rows(ole: &Ole) -> impl Iterator<Item = (String, usize)> + '_ {
+    let u32_at = |h: &[u8], at: usize| -> Option<usize> {
+        let b = h.get(at..at + 4)?.try_into().ok()?;
+        usize::try_from(u32::from_le_bytes(b)).ok()
+    };
+    let headers = ole
+        .paths_list()
+        .filter(|p| p.ends_with("/DAD/DADSampleHeader"));
+    headers.filter_map(move |p| {
+        let h = ole.read(p)?;
+        let (times, wavelengths) = (u32_at(&h, 34)?, u32_at(&h, 38)?);
+        let rows = times.checked_sub(1)?.checked_mul(wavelengths)?;
+        let at = rows.checked_mul(4)?.checked_add(32)?;
+        Some((p.replace("DADSampleHeader", "DADRealTimeData"), at))
+    })
 }
 
 #[inline(never)]
@@ -52,6 +99,7 @@ fn finish(ole: Result<Ole>, cut: Option<u64>, name: &str, size: u64, partial: bo
     }
 }
 
+/// `size` is what the copy holds, up to the end that was never written.
 pub(super) fn truncated(name: &str, size: u64, needed: u64) -> Error {
     Error::new("err.file.wiffTruncated")
         .with("name", name)
