@@ -45,29 +45,6 @@
     ],
     "seen": 1798479063
   },
-  "FLOW-GROUP-MEMORY": {
-    "branch": "claude/project-thread-zdxwpt",
-    "checkout": "61a4c79df2da46d3bfbb64dfba8ef21e",
-    "created": 1798479440,
-    "expires": 1798508240,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-cli/src/flow_budget_tests.rs",
-      "crates/mzlab-cli/src/flow_group.rs",
-      "crates/mzlab-cli/src/flow_out.rs",
-      "crates/mzlab-feat/src/ionnet/iso.rs",
-      "crates/mzlab-feat/src/ionnet/mod.rs",
-      "crates/mzlab-feat/src/ionnet/net.rs",
-      "crates/mzlab-feat/src/ionnet/pairs.rs",
-      "crates/mzlab-feat/tests/ionnet_parts/files.rs",
-      "docs/agenti/ion-groups.md",
-      "flow/lazy/flow-ui.js",
-      "mzlab/web/lang/en/errors-flow.js"
-    ],
-    "seen": 1798479440
-  },
   "UI-ROLLOUT-ICONS": {
     "branch": "codex/icon-selection-9082",
     "checkout": "26cecb5d31674effba30a506fc39fa12",
