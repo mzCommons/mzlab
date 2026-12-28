@@ -1,1 +1,13 @@
-{}
+{
+  "AG-WASM-WEIGHT": {
+    "branch": "ag/wasm-weight-motore",
+    "created": 1798462754,
+    "expires": 1798477154,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/readers/outcome.rs"
+    ],
+    "seen": 1798462754
+  }
+}
