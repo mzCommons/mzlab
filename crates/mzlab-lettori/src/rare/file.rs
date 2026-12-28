@@ -1,7 +1,7 @@
 //! The bytes of a run: its file, or the files of its folder one after the other, read in blocks.
 
 use mzlab_core::error::Result;
-use mzlab_core::idxread::ReadAt;
+use mzlab_core::idxread::{read_error, ReadAt};
 use mzlab_core::method;
 use mzlab_core::readers::Member;
 
@@ -59,6 +59,15 @@ impl File {
         }
         let from = (at - self.at) as usize;
         Ok(Some(&self.block[from..from + n as usize]))
+    }
+}
+
+impl ReadAt for File {
+    fn read_at(&mut self, at: u64, buf: &mut [u8]) -> Result<()> {
+        let n = buf.len();
+        let b = self.bytes(at, n)?;
+        buf.copy_from_slice(b.ok_or_else(|| read_error(at, n))?);
+        Ok(())
     }
 }
 

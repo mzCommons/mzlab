@@ -4,6 +4,8 @@
 
 #[path = "shared/reader_text.rs"]
 mod reader_text;
+#[path = "shared/via_session.rs"]
+mod via_session;
 
 mod common_shell;
 mod common_sqlite;
@@ -171,6 +173,7 @@ fn a_frame_with_no_calibration_is_counted() {
     let slope = |f: &mut (i64, Vec<(&str, String)>)| f.1[4].1 = "0".into();
     slope(&mut r.frames[1]);
     r.frames.remove(2);
+    via_session::loses_the_same(|| open(&r));
     let mut l = open(&r);
     let lost = l.losses(0).unwrap();
     assert_eq!((l.index(0).unwrap().len(), l.missing(0)), (2, 2));

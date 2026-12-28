@@ -24,6 +24,7 @@ pub const AGILENT: &[&str] = &[
     "x.D/dataSim.ms",
     "x.D/MSD1.MS",
 ];
+pub const FASTFLIGHT: &[&str] = &["x.ffc", "x.fft", "x.mzcal"];
 pub const AXIMA: &[&str] = &["x.run", "x.raw", "x.cal"];
 pub const BRUKER_FTMS: &[&str] = &[
     "x.d/ser",
@@ -218,6 +219,11 @@ pub fn lettori_t2d(data: &[u8]) -> Found {
     file("x.t2d", data)
 }
 
+/// A package of Waters UNIFI.
+pub fn lettori_uep(data: &[u8]) -> Found {
+    file("x.uep", data)
+}
+
 /// A run of a LECO time-of-flight: `.peg`, or `.smp` when it starts as one.
 pub fn lettori_leco(data: &[u8]) -> Found {
     let smp = data.first() == Some(&0xCE);
@@ -264,7 +270,7 @@ pub fn lettori_iontof(data: &[u8]) -> Found {
 /// The files of rare instruments, each told by its ending.
 pub fn lettori_rare(data: &[u8]) -> Found {
     [
-        "x.epos", "x.pos", "x.rhit", "x.bin", "x.mcd", "x.im", "x.sac", "x.op", "x.xml",
+        "x.epos", "x.pos", "x.rhit", "x.bin", "x.mcd", "x.im", "x.sac", "x.op", "x.xml", "x.datx",
     ]
     .iter()
     .fold(None, |found, name| found.or(file(name, data)))
@@ -279,6 +285,11 @@ pub fn lettori_exchange(data: &[u8]) -> Found {
     names
         .into_iter()
         .fold(None, |found, n| file(n, data).or(found))
+}
+
+/// A run of a FastFlight digitizer: index, spectra and calibration, packed.
+pub fn lettori_fastflight(data: &[u8]) -> Found {
+    read(&unpack(FASTFLIGHT, data))
 }
 
 /// A spectrum of an Axima: the three files, packed.

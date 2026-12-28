@@ -9,6 +9,9 @@ use crate::mzml::Spectrum;
 /// Cause of the spectra left out of a read because their own data do not decode (`Skips`).
 pub const SPECTRUM_DAMAGED: &str = "warn.file.damaged";
 
+/// Cause of the spectra of a run that holds no calibration at all: their m/z cannot be computed, so only the traces are read.
+pub const NO_CALIBRATION: &str = "warn.file.noCalibration";
+
 /// True for an error of one spectrum's own data (`err.file.*`), which leaves that spectrum out; any other (memory, index, cancel) stops the read.
 pub fn damages_one(e: &Error) -> bool {
     e.key.starts_with("err.file.")
