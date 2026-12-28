@@ -45,7 +45,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | bruker-lc | bruker | N | R | .unt or .u2 of HyStar without mass data. Traces and UV matrix, no scans. | `traces_only.rs` |
 | agilent-dx | agilent | N | R | .dx of OpenLab, with the .MSScan.bin and .MSPeak.bin beside it when it has mass spectra. | `traces_only.rs` |
 | empower-arw | traces | N | R | .arw text of Empower. One trace or a UV matrix, no scans. | `traces_only.rs` |
-| chromeleon-cmbx | traces | N | R | .cmbx backup. One sample for each injection, no scans. | `traces_only.rs` |
+| chromeleon-cmbx | thermo | N | R | .cmbx backup. One sample for each injection, with the scans of its Thermo .raw when it holds one. | `chromeleon.rs` |
 | clarity-prm | traces | N | R | .prm of Clarity. Traces and a UV matrix, no scans. | `traces_only.rs` |
 | ezchrom | thermo | N | R | .dat of EZChrom Elite and its .asc text. Traces, no scans. | `traces_only.rs` |
 | unicorn | traces | N | R | .res and exported .zip of UNICORN. One sample for each chromatogram, no scans. | `traces_only.rs` |
@@ -58,6 +58,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | gaml | misc | N | R | .gaml document. One sample for each experiment. | `exchange.rs` |
 | animl | misc | N | R | .animl document. A spectrum takes its time from the parent step. | `exchange.rs` |
 | gas-mea | misc | N | R | .mea of a GC-IMS. Traces only, no mass. | `exchange.rs` |
+| gas-mea-gz | misc | N | R | .mea.gz streamed to .mea in browser storage, then read as a plain .mea. The gzip reader entry itself is native. | `mea_gz.rs` |
 | totalchrom | misc | N | R | .raw of a PerkinElmer gas chromatograph. One trace, no mass. | `exchange.rs` |
 | peak-text | misc | N | R | Text of spectra: MGF, MS1, MS2, DTA, PKL, two columns. The index keeps the place of the points. | `peak_text.rs` |
 | pfeiffer-qmp | misc | N | R | Quadera mass currents and analog traces with independent clocks. | `qmp.rs` |
