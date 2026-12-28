@@ -192,3 +192,38 @@ fn direct_ammonia_loss_checks_isomers_without_hiding_alternatives() {
         [("loss_nh3_ammonium_adduct", NoPredicate)]
     );
 }
+
+#[test]
+fn linked_co_checks_only_the_supported_first_step_against_the_original_structure() {
+    use mzlab_core::msngraph::{Activation, DirectFragment};
+    use mzlab_feat::chem::rules::{check_linked_loss, LossSupport::*};
+    let first = DirectFragment {
+        precursor: "C3H8NO",
+        product: "C3H5O",
+        adduct: "[M+H]+",
+        product_charge: 1,
+        activation: Activation::Beam,
+    };
+    let mut next = DirectFragment {
+        precursor: "C3H5O",
+        product: "C2H5",
+        activation: Activation::CidTrap,
+        ..first
+    };
+    for (smiles, expected) in [
+        (Some("CCC(N)=O"), Compatible),
+        (Some("NCCC=O"), Incompatible),
+        (Some("C=CC=O"), Unchecked),
+        (None, Unchecked),
+    ] {
+        let candidate = smiles.map(|s| Mol::parse(s).unwrap());
+        let rows = check_linked_loss(tabella_regole(), &first, &next, candidate.as_ref());
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].dependent.id, "loss_co_acylium");
+        assert_eq!(rows[0].first_steps.len(), 1);
+        assert_eq!(rows[0].first_steps[0].0.id, "loss_nh3_amide");
+        assert_eq!(rows[0].first_steps[0].1, expected);
+    }
+    next.precursor = "C4H5O";
+    assert!(check_linked_loss(tabella_regole(), &first, &next, None).is_empty());
+}

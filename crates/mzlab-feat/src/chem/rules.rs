@@ -5,7 +5,9 @@
 use super::graph::Mol;
 use super::rules_site::{NEW_GROUPS, SITES};
 use mzlab_core::error::Result;
-use mzlab_core::msngraph::{tabella_regole, Expectation, Options, Rule, Table, Tipo};
+use mzlab_core::msngraph::{
+    tabella_regole, DirectFragment, Expectation, Options, Rule, Table, Tipo,
+};
 
 /// The rules whose structure conditions hold for `smiles`, with the products they expect: `Expectation`s for the option `attese` of the graph.
 /// A rule with no structure condition is not listed (the core decides it by the formula alone); a rule that reads a structure but has no product to
@@ -143,7 +145,7 @@ pub enum LossSupport {
 /// predicate. Only check the neutral structure of the ion that actually fragmented.
 pub fn check_loss<'a>(
     t: &'a Table,
-    ion: &mzlab_core::msngraph::DirectFragment<'_>,
+    ion: &DirectFragment<'_>,
     candidate: Option<&Mol>,
 ) -> Vec<(&'a Rule, LossSupport)> {
     let hints = t.loss_hints(ion);
@@ -155,25 +157,60 @@ pub fn check_loss<'a>(
         .map(|m| expected_mol(m, t));
     hints
         .into_iter()
-        .map(|rule| {
-            let support = match &expected {
-                _ if !rule.structure_law() => LossSupport::NoPredicate,
-                None => LossSupport::Unchecked,
-                Some(rows)
-                    if rows
-                        .iter()
-                        .any(|a| !a.ione && a.rule == rule.id && a.formula == rule.formula) =>
-                {
-                    LossSupport::Compatible
-                }
-                Some(_) => LossSupport::Incompatible,
-            };
-            (rule, support)
+        .map(|r| (r, support(r, expected.as_deref())))
+        .collect()
+}
+
+fn support(rule: &Rule, expected: Option<&[Expectation]>) -> LossSupport {
+    match expected {
+        _ if !rule.structure_law() => LossSupport::NoPredicate,
+        None => LossSupport::Unchecked,
+        Some(rows)
+            if rows
+                .iter()
+                .any(|a| !a.ione && a.rule == rule.id && a.formula == rule.formula) =>
+        {
+            LossSupport::Compatible
+        }
+        Some(_) => LossSupport::Incompatible,
+    }
+}
+
+/// One dependent loss and the competing first steps that can precede it.
+/// Support describes only the original precursor, never the intermediate ion.
+pub struct LinkedLoss<'a> {
+    pub dependent: &'a Rule,
+    pub first_steps: Vec<(&'a Rule, LossSupport)>,
+}
+
+/// For independently linked MS2 and MS3 scans. A conflicting first step stays
+/// visible and cannot confer structural support on the dependent loss.
+pub fn check_linked_loss<'a>(
+    t: &'a Table,
+    first: &DirectFragment<'_>,
+    next: &DirectFragment<'_>,
+    candidate: Option<&Mol>,
+) -> Vec<LinkedLoss<'a>> {
+    let paths = t.sequential_loss_hints(first, next);
+    if paths.is_empty() {
+        return Vec::new();
+    }
+    let expected = candidate
+        .filter(|m| matches_precursor(m, first))
+        .map(|m| expected_mol(m, t));
+    paths
+        .into_iter()
+        .map(|(dependent, sources)| LinkedLoss {
+            dependent,
+            first_steps: sources
+                .into_iter()
+                .map(|r| (r, support(r, expected.as_deref())))
+                .collect(),
         })
         .collect()
 }
 
-fn matches_precursor(m: &Mol, ion: &mzlab_core::msngraph::DirectFragment<'_>) -> bool {
+fn matches_precursor(m: &Mol, ion: &DirectFragment<'_>) -> bool {
     use mzlab_core::elements::{fmt, parse_formula};
     if m.atoms.iter().map(|a| i64::from(a.charge)).sum::<i64>() != 0 {
         return false;
