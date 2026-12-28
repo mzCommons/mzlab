@@ -1,0 +1,80 @@
+//! Alternative F1 evidence for review. The stored row flags and filters stay unchanged.
+
+use super::{summarize, Window, WINDOW_PPM};
+use crate::quality::REASON_BROAD;
+use crate::table::{Aligned, FileFeatures};
+use mzlab_core::error::Result;
+
+/// Observe exactly the detected peaks used to build row metadata. The callback
+/// receives the row, file, loaded features and local feature index. It can copy
+/// the original scores and reason bits without retaining the whole series.
+pub fn compute(
+    table: &mut Aligned,
+    load: &mut dyn FnMut(usize, (f64, f64)) -> Result<FileFeatures>,
+    matched: impl FnMut(usize, usize, &FileFeatures, usize),
+) -> Result<()> {
+    summarize(
+        table,
+        Window {
+            tol: WINDOW_PPM,
+            da: 0.0,
+        },
+        load,
+        matched,
+    )
+}
+
+/// One matched detection. Times are relative to the same experiment.
+/// Controls have no treatment time. Retention must be in the common frame.
+#[derive(Clone, Copy, Debug)]
+pub struct Observation {
+    pub file: usize,
+    pub experiment: usize,
+    pub minutes: Option<f64>,
+    pub retention: f64,
+    pub reasons: u8,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Comparison {
+    pub original_flags: u8,
+    pub aggregate_fails: bool,
+    pub supported_files: Vec<usize>,
+    pub distinct_times: bool,
+}
+
+/// Compare the existing OR with any supported treated file and two
+/// consistent treatment times. A lone detection remains available for review.
+pub fn compare(cells: &[Observation], tolerance: f64) -> Comparison {
+    let flags = cells.iter().fold(0, |a, c| a | c.reasons);
+    let mut supported = Vec::new();
+    for c in cells {
+        if c.reasons & !REASON_BROAD == 0 && c.retention.is_finite() {
+            if let Some(time) = c.minutes.filter(|t| t.is_finite() && *t > 0.0) {
+                supported.push((c, time));
+            }
+        }
+    }
+    let distinct_times = tolerance.is_finite()
+        && supported.iter().enumerate().any(|(i, (a, t))| {
+            supported[i + 1..].iter().any(|(b, u)| {
+                a.experiment == b.experiment
+                    && a.file != b.file
+                    && t != u
+                    && (a.retention - b.retention).abs() <= tolerance
+            })
+        });
+    let mut supported_files: Vec<_> = supported.iter().map(|(c, _)| c.file).collect();
+    supported_files.sort_unstable();
+    supported_files.dedup();
+    Comparison {
+        original_flags: flags,
+        aggregate_fails: flags & !REASON_BROAD != 0,
+        supported_files,
+        distinct_times,
+    }
+}
+
+#[cfg(test)]
+#[path = "f1_audit_tests.rs"]
+mod tests;
