@@ -166,6 +166,20 @@
     ],
     "seen": 1798434118
   },
+  "NIGHT-STABLE": {
+    "branch": "claude/panel-press-steady",
+    "created": 1798462980,
+    "expires": 1798466580,
+    "lease": 3600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-pbar.css",
+      "tests_e2e/e2e3.py",
+      "tests_e2e/e2e_close_everything.py",
+      "tests_e2e/e2e_tooltip_cromato.py"
+    ],
+    "seen": 1798462980
+  },
   "PUBLIC-LINK-OPEN": {
     "branch": "claude/project-thread-emu1f1",
     "checkout": "eb6d4cc1a7f94df29bb48be3dbafef6e",
