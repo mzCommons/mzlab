@@ -1,4 +1,19 @@
 {
+  "INSTALLER-HANG": {
+    "branch": "claude/installer-closes-only-mzlab-179846833612998",
+    "created": 1798470654,
+    "expires": 1798499454,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tests/installer_check.py",
+      "crates/mzlab-desktop/windows/associations.nsh",
+      "crates/mzlab-desktop/windows/close-app.nsh",
+      "docs/agenti/desktop-default-app.md",
+      "tests/test_nsis_associations.py"
+    ],
+    "seen": 1798470654
+  },
   "SIRIUS-SEND": {
     "branch": "claude/project-thread-4x0bgf",
     "checkout": "81817705758d441cbf56153f12086085",
