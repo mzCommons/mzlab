@@ -85,12 +85,26 @@
     function cell(td, r, d, show) {
       td.className = "tp-preview";
       const parent = r.tp === "parent";
-      if (!parent && (!d.parent || !r.ms2 || !r.proposal?.formula || r.proposal.possible)) return;
+      if (!parent && (!d.parent || !r.proposal?.formula || r.proposal.possible)) return;
       td.setAttribute("aria-busy", "true");
       pending.set(td, async () => {
-        if (!cache.has(r)) cache.set(r, render(r, d));
+        if (!cache.has(r)) {
+          const preview = parent || r.ms2 ? render(r, d).catch(() => null) : null;
+          cache.set(r, preview);
+        }
         const result = await cache.get(r);
-        if (!result || !td.isConnected) return;
+        if (!td.isConnected) return;
+        if (!result) {
+          // Only the engine's neutral difference, never an observed ion shift.
+          const p = r.proposal;
+          if (parent || p.tentative || !p.net || !d.parent.proposal?.formula) return;
+          const net = p.net === "—" ? "0" : p.net;
+          const link = U.button("", () => show.click());
+          link.setAttribute("aria-label", [show.textContent, I18N.t("flow.one.change"), net].join(", "));
+          link.append(U.chem(U.node("span"), net, { formulas: net.split(/(?=[+−])/).map(x => x.slice(1).trim()) }));
+          td.append(link);
+          return;
+        }
         if (result === "missing-files") {
           td.textContent = I18N.t("flow.preview.missingFiles");
           return;
