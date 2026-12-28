@@ -258,5 +258,17 @@
       "tools/verifica_needs.py"
     ],
     "seen": 1798473465
+  },
+  "UI-ROLLOUT-PANELS": {
+    "branch": "codex/panel-tool-groups-9085",
+    "created": 1798473778,
+    "expires": 1798488178,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/panel-header.js",
+      "tests_e2e/e2e_intestazioni.py"
+    ],
+    "seen": 1798473778
   }
 }
