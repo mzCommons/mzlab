@@ -69,7 +69,8 @@ pub fn read_parent(bytes: &[u8]) -> ParentFile {
             adduct,
         };
     }
-    let line = text.lines().next().unwrap_or("").trim().to_string();
+    let line = text.lines().next().unwrap_or("").trim();
+    let line = mzlab_core::formula_any::typed_formula(line).into_owned();
     // a formula is written as the engine writes it ("C13H24N4O3S"); "CCO" and "CC(C)O" are SMILES
     let is_formula = elements::parse_formula(&line).is_ok_and(|f| elements::fmt(&f) == line);
     if is_formula {
