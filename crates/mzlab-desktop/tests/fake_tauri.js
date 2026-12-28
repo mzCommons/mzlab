@@ -6,6 +6,7 @@ window.__TAURI__ = { core: { invoke: async (cmd, a) => {
     (window.__CALLS = window.__CALLS || []).push(cmd);
     if (cmd === "menu_keys") return window.__MENU_KEYS || [];
     if (cmd === "help_keys") return window.__HELP_KEYS || [];
+    if (cmd === "selfupdate_check") return JSON.stringify(window.__SELF || { status: "none" });      // the program: nothing newer
     if (cmd === "update_check") { window.__UPD.calls.push(cmd); if (window.__UPD.delay) await new Promise(r => setTimeout(r, window.__UPD.delay)); return JSON.stringify(window.__UPD.check); }
     if (cmd === "update_apply") {
       window.__UPD.calls.push(cmd);
