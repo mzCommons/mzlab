@@ -16,6 +16,27 @@ try:
             assert w >= 440, ("field too narrow", w)
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#askdlg').open")
         step("rename field is at least 440 px wide", wide)
+        def long_question():
+            pg.evaluate("""() => {
+                window.__a = ask('Sample'.repeat(36), 'Sample A');
+            }""")
+            wait_for_js(pg, "document.activeElement.id === 'askin'")
+            assert pg.evaluate("""() => {
+                const dialog = document.querySelector('#askdlg');
+                const title = dialog.querySelector('#asktxt');
+                const close = dialog.querySelector('.dlgx').getBoundingClientRect();
+                const text = document.createRange();
+                text.selectNodeContents(title);
+                return dialog.scrollWidth <= dialog.clientWidth &&
+                    text.getBoundingClientRect().right <= close.left &&
+                    close.bottom <= dialog.querySelector('#askin').getBoundingClientRect().top;
+            }"""), "long question overflows or overlaps the close control"
+            pg.keyboard.press("Shift+Tab")
+            assert pg.evaluate("document.activeElement.matches('#askdlg .dlgx')")
+            pg.keyboard.press("Enter")
+            wait_for_js(pg, "!document.querySelector('#askdlg').open")
+            assert pg.evaluate("window.__a") is None
+        step("long questions wrap and the keyboard close control cancels", long_question)
         def outside():
             open_ask(); pg.mouse.click(5, 5); wait_for_js(pg, "!document.querySelector('#askdlg').open")
         step("click outside cancels the question", outside)

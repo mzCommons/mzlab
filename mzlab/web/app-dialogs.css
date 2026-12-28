@@ -1,3 +1,18 @@
+/* Shared questions, confirmations and alerts */
+#askdlg{box-sizing:border-box;border-radius:14px;padding:16px}
+#askdlg>.dlgx{width:32px;height:32px}
+#askdlg>.dlgx:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#askdlg #asktxt{overflow-wrap:anywhere;line-height:1.4;min-height:24px;padding-right:32px}
+#askdlg #askin{min-height:34px;margin-block:8px 0}
+#askdlg .asksug{margin-block:4px 0}
+#askdlg>.row{justify-content:flex-end;margin-top:14px}
+#askdlg>.row button{min-width:5em}
+@media (pointer:coarse){
+  #askdlg>.dlgx{width:44px;height:44px}
+  #askdlg #asktxt{min-height:36px;padding-right:44px}
+  #askdlg #askin{min-height:44px}
+}
+
 /* Point inspection in the Flow results dialog */
 .flow-inspect{cursor:crosshair}
 .flow-inspect:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
