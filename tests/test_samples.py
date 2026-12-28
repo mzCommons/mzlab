@@ -194,3 +194,28 @@ def test_replicates_stay_in_their_experiment():
     """)
     expected = [["f0", "f2"], ["f1"], ["f3", "f4"]]
     assert result == [expected, [["f4", "f3"], ["f2", "f0"], ["f1"]], expected, 6]
+
+
+@needs_node
+@pytest.mark.parametrize("header, columns", [("filename,time,Time", "2, 3"), ("filename,sample-type,Sample Type", "2, 3"), ("filename,,time", "2")])
+def test_reject_ambiguous_headers_before_accessing_open_files(header, columns):
+    text = header + "\na,0,1\n"
+    result = js(f"console.log(JSON.stringify(C.importTsv({json.dumps(text)})))")
+    assert result["changed"] == 0 and result["rows"] == []
+    assert result["headerError"] == columns
+
+
+@needs_node
+@pytest.mark.parametrize("broken", ["b", "b,1,5"])
+def test_reject_wrong_width_without_applying_valid_prefix(broken):
+    text = "filename,time\na,0\n" + broken
+    result = js(f"console.log(JSON.stringify(C.importTsv({json.dumps(text)})))")
+    assert result["changed"] == 0 and result["rows"] == []
+    assert result["widthError"] == 2
+
+
+@needs_node
+def test_quoted_separator_zero_and_explicit_empty_are_valid():
+    text = 'filename,time\n"α, ""one""",0\nb,\n'
+    result = js(f"console.log(JSON.stringify(C.parseTsv({json.dumps(text)})))")
+    assert [(r["filename"], r["time"]) for r in result["rows"]] == [('α, "one"', 0), ("b", None)]

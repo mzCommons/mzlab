@@ -194,9 +194,13 @@ try:
         def self_busy():
             pg.evaluate("localStorage.removeItem('mzlab.rel.seen')"); lite(True)
             busy = {"selfupdate_busy": {"total": 2, "what": "2 conversions"}, "selfupdate_install_when_idle": {"status": "restarting"}, "selfupdate_install_now": {"status": "restarting"}}
-            def open_box():
+            def open_box(keyboard=False):
                 su({"status": "newer", "version": "8.0.0"}, {"status": "restarting"}, extra=busy); pg.wait_for_selector("#relbox")
-                pg.click("#relbox button"); pg.wait_for_function("document.getElementById('relbox').innerText.includes('2 conversions')")
+                if keyboard:
+                    pg.locator("#relbox button").first.press("Enter")
+                else:
+                    pg.click("#relbox button")
+                pg.wait_for_function("document.getElementById('relbox').innerText.includes('2 conversions')")
             open_box()
             labels = pg.eval_on_selector_all("#relbox button", "b => b.map(x => x.innerText)")
             assert labels[:3] == ["Wait and install when done", "Install now (stops 2 jobs)", "Later"], labels
@@ -205,6 +209,15 @@ try:
             open_box(); pg.click("text=Install now"); pg.wait_for_function("__calls.includes('selfupdate_install_now')")
             open_box(); pg.click("#relbox >> text=Later"); pg.wait_for_function("__calls.includes('selfupdate_wait_cancel')")
             assert not any(c.startswith("selfupdate_install") for c in pg.evaluate("__calls")), "Later installs nothing"
+            open_box(keyboard=True)
+            assert pg.inner_text("#relbox button:focus", timeout=3000) == "Wait and install when done"
+            pg.keyboard.press("Enter")
+            assert pg.inner_text("#relbox button:focus", timeout=3000) == "Later"
+            pg.wait_for_function("__calls.includes('selfupdate_install_when_idle')")
+            open_box(keyboard=True)
+            pg.locator("#relbox").get_by_text("Later", exact=True).press("Enter")
+            assert pg.inner_text("#relbox button:focus", timeout=3000) == "Install and relaunch"
+            assert not any(c.startswith("selfupdate_install") for c in pg.evaluate("__calls"))
             lite(False)
         step("with jobs running the install offers wait, install now or later and installs only as chosen", self_busy)
         def self_background():
