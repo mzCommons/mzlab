@@ -148,7 +148,7 @@ with sync_playwright() as pw:
                 pg.check(f"input[name=fk-index][value={index}]", force=True); assert not pg.evaluate(clash), index
             show_volume(pg); pg.focus("#fk-pic")
             for _ in range(8):
-                pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(50); assert not pg.evaluate(clash), "3D"
+                pg.keyboard.press("ArrowRight"); assert not pg.evaluate(clash), "3D"
             pg.check("input[name=fk-mode][value=atoms]", force=True)
             draw(pg, "Oc1ccccc1", "C6H6O"); wait_for_js(pg, DONE + " && document.querySelectorAll('#fk-pic circle').length === 7", 120000); pg.check("input[name=fk-mode][value=density]", force=True)
         step("the names of the highest atoms stay apart, flat and turned", labels)
