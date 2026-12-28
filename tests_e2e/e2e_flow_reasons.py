@@ -1,4 +1,4 @@
-"""Why a product has no structure from its MS2: each case has its own words, the structures that fit the formula stay, a calculation that broke can be asked again. The engine is a stand-in with invented answers."""
+"""Why a product has no structure from its MS2: each case has its own words and no structure, a calculation that broke can be asked again. The engine is a stand-in with invented answers."""
 # covers: flow/lazy/flow-button-reasons.js, flow/lazy/flow-button-structures.js, mzlab/web/lang/en/flow-tps-why.js, mzlab/web/app-flow-results.css
 from pathlib import Path
 
@@ -32,17 +32,15 @@ SETUP = """() => {
 
 READY = """() => {
   const u = QTOOLS.guided;
-  u.productPicture = async smiles => { if (smiles === "BROKEN") throw Error("no drawing"); const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.dataset.smiles = smiles; return {svg}; };
   window.structures = n => Array.from({length: n}, (_, i) => ({smiles: "C".repeat(i + 1), change: [0]}));
   window.answers = (answer, list, peaks = 1) => ({text: JSON.stringify({answer, reason: answer === "none" ? list : undefined, structures: answer === "none" ? [] : list, spectra: {product: Array(peaks).fill({}), parent: []}})});
-  const copy = (name, parts) => { const b = u.button(name, () => { window.copied = parts()["text/plain"]; }); return b; };
   window.show = async (row = {}, doc = {}, d = {}) => {
     const r = {tp: "tp", adduct: "[M+H]+", proposal: {formula: "C7H6O2"}, ...row};
     const about = {digits: 4, parent: {}, sites: {parent: "COC(=O)c1ccccc1"}, ...d}, spectra = {polarity: 1, ms2: {mz: [77.04], y: [9]}, ...doc};
     const again = async () => {
       const said = await u.structures.answer(r, about, spectra, null).catch(error => ({why: "failed", error}));
       window.said = said;
-      document.querySelector("article").replaceChildren(said && !said.said ? u.reasons.part(said, r, {copy, again}) : "");
+      document.querySelector("article").replaceChildren(said && !said.said ? u.reasons.part(said, r, again) : "");
     };
     await again();
     return said && (said.why || "said");
@@ -63,7 +61,7 @@ with sync_playwright() as pw:
         page.add_script_tag(path=LAZY / f"flow-button-{module}.js")
     page.evaluate(READY)
     one = page.locator(".flow-one")
-    verdict, cards = one.locator(".tp-said"), one.locator(".tp-possible li")
+    verdict = one.locator(".tp-said")
     retry = one.get_by_role("button", name="Try again")
 
     # what is known before the engine is asked
@@ -78,29 +76,13 @@ with sync_playwright() as pw:
     assert page.evaluate("asked.length") == 0
     assert page.evaluate("show({tp: 'parent'})") is None
 
-    # no spectrum to read: the structures that fit the formula stay, without a share, and the peaks of another ion are not given to the engine
+    # no usable MS2: the reason alone, no structure, even when the engine has some; without a spectrum of this ion it is not asked
     page.evaluate("window.reply = answers('open', structures(3), 0)")
     for doc, why, words in (("{ms2: null}", "ms2", "No MS² spectrum"), ("{ms2: {own: false, mz: [77.04], y: [9]}}", "shared", "The MS² is of another ion"), ("{}", "peaks", "The MS² has no usable peak")):
         assert page.evaluate(f"show({{}}, {doc})") == why
-        expect(verdict).to_have_text(words + "Possible structures: 3")
-        expect(cards).to_have_count(3)
-        assert "%" not in one.inner_text()
-        assert page.evaluate("asked.at(-1).ms2.length") == (1 if why == "peaks" else 0)
-    one.get_by_role("button", name="Copy SMILES").click()
-    assert page.evaluate("copied") == "C\nCC\nCCC"
-
-    # a long list shows the first ones; the rest comes where the focus goes; a drawing that fails leaves its SMILES
-    page.evaluate("window.reply = answers('open', [...structures(14), {smiles: 'BROKEN'}], 0)")
-    page.evaluate("show()")
-    expect(cards).to_have_count(12)
-    one.get_by_role("button", name="Show more").press("Enter")
-    expect(cards).to_have_count(15)
-    expect(cards.nth(12)).to_be_focused()
-    expect(cards.nth(14)).to_have_text("BROKEN")
-    for width in (1440, 1024, 768, 390):
-        page.set_viewport_size({"width": width, "height": 800})
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
-    page.set_viewport_size({"width": 1280, "height": 720})
+        expect(one).to_have_text("Proposed structures" + words)
+        expect(one.locator("svg, button")).to_have_count(0)
+        assert page.evaluate("asked.length") == (1 if why == "peaks" else 0)
 
     # the engine has no structure: a reaction it does not know, or one with no place in this parent
     for reason, words in (("change", "No rule for this change of formula"), ("site", "No rule places this change on the parent")):
@@ -119,6 +101,9 @@ with sync_playwright() as pw:
         page.evaluate(f"window.reply = {broken}")
         assert page.evaluate("show()") == "failed"
         expect(verdict).to_have_text("The calculation did not finish")
+        for width in (1440, 1024, 768, 390):
+            page.set_viewport_size({"width": width, "height": 800})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
         assert page.evaluate("ended") == n
         page.evaluate("window.reply = answers('structure', structures(1))")
         retry.press("Enter")

@@ -215,7 +215,7 @@
     const parentDoc = r.tp !== "parent" && d.parent && doc.ms2 ? (await U.traces.read(d.F, d.o, d.parent).catch(() => null))?.doc : null, answer = await U.structures.answer(r, d, doc, parentDoc).catch((/** @type {any} */ error) => ({ why: "failed", error })), found = answer?.said ? answer : null;
     const contrary = !!found && U.structures.contrary(found.said, pointed(r, d)), held = at.structures.contains(document.activeElement);
     const next = found ? U.structures.part(found, d, { name: d.name(r).name, parent: d.parent ? d.name(d.parent).name : "", contrary, tools: { copy, picture, legend } })
-      : answer && r.tp === "tp" ? U.reasons.part(answer, r, { copy, again: () => spectra(at, r, d, doc) }) : node("div");
+      : answer && r.tp === "tp" ? U.reasons.part(answer, r, () => spectra(at, r, d, doc)) : node("div");
     at.structures.replaceWith(next);
     at.structures = next;
     if (held) { const to = next.querySelector(".flow-part>button") || next.querySelector("h3"); to.tabIndex = to.tagName === "H3" ? -1 : 0; to.focus(); }      // Try again went away with its answer

@@ -162,16 +162,16 @@ try:
             again = one.get_by_role("button", name="Try again"); expect(one.locator(".flow-tps")).to_contain_text("The calculation did not finish"); expect(one.locator(".flow-ms2")).to_be_visible(); expect(one.locator(".flow-areas")).to_be_visible()
             again.press("Enter"); expect(one.locator(".flow-tps .tp-grid")).to_be_visible(timeout=60000)
             expect(again).to_have_count(0); expect(one.locator(".flow-ms2")).to_have_count(0); assert one.locator(".flow-tps").count() == 1 and pg.evaluate("!!document.activeElement.closest('.flow-tps')")
-            # without its spectrum the same product keeps the structures that fit its formula, with no share
+            # without its spectrum the same product shows the reason and no structure
             pg.evaluate("() => { const u = QTOOLS.guided, read = u.traces.read; u.traces.read = async (...x) => { u.traces.read = read; const got = await read(...x); return { ...got, doc: { ...got.doc, ms2: null } }; }; }")
             one.get_by_role("button", name="Previous compound").click(); read(); pg.evaluate("() => { const u = QTOOLS.guided, read = u.traces.read; u.traces.read = async (...x) => { u.traces.read = read; const got = await read(...x); return { ...got, doc: { ...got.doc, ms2: null } }; }; }")
-            one.get_by_role("button", name="Next compound").click(); read(); expect(one.locator(".tp-possible svg").first).to_be_visible(timeout=60000)
-            expect(one.locator(".tp-said")).to_contain_text(re.compile(r"No MS² spectrum\s*Possible structures: \d+")); assert "%" not in one.locator(".flow-tps").inner_text()
+            one.get_by_role("button", name="Next compound").click(); read(); expect(one.locator(".tp-said")).to_have_text("No MS² spectrum", timeout=60000)
+            expect(one.locator(".flow-tps :is(svg, button)")).to_have_count(0)
             for w, h in ((1440, 900), (1024, 768), (768, 1024)):
                 pg.set_viewport_size({"width": w, "height": h}); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
             pg.set_viewport_size({"width": 1280, "height": 800})
             if os.environ.get("MZLAB_SHOT"): one.locator(".flow-tps").screenshot(path=os.environ["MZLAB_SHOT"])
-        step("no structure: the page says why, keeps what fits the formula, and asks again when the calculation broke", broken)
+        step("no structure: the page says why, and asks again when the calculation broke", broken)
 
         def data():
             one.get_by_role("button", name="Open in Data").click()

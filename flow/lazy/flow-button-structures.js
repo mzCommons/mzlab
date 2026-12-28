@@ -40,18 +40,18 @@
     return (await engine)(request);
   }
 
-  /** The answer of the engine for a row in `said`, or `why` there is none (the cases of flow-button-reasons.js) with the `structures` that still fit the formula when only the MS2 is missing; null for the parent.
+  /** The answer of the engine for a row in `said`, or `why` there is none (the cases of flow-button-reasons.js); null for the parent.
    * @param {any} r the row @param {any} d what the table knows @param {any} doc `row_traces/2` of the row @param {any} parentDoc the same of the parent, or null */
   async function answer(r, d, doc, parentDoc) {
     const formula = r.proposal?.formula, positive = !(doc.polarity < 0), plain = (/** @type {string | undefined} */ a) => !a || a === (positive ? "[M+H]+" : "[M-H]-");
     if (r.tp === "parent") return null;
-    const never = !d.sites?.parent ? "parent" : !formula ? "formula" : !plain(r.adduct) ? "ion" : "", blind = !doc.ms2?.mz.length ? "ms2" : doc.ms2.own === false ? "shared" : "";
+    const never = !d.sites?.parent ? "parent" : !formula ? "formula" : !plain(r.adduct) ? "ion" : !doc.ms2?.mz.length ? "ms2" : doc.ms2.own === false ? "shared" : "";
     if (never) return { why: never };
     const peaks = (/** @type {any} */ s) => s ? s.mz.map((/** @type {number} */ mz, /** @type {number} */ i) => [mz, s.y[i]]) : [];
-    const parent = !blind && parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
-    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: blind ? [] : peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true })));
+    const parent = parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
+    const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true })));
     if (said.answer === "none") return { why: said.reason };
-    return blind || !said.spectra.product.length ? { why: blind || "peaks", structures: said.structures } : { said, positive, raw: [doc.ms2, parent] };
+    return said.spectra.product.length ? { said, positive, raw: [doc.ms2, parent] } : { why: "peaks" };
   }
 
   /** What each peak is for structure `s`. @param {any} said @param {any} s */

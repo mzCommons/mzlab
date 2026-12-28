@@ -6,7 +6,7 @@ I18N.add("en", {
   "flow.tps.why.ion": "Not available for {ion}",
   "flow.tps.why.ionTip": "Only [M+H]+ and [M-H]- can be read",
   "flow.tps.why.ms2": "No MS² spectrum",
-  "flow.tps.why.ms2Tip": "Only an MS² can tell the possible structures apart",
+  "flow.tps.why.ms2Tip": "The structures are read from the MS² of the signal",
   "flow.tps.why.shared": "The MS² is of another ion",
   "flow.tps.why.sharedTip": "Another ion was isolated together with this one: the peaks are its own",
   "flow.tps.why.peaks": "The MS² has no usable peak",
@@ -18,7 +18,5 @@ I18N.add("en", {
   "flow.tps.why.failed": "The calculation did not finish",
   "flow.tps.why.failedTip": "Nothing is known yet about the structures: try again",
   "flow.tps.why.busy": "Working…",
-  "flow.tps.why.possible": "Possible structures: {n}",
-  "flow.tps.why.possibleTip": "They fit the formula and the known reactions",
   "flow.tps.scope": "Stereochemistry is not told"
 });
