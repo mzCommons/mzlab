@@ -204,18 +204,5 @@
       "tests_e2e/spectrum_list_filters.py"
     ],
     "seen": 1798500019
-  },
-  "TABLE-SEARCH-9079": {
-    "branch": "codex/table-search-9079",
-    "checkout": "12e3ea74d1124850b4d7a3aa275687f1",
-    "created": 1798499930,
-    "expires": 1798514330,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/spectrum-list-menu.js",
-      "tests_e2e/e2e_spectrum_list_menu.py"
-    ],
-    "seen": 1798499930
   }
 }
