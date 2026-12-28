@@ -42,6 +42,19 @@
     ],
     "seen": 1798457735
   },
+  "FLOW-STUDY-PARENT": {
+    "branch": "codex/parent-evidence-9068",
+    "created": 1798460348,
+    "expires": 1798546748,
+    "lease": 86400,
+    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
+    "paths": [
+      "crates/mzlab-feat/src/tp/mod.rs",
+      "crates/mzlab-feat/src/tp/parent_evidence.rs",
+      "crates/mzlab-feat/src/tp/parent_evidence_tests.rs"
+    ],
+    "seen": 1798460348
+  },
   "FLOW-STUDY-SAMPLES": {
     "branch": "codex/sample-entry-9063",
     "checkout": "f0d73334ef4a4e898c7a8da28570c561",
