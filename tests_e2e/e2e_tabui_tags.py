@@ -67,6 +67,38 @@ try:
             assert "tags" not in json.loads(pg.evaluate("window.__specs[window.__specs.length - 1]")), "a table without tags writes no `tags` key"
             assert pg.locator("#tg-host #ft-tagb").is_disabled(), "no row is open"
         step("a table without tags has no filter, no tags key and the button waits for an open row", none)
+        def advanced():
+            trigger = pg.locator("#tg-host #ft-moreb")
+            chip = pg.locator("#tg-host [data-fc=det]")
+            cue = trigger.locator("span")
+            for width, theme, zoom in [(1440, "light", 1), (1024, "dark", 1.25), (768, "light", 1.25)]:
+                pg.set_viewport_size({"width": width, "height": 900})
+                pg.evaluate("([t,z])=>{document.documentElement.dataset.theme=t;document.documentElement.style.zoom=z}", [theme, zoom])
+                chip.press("Space")
+                assert chip.get_attribute("aria-pressed") == "true" and cue.is_hidden()
+                chip.press("Space")
+                size = "()=>['.ft-bar','#ft-moreb','#ft-t tbody tr'].map(s=>{const e=document.querySelector('#tg-host '+s);return [e.offsetWidth,e.offsetHeight]})"
+                before = pg.evaluate(size)
+                trigger.press("Space")
+                pg.fill("#tg-host #ft-det", "3")
+                trigger.press("Space")
+                assert trigger.get_attribute("aria-expanded") == "false" and cue.is_visible()
+                assert trigger.evaluate("b=>b===document.activeElement")
+                assert trigger.get_attribute("aria-label") == "More filters, active"
+                assert pg.evaluate(size) == before and pg.evaluate(rows) == "1,2,3"
+                trigger.press("Enter")
+                pg.fill("#tg-host #ft-det", "")
+                assert cue.is_hidden() and trigger.get_attribute("aria-label") is None
+                for field in ("rt0", "rt1", "mz0", "mz1"):
+                    bound = pg.locator("#tg-host #ft-" + field)
+                    bound.fill("0")
+                    assert cue.is_visible()
+                    bound.fill("")
+                    assert cue.is_hidden()
+                trigger.press("Space")
+            pg.set_viewport_size({"width": 1100, "height": 900})
+            pg.evaluate("document.documentElement.style.zoom=''")
+        step("advanced filter status survives collapse independently of chips, clears and includes zero bounds", advanced)
         def menu():
             pg.click("#tg-host #ft-t tbody tr[data-id='2']", button="right"); pg.wait_for_selector(".ft-tagm:not([hidden])")
             assert pg.evaluate("document.activeElement.getAttribute('aria-label')") == "New tag", "the field takes the focus"
