@@ -161,6 +161,27 @@
     ],
     "seen": 1798498996
   },
+  "HOVER-BOX-TIME": {
+    "branch": "claude/project-thread-hf0czw",
+    "created": 1798499590,
+    "expires": 1798528390,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/tic-ion.md",
+      "docs/manual/data/chromatograms.md",
+      "mzlab/web/app-panels.css",
+      "mzlab/web/grafici.js",
+      "mzlab/web/lang/contesto/more-lv-defaults.json",
+      "mzlab/web/scroll.js",
+      "mzlab/web/tic-ion.js",
+      "tests_e2e/e2e_tic_ion.py",
+      "tests_e2e/e2e_tooltip_cromato.py",
+      "tests_e2e/e2e_tooltip_un_file.py",
+      "tests_e2e/e2e_trace_key_panels.py"
+    ],
+    "seen": 1798499590
+  },
   "LIP-STRUCTURE": {
     "branch": "claude/project-thread-e87kf8",
     "checkout": "19aa73a3100f48a2a92eb41db048a419",
