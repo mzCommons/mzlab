@@ -250,6 +250,7 @@ impl Ims {
             intensity: intensity.into(),
             mobility: drift.into(),
             array: DRIFT_ARRAY,
+            curve: None,
         }))
     }
 

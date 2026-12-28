@@ -176,9 +176,12 @@ def literals(b: bytes) -> bytes:
     return bytes(4) + b"".join(bytes(2) + bytes(b[i : i + 16]) for i in range(0, len(b), 16))
 
 
-def write_drift(root: Path, name: str = "drift.raw", n: int = 6, version: int = 2) -> Path:
+MOB_CAL = "* Coefficient: 300\r\n* Exponent: 0.5\r\n* RMS % CCS: 0.25\r\n* t0: 1\r\n* tc,OmegaC,m/z\r\n3,600,500.5\r\n8,900,900.25\r\n"
+
+
+def write_drift(root: Path, name: str = "drift.raw", n: int = 6, version: int = 2, mob_cal: str = "") -> Path:
     """An ion-mobility folder (as `drift_folder` of crates/mzlab-lettori/tests/common_waters): function 1 has its frames over 60 drift bins of 0.0625 ms in `_func001.ind`
-    and `_func001.cdt`, plain (version 0) or packed (version 2), and the same points summed over the bins in `_FUNC001.DAT`."""
+    and `_func001.cdt`, plain (version 0) or packed (version 2), and the same points summed over the bins in `_FUNC001.DAT`. `mob_cal` (`MOB_CAL`) is its CCS calibration."""
     d = root / name
     d.mkdir(parents=True, exist_ok=True)
     dat, idx, ind, cdt = bytearray(), bytearray(), bytearray(), bytearray()
@@ -207,6 +210,7 @@ def write_drift(root: Path, name: str = "drift.raw", n: int = 6, version: int = 
     title = "Function Parameters - Function 1 - TOF PARENT FUNCTION\r\n[MOBILITY]\r\nMaintain Mobility Separation\t\t\tYES\r\nPolarity\t\t\tES+\r\n"
     files = {"_FUNCTNS.INF": func_record(0x12, 0x25, 1.0, [(100.0, 1000.0, 0.0)]), "_FUNC001.DAT": dat, "_FUNC001.IDX": idx, "_FUNC001.STS": sts}
     files |= {"_func001.ind": ind, "_func001.cdt": cdt, "_HEADER.TXT": head.encode(), "_extern.inf": title.encode()}
+    files |= {"mob_cal.csv": mob_cal.encode()} if mob_cal else {}
     for f, b in files.items():
         (d / f).write_bytes(bytes(b))
     return d
