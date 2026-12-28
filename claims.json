@@ -69,19 +69,5 @@
       "tests_e2e/e2e_normative_screen.py"
     ],
     "seen": 1798488017
-  },
-  "FILE-COLOR-FOCUS": {
-    "branch": "codex/file-color-focus-9002",
-    "checkout": "26cecb5d31674effba30a506fc39fa12",
-    "created": 1798487428,
-    "expires": 1798501828,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/barra.js",
-      "mzlab/web/lista-file-menu.js",
-      "tests_e2e/e2e_lista_colore.py"
-    ],
-    "seen": 1798487428
   }
 }
