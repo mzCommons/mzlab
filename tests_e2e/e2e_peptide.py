@@ -3,10 +3,12 @@
 - an unknown site: the form is chosen, the fragments of some forms only are bold and change with the form;
 - a text that cannot be read says why, empties the result and disables Copy and CSV;
 - the CSV is the one of `mzlab-cli ion peptide --format csv` (tests/data/peptide/route.json);
+- it opens from Search with no file, and from the Formulas menu with a high-resolution one;
 - the window never scrolls sideways: a wide table scrolls in its own region, which the keyboard reaches."""
 # covers: mzlab/web/peptide.js, mzlab/web/tables.js, mzlab/web/barra.js
 import json, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_hr import synth, load
 steps = Steps()
 FIXTURE = json.load(open(os.path.join(ROOT, "tests/data/peptide/route.json"), encoding="utf-8"))["cases"]
 def fill(pg, seq, **more):
@@ -48,6 +50,13 @@ def fits(pg, w, h, th):
     s = pg.evaluate("(()=>{const d=document.querySelector('#refdlg'),b=document.querySelector('#refbody'),r=document.querySelector('#pep-scroll');return [d.scrollWidth-d.clientWidth,b.scrollWidth-b.clientWidth,r.scrollWidth>r.clientWidth,r.tabIndex,d.getBoundingClientRect().right<=innerWidth]})()")
     assert s[0] <= 1 and s[1] <= 1 and s[2:] == [True, 0, True], (w, h, s)
     if os.environ.get("SHOTS"): pg.screenshot(path=f"{os.environ['SHOTS']}/pep-{w}-{th}.png")
+def formulas_menu(pg):
+    """With a high-resolution file the entry is after the isotopes; it leaves the last tool of the split button as it was."""
+    pg.keyboard.press("Escape"); pg.set_viewport_size({"width": 1440, "height": 900}); load(pg, [synth("peptide") / "HR_DDA-Exploris-t30.mzML"], 4000, 2); ready(pg)
+    main = "document.querySelector('[data-cmd-main=form]').title"; before = pg.evaluate(main)
+    pg.click("[data-cmd-car=form]"); assert pg.locator("#stmenu [role^=menuitem]").evaluate_all("b=>b.map(e=>e.dataset.cmd)") == ["cmp", "iso", "pep"]
+    pg.click("#stmenu [data-cmd=pep]"); wait_for_js(pg, "document.querySelector('#refdlg').open && document.querySelectorAll('#pep-ions tbody tr').length > 0")
+    assert pg.evaluate(main) == before
 r = Run(port=8985, wd="/tmp/wd_peptide")
 try:
     with sync_playwright() as p:
@@ -58,6 +67,7 @@ try:
         steps("a text that is not read", lambda: refusal(pg))
         for w, h, th in ((1440, 900, "light"), (1280, 800, "dark"), (1024, 768, "light"), (768, 1024, "dark")):
             steps(f"{w}x{h} {th}: only the table scrolls sideways", lambda w=w, h=h, th=th: fits(pg, w, h, th))
+        steps("Formulas menu with a high-resolution file", lambda: formulas_menu(pg))
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
