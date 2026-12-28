@@ -8,6 +8,31 @@
  "required": ["schema", "hr", "mask", "top_compounds", "libraries", "skipped", "compounds", "query"],
  "properties": {
   "schema": {"const": "libmatch/1"},
+  "coisolation": {
+   "description": "Optional survey evidence under libmatch-coisolation/1. Clean means only the selected precursor was observed within the inclusive isolation bounds. Mixed lists additional precursor identities without assigning fragments. Unknown makes no absence claim. Scoring is independent of this report.",
+   "type": "object", "additionalProperties": false,
+   "required": ["schema", "status"],
+   "properties": {
+    "schema": {"const": "libmatch-coisolation/1"},
+    "status": {"enum": ["unknown", "clean", "mixed"]},
+    "reason": {"type": "string"},
+    "source_id": {"type": "string"}, "scan_id": {"type": "string"}, "survey_scan_id": {"type": "string"},
+    "provenance": {"type": "string"}, "target_id": {"type": "string"}, "polarity": {"enum": [-1, 1]},
+    "coverage": {
+     "type": "object", "required": ["lo", "hi", "complete"], "additionalProperties": false,
+     "properties": {"lo": {"type": "number"}, "hi": {"type": "number"}, "complete": {"const": true}}
+    },
+    "other_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+   },
+   "if": {"properties": {"status": {"const": "unknown"}}},
+   "then": {"required": ["reason"], "not": {"required": ["other_ids"]}},
+   "else": {
+    "required": ["source_id", "scan_id", "survey_scan_id", "provenance", "target_id", "polarity", "coverage", "other_ids"],
+    "if": {"properties": {"status": {"const": "clean"}}},
+    "then": {"properties": {"other_ids": {"maxItems": 0}}},
+    "else": {"properties": {"other_ids": {"minItems": 1}}}
+   }
+  },
   "isolation": {
    "type": "object", "additionalProperties": false,
    "required": ["acquisition", "lo", "hi", "source", "search_mz"],

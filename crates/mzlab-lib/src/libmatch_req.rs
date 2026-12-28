@@ -5,6 +5,8 @@
 //! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_sigma`, `ri_window` can be given (`matchres/ei.rs`); the defaults are listed in the schema notes of `libraries.md`.
 //! With `min_shared=1` (default), exact hits need a shared peak and a best score of at least 0.1. Set `min_shared=0` to remove both filters.
 
+mod coisolation;
+
 use crate::error::{Error, Result};
 use crate::frag_tol::FragTol;
 use crate::io::Source;
@@ -102,10 +104,17 @@ fn read_as_adduct(v: &Value, prec: f64, pol: i8, ei: bool) -> Result<(f64, i8)> 
 pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     let mut v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
     let isolation = isolation_query(&mut v)?;
+    let survey = coisolation::report(&v, isolation.as_ref());
     let mut doc = search_text(set, v)?;
     if let Some(evidence) = isolation {
         doc.pop();
         doc.push_str(",\"isolation\":");
+        doc.push_str(&evidence.to_string());
+        doc.push('}');
+    }
+    if let Some(evidence) = survey {
+        doc.pop();
+        doc.push_str(",\"coisolation\":");
         doc.push_str(&evidence.to_string());
         doc.push('}');
     }
