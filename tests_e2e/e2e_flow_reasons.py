@@ -33,7 +33,7 @@ SETUP = """() => {
 READY = """() => {
   const u = QTOOLS.guided;
   window.structures = n => Array.from({length: n}, (_, i) => ({smiles: "C".repeat(i + 1), change: [0]}));
-  window.answers = (answer, list, peaks = 1) => ({text: JSON.stringify({answer, reason: answer === "none" ? list : undefined, structures: answer === "none" ? [] : list, spectra: {product: Array(peaks).fill({}), parent: []}})});
+  window.answers = (answer, list, peaks = 1, zone = {atoms: []}) => ({text: JSON.stringify({answer, zone, reason: answer === "none" ? list : undefined, structures: answer === "none" ? [] : list, spectra: {product: Array(peaks).fill({}), parent: []}})});
   window.show = async (row = {}, doc = {}, d = {}) => {
     const r = {tp: "tp", adduct: "[M+H]+", proposal: {formula: "C7H6O2"}, ...row};
     const about = {digits: 4, parent: {}, sites: {parent: "COC(=O)c1ccccc1"}, ...d}, spectra = {polarity: 1, ms2: {mz: [77.04], y: [9]}, ...doc};
@@ -84,6 +84,16 @@ with sync_playwright() as pw:
         expect(one.locator("svg, button")).to_have_count(0)
         assert page.evaluate("asked.length") == (1 if why == "peaks" else 0)
 
+    # unit resolution: no structure even with an MS2 that ranks them, only the zone when the engine says one
+    zone = "{atoms: [1, 2], probability: .95}"
+    for reply, kept in (("'open', structures(3)", None), (f"'zone', structures(3), 1, {zone}", {"atoms": [1, 2], "probability": 0.95})):
+        page.evaluate(f"window.reply = answers({reply})")
+        assert page.evaluate("show({}, {}, {digits: 1})") == "unit"
+        assert page.evaluate("[said.zone, 'said' in said, asked.at(-1).resolution]") == [kept, False, "unit"]
+        expect(one).to_have_text("Proposed structuresNot proposed at unit resolution")
+        expect(one.locator("svg, button")).to_have_count(0)
+        assert page.evaluate("show()") == "said"      # the same answer at high resolution
+
     # the engine has no structure: a reaction it does not know, or one with no place in this parent
     for reason, words in (("change", "No rule for this change of formula"), ("site", "No rule places this change on the parent")):
         page.evaluate(f"window.reply = answers('none', '{reason}')")
@@ -112,7 +122,7 @@ with sync_playwright() as pw:
         assert page.evaluate("started") == n + 1
 
     # every reason has its tooltip, one short line
-    tips = page.evaluate("['parent','formula','ion','ms2','shared','peaks','change','site','failed'].map(k => I18N.t('flow.tps.why.' + k + 'Tip'))")
+    tips = page.evaluate("['parent','formula','ion','ms2','shared','peaks','unit','change','site','failed'].map(k => I18N.t('flow.tps.why.' + k + 'Tip'))")
     assert all(0 < len(x) <= 90 for x in tips), tips
     assert not errors, errors
     browser.close()

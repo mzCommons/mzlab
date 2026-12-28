@@ -40,7 +40,7 @@
     return (await engine)(request);
   }
 
-  /** The answer of the engine for a row in `said`, or `why` there is none (the cases of flow-button-reasons.js); null for the parent.
+  /** The answer of the engine for a row in `said`, or `why` there is none (the cases of flow-button-reasons.js); null for the parent. At unit resolution no structure is proposed: only the `zone` of the parent that changed, when the engine says one.
    * @param {any} r the row @param {any} d what the table knows @param {any} doc `row_traces/2` of the row @param {any} parentDoc the same of the parent, or null */
   async function answer(r, d, doc, parentDoc) {
     const formula = r.proposal?.formula, positive = !(doc.polarity < 0), plain = (/** @type {string | undefined} */ a) => !a || a === (positive ? "[M+H]+" : "[M-H]-");
@@ -51,7 +51,9 @@
     const parent = parentDoc?.ms2 && parentDoc.ms2.own !== false && plain(d.parent.adduct) ? parentDoc.ms2 : null;
     const said = JSON.parse(await ask(JSON.stringify({ smiles: d.sites.parent, product: formula, ms2: peaks(doc.ms2), parent_ms2: peaks(parent), positive, resolution: d.digits > 1 ? "high" : "unit", pieces: true })));
     if (said.answer === "none") return { why: said.reason };
-    return said.spectra.product.length ? { said, positive, raw: [doc.ms2, parent] } : { why: "peaks" };
+    if (!said.spectra.product.length) return { why: "peaks" };
+    if (d.digits <= 1) return { why: "unit", zone: said.answer === "zone" && said.zone.atoms.length ? said.zone : null };
+    return { said, positive, raw: [doc.ms2, parent] };
   }
 
   /** What each peak is for structure `s`. @param {any} said @param {any} s */

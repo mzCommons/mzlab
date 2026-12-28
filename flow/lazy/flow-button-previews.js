@@ -46,15 +46,14 @@
         if (!doc?.ms2 || doc.ms2.own === false) return;
         parentTrace ??= U.traces.read(d.F, d.o, d.parent).catch(() => null);
         const found = await U.structures.answer(r, d, doc, (await parentTrace)?.doc);
-        const said = found?.said;
-        if (!said) return;
-        count = said.structures.length;
-        if (said.answer === "structure" && said.structures[0]?.explains) {
+        const said = found?.said, zone = said?.answer === "zone" ? said.zone : found?.zone;
+        count = said?.structures.length || 0;
+        if (said?.answer === "structure" && said.structures[0]?.explains) {
           smiles = said.structures[0].smiles;
           change = said.structures[0].change || [];
-        } else if (said.answer === "zone" && said.zone?.atoms.length) {
+        } else if (zone?.atoms.length) {
           region = true;
-          change = said.zone.atoms;
+          change = zone.atoms;
         } else return;
       }
       const drawing = await U.productPicture(smiles, change);

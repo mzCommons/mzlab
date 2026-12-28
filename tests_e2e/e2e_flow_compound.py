@@ -201,8 +201,14 @@ try:
             for w, h in ((1440, 900), (1024, 768), (768, 1024)):
                 pg.set_viewport_size({"width": w, "height": h}); pg.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
             pg.set_viewport_size({"width": 1280, "height": 800})
-            if os.environ.get("MZLAB_SHOT"): one.locator(".flow-tps").screenshot(path=os.environ["MZLAB_SHOT"])
-        step("no structure: the page says why, and asks again when the calculation broke", broken)
+            # at unit resolution the page keeps the MS2 and marks on the parent the part that changed, with no structure of the product
+            pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = async () => { s.answer = real; return { why: 'unit', zone: { atoms: [0, 1], probability: .95 } }; }; }")
+            one.get_by_role("button", name="Previous compound").click(); read(); pg.evaluate("() => { const s = QTOOLS.guided.structures, real = s.answer; s.answer = async () => { s.answer = real; return { why: 'unit', zone: { atoms: [0, 1], probability: .95 } }; }; }")
+            one.get_by_role("button", name="Next compound").click(); read(); expect(one.locator(".flow-tps .tp-said")).to_have_text("Not proposed at unit resolution", timeout=60000)
+            where = one.locator("section", has=pg.locator(".flow-zone")); expect(where.locator(".tp-said")).to_have_text("One part of the molecule, 95%"); expect(where.locator(".flow-zone svg")).to_be_visible()
+            expect(one.locator(".flow-tps :is(svg, button)")).to_have_count(0); expect(one.locator(".flow-ms2")).to_be_visible()
+            if os.environ.get("MZLAB_SHOT"): one.screenshot(path=os.environ["MZLAB_SHOT"])
+        step("no structure: the page says why, asks again when the calculation broke, and at unit resolution marks only where the parent changed", broken)
 
         def data():
             one.get_by_role("button", name="Open in Data").click()
