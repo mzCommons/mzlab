@@ -1,6 +1,7 @@
 {
   "APP-SETTINGS-TRIM": {
     "branch": "claude/project-thread-lw5rk8",
+    "checkout": "c36b0873b67347ae9137a05d04e3a32a",
     "created": 1798502220,
     "expires": 1798516620,
     "lease": 14400,
