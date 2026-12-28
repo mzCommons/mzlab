@@ -1,16 +1,1 @@
-{
-  "UI-ROLLOUT-TOOLS": {
-    "branch": "codex/library-download-9080",
-    "checkout": "e00bf099075d4b6d9c70310d215c0cf9",
-    "created": 1798484892,
-    "expires": 1798499292,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/libreria-finestra-css.js",
-      "mzlab/web/libreria-finestra.js",
-      "tests_e2e/e2e_hr_identificazione.py"
-    ],
-    "seen": 1798484892
-  }
-}
+{}
