@@ -52,20 +52,6 @@
     ],
     "seen": 1798470654
   },
-  "LIP-QUANT-PANEL": {
-    "branch": "claude/project-thread-8svdvi",
-    "checkout": "c89cbd6e0a714f86a0d2f7573fb9754f",
-    "created": 1798471470,
-    "expires": 1798500270,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/samples/variable_classes.rs",
-      "crates/mzlab-core/src/samples/variable_classes_tests.rs",
-      "crates/mzlab-ops/src/run/table/curve_unit_tests.rs"
-    ],
-    "seen": 1798471470
-  },
   "MENU-HAS-COST": {
     "branch": "claude/menu-title-class",
     "checkout": "79cd12f179d64621b165524f518012b8",
