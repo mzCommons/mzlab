@@ -102,11 +102,11 @@ const DESKUPDAPP = (() => {
   }
   /** @param {Bag} c @param {HTMLElement} msg @param {HTMLButtonElement} go @param {string} version */
   async function install(c, msg, go, version) {
-    const orig = msg.textContent; go.disabled = true;
+    const orig = msg.textContent, hadFocus = document.activeElement === go; go.disabled = true;
     await loadScript("update-restart.js"); if (!(await DESKRESTART.ready())) { go.disabled = false; return; }      // unsaved work is asked about; the session comes back
     msg.textContent = I18N.t("update.checking");
     const busy = await c.call("selfupdate_busy");    // jobs running: ask before the install cuts them («Later» restores the box itself)
-    const cmd = busy && busy.total > 0 ? (await loadScript("aggiorna-lavori.js"), await DESKUPDBUSY.choose(c, msg, go, busy, orig)) : "selfupdate_install";
+    const cmd = busy && busy.total > 0 ? (await loadScript("aggiorna-lavori.js"), await DESKUPDBUSY.choose(c, msg, go, busy, orig, hadFocus)) : "selfupdate_install";
     const meter = cmd && c.transfer(msg, updShown(version));
     const un = cmd && await c.T().event?.listen("selfupdate-progress", (/** @type {Bag} */ e) => meter.tick(e.payload.bytes, e.payload.total));
     const r = cmd ? await c.call(cmd) : { status: "cancelled" };

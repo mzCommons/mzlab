@@ -330,3 +330,55 @@ fn unit_resolution_computes_no_isotope_proof_and_leaves_the_level() {
     };
     assert_eq!(level(&lr), level(&no_iso));
 }
+
+#[cfg(feature = "interp")]
+#[test]
+fn quality_audit_finds_a_family_formula_without_promoting_the_row() {
+    use mzlab_feat::finder_base::series::{parent, Hyp};
+    use mzlab_feat::interp::{filters, ms2link::LinkParams};
+    use mzlab_feat::quality::Q_SHAPE;
+    use mzlab_feat::table::{RowQ, ROLE_M};
+    let start = parent(r#"{"neutral":"C6H6"}"#).unwrap();
+    let product = parent(r#"{"neutral":"C6H6O"}"#).unwrap();
+    let mut t = table();
+    t.tp.status = vec![ST_PARENT, ST_TP];
+    t.meta.push(&RowQ::NONE);
+    t.meta.push(&RowQ {
+        qreason: Q_SHAPE,
+        ..RowQ::NONE
+    });
+    t.member_start = vec![0, 0, 1];
+    t.member_mz.push(product.mz);
+    t.member_rt.push(t.rt[1] as f32);
+    t.member_role.push(ROLE_M);
+    let hypothesis = Hyp {
+        label: "synthetic".into(),
+        formula: "C6H6O".into(),
+        mz: product.mz,
+        level: 1,
+        sources: vec![],
+        alternatives: vec![],
+        provenance: String::new(),
+        smiles: String::new(),
+    };
+    let audit = |hyps: &[Hyp]| {
+        filters::quality_traces(&mzlab_feat::interp::Inputs {
+            table: &t,
+            parent: &start,
+            hyps,
+            polarity: 1,
+            link: &LinkParams::default(),
+        })
+    };
+    let without = audit(&[]);
+    assert_eq!(without.len(), 1);
+    assert!(without[0].formulas.is_empty());
+    assert_eq!(without[0].unresolved, Some("hypothesis"));
+    let found = audit(&[hypothesis]);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].id, t.id(1));
+    assert_eq!(found[0].member, Some((product.mz, ROLE_M)));
+    assert_eq!(found[0].formulas, ["C6H6O"]);
+    assert_eq!(found[0].reasons, Q_SHAPE);
+    assert_eq!(filters::first_hidden(&filters::row_facts(&t)[1]), Some(0));
+}

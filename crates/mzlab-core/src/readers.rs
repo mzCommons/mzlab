@@ -243,7 +243,7 @@ pub use outcome::{
     AGILENT_MASS_CAL, AGILENT_NO_PEAKS, AGILENT_NO_PROFILE, NO_ROOM, SHIMADZU_PROFILE,
 };
 pub use outcome::{WIFF_DIRECTORY, WIFF_NO_MASSES};
-pub use shown::{CUT_END, TEXT_COPY, TRACES_ONLY};
+pub use shown::{CUT_END, SETTINGS_CUT, TEXT_COPY, TRACES_ONLY};
 pub use sim::filter_with_ions;
 pub use skips::{damages_one, Skips, NO_CALIBRATION, SPECTRUM_DAMAGED};
 

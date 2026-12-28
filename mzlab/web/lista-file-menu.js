@@ -21,12 +21,18 @@ function colorFile(f, ev) {
   const cur = String(f.color).toLowerCase();
   // the swatches are real buttons: h`` returns a plain string, so a nested h`` would be escaped as text; wrap it in raw()
   d.innerHTML = h`<div class="sm" style="margin-bottom:4px">${raw(I18N.t("files.color.of", { label: EH(f.label) }))}</div><div class="sw">${raw(OKABE.map(c => h`<button type="button" data-c="${c}" style="background:${c}" title="${c}" aria-label="${I18N.t("files.color.swatch", { c })}" aria-pressed="${c.toLowerCase() === cur}"></button>`).join(""))}</div><label class="sm">${raw(I18N.t("files.color.custom"))} <input type="color" value="${/^#[0-9a-f]{6}$/i.test(f.color) ? f.color : "#1f77b4"}"></label>`;
-  const set = c => { fileViewDo(() => (oneRow(f) ? sibsOf(f).filter(oneRow) : [f]).forEach(g => { g.color = c; g.colorSet = true; })); d.remove(); renderFileList(); renderNav(); redrawAll(); uiSave(); };
+  const close = () => {
+    const back = ev.kbd && d.contains(document.activeElement);
+    d.remove();
+    // Applying a colour rebuilds the file list, including the original checkbox.
+    if (back) Q(`#flst .fl:not(.pr) > input[data-k="${f.k}"]`)?.focus();
+  };
+  const set = c => { fileViewDo(() => (oneRow(f) ? sibsOf(f).filter(oneRow) : [f]).forEach(g => { g.color = c; g.colorSet = true; })); renderFileList(); renderNav(); redrawAll(); uiSave(); close(); };
   d.querySelectorAll("[data-c]").forEach(b => b.onclick = () => set(b.dataset.c));
   d.querySelector("input").onchange = e => set(e.target.value);
-  d.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); d.remove(); } });
+  d.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
   document.body.appendChild(d); (d.querySelector("[aria-pressed=true]") || d.querySelector("button"))?.focus(); PLACE.at(d, ev.clientX, ev.clientY, ev.clientY, COLOR_MARGIN);
-  closeOutside(d); window.CLOSABLE?.add(d, () => d.remove());
+  closeOutside(d); window.CLOSABLE?.add(d, close);
 }
 async function fileCtx(e, f) {
   if (!f) return; e.stopPropagation(); e.preventDefault();

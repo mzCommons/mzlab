@@ -29,7 +29,7 @@ Exit 3 also means a file was read only in part: the answer is still whole (on st
 
 ## `lib edit`
 
-Check, fix an MSP library.
+Check, fix MSP.
 
 ```
 mzlab-cli lib edit FILE.msp [--out PATH]

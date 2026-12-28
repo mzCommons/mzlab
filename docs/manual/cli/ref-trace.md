@@ -21,7 +21,7 @@ mzlab-cli trace chrom FILE --id ID [--sample ID] [--rt A,B] [--n N] [--format js
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--rt` | string | min: A,B or A |
-| `--n` | string | points per extreme |
+| `--n` | string | points/extreme |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
 | `--whole` | bool | every point, no cap |
@@ -39,7 +39,7 @@ See also: `file channels`, `peak table`, [`trace xic`](#trace-xic).
 XICs.
 
 ```
-mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set NAME=VALUE...] [--dry-run]
+mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D | --tol T] [--smooth 3|5] [--rt A,B] [--n N] [--ms-level N] [--polarity +|-] [--sample ID] [--format json|csv] [--out PATH] [--ions] [--scan-type K] [--set N=V...] [--dry-run]
 ```
 
 | Argument | Kind | Required |
@@ -55,7 +55,7 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | `--tol` | string | 10ppm or 0.2da |
 | `--smooth` | string | points |
 | `--rt` | string | min: A,B or A |
-| `--n` | string | points per extreme |
+| `--n` | string | points/extreme |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | polarity |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
@@ -67,7 +67,7 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | `--dry-run` | bool | check only |
 | `--whole` | bool | every point, no cap |
 | `--id` | string | step or channel id |
-| `--mz-offset` | string | Da, or auto:MZ[@RT] |
+| `--mz-offset` | string | Da\|auto:MZ[@RT] |
 | `--rt-ref` | string | RT reference |
 | `--background` | string | SPEC |
 
@@ -82,7 +82,7 @@ See also: `peak table`, [`trace chrom`](#trace-chrom), `chrom.transitions`, `raw
 Background trace.
 
 ```
-mzlab-cli trace background FILE [--sample ID] [--set NAME=VALUE...]
+mzlab-cli trace background FILE [--sample ID] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -202,7 +202,7 @@ See also: [`trace xic`](#trace-xic), `spectrum get`, `peak candidates`.
 Strong m/z traces.
 
 ```
-mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]
+mzlab-cli trace cascade FILE [--sample ID] [--set N=V...] [--figure PATH] [--out PATH]
 ```
 
 | Argument | Kind | Required |

@@ -71,6 +71,8 @@
   "lv.decoyq": "Reason row of a library candidate with a decoy q-value; {q} = q-value; always with the note \"lower bound\", it is not the probability that the identity is right.",
   "lv.refuse.2b": "Message when the chemist tries to write 2b where it is not allowed; {lv} = proposed level.",
   "meta.grad.aria": "Accessible label of the time color bar. {a} = first time, {b} = last time (with unit).",
+  "meta.import.header": "Import refused. {columns} lists the one-based positions of empty or duplicate column names.",
+  "meta.import.width": "Import refused. {row} is the one-based data row number, excluding comments and the header.",
   "meta.imported": "Message after importing the metadata table. {n} = files updated.",
   "meta.imported.bare": "Added to the message after importing the metadata table when some concentrations had no unit. {unit} = the unit mzLab gave them, for example mg/L.",
   "meta.imported.skip": "Added to the message after importing the metadata table. {list} = file name and the value that was not understood, for example \"std1.mzML: 10 nM\"; that value did not change the file.",

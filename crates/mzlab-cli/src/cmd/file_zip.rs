@@ -24,7 +24,7 @@ fn fetch_run(_: Vec<String>) -> Outcome {
 
 pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "file unzip",
-    "mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip",
+    "mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   unzip MS files",
     unzip_run,
 )
 .schema("unzip-run/1")

@@ -22,8 +22,11 @@ impl Reader for ShimadzuReader {
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         let (bad, n, all) = (self.d.unreadable, self.d.indice.len(), self.d.records);
+        let unlike = self.d.unlike;
         let cause = if self.cut {
             TRUNCATED
+        } else if bad == 0 {
+            SPECTRUM_DAMAGED
         } else if self.d.profiles == bad && self.d.left {
             NO_ROOM
         } else if self.d.profiles == bad {
@@ -31,13 +34,13 @@ impl Reader for ShimadzuReader {
         } else {
             SPECTRUM_DAMAGED
         };
-        let l = match (bad, n) {
+        let l = match (bad + unlike, n) {
             (0, _) => Losses::complete(n),
             // the records of a triple quadrupole are MRM cycles, some of them scans
             (_, n) if (n == 0 && self.d.profiles == 0) || self.fam == Fam::Tlm => {
-                Losses::of(all, all.saturating_sub(bad), cause).in_cycles()
+                Losses::of(all, all.saturating_sub(bad + unlike), cause).in_cycles()
             }
-            _ => Losses::of(n + bad, n, cause),
+            _ => Losses::of(n + bad, n.saturating_sub(unlike), cause),
         };
         Ok(self.lss.told(with_streams(l, self.streams), self.cut))
     }

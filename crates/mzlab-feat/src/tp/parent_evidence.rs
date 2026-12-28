@@ -13,6 +13,8 @@ pub enum Decision {
     NoObservedBaseline,
     BlankDominated,
     NoObservedTreatment,
+    /// Only part of the treatment series has directly observed, timed measurements.
+    IncompleteTreatment,
     Flat,
     /// Evidence for a drop, not proof of identity or a fitted rate.
     Decline,
@@ -99,6 +101,10 @@ fn curve(a: &Assessment, roles: &TpRoles, drop: f64) -> Decision {
     let Some(last) = detected.clone().map(|(time, _)| time).reduce(f64::max) else {
         return Decision::NoObservedTreatment;
     };
+    // A partial trace cannot establish a flat series or a decline at the final time.
+    if detected.clone().count() != a.treated.len() {
+        return Decision::IncompleteTreatment;
+    }
     if detected.clone().all(|(_, v)| v == start) {
         return Decision::Flat;
     }

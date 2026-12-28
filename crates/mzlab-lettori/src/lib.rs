@@ -27,7 +27,12 @@ pub mod brukerftms;
 pub mod brukeryep;
 #[cfg(any(feature = "element", feature = "tutte"))]
 pub mod element;
-#[cfg(any(feature = "jcamp", feature = "rare", feature = "tutte"))]
+#[cfg(any(
+    feature = "jcamp",
+    feature = "rare",
+    feature = "totalchrom",
+    feature = "tutte"
+))]
 pub mod exchange;
 #[cfg(any(feature = "misc", feature = "tutte"))]
 pub mod fastflight;

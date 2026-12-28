@@ -6,15 +6,15 @@ Generated from `mzlab-cli commands --json mol`. Every command also has `--json` 
 
 ## `mol label`
 
-Formula, charge, masses.
+Formula, masses.
 
 ```
-mzlab-cli mol label REQUEST.json|-
+mzlab-cli mol label REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -29,12 +29,12 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 Mass, mass %, isotopes.
 
 ```
-mzlab-cli mol anal REQUEST.json|-
+mzlab-cli mol anal REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -49,12 +49,12 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Drawing faults.
 
 ```
-mzlab-cli mol check REQUEST.json|-
+mzlab-cli mol check REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -69,12 +69,12 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 R/S and E/Z.
 
 ```
-mzlab-cli mol cip REQUEST.json|-
+mzlab-cli mol cip REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -89,12 +89,12 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 Fukui indices.
 
 ```
-mzlab-cli mol fukui REQUEST.json|-
+mzlab-cli mol fukui REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -106,7 +106,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol sites`
 
-Changed sites vs reactivity.
+Sites vs reactivity.
 
 ```
 mzlab-cli mol sites SITES.json --reactivity REATT.json [--json]
@@ -130,12 +130,12 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 LogP, TPSA, H-bonds.
 
 ```
-mzlab-cli mol measure REQUEST.json|-
+mzlab-cli mol measure REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -150,7 +150,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Parent card.
 
 ```
-mzlab-cli mol parent SPEC [--set NAME=VALUE...]
+mzlab-cli mol parent SPEC [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -202,12 +202,12 @@ See also: [`mol parent`](#mol-parent), `spectrum get`.
 Evidence atom colors.
 
 ```
-mzlab-cli mol hilite REQUEST.json|-
+mzlab-cli mol hilite REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -219,15 +219,15 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol frag-atoms`
 
-Atoms behind MS2 peaks.
+Atoms of MS2 peaks.
 
 ```
-mzlab-cli mol frag-atoms REQUEST.json|-
+mzlab-cli mol frag-atoms REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -264,12 +264,12 @@ See also: `tp.generate`, [`mol parent`](#mol-parent), [`mol link`](#mol-link).
 Masses, atoms, rings.
 
 ```
-mzlab-cli mol sel REQUEST.json|-
+mzlab-cli mol sel REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -284,12 +284,12 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Database URLs.
 
 ```
-mzlab-cli mol link REQUEST.json|-
+mzlab-cli mol link REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -304,7 +304,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 Drawing formats.
 
 ```
-mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]
+mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -325,7 +325,7 @@ See also: `structure.render`, `tp.network`, [`mol export`](#mol-export).
 
 ## `mol export`
 
-.mol or .sdf file.
+.mol or .sdf.
 
 ```
 mzlab-cli mol export MOLFILE|-
@@ -370,7 +370,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Bond-cut pieces.
 
 ```
-mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]
+mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set N=V...]
 ```
 
 | Argument | Kind | Required |
@@ -391,12 +391,12 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Arrow check.
 
 ```
-mzlab-cli mol mech REQUEST.json|-
+mzlab-cli mol mech REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -411,12 +411,12 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Structures from MS2.
 
 ```
-mzlab-cli mol product REQUEST.json|-
+mzlab-cli mol product REQ.json|-
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `REQUEST.json` | path | yes |
+| `REQ.json` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
@@ -430,7 +430,7 @@ See also: `tp.position`, [`mol frag-atoms`](#mol-frag-atoms), `tp.generate`.
 
 ## `mol find`
 
-Find a compound.
+Compounds.
 
 ```
 mzlab-cli mol find QUERY [--db FILE]

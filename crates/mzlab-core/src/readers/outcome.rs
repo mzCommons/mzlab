@@ -158,14 +158,6 @@ impl Losses {
             self
         }
     }
-    /// What the line of a read says when every m/z is of another calibration than the one of the run.
-    fn other_mz(&self) -> Option<&'static str> {
-        match self.cause {
-            BRUKER_RECALIBRATION => Some(", m/z of the acquisition calibration"),
-            AGILENT_MASS_CAL => Some(", m/z of a calibration that lost a part"),
-            _ => None,
-        }
-    }
     /// The same read with every m/z of another calibration than the one of the run, for `cause` (`BRUKER_RECALIBRATION`, `AGILENT_MASS_CAL`).
     pub fn with_other_mz(self, cause: &'static str) -> Losses {
         Losses {
@@ -458,6 +450,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         AGILENT_NO_PEAKS,
         AGILENT_NO_PROFILE,
         AGILENT_MASS_CAL,
+        super::shown::SETTINGS_CUT,
         BRUKER_CUT_BIN,
         BRUKER_NO_CALIBRATION,
         super::NO_CALIBRATION,

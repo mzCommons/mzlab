@@ -94,6 +94,27 @@ fn every_answer_opens_with_its_schema_and_none_has_a_format_key() {
             "substructure_db/1",
         ),
     ];
+    open_with_their_schema(cases);
+}
+
+#[test]
+fn a_peptide_answers_with_its_schema() {
+    open_with_their_schema(vec![
+        (vec!["ion", "peptide", "AB[Methyl]K/3"], "peptide/1"),
+        (
+            vec![
+                "ion",
+                "peptide",
+                "X[+99.5]S[Phospho#g]T[#g]K",
+                "--set",
+                "loss=1",
+            ],
+            "peptide/1",
+        ),
+    ]);
+}
+
+fn open_with_their_schema(cases: Vec<(Vec<&str>, &str)>) {
     for (a, schema) in cases {
         let o = run(&a);
         assert_eq!(o.code, 0, "{a:?}: {}", o.stderr);

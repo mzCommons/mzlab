@@ -229,3 +229,46 @@ mod tests {
         assert!(facts.iter().all(|f| first_hidden(f).is_none()));
     }
 }
+
+/// Counterfactual assignment for review only. Never changes the filter registry,
+/// the selected parent, the hypotheses or the product status.
+#[derive(Debug, PartialEq)]
+pub struct QualityTrace {
+    pub id: u32,
+    pub reasons: u8,
+    pub member: Option<(f64, u8)>,
+    pub formulas: Vec<String>,
+    pub network_source: Option<(u32, String)>,
+    pub unresolved: Option<&'static str>,
+}
+
+/// Replay the same candidate search for product rows hidden by F1. Keep rows
+/// without a formula in the denominator and keep network evidence separate.
+pub fn quality_traces(input: &super::Inputs<'_>) -> Vec<QualityTrace> {
+    use crate::tp::{ST_TP, ST_UNEXPLAINED};
+    let table = input.table;
+    let hypotheses: Vec<_> = input.hyps.iter().collect();
+    let changes = super::change::Changes::of(input, &hypotheses);
+    let mut traces = Vec::new();
+    for (row, facts) in row_facts(table).iter().enumerate() {
+        if !facts.bad_quality || facts.isotope || !matches!(facts.tp_status, ST_TP | ST_UNEXPLAINED)
+        {
+            continue;
+        }
+        let change = changes.row(input, &hypotheses, row);
+        traces.push(QualityTrace {
+            id: table.id(row),
+            reasons: table.meta.get(row).qreason,
+            member: change.on,
+            formulas: change
+                .list
+                .into_iter()
+                .map(|candidate| candidate.neutral_formula)
+                .collect(),
+            network_source: change.from,
+            unresolved: change.why,
+        });
+    }
+    crate::sortc::slice_by(&mut traces, |a, b| a.id.cmp(&b.id));
+    traces
+}

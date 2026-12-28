@@ -177,6 +177,23 @@ fn a_copy_cut_short_keeps_the_whole_frames() {
     }
 }
 
+/// The end of a file is blank inside its last record: the frame keeps what is left of it, and is counted.
+#[test]
+fn a_frame_whose_record_ends_blank_is_said() {
+    let whole = folder(&frames(), 1);
+    for (name, zeros) in [("IMSFrame.bin", 2), ("IMSFrame.bin", 34)] {
+        let mut m = whole.clone();
+        let b = part(&mut m, name);
+        let n = b.len();
+        b[n - zeros..].fill(0);
+        let mut l = open(&m);
+        assert_eq!(l.index(0).unwrap().len(), 4, "{name} {zeros}");
+        let lost = l.losses(0).unwrap();
+        assert_eq!((lost.lost(), lost.cause), (1, "warn.agilent.damaged"));
+        assert!(!l.scan(0, 3).unwrap().mz.is_empty());
+    }
+}
+
 /// `MassCalOffset` of a frame is the place of its record in `MSMassCal.bin`. A record lost to a cut or to zeros, also one that keeps only its first
 /// part, stays out of the mean and is said. With none left no frame has a mass: never the ones of `DefaultMassCal.xml` in silence.
 #[test]
@@ -227,7 +244,7 @@ fn a_calibration_that_lost_records_is_said() {
     let b = part(&mut m, "IMSFrame.bin");
     let row = (b.len() - 100) / frames().len();
     for r in b[100..].chunks_exact_mut(row) {
-        r[row - 8..].fill(0);
+        r[row - 10..row - 2].fill(0);
     }
     let mut l = open(&m);
     assert!(!l.scan(0, 0).unwrap().mz.is_empty());

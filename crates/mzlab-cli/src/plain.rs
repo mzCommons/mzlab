@@ -16,6 +16,8 @@ pub(crate) mod elements_cmd;
 pub(crate) mod image_cmd;
 #[path = "ion_composition_cmd.rs"]
 pub(crate) mod ion_composition_cmd;
+#[path = "ion_glycan_cmd.rs"]
+pub(crate) mod ion_glycan_cmd;
 #[path = "ion_mz_cmd.rs"]
 pub(crate) mod ion_mz_cmd;
 #[path = "ion_read_cmd.rs"]
@@ -78,6 +80,8 @@ pub(crate) mod peak_split_cmd;
 pub(crate) mod peak_window_cmd;
 #[path = "peaks_in.rs"]
 pub(crate) mod peaks_in;
+#[path = "peptide_cmd.rs"]
+pub(crate) mod peptide_cmd;
 #[path = "ref_list_builtin.rs"]
 pub(crate) mod ref_list_builtin;
 #[path = "ref_list_cmd.rs"]

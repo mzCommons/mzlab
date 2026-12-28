@@ -10,6 +10,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Calibration by batch**: with a batch written in the sample table, "Calibration" and the step `quant.curve` can fit one line for each batch. Before, the standards of all batches always made one line, with wrong amounts if the instrument response had changed; mzLab now says when this happens. Under each line you find how many standards and QCs are near their nominal amount, their bias and CV, the blank and the spread of the internal standard (#8890).
 - **Calibration says when a signal is doubtful**: a highest standard that reads low on the line of the others (a saturated detector), a blank over 20% of the lowest standard, and amounts whose ion ratio is outside ±40%. Each has a message and a row in the log; no amount is changed or hidden (#8890).
 - **Carryover and drift lists in Flow**: above the feature table, "Possible carryover" lists the peaks found in blanks with the injection before each blank, and "Areas not corrected" says why the drift correction left some areas as they were. Until now only the CLI showed them (#9152).
+- **Peptide** (site, app and `ion peptide`): masses, isotopes and expected fragments of a peptide written in ProForma, with 41 modifications by name and any other by mass or formula. When the site of a modification is unknown, it lists every form and the fragments that tell them apart.
 - Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 - **Bruker FT-ICR images** (solariX) whose spectra are in `.mcf` files, with no `analysis.baf`, open on the site, in the app and in the CLI. The masses are those of the instrument's own calibration (#8739).
 - **Mass spectra in a Chromeleon backup**: the `.cmbx` of an LC-MS sequence now opens with the Thermo spectra of each injection, beside its detector traces and UV spectra, on the site, in the app and in the CLI (#8785).
@@ -28,6 +29,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - **Flow on long Q-TOF series**: the ion grouping no longer stops for memory when tens of thousands of signals leave the column together. Past 5 million correlated pairs the report leaves out the edges that only say "correlated" and gives their number; groups, isotopes and ion species are complete (#9180).
 - **Formulas with subscript counts**: `C₁₂H₂₂O₁₁`, as copied from a page or a paper, reads as `C12H22O11` in the engine, so also in the CLI, in Flow and in library search. An adduct such as `[M+NH₄]+` reads too (#9013).
 - **Waters copies whose end was never written**: a `.raw` folder with zeros at the end of an index, of the transition counts, of `_FUNCTNS.INF`, of `_CHROMS.INF` or of a detector trace no longer reads as whole. The scans and points without data are left out and counted, and the missing names, products and calibration lines are named (#9130).
+- **Shimadzu copies with a few missing bytes at the end**: a `.qgd` or `.lcd` whose last counts were never written no longer reads as whole. The file opens, and a notice says how many records are damaged (#9130).
 - A damaged mzML with numpress arrays, where an element lost its end, no longer stops the reader: the error says that the file is damaged.
 - A copy of a Thermo `.raw` that stopped, but has the right length because its end is zeros, says that a part is missing. It opened with scans without points, MS2 shown as MS1 or detectors missing, and no notice (#9130).
 - Thermo `.raw` files of a TSQ 8000 or TSQ 9610 (GC-MS/MS): each scan now says if its peaks saturated the detector. Before, mzLab left this out and warned that the scan trailer was not found.
@@ -35,9 +37,26 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - A copy of a SCIEX `.wiff` that has the right length but ends with zeros, as a stopped download leaves it, says that a part is missing. It opened as an empty run, or with a UV detector (DAD) that fell to zero. The detector of a cut `.wiff` keeps the times that arrived; it was left out.
 - **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
 - An Agilent ion-mobility run whose mass calibration (`MSMassCal.bin`) lost a part, because the copy was cut or ends with zeros, now says how many frames have none. Before, the masses moved a little and nothing said so.
+- An Agilent run whose `MSScan.bin`, `data.ms`, `MSD1.MS` or `IMSFrame.bin` ends with zeros says that its last scan is damaged. Before, the last scan or the last point of an MRM trace was lost and nothing said so (#9130).
 - Shimadzu `.qgd` and `.lcd` files whose end is zeros, as a stopped download leaves them, open with the scans that arrived and a notice. They were refused as a whole. A Data Explorer `.t2d` that lacks its last bytes opens too, and a Shimadzu Q-TOF or IT-TOF copy that lost a method or a log says so (SHORT-COPY-REST, #8839).
 - **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
+- A Bruker FT-ICR folder with the signal alone (`ser` or `fid`) now says when a copy lost the end of its method, of its list of the scans or of its signals, also when zeros are in its place. Before, an MS2 run could be shown as MS1, or the last spectra as empty, with no notice.
 - **Two files with a sample of the same name** (`Blank`) on the site: the sample of the second file no longer goes missing; it is listed as `Blank (2)` (#8785).
+
+## [1.4.1] - 2026-12-28
+
+### Fixed
+- **Check again:** run folders with a file of another program inside, in the desktop app, the CLI and MCP. mzLab 1.4.0 opened that file in place of the run. A Bruker `.d` folder with an exported `.mgf` inside showed only the exported spectra, without MS1 and without times, and nothing said so. A Waters `.raw` folder with an `.h5` inside was refused. If you exported peak lists into a run folder and used 1.4.0, open the run again and repeat what you took from it. The site did not have this defect.
+- **Check again:** files with several samples that have the same number of spectra, such as a Chromeleon backup (`.cmbx`). The second sample showed the list of traces and the end time of the first one, and nothing said so. Open these files again if you used the traces of a sample after the first.
+- On a slow computer the time zero read from the name of a file could be lost while the file opened. The role stayed «Sample», without a time.
+- The plots stay still when a file opens. They took their place first and slid to another one half a second later.
+- The end of the Data page can be read in Firefox and Safari while the notice about the browser is open.
+- The border of a peak near the lower edge of the window can be dragged without losing the chart.
+- The plots keep their size on tablets, where the buttons of a panel take two rows.
+- In Flow, «Last results» opened with the keyboard gives the focus to the title of the results.
+- After an MRM integration the buttons of the panel stay below the bar at the top when the page scrolls. They went under it.
+- In the guided tour, «Next» stays in the window when the panels move.
+- **On Windows an update closes only mzLab.** The installer could close by force another program that was reading the mzLab program file. When a program keeps that file locked, the installer now stops with a message before it changes anything. After an update started from the app, the installed version opens again.
 
 ## [1.4.0] - 2026-12-28
 
@@ -110,6 +129,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - Reopen last session shows a tooltip only if files are missing.
 
 ### Fixed
+- **Known problem:** in the desktop app, the CLI and MCP, a file of another program inside a run folder opens in place of the run. A Bruker `.d` folder with an exported `.mgf` inside shows only the exported spectra, without MS1 and without times, and nothing says so. A Waters `.raw` folder with an `.h5` inside is refused. The site is not affected. Corrected in 1.4.1.
 - A click on a file or button in the open folder list now takes effect even if the list refreshes during the press (#8856).
 - A `.zip` that Windows wrote with a file over 2 GB in it opens. Windows packs such a file with Deflate64, and the whole archive was refused, on the site, in the app and by `file unzip` (ZIP-DEFLATE64, #8831). On the site a file of an archive that is over 4 GB packed is read to its end too.
 - **Trace units**: charts, hover values, exported tables and command output now show the unit reported by each collector. Traces with different units no longer share a misleading axis label.

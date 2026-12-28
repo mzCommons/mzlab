@@ -43,7 +43,7 @@ Exit codes: 0 ok; 1 refused: the decision of the row is the user's (err.flow.rev
 /// The catalog entry (in `features::TABLE`, after `table tag`).
 pub(super) const ENTRY: Entry = Entry::new(
     "table attrib",
-    "mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attribution table",
+    "mzlab-cli table attrib TABLE.mzfeat [--decide ID --level L] [--clear ID]   attributions",
     run,
 )
 .schema("attrib/1")

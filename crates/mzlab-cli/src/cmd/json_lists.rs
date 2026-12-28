@@ -64,6 +64,7 @@ pub(super) const JSON_FLAG: &[&str] = &[
 pub(super) const JSON_DEFAULT: &[&str] = &[
     "mcp",
     "ion formula",
+    "ion glycan",
     "ms2 annotate",
     "ms2 checks",
     "file method",
@@ -154,6 +155,7 @@ pub(super) const JSON_DEFAULT: &[&str] = &[
     "ion pattern",
     "ion fit",
     "ion mz",
+    "ion peptide",
     "ion match",
     "ion read",
     "trace background",

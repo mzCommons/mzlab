@@ -44,6 +44,10 @@ fn the_names_of_a_library_are_looked_up_in_the_lists() {
     for acq in ["dda", "dia"] {
         let (reg, ann, said) = plan(acq, &["l.msp"], &["normative.mzsus", "mine.mzsus"]);
         assert!(reg.contains("normative.mzsus") && reg.contains("mine.mzsus"));
+        assert!(
+            reg.contains("\"gap\"") && reg.contains("samples.json"),
+            "{reg}"
+        );
         assert!(ann.contains("\"reg\"") && !ann.contains("\"lvl\"") && !said);
         let (reg, ann, said) = plan(acq, &["l.msp"], &["normative.mzsus"]);
         assert!(!reg.contains("imported_lists") && ann.contains("\"reg\"") && !said);
@@ -104,6 +108,9 @@ fn a_batch_names_the_lists_of_a_compound() {
         .collect();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].get("name").and_then(Value::str), Some("Alpha"));
+    // the row a list names says where it was seen; the other rows do not
+    let with = |r: &&Value| r.get("presence").is_some();
+    assert!(with(&rows[0]) && doc.get("rows").unwrap().arr().iter().filter(with).count() == 1);
     let table = String::from_utf8(read("out/g1/run/ann.csv")).unwrap();
     let row = table.lines().find(|l| l.contains(",Alpha,")).unwrap();
     assert!(row.contains(",T_LIST_A|T_LIST_C,"), "{row}");
