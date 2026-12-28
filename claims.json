@@ -58,18 +58,6 @@
     ],
     "seen": 1798472629
   },
-  "DAMAGE-TOLD-MODS": {
-    "branch": "claude/damage-told-seeds",
-    "checkout": "718afd41f5a04292b1889a3629d883c2",
-    "created": 1798473397,
-    "expires": 1798480597,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/tests/damage_told.rs"
-    ],
-    "seen": 1798473397
-  },
   "FLOW-TP-HYPOTHESES": {
     "branch": "claude/project-thread-mxgy6b",
     "checkout": "c273da78045c4facb26f2d6651999e25",
