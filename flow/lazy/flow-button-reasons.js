@@ -63,7 +63,7 @@
     whole.append(head);
     if (all.length) {
       const count = node("span", t("possible", { n: all.length }));
-      count.title = t("possibleTip");
+      count.title = t("possibleTip") + ". " + I18N.t("flow.tps.scope");
       line.append(count);
       head.append(copy(I18N.t("flow.one.copy", { what: "SMILES" }), () => ({ "text/plain": all.map((/** @type {any} */ s) => s.smiles).join("\n") })));
       whole.append(...possible(all));

@@ -19,5 +19,6 @@
   "flow.tps.why.failedTip": "Tooltip of that reason.",
   "flow.tps.why.busy": "Shown while the calculation runs again.",
   "flow.tps.why.possible": "After the reason: how many structures fit the formula; no spectrum tells them apart.",
-  "flow.tps.why.possibleTip": "Tooltip of “Possible structures”."
+  "flow.tps.why.possibleTip": "Tooltip of “Possible structures”.",
+  "flow.tps.scope": "End of the tooltips of the level and of “Possible structures”: the drawings say which atoms are bound, not the stereochemistry."
 }

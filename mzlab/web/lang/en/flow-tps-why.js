@@ -19,5 +19,6 @@ I18N.add("en", {
   "flow.tps.why.failedTip": "Nothing is known yet about the structures: try again",
   "flow.tps.why.busy": "Working…",
   "flow.tps.why.possible": "Possible structures: {n}",
-  "flow.tps.why.possibleTip": "They fit the formula and the known reactions. Stereochemistry is not told"
+  "flow.tps.why.possibleTip": "They fit the formula and the known reactions",
+  "flow.tps.scope": "Stereochemistry is not told"
 });

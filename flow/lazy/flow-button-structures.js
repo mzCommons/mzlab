@@ -180,7 +180,7 @@
   function part(found, d, o) {
     const { said, positive, raw } = found, charge = positive ? "+" : "\u2212", kept = said.structures.filter((/** @type {any} */ s) => s.explains), left = said.structures.length - said.structures.filter((/** @type {any} */ s) => s.kept).length;
     const best = said.structures[0], level = d.digits > 1 ? box("span", "tp-level", t("level")) : null;
-    if (level) level.title = t("levelTip");
+    if (level) level.title = t("levelTip") + ". " + t("scope");
     const verdict = box("p", "tp-said", box("b", "", said.answer === "structure" ? t("one", { p: percent(best.probability) }) : said.answer === "zone" ? t("zone", { p: percent(said.zone.probability) }) : t("open")), level, left > 0 && Object.assign(box("span", "", t("excluded", { n: left })), { title: t("excludedTip") }));
     const holder = box("div", "tp-molecule"), scroll = box("div", "tp-scroll"), list = box("div", "tp-list"), keys = box("div", "tp-keys"), smiles = box("span", "");
     scroll.tabIndex = 0;
