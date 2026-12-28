@@ -8,6 +8,11 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ### Fixed
 - Shimadzu `.qgd` and `.lcd` files whose end is zeros, as a stopped download leaves them, open with the scans that arrived and a notice. They were refused as a whole. A Data Explorer `.t2d` that lacks its last bytes opens too, and a Shimadzu Q-TOF or IT-TOF copy that lost a method or a log says so (SHORT-COPY-REST, #8839).
+- **Libraries tab**: when an answer groups spectra of two stereoisomers, each row now shows, copies and assigns the name, InChIKey and SMILES of its own library record. Before, a row could show the structure of the other isomer.
+- **Campaign review**: the reference of a proposed structure is recognised by the InChIKey of the source that gave the structure, not by the key of another source.
+
+### Added
+- Library matches say how far the evidence goes (`evidence_scope` in `spectrum match` and Flow): connectivity, candidate or analogue, with the stereochemistry unconfirmed. The session record and the note of a campaign decision keep it.
 
 ## [1.4.0] - 2026-12-28
 

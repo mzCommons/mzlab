@@ -154,6 +154,17 @@
         "inchikey": {"type": "string"},
         "name": {"type": "string", "description": "Original name of this exact library spectrum, paired with its inchikey and smiles (additive field; older documents may omit it)."},
         "smiles": {"type": "string", "description": "Original SMILES of this exact library spectrum, paired with its inchikey and name; never borrowed from sibling hits (additive field; older documents may omit it)."},
+        "evidence_scope": {
+         "type": "object",
+         "description": "What this match supports of the reference structure, whatever the score, the level or the choice of the analyst (additive field; older documents may omit it). `candidate`: one structure among those the evidence cannot tell apart; `analog`: a related structure, never the reference.",
+         "additionalProperties": false,
+         "required": ["supported_resolution", "stereochemistry", "basis"],
+         "properties": {
+          "supported_resolution": {"enum": ["connectivity", "candidate", "analog"]},
+          "stereochemistry": {"const": "unconfirmed"},
+          "basis": {"enum": ["exact_ms2", "nominal_ms2", "in_silico_ms2", "analog_ms2", "ei"]}
+         }
+        },
         "score": {"type": "number", "minimum": 0},
         "ccs_delta_pct": {"type": "number", "description": "100 times (row CCS minus library CCS) divided by library CCS, when both are known."},
         "score_kind": {"enum": ["entropy", "modified_cosine", "stein_cosine"]},
@@ -204,6 +215,16 @@
            "kind": {"enum": ["direct", "shifted", "loss"]},
            "frag_df": {"type": ["number", "null"], "description": "Share (0-1) of the spectra of the searched libraries with the polarity of the query that have a peak within the fragment tolerance of library_mz; the lower, the more diagnostic the fragment. Only for direct pairs of an identity hit with a precursor, else null."}
           }
+         }
+        },
+        "fragment_evidence": {
+         "type": "object", "additionalProperties": false,
+         "description": "Identity only. Zero-based indices refer to this spectrum, including when several alternatives share a compound. Missing strong fragments are counterevidence, not exclusions. Unpaired query ions alone do not establish interference.",
+         "required": ["library_polarity", "supporting_pairs", "contradictory_absent"],
+         "properties": {
+          "library_polarity": {"enum": [-1, 0, 1], "description": "Reference polarity, zero when unknown."},
+          "supporting_pairs": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true, "description": "Direct matches in pairs."},
+          "contradictory_absent": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true, "description": "Indices in library_mz and library_it with relative intensity at least 0.1, neither paired nor observed within fragment tolerance."}
          }
         },
         "specific": {"type": ["integer", "null"], "description": "Number of direct pairs whose frag_df is at most 0.01 (rare fragments); null when frag_df was not computed."}
