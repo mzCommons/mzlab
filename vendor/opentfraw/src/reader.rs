@@ -616,7 +616,8 @@ impl RawFileReader {
                 } else {
                     None
                 };
-                let one = GenericDataHeader::find_one_field(&mut r, scan_distance, tail, num_scans)?;
+                let one =
+                    GenericDataHeader::find_one_field(&mut r, scan_distance, tail, num_scans)?;
                 let found = match one {
                     Some(hdr) => Some(hdr),
                     None => GenericDataHeader::find_forward(
