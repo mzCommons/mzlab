@@ -17,6 +17,7 @@
   },
   "AGILENT-MASSCAL-TOLD": {
     "branch": "claude/agilent-masscal-told",
+    "checkout": "8ae3b67d1bf1423eaa58e3895d536605",
     "created": 1798479063,
     "expires": 1798507863,
     "lease": 28800,
