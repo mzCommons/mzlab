@@ -62,18 +62,6 @@
     ],
     "seen": 1798487428
   },
-  "UI-ROLLOUT-CHART": {
-    "branch": "codex/chart-menu-9078",
-    "checkout": "f16994ce639b4a748b18b5ec86345e20",
-    "created": 1798486369,
-    "expires": 1798500769,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/pbar.js"
-    ],
-    "seen": 1798486369
-  },
   "UI-ROLLOUT-DRAW": {
     "branch": "codex/drawing-menu-height-9091",
     "checkout": "948c3d043c4d4219b7e1492ab1ec961c",
