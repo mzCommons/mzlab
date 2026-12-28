@@ -11,6 +11,7 @@ pub mod page_kernels;
 pub mod page_kernels_text;
 /// The chromatographic candidates of a small XIC (lens and map): CWT peaks a real elution supports.
 pub mod candidates;
+pub mod local_evidence;
 
 use crate::peaks::{noise_level, parabola_height, savgol, Peak};
 

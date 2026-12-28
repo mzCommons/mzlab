@@ -72,7 +72,8 @@ try:
                 const r = [document.activeElement === i, document.querySelectorAll('textarea[aria-hidden=true][readonly]').length]; i.remove(); return r; })()""")
             assert back == [True, 0], ("the focus goes back to the previous element and the textarea is gone", back)
             wait_for_js(pg, "!document.querySelector('.areacopied.show')", 2000)
-            pg.evaluate("document.execCommand = () => false"); pg.mouse.click(l["x"], l["y"]); wait_for_js(pg, "document.querySelector('.areacopied.show.bad')?.textContent === I18N.t('bn.noClip')")
+            pg.evaluate("document.execCommand = () => false"); l = lab()      # the focus given to the new field at the end of the page moved it
+            pg.mouse.click(l["x"], l["y"]); wait_for_js(pg, "document.querySelector('.areacopied.show.bad')?.textContent === I18N.t('bn.noClip')")
             assert pg.inner_text(".areacopied") != pg.evaluate("I18N.t('int.copy.done')"), "a short error, not the success text"
             assert pg.evaluate("document.querySelectorAll('textarea[aria-hidden=true][readonly]').length") == 0
             wait_for_js(pg, "!document.querySelector('.areacopied.show')", 2000)
