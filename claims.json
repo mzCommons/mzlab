@@ -59,20 +59,5 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798393473
-  },
-  "WIN7-LAB-PCS": {
-    "branch": "claude/project-thread-m9v9cn",
-    "checkout": "5840caf12bce4d2697f7074af2eec43e",
-    "created": 1798449171,
-    "expires": 1798456371,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/requirements.md",
-      "docs/users/usb.md",
-      "mzlab/web/impostazioni-comp.css",
-      "mzlab/web/new-file.js"
-    ],
-    "seen": 1798449171
   }
 }
