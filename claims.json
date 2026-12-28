@@ -1,17 +1,4 @@
 {
-  "FIGURE-VECTOR-PARITY": {
-    "branch": "codex/figure-vector-parity-9087",
-    "checkout": "ce9dddc119794aaa809da34afa8f71b7",
-    "created": 1798501723,
-    "expires": 1798516123,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "tests_e2e/e2e_figure_chrom_overlay.py",
-      "tests_e2e/e2e_figure_chrom_stack.py"
-    ],
-    "seen": 1798501723
-  },
   "FLOW-9191": {
     "branch": "codex/flow-isomers-9191",
     "checkout": "63b3c52493ec4968af64a740ee0eb38a",
