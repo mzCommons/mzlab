@@ -66,6 +66,34 @@ fn additions(samples: &[Run], controls: &[Run]) -> Vec<Peak> {
     }
     extra
 }
+// Matching within a tolerance is not transitive. Two observations may both
+// cover a reference even if they do not match each other.
+fn coverage(refs: &[Peak], samples: &[Run], extra: &[Peak]) -> (usize, usize) {
+    let mut measured = 0;
+    let mut recovered = 0;
+    for &reference in refs {
+        if samples.iter().any(|s| contains(&s.strong, reference)) {
+            measured += 1;
+        } else if contains(extra, reference) {
+            recovered += 1;
+        }
+    }
+    (measured, recovered)
+}
+
+#[test]
+fn two_apices_covering_one_reference_cannot_replace_a_missing_reference() {
+    let refs = [(143.37, 4.0), (217.40, 8.0)];
+    let run = Run {
+        strong: vec![(refs[0].0, 3.92)],
+        weak: vec![],
+    };
+    let extra = [(refs[0].0, 4.08)];
+    assert!(!contains(&run.strong, extra[0]));
+    assert!(contains(&extra, refs[0]));
+    assert_eq!(coverage(&refs, &[run], &extra), (1, 0));
+}
+
 #[test]
 fn repeated_weak_candidates() {
     let refs = [(143.37, 4.0), (217.40, 8.0)];
@@ -77,11 +105,14 @@ fn repeated_weak_candidates() {
         let controls = [run(seed, 0), run(seed + 1, 1)];
         let samples = [2, 3, 4].map(|i| run(seed + i, 3));
         let extra = additions(&samples, &controls);
-        let hits = refs
-            .iter()
-            .filter(|&&p| samples.iter().any(|s| contains(&s.strong, p)))
-            .count();
-        let added = refs.iter().filter(|&&p| contains(&extra, p)).count();
+        let (hits, added) = coverage(&refs, &samples, &extra);
+        for &reference in &refs {
+            assert!(
+                samples.iter().any(|s| contains(&s.strong, reference))
+                    || contains(&extra, reference),
+                "uncovered reference in block {seed}"
+            );
+        }
         let blank = [5, 6, 7].map(|i| run(seed + i, 0));
         let parent = [8, 9, 10].map(|i| run(seed + i, 1));
         let b = additions(&blank, &controls).len();
