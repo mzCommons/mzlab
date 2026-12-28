@@ -15,7 +15,7 @@
     "branch": "codex/lipid-resolution",
     "checkout": "e8965271ebd14b1690bc7a977df46b66",
     "created": 1798408324,
-    "expires": 1798494724,
+    "expires": 1798520518,
     "lease": 86400,
     "owner": "Codex",
     "paths": [
@@ -31,7 +31,7 @@
       "mzlab/web/livelli.js",
       "tests/test_livelli.py"
     ],
-    "seen": 1798408324
+    "seen": 1798434118
   },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
