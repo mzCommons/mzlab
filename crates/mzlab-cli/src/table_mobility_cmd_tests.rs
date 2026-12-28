@@ -40,6 +40,7 @@ fn ions(steps: &[f64], ions: &[(f64, f64, f64, f64)], plain: bool) -> Vec<u8> {
                     .into(),
                 mobility: steps.iter().map(|m| *m as f32).collect::<Vec<f32>>().into(),
                 array: 0,
+                curve: None,
             }),
             ..SpectrumExtra::default()
         };

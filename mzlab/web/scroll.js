@@ -145,6 +145,7 @@ function syncDetectorSpectrum(from, to, rt) {
 // the vertical cursor of a chromatogram: a thin overlay, not part of the canvas, with a dot on top that can be dragged
 function cursorLine(p, broadcast = true) {
   const c = p.cl, a = p._a, h = p.ch; if (!c) return;
+  if (broadcast && p.type === "chrom") { if (window.TICION) TICION.cursor(p); else if (p.cur != null && (window.event?.type === "keydown" || document.documentElement.classList.contains("ptr-touch"))) loadScript("tic-ion.js").then(() => TICION.cursor(p)); }      // the ion under the TIC, with the keys or a finger
   if (window.PBAR) PBAR.read(p, undefined);      // the panel bar shows the value under the cursor line (keyboard arrows included)
   // one cursor for the linked chromatograms
   if (broadcast && p.tl && Number.isFinite(p.cur) && isLine(p)) tabPanels(p.tab).forEach(q => {
