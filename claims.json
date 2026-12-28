@@ -89,21 +89,6 @@
     ],
     "seen": 1798434118
   },
-  "MAIN-LIMITS": {
-    "branch": "claude/main-limits",
-    "checkout": "98f1f9030e0c440490fd3865086fdf39",
-    "created": 1798459505,
-    "expires": 1798470305,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lib/src/matchres/json.rs",
-      "docs/agenti/index/spectrum-pair.md",
-      "docs/agenti/spectral-match.md",
-      "docs/agenti/spectrum-pair.md"
-    ],
-    "seen": 1798459505
-  },
   "MET-QC-REPORT": {
     "branch": "claude/project-thread-zdxwpt",
     "checkout": "61a4c79df2da46d3bfbb64dfba8ef21e",
