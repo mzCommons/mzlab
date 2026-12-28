@@ -36,5 +36,8 @@
   "flow.cal.loqMark": "Hover text of the LOQ mark; {v} = value, {unit}, {method} = how it was computed.",
   "flow.cal.xl": "Concentration axis title; {unit} = the unit of the standards.",
   "flow.cal.why.batchesTogether": "Reason in the log of a calibration. The names of the batches follow.",
-  "flow.cal.why.noBatch": "Reason in the log of a calibration, for a sample without a batch when each batch has its own line."
+  "flow.cal.why.noBatch": "Reason in the log of a calibration, for a sample without a batch when each batch has its own line.",
+  "flow.cal.why.highestLow": "Reason in the log of a calibration. A percentage of the nominal amount follows.",
+  "flow.cal.why.blankHigh": "Reason in the log of a calibration, for a blank. A percentage of the lowest standard follows.",
+  "flow.cal.why.ionRatio": "Reason in the log of a calibration. The measured and the expected ratio follow."
 }

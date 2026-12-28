@@ -31,7 +31,9 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
 (() => {
   const pop = document.createElement("div"); pop.id = "helppop"; pop.hidden = true; pop.setAttribute("role", "dialog");   // a named non-modal dialog: screen readers announce it and it is not loose content outside the landmarks
   document.body.appendChild(pop);
-  let cur = null, asked = null;          // asked: the button of a box whose code is still on its way
+  let cur = null;
+  /** @type {{button: HTMLElement} | null} */
+  let asked = null;
   /** The code of the Info box and the game of its logo, read once: at the first sign that the button is wanted. */
   const aboutCode = () => Promise.all([import("./help-about.js"), loadScript("logo-piccone.js").catch(() => {})]).then(x => x[0]);
   const aboutBtn = document.querySelector('[data-help="header"]');
@@ -59,12 +61,25 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
       return;
     }
     e.preventDefault(); e.stopPropagation();
-    if (cur === b || asked === b) return close();
+    if (cur === b || asked?.button === b) return close();
+    asked = null;
     const key = /** @type {string} */ (b.dataset.help), mk = /^modo-(full|ms2|mrm)$/.exec(key);
     const h = mk && typeof QMODI !== "undefined" ? [QMODI.M[ESP.didattica(mk[1])].name, QMODI.html(ESP.didattica(mk[1]))] : HELP[key];
     if (key === "header") {
-      close(); asked = b;
-      window.sayLoading(aboutCode()).then(m => { if (asked !== b) return; asked = null; show(b, key, ["", m.about()], false); m.bind(pop, close); }, err => { asked = null; info(EH(I18N.t("draw.error", { message: err.message }))); });
+      close();
+      // Escape and a later request on the same button both invalidate this load.
+      const request = { button: b };
+      asked = request;
+      window.sayLoading(aboutCode()).then(m => {
+        if (asked !== request) return;
+        asked = null;
+        show(b, key, ["", m.about()], false);
+        m.bind(pop, close);
+      }, err => {
+        if (asked !== request) return;
+        asked = null;
+        info(EH(I18N.t("draw.error", { message: err.message })));
+      });
     } else if (h) show(b, key, h, !!mk);
   }, true);
   /** Fills the box, puts it next to its button and opens it. @param {HTMLElement} b @param {string} key @param {string[]} h @param {boolean} wide */

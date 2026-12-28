@@ -21,7 +21,7 @@ mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]
 | `--table` | path | table |
 | `--set` | set | NAME=VALUE |
 | `--spectrum` | path | peaks file |
-| `--file` | string | file name |
+| `--file` | string | file |
 | `--out` | path | output |
 
 Output: JSON, schema `search/1`.

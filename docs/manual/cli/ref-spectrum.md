@@ -28,7 +28,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--minus` | path | blank file |
 | `--minus-sample` | string | blank |
 | `--minus-rt` | string | blank RT, min |
-| `--bin` | string | nominal or 0.1 |
+| `--bin` | string | bin |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--deconvolve` | bool | z to mass |
 | `--format` | json\|csv | format |
@@ -296,8 +296,8 @@ mzlab-cli spectrum dda-window FILE --from MIN --to MIN
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--from` | number | start, min |
-| `--to` | number | end, min |
+| `--from` | number | start |
+| `--to` | number | end |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output |
 
@@ -320,7 +320,7 @@ mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--row` | string | row id |
-| `--file` | string | file name |
+| `--file` | string | file |
 | `--precursor` | string | m/z |
 | `--unlink` | bool | unlink |
 | `--ce` | string | CE, eV |

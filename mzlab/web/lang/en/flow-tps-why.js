@@ -11,6 +11,8 @@ I18N.add("en", {
   "flow.tps.why.sharedTip": "Another ion was isolated together with this one: the peaks are its own",
   "flow.tps.why.peaks": "The MS² has no usable peak",
   "flow.tps.why.peaksTip": "Usable peaks are below the precursor and at least 1% of the highest",
+  "flow.tps.why.unit": "Not proposed at unit resolution",
+  "flow.tps.why.unitTip": "Only high-resolution data with the MS² of the signal give a structure",
   "flow.tps.why.change": "No rule for this change of formula",
   "flow.tps.why.changeTip": "The formula stays valid: the list of reactions does not hold this change",
   "flow.tps.why.site": "No rule places this change on the parent",

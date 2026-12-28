@@ -450,7 +450,8 @@ fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     for i in 0..funs.len() {
         funs[i].livello = level_of(&funs, i, lone);
     }
-    warnings.extend(super::counts::notes(&c.name, &funs, &ext, has_header));
+    let header = has_header.then_some(&testata);
+    warnings.extend(super::counts::notes(&c.name, &funs, &ext, header));
     let (analogiche, a) = super::analog::analog(&mut c);
     if let Some(a) = a {
         note(&mut warnings, &c.name, a);

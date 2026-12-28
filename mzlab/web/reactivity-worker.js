@@ -1,7 +1,7 @@
 // @ts-check
 // Worker of the Fukui indices of Draw (docs/agenti/reactivity.md): loads the .wasm «molkit» (the 3D gate) and «chem» (the GFN2-xTB points) of wasm-feat/manifest.json, both SHA-256
 // checked, runs a built-in test on a water geometry before the first answer, and answers one request at a time. Started by reactivity.js on the first request, never at page load.
-// Messages in: { id, base, source, water } (source: { drawn } or { molfile }). Out: { id, ok: true, text, version } (`fukui-view/1`) or { id, ok: false, key, params }.
+// Messages in: { id, base, source, water, volume } (source: { drawn } or { molfile }). Out: { id, ok: true, text, version } (`fukui-view/1`) or { id, ok: false, key, params }.
 // Fail closed: a module that does not pass the test gives `error.fukui.selfTest`, never a number.
 import { featModule } from "./feat-manifesto.js";
 
@@ -23,10 +23,10 @@ function keyed(e) {
   return { key: "error.featFailed", params: {} };
 }
 
-/** the gate, then the shape of a drawing, the three single points and the maps @param {{ molkit: any, chem: any }} m @param {{ drawn?: string, molfile?: string }} source @param {boolean} water */
-function compute(m, source, water) {
+/** the gate, then the shape of a drawing, the three single points and the maps @param {{ molkit: any, chem: any }} m @param {{ drawn?: string, molfile?: string }} source @param {boolean} water @param {{step:number} | undefined} volume */
+function compute(m, source, water, volume) {
   const gate = JSON.parse(m.molkit.fukui_gate(JSON.stringify(source)));
-  return m.chem.fukui_view(JSON.stringify({ water, ...gate }));
+  return m.chem.fukui_view(JSON.stringify({ water, volume, ...gate }));
 }
 
 /** @param {{ molkit: any, chem: any }} m */
@@ -60,10 +60,10 @@ function load(base) {
 }
 
 self.onmessage = async (/** @type {MessageEvent<any>} */ ev) => {
-  const { id, base, source, water } = ev.data;
+  const { id, base, source, water, volume } = ev.data;
   try {
     const m = await load(base);
-    self.postMessage({ id, ok: true, text: compute(m, source, !!water), version: MODULES.chem });
+    self.postMessage({ id, ok: true, text: compute(m, source, !!water, volume), version: MODULES.chem });
   } catch (e) {
     self.postMessage({ id, ok: false, ...keyed(e) });
   }

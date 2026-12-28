@@ -80,9 +80,11 @@ const OUTPUT_KEYS: &[&str] = &[
     "err.publink.busy",
     "err.publink.answer",
     "err.publink.damaged",
+    "err.publink.whole",
 ];
 const SELECTOR_KEYS: &[&str] = &[
     "err.publink.file",
+    "err.publink.notZip",
     "err.pack.flowTable",
     "err.sample.unknown",
     "err.function.unknown",

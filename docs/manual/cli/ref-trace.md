@@ -57,12 +57,12 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | `--rt` | string | min: A,B or A |
 | `--n` | string | points per extreme |
 | `--ms-level` | string | MS level (1) |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
 | `--ions` | bool | also in ions |
-| `--scan-type` | string | type |
+| `--scan-type` | string | scan-type |
 | `--set` | set | NAME=VALUE |
 | `--dry-run` | bool | check only |
 | `--whole` | bool | every point, no cap |
@@ -124,7 +124,7 @@ mzlab-cli trace mobility FILE ...
 | `--mz-range` | string | m/z range |
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | format |
 | `--out` | path | output |
@@ -160,7 +160,7 @@ mzlab-cli trace image FILE [--format json|csv|png] [--out PATH] ...
 | `--z` | string | the section of an image of several (3D), default the first |
 | `--ms-level` | string | MS level (1) |
 | `--precursor` | string | m/z |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 
 Output: JSON, schema `ion-image/1`.
@@ -186,7 +186,7 @@ mzlab-cli trace tic-ion FILE --rt MIN ...
 |---|---|---|
 | `--rt` | string | min: A,B or A |
 | `--ms-level` | string | MS level (1) |
-| `--polarity` | string | + or - |
+| `--polarity` | string | polarity |
 | `--set` | set | NAME=VALUE |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output |
