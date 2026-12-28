@@ -16,13 +16,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools"))
 from bench import dilution_quality as D  # noqa: E402
 from bench import flow_identity as I  # noqa: E402
+from bench import flow_study as S  # noqa: E402
 from bench import flow_large as L  # noqa: E402
 from bench import flow_names as N  # noqa: E402
 from bench import flow_quality as Q  # noqa: E402
 from bench import flow_series as G  # noqa: E402
 from bench import flow_suite as U  # noqa: E402
 from bench import flow_tp as T  # noqa: E402
-from bench import identity_series as S  # noqa: E402
+from bench import identity_series as IS  # noqa: E402
 from bench import masscube_quality as C  # noqa: E402
 from bench import run_flow as F  # noqa: E402
 
@@ -179,6 +180,7 @@ def test_dilution_files_give_standards_lines_and_pairs(tmp_path):
     assert m["standards"] == {"visible": 2, "found": 1, "share": 0.5, "linear": 1, "raw_linear": 2}
     assert (m["linearity"]["spike"]["rows"], m["linearity"]["spike"]["linear"], m["linearity"]["yeast"]["rows"]) == (1, 1, 0)
     assert (m["pairs"]["visible"], m["pairs"]["found"], m["pairs"]["decoy"]) == (1, 1, 0)
+    assert m["cells"] == {"visible": 4, "detected": 4, "filled": 0, "empty": 0}
     assert m["labels"] == {"39": 0.9, "40": 0.0, "41": 0.0}                             # vial 39 holds the sample: its name is wrong
 
 
@@ -321,10 +323,57 @@ def test_identity_limits_name_the_series_and_what_could_not_be_measured():
 
 @pytest.mark.skipif(shutil.which("cargo") is None, reason="needs cargo to build mzlab-cli")
 def test_identity_runs_the_same_mixture_in_dda_and_in_dia(tmp_path, monkeypatch):
-    monkeypatch.setattr(S, "COUNT", {"known": 6, "twin": 1, "coeluting": 1, "weak": 1, "absent": 2, "absent_isomer": 1})
+    monkeypatch.setattr(IS, "COUNT", {"known": 6, "twin": 1, "coeluting": 1, "weak": 1, "absent": 2, "absent_isomer": 1})
     done = I.one(tmp_path, "orbitrap", 1, cli_bin())
     assert [r["mode"] for r in done] == ["dda", "dia"] and not any("error" in r for r in done), done
     for r in done:
         assert r["false_names"] == 0 and r["recall_top5"] >= 0.8 and r["formulas"]["ms2"]["count"] >= 11, r
     truth = json.loads((tmp_path / "orbitrap-1" / "truth.json").read_text(encoding="utf-8"))
-    assert S.build("orbitrap", 1)[0]["compounds"] == truth["compounds"]                                       # same seed, same mixture
+    assert IS.build("orbitrap", 1)[0]["compounds"] == truth["compounds"]                                       # same seed, same mixture
+
+
+def _study_run(name, before, after, protocol="p", **over):
+    side = lambda v, m: {"version": v, "sha256": v, "run": {"code": 0, "seconds": 1.0, "cpu_s": 1.0, "peak_mb": 10.0},  # noqa: E731
+                         "measure": {"rows": 9, "standards": {"visible": 100, "found": m[0], "raw_linear": 50, "linear": m[1]}, "pairs": {"visible": 200, "found": m[2], "decoy": 4},
+                                     "cells": {"visible": 4, "detected": 2, "filled": 1, "empty": 1}}}
+    return {"format": "flow-study-run/1", "protocol": protocol, "series": name, "sides": {"base": side("1", before), "candidate": side("2", after), **over}}
+
+
+STUDY = {"format": "flow-study-protocol/1", "id": "p", "max_drop_pp": 2, "limits": {"orbitrap": {"found": 90, "linear": 60, "pairs": 45}}, "ppm": {"orbitrap": 10},
+         "series": [{"id": "a", "instrument": "orbitrap", "split": "dev"}, {"id": "b", "instrument": "orbitrap", "split": "holdout"}]}
+
+
+def test_a_study_falls_only_past_the_limits_of_its_protocol():
+    good = (90, 30, 90)                                                      # the limits themselves: 90 %, 60 %, 45 %
+    r = S.compare(STUDY, [_study_run("a", (50, 10, 50), (48, 9, 46)), _study_run("b", good, good)])
+    assert r["verdict"] == "pass" and r["series"][0]["shares"]["linear"]["delta_pp"] == -2.0 and r["series"][0]["shares"]["found"]["limit_pct"] is None
+    r = S.compare(STUDY, [_study_run("a", (50, 10, 50), (47, 8, 45)), _study_run("b", (89, 29, 89), (89, 29, 89))])
+    assert [x["failures"] for x in r["series"]] == [["found fell", "linear fell", "pairs fell"], ["found under the limit", "linear under the limit", "pairs under the limit"]]
+
+
+def test_a_study_never_drops_a_missing_or_failed_series():
+    full = _study_run("a", (90, 30, 90), (90, 30, 90))
+    r = S.compare(STUDY, [full, _study_run("b", (90, 30, 90), (0, 0, 0), candidate={"version": "2", "sha256": "2", "error": "no table"})])
+    assert r["verdict"] == "fail" and r["series"][1]["failures"] == ["candidate run failed"]
+    assert S.compare(STUDY, [full])["series"][1]["failures"] == ["not run"]
+    late = _study_run("b", (90, 30, 90), (90, 30, 90))                       # the table was written, then a later step failed
+    late["sides"]["candidate"]["run"]["code"] = 1
+    row = S.compare(STUDY, [full, late])["series"][1]
+    assert row["failures"] == ["candidate run ended with exit 1"] and row["shares"]["found"]["candidate"] == 90
+
+
+@pytest.mark.parametrize("runs", [
+    [_study_run("a", (1, 1, 1), (1, 1, 1), protocol="other")],
+    [_study_run("z", (1, 1, 1), (1, 1, 1))],
+    [_study_run("a", (1, 1, 1), (1, 1, 1))] * 2,
+    [_study_run("a", (1, 1, 1), (1, 1, 1)), _study_run("b", (1, 1, 1), (1, 1, 1), base={"version": "0", "sha256": "0", "error": "x"})],
+])
+def test_a_study_refuses_runs_it_cannot_compare(runs):
+    with pytest.raises(ValueError):
+        S.compare(STUDY, runs)
+
+
+def test_the_frozen_study_has_a_limit_for_each_instrument_and_a_held_out_series():
+    p = S.load_protocol(ROOT / "tools" / "bench" / "studies" / "pr002464-1.json")
+    assert {s["instrument"] for s in p["series"] if s["split"] == "holdout"} == set(p["limits"]) == set(p["ppm"])
+    assert all(set(x) == set(S.SHARES) for x in p["limits"].values())

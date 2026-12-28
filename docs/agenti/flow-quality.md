@@ -34,3 +34,20 @@ Run `python3 tools/bench/flow_compare.py BASE/report.json CANDIDATE/report.json`
 The `flow-comparison/1` JSON lists versions and parameters in baseline, candidate order. Each series shows raw counts, percentage-point changes, candidate failures, wall and CPU seconds and peak memory in MB. Coverage, linearity and isotope pair recovery use all reference compounds as denominator. Missing cell share is the complement of detected cells among covered compounds in positive-level dilution injections. It is null for yeast and for zero coverage. Timing and missingness are descriptive.
 
 Exit 0 means every series meets the rules above, 1 means at least one regression or too many unexplained candidate rows, and 2 means invalid input with a diagnostic on stderr. This comparison does not establish performance on independent experimental data.
+
+## Comparing real studies
+
+`tools/bench/flow_study.py` runs two CLI builds on the series of a frozen protocol and compares them study by study.
+
+```
+python3 tools/bench/flow_study.py run tools/bench/studies/pr002464-1.json SERIES_ID MZML_FOLDER STANDARDS.csv OUT --base OLD_CLI --candidate NEW_CLI
+python3 tools/bench/flow_study.py compare tools/bench/studies/pr002464-1.json OUT
+```
+
+- The protocol (`flow-study-protocol/1`) holds the series, their split (`dev`, `test`, `holdout`) and the limits of each instrument. Write and commit it before any result. After a result it never changes: a new question needs a new protocol with a new id.
+- `run` writes `OUT/SERIES_ID.json`, also when a side fails, and never overwrites one. Run a series again only for a cause outside mzLab, and keep the first file.
+- `compare` prints one block per series: standards found, linear rows, labelled pairs, versions, failures, cells, seconds and peak memory. A series fails when a share falls by more than 2 points, and on `holdout` also when the new build is under a limit. A missing series fails, and so does a run that ends with an error; if its table was written, the numbers are still shown.
+- `cells` counts only the points where the raw file shows the ion. `filled` is never added to `detected`.
+- `STANDARDS.csv` has `name,formula`, from the design sheet of the project. Each series needs the MS1 runs of vials 1-12, 23, 24 and 39-41 of one batch. Vial 39 is injected twice: take the first injection, the second one has fragment scans and `flow auto` puts it in a group of its own.
+- A held-out series is held out once. After a change of preset or engine made with these results in view, choose a new series.
+- The series are MS1 only and high resolution. They say nothing about Q1, MRM, DIA or annotation. Numbers and reports stay in the private repository.
