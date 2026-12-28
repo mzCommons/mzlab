@@ -16,7 +16,7 @@ use mzlab_core::readers::{Limits, Sample, ScanEntry};
 use super::load::{Data, Event as Seen, Fam};
 use super::lss::Lss;
 use super::meta::{self, Meta};
-use super::{cut_short, refusal};
+use super::{cut_short, lost_streams, refusal};
 use params::{Calibration, Dependent, Event};
 use points::{u32_at, u64_at};
 
@@ -59,6 +59,8 @@ pub(super) struct QtofReader {
     /// Scans the file declares and that cannot be read.
     missing: usize,
     cut: bool,
+    /// Streams of the container past the cut, and all of them.
+    streams: (usize, usize),
 }
 
 /// The index streams of the file.
@@ -87,7 +89,7 @@ pub(super) fn open(
     if let Some(need) = cut
         && needed.iter().any(|n| ole.is_gone(n))
     {
-        return Err(cut_short(&name, dim, need));
+        return Err(cut_short(&name, (dim, ole.blank_end()), need));
     }
     let other = |n: &str| ole.read(n).unwrap_or_default();
     let events = params::events(&get("Mass Parameters"))
@@ -124,6 +126,7 @@ pub(super) fn open(
         lss,
         missing: 0,
         cut: cut.is_some(),
+        streams: lost_streams(&ole),
         sha1: ole.sha1_hex(),
         name,
         dim,

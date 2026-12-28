@@ -35,13 +35,22 @@ impl Layout {
         })))
     }
 
-    /// `of` for an index: the `sha256` of its `source` and its scan table.
+    /// `of` for an index: the `sha256` of its `source` and its scan table. The samples of one vendor file have the same hash and, with traces alone, the same (empty)
+    /// scan table: their number keeps them apart.
     pub fn of_index(source: &crate::json::Value, scans: &[crate::idxread::Scan]) -> Layout {
         let sha = source
             .get("sha256")
             .and_then(crate::json::Value::str)
             .unwrap_or("");
-        Layout::of(sha, scans.len(), scans.last().map_or(0, |s| s.end))
+        let sample = source
+            .get("sample")
+            .and_then(|s| s.get("id"))
+            .and_then(crate::json::Value::f64);
+        let id = match sample {
+            Some(n) if !sha.is_empty() => format!("{sha}#{n}"),
+            _ => sha.to_string(),
+        };
+        Layout::of(&id, scans.len(), scans.last().map_or(0, |s| s.end))
     }
 
     /// The layout for the file with this `sha256` (of `source` in the index), `n_scans` scans ending at `scans_end`; a fresh one without a hash.
@@ -198,6 +207,17 @@ mod tests {
             "the cache gives what facts_from gives"
         );
         assert_eq!(a.len(), 2);
+    }
+
+    #[test]
+    fn two_samples_of_a_file_without_scans_never_share_a_layout() {
+        let of = |t: &str| Layout::of_index(&crate::json::parse(t.as_bytes()).unwrap(), &[]);
+        let one = |n: u8| of(&format!(r#"{{"sha256":"cc33","sample":{{"id":{n}}}}}"#));
+        assert!(!Arc::ptr_eq(&one(0).0, &one(1).0));
+        assert!(Arc::ptr_eq(&one(1).0, &one(1).0));
+        assert!(!Arc::ptr_eq(&one(0).0, &of(r#"{"sha256":"cc33"}"#).0));
+        let unknown = r#"{"sample":{"id":1}}"#;
+        assert!(!Arc::ptr_eq(&of(unknown).0, &of(unknown).0));
     }
 
     #[test]

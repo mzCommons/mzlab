@@ -4,13 +4,55 @@
 
 use super::cuts::{cuts, in_file};
 use super::dat::{Calibration, Encoding};
+use super::drift::Drift;
 use super::folder::Folder;
 use super::functions::Function;
 use super::idx::{self, Row};
 use super::inf::{Extern, FunctionExt, WatersHeader};
-use super::reader::Fun;
 use super::sides::{compound_names, Table};
 use mzlab_core::error::{Error, Result};
+
+/// One function with everything read of it when the folder is opened (the DAT is read by position).
+pub(super) struct Fun {
+    pub(super) f: Function,
+    pub(super) ext: FunctionExt,
+    pub(super) righe: Vec<Row>,
+    /// Index of `_FUNCnnn.DAT` among the members.
+    pub(super) dat: Option<usize>,
+    pub(super) dat_len: u64,
+    /// Bytes per record, from the index.
+    pub(super) larg: Option<u64>,
+    pub(super) cod: Option<Encoding>,
+    pub(super) tar: Calibration,
+    pub(super) sts: Option<Table>,
+    pub(super) ee: Option<Table>,
+    pub(super) names: Vec<String>,
+    pub(super) livello: u8,
+    pub(super) polarita: i8,
+    /// Scans of the index past the end of a DAT cut short (emptied in `righe`).
+    pub(super) cut: usize,
+    /// The IDX is cut short (inside a row, or at a whole row with DAT records past it): its whole rows are read, the scans past them are lost.
+    pub(super) idx_cut: bool,
+    /// Rows of the index of a function left out whole as damaged (an index that does not match its DAT, a calibration line lost): no data is read from it.
+    pub(super) left_out: Option<usize>,
+    /// Scans of a SIR/MRM function left out of its channels as damaged (`chroms::channels`).
+    pub(super) bad_visits: usize,
+    /// Its drift times, found by `ready`.
+    pub(super) drift: Option<Drift>,
+}
+
+impl Fun {
+    /// Whether the record width of the DAT is one the reader decodes: channels of 2 or 4 bytes, or an encoding of a scanning function.
+    pub(super) fn decoded(&self) -> bool {
+        if self.f.mirato() {
+            matches!(self.larg, Some(2 | 4)) || self.righe.iter().all(|r| r.count == 0)
+        } else if self.f.optical() {
+            self.larg == Some(super::uv::WIDTH) || self.righe.iter().all(|r| r.count == 0)
+        } else {
+            self.cod.is_some()
+        }
+    }
+}
 
 /// What the functions of a folder are read with: the folder-wide sources, the index rows so far, and the refusal of the first part left out.
 pub(super) struct Loading<'a> {
@@ -141,6 +183,7 @@ impl Loading<'_> {
             idx_cut: p.idx_cut,
             left_out: None,
             bad_visits: 0,
+            drift: None,
         };
         Ok((fun, warning))
     }
@@ -194,6 +237,7 @@ impl Loading<'_> {
             idx_cut: false,
             left_out: Some(rows.max(1)),
             bad_visits: 0,
+            drift: None,
         };
         (fun, Some(note))
     }

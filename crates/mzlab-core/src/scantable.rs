@@ -201,6 +201,7 @@ mod json;
 mod listed_check;
 mod offsets;
 mod pixels;
+pub mod raster;
 pub use pixels::{place, Pixels, PIXEL, SECTION, SIZE, STAGE};
 mod rows;
 mod terms;

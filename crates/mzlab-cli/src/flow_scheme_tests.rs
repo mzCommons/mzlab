@@ -39,6 +39,11 @@ fn a_plan_writes_the_table_and_the_figure_of_the_engine() {
     assert_eq!((read("s.csv"), read("s.svg")), (made.csv, made.svg));
     assert!(read("s.csv").contains("Parent,TP 333,1,2,hydroxylation"));
     assert!(read("s.csv").contains(",rule+network,") && read("s.svg").contains("Level 2b"));
+    assert_eq!(
+        read("s.json"),
+        mzlab_feat::flow_scheme::evidence_json(&tp_file(true)).unwrap()
+    );
+    assert!(prov.contains("s.evidence"), "{prov}");
     assert!(prov.contains("s.figure"), "{prov}");
     // the parent file in the plan: the groups of its structure decide the reactions from the parent (the one of this table has sulfur, the amide has none)
     let parent = br#"{"smiles":"CCN(CC)C(=O)c1ccc(OC)cc1"}"#;

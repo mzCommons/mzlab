@@ -108,7 +108,7 @@ def guess_sample(name: str) -> tuple[str, float | None, str]:
     low = base.lower()
     if re.search(r"(^|[_\-\s])(blank|blk|bianco)([_\-\s\d]|$)", low):
         return base, None, "blank"
-    if re.search(_STD, low) or (guess_conc(name) and not re.search(r"(^|[_\-\s])t\d", low)):
+    if re.search(_STD, low):
         return base, None, "standard"
     # the last number with a written unit or a `t` prefix: 'Smp_01_30h_2' is 30 h, a bare 'Run_5' has no time
     last = None
@@ -121,4 +121,6 @@ def guess_sample(name: str) -> tuple[str, float | None, str]:
         elif m.group(3) in ("d", "day", "days", "gg", "giorni", "giorno"):
             v *= 1440
         last = v
+    if last is None and guess_conc(name) and not re.search(r"(^|[_\-\s])t\d", low):
+        return base, None, "standard"
     return base, last, "sample"

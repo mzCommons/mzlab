@@ -160,7 +160,9 @@ def run_measurement(port):
             ctx = b.new_context(viewport={"width": w, "height": h}, locale=loc, reduced_motion="reduce", flow_hidden=True)      # the real default: Flow off (with it on, its tab appears late by design)
             if warm:
                 warm_pg = ctx.new_page()
-                warm_pg.goto(url, wait_until="networkidle")
+                warm_pg.goto(url)
+                # warm = the page has started and its service worker holds the files; a quiet network came after 30 s on a loaded runner
+                warm_pg.wait_for_function("async () => window.qqReady === true && !!(await navigator.serviceWorker.getRegistration())?.active", timeout=120000)
                 warm_pg.close()
 
             ctx.add_init_script(INIT_TRACK_JS)

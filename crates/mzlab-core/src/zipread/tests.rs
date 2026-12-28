@@ -2,6 +2,7 @@
 use super::*;
 use flate2::write::DeflateEncoder;
 use flate2::Compression;
+use std::io::Write;
 
 struct Mem(Vec<u8>);
 impl ReadAt for Mem {
