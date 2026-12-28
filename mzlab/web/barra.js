@@ -263,6 +263,8 @@ const BARRA = (() => {
   // a layout change that is animated (transizioni.js) is refitted at once, in the same frame: one redraw, then the panels slide
   function refitNow() {
     if (_refitRaf) { FRAME.cancel(_refitRaf); _refitRaf = 0; }
+    // Crossing the dock breakpoint can paint before the window resize listener.
+    if (typeof fitPlotHeightsNow === "function") fitPlotHeightsNow();
     paintFit();
   }
   // The panels' own observers read a width change that is not theirs (the page narrowed under them) as «resized by hand» and

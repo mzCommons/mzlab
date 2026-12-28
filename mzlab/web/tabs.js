@@ -175,13 +175,15 @@ function fitAutomaticPlots() {
   if (changed) { relayout(); fitHost(); } // the existing size observers redraw the canvases
 }
 let watchingPlotSize = false;
+function fitPlotHeightsNow() {
+  if (!watchingPlotSize) return;
+  FRAME.cancel(plotFitFrame);
+  fitAutomaticPlots();
+}
 function trackAutomaticPlots(/** @type {Pannello[]} */ plots) {
   if (!watchingPlotSize) {
     // Fit heights alongside fitWidth, before drawSized paints the next frame.
-    addEventListener("resize", () => {
-      FRAME.cancel(plotFitFrame);
-      fitAutomaticPlots();
-    });
+    addEventListener("resize", fitPlotHeightsNow);
     document.addEventListener("fullscreenchange", schedulePlotFit);
     FRAME.ro(Q("#v-workspace"), schedulePlotFit);
     FRAME.ro(Q("#dpanels"), schedulePlotFit);
