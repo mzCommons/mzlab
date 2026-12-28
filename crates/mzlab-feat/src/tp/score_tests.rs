@@ -97,7 +97,11 @@ impl Case {
     }
 
     fn rank(&self, b: &mut TpBlock, min_score: f64) {
-        b.rank(&Rank {
+        self.with_support(b, min_score, None);
+    }
+
+    fn with_support(&self, b: &mut TpBlock, min_score: f64, support: Option<&[Support]>) {
+        let input = Rank {
             aligned: &self.table,
             hyps: &self.hyps,
             formula: PARENT,
@@ -109,7 +113,11 @@ impl Case {
             m1: &self.m1,
             min_score,
             family: &self.family,
-        });
+        };
+        match support {
+            Some(values) => b.rank_with_support(&input, values),
+            None => b.rank(&input),
+        }
     }
 
     fn scores(&self) -> Vec<f64> {
@@ -383,4 +391,21 @@ fn the_set_of_weights_that_scored_the_run_is_kept_in_the_file_and_an_old_file_ha
     old.scale = None;
     assert!(!old.meta_json().contains("\"scale\""));
     assert_eq!(back(&old).scale, None);
+}
+
+#[test]
+fn local_background_stays_inspectable_without_displacing_supported_rows() {
+    let mut case = Case::new(&["C14H18N2O4S"; 60]);
+    case.family = vec![false; 60];
+    case.family[1] = true;
+    for threshold in [-9., 5.] {
+        let mut b = block(&[ST_UNEXPLAINED; 60]);
+        b.status[2] = ST_TP;
+        b.via[2] = VIA_IMPORTED;
+        case.with_support(&mut b, threshold, Some(&[Support::NoProminence; 3]));
+        assert_eq!(&b.status[..3], &[ST_UNEXPLAINED, ST_UNEXPLAINED, ST_TP]);
+        assert_eq!(b.via[2], VIA_IMPORTED);
+        assert!(b.score_of(0).is_some() && b.score_of(1).is_some());
+        assert!(b.status[3..].contains(&ST_TP));
+    }
 }
