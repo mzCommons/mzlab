@@ -43,8 +43,11 @@ def check_activity(pg):
     pg.emulate_media(reduced_motion="reduce")
     assert bar.evaluate("e=>getComputedStyle(e,'::after').animationName") == "none"
     pg.evaluate("performance.now = () => Performance.prototype.now.call(performance) + 61000")
+    expect(bar.locator(".flow-clock")).to_have_text(re.compile(r"^ · 1:\d\d elapsed$"))      # a step without a count: only the time
+    expect(bar).to_have_attribute("data-activity", "live")
+    pg.evaluate("performance.now = () => Performance.prototype.now.call(performance) + 200000")
     expect(bar).to_have_attribute("data-activity", "stale")
-    expect(bar).to_contain_text("No update for")
+    expect(bar).to_contain_text("This step is slow: no progress for 3:")
     expect(bar.locator("output")).to_have_text("25 %")
     assert bar.evaluate("e=>e.scrollWidth <= e.clientWidth")
     pg.evaluate("link.event({group:'one',passo:'link',stato:'running',frac:.3})")

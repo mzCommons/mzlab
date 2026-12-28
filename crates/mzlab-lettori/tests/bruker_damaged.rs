@@ -5,6 +5,8 @@
 use mzlab_core::readers::{FileSet, Losses, Member};
 
 mod common_sqlite;
+#[path = "shared/via_session.rs"]
+mod via_session;
 use common_sqlite::*;
 
 fn folder(bin: Vec<u8>, tdf: Vec<u8>) -> FileSet {
@@ -95,6 +97,9 @@ fn a_cut_bin_and_a_frame_without_calibration_are_both_said() {
     let n = b.len() as i64;
     let bin: Vec<u8> = b.iter().copied().cycle().take(3 * b.len() + 9).collect();
     let tdf = db(&tdf_tables(&[0, n, 2 * n, 3 * n], 3, &[1, 7, 1, 1]));
+    via_session::loses_the_same(|| {
+        mzlab_lettori::open(folder(bin.clone(), tdf.clone()), &limits()).unwrap()
+    });
     let mut l = mzlab_lettori::open(folder(bin, tdf), &limits()).unwrap();
     // the losses keep the cut `_bin` cause and count both; the method document counts the uncalibrated one
     assert_eq!(
@@ -120,6 +125,9 @@ fn a_damaged_page_of_frames_leaves_out_its_frames_and_counts_it() {
     assert_eq!(l.index(0).unwrap().len(), 300);
     let mut broken = whole;
     broken[PAG] = 99;
+    via_session::loses_the_same(|| {
+        mzlab_lettori::open(folder(bin.clone(), broken.clone()), &limits()).unwrap()
+    });
     let mut l = mzlab_lettori::open(folder(bin, broken), &limits()).unwrap();
     // the frames of the other leaves are read, those of the damaged one are absent (their number is not in the file: not guessed)
     let read = l.index(0).unwrap().len();
