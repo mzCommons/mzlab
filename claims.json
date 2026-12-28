@@ -161,18 +161,6 @@
     ],
     "seen": 1798473004
   },
-  "NIGHT-STABLE": {
-    "branch": "claude/map-marker-in-view",
-    "checkout": "1752d31940e447258fc541b46b5172d7",
-    "created": 1798473548,
-    "expires": 1798477148,
-    "lease": 3600,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_mappa_feature.py"
-    ],
-    "seen": 1798473548
-  },
   "PRO-DDA-SEARCH": {
     "branch": "claude/project-thread-41qhq0",
     "checkout": "88d3deba25ba4b6da56aceb0e665d550",
