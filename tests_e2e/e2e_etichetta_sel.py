@@ -39,6 +39,7 @@ try:
         step("only the selected integration is labelled; none selected, none labelled", selected)
         def click_moves():
             pg.evaluate(f"(async () => {{ const p = {P}; p.isel = {ids[0]}; p.imode = null; await draw(p); }})()")
+            wait_still(pg, ".pnl.mrm canvas")      # the page scrolls to the results after an integration
             b = pg.evaluate(f"(() => {{ const p = {P}, r = p.cv.getBoundingClientRect(), i = p.ints.find(x => x.id === {ids[1]}); return [r.x + p._a.X((i.a + i.b) / 2), r.y + p._a.H - M.b - 3]; }})()")
             pg.mouse.move(*b, steps=3)
             need(set(pg.evaluate(LBLS)) == {ids[0]}, ("the pointer alone labels nothing more", pg.evaluate(LBLS)))

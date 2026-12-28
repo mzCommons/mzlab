@@ -41,7 +41,7 @@ async function isoFormIon(v) {
   await loadScript("liste-nomi.js");
   const nm = await LISTENOMI.one(v).catch((/** @type {Bag} */ e) => { if (e.key) throw e; return null; });
   if (nm && nm.offset_da == null) return { formula: nm.formula, ad: nm.adduct || undefined };
-  const a = await (await fetch("api/read", { method: "POST", body: JSON.stringify({ text: v, want: ["formula"] }) })).json();
+  const a = await (await fetch("api/read", { method: "POST", body: JSON.stringify({ text: MOLUI.formulaInput(v), want: ["formula"] }) })).json();
   const r = (a.readings || []).find((/** @type {Bag} */ x) => x.kind === "formula");
   if (!r) throw new Error(a.error ? I18N.t(a.error.key, a.error.params) : I18N.t("err.read.unreadable", { text: v }));
   return { formula: r.formula, ad: r.adduct || (r.polarity ? (r.polarity > 0 ? "[M]+" : "[M]-") : undefined) };
@@ -107,7 +107,12 @@ function isoFormRender(b, sp, done, ids) {
   q("off").onclick = () => { if (sp && sp.iso) { COMMANDS.run("spec.isotopes", sp, () => { sp.iso = null; }); /** @type {(p: any) => any} */ (/** @type {unknown} */ (draw))(sp); } if (done) done(); };
   // names of the lists and contaminants under the formula field; Enter in the field draws
   const f = q("f"); /** @type {any} */ let sug = null;
-  loadScript("combobox.js").then(() => loadScript("liste-nomi.js")).then(() => { if (f.isConnected) sug = COMBO.attach(f, { id: "asksug", cls: "asksug", min: 2, kind: "list-name", label: I18N.t("ctx.ask.sug.label"), count: (/** @type {number} */ n) => I18N.t("ctx.ask.sug.n", { n }), query: LISTENOMI.read, text: (/** @type {Bag} */ r) => r.formula + (r.adduct ? " " + r.adduct : ""), ready: LISTENOMI.ready }); });
+  // A paste can replace a visible history row. Enter must not select that stale row.
+  const names = (/** @type {string} */ value, /** @type {Bag} */ api) => {
+    api.close();
+    return LISTENOMI.read(value);
+  };
+  loadScript("combobox.js").then(() => loadScript("liste-nomi.js")).then(() => { if (f.isConnected) sug = COMBO.attach(f, { id: "asksug", cls: "asksug", min: 2, kind: "list-name", label: I18N.t("ctx.ask.sug.label"), count: (/** @type {number} */ n) => I18N.t("ctx.ask.sug.n", { n }), query: names, text: (/** @type {Bag} */ r) => r.formula + (r.adduct ? " " + r.adduct : ""), ready: LISTENOMI.ready }); });
   f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); q("go").click(); } };
 }
 /** The form as a small window at the click (right-click menu, palette): the formula field has the focus, Enter draws, Esc closes. @param {any} p @param {any} [e] */
