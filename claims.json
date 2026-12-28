@@ -54,6 +54,18 @@
     ],
     "seen": 1798499306
   },
+  "FLOW-8984": {
+    "branch": "codex/flow-evidence-8984",
+    "created": 1798499870,
+    "expires": 1798514270,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-feat/src/flow_scheme/evidence/mapping.rs",
+      "crates/mzlab-feat/tests/scheme.rs"
+    ],
+    "seen": 1798499870
+  },
   "FLOW-INJECTION-ORDER": {
     "branch": "claude/injection-order-9232",
     "checkout": "6bb041c0b5774f25985c71e68884e311",
