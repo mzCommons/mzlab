@@ -118,6 +118,7 @@
   },
   "FLOW-PARENT-DOMINANT": {
     "branch": "claude/parent-dominant-9267",
+    "checkout": "f9657d37af1e4a1fb4856a01162a2cbc",
     "created": 1798498996,
     "expires": 1798520596,
     "lease": 21600,
