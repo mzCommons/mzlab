@@ -50,6 +50,16 @@
       }
     });
   }
+  /** @param {HTMLTableCellElement} td @param {any} p @param {HTMLButtonElement} show */
+  function showChange(td, p, show) {
+    // Only the engine's neutral difference, never an observed ion shift.
+    if (p.tentative || !p.net) return;
+    const net = p.net === "—" ? "0" : p.net;
+    const link = U.button("", () => show.click());
+    link.setAttribute("aria-label", [show.textContent, I18N.t("flow.one.change"), net].join(", "));
+    link.append(U.chem(U.node("span"), net, { formulas: net.split(/(?=[+−])/).map(x => x.slice(1).trim()) }));
+    td.append(link);
+  }
   function productPreviews() {
     // Scope the cache to one result, including redraws of its sorted and filtered rows.
     const cache = new Map(), pending = new WeakMap();
@@ -95,14 +105,7 @@
         const result = await cache.get(r);
         if (!td.isConnected) return;
         if (!result) {
-          // Only the engine's neutral difference, never an observed ion shift.
-          const p = r.proposal;
-          if (parent || p.tentative || !p.net || !d.parent.proposal?.formula) return;
-          const net = p.net === "—" ? "0" : p.net;
-          const link = U.button("", () => show.click());
-          link.setAttribute("aria-label", [show.textContent, I18N.t("flow.one.change"), net].join(", "));
-          link.append(U.chem(U.node("span"), net, { formulas: net.split(/(?=[+−])/).map(x => x.slice(1).trim()) }));
-          td.append(link);
+          if (!parent && d.parent.proposal?.formula) showChange(td, r.proposal, show);
           return;
         }
         if (result === "missing-files") {
