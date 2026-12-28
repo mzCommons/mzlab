@@ -174,6 +174,48 @@ fn presence_of((table, samples): (Option<&[u8]>, Option<&[u8]>)) -> Result<Optio
     }
 }
 
+/// A row of `annot/1` with its `regulatory` field, and its `presence` when a list names it.
+fn write_row(
+    o: &mut Out,
+    row: &Value,
+    found: &[(&'static str, String, Member)],
+    presence: Option<&Presence>,
+) {
+    o.raw("{");
+    let mut first = true;
+    for (f, val) in row.entries() {
+        if f == "regulatory" || f == "presence" {
+            continue;
+        }
+        o.raw(if first { "" } else { "," }).str(f).raw(":");
+        first = false;
+        write_value(o, val);
+    }
+    o.raw(if first {
+        "\"regulatory\":["
+    } else {
+        ",\"regulatory\":["
+    });
+    for (j, (basis, key, m)) in found.iter().enumerate() {
+        o.raw(if j > 0 { "," } else { "" })
+            .raw("{\"match\":")
+            .str(basis)
+            .raw(",\"listed_inchikey\":")
+            .str(key)
+            .raw(",\"membership\":");
+        write_member(o, m);
+        o.raw("}");
+    }
+    o.raw("]");
+    let named = row.get("id").and_then(Value::str);
+    if let (false, Some(p), Some(id)) = (found.is_empty(), presence, named) {
+        if let Some(r) = p.row(id) {
+            p.write(o, r);
+        }
+    }
+    o.raw("}");
+}
+
 /// Runs the step on an `annot/1` text, the package bytes and the imported list files (`.mzsus` each, after the package); returns the `annot/1` text with the `regulatory` field of every row.
 /// `seen` is the feature table and the `samples/1` of the run: a row that a list names then has its `presence`.
 pub fn regulatory_text_in(
@@ -228,39 +270,8 @@ pub fn regulatory_text_in(
     }
     o.raw("},\"rows\":[");
     for (k, row) in rows.iter().enumerate() {
-        o.raw(if k > 0 { ",{" } else { "{" });
-        let mut first = true;
-        for (f, val) in row.entries() {
-            if f == "regulatory" || f == "presence" {
-                continue;
-            }
-            o.raw(if first { "" } else { "," }).str(f).raw(":");
-            first = false;
-            write_value(&mut o, val);
-        }
-        o.raw(if first {
-            "\"regulatory\":["
-        } else {
-            ",\"regulatory\":["
-        });
-        for (j, (basis, key, m)) in found[k].iter().enumerate() {
-            o.raw(if j > 0 { "," } else { "" })
-                .raw("{\"match\":")
-                .str(basis)
-                .raw(",\"listed_inchikey\":")
-                .str(key)
-                .raw(",\"membership\":");
-            write_member(&mut o, m);
-            o.raw("}");
-        }
-        o.raw("]");
-        let named = row.get("id").and_then(Value::str);
-        if let (false, Some(p), Some(id)) = (found[k].is_empty(), &presence, named) {
-            if let Some(r) = p.row(id) {
-                p.write(&mut o, r);
-            }
-        }
-        o.raw("}");
+        o.raw(if k > 0 { "," } else { "" });
+        write_row(&mut o, row, &found[k], presence.as_ref());
     }
     o.raw("]}");
     Ok(o.0)
