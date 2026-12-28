@@ -113,7 +113,12 @@ async function ricGoScan(/** @type {any} */ a) {
     const t = await fetch(`api/scanlist?k=${k}&level=${lv}`).then(r => r.json()).catch(() => null);
     if (!t || !t.no) continue;
     const i = t.no.indexOf(a.n);
-    if (i >= 0) { ricShowScan(p, t.rt[i], k); return; }
+    if (i >= 0) {
+      // an MS2 scan of a file with survey scans shows in the MS2 panel, with its parent scan beside it
+      const D = lv === 2 && window.DDA && DDA.trio(E.files[k]) ? await DDA.preload(k) : null, j = D?.idx.get(t.sid[i]);
+      if (j != null) await DDA.showMs2(D, D.prec[j], j, k); else ricShowScan(p, t.rt[i], k);
+      return;
+    }
     for (const n of t.no) { lo = Math.min(lo, n); hi = Math.max(hi, n); }
   }
   if (typeof window.toast === "function") window.toast(hi ? ricT("pal.scan.range", { a: String(lo), b: String(hi) }) : ricT("pal.scan.none"));
@@ -326,6 +331,6 @@ async function ricRisultati(q) {
   return { kind: "word", groups: [] };
 }
 
-const RICERCA = { risultati: ricRisultati };
+const RICERCA = { risultati: ricRisultati, goScan: ricGoScan };
 
 if (typeof window !== "undefined") window.RICERCA = RICERCA;

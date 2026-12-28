@@ -17,11 +17,13 @@ use crate::zip::Crc32;
 
 mod archive;
 mod bare;
+mod far;
 mod inflate64;
 mod known;
 pub use known::peak_list;
 mod result;
 pub use archive::Archive;
+pub use far::{Cut, Far};
 
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.
 const MAX_ENTRIES: usize = 1_000_000;

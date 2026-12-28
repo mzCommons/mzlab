@@ -6,6 +6,14 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Added
+- **One file out of a public .zip**: in "Open link", "Look inside" lists the files of an archive, and only the ones you tick are downloaded. In the CLI: `file fetch LINK --in FILE.zip`.
+- "Open link" with a USI opens the file at its scan.
+- An address of the site with `?open=` and a code (`?open=PXD000001`) opens the "Open link" window with the code in the field.
+
+### Changed
+- "Go to scan" in the search box shows an MS2 scan in the MS2 panel, beside its Full Scan.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

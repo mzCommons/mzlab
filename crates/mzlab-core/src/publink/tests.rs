@@ -110,6 +110,9 @@ fn record(link: &str, bodies: &[&str]) -> Record {
     r
 }
 
+#[path = "inside_tests.rs"]
+mod inside_tests;
+
 #[test]
 fn a_zenodo_record_gives_its_files_with_size_and_checksum() {
     let r = record(
@@ -285,6 +288,7 @@ fn a_download_is_kept_only_when_it_is_the_file_of_the_list() {
         url: url.into(),
         bytes,
         md5: md5.map(Into::into),
+        entry: None,
     };
     let z = "https://zenodo.org/x";
     // RFC 1321, and a text longer than one block

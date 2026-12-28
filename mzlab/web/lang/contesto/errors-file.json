@@ -139,6 +139,8 @@
   "err.publink.net": "{host} = the archive's address, {detail} = technical detail.",
   "err.publink.damaged": "{name} = the file.",
   "err.publink.browser": "Site only: the archive does not let other sites read it; {archive} = its name, {page} = the page of the record.",
+  "err.publink.whole": "One file out of a public .zip: the server does not send parts of a file; {host} = the server.",
+  "err.publink.notZip": "Command line, --in: {name} = the file named, which is not an archive.",
   "err.publink.cancelled": "The user pressed Cancel while a public file was downloading.",
   "err.pack.growing": "{path} = the input whose size changed while it was read.",
   "warn.file.nameMz": "Warning of file items and file method (CLI, site, app): a mass in a sample or file name differs from every precursor the file holds. {name} = the name, {name_mz} = the nearest mass in it, {precursor} = the nearest precursor m/z, {delta} = precursor minus name mass; a notice, never a blocked result.",

@@ -75,9 +75,12 @@
   // «Open link» (public-link.js): the engine of the app asks the archives, so no request leaves the page
   window.MZLAB_PUBLIC = {
     list: async link => JSON.parse(await T.core.invoke("public_list", { link })),
+    look: async name => JSON.parse(await T.core.invoke("public_look", { name })),
     get: async (runs, on) => {
+      /** @type {Map<string | null, string[]>} the runs of the record and the ones of each archive of it */ const by = new Map();
+      for (const r of runs) by.set(r.zip || null, [...by.get(r.zip || null) || [], r.name]);
       const off = await T.event.listen("public-got", ev => on(ev.payload));
-      try { return (await T.core.invoke("public_open", { names: runs.map(r => r.name) })).map(toFile); } finally { off(); }
+      try { return (await T.core.invoke("public_open", { asked: [...by].map(([zip, names]) => ({ zip, names })) })).map(toFile); } finally { off(); }
     },
     stop: () => { T.core.invoke("public_stop").catch(() => {}); },
   };

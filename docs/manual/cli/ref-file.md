@@ -453,7 +453,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema o
 Public files by link.
 
 ```
-mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force]
+mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE.zip] [--file NAME] [--all] [--force]
 ```
 
 | Argument | Kind | Required |
@@ -464,10 +464,11 @@ mzlab-cli file fetch LINK (--dry-run | --out DIR) [--file NAME] [--all] [--force
 |---|---|---|
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |
+| `--in` | path | files, folders |
 | `--file` | string | file name |
 | `--all` | bool | every MS level |
 | `--force` | bool | replace |
 
 Output: Text, schema `public-files/1`.
 
-Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
