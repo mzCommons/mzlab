@@ -114,6 +114,7 @@
   },
   "SYNTH-DAMAGE-TOLD": {
     "branch": "claude/project-thread-9rgeur",
+    "checkout": "fac2707d2e0546ebb05146db479d6292",
     "created": 1798458502,
     "expires": 1798487302,
     "lease": 28800,
