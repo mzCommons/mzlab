@@ -39,6 +39,24 @@
     ],
     "seen": 1798500251
   },
+  "DRAW-EXPORT-DOT-TEXT": {
+    "branch": "claude/project-thread-kcg8lz",
+    "created": 1798501189,
+    "expires": 1798511989,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/disegno-indigo.js",
+      "mzlab/web/disegno-testo.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/contesto/draw.json",
+      "mzlab/web/lang/en/draw.js",
+      "mzlab/web/vendor/README.md",
+      "tests_e2e/e2e_draw_text_export.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1798501189
+  },
   "FLOW-CONDITIONS": {
     "branch": "claude/project-thread-6dba75",
     "checkout": "a6a03b27f6464de493767bdf150e87f9",
