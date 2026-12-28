@@ -1,6 +1,7 @@
 {
   "IMS-MS2-PARITY": {
     "branch": "codex/ms2-parity-8586",
+    "checkout": "6f6e79db1d88468eb91e06a6a2ebc69c",
     "created": 1798476607,
     "expires": 1798491007,
     "lease": 14400,
