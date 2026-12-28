@@ -167,12 +167,28 @@
       ${GetOptions} $R8 "/R" $R9
       ${IfNot} ${Errors}
       ${AndIf} $MzlabOwn = 0
+        FileOpen $R9 "C:\watch\who.txt" a
+        FileSeek $R9 0 END
+        FileWrite $R9 "MARK before RunAsUser$\r$\n"
+        FileClose $R9
         nsis_tauri_utils::RunAsUser "${executablePath}" ""
+        FileOpen $R9 "C:\watch\who.txt" a
+        FileSeek $R9 0 END
+        FileWrite $R9 "MARK after RunAsUser$\r$\n"
+        FileClose $R9
       ${EndIf}
     !endif
     ${IfNot} ${Silent}
     ${AndIf} $MzlabAsked <> -1
+        FileOpen $R9 "C:\watch\who.txt" a
+        FileSeek $R9 0 END
+        FileWrite $R9 "MARK before MessageBox$\r$\n"
+        FileClose $R9
       MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST $MzlabStop
+        FileOpen $R9 "C:\watch\who.txt" a
+        FileSeek $R9 0 END
+        FileWrite $R9 "MARK after MessageBox$\r$\n"
+        FileClose $R9
     ${EndIf}
     Abort $MzlabStop
   ${EndIf}
