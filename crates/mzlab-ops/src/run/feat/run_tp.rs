@@ -9,7 +9,6 @@ use mzlab_core::elements;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::idxread::{Index, ReadAt};
 use mzlab_core::json::{parse, Out, Value};
-use mzlab_feat::evid::parent_at::{places, t0_files};
 use mzlab_feat::hypo::m2obs::M2Obs;
 use mzlab_feat::hypo::{
     biot, generate, m2obs, HypoParams, Imported, Inputs, Registry, Rules, Structure, ADDUCTS,
@@ -17,8 +16,8 @@ use mzlab_feat::hypo::{
 use mzlab_feat::recipe::Recipe;
 use mzlab_feat::series_parent;
 use mzlab_feat::slabs::Stored;
-use mzlab_feat::store::{read_table_from, Slice};
-use mzlab_feat::tp::{TpRoles, OFFSET_MAX};
+use mzlab_feat::store::Slice;
+use mzlab_feat::tp::TpRoles;
 use std::collections::BTreeSet;
 
 // `lib.rs` is at its line limit, so the Dig inputs of `tp.dig_lr` (shared by the CLI and the browser) hang here.
@@ -248,22 +247,15 @@ fn parent_mz(p: &LinkParent, adduct: &str) -> Result<f64> {
     Ok(parent.mz)
 }
 
-/// The retention time of the parent when the file does not say it: the strongest row of the table with its ion within 5 ppm (on a unit-resolution
-/// table, within the offset the low-resolution Dig accepts for the parent, `OFFSET_MAX` Da) among the best places (`parent_at::places`: in the files `t0`
-/// first, and as a member of the row of its own fragment when no row has it as reference ion).
+#[path = "parent_check.rs"]
+mod parent_check;
+#[cfg(test)]
 fn parent_rt(table: &[u8], mz: f64, t0: &[usize]) -> Result<f64> {
-    let (t, meta) = read_table_from(&mut Slice(table), table.len() as u64)?;
-    let unit = meta
-        .get("recipe")
-        .and_then(Value::str)
-        .is_some_and(mzlab_feat::recipe::is_unit_text);
-    let tol = if unit { OFFSET_MAX } else { mz * 5e-6 };
-    let total = |r: usize| -> f64 { (0..t.n_files).filter_map(|k| t.measured(r, k)).sum() };
-    let best = places(&t, mz, tol, None, t0)
-        .into_iter()
-        .max_by(|a, b| total(a.row).total_cmp(&total(b.row)));
-    best.map(|p| p.rt)
-        .ok_or_else(|| Error::new("err.flow.link.parent").with("mz", mz))
+    let roles = TpRoles {
+        t0: t0.to_vec(),
+        ..TpRoles::default()
+    };
+    parent_check::resolve(table, mz, None, &roles)
 }
 
 /// The default parameters of `tp.generate` under the polarity and resolution of the recipe.
@@ -444,8 +436,7 @@ pub fn link_evidence<I: ReadAt>(
         .adduct
         .unwrap_or(if polarity < 0 { "[M-H]-" } else { "[M+H]+" });
     let mz = parent_mz(p, adduct)?;
-    let rt =
-        p.rt.map_or_else(|| parent_rt(table, mz, &t0_files(&roles.minutes)), Ok)?;
+    let rt = parent_check::resolve(table, mz, p.rt, roles)?;
     let hypo = run::hypotheses_stored_with(
         series_of.indexes,
         series_of.peaks,
