@@ -12,5 +12,17 @@
       "crates/mzlab-core/tests/composition_ions.rs"
     ],
     "seen": 1798470673
+  },
+  "LIP-QUANT-PANEL": {
+    "branch": "claude/project-thread-8svdvi",
+    "created": 1798471013,
+    "expires": 1798499813,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/variable_classes.rs",
+      "crates/mzlab-ops/src/run/table/curve_unit_tests.rs"
+    ],
+    "seen": 1798471013
   }
 }
