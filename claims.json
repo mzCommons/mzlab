@@ -66,6 +66,7 @@
   },
   "PANEL-FILE-FOCUS": {
     "branch": "codex/panel-file-focus-9002",
+    "checkout": "26cecb5d31674effba30a506fc39fa12",
     "created": 1798495421,
     "expires": 1798509821,
     "lease": 14400,
