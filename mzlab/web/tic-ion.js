@@ -59,9 +59,7 @@
       g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore();
     }
     const text = I18N.t("tic.ion", { v: w.mz.toFixed(HR.isHr(s._f, s._f.lv) ? 4 : 1) }), x = a.X(w.rt);
-    // the box of the pointer covers the plot: the ion is its last line (no div: those are the rows of the files), else it is written beside the line
-    if (!w.line && p.tip && !p.tip.hidden) { p.tip.querySelector(".tic-ion-mz")?.remove(); const b = document.createElement("b"); b.className = "tic-ion-mz"; b.style.display = "block"; b.textContent = text; p.tip.append(b); }
-    else label(g, a, x, text);
+    if (w.line) label(g, a, x, text);      // under the pointer the box holds the time alone (owner, 28 Dec 2026)
     const h = w.line && p.ch; if (h) h.setAttribute("aria-valuetext", `${(h.getAttribute("aria-valuetext") || "").split(", m/z")[0]}, ${text}`);
     p._tion = { mz: w.mz, i: w.i, y: t.y[k] }; done(w);
   }
