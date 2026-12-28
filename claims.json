@@ -63,5 +63,17 @@
       "tests/dati/role_words.json"
     ],
     "seen": 1798494971
+  },
+  "PBAR-DISABLED-FOCUS": {
+    "branch": "codex/pbar-disabled-focus-9082",
+    "created": 1798496178,
+    "expires": 1798510578,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/app-pbar.css",
+      "tests_e2e/e2e_pbar_phone.py"
+    ],
+    "seen": 1798496178
   }
 }
