@@ -52,6 +52,7 @@
   },
   "UI-ROLLOUT-TABLE": {
     "branch": "codex/table-menu-9079",
+    "checkout": "f784d0d788ef4038951c0df6e3bf3c8b",
     "created": 1798478301,
     "expires": 1798492701,
     "lease": 14400,
