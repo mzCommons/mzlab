@@ -47,19 +47,5 @@
       "tests_e2e/e2e_normative_screen.py"
     ],
     "seen": 1798485708
-  },
-  "UI-ROLLOUT-CHART": {
-    "branch": "codex/chart-menu-9078",
-    "checkout": "f16994ce639b4a748b18b5ec86345e20",
-    "created": 1798484889,
-    "expires": 1798499289,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/pbar.js",
-      "tests_e2e/e2e_menu_coerenti.py"
-    ],
-    "seen": 1798484889
   }
 }
