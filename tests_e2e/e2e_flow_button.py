@@ -354,6 +354,20 @@ def check_full_disk(pg, modal, start, desktop):
     modal.get_by_role("button", name="New run").click()
 
 
+def check_progress_text(running):
+    assert running.evaluate("""bar => {
+        const text = bar.querySelector("p"), step = text.querySelector("strong");
+        const original = step.textContent;
+        try {
+            step.textContent = "SampleGroup".repeat(6) + ": " + original;
+            return text.scrollWidth <= text.clientWidth + 1 &&
+                text.getBoundingClientRect().right <= bar.querySelector("button").getBoundingClientRect().left;
+        } finally {
+            step.textContent = original;
+        }
+    }"""), "long group names must wrap before Cancel"
+
+
 def check_run(pg, page, modal, start, desktop):
     study(modal)
     modal.locator(".flow-goal select").select_option("[M+Na]+")
@@ -373,6 +387,7 @@ def check_run(pg, page, modal, start, desktop):
     expect(running.locator("output")).to_have_text("40 %")
     assert abs(running.get_by_role("progressbar").evaluate("p => p.value") - 0.4) < 1e-9
     assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    check_progress_text(running)
     check_drawing(pg, page)
     # The same five steps say how far the run is.
     steps = page.get_by_role("list", name="Flow steps").get_by_role("listitem")
@@ -382,6 +397,7 @@ def check_run(pg, page, modal, start, desktop):
     # The run goes on in Data; the bar says when it ends and leads back.
     pg.evaluate("setView('data')")
     expect(pg.locator("body > #flow-running")).to_be_in_viewport(ratio=0.99)
+    check_progress_text(running)
     expect(running.locator("output")).to_have_text("80 %")
     pg.evaluate("setView('flow')")
     expect(page.locator("#flow-running")).to_have_count(1)
