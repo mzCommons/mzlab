@@ -150,7 +150,7 @@ fn a_described_table_reads_events_of_several_lengths() {
     assert!(scans[2].filtro.ends_with(tail), "{}", scans[2].filtro);
 }
 
-/// Proton transfer (flag 17) and ETD (flag 9) store a reaction time where the other steps have an energy: every step keeps its window, the time
+/// Proton transfer (flag 17), ETD (flag 9) and UVPD (flag 23) store a reaction time where the other steps have an energy: every step keeps its window, the time
 /// stays in the filter string and is never written as a collision energy.
 #[test]
 fn a_reaction_time_is_not_a_collision_energy() {
@@ -178,6 +178,7 @@ fn a_reaction_time_is_not_a_collision_energy() {
         event(2, &[etd]),
         event(3, &[ptr, hcd]),
         both,
+        event(2, &[step(812.5, 4.0, 40.0, 23)]),
     ];
     let mut l = open(file(&events, |_, e| e.v66_counted()));
     let filter = l.index(0).unwrap()[3].filtro.clone();
@@ -219,4 +220,11 @@ fn a_reaction_time_is_not_a_collision_energy() {
         steps(4),
         [(Some(812.5), Some(2.0), term("MS:1000598"), Some(15.0))]
     );
+    assert_eq!(
+        steps(5),
+        [(Some(812.5), Some(2.0), term("MS:1003246"), None)]
+    );
+    let filter = l.index(0).unwrap()[5].filtro.clone();
+    let tail = " Full ms2 812.5000@uvpd40.00 [100.0000-900.0000]";
+    assert!(filter.ends_with(tail), "{filter}");
 }

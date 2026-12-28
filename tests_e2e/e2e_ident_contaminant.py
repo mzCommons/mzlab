@@ -69,7 +69,7 @@ try:
             assert "not checked" not in pg.inner_text("#li-st"), pg.inner_text("#li-st")
             pg.evaluate("document.querySelector('#libwhat').close()")
             ask = "(q => LIB.call('match', {peaks: q[0], prec: q[1], pol: 1, tol: {v: 10, unit: 'ppm'}, frag: 0.01, top: 1, noCont: true}).then(r => JSON.parse(r.text).compounds.map(c => c.name)))"
-            assert pg.evaluate(ask, [PEAKS, 300.1]) in (["Plain compound"], ["Plastic agrees"]), "a hit of the first group"
+            assert sorted(pg.evaluate(ask, [PEAKS, 300.1])) == ["Plain compound", "Plastic agrees"], "the hits of the first group: two with the same score are both kept"
             assert pg.evaluate(ask, [OTHER, 716.1]) == ["Filler 16"], "a hit of the last group"
             pg.evaluate("window._call = LIB.call; LIB.call = async (c, ...a) => { const r = await _call(c, ...a); return c === 'searchAll' ? {...r, contMissed: 3} : r; }; null")
             pg.evaluate("LIB.identifyAll(E.files.find(f=>f.kind==='ms2').k)"); pg.wait_for_function("document.querySelector('#li-st').textContent.includes('known contaminants not checked for 3 MS2')", timeout=60000)
