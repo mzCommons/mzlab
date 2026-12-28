@@ -45,7 +45,7 @@ const ESC = (() => {
   // Safari gives no focus to a button that is clicked: the button is noted here, so the dialog it opens gives the focus back to it
   document.addEventListener("click", e => note(e.target instanceof Element ? e.target.closest("button") : null), true);
   document.addEventListener("close", e => {
-    if (!(e.target instanceof HTMLDialogElement)) return;
+    if (!(e.target instanceof HTMLDialogElement) || e.target.dataset.page) return;      // a part of the Flow page, never over it: what follows it takes the focus
     setTimeout(() => {
       const a = document.activeElement;
       if ((a && a !== document.body && seen(a)) || [...document.querySelectorAll("dialog[open]")].some(d => d.getClientRects().length)) return;      // one left open in a hidden section is not in sight

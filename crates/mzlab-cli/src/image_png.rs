@@ -75,10 +75,10 @@ impl Grid {
         let axis = |key: &str| {
             let a = &v[key];
             let n = usize::try_from(a["n"].as_u64()?).ok()?;
-            let step = if v["unit"] == "mm" {
-                a["step"].as_f64()?
-            } else {
-                1.
+            let step = match v["pixel"][key].as_f64() {
+                Some(size) => a["step"].as_f64()? * size,
+                None if v["unit"] == "mm" => a["step"].as_f64()?,
+                None => 1.,
             };
             let span = n as f64 * step;
             ((1..=LIMIT).contains(&n) && span.is_finite() && span > 0.).then_some((n, span))
@@ -199,6 +199,37 @@ fn chunk(out: &mut Vec<u8>, key: &[u8; 4], data: &[u8]) {
     out.extend_from_slice(&mzlab_core::zip::crc32(&out[start..]).to_be_bytes());
 }
 
+/// What the image shows and how it was made, for whoever finds the file alone: the answer without its arrays. No file name (`png-meta.js` has the same rule).
+fn texts(v: &serde_json::Value) -> [(&'static str, String); 3] {
+    let mut what = v.clone();
+    if let Some(m) = what.as_object_mut() {
+        for k in ["data", "raw", "scan", "rt"] {
+            m.remove(k);
+        }
+    }
+    [
+        ("Title", "Ion image".into()),
+        ("Description", what.to_string()),
+        ("Software", format!("mzLab {}", env!("CARGO_PKG_VERSION"))),
+    ]
+}
+
+/// The text of a PNG chunk is Latin-1: any other character (a compound name) is an escape of the JSON.
+fn latin(text: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(text.len());
+    for c in text.chars() {
+        if c.is_ascii() {
+            out.push(c as u8);
+        } else {
+            let mut two = [0; 2];
+            for u in c.encode_utf16(&mut two) {
+                out.extend(format!("\\u{u:04x}").bytes());
+            }
+        }
+    }
+    out
+}
+
 pub(super) fn render(answer: &str) -> Result<Vec<u8>, String> {
     let v: serde_json::Value = serde_json::from_str(answer).map_err(|e| e.to_string())?;
     let grid = Grid::read(&v).ok_or("invalid ion image dimensions")?;
@@ -207,6 +238,7 @@ pub(super) fn render(answer: &str) -> Result<Vec<u8>, String> {
         .and_then(mzlab_core::json::decode_f32)
         .filter(|d| d.len() == grid.nx * grid.ny && !d.iter().any(|v| v.is_infinite()))
         .ok_or("invalid ion image raster")?;
+    let texts = texts(&v);
     drop(v);
     let mut z = ZlibEncoder::new(Vec::new(), Compression::fast());
     z.write_all(&raster(&grid, &data))
@@ -218,59 +250,18 @@ pub(super) fn render(answer: &str) -> Result<Vec<u8>, String> {
     header[8..10].copy_from_slice(&[8, 6]); // 8-bit RGBA
     let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
     chunk(&mut png, b"IHDR", &header);
+    for (key, text) in &texts {
+        chunk(
+            &mut png,
+            b"tEXt",
+            &[key.as_bytes(), &[0], &latin(text)[..]].concat(),
+        );
+    }
     chunk(&mut png, b"IDAT", &compressed);
     chunk(&mut png, b"IEND", &[]);
     Ok(png)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn physical_steps_change_only_millimetre_aspect() {
-        let mut v = serde_json::json!({"unit":"mm","x":{"n":4,"step":1},"y":{"n":2,"step":4}});
-        let mm = Grid::read(&v).unwrap();
-        assert_eq!((mm.width, mm.height), (256, 512));
-        v["unit"] = "px".into();
-        let px = Grid::read(&v).unwrap();
-        assert_eq!((px.width, px.height), (512, 256));
-    }
-
-    #[test]
-    fn png_keeps_holes_zero_and_row_order() {
-        use std::io::Read;
-        // Little-endian float32: NaN, 0, 1, 2.
-        let bytes =
-            render(r#"{"unit":"px","x":{"n":2},"y":{"n":2},"data":"AADAfwAAAAAAAIA/AAAAQA=="}"#)
-                .unwrap();
-        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
-        let len = u32::from_be_bytes(bytes[33..37].try_into().unwrap()) as usize;
-        let mut rows = vec![];
-        flate2::read::ZlibDecoder::new(&bytes[41..41 + len])
-            .read_to_end(&mut rows)
-            .unwrap();
-        let pixel = |x: usize, y: usize| {
-            let p = y * (1 + 4 * (512 + GUTTER)) + 1 + 4 * x;
-            &rows[p..p + 4]
-        };
-        assert_eq!(pixel(0, 0)[3], 0);
-        assert_eq!(pixel(256, 0), [68, 2, 85, 255]);
-        assert_eq!(pixel(256, 256), [253, 231, 37, 255]);
-        assert_eq!(pixel(520, 8), pixel(256, 256));
-        assert_eq!(pixel(520, 187), pixel(256, 0));
-        assert_eq!(pixel(538, 8), [27, 35, 47, 255]);
-    }
-
-    #[test]
-    fn scale_samples_only_positive_values_and_clips_outliers() {
-        assert_eq!(reference(&[0., f32::NAN]), 1.);
-        let mut values = vec![3.; 1000];
-        values.extend([0., f32::NAN, 100.]);
-        assert_eq!(reference(&values), 3.);
-        let long: Vec<_> = (1..=20000).map(|x| x as f32).collect();
-        assert_eq!(reference(&long), 19901.);
-        assert_eq!(index(100., 3.), 255);
-        assert_eq!(index(1.5, 3.), 128);
-    }
-}
+#[path = "image_png_tests.rs"]
+mod tests;
