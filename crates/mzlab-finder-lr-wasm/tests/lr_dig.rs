@@ -159,7 +159,10 @@ fn a_candidate_says_the_measured_difference_and_what_its_formula_is() {
     assert_eq!(oxidised["balance"]["kind"], "gain");
     assert!((oxidised["observed_delta_mz"].as_f64().unwrap() - 16.0).abs() < 0.2);
     let seen = oxidised["observed_mz"].as_f64().unwrap();
-    assert!((seen - oxidised["mz"].as_f64().unwrap()).abs() > 0.1, "{seen}");
+    assert!(
+        (seen - oxidised["mz"].as_f64().unwrap()).abs() > 0.1,
+        "{seen}"
+    );
     for r in rows.iter().filter(|r| r["kind"] == "unexpected") {
         assert!(r["formula_basis"].is_null() && r["balance"].is_null());
         assert!(r["observed_delta_mz"].is_number());
