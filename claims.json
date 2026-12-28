@@ -75,19 +75,5 @@
       "crates/mzlab-feat/tests/interp_comparability.rs"
     ],
     "seen": 1798393473
-  },
-  "TP-GAS-PATH-8986": {
-    "branch": "codex/gas-path-8986",
-    "checkout": "f0d73334ef4a4e898c7a8da28570c561",
-    "created": 1798434197,
-    "expires": 1798448597,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "crates/mzlab-feat/src/chem/loss_report.rs",
-      "crates/mzlab-feat/src/chem/loss_report/observed.rs",
-      "crates/mzlab-feat/tests/chem_rules.rs"
-    ],
-    "seen": 1798434197
   }
 }
