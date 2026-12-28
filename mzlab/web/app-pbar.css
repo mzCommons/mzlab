@@ -74,9 +74,9 @@ html.sito-nodl #dlrow{display:none}   /* set by sito.js in the head: help.js rem
 #tools{overflow-y:hidden}   /* a bar that scrolls sideways must not scroll up and down: with the pointer over it the wheel moved its content and cut it, instead of the page */
 #v-workspace[data-work=panels] #tools{position:sticky;top:var(--hh,40px);z-index:5600;background:var(--bg);box-shadow:0 4px 0 var(--bg)}
 /* Allow the last active chart to scroll clear of the first results rows
-   before bringUp runs. The hidden card takes over this space when opened. */
+   before bringUp runs. Keep the same scroll range for a short first row. */
 @media screen {
-  #v-workspace[data-work=panels] > #dpanels:has(> .pnl.act:is(.xic,.chrom,.mrm)):has(+ #manint[hidden])::after {
+  #v-workspace[data-work=panels] > #dpanels:has(> .pnl.act.integrating)::after {
     content:"";position:absolute;top:100%;left:0;width:1px;height:150px;pointer-events:none
   }
 }

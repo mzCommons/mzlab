@@ -44,7 +44,20 @@ function chartKeys(p) {
     e.preventDefault(); e.stopPropagation(); kbdMenu(p);
   });
 }
+// Keep the scroll room in sync even when a tool is restored without a toolbar click.
+/** @param {Pannello} p */
+function trackIntegrationMode(p) {
+  let mode = p.imode;
+  const sync = () => p.el.classList.toggle("integrating", mode === "auto" || mode === "man");
+  Object.defineProperty(p, "imode", {
+    configurable: true, enumerable: true,
+    get() { return mode; },
+    set(value) { mode = value; sync(); }
+  });
+  sync();
+}
 function attach(p) {
+  if (p._mode) trackIntegrationMode(p);
   const cv = p.cv;
   let drag = null;
   // pixel -> axis value, always inside the real range of the data (no negative RT, nothing beyond the last scan): selection, zoom, integration, cursor
