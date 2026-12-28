@@ -74,7 +74,7 @@ function dialog() {
     d.addEventListener("keydown", e => { const dl = /** @type {HTMLElement} */ (e.target).closest("details#lw-dl");
       if (!dl || !["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
       const rows = [...dl.querySelectorAll("button")], i = rows.findIndex(b => b === e.target), n = rows.length;
-      if (!n || (i < 0 && !e.key.startsWith("Arrow"))) return;
+      if (!n || (i < 0 && !(e.key || "").startsWith("Arrow"))) return;
       e.preventDefault(); e.stopPropagation(); dl.setAttribute("open", "");
       const next = e.key === "ArrowDown" ? (i + 1) % n : (Math.max(i, 0) + n - 1) % n;
       rows[e.key === "Home" ? 0 : e.key === "End" ? n - 1 : next].focus();
