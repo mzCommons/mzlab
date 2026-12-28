@@ -72,3 +72,16 @@ fn only_observed_blanks_can_contradict_the_baseline() {
         Decision::NoObservedBaseline
     );
 }
+
+#[test]
+fn incomplete_treatment_is_not_a_flat_curve() {
+    for kind in [CELL_ABSENT, CELL_NA, CELL_TARGETED, CELL_FILLED] {
+        for index in [2, 3] {
+            let mut state = [CELL_DETECTED; 4];
+            state[index] = kind;
+            let result = check(1, state, [100., 1., 100., 100.], 1.);
+            assert_eq!(result.decision, Decision::IncompleteTreatment);
+            assert_eq!(result.treated.len(), 2);
+        }
+    }
+}
