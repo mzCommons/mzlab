@@ -19,6 +19,7 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 - In Flow, «Last results» opened with the keyboard gives the focus to the title of the results.
 - After an MRM integration the buttons of the panel stay below the bar at the top when the page scrolls. They went under it.
 - In the guided tour, «Next» stays in the window when the panels move.
+- **On Windows an update closes only mzLab.** The installer could close by force another program that was reading the mzLab program file. When a program keeps that file locked, the installer now stops with a message before it changes anything. After an update started from the app, the installed version opens again.
 
 ## [1.4.0] - 2026-12-28
 
