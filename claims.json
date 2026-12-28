@@ -1,18 +1,4 @@
 {
-  "AG-QUANT-SPEED": {
-    "branch": "ag/quant-speed",
-    "created": 1798473361,
-    "expires": 1798487761,
-    "lease": 14400,
-    "owner": "Antigravity",
-    "paths": [
-      "crates/mzlab-core/src/wiff/dad_ops.rs",
-      "crates/mzlab-core/src/wiff/dad_peaks.rs",
-      "crates/mzlab-core/src/wiff/dad_uv.rs",
-      "crates/mzlab-feat/src/quant_targets/trace.rs"
-    ],
-    "seen": 1798473361
-  },
   "FLOW-STUDY-PARENT": {
     "branch": "codex/parent-evidence-9068",
     "checkout": "dc3ebf94c1714eedbde6f3b78895be6a",
