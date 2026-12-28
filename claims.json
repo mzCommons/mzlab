@@ -1,6 +1,7 @@
 {
   "GLY-ANNOTATION": {
     "branch": "claude/project-thread-5jtfl0",
+    "checkout": "1500f5de5da74378808fa0fe01545bde",
     "created": 1798465979,
     "expires": 1798480379,
     "lease": 14400,
