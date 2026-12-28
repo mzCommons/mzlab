@@ -147,161 +147,36 @@ fn molecular_ceiling_removes_only_locants_from_oxygenated_bases() {
     assert_eq!(rows[3]["bondPositions"], json!(["4E", ""]));
 }
 
-/// (reported name, reported level, structure level, standard name). A null name means none can be written honestly.
-const NAMES: [(&str, &str, &str, Option<&str>); 46] = [
-    ("PC", "", "class", Some("PC")),
-    ("PC 16:0/18:1(9Z)", "class", "class", Some("PC")),
-    (
-        "PC 16:0/18:1(9Z)",
-        "species_level",
-        "species",
-        Some("PC 34:1"),
-    ),
-    (
-        "PC 16:0/18:1(9Z)",
-        "molec_species_level",
-        "molecular",
-        Some("PC 16:0_18:1"),
-    ),
-    (
-        "PC 16:0/18:1(9Z)",
-        "Molecular species level",
-        "molecular",
-        Some("PC 16:0_18:1"),
-    ),
-    (
-        "PC 16:0/18:1(9Z)",
-        "sn-position level",
-        "sn",
-        Some("PC 16:0/18:1"),
-    ),
-    ("PC 16:0/18:1(9Z)", "", "sn", Some("PC 16:0/18:1(9Z)")),
-    ("PC 18:1/16:0", "", "sn", Some("PC 18:1/16:0")),
-    ("PC 18:1_16:0", "", "molecular", Some("PC 16:0_18:1")),
-    (
-        "TG 18:2_18:1_16:0",
-        "",
-        "molecular",
-        Some("TG 16:0_18:1_18:2"),
-    ),
-    // Ethers. A species name cannot hold the vinyl bond, a proven one can.
-    ("PC 18:1_O-16:0", "", "molecular", Some("PC O-16:0_18:1")),
-    ("PC O-16:0/18:1", "species", "species", Some("PC O-34:1")),
-    ("PC O-16:0_O-18:1", "species", "species", Some("PC dO-34:1")),
-    ("PC dO-34:1", "", "species", Some("PC dO-34:1")),
-    ("PE P-16:0_18:1", "", "molecular", Some("PE P-16:0_18:1")),
-    (
-        "PE P-16:0_18:1",
-        "species_level",
-        "species",
-        Some("PE O-34:2"),
-    ),
-    ("PE P-34:1", "", "species", Some("PE P-34:1")),
-    ("PE P-34:1", "species_level", "species", Some("PE O-34:2")),
-    ("LPE P-16:0", "species_level", "species", Some("LPE O-16:1")),
-    // Vacant positions make the order of the others known.
-    ("LPC 16:0/0:0", "", "sn", Some("LPC 16:0/0:0")),
-    ("LPC 0:0/16:0", "", "sn", Some("LPC 0:0/16:0")),
-    (
-        "LPC 0:0/16:0",
-        "molec_species_level",
-        "molecular",
-        Some("LPC 16:0"),
-    ),
-    ("MG 0:0/18:0/0:0", "", "sn", Some("MG 0:0/18:0/0:0")),
-    ("DG 18:1/16:0/0:0", "", "sn", Some("DG 18:1/16:0/0:0")),
-    (
-        "DG 18:1/16:0/0:0",
-        "molecular",
-        "molecular",
-        Some("DG 16:0_18:1"),
-    ),
-    ("DG 18:1/16:0", "", "molecular", Some("DG 16:0_18:1")),
-    (
-        "BMP 16:0/0:0/18:1/0:0",
-        "",
-        "sn",
-        Some("BMP 16:0/0:0/18:1/0:0"),
-    ),
-    (
-        "LCL 18:1/18:2/18:2/0:0",
-        "",
-        "sn",
-        Some("LCL 18:1/18:2/18:2/0:0"),
-    ),
-    (
-        "CL 18:2_18:1_18:2_18:2",
-        "",
-        "molecular",
-        Some("CL 18:1_18:2_18:2_18:2"),
-    ),
-    (
-        "CL 18:1/18:2/18:2/18:2",
-        "species",
-        "species",
-        Some("CL 72:7"),
-    ),
-    // Sphingoid bases: the old letters and the oxygen counts are one notation.
-    ("Cer d18:1/16:0", "", "molecular", Some("Cer 18:1;O2/16:0")),
-    (
-        "Cer 18:1;2O/16:0",
-        "",
-        "molecular",
-        Some("Cer 18:1;O2/16:0"),
-    ),
-    (
-        "Cer t18:0/24:0;O",
-        "",
-        "molecular",
-        Some("Cer 18:0;O3/24:0;O"),
-    ),
-    (
-        "Cer t18:0/24:0;O",
-        "species",
-        "species",
-        Some("Cer 42:0;O4"),
-    ),
-    ("Cer m18:1/16:0", "species", "species", Some("Cer 34:1;O")),
-    ("SM d34:1", "", "species", Some("SM 34:1;O2")),
-    (
-        "SM 18:1(4E);O2/16:0",
-        "molec_species_level",
-        "molecular",
-        Some("SM 18:1;O2/16:0"),
-    ),
-    (
-        "Hex2Cer 18:1;O2/16:0",
-        "",
-        "molecular",
-        Some("Hex2Cer 18:1;O2/16:0"),
-    ),
-    ("SPB 18:1;O2", "", "molecular", Some("SPB 18:1;O2")),
-    ("Cer 18:1/16:0", "", "molecular", None),
-    ("Cer 34:1", "", "species", None),
-    // Oxidised chains.
-    ("FA 18:1;O", "", "molecular", Some("FA 18:1;O")),
-    ("PC 16:0_20:4;2O", "species", "species", Some("PC 36:4;O2")),
-    ("CAR 18:1(9Z)", "species", "species", Some("CAR 18:1")),
-    ("CE 18:2", "", "molecular", Some("CE 18:2")),
-    ("PC 34:1 | PE 34:1", "", "ambiguous", None),
-];
+/// The versioned panel: name, reported level, structure level, standard name (empty where none can be written honestly).
+fn names() -> Vec<[&'static str; 4]> {
+    let rows: Vec<_> = include_str!("data/lipid_shorthand_v2.tsv")
+        .lines()
+        .skip(1)
+        .map(|l| l.split('\t').collect::<Vec<_>>().try_into().unwrap())
+        .collect();
+    assert_eq!(rows.len(), 46);
+    rows
+}
 
 #[test]
 fn the_standard_name_stops_at_the_supported_level() {
-    let rows = panel(&NAMES.map(|n| (n.0, n.1)));
-    for (r, (name, level, structure, shorthand)) in rows.iter().zip(NAMES) {
+    let names = names();
+    let cases: Vec<_> = names.iter().map(|n| (n[0], n[1])).collect();
+    for (r, [name, level, structure, shorthand]) in panel(&cases).iter().zip(names) {
         assert_eq!(r["structureLevel"], structure, "{name} at {level:?}");
-        assert_eq!(r["shorthand"].as_str(), shorthand, "{name} at {level:?}");
+        let wanted = Some(shorthand).filter(|s| !s.is_empty());
+        assert_eq!(r["shorthand"].as_str(), wanted, "{name} at {level:?}");
     }
 }
 
 /// A standard name read again gives itself and the same structure.
 #[test]
 fn the_standard_name_round_trips() {
-    let named = NAMES.map(|n| (n.3.unwrap_or("PC"), ""));
-    let (first, again) = (panel(&NAMES.map(|n| (n.0, n.1))), panel(&named));
-    for ((a, b), n) in first.iter().zip(&again).zip(NAMES) {
-        let Some(name) = n.3 else { continue };
+    let mut names = names();
+    names.retain(|n| !n[3].is_empty());
+    let cases: Vec<_> = names.iter().map(|n| (n[0], n[1])).collect();
+    let again: Vec<_> = names.iter().map(|n| (n[3], "")).collect();
+    for ((a, b), [.., name]) in panel(&cases).iter().zip(&panel(&again)).zip(names) {
         assert_eq!(b["shorthand"], name);
         for key in ["lipidClass", "totalCarbons", "totalDoubleBonds"] {
             assert_eq!(a[key], b[key], "{key} of {name}");
