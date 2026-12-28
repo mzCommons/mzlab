@@ -190,6 +190,7 @@ function reopenAs(id, rec) { const q = reopenPanel(rec); PANEL_REL.forEach(k => 
 /** The X of a panel: it closes at once and «Removed · Undo» opens it again, in its place and with its integrations, zoom and settings (history.js). @param {any} p */
 function closePanelWithUndo(p) {
   const snapshot = JSON.stringify(panelRec(p)), places = placesNow(), tab = p.tab;
+  const automatic = autoPlotHeight.get(p) === p.h;
   const pid = p.id, dda = p.dda, primary = dda != null && !p.extra && E.panels.find((/** @type {Pannello} */ x) => x.id === dda)?.duo === pid;
   const what = typeof p.title === "string" && p.title ? p.title : I18N.t("history.panel");
   const after = () => { relayout(); fitHost(); uiSave(); if (tabFiles("ms2").length) renderFileList(); };
@@ -197,7 +198,12 @@ function closePanelWithUndo(p) {
   let id = pid;      // the id, not the panel: a closed one must not live as long as the stack
   const chiudi = () => {
     const cur = E.panels.find((/** @type {Pannello} */ x) => x.id === (HISTORY ? HISTORY.idNow(id) : id)); if (!cur) return;
-    const had = holdsFocus([cur]); closePanel(cur); id = cur.id; if (!E.panels.length) untickAll(); after(); focusAfterClose(had);
+    // Slide neighbours into a gap. At the bottom, settle the refit before the next close target moves.
+    const last = cur.full && !E.panels.some((/** @type {Pannello} */ q) => q !== cur && q.full && q.tab === cur.tab && q.y >= cur.y);
+    const had = holdsFocus([cur]); closePanel(cur); id = cur.id; if (!E.panels.length) untickAll();
+    const settle = () => { after(); fitPlotHeightsNow(); };
+    if (last && window.TRANS) TRANS.jump(settle); else settle();
+    focusAfterClose(had);
   };
   chiudi();
   if (!HISTORY) return;
@@ -210,6 +216,7 @@ function closePanelWithUndo(p) {
       if (primary && survey && (survey.duo == null || survey.duo === q.id)) survey.duo = q.id;
       else q.extra = true;
     }
+    if (automatic) trackAutomaticPlots([q]);
     after(); ctl(q); redrawAll();
   } });
 }
