@@ -1,6 +1,7 @@
 {
   "DATA-MRM-STICKY": {
     "branch": "codex/data-mrm-sticky-9031",
+    "checkout": "e5a8f594cb034c35b544a2e67f188d31",
     "created": 1798423359,
     "expires": 1798437759,
     "lease": 14400,
