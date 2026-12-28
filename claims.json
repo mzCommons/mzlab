@@ -52,6 +52,7 @@
   },
   "FLOW-NOMINAL-TENTATIVE": {
     "branch": "claude/project-thread-3t1y31",
+    "checkout": "857c484fb5e443d8bb4b83fc5c7378aa",
     "created": 1798476319,
     "expires": 1798483519,
     "lease": 7200,
