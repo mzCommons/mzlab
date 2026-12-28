@@ -15,7 +15,7 @@
 - Calibration (object 516, tied to its spectrum by `Relations`): `Transformator` has `calibMode` (4 or 5), `alpha`, `beta`, `frequencyHigh`, `frequencyWidth` and `size`. They are c1, c2, c3, the highest frequency and the number of points of `Calibration::ft` (`brukerbaf/calib.rs`), the law of the FT-ICR BAF. The point 0 has the highest frequency. A spectrum with no calibration takes ML3, ML2, ML1, `SW_h`, `SI` and `Calmet` of its parameters, which repeat the same numbers. Another mode is refused: no mass is guessed.
 
 ## Losses
-A spectrum with a blob past the end of its file is counted as lost and the others are read. A container that is missing is `err.file.brukerNoBin` with its name.
+A spectrum with a blob past the end of its file is out of the index and counted as lost (`TRUNCATED`), and the others are read. A container that is missing is `err.file.brukerNoBin` with its name.
 
 ## Checks
 - `tests/bruker_mcf.rs` on `tests/common_mcf/icr.rs`, a writer of runs with invented numbers; `tests/test_lettori_parita_flex.py` compares the module with the CLI byte for byte; `tests/test_bruker_d.py` has the rule of the page.

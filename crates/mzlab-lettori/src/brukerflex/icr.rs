@@ -13,7 +13,7 @@ use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, SpectrumExtra};
 use mzlab_core::readers::{
     ChromatogramEntry, Fiducia, Field, FileSet, Format, Limits, Losses, Member, Reader,
-    ReaderEntry, Sample, ScanEntry, CONTRATTO, SPECTRUM_DAMAGED,
+    ReaderEntry, Sample, ScanEntry, CONTRATTO, TRUNCATED,
 };
 
 const UNITS: &str = "Arbitrary Intensity Units";
@@ -207,7 +207,8 @@ impl Reader for IcrReader {
     fn losses(&mut self, c: usize) -> Result<Losses> {
         self.one(c)?;
         let n = self.spectra.len();
-        Ok(Losses::of(n + self.missing, n, SPECTRUM_DAMAGED))
+        // they are out of the index: the engine of the site takes `SPECTRUM_DAMAGED` as scans that are in it with no points
+        Ok(Losses::of(n + self.missing, n, TRUNCATED))
     }
 
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {

@@ -12,7 +12,7 @@ mod common_sqlite;
 
 use common_mcf::icr::{image, mz, run, Shot, LINE, PEAK};
 use mzlab_core::error::Error;
-use mzlab_core::readers::{FileSet, Limits, Member, Reader, SPECTRUM_DAMAGED};
+use mzlab_core::readers::{FileSet, Limits, Member, Reader, TRUNCATED};
 use reader_text::mzml;
 
 type Members = Vec<(String, Vec<u8>)>;
@@ -121,10 +121,7 @@ fn a_cut_container_is_counted_and_damage_is_never_silent() {
     m[k].1.truncate(n - 200);
     let mut l = open(&m);
     let loss = l.losses(0).unwrap();
-    assert_eq!(
-        (loss.declared, loss.read, loss.cause),
-        (3, 2, SPECTRUM_DAMAGED)
-    );
+    assert_eq!((loss.declared, loss.read, loss.cause), (3, 2, TRUNCATED));
     m[k].1.truncate(400);
     assert!(try_open(&m).is_err());
 
