@@ -34,11 +34,27 @@ pub(super) fn resolve(table: &[u8], ion: f64, rt: Option<f64>, roles: &TpRoles) 
         None if roles.treated.is_empty() => Some(strongest(&t, ion, tol, &roles.t0)?),
         other => other,
     };
-    check(&t, ion, tol, rt, roles)
+    check(&t, ion, tol, rt, roles, unit)
 }
 
-fn check(t: &Aligned, ion: f64, tol: f64, rt: Option<f64>, roles: &TpRoles) -> Result<f64> {
-    let found = places(t, ion, tol, rt, &roles.t0);
+fn check(
+    t: &Aligned,
+    ion: f64,
+    tol: f64,
+    rt: Option<f64>,
+    roles: &TpRoles,
+    unit: bool,
+) -> Result<f64> {
+    let mut found = places(t, ion, tol, rt, &roles.t0);
+    // Match the unit-resolution product gate: the broad offset window can
+    // include distinct ions. Equal offsets still require a user choice.
+    if unit && found.len() > 1 {
+        let offset = |p: &mzlab_feat::evid::parent_at::Place| {
+            (p.member_mz.unwrap_or(t.mz[p.row]) - ion).abs()
+        };
+        let nearest = found.iter().map(offset).fold(f64::INFINITY, f64::min);
+        found.retain(|p| offset(p) == nearest);
+    }
     let candidate = match found.as_slice() {
         [] if rt.is_some() && !places(t, ion, tol, None, &roles.t0).is_empty() => {
             return Err(Error::new("err.flow.link.parentRetention"))
@@ -80,7 +96,7 @@ mod tests {
             minutes: vec![0., f64::NAN, 1., 2.],
             ..Default::default()
         };
-        let resolve = |t: &Aligned, rt| check(t, t.mz[0], 0.001, rt, &r).map_err(|e| e.key);
+        let resolve = |t: &Aligned, rt| check(t, t.mz[0], 0.001, rt, &r, false).map_err(|e| e.key);
         assert_eq!(resolve(&t, None).unwrap_err(), "err.flow.link.parentBlank");
         t.state[1] = CELL_FILLED;
         assert_eq!(resolve(&t, None).unwrap(), 1.);
@@ -102,6 +118,11 @@ mod tests {
             "err.flow.link.parentAmbiguous"
         );
         assert_eq!(resolve(&t, Some(1.4)).unwrap(), 1.4);
+        let unit = |t: &Aligned| check(t, t.mz[1], OFFSET_MAX, None, &r, true);
+        assert_eq!(unit(&t).unwrap_err().key, "err.flow.link.parentAmbiguous");
+        t.mz[1] += OFFSET_MAX / 2.;
+        assert_eq!(unit(&t).unwrap(), t.rt[1]);
+        t.mz[1] = t.mz[0];
         t.rt[1] = 4.;
         t.height = vec![1.; 8];
         t.width = vec![0.2; 8];
