@@ -71,10 +71,19 @@ fn losses_follow_what_the_fragment_holds() {
             .map(|f| f.loss)
             .collect::<Vec<_>>()
     };
-    assert_eq!(of(1), [None, Some("NH3")]);
+    assert_eq!(
+        of(1),
+        [None, Some("H2O"), Some("NH3")],
+        "the water of the free acid"
+    );
     assert_eq!(
         of(4),
         [None, Some("CH4OS"), Some("H2O"), Some("NH3")],
         "phosphotyrosine keeps its phosphate"
+    );
+    let (_, y) = fragments("AGK-[Amidated]", Series::Y, true);
+    assert!(
+        y.iter().all(|f| f.loss != Some("H2O")),
+        "an amide has no acid water"
     );
 }
