@@ -24,7 +24,7 @@ const BEFORE_WAITING: usize = 1 << 5;
 const LOOKS: [isize; 2] = [1_999_000, 2_100_000];
 
 #[link(name = "CoreFoundation", kind = "framework")]
-extern "C" {
+unsafe extern "C" {
     static kCFRunLoopCommonModes: *const c_void;
     fn CFRunLoopGetMain() -> *const c_void;
     fn CFRunLoopAddObserver(rl: *const c_void, observer: *const c_void, mode: *const c_void);
@@ -109,16 +109,22 @@ fn put(window: &AnyObject, y: f64) -> Option<(f64, f64)> {
 
 /// The close, minimise and zoom buttons.
 unsafe fn buttons(window: &AnyObject) -> Option<[&AnyObject; 3]> {
-    let one = |i: usize| -> Option<&AnyObject> {
-        let b: *const AnyObject = msg_send![window, standardWindowButton: i];
-        b.as_ref()
-    };
-    Some([one(0)?, one(1)?, one(2)?])
+    // SAFETY: the caller is on the main thread with live views
+    unsafe {
+        let one = |i: usize| -> Option<&AnyObject> {
+            let b: *const AnyObject = msg_send![window, standardWindowButton: i];
+            b.as_ref()
+        };
+        Some([one(0)?, one(1)?, one(2)?])
+    }
 }
 
 unsafe fn above(view: &AnyObject) -> Option<&AnyObject> {
-    let v: *const AnyObject = msg_send![view, superview];
-    v.as_ref()
+    // SAFETY: the caller is on the main thread with live views
+    unsafe {
+        let v: *const AnyObject = msg_send![view, superview];
+        v.as_ref()
+    }
 }
 
 impl Kept {
@@ -139,46 +145,49 @@ impl Kept {
     }
 
     unsafe fn place(&mut self) -> Option<(f64, f64)> {
-        let window = self.window.clone();
-        let mask: usize = msg_send![&*window, styleMask];
-        if mask & FULL_SCREEN != 0 {
-            return None;
-        }
-        let all = buttons(&window)?;
-        let bar = above(all[0])?;
-        let holder = above(bar)?;
-        let win: NSRect = msg_send![&*window, frame];
-        let [first, second] = [all[0], all[1]].map(|b| {
-            let f: NSRect = msg_send![b, frame];
-            f
-        });
-        let (light, step) = (first.size, second.origin.x - first.origin.x);
-        // the bar first: a light outside it is not drawn and takes no click
-        let tall = lights::bar(self.y, light.height);
-        let mut h: NSRect = msg_send![holder, frame];
-        if (h.size.height - tall).abs() > SAME
-            || (h.origin.y - (win.size.height - tall)).abs() > SAME
-        {
-            h.size.height = tall;
-            h.origin.y = win.size.height - tall;
-            let _: () = msg_send![holder, setFrame: h];
-            self.moves += 1;
-        }
-        for (i, b) in all.into_iter().enumerate() {
-            let now: NSRect = msg_send![b, frame];
-            let middle = NSPoint::new(
-                lights::left(i, step) + light.width / 2.0,
-                win.size.height - self.y,
-            );
-            let at: NSPoint =
-                msg_send![bar, convertPoint: middle, fromView: std::ptr::null::<AnyObject>()];
-            let to = NSPoint::new(at.x - light.width / 2.0, at.y - light.height / 2.0);
-            if (now.origin.x - to.x).abs() > SAME || (now.origin.y - to.y).abs() > SAME {
-                let _: () = msg_send![b, setFrameOrigin: to];
+        // SAFETY: the caller is on the main thread with live views
+        unsafe {
+            let window = self.window.clone();
+            let mask: usize = msg_send![&*window, styleMask];
+            if mask & FULL_SCREEN != 0 {
+                return None;
+            }
+            let all = buttons(&window)?;
+            let bar = above(all[0])?;
+            let holder = above(bar)?;
+            let win: NSRect = msg_send![&*window, frame];
+            let [first, second] = [all[0], all[1]].map(|b| {
+                let f: NSRect = msg_send![b, frame];
+                f
+            });
+            let (light, step) = (first.size, second.origin.x - first.origin.x);
+            // the bar first: a light outside it is not drawn and takes no click
+            let tall = lights::bar(self.y, light.height);
+            let mut h: NSRect = msg_send![holder, frame];
+            if (h.size.height - tall).abs() > SAME
+                || (h.origin.y - (win.size.height - tall)).abs() > SAME
+            {
+                h.size.height = tall;
+                h.origin.y = win.size.height - tall;
+                let _: () = msg_send![holder, setFrame: h];
                 self.moves += 1;
             }
+            for (i, b) in all.into_iter().enumerate() {
+                let now: NSRect = msg_send![b, frame];
+                let middle = NSPoint::new(
+                    lights::left(i, step) + light.width / 2.0,
+                    win.size.height - self.y,
+                );
+                let at: NSPoint =
+                    msg_send![bar, convertPoint: middle, fromView: std::ptr::null::<AnyObject>()];
+                let to = NSPoint::new(at.x - light.width / 2.0, at.y - light.height / 2.0);
+                if (now.origin.x - to.x).abs() > SAME || (now.origin.y - to.y).abs() > SAME {
+                    let _: () = msg_send![b, setFrameOrigin: to];
+                    self.moves += 1;
+                }
+            }
+            Some((step, light.width))
         }
-        Some((step, light.width))
     }
 }
 
