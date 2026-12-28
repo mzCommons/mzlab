@@ -28,8 +28,13 @@ pub(super) fn resolve(table: &[u8], ion: f64, rt: Option<f64>, roles: &TpRoles) 
         .and_then(Value::str)
         .is_some_and(mzlab_feat::recipe::is_unit_text);
     let tol = if unit { OFFSET_MAX } else { ion * 5e-6 };
-    let at = rt.map_or_else(|| strongest(&t, ion, tol, &roles.t0), Ok)?;
-    check(&t, ion, tol, Some(at), roles)
+    // A baseline-only lookup estimates retention from the strongest row.
+    // In a treatment series, intensity alone cannot resolve competing parents.
+    let rt = match rt {
+        None if roles.treated.is_empty() => Some(strongest(&t, ion, tol, &roles.t0)?),
+        other => other,
+    };
+    check(&t, ion, tol, rt, roles)
 }
 
 fn check(t: &Aligned, ion: f64, tol: f64, rt: Option<f64>, roles: &TpRoles) -> Result<f64> {
@@ -97,5 +102,19 @@ mod tests {
             "err.flow.link.parentAmbiguous"
         );
         assert_eq!(resolve(&t, Some(1.4)).unwrap(), 1.4);
+        t.rt[1] = 4.;
+        t.height = vec![1.; 8];
+        t.width = vec![0.2; 8];
+        t.apex_rt = vec![1., 1., 1., 1., 4., 4., 4., 4.];
+        let bytes = mzlab_feat::store::write_table(
+            &t,
+            &mzlab_feat::recipe::Recipe::default(),
+            &Default::default(),
+        );
+        assert_eq!(
+            super::resolve(&bytes, t.mz[0], None, &r).unwrap_err().key,
+            "err.flow.link.parentAmbiguous"
+        );
+        assert_eq!(super::resolve(&bytes, t.mz[0], Some(4.), &r).unwrap(), 4.);
     }
 }
