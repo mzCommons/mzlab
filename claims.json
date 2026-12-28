@@ -1,6 +1,7 @@
 {
   "EXP-SUSPECT-QC": {
     "branch": "claude/project-thread-hfedus",
+    "checkout": "d4623a4dd9954b13a6aee8f6c81e3c48",
     "created": 1798492355,
     "expires": 1798506755,
     "lease": 14400,
