@@ -88,6 +88,7 @@ struct Row {
     /// 1-based row of the table; 0 = not joined (the query id is in `source`).
     feature: usize,
     method: usize,
+    isomers: String,
     name: String,
     inchikey: String,
     formula: String,
@@ -161,6 +162,18 @@ fn level_rank(level: &str) -> Option<usize> {
         .position(|l| l.str() == Some(level))
 }
 
+// Keep the engine's RT-gated alternatives together, never as ranked hits.
+fn standard_isomers(row: &Value, standard: &Value) -> String {
+    let mut out = json::Out::default();
+    if row.get("level").and_then(Value::str) == Some("1")
+        && let Some(items) = standard.get("isomers")
+        && !items.arr().is_empty()
+    {
+        json::write_value(&mut out, items);
+    }
+    out.0
+}
+
 fn quote(s: &str, sep: char) -> String {
     let s = &*mzlab_core::csv_safe::safe_cell(s);
     if s.contains([sep, '"', '\n', '\r']) {
@@ -213,6 +226,7 @@ fn read_annot(file: Option<Named>, n: usize, rows: &mut Vec<Row>) -> Result<Vec<
             rows.push(Row {
                 feature: k,
                 method: 0,
+                isomers: standard_isomers(r, s),
                 name: text(s, "name"),
                 inchikey,
                 adduct: text(s, "adduct"),
@@ -303,6 +317,7 @@ fn read_screen(files: &[Named], n: usize, rows: &mut Vec<Row>) -> Result<()> {
                 rows.push(Row {
                     feature: joined.unwrap_or(0),
                     method: 3,
+                    isomers: String::new(),
                     name: text(c, "name"),
                     inchikey: text(c, "inchikey"),
                     formula: text(h, "formula"),
@@ -449,6 +464,11 @@ pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
     });
     let sep = p.separator;
     let mut csv = HEADER.join(&sep.to_string());
+    let has_isomers = rows.iter().any(|r| !r.isomers.is_empty());
+    if has_isomers {
+        csv.push(sep);
+        csv.push_str("standard_isomers");
+    }
     csv.push('\n');
     let (mut unjoined, mut last, mut rank) = (0, (usize::MAX, usize::MAX, ""), 0);
     for &i in &order {
@@ -485,6 +505,10 @@ pub fn export_made(p: &Params, inp: &Inputs) -> Result<Made> {
         let cells = cells_of(r, d, rank, &table);
         let line: Vec<String> = cells.iter().map(|c| quote(c, sep)).collect();
         csv.push_str(&line.join(&sep.to_string()));
+        if has_isomers {
+            csv.push(sep);
+            csv.push_str(&quote(&r.isomers, sep));
+        }
         csv.push('\n');
     }
     Ok(Made { csv, unjoined })
