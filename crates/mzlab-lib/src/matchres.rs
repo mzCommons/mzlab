@@ -60,6 +60,14 @@ pub struct PeakPair {
     pub frag_df: Option<f64>,
 }
 
+/// Indices into this spectrum's pairs and library arrays, in their original order.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FragmentEvidence {
+    pub library_polarity: i8,
+    pub supporting_pairs: Vec<usize>,
+    pub contradictory_absent: Vec<usize>,
+}
+
 /// One library spectrum matched to the query. `delta_mz` is query minus library precursor (the modification of an analogue), `delta_ppm` that over the
 /// library precursor; `of` is the number of query peaks compared (the 32 strongest for analogues).
 #[derive(Debug, Clone, PartialEq)]
@@ -95,6 +103,8 @@ pub struct SpectrumMatch {
     /// Mask of the libraries (within the search mask) that hold this same spectrum.
     pub libs: u16,
     pub pairs: Vec<PeakPair>,
+    /// Direct identity evidence for this reference only. Absent peaks are counterevidence, never exclusions.
+    pub fragment_evidence: Option<FragmentEvidence>,
     /// Direct pairs with `frag_df` at most `specific::RARE`; `None` when not computed.
     pub specific: Option<usize>,
     /// Spectral entropy and cosine of the pair (identity); for an analogue the hybrid entropy and the modified cosine. The tab shows both side by side.
@@ -285,6 +295,7 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
         licence: meta.license.clone(),
         libs,
         pairs: Vec::new(),
+        fragment_evidence: None,
         specific: None,
         entropy: 0.0,
         cosine: 0.0,
@@ -297,7 +308,7 @@ fn spectrum_of(lib: u16, index: u32, libs: u16, meta: &Meta) -> SpectrumMatch {
     }
 }
 
-fn identity_match(q: &Query, h: &Hit, mut m: SpectrumMatch) -> SpectrumMatch {
+fn identity_match(q: &Query, h: &Hit, frag: FragTol, mut m: SpectrumMatch) -> SpectrumMatch {
     m.score = h.entropy;
     m.entropy = h.entropy;
     m.entropy_denoised = Some(h.entropy_denoised);
@@ -309,7 +320,9 @@ fn identity_match(q: &Query, h: &Hit, mut m: SpectrumMatch) -> SpectrumMatch {
     m.reverse = h.reverse;
     m.explained = h.explained;
     m.matched = h.pairs.len();
-    m.of = q.part(h.prec).map_or(q.spec.mz.len(), |p| p.mz.len());
+    let part = q.part(h.prec);
+    let query = part.as_ref().unwrap_or(&q.spec);
+    m.of = query.mz.len();
     m.direct = h.pairs.len();
     m.delta_mz = q.prec - h.prec;
     m.delta_ppm = m.delta_mz / h.prec * 1e6;
@@ -323,6 +336,11 @@ fn identity_match(q: &Query, h: &Hit, mut m: SpectrumMatch) -> SpectrumMatch {
             frag_df: None,
         })
         .collect();
+    m.fragment_evidence = Some(FragmentEvidence {
+        library_polarity: h.pol,
+        supporting_pairs: (0..m.pairs.len()).collect(),
+        contradictory_absent: compare::absent(&m, &query.mz, frag),
+    });
     m
 }
 
@@ -377,7 +395,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
             continue;
         }
         add(set, h.lib, h.index, h.libs, false, &|m| {
-            identity_match(q, &h.hit, m)
+            identity_match(q, &h.hit, p.frag, m)
         })?;
     }
     if p.analogs {

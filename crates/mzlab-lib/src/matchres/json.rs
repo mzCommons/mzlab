@@ -237,6 +237,26 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
         o.push('}');
     }
     pairs(o, &m.pairs);
+    if let Some(e) = &m.fragment_evidence {
+        field(o, "fragment_evidence");
+        o.push('{');
+        int(o, "library_polarity", e.library_polarity);
+        for (key, indices) in [
+            ("supporting_pairs", &e.supporting_pairs),
+            ("contradictory_absent", &e.contradictory_absent),
+        ] {
+            field(o, key);
+            o.push('[');
+            for (i, index) in indices.iter().enumerate() {
+                if i > 0 {
+                    o.push(',');
+                }
+                let _ = write!(o, "{index}");
+            }
+            o.push(']');
+        }
+        o.push('}');
+    }
     field(o, "specific");
     match m.specific {
         Some(n) => o.push_str(&n.to_string()),
