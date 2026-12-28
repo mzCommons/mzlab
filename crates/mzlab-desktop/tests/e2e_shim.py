@@ -303,7 +303,7 @@ try:
         step("settings: no internet gives a clear message, not an error", upd_offline)
         def upd_newapp():
             upd_set({"status": "newapp", "min": "9.9.9", "url": "https://github.com/mzCommons/mzlab/actions/workflows/desktop.yml"})
-            gear_check()
+            pg.evaluate("window.__SELF = { status: 'error' }"); gear_check(); pg.evaluate("delete window.__SELF")      # a program check that failed does not hide it
             assert "9.9.9" in pg.inner_text("#updbox") and pg.locator("#updbox a").count() == 0      # the notice of the new version installs it
         step("settings: a web part that needs a newer app says so, with no page to visit", upd_newapp)
         def upd_silent():

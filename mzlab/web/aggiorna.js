@@ -107,9 +107,9 @@ window.DESKUPD = (() => {
       } else if (r.status === "available") { rel?.remove(); await go(); }
       else if (app === "link") { box?.remove(); box = null; }
       else if (r.status === "error") await fail(r);
+      else if (r.status === "newapp") show(EH(I18N.t("update.newapp", { min: r.min })), [closeBtn()]);
       else if (app === "failed" && r.status !== "store") show(EH(I18N.t("update.panel.failed")), [["again", I18N.t("update.panel.retry")], closeBtn()]);
       else if (r.status === "store") show(EH(I18N.t("update.store")), [closeBtn()]);
-      else if (r.status === "newapp") show(EH(I18N.t("update.newapp", { min: r.min })), [closeBtn()]);
       // «Previous version» lives here, not in the settings: it is wanted only when an update works badly, right after a check by hand
       else show(EH(I18N.t("update.uptodate")), [...(prev ? [["back", I18N.t("update.back.button")]] : []), closeBtn()]);
     } finally { checking = false; }
