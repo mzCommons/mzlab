@@ -37,15 +37,20 @@ for _ in range(100):
     try: urllib.request.urlopen(URL, timeout=2); break
     except OSError: threading.Event().wait(0.2)
 
+# a slow computer: the answer with the times of the names comes while the engine still opens the files
+SLOW = """(() => { const f = window.fetch, late = (r, ms) => r.then(async x => { await new Promise(z => setTimeout(z, ms)); return x; });
+  window.fetch = (u, o) => { const s = String(u && u.url || u), r = f(u, o); return /samples\\/propose/.test(s) ? late(r, 700) : /api\\/explore/.test(s) ? late(r, 1500) : r; }; })()"""
+
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
-        def page(names):
+        def page(names, slow=False):
             """A browser with a storage of its own, on the Flow page, with the files open and their list open."""
             pg = b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce").new_page(); pg.set_default_timeout(60000)
             pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');sessionStorage.setItem('mzlab.coiReload','1')}catch(_){}")
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(URL); pg.wait_for_selector("#drop", state="attached")
+            if slow: pg.evaluate(SLOW)
             pg.set_input_files("#pick", [str(f) for f in names])
             lib.loaded(pg)
             pg.locator("#flow-start").click()
@@ -72,6 +77,12 @@ try:
             expect(pg.locator(".flow-need")).to_be_hidden()
             pg.context.close()
         step("a series C0, C2, C5 gives the time zero and the times", series)
+
+        def slow_open():
+            pg = page(SERIES, slow=True)
+            expect(role(pg, "C0_Lamp")).to_have_value("t0"); expect(time(pg, "C5_Lamp")).to_have_value("5")
+            pg.context.close()
+        step("on a slow computer the times read from the names while the files open are kept", slow_open)
 
         def missing():
             pg = page(PLAIN); need = pg.locator(".flow-need")

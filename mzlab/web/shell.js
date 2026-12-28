@@ -112,7 +112,7 @@ function unitTo(/** @type {string} */ k){const r=CU[ST.unit][1]/CU[k][1];ST.file
 /** The open file of each row, by the name of the row: the first part of a file with several ("x.mzML#MS1"). */
 const openRows=()=>new Map(SAMPLES.files().reverse().map((/** @type {any} */ g)=>[g.file.split("#")[0],g]));
 // the open files with one unit give it to the table (a saved session, an undone change)
-function pullOpen(){const open=openRows(),us=new Set([...open.values()].filter(g=>g.conc!=null).map(g=>g.cunit)),uk=Object.keys(CU).find(k=>us.size===1&&us.has(CU[k][0]));if(uk&&uk!==ST.unit)unitTo(uk);for(const f of ST.files){const g=open.get(f.name);if(!g)continue;RUOLI.setRole(f,SAMPLES.kindOf(g));if(RUOLI.timed(f))f.time=g.time??null;
+function pullOpen(){const open=openRows(),us=new Set([...open.values()].filter(g=>g.conc!=null).map(g=>g.cunit)),uk=Object.keys(CU).find(k=>us.size===1&&us.has(CU[k][0]));if(uk&&uk!==ST.unit)unitTo(uk);for(const f of ST.files){const g=open.get(f.name);if(!g||OPENNOW.opening(f.name))continue;RUOLI.setRole(f,SAMPLES.kindOf(g));if(RUOLI.timed(f))f.time=g.time??null;
     if(isCal(f)&&g.conc!=null)f.conc=inTableUnit(g.conc,g.cunit)}}
 document.addEventListener("filelist",()=>{const el=$("#flist");if(!el||el.contains(document.activeElement))return;pullOpen();if(UPBUSY>0||OPENNOW.busy()>0)FILETAB.soon();else renderFiles()});      // while files arrive the table keeps the pace of FILETAB
 function expSet(/** @type {string[]} */ names,/** @type {string | null | undefined} */ kind){names.forEach(n=>TIPOF.set(n,kind||null));ST.files.forEach((/** @type {FileRiga} */ f)=>{if(names.includes(f.name))Object.assign(f,TIPOF.apply(f,f.name))});TIPOF.viewer(names);CONVROWS.thaw();sortFiles();renderFiles()}
