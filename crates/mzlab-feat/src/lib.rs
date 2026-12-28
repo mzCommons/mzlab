@@ -113,6 +113,7 @@ pub mod kinetic;
 pub mod known;
 #[cfg(feature = "legacy")]
 pub mod legacy;
+pub mod lipid_support;
 pub mod lists;
 mod evidence;
 mod lrnoise;
