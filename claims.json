@@ -194,5 +194,17 @@
       "tests_e2e/e2e_aggiorna.py"
     ],
     "seen": 1798490068
+  },
+  "UI-ROLLOUT-SPECTRUM": {
+    "branch": "codex/spectrum-cell-focus-9086",
+    "created": 1798490106,
+    "expires": 1798504506,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/spectrum-list.js",
+      "tests_e2e/e2e_spectrum_list.py"
+    ],
+    "seen": 1798490106
   }
 }
