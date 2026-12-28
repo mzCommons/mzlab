@@ -60,6 +60,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | gaml | misc | N | R | .gaml document. One sample for each experiment. | `exchange.rs` |
 | animl | misc | N | R | .animl document. A spectrum takes its time from the parent step. | `exchange.rs` |
 | gas-mea | misc | N | R | .mea of a GC-IMS. Traces only, no mass. | `exchange.rs` |
+| gas-mea-gz | misc | N | R | .mea.gz streamed to .mea in browser storage, then read as a plain .mea. The gzip reader entry itself is native. | `mea_gz.rs` |
 | totalchrom | misc | N | R | .raw of a PerkinElmer gas chromatograph. One trace, no mass. | `exchange.rs` |
 | peak-text | misc | N | R | Text of spectra: MGF, MS1, MS2, DTA, PKL, two columns. The index keeps the place of the points. | `peak_text.rs` |
 | pfeiffer-qmp | misc | N | R | Quadera mass currents and analog traces with independent clocks. | `qmp.rs` |

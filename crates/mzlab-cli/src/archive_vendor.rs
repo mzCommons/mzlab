@@ -47,6 +47,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         "gaml" => "GAML run (Thermo, open format)",
         "animl" => "AnIML run (ASTM, open format)",
         "mea" => "GC-IMS run (G.A.S.)",
+        "gz" if name.ends_with(".mea.gz") => "GC-IMS run (G.A.S.)",
         "mzdb" => "mzDB run (open format)",
         "run" | "cal" => "Shimadzu Axima run (MALDI)",
         "t2d" => "SCIEX TOF/TOF T2D spectrum (SCIEX)",

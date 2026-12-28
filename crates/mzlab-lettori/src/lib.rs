@@ -292,6 +292,8 @@ fn open_and_small() -> Vec<&'static ReaderEntry> {
         &axima::ENTRY,
         #[cfg(any(feature = "mea", feature = "tutte"))]
         &mea::ENTRY,
+        #[cfg(feature = "tutte")]
+        &mea::gz::ENTRY,
         #[cfg(any(feature = "totalchrom", feature = "tutte"))]
         &totalchrom::ENTRY,
         #[cfg(any(feature = "mzdb", feature = "tutte"))]

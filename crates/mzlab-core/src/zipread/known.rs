@@ -32,6 +32,7 @@ pub(super) const KNOWN: &[&str] = &[
     ".gaml",
     ".animl",
     ".mea",
+    ".mea.gz",
     ".qmp",
     ".ffc",
     ".fft",

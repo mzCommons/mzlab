@@ -6,7 +6,7 @@ pub mod seek;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use super::{bad, data_start, Entry, DEFLATE};
+use super::{bad, entry::data_start, Entry, DEFLATE};
 use crate::error::Result;
 use crate::idxread::ReadAt;
 use crate::pack_read::FileSink;

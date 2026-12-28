@@ -57,7 +57,7 @@ element = []
 agilent = ["jcamp", "mzlab-core/agilent-d", "mzlab-core/mobility", "mzlab-core/uv-out"]
 sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 # the optical matrix of these runs goes in the mzML they write (`uv-out`)
-waters = ["mzlab-core/uv-out"]
+waters = ["mzlab-core/uv-out", "mzlab-core/mobility"]
 shimadzu = ["mzlab-core/uv-out"]
 # the SQLite reader is written in the crate (bruker/sqlite_min.rs); ruzstd (MIT, pure Rust) decodes the blocks of analysis.tdf_bin
 bruker = ["zstd", "mzlab-core/precursori", "mobility", "brukerbaf", "brukerflex", "brukeryep", "uimf", "t2d", "xms"]

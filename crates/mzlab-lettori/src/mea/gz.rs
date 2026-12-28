@@ -1,5 +1,4 @@
-//! Isolated `.mea.gz` reader entry for G.A.S. GC-IMS runs (`#8694`): reuses `open::mzml_gz::inflate` (exact same native spill and WASM memory limits as `.mzML.gz`) and delegates to `mea::open`.
-//! Registration files remain untouched while `PFEIFFER-QMP` holds them.
+//! `.mea.gz`: a run of G.A.S. packed with gzip, inflated as a `.mzML.gz` is (`open::mzml_gz::inflate`, same limits) and read as its `.mea`. App and CLI: the page inflates it itself (`gz-flusso.js`).
 
 use std::io::Read;
 
