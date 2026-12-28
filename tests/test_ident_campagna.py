@@ -19,6 +19,9 @@ def test_analog_has_its_type_and_no_level():
     a = out()["analog"]
     assert a["evidence"]["type"] == "analog" and a["level"] == "" and a["evidence"]["delta_formula"] == "+CH2"
 
+def test_a_keyed_candidate_says_what_the_match_does_not_confirm():
+    assert out()["keyed"]["evidence"]["note"] == "Reference AAAAAAAAAAAAAA-BBBBBBBBBB-N. Supported resolution: connectivity; stereochemistry unconfirmed."
+
 def test_level_outside_the_engine_list_stays_with_the_cascade():
     assert out()["badLevel"] == ""
 
