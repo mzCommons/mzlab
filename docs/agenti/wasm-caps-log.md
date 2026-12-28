@@ -78,6 +78,7 @@ Every cap change decided so far, per module: the cap step, the measurement and w
 - `figure` 131,072 -> 143,360 B (FIGURE-PPTX, 26 Dec 2026): the PowerPoint slide (`figure_pptx`); 143,198 B in a local build, 123,442 B before. Half is the fixed XML of the file.
 - `lettori-agilent` 716,288 -> 786,432 B (#8626): its toml.
 - `librerie` 724,992 -> 794,624 B (MSP-EDITOR, 26 Dec 2026): the MSP editor (`mspedit`); 790,375 B in a local build. It reads, scores and cleans spectra with the code of the module, so a module of its own would carry all of that twice.
+- `pack` 184,320 -> 196,608 B (ZIP-METHOD-XZ, 28 Dec 2026, #8832): the XZ entries of a `.zip`; 187,072 B in a local build (+6.6 %, under the 10 % that would have given the decoder a module of its own).
 - `pack` 167,936 -> 184,320 B (ZIP-DEFLATE64, 26 Dec 2026, #8831): the Deflate64 entries of a `.zip`; 175,532 B in a local build, 167,816 B before.
 - `lettori-traces` 503,808 -> 552,960 B (#8607, 26 Dec 2026): the traces of the isotope-ratio instruments (Isodat), 533,344 B: its toml. `lettori-thermo` takes the ELEMENT `.dat` (#8608) under its cap, 988,007 B.
 - `lettori-thermo` 995,328 -> 1,093,632 B (#8785, 28 Dec 2026): the backups of Chromeleon, which hold a `.raw`, moved here from `lettori-traces` (533,344 -> 508,531 B, cap unchanged). A module with both readers of its own would carry all of `lettori-thermo` again.
