@@ -56,18 +56,5 @@
       "crates/mzlab-feat/tests/lr_weak_recovery.rs"
     ],
     "seen": 1798491889
-  },
-  "UI-ROLLOUT-DRAW": {
-    "branch": "codex/drawing-dismiss-tools-9091",
-    "checkout": "948c3d043c4d4219b7e1492ab1ec961c",
-    "created": 1798492732,
-    "expires": 1798507132,
-    "lease": 14400,
-    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
-    "paths": [
-      "mzlab/web/disegno-barra.js",
-      "tests_e2e/e2e_draw_palette_live.py"
-    ],
-    "seen": 1798492732
   }
 }
