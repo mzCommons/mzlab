@@ -22,6 +22,8 @@ pub(super) struct Analog {
     pub(super) scale: f64,
     /// The text after the name, as the file wrote it (`$CC$,scale,type,low,high,units`).
     pub(super) raw_value: String,
+    /// Its record in the list is blank or stops before the units: the name, the scale or the unit are not the ones of the run.
+    pub(super) unnamed: bool,
 }
 
 fn member(n: u32) -> String {
@@ -58,7 +60,13 @@ pub(super) fn analog(c: &mut Folder) -> (Vec<Analog>, Option<String>) {
         };
         format!("{list}, left out: {}", extra.join(", "))
     });
-    (v, note)
+    let blank: Vec<String> = (v.iter().filter(|a| a.unnamed).map(|a| a.n.to_string())).collect();
+    let blank = (!blank.is_empty()).then(|| {
+        let which = blank.join(", ");
+        format!("{CHROMS_INF} damaged: no name, scale or unit for analog traces {which}")
+    });
+    let notes: Vec<String> = note.into_iter().chain(blank).collect();
+    (v, (!notes.is_empty()).then(|| notes.join("; ")))
 }
 
 fn listed(c: &mut Folder) -> Result<Vec<Analog>> {
@@ -76,6 +84,7 @@ fn listed(c: &mut Folder) -> Result<Vec<Analog>> {
             let p: Vec<&str> = raw_value.split(',').collect();
             Analog {
                 n: i as u32 + 1,
+                unnamed: name.is_empty() || p.len() < 6,
                 name,
                 units: p.get(5).map_or(String::new(), |u| u.trim().to_string()),
                 scale: p
@@ -118,10 +127,16 @@ fn points(c: &mut Folder, a: &Analog) -> Result<Option<Points>> {
     }
     let n = (b.len() - HEADER) / RECORD_DAT;
     c.limits.ok_entries(n as u64)?;
+    // the first point can be at 0 minutes, in a trace that goes on
+    let goes_on = b
+        .get(HEADER + RECORD_DAT..)
+        .is_some_and(|r| f32_at(r, 0) != 0.0);
     let finite: Vec<(f64, f64)> = b[HEADER..]
         .chunks_exact(RECORD_DAT)
         .map(|r| (f64::from(f32_at(r, 0)), f64::from(f32_at(r, 4)) / a.scale))
-        .filter(|(t, v)| t.is_finite() && v.is_finite())
+        .enumerate()
+        .filter(|(i, (t, v))| t.is_finite() && v.is_finite() && !blank(*i == 0 && goes_on, *t, *v))
+        .map(|(_, p)| p)
         .collect();
     let kept = in_order(&finite);
     Ok(Some(Points {
@@ -130,6 +145,12 @@ fn points(c: &mut Folder, a: &Analog) -> Result<Option<Points>> {
         time: kept.iter().map(|p| p.0).collect(),
         intensity: kept.iter().map(|p| p.1).collect(),
     }))
+}
+
+/// Whether point (t, v) is in the part of the file that was never written: a time of 0 when it is not the `first` one, or a value of which only the low bytes are there.
+fn blank(first: bool, t: f64, v: f64) -> bool {
+    let none = |x: f64| x.abs() < 1e-30;
+    (none(t) && !first) || (v != 0.0 && none(v))
 }
 
 /// The longest run of points whose times never go back: one damaged time leaves out its own point only. A last time farther away than the whole trace before it is damaged too.

@@ -28,8 +28,8 @@ pub(super) fn values(b: &[u8], width: u64, n: usize) -> Result<Vec<f64>> {
 const COUNTS_MAX: f64 = 1e13;
 /// How far the sum of the channels may lie from the TIC of the index, as a part of the larger: exact in the 4-byte records, up to 1.4% in the 2-byte ones.
 const TIC_PART: f64 = 0.05;
-/// The same in counts, for the scans with next to no signal.
-const TIC_COUNTS: f64 = 16.0;
+/// The same in counts, for the scans with next to no signal: the values of the 2-byte records are rounded.
+const TIC_COUNTS: f64 = 4.0;
 
 /// Which scans (channel values, TIC of the index) are damaged: a value no detector gives, or a sum that is not the TIC the index holds for the scan. The
 /// second test counts only when most scans of the function pass it, so a function whose TIC means something else is read as it is.
@@ -47,17 +47,20 @@ pub(super) fn damaged(scans: &[(Vec<f64>, f32)]) -> Vec<bool> {
 /// the TIC of that function is then something else. The scans of zeros with a TIC (a part of the DAT that a stopped download left blank) have no vote:
 /// they may be most of the function.
 pub(super) fn off_tic(scans: &[(f64, f32)], part: f64) -> Vec<bool> {
+    // a count is never rounded to 0; the low bytes of the last record written spell far less than one
+    let blank = |sum: f64| sum < 0.5;
     let off = |&(sum, tic): &(f64, f32)| {
         let tic = f64::from(tic);
         let d = (sum - tic).abs();
-        !d.is_finite() || (d > TIC_COUNTS && d > part * sum.max(tic))
+        let blank = blank(sum) && tic >= 1.0;
+        !d.is_finite() || blank || (d > TIC_COUNTS && d > part * sum.max(tic))
     };
     let fail: Vec<bool> = scans.iter().map(off).collect();
     let vote = || {
         scans
             .iter()
             .zip(&fail)
-            .filter(|(s, f)| !(**f && s.0 == 0.0))
+            .filter(|(s, f)| !(**f && blank(s.0)))
     };
     let trust = vote().next().is_none() || 2 * vote().filter(|x| *x.1).count() < vote().count();
     fail.into_iter().map(|f| trust && f).collect()
