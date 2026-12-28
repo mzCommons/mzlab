@@ -269,6 +269,7 @@
   },
   "UI-ROLLOUT-DIALOGS": {
     "branch": "codex/dialog-controls-9089",
+    "checkout": "384286a7b46c4c20b2c30dcf773000f9",
     "created": 1798456754,
     "expires": 1798471154,
     "lease": 14400,
