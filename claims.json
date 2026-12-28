@@ -33,6 +33,17 @@
     ],
     "seen": 1798408324
   },
+  "RELEASE-CHECKLIST-140": {
+    "branch": "codex/checklist-140-9028",
+    "created": 1798421441,
+    "expires": 1798435841,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "docs/release/CHECKLIST-v1.4.0.md"
+    ],
+    "seen": 1798421441
+  },
   "TP-COMPARABILITY-8985": {
     "branch": "ag/tp-comparability-8985",
     "created": 1798393473,
