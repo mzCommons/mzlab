@@ -971,7 +971,7 @@ const BARRA = (() => {
         return;
       }
       if (e.key !== "Escape" || e.defaultPrevented || /** @type {any} */ (e)._ctxWas) return;
-      if (Q1("#stmenu") || (window.PALETTE && PALETTE.isOpen)) return;
+      if (Q1("#stmenu") || Q1("#colpop") || (window.PALETTE && PALETTE.isOpen)) return;
       const calcin = /** @type {HTMLInputElement | null} */ (Q1("#calcin"));
       if (calcin && document.activeElement === calcin && calcin.value.trim().length > 0) return;      // Esc first clears the field
       if (document.querySelector("dialog[open]") || Q1("#helppop:not([hidden])") || Q1("#uipset") || (Q1("#ctx") && !/** @type {HTMLElement} */ (Q1("#ctx")).hidden)) return;
