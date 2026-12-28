@@ -49,6 +49,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/integra-hr-in-view",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798449787,
     "expires": 1798453387,
     "lease": 3600,
