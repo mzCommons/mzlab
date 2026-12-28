@@ -307,7 +307,7 @@ fn replicate_consensus_requires_distinct_comparable_scans() {
         vec![peak(220.0, 40.0, Some(1), None)],
     );
     assert_eq!(
-        replicate_consensus(&[r1.clone()], 180.0, Some(1), &params),
+        replicate_consensus(std::slice::from_ref(&r1), 180.0, Some(1), &params),
         ReplicateConsensus::Unassessable
     );
     assert_eq!(
