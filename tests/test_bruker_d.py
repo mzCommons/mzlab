@@ -86,6 +86,12 @@ def test_the_family_of_a_bruker_dataset_is_bruker_before_agilent():
     assert json.loads(out) == ["bruker", "agilent", "bruker", "bruker", "bruker", "bruker"]
 
 
+def test_a_member_keeps_the_capitals_it_has_on_the_disk():
+    code = """(()=>a.group([F('Analysis.yep','t/y.d/'),F('analysis.baf','t/b.d/'),F('calibrator.ami','t/b.d/'),F('B_1.u2','t/b.d/')])
+      .runs.map(r=>a.BrukerD.taken(r).map(n=>a.BrukerD.member(r,n))))()"""
+    assert run(code) == [["Analysis.yep"], ["analysis.baf", "calibrator.ami", "B_1.u2"]]
+
+
 def test_an_ion_trap_folder_is_a_run_of_its_kind():
     code = """(()=>a.group([F('Analysis.yep','t/y.d/'),F('desktop.ini','t/y.d/'),F('analysis.yep','t/z.d/'),F('analysis.baf','t/z.d/')])
       .runs.map(r=>[r.bruker,r.missing,a.BrukerD.taken(r),a.BrukerD.kind(r)]))()"""
