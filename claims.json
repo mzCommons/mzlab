@@ -16,6 +16,18 @@
     ],
     "seen": 1798475904
   },
+  "FLOW-NAME-PARITY": {
+    "branch": "codex/name-parity-9113",
+    "created": 1798476606,
+    "expires": 1798491006,
+    "lease": 14400,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/tests/parity_flow_batch.rs",
+      "tests/test_flowplan_wasm.py"
+    ],
+    "seen": 1798476606
+  },
   "FORMULA-UNICODE-INPUT": {
     "branch": "claude/project-thread-2kquzt",
     "checkout": "c9e811593a39442087ebf21cb0a155aa",
