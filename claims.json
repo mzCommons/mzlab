@@ -1,18 +1,1 @@
-{
-  "DETECT-FULL-RUN": {
-    "branch": "claude/peaks-full-run",
-    "checkout": "29a161f833054e0aa8f5f8d0571af34b",
-    "created": 1798456810,
-    "expires": 1798485610,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-picchi/src/peaks.rs",
-      "crates/mzlab-picchi/src/peaks_crowded.rs",
-      "crates/mzlab-picchi/src/peaks_tests.rs",
-      "crates/mzlab-picchi/tests/peaks_full_run.rs",
-      "docs/agenti/study-science.md"
-    ],
-    "seen": 1798456810
-  }
-}
+{}
