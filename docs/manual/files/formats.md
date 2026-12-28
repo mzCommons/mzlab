@@ -31,6 +31,7 @@
 | TOFWERK | `.h5` files written by TofDaq (icpTOF, PTR-TOF and other TOF instruments) | reader module, fetched when needed |
 | IONTOF (TOF.SIMS and Orbitrap SIMS) | `.itm`, `.ita`, `.itmx` and `.itax` files of SurfaceLab | reader module, fetched when needed |
 | Atom probes | `.epos`, `.pos` and `.RHIT` files | reader module, fetched when needed |
+| ULVAC-PHI TRIFT | `.raw` of WinCadence, version 3.0 (TOF-SIMS): a spectrum for each pass over the surface | reader module, fetched when needed |
 | MIBIscope | `.bin` files | reader module, fetched when needed |
 | Hyperion and other imaging mass cytometers | `.mcd` files | reader module, fetched when needed |
 | CAMECA NanoSIMS | `.im` images: one spectrum for each plane | reader module, fetched when needed |

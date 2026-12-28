@@ -36,6 +36,7 @@ Fixture names refer to `crates/mzlab-lettori/tests`. The `core/` prefix denotes 
 | iontof | misc | N | R | .itm, .ita, .itmx, .itax of SIMS instruments. One scan over the surface is one spectrum. | `iontof.rs` |
 | leap-rhit | misc | N | R | .RHIT hits of an atom probe: the mass spectrum its program left in the file. | `rare.rs` |
 | atomprobe | misc | N | R | .epos, .pos ions of an atom probe, no time. A spectrum is a histogram of a group of ions. | `rare.rs` |
+| trift | misc | N | R | .raw of a TRIFT (TOF-SIMS). One pass over the surface is one spectrum. | `rare.rs` |
 | mibi | misc | N | R | .bin of a MIBIscope. One row of the image is one spectrum. | `rare.rs` |
 | imc-mcd | misc | N | R | .mcd of an imaging mass cytometer. A region is a sample, a pixel a spectrum. | `rare.rs` |
 | cameca | misc | N | R | .im of a NanoSIMS, no time. One plane is one spectrum. | `rare.rs` |

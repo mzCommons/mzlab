@@ -1,6 +1,6 @@
-"""The files of rare instruments (invented numbers) open on the site through the module `misc` alone: a gas analysis, an image of a cytometer, a SHRIMP run in an `.xml`; a cut file and an `.xml` of another program
+"""The files of rare instruments (invented numbers) open on the site through the module `misc` alone: a gas analysis, an image of a cytometer, a SHRIMP run in an `.xml`, a TRIFT `.raw`; a cut file and an `.xml` of another program
 are told (lettori-famiglie.js; docs/agenti/rare.md). Needs the site and the modules: tools/prepara_sito.py."""
-# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettori-modulo.js, mzlab/web/lettore-esterno.js, mzlab/web/nativo.js, mzlab/web/shell.js, mzlab/web/formati-noti.js, crates/mzlab-lettori/src/rare
+# covers: mzlab/web/lettori-famiglie.js, mzlab/web/lettori-modulo.js, mzlab/web/lettore-esterno.js, mzlab/web/nativo.js, mzlab/web/shell.js, mzlab/web/upload-helpers.js, mzlab/web/cartella-carica.js, mzlab/web/formati-noti.js, crates/mzlab-lettori/src/rare
 import os, shutil, struct, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 step = steps = Steps()
@@ -22,6 +22,11 @@ par = lambda n, v: f'<par name="{n}" value="{v}"/>'
 one = lambda t, y: f'<measurement>{par("time_stamp_sec", t)}<data name="a">{y}</data><data name="SBM">500</data></measurement>'
 (d / "spot.xml").write_text(f'<?xml version="1.0"?><prawn_file><run>{par("title", "A-1")}{par("scans", 2)}<run_table><entry>{par("label", "204Pb")}{par("amu", 203.97)}</entry></run_table><set><scan number="1">{one(1.5, "1,2")}</scan><scan number="2">{one(31.5, "4,4")}</scan></set></run></prawn_file>')
 (d / "other.xml").write_text("<?xml version='1.0'?><settings/>")
+# a TRIFT run: two passes in one block, sqrt(m/z) = microseconds; the names of a Thermo file
+head = "SOFH\r\nFileType: RDSSM\r\nMass/Time: 1.0\r\nMassOffset: 0.0\r\nSpecBinSize: 0.5\r\nSecIonPolarity: +\r\nRawFileFormatVersion: 3.0\r\nHeaderSize: 512\r\nEOFH\r\n"
+ions = [(1 << 31 | 2000000, 5), (1 << 31 | 2000000, 6), (1 << 31, 1 << 30), (1 << 31 | 3000000, 5)]
+block = lambda kind, ms, v: struct.pack("<HI6xI", kind, ms, 8 * len(v)) + b"".join(struct.pack("<2I", *i) for i in v)
+(d / "surface.raw").write_bytes(head.encode().ljust(512) + block(1, 900, ions) + block(0, 1000, []))
 
 # a line of a Nu Instruments image, with the raw samples beside it
 nu = d / "img" / "00001"; nu.mkdir(parents=True)
@@ -53,12 +58,18 @@ try:
             pg.wait_for_function("UPBUSY === 0 && ST.files.length === 4", timeout=120000)
             f = pg.evaluate("ST.files.filter(f => f.name === '00001.mzML').map(f => f.n_spectra || f.scans)"); assert f == [2], f
         step("the folder of an ICP-TOF line is a sample", folder)
+        def surface():
+            pg.set_input_files("#pick", str(d / "surface.raw"))
+            pg.wait_for_function("UPBUSY === 0 && ST.files.length === 5", timeout=120000)
+            f = pg.evaluate("ST.files.filter(f => f.name === 'surface.mzML').map(f => f.n_spectra || f.scans)"); assert f == [2], f
+            assert all("/misc/" in u or "/misc." in u for u in asked), asked
+        step("a .raw of a TRIFT is told from a Thermo .raw by its first bytes", surface)
         def told():
             pg.set_input_files("#pick", str(d / "cut.sac"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('cut.sac')", timeout=60000)
             pg.set_input_files("#pick", str(d / "other.xml"))
             pg.wait_for_function("UPBUSY === 0 && document.body.innerText.includes('other.xml')", timeout=60000)
-            assert pg.evaluate("ST.files.length") == 4
+            assert pg.evaluate("ST.files.length") == 5
         step("a cut file and an .xml of another program are told by name", told)
 finally:
     r.close(); r.report(); shutil.rmtree(d, ignore_errors=True)

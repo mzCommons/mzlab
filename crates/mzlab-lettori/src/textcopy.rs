@@ -21,6 +21,9 @@ const BINARY: [&str; 40] = [
     ".cf", ".did", ".caf", ".scn", ".peg", ".smp",
 ];
 
+/// The start of a binary file that has a head of text with a CR before each LF of its own (`rare/trift.rs`); a copy in text mode has two.
+const TEXT_HEAD: &[u8] = b"SOFH\r\n";
+
 /// (line feeds, those not after a CR); `before` is the byte that precedes `b`.
 fn feeds(b: &[u8], mut before: u8) -> (usize, usize) {
     let (mut all, mut bare) = (0, 0);
@@ -37,7 +40,7 @@ fn feeds(b: &[u8], mut before: u8) -> (usize, usize) {
 /// Does the start of member `i` look like a binary file copied in text mode?
 fn suspect(fs: &mut FileSet, i: usize) -> bool {
     let mut head = fs.testa(i, HEAD);
-    if !head.contains(&0) || feeds(&head, 0).1 > 0 {
+    if head.starts_with(TEXT_HEAD) || !head.contains(&0) || feeds(&head, 0).1 > 0 {
         return false;
     }
     if feeds(&head, 0).0 < ENOUGH {

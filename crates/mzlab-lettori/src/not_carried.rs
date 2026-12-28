@@ -337,6 +337,15 @@ pub const MIBI: &[(&str, &str)] = &[
     ("width and height of each pulse", OUT_OF_MODEL),
 ];
 
+/// `.raw` files of the TRIFT instruments.
+pub const TRIFT: &[(&str, &str)] = &[
+    (
+        "point of the surface of each ion: a spectrum is a pass over the whole surface",
+        NOT_DECODED,
+    ),
+    ("points of the calibration", OUT_OF_MODEL),
+];
+
 /// `.mcd` files of the imaging mass cytometers.
 pub const HYPERION: &[(&str, &str)] = &[
     (
