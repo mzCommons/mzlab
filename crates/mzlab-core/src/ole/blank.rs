@@ -10,7 +10,8 @@ pub fn written(src: &mut dyn ReadAt, len: u64) -> u64 {
     let (mut end, mut step) = (len, STEP);
     while end > 0 {
         let n = step.min(end);
-        let mut b = vec![0; n as usize];
+        // never over 1 MiB
+        let mut b = vec![0; usize::try_from(n).unwrap_or_default()];
         if src.read_at(end - n, &mut b).is_err() {
             return len;
         }
