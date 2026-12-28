@@ -63,23 +63,5 @@
       "tests/dati/role_words.json"
     ],
     "seen": 1798494971
-  },
-  "SHIMADZU-BLANK-TOLD": {
-    "branch": "claude/shimadzu-blank-told",
-    "checkout": "65cc0ab4e6c94d0eb168cac3c85eb3e4",
-    "created": 1798494991,
-    "expires": 1798523791,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "crates/mzlab-lettori/src/shimadzu/load.rs",
-      "crates/mzlab-lettori/src/shimadzu/reader.rs",
-      "crates/mzlab-lettori/tests/common/shimadzu.rs",
-      "crates/mzlab-lettori/tests/damage_told.rs",
-      "crates/mzlab-lettori/tests/shimadzu_scan_sim.rs",
-      "docs/agenti/shimadzu.md"
-    ],
-    "seen": 1798494991
   }
 }
