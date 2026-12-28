@@ -205,13 +205,8 @@ mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]
 |---|---|---|
 | `--end` | string | moving end, min |
 | `--other` | string | fixed end, min |
-<<<<<<< HEAD
 | `--at` | number | RT |
-| `--step` | string | points to move |
-=======
-| `--at` | number | RT, min |
 | `--step` | string | points |
->>>>>>> origin/main
 | `--min` | string | left border, min |
 | `--max` | string | right border, min |
 

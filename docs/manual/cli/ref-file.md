@@ -463,14 +463,9 @@ mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE] [--file NAME] [--a
 | Flag | Type | Meaning |
 |---|---|---|
 | `--dry-run` | bool | check only |
-<<<<<<< HEAD
-| `--out` | path | output file |
+| `--out` | path | output |
 | `--in` | path | files, folders |
 | `--file` | string | file |
-=======
-| `--out` | path | output |
-| `--file` | string | file name |
->>>>>>> origin/main
 | `--all` | bool | every MS level |
 | `--force` | bool | replace |
 
