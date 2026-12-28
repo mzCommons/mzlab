@@ -74,20 +74,6 @@
     ],
     "seen": 1798476319
   },
-  "FLOW-STUDY-SAMPLES": {
-    "branch": "codex/sample-series-9063",
-    "checkout": "37520628013346ea81e7161a8f7d4473",
-    "created": 1798475728,
-    "expires": 1798490128,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/pca.js",
-      "mzlab/web/samples.js",
-      "tests/test_samples.py"
-    ],
-    "seen": 1798475728
-  },
   "FORMULA-UNICODE-INPUT": {
     "branch": "claude/project-thread-2kquzt",
     "checkout": "c9e811593a39442087ebf21cb0a155aa",
