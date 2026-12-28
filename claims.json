@@ -199,6 +199,7 @@
   },
   "LIP-IMPORT-EVIDENCE": {
     "branch": "claude/project-thread-hx5igc",
+    "checkout": "183485ed6ce7409ab0fbb507bc990561",
     "created": 1798500226,
     "expires": 1798514626,
     "lease": 14400,
