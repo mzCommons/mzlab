@@ -38,8 +38,10 @@ def show_volume(pg):
     wait_for_js(pg, "document.querySelector('#fk-pic > svg')?.textContent.includes('e/Å³')", 120000)
     assert pg.is_visible("#fk-reset") and pg.locator("#fk-pic svg path").count()
     legend = pg.locator("#fk-pic > svg").text_content()
-    assert "−" in legend and "+" in legend and legend.count("e/Å³") == 2
-    assert not pg.is_visible(".fk-scale"), "the projected scale does not apply to a volume"
+    assert "−" in pg.inner_text("#fk-low") and "+" in legend and legend.count("e/Å³") in (1, 2)
+    assert pg.is_visible(".fk-scale") and "Å" not in pg.inner_text("#fk-top"), "the balls have the scale of the atom values"
+    labels = [x for x in pg.locator("#fk-pic svg text").all_text_contents() if x[-1:] in "0123456789"]
+    assert 1 <= len(labels) <= 3, ("only the highest atoms are named", labels)
 
 
 def download(pg, kind):
@@ -60,6 +62,9 @@ with sync_playwright() as pw:
             draw(pg, "Oc1ccccc1", "C6H6O"); wait_for_js(pg, DONE, 120000)
             assert pg.locator("#fk-pic image").count() == 0 and pg.is_checked("input[name=fk-mode][value=atoms]"), "atom values open first"
             assert pg.locator("#fk-pic circle").count() == 7
+            names = pg.locator("#fk-pic text").all_text_contents()
+            assert "O1 0.16" in names and "H" in names, ("the first site is named in the picture, OH is one group", names)
+            assert pg.locator("#fk-pic circle title").count() == 7, "every atom answers the pointer with its value"
             assert len(top_atoms(pg)) == 3 and top_atoms(pg)[0].startswith("O1"), top_atoms(pg)
             assert "GFN2-xTB, gas phase" in pg.inner_text("#fk-meta") and "3D shape made by mzLab" in pg.inner_text("#fk-meta")
             if os.environ.get("FUKUI_SHOT"): pg.screenshot(path=os.environ["FUKUI_SHOT"])
@@ -95,9 +100,9 @@ with sync_playwright() as pw:
         step("index and view change at once, with the keyboard too, without a new run", switch)
         def files():
             name, svg = download(pg, "svg"); svg = svg.decode()
-            assert name == "fukui-f-minus-atoms.svg" and "<svg" in svg and "GFN2-xTB" in svg and "Atom values (2D)" in svg, (name, svg[:300])
+            assert name == "fukui-f-minus-atoms.svg" and "<svg" in svg and "GFN2-xTB" in svg and "Likely sites for an electrophile" in svg, (name, svg[:300])
             pg.check("input[name=fk-mode][value=density]", force=True)
-            assert b"Projected density" in download(pg, "svg")[1]
+            assert b", Density" in download(pg, "svg")[1]
             name, png = download(pg, "png")
             assert name == "fukui-f-minus-density.png" and png[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">I", png[16:20])[0] >= 1900, (name, len(png))
             if os.environ.get("FUKUI_PNG"): Path(os.environ["FUKUI_PNG"]).write_bytes(png)
@@ -133,6 +138,20 @@ with sync_playwright() as pw:
                 }
                 return true;
             }""")
+        def labels():
+            """A long flexible chain, turned: labels never cover each other, a value or a ball."""
+            pg.check("input[name=fk-mode][value=atoms]", force=True)
+            draw(pg, "CC(C)NCC(O)COc1ccc(CC(N)=O)cc1", "C14H22N2O3"); wait_for_js(pg, DONE + " && document.querySelectorAll('#fk-pic circle').length === 19", 120000)
+            clash = """() => { const r = [...document.querySelectorAll('#fk-pic svg text')].filter(t => /\\d\\.\\d\\d$/.test(t.textContent)).map(t => t.getBoundingClientRect());
+                return r.length < 3 || r.some((a, i) => r.slice(i + 1).some(b => a.left < b.right - 1 && b.left < a.right - 1 && a.top + 3 < b.bottom - 3 && b.top + 3 < a.bottom - 3)); }"""
+            for index in ("f_plus", "f_zero", "f_minus"):
+                pg.check(f"input[name=fk-index][value={index}]", force=True); assert not pg.evaluate(clash), index
+            show_volume(pg); pg.focus("#fk-pic")
+            for _ in range(8):
+                pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(50); assert not pg.evaluate(clash), "3D"
+            pg.check("input[name=fk-mode][value=atoms]", force=True)
+            draw(pg, "Oc1ccccc1", "C6H6O"); wait_for_js(pg, DONE + " && document.querySelectorAll('#fk-pic circle').length === 7", 120000); pg.check("input[name=fk-mode][value=density]", force=True)
+        step("the names of the highest atoms stay apart, flat and turned", labels)
         step("legacy projections cannot become surfaces; signed planes and their radical mean use the grid coordinates", signed_planes)
         def volume():
             csv = download(pg, "csv")[1]
@@ -226,7 +245,7 @@ with sync_playwright() as pw:
             def fits():
                 open_draw(pg); draw(pg, "Oc1ccccc1", "C6H6O")
                 (pg.tap if touch else pg.click)("#draw-reactivity"); wait_for_js(pg, DONE, 120000)
-                assert pg.locator("input[value=atoms] + span").first.inner_text() == "Atom values (2D)"
+                assert pg.locator("input[value=atoms] + span").first.inner_text() == "2D"
                 assert pg.evaluate("['#draw-sections', '#fk-grp', '#v-draw aside'].every(s => { const e = document.querySelector(s); return e.scrollWidth <= e.clientWidth + 1; })"), "something is cut or scrolls sideways"
                 box = pg.locator("#fk-pic svg").bounding_box(); assert box["width"] >= 230, box
                 low = 42 if touch and pg.evaluate("matchMedia('(pointer:coarse)').matches") else 32
