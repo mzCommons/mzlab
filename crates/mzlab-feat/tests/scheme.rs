@@ -208,3 +208,88 @@ fn a_file_without_the_blocks_or_a_wrong_network_is_refused() {
     let odd = [("arcs".to_string(), text("some"))];
     assert_eq!(err(&table(true), None, &odd), "err.compare.param");
 }
+
+#[test]
+fn evidence_keeps_group_ids_and_observed_differences_even_without_a_change() {
+    use mzlab_feat::flow_scheme::evidence_json;
+    let tp = table(true);
+    let report = evidence_json(&tp).unwrap();
+    let v = mzlab_core::json::parse(report.as_bytes()).unwrap();
+    assert_eq!(v.get("schema").unwrap().str(), Some("tp-evidence/1"));
+    assert_eq!(v.get("parent_row").unwrap().f64(), Some(1.0));
+    let rows = v.get("rows").unwrap().arr();
+    assert_eq!(rows.len(), ROWS.len() - 1);
+    for (i, row) in rows.iter().enumerate() {
+        assert_eq!(row.get("id").unwrap().f64(), Some((i + 2) as f64));
+        assert!(row.get("site").unwrap().is_null());
+    }
+    let network = &rows[4];
+    assert_eq!(
+        network
+            .get("hypothesis")
+            .unwrap()
+            .get("from")
+            .unwrap()
+            .f64(),
+        Some(5.0)
+    );
+    assert_eq!(
+        network.get("observed_delta_mz").unwrap().f64(),
+        Some(1.9429)
+    );
+    assert!(rows[5].get("hypothesis").unwrap().is_null());
+    assert!(evidence_json(&table(false)).is_err());
+}
+
+#[test]
+fn evidence_preserves_ambiguous_sites_and_rejects_misbound_rows() {
+    use mzlab_core::json::parse;
+    use mzlab_feat::flow_scheme::evidence_json;
+    let fixture = |id: u32| {
+        let raw = table(false);
+        let mut bytes = Vec::new();
+        let item = r#"{"id":KEY,"parent":{"smiles":"CCC"},"change":{"alternatives":[{"delta":"a"},{"delta":"b"}]},"site":{"confidence":"uncertain","classes":[{"atoms":[0,2],"status":"supported"},{"atoms":[1],"status":"excluded"}]},"drawing":{"highlight":[1]}}"#;
+        let records = [
+            (2, item.replace("KEY", &id.to_string())),
+            (3, r#"{"id":3,"hidden":"mass_error"}"#.to_owned()),
+        ];
+        append(
+            &mut Slice(&raw),
+            raw.len() as u64,
+            &mut bytes,
+            r#"{"version":1}"#,
+            &records,
+        )
+        .unwrap();
+        bytes
+    };
+    let data = fixture(2);
+    let bytes = evidence_json(&data).unwrap();
+    let doc = parse(bytes.as_bytes()).unwrap();
+    let items = doc.get("rows").unwrap().arr();
+    assert_eq!(items.len(), ROWS.len() - 2);
+    assert_eq!(items[1].get("id").unwrap().f64(), Some(4.0));
+    assert!(items[1].get("hypothesis").unwrap().is_null());
+    let first = &items[0];
+    assert_eq!(
+        first.get("parent").unwrap().get("smiles").unwrap().str(),
+        Some("CCC")
+    );
+    assert_eq!(
+        first
+            .get("hypothesis")
+            .unwrap()
+            .get("alternatives")
+            .unwrap()
+            .arr()
+            .len(),
+        2
+    );
+    let site = first.get("site").unwrap();
+    assert_eq!(site.get("confidence").unwrap().str(), Some("uncertain"));
+    let classes = site.get("classes").unwrap().arr();
+    assert_eq!(classes[0].get("atoms").unwrap().arr().len(), 2);
+    assert_eq!(classes[1].get("status").unwrap().str(), Some("excluded"));
+    assert!(first.get("drawing").is_none());
+    assert!(evidence_json(&fixture(4)).is_err());
+}
