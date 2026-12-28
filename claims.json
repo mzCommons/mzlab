@@ -87,6 +87,19 @@
     ],
     "seen": 1798484672
   },
+  "UI-ROLLOUT-CHART": {
+    "branch": "codex/chart-menu-9078",
+    "created": 1798484889,
+    "expires": 1798499289,
+    "lease": 14400,
+    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/pbar.js",
+      "tests_e2e/e2e_menu_coerenti.py"
+    ],
+    "seen": 1798484889
+  },
   "UI-ROLLOUT-FLOW": {
     "branch": "codex/flow-report-focus-9090",
     "checkout": "d6b3152aae0c443fbcaffe6a680c2f51",
