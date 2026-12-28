@@ -85,10 +85,23 @@ try:
                 assert all(q.evaluate(LIST)["corners"]), "a panel raised after opening covers the list"
             step(f"{tag}: the list opens above every panel, inside the viewport, no name covered", lists)
 
+            def bulk():
+                for key, action, count in (("Shift+Tab", "0", 0), ("Shift+Tab", "1", 8)):
+                    q.keyboard.press(key)
+                    q.keyboard.press("Enter")
+                    frames(q, 3)
+                    assert q.evaluate("document.activeElement.dataset.all") == action, "keep focus on the bulk action"
+                    assert q.is_visible("#fpop .cl-x")
+                    assert q.locator("#fpop input:checked").count() == count
+                    assert q.evaluate("tabFiles().filter(f => f.vis).length") == count
+            step(f"{tag}: None and All retain focus and Close while updating every tick", bulk)
+
             def select():
                 k = 4
                 q.evaluate(f"document.querySelector('#fpop .fn[data-k=\"{k}\"]').click()"); frames(q, 3)
                 st = q.evaluate("tabFiles().filter(f => f.vis).map(f => f.k)")
+                assert q.is_visible("#fpop .cl-x")
+                assert q.locator("#fpop input:checked").evaluate_all("xs => xs.map(x => +x.dataset.k)") == [k]
                 assert st == [k], st                                                                   # the panel now shows only that file
                 wait_for_js(q, f"{CHIP}.textContent.trim() === '1/8 ▾'")
                 q.keyboard.press("Escape"); wait_for_js(q, "!document.querySelector('#fpop')")
