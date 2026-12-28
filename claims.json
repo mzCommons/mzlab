@@ -1,6 +1,7 @@
 {
   "APP-MAC-LIGHTS": {
     "branch": "claude/mac-lights-179845017629646",
+    "checkout": "9f8c6e15f5884bd8940b49e554f74c6b",
     "created": 1798450797,
     "expires": 1798479597,
     "lease": 28800,
