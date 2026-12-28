@@ -3,8 +3,8 @@
 // a known format we cannot open from an unknown file with it. Lazy (loadScript), shared by the site and the desktop; checked against order.rs and
 // converti.py by tests/test_formati_noti.py. Facts per format: docs/agenti/native-reading.md.
 
-/** st: "read" = a reader opens it (the notice appears only where that reader could not run), "unsupported" = recognised, no reader and no converter yet.
- * @typedef {{ re: RegExp, ext: string, vendors: string[], fmt: string, st: "read" | "unsupported" }} Formato */
+/** st: "read" = a reader opens it (the notice appears only where that reader could not run), "unsupported" = recognised, no reader and no converter yet; `why` = the error that says what to do instead.
+ * @typedef {{ re: RegExp, ext: string, vendors: string[], fmt: string, st: "read" | "unsupported", why?: string }} Formato */
 /** @type {Formato[]} */
 export const FORMATI = [
   { re: /\.raw$/i, ext: ".raw", vendors: ["Thermo", "Waters"], fmt: ".raw", st: "read" },
@@ -60,6 +60,9 @@ export const FORMATI = [
   { re: /\.mcd$/i, ext: ".mcd", vendors: ["Standard BioTools"], fmt: ".mcd", st: "read" },
   { re: /\.im$/i, ext: ".im", vendors: ["CAMECA"], fmt: ".im", st: "read" },
   { re: /\.sac$/i, ext: ".sac", vendors: ["Pfeiffer Vacuum"], fmt: ".sac", st: "read" },
+  { re: /\.icp$/i, ext: ".icp", vendors: ["Agilent"], fmt: "ICP-MS ChemStation", st: "read" },
+  // encrypted: only Qtegra opens it, and exports it
+  { re: /\.imexp$/i, ext: ".imexp", vendors: ["Thermo"], fmt: "Qtegra", st: "unsupported", why: "err.file.qtegra" },
   { re: /\.op$/i, ext: ".op", vendors: ["SHRIMP"], fmt: ".op", st: "read" },
   { re: /\.mz5$/i, ext: ".mz5", vendors: ["PSI"], fmt: "mz5", st: "read" },
   { re: /\.imzml$/i, ext: ".imzml", vendors: ["Imaging"], fmt: "imzML", st: "read" },
@@ -71,7 +74,7 @@ export const FORMATI = [
  * @param {string} name */
 export function classify(name) {
   const f = FORMATI.find(x => x.re.test(name));
-  return f ? { ext: f.ext, label: `${f.vendors.join(" / ")} ${f.fmt}`, st: f.st } : null;
+  return f ? { ext: f.ext, label: `${f.vendors.join(" / ")} ${f.fmt}`, st: f.st, why: f.why } : null;
 }
 
 /** @type {any} */ (window).FORMATI_NOTI = { FORMATI, classify };

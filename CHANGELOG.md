@@ -6,6 +6,10 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Added
+- Runs of the Agilent 7500 ICP-MS and of the older ones with the ICP-MS ChemStation (`.icp`, alone or in its `.d` folder) open on the site, in the app and in the CLI: a trace for each mass in counts per second, or the spectra of a scan (#8730).
+- A Thermo Qtegra `.imexp` is recognized. The file is encrypted, so mzLab says to export the LabBook as CSV from Qtegra (#8733).
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

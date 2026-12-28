@@ -40,6 +40,8 @@ def node(js: str):
     ("run.itax", "IONTOF .itax", "read"),
     ("run.mcd", "Standard BioTools .mcd", "read"),
     ("run.sac", "Pfeiffer Vacuum .sac", "read"),
+    ("DATA01.ICP", "Agilent ICP-MS ChemStation", "read"),
+    ("run.imexp", "Thermo Qtegra", "unsupported"),
     ("run.spc", "GRAMS .spc", "read"),
     ("run.gaml", "Thermo GAML", "read"),
     ("run.AnIML", "ASTM AnIML", "read"),

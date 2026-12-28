@@ -55,6 +55,7 @@
   "err.file.notAccepted": "{name} = file name.",
   "err.file.nativeStopped": "The engine worker was lost (or returned text without a key) while reading a vendor file. {name} = name of the file or .d folder; {detail} = error text, «–» if there is none.",
   "err.file.nativeStopped.native": "The command line and the app variant of the previous key. {name} = name of the file or .d folder; {detail} = error text.",
+  "err.file.qtegra": "A .imexp of Qtegra, the Thermo program for ICP-MS (page, app, CLI, MCP). Its pages are encrypted: no reader is possible. {name} = the file name. LabBook and Qtegra are names of the maker and stay as they are.",
   "err.file.alreadyMzml": "A file given to convert or to the sample list is an mzML already, so there is nothing to convert. {name} = file name.",
   "err.file.notMzml": "{name} = file name.",
   "err.file.notDam": "{name} = file name.",

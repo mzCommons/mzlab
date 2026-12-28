@@ -96,6 +96,10 @@ fn runs() -> Vec<(&'static str, Files)> {
             common_flex::sample("S1", &common_flex::plate()),
         ),
         (
+            "agilent-icp",
+            vec![("x.D/DATA01.ICP".into(), common_rare::icp(3))],
+        ),
+        (
             "nu-tof",
             (common_rare::nu().into_iter())
                 .map(|(n, b)| (format!("line/{n}"), b))

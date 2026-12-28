@@ -117,6 +117,13 @@ def test_each_line_of_a_nu_image_is_a_run():
     assert len(runs) == 2 and rest == ["laser.info"]
 
 
+def test_the_run_of_an_icp_ms_chemstation_is_its_data_file():
+    """`DATA01.ICP` in a `.D`, or in a folder that lost it: the tuning beside it is not a run."""
+    code = """(()=>{const fs=['a/ore.D/','a/plain/'].flatMap(d=>[F('acqinfo.icp',d),F('DATA01.ICP',d)]);
+      const g=a.group(fs);return [g.runs.map(r=>[r.name,r.missing,r.flex.map(m=>m.name),a.mzmlName(r,[])]),g.rest.length]})()"""
+    assert run(code) == [[["ore.D", [], ["ore.D/DATA01.ICP"], "ore.mzML"], ["plain.D", [], ["plain.D/DATA01.ICP"], "plain.mzML"]], 0]
+
+
 def test_a_flex_spot_or_spectrum_picked_alone():
     code = """(()=>[['0_B1/1/1SRef/'],['1SRef/'],['mix/0_B1/1/1SRef/']].map(([d])=>a.group([F('fid',d),F('acqus',d)]).runs.map(r=>[r.name,r.flex[0].name])))()"""
     assert run(code) == [[["0_B1", "0_B1/1/1SRef/fid"]], [["1SRef", "1SRef/fid"]], [["mix", "mix/0_B1/1/1SRef/fid"]]]

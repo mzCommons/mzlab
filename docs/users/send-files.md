@@ -28,7 +28,7 @@ The full list of files tried, with the proof for each, is in [reader-coverage.md
 | MOBILion | `.mbi` | SLIM ion mobility with an Agilent 6545 or 6546 |
 | TOFWERK | `.h5` of TofDaq | PTR-TOF and icpTOF |
 | IONTOF | `.itm`, `.ita`, `.itmx`, `.itax` of SurfaceLab 6 and 7 | TOF.SIMS 5 and hybrid SIMS with an Orbitrap |
-| Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
+| Others | `.epos`, `.RHIT`, `.bin`, `.mcd`, `.im`, `.sac`, `.icp`, `.op` | atom probe, MIBIscope, Hyperion, NanoSIMS, Quadstar, Agilent 7500 ICP-MS, SHRIMP; folders of Nu Instruments ICP-TOF: one or two files each |
 | Open formats | `.mzML`, `.mzXML`, `.mzData`, netCDF/AIA `.cdf`, mzMLb, mz5, mzPeak, `.imzML` with its `.ibd` | any maker |
 | JEOL | `.jpf`, the spectra that MassCenter exports | JMS-T100GC, JMS-T100GCV |
 | Open formats | JCAMP-DX `.jdx`, `.dx` with mass spectra | any maker |
@@ -52,7 +52,7 @@ These are the files we would most like to see:
 - **Waters**: Xevo TQ files together with the values MassLynx or TargetLynx shows for them, and ion mobility runs.
 - **Any maker**: a file that mzLab opens with an error, opens in part, or opens with values that differ from the instrument software.
 
-One kind of file cannot be read whatever we receive: SCIEX `.wiff2`, which is encrypted. For it, export to mzML with the instrument software.
+Two kinds of file cannot be read whatever we receive, because they are encrypted: SCIEX `.wiff2` and Thermo Qtegra `.imexp`. Export the first to mzML and the LabBook of Qtegra to CSV, with the instrument software.
 
 ## How to offer a file
 

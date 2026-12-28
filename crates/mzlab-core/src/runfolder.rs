@@ -1,10 +1,11 @@
 //! The files that make their folder one run whatever its name: a run whose `.d` or `.raw` was lost when the folder was renamed or packed. One list for the entries of
 //! an archive (`zipread.rs`) and the folders on the disk (`folder.rs` of mzlab-lettori); the page has its own in `agilent-d.js` and `waters-raw.js`.
 
-/// The main file of a ChemStation, Bruker or Nu Instruments run. A MassHunter run is known by its `AcqData`, a Waters one by the data of any of its functions (`waters_data`).
-const RUN_FILES: [&str; 8] = [
+/// The main file of a ChemStation (GC/MS, LC/MS, ICP-MS), Bruker or Nu Instruments run. A MassHunter run is known by its `AcqData`, a Waters one by the data of any of its functions (`waters_data`).
+const RUN_FILES: [&str; 9] = [
     "data.ms",
     "msd1.ms",
+    "data01.icp",
     "analysis.tdf",
     "analysis.tsf",
     "analysis.baf",

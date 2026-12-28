@@ -40,6 +40,7 @@ pub(crate) fn format(p: &Path) -> &'static str {
         _ if mzlab_lettori::folder::is_flex(p) => "Bruker flex sample folder (Bruker)",
         "lcd" | "qgd" | "gcd" => "Shimadzu LabSolutions (Shimadzu)",
         "qmp" => "Quadera run (Pfeiffer Vacuum)",
+        "icp" => "ICP-MS ChemStation run (Agilent Technologies)",
         "jpf" => "JEOL MassCenter spectrum (JEOL)",
         "jdx" | "jcamp" => "JCAMP-DX spectrum (IUPAC, open format)",
         "spc" => "GRAMS spectrum (Thermo Galactic)",

@@ -5,7 +5,7 @@ use mzlab_core::readers::FileSet;
 
 /// The extensions that name one format read only by this crate: a file so named that no reader takes is a cut or damaged copy, not another format (`.mzML`, `.mzML.gz`,
 /// `.wiff` and the folders are left out: the engine reads the plain ones, a `.wiff` needs its pair, a folder member is named by its folder).
-const ONLY_HERE: [&str; 36] = [
+const ONLY_HERE: [&str; 37] = [
     ".imzml",
     ".mzxml",
     ".mzxml.gz",
@@ -34,6 +34,7 @@ const ONLY_HERE: [&str; 36] = [
     ".rhit",
     ".mcd",
     ".sac",
+    ".icp",
     ".did",
     ".caf",
     ".gcd",
@@ -62,7 +63,7 @@ pub(crate) fn open_kind(head: &[u8]) -> Option<&'static str> {
 }
 
 /// Why no reader takes `fs`: a member named like a format of the registry that is empty (`err.file.empty`), or whose start is not that of its format
-/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is an mzML, mzXML or CDF this build does not read, or a .zip); anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
+/// (`err.file.notThisFormat`, a cut or damaged copy; `err.file.renamed` when it is an mzML, mzXML or CDF this build does not read, or a .zip); a `.imexp` is `err.file.qtegra`; anything else is `err.file.notAccepted` (the engine of the site then asks the readers module).
 pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
     let short = |n: &str| n.rsplit(['/', '\\']).next().unwrap_or(n).to_string();
     for i in 0..fs.members.len() {
@@ -119,5 +120,10 @@ pub(crate) fn refusal(fs: &mut FileSet, name: String) -> Error {
                 .with("size", m.dim);
         }
     }
-    Error::new("err.file.notAccepted").with("name", name)
+    // a LabBook of Qtegra is encrypted: only the maker's program gives its numbers
+    let key = match name.to_ascii_lowercase().ends_with(".imexp") {
+        true => "err.file.qtegra",
+        false => "err.file.notAccepted",
+    };
+    Error::new(key).with("name", name)
 }

@@ -4,6 +4,7 @@ pub mod atomprobe;
 pub mod cameca;
 mod file;
 pub mod hyperion;
+pub mod icpchem;
 pub mod mibi;
 pub mod nu;
 mod plain;
@@ -17,7 +18,7 @@ use mzlab_core::json::Value;
 use mzlab_core::method_fields::Field;
 use mzlab_core::readers::ReaderEntry;
 
-pub static ENTRIES: [ReaderEntry; 8] = [
+pub static ENTRIES: [ReaderEntry; 9] = [
     atomprobe::ENTRY,
     rhit::ENTRY,
     mibi::ENTRY,
@@ -26,6 +27,7 @@ pub static ENTRIES: [ReaderEntry; 8] = [
     cameca::ENTRY,
     quadstar::ENTRY,
     shrimp::ENTRY,
+    icpchem::ENTRY,
 ];
 
 /// A part of a file of `format` that is damaged or in a layout this program does not know; `detail` is for the CLI.

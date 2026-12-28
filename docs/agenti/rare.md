@@ -10,6 +10,7 @@
 | `imc-mcd` | `.mcd` | Hyperion, imaging mass cytometry | a pixel, one point for each channel | readimc |
 | `cameca` | `.im` | CAMECA NanoSIMS | a plane, one point for each mass: the sum of its image | sims |
 | `quadstar` | `.sac` | Pfeiffer (Balzers, Inficon) Quadstar | a range of masses of a cycle | yadg |
+| `agilent-icp` | `.icp`, alone or in its `.d` | Agilent 7500 and older ICP-MS | a sweep of a scan; a run in time is a trace for each mass (`agilent-icp.md`) | public runs and their CSV |
 | `nu-tof` | a folder with `integrated.index` | Nu Instruments ICP-TOF (Vitesse) | the areas of the peaks of some acquisitions | SPCal |
 | `shrimp` | `.op`, `.xml` with `<prawn_file` | SHRIMP ion microprobes | none: a sample for each spot, a trace for each mass and for its beam | Squid |
 

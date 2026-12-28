@@ -393,6 +393,18 @@ pub const SHRIMP: &[(&str, &str)] = &[
     ),
 ];
 
+/// `.icp` files of the ICP-MS ChemStation (docs/agenti/agilent-icp.md).
+pub const ICPCHEM: &[(&str, &str)] = &[
+    (
+        "a number for each mass in the table of the elements, not known",
+        NOT_DECODED,
+    ),
+    (
+        "steps of the tune (acqinfo.icp) and results of the quantitation (quant.01)",
+        NOT_DECODED,
+    ),
+];
+
 /// Quadera measurement files (docs/agenti/small-formats.md).
 pub const QMP: &[(&str, &str)] = &[
     ("instrument settings", NOT_DECODED),
