@@ -167,6 +167,7 @@
   },
   "MAIN-LIMITS": {
     "branch": "claude/main-limits",
+    "checkout": "98f1f9030e0c440490fd3865086fdf39",
     "created": 1798459505,
     "expires": 1798470305,
     "lease": 10800,
