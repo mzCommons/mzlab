@@ -8,8 +8,13 @@
   /** @type {Record<string, string>} */
   const STATES = { waiting: "flow.step.waiting", running: "flow.step.running", done: "flow.step.done" };
   const ENDED = /^(done|reused|skipped|error|refused|cancelled)$/;
-  /** The steps that take most of a run count for four of the others, so that the percentage follows the time better. */
-  const LONG = /^(features\.(detect|mrm|table)|tp\.dig|(table|spectra)\.match)/;
+  /** How long each step takes against the others, from runs of DDA files in the app and in the browser (docs/agenti/flow-wait-drawing.md). The first match counts.
+   * @type {[RegExp, number][]} */
+  const TIMES = [
+    [/^quant\.targets/, 24], [/^(tp\.link|quant\.kinetics)/, 12], [/^table\.kinetic_class/, 5], [/^(table|spectra)\.match/, 4], [/^features\.(detect|mrm|table)/, 3], [/^features\.group/, 2],
+    [/^(features\.(estimate|align|gapfill)|spectra\.centroid|index\.|import\.|convert\.|tp\.(pillars|dig))/, 1],
+  ];
+  const timeOf = (/** @type {string} */ step) => TIMES.find(([name]) => name.test(step))?.[1] ?? .2;
   /** The files of a plan: a large group moves the percentage more than a small one. @param {any} plan */
   const filesOf = plan => (plan.inputs || []).filter((/** @type {any} */ i) => i.type === "raw" || i.type === "mzml").length || 1;
 
@@ -17,11 +22,11 @@
    * @param {any[]} plans @param {(step: string) => string} stage the card of a step */
   function track(plans, stage) {
     const all = plans.flatMap(p => p.plan.steps.map((/** @type {any} */ s) => ({
-      group: p.id, id: s.id, step: s.step.split("@")[0], card: stage(s.step), weight: (LONG.test(s.step) ? 4 : 1) * filesOf(p.plan), state: "waiting", reported: 0, part: 0, of: 0, share: 0, counted: false,
+      group: p.id, id: s.id, step: s.step.split("@")[0], card: stage(s.step), weight: timeOf(s.step) * filesOf(p.plan), state: "waiting", reported: 0, part: 0, of: 0, share: 0, counted: false,
     })));
     let percent = 0;
-    /** the step to name, of the ones at work: the longest @param {any[]} list */
-    const lead = list => list.filter(s => s.state === "running").sort((a, b) => b.weight - a.weight)[0];
+    /** The step to name, of the ones at work: one that says how far it is before one that may still wait for its files, then the longest. @param {any[]} list */
+    const lead = list => list.filter(s => s.state === "running").sort((a, b) => Number(b.share > 0) - Number(a.share > 0) || b.weight - a.weight)[0];
     const share = (/** @type {any[]} */ list) => list.reduce((n, s) => n + s.weight * s.share, 0) / (list.reduce((n, s) => n + s.weight, 0) || 1);
     /** @param {string} id */
     const card = id => {

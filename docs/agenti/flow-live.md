@@ -120,6 +120,4 @@ A per-file step that estimates on each file (`features.detect`: floor, mass defe
 
 ## The page of Flow during a run
 
-`flow-button-wait.js` (`U.wait`) shows one bar `#flow-running` (percentage, the step at work with the line of `F.nameOf`, Cancel) and the five cards as a list. The bar stands above the cards and moves to the other pages while the
-user is there. `track` holds the numbers and has no DOM: the percentage is the share of the steps that ended and of the files already read, a long step (`LONG`) counts for four, each group by its files. It never goes back and stops at 99 until the
-results are drawn. The events of `F.batch.start` carry `frac`, the part of the files a running step has read (`flow-live.js`, `flow-batch-desktop.js`). A step without a count moves only the strip of its card. Export is done after the other cards, also when the table is written before the searches end.
+`flow-button-wait.js`, the percentage and what moves: `flow-wait-drawing.md`.
