@@ -195,6 +195,18 @@
     ],
     "seen": 1798490068
   },
+  "UI-ROLLOUT-FIGURE": {
+    "branch": "codex/figure-copy-feedback-9087",
+    "created": 1798490141,
+    "expires": 1798504541,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/figure-preview.js",
+      "tests_e2e/e2e_figure_chrom.py"
+    ],
+    "seen": 1798490141
+  },
   "UI-ROLLOUT-SPECTRUM": {
     "branch": "codex/spectrum-cell-focus-9086",
     "checkout": "1c8c492f7bff4d8a96f9d2faded99d2c",
