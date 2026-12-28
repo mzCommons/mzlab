@@ -11,20 +11,6 @@
     ],
     "seen": 1798439184
   },
-  "FEAT-WASM-SIZE": {
-    "branch": "codex/centroid-worker-9035",
-    "checkout": "cf44b105427a4418b452f6e3679ab6ec",
-    "created": 1798437721,
-    "expires": 1798524121,
-    "lease": 86400,
-    "owner": "codex-6b2912ee-5468-83ed-a1a2-a5f2098d6056",
-    "paths": [
-      "crates/mzlab-core/src/centroids/index.rs",
-      "crates/mzlab-core/src/centroids/mod.rs",
-      "crates/mzlab-feat/src/lrscreen.rs"
-    ],
-    "seen": 1798437721
-  },
   "FLOW-KINETICS-STATE-CONTRACT": {
     "branch": "ag/flow-kinetics-state-contract",
     "created": 1798393391,
