@@ -26,5 +26,17 @@
       "docs/agenti/peptide-search.md"
     ],
     "seen": 1798474383
+  },
+  "UI-ROLLOUT-SHELL": {
+    "branch": "codex/sidebar-touch-9088",
+    "created": 1798475594,
+    "expires": 1798489994,
+    "lease": 14400,
+    "owner": "codex-6b1dbf55-659c-83ed-a81f-d675543dd041",
+    "paths": [
+      "mzlab/web/app-sidebar.css",
+      "tests_e2e/e2e_safari_ipad.py"
+    ],
+    "seen": 1798475594
   }
 }
