@@ -92,30 +92,6 @@
     ],
     "seen": 1798465646
   },
-  "FORMULA-UNICODE-INPUT": {
-    "branch": "codex/9013-formula-input",
-    "checkout": "e8fa12950d45416596d990cc8ec198a5",
-    "created": 1798464628,
-    "expires": 1798479028,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "flow/lazy/flow-button-tp.js",
-      "mzlab/web/banco.js",
-      "mzlab/web/calc-qui.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/iso-form.js",
-      "mzlab/web/libreria-revisione.js",
-      "mzlab/web/molecules-archive.js",
-      "mzlab/web/molui.js",
-      "mzlab/web/ms2-annotations.js",
-      "mzlab/web/ricerca.js",
-      "mzlab/web/tavola-periodica.js",
-      "tests/test_molui.py",
-      "tests_e2e/e2e_iso_form.py"
-    ],
-    "seen": 1798464628
-  },
   "FUKUI-VOLUME-8975": {
     "branch": "claude/fukui-volume-8975",
     "checkout": "f9657d37af1e4a1fb4856a01162a2cbc",
