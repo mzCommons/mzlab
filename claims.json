@@ -198,6 +198,7 @@
   },
   "NIGHT-STABLE": {
     "branch": "claude/panel-fill-reds",
+    "checkout": "1752d31940e447258fc541b46b5172d7",
     "created": 1798456713,
     "expires": 1798460313,
     "lease": 3600,
