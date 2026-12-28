@@ -42,7 +42,8 @@
       await G.TPLAZY.load("flow-button-structures.js", "flow-button-traces.js");
       let smiles = d.sites.parent, change = [], region = false, count = 0;
       if (!parent) {
-        const { doc } = await U.traces.read(d.F, d.o, r);
+        const { doc, away } = await U.traces.read(d.F, d.o, r);
+        if (away?.length) return "missing-files";
         if (!doc?.ms2 || doc.ms2.own === false) return;
         parentTrace ??= U.traces.read(d.F, d.o, d.parent).catch(() => null);
         const found = await U.structures.answer(r, d, doc, (await parentTrace)?.doc);
@@ -73,7 +74,7 @@
           observer.unobserve(target);
           const paint = pending.get(target);
           pending.delete(target);
-          return paint();
+          return paint().finally(() => target.removeAttribute("aria-busy"));
         }).catch(() => { /* The signal link still opens detail if the drawing is unavailable. */ });
       }
     });
@@ -82,10 +83,15 @@
       td.className = "tp-preview";
       const parent = r.tp === "parent";
       if (!parent && (!d.parent || !r.ms2 || !r.proposal?.formula || r.proposal.possible)) return;
+      td.setAttribute("aria-busy", "true");
       pending.set(td, async () => {
         if (!cache.has(r)) cache.set(r, render(r, d));
         const result = await cache.get(r);
         if (!result || !td.isConnected) return;
+        if (result === "missing-files") {
+          td.textContent = I18N.t("flow.preview.missingFiles");
+          return;
+        }
         const { svg, label, count, region } = result;
         const link = U.button("", () => show.click()), large = document.createElement("div");
         link.setAttribute("aria-label", [show.textContent, label, count || "", parent ? "" : I18N.t("msngrafo.v.hyp")].filter(Boolean).join(", "));

@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "flow.preview.missingFiles": "Open raw files",
   "flow.overview.unavailable": "No transformation links available. Select a signal to inspect its row.",
   "flow.overview.unlinked": "No assigned link",
   "flow.overview.show": "Show row for",
