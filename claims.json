@@ -1,4 +1,18 @@
 {
+  "AG-OPEN-SPEED": {
+    "branch": "ag/open-speed",
+    "created": 1798474534,
+    "expires": 1798488934,
+    "lease": 14400,
+    "owner": "Antigravity",
+    "paths": [
+      "crates/mzlab-core/src/mzml.rs",
+      "crates/mzlab-core/src/mzml/build.rs",
+      "crates/mzlab-core/src/mzml/events.rs",
+      "crates/mzlab-core/src/mzmlarray.rs"
+    ],
+    "seen": 1798474534
+  },
   "FLOW-WAIT-SHARES": {
     "branch": "claude/project-thread-mmq9yl",
     "checkout": "873ad405454b42a39166fe44b2980159",
