@@ -28,7 +28,7 @@ export function open(p, auto = false) {
   pop.className = "sp-pop im-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", T("img.title"));
   pop.innerHTML = h`<div class="im-ctl"><b>${T("img.title")}</b><label${raw(mrm ? "" : " hidden")}>${T("img.tr")} <select data-f="tr"><option value="all">${T("img.tr.all")}</option></select></label><label title="${T("img.mz.tip")}"${raw(mrm ? " hidden" : "")}>m/z <input data-f="mz" inputmode="decimal" autocomplete="off" placeholder="${T("img.mz.none")}" value="${t ? String(t.mz) : ""}"></label>
     <label${raw(mrm ? " hidden" : "")}>± <input data-f="ppm" inputmode="decimal" autocomplete="off" aria-label="${T("img.tol")}" title="${T("img.tol")}" value="${hr ? PPM : t?.w ?? p.tol ?? 0.3}"><select data-f="unit" aria-label="${T("img.unit")}" title="${T("img.unit")}"><option value="ppm">ppm</option><option value="tol"${raw(hr ? "" : " selected")}>Da</option></select></label>
-    <label title="${T(mrm ? "img.norm.tr" : "img.norm.tip")}"><input type="checkbox" data-f="norm">${T("img.norm")}</label>
+    <label title="${T("img.z.tip")}" hidden>${T("img.z")} <select data-f="z"></select></label><label title="${T(mrm ? "img.norm.tr" : "img.norm.tip")}"><input type="checkbox" data-f="norm">${T("img.norm")}</label>
     <button type="button" class="bt" data-f="table">${T("ims.table")}</button><button type="button" class="bt" data-f="png">PNG</button><button type="button" class="x" data-f="no" aria-label="${T("panel.close")}" title="${T("panel.close")}">&times;</button></div>
     <canvas tabindex="0" role="img"></canvas><div class="sm muted im-st" role="status" aria-live="polite"></div>`;
   p.el.append(pop);
@@ -46,7 +46,7 @@ export function open(p, auto = false) {
     e.preventDefault(); e.stopPropagation(); const c = step(p, d); if (c >= 0) go(p, c);
   });
   field("no").onclick = () => close(p, true); field("table").onclick = () => { const o = tableOf(p); if (o) TDATI.table(o); };
-  field("png").onclick = () => cv.toBlob(b => { if (b) saveBlob(b, `${f.label || "image"}${s.map?.mz != null ? "_mz" + s.map.mz : s.map?.transition?.q1 ? `_${s.map.transition.q1}-${s.map.transition.q3}` : "_TIC"}.png`); });
+  field("png").onclick = () => cv.toBlob(async b => { if (b && s.map) saveBlob(await described(b, s.map), `${f.label || "image"}${s.map?.mz != null ? "_mz" + s.map.mz : s.map?.transition?.q1 ? `_${s.map.transition.q1}-${s.map.transition.q3}` : "_TIC"}.png`); });
   TDATI.attach(cv, () => tableOf(p));
   AZIONI.expanded(p, "ionimg", true); window.CLOSABLE?.add(pop, () => close(p, true), AZIONI.btn(p, "ionimg"));
   if (!auto) field(mrm ? "tr" : "mz").focus(); sync(p);
@@ -75,19 +75,31 @@ export async function sync(p) {
   if (mz != null) { q.set("mz", String(mz)); if (tol != null) q.set(s.pop.querySelector('[data-f="unit"]').value, String(tol)); }
   if (p.prec != null && p.prec !== "" && f.kind === ESP.ms2) q.set("precursor", String(p.prec));
   if (s.pop.querySelector('[data-f="norm"]').checked) q.set("norm", "tic");
+  const cut = s.pop.querySelector('[data-f="z"]'); if (!mrm && cut.dataset.k === String(FILEMEM.id(f)) && cut.value) q.set("z", cut.value);
   const key = FILEMEM.id(f) + "|" + q; if (s.key === key) { paint(p); return; }
   s.key = key; const n = ++s.seq; say(p, T("img.wait"));
   try {
-    const j = await memo("ionimage|" + key, () => J("api/ionimage?" + q).then((/** @type {Bag} */ r) => ({ ...r, data: b64F32(r.data, r.x.n * r.y.n), scan: b64F32(r.scan, r.x.n * r.y.n), rt: r.rt && b64F32(r.rt, r.x.n * r.y.n) })));
+    const j = await memo("ionimage|" + key, () => J("api/ionimage?" + q).then((/** @type {Bag} */ r) => ({ ...r, data: b64F32(r.data, r.x.n * r.y.n), raw: r.raw && b64F32(r.raw, r.x.n * r.y.n), scan: b64F32(r.scan, r.x.n * r.y.n), rt: r.rt && b64F32(r.rt, r.x.n * r.y.n) })));
     if (p._ionImg !== s || n !== s.seq) return;
     s.map = { ...j, k: f.k, name: f.label }; s.ref = MAPREND.ref(j.data.filter((/** @type {number} */ v) => v > 0)); s.pic = null;
-    paint(p); say(p, summary(s.map));
+    sections(cut, s.map, String(FILEMEM.id(f))); paint(p); say(p, summary(s.map));
   } catch (e) { if (p._ionImg === s && n === s.seq) { s.map = s.pic = null; paint(p); say(p, I18N.why(e)); } }
+}
+
+/** The list of the sections of an image of several; hidden for a flat one. @param {HTMLSelectElement} el @param {Bag} j @param {string} id */
+function sections(el, j, id) {
+  const l = j.sections || []; /** @type {HTMLElement} */ (el.closest("label")).hidden = !l.length; if (el.dataset.k === id && el.options.length === l.length) return;
+  el.dataset.k = id; el.innerHTML = l.map((/** @type {number} */ z) => h`<option value="${String(z)}">${String(z)}</option>`).join(""); el.value = String(j.z);
+}
+/** The PNG with what it shows and how it was made: the answer of the engine without its arrays. @param {Blob} b @param {Bag} j */
+async function described(b, j) {
+  const { data, raw: own, scan, rt, k, name, ...what } = j;
+  try { const M = await import("./png-meta.js"); return await M.pngWithMeta(b, [["Title", T("img.title")], ["Description", JSON.stringify(what)], ...M.softwareFields()]); } catch { return b; }
 }
 
 const say = (/** @type {Bag} */ p, /** @type {string} */ t) => { if (p._ionImg) p._ionImg.pop.querySelector(".im-st").textContent = t; };
 const what = (/** @type {Bag} */ j) => j.transition ? j.transition === "all" ? T("img.tr.all") : trName(j.transition) : j.mz == null ? T("img.tic") : `m/z ${j.mz} ± ${+j.tol.toPrecision(3)}`;
-const summary = (/** @type {Bag} */ j) => T("img.sum", { what: what(j), n: j.pixels, w: j.x.n, h: j.y.n }) + (j.max > 0 ? "" : " " + T("img.noIon"));
+const summary = (/** @type {Bag} */ j) => T("img.sum", { what: what(j), n: j.pixels, w: j.x.n, h: j.y.n }) + (j.pixel ? T("img.size", { x: I18N.num(j.pixel.x), y: I18N.num(j.pixel.y) }) : "") + (j.merged ? " " + T("img.merged") : "") + (j.max > 0 ? "" : " " + T("img.noIon"));
 const value = (/** @type {Bag} */ j, /** @type {number} */ v) => j.norm === "tic" ? I18N.sci(v, 2) : fmt(v);
 /** The place of cell `c` on one axis, with the decimals of its unit. @param {Bag} j @param {number} c */
 const place = (j, c) => { const d = j.unit === "mm" ? 3 : 0, i = c % j.x.n, r = (c - i) / j.x.n; return [(j.x.from + i * j.x.step).toFixed(d), (j.y.from + r * j.y.step).toFixed(d)]; };
@@ -118,7 +130,7 @@ function step(p, d) {
 /** Where the image is on the canvas, in CSS pixels: both axes on one scale, so that the sample keeps its shape. @param {HTMLCanvasElement} cv @param {Bag} j */
 function box(cv, j) {
   const z = typeof fz === "function" ? fz() : 1, W = cv.clientWidth, H = cv.clientHeight, l = Math.round(44 * z), b = Math.round(32 * z), bar = Math.round(84 * z);
-  const w0 = Math.max(10, W - l - bar), h0 = Math.max(10, H - b - 8), mm = j.unit === "mm", sx = j.x.n * (mm ? j.x.step : 1), sy = j.y.n * (mm ? j.y.step : 1);
+  const w0 = Math.max(10, W - l - bar), h0 = Math.max(10, H - b - 8), long = (/** @type {"x"|"y"} */ a) => j[a].n * (j.pixel ? j[a].step * j.pixel[a] : j.unit === "mm" ? j[a].step : 1), sx = long("x"), sy = long("y");
   const k = Math.min(w0 / sx, h0 / sy), w = Math.max(1, sx * k), hh = Math.max(1, sy * k);
   return { W, H, z, x: Math.round(l + (w0 - w) / 2), y: Math.round(8 + (h0 - hh) / 2), w, h: hh };
 }
@@ -178,7 +190,7 @@ function scale(/** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ j, 
 /** The pixels as a table. @param {Bag} p */
 function tableOf(p) {
   const j = p._ionImg?.map; if (!j) return null;
-  const rows = []; for (let c = 0; c < j.data.length; c++) if (j.scan[c] >= 0) rows.push([...place(j, c), TDATI.num(j.data[c], j.norm === "tic" ? 6 : 1), String(j.scan[c] + 1)]);
+  const rows = []; for (let c = 0; c < j.data.length; c++) if (j.scan[c] >= 0) rows.push([...place(j, c), TDATI.num(j.data[c], j.norm === "tic" ? 6 : 1), String(j.scan[c] + 1), ...(j.raw ? [TDATI.num(j.raw[c], 1)] : [])]);
   const u = j.unit === "mm" ? " (mm)" : "";
-  return { title: `${T("img.title")}: ${what(j)}`, head: ["x" + u, "y" + u, T("tdati.col.int"), "N"], rows, note: `${j.name}. ${summary(j)}` };
+  return { title: `${T("img.title")}: ${what(j)}`, head: ["x" + u, "y" + u, T("tdati.col.int"), "N", ...(j.raw ? [T("img.raw")] : [])], rows, note: `${j.name}. ${summary(j)}` };
 }

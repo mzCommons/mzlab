@@ -267,3 +267,36 @@ fn the_file_round_trips_and_a_damaged_one_is_ignored() {
     assert_eq!(read(&dir), None, "an empty rectangle is not a window");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_window_shifted_down_on_its_own_screen_does_not_fill_it() {
+    // a Retina display with a menu bar above and a Dock below
+    let s = screen(0, 66, 3024, 1758, 2.0);
+    assert!(fills(&s.work, &s));
+    let moved = |dx: i32, dy: i32| Rect {
+        x: s.work.x + dx,
+        y: s.work.y + dy,
+        ..s.work
+    };
+    assert!(!fills(&moved(0, 120), &s), "off the bottom");
+    assert!(!fills(&moved(0, -40), &s), "under the menu bar");
+    assert!(!fills(&moved(60, 0), &s), "off the right edge");
+    // the same 6 pixels are a hair at 200 % and a fault at 100 %
+    assert!(fills(&moved(0, 6), &s));
+    let low = screen(0, 66, 3024, 1758, 1.0);
+    assert!(!fills(&moved(0, 6), &low));
+}
+
+#[test]
+fn a_smaller_or_larger_window_does_not_fill_the_screen() {
+    let s = screen(-1920, 0, 1920, 1040, 1.0);
+    let r = |x, y, w, h| Rect { x, y, w, h };
+    // the line kept for a hidden task bar, and a margin
+    assert!(fills(&r(-1920, 0, 1920, 1039), &s));
+    assert!(fills(&r(-1912, 8, 1904, 1024), &s));
+    assert!(!fills(&r(-1900, 40, 1400, 900), &s));
+    // the outer rectangle of a maximised window on Windows, with its unseen borders: never the one to compare
+    assert!(!fills(&r(-1928, -8, 1936, 1056), &s));
+    // the same size on the other screen
+    assert!(!fills(&r(0, 0, 1920, 1040), &s));
+}
