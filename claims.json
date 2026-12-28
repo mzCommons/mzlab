@@ -147,5 +147,29 @@
       "tools/waters_sintetico.py"
     ],
     "seen": 1798471010
+  },
+  "WIFF-BLANK-END": {
+    "branch": "claude/wiff-blank-end",
+    "created": 1798471734,
+    "expires": 1798500534,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "CHANGELOG.md",
+      "crates/mzlab-core/src/ole/blank.rs",
+      "crates/mzlab-core/src/wiff/container.rs",
+      "crates/mzlab-core/src/wiff/container_partial_tests.rs",
+      "crates/mzlab-core/src/wiff/dad.rs",
+      "crates/mzlab-lettori/src/open/np_rewrite.rs",
+      "crates/mzlab-lettori/tests/damage_told.rs",
+      "crates/mzlab-lettori/tests/sciex_dad_method.rs",
+      "crates/mzlab-rawsynth/README.md",
+      "crates/mzlab-rawsynth/src/writer.rs",
+      "docs/agenti/test.md",
+      "docs/agenti/wiff.md",
+      "tests/test_rawsynth_msconvert.py",
+      "tools/rawsynth_msconvert.py"
+    ],
+    "seen": 1798471734
   }
 }
