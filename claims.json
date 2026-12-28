@@ -127,19 +127,6 @@
     ],
     "seen": 1798462084
   },
-  "UI-ROLLOUT-DIALOGS": {
-    "branch": "codex/dialog-controls-9089",
-    "checkout": "50236cefb878486881978ca72515dfe8",
-    "created": 1798464773,
-    "expires": 1798479173,
-    "lease": 14400,
-    "owner": "codex-6b295496-9080-83eb-86cd-dd94a7455065",
-    "paths": [
-      "mzlab/web/app-dialogs.css",
-      "tests_e2e/e2e_dialog_comune.py"
-    ],
-    "seen": 1798464773
-  },
   "UI-ROLLOUT-FLOW": {
     "branch": "codex/flow-progress-9090",
     "checkout": "d57e8a2203564927a61d911a16e28f32",
