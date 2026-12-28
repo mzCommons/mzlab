@@ -23,7 +23,7 @@ A run is what opens as one item: a file, a `.d` or `.raw` folder, a `.wiff` with
 - Not done: a `.zip` inside a `.zip`, `.7z`, `.tar`.
 
 ## Address of the site with `?open=`
-`shell.js` opens the dialog with the text in the field and the focus on "List files". It asks nothing by itself, since anybody can write such an address. The parameter leaves the address when the dialog closes, not before: the first visit may reload the page (`browser.js`).
+`carica.js` loads `public-link.js` at start, which opens the dialog with the text in the field and the focus on "List files". It asks nothing by itself, since anybody can write such an address. The parameter leaves the address when the dialog closes, not before: the first visit may reload the page (`browser.js`).
 
 ## Who may read what from a web page (CORS, 26 December 2026, Chromium, origin of the published site)
 | Archive | List | Files | On the site |
@@ -50,4 +50,4 @@ Measure with an open network: a host that the environment blocks looks like a re
 - CLI: `mzlab-cli file fetch LINK (--dry-run | --out DIR) [--in FILE.zip] [--file NAME]... [--all] [--force] [--json]` (`fetch_cmd.rs`, requests in `fetch_net.rs`). Not an MCP tool: that server opens no network (`docs/agenti/mcp.md`).
 - Site: `public-link.js` (dialog, module loaded at the first click on `#linkpick`), `public-link-worker.js` (requests, OPFS), `.wasm` `publink` (`crates/mzlab-publink-wasm`, its own: joined to `pack` it added 48 to 76 kB for everyone who opens a `.zip`). The page's CSP does not cover a worker, whose script brings its own policy: the check of the host is `public_host`. The temporary files are `gz~<page>~<n>~<i>.zip`, removed with those of `zip-open.js`. The files go on as dropped ones (`CartCarica.give`).
 - App: `public_cmd.rs` (`public_list`, `public_look`, `public_open`, `public_stop`; event `public-got`) behind `window.MZLAB_PUBLIC` of `desktop-shim.js`. The files stay in Downloads, `mzLab files/<archive> <id>/`; one already there and whole is not asked again.
-- Tests: `publink/tests.rs` and `tests/test_parity_public_link.py` on the same invented answers (`tests/data/public_link/`), `fetch_cmd_tests.rs`, `tests_e2e/e2e_public_link.py`.
+- Tests: `publink/tests.rs` and `tests/test_parity_public_link.py` on the same invented answers (`tests/data/public_link/`), `fetch_cmd_tests.rs`, `tests_e2e/e2e_public_link.py`. Tried by hand in the real window on Linux (WebKitGTK, 28 Dec 2026): one file out of a public .zip, and a USI down to its MS2 scan. macOS and Windows: only the fake Tauri of `e2e_shim_recent.py`.

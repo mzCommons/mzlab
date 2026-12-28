@@ -179,12 +179,12 @@ async function list(d) {
 /** is it the file that the link names? @param {PubDoc} x @param {PubRun} r */
 const wants = (x, r) => !!x.wanted && (r.name === x.wanted || r.name.split("/").pop() === x.wanted.split("/").pop() || r.files.some(f => f.path === x.wanted));
 
-/** the scan of a USI, once its file is open: the file is shown and its cursor goes there @param {number} n @param {Set<any>} before the files that were open */
+/** the scan of a USI, once its file is open: the file is shown and its cursor goes there @param {number} n @param {Set<string>} before the names of the files that were open */
 async function goScan(n, before) {
   const pause = () => new Promise(ok => setTimeout(ok, 200));
   /** @type {any} */ let f;
   // the file opens after it is read, which for a big one takes minutes; it is given up when nothing is being opened
-  for (let idle = 0; !f && idle < 25; idle = UPBUSY || E.pending?.length ? 0 : idle + 1) { await pause(); f = E.pending?.length ? null : E.files.find((/** @type {any} */ x) => !x._pre && !x.gone && !before.has(x)); }
+  for (let idle = 0; !f && idle < 25; idle = UPBUSY || E.pending?.length ? 0 : idle + 1) { await pause(); f = E.pending?.length ? null : E.files.find((/** @type {any} */ x) => !x._pre && !x.gone && !before.has(x.file)); }
   if (!f) return;
   await loadScript("ricerca.js");
   if (!f.vis) soloFile(f);
@@ -209,7 +209,7 @@ async function open(d) {
     msg.textContent = sum ? T("publink.loading.of", { done: size(got), total: size(sum) }) : T("publink.loading", { done: size(got) });
   });
   if (mine !== turn) return;
-  const scan = doc?.scan, named = runs.length === 1 && doc && wants(doc, runs[0]), before = new Set(typeof E === "undefined" ? [] : E.files);
+  const scan = doc?.scan, named = runs.length === 1 && doc && wants(doc, runs[0]), before = new Set(typeof E === "undefined" ? [] : E.files.map((/** @type {any} */ f) => f.file));
   work(d, false); d.close(); clear(d); part(d, "in").value = "";
   await CartCarica.give(files, "data");
   if (scan != null && named) await goScan(scan, before);
@@ -226,4 +226,6 @@ export const PUBLINK = {
   },
 };
 W.PUBLINK = PUBLINK;
+const asked = new URLSearchParams(location.search).get("open");
+if (asked) PUBLINK.show(asked);
 export default PUBLINK;

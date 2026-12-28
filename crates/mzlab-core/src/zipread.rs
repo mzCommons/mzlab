@@ -10,7 +10,6 @@ use miniz_oxide::{DataFormat, MZError, MZFlush, MZStatus};
 
 use crate::error::{Error, Result};
 use crate::idxread::ReadAt;
-use crate::json::Out;
 use crate::pack_read::FileSink;
 use crate::runfolder::run_folder;
 use crate::zip::Crc32;
@@ -21,9 +20,11 @@ mod far;
 mod inflate64;
 mod known;
 pub use known::peak_list;
+mod report;
 mod result;
 pub use archive::Archive;
 pub use far::{Cut, Far};
+pub use report::run_json;
 
 /// Entries a central directory may list, and its bytes: more is a damaged or hostile archive.
 const MAX_ENTRIES: usize = 1_000_000;
@@ -496,29 +497,6 @@ pub fn unzip(
         }
     }
     Ok((entries, p))
-}
-
-/// `unzip-run/1`: what was (or, with `dry_run`, would be) written, with the sizes, and how many entries were left out. The CLI and the page print these bytes.
-pub fn run_json(entries: &[Entry], p: &Plan, dry_run: bool) -> String {
-    let mut o = Out(String::new());
-    o.raw("{\"schema\":\"unzip-run/1\",\"ok\":true,\"dry_run\":")
-        .raw(if dry_run { "true" } else { "false" })
-        .raw(",\"files\":[");
-    for (i, &k) in p.keep.iter().enumerate() {
-        o.raw(if i > 0 { ",{\"path\":" } else { "{\"path\":" })
-            .str(&entries[k].name)
-            .raw(",\"name\":")
-            .str(&display_name(&entries[k].name))
-            .raw(",\"size\":")
-            .int(entries[k].size as i64)
-            .raw("}");
-    }
-    o.raw("],\"bytes\":")
-        .int(p.bytes as i64)
-        .raw(",\"ignored\":")
-        .int(p.ignored as i64)
-        .raw("}\n");
-    o.0
 }
 
 #[cfg(test)]

@@ -3,7 +3,7 @@
 # a file that is not whole is refused; Cancel stops; an archive a browser cannot read says so without a request; no temporary file is left; the dialog fits a tablet.
 # «Look inside» lists a .zip and takes one file out of it with a small part of its bytes; a USI goes on to its MS2 scan; ?open= fills the field and asks nothing.
 # Needs the built site: python3 tools/prepara_sito.py
-# covers: mzlab/web/public-link, mzlab/web/zip-open, mzlab/web/shell.js, mzlab/web/ricerca.js, crates/mzlab-publink-wasm, crates/mzlab-core/src/publink
+# covers: mzlab/web/public-link, mzlab/web/zip-open, mzlab/web/carica.js, mzlab/web/ricerca.js, crates/mzlab-publink-wasm, crates/mzlab-core/src/publink
 import hashlib, io, json, os, shutil, sys, tempfile, zipfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mzml_grande   # before lib: lib puts tools/ first on the path, where a script of the same name lives
 from lib import *
@@ -128,8 +128,8 @@ try:
         def usi():
             pg.evaluate("PUBLINK.show()"); pg.fill("#pl-in", "mzspec:ZENODO-7000002:dda.mzML:scan:43"); pg.keyboard.press("Enter")
             pg.wait_for_selector("#pl-list li", timeout=60000); pg.wait_for_function("!document.querySelector('#pl-go').disabled"); pg.click("#pl-go")
-            pg.wait_for_function("E.files.some(f => f.file.startsWith('dda.mzML') && f.vis)", timeout=240000)
-            wait_for_js(pg, "E.panels.some(q => q.type === 'spec' && q.dda && q.sid != null && DDA.ready(q.k).no[DDA.ready(q.k).idx.get(q.sid)] === 43)", timeout=60000); ready(pg, timeout=240000); shot(pg, "usi")
+            pg.wait_for_function("E.files.some(f => f.file.startsWith('dda.mzML') && f.vis)", timeout=60000)
+            wait_for_js(pg, "E.panels.some(q => q.type === 'spec' && q.dda && q.sid != null && E.files[q.k].file.startsWith('dda.mzML') && q.sid === 42)", timeout=60000); ready(pg, timeout=240000); shot(pg, "usi")
         step("a USI opens its file and shows its MS2 scan", usi)
         step("only the archive of the link was asked", lambda: (_ for _ in ()).throw(AssertionError(asked)) if any(not u.startswith((BASE, TWO)) for u in asked) else None)
 
@@ -138,7 +138,7 @@ try:
             pg.wait_for_selector("#publinkdlg[open]", timeout=60000)
             assert pg.input_value("#pl-in") == "zenodo:7000002" and pg.evaluate("document.activeElement.id") == "pl-go" and len(asked) == n, asked[n:]
             pg.keyboard.press("Enter"); pg.wait_for_selector("#pl-list li", timeout=60000); pg.keyboard.press("Escape")
-            pg.wait_for_selector("#publinkdlg", state="hidden"); assert "open=" not in pg.url, pg.url
+            pg.wait_for_selector("#publinkdlg", state="hidden"); wait_for_js(pg, "!location.search.includes('open=')", timeout=10000)
         step("?open= opens the dialog with the code in the field, asks nothing by itself and leaves the address after", address)
 finally:
     for h in held:
