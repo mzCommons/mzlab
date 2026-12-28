@@ -9,6 +9,7 @@ pub mod contrib;
 pub mod decoy;
 pub mod energy;
 pub mod error;
+pub mod evidence_scope;
 mod fast_ln;
 #[cfg(feature = "flow")]
 pub mod find;
