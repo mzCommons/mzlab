@@ -124,6 +124,9 @@ function attach(p) {
   // A result card can scroll the plot away from the mouse mid-drag.
   // Capture only after mousedown has resolved the gesture to a peak border.
   let mouseId = -1;
+  const captureBorder = () => {
+    if (mouseId !== -1) cv.setPointerCapture(mouseId);
+  };
   cv.addEventListener("pointerdown", e => { mouseId = e.pointerType === "mouse" ? e.pointerId : -1; });
   cv.onmousedown = e => {
     if (e.button !== 0 || !p._a) return; const bb = cv.getBoundingClientRect(), px = e.clientX - bb.left, py = e.clientY - bb.top, a = p._a;
@@ -132,7 +135,7 @@ function attach(p) {
     if (yAxisZone(px, py)) { drag = { ya: true, y0: Math.max(M.t, Math.min(a.H - M.b, py)), y: py }; e.preventDefault(); return; }
     if (xAxisZone(px, py)) { drag = { xa: true, x0: px, x: px }; e.preventDefault(); return; }
     const fw = p.type !== "spec" && p.type !== "map" && FONDOP.gripAt(p, px, py), ed = edgeAt(px); if (fw) e.preventDefault(); drag = fw ? { fw: FONDOP.begin(p, xd(px)) } : ed ? { edge: ed } : onCur(px) && !p.imode ? { cursor: true, x0: px, x: px, y0: py } : { x0: px, x: px, y0: py, y: py, alt: e.altKey };
-    if (drag.edge && mouseId !== -1) cv.setPointerCapture(mouseId);
+    if (!fw && ed) captureBorder();
   };
   p._up = e => {
     if (!drag) return; const d = drag; drag = null; zr.hidden = true; if (d.ax !== undefined && window.MAPPA) MAPPA.guide(p, null);
@@ -191,6 +194,13 @@ function attach(p) {
       const xs = pk ? pk.rt : x0; pickTrace(p, xs, pk ? pk.ay : d.y0); if (p.sel && x0 >= p.sel[0] && x0 <= p.sel[1]) p._dsel = [p.sel, e ? e.timeStamp : performance.now()]; p.sel = null; p.cur = xs; const sn = ms2Chrom(p) && p._a.sr ? ms2Near(p, xs, 0) : null; if (sn) { p.cur = sn.rt; stepMsg(p, I18N.t("ms2.nearestScan", { rt: sn.rt.toFixed(2) }), true, true); } draw(p); if (sn) pushLinked(p, sn.rt - sn.g / 2, sn.rt + sn.g / 2, sn.k); else { const k0 = nearestFile(p, xs), dt = scanStep(k0); pushLinked(p, xs - dt / 2, xs + dt / 2, k0); nearScan(k0, xs, p).then(n => { if (!n || p.cur !== xs || p.sel) return; const own = p.kind === "pda" || isAnalog(p.kind); if (!own && !pk) { p.cur = n.rt; draw(p); } pushLinked(p, n.rt - NEAR, n.rt + NEAR, k0, false, { ms: own });      /* a detector trace has its own times: the cursor and the UV spectrum stay, only the mass spectrum goes to its nearest scan */ }); }
     }
   };
+  const finishCapture = (/** @type {PointerEvent} */ e) => {
+    if (e.pointerId !== mouseId) return;
+    mouseId = -1;
+    if (drag && drag.edge) p._up(null);
+  };
+  cv.addEventListener("lostpointercapture", finishCapture);
+  cv.addEventListener("pointercancel", finishCapture);
   addEventListener("mouseup", p._up, { signal: p._ac.signal });
   // Ctrl/Cmd + wheel (or trackpad pinch): zoom around the cursor. The wheel alone keeps scrolling the page.
   cv.addEventListener("wheel", e => {

@@ -98,7 +98,28 @@ try:
             pg.mouse.move(target["x"], above)
             pg.mouse.up()
             frames(pg, 3)
-            assert pg.evaluate(end) > before + 0.4
+            after = pg.evaluate(end)
+            assert after > before + 0.4
+            canvas = pg.locator(".pnl.xic canvas").first
+            canvas.evaluate("""cv => cv.addEventListener('pointerdown', e => {
+                window.borderPointer = e.pointerId;
+            }, {once:true})""")
+            start = xy(after)
+            y = start["yb"] - 30
+            pg.mouse.move(start["x"], y)
+            pg.mouse.down()
+            assert canvas.evaluate("cv => cv.hasPointerCapture(window.borderPointer)")
+            canvas.evaluate("""cv => cv.dispatchEvent(new PointerEvent('pointercancel',
+                {pointerType:'mouse', pointerId:window.borderPointer}))""")
+            pg.mouse.move(target["x"] + 25, y)
+            pg.mouse.up()
+            assert pg.evaluate(end) == after
+            assert not canvas.evaluate("cv => cv.hasPointerCapture(window.borderPointer)")
+            pg.mouse.move(start["x"], y)
+            pg.mouse.down()
+            pg.mouse.move(xy(before)["x"], y)
+            pg.mouse.up()
+            assert abs(pg.evaluate(end) - before) < 0.02
         step("dragging a border continues outside the canvas", outside)
     r.close()
 except Exception as e:
