@@ -3,7 +3,7 @@ use crate::execute;
 use mzlab_core::json::parse;
 use mzlab_core::mzml::{ChromKind, Chromatogram, Spectrum};
 use mzlab_core::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
-use mzlab_core::scantable::{place, PIXEL};
+use mzlab_core::scantable::{place, PIXEL, SECTION};
 
 fn run(args: &[&str]) -> crate::Outcome {
     let words = ["trace", "image"].iter().chain(args);
@@ -12,6 +12,11 @@ fn run(args: &[&str]) -> crate::Outcome {
 
 /// Three scans of the pixels (4,2), (5,2) and (4,3); m/z 150.5 at 10, 20 and 30, m/z 300.25 at 10. `plain` leaves the places out.
 fn write(name: &str, plain: bool) -> String {
+    write_sections(name, plain, &[])
+}
+
+/// The same with the section of each scan.
+fn write_sections(name: &str, plain: bool, sections: &[u8]) -> String {
     let dir = std::env::temp_dir().join(format!("mzlab_cli_image_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut w = MzmlWriter::new(Vec::new(), &Header::default()).unwrap();
@@ -26,12 +31,13 @@ fn write(name: &str, plain: bool) -> String {
             intensity: vec![10.0 * (i + 1) as f32, 10.0],
             ..Spectrum::default()
         };
+        let mut params = match plain {
+            true => Vec::new(),
+            false => place(PIXEL, x, y).to_vec(),
+        };
+        params.extend(sections.get(i).map(|z| (SECTION.into(), z.to_string())));
         let extra = SpectrumExtra {
-            params: if plain {
-                Vec::new()
-            } else {
-                place(PIXEL, x, y).to_vec()
-            },
+            params,
             ..SpectrumExtra::default()
         };
         w.spectrum_with(&s, &extra).unwrap();
@@ -60,12 +66,24 @@ fn the_image_and_its_csv() {
         &f, "--mz", "150.5", "--norm", "tic", "--format", "csv",
     ]));
     assert!(
-        share.starts_with("x,y,intensity,scan\n4,2,0.5,0\n"),
+        share.starts_with("x,y,intensity,scan,raw\n4,2,0.5,0,10\n"),
         "{share}"
     );
-    assert!(share.ends_with("\n4,3,0.75,2\n"), "{share}");
+    assert!(share.ends_with("\n4,3,0.75,2,30\n"), "{share}");
     let total = text(&run(&[&f, "--format", "csv"]));
     assert!(total.ends_with("4,3,40,2\n"), "{total}");
+}
+
+#[test]
+fn a_section_is_chosen_and_the_first_one_says_there_are_others() {
+    let f = write_sections("sections.mzML", false, &[2, 2, 5]);
+    let o = run(&[&f, "--mz", "150.5", "--format", "csv"]);
+    assert_eq!(text(&o), "x,y,intensity,scan\n4,2,10,0\n5,2,20,1\n");
+    assert!(o.stderr.contains("2 sections: this is z=2"), "{}", o.stderr);
+    let o = run(&[&f, "--mz", "150.5", "--z", "5", "--format", "csv"]);
+    assert_eq!(text(&o), "x,y,intensity,scan\n4,3,30,2\n");
+    assert!(!o.stderr.contains("sections"), "{}", o.stderr);
+    assert_ne!(run(&[&f, "--z", "3"]).code, 0);
 }
 
 #[test]

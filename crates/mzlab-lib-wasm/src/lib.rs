@@ -216,13 +216,19 @@ fn merge(mut a: Value, b: Value) -> Value {
     a
 }
 
-fn hit_json(lib: &Library<JsIo>, h: &Hit, charge: f64, pol: i8) -> Value {
+fn scope_json(lib: &Library<JsIo>, i: u32, analog: bool, tol: Tol) -> Value {
+    let m = lib.meta(i).unwrap_or_default();
+    let s = mzlab_lib::evidence_scope::Scope::ms2(&m.inchikey, analog, lib.info().kind, tol);
+    json!({"supported_resolution": s.resolution, "stereochemistry": mzlab_lib::evidence_scope::STEREO, "basis": s.basis})
+}
+
+fn hit_json(lib: &Library<JsIo>, h: &Hit, (charge, pol): (f64, i8), tol: Tol) -> Value {
     let z = mzlab_lib::matchres::charge::Evidence::of(&lib.meta(h.index).unwrap_or_default())
         .against(charge, pol);
     merge(
         meta_json(lib, h.index),
         json!({
-            "pos": h.index, "prec": h.prec, "polarity": h.pol, "lic": h.licence,
+            "pos": h.index, "scope": scope_json(lib, h.index, false, tol), "prec": h.prec, "polarity": h.pol, "lic": h.licence,
             "query_charge": z.query, "library_charge": z.reference, "charge_check": z.status(),
             "ent": h.entropy, "entDn": h.entropy_denoised, "cos": h.cosine, "forward": h.forward, "reverse": h.reverse, "shared": h.shared, "explained": h.explained, "nlShared": h.nl_shared,
             "dprec": h.dprec, "pairs": h.pairs.iter().map(|p| json!([p.0, p.1])).collect::<Vec<_>>(), "mz": h.spec.mz, "it": h.spec.it,
@@ -234,7 +240,7 @@ fn analog_json(lib: &Library<JsIo>, h: &AnalogHit) -> Value {
     merge(
         meta_json(lib, h.index),
         json!({
-            "pos": h.index, "prec": h.prec, "polarity": h.pol, "lic": h.licence,
+            "pos": h.index, "scope": scope_json(lib, h.index, true, Tol::Ppm(0.0)), "prec": h.prec, "polarity": h.pol, "lic": h.licence,
             "mcos": h.mc.cosine, "matched": h.mc.matched, "shifted": h.mc.shifted, "delta": h.mc.delta, "coinc": h.coinc, "hybrid": h.hybrid,
             "mz": h.spec.mz, "it": h.spec.it,
             "pairs": h.mc.pairs.iter().map(|p| json!([p.0, p.1, p.2])).collect::<Vec<_>>(),
@@ -304,7 +310,7 @@ impl Lib {
         .map_err(js_err)?;
         let (kept, weak): (Vec<&Hit>, Vec<&Hit>) =
             hits.iter().partition(|h| min_shared == 0 || !h.is_weak());
-        Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h, charge.unwrap_or_default(), pol as i8)).collect::<Vec<_>>(), "weak": weak.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
+        Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h, (charge.unwrap_or_default(), pol as i8), tol_of(tol, ppm))).collect::<Vec<_>>(), "weak": weak.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
     }
 
     /// Best identity and its rivals (the next seven spectra and, when they are all the same compound, the first of another), without peaks. For single-library callers `alt` compares connectivity blocks when both are known,
